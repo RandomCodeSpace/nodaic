@@ -94,7 +94,7 @@ func TestAlerts(t *testing.T) {
 	for _, set := range []string{"plain", "material"} {
 		for _, name := range []string{"NOTE", "TIP", "IMPORTANT", "WARNING", "CAUTION"} {
 			html := readWith(set, "> [!"+name+"]\n> The *text*.\n>\n> - a", Hooks{}).HTML
-			if !strings.Contains(html, `class="nd-note"`) || !strings.Contains(html, "<em>text</em>") ||
+			if !strings.Contains(html, `class="nd-note nd-flow"`) || !strings.Contains(html, "<em>text</em>") ||
 				!strings.Contains(html, "<li>") || strings.Contains(html, "[!") || strings.Contains(html, "blockquote") {
 				t.Errorf("%s %s: %s", set, name, html)
 			}
