@@ -9,6 +9,8 @@
     "packages/*/scripts",
     "packages/*/*.ts",
     "examples/*/src",
+    "site/*.ts",
+    "site/examples",
     "examples/*/*.ts",
     "tests",
     "*.ts",

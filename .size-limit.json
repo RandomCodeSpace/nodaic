@@ -1,5 +1,11 @@
 [
   {
+    "name": "Initial documentation scripts",
+    "disablePlugins": ["@size-limit/esbuild"],
+    "path": ["site/dist/assets/boot.js", "site/dist/assets/client.js"],
+    "limit": "15 kB"
+  },
+  {
     "name": "Styles of all components",
     "path": "packages/ui/dist/styles.css",
     "limit": "6 kB"
