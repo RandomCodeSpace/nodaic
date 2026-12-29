@@ -118,14 +118,6 @@
     font-weight: var(--nd-weight-medium);
   }
 
-  .nd-turn-added {
-    color: var(--nd-success-text);
-  }
-
-  .nd-turn-removed {
-    color: var(--nd-danger-text);
-  }
-
   .nd-turn-actions {
     display: flex;
     flex: none;
