@@ -21,6 +21,14 @@ const alerts = new Map<string, Tone>([
   ['CAUTION', 'danger'],
 ]);
 
+/** A comment in the source writes a name of the program between backticks. */
+function words(comment: string): ReactNode {
+  return comment.split('`').map((part, i) =>
+    // oxlint-disable-next-line react/no-array-index-key -- a part of a text has only its place
+    i % 2 ? <code key={i}>{part}</code> : part,
+  );
+}
+
 async function content(page: Page, target: ReturnType<typeof links>['target'], load: LoadExample) {
   const islands: string[] = [];
   const blocks = new Map<Nodes, ReactNode>();
@@ -87,6 +95,7 @@ async function content(page: Page, target: ReturnType<typeof links>['target'], l
             node,
             <Table
               caption={link.name}
+              showCaption
               rows={rows}
               rowKey={(row) => row.name}
               columns={[
@@ -98,7 +107,7 @@ async function content(page: Page, target: ReturnType<typeof links>['target'], l
                   cell: (r) => (r.initial ? <code>{r.initial}</code> : '–'),
                   from: 'm',
                 },
-                { key: 'comment', header: 'Use', cell: (r) => r.comment, from: 's' },
+                { key: 'comment', header: 'Use', cell: (r) => words(r.comment), from: 's' },
               ]}
             />,
           );

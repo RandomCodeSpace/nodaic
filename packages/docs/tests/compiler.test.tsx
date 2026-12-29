@@ -101,7 +101,7 @@ test('uses only separate links to trusted TSX files for live examples and tables
   file('examples/demo.tsx', 'export default function Demo(){return null;}');
   file(
     'components/demo.tsx',
-    'export interface DemoProps { /** Send the form. */ send?:boolean; }\nexport function Demo({send=false}:DemoProps){}',
+    'export interface DemoProps { /** Send the `form`. */ send?:boolean; }\nexport function Demo({send=false}:DemoProps){}',
   );
   (await generate(root, config, load, false))();
   expect(load).toHaveBeenCalledExactlyOnceWith(join(root, 'examples/demo.tsx'));
@@ -110,7 +110,8 @@ test('uses only separate links to trusted TSX files for live examples and tables
     'data-example="/examples/demo.tsx"',
     'Rendered',
     'shiki-token-keyword',
-    'Send the form.',
+    'Send the <code>form</code>.',
+    '<caption>DemoProps</caption>',
     '<code>false</code>',
     'Copy',
   ])
