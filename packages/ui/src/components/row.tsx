@@ -18,6 +18,7 @@ import { Button, IconButton, IconLink } from './button.tsx';
 import type { Name, Openable } from './closed-types.ts';
 import { cx } from './cx.ts';
 import { ChevronRightIcon } from './icons.tsx';
+import { areaAttribute, buttonAttribute, type MenuButton } from './menu-attributes.ts';
 import type { NativeProps } from './native-props.ts';
 import { oneOf } from './one-of.ts';
 import { followRows, moveInRows } from './row-keys.ts';
@@ -47,13 +48,15 @@ interface RowActionLink {
   reason?: never;
 }
 
-interface RowActionPress {
-  onClick: () => void;
+interface RowActionBusy {
   href?: never;
   target?: never;
   /** Shows that the action runs. */
   busy?: boolean;
 }
+
+/** The action does something, or it opens a `SharedMenu` with the properties from `menu.button()`. */
+type RowActionPress = RowActionBusy & ({ onClick: () => void } | (MenuButton & { onClick?: never }));
 
 export type RowAction<Label extends string = string> = RowActionBase<Label> &
   (
@@ -111,8 +114,8 @@ interface RowBase<Action extends string> {
   level?: 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
   /** `strong` is for a row that is new or needs a person, and `quiet` for one with nothing left to do. */
   look?: 'plain' | 'strong' | 'quiet';
-  /** Long text goes to a second line. Without it, the text ends with points. */
-  wrap?: boolean;
+  /** A long text goes to a second line, and is cut there. With `all`, it is never cut. */
+  wrap?: boolean | 'all';
   /** This row is the chosen one. */
   chosen?: boolean;
   /** What a screen reader says for a chosen row: this one, this page, this place, or pressed. */
@@ -125,6 +128,8 @@ interface RowBase<Action extends string> {
   actions?: readonly RowAction<Action>[];
   /** Takes the actions away on a touch screen, if they are in a menu there. */
   actionsOnTouch?: 'shown' | 'hidden';
+  /** `always` keeps the buttons visible. Without it, they show at the pointer or the focus, and on a touch screen. */
+  actionsShow?: 'hover' | 'always';
   rename?: RowRename;
 }
 
@@ -204,6 +209,7 @@ export const Row = withRef(function Row<Action extends string>(
     arrow = false,
     actions,
     actionsOnTouch = 'shown',
+    actionsShow = 'hover',
     rename,
     expanded,
     onExpandedChange,
@@ -211,10 +217,12 @@ export const Row = withRef(function Row<Action extends string>(
     foldPlace = 'start',
     opens,
     className,
-    ...rest
+    ...all
   }: RowProps<Action>,
   ref: ForwardedRef<HTMLElement>,
 ): ReactElement {
+  // The context menu is for the complete row, with its actions.
+  const { [areaAttribute]: area, ...rest } = all as typeof all & { [areaAttribute]?: string };
   const inList = useContext(ListContext);
   const inKeys = useContext(KeysContext);
   const tooltip = useContext(TooltipTriggerContext);
@@ -238,44 +246,42 @@ export const Row = withRef(function Row<Action extends string>(
 
   // The spaces are for a screen reader: without them, it reads two parts as one word.
   const title =
-    renaming && rename ? <RowInput {...rename} /> : <span className="nd-row-title">{children}</span>;
+    renaming && rename ? <RowInput {...rename} /> : <span className="nd-row-title nd">{children}</span>;
+  const two = second && !beside;
   const content = (
     <>
       {folds && !ownFold && foldPlace !== 'none' ? (
-        <span className="nd-row-fold" data-place={foldPlace === 'end' ? 'end' : undefined}>
+        <span className="nd-row-fold nd" data-place={foldPlace === 'end' ? 'end' : undefined}>
           <ChevronRightIcon />
         </span>
       ) : null}
-      {given(mark) ? <span className="nd-row-mark">{mark}</span> : null}
-      <span className="nd-row-line">
+      {given(mark) ? <span className="nd-row-mark nd">{mark}</span> : null}
+      {/* A screen reader says the detail before the facts. The CSS puts the first fact in the line of the title. */}
+      <span className="nd-row-line nd">
         {beside ? (
-          <span className="nd-row-beside">
-            {title} <span className="nd-row-detail">{detail}</span>
+          <span className="nd-row-beside nd">
+            {title} <span className="nd-row-detail nd">{detail}</span>
           </span>
         ) : (
           title
         )}{' '}
-        {given(end) || actions?.length || (more && (!second || beside)) ? (
-          <span className="nd-row-end">
+        {two ? <span className="nd-row-detail nd">{detail}</span> : null}{' '}
+        {given(end) || actions?.length || (more && !two) ? (
+          <span className="nd-row-end nd">
             {end}
-            {more && (!second || beside) ? <MorePlace text={more.text} /> : null}
+            {more && !two ? <MorePlace text={more.text} /> : null}
+          </span>
+        ) : null}{' '}
+        {two && (given(detailEnd) || more) ? (
+          <span className="nd-row-end nd-row-last nd">
+            {detailEnd}
+            {more ? <MorePlace text={more.text} /> : null}
           </span>
         ) : null}
       </span>{' '}
-      {second && !beside ? (
-        <span className="nd-row-line nd-row-second">
-          <span className="nd-row-detail">{detail}</span>{' '}
-          {given(detailEnd) || more ? (
-            <span className="nd-row-end">
-              {detailEnd}
-              {more ? <MorePlace text={more.text} /> : null}
-            </span>
-          ) : null}
-        </span>
-      ) : null}
-      {given(below) ? <span className="nd-row-below">{below}</span> : null}
+      {given(below) ? <span className="nd-row-below nd">{below}</span> : null}
       {arrow ? (
-        <span className="nd-row-arrow">
+        <span className="nd-row-arrow nd">
           <ChevronRightIcon />
         </span>
       ) : null}
@@ -287,7 +293,7 @@ export const Row = withRef(function Row<Action extends string>(
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the types take these two away from an application
   const outside = rest as { 'aria-expanded'?: boolean | 'true' | 'false'; 'aria-current'?: 'true' };
   const main = {
-    className: 'nd-row-main',
+    className: 'nd-row-main nd',
     'aria-current': chosen ? currentAs[as] : outside['aria-current'],
     'aria-pressed': as === 'pressed' ? chosen : undefined,
     'aria-expanded': expanded !== undefined && !ownFold ? expanded : outside['aria-expanded'],
@@ -305,7 +311,7 @@ export const Row = withRef(function Row<Action extends string>(
   // Safari gives the focus to a button only with a number. In a `RowList`, `followRows` sets it.
   const stop = inKeys ? undefined : 0;
   let element: ReactElement;
-  if (renaming) element = <div className="nd-row-main">{content}</div>;
+  if (renaming) element = <div className="nd-row-main nd">{content}</div>;
   else if (rest.href !== undefined) {
     const { onKeyDown, onDoubleClick, ...link } = rest;
     element = (
@@ -325,7 +331,12 @@ export const Row = withRef(function Row<Action extends string>(
         {content}
       </a>
     );
-  } else if (rest.onClick !== undefined || onExpandedChange !== undefined || rename) {
+  } else if (
+    rest.onClick !== undefined ||
+    onExpandedChange !== undefined ||
+    rename ||
+    buttonAttribute in rest
+  ) {
     const { onKeyDown, onDoubleClick, onClick, disabled = false, href: _, ...button } = rest;
     // A row that is off must get the pointer and the focus, so that its tooltip can say why.
     const reachable = disabled && tooltip;
@@ -360,7 +371,7 @@ export const Row = withRef(function Row<Action extends string>(
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a plain line has only what each element can have
     const plain = others as NativeProps<'div'>;
     element = (
-      <div {...plain} className="nd-row-main" ref={joined}>
+      <div {...plain} className="nd-row-main nd" ref={joined}>
         {content}
       </div>
     );
@@ -369,22 +380,25 @@ export const Row = withRef(function Row<Action extends string>(
   const stopIn = inKeys ? -1 : 0;
   const line = {
     className: cx('nd-row', className),
+    [areaAttribute]: area,
     'data-size': oneOf(size, sizes, 'medium'),
     'data-level': level || undefined,
-    'data-two': second && !beside ? '' : undefined,
+    'data-two': two ? '' : undefined,
     'data-beside': beside ? '' : undefined,
-    'data-wrap': wrap ? '' : undefined,
+    'data-wrap': wrap === 'all' ? 'all' : wrap ? '' : undefined,
     'data-look': look === 'strong' || look === 'quiet' ? look : undefined,
     'data-chosen': chosen ? '' : undefined,
     'data-highlighted': highlighted ? '' : undefined,
-    'data-actions': actions?.length ? Math.min(actions.length, 4) : undefined,
+    // Buttons that are always there need no hidden place.
+    'data-actions': actions?.length && actionsShow !== 'always' ? Math.min(actions.length, 4) : undefined,
     'data-touch': actionsOnTouch === 'hidden' ? 'hidden' : undefined,
+    'data-show': actionsShow === 'always' ? 'always' : undefined,
     'data-fold': ownFold ? oneOf(foldPlace, ['start', 'end'], 'start') : undefined,
   };
   const toggle = ownFold ? (
     <button
       type="button"
-      className="nd-row-toggle"
+      className="nd-row-toggle nd"
       aria-label={foldLabel}
       aria-expanded={expanded}
       tabIndex={stopIn}
@@ -397,7 +411,7 @@ export const Row = withRef(function Row<Action extends string>(
     <>
       {more && !renaming ? <More {...more} tabIndex={stopIn} /> : null}
       {actions?.length ? (
-        <span className="nd-row-actions">
+        <span className="nd-row-actions nd">
           {actions.map((action) => (
             <Action key={action.label} {...action} tabIndex={stopIn} />
           ))}
@@ -424,7 +438,7 @@ export const Row = withRef(function Row<Action extends string>(
 /** The button is over this copy, which keeps its place. */
 function MorePlace({ text }: { text: string }): ReactElement {
   return (
-    <span className="nd-row-more-place" aria-hidden="true">
+    <span className="nd-row-more-place nd" aria-hidden="true">
       {text}
     </span>
   );
@@ -493,7 +507,7 @@ function More({ text, label, hint, onClick, tabIndex }: RowMore & { tabIndex: nu
     </Button>
   );
   return (
-    <span className="nd-row-more">
+    <span className="nd-row-more nd">
       {given(hint) ? (
         <Tooltip text={hint} openOnPress>
           {button}
@@ -539,7 +553,7 @@ function RowInput({ label, value, onDone, suggest }: RowRename): ReactElement {
   };
   return (
     <span
-      className="nd-row-rename"
+      className="nd-row-rename nd"
       onBlur={(event) => {
         // The button in the field is a part of it.
         if (!event.currentTarget.contains(event.relatedTarget)) done(text);
@@ -547,7 +561,7 @@ function RowInput({ label, value, onDone, suggest }: RowRename): ReactElement {
     >
       <input
         ref={input}
-        className="nd-row-input"
+        className="nd-row-input nd"
         aria-label={label}
         value={text}
         spellCheck={false}
@@ -708,16 +722,16 @@ export const RowGroup = withRef(function RowGroup<Heading extends string>(
   const content = (
     <>
       {fixed ? null : (
-        <span className="nd-row-fold">
+        <span className="nd-row-fold nd">
           <ChevronRightIcon />
         </span>
       )}
-      {given(mark) ? <span className="nd-row-mark">{mark}</span> : null}
-      <span className="nd-row-line">
-        <span className="nd-row-title">{title}</span>{' '}
-        {given(end) ? <span className="nd-row-end">{end}</span> : null}
+      {given(mark) ? <span className="nd-row-mark nd">{mark}</span> : null}
+      <span className="nd-row-line nd">
+        <span className="nd-row-title nd">{title}</span>{' '}
+        {given(end) ? <span className="nd-row-end nd">{end}</span> : null}
       </span>
-      {given(below) ? <span className="nd-row-below">{below}</span> : null}
+      {given(below) ? <span className="nd-row-below nd">{below}</span> : null}
     </>
   );
   return (
@@ -731,13 +745,13 @@ export const RowGroup = withRef(function RowGroup<Heading extends string>(
         // The group is the item of the list, and not its head.
         <ListContext.Provider value={false}>{head}</ListContext.Provider>
       ) : (
-        <div className="nd-row" data-size={card === true ? 'medium' : 'small'} data-title="">
+        <div className="nd-row nd" data-size={card === true ? 'medium' : 'small'} data-title="">
           {fixed ? (
-            <div className="nd-row-main">{content}</div>
+            <div className="nd-row-main nd">{content}</div>
           ) : (
             <button
               type="button"
-              className="nd-row-main"
+              className="nd-row-main nd"
               aria-expanded={shown}
               aria-controls={id}
               onClick={() => {
@@ -752,7 +766,7 @@ export const RowGroup = withRef(function RowGroup<Heading extends string>(
       )}
       <ListContext.Provider value={true}>
         {/* oxlint-disable-next-line jsx-a11y/no-redundant-roles -- Safari says it only with a role */}
-        <ul id={id} role="list" aria-label={title ?? label} className="nd-rows" hidden={!shown}>
+        <ul id={id} role="list" aria-label={title ?? label} className="nd-rows nd" hidden={!shown}>
           {children}
         </ul>
       </ListContext.Provider>

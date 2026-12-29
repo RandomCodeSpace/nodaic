@@ -55,15 +55,26 @@ describe('Duration', () => {
     expect(await text(<Duration value={value} short />)).toBe(short);
   });
 
+  test.each([
+    [340, '340ms'],
+    [0.2, '1ms'],
+    [999.7, '999ms'],
+    [0, '0s'],
+    [1240, '1.2s'],
+  ])('shows %f in milliseconds if it must be precise', async (value, shown) => {
+    expect(await text(<Duration value={value} precise />)).toBe(shown);
+  });
+
   test('has the units and the numbers of the language', async () => {
-    const words = { locale: 'de', durationUnits: { day: ' T', hour: ' Std', minute: ' Min', second: ' s' } };
+    const durationUnits = { day: ' T', hour: ' Std', minute: ' Min', second: ' s', millisecond: ' ms' };
+    const words = { locale: 'de', durationUnits };
     expect(
       await text(
         <Translation words={words}>
-          <Duration value={1200} /> <Duration value={72_000} />
+          <Duration value={1200} /> <Duration value={72_000} /> <Duration value={42} precise />
         </Translation>,
       ),
-    ).toBe('1,2 s 1 Min 12 s');
+    ).toBe('1,2 s 1 Min 12 s 42 ms');
   });
 
   test('counts with one clock, and the clock stops with the last one', async () => {

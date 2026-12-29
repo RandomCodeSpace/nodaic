@@ -45,12 +45,12 @@ export const ListItem = withRef(function ListItem<Heading extends ReactNode>(
 ): ReactElement {
   return (
     <li {...rest} ref={ref} className={cx('nd-list-item', className)}>
-      {mark === undefined ? null : <div className="nd-list-mark">{mark}</div>}
-      <div className="nd-list-body">
-        <div className="nd-list-title">{title}</div>
-        {children === undefined ? null : <div className="nd-list-text">{children}</div>}
+      {mark === undefined ? null : <div className="nd-list-mark nd">{mark}</div>}
+      <div className="nd-list-body nd">
+        <div className="nd-list-title nd">{title}</div>
+        {children === undefined ? null : <div className="nd-list-text nd">{children}</div>}
       </div>
-      {actions === undefined ? null : <div className="nd-list-actions">{actions}</div>}
+      {actions === undefined ? null : <div className="nd-list-actions nd">{actions}</div>}
     </li>
   );
 });

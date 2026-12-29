@@ -51,8 +51,8 @@ function pieces(path: string): ReactElement[] {
     // The pieces of one path never change their order.
     // oxlint-disable-next-line react/no-array-index-key
     <Fragment key={index}>
-      {index === 0 ? null : <wbr className="nd-part" />}
-      <span className="nd-file-link-piece">{piece}</span>
+      {index === 0 ? null : <wbr className="nd-part nd" />}
+      <span className="nd-file-link-piece nd">{piece}</span>
     </Fragment>
   ));
 }
@@ -70,11 +70,11 @@ function Long({
   const { folder, start, end } = cutName(path.replace(/:[\d-]+$/, ''));
   return (
     <>
-      <span className="nd-file-link-text">{path}</span>
-      <span className="nd-file-link-box" aria-hidden="true">
+      <span className="nd-file-link-text nd">{path}</span>
+      <span className="nd-file-link-box nd" aria-hidden="true">
         {children}
-        {folder === '' ? null : <span className="nd-file-link-folder" data-text={inCell(folder)} />}
-        <span className="nd-file-link-name" data-start={inCell(start)} data-end={inCell(end)} />
+        {folder === '' ? null : <span className="nd-file-link-folder nd" data-text={inCell(folder)} />}
+        <span className="nd-file-link-name nd" data-start={inCell(start)} data-end={inCell(end)} />
         {more}
       </span>
     </>
@@ -117,19 +117,19 @@ export const FileLink = withRef(function FileLink<Path extends string>(
   const said = name ?? [label ?? path, lines, note].filter(Boolean).join(' ');
   const end = (
     <>
-      {lines ? <span className="nd-file-link-lines">:{lines}</span> : null}
-      {note ? <span className="nd-file-link-note"> {note}</span> : null}
+      {lines ? <span className="nd-file-link-lines nd">:{lines}</span> : null}
+      {note ? <span className="nd-file-link-note nd"> {note}</span> : null}
     </>
   );
   const mark = (
-    <span className="nd-file-link-icon" aria-hidden="true">
+    <span className="nd-file-link-icon nd" aria-hidden="true">
       {busy ? <Spinner kind="dots" /> : (icon ?? <FileIcon />)}
     </span>
   );
   // A short name fits in each line, so it is a normal text.
   const content =
     label !== undefined || path.length <= short ? (
-      <span className="nd-file-link-short" data-label={label === undefined ? undefined : ''}>
+      <span className="nd-file-link-short nd" data-label={label === undefined ? undefined : ''}>
         {mark}
         {label ?? pieces(path)}
         {end}

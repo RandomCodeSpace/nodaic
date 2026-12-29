@@ -23,19 +23,19 @@ export const DiffCount = withRef(function DiffCount(
   return (
     <span {...rest} ref={ref} className={cx('nd-diff-count', className)}>
       {plus || minus ? (
-        <span className="nd-hidden">
+        <span className="nd-hidden nd">
           {[plus && words.diffLinesAdded(added), minus && words.diffLinesRemoved(removed)]
             .filter(Boolean)
             .join(', ')}
         </span>
       ) : null}
       {plus ? (
-        <span className="nd-diff-plus" dir="ltr" aria-hidden="true">
+        <span className="nd-diff-plus nd" dir="ltr" aria-hidden="true">
           +{added}
         </span>
       ) : null}
       {minus ? (
-        <span className="nd-diff-minus" dir="ltr" aria-hidden="true">
+        <span className="nd-diff-minus nd" dir="ltr" aria-hidden="true">
           −{removed}
         </span>
       ) : null}

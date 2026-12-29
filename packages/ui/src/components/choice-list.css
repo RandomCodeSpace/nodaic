@@ -186,7 +186,7 @@
     /* The browser draws only the rows that the user sees. */
     .nd-choices-list[data-many] & {
       content-visibility: auto;
-      contain-intrinsic-block-size: auto var(--nd-row-size);
+      contain-intrinsic-block-size: auto max(var(--nd-row-size), var(--nd-row-least, 0rem));
     }
   }
 

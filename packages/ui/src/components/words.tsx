@@ -21,7 +21,7 @@ export const english = {
   correctFaults: 'Correct these faults',
   decrease: 'Decrease',
   details: 'Details',
-  durationUnits: { day: 'd', hour: 'h', minute: 'm', second: 's' },
+  durationUnits: { day: 'd', hour: 'h', minute: 'm', second: 's', millisecond: 'ms' },
   fileRefused: {
     type: 'has a type that is not permitted.',
     size: 'is too large.',
@@ -46,6 +46,7 @@ export const english = {
   openColorPicker: 'Open the color picker',
   openNavigation: 'Open navigation',
   page: (number: number): string => `Page ${String(number)}`,
+  preview: 'Preview',
   previous: 'Previous',
   recent: 'Recent',
   remove: (name: string): string => `Remove ${name}`,

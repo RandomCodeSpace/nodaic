@@ -73,7 +73,7 @@ export const SearchInput = withRef(function SearchInput<Label extends string>(
   return (
     <span className={cx('nd-search', className)}>
       <SearchIcon />
-      <input {...rest} ref={ref} type="search" aria-label={label} className="nd-input" />
+      <input {...rest} ref={ref} type="search" aria-label={label} className="nd-input nd" />
     </span>
   );
 });

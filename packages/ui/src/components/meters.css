@@ -136,6 +136,21 @@
     }
   }
 
+  /* Without a color, the first shade is near the ink, so that three parts are easy to tell apart. */
+  .nd-meter-part[data-tone='neutral'] {
+    &[data-shade='1'] {
+      background: color-mix(in srgb, var(--nd-ink) 82%, var(--nd-canvas));
+    }
+
+    &[data-shade='2'] {
+      background: color-mix(in srgb, var(--nd-ink) 50%, var(--nd-canvas));
+    }
+
+    &[data-shade='3'] {
+      background: color-mix(in srgb, var(--nd-ink) 28%, var(--nd-canvas));
+    }
+  }
+
   /* The share and the forecast are full bars, so their ends are round. */
   .nd-share-track > .nd-meter-part {
     border-radius: 0;
@@ -160,9 +175,18 @@
       border-radius: 0;
     }
 
-    & > .nd-meter-part[data-forecast] {
-      background: color-mix(in srgb, var(--nd-tone) 35%, var(--nd-track));
+    /* The amount is larger than the bar. The mark lies on it, so the lengths stay exact. */
+    &[data-over]::after {
+      content: '';
+      grid-area: 1 / 1;
+      justify-self: end;
+      inline-size: 0.1875rem;
+      background: var(--nd-ink);
     }
+  }
+
+  .nd-meter-part[data-forecast] {
+    background: color-mix(in srgb, var(--nd-tone) 35%, var(--nd-track));
   }
 
   /* A free width puts the mark at its place. At the end, it stays inside. */
@@ -243,6 +267,11 @@
     align-items: center;
     gap: 0.375rem;
     padding-block-start: var(--nd-nudge);
+  }
+
+  .nd-meter-word > .nd-meter-pin {
+    block-size: 0.75rem;
+    margin-inline: 0.25rem;
   }
 
   .nd-meter-color {

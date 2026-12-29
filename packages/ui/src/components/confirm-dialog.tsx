@@ -1,160 +1,182 @@
 'use client';
 
-import { AlertDialog } from '@base-ui/react/alert-dialog';
+import { Dialog } from '@base-ui/react/dialog';
 import {
+  useEffect,
   useRef,
   useState,
+  type ForwardedRef,
   type ReactElement,
   type ReactNode,
   type RefObject,
-  type ForwardedRef,
-  useEffect,
 } from 'react';
-import type { Name, OpenableWindow, Title } from './closed-types.ts';
+import type { PopupAnchor } from './anchor.ts';
 import { Button } from './button.tsx';
+import type { Anchored, Name, OpenableWindow, Title } from './closed-types.ts';
 import { cx } from './cx.ts';
-import { useDirectionOf } from './direction.ts';
-import { oneOf } from './one-of.ts';
-import {
-  ask,
-  focusOf,
-  rootOf,
-  type Closing,
-  type FinalFocus,
-  type InitialFocus,
-  type OpenReason,
-} from './popup.ts';
-import { usePortalContainer } from './theme.tsx';
-import { useWords } from './words.tsx';
-import { withRef } from './with-ref.ts';
 import type { NativeProps } from './native-props.ts';
+import { oneOf } from './one-of.ts';
+import { focusOf, type BaseChange, type Closing, type FinalFocus, type InitialFocus } from './popup.ts';
+import { ScrollBody } from './scroll-body.tsx';
+import { standBeside } from './window-place.ts';
+import { useWindow, Window } from './window.tsx';
+import { withRef } from './with-ref.ts';
+import { useWords } from './words.tsx';
+
+export interface ExtraAction {
+  label: string;
+  onClick: () => void;
+}
 
 interface ConfirmDialogBase<Heading extends ReactNode, Confirm extends string> extends Omit<
   NativeProps<'div'>,
-  'title' | 'children'
+  'title'
 > {
   /** The question, for example "Delete this file?". */
   title: Title<Heading>;
   /** What happens after the action. */
   description?: ReactNode;
+  /** More content below the description, for example a field. */
+  children?: ReactNode;
   /** The text of the action. Use the verb of the question, for example "Delete". */
   confirmLabel: Name<Confirm>;
+  /** The text of the other answer. Normally it is "Cancel". */
+  cancelLabel?: string;
   /** `danger` is for an action that causes a loss. */
   variant?: 'primary' | 'danger';
+  /** The action is off, for example until the user wrote a name. */
+  disabled?: boolean;
   /**
    * The action. If it returns a promise, the dialog waits for it and then closes. If the promise
    * fails, the dialog stays open and shows `errorText`. Record the error in this function.
    */
   onConfirm: () => unknown;
+  /** One more answer, as a quiet button at the start of the row. It closes the dialog. */
+  extraAction?: ExtraAction | undefined;
   errorText?: string;
 }
 
 export type ConfirmDialogProps<
   Heading extends ReactNode = ReactNode,
   Confirm extends string = string,
-> = ConfirmDialogBase<Heading, Confirm> & OpenableWindow<ReactElement> & Closing & InitialFocus & FinalFocus;
+> = ConfirmDialogBase<Heading, Confirm> &
+  Closing &
+  InitialFocus &
+  FinalFocus &
+  (Anchored<PopupAnchor> | (OpenableWindow<ReactElement> & { anchor?: never }));
 
-/** Asks before an action. A press outside does not close it. */
+/**
+ * Asks before an action. In the middle of the window, a press outside does not close it. With an `anchor`, it is a small
+ * panel at the control that asked, if the user can see this control and the window is wide.
+ */
 export const ConfirmDialog = withRef(function ConfirmDialog<
   Heading extends ReactNode,
   Confirm extends string,
 >(
   {
-    trigger,
     title,
     description,
     confirmLabel,
+    cancelLabel,
     variant = 'primary',
+    disabled = false,
     onConfirm,
+    extraAction,
     errorText,
     open,
-    defaultOpen = false,
+    defaultOpen,
     onOpenChange,
     onClosed,
     initialFocus,
-    finalFocus,
     className,
+    children,
     ...rest
   }: ConfirmDialogProps<Heading, Confirm>,
   ref: ForwardedRef<HTMLDivElement>,
 ) {
-  const [own, setOwn] = useState(defaultOpen);
-  const [direction, read] = useDirectionOf();
   const busyRef = useRef(false);
+  const cancel = useRef<HTMLButtonElement>(null);
   const words = useWords();
-  const shown = open ?? own;
+  const state = useWindow(
+    {
+      open,
+      defaultOpen,
+      onClosed,
+      // Escape and Back must not leave an action that runs.
+      onOpenChange: (next, details) => {
+        if (busyRef.current) details.cancel();
+        else onOpenChange?.(next, details);
+      },
+    },
+    isOnDim,
+  );
+  const { shown, change } = state;
   // Each opening has its own number, because the parts of the last one stay until they are out of view.
   const [opening, setOpening] = useState({ shown, count: 0 });
   if (opening.shown !== shown) setOpening({ shown, count: opening.count + (shown ? 1 : 0) });
-  const change = (next: boolean, reason: OpenReason): boolean => {
-    const agreed = ask(onOpenChange, next, reason);
-    if (agreed) setOwn(next);
-    return agreed;
-  };
   return (
-    <AlertDialog.Root
-      {...rootOf(
-        {
-          open: shown,
-          onOpenChange: (next, { reason, cancel }) => {
-            // Escape must not leave an action that runs.
-            if (busyRef.current || !change(next, reason)) cancel();
-          },
-          onClosed,
-        },
-        read,
-      )}
+    <Window
+      {...rest}
+      ref={ref}
+      kind="confirm"
+      stand={standBeside}
+      state={state}
+      role="alertdialog"
+      initialFocus={focusOf(initialFocus) ?? cancel}
+      className={cx('nd-dialog nd-confirm', className)}
     >
-      {trigger ? <AlertDialog.Trigger ref={read} render={trigger} /> : null}
-      <AlertDialog.Portal container={usePortalContainer()}>
-        <AlertDialog.Backdrop className="nd-backdrop" />
-        <AlertDialog.Popup
-          dir={direction}
-          {...rest}
-          ref={ref}
-          initialFocus={focusOf(initialFocus)}
-          finalFocus={focusOf(finalFocus)}
-          className={cx('nd-modal nd-dialog', className)}
-          data-size="small"
-        >
-          <AlertDialog.Title className="nd-modal-title">{title}</AlertDialog.Title>
-          {description ? (
-            <AlertDialog.Description className="nd-modal-description">{description}</AlertDialog.Description>
-          ) : null}
-          <Answer
-            key={opening.count}
-            open={shown}
-            busyRef={busyRef}
-            confirmLabel={confirmLabel}
-            cancelLabel={words.cancel}
-            variant={oneOf(variant, ['primary', 'danger'], 'primary')}
-            errorText={errorText ?? words.notDone}
-            onConfirm={onConfirm}
-            done={() => void change(false, 'done')}
-          />
-        </AlertDialog.Popup>
-      </AlertDialog.Portal>
-    </AlertDialog.Root>
+      <Dialog.Title className="nd-modal-title nd">{title}</Dialog.Title>
+      {description ? (
+        <Dialog.Description className="nd-modal-description nd">{description}</Dialog.Description>
+      ) : null}
+      {children ? <ScrollBody className="nd-modal-body nd">{children}</ScrollBody> : null}
+      <Answer
+        key={opening.count}
+        open={shown}
+        busyRef={busyRef}
+        cancelRef={cancel}
+        confirmLabel={confirmLabel}
+        cancelLabel={cancelLabel || words.cancel}
+        variant={oneOf(variant, ['primary', 'danger'], 'primary')}
+        disabled={disabled}
+        extraAction={extraAction}
+        errorText={errorText ?? words.notDone}
+        onConfirm={onConfirm}
+        close={(reason) => change(false, reason)}
+      />
+    </Window>
   );
 });
 
+/** Beside its control, the question has no dim, so a press outside cancels it. In the middle, it does nothing. */
+function isOnDim({ reason, event: { target } }: BaseChange): boolean {
+  return reason === 'outside-press' && !(target instanceof Element && target.matches('[data-beside]'));
+}
+
 interface AnswerProps extends Required<
-  Pick<ConfirmDialogProps, 'confirmLabel' | 'variant' | 'errorText' | 'onConfirm'>
+  Pick<
+    ConfirmDialogProps,
+    'confirmLabel' | 'cancelLabel' | 'variant' | 'disabled' | 'errorText' | 'onConfirm'
+  >
 > {
-  cancelLabel: string;
+  extraAction: ExtraAction | undefined;
   open: boolean;
   busyRef: RefObject<boolean>;
-  done: () => void;
+  cancelRef: RefObject<HTMLButtonElement | null>;
+  close: (reason: 'done' | 'extra-action') => boolean;
 }
 
 /** The buttons. Their state is here, so each opening starts with a new one. */
 function Answer({
   open,
   busyRef,
-  done,
+  cancelRef,
+  close,
   confirmLabel,
   cancelLabel,
   variant,
+  disabled,
+  extraAction,
   errorText,
   onConfirm,
 }: AnswerProps): ReactElement {
@@ -182,18 +204,37 @@ function Answer({
     if (!shown.current) return;
     busyRef.current = false;
     setState(end);
-    if (end === 'done') done();
+    if (end === 'done') close('done');
   };
   return (
-    <div className="nd-modal-answer">
+    <div className="nd-modal-answer nd">
       {state === 'failed' ? (
-        <p role="alert" className="nd-modal-error">
+        <p role="alert" className="nd-modal-error nd">
           {errorText}
         </p>
       ) : null}
-      <div className="nd-modal-actions">
-        <AlertDialog.Close render={<Button disabled={busy}>{cancelLabel}</Button>} />
-        <Button variant={variant} busy={busy} onClick={() => void confirm()}>
+      <div className="nd-modal-actions nd">
+        {extraAction ? (
+          <Button
+            variant="quiet"
+            disabled={busy}
+            className="nd-modal-extra nd"
+            onClick={() => {
+              close('extra-action');
+              extraAction.onClick();
+            }}
+          >
+            {extraAction.label}
+          </Button>
+        ) : null}
+        <Dialog.Close
+          render={
+            <Button ref={cancelRef} disabled={busy}>
+              {cancelLabel}
+            </Button>
+          }
+        />
+        <Button variant={variant} busy={busy} disabled={disabled} onClick={() => void confirm()}>
           {confirmLabel}
         </Button>
       </div>

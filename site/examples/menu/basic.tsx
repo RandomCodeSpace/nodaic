@@ -6,12 +6,12 @@ export default function RunMenu(): ReactElement {
   return (
     <Stack align="start">
       <Menu trigger={<Button>Run actions</Button>}>
-        <MenuItem shortcut="R" onClick={() => setLast('Run again')}>
+        <MenuItem hint="R" onClick={() => setLast('Run again')}>
           Run again
         </MenuItem>
         <MenuItem onClick={() => setLast('Open the log')}>Open the log</MenuItem>
         <MenuSeparator />
-        <MenuItem danger onClick={() => setLast('Delete the run')}>
+        <MenuItem tone="danger" onClick={() => setLast('Delete the run')}>
           Delete the run
         </MenuItem>
       </Menu>

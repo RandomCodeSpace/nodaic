@@ -21,9 +21,9 @@ export const Note = withRef(function Note(
   return (
     <div {...rest} ref={ref} className={cx('nd-note nd-flow', className)} data-tone={toneOf(tone, 'info')}>
       {title ? (
-        <strong className="nd-note-title">
+        <strong className="nd-note-title nd">
           {icon}
-          {icon ? <span className="nd-part">{title}</span> : title}
+          {icon ? <span className="nd-part nd">{title}</span> : title}
         </strong>
       ) : null}
       {children}

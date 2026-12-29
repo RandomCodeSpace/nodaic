@@ -22,6 +22,22 @@ function version(text: string, name: string): string {
   return found;
 }
 
+/** The plugin for Vite brings the styles of a component with its code: the first file has the button, and not the step. */
+function checkStyles(folder: string): void {
+  run(folder, ['exec', 'vite', 'build', '--logLevel', 'warn', '--config', 'styles/vite.config.ts']);
+  const assets = join(folder, 'styles/dist/assets');
+  const styles = readdirSync(assets)
+    .filter((file) => file.endsWith('.css'))
+    .map((file) => readFileSync(join(assets, file), 'utf8'));
+  const first = styles.find((css) => css.includes('.nd-button'));
+  const later = styles.find((css) => css.includes('.nd-work-line'));
+  if (!first || !later || first === later || first.includes('.nd-spinner '))
+    throw new Error('The plugin does not divide the styles.');
+  const [rule] = /\.nd-button\s*\{/.exec(first) ?? [];
+  if (!rule || later.includes(rule) || later.includes('@import') || first.includes('@import'))
+    throw new Error('The styles of the plugin are there two times.');
+}
+
 /** Installs the packed files in an application with this version of React, and builds it. */
 function application(react: string, types: string): void {
   const folder = join(stage, `react-${react}`);
@@ -56,6 +72,7 @@ function application(react: string, types: string): void {
   run(folder, ['install', '--silent', '--no-frozen-lockfile']);
   run(folder, ['exec', 'tsc']);
   run(folder, ['exec', 'vite', 'build', '--logLevel', 'warn', '--outDir', 'application']);
+  checkStyles(folder);
   const actual = execFileSync(pnpm, ['exec', 'nodaic', 'version'], { cwd: folder, encoding: 'utf8' }).trim();
   if (actual !== cliVersion) throw new Error(`Expected ${cliVersion}, got ${actual}.`);
   run(folder, ['exec', 'nodaic', 'build']);

@@ -1,5 +1,6 @@
 import { Popover } from '@base-ui/react/popover';
 import { IconButton, usePortalContainer } from '@nodaic/ui';
+import { openAs, ownKeys, usePopup } from '@nodaic/ui/internal';
 import { useRef, type ReactElement, type ReactNode, type RefObject } from 'react';
 
 interface PopupProps {
@@ -19,24 +20,20 @@ export function Popup(props: PopupProps): ReactElement {
   const { open, onOpenChange, anchor, openLabel, label, disabled, children } = props;
   const container = usePortalContainer();
   const popup = useRef<HTMLDivElement>(null);
+  const { root } = usePopup({ open, onOpenChange });
   return (
-    <Popover.Root
-      open={open}
-      onOpenChange={(next) => {
-        onOpenChange(next);
-      }}
-    >
+    <Popover.Root {...root}>
       <Popover.Trigger
         disabled={disabled}
         render={
-          <IconButton label={openLabel} className="nd-date-button">
+          <IconButton label={openLabel} className="nd-date-button nd">
             <svg
               viewBox="0 0 16 16"
               width="16"
               height="16"
               aria-hidden="true"
               focusable="false"
-              className="nd-icon"
+              className="nd-icon nd"
             >
               <path d="M2.5 4.5a1 1 0 0 1 1-1h9a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1h-9a1 1 0 0 1-1-1zM2.5 6.75h11M5.25 2v3M10.75 2v3" />
             </svg>
@@ -45,7 +42,7 @@ export function Popup(props: PopupProps): ReactElement {
       />
       <Popover.Portal container={container}>
         <Popover.Positioner
-          className="nd-date-layer"
+          className="nd-date-layer nd"
           anchor={anchor}
           align="start"
           sideOffset={6}
@@ -53,8 +50,10 @@ export function Popup(props: PopupProps): ReactElement {
         >
           <Popover.Popup
             ref={popup}
+            render={openAs('popover')}
+            onKeyDown={ownKeys()}
             aria-label={label}
-            className="nd-date-popup"
+            className="nd-date-popup nd"
             initialFocus={() =>
               popup.current?.querySelector<HTMLElement>('.nd-day-button[tabindex="0"]') ?? true
             }

@@ -3,7 +3,7 @@ import { PreviewCard } from '@base-ui/react/preview-card';
 import type { ForwardedRef, ReactElement, ReactNode } from 'react';
 import type { OpenablePopup } from './closed-types.ts';
 import { cx } from './cx.ts';
-import { rootOf, type Closing } from './popup.ts';
+import { openAs, rootOf, type Closing } from './popup.ts';
 import { usePortalContainer } from './theme.tsx';
 import { withRef } from './with-ref.ts';
 import type { NativeProps } from './native-props.ts';
@@ -25,8 +25,10 @@ export const HoverCard = withRef(function HoverCard(
     <PreviewCard.Root {...rootOf({ open, defaultOpen, onOpenChange, onClosed })}>
       <PreviewCard.Trigger {...rest} ref={ref} className={cx('nd-hover-link', className)} />
       <PreviewCard.Portal container={container}>
-        <PreviewCard.Positioner sideOffset={8} className="nd-hover-position">
-          <PreviewCard.Popup className="nd-hover-card">{preview}</PreviewCard.Popup>
+        <PreviewCard.Positioner sideOffset={8} className="nd-hover-position nd">
+          <PreviewCard.Popup render={openAs('hover-card')} className="nd-hover-card nd">
+            {preview}
+          </PreviewCard.Popup>
         </PreviewCard.Positioner>
       </PreviewCard.Portal>
     </PreviewCard.Root>

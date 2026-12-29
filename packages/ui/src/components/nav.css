@@ -8,7 +8,7 @@
     & > a {
       display: inline-flex;
       align-items: center;
-      min-block-size: 2.125rem;
+      min-block-size: max(2.125rem, var(--nd-control));
       padding: var(--nd-nudge) 0.75rem 0;
       border: 1px solid transparent;
       border-radius: var(--nd-radius-m);
@@ -99,6 +99,12 @@
         border-color: Highlight;
       }
     }
+  }
+
+  .nd-nav-item > svg {
+    flex: none;
+    inline-size: 1rem;
+    block-size: 1rem;
   }
 
   .nd-nav-text {

@@ -30,12 +30,12 @@ export const Breadcrumbs = withRef(function Breadcrumbs(
       aria-label={label ?? words.breadcrumbs}
       className={cx('nd-breadcrumbs', className)}
     >
-      <ol className="nd-part">
+      <ol className="nd-part nd">
         {items.map((item, index) => (
-          <li className="nd-part" key={item.href}>
+          <li className="nd-part nd" key={item.href}>
             {index > 0 ? <ChevronRightIcon /> : null}
             <a
-              className="nd-part"
+              className="nd-part nd"
               href={item.href}
               aria-current={index === items.length - 1 ? 'page' : undefined}
             >

@@ -52,6 +52,19 @@
       white-space: nowrap;
     }
 
+    &[data-size='small'] {
+      font-size: var(--nd-text-s);
+
+      & :is(th, td) {
+        block-size: 1.625rem;
+        padding: calc(0.0625rem + var(--nd-nudge) / 2) 0.5rem 0.0625rem;
+      }
+
+      & thead th {
+        block-size: 1.5rem;
+      }
+    }
+
     & .nd-button {
       font-variant-numeric: tabular-nums;
     }

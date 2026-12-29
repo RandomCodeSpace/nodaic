@@ -151,20 +151,20 @@ export function followDiff(host: Host): Follower {
   };
 
   /**
-   * The first end of the selection that is on the screen, or that was there before its slice moved. After a jump, this is
-   * where the find function went.
+   * The focus or the first end of the selection that is on the screen, or that was there before its slice moved. After a
+   * jump, this is the box that opened, or where the find function went.
    */
   const markedOnScreen = (movedBy: (slice: number) => number = () => 0): Point | undefined => {
     const slices = host.shown();
     const { top, bottom } = frame();
-    return readSelection(slices)
-      ?.map(({ point }) => point)
-      .find((point) => {
-        const slice = point && slices[point.slice];
-        const now = slice && topOfPart(slice, point.part);
-        const at = now === undefined ? Number.NaN : now - movedBy(point?.slice ?? 0);
-        return at >= top - 1 && at < bottom;
-      });
+    const { activeElement } = document;
+    const focus = activeElement && activeElement !== view ? pointAt(slices, activeElement, 0) : undefined;
+    return [focus, ...(readSelection(slices)?.map(({ point }) => point) ?? [])].find((point) => {
+      const slice = point && slices[point.slice];
+      const now = slice && topOfPart(slice, point.part);
+      const at = now === undefined ? Number.NaN : now - movedBy(point?.slice ?? 0);
+      return at >= top - 1 && at < bottom;
+    });
   };
 
   /** The part that is at a height of the screen. */
@@ -566,7 +566,7 @@ function pointAt(slices: readonly Shown[], node: Node, offset: number): Point | 
   let row: Node | null = node;
   while (row && row.parentNode !== slice.element) row = row.parentNode;
   const part = [...slice.element.children].findIndex((element) => element === row);
-  const own = row instanceof Element ? row.querySelector('[data-text]') : null;
+  const own = row instanceof Element ? row.querySelector('[data-nd-text]') : null;
   if (!own) return { slice: at, part, char: 0 };
   const range = document.createRange();
   range.selectNodeContents(own);
@@ -582,7 +582,7 @@ function nodeAt(slices: readonly Shown[], { slice: at, part, char }: Point): [No
     const text = textOf(slice);
     return text ? [text, Math.min(startOf(slice, part) + char, text.textContent?.length ?? 0)] : undefined;
   }
-  const own = slice.element.children[part]?.querySelector('[data-text]');
+  const own = slice.element.children[part]?.querySelector('[data-nd-text]');
   if (!own) return [slice.element, Math.min(part, slice.element.childNodes.length)];
   const walker = document.createTreeWalker(own, NodeFilter.SHOW_TEXT);
   let rest = char;

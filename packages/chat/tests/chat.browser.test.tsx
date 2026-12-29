@@ -1,3 +1,4 @@
+import { BackProvider } from '@nodaic/ui';
 import { cloneElement, createRef, memo, useState, type ReactElement } from 'react';
 import { flushSync } from 'react-dom';
 import { describe, expect, test, vi } from 'vitest';
@@ -100,7 +101,9 @@ describe.each(looks)('%s %s', (look, scheme) => {
   });
 });
 
-test.each(Object.entries(parts))('%s gives its element to a ref', async (_, part) => {
+// The bar has an element only while a text is selected.
+const lasting = Object.entries(parts).filter(([name]) => name !== 'SelectionBar');
+test.each(lasting)('%s gives its element to a ref', async (_, part) => {
   const target = createRef<Element>();
   await render(cloneElement(part, { ref: target }));
   expect(target.current).toBeInstanceOf(HTMLElement);
@@ -298,7 +301,10 @@ describe('Conversation', () => {
     await frame();
     // The browser can change the scroll position to keep the text in its place. So look at the text.
     const box = view().getBoundingClientRect();
-    const read = document.elementFromPoint(box.left + 40, box.top + 100)?.closest('.nd-message');
+    // A point could be in the space between two messages.
+    const read = [...document.querySelectorAll('.nd-message')].find(
+      (message) => message.getBoundingClientRect().bottom > box.top + 100,
+    );
     const top = read?.getBoundingClientRect().top;
     expect(top).toBeDefined();
     await screen.getByRole('button', { name: 'More' }).click();
@@ -525,8 +531,12 @@ describe('Composer', () => {
   test('grows with its text', async () => {
     const screen = await render(<Composer onSend={() => undefined} />);
     const one = area().getBoundingClientRect().height;
-    await userEvent.type(screen.getByRole('textbox'), 'a{Shift>}{Enter}{Enter}{Enter}{/Shift}b');
+    await userEvent.type(
+      screen.getByRole('textbox'),
+      'a{Shift>}{Enter}{Enter}{Enter}{Enter}{Enter}{Enter}{/Shift}b',
+    );
     await frame();
+    // It starts with two lines.
     expect(area().getBoundingClientRect().height).toBeGreaterThan(one * 2);
     expect(document.querySelector('[style]')?.tagName ?? 'TEXTAREA').toBe('TEXTAREA');
   });
@@ -627,8 +637,11 @@ describe('Suggestions', () => {
     await userEvent.type(input, '@');
     const list = screen.getByRole('listbox', { name: 'People' });
     await expect.element(list).toBeVisible();
-    await list.click({ position: { x: 2, y: 2 } });
-    await expect.element(input).toHaveFocus();
+    // The edge of the popup is around the rows.
+    await page
+      .elementLocator(list.element().closest('.nd-choices-popup') ?? list.element())
+      .click({ position: { x: 100, y: 2 } });
+    expect(document.activeElement).toBe(area());
     await expect.element(list).toBeVisible();
   });
 });
@@ -724,7 +737,27 @@ describe('Message', () => {
   });
 });
 
+const menu = (): Element | null => document.querySelector('[data-nd-popup="menu"]');
+
 describe('ConversationList', () => {
+  test('Back closes the menu of a conversation', async () => {
+    const screen = await render(
+      <BackProvider always>
+        <ConversationList
+          items={[{ id: 'a', title: 'Cold cache' }]}
+          onSelect={() => undefined}
+          onAction={() => undefined}
+          actions={[{ value: 'rename', label: 'Rename' }]}
+        />
+      </BackProvider>,
+    );
+    await screen.getByRole('button', { name: 'Actions for Cold cache' }).click();
+    await expect.poll(menu).not.toBeNull();
+    await expect.poll(() => JSON.stringify(history.state)).toContain('ndPopups');
+    history.back();
+    await expect.poll(menu).toBeNull();
+  });
+
   test('an address that can start a script is not a link', async () => {
     const select = vi.fn<(id: string) => void>();
     const screen = await render(

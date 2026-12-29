@@ -31,6 +31,8 @@ export interface TableProps<
   rowKey: (row: NoInfer<Row>) => Key;
   /** The key of the row that the page shows in detail. */
   current?: NoInfer<Key> | undefined;
+  /** `small` is for a narrow panel. */
+  size?: 'medium' | 'small';
   /** What the table says when it has no rows. */
   empty?: ReactNode;
 }
@@ -43,6 +45,7 @@ export const Table = withRef(function Table<Row, Caption extends ReactNode, Key 
     rows,
     rowKey,
     current,
+    size = 'medium',
     empty = 'Nothing to show.',
     className,
     ...rest
@@ -50,9 +53,9 @@ export const Table = withRef(function Table<Row, Caption extends ReactNode, Key 
   ref: ForwardedRef<HTMLTableElement>,
 ): ReactElement {
   return (
-    <div className={cx('nd-table', className)}>
+    <div className={cx('nd-table', className)} data-size={size === 'small' ? 'small' : undefined}>
       <table {...rest} ref={ref}>
-        <caption className={showCaption ? undefined : 'nd-hidden'}>{caption}</caption>
+        <caption className={showCaption ? undefined : 'nd-hidden nd'}>{caption}</caption>
         <thead>
           <tr>
             {columns.map((column) => (
@@ -83,7 +86,7 @@ export const Table = withRef(function Table<Row, Caption extends ReactNode, Key 
           })}
           {rows.length === 0 ? (
             <tr>
-              <td colSpan={columns.length} className="nd-table-empty">
+              <td colSpan={columns.length} className="nd-table-empty nd">
                 {empty}
               </td>
             </tr>

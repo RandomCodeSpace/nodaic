@@ -235,9 +235,9 @@ function Frame({
   return (
     <figure {...rest} ref={figure} className={cx('nd-chart', className)}>
       {!hideTitle && reading.title ? (
-        <figcaption className="nd-chart-head">
-          <span className="nd-chart-title">{reading.title}</span>
-          {reading.subtitle ? <span className="nd-chart-subtitle">{reading.subtitle}</span> : null}
+        <figcaption className="nd-chart-head nd">
+          <span className="nd-chart-title nd">{reading.title}</span>
+          {reading.subtitle ? <span className="nd-chart-subtitle nd">{reading.subtitle}</span> : null}
         </figcaption>
       ) : null}
       {legend.length > 1 ? (
@@ -253,7 +253,7 @@ function Frame({
       ) : null}
       <div
         ref={area}
-        className="nd-chart-area"
+        className="nd-chart-area nd"
         data-size={chart ? undefined : 'free'}
         data-state={empty ? 'empty' : typeof step === 'string' ? step : 'fault'}
         data-moves={state.ranges.size > 0 || state.scale > 1 || undefined}
@@ -261,19 +261,19 @@ function Frame({
         aria-busy={(active && step === 'wait') || undefined}
       >
         {rows > 0 ? (
-          <svg className="nd-chart-space" width="1" height={rows * 20 + 80} aria-hidden="true" />
+          <svg className="nd-chart-space nd" width="1" height={rows * 20 + 80} aria-hidden="true" />
         ) : null}
         <div
           ref={host}
-          className="nd-chart-drawing"
+          className="nd-chart-drawing nd"
           // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- the drawing comes later, from a script
           role="img"
           aria-label={words.name(kind, reading.title, words.points(points))}
         />
-        <i ref={probe} className="nd-chart-probe" hidden />
-        {empty ? <p className="nd-chart-message">{words.empty}</p> : null}
+        <i ref={probe} className="nd-chart-probe nd" hidden />
+        {empty ? <p className="nd-chart-message nd">{words.empty}</p> : null}
         {!empty && typeof step === 'object' ? (
-          <p className="nd-chart-message">
+          <p className="nd-chart-message nd">
             {step.kind === 'library' ? words.notLoaded : words.fault(step.message)}
           </p>
         ) : null}

@@ -1,7 +1,7 @@
 'use client';
 
 import { cx, useJoinedRef, withRef } from '@nodaic/ui/internal';
-import { Button } from '@nodaic/ui';
+import { Button, ShowMore } from '@nodaic/ui';
 import {
   useContext,
   useEffect,
@@ -12,19 +12,23 @@ import {
   type ReactNode,
 } from 'react';
 import { ConversationContext } from './conversation-context.ts';
+import { listenToHolds } from './message-hold.ts';
 import { useChatWords } from './words.tsx';
 import type { NativeProps } from '@nodaic/ui';
 
-export type MessageState = 'waiting' | 'growing' | 'stopped' | 'failed';
+export type MessageState = 'sending' | 'waiting' | 'growing' | 'stopped' | 'failed';
 
-export interface MessageProps extends NativeProps<'article'> {
+interface MessageBase extends NativeProps<'article'> {
   /** Who wrote it. A message of the user is at the end of the line. */
   from: 'user' | 'assistant' | 'system';
   author?: ReactNode;
   avatar?: ReactNode;
   /** The time, as the application writes it, for example a `time` element. */
   time?: ReactNode;
-  /** Leave it out for a complete message. `growing` is for a text that still arrives. */
+  /**
+   * Leave it out for a complete message. `growing` is for a text that still arrives, and `sending` for a message of the
+   * user that the server does not have yet. It keeps its height when it is there.
+   */
   state?: MessageState;
   /** The text of the state. Each state has an English text. */
   stateLabel?: ReactNode;
@@ -32,11 +36,31 @@ export interface MessageProps extends NativeProps<'article'> {
   onRetry?: () => void;
   /** Files of the message, for example `FileCard`. */
   attachments?: ReactNode;
-  /** Buttons below the message, for example `MessageActions`. */
-  actions?: ReactNode;
+  /**
+   * `large` is for texts that people read for a long time. Without it, the message has the size of its `Conversation`. For
+   * a `Prose` in the message, set the same `size` there.
+   */
+  size?: 'medium' | 'large';
+  /** Cuts a high message, and a button shows the rest. */
+  cut?: boolean;
 }
 
+type Actions =
+  | {
+      /** Buttons for the message, for example `MessageActions`. */
+      actions: ReactNode;
+      /**
+       * `over` takes no room: the buttons show with the pointer or the focus. With a finger, a long press shows them as a
+       * menu.
+       */
+      actionsPlace?: 'below' | 'over' | undefined;
+    }
+  | { actions?: undefined; actionsPlace?: undefined };
+
+export type MessageProps = MessageBase & Actions;
+
 const stateWord = {
+  sending: 'sending',
   waiting: 'thinking',
   growing: 'writing',
   stopped: 'stopped',
@@ -74,6 +98,9 @@ export const Message = withRef(function Message(
     onRetry,
     attachments,
     actions,
+    actionsPlace,
+    size,
+    cut = false,
     className,
     children,
     ...rest
@@ -111,9 +138,17 @@ export const Message = withRef(function Message(
     }
   }, [chat, from, state]);
 
+  const over = Boolean(actions) && actionsPlace === 'over';
+  useEffect(() => {
+    if (over) listenToHolds();
+  }, [over]);
+
   const joinedRef = useJoinedRef(root, ref);
 
   const busy = state === 'waiting' || state === 'growing';
+  const buttons = actions ? <footer className="nd-message-actions nd">{actions}</footer> : null;
+  // On a card of the user, the buttons are beside the card.
+  const beside = over && from === 'user' && Boolean(children);
   return (
     <article
       {...rest}
@@ -124,41 +159,58 @@ export const Message = withRef(function Message(
       className={cx('nd-message nd-chat', className)}
       data-from={from}
       data-state={state}
+      data-size={size === 'large' || size === 'medium' ? size : undefined}
       data-avatar={avatar ? true : undefined}
+      data-actions={over ? 'over' : undefined}
     >
-      {avatar ? <div className="nd-message-avatar">{avatar}</div> : null}
+      {avatar ? <div className="nd-message-avatar nd">{avatar}</div> : null}
       {author || time ? (
-        <header className="nd-message-head">
+        <header className="nd-message-head nd">
           {author ? (
-            <span ref={name} id={id} className="nd-message-author">
+            <span ref={name} id={id} className="nd-message-author nd">
               {author}
             </span>
           ) : null}
-          {time ? <span className="nd-message-time">{time}</span> : null}
+          {time ? <span className="nd-message-time nd">{time}</span> : null}
         </header>
       ) : null}
-      {attachments ? <div className="nd-message-files">{attachments}</div> : null}
+      {attachments ? <div className="nd-message-files nd">{attachments}</div> : null}
       {children ? (
-        <div ref={body} className="nd-message-body nd-flow">
-          {children}
+        <div ref={body} className="nd-message-body nd-flow nd">
+          {cut ? (
+            <ShowMore label={words.showAll} lessLabel={words.showLess}>
+              <div className="nd-message-cut nd-flow nd">{children}</div>
+            </ShowMore>
+          ) : (
+            children
+          )}
+          {beside ? buttons : null}
         </div>
       ) : null}
-      {state ? (
-        <div className="nd-message-state" data-tone={state === 'failed' ? 'danger' : undefined}>
+      {state === 'sending' ? (
+        // The card shows it, so nothing moves when the message is there.
+        <span ref={note} className="nd-hidden nd">
+          {stateLabel ?? words.sending}
+        </span>
+      ) : state ? (
+        <div className="nd-message-state nd" data-tone={state === 'failed' ? 'danger' : undefined}>
           <span
-            className="nd-chat-path"
+            className="nd-chat-path nd"
             aria-hidden="true"
             data-moving={busy || undefined}
             data-tone={state === 'failed' ? 'danger' : undefined}
           />
           {/* The moving stop shows that the text grows. The words are for a screen reader. */}
-          <span ref={note} className={state === 'growing' && !stateLabel ? 'nd-hidden' : 'nd-message-note'}>
+          <span
+            ref={note}
+            className={state === 'growing' && !stateLabel ? 'nd-hidden nd' : 'nd-message-note nd'}
+          >
             {stateLabel ?? words[stateWord[state]]}
           </span>
           {state === 'failed' && onRetry ? <Button onClick={onRetry}>{words.tryAgain}</Button> : null}
         </div>
       ) : null}
-      {actions ? <footer className="nd-message-actions">{actions}</footer> : null}
+      {beside ? null : buttons}
     </article>
   );
 });

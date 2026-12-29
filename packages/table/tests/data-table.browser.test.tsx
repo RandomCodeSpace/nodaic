@@ -1,3 +1,4 @@
+import { BackProvider } from '@nodaic/ui';
 import { createRef, useMemo, useState, cloneElement, type ReactElement } from 'react';
 import { afterEach, describe, expect, onTestFinished, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
@@ -65,6 +66,31 @@ test('gives its table to a ref', async () => {
   const target = createRef<HTMLTableElement>();
   await render(cloneElement(parts['pages'] ?? <table />, { ref: target }));
   expect(target.current).toBeInstanceOf(HTMLTableElement);
+});
+
+/** What is open. */
+const kind = (): string | null | undefined =>
+  document.querySelector('[data-nd-popup]')?.getAttribute('data-nd-popup');
+
+test('Back closes a panel and the menu of a row, and the page does not get their keys', async () => {
+  const key = vi.fn<(event: KeyboardEvent) => void>();
+  window.addEventListener('keydown', key);
+  onTestFinished(() => window.removeEventListener('keydown', key));
+  const screen = await render(<BackProvider always>{parts['a long list']}</BackProvider>);
+  for (const [button, name, inside] of [
+    ['Filters', 'popover', '[role=dialog]'],
+    ['Actions for Ada', 'menu', '[role=menu]'],
+  ] as const) {
+    await screen.getByRole('button', { name: button }).click();
+    await expect.poll(kind).toBe(name);
+    await expect.poll(() => find(inside).contains(document.activeElement)).toBe(true);
+    await expect.poll(() => JSON.stringify(history.state)).toContain('ndPopups');
+    key.mockClear();
+    await userEvent.keyboard('{ArrowDown}');
+    expect(key).not.toHaveBeenCalled();
+    history.back();
+    await expect.poll(kind).toBeUndefined();
+  }
 });
 
 describe('sort', () => {

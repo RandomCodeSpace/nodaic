@@ -40,7 +40,7 @@ export const Avatar = withRef(function Avatar<Label extends string>(
       data-size={size}
     >
       {show ? (
-        <img className="nd-part" ref={image} src={src} alt="" onError={() => setFailed(src)} />
+        <img className="nd-part nd" ref={image} src={src} alt="" onError={() => setFailed(src)} />
       ) : (
         initials(name)
       )}
@@ -88,7 +88,7 @@ export const AvatarGroup = withRef(function AvatarGroup<Label extends string>(
           // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- it is a text, not a picture
           role="img"
           aria-label={`${String(others)} ${words.more}`}
-          className="nd-avatar"
+          className="nd-avatar nd"
           data-size={size ?? 'm'}
         >
           +{others}

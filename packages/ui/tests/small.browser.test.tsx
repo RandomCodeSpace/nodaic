@@ -10,17 +10,30 @@ import {
   Card,
   Checkbox,
   CheckboxGroup,
+  ChoiceCards,
   ChoiceList,
   CloseIcon,
   Count,
+  DescriptionList,
+  Dialog,
   Disclosure,
   Dot,
+  FileLink,
   Fold,
+  ForecastKey,
+  ForecastMeter,
   Group,
   IconButton,
   Link,
+  List,
+  ListItem,
+  Menu,
+  MenuFoot,
+  MenuItem,
   NavItem,
   NavList,
+  Note,
+  Prose,
   RadioGroup,
   Row,
   RowList,
@@ -30,8 +43,11 @@ import {
   ShowMore,
   Stack,
   Steps,
+  StopTrack,
   Switch,
+  Table,
   Tabs,
+  Tag,
   TextArea,
   TextInput,
   Tile,
@@ -594,4 +610,321 @@ test('a button that goes away with the focus gives it to its row', async () => {
     await expect.element(page.getByRole('button', { name: 'plan.md' })).toHaveFocus();
     await screen.unmount();
   }
+});
+
+test('an icon of a different library has the size of our icons', async () => {
+  // Without a class, and with its own size
+  const icon = (
+    <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+      <path d="M4 4h16v16H4z" />
+    </svg>
+  );
+  await render(
+    <>
+      <Note title="Note" icon={icon}>
+        Text
+      </Note>
+      <Tag>{icon} Tag</Tag>
+      <Button>{icon} Button</Button>
+      <Row mark={icon} onClick={vi.fn<() => void>()}>
+        Row
+      </Row>
+      <Tabs label="Tabs" options={[{ value: 'a', label: 'Tab', mark: icon, content: 'Text' }]} />
+      <Group title="Group" mark={icon} />
+      <Card title="Card" mark={icon} />
+      <NavList title="Pages">
+        <NavItem href="/a" mark={icon}>
+          Page
+        </NavItem>
+      </NavList>
+      <List compact>
+        <ListItem title="Item" mark={icon} />
+      </List>
+      <ChoiceCards aria-label="Cards" options={[{ value: 'a', label: 'Choice', icon }]} />
+      <FileLink path="src/a.ts" icon={icon} />
+      <Tile icon={icon} />
+    </>,
+  );
+  const sizes = [...document.querySelectorAll('svg[width="24"]')].map((svg) => {
+    const { width, height } = svg.getBoundingClientRect();
+    return Math.max(width, height);
+  });
+  expect(sizes).toHaveLength(12);
+  expect(Math.max(...sizes)).toBeLessThanOrEqual(16);
+  expect(Math.min(...sizes)).toBeGreaterThanOrEqual(10);
+  // It stands beside the title, and not above it.
+  const [mark, title] = ['.nd-note svg', '.nd-note-title > span'].map((part) =>
+    document.querySelector(part)?.getBoundingClientRect(),
+  );
+  if (!mark || !title) throw new Error('No note');
+  expect(Math.abs(mark.top + mark.height / 2 - (title.top + title.height / 2))).toBeLessThan(2);
+});
+
+/** The middle of the first line of a text */
+function middle(element: Element | null): number {
+  const range = document.createRange();
+  if (element) range.selectNodeContents(element);
+  const box = range.getClientRects()[0];
+  return box ? box.top + box.height / 2 : NaN;
+}
+
+test('the marks of a compact list follow the first line of a larger text', async () => {
+  const text = (
+    <Prose size="large">
+      <p>The first line of a large text</p>
+    </Prose>
+  );
+  await render(
+    <>
+      <List compact marks="word">
+        <ListItem title={text} mark={<Tag>High</Tag>} actions={<span data-end="">12</span>} />
+        <ListItem title="A small text" mark={<Tag>Low</Tag>} actions={<span data-end="">3</span>} />
+      </List>
+      <DescriptionList compact items={[{ key: 'name', label: 'Name', value: text }]} />
+    </>,
+  );
+  for (const item of document.querySelectorAll('.nd-list-item')) {
+    const line = middle(item.querySelector('p') ?? item.querySelector('.nd-list-title'));
+    expect(Math.abs(middle(item.querySelector('.nd-tag')) - line)).toBeLessThan(1.6);
+    expect(Math.abs(middle(item.querySelector('[data-end]')) - line)).toBeLessThan(1.6);
+  }
+  expect(
+    Math.abs(middle(document.querySelector('dt')) - middle(document.querySelector('dd p'))),
+  ).toBeLessThan(2);
+});
+
+test('a note in a text has the size of the text', async () => {
+  await render(
+    <Prose size="large">
+      <Note title="Warning">
+        <p>Text</p>
+      </Note>
+    </Prose>,
+  );
+  const text = document.querySelector('.nd-note p');
+  if (!text) throw new Error('No note');
+  expect(getComputedStyle(text).fontSize).toBe('15px');
+});
+
+test('a long title of a card breaks in its place, and a small button stays beside it', async () => {
+  const title = 'Runs of each week, with the faults and with what ran again';
+  const more = (
+    <IconButton label="More">
+      <CloseIcon />
+    </IconButton>
+  );
+  await page.viewport(390, 700);
+  await render(
+    <>
+      <Card title={title} aside={more} />
+      <Card title={title} mark={<Dot />} aside={more} />
+      <Card title={title} aside={<Button>Show all runs of the last year</Button>} />
+    </>,
+  );
+  const boxes = [...document.querySelectorAll('.nd-card-head')].map((head) => {
+    const [name, end] = [...head.children].map((part) => part.getBoundingClientRect());
+    return name !== undefined && end !== undefined && end.top < name.bottom;
+  });
+  await page.viewport(1024, 768);
+  // Only the wide button has a line of its own.
+  expect(boxes).toEqual([true, true, false]);
+});
+
+test('buttons of a row can always be visible, beside the fact at the end', async () => {
+  await render(
+    <Row
+      onClick={vi.fn<() => void>()}
+      end="14:02"
+      actionsShow="always"
+      actions={[{ label: 'Remove', icon: <CloseIcon />, onClick: vi.fn<() => void>() }]}
+    >
+      plan.md
+    </Row>,
+  );
+  await userEvent.hover(document.documentElement, { position: { x: innerWidth - 2, y: innerHeight - 2 } });
+  const [end, actions] = ['.nd-row-end', '.nd-row-actions'].map((name) => document.querySelector(name));
+  if (!end || !actions) throw new Error('No row');
+  expect(getComputedStyle(actions).opacity).toBe('1');
+  expect(getComputedStyle(end).opacity).toBe('1');
+  expect(end.getBoundingClientRect().right).toBeLessThanOrEqual(actions.getBoundingClientRect().left);
+});
+
+const color = (element: Element | null | undefined): string =>
+  element ? getComputedStyle(element).backgroundColor : '';
+
+test('the key of a forecast has the colors of its meter, and an amount that is too large has a mark', async () => {
+  await render(
+    <>
+      <ForecastMeter label="Budget" used={40} forecast={130} expected={50} tone="warning" />
+      <ForecastKey used="Used 40" forecast="At the end 130" expected="By now 50" tone="warning" />
+    </>,
+  );
+  const [used, forecast, expected] = document.querySelectorAll('.nd-meter-word');
+  expect(color(used?.querySelector('.nd-meter-color'))).toBe(color(document.querySelector('[data-used]')));
+  expect(color(forecast?.querySelector('.nd-meter-color'))).toBe(
+    color(document.querySelector('.nd-forecast-track [data-forecast]')),
+  );
+  expect(expected?.querySelector('.nd-meter-pin')).not.toBeNull();
+  expect(document.querySelector('.nd-forecast-track')?.hasAttribute('data-over')).toBe(true);
+});
+
+test('a compact list puts the value below its name in a narrow place', async () => {
+  const items = [{ key: 'a', label: 'Branch', value: 'main' }];
+  for (const [width, below] of [
+    ['400px', false],
+    ['200px', true],
+  ] as const) {
+    const screen = await render(
+      <Sized style={{ inlineSize: width }}>
+        <DescriptionList compact items={items} />
+      </Sized>,
+    );
+    const [name, value] = ['dt', 'dd'].map((part) => document.querySelector(part)?.getBoundingClientRect());
+    expect((value?.top ?? 0) >= (name?.bottom ?? 0) - 1).toBe(below);
+    await screen.unmount();
+  }
+});
+
+test('a small table has low rows', async () => {
+  await render(
+    <Table
+      size="small"
+      caption="Runs"
+      columns={[{ key: 'name', header: 'Name', cell: (row: { name: string }) => row.name }]}
+      rows={[{ name: 'Build' }]}
+      rowKey={(row) => row.name}
+    />,
+  );
+  expect(document.querySelector('tbody tr')?.getBoundingClientRect().height).toBeLessThanOrEqual(27);
+});
+
+test('an item of a menu can be a link, and its icon has the size of our icons', async () => {
+  const pressed = vi.fn<() => void>();
+  await render(
+    <Menu defaultOpen trigger={<Button>File</Button>}>
+      <MenuItem
+        href="#saved"
+        target="_blank"
+        icon={
+          <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+            <path d="M4 4h16v16H4z" />
+          </svg>
+        }
+        hint="when it is done"
+        onClick={(event) => {
+          event.preventDefault();
+          pressed();
+        }}
+      >
+        Save
+      </MenuItem>
+      <MenuItem href="javascript:alert(1)">Run</MenuItem>
+      <MenuItem href="/a" disabled reason="You are offline.">
+        Open
+      </MenuItem>
+    </Menu>,
+  );
+  const item = page.getByRole('menuitem', { name: /^Save/ }).element();
+  expect([item.tagName, item.getAttribute('href'), item.getAttribute('rel')]).toEqual([
+    'A',
+    '#saved',
+    'noopener noreferrer',
+  ]);
+  expect(item.querySelector('svg')?.getBoundingClientRect().width).toBe(16);
+  // A short hint is never cut.
+  const hint = item.querySelector('.nd-menu-hint');
+  expect(hint?.scrollWidth).toBeLessThanOrEqual(hint?.clientWidth ?? 0);
+  for (const name of [/^Run/, /^Open/])
+    expect(page.getByRole('menuitem', { name }).element().hasAttribute('href')).toBe(false);
+  await userEvent.keyboard('{Home}{Enter}');
+  expect(pressed).toHaveBeenCalledOnce();
+  await expect.element(page.getByRole('menu')).not.toBeInTheDocument();
+});
+
+test('the foot of a long menu stays in view, and the focus never comes below it', async () => {
+  await page.viewport(700, 420);
+  await render(
+    <Menu defaultOpen trigger={<Button>Printer</Button>}>
+      {Array.from({ length: 30 }, (_, at) => (
+        <MenuItem key={String(at)}>Printer {at + 1}</MenuItem>
+      ))}
+      <MenuFoot>
+        <StopTrack
+          label="Quality"
+          ends={['Faster', 'Better']}
+          options={[
+            { value: 'a', label: 'Draft' },
+            { value: 'b', label: 'Photo' },
+          ]}
+        />
+      </MenuFoot>
+    </Menu>,
+  );
+  const foot = document.querySelector('.nd-menu-foot');
+  const list = document.querySelector('.nd-menu');
+  if (!foot || !list) throw new Error('No menu');
+  const inView = (): boolean =>
+    Math.abs(foot.getBoundingClientRect().bottom - list.getBoundingClientRect().bottom) <= 2;
+  expect(inView()).toBe(true);
+  for (let step = 0; step < 14; step += 1) await userEvent.keyboard('{ArrowDown}');
+  const now = document.activeElement?.getBoundingClientRect();
+  expect(now?.bottom).toBeLessThanOrEqual(foot.getBoundingClientRect().top + 1);
+  expect(inView()).toBe(true);
+  await expect.element(page.getByText('Faster')).toBeVisible();
+  await page.viewport(1024, 768);
+});
+
+test('one token moves all windows and popups to a higher layer', async () => {
+  document.documentElement.style.setProperty('--nd-layer', '200');
+  await render(
+    <Dialog defaultOpen title="Name" trigger={<Button>Open</Button>}>
+      Text
+    </Dialog>,
+  );
+  await expect.element(page.getByRole('dialog')).toBeVisible();
+  const layers = [...document.querySelectorAll('.nd-backdrop, .nd-modal')].map(
+    (part) => getComputedStyle(part).zIndex,
+  );
+  document.documentElement.style.removeProperty('--nd-layer');
+  expect(layers).toContain('200');
+  expect(layers).not.toContain('10');
+});
+
+test('a row shows a long title in full, and a screen reader hears the detail before the fact at the end', async () => {
+  const title =
+    'A name that is much longer than its place, and that says which copy of the plan it is. '.repeat(3);
+  const row = (wrap: boolean | 'all'): ReactElement => (
+    <div ref={(element) => element?.style.setProperty('width', '240px')}>
+      <Row onClick={vi.fn<() => void>()} wrap={wrap} detail="Waits for you" end="14:02" detailEnd="3 files">
+        {title}
+      </Row>
+    </div>
+  );
+  const screen = await render(row(true));
+  const shown = document.querySelector('.nd-row-title');
+  if (!shown) throw new Error('No title');
+  expect(shown.scrollHeight).toBeGreaterThan(shown.clientHeight);
+  await screen.rerender(row('all'));
+  expect(shown.scrollHeight).toBeLessThanOrEqual(shown.clientHeight + 1);
+  await expect
+    .element(page.getByRole('button'))
+    .toHaveAccessibleName(`${title.trim()} Waits for you 14:02 3 files`);
+  await expectNoFaults();
+});
+
+test('a link without an address is a button that breaks with its sentence', async () => {
+  const press = vi.fn<() => void>();
+  await render(
+    <p ref={(element) => element?.style.setProperty('width', '160px')}>
+      The report is complete.{' '}
+      <Link onClick={press}>Open the report with all its parts and all its pictures</Link> now.
+    </p>,
+  );
+  const link = page.getByRole('button', { name: /Open the report/ });
+  expect(link.element().getClientRects().length).toBeGreaterThan(1);
+  await link.click({ position: { x: 4, y: 4 } });
+  await userEvent.keyboard('{Enter}');
+  await userEvent.keyboard(' ');
+  expect(press).toHaveBeenCalledTimes(3);
+  await expectNoFaults();
 });

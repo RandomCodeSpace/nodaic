@@ -228,7 +228,8 @@
     margin-inline: var(--nd-work-in) 0.5rem;
     color: var(--nd-dim);
 
-    & > .nd-icon {
+    & > svg {
+      flex: none;
       inline-size: 0.9375rem;
       block-size: 0.9375rem;
     }

@@ -31,10 +31,10 @@ export const NavList = withRef(function NavList<Heading extends string>(
   const id = useId();
   return (
     <nav {...rest} ref={ref} aria-labelledby={id} className={cx('nd-nav-list', className)}>
-      <h2 id={id} className="nd-rail-title">
+      <h2 id={id} className="nd-rail-title nd">
         {title}
       </h2>
-      <ul className="nd-part">{children}</ul>
+      <ul className="nd-part nd">{children}</ul>
     </nav>
   );
 });
@@ -53,7 +53,7 @@ export const NavItem = withRef(function NavItem(
   ref: ForwardedRef<HTMLAnchorElement>,
 ): ReactElement {
   return (
-    <li className="nd-part">
+    <li className="nd-part nd">
       <a
         {...rest}
         ref={ref}
@@ -61,8 +61,8 @@ export const NavItem = withRef(function NavItem(
         className={cx('nd-nav-item', className)}
       >
         {mark}
-        <span className="nd-nav-text">{children}</span>
-        {detail === undefined ? null : <span className="nd-nav-detail">{detail}</span>}
+        <span className="nd-nav-text nd">{children}</span>
+        {detail === undefined ? null : <span className="nd-nav-detail nd">{detail}</span>}
       </a>
     </li>
   );

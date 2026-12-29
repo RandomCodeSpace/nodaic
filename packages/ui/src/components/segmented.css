@@ -33,6 +33,10 @@
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;
 
+    @media (pointer: coarse) {
+      min-block-size: 2.875rem;
+    }
+
     & > .nd-choice-text {
       max-inline-size: 100%;
       overflow: clip;

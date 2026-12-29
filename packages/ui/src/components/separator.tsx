@@ -19,7 +19,7 @@ export const Separator = withRef(function Separator(
     return (
       // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the element of this branch is a `div`
       <div {...props} ref={ref as ForwardedRef<HTMLDivElement>}>
-        <span className="nd-part">{children}</span>
+        <span className="nd-part nd">{children}</span>
       </div>
     );
   }

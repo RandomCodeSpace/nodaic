@@ -149,8 +149,8 @@ export const DateRangePicker = withRef(function DateRangePicker(
   });
 
   const notes = [
-    { key: 'fault', className: 'nd-field-error', content: fault ?? error },
-    { key: 'hint', className: 'nd-field-hint', content: hint },
+    { key: 'fault', className: 'nd-field-error nd', content: fault ?? error },
+    { key: 'hint', className: 'nd-field-hint nd', content: hint },
   ].filter((note) => Boolean(note.content));
   const fields = [
     { key: 'start', name: startName, typed: start, ref: first },
@@ -166,15 +166,15 @@ export const DateRangePicker = withRef(function DateRangePicker(
       ref={ref}
       className={cx('nd-field nd-date', className)}
     >
-      <span id={`${id}label`} className="nd-field-label">
+      <span id={`${id}label`} className="nd-field-label nd">
         {label}
       </span>
-      <div ref={box} className="nd-date-box nd-date-two">
+      <div ref={box} className="nd-date-box nd-date-two nd">
         {fields.map(({ key, name, typed, ref: target }) => (
-          <span key={key} className="nd-date-part">
+          <span key={key} className="nd-date-part nd">
             <input
               ref={target}
-              className="nd-input"
+              className="nd-input nd"
               autoComplete="off"
               aria-label={text[key]}
               aria-describedby={notes.map((note) => `${id}${note.key}`).join(' ') || undefined}
@@ -211,9 +211,9 @@ export const DateRangePicker = withRef(function DateRangePicker(
           label={text.calendar}
           disabled={locked}
         >
-          <div className="nd-date-range">
+          <div className="nd-date-range nd">
             {shortcuts.length > 0 && today ? (
-              <ul aria-label={text.shortcuts} className="nd-date-shortcuts">
+              <ul aria-label={text.shortcuts} className="nd-date-shortcuts nd">
                 {shortcuts.map((shortcut) => {
                   const range = shortcut.range(today);
                   const from = limits.min && range.start < limits.min ? limits.min : range.start;
@@ -222,7 +222,7 @@ export const DateRangePicker = withRef(function DateRangePicker(
                     <li key={shortcut.label}>
                       <button
                         type="button"
-                        className="nd-date-shortcut"
+                        className="nd-date-shortcut nd"
                         disabled={!isRange(range) || from > to || isOff(from, limits) || isOff(to, limits)}
                         aria-pressed={now.start === from && now.end === to}
                         onClick={() => {

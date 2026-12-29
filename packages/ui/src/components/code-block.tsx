@@ -1,11 +1,12 @@
 'use client';
 
-import { memo, useRef, type ForwardedRef, type ReactElement, type ReactNode } from 'react';
+import { memo, useRef, type ForwardedRef, type ReactElement, type ReactNode, type RefObject } from 'react';
 import { CopyButton } from './copy-button.tsx';
 import { cx } from './cx.ts';
 import type { NativeProps } from './native-props.ts';
 import { oneOf } from './one-of.ts';
 import type { Tone } from './tone.ts';
+import { useLayoutEffect } from './use-layout-effect.ts';
 import { useScrollStop } from './use-scroll-stop.ts';
 import { withRef } from './with-ref.ts';
 import { useWords } from './words.tsx';
@@ -51,6 +52,8 @@ export interface CodeBlockProps extends Omit<NativeProps<'figure'>, 'children'> 
   wrap?: boolean | 'anywhere';
   /** The largest height, about 8, 16 or 32 lines. Then the block scrolls. */
   height?: 'small' | 'medium' | 'large';
+  /** Keeps the newest line in view while the text grows. If a person scrolls up, the block stays there. */
+  follow?: boolean;
   /** The block is as wide as its content. */
   fit?: boolean;
 }
@@ -69,6 +72,7 @@ export const CodeBlock = withRef(function CodeBlock(
     copyText,
     wrap = false,
     height,
+    follow = false,
     fit = false,
     className,
     ...rest
@@ -78,6 +82,7 @@ export const CodeBlock = withRef(function CodeBlock(
   const words = useWords();
   const scroll = useRef<HTMLPreElement>(null);
   useScrollStop(scroll);
+  useFollow(scroll, follow);
   const button =
     copy === 'none' ? null : (
       <CopyButton size="small" label={copyLabel} text={copyText ?? (() => textOf(code))} />
@@ -95,21 +100,21 @@ export const CodeBlock = withRef(function CodeBlock(
       data-fit={fit ? '' : undefined}
     >
       {head ? (
-        <figcaption className="nd-code-head">
-          <span className="nd-code-title">{title}</span>
+        <figcaption className="nd-code-head nd">
+          <span className="nd-code-title nd">{title}</span>
           {aside}
           {button}
         </figcaption>
       ) : null}
       <pre
         ref={scroll}
-        className="nd-part"
+        className="nd-part nd"
         dir="ltr"
         // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- only `pre` keeps the spaces, and a name needs a role
         role="group"
         aria-label={title || words.codeBlock}
       >
-        <code className="nd-part">
+        <code className="nd-part nd">
           {typeof code === 'string' && !lineNumbers && !marked?.length
             ? parts(code).map((text, at) => (
                 // oxlint-disable-next-line react/no-array-index-key -- a part is identified by its place
@@ -128,10 +133,25 @@ export const CodeBlock = withRef(function CodeBlock(
               ))}
         </code>
       </pre>
-      {head || !button ? null : <div className="nd-code-corner">{button}</div>}
+      {head || !button ? null : <div className="nd-code-corner nd">{button}</div>}
     </figure>
   );
 });
+
+/**
+ * Holds the end of the box while its content grows. It compares the position with the height before the change, so it
+ * needs no scroll event, and a scroll up counts at once.
+ */
+function useFollow(box: RefObject<HTMLElement | null>, active: boolean): void {
+  const before = useRef(0);
+  useLayoutEffect(() => {
+    const element = box.current;
+    if (!active || !element) return;
+    if (element.scrollTop + element.clientHeight >= before.current - 8)
+      element.scrollTo({ top: element.scrollHeight, behavior: 'instant' });
+    before.current = element.scrollHeight;
+  });
+}
 
 type CodeLine = string | readonly CodeToken[];
 
@@ -155,7 +175,7 @@ function parts(code: string): string[] {
 }
 
 const Part = memo(function Part({ text, wrap }: { text: string; wrap: boolean }): ReactElement {
-  return <span className="nd-code-part">{wrap ? whole([{ text }]) : text}</span>;
+  return <span className="nd-code-part nd">{wrap ? whole([{ text }]) : text}</span>;
 });
 
 interface LineProps {
@@ -169,9 +189,9 @@ interface LineProps {
 const Line = memo(function Line({ line, number, marked, last, wrap }: LineProps): ReactElement {
   const tokens = typeof line === 'string' ? [{ text: line }] : line;
   return (
-    <span className="nd-code-line" data-marked={marked || undefined}>
+    <span className="nd-code-line nd" data-marked={marked || undefined}>
       {number === undefined ? null : (
-        <span aria-hidden="true" className="nd-line-number">
+        <span aria-hidden="true" className="nd-line-number nd">
           {number}
         </span>
       )}
@@ -208,7 +228,7 @@ function whole(tokens: readonly CodeToken[]): ReactNode[] {
       result.push(...free.map((token, at) => draw(token, result.length + at)));
       free = [];
       result.push(
-        <span key={result.length} className="nd-code-word">
+        <span key={result.length} className="nd-code-word nd">
           {word.map(draw)}
         </span>,
       );

@@ -19,6 +19,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./internal": "./src/internal.ts",
+    "./vite": "./src/vite.ts",
     "./styles.css": "./src/styles/index.css",
     "./css/*.css": "./dist/css/*.css",
     "./paper.css": "./src/looks/paper.css",
@@ -36,6 +37,10 @@
       "./internal": {
         "types": "./dist/internal.d.ts",
         "default": "./dist/internal.js"
+      },
+      "./vite": {
+        "types": "./dist/vite.d.ts",
+        "default": "./dist/vite.js"
       },
       "./styles.css": "./dist/styles.css",
       "./css/*.css": "./dist/css/*.css",

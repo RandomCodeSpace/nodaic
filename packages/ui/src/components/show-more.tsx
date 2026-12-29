@@ -24,9 +24,10 @@ export const ShowMore = withRef(function ShowMore<Label extends string>(
   const id = useId();
   const box = useRef<HTMLDivElement>(null);
   const content = useRef<HTMLDivElement>(null);
-  const [long, setLong] = useState(false);
+  // Null before the first measure. The browser does not measure content that it does not draw.
+  const [long, setLong] = useState<boolean | null>(null);
   const [open, setOpen] = useState(false);
-  const cut = long && !open;
+  const cut = long === true && !open;
   useEffect(() => {
     const [outer, inner] = [box.current, content.current];
     if (!outer || !inner) return undefined;
@@ -41,9 +42,9 @@ export const ShowMore = withRef(function ShowMore<Label extends string>(
       <div
         ref={box}
         id={id}
-        className="nd-more-box"
+        className="nd-more-box nd"
         data-cut={cut ? '' : undefined}
-        data-open={open || !long ? '' : undefined}
+        data-new={long === null ? '' : undefined}
         // The Tab key can go to a link in the part that nobody sees.
         onFocus={(event) => {
           // The browser scrolls the box to show the element, so only its place in the content counts.
@@ -51,7 +52,7 @@ export const ShowMore = withRef(function ShowMore<Label extends string>(
           if (cut && event.target.getBoundingClientRect().bottom - top > height) setOpen(true);
         }}
       >
-        <div ref={content} className="nd-part">
+        <div ref={content} className="nd-part nd">
           {children}
         </div>
       </div>

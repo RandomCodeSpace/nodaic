@@ -173,7 +173,7 @@
     }
 
     /* A block with a class comes from a library that colors code. It has the design of the library, and stays in its box. */
-    & pre[class]:not([class^='nd-'], [class*=' nd-']) {
+    & pre[class]:not(.nd) {
       max-inline-size: 100%;
       overflow-x: auto;
     }
@@ -328,6 +328,21 @@
   syntax: '<length>';
   inherits: false;
   initial-value: 0px;
+}
+
+/* A block between two texts has the space of a text around it. A part of a line has none. */
+@layer nodaic.parts {
+  .nd-prose > .nd:is(article, aside, details, div, dl, fieldset, figure, form, nav, ol, section, table, ul) {
+    margin-block: var(--nd-prose-space);
+
+    &:first-child {
+      margin-block-start: 0;
+    }
+
+    &:last-child {
+      margin-block-end: 0;
+    }
+  }
 }
 
 /*

@@ -28,7 +28,7 @@ describe.each(Object.entries(samples))('%s', (kind, text) => {
     if (kind === 'flowchart') return;
     const { svg } = render(parse(text), { images: false, idPrefix: 'a' });
     // After the frame, and before the text for a screen reader.
-    const inside = html(text).split('class="nd-mermaid-drawing"')[1]?.split('<figcaption')[0] ?? '';
+    const inside = html(text).split('class="nd-mermaid-drawing nd"')[1]?.split('<figcaption')[0] ?? '';
     const expected = count(svg);
     if (expected['svg'] === 1) delete expected['svg'];
     else expected['svg'] = (expected['svg'] ?? 0) - 1;

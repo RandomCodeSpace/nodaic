@@ -56,7 +56,7 @@ export const PinInput = withRef(function PinInput(
   return (
     <div className={cx('nd-pin', className)} dir="ltr">
       <input
-        className="nd-part"
+        className="nd-part nd"
         autoComplete="one-time-code"
         inputMode={characters === 'digits' ? 'numeric' : 'text'}
         autoCapitalize="none"
@@ -95,7 +95,7 @@ export const PinInput = withRef(function PinInput(
       {Array.from({ length }, (_, index) => (
         <span
           key={index}
-          className="nd-pin-box"
+          className="nd-pin-box nd"
           aria-hidden="true"
           data-active={isActive(index) || undefined}
         >

@@ -128,29 +128,29 @@ export const Step = withRef(function Step<Heading extends ReactNode>(
   // The spaces are for a screen reader: without them, it reads two parts as one word.
   const start = (
     <>
-      {hasClock ? <span className="nd-work-clock">{clock}</span> : null}{' '}
-      <span className={icon ? 'nd-work-mark' : 'nd-work-mark nd-work-stop'}>{icon}</span>
+      {hasClock ? <span className="nd-work-clock nd">{clock}</span> : null}{' '}
+      <span className={icon ? 'nd-work-mark nd' : 'nd-work-mark nd-work-stop nd'}>{icon}</span>
       {file === undefined ? (
-        <span className="nd-work-title">{title}</span>
+        <span className="nd-work-title nd">{title}</span>
       ) : (
-        <span className="nd-work-title" data-file="">
-          <span className="nd-work-words">{title}</span> <FileName path={file} />
+        <span className="nd-work-title nd" data-file="">
+          <span className="nd-work-words nd">{title}</span> <FileName path={file} />
         </span>
       )}{' '}
-      {plain ? null : <span className="nd-hidden">{word}</span>}
+      {plain ? null : <span className="nd-hidden nd">{word}</span>}
     </>
   );
   const end = (
     <>
       {plain || running || given(result) ? (
-        <span className="nd-work-result" data-tone={resultTone}>
+        <span className="nd-work-result nd" data-tone={resultTone}>
           {running ? <Spinner kind="dots" tone="info" /> : null}
           {plain ? word : result}
         </span>
       ) : null}{' '}
       {given(time) || given(actions) ? (
         // A time that counts is no part of the name, because a screen reader can say each change of a name.
-        <span className="nd-work-time" aria-hidden={running || undefined}>
+        <span className="nd-work-time nd" aria-hidden={running || undefined}>
           {time}
         </span>
       ) : null}
@@ -168,7 +168,7 @@ export const Step = withRef(function Step<Heading extends ReactNode>(
     <>
       {given(control) ? (
         <div
-          className="nd-work-line"
+          className="nd-work-line nd"
           data-control=""
           data-folds={folds ? '' : undefined}
           data-open={shown ? '' : undefined}
@@ -179,16 +179,16 @@ export const Step = withRef(function Step<Heading extends ReactNode>(
               {...press}
               id={`${id}a`}
               aria-labelledby={`${id}a ${id}b`}
-              className="nd-work-press"
+              className="nd-work-press nd"
             >
               {start}
             </button>
           ) : (
-            <span className="nd-work-press">{start}</span>
+            <span className="nd-work-press nd">{start}</span>
           )}
-          <span className="nd-work-control">{control}</span>
+          <span className="nd-work-control nd">{control}</span>
           {/* The button has it in its name. */}
-          <span id={`${id}b`} className="nd-work-rest" aria-hidden={folds || undefined}>
+          <span id={`${id}b`} className="nd-work-rest nd" aria-hidden={folds || undefined}>
             {end}
           </span>
         </div>
@@ -196,7 +196,7 @@ export const Step = withRef(function Step<Heading extends ReactNode>(
         <button
           type="button"
           {...press}
-          className="nd-work-line"
+          className="nd-work-line nd"
           data-folds=""
           data-untimed={given(time) || given(actions) ? undefined : ''}
         >
@@ -204,22 +204,22 @@ export const Step = withRef(function Step<Heading extends ReactNode>(
           {end}
         </button>
       ) : (
-        <div className="nd-work-line">
+        <div className="nd-work-line nd">
           {start}
           {end}
         </div>
       )}
-      {given(actions) ? <span className="nd-work-actions">{actions}</span> : null}
-      {given(below) ? <div className="nd-work-below nd-flow">{below}</div> : null}
+      {given(actions) ? <span className="nd-work-actions nd">{actions}</span> : null}
+      {given(below) ? <div className="nd-work-below nd-flow nd">{below}</div> : null}
       {shown && given(detail) ? (
         <StepContext.Provider value={null}>
-          <div className="nd-work-detail nd-flow">{contentOf(detail)}</div>
+          <div className="nd-work-detail nd-flow nd">{contentOf(detail)}</div>
         </StepContext.Provider>
       ) : null}
       {shown && given(steps) ? (
         <StepContext.Provider value={list ?? withoutClocks}>
           {/* oxlint-disable-next-line jsx-a11y/no-redundant-roles -- Safari says it only with a role */}
-          <ul role="list" className="nd-work-inner">
+          <ul role="list" className="nd-work-inner nd">
             {contentOf(steps)}
           </ul>
         </StepContext.Provider>
@@ -294,11 +294,11 @@ export const EarlierSteps = withRef(function EarlierSteps(
   useFocusAfter(button);
   return (
     <li {...rest} ref={ref} className={cx('nd-work', className)} data-clock={list?.clocks ? '' : undefined}>
-      <button ref={button} type="button" className="nd-work-line" onClick={onShow}>
-        {list?.clocks ? <span className="nd-work-clock" /> : null}
-        <span className="nd-work-mark" />
-        <span className="nd-work-title">{words.earlierSteps(count)}</span>{' '}
-        <span className="nd-work-all">{words.showAll}</span>
+      <button ref={button} type="button" className="nd-work-line nd" onClick={onShow}>
+        {list?.clocks ? <span className="nd-work-clock nd" /> : null}
+        <span className="nd-work-mark nd" />
+        <span className="nd-work-title nd">{words.earlierSteps(count)}</span>{' '}
+        <span className="nd-work-all nd">{words.showAll}</span>
       </button>
     </li>
   );
@@ -341,7 +341,7 @@ export const StepPause = withRef(function StepPause(
       className={cx('nd-work-pause', className)}
       data-clock={list?.clocks ? '' : undefined}
     >
-      <span className="nd-work-pause-text">{children}</span>
+      <span className="nd-work-pause-text nd">{children}</span>
     </li>
   );
 });

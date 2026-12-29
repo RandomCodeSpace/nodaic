@@ -38,6 +38,7 @@ export default defineConfig({
         test: {
           name: 'browser',
           globalSetup: ['packages/ui/tests/values.setup.ts'],
+          setupFiles: ['packages/ui/tests/focus.ts'],
           // The computers of CI are slow, and axe runs more than one time in some tests.
           testTimeout: process.env['CI'] ? 20_000 : 5000,
           include: ['packages/*/tests/**/*.browser.test.tsx'],

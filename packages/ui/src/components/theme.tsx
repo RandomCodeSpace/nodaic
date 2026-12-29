@@ -81,7 +81,7 @@ export const Theme = withRef(function Theme(
       <ThemeContext.Provider value={theme}>
         <PortalContext.Provider value={null}>{children}</PortalContext.Provider>
       </ThemeContext.Provider>
-      <div className="nd-part" ref={start} />
+      <div className="nd-part nd" ref={start} />
     </div>
   );
 });
@@ -99,7 +99,7 @@ function addContainer(
   tell: (container: HTMLElement | null) => void,
 ): () => void {
   const container = document.createElement('div');
-  container.className = 'nd-theme-popups';
+  container.className = 'nd-theme-popups nd';
   const copy = (): void => {
     const { colorScheme, direction } = getComputedStyle(part);
     const dark = colorScheme.includes('dark');

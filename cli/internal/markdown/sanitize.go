@@ -91,8 +91,8 @@ type openTag struct {
 }
 
 const (
-	tableStart = `<div class="nd-table">`
-	noCaption  = `<caption class="nd-hidden">Data</caption>`
+	tableStart = `<div class="nd-table nd">`
+	noCaption  = `<caption class="nd-hidden nd">Data</caption>`
 )
 
 // head looks into a raw table. It is true if the table has a head, and `caption` if it has a caption.

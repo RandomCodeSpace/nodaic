@@ -194,7 +194,7 @@ func Block(block markdown.CodeBlock) (string, error) {
 	if block.Title != "" {
 		b.WriteString(`<div class="docs-code-title">` + html.EscapeString(block.Title) + "</div>")
 	}
-	b.WriteString(`<button type="button" data-copy="" data-variant="secondary" data-size="small" class="nd-button docs-js">Copy</button><pre tabindex="0"><code>`)
+	b.WriteString(`<button type="button" data-copy="" data-variant="secondary" data-size="small" class="nd-button docs-js nd">Copy</button><pre tabindex="0"><code>`)
 	if block.Numbers <= 0 && len(block.Marked) == 0 {
 		b.WriteString(code)
 	} else {

@@ -26,6 +26,8 @@ start, so it is clear also without its color.
 `detail` is the second line. Each line has its own fact at the end: `end` and `detailEnd`. A small mark stands at the first
 line, and an `Avatar` in the middle of both.
 
+A long title ends with points. With `wrap`, it can have a second line. With `wrap="all"`, it is never cut.
+
 `more` is a small button in the second line that is always there. Its `hint` shows after a press, also with a finger.
 
 [Reports with their parts](../../../examples/row/navigation.tsx)
@@ -36,6 +38,9 @@ line, and an `Avatar` in the middle of both.
 finger sees them always. An action that is off can have a `reason`.
 
 [People with actions](../../../examples/row/detail.tsx)
+
+An action can also open a menu, and the complete row can have a context menu. Use one
+[Shared menu](../overlays/shared-menu.md) for all rows.
 
 If a menu has the same actions on a touch screen, set `actionsOnTouch="hidden"`.
 
@@ -58,6 +63,8 @@ button of its own. Give it a name with `foldLabel`, and put it at the start or a
 Set `opens` to `dialog`, `menu` or `panel`, and `expanded` while it is open. The row then has no arrow and no fold keys.
 
 To say "here it is" after a jump to a row, call `flash(element)`.
+
+The buttons at the end show at the pointer or the focus. To keep them visible, set `actionsShow="always"`.
 
 ## Group the rows
 

@@ -1,7 +1,7 @@
 @layer nodaic.parts {
   .nd-corner-notice {
     position: fixed;
-    z-index: 9;
+    z-index: calc(var(--nd-layer) - 1);
     inset-block-end: max(1rem, env(safe-area-inset-bottom));
     inset-inline-end: 1rem;
     display: grid;

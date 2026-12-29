@@ -58,7 +58,7 @@
       content: '';
       position: fixed;
       inset: 0;
-      z-index: 30;
+      z-index: calc(var(--nd-layer) + 20);
       background: none;
     }
   }

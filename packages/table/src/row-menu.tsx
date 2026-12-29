@@ -1,5 +1,6 @@
 import { Menu } from '@base-ui/react/menu';
 import { usePortalContainer } from '@nodaic/ui';
+import { openAs, ownKeys, usePopup } from '@nodaic/ui/internal';
 import { useRef, type ReactElement } from 'react';
 import type { RowAction } from './types.ts';
 
@@ -33,26 +34,31 @@ export function RowMenu({
 }): ReactElement {
   const container = usePortalContainer();
   const first = useRef<HTMLElement>(null);
+  const { root } = usePopup({
+    open,
+    onOpenChange: (next) => {
+      if (!next) onClose();
+    },
+  });
   return (
     <Menu.Root
-      open={open}
-      onOpenChange={(next) => {
-        if (!next) onClose();
-      }}
+      {...root}
       onOpenChangeComplete={(opened) => {
         if (opened && menu?.keyboard) first.current?.focus();
       }}
     >
       <Menu.Portal container={container}>
         <Menu.Positioner
-          className="nd-data-layer"
+          className="nd-data-layer nd"
           anchor={menu?.button ?? null}
           align="end"
           sideOffset={4}
           collisionPadding={8}
         >
           <Menu.Popup
-            className="nd-data-float"
+            render={openAs('menu')}
+            onKeyDown={ownKeys()}
+            className="nd-data-float nd"
             aria-label={menu?.label}
             finalFocus={() => menu?.button ?? true}
           >
@@ -60,7 +66,7 @@ export function RowMenu({
               <Menu.Item
                 key={action.label}
                 ref={index === 0 ? first : undefined}
-                className="nd-data-item"
+                className="nd-data-item nd"
                 disabled={action.disabled ?? false}
                 data-danger={action.danger || undefined}
                 onClick={action.onSelect}

@@ -14,7 +14,7 @@ export default function RunCard(): ReactElement {
       >
         <MenuItem onClick={() => setLast('Run again')}>Run again</MenuItem>
         <MenuSeparator />
-        <MenuItem danger onClick={() => setLast('Delete the run')}>
+        <MenuItem tone="danger" onClick={() => setLast('Delete the run')}>
           Delete the run
         </MenuItem>
       </ContextMenu>

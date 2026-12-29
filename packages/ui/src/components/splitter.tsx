@@ -128,7 +128,7 @@ export const Splitter = withRef(function Splitter<Label extends string>(
           <Fragment key={label}>
             <section
               id={id}
-              className="nd-pane"
+              className="nd-pane nd"
               aria-label={label}
               hidden={size === 0}
               data-share={Math.round(size / 10)}
@@ -144,7 +144,7 @@ export const Splitter = withRef(function Splitter<Label extends string>(
                 controls={id}
                 edge={vertical ? 'bottom' : 'end'}
                 mode={oneOf(mode, ['live', 'line'], 'live')}
-                className="nd-divider"
+                className="nd-divider nd"
                 steps={[5, 20]}
                 initial={{
                   size,

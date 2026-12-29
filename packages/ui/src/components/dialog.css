@@ -1,9 +1,9 @@
-/* A dialog, a confirm dialog and a drawer. */
+/* A dialog, a confirm dialog, a drawer and a reader. A newer window is later in the page, so it is above the others. */
 @layer nodaic.parts {
   .nd-backdrop {
     position: fixed;
     inset: 0;
-    z-index: 10;
+    z-index: var(--nd-layer);
     background: var(--nd-scrim);
     transition: opacity var(--nd-fast) var(--nd-ease);
 
@@ -17,7 +17,7 @@
     /* Smaller where large text leaves little room. */
     --nd-modal-space: min(1.25rem, 5vw);
     position: fixed;
-    z-index: 10;
+    z-index: var(--nd-layer);
     display: flex;
     flex-direction: column;
     gap: 0.75rem;
@@ -45,10 +45,10 @@
   }
 
   .nd-dialog {
-    inset: 0;
+    inset: 0 0 var(--nd-keyboard, 0px);
     inline-size: min(30rem, 100vw - min(2rem, 5vw));
     block-size: fit-content;
-    max-block-size: calc(100dvh - 2rem);
+    max-block-size: calc(var(--nd-room, 100dvh) - 2rem);
     margin: auto;
     border-radius: var(--nd-radius-xl);
 
@@ -60,10 +60,57 @@
       inline-size: min(48rem, 100vw - min(2rem, 5vw));
     }
 
+    &[data-size='full'] {
+      inline-size: calc(100vw - min(2rem, 5vw));
+      block-size: calc(var(--nd-room, 100dvh) - 2rem);
+    }
+
     &[data-starting-style],
     &[data-ending-style] {
       opacity: 0;
       transform: scale(0.98);
+    }
+  }
+
+  .nd-confirm {
+    inline-size: min(23rem, 100vw - min(2rem, 5vw));
+
+    /* A small question at its control. The page stays bright, but it waits. */
+    &[data-beside] {
+      --nd-modal-space: 1rem;
+      inset: var(--nd-top, 0) auto auto var(--nd-left, 0);
+      gap: 0.5rem;
+      inline-size: 20rem;
+      max-block-size: calc(100dvh - 1rem);
+      margin: 0;
+      border-radius: var(--nd-radius-l);
+    }
+
+    &[data-beside] > .nd-modal-title {
+      font-size: var(--nd-text-l);
+    }
+  }
+
+  .nd-backdrop[data-beside='question'] {
+    background: none;
+  }
+
+  .nd-reader {
+    inset: 0;
+    inline-size: min(36rem, 100vw - 1rem);
+    block-size: fit-content;
+    max-block-size: 80dvh;
+    margin: auto;
+    border-radius: var(--nd-radius-xl);
+
+    &[data-beside] {
+      inset: var(--nd-top, 0) auto auto var(--nd-left, 0);
+      margin: 0;
+    }
+
+    &[data-starting-style],
+    &[data-ending-style] {
+      opacity: 0;
     }
   }
 
@@ -77,7 +124,8 @@
       opacity: 0;
       transform: translateX(2rem);
 
-      &:is([dir='rtl'], [dir='rtl'] *) {
+      &[dir='rtl'],
+      [dir='rtl'] & {
         transform: translateX(-2rem);
       }
     }
@@ -85,6 +133,10 @@
     & > .nd-modal-actions {
       margin-block-start: auto;
     }
+  }
+
+  .nd-modal-handle {
+    display: none;
   }
 
   .nd-modal-title {
@@ -103,24 +155,61 @@
   }
 
   .nd-modal-body {
-    flex: 0 1 auto;
-    min-block-size: 4rem;
-    /* Room for the focus outline of a control at the edge. */
-    margin: -0.25rem calc(var(--nd-modal-space) * -1);
-    padding: 0.25rem var(--nd-modal-space);
-    overflow: hidden auto;
-    overscroll-behavior: contain;
+    --nd-body-side: var(--nd-modal-space);
+    --nd-body-least: 4rem;
 
-    &:focus-visible {
-      outline: 2px solid var(--nd-focus);
-      outline-offset: -2px;
+    .nd-dialog[data-size='full'] > &,
+    .nd-dialog[data-size='full'] > & > .nd-body {
+      flex: 1;
     }
 
-    & > div > * {
+    .nd-dialog[data-size='full'] > & .nd-body-content {
+      block-size: 100%;
+    }
+
+    /* Without the room for the letters of a line below it. */
+    & .nd-body-content > img {
+      display: block;
+    }
+  }
+
+  /* The names of the elements, and no `*`, because the browser compares that with each element of a page. */
+  .nd-modal-body .nd-body-content {
+    & > p,
+    & > ul,
+    & > ol,
+    & > dl,
+    & > pre,
+    & > figure,
+    & > blockquote,
+    & > h2,
+    & > h3,
+    & > h4 {
       margin-block: 0;
     }
 
-    & > div > * + * {
+    & > * + div,
+    & > * + nav,
+    & > * + article,
+    & > * + hr,
+    & > * + img,
+    & > * + h2,
+    & > * + h3,
+    & > * + h4,
+    & > * + blockquote,
+    & > * + p,
+    & > * + label,
+    & > * + ul,
+    & > * + ol,
+    & > * + dl,
+    & > * + pre,
+    & > * + figure,
+    & > * + form,
+    & > * + fieldset,
+    & > * + section,
+    & > * + details,
+    & > * + table,
+    & > * + button {
       margin-block-start: 0.75rem;
     }
   }
@@ -158,29 +247,93 @@
     }
   }
 
+  /* At the start of the row, away from the answers. */
+  .nd-modal-extra {
+    margin-inline: -0.8125rem auto;
+  }
+
   .nd-modal-close {
     position: absolute;
+    z-index: 2;
     /* Level with the first line of the title. */
     inset-block-start: calc(var(--nd-modal-space) - var(--nd-control) / 2 + var(--nd-text-xl) * 0.65);
     inset-inline-end: calc(var(--nd-modal-space) - 0.5rem);
   }
 
+  /* Without a title, the button is over the content. */
+  .nd-modal-bare {
+    & > .nd-modal-close {
+      inset-block-start: 0.5rem;
+      inset-inline-end: 0.5rem;
+      background: var(--nd-float);
+    }
+
+    &:not([data-size='full']) > .nd-modal-description,
+    &:not([data-size='full']) > .nd-modal-body {
+      padding-inline-end: calc(var(--nd-control) - 0.75rem);
+    }
+  }
+
   @media (width < 40rem) {
-    .nd-drawer {
-      inset-block: auto 0;
-      inset-inline: 0;
+    /* At the bottom, on the keyboard if there is one. */
+    .nd-sheet.nd-modal {
+      inset: auto 0 var(--nd-keyboard, 0px);
       inline-size: auto;
-      max-block-size: 85dvh;
+      max-block-size: calc(var(--nd-room, 100dvh) - 2rem);
+      margin: 0;
+      padding-block-end: max(var(--nd-modal-space), env(safe-area-inset-bottom));
       border-radius: var(--nd-radius-xl) var(--nd-radius-xl) 0 0;
+      transform: translateY(var(--nd-pull, 0px));
 
       &[data-starting-style],
       &[data-ending-style] {
-        transform: translateY(2rem);
-
-        &:is([dir='rtl'], [dir='rtl'] *) {
-          transform: translateY(2rem);
-        }
+        opacity: 0;
+        transform: translateY(calc(var(--nd-pull, 0px) + 2rem));
       }
+
+      &[data-pulled] {
+        transition: none;
+        user-select: none;
+      }
+    }
+
+    .nd-modal.nd-drawer,
+    .nd-modal.nd-reader {
+      max-block-size: calc(var(--nd-room, 100dvh) * 0.85);
+    }
+
+    /* The user pulls the panel down here. */
+    .nd-modal-handle {
+      display: block;
+      flex: none;
+      margin: calc(var(--nd-modal-space) * -1) calc(var(--nd-modal-space) * -1) -0.5rem;
+      padding-block: 0.5rem;
+      touch-action: none;
+
+      &::before {
+        content: '';
+        display: block;
+        inline-size: 2.25rem;
+        block-size: 0.25rem;
+        margin-inline: auto;
+        border-radius: 99rem;
+        background: var(--nd-line-strong);
+      }
+    }
+
+    .nd-modal-handle + .nd-modal-title {
+      touch-action: none;
+    }
+
+    /* The buttons share the width. */
+    .nd-modal-actions > .nd-button {
+      flex: 1 1 40%;
+    }
+
+    .nd-modal-actions > .nd-modal-extra {
+      order: 1;
+      flex-basis: 100%;
+      margin-inline: 0;
     }
   }
 }

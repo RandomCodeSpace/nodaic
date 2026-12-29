@@ -25,7 +25,7 @@ type TextForm =
       /** The small name of something: of a part of a page, of a fact, or of the words after it. */
       caption: true;
       size?: never;
-      tone?: never;
+      tone?: Tone;
       strong?: never;
     };
 

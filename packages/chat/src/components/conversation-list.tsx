@@ -1,6 +1,6 @@
 'use client';
 
-import { cx, safeHref, withRef } from '@nodaic/ui/internal';
+import { cx, ownKeys, safeHref, useBack, withRef } from '@nodaic/ui/internal';
 import { Dot, type Tone } from '@nodaic/ui';
 import {
   useEffect,
@@ -138,28 +138,28 @@ export const ConversationList = withRef(function ConversationList<
         // A group can come back later in the list, so its place is in the id.
         const titleId = `${id}-${String(index)}`;
         return (
-          <div key={titleId} className="nd-chats-group">
+          <div key={titleId} className="nd-chats-group nd">
             {section.title ? (
-              <h2 id={titleId} className="nd-rail-title">
+              <h2 id={titleId} className="nd-rail-title nd">
                 {section.title}
               </h2>
             ) : null}
-            <ul className="nd-chats-list" aria-labelledby={section.title ? titleId : undefined}>
+            <ul className="nd-chats-list nd" aria-labelledby={section.title ? titleId : undefined}>
               {section.items.map((item) => {
                 const here = item.id === current;
                 const href = safeHref(item.href);
                 const content = (
                   <>
                     {item.state ? <Dot tone={item.state.tone} label={item.state.label} /> : null}
-                    <span className="nd-chats-title">{item.title}</span>
+                    <span className="nd-chats-title nd">{item.title}</span>
                   </>
                 );
                 return (
-                  <li key={item.id} className="nd-chats-row" data-current={here || undefined}>
+                  <li key={item.id} className="nd-chats-row nd" data-current={here || undefined}>
                     {href === undefined ? (
                       <button
                         type="button"
-                        className="nd-chats-item"
+                        className="nd-chats-item nd"
                         aria-current={here || undefined}
                         onClick={() => onSelect?.(item.id)}
                       >
@@ -167,7 +167,7 @@ export const ConversationList = withRef(function ConversationList<
                       </button>
                     ) : (
                       <a
-                        className="nd-chats-item"
+                        className="nd-chats-item nd"
                         href={href}
                         aria-current={here ? 'page' : undefined}
                         onClick={() => onSelect?.(item.id)}
@@ -189,7 +189,7 @@ export const ConversationList = withRef(function ConversationList<
           </div>
         );
       })}
-      {items.length === 0 ? <p className="nd-chats-empty">{empty ?? words.noConversations}</p> : null}
+      {items.length === 0 ? <p className="nd-chats-empty nd">{empty ?? words.noConversations}</p> : null}
     </nav>
   );
 });
@@ -226,7 +226,7 @@ function RowMenu<Action extends string>({ label, actions, onAction }: RowMenuPro
   return (
     <div
       ref={root}
-      className="nd-part"
+      className="nd-part nd"
       onBlur={(event) => {
         // Tab went out of the menu.
         if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false);
@@ -235,7 +235,7 @@ function RowMenu<Action extends string>({ label, actions, onAction }: RowMenuPro
       <button
         ref={button}
         type="button"
-        className="nd-chats-more"
+        className="nd-chats-more nd"
         aria-label={label}
         aria-haspopup="menu"
         aria-expanded={open}
@@ -268,6 +268,7 @@ function RowActions<Action extends string>({
   onClose,
 }: RowMenuProps<Action> & { onClose: () => void }): ReactElement {
   const menu = useRef<HTMLDivElement>(null);
+  useBack(true, onClose);
 
   useLayoutEffect(() => {
     const element = menu.current;
@@ -310,12 +311,19 @@ function RowActions<Action extends string>({
 
   return (
     // oxlint-disable-next-line jsx-a11y/interactive-supports-focus -- the focus is on an item of the menu
-    <div ref={menu} className="nd-chats-menu" role="menu" aria-label={label} onKeyDown={key}>
+    <div
+      ref={menu}
+      className="nd-chats-menu nd"
+      role="menu"
+      aria-label={label}
+      data-nd-popup="menu"
+      onKeyDown={ownKeys(key)}
+    >
       {actions.map((action) => (
         <button
           key={action.value}
           type="button"
-          className="nd-chats-action"
+          className="nd-chats-action nd"
           role="menuitem"
           tabIndex={-1}
           data-tone={action.danger ? 'danger' : undefined}

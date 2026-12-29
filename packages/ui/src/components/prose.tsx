@@ -74,7 +74,7 @@ export const ProseTable = withRef(function ProseTable(
   const joined = useJoinedRef(table, ref);
   useEffect(() => (table.current?.parentElement ? watch(table.current.parentElement) : undefined), []);
   return (
-    <div className="nd-prose-table">
+    <div className="nd-prose-table nd">
       <table {...rest} ref={joined} className={className} />
     </div>
   );

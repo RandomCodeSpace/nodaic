@@ -11,7 +11,7 @@
     }
   }
   .nd-hover-position {
-    z-index: 10;
+    z-index: var(--nd-layer);
   }
   .nd-hover-card {
     max-inline-size: min(20rem, var(--available-width));

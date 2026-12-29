@@ -50,9 +50,9 @@ export const Notice = withRef(function Notice<Words extends ReactNode>(
   const shown = folds && (open ?? own);
   const line = (
     <>
-      <span className={icon ? 'nd-work-mark' : 'nd-work-mark nd-work-stop'}>{icon}</span>
-      <span className="nd-work-title">{children}</span>{' '}
-      {given(time) ? <span className="nd-work-time">{time}</span> : null}
+      <span className={icon ? 'nd-work-mark nd' : 'nd-work-mark nd-work-stop nd'}>{icon}</span>
+      <span className="nd-work-title nd">{children}</span>{' '}
+      {given(time) ? <span className="nd-work-time nd">{time}</span> : null}
     </>
   );
   return (
@@ -66,7 +66,7 @@ export const Notice = withRef(function Notice<Words extends ReactNode>(
       {folds ? (
         <button
           type="button"
-          className="nd-work-line"
+          className="nd-work-line nd"
           data-folds=""
           data-untimed={given(time) ? undefined : ''}
           aria-expanded={shown}
@@ -78,12 +78,12 @@ export const Notice = withRef(function Notice<Words extends ReactNode>(
           {line}
         </button>
       ) : (
-        <div className="nd-work-line">{line}</div>
+        <div className="nd-work-line nd">{line}</div>
       )}
-      {given(actions) ? <span className="nd-notice-actions">{actions}</span> : null}
+      {given(actions) ? <span className="nd-notice-actions nd">{actions}</span> : null}
       {shown ? (
         <StepContext.Provider value={null}>
-          <div className="nd-work-detail nd-flow">{contentOf(detail)}</div>
+          <div className="nd-work-detail nd-flow nd">{contentOf(detail)}</div>
         </StepContext.Provider>
       ) : null}
     </div>

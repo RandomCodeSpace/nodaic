@@ -104,16 +104,16 @@ export function Drawing<Node extends GraphNode>({
   const { x, y, width, height } = boundsOf([...boxes.filter((box) => box !== undefined), ...reach]);
   const isLinked = linked && nodes.some(({ href }) => href !== undefined);
   return (
-    <div className="nd-graph-paper" {...(linked && scrollable(width, label))}>
+    <div className="nd-graph-paper nd" {...(linked && scrollable(width, label))}>
       {/* It keeps the space for a picture that a person can read. */}
       <svg
-        className="nd-graph-space"
+        className="nd-graph-space nd"
         width={Math.round(width * readable)}
         height={Math.round(height * readable)}
         aria-hidden="true"
       />
       <svg
-        className="nd-graph-drawing"
+        className="nd-graph-drawing nd"
         // A link in a picture is not there for a screen reader, so a picture with links is a group.
         role={isLinked ? 'group' : 'img'}
         aria-label={label}
@@ -141,7 +141,7 @@ export function Drawing<Node extends GraphNode>({
           return (
             <g
               key={node.id}
-              className="nd-graph-item"
+              className="nd-graph-item nd"
               // The list has the other nodes.
               aria-hidden={(isLinked && node.href === undefined) || undefined}
             >
@@ -160,12 +160,12 @@ export function Drawing<Node extends GraphNode>({
           );
         })}
         {/* The ports are above the cards. */}
-        <g className="nd-graph-curve">
+        <g className="nd-graph-curve nd">
           {shapes.map((shape) =>
             shape.shapes.curve.ends.map((end, at) => (
               <circle
                 key={`${shape.id} ${String(at)}`}
-                className="nd-graph-dot"
+                className="nd-graph-dot nd"
                 cx={end.x}
                 cy={end.y}
                 r="3.5"
@@ -244,7 +244,7 @@ export const GraphPicture = withRef(function GraphPicture<
         renderNode={renderNode}
         linked
       />
-      <figcaption className="nd-hidden">
+      <figcaption className="nd-hidden nd">
         <GraphList
           nodes={nodes}
           groups={groups}

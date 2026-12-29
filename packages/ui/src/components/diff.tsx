@@ -43,7 +43,8 @@ import {
 import type { DiffHunk, DiffStatus } from './diff-parse.ts';
 import { useDiffWords } from './diff-words.ts';
 import { useLayoutEffect } from './use-layout-effect.ts';
-import { CloseIcon } from './icons.tsx';
+import { FileName } from './file-name.tsx';
+import { ArrowRightIcon, CloseIcon, EditIcon } from './icons.tsx';
 import { TextArea } from './input.tsx';
 import type { NativeProps } from './native-props.ts';
 import { Note } from './note.tsx';
@@ -79,7 +80,11 @@ export interface DiffComment extends DiffPlace {
 
 /** The text in an open box. */
 export interface DiffDraft extends DiffPlace {
+  /** It stays the same while the text and the line change. */
+  id: string;
   text: string;
+  /** The line or the file went away. The text shows above the lines with this reason, and the user can edit it. */
+  lostReason?: string;
   /** The application saves the comment. */
   busy?: boolean;
 }
@@ -149,6 +154,10 @@ type DiffComments =
       /** The user pressed "Add". Save the comment and take the draft away. */
       onCommentAdd: (draft: DiffDraft) => void;
       onCommentRemove?: (comment: DiffComment) => void;
+      /** The text in an empty box. */
+      commentPlaceholder?: string;
+      /** The words of the button that adds the comment. Normally "Add". */
+      commentAddLabel?: string;
     }
   | {
       comments?: readonly DiffComment[];
@@ -156,6 +165,8 @@ type DiffComments =
       onDraftsChange?: never;
       onCommentAdd?: never;
       onCommentRemove?: (comment: DiffComment) => void;
+      commentPlaceholder?: never;
+      commentAddLabel?: never;
     };
 
 export type DiffProps<Path extends string = string> = DiffBase<Path> & DiffContent & DiffSize & DiffComments;
@@ -192,6 +203,8 @@ export const Diff = withRef(function Diff<Path extends string>(
     onDraftsChange,
     onCommentAdd,
     onCommentRemove,
+    commentPlaceholder,
+    commentAddLabel,
     className,
     ...rest
   }: DiffProps<Path>,
@@ -215,7 +228,7 @@ export const Diff = withRef(function Diff<Path extends string>(
       data-size={small ? 'small' : undefined}
       data-scroll={scroll === 'box' && !small ? 'box' : undefined}
     >
-      <div className="nd-diff-head">
+      <div className="nd-diff-head nd">
         <Tag tone={tones[kind]}>
           {
             {
@@ -226,16 +239,26 @@ export const Diff = withRef(function Diff<Path extends string>(
             }[kind]
           }
         </Tag>
-        <span className="nd-diff-path" translate="no">
-          {oldPath && oldPath !== path ? <span className="nd-diff-from">{oldPath} → </span> : null}
-          {path}
+        <span className="nd-diff-path nd" translate="no">
+          <span className="nd-diff-names nd" dir="ltr">
+            {oldPath && oldPath !== path ? (
+              <>
+                <span className="nd-diff-from nd">{oldPath}</span>
+                {/* An icon, because `→` is in a font file of its own, and the line would move when it comes. */}
+                <span className="nd-diff-to nd">
+                  <ArrowRightIcon />
+                </span>
+              </>
+            ) : null}
+            <FileName path={path} />
+          </span>
         </span>
         {counted ? <DiffCount added={added ?? sum} removed={removed ?? minus} /> : null}
         {now === 'loading' ? <Spinner label={words.loading} /> : null}
-        {aside ? <span className="nd-diff-aside">{aside}</span> : null}
+        {aside ? <span className="nd-diff-aside nd">{aside}</span> : null}
       </div>
       {now === 'failed' ? (
-        <Note tone="danger" role="alert" className="nd-diff-note">
+        <Note tone="danger" role="alert" className="nd-diff-note nd">
           {message || words.diffFailed}{' '}
           {onRetry ? (
             <Button variant="link" onClick={onRetry}>
@@ -245,13 +268,13 @@ export const Diff = withRef(function Diff<Path extends string>(
         </Note>
       ) : null}
       {now === 'cut' ? (
-        <Note tone="warning" className="nd-diff-note">
+        <Note tone="warning" className="nd-diff-note nd">
           {message || words.diffCut}
         </Note>
       ) : null}
-      {now === 'loading' && !given ? <Skeleton lines={8} className="nd-diff-wait" /> : null}
+      {now === 'loading' && !given ? <Skeleton lines={8} className="nd-diff-wait nd" /> : null}
       {textless || (given?.length === 0 && now === 'ready') ? (
-        <p className="nd-diff-empty">
+        <p className="nd-diff-empty nd">
           {message ||
             (now === 'binary'
               ? words.diffBinary
@@ -273,6 +296,9 @@ export const Diff = withRef(function Diff<Path extends string>(
         onDraftsChange={onDraftsChange}
         onCommentAdd={onCommentAdd}
         onCommentRemove={onCommentRemove}
+        placeholder={commentPlaceholder}
+        addLabel={commentAddLabel}
+        waiting={(now === 'loading' || now === 'failed') && !given}
       />
     </section>
   );
@@ -301,6 +327,10 @@ interface ViewProps {
   onDraftsChange: ((drafts: readonly DiffDraft[]) => void) | undefined;
   onCommentAdd: ((draft: DiffDraft) => void) | undefined;
   onCommentRemove: ((comment: DiffComment) => void) | undefined;
+  placeholder: string | undefined;
+  addLabel: string | undefined;
+  /** Nobody knows the lines, so nobody can say that one went away. */
+  waiting: boolean;
 }
 
 /** A comment or an open box below a line of a slice. */
@@ -309,16 +339,19 @@ type Extra = { at: number } & (
   | { draft: DiffDraft; comment?: undefined }
 );
 
+interface Caret {
+  start: number;
+  end: number;
+}
+
 /** What all slices share. */
 interface State {
   props: ViewProps;
   lines: Lines;
   placed: Placed;
   rows: ReadonlySet<number>;
-  /** The box that opens now takes the focus. */
-  opening: string;
   /** The box with the focus went away in this step: a different slice can have it now. */
-  left: { key: string; text: string; start: number; end: number } | undefined;
+  left: (Caret & { draft: DiffDraft }) | undefined;
 }
 
 /** It stays the same object, so a slice renders only for its own data. */
@@ -344,18 +377,22 @@ function createLive(now: State): Live {
   };
 }
 
+function withText(draft: DiffDraft, text: string): DiffDraft {
+  return { ...draft, text };
+}
+
 /** Writes the new text of a box, or closes it. */
 function change(live: Live, draft: DiffDraft, text: string | null): void {
   const { drafts, onDraftsChange } = live.now.props;
-  const key = keyOf(draft);
-  if (text === null) onDraftsChange?.(drafts.filter((other) => keyOf(other) !== key));
-  else onDraftsChange?.(drafts.map((other) => (keyOf(other) === key ? withText(other, text) : other)));
+  if (text === null) onDraftsChange?.(drafts.filter(({ id }) => id !== draft.id));
+  else onDraftsChange?.(drafts.map((other) => (other.id === draft.id ? withText(other, text) : other)));
 }
 
 const firstRows: ReadonlySet<number> = new Set([0, 1]);
 
 function View(props: ViewProps): ReactElement {
   const { hunks, small, box, cut, defaultPosition, comments, drafts, onDraftsChange, hunkActions } = props;
+  const { placeholder, addLabel } = props;
   const words = useDiffWords();
   const [all, setAll] = useState(false);
   const view = useRef<HTMLDivElement>(null);
@@ -363,12 +400,18 @@ function View(props: ViewProps): ReactElement {
   const canComment = onDraftsChange !== undefined;
 
   const [memory] = useState(createMemory);
-  const lines = useMemo(() => {
-    const short = small && !all ? memory.cut(hunks, smallLimit) : undefined;
-    // Nobody may lose an open box in the lines that do not show.
-    if (short && (short.complete || drafts.every((draft) => short.find(draft)))) return short;
-    return memory.cut(hunks, Infinity);
-  }, [hunks, small, all, drafts, memory]);
+  const short = useMemo(
+    () => (small && !all ? memory.cut(hunks, smallLimit) : undefined),
+    [hunks, small, all, memory],
+  );
+  // Nobody may lose an open box in the lines that do not show.
+  const enough =
+    short?.complete || drafts.every((draft) => draft.lostReason !== undefined || short?.find(draft));
+  // A new letter in a box does not cut the lines again.
+  const lines = useMemo(
+    () => (short && enough ? short : memory.cut(hunks, Infinity)),
+    [hunks, short, enough, memory],
+  );
   const present = lines.slices.length > 0;
   const placed = useMemo(() => memory.place(lines, comments, drafts), [lines, comments, drafts, memory]);
   const actions = memory.actions(lines, hunks, hunkActions);
@@ -377,7 +420,7 @@ function View(props: ViewProps): ReactElement {
     const at = defaultPosition && lines.find(defaultPosition)?.[0];
     return at ? new Set([at - 1, at, at + 1]) : firstRows;
   });
-  const [live] = useState(() => createLive({ props, lines, placed, rows, opening: '', left: undefined }));
+  const [live] = useState(() => createLive({ props, lines, placed, rows, left: undefined }));
   useLayoutEffect(() => live.set({ props, lines, placed, rows }));
 
   useLayoutEffect(() => {
@@ -429,49 +472,70 @@ function View(props: ViewProps): ReactElement {
   // The elements have new lines or new comments.
   useLayoutEffect(() => follower.current?.update(), [lines, placed]);
 
+  const lost = useRef<HTMLDivElement>(null);
+  const focusDraft = (id: string): void => {
+    for (const place of [lost.current, view.current])
+      for (const one of place?.querySelectorAll('[data-nd-draft]') ?? none)
+        if (one.getAttribute('data-nd-draft') === id) {
+          one.querySelector('textarea')?.focus({ preventScroll: true });
+          // The complete box, with its buttons
+          one.scrollIntoView({ block: 'nearest' });
+        }
+  };
+  // A new box takes the focus, also if the application opens it. More than one are a list that the application loaded.
+  const known = useRef<ReadonlySet<string>>(null);
+  useLayoutEffect(() => {
+    const before = known.current;
+    known.current = new Set(drafts.map(({ id }) => id));
+    const [fresh, second] = before ? drafts.filter(({ id }) => !before.has(id)) : none;
+    if (fresh && !second) focusDraft(fresh.id);
+  }, [drafts]);
+
   // An open box that closed gives the focus back to its line.
   useLayoutEffect(() => {
-    if (!live.now.left) return;
-    const [side, number] = live.now.left.key.split(' ');
+    const { left } = live.now;
+    if (!left) return;
     live.set({ left: undefined });
     if (document.activeElement === document.body || document.activeElement === null)
-      follower.current?.focus({ side: side === 'old' ? 'old' : 'new', line: Number(number) });
+      follower.current?.focus(left.draft);
   });
+
+  const above = placed.lost.filter(
+    ({ draft, comment }) => !props.waiting || (draft ?? comment).lostReason !== undefined,
+  );
 
   const press = useRef({ finger: false, selected: false });
   function open(target: Element): void {
     const found = partOf(live.shown, target);
     const slice = found && lines.slices[found[0]];
     const row = target.closest('.nd-diff-line');
-    const item = slice?.[Number(row?.getAttribute('data-item') ?? -1)];
+    const item = slice?.[Number(row?.getAttribute('data-nd-item') ?? -1)];
     const spot = placeOf(item);
-    if (!spot) return;
-    const key = keyOf(spot);
-    if (drafts.some((draft) => keyOf(draft) === key))
-      view.current?.querySelector<HTMLElement>(`[data-draft="${key}"] textarea`)?.focus();
-    else {
-      live.set({ opening: key });
-      onDraftsChange?.([...drafts, { ...spot, text: '' }]);
-    }
+    if (!found || !item || !spot) return;
+    const at = slice?.indexOf(item);
+    const there = placed.slices.get(found[0])?.find((extra) => extra.draft && extra.at === at);
+    if (there?.draft) focusDraft(there.draft.id);
+    else onDraftsChange?.([...drafts, { id: newId(spot, drafts), ...spot, text: '' }]);
   }
 
   return (
     <>
-      {placed.lost.length > 0 ? (
-        <div className="nd-diff-lost">
-          {placed.lost.map((extra) =>
-            extra.draft ? (
-              <DraftBox
-                key={`draft ${keyOf(extra.draft)}`}
-                draft={extra.draft}
-                reason={words.commentLost}
+      {above.length > 0 ? (
+        <div ref={lost} className="nd-diff-lost nd">
+          {above.map(({ draft, comment }) =>
+            draft ? (
+              <LostDraft
+                key={`draft ${draft.id}`}
+                draft={draft}
                 live={live}
+                placeholder={placeholder}
+                addLabel={addLabel}
               />
             ) : (
               <CommentBox
-                key={extra.comment.id}
-                comment={extra.comment}
-                reason={extra.comment.lostReason || words.commentLost}
+                key={comment.id}
+                comment={comment}
+                reason={comment.lostReason || words.commentLost}
                 live={live}
                 removable={props.onCommentRemove !== undefined}
               />
@@ -483,7 +547,7 @@ function View(props: ViewProps): ReactElement {
         // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- the press and the keys come from the button of a line
         <div
           ref={view}
-          className="nd-diff-view"
+          className="nd-diff-view nd"
           role="table"
           aria-label={words.diffTable}
           // The keyboard scrolls the box. In the page, only a script gives it the focus.
@@ -491,8 +555,8 @@ function View(props: ViewProps): ReactElement {
           tabIndex={box ? 0 : -1}
           dir="ltr"
           translate="no"
-          data-digits={Math.max(2, Math.min(lines.digits, 7))}
-          data-comment={canComment ? '' : undefined}
+          data-nd-digits={Math.max(2, Math.min(lines.digits, 7))}
+          data-nd-comment={canComment ? '' : undefined}
           onPointerDown={(event: PointerEvent) => {
             press.current = { finger: event.pointerType === 'touch', selected: hasSelection() };
           }}
@@ -519,18 +583,18 @@ function View(props: ViewProps): ReactElement {
             event.preventDefault();
           }}
         >
-          <div role="rowgroup" className="nd-diff-columns">
-            <div role="row" className="nd-part">
-              <span role="columnheader" className="nd-part">
+          <div role="rowgroup" className="nd-diff-columns nd">
+            <div role="row" className="nd-part nd">
+              <span role="columnheader" className="nd-part nd">
                 {words.diffOldLine}
               </span>
-              <span role="columnheader" className="nd-part">
+              <span role="columnheader" className="nd-part nd">
                 {words.diffNewLine}
               </span>
-              <span role="columnheader" className="nd-part">
+              <span role="columnheader" className="nd-part nd">
                 {words.diffChange}
               </span>
-              <span role="columnheader" className="nd-part">
+              <span role="columnheader" className="nd-part nd">
                 {words.diffText}
               </span>
             </div>
@@ -546,6 +610,8 @@ function View(props: ViewProps): ReactElement {
               actions={actions.get(index)}
               canComment={canComment}
               removable={props.onCommentRemove !== undefined}
+              placeholder={placeholder}
+              addLabel={addLabel}
               live={live}
             />
           ))}
@@ -554,7 +620,7 @@ function View(props: ViewProps): ReactElement {
       {!lines.complete ? (
         <Button
           size="small"
-          className="nd-diff-all"
+          className="nd-diff-all nd"
           onClick={() => {
             view.current?.focus({ preventScroll: true });
             setAll(true);
@@ -563,14 +629,18 @@ function View(props: ViewProps): ReactElement {
           {words.showAllLines(lines.total)}
         </Button>
       ) : cut ? (
-        <p className="nd-diff-empty">{words.diffCutEnd}</p>
+        <p className="nd-diff-empty nd">{words.diffCutEnd}</p>
       ) : null}
     </>
   );
 }
 
-function withText(draft: DiffDraft, text: string): DiffDraft {
-  return { ...draft, text };
+/** The same for the same line, so nothing here is random. A draft that lost this line can still have the name. */
+function newId(place: DiffPlace, drafts: readonly DiffDraft[]): string {
+  const key = keyOf(place);
+  let id = key;
+  for (let next = 2; drafts.some((draft) => draft.id === id); next++) id = `${key} ${String(next)}`;
+  return id;
 }
 
 function hasSelection(): boolean {
@@ -654,7 +724,7 @@ function placeAll(
     slices.set(found[0], own);
   };
   for (const comment of comments) add(comment, (at) => ({ at, comment }), comment.lostReason !== undefined);
-  for (const draft of drafts) add(draft, (at) => ({ at, draft }), false);
+  for (const draft of drafts) add(draft, (at) => ({ at, draft }), draft.lostReason !== undefined);
   const result = new Map<number, readonly Extra[]>();
   for (const [index, own] of slices) {
     own.sort((a, b) => a.at - b.at);
@@ -669,12 +739,14 @@ function sameExtras(a: readonly Extra[], b: readonly Extra[]): boolean {
     a.length === b.length &&
     a.every((extra, index) => {
       const other = b[index];
+      if (!other || extra.at !== other.at) return false;
+      const [now, old] = [extra.draft ?? extra.comment, other.draft ?? other.comment];
       return (
-        other !== undefined &&
-        extra.at === other.at &&
-        extra.comment?.id === other.comment?.id &&
-        extra.comment?.text === other.comment?.text &&
-        extra.draft?.text === other.draft?.text &&
+        now.id === old.id &&
+        now.text === old.text &&
+        now.side === old.side &&
+        now.line === old.line &&
+        !extra.draft === !other.draft &&
         extra.draft?.busy === other.draft?.busy
       );
     })
@@ -762,6 +834,8 @@ interface SliceProps {
   actions: readonly (readonly DiffHunkAction[])[] | undefined;
   canComment: boolean;
   removable: boolean;
+  placeholder: string | undefined;
+  addLabel: string | undefined;
   live: Live;
 }
 
@@ -773,6 +847,8 @@ const SliceView = memo(function SliceView({
   actions,
   canComment,
   removable,
+  placeholder,
+  addLabel,
   live,
 }: SliceProps): ReactElement {
   const words = useDiffWords();
@@ -794,9 +870,14 @@ const SliceView = memo(function SliceView({
       content,
     });
   });
+  // A new letter in a box draws only the box again, and not the lines around it.
+  const lines = useMemo(
+    () => (drawn ? slice.map((item, at) => rowOf(item, at, canComment, words)) : undefined),
+    [drawn, slice, canComment, words],
+  );
   const bars = parts.filter(({ item }) => item?.kind === 'bar');
   return (
-    <div ref={element} role="rowgroup" className="nd-diff-slice" data-far={drawn ? undefined : ''}>
+    <div ref={element} role="rowgroup" className="nd-diff-slice nd" data-nd-far={drawn ? undefined : ''}>
       {drawn ? (
         parts.map((part, place) => {
           const { item, extra, at } = part;
@@ -804,12 +885,12 @@ const SliceView = memo(function SliceView({
             return (
               <div
                 role="row"
-                className="nd-diff-extra"
-                key={extra.draft ? `${String(at)} draft` : extra.comment.id}
+                className="nd-diff-extra nd"
+                key={extra.draft ? `draft ${extra.draft.id}` : extra.comment.id}
               >
-                <div role="cell" aria-colspan={4} className="nd-part" translate="yes">
+                <div role="cell" aria-colspan={4} className="nd-part nd" translate="yes">
                   {extra.draft ? (
-                    <DraftBox draft={extra.draft} live={live} />
+                    <DraftBox draft={extra.draft} live={live} placeholder={placeholder} addLabel={addLabel} />
                   ) : (
                     <CommentBox comment={extra.comment} live={live} removable={removable} />
                   )}
@@ -834,17 +915,23 @@ const SliceView = memo(function SliceView({
             );
           if (item?.kind === 'no-newline')
             return (
-              <div role="row" className="nd-diff-end" key={at}>
-                <span role="cell" aria-colspan={4} className="nd-part" translate="yes" data-text="">
+              <div role="row" className="nd-diff-end nd" key={at}>
+                <span
+                  role="cell"
+                  aria-colspan={4}
+                  className="nd-diff-remark nd"
+                  translate="yes"
+                  data-nd-text=""
+                >
                   {texts[place]}
                 </span>
               </div>
             );
-          return item ? rowOf(item, at, canComment, words) : null;
+          return lines?.[at] ?? null;
         })
       ) : (
-        <div role="row" className="nd-part">
-          <pre role="cell" aria-colspan={4} className="nd-diff-text">
+        <div role="row" className="nd-part nd">
+          <pre role="cell" aria-colspan={4} className="nd-diff-text nd">
             {texts.join('\n')}
           </pre>
         </div>
@@ -859,29 +946,29 @@ function rowOf(item: Item, at: number, canComment: boolean, words: Words): React
   const word =
     kind === 'added' ? words.diffAddedLine : kind === 'removed' ? words.diffRemovedLine : undefined;
   return (
-    <div role="row" className="nd-diff-line" data-kind={kind} data-item={at} key={at}>
-      <span role="cell" className="nd-diff-old" data-n={old || undefined} />
+    <div role="row" className="nd-diff-line nd" data-nd-kind={kind} data-nd-item={at} key={at}>
+      <span role="cell" className="nd-diff-old nd" data-nd-n={old || undefined} />
       {canComment ? (
-        <span role="cell" className="nd-diff-new">
+        <span role="cell" className="nd-diff-new nd">
           <button
             type="button"
             tabIndex={-1}
-            className="nd-diff-add"
+            className="nd-diff-add nd"
             aria-label={fresh ? words.commentOnLine(fresh) : words.commentOnRemovedLine(old)}
-            data-n={fresh || undefined}
+            data-nd-n={fresh || undefined}
           />
         </span>
       ) : (
-        <span role="cell" className="nd-diff-new" data-n={fresh || undefined} />
+        <span role="cell" className="nd-diff-new nd" data-nd-n={fresh || undefined} />
       )}
-      <span role="cell" className="nd-diff-sign" data-word={word} />
-      <span role="cell" className="nd-diff-code" data-text="">
+      <span role="cell" className="nd-diff-sign nd" data-nd-word={word} />
+      <span role="cell" className="nd-diff-code nd" data-nd-text="">
         {other === undefined
           ? text
           : changedParts(text, other).map(([part, changed], place) =>
               changed ? (
                 // oxlint-disable-next-line react/no-array-index-key -- a part has only its place
-                <span className="nd-diff-word" key={place}>
+                <span className="nd-diff-word nd" key={place}>
                   {part}
                 </span>
               ) : (
@@ -905,14 +992,14 @@ function Bar({
   const words = useDiffWords();
   const [range, ...facts] = barTexts(item, words);
   return (
-    <div role="row" className="nd-diff-bar">
-      <div role="cell" aria-colspan={4} className="nd-diff-hunk" translate="yes">
-        <span className="nd-diff-range" data-text="">
-          <strong className="nd-part">{range}</strong>
+    <div role="row" className="nd-diff-bar nd">
+      <div role="cell" aria-colspan={4} className="nd-diff-hunk nd" translate="yes">
+        <span className="nd-diff-range nd" data-nd-text="">
+          <strong className="nd-part nd">{range}</strong>
           {facts.map((fact) => `, ${fact}`).join('')}
         </span>
         {actions.length > 0 ? (
-          <span className="nd-diff-actions">
+          <span className="nd-diff-actions nd">
             {actions.map(({ label, busy = false, offReason }) => {
               const button = (
                 <Button
@@ -959,42 +1046,127 @@ function CommentBox({
   const words = useDiffWords();
   const name = nameOf(comment, words);
   return (
-    <div className="nd-diff-comment">
-      {reason ? (
-        <p className="nd-diff-reason">
-          <strong className="nd-part">{name}:</strong> {reason}
-        </p>
-      ) : null}
-      <p className="nd-diff-said" dir="auto" data-text="">
+    <div className="nd-diff-comment nd">
+      {reason ? <Reason place={comment} reason={reason} /> : null}
+      <p className="nd-diff-said nd" dir="auto" data-nd-text="">
         {comment.text}
       </p>
       {removable ? (
-        <IconButton
-          size="tiny"
-          label={words.removeComment(name)}
-          onClick={() => live.now.props.onCommentRemove?.(comment)}
-        >
-          <CloseIcon />
-        </IconButton>
+        <span className="nd-diff-tools nd">
+          <IconButton
+            size="tiny"
+            label={words.removeComment(name)}
+            onClick={() => live.now.props.onCommentRemove?.(comment)}
+          >
+            <CloseIcon />
+          </IconButton>
+        </span>
       ) : null}
     </div>
   );
 }
 
-function DraftBox({ draft, reason, live }: { draft: DiffDraft; reason?: string; live: Live }): ReactElement {
+function Reason({ place, reason }: { place: DiffPlace; reason: string }): ReactElement {
+  const words = useDiffWords();
+  return (
+    <p className="nd-diff-reason nd">
+      <strong className="nd-part nd">{nameOf(place, words)}:</strong> {reason}
+    </p>
+  );
+}
+
+interface DraftProps {
+  draft: DiffDraft;
+  live: Live;
+  placeholder: string | undefined;
+  addLabel: string | undefined;
+}
+
+/** A draft without its line. It shows its text as a comment does, and a press opens its box. */
+function LostDraft(props: DraftProps): ReactElement {
+  const { draft, live } = props;
+  const words = useDiffWords();
+  const name = nameOf(draft, words);
+  const reason = draft.lostReason || words.commentLost;
+  // Without a text, there is nothing to show.
+  const [caret, setCaret] = useState<Caret | 'none' | undefined>(draft.text.trim() ? undefined : 'none');
+  const edit = useRef<HTMLButtonElement>(null);
+  const closed = useRef(false);
+  useLayoutEffect(() => {
+    const { left } = live.now;
+    if (closed.current) {
+      closed.current = false;
+      live.set({ left: undefined });
+      edit.current?.focus();
+    } else if (left?.draft.id === draft.id) {
+      // The line went away while the user wrote.
+      live.set({ left: undefined });
+      setCaret(left);
+    }
+  }, [caret, draft.id, live]);
+  if (caret)
+    return (
+      <DraftBox
+        {...props}
+        reason={reason}
+        caret={caret === 'none' ? undefined : caret}
+        onDone={() => {
+          closed.current = true;
+          setCaret(undefined);
+        }}
+      />
+    );
+  return (
+    <div className="nd-diff-comment nd" data-nd-tools="2">
+      <Reason place={draft} reason={reason} />
+      <p className="nd-diff-said nd" dir="auto">
+        {draft.text}
+      </p>
+      <span className="nd-diff-tools nd">
+        <IconButton
+          ref={edit}
+          size="tiny"
+          label={words.editComment(name)}
+          onClick={() => setCaret({ start: draft.text.length, end: draft.text.length })}
+        >
+          <EditIcon />
+        </IconButton>
+        <IconButton size="tiny" label={words.removeComment(name)} onClick={() => change(live, draft, null)}>
+          <CloseIcon />
+        </IconButton>
+      </span>
+    </div>
+  );
+}
+
+function DraftBox({
+  draft,
+  live,
+  placeholder,
+  addLabel,
+  reason,
+  caret,
+  onDone,
+}: DraftProps & {
+  reason?: string;
+  /** The box takes the focus and puts the caret here. */
+  caret?: Caret | undefined;
+  /** Closes the box and keeps the text. Without it, a close removes the draft. */
+  onDone?: () => void;
+}): ReactElement {
   const words = useDiffWords();
   const area = useRef<HTMLTextAreaElement>(null);
-  const key = keyOf(draft);
-  useFocusOfBox(area, key, live);
+  useFocusOfBox(area, draft, live, caret);
+  const close = onDone && draft.text.trim() ? onDone : () => change(live, draft, null);
   const ready = draft.text.trim() !== '' && !draft.busy;
   return (
     // oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- the keys come from the field and its buttons
     <div
-      className="nd-diff-comment"
-      data-draft={key}
+      className="nd-diff-comment nd"
+      data-nd-draft={draft.id}
       onKeyDown={(event) => {
         if (event.nativeEvent.isComposing) return;
-        if (event.key === 'Escape') change(live, draft, null);
+        if (event.key === 'Escape') close();
         else if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
           if (ready) live.now.props.onCommentAdd?.(draft);
         } else return;
@@ -1003,23 +1175,20 @@ function DraftBox({ draft, reason, live }: { draft: DiffDraft; reason?: string; 
         event.stopPropagation();
       }}
     >
-      {reason ? (
-        <p className="nd-diff-reason">
-          <strong className="nd-part">{nameOf(draft, words)}:</strong> {reason}
-        </p>
-      ) : null}
+      {reason ? <Reason place={draft} reason={reason} /> : null}
       <TextArea
         ref={area}
         rows={3}
         aria-label={
           draft.side === 'old' ? words.commentOnRemovedLine(draft.line) : words.commentOnLine(draft.line)
         }
+        placeholder={placeholder}
         value={draft.text}
         onChange={(event) => change(live, draft, event.target.value)}
       />
-      <div className="nd-diff-send">
-        <Button size="small" variant="quiet" onClick={() => change(live, draft, null)}>
-          {words.cancel}
+      <div className="nd-diff-send nd">
+        <Button size="small" variant="quiet" onClick={close}>
+          {onDone ? words.done : words.cancel}
         </Button>
         <Button
           size="small"
@@ -1028,7 +1197,7 @@ function DraftBox({ draft, reason, live }: { draft: DiffDraft; reason?: string; 
           busy={draft.busy ?? false}
           onClick={() => live.now.props.onCommentAdd?.(draft)}
         >
-          {words.addComment}
+          {addLabel || words.addComment}
         </Button>
       </div>
     </div>
@@ -1036,32 +1205,31 @@ function DraftBox({ draft, reason, live }: { draft: DiffDraft; reason?: string; 
 }
 
 /** Lines that move can put the box into a different slice. It is a new element there, and gets the focus and the caret. */
-function useFocusOfBox(area: RefObject<HTMLTextAreaElement | null>, key: string, live: Live): void {
-  const now = useRef(key);
+function useFocusOfBox(
+  area: RefObject<HTMLTextAreaElement | null>,
+  draft: DiffDraft,
+  live: Live,
+  caret: Caret | undefined,
+): void {
+  const now = useRef({ draft, caret });
   useEffect(() => {
-    now.current = key;
-  }, [key]);
+    now.current = { draft, caret };
+  }, [draft, caret]);
   useLayoutEffect(() => {
     const element = area.current;
     if (!element) return undefined;
     const { left } = live.now;
-    if (live.now.opening === now.current) {
-      live.set({ opening: '' });
-      element.focus();
-    } else if (left && (left.key === now.current || left.text === element.value)) {
-      live.set({ left: undefined });
+    const own = left?.draft.id === now.current.draft.id ? left : undefined;
+    const at = own ?? now.current.caret;
+    if (own) live.set({ left: undefined });
+    if (at) {
       element.focus({ preventScroll: true });
-      element.setSelectionRange(left.start, left.end);
+      element.setSelectionRange(at.start, at.end);
     }
     return () => {
       if (!element.parentElement?.contains(document.activeElement)) return;
       live.set({
-        left: {
-          key: now.current,
-          text: element.value,
-          start: element.selectionStart,
-          end: element.selectionEnd,
-        },
+        left: { draft: now.current.draft, start: element.selectionStart, end: element.selectionEnd },
       });
     };
   }, [area, live]);

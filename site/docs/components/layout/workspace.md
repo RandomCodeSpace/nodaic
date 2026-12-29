@@ -32,6 +32,9 @@ With `header`, you give the line above the content. Put a button in it that clos
 Escape key. If the header has tabs, set `tab` to the id of the open tab. The `id` of the panel is the one for
 `aria-controls`.
 
+With `header: false`, there is no line above the content. Use it if the content brings its own head. Then the button that
+closes the panel must be in the content.
+
 ## Add a sidebar
 
 `rail` is what stays when the sidebar is closed. A `RailButton` opens and closes the sidebar. In the content, it is
@@ -45,6 +48,19 @@ store this as a choice of the user.
 ## Add a panel below the content
 
 [An output](../../../examples/workspace/bottom.tsx)
+
+## Keep some documents open
+
+Put one workspace for each document into the content of an outer one, which has only the sidebar. The inner one fills its
+place, so give this place a height. The sidebar of the outer one counts for the sizes of the inner one.
+
+[Two documents with a panel each](../../../examples/workspace/documents.tsx)
+
+`expanded` of an inner panel covers the complete outer workspace, also its sidebar. A `RailButton` and `usePanelStand()`
+belong to the nearest workspace that has a sidebar or a panel.
+
+You can hide a document and keep it in the page, with `hidden` or `inert`. Its panel stays open, but it uses no key, no
+focus and no Back button until you show it again. Its places of reading also stay.
 
 ## Know the sizes
 
@@ -92,7 +108,8 @@ Each line is a stop for the Tab key.
 
 ## Properties
 
-The content is the `main` element, so use one workspace on a page. It also accepts the attributes of a `div`.
+The content is the `main` element, so use one outer workspace on a page. The content of an inner one is a `div`. A
+workspace also accepts the attributes of a `div`.
 
 [WorkspaceProps](../../../../packages/ui/src/components/workspace.tsx#WorkspaceProps)
 
