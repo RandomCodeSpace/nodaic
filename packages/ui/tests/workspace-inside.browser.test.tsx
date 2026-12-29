@@ -3,7 +3,18 @@ import { Profiler, StrictMode, useRef, useState, type ReactElement } from 'react
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
-import { Button, RailButton, usePanelStand, Workspace, type WorkspaceChange } from '../src/index.ts';
+import {
+  Button,
+  Dialog,
+  Menu,
+  MenuItem,
+  RailButton,
+  Tooltip,
+  usePanelRoom,
+  usePanelStand,
+  Workspace,
+  type WorkspaceChange,
+} from '../src/index.ts';
 import { expectNoFaults, setLook } from './setup.ts';
 import { body, handle, hold, still, type Screen } from './workspace-tools.ts';
 import './workspace-inside.css';
@@ -319,6 +330,169 @@ function Both({ inner = false }: { inner?: boolean }): ReactElement {
     </Workspace>
   );
 }
+
+/** Notices and heads of an application that stay above its text. */
+const head = (place: string): ReactElement => (
+  <div className="test-above" data-place={place}>
+    Notice
+  </div>
+);
+
+function Popups({ name }: { name: string }): ReactElement {
+  return (
+    <>
+      <Menu trigger={<Button>Menu of {name}</Button>}>
+        <MenuItem>Copy</MenuItem>
+      </Menu>
+      <Tooltip text={`More about ${name}`}>
+        <Button>Help for {name}</Button>
+      </Tooltip>
+      <Dialog title={`Question of ${name}`} trigger={<Button>Ask {name}</Button>} />
+    </>
+  );
+}
+
+function Layers({ expanded = false }: { expanded?: boolean }): ReactElement {
+  const [open, setOpen] = useState(expanded);
+  return (
+    <Workspace sidebar={{ label: 'Folders', rail: <RailButton />, content: <Popups name="folders" /> }}>
+      {head('outer')}
+      <Workspace
+        panel={{
+          id: 'layers',
+          label: 'Notes',
+          open,
+          expanded,
+          onOpenChange: setOpen,
+          content: <Popups name="notes" />,
+        }}
+      >
+        {head('inner')}
+        <RailButton label="Folders" />
+        <Button onClick={() => setOpen(true)}>Open the notes</Button>
+      </Workspace>
+    </Workspace>
+  );
+}
+
+/** The places in a part, in a grid, where something else is on top. */
+function covered(part: Element | null): string[] {
+  if (!part) return ['no part'];
+  const { left, top, width, height } = part.getBoundingClientRect();
+  const steps = [0.02, 0.25, 0.5, 0.75, 0.98];
+  // Only here, a press finds the notices of the application.
+  document.documentElement.dataset['probe'] = '';
+  const found = steps.flatMap((x) =>
+    steps.flatMap((y) => {
+      const at = document.elementFromPoint(left + width * x, top + height * y);
+      // At a round corner, the element around the part answers.
+      return !at || part.contains(at) || (at !== document.body && at.contains(part)) ? [] : [at.className];
+    }),
+  );
+  delete document.documentElement.dataset['probe'];
+  return found;
+}
+
+/** The popups of a part come above it. */
+async function popups(screen: Screen, name: string): Promise<void> {
+  await press(screen, `Menu of ${name}`);
+  const menu = screen.getByRole('menu');
+  await expect.element(menu).toBeVisible();
+  await still();
+  expect(covered(menu.element())).toEqual([]);
+  await userEvent.keyboard('{Escape}');
+  await expect.element(menu).not.toBeInTheDocument();
+  await screen.getByRole('button', { name: `Help for ${name}` }).hover();
+  const tip = screen.getByRole('tooltip');
+  await expect.element(tip).toBeVisible();
+  await still();
+  expect(covered(tip.element())).toEqual([]);
+  await press(screen, `Ask ${name}`);
+  const dialog = screen.getByRole('dialog', { name: `Question of ${name}` });
+  await expect.element(dialog).toBeVisible();
+  await still();
+  expect(covered(dialog.element())).toEqual([]);
+  await userEvent.keyboard('{Escape}');
+  await expect.element(dialog).not.toBeInTheDocument();
+}
+
+describe('a high z-index in the content', () => {
+  test.each([
+    ['beside the content', 1600, false],
+    ['over all', 1600, true],
+    ['as a sheet', 1000, false],
+    ['as a full sheet', 420, false],
+  ])('the panel is above it: %s', async (_, size, expanded) => {
+    await page.viewport(size, 800);
+    const screen = await render(<Layers expanded={expanded} />);
+    if (!expanded) await press(screen, 'Open the notes');
+    const part = document.querySelector('.nd-workspace-panel');
+    // Also in the middle of its movement.
+    for (const animation of part?.getAnimations() ?? []) {
+      animation.pause();
+      animation.currentTime = 80;
+      expect(covered(part)).toEqual([]);
+      animation.finish();
+    }
+    expect(covered(part)).toEqual([]);
+    await popups(screen, 'notes');
+  });
+
+  test.each([
+    ['beside the content', 1600, ''],
+    ['over the content', 700, 'Open navigation'],
+    ['as a window', 420, 'Folders'],
+  ])('the sidebar is above it: %s', async (_, size, opener) => {
+    await page.viewport(size, 800);
+    const screen = await render(<Layers />);
+    if (opener) await press(screen, opener);
+    await still();
+    expect(covered(document.querySelector('.nd-workspace-sidebar'))).toEqual([]);
+    if (size !== 700) await popups(screen, 'folders');
+  });
+
+  test('a window is above the rest of the page', async () => {
+    await page.viewport(420, 800);
+    const screen = await render(
+      <>
+        <div className="test-beside-frame">Offline</div>
+        <Layers />
+      </>,
+    );
+    const beside = document.querySelector('.test-beside-frame');
+    expect(covered(beside)).toEqual([]);
+    await press(screen, 'Open the notes');
+    await still();
+    expect(covered(document.querySelector('.nd-workspace-panel'))).toEqual([]);
+    await userEvent.keyboard('{Escape}');
+    await still();
+    await expect.poll(() => covered(beside)).toEqual([]);
+  });
+});
+
+function Room(): ReactElement {
+  return <output aria-label="Room">{String(usePanelRoom())}</output>;
+}
+
+test('the application knows if a wide panel has more room', async () => {
+  await page.viewport(1600, 800);
+  const screen = await render(
+    <Workspace sidebar={{ label: 'Folders', content: 'Inbox' }}>
+      <Workspace
+        panel={{ id: 'room', label: 'Notes', open: true, onOpenChange: ignore, content: <Room /> }}
+      />
+    </Workspace>,
+  );
+  const room = screen.getByRole('status', { name: 'Room' });
+  await expect.element(room).toHaveTextContent('true');
+  handle(screen, 'Notes').focus();
+  await userEvent.keyboard('{End}');
+  await expect.element(room).toHaveTextContent('false');
+  await userEvent.keyboard('{Shift>}{ArrowRight}{/Shift}');
+  await expect.element(room).toHaveTextContent('true');
+  await page.viewport(1000, 800);
+  await expect.element(room).toHaveTextContent('false');
+});
 
 describe('Back on a phone', () => {
   test('closes the open sidebar, and leaves no entry', async () => {

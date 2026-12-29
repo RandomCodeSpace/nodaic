@@ -54,6 +54,8 @@ function holdOthers(element: HTMLElement, end: Element): () => void {
 interface Alone {
   element: HTMLElement;
   end: Element;
+  /** The outermost workspace around the window. It is a layer of its own, so it goes up with the window. */
+  frame: Element | null;
   release: () => void;
 }
 
@@ -65,14 +67,24 @@ function holdNewest(): void {
   if (newest) newest.release = holdOthers(newest.element, newest.end);
 }
 
+function raiseFrames(frame: Element | null): void {
+  frame?.toggleAttribute(
+    'data-window',
+    windows.some((one) => one.frame === frame),
+  );
+}
+
 function standAlone(element: HTMLElement, end: Element): () => void {
-  const own: Alone = { element, end, release: () => undefined };
+  const frame = end === document.body ? element.closest('.nd-workspace:not([data-inside])') : null;
+  const own: Alone = { element, end, frame, release: () => undefined };
   windows.at(-1)?.release();
   windows.push(own);
   holdNewest();
+  raiseFrames(frame);
   return () => {
     const newest = windows.at(-1) === own;
     windows.splice(windows.indexOf(own), 1);
+    raiseFrames(frame);
     if (!newest) return;
     own.release();
     holdNewest();

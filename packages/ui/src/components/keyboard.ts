@@ -102,7 +102,7 @@ export function standInView(frame: HTMLElement): () => void {
     if (last === frame.style.getPropertyValue('--nd-seen-height')) return;
     // The frame is smaller now, so the field with the focus can be out of view.
     const { activeElement: active } = document;
-    if (active && active !== frame && frame.contains(active) && !active.matches('.nd-workspace-main'))
+    if (active && active !== frame && frame.contains(active) && !active.matches('main'))
       active.scrollIntoView({ block: 'nearest' });
   });
   return () => {

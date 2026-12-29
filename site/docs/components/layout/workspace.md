@@ -67,6 +67,11 @@ belong to the nearest workspace that has a sidebar or a panel.
 You can hide a document and keep it in the page, with `hidden` or `inert`. Its panel stays open, but it uses no key, no
 focus and no Back button until you show it again. Its places of reading also stay.
 
+## Use a z-index in the content
+
+The panel and the sidebar are always above the content, also above a part with a high `z-index`. A `z-index` cannot come out
+of the outer workspace. Menus, tooltips and dialogs of Nodaic are above all of it.
+
 ## Know the sizes
 
 The sizes are in pixels.
@@ -102,8 +107,8 @@ Escape, a press outside and the Back button of the browser close a panel or a si
 If both are open, Back closes the newest one first. If your application uses the Back button itself, set
 `closeOnBack: false`.
 
-In the panel or in the content, `usePanelStand()` says `beside` or `sheet`. Use it to hide a button that makes the panel
-wider, because a sheet has no other width.
+In the panel or in the content, `usePanelStand()` says `beside` or `sheet`. `usePanelRoom()` says if `wide` makes the panel
+wider. It is false for a sheet, and for a panel that already has its largest width. Hide the button for `wide` then.
 
 ## Use a phone
 

@@ -31,7 +31,7 @@ import { CloseIcon } from './icons.tsx';
 import type { NativeProps } from './native-props.ts';
 import { standInView, followKeyboard } from './keyboard.ts';
 import { oneOf } from './one-of.ts';
-import { PanelStandContext } from './panel-place.ts';
+import { PanelContext } from './panel-place.ts';
 import { RailContext } from './rail-context.ts';
 import { ResizeHandle, type ResizeMode, type ResizeRange } from './resize-handle.tsx';
 import { useStoredSize } from './stored-size.ts';
@@ -466,15 +466,28 @@ export const Workspace = withRef(function Workspace<
   const [positions] = useState(() => new Map<string, number>());
 
   const outerRail = useContext(RailContext);
-  const outerStand = useContext(PanelStandContext);
-  const ownStand = panelAt === 'beside' ? 'beside' : 'sheet';
+  const outerPanel = useContext(PanelContext);
+  const beside = panelAt === 'beside';
+  // The CSS has the same limits. The number of the window is sufficient, so nothing is measured.
+  const hasRoom = useSyncExternalStore(
+    onResize,
+    () => {
+      const room = innerWidth - sidebars;
+      return (panelSize ?? room * 0.52) < room - 380;
+    },
+    () => true,
+  );
+  const ownPanel = useMemo(
+    () => ({ stand: beside ? ('beside' as const) : ('sheet' as const), room: beside && hasRoom }),
+    [beside, hasRoom],
+  );
   // These belong to the nearest workspace that has the part.
-  const stand = panel ? ownStand : (outerStand ?? ownStand);
+  const panelState = panel ? ownPanel : (outerPanel ?? ownPanel);
   // A page has only one `main`.
   const Content = outer ? 'div' : 'main';
 
   return (
-    <PanelStandContext.Provider value={stand}>
+    <PanelContext.Provider value={panelState}>
       <div
         {...rest}
         ref={joined}
@@ -632,7 +645,7 @@ export const Workspace = withRef(function Workspace<
           ) : null}
         </div>
       </div>
-    </PanelStandContext.Provider>
+    </PanelContext.Provider>
   );
 });
 

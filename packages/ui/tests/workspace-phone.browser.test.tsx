@@ -179,10 +179,14 @@ describe('the edges of a phone', () => {
 
   test('beside the content, the surface of the sidebar goes to the edge', async () => {
     useEdges();
+    // The edge of a large phone is wider than the rail.
+    root.style.setProperty('--nd-safe-left', '60px');
     await page.viewport(900, 400);
     await render(<Phone />);
-    expect(edges('.nd-workspace-side').slice(0, 3)).toEqual([21, 0, 69]);
-    expect(getComputedStyle(find('.nd-workspace-side')).boxShadow).toContain('-21px 0px 0px 0px');
+    expect(edges('.nd-workspace-side').slice(0, 3)).toEqual([60, 0, 108]);
+    // The shadows go from 0 to 48 and from 30 to 78, so there is no line between them and the rail.
+    const shadows = getComputedStyle(find('.nd-workspace-side')).boxShadow;
+    expect([...shadows.matchAll(/(-?\d+)px 0px 0px/g)].map(([, by]) => Number(by))).toEqual([-30, -60]);
     expect(edges('.nd-workspace-rail > button')[1]).toBe(47 + 8);
   });
 
