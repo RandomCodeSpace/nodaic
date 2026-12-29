@@ -18,11 +18,12 @@ import type { LiveProps } from './live.tsx';
 import { GraphList } from './list.tsx';
 import { Drawing } from './picture.tsx';
 import { useGraphWords } from './translation.tsx';
-import type { GraphDirection, GraphEdge, GraphNode, GraphPoint } from './types.ts';
+import type { GraphDirection, GraphEdge, GraphGroup, GraphNode, GraphPoint } from './types.ts';
 
 /** With more nodes, the server HTML has no picture, and the list has only the nodes in the view. */
 const large = 300;
 const nothing: readonly string[] = [];
+const noGroups: readonly GraphGroup[] = [];
 
 export interface GraphMove {
   id: string;
@@ -48,6 +49,8 @@ export interface GraphProps<Node extends GraphNode = GraphNode> extends Omit<
   label: string;
   nodes: readonly Node[];
   edges: readonly GraphEdge[];
+  /** The panels behind the nodes. A node has the id of its group in `group`. */
+  groups?: readonly GraphGroup[];
   direction?: GraphDirection;
   /** The ids of the selected nodes. */
   selected?: readonly string[];
@@ -77,6 +80,7 @@ export function Graph<Node extends GraphNode>({
   label,
   nodes,
   edges,
+  groups = noGroups,
   direction = 'right',
   selected,
   defaultSelected = nothing,
@@ -94,7 +98,7 @@ export function Graph<Node extends GraphNode>({
   ...rest
 }: GraphProps<Node>): ReactElement {
   const words = useGraphWords();
-  const links = useMemo(() => linksOf(nodes, edges), [nodes, edges]);
+  const links = useMemo(() => linksOf(nodes, edges, groups), [nodes, edges, groups]);
   const [own, setOwn] = useState(defaultSelected);
   const ids = selected ?? own;
   const marked = useMemo(() => new Set(ids), [ids]);
@@ -148,6 +152,7 @@ export function Graph<Node extends GraphNode>({
             <Drawing
               label={label}
               nodes={nodes}
+              groups={groups}
               links={links}
               direction={direction}
               selected={marked}
@@ -160,6 +165,7 @@ export function Graph<Node extends GraphNode>({
         <Live
           label={label}
           nodes={nodes}
+          groups={groups}
           links={links}
           direction={direction}
           selected={marked}
@@ -181,6 +187,7 @@ export function Graph<Node extends GraphNode>({
       )}
       <GraphList
         nodes={nodes}
+        groups={groups}
         links={links}
         words={words}
         selected={marked}

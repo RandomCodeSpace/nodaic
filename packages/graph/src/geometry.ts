@@ -1,7 +1,7 @@
-import type { GraphDirection, GraphNode, GraphPoint, GraphSize } from './types.ts';
+import { labelSize, lineHeight, nodeSize, wrap } from './text.ts';
+import type { GraphDirection, GraphGroup, GraphNode, GraphPoint, GraphSize } from './types.ts';
 
 /** The numbers of the design. They are in pixels, because the positions of the nodes are too. */
-export const nodeSize: GraphSize = { width: 142, height: 56 };
 export const station = 26;
 /** Empty space around the complete graph. */
 export const padding = 24;
@@ -15,13 +15,15 @@ export interface Box {
   y: number;
   width: number;
   height: number;
+  /** The panel of a group. A line ends at its limit, and not in a station. */
+  panel?: true;
 }
 
 export function boxOf({ position, size = nodeSize }: GraphNode): Box {
   return { x: position.x, y: position.y, width: size.width, height: size.height };
 }
 
-export function boundsOf(boxes: Iterable<Box>): Box {
+export function boundsOf(boxes: Iterable<Box>, space = padding): Box {
   let [left, top, right, bottom] = [Infinity, Infinity, -Infinity, -Infinity];
   for (const { x, y, width, height } of boxes) {
     left = Math.min(left, x);
@@ -29,12 +31,12 @@ export function boundsOf(boxes: Iterable<Box>): Box {
     right = Math.max(right, x + width);
     bottom = Math.max(bottom, y + height);
   }
-  if (left > right) return { x: 0, y: 0, width: padding * 2, height: padding * 2 };
+  if (left > right) return { x: 0, y: 0, width: space * 2, height: space * 2 };
   return {
-    x: left - padding,
-    y: top - padding,
-    width: right - left + padding * 2,
-    height: bottom - top + padding * 2,
+    x: left - space,
+    y: top - space,
+    width: right - left + space * 2,
+    height: bottom - top + space * 2,
   };
 }
 
@@ -57,12 +59,17 @@ export function fitView(bounds: Box, space: GraphSize, rtl: boolean, least: numb
   };
 }
 
-/** The direction on the screen. `left` is `right` in a text from right to left. */
-export type Flow = 'right' | 'left' | 'down' | 'down-rtl';
+/** The direction on the screen. From right to left, `right` and `left` change their places. */
+export type Flow = 'right' | 'left' | 'down' | 'up' | 'down-rtl' | 'up-rtl';
+
+export function isVertical(direction: Flow): boolean {
+  return direction !== 'right' && direction !== 'left';
+}
 
 export function flowOf(direction: GraphDirection, rtl: boolean): Flow {
-  if (direction === 'down') return rtl ? 'down-rtl' : 'down';
-  return rtl ? 'left' : 'right';
+  if (!rtl) return direction;
+  if (direction === 'down' || direction === 'up') return `${direction}-rtl`;
+  return direction === 'right' ? 'left' : 'right';
 }
 
 /** A point as [forward, across]. All shapes are written one time, for all directions. */
@@ -73,11 +80,14 @@ const screen: Record<Flow, (place: Place) => Place> = {
   left: ([u, v]) => [-u, v],
   down: ([u, v]) => [v, u],
   'down-rtl': ([u, v]) => [v, u],
+  up: ([u, v]) => [v, -u],
+  'up-rtl': ([u, v]) => [v, -u],
 };
 
 export function placeOf(flow: Flow, { x, y }: GraphPoint): Place {
   if (flow === 'right') return [x, y];
-  return flow === 'left' ? [-x, y] : [y, x];
+  if (flow === 'left') return [-x, y];
+  return flow === 'down' || flow === 'down-rtl' ? [y, x] : [-y, x];
 }
 
 interface End {
@@ -91,27 +101,25 @@ interface End {
   stop: Place;
 }
 
-function endOf(flow: Flow, { x, y, width, height }: Box): End {
-  if (flow === 'right' || flow === 'left') {
+function endOf(flow: Flow, { x, y, width, height, panel }: Box): End {
+  if (!isVertical(flow)) {
     const start = flow === 'right' ? x : -x - width;
     const middle = y + height / 2;
     return { start, end: start + width, middle, near: y, far: y + height, stop: [start + width / 2, middle] };
   }
-  const side = flow === 'down' ? x + station / 2 : x + width - station / 2;
-  return {
-    start: y,
-    end: y + height,
-    middle: x + width / 2,
-    near: x,
-    far: x + width,
-    stop: [y + height / 2, side],
-  };
+  const rtl = flow === 'down-rtl' || flow === 'up-rtl';
+  const start = flow === 'down' || flow === 'down-rtl' ? y : -y - height;
+  const middle = x + width / 2;
+  const side = panel ? middle : rtl ? x + width - station / 2 : x + station / 2;
+  return { start, end: start + height, middle, near: x, far: x + width, stop: [start + height / 2, side] };
 }
 
 export interface Shape {
   /** The `d` attribute of the line. */
   line: string;
   arrows?: string | undefined;
+  /** The form of the arrows. A triangle and a ring have a fill, and a cross has only lines. */
+  head?: 'cross' | 'circle' | undefined;
   /** The middle of the line, for the label. */
   middle: GraphPoint;
   ends: readonly [GraphPoint, GraphPoint];
@@ -143,20 +151,41 @@ function curve([u1, v1]: Place, [u2, v2]: Place): Part {
   return ['C', [u1 + out, v1], [u2 - out, v2], [u2, v2]];
 }
 
-/** Straight parts and one part of 45 degrees near the target. */
-function metro([u1, v1]: Place, [u2, v2]: Place): Place[] {
+/** The straight part beside a station. The arrow fits in it. */
+const straight = 30;
+
+/**
+ * Straight parts and one part of 45 degrees near the target. `stops` says which of the two places are
+ * stations. The line leaves and enters a station straight, if there is space for it.
+ */
+function metro(
+  [u1, v1]: Place,
+  [u2, v2]: Place,
+  stops: readonly [boolean, boolean] = [false, false],
+): Place[] {
   const across = v2 - v1;
   const room = u2 - u1;
   if (across === 0 && room > 0) return [[u2, v2]];
-  // The line leaves and enters a station straight, if there is space for it.
-  const straight = room > 60 ? 30 : 0;
-  const cut = Math.max(0, Math.min(Math.abs(across), room - straight * 2));
-  const from = u2 - straight - cut;
+  const size = Math.abs(across);
+  let out = room > straight * 2 ? straight : 0;
+  let into = room > straight * 2 || (stops[1] && room > straight + 10) ? straight : 0;
+  // A small rest makes an ugly corner. A point of the layout needs no straight part, so it gives the space.
+  let rest = size - (room - out - into);
+  if (rest > 0 && rest <= 24) {
+    if (!stops[0]) {
+      const less = Math.min(rest, out);
+      out -= less;
+      rest -= less;
+    }
+    if (!stops[1]) into -= Math.min(rest, into);
+  }
+  const cut = Math.max(0, Math.min(size, room - out - into));
+  const from = u2 - into - cut;
   const bend: Place[] = [
     [from, v1],
     [from + cut, v1 + Math.sign(across) * cut],
   ];
-  if (cut < Math.abs(across)) bend.push([from + cut, v2]);
+  if (cut < size) bend.push([from + cut, v2]);
   return [...bend, [u2, v2]];
 }
 
@@ -181,19 +210,32 @@ function longest(places: readonly Place[]): Place {
 
 function arrows(
   flow: Flow,
-  kind: 'end' | 'both' | undefined,
+  { arrow, head, line }: Way,
   from: Place,
   to: Place,
-  length: number,
+  size: number,
 ): string | undefined {
-  if (!kind) return undefined;
-  const head = ([u, v]: Place, way: 1 | -1): Part[] => [
-    ['M', [u, v]],
-    ['L', [u - way * length, v - length * 0.5]],
-    ['L', [u - way * length, v + length * 0.5]],
-    ['Z'],
-  ];
-  return draw(flow, [...head(to, 1), ...(kind === 'both' ? head(from, -1) : [])]);
+  if (!arrow) return undefined;
+  const length = line === 'thick' ? size * 1.4 : size;
+  const one = (tip: Place, way: 1 | -1): string => {
+    if (!head) {
+      const [u, v] = tip;
+      return draw(flow, [
+        ['M', tip],
+        ['L', [u - way * length, v - length * 0.5]],
+        ['L', [u - way * length, v + length * 0.5]],
+        ['Z'],
+      ]);
+    }
+    const r = length * (head === 'cross' ? 0.5 : 0.4);
+    const [x, y] = screen[flow]([tip[0] - way * (r + 1), tip[1]]).map(short);
+    const at = (dx: number, dy: number): string =>
+      `${String(short((x ?? 0) + dx))} ${String(short((y ?? 0) + dy))}`;
+    if (head === 'cross') return `M${at(-r, -r)}L${at(r, r)}M${at(-r, r)}L${at(r, -r)}`;
+    const round = String(short(r));
+    return `M${at(-r, 0)}A${round} ${round} 0 1 0 ${at(r, 0)}A${round} ${round} 0 1 0 ${at(-r, 0)}Z`;
+  };
+  return one(to, 1) + (arrow === 'both' ? one(from, -1) : '');
 }
 
 /** Points that a node left behind when the user moved it do not help. */
@@ -278,8 +320,7 @@ function curveBack(a: End, b: End, places: readonly Place[]): Part[] {
   return parts;
 }
 
-function metroBack(a: End, b: End, places: readonly Place[]): Place[] {
-  const [from, to] = [a.stop, b.stop];
+function metroBack(a: End, b: End, from: Place, to: Place, places: readonly Place[]): Place[] {
   const [, first] = places[0] ?? from;
   const [, last] = places.at(-1) ?? to;
   const [right, left] = [a.end + 18, b.start - 18];
@@ -313,7 +354,7 @@ function metroBeside(from: Place, to: Place, shift: number, widest: number): Pla
   // The part across the flow needs a different place forward for each line.
   const forward = room - (18 + widest * 2) * 2 >= 10 ? -side * shift : 0;
   const out = 18 + widest + (forward === 0 ? 0 : widest);
-  if (room - out * 2 < 10) return [from, ...metro(from, to)];
+  if (room - out * 2 < 10) return [from, ...metro(from, to, [true, true])];
   const start: Place = [from[0] + out + forward, from[1] + shift];
   const end: Place = [to[0] - out + forward, to[1] + shift];
   const size = Math.abs(shift);
@@ -325,6 +366,10 @@ export type EdgeShapes = Record<EdgeForm, Shape>;
 
 export interface Way {
   arrow?: 'end' | 'both' | undefined;
+  head?: 'cross' | 'circle' | undefined;
+  line?: 'dotted' | 'thick' | undefined;
+  /** The point of `via` for the label. */
+  labelAt?: GraphPoint | undefined;
   via?: readonly GraphPoint[] | undefined;
   /** The place of this line in the lines that connect the same nodes, and how many there are. */
   at?: number;
@@ -333,9 +378,14 @@ export interface Way {
   loops?: number;
 }
 
+/** Two labels of a layout are never both as near as this to the middle of a box. */
+const beforeBox = 30;
+
 interface Route {
   parts: Part[];
   middle: Place;
+  /** The layout gave the place of the label. */
+  isReserved: boolean;
   /** The two places where an arrow can be. */
   from: Place;
   to: Place;
@@ -350,52 +400,128 @@ function route(
   flow: Flow,
   source: Box,
   target: Box,
-  { via = [], at = 0, of = 1, loops = 0 }: Way,
+  { arrow, via = [], labelAt, at = 0, of = 1, loops = 0 }: Way,
 ): Route {
   const a = endOf(flow, source);
   const b = endOf(flow, target);
   const stops = via.map((stop) => placeOf(flow, stop));
   const self = source === target;
   const isCurve = form === 'curve';
-  const edge = station / 2 + 2;
-  const from: Place = isCurve ? [a.end, a.middle] : a.stop;
-  const to: Place = isCurve ? [b.start, b.middle] : b.stop;
+  // A line of the metro map goes from station to station. A panel has no station.
+  const from: Place = isCurve || source.panel ? [a.end, a.middle] : a.stop;
+  const to: Place = isCurve || target.panel ? [b.start, b.middle] : b.stop;
+  const tip = ({ panel }: Box): number => (isCurve ? 4.5 : panel ? 2 : station / 2 + 2);
   const tips = {
-    from: [from[0] + (isCurve ? 4.5 : edge), from[1]] as const,
-    to: [to[0] - (isCurve ? 4.5 : edge), to[1]] as const,
+    from: [from[0] + tip(source), from[1]] as const,
+    to: [to[0] - tip(target), to[1]] as const,
   };
+  let label = labelAt && placeOf(flow, labelAt);
+  /** The place of the label from the layout, if the line still goes through it. */
+  const reserved = (places: readonly Place[]): Place | undefined =>
+    places.find(([u, v]) => u === label?.[0] && v === label[1]);
 
-  if (self || b.stop[0] <= a.stop[0]) {
-    const places = lanes(a, b, self ? [] : between(a.start, b.end, stops), self, at, loops);
-    const parts = isCurve ? curveBack(a, b, places) : toParts(metroBack(a, b, places));
-    return { ...tips, parts, middle: flat(places) };
+  if (self || !goesAhead(source, target, a, b)) {
+    const points = self ? [] : between(a.start, b.end, stops);
+    const places = lanes(a, b, points, self, at, loops);
+    const parts = isCurve ? curveBack(a, b, places) : toParts(metroBack(a, b, from, to, places));
+    const place = reserved(points);
+    return { ...tips, parts, middle: place ?? flat(places), isReserved: place !== undefined };
   }
 
-  const points = between(a.end, b.start, stops);
+  let points = between(a.end, b.start, stops);
+  // A vertical station is not in the middle of its box, but the layout goes to the middle. A line that
+  // comes to a box from the front goes to its station. Lines beside each other keep their space.
+  if (!isCurve && of === 1)
+    points = points.map((point) => {
+      const [u, v] = point;
+      const [near, other] = Math.abs(v - b.middle) <= Math.abs(v - a.middle) ? [b, a] : [a, b];
+      for (const end of [near, other])
+        if (end.stop[1] !== end.middle && Math.abs(v - end.middle) <= beforeBox) {
+          const moved: Place = [u, end.stop[1]];
+          if (label && u === label[0] && v === label[1]) label = moved;
+          return moved;
+        }
+      return point;
+    });
+  const place = reserved(points);
+  const isReserved = place !== undefined;
   const shift = points.length > 0 ? 0 : (at - (of - 1) / 2) * apart;
   if (!isCurve) {
-    const places: Place[] = [a.stop];
+    const places: Place[] = [from];
     if (points.length > 0)
-      for (const [index, stop] of [...points, b.stop].entries())
-        places.push(...metro([a.stop, ...points][index] ?? a.stop, stop));
-    else if (of > 1) places.splice(0, 1, ...metroBeside(a.stop, b.stop, shift, ((of - 1) / 2) * apart));
-    else places.push(...metro(a.stop, b.stop));
-    return { ...tips, parts: toParts(places), middle: longest(places) };
+      for (const [index, stop] of [...points, to].entries())
+        places.push(...metro([from, ...points][index] ?? from, stop, [index === 0, index === points.length]));
+    else if (of > 1) places.splice(0, 1, ...metroBeside(from, to, shift, ((of - 1) / 2) * apart));
+    else places.push(...metro(from, to, [true, true]));
+    return { ...tips, parts: toParts(places), middle: place ?? longest(places), isReserved };
   }
   const bow: readonly Place[] =
     shift !== 0 && to[0] > from[0] ? [[(from[0] + to[0]) / 2, (from[1] + to[1]) / 2 + shift]] : points;
   const all = [from, ...bow, to];
   const half = Math.floor((all.length - 1) / 2);
   const [near = from, next = to] = [all[half], all[half + 1]];
+  // The curve stops at the arrow, so that the arrow continues the line also if the curve is steep.
+  const room = to[0] - from[0] > 28 ? 10 : 0;
+  const [first, last]: Place[] = [
+    [from[0] + (arrow === 'both' ? room : 0), from[1]],
+    [to[0] - (arrow ? room : 0), to[1]],
+  ];
+  const bends = [first ?? from, ...bow, last ?? to];
   return {
     ...tips,
-    parts: [['M', from], ...all.slice(1).map((stop, index) => curve(all[index] ?? from, stop))],
-    middle: shift !== 0 && bow[0] ? bow[0] : [(near[0] + next[0]) / 2, (near[1] + next[1]) / 2],
+    isReserved,
+    parts: [
+      ['M', from],
+      ...(arrow === 'both' && room > 0 && first ? [['L', first] as const] : []),
+      ...bends.slice(1).map((stop, index) => curve(bends[index] ?? from, stop)),
+      ...(arrow && room > 0 ? [['L', to] as const] : []),
+    ],
+    middle: place ?? (shift !== 0 && bow[0] ? bow[0] : [(near[0] + next[0]) / 2, (near[1] + next[1]) / 2]),
   };
 }
 
+/**
+ * Lines beside each other have their labels beside each other too. In a graph that goes down, the text is
+ * wider than the space between two lines, so each label is at a different height.
+ */
+function stagger(flow: Flow, { at = 0, of = 1 }: Way): number {
+  return isVertical(flow) ? (at - (of - 1) / 2) * lineHeight * 1.2 : 0;
+}
+
+/** The place on the line that is this much further. */
+function along(parts: readonly Part[], [u, v]: Place, more: number): Place {
+  let best: Place = [u, v];
+  let nearest = Infinity;
+  let last: Place = [u, v];
+  for (const [command, ...places] of parts) {
+    const end = places.at(-1) ?? last;
+    if (command === 'M') {
+      last = end;
+      continue;
+    }
+    const [c1 = last, c2 = end] = command === 'C' ? places : [];
+    for (let step = 0; step <= 40; step++) {
+      const t = step / 40;
+      const s = 1 - t;
+      const mix = (axis: 0 | 1): number =>
+        s ** 3 * last[axis] + 3 * s * s * t * c1[axis] + 3 * s * t * t * c2[axis] + t ** 3 * end[axis];
+      const place: Place = [mix(0), mix(1)];
+      const far = Math.hypot(place[0] - u - more, (place[1] - v) / 2);
+      if (far < nearest) [best, nearest] = [place, far];
+    }
+    last = end;
+  }
+  return best;
+}
+
+/** A line to a panel goes ahead if the panel starts after the source. A station can be beside its target. */
+function goesAhead(source: Box, target: Box, a: End, b: End): boolean {
+  return source.panel || target.panel ? b.start > a.end : b.stop[0] > a.stop[0];
+}
+
 export function edgeShape(form: EdgeForm, flow: Flow, source: Box, target: Box, way: Way = {}): Shape {
-  const { parts, middle, from, to } = route(form, flow, source, target, way);
+  const { parts, middle, isReserved, from, to } = route(form, flow, source, target, way);
+  const more = isReserved ? 0 : stagger(flow, way);
   const point = (place: Place): GraphPoint => {
     const [x, y] = screen[flow](place);
     return { x: short(x), y: short(y) };
@@ -403,8 +529,9 @@ export function edgeShape(form: EdgeForm, flow: Flow, source: Box, target: Box, 
   const [a, b] = [endOf(flow, source), endOf(flow, target)];
   return {
     line: draw(flow, parts),
-    arrows: arrows(flow, way.arrow, from, to, form === 'curve' ? 8 : 16),
-    middle: point(middle),
+    arrows: arrows(flow, way, from, to, form === 'curve' ? 8 : 16),
+    head: way.head,
+    middle: point(more === 0 ? middle : along(parts, middle, more)),
     ends: [point([a.end, a.middle]), point([b.start, b.middle])],
   };
 }
@@ -419,15 +546,28 @@ export function edgeShapes(flow: Flow, source: Box, target: Box, way?: Way): Edg
 
 /** True if a line from the first to the second node goes forward. This is for each edge of a large graph. */
 export function isAhead(flow: Flow, a: Box, b: Box): boolean {
-  if (flow === 'right' || flow === 'left') {
+  if (a.panel || b.panel) return goesAhead(a, b, endOf(flow, a), endOf(flow, b));
+  if (!isVertical(flow)) {
     const way = b.x + b.width / 2 - a.x - a.width / 2;
     return flow === 'right' ? way > 0 : way < 0;
   }
-  return b.y + b.height / 2 > a.y + a.height / 2;
+  const way = b.y + b.height / 2 - a.y - a.height / 2;
+  return flow === 'down' || flow === 'down-rtl' ? way > 0 : way < 0;
 }
 
-/** The space of a line that can go outside of its two nodes. Most lines stay between them. */
-export function reachOf(flow: Flow, source: Box, target: Box, way: Way): Box | undefined {
+/** The space of a line and its label that can go outside of its two nodes. Most lines stay between them. */
+export function reachOf(flow: Flow, source: Box, target: Box, way: Way, label?: string): Box | undefined {
+  const line = lineReach(flow, source, target, way);
+  if (!line || !label) return line;
+  const { width, height } = labelSize(label);
+  const boxes = (['curve', 'metro'] as const).map((form) => {
+    const { x, y } = edgeShape(form, flow, source, target, way).middle;
+    return { x: x - width / 2, y: y - height / 2, width, height };
+  });
+  return boundsOf([line, ...boxes], 0);
+}
+
+function lineReach(flow: Flow, source: Box, target: Box, way: Way): Box | undefined {
   if (!way.via?.length && isAhead(flow, source, target)) {
     const { of = 1 } = way;
     if (of === 1) return undefined;
@@ -452,4 +592,130 @@ export function reachOf(flow: Flow, source: Box, target: Box, way: Way): Box | u
     width: Math.max(...places.map(([left]) => left)) - x,
     height: Math.max(...places.map(([, top]) => top)) - y,
   };
+}
+
+/**
+ * Lines of the metro map from the same station are together until their bend. The label goes to the middle of
+ * the longest part that no other line has.
+ */
+export function freeMiddle(
+  flow: Flow,
+  source: Box,
+  target: Box,
+  way: Way,
+  others: readonly (readonly [source: Box, target: Box, way: Way])[],
+): GraphPoint {
+  const placesOf = ([a, b, rest]: readonly [Box, Box, Way]): Place[] =>
+    route('metro', flow, a, b, rest).parts.flatMap(([, place]) => (place ? [place] : []));
+  const own = placesOf([source, target, way]);
+  const beside = others.map(placesOf);
+  let best: Place | undefined;
+  let length = 12;
+  for (const [index, start] of own.entries()) {
+    const end = own[index + 1];
+    if (!end) break;
+    const size = Math.hypot(end[0] - start[0], end[1] - start[1]);
+    if (size <= length) continue;
+    const [du, dv] = [(end[0] - start[0]) / size, (end[1] - start[1]) / size];
+    // The parts of this piece that another line covers, as distances from its start.
+    const covered: [number, number][] = [];
+    for (const line of beside)
+      for (const [at, a] of line.entries()) {
+        const b = line[at + 1];
+        if (!b) break;
+        const off = (place: Place): number =>
+          Math.abs((place[0] - start[0]) * dv - (place[1] - start[1]) * du);
+        if (off(a) > 4 || off(b) > 4) continue;
+        const far = (place: Place): number => (place[0] - start[0]) * du + (place[1] - start[1]) * dv;
+        covered.push([Math.min(far(a), far(b)), Math.max(far(a), far(b))]);
+      }
+    covered.sort((a, b) => a[0] - b[0]);
+    let from = 0;
+    for (const [low, high] of [...covered, [size, size] as const]) {
+      const free = Math.min(low, size) - from;
+      if (free > length) {
+        length = free;
+        const half = Math.max(0, free / 2 - 8);
+        const place = from + free / 2 + Math.min(half, Math.max(-half, stagger(flow, way) * du));
+        best = [start[0] + du * place, start[1] + dv * place];
+      }
+      from = Math.max(from, high);
+    }
+  }
+  if (!best) return edgeShape('metro', flow, source, target, way).middle;
+  const [x, y] = screen[flow](best);
+  return { x: short(x), y: short(y) };
+}
+
+/** The space between the nodes of a group and the limit of its panel. */
+const inset = 16;
+/** The space for the text at the start of a panel. */
+export const titleSize = 11.5;
+
+export interface Panel extends Box {
+  panel: true;
+  id: string;
+  title: readonly string[];
+  /** 1 for a group that is in no other group. */
+  level: number;
+}
+
+/**
+ * The panels of the groups, from the outside to the inside. A group without a node has no panel. The layout,
+ * the picture and the live graph use the same function, so a panel always fits its nodes.
+ */
+export function panelsOf(
+  groups: readonly GraphGroup[],
+  nodes: readonly Pick<GraphNode, 'group'>[],
+  boxes: readonly Box[],
+): Panel[] {
+  if (groups.length === 0) return [];
+  const byId = new Map(groups.map((group) => [group.id, group]));
+  const inside = new Map<string, Box[]>();
+  const add = (id: string, box: Box): void => {
+    const list = inside.get(id) ?? [];
+    list.push(box);
+    inside.set(id, list);
+  };
+  for (const [at, { group }] of nodes.entries()) {
+    const box = boxes[at];
+    if (box && group !== undefined && byId.has(group)) add(group, box);
+  }
+  const panels = groups.map((group) => {
+    let level = 1;
+    // A group cannot be in itself. Wrong data must not make an endless loop.
+    for (let up = byId.get(group.parent ?? ''); up && level <= groups.length; up = byId.get(up.parent ?? ''))
+      level++;
+    return { group, level };
+  });
+  const result = new Map<string, Panel>();
+  for (const { group, level } of panels.toSorted((a, b) => b.level - a.level)) {
+    const list = inside.get(group.id);
+    if (!list) continue;
+    const { x, y, width, height } = boundsOf(list, inset);
+    const title = wrap(group.label, width - 24, titleSize, true);
+    const top = title.length * lineHeight + 6;
+    const panel = {
+      id: group.id,
+      panel: true,
+      x,
+      y: y - top,
+      width,
+      height: height + top,
+      title,
+      level,
+    } as const;
+    result.set(group.id, panel);
+    if (group.parent !== undefined && group.parent !== group.id) add(group.parent, panel);
+  }
+  return [...result.values()].toReversed();
+}
+
+/** The number of panels that this point is in. */
+export function levelAt({ x, y }: GraphPoint, panels: readonly Panel[]): number {
+  let level = 0;
+  for (const panel of panels)
+    if (x > panel.x && x < panel.x + panel.width && y > panel.y && y < panel.y + panel.height)
+      level = Math.max(level, panel.level);
+  return level;
 }

@@ -161,9 +161,13 @@
     --nd-graph-open-dash: none;
     --nd-graph-width: 7px;
     --nd-graph-width-active: 7px;
+    --nd-graph-width-thick: 11px;
+    --nd-graph-dotted-dash: 7 5;
+    --nd-graph-panel: light-dark(#f0f3f1, #1f2427);
+    --nd-graph-panel-line: light-dark(#d3dad6, #363d41);
     --nd-graph-dots: #00000000;
-    --nd-graph-form: 'name' 1fr 'mark' auto 'detail' 1fr / minmax(0, 1fr);
-    --nd-graph-form-alone: 'name' 1fr 'mark' auto '.' 1fr / minmax(0, 1fr);
+    --nd-graph-form: 'name' minmax(0, 1fr) 'mark' auto 'detail' minmax(0, 1fr) / minmax(0, 1fr);
+    --nd-graph-form-alone: 'name' minmax(0, 1fr) 'mark' auto '.' minmax(0, 1fr) / minmax(0, 1fr);
     --nd-graph-form-down: 'mark . name' 1fr 'mark . detail' 1fr / auto 0.5rem minmax(0, 1fr);
     --nd-graph-form-down-alone: 'mark . name' 1fr / auto 0.5rem minmax(0, 1fr);
     --nd-graph-card: #00000000;
@@ -178,8 +182,7 @@
     --nd-graph-port: 0px;
     --nd-graph-port-place: calc(50% - 26px);
     --nd-graph-port-side: 13px;
-    --nd-graph-halo:
-      0 0 2px var(--nd-canvas), 0 0 2px var(--nd-canvas), 0 0 3px var(--nd-canvas), 0 0 3px var(--nd-canvas);
+    --nd-graph-halo: 100%;
     --nd-graph-name-space: 2px 6px 0;
     --nd-graph-name-selected: var(--nd-selected);
     --nd-graph-on-name-selected: var(--nd-on-selected);

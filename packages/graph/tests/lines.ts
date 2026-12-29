@@ -36,3 +36,15 @@ export interface Area {
 export function inside(line: readonly Point[], { x, y, width, height }: Area): Point[] {
   return line.filter(([a, b]) => a > x + 2 && a < x + width - 2 && b > y + 2 && b < y + height - 2);
 }
+
+/** The middle of each label in the HTML of a picture, for one form. */
+export function labelsOf(html: string, form: string): Point[] {
+  const labels = new RegExp(
+    `<g class="nd-graph-${form}"[^>]*>(?:<rect[^>]*></rect>)?<text class="nd-graph-label" y="([-\\d.]+)">(.*?)</text>`,
+    'g',
+  );
+  return [...html.matchAll(labels)].map(([, y, lines = '']) => {
+    const [, x] = /x="([-\d.]+)"/.exec(lines) ?? [];
+    return [Number(x), Number(y) + 4 + (lines.split('<tspan').length - 1) * 7.5];
+  });
+}

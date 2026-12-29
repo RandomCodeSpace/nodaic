@@ -21,6 +21,10 @@ const text: readonly (readonly [string, readonly string[]])[] = [
   ['on-thumb', ['thumb']],
   ['on-mark', ['mark']],
   ['rail-title', ['rail', 'panel']],
+  // The text in a panel of a graph
+  ['ink', ['graph-panel']],
+  ['dim', ['graph-panel']],
+  ['danger-text', ['graph-panel']],
   ...tones.flatMap((tone) => [
     [`${tone}-text`, [...pages, `${tone}-wash`]] as const,
     [`on-${tone}-tag`, [`${tone}-tag`]] as const,
@@ -31,15 +35,15 @@ const text: readonly (readonly [string, readonly string[]])[] = [
 const marks: readonly (readonly [string, readonly string[]])[] = [
   ['focus', pages],
   ['stop-current', pages],
-  ['graph-line', ['canvas', 'raised']],
-  ['graph-done', ['canvas', 'raised']],
+  ['graph-line', ['canvas', 'raised', 'graph-panel']],
+  ['graph-done', ['canvas', 'raised', 'graph-panel']],
   ['accent', pages],
   ['line-strong', pages],
   ['switch-off', pages],
   ['switch-on', [...pages, 'knob']],
   ['on-check', ['switch-on']],
   ['switch-thumb', ['switch-off']],
-  ...tones.map((tone) => [tone, pages] as const),
+  ...tones.map((tone) => [tone, [...pages, 'graph-panel']] as const),
 ];
 
 const fills = ['fill', 'fill-hover', 'fill-press'] as const;

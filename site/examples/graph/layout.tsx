@@ -33,7 +33,9 @@ export default function Layout(): ReactElement {
         onValueChange={setDirection}
         options={[
           { value: 'right', label: 'Right' },
+          { value: 'left', label: 'Left' },
           { value: 'down', label: 'Down' },
+          { value: 'up', label: 'Up' },
         ]}
       />
       <Graph label="Way of an order" nodes={nodes} edges={edges} direction={direction} />

@@ -192,7 +192,7 @@ export interface LongProps { value: Long }
   expect(properties(card, 'LongProps')[0]?.type).toBe('string | number');
 });
 
-test('renders a named static graph and a text alternative without Mermaid styles or links', async () => {
+test('renders a named static graph and a text alternative without the styles of Mermaid', async () => {
   const chart =
     'flowchart RL\n accTitle: Steps\n A[First] -->|run| B[Last]\n style A fill:red\n click A "https://example.org"';
   file('docs/index.md', '# Home\n\n```mermaid\n' + chart + '\n```');
@@ -202,7 +202,9 @@ test('renders a named static graph and a text alternative without Mermaid styles
   expect(figure).toContain('aria-label="Steps"');
   expect(figure).toContain('nd-graph-line');
   expect(figure).toMatch(/First.*Goes to Last \(run\)/);
-  expect(figure).not.toMatch(/ style=|<style|href=/);
+  expect(figure).not.toMatch(/ style=|<style/);
+  expect(figure).toContain('<a class="nd-graph-node"');
+  expect(figure).toMatch(/<a [^>]*href="https:\/\/example\.org\/?"/);
 });
 
 test('reports all bad pages, lines and corrections together', async () => {

@@ -185,35 +185,35 @@
   {
     "name": "Styles of the graph",
     "path": "packages/graph/dist/styles.css",
-    "limit": "3 kB"
+    "limit": "3.3 kB"
   },
   {
     "name": "GraphPicture",
     "path": "packages/graph/dist/index.js",
     "import": "{ GraphPicture }",
     "ignore": ["react", "react-dom"],
-    "limit": "4.3 kB"
+    "limit": "8 kB"
   },
   {
     "name": "Graph, before it starts",
     "path": "packages/graph/dist/graph.js",
     "import": "{ Graph }",
     "ignore": ["react", "react-dom", "./live.js"],
-    "limit": "5 kB"
+    "limit": "8.6 kB"
   },
   {
     "name": "Graph, the part that moves",
     "path": "packages/graph/dist/live.js",
     "import": "{ Live }",
     "ignore": ["react", "react-dom"],
-    "limit": "85 kB"
+    "limit": "88.5 kB"
   },
   {
     "name": "Mermaid, before it starts",
     "path": "packages/graph/dist/mermaid/index.js",
     "import": "{ Mermaid }",
     "ignore": ["react", "react-dom", "./load.js"],
-    "limit": "5.5 kB"
+    "limit": "8.7 kB"
   },
   {
     "name": "Mermaid, the code of all kinds together. A page loads only its own kinds.",

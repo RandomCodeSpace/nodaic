@@ -2,7 +2,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, test } from 'vitest';
 import { GraphPicture, type GraphEdge, type GraphNode } from '../src/index.ts';
 import { layoutGraph } from '../src/layout.ts';
-import { inside, pointsOf, type Area, type Point } from './lines.ts';
+import { inside, labelsOf, pointsOf, type Area, type Point } from './lines.ts';
 
 /** The lines, the labels and the limits of a picture, for one form. */
 function picture(nodes: readonly GraphNode[], edges: readonly GraphEdge[], form: string, down = false) {
@@ -17,9 +17,7 @@ function picture(nodes: readonly GraphNode[], edges: readonly GraphEdge[], form:
     lines: [...html.matchAll(new RegExp(`<g class="nd-graph-${form}"><path[^>]* d="([^"]+)"`, 'g'))].map(
       ([, d = '']) => pointsOf(d),
     ),
-    labels: [
-      ...html.matchAll(new RegExp(`<text class="[^"]*nd-graph-${form}" x="([-\\d.]+)" y="([-\\d.]+)"`, 'g')),
-    ].map(([, left, top]) => [Number(left), Number(top)] as const),
+    labels: labelsOf(html, form),
     /** The text comes after all lines, so no line covers it. */
     onTop: html.lastIndexOf('nd-graph-line') < html.indexOf('nd-graph-label'),
   };
@@ -40,6 +38,7 @@ describe.each(['curve', 'metro'])('%s', (form) => {
       // In Transit the line starts in the station, so only the part outside of the card counts there.
       const outside = line.filter((point) => inside([point], areaOf(node)).length === 0);
       expect(outside.length).toBeGreaterThan(line.length / 3);
+      expect(labels).toHaveLength(1);
       expect(inside(labels, areaOf(node))).toEqual([]);
       if (form === 'curve') expect(inside(line, areaOf(node))).toEqual([]);
       expect(inside(line, area)).toHaveLength(line.length);
@@ -123,6 +122,7 @@ describe.each(['curve', 'metro'])('%s', (form) => {
         // The same for a way back.
         picture(turned, ways, form, down),
       ]) {
+        expect(labels).toHaveLength(3);
         const across = labels.map((label) => label[down ? 0 : 1]).toSorted((a, b) => a - b);
         for (const [index, value] of across.slice(1).entries())
           expect(value - (across[index] ?? 0)).toBeGreaterThanOrEqual(15);

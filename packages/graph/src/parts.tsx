@@ -1,46 +1,139 @@
+import { safeHref } from '@nodaic/ui/internal';
 import type { ReactElement, ReactNode } from 'react';
-import type { EdgeShapes, Shape } from './geometry.ts';
-import type { GraphDirection, GraphEdge, GraphNode } from './types.ts';
+import { isVertical, type EdgeShapes, type Panel, type Shape } from './geometry.ts';
+import { measureText } from './mermaid/measure.ts';
+import { labelLetter, labelLines, lineHeight, nameLines } from './text.ts';
+import type { GraphDirection, GraphEdge, GraphKind, GraphNode, GraphPoint } from './types.ts';
+
+const kinds: Record<GraphKind, string> = {
+  decision: 'M8 2.5L13.5 8 8 13.5 2.5 8z',
+  store: 'M3 4.6c0-2.6 10-2.6 10 0v6.8c0 2.6-10 2.6-10 0zM3 4.6c0 2.6 10 2.6 10 0',
+  terminal: 'M5.5 4.5h5a3.5 3.5 0 0 1 0 7h-5a3.5 3.5 0 0 1 0-7z',
+  circle: 'M13 8A5 5 0 1 1 3 8a5 5 0 0 1 10 0z',
+  'double-circle':
+    'M13.5 8A5.5 5.5 0 1 1 2.5 8a5.5 5.5 0 0 1 11 0zM10.5 8a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0z',
+  document: 'M3.5 3h9v9.2c-3-2-6 1.6-9 0z',
+  data: 'M5 4.5h9l-3 7H2z',
+  subroutine: 'M2.5 4h11v8h-11zM5 4v8M11 4v8',
+  preparation: 'M5 3.8h6L13.8 8 11 12.2H5L2.2 8z',
+  manual: 'M2 4.5h12l-2.6 7H4.6z',
+};
+
+function KindIcon({ kind }: { kind: GraphKind }): ReactElement {
+  return (
+    <svg className="nd-icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false">
+      <path d={kinds[kind]} />
+    </svg>
+  );
+}
 
 export interface NodeViewProps {
   node: GraphNode;
   direction: GraphDirection;
   selected: boolean;
+  /** The node is a link, if it has an address. Only the picture has links. */
+  link?: boolean;
+  /** The number of panels around the node. Panels in panels change between two colors. */
+  level?: number;
   /** Own content in place of the label. */
   children?: ReactNode;
 }
 
 /** A card or a station. The tokens of the look select the form. */
-export function NodeView({ node, direction, selected, children }: NodeViewProps): ReactElement {
+export function NodeView({
+  node,
+  direction,
+  selected,
+  link = false,
+  level = 0,
+  children,
+}: NodeViewProps): ReactElement {
+  const { label, detail, tone, kind, size } = node;
   const own = children !== undefined && children !== null;
+  const icon = node.icon ?? (kind && <KindIcon kind={kind} />);
+  const href = link ? safeHref(node.href) : undefined;
+  const content = own ? (
+    children
+  ) : (
+    <>
+      <span className="nd-graph-mark" data-icon={icon ? true : undefined}>
+        {icon}
+      </span>
+      <span className="nd-graph-name" title={spoken(label)}>
+        {nameLines(label, detail !== undefined, size).map((line, at) => (
+          // oxlint-disable-next-line react/no-array-index-key -- a line has no other name
+          <span key={at}>{line} </span>
+        ))}
+      </span>
+      {detail !== undefined && <span className="nd-graph-detail">{detail}</span>}
+    </>
+  );
+  const attributes = {
+    className: 'nd-graph-node',
+    'data-tone': tone,
+    'data-direction': isVertical(direction) ? 'down' : undefined,
+    'data-selected': selected || undefined,
+    'data-own': own || undefined,
+    'data-alone': detail === undefined || undefined,
+    'data-ground': ground(level),
+  };
+  return href === undefined ? (
+    <div {...attributes}>{content}</div>
+  ) : (
+    <a {...attributes} href={href}>
+      {content}
+    </a>
+  );
+}
+
+/** A panel in a panel has the color of the canvas again. */
+function ground(level: number): 'panel' | undefined {
+  return level % 2 === 1 ? 'panel' : undefined;
+}
+
+/** A name in one line, for a screen reader. */
+export function spoken(label: string): string {
+  return label.replaceAll('\n', ' ');
+}
+
+export function PanelView({ panel }: { panel: Panel }): ReactElement {
   return (
-    <div
-      className="nd-graph-node"
-      data-tone={node.tone}
-      data-direction={direction}
-      data-selected={selected || undefined}
-      data-own={own || undefined}
-      data-alone={node.detail === undefined || undefined}
+    <rect
+      className="nd-graph-panel"
+      data-ground={ground(panel.level)}
+      x={panel.x}
+      y={panel.y}
+      width={panel.width}
+      height={panel.height}
+      rx="12"
+    />
+  );
+}
+
+/**
+ * The text of a panel is above the lines. In a graph that goes down it is at the end, because the lines go to
+ * the stations at the start.
+ */
+export function TitleView({ panel, end }: { panel: Panel; end: boolean }): ReactElement {
+  return (
+    <text
+      className="nd-graph-title"
+      data-ground={ground(panel.level)}
+      data-end={end || undefined}
+      y={panel.y + 6}
     >
-      {own ? (
-        children
-      ) : (
-        <>
-          <span className="nd-graph-mark" data-icon={node.icon ? true : undefined}>
-            {node.icon}
-          </span>
-          <span className="nd-graph-name" title={node.label}>
-            <span>{node.label}</span>
-          </span>
-          {node.detail !== undefined && <span className="nd-graph-detail">{node.detail}</span>}
-        </>
-      )}
-    </div>
+      {panel.title.map((line, at) => (
+        // oxlint-disable-next-line react/no-array-index-key -- a line has no other name
+        <tspan key={at} x={end ? panel.x + panel.width - 12 : panel.x + 12} dy={lineHeight}>
+          {line}
+        </tspan>
+      ))}
+    </text>
   );
 }
 
 interface EdgeViewProps {
-  edge: Pick<GraphEdge, 'tone' | 'open'>;
+  edge: Pick<GraphEdge, 'tone' | 'open' | 'line'>;
   /** The picture has both forms. The live graph knows the look, and has one. */
   shapes: Partial<EdgeShapes>;
   selected?: boolean;
@@ -50,28 +143,50 @@ function Form({ name, shape }: { name: string; shape: Shape }): ReactElement {
   return (
     <g className={name}>
       <path className="nd-graph-line" d={shape.line} />
-      {shape.arrows && <path className="nd-graph-arrow" d={shape.arrows} />}
+      {shape.arrows && <path className="nd-graph-arrow" data-head={shape.head} d={shape.arrows} />}
     </g>
   );
 }
 
+interface LabelViewProps {
+  text: string;
+  line?: GraphEdge['line'];
+  /** The place of the text for each form. The live graph has one. */
+  places: Partial<Record<'curve' | 'metro', GraphPoint & { level: number }>>;
+}
+
 /** The text of a connection. It is not in `EdgeView`, because no line must cover it. */
-export function LabelView({ text, shapes }: { text: string; shapes: Partial<EdgeShapes> }): ReactElement {
+export function LabelView({ text, line, places }: LabelViewProps): ReactElement {
+  const lines = labelLines(text);
   return (
     <>
       {(['curve', 'metro'] as const).map((form) => {
-        const middle = shapes[form]?.middle;
-        return middle ? (
-          <text
-            key={form}
-            className={`nd-graph-label nd-graph-${form}`}
-            x={middle.x}
-            y={middle.y}
-            dy="0.35em"
-          >
-            {text}
-          </text>
-        ) : null;
+        const place = places[form];
+        if (!place) return null;
+        const top = place.y - (lines.length * lineHeight) / 2;
+        const back = Math.min(...lines.map((part) => measureText(part, labelLetter))) - 4;
+        return (
+          <g key={form} className={`nd-graph-${form}`} data-ground={ground(place.level)}>
+            {/* The line must not show between two lines of the text, or above it. */}
+            {(lines.length > 1 || line === 'thick') && (
+              <rect
+                className="nd-graph-label-back"
+                x={place.x - back / 2}
+                y={top}
+                width={back}
+                height={lines.length * lineHeight}
+              />
+            )}
+            <text className="nd-graph-label" y={top - 4}>
+              {lines.map((part, at) => (
+                // oxlint-disable-next-line react/no-array-index-key -- a line has no other name
+                <tspan key={at} x={place.x} dy={lineHeight}>
+                  {part}
+                </tspan>
+              ))}
+            </text>
+          </g>
+        );
       })}
     </>
   );
@@ -84,6 +199,7 @@ export function EdgeView({ edge, shapes, selected = false }: EdgeViewProps): Rea
       className="nd-graph-edge"
       data-tone={edge.tone}
       data-open={edge.open || undefined}
+      data-line={edge.line}
       data-selected={selected || undefined}
     >
       {shapes.curve && <Form name="nd-graph-curve" shape={shapes.curve} />}

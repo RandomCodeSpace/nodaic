@@ -34,15 +34,27 @@ import {
   type ReactNode,
 } from 'react';
 import type { Links } from './data.ts';
-import { GraphEngine, maxZoom, minZoom, tones, type FlowEdge, type FlowNode, type Shown } from './engine.ts';
-import { edgeShape, foot, type EdgeForm, type View } from './geometry.ts';
-import { EdgeView, LabelView, NodeView } from './parts.tsx';
-import type { GraphDirection, GraphEdge, GraphNode, GraphPoint } from './types.ts';
+import {
+  GraphEngine,
+  maxZoom,
+  minZoom,
+  sides,
+  tones,
+  type FlowEdge,
+  type FlowNode,
+  type FlowPanel,
+  type Shown,
+} from './engine.ts';
+import { edgeShape, foot, isVertical, type EdgeForm, type View } from './geometry.ts';
+import { describe, groupNames } from './list.tsx';
+import { EdgeView, LabelView, NodeView, TitleView, spoken } from './parts.tsx';
+import type { GraphDirection, GraphEdge, GraphGroup, GraphNode, GraphPoint } from './types.ts';
 import type { GraphWords } from './words.ts';
 
 export interface LiveProps {
   label: string;
   nodes: readonly GraphNode[];
+  groups: readonly GraphGroup[];
   links: Links;
   direction: GraphDirection;
   selected: ReadonlySet<string>;
@@ -86,23 +98,59 @@ function useShared(): Shared {
   return shared;
 }
 
+const positions = {
+  left: Position.Left,
+  right: Position.Right,
+  top: Position.Top,
+  bottom: Position.Bottom,
+};
+
+/** A panel has two ports that nobody sees, because React Flow connects ports. */
+const PanelBox = memo(function PanelBox({ data }: NodeProps<FlowPanel>): ReactElement {
+  const { engine, direction, rtl } = useShared();
+  const [start, end] = sides[engine.flow];
+  const { panel, used } = data;
+  return (
+    <>
+      <Handle
+        type="target"
+        position={positions[start]}
+        isConnectable={false}
+        className="nd-graph-port"
+        data-used={used[0] || undefined}
+      />
+      <div className="nd-graph-panel" data-ground={panel.level % 2 === 1 ? 'panel' : undefined} />
+      <Handle
+        type="source"
+        position={positions[end]}
+        isConnectable={false}
+        className="nd-graph-port"
+        data-used={used[1] || undefined}
+      />
+      <EdgeLabelRenderer>
+        <svg className="nd-graph-labels" width="1" height="1" aria-hidden="true">
+          <TitleView panel={panel} end={rtl !== isVertical(direction)} />
+        </svg>
+      </EdgeLabelRenderer>
+    </>
+  );
+});
+
 const NodeBox = memo(function NodeBox({ data, selected }: NodeProps<FlowNode>): ReactElement {
   const { engine, direction, rtl, renderNode, connect, ready } = useShared();
   const box = useRef<HTMLDivElement>(null);
-  const { node, tab, used } = data;
+  const { node, tab, used, level } = data;
   useEffect(ready, [ready]);
   useEffect(() => {
     if (!tab || !engine.arrive(node.id)) return;
     box.current?.closest<HTMLElement>('.react-flow__node')?.focus({ preventScroll: true });
   });
-  const down = direction === 'down';
-  const start = rtl ? Position.Right : Position.Left;
-  const end = rtl ? Position.Left : Position.Right;
+  const [start, end] = sides[engine.flow];
   return (
     <>
       <Handle
         type="target"
-        position={down ? Position.Top : start}
+        position={positions[start]}
         isConnectable={connect}
         className="nd-graph-port"
         data-used={used[0] || undefined}
@@ -110,13 +158,13 @@ const NodeBox = memo(function NodeBox({ data, selected }: NodeProps<FlowNode>): 
         aria-hidden="true"
       />
       <div ref={box} className="nd-graph-box" dir={rtl ? 'rtl' : undefined}>
-        <NodeView node={node} direction={direction} selected={selected}>
+        <NodeView node={node} direction={direction} selected={selected} level={level}>
           {renderNode?.(node)}
         </NodeView>
       </div>
       <Handle
         type="source"
-        position={down ? Position.Bottom : end}
+        position={positions[end]}
         isConnectable={connect}
         className="nd-graph-port"
         data-used={used[1] || undefined}
@@ -140,10 +188,10 @@ const EdgeLine = memo(function EdgeLine({
     <>
       <EdgeView edge={edge} shapes={{ [form]: shape }} selected={selected} />
       {press && <path className="nd-graph-hit" d={shape.line} />}
-      {edge.label && (
+      {edge.label && data.label && (
         <EdgeLabelRenderer>
           <svg className="nd-graph-labels" width="1" height="1" aria-hidden="true">
-            <LabelView text={edge.label} shapes={{ [form]: shape }} />
+            <LabelView text={edge.label} line={edge.line} places={{ [form]: data.label }} />
           </svg>
         </EdgeLabelRenderer>
       )}
@@ -152,7 +200,12 @@ const EdgeLine = memo(function EdgeLine({
 });
 
 /** The line that follows the pointer. */
-function NewLine({ fromNode, fromHandle, toX, toY }: ConnectionLineComponentProps<FlowNode>): ReactElement {
+function NewLine({
+  fromNode,
+  fromHandle,
+  toX,
+  toY,
+}: ConnectionLineComponentProps<FlowNode | FlowPanel>): ReactElement {
   const { engine, form } = useShared();
   const { x, y } = fromNode.internals.positionAbsolute;
   const node = { x, y, width: fromNode.width ?? 0, height: fromNode.height ?? 0 };
@@ -163,7 +216,7 @@ function NewLine({ fromNode, fromHandle, toX, toY }: ConnectionLineComponentProp
 }
 const open = { open: true };
 
-const nodeTypes = { node: NodeBox };
+const nodeTypes = { node: NodeBox, panel: PanelBox };
 const edgeTypes = { edge: EdgeLine };
 
 const arrows: Partial<Record<string, readonly [number, number]>> = {
@@ -184,6 +237,7 @@ function LiveGraph(props: LiveProps): ReactElement {
   const {
     label,
     nodes,
+    groups,
     links,
     direction,
     selected,
@@ -205,7 +259,7 @@ function LiveGraph(props: LiveProps): ReactElement {
   const hint = useRef<HTMLDivElement>(null);
   const help = useId();
   // React Flow gives a new object after its start. The first one works too, and a new one loads the data again.
-  const [flow] = useState(useReactFlow<FlowNode, FlowEdge>());
+  const [flow] = useState(useReactFlow<FlowNode | FlowPanel, FlowEdge>());
   const [rtl, setRtl] = useState(false);
   const [form, setForm] = useState<EdgeForm>('curve');
   const [message, setMessage] = useState('');
@@ -219,7 +273,17 @@ function LiveGraph(props: LiveProps): ReactElement {
   const origin = useRef<View>({ x: 0, y: 0, k: 1 });
 
   const [engine] = useState(
-    () => new GraphEngine({ nodes, links, direction, rtl: false, foot: 0, selected, selectedEdges: chosen }),
+    () =>
+      new GraphEngine({
+        nodes,
+        groups,
+        links,
+        direction,
+        rtl: false,
+        foot: 0,
+        selected,
+        selectedEdges: chosen,
+      }),
   );
   const part = useSyncExternalStore(engine.subscribe, engine.current, engine.current);
 
@@ -313,6 +377,7 @@ function LiveGraph(props: LiveProps): ReactElement {
     const first = started.current === null;
     engine.load({
       nodes,
+      groups,
       links,
       direction,
       rtl,
@@ -328,7 +393,8 @@ function LiveGraph(props: LiveProps): ReactElement {
       else box.current?.focus({ preventScroll: true });
     }
     // oxlint-disable-next-line react/exhaustive-effect-dependencies -- the end of a drag changes `drops`
-  }, [engine, nodes, links, direction, rtl, controls, drops, reset, tellShown, go]);
+  }, [engine, nodes, groups, links, direction, rtl, controls, drops, reset, tellShown, go]);
+  useLayoutEffect(() => engine.setForm(form), [engine, form]);
   useLayoutEffect(() => {
     if (selection.current.selected === selected && selection.current.chosen === chosen) return;
     selection.current = { selected, chosen };
@@ -404,12 +470,13 @@ function LiveGraph(props: LiveProps): ReactElement {
   };
   const start = useRef<{ at: number; x: number; y: number } | null>(null);
 
+  const nameOf = (id: string): string => spoken(nodes[links.index.get(id) ?? -1]?.label ?? '');
   const connect = (from: string, to: string): void => {
     const [a, b] = [links.index.get(from), links.index.get(to)];
     if (a === undefined || b === undefined || !allowed(from, to)) return;
     touched.current = true;
     onConnect?.({ from, to });
-    setMessage(words.connected(nodes[a]?.label ?? '', nodes[b]?.label ?? ''));
+    setMessage(words.connected(nameOf(from), nameOf(to)));
   };
   const allowed = (from: string, to: string): boolean =>
     from !== to &&
@@ -478,7 +545,7 @@ function LiveGraph(props: LiveProps): ReactElement {
       }
       const { x: left, y: top } = engine.position(at);
       move(list);
-      setMessage(words.moved(node.label, left, top));
+      setMessage(words.moved(spoken(node.label), left, top));
     } else if (arrow && !event.ctrlKey && !event.metaKey) {
       const next = isNode ? engine.next(at, arrow[0], arrow[1]) : at;
       if (next >= 0) {
@@ -505,7 +572,7 @@ function LiveGraph(props: LiveProps): ReactElement {
     else if (event.key === '0' && !event.ctrlKey && !event.metaKey) go(engine.fit());
     else if (event.key === 'c' && !event.ctrlKey && !event.metaKey && onConnect && isNode && node) {
       setSource(node.id);
-      setMessage(words.connecting(node.label));
+      setMessage(words.connecting(spoken(node.label)));
     } else return;
     event.preventDefault();
   };
@@ -519,7 +586,7 @@ function LiveGraph(props: LiveProps): ReactElement {
     if (!old) connect(from, to);
     else if (onDelete) {
       onDelete({ nodes: [], edges: [old.edge] });
-      setMessage(words.disconnected(nodes[old.from]?.label ?? '', nodes[old.to]?.label ?? ''));
+      setMessage(words.disconnected(nameOf(from), nameOf(to)));
     }
   };
 
@@ -563,15 +630,15 @@ function LiveGraph(props: LiveProps): ReactElement {
   );
 
   // React Flow gives these attributes to the element that gets the focus.
-  const shownNodes = useMemo(
-    () =>
-      part.nodes.map((node) => {
-        const { label: name, detail } = node.data.node;
-        const text = [name, detail, node.selected && words.selected].filter(Boolean).join(', ');
-        return attributes(node, text, words.node);
-      }),
-    [part.nodes, words],
-  );
+  const shownNodes = useMemo(() => {
+    const names = groupNames(groups);
+    return [
+      ...part.panels,
+      ...part.nodes.map((node) =>
+        attributes(node, describe(node.data.node, names, words, node.selected ?? false), words.node),
+      ),
+    ];
+  }, [part.panels, part.nodes, groups, words]);
 
   return (
     <SharedContext.Provider value={shared}>
@@ -590,7 +657,7 @@ function LiveGraph(props: LiveProps): ReactElement {
         data-connecting={source !== null || undefined}
       >
         <div ref={dots} className="nd-graph-dots" />
-        <ReactFlow<FlowNode, FlowEdge>
+        <ReactFlow<FlowNode | FlowPanel, FlowEdge>
           aria-label={label}
           aria-describedby={help}
           nodes={shownNodes}
@@ -614,7 +681,7 @@ function LiveGraph(props: LiveProps): ReactElement {
           zIndexMode="manual"
           elevateEdgesOnSelect={false}
           elevateNodesOnSelect={false}
-          onNodesChange={(changes: NodeChangeset<FlowNode>) => {
+          onNodesChange={(changes: NodeChangeset<FlowNode | FlowPanel>) => {
             const { selected: added, not } = engine.change(changes);
             if (added.length === 0 && not.length === 0) return;
             const gone = new Set(not);
@@ -747,6 +814,7 @@ function LiveGraph(props: LiveProps): ReactElement {
           ))}
           <i className="nd-graph-probe" data-open="" />
           <i className="nd-graph-probe" data-text="" />
+          <i className="nd-graph-probe" data-ground="panel" />
         </div>
         <p id={help} hidden>
           {[
@@ -790,7 +858,7 @@ function around(engine: GraphEngine, factor: number, left = engine.width / 2, to
 /** React Flow ignores a pinch if a finger is on a node that can move. This is for that pinch. */
 function usePinch(
   box: { current: HTMLDivElement | null },
-  flow: ReturnType<typeof useReactFlow<FlowNode, FlowEdge>>,
+  flow: ReturnType<typeof useReactFlow<FlowNode | FlowPanel, FlowEdge>>,
   touched: { current: boolean },
 ): void {
   useEffect(() => {
