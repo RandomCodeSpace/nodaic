@@ -169,6 +169,7 @@ export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<E
       Text
     </ui.Drawer>
   ),
+  Duration: <ui.Duration value={72_000} />,
   Editable: <ui.Editable aria-label="Title" defaultValue="Release 12" />,
   EmptyState: (
     <ui.EmptyState title="No runs yet" action={<ui.Button variant="primary">Run</ui.Button>}>
@@ -311,6 +312,7 @@ export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<E
     />
   ),
   RangeSlider: <ui.RangeSlider aria-label="Price" defaultValue={[20, 80]} showValue />,
+  RelativeTime: <ui.RelativeTime date="2026-03-02T09:14:00Z" />,
   Rating: <ui.Rating aria-label="Quality" defaultValue={3} />,
   ScrollArea: <ui.ScrollArea label="History">Recent changes</ui.ScrollArea>,
   SearchInput: <ui.SearchInput label="Search" />,

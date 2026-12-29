@@ -1,0 +1,7 @@
+/* A time in a line of text. Its digits have one width, so a time that runs moves nothing. */
+@layer nodaic.parts {
+  .nd-time {
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+}

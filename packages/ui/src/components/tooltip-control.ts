@@ -173,7 +173,9 @@ function listen(page: Document): void {
   });
   on('click', (event) => {
     const control = controlOf(event.target);
-    if (control && control !== wasOpen && tipOf(control)?.press) show(control, 'press');
+    // In a button or a link, the press belongs to that.
+    if (!control || control === wasOpen || control.parentElement?.closest('button, a, summary')) return;
+    if (tipOf(control)?.press) show(control, 'press');
   });
 
   on('keydown', (event) => {

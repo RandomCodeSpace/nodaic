@@ -715,3 +715,25 @@ export const meters = [
   // @ts-expect-error -- a task has no size
   <ui.Progress key="" label="Upload" value={1} size="small" />,
 ];
+
+/** A length of time counts, or it is complete. */
+export const times = [
+  <ui.Duration key="" value={1200} />,
+  <ui.Duration key="" since={new Date()} short />,
+  // @ts-expect-error -- it needs a length or a start
+  <ui.Duration key="" />,
+  // @ts-expect-error -- it cannot have both
+  <ui.Duration key="" value={1} since={2} />,
+  // @ts-expect-error -- the length is a number of milliseconds
+  <ui.Duration key="" value="28m" />,
+  <ui.RelativeTime key="" date="2026-03-02T09:14:00Z" locale="de" />,
+  // @ts-expect-error -- it needs a moment
+  <ui.RelativeTime key="" />,
+  // @ts-expect-error -- the component writes the text
+  <ui.RelativeTime key="" date={0}>
+    Today
+  </ui.RelativeTime>,
+  <ui.Spinner key="" kind="dots" tone="info" label="Runs" />,
+  // @ts-expect-error -- this mark does not exist
+  <ui.Spinner key="" kind="bar" />,
+];

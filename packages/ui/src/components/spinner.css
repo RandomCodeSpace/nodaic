@@ -26,15 +26,78 @@
       border-block-start-color: Canvas;
       forced-color-adjust: none;
     }
+
+    &[data-kind='dots'] {
+      --nd-dots-time: 1.2s;
+      display: inline-flex;
+      align-items: center;
+      justify-content: space-between;
+      border: 0;
+      border-radius: 0;
+      animation: none;
+    }
+  }
+
+  /* Only the opacity changes, so the browser draws very little. */
+  .nd-spinner-dot {
+    flex: none;
+    inline-size: 0.25em;
+    block-size: 0.25em;
+    border-radius: 50%;
+    background: currentColor;
+    opacity: 0.25;
+    animation: nd-dots var(--nd-dots-time) linear infinite var(--nd-marks, running);
+
+    &:nth-child(2) {
+      animation-delay: calc(var(--nd-dots-time) / 3);
+    }
+
+    &:nth-child(3) {
+      animation-delay: calc(var(--nd-dots-time) / 1.5);
+    }
+
+    [inert] & {
+      animation-play-state: paused;
+    }
+
+    @media (forced-colors: active) {
+      background: CanvasText;
+      forced-color-adjust: none;
+    }
+  }
+
+  @keyframes nd-dots {
+    0%,
+    66.67%,
+    100% {
+      opacity: 0.25;
+    }
+
+    33.33% {
+      opacity: 1;
+    }
   }
 
   @media (prefers-reduced-motion: reduce) {
     .nd-spinner {
       animation-duration: 4s;
     }
+
+    .nd-spinner[data-kind='dots'] {
+      --nd-dots-time: 3.6s;
+    }
   }
 
   [data-nd-motion='steps'] .nd-spinner {
     animation-timing-function: steps(32);
+  }
+
+  /* The three points change together, five times in each second. */
+  [data-nd-motion='steps'] .nd-spinner[data-kind='dots'] {
+    --nd-dots-time: 1.2s;
+  }
+
+  [data-nd-motion='steps'] .nd-spinner-dot {
+    animation-timing-function: steps(2);
   }
 }

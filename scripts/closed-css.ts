@@ -33,7 +33,7 @@ const guard = new URL('../packages/ui/src/styles/guard.css', import.meta.url);
 
 /** These are a part of a sentence. */
 const words = new Set(
-  ['link', 'code', 'kbd', 'highlight', 'icon', 'text', 'hidden'].map((name) => `nd-${name}`),
+  ['link', 'code', 'kbd', 'highlight', 'icon', 'text', 'time', 'hidden'].map((name) => `nd-${name}`),
 );
 
 /**
