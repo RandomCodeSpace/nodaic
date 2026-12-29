@@ -20,7 +20,7 @@ const step = 34;
  */
 export function textWidth(text: string, size: number, bold = false): number {
   let more = 0;
-  for (const letter of text) if (letter >= '\u0250') more += letter < '\u1100' ? 0.12 : 0.07;
+  for (const sign of text) if (sign >= '\u0250') more += sign < '\u1100' ? 0.12 : 0.07;
   return measureText(text, size, bold) + more * size;
 }
 
