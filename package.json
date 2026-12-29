@@ -15,6 +15,7 @@
     "test:browser": "vitest run --project 'browser*'",
     "test:react-18": "REACT=18 vitest run --project node --project 'browser (chromium)'",
     "test:e2e": "pnpm build && playwright test",
+    "cli": "pnpm --dir packages/docs assets && cd cli && go run . export -f ../site/mkdocs.yml > knowledge.gz && mv knowledge.gz internal/assets/files/knowledge.json.gz && go build -trimpath \"-ldflags=-s -w\" -o nodaic .",
     "size": "size-limit",
     "package": "node scripts/check-package.ts"
   },

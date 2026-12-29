@@ -1,0 +1,87 @@
+table
+  row
+    cell
+      'Name'
+    cell
+      'Value'
+    cell numeric
+      'Count'
+  row
+    cell
+      'a'
+    cell
+      'b'
+    cell numeric
+      '1'
+  row
+    cell
+      code
+        'x|y'
+    cell
+      'a | b'
+    cell numeric
+      '2'
+  row
+    cell
+      'short'
+    cell
+    cell numeric
+  row
+    cell
+      'too'
+    cell
+      'many'
+    cell numeric
+      'cells'
+table
+  row
+    cell
+      'Name'
+    cell
+      'Other'
+  row
+    cell
+      strong
+        'a'
+    cell
+      a href="c.md"
+        'b'
+  row
+    cell
+    cell
+      'empty first'
+table
+  row
+    cell
+      'One'
+  row
+    cell
+      'a'
+table
+  row
+    cell
+    cell
+  row
+    cell
+      'no'
+    cell
+      'names'
+p
+  'Not | a table --- | --- | --- x | y'
+p
+  'para before A | B --|-- 1 | 2'
+list
+  item
+    p
+      'item'
+    table
+      row
+        cell
+          'In'
+        cell
+          'List'
+      row
+        cell
+          '1'
+        cell
+          '2'

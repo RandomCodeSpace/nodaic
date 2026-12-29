@@ -1,0 +1,132 @@
+h1 id="cases-from-real-sites"
+  'Cases from real sites'
+  permalink #cases-from-real-sites
+p
+  strong
+    'Bold with a'
+    a href="a.md"
+      'link'
+      em
+        'text'
+    'in it'
+  'and'
+  em
+    'more'
+    a href="c.md"
+      strong
+        'b'
+    'text'
+  '.'
+p
+  strong
+    'Note'
+  'see'
+  a href="b.md"
+    em
+      'this'
+    'page'
+  'and'
+  strong
+    'that'
+  'one.'
+p
+  'Costs $5 and'
+  code
+    '$HOME'
+  'or $6 and'
+  code
+    '$x'
+  '.'
+p
+  'Write to'
+  a href="mailto:first.last@example.com"
+    'first.last@example.com'
+  '. Or to'
+  a href="mailto:a@example.org"
+    'a@example.org'
+  ', please.'
+dl
+  dt
+  dd
+    p
+      'Not a term.'
+list ordered
+  item
+    p
+      'First'
+    code yaml title="a.yaml" marked=2
+      | a: 1
+      | b: 2
+    p
+      'Text after the code.'
+  item
+    p
+      'Second'
+    list
+      item
+        'Nested'
+        code sh
+          | ls
+note warning
+  title
+    'With'
+    code
+      'code'
+    'and'
+    strong
+      'bold'
+  table
+    row
+      cell
+        'A'
+      cell numeric
+        'B'
+    row
+      cell
+        code
+          'x|y'
+      cell numeric
+        '1'
+  tabs
+    tab selected
+      title
+        'One'
+      p
+        'Text'
+    tab
+      title
+        'Two'
+      list ordered
+        item
+          'a'
+        item
+          'b'
+p align="center"
+  img alt="Logo" src="logo.png" width="200"
+p
+  a href="https://example.com"
+    img alt="Badge" src="badge.svg"
+  a href="https://example.org" title="Title"
+    img alt="Other" src="other.svg"
+p
+  'Words_with_underscores and snake_case_'
+  em
+    'names'
+  '.'
+p
+  'H'
+  sub
+    '2'
+  'O, x'
+  sup
+    '2'
+  ','
+  del
+    'gone'
+  ','
+  mark
+    'marked'
+  'and'
+  ins
+    'inserted'
+  '.'

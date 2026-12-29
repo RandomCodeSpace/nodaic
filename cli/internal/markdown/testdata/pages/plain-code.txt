@@ -1,0 +1,27 @@
+code python
+  | def f():
+  |     return "<b>"
+code
+  | tilde
+  | 
+  | ```
+  | inner
+  | ```
+p
+  'text'
+code js
+  | directly()
+p
+  'text'
+code yaml
+  | key: value
+code yaml
+  | a: 1
+  | b: 2
+  | c: 3
+  | d: 4
+p
+  '``` open and never closed'
+list
+  item
+    'list'

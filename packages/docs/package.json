@@ -27,6 +27,7 @@
     }
   },
   "scripts": {
+    "assets": "node src/site/assets.ts",
     "build": "rm -rf dist && tsc -p tsconfig.build.json && cp src/page.css dist"
   },
   "dependencies": {
@@ -42,6 +43,7 @@
     "yaml": "^2.9.1"
   },
   "devDependencies": {
+    "@babel/parser": "8.1.9",
     "@nodaic/ui": "workspace:*",
     "@types/mdast": "4.0.4",
     "@types/react": "catalog:",

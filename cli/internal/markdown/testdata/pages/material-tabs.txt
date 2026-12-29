@@ -1,0 +1,83 @@
+tabs
+  tab selected
+    title
+      'One'
+    p
+      'Text one'
+    code c
+      | int x;
+  tab
+    title
+      'Two'
+      code
+        'code'
+    list
+      item
+        'list'
+    tabs
+      tab selected
+        title
+          'Inner A'
+        p
+          'a'
+      tab
+        title
+          'Inner B'
+        p
+          'b'
+    p
+      'after inner'
+p
+  'Text'
+tabs
+  tab selected
+    title
+      'Selected'
+    p
+      'x'
+tabs
+  tab selected
+    title
+      'New group'
+    p
+      'y'
+  tab
+    title
+      'Next'
+    p
+      'z'
+note neutral
+  title
+    'Example'
+  tabs
+    tab selected
+      title
+        'In a note'
+      p
+        'text'
+    tab
+      title
+        'Second'
+      p
+        'text'
+list
+  item
+    p
+      'item'
+    tabs
+      tab selected
+        title
+          'In a list'
+        p
+          'a'
+      tab
+        title
+          'Second'
+        p
+          'b'
+        list ordered
+          item
+            p
+              'one'
+            p
+              'two'

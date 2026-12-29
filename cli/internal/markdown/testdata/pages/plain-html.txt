@@ -1,0 +1,67 @@
+h1 id="title"
+  'Title'
+div align="center" .box
+  p
+    'Raw *text*'
+  img src="a.png" width="20"
+p
+  'Text'
+  span .x
+    em
+      'inline'
+  'text'
+p align="center"
+  a href="https://example.org"
+    img alt="B" src="b.png"
+p
+  'Text right after'
+p
+  'Before after'
+disclosure
+  title
+    'More'
+  'Text *raw*'
+p
+  br
+h2 id="own"
+  'Own heading'
+list
+  item
+    p
+      'item'
+    div
+      'block in item'
+  item
+    p
+      'other'
+      em
+        'raw'
+div
+  'a'
+p
+  'tail text'
+div
+  'b'
+div
+  'c'
+table
+  row
+    cell
+      '1'
+    cell
+      '2'
+p
+  b
+    'starts inline'
+  'and'
+  em
+    'goes on'
+hr
+div
+  code
+    | code in raw
+p
+  '<tag> and'
+  code
+    '<div>'
+  'in code'

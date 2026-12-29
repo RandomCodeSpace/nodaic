@@ -1,0 +1,138 @@
+package props
+
+import (
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+	"testing"
+)
+
+func write(t *testing.T, dir, file, src string) {
+	t.Helper()
+	if err := os.WriteFile(filepath.Join(dir, file), []byte(src), 0600); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestBoundary(t *testing.T) {
+	base := t.TempDir()
+	dir := filepath.Join(base, "src")
+	if err := os.Mkdir(dir, 0700); err != nil {
+		t.Fatal(err)
+	}
+	write(t, base, "private.ts", "export type Secret = 'one' | 'two';")
+	if err := os.Symlink("../private.ts", filepath.Join(dir, "alias.ts")); err != nil {
+		t.Fatal(err)
+	}
+	for _, file := range []string{"../private.ts", "alias.ts", "."} {
+		if _, err := Read(dir, file, "Secret"); err == nil {
+			t.Error(file)
+		}
+	}
+	for _, file := range []string{"../private.ts", "./alias.ts", "./", "./missing.ts"} {
+		write(t, dir, "card.tsx", "\nimport type {Secret} from '"+file+"';\ninterface Props { hidden: Secret; }")
+		rows, err := Read(dir, "card.tsx", "Props")
+		if err == nil || !strings.Contains(err.Error(), "card.tsx:2:") || len(rows) > 0 {
+			t.Errorf("%s: %v, %v", file, rows, err)
+		}
+	}
+}
+
+func TestRead(t *testing.T) {
+	dir := t.TempDir()
+	write(t, dir, "a.ts", `export interface Base { "x"?: boolean; y?: number; z?: number; }
+ export type Color = 'red' | 'green';`)
+	write(t, dir, "b.ts", `export type {Base, Color as Tone} from './a.ts';`)
+	write(t, dir, "demo.tsx", `
+ import type {Base, Tone as Color} from './b.ts';
+ type A = Readonly<Required<Omit<Base, "y" | 'z'>>> & {
+  /** First line.
+   * Next line. */
+  tone?: Color | undefined;
+  callback: (value: Map<string, boolean>) => void;
+ };
+ type DemoProps = A | (Partial<A> & { extra: string });
+ export const Demo = ({ x = false, tone = fn('a,b', {x: 0}) }: DemoProps) => null;
+ throw Error("Do not run this file");`)
+	got, err := Read(dir, filepath.Join(dir, "demo.tsx"), "DemoProps")
+	want := []Property{
+		{Name: "x", Type: "boolean", Initial: "false"},
+		{Name: "tone", Type: "'red' | 'green' | undefined", Initial: "fn('a,b', {x: 0})", Comment: "First line. Next line."},
+		{Name: "callback", Type: "(value: Map<string, boolean>) => void"},
+		{Name: "extra", Type: "string"},
+	}
+	if err != nil || !slices.Equal(got, want) {
+		t.Fatalf("%+v: %v", got, err)
+	}
+}
+
+func TestUnclear(t *testing.T) {
+	dir := t.TempDir()
+	for _, text := range []string{
+		"interface Props {bad: }", "type Props = { a: string;", "interface Props extends Missing { ok: boolean }",
+		"type Props = Props;", "type Props = Pick<{ a: boolean }, 'a'>", "type Props = { [K in Keys]: string }",
+		"type Props = Omit<{ok:boolean}, Keys>", "type Props = { x: string } |", "interface Props { a: string; /*",
+	} {
+		write(t, dir, "bad.ts", "\n"+text)
+		if got, err := Read(dir, "bad.ts", "Props"); err == nil || !strings.Contains(err.Error(), "bad.ts:2:") {
+			t.Errorf("%s: %v, %v", text, got, err)
+		}
+	}
+}
+
+func FuzzReader(f *testing.F) {
+	for _, seed := range []string{"interface Props { a?: number }", "type Props = Partial<Props>", "type Props = Omit<B, 'x'>", "/*", "interface Props { x: (n: number) => void }"} {
+		f.Add(seed)
+	}
+	folder, err := os.OpenRoot(f.TempDir())
+	if err != nil {
+		f.Fatal(err)
+	}
+	f.Cleanup(func() { folder.Close() })
+	f.Fuzz(func(t *testing.T, text string) {
+		if len(text) > 16384 {
+			return
+		}
+		s, err := parse("input.ts", text)
+		if err != nil {
+			return
+		}
+		r := reader{root: folder, sources: map[string]*source{s.file: s}, active: map[reference]bool{}}
+		defer catch(&err)
+		r.named(s, "Props", 1)
+	})
+}
+
+func TestFieldsWithoutSemicolons(t *testing.T) {
+	dir := t.TempDir()
+	write(t, dir, "props.ts", `interface Props<T> {
+  readonly value: Map<string, T>
+  // Short text.
+  label?: string
+  onChange: (x: T) => void
+ }`)
+	got, err := Read(dir, "props.ts", "Props")
+	want := []Property{
+		{Name: "value", Type: "Map<string, T>", Required: true},
+		{Name: "label", Type: "string", Comment: "Short text."},
+		{Name: "onChange", Type: "(x: T) => void", Required: true},
+	}
+	if err != nil || !slices.Equal(got, want) {
+		t.Fatalf("%+v: %v", got, err)
+	}
+}
+
+func TestTable(t *testing.T) {
+	dir := t.TempDir()
+	write(t, dir, "x.tsx", "interface ViewProps { /** Use `one` <b> */ text: Array<T>; }\n function View({text = '<i>'}: ViewProps){}")
+	out, err := Tables(dir)("x.tsx", "ViewProps")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, part := range []string{`<div class="nd-table">`, "<caption>ViewProps</caption>", "text (required)", "Array&lt;T&gt;", "&lt;i&gt;", "Use <code>one</code> &lt;b&gt;"} {
+		if !strings.Contains(out, part) {
+			t.Errorf("missing %q in %s", part, out)
+		}
+	}
+}
