@@ -1,7 +1,0 @@
-.example-theme {
-  display: grid;
-  gap: 0.75rem;
-  justify-items: start;
-  padding: 1rem;
-  border-radius: var(--nd-radius-l);
-}

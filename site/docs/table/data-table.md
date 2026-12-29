@@ -58,6 +58,9 @@ See [Large data](data-table-data.md) for long lists, data from a server and CSV.
 `DataTable` also takes the properties of [Table](../components/data/table.md). Their list is the second one
 below. A column also takes the properties of a column of `Table`, in the fourth list.
 
+TypeScript knows the keys of your columns, so a wrong key is an error in your editor. `Keys<Columns>` is one of
+these keys, and `FiltersOf<Columns>` is a list of `ColumnFilter`.
+
 [DataTableProps](../../../packages/table/src/data-table.tsx#DataTableProps)
 
 [TableProps](../../../packages/ui/src/components/table.tsx#TableProps)

@@ -1,7 +1,6 @@
 import * as nodaic from '@nodaic/ui';
-import { Grid, Stack } from '@nodaic/ui';
+import { Grid, Stack, Text } from '@nodaic/ui';
 import type { ComponentType, ReactElement } from 'react';
-import './all.css';
 
 // The list comes from the exports of the package, so a new icon is here too.
 function isIcon(entry: [string, unknown]): entry is [string, ComponentType] {
@@ -15,11 +14,11 @@ const icons = Object.entries<unknown>(nodaic)
 
 export default function AllIcons(): ReactElement {
   return (
-    <Grid min="xs">
+    <Grid min="xs" gap="l">
       {icons.map(([name, Icon]) => (
-        <Stack key={name} gap="s" align="center" className="example-icon">
+        <Stack key={name} gap="s" align="center">
           <Icon />
-          {name}
+          <Text size="s">{name}</Text>
         </Stack>
       ))}
     </Grid>

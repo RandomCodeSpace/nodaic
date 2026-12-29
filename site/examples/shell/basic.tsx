@@ -1,4 +1,4 @@
-import { Bar, Button, Heading, NavItem, NavList, Shell, Spacer, Text } from '@nodaic/ui';
+import { Bar, Button, Heading, NavItem, NavList, Shell, Spacer, Stack, Text } from '@nodaic/ui';
 import type { ReactElement } from 'react';
 import './shell.css';
 
@@ -23,10 +23,10 @@ export default function App(): ReactElement {
       }
       railLabel="Project navigation"
     >
-      <div className="example-shell-content">
+      <Stack padding="l" gap="s">
         <Heading level={3}>Runs</Heading>
         <Text>14 runs this week. One run failed.</Text>
-      </div>
+      </Stack>
     </Shell>
   );
 }
