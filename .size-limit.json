@@ -216,9 +216,9 @@
     "limit": "61 kB"
   },
   {
-    "name": "Styles of the graph",
+    "name": "Styles of the graph, the diagrams and the charts",
     "path": "packages/graph/dist/styles.css",
-    "limit": "5.2 kB"
+    "limit": "6 kB"
   },
   {
     "name": "GraphPicture",
@@ -261,5 +261,32 @@
     "import": "{ layoutGraph }",
     "ignore": ["react", "react-dom"],
     "limit": "20 kB"
+  },
+  {
+    "name": "Charts, before they start",
+    "path": "packages/graph/dist/charts/index.js",
+    "import": "{ Chart, FreeChart, ChartControls, useChartView }",
+    "ignore": ["react", "react-dom", "@nodaic/ui", "./engine.js"],
+    "limit": "6.8 kB"
+  },
+  {
+    "name": "Charts, own code without ECharts",
+    "path": "packages/graph/dist/charts/index.js",
+    "import": "*",
+    "ignore": ["react", "react-dom", "@nodaic/ui", "echarts"],
+    "limit": "25 kB"
+  },
+  {
+    "name": "Charts, all that the first line chart loads, with ECharts",
+    "path": "packages/graph/tests/first-line-chart.js",
+    "ignore": ["react", "react-dom", "@nodaic/ui", "./free.js", "echarts/lib/*"],
+    "limit": "172 kB"
+  },
+  {
+    "name": "Charts, the code of all kinds together. A page loads only its own kinds.",
+    "path": "packages/graph/dist/charts/index.js",
+    "import": "*",
+    "ignore": ["react", "react-dom", "@nodaic/ui"],
+    "limit": "295 kB"
   }
 ]

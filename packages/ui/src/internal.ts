@@ -13,3 +13,4 @@ export { moveBeside, roomBeside } from './components/place-beside.ts';
 export { useScrollStop } from './components/use-scroll-stop.ts';
 export { useStarted } from './components/use-started.ts';
 export { withRef } from './components/with-ref.ts';
+export type { Name } from './components/closed-types.ts';
