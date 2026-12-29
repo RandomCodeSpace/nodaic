@@ -75,3 +75,14 @@ export function apartWhenDim(a: Rgba, b: Rgba, brightness: number): number {
   });
   return first && second ? Math.hypot(first[0] - second[0], first[1] - second[1], first[2] - second[2]) : 0;
 }
+
+/** The hue in degrees, and how strong the color is, from 0 (grey) to 1. */
+export function hueOf([red, green, blue]: Rgba): { hue: number; strength: number } {
+  const most = Math.max(red, green, blue);
+  const range = most - Math.min(red, green, blue);
+  if (range === 0) return { hue: 0, strength: 0 };
+  let part = (red - green) / range + 4;
+  if (most === red) part = (green - blue) / range;
+  else if (most === green) part = (blue - red) / range + 2;
+  return { hue: (part * 60 + 360) % 360, strength: range / 255 };
+}

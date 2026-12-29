@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, test } from 'vitest';
-import { apartWhenDim, color, contrast, lightness, over, readLook, type Scheme } from './look.ts';
+import { apartWhenDim, color, contrast, hueOf, lightness, over, readLook, type Scheme } from './look.ts';
 import { unknownVariables } from './variables.ts';
 
 const looks = ['paper', 'transit'] as const;
@@ -82,6 +82,26 @@ describe.each(looks)('%s', (name) => {
 
     test('marks and the limits of controls have a contrast of 3:1 or more', () => {
       expect(tooLow(marks, 3)).toEqual([]);
+    });
+
+    test('a bar has a contrast of 3:1 or more on its track, and the track is quiet', () => {
+      expect(
+        tooLow(
+          [...tones, 'accent'].map((mark) => [mark, ['track']]),
+          3,
+        ),
+      ).toEqual([]);
+      expect(ratio('track', 'canvas')).toBeGreaterThanOrEqual(1.2);
+      expect(ratio('track', 'canvas')).toBeLessThan(1.6);
+    });
+
+    test('nothing is purple', () => {
+      const purple = [...look.keys()].filter((token) => {
+        if (!/^(#|light-dark\(#)/.test(look.get(token) ?? '')) return false;
+        const { hue, strength } = hueOf(color(look, token, scheme));
+        return strength > 0.1 && hue >= 250 && hue <= 335;
+      });
+      expect(purple).toEqual([]);
     });
 
     test('the current stop stands out on the path', () => {

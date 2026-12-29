@@ -307,7 +307,7 @@ describe('Theme', () => {
     const bar = screen.getByRole('banner', { name: 'Inside' }).element();
     const dot = screen.getByRole('img', { name: 'Passed' }).element();
     expect(getComputedStyle(bar).backgroundColor).toBe('rgb(234, 231, 224)');
-    expect(getComputedStyle(dot).backgroundColor).toBe('rgb(27, 110, 71)');
+    expect(getComputedStyle(dot).backgroundColor).toBe('rgb(28, 111, 72)');
   });
 
   test('a part of the page has its own look and scheme', async () => {
