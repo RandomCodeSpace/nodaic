@@ -6,7 +6,6 @@ import {
   useContext,
   useEffect,
   useId,
-  useLayoutEffect,
   useRef,
   useState,
   version,
@@ -15,6 +14,7 @@ import {
   type ReactNode,
   type Ref,
 } from 'react';
+import { useLayoutEffect } from './use-layout-effect.ts';
 import { createPortal } from 'react-dom';
 import type { Title } from './closed-types.ts';
 import type { NativeProps } from './native-props.ts';

@@ -9,6 +9,7 @@ export const english = {
   cancel: 'Cancel',
   close: 'Close',
   closeTabHint: 'Delete closes this tab',
+  closeNavigation: 'Close navigation',
   codeBlock: 'Code',
   commands: 'Commands',
   commandsFailed: 'Cannot load commands.',

@@ -47,16 +47,18 @@ const combinations = (['paper', 'transit'] as const).flatMap((look) =>
 );
 
 /**
- * A `Shell` in an example is a `main` and an `aside` inside the `main` of the site. An application has
- * only the shell. These rules are about that nesting.
+ * A `Shell` or a `Workspace` in an example is a `main` and an `aside` inside the `main` of the site. An application has
+ * only this frame. These rules are about that nesting.
  */
+const frame = [
+  'landmark-complementary-is-top-level',
+  'landmark-main-is-top-level',
+  'landmark-no-duplicate-main',
+  'landmark-unique',
+];
 const nested: Record<string, readonly string[]> = {
-  '/components/layout/shell/': [
-    'landmark-complementary-is-top-level',
-    'landmark-main-is-top-level',
-    'landmark-no-duplicate-main',
-    'landmark-unique',
-  ],
+  '/components/layout/shell/': frame,
+  '/components/layout/workspace/': frame,
 };
 
 /** Each example starts when it comes into view. */

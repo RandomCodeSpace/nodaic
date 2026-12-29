@@ -527,6 +527,32 @@ export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<E
     />
   ),
   VisuallyHidden: <ui.VisuallyHidden>Only for a screen reader</ui.VisuallyHidden>,
+  Workspace: (
+    <ui.Workspace
+      sidebar={{
+        label: 'Folders',
+        rail: <ui.RailButton />,
+        content: (
+          <>
+            <ui.RailButton />
+            <ui.RowList label="Folders">
+              <ui.Row onClick={() => undefined}>Inbox</ui.Row>
+            </ui.RowList>
+          </>
+        ),
+      }}
+      panel={{
+        id: 'message',
+        label: 'Message',
+        open: true,
+        onOpenChange: () => undefined,
+        content: <p data-own-content>Text</p>,
+      }}
+      bottom={{ label: 'Output', content: <p data-own-content>Lines</p> }}
+    >
+      <h1 data-own-content>Inbox</h1>
+    </ui.Workspace>
+  ),
 };
 
 /** Parts that name each other need both in the page. */

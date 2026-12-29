@@ -5,7 +5,6 @@ import {
   useContext,
   useEffect,
   useId,
-  useLayoutEffect,
   useRef,
   useState,
   type ForwardedRef,
@@ -13,6 +12,7 @@ import {
   type ReactElement,
   type ReactNode,
 } from 'react';
+import { useLayoutEffect } from './use-layout-effect.ts';
 import { Button, IconButton } from './button.tsx';
 import type { Name, Openable } from './closed-types.ts';
 import { cx } from './cx.ts';

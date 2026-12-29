@@ -92,5 +92,6 @@ export * from './components/tooltip.tsx';
 export * from './components/tour.tsx';
 export * from './components/tree.tsx';
 export * from './components/visually-hidden.tsx';
+export * from './components/workspace.tsx';
 export type { TranslationProps } from './components/create-words.tsx';
 export { english, Translation, type Words } from './components/words.tsx';

@@ -1,7 +1,6 @@
 'use client';
 
 import {
-  useLayoutEffect,
   useRef,
   type ForwardedRef,
   type ReactElement,
@@ -9,6 +8,7 @@ import {
   type RefCallback,
   type RefObject,
 } from 'react';
+import { useLayoutEffect } from './use-layout-effect.ts';
 import type { Name } from './closed-types.ts';
 import { cx } from './cx.ts';
 import type { NativeProps } from './native-props.ts';

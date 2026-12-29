@@ -55,6 +55,7 @@
 @import '../components/progress-circle.css';
 @import '../components/prose.css';
 @import '../components/rating.css';
+@import '../components/resize-handle.css';
 @import '../components/row.css';
 @import '../components/scroll-area.css';
 @import '../components/segmented.css';
@@ -82,3 +83,4 @@
 @import '../components/tour.css';
 @import '../components/tree.css';
 @import '../components/visually-hidden.css';
+@import '../components/workspace.css';
