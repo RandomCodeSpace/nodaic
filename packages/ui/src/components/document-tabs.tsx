@@ -301,6 +301,7 @@ const Tab = memo(function Tab({
               <span className="nd-part">{label}</span>
             )}
           </span>
+          {/* The space is for a screen reader: without it, it reads the label and the detail as one word. */}{' '}
           {detail === undefined || detail === null || detail === false ? null : (
             <span className="nd-document-tab-detail" dir="auto">
               {detail}
