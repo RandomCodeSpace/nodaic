@@ -142,6 +142,34 @@ describe('Choices', () => {
     await expect.element(screen.getByRole('switch', { name: 'Retry' })).not.toBeChecked();
   });
 
+  test('a checkbox and a switch can have their text in a different place', async () => {
+    const check = vi.fn<(checked: boolean) => void>();
+    const screen = await render(
+      <>
+        <span id="row">Night builds</span>
+        <Switch aria-labelledby="row" onCheckedChange={check} />
+        <Checkbox aria-label="All runs" onCheckedChange={check} />
+      </>,
+    );
+    for (const control of [
+      screen.getByRole('switch', { name: 'Night builds' }),
+      screen.getByRole('checkbox', { name: 'All runs' }),
+    ]) {
+      check.mockClear();
+      const place = control.element().closest('label') ?? document.body;
+      // There is no empty text, so nothing is beside the control.
+      expect(place.children).toHaveLength(1);
+      const box = place.getBoundingClientRect();
+      const own = control.element().getBoundingClientRect();
+      expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(24);
+      expect(own.x + own.width / 2).toBeCloseTo(box.x + box.width / 2, 0);
+      // The edge around the control works too.
+      await userEvent.click(place, { position: { x: 1, y: 1 } });
+      expect(check).toHaveBeenCalledExactlyOnceWith(true);
+    }
+    await expectNoFaults();
+  });
+
   test('a mixed checkbox stays mixed until the application changes it', async () => {
     const screen = await render(<Checkbox mixed>All</Checkbox>);
     const checkbox = screen.getByRole('checkbox');

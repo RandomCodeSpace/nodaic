@@ -479,9 +479,7 @@ const TableView = withRef(function DataTable<Row>(
                         const others = selected.filter((key) => !keys.has(key));
                         setSelected(foundSelected === found.length ? others : [...others, ...keys]);
                       }}
-                    >
-                      {null}
-                    </Checkbox>
+                    />
                   </th>
                 ) : null}
                 {openable ? (

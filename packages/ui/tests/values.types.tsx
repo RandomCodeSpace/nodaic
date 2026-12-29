@@ -34,6 +34,11 @@ type Twice<First extends string, Second extends string> = {
 
 type Nothing<Names extends never> = Names;
 
+/** TypeScript can read the properties of each component, so an application can wrap it, and the rules here see it. */
+export type AllHaveProperties = Nothing<
+  { [Name in keyof Components]: [Components[Name]] extends [never] ? Name : never }[keyof Components]
+>;
+
 export type NoValueIsControlledTwice = [
   Nothing<Twice<'value', 'defaultValue'>>,
   Nothing<Twice<'checked', 'defaultChecked'>>,
@@ -333,6 +338,36 @@ export const accessible = [
   <ui.IconButton key="" label="">
     <ui.CloseIcon />
   </ui.IconButton>,
+  <ui.Switch key="" aria-label="Retry" />,
+  <ui.Switch key="" aria-labelledby="retry" checked={on} onCheckedChange={run} />,
+  <ui.Switch key="" detail="12 EUR" aria-label={text}>
+    Large machines
+  </ui.Switch>,
+  <ui.Switch key="">
+    <b>Retry</b> after {amount} minutes
+  </ui.Switch>,
+  <ui.Switch key="">{text}</ui.Switch>,
+  // @ts-expect-error -- it needs a text or a name
+  <ui.Switch key="" />,
+  // @ts-expect-error -- an empty text is no name
+  <ui.Switch key="" aria-label="" />,
+  // @ts-expect-error -- nothing is no text
+  <ui.Switch key="">{null}</ui.Switch>,
+  // @ts-expect-error -- a value beside a text needs the text
+  <ui.Switch key="" aria-label="Large machines" detail="12 EUR" />,
+  // @ts-expect-error -- a screen reader reads only one of the two
+  <ui.Switch key="" aria-label="Retry" aria-labelledby="retry" />,
+  // @ts-expect-error -- it needs a text or a name, also with other properties
+  <ui.Switch key="" defaultChecked disabled />,
+  <ui.Checkbox key="" aria-label="All" mixed />,
+  <ui.Checkbox key="" aria-labelledby="all" />,
+  <ui.Checkbox key="">{maybe}</ui.Checkbox>,
+  // @ts-expect-error -- it needs a text or a name
+  <ui.Checkbox key="" />,
+  // @ts-expect-error -- it needs a text or a name
+  <ui.Checkbox key="" mixed checked={on} onCheckedChange={run} />,
+  // @ts-expect-error -- an empty text is no name
+  <ui.Checkbox key="" aria-label="" />,
   <ui.Lightbox key="" label="Pictures" images={[{ src: '/a.jpg', alt: 'A bridge' }]} />,
   // @ts-expect-error -- a picture needs a text
   <ui.Lightbox key="" label="Pictures" images={[{ src: '/a.jpg' }]} />,

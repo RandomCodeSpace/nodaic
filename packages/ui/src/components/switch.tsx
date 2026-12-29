@@ -1,17 +1,25 @@
 'use client';
 
-import { useRef, type ForwardedRef, type ReactElement } from 'react';
+import { useRef, type ForwardedRef, type ReactElement, type ReactNode } from 'react';
 import { cx } from './cx.ts';
 import type { ToggleProps } from './toggle-props.ts';
 import { useFormReset } from './use-form-reset.ts';
 import { useJoinedRef } from './use-joined-ref.ts';
 import { withRef } from './with-ref.ts';
 
-export type SwitchProps = ToggleProps;
+export type SwitchProps<
+  Label extends ReactNode = ReactNode,
+  Own extends string = string,
+  Other extends string = string,
+> = ToggleProps<Label, Own, Other>;
 
 /** Turns one setting on or off, with an immediate result. In a form with a Save button, use `Checkbox`. */
-export const Switch = withRef(function Switch(
-  { children, detail, className, onChange, onCheckedChange, ...rest }: SwitchProps,
+export const Switch = withRef(function Switch<
+  Label extends ReactNode,
+  Own extends string,
+  Other extends string,
+>(
+  { children, detail, className, onChange, onCheckedChange, ...rest }: SwitchProps<Label, Own, Other>,
   ref: ForwardedRef<HTMLInputElement>,
 ): ReactElement {
   const input = useRef<HTMLInputElement>(null);
@@ -19,7 +27,7 @@ export const Switch = withRef(function Switch(
   useFormReset(input);
   return (
     <label className={cx('nd-choice nd-choice-switch', className)}>
-      <span className="nd-choice-text">{children}</span>
+      {children ? <span className="nd-choice-text">{children}</span> : null}
       {detail === undefined ? null : <span className="nd-choice-detail">{detail}</span>}
       <input
         {...rest}

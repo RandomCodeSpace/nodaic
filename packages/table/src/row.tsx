@@ -65,9 +65,7 @@ function DataRowView<Row>(props: DataRowProps<Row>): ReactElement {
             onCheckedChange={(on) => {
               parts.onSelect(id, on);
             }}
-          >
-            {null}
-          </Checkbox>
+          />
         </td>
       ) : null}
       {openable ? (
