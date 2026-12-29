@@ -41,6 +41,11 @@ For a file in a sentence, use a [File link](file-link.md). For a picture, use a 
 A formula, a drawing and colored code keep the styles of their library. For code, the `pre` must have a class. A block
 formula starts where the text starts, and scrolls alone if it is wide.
 
+## Make the text larger
+
+Set `size="large"` for texts that people read for a long time, for example the answers of an assistant. The letters are 15
+px high, and 16 px on a touch screen, with more space between the lines.
+
 ## Mark what the user finds
 
 The browser can color places in a text without new elements, with the
@@ -53,6 +58,9 @@ document.documentElement.dataset.ndFind = '';
 CSS.highlights.set('nd-found', new Highlight(...ranges));
 CSS.highlights.set('nd-found-current', new Highlight(range));
 ```
+
+To show each equal piece of code while the pointer is on one of them, use the name `nd-same` and the attribute
+`data-nd-same`. This mark is quiet, and works only in `code`.
 
 ## Keep correct HTML
 

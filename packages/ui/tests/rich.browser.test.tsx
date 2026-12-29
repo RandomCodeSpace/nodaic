@@ -556,3 +556,37 @@ test('a link to a file has lines, a label and a note, and a name of its own', as
   const all = screen.container.querySelector('[href="/b"] .nd-file-link-box');
   expect(all?.scrollWidth).toBeLessThanOrEqual((all?.clientWidth ?? 0) + 1);
 });
+
+test('a large text has larger letters, also with less space and in a second text', async () => {
+  const screen = await render(
+    <Prose size="large" compact>
+      <p>One</p>
+      <ui.Card>
+        <Prose size="large">
+          <p>Two</p>
+        </Prose>
+        <Prose size="large" quiet>
+          <p>Three</p>
+        </Prose>
+      </ui.Card>
+    </Prose>,
+  );
+  const sizes = [...screen.container.querySelectorAll('p')].map((text) => getComputedStyle(text).fontSize);
+  expect(sizes).toEqual(['15px', '15px', '14px']);
+});
+
+test('equal code gets a quiet mark, and other elements do not', async () => {
+  // The oldest browsers have no such marks.
+  if (!CSS.supports('selector(::highlight(a))')) return;
+  await render(
+    <Prose data-nd-same="">
+      <p>
+        Text <code>total</code>
+      </p>
+    </Prose>,
+  );
+  const [text, code] = [document.querySelector('p'), document.querySelector('p code')];
+  if (!text || !code) throw new Error('No text');
+  expect(getComputedStyle(code, '::highlight(nd-same)').backgroundColor).not.toBe('rgba(0, 0, 0, 0)');
+  expect(getComputedStyle(text, '::highlight(nd-same)').backgroundColor).toBe('rgba(0, 0, 0, 0)');
+});
