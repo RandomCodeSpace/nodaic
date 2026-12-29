@@ -7,7 +7,7 @@ import { pathToFileURL } from 'node:url';
 import type { ComponentType } from 'react';
 import { build, createServer, preview, type InlineConfig } from 'vite';
 import type { generate as Generate } from './build.ts';
-import { basePath, styleUrl, type DocsConfig } from './config.ts';
+import { basePath, graph, styleUrl, type DocsConfig } from './config.ts';
 import { headerPolicy as policy } from './policy.ts';
 
 process.env['NODE_ENV'] = 'production';
@@ -25,10 +25,19 @@ const common: InlineConfig = { root, configFile: false, appType: 'mpa', base };
 const clients = new Set<ServerResponse>();
 const target = ['chrome111', 'safari16.4', 'firefox128'];
 const fromSite = createRequire(resolve(root, 'package.json'));
+const fromHere = createRequire(import.meta.url);
+
+/** The style files of the packages. The diagrams of this tool need the one of the graph. */
+function styleFiles(): [name: string, file: string][] {
+  const files = Object.entries(config.styles ?? {}).map(
+    ([name, file]) => [name, fromSite.resolve(file)] as const,
+  );
+  return [...new Map([[graph, fromHere.resolve('@nodaic/graph/styles.css')], ...files])];
+}
 
 /** One file for each package, so that a page without the package does not load its styles. */
 async function buildStyles() {
-  for (const [name, file] of Object.entries(config.styles ?? {}))
+  for (const [name, input] of styleFiles())
     await build({
       ...common,
       publicDir: false,
@@ -37,7 +46,7 @@ async function buildStyles() {
         emptyOutDir: false,
         assetsInlineLimit: 0,
         rolldownOptions: {
-          input: fromSite.resolve(file),
+          input,
           output: { assetFileNames: styleUrl(name).slice(1) },
         },
       },
@@ -113,7 +122,7 @@ async function run() {
         dev,
       );
       // A wrong file in the configuration must fail the check too.
-      for (const file of Object.values(config.styles ?? {})) fromSite.resolve(file);
+      styleFiles();
       if (cmd === 'check') return;
       if (assets) {
         await build({

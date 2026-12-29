@@ -9,6 +9,8 @@
     "rewriteRelativeImportExtensions": true,
     "types": ["node"],
     "paths": {
+      "@nodaic/graph": ["../graph/dist/index.d.ts"],
+      "@nodaic/graph/layout": ["../graph/dist/layout.d.ts"],
       "@nodaic/ui": ["../ui/dist/index.d.ts"],
       "@nodaic/ui/internal": ["../ui/dist/internal.d.ts"]
     }

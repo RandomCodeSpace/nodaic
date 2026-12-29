@@ -1,0 +1,817 @@
+'use client';
+
+import { MinusIcon, PlusIcon } from '@nodaic/ui';
+import {
+  Handle,
+  Position,
+  ReactFlow,
+  ReactFlowProvider,
+  useReactFlow,
+  type Connection,
+  type ConnectionLineComponentProps,
+  type EdgeProps,
+  type FinalConnectionState,
+  type NodeChangeset,
+  type NodeProps,
+  type Viewport,
+} from '@xyflow/react';
+import {
+  createContext,
+  memo,
+  useCallback,
+  useContext,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type KeyboardEvent,
+  type PointerEvent,
+  type ReactElement,
+  type ReactNode,
+} from 'react';
+import type { Links } from './data.ts';
+import { GraphEngine, maxZoom, minZoom, tones, type FlowEdge, type FlowNode } from './engine.ts';
+import { edgeShapes, type View } from './geometry.ts';
+import { EdgeView, NodeView } from './parts.tsx';
+import type { GraphDirection, GraphEdge, GraphNode, GraphPoint } from './types.ts';
+import type { GraphWords } from './words.ts';
+
+export interface LiveProps {
+  label: string;
+  nodes: readonly GraphNode[];
+  links: Links;
+  direction: GraphDirection;
+  selected: ReadonlySet<string>;
+  words: GraphWords;
+  fit: boolean;
+  /** The page shows a picture of the graph until this part is ready. */
+  picture: boolean;
+  controls: boolean;
+  minimap: boolean;
+  renderNode?: ((node: GraphNode) => ReactNode) | undefined;
+  onSelect: (ids: readonly string[]) => void;
+  onMove?: ((moves: { id: string; position: GraphPoint }[]) => void) | undefined;
+  onConnect?: ((connection: { from: string; to: string }) => void) | undefined;
+  onDelete?: ((items: { nodes: GraphNode[]; edges: GraphEdge[] }) => void) | undefined;
+  canConnect?: ((connection: { from: string; to: string }) => boolean) | undefined;
+  onReady: () => void;
+  /** The nodes in the view of a large graph, after the movement stops. */
+  onShown?: ((shown: readonly number[]) => void) | undefined;
+  /** The list for a screen reader opens a node with this. */
+  openRef: { current: ((id: string) => void) | null };
+}
+
+interface Shared {
+  engine: GraphEngine;
+  direction: GraphDirection;
+  rtl: boolean;
+  words: GraphWords;
+  renderNode: ((node: GraphNode) => ReactNode) | undefined;
+  connect: boolean;
+  ready: () => void;
+}
+
+const SharedContext = createContext<Shared | null>(null);
+
+function useShared(): Shared {
+  const shared = useContext(SharedContext);
+  if (!shared) throw new Error('A node is only for a graph.');
+  return shared;
+}
+
+const NodeBox = memo(function NodeBox({ data, selected }: NodeProps<FlowNode>): ReactElement {
+  const { engine, direction, rtl, renderNode, connect, ready } = useShared();
+  const box = useRef<HTMLDivElement>(null);
+  const { node, tab, used } = data;
+  useEffect(ready, [ready]);
+  useEffect(() => {
+    if (!tab || !engine.arrive(node.id)) return;
+    box.current?.closest<HTMLElement>('.react-flow__node')?.focus({ preventScroll: true });
+  });
+  const down = direction === 'down';
+  const start = rtl ? Position.Right : Position.Left;
+  const end = rtl ? Position.Left : Position.Right;
+  return (
+    <>
+      <Handle
+        type="target"
+        position={down ? Position.Top : start}
+        isConnectable={connect}
+        className="nd-graph-port"
+        data-used={used[0] || undefined}
+        data-rtl={rtl || undefined}
+        aria-hidden="true"
+      />
+      <div ref={box} className="nd-graph-box" dir={rtl ? 'rtl' : undefined}>
+        <NodeView node={node} direction={direction} selected={selected}>
+          {renderNode?.(node)}
+        </NodeView>
+      </div>
+      <Handle
+        type="source"
+        position={down ? Position.Bottom : end}
+        isConnectable={connect}
+        className="nd-graph-port"
+        data-used={used[1] || undefined}
+        data-rtl={rtl || undefined}
+        aria-hidden="true"
+      />
+    </>
+  );
+});
+
+const EdgeLine = memo(function EdgeLine({
+  id,
+  data,
+  selected = false,
+}: EdgeProps<FlowEdge>): ReactElement | null {
+  const { engine } = useShared();
+  const edge = engine.edgeOf(id);
+  if (!data || !edge) return null;
+  const shapes = edgeShapes(engine.flow, data.source, data.target, edge.arrow, data.via);
+  return (
+    <>
+      <EdgeView edge={edge} shapes={shapes} selected={selected} />
+      <path className="nd-graph-hit nd-graph-curve" d={shapes.curve.line} />
+      <path className="nd-graph-hit nd-graph-metro" d={shapes.metro.line} />
+    </>
+  );
+});
+
+/** The line that follows the pointer. */
+function NewLine({ fromNode, fromHandle, toX, toY }: ConnectionLineComponentProps<FlowNode>): ReactElement {
+  const { engine } = useShared();
+  const { x, y } = fromNode.internals.positionAbsolute;
+  const node = { x, y, width: fromNode.width ?? 0, height: fromNode.height ?? 0 };
+  const pointer = { x: toX, y: toY, width: 0, height: 0 };
+  const back = fromHandle.type === 'target';
+  const shapes = edgeShapes(engine.flow, back ? pointer : node, back ? node : pointer);
+  return <EdgeView edge={open} shapes={shapes} />;
+}
+const open = { open: true };
+
+const nodeTypes = { node: NodeBox };
+const edgeTypes = { edge: EdgeLine };
+
+const arrows: Partial<Record<string, readonly [number, number]>> = {
+  ArrowLeft: [-1, 0],
+  ArrowRight: [1, 0],
+  ArrowUp: [0, -1],
+  ArrowDown: [0, 1],
+};
+
+function isMac(): boolean {
+  return /Mac|iPhone|iPad/.test(navigator.userAgent);
+}
+
+function LiveGraph(props: LiveProps): ReactElement {
+  const {
+    label,
+    nodes,
+    links,
+    direction,
+    selected,
+    words,
+    fit,
+    picture,
+    renderNode,
+    onSelect,
+    onReady,
+    onShown,
+  } = props;
+  const { onMove, onConnect, onDelete, canConnect } = props;
+  const box = useRef<HTMLDivElement>(null);
+  const cover = useRef<HTMLCanvasElement>(null);
+  const map = useRef<HTMLCanvasElement>(null);
+  const probes = useRef<HTMLDivElement>(null);
+  const percent = useRef<HTMLButtonElement>(null);
+  const hint = useRef<HTMLDivElement>(null);
+  const help = useId();
+  const flow = useReactFlow<FlowNode, FlowEdge>();
+  const [rtl, setRtl] = useState(false);
+  const [message, setMessage] = useState('');
+  const [chosen, setChosen] = useState<ReadonlySet<string>>(new Set());
+  const [source, setSource] = useState<string | null>(null);
+  const [drops, setDrops] = useState(0);
+  const touched = useRef(false);
+  const started = useRef(false);
+  const scale = useRef(1);
+
+  const [engine] = useState(
+    () => new GraphEngine({ nodes, links, direction, rtl: false, selected, selectedEdges: chosen }),
+  );
+  const part = useSyncExternalStore(engine.subscribe, engine.current, engine.current);
+
+  const go = useCallback(
+    (view: View | null, animate = true) => {
+      if (!view) return;
+      const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const duration = animate && !still ? 200 : 0;
+      void flow.setViewport({ x: view.x, y: view.y, zoom: view.k }, { duration });
+    },
+    [flow],
+  );
+
+  const follow = useCallback(
+    ({ x, y, k }: View) => {
+      engine.update({ x, y, k });
+      const node = box.current;
+      if (!node) return;
+      // The dots move with the graph.
+      const size = 20 * (k / scale.current) * (k < scale.current / 2.5 ? 4 : 1);
+      node.style.backgroundPosition = `${String(x % size)}px ${String(y % size)}px`;
+      node.style.backgroundSize = `${String(size)}px ${String(size)}px`;
+      if (percent.current) percent.current.textContent = `${String(Math.round(k * 100))}%`;
+    },
+    [engine],
+  );
+
+  // The first view, and the same view again if the box or the data changes before the user moves it.
+  const reset = useCallback((): void => {
+    const node = box.current;
+    if (!node) return;
+    engine.resize(node.clientWidth, node.clientHeight);
+    if (touched.current || (started.current && !fit)) {
+      engine.update(engine.view, true);
+      return;
+    }
+    started.current = true;
+    const view = engine.first(picture, fit);
+    scale.current = view.k;
+    follow(view);
+    go(view, false);
+  }, [engine, fit, picture, follow, go]);
+  useLayoutEffect(() => {
+    const observer = new ResizeObserver(reset);
+    if (box.current) observer.observe(box.current);
+    return () => observer.disconnect();
+  }, [reset]);
+
+  const selection = useRef({ selected, chosen });
+  // New data, or the end of a drag. The positions of the application count.
+  useLayoutEffect(() => {
+    engine.load({
+      nodes,
+      links,
+      direction,
+      rtl,
+      selected: selection.current.selected,
+      selectedEdges: selection.current.chosen,
+    });
+    reset();
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- the end of a drag changes `drops`
+  }, [engine, nodes, links, direction, rtl, drops, reset]);
+  useLayoutEffect(() => {
+    if (selection.current.selected === selected && selection.current.chosen === chosen) return;
+    selection.current = { selected, chosen };
+    engine.select(selected, chosen);
+  }, [engine, selected, chosen]);
+
+  useLayoutEffect(() => {
+    const node = box.current;
+    if (!node) return undefined;
+    const read = (): void => {
+      setRtl(getComputedStyle(node).direction === 'rtl');
+      engine.repaint();
+    };
+    read();
+    const detach = engine.attach(cover.current, map.current, probes.current);
+    // The look, the scheme and the direction can change without React.
+    const observer = new MutationObserver(read);
+    observer.observe(document.documentElement, {
+      subtree: true,
+      attributeFilter: ['dir', 'data-nd-look', 'data-nd-scheme'],
+    });
+    const scheme = matchMedia('(prefers-color-scheme: dark)');
+    scheme.addEventListener('change', read);
+    return () => {
+      detach();
+      observer.disconnect();
+      scheme.removeEventListener('change', read);
+    };
+  }, [engine]);
+
+  useEffect(() => {
+    if (nodes.length === 0) onReady();
+  }, [nodes.length, onReady]);
+
+  useEffect(() => {
+    if (!onShown) return undefined;
+    const timer = setTimeout(() => onShown(part.shown), 300);
+    return () => clearTimeout(timer);
+  }, [part.shown, onShown]);
+
+  // --- changes
+
+  const move = (list: readonly number[]): void => {
+    touched.current = true;
+    onMove?.(
+      list.flatMap((at) => {
+        const node = nodes[at];
+        return node ? [{ id: node.id, position: engine.position(at) }] : [];
+      }),
+    );
+    setDrops((count) => count + 1);
+  };
+  const start = useRef<{ at: number; x: number; y: number } | null>(null);
+
+  const connect = (from: string, to: string): void => {
+    const [a, b] = [links.index.get(from), links.index.get(to)];
+    if (a === undefined || b === undefined || !allowed(from, to)) return;
+    touched.current = true;
+    onConnect?.({ from, to });
+    setMessage(words.connected(nodes[a]?.label ?? '', nodes[b]?.label ?? ''));
+  };
+  const allowed = (from: string, to: string): boolean =>
+    from !== to &&
+    !links.links.some(({ edge }) => edge.from === from && edge.to === to) &&
+    (canConnect?.({ from, to }) ?? true);
+
+  const remove = (): void => {
+    if (!onDelete || (selected.size === 0 && chosen.size === 0)) return;
+    const gone = nodes.filter(({ id }) => selected.has(id));
+    const edges = links.links
+      .filter(({ id, edge }) => chosen.has(id) || selected.has(edge.from) || selected.has(edge.to))
+      .map(({ edge }) => edge);
+    // The focus goes to a node that stays, near the first one.
+    const at = links.index.get(gone[0]?.id ?? '');
+    if (at !== undefined) {
+      const near = [...(engine.into[at] ?? []), ...(engine.out[at] ?? [])]
+        .flatMap((line) => [links.links[line]?.from ?? -1, links.links[line]?.to ?? -1])
+        .find((other) => !selected.has(nodes[other]?.id ?? ''));
+      const next = near ?? nodes.findIndex(({ id }) => !selected.has(id));
+      if (next >= 0) go(engine.focus(next));
+    }
+    touched.current = true;
+    onDelete({ nodes: gone, edges });
+    onSelect([]);
+    setChosen(new Set());
+    setMessage(words.deleted(gone.length + edges.length));
+  };
+
+  // --- the keyboard
+
+  const focus = useCallback((at: number) => go(engine.focus(at)), [engine, go]);
+  const { openRef } = props;
+  useEffect(() => {
+    openRef.current = (id) => {
+      const at = links.index.get(id);
+      if (at === undefined) return;
+      onSelect([id]);
+      focus(at);
+    };
+  }, [openRef, links, onSelect, focus]);
+
+  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>): void => {
+    const target = event.target instanceof Element ? event.target : null;
+    const isNode = target?.classList.contains('react-flow__node') ?? false;
+    if (!isNode && target !== box.current) return;
+    const at = engine.tab;
+    const node = nodes[at];
+    const arrow = arrows[event.key];
+    const { view } = engine;
+    const zoom = (factor: number): void => {
+      touched.current = true;
+      go(around(engine, factor));
+    };
+    if (arrow && event.altKey) {
+      touched.current = true;
+      go({ ...view, x: view.x - arrow[0] * 100, y: view.y - arrow[1] * 100 });
+    } else if (arrow && event.shiftKey && isNode && node) {
+      if (!onMove) return;
+      const list = selected.has(node.id) ? [...selected].flatMap((id) => links.index.get(id) ?? []) : [at];
+      for (const item of list) {
+        const place = engine.boxes[item];
+        if (place) engine.move(item, place.x + arrow[0] * 10, place.y + arrow[1] * 10);
+      }
+      const { x: left, y: top } = engine.position(at);
+      move(list);
+      setMessage(words.moved(node.label, left, top));
+    } else if (arrow && !event.ctrlKey && !event.metaKey) {
+      const next = isNode ? engine.next(at, arrow[0], arrow[1]) : at;
+      if (next >= 0) {
+        touched.current = true;
+        focus(next);
+      }
+    } else if ((event.key === 'Enter' || event.key === ' ') && isNode && node) {
+      if (source !== null) finish(node.id);
+      else if (event.ctrlKey || event.metaKey) {
+        onSelect(
+          selected.has(node.id) ? [...selected].filter((id) => id !== node.id) : [...selected, node.id],
+        );
+      } else onSelect([node.id]);
+      setChosen(new Set());
+    } else if (event.key === 'Escape') {
+      if (source !== null) setSource(null);
+      else {
+        onSelect([]);
+        setChosen(new Set());
+      }
+    } else if (event.key === 'Delete' || event.key === 'Backspace') remove();
+    else if (event.key === '+' || event.key === '=') zoom(1.25);
+    else if (event.key === '-') zoom(0.8);
+    else if (event.key === '0' && !event.ctrlKey && !event.metaKey) go(engine.fit());
+    else if (event.key === 'c' && !event.ctrlKey && !event.metaKey && onConnect && isNode && node) {
+      setSource(node.id);
+      setMessage(words.connecting(node.label));
+    } else return;
+    event.preventDefault();
+  };
+
+  /** The second node of a connection from the keyboard. A connection that is there goes away. */
+  const finish = (to: string): void => {
+    const from = source;
+    setSource(null);
+    if (from === null) return;
+    const old = links.links.find(({ edge }) => edge.from === from && edge.to === to);
+    if (!old) connect(from, to);
+    else if (onDelete) {
+      onDelete({ nodes: [], edges: [old.edge] });
+      setMessage(words.disconnected(nodes[old.from]?.label ?? '', nodes[old.to]?.label ?? ''));
+    }
+  };
+
+  // --- the pointer
+
+  usePinch(box, flow, touched);
+  useWheel(box, hint, (event) => {
+    const space = box.current?.getBoundingClientRect();
+    if (!space) return;
+    touched.current = true;
+    const factor = 2 ** (-event.deltaY * (event.deltaMode === 1 ? 0.05 : 0.002));
+    go(around(engine, factor, event.clientX - space.left, event.clientY - space.top), false);
+  });
+
+  const press = (event: PointerEvent<HTMLCanvasElement>): void => {
+    if (event.type === 'pointermove' && event.buttons === 0) return;
+    const place = event.currentTarget.getBoundingClientRect();
+    touched.current = true;
+    if (event.type === 'pointerdown') event.currentTarget.setPointerCapture(event.pointerId);
+    go(
+      engine.jump({ x: event.clientX - place.left, y: event.clientY - place.top }, place.width, place.height),
+      false,
+    );
+  };
+
+  const canEdge = Boolean(onConnect);
+  const ready = useRef(false);
+  const shared = useMemo<Shared>(
+    () => ({
+      engine,
+      direction,
+      rtl,
+      words,
+      renderNode,
+      connect: canEdge,
+      ready: () => {
+        if (ready.current) return;
+        ready.current = true;
+        // One frame later, the browser has drawn the nodes below the picture.
+        requestAnimationFrame(() => {
+          box.current?.setAttribute('data-ready', '');
+          onReady();
+        });
+      },
+    }),
+    [engine, direction, rtl, words, renderNode, canEdge, onReady],
+  );
+
+  // React Flow gives these attributes to the element that gets the focus.
+  const shownNodes = useMemo(
+    () =>
+      part.nodes.map((node) => {
+        const { label: name, detail } = node.data.node;
+        const text = [name, detail, node.selected && words.selected].filter(Boolean).join(', ');
+        return attributes(node, text, words.node);
+      }),
+    [part.nodes, words],
+  );
+
+  return (
+    <SharedContext.Provider value={shared}>
+      <div
+        ref={box}
+        className="nd-graph-live"
+        tabIndex={-1}
+        role="presentation"
+        onKeyDown={onKeyDown}
+        onFocus={(event) => {
+          const at = links.index.get(
+            event.target.closest<HTMLElement>('.react-flow__node')?.dataset['id'] ?? '',
+          );
+          if (at !== undefined) engine.enter(at);
+        }}
+        data-connecting={source !== null || undefined}
+      >
+        <ReactFlow<FlowNode, FlowEdge>
+          aria-label={label}
+          aria-describedby={help}
+          nodes={shownNodes}
+          edges={part.edges}
+          nodeTypes={nodeTypes}
+          edgeTypes={edgeTypes}
+          connectionLineComponent={NewLine}
+          minZoom={minZoom}
+          maxZoom={maxZoom}
+          zoomOnScroll={false}
+          preventScrolling={false}
+          autoPanOnNodeFocus={false}
+          disableKeyboardA11y
+          nodesFocusable={false}
+          edgesFocusable={false}
+          deleteKeyCode={null}
+          panActivationKeyCode={null}
+          nodesDraggable={Boolean(onMove)}
+          nodesConnectable={canEdge}
+          connectionRadius={40}
+          zIndexMode="manual"
+          elevateEdgesOnSelect={false}
+          elevateNodesOnSelect={false}
+          onNodesChange={(changes: NodeChangeset<FlowNode>) => {
+            const { selected: added, not } = engine.change(changes);
+            if (added.length === 0 && not.length === 0) return;
+            const gone = new Set(not);
+            onSelect([...new Set([...selected, ...added])].filter((id) => !gone.has(id)));
+          }}
+          onNodeClick={(event, node) => {
+            if (!event.ctrlKey && !event.metaKey && !event.shiftKey) onSelect([node.id]);
+            setChosen(new Set());
+          }}
+          onEdgeClick={(_, edge) => {
+            onSelect([]);
+            setChosen(new Set([edge.id]));
+          }}
+          onPaneClick={(event) => {
+            const place = box.current?.getBoundingClientRect();
+            const at =
+              engine.part.cover && place
+                ? engine.hit({ x: event.clientX - place.left, y: event.clientY - place.top })
+                : -1;
+            onSelect(at >= 0 ? [nodes[at]?.id ?? ''] : []);
+            setChosen(new Set());
+            setSource(null);
+          }}
+          onNodeDragStart={(_, node) => {
+            const at = links.index.get(node.id);
+            const place = engine.boxes[at ?? -1];
+            start.current = at === undefined || !place ? null : { at, x: place.x, y: place.y };
+          }}
+          onNodeDragStop={(_, node, dragged) => {
+            const first = start.current;
+            const place = first && engine.boxes[first.at];
+            const list = new Set(dragged.flatMap(({ id }) => links.index.get(id) ?? []));
+            if (!first || !place || (place.x === first.x && place.y === first.y)) return;
+            // React Flow does not know the selected nodes outside of the view.
+            if (selected.has(node.id))
+              for (const id of selected) {
+                const at = links.index.get(id);
+                const other = engine.boxes[at ?? -1];
+                if (at === undefined || !other || list.has(at)) continue;
+                engine.move(at, other.x + place.x - first.x, other.y + place.y - first.y);
+                list.add(at);
+              }
+            move([...list]);
+          }}
+          isValidConnection={(line) => allowed(line.source, line.target)}
+          onConnect={({ source: from, target: to }: Connection) => connect(from, to)}
+          onConnectEnd={(event, state: FinalConnectionState) => {
+            // A connection can also end on the node itself, not only on its port.
+            const place = box.current?.getBoundingClientRect();
+            const end = 'changedTouches' in event ? event.changedTouches[0] : event;
+            if (state.isValid || !place || !end || !state.fromNode) return;
+            const at = engine.hit({ x: end.clientX - place.left, y: end.clientY - place.top });
+            const other = nodes[at]?.id;
+            if (other === undefined) return;
+            if (state.fromHandle?.type === 'target') connect(other, state.fromNode.id);
+            else connect(state.fromNode.id, other);
+          }}
+          onMove={(event, { x: left, y: top, zoom }: Viewport) => {
+            if (event) touched.current = true;
+            follow({ x: left, y: top, k: zoom });
+          }}
+          attributionPosition="bottom-right"
+        />
+        <canvas ref={cover} className="nd-graph-cover" aria-hidden="true" hidden />
+        {props.minimap && (
+          <canvas
+            ref={map}
+            className="nd-graph-map"
+            aria-hidden="true"
+            onPointerDown={press}
+            onPointerMove={press}
+          />
+        )}
+        {props.controls && (
+          <div
+            className="nd-graph-controls"
+            // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a `fieldset` is for form controls
+            role="group"
+            aria-label={words.controls}
+          >
+            <button
+              type="button"
+              aria-label={words.zoomOut}
+              title={words.zoomOut}
+              onClick={() => {
+                touched.current = true;
+                go(around(engine, 0.8));
+              }}
+            >
+              <MinusIcon />
+            </button>
+            <button
+              ref={percent}
+              type="button"
+              className="nd-graph-percent"
+              title={words.actualSize}
+              onClick={() => {
+                touched.current = true;
+                go(around(engine, 1 / engine.view.k));
+              }}
+            >
+              100%
+            </button>
+            <button
+              type="button"
+              aria-label={words.zoomIn}
+              title={words.zoomIn}
+              onClick={() => {
+                touched.current = true;
+                go(around(engine, 1.25));
+              }}
+            >
+              <PlusIcon />
+            </button>
+            <button type="button" onClick={() => go(engine.fit())}>
+              {words.fit}
+            </button>
+          </div>
+        )}
+        <div ref={hint} className="nd-graph-hint" aria-hidden="true">
+          {words.zoomHint(isMac() ? '⌘' : 'Ctrl')}
+        </div>
+        <div ref={probes} hidden>
+          {tones.map((tone) => (
+            <i key={tone} className="nd-graph-probe" data-tone={tone || undefined}>
+              <i className="nd-graph-mark" />
+            </i>
+          ))}
+          <i className="nd-graph-probe" data-open="" />
+          <i className="nd-graph-probe" data-text="" />
+        </div>
+        <p id={help} hidden>
+          {[
+            words.help,
+            onMove && words.helpMove,
+            onConnect && words.helpConnect,
+            onDelete && words.helpDelete,
+          ]
+            .filter(Boolean)
+            .join(' ')}
+        </p>
+        <output className="nd-hidden">{message}</output>
+      </div>
+    </SharedContext.Provider>
+  );
+}
+
+const known = new WeakMap<FlowNode, { text: string; node: FlowNode }>();
+
+/** The same object for the same node, so that React Flow does not draw it again. */
+function attributes(node: FlowNode, text: string, role: string): FlowNode {
+  const old = known.get(node);
+  if (old?.text === text) return old.node;
+  const next: FlowNode = {
+    ...node,
+    ariaLabel: text,
+    ariaRole: 'group',
+    domAttributes: { tabIndex: node.data.tab ? 0 : -1, 'aria-roledescription': role },
+  };
+  known.set(node, { text, node: next });
+  return next;
+}
+
+/** A different zoom. This point stays in its place. */
+function around(engine: GraphEngine, factor: number, left = engine.width / 2, top = engine.height / 2): View {
+  const { x, y, k } = engine.view;
+  const next = Math.min(maxZoom, Math.max(minZoom, k * factor));
+  return { k: next, x: left - ((left - x) * next) / k, y: top - ((top - y) * next) / k };
+}
+
+/** React Flow ignores a pinch if a finger is on a node that can move. This is for that pinch. */
+function usePinch(
+  box: { current: HTMLDivElement | null },
+  flow: ReturnType<typeof useReactFlow<FlowNode, FlowEdge>>,
+  touched: { current: boolean },
+): void {
+  useEffect(() => {
+    const element = box.current;
+    if (!element) return undefined;
+    let last: { size: number; x: number; y: number } | null = null;
+    const read = ([a, b]: readonly Touch[]): typeof last => {
+      if (!a || !b) return null;
+      const place = element.getBoundingClientRect();
+      return {
+        size: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) || 1,
+        x: (a.clientX + b.clientX) / 2 - place.left,
+        y: (a.clientY + b.clientY) / 2 - place.top,
+      };
+    };
+    const start = (event: TouchEvent): void => {
+      const touches = [...event.touches];
+      const onNode = touches.some(
+        ({ target }) => target instanceof Element && target.closest('.react-flow__node'),
+      );
+      if (touches.length !== 2 || !onNode) return;
+      last = read(touches);
+      touched.current = true;
+      event.stopPropagation();
+    };
+    const move = (event: TouchEvent): void => {
+      if (!last) return;
+      event.stopPropagation();
+      if (event.cancelable) event.preventDefault();
+      const now = read([...event.touches]);
+      if (!now) return;
+      const view = flow.getViewport();
+      const zoom = Math.min(maxZoom, Math.max(minZoom, (view.zoom * now.size) / last.size));
+      const factor = zoom / view.zoom;
+      void flow.setViewport({
+        zoom,
+        x: now.x - (last.x - view.x) * factor,
+        y: now.y - (last.y - view.y) * factor,
+      });
+      last = now;
+    };
+    const end = (event: TouchEvent): void => {
+      if (event.touches.length < 2) last = null;
+    };
+    const options = { capture: true, passive: false };
+    element.addEventListener('touchstart', start, options);
+    element.addEventListener('touchmove', move, options);
+    element.addEventListener('touchend', end, options);
+    element.addEventListener('touchcancel', end, options);
+    return () => {
+      element.removeEventListener('touchstart', start, options);
+      element.removeEventListener('touchmove', move, options);
+      element.removeEventListener('touchend', end, options);
+      element.removeEventListener('touchcancel', end, options);
+    };
+  }, [box, flow, touched]);
+}
+
+/**
+ * The plain wheel scrolls the page. Somebody who points at the graph and scrolls sees how to zoom. React Flow
+ * zooms with Ctrl and with a pinch. While the page can scroll, it ignores the Command key.
+ */
+function useWheel(
+  box: { current: HTMLDivElement | null },
+  hint: { current: HTMLDivElement | null },
+  onZoom: (event: WheelEvent) => void,
+): void {
+  const zoom = useRef(onZoom);
+  useEffect(() => {
+    zoom.current = onZoom;
+  });
+  useEffect(() => {
+    const element = box.current;
+    if (!element) return undefined;
+    let pointed = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const point = (): void => {
+      pointed = true;
+    };
+    const wheel = (event: WheelEvent): void => {
+      if (event.metaKey && !event.ctrlKey) {
+        event.preventDefault();
+        event.stopPropagation();
+        zoom.current(event);
+      }
+      const show = pointed && !event.ctrlKey && !event.metaKey;
+      // A page that scrolls below the pointer does not show it again.
+      pointed = false;
+      if (!show) return;
+      hint.current?.setAttribute('data-visible', '');
+      clearTimeout(timer);
+      timer = setTimeout(() => hint.current?.removeAttribute('data-visible'), 1500);
+    };
+    element.addEventListener('pointermove', point);
+    element.addEventListener('wheel', wheel, { capture: true, passive: false });
+    return () => {
+      clearTimeout(timer);
+      element.removeEventListener('pointermove', point);
+      element.removeEventListener('wheel', wheel, { capture: true });
+    };
+  }, [box, hint]);
+}
+
+export function Live(props: LiveProps): ReactElement {
+  return (
+    <ReactFlowProvider>
+      <LiveGraph {...props} />
+    </ReactFlowProvider>
+  );
+}

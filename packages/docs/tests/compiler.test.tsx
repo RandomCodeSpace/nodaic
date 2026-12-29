@@ -199,10 +199,11 @@ test('renders a named static graph and a text alternative without Mermaid styles
   expect(readFlow(chart).direction).toBe('RL');
   file('docs/index.md', '# Home\n\n```mermaid\n' + chart + '\n```');
   (await generate(root, config, load, false))();
-  const figure = output('index.html').split('<figure>')[1]?.split('</figure>')[0];
+  expect(output('index.html')).toContain('/assets/nodaic-graph.css');
+  const figure = output('index.html').split('<figure')[1]?.split('</figure>')[0];
   expect(figure).toContain('aria-label="Steps"');
-  expect(figure).toContain('<polyline');
-  expect(figure).toContain('First run to Last');
+  expect(figure).toContain('nd-graph-line');
+  expect(figure).toMatch(/First.*Goes to Last \(run\)/);
   expect(figure).not.toMatch(/ style=|<style|href=/);
 });
 

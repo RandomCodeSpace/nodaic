@@ -10,6 +10,7 @@
   },
   "dependencies": {
     "@nodaic/dates": "workspace:*",
+    "@nodaic/graph": "workspace:*",
     "@nodaic/table": "workspace:*",
     "@nodaic/ui": "workspace:*",
     "react": "catalog:",

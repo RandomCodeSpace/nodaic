@@ -25,7 +25,15 @@ const test = base.extend<{ quiet: undefined }>({
 const origin = `http://localhost:${process.env['DOCS_PORT'] ?? '4181'}`;
 test.use({ baseURL: origin });
 const basePath = '/nodaic';
-const paths = ['/', '/start/', '/looks/', '/components/actions/button/', '/policy/', '/docs-as-code/'];
+const paths = [
+  '/',
+  '/start/',
+  '/looks/',
+  '/graph/',
+  '/components/actions/button/',
+  '/policy/',
+  '/docs-as-code/',
+];
 
 // These pages have the test in each look and scheme. Each other page has it in one of them.
 const fixed = new Set(paths);
@@ -161,6 +169,17 @@ test('each example runs when it comes into view', async ({ page }) => {
     await save.click();
     await expect(save).toHaveText('Saving…', { timeout: 300 });
   }).toPass({ timeout: 5000 });
+});
+
+test('a diagram is text for a screen reader, and has the form of the look', async ({ page }) => {
+  await page.goto(basePath + '/docs-as-code/');
+  const picture = page.getByRole('img', { name: 'Build the documentation' });
+  await expect(picture).toBeVisible();
+  await expect(page.getByText('Goes to Build (read).')).toBeAttached();
+  const curve = picture.locator('.nd-graph-curve').first();
+  await expect(curve).toBeVisible();
+  await page.getByRole('radio', { name: 'Transit' }).check();
+  await expect(curve).toBeHidden();
 });
 
 test('each page fits at 320 px', async ({ page }) => {

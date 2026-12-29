@@ -1,4 +1,5 @@
-import { Graph, layout, type GraphLabel, type NodeLabel, type EdgeLabel } from '@dagrejs/dagre';
+import { GraphPicture } from '@nodaic/graph';
+import { layoutGraph } from '@nodaic/graph/layout';
 import { detectType, parse } from 'pele';
 
 interface Flow {
@@ -30,77 +31,25 @@ export function readFlow(source: string): Flow {
   };
 }
 
-export function drawFlow(flow: Flow, marker: string) {
-  const graph = new Graph<GraphLabel, NodeLabel, EdgeLabel>({ multigraph: true });
-  graph.setGraph({ rankdir: flow.direction, marginx: 6, marginy: 6 });
-  const labels = new Map(flow.nodes.map((n) => [n.id, n.label]));
-  for (const { id, label } of flow.nodes) graph.setNode(id, { width: label.length * 10 + 36, height: 44 });
-  for (const [i, e] of flow.edges.entries()) {
-    if (!labels.has(e.from) || !labels.has(e.to)) throw new Error('Connect the edges to nodes.');
-    graph.setEdge(e.from, e.to, { width: e.label.length * 10, height: e.label ? 24 : 0 }, String(i));
-  }
-  layout(graph);
-  const { width, height } = graph.graph();
-  const arrow = 'url(#' + marker + ')';
-  const connections = flow.edges.map((e) =>
-    [labels.get(e.from), e.label, e.start ? 'both ways with' : e.end ? 'to' : 'and', labels.get(e.to)]
-      .filter(Boolean)
-      .join(' '),
+export function drawFlow(flow: Flow) {
+  const known = new Set(flow.nodes.map(({ id }) => id));
+  if (flow.edges.some(({ from, to }) => !known.has(from) || !known.has(to)))
+    throw new Error('Connect the edges to nodes.');
+  // A graph always goes in the direction of the text, or down.
+  const direction = flow.direction === 'TB' || flow.direction === 'BT' ? 'down' : 'right';
+  const { nodes, edges } = layoutGraph(
+    flow.nodes.map(({ id, label }) => ({
+      id,
+      label,
+      // About 8 pixels for each letter, and the dot.
+      size: { width: Math.max(142, label.length * 8 + 44), height: 56 },
+    })),
+    flow.edges.map(({ start, end, label, ...edge }) => ({
+      ...edge,
+      label: label || undefined,
+      arrow: start ? ('both' as const) : end ? ('end' as const) : undefined,
+    })),
+    { direction },
   );
-  return (
-    <figure>
-      <svg
-        role="img"
-        aria-label={flow.name}
-        viewBox={`0 0 ${String(width)} ${String(height)}`}
-        className="docs-flow"
-        textAnchor="middle"
-        dominantBaseline="central"
-        fill="currentColor"
-      >
-        <marker id={marker} markerWidth="8" markerHeight="8" refX="8" refY="4" orient="auto-start-reverse">
-          <path d="M0 0L8 4L0 8Z" />
-        </marker>
-        {flow.edges.map((e, i) => {
-          const edge = graph.edge(e.from, e.to, String(i));
-          const points = edge.points?.map((p) => String(p.x) + ',' + String(p.y)).join(' ');
-          return (
-            <g key={e.id}>
-              <polyline
-                points={points}
-                stroke="currentColor"
-                fill="none"
-                markerStart={e.start ? arrow : undefined}
-                markerEnd={e.end ? arrow : undefined}
-              />
-              {e.label && (
-                <text x={edge.x} y={edge.y}>
-                  {e.label}
-                </text>
-              )}
-            </g>
-          );
-        })}
-        {flow.nodes.map(({ id, label }) => {
-          const n = graph.node(id);
-          return (
-            <g key={id} transform={`translate(${String(n.x)} ${String(n.y)})`}>
-              <rect
-                x={-n.width / 2}
-                y={-n.height / 2}
-                width={n.width}
-                height={n.height}
-                rx="6"
-                stroke="currentColor"
-              />
-              <text>{label}</text>
-            </g>
-          );
-        })}
-      </svg>
-      <figcaption className="nd-hidden">
-        {connections.length ? connections.join('. ') : [...labels.values()].join(', ')}
-      </figcaption>
-    </figure>
-  );
+  return <GraphPicture label={flow.name} nodes={nodes} edges={edges} direction={direction} />;
 }

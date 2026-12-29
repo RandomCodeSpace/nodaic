@@ -13,6 +13,7 @@
     "@nodaic/chat": "workspace:*",
     "@nodaic/dates": "workspace:*",
     "@nodaic/docs": "workspace:*",
+    "@nodaic/graph": "workspace:*",
     "@nodaic/table": "workspace:*",
     "@nodaic/ui": "workspace:*",
     "react": "catalog:",

@@ -7,6 +7,7 @@ test('the page has a strict content policy and server HTML', async ({ request })
   expect(answer.headers()['content-security-policy']).toContain("style-src 'self'");
   const html = await answer.text();
   expect(html).toContain('Release 2.4.0');
+  expect(html).toContain('Waits for 2 steps');
   expect(html).not.toMatch(/\sstyle=|<style/);
 });
 
@@ -14,6 +15,7 @@ for (const { look, scheme } of looks) {
   test(`${look} ${scheme} has no accessibility fault`, async ({ page }) => {
     await page.goto(`/?look=${look}&scheme=${scheme}`);
     await expect(page.locator('html')).toHaveAttribute('data-nd-look', look);
+    await expect(page.getByRole('application', { name: 'Steps of the pipeline' })).toBeVisible();
     await page.evaluate(() => Promise.all(document.getAnimations().map((animation) => animation.finished)));
     const { violations } = await new AxeBuilder({ page }).analyze();
     expect(violations.map(({ id, nodes }) => `${id}: ${nodes.map((node) => node.html).join(' ')}`)).toEqual(
@@ -87,8 +89,8 @@ test('each popup opens without a fault of the content policy', async ({ page }) 
   await page.keyboard.press('Escape');
   await expect(page.getByRole('menu')).toBeHidden();
 
-  await page.getByRole('button', { name: 'Fit' }).hover();
-  await expect(page.getByRole('tooltip')).toHaveText('Show the complete graph');
+  await page.getByRole('button', { name: 'Run again' }).hover();
+  await expect(page.getByRole('tooltip')).toHaveText('Starts all steps again');
 
   await page.getByRole('combobox', { name: 'Branch' }).click();
   await page.getByRole('option', { name: /next/ }).click();
@@ -125,6 +127,7 @@ test('the page works before its script starts', async ({ browser }) => {
   const page = await context.newPage();
   await page.goto('/');
   await expect(page.getByRole('table', { name: 'Runs of this pipeline' })).toBeVisible();
+  await expect(page.getByRole('img', { name: 'Steps of the pipeline' })).toBeVisible();
   await page.getByText('Skipped').click();
   await expect(page.getByRole('checkbox', { name: 'Skipped' })).toBeChecked();
   await context.close();

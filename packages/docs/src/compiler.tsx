@@ -6,7 +6,7 @@ import { Note, Table, type Tone } from '@nodaic/ui';
 import { toString } from 'mdast-util-to-string';
 import type { Nodes, TableRow } from 'mdast';
 import { codeBlock } from './code.tsx';
-import type { DocsConfig } from './config.ts';
+import { graph, type DocsConfig } from './config.ts';
 import { drawFlow, readFlow } from './graph.tsx';
 import { links, inside } from './links.ts';
 import { parsePage, type Page } from './markdown.ts';
@@ -48,15 +48,15 @@ async function content(
   const addresses = new Map<Nodes, string>();
   const notes = new Map<Nodes, { tone: Tone; title: string }>();
   const footnotes = new Map<string, number>();
-  let graphs = 0;
   async function prepare(node: Nodes, alone = false): Promise<void> {
     const line = node.position?.start.line ?? 1;
     try {
       if (node.type === 'code') {
+        if (node.lang === 'mermaid') styles.add(graph);
         blocks.set(
           node,
           node.lang === 'mermaid'
-            ? drawFlow(readFlow(node.value), 'docs:flow' + String(++graphs))
+            ? drawFlow(readFlow(node.value))
             : await codeBlock(node.value, node.lang ?? ''),
         );
       }
@@ -247,7 +247,7 @@ export async function compile(root: string, config: DocsConfig, load: LoadExampl
   pages.sort((a, b) => a.order - b.order || a.file.localeCompare(b.file));
   const { target, images } = links(root, config, pages);
   const results = [];
-  const packages = Object.keys(config.styles ?? {});
+  const packages = [...new Set([graph, ...Object.keys(config.styles ?? {})])];
   for (const page of pages) results.push({ ...page, ...(await content(page, target, load, packages)) });
   if (!pages.some((page) => page.url === '/')) issues.push('index.md:1: Add a home page in docs/index.md.');
   if (issues.length) throw new Error(issues.join('\n'));

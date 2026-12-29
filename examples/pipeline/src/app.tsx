@@ -1,3 +1,4 @@
+import { Graph, type GraphEdge, type GraphNode } from '@nodaic/graph';
 import {
   Actions,
   Bar,
@@ -112,6 +113,54 @@ const columns: readonly Column<Run>[] = [
   { key: 'size', header: 'Size', cell: (run) => run.size, numeric: true, from: 'm' },
 ];
 
+const column = 178;
+const steps: readonly GraphNode[] = [
+  { id: 'fetch', label: 'Fetch source', detail: '4 s', tone: 'success', position: { x: 0, y: 92 } },
+  { id: 'install', label: 'Install', detail: '21 s', tone: 'success', position: { x: column, y: 92 } },
+  { id: 'types', label: 'Type check', detail: '18 s', tone: 'success', position: { x: column * 2, y: 0 } },
+  {
+    id: 'unit',
+    label: 'Unit tests',
+    detail: '412 passed',
+    tone: 'success',
+    position: { x: column * 2, y: 92 },
+  },
+  {
+    id: 'browser',
+    label: 'Browser tests',
+    detail: '18 of 24',
+    tone: 'info',
+    position: { x: column * 2, y: 184 },
+  },
+  { id: 'build', label: 'Build', detail: '41.2 kB', tone: 'success', position: { x: column * 3, y: 0 } },
+  {
+    id: 'access',
+    label: 'Accessibility',
+    detail: '1 fault',
+    tone: 'danger',
+    position: { x: column * 3, y: 92 },
+  },
+  {
+    id: 'publish',
+    label: 'Publish',
+    detail: 'Waits for 2 steps',
+    tone: 'neutral',
+    position: { x: column * 4, y: 138 },
+  },
+];
+
+const ways: readonly GraphEdge[] = [
+  { from: 'fetch', to: 'install', tone: 'success' },
+  { from: 'install', to: 'types', tone: 'success' },
+  { from: 'install', to: 'unit', tone: 'success' },
+  { from: 'install', to: 'browser', tone: 'info' },
+  { from: 'types', to: 'build', tone: 'success' },
+  { from: 'unit', to: 'access', tone: 'danger' },
+  { from: 'build', to: 'publish', open: true },
+  { from: 'access', to: 'publish', open: true },
+  { from: 'browser', to: 'publish', open: true },
+];
+
 const browsers = [
   { value: 'both', label: 'Chromium and WebKit' },
   { value: 'chromium', label: 'Chromium only' },
@@ -156,7 +205,9 @@ function Page(): ReactElement {
           </NavTabs>
           <Spacer />
           <SearchInput label="Find a step or a run" placeholder="Find a step or a run" className="search" />
-          <Button>Run again</Button>
+          <Tooltip text="Starts all steps again">
+            <Button>Run again</Button>
+          </Tooltip>
           <Publish />
         </Bar>
       }
@@ -241,12 +292,15 @@ function View(): ReactElement {
             { value: 'log', label: 'Log' },
           ]}
         />
-        <Spacer />
-        <Tooltip text="Show the complete graph">
-          <Button size="small">Fit</Button>
-        </Tooltip>
         <RunMenu />
       </div>
+      <Graph
+        label="Steps of the pipeline"
+        className="graph"
+        nodes={steps}
+        edges={ways}
+        defaultSelected={['browser']}
+      />
     </div>
   );
 }
