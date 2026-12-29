@@ -7,9 +7,10 @@ import './main.css';
 import { useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Button, Diff, parseDiff, type DiffComment, type DiffDraft } from '../packages/ui/src/index.ts';
-import { big } from './data.ts';
+import { big, mebibyte } from './data.ts';
 const q = new URLSearchParams(location.search);
 const kind = q.get('kind') ?? 'demo';
+const firstPart = kind === 'demo' || kind === 'parse';
 document.documentElement.dataset.ndLook = q.get('look') ?? 'paper';
 document.documentElement.dataset.ndScheme = q.get('scheme') ?? 'light';
 const patch = `diff --git a/src/session.ts b/src/server/session.ts
@@ -76,21 +77,44 @@ function Demo() {
     />
   );
 }
+const text = q.has('mib') || kind === 'parse' ? mebibyte() : '';
+const parsed = text ? parseDiff(text).files[0] : undefined;
+if (kind === 'parse') {
+  const times = Array.from({ length: 30 }, () => {
+    const start = performance.now();
+    parseDiff(text);
+    return performance.now() - start;
+  });
+  const sorted = times.slice(1).toSorted((a, b) => a - b);
+  Object.assign(window, {
+    parse: {
+      bytes: new Blob([text]).size,
+      lines: text.split('\n').length,
+      added: parsed?.added,
+      removed: parsed?.removed,
+      first: times[0],
+      median: sorted[14],
+      max: sorted.at(-1),
+    },
+  });
+}
 const hunks =
-  kind === 'demo'
-    ? []
-    : q.has('long')
-      ? [
-          {
-            oldStart: 1,
-            newStart: 1,
-            lines: Array.from({ length: 2000 }, (_, i) => ({
-              kind: 'context' as const,
-              text: `line ${i + 1} end ${i % 3 ? '' : 'many words '.repeat(20)}`,
-            })),
-          },
-        ]
-      : big(Number(q.get('n') ?? 5000));
+  parsed?.state === 'ready'
+    ? parsed.hunks
+    : firstPart
+      ? []
+      : q.has('long')
+        ? [
+            {
+              oldStart: 1,
+              newStart: 1,
+              lines: Array.from({ length: 2000 }, (_, i) => ({
+                kind: 'context' as const,
+                text: `line ${i + 1} end ${i % 3 ? '' : 'many words '.repeat(20)}`,
+              })),
+            },
+          ]
+        : big(Number(q.get('n') ?? 5000));
 function Big({ box }: { box: boolean }) {
   const [comments, setComments] = useState<readonly DiffComment[]>([]);
   const [drafts, setDrafts] = useState<readonly DiffDraft[]>([]);
@@ -150,5 +174,5 @@ function Simple() {
 }
 performance.mark('start');
 createRoot(document.getElementById('root')!).render(
-  kind === 'demo' ? <Demo /> : kind === 'simple' ? <Simple /> : <Big box={kind === 'box'} />,
+  firstPart ? <Demo /> : kind === 'simple' ? <Simple /> : <Big box={kind === 'box'} />,
 );

@@ -271,6 +271,7 @@ export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<E
       <ui.MenuItem>Copy</ui.MenuItem>
     </ui.Menu>
   ),
+  DiffCount: <ui.DiffCount added={12} removed={3} />,
   DiffMeter: <ui.DiffMeter label="report.ts" added={12} removed={3} />,
   ForecastMeter: <ui.ForecastMeter label="Budget" used={40} forecast={90} expected={50} />,
   GroupMeter: (

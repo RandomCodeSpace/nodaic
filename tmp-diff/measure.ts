@@ -2,6 +2,7 @@ import { chromium } from 'playwright';
 const base = 'http://127.0.0.1:4392';
 const slow = Number(process.argv[2] ?? 1);
 const kinds = (process.argv[3] ?? 'simple,box,page').split(',');
+const query = process.argv[4] ?? 'n=5000';
 const b = await chromium.launch({ args: ['--enable-precise-memory-info', '--js-flags=--expose-gc'] });
 for (const kind of kinds) {
   const p = await b.newPage({ viewport: { width: 1200, height: 900 } });
@@ -27,7 +28,7 @@ for (const kind of kinds) {
     };
     requestAnimationFrame(seen);
   });
-  await p.goto(`${base}/?kind=${kind}&n=5000`);
+  await p.goto(`${base}/?kind=${kind}&${query}`);
   await p.waitForFunction(() => (window as any).first);
   const first = await p.evaluate(() => (window as any).first);
   await p.evaluate(() => document.fonts.ready);

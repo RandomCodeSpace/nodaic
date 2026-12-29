@@ -30,13 +30,13 @@ export const english = {
   diffBinary: 'This file is not a text, so there are no lines to show.',
   diffChange: 'Change',
   diffChanged: 'Changed',
-  diffCounts: (added: number, removed: number): string =>
-    `Added lines: ${String(added)}. Removed lines: ${String(removed)}.`,
   diffCut: 'This diff is too large. Only its first part is here.',
   diffCutEnd: 'The diff continues, but the rest is not here.',
   diffFailed: 'The diff did not load.',
   diffLines: (from: number, to: number): string =>
     from === to ? `Line ${String(from)}` : `Lines ${String(from)}–${String(to)}`,
+  diffLinesAdded: (count: number): string => `${String(count)} added`,
+  diffLinesRemoved: (count: number): string => `${String(count)} removed`,
   diffNewLine: 'New line',
   diffNoNewline: 'No line end at the end of the file',
   diffOldLine: 'Old line',

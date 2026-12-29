@@ -69,6 +69,11 @@
       background: var(--nd-tone);
     }
 
+    /* The colors of `DiffCount`, because the two stand beside each other. */
+    .nd-diff-meter > &[data-tone] {
+      background: var(--nd-tone-text);
+    }
+
     &[data-series='1'] {
       background: var(--nd-series-1);
     }

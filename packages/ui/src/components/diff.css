@@ -44,24 +44,6 @@
     font-weight: 400;
   }
 
-  .nd-diff-counts {
-    display: flex;
-    flex: none;
-    gap: 0.5rem;
-    padding-block-start: var(--nd-nudge);
-    font-size: var(--nd-text-s);
-    font-weight: var(--nd-weight-medium);
-    font-variant-numeric: tabular-nums;
-  }
-
-  .nd-diff-plus {
-    color: var(--nd-success-text);
-  }
-
-  .nd-diff-minus {
-    color: var(--nd-danger-text);
-  }
-
   .nd-diff-aside {
     display: flex;
     flex: none;

@@ -22,6 +22,7 @@ import { flushSync } from 'react-dom';
 import { Button, IconButton } from './button.tsx';
 import type { Name } from './closed-types.ts';
 import { cx } from './cx.ts';
+import { DiffCount } from './diff-count.tsx';
 import {
   followDiff,
   partOf,
@@ -222,17 +223,7 @@ export const Diff = withRef(function Diff<Path extends string>(
           {oldPath && oldPath !== path ? <span className="nd-diff-from">{oldPath} → </span> : null}
           {path}
         </span>
-        {counted ? (
-          <span className="nd-diff-counts">
-            <span className="nd-hidden">{words.diffCounts(added ?? sum, removed ?? minus)}</span>
-            <span className="nd-diff-plus" aria-hidden="true">
-              +{added ?? sum}
-            </span>
-            <span className="nd-diff-minus" aria-hidden="true">
-              −{removed ?? minus}
-            </span>
-          </span>
-        ) : null}
+        {counted ? <DiffCount added={added ?? sum} removed={removed ?? minus} /> : null}
         {now === 'loading' ? <Spinner label={words.loading} /> : null}
         {aside ? <span className="nd-diff-aside">{aside}</span> : null}
       </div>

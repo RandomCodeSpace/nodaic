@@ -7,6 +7,8 @@ import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import {
   Diff,
+  DiffCount,
+  DiffMeter,
   Translation,
   type DiffComment,
   type DiffDraft,
@@ -158,7 +160,7 @@ describe('the lines', () => {
       'Removed line 40, 27 unchanged lines before',
     ]);
     await expect.element(screen.getByText('No line end at the end of the file')).toBeVisible();
-    await expect.element(screen.getByText('Added lines: 2. Removed lines: 2.')).toBeInTheDocument();
+    await expect.element(screen.getByText('2 added, 2 removed')).toBeInTheDocument();
     expect(screen.getByRole('columnheader').all()).toHaveLength(4);
     expect(view().getAttribute('translate')).toBe('no');
     expect(document.querySelector('.nd-diff-view button')).toBeNull();
@@ -600,6 +602,42 @@ describe('the box', () => {
     await frames();
     expect(Math.abs(topOf('line 300 ') - top)).toBeLessThan(2);
   });
+});
+
+test('the numbers leave a side with zero out, and have the colors of the meter', async () => {
+  const counts = [
+    [12, 3, '12 added, 3 removed', '+12−3'],
+    [5, 0, '5 added', '+5'],
+    [0, 7, '7 removed', '−7'],
+    [0, 0, '', ''],
+  ] as const;
+  await render(
+    <main>
+      {counts.map(([added, removed]) => (
+        <DiffCount key={`${String(added)} ${String(removed)}`} added={added} removed={removed} />
+      ))}
+      <DiffMeter decorative added={1} removed={1} />
+    </main>,
+  );
+  const marks = [...document.querySelectorAll('.nd-diff-count')];
+  expect(marks.map((mark) => mark.querySelector('.nd-hidden')?.textContent ?? '')).toEqual(
+    counts.map(([, , heard]) => heard),
+  );
+  expect(marks.map(({ textContent }) => textContent.replace(/^.*(?:added|removed)/, ''))).toEqual(
+    counts.map(([, , , text]) => text),
+  );
+  expect(marks.at(-1)?.getBoundingClientRect().width).toBe(0);
+  for (const scheme of ['light', 'dark'] as const) {
+    setLook('transit', scheme);
+    const colors = [...(marks[0]?.querySelectorAll('[aria-hidden]') ?? [])].map(
+      (side) => getComputedStyle(side).color,
+    );
+    const bars = [...document.querySelectorAll('.nd-meter-part')].map(
+      (part) => getComputedStyle(part).backgroundColor,
+    );
+    expect(colors).toEqual(bars);
+  }
+  await expectNoFaults();
 });
 
 test('the small form shows 400 lines, and then all', async () => {

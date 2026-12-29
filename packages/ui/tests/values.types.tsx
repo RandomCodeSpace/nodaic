@@ -734,6 +734,13 @@ export const meters = [
   <ui.ForecastMeter key="" used={1} forecast={2} />,
   // @ts-expect-error -- a decoration has no words
   <ui.ForecastMeter key="" decorative valueText="1 of 4" used={1} forecast={2} />,
+  <ui.DiffCount key="" added={1} removed={0} />,
+  // @ts-expect-error -- it needs both numbers
+  <ui.DiffCount key="" added={1} />,
+  // @ts-expect-error -- its text comes from the numbers
+  <ui.DiffCount key="" added={1} removed={2}>
+    3
+  </ui.DiffCount>,
   <ui.DiffMeter key="" label="report.ts" added={1} removed={2} />,
   // @ts-expect-error -- it needs both numbers
   <ui.DiffMeter key="" label="report.ts" added={1} />,
