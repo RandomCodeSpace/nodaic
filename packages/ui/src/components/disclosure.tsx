@@ -1,14 +1,7 @@
 'use client';
 
-import {
-  useLayoutEffect,
-  useReducer,
-  useRef,
-  useState,
-  type ReactElement,
-  type ReactNode,
-  type ForwardedRef,
-} from 'react';
+import { useReducer, useRef, useState, type ReactElement, type ReactNode, type ForwardedRef } from 'react';
+import { useLayoutEffect } from './use-layout-effect.ts';
 import type { Openable, Title } from './closed-types.ts';
 import { cx } from './cx.ts';
 import { ChevronRightIcon } from './icons.tsx';

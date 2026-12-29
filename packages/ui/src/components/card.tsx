@@ -12,15 +12,25 @@ type Head =
     }
   | { title?: never; aside?: never };
 
-export type CardProps = Omit<NativeProps<'div'>, 'title'> & Head;
+interface CardBase extends Omit<NativeProps<'div'>, 'title'> {
+  /** `none` is for a list or a picture that goes to the edge of the card. */
+  padding?: 'normal' | 'none';
+}
+
+export type CardProps = CardBase & Head;
 
 /** A surface for one thing and what belongs to it. */
 export const Card = withRef(function Card(
-  { title, aside, className, children, ...rest }: CardProps,
+  { title, aside, padding = 'normal', className, children, ...rest }: CardProps,
   ref: ForwardedRef<HTMLDivElement>,
 ): ReactElement {
   return (
-    <div {...rest} ref={ref} className={cx('nd-card nd-flow', className)}>
+    <div
+      {...rest}
+      ref={ref}
+      className={cx('nd-card nd-flow', className)}
+      data-padding={padding === 'none' ? 'none' : undefined}
+    >
       {title ? (
         <div className="nd-card-head">
           <h2 className="nd-card-heading">{title}</h2>

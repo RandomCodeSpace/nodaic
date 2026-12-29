@@ -52,7 +52,7 @@ export const Field = withRef(function Field<Label extends ReactNode>(
   );
   return (
     <div {...rest} ref={ref} className={cx('nd-field', className)}>
-      <label id={labelId} className="nd-field-label" htmlFor={controlId}>
+      <label id={labelId} className="nd-field-label" htmlFor={controlId || undefined}>
         {label}
       </label>
       <FieldContext.Provider value={field}>{children}</FieldContext.Provider>
@@ -78,15 +78,19 @@ interface ControlAttributes {
   'aria-invalid'?: NativeProps<'input'>['aria-invalid'];
 }
 
-/** The attributes that connect a control to the `Field` around it. */
-export function useFieldControl(own: ControlAttributes): ControlAttributes {
+/**
+ * The attributes that connect a control to the `Field` around it. The label of a `group` names the group only: a press
+ * on it must not choose the first option, and a screen reader must not say it with that option.
+ */
+export function useFieldControl(own: ControlAttributes, group = false): ControlAttributes {
   const field = useContext(FieldContext);
   const { id } = own;
   const setControlId = field?.setControlId;
   // A press on the label must find a control that has an id of its own.
   useEffect(() => {
-    if (id) setControlId?.(id);
-  }, [id, setControlId]);
+    if (group) setControlId?.('');
+    else if (id) setControlId?.(id);
+  }, [id, group, setControlId]);
   if (!field) return own;
   const named = own['aria-label'] ?? own['aria-labelledby'];
   return {

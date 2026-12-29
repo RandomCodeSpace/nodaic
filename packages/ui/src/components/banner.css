@@ -60,6 +60,10 @@
     }
   }
 
+  .nd-banner[data-lasting] {
+    padding-inline-end: 1rem;
+  }
+
   .nd-banner-actions {
     display: flex;
     flex-wrap: wrap;

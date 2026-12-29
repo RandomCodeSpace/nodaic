@@ -1,0 +1,92 @@
+@layer nodaic.parts {
+  .nd-tile {
+    --nd-tile: 1.5rem;
+    --nd-tile-color: var(--nd-neutral);
+    --nd-tile-ink: var(--nd-ink);
+    display: inline-grid;
+    flex: none;
+    place-items: center;
+    inline-size: var(--nd-tile);
+    block-size: var(--nd-tile);
+    border-radius: calc(var(--nd-tile) * 0.25);
+    background: color-mix(in srgb, var(--nd-tile-color) 16%, transparent);
+    color: var(--nd-tile-ink);
+    font-size: calc(var(--nd-tile) * 0.5);
+    font-weight: var(--nd-weight-strong);
+    line-height: 1;
+    overflow: hidden;
+    user-select: none;
+
+    &[data-size='xs'] {
+      --nd-tile: 1rem;
+    }
+
+    &[data-size='s'] {
+      --nd-tile: 1.125rem;
+    }
+
+    &[data-size='l'] {
+      --nd-tile: 2rem;
+    }
+
+    &[data-series='1'] {
+      --nd-tile-color: var(--nd-series-1);
+      --nd-tile-ink: var(--nd-series-1-text);
+    }
+
+    &[data-series='2'] {
+      --nd-tile-color: var(--nd-series-2);
+      --nd-tile-ink: var(--nd-series-2-text);
+    }
+
+    &[data-series='3'] {
+      --nd-tile-color: var(--nd-series-3);
+      --nd-tile-ink: var(--nd-series-3-text);
+    }
+
+    &[data-series='4'] {
+      --nd-tile-color: var(--nd-series-4);
+      --nd-tile-ink: var(--nd-series-4-text);
+    }
+
+    &[data-series='5'] {
+      --nd-tile-color: var(--nd-series-5);
+      --nd-tile-ink: var(--nd-series-5-text);
+    }
+
+    &[data-series='6'] {
+      --nd-tile-color: var(--nd-series-6);
+      --nd-tile-ink: var(--nd-series-6-text);
+    }
+
+    &[data-series='7'] {
+      --nd-tile-color: var(--nd-series-7);
+      --nd-tile-ink: var(--nd-series-7-text);
+    }
+
+    &[data-series='8'] {
+      --nd-tile-color: var(--nd-series-8);
+      --nd-tile-ink: var(--nd-series-8-text);
+    }
+
+    & > svg {
+      inline-size: 66%;
+      block-size: 66%;
+    }
+
+    & > img {
+      inline-size: 100%;
+      block-size: 100%;
+      object-fit: contain;
+    }
+
+    &:has(> img) {
+      background: transparent;
+    }
+
+    @media (forced-colors: active) {
+      outline: 1px solid CanvasText;
+      outline-offset: -1px;
+    }
+  }
+}

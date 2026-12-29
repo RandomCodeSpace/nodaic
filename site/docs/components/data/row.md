@@ -53,9 +53,16 @@ For a very large tree with its data in one object, use a [Tree](tree.md).
 Without `onClick` and `href`, a press on the row opens and closes what is below it. If the press opens a page, the arrow is a
 button of its own. Give it a name with `foldLabel`, and put it at the start or at the end with `foldPlace`.
 
+## Open a window from a row
+
+Set `opens` to `dialog`, `menu` or `panel`, and `expanded` while it is open. The row then has no arrow and no fold keys.
+
+To say "here it is" after a jump to a row, call `flash(element)`.
+
 ## Group the rows
 
 A `RowGroup` has a title that folds its rows. With `card`, it has its own surface.
+With `fixed`, its title is only a text. With `head`, a `Row` with its own press is the title.
 
 [A release with its steps](../../../examples/row/card.tsx)
 
@@ -65,9 +72,13 @@ A `RowGroup` has a title that folds its rows. With `card`, it has its own surfac
 
 [A list of settings](../../../examples/row/beside.tsx)
 
+## Say what is new
+
+`look="strong"` is for a row that is new or needs a person. `look="quiet"` is for a row with nothing left to do.
+
 ## Use the keyboard
 
-A `RowList` is one tab stop.
+A `RowList` is one tab stop. Put a `RowArea` around some lists and single rows, and all of them together are one tab stop.
 
 | Key | What it does |
 | --- | --- |

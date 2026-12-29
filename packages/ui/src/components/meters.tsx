@@ -1,7 +1,6 @@
 'use client';
 
 import {
-  useLayoutEffect,
   useRef,
   type ForwardedRef,
   type ReactElement,
@@ -9,6 +8,7 @@ import {
   type RefCallback,
   type RefObject,
 } from 'react';
+import { useLayoutEffect } from './use-layout-effect.ts';
 import type { Name } from './closed-types.ts';
 import { cx } from './cx.ts';
 import type { NativeProps } from './native-props.ts';
@@ -240,32 +240,46 @@ export type ShareMeterProps<
   parts: Parts & Few<Parts>;
   /** Draws the parts in shades of one color. Without it, each part has its data color. */
   tone?: Tone;
+  /** A limit, in the unit of the parts. A mark shows it. */
+  limit?: number;
 };
 
 /** How a whole divides into parts. */
 export const ShareMeter = withRef(function ShareMeter<
   const Parts extends readonly SharePart[],
   Label extends string,
->({ parts, tone, ...rest }: ShareMeterProps<Parts, Label>, ref: ForwardedRef<HTMLSpanElement>): ReactElement {
+>(
+  { parts, tone, limit, ...rest }: ShareMeterProps<Parts, Label>,
+  ref: ForwardedRef<HTMLSpanElement>,
+): ReactElement {
   const list: readonly SharePart[] = parts;
   const total = list.reduce((sum, part) => sum + amount(part.value), 0);
   const shares = list.map((part) => (total > 0 ? amount(part.value) / total : 0));
   const hue = tone !== undefined && tones.includes(tone) ? tone : undefined;
+  const place = limit === undefined || total === 0 ? undefined : Math.min(1, amount(limit) / total);
   const glide = useGlide(shares);
   return frame(
     { ...rest, ...(total > 0 ? undefined : { 'data-empty': true }) },
     useJoinedRef(glide, ref),
     'nd-share-meter',
     list.map((part) => `${part.label} ${part.valueText ?? String(part.value)}`).join(', '),
-    shares.map((share, at) => (
-      <Part
-        // oxlint-disable-next-line react/no-array-index-key -- a part is its place in the bar
-        key={at}
-        tone={hue ? { 'data-tone': hue, 'data-shade': (at % 5) + 1 } : paint(undefined, at)}
-        width={share}
-        data-empty={share === 0 || undefined}
-      />
-    )),
+    <>
+      {shares.map((share, at) => (
+        <Part
+          // oxlint-disable-next-line react/no-array-index-key -- a part is its place in the bar
+          key={at}
+          tone={hue ? { 'data-tone': hue, 'data-shade': (at % 5) + 1 } : paint(undefined, at)}
+          width={share}
+          data-empty={share === 0 || undefined}
+        />
+      ))}
+      {place === undefined ? null : (
+        <span className="nd-meter-mark">
+          <svg className="nd-part" aria-hidden="true" focusable="false" width={percent(place)} />
+          <span className="nd-meter-pin" />
+        </span>
+      )}
+    </>,
   );
 });
 
@@ -390,3 +404,33 @@ function useGlide(widths: readonly number[], pin?: number): RefObject<HTMLSpanEl
   });
   return box;
 }
+
+export interface MeterKeyProps extends Omit<NativeProps<'ul'>, 'children'> {
+  /** The parts of a `ShareMeter`, or the states of a `GroupMeter`. */
+  parts: readonly { label: string; tone?: Tone; valueText?: string }[];
+  /** The `tone` of the `ShareMeter`, if it has one. */
+  tone?: Tone;
+}
+
+/** The words for the colors of a meter. Then the meter can be `decorative`. */
+export const MeterKey = withRef(function MeterKey(
+  { parts, tone, className, ...rest }: MeterKeyProps,
+  ref: ForwardedRef<HTMLUListElement>,
+): ReactElement {
+  const hue = tones.find((one) => one === tone);
+  return (
+    // oxlint-disable-next-line jsx-a11y/no-redundant-roles -- Safari says it only with a role if there are no points
+    <ul {...rest} ref={ref} role="list" className={cx('nd-meter-key', className)}>
+      {parts.map((part, at) => (
+        <li key={part.label} className="nd-meter-word">
+          <span
+            className="nd-meter-part nd-meter-color"
+            {...(hue === undefined ? paint(part.tone, at) : { 'data-tone': hue, 'data-shade': (at % 5) + 1 })}
+          />
+          {part.label}
+          {part.valueText === undefined ? null : <span className="nd-meter-value"> {part.valueText}</span>}
+        </li>
+      ))}
+    </ul>
+  );
+});

@@ -1,6 +1,7 @@
 'use client';
 
-import { useLayoutEffect, useRef, type ForwardedRef, type ReactElement } from 'react';
+import { useRef, type ForwardedRef, type ReactElement } from 'react';
+import { useLayoutEffect } from './use-layout-effect.ts';
 import { createPortal } from 'react-dom';
 import { Choices, useElementOf, type ChoiceField, type ChoicesBase } from './choices.tsx';
 import { cx } from './cx.ts';
@@ -17,6 +18,8 @@ export interface ChoicePopupProps<
 > extends ChoicesBase<Value, Label, Own> {
   /** The field, or a part with the field in it. The popup is beside this element. */
   field: ChoiceField;
+  /** The popup is beside this element and not beside the field, for example a box with more than one field. */
+  anchor?: ChoiceField;
   open: boolean;
   /** The user pressed Escape or left the field. The popup never opens itself. */
   onClose: () => void;
@@ -30,19 +33,20 @@ export const ChoicePopup = withRef(function ChoicePopup<
   Label extends string,
   Own extends string,
 >(
-  { field, open, side = 'bottom', className, ...rest }: ChoicePopupProps<Value, Label, Own>,
+  { field, anchor, open, side = 'bottom', className, ...rest }: ChoicePopupProps<Value, Label, Own>,
   ref: ForwardedRef<HTMLDivElement>,
 ): ReactElement | null {
   const element = useElementOf(field);
+  const beside = useElementOf(anchor ?? field);
   const container = usePortalContainer();
-  if (!open || !element) return null;
+  if (!open || !element || !beside) return null;
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- inside, a value is only a text
   const all = rest as unknown as Omit<Parameters<typeof Choices>[0], 'kind' | 'root'>;
   // A dialog hides what is outside of it from a screen reader.
   const around = element.closest<HTMLElement>('dialog, [data-base-ui-portal]');
   const target = around && !(container && around.contains(container)) ? around : (container ?? document.body);
   return createPortal(
-    <Place element={element} side={oneOf(side, ['top', 'bottom'], 'bottom')}>
+    <Place element={beside} side={oneOf(side, ['top', 'bottom'], 'bottom')}>
       <Choices
         {...all}
         root={ref}

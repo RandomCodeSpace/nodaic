@@ -24,6 +24,11 @@ The tone is a meaning, not a color. Each look selects its own color.
 
 [All tones](../../../examples/tag/tones.tsx)
 
+## Use it in a list
+
+In a list with a state in each row, a fill is too loud. `variant="plain"` has only the color of the word. Put an icon before
+it.
+
 ## Say the state in words
 
 The text is the state. A tag with only a color has no meaning for a person who cannot see the color.

@@ -18,8 +18,8 @@ type Shown<Label extends ReactNode, All = Label> = Label extends ''
  * `Name`, or TypeScript does not accept a template such as `Select ${name}`.
  */
 type Named<Label extends ReactNode, Own extends string, Other extends string> =
-  | { children?: never; detail?: never; 'aria-label': Name<Own>; 'aria-labelledby'?: never }
-  | { children?: never; detail?: never; 'aria-label'?: never; 'aria-labelledby': Name<Other> }
+  | { children?: never; detail?: never; help?: never; 'aria-label': Name<Own>; 'aria-labelledby'?: never }
+  | { children?: never; detail?: never; help?: never; 'aria-label'?: never; 'aria-labelledby': Name<Other> }
   | {
       /**
        * The visible text. Without it, `aria-label` or `aria-labelledby` is necessary.
@@ -28,6 +28,8 @@ type Named<Label extends ReactNode, Own extends string, Other extends string> =
       children: Shown<Label>;
       /** A short value at the end of the line, for example a count. */
       detail?: ReactNode;
+      /** A quiet second line. A screen reader says it after the name. */
+      help?: ReactNode;
       /** The name for a screen reader. */
       'aria-label'?: Name<Own> | undefined;
       /** The `id` of the element with the name. */

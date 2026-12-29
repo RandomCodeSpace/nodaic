@@ -2,7 +2,6 @@
 
 import {
   memo,
-  useLayoutEffect,
   useRef,
   type ComponentProps,
   type ForwardedRef,
@@ -10,6 +9,7 @@ import {
   type ReactElement,
   type ReactNode,
 } from 'react';
+import { useLayoutEffect } from './use-layout-effect.ts';
 import type { Name } from './closed-types.ts';
 import { cx } from './cx.ts';
 import { ChevronRightIcon, CloseIcon } from './icons.tsx';
@@ -48,6 +48,8 @@ export interface DocumentTabsProps<
   onValueChange: (value: NoInfer<Value>) => void;
   /** The user closes a tab. Take it out of `options`. */
   onClose: (value: NoInfer<Value>) => void;
+  /** `false` takes the line below the tabs away, for a bar that has more than the tabs. */
+  line?: boolean;
 }
 
 function tabId(tabs: string, value: string): string {
@@ -71,6 +73,7 @@ export const DocumentTabs = withRef(function DocumentTabs<
     value,
     onValueChange,
     onClose,
+    line = true,
     className,
     ...rest
   }: DocumentTabsProps<Value, Label, Text>,
@@ -172,7 +175,12 @@ export const DocumentTabs = withRef(function DocumentTabs<
   };
 
   return (
-    <div {...rest} ref={joinedRef} className={cx('nd-document-tabs', className)}>
+    <div
+      {...rest}
+      ref={joinedRef}
+      className={cx('nd-document-tabs', className)}
+      data-line={line ? undefined : 'none'}
+    >
       <div
         ref={list}
         id={id}

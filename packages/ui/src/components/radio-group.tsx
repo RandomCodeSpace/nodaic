@@ -2,6 +2,7 @@
 
 import { useId, useRef, type ForwardedRef, type ReactElement, type ReactNode } from 'react';
 import type { Valued } from './closed-types.ts';
+import { ChoiceText, namesOf } from './choice-text.tsx';
 import { cx } from './cx.ts';
 import { useFieldGroup } from './use-field-group.ts';
 import { useFormReset } from './use-form-reset.ts';
@@ -29,11 +30,26 @@ export interface ChoiceGroupBase<Value extends string = string> extends Omit<
 
 export type ChoiceGroupProps<Value extends string = string> = ChoiceGroupBase<Value> & Valued<NoInfer<Value>>;
 
-export type RadioGroupProps<Value extends string = string> = ChoiceGroupProps<Value>;
+export interface RadioOption<Value extends string = string> extends ChoiceOption<Value> {
+  /** A quiet second line. A screen reader says it after the name. */
+  help?: ReactNode;
+  /** A short value at the end of the line. */
+  detail?: ReactNode;
+}
+
+interface RadioGroupBase<Value extends string> extends Omit<ChoiceGroupBase<Value>, 'options'> {
+  options: readonly RadioOption<Value>[];
+  /** `rows` are low lines with the complete width. The chosen one has a surface. */
+  variant?: 'plain' | 'rows';
+  /** The user pressed Enter, or pressed an option two times. */
+  onConfirm?: (value: Value) => void;
+}
+
+export type RadioGroupProps<Value extends string = string> = RadioGroupBase<Value> & Valued<NoInfer<Value>>;
 
 /** One choice from a few that are all visible, one below the other. */
 export const RadioGroup = withRef(function RadioGroup<Value extends string>(
-  { className, ...rest }: RadioGroupProps<Value>,
+  { className, variant = 'plain', ...rest }: RadioGroupProps<Value>,
   ref: ForwardedRef<HTMLDivElement>,
 ): ReactElement {
   return (
@@ -41,15 +57,18 @@ export const RadioGroup = withRef(function RadioGroup<Value extends string>(
       {...rest}
       ref={ref}
       className={cx('nd-radio-group', className)}
+      data-variant={variant === 'rows' ? 'rows' : undefined}
       optionClass="nd-choice"
       inputClass="nd-radio"
     />
   );
 });
 
-interface OwnClasses {
+interface OwnClasses<Value extends string> {
+  options: readonly RadioOption<Value>[];
   optionClass: string;
   inputClass?: string;
+  onConfirm?: ((value: Value) => void) | undefined;
 }
 
 /** The radio buttons of the browser do the work, so a form can read and reset them. */
@@ -65,20 +84,24 @@ export const ChoiceGroup = withRef(function ChoiceGroup<Value extends string>(
     required = false,
     optionClass,
     inputClass,
+    onConfirm,
     ...rest
-  }: ChoiceGroupProps<Value> & OwnClasses,
+  }: Omit<ChoiceGroupBase<Value>, 'options'> & Valued<NoInfer<Value>> & OwnClasses<Value>,
   ref: ForwardedRef<HTMLDivElement>,
 ): ReactElement {
   const id = useId();
   const labelId = `${id}label`;
   const first = useRef<HTMLInputElement>(null);
   useFormReset(first);
-  const field = useFieldGroup({
-    'aria-label': rest['aria-label'],
-    'aria-labelledby': rest['aria-labelledby'] ?? (label ? labelId : undefined),
-    'aria-describedby': rest['aria-describedby'],
-    'aria-invalid': rest['aria-invalid'],
-  });
+  const field = useFieldGroup(
+    {
+      'aria-label': rest['aria-label'],
+      'aria-labelledby': rest['aria-labelledby'] ?? (label ? labelId : undefined),
+      'aria-describedby': rest['aria-describedby'],
+      'aria-invalid': rest['aria-invalid'],
+    },
+    true,
+  );
   const group = (
     <div
       role="radiogroup"
@@ -89,10 +112,18 @@ export const ChoiceGroup = withRef(function ChoiceGroup<Value extends string>(
       ref={ref}
     >
       {options.map((option, index) => (
-        <label key={option.value} className={optionClass}>
+        // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- the radio button has the key for it
+        <label
+          key={option.value}
+          className={optionClass}
+          data-help={option.help ? '' : undefined}
+          onDoubleClick={
+            onConfirm && !option.disabled && !disabled ? () => onConfirm(option.value) : undefined
+          }
+        >
           <input
+            {...namesOf(`${id}${option.value}`, option.help, {})}
             ref={index === 0 ? first : undefined}
-            id={index === 0 ? field.controlId : undefined}
             type="radio"
             className={inputClass ?? 'nd-part'}
             name={name ?? id}
@@ -103,8 +134,20 @@ export const ChoiceGroup = withRef(function ChoiceGroup<Value extends string>(
             disabled={disabled || option.disabled}
             required={required}
             onChange={() => onValueChange?.(option.value)}
+            onKeyDown={
+              onConfirm
+                ? (event) => {
+                    if (event.key !== 'Enter') return;
+                    event.preventDefault();
+                    onConfirm(option.value);
+                  }
+                : undefined
+            }
           />
-          <span className="nd-choice-text">{option.label}</span>
+          <ChoiceText id={`${id}${option.value}`} help={option.help}>
+            {option.label}
+          </ChoiceText>
+          {option.detail === undefined ? null : <span className="nd-choice-detail">{option.detail}</span>}
         </label>
       ))}
     </div>

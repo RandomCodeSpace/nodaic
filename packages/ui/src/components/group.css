@@ -33,6 +33,25 @@
     }
   }
 
+  .nd-group-name {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 0.4375rem;
+    min-inline-size: 0;
+    min-block-size: 1.5rem;
+  }
+
+  .nd-group-detail {
+    min-inline-size: 0;
+    padding-block-start: var(--nd-nudge);
+    overflow: hidden;
+    color: var(--nd-dim);
+    font-size: var(--nd-text-s);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
   .nd-group-title {
     min-inline-size: 0;
     margin: 0;

@@ -8,13 +8,19 @@ import { withRef } from './with-ref.ts';
 export type { Choice, ChoiceField, ChoiceHint, ChoiceNewName } from './choices.tsx';
 
 /** The focus stays in a field, and its keys move the highlight. */
-interface FromField {
+interface FromField<Value extends string> {
   /** The field, or a part with the field in it. */
   field: ChoiceField;
   /** Escape in a field with a text: make the text empty. The next Escape goes to the page. */
   onClear?: (() => void) | undefined;
   /** Alt and a digit take one of the first nine rows. */
   numbered?: boolean;
+  /** The row that is highlighted before the user moves. Without it, this is the first row. */
+  start?: Value | undefined;
+  /** The present choice. It has a check mark. */
+  current?: Value | undefined;
+  /** The highlight moved, for example for a preview beside the list. */
+  onHighlight?: ((value: Value | null) => void) | undefined;
   value?: never;
   defaultValue?: never;
   onValueChange?: never;
@@ -29,6 +35,9 @@ interface FromList {
   field?: never;
   onClear?: never;
   numbered?: never;
+  start?: never;
+  current?: never;
+  onHighlight?: never;
   /** Control or Command with Enter: the user is ready with the selected row, or with none. */
   onConfirm?: ((value: string | null) => void) | undefined;
   /** An arrow at the end of each row. A press on it takes the row. */
@@ -43,7 +52,7 @@ export type ChoiceListProps<
   Value extends string = string,
   Label extends string = string,
   Own extends string = string,
-> = ChoicesBase<Value, Label, Own> & (FromField | (FromList & Valued<NoInfer<Value> | null>));
+> = ChoicesBase<Value, Label, Own> & (FromField<NoInfer<Value>> | (FromList & Valued<NoInfer<Value> | null>));
 
 /**
  * Rows of which the user takes one. With `field`, the focus stays in the field, for example in a search. Without it,

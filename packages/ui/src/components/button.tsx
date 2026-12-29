@@ -5,8 +5,10 @@ import {
   type ComponentProps,
   type ForwardedRef,
   type ReactElement,
+  type ReactNode,
   type SyntheticEvent,
 } from 'react';
+import type { Name } from './closed-types.ts';
 import { cx } from './cx.ts';
 import { oneOf } from './one-of.ts';
 import { tones, type Tone } from './tone.ts';
@@ -58,6 +60,7 @@ export const Button = withRef(function Button(
     variant = 'secondary',
     size = 'medium',
     tone,
+    raised = false,
     busy = false,
     disabled = false,
     className,
@@ -89,6 +92,7 @@ export const Button = withRef(function Button(
       }
       data-variant={variant}
       data-tone={toneFor(variant, tone)}
+      data-raised={raised ? '' : undefined}
       data-size={size}
     />
   );
@@ -127,12 +131,46 @@ export interface ButtonLinkProps extends NativeProps<'a'>, Omit<ButtonLook, 'var
 
 /** A link that looks as a button. Use it when the press goes to a different page. */
 export const ButtonLink = withRef(function ButtonLink(
-  { variant = 'secondary', size = 'medium', className, children, ...rest }: ButtonLinkProps,
+  { variant = 'secondary', size = 'medium', raised = false, className, children, ...rest }: ButtonLinkProps,
   ref: ForwardedRef<HTMLAnchorElement>,
 ): ReactElement {
   return (
-    <a {...rest} ref={ref} className={cx('nd-button', className)} data-variant={variant} data-size={size}>
+    <a
+      {...rest}
+      ref={ref}
+      className={cx('nd-button', className)}
+      data-variant={variant}
+      data-size={size}
+      data-raised={raised ? '' : undefined}
+    >
       {children}
     </a>
+  );
+});
+
+export interface IconLinkProps<Label extends string = string> extends Omit<
+  ButtonLinkProps,
+  'aria-label' | 'children'
+> {
+  /** The name of the page. A screen reader says it, and it is the title of the link. */
+  label: Name<Label>;
+  children: ReactNode;
+}
+
+/** A link that looks as an `IconButton`. */
+export const IconLink = withRef(function IconLink<Label extends string>(
+  { label, variant = 'quiet', className, ...rest }: IconLinkProps<Label>,
+  ref: ForwardedRef<HTMLAnchorElement>,
+): ReactElement {
+  const tooltip = useContext(TooltipTriggerContext);
+  return (
+    <ButtonLink
+      title={tooltip ? undefined : label}
+      {...rest}
+      ref={ref}
+      variant={variant}
+      aria-label={label}
+      className={cx('nd-icon-button', className)}
+    />
   );
 });

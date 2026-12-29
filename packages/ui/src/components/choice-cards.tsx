@@ -87,12 +87,15 @@ const CheckCards = withRef(function CheckCards<Value extends string>(
   const labelId = useId();
   const first = useRef<HTMLInputElement>(null);
   const [current, setCurrent] = useFormValue<readonly Value[]>(first, value, defaultValue, onValueChange);
-  const field = useFieldGroup({
-    'aria-label': rest['aria-label'],
-    'aria-labelledby': rest['aria-labelledby'] ?? (label ? labelId : undefined),
-    'aria-describedby': rest['aria-describedby'],
-    'aria-invalid': rest['aria-invalid'],
-  });
+  const field = useFieldGroup(
+    {
+      'aria-label': rest['aria-label'],
+      'aria-labelledby': rest['aria-labelledby'] ?? (label ? labelId : undefined),
+      'aria-describedby': rest['aria-describedby'],
+      'aria-invalid': rest['aria-invalid'],
+    },
+    true,
+  );
   const group = (
     <div
       // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a `fieldset` has a `legend` for its name
@@ -107,7 +110,6 @@ const CheckCards = withRef(function CheckCards<Value extends string>(
         <label key={option.value} className="nd-card-option">
           <input
             ref={index === 0 ? first : undefined}
-            id={index === 0 ? field.controlId : undefined}
             type="checkbox"
             className="nd-box"
             name={name}
