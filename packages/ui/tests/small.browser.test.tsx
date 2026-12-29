@@ -10,17 +10,24 @@ import {
   Card,
   Checkbox,
   CheckboxGroup,
+  ChoiceCards,
   ChoiceList,
   CloseIcon,
   Count,
+  DescriptionList,
   Disclosure,
   Dot,
+  FileLink,
   Fold,
   Group,
   IconButton,
   Link,
+  List,
+  ListItem,
   NavItem,
   NavList,
+  Note,
+  Prose,
   RadioGroup,
   Row,
   RowList,
@@ -32,6 +39,7 @@ import {
   Steps,
   Switch,
   Tabs,
+  Tag,
   TextArea,
   TextInput,
   Tile,
@@ -594,4 +602,98 @@ test('a button that goes away with the focus gives it to its row', async () => {
     await expect.element(page.getByRole('button', { name: 'plan.md' })).toHaveFocus();
     await screen.unmount();
   }
+});
+
+test('an icon of a different library has the size of our icons', async () => {
+  // Without a class, and with its own size
+  const icon = (
+    <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+      <path d="M4 4h16v16H4z" />
+    </svg>
+  );
+  await render(
+    <>
+      <Note title="Note" icon={icon}>
+        Text
+      </Note>
+      <Tag>{icon} Tag</Tag>
+      <Button>{icon} Button</Button>
+      <Row mark={icon} onClick={vi.fn<() => void>()}>
+        Row
+      </Row>
+      <Tabs label="Tabs" options={[{ value: 'a', label: 'Tab', mark: icon, content: 'Text' }]} />
+      <Group title="Group" mark={icon} />
+      <Card title="Card" mark={icon} />
+      <NavList title="Pages">
+        <NavItem href="/a" mark={icon}>
+          Page
+        </NavItem>
+      </NavList>
+      <List compact>
+        <ListItem title="Item" mark={icon} />
+      </List>
+      <ChoiceCards aria-label="Cards" options={[{ value: 'a', label: 'Choice', icon }]} />
+      <FileLink path="src/a.ts" icon={icon} />
+      <Tile icon={icon} />
+    </>,
+  );
+  const sizes = [...document.querySelectorAll('svg[width="24"]')].map((svg) => {
+    const { width, height } = svg.getBoundingClientRect();
+    return Math.max(width, height);
+  });
+  expect(sizes).toHaveLength(12);
+  expect(Math.max(...sizes)).toBeLessThanOrEqual(16);
+  expect(Math.min(...sizes)).toBeGreaterThanOrEqual(10);
+  // It stands beside the title, and not above it.
+  const [mark, title] = ['.nd-note svg', '.nd-note-title > span'].map((part) =>
+    document.querySelector(part)?.getBoundingClientRect(),
+  );
+  if (!mark || !title) throw new Error('No note');
+  expect(Math.abs(mark.top + mark.height / 2 - (title.top + title.height / 2))).toBeLessThan(2);
+});
+
+/** The middle of the first line of a text */
+function middle(element: Element | null): number {
+  const range = document.createRange();
+  if (element) range.selectNodeContents(element);
+  const box = range.getClientRects()[0];
+  return box ? box.top + box.height / 2 : NaN;
+}
+
+test('the marks of a compact list follow the first line of a larger text', async () => {
+  const text = (
+    <Prose size="large">
+      <p>The first line of a large text</p>
+    </Prose>
+  );
+  await render(
+    <>
+      <List compact marks="word">
+        <ListItem title={text} mark={<Tag>High</Tag>} actions={<span data-end="">12</span>} />
+        <ListItem title="A small text" mark={<Tag>Low</Tag>} actions={<span data-end="">3</span>} />
+      </List>
+      <DescriptionList compact items={[{ key: 'name', label: 'Name', value: text }]} />
+    </>,
+  );
+  for (const item of document.querySelectorAll('.nd-list-item')) {
+    const line = middle(item.querySelector('p') ?? item.querySelector('.nd-list-title'));
+    expect(Math.abs(middle(item.querySelector('.nd-tag')) - line)).toBeLessThan(1.6);
+    expect(Math.abs(middle(item.querySelector('[data-end]')) - line)).toBeLessThan(1.6);
+  }
+  expect(
+    Math.abs(middle(document.querySelector('dt')) - middle(document.querySelector('dd p'))),
+  ).toBeLessThan(2);
+});
+
+test('a note in a text has the size of the text', async () => {
+  await render(
+    <Prose size="large">
+      <Note title="Warning">
+        <p>Text</p>
+      </Note>
+    </Prose>,
+  );
+  const text = document.querySelector('.nd-note p');
+  if (!text) throw new Error('No note');
+  expect(getComputedStyle(text).fontSize).toBe('15px');
 });

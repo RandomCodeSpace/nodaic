@@ -206,6 +206,13 @@
     margin-inline-end: 0.5rem;
   }
 
+  /* Also an icon of a different library, which has a size of its own */
+  .nd-row-mark > svg {
+    flex: none;
+    inline-size: 1rem;
+    block-size: 1rem;
+  }
+
   /* A mark as high as the row is in the middle. */
   .nd-row-mark:has(> :is(.nd-avatar, .nd-tile)) {
     grid-row: 1 / span 3;

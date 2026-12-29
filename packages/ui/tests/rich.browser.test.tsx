@@ -67,7 +67,17 @@ function box(container: Element): Element {
 }
 
 /** These take the size, the color and the height of the line from the text around them. */
-const inText = new Set(['Code', 'Duration', 'FileLink', 'Highlight', 'Kbd', 'Link', 'RelativeTime', 'Text']);
+const inText = new Set([
+  'Code',
+  'Duration',
+  'FileLink',
+  'Highlight',
+  'Kbd',
+  'Link',
+  'Note',
+  'RelativeTime',
+  'Text',
+]);
 const own = new Set(['Prose', 'ProseTable', 'Translation', 'Theme', 'Shell', ...inText]);
 const examples: [string, ReactElement][] = [
   ...Object.entries(parts),
