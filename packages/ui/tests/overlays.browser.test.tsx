@@ -621,8 +621,10 @@ describe('Tooltip', () => {
     point(one.element(), 'pointerover', 130, 130);
     await expect.element(tip).toHaveTextContent('First tip');
     const [box, control] = [tip.element().getBoundingClientRect(), one.element().getBoundingClientRect()];
-    expect(control.top - box.bottom).toBeCloseTo(6, 0);
-    expect(box.left + box.width / 2).toBeCloseTo(control.left + control.width / 2, 0);
+    // The place of the box is a whole pixel.
+    expect(Math.abs(control.top - box.bottom - 6)).toBeLessThanOrEqual(1);
+    const middle = box.left + box.width / 2;
+    expect(Math.abs(middle - control.left - control.width / 2)).toBeLessThanOrEqual(1);
     point(document.body, 'pointerover', 140, 100);
     point(tip.element(), 'pointerover', 140, 90);
     await new Promise((done) => setTimeout(done, 200));
