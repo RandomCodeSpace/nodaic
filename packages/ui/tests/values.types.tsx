@@ -334,7 +334,10 @@ export const together = [
   <ui.Button key="" variant="primary" tone="success">
     Save
   </ui.Button>,
-  // @ts-expect-error -- a button with a fill has no tone
+  <ui.Button key="" tone="warning">
+    Allow all files
+  </ui.Button>,
+  // @ts-expect-error -- use `variant="danger"`
   <ui.Button key="" tone="danger">
     Stop
   </ui.Button>,

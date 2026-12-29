@@ -175,7 +175,7 @@
 
     /* Grey until somebody needs it, so that a page with many small buttons is quiet */
     &:is([data-variant='quiet'], [data-variant='link'])[data-tone='neutral'] {
-      &:is(:focus-visible, :active, [data-popup-open], [aria-expanded='true']) {
+      &:is(:focus-visible, :active, [data-popup-open], [aria-haspopup][aria-expanded='true']) {
         color: var(--nd-ink);
       }
 
@@ -203,8 +203,25 @@
       }
     }
 
-    /* Its menu is open */
-    &:is([data-popup-open], [aria-expanded='true']) {
+    /* A choice that permits more */
+    &[data-variant='secondary'][data-tone='warning'] {
+      --nd-button-ink: var(--nd-warning-text);
+      background: color-mix(in srgb, var(--nd-warning) 16%, transparent);
+      color: var(--nd-warning-text);
+
+      @media (hover: hover) {
+        &:hover {
+          background: color-mix(in srgb, var(--nd-warning) 24%, transparent);
+        }
+      }
+
+      &:active {
+        background: color-mix(in srgb, var(--nd-warning) 30%, transparent);
+      }
+    }
+
+    /* Its popup is open. A button that shows a part of the page has no `aria-haspopup`, and it can stay open all day. */
+    &:is([data-popup-open], [aria-haspopup][aria-expanded='true']) {
       &[data-variant='secondary'] {
         background: var(--nd-fill-hover);
       }
@@ -255,8 +272,9 @@
       inline-size: 0.875em;
       block-size: 0.875em;
       margin-block-start: calc(var(--nd-nudge) * -1);
-      border: 2px solid var(--nd-button-ink, var(--nd-ink));
-      border-block-start-color: transparent;
+      border: 2px solid color-mix(in srgb, var(--nd-button-ink, var(--nd-ink)) 25%, transparent);
+      border-block-start-color: var(--nd-button-ink, var(--nd-ink));
+      border-inline-end-color: var(--nd-button-ink, var(--nd-ink));
       border-radius: 50%;
       animation: nd-turn 800ms linear infinite;
     }

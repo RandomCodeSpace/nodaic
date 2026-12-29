@@ -66,6 +66,12 @@ export function lightness([red, green, blue]: Rgba): number {
   return oklab(linear(red), linear(green), linear(blue))[0];
 }
 
+/** How strong a color is in OKLab. Grey has 0. */
+export function strengthOf([red, green, blue]: Rgba): number {
+  const [, x, y] = oklab(linear(red), linear(green), linear(blue));
+  return Math.hypot(x, y);
+}
+
 /** How far two colors are apart on a dim screen: 1% of the light of the room comes back, and half the color is lost. */
 export function apartWhenDim(a: Rgba, b: Rgba, brightness: number): number {
   const [first, second] = [a, b].map((shown) => {

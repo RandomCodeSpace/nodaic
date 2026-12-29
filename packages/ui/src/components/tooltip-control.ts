@@ -26,6 +26,8 @@ let over: Element | null = null;
 /** After a press, a control opens nothing until the pointer leaves it. */
 let pressed: Element | null = null;
 let closed = -Infinity;
+/** The pointer is on the place of the open tooltip. */
+let inside = false;
 /** The place of the last press or turn of the wheel. A page that moves below a still pointer opens nothing. */
 let still: { x: number; y: number } | null = null;
 let lastInput = -Infinity;
@@ -56,17 +58,31 @@ function show(element: Element, by: Opener): void {
   tip.show(element, by);
 }
 
-function close(): void {
+/** With `calm`, the next tooltip waits for its full delay. */
+function close(calm = false): void {
   clearTimeout(waiting);
+  inside = false;
   if (!open) return;
   open.tip.show(null, open.by);
   open = null;
-  closed = performance.now();
+  closed = calm ? -Infinity : performance.now();
 }
 
 function wait(time: number, then: () => void): void {
   clearTimeout(waiting);
   waiting = setTimeout(then, time);
+}
+
+/** Is this point on the open tooltip? A plain tooltip takes no press, so the pointer has a different target there. */
+function onTip(page: Document, { clientX, clientY }: MouseEvent): boolean {
+  const box = open?.by === 'pointer' ? page.querySelector('.nd-tooltip')?.getBoundingClientRect() : undefined;
+  return (
+    box !== undefined &&
+    clientX >= box.left &&
+    clientX <= box.right &&
+    clientY >= box.top &&
+    clientY <= box.bottom
+  );
 }
 
 function enter(target: EventTarget | null): void {
@@ -76,10 +92,10 @@ function enter(target: EventTarget | null): void {
     return;
   }
   const control = controlOf(target);
+  if (control !== pressed) pressed = null;
   if (control === over) return;
   over = control;
   if (control && control === pressed) return;
-  pressed = null;
   if (control && control === open?.element) clearTimeout(waiting);
   else if (control) {
     // The next tooltip opens at once.
@@ -93,7 +109,7 @@ function stop(event: MouseEvent): void {
   lastInput = performance.now();
   still = { x: event.clientX, y: event.clientY };
   over = null;
-  close();
+  close(true);
 }
 
 function listen(page: Document): void {
@@ -108,11 +124,20 @@ function listen(page: Document): void {
     if (still && still.x === event.clientX && still.y === event.clientY) over = null;
     else {
       still = null;
-      enter(event.target);
+      inside = onTip(page, event);
+      if (inside) clearTimeout(waiting);
+      else enter(event.target);
     }
   });
   on('pointermove', (event) => {
-    if (!still || event.pointerType === 'touch') return;
+    if (event.pointerType === 'touch') return;
+    if (inside && !onTip(page, event)) {
+      inside = false;
+      // As if the pointer left the control now
+      over = open?.element ?? null;
+      enter(event.target);
+    }
+    if (!still) return;
     if (still.x === event.clientX && still.y === event.clientY) return;
     still = null;
     enter(event.target);
@@ -130,7 +155,7 @@ function listen(page: Document): void {
         event.preventDefault();
         event.stopPropagation();
       }
-      close();
+      close(true);
     },
     true,
   );

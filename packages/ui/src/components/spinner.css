@@ -4,11 +4,22 @@
     flex: none;
     inline-size: 1em;
     block-size: 1em;
-    border: 2px solid currentColor;
-    border-block-start-color: transparent;
+    /* A quiet track, and a strong half that turns */
+    border: 2px solid color-mix(in srgb, currentColor 25%, transparent);
+    border-block-start-color: currentColor;
+    border-inline-end-color: currentColor;
     border-radius: 50%;
     vertical-align: -0.125em;
     animation: nd-turn 800ms linear infinite;
+
+    &[data-tone] {
+      color: var(--nd-tone);
+    }
+
+    /* In a part that is closed or covered, nobody sees it. */
+    [inert] & {
+      animation-play-state: paused;
+    }
 
     @media (forced-colors: active) {
       border-color: CanvasText;

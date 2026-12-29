@@ -34,6 +34,7 @@ function ignore(event: SyntheticEvent): void {
 /** The types permit no other tone, but an application can be in JavaScript. */
 function toneFor(variant: ButtonVariant, tone: Tone | undefined): Tone | undefined {
   if (variant === 'primary') return tone === 'danger' ? tone : undefined;
+  if (variant === 'secondary') return tone === 'warning' ? tone : undefined;
   return variant === 'quiet' || variant === 'link' ? tones.find((one) => one === tone) : undefined;
 }
 
