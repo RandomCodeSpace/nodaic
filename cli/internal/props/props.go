@@ -163,6 +163,10 @@ func (r *reader) expression(s *source, ts tokens) []Property {
 			return r.expression(s, ts[0].inner)
 		}
 	}
+	// A condition gives the attributes of an HTML element, and they are not in the table.
+	if ts.at(1) == "extends" {
+		return nil
+	}
 	key := ts.head()
 	if !identifier(key) || len(s.afterGeneric(ts[1:])) != 0 {
 		s.fail(line, "Use an interface or object type.")
@@ -175,7 +179,8 @@ func (r *reader) expression(s *source, ts tokens) []Property {
 				s.fail(line, "Check the arguments of "+key+".")
 			}
 			rows := r.expression(s, args[0])
-			if key == "Omit" {
+			// The attributes of an HTML element have no rows, so there is nothing to omit.
+			if key == "Omit" && len(rows) > 0 {
 				for _, part := range s.split(args[1], "|") {
 					if len(part) != 1 {
 						s.fail(line, "List the quoted keys to omit.")
