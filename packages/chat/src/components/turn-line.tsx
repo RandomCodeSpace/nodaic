@@ -111,7 +111,7 @@ export const TurnLine = withRef(function TurnLine(
   const [word, ownTone] = states[state];
   if (stateLabel !== undefined || (state !== 'done' && !running))
     add(
-      <span key="state" className="nd-turn-state" data-tone={toneOrNone(tone) ?? ownTone}>
+      <span key="state" className="nd-turn-state nd" data-tone={toneOrNone(tone) ?? ownTone}>
         {stateLabel ?? words[word]}
       </span>,
     );
@@ -123,10 +123,10 @@ export const TurnLine = withRef(function TurnLine(
   const line = (
     <>
       {running ? <Spinner kind="dots" tone="info" /> : null}
-      <span className="nd-turn-text">{facts}</span>
+      <span className="nd-turn-text nd">{facts}</span>
       {running && given(time) ? (
         // A screen reader can say each change of a name, so a time that counts is not in it.
-        <span className="nd-turn-time" aria-hidden="true">
+        <span className="nd-turn-time nd" aria-hidden="true">
           {time}
         </span>
       ) : null}
@@ -134,11 +134,11 @@ export const TurnLine = withRef(function TurnLine(
   );
   return (
     <div {...rest} ref={ref} className={cx('nd-turn nd-chat', className)} data-state={state}>
-      <div className="nd-turn-row">
+      <div className="nd-turn-row nd">
         {folds ? (
           <button
             type="button"
-            className="nd-turn-line"
+            className="nd-turn-line nd"
             aria-expanded={shown}
             onClick={() => {
               setOwn(!shown);
@@ -148,14 +148,14 @@ export const TurnLine = withRef(function TurnLine(
             {line}
           </button>
         ) : (
-          <span className="nd-turn-line">{line}</span>
+          <span className="nd-turn-line nd">{line}</span>
         )}
-        {given(mainAction) ? <span className="nd-turn-main">{mainAction}</span> : null}
-        {given(actions) ? <span className="nd-turn-actions">{actions}</span> : null}
+        {given(mainAction) ? <span className="nd-turn-main nd">{mainAction}</span> : null}
+        {given(actions) ? <span className="nd-turn-actions nd">{actions}</span> : null}
       </div>
       {shown && given(detail) ? (
         <StepContext.Provider value={null}>
-          <div className="nd-turn-detail nd-flow">{contentOf(detail)}</div>
+          <div className="nd-turn-detail nd-flow nd">{contentOf(detail)}</div>
         </StepContext.Provider>
       ) : null}
     </div>

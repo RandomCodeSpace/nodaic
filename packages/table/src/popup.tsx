@@ -17,11 +17,11 @@ export function Popup({ label, count, children }: PopupProps): ReactElement {
     <Popover.Root>
       <Popover.Trigger render={<Button />}>
         {label}
-        {count === undefined ? null : <span className="nd-data-count">{count}</span>}
+        {count === undefined ? null : <span className="nd-data-count nd">{count}</span>}
       </Popover.Trigger>
       <Popover.Portal container={container}>
-        <Popover.Positioner className="nd-data-layer" align="start" sideOffset={6} collisionPadding={8}>
-          <Popover.Popup className="nd-data-float nd-data-popup" aria-label={label}>
+        <Popover.Positioner className="nd-data-layer nd" align="start" sideOffset={6} collisionPadding={8}>
+          <Popover.Popup className="nd-data-float nd-data-popup nd" aria-label={label}>
             {children}
           </Popover.Popup>
         </Popover.Positioner>

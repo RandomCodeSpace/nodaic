@@ -375,15 +375,15 @@ const TableView = withRef(function DataTable<Row>(
 
   return (
     <div className={cx('nd-data-table', className)}>
-      <div className="nd-data-tools">
-        <div id={`${id}caption`} className={showCaption ? 'nd-data-caption' : 'nd-hidden'}>
+      <div className="nd-data-tools nd">
+        <div id={`${id}caption`} className={showCaption ? 'nd-data-caption nd' : 'nd-hidden nd'}>
           {caption}
         </div>
         {searchable ? (
           <SearchInput
             label={text.search}
             placeholder={text.search}
-            className="nd-data-search"
+            className="nd-data-search nd"
             value={search}
             onChange={(event) => {
               setSearch(event.currentTarget.value);
@@ -426,17 +426,17 @@ const TableView = withRef(function DataTable<Row>(
       </div>
       {error ? (
         <Note tone="danger" role="alert">
-          <div className="nd-data-error-line">
+          <div className="nd-data-error-line nd">
             <div>{error}</div>
             {onRetry ? <Button onClick={onRetry}>{text.retry}</Button> : null}
           </div>
         </Note>
       ) : null}
-      <div className="nd-data-box" hidden={failed}>
-        {loading ? <Progress label={text.loading} className="nd-data-progress" /> : null}
+      <div className="nd-data-box nd" hidden={failed}>
+        {loading ? <Progress label={text.loading} className="nd-data-progress nd" /> : null}
         <div
           ref={scroller}
-          className="nd-table"
+          className="nd-table nd"
           data-long={!paged || undefined}
           {...(paged ? {} : { role: 'region', 'aria-labelledby': `${id}caption`, tabIndex: 0 })}
         >
@@ -451,8 +451,8 @@ const TableView = withRef(function DataTable<Row>(
             aria-rowcount={count + 1}
           >
             <colgroup>
-              {selectable ? <col className="nd-data-control" /> : null}
-              {openable ? <col className="nd-data-control" data-opens data-fold={fold} /> : null}
+              {selectable ? <col className="nd-data-control nd" /> : null}
+              {openable ? <col className="nd-data-control nd" data-opens data-fold={fold} /> : null}
               {shown.map((column) => (
                 <col
                   key={column.key}
@@ -467,7 +467,7 @@ const TableView = withRef(function DataTable<Row>(
             <thead>
               <tr aria-rowindex={1}>
                 {selectable ? (
-                  <th scope="col" className="nd-data-control">
+                  <th scope="col" className="nd-data-control nd">
                     <Checkbox
                       aria-label={selectText}
                       title={selectText}
@@ -483,8 +483,8 @@ const TableView = withRef(function DataTable<Row>(
                   </th>
                 ) : null}
                 {openable ? (
-                  <th scope="col" className="nd-data-control" data-fold={fold}>
-                    <span className="nd-hidden">{text.details}</span>
+                  <th scope="col" className="nd-data-control nd" data-fold={fold}>
+                    <span className="nd-hidden nd">{text.details}</span>
                   </th>
                 ) : null}
                 {shown.map((column, index) => (
@@ -506,8 +506,8 @@ const TableView = withRef(function DataTable<Row>(
                   />
                 ))}
                 {actions ? (
-                  <th scope="col" className="nd-data-actions">
-                    <span className="nd-hidden">{text.actions}</span>
+                  <th scope="col" className="nd-data-actions nd">
+                    <span className="nd-hidden nd">{text.actions}</span>
                   </th>
                 ) : null}
               </tr>
@@ -533,7 +533,7 @@ const TableView = withRef(function DataTable<Row>(
               {noRows && loading ? <Bones columns={Math.min(span, visible)} /> : null}
               {noRows && !loading ? (
                 <tr>
-                  <td colSpan={Math.min(span, visible)} className="nd-table-empty">
+                  <td colSpan={Math.min(span, visible)} className="nd-table-empty nd">
                     {(server ? narrowed : rows.length > 0) ? text.noMatch : (empty ?? text.empty)}
                   </td>
                 </tr>
@@ -542,16 +542,16 @@ const TableView = withRef(function DataTable<Row>(
           </table>
         </div>
       </div>
-      <div className="nd-data-foot" hidden={failed}>
+      <div className="nd-data-foot nd" hidden={failed}>
         <output>
           {loading && rows.length === 0 ? text.loading : text.rows(number.format(count), all)}
           {selected.length > 0 ? (
-            <span className="nd-data-selected">
-              <span className="nd-hidden">. </span>
+            <span className="nd-data-selected nd">
+              <span className="nd-hidden nd">. </span>
               {text.selected(number.format(selected.length))}
             </span>
           ) : null}
-          {sortText ? <span className="nd-hidden">. {text.sorted(sortText)}</span> : null}
+          {sortText ? <span className="nd-hidden nd">. {text.sorted(sortText)}</span> : null}
         </output>
         {narrowed ? (
           <Button

@@ -173,7 +173,7 @@ function Months(props: MonthsProps): ReactElement {
   const words = useMemo(() => wordsFor(locale, text), [locale, text]);
 
   // Without a value, the server does not know the month.
-  if (!month) return <div className="nd-calendar-room" />;
+  if (!month) return <div className="nd-calendar-room nd" />;
   return (
     <div ref={readDirection}>
       <DayPicker
@@ -252,7 +252,7 @@ function MonthButton({
 }
 
 function Arrow({ orientation }: { orientation?: 'up' | 'down' | 'left' | 'right' }): ReactElement {
-  return <ChevronRightIcon className={orientation === 'left' ? 'nd-calendar-left' : ''} />;
+  return <ChevronRightIcon className={orientation === 'left' ? 'nd-calendar-left nd' : ''} />;
 }
 
 const components = { PreviousMonthButton: MonthButton, NextMonthButton: MonthButton, Chevron: Arrow };

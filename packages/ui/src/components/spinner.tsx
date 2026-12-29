@@ -32,9 +32,9 @@ export const Spinner = withRef(function Spinner(
     >
       {dots ? (
         <>
-          <span className="nd-spinner-dot" />
-          <span className="nd-spinner-dot" />
-          <span className="nd-spinner-dot" />
+          <span className="nd-spinner-dot nd" />
+          <span className="nd-spinner-dot nd" />
+          <span className="nd-spinner-dot nd" />
         </>
       ) : null}
     </span>

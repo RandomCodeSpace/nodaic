@@ -50,7 +50,7 @@ export function ColumnHead<Row>(props: ColumnHeadProps<Row>): ReactElement {
       {sortable ? (
         <button
           type="button"
-          className="nd-data-sort"
+          className="nd-data-sort nd"
           aria-label={column.name}
           onKeyDown={(event) => {
             shift.current = event.shiftKey;
@@ -60,18 +60,18 @@ export function ColumnHead<Row>(props: ColumnHeadProps<Row>): ReactElement {
             press(event.shiftKey || (event.detail === 0 && shift.current));
           }}
         >
-          <span id={id} className="nd-data-name">
+          <span id={id} className="nd-data-name nd">
             {column.header}
           </span>
           {direction ? (
-            <span className="nd-data-direction" aria-hidden="true">
+            <span className="nd-data-direction nd" aria-hidden="true">
               {direction === 'ascending' ? <UpIcon /> : <DownIcon />}
               {sort.length > 1 ? new Intl.NumberFormat(locale).format(place + 1) : null}
             </span>
           ) : null}
         </button>
       ) : (
-        <span id={id} className="nd-data-name">
+        <span id={id} className="nd-data-name nd">
           {column.header}
         </span>
       )}
@@ -103,7 +103,7 @@ function Handle({ label, name, onResize }: HandleProps): ReactElement {
       aria-valuenow={0}
       aria-valuemin={0}
       aria-valuemax={10_000}
-      className="nd-data-handle"
+      className="nd-data-handle nd"
       onPointerDown={(event) => {
         event.currentTarget.setPointerCapture(event.pointerId);
         last.current = event.clientX;

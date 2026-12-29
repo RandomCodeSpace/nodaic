@@ -163,14 +163,14 @@ export const CommandPalette = withRef(function CommandPalette<Label extends stri
         aria-label={words.searchCommands}
         placeholder={words.search}
         autoComplete="off"
-        className="nd-input"
+        className="nd-input nd"
         value={query}
         onChange={(event) => setQuery(event.target.value)}
       />
       <ChoiceList
         field={input}
         label={words.commands}
-        className="nd-commands"
+        className="nd-commands nd"
         options={choices}
         empty={
           loaded === undefined

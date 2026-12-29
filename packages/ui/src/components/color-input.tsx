@@ -61,9 +61,9 @@ export const ColorInput = withRef(function ColorInput(
   return (
     <div className={cx('nd-color', className)}>
       <Frame>
-        <span className="nd-color-well" data-empty={!known || undefined}>
+        <span className="nd-color-well nd" data-empty={!known || undefined}>
           <input
-            className="nd-part"
+            className="nd-part nd"
             type="color"
             aria-label={words.openColorPicker}
             title={words.openColorPicker}
@@ -88,7 +88,7 @@ export const ColorInput = withRef(function ColorInput(
           value={draft ?? current}
           disabled={disabled}
           readOnly={readOnly}
-          className="nd-input"
+          className="nd-input nd"
           onChange={(event) => {
             onChange?.(event);
             const text = event.currentTarget.value;
@@ -110,12 +110,12 @@ export const ColorInput = withRef(function ColorInput(
         />
       </Frame>
       {options?.length ? (
-        <div className="nd-swatches">
+        <div className="nd-swatches nd">
           {options.map((option) => (
             <button
               key={option.value}
               type="button"
-              className="nd-swatch"
+              className="nd-swatch nd"
               title={option.label}
               aria-label={option.label}
               aria-pressed={option.value.toLowerCase() === current.toLowerCase()}
@@ -125,7 +125,7 @@ export const ColorInput = withRef(function ColorInput(
               }}
             >
               {/* The color is an SVG attribute. A strict content policy blocks a style attribute. */}
-              <svg className="nd-part" width="100%" height="100%" aria-hidden="true" focusable="false">
+              <svg className="nd-part nd" width="100%" height="100%" aria-hidden="true" focusable="false">
                 <rect width="100%" height="100%" fill={option.value} />
               </svg>
             </button>

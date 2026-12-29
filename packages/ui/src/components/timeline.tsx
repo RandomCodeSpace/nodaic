@@ -31,13 +31,13 @@ export const TimelineItem = withRef(function TimelineItem<Heading extends ReactN
   return (
     <li {...rest} ref={ref} className={cx('nd-timeline-item', className)}>
       <span
-        className="nd-timeline-stop"
+        className="nd-timeline-stop nd"
         data-tone={toneOf(tone, 'neutral') === 'neutral' ? undefined : tone}
         aria-hidden="true"
       />
-      <div className="nd-timeline-title">{title}</div>
-      {time === undefined ? null : <div className="nd-timeline-time">{time}</div>}
-      {children === undefined ? null : <div className="nd-timeline-text">{children}</div>}
+      <div className="nd-timeline-title nd">{title}</div>
+      {time === undefined ? null : <div className="nd-timeline-time nd">{time}</div>}
+      {children === undefined ? null : <div className="nd-timeline-text nd">{children}</div>}
     </li>
   );
 });

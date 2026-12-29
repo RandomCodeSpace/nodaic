@@ -24,15 +24,15 @@ export function cutName(path: string): { folder: string; start: string; end: str
 /** The name of a file in one line of a component. Without room, its folder goes away, and then the middle of the name. */
 export function FileName({ path }: FileNameProps): ReactElement {
   const { folder, start, end } = cutName(path);
-  if (folder === '' && end === '') return <span className="nd-cut-name-only">{path}</span>;
+  if (folder === '' && end === '') return <span className="nd-cut-name-only nd">{path}</span>;
   return (
     <>
       {/* A screen reader and a copy would take the parts as different words. */}
-      <span className="nd-hidden">{path}</span>
-      <span className="nd-cut-name" data-long={path.length > 12 ? '' : undefined} aria-hidden="true">
-        {folder === '' ? null : <span className="nd-cut-name-folder">{folder}</span>}
-        <span className="nd-cut-name-start">{start}</span>
-        {end === '' ? null : <span className="nd-cut-name-end">{end}</span>}
+      <span className="nd-hidden nd">{path}</span>
+      <span className="nd-cut-name nd" data-long={path.length > 12 ? '' : undefined} aria-hidden="true">
+        {folder === '' ? null : <span className="nd-cut-name-folder nd">{folder}</span>}
+        <span className="nd-cut-name-start nd">{start}</span>
+        {end === '' ? null : <span className="nd-cut-name-end nd">{end}</span>}
       </span>
     </>
   );

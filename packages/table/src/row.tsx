@@ -58,7 +58,7 @@ function DataRowView<Row>(props: DataRowProps<Row>): ReactElement {
       data-open={open || undefined}
     >
       {selectable ? (
-        <td className="nd-data-control">
+        <td className="nd-data-control nd">
           <Checkbox
             aria-label={text.selectRow(name)}
             checked={selected}
@@ -69,11 +69,11 @@ function DataRowView<Row>(props: DataRowProps<Row>): ReactElement {
         </td>
       ) : null}
       {openable ? (
-        <td className="nd-data-control" data-fold={fold}>
+        <td className="nd-data-control nd" data-fold={fold}>
           <IconButton
             label={text.openRow(name)}
             aria-expanded={open}
-            className="nd-data-open"
+            className="nd-data-open nd"
             onClick={() => {
               parts.onOpen(id);
             }}
@@ -98,7 +98,7 @@ function DataRowView<Row>(props: DataRowProps<Row>): ReactElement {
         );
       })}
       {actions ? (
-        <td className="nd-data-actions">
+        <td className="nd-data-actions nd">
           <Actions row={id} actions={actions(row)} label={text.rowActions(name)} onMenu={parts.onMenu} />
         </td>
       ) : null}
@@ -123,8 +123,8 @@ function Actions({ row, actions, label, onMenu }: ActionsProps): ReactElement {
   const others = actions.filter((action) => !action.icon);
   if (actions.length === 0) return <></>;
   return (
-    <div className="nd-data-buttons">
-      <div ref={quick} className="nd-data-quick">
+    <div className="nd-data-buttons nd">
+      <div ref={quick} className="nd-data-quick nd">
         {actions.map((action) =>
           action.icon ? (
             <IconButton
@@ -142,7 +142,7 @@ function Actions({ row, actions, label, onMenu }: ActionsProps): ReactElement {
       <IconButton
         label={label}
         aria-haspopup="menu"
-        className={others.length === 0 ? 'nd-data-only-menu' : ''}
+        className={others.length === 0 ? 'nd-data-only-menu nd' : ''}
         onClick={(event) => {
           const narrow = quick.current?.getClientRects().length === 0;
           onMenu({
@@ -170,9 +170,9 @@ interface DetailRowProps<Row> extends PlaceProps {
 export function DetailRow<Row>({ parts, row, span, index, measure }: DetailRowProps<Row>): ReactElement {
   const hidden = parts.columns.filter((column) => parts.away.has(column.key));
   return (
-    <tr ref={measure} data-index={index} className="nd-data-detail">
+    <tr ref={measure} data-index={index} className="nd-data-detail nd">
       <td colSpan={span}>
-        <div className="nd-data-more nd-flow">
+        <div className="nd-data-more nd-flow nd">
           {hidden.length > 0 ? (
             <dl>
               {hidden.map((column) => (
@@ -195,7 +195,7 @@ export function Bones({ columns }: { columns: number }): ReactElement {
   return (
     <>
       {[62, 48, 74, 55, 68].map((width) => (
-        <tr key={width} aria-hidden="true" className="nd-data-bone">
+        <tr key={width} aria-hidden="true" className="nd-data-bone nd">
           {/* oxlint-disable-next-line jsx-a11y/control-has-associated-label -- a screen reader does not see it */}
           <td colSpan={columns}>
             <svg width="100%" height="10" focusable="false">

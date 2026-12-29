@@ -23,7 +23,7 @@ export const MenuPopup = withRef(function MenuPopup(
   return (
     <BaseMenu.Portal container={usePortalContainer()}>
       <BaseMenu.Positioner
-        className="nd-positioner"
+        className="nd-positioner nd"
         positionMethod="fixed"
         dir={direction}
         collisionPadding={8}

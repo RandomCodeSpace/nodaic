@@ -51,23 +51,23 @@ export const Prompts = withRef(function Prompts<Value extends string = string>(
     >
       {title ? (
         // It is not a heading, so that it fits below a title of each level.
-        <p id={id} className="nd-prompts-title">
+        <p id={id} className="nd-prompts-title nd">
           {title}
         </p>
       ) : null}
-      <ul className="nd-prompts-list">
+      <ul className="nd-prompts-list nd">
         {options.map((option) => (
-          <li key={option.value} className="nd-prompts-item">
+          <li key={option.value} className="nd-prompts-item nd">
             <button
               type="button"
-              className="nd-prompt"
+              className="nd-prompt nd"
               disabled={disabled}
               onClick={() => onSelect?.(option.value)}
             >
               {option.icon}
-              <span className="nd-prompt-text">
-                <span className="nd-prompt-label">{option.label}</span>
-                {option.detail ? <span className="nd-prompt-detail">{option.detail}</span> : null}
+              <span className="nd-prompt-text nd">
+                <span className="nd-prompt-label nd">{option.label}</span>
+                {option.detail ? <span className="nd-prompt-detail nd">{option.detail}</span> : null}
               </span>
             </button>
           </li>

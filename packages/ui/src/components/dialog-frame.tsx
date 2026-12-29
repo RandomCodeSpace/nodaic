@@ -47,8 +47,8 @@ function Body({ children }: { children: ReactNode }): ReactElement {
     return () => observer.disconnect();
   }, []);
   return (
-    <div ref={outer} className="nd-modal-body">
-      <div className="nd-part" ref={inner}>
+    <div ref={outer} className="nd-modal-body nd">
+      <div className="nd-part nd" ref={inner}>
         {children}
       </div>
     </div>
@@ -80,7 +80,7 @@ export const DialogFrame = withRef(function DialogFrame<Heading extends ReactNod
     <BaseDialog.Root {...rootOf({ open, defaultOpen, onOpenChange, onClosed }, read)}>
       {trigger ? <BaseDialog.Trigger ref={read} render={trigger} /> : null}
       <BaseDialog.Portal container={usePortalContainer()}>
-        <BaseDialog.Backdrop className="nd-backdrop" />
+        <BaseDialog.Backdrop className="nd-backdrop nd" />
         <BaseDialog.Popup
           dir={direction}
           {...rest}
@@ -89,16 +89,16 @@ export const DialogFrame = withRef(function DialogFrame<Heading extends ReactNod
           finalFocus={focusOf(finalFocus)}
           className={cx('nd-modal', className)}
         >
-          <BaseDialog.Title className="nd-modal-title">{title}</BaseDialog.Title>
+          <BaseDialog.Title className="nd-modal-title nd">{title}</BaseDialog.Title>
           {description ? (
-            <BaseDialog.Description className="nd-modal-description">{description}</BaseDialog.Description>
+            <BaseDialog.Description className="nd-modal-description nd">{description}</BaseDialog.Description>
           ) : null}
           {children ? <Body>{children}</Body> : null}
-          {actions ? <div className="nd-modal-actions">{actions}</div> : null}
+          {actions ? <div className="nd-modal-actions nd">{actions}</div> : null}
           {/* It is last, so that the focus starts in the content. */}
           <BaseDialog.Close
             render={
-              <IconButton label={words.close} className="nd-modal-close">
+              <IconButton label={words.close} className="nd-modal-close nd">
                 <CloseIcon />
               </IconButton>
             }

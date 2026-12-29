@@ -87,9 +87,9 @@ function RangeFilter<Row>({ column, value, onChange, text }: ControlProps<Row>):
     onChange(next.from === undefined && next.to === undefined ? undefined : next);
   };
   return (
-    <fieldset className="nd-data-filter">
-      <legend className="nd-field-label">{nameOf(column)}</legend>
-      <div className="nd-data-range">
+    <fieldset className="nd-data-filter nd">
+      <legend className="nd-field-label nd">{nameOf(column)}</legend>
+      <div className="nd-data-range nd">
         {(['from', 'to'] as const).map((end) => (
           <TextInput
             key={end}
@@ -136,9 +136,9 @@ function ChoiceFilter<Row>(props: ControlProps<Row>): ReactElement {
   const chosen = value !== undefined && isList(value) ? value : [];
   const has = (item: CellValue): boolean => chosen.some((other) => present(other) === present(item));
   return (
-    <fieldset className="nd-data-filter">
-      <legend className="nd-field-label">{nameOf(column)}</legend>
-      <div className="nd-part">
+    <fieldset className="nd-data-filter nd">
+      <legend className="nd-field-label nd">{nameOf(column)}</legend>
+      <div className="nd-part nd">
         {choices.map(({ value: item, label, count }) => (
           <Checkbox
             key={`${typeof item} ${String(item)}`}

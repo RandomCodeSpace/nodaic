@@ -228,7 +228,7 @@ export const Diff = withRef(function Diff<Path extends string>(
       data-size={small ? 'small' : undefined}
       data-scroll={scroll === 'box' && !small ? 'box' : undefined}
     >
-      <div className="nd-diff-head">
+      <div className="nd-diff-head nd">
         <Tag tone={tones[kind]}>
           {
             {
@@ -239,13 +239,13 @@ export const Diff = withRef(function Diff<Path extends string>(
             }[kind]
           }
         </Tag>
-        <span className="nd-diff-path" translate="no">
-          <span className="nd-diff-names" dir="ltr">
+        <span className="nd-diff-path nd" translate="no">
+          <span className="nd-diff-names nd" dir="ltr">
             {oldPath && oldPath !== path ? (
               <>
-                <span className="nd-diff-from">{oldPath}</span>
+                <span className="nd-diff-from nd">{oldPath}</span>
                 {/* An icon, because `→` is in a font file of its own, and the line would move when it comes. */}
-                <span className="nd-diff-to">
+                <span className="nd-diff-to nd">
                   <ArrowRightIcon />
                 </span>
               </>
@@ -255,10 +255,10 @@ export const Diff = withRef(function Diff<Path extends string>(
         </span>
         {counted ? <DiffCount added={added ?? sum} removed={removed ?? minus} /> : null}
         {now === 'loading' ? <Spinner label={words.loading} /> : null}
-        {aside ? <span className="nd-diff-aside">{aside}</span> : null}
+        {aside ? <span className="nd-diff-aside nd">{aside}</span> : null}
       </div>
       {now === 'failed' ? (
-        <Note tone="danger" role="alert" className="nd-diff-note">
+        <Note tone="danger" role="alert" className="nd-diff-note nd">
           {message || words.diffFailed}{' '}
           {onRetry ? (
             <Button variant="link" onClick={onRetry}>
@@ -268,13 +268,13 @@ export const Diff = withRef(function Diff<Path extends string>(
         </Note>
       ) : null}
       {now === 'cut' ? (
-        <Note tone="warning" className="nd-diff-note">
+        <Note tone="warning" className="nd-diff-note nd">
           {message || words.diffCut}
         </Note>
       ) : null}
-      {now === 'loading' && !given ? <Skeleton lines={8} className="nd-diff-wait" /> : null}
+      {now === 'loading' && !given ? <Skeleton lines={8} className="nd-diff-wait nd" /> : null}
       {textless || (given?.length === 0 && now === 'ready') ? (
-        <p className="nd-diff-empty">
+        <p className="nd-diff-empty nd">
           {message ||
             (now === 'binary'
               ? words.diffBinary
@@ -521,7 +521,7 @@ function View(props: ViewProps): ReactElement {
   return (
     <>
       {above.length > 0 ? (
-        <div ref={lost} className="nd-diff-lost">
+        <div ref={lost} className="nd-diff-lost nd">
           {above.map(({ draft, comment }) =>
             draft ? (
               <LostDraft
@@ -547,7 +547,7 @@ function View(props: ViewProps): ReactElement {
         // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- the press and the keys come from the button of a line
         <div
           ref={view}
-          className="nd-diff-view"
+          className="nd-diff-view nd"
           role="table"
           aria-label={words.diffTable}
           // The keyboard scrolls the box. In the page, only a script gives it the focus.
@@ -583,18 +583,18 @@ function View(props: ViewProps): ReactElement {
             event.preventDefault();
           }}
         >
-          <div role="rowgroup" className="nd-diff-columns">
-            <div role="row" className="nd-part">
-              <span role="columnheader" className="nd-part">
+          <div role="rowgroup" className="nd-diff-columns nd">
+            <div role="row" className="nd-part nd">
+              <span role="columnheader" className="nd-part nd">
                 {words.diffOldLine}
               </span>
-              <span role="columnheader" className="nd-part">
+              <span role="columnheader" className="nd-part nd">
                 {words.diffNewLine}
               </span>
-              <span role="columnheader" className="nd-part">
+              <span role="columnheader" className="nd-part nd">
                 {words.diffChange}
               </span>
-              <span role="columnheader" className="nd-part">
+              <span role="columnheader" className="nd-part nd">
                 {words.diffText}
               </span>
             </div>
@@ -620,7 +620,7 @@ function View(props: ViewProps): ReactElement {
       {!lines.complete ? (
         <Button
           size="small"
-          className="nd-diff-all"
+          className="nd-diff-all nd"
           onClick={() => {
             view.current?.focus({ preventScroll: true });
             setAll(true);
@@ -629,7 +629,7 @@ function View(props: ViewProps): ReactElement {
           {words.showAllLines(lines.total)}
         </Button>
       ) : cut ? (
-        <p className="nd-diff-empty">{words.diffCutEnd}</p>
+        <p className="nd-diff-empty nd">{words.diffCutEnd}</p>
       ) : null}
     </>
   );
@@ -877,7 +877,7 @@ const SliceView = memo(function SliceView({
   );
   const bars = parts.filter(({ item }) => item?.kind === 'bar');
   return (
-    <div ref={element} role="rowgroup" className="nd-diff-slice" data-nd-far={drawn ? undefined : ''}>
+    <div ref={element} role="rowgroup" className="nd-diff-slice nd" data-nd-far={drawn ? undefined : ''}>
       {drawn ? (
         parts.map((part, place) => {
           const { item, extra, at } = part;
@@ -885,10 +885,10 @@ const SliceView = memo(function SliceView({
             return (
               <div
                 role="row"
-                className="nd-diff-extra"
+                className="nd-diff-extra nd"
                 key={extra.draft ? `draft ${extra.draft.id}` : extra.comment.id}
               >
-                <div role="cell" aria-colspan={4} className="nd-part" translate="yes">
+                <div role="cell" aria-colspan={4} className="nd-part nd" translate="yes">
                   {extra.draft ? (
                     <DraftBox draft={extra.draft} live={live} placeholder={placeholder} addLabel={addLabel} />
                   ) : (
@@ -915,8 +915,14 @@ const SliceView = memo(function SliceView({
             );
           if (item?.kind === 'no-newline')
             return (
-              <div role="row" className="nd-diff-end" key={at}>
-                <span role="cell" aria-colspan={4} className="nd-diff-remark" translate="yes" data-nd-text="">
+              <div role="row" className="nd-diff-end nd" key={at}>
+                <span
+                  role="cell"
+                  aria-colspan={4}
+                  className="nd-diff-remark nd"
+                  translate="yes"
+                  data-nd-text=""
+                >
                   {texts[place]}
                 </span>
               </div>
@@ -924,8 +930,8 @@ const SliceView = memo(function SliceView({
           return lines?.[at] ?? null;
         })
       ) : (
-        <div role="row" className="nd-part">
-          <pre role="cell" aria-colspan={4} className="nd-diff-text">
+        <div role="row" className="nd-part nd">
+          <pre role="cell" aria-colspan={4} className="nd-diff-text nd">
             {texts.join('\n')}
           </pre>
         </div>
@@ -940,29 +946,29 @@ function rowOf(item: Item, at: number, canComment: boolean, words: Words): React
   const word =
     kind === 'added' ? words.diffAddedLine : kind === 'removed' ? words.diffRemovedLine : undefined;
   return (
-    <div role="row" className="nd-diff-line" data-nd-kind={kind} data-nd-item={at} key={at}>
-      <span role="cell" className="nd-diff-old" data-nd-n={old || undefined} />
+    <div role="row" className="nd-diff-line nd" data-nd-kind={kind} data-nd-item={at} key={at}>
+      <span role="cell" className="nd-diff-old nd" data-nd-n={old || undefined} />
       {canComment ? (
-        <span role="cell" className="nd-diff-new">
+        <span role="cell" className="nd-diff-new nd">
           <button
             type="button"
             tabIndex={-1}
-            className="nd-diff-add"
+            className="nd-diff-add nd"
             aria-label={fresh ? words.commentOnLine(fresh) : words.commentOnRemovedLine(old)}
             data-nd-n={fresh || undefined}
           />
         </span>
       ) : (
-        <span role="cell" className="nd-diff-new" data-nd-n={fresh || undefined} />
+        <span role="cell" className="nd-diff-new nd" data-nd-n={fresh || undefined} />
       )}
-      <span role="cell" className="nd-diff-sign" data-nd-word={word} />
-      <span role="cell" className="nd-diff-code" data-nd-text="">
+      <span role="cell" className="nd-diff-sign nd" data-nd-word={word} />
+      <span role="cell" className="nd-diff-code nd" data-nd-text="">
         {other === undefined
           ? text
           : changedParts(text, other).map(([part, changed], place) =>
               changed ? (
                 // oxlint-disable-next-line react/no-array-index-key -- a part has only its place
-                <span className="nd-diff-word" key={place}>
+                <span className="nd-diff-word nd" key={place}>
                   {part}
                 </span>
               ) : (
@@ -986,14 +992,14 @@ function Bar({
   const words = useDiffWords();
   const [range, ...facts] = barTexts(item, words);
   return (
-    <div role="row" className="nd-diff-bar">
-      <div role="cell" aria-colspan={4} className="nd-diff-hunk" translate="yes">
-        <span className="nd-diff-range" data-nd-text="">
-          <strong className="nd-part">{range}</strong>
+    <div role="row" className="nd-diff-bar nd">
+      <div role="cell" aria-colspan={4} className="nd-diff-hunk nd" translate="yes">
+        <span className="nd-diff-range nd" data-nd-text="">
+          <strong className="nd-part nd">{range}</strong>
           {facts.map((fact) => `, ${fact}`).join('')}
         </span>
         {actions.length > 0 ? (
-          <span className="nd-diff-actions">
+          <span className="nd-diff-actions nd">
             {actions.map(({ label, busy = false, offReason }) => {
               const button = (
                 <Button
@@ -1040,13 +1046,13 @@ function CommentBox({
   const words = useDiffWords();
   const name = nameOf(comment, words);
   return (
-    <div className="nd-diff-comment">
+    <div className="nd-diff-comment nd">
       {reason ? <Reason place={comment} reason={reason} /> : null}
-      <p className="nd-diff-said" dir="auto" data-nd-text="">
+      <p className="nd-diff-said nd" dir="auto" data-nd-text="">
         {comment.text}
       </p>
       {removable ? (
-        <span className="nd-diff-tools">
+        <span className="nd-diff-tools nd">
           <IconButton
             size="tiny"
             label={words.removeComment(name)}
@@ -1063,8 +1069,8 @@ function CommentBox({
 function Reason({ place, reason }: { place: DiffPlace; reason: string }): ReactElement {
   const words = useDiffWords();
   return (
-    <p className="nd-diff-reason">
-      <strong className="nd-part">{nameOf(place, words)}:</strong> {reason}
+    <p className="nd-diff-reason nd">
+      <strong className="nd-part nd">{nameOf(place, words)}:</strong> {reason}
     </p>
   );
 }
@@ -1111,12 +1117,12 @@ function LostDraft(props: DraftProps): ReactElement {
       />
     );
   return (
-    <div className="nd-diff-comment" data-nd-tools="2">
+    <div className="nd-diff-comment nd" data-nd-tools="2">
       <Reason place={draft} reason={reason} />
-      <p className="nd-diff-said" dir="auto">
+      <p className="nd-diff-said nd" dir="auto">
         {draft.text}
       </p>
-      <span className="nd-diff-tools">
+      <span className="nd-diff-tools nd">
         <IconButton
           ref={edit}
           size="tiny"
@@ -1156,7 +1162,7 @@ function DraftBox({
   return (
     // oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- the keys come from the field and its buttons
     <div
-      className="nd-diff-comment"
+      className="nd-diff-comment nd"
       data-nd-draft={draft.id}
       onKeyDown={(event) => {
         if (event.nativeEvent.isComposing) return;
@@ -1180,7 +1186,7 @@ function DraftBox({
         value={draft.text}
         onChange={(event) => change(live, draft, event.target.value)}
       />
-      <div className="nd-diff-send">
+      <div className="nd-diff-send nd">
         <Button size="small" variant="quiet" onClick={close}>
           {onDone ? words.done : words.cancel}
         </Button>

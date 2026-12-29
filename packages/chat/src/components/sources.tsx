@@ -28,24 +28,24 @@ export const Sources = withRef(function Sources(
   const words = useChatWords();
   return (
     <div {...rest} ref={ref} id={id} className={cx('nd-chat', className)}>
-      <ol className="nd-sources-list" aria-label={title ?? words.sources}>
+      <ol className="nd-sources-list nd" aria-label={title ?? words.sources}>
         {sources.map((source, index) => {
           const number = index + 1;
           const href = safeHref(source.href);
           const content: ReactNode = (
             <>
-              <span className="nd-source-number">{number}</span>
-              <span className="nd-source-title">{source.title}</span>
-              {source.detail ? <span className="nd-source-detail">{source.detail}</span> : null}
+              <span className="nd-source-number nd">{number}</span>
+              <span className="nd-source-title nd">{source.title}</span>
+              {source.detail ? <span className="nd-source-detail nd">{source.detail}</span> : null}
             </>
           );
           return (
             // The place in the list is the number of a source, so it is also its key.
-            <li key={number} id={id ? `${id}-${String(number)}` : undefined} className="nd-sources-item">
+            <li key={number} id={id ? `${id}-${String(number)}` : undefined} className="nd-sources-item nd">
               {href === undefined ? (
-                <span className="nd-source">{content}</span>
+                <span className="nd-source nd">{content}</span>
               ) : (
-                <a className="nd-source" href={href} rel="noreferrer">
+                <a className="nd-source nd" href={href} rel="noreferrer">
                   {content}
                 </a>
               )}
