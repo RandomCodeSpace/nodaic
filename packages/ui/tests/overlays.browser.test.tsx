@@ -679,6 +679,49 @@ describe('Tooltip', () => {
     await expect.element(tip).not.toBeInTheDocument();
   });
 
+  test('does not say the name of the control a second time', async () => {
+    await render(
+      <Tooltip text="Close">
+        <IconButton label="Close">
+          <CloseIcon />
+        </IconButton>
+      </Tooltip>,
+    );
+    await userEvent.tab();
+    await expect.element(tip).toHaveTextContent('Close');
+    await expect.element(page.getByRole('button')).not.toHaveAttribute('aria-describedby');
+  });
+
+  test('Escape closes only a tooltip that a press opened, and not the dialog', async () => {
+    onlyOwnPointer();
+    await render(
+      <Dialog defaultOpen title="Settings">
+        <Tooltip openOnPress text="It is deleted each night">
+          <Button>About</Button>
+        </Tooltip>
+      </Dialog>,
+    );
+    await page.getByRole('button', { name: 'About' }).click();
+    await expect.element(tip).toBeVisible();
+    await userEvent.keyboard('{Escape}');
+    await expect.element(tip).not.toBeInTheDocument();
+    await expect.element(page.getByRole('dialog')).toBeVisible();
+    await userEvent.keyboard('{Escape}');
+    await expect.element(page.getByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  test('a press goes through a tooltip that the focus opened', async () => {
+    onlyOwnPointer();
+    await render(two());
+    await userEvent.tab();
+    await expect.element(tip).toBeVisible();
+    expect(getComputedStyle(tip.element()).pointerEvents).toBe('none');
+    await userEvent.keyboard('{Escape}');
+    point(page.getByRole('button', { name: 'One' }).element(), 'pointerover', 130, 130);
+    await expect.element(tip).toBeVisible();
+    expect(getComputedStyle(tip.element()).pointerEvents).toBe('auto');
+  });
+
   test('works on the trigger of a menu, without the title of the browser', async () => {
     await render(
       <Menu

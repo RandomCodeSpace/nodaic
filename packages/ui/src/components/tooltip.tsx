@@ -21,7 +21,7 @@ import type { NativeProps } from './native-props.ts';
 import { oneOf } from './one-of.ts';
 import { usePortalContainer } from './theme.tsx';
 import { TooltipTriggerContext } from './tooltip-context.ts';
-import { addTip, tipAttribute } from './tooltip-control.ts';
+import { addTip, tipAttribute, type Opener } from './tooltip-control.ts';
 import { useJoinedRef } from './use-joined-ref.ts';
 import { withRef } from './with-ref.ts';
 
@@ -59,9 +59,15 @@ export const Tooltip = withRef(function Tooltip<Hint extends ReactNode>(
 ): ReactElement {
   const id = useId();
   const delay = useContext(DelayContext);
-  const [element, setElement] = useState<Element | null>(null);
-  useEffect(() => addTip(id, { delay, press: openOnPress, show: setElement }), [id, delay, openOnPress]);
-  const own = { [tipAttribute]: id, ...(element ? { 'aria-describedby': `${id}tip` } : undefined) };
+  const [open, setOpen] = useState<{ element: Element; by: Opener } | null>(null);
+  useEffect(
+    () =>
+      addTip(id, { delay, press: openOnPress, show: (element, by) => setOpen(element && { element, by }) }),
+    [id, delay, openOnPress],
+  );
+  // A screen reader says the name already.
+  const describes = open !== null && !(typeof text === 'string' && text.trim() === nameOf(open.element));
+  const own = { [tipAttribute]: id, ...(describes ? { 'aria-describedby': `${id}tip` } : undefined) };
   // Something around the tooltip, such as the trigger of a menu, can give more to the control.
   let more = ref !== null;
   for (const _ in rest) more = true;
@@ -74,10 +80,14 @@ export const Tooltip = withRef(function Tooltip<Hint extends ReactNode>(
       ) : (
         cloneElement(children, own)
       )}
-      {element && <Popup id={`${id}tip`} side={side} text={text} control={element} />}
+      {open && <Popup id={`${id}tip`} side={side} text={text} control={open.element} by={open.by} />}
     </TooltipTriggerContext.Provider>
   );
 });
+
+function nameOf(element: Element): string {
+  return (element.getAttribute('aria-label') ?? element.textContent).trim();
+}
 
 type Values = Record<string, unknown>;
 
@@ -130,9 +140,10 @@ interface PopupProps {
   side: Side;
   text: ReactNode;
   control: Element;
+  by: Opener;
 }
 
-function Popup({ id, side, text, control }: PopupProps): ReactElement {
+function Popup({ id, side, text, control, by }: PopupProps): ReactElement {
   const box = useRef<HTMLDivElement>(null);
   const container = usePortalContainer() ?? document.body;
   useLayoutEffect(() => {
@@ -142,7 +153,7 @@ function Popup({ id, side, text, control }: PopupProps): ReactElement {
     place(element, control, oneOf(side, ['top', 'bottom', 'left', 'right'], 'top'));
   });
   return createPortal(
-    <div ref={box} className="nd-positioner nd-tooltip-place">
+    <div ref={box} className="nd-positioner nd-tooltip-place" data-by={by}>
       <div id={id} role="tooltip" className="nd-popup nd-tooltip">
         {text}
       </div>

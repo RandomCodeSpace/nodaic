@@ -263,6 +263,20 @@ export const together = [
   <ui.Button key="" variant="link" size="tiny">
     Show all
   </ui.Button>,
+  <ui.Button key="" variant="primary" tone="danger">
+    Delete all
+  </ui.Button>,
+  <ui.IconButton key="" label="More" tone="neutral">
+    x
+  </ui.IconButton>,
+  // @ts-expect-error -- a main button is only red, for a loss
+  <ui.Button key="" variant="primary" tone="success">
+    Save
+  </ui.Button>,
+  // @ts-expect-error -- a button with a fill has no tone
+  <ui.Button key="" tone="danger">
+    Stop
+  </ui.Button>,
   // @ts-expect-error -- only a button with a text can stand in a sentence
   <ui.IconButton key="" label="Close" variant="link">
     x

@@ -23,7 +23,8 @@ Set `dot` when the number is not important.
 ## Say what the number means
 
 `label` is necessary. A screen reader says it in place of the number, so put the number in the label. If
-the count is on an icon button, put the label of the count in the label of the button too.
+the name of a button says the number already, set `label={false}`: `<Count count={7} label={false}>` around an icon button with
+the label "Inbox, 7".
 
 ## Properties
 

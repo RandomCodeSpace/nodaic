@@ -5,39 +5,36 @@ import {
   type ComponentProps,
   type ForwardedRef,
   type ReactElement,
-  type ReactNode,
   type SyntheticEvent,
 } from 'react';
-import type { Name } from './closed-types.ts';
 import { cx } from './cx.ts';
 import { oneOf } from './one-of.ts';
+import { tones, type Tone } from './tone.ts';
+import type {
+  ButtonBase,
+  ButtonLook,
+  ButtonVariant,
+  IconButtonBase,
+  IconToned,
+  Toned,
+} from './button-types.ts';
 import { TooltipTriggerContext } from './tooltip-context.ts';
 import { useStarted } from './use-started.ts';
 import { withRef } from './with-ref.ts';
 import type { NativeProps } from './native-props.ts';
 
-export type ButtonVariant = 'primary' | 'secondary' | 'quiet' | 'danger' | 'link';
-export type ButtonSize = 'medium' | 'small' | 'tiny';
+export type { ButtonSize, ButtonVariant } from './button-types.ts';
 
-interface ButtonLook {
-  /**
-   * Use one `primary` button for each view. `danger` is for the button that causes a loss. `link` is for a button in a
-   * sentence.
-   */
-  variant?: ButtonVariant;
-  /** `tiny` is for a row of a list. It reacts to a press in a larger area than it shows. */
-  size?: ButtonSize;
-}
-
-export interface ButtonProps extends Omit<NativeProps<'button'>, 'formAction'>, ButtonLook {
-  /** An address. React writes an inline script for a function, and a strict content policy blocks that. */
-  formAction?: string;
-  /** Shows that the action runs. The button keeps its focus and its width, and ignores more presses. */
-  busy?: boolean;
-}
+export type ButtonProps = ButtonBase & Toned;
 
 function ignore(event: SyntheticEvent): void {
   event.preventDefault();
+}
+
+/** The types permit no other tone, but an application can be in JavaScript. */
+function toneFor(variant: ButtonVariant, tone: Tone | undefined): Tone | undefined {
+  if (variant === 'primary') return tone === 'danger' ? tone : undefined;
+  return variant === 'quiet' || variant === 'link' ? tones.find((one) => one === tone) : undefined;
 }
 
 /** A button that is off, but can have the focus. The browser would still send a form or a click. */
@@ -55,7 +52,15 @@ const inactive: Pick<
 };
 
 export const Button = withRef(function Button(
-  { variant = 'secondary', size = 'medium', busy = false, disabled = false, className, ...rest }: ButtonProps,
+  {
+    variant = 'secondary',
+    size = 'medium',
+    tone,
+    busy = false,
+    disabled = false,
+    className,
+    ...rest
+  }: ButtonProps,
   ref: ForwardedRef<HTMLButtonElement>,
 ): ReactElement {
   // In server HTML, only the `disabled` attribute stops a second press.
@@ -76,25 +81,27 @@ export const Button = withRef(function Button(
       aria-disabled={reachable || rest['aria-disabled'] || undefined}
       aria-busy={busy || undefined}
       className={cx('nd-button', className)}
-      data-disabled={off ? '' : undefined}
+      // An application can keep a button in the focus with `aria-disabled` and its own handlers.
+      data-disabled={
+        off || rest['aria-disabled'] === true || rest['aria-disabled'] === 'true' ? '' : undefined
+      }
       data-variant={variant}
+      data-tone={toneFor(variant, tone)}
       data-size={size}
     />
   );
 });
 
-export interface IconButtonProps<Label extends string = string> extends Omit<
-  ButtonProps,
-  'aria-label' | 'children' | 'variant'
-> {
-  variant?: Exclude<ButtonVariant, 'link'>;
-  /** The name of the action. A screen reader says it, and it is the title of the button. */
-  label: Name<Label>;
-  children: ReactNode;
+export type IconButtonProps<Label extends string = string> = IconButtonBase<Label> & IconToned;
+
+/** `Button` looks again if the tone fits. */
+function lookOf(variant: ButtonVariant, tone: Tone | undefined): Toned {
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the types of `IconButton` permit the same pairs
+  return { variant, tone } as Toned;
 }
 
 export const IconButton = withRef(function IconButton<Label extends string>(
-  { label, variant = 'quiet', className, ...rest }: IconButtonProps<Label>,
+  { label, variant = 'quiet', tone, className, ...rest }: IconButtonProps<Label>,
   ref: ForwardedRef<HTMLButtonElement>,
 ): ReactElement {
   // A `Tooltip` shows the name, so the title of the browser would show it a second time.
@@ -103,15 +110,15 @@ export const IconButton = withRef(function IconButton<Label extends string>(
     <Button
       title={tooltip ? undefined : label}
       {...rest}
+      {...lookOf(oneOf(variant, ['quiet', 'primary', 'secondary', 'danger'], 'quiet'), tone)}
       ref={ref}
-      variant={oneOf(variant, ['quiet', 'primary', 'secondary', 'danger'], 'quiet')}
       aria-label={label}
       className={cx('nd-icon-button', className)}
     />
   );
 });
 
-export interface ButtonLinkProps extends NativeProps<'a'>, Omit<ButtonLook, 'variant'> {
+export interface ButtonLinkProps extends NativeProps<'a'>, Omit<ButtonLook, 'variant' | 'tone'> {
   variant?: Exclude<ButtonVariant, 'link'>;
   href: string;
 }

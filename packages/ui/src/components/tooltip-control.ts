@@ -1,13 +1,16 @@
 // One set of listeners for all tooltips of a page. A control has only an attribute and one entry here, because a long
 // list can have thousands of them.
 
+/** What opened it: the pointer over the control, the focus, or a press. */
+export type Opener = 'pointer' | 'focus' | 'press';
+
 export interface Tip {
   /** The time in milliseconds before it opens. */
   delay: number;
   /** A press opens it too. */
   press: boolean;
   /** Shows the tooltip at this element, or closes it with null. */
-  show: (element: Element | null) => void;
+  show: (element: Element | null, by: Opener) => void;
 }
 
 /** The attribute of a control with a tooltip. Its value is the name of the entry. */
@@ -17,7 +20,7 @@ const tips = new Map<string, Tip>();
 const pages = new WeakSet<Document>();
 
 /** What is open, and how: the focus or the pointer holds it. */
-let open: { tip: Tip; element: Element; focus: boolean } | null = null;
+let open: { tip: Tip; element: Element; by: Opener } | null = null;
 let waiting: ReturnType<typeof setTimeout> | undefined;
 let over: Element | null = null;
 /** After a press, a control opens nothing until the pointer leaves it. */
@@ -45,18 +48,18 @@ function tipOf(element: Element | null): Tip | undefined {
   return tips.get(element?.getAttribute(tipAttribute) ?? '');
 }
 
-function show(element: Element, focus: boolean): void {
+function show(element: Element, by: Opener): void {
   const tip = tipOf(element);
   if (!tip || open?.element === element) return;
-  open?.tip.show(null);
-  open = { tip, element, focus };
-  tip.show(element);
+  open?.tip.show(null, by);
+  open = { tip, element, by };
+  tip.show(element, by);
 }
 
 function close(): void {
   clearTimeout(waiting);
   if (!open) return;
-  open.tip.show(null);
+  open.tip.show(null, open.by);
   open = null;
   closed = performance.now();
 }
@@ -81,8 +84,8 @@ function enter(target: EventTarget | null): void {
   else if (control) {
     // The next tooltip opens at once.
     const soon = open !== null || performance.now() - closed < 300;
-    wait(soon ? 0 : (tipOf(control)?.delay ?? 0), () => show(control, false));
-  } else if (open?.focus) clearTimeout(waiting);
+    wait(soon ? 0 : (tipOf(control)?.delay ?? 0), () => show(control, 'pointer'));
+  } else if (open && open.by !== 'pointer') clearTimeout(waiting);
   else wait(100, close);
 }
 
@@ -118,6 +121,20 @@ function listen(page: Document): void {
     if (event.relatedTarget === null && event.pointerType !== 'touch') enter(null);
   });
 
+  // It is on the window, so it comes before a dialog. A person who opened the tooltip closes only the tooltip.
+  page.defaultView?.addEventListener(
+    'keydown',
+    (event) => {
+      if (event.key !== 'Escape' || !open) return;
+      if (open.by === 'press') {
+        event.preventDefault();
+        event.stopPropagation();
+      }
+      close();
+    },
+    true,
+  );
+
   let wasOpen: Element | undefined;
   on('pointerdown', (event) => {
     wasOpen = open?.element;
@@ -130,12 +147,11 @@ function listen(page: Document): void {
   });
   on('click', (event) => {
     const control = controlOf(event.target);
-    if (control && control !== wasOpen && tipOf(control)?.press) show(control, true);
+    if (control && control !== wasOpen && tipOf(control)?.press) show(control, 'press');
   });
 
   on('keydown', (event) => {
     lastInput = performance.now();
-    if (event.key === 'Escape') close();
     // These keys move the focus. The others can close a window that gives the focus back.
     moving = !['Escape', 'Enter', ' '].includes(event.key);
     setTimeout(() => {
@@ -153,9 +169,9 @@ function listen(page: Document): void {
     // A screen reader moves the focus without a key in the page. Code does it directly after a press or a key.
     if (!moving && performance.now() - lastInput < 1000) return;
     clearTimeout(waiting);
-    show(target, true);
+    show(target, 'focus');
   });
   on('focusout', (event) => {
-    if (open?.focus && event.target === open.element) close();
+    if (open && open.by !== 'pointer' && event.target === open.element) close();
   });
 }

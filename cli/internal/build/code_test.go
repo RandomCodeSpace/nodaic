@@ -45,7 +45,7 @@ export const Page = () => <div>
 			"1: @nodaic/ui has no TextField. Use TextInput.",
 			"2: The package @nodaic/forms does not exist.",
 			"3: @nodaic/ui/style.css does not exist.",
-			`5: <Button variant>: "big" is not possible. Use primary, secondary, quiet, danger, link.`,
+			`5: <Button variant>: "big" is not possible. Use primary, secondary, danger, quiet, link.`,
 			"5: <Button> has no property color.",
 			"5: <Button> has no property style. The design comes from the look.",
 			"5: #ff0000 is a color of your own.",

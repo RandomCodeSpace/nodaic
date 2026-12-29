@@ -61,6 +61,9 @@ const inText = '.nd-link, .nd-code, .nd-kbd, .nd-highlight, .nd-text, .nd-icon';
 
 /** The design of all elements that belong to a component. */
 function design(root: Element): Map<Element, string[]> {
+  // A color in the middle of its movement is no design. An endless movement, such as a spinner, has no end.
+  for (const animation of document.getAnimations())
+    if (animation.effect?.getTiming().iterations !== Infinity) animation.finish();
   const result = new Map<Element, string[]>();
   for (const element of root.querySelectorAll('*')) {
     if (!element.closest('[class^="nd-"], [class*=" nd-"]')) continue;

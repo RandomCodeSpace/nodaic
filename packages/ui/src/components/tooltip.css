@@ -3,6 +3,11 @@
     position: fixed;
     inset: 0 auto auto 0;
     max-inline-size: calc(100vw - 1rem);
+
+    /* The pointer did not ask for it, so a press goes to what is below. */
+    &[data-by='focus'] {
+      pointer-events: none;
+    }
   }
 
   .nd-tooltip {
