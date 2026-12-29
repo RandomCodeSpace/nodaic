@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import {
   parseSync,
@@ -8,6 +8,7 @@ import {
   type TSType,
   type TSTypeParameterInstantiation,
 } from 'oxc-parser';
+import { inside } from './links.ts';
 
 export interface Property {
   name: string;
@@ -28,7 +29,7 @@ interface Source {
   defaults: Map<string, Map<string, string>>;
 }
 
-function read(file: string): Source {
+function read(file: string, components: string): Source {
   const text = readFileSync(file, 'utf8');
   const { program, comments, errors } = parseSync(file, text);
   if (errors.length) throw new Error('Fix the TypeScript in ' + file + '.');
@@ -56,6 +57,8 @@ function read(file: string): Source {
   for (const statement of program.body) {
     if (statement.type === 'ImportDeclaration' && statement.source.value.startsWith('.')) {
       const from = resolve(dirname(file), statement.source.value);
+      // A relative import can point outside the source folder, or to a directory.
+      if (!inside(components, from)) continue;
       for (const item of statement.specifiers)
         if (item.type === 'ImportSpecifier' && item.imported.type === 'Identifier')
           source.imports.set(item.local.name, { file: from, name: item.imported.name });
@@ -84,10 +87,11 @@ const required = / \(required\)$/;
  * Reads the own properties of a component from its source, with those that come from other types in
  * the same folder. The file is parsed and never runs. Properties of HTML elements are not in the list.
  */
-export function properties(file: string, name: string): Property[] {
+export function properties(file: string, name: string, components = dirname(file)): Property[] {
+  const root = resolve(components);
   const sources = new Map<string, Source>();
   function open(path: string): Source {
-    const source = sources.get(path) ?? read(path);
+    const source = sources.get(path) ?? read(path, root);
     sources.set(path, source);
     return source;
   }
@@ -129,9 +133,15 @@ export function properties(file: string, name: string): Property[] {
     if (first && ['Omit', 'Partial', 'Readonly', 'Required'].includes(key)) {
       const rows = fromType(source, first, depth + 1);
       if (key === 'Omit' && second)
-        for (const word of source.text.slice(second.start, second.end).matchAll(/'([^']+)'/g))
-          rows.delete(word[1] ?? '');
-      if (key === 'Partial') for (const row of rows.values()) row.name = row.name.replace(required, '');
+        for (const part of second.type === 'TSUnionType' ? second.types : [second])
+          if (
+            part.type === 'TSLiteralType' &&
+            part.literal.type === 'Literal' &&
+            typeof part.literal.value === 'string'
+          )
+            rows.delete(part.literal.value);
+      if (key === 'Partial' || key === 'Required')
+        for (const [label, row] of rows) row.name = label + (key === 'Required' ? ' (required)' : '');
       return rows;
     }
     const base = source.interfaces.get(key);
@@ -147,30 +157,34 @@ export function properties(file: string, name: string): Property[] {
     const alias = source.aliases.get(key);
     if (alias) return fromType(source, alias, depth + 1);
     const link = source.imports.get(key);
-    return link && existsSync(link.file)
-      ? named(open(link.file), link.name, undefined, depth + 1)
-      : new Map();
+    return link ? named(open(link.file), link.name, undefined, depth + 1) : new Map();
+  }
+
+  // Expand each named union, even beside a literal or an explicit undefined.
+  function typeText(source: Source, type: TSType): string {
+    if (type.type === 'TSUnionType') return type.types.map((part) => typeText(source, part)).join(' | ');
+    const written = source.text.slice(type.start, type.end);
+    if (type.type !== 'TSTypeReference' || type.typeName.type !== 'Identifier') return written;
+    const link = source.imports.get(type.typeName.name);
+    const home = link ? open(link.file) : source;
+    const union = home.aliases.get(link?.name ?? type.typeName.name);
+    return union?.type === 'TSUnionType'
+      ? home.text.slice(union.start, union.end).replace(/^\|\s*/, '')
+      : written;
   }
 
   function fromFields(source: Source, fields: TSInterfaceDeclaration['body']['body']): Map<string, Property> {
-    const { text, comments, aliases, imports } = source;
+    const { text, comments } = source;
     const rows = new Map<string, Property>();
     for (const field of fields) {
       if (field.type !== 'TSPropertySignature' || !field.typeAnnotation) continue;
-      const label = text.slice(field.key.start, field.key.end).replace(/^'(.+)'$/, '$1');
-      const type = field.typeAnnotation.typeAnnotation;
-      const written = text.slice(type.start, type.end);
-      // A union says more than its name, for example 'small' | 'medium'.
-      const link = imports.get(written);
-      const home = link && existsSync(link.file) ? open(link.file) : source;
-      const union = link ? home.aliases.get(link.name) : aliases.get(written);
+      const label =
+        field.key.type === 'Literal' ? String(field.key.value) : text.slice(field.key.start, field.key.end);
       const doc = comments.findLast((comment) => comment.end <= field.start);
       rows.set(label, {
         name: label + (field.optional ? '' : ' (required)'),
-        type: (union?.type === 'TSUnionType' ? home.text.slice(union.start, union.end) : written)
+        type: typeText(source, field.typeAnnotation.typeAnnotation)
           .replaceAll(/\s+/g, ' ')
-          // A union on more than one line can start with a line.
-          .replace(/^\| /, '')
           .replaceAll(/NoInfer<(\w+)>/g, '$1'),
         initial: '',
         comment:
@@ -185,7 +199,9 @@ export function properties(file: string, name: string): Property[] {
     return rows;
   }
 
-  const source = open(file);
+  const entry = resolve(file);
+  if (!inside(root, entry)) throw new Error('Keep the source file inside the component folder.');
+  const source = open(entry);
   const rows = named(source, name, undefined, 0);
   if (!rows.size) throw new Error('Link to a props interface or object type in ' + file + '.');
   const defaults = source.defaults.get(name.replace(/Props$/, ''));

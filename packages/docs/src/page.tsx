@@ -19,6 +19,7 @@ import {
 } from '@nodaic/ui';
 import { pagePolicy } from './policy.ts';
 import { basePath, styleUrl, type DocsConfig } from './config.ts';
+import { markdownUrl } from './output.ts';
 import type { compile } from './compiler.tsx';
 
 type Pages = Awaited<ReturnType<typeof compile>>['pages'];
@@ -233,8 +234,4 @@ export function html(config: DocsConfig, pages: Pages, index: number, dev: boole
       (_match, id: string) => 'data-index="' + id + '">' + (page?.islands[Number(id)] ?? '') + '</div>',
     )
   );
-}
-
-export function markdownUrl(url: string) {
-  return url === '/' ? '/index.md' : url.slice(0, -1) + '.md';
 }

@@ -4,11 +4,13 @@ import { createElement, Fragment, type ComponentType, type ReactNode } from 'rea
 import { renderToString } from 'react-dom/server';
 import { Note, Table, type Tone } from '@nodaic/ui';
 import { toString } from 'mdast-util-to-string';
+import { parseSync } from 'oxc-parser';
 import type { Nodes, TableRow } from 'mdast';
 import { codeBlock } from './code.tsx';
 import { graph, type DocsConfig } from './config.ts';
 import { drawFlow, readFlow } from './graph.tsx';
 import { links, inside } from './links.ts';
+import { checkOutputs } from './output.ts';
 import { parsePage, type Page } from './markdown.ts';
 import { properties } from './props.ts';
 
@@ -22,10 +24,17 @@ const alerts = new Map<string, Tone>([
 ]);
 
 /** A type import does not count: the page shows nothing of the package. */
-function imports(source: string, name: string) {
-  return source
-    .split(';')
-    .some((part) => !/^\s*import type /.test(part) && part.includes("from '" + name + "'"));
+function imports(file: string, source: string) {
+  const names = new Set<string>();
+  for (const item of parseSync(file, source).program.body) {
+    if (item.type !== 'ImportDeclaration' || item.importKind === 'type') continue;
+    if (
+      !item.specifiers.length ||
+      item.specifiers.some((spec) => spec.type !== 'ImportSpecifier' || spec.importKind !== 'type')
+    )
+      names.add(item.source.value);
+  }
+  return names;
 }
 
 /** A comment in the source writes a name of the program between backticks. */
@@ -48,6 +57,7 @@ async function content(
   const addresses = new Map<Nodes, string>();
   const notes = new Map<Nodes, { tone: Tone; title: string }>();
   const footnotes = new Map<string, number>();
+  const definitions = new Map<string, number>();
   async function prepare(node: Nodes, alone = false): Promise<void> {
     const line = node.position?.start.line ?? 1;
     try {
@@ -76,6 +86,11 @@ async function content(
           }
         }
       }
+      if (node.type === 'footnoteDefinition') {
+        if (definitions.has(node.identifier))
+          page.report(line, 'Rename the duplicate footnote ' + node.identifier + '.');
+        else definitions.set(node.identifier, line);
+      }
       if (node.type === 'footnoteReference' && !footnotes.has(node.identifier))
         footnotes.set(node.identifier, footnotes.size + 1);
       const definition =
@@ -91,7 +106,8 @@ async function content(
           const Example = await load(link.example);
           const index = String(islands.length);
           const source = readFileSync(link.example, 'utf8');
-          for (const name of packages) if (imports(source, name)) styles.add(name);
+          const used = imports(link.example, source);
+          for (const name of packages) if (used.has(name)) styles.add(name);
           islands.push(renderToString(<Example />, { identifierPrefix: 'example' + index }));
           blocks.set(
             node,
@@ -104,7 +120,7 @@ async function content(
             </section>,
           );
         } else if (link.props && link.name) {
-          const rows = properties(link.props, link.name);
+          const rows = properties(link.props, link.name, link.components);
           blocks.set(
             node,
             <Table
@@ -135,6 +151,8 @@ async function content(
         await prepare(child, node.type === 'paragraph' && node.children.length === 1);
   }
   await prepare(page.tree);
+  for (const [id, line] of definitions)
+    if (!footnotes.has(id)) page.report(line, 'Reference the footnote [^' + id + '] or remove it.');
 
   function render(node: Nodes): ReactNode {
     if (blocks.has(node)) return blocks.get(node);
@@ -222,6 +240,7 @@ async function content(
           </sup>
         );
       case 'footnoteDefinition':
+        if (!footnotes.has(node.identifier)) return null;
         return (
           <aside id={'docs:note' + String(footnotes.get(node.identifier))}>
             {footnotes.get(node.identifier)}. {children}
@@ -242,13 +261,19 @@ export async function compile(root: string, config: DocsConfig, load: LoadExampl
     const path = resolve(dir, file);
     if (file.endsWith('.mdx')) issues.push(file + ':1: Use a Markdown file. MDX is not supported.');
     else if (!inside(dir, path)) issues.push(file + ':1: Keep the Markdown file inside the docs folder.');
-    else pages.push(parsePage(file.split(sep).join('/'), readFileSync(path, 'utf8'), issues));
+    else {
+      const bytes = readFileSync(path);
+      if (bytes.length > 256 * 1024)
+        issues.push(file + ':1: Limit the Markdown file to 256 KiB. Split it into smaller pages.');
+      else pages.push(parsePage(file.split(sep).join('/'), bytes.toString('utf8'), issues));
+    }
   }
   pages.sort((a, b) => a.order - b.order || a.file.localeCompare(b.file));
   const { target, images } = links(root, config, pages);
   const results = [];
   const packages = [...new Set([graph, ...Object.keys(config.styles ?? {})])];
   for (const page of pages) results.push({ ...page, ...(await content(page, target, load, packages)) });
+  checkOutputs(root, config, pages, images, issues);
   if (!pages.some((page) => page.url === '/')) issues.push('index.md:1: Add a home page in docs/index.md.');
   if (issues.length) throw new Error(issues.join('\n'));
   return { pages: results, images };
