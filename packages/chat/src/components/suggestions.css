@@ -11,6 +11,7 @@
     top: 0;
     left: 0;
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     box-sizing: border-box;
     inline-size: max-content;
     min-inline-size: 11rem;
@@ -68,8 +69,13 @@
     white-space: nowrap;
   }
 
+  /* It keeps its width, but a long one gets no more than a half. */
   .nd-suggestion-detail {
     flex: none;
+    max-inline-size: 50%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
     color: var(--nd-dim);
     font-size: var(--nd-text-xs);
   }

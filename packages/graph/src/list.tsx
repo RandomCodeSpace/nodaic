@@ -1,4 +1,5 @@
 import type { ReactElement, ReactNode } from 'react';
+import { kindOf } from './closed.ts';
 import type { Links } from './data.ts';
 import { spoken } from './parts.tsx';
 import type { GraphGroup, GraphNode } from './types.ts';
@@ -18,12 +19,13 @@ export interface GraphListProps {
 
 /** What a screen reader says about a node: its name, and what the picture shows with colors and forms. */
 export function describe(
-  { label, detail, kind, group }: GraphNode,
+  { label, detail, kind: what, group }: GraphNode,
   groups: ReadonlyMap<string, string>,
   words: GraphWords,
   selected: boolean,
 ): string {
   const around = groups.get(group ?? '');
+  const kind = kindOf(what);
   return [
     spoken(label),
     kind && words.kinds[kind],

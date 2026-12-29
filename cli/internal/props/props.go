@@ -55,6 +55,9 @@ func Read(components, file, name string) (rows []Property, err error) {
 	if len(rows) == 0 {
 		s.fail(max(1, s.types[name].line), "Link to an interface or an object type with properties.")
 	}
+	for i := range rows {
+		tidy(&rows[i])
+	}
 	defaults := s.defaults[strings.TrimSuffix(name, "Props")]
 	for i := range rows {
 		rows[i].Initial = defaults[rows[i].Name]
@@ -306,8 +309,86 @@ func union(parts [][]Property) []Property {
 	return rows
 }
 
+// tidy gives the type that a reader needs. `@shown` in the comment is for a type that says more to TypeScript than to a
+// person, for example the ids of the nodes in the edges of a graph.
+func tidy(row *Property) {
+	if before, shown, ok := strings.Cut(row.Comment, "@shown "); ok {
+		row.Comment, row.Type = strings.TrimSpace(before), strings.TrimSpace(shown)
+		return
+	}
+	var parts []string
+	all := splitText(row.Type)
+	for _, part := range all {
+		// The table says already that a property is not necessary.
+		if part == "undefined" && !row.Required || part == "false" && slices.Contains(all, "boolean") || slices.Contains(parts, part) {
+			continue
+		}
+		parts = append(parts, part)
+	}
+	if len(parts) == 0 {
+		return
+	}
+	// A function alone needs no brackets.
+	if only := parts[0]; len(parts) == 1 && strings.HasPrefix(only, "((") && strings.HasSuffix(only, ")") {
+		parts[0] = only[1 : len(only)-1]
+	}
+	row.Type = strings.Join(parts, " | ")
+}
+
+// splitText splits a union, but not a union in brackets. After an arrow, all is the result of the function.
+func splitText(text string) []string {
+	var parts []string
+	depth, start := 0, 0
+	for i := 0; i < len(text); i++ {
+		switch c := text[i]; c {
+		case '\'', '"', '`':
+			if end := strings.IndexByte(text[i+1:], c); end >= 0 {
+				i += end + 1
+			}
+		case '(', '[', '{', '<':
+			depth++
+		case ')', ']', '}':
+			depth--
+		case '>':
+			if i > 0 && text[i-1] == '=' {
+				if depth == 0 {
+					i = len(text)
+				}
+			} else {
+				depth--
+			}
+		case '|':
+			if depth == 0 {
+				parts = append(parts, strings.TrimSpace(text[start:i]))
+				start = i + 1
+			}
+		}
+	}
+	return append(parts, strings.TrimSpace(text[start:]))
+}
+
+var member = regexp.MustCompile(`\b(\w+)\['(\w+)'\]`)
+
+// memberType gives `string` for `GraphNode['id']`.
+func (r *reader) memberType(s *source, found string) string {
+	parts := member.FindStringSubmatch(found)
+	home, key := r.resolve(s, parts[1])
+	if home == nil {
+		return found
+	}
+	if _, ok := home.types[key]; !ok || r.active[reference{path: home.file, name: key}] {
+		return found
+	}
+	for _, row := range r.named(home, key, 1, nil, nil) {
+		if row.Name == parts[2] && len(splitText(row.Type)) == 1 {
+			return row.Type
+		}
+	}
+	return found
+}
+
 // These say something to TypeScript only. `Exclude` takes away the empty values, and the property is required then.
-var onlyChecks = regexp.MustCompile(`(?:NoInfer<(\w+)>|Exclude<(\w+), (?:(?:boolean|null|undefined)(?: \| )?)+>)`)
+var onlyChecks = regexp.MustCompile(`(?:NoInfer<((?:\w+)(?:\['\w+'\])?)>|Exclude<(\w+), (?:(?:boolean|null|undefined)(?: \| )?)+>)`)
 
 func (r *reader) typeText(s *source, ts tokens, e *scope) string {
 	var text []string
@@ -345,6 +426,9 @@ func (r *reader) typeText(s *source, ts tokens, e *scope) string {
 	}
 	if len(text) == 0 {
 		return "never"
+	}
+	for i := range text {
+		text[i] = member.ReplaceAllStringFunc(text[i], func(found string) string { return r.memberType(s, found) })
 	}
 	return onlyChecks.ReplaceAllString(strings.Join(strings.Fields(strings.Join(text, " | ")), " "), "$1$2")
 }

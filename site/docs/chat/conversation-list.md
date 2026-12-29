@@ -9,6 +9,8 @@ order: 904
 Use it in the rail of a [Shell](../components/layout/shell.md), so that the user can go back to a
 conversation. For the pages of an application, use [Nav](../components/navigation/nav.md).
 
+Set `onSelect` to open a conversation. Only if each item has an `href`, you can leave it out.
+
 ## Offer actions for one conversation
 
 Set `actions` and `onAction`. Each item then has a menu.

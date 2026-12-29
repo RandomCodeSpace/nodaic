@@ -45,7 +45,8 @@ export const FileCard = withRef(function FileCard(
   const dot = name.lastIndexOf('.');
   const letters = (kind ?? (dot > 0 ? name.slice(dot + 1) : '')).slice(0, 4).toUpperCase();
   const address = safeHref(href);
-  const sent = progress === undefined ? undefined : Math.min(1, Math.max(0, progress));
+  // An empty file has 0 of 0 bytes, and that is not a number.
+  const sent = progress === undefined ? undefined : Math.min(1, Math.max(0, progress || 0));
   return (
     <div {...rest} ref={ref} className={cx('nd-file', className)} data-tone={error ? 'danger' : undefined}>
       <span className="nd-file-kind" aria-hidden={preview ? undefined : true}>
@@ -63,8 +64,8 @@ export const FileCard = withRef(function FileCard(
           <span className="nd-file-error">{error}</span>
         ) : (
           <span className="nd-file-detail">
-            <span>{typeof size === 'number' ? bytes(size) : size}</span>
-            {sent === undefined ? null : <span>{Math.round(sent * 100)}%</span>}
+            <span className="nd-file-size">{typeof size === 'number' ? bytes(size) : size}</span>
+            {sent === undefined ? null : <span className="nd-file-sent">{Math.round(sent * 100)}%</span>}
           </span>
         )}
         {sent === undefined || error ? null : <Progress label={words.uploadOf(name)} value={sent} max={1} />}

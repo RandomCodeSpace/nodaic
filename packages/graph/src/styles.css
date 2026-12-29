@@ -229,10 +229,24 @@
     [dir='rtl'] & {
       transform: scaleX(-1);
 
-      & :is(.nd-graph-item, .nd-graph-label, .nd-graph-title) {
+      & .nd-graph-item {
         transform: scaleX(-1);
         transform-box: fill-box;
         transform-origin: center;
+      }
+
+      & :is(.nd-graph-label, .nd-graph-title) {
+        transform: scaleX(-1);
+        transform-box: view-box;
+        transform-origin: 0 0;
+      }
+
+      & .nd-graph-title {
+        text-anchor: end;
+
+        &[data-end] {
+          text-anchor: start;
+        }
       }
     }
   }
@@ -264,6 +278,11 @@
 
     & > .nd-graph-paper {
       overflow-x: auto;
+
+      &:focus-visible {
+        outline: 2px solid var(--nd-focus);
+        outline-offset: 2px;
+      }
     }
   }
 
@@ -366,7 +385,10 @@
       }
     }
 
+    /* The content of the application stays in its box, and cannot cover or move a neighbour. */
     &[data-own] {
+      contain: layout paint;
+      overflow-clip-margin: 4px;
       display: block;
       background: var(--nd-raised);
       box-shadow: var(--nd-edge-raised);
@@ -594,6 +616,7 @@
   /* The area to press is larger than the port that you see. */
   .nd-graph-port {
     position: absolute;
+    z-index: 1;
     display: grid;
     place-items: center;
     inline-size: 24px;
@@ -805,5 +828,74 @@
     &[data-visible] {
       opacity: 1;
     }
+  }
+}
+
+/*
+ * Most elements here have no class of ours: the ones of React Flow, the drawings of Mermaid and the list for screen
+ * readers. Foreign CSS must not reach them. Only the own content of a node is free.
+ */
+@layer nodaic.guard {
+  :where(.nd-graph, .nd-graph-picture, .nd-mermaid)
+    :where(:not([class^='nd-'], [class*=' nd-'], [data-own] *)) {
+    background: revert;
+    border: revert;
+    border-radius: revert;
+    box-shadow: revert;
+    color: revert;
+    cursor: revert;
+    font-family: revert;
+    font-variant: revert;
+    letter-spacing: revert;
+    word-spacing: revert;
+    line-height: revert;
+    list-style: revert;
+    padding: revert;
+    text-decoration: revert;
+    text-indent: revert;
+    text-shadow: revert;
+    text-transform: revert;
+
+    /*
+     * `revert` also takes away an attribute of an SVG, so it is only for an element without one. `mermaid.css` has the
+     * values of the attributes.
+     */
+    &:where(:not([font-size])) {
+      font-size: revert;
+    }
+
+    &:where(:not([font-weight])) {
+      font-weight: revert;
+    }
+
+    &:where(:not([font-style])) {
+      font-style: revert;
+    }
+  }
+
+  :where(.nd-graph, .nd-graph-picture, .nd-mermaid) :where(svg *):not([data-own] *) {
+    &:where(:not([fill])) {
+      fill: revert;
+    }
+
+    &:where(:not([stroke])) {
+      stroke: revert;
+    }
+
+    &:where(:not([fill-opacity])) {
+      fill-opacity: revert;
+    }
+
+    &:where(:not([stroke-width])) {
+      stroke-width: revert;
+    }
+  }
+
+  /* An SVG also gets these values from the page around it. */
+  :where(.nd-graph, .nd-graph-picture, .nd-mermaid) :where(svg):not([data-own] *) {
+    fill: initial;
+    stroke: initial;
+    fill-opacity: initial;
+    stroke-width: initial;
   }
 }

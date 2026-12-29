@@ -1,0 +1,91 @@
+import type { ReactElement } from 'react';
+import { Graph, GraphPicture, type GraphGroup, type GraphNode } from '../src/index.ts';
+import { layoutGraph } from '../src/layout.ts';
+import { Mermaid, MermaidPicture } from '../src/mermaid/index.ts';
+import { samples } from './mermaid-samples.ts';
+
+const groups = [
+  { id: 'build', label: 'Build' },
+  { id: 'deep', label: 'Checks', parent: 'build' },
+  { id: 'out', label: 'Release' },
+] as const satisfies readonly GraphGroup[];
+
+/** Each kind of node, line and panel. */
+const all = layoutGraph(
+  [
+    { id: 'fetch', label: 'Fetch', detail: '4 s', tone: 'success', kind: 'terminal', group: 'build' },
+    { id: 'lint', label: 'Lint', detail: 'Runs', tone: 'info', group: 'deep' },
+    { id: 'test', label: 'Test all of the packages\nin three browsers', tone: 'danger', group: 'deep' },
+    { id: 'good', label: 'Good?', tone: 'warning', kind: 'decision', group: 'build' },
+    { id: 'store', label: 'Store', tone: 'neutral', kind: 'store', group: 'out', href: '/store' },
+    { id: 'notes', label: 'Notes', kind: 'document', group: 'out' },
+  ],
+  [
+    { from: 'fetch', to: 'lint', tone: 'success', arrow: 'end' },
+    { from: 'fetch', to: 'test', tone: 'danger', label: 'slow', arrow: 'both' },
+    { from: 'lint', to: 'good', line: 'dotted', arrow: 'end', head: 'cross' },
+    { from: 'test', to: 'good', line: 'thick', label: 'two\nlines', arrow: 'end' },
+    { from: 'good', to: 'store', open: true, label: 'yes', arrow: 'end', head: 'circle' },
+    { from: 'build', to: 'notes', arrow: 'end' },
+  ],
+  { groups },
+);
+
+const own = [
+  { id: 'a', label: 'Own', size: { width: 180, height: 80 }, position: { x: 0, y: 0 } },
+  { id: 'b', label: 'Normal', position: { x: 260, y: 12 } },
+] satisfies GraphNode[];
+
+const nothing = (): void => undefined;
+
+/** The live graph is there when its first view is. */
+export async function ready(root: Element): Promise<void> {
+  const wait = (): boolean =>
+    [...root.querySelectorAll('.nd-graph')].every(
+      (graph) => graph.querySelector('.nd-graph-live[data-ready]') && !graph.querySelector('.nd-graph-stage'),
+    ) && !root.querySelector('.nd-mermaid-text:not([data-wrong] *)');
+  for (let step = 0; step < 400 && !wait(); step++) await new Promise((done) => requestAnimationFrame(done));
+  if (!wait()) throw new Error('A graph did not start.');
+}
+
+export const parts = {
+  Graph: (
+    <Graph
+      label="Steps"
+      {...all}
+      defaultSelected={['lint']}
+      minimap
+      onMove={nothing}
+      onConnect={nothing}
+      onDelete={nothing}
+    />
+  ),
+  GraphOwn: (
+    <Graph
+      label="Own content"
+      nodes={own}
+      edges={[{ from: 'a', to: 'b' }]}
+      renderNode={(node) =>
+        node.id === 'a' && (
+          <div>
+            <p>A text</p>
+            <button type="button">A button</button>
+          </div>
+        )
+      }
+    />
+  ),
+  GraphPicture: <GraphPicture label="Steps" {...all} selected={['test']} />,
+  GraphDown: <GraphPicture label="Steps" {...all} direction="down" />,
+  Mermaid: <Mermaid label="Steps" text={samples['flowchart'] ?? ''} />,
+  MermaidSequence: <Mermaid label="Messages" text={samples['sequence'] ?? ''} />,
+  MermaidPicture: <MermaidPicture label="Steps" text={samples['flowchart'] ?? ''} />,
+} satisfies Record<string, ReactElement>;
+
+/** All other kinds of diagrams. */
+export const kinds: Record<string, ReactElement> = Object.fromEntries(
+  Object.entries(samples).map(([kind, text]) => [
+    kind,
+    <MermaidPicture key={kind} label={kind} text={text} />,
+  ]),
+);

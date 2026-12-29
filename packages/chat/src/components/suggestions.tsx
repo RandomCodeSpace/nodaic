@@ -26,22 +26,32 @@ export interface SuggestionOption<Value extends string = string> {
   text?: string;
 }
 
-export interface SuggestionTrigger<Value extends string = string> {
+export interface SuggestionTrigger<Value extends string = string, Char extends string = string> {
   /** The character that opens the list, for example `/` or `@`. */
-  char: string;
+  char: Char;
   /** The name of the list. */
   label: string;
   options: readonly SuggestionOption<Value>[];
 }
 
-export interface SuggestionsProps<Value extends string = string> extends Omit<
+/** The value and its character. If the character is `/`, the value is one of the options of `/`. */
+type Choice<Trigger extends SuggestionTrigger> = Trigger extends SuggestionTrigger
+  ? [value: Trigger['options'][number]['value'], char: Trigger['char']]
+  : never;
+
+export interface SuggestionsProps<Trigger extends SuggestionTrigger = SuggestionTrigger> extends Omit<
   NativeProps<'div'>,
   'onSelect'
 > {
-  triggers: readonly SuggestionTrigger<Value>[];
-  onSelect?: (value: Value, char: string) => void;
-  /** The word after the character, or null when the list closes. Use it to load options. */
-  onQueryChange?: (query: string | null, char: string) => void;
+  /** @shown readonly SuggestionTrigger[] */
+  triggers: readonly Trigger[];
+  /** @shown (value: string, char: string) => void */
+  onSelect?: (...choice: Choice<Trigger>) => void;
+  /**
+   * The word after the character, or null when the list closes. Use it to load options.
+   * @shown (query: string | null, char: string) => void
+   */
+  onQueryChange?: (query: string | null, char: Trigger['char']) => void;
 }
 
 interface Open {
@@ -112,7 +122,8 @@ function read(area: HTMLTextAreaElement, chars: readonly string[]): Open | null 
   const typed = /\S*$/.exec(area.value.slice(0, caret))?.[0] ?? '';
   // A word can start after a bracket or a quotation mark, for example `(@ada`.
   for (const word of [typed, typed.replace(/^[\p{Ps}\p{Pi}"'¿¡]+/u, '')]) {
-    const char = chars.find((item) => word.startsWith(item));
+    // An empty character would open the list in each word.
+    const char = chars.find((item) => item !== '' && word.startsWith(item));
     if (char !== undefined) return { char, at: caret - word.length, query: word.slice(char.length) };
   }
   return null;
@@ -123,8 +134,8 @@ function read(area: HTMLTextAreaElement, chars: readonly string[]): Open | null 
  * characters at the start of a word, a list opens at that word. The arrow keys move in it, Enter or
  * Tab selects, and Escape closes it.
  */
-export const Suggestions = withRef(function Suggestions<Value extends string = string>(
-  { triggers, onSelect, onQueryChange, className, children, ...rest }: SuggestionsProps<Value>,
+export const Suggestions = withRef(function Suggestions<const Trigger extends SuggestionTrigger>(
+  { triggers, onSelect, onQueryChange, className, children, ...rest }: SuggestionsProps<Trigger>,
   ref: ForwardedRef<HTMLDivElement>,
 ): ReactElement {
   const id = useId();
@@ -176,7 +187,7 @@ export const Suggestions = withRef(function Suggestions<Value extends string = s
     );
   };
 
-  const select = (option: SuggestionOption<Value>): void => {
+  const select = (option: SuggestionOption): void => {
     const element = area.current;
     if (!element || !open) return;
     const text = option.text ?? `${open.char}${option.value}`;
@@ -184,7 +195,9 @@ export const Suggestions = withRef(function Suggestions<Value extends string = s
     // React reads the new text from this event, as after a key.
     element.dispatchEvent(new Event('input', { bubbles: true }));
     update(null);
-    onSelect?.(option.value, open.char);
+    // The option comes from the list of this character.
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion
+    onSelect?.(...([option.value, open.char] as Choice<Trigger>));
   };
 
   const key = (event: KeyboardEvent): void => {
@@ -241,28 +254,19 @@ export const Suggestions = withRef(function Suggestions<Value extends string = s
   );
 });
 
-interface ListProps<Value extends string> {
+interface ListProps {
   id: string;
   label: string;
-  options: readonly SuggestionOption<Value>[];
+  options: readonly SuggestionOption[];
   active: number;
   area: HTMLTextAreaElement;
   at: number;
   onActive: (index: number) => void;
-  onSelect: (option: SuggestionOption<Value>) => void;
+  onSelect: (option: SuggestionOption) => void;
 }
 
 // The list is a component of its own, because the server must not see its layout effect.
-function List<Value extends string>({
-  id,
-  label,
-  options,
-  active,
-  area,
-  at,
-  onActive,
-  onSelect,
-}: ListProps<Value>): ReactElement {
+function List({ id, label, options, active, area, at, onActive, onSelect }: ListProps): ReactElement {
   const list = useRef<HTMLDivElement>(null);
   const pointer = useRef('');
 

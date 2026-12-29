@@ -1,5 +1,6 @@
 import { safeHref } from '@nodaic/ui/internal';
 import type { ReactElement, ReactNode } from 'react';
+import { kindOf, lineOf, toneOf } from './closed.ts';
 import { isVertical, type EdgeShapes, type Panel, type Shape } from './geometry.ts';
 import { labelLetter, labelLines, lineHeight, nameLines, textWidth } from './text.ts';
 import type { GraphDirection, GraphEdge, GraphKind, GraphNode, GraphPoint } from './types.ts';
@@ -47,8 +48,10 @@ export function NodeView({
   level = 0,
   children,
 }: NodeViewProps): ReactElement {
-  const { label, detail, tone, kind, size } = node;
-  const own = children !== undefined && children !== null;
+  const { label, detail, size } = node;
+  const [tone, kind] = [toneOf(node.tone), kindOf(node.kind)];
+  // `node.id === 'a' && …` gives `false` for all other nodes. They keep their label.
+  const own = children !== undefined && children !== null && typeof children !== 'boolean';
   const icon = node.icon ?? (kind && <KindIcon kind={kind} />);
   const href = link ? safeHref(node.href) : undefined;
   const content = own ? (
@@ -115,19 +118,21 @@ export function PanelView({ panel }: { panel: Panel }): ReactElement {
  */
 export function TitleView({ panel, end }: { panel: Panel; end: boolean }): ReactElement {
   return (
-    <text
-      className="nd-graph-title"
-      data-ground={ground(panel.level)}
-      data-end={end || undefined}
-      y={panel.y + 6}
-    >
-      {panel.title.map((line, at) => (
-        // oxlint-disable-next-line react/no-array-index-key -- a line has no other name
-        <tspan key={at} x={end ? panel.x + panel.width - 12 : panel.x + 12} dy={lineHeight}>
-          {line}
-        </tspan>
-      ))}
-    </text>
+    <g transform={`translate(${String(end ? panel.x + panel.width - 12 : panel.x + 12)} 0)`}>
+      <text
+        className="nd-graph-title"
+        data-ground={ground(panel.level)}
+        data-end={end || undefined}
+        y={panel.y + 6}
+      >
+        {panel.title.map((line, at) => (
+          // oxlint-disable-next-line react/no-array-index-key -- a line has no other name
+          <tspan key={at} x="0" dy={lineHeight}>
+            {line}
+          </tspan>
+        ))}
+      </text>
+    </g>
   );
 }
 
@@ -154,7 +159,10 @@ interface LabelViewProps {
   places: Partial<Record<'curve' | 'metro', GraphPoint & { level: number }>>;
 }
 
-/** The text of a connection. It is not in `EdgeView`, because no line must cover it. */
+/**
+ * The text of a connection. It is not in `EdgeView`, because no line must cover it. The zero of its `g` is the middle of
+ * the text, and the CSS turns the text around there from right to left: Safari cannot find the middle on its own.
+ */
 export function LabelView({ text, line, places }: LabelViewProps): ReactElement {
   const lines = labelLines(text);
   return (
@@ -165,12 +173,17 @@ export function LabelView({ text, line, places }: LabelViewProps): ReactElement 
         const top = place.y - (lines.length * lineHeight) / 2;
         const back = Math.min(...lines.map((part) => textWidth(part, labelLetter))) - 4;
         return (
-          <g key={form} className={`nd-graph-${form}`} data-ground={ground(place.level)}>
+          <g
+            key={form}
+            className={`nd-graph-${form}`}
+            data-ground={ground(place.level)}
+            transform={`translate(${String(place.x)} 0)`}
+          >
             {/* The line must not show between two lines of the text, or above it. */}
             {(lines.length > 1 || line === 'thick') && (
               <rect
                 className="nd-graph-label-back"
-                x={place.x - back / 2}
+                x={back / -2}
                 y={top}
                 width={back}
                 height={lines.length * lineHeight}
@@ -179,7 +192,7 @@ export function LabelView({ text, line, places }: LabelViewProps): ReactElement 
             <text className="nd-graph-label" y={top - 4}>
               {lines.map((part, at) => (
                 // oxlint-disable-next-line react/no-array-index-key -- a line has no other name
-                <tspan key={at} x={place.x} dy={lineHeight}>
+                <tspan key={at} x="0" dy={lineHeight}>
                   {part}
                 </tspan>
               ))}
@@ -196,9 +209,9 @@ export function EdgeView({ edge, shapes, selected = false }: EdgeViewProps): Rea
   return (
     <g
       className="nd-graph-edge"
-      data-tone={edge.tone}
+      data-tone={toneOf(edge.tone)}
       data-open={edge.open || undefined}
-      data-line={edge.line}
+      data-line={lineOf(edge.line)}
       data-selected={selected || undefined}
     >
       {shapes.curve && <Form name="nd-graph-curve" shape={shapes.curve} />}

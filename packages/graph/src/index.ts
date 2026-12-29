@@ -8,11 +8,14 @@ export {
 export { GraphPicture, type GraphPictureProps } from './picture.tsx';
 export { GraphTranslation, useGraphWords, type GraphTranslationProps } from './translation.tsx';
 export type {
+  GraphArrow,
   GraphDirection,
   GraphEdge,
   GraphGroup,
+  GraphHead,
   GraphItem,
   GraphKind,
+  GraphLine,
   GraphNode,
   GraphPoint,
   GraphSize,

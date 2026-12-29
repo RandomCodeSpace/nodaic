@@ -9,9 +9,12 @@ order: 902
 Use it below a [Conversation](conversation.md). Enter sends, and Shift+Enter starts a line. For a text in a
 form, use a [Text area](../components/forms/text-input.md).
 
+`onSend` gets the text. The composer keeps the draft and removes it after that. To keep the draft in your
+application, set `value` and `onValueChange`.
+
 ## Stop an answer
 
-Set `running` while an answer arrives. The send button becomes a stop button.
+Set `running` while an answer arrives. The send button becomes a stop button, and `onStop` stops the answer.
 
 [A button that stops](../../examples/composer/running.tsx)
 
@@ -25,7 +28,7 @@ Set `onFiles` to take files from a button, a drop or a paste. Show the files tha
 ## Suggest commands and people
 
 Put `Suggestions` around the composer. A trigger is a character such as `/` or `@` with its list. Type the
-character to open the list.
+character to open the list. `onSelect` gets the value and its character.
 
 [Commands and names](../../examples/composer/suggestions.tsx)
 

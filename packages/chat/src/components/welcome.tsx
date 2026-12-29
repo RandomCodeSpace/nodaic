@@ -16,7 +16,8 @@ export const Welcome = withRef(function Welcome(
   { title, level = 2, description, mark, className, children, ...rest }: WelcomeProps,
   ref: ForwardedRef<HTMLDivElement>,
 ): ReactElement {
-  const Title = `h${level}` as const;
+  // Only these levels have a design.
+  const Title = `h${[1, 2, 3].includes(level) ? level : 2}` as const;
   return (
     <div {...rest} ref={ref} className={cx('nd-welcome', className)}>
       {mark ?? <span className="nd-chat-path" aria-hidden="true" />}

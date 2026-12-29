@@ -7,7 +7,7 @@ order: 903
 [A welcome with three ideas](../../examples/welcome/basic.tsx)
 
 Use `Welcome` as the only content of an empty [Conversation](conversation.md). `Prompts` gives ideas for a
-first message. For short choices after an answer, use [Buttons](../components/actions/button.md).
+first message. It needs a `title` or an `aria-label`. For short choices after an answer, use [Buttons](../components/actions/button.md).
 
 ## Put an idea into the composer
 

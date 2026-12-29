@@ -17,8 +17,8 @@ import { MoreIcon } from './icons.tsx';
 import { useChatWords, chatEnglish, type ChatWords } from './words.tsx';
 import type { NativeProps } from '@nodaic/ui';
 
-export interface ConversationItem {
-  id: string;
+export interface ConversationItem<Id extends string = string> {
+  id: Id;
   title: string;
   /** When it changed last: a date, or milliseconds as from `Date.now()`. The groups need it. */
   time?: Date | number;
@@ -35,30 +35,44 @@ export interface ConversationAction<Action extends string = string> {
   danger?: boolean;
 }
 
-export interface ConversationListProps<Action extends string = string> extends Omit<
+interface ConversationListBase<Item extends ConversationItem> extends Omit<
   NativeProps<'nav'>,
-  'children' | 'onSelect'
+  'children' | 'onSelect' | 'aria-label' | 'aria-labelledby'
 > {
   /** The name of the list. */
   label?: string;
   /** The newest first. Items that follow each other in one group show below one title. */
-  items: readonly ConversationItem[];
+  items: readonly Item[];
   /** The id of the conversation that the user looks at. */
-  current?: string;
-  onSelect?: (id: string) => void;
+  current?: NoInfer<Item['id']> | undefined;
   /**
    * The title of the group of an item. Without it, the groups are English dates: "Today",
    * "Yesterday", "Last 7 days", "Last 30 days" and "Older".
    */
-  group?: (item: ConversationItem) => string;
+  group?: (item: Item) => string;
   /** The moment that "Today" comes from. A page from a server needs it, so that both make the same groups. */
   now?: Date | number;
-  /** The menu of each item. */
-  actions?: readonly ConversationAction<Action>[];
-  onAction?: (action: Action, id: string) => void;
   /** What the list says when it has no items. */
   empty?: ReactNode;
 }
+
+/** An item without an address needs the application to open it. */
+type Opening<Item extends ConversationItem> =
+  | { onSelect: (id: Item['id']) => void }
+  | { onSelect?: undefined; items: readonly (ConversationItem & { href: string })[] };
+
+type Menu<Item extends ConversationItem, Action extends string> =
+  | {
+      /** The menu of each item. */
+      actions: readonly ConversationAction<Action>[];
+      onAction: (action: Action, id: Item['id']) => void;
+    }
+  | { actions?: undefined; onAction?: undefined };
+
+export type ConversationListProps<
+  Item extends ConversationItem = ConversationItem,
+  Action extends string = string,
+> = ConversationListBase<Item> & Opening<Item> & Menu<Item, Action>;
 
 const day = 86_400_000;
 
@@ -77,13 +91,16 @@ export function dateGroup(
   return age < 30 ? words.last30Days : words.older;
 }
 
-interface Section {
+interface Section<Item> {
   title: string;
-  items: ConversationItem[];
+  items: Item[];
 }
 
 /** Earlier conversations, in groups by date. */
-export const ConversationList = withRef(function ConversationList<Action extends string = string>(
+export const ConversationList = withRef(function ConversationList<
+  const Item extends ConversationItem,
+  Action extends string = string,
+>(
   {
     label,
     items,
@@ -96,13 +113,13 @@ export const ConversationList = withRef(function ConversationList<Action extends
     empty,
     className,
     ...rest
-  }: ConversationListProps<Action>,
+  }: ConversationListProps<Item, Action>,
   ref: ForwardedRef<HTMLElement>,
 ): ReactElement {
   const words = useChatWords();
   const id = useId();
   const moment = now ?? Date.now();
-  const sections: Section[] = [];
+  const sections: Section<Item>[] = [];
   for (const item of items) {
     const title = group ? group(item) : item.time === undefined ? '' : dateGroup(item.time, moment, words);
     const last = sections.at(-1);
@@ -122,7 +139,7 @@ export const ConversationList = withRef(function ConversationList<Action extends
                 {section.title}
               </h2>
             ) : null}
-            <ul aria-labelledby={section.title ? titleId : undefined}>
+            <ul className="nd-chats-list" aria-labelledby={section.title ? titleId : undefined}>
               {section.items.map((item) => {
                 const here = item.id === current;
                 const href = safeHref(item.href);

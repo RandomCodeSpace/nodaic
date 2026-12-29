@@ -183,6 +183,9 @@ describe('the server HTML', () => {
       </GraphTranslation>,
     );
     expect(html).toContain('<b>Own</b>');
+    // `false` is no content, so the other node keeps its label.
+    expect(html).toMatch(/nd-graph-name[^>]*><span>Build/);
+    expect(html.match(/data-own/g)).toHaveLength(1);
     expect(html).toContain('Weiter zu Build');
   });
 });
