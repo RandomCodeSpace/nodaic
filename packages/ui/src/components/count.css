@@ -3,9 +3,13 @@
     position: relative;
     display: inline-flex;
     flex: none;
-    /* The mark is partly outside. */
-    max-inline-size: calc(100% - 1.5rem);
+    max-inline-size: 100%;
     vertical-align: middle;
+
+    &[data-on] {
+      /* The mark is partly outside. */
+      max-inline-size: calc(100% - 1.5rem);
+    }
 
     &[data-on] > .nd-count-mark {
       position: absolute;

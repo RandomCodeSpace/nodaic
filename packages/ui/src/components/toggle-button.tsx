@@ -1,11 +1,12 @@
 'use client';
 
 import { useState, type ForwardedRef, type ReactElement } from 'react';
-import { Button, type ButtonProps } from './button.tsx';
+import type { ButtonBase } from './button-types.ts';
+import { Button } from './button.tsx';
 import { cx } from './cx.ts';
 import { withRef } from './with-ref.ts';
 
-interface ToggleButtonBase extends Omit<ButtonProps, 'aria-pressed' | 'variant' | 'type'> {
+interface ToggleButtonBase extends Omit<ButtonBase, 'aria-pressed' | 'variant' | 'tone' | 'type'> {
   variant?: 'secondary' | 'quiet';
 }
 
@@ -21,7 +22,15 @@ export type ToggleButtonProps = ToggleButtonBase & Pressed;
 
 /** A button that stays pressed until the next press. Its name stays the same in both states. */
 export const ToggleButton = withRef(function ToggleButton(
-  { pressed, defaultPressed = false, onPressedChange, onClick, className, ...rest }: ToggleButtonProps,
+  {
+    pressed,
+    defaultPressed = false,
+    onPressedChange,
+    onClick,
+    className,
+    variant,
+    ...rest
+  }: ToggleButtonProps,
   ref: ForwardedRef<HTMLButtonElement>,
 ): ReactElement {
   const [own, setOwn] = useState(defaultPressed);
@@ -29,6 +38,7 @@ export const ToggleButton = withRef(function ToggleButton(
   return (
     <Button
       {...rest}
+      variant={variant === 'quiet' ? 'quiet' : 'secondary'}
       ref={ref}
       aria-pressed={on}
       className={cx('nd-toggle-button', className)}

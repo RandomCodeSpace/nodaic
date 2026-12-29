@@ -1,0 +1,143 @@
+// The keys and the one tab stop of a `RowList`. It works on the elements, so a row has no listener and no state for it.
+
+import type { KeyboardEvent } from 'react';
+
+const row = '.nd-row-main:is(button, a)';
+const action = '.nd-row-actions > button';
+
+function rowsOf(list: Element): HTMLElement[] {
+  return [...list.querySelectorAll<HTMLElement>(row)];
+}
+
+function usable(element: HTMLElement): boolean {
+  return !element.matches(':disabled') && !element.closest('[inert]') && element.getClientRects().length > 0;
+}
+
+/** The same without a measurement, because that is slow while the page is new. The keys leave out what CSS hides. */
+function possible(element: HTMLElement): boolean {
+  return !element.matches(':disabled') && !element.closest('[hidden], [inert]');
+}
+
+/** Keeps one tab stop, and the focus if the row with it goes away. */
+export function followRows(list: HTMLElement): () => void {
+  let stop: HTMLElement | undefined;
+  /** The row with the focus, and its place in the list. */
+  let focused: HTMLElement | undefined;
+  let place = 0;
+
+  const set = (next: HTMLElement | undefined): void => {
+    for (const element of rowsOf(list)) {
+      const index = element === next ? 0 : -1;
+      if (element.tabIndex !== index || !element.hasAttribute('tabindex')) element.tabIndex = index;
+    }
+    stop = next;
+  };
+  const choose = (): void => {
+    const rows = rowsOf(list);
+    const next =
+      stop && rows.includes(stop) && possible(stop)
+        ? stop
+        : (rows.find(
+            (element) => element.matches('[aria-current], [aria-pressed="true"]') && possible(element),
+          ) ?? rows.find(possible));
+    set(next);
+  };
+  const enter = (event: FocusEvent): void => {
+    if (!(event.target instanceof Element)) return;
+    const line = event.target.closest('.nd-row');
+    const main = line?.querySelector<HTMLElement>(row);
+    if (!main) return;
+    if (main !== stop) set(main);
+    focused = main;
+    place = rowsOf(list).indexOf(main);
+  };
+  const leave = ({ target }: FocusEvent): void => {
+    // An element that the page removes also loses the focus. Then the row stays in memory for `watch`.
+    queueMicrotask(() => {
+      if (target instanceof HTMLElement && usable(target) && document.activeElement !== target)
+        if (!list.contains(document.activeElement)) focused = undefined;
+    });
+  };
+  const lost = (): boolean => {
+    const { activeElement: active, body } = document;
+    if (active === null || active === body) return true;
+    return active instanceof HTMLElement && list.contains(active) && !usable(active);
+  };
+  const watch = new MutationObserver((changes) => {
+    const about = changes.some(
+      ({ type, addedNodes, removedNodes }) =>
+        type === 'attributes' ||
+        [...addedNodes, ...removedNodes].some(
+          (node) =>
+            node instanceof Element && (node.matches('.nd-row, .nd-row *') || node.querySelector('.nd-row')),
+        ),
+    );
+    if (!about) return;
+    choose();
+    // The browser gives the focus to the page if its element goes away.
+    if (!focused || !lost()) return;
+    if (focused.isConnected && usable(focused)) focused.focus();
+    else {
+      const rows = rowsOf(list).filter(usable);
+      rows[Math.min(place, rows.length - 1)]?.focus();
+    }
+  });
+
+  choose();
+  list.addEventListener('focusin', enter);
+  list.addEventListener('focusout', leave);
+  watch.observe(list, { childList: true, subtree: true, attributeFilter: ['hidden', 'inert', 'disabled'] });
+  return () => {
+    list.removeEventListener('focusin', enter);
+    list.removeEventListener('focusout', leave);
+    watch.disconnect();
+  };
+}
+
+function levelOf(element: Element): number {
+  return Number(element.closest('.nd-row')?.getAttribute('data-level') ?? 0);
+}
+
+/** Up, Down, Home and End go to a row. Right goes to the actions of a row, and Left back or to the row above in the tree. */
+export function moveInRows(event: KeyboardEvent<HTMLElement>): void {
+  if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+  if (!(event.target instanceof Element)) return;
+  const line = event.target.closest('.nd-row');
+  const main = line?.querySelector<HTMLElement>(row);
+  if (!line || !main || !event.target.matches(`${row}, ${action}`)) return;
+
+  const list = event.currentTarget;
+  const rows = rowsOf(list).filter(usable);
+  const at = rows.indexOf(main);
+  const buttons = [...line.querySelectorAll<HTMLElement>(action)].filter(
+    (button) => !button.matches(':disabled'),
+  );
+  const button = buttons.findIndex((element) => element === event.target);
+  const right = getComputedStyle(list).direction === 'rtl' ? 'ArrowLeft' : 'ArrowRight';
+  let next: HTMLElement | undefined;
+  switch (event.key) {
+    case 'ArrowDown':
+      next = rows[at + 1];
+      break;
+    case 'ArrowUp':
+      next = rows[at - 1];
+      break;
+    case 'Home':
+      next = rows[0];
+      break;
+    case 'End':
+      next = rows.at(-1);
+      break;
+    case 'ArrowLeft':
+    case 'ArrowRight':
+      if (event.key === right) next = buttons[button + 1];
+      else if (button >= 0) next = button === 0 ? main : buttons[button - 1];
+      else next = rows.slice(0, Math.max(at, 0)).findLast((element) => levelOf(element) < levelOf(main));
+      break;
+    default:
+      return;
+  }
+  // At the end of the list, the page must not scroll.
+  event.preventDefault();
+  next?.focus();
+}

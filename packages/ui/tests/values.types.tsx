@@ -218,6 +218,20 @@ export const together = [
   <ui.Button key="" variant="link" size="tiny">
     Show all
   </ui.Button>,
+  <ui.Button key="" variant="primary" tone="danger">
+    Delete all
+  </ui.Button>,
+  <ui.IconButton key="" label="More" tone="neutral">
+    x
+  </ui.IconButton>,
+  // @ts-expect-error -- a main button is only red, for a loss
+  <ui.Button key="" variant="primary" tone="success">
+    Save
+  </ui.Button>,
+  // @ts-expect-error -- a button with a fill has no tone
+  <ui.Button key="" tone="danger">
+    Stop
+  </ui.Button>,
   // @ts-expect-error -- only a button with a text can stand in a sentence
   <ui.IconButton key="" label="Close" variant="link">
     x
@@ -314,6 +328,31 @@ export const accessible = [
   <ui.Toolbar key="" label="" options={[]} />,
   // @ts-expect-error -- an empty text is no name
   <ui.Toolbar key="" label="Edit" options={[{ label: '', onClick: run }]} />,
+  <ui.Row key="" onClick={run} expanded={false} onExpandedChange={run} level={2}>
+    src
+  </ui.Row>,
+  <ui.Row key="" href="/a" chosen chosenAs="page">
+    Home
+  </ui.Row>,
+  <ui.Row key="">Only a text</ui.Row>,
+  // @ts-expect-error -- without `onExpandedChange`, the row could not open
+  <ui.Row key="" onClick={run} expanded={false}>
+    src
+  </ui.Row>,
+  // @ts-expect-error -- a link cannot be off
+  <ui.Row key="" href="/a" disabled>
+    Home
+  </ui.Row>,
+  // @ts-expect-error -- an empty text is no name
+  <ui.Row key="" onClick={run} actions={[{ label: '', icon: <ui.CloseIcon />, onClick: run }]}>
+    report.pdf
+  </ui.Row>,
+  // @ts-expect-error -- an empty text is no name
+  <ui.RowList key="" label="" />,
+  // @ts-expect-error -- an empty text is no name
+  <ui.RowGroup key="" title="">
+    {button}
+  </ui.RowGroup>,
   // @ts-expect-error -- an empty text is no name
   <ui.Tooltip key="" text="">
     {button}

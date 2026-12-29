@@ -24,6 +24,11 @@ export const EyeOffIcon = icon(
 export const FileIcon = icon('FileIcon', 'M9 2H4v12h8V5zM9 2v3h3');
 export const MenuIcon = icon('MenuIcon', 'M2.5 4.5h11M2.5 8h11M2.5 11.5h11');
 export const MoonIcon = icon('MoonIcon', 'M13 9.6A5.5 5.5 0 0 1 6.4 3a5.5 5.5 0 1 0 6.6 6.6z');
+/** The mark of a menu with more actions */
+export const MoreIcon = icon(
+  'MoreIcon',
+  'M4 8a.5.5 0 1 1-1 0 .5.5 0 0 1 1 0zM8.5 8a.5.5 0 1 1-1 0 .5.5 0 0 1 1 0zM13 8a.5.5 0 1 1-1 0 .5.5 0 0 1 1 0z',
+);
 export const MinusIcon = icon('MinusIcon', 'M3.5 8h9');
 export const PlusIcon = icon('PlusIcon', 'M3.5 8h9M8 3.5v9');
 export const SearchIcon = icon('SearchIcon', 'M11.5 7a4.5 4.5 0 1 1-9 0 4.5 4.5 0 0 1 9 0zM10.5 10.5L14 14');

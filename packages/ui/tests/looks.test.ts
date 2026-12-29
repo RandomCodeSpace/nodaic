@@ -95,6 +95,11 @@ describe.each(looks)('%s', (name) => {
       expect(ratio('track', 'canvas')).toBeLessThan(1.6);
     });
 
+    test('a chosen row is visible on each surface', () => {
+      expect(pages.filter((page) => ratio('row-selected', page) < 1.1)).toEqual([]);
+      expect(ratio('highlight', 'float')).toBeGreaterThanOrEqual(1.1);
+    });
+
     test('nothing is purple', () => {
       const purple = [...look.keys()].filter((token) => {
         if (!/^(#|light-dark\(#)/.test(look.get(token) ?? '')) return false;

@@ -55,7 +55,9 @@ afterEach(() => vi.restoreAllMocks());
 
 test('the list has the components with closed values', () => {
   expect(Object.keys(values).length).toBeGreaterThan(35);
-  expect(values['Button']?.['variant']).toEqual(['primary', 'secondary', 'quiet', 'danger', 'link']);
+  expect(new Set(values['Button']?.['variant'])).toEqual(
+    new Set(['primary', 'secondary', 'quiet', 'danger', 'link']),
+  );
   expect(values['Heading']?.['level']).toEqual([1, 2, 3, 4, 5, 6]);
 });
 
