@@ -19,6 +19,13 @@ export async function expectNoFaults(
   root: Element = document.body,
   rules: axe.RuleObject = {},
 ): Promise<void> {
+  // A part that comes into view is not complete before its movement ends. A spinner never ends, and an edge follows the scroll.
+  for (const animation of document.getAnimations())
+    if (
+      animation.timeline === document.timeline &&
+      animation.effect?.getComputedTiming().endTime !== Infinity
+    )
+      animation.finish();
   // Base UI puts empty elements with a role around a dialog in Safari. They only send the focus back.
   const context = { include: [root], exclude: ['[data-base-ui-focus-guard]'] };
   const { violations } = await axe.run(context, {
