@@ -38,7 +38,7 @@ test('says the facts of a turn, and a press opens the details', async () => {
 
 test('the application can show the details at a different place', async () => {
   const open = vi.fn<(open: boolean) => void>();
-  await render(<TurnLine time="4s" open={false} onOpenChange={open} />);
+  await render(<TurnLine time="4s" detailPlace="elsewhere" open={false} onOpenChange={open} />);
   await page.getByRole('button').click();
   expect(open).toHaveBeenCalledExactlyOnceWith(true);
 });

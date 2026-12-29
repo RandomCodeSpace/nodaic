@@ -180,3 +180,13 @@ describe('cutLines', () => {
     expect(cut.slices.flat().filter(({ kind }) => kind !== 'bar')).toHaveLength(400);
   });
 });
+
+test('a patch that is made to be slow is read fast', () => {
+  const tabs = '\t'.repeat(200_000);
+  const patch = `--- a/one.ts${tabs}\u2028\n+++ b/one.ts${tabs}\u2028\n@@ -1 +1 @@\n-a\n+b\n`;
+  const start = performance.now();
+  const { files } = parseDiff(patch);
+  // With the time of the square of the length, this takes many seconds.
+  expect(performance.now() - start).toBeLessThan(500);
+  expect(files[0]?.path).toBe('one.ts');
+});

@@ -162,7 +162,9 @@ function readHead(file: OpenFile, line: string): void {
 
 /** The path in a `---` or a `+++` line, or `null` if there is no file on this side. */
 function pathOf(line: string): string | null {
-  const path = unquote(line.slice(4).replace(/\t.*$/, ''));
+  // A tab ends the path. No regular expression, because a line of only tabs would make it slow.
+  const [name = ''] = line.slice(4).split('\t', 1);
+  const path = unquote(name);
   return path === '/dev/null' ? null : path.replace(/^[ab]\//, '');
 }
 

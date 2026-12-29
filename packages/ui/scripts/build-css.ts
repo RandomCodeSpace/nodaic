@@ -3,7 +3,7 @@ import { cp, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { buildCss, compileCss, minifyCss } from '../../../scripts/build-css.ts';
-import { cssFiles } from './css-parts.ts';
+import { cssFiles } from '../../../scripts/css-parts.ts';
 
 const root = join(import.meta.dirname, '..');
 const dist = join(root, 'dist');

@@ -422,6 +422,12 @@
     gap: 0.125rem;
     padding-inline-end: 0.25rem;
 
+    /* The area of a button for a finger is 44 px wide. The areas must not lie on each other. */
+    @media (pointer: coarse) {
+      gap: 1.25rem;
+      padding-inline: 0.625rem;
+    }
+
     @media (hover: hover) {
       position: absolute;
       inset-block: 0;

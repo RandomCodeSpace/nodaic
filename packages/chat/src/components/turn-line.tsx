@@ -1,16 +1,24 @@
 'use client';
 
-import { cx, withRef } from '@nodaic/ui/internal';
+import { cx, toneOrNone, withRef } from '@nodaic/ui/internal';
 import { DiffCount, Spinner } from '@nodaic/ui';
 import { useState, type ForwardedRef, type ReactElement, type ReactNode } from 'react';
 import { StepContext } from './step-context.ts';
-import { contentOf, given, type Fold, type NoFold, type StepContent } from './step-content.ts';
-import { useChatWords } from './words.tsx';
-import type { NativeProps } from '@nodaic/ui';
+import { contentOf, given, type Fold, type StepContent } from './step-content.ts';
+import { useChatWords, type ChatWords } from './words.tsx';
+import type { NativeProps, Tone } from '@nodaic/ui';
 
-export type TurnState = 'running' | 'done' | 'stopped' | 'failed';
+/** `waiting` is a turn that needs the user, for example for a permission. */
+export type TurnState = 'running' | 'waiting' | 'done' | 'stopped' | 'failed';
 
-const states: Record<TurnState, true> = { running: true, done: true, stopped: true, failed: true };
+/** The word of a state, and its tone. */
+const states = {
+  running: ['running', undefined],
+  waiting: ['waitingForYou', 'attention'],
+  done: ['done', undefined],
+  stopped: ['stopped', undefined],
+  failed: ['failed', 'danger'],
+} as const satisfies Record<TurnState, readonly [keyof ChatWords, Tone | undefined]>;
 
 /** What the turn changed. */
 export interface TurnChanges {
@@ -23,6 +31,10 @@ export interface TurnChanges {
 
 interface TurnLineBase extends Omit<NativeProps<'div'>, 'children'> {
   state?: TurnState;
+  /** The word for the state, if it is not the normal one, for example "Interrupted". */
+  stateLabel?: string;
+  /** The meaning of this word. */
+  tone?: Tone;
   /** What runs now, for example "Runs the tests". It shows only while the turn runs. */
   doing?: ReactNode;
   /** How long it takes or took: a `Duration` with `since` while it runs, and then with `value`. */
@@ -31,23 +43,29 @@ interface TurnLineBase extends Omit<NativeProps<'div'>, 'children'> {
   changes?: TurnChanges;
   /** More facts at the end. They are cut first if there is no room. */
   children?: ReactNode;
-  /** Buttons after the line. They are beside its button, and not in it. */
+  /** A button after the line that is always there, for example "Undo". It is beside the button of the line. */
+  mainAction?: ReactNode;
+  /** More buttons. With a pointer, they show when it is on the line, or when one of them has the focus. */
   actions?: ReactNode;
 }
 
 type Detail =
   | ({
-      /** What shows below the line when it opens, for example a `StepList`. It has no elements before that. */
-      detail: StepContent;
+      /**
+       * What shows below the line when it opens, for example a `StepList`. It has no elements before that. With
+       * `undefined` or `false`, nothing opens.
+       */
+      detail?: StepContent;
+      detailPlace?: 'below';
     } & Fold)
   | {
-      detail?: undefined;
-      /** Without `detail`, the application shows the details at a different place, for example in a drawer. */
+      detail?: never;
+      /** The application shows the details at a different place, for example in a drawer. */
+      detailPlace: 'elsewhere';
       open: boolean;
       defaultOpen?: never;
       onOpenChange: (open: boolean) => void;
-    }
-  | ({ detail?: undefined } & NoFold);
+    };
 
 export type TurnLineProps = TurnLineBase & Detail;
 
@@ -58,12 +76,16 @@ export type TurnLineProps = TurnLineBase & Detail;
 export const TurnLine = withRef(function TurnLine(
   {
     state: givenState = 'done',
+    stateLabel,
+    tone,
     doing,
     time,
     changes,
     children,
+    mainAction,
     actions,
     detail,
+    detailPlace,
     open,
     defaultOpen = false,
     onOpenChange,
@@ -76,7 +98,7 @@ export const TurnLine = withRef(function TurnLine(
   const [own, setOwn] = useState(defaultOpen);
   // A state that does not exist, from JavaScript, is a turn that is done.
   const state = Object.hasOwn(states, givenState) ? givenState : 'done';
-  const folds = detail !== undefined || open !== undefined;
+  const folds = given(detail) || detailPlace === 'elsewhere';
   const shown = folds && (open ?? own);
   const running = state === 'running';
 
@@ -86,13 +108,13 @@ export const TurnLine = withRef(function TurnLine(
     if (facts.length > 0) facts.push(' · ');
     facts.push(fact);
   };
-  if (state === 'failed')
+  const [word, ownTone] = states[state];
+  if (stateLabel !== undefined || (state !== 'done' && !running))
     add(
-      <span key="state" className="nd-turn-failed">
-        {words.failed}
+      <span key="state" className="nd-turn-state" data-tone={toneOrNone(tone) ?? ownTone}>
+        {stateLabel ?? words[word]}
       </span>,
     );
-  else if (state === 'stopped') add(words.stopped);
   if (running) add(given(doing) ? doing : words.running);
   else add(time);
   if (changes) add(<Changes key="changes" {...changes} />);
@@ -128,9 +150,10 @@ export const TurnLine = withRef(function TurnLine(
         ) : (
           <span className="nd-turn-line">{line}</span>
         )}
+        {given(mainAction) ? <span className="nd-turn-main">{mainAction}</span> : null}
         {given(actions) ? <span className="nd-turn-actions">{actions}</span> : null}
       </div>
-      {shown && detail !== undefined ? (
+      {shown && given(detail) ? (
         <StepContext.Provider value={null}>
           <div className="nd-turn-detail nd-flow">{contentOf(detail)}</div>
         </StepContext.Provider>

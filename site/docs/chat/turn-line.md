@@ -21,11 +21,17 @@ while it counts.
 
 ## Show the details at a different place
 
-Leave out `detail`, and set `open` and `onOpenChange`. Then a press can open a [Drawer](../components/overlays/drawer.md).
+Set `detailPlace="elsewhere"`, `open` and `onOpenChange`, and leave out `detail`. Then a press can open a [Drawer](../components/overlays/drawer.md).
 
 ## Add buttons
 
-Give them as `actions`. They stand beside the button of the line, and not in it.
+`mainAction` is always there, for example "Undo". `actions` show when the pointer is on the line, or when one of them has
+the focus. A touch screen always shows them.
+
+## Say a state
+
+`waiting` is a turn that needs the user, for example for a permission. For a state of your own, set `stateLabel` and its
+`tone`, for example "Interrupted" with `warning`.
 
 ## Properties
 

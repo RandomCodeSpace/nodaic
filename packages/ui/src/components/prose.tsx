@@ -7,6 +7,8 @@ import { useJoinedRef } from './use-joined-ref.ts';
 import { withRef } from './with-ref.ts';
 
 export interface ProseProps extends NativeProps<'div'> {
+  /** `large` is for texts that people read for a long time, for example the answers of an assistant. */
+  size?: 'medium' | 'large';
   /** Less space, and titles at the size of the text, for example for an answer in a conversation. */
   compact?: boolean;
   /** Smaller and dim, also the titles, for example for the thoughts of an assistant. */
@@ -18,7 +20,7 @@ const InProse = createContext(false);
 
 /** Gives a long text its styles: plain HTML, for example from Markdown. */
 export const Prose = withRef(function Prose(
-  { compact = false, quiet = false, className, ...rest }: ProseProps,
+  { size = 'medium', compact = false, quiet = false, className, ...rest }: ProseProps,
   ref: ForwardedRef<HTMLDivElement>,
 ): ReactElement {
   const inner = useContext(InProse);
@@ -28,6 +30,7 @@ export const Prose = withRef(function Prose(
         {...rest}
         ref={ref}
         className={cx(compact ? 'nd-prose nd-flow' : 'nd-prose', className)}
+        data-size={size === 'large' ? 'large' : undefined}
         data-compact={compact ? '' : undefined}
         data-quiet={quiet ? '' : undefined}
         data-inner={inner ? '' : undefined}
