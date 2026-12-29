@@ -10,7 +10,8 @@ import {
   type ReactElement,
   type ReactNode,
 } from 'react';
-import { IconButton, type IconButtonProps } from './button.tsx';
+import type { IconButtonBase, IconToned } from './button-types.ts';
+import { IconButton } from './button.tsx';
 import { cx } from './cx.ts';
 import { MenuIcon } from './icons.tsx';
 import { PortalContext } from './portal-context.ts';
@@ -102,7 +103,7 @@ export const Shell = withRef(function Shell(
   );
 });
 
-export type RailButtonProps = Partial<Omit<IconButtonProps, 'children'>>;
+export type RailButtonProps = Partial<Omit<IconButtonBase<string>, 'children'>> & IconToned;
 
 /** Opens the rail of the `Shell` around it. It is visible only on a narrow screen. */
 export const RailButton = withRef(function RailButton(

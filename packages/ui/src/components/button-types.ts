@@ -1,0 +1,51 @@
+import type { ReactNode } from 'react';
+import type { Name } from './closed-types.ts';
+import type { NativeProps } from './native-props.ts';
+import type { Tone } from './tone.ts';
+
+export type ButtonVariant = 'primary' | 'secondary' | 'quiet' | 'danger' | 'link';
+export type ButtonSize = 'medium' | 'small' | 'tiny';
+
+export interface ButtonLook {
+  /**
+   * Use one `primary` button for each view. `danger` is for the button that causes a loss. `link` is for a button in a
+   * sentence.
+   */
+  variant?: ButtonVariant;
+  /** `tiny` is for a row of a list. It reacts to a press in a larger area than it shows. */
+  size?: ButtonSize;
+  /**
+   * The meaning. A `quiet` or `link` button takes the color for its text, and with `neutral` it is grey until the pointer
+   * or the focus is on it. A `primary` button can only be `danger`: it is red, for the last step before a loss.
+   */
+  tone?: Tone;
+}
+
+/** The variants that can have a tone. */
+export type Toned =
+  | { variant?: 'secondary' | 'danger' | undefined; tone?: never }
+  | { variant: 'primary'; tone?: 'danger' | undefined }
+  | { variant: 'quiet' | 'link'; tone?: Tone | undefined };
+
+export interface ButtonBase extends Omit<NativeProps<'button'>, 'formAction'>, ButtonLook {
+  /** An address. React writes an inline script for a function, and a strict content policy blocks that. */
+  formAction?: string;
+  /** Shows that the action runs. The button keeps its focus and its width, and ignores more presses. */
+  busy?: boolean;
+}
+
+export interface IconButtonBase<Label extends string> extends Omit<
+  ButtonBase,
+  'aria-label' | 'children' | 'variant'
+> {
+  variant?: Exclude<ButtonVariant, 'link'>;
+  /** The name of the action. A screen reader says it, and it is the title of the button. */
+  label: Name<Label>;
+  children: ReactNode;
+}
+
+/** The variants of an `IconButton` that can have a tone. */
+export type IconToned =
+  | { variant: 'secondary' | 'danger'; tone?: never }
+  | { variant: 'primary'; tone?: 'danger' | undefined }
+  | { variant?: 'quiet' | undefined; tone?: Tone | undefined };

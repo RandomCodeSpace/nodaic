@@ -133,6 +133,52 @@
       }
     }
 
+    /* The last step before a loss */
+    &[data-variant='primary'][data-tone='danger'] {
+      --nd-button-ink: var(--nd-on-danger);
+      background: var(--nd-danger-fill);
+      color: var(--nd-on-danger);
+
+      @media (hover: hover) {
+        &:hover {
+          background: var(--nd-danger-fill-hover);
+        }
+      }
+
+      &:active {
+        background: var(--nd-danger-fill-hover);
+      }
+    }
+
+    &:is([data-variant='quiet'], [data-variant='link'])[data-tone] {
+      --nd-button-ink: var(--nd-tone-text);
+      color: var(--nd-tone-text);
+    }
+
+    /* Grey until somebody needs it, so that a page with many small buttons is quiet */
+    &:is([data-variant='quiet'], [data-variant='link'])[data-tone='neutral'] {
+      &:is(:focus-visible, :active, [data-popup-open], [aria-expanded='true'], [aria-pressed='true']) {
+        color: var(--nd-ink);
+      }
+
+      @media (hover: hover) {
+        &:hover {
+          color: var(--nd-ink);
+        }
+      }
+    }
+
+    /* Its menu is open */
+    &:is([data-popup-open], [aria-expanded='true']) {
+      &[data-variant='secondary'] {
+        background: var(--nd-fill-hover);
+      }
+
+      &[data-variant='quiet'] {
+        background: var(--nd-fill);
+      }
+    }
+
     &[data-variant='danger'] {
       background: color-mix(in srgb, var(--nd-danger) 11%, transparent);
       --nd-button-ink: var(--nd-danger-text);

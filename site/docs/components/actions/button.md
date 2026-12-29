@@ -37,6 +37,15 @@ with a finger.
 
 [A button after a text](../../../examples/button/link.tsx)
 
+## Give a button a tone
+
+A `quiet` button can have a `tone`. With `neutral`, it is grey until the pointer or the focus is on it. Use this for a page
+with many small buttons. With a different tone, only its text has the color.
+
+A `primary` button with `tone="danger"` is red. Use it only for the last step before a loss.
+
+[Grey, colored and red buttons](../../../examples/button/tone.tsx)
+
 ## Open a page
 
 For a press that goes to a different page, use `ButtonLink`. It is a link, so the user can open it in a new
