@@ -229,7 +229,9 @@ function brokenCells(): string[] {
     .filter((cell) => {
       const range = document.createRange();
       range.selectNodeContents(cell);
-      return new Set([...range.getClientRects()].map((box) => Math.round(box.top))).size > 1;
+      // Firefox also gives a box without a size for a hidden control.
+      const boxes = [...range.getClientRects()].filter((box) => box.width > 0);
+      return new Set(boxes.map((box) => Math.round(box.top))).size > 1;
     })
     .map((cell) => cell.textContent);
 }
@@ -305,6 +307,202 @@ describe('words without room', () => {
     expect(find('table').offsetWidth).toBeLessThanOrEqual(find('.nd-table').clientWidth);
     expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(320);
   });
+});
+
+/** One column with this value. */
+function named(value: (row: Person) => string): typeof columns {
+  return [{ key: 'name', header: 'Name', cell: (row) => row.name, value }];
+}
+
+/** What a form sends for the notes. */
+function sent(): unknown[] {
+  return new FormData(document.querySelector('form') ?? undefined).getAll('note');
+}
+
+/** The ids that must be unique. */
+function ids(): string[] {
+  return [...document.querySelectorAll('[id^=note-]')].map((item) => item.id);
+}
+
+describe('what changes while the table is open', () => {
+  const remove = vi.fn<() => void>();
+  const withMenu = (disabled: boolean, rows = people): ReactElement => (
+    <DataTable
+      {...base}
+      rows={rows}
+      actions={() => [{ label: 'Delete', disabled, onSelect: remove }]}
+      pageSize={10}
+    />
+  );
+
+  test('the open menu has the present actions, and closes if its row goes away', async () => {
+    const screen = await render(withMenu(false));
+    await screen.getByRole('button', { name: 'Actions for Ada' }).click();
+    const item = screen.getByRole('menuitem', { name: 'Delete' });
+    await expect.element(item).toBeVisible();
+    await screen.rerender(withMenu(true));
+    await expect.element(item).toHaveAttribute('aria-disabled', 'true');
+    find('[role=menuitem]').click();
+    expect(remove).not.toHaveBeenCalled();
+    await screen.rerender(withMenu(false, people.slice(1)));
+    await expect.element(screen.getByRole('menu')).not.toBeInTheDocument();
+    await screen.rerender(withMenu(false));
+    await expect.element(screen.getByRole('menu')).not.toBeInTheDocument();
+  });
+
+  test('a new `value` under the same key sorts, searches and filters again', async () => {
+    const sort = [{ key: 'name', direction: 'ascending' }] as const;
+    const rows = people.slice(0, 3);
+    const up = named((row) => String(rows.indexOf(row)));
+    const down = named((row) => String(9 - rows.indexOf(row)));
+    const screen = await render(<DataTable {...base} rows={rows} columns={up} sort={sort} />);
+    const first = names();
+    await screen.rerender(<DataTable {...base} rows={rows} columns={down} sort={sort} />);
+    await expect.poll(names).toEqual(first.toReversed());
+    await screen.rerender(<DataTable {...base} rows={rows} columns={down} search="9" />);
+    await expect.poll(names).toEqual(first.slice(0, 1));
+  });
+
+  test('a new locale sorts again', async () => {
+    const rows = ['z', 'ä'].map((name) => Object.assign({}, people[0], { id: name, name }));
+    const sort = [{ key: 'name', direction: 'ascending' }] as const;
+    const screen = await render(<DataTable {...base} rows={rows} sort={sort} locale="de" />);
+    expect(names()).toEqual(['ä', 'z']);
+    await screen.rerender(<DataTable {...base} rows={rows} sort={sort} locale="sv" />);
+    await expect.poll(names).toEqual(['z', 'ä']);
+  });
+});
+
+test.each(['folded', 'from'])('a form sends a control in a column (%s) one time', async (why) => {
+  const wide = why === 'folded' ? 'integration_of_the_new_table_in_the_application' : 'x';
+  const controls: typeof columns = [
+    { key: 'name', header: 'Name', cell: (row) => row.name, value: (row) => row.name },
+    {
+      key: 'note',
+      header: <span id="note-head">Note</span>,
+      name: 'Note',
+      ...(why === 'from' && { from: 'l' as const }),
+      cell: (row) => (
+        <>
+          <input type="hidden" name="note" id={`note-${row.id}`} value={row.id} /> {wide}
+        </>
+      ),
+    },
+  ];
+  const all = people.map((row) => row.id);
+  await page.viewport(320, 700);
+  const screen = await render(
+    <form>
+      <DataTable {...base} columns={controls} pageSize={10} />
+    </form>,
+  );
+  expect(sent()).toEqual(all);
+  await screen.getByRole('button', { name: 'Details of Ada' }).click();
+  await expect.element(screen.getByRole('definition')).toBeVisible();
+  expect(sent()).toHaveLength(all.length);
+  expect(new Set(sent())).toEqual(new Set(all));
+  expect(ids()).toHaveLength(all.length + 1);
+  expect(new Set(ids()).size).toBe(all.length + 1);
+  // Back in its cell, and the word has room there.
+  await page.viewport(1000, 700);
+  await expect.element(screen.getByRole('definition')).not.toBeInTheDocument();
+  expect(sent()).toEqual(all);
+  expect(find('tbody td:has(input)').textContent).toContain(wide);
+  expect(brokenCells()).toEqual([]);
+  await page.viewport(320, 700);
+  await expect.element(screen.getByRole('definition')).toBeVisible();
+  expect(sent()).toHaveLength(all.length);
+});
+
+test('a longer word in the only open row keeps its column folded', async () => {
+  await page.viewport(340, 700);
+  const long: typeof columns = [
+    { key: 'name', header: 'Name', cell: (row) => row.name, value: (row) => row.name },
+    {
+      key: 'code',
+      header: 'Code',
+      cell: (row) => (row.id === 'a' ? 'integration_of_the_new_table_in_the_application' : 'x'),
+    },
+  ];
+  const screen = await render(<DataTable {...base} columns={long} pageSize={10} />);
+  await screen.getByRole('button', { name: 'Details of Ada' }).click();
+  await page.viewport(330, 700);
+  await expect.element(screen.getByRole('definition')).toBeVisible();
+  expect(shownColumns()).toEqual(['Name']);
+  await page.viewport(1000, 700);
+  await expect.poll(shownColumns).toEqual(['Name', 'Code']);
+  expect(brokenCells()).toEqual([]);
+});
+
+test('a scroll of a long list does not read all rows again', async () => {
+  let reads = 0;
+  const { LongBody } = await import('../src/long-body.tsx');
+  const rows = many(50_000).map((original) => ({
+    get id() {
+      reads += 1;
+      return original.id;
+    },
+    original,
+  }));
+  const open = new Set<string>();
+  const box = document.createElement('div');
+  box.style.height = '400px';
+  box.style.overflow = 'auto';
+  document.body.append(box);
+  const scroller = { current: box };
+  function List(): ReactElement {
+    return (
+      <table>
+        <tbody>
+          <LongBody
+            rows={rows}
+            open={open}
+            scroller={scroller}
+            renderRow={(row, index, line) => (
+              <tr key={row.id} ref={line.measure} data-index={line.index}>
+                <td>{index}</td>
+              </tr>
+            )}
+            renderDetail={(row) => <tr key={row.id} />}
+          />
+        </tbody>
+      </table>
+    );
+  }
+  const screen = await render(<List />, { container: box });
+  await screen.rerender(<List />);
+  await expect.poll(() => document.querySelectorAll('tr[data-index]').length).toBeGreaterThan(5);
+  await new Promise((resolve) => setTimeout(resolve, 200));
+  reads = 0;
+  box.scrollTop = 1500;
+  await expect.poll(() => Number(find('tr[data-index]').dataset['index'])).toBeGreaterThan(20);
+  expect(reads).toBeGreaterThan(0);
+  expect(reads).toBeLessThan(5000);
+  await screen.unmount();
+  box.remove();
+});
+
+test('all empty values are one choice, and are last in the sort', async () => {
+  const rows = [null, '', 'Oslo', undefined].map((city, index) =>
+    Object.assign({}, people[0], { id: String(index), name: `P${String(index)}`, city }),
+  );
+  const change = vi.fn<(filters: unknown) => void>();
+  const given = { rows: rows as readonly Person[], onFiltersChange: change };
+  const screen = await render(<DataTable {...base} {...given} filters={[{ key: 'city', value: [null] }]} />);
+  expect(names()).toEqual(['P0', 'P1', 'P3']);
+  await screen.getByRole('button', { name: /^Filters/ }).click();
+  const choice = screen.getByRole('checkbox', { name: /No value/ });
+  await expect.element(choice).toBeChecked();
+  expect(choice.elements()).toHaveLength(1);
+  await choice.click();
+  expect(change).toHaveBeenLastCalledWith([]);
+  await screen.rerender(<DataTable {...base} {...given} filters={[{ key: 'city', value: ['Oslo'] }]} />);
+  await choice.click();
+  expect(change).toHaveBeenLastCalledWith([{ key: 'city', value: ['Oslo', null] }]);
+  await screen.rerender(
+    <DataTable {...base} {...given} filters={[]} sort={[{ key: 'city', direction: 'ascending' }]} />,
+  );
+  await expect.poll(() => names()[0]).toBe('P2');
 });
 
 /** A page of `size` people from a server with 95. It shows the answer as it is. */

@@ -8,7 +8,7 @@ const noColumns: ReadonlySet<string> = new Set();
 interface Part {
   /** The key of the column. The parts for the selection and the actions have none. */
   key: string | undefined;
-  head: HTMLElement | undefined;
+  head: HTMLTableCellElement | undefined;
   col: HTMLElement;
   handle: HTMLElement | null;
   width: number;
@@ -19,6 +19,8 @@ interface Widths {
   visible: number;
   /** The keys of the columns whose words have no room. They go into the row that opens. */
   folded: ReadonlySet<string>;
+  /** The keys of all columns that are not visible, also because of `from`. */
+  away: ReadonlySet<string>;
   /** Makes a column wider or narrower. The columns after it give or take the room. */
   resize: (key: string, change: number) => void;
 }
@@ -37,6 +39,7 @@ export function useWidths(
 ): Widths {
   const [visible, setVisible] = useState<number>();
   const [folded, setFolded] = useState(noColumns);
+  const [away, setAway] = useState(noColumns);
   const chosen = useRef(new Map<string, number>());
   /** The width of the longest word in each column. */
   const words = useRef(new Map<string, number>());
@@ -50,7 +53,7 @@ export function useWidths(
     words.current = new Map(parts.map((part, index) => [part.key ?? '', least[index] ?? 0]));
     const next = columnsToFold(element, parts, least, box);
     // React draws the columns that stay, and then this runs again.
-    if (next.size !== folded.size || [...next].some((key) => !folded.has(key))) {
+    if (!same(next, folded)) {
       setFolded(next);
       return;
     }
@@ -62,6 +65,8 @@ export function useWidths(
     for (const part of parts) part.width = part.head?.getBoundingClientRect().width ?? 0;
     const shown = parts.filter((part) => part.width > 0);
     setVisible(shown.length);
+    const gone = new Set(parts.flatMap(({ key, width }) => (key !== undefined && width === 0 ? [key] : [])));
+    if (!same(gone, away)) setAway(gone);
     fit(shown, box, chosen.current, words.current);
     apply(element, shown);
   });
@@ -102,7 +107,9 @@ export function useWidths(
       flushSync(measure);
       last = state();
     });
-    for (const target of [box, ...cells]) observer.observe(target);
+    // The line before the table is as wide as the box, but it does not change its height with the rows. The
+    // browser reports an error if the height of an observed box changes here.
+    for (const target of [element.previousElementSibling ?? box, ...cells]) observer.observe(target);
     let active = true;
     // The text gets its real width when the font of the look is there.
     const again = async (): Promise<void> => {
@@ -127,7 +134,11 @@ export function useWidths(
   });
   useStartEffect(checkRows, [checkRows, rows]);
 
-  return { visible: visible ?? Infinity, folded, resize };
+  return { visible: visible ?? Infinity, folded, away, resize };
+}
+
+function same(a: ReadonlySet<string>, b: ReadonlySet<string>): boolean {
+  return a.size === b.size && [...a].every((key) => b.has(key));
 }
 
 function heads(table: HTMLTableElement): HTMLTableCellElement[] {
@@ -151,7 +162,21 @@ function readWords(table: HTMLTableElement, parts: readonly Part[], withFolded =
   setLayout(table, 'auto');
   table.style.width = '1px';
   for (const { col } of parts) col.style.width = '';
-  const least = parts.map(({ head }) => head?.getBoundingClientRect().width ?? 0);
+  const least = parts.map(({ key, head }) => {
+    const width = head?.getBoundingClientRect().width ?? 0;
+    if (!head || width === 0) return 0;
+    // In an open row, the content of a column without room is not in its cell.
+    const moved = [...table.querySelectorAll<HTMLElement>('dd[data-key]')]
+      .filter((item) => withFolded && item.dataset['key'] === key)
+      .map((item) => item.getBoundingClientRect().width);
+    if (moved.length === 0) return width;
+    const { paddingLeft, paddingRight } = getComputedStyle(
+      table.querySelector(`tbody > tr[data-key] > :nth-child(${String(head.cellIndex + 1)})`) ?? head,
+    );
+    // The browser gives parts of a pixel, and the cell must have room for the same words.
+    const edges = Number.parseFloat(paddingLeft) + Number.parseFloat(paddingRight) + 1;
+    return Math.max(width, ...moved.map((item) => item + edges));
+  });
   table.style.width = '';
   table.removeAttribute('data-measure');
   return least;

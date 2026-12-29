@@ -70,7 +70,12 @@ export const Calendar = withRef(function Calendar(
   );
 });
 
-type Limits = { [Name in keyof DateLimits]: DateLimits[Name] | undefined };
+export type Limits = { [Name in keyof DateLimits]: DateLimits[Name] | undefined };
+
+/** The user cannot select this day. */
+export function isOff(day: IsoDate, { min, max, unavailable }: Limits): boolean {
+  return Boolean((min && day < min) || (max && day > max) || unavailable?.(day));
+}
 
 interface OneDay extends Limits {
   value: IsoDate | null;
@@ -177,11 +182,7 @@ function Months(props: MonthsProps): ReactElement {
         }}
         startMonth={min ? toDate(min) : undefined}
         endMonth={max ? toDate(max) : undefined}
-        disabled={[
-          ...(min ? [{ before: toDate(min) }] : []),
-          ...(max ? [{ after: toDate(max) }] : []),
-          ...(unavailable ? [(date: Date) => unavailable(toIso(date))] : []),
-        ]}
+        disabled={(date) => isOff(toIso(date), { min, max, unavailable })}
         numberOfMonths={months}
         showOutsideDays={months === 1}
         fixedWeeks

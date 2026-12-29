@@ -4,7 +4,7 @@ import { MoreIcon } from './icons.tsx';
 import type { Place } from './long-body.tsx';
 import type { OpenMenu } from './row-menu.tsx';
 import type { TableWords } from './words.tsx';
-import type { DataColumn, RowAction } from './types.ts';
+import { nameOf, type DataColumn, type RowAction } from './types.ts';
 
 /** What is the same for all rows. */
 export interface RowParts<Row> {
@@ -16,6 +16,8 @@ export interface RowParts<Row> {
   folded: ReadonlySet<string>;
   /** The button that opens a row is visible only below this width. */
   fold: DataColumn<Row>['from'];
+  /** The keys of the columns that are not visible now, for each reason. An open row shows them. */
+  away: ReadonlySet<string>;
   actions: ((row: Row) => readonly RowAction[]) | undefined;
   text: TableWords;
   onSelect: (key: string, on: boolean) => void;
@@ -42,7 +44,7 @@ interface DataRowProps<Row> extends PlaceProps {
 
 function DataRowView<Row>(props: DataRowProps<Row>): ReactElement {
   const { parts, row, id, number, current, selected, open, index: line, measure } = props;
-  const { columns, selectable, openable, folded, fold, actions, text } = parts;
+  const { columns, selectable, openable, folded, fold, away, actions, text } = parts;
   const [first] = columns;
   const name = String(first?.value?.(row) ?? id);
   return (
@@ -92,13 +94,14 @@ function DataRowView<Row>(props: DataRowProps<Row>): ReactElement {
             data-from={column.from}
             data-folded={folded.has(column.key) || undefined}
           >
-            {column.cell(row)}
+            {/* Only in one place: a form must not send a control two times, and an id is unique. */}
+            {open && away.has(column.key) ? null : column.cell(row)}
           </Cell>
         );
       })}
       {actions ? (
         <td className="nd-data-actions">
-          <Actions actions={actions(row)} label={text.rowActions(name)} onMenu={parts.onMenu} />
+          <Actions row={id} actions={actions(row)} label={text.rowActions(name)} onMenu={parts.onMenu} />
         </td>
       ) : null}
     </tr>
@@ -110,13 +113,14 @@ function DataRowView<Row>(props: DataRowProps<Row>): ReactElement {
 export const DataRow = memo(DataRowView) as typeof DataRowView;
 
 interface ActionsProps {
+  row: string;
   actions: readonly RowAction[];
   label: string;
   onMenu: (menu: OpenMenu) => void;
 }
 
 /** Buttons for the actions with an icon, and a menu for the others. A narrow table has only the menu. */
-function Actions({ actions, label, onMenu }: ActionsProps): ReactElement {
+function Actions({ row, actions, label, onMenu }: ActionsProps): ReactElement {
   const quick = useRef<HTMLDivElement>(null);
   const others = actions.filter((action) => !action.icon);
   if (actions.length === 0) return <></>;
@@ -146,7 +150,8 @@ function Actions({ actions, label, onMenu }: ActionsProps): ReactElement {
           onMenu({
             label,
             button: event.currentTarget,
-            actions: narrow ? actions : others,
+            row,
+            others: !narrow,
             keyboard: event.detail === 0,
           });
         }}
@@ -165,17 +170,17 @@ interface DetailRowProps<Row> extends PlaceProps {
 
 /** What an open row shows: the columns that have no room, and then the details of the application. */
 export function DetailRow<Row>({ parts, row, span, index, measure }: DetailRowProps<Row>): ReactElement {
-  const hidden = parts.columns.filter((column) => column.from || parts.folded.has(column.key));
+  const hidden = parts.columns.filter((column) => parts.away.has(column.key));
   return (
-    <tr ref={measure} data-index={index} className="nd-data-detail" data-fold={parts.fold}>
+    <tr ref={measure} data-index={index} className="nd-data-detail">
       <td colSpan={span}>
         <div className="nd-data-more">
           {hidden.length > 0 ? (
             <dl>
               {hidden.map((column) => (
-                <div key={column.key} data-fold={parts.folded.has(column.key) ? undefined : column.from}>
-                  <dt>{column.header}</dt>
-                  <dd>{column.cell(row)}</dd>
+                <div key={column.key}>
+                  <dt>{nameOf(column)}</dt>
+                  <dd data-key={column.key}>{column.cell(row)}</dd>
                 </div>
               ))}
             </dl>

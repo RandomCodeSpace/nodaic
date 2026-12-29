@@ -67,17 +67,19 @@ export function useRows<Row>({
       .map((column) => ({
         id: column.key,
         // A row without a value is last in each direction. TanStack does this only for `undefined`.
-        accessorFn: ({ original }: ModelRow<Row>) => column.value?.(original) ?? undefined,
+        accessorFn: ({ original }: ModelRow<Row>) => present(column.value?.(original)),
         sortFn: order,
         sortUndefined: 'last' as const,
         filterFn: (row: Reader, id: string, value: FilterValue) => passes(read(row, id), value),
       }));
   }, [columns, locale]);
   const data = useMemo(
+    // oxlint-disable-next-line react/memo-dependencies -- see below
     () => rows.map((original): ModelRow<Row> => ({ id: rowKey(original), original })),
-    // A new function in each render must not make new rows. The key of a row never changes.
-    // oxlint-disable-next-line react/exhaustive-deps, react/memo-dependencies
-    [rows],
+    // A new function in each render must not make new rows. The key of a row never changes. But TanStack
+    // keeps the values and the order of a row, so new columns or a new locale need new rows.
+    // oxlint-disable-next-line react/exhaustive-deps
+    [rows, definitions],
   );
   const searched = fold(search.trim());
   const table = useTable({
@@ -118,12 +120,17 @@ function fold(text: string): string {
 
 function passes(value: CellValue, filter: FilterValue): boolean {
   if (typeof filter === 'string') return fold(String(value ?? '')).includes(fold(filter.trim()));
-  if (isList(filter)) return filter.some((item) => (item ?? undefined) === (value ?? undefined));
+  if (isList(filter)) return filter.some((item) => present(item) === value);
   if (value === null || value === undefined) return false;
   const { from, to } = filter;
   // The last day of a filter includes the times of that day.
   const end = typeof value === 'string' && typeof to === 'string' ? value.slice(0, to.length) : value;
   return (from === undefined || value >= from) && (to === undefined || end <= to);
+}
+
+/** An empty text is the same as no value, for the sort, the filters and their choices. */
+export function present(value: CellValue): Exclude<CellValue, null> {
+  return value === null || value === '' ? undefined : value;
 }
 
 export function isList(filter: FilterValue): filter is readonly CellValue[] {

@@ -208,7 +208,7 @@ export const DataTable = withRef(function DataTable<Row>(
     [found, selectedKeys],
   );
 
-  const { visible, folded, resize } = useWidths(
+  const { visible, folded, away, resize } = useWidths(
     table,
     `${shown.map((column) => column.key).join(' ')} ${String(rows.length > 0)} ${String(selectable)}`,
     pageRows,
@@ -217,7 +217,7 @@ export const DataTable = withRef(function DataTable<Row>(
   const firstFold = (['l', 'm', 's'] as const).find((from) => shown.some((column) => column.from === from));
   const fold = detail || folded.size > 0 ? undefined : firstFold;
   const openable = detail !== undefined || firstFold !== undefined || folded.size > 0;
-  const openRows = openable ? open : noneOpen;
+  const openRows = detail || away.size > 0 ? open : noneOpen;
   const span = shown.length + Number(selectable) + Number(openable) + Number(actions !== undefined);
 
   const restart = (): void => {
@@ -245,13 +245,14 @@ export const DataTable = withRef(function DataTable<Row>(
       detail,
       folded,
       fold,
+      away,
       actions,
       text,
       onSelect,
       onOpen,
       onMenu,
     }),
-    [shown, selectable, openable, detail, folded, fold, actions, text, onSelect, onOpen, onMenu],
+    [shown, selectable, openable, detail, folded, fold, away, actions, text, onSelect, onOpen, onMenu],
   );
 
   const renderRow = (row: ModelRow<Row>, index: number, place?: Place): ReactElement => (
@@ -278,6 +279,12 @@ export const DataTable = withRef(function DataTable<Row>(
       span={Math.min(span, visible)}
     />
   );
+
+  // The row can change or go away while its menu is open.
+  const menuRow = menuOpen ? pageRows.find((row) => row.id === menu?.row) : undefined;
+  const menuActions = menuRow && actions ? actions(menuRow.original) : nothing;
+  const inMenu = menu?.others ? menuActions.filter((action) => !action.icon) : menuActions;
+  if (menuOpen && inMenu.length === 0) setMenuOpen(false);
 
   const failed = Boolean(error) && rows.length === 0;
   const noRows = pageRows.length === 0;
@@ -362,6 +369,8 @@ export const DataTable = withRef(function DataTable<Row>(
           data-long={!paged || undefined}
           {...(paged ? {} : { role: 'region', 'aria-labelledby': `${id}caption`, tabIndex: 0 })}
         >
+          {/* `useWidths` reads the width here. */}
+          <div aria-hidden="true" />
           <table
             aria-labelledby={`${id}caption`}
             {...rest}
@@ -524,6 +533,7 @@ export const DataTable = withRef(function DataTable<Row>(
       {actions ? (
         <RowMenu
           menu={menu}
+          actions={inMenu}
           open={menuOpen}
           onClose={() => {
             setMenuOpen(false);

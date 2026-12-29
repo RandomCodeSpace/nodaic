@@ -48,18 +48,22 @@ export function LongBody<Row>(props: LongBodyProps<Row>): ReactElement {
           ),
     [rows, open],
   );
-  const lineAt = (index: number): Line => lines?.[index] ?? { row: index, detail: false };
   const [height, setHeight] = useState(34);
+  // TanStack reads the keys of all rows again when this function is a new one.
+  const keyAt = useCallback(
+    (index: number) => {
+      const { row, detail } = lineAt(lines, index);
+      return `${rows[row]?.id ?? ''}${detail ? ' detail' : ''}`;
+    },
+    [rows, lines],
+  );
 
   // oxlint-disable-next-line react/incompatible-library -- no memo gets a value from it
   const virtualizer = useVirtualizer<HTMLElement, HTMLTableRowElement>({
     count: lines?.length ?? rows.length,
     getScrollElement: () => scroller.current,
     estimateSize: () => height,
-    getItemKey: (index) => {
-      const { row, detail } = lineAt(index);
-      return `${rows[row]?.id ?? ''}${detail ? ' detail' : ''}`;
-    },
+    getItemKey: keyAt,
     overscan: 8,
     // For the first render, before the height of the box is known.
     initialRect: { width: 0, height: 640 },
@@ -79,7 +83,7 @@ export function LongBody<Row>(props: LongBodyProps<Row>): ReactElement {
   const parts: ReactElement[] = [];
   let end = 0;
   for (const { index, start, end: next, key } of virtualizer.getVirtualItems()) {
-    const line = lineAt(index);
+    const line = lineAt(lines, index);
     const row = rows[line.row];
     if (start > end) parts.push(<Gap key={`gap ${String(key)}`} size={start - end} />);
     if (row) {
@@ -91,6 +95,10 @@ export function LongBody<Row>(props: LongBodyProps<Row>): ReactElement {
   const rest = virtualizer.getTotalSize() - end;
   if (rest > 0) parts.push(<Gap key="last gap" size={rest} />);
   return <>{parts}</>;
+}
+
+function lineAt(lines: readonly Line[] | null, index: number): Line {
+  return lines?.[index] ?? { row: index, detail: false };
 }
 
 /** Keeps the row that has the focus, so that a scroll does not lose the focus. */
