@@ -109,7 +109,7 @@ func (s *Site) link(page *Page, raw string, image bool) (string, error) {
 	if s.files[name] {
 		return relative(page.Path, name) + suffix, nil
 	}
-	return "", errors.New("correct the link, or add the file " + raw)
+	return "", errors.New("correct the link, or add the file " + name)
 }
 
 // rawLink is for an address in HTML. The author wrote it for the address of the page, and MkDocs does not change it. So

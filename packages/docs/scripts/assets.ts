@@ -5,7 +5,7 @@ import { build, createServer, type InlineConfig } from 'vite';
 import { closed } from '../../../scripts/closed-css.ts';
 
 const docs = resolve(import.meta.dirname, '..');
-const here = join(docs, 'src/site');
+const here = join(docs, 'src');
 const cli = resolve(docs, '../../cli/internal');
 const files = join(cli, 'assets/files');
 const common: InlineConfig = {
@@ -30,7 +30,7 @@ await build({
     cssCodeSplit: false,
     modulePreload: false,
     rolldownOptions: {
-      input: { client: join(here, 'client.ts'), boot: join(here, '../boot.ts') },
+      input: { client: join(here, 'client.ts'), boot: join(here, 'boot.ts') },
       output: { entryFileNames: '[name].js', chunkFileNames: '[name].js', assetFileNames: '[name][extname]' },
     },
   },

@@ -1,3 +1,4 @@
+// The own properties of a component, for the tests of all values. The documentation has a reader of its own, in Go.
 import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import {
@@ -8,7 +9,6 @@ import {
   type TSType,
   type TSTypeParameterInstantiation,
 } from 'oxc-parser';
-import { inside } from './links.ts';
 
 export interface Property {
   name: string;
@@ -61,7 +61,7 @@ function read(file: string, components: string): Source {
     if (statement.type === 'ImportDeclaration' && statement.source.value.startsWith('.')) {
       const from = resolve(dirname(file), statement.source.value);
       // A relative import can point outside the source folder, or to a directory.
-      if (!inside(components, from)) continue;
+      if (!from.startsWith(components)) continue;
       for (const item of statement.specifiers)
         if (item.type === 'ImportSpecifier' && item.imported.type === 'Identifier')
           source.imports.set(item.local.name, { file: from, name: item.imported.name });
@@ -263,7 +263,6 @@ export function properties(file: string, name: string, components = dirname(file
   }
 
   const entry = resolve(file);
-  if (!inside(root, entry)) throw new Error('Keep the source file inside the component folder.');
   const source = open(entry);
   const rows = named(source, name, undefined, 0);
   if (!rows.size) throw new Error('Link to a props interface or object type in ' + file + '.');

@@ -2,6 +2,7 @@ package site
 
 import (
 	"encoding/json"
+	"fmt"
 	"maps"
 	"os"
 	"path/filepath"
@@ -84,6 +85,30 @@ func TestWindowsFiles(t *testing.T) {
 		if page.Title != other.Title || page.Description != other.Description || page.read.HTML != other.read.HTML {
 			t.Errorf("%s:\n%s\n\n%s", page.File, page.read.HTML, other.read.HTML)
 		}
+	}
+}
+
+func TestManyFaults(t *testing.T) {
+	files := map[string]string{
+		"docs/api.md":   "# API\n\n::: package.module\n",
+		"docs/index.md": "# Home\n\n[class](api.md#package.Class)\n\n[heading](#other)\n",
+	}
+	for i := range 6 {
+		files[fmt.Sprintf("docs/a/%d.md", i)] = "# Page\n\n[settings](../settings.md) ![a](https://example.net/a.png)\n"
+	}
+	s, _ := load(t, files)
+	text := messages(s)
+	for _, want := range []string{
+		"a/0.md:3: put the picture into the docs folder, or add example.net to extra.nodaic.images. The content policy permits no other server (and in 5 more places)",
+		"a/0.md:3: correct the link, or add the file settings.md (and in 5 more places)",
+		"index.md:5: Link to a heading that exists in index.md. Check #other.",
+	} {
+		if !strings.Contains(text, want) {
+			t.Errorf("%s\n  want %s", text, want)
+		}
+	}
+	if len(s.Faults) != 3 {
+		t.Error(text)
 	}
 }
 

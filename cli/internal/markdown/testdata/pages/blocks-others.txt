@@ -1,0 +1,136 @@
+h1 id="others"
+  'Others'
+tabs
+  tab selected
+    title
+      'One'
+    p
+      'First.'
+  tab
+    title
+      'Two'
+      em
+        'b'
+    p
+      'Second.'
+tabs
+  tab
+    title
+      'Three'
+    p
+      'Third.'
+  tab selected
+    title
+      'Four'
+    p
+      'Fourth.'
+dl
+  dt
+    'Apple'
+  dd
+    'A fruit.'
+  dd
+    'A company.'
+  dt
+    'Pear Tree'
+  dd
+    p
+      'A fruit'
+    p
+      'with two parts.'
+div id="box" title="A title" .result .wide
+  p
+    'Text'
+    em
+      'with'
+    'marks.'
+  list
+    item
+      'List'
+p
+  'Only a'
+  strong
+    'line'
+  'of text'
+span .a
+  'Text'
+  em
+    'b'
+pre
+  'Text *without* marks & <b> indent'
+section
+  'Also *without*'
+section
+  p
+    'With'
+    em
+      'marks'
+div
+  '``` fence ```'
+figure id="__figure-caption_1"
+  p
+    img alt="A picture" src="a.png"
+  figcaption
+    p
+      number Figure 1.
+      'Text of the caption.'
+figure id="my-table" .wide
+  figcaption
+    p
+      number Table 1.
+      'On top.'
+  table
+    row
+      cell
+        'A'
+      cell
+        'B'
+    row
+      cell
+        '1'
+      cell
+        '2'
+figure id="__figure-caption_1_1"
+  p
+    img alt="B" src="b.png"
+  figcaption
+    p
+      number Figure 1.1.
+figure id="__figure-caption_2"
+  p
+    img alt="C" src="c.png"
+  figcaption
+    p
+      number Figure 2.
+      'Outside'
+    list
+      item
+        'list'
+figure id="__figure-caption_4_2"
+  p
+    img alt="D" src="d.png"
+  figcaption
+    p
+      number Figure 4.2.
+      'Number.'
+figure
+  p
+    img alt="E" src="e.png"
+  figcaption
+    p
+      'Without a number.'
+div
+  figure id="__figure-caption_5"
+    p
+      img alt="F" src="f.png"
+    figcaption
+      p
+        number Figure 5.
+        'Last.'
+figure id="__figure-caption_6"
+  p
+    img alt="G" src="g.png"
+  figcaption
+    p
+      number Figure 6.
+      'In an element.'

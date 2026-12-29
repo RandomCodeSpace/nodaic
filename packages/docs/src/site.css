@@ -72,9 +72,21 @@
     user-select: none;
   }
 
+  /* A marked line, from one side of the box to the other */
   .docs-code mark {
-    color: inherit;
+    display: block;
+    margin-inline: -1rem;
+    padding-inline: 1rem;
     background: var(--nd-highlight);
+    color: inherit;
+  }
+
+  .docs-code-title {
+    padding: calc(0.5rem + var(--nd-nudge)) 1rem 0.5rem;
+    border-block-end: 1px solid var(--nd-line);
+    color: var(--nd-dim);
+    font-size: var(--nd-text-s);
+    font-weight: var(--nd-weight-medium);
   }
 
   /* Tabs of a page. They work without a script: each name is the label of a radio button. */
@@ -116,6 +128,14 @@
       min-inline-size: 0;
       border-block-start: 1px solid var(--nd-line);
       border-radius: 0;
+
+      & > :first-child {
+        margin-block-start: 0.5rem;
+      }
+
+      & > :last-child {
+        margin-block-end: 0.5rem;
+      }
     }
 
     /* On paper, all parts are there, each below its name. */
@@ -127,6 +147,44 @@
       & > input:not(:checked) + .nd-tab + .nd-tab-panel {
         display: none;
       }
+    }
+  }
+
+  /* The number of a note in a code. A copied text does not have it. */
+  .docs-annotation {
+    display: inline-block;
+    min-inline-size: 1.125rem;
+    margin-inline-start: 0.5rem;
+    padding: calc(0.0625rem + var(--nd-nudge)) 0.25rem 0.0625rem;
+    border-radius: var(--nd-radius-xs);
+    background: var(--nd-info-tag);
+    color: var(--nd-on-info-tag);
+    font: var(--nd-weight-medium) var(--nd-text-xs) / 1 var(--nd-font);
+    text-align: center;
+    text-decoration: none;
+    user-select: none;
+
+    &::before {
+      content: attr(data-number);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--nd-focus);
+      outline-offset: 1px;
+    }
+  }
+
+  .docs-caption {
+    font-weight: var(--nd-weight-medium);
+  }
+
+  .docs-progress {
+    display: grid;
+    gap: 0.25rem;
+    font-size: var(--nd-text-m);
+
+    & > .nd-progress {
+      display: block;
     }
   }
 

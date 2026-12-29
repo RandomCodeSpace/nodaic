@@ -1,0 +1,43 @@
+h1 id="quotes-and-more"
+  '“Quotes” and ‘more’'
+p
+  '“A text,” they said. ‘It’s fine’, isn’t it? The ’80s and the 1990’s.'
+p
+  '“‘Double’ quotes” and ‘“other” ones’. “'
+  em
+    'All'
+  '” and'
+  em
+    '“in”'
+  'and “'
+  code
+    'code'
+  '”.'
+p
+  'Dashes – and — and ---- here. Dots… and .... more. (See “this”)'
+p
+  '“Line one line two” and “end”.'
+p
+  'He said: “Go – ‘now’.” 5’ 6” tall. "No" change.'
+  b title="x"
+    '“y”'
+p
+  progress 65
+    '65%'
+  'and'
+  progress 75
+    'Three quarters'
+  'and'
+  progress 100
+  'and'
+  progress 0
+    'None'
+p
+  '[=150%] and'
+  code
+    '[=50%]'
+list
+  item
+    '“a”'
+  item
+    '‘b’'

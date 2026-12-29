@@ -34,7 +34,7 @@ import {
   SystemIcon,
   UploadIcon,
 } from '@nodaic/ui';
-import { pagePolicy } from '../policy.ts';
+import { pagePolicy } from './policy.ts';
 
 const draw = (element: ReactElement): string => renderToStaticMarkup(element);
 

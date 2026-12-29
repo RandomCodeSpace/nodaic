@@ -2,6 +2,7 @@
 package site
 
 import (
+	"bytes"
 	"errors"
 	"fmt"
 	"io/fs"
@@ -101,7 +102,7 @@ func Load(c *config.Config, parts Parts) (*Site, error) {
 	if err := s.find(); err != nil {
 		return nil, err
 	}
-	reader := markdown.New(markdown.Options{Extensions: c.Extensions})
+	reader := markdown.New(markdown.Options{Extensions: c.Extensions, Annotate: c.Annotate})
 	for _, name := range reader.Unknown() {
 		s.Notes = append(s.Notes, filepath.Base(c.File)+": markdown_extensions: "+name+" has no effect.")
 	}
@@ -119,7 +120,29 @@ func Load(c *config.Config, parts Parts) (*Site, error) {
 		a, b := s.Faults[i], s.Faults[j]
 		return a.File < b.File || a.File == b.File && a.Line < b.Line
 	})
+	s.Faults = shorten(s.Faults)
 	return s, nil
+}
+
+// shorten keeps only the first of many faults that say the same, for example for a file that 90 pages need.
+func shorten(faults []Fault) []Fault {
+	count := map[string]int{}
+	for _, fault := range faults {
+		count[fault.Message]++
+	}
+	var result []Fault
+	for _, fault := range faults {
+		n := count[fault.Message]
+		if n == 0 {
+			continue
+		}
+		if n > 3 {
+			count[fault.Message] = 0
+			fault.Message += fmt.Sprintf(" (and in %d more places)", n-1)
+		}
+		result = append(result, fault)
+	}
+	return result
 }
 
 // each runs the work for all numbers below count, on all cores.
@@ -325,8 +348,13 @@ func number(value any) int {
 func (s *Site) checkAnchors() {
 	for _, page := range s.Pages {
 		for _, link := range page.anchors {
-			if !link.page.ids[link.id] {
-				s.fault(page.File, 0, fmt.Sprintf("Link to a heading that exists in %s. Check %s.", link.page.File, link.raw))
+			// A plugin of MkDocs makes the headings of a page with `:::`, so they are not known here.
+			if !link.page.ids[link.id] && !bytes.Contains(link.page.source, []byte("\n::: ")) {
+				line := 0
+				if i := bytes.Index(page.source, []byte(link.raw)); i >= 0 {
+					line = bytes.Count(page.source[:i], []byte("\n")) + 1
+				}
+				s.fault(page.File, line, fmt.Sprintf("Link to a heading that exists in %s. Check %s.", link.page.File, link.raw))
 			}
 		}
 	}

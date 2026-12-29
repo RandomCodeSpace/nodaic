@@ -61,6 +61,12 @@ func (w *writer) attribute(name, value string) {
 	w.html(`"`)
 }
 
+func escaped(text string) string {
+	var w writer
+	w.escape(text)
+	return w.out.String()
+}
+
 func (w *writer) escape(text string) {
 	start := 0
 	for i := range len(text) {
@@ -213,6 +219,9 @@ func (w *writer) block(b *box) {
 				w.taskText += ` disabled=""/>`
 			}
 			all()
+			if b.title != "" {
+				w.html(`<a href="#` + b.title + `" aria-label="Back to the code">↩</a>`)
+			}
 		})
 		w.html("</li>\n")
 		w.space()
@@ -245,6 +254,10 @@ func (w *writer) block(b *box) {
 			w.html(` open=""`)
 		}
 		w.html("><summary>" + chevron)
+		if first := b.first(); b.title == "" && (first == nil || first.kind != titleBox) {
+			// A browser has this name too.
+			b.title = "Details"
+		}
 		w.title(b, "<span>", "</span>")
 		w.html(`</summary><div class="nd-disclosure-body">`)
 		w.inside(all)
@@ -265,6 +278,20 @@ func (w *writer) block(b *box) {
 		w.part(b, line)
 	case criticBox:
 		element(b.name, func() { w.html("\n"); all() })
+	case figureBox:
+		element("figure", all)
+	case captionBox:
+		element("figcaption", func() {
+			if b.title != "" {
+				w.taskText = `<span class="docs-caption">` + html.EscapeString(b.title) + "</span> "
+				if first := b.first(); first == nil || first.kind != paragraphBox {
+					w.html("<p>")
+					w.task()
+					w.html("</p>")
+				}
+			}
+			all()
+		})
 	case footnotesBox:
 	}
 }
@@ -634,7 +661,7 @@ func (w *writer) tabs(b *box) {
 }
 
 func (w *writer) table(b *box) {
-	w.html(`<div class="nd-table"><table><caption class="nd-hidden">Data</caption><thead>`)
+	w.html(tableStart + "<table>" + noCaption + "<thead>")
 	for row := b.first(); row != nil; row, _ = row.NextSibling().(*box) {
 		w.html("<tr>")
 		first := true
@@ -693,24 +720,51 @@ func (w *writer) definitions(b *box, line func() int) {
 func (w *writer) part(b *box, line func() int) {
 	switch b.part.kind {
 	case fencePart:
+		if w.annotated(b) {
+			return
+		}
 		w.code(b.part.code, b.part.attrs, w.number(b.part.first))
 	case rawPart:
 		w.inside(func() { w.pieces(b.part.pieces) })
 		w.html("\n")
 	case elementPart:
 		name := b.part.tag
+		if droppedTags[name] {
+			w.issue(line(), "The element %s is not possible in a page. It is removed.", name)
+			return
+		}
 		if !allowedTags[name] {
 			w.issue(line(), "The element %s is not possible in a page. Only its text stays.", name)
 			w.inside(func() { w.children(b) })
 			return
 		}
+		framed, caption := false, false
+		if name == "table" && len(b.part.lines) > 0 {
+			if framed, caption = head(w.src[b.part.lines[0].start:]); framed {
+				w.html(tableStart)
+			}
+		}
 		w.start(name, b.attrs, line)
+		if voidTags[name] {
+			w.html("/>\n")
+			return
+		}
 		w.html(">")
+		if framed && !caption {
+			w.html(noCaption)
+		}
 		if b.part.mode == blockMode {
 			w.html("\n")
 		}
-		w.inside(func() { w.children(b) })
+		w.inside(func() {
+			w.plain(b.part.text)
+			w.pieces(b.part.pieces)
+			w.children(b)
+		})
 		w.html("</" + name + ">\n")
+		if framed {
+			w.html("</div>\n")
+		}
 		w.space()
 	}
 }
@@ -785,21 +839,31 @@ func entity(t []byte) int {
 	return i + 1
 }
 
+// referenceID is the id of the place in the text that has the footnote, counted from 1.
+func referenceID(name string, count int) string {
+	if count > 1 {
+		return "fnref" + strconv.Itoa(count) + ":" + name
+	}
+	return "fnref:" + name
+}
+
 // writeFootnotes writes the footnotes in the order of their definitions, as Python-Markdown does.
 func (w *writer) writeFootnotes() {
 	for i, note := range w.noteOrder {
 		number := strconv.Itoa(i + 1)
-		w.html(`<aside id="docs:note` + number + `">` + number + ". ")
+		// The ids are those of Python-Markdown, because an author can link to them.
+		w.html("<aside")
+		w.attribute("id", "fn:"+note.name)
+		w.IDs = append(w.IDs, "fn:"+note.name)
+		w.html(">" + number + ". ")
 		w.inside(func() { w.children(note) })
 		if note.refs == 0 {
 			w.issue(note.place(w.page)(), "Reference the footnote [^%s] or remove it.", note.name)
 		}
 		for n := 1; n <= min(note.refs, 50); n++ {
-			w.html(`<a href="#docs:ref` + number)
-			if n > 1 {
-				w.html("-" + strconv.Itoa(n))
-			}
-			w.html(`" aria-label="Back to the text">↩</a>`)
+			w.html("<a")
+			w.attribute("href", "#"+referenceID(note.name, n))
+			w.html(` aria-label="Back to the text">↩</a>`)
 		}
 		w.html("</aside>\n")
 		w.space()
@@ -877,7 +941,7 @@ func (w *writer) inline(parent ast.Node) {
 				}
 				last, end = next, next.Segment.Stop
 			}
-			w.words.write(w, start, end)
+			w.words.write(w, w.words.smarten(w.src[start:end], n, last))
 			switch {
 			case last.HardLineBreak() && !(end < len(w.src) && w.src[end] == '\\'):
 				w.html("<br/>\n")
@@ -960,6 +1024,7 @@ func (w *writer) span(n *span) {
 		if n.title != "" {
 			w.attribute("title", decode(n.title))
 		}
+		w.scheme(n.name)
 		w.attributes("img", n.attrs, line)
 		if n.attrs == nil {
 			w.html(` loading="lazy"`)
@@ -977,11 +1042,27 @@ func (w *writer) span(n *span) {
 		note := w.notes[n.name]
 		note.refs++
 		number := strconv.Itoa(note.number)
-		id := "docs:ref" + number
-		if note.refs > 1 {
-			id += "-" + strconv.Itoa(note.refs)
+		id := referenceID(n.name, note.refs)
+		w.html("<sup><a")
+		w.attribute("href", "#fn:"+n.name)
+		w.attribute("id", id)
+		w.IDs = append(w.IDs, id)
+		w.html(">" + number + "</a></sup>")
+	case progressSpan:
+		// The parts are spans, because a bar is in a paragraph.
+		w.html("<span")
+		w.withClass("docs-progress", n.attrs, line)
+		w.html(">")
+		label := n.title
+		if label == "" {
+			label = "Progress"
+		} else {
+			w.plain(label)
 		}
-		w.html(`<sup><a href="#docs:note` + number + `" id="` + id + `">` + number + "</a></sup>")
+		w.html(`<span class="nd-progress" role="progressbar"`)
+		w.attribute("aria-label", label)
+		w.html(` aria-valuemin="0" aria-valuemax="100" aria-valuenow="` + n.name + `" data-tone="info">` +
+			`<svg aria-hidden="true" focusable="false" width="` + n.name + `%" height="100%"></svg></span></span>`)
 	case keysSpan:
 		w.html(`<span class="docs-keys">`)
 		for i, key := range n.parts {
@@ -1026,10 +1107,11 @@ type matcher struct {
 	names   map[byte][]string
 	titles  map[string]string
 	symbols map[string]bool
+	smarty  *smarty
 }
 
 func (p *page) matcher() *matcher {
-	m := &matcher{symbols: p.symbols, titles: p.glossary}
+	m := &matcher{symbols: p.symbols, titles: p.glossary, smarty: p.smarty}
 	if len(p.abbrs) > 0 {
 		m.titles = map[string]string{}
 		for name, title := range p.glossary {
@@ -1060,8 +1142,7 @@ func (p *page) matcher() *matcher {
 	return m
 }
 
-func (m *matcher) write(w *writer, start, end int) {
-	t := w.src[start:end]
+func (m *matcher) write(w *writer, t []byte) {
 	done := 0
 	for i := 0; i < len(t); i++ {
 		if !m.start[t[i]] {

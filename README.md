@@ -43,10 +43,13 @@ More packages have larger parts. Load `styles.css` of each one that you use, aft
 | `@nodaic/table` | `DataTable`: 50,000 rows with sort, filters, selection, details and CSV export |
 | `@nodaic/chat` | A conversation with an assistant: messages, a composer, suggestions, thoughts and sources |
 | `@nodaic/dates` | `Calendar`, `DatePicker`, `DateRangePicker` and `TimeInput`. A date is an ISO text such as `2026-12-29` |
-| `@nodaic/docs` | A static site from Markdown, with live examples, property tables and search |
+| `@nodaic/cli` | The program `nodaic`: a static site from your MkDocs project, and answers for coding agents |
 
 ## What you get
 
+- **Always well designed.** An application changes only the layout of a component: its place, its size and its margin.
+  Other CSS does nothing, also with `!important`, and a wrong combination of properties does not compile. The tests
+  attack each component with foreign CSS and with wrong values.
 - **Small.** You load only the components that you import. A tag is 0.1 kB of JavaScript, a tree is 3 kB,
   and the basic form controls together are 2 kB (brotli). A menu or a combobox is about 55 kB, because
   [Base UI](https://base-ui.com) does the focus, the keys and the position.

@@ -13,6 +13,7 @@ on:
       - packages/ui/src/styles/**
       - packages/ui/src/components/shell.*
       - packages/graph/**
+      - packages/docs/**
   workflow_dispatch:
 
 permissions:
@@ -45,17 +46,20 @@ jobs:
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:
           cache: true
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: cli/go.mod
+          cache-dependency-path: cli/go.sum
       - run: pnpm install --frozen-lockfile
-      - run: pnpm build
+      - run: pnpm run site
       - run: |
           pnpm --filter example-pipeline exec vite preview --port 4180 --strictPort &
-          pnpm --dir site preview &
+          pnpm --dir site preview -port 4181 &
           timeout 60 bash -c 'until curl -sf localhost:4180 >/dev/null && curl -sf localhost:4181/nodaic/ >/dev/null; do sleep 1; done'
           docker run --rm --network host --ipc host --volume "$PWD:/work" "mcr.microsoft.com/playwright:$IMAGE" bash -c "
             mkdir /check && cd /check && cp /work/tests/old-browsers/check.mjs . &&
             npm install --silent --no-save --ignore-scripts playwright@$PLAYWRIGHT && node check.mjs $ENGINES"
         env:
-          PORT: 4181
           IMAGE: ${{ matrix.image }}
           PLAYWRIGHT: ${{ matrix.playwright }}
           ENGINES: ${{ matrix.engines }}

@@ -1,0 +1,25 @@
+{
+  "name": "@nodaic/cli",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Build documentation from MkDocs files and run an offline MCP server for Nodaic",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/RandomCodeSpace/nodaic.git",
+    "directory": "packages/cli"
+  },
+  "bin": {
+    "nodaic": "./nodaic.js"
+  },
+  "files": [
+    "nodaic.js"
+  ],
+  "type": "module",
+  "publishConfig": {
+    "access": "public"
+  },
+  "engines": {
+    "node": "^22.15.0 || >=24.0.0"
+  }
+}

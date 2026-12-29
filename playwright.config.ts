@@ -17,8 +17,7 @@ export default defineConfig({
       reuseExistingServer: false,
     },
     {
-      command: 'pnpm --dir site preview',
-      env: { PORT: String(docsPort) },
+      command: `pnpm --dir site preview -port ${String(docsPort)}`,
       port: docsPort,
       reuseExistingServer: false,
     },

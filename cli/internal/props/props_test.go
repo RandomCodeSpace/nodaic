@@ -3,6 +3,7 @@ package props
 import (
 	"os"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strings"
 	"testing"
@@ -22,15 +23,21 @@ func TestBoundary(t *testing.T) {
 		t.Fatal(err)
 	}
 	write(t, base, "private.ts", "export type Secret = 'one' | 'two';")
-	if err := os.Symlink("../private.ts", filepath.Join(dir, "alias.ts")); err != nil {
+	files := []string{"../private.ts", "."}
+	imports := []string{"../private.ts", "./", "./missing.ts"}
+	if err := os.Symlink("../private.ts", filepath.Join(dir, "alias.ts")); err == nil {
+		files = append(files, "alias.ts")
+		imports = append(imports, "./alias.ts")
+	} else if runtime.GOOS != "windows" {
+		// Only on Windows, a normal user cannot make a link.
 		t.Fatal(err)
 	}
-	for _, file := range []string{"../private.ts", "alias.ts", "."} {
+	for _, file := range files {
 		if _, err := Read(dir, file, "Secret"); err == nil {
 			t.Error(file)
 		}
 	}
-	for _, file := range []string{"../private.ts", "./alias.ts", "./", "./missing.ts"} {
+	for _, file := range imports {
 		write(t, dir, "card.tsx", "\nimport type {Secret} from '"+file+"';\ninterface Props { hidden: Secret; }")
 		rows, err := Read(dir, "card.tsx", "Props")
 		if err == nil || !strings.Contains(err.Error(), "card.tsx:2:") || len(rows) > 0 {

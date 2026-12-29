@@ -3,6 +3,7 @@ package markdown
 import (
 	"errors"
 	"fmt"
+	"html"
 	"math/rand/v2"
 	"reflect"
 	"runtime"
@@ -60,7 +61,7 @@ func TestSafety(t *testing.T) {
 		{"comment", "<!-- <script>alert(1)</script> -->", "alert", nil},
 		{"quote in an attribute", "[a](b \"x&quot; onclick=&quot;y\")", " onclick=\"", nil},
 		{"code", "`<script>`\n\n    <script>\n", "<script>", nil},
-		{"language", "```\"><script>\nx\n```", "<script>", nil},
+		{"language", "```\"><script>\nx\n```", "<script>", []int{1}},
 		{"note", "!!! note \"<script>x</script>\"\n    a", "<script>", []int{1}},
 		{"end of the frame", "</div></main>\n\ntext</article>", "</", nil},
 	} {
@@ -206,9 +207,18 @@ func TestPageData(t *testing.T) {
 }
 
 func TestPageIDs(t *testing.T) {
-	page := readWith("material", "# A\n\n[b](x){ #b }\n\n<a id=\"c\"></a>\n\n- d\n{ #d }\n\n## E { #e }", Hooks{})
-	if want := []string{"a", "b", "c", "d", "e"}; !reflect.DeepEqual(page.IDs, want) {
+	page := readWith("material", "# A\n\n[b](x){ #b }\n\n<a id=\"c\"></a><a name=\"n\"></a>\n\n- d\n{ #d }\n\n## E { #e }", Hooks{})
+	if want := []string{"a", "b", "c", "n", "d", "e"}; !reflect.DeepEqual(page.IDs, want) {
 		t.Errorf("%q, want %q\n%s", page.IDs, want, page.HTML)
+	}
+}
+
+func TestTemplateAddress(t *testing.T) {
+	calls := 0
+	page := readWith("material", "text\n\n[a]({{ url }}) <a href=\"{{b.url}}\"><img src=\"{{ c }}\"></a>", Hooks{
+		Link: func(string, bool) (string, error) { calls++; return "", errors.New("wrong") }})
+	if len(page.Issues) != 1 || page.Issues[0].Line != 3 || calls > 0 {
+		t.Error(page.Issues, calls)
 	}
 }
 
@@ -239,8 +249,8 @@ func TestSnippets(t *testing.T) {
 }
 
 func TestOptions(t *testing.T) {
-	r := New(Options{Extensions: map[string]map[string]any{"smarty": nil, "extra": nil, "admonition": {}}})
-	if got := r.Unknown(); !reflect.DeepEqual(got, []string{"smarty"}) {
+	r := New(Options{Extensions: map[string]map[string]any{"wikilinks": nil, "extra": nil, "admonition": {}, "github-callouts": nil}})
+	if got := r.Unknown(); !reflect.DeepEqual(got, []string{"wikilinks"}) {
 		t.Error(got)
 	}
 	// Without its extension, a mark is text.
@@ -248,6 +258,99 @@ func TestOptions(t *testing.T) {
 	for _, part := range []string{"!!! note", "==b==", "++c++", "~~d~~", ":smile:", "$e$", "[^1]"} {
 		if !strings.Contains(html, part) {
 			t.Errorf("%s is not in %s", part, html)
+		}
+	}
+}
+
+func TestAnnotations(t *testing.T) {
+	source := "```yaml\na: 1  # (1)!\n# (2)!\nb: \"é & (1)\" # see (2) and (9)\nc: d  # (7)!\n```\n\n1.  One\n2.  Two\n\n    More\n"
+	// The hook writes tags and entities, as a highlighter does.
+	var text string
+	hooks := Hooks{Code: func(b CodeBlock) (string, error) {
+		text = b.Text
+		return `<div title="a"><button>Copy</button><pre><code><span data-line="1">` +
+			strings.ReplaceAll(html.EscapeString(b.Text), "\n", "</span>\n<span data-line=\"1\">") + "</span></code></pre></div>", nil
+	}}
+	extensions := extensionsOf("material")
+	page := New(Options{Extensions: extensions, Annotate: true}).Read("page.md", []byte(source), hooks)
+	if want := "a: 1\n\nb: \"é & (1)\" # see  and (9)\nc: d  # (7)!"; text != want {
+		t.Errorf("%q, want %q", text, want)
+	}
+	for _, part := range []string{
+		`a: 1</span><a class="docs-annotation" href="#docs:code1-1" id="docs:code1-mark1" aria-label="Note 1" data-number="1"></a>`,
+		`<span data-line="1"></span><a class="docs-annotation" href="#docs:code1-2" id="docs:code1-mark2" aria-label="Note 2" data-number="2"></a>`,
+		`# see <a class="docs-annotation" href="#docs:code1-2" aria-label="Note 2" data-number="2"></a> and (9)`,
+		`<li id="docs:code1-1">One<a href="#docs:code1-mark1" aria-label="Back to the code">↩</a></li>`,
+		`<li id="docs:code1-2">`,
+	} {
+		if !strings.Contains(page.HTML, part) {
+			t.Errorf("%s\nis not in\n%s", part, page.HTML)
+		}
+	}
+	for name, page := range map[string]Page{
+		"no feature": readWith("material", source, hooks),
+		"no list":    New(Options{Extensions: extensions, Annotate: true}).Read("", []byte("```\na # (1)!\n```\n\ntext"), hooks),
+		"other text": New(Options{Extensions: extensions, Annotate: true}).Read("", []byte(source), Hooks{
+			Code: func(CodeBlock) (string, error) { return "<pre>x</pre>", nil }}),
+	} {
+		if strings.Contains(page.HTML, "docs:code") {
+			t.Errorf("%s: %s", name, page.HTML)
+		}
+	}
+	class := readWith("material", "``` {.py .annotate}\na # (1)!\n```\n\n1. One", Hooks{})
+	if !strings.Contains(class.HTML, `a<a class="docs-annotation"`) {
+		t.Error(class.HTML)
+	}
+	for _, line := range []string{"x // (1)!", "x /* (1)! */", "x <!-- (1)! -->", "x -- (1)!", "x ; (1)!", "x {# (1)! #}", "x # (1)! more"} {
+		if text, places := annotations(line, 1); len(places) != 1 || !strings.HasPrefix(text, "x") || strings.Contains(text, "(") {
+			t.Errorf("%q: %q %v", line, text, places)
+		}
+	}
+	for _, line := range []string{"f(1)", "a#(1)", "'#fff' (1)"} {
+		if text, places := annotations(line, 1); text != line || places != nil {
+			t.Errorf("%q: %q %v", line, text, places)
+		}
+	}
+}
+
+func TestSchemesAndTables(t *testing.T) {
+	page := readWith("material", "![a](a.png#only-light) <img src=\"b.png#only-dark\"> ![c](c.png#x)\n\n"+
+		"<table><tr><th>A</th></tr></table>\n\n<table><tr><td>B</td></tr></table>\n\n"+
+		"<table><caption>C</caption><thead></thead></table>\n\n<table markdown><tr><th>D</th></tr></table>", Hooks{})
+	for _, part := range []string{
+		`src="a.png#only-light" alt="a" data-scheme="light"`, `src="b.png#only-dark" data-scheme="dark"`, `src="c.png#x" alt="c" loading`,
+		`<div class="nd-table"><table><caption class="nd-hidden">Data</caption><tr><th>A</th></tr></table></div>`,
+		"\n<table><tr><td>B</td></tr></table>\n",
+		`<div class="nd-table"><table><caption>C</caption><thead></thead></table></div>`,
+	} {
+		if !strings.Contains(page.HTML, part) {
+			t.Errorf("%s\nis not in\n%s", part, page.HTML)
+		}
+	}
+	if strings.Count(page.HTML, "<div") != strings.Count(page.HTML, "</div>") {
+		t.Error(page.HTML)
+	}
+}
+
+func TestBlockFaults(t *testing.T) {
+	for source, want := range map[string]string{
+		"/// note\ntext":                                                       "Write the end of the block note: a line with the same number of `/`.",
+		"/// tab\ntext\n///":                                                   "Correct the block tab: write a text after `|`.",
+		"/// note\n    open: true\n\ntext\n///":                                "Correct the block note: it has no option `open`.",
+		"/// details\n    open: 1\n\ntext\n///":                                "Correct the block details: write `open` as true or false.",
+		"/// details\n    code\n\ntext\n///":                                   "Correct the block details: write the options as `name: value`, or put an empty line before the content.",
+		"/// html | script\nalert(1)\n///":                                     "The element script is not possible in a page. It is removed.",
+		"/// html | b[onclick=\"alert(1)\"]\na\n///":                           "The attribute onclick of b is not possible in a page. It is removed.",
+		"/// html | a[href=\"javascript:alert(1)\"]\na\n///":                   "This address is removed: use an HTTP, HTTPS, email or local address.",
+		"/// html | div\n    markdown: html\n\n<script>alert(1)</script>\n///": "The element script is not possible in a page. It is removed.",
+	} {
+		page := readWith("blocks", source, Hooks{})
+		if len(page.Issues) != 1 || page.Issues[0].Message != want {
+			t.Errorf("%q: %v, want %s", source, page.Issues, want)
+		}
+		checkSafe(t, page.HTML)
+		if strings.Contains(page.HTML, "alert") {
+			t.Error(page.HTML)
 		}
 	}
 }
@@ -295,7 +398,9 @@ func TestLimits(t *testing.T) {
 }
 
 // units are the marks of Markdown.
-var units = []string{"[", "![", "[a](", "[a][", "(", "*", "**a ", "*a _b ", "_a", "`", "`` ` ", "<", "<a ", "<b>", "</b>", "<div>\n",
+var units = []string{"/// note\n", "/// note\na\n///\n", "/// tab | a\n///\n", "/// figure-caption\na\n///\n", "- a\n\n    /// note\n\n",
+	"/// define\na\n\n- b\n///\n", "`'", "'", "--", "[=", "[=5% ", "NOTE: a\n", "> NOTE: a\n", "<table><th>", "<table>",
+	"```\na # (1)!\n```\n\n1. a\n\n", "# (1) ", "////", "[", "![", "[a](", "[a][", "(", "*", "**a ", "*a _b ", "_a", "`", "`` ` ", "<", "<a ", "<b>", "</b>", "<div>\n",
 	"<div>\n\n", "<!--", "<!-- ", "&", "$", "$a ", "\\(", ":a", ":a: ", "~", "~a", "^a", "==a", "++a", "{++", "{~~", "{==a", "{", "a{", "a {: ",
 	"> ", ">\n", "- ", "- a\n", "1. a\n\n", "    ", "\t", "#", "# a\n", "# a\n\n", "|", "|a\n", "a|b\n-|-\n", "```\n", "````\n```\n",
 	"[^a]", "[^a]: b\n", "[^a]: b\n\n", "[a]: b\n", "*[a]: b\n", "a\n: b\n", "!!! a\n    ", "=== \"a\"\n", "=== \"a\"\n\n    b\n\n",
@@ -304,9 +409,10 @@ var units = []string{"[", "![", "[a](", "[a][", "(", "*", "**a ", "*a _b ", "_a"
 
 // TestMixedMarks reads marks in a random order. It finds a panic faster than FuzzRead, because the text is Markdown.
 func TestMixedMarks(t *testing.T) {
-	r := New(Options{Extensions: sets["material"]})
+	r := New(Options{Extensions: all, Annotate: true})
 	more := []string{"\n", "\n\n", "    ", " ", "a", "é", "]", ")", "}", ">", "**", "==", "~~", "</div>", "<div markdown>", "<td>", "{: #a .b}",
-		"[a](b)", "![a](b)", "`a`", "--8<-- \"a\"\n", "/// a\n", "$$", "\x00", "\xff", "\x02", "\x03"}
+		"[a](b)", "![a](b)", "`a`", "--8<-- \"a\"\n", "/// note\n", "\n/// note | a\n", "\n///\n", "\n//// tab | a\n", "\n////\n", "    open: true\n", "/// define\n",
+		"/// html | ", "/// figure-caption | ", "\n    /// details\n", "    ///\n", "[=5%]", "NOTE: ", ">? TIP: ", "# (1)!", "\n1. a", "<table>", "<th>", "'", "$$", "\x00", "\xff", "\x02", "\x03"}
 	marks := append(more, units...)
 	random := rand.New(rand.NewPCG(1, 2))
 	for range 20_000 {
@@ -332,7 +438,7 @@ func TestMixedMarks(t *testing.T) {
 
 // TestTime reads texts that are bad for a parser. The time must not grow with the square of the length.
 func TestTime(t *testing.T) {
-	r := New(Options{Extensions: sets["material"]})
+	r := New(Options{Extensions: all, Annotate: true})
 	var wait sync.WaitGroup
 	limit := make(chan bool, max(runtime.GOMAXPROCS(0)*3/4, 1))
 	for _, unit := range units {
@@ -365,4 +471,17 @@ func TestManyGoroutines(t *testing.T) {
 		})
 	}
 	wait.Wait()
+}
+
+func TestWrongFence(t *testing.T) {
+	r := New(Options{Extensions: map[string]map[string]any{"pymdownx.superfences": {}}})
+	page := r.Read("a.md", []byte("---\ntitle: A\n---\n\n- one\n\n    ``` yaml title=\"a\" .annotate\n    a: 1\n    ```\n"), Hooks{})
+	if len(page.Issues) != 1 || page.Issues[0].Line != 7 || !strings.Contains(page.Issues[0].Message, "does not start a code block") {
+		t.Errorf("%+v", page.Issues)
+	}
+	for _, text := range []string{"``` yaml\na: 1\n```\n", "```a ` b```\n", "````md\n``` x .y\na\n```\n````\n", "~~~ x .y\n"} {
+		if page := r.Read("a.md", []byte(text), Hooks{}); len(page.Issues) > 0 {
+			t.Errorf("%q: %+v", text, page.Issues)
+		}
+	}
 }

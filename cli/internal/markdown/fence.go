@@ -23,6 +23,9 @@ type part struct {
 	tag   string
 	mode  byte
 	lines []line
+	// text is for an element that takes its text without a change.
+	text  string
+	slash *slash
 }
 
 type partKind byte
@@ -31,6 +34,7 @@ const (
 	fencePart partKind = iota
 	rawPart
 	elementPart
+	slashPart
 )
 
 type piece struct {
@@ -64,6 +68,8 @@ func (p *page) fences() []line {
 			if open, mark = p.openFence(text[indent:]); open != nil {
 				open.first, open.indent = i, indent
 				quotes, empty, start = bytes.Count(text[:indent], []byte(">")), 0, len(result)-1
+			} else if wrong := text[indent:]; bytes.HasPrefix(wrong, ticks) && !bytes.HasSuffix(wrong, ticks[:1]) {
+				p.issue(p.lineOf(l.start), "This line does not start a code block. Write ```yaml title=\"a.yml\", or ``` { .yaml .annotate }.")
 			}
 			continue
 		}
@@ -124,6 +130,8 @@ func (p *page) plainFences() []line {
 	}
 	return result
 }
+
+var ticks = []byte("```")
 
 // prefix gives the length of the spaces and quote marks at the start, up to a limit.
 func prefix(text []byte, limit int) int {

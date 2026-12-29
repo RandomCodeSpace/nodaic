@@ -39,7 +39,7 @@ const paths = [
 
 // These pages have the test in each look and scheme. Each other page has it in one of them.
 const fixed = new Set(paths);
-const built = globSync('**/index.html', { cwd: 'site/dist' })
+const built = globSync('**/index.html', { cwd: 'site/out' })
   .map((file) => '/' + file.replaceAll('\\', '/').replace(/index\.html$/, ''))
   .toSorted();
 const combinations = (['paper', 'transit'] as const).flatMap((look) =>
@@ -139,15 +139,19 @@ test('search loads on demand and works from the keyboard', async ({ page }) => {
   const requests: string[] = [];
   page.on('request', (request) => requests.push(request.url()));
   await page.goto(basePath + '/docs-as-code/');
-  expect(requests.filter((url) => /search.json|find-|island-/.test(url))).toEqual([]);
+  expect(requests.filter((url) => /\/search\/|\/find\.js/.test(url))).toEqual([]);
   await page.keyboard.press('/');
   const input = page.getByRole('searchbox');
   await expect(input).toBeFocused();
   await input.fill('button');
   const result = page.getByRole('dialog').getByRole('link').first();
-  await expect(result).toHaveText('Button');
+  await expect(result).toHaveText('Button Actions');
   expect((await new AxeBuilder({ page }).analyze()).violations.map((v) => v.id)).toEqual([]);
-  expect(requests.filter((url) => url.endsWith('/search.json'))).toHaveLength(1);
+  // The search loads the list of the pages one time, and only the part for these letters.
+  expect(requests.filter((url) => url.includes('/search/')).toSorted()).toEqual([
+    expect.stringMatching(/\/search\/bu\.json$/),
+    expect.stringMatching(/\/search\/pages\.json$/),
+  ]);
   await page.keyboard.press('Escape');
   await expect(input).toBeHidden();
   await page.keyboard.press('Control+k');
@@ -162,9 +166,9 @@ test('each example runs when it comes into view', async ({ page }) => {
   const scripts: string[] = [];
   page.on('request', (r) => scripts.push(r.url()));
   await page.goto(basePath + '/components/actions/button/', { waitUntil: 'networkidle' });
-  expect(scripts.some((url) => url.includes('/busy-'))).toBe(false);
+  expect(scripts.some((url) => url.endsWith('/button/busy.js'))).toBe(false);
   const save = page.getByRole('button', { name: /^Sav/ });
-  const loaded = page.waitForResponse(/\/busy-.*\.js/);
+  const loaded = page.waitForResponse(/\/button\/busy\.js$/);
   await save.scrollIntoViewIfNeeded();
   await loaded;
   await expect(async () => {
@@ -244,7 +248,7 @@ test('the copy button copies the example source', async ({ page }) => {
     });
   });
   await page.goto(basePath + '/components/actions/button/', { waitUntil: 'networkidle' });
-  await page.locator('summary').first().click();
+  await page.locator('.docs-example summary').first().click();
   await page.getByRole('button', { name: 'Copy' }).first().click();
   await expect(page.locator('html')).toHaveAttribute('data-copied', /export default function Variants/);
 });

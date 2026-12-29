@@ -56,6 +56,11 @@
       margin-block: 0.25em;
     }
 
+    & mark {
+      background: var(--nd-mark);
+      color: var(--nd-on-mark);
+    }
+
     & dt {
       font-weight: var(--nd-weight-strong);
     }

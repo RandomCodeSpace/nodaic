@@ -3,6 +3,7 @@ package markdown
 import (
 	"bytes"
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -171,6 +172,12 @@ func (o *outliner) node(n *html.Node, depth int) {
 				o.children(c, depth+2)
 			}
 		}
+	case has("docs-progress"):
+		o.add(depth, "progress", value(n.LastChild, "aria-valuenow"))
+		o.children(n, depth+1)
+	case has("nd-progress"):
+	case has("docs-caption"):
+		o.add(depth, "number", allText(n))
 	case has("test-code"):
 		o.add(depth, "code", value(n, "data-info"))
 		for _, line := range strings.Split(allText(n), "\n") {
@@ -211,13 +218,13 @@ func (o *outliner) node(n *html.Node, depth int) {
 		o.add(depth, append([]string{"item", state}, shown(n)...)...)
 		o.children(n, depth+1)
 	case n.Data == "input":
-	case n.Data == "aside" && strings.HasPrefix(id, "docs:note"):
-		number := strings.TrimPrefix(id, "docs:note")
+	case n.Data == "aside" && strings.HasPrefix(id, "fn:"):
+		number, _, _ := strings.Cut(n.FirstChild.Data, ".")
 		o.add(depth, "footnote", number)
 		n.FirstChild.Data = strings.TrimPrefix(n.FirstChild.Data, number+". ")
 		o.children(n, depth+1)
 	case n.Data == "a" && value(n, "aria-label") == "Back to the text":
-	case n.Data == "sup" && n.FirstChild != nil && strings.HasPrefix(value(n.FirstChild, "id"), "docs:ref"):
+	case n.Data == "sup" && n.FirstChild != nil && strings.HasPrefix(value(n.FirstChild, "id"), "fnref"):
 		o.add(depth, "reference", allText(n))
 	case has("docs-contents"):
 		o.add(depth, "contents")
@@ -318,6 +325,15 @@ func readSets() map[string]map[string]map[string]any {
 	}
 	return result
 }
+
+// all has the extensions of all sets.
+var all = func() map[string]map[string]any {
+	result := map[string]map[string]any{}
+	for _, name := range []string{"material", "blocks", "smart", "callouts"} {
+		maps.Copy(result, sets[name])
+	}
+	return result
+}()
 
 var language = regexp.MustCompile(`(?m)^( *code) [^ =\n]+( |$)`)
 

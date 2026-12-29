@@ -2,61 +2,19 @@
   "name": "@nodaic/docs",
   "version": "0.0.0",
   "private": true,
-  "description": "Documentation from Markdown, with Nodaic components",
-  "license": "MIT",
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/RandomCodeSpace/nodaic.git",
-    "directory": "packages/docs"
-  },
-  "bin": {
-    "nodaic-docs": "./src/cli.ts"
-  },
-  "files": [
-    "dist"
-  ],
+  "description": "The part of a documentation site that runs in the browser. The program in `cli` has it in it",
   "type": "module",
-  "exports": "./src/config.ts",
-  "publishConfig": {
-    "bin": {
-      "nodaic-docs": "./dist/cli.js"
-    },
-    "exports": {
-      "types": "./dist/config.d.ts",
-      "default": "./dist/config.js"
-    }
-  },
   "scripts": {
-    "assets": "node scripts/assets.ts",
-    "build": "rm -rf dist && tsc -p tsconfig.build.json && cp src/page.css dist"
-  },
-  "dependencies": {
-    "@nodaic/graph": "workspace:^",
-    "mdast-util-from-markdown": "^2.1.0",
-    "mdast-util-gfm": "^3.1.0",
-    "mdast-util-to-string": "^4.0.0",
-    "micromark-extension-gfm": "^3.0.0",
-    "minisearch": "^7.3.0",
-    "oxc-parser": "^0.164.0",
-    "shiki": "^4.8.2",
-    "vite": "^8.4.6",
-    "yaml": "^2.9.1"
+    "assets": "node scripts/assets.ts"
   },
   "devDependencies": {
     "@babel/parser": "8.1.9",
+    "@nodaic/graph": "workspace:*",
     "@nodaic/ui": "workspace:*",
-    "@types/mdast": "4.0.4",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
     "react": "catalog:",
-    "react-dom": "catalog:"
-  },
-  "peerDependencies": {
-    "@nodaic/ui": "workspace:^",
-    "react": "^18.3.0 || ^19.0.0",
-    "react-dom": "^18.3.0 || ^19.0.0"
-  },
-  "engines": {
-    "node": "^22.18.0 || >=24.0.0"
+    "react-dom": "catalog:",
+    "vite": "catalog:"
   }
 }

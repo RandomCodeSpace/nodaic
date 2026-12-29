@@ -55,6 +55,7 @@
     "@fontsource-variable/overpass-mono": "6.0.1",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
+    "oxc-parser": "0.164.0",
     "react": "catalog:",
     "react-dom": "catalog:",
     "vitest-browser-react": "2.3.0"

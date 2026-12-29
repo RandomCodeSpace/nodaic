@@ -1,6 +1,8 @@
 """Write the structure that Python-Markdown and PyMdown give for each page in `pages`.
 
-    uv run --with mkdocs-material==9.8.3 --with html5lib==1.1 python testdata/expect.py [folder]
+    python testdata/expect.py [folder]
+
+The README has the versions of the programs.
 
 The test in Go needs only the result. An outline has one line for each part, so that two different kinds of HTML can
 be equal: a note of Material is `note`, and a note of Nodaic too.
@@ -144,7 +146,7 @@ class Outline:
         elif "admonition" in classes:
             kinds = [c for c in classes if c != "admonition"]
             side = "inline" in kinds and ("end" if "end" in kinds else "start") or ""
-            self.add(depth, "note", TONES.get(kinds[0], "info"), side)
+            self.add(depth, "note", TONES.get((kinds or [""])[0], "info"), side)
             title = find("p")
             title = title if title is not None and title.get("class") == "admonition-title" else None
             if title is not None:
@@ -157,6 +159,9 @@ class Outline:
             if title is not None:
                 self.add(depth + 1, "title")
                 self.children(title, depth + 2)
+            else:
+                # A browser shows this name.
+                self.lines += ["  " * (depth + 1) + "title", "  " * (depth + 2) + "'Details'"]
             self.children(node, depth + 1, [title])
         elif "tabbed-set" in classes:
             self.add(depth, "tabs")
@@ -168,6 +173,12 @@ class Outline:
                 self.add(depth + 2, "title")
                 self.children(label, depth + 3)
                 self.children(block, depth + 2)
+        elif "progress" in classes:
+            bar = node[0]
+            self.add(depth, "progress", bar.get("style").removeprefix("width:").rstrip("%").rstrip("0").rstrip("."))
+            self.children(bar[0], depth + 1)
+        elif "caption-prefix" in classes:
+            self.add(depth, "number", node.text)
         elif tag == "code":
             self.add(depth, tag, *self.attributes(node, [c for c in classes if re.match("highlight|language-", c)]))
             self.text = "".join(node.itertext())
@@ -232,6 +243,9 @@ class Outline:
 
 
 def outline(html):
+    # A browser ends the paragraph before a `div`. Our bar is a `span`, so that the text stays together.
+    html = re.sub(r'<div class="(progress[^"]*)">\s*<div (.*?)>\s*<p class="progress-label">(.*?)</p>\s*</div>\s*</div>',
+                  r'<span class="\1"><span \2><b>\3</b></span></span>', html)
     tree = html5lib.parseFragment(html)
     result = Outline()
     result.children(tree, 0)

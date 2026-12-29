@@ -77,6 +77,9 @@ type CodeBlock struct {
 type Options struct {
 	// Extensions has the names from `markdown_extensions`, and their options.
 	Extensions map[string]map[string]any
+	// Annotate is true if the theme has the feature `content.code.annotate`. Then `# (1)!` in a code block is a link to
+	// the list after it.
+	Annotate bool
 }
 
 // Page is the result for one file.
@@ -89,7 +92,7 @@ type Page struct {
 	HasTitle bool
 	// Headings are all headings in their order.
 	Headings []Heading
-	// IDs are the ids of all elements, also of the headings, because a link can go to each of them.
+	// IDs are the ids of all elements, also of the headings, and the names of `<a name>`. A link can go to each of them.
 	IDs  []string
 	HTML string
 	// Text has the words of the page, for the search.
@@ -106,6 +109,7 @@ type Reader struct {
 // New makes a reader for the extensions of a site.
 func New(options Options) *Reader {
 	r := &Reader{config: configure(options.Extensions)}
+	r.annotate = options.Annotate
 	r.parser = parser.NewParser(
 		parser.WithBlockParsers(util.Prioritized(blockParser{}, 1)),
 		parser.WithInlineParsers(util.Prioritized(inlineParser{&r.config}, 1)),
@@ -127,15 +131,21 @@ type page struct {
 	numbers []int
 	first   int
 
-	refs       map[string]reference
-	abbrs      map[string]string
-	notes      map[string]*box
-	noteOrder  []*box
-	inline     inlineState
-	usedIDs    map[string]bool
-	idCounts   map[string]int
-	tooDeep    bool
+	refs      map[string]reference
+	abbrs     map[string]string
+	notes     map[string]*box
+	noteOrder []*box
+	inline    inlineState
+	usedIDs   map[string]bool
+	idCounts  map[string]int
+	tooDeep   bool
+	// template is true if the author knows that the page has marks for a template.
+	template   bool
 	groupCount int
+	// annotations is the number of code blocks with notes.
+	annotations int
+	// numbered is true if there is a figure with a number.
+	numbered bool
 }
 
 type reference struct{ destination, title string }

@@ -3,6 +3,7 @@ package markdown
 import (
 	"os"
 	"path/filepath"
+	"regexp"
 	"runtime"
 	"strings"
 	"sync"
@@ -37,7 +38,7 @@ func FuzzRead(f *testing.F) {
 		}
 	}
 	readers := []*Reader{}
-	for _, set := range []string{"plain", "extra", "material"} {
+	for _, set := range []string{"plain", "extra", "material", "blocks"} {
 		readers = append(readers, New(Options{Extensions: sets[set]}))
 	}
 	f.Fuzz(func(t *testing.T, source []byte) {
@@ -52,8 +53,11 @@ func FuzzRead(f *testing.F) {
 	})
 }
 
+// ownDrawing is an SVG of this package. A page cannot have one.
+var ownDrawing = regexp.MustCompile(regexp.QuoteMeta(chevron) + `|<svg aria-hidden="true" focusable="false" width="[0-9.]+%" height="100%"></svg>`)
+
 func checkSafe(t *testing.T, text string) {
-	root, err := html.Parse(strings.NewReader(strings.ReplaceAll(text, chevron, "")))
+	root, err := html.Parse(strings.NewReader(ownDrawing.ReplaceAllString(text, "")))
 	if err != nil {
 		t.Fatal(err)
 	}
