@@ -153,6 +153,47 @@ func TestNavigation(t *testing.T) {
 	}
 }
 
+func TestFolderInNavigation(t *testing.T) {
+	s, _ := load(t, map[string]string{
+		"docs/index.md": "# Home\n", "docs/guide/index.md": "# Guide\n", "docs/guide/one.md": "# One\n", "docs/guide/deep/x.md": "# X\n",
+		"mkdocs.yml": "site_name: T\nnav:\n  - index.md\n  - User guide: guide/\n  - \"\":\n      - guide/one.md\n      - guide/deep/x.md\n",
+	})
+	if got := strings.Join(titles(s.Nav), " "); got != "Home User guide(Guide One Deep(X)) One(One X)" || len(s.Faults) > 0 {
+		t.Error(got, messages(s))
+	}
+	if page := s.pages["guide/one.md"]; page.groupTitle() != "User guide" || page.previous.Title != "Guide" {
+		t.Error(page.groupTitle())
+	}
+}
+
+func TestRawLinks(t *testing.T) {
+	s, _ := load(t, map[string]string{
+		"docs/index.md":     "# Home\n\n<a href=\"guide/one\">a</a> <a href=\"guide/one/\">b</a> <a href=\"guide/none/\">c</a>\n",
+		"docs/guide/one.md": "# One\n\n<img src=\"../../a.png\" alt=\"A\"> <img src=\"../a.png\" alt=\"A\">\n", "docs/a.png": "png",
+	})
+	// The second picture has the address of the file, and becomes the address of the page.
+	if html := s.pages["guide/one.md"].read.HTML; strings.Count(html, `src="../../a.png"`) != 2 {
+		t.Error(html)
+	}
+	if text := messages(s); strings.Count(text, "\n") != 0 || !strings.Contains(text, "guide/none/") {
+		t.Error(text)
+	}
+}
+
+func TestPictures(t *testing.T) {
+	s, _ := load(t, map[string]string{
+		"docs/index.md": "# Home\n\n![a](https://img.example.org/a.svg) ![b](http://img.example.org/b.svg) ![c](https://other.example/c.svg)\n",
+		"mkdocs.yml":    "site_name: T\nextra: {nodaic: {images: [img.example.org]}}\n",
+	})
+	if text := messages(s); strings.Count(text, "put the picture") != 2 || !strings.Contains(text, "add other.example") {
+		t.Error(text)
+	}
+	html, err := s.Render(s.Pages[0])
+	if err != nil || !strings.Contains(string(html), "img-src &#39;self&#39; https://img.example.org;") {
+		t.Error(err, string(html)[:900])
+	}
+}
+
 func TestExclude(t *testing.T) {
 	s, _ := load(t, map[string]string{
 		"docs/index.md": "# Home\n", "docs/drafts/a.md": "# A\n", "docs/b.draft.md": "# B\n", "docs/.hidden/c.md": "# C\n",

@@ -1,6 +1,8 @@
 package site
 
 import (
+	_ "embed"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"html"
@@ -8,6 +10,7 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/RandomCodeSpace/nodaic/cli/internal/markdown"
@@ -19,9 +22,46 @@ func (s *Site) hooks(page *Page) markdown.Hooks {
 		Code:    s.parts.Code,
 		Diagram: s.parts.Diagram,
 		Link:    func(destination string, image bool) (string, error) { return s.link(page, destination, image) },
+		RawLink: func(destination string, image bool) (string, error) { return s.rawLink(page, destination, image) },
+		Icon:    s.icon,
 		Block:   func(destination, title string) (string, bool, error) { return s.block(page, destination, title) },
 		Include: s.include,
 	}
+}
+
+// The icons of Nodaic, with the names that Material uses. `pnpm --dir packages/docs assets` makes the file.
+//
+//go:embed icons.json
+var iconSource []byte
+
+var icons = func() map[string]string {
+	result := map[string]string{}
+	if err := json.Unmarshal(iconSource, &result); err != nil {
+		panic(err)
+	}
+	return result
+}()
+
+// The sets of icons that Material has. A name of a different kind is an emoji or a text.
+var sets = []string{"material-", "octicons-", "fontawesome-", "simple-"}
+
+func (s *Site) icon(name string) (string, bool) {
+	for _, set := range sets {
+		short, ok := strings.CutPrefix(name, set)
+		if !ok {
+			continue
+		}
+		short = strings.TrimSuffix(strings.TrimSuffix(short, "-outline"), "-24")
+		html, ok := icons[short]
+		if !ok {
+			// The name of an icon says nothing to a reader, so it does not stay in the text.
+			s.mutex.Lock()
+			s.icons[name] = true
+			s.mutex.Unlock()
+		}
+		return html, true
+	}
+	return "", false
 }
 
 var errProtocol = errors.New("use an HTTP, HTTPS, telephone or email link")
@@ -38,8 +78,8 @@ func (s *Site) link(page *Page, raw string, image bool) (string, error) {
 		default:
 			return "", errProtocol
 		}
-		if image {
-			return "", errors.New("put the picture into the docs folder. The content policy permits only pictures of the site")
+		if image && (target.Scheme != "https" || !slices.Contains(s.Config.Nodaic.Images, strings.ToLower(target.Host))) {
+			return "", fmt.Errorf("put the picture into the docs folder, or add %s to extra.nodaic.images. The content policy permits no other server", target.Host)
 		}
 		return raw, nil
 	}
@@ -70,6 +110,32 @@ func (s *Site) link(page *Page, raw string, image bool) (string, error) {
 		return relative(page.Path, name) + suffix, nil
 	}
 	return "", errors.New("correct the link, or add the file " + raw)
+}
+
+// rawLink is for an address in HTML. The author wrote it for the address of the page, and MkDocs does not change it. So
+// this only looks if the file is there.
+func (s *Site) rawLink(page *Page, raw string, image bool) (string, error) {
+	target, err := url.Parse(raw)
+	if err != nil || target.Scheme != "" || target.Host != "" || target.Path == "" || strings.HasPrefix(target.Path, "/") {
+		return s.outside(page, raw, target, image)
+	}
+	name := path.Join(path.Dir(page.Path+"x"), target.Path)
+	if !strings.HasPrefix(name, "../") && (s.files[name] || s.pageAt(name, strings.TrimSuffix(target.Path, "/")+"/") != nil) {
+		return raw, nil
+	}
+	// Some authors write the address of the file. Then the program can still help.
+	if to, err := s.link(page, raw, image); err == nil {
+		return to, nil
+	}
+	return "", errors.New("correct the address, or add the file " + raw)
+}
+
+func (s *Site) outside(page *Page, raw string, target *url.URL, image bool) (string, error) {
+	if target == nil || target.Scheme != "" || target.Host != "" || target.Path == "" {
+		return s.link(page, raw, image)
+	}
+	// An address from the start of the server stays, because a different part of the server can answer it.
+	return raw, nil
 }
 
 // pageAt also finds a page by its address, for example `../first/`.

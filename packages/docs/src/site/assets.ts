@@ -58,8 +58,12 @@ const server = await createServer({
   optimizeDeps: { noDiscovery: true },
 });
 // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the file is beside this one
-const { frame } = (await server.ssrLoadModule(join(here, 'frame.tsx'))) as { frame: () => string };
+const { frame, icons } = (await server.ssrLoadModule(join(here, 'frame.tsx'))) as {
+  frame: () => string;
+  icons: () => string;
+};
 mkdirSync(join(cli, 'site'), { recursive: true });
 writeFileSync(join(cli, 'site/frame.gohtml'), frame());
+writeFileSync(join(cli, 'site/icons.json'), icons());
 await server.close();
 if (!existsSync(join(files, 'mermaid.js'))) throw new Error('The program for the diagrams is missing.');

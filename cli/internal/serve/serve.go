@@ -30,7 +30,7 @@ type Options struct {
 }
 
 // The header can also say that no other page may show this site in a frame. The `meta` element of a page cannot.
-const policy = "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; require-trusted-types-for 'script'"
+const policy = "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; %s; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; require-trusted-types-for 'script'"
 
 // Run shows the site until a signal comes.
 func Run(options Options, stop <-chan os.Signal) error {
@@ -38,7 +38,7 @@ func Run(options Options, stop <-chan os.Signal) error {
 	if err != nil {
 		return err
 	}
-	s := &server{root: c.Out, base: c.Base() + "/", dev: options.Dev, waiting: map[chan struct{}]bool{}}
+	s := &server{root: c.Out, base: c.Base() + "/", policy: fmt.Sprintf(policy, c.Pictures()), dev: options.Dev, waiting: map[chan struct{}]bool{}}
 	if options.Dev {
 		options.Build.Write = true
 		if err := s.build(options.Build); err != nil {
@@ -74,6 +74,7 @@ func Run(options Options, stop <-chan os.Signal) error {
 
 type server struct {
 	root, base string
+	policy     string
 	dev        bool
 	mutex      sync.Mutex
 	waiting    map[chan struct{}]bool
@@ -96,7 +97,7 @@ func (s *server) build(options build.Options) error {
 
 func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	header := w.Header()
-	header.Set("Content-Security-Policy", policy)
+	header.Set("Content-Security-Policy", s.policy)
 	header.Set("X-Content-Type-Options", "nosniff")
 	header.Set("Cache-Control", "no-cache")
 	// A different site must not read this one through a name that points to this computer.

@@ -39,7 +39,6 @@ type Config struct {
 	Nav        []Entry
 	Extensions map[string]map[string]any
 	Plugins    map[string]map[string]any
-	CSS        []string
 	Logo       string
 	Favicon    string
 	// Exclude has the patterns of `exclude_docs`.
@@ -61,6 +60,9 @@ type Nodaic struct {
 	Components string
 	// Styles has the style file of each package that an example can import.
 	Styles map[string]string
+	// Images are the servers that pictures can come from, for example `img.shields.io`. The content policy permits no
+	// other one.
+	Images []string
 }
 
 // Entry is one line of `nav`: a page, a link to a different site, or a group.
@@ -221,6 +223,23 @@ func asMap(value any) map[string]any {
 	return map[string]any{}
 }
 
+// whole makes maps of all pairs. Only `nav` needs a pair, for its order.
+func whole(value any) any {
+	switch value := value.(type) {
+	case pair:
+		return map[string]any{value.key: whole(value.value)}
+	case map[string]any:
+		for key, item := range value {
+			value[key] = whole(item)
+		}
+	case []any:
+		for i, item := range value {
+			value[i] = whole(item)
+		}
+	}
+	return value
+}
+
 func merge(below, above map[string]any) map[string]any {
 	for key, value := range above {
 		old, isMap := below[key]
@@ -316,6 +335,14 @@ func build(file string, values map[string]any) (*Config, error) {
 	if c.Nodaic.Look != "paper" && c.Nodaic.Look != "transit" {
 		fail("extra.nodaic.look must be paper or transit")
 	}
+	for _, item := range list(own["images"]) {
+		host := strings.ToLower(fmt.Sprint(item))
+		if !server.MatchString(host) {
+			fail("extra.nodaic.images: %q must be the name of a server, for example img.shields.io", host)
+			continue
+		}
+		c.Nodaic.Images = append(c.Nodaic.Images, host)
+	}
 	for name, value := range asMap(own["styles"]) {
 		c.Nodaic.Styles[name] = fmt.Sprint(value)
 	}
@@ -331,8 +358,8 @@ func build(file string, values map[string]any) (*Config, error) {
 			c.note("plugins: " + name + " is a Python program, so it has no effect.")
 		}
 	}
-	for _, item := range list(values["extra_css"]) {
-		c.CSS = append(c.CSS, fmt.Sprint(item))
+	if len(list(values["extra_css"])) > 0 {
+		c.note("extra_css: the look of Nodaic is closed, so that each page stays well designed. These files have no effect.")
 	}
 	if len(list(values["extra_javascript"])) > 0 {
 		c.note("extra_javascript: the content policy of the site permits only its own scripts, so these files have no effect.")
@@ -356,8 +383,20 @@ func build(file string, values map[string]any) (*Config, error) {
 	return c, errors.Join(faults...)
 }
 
+// A name such as `example.org`. A star would open the policy more than an author expects.
+var server = regexp.MustCompile(`^(?:[a-z\d](?:[a-z\d-]*[a-z\d])?\.)+[a-z][a-z\d-]*[a-z\d]$`)
+
 // These plugins are a part of this program.
 var plugins = map[string]bool{"search": true, "redirects": true, "offline": true, "exclude": true}
+
+// Pictures is the part of the content policy for pictures.
+func (c *Config) Pictures() string {
+	sources := "img-src 'self'"
+	for _, host := range c.Nodaic.Images {
+		sources += " https://" + host
+	}
+	return sources
+}
 
 func (c *Config) note(text string) { c.Notes = append(c.Notes, filepath.Base(c.File)+": "+text) }
 
@@ -385,7 +424,7 @@ func options(value any) map[string]map[string]any {
 	result := map[string]map[string]any{}
 	add := func(from map[string]any) {
 		for name, item := range from {
-			result[name] = asMap(item)
+			result[name] = asMap(whole(item))
 		}
 	}
 	items, ok := value.([]any)

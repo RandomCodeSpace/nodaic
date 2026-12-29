@@ -48,6 +48,9 @@ markdown_extensions:
       emoji_index: !!python/name:material.extensions.emoji.twemoji
       options:
         custom_icons: [overrides/icons]
+  - abbr:
+  - pymdownx.keys:
+      key_map: { any: Any key }
   - pymdownx.blocks.tab:
       slugify: !!python/object/apply:pymdownx.slugs.slugify
         kwds:
@@ -95,6 +98,9 @@ extra:
 	if c.Extensions["pymdownx.emoji"]["options"] == nil {
 		t.Errorf("a line after a Python name is lost: %+v", c.Extensions["pymdownx.emoji"])
 	}
+	if c.Extensions["pymdownx.keys"]["key_map"].(map[string]any)["any"] != "Any key" || c.Extensions["abbr"] == nil {
+		t.Errorf("a map with one line is not a map: %+v", c.Extensions["pymdownx.keys"])
+	}
 	notes := strings.Join(c.Notes, "\n")
 	for _, part := range []string{"custom_dir", "git-revision-date"} {
 		if !strings.Contains(notes, part) {
@@ -117,14 +123,16 @@ func TestInherit(t *testing.T) {
 
 func TestFaults(t *testing.T) {
 	for text, want := range map[string]string{
-		"site_url: https://example.org":                 "add site_name",
-		"site_name: A\nnav:\n  - A:":                    `"A" has no page`,
-		"site_name: A\nstrict: maybe":                   "strict must be true or false",
-		"site_name: A\nsite_dir: .":                     "site_dir must not",
-		"site_name: A\nsite_dir: docs/out":              "site_dir must not",
-		"site_name: [":                                  "mkdocs.yml",
-		"site_name: A\nextra: {nodaic: {look: purple}}": "must be paper or transit",
-		"INHERIT: mkdocs.yml\nsite_name: A":             "too many files",
+		"site_url: https://example.org":                                      "add site_name",
+		"site_name: A\nnav:\n  - A:":                                         `"A" has no page`,
+		"site_name: A\nstrict: maybe":                                        "strict must be true or false",
+		"site_name: A\nsite_dir: .":                                          "site_dir must not",
+		"site_name: A\nsite_dir: docs/out":                                   "site_dir must not",
+		"site_name: [":                                                       "mkdocs.yml",
+		"site_name: A\nextra: {nodaic: {look: purple}}":                      "must be paper or transit",
+		"site_name: A\nextra: {nodaic: {images: ['*.example.org']}}":         "must be the name of a server",
+		"site_name: A\nextra: {nodaic: {images: [\"a.org; script-src *\"]}}": "must be the name of a server",
+		"INHERIT: mkdocs.yml\nsite_name: A":                                  "too many files",
 	} {
 		_, err := Load(write(t, t.TempDir(), "mkdocs.yml", text))
 		if err == nil || !strings.Contains(err.Error(), want) {

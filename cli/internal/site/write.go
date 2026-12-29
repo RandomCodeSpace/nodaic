@@ -28,6 +28,7 @@ type view struct {
 	Language, Look, Scheme, Root, Index string
 	HeadTitle, Description, Canonical   string
 	Missing                             bool
+	Pictures                            string
 	Icon                                string
 	Styles                              []string
 	Site                                string
@@ -45,7 +46,7 @@ func (s *Site) Render(page *Page) ([]byte, error) {
 	c := s.Config
 	v := view{
 		Language: c.Language, Look: c.Nodaic.Look, Scheme: c.Nodaic.Scheme, Site: c.Name, Copyright: c.Copyright,
-		Nav: s.lines(page),
+		Nav: s.lines(page), Pictures: c.Pictures(),
 	}
 	if !c.Folders {
 		v.Index = "index.html"
@@ -89,9 +90,6 @@ func (s *Site) Render(page *Page) ([]byte, error) {
 	}
 	for _, name := range page.styles {
 		v.Styles = append(v.Styles, v.Root+name)
-	}
-	for _, name := range c.CSS {
-		v.Styles = append(v.Styles, v.Root+escape(name))
 	}
 	v.Body = template.HTML(page.read.HTML)
 	if page.previous != nil {

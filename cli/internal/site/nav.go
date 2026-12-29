@@ -72,6 +72,17 @@ func (s *Site) fromConfig(entries []config.Entry, up *Group) []*Group {
 			group.URL = entry.Path
 		default:
 			name := strings.TrimPrefix(path.Clean(entry.Path), "/")
+			if folder := s.folder(name); folder != nil && strings.HasSuffix(entry.Path, "/") {
+				// A folder, as with the plugin literate-nav
+				group.Items = folder.Items
+				if group.Title == "" {
+					group.Title = folder.Title
+				}
+				for _, item := range group.Items {
+					item.up = group
+				}
+				break
+			}
 			group.Page = s.pages[name]
 			if group.Page == nil {
 				s.fault("mkdocs.yml", 0, fmt.Sprintf("nav has %s, but this file does not exist.", entry.Path))
@@ -83,6 +94,10 @@ func (s *Site) fromConfig(entries []config.Entry, up *Group) []*Group {
 		}
 		if group.Title == "" {
 			group.Title = group.URL
+			// With navigation.indexes of Material, a group has the name of its first page.
+			if first := group.first(); first != nil {
+				group.Title = first.Title
+			}
 		}
 		result = append(result, group)
 	}
@@ -91,7 +106,12 @@ func (s *Site) fromConfig(entries []config.Entry, up *Group) []*Group {
 
 // fromFolders makes the navigation as MkDocs does: the index first, then the files, then the folders. `order` in the
 // front matter changes the order.
-func (s *Site) fromFolders() []*Group {
+func (s *Site) fromFolders() []*Group { return s.groups()["."].Items }
+
+// folder gives the group of one folder, or nil.
+func (s *Site) folder(name string) *Group { return s.groups()[name] }
+
+func (s *Site) groups() map[string]*Group {
 	top := &Group{}
 	folders := map[string]*Group{".": top}
 	var folder func(name string) *Group
@@ -138,7 +158,7 @@ func (s *Site) fromFolders() []*Group {
 		}
 		sort.SliceStable(group.Items, func(i, j int) bool { return keys[group.Items[i]] < keys[group.Items[j]] })
 	}
-	return top.Items
+	return folders
 }
 
 func name(group *Group) string {

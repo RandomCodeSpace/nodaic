@@ -3,14 +3,28 @@
 import type { ReactElement, ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import {
+  ArrowDownIcon,
   ArrowLeftIcon,
   ArrowRightIcon,
+  ArrowUpIcon,
   Bar,
   Button,
+  CheckIcon,
+  ChevronDownIcon,
   ChevronRightIcon,
+  CloseIcon,
+  CopyIcon,
+  EditIcon,
+  ExternalIcon,
+  EyeIcon,
+  EyeOffIcon,
+  FileIcon,
+  MenuIcon,
+  MinusIcon,
   MoonIcon,
   NavItem,
   NavList,
+  PlusIcon,
   SearchIcon,
   SearchInput,
   Segmented,
@@ -18,6 +32,7 @@ import {
   Spacer,
   SunIcon,
   SystemIcon,
+  UploadIcon,
 } from '@nodaic/ui';
 import { pagePolicy } from '../policy.ts';
 
@@ -203,8 +218,40 @@ export function frame(): string {
       /(<nav aria-labelledby=")[^"]+(" class="nd-nav-list"><h2 id=")[^"]+"/g,
       '$1docs:nav{{.ID}}$2docs:nav{{.ID}}"',
     )
+    // The author can permit more servers for pictures.
+    .replace('img-src &#x27;self&#x27;', '{{.Pictures}}')
     // A page without headings has no contents.
     .replace(' data-panel="true"', '{{if .Contents}} data-panel="true"{{end}}')
     .replace(/<aside.*?<\/aside>/s, '{{if .Contents}}$&{{end}}');
   return `{{define "line"}}${fill(line)}{{end}}<!doctype html>${html}\n`;
+}
+
+/** The icons of Nodaic with the names that a MkDocs page uses: `cli/internal/site/icons.json`. */
+export function icons(): string {
+  const names = {
+    'arrow-down': ArrowDownIcon,
+    'arrow-left': ArrowLeftIcon,
+    'arrow-right': ArrowRightIcon,
+    'arrow-up': ArrowUpIcon,
+    check: CheckIcon,
+    'chevron-down': ChevronDownIcon,
+    'chevron-right': ChevronRightIcon,
+    close: CloseIcon,
+    'content-copy': CopyIcon,
+    pencil: EditIcon,
+    'open-in-new': ExternalIcon,
+    eye: EyeIcon,
+    'eye-off': EyeOffIcon,
+    file: FileIcon,
+    menu: MenuIcon,
+    minus: MinusIcon,
+    'weather-night': MoonIcon,
+    plus: PlusIcon,
+    magnify: SearchIcon,
+    'weather-sunny': SunIcon,
+    monitor: SystemIcon,
+    upload: UploadIcon,
+  };
+  const all = Object.fromEntries(Object.entries(names).map(([name, Icon]) => [name, draw(<Icon />)]));
+  return `${JSON.stringify(all, undefined, 2)}\n`;
 }

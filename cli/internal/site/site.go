@@ -5,10 +5,12 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"maps"
 	"os"
 	"path"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -87,17 +89,26 @@ type Site struct {
 	parts Parts
 	pages map[string]*Page
 	files map[string]bool
+	// icons are the names of icons that Nodaic does not have.
+	icons map[string]bool
 	mutex sync.Mutex
 }
 
 // Load reads all pages. Faults in the files are in `Faults`; the error is for a site that cannot be read.
 func Load(c *config.Config, parts Parts) (*Site, error) {
-	s := &Site{Config: c, parts: parts, pages: map[string]*Page{}, files: map[string]bool{}, Notes: c.Notes}
+	s := &Site{Config: c, parts: parts, pages: map[string]*Page{}, files: map[string]bool{}, icons: map[string]bool{}, Notes: c.Notes}
 	if err := s.find(); err != nil {
 		return nil, err
 	}
 	reader := markdown.New(markdown.Options{Extensions: c.Extensions})
+	for _, name := range reader.Unknown() {
+		s.Notes = append(s.Notes, filepath.Base(c.File)+": markdown_extensions: "+name+" has no effect.")
+	}
 	each(len(s.Pages), func(i int) { s.readPage(reader, s.Pages[i]) })
+	if len(s.icons) > 0 {
+		names := slices.Sorted(maps.Keys(s.icons))
+		s.Notes = append(s.Notes, fmt.Sprintf("Nodaic does not have %d icons of the pages, so they are not there: %s", len(names), strings.Join(names[:min(5, len(names))], ", ")))
+	}
 	s.navigation()
 	s.checkAnchors()
 	if err := s.drawExamples(); err != nil {
@@ -266,9 +277,9 @@ func (s *Site) readPage(reader *markdown.Reader, page *Page) {
 	}
 	page.Description = word(page.read.Meta["description"])
 	page.order = number(page.read.Meta["order"])
-	page.ids = make(map[string]bool, len(page.read.Headings))
-	for _, heading := range page.read.Headings {
-		page.ids[heading.ID] = true
+	page.ids = make(map[string]bool, len(page.read.IDs))
+	for _, id := range page.read.IDs {
+		page.ids[id] = true
 	}
 }
 
