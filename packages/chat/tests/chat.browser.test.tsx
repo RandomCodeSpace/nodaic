@@ -101,7 +101,9 @@ describe.each(looks)('%s %s', (look, scheme) => {
   });
 });
 
-test.each(Object.entries(parts))('%s gives its element to a ref', async (_, part) => {
+// The bar has an element only while a text is selected.
+const lasting = Object.entries(parts).filter(([name]) => name !== 'SelectionBar');
+test.each(lasting)('%s gives its element to a ref', async (_, part) => {
   const target = createRef<Element>();
   await render(cloneElement(part, { ref: target }));
   expect(target.current).toBeInstanceOf(HTMLElement);
@@ -526,8 +528,12 @@ describe('Composer', () => {
   test('grows with its text', async () => {
     const screen = await render(<Composer onSend={() => undefined} />);
     const one = area().getBoundingClientRect().height;
-    await userEvent.type(screen.getByRole('textbox'), 'a{Shift>}{Enter}{Enter}{Enter}{/Shift}b');
+    await userEvent.type(
+      screen.getByRole('textbox'),
+      'a{Shift>}{Enter}{Enter}{Enter}{Enter}{Enter}{Enter}{/Shift}b',
+    );
     await frame();
+    // It starts with two lines.
     expect(area().getBoundingClientRect().height).toBeGreaterThan(one * 2);
     expect(document.querySelector('[style]')?.tagName ?? 'TEXTAREA').toBe('TEXTAREA');
   });
@@ -628,8 +634,11 @@ describe('Suggestions', () => {
     await userEvent.type(input, '@');
     const list = screen.getByRole('listbox', { name: 'People' });
     await expect.element(list).toBeVisible();
-    await list.click({ position: { x: 2, y: 2 } });
-    await expect.element(input).toHaveFocus();
+    // The edge of the popup is around the rows.
+    await page
+      .elementLocator(list.element().closest('.nd-choices-popup') ?? list.element())
+      .click({ position: { x: 100, y: 2 } });
+    expect(document.activeElement).toBe(area());
     await expect.element(list).toBeVisible();
   });
 });

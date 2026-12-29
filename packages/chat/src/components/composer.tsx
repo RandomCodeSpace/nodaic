@@ -1,10 +1,20 @@
 'use client';
 
-import { cx, withRef } from '@nodaic/ui/internal';
-import { IconButton, PlusIcon } from '@nodaic/ui';
+import { cx, useJoinedRef, useScrollStop, withRef } from '@nodaic/ui/internal';
+import {
+  Button,
+  ButtonGroup,
+  ChevronDownIcon,
+  IconButton,
+  Kbd,
+  Menu,
+  MenuItem,
+  PlusIcon,
+  Tooltip,
+} from '@nodaic/ui';
 import {
   Children,
-  useEffect,
+  useMemo,
   useRef,
   useState,
   type ClipboardEvent,
@@ -15,9 +25,22 @@ import {
   type ReactElement,
   type ReactNode,
 } from 'react';
+import { ComposerField, type ComposerMark, type ComposerTextArea } from './composer-field.tsx';
+import { ComposerTools, type ComposerTool } from './composer-tools.tsx';
 import { SendIcon, StopIcon } from './icons.tsx';
+import { insertText } from './insert-text.ts';
 import { useChatWords } from './words.tsx';
 import type { NativeProps } from '@nodaic/ui';
+
+export type { ComposerMark, ComposerTextArea } from './composer-field.tsx';
+export type { ComposerTool } from './composer-tools.tsx';
+
+/** One more way to send, for example "Put it in the queue". */
+export interface SendOption {
+  label: string;
+  /** Gets the text, as `onSend`. */
+  onSend: (text: string) => void;
+}
 
 interface ComposerBase extends Omit<NativeProps<'form'>, 'children' | 'defaultValue' | 'onSubmit'> {
   /** The name of the text area. A placeholder is not a name, because it goes away. */
@@ -26,16 +49,41 @@ interface ComposerBase extends Omit<NativeProps<'form'>, 'children' | 'defaultVa
   onValueChange?: (value: string) => void;
   /** Gets the text. A composer without `value` then removes its text. */
   onSend: (text: string) => void;
-  disabled?: boolean;
+  /** A word in the button and not the icon, for example "Answer". */
+  sendLabel?: string;
+  /** More ways to send, in a menu beside the button. Ctrl+Enter or Cmd+Enter does the first one. */
+  sendOptions?: readonly SendOption[];
+  /** The message is on its way. The button keeps its width, and nothing more goes out. */
+  busy?: boolean;
   /** The largest number of characters. A longer text stays, but it cannot be sent. */
   maxLength?: number;
   /** Enter sends and Shift+Enter starts a line. With `false`, only the button and Ctrl+Enter send. */
   sendOnEnter?: boolean;
+  /**
+   * A suggestion that an empty field shows. The right arrow key or End takes it.
+   */
+  ghostText?: string | undefined;
+  /** The parts of the text with a color behind them. Keep the same function between two renders. */
+  marks?: (text: string) => readonly ComposerMark[];
+  /**
+   * For the text area itself: a `ref`, an `id`, `readOnly`, `aria-…` and handlers. `onKeyDown` gets a key first, and
+   * `preventDefault()` stops the work of the composer.
+   */
+  textArea?: ComposerTextArea;
+  /** What is above the text, for example a quoted text or a question. It scrolls if it is high. */
+  above?: ReactNode;
   /** The files that wait, for example `FileCard`. With a file, an empty text can be sent. */
   attachments?: ReactNode;
-  /** Buttons at the start of the line below the text. */
+  /**
+   * Leaves out the text area, or all below `above`, for example while a question waits. The draft stays. Without the
+   * text area, only `canSend` permits to send, and `onSend` gets an empty text.
+   */
+  hide?: 'text' | 'all' | undefined;
+  /** What is at the start of the line below the text. It gets narrower if the line has no room. */
   start?: ReactNode;
-  /** Buttons at the end of the line, before the send button. */
+  /** Buttons that go into a menu if the line has no room, the last one first. */
+  tools?: readonly ComposerTool[];
+  /** Buttons at the end of the line, before the send button. They always keep their place. */
   end?: ReactNode;
 }
 
@@ -53,8 +101,29 @@ type Answer =
       /** An answer arrives. The send button becomes a stop button. */
       running: boolean;
       onStop: () => void;
+      /** The user can also send while an answer arrives. The stop button is then beside the send button. */
+      sendWhileRunning?: boolean | undefined;
     }
-  | { running?: false | undefined; onStop?: (() => void) | undefined };
+  | {
+      running?: false | undefined;
+      onStop?: (() => void) | undefined;
+      sendWhileRunning?: boolean | undefined;
+    };
+
+type Permission =
+  | {
+      disabled?: boolean | undefined;
+      /** If the message can be sent. Without it, a text or a file is necessary. */
+      canSend?: boolean | undefined;
+      reason?: undefined;
+    }
+  | {
+      disabled?: boolean | undefined;
+      canSend: boolean;
+      /** Why the user cannot send now. The button says it, and so does Enter. */
+      reason: string | undefined;
+    }
+  | { disabled: boolean; canSend?: boolean | undefined; reason: string | undefined };
 
 type Files =
   | {
@@ -62,10 +131,12 @@ type Files =
       onFiles: (files: File[]) => void;
       /** The kinds of files that the button offers, as the `accept` attribute of an input. */
       accept?: string | undefined;
+      /** Takes no files now, and says why, for example "This model reads only text". */
+      filesOff?: string | undefined;
     }
-  | { onFiles?: undefined; accept?: undefined };
+  | { onFiles?: undefined; accept?: undefined; filesOff?: undefined };
 
-export type ComposerProps = ComposerBase & Draft & Answer & Files;
+export type ComposerProps = ComposerBase & Draft & Answer & Permission & Files;
 
 /** Where the user writes a message. */
 export const Composer = withRef(function Composer(
@@ -76,15 +147,28 @@ export const Composer = withRef(function Composer(
     defaultValue = '',
     onValueChange,
     onSend,
+    sendLabel,
+    sendOptions,
+    sendWhileRunning = false,
     running = false,
     onStop,
+    busy = false,
     disabled = false,
+    canSend,
+    reason,
     maxLength,
     sendOnEnter = true,
+    ghostText,
+    marks,
+    textArea,
     onFiles,
     accept,
+    filesOff,
+    above,
     attachments,
+    hide,
     start,
+    tools,
     end,
     className,
     ...rest
@@ -94,77 +178,138 @@ export const Composer = withRef(function Composer(
   const words = useChatWords();
   const [own, setOwn] = useState(defaultValue);
   const [drop, setDrop] = useState(false);
+  // The user tried something that is off now. The line below the text says why, until the text changes.
+  const [tried, setTried] = useState<'send' | 'files' | null>(null);
   const area = useRef<HTMLTextAreaElement>(null);
+  const { ref: givenArea = null, ...field } = textArea ?? {};
+  const joinedArea = useJoinedRef(area, typeof givenArea === 'string' ? null : givenArea);
   const picker = useRef<HTMLInputElement>(null);
+  const cover = useRef<HTMLDivElement>(null);
   const text = value ?? own;
 
-  // A browser without `field-sizing` needs the height of the text. This is not in server HTML.
-  useEffect(() => {
-    const element = area.current;
-    if (!element || CSS.supports('field-sizing', 'content')) return;
-    element.style.height = 'auto';
-    element.style.height = `${String(element.scrollHeight)}px`;
-  }, [text]);
-
+  const hidden = hide === 'text' || hide === 'all';
   const tooLong = maxLength !== undefined && text.length > maxLength;
-  const ready = !disabled && !running && !tooLong && (text.trim() !== '' || Children.count(attachments) > 0);
+  const written = !hidden && (text.trim() !== '' || Children.count(attachments) > 0);
+  const stopped = running && !sendWhileRunning;
+  const ready = !disabled && !busy && !stopped && !tooLong && (canSend ?? written);
+  const why = !disabled && (canSend ?? true) ? undefined : reason;
+  const ghost = text === '' && ghostText && !disabled && !field.readOnly ? ghostText : undefined;
+  const options = sendOptions ?? [];
 
   const change = (next: string): void => {
     setOwn(next);
+    setTried(null);
     onValueChange?.(next);
   };
 
-  const send = (): void => {
-    if (!ready) return;
+  const send = (way: ((text: string) => void) | undefined): void => {
+    if (!ready) {
+      setTried('send');
+      return;
+    }
     // An application in JavaScript can forget it. Then the text must not go away.
-    if (typeof onSend !== 'function') return;
-    onSend(text);
-    if (value === undefined) setOwn('');
+    if (typeof way !== 'function') return;
+    way(hidden ? '' : text);
+    if (value === undefined && !hidden) setOwn('');
     area.current?.focus();
   };
 
-  const submit = (event: FormEvent): void => {
-    event.preventDefault();
-    send();
+  const take = (): void => {
+    if (area.current && ghost !== undefined) insertText(area.current, ghost, 0, 0);
   };
 
   const key = (event: KeyboardEvent<HTMLTextAreaElement>): void => {
-    if (event.key !== 'Enter' || event.shiftKey || event.altKey) return;
+    field.onKeyDown?.(event);
     // An input method uses Enter to accept a word. Safari sends that Enter after the end of the
     // composition, and only the key code 229 shows it.
-    if (event.nativeEvent.isComposing || event.keyCode === 229) return;
-    if (!sendOnEnter && !event.ctrlKey && !event.metaKey) return;
+    if (event.defaultPrevented || event.nativeEvent.isComposing || event.keyCode === 229 || event.altKey) {
+      return;
+    }
+    const strong = event.ctrlKey || event.metaKey;
+    if (ghost !== undefined && !strong && !event.shiftKey) {
+      const forward = getComputedStyle(event.currentTarget).direction === 'rtl' ? 'ArrowLeft' : 'ArrowRight';
+      if (event.key === 'End' || event.key === forward) {
+        event.preventDefault();
+        take();
+        return;
+      }
+    }
+    if (event.key !== 'Enter') return;
+    const [second] = options;
+    let way: ((text: string) => void) | undefined;
+    if (sendOnEnter) way = event.shiftKey ? undefined : strong && second ? second.onSend : onSend;
+    else if (strong) way = event.shiftKey ? second?.onSend : onSend;
+    if (!way) return;
     event.preventDefault();
-    send();
+    send(way);
   };
 
-  const take = (files: FileList | null | undefined): boolean => {
+  const attach = (files: FileList | null | undefined): boolean => {
     if (!onFiles || !files || files.length === 0) return false;
-    onFiles([...files]);
+    if (filesOff || disabled) setTried('files');
+    else onFiles([...files]);
     return true;
   };
 
-  const paste = (event: ClipboardEvent): void => {
-    // A picture in the clipboard is a file. A text goes into the text area as always.
-    if (take(event.clipboardData.files)) event.preventDefault();
+  const paste = (event: ClipboardEvent<HTMLTextAreaElement>): void => {
+    field.onPaste?.(event);
+    if (event.defaultPrevented) return;
+    // A picture in the clipboard is a file. A text beside it goes into the text area as always.
+    if (attach(event.clipboardData.files) && !event.clipboardData.types.includes('text/plain')) {
+      event.preventDefault();
+    }
   };
 
   const over = (event: DragEvent): void => {
     if (!onFiles || !event.dataTransfer.types.includes('Files')) return;
+    // Without this, the browser would leave the page and open the file.
     event.preventDefault();
+    if (filesOff || disabled) event.dataTransfer.dropEffect = 'none';
     setDrop(true);
   };
 
   const leave = (event: DragEvent): void => {
-    if (!(event.relatedTarget instanceof Node) || !event.currentTarget.contains(event.relatedTarget)) {
-      setDrop(false);
-    }
+    if (event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget)) return;
+    // Safari does not say where the pointer goes. The note covers all, so only it can be left.
+    if (cover.current && event.target !== cover.current && event.relatedTarget === null) return;
+    setDrop(false);
   };
 
   const dropped = (event: DragEvent): void => {
     setDrop(false);
-    if (take(event.dataTransfer.files)) event.preventDefault();
+    if (attach(event.dataTransfer.files)) event.preventDefault();
   };
+
+  // The same element, so that a key in the text does not draw the button again.
+  const sendButton = useMemo(
+    () =>
+      sendLabel ? (
+        <Button variant="primary" type="submit" busy={busy} disabled={!ready} className="nd-composer-send">
+          {sendLabel}
+        </Button>
+      ) : (
+        <IconButton variant="primary" type="submit" label={words.send} busy={busy} disabled={!ready}>
+          <SendIcon />
+        </IconButton>
+      ),
+    [busy, ready, sendLabel, words.send],
+  );
+  const sendPart = why ? (
+    <Tooltip text={why} openOnPress>
+      {sendButton}
+    </Tooltip>
+  ) : (
+    sendButton
+  );
+  const filesButton = (
+    <IconButton
+      label={words.addFiles}
+      disabled={disabled || Boolean(filesOff)}
+      onClick={() => picker.current?.click()}
+    >
+      <PlusIcon />
+    </IconButton>
+  );
 
   return (
     // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- a drop of files has no keyboard form, and the button does the same
@@ -174,68 +319,144 @@ export const Composer = withRef(function Composer(
       className={cx('nd-composer nd-chat', className)}
       data-drop={drop || undefined}
       data-invalid={tooLong || undefined}
-      onSubmit={submit}
+      data-hide={hidden ? hide : undefined}
+      onSubmit={(event: FormEvent) => {
+        event.preventDefault();
+        send(onSend);
+      }}
       onDragOver={over}
       onDragLeave={leave}
       onDrop={dropped}
     >
-      {attachments ? <div className="nd-composer-files">{attachments}</div> : null}
-      <textarea
-        ref={area}
-        className="nd-composer-text"
-        rows={1}
+      {above || attachments ? (
+        <Above>
+          {above}
+          {attachments ? <div className="nd-composer-files">{attachments}</div> : null}
+        </Above>
+      ) : null}
+      <ComposerField
+        {...field}
+        area={joinedArea}
+        text={text}
+        marks={marks}
+        ghost={ghost}
+        onTake={take}
         aria-label={label ?? words.message}
-        aria-invalid={tooLong || undefined}
+        aria-invalid={tooLong || field['aria-invalid']}
         placeholder={placeholder}
         disabled={disabled}
-        value={text}
         onChange={(event) => {
           change(event.currentTarget.value);
         }}
         onKeyDown={key}
         onPaste={paste}
       />
-      <div className="nd-composer-bar">
-        {onFiles ? (
-          <>
-            <input
-              ref={picker}
-              className="nd-part"
-              type="file"
-              hidden
-              multiple
-              accept={accept}
-              disabled={disabled}
-              onChange={(event) => {
-                take(event.currentTarget.files);
-                // The same file can be selected a second time.
-                event.currentTarget.value = '';
-              }}
-            />
-            <IconButton label={words.addFiles} disabled={disabled} onClick={() => picker.current?.click()}>
-              <PlusIcon />
+      {hide === 'all' ? null : (
+        <div className="nd-composer-bar">
+          {onFiles ? (
+            <>
+              <input
+                ref={picker}
+                className="nd-part"
+                type="file"
+                hidden
+                multiple
+                accept={accept}
+                disabled={disabled}
+                onChange={(event) => {
+                  attach(event.currentTarget.files);
+                  // The same file can be selected a second time.
+                  event.currentTarget.value = '';
+                }}
+              />
+              {filesOff ? (
+                <Tooltip text={filesOff} openOnPress>
+                  {filesButton}
+                </Tooltip>
+              ) : (
+                filesButton
+              )}
+            </>
+          ) : null}
+          {start ? <div className="nd-composer-start">{start}</div> : null}
+          {tools?.length ? <ComposerTools tools={tools} /> : null}
+          <output className="nd-composer-why">
+            {tried === 'send' ? why : tried === 'files' ? filesOff : null}
+          </output>
+          {maxLength !== undefined && text.length >= maxLength * 0.8 ? (
+            <span className="nd-composer-count" aria-hidden="true" data-over={tooLong || undefined}>
+              {text.length} / {maxLength}
+            </span>
+          ) : null}
+          {end}
+          {running ? (
+            <IconButton
+              variant={sendWhileRunning ? 'secondary' : 'primary'}
+              label={words.stop}
+              disabled={!onStop}
+              onClick={onStop}
+            >
+              <StopIcon />
             </IconButton>
-          </>
-        ) : null}
-        {start}
-        <span className="nd-composer-space" />
-        {maxLength !== undefined && text.length >= maxLength * 0.8 ? (
-          <span className="nd-composer-count" aria-hidden="true" data-over={tooLong || undefined}>
-            {text.length} / {maxLength}
-          </span>
-        ) : null}
-        {end}
-        {running ? (
-          <IconButton variant="primary" label={words.stop} disabled={!onStop} onClick={onStop}>
-            <StopIcon />
-          </IconButton>
-        ) : (
-          <IconButton variant="primary" type="submit" label={words.send} disabled={!ready}>
-            <SendIcon />
-          </IconButton>
-        )}
-      </div>
+          ) : null}
+          {stopped ? null : options.length > 0 ? (
+            <ButtonGroup label={sendLabel ?? words.send}>
+              {sendPart}
+              <Menu
+                align="end"
+                trigger={
+                  <IconButton
+                    variant="primary"
+                    label={words.sendOptions}
+                    disabled={!ready}
+                    className="nd-composer-options"
+                  >
+                    <ChevronDownIcon />
+                  </IconButton>
+                }
+              >
+                {options.map((option, index) => (
+                  <MenuItem
+                    key={option.label}
+                    aria-label={option.label}
+                    onClick={() => {
+                      send(option.onSend);
+                    }}
+                  >
+                    <span className="nd-composer-option">{option.label}</span>
+                    {index === 0 ? <Kbd>{keys(sendOnEnter)}</Kbd> : null}
+                  </MenuItem>
+                ))}
+              </Menu>
+            </ButtonGroup>
+          ) : (
+            sendPart
+          )}
+        </div>
+      )}
+      {drop ? (
+        <div ref={cover} className="nd-composer-drop" data-off={filesOff ? '' : undefined}>
+          {filesOff ?? words.dropFiles}
+        </div>
+      ) : null}
       <output className="nd-hidden">{tooLong ? words.tooLong : ''}</output>
     </form>
   );
 });
+
+/** The keys of the second way to send. The menu is open, so this is in a browser. */
+function keys(sendOnEnter: boolean): string {
+  const mac = /mac|iphone|ipad/i.test(navigator.platform);
+  return [mac ? '⌘' : 'Ctrl', ...(sendOnEnter ? [] : ['Shift']), 'Enter'].join(' ');
+}
+
+function Above({ children }: { children: ReactNode }): ReactElement {
+  const box = useRef<HTMLDivElement>(null);
+  // The keyboard must be able to scroll it.
+  useScrollStop(box);
+  return (
+    <div ref={box} className="nd-composer-above">
+      <div className="nd-composer-over">{children}</div>
+    </div>
+  );
+}

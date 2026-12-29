@@ -35,6 +35,7 @@ import {
   TextArea,
   TextInput,
   Tile,
+  Tooltip,
   TooltipProvider,
   Workspace,
   flash,
@@ -554,4 +555,43 @@ test('a list of the system has the detail behind the label', async () => {
   const own = CSS.supports('appearance', 'base-select');
   const texts = [...document.querySelectorAll('option')].map((option) => option.textContent);
   expect(texts).toEqual([own ? 'Small' : 'Small – 4 EUR', 'Large']);
+});
+
+test('an action of a row in a tooltip still shows its own name', async () => {
+  await render(
+    <Tooltip text="The complete path of the file">
+      <Row
+        onClick={vi.fn<() => void>()}
+        actions={[{ label: 'Remove', icon: <CloseIcon />, onClick: vi.fn<() => void>() }]}
+      >
+        plan.md
+      </Row>
+    </Tooltip>,
+  );
+  await expect.element(page.getByRole('button', { name: 'Remove' })).toHaveAttribute('title', 'Remove');
+});
+
+function Files(): ReactElement {
+  const [open, setOpen] = useState(false);
+  const run = (): void => setOpen(true);
+  return (
+    <Row
+      onClick={vi.fn<() => void>()}
+      {...(open ? {} : { more: { text: '+3', label: '+3 files', onClick: run } })}
+      actions={open ? [] : [{ label: 'Stop', icon: <CloseIcon />, onClick: run }]}
+    >
+      plan.md
+    </Row>
+  );
+}
+
+test('a button that goes away with the focus gives it to its row', async () => {
+  for (const name of ['+3 files', 'Stop']) {
+    const screen = await render(<Files />);
+    const button = page.getByRole('button', { name }).element();
+    if (button instanceof HTMLElement) button.focus();
+    await userEvent.keyboard('{Enter}');
+    await expect.element(page.getByRole('button', { name: 'plan.md' })).toHaveFocus();
+    await screen.unmount();
+  }
 });
