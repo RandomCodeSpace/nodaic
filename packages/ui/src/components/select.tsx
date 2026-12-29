@@ -3,6 +3,7 @@
 import type { ChangeEvent, ComponentProps, ReactElement, ReactNode, ForwardedRef } from 'react';
 import { cx } from './cx.ts';
 import { useFieldControl } from './field.tsx';
+import { useStarted } from './use-started.ts';
 import { withRef } from './with-ref.ts';
 
 export interface SelectOption<Value extends string = string> {
@@ -31,6 +32,8 @@ export const Select = withRef(function Select<Value extends string = string>(
   { options, onChange, onValueChange, className, ...rest }: SelectProps<Value>,
   ref: ForwardedRef<HTMLSelectElement>,
 ): ReactElement {
+  // An old browser removes a line from server HTML, and then React finds a difference.
+  const started = useStarted();
   const change = (event: ChangeEvent<HTMLSelectElement>): void => {
     onChange?.(event);
     const next = options.find((option) => option !== 'line' && option.value === event.currentTarget.value);
@@ -44,7 +47,7 @@ export const Select = withRef(function Select<Value extends string = string>(
       onChange={change}
       className={cx('nd-input nd-select', className)}
     >
-      {options.map(renderOption)}
+      {options.map((option, index) => (option === 'line' && !started ? null : renderOption(option, index)))}
     </select>
   );
 });

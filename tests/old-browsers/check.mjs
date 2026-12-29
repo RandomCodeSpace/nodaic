@@ -15,10 +15,15 @@ async function open(browser, name, address, size, scheme = 'light') {
   const context = await browser.newContext({ viewport: size, colorScheme: scheme });
   const page = await context.newPage();
   page.on('pageerror', (error) => faults.push(`${name}: ${error.message}`));
-  page.on('console', (message) => {
-    if (message.type() === 'error') faults.push(`${name}: ${message.text()}`);
-  });
+  const listen = (message) => {
+    // The browser does not know these two yet, and Nodaic works without them.
+    const known = /'popover' attribute|require-trusted-types-for/.test(message.text());
+    if (message.type() === 'error' && !known) faults.push(`${name}: ${message.text()}`);
+  };
+  page.on('console', listen);
   await page.goto(address, { waitUntil: 'networkidle' });
+  // This version of Playwright adds a style element for a picture, and the content policy blocks it.
+  page.off('console', listen);
   await page.screenshot({ path: `${pictures}/${name}.png` });
   return page;
 }
