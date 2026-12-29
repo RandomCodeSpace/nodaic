@@ -1,6 +1,6 @@
 'use client';
 import { Autocomplete } from '@base-ui/react/autocomplete';
-import { useEffect, useRef, useState, type ForwardedRef, type ReactElement } from 'react';
+import { useCallback, useEffect, useRef, useState, type ForwardedRef, type ReactElement } from 'react';
 import { ActionDialog, type LaunchProps } from './action-dialog.tsx';
 import { useJoinedRef } from './use-joined-ref.ts';
 import { withRef } from './with-ref.ts';
@@ -29,33 +29,40 @@ export const CommandPalette = withRef(function CommandPalette(
   const words = useWords();
   const [local, setLocal] = useState(defaultOpen);
   const visible = open ?? local;
-  const [loaded, setLoaded] = useState<readonly Command[] | null>();
+  const [result, setResult] = useState<{
+    source: Promise<readonly Command[]>;
+    items: readonly Command[] | null;
+  }>();
+  const loaded = 'then' in options ? (result?.source === options ? result.items : undefined) : options;
   const [query, setQuery] = useState('');
   const [recent, setRecent] = useState<string[]>([]);
   const input = useRef<HTMLInputElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const joinedRef = useJoinedRef(trigger, ref);
   useEffect(() => {
+    if (!('then' in options)) return undefined;
     let live = true;
-    setLoaded(undefined);
-    void Promise.resolve(options).then(
+    void options.then(
       (items) => {
-        if (live) setLoaded(items);
+        if (live) setResult({ source: options, items });
         return undefined;
       },
       () => {
-        if (live) setLoaded(null);
+        if (live) setResult({ source: options, items: null });
       },
     );
     return () => {
       live = false;
     };
   }, [options]);
-  function toggle(next: boolean): void {
-    setLocal(next);
-    setQuery('');
-    onOpenChange?.(next);
-  }
+  const toggle = useCallback(
+    (next: boolean): void => {
+      setLocal(next);
+      setQuery('');
+      onOpenChange?.(next);
+    },
+    [onOpenChange],
+  );
   useEffect(() => {
     if (!shortcut) return undefined;
     function press(event: KeyboardEvent): void {
@@ -65,7 +72,9 @@ export const CommandPalette = withRef(function CommandPalette(
         !event.repeat &&
         // A `fieldset` around the button can also turn it off.
         !trigger.current?.matches(':disabled') &&
-        (event.ctrlKey || event.metaKey) &&
+        !event.altKey &&
+        !event.shiftKey &&
+        event.ctrlKey !== event.metaKey &&
         event.key.toLowerCase() === shortcut.toLowerCase()
       ) {
         event.preventDefault();
@@ -74,7 +83,7 @@ export const CommandPalette = withRef(function CommandPalette(
     }
     document.addEventListener('keydown', press);
     return () => document.removeEventListener('keydown', press);
-  });
+  }, [shortcut, toggle, visible]);
   function run(item: Command): void {
     setRecent([item.id, ...recent.filter((id) => id !== item.id)].slice(0, 5));
     toggle(false);

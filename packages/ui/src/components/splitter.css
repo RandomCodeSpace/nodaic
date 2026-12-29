@@ -49,6 +49,9 @@
     &[data-share='9'] {
       flex-grow: 9;
     }
+    &[data-share='10'] {
+      flex-grow: 10;
+    }
   }
   .nd-divider {
     display: grid;

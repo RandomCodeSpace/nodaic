@@ -1,5 +1,5 @@
 'use client';
-import { useState, type ComponentProps, type ForwardedRef, type ReactElement } from 'react';
+import { useEffect, useState, type ComponentProps, type ForwardedRef, type ReactElement } from 'react';
 import { cx } from './cx.ts';
 import type { Tone } from './tone.ts';
 import { withRef } from './with-ref.ts';
@@ -22,30 +22,36 @@ export const CodeBlock = withRef(function CodeBlock(
 ): ReactElement {
   const words = useWords();
   const lines = typeof code === 'string' ? code.split('\n').map((text): CodeToken[] => [{ text }]) : code;
-  const [result, setResult] = useState('');
+  const [result, setResult] = useState({ id: 0, text: '' });
+  useEffect(() => {
+    if (!result.text) return undefined;
+    const timer = setTimeout(() => setResult({ id: result.id, text: '' }), 2000);
+    return () => clearTimeout(timer);
+  }, [result]);
+  function announce(text: string): void {
+    setResult((old) => ({ id: old.id + 1, text }));
+  }
   async function copy(): Promise<void> {
     try {
       await navigator.clipboard.writeText(
         lines.map((line) => line.map((token) => token.text).join('')).join('\n'),
       );
-      setResult(words.copied);
+      announce(words.copied);
     } catch {
-      setResult(words.copyFailed);
+      announce(words.copyFailed);
     }
   }
   return (
     <figure {...rest} ref={ref} className={cx('nd-code-block', className)}>
       <figcaption className="nd-code-head">
         {title}
-        <button
-          type="button"
-          className="nd-button"
-          data-variant="quiet"
-          onBlur={() => setResult('')}
-          onClick={() => void copy()}
-        >
-          <span aria-live="polite">{result || words.copy}</span>
+        <button type="button" className="nd-button" data-variant="quiet" onClick={() => void copy()}>
+          <span aria-hidden="true">{result.text || words.copy}</span>
+          <span className="nd-hidden">{words.copy}</span>
         </button>
+        <output className="nd-hidden">
+          {result.text ? <span key={result.id}>{result.text}</span> : null}
+        </output>
       </figcaption>
       <pre
         dir="ltr"

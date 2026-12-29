@@ -33,7 +33,7 @@ test('a component takes its own texts from the words, so that they can be transl
     .flatMap((file) =>
       [
         ...readFileSync(join(folder, file), 'utf8').matchAll(
-          /(?:aria-label|title|placeholder)="[A-Z][^"]*"|>[A-Z][a-z]+[^<>{}]*<\//g,
+          /(?:aria-label|title|placeholder)="[A-Z][^"]*"|>\s*[A-Z][a-z]+[^<>{}]*<\//g,
         ),
       ].map(([text]) => `${file}: ${text}`),
     );

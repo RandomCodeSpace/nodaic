@@ -15,6 +15,7 @@ import {
   Toolbar,
   Tour,
   Tree,
+  Translation,
 } from '../src/index.ts';
 import { parts } from './parts.tsx';
 import { expectNoFaults, setLook } from './setup.ts';
@@ -189,9 +190,9 @@ test('CodeBlock copies the original text of tokens without numbers', async () =>
         lineNumbers
       />,
     );
-    await screen.getByText('Copy').click();
+    await screen.getByRole('button', { name: 'Copy' }).click();
     expect(write).toHaveBeenCalledWith('let x;\n<a>');
-    await expect.element(screen.getByText('Copied')).toBeVisible();
+    await expect.element(screen.getByRole('status')).toHaveTextContent('Copied');
   } finally {
     write.mockRestore();
   }
@@ -252,6 +253,7 @@ test('Lightbox changes the image, zooms and restores focus', async () => {
   await userEvent.keyboard('{Enter}');
   const dialog = screen.getByRole('dialog');
   await expect.element(dialog).toBeVisible();
+  await expectNoFaults();
   await expect.poll(() => dialog.element().contains(document.activeElement)).toBe(true);
   await userEvent.keyboard('{ArrowRight}+');
   await expect.element(screen.getByRole('img', { name: 'South' })).toBeVisible();
@@ -278,6 +280,7 @@ test('Tour follows the targets and returns focus after the last step', async () 
   focus(trigger.element());
   await userEvent.keyboard('{Enter}');
   await expect.element(screen.getByText('First')).toBeVisible();
+  await expectNoFaults();
   const next = screen.getByText('Next');
   focus(next.element());
   await userEvent.keyboard('{Enter}');
@@ -311,6 +314,7 @@ test('HoverCard keeps the preview inside the theme', async () => {
   );
   await screen.getByRole('link').hover();
   await expect.element(screen.getByText('Recent files')).toBeVisible();
+  await expectNoFaults();
   expect(
     screen.getByText('Recent files').element().closest('.nd-theme-popups[data-nd-look="paper"]'),
   ).toBeTruthy();
@@ -393,4 +397,179 @@ test('CommandPalette follows the application and runs the next command', async (
   await userEvent.keyboard('{Enter}');
   expect(run).toHaveBeenCalledOnce();
   expect(change).toHaveBeenLastCalledWith(false);
+});
+
+test('a controlled swipe never writes the old slide back', async () => {
+  const change = vi.fn();
+  const screen = await render(
+    <Carousel label="Pages" value={0} onValueChange={change}>
+      <p>A</p>
+      <p>B</p>
+    </Carousel>,
+  );
+  const track = screen.getByText('A').element().parentElement?.parentElement;
+  if (!track) throw new Error('No track');
+  await new Promise<void>((resolve) => requestAnimationFrame(() => requestAnimationFrame(() => resolve())));
+  track.scrollLeft = track.clientWidth;
+  await expect.poll(() => change.mock.calls.length).toBeGreaterThan(0);
+  expect(track.scrollLeft).toBe(track.clientWidth);
+});
+
+test('Splitter restores a pane across a collapsed neighbour', async () => {
+  const panes = ['First', 'Second', 'Third'].map((label) => ({ label, content: label, collapsible: true }));
+  const screen = await render(<Splitter panes={panes} defaultValue={[30, 30, 40]} />);
+  for (const name of ['First', 'Second', 'First']) {
+    focus(screen.getByRole('separator', { name }).element());
+    await userEvent.keyboard('{Enter}');
+  }
+  expect(screen.getByRole('separator', { name: 'First' }).element().getAttribute('aria-valuenow')).toBe('30');
+  expect(screen.getByRole('separator', { name: 'Second' }).element().getAttribute('aria-valuenow')).toBe('0');
+});
+
+test('the largest server pane has ten shares', async () => {
+  const screen = await render(
+    <div className="nd-pane" data-share="10">
+      Pane
+    </div>,
+  );
+  expect(getComputedStyle(screen.getByText('Pane').element()).flexGrow).toBe('10');
+});
+
+test('Tour can finish after steps are removed', async () => {
+  const steps = ['First', 'Second', 'Third'].map((title) => ({
+    title,
+    description: 'Read this.',
+    target: () => document.body,
+  }));
+  const screen = await render(<Tour label="Guide" steps={steps} defaultOpen />);
+  await screen.getByText('Next').click();
+  await screen.getByText('Next').click();
+  await screen.rerender(<Tour label="Guide" steps={steps.slice(0, 1)} defaultOpen />);
+  expect(screen.getByRole('dialog').element().textContent).toContain('1 / 1');
+  await screen.getByText('Finish').click();
+  await expect.element(screen.getByRole('dialog')).not.toBeInTheDocument();
+});
+
+test('Tree keeps its observer while scrolling', async () => {
+  const options = Array.from({ length: 500 }, (_, i) => ({ value: String(i), label: String(i) }));
+  const screen = await render(<Tree label="Files" options={options} />);
+  const observe = vi.spyOn(ResizeObserver.prototype, 'observe');
+  try {
+    const tree = screen.getByRole('tree').element();
+    tree.scrollTop = 5000;
+    await expect.poll(() => tree.querySelector('[aria-posinset="2"]')).toBeNull();
+    expect(observe.mock.calls.filter(([node]) => node === tree)).toHaveLength(0);
+  } finally {
+    observe.mockRestore();
+  }
+});
+
+test('Toolbar reads direction only on mount', async () => {
+  const screen = await render(
+    <Toolbar label="Edit" options={[{ label: 'Bold', onClick: () => undefined }]} />,
+  );
+  const button = screen.getByRole('button').element();
+  const read = vi.spyOn(window, 'getComputedStyle');
+  try {
+    await screen.rerender(
+      <Toolbar label="Edit" options={[{ label: 'Bold', pressed: true, onClick: () => undefined }]} />,
+    );
+    expect(read.mock.calls.filter(([node]) => node === button)).toHaveLength(0);
+  } finally {
+    read.mockRestore();
+  }
+});
+
+test('CommandPalette ignores other modifier keys', async () => {
+  const change = vi.fn();
+  await render(<CommandPalette label="Find" options={[]} open={false} onOpenChange={change} />);
+  for (const key of ['shiftKey', 'altKey'])
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'k', ctrlKey: true, [key]: true }));
+  expect(change).not.toHaveBeenCalled();
+});
+
+test('CommandPalette keeps one shortcut listener across renders', async () => {
+  const screen = await render(<CommandPalette label="Find" options={[]} />);
+  const add = vi.spyOn(document, 'addEventListener');
+  try {
+    await screen.rerender(<CommandPalette label="Search" options={[]} />);
+    expect(add.mock.calls.filter(([name]) => name === 'keydown')).toHaveLength(0);
+  } finally {
+    add.mockRestore();
+  }
+});
+
+test('CommandPalette does not load a synchronous list again', async () => {
+  const screen = await render(
+    <CommandPalette label="Find" open options={[{ id: 'b', label: 'Build', run: () => undefined }]} />,
+  );
+  await expect.element(screen.getByText('Build')).toBeVisible();
+  const changes: string[] = [];
+  const observer = new MutationObserver((records) => {
+    for (const record of records) {
+      changes.push(record.oldValue ?? '');
+      for (const node of record.addedNodes) changes.push(node.textContent ?? '');
+    }
+  });
+  observer.observe(document.body, {
+    subtree: true,
+    childList: true,
+    characterData: true,
+    characterDataOldValue: true,
+  });
+  try {
+    await screen.rerender(
+      <CommandPalette label="Find" open options={[{ id: 'a', label: 'Add', run: () => undefined }]} />,
+    );
+    await expect.element(screen.getByText('Add')).toBeVisible();
+    expect(changes.join('')).not.toContain('Loading commands');
+  } finally {
+    observer.disconnect();
+  }
+});
+
+test('CodeBlock announces the second copy and stays quiet on blur', async () => {
+  const write = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue(undefined);
+  try {
+    const screen = await render(<CodeBlock code="Text" />);
+    const button = screen.getByRole('button');
+    await button.click();
+    const first = screen.getByRole('status').element().firstElementChild;
+    expect(first?.textContent).toBe('Copied');
+    await button.click();
+    expect(write).toHaveBeenCalledTimes(2);
+    expect(first?.isConnected).toBe(false);
+    await userEvent.keyboard('{Tab}');
+    expect(screen.getByRole('status').element().textContent).toBe('Copied');
+  } finally {
+    write.mockRestore();
+  }
+});
+
+test('empty lists never report a first item', async () => {
+  const screen = await render(
+    <>
+      <Pagination label="Pages" count={0} />
+      <Carousel label="Photos" />
+    </>,
+  );
+  expect(screen.container.textContent).not.toMatch(/1 (?:of|\/) 0/);
+});
+
+test('Carousel translates both the slide label and its announcement', async () => {
+  const words = {
+    next: 'Weiter',
+    previous: 'Zurück',
+    slidePosition: (n: number, total: number) => String(n) + ' von ' + String(total),
+  };
+  const screen = await render(
+    <Translation words={words}>
+      <Carousel label="Fotos">
+        <p>Bild</p>
+      </Carousel>
+    </Translation>,
+  );
+  expect(screen.container.textContent).toContain('Zurück');
+  expect(screen.container.textContent).toContain('1 von 1');
+  expect(screen.getByRole('group').element().getAttribute('aria-label')).toBe('1 von 1');
 });

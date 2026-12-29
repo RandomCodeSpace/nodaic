@@ -1,7 +1,14 @@
 'use client';
 import { Toolbar as BaseToolbar } from '@base-ui/react/toolbar';
 import { DirectionProvider } from '@base-ui/react/direction-provider';
-import { useState, type ComponentProps, type ForwardedRef, type ReactElement, type ReactNode } from 'react';
+import {
+  useCallback,
+  useState,
+  type ComponentProps,
+  type ForwardedRef,
+  type ReactElement,
+  type ReactNode,
+} from 'react';
 import { cx } from './cx.ts';
 import { withRef } from './with-ref.ts';
 
@@ -27,6 +34,9 @@ export const Toolbar = withRef(function Toolbar(
   ref: ForwardedRef<HTMLDivElement>,
 ): ReactElement {
   const [direction, setDirection] = useState<'rtl' | 'ltr'>('ltr');
+  const readDirection = useCallback((node: HTMLElement | null) => {
+    if (node) setDirection(getComputedStyle(node).direction === 'rtl' ? 'rtl' : 'ltr');
+  }, []);
   return (
     <DirectionProvider direction={direction}>
       <BaseToolbar.Root
@@ -47,13 +57,7 @@ export const Toolbar = withRef(function Toolbar(
           <BaseToolbar.Button
             key={name}
             {...action}
-            ref={
-              i === 0
-                ? (node) => {
-                    if (node) setDirection(getComputedStyle(node).direction === 'rtl' ? 'rtl' : 'ltr');
-                  }
-                : undefined
-            }
+            ref={i === 0 ? readDirection : undefined}
             aria-pressed={pressed}
             aria-label={icon ? name : undefined}
             title={icon ? name : undefined}

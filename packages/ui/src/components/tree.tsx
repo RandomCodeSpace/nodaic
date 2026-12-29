@@ -154,7 +154,7 @@ export const Tree = withRef(function Tree(
     observer.observe(first);
     observer.observe(node);
     return () => observer.disconnect();
-  }, [length, start]);
+  }, [length, options]);
   function focus(index: number): void {
     const row = rows[index];
     const node = root.current;
@@ -204,6 +204,8 @@ export const Tree = withRef(function Tree(
   // Keep the active descendant in the document even when the user scrolls it out of view.
   const first = Math.max(0, Math.min(start, length - page) - 4);
   const visible = rows.slice(first, first + page + 8).map((_, i) => first + i);
+  // Keep the measured row mounted so the observer also sees text size changes.
+  if (first > 0) visible.unshift(0);
   if (length && !visible.includes(current)) visible.push(current);
   return (
     <div
