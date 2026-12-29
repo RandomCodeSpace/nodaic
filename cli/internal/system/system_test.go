@@ -85,3 +85,19 @@ func TestPageOf(t *testing.T) {
 		}
 	}
 }
+
+func TestUtility(t *testing.T) {
+	for _, name := range strings.Fields(`text-red-500 bg-white hover:bg-sky-500/50 dark:hover:text-lg p-4 px-[3px] pt-px border border-x
+		border-2 border-t-4 border-dashed rounded rounded-tl-lg rounded-full shadow shadow-md ring-2 !p-2 p-2! font-bold font-mono
+		tracking-wide leading-6 uppercase underline cursor-pointer text-[#fff] outline-none from-pink-500 md:text-sm`) {
+		if !utility.MatchString(name) {
+			t.Errorf("%s changes the design", name)
+		}
+	}
+	for _, name := range strings.Fields(`w-full mt-4 -mx-2 grid flex gap-4 col-span-2 md:w-1/2 max-w-sm sticky top-0 z-10 hidden text-center order-2
+		self-end text-wrap border-list to-do paper page prices font-preview shadow-list bg-picture sign-in nd-own p-list`) {
+		if utility.MatchString(name) {
+			t.Errorf("%s changes only the layout", name)
+		}
+	}
+}
