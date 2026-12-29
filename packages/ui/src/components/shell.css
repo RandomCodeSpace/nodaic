@@ -147,7 +147,7 @@
         }
 
         &::backdrop {
-          background: #00000066;
+          background: var(--nd-scrim, #00000066);
         }
       }
 

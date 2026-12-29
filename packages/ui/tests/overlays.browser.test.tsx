@@ -211,7 +211,9 @@ describe('Menu', () => {
     await expect.element(page.getByRole('menu')).not.toBeInTheDocument();
     await expect.element(button).toHaveFocus();
     expect(change.mock.calls).toEqual([[true], [false]]);
-    await userEvent.keyboard('{Enter}{Enter}');
+    await userEvent.keyboard('{Enter}');
+    await expect.element(page.getByRole('menuitem', { name: 'Copy' })).toHaveFocus();
+    await userEvent.keyboard('{Enter}');
     expect(copy).toHaveBeenCalledOnce();
   });
 

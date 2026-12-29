@@ -146,6 +146,18 @@
     padding-block-start: 0.25rem;
   }
 
+  /* The last press before a loss is the strongest button. */
+  .nd-modal-actions > .nd-button[data-variant='danger']:not([data-disabled]) {
+    background: var(--nd-danger-fill);
+    color: var(--nd-on-danger);
+
+    @media (hover: hover) {
+      &:hover {
+        background: var(--nd-danger-fill-hover);
+      }
+    }
+  }
+
   .nd-modal-close {
     position: absolute;
     /* Level with the first line of the title. */
