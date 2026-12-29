@@ -26,6 +26,11 @@ beforeEach(async () => {
   await page.viewport(800, 900);
 });
 
+const settled = (): Promise<void> =>
+  new Promise((done) => {
+    setTimeout(done, 100);
+  });
+
 /** All values of each element, without the names that React makes. */
 function design(root: Element, names?: readonly string[]): string[] {
   document.getAnimations().forEach((animation) => animation.cancel());
@@ -58,6 +63,8 @@ const examples: [string, ReactElement][] = [
 ].filter(([name]) => !own.has(name) && !name.endsWith('Icon'));
 
 test('a part of Nodaic has the same design in a text and outside of it', async () => {
+  // The pointer of an earlier test must not be over a part.
+  document.documentElement.style.pointerEvents = 'none';
   const faults: string[] = [];
   for (const [name, part] of examples) {
     const all = (
@@ -67,6 +74,8 @@ test('a part of Nodaic has the same design in a text and outside of it', async (
       </>
     );
     const outside = await render(<div data-box="">{all}</div>);
+    // It measures its content first.
+    if (name === 'ShowMore') await settled();
     const wanted = design(box(outside.container));
     await outside.unmount();
     for (const quiet of [false, true]) {
@@ -75,6 +84,7 @@ test('a part of Nodaic has the same design in a text and outside of it', async (
           {all}
         </Prose>,
       );
+      if (name === 'ShowMore') await settled();
       const found = design(box(within.container));
       if (wanted.length !== found.length) faults.push(`${name}: a different number of elements`);
       faults.push(
