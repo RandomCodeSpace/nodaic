@@ -67,13 +67,13 @@ function List({
 }
 
 const style = document.createElement('style');
-// Safari has no scroll anchoring. This is the same in each browser.
+// Only Chromium uses its own scroll anchoring. Without it, it does the same as the others.
 style.textContent = '.nd-conversation-view { overflow-anchor: none }';
 afterEach(() => style.remove());
 
-describe.each(['with', 'without'])('%s scroll anchoring of the browser', (kind) => {
+describe.each(['as it is', 'without scroll anchoring'])('the browser %s', (kind) => {
   const prepare = async (): Promise<void> => {
-    if (kind === 'without') document.head.append(style);
+    if (kind !== 'as it is') document.head.append(style);
     await page.viewport(700, 600);
   };
 
@@ -117,6 +117,36 @@ describe.each(['with', 'without'])('%s scroll anchoring of the browser', (kind) 
       expect(Math.abs(seen.getBoundingClientRect().top - before - 80)).toBeLessThanOrEqual(1);
     }
   });
+
+  test('the wheel moves the text only down, in each picture', async () => {
+    await prepare();
+    await render(<List />);
+    await frames();
+    const faults: string[] = [];
+    for (let turn = 0; turn < 9; turn += 1) {
+      const edge = view().getBoundingClientRect().top;
+      const seen = [...document.querySelectorAll('.nd-message p')].find(
+        (part) =>
+          part.checkVisibility({ contentVisibilityAuto: true }) &&
+          part.getBoundingClientRect().top > edge + 40,
+      );
+      if (!seen) break;
+      const start = seen.getBoundingClientRect().top;
+      let last = start;
+      await userEvent.wheel(view(), { delta: { y: -120 } });
+      for (let step = 0; step < 14; step += 1) {
+        await frame();
+        const now = seen.getBoundingClientRect().top;
+        if (now < last - 1 || now > start + 121)
+          faults.push(
+            `${seen.id} picture ${String(step)}: ${String(last - start)} to ${String(now - start)}`,
+          );
+        last = now;
+      }
+    }
+    expect(faults).toEqual([]);
+    expect(view().scrollHeight - view().scrollTop - view().clientHeight).toBeGreaterThan(600);
+  }, 20_000);
 
   test.each(['#m3', '#m31', '#m59', '#m31-5', '#m2-3'])('goes to %s and lights it', async (target) => {
     await prepare();

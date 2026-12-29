@@ -1,6 +1,6 @@
 'use client';
 
-import { cx, useJoinedRef, withRef } from '@nodaic/ui/internal';
+import { cx, useJoinedRef, useLayoutEffect, withRef } from '@nodaic/ui/internal';
 import { flash } from '@nodaic/ui';
 import {
   useEffect,
@@ -99,6 +99,8 @@ export const Conversation = withRef(function Conversation(
   const status = useRef<HTMLOutputElement>(null);
   const following = useRef(true);
   const lastTop = useRef(0);
+  /** Where the script scrolled to. */
+  const written = useRef(-1);
   const started = useRef(false);
   const newest = useRef<Element | null>(null);
   const place = useRef<ReadingPlace>(undefined);
@@ -131,8 +133,11 @@ export const Conversation = withRef(function Conversation(
       if (next !== height) scroller.style.setProperty('--nd-conversation-dock', `${String(next)}px`);
       height = next;
       if (going.current) going.current.hold();
-      else if (following.current) scroller.scrollTop = scroller.scrollHeight;
-      else reading.hold();
+      else if (following.current) {
+        reading.forget();
+        scroller.scrollTop = scroller.scrollHeight;
+        written.current = scroller.scrollTop;
+      } else reading.hold();
     };
     // The content grows with each word, and the window changes when the composer grows.
     const observer = new ResizeObserver(follow);
@@ -147,17 +152,24 @@ export const Conversation = withRef(function Conversation(
     };
   }, [docked]);
 
+  // Older messages came in above, or a message has a new content.
+  useLayoutEffect(() => {
+    if (!following.current && !going.current) place.current?.changed();
+  });
+
   const scroll = (): void => {
     const scroller = view.current;
     if (!scroller) return;
     const top = scroller.scrollTop;
-    const up = top < lastTop.current;
+    // A message can become higher between the scroll to the end and its event. That is no move of the reader.
+    const up = top < lastTop.current && top !== written.current;
     lastTop.current = top;
     if (going.current) return;
     // Only a move up stops the following. New text below the window is not a move of the reader.
     if (isAtEnd(scroller)) setFollowing(true);
     else if (up) setFollowing(false);
-    if (!following.current) place.current?.scrolled();
+    if (following.current) place.current?.forget();
+    else place.current?.scrolled();
   };
 
   const toEnd = (): void => {
