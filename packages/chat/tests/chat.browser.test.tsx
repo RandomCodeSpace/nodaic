@@ -1,0 +1,644 @@
+import { cloneElement, createRef, memo, useState, type ReactElement } from 'react';
+import { flushSync } from 'react-dom';
+import { describe, expect, test, vi } from 'vitest';
+import { page, userEvent } from 'vitest/browser';
+import { render } from 'vitest-browser-react';
+import '../../ui/src/looks/paper-fonts.css';
+import '../../ui/src/looks/transit-fonts.css';
+import {
+  Composer,
+  Conversation,
+  ConversationList,
+  Message,
+  MessageActions,
+  Suggestions,
+  type MessageState,
+} from '../src/index.ts';
+import { parts } from './parts.tsx';
+import { expectNoFaults, setLook } from './setup.ts';
+import { commands, people, Story } from './story.tsx';
+
+const looks = [
+  ['paper', 'light'],
+  ['paper', 'dark'],
+  ['transit', 'light'],
+  ['transit', 'dark'],
+] as const;
+
+/** Waits until the browser drew the page one more time. */
+function frame(): Promise<void> {
+  return new Promise((resolve) => {
+    requestAnimationFrame(() => {
+      setTimeout(resolve, 0);
+    });
+  });
+}
+
+function view(): HTMLElement {
+  const element = document.querySelector('.nd-conversation-view');
+  if (!(element instanceof HTMLElement)) throw new Error('No conversation');
+  return element;
+}
+
+/** How far the end of the list is below the window. */
+function below(): number {
+  const { scrollHeight, scrollTop, clientHeight } = view();
+  // Half a pixel above the end is -0, and that is not 0 for a test.
+  return Math.abs(Math.round(scrollHeight - scrollTop - clientHeight));
+}
+
+describe.each(looks)('%s %s', (look, scheme) => {
+  test.each(Object.entries(parts))('%s has no accessibility fault', async (_, part) => {
+    setLook(look, scheme);
+    await render(part);
+    await expectNoFaults();
+  });
+
+  test('a complete conversation has no accessibility fault', async () => {
+    setLook(look, scheme);
+    await page.viewport(1280, 800);
+    await render(<Story />);
+    await expectNoFaults();
+  });
+
+  test('an empty conversation has no accessibility fault', async () => {
+    setLook(look, scheme);
+    await page.viewport(390, 844);
+    await render(<Story empty />);
+    await expectNoFaults();
+  });
+
+  // `VITE_SHOTS=1` writes pictures of the page, to look at them.
+  test.runIf(import.meta.env['VITE_SHOTS'])('pictures', async () => {
+    setLook(look, scheme);
+    await document.fonts.ready;
+    for (const [width, height] of [
+      [1280, 1180],
+      [390, 1500],
+    ] as const) {
+      await page.viewport(width, height);
+      for (const empty of [false, true]) {
+        const screen = await render(<Story empty={empty} />);
+        await document.fonts.ready;
+        await frame();
+        await page.screenshot({
+          path: `__screenshots__/${look}-${scheme}-${String(width)}${empty ? '-empty' : ''}.png`,
+        });
+        await screen.unmount();
+      }
+    }
+    await page.viewport(900, 420);
+    const screen = await render(<Story empty />);
+    await userEvent.type(screen.getByRole('textbox'), 'Ask @ada to start /re');
+    await frame();
+    await page.screenshot({ path: `__screenshots__/${look}-${scheme}-suggestions.png` });
+    await screen.getByRole('button', { name: 'Actions for Release notes for 2.4' }).click();
+    await frame();
+    await page.screenshot({ path: `__screenshots__/${look}-${scheme}-lists.png` });
+  });
+});
+
+test.each(Object.entries(parts))('%s gives its element to a ref', async (_, part) => {
+  const target = createRef<Element>();
+  await render(cloneElement(part, { ref: target }));
+  expect(target.current).toBeInstanceOf(HTMLElement);
+});
+
+test.each([320, 390])('a conversation has no horizontal scroll at %i px', async (width) => {
+  setLook('transit', 'light');
+  await page.viewport(width, 700);
+  await render(<Story />);
+  await frame();
+  expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(width);
+  expect(view().scrollWidth).toBeLessThanOrEqual(view().clientWidth);
+});
+
+test('a conversation from right to left has no horizontal scroll', async () => {
+  await page.viewport(390, 700);
+  document.documentElement.dir = 'rtl';
+  try {
+    await render(<Story />);
+    await frame();
+    expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(390);
+    // The message of the user is at the end of the line, which is the left side here.
+    const [own] = document.querySelectorAll('[data-from="user"] > .nd-message-body');
+    const [answer] = document.querySelectorAll('[data-from="assistant"] > .nd-message-body');
+    expect(own?.getBoundingClientRect().right).toBeLessThan(answer?.getBoundingClientRect().right ?? 0);
+  } finally {
+    document.documentElement.dir = 'ltr';
+  }
+});
+
+function Growing({ count = 40 }: { count?: number }): ReactElement {
+  const [words, setWords] = useState(1);
+  const [state, setState] = useState<MessageState | undefined>('growing');
+  return (
+    <div className="box">
+      <Conversation>
+        {Array.from({ length: count }, (_, index) => (
+          <Message key={index} from="user" author="You">
+            Question {index}
+          </Message>
+        ))}
+        <Message from="assistant" author="Assistant" state={state}>
+          {Array.from({ length: words }, () => 'word').join(' ')}
+        </Message>
+      </Conversation>
+      <button
+        type="button"
+        onClick={() => {
+          setWords(words + 60);
+        }}
+      >
+        More
+      </button>
+      <button
+        type="button"
+        onClick={() => {
+          setState(undefined);
+        }}
+      >
+        End
+      </button>
+      <button
+        type="button"
+        onClick={() => {
+          setState('failed');
+        }}
+      >
+        Fail
+      </button>
+    </div>
+  );
+}
+
+function Chat(): ReactElement {
+  const [state, setState] = useState<MessageState | 'none'>('none');
+  return (
+    <>
+      <Conversation>
+        <Message from="user">Why?</Message>
+        {state === 'none' ? null : (
+          <Message
+            from="assistant"
+            author="Assistant"
+            state={state}
+            onRetry={() => {
+              setState('waiting');
+            }}
+          />
+        )}
+      </Conversation>
+      <button
+        type="button"
+        onClick={() => {
+          setState(state === 'none' ? 'waiting' : 'failed');
+        }}
+      >
+        Next
+      </button>
+    </>
+  );
+}
+
+const Row = memo(function Row({ text, last }: { text: string; last: boolean }): ReactElement {
+  return (
+    <Message
+      from={last ? 'assistant' : 'user'}
+      author={last ? 'Assistant' : 'You'}
+      state={last ? 'growing' : undefined}
+    >
+      {text}
+    </Message>
+  );
+});
+
+const texts = Array.from(
+  { length: 1999 },
+  (_, index) => `Message ${String(index)} with a few words of text.`,
+);
+
+/** 2,000 messages. Each has `memo`, as the documentation of `Conversation` asks. */
+function Long(): ReactElement {
+  const [text, setText] = useState('The answer');
+  return (
+    <div className="box">
+      <Conversation>
+        {texts.map((item) => (
+          <Row key={item} text={item} last={false} />
+        ))}
+        <Row text={text} last />
+      </Conversation>
+      <button
+        type="button"
+        onClick={() => {
+          setText(`${text} word`);
+        }}
+      >
+        Word
+      </button>
+    </div>
+  );
+}
+
+describe('Conversation', () => {
+  test('stays at the end while a text grows', async () => {
+    await page.viewport(600, 500);
+    const screen = await render(<Growing />);
+    await frame();
+    expect(below()).toBe(0);
+    const before = view().scrollHeight;
+    for (let step = 0; step < 3; step += 1) {
+      await screen.getByRole('button', { name: 'More' }).click();
+      await frame();
+    }
+    expect(view().scrollHeight).toBeGreaterThan(before);
+    expect(below()).toBe(0);
+    await expect
+      .element(screen.getByRole('button', { name: 'Go to the newest message' }))
+      .not.toBeInTheDocument();
+  });
+
+  test('stays where the reader is after a scroll up, and a button goes to the end', async () => {
+    await page.viewport(600, 500);
+    const screen = await render(<Growing />);
+    await frame();
+    view().scrollTop -= 300;
+    await frame();
+    // The browser can change the scroll position to keep the text in its place. So look at the text.
+    const box = view().getBoundingClientRect();
+    const read = document.elementFromPoint(box.left + 40, box.top + 100)?.closest('.nd-message');
+    const top = read?.getBoundingClientRect().top;
+    expect(top).toBeDefined();
+    await screen.getByRole('button', { name: 'More' }).click();
+    await frame();
+    expect(read?.getBoundingClientRect().top).toBeCloseTo(top ?? 0, 0);
+    expect(below()).toBeGreaterThan(100);
+    await screen.getByRole('button', { name: 'Go to the newest message' }).click();
+    // The browser draws the last messages now, and their heights can change for a few pictures.
+    await expect.poll(below).toBe(0);
+    expect(document.activeElement).toBe(view());
+    // It follows the end again.
+    await screen.getByRole('button', { name: 'More' }).click();
+    await frame();
+    expect(below()).toBe(0);
+  });
+
+  test('follows the end again when the reader scrolls back to it', async () => {
+    await page.viewport(600, 500);
+    const screen = await render(<Growing />);
+    await frame();
+    view().scrollTop -= 300;
+    await frame();
+    view().scrollTop = view().scrollHeight;
+    await frame();
+    await screen.getByRole('button', { name: 'More' }).click();
+    await frame();
+    expect(below()).toBe(0);
+  });
+
+  test('says a growing answer one time, when it is complete', async () => {
+    const screen = await render(<Growing count={2} />);
+    const status = document.querySelector('output');
+    await frame();
+    // The messages of the first render are not news.
+    expect(status?.textContent).toBe('');
+    await screen.getByRole('button', { name: 'More' }).click();
+    await frame();
+    expect(status?.textContent).toBe('');
+    await expect
+      .element(screen.getByRole('article', { name: 'Assistant' }))
+      .toHaveAttribute('aria-busy', 'true');
+    await screen.getByRole('button', { name: 'End' }).click();
+    await frame();
+    expect(status?.textContent).toMatch(/^Assistant: word( word){60}$/);
+    await expect.element(screen.getByRole('article', { name: 'Assistant' })).not.toHaveAttribute('aria-busy');
+  });
+
+  test('says that an answer starts, and says a failed message', async () => {
+    const screen = await render(<Chat />);
+    const status = document.querySelector('output');
+    await screen.getByRole('button', { name: 'Next' }).click();
+    await expect.element(screen.getByText('Thinking')).toBeVisible();
+    expect(status?.textContent).toBe('Assistant: Thinking');
+    await screen.getByRole('button', { name: 'Next' }).click();
+    await expect.element(screen.getByText('This message failed.')).toBeVisible();
+    expect(status?.textContent).toBe('Assistant: This message failed.');
+    await screen.getByRole('button', { name: 'Try again' }).click();
+    await expect.element(screen.getByText('Thinking')).toBeVisible();
+    expect(status?.textContent).toBe('Assistant: Thinking');
+  });
+
+  test('adds a word to the last of 2,000 messages in a short time', async () => {
+    await page.viewport(1280, 800);
+    const screen = await render(<Long />);
+    await frame();
+    expect(below()).toBe(0);
+    const word = screen.getByRole('button', { name: 'Word' }).element();
+    if (!(word instanceof HTMLElement)) throw new Error('No button');
+    const last = document.querySelector('.nd-message:last-child .nd-message-body');
+    const times: number[] = [];
+    for (let step = 0; step < 100; step += 1) {
+      const length = last?.textContent.length ?? 0;
+      const before = performance.now();
+      // React does its work before `flushSync` returns.
+      flushSync(() => {
+        word.click();
+      });
+      // The layout is a part of the time. The browser computes it for this read.
+      const height = view().scrollHeight;
+      times.push(performance.now() - before);
+      expect(height).toBeGreaterThan(0);
+      expect(last?.textContent.length).toBe(length + 5);
+      await frame();
+    }
+    expect(below()).toBe(0);
+    // The clock of a browser has steps of up to 1 ms, so the mean of many is the measure.
+    const mean = times.reduce((sum, time) => sum + time, 0) / times.length;
+    // One picture of a 60 Hz screen is 16 ms. This computer needs 3 to 4 ms.
+    expect(mean).toBeLessThan(16);
+  });
+});
+
+function area(): HTMLTextAreaElement {
+  const element = document.querySelector('textarea');
+  if (!element) throw new Error('No text area');
+  return element;
+}
+
+function press(init: KeyboardEventInit): void {
+  area().dispatchEvent(
+    new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true, ...init }),
+  );
+}
+
+describe('Composer', () => {
+  test('Enter sends, Shift+Enter starts a line, and the text goes away', async () => {
+    const send = vi.fn<(text: string) => void>();
+    const screen = await render(<Composer onSend={send} />);
+    const input = screen.getByRole('textbox', { name: 'Message' });
+    await userEvent.type(input, 'One{Shift>}{Enter}{/Shift}two');
+    expect(send).not.toHaveBeenCalled();
+    await userEvent.keyboard('{Enter}');
+    expect(send).toHaveBeenCalledExactlyOnceWith('One\ntwo');
+    await expect.element(input).toHaveValue('');
+    await expect.element(input).toHaveFocus();
+    // An empty text is not a message.
+    await userEvent.keyboard('{Enter}');
+    expect(send).toHaveBeenCalledTimes(1);
+    await expect.element(screen.getByRole('button', { name: 'Send' })).toBeDisabled();
+  });
+
+  test('Enter of an input method does not send', async () => {
+    const send = vi.fn<(text: string) => void>();
+    const screen = await render(<Composer defaultValue="にほんご" onSend={send} />);
+    // Chromium and Firefox: the Enter is a part of the composition.
+    press({ isComposing: true });
+    // Safari: the Enter comes after the end of the composition, with the key code 229.
+    press({ keyCode: 229 });
+    expect(send).not.toHaveBeenCalled();
+    press({});
+    expect(send).toHaveBeenCalledExactlyOnceWith('にほんご');
+    await expect.element(screen.getByRole('textbox')).toHaveValue('');
+  });
+
+  test('gives a pasted picture and dropped files to the application', async () => {
+    const files = vi.fn<(files: File[]) => void>();
+    await render(<Composer onFiles={files} />);
+    const data = new DataTransfer();
+    data.items.add(new File(['picture'], 'shot.png', { type: 'image/png' }));
+    const paste = new ClipboardEvent('paste', { bubbles: true, cancelable: true });
+    // Firefox leaves out the data of an event that a script makes.
+    Object.defineProperty(paste, 'clipboardData', { value: data });
+    area().dispatchEvent(paste);
+    expect(paste.defaultPrevented).toBe(true);
+    expect(files.mock.calls[0]?.[0].map((file) => `${file.name} ${file.type}`)).toEqual([
+      'shot.png image/png',
+    ]);
+    const form = document.querySelector('form');
+    form?.dispatchEvent(new DragEvent('dragover', { dataTransfer: data, bubbles: true, cancelable: true }));
+    await expect.element(form).toHaveAttribute('data-drop');
+    form?.dispatchEvent(new DragEvent('drop', { dataTransfer: data, bubbles: true, cancelable: true }));
+    await expect.element(form).not.toHaveAttribute('data-drop');
+    expect(files).toHaveBeenCalledTimes(2);
+  });
+
+  test('a pasted text goes into the text area', async () => {
+    const files = vi.fn<(files: File[]) => void>();
+    await render(<Composer onFiles={files} />);
+    const data = new DataTransfer();
+    data.setData('text/plain', 'words');
+    const paste = new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true });
+    area().dispatchEvent(paste);
+    expect(paste.defaultPrevented).toBe(false);
+    expect(files).not.toHaveBeenCalled();
+  });
+
+  test('a text that is too long cannot be sent', async () => {
+    const send = vi.fn<(text: string) => void>();
+    const screen = await render(<Composer maxLength={10} onSend={send} />);
+    const input = screen.getByRole('textbox');
+    await userEvent.type(input, '12345678');
+    await expect.element(screen.getByText('8 / 10')).toBeVisible();
+    await userEvent.type(input, '901{Enter}');
+    expect(send).not.toHaveBeenCalled();
+    await expect.element(screen.getByText('11 / 10')).toBeVisible();
+    await expect.element(input).toHaveAttribute('aria-invalid', 'true');
+    await expect.element(screen.getByText('The message is too long.')).toBeInTheDocument();
+    await expect.element(screen.getByRole('button', { name: 'Send' })).toBeDisabled();
+  });
+
+  test('the application controls the draft, and a stop button replaces the send button', async () => {
+    const stop = vi.fn<() => void>();
+    function Draft(): ReactElement {
+      const [draft, setDraft] = useState('Kept');
+      const [running, setRunning] = useState(false);
+      return (
+        <Composer
+          value={draft}
+          onValueChange={setDraft}
+          running={running}
+          onStop={stop}
+          onSend={() => {
+            setRunning(true);
+          }}
+        />
+      );
+    }
+    const screen = await render(<Draft />);
+    await screen.getByRole('button', { name: 'Send' }).click();
+    // The application did not remove the draft, so it stays.
+    await expect.element(screen.getByRole('textbox')).toHaveValue('Kept');
+    await screen.getByRole('button', { name: 'Stop' }).click();
+    expect(stop).toHaveBeenCalledTimes(1);
+  });
+
+  test('grows with its text', async () => {
+    const screen = await render(<Composer />);
+    const one = area().getBoundingClientRect().height;
+    await userEvent.type(screen.getByRole('textbox'), 'a{Shift>}{Enter}{Enter}{Enter}{/Shift}b');
+    await frame();
+    expect(area().getBoundingClientRect().height).toBeGreaterThan(one * 2);
+    expect(document.querySelector('[style]')?.tagName ?? 'TEXTAREA').toBe('TEXTAREA');
+  });
+});
+
+function Example({ send }: { send: (text: string) => void }): ReactElement {
+  return (
+    <Suggestions
+      triggers={[
+        { char: '/', label: 'Commands', options: commands },
+        { char: '@', label: 'People', options: people },
+      ]}
+    >
+      <Composer onSend={send} />
+    </Suggestions>
+  );
+}
+
+describe('Suggestions', () => {
+  test('opens after the character, and the keyboard selects an option', async () => {
+    const send = vi.fn<(text: string) => void>();
+    const screen = await render(<Example send={send} />);
+    const input = screen.getByRole('textbox');
+    await userEvent.type(input, 'Start /r');
+    const list = screen.getByRole('listbox', { name: 'Commands' });
+    await expect.element(list).toBeVisible();
+    // "Runs", "Retry" and "Release" have an r.
+    expect(list.element().children.length).toBe(3);
+    await expect
+      .element(screen.getByRole('option', { name: /^Runs/ }))
+      .toHaveAttribute('aria-selected', 'true');
+    expect(area().getAttribute('aria-activedescendant')).toBe(
+      screen.getByRole('option', { name: /^Runs/ }).element().id,
+    );
+    await userEvent.keyboard('{ArrowDown}');
+    await expect
+      .element(screen.getByRole('option', { name: /^Retry/ }))
+      .toHaveAttribute('aria-selected', 'true');
+    await userEvent.keyboard('{Enter}');
+    // Enter selected the option. It did not send the message.
+    expect(send).not.toHaveBeenCalled();
+    await expect.element(input).toHaveValue('Start /retry ');
+    await expect.element(list).not.toBeInTheDocument();
+    expect(area().hasAttribute('aria-activedescendant')).toBe(false);
+    await userEvent.keyboard('now{Enter}');
+    expect(send).toHaveBeenCalledExactlyOnceWith('Start /retry now');
+  });
+
+  test('is at the word, and Escape closes it', async () => {
+    await page.viewport(800, 600);
+    const send = vi.fn<(text: string) => void>();
+    const screen = await render(
+      <div className="low">
+        <Example send={send} />
+      </div>,
+    );
+    await userEvent.type(screen.getByRole('textbox'), 'Ask @');
+    const list = screen.getByRole('listbox', { name: 'People' });
+    await expect.element(list).toBeVisible();
+    const box = list.element().getBoundingClientRect();
+    const field = area().getBoundingClientRect();
+    // Above the text, and a short way from its start: after "Ask ".
+    expect(box.bottom).toBeLessThanOrEqual(field.top + 12);
+    expect(box.left).toBeGreaterThan(field.left + 20);
+    expect(box.left).toBeLessThan(field.left + 80);
+    await userEvent.keyboard('{Escape}');
+    await expect.element(list).not.toBeInTheDocument();
+    await userEvent.keyboard('{Enter}');
+    expect(send).toHaveBeenCalledExactlyOnceWith('Ask @');
+  });
+
+  test('a press selects an option and the focus stays in the text', async () => {
+    const screen = await render(<Example send={() => undefined} />);
+    const input = screen.getByRole('textbox');
+    await userEvent.type(input, '@gr');
+    await screen.getByRole('option', { name: 'Grace Hopper' }).click();
+    await expect.element(input).toHaveValue('@grace ');
+    await expect.element(input).toHaveFocus();
+  });
+});
+
+describe('Message', () => {
+  test('a failed message says what is wrong and can try again', async () => {
+    const retry = vi.fn<() => void>();
+    const screen = await render(
+      <Message
+        from="assistant"
+        author="Assistant"
+        state="failed"
+        stateLabel="The server did not answer."
+        onRetry={retry}
+      >
+        Half an answer
+      </Message>,
+    );
+    await expect.element(screen.getByText('The server did not answer.')).toBeVisible();
+    await screen.getByRole('button', { name: 'Try again' }).click();
+    expect(retry).toHaveBeenCalledTimes(1);
+  });
+
+  test('the opinion buttons work as two switches', async () => {
+    const change = vi.fn<(value: 'good' | 'bad' | null) => void>();
+    const screen = await render(<MessageActions onValueChange={change} />);
+    const good = screen.getByRole('button', { name: 'Good answer' });
+    const bad = screen.getByRole('button', { name: 'Bad answer' });
+    await good.click();
+    await expect.element(good).toHaveAttribute('aria-pressed', 'true');
+    await bad.click();
+    await expect.element(good).toHaveAttribute('aria-pressed', 'false');
+    await bad.click();
+    expect(change.mock.calls.map(([value]) => value)).toEqual(['good', 'bad', null]);
+  });
+});
+
+describe('ConversationList', () => {
+  test('shows groups, selects a conversation and opens the menu of one', async () => {
+    const select = vi.fn<(id: string) => void>();
+    const action = vi.fn<(action: 'rename' | 'delete', id: string) => void>();
+    const now = new Date(2026, 2, 12, 15);
+    const screen = await render(
+      <ConversationList
+        now={now}
+        current="a"
+        items={[
+          { id: 'a', title: 'Release build', time: now },
+          { id: 'b', title: 'Slow tests', time: new Date(2026, 2, 11, 8) },
+          { id: 'c', title: 'Cold cache', time: new Date(2026, 2, 11, 7) },
+        ]}
+        onSelect={select}
+        actions={[
+          { value: 'rename', label: 'Rename' },
+          { value: 'delete', label: 'Delete', danger: true },
+        ]}
+        onAction={action}
+      />,
+    );
+    await expect.element(screen.getByRole('heading', { name: 'Today' })).toBeVisible();
+    expect(screen.getByRole('list', { name: 'Yesterday' }).element().querySelectorAll('li').length).toBe(2);
+    await expect
+      .element(screen.getByRole('button', { name: 'Release build' }))
+      .toHaveAttribute('aria-current', 'true');
+    await screen.getByRole('button', { name: 'Slow tests' }).click();
+    expect(select).toHaveBeenCalledExactlyOnceWith('b');
+    const more = screen.getByRole('button', { name: 'Actions for Cold cache' });
+    await more.click();
+    await expect.element(screen.getByRole('menu')).toBeVisible();
+    await expect.element(screen.getByRole('menuitem', { name: 'Rename' })).toHaveFocus();
+    await userEvent.keyboard('{Escape}');
+    await expect.element(screen.getByRole('menu')).not.toBeInTheDocument();
+    await expect.element(more).toHaveFocus();
+    // The keyboard opens it, the arrow keys move in it, and Enter selects.
+    await userEvent.keyboard('{Enter}');
+    await userEvent.keyboard('{ArrowUp}');
+    await expect.element(screen.getByRole('menuitem', { name: 'Delete' })).toHaveFocus();
+    await userEvent.keyboard('{Enter}');
+    expect(action).toHaveBeenCalledExactlyOnceWith('delete', 'c');
+    await expect.element(screen.getByRole('menu')).not.toBeInTheDocument();
+    await expect.element(more).toHaveFocus();
+    // A press at a different place closes it.
+    await more.click();
+    await screen.getByRole('heading', { name: 'Today' }).click();
+    await expect.element(screen.getByRole('menu')).not.toBeInTheDocument();
+  });
+});

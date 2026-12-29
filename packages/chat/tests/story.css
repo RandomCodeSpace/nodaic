@@ -1,0 +1,53 @@
+/* The layout of the example page. An application writes this part itself. */
+.story {
+  display: grid;
+  grid-template-columns: 16.5rem minmax(0, 1fr);
+  block-size: 100vh;
+  block-size: 100dvh;
+  background: var(--nd-canvas);
+}
+
+.story-rail {
+  padding: 0.875rem 0.75rem;
+  background: var(--nd-rail);
+  overflow: hidden auto;
+}
+
+.story-main {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+  min-block-size: 0;
+}
+
+.story-composer {
+  inline-size: 100%;
+  max-inline-size: 47rem;
+  margin-inline: auto;
+  padding: 0 1rem 1rem;
+}
+
+@media (width < 48rem) {
+  .story {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .story-rail {
+    display: none;
+  }
+
+  .story-composer {
+    padding: 0 0.5rem 0.5rem;
+  }
+}
+
+/* A window for a conversation in a test. */
+.box {
+  display: flex;
+  flex-direction: column;
+  block-size: 24rem;
+}
+
+.low {
+  padding-block-start: 20rem;
+}

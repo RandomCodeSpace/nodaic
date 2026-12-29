@@ -1,0 +1,27 @@
+import { cx, withRef } from '@nodaic/ui/internal';
+import type { ComponentProps, ForwardedRef, ReactElement, ReactNode } from 'react';
+
+export interface WelcomeProps extends Omit<ComponentProps<'div'>, 'title'> {
+  title: ReactNode;
+  /** The level of the title in the page. */
+  level?: 1 | 2 | 3;
+  description?: ReactNode;
+  /** A picture above the title. Without it, the path of the look shows. */
+  mark?: ReactNode;
+}
+
+/** What a conversation shows before its first message. Put `Prompts` in it. */
+export const Welcome = withRef(function Welcome(
+  { title, level = 2, description, mark, className, children, ...rest }: WelcomeProps,
+  ref: ForwardedRef<HTMLDivElement>,
+): ReactElement {
+  const Title = `h${level}` as const;
+  return (
+    <div {...rest} ref={ref} className={cx('nd-welcome', className)}>
+      {mark ?? <span className="nd-chat-path" aria-hidden="true" />}
+      <Title className="nd-welcome-title">{title}</Title>
+      {description ? <p className="nd-welcome-text">{description}</p> : null}
+      {children}
+    </div>
+  );
+});

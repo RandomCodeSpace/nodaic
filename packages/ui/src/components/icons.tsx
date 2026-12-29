@@ -1,29 +1,6 @@
-import type { ComponentProps, ReactElement } from 'react';
+import { icon } from './icon.tsx';
 
-export type IconProps = Omit<ComponentProps<'svg'>, 'children'>;
-
-/** An icon is decoration. The control that holds it must have a text or an `aria-label`. */
-// The next line lets a bundler remove an icon that nobody uses.
-/* @__NO_SIDE_EFFECTS__ */
-function icon(name: string, d: string): (props: IconProps) => ReactElement {
-  function Icon({ className, ...rest }: IconProps): ReactElement {
-    return (
-      <svg
-        viewBox="0 0 16 16"
-        width="16"
-        height="16"
-        aria-hidden="true"
-        focusable="false"
-        {...rest}
-        className={className ? `nd-icon ${className}` : 'nd-icon'}
-      >
-        <path d={d} />
-      </svg>
-    );
-  }
-  Icon.displayName = name;
-  return Icon;
-}
+export type { IconProps } from './icon.tsx';
 
 export const ArrowLeftIcon = icon('ArrowLeftIcon', 'M13 8H3M7 4L3 8l4 4');
 export const ArrowRightIcon = icon('ArrowRightIcon', 'M3 8h10M9 4l4 4-4 4');

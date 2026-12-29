@@ -1,6 +1,6 @@
 'use client';
 
-import { createContext, useContext, useMemo, type ReactElement, type ReactNode } from 'react';
+import { createWords } from './create-words.tsx';
 
 /** The texts that the components have of their own. */
 export const english = {
@@ -43,21 +43,5 @@ export const english = {
 
 export type Words = typeof english;
 
-const WordsContext = createContext<Words>(english);
-
-export interface TranslationProps {
-  /** Your texts. A text that you leave out stays as it is above this part, or in English. */
-  words: Partial<Words>;
-  children: ReactNode;
-}
-
 /** Gives the components below it their texts in a different language. */
-export function Translation({ words, children }: TranslationProps): ReactElement {
-  const above = useContext(WordsContext);
-  const all = useMemo(() => ({ ...above, ...words }), [above, words]);
-  return <WordsContext.Provider value={all}>{children}</WordsContext.Provider>;
-}
-
-export function useWords(): Words {
-  return useContext(WordsContext);
-}
+export const { Translation, useWords } = createWords(english);

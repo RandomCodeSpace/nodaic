@@ -1,0 +1,116 @@
+@layer nodaic.parts {
+  .nd-sources > ol {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.375rem;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .nd-sources > ol > li {
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    scroll-margin: 1rem;
+  }
+
+  .nd-source {
+    display: flex;
+    align-items: center;
+    gap: 0.4375rem;
+    max-inline-size: 18rem;
+    min-block-size: 1.75rem;
+    padding-inline: 0.25rem 0.625rem;
+    border: 1px solid transparent;
+    border-radius: var(--nd-radius-m);
+    background: var(--nd-fill);
+    color: var(--nd-ink);
+    font-size: var(--nd-text-s);
+    line-height: 1.2;
+    text-decoration: none;
+    -webkit-tap-highlight-color: transparent;
+
+    &:focus-visible {
+      outline: 2px solid var(--nd-focus);
+      outline-offset: 2px;
+    }
+
+    @media (hover: hover) {
+      &:is(a):hover {
+        background: var(--nd-fill-hover);
+      }
+    }
+
+    /* A finger needs more room than a pointer. */
+    @media (pointer: coarse) {
+      min-block-size: 2.75rem;
+    }
+
+    @media (forced-colors: active) {
+      border-color: CanvasText;
+    }
+  }
+
+  /* The source that a mark in the text went to. */
+  .nd-sources > ol > li:target > .nd-source {
+    outline: 2px solid var(--nd-focus);
+    outline-offset: 1px;
+  }
+
+  .nd-source-number,
+  .nd-source-mark {
+    display: inline-grid;
+    flex: none;
+    place-items: center;
+    box-sizing: border-box;
+    min-inline-size: 1.25rem;
+    block-size: 1.25rem;
+    padding: calc(var(--nd-nudge) * 0.75) 0.25rem 0;
+    border: 1px solid transparent;
+    border-radius: var(--nd-radius-xs);
+    background: var(--nd-neutral-tag);
+    color: var(--nd-on-neutral-tag);
+    font-size: var(--nd-text-xs);
+    font-variant-numeric: tabular-nums;
+    font-weight: var(--nd-weight-tag);
+    line-height: 1;
+
+    @media (forced-colors: active) {
+      border-color: CanvasText;
+    }
+  }
+
+  .nd-source-mark {
+    margin-inline: 0.1875rem 0.0625rem;
+    text-decoration: none;
+    vertical-align: 0.0625em;
+
+    &:focus-visible {
+      outline: 2px solid var(--nd-focus);
+      outline-offset: 1px;
+    }
+
+    @media (hover: hover) {
+      &[href]:hover {
+        background: var(--nd-accent-fill);
+        color: var(--nd-on-accent);
+      }
+    }
+  }
+
+  .nd-source-title {
+    min-inline-size: 0;
+    padding-block-start: var(--nd-nudge);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .nd-source-detail {
+    flex: none;
+    padding-block-start: var(--nd-nudge);
+    color: var(--nd-dim);
+    font-size: var(--nd-text-xs);
+    white-space: nowrap;
+  }
+}

@@ -1,0 +1,107 @@
+import { Button, Dot } from '@nodaic/ui';
+import type { ReactElement, RefAttributes } from 'react';
+import * as chat from '../src/index.ts';
+
+/** One example of each component. The server test fails if a component is not in this list. */
+export const parts: Partial<Record<keyof typeof chat, ReactElement<RefAttributes<Element>>>> = {
+  Conversation: (
+    <chat.Conversation>
+      <chat.Message from="user" author="You">
+        Why did the build fail?
+      </chat.Message>
+      <chat.Message from="system">The build log is open.</chat.Message>
+    </chat.Conversation>
+  ),
+  Message: (
+    <chat.Message
+      from="assistant"
+      author="Assistant"
+      avatar={<Dot />}
+      time={<time dateTime="2026-03-02T09:14">09:14</time>}
+      state="failed"
+      onRetry={() => undefined}
+      attachments={<chat.FileCard name="log.txt" size={2048} />}
+      actions={<chat.MessageActions copy="A test" />}
+    >
+      A test timed out <chat.SourceMark number={1} href="#source-1" />.
+    </chat.Message>
+  ),
+  MessageActions: (
+    <chat.MessageActions copy="The text" defaultValue="good" onAgain={() => undefined}>
+      <Button>More</Button>
+    </chat.MessageActions>
+  ),
+  Composer: (
+    <chat.Composer
+      defaultValue="A long draft"
+      maxLength={10}
+      placeholder="Ask a question"
+      onFiles={() => undefined}
+      attachments={<chat.FileCard name="trace.zip" progress={0.4} onRemove={() => undefined} />}
+      start={<Button>Tools</Button>}
+      end={<Button>Voice</Button>}
+    />
+  ),
+  Suggestions: (
+    <chat.Suggestions
+      triggers={[{ char: '/', label: 'Commands', options: [{ value: 'deploy', label: 'Deploy' }] }]}
+    >
+      <chat.Composer running />
+    </chat.Suggestions>
+  ),
+  Prompts: (
+    <chat.Prompts
+      title="Try one"
+      options={[
+        { value: 'failed', label: 'Show the failed runs', detail: 'Of the last night' },
+        { value: 'slow', label: 'Find the slowest test' },
+      ]}
+    />
+  ),
+  Welcome: (
+    <chat.Welcome title="What do you want to know?" description="Ask about a run or a release.">
+      <chat.Prompts aria-label="Ideas" options={[{ value: 'a', label: 'Show the failed runs' }]} />
+    </chat.Welcome>
+  ),
+  ConversationList: (
+    <chat.ConversationList
+      now={Date.UTC(2026, 2, 2, 12)}
+      current="a"
+      items={[
+        { id: 'a', title: 'Release build', time: Date.UTC(2026, 2, 2, 9) },
+        {
+          id: 'b',
+          title: 'Slow tests',
+          time: Date.UTC(2026, 1, 20),
+          href: '/b',
+          state: { tone: 'info', label: 'Answer is ready' },
+        },
+      ]}
+      actions={[
+        { value: 'rename', label: 'Rename' },
+        { value: 'delete', label: 'Delete', danger: true },
+      ]}
+    />
+  ),
+  Thoughts: (
+    <chat.Thoughts
+      steps={[
+        { id: 'a', title: 'Read the log', state: 'done', time: '1.2 s', detail: '412 lines', open: true },
+        { id: 'b', title: 'Compare the runs', state: 'running' },
+        { id: 'c', title: 'Run the test again', state: 'failed' },
+        { id: 'd', title: 'Write the answer', state: 'waiting' },
+      ]}
+    />
+  ),
+  Sources: (
+    <chat.Sources
+      id="source"
+      sources={[
+        { title: 'Run 1482', href: 'https://example.com/runs/1482', detail: 'example.com' },
+        { title: 'A note without an address' },
+      ]}
+    />
+  ),
+  SourceMark: <chat.SourceMark number={2} href="https://example.com/runs/1482" />,
+  FileCard: <chat.FileCard name="report.pdf" size={482_133} href="/files/report.pdf" error="Too large" />,
+};

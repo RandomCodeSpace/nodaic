@@ -1,0 +1,38 @@
+@layer nodaic.parts {
+  .nd-welcome {
+    display: grid;
+    justify-items: start;
+    gap: 0.5rem;
+    min-inline-size: 0;
+    /* In a conversation, it is in the middle of the free height. */
+    margin-block: auto;
+    padding: 1.5rem 0.5rem;
+
+    & > .nd-chat-path {
+      inline-size: 3.5rem;
+      margin-block-end: 0.5rem;
+    }
+
+    & > .nd-prompts {
+      justify-self: stretch;
+      margin-block-start: 1rem;
+    }
+  }
+
+  .nd-welcome-title {
+    margin: 0;
+    padding-block-start: var(--nd-nudge);
+    font-size: 1.625rem;
+    font-weight: var(--nd-weight-title);
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+  }
+
+  .nd-welcome-text {
+    max-inline-size: 36rem;
+    margin: 0;
+    color: var(--nd-dim);
+    font-size: var(--nd-text-l);
+    line-height: 1.5;
+  }
+}
