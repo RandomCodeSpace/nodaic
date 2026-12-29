@@ -163,7 +163,7 @@
   }
 
   @media (hover: hover) {
-    .nd-row:hover > .nd-row-main:is(button, a):not(:disabled, [aria-disabled='true']) {
+    .nd-row:not([data-chosen]):hover > .nd-row-main:is(button, a):not(:disabled, [aria-disabled='true']) {
       background: var(--nd-fill);
     }
   }
