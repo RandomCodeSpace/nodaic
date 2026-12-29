@@ -43,7 +43,8 @@ function view(): HTMLElement {
 /** How far the end of the list is below the window. */
 function below(): number {
   const { scrollHeight, scrollTop, clientHeight } = view();
-  return Math.round(scrollHeight - scrollTop - clientHeight);
+  // Half a pixel above the end is -0, and that is not 0 for a test.
+  return Math.abs(Math.round(scrollHeight - scrollTop - clientHeight));
 }
 
 describe.each(looks)('%s %s', (look, scheme) => {
@@ -406,7 +407,9 @@ describe('Composer', () => {
     await render(<Composer onFiles={files} />);
     const data = new DataTransfer();
     data.items.add(new File(['picture'], 'shot.png', { type: 'image/png' }));
-    const paste = new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true });
+    const paste = new ClipboardEvent('paste', { bubbles: true, cancelable: true });
+    // Firefox leaves out the data of an event that a script makes.
+    Object.defineProperty(paste, 'clipboardData', { value: data });
     area().dispatchEvent(paste);
     expect(paste.defaultPrevented).toBe(true);
     expect(files.mock.calls[0]?.[0].map((file) => `${file.name} ${file.type}`)).toEqual([

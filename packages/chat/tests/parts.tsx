@@ -1,4 +1,4 @@
-import { Dot } from '@nodaic/ui';
+import { Button, Dot } from '@nodaic/ui';
 import type { ReactElement, RefAttributes } from 'react';
 import * as chat from '../src/index.ts';
 
@@ -28,7 +28,7 @@ export const parts: Partial<Record<keyof typeof chat, ReactElement<RefAttributes
   ),
   MessageActions: (
     <chat.MessageActions copy="The text" defaultValue="good" onAgain={() => undefined}>
-      <button type="button">More</button>
+      <Button>More</Button>
     </chat.MessageActions>
   ),
   Composer: (
@@ -38,8 +38,8 @@ export const parts: Partial<Record<keyof typeof chat, ReactElement<RefAttributes
       placeholder="Ask a question"
       onFiles={() => undefined}
       attachments={<chat.FileCard name="trace.zip" progress={0.4} onRemove={() => undefined} />}
-      start={<button type="button">Tools</button>}
-      end={<button type="button">Voice</button>}
+      start={<Button>Tools</Button>}
+      end={<Button>Voice</Button>}
     />
   ),
   Suggestions: (
