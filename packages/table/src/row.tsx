@@ -3,6 +3,8 @@ import { memo, useRef, type ReactElement, type ReactNode } from 'react';
 import { MoreIcon } from './icons.tsx';
 import type { Place } from './long-body.tsx';
 import type { OpenMenu } from './row-menu.tsx';
+import { Bar, CurrentButton } from './cell-parts.tsx';
+import type { Extent } from './values.ts';
 import type { TableWords } from './words.tsx';
 import { nameOf, type DataColumn, type RowAction } from './types.ts';
 
@@ -20,6 +22,10 @@ export interface RowParts<Row> {
   away: ReadonlySet<string>;
   actions: ((row: Row) => readonly RowAction[]) | undefined;
   text: TableWords;
+  /** The smallest and the largest number of the columns with bars. */
+  bars: ReadonlyMap<string, Extent>;
+  /** Without it, the first cell is no button. */
+  onCurrent: ((key: string) => void) | undefined;
   onSelect: (key: string, on: boolean) => void;
   onOpen: (key: string) => void;
   onMenu: (menu: OpenMenu) => void;
@@ -47,6 +53,25 @@ function DataRowView<Row>(props: DataRowProps<Row>): ReactElement {
   const { columns, selectable, openable, folded, fold, away, actions, text } = parts;
   const [first] = columns;
   const name = String(first?.value?.(row) ?? id);
+  const contentOf = (column: DataColumn<Row>): ReactNode => {
+    // Only in one place: a form must not send a control two times, and an id is unique.
+    if (open && away.has(column.key)) return null;
+    if (column === first && parts.onCurrent)
+      return (
+        <CurrentButton current={current} onPress={() => parts.onCurrent?.(id)}>
+          {column.cell(row)}
+        </CurrentButton>
+      );
+    const extent = parts.bars.get(column.key);
+    const value = extent && column.value?.(row);
+    if (!extent || typeof value !== 'number') return column.cell(row);
+    return (
+      <>
+        {column.cell(row)}
+        <Bar value={value} extent={extent} />
+      </>
+    );
+  };
   return (
     <tr
       ref={measure}
@@ -91,9 +116,9 @@ function DataRowView<Row>(props: DataRowProps<Row>): ReactElement {
             data-numeric={column.numeric || undefined}
             data-from={column.from}
             data-folded={folded.has(column.key) || undefined}
+            data-bar={parts.bars.has(column.key) ? '' : undefined}
           >
-            {/* Only in one place: a form must not send a control two times, and an id is unique. */}
-            {open && away.has(column.key) ? null : column.cell(row)}
+            {contentOf(column)}
           </Cell>
         );
       })}

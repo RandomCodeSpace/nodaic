@@ -1,9 +1,17 @@
-import { AlertIcon, CheckIcon, CloseIcon, MinusIcon, type NativeProps, type Tone } from '@nodaic/ui';
+import {
+  AlertIcon,
+  CheckIcon,
+  CloseIcon,
+  MinusIcon,
+  type IconProps,
+  type NativeProps,
+  type Tone,
+} from '@nodaic/ui';
 import { cx, withRef } from '@nodaic/ui/internal';
 import { Fragment, type ForwardedRef, type ReactElement, type ReactNode } from 'react';
 import type { Extent, RowState } from './values.ts';
 
-const looks: Readonly<Record<RowState, readonly [Tone, () => ReactElement]>> = {
+const looks: Readonly<Record<RowState, readonly [Tone, (props: IconProps) => ReactElement]>> = {
   passed: ['success', CheckIcon],
   failed: ['danger', CloseIcon],
   warning: ['warning', AlertIcon],

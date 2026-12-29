@@ -50,6 +50,8 @@ export interface Column {
   readonly align: 'center' | 'end' | undefined;
   readonly kind: ColumnKind | undefined;
   readonly show: 'bar' | 'state' | 'path' | undefined;
+  /** The value is one of our states and not a text of a person, so it gets its word from the language. */
+  readonly named: boolean;
   readonly value: (row: unknown) => CellValue;
   readonly cell: (row: unknown) => ReactNode;
 }

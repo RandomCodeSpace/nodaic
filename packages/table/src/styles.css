@@ -1,4 +1,5 @@
 @import '../../ui/src/styles/layers.css';
+@import './cells.css';
 
 @layer nodaic.parts {
   .nd-data-table {
@@ -223,6 +224,12 @@
 
     & tr[data-open] > :is(th, td) {
       border-block-end-color: transparent;
+    }
+
+    & [data-bar] {
+      --nd-cell-start: 0.875rem;
+      --nd-cell-end: 0.875rem;
+      position: relative;
     }
 
     & .nd-data-gap > td {

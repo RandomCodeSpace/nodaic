@@ -197,6 +197,25 @@
     "limit": "35 kB"
   },
   {
+    "name": "Styles of the answer table",
+    "path": "packages/table/dist/answer.css",
+    "limit": "12 kB"
+  },
+  {
+    "name": "AnswerTable without the parts of ui",
+    "path": "packages/table/dist/answer/index.js",
+    "import": "{ AnswerTable }",
+    "ignore": ["react", "react-dom", "@nodaic/ui"],
+    "limit": "12 kB"
+  },
+  {
+    "name": "The cells of a table",
+    "path": "packages/table/dist/cells.js",
+    "import": "*",
+    "ignore": ["react", "react-dom", "@nodaic/ui"],
+    "limit": "1 kB"
+  },
+  {
     "name": "Styles of the date controls",
     "path": "packages/dates/dist/styles.css",
     "limit": "2 kB"

@@ -145,14 +145,20 @@ function measures(locale: string): (text: string) => Measure | undefined {
       if (digits === undefined) return undefined;
       const [name = '', rate = ''] = unit.toLowerCase().split('/');
       pieces.push({
-        amount: Number(digits.replace(point, '_').replaceAll(/[^\d_e+-]/g, '').replace('_', '.')),
+        amount: Number(
+          digits
+            .replace(point, '_')
+            .replaceAll(/[^\d_e+-]/g, '')
+            .replace('_', '.'),
+        ),
         unit: name.length > 3 ? name.replace(/s$/, '') : name,
       });
       shown ||= unit;
       per = rate;
     }
     // More numbers are one value only if each one has its unit, as in "1m 30s".
-    if (pieces.length === 0 || (pieces.length > 1 && pieces.some(({ unit }) => unit === ''))) return undefined;
+    if (pieces.length === 0 || (pieces.length > 1 && pieces.some(({ unit }) => unit === '')))
+      return undefined;
     return { sign: /[-−]/.test(minus) ? -1 : 1, pieces, frame: `${currency}/${per}`, shown };
   };
 }
@@ -205,7 +211,8 @@ function readMeasures(texts: readonly string[], locale: string, loose: boolean):
 }
 
 const isDate = (text: string): boolean => /^\d{4}-\d\d-\d\d(?:[T ]\d\d:\d\d.*)?$/.test(text);
-const isPath = (text: string): boolean => /^[^\s/\\]*(?:[/\\][^\s/\\]+)+[/\\]?$/.test(text) && /\p{L}/u.test(text);
+const isPath = (text: string): boolean =>
+  /^[^\s/\\]*(?:[/\\][^\s/\\]+)+[/\\]?$/.test(text) && /\p{L}/u.test(text);
 
 /** Finds the kind of a column from all its cells, and gives a function that reads one cell for the sort. */
 export function readColumn(values: readonly CellValue[], locale: string, wanted?: ColumnKind): ColumnReader {
@@ -233,7 +240,11 @@ export function readColumn(values: readonly CellValue[], locale: string, wanted?
         (numeric ? readMeasures(texts, locale, true) : undefined));
   if (numbers) {
     const { read } = numbers;
-    return { ...numbers, kind: wanted ?? numbers.kind, read: (value) => (isEmpty(value) ? undefined : read(value)) };
+    return {
+      ...numbers,
+      kind: wanted ?? numbers.kind,
+      read: (value) => (isEmpty(value) ? undefined : read(value)),
+    };
   }
   if (texts.length < present.length) return { ...plain, kind: 'text' };
   if (texts.every(isDate)) return { ...plain, kind: 'date' };
@@ -252,8 +263,7 @@ export function isNumeric(kind: ColumnKind): boolean {
 /** Compares two values of one column: numbers as numbers, and texts as people do, so "item 9" is before "item 10". */
 export function comparer(locale: string): (a: string | number, b: string | number) => number {
   const { compare } = new Intl.Collator(locale, { numeric: true });
-  return (a, b) =>
-    typeof a === 'number' && typeof b === 'number' ? a - b : compare(String(a), String(b));
+  return (a, b) => (typeof a === 'number' && typeof b === 'number' ? a - b : compare(String(a), String(b)));
 }
 
 /** The smallest and the largest value of a column with bars. Zero is always in it, so all bars start at one place. */

@@ -23,7 +23,13 @@ const english = {
   copied: 'Copied',
   copyFailed: 'The copy did not work.',
   grouped: (column: string): string => `Grouped by ${column}`,
-  moreRows: (more: string, total: string): string => `${more} more ${more === '1' ? 'row' : 'rows'} · ${total} total`,
+  moreRows: (more: string, total: string): string =>
+    `${more} more ${more === '1' ? 'row' : 'rows'} · ${total} total`,
+  pageOf: (page: string, pages: string): string => `Page ${page} of ${pages}`,
+  statePassed: 'Passed',
+  stateFailed: 'Failed',
+  stateWarning: 'Warning',
+  stateSkipped: 'Skipped',
   moreOnPage: (more: string): string => `${more} more on this page`,
 };
 

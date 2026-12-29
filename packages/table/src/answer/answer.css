@@ -1,0 +1,360 @@
+@import '../../../ui/src/styles/layers.css';
+@import '../cells.css';
+
+/* The cells and the box have the rules of `ProseTable` in prose.css, so both tables are the same. Only the rest is here. */
+@layer nodaic.parts {
+  .nd-answer {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    margin-block: var(--nd-prose-space, 0.875em);
+
+    & > .nd-prose-table {
+      grid-area: 1 / 1;
+      margin-block: 0;
+      /* The table keeps the reading place itself, because not all browsers do. */
+      overflow-anchor: none;
+    }
+
+    /* The first cell names its row for a screen reader, but it looks as the others. */
+    & tbody th {
+      font-weight: inherit;
+    }
+
+    & [data-align='end'] {
+      text-align: end;
+    }
+
+    & [data-align='center'] {
+      text-align: center;
+    }
+
+    /* The box of the bar */
+    & [data-bar] {
+      position: relative;
+
+      &:first-child {
+        --nd-cell-start: 0em;
+      }
+
+      &:last-child {
+        --nd-cell-end: 0em;
+      }
+    }
+
+    & tr[aria-current='true'] {
+      outline: 1px solid var(--nd-accent);
+      outline-offset: -1px;
+
+      & > :is(th, td) {
+        background: var(--nd-row-selected);
+      }
+    }
+  }
+
+  /* The place of the button: beside the text and without a size, so the head is the same with and without it. */
+  .nd-answer-spot {
+    position: relative;
+    display: inline-block;
+    inline-size: 0;
+    block-size: 0;
+    font-weight: inherit;
+  }
+
+  .nd-answer-mark {
+    position: absolute;
+    inset-block-start: calc(-0.35em - 0.6875rem);
+    inset-inline-start: 0;
+    display: grid;
+    place-items: center;
+    inline-size: 1.125rem;
+    block-size: 1.375rem;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: var(--nd-radius-xs);
+    background: none;
+    color: var(--nd-dim);
+    opacity: 0;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+
+    & > .nd-icon {
+      inline-size: 0.75rem;
+      block-size: 0.75rem;
+    }
+
+    [data-before] > .nd-answer-spot > & {
+      inset-inline: auto 0;
+    }
+
+    /* A larger area for the press */
+    &::after {
+      content: '';
+      position: absolute;
+      inset: -0.1875rem;
+    }
+
+    &:is([data-active], [aria-expanded='true'], :focus-visible) {
+      opacity: 1;
+    }
+
+    &[data-active] {
+      color: var(--nd-accent);
+    }
+
+    &[aria-expanded='true'] {
+      background: var(--nd-fill);
+      color: var(--nd-ink);
+    }
+
+    @media (hover: hover) {
+      th:hover > .nd-answer-spot > & {
+        opacity: 1;
+      }
+
+      &:hover {
+        background: var(--nd-fill);
+        color: var(--nd-ink);
+      }
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--nd-focus);
+      outline-offset: -1px;
+    }
+
+    /* A finger has no hover. All buttons are visible, so each one stays on its side of the space between two heads. */
+    @media (pointer: coarse) {
+      inline-size: 0.625rem;
+      opacity: 1;
+
+      & > .nd-icon {
+        inline-size: 0.625rem;
+        block-size: 0.625rem;
+      }
+
+      /* The press area goes over the text of its own head. */
+      &::after {
+        inset-block: -0.6875rem;
+        inset-inline: -2rem -0.3125rem;
+      }
+
+      [data-before] > .nd-answer-spot > &::after {
+        inset-inline: -0.3125rem -2rem;
+      }
+    }
+
+    @media (forced-colors: active) {
+      color: ButtonText;
+
+      &[data-active] {
+        color: Highlight;
+      }
+    }
+  }
+
+  /* The bar at the lower edge of a box with many rows */
+  .nd-answer-more {
+    grid-area: 1 / 1;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    align-self: end;
+    justify-content: center;
+    gap: 0.375rem;
+    block-size: 1.75rem;
+    margin: 0;
+    padding: var(--nd-nudge) 0.5rem 0;
+    border: 0;
+    border-block-start: 1px solid var(--nd-line);
+    border-radius: 0;
+    background: var(--nd-raised);
+    color: var(--nd-dim);
+    font: var(--nd-weight-medium) var(--nd-text-s) / 1.2 var(--nd-font);
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+
+    & > .nd-icon {
+      inline-size: 0.875rem;
+      block-size: 0.875rem;
+      margin-block-start: calc(var(--nd-nudge) * -1);
+    }
+
+    @media (hover: hover) {
+      &:hover {
+        color: var(--nd-ink);
+      }
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--nd-focus);
+      outline-offset: -2px;
+    }
+
+    @media print {
+      display: none;
+    }
+  }
+
+  /* The line below the table. `ProseTable` keeps its place for the pages. */
+  .nd-answer-foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 0.5rem;
+    min-block-size: 1.75rem;
+    margin-block-start: 0.5rem;
+    color: var(--nd-dim);
+    font-size: var(--nd-text-s);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .nd-answer-count {
+    padding-block-start: var(--nd-nudge);
+  }
+
+  .nd-answer-pages {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    margin-inline-start: auto;
+
+    & > .nd-answer-count {
+      margin-inline-end: 0.25rem;
+    }
+  }
+
+  .nd-answer-back > .nd-icon,
+  [dir='rtl'] .nd-answer-next > .nd-icon {
+    rotate: 180deg;
+  }
+
+  [dir='rtl'] .nd-answer-back > .nd-icon {
+    rotate: none;
+  }
+
+  .nd-answer-none {
+    padding: 1.25em 0;
+    border-block-end: 1px solid var(--nd-line);
+    color: var(--nd-dim);
+    text-align: center;
+  }
+
+  /* The head of a group */
+  .nd-answer-group {
+    display: flex;
+    align-items: baseline;
+    gap: 0.375em;
+    max-inline-size: 100%;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: var(--nd-radius-xs);
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+
+    & > .nd-icon {
+      align-self: center;
+      inline-size: 0.875em;
+      block-size: 0.875em;
+      color: var(--nd-dim);
+
+      [dir='rtl'] & {
+        rotate: 180deg;
+      }
+    }
+
+    &[aria-expanded='true'] > .nd-icon,
+    [dir='rtl'] &[aria-expanded='true'] > .nd-icon {
+      rotate: 90deg;
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--nd-focus);
+      outline-offset: 1px;
+    }
+  }
+
+  .nd-answer-group-name {
+    font-weight: var(--nd-weight-strong);
+  }
+
+  .nd-answer-group-count {
+    color: var(--nd-dim);
+    font-size: 0.875em;
+  }
+
+  /* The panel of a column */
+  .nd-answer-panel {
+    inline-size: 16rem;
+    gap: 0.5rem;
+  }
+
+  .nd-answer-items {
+    display: grid;
+    margin-inline: -0.375rem;
+  }
+
+  .nd-answer-item {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-block-size: var(--nd-control-s);
+    margin: 0;
+    padding: calc(0.1875rem + var(--nd-nudge) / 2) 0.375rem 0.1875rem;
+    border: 0;
+    border-radius: var(--nd-radius-s);
+    background: none;
+    color: var(--nd-ink);
+    font: var(--nd-weight) var(--nd-text-m) / 1.3 var(--nd-font);
+    text-align: start;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+
+    & > .nd-icon {
+      margin-inline-start: auto;
+    }
+
+    @media (hover: hover) {
+      &:hover {
+        background: var(--nd-highlight);
+      }
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--nd-focus);
+      outline-offset: -2px;
+    }
+
+    @media (forced-colors: active) {
+      &[aria-pressed='true'] {
+        outline: 1px solid Highlight;
+        outline-offset: -1px;
+      }
+    }
+  }
+
+  /* An item without an icon keeps its text in line with the others. */
+  .nd-answer-item-icon {
+    display: flex;
+    inline-size: 1rem;
+    color: var(--nd-dim);
+  }
+
+  .nd-answer-range {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.375rem;
+  }
+
+  .nd-answer-choices {
+    max-block-size: 12rem;
+    overflow: hidden auto;
+  }
+}

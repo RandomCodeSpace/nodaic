@@ -17,7 +17,9 @@ export function toSheet(lines: Texts): string {
     lines.map((cells) =>
       cells.map((cell) => {
         const text = oneLine(cell);
-        return /^[=+\-@\uFF1D\uFF0B\uFF0D\uFF20]/.test(text) && !/^[-+][\d.,]+ ?%?$/.test(text) ? `'${text}` : text;
+        return /^[=+\-@\uFF1D\uFF0B\uFF0D\uFF20]/.test(text) && !/^[-+][\d.,]+ ?%?$/.test(text)
+          ? `'${text}`
+          : text;
       }),
     ),
   );
@@ -61,11 +63,14 @@ export function copyCells(table: HTMLTableElement, names: readonly string[], dat
   let head = false;
   const chosen: Map<number, string>[] = [];
   for (const row of table.rows) {
-    if (row.cells[0]?.colSpan !== 1 || !ranges.some((range) => range.intersectsNode(row))) continue;
+    const isHead = row.parentElement === table.tHead;
+    // The head of a group is no row.
+    if (!isHead && row.dataset['row'] === undefined) continue;
+    if (!ranges.some((range) => range.intersectsNode(row))) continue;
     const cells = new Map<number, string>();
     for (const [index, cell] of [...row.cells].entries())
       if (ranges.some((range) => touches(range, cell))) cells.set(index, cell.textContent ?? '');
-    if (row.parentElement === table.tHead) head = cells.size > 0;
+    if (isHead) head = cells.size > 0;
     else if ([...cells.values()].some((text) => text !== '')) chosen.push(cells);
   }
   const used = new Set(chosen.flatMap((cells) => [...cells.keys()]));

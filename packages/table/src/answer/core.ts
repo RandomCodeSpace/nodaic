@@ -106,7 +106,10 @@ export interface View {
   /** The rows that pass the filters, in the order of the sort */
   readonly found: readonly number[];
   readonly groups: readonly Group[];
+  /** The lines of this page */
   readonly lines: readonly Line[];
+  /** The lines of all pages */
+  readonly all: readonly Line[];
   readonly page: number;
   readonly pages: number;
   /** A filter that has an effect. A field with half of a number has none. */
@@ -154,7 +157,7 @@ export function viewOf(count: number, lanes: Lanes, state: ViewState, locale: st
     const head = groups.find(({ rows }) => rows.includes(first));
     if (head) lines = [head, ...lines];
   }
-  return { found, groups, lines, page: now, pages, filtered };
+  return { found, groups, lines, all, page: now, pages, filtered };
 }
 
 /** The groups are in the order of their first row, so a sort of the rows sorts them too. */
@@ -174,6 +177,8 @@ export interface Choice {
   readonly count: number;
 }
 
+const fewTexts = 12;
+
 /** The different texts of a column with their numbers, for a filter with choices. */
 export function choicesOf({ values }: Lane, locale: string): readonly Choice[] {
   const counts = new Map<string, number>();
@@ -181,15 +186,16 @@ export function choicesOf({ values }: Lane, locale: string): readonly Choice[] {
     const text = textOf(value);
     counts.set(text, (counts.get(text) ?? 0) + 1);
   }
+  const choices = [...counts].map(([text, count]) => ({ text, count }));
+  // Nobody sees a list with more, so it needs no order.
+  if (choices.length > fewTexts) return choices;
   const compare = comparer(locale);
-  return [...counts]
-    .map(([text, count]) => ({ text, count }))
-    .toSorted((a, b) => Number(a.text === '') - Number(b.text === '') || compare(a.text, b.text));
+  return choices.toSorted((a, b) => Number(a.text === '') - Number(b.text === '') || compare(a.text, b.text));
 }
 
 /** The kind of filter that fits the column. Few different texts are a list, and else a person types. */
 export function filterFor(lane: Lane, choices: readonly Choice[]): 'range' | 'choice' | 'text' {
   const { kind } = lane.reader;
   if (isNumeric(kind) || kind === 'date') return 'range';
-  return kind === 'state' || (choices.length <= 12 && choices.length < lane.values.length) ? 'choice' : 'text';
+  return choices.length <= fewTexts && choices.length < lane.values.length ? 'choice' : 'text';
 }
