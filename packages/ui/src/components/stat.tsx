@@ -54,17 +54,17 @@ export const Stat = withRef(function Stat(
       className={cx('nd-stat', className)}
       data-size={size === 'small' ? 'small' : undefined}
     >
-      <dt className="nd-part">{label}</dt>
-      <dd className="nd-stat-value">{value}</dd>
+      <dt className="nd-part nd">{label}</dt>
+      <dd className="nd-stat-value nd">{value}</dd>
       {change === undefined ? null : (
-        <dd className="nd-stat-change" data-tone={toneOf(tone, 'neutral')}>
+        <dd className="nd-stat-change nd" data-tone={toneOf(tone, 'neutral')}>
           {direction === 'up' || direction === 'down' ? (
             <>
               <Arrow />
-              <span className="nd-hidden">{directionLabel ?? (direction === 'up' ? 'Up' : 'Down')} </span>
+              <span className="nd-hidden nd">{directionLabel ?? (direction === 'up' ? 'Up' : 'Down')} </span>
             </>
           ) : null}
-          <span className="nd-part">{change}</span>
+          <span className="nd-part nd">{change}</span>
         </dd>
       )}
     </dl>

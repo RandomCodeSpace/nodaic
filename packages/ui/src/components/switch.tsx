@@ -32,7 +32,7 @@ export const Switch = withRef(function Switch<
       <ChoiceText id={id} help={help}>
         {children}
       </ChoiceText>
-      {detail === undefined ? null : <span className="nd-choice-detail">{detail}</span>}
+      {detail === undefined ? null : <span className="nd-choice-detail nd">{detail}</span>}
       <input
         {...rest}
         {...namesOf(id, help, rest)}
@@ -40,7 +40,7 @@ export const Switch = withRef(function Switch<
         type="checkbox"
         // oxlint-disable-next-line jsx-a11y/role-has-required-aria-props -- the browser gives the state of a checkbox
         role="switch"
-        className="nd-switch"
+        className="nd-switch nd"
         onChange={(event) => {
           onChange?.(event);
           onCheckedChange?.(event.currentTarget.checked);

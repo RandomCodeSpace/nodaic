@@ -94,7 +94,7 @@ export const Carousel = withRef(function Carousel<Label extends string>(
         ref={track}
         // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- allow keyboard scrolling
         tabIndex={0}
-        className="nd-slides"
+        className="nd-slides nd"
         onScroll={(event) => {
           const node = event.currentTarget;
           window.clearTimeout(timer.current);
@@ -105,7 +105,7 @@ export const Carousel = withRef(function Carousel<Label extends string>(
       >
         {slides.map(({ slide, key }, i) => (
           <div
-            className="nd-slide"
+            className="nd-slide nd"
             key={key}
             // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a slide groups content of any type
             role="group"
@@ -119,22 +119,22 @@ export const Carousel = withRef(function Carousel<Label extends string>(
           </div>
         ))}
       </div>
-      <div className="nd-slide-controls">
+      <div className="nd-slide-controls nd">
         <button
           type="button"
-          className="nd-button"
+          className="nd-button nd"
           data-variant="quiet"
           aria-disabled={current === 0}
           onClick={() => change(current - 1)}
         >
           {words.previous}
         </button>
-        <div className="nd-slide-dots">
+        <div className="nd-slide-dots nd">
           {slides.map(({ key }, i) => (
             <button
               type="button"
               key={key}
-              className="nd-slide-dot"
+              className="nd-slide-dot nd"
               aria-label={words.slide(i + 1)}
               aria-current={current === i || undefined}
               onClick={() => change(i)}
@@ -143,14 +143,14 @@ export const Carousel = withRef(function Carousel<Label extends string>(
         </div>
         <button
           type="button"
-          className="nd-button"
+          className="nd-button nd"
           data-variant="quiet"
           aria-disabled={current >= slides.length - 1}
           onClick={() => change(current + 1)}
         >
           {words.next}
         </button>
-        <span className="nd-hidden" aria-live="polite">
+        <span className="nd-hidden nd" aria-live="polite">
           {slides.length ? words.slidePosition(current + 1, slides.length) : null}
         </span>
       </div>

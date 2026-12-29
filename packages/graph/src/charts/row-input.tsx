@@ -25,7 +25,7 @@ export function RowInput({ chart, selected, hidden, words, onChange }: RowInputP
   return (
     <input
       type="range"
-      className="nd-hidden nd-chart-row"
+      className="nd-hidden nd-chart-row nd"
       aria-label={words.row}
       aria-valuetext={`${categories[row] ?? ''}: ${values.join(', ')}`}
       min={0}

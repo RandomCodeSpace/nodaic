@@ -65,14 +65,14 @@ export const TagsInput = withRef(function TagsInput(
   return (
     <Frame className={cx('nd-tags', className)}>
       {/* A screen reader says a new tag. */}
-      <ul className="nd-tags-list" aria-live="polite">
+      <ul className="nd-tags-list nd" aria-live="polite">
         {tags.map((tag) => (
-          <li key={tag} className="nd-tags-item">
-            <span className="nd-tags-text">{tag}</span>
+          <li key={tag} className="nd-tags-item nd">
+            <span className="nd-tags-text nd">{tag}</span>
             {readOnly ? null : (
               <button
                 type="button"
-                className="nd-tags-remove"
+                className="nd-tags-remove nd"
                 title={words.remove(tag)}
                 aria-label={words.remove(tag)}
                 disabled={disabled}
@@ -96,7 +96,7 @@ export const TagsInput = withRef(function TagsInput(
         disabled={disabled}
         readOnly={readOnly}
         required={required && tags.length === 0}
-        className="nd-input"
+        className="nd-input nd"
         onChange={(event) => {
           onChange?.(event);
           const text = event.currentTarget.value;
@@ -131,7 +131,7 @@ export const TagsInput = withRef(function TagsInput(
       {name
         ? tags.map((tag) => (
             <input
-              className="nd-part"
+              className="nd-part nd"
               key={tag}
               type="hidden"
               name={name}

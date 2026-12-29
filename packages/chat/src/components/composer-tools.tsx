@@ -52,9 +52,9 @@ export function ComposerTools({ tools }: { tools: readonly ComposerTool[] }): Re
           ))}
         </Menu>
       ) : null}
-      <div ref={box} className="nd-composer-tools">
+      <div ref={box} className="nd-composer-tools nd">
         {tools.map(({ id, button }, index) => (
-          <div key={id} className="nd-composer-tool" data-out={index >= room ? '' : undefined}>
+          <div key={id} className="nd-composer-tool nd" data-out={index >= room ? '' : undefined}>
             {button}
           </div>
         ))}

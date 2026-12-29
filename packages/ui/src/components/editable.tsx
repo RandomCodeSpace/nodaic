@@ -46,7 +46,7 @@ export const Editable = withRef(function Editable(
         {...useFieldControl(rest)}
         type="text"
         value={draft ?? current}
-        className="nd-input"
+        className="nd-input nd"
         onChange={(event) => {
           onChange?.(event);
           setDraft(event.currentTarget.value);

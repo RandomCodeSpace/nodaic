@@ -26,15 +26,15 @@ export function DrawingFigure({
   const { kind, width, height, content, hasLinks, description } = drawing;
   return (
     <figure {...rest} ref={figure} className={cx('nd-graph-picture nd-mermaid nd-diagram', className)}>
-      <div className="nd-graph-paper" {...scrollable(width, label)}>
+      <div className="nd-graph-paper nd" {...scrollable(width, label)}>
         <svg
-          className="nd-graph-space"
+          className="nd-graph-space nd"
           width={Math.round(width * readable)}
           height={Math.round(height * readable)}
           aria-hidden="true"
         />
         <svg
-          className="nd-mermaid-drawing"
+          className="nd-mermaid-drawing nd"
           data-kind={kind}
           // A picture hides its links from a screen reader.
           role={hasLinks ? 'group' : 'img'}
@@ -46,7 +46,7 @@ export function DrawingFigure({
           {content}
         </svg>
       </div>
-      <figcaption className="nd-hidden">{description ?? text}</figcaption>
+      <figcaption className="nd-hidden nd">{description ?? text}</figcaption>
     </figure>
   );
 }

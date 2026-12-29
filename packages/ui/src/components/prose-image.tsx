@@ -45,7 +45,7 @@ export const ProseImage = withRef(function ProseImage(
     return (
       <span className={cx('nd-prose-image', className)} data-failed="">
         <ImageIcon />
-        <span className="nd-prose-image-name">{name}</span>
+        <span className="nd-prose-image-name nd">{name}</span>
       </span>
     );
   return (
@@ -66,7 +66,7 @@ export const ProseImage = withRef(function ProseImage(
       >
         <img
           ref={image}
-          className="nd-part"
+          className="nd-part nd"
           src={src}
           alt={name}
           width={sized ? width : undefined}

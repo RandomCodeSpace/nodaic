@@ -58,17 +58,17 @@ export const Banner = withRef(function Banner(
       data-lasting={lasting ? '' : undefined}
       data-tone={toneOf(tone, 'info')}
     >
-      <div className="nd-banner-text">
-        {title ? <strong className="nd-part">{title}</strong> : null}
+      <div className="nd-banner-text nd">
+        {title ? <strong className="nd-part nd">{title}</strong> : null}
         {title ? ' ' : null}
         {children}
       </div>
-      {actions === undefined ? null : <div className="nd-banner-actions">{actions}</div>}
+      {actions === undefined ? null : <div className="nd-banner-actions nd">{actions}</div>}
       {lasting ? null : (
         // The classes of `IconButton`, without its code
         <button
           type="button"
-          className="nd-button nd-icon-button nd-banner-close"
+          className="nd-button nd-icon-button nd-banner-close nd"
           data-variant="quiet"
           data-size="small"
           aria-label={words.close}

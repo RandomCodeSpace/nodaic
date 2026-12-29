@@ -122,8 +122,8 @@ export const StopTrack = withRef(function StopTrack<
       ref={ref}
       className={cx(inMenu ? 'nd-stop-track nd-menu-content' : 'nd-stop-track', className)}
     >
-      <div className="nd-stop-track-head">
-        <span id={`${id}title`} className="nd-stop-track-title">
+      <div className="nd-stop-track-head nd">
+        <span id={`${id}title`} className="nd-stop-track-title nd">
           {label}
         </span>
         {action?.label ? (
@@ -144,14 +144,14 @@ export const StopTrack = withRef(function StopTrack<
         // A menu has groups, and its choices have a role of their own.
         role={inMenu ? 'group' : 'radiogroup'}
         aria-labelledby={`${id}title`}
-        className="nd-stop-track-line"
+        className="nd-stop-track-line nd"
         onKeyDown={keys}
         onPointerLeave={() => setPointed(null)}
       >
         {options.map((option, index) => (
           <span
             key={option.value}
-            className="nd-stop-track-stop"
+            className="nd-stop-track-stop nd"
             data-filled={index <= chosen || undefined}
             data-chosen={index === chosen || undefined}
             data-off={option.disabled || undefined}
@@ -159,12 +159,12 @@ export const StopTrack = withRef(function StopTrack<
               if (event.pointerType !== 'touch') setPointed(option.value);
             }}
           >
-            <span className="nd-stop-track-mark" />
+            <span className="nd-stop-track-mark nd" />
             <input
               ref={index === 0 ? first : undefined}
               type="radio"
               role={inMenu ? 'menuitemradio' : undefined}
-              className="nd-stop-track-input"
+              className="nd-stop-track-input nd"
               name={name ?? id}
               value={option.value}
               checked={index === chosen}
@@ -185,17 +185,17 @@ export const StopTrack = withRef(function StopTrack<
         ))}
       </div>
       {/* All names have the same place, so the height is always the height of the longest one. */}
-      <div className="nd-stop-track-names" aria-hidden="true">
+      <div className="nd-stop-track-names nd" aria-hidden="true">
         {options.map((option, index) => (
           <span
             key={option.value}
-            className="nd-stop-track-name"
+            className="nd-stop-track-name nd"
             data-shown={option.value === shown || undefined}
             data-off={option.disabled || undefined}
           >
             {option.label}
             {option.disabled && option.reason ? (
-              <span id={`${id}${String(index)}`} className="nd-stop-track-reason">
+              <span id={`${id}${String(index)}`} className="nd-stop-track-reason nd">
                 {option.reason}
               </span>
             ) : null}

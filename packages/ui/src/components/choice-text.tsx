@@ -9,13 +9,13 @@ interface ChoiceTextProps {
 /** The text of a checkbox, a switch or a radio button, with its quiet second line. */
 export function ChoiceText({ id, help, children }: ChoiceTextProps): ReactElement | null {
   if (!children) return null;
-  if (!help) return <span className="nd-choice-text">{children}</span>;
+  if (!help) return <span className="nd-choice-text nd">{children}</span>;
   return (
-    <span className="nd-choice-text">
-      <span id={`${id}t`} className="nd-part">
+    <span className="nd-choice-text nd">
+      <span id={`${id}t`} className="nd-part nd">
         {children}
       </span>
-      <span id={`${id}h`} className="nd-choice-help">
+      <span id={`${id}h`} className="nd-choice-help nd">
         {help}
       </span>
     </span>

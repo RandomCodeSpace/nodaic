@@ -146,7 +146,7 @@ export const Message = withRef(function Message(
   const joinedRef = useJoinedRef(root, ref);
 
   const busy = state === 'waiting' || state === 'growing';
-  const buttons = actions ? <footer className="nd-message-actions">{actions}</footer> : null;
+  const buttons = actions ? <footer className="nd-message-actions nd">{actions}</footer> : null;
   // On a card of the user, the buttons are beside the card.
   const beside = over && from === 'user' && Boolean(children);
   return (
@@ -163,23 +163,23 @@ export const Message = withRef(function Message(
       data-avatar={avatar ? true : undefined}
       data-actions={over ? 'over' : undefined}
     >
-      {avatar ? <div className="nd-message-avatar">{avatar}</div> : null}
+      {avatar ? <div className="nd-message-avatar nd">{avatar}</div> : null}
       {author || time ? (
-        <header className="nd-message-head">
+        <header className="nd-message-head nd">
           {author ? (
-            <span ref={name} id={id} className="nd-message-author">
+            <span ref={name} id={id} className="nd-message-author nd">
               {author}
             </span>
           ) : null}
-          {time ? <span className="nd-message-time">{time}</span> : null}
+          {time ? <span className="nd-message-time nd">{time}</span> : null}
         </header>
       ) : null}
-      {attachments ? <div className="nd-message-files">{attachments}</div> : null}
+      {attachments ? <div className="nd-message-files nd">{attachments}</div> : null}
       {children ? (
-        <div ref={body} className="nd-message-body nd-flow">
+        <div ref={body} className="nd-message-body nd-flow nd">
           {cut ? (
             <ShowMore label={words.showAll} lessLabel={words.showLess}>
-              <div className="nd-message-cut nd-flow">{children}</div>
+              <div className="nd-message-cut nd-flow nd">{children}</div>
             </ShowMore>
           ) : (
             children
@@ -189,19 +189,22 @@ export const Message = withRef(function Message(
       ) : null}
       {state === 'sending' ? (
         // The card shows it, so nothing moves when the message is there.
-        <span ref={note} className="nd-hidden">
+        <span ref={note} className="nd-hidden nd">
           {stateLabel ?? words.sending}
         </span>
       ) : state ? (
-        <div className="nd-message-state" data-tone={state === 'failed' ? 'danger' : undefined}>
+        <div className="nd-message-state nd" data-tone={state === 'failed' ? 'danger' : undefined}>
           <span
-            className="nd-chat-path"
+            className="nd-chat-path nd"
             aria-hidden="true"
             data-moving={busy || undefined}
             data-tone={state === 'failed' ? 'danger' : undefined}
           />
           {/* The moving stop shows that the text grows. The words are for a screen reader. */}
-          <span ref={note} className={state === 'growing' && !stateLabel ? 'nd-hidden' : 'nd-message-note'}>
+          <span
+            ref={note}
+            className={state === 'growing' && !stateLabel ? 'nd-hidden nd' : 'nd-message-note nd'}
+          >
             {stateLabel ?? words[stateWord[state]]}
           </span>
           {state === 'failed' && onRetry ? <Button onClick={onRetry}>{words.tryAgain}</Button> : null}

@@ -51,7 +51,7 @@ export const ProgressCircle = withRef(function ProgressCircle<Label extends stri
       data-endless={now === undefined || undefined}
     >
       {/* This radius gives a circle of 100 units, so the part is also the length of the line. */}
-      <svg className="nd-part" aria-hidden="true" focusable="false" viewBox="0 0 38 38">
+      <svg className="nd-part nd" aria-hidden="true" focusable="false" viewBox="0 0 38 38">
         <circle cx="19" cy="19" r="15.9155" />
         {part > 0 ? (
           <circle
@@ -63,7 +63,7 @@ export const ProgressCircle = withRef(function ProgressCircle<Label extends stri
           />
         ) : null}
       </svg>
-      {children === undefined ? null : <span className="nd-progress-circle-text">{children}</span>}
+      {children === undefined ? null : <span className="nd-progress-circle-text nd">{children}</span>}
     </div>
   );
 });

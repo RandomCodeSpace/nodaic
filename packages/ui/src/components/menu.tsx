@@ -144,17 +144,17 @@ function Item({
           else onPress(event);
         }}
       >
-        {isNothing(icon) ? null : <span className="nd-menu-icon">{icon}</span>}
-        <span className="nd-menu-words">
-          <span className="nd-menu-text">{children}</span>
-          {isNothing(detail) ? null : <span className="nd-menu-detail">{detail}</span>}
+        {isNothing(icon) ? null : <span className="nd-menu-icon nd">{icon}</span>}
+        <span className="nd-menu-words nd">
+          <span className="nd-menu-text nd">{children}</span>
+          {isNothing(detail) ? null : <span className="nd-menu-detail nd">{detail}</span>}
         </span>
-        {isNothing(hint) ? null : <span className="nd-menu-hint">{hint}</span>}
-        {isNothing(end) ? null : <span className="nd-menu-end">{end}</span>}
+        {isNothing(hint) ? null : <span className="nd-menu-hint nd">{hint}</span>}
+        {isNothing(end) ? null : <span className="nd-menu-end nd">{end}</span>}
         {mark}
       </div>
       {why === undefined ? null : (
-        <div ref={line} id={`${id}reason`} className="nd-menu-reason">
+        <div ref={line} id={`${id}reason`} className="nd-menu-reason nd">
           {why}
         </div>
       )}
@@ -236,7 +236,7 @@ export const MenuGroup = withRef(function MenuGroup<Label extends ReactNode>(
   return (
     // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a `fieldset` is for form controls
     <div role="group" aria-labelledby={id} {...rest} ref={ref} className={cx('nd-part', className)}>
-      <div id={id} className="nd-menu-label">
+      <div id={id} className="nd-menu-label nd">
         {label}
       </div>
       {children}
@@ -268,7 +268,7 @@ export const MenuContent = withRef(function MenuContent<Label extends ReactNode>
       role="menuitem"
       className={cx('nd-menu-content', className)}
     >
-      <div className="nd-menu-label">{label}</div>
+      <div className="nd-menu-label nd">{label}</div>
       {children}
     </div>
   );
@@ -307,8 +307,8 @@ export const MenuCheckboxItem = withRef(function MenuCheckboxItem<Label extends 
       target={ref}
       mark={
         mark === 'switch' ? (
-          <span className="nd-menu-switch" data-on={on || undefined}>
-            <span className="nd-menu-thumb" />
+          <span className="nd-menu-switch nd" data-on={on || undefined}>
+            <span className="nd-menu-thumb nd" />
           </span>
         ) : (
           <Check on={on} />
@@ -325,7 +325,7 @@ export const MenuCheckboxItem = withRef(function MenuCheckboxItem<Label extends 
 
 /** Its place is always there, so that the menu keeps its width. */
 function Check({ on }: { on: boolean }): ReactElement {
-  return <span className="nd-check" data-off={!on || undefined} />;
+  return <span className="nd-check nd" data-off={!on || undefined} />;
 }
 
 export type MenuRadioOption<Value extends string = string, Label extends ReactNode = ReactNode> = ItemLook & {
@@ -385,7 +385,7 @@ export const MenuRadioGroup = withRef(function MenuRadioGroup<
   return (
     // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a `fieldset` is for form controls
     <div role="group" aria-labelledby={id} {...rest} ref={ref} className={cx('nd-part', className)}>
-      <div id={id} className="nd-menu-label">
+      <div id={id} className="nd-menu-label nd">
         {label}
       </div>
       {options.map(({ value: name, label: text, ...option }) => (
@@ -450,7 +450,7 @@ export const MenuSubmenu = withRef(function MenuSubmenu<Label extends ReactNode>
         target={row}
         aria-haspopup="menu"
         aria-expanded={false}
-        mark={<ChevronRightIcon className="nd-submenu-mark" />}
+        mark={<ChevronRightIcon className="nd-submenu-mark nd" />}
         onPointerDown={(event) => {
           byTouch.current = event.pointerType === 'touch';
         }}

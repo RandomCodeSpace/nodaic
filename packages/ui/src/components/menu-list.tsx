@@ -270,7 +270,7 @@ function List({
 
   return (
     <LayerContext.Provider value={layer}>
-      <div ref={box} className="nd-positioner nd-menu-place">
+      <div ref={box} className="nd-positioner nd-menu-place nd">
         <div
           {...rest}
           ref={joined}

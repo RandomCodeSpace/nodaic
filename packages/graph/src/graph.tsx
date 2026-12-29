@@ -188,7 +188,7 @@ export const Graph = withRef(function Graph<
       data-controls={controls || undefined}
     >
       {!ready && !isLarge && (
-        <div className="nd-graph-stage">
+        <div className="nd-graph-stage nd">
           <Drawing
             label={label}
             nodes={nodes}

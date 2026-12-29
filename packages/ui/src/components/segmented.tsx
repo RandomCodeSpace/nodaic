@@ -22,7 +22,7 @@ export const Segmented = withRef(function Segmented<Value extends string>(
       {...rest}
       ref={ref}
       className={cx('nd-segmented', className)}
-      optionClass="nd-segment"
+      optionClass="nd-segment nd"
       data-wide={wide || undefined}
     />
   );

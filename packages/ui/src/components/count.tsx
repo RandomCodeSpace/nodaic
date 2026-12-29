@@ -51,7 +51,7 @@ export const Count = withRef(function Count<Label extends string>(
   const shown = dot ? count !== 0 : count !== undefined && count > 0;
   const mark = shown ? (
     <span
-      className="nd-count-mark"
+      className="nd-count-mark nd"
       data-tone={toneOf(tone, 'danger')}
       data-dot={dot || undefined}
       data-variant={variant === 'quiet' ? 'quiet' : undefined}
@@ -65,8 +65,8 @@ export const Count = withRef(function Count<Label extends string>(
       {children}
       {shown ? (
         <>
-          {children ? <span className="nd-count-place">{mark}</span> : mark}
-          {label === false ? null : <span className="nd-hidden">{label}</span>}
+          {children ? <span className="nd-count-place nd">{mark}</span> : mark}
+          {label === false ? null : <span className="nd-hidden nd">{label}</span>}
         </>
       ) : null}
     </span>

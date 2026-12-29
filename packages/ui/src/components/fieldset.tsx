@@ -32,15 +32,15 @@ export const Fieldset = withRef(function Fieldset<Legend extends ReactNode>(
       aria-describedby={describedBy || undefined}
       className={cx('nd-fieldset', className)}
     >
-      <legend className="nd-part">{legend}</legend>
+      <legend className="nd-part nd">{legend}</legend>
       {hint ? (
-        <p id={hintId} className="nd-field-hint">
+        <p id={hintId} className="nd-field-hint nd">
           {hint}
         </p>
       ) : null}
       {children}
       {error ? (
-        <p id={errorId} className="nd-field-error" role="alert">
+        <p id={errorId} className="nd-field-error nd" role="alert">
           {error}
         </p>
       ) : null}

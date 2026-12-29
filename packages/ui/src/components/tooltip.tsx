@@ -136,8 +136,8 @@ function Popup({ id, side, text, control, by }: PopupProps): ReactElement {
     place(element, control, oneOf(side, ['top', 'bottom', 'left', 'right'], 'top'));
   });
   return createPortal(
-    <div ref={box} className="nd-positioner nd-tooltip-place" data-by={by}>
-      <div id={id} role="tooltip" className="nd-popup nd-tooltip">
+    <div ref={box} className="nd-positioner nd-tooltip-place nd" data-by={by}>
+      <div id={id} role="tooltip" className="nd-popup nd-tooltip nd">
         {text}
       </div>
     </div>,

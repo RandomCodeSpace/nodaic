@@ -71,26 +71,26 @@ export function ComposerField({
   const hint = ghost === undefined ? undefined : `${id}ghost`;
   const about = [rest['aria-describedby'], hint].filter(Boolean).join(' ');
   return (
-    <div ref={box} className="nd-composer-field">
-      <div className="nd-composer-sheet" data-ghost={ghost === undefined ? undefined : ''}>
+    <div ref={box} className="nd-composer-field nd">
+      <div className="nd-composer-sheet nd" data-ghost={ghost === undefined ? undefined : ''}>
         {/* The same text. It gives the height in a browser without `field-sizing`, and it has the marks. */}
         {high && found.length === 0 ? null : (
-          <div className="nd-composer-mirror" aria-hidden="true">
+          <div className="nd-composer-mirror nd" aria-hidden="true">
             {linesOf(text === '' ? (ghost ?? placeholder ?? '') : text, found)}
           </div>
         )}
         <textarea
           {...rest}
           ref={area}
-          className="nd-composer-text"
+          className="nd-composer-text nd"
           rows={1}
           aria-describedby={about || undefined}
           placeholder={ghost ?? placeholder}
           value={text}
         />
         {ghost === undefined ? null : (
-          <div className="nd-composer-take">
-            <span id={hint} hidden className="nd-part">
+          <div className="nd-composer-take nd">
+            <span id={hint} hidden className="nd-part nd">
               {words.ghostText(ghost)}
             </span>
             {/* The keyboard has the arrow key. */}
@@ -153,14 +153,14 @@ const Line = memo(
     for (const { from, to, tone } of parts) {
       result.push(
         text.slice(at, from),
-        <span key={from} className="nd-composer-mark" data-tone={tone}>
+        <span key={from} className="nd-composer-mark nd" data-tone={tone}>
           {text.slice(from, to)}
         </span>,
       );
       at = to;
     }
     return (
-      <div className="nd-composer-line">
+      <div className="nd-composer-line nd">
         {result}
         {text.slice(at) || '\u200B'}
       </div>
