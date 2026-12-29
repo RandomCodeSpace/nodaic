@@ -3,11 +3,20 @@ import { useMemo, type ReactElement } from 'react';
 import { isList } from './model.ts';
 import { Popup } from './popup.tsx';
 import type { TableWords } from './words.tsx';
-import { nameOf, type CellValue, type ColumnFilter, type DataColumn, type FilterValue } from './types.ts';
+import {
+  nameOf,
+  type CellValue,
+  type ColumnFilter,
+  type DataColumn,
+  type FilterOption,
+  type FilterValue,
+} from './types.ts';
 
 interface FiltersProps<Row> {
   columns: readonly DataColumn<Row>[];
   rows: readonly Row[];
+  /** The rows are all rows, so the table can count them. */
+  countable: boolean;
   filters: readonly ColumnFilter[];
   onChange: (filters: readonly ColumnFilter[]) => void;
   text: TableWords;
@@ -99,33 +108,44 @@ function RangeFilter<Row>({ column, value, onChange, text }: ControlProps<Row>):
   );
 }
 
-function ChoiceFilter<Row>({ column, rows, value, onChange, text, locale }: ControlProps<Row>): ReactElement {
-  const choices = useMemo(() => {
+function ChoiceFilter<Row>(props: ControlProps<Row>): ReactElement {
+  const { column, rows, countable, value, onChange, text, locale } = props;
+  const choices = useMemo((): (FilterOption & { count?: number })[] => {
+    // With a server, the rows are only one page, so a count of them is wrong.
+    if (column.options && !countable) return [...column.options];
     const counts = new Map<CellValue, number>();
     for (const row of rows) {
       const item = column.value?.(row) ?? undefined;
       counts.set(item, (counts.get(item) ?? 0) + 1);
     }
+    if (column.options) {
+      return column.options.map((option) => ({
+        ...option,
+        count: counts.get(option.value ?? undefined) ?? 0,
+      }));
+    }
     const { compare } = new Intl.Collator(locale, { numeric: true });
-    return [...counts].toSorted(([a], [b]) => compare(String(a), String(b)));
-  }, [rows, column, locale]);
+    return [...counts]
+      .map(([item, count]) => ({ value: item, label: wordsFor(item, text), count }))
+      .toSorted((a, b) => compare(String(a.value), String(b.value)));
+  }, [rows, column, countable, locale, text]);
   const number = new Intl.NumberFormat(locale);
   const chosen = value !== undefined && isList(value) ? value : [];
   return (
     <fieldset className="nd-data-filter">
       <legend className="nd-field-label">{nameOf(column)}</legend>
       <div className="nd-data-choices">
-        {choices.map(([item, count]) => (
+        {choices.map(({ value: item, label, count }) => (
           <Checkbox
             key={`${typeof item} ${String(item)}`}
             checked={chosen.includes(item)}
-            detail={number.format(count)}
+            detail={count === undefined ? undefined : number.format(count)}
             onCheckedChange={(on) => {
               const next = on ? [...chosen, item] : chosen.filter((other) => other !== item);
               onChange(next.length > 0 ? next : undefined);
             }}
           >
-            {wordsFor(item, text)}
+            {label}
           </Checkbox>
         ))}
       </div>

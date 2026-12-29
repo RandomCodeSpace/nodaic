@@ -36,10 +36,15 @@ row. An action with an icon is a button in the row. Use at most two of them.
 
 ## Show more about a row
 
-Set `detail`. The row then opens. A column with `from` hides in a narrow table, and its value is in the open
-row.
+Set `detail`. The row then opens.
 
 [Details of a run](../../examples/data-table/detail.tsx)
+
+## Fit a narrow screen
+
+A table never scrolls to the side, and it breaks a word only if one column alone has no room for it. A column whose longest word has no room goes
+into the row that opens. The first column always stays, and then the other columns in their order. Set `from`
+on a column that can go first: it is also in the open row if the table is narrower than this width.
 
 ## Name the table
 
@@ -66,3 +71,5 @@ below. A column also takes the properties of a column of `Table`, in the fourth 
 [SortedColumn](../../../packages/table/src/types.ts#SortedColumn)
 
 [ColumnFilter](../../../packages/table/src/types.ts#ColumnFilter)
+
+[FilterOption](../../../packages/table/src/types.ts#FilterOption)

@@ -179,7 +179,7 @@
       border: 0;
     }
 
-    /* Words stay in one piece as long as there is room. */
+    /* Words stay in one piece. Only a column that is alone and has no room breaks them. */
     & tbody :is(th, td) {
       overflow-wrap: break-word;
     }
@@ -404,6 +404,11 @@
   .nd-data-box .nd-data-detail > td {
     padding: 0.25rem 0.875rem 0.875rem;
     white-space: normal;
+  }
+
+  .nd-data-more {
+    /* A long word in the details must not make the columns wider. */
+    contain: inline-size;
 
     & > :first-child {
       margin-block-start: 0;
@@ -439,6 +444,11 @@
       margin: 0;
       overflow-wrap: anywhere;
     }
+  }
+
+  /* A word of the column has no room. The table shows all columns only while it reads the widths. */
+  .nd-data-box table:not([data-measure]) [data-folded] {
+    display: none;
   }
 
   /* What has no room in a column is in the row that opens. The widths are the same as in table.css. */

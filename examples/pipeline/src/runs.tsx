@@ -167,7 +167,7 @@ export function Runs(): ReactElement {
         rows={rows}
         rowKey={(run) => run.id}
         defaultSort={[{ key: 'time', direction: 'descending' }]}
-        pageSize={10}
+        defaultPageSize={10}
         pageSizes={[10, 25, 50]}
         detail={detailFor}
       />

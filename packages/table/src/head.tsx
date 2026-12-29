@@ -6,6 +6,9 @@ import { nameOf, type DataColumn, type SortedColumn } from './types.ts';
 interface ColumnHeadProps<Row> {
   column: DataColumn<Row>;
   sort: readonly SortedColumn[];
+  sortable: boolean;
+  /** The column has no room, so it is in the row that opens. */
+  folded: boolean;
   onSort: (sort: readonly SortedColumn[]) => void;
   /** Without it, the width cannot change. */
   onResize: ((key: string, change: number) => void) | undefined;
@@ -15,10 +18,10 @@ interface ColumnHeadProps<Row> {
 
 /** The head of a column. A press sorts, and a press with Shift adds the column to the sort. */
 export function ColumnHead<Row>(props: ColumnHeadProps<Row>): ReactElement {
-  const { column, sort, onSort, onResize, text, locale } = props;
+  const { column, sort, sortable, folded, onSort, onResize, text, locale } = props;
   const id = useId();
   const shift = useRef(false);
-  const { key, numeric, from, value, sortable = value !== undefined } = column;
+  const { key, numeric, from } = column;
   const place = sort.findIndex((other) => other.key === key);
   const direction = sort[place]?.direction;
   const press = (add: boolean): void => {
@@ -40,9 +43,10 @@ export function ColumnHead<Row>(props: ColumnHeadProps<Row>): ReactElement {
       aria-sort={sortable ? (place === 0 ? direction : 'none') : undefined}
       data-numeric={numeric || undefined}
       data-from={from}
-      data-sortable={sortable && value !== undefined ? true : undefined}
+      data-folded={folded || undefined}
+      data-sortable={sortable || undefined}
     >
-      {sortable && value ? (
+      {sortable ? (
         <button
           type="button"
           className="nd-data-sort"

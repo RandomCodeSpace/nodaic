@@ -12,6 +12,8 @@ export interface RowParts<Row> {
   selectable: boolean;
   openable: boolean;
   detail: ((row: Row) => ReactNode) | undefined;
+  /** The keys of the columns that have no room because of their words. */
+  folded: ReadonlySet<string>;
   /** The button that opens a row is visible only below this width. */
   fold: DataColumn<Row>['from'];
   actions: ((row: Row) => readonly RowAction[]) | undefined;
@@ -40,7 +42,7 @@ interface DataRowProps<Row> extends PlaceProps {
 
 function DataRowView<Row>(props: DataRowProps<Row>): ReactElement {
   const { parts, row, id, number, current, selected, open, index: line, measure } = props;
-  const { columns, selectable, openable, fold, actions, text } = parts;
+  const { columns, selectable, openable, folded, fold, actions, text } = parts;
   const [first] = columns;
   const name = String(first?.value?.(row) ?? id);
   return (
@@ -88,6 +90,7 @@ function DataRowView<Row>(props: DataRowProps<Row>): ReactElement {
             scope={index === 0 ? 'row' : undefined}
             data-numeric={column.numeric || undefined}
             data-from={column.from}
+            data-folded={folded.has(column.key) || undefined}
           >
             {column.cell(row)}
           </Cell>
@@ -162,21 +165,23 @@ interface DetailRowProps<Row> extends PlaceProps {
 
 /** What an open row shows: the columns that have no room, and then the details of the application. */
 export function DetailRow<Row>({ parts, row, span, index, measure }: DetailRowProps<Row>): ReactElement {
-  const folded = parts.columns.filter((column) => column.from);
+  const hidden = parts.columns.filter((column) => column.from || parts.folded.has(column.key));
   return (
     <tr ref={measure} data-index={index} className="nd-data-detail" data-fold={parts.fold}>
       <td colSpan={span}>
-        {folded.length > 0 ? (
-          <dl>
-            {folded.map((column) => (
-              <div key={column.key} data-fold={column.from}>
-                <dt>{column.header}</dt>
-                <dd>{column.cell(row)}</dd>
-              </div>
-            ))}
-          </dl>
-        ) : null}
-        {parts.detail?.(row)}
+        <div className="nd-data-more">
+          {hidden.length > 0 ? (
+            <dl>
+              {hidden.map((column) => (
+                <div key={column.key} data-fold={parts.folded.has(column.key) ? undefined : column.from}>
+                  <dt>{column.header}</dt>
+                  <dd>{column.cell(row)}</dd>
+                </div>
+              ))}
+            </dl>
+          ) : null}
+          {parts.detail?.(row)}
+        </div>
       </td>
     </tr>
   );

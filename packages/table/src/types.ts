@@ -9,16 +9,24 @@ export interface DataColumn<Row> extends Column<Row> {
   value?: (row: Row) => CellValue;
   /** The header as plain text. It is necessary only if `header` is not a string. */
   name?: string;
+  /** A column with a `value` can sort. With `total`, set this for a column that the server can sort. */
   sortable?: boolean;
   /**
    * `text` finds a part of the value. `choice` shows a checkbox for each value, so use it for a few
    * values. `number` and `date` have a first and a last value.
    */
   filter?: 'text' | 'choice' | 'number' | 'date';
+  /** The values of a `choice` filter. Without them, the table reads the values from its rows. */
+  options?: readonly FilterOption[];
   /** The width at the start, in `rem`. Without it, the content sets the width. */
   width?: number;
   /** The user can show the column again. */
   hidden?: boolean;
+}
+
+export interface FilterOption {
+  value: CellValue;
+  label: string;
 }
 
 export interface SortedColumn {
