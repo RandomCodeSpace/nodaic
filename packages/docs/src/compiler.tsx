@@ -1,4 +1,4 @@
-import { readFileSync, globSync, statSync } from 'node:fs';
+import { readFileSync, globSync } from 'node:fs';
 import { resolve, sep } from 'node:path';
 import { createElement, Fragment, type ComponentType, type ReactNode } from 'react';
 import { renderToString } from 'react-dom/server';
@@ -261,9 +261,12 @@ export async function compile(root: string, config: DocsConfig, load: LoadExampl
     const path = resolve(dir, file);
     if (file.endsWith('.mdx')) issues.push(file + ':1: Use a Markdown file. MDX is not supported.');
     else if (!inside(dir, path)) issues.push(file + ':1: Keep the Markdown file inside the docs folder.');
-    else if (statSync(path).size > 256 * 1024)
-      issues.push(file + ':1: Limit the Markdown file to 256 KiB. Split it into smaller pages.');
-    else pages.push(parsePage(file.split(sep).join('/'), readFileSync(path, 'utf8'), issues));
+    else {
+      const bytes = readFileSync(path);
+      if (bytes.length > 256 * 1024)
+        issues.push(file + ':1: Limit the Markdown file to 256 KiB. Split it into smaller pages.');
+      else pages.push(parsePage(file.split(sep).join('/'), bytes.toString('utf8'), issues));
+    }
   }
   pages.sort((a, b) => a.order - b.order || a.file.localeCompare(b.file));
   const { target, images } = links(root, config, pages);
