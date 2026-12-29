@@ -30,9 +30,9 @@ export const CornerNotice = withRef(function CornerNotice<Heading extends string
       ref={ref}
       className={cx('nd-corner-notice', className)}
     >
-      <strong className="nd-corner-notice-title">{title}</strong>
-      {children ? <div className="nd-corner-notice-text">{children}</div> : null}
-      <div className="nd-corner-notice-actions">{actions}</div>
+      <strong className="nd-corner-notice-title nd">{title}</strong>
+      {children ? <div className="nd-corner-notice-text nd">{children}</div> : null}
+      <div className="nd-corner-notice-actions nd">{actions}</div>
     </section>
   );
 });

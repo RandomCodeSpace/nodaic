@@ -31,9 +31,9 @@ export const DescriptionList = withRef(function DescriptionList(
       data-compact={compact ? '' : undefined}
     >
       {items.map((item) => (
-        <div className="nd-part" key={item.key}>
-          <dt className="nd-part">{item.label}</dt>
-          <dd className="nd-part">{item.value}</dd>
+        <div className="nd-part nd" key={item.key}>
+          <dt className="nd-part nd">{item.label}</dt>
+          <dd className="nd-part nd">{item.value}</dd>
         </div>
       ))}
     </dl>

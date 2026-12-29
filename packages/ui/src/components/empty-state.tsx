@@ -26,8 +26,8 @@ export const EmptyState = withRef(function EmptyState<Heading extends ReactNode>
   const Level = `h${oneOf(level, [2, 3, 4, 5, 6] as const, 2)}` as const;
   return (
     <div {...rest} ref={ref} className={cx('nd-empty', className)}>
-      <Level className="nd-empty-title">{title}</Level>
-      {children ? <div className="nd-empty-text">{children}</div> : null}
+      <Level className="nd-empty-title nd">{title}</Level>
+      {children ? <div className="nd-empty-text nd">{children}</div> : null}
       {action}
     </div>
   );

@@ -46,8 +46,8 @@ export const ChoiceCards = withRef(function ChoiceCards<Value extends string>(
       {...rest}
       ref={ref}
       className={cx('nd-cards', className)}
-      optionClass="nd-card-option"
-      inputClass="nd-radio"
+      optionClass="nd-card-option nd"
+      inputClass="nd-radio nd"
       options={options.map((option) => ({
         value: option.value,
         label: <CardText {...option} />,
@@ -60,9 +60,9 @@ export const ChoiceCards = withRef(function ChoiceCards<Value extends string>(
 function CardText({ label, detail, icon }: CardOption): ReactElement {
   return (
     <>
-      {icon ? <span className="nd-card-icon">{icon}</span> : null}
-      <span className="nd-card-title">{label}</span>
-      {detail ? <span className="nd-card-detail">{detail}</span> : null}
+      {icon ? <span className="nd-card-icon nd">{icon}</span> : null}
+      <span className="nd-card-title nd">{label}</span>
+      {detail ? <span className="nd-card-detail nd">{detail}</span> : null}
     </>
   );
 }
@@ -107,11 +107,11 @@ const CheckCards = withRef(function CheckCards<Value extends string>(
       className={cx('nd-cards', className)}
     >
       {options.map((option, index) => (
-        <label key={option.value} className="nd-card-option">
+        <label key={option.value} className="nd-card-option nd">
           <input
             ref={index === 0 ? first : undefined}
             type="checkbox"
-            className="nd-box"
+            className="nd-box nd"
             name={name}
             value={option.value}
             checked={current.includes(option.value)}
@@ -128,7 +128,7 @@ const CheckCards = withRef(function CheckCards<Value extends string>(
               );
             }}
           />
-          <span className="nd-choice-text">
+          <span className="nd-choice-text nd">
             <CardText {...option} />
           </span>
         </label>
@@ -137,8 +137,8 @@ const CheckCards = withRef(function CheckCards<Value extends string>(
   );
   if (!label) return group;
   return (
-    <div className="nd-field">
-      <span id={labelId} className="nd-field-label">
+    <div className="nd-field nd">
+      <span id={labelId} className="nd-field-label nd">
         {label}
       </span>
       {group}

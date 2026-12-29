@@ -93,29 +93,29 @@ export const FileCard = withRef(function FileCard(
       data-variant={line ? 'line' : undefined}
       data-tone={error ? 'danger' : undefined}
     >
-      <span className="nd-file-card-kind" aria-hidden={preview ? undefined : true}>
+      <span className="nd-file-card-kind nd" aria-hidden={preview ? undefined : true}>
         {preview ?? (letters || '?')}
       </span>
-      <span className="nd-file-card-text">
+      <span className="nd-file-card-text nd">
         {onOpen ? (
-          <button type="button" className="nd-file-card-name" onClick={onOpen}>
+          <button type="button" className="nd-file-card-name nd" onClick={onOpen}>
             <FileName path={name} />
           </button>
         ) : address === undefined ? (
-          <span className="nd-file-card-name">
+          <span className="nd-file-card-name nd">
             <FileName path={name} />
           </span>
         ) : (
-          <a className="nd-file-card-name" href={address} rel="noreferrer">
+          <a className="nd-file-card-name nd" href={address} rel="noreferrer">
             <FileName path={name} />
           </a>
         )}
         {error ? (
-          <span className="nd-file-card-error">{error}</span>
+          <span className="nd-file-card-error nd">{error}</span>
         ) : (
-          <span className="nd-file-card-detail">
-            <span className="nd-part">{typeof size === 'number' ? bytes(size) : size}</span>
-            {sent === undefined ? null : <span className="nd-part">{Math.round(sent * 100)}%</span>}
+          <span className="nd-file-card-detail nd">
+            <span className="nd-part nd">{typeof size === 'number' ? bytes(size) : size}</span>
+            {sent === undefined ? null : <span className="nd-part nd">{Math.round(sent * 100)}%</span>}
           </span>
         )}
         {sent === undefined || error ? null : <Progress label={words.uploadOf(name)} value={sent} max={1} />}

@@ -21,7 +21,7 @@ const kinds: Record<GraphKind, string> = {
 
 function KindIcon({ kind }: { kind: GraphKind }): ReactElement {
   return (
-    <svg className="nd-icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false">
+    <svg className="nd-icon nd" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false">
       <path d={kinds[kind]} />
     </svg>
   );
@@ -58,16 +58,16 @@ export function NodeView({
     children
   ) : (
     <>
-      <span className="nd-graph-mark" data-icon={icon ? true : undefined}>
+      <span className="nd-graph-mark nd" data-icon={icon ? true : undefined}>
         {icon}
       </span>
-      <span className="nd-graph-name" title={spoken(label)}>
+      <span className="nd-graph-name nd" title={spoken(label)}>
         {nameLines(label, detail !== undefined, size).map((line, at) => (
           // oxlint-disable-next-line react/no-array-index-key -- a line has no other name
           <span key={at}>{line} </span>
         ))}
       </span>
-      {detail !== undefined && <span className="nd-graph-detail">{detail}</span>}
+      {detail !== undefined && <span className="nd-graph-detail nd">{detail}</span>}
     </>
   );
   const attributes = {
@@ -101,7 +101,7 @@ export function spoken(label: string): string {
 export function PanelView({ panel }: { panel: Panel }): ReactElement {
   return (
     <rect
-      className="nd-graph-panel"
+      className="nd-graph-panel nd"
       data-ground={ground(panel.level)}
       x={panel.x}
       y={panel.y}
@@ -120,7 +120,7 @@ export function TitleView({ panel, end }: { panel: Panel; end: boolean }): React
   return (
     <g transform={`translate(${String(end ? panel.x + panel.width - 12 : panel.x + 12)} 0)`}>
       <text
-        className="nd-graph-title"
+        className="nd-graph-title nd"
         data-ground={ground(panel.level)}
         data-end={end || undefined}
         y={panel.y + 6}
@@ -146,8 +146,8 @@ interface EdgeViewProps {
 function Form({ name, shape }: { name: string; shape: Shape }): ReactElement {
   return (
     <g className={name}>
-      <path className="nd-graph-line" d={shape.line} />
-      {shape.arrows && <path className="nd-graph-arrow" data-head={shape.head} d={shape.arrows} />}
+      <path className="nd-graph-line nd" d={shape.line} />
+      {shape.arrows && <path className="nd-graph-arrow nd" data-head={shape.head} d={shape.arrows} />}
     </g>
   );
 }
@@ -182,14 +182,14 @@ export function LabelView({ text, line, places }: LabelViewProps): ReactElement 
             {/* The line must not show between two lines of the text, or above it. */}
             {(lines.length > 1 || line === 'thick') && (
               <rect
-                className="nd-graph-label-back"
+                className="nd-graph-label-back nd"
                 x={back / -2}
                 y={top}
                 width={back}
                 height={lines.length * lineHeight}
               />
             )}
-            <text className="nd-graph-label" y={top - 4}>
+            <text className="nd-graph-label nd" y={top - 4}>
               {lines.map((part, at) => (
                 // oxlint-disable-next-line react/no-array-index-key -- a line has no other name
                 <tspan key={at} x="0" dy={lineHeight}>
@@ -208,7 +208,7 @@ export function LabelView({ text, line, places }: LabelViewProps): ReactElement 
 export function EdgeView({ edge, shapes, selected = false }: EdgeViewProps): ReactElement {
   return (
     <g
-      className="nd-graph-edge"
+      className="nd-graph-edge nd"
       data-tone={toneOf(edge.tone)}
       data-open={edge.open || undefined}
       data-line={lineOf(edge.line)}

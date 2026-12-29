@@ -59,7 +59,7 @@ export const Toolbar = withRef(function Toolbar<Label extends string, Action ext
             aria-pressed={pressed}
             aria-label={icon ? name : undefined}
             title={icon ? name : undefined}
-            className={icon ? 'nd-button nd-icon-button' : 'nd-button'}
+            className={icon ? 'nd-button nd-icon-button nd' : 'nd-button nd'}
             data-variant={pressed ? 'primary' : 'quiet'}
           >
             {icon ?? name}

@@ -125,7 +125,7 @@ function Part({
     <svg
       {...rest}
       {...tone}
-      className="nd-meter-part"
+      className="nd-meter-part nd"
       aria-hidden="true"
       focusable="false"
       width={width === undefined ? undefined : percent(width)}
@@ -274,7 +274,7 @@ export const ShareMeter = withRef(function ShareMeter<
     'nd-share-meter',
     list.map((part) => `${part.label} ${part.valueText ?? String(part.value)}`).join(', '),
     <>
-      <span className="nd-share-track">
+      <span className="nd-share-track nd">
         {shares.map((share, at) => (
           <Part
             // oxlint-disable-next-line react/no-array-index-key -- a part is its place in the bar
@@ -286,9 +286,9 @@ export const ShareMeter = withRef(function ShareMeter<
         ))}
       </span>
       {place === undefined ? null : (
-        <span className="nd-meter-mark">
-          <svg className="nd-part" aria-hidden="true" focusable="false" width={percent(place)} />
-          <span className="nd-meter-pin" />
+        <span className="nd-meter-mark nd">
+          <svg className="nd-part nd" aria-hidden="true" focusable="false" width={percent(place)} />
+          <span className="nd-meter-pin nd" />
         </span>
       )}
     </>,
@@ -325,14 +325,14 @@ export const ForecastMeter = withRef(function ForecastMeter<Label extends string
     `${String(used)} of ${String(max)} used, forecast ${String(forecast)}` +
       (expected === undefined ? '' : `, expected by now ${String(expected)}`),
     <>
-      <span className="nd-forecast-track">
+      <span className="nd-forecast-track nd">
         <Part tone={paints} width={share(forecast)} data-forecast />
         <Part tone={paints} width={share(used)} data-used />
       </span>
       {expected === undefined ? null : (
-        <span className="nd-meter-mark">
-          <svg className="nd-part" aria-hidden="true" focusable="false" width={percent(share(expected))} />
-          <span className="nd-meter-pin" />
+        <span className="nd-meter-mark nd">
+          <svg className="nd-part nd" aria-hidden="true" focusable="false" width={percent(share(expected))} />
+          <span className="nd-meter-pin nd" />
         </span>
       )}
     </>,
@@ -433,10 +433,10 @@ export const MeterKey = withRef(function MeterKey(
     // oxlint-disable-next-line jsx-a11y/no-redundant-roles -- Safari says it only with a role if there are no points
     <ul {...rest} ref={ref} role="list" className={cx('nd-meter-key', className)}>
       {parts.map((part, at) => (
-        <li key={part.label} className="nd-meter-word">
-          <span className="nd-meter-part nd-meter-color" {...colorOf(part, at, tone)} />
+        <li key={part.label} className="nd-meter-word nd">
+          <span className="nd-meter-part nd-meter-color nd" {...colorOf(part, at, tone)} />
           {part.label}
-          {part.valueText === undefined ? null : <span className="nd-meter-value"> {part.valueText}</span>}
+          {part.valueText === undefined ? null : <span className="nd-meter-value nd"> {part.valueText}</span>}
         </li>
       ))}
     </ul>

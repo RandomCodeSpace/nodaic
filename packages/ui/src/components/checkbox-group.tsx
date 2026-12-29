@@ -89,8 +89,8 @@ export const CheckboxGroup = withRef(function CheckboxGroup<Value extends string
   );
   if (!label) return group;
   return (
-    <div className="nd-field">
-      <span id={id} className="nd-field-label">
+    <div className="nd-field nd">
+      <span id={id} className="nd-field-label nd">
         {label}
       </span>
       {group}

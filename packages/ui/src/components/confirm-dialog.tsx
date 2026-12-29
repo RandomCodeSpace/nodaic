@@ -107,7 +107,7 @@ export const ConfirmDialog = withRef(function ConfirmDialog<
     >
       {trigger ? <AlertDialog.Trigger ref={read} render={trigger} /> : null}
       <AlertDialog.Portal container={usePortalContainer()}>
-        <AlertDialog.Backdrop className="nd-backdrop" />
+        <AlertDialog.Backdrop className="nd-backdrop nd" />
         <AlertDialog.Popup
           dir={direction}
           {...rest}
@@ -117,9 +117,9 @@ export const ConfirmDialog = withRef(function ConfirmDialog<
           className={cx('nd-modal nd-dialog', className)}
           data-size="small"
         >
-          <AlertDialog.Title className="nd-modal-title">{title}</AlertDialog.Title>
+          <AlertDialog.Title className="nd-modal-title nd">{title}</AlertDialog.Title>
           {description ? (
-            <AlertDialog.Description className="nd-modal-description">{description}</AlertDialog.Description>
+            <AlertDialog.Description className="nd-modal-description nd">{description}</AlertDialog.Description>
           ) : null}
           <Answer
             key={opening.count}
@@ -185,13 +185,13 @@ function Answer({
     if (end === 'done') done();
   };
   return (
-    <div className="nd-modal-answer">
+    <div className="nd-modal-answer nd">
       {state === 'failed' ? (
-        <p role="alert" className="nd-modal-error">
+        <p role="alert" className="nd-modal-error nd">
           {errorText}
         </p>
       ) : null}
-      <div className="nd-modal-actions">
+      <div className="nd-modal-actions nd">
         <AlertDialog.Close render={<Button disabled={busy}>{cancelLabel}</Button>} />
         <Button variant={variant} busy={busy} onClick={() => void confirm()}>
           {confirmLabel}

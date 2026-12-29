@@ -37,7 +37,7 @@ export const ChartControls = withRef(function ChartControls(
       aria-label={rest['aria-label'] ?? words.controls}
       className={cx('nd-chart-controls', className)}
     >
-      <div className="nd-chart-buttons">
+      <div className="nd-chart-buttons nd">
         <IconButton size="small" label={words.zoomOut} disabled={!can || all} onClick={view.zoomOut}>
           <MinusIcon />
         </IconButton>
@@ -76,9 +76,9 @@ function AxisRange({ axis, range = full, store, words, many }: AxisRangeProps): 
   const last = labels ? labels.length - 1 : 100;
   const value: Range = [Math.round((range[0] / 100) * last), Math.round((range[1] / 100) * last)];
   return (
-    <div className="nd-chart-range">
+    <div className="nd-chart-range nd">
       {many ? (
-        <span className="nd-chart-axis" aria-hidden="true">
+        <span className="nd-chart-axis nd" aria-hidden="true">
           {name}
         </span>
       ) : null}
@@ -95,11 +95,11 @@ function AxisRange({ axis, range = full, store, words, many }: AxisRangeProps): 
           if (to > from) store.setRange(id, [(from / last) * 100, (to / last) * 100]);
         }}
       />
-      <span className="nd-chart-ends" aria-hidden="true">
-        <bdi className="nd-chart-end">
+      <span className="nd-chart-ends nd" aria-hidden="true">
+        <bdi className="nd-chart-end nd">
           {labels ? labels[value[0]] : (store.mover?.label(id, value[0]) ?? '')}
         </bdi>
-        <bdi className="nd-chart-end">
+        <bdi className="nd-chart-end nd">
           {labels ? labels[value[1]] : (store.mover?.label(id, value[1]) ?? '')}
         </bdi>
       </span>

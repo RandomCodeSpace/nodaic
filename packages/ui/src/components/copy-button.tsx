@@ -56,10 +56,10 @@ export const CopyButton = withRef(function CopyButton(
       >
         {result === 'copied' ? <CheckIcon /> : result === 'failed' ? <CloseIcon /> : <CopyIcon />}
       </IconButton>
-      <output className="nd-hidden">
+      <output className="nd-hidden nd">
         {said ? (
           // A new element, so that a screen reader says a second copy too.
-          <span key={count} className="nd-part">
+          <span key={count} className="nd-part nd">
             {said}
           </span>
         ) : null}

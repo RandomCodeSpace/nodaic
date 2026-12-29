@@ -69,7 +69,7 @@ export function GraphList({
   };
   return (
     <div
-      className="nd-hidden"
+      className="nd-hidden nd"
       // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a `fieldset` is for form controls
       role="group"
       aria-label={words.contents}

@@ -48,13 +48,13 @@ export const Group = withRef(function Group<Heading extends string>(
       className={cx('nd-group', className)}
       data-size={size}
     >
-      <div className="nd-group-head">
-        <div className="nd-group-name">
+      <div className="nd-group-head nd">
+        <div className="nd-group-name nd">
           {mark}
-          <Level id={id} className={size === 'large' ? 'nd-group-title' : 'nd-rail-title'}>
+          <Level id={id} className={size === 'large' ? 'nd-group-title nd' : 'nd-rail-title nd'}>
             {title}
           </Level>
-          {detail === undefined ? null : <span className="nd-group-detail">{detail}</span>}
+          {detail === undefined ? null : <span className="nd-group-detail nd">{detail}</span>}
         </div>
         {aside}
       </div>

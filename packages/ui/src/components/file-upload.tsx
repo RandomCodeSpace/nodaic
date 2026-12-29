@@ -110,15 +110,15 @@ export const FileUpload = withRef(function FileUpload(
 
   return (
     <div className={cx('nd-upload', className)}>
-      <div className="nd-drop" data-over={over || undefined}>
+      <div className="nd-drop nd" data-over={over || undefined}>
         <UploadIcon />
-        <span className="nd-button" data-size="small" aria-hidden="true">
+        <span className="nd-button nd" data-size="small" aria-hidden="true">
           {buttonText ?? words.selectFile}
         </span>
-        <span className="nd-drop-text">{children}</span>
+        <span className="nd-drop-text nd">{children}</span>
         {/* The input covers the area. Thus the browser does the press, the drop and the focus. */}
         <input
-          className="nd-part"
+          className="nd-part nd"
           {...rest}
           ref={joinedRef}
           {...useFieldControl(rest)}
@@ -147,7 +147,7 @@ export const FileUpload = withRef(function FileUpload(
         />
       </div>
       {files.length > 0 ? (
-        <ul className="nd-files">
+        <ul className="nd-files nd">
           {files.map((file) => (
             <FileItem key={fileKey(file)} file={file} state={fileState?.(file)}>
               <FrameButton
@@ -167,10 +167,10 @@ export const FileUpload = withRef(function FileUpload(
         </ul>
       ) : null}
       {refused.length > 0 ? (
-        <ul className="nd-refused" role="alert">
+        <ul className="nd-refused nd" role="alert">
           {refused.map(({ file, reason }) => (
-            <li className="nd-part" key={fileKey(file)}>
-              <strong className="nd-part">{file.name}</strong>{' '}
+            <li className="nd-part nd" key={fileKey(file)}>
+              <strong className="nd-part nd">{file.name}</strong>{' '}
               {refusedText ? refusedText(reason, file) : words.fileRefused[reason]}
             </li>
           ))}
@@ -198,17 +198,17 @@ function FileItem({
 }): ReactElement {
   const { progress, error, note } = state ?? {};
   return (
-    <li className="nd-file" data-bad={error ? true : undefined}>
+    <li className="nd-file nd" data-bad={error ? true : undefined}>
       <FileIcon />
-      <div className="nd-file-text">
-        <span className="nd-file-name">{file.name}</span>
-        <span className="nd-file-detail">
-          <bdi className="nd-part">{fileSize(file.size)}</bdi>
+      <div className="nd-file-text nd">
+        <span className="nd-file-name nd">{file.name}</span>
+        <span className="nd-file-detail nd">
+          <bdi className="nd-part nd">{fileSize(file.size)}</bdi>
           {note ? <> · {note}</> : null}
         </span>
         {progress === undefined || error ? null : <Progress label={file.name} value={progress} />}
         {error ? (
-          <span className="nd-field-error" role="alert">
+          <span className="nd-field-error nd" role="alert">
             {error}
           </span>
         ) : null}

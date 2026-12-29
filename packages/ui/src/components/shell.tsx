@@ -86,16 +86,16 @@ export const Shell = withRef(function Shell(
           ref={setDrawer}
           id={railId}
           popover="auto"
-          className="nd-shell-rail"
+          className="nd-shell-rail nd"
           aria-label={railLabel ?? words.navigation}
         >
           <PortalContext.Provider value={raised ? layer : null}>{rail}</PortalContext.Provider>
-          <div ref={setLayer} className="nd-shell-layer" />
+          <div ref={setLayer} className="nd-shell-layer nd" />
         </section>
       ) : null}
-      <main className="nd-shell-main">{children}</main>
+      <main className="nd-shell-main nd">{children}</main>
       {panel ? (
-        <aside className="nd-shell-panel" aria-label={panelLabel ?? words.details}>
+        <aside className="nd-shell-panel nd" aria-label={panelLabel ?? words.details}>
           {panel}
         </aside>
       ) : null}
@@ -147,7 +147,7 @@ export const Bar = withRef(function Bar(
   return (
     <header data-nd-look={useLook()} {...rest} ref={ref} className={cx('nd-bar', className)}>
       <RailButton />
-      {brand ? <div className="nd-bar-brand">{brand}</div> : null}
+      {brand ? <div className="nd-bar-brand nd">{brand}</div> : null}
       {children}
     </header>
   );
@@ -155,5 +155,5 @@ export const Bar = withRef(function Bar(
 
 /** Pushes what follows to the end of the line. */
 export function Spacer(): ReactElement {
-  return <span className="nd-spacer" />;
+  return <span className="nd-spacer nd" />;
 }
