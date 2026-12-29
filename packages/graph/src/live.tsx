@@ -282,11 +282,18 @@ function LiveGraph(props: LiveProps): ReactElement {
     follow(view);
     go(view, false);
   }, [engine, fit, picture, flow, follow, go]);
+  const latestReset = useRef(reset);
   useLayoutEffect(() => {
-    const observer = new ResizeObserver(reset);
+    latestReset.current = reset;
+  }, [reset]);
+  // It subscribes one time, together with the first render. React can run a later effect inside the callback of
+  // a different ResizeObserver. A new subscription there is too late for the frame, and the browser reports an
+  // error to the page.
+  useLayoutEffect(() => {
+    const observer = new ResizeObserver(() => latestReset.current());
     if (box.current) observer.observe(box.current);
     return () => observer.disconnect();
-  }, [reset]);
+  }, []);
 
   const selection = useRef({ selected, chosen });
   // New data, or the end of a drag. The positions of the application count.

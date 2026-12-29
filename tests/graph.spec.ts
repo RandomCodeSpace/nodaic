@@ -130,6 +130,36 @@ test('the canvas follows the scheme and the contrast mode of the system', async 
   await expect.poll(ink).not.toBe(dark);
 });
 
+test('several graphs start without an error of a ResizeObserver', async ({ page }) => {
+  // A busy computer runs the effects of React late. Then they can run in the callback of an observer.
+  await page.addInitScript(() => {
+    // oxlint-disable-next-line typescript/unbound-method -- it is called with its port below
+    const post = MessagePort.prototype.postMessage;
+    MessagePort.prototype.postMessage = function late(this: MessagePort, ...rest: [unknown]) {
+      setTimeout(() => post.apply(this, rest), Math.random() * 60);
+    };
+    const errors: string[] = [];
+    Object.assign(window, { errors });
+    window.addEventListener('error', (event) => errors.push(event.message));
+  });
+  await example(page, 'first');
+  // This graph has a new size in each frame, so its observers always run.
+  await page.locator('[data-example$="/first.tsx"] .nd-graph').evaluate((graph) => {
+    let count = 0;
+    const step = (): void => {
+      count++;
+      if (graph instanceof HTMLElement) graph.style.inlineSize = `calc(100% - ${String(count % 2)}px)`;
+      requestAnimationFrame(step);
+    };
+    step();
+  });
+  for (const stage of await page.locator('[data-example]').all()) {
+    await stage.evaluate((element) => element.scrollIntoView());
+    await expect(stage.locator('.nd-graph-live[data-ready]')).toBeAttached();
+  }
+  expect(await page.evaluate(() => Reflect.get(window, 'errors'))).toEqual([]);
+});
+
 test.describe('with two fingers', () => {
   test.use({ hasTouch: true });
   test.skip(({ browserName }) => browserName !== 'chromium', 'Only Chromium can send two touches.');
