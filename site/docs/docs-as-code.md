@@ -1,7 +1,7 @@
 ---
 title: Docs as code
 description: Write Markdown in the repository. Build a static site with search, diagrams and working React examples.
-order: 4
+order: 5
 ---
 
 ## Start the site

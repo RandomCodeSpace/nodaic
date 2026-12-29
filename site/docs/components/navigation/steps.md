@@ -22,7 +22,8 @@ Set the state of a step to `failed`.
 
 ## Name the list
 
-Give it `aria-label`. A screen reader says the state after each label, in English.
+Give it `aria-label`. A screen reader says the state after each label. You can
+[translate the states](../../languages.md).
 
 ## Properties
 

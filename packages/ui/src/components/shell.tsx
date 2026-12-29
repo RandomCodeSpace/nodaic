@@ -108,17 +108,15 @@ export const RailButton = withRef(function RailButton(
 export interface BarProps extends ComponentProps<'header'> {
   /** The name of the product and its icon. */
   brand?: ReactNode;
-  /** The name of the button that opens the navigation on a narrow screen. */
-  menuLabel?: string;
 }
 
 export const Bar = withRef(function Bar(
-  { brand, menuLabel, className, children, ...rest }: BarProps,
+  { brand, className, children, ...rest }: BarProps,
   ref: ForwardedRef<HTMLElement>,
 ): ReactElement {
   return (
     <header data-nd-look={useLook()} {...rest} ref={ref} className={cx('nd-bar', className)}>
-      <RailButton {...(menuLabel ? { label: menuLabel } : {})} />
+      <RailButton />
       {brand ? <div className="nd-bar-brand">{brand}</div> : null}
       {children}
     </header>

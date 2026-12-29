@@ -42,6 +42,4 @@ inputs also accept the attributes of an `input`.
 
 [SearchInputProps](../../../../packages/ui/src/components/input.tsx#SearchInputProps)
 
-[PasswordInputProps](../../../../packages/ui/src/components/password-input.tsx#PasswordInputProps)
-
 [InputGroupProps](../../../../packages/ui/src/components/input-group.tsx#InputGroupProps)

@@ -5,7 +5,7 @@ const team = ['Amara Diallo', 'Jon Bell', 'Priya Nair', 'Mateo Cruz', 'Lin Wei',
 
 export default function Team(): ReactElement {
   return (
-    <AvatarGroup label="Team" max={4} moreLabel="more people">
+    <AvatarGroup label="Team" max={4}>
       {team.map((name) => (
         <Avatar key={name} name={name} />
       ))}

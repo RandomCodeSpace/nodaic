@@ -64,12 +64,10 @@ export interface AvatarGroupProps extends ComponentProps<'div'> {
   max?: number;
   /** The size of all pictures of the group. */
   size?: AvatarSize;
-  /** The word after the number of the others, for a screen reader. */
-  moreLabel?: string;
 }
 
 export const AvatarGroup = withRef(function AvatarGroup(
-  { label, max, size, moreLabel, className, children, ...rest }: AvatarGroupProps,
+  { label, max, size, className, children, ...rest }: AvatarGroupProps,
   ref: ForwardedRef<HTMLDivElement>,
 ): ReactElement {
   const words = useWords();
@@ -91,7 +89,7 @@ export const AvatarGroup = withRef(function AvatarGroup(
         <span
           // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- it is a text, not a picture
           role="img"
-          aria-label={`${String(others)} ${moreLabel ?? words.more}`}
+          aria-label={`${String(others)} ${words.more}`}
           className="nd-avatar"
           data-size={size ?? 'm'}
         >

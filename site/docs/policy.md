@@ -1,7 +1,7 @@
 ---
 title: Content policy
 description: Serve the site with a strict Content Security Policy. Keep scripts, styles and fonts on your own server.
-order: 3
+order: 4
 ---
 
 ## Set the response header

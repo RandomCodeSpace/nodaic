@@ -48,7 +48,6 @@ export interface FileUploadProps extends Omit<
   buttonText?: ReactNode;
   /** Why the control did not take a file. */
   refusedText?: (reason: RefusedReason, file: File) => string;
-  removeLabel?: (file: File) => string;
 }
 
 /**
@@ -66,8 +65,7 @@ export const FileUpload = withRef(function FileUpload(
     fileState,
     children = 'or drop it here',
     buttonText,
-    refusedText = refusedInEnglish,
-    removeLabel = removeInEnglish,
+    refusedText,
     disabled,
     className,
     onChange,
@@ -148,7 +146,7 @@ export const FileUpload = withRef(function FileUpload(
           {files.map((file) => (
             <FileItem key={fileKey(file)} file={file} state={fileState?.(file)}>
               <FrameButton
-                label={removeLabel(file)}
+                label={words.remove(file.name)}
                 disabled={disabled}
                 onClick={() => {
                   setRefused([]);
@@ -167,7 +165,8 @@ export const FileUpload = withRef(function FileUpload(
         <ul className="nd-refused" role="alert">
           {refused.map(({ file, reason }) => (
             <li key={fileKey(file)}>
-              <strong>{file.name}</strong> {refusedText(reason, file)}
+              <strong>{file.name}</strong>{' '}
+              {refusedText ? refusedText(reason, file) : words.fileRefused[reason]}
             </li>
           ))}
         </ul>
@@ -182,18 +181,6 @@ interface Refused {
 }
 
 const none: readonly File[] = [];
-
-const inEnglish: Record<RefusedReason, string> = {
-  type: 'has a type that is not permitted.',
-  size: 'is too large.',
-  count: 'is one file too many.',
-};
-
-const removeInEnglish = (file: File): string => `Remove ${file.name}`;
-
-function refusedInEnglish(reason: RefusedReason): string {
-  return inEnglish[reason];
-}
 
 function FileItem({
   file,

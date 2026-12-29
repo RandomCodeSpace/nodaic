@@ -23,8 +23,8 @@ Set `open` and `onOpenChange`, and save the value.
 
 ## Name the banner
 
-`title` is also the name of the region. Without a title, give `aria-label`. Set `closeLabel` if the page is
-not in English. Add `role="alert"` for a message that a screen reader must say at once.
+`title` is also the name of the region. Without a title, give `aria-label`. Add
+`role="alert"` for a message that a screen reader must say at once.
 
 ## Properties
 
