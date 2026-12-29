@@ -21,16 +21,28 @@ import type { NativeProps } from './native-props.ts';
 
 const RailContext = createContext<string | null>(null);
 
-export interface ShellProps extends NativeProps<'div'> {
+interface ShellBase extends NativeProps<'div'> {
   /** The line at the top. Use `Bar`, or your own element with a `RailButton`. */
   bar?: ReactNode;
-  /** What is at the start of the page: the navigation. It is a drawer on a narrow screen. */
-  rail?: ReactNode;
-  railLabel?: string;
-  /** What is at the end of the page: the details. It goes below the content on a narrow screen. */
-  panel?: ReactNode;
-  panelLabel?: string;
 }
+
+type Rail =
+  | {
+      /** What is at the start of the page: the navigation. It is a drawer on a narrow screen. */
+      rail: ReactNode;
+      railLabel?: string;
+    }
+  | { rail?: never; railLabel?: never };
+
+type Panel =
+  | {
+      /** What is at the end of the page: the details. It goes below the content on a narrow screen. */
+      panel: ReactNode;
+      panelLabel?: string;
+    }
+  | { panel?: never; panelLabel?: never };
+
+export type ShellProps = ShellBase & Rail & Panel;
 
 /** The frame of an application. It fills the window, and each part scrolls by itself. */
 export const Shell = withRef(function Shell(

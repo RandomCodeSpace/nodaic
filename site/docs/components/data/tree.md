@@ -16,7 +16,8 @@ Give `children` a function that returns a promise.
 
 ## Select more than one item
 
-Set `multiple`. Keep the selection with `value` and `onValueChange`.
+Set `multiple`. Keep the selection with `value` and `onValueChange`. Only the values of your
+`options` compile.
 
 [Files to restore](../../../examples/tree/multiple.tsx)
 

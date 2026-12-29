@@ -1,12 +1,13 @@
 import type { ForwardedRef, ReactElement } from 'react';
+import type { Name } from './closed-types.ts';
 import { cx } from './cx.ts';
-import type { Tone } from './tone.ts';
+import { toneOf, type Tone } from './tone.ts';
 import { withRef } from './with-ref.ts';
 import type { NativeProps } from './native-props.ts';
 
-export interface ProgressCircleProps extends Omit<NativeProps<'div'>, 'role'> {
+export interface ProgressCircleProps<Label extends string = string> extends Omit<NativeProps<'div'>, 'role'> {
   /** What makes progress, for a screen reader. */
-  label: string;
+  label: Name<Label>;
   /** Leave it out while the end is not known. */
   value?: number;
   max?: number;
@@ -17,7 +18,7 @@ export interface ProgressCircleProps extends Omit<NativeProps<'div'>, 'role'> {
 }
 
 /** How much of a task is done, as a ring. Its children are a short text in the middle. */
-export const ProgressCircle = withRef(function ProgressCircle(
+export const ProgressCircle = withRef(function ProgressCircle<Label extends string>(
   {
     label,
     value,
@@ -28,7 +29,7 @@ export const ProgressCircle = withRef(function ProgressCircle(
     className,
     children,
     ...rest
-  }: ProgressCircleProps,
+  }: ProgressCircleProps<Label>,
   ref: ForwardedRef<HTMLDivElement>,
 ): ReactElement {
   const now = value === undefined ? undefined : Math.min(max, Math.max(0, value));
@@ -45,12 +46,12 @@ export const ProgressCircle = withRef(function ProgressCircle(
       aria-valuenow={now}
       aria-valuetext={valueText}
       className={cx('nd-progress-circle', className)}
-      data-tone={tone}
+      data-tone={toneOf(tone, 'info')}
       data-size={size}
       data-endless={now === undefined || undefined}
     >
       {/* This radius gives a circle of 100 units, so the part is also the length of the line. */}
-      <svg aria-hidden="true" focusable="false" viewBox="0 0 38 38">
+      <svg className="nd-part" aria-hidden="true" focusable="false" viewBox="0 0 38 38">
         <circle cx="19" cy="19" r="15.9155" />
         {part > 0 ? (
           <circle

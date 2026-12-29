@@ -1,8 +1,9 @@
 'use client';
 
 import { useId, useRef, type ForwardedRef, type ReactElement, type ReactNode } from 'react';
+import type { Valued } from './closed-types.ts';
 import { cx } from './cx.ts';
-import { ChoiceGroup, type ChoiceGroupProps, type ChoiceOption } from './radio-group.tsx';
+import { ChoiceGroup, type ChoiceGroupBase, type ChoiceOption } from './radio-group.tsx';
 import { useFieldGroup } from './use-field-group.ts';
 import { useFormValue } from './use-form-value.ts';
 import { withRef } from './with-ref.ts';
@@ -17,19 +18,15 @@ interface CardOptions<Value extends string> {
   options: readonly CardOption<Value>[];
 }
 
-type OneCard<Value extends string> = Omit<ChoiceGroupProps<Value>, 'options'> &
-  CardOptions<Value> & { multiple?: false };
+type OneCard<Value extends string> = Omit<ChoiceGroupBase<Value>, 'options'> &
+  CardOptions<Value> &
+  Valued<NoInfer<Value>> & { multiple?: false };
 
-type ManyCards<Value extends string> = Omit<
-  ChoiceGroupProps<Value>,
-  'options' | 'value' | 'defaultValue' | 'onValueChange'
-> &
-  CardOptions<Value> & {
+type ManyCards<Value extends string> = Omit<ChoiceGroupBase<Value>, 'options'> &
+  CardOptions<Value> &
+  Valued<readonly NoInfer<Value>[]> & {
     /** The user can select more than one card. Then the value is an array. */
     multiple: true;
-    value?: readonly NoInfer<Value>[];
-    defaultValue?: readonly NoInfer<Value>[];
-    onValueChange?: (value: readonly Value[]) => void;
   };
 
 export type ChoiceCardsProps<Value extends string = string> = OneCard<Value> | ManyCards<Value>;

@@ -9,21 +9,29 @@ import {
   type ForwardedRef,
   type ReactElement,
 } from 'react';
+import type { Name, Valued } from './closed-types.ts';
 import { cx } from './cx.ts';
 import { withRef } from './with-ref.ts';
 import { useWords } from './words.tsx';
 import type { NativeProps } from './native-props.ts';
 
-export interface CarouselProps extends Omit<NativeProps<'section'>, 'defaultValue'> {
+interface CarouselBase<Label extends string = string> extends Omit<NativeProps<'section'>, 'defaultValue'> {
   /** The name of the carousel, for a screen reader. */
-  label: string;
-  /** Slide numbers start at zero. */
-  value?: number;
-  defaultValue?: number;
-  onValueChange?: (slide: number) => void;
+  label: Name<Label>;
 }
-export const Carousel = withRef(function Carousel(
-  { label, value, defaultValue = 0, onValueChange, className, children, onKeyDown, ...rest }: CarouselProps,
+
+export type CarouselProps<Label extends string = string> = CarouselBase<Label> & Valued<number>;
+export const Carousel = withRef(function Carousel<Label extends string>(
+  {
+    label,
+    value,
+    defaultValue = 0,
+    onValueChange,
+    className,
+    children,
+    onKeyDown,
+    ...rest
+  }: CarouselProps<Label>,
   ref: ForwardedRef<HTMLElement>,
 ): ReactElement {
   const words = useWords();

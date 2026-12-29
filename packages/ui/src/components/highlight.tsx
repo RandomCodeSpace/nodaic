@@ -24,7 +24,13 @@ export const Highlight = withRef(function Highlight(
   return (
     <span {...rest} ref={ref} className={cx('nd-highlight', className)}>
       {parts.map((part, index) =>
-        index % 2 === 0 ? part : <mark key={`${String(index)}-${part}`}>{part}</mark>,
+        index % 2 === 0 ? (
+          part
+        ) : (
+          <mark className="nd-part" key={`${String(index)}-${part}`}>
+            {part}
+          </mark>
+        ),
       )}
     </span>
   );

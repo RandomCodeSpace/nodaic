@@ -47,6 +47,8 @@ export const closed: Plugin = {
   },
 };
 
+/** For the build. Its first step removes the line with the order of the layers, so a file with `guard` gets a new one. */
 export function closeCss(css: string, from: string): string {
-  return postcss([closed]).process(css, { from, map: false }).css;
+  const result = postcss([closed]).process(css, { from, map: false }).css;
+  return css.includes('@layer nodaic.guard') ? `@layer ${order};\n${result}` : result;
 }

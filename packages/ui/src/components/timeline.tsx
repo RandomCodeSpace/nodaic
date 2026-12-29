@@ -1,6 +1,7 @@
 import type { ForwardedRef, ReactElement, ReactNode } from 'react';
+import type { Title } from './closed-types.ts';
 import { cx } from './cx.ts';
-import type { Tone } from './tone.ts';
+import { toneOf, type Tone } from './tone.ts';
 import { withRef } from './with-ref.ts';
 import type { NativeProps } from './native-props.ts';
 
@@ -12,23 +13,26 @@ export const Timeline = withRef(function Timeline(
   return <ol {...rest} ref={ref} className={cx('nd-timeline', className)} />;
 });
 
-export interface TimelineItemProps extends Omit<NativeProps<'li'>, 'title'> {
-  title: ReactNode;
+export interface TimelineItemProps<Heading extends ReactNode = ReactNode> extends Omit<
+  NativeProps<'li'>,
+  'title'
+> {
+  title: Title<Heading>;
   /** When it was, for example a `time` element. */
   time?: ReactNode;
   /** The color of the stop. Say the state in the text too. */
   tone?: Tone;
 }
 
-export const TimelineItem = withRef(function TimelineItem(
-  { title, time, tone = 'neutral', className, children, ...rest }: TimelineItemProps,
+export const TimelineItem = withRef(function TimelineItem<Heading extends ReactNode>(
+  { title, time, tone = 'neutral', className, children, ...rest }: TimelineItemProps<Heading>,
   ref: ForwardedRef<HTMLLIElement>,
 ): ReactElement {
   return (
     <li {...rest} ref={ref} className={cx('nd-timeline-item', className)}>
       <span
         className="nd-timeline-stop"
-        data-tone={tone === 'neutral' ? undefined : tone}
+        data-tone={toneOf(tone, 'neutral') === 'neutral' ? undefined : tone}
         aria-hidden="true"
       />
       <div className="nd-timeline-title">{title}</div>

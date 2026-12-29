@@ -16,14 +16,17 @@ export interface Command {
   /** Runs when the user selects the command, after the palette closes. */
   run: () => void;
 }
-export interface CommandPaletteProps extends LaunchProps {
+interface CommandOptions {
   /** The commands, or a promise of them. */
   options: readonly Command[] | Promise<readonly Command[]>;
   /** Press Control or Command with this key. Set false to turn it off. */
   shortcut?: string | false;
 }
-export const CommandPalette = withRef(function CommandPalette(
-  { options, shortcut = 'k', open, defaultOpen = false, onOpenChange, ...rest }: CommandPaletteProps,
+
+export type CommandPaletteProps<Label extends string = string> = LaunchProps<Label> & CommandOptions;
+
+export const CommandPalette = withRef(function CommandPalette<Label extends string>(
+  { options, shortcut = 'k', open, defaultOpen = false, onOpenChange, ...rest }: CommandPaletteProps<Label>,
   ref: ForwardedRef<HTMLButtonElement>,
 ): ReactElement {
   const words = useWords();
@@ -160,14 +163,14 @@ export const CommandPalette = withRef(function CommandPalette(
                   onClick={() => run(item)}
                 >
                   {item.label}
-                  {item.shortcut ? <kbd>{item.shortcut}</kbd> : null}
+                  {item.shortcut ? <kbd className="nd-part">{item.shortcut}</kbd> : null}
                 </Autocomplete.Item>
               ))}
             </Autocomplete.Group>
           ))}
         </Autocomplete.List>
         {groups.size === 0 ? (
-          <output>
+          <output className="nd-part">
             {loaded === undefined
               ? words.commandsLoading
               : loaded === null

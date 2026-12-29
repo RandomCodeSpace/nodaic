@@ -185,7 +185,7 @@ export interface LongProps { value: Long }
   const card = join(root, 'components/card.tsx');
   expect(properties(card, 'CardProps')).toEqual([
     { name: 'label (required)', type: 'string', initial: '', comment: 'Say what it is.' },
-    { name: 'many', type: 'false | true', initial: '', comment: '' },
+    { name: 'many', type: 'boolean', initial: '', comment: '' },
     { name: 'value', type: 'string | readonly string[]', initial: '', comment: '' },
   ]);
   expect(properties(card, 'LooseProps')[0]?.name).toBe('label');
@@ -320,8 +320,8 @@ test('expands local and imported union members beside undefined', () => {
     export interface Props { tone?: Tone | undefined; size: undefined | Size }`,
   );
   expect(properties(join(root, 'components/props.ts'), 'Props').map((p) => p.type)).toEqual([
-    "'red' | 'blue' | undefined",
-    "undefined | 'big' | 'small'",
+    "'red' | 'blue'",
+    "'big' | 'small'",
   ]);
 });
 

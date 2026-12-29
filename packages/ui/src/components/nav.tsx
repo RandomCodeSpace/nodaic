@@ -1,30 +1,31 @@
 'use client';
 
 import { useId, type ForwardedRef, type ReactElement, type ReactNode } from 'react';
+import type { Name } from './closed-types.ts';
 import { cx } from './cx.ts';
 import { withRef } from './with-ref.ts';
 import type { NativeProps } from './native-props.ts';
 
-export interface NavProps extends NativeProps<'nav'> {
-  'aria-label': string;
+export interface NavProps<Label extends string = string> extends Omit<NativeProps<'nav'>, 'aria-label'> {
+  'aria-label': Name<Label>;
 }
 
 /** Links to the main pages, in the bar. Set `aria-current="page"` on the link of this page. */
-export const NavTabs = withRef(function NavTabs(
-  { className, ...rest }: NavProps,
+export const NavTabs = withRef(function NavTabs<Label extends string>(
+  { className, ...rest }: NavProps<Label>,
   ref: ForwardedRef<HTMLElement>,
 ): ReactElement {
   return <nav {...rest} ref={ref} className={cx('nd-nav-tabs', className)} />;
 });
 
-export interface NavListProps extends NativeProps<'nav'> {
+export interface NavListProps<Heading extends string = string> extends NativeProps<'nav'> {
   /** The title above the list. It is also the name of the list. */
-  title: string;
+  title: Name<Heading>;
 }
 
 /** A list of links in the rail. */
-export const NavList = withRef(function NavList(
-  { title, className, children, ...rest }: NavListProps,
+export const NavList = withRef(function NavList<Heading extends string>(
+  { title, className, children, ...rest }: NavListProps<Heading>,
   ref: ForwardedRef<HTMLElement>,
 ): ReactElement {
   const id = useId();
@@ -33,7 +34,7 @@ export const NavList = withRef(function NavList(
       <h2 id={id} className="nd-rail-title">
         {title}
       </h2>
-      <ul>{children}</ul>
+      <ul className="nd-part">{children}</ul>
     </nav>
   );
 });
@@ -52,7 +53,7 @@ export const NavItem = withRef(function NavItem(
   ref: ForwardedRef<HTMLAnchorElement>,
 ): ReactElement {
   return (
-    <li>
+    <li className="nd-part">
       <a
         {...rest}
         ref={ref}

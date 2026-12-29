@@ -36,6 +36,25 @@ Nothing else is necessary: no provider and no setup.
 
 [A form](../examples/form.tsx)
 
+## Let TypeScript help
+
+A value that does not exist does not compile. The same is true for two properties that make no sense together, and
+for an empty name for a screen reader. Keep a value in your application with two properties, for example `value`
+and `onValueChange`, or `open` and `onOpenChange`. Or let the component keep it, with `defaultValue`.
+
+The value has the type of your `options`. For a state in your application, write this type.
+
+```tsx
+const sizes = [
+  { value: 's', label: 'Small' },
+  { value: 'l', label: 'Large' },
+] as const;
+
+type Size = (typeof sizes)[number]['value'];
+
+const [size, setSize] = useState<Size>('s');
+```
+
 ## Change the layout
 
 The design of each component is fixed: its colors, letters, borders, shadows and inner space. So your

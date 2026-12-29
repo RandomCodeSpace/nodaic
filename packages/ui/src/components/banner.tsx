@@ -1,23 +1,22 @@
 'use client';
 
 import { useState, type ForwardedRef, type ReactElement, type ReactNode } from 'react';
+import type { Openable } from './closed-types.ts';
 import { cx } from './cx.ts';
 import { CloseIcon } from './icons.tsx';
-import type { Tone } from './tone.ts';
+import { toneOf, type Tone } from './tone.ts';
 import { withRef } from './with-ref.ts';
 import { useWords } from './words.tsx';
 import type { NativeProps } from './native-props.ts';
 
-export interface BannerProps extends Omit<NativeProps<'section'>, 'title'> {
+interface BannerBase extends Omit<NativeProps<'section'>, 'title'> {
   tone?: Tone;
   title?: string;
   /** Buttons or links after the message. */
   actions?: ReactNode;
-  open?: boolean;
-  defaultOpen?: boolean;
-  /** The user closed the message. */
-  onOpenChange?: (open: boolean) => void;
 }
+
+export type BannerProps = BannerBase & Openable;
 
 /**
  * A message for the complete page, at its top. The user can close it. For news that a screen reader
@@ -50,10 +49,10 @@ export const Banner = withRef(function Banner(
       {...rest}
       ref={ref}
       className={cx('nd-banner', className)}
-      data-tone={tone}
+      data-tone={toneOf(tone, 'info')}
     >
       <div className="nd-banner-text">
-        {title ? <strong>{title}</strong> : null}
+        {title ? <strong className="nd-part">{title}</strong> : null}
         {title ? ' ' : null}
         {children}
       </div>

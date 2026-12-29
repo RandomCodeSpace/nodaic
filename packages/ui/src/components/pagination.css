@@ -15,6 +15,7 @@
   .nd-page {
     min-inline-size: var(--nd-control);
     padding-inline: 0.5rem;
+    font-variant-numeric: tabular-nums;
   }
   .nd-page:disabled {
     color: var(--nd-dim);

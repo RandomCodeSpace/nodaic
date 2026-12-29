@@ -56,13 +56,18 @@ const values = [
   'cursor',
 ];
 
+/** A part of a sentence takes the color and the size from the text around it. So it must be in a text of Nodaic. */
+const inText = '.nd-link, .nd-code, .nd-kbd, .nd-highlight, .nd-text, .nd-icon';
+
 /** The design of all elements that belong to a component. */
 function design(root: Element): Map<Element, string[]> {
   const result = new Map<Element, string[]>();
   for (const element of root.querySelectorAll('*')) {
     if (!element.closest('[class^="nd-"], [class*=" nd-"]')) continue;
-    // Content of the application, for example in a node of a graph. Its design is free.
-    if (element.parentElement?.closest('[data-own]')) continue;
+    // What the application gives has the design of the application, for example in a node of a graph. A hidden text has
+    // no design.
+    if (element.closest('[data-own-content], .nd-hidden') || element.parentElement?.closest('[data-own]'))
+      continue;
     const style = getComputedStyle(element);
     result.set(
       element,
@@ -94,7 +99,15 @@ export function testClosed(
     test.each(Object.keys(attacks))('CSS cannot change the design: %s', async (attack) => {
       const faults = new Map<string, Set<string>>();
       for (const part of Object.values(parts)) {
-        const screen = await render(<div className="attack-place">{part}</div>);
+        let screen = await render(<div className="attack-place">{part}</div>);
+        if (screen.container.firstElementChild?.firstElementChild?.matches(inText)) {
+          await screen.unmount();
+          screen = await render(
+            <div className="attack-place">
+              <div className="nd-card">{part}</div>
+            </div>,
+          );
+        }
         await ready(screen.container);
         const before = design(screen.container);
         const sheet = document.createElement('style');

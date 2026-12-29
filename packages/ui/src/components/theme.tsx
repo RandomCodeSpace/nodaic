@@ -77,7 +77,7 @@ export const Theme = withRef(function Theme(
       <ThemeContext.Provider value={theme}>
         <PortalContext.Provider value={null}>{children}</PortalContext.Provider>
       </ThemeContext.Provider>
-      <div ref={start} />
+      <div className="nd-part" ref={start} />
     </div>
   );
 });

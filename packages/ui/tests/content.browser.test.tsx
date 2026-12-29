@@ -95,7 +95,11 @@ describe('Banner', () => {
   });
 
   test('stays open while the application says so', async () => {
-    const screen = await render(<Banner open>Sunday</Banner>);
+    const screen = await render(
+      <Banner open onOpenChange={() => {}}>
+        Sunday
+      </Banner>,
+    );
     await screen.getByRole('button', { name: 'Close' }).click();
     await expect.element(screen.getByText('Sunday')).toBeVisible();
   });
@@ -114,7 +118,11 @@ describe('ToggleButton', () => {
   });
 
   test('shows the state of the application', async () => {
-    const screen = await render(<ToggleButton pressed={false}>Bold</ToggleButton>);
+    const screen = await render(
+      <ToggleButton pressed={false} onPressedChange={() => {}}>
+        Bold
+      </ToggleButton>,
+    );
     const button = screen.getByRole('button', { name: 'Bold' });
     await button.click();
     await expect.element(button).toHaveAttribute('aria-pressed', 'false');

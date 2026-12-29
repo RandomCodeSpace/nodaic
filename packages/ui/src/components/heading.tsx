@@ -1,5 +1,6 @@
 import type { ForwardedRef, ReactElement } from 'react';
 import { cx } from './cx.ts';
+import { oneOf } from './one-of.ts';
 import { withRef } from './with-ref.ts';
 import type { NativeProps } from './native-props.ts';
 
@@ -16,8 +17,14 @@ export const Heading = withRef(function Heading(
   { level = 2, size, className, ...rest }: HeadingProps,
   ref: ForwardedRef<HTMLHeadingElement>,
 ): ReactElement {
-  const Level = `h${level}` as const;
+  const place = oneOf<keyof typeof sizes>(level, [1, 2, 3, 4, 5, 6], 2);
+  const Level = `h${place}` as const;
   return (
-    <Level {...rest} ref={ref} className={cx('nd-heading', className)} data-size={size ?? sizes[level]} />
+    <Level
+      {...rest}
+      ref={ref}
+      className={cx('nd-heading', className)}
+      data-size={oneOf(size, ['s', 'm', 'l', 'xl', '2xl'], sizes[place])}
+    />
   );
 });
