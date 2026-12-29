@@ -40,7 +40,7 @@ export const Thoughts = withRef(function Thoughts(
       {...rest}
       ref={ref}
       aria-label={label ?? words.steps}
-      className={cx('nd-chat nd-thoughts', className)}
+      className={cx('nd-thoughts nd-chat', className)}
     >
       {steps.map(({ state: given, ...step }) => {
         // A state that does not exist, from JavaScript, is a step that waits.

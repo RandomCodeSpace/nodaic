@@ -96,7 +96,7 @@ export const Conversation = withRef(function Conversation(
   );
 
   return (
-    <div {...rest} ref={ref} className={cx('nd-chat nd-conversation', className)}>
+    <div {...rest} ref={ref} className={cx('nd-conversation nd-chat', className)}>
       <section
         ref={view}
         className="nd-conversation-view"

@@ -25,7 +25,7 @@ export function DrawingFigure({
 }: DrawingFigureProps): ReactElement {
   const { kind, width, height, content, hasLinks, description } = drawing;
   return (
-    <figure {...rest} ref={figure} className={cx('nd-diagram nd-graph-picture nd-mermaid', className)}>
+    <figure {...rest} ref={figure} className={cx('nd-graph-picture nd-mermaid nd-diagram', className)}>
       <div className="nd-graph-paper" {...scrollable(width, label)}>
         <svg
           className="nd-graph-space"

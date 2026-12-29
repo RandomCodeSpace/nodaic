@@ -157,3 +157,35 @@
     }
   }
 }
+
+/* The application writes the text. */
+@layer nodaic.guard {
+  .nd-prose
+    :is(
+      h1,
+      h2,
+      h3,
+      h4,
+      h5,
+      h6,
+      p,
+      a,
+      ul,
+      ol,
+      li,
+      dl,
+      dt,
+      dd,
+      blockquote,
+      pre,
+      code,
+      kbd,
+      samp,
+      strong,
+      em,
+      mark
+    ),
+  .nd-prose :is(table, thead, tbody, tr, th, td, figure, figcaption, img, hr) {
+    all: revert;
+  }
+}

@@ -132,7 +132,7 @@ export const ConversationList = withRef(function ConversationList<
       {...rest}
       ref={ref}
       aria-label={label ?? words.conversations}
-      className={cx('nd-chat nd-chats', className)}
+      className={cx('nd-chats nd-chat', className)}
     >
       {sections.map((section, index) => {
         // A group can come back later in the list, so its place is in the id.

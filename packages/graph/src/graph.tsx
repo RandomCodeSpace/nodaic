@@ -184,7 +184,7 @@ export const Graph = withRef(function Graph<
     <div
       {...rest}
       ref={ref}
-      className={cx('nd-diagram nd-graph', className)}
+      className={cx('nd-graph nd-diagram', className)}
       data-controls={controls || undefined}
     >
       {!ready && !isLarge && (

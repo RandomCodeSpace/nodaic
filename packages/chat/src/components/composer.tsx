@@ -171,7 +171,7 @@ export const Composer = withRef(function Composer(
     <form
       {...rest}
       ref={ref}
-      className={cx('nd-chat nd-composer', className)}
+      className={cx('nd-composer nd-chat', className)}
       data-drop={drop || undefined}
       data-invalid={tooLong || undefined}
       onSubmit={submit}

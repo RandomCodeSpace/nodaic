@@ -58,3 +58,10 @@
     user-select: none;
   }
 }
+
+/* A long code has very many of these, so they have no class. */
+@layer nodaic.guard {
+  .nd-code-line > span {
+    all: revert;
+  }
+}

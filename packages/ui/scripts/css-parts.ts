@@ -3,7 +3,7 @@
 import { existsSync, globSync, readFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { parseSync } from 'oxc-parser';
-import postcss from 'postcss';
+import { parse } from 'postcss';
 
 const source = join(import.meta.dirname, '../src');
 const folder = join(source, 'components');
@@ -44,7 +44,7 @@ function readModule(file: string): Module {
     if (!from.startsWith('./') || (used.length === 0 && entries.length > 0)) continue;
     imports.set(
       from.slice(2),
-      used.some(({ importName }) => importName.kind !== 'Name' || isComponent(importName.name ?? '')),
+      used.some(({ importName: { name } }) => name === null || isComponent(name)),
     );
   }
   const classes = new Set<string>();
@@ -58,15 +58,16 @@ function readModule(file: string): Module {
   return { classes, tone: text.includes('data-tone'), imports };
 }
 
+function add(to: Map<string, Set<string>>, key: string, file: string): void {
+  to.set(key, (to.get(key) ?? new Set()).add(file));
+}
+
 /** The file with the rules of each class. A different file can also name the class, for example in a selector. */
-function findOwners(files: readonly string[]): Map<string, string> {
+function findOwners(sheets: readonly string[]): Map<string, string> {
   const named = new Map<string, Set<string>>();
   const own = new Map<string, Set<string>>();
-  const add = (to: Map<string, Set<string>>, key: string, file: string): void => {
-    to.set(key, (to.get(key) ?? new Set()).add(file));
-  };
-  for (const file of files)
-    postcss.parse(readFileSync(join(folder, `${file}.css`), 'utf8')).walkRules((rule) => {
+  for (const file of sheets)
+    parse(readFileSync(join(folder, `${file}.css`), 'utf8')).walkRules((rule) => {
       for (const [, name = ''] of rule.selector.matchAll(/\.(nd-[\w-]+)/g)) add(named, name, file);
       if (rule.parent?.type === 'atrule')
         for (const selector of rule.selectors)
@@ -83,14 +84,14 @@ function findOwners(files: readonly string[]): Map<string, string> {
   return owners;
 }
 
+const link = (names: readonly string[]): string => names.map((name) => `@import './${name}.css';`).join('\n');
+
 /**
  * The files in `css`, with their names. Each file names what it needs with `@import`, and a build tool takes a file that
  * more files need only one time. A component of a family also has a file with its own name.
  */
 export function cssFiles(compile: (file: string, classes: readonly string[]) => string): Map<string, string> {
   const styles = join(source, 'styles');
-  const link = (names: readonly string[]): string =>
-    names.map((name) => `@import './${name}.css';`).join('\n');
   const files = new Map([
     ['base.css', compile(join(styles, 'base.css'), ['nd-part'])],
     ['page.css', compile(join(styles, 'page.css'), [])],

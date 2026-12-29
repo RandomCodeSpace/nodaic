@@ -1,7 +1,7 @@
 import { globSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseSync } from 'oxc-parser';
-import postcss from 'postcss';
+import { parse } from 'postcss';
 import { describe, expect, test } from 'vitest';
 import { compileCss } from '../../../scripts/build-css.ts';
 import { classesOf } from '../../../scripts/closed-css.ts';
@@ -39,6 +39,9 @@ const complete = Object.fromEntries(
   ].map((file) => [file, compileCss(join(packages, file))]),
 );
 const files = cssFiles(compileCss);
+
+const names = (css: string): string[] =>
+  [...css.matchAll(/@keyframes ([\w-]+)/g)].map(([, name = '']) => name);
 
 test('each selector has a key, or a reason', () => {
   const found = new Set([...Object.values(complete), ...files.values()].flatMap(keyless));
@@ -95,7 +98,7 @@ test.each(['ui', 'chat', 'table', 'dates', 'graph'])(
     const read = (pattern: string): string[] =>
       globSync(pattern, { cwd: folder }).map((file) => readFileSync(join(folder, file), 'utf8'));
     const css = name === 'ui' ? '' : complete['ui/src/styles/index.css'];
-    const styled = new Set(classesOf(postcss.parse(`${css ?? ''}${read('**/*.css').join('\n')}`)));
+    const styled = new Set(classesOf(parse(`${css ?? ''}${read('**/*.css').join('\n')}`)));
     const missing = new Set<string>();
     const walk = (node: unknown): void => {
       if (typeof node !== 'object' || node === null) return;
@@ -132,8 +135,6 @@ describe('the files for each component', () => {
   });
 
   test('a file or what it names has each movement that it uses', () => {
-    const names = (css: string): string[] =>
-      [...css.matchAll(/@keyframes ([\w-]+)/g)].map(([, name = '']) => name);
     const base = names(files.get('base.css') ?? '');
     const all = names(complete['ui/src/styles/index.css'] ?? '');
     const missing = [...files].flatMap(([file, css]) => {
@@ -147,7 +148,7 @@ describe('the files for each component', () => {
 
   test('the base has no rule for the page', () => {
     const selectors: string[] = [];
-    postcss.parse(files.get('base.css') ?? '').walkRules((rule) => {
+    parse(files.get('base.css') ?? '').walkRules((rule) => {
       if (!rule.selector.includes('nd-') && rule.selector !== 'to') selectors.push(...rule.selectors);
     });
     expect(new Set(selectors)).toEqual(new Set([':root', ':where(:root)']));

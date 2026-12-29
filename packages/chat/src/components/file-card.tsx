@@ -51,7 +51,7 @@ export const FileCard = withRef(function FileCard(
     <div
       {...rest}
       ref={ref}
-      className={cx('nd-chat nd-file', className)}
+      className={cx('nd-file nd-chat', className)}
       data-tone={error ? 'danger' : undefined}
     >
       <span className="nd-file-kind" aria-hidden={preview ? undefined : true}>

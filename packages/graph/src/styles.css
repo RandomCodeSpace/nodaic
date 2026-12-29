@@ -852,6 +852,7 @@
     letter-spacing: revert;
     word-spacing: revert;
     line-height: revert;
+    list-style: revert;
     padding: revert;
     text-decoration: revert;
     text-indent: revert;

@@ -1,7 +1,7 @@
 // Gives each selector a key. A browser finds the rules for an element by the class, the id, the attribute or the element
 // name in the last part of a selector. A last part such as `:is(.a, .b)` or `*` has none of them, so the browser tries
 // that rule on each element of the page, also on a page without a part of Nodaic.
-import postcss, { type Rule } from 'postcss';
+import { parse, type Rule } from 'postcss';
 import parser, { type Node, type Pseudo, type Selector } from 'postcss-selector-parser';
 
 /** Browsers have a list of their own for these. */
@@ -54,23 +54,20 @@ function weightOf(selector: Selector): Weight {
 
 /** The same selector with one part of the choice. Without `:is()` around it, if that means the same. */
 function withPart(selector: Selector, choice: Pseudo, part: Selector): Selector {
-  const nodes = [...selector.nodes];
+  const { nodes } = selector;
   const at = nodes.indexOf(choice);
   const start = nodes.length - lastPart(selector).length;
   const simple = part.nodes.every((node) => node.type !== 'combinator');
   const named = part.nodes[0]?.type === 'tag';
-  const copy = selector.clone({}) as Selector;
-  const clones = part.nodes.map((node) => node.clone({}) as Node);
+  const text = nodes.map(String);
   if (choice.value === ':is' && (simple ? !named || nodes[start]?.type !== 'tag' : start === 0)) {
-    copy.nodes.splice(at, 1);
+    text[at] = '';
     // An element name must be the first in its part.
-    copy.nodes.splice(simple && !named ? at : start, 0, ...(clones as Selector['nodes']));
+    text.splice(simple && !named ? at : start, 0, String(part).trim());
   } else {
-    const single = choice.clone({}) as Pseudo;
-    single.nodes = [part.clone({}) as Selector];
-    copy.nodes[at] = single;
+    text[at] = `${choice.value}(${String(part).trim()})`;
   }
-  return parser().astSync(String(copy)).first;
+  return parser().astSync(text.join('')).first;
 }
 
 function split(selector: Selector): Selector[] {
@@ -91,7 +88,7 @@ function split(selector: Selector): Selector[] {
 }
 
 function eachRule(css: string, action: (rule: Rule, selectors: Selector[]) => void): string {
-  const root = postcss.parse(css);
+  const root = parse(css);
   root.walkRules((rule) => {
     const { parent } = rule;
     if (parent?.type === 'atrule' && 'name' in parent && parent.name.endsWith('keyframes')) return;

@@ -2,7 +2,7 @@
 // `!important` wins against each rule outside of it, also against one with `!important`. So the build adds it to the
 // properties of the design. The sources stay without it.
 import { readFileSync } from 'node:fs';
-import postcss, { type AtRule, type Container, type Plugin, type Root } from 'postcss';
+import { parse, Rule, type AtRule, type Container, type Plugin, type Root } from 'postcss';
 
 /**
  * The design. An application can still set all other properties with `className`: the place, the size, the margin and
@@ -62,29 +62,32 @@ export function classesOf(root: Root): string[] {
 
 /** Adds the guard. The elements without a class are the ones with `all: revert` in the layer of the guard. */
 function addGuard(root: Root, classes: readonly string[]): void {
-  const pattern = postcss.parse(readFileSync(guard, 'utf8'));
+  const pattern = parse(readFileSync(guard, 'utf8'));
   const lists: Record<string, readonly string[]> = {
     '.nd-each': classes,
     '.nd-block': classes.filter((name) => !words.has(name)),
     '.nd-word': classes.filter((name) => words.has(name)),
   };
   const others: string[] = [];
-  const last = pattern.first?.type === 'atrule' ? pattern.first : undefined;
   root.walkAtRules('layer', (layer) => {
     if (layer.params !== 'nodaic.guard') return;
     layer.walkDecls('all', ({ parent: rule }) => {
-      if (rule?.type !== 'rule' || !('selector' in rule)) return;
-      others.push(`:where(${String(rule.selector)})`);
+      if (!(rule instanceof Rule)) return;
+      others.push(`:where(${rule.selector})`);
       rule.remove();
     });
   });
+  const bare: Rule[] = [];
   pattern.walkRules((rule) => {
     const name = /\.nd-(?:each|block|word)\b/.exec(rule.selector)?.[0] ?? '';
     const list = (lists[name] ?? []).map((each) => rule.selector.replace(name, `.${each}`));
-    // After the start of a component, because an element without a class continues the component.
-    if (name === '.nd-each' && others.length > 0) last?.append(rule.clone({ selectors: others }));
+    if (name === '.nd-each' && others.length > 0) bare.push(rule.clone({ selectors: others }));
     if (list.length > 0) rule.selectors = list;
     else rule.remove();
+  });
+  // It is after the start of a component, because an element without a class continues the component.
+  pattern.walkAtRules('layer', (layer) => {
+    layer.append(bare);
   });
   root.append(pattern.nodes);
 }
@@ -145,7 +148,7 @@ export const closed: Plugin = {
  * For the build. The guard is for these classes, or for all classes of the file.
  */
 export function closeCss(css: string, from: string, classes?: readonly string[]): string {
-  const root = postcss.parse(css, { from });
+  const root = parse(css, { from });
   close(root, classes ?? (css.includes('@layer nodaic.parts') ? classesOf(root) : undefined));
   return root.toString();
 }
