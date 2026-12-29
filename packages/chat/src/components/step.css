@@ -55,6 +55,7 @@
     position: relative;
     display: flex;
     align-items: center;
+    grid-row: 1;
     grid-column: 1;
     inline-size: 100%;
     min-inline-size: 0;
@@ -289,6 +290,11 @@
       align-items: center;
       min-block-size: 1.5rem;
     }
+  }
+
+  /* The name of the file gives way first: it keeps its ending. */
+  .nd-work-title[data-file] > .nd-cut-name {
+    flex: 0 8 auto;
   }
 
   .nd-work-words {

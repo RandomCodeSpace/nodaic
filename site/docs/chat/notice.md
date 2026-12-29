@@ -1,7 +1,7 @@
 ---
 title: Notice
 description: One line about the conversation, without a box.
-order: 907
+order: 908
 ---
 
 [Two notices](../../examples/notice/basic.tsx)

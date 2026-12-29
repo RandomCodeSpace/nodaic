@@ -6,7 +6,7 @@ import { describe, test } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import { setLook } from './setup.ts';
-import { Work } from './work.tsx';
+import { Turns, Work } from './work.tsx';
 
 describe.runIf(import.meta.env['VITE_SHOTS'])('pictures', () => {
   test.each([
@@ -17,8 +17,12 @@ describe.runIf(import.meta.env['VITE_SHOTS'])('pictures', () => {
   ] as const)('%s %s', async (look, scheme, width, height) => {
     setLook(look, scheme);
     await page.viewport(width, height);
-    await render(<Work />);
+    const screen = await render(<Work />);
     await document.fonts.ready;
     await page.screenshot({ path: `__screenshots__/work-${look}-${scheme}.png` });
+    await screen.unmount();
+    await page.viewport(width, 300);
+    await render(<Turns />);
+    await page.screenshot({ path: `__screenshots__/turns-${look}-${scheme}.png` });
   });
 });

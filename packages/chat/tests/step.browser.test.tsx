@@ -2,7 +2,7 @@ import './setup.ts';
 import '../../ui/src/looks/paper-fonts.css';
 import '../../ui/src/looks/transit-fonts.css';
 import { Button, Duration, FileIcon } from '@nodaic/ui';
-import { useState, type ReactElement } from 'react';
+import { memo, useState, type ReactElement } from 'react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
@@ -20,7 +20,9 @@ beforeEach(async () => {
 afterEach(() => document.documentElement.removeAttribute('dir'));
 
 function heights(): number[] {
-  return [...document.querySelectorAll('.nd-work-line')].map((line) => line.getBoundingClientRect().height);
+  return [...document.querySelectorAll('.nd-work, .nd-work-line')].map(
+    (line) => line.getBoundingClientRect().height,
+  );
 }
 
 test('a press opens the detail, and only then the detail has elements', async () => {
@@ -276,37 +278,51 @@ test.each(['ltr', 'rtl'])('long words stay in the box, %s', async (dir) => {
   }
 });
 
-const many = (running: boolean): ReactElement => (
+const fileIcon = <FileIcon />;
+
+function Entry({ index, running }: { index: number; running: boolean }): ReactElement {
+  return (
+    <Step
+      state={running ? 'running' : 'done'}
+      icon={fileIcon}
+      title="Read"
+      file="src/components/invoice.ts"
+      result="412 lines"
+      time={<Duration value={1200 + index} />}
+      detail={() => {
+        throw new Error('A closed step makes no content');
+      }}
+    />
+  );
+}
+
+const Kept = memo(Entry);
+
+const entries = Array.from({ length: 300 }, (_, index) => index);
+
+const listOf = (One: typeof Entry | typeof Kept, running: boolean): ReactElement => (
   <StepList>
-    {Array.from({ length: 300 }, (_, index) => (
-      <Step
-        key={index}
-        state={running && index === 299 ? 'running' : 'done'}
-        icon={<FileIcon />}
-        title="Read"
-        file="src/components/invoice.ts"
-        result="412 lines"
-        time={<Duration value={1200 + index} />}
-        detail={() => {
-          throw new Error('A closed step makes no content');
-        }}
-      />
+    {entries.map((index) => (
+      <One key={index} index={index} running={running && index === 299} />
     ))}
   </StepList>
 );
 
-test('300 closed steps are small and fast, and one change is fast', async () => {
+test.each([
+  ['plain', Entry],
+  ['with memo', Kept],
+])('300 closed steps are small and fast, and one change is fast: %s', async (name, One) => {
   const start = performance.now();
-  const screen = await render(many(true));
+  const screen = await render(listOf(One, true));
   document.body.getBoundingClientRect();
   const first = performance.now() - start;
   const elements = screen.container.querySelectorAll('*').length;
   const before = performance.now();
-  await screen.rerender(many(false));
+  await screen.rerender(listOf(One, false));
   document.body.getBoundingClientRect();
   const change = performance.now() - before;
   console.info(
-    `300 steps: ${String(elements)} elements, ${first.toFixed(0)} ms, change ${change.toFixed(0)} ms`,
+    `300 steps, ${name}: ${String(elements)} elements, ${first.toFixed(0)} ms, change ${change.toFixed(0)} ms`,
   );
   expect(elements).toBeLessThan(300 * 16);
   expect(first).toBeLessThan(1500);

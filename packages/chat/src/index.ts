@@ -11,5 +11,6 @@ export * from './components/step.tsx';
 export type { StepContent } from './components/step-content.ts';
 export * from './components/suggestions.tsx';
 export * from './components/thoughts.tsx';
+export * from './components/turn-line.tsx';
 export * from './components/welcome.tsx';
 export { chatEnglish, ChatTranslation, type ChatWords } from './components/words.tsx';

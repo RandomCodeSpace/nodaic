@@ -25,6 +25,7 @@ answer back, word by word or complete. This example makes its own answer.
 | What shows before the first message | [Welcome](welcome.md) |
 | Earlier conversations | [Conversation list](conversation-list.md) |
 | The steps of an agent | [Step list](step-list.md), or [Thoughts](thoughts.md) for a few steps |
+| The time and the changes of a turn | [Turn line](turn-line.md) |
 | What happened to the conversation | [Notice](notice.md) |
 | Where an answer comes from | [Sources](sources.md) |
 

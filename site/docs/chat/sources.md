@@ -1,7 +1,7 @@
 ---
 title: Sources
 description: The numbered sources of an answer, and marks in the text that point to them.
-order: 908
+order: 909
 ---
 
 [Two sources of an answer](../../examples/sources/basic.tsx)

@@ -151,6 +151,17 @@ export const parts: Partial<Record<keyof typeof chat, ReactElement<RefAttributes
       The connection was away for 2 minutes.
     </chat.Notice>
   ),
+  TurnLine: (
+    <chat.TurnLine
+      time={<Duration value={1_680_000} short />}
+      changes={{ files: 2, added: 52, removed: 3 }}
+      detail="The steps"
+      defaultOpen
+      actions={<Button size="tiny">Undo</Button>}
+    >
+      3 checks passed
+    </chat.TurnLine>
+  ),
   Sources: (
     <chat.Sources
       id="source"

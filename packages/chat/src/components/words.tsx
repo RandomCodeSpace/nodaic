@@ -16,6 +16,7 @@ export const chatEnglish = {
   done: 'Done',
   earlierSteps: (count: number): string => `${String(count)} earlier ${count === 1 ? 'step' : 'steps'}`,
   failed: 'Failed',
+  files: (count: number): string => `${String(count)} ${count === 1 ? 'file' : 'files'}`,
   good: 'Good answer',
   last30Days: 'Last 30 days',
   last7Days: 'Last 7 days',

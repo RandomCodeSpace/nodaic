@@ -1,0 +1,140 @@
+/* One line for a turn. Its height is the same while it runs and after it. */
+@layer nodaic.parts {
+  .nd-turn {
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    font-size: var(--nd-text-s);
+  }
+
+  .nd-turn-row {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-inline-size: 0;
+    min-block-size: 1.75rem;
+  }
+
+  .nd-turn-line {
+    display: flex;
+    flex: 0 1 auto;
+    align-items: center;
+    gap: 0.5rem;
+    min-inline-size: 0;
+    min-block-size: 1.75rem;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: var(--nd-radius-xs);
+    background: none;
+    color: var(--nd-dim);
+    font: inherit;
+    font-variant-numeric: tabular-nums;
+    line-height: 1.35;
+    text-align: start;
+
+    [data-state='running'] > .nd-turn-row > & {
+      color: var(--nd-ink);
+    }
+
+    &:is(button) {
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--nd-focus);
+      outline-offset: 0;
+    }
+
+    &:is(button)::after {
+      content: '';
+      flex: none;
+      inline-size: 0.375rem;
+      block-size: 0.375rem;
+      margin-inline: 0.0625rem 0.25rem;
+      border: 0 solid var(--nd-faint);
+      border-block-end-width: 1.5px;
+      border-inline-end-width: 1.5px;
+      rotate: -45deg;
+    }
+
+    &:is([dir='rtl'] *)::after {
+      rotate: 45deg;
+    }
+
+    &[aria-expanded='true'] {
+      color: var(--nd-ink);
+    }
+
+    &[aria-expanded='true']::after {
+      margin-block-start: -0.1875rem;
+      rotate: 45deg;
+    }
+
+    &[aria-expanded='true']:is([dir='rtl'] *)::after {
+      rotate: -45deg;
+    }
+
+    @media (hover: hover) {
+      &:is(button):hover {
+        color: var(--nd-ink);
+      }
+
+      &:is(button):hover::after {
+        border-color: var(--nd-ink);
+      }
+    }
+
+    @media (pointer: coarse) {
+      min-block-size: 2.75rem;
+    }
+
+    @media (forced-colors: active) {
+      &:is(button)::after {
+        border-color: ButtonText;
+      }
+    }
+  }
+
+  .nd-turn-text {
+    flex: 0 1 auto;
+    min-inline-size: 0;
+    padding-block-start: var(--nd-nudge);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .nd-turn-time {
+    flex: none;
+    padding-block-start: var(--nd-nudge);
+    color: var(--nd-dim);
+  }
+
+  .nd-turn-failed {
+    color: var(--nd-danger-text);
+    font-weight: var(--nd-weight-medium);
+  }
+
+  .nd-turn-added {
+    color: var(--nd-success-text);
+  }
+
+  .nd-turn-removed {
+    color: var(--nd-danger-text);
+  }
+
+  .nd-turn-actions {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 0.125rem;
+  }
+
+  .nd-turn-detail {
+    min-inline-size: 0;
+    padding-block: 0.25rem 0.5rem;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+  }
+}

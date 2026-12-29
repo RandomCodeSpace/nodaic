@@ -12,13 +12,64 @@ import {
   SystemIcon,
 } from '@nodaic/ui';
 import type { ReactElement } from 'react';
-import { EarlierSteps, Message, Notice, Step, StepList, StepPause } from '../src/index.ts';
+import { EarlierSteps, Message, Notice, Step, StepList, StepPause, TurnLine } from '../src/index.ts';
 
 const more = (
   <IconButton label="Actions for the step" size="tiny">
     <MoreIcon />
   </IconButton>
 );
+
+/** The line of a turn in each state. */
+export function Turns(): ReactElement {
+  const facts = { files: 2, added: 52, removed: 3 };
+  return (
+    <div className="nd-message">
+      <TurnLine state="running" doing="Runs the tests" time={<Duration value={72_000} />} detail="…" />
+      <TurnLine
+        state="running"
+        doing="Compares the invoices of January with the invoices of February and March"
+        time={<Duration value={1_680_000} />}
+        changes={facts}
+        detail="…"
+      />
+      <TurnLine time={<Duration value={1_680_000} short />} changes={facts} detail="…" />
+      <TurnLine
+        time={<Duration value={1_680_000} short />}
+        changes={facts}
+        detail="…"
+        actions={
+          <>
+            <Button size="tiny">Undo</Button>
+            {more}
+          </>
+        }
+      >
+        118 checks passed, and 2 checks did not run because the server was away
+      </TurnLine>
+      <TurnLine state="stopped" time="4s" detail="…" />
+      <TurnLine
+        state="failed"
+        time="41s"
+        changes={{ files: 1, added: 4 }}
+        defaultOpen
+        detail={
+          <StepList>
+            <Step
+              icon={<SystemIcon />}
+              title="Ran the tests"
+              state="failed"
+              result="2 failed"
+              tone="danger"
+              detail="…"
+            />
+          </StepList>
+        }
+      />
+      <TurnLine time="0.8s" />
+    </div>
+  );
+}
 
 export function Work(): ReactElement {
   return (

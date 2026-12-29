@@ -12,6 +12,7 @@ import {
   Step,
   Suggestions,
   Thoughts,
+  TurnLine,
   Welcome,
   type ConversationItem,
   type MessageState,
@@ -60,6 +61,10 @@ export const correct: ReactElement[] = [
   <Notice detail="More" open onOpenChange={nothing}>
     {words}
   </Notice>,
+  <TurnLine state="running" doing="Runs the tests" time="4s" detail="Text" />,
+  <TurnLine changes={{ files: 2, added: 52 }} />,
+  // The application shows the details in a drawer.
+  <TurnLine open={running} onOpenChange={nothing} />,
   // The value belongs to its character.
   <Suggestions
     triggers={triggers}
@@ -137,6 +142,14 @@ export const wrong: ReactElement[] = [
   <Notice />,
   // @ts-expect-error -- nothing opens
   <Notice open>Text</Notice>,
+  // @ts-expect-error -- this state does not exist
+  <TurnLine state="waiting" />,
+  // @ts-expect-error -- the line could not close
+  <TurnLine detail="Text" open />,
+  // @ts-expect-error -- nothing opens
+  <TurnLine defaultOpen />,
+  // @ts-expect-error -- lines are in files
+  <TurnLine changes={{ added: 2 }} />,
   // @ts-expect-error -- this level has no design
   <Welcome title="Hello" level={5} />,
   // @ts-expect-error -- a mark is a number
