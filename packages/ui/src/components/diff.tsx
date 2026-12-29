@@ -5,7 +5,6 @@
 import {
   memo,
   useEffect,
-  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -43,6 +42,7 @@ import {
 } from './diff-lines.ts';
 import type { DiffHunk, DiffStatus } from './diff-parse.ts';
 import { useDiffWords } from './diff-words.ts';
+import { useLayoutEffect } from './use-layout-effect.ts';
 import { CloseIcon } from './icons.tsx';
 import { TextArea } from './input.tsx';
 import type { NativeProps } from './native-props.ts';
@@ -425,8 +425,8 @@ function View(props: ViewProps): ReactElement {
       follower.current = null;
     };
   }, [box, present, live]);
+  // The elements have new lines or new comments.
 
-  // oxlint-disable-next-line react/exhaustive-effect-dependencies -- the elements have new lines or new comments
   useLayoutEffect(() => follower.current?.update(), [lines, placed]);
 
   // An open box that closed gives the focus back to its line.

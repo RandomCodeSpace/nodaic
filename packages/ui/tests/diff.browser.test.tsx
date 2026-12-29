@@ -668,10 +668,11 @@ test('the text of a far slice starts where the text of a row starts', async () =
 });
 
 test('the server HTML starts without a fault', async () => {
-  const fault = vi.spyOn(console, 'error');
   const file = <File hunks={long(300)} />;
   const host = document.body.appendChild(document.createElement('div'));
+  // A browser has layout effects, and React 18 warns about them here. On a real server, there are none.
   host.append(...new DOMParser().parseFromString(renderToString(file), 'text/html').body.children);
+  const fault = vi.spyOn(console, 'error');
   const root = hydrateRoot(host, file);
   await frames();
   expect(rows().length).toBeGreaterThan(45);
