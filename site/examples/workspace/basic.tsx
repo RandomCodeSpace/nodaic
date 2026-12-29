@@ -30,7 +30,9 @@ export default function Runs(): ReactElement {
       }}
     >
       <Stack padding="m" gap="s">
-        <Heading level={3}>Runs</Heading>
+        <Heading level={2} size="m">
+          Runs
+        </Heading>
         <RowList label="Runs">
           {runs.map((run) => (
             <Row

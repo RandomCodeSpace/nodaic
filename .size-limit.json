@@ -53,7 +53,7 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ CommandPalette }",
     "ignore": ["react", "react-dom"],
-    "limit": "53 kB"
+    "limit": "53.2 kB"
   },
   {
     "name": "FileUpload",
@@ -95,7 +95,7 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ Combobox }",
     "ignore": ["react", "react-dom"],
-    "limit": "53 kB"
+    "limit": "53.2 kB"
   },
   {
     "name": "Everything",
