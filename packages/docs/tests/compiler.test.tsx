@@ -152,6 +152,26 @@ export const Message = withRef(function Message({ tone = 'info', count = Math.ma
   ]);
 });
 
+test('joins the properties of a union, and Partial makes them optional', () => {
+  file(
+    'components/card.tsx',
+    `
+interface Base { /** Say what it is. */ label: string }
+type One = Base & { many?: false; value?: string };
+type Many = Base & { many: true; value?: readonly string[] };
+export type CardProps = One | Many;
+export type LooseProps = Partial<Base>;
+`,
+  );
+  const card = join(root, 'components/card.tsx');
+  expect(properties(card, 'CardProps')).toEqual([
+    { name: 'label (required)', type: 'string', initial: '', comment: 'Say what it is.' },
+    { name: 'many', type: 'false | true', initial: '', comment: '' },
+    { name: 'value', type: 'string | readonly string[]', initial: '', comment: '' },
+  ]);
+  expect(properties(card, 'LooseProps')[0]?.name).toBe('label');
+});
+
 test('renders a named static graph and a text alternative without Mermaid styles or links', async () => {
   const chart =
     'flowchart RL\n accTitle: Steps\n A[First] -->|run| B[Last]\n style A fill:red\n click A "https://example.org"';

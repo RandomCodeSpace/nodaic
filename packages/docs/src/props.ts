@@ -78,6 +78,8 @@ function read(file: string): Source {
   return source;
 }
 
+const required = / \(required\)$/;
+
 /**
  * Reads the own properties of a component from its source, with those that come from other types in
  * the same folder. The file is parsed and never runs. Properties of HTML elements are not in the list.
@@ -94,9 +96,26 @@ export function properties(file: string, name: string): Property[] {
     if (type.type === 'TSTypeLiteral') return fromFields(source, type.members);
     if (type.type === 'TSIntersectionType')
       return new Map(type.types.flatMap((part) => [...fromType(source, part, depth)]));
+    if (type.type === 'TSUnionType') return either(type.types.map((part) => fromType(source, part, depth)));
     if (type.type === 'TSTypeReference' && type.typeName.type === 'Identifier')
       return named(source, type.typeName.name, type.typeArguments, depth);
     return new Map();
+  }
+
+  /** The properties of a union of object types. One is required only if each type requires it. */
+  function either(parts: Map<string, Property>[]): Map<string, Property> {
+    const rows = new Map<string, Property>();
+    for (const label of new Set(parts.flatMap((part) => [...part.keys()]))) {
+      const found = parts.flatMap((part) => part.get(label) ?? []);
+      const always = found.length === parts.length && found.every((row) => required.test(row.name));
+      rows.set(label, {
+        name: label + (always ? ' (required)' : ''),
+        type: [...new Set(found.map((row) => row.type))].join(' | '),
+        initial: '',
+        comment: found.find((row) => row.comment)?.comment ?? '',
+      });
+    }
+    return rows;
   }
 
   function named(
@@ -112,6 +131,7 @@ export function properties(file: string, name: string): Property[] {
       if (key === 'Omit' && second)
         for (const word of source.text.slice(second.start, second.end).matchAll(/'([^']+)'/g))
           rows.delete(word[1] ?? '');
+      if (key === 'Partial') for (const row of rows.values()) row.name = row.name.replace(required, '');
       return rows;
     }
     const base = source.interfaces.get(key);
