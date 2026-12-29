@@ -1,5 +1,5 @@
 @layer nodaic.parts {
-  .nd-file {
+  .nd-file-card {
     display: flex;
     align-items: center;
     gap: 0.625rem;
@@ -25,7 +25,7 @@
   }
 
   /* The kind of the file in letters, as a label on a folder. */
-  .nd-file-kind {
+  .nd-file-card-kind {
     display: grid;
     flex: none;
     place-items: center;
@@ -49,7 +49,7 @@
     }
   }
 
-  .nd-file-text {
+  .nd-file-card-text {
     display: grid;
     flex: 1;
     gap: 0.125rem;
@@ -63,7 +63,7 @@
     }
   }
 
-  .nd-file-name {
+  .nd-file-card-name {
     color: inherit;
     font-size: var(--nd-text-s);
     font-weight: var(--nd-weight-medium);
@@ -82,20 +82,20 @@
     }
   }
 
-  .nd-file-detail {
+  .nd-file-card-detail {
     display: flex;
     justify-content: space-between;
     gap: 0.5rem;
   }
 
-  .nd-file-detail,
-  .nd-file-error {
+  .nd-file-card-detail,
+  .nd-file-card-error {
     color: var(--nd-dim);
     font-size: var(--nd-text-xs);
     font-variant-numeric: tabular-nums;
   }
 
-  .nd-file-error {
+  .nd-file-card-error {
     color: var(--nd-danger-text);
     font-weight: var(--nd-weight-medium);
     overflow-wrap: anywhere;

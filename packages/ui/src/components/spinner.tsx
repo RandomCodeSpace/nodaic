@@ -1,7 +1,7 @@
 import { type ForwardedRef } from 'react';
 import type { ReactElement } from 'react';
 import { cx } from './cx.ts';
-import { tones, type Tone } from './tone.ts';
+import { toneOrNone, type Tone } from './tone.ts';
 import { withRef } from './with-ref.ts';
 import type { NativeProps } from './native-props.ts';
 
@@ -26,7 +26,7 @@ export const Spinner = withRef(function Spinner(
       {...name}
       {...rest}
       ref={ref}
-      data-tone={tones.find((one) => one === tone)}
+      data-tone={toneOrNone(tone)}
       data-kind={dots ? 'dots' : undefined}
       className={cx('nd-spinner', className)}
     >

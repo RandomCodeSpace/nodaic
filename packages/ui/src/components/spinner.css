@@ -45,7 +45,7 @@
     block-size: 0.25em;
     border-radius: 50%;
     background: currentColor;
-    opacity: 0.25;
+    opacity: 0.35;
     animation: nd-dots var(--nd-dots-time) linear infinite var(--nd-marks, running);
 
     &:nth-child(2) {
@@ -70,7 +70,7 @@
     0%,
     66.67%,
     100% {
-      opacity: 0.25;
+      opacity: 0.35;
     }
 
     33.33% {

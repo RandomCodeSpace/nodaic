@@ -84,6 +84,11 @@
       margin-block: 0.625em;
     }
 
+    /* The answer has the complete width, also if it is only a list of steps. */
+    [data-from='assistant'] > & {
+      inline-size: 100%;
+    }
+
     /* A box that scrolls would need a place in the tab order. */
     & > pre {
       white-space: pre-wrap;

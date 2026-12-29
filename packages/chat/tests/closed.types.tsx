@@ -8,6 +8,8 @@ import {
   MessageActions,
   Prompts,
   SourceMark,
+  Notice,
+  Step,
   Suggestions,
   Thoughts,
   Welcome,
@@ -27,6 +29,7 @@ const triggers = [
 ] as const;
 declare const server: { items: ConversationItem[]; current: string; triggers: SuggestionTrigger[] };
 declare const running: boolean;
+declare const words: string;
 declare const state: MessageState | undefined;
 
 export const correct: ReactElement[] = [
@@ -49,6 +52,14 @@ export const correct: ReactElement[] = [
   <MessageActions defaultValue={null} copy="a" />,
   <Prompts title="Ideas" options={[{ value: 'a', label: 'A' }]} onSelect={(value) => value === 'a'} />,
   <Prompts aria-label="Ideas" options={[]} onSelect={nothing} />,
+  <Step title="Read" />,
+  <Step title={words} state="lost" result="3 lines" tone="success" />,
+  <Step title="Read" detail={() => 'Text'} defaultOpen />,
+  <Step title="Read 2 files" steps={<Step title="Read" />} open={running} onOpenChange={nothing} />,
+  <Notice tone="attention">The connection was away.</Notice>,
+  <Notice detail="More" open onOpenChange={nothing}>
+    {words}
+  </Notice>,
   // The value belongs to its character.
   <Suggestions
     triggers={triggers}
@@ -106,6 +117,26 @@ export const wrong: ReactElement[] = [
   <Suggestions triggers={[{ char: '/', options: [] }]} />,
   // @ts-expect-error -- this state does not exist
   <Thoughts steps={[{ id: 'a', title: 'A', state: 'busy' }]} />,
+  // @ts-expect-error -- a step says what it does
+  <Step />,
+  // @ts-expect-error -- the title must not be empty
+  <Step title="" />,
+  // @ts-expect-error -- this state does not exist
+  <Step title="Read" state="busy" />,
+  // @ts-expect-error -- the tone is the meaning of the result
+  <Step title="Read" tone="danger" />,
+  // @ts-expect-error -- nothing opens
+  <Step title="Read" defaultOpen />,
+  // @ts-expect-error -- the step could not close
+  <Step title="Read" detail="Text" open />,
+  // @ts-expect-error -- the application or the step knows if it is open, not both
+  <Step title="Read" detail="Text" open defaultOpen onOpenChange={nothing} />,
+  // @ts-expect-error -- a step has a detail or steps, not both
+  <Step title="Read" detail="Text" steps="Text" />,
+  // @ts-expect-error -- a notice says something
+  <Notice />,
+  // @ts-expect-error -- nothing opens
+  <Notice open>Text</Notice>,
   // @ts-expect-error -- this level has no design
   <Welcome title="Hello" level={5} />,
   // @ts-expect-error -- a mark is a number

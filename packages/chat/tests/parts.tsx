@@ -1,4 +1,4 @@
-import { Button, Dot } from '@nodaic/ui';
+import { Button, Dot, Duration, FileIcon, Link } from '@nodaic/ui';
 import type { ReactElement, RefAttributes } from 'react';
 import * as chat from '../src/index.ts';
 
@@ -100,6 +100,56 @@ export const parts: Partial<Record<keyof typeof chat, ReactElement<RefAttributes
         { id: 'd', title: 'Write the answer', state: 'waiting' },
       ]}
     />
+  ),
+  StepList: (
+    <chat.StepList clocks>
+      <chat.EarlierSteps count={12} onShow={() => undefined} />
+      <chat.Step
+        clock="09:14"
+        icon={<FileIcon />}
+        title="Read"
+        file="src/components/invoice-table.tsx"
+        result="412 lines"
+        time={<Duration value={1200} />}
+        detail={<p>The content of the file</p>}
+        actions={<Button size="tiny">More</Button>}
+      />
+      <chat.Step title="Read 2 files" steps={<chat.Step title="Read" file="a.ts" />} defaultOpen />
+      <chat.StepPause>2h without work</chat.StepPause>
+      <chat.Step
+        title="Changed"
+        control={<Link href="#a">a.ts</Link>}
+        result="+3"
+        tone="success"
+        detail="Text"
+        defaultOpen
+      />
+      <chat.Step title="Run the tests" state="running" time={<Duration value={3000} />} below="12 of 40" />
+      <chat.Step title="Publish" state="failed" />
+    </chat.StepList>
+  ),
+  Step: <chat.Step title="Thought about the numbers" time="4s" detail="The sum is wrong." defaultOpen />,
+  EarlierSteps: (
+    <chat.StepList>
+      <chat.EarlierSteps count={1} onShow={() => undefined} />
+    </chat.StepList>
+  ),
+  StepPause: (
+    <chat.StepList>
+      <chat.StepPause>2h without work</chat.StepPause>
+    </chat.StepList>
+  ),
+  Notice: (
+    <chat.Notice
+      icon={<FileIcon />}
+      tone="attention"
+      time="09:20"
+      detail="More text"
+      defaultOpen
+      actions={<Button size="tiny">Try again</Button>}
+    >
+      The connection was away for 2 minutes.
+    </chat.Notice>
   ),
   Sources: (
     <chat.Sources

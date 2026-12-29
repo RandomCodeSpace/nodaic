@@ -11,3 +11,8 @@ export const tones: readonly Tone[] = ['neutral', 'info', 'success', 'warning', 
 export function toneOf(tone: Tone, normal: Tone): Tone {
   return oneOf(tone, tones, normal);
 }
+
+/** The tone, or nothing for a part that has none and for a tone that does not exist. */
+export function toneOrNone(tone: Tone | undefined): Tone | undefined {
+  return tones.find((one) => one === tone);
+}
