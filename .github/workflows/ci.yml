@@ -71,6 +71,11 @@ jobs:
     name: browser (${{ matrix.browser }})
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    # It has the browsers and the system packages. A download of these packages in each run sometimes needs more than 15
+    # minutes. The version must be the one of `playwright` in package.json.
+    container:
+      image: mcr.microsoft.com/playwright:v1.66.1-resolute@sha256:07fc423d482c7c7f6d901f2f0ed3b1c8d091210f10d413a4ea03d8d3a24ec8d7
+      options: --user 1001 --ipc=host
     strategy:
       fail-fast: false
       matrix:
@@ -87,7 +92,6 @@ jobs:
           go-version-file: cli/go.mod
           cache-dependency-path: cli/go.sum
       - run: pnpm install --frozen-lockfile
-      - run: pnpm exec playwright install --with-deps "$BROWSER"
       - run: pnpm exec vitest run --project "browser ($BROWSER)"
       - run: pnpm test:react-18
         if: matrix.browser == 'chromium'
