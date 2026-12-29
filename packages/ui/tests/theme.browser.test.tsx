@@ -274,6 +274,37 @@ describe('less movement', () => {
     expect(getComputedStyle(document.documentElement).getPropertyValue('--nd-fast')).toMatch(/^0m?s$/);
   });
 
+  test.each([undefined, 'less', 'steps'])(
+    'a late mark shows after a short time (motion: %s)',
+    async (motion) => {
+      if (motion) document.documentElement.dataset['ndMotion'] = motion;
+      await render(
+        <>
+          <Spinner late label="Loads the list" />
+          <Spinner late kind="dots" />
+        </>,
+      );
+      // A screen reader has the words from the start.
+      await expect.element(page.getByRole('img', { name: 'Loads the list' })).toBeInTheDocument();
+      const late = [...document.querySelectorAll('[data-late]')].map((mark) => {
+        const found = mark
+          .getAnimations()
+          .find((one) => one instanceof CSSAnimation && one.animationName === 'nd-spinner-late');
+        if (!found) throw new Error('It shows immediately');
+        found.pause();
+        const at = (time: number): string => {
+          found.currentTime = time;
+          return getComputedStyle(mark).opacity;
+        };
+        return [at(0), at(299), at(301)];
+      });
+      expect(late).toEqual([
+        ['0', '0', '1'],
+        ['0', '0', '1'],
+      ]);
+    },
+  );
+
   test('an endless mark stops in an inert part', async () => {
     const part = createRef<HTMLDivElement>();
     await render(<div ref={part}>{running}</div>);
