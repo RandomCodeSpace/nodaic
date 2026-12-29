@@ -1,0 +1,46 @@
+/* The name of a file in one line. Without room, first the folder goes away, and then the middle of the name. */
+@layer nodaic.parts {
+  .nd-cut-name,
+  .nd-cut-name-only {
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    /* Code is never right to left. */
+    direction: ltr;
+    unicode-bidi: isolate;
+    font-family: var(--nd-font-mono);
+    font-size: 0.92em;
+    white-space: nowrap;
+  }
+
+  .nd-cut-name {
+    display: inline-flex;
+  }
+
+  .nd-cut-name-only,
+  .nd-cut-name-folder,
+  .nd-cut-name-start {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .nd-cut-name-folder {
+    flex: 0 99999 auto;
+    min-inline-size: 0;
+    color: var(--nd-dim);
+  }
+
+  .nd-cut-name-start {
+    flex: 0 1 auto;
+    min-inline-size: 0;
+  }
+
+  .nd-cut-name-end {
+    flex: none;
+  }
+
+  /* A copy would have each part on a line of its own. It takes the hidden name. */
+  .nd-cut-name {
+    -webkit-user-select: none;
+    user-select: none;
+  }
+}

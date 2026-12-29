@@ -9,6 +9,8 @@ export interface Tip {
   delay: number;
   /** A press opens it too. */
   press: boolean;
+  /** It opens only while the text of the control is cut. */
+  cut: boolean;
   /** Shows the tooltip at this element, or closes it with null. */
   show: (element: Element | null, by: Opener) => void;
 }
@@ -50,9 +52,23 @@ function tipOf(element: Element | null): Tip | undefined {
   return tips.get(element?.getAttribute(tipAttribute) ?? '');
 }
 
+function isCut(element: Element): boolean {
+  return [element, ...element.querySelectorAll('*')].some(
+    // A text for a screen reader only is in a box of 1 px.
+    (part) =>
+      part.clientWidth > 1 &&
+      part.scrollWidth > part.clientWidth + 1 &&
+      getComputedStyle(part).overflowX !== 'visible',
+  );
+}
+
 function show(element: Element, by: Opener): void {
   const tip = tipOf(element);
   if (!tip || open?.element === element) return;
+  if (tip.cut && !isCut(element)) {
+    close();
+    return;
+  }
   open?.tip.show(null, by);
   open = { tip, element, by };
   tip.show(element, by);
@@ -173,7 +189,9 @@ function listen(page: Document): void {
   });
   on('click', (event) => {
     const control = controlOf(event.target);
-    if (control && control !== wasOpen && tipOf(control)?.press) show(control, 'press');
+    // In a button or a link, the press belongs to that.
+    if (!control || control === wasOpen || control.parentElement?.closest('button, a, summary')) return;
+    if (tipOf(control)?.press) show(control, 'press');
   });
 
   on('keydown', (event) => {

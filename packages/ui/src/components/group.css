@@ -6,7 +6,7 @@
 
     &:not([data-size='large']) {
       gap: 0.125rem;
-      padding-inline: 0.5rem;
+      padding-inline: 0.625rem;
 
       & .nd-rail-title {
         padding-inline: 0;

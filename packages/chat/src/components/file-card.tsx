@@ -51,24 +51,24 @@ export const FileCard = withRef(function FileCard(
     <div
       {...rest}
       ref={ref}
-      className={cx('nd-file nd-chat', className)}
+      className={cx('nd-file-card nd-chat', className)}
       data-tone={error ? 'danger' : undefined}
     >
-      <span className="nd-file-kind" aria-hidden={preview ? undefined : true}>
+      <span className="nd-file-card-kind" aria-hidden={preview ? undefined : true}>
         {preview ?? (letters || '?')}
       </span>
-      <span className="nd-file-text">
+      <span className="nd-file-card-text">
         {address === undefined ? (
-          <span className="nd-file-name">{name}</span>
+          <span className="nd-file-card-name">{name}</span>
         ) : (
-          <a className="nd-file-name" href={address} rel="noreferrer">
+          <a className="nd-file-card-name" href={address} rel="noreferrer">
             {name}
           </a>
         )}
         {error ? (
-          <span className="nd-file-error">{error}</span>
+          <span className="nd-file-card-error">{error}</span>
         ) : (
-          <span className="nd-file-detail">
+          <span className="nd-file-card-detail">
             <span className="nd-part">{typeof size === 'number' ? bytes(size) : size}</span>
             {sent === undefined ? null : <span className="nd-part">{Math.round(sent * 100)}%</span>}
           </span>

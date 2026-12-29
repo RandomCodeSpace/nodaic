@@ -29,8 +29,8 @@
     text-transform: revert;
   }
 
-  /* Where a component starts in an element of the application, or in a cell */
-  :where(:not([class^='nd-'], [class*=' nd-'])) > :where(.nd-block) {
+  /* Where a component starts in an element of the application, in a cell or in a long text */
+  :where(:not([class^='nd-'], [class*=' nd-']), .nd-prose) > :where(.nd-block) {
     cursor: auto;
     color: var(--nd-ink);
     font-family: var(--nd-font);

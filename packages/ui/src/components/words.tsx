@@ -20,6 +20,7 @@ export const english = {
   correctFaults: 'Correct these faults',
   decrease: 'Decrease',
   details: 'Details',
+  durationUnits: { day: 'd', hour: 'h', minute: 'm', second: 's' },
   fileRefused: {
     type: 'has a type that is not permitted.',
     size: 'is too large.',
@@ -31,6 +32,8 @@ export const english = {
   increase: 'Increase',
   loading: 'Loading…',
   loadingFailed: 'Loading failed. Open it again to try once more.',
+  /** The language of dates and numbers, for example `de`. */
+  locale: 'en',
   more: 'more',
   navigation: 'Navigation',
   next: 'Next',

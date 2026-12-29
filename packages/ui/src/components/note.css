@@ -17,5 +17,16 @@
     display: block;
     color: var(--nd-tone-text);
     font-weight: var(--nd-weight-strong);
+
+    &:has(> .nd-icon) {
+      display: flex;
+      gap: 0.4375rem;
+    }
+
+    /* In the middle of the first line */
+    & > .nd-icon {
+      margin-block-start: calc((1.45em - 1rem) / 2 - var(--nd-nudge));
+      color: var(--nd-tone);
+    }
   }
 }

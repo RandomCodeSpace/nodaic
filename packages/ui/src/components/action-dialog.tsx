@@ -26,6 +26,8 @@ export type LaunchProps<Label extends string = string> = LaunchBase<Label> &
 interface ActionDialogParts {
   children: ReactNode;
   popupClass: string;
+  /** The part has a different button that opens it. */
+  noButton?: boolean;
   popupKeyDown?: NativeProps<'div'>['onKeyDown'];
 }
 /** The window of a part that has its own button. */
@@ -41,6 +43,7 @@ export const ActionDialog = withRef(function ActionDialog(
     disabled = false,
     children,
     popupClass,
+    noButton = false,
     popupKeyDown,
     ...rest
   }: LaunchProps & ActionDialogParts,
@@ -53,9 +56,17 @@ export const ActionDialog = withRef(function ActionDialog(
       kind="lightbox"
       state={state}
       trigger={
-        <button type="button" {...rest} disabled={disabled} ref={ref} className={cx('nd-button', className)}>
-          {label}
-        </button>
+        noButton ? undefined : (
+          <button
+            type="button"
+            {...rest}
+            disabled={disabled}
+            ref={ref}
+            className={cx('nd-button', className)}
+          >
+            {label}
+          </button>
+        )
       }
       onKeyDown={popupKeyDown}
       finalFocus={finalFocus}

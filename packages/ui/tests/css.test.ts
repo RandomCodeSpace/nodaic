@@ -176,3 +176,23 @@ describe('the files for each component', () => {
     expect(files.get('base.css')).not.toMatch(/scrollbar-color|:root\{[^}]*color-scheme/);
   });
 });
+
+test('two packages have no class with the same name', () => {
+  const owners = new Map<string, string>();
+  const twice: string[] = [];
+  for (const name of ['ui', 'chat', 'table', 'dates', 'graph']) {
+    const folder = join(packages, name, 'src');
+    const own = new Set<string>();
+    for (const file of globSync('**/*.css', { cwd: folder }))
+      parse(readFileSync(join(folder, file), 'utf8')).walkRules((rule) => {
+        for (const selector of rule.selectors)
+          if (rule.parent?.type === 'atrule' && /^\.nd-[\w-]+$/.test(selector)) own.add(selector);
+      });
+    for (const each of own) {
+      const other = owners.get(each);
+      if (other === undefined) owners.set(each, name);
+      else twice.push(`${each}: ${other} and ${name}`);
+    }
+  }
+  expect(twice).toEqual([]);
+});

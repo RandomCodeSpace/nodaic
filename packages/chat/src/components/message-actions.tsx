@@ -1,6 +1,6 @@
 'use client';
 
-import { cx, withRef } from '@nodaic/ui/internal';
+import { copyText, cx, withRef } from '@nodaic/ui/internal';
 import { CheckIcon, CopyIcon, IconButton } from '@nodaic/ui';
 import { useEffect, useRef, useState, type ForwardedRef, type ReactElement } from 'react';
 import { AgainIcon, BadIcon, GoodIcon } from './icons.tsx';
@@ -45,18 +45,13 @@ export const MessageActions = withRef(function MessageActions(
     [],
   );
 
-  const write = (): void => {
+  const write = async (button: HTMLElement): Promise<void> => {
     if (copy === undefined) return;
-    navigator.clipboard.writeText(typeof copy === 'string' ? copy : copy()).then(
-      () => {
-        setCopied(true);
-        clearTimeout(timer.current);
-        timer.current = setTimeout(setCopied, 2000, false);
-        return undefined;
-      },
-      // The browser refused. The button keeps its icon, so the user sees that nothing was copied.
-      () => undefined,
-    );
+    // If the browser refuses, the button keeps its icon, so the user sees that nothing was copied.
+    if (!(await copyText(typeof copy === 'string' ? copy : copy(), button))) return;
+    setCopied(true);
+    clearTimeout(timer.current);
+    timer.current = setTimeout(setCopied, 2000, false);
   };
 
   const opinion = value === undefined ? own : value;
@@ -77,7 +72,10 @@ export const MessageActions = withRef(function MessageActions(
       className={cx('nd-message-tools nd-chat', className)}
     >
       {copy === undefined ? null : (
-        <IconButton label={copied ? words.copied : words.copy} onClick={write}>
+        <IconButton
+          label={copied ? words.copied : words.copy}
+          onClick={(event) => void write(event.currentTarget)}
+        >
           {copied ? <CheckIcon /> : <CopyIcon />}
         </IconButton>
       )}

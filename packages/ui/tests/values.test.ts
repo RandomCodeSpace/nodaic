@@ -4,6 +4,7 @@ import { allProperties, nameOf, valuesOf } from './values.setup.ts';
 /** A text of the application, an address, or a name for the program. No list has all of them. */
 const texts = [
   'aria-label',
+  'alt',
   'aria-labelledby',
   'cancelLabel',
   'children',
@@ -22,12 +23,15 @@ const texts = [
   'lowLabel',
   'name',
   'panelLabel',
+  'path',
   'placeholder',
   'query',
   'railLabel',
   'shortcut',
   'src',
   'tabs',
+  'copyLabel',
+  'copyText',
   'storageKey',
   'text',
   'title',
@@ -46,6 +50,7 @@ const numbers = [
   'limit',
   'delay',
   'expected',
+  'height',
   'forecast',
   'removed',
   'used',
@@ -57,6 +62,7 @@ const numbers = [
   'maxTags',
   'min',
   'step',
+  'width',
 ];
 
 test('a property with a set of values is a union, and not each text or number', () => {

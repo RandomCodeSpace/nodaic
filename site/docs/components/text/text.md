@@ -15,6 +15,15 @@ Set `tone`. Say the state in words too, because color alone is not sufficient.
 
 [Texts with a tone](../../../examples/text/tones.tsx)
 
+For a text that is only less important, use `tone="neutral"`. It is the quiet text of all components.
+
+## Name something with a caption
+
+`caption` is a small, quiet name: for a fact, or for the words after it. For a title of a part of the page, use a
+[Heading](heading.md) with `size="caption"`.
+
+[A title and a word as captions](../../../examples/text/caption.tsx)
+
 ## Cut a long text
 
 Set `lines` to show only the first lines.

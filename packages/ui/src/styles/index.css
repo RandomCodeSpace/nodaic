@@ -30,6 +30,8 @@
 @import '../components/empty-state.css';
 @import '../components/field.css';
 @import '../components/fieldset.css';
+@import '../components/file-link.css';
+@import '../components/file-name.css';
 @import '../components/file-upload.css';
 @import '../components/flow.css';
 @import '../components/flash.css';
@@ -57,6 +59,7 @@
 @import '../components/progress.css';
 @import '../components/progress-circle.css';
 @import '../components/prose.css';
+@import '../components/prose-image.css';
 @import '../components/rating.css';
 @import '../components/resize-handle.css';
 @import '../components/row.css';
@@ -79,6 +82,7 @@
 @import '../components/text.css';
 @import '../components/theme.css';
 @import '../components/tile.css';
+@import '../components/time.css';
 @import '../components/timeline.css';
 @import '../components/toast.css';
 @import '../components/toolbar.css';
