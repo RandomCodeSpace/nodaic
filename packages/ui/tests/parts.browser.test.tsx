@@ -119,7 +119,7 @@ describe('Button', () => {
 
   test('a grey button gets the color of the text while its popup is open, and keeps its fill', async () => {
     const screen = await render(
-      <IconButton label="More" tone="neutral" aria-expanded="false">
+      <IconButton label="More" tone="neutral" aria-haspopup="menu" aria-expanded="false">
         <CloseIcon />
       </IconButton>,
     );
@@ -128,7 +128,7 @@ describe('Button', () => {
     const grey = rest.color;
     expect(rest.backgroundColor).toBe('rgba(0, 0, 0, 0)');
     await screen.rerender(
-      <IconButton label="More" tone="neutral" aria-expanded="true">
+      <IconButton label="More" tone="neutral" aria-haspopup="menu" aria-expanded="true">
         <CloseIcon />
       </IconButton>,
     );
@@ -176,6 +176,15 @@ describe('Button', () => {
       (svg) => svg.getBoundingClientRect().width,
     );
     expect(sizes).toEqual([16, 16, 14]);
+  });
+
+  test('a button that shows a part of the page has no fill, because the part can stay open all day', async () => {
+    const screen = await render(
+      <IconButton label="Navigation" aria-expanded="true">
+        <CloseIcon />
+      </IconButton>,
+    );
+    expect(getComputedStyle(screen.getByRole('button').element()).backgroundColor).toBe('rgba(0, 0, 0, 0)');
   });
 
   test('a main button can only be red', async () => {

@@ -5,8 +5,10 @@ import { allProperties, nameOf, valuesOf } from './values.setup.ts';
 const texts = [
   'aria-label',
   'aria-labelledby',
+  'cancelLabel',
   'children',
   'confirmLabel',
+  'foldLabel',
   'directionLabel',
   'errorText',
   'externalLabel',
@@ -19,6 +21,7 @@ const texts = [
   'lowLabel',
   'name',
   'panelLabel',
+  'placeholder',
   'query',
   'railLabel',
   'shortcut',

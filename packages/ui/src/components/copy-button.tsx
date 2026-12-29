@@ -3,7 +3,6 @@
 import { useEffect, useState, type ReactElement, type ForwardedRef } from 'react';
 import type { IconButtonBase, IconToned } from './button-types.ts';
 import { IconButton } from './button.tsx';
-import { cx } from './cx.ts';
 import { CheckIcon, CloseIcon, CopyIcon } from './icons.tsx';
 import { withRef } from './with-ref.ts';
 import { useWords } from './words.tsx';
@@ -50,7 +49,7 @@ export const CopyButton = withRef(function CopyButton(
           onClick?.(event);
           if (!event.defaultPrevented) void copy();
         }}
-        className={cx('nd-copy', className)}
+        className={className}
       >
         {result === 'copied' ? <CheckIcon /> : result === 'failed' ? <CloseIcon /> : <CopyIcon />}
       </IconButton>

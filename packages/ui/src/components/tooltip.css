@@ -4,8 +4,8 @@
     inset: 0 auto auto 0;
     max-inline-size: calc(100vw - 1rem);
 
-    /* The pointer did not ask for it, so a press goes to what is below. */
-    &[data-by='focus'] {
+    /* A press goes to what is below. Only a text that a press opened can be selected. */
+    &:not([data-by='press']) {
       pointer-events: none;
     }
   }

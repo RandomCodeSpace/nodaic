@@ -31,13 +31,27 @@ All the rest stays well designed. Four parts make this true, and tests go over a
 
 - **CSS.** The build adds `!important` to each design property (`scripts/closed-css.ts`), and
   `packages/ui/src/styles/guard.css` gives the other elements their normal value. Thus each element that a component
-  makes needs a class: `nd-` and what it is, or `nd-part`. For very many equal elements, add a selector to
-  `guard.css`. A control takes its font from the tokens, and not from the text around it.
+  makes needs a class: `nd-` and what it is, or `nd-part` if it has no rule. For very many equal elements, write a rule
+  with `all: revert` in `@layer nodaic.guard` in the file of the component. A control takes its font from the tokens,
+  and not from the text around it.
 - **Attributes.** Take them from `NativeProps`, which has no `style` and no color.
 - **Types.** A set of values is a union. The types in `closed-types.ts` close wrong combinations: `Valued`, `Openable`
   and others. `Name` and `Title` do not accept an empty text. The value of a choice has the type of its `options`.
 - **JavaScript.** A value that does not exist gives the normal look. Give the normal value in the CSS of the class, or
   use `oneOf`.
+
+## Each selector has a key
+
+A browser finds a rule by the class, the attribute or the element name in the last part of its selector. A last part
+such as `*`, `:first-child` or `:not(.a)` has none, so the browser tries the rule on each element of the application.
+
+- Give the element a class. For the text of an application in a box, use the class `nd-flow`, or name the elements.
+- `:is(.a, .b):hover` is correct. The build (`scripts/keyed-css.ts`) writes one selector for each part. The parts must
+  have the same specificity.
+- A test finds a selector without a key. Its list of exceptions has a reason for each one.
+
+Each component also has a CSS file of its own in `dist/css`. The build finds what it needs from the classes and the
+imports in the sources (`packages/ui/scripts/css-parts.ts`). The order of these files must have no effect.
 
 ## Add a component
 
@@ -84,7 +98,10 @@ only sign of a state.
 text that is centred in a box.
 
 **CSS.** One class with the prefix `nd-` for each part, data attributes for variants, logical
-properties, all inside `@layer nodaic.parts`. `:hover` goes inside `@media (hover: hover)`. Focus is
+properties, all inside `@layer nodaic.parts`. Write `@media (prefers-reduced-motion: reduce)` outside of a rule: the
+build adds the same for `data-nd-motion`. A script asks `lessMotion()`. An endless mark ends with
+`infinite var(--nd-marks, running)`, so that it stops in an `inert` part, and has a rule with `steps()` for
+`[data-nd-motion='steps']`. `:hover` goes inside `@media (hover: hover)`. Focus is
 visible with `:focus-visible`. Sizes are in `rem`, and movement uses `--nd-fast` and `--nd-ease`.
 
 **API.** Choices come as `options`, an array, so that the type of the value is known. The component accepts all props of its element, and puts the class of the caller after its own.

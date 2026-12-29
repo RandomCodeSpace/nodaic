@@ -15,7 +15,7 @@ interface ColumnMenuProps<Row> {
 export function ColumnMenu<Row>({ columns, hidden, onChange, text }: ColumnMenuProps<Row>): ReactElement {
   return (
     <Popup label={text.columns}>
-      <div className="nd-data-choices">
+      <div className="nd-part">
         {columns.map((column, index) => (
           <Checkbox
             key={column.key}

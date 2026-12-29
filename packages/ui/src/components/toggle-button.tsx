@@ -3,7 +3,6 @@
 import { useState, type ForwardedRef, type ReactElement } from 'react';
 import type { ButtonBase } from './button-types.ts';
 import { Button } from './button.tsx';
-import { cx } from './cx.ts';
 import { withRef } from './with-ref.ts';
 
 interface ToggleButtonBase extends Omit<ButtonBase, 'aria-pressed' | 'variant' | 'tone' | 'type'> {
@@ -41,7 +40,7 @@ export const ToggleButton = withRef(function ToggleButton(
       variant={variant === 'quiet' ? 'quiet' : 'secondary'}
       ref={ref}
       aria-pressed={on}
-      className={cx('nd-toggle-button', className)}
+      className={className}
       onClick={(event) => {
         onClick?.(event);
         if (event.defaultPrevented) return;

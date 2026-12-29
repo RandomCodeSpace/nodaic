@@ -539,7 +539,7 @@ const Line = memo(function Line({ id, option, state, place, own, arrow, digit }:
       <div className="nd-row-main">
         {mark === undefined ? null : <span className="nd-row-mark">{mark}</span>}
         {content === undefined ? (
-          <span className={two ? 'nd-row-text' : 'nd-pick-text'}>
+          <span className={two ? 'nd-pick-lines' : 'nd-pick-text'}>
             <span className="nd-row-title">{label}</span>
             {detail === undefined ? null : <span className="nd-row-detail">{detail}</span>}
           </span>

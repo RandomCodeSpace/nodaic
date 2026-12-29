@@ -42,10 +42,15 @@ type Side = 'top' | 'bottom' | 'left' | 'right';
 
 export interface TooltipProps<Hint extends ReactNode = ReactNode> extends Omit<
   NativeProps<'button'>,
-  'children' | 'content'
+  'children' | 'content' | 'disabled'
 > {
-  /** A few words. A touch screen does not show them, so the control must be clear without them. */
+  /**
+   * A few words. A touch screen does not show them, so the control must be clear without them. With `null`, there is no
+   * tooltip, and the control stays the same element.
+   */
   text: Title<Hint>;
+  /** Turns the tooltip off for a time, for example while the menu of the same button is open. */
+  disabled?: boolean;
   side?: Side;
   /** A press opens it too, also with a finger. Use it for a mark whose only task is to explain. */
   openOnPress?: boolean;
@@ -54,20 +59,30 @@ export interface TooltipProps<Hint extends ReactNode = ReactNode> extends Omit<
 }
 
 export const Tooltip = withRef(function Tooltip<Hint extends ReactNode>(
-  { text, side = 'top', openOnPress = false, children, ...rest }: TooltipProps<Hint>,
+  { text, side = 'top', openOnPress = false, disabled = false, children, ...rest }: TooltipProps<Hint>,
   ref: ForwardedRef<HTMLButtonElement>,
 ): ReactElement {
   const id = useId();
   const delay = useContext(DelayContext);
   const [open, setOpen] = useState<{ element: Element; by: Opener } | null>(null);
-  useEffect(
-    () =>
-      addTip(id, { delay, press: openOnPress, show: (element, by) => setOpen(element && { element, by }) }),
-    [id, delay, openOnPress],
-  );
+  const off = disabled || text === undefined || text === null || text === '' || text === false;
+  useEffect(() => {
+    if (off) return undefined;
+    const remove = addTip(id, {
+      delay,
+      press: openOnPress,
+      show: (element, by) => setOpen(element && { element, by }),
+    });
+    return () => {
+      remove();
+      setOpen(null);
+    };
+  }, [id, delay, openOnPress, off]);
   // A screen reader says the name already.
   const describes = open !== null && !(typeof text === 'string' && text.trim() === nameOf(open.element));
-  const own = { [tipAttribute]: id, ...(describes ? { 'aria-describedby': `${id}tip` } : undefined) };
+  const own = off
+    ? {}
+    : { [tipAttribute]: id, ...(describes ? { 'aria-describedby': `${id}tip` } : undefined) };
   // Something around the tooltip, such as the trigger of a menu, can give more to the control.
   let more = ref !== null;
   for (const _ in rest) more = true;
@@ -80,7 +95,7 @@ export const Tooltip = withRef(function Tooltip<Hint extends ReactNode>(
       ) : (
         cloneElement(children, own)
       )}
-      {open && <Popup id={`${id}tip`} side={side} text={text} control={open.element} by={open.by} />}
+      {open && !off && <Popup id={`${id}tip`} side={side} text={text} control={open.element} by={open.by} />}
     </TooltipTriggerContext.Provider>
   );
 });
