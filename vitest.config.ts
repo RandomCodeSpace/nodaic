@@ -17,6 +17,7 @@ export default defineConfig({
         resolve: { alias },
         test: {
           name: 'node',
+          setupFiles: old ? ['packages/ui/tests/react-18.ts'] : [],
           // Node loads a package without Vite, and then the names above do nothing.
           server: old ? { deps: { inline: true } } : {},
           include: ['packages/*/tests/**/*.test.{ts,tsx}'],

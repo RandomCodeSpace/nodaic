@@ -1,0 +1,372 @@
+import { expect, test, vi } from 'vitest';
+import { page, userEvent } from 'vitest/browser';
+import { render } from 'vitest-browser-react';
+import {
+  Carousel,
+  CodeBlock,
+  CommandPalette,
+  HoverCard,
+  Lightbox,
+  Pagination,
+  Splitter,
+  Theme,
+  Toolbar,
+  Tour,
+  Tree,
+} from '../src/index.ts';
+import { parts } from './parts.tsx';
+import { expectNoFaults, setLook } from './setup.ts';
+
+function focus(element: Element): void {
+  if (!(element instanceof HTMLElement)) throw new Error('No control');
+  element.focus();
+}
+
+test('Pagination uses links and shortens the page list in a narrow space', async () => {
+  await page.viewport(720, 500);
+  const screen = await render(
+    <Pagination href={(n) => '/page/' + String(n)} label="Pages" count={20} value={4} />,
+  );
+  await expect.element(screen.getByRole('link', { name: 'Next' })).toHaveAttribute('href', '/page/5');
+  await expect.element(screen.getByRole('link', { name: 'Page 4' })).toHaveAttribute('aria-current', 'page');
+  await page.viewport(320, 500);
+  await screen.rerender(<Pagination label="Pages" count={20} defaultValue={1} />);
+  await screen.getByText('Next').click();
+  await expect.element(screen.getByText('2 / 20')).toBeVisible();
+});
+
+test('Steps and scroll areas keep their names at twice the text size', async () => {
+  await page.viewport(320, 600);
+  const screen = await render(
+    <div dir="rtl">
+      {parts.Steps}
+      {parts.ScrollArea}
+    </div>,
+  );
+  const root = document.documentElement;
+  const size = root.style.fontSize;
+  try {
+    root.style.fontSize = '200%';
+    expect(screen.getByRole('list').element().textContent).toContain('Review, failed');
+    focus(screen.getByRole('region', { name: 'History' }).element());
+    expect(root.scrollWidth).toBeLessThanOrEqual(320);
+  } finally {
+    root.style.fontSize = size;
+  }
+});
+
+test('Tree loads children once, moves to a parent and supports typing and ranges', async () => {
+  const load = vi.fn(() =>
+    Promise.resolve([
+      { value: 'a', label: 'Apple' },
+      { value: 'p', label: 'Pear' },
+    ]),
+  );
+  const change = vi.fn();
+  const screen = await render(
+    <Tree
+      label="Fruit"
+      multiple
+      options={[
+        { value: 'root', label: 'Fruit', children: load },
+        { value: 'b', label: 'Banana' },
+      ]}
+      onValueChange={change}
+    />,
+  );
+  const tree = screen.getByRole('tree');
+  focus(tree.element());
+  await userEvent.keyboard('{ArrowRight}');
+  await expect.element(screen.getByText('Apple')).toBeVisible();
+  await userEvent.keyboard('{ArrowRight}{Enter}{Shift>}{ArrowDown}{/Shift}');
+  expect(change).toHaveBeenLastCalledWith(['a', 'p']);
+  await userEvent.keyboard('{ArrowLeft}{ArrowLeft}');
+  await expect.element(screen.getByText('Apple')).not.toBeInTheDocument();
+  await userEvent.keyboard('{ArrowRight}pe{Space}');
+  expect(change).toHaveBeenLastCalledWith(['a']);
+  expect(load).toHaveBeenCalledTimes(1);
+  await userEvent.keyboard('{Control>}a{/Control}');
+  expect(change).toHaveBeenLastCalledWith(['root', 'a', 'p', 'b']);
+  await expect.element(tree).toHaveFocus();
+});
+
+test('Tree shows a window of 5000 rows and keeps a controlled selection', async () => {
+  const options = Array.from({ length: 5000 }, (_, i) => ({ value: String(i), label: 'File ' + String(i) }));
+  const change = vi.fn();
+  const screen = await render(<Tree label="Files" value={['0']} options={options} onValueChange={change} />);
+  const tree = screen.getByRole('tree');
+  focus(tree.element());
+  await userEvent.keyboard('{End}{Enter}');
+  expect(change).toHaveBeenCalledWith(['4999']);
+  await expect
+    .element(screen.getByRole('treeitem', { name: 'File 4999' }))
+    .toHaveAttribute('aria-selected', 'false');
+  expect(tree.element().scrollTop).toBeGreaterThan(100000);
+  expect(tree.element().querySelectorAll('[role=treeitem]').length).toBeLessThan(40);
+  await userEvent.keyboard('{Home}{PageDown}{PageUp}{ArrowDown}{ArrowUp}');
+  await expect
+    .element(screen.getByRole('treeitem', { name: 'File 0' }))
+    .toHaveAttribute('aria-selected', 'true');
+});
+
+test('Splitter observes limits, collapses and restores in both directions', async () => {
+  const panes = [
+    { label: 'Files', content: 'List', min: 15, collapsible: true },
+    { label: 'View', content: 'View', min: 20 },
+    { label: 'Help', content: 'Help' },
+  ];
+  const change = vi.fn();
+  const screen = await render(<Splitter panes={panes} defaultValue={[30, 40, 30]} onValueChange={change} />);
+  const divider = screen.getByRole('separator', { name: 'Files' });
+  focus(divider.element());
+  await userEvent.keyboard('{ArrowRight}');
+  expect(change).toHaveBeenLastCalledWith([35, 35, 30]);
+  await userEvent.keyboard('{Home}{ArrowLeft}');
+  await expect.element(divider).toHaveAttribute('aria-valuenow', '15');
+  await userEvent.keyboard('{End}{Enter}');
+  await expect.element(screen.getByText('List')).not.toBeVisible();
+  await userEvent.keyboard('{Enter}');
+  await expect.element(divider).toHaveAttribute('aria-valuenow', '50');
+  await screen.rerender(
+    <Splitter direction="column" panes={panes} value={[30, 40, 30]} onValueChange={change} />,
+  );
+  await userEvent.keyboard('{ArrowUp}');
+  expect(change).toHaveBeenLastCalledWith([25, 45, 30]);
+  await expect.element(divider).toHaveAttribute('aria-valuenow', '30');
+});
+
+test('Carousel selects a slide with buttons, dots and arrows', async () => {
+  const screen = await render(
+    <Carousel label="Views">
+      <p>Graph</p>
+      <p>List</p>
+      <p>Table</p>
+    </Carousel>,
+  );
+  await screen.getByText('Next').click();
+  const dot = screen.getByRole('button', { name: 'Slide 2' });
+  await expect.element(dot).toHaveAttribute('aria-current', 'true');
+  focus(dot.element());
+  await userEvent.keyboard('{ArrowRight}');
+  await expect
+    .element(screen.getByRole('button', { name: 'Slide 3' }))
+    .toHaveAttribute('aria-current', 'true');
+  await dot.click();
+  await screen.getByText('Previous').click();
+  await expect
+    .element(screen.getByRole('button', { name: 'Slide 1' }))
+    .toHaveAttribute('aria-current', 'true');
+});
+
+test('Toolbar has one tab stop and arrow key navigation', async () => {
+  const run = vi.fn();
+  const screen = await render(
+    <Toolbar
+      label="Edit"
+      options={[
+        { label: 'Copy', onClick: run },
+        { label: 'Paste', onClick: run },
+      ]}
+    />,
+  );
+  focus(screen.getByText('Copy').element());
+  await userEvent.keyboard('{ArrowRight}{Enter}');
+  await expect.element(screen.getByText('Paste')).toHaveFocus();
+  expect(run).toHaveBeenCalledOnce();
+  await userEvent.keyboard('{Home}');
+  await expect.element(screen.getByText('Copy')).toHaveFocus();
+});
+
+test('CodeBlock copies the original text of tokens without numbers', async () => {
+  const write = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue(undefined);
+  try {
+    const screen = await render(
+      <CodeBlock
+        code={[[{ text: 'let ', tone: 'info' }, { text: 'x;' }], [{ text: '<a>' }]]}
+        marked={[2]}
+        lineNumbers
+      />,
+    );
+    await screen.getByText('Copy').click();
+    expect(write).toHaveBeenCalledWith('let x;\n<a>');
+    await expect.element(screen.getByText('Copied')).toBeVisible();
+  } finally {
+    write.mockRestore();
+  }
+});
+
+test('CommandPalette searches promised items, runs a command and keeps recent items', async () => {
+  setLook('paper', 'light');
+  const run = vi.fn();
+  const options = Promise.resolve([
+    { id: 'a', label: 'Add file', group: 'Files', run },
+    { id: 'b', label: 'Build', shortcut: 'Ctrl+B', run },
+  ]);
+  const screen = await render(
+    <Theme look="transit">
+      <CommandPalette label="Commands" options={options} />
+    </Theme>,
+  );
+  const trigger = screen.getByRole('button', { name: 'Commands' });
+  focus(trigger.element());
+  await userEvent.keyboard('{Control>}k{/Control}');
+  const input = screen.getByLabelText('Search commands');
+  await expect.element(input).toHaveFocus();
+  await expect.element(screen.getByText('Files')).toBeVisible();
+  expect(screen.getByRole('dialog').element().closest('.nd-theme')).toBeTruthy();
+  await expectNoFaults();
+  await userEvent.keyboard('bui');
+  await expect.element(screen.getByText('Add file')).not.toBeInTheDocument();
+  await userEvent.keyboard('{Enter}');
+  expect(run).toHaveBeenCalledOnce();
+  await expect.element(trigger).toHaveFocus();
+  await trigger.click();
+  await expect.element(screen.getByText('Recent')).toBeVisible();
+  await userEvent.keyboard('{Control>}b{/Control}');
+  expect(run).toHaveBeenCalledTimes(2);
+  await expect.element(trigger).toHaveFocus();
+  await trigger.click();
+  await expect.element(input).toHaveFocus();
+  await userEvent.keyboard('{Escape}');
+  await expect.element(trigger).toHaveFocus();
+});
+
+test('Lightbox changes the image, zooms and restores focus', async () => {
+  const src = 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="80" height="40"/%3E';
+  const screen = await render(
+    <Lightbox
+      label="Gallery"
+      images={[
+        { src, alt: 'North' },
+        { src, alt: 'South' },
+      ]}
+    />,
+  );
+  const trigger = screen.getByRole('button', { name: 'Gallery' });
+  focus(trigger.element());
+  await userEvent.keyboard('{Enter}');
+  await expect.element(screen.getByRole('dialog')).toBeVisible();
+  await userEvent.keyboard('{ArrowRight}+');
+  await expect.element(screen.getByRole('img', { name: 'South' })).toBeVisible();
+  await expect.element(screen.getByRole('region', { name: 'Image' })).toHaveAttribute('data-zoom', '2');
+  await userEvent.keyboard('-{ArrowLeft}{Escape}');
+  await expect.element(trigger).toHaveFocus();
+});
+
+test('Tour follows the targets and returns focus after the last step', async () => {
+  const screen = await render(
+    <>
+      <h2 id="files">Files</h2>
+      <p id="edit">Edit</p>
+      <Tour
+        label="Guide"
+        steps={[
+          { title: 'First', description: 'Find a file.', target: () => document.querySelector('#files') },
+          { title: 'Second', description: 'Change it.', target: () => document.querySelector('#edit') },
+        ]}
+      />
+    </>,
+  );
+  const trigger = screen.getByRole('button', { name: 'Guide' });
+  focus(trigger.element());
+  await userEvent.keyboard('{Enter}');
+  await expect.element(screen.getByText('First')).toBeVisible();
+  const next = screen.getByText('Next');
+  focus(next.element());
+  await userEvent.keyboard('{Enter}');
+  await expect.element(screen.getByText('Finish')).toHaveFocus();
+  await userEvent.keyboard('{Enter}');
+  await expect.element(trigger).toHaveFocus();
+});
+
+test('HoverCard keeps the preview inside the theme', async () => {
+  const screen = await render(
+    <Theme look="paper">
+      <HoverCard href="/files" preview="Recent files">
+        Files
+      </HoverCard>
+    </Theme>,
+  );
+  await screen.getByRole('link').hover();
+  await expect.element(screen.getByText('Recent files')).toBeVisible();
+  expect(screen.getByText('Recent files').element().closest('.nd-theme')).toBeTruthy();
+});
+
+test('Tree expands to the left in RTL and retries a failed load', async () => {
+  const load = vi
+    .fn<() => Promise<{ value: string; label: string }[]>>()
+    .mockRejectedValueOnce(new Error('Offline'))
+    .mockResolvedValue([{ value: 'file', label: 'Report' }]);
+  const options = [{ value: 'root', label: 'Files', children: load }];
+  const change = vi.fn();
+  const screen = await render(
+    <Tree label="Files" dir="rtl" options={options} expanded={[]} onExpandedChange={change} />,
+  );
+  focus(screen.getByRole('tree').element());
+  await userEvent.keyboard('{ArrowLeft}');
+  expect(change).toHaveBeenCalledWith(['root']);
+  expect(load).not.toHaveBeenCalled();
+  await screen.rerender(<Tree label="Files" dir="rtl" options={options} expanded={['root']} />);
+  await expect.element(screen.getByText(/Load failed/)).toBeVisible();
+  await userEvent.keyboard('{ArrowLeft}{ArrowLeft}');
+  await expect.element(screen.getByText('Report')).toBeVisible();
+  expect(load).toHaveBeenCalledTimes(2);
+});
+
+test('Splitter can collapse the last pane and moves left to grow the first pane in RTL', async () => {
+  const screen = await render(
+    <Splitter
+      dir="rtl"
+      panes={[
+        { label: 'Main', content: 'Report' },
+        { label: 'Details', content: 'Size', collapsible: true },
+      ]}
+    />,
+  );
+  const divider = screen.getByRole('separator');
+  focus(divider.element());
+  await userEvent.keyboard('{ArrowLeft}{Enter}');
+  await expect.element(screen.getByText('Size')).not.toBeVisible();
+  await userEvent.keyboard('{Enter}');
+  await expect.element(divider).toHaveAttribute('aria-valuenow', '55');
+});
+
+test('Carousel reports an arrow press and keeps the slide set by the application', async () => {
+  const change = vi.fn();
+  const screen = await render(
+    <Carousel dir="rtl" label="Pages" value={0} onValueChange={change}>
+      <p>One</p>
+      <p>Two</p>
+    </Carousel>,
+  );
+  focus(screen.getByRole('button', { name: 'Slide 1' }).element());
+  await userEvent.keyboard('{ArrowLeft}');
+  expect(change).toHaveBeenCalledWith(1);
+  await expect
+    .element(screen.getByRole('button', { name: 'Slide 1' }))
+    .toHaveAttribute('aria-current', 'true');
+});
+
+test('CommandPalette follows the application and runs the next command', async () => {
+  const change = vi.fn();
+  const run = vi.fn();
+  const options = [
+    { id: 'a', label: 'First', run: () => undefined },
+    { id: 'b', label: 'Second', run },
+  ];
+  const screen = await render(
+    <CommandPalette open={false} label="Find" options={options} onOpenChange={change} />,
+  );
+  await screen.getByRole('button', { name: 'Find' }).click();
+  expect(change).toHaveBeenCalledWith(true);
+  await expect.element(screen.getByRole('dialog')).not.toBeInTheDocument();
+  await screen.rerender(<CommandPalette open label="Find" options={options} onOpenChange={change} />);
+  await expect.element(screen.getByText('First')).toBeVisible();
+  await expect.element(screen.getByLabelText('Search commands')).toHaveFocus();
+  await expect.element(screen.getByText('First')).toHaveAttribute('data-highlighted');
+  await userEvent.keyboard('{ArrowDown}');
+  await expect.element(screen.getByText('Second')).toHaveAttribute('data-highlighted');
+  await userEvent.keyboard('{Enter}');
+  expect(run).toHaveBeenCalledOnce();
+  expect(change).toHaveBeenLastCalledWith(false);
+});

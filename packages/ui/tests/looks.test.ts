@@ -29,6 +29,7 @@ const text: readonly (readonly [string, readonly string[]])[] = [
 
 const marks: readonly (readonly [string, readonly string[]])[] = [
   ['focus', pages],
+  ['stop-current', pages],
   ['accent', pages],
   ['line-strong', pages],
   ['switch-off', pages],
@@ -74,6 +75,19 @@ describe.each(looks)('%s', (name) => {
 
     test('marks and the limits of controls have a contrast of 3:1 or more', () => {
       expect(tooLow(marks, 3)).toEqual([]);
+    });
+
+    test('the current stop stands out on the path', () => {
+      // Paper has a quiet line. Transit has a strong line and a ring around each stop.
+      if (name === 'paper') {
+        expect(ratio('stop-fill', 'path-color')).toBeGreaterThanOrEqual(3);
+      } else {
+        expect(ratio('path-color', 'canvas')).toBeGreaterThanOrEqual(3);
+        expect(ratio('stop-color', 'raised')).toBeGreaterThanOrEqual(3);
+        expect(
+          Math.max(ratio('stop-fill', 'canvas'), ratio('stop-fill', 'stop-current')),
+        ).toBeGreaterThanOrEqual(3);
+      }
     });
 
     test('ink on a translucent fill has a contrast of 4.5:1 or more on each surface', () => {

@@ -1,0 +1,21 @@
+@layer nodaic.parts {
+  .nd-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+    padding: 0.25rem;
+    inline-size: fit-content;
+    max-inline-size: 100%;
+    border-radius: var(--nd-radius-l);
+    background: var(--nd-raised);
+    box-shadow: var(--nd-edge-raised);
+    &[data-orientation='vertical'] {
+      flex-direction: column;
+    }
+    & .nd-button {
+      white-space: normal;
+      overflow-wrap: anywhere;
+      max-inline-size: 100%;
+    }
+  }
+}

@@ -1,0 +1,162 @@
+'use client';
+import { Autocomplete } from '@base-ui/react/autocomplete';
+import { useEffect, useRef, useState, type ForwardedRef, type ReactElement } from 'react';
+import { ActionDialog, type LaunchProps } from './action-dialog.tsx';
+import { withRef } from './with-ref.ts';
+
+export interface Command {
+  id: string;
+  label: string;
+  group?: string;
+  /** A key combination such as Ctrl+Shift+S. It works while the palette is open. */
+  shortcut?: string;
+  run: () => void;
+}
+export interface CommandPaletteProps extends LaunchProps {
+  options: readonly Command[] | Promise<readonly Command[]>;
+  /** Press Control or Command with this key. Set false to turn it off. */
+  shortcut?: string | false;
+}
+export const CommandPalette = withRef(function CommandPalette(
+  { options, shortcut = 'k', open, defaultOpen = false, onOpenChange, ...rest }: CommandPaletteProps,
+  ref: ForwardedRef<HTMLButtonElement>,
+): ReactElement {
+  const [local, setLocal] = useState(defaultOpen);
+  const visible = open ?? local;
+  const [loaded, setLoaded] = useState<readonly Command[] | null>();
+  const [query, setQuery] = useState('');
+  const [recent, setRecent] = useState<string[]>([]);
+  const input = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    let live = true;
+    setLoaded(undefined);
+    void Promise.resolve(options).then(
+      (items) => {
+        if (live) setLoaded(items);
+        return undefined;
+      },
+      () => {
+        if (live) setLoaded(null);
+      },
+    );
+    return () => {
+      live = false;
+    };
+  }, [options]);
+  function toggle(next: boolean): void {
+    setLocal(next);
+    setQuery('');
+    onOpenChange?.(next);
+  }
+  useEffect(() => {
+    if (!shortcut || rest.disabled) return undefined;
+    function press(event: KeyboardEvent): void {
+      if (
+        shortcut &&
+        !event.defaultPrevented &&
+        !event.repeat &&
+        (event.ctrlKey || event.metaKey) &&
+        event.key.toLowerCase() === shortcut.toLowerCase()
+      ) {
+        event.preventDefault();
+        toggle(!visible);
+      }
+    }
+    document.addEventListener('keydown', press);
+    return () => document.removeEventListener('keydown', press);
+  });
+  function run(item: Command): void {
+    setRecent([item.id, ...recent.filter((id) => id !== item.id)].slice(0, 5));
+    toggle(false);
+    item.run();
+  }
+  const groups = new Map<string, Command[]>();
+  const optionsById = new Map(loaded?.map((item) => [item.id, item]));
+  const last = query ? [] : recent.flatMap((id) => optionsById.get(id) ?? []);
+  if (last.length) groups.set('Recent', last);
+  for (const item of loaded ?? []) {
+    if (last.includes(item) || !item.label.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()))
+      continue;
+    const name = item.group ?? 'Commands';
+    const group = groups.get(name) ?? [];
+    group.push(item);
+    groups.set(name, group);
+  }
+  return (
+    <ActionDialog
+      {...rest}
+      ref={ref}
+      open={visible}
+      onOpenChange={toggle}
+      initialFocus={input}
+      popupClass="nd-command-palette"
+      popupKeyDown={(event) => {
+        if (
+          event.defaultPrevented ||
+          event.repeat ||
+          event.nativeEvent.isComposing ||
+          !(event.ctrlKey || event.metaKey || event.altKey)
+        )
+          return;
+        const keys = [
+          event.ctrlKey && 'Ctrl',
+          event.metaKey && 'Meta',
+          event.altKey && 'Alt',
+          event.shiftKey && 'Shift',
+          event.key,
+        ]
+          .filter(Boolean)
+          .join('+')
+          .toLowerCase();
+        const command = loaded?.find((item) => item.shortcut?.toLowerCase() === keys);
+        if (command) {
+          event.preventDefault();
+          run(command);
+        }
+      }}
+    >
+      <Autocomplete.Root
+        open
+        inline
+        autoHighlight="always"
+        value={query}
+        onValueChange={setQuery}
+        filter={null}
+      >
+        <Autocomplete.Input
+          ref={input}
+          aria-label="Search commands"
+          placeholder="Search"
+          className="nd-input"
+        />
+        <Autocomplete.List className="nd-commands" aria-label="Commands">
+          {Array.from(groups, ([name, items]) => (
+            <Autocomplete.Group key={name}>
+              <Autocomplete.GroupLabel className="nd-command-group">{name}</Autocomplete.GroupLabel>
+              {items.map((item) => (
+                <Autocomplete.Item
+                  key={item.id}
+                  value={item.id}
+                  className="nd-command"
+                  onClick={() => run(item)}
+                >
+                  {item.label}
+                  {item.shortcut ? <kbd>{item.shortcut}</kbd> : null}
+                </Autocomplete.Item>
+              ))}
+            </Autocomplete.Group>
+          ))}
+        </Autocomplete.List>
+        {groups.size === 0 ? (
+          <output>
+            {loaded === undefined
+              ? 'Loading commands…'
+              : loaded === null
+                ? 'Cannot load commands.'
+                : 'No commands found.'}
+          </output>
+        ) : null}
+      </Autocomplete.Root>
+    </ActionDialog>
+  );
+});

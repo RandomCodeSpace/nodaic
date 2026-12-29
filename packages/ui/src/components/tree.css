@@ -1,0 +1,59 @@
+@layer nodaic.parts {
+  .nd-tree {
+    max-block-size: 20rem;
+    min-inline-size: 0;
+    overflow: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+    &:focus-visible {
+      outline: none;
+    }
+    &:focus-visible [data-active] {
+      outline: 2px solid var(--nd-focus);
+      outline-offset: -2px;
+    }
+  }
+  .nd-tree-list {
+    position: relative;
+    overflow-anchor: none;
+  }
+  .nd-tree-row {
+    display: flex;
+    align-items: center;
+    inline-size: 100%;
+    block-size: var(--nd-row);
+    padding-inline-end: 0.5rem;
+    border-radius: var(--nd-radius-m);
+    cursor: pointer;
+    user-select: none;
+    @media (hover: hover) {
+      &:hover {
+        background: var(--nd-fill);
+      }
+    }
+    &[aria-selected='true'] {
+      background: var(--nd-selected);
+      color: var(--nd-on-selected);
+      font-weight: var(--nd-weight-medium);
+    }
+  }
+  [dir='rtl'] .nd-tree-row[aria-expanded='false'] .nd-tree-toggle .nd-icon {
+    scale: -1 1;
+  }
+  .nd-tree-toggle {
+    display: grid;
+    place-items: center;
+    flex: 0 0 var(--nd-control);
+    block-size: 100%;
+  }
+  .nd-tree-text {
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    padding-block-start: var(--nd-nudge);
+  }
+  .nd-tree-list {
+    min-inline-size: 9rem;
+  }
+}
