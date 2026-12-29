@@ -1,0 +1,83 @@
+/* One family: menu, popover, tooltip and combobox. The list of `Select` has the same values. */
+@layer nodaic.parts {
+  .nd-positioner {
+    z-index: 10;
+    outline: 0;
+  }
+
+  .nd-popup {
+    border: 1px solid transparent;
+    border-radius: var(--nd-radius-l);
+    background: var(--nd-float);
+    box-shadow: var(--nd-edge-float);
+    color: var(--nd-ink);
+    outline: 0;
+    transform-origin: var(--transform-origin);
+    overflow-wrap: anywhere;
+    transition:
+      opacity var(--nd-fast) var(--nd-ease),
+      transform var(--nd-fast) var(--nd-ease);
+
+    &[data-starting-style],
+    &[data-ending-style] {
+      opacity: 0;
+      transform: scale(0.97);
+    }
+
+    @media (forced-colors: active) {
+      border-color: CanvasText;
+    }
+  }
+
+  .nd-option {
+    display: flex;
+    align-items: center;
+    gap: 0.5625rem;
+    min-block-size: var(--nd-row);
+    padding: calc(0.25rem + var(--nd-nudge) / 2) 0.5625rem 0.25rem;
+    border-radius: var(--nd-radius-m);
+    outline: 0;
+    color: var(--nd-ink);
+    text-decoration: none;
+    cursor: pointer;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+
+    & > .nd-icon {
+      margin-block-start: calc(var(--nd-nudge) * -1);
+    }
+
+    &[data-highlighted],
+    &[data-popup-open] {
+      background: var(--nd-highlight);
+    }
+
+    &[data-disabled] {
+      color: var(--nd-faint);
+      cursor: default;
+    }
+
+    @media (forced-colors: active) {
+      &[data-highlighted] {
+        outline: 2px solid Highlight;
+        outline-offset: -2px;
+      }
+
+      &[data-disabled] {
+        color: GrayText;
+      }
+    }
+  }
+
+  /* The mark of what is selected, at the end of the line. */
+  .nd-check {
+    flex: none;
+    inline-size: 0.3125rem;
+    block-size: 0.5625rem;
+    margin-inline: auto 0.1875rem;
+    margin-block-start: calc(-0.1875rem - var(--nd-nudge));
+    border: solid currentColor;
+    border-width: 0 1.75px 1.75px 0;
+    rotate: 45deg;
+  }
+}

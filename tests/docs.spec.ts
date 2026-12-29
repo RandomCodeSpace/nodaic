@@ -65,6 +65,9 @@ async function check(page: Page, url: string, { look, scheme }: (typeof combinat
   await expect(page.locator('html')).toHaveAttribute('data-nd-scheme', scheme);
   await start(page);
   await page.evaluate(() => document.fonts.ready.then(() => true));
+  // axe reads a wrong background for a row of a list that scrolls outside the visible part of the page.
+  const example = page.locator('[data-example]').first();
+  if (await example.count()) await example.scrollIntoViewIfNeeded();
   const { violations } = await new AxeBuilder({ page }).disableRules([...(nested[url] ?? [])]).analyze();
   expect(
     violations.map((v) => [v.id, v.nodes.map((n) => n.html)]),

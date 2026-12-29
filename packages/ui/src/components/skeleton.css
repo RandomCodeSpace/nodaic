@@ -1,0 +1,36 @@
+@layer nodaic.parts {
+  .nd-skeleton {
+    display: grid;
+    gap: 0.5rem;
+
+    & > span {
+      block-size: 0.875rem;
+      border: 1px solid transparent;
+      border-radius: var(--nd-radius-s);
+      background: var(--nd-fill);
+      animation: nd-wait 1.4s ease-in-out infinite;
+    }
+
+    & > span:last-child:not(:first-child) {
+      inline-size: 60%;
+    }
+
+    @media (forced-colors: active) {
+      & > span {
+        border-color: CanvasText;
+      }
+    }
+  }
+
+  @keyframes nd-wait {
+    50% {
+      opacity: 0.45;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .nd-skeleton > span {
+      animation: none;
+    }
+  }
+}

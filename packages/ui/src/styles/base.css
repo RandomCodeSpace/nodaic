@@ -23,7 +23,7 @@
   @media (pointer: coarse) {
     :root {
       --nd-control: 2.75rem;
-      --nd-control-s: 2.5rem;
+      --nd-control-s: 2.75rem;
       --nd-field: 2.75rem;
       --nd-row: 2.75rem;
     }

@@ -5,7 +5,7 @@ import {
   useContext,
   useEffect,
   useId,
-  useRef,
+  useState,
   type ComponentProps,
   type ForwardedRef,
   type ReactElement,
@@ -14,6 +14,7 @@ import {
 import { IconButton, type IconButtonProps } from './button.tsx';
 import { cx } from './cx.ts';
 import { MenuIcon } from './icons.tsx';
+import { PortalContext } from './portal-context.ts';
 import { useLook } from './theme.tsx';
 import { withRef } from './with-ref.ts';
 import { useWords } from './words.tsx';
@@ -38,18 +39,24 @@ export const Shell = withRef(function Shell(
 ): ReactElement {
   const words = useWords();
   const railId = useId();
-  const drawer = useRef<HTMLElement>(null);
+  const [drawer, setDrawer] = useState<HTMLElement | null>(null);
+  const [layer, setLayer] = useState<HTMLElement | null>(null);
+  const [raised, setRaised] = useState(false);
   // An open drawer must not stay above the page when the window gets wide. 60rem is also in shell.css.
   useEffect(() => {
     const wide = matchMedia('(min-width: 60rem)');
     const close = (): void => {
-      if (wide.matches && drawer.current?.matches(':popover-open')) drawer.current.hidePopover();
+      if (wide.matches && drawer?.matches(':popover-open')) drawer.hidePopover();
     };
+    // An open drawer is above everything, so the popups of the rail must be inside it.
+    const toggle = (event: Event): void => setRaised('newState' in event && event.newState === 'open');
     wide.addEventListener('change', close);
+    drawer?.addEventListener('toggle', toggle);
     return () => {
       wide.removeEventListener('change', close);
+      drawer?.removeEventListener('toggle', toggle);
     };
-  }, []);
+  }, [drawer]);
   return (
     <div
       {...rest}
@@ -63,13 +70,14 @@ export const Shell = withRef(function Shell(
       {rail ? (
         // The browser opens and closes the drawer. On a wide screen the CSS shows it always.
         <section
-          ref={drawer}
+          ref={setDrawer}
           id={railId}
           popover="auto"
           className="nd-shell-rail"
           aria-label={railLabel ?? words.navigation}
         >
-          {rail}
+          <PortalContext.Provider value={raised ? layer : null}>{rail}</PortalContext.Provider>
+          <div ref={setLayer} className="nd-shell-layer" />
         </section>
       ) : null}
       <main className="nd-shell-main">{children}</main>

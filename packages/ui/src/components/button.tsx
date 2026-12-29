@@ -1,8 +1,9 @@
 'use client';
 
 import { Button as BaseButton } from '@base-ui/react/button';
-import type { ComponentProps, ReactElement, ReactNode, ForwardedRef } from 'react';
+import { useContext, type ComponentProps, type ForwardedRef, type ReactElement, type ReactNode } from 'react';
 import { cx } from './cx.ts';
+import { TooltipTriggerContext } from './tooltip-context.ts';
 import { useStarted } from './use-started.ts';
 import { withRef } from './with-ref.ts';
 
@@ -28,12 +29,14 @@ export const Button = withRef(function Button(
 ): ReactElement {
   // In server HTML, only the `disabled` attribute stops a second press.
   const started = useStarted();
+  // A button that is off must get the pointer and the focus, so that its tooltip can say why.
+  const tooltip = useContext(TooltipTriggerContext);
   return (
     <BaseButton
       {...rest}
       ref={ref}
       disabled={disabled || busy}
-      focusableWhenDisabled={busy && started}
+      focusableWhenDisabled={(busy || tooltip) && started}
       aria-busy={busy || undefined}
       className={cx('nd-button', className)}
       data-variant={variant}
@@ -52,9 +55,11 @@ export const IconButton = withRef(function IconButton(
   { label, variant = 'quiet', className, ...rest }: IconButtonProps,
   ref: ForwardedRef<HTMLButtonElement>,
 ): ReactElement {
+  // A `Tooltip` shows the name, so the title of the browser would show it a second time.
+  const tooltip = useContext(TooltipTriggerContext);
   return (
     <Button
-      title={label}
+      title={tooltip ? undefined : label}
       {...rest}
       ref={ref}
       variant={variant}

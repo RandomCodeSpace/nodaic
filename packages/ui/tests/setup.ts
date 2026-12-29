@@ -1,16 +1,26 @@
 import '../src/styles/index.css';
+import '../src/looks/paper-fonts.css';
 import '../src/looks/paper.css';
+import '../src/looks/transit-fonts.css';
 import '../src/looks/transit.css';
 import axe from 'axe-core';
 import { expect } from 'vitest';
 
+// The width of a text must be the same on each computer.
+await Promise.all(
+  ['Figtree Variable', 'Overpass Variable'].map((font) => document.fonts.load(`400 14px "${font}"`)),
+);
+
 /** Fails with a short list if axe finds a fault in the page. */
-export async function expectNoFaults(root: Element = document.body): Promise<void> {
+export async function expectNoFaults(
+  root: Element = document.body,
+  rules: axe.RuleObject = {},
+): Promise<void> {
   // Base UI puts empty elements with a role around a dialog in Safari. They only send the focus back.
   const context = { include: [root], exclude: ['[data-base-ui-focus-guard]'] };
   const { violations } = await axe.run(context, {
     // One component is not a complete page.
-    rules: { region: { enabled: false }, 'page-has-heading-one': { enabled: false } },
+    rules: { region: { enabled: false }, 'page-has-heading-one': { enabled: false }, ...rules },
   });
   expect(
     violations.flatMap(({ id, nodes }) =>

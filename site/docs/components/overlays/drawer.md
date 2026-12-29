@@ -1,0 +1,17 @@
+---
+title: Drawer
+description: A panel at the side of the page. It is at the bottom on a narrow screen.
+order: 754
+---
+
+[Filters of a list](../../../examples/drawer/basic.tsx)
+
+Use it for filters, settings or details that belong to the page below. It works as a [Dialog](dialog.md):
+the focus stays in it until it closes. For the navigation of an application, use a
+[Shell](../layout/shell.md).
+
+## Properties
+
+The other attributes go to the panel.
+
+[DrawerProps](../../../../packages/ui/src/components/dialog-frame.tsx#DialogFrameProps)

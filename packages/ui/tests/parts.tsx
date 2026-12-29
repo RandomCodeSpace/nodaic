@@ -18,6 +18,14 @@ export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<E
       The service stops on Sunday.
     </ui.Banner>
   ),
+  Breadcrumbs: (
+    <ui.Breadcrumbs
+      items={[
+        { href: '/', label: 'Home' },
+        { href: '/runs', label: 'Runs' },
+      ]}
+    />
+  ),
   Button: <ui.Button busy>Save</ui.Button>,
   ButtonGroup: (
     <ui.ButtonGroup label="Zoom">
@@ -26,6 +34,11 @@ export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<E
     </ui.ButtonGroup>
   ),
   ButtonLink: <ui.ButtonLink href="/start">Start</ui.ButtonLink>,
+  Card: (
+    <ui.Card title="Release" aside={<ui.Tag>New</ui.Tag>}>
+      <p>Text</p>
+    </ui.Card>
+  ),
   Carousel: (
     <ui.Carousel label="Reports">
       <p>Daily report</p>
@@ -62,12 +75,36 @@ export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<E
       ]}
     />
   ),
+  Combobox: (
+    <ui.Combobox
+      aria-label="Branch"
+      name="branch"
+      defaultValue="a"
+      options={[{ value: 'a', label: 'main', detail: 'Updated today' }]}
+    />
+  ),
   CommandPalette: (
     <ui.CommandPalette
       label="Find a command"
       options={[{ id: 'save', label: 'Save', run: () => undefined }]}
     />
   ),
+  ConfirmDialog: (
+    <ui.ConfirmDialog
+      defaultOpen
+      trigger={<ui.Button variant="danger">Delete</ui.Button>}
+      title="Delete the file?"
+      confirmLabel="Delete"
+      variant="danger"
+      onConfirm={() => {}}
+    />
+  ),
+  ContextMenu: (
+    <ui.ContextMenu trigger={<ui.Button>Area</ui.Button>}>
+      <ui.MenuItem>Copy</ui.MenuItem>
+    </ui.ContextMenu>
+  ),
+  CopyButton: <ui.CopyButton text="abc" />,
   Count: (
     <ui.Count count={120} label="120 new messages">
       <ui.Button>Messages</ui.Button>
@@ -81,8 +118,28 @@ export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<E
       ]}
     />
   ),
+  Dialog: (
+    <ui.Dialog defaultOpen trigger={<ui.Button>Rename</ui.Button>} title="Rename">
+      Text
+    </ui.Dialog>
+  ),
+  Disclosure: (
+    <ui.Disclosure summary="More" name="faq" defaultOpen>
+      Text
+    </ui.Disclosure>
+  ),
   Dot: <ui.Dot tone="danger" label="Failed" />,
+  Drawer: (
+    <ui.Drawer defaultOpen trigger={<ui.Button>Details</ui.Button>} title="Details">
+      Text
+    </ui.Drawer>
+  ),
   Editable: <ui.Editable aria-label="Title" defaultValue="Release 12" />,
+  EmptyState: (
+    <ui.EmptyState title="No runs yet" action={<ui.Button variant="primary">Run</ui.Button>}>
+      Start the first run.
+    </ui.EmptyState>
+  ),
   Field: (
     <ui.Field label="Name" hint="As in your passport" error="Write a name">
       <ui.TextInput />
@@ -122,6 +179,7 @@ export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<E
       <ui.TextInput aria-label="Address" />
     </ui.InputGroup>
   ),
+  Kbd: <ui.Kbd>Esc</ui.Kbd>,
   Lightbox: <ui.Lightbox label="View image" images={[{ src: '/photo.jpg', alt: 'Bridge' }]} />,
   Link: (
     <ui.Link href="https://example.com" external>
@@ -139,6 +197,11 @@ export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<E
       </ui.ListItem>
     </ui.List>
   ),
+  Menu: (
+    <ui.Menu defaultOpen trigger={<ui.Button>Actions</ui.Button>}>
+      <ui.MenuItem>Copy</ui.MenuItem>
+    </ui.Menu>
+  ),
   Meter: <ui.Meter label="Budget" value={124} max={200} valueText="124 of 200 minutes" />,
   Note: (
     <ui.Note tone="warning" title="Almost full">
@@ -149,6 +212,11 @@ export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<E
   Pagination: <ui.Pagination label="Pages" count={12} defaultValue={3} />,
   PasswordInput: <ui.PasswordInput aria-label="Password" />,
   PinInput: <ui.PinInput aria-label="Code" defaultValue="123" />,
+  Popover: (
+    <ui.Popover defaultOpen trigger={<ui.Button>Filter</ui.Button>} title="Filter">
+      Text
+    </ui.Popover>
+  ),
   Progress: <ui.Progress label="Upload" value={3} max={4} />,
   ProgressCircle: (
     <ui.ProgressCircle label="Upload" value={3} max={4}>
@@ -230,6 +298,7 @@ export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<E
       <h1>Home</h1>
     </ui.Shell>
   ),
+  Skeleton: <ui.Skeleton lines={3} />,
   Slider: (
     <ui.Slider
       aria-label="Volume"
@@ -238,6 +307,7 @@ export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<E
       marks={[{ value: 0, label: 'Off' }, { value: 50 }, { value: 100, label: 'Full' }]}
     />
   ),
+  Spinner: <ui.Spinner label="Loading" />,
   Splitter: (
     <ui.Splitter
       panes={[
@@ -278,6 +348,15 @@ export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<E
       current="a"
     />
   ),
+  Tabs: (
+    <ui.Tabs
+      label="Sections"
+      options={[
+        { value: 'a', label: 'Overview', content: <p>Text</p> },
+        { value: 'b', label: 'Log', content: <p>Lines</p> },
+      ]}
+    />
+  ),
   Tag: <ui.Tag tone="success">Passed</ui.Tag>,
   TagsInput: <ui.TagsInput aria-label="Labels" defaultValue={['web', 'api']} name="labels" />,
   Text: (
@@ -298,6 +377,7 @@ export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<E
       </ui.TimelineItem>
     </ui.Timeline>
   ),
+  Toaster: <ui.Toaster />,
   ToggleButton: <ui.ToggleButton defaultPressed>Bold</ui.ToggleButton>,
   Toolbar: (
     <ui.Toolbar
@@ -307,6 +387,11 @@ export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<E
         { label: 'Redo', onClick: () => undefined },
       ]}
     />
+  ),
+  Tooltip: (
+    <ui.Tooltip text="Run it again">
+      <ui.Button disabled>Run</ui.Button>
+    </ui.Tooltip>
   ),
   Tour: (
     <ui.Tour
@@ -333,12 +418,20 @@ export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<E
 export const inside = {
   Actions: 'Shell',
   Bar: 'Shell',
+  DialogClose: 'Dialog',
   Group: 'Shell',
   ListItem: 'List',
+  MenuCheckboxItem: 'Menu',
+  MenuGroup: 'Menu',
+  MenuItem: 'Menu',
+  MenuRadioGroup: 'Menu',
+  MenuSeparator: 'Menu',
+  MenuSubmenu: 'Menu',
   NavItem: 'Shell',
   NavList: 'Shell',
   NavTabs: 'Shell',
   RailButton: 'Shell',
   Spacer: 'Shell',
   TimelineItem: 'Timeline',
+  TooltipProvider: 'Tooltip',
 } as const;

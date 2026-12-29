@@ -1,0 +1,28 @@
+@layer nodaic.parts {
+  .nd-popover {
+    display: grid;
+    gap: 0.625rem;
+    inline-size: max-content;
+    min-inline-size: min(12rem, var(--available-width));
+    max-inline-size: min(20rem, var(--available-width));
+    max-block-size: var(--available-height);
+    padding: 0.75rem 0.875rem;
+    overflow: hidden auto;
+
+    &:focus-visible {
+      outline: 2px solid var(--nd-focus);
+      outline-offset: -3px;
+    }
+
+    & p {
+      margin: 0;
+    }
+  }
+
+  .nd-popover-title {
+    margin: 0;
+    padding-block-start: var(--nd-nudge);
+    font-size: var(--nd-text-m);
+    font-weight: var(--nd-weight-strong);
+  }
+}

@@ -11,6 +11,8 @@
     --nd-float: light-dark(#fcfbf8, #2e2b25);
     --nd-well: light-dark(#e7e4dc, #100f0d);
     --nd-well-focus: light-dark(#fcfbf8, #100f0d);
+    /* Over the page while a dialog is open */
+    --nd-scrim: light-dark(#201a1052, #00000099);
 
     /* Text */
     --nd-ink: light-dark(#17212b, #f2eee5);

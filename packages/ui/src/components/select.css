@@ -76,6 +76,14 @@
           background: var(--nd-highlight);
         }
 
+        /* The system replaces the background, so the outline shows the option. */
+        @media (forced-colors: active) {
+          &:is(:hover, :focus-visible) {
+            outline: 2px solid Highlight;
+            outline-offset: -2px;
+          }
+        }
+
         @media (forced-colors: active) {
           &:is(:hover, :focus-visible) {
             outline: 2px solid Highlight;

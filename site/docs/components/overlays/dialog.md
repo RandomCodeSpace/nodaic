@@ -1,0 +1,28 @@
+---
+title: Dialog
+description: A window above the page for one short task.
+order: 752
+---
+
+[Rename a project](../../../examples/dialog/basic.tsx)
+
+Use it for a task that must end before the user goes on. For a yes or no question, use a
+[Confirm dialog](confirm-dialog.md). For a long task beside the page, use a [Drawer](drawer.md).
+
+## Show a long text
+
+The body scrolls. The title and the actions stay in place. Set `size` to change the width.
+
+[A list of changes](../../../examples/dialog/long.tsx)
+
+## Close it
+
+`DialogClose` is a [Button](../actions/button.md) that closes the dialog. `Escape`, the button at the top
+and a press outside close it too. The focus goes back to the button that opened it. If your code must keep it
+open, control `open`.
+
+## Properties
+
+The other attributes go to the window.
+
+[DialogProps](../../../../packages/ui/src/components/dialog.tsx#DialogProps)

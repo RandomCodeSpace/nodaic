@@ -1,0 +1,73 @@
+'use client';
+
+import { type ForwardedRef } from 'react';
+import { Popover as BasePopover } from '@base-ui/react/popover';
+import type { ComponentProps, ReactElement, ReactNode } from 'react';
+import { cx } from './cx.ts';
+import { useDirectionOf } from './direction.ts';
+import { usePortalContainer } from './theme.tsx';
+import { withRef } from './with-ref.ts';
+
+export interface PopoverProps extends Omit<ComponentProps<'div'>, 'title'> {
+  /** The button that opens it. */
+  trigger: ReactElement;
+  /** The name of the popover, at its top. */
+  title: ReactNode;
+  /** Keeps the title for a screen reader only. */
+  hideTitle?: boolean;
+  side?: 'top' | 'bottom';
+  align?: 'start' | 'center' | 'end';
+  open?: boolean;
+  defaultOpen?: boolean;
+  onOpenChange?: (open: boolean) => void;
+}
+
+/** A small panel beside a button, for details or a few controls. The page stays in use. */
+export const Popover = withRef(function Popover(
+  {
+    trigger,
+    title,
+    hideTitle = false,
+    side = 'bottom',
+    align = 'start',
+    open,
+    defaultOpen,
+    onOpenChange,
+    className,
+    children,
+    ...rest
+  }: PopoverProps,
+  ref: ForwardedRef<HTMLDivElement>,
+): ReactElement {
+  const [direction, read] = useDirectionOf();
+  return (
+    <BasePopover.Root
+      {...(open === undefined ? {} : { open })}
+      {...(defaultOpen === undefined ? {} : { defaultOpen })}
+      onOpenChange={(next, details) => {
+        read(details.trigger);
+        onOpenChange?.(next);
+      }}
+    >
+      <BasePopover.Trigger ref={read} render={trigger} />
+      <BasePopover.Portal container={usePortalContainer()}>
+        <BasePopover.Positioner
+          className="nd-positioner"
+          positionMethod="fixed"
+          dir={direction}
+          side={side}
+          align={align}
+          sideOffset={6}
+          collisionPadding={8}
+        >
+          <BasePopover.Popup {...rest} ref={ref} className={cx('nd-popup nd-popover', className)}>
+            <BasePopover.Title className={hideTitle ? 'nd-hidden' : 'nd-popover-title'}>
+              {title}
+            </BasePopover.Title>
+            {children}
+          </BasePopover.Popup>
+        </BasePopover.Positioner>
+      </BasePopover.Portal>
+    </BasePopover.Root>
+  );
+});

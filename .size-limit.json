@@ -8,7 +8,7 @@
   {
     "name": "Styles of all components",
     "path": "packages/ui/dist/styles.css",
-    "limit": "12 kB"
+    "limit": "14 kB"
   },
   {
     "name": "Paper",
@@ -63,11 +63,39 @@
     "limit": "3.8 kB"
   },
   {
+    "name": "Menu",
+    "path": "packages/ui/dist/index.js",
+    "import": "{ Menu, MenuItem }",
+    "ignore": ["react", "react-dom"],
+    "limit": "58 kB"
+  },
+  {
+    "name": "Dialog",
+    "path": "packages/ui/dist/index.js",
+    "import": "{ Dialog, DialogClose }",
+    "ignore": ["react", "react-dom"],
+    "limit": "26 kB"
+  },
+  {
+    "name": "Tooltip",
+    "path": "packages/ui/dist/index.js",
+    "import": "{ Tooltip, TooltipProvider }",
+    "ignore": ["react", "react-dom"],
+    "limit": "33 kB"
+  },
+  {
+    "name": "Combobox",
+    "path": "packages/ui/dist/index.js",
+    "import": "{ Combobox }",
+    "ignore": ["react", "react-dom"],
+    "limit": "53 kB"
+  },
+  {
     "name": "Everything",
     "path": "packages/ui/dist/index.js",
     "import": "*",
     "ignore": ["react", "react-dom"],
-    "limit": "100 kB"
+    "limit": "115 kB"
   },
   {
     "name": "Styles of the chat components",

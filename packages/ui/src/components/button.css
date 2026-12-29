@@ -127,6 +127,13 @@
       animation: nd-turn 800ms linear infinite;
     }
 
+    /* On a phone, a long text goes to a second line and not out of the window. */
+    @media (width < 30rem) {
+      max-inline-size: 100%;
+      padding-block-end: 0.0625rem;
+      white-space: normal;
+    }
+
     @media (forced-colors: active) {
       border-color: ButtonBorder;
     }

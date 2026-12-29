@@ -1,0 +1,174 @@
+'use client';
+
+import { Combobox as BaseCombobox } from '@base-ui/react/combobox';
+import { useState, type ComponentProps, type ReactElement, type ReactNode, type ForwardedRef } from 'react';
+import { cx } from './cx.ts';
+import { useDirectionOf } from './direction.ts';
+import { useFieldControl } from './field.tsx';
+import { ChevronDownIcon } from './icons.tsx';
+import { Spinner } from './spinner.tsx';
+import { useStarted } from './use-started.ts';
+import { useWords } from './words.tsx';
+import { usePortalContainer } from './theme.tsx';
+import { withRef } from './with-ref.ts';
+
+export interface ComboboxOption<Value extends string = string> {
+  value: Value;
+  label: string;
+  /** A second line below the label. The search reads it too. */
+  detail?: string;
+  disabled?: boolean;
+}
+
+export interface ComboboxProps<Value extends string = string> extends Omit<
+  ComponentProps<'input'>,
+  'value' | 'defaultValue' | 'type' | 'size' | 'children'
+> {
+  options: readonly ComboboxOption<Value>[];
+  value?: Value | null;
+  defaultValue?: Value;
+  onValueChange?: (value: Value | null) => void;
+  /**
+   * Gets the text that the user types. The application then finds the options for it, and the
+   * component shows all of them.
+   */
+  onSearch?: (text: string) => void;
+  /** Shows that the application looks for options. */
+  loading?: boolean;
+  /** What the list says when no option fits. */
+  empty?: ReactNode;
+}
+
+/** One choice from a long list, with a search. For a short list, use `Select`. */
+export const Combobox = withRef(function Combobox<Value extends string = string>(
+  {
+    options,
+    value,
+    defaultValue,
+    onValueChange,
+    onSearch,
+    loading = false,
+    empty,
+    name,
+    form,
+    required,
+    disabled,
+    readOnly,
+    className,
+    ...rest
+  }: ComboboxProps<Value>,
+  ref: ForwardedRef<HTMLInputElement>,
+): ReactElement {
+  const ids = useFieldControl(rest);
+  const [direction, read] = useDirectionOf();
+  const container = usePortalContainer();
+  const { contains } = BaseCombobox.useFilter();
+  const started = useStarted();
+  const words = useWords();
+  const find = (wanted: Value | null | undefined): ComboboxOption<Value> | null =>
+    options.find((option) => option.value === wanted) ?? null;
+  // The option stays here, because a new search can take it out of the list.
+  const [own, setOwn] = useState(() => find(defaultValue));
+  let selected = own;
+  if (value !== undefined) selected = find(value) ?? (own?.value === value ? own : null);
+
+  // Base UI writes a hidden input with a style attribute, so a server gets plain inputs.
+  if (!started) {
+    return (
+      <span className={cx('nd-combobox', className)}>
+        <input
+          {...rest}
+          {...ids}
+          ref={ref}
+          type="text"
+          className="nd-input"
+          value={selected?.label ?? ''}
+          disabled={disabled}
+          readOnly
+        />
+        <ChevronDownIcon />
+        {name ? <input type="hidden" name={name} form={form} value={selected?.value ?? ''} /> : null}
+      </span>
+    );
+  }
+
+  return (
+    <BaseCombobox.Root<ComboboxOption<Value>>
+      items={options}
+      value={selected}
+      onValueChange={(next, details) => {
+        // Escape must close the layer around a closed list, and not remove the choice.
+        if (details.reason === 'escape-key') {
+          details.cancel();
+          details.allowPropagation();
+          return;
+        }
+        setOwn(next);
+        onValueChange?.(next?.value ?? null);
+      }}
+      onInputValueChange={(text, details) => {
+        if (details.reason === 'escape-key') {
+          details.cancel();
+          details.allowPropagation();
+        }
+        // A choice also changes the text. Only what the user types is a search.
+        if (details.reason === 'input-change' || details.reason === 'input-clear') onSearch?.(text);
+      }}
+      onOpenChange={(_, details) => read(details.trigger)}
+      filter={onSearch ? null : (option, query) => contains(`${option.label} ${option.detail ?? ''}`, query)}
+      itemToStringLabel={(option) => option.label}
+      itemToStringValue={(option) => option.value}
+      isItemEqualToValue={(a, b) => a.value === b.value}
+      name={name}
+      form={form}
+      required={required}
+      disabled={disabled}
+      readOnly={readOnly}
+    >
+      <span className={cx('nd-combobox', className)}>
+        <BaseCombobox.Input {...rest} {...ids} ref={ref} className="nd-input" />
+        <ChevronDownIcon />
+      </span>
+      <BaseCombobox.Portal container={container}>
+        <BaseCombobox.Positioner
+          className="nd-positioner"
+          positionMethod="fixed"
+          dir={direction}
+          sideOffset={4}
+          collisionPadding={8}
+        >
+          <BaseCombobox.Popup className="nd-popup nd-combobox-popup" aria-busy={loading || undefined}>
+            <BaseCombobox.Status className="nd-combobox-status">
+              {loading ? (
+                <>
+                  <Spinner />
+                  <span>{words.loading}</span>
+                </>
+              ) : null}
+            </BaseCombobox.Status>
+            <BaseCombobox.Empty className="nd-combobox-empty">
+              {loading ? null : (empty ?? words.noMatch)}
+            </BaseCombobox.Empty>
+            <BaseCombobox.List className="nd-combobox-list">
+              {(option: ComboboxOption<Value>) => (
+                <BaseCombobox.Item
+                  key={option.value}
+                  value={option}
+                  disabled={option.disabled}
+                  className="nd-option"
+                >
+                  <span className="nd-option-text">
+                    {option.label}
+                    {option.detail ? <span className="nd-option-detail">{option.detail}</span> : null}
+                  </span>
+                  {/* Without children, Base UI draws an emoji. The class draws the mark. */}
+                  <BaseCombobox.ItemIndicator className="nd-check">{null}</BaseCombobox.ItemIndicator>
+                </BaseCombobox.Item>
+              )}
+            </BaseCombobox.List>
+          </BaseCombobox.Popup>
+        </BaseCombobox.Positioner>
+      </BaseCombobox.Portal>
+    </BaseCombobox.Root>
+  );
+});
