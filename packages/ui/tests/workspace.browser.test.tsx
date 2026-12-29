@@ -15,6 +15,7 @@ import {
   type WorkspaceProps,
 } from '../src/index.ts';
 import { expectNoFaults, setLook } from './setup.ts';
+import { body, handle, hold, panel, still, width } from './workspace-tools.ts';
 
 beforeEach(() => {
   setLook('paper', 'light');
@@ -165,64 +166,6 @@ function blocked(): never {
 
 function prevent(event: Event): void {
   event.preventDefault();
-}
-
-type Screen = Awaited<ReturnType<typeof render>>;
-
-const panel = (screen: Screen): HTMLElement => {
-  const element = screen.container.querySelector<HTMLElement>('.nd-workspace-panel');
-  if (!element) throw new Error('No panel');
-  return element;
-};
-const width = (screen: Screen, name: string): number =>
-  Math.round(screen.container.querySelector(`.nd-workspace-${name}`)?.getBoundingClientRect().width ?? -1);
-const handle = (screen: Screen, name = 'Details'): HTMLElement => {
-  const element = screen.getByRole('separator', { name }).element();
-  if (!(element instanceof HTMLElement)) throw new Error('No handle');
-  return element;
-};
-const body = (id: string): HTMLElement => {
-  const element = document.getElementById(id);
-  if (!element) throw new Error('No content');
-  return element;
-};
-const still = (): Promise<void> =>
-  vi.waitFor(() => {
-    if (document.getAnimations().some((animation) => animation.playState === 'running'))
-      throw new Error('Something moves');
-  });
-
-function point(node: Element, type: string, x: number, y = 300): void {
-  node.dispatchEvent(
-    new PointerEvent(type, {
-      bubbles: true,
-      cancelable: true,
-      button: 0,
-      pointerId: 1,
-      clientX: x,
-      clientY: y,
-    }),
-  );
-}
-
-/** Holds the line. A pointer that a script makes cannot be captured, so this only counts the capture. */
-function hold(node: HTMLElement): { move: (by: number) => void; end: (type?: string) => void } {
-  vi.spyOn(node, 'setPointerCapture').mockImplementation(() => undefined);
-  vi.spyOn(node, 'hasPointerCapture').mockReturnValue(false);
-  const box = node.getBoundingClientRect();
-  const across = node.getAttribute('aria-orientation') === 'vertical';
-  const at = across ? box.x + box.width / 2 : box.y + box.height / 2;
-  const go = (type: string, by: number): void =>
-    point(node, type, across ? at + by : 300, across ? 300 : at + by);
-  let last = 0;
-  go('pointerdown', 0);
-  return {
-    move: (by) => {
-      last = by;
-      go('pointermove', by);
-    },
-    end: (type = 'pointerup') => go(type, last),
-  };
 }
 
 describe('the sizes', () => {
@@ -739,7 +682,7 @@ describe('a narrow window', () => {
     await screen.getByRole('button', { name: 'Mail' }).click();
     await expect.element(screen.getByRole('dialog', { name: 'Details' })).toBeVisible();
     await new Promise((done) => setTimeout(done, 50));
-    expect(history.state).toMatchObject({ own: 'state', ndSheet: expect.any(String) });
+    expect(history.state).toMatchObject({ own: 'state', ndSheet: true });
     history.back();
     await vi.waitFor(() => expect(change).toHaveBeenCalledWith('panel', false, { reason: 'back' }));
     expect(history.state).toEqual({ own: 'state' });

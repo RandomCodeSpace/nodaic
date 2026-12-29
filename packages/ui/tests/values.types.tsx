@@ -340,6 +340,10 @@ export const together = [
       onOpenChange: (_, { reason }) => reason === 'window',
     }}
   />,
+  <ui.Workspace
+    key=""
+    panel={{ id: 'a', label: 'Mail', content: button, header: false, open: on, onOpenChange: run }}
+  />,
   // @ts-expect-error -- the sidebar could not close
   <ui.Workspace key="" sidebar={{ label: 'Folders', content: 'Inbox', open: on }} />,
   <ui.Workspace
