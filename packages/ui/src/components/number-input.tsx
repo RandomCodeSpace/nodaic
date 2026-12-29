@@ -15,6 +15,7 @@ import { atStep, clamp } from './step.ts';
 import { useFormValue } from './use-form-value.ts';
 import { useStarted } from './use-started.ts';
 import { withRef } from './with-ref.ts';
+import { useWords } from './words.tsx';
 
 export interface NumberInputProps extends Omit<
   ComponentProps<'input'>,
@@ -47,8 +48,8 @@ export const NumberInput = withRef(function NumberInput(
     step = 1,
     format,
     locale,
-    increaseLabel = 'Increase',
-    decreaseLabel = 'Decrease',
+    increaseLabel,
+    decreaseLabel,
     name,
     disabled,
     readOnly,
@@ -60,6 +61,7 @@ export const NumberInput = withRef(function NumberInput(
   }: NumberInputProps,
   ref: ForwardedRef<HTMLInputElement>,
 ): ReactElement {
+  const words = useWords();
   const input = useRef<HTMLInputElement>(null);
   useImperativeHandle<HTMLInputElement | null, HTMLInputElement | null>(ref, () => input.current);
   // What the user types, until the input can show it as a number.
@@ -146,7 +148,7 @@ export const NumberInput = withRef(function NumberInput(
       />
       {/* A keyboard has the arrow keys, so the buttons are not in the Tab order. */}
       <FrameButton
-        label={decreaseLabel}
+        label={decreaseLabel ?? words.decrease}
         tabIndex={-1}
         disabled={locked || (current !== null && min !== undefined && current <= min)}
         onMouseDown={keepFocus}
@@ -157,7 +159,7 @@ export const NumberInput = withRef(function NumberInput(
         <MinusIcon />
       </FrameButton>
       <FrameButton
-        label={increaseLabel}
+        label={increaseLabel ?? words.increase}
         tabIndex={-1}
         disabled={locked || (current !== null && max !== undefined && current >= max)}
         onMouseDown={keepFocus}

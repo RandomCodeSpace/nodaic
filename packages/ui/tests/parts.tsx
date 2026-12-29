@@ -314,6 +314,11 @@ export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<E
       steps={[{ title: 'Files', description: 'Open a file.', target: () => document.body }]}
     />
   ),
+  Translation: (
+    <ui.Translation words={{ close: 'Schließen' }}>
+      <ui.Banner>Die Wartung beginnt.</ui.Banner>
+    </ui.Translation>
+  ),
   Tree: (
     <ui.Tree
       label="Files"

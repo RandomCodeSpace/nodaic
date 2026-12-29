@@ -3,6 +3,7 @@ import { useState, type ComponentProps, type ForwardedRef, type ReactElement } f
 import { ChevronRightIcon } from './icons.tsx';
 import { cx } from './cx.ts';
 import { withRef } from './with-ref.ts';
+import { useWords } from './words.tsx';
 
 export interface PaginationProps extends Omit<ComponentProps<'nav'>, 'children' | 'defaultValue'> {
   label: string;
@@ -18,6 +19,7 @@ export const Pagination = withRef(function Pagination(
   { label, count, value, defaultValue = 1, onValueChange, href, className, ...rest }: PaginationProps,
   ref: ForwardedRef<HTMLElement>,
 ): ReactElement {
+  const words = useWords();
   const [local, setLocal] = useState(defaultValue);
   const page = Math.max(1, Math.min(count, value ?? local));
   function control(n: number, name?: string): ReactElement {
@@ -26,7 +28,7 @@ export const Pagination = withRef(function Pagination(
       className: 'nd-button nd-page',
       'data-variant': !name && n === page ? 'primary' : 'quiet',
       'aria-current': !name && n === page ? ('page' as const) : undefined,
-      'aria-label': name ?? 'Page ' + String(n),
+      'aria-label': name ?? words.page(n),
       onClick: () => {
         if (!disabled && n !== page) {
           setLocal(n);
@@ -55,7 +57,7 @@ export const Pagination = withRef(function Pagination(
   const pages = [...new Set([1, page - 1, page, page + 1, count])].filter((n) => n >= 1 && n <= count);
   return (
     <nav {...rest} ref={ref} aria-label={label} className={cx('nd-pagination', className)}>
-      {control(page - 1, 'Previous')}
+      {control(page - 1, words.previous)}
       <span className="nd-pages">
         {pages.map((n, i) => (
           <span key={n}>
@@ -67,7 +69,7 @@ export const Pagination = withRef(function Pagination(
       <span dir="ltr" className="nd-page-count" aria-current="page">
         {page} / {count}
       </span>
-      {control(page + 1, 'Next')}
+      {control(page + 1, words.next)}
     </nav>
   );
 });

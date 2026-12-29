@@ -11,6 +11,7 @@ import {
 } from 'react';
 import { cx } from './cx.ts';
 import { withRef } from './with-ref.ts';
+import { useWords } from './words.tsx';
 
 export type AvatarSize = 's' | 'm' | 'l';
 
@@ -68,9 +69,10 @@ export interface AvatarGroupProps extends ComponentProps<'div'> {
 }
 
 export const AvatarGroup = withRef(function AvatarGroup(
-  { label, max, size, moreLabel = 'more', className, children, ...rest }: AvatarGroupProps,
+  { label, max, size, moreLabel, className, children, ...rest }: AvatarGroupProps,
   ref: ForwardedRef<HTMLDivElement>,
 ): ReactElement {
+  const words = useWords();
   const all = Children.toArray(children);
   const shown = max === undefined ? all : all.slice(0, max);
   const others = all.length - shown.length;
@@ -89,7 +91,7 @@ export const AvatarGroup = withRef(function AvatarGroup(
         <span
           // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- it is a text, not a picture
           role="img"
-          aria-label={`${String(others)} ${moreLabel}`}
+          aria-label={`${String(others)} ${moreLabel ?? words.more}`}
           className="nd-avatar"
           data-size={size ?? 'm'}
         >

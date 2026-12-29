@@ -119,6 +119,16 @@ describe.each(looks)('%s', (name) => {
   });
 });
 
+test('a class has its own rule in only one file', () => {
+  const folder = join(import.meta.dirname, '../src/components');
+  const owners = new Map<string, Set<string>>();
+  for (const file of readdirSync(folder).filter((name) => name.endsWith('.css')))
+    // A rule that starts with the class and has nothing else. It is two spaces deep, in its layer.
+    for (const [, name = ''] of readFileSync(join(folder, file), 'utf8').matchAll(/^ {2}\.(nd-[\w-]+) \{/gm))
+      owners.set(name, (owners.get(name) ?? new Set()).add(file));
+  expect([...owners].filter(([, files]) => files.size > 1).map(([name]) => name)).toEqual([]);
+});
+
 test('each variable that a component reads has a value', () => {
   const folder = join(import.meta.dirname, '../src');
   const files = readdirSync(folder, { recursive: true, encoding: 'utf8' }).filter((file) =>

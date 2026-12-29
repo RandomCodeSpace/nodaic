@@ -15,6 +15,8 @@ pnpm test:e2e   # the built pages, with the strict content policy and axe
 | Folder | Content |
 | --- | --- |
 | `packages/ui` | Tokens, looks and components |
+| `packages/docs` | The tool that makes the documentation from Markdown |
+| `site` | The documentation |
 | `examples/pipeline` | An application that uses all of it. The browser tests run on it |
 
 ## Rules for a component
@@ -56,7 +58,14 @@ A value that the user changes has `value`, `defaultValue` and `onValueChange` (`
 on/off control). A control without a visible text needs a `label` prop. Explain a prop only if its name
 and type do not.
 
-**Text.** Use simple English and short sentences.
+**Text.** Use simple English and short sentences. A text that a component has of its own is in `words.tsx`, so
+that an application can translate it. `Table` and `Stat` also work in server components, so they take their
+texts as props.
+
+## Pages
+
+Each component has a page in `site/docs/components` and examples in `site/examples`. See
+[Docs as code](site/docs/docs-as-code.md). `pnpm --dir site dev` shows them.
 
 ## Commits
 

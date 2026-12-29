@@ -12,6 +12,7 @@ import {
 } from 'react';
 import { cx } from './cx.ts';
 import { withRef } from './with-ref.ts';
+import { useWords } from './words.tsx';
 
 export interface CarouselProps extends Omit<ComponentProps<'section'>, 'defaultValue'> {
   label: string;
@@ -24,6 +25,7 @@ export const Carousel = withRef(function Carousel(
   { label, value, defaultValue = 0, onValueChange, className, children, onKeyDown, ...rest }: CarouselProps,
   ref: ForwardedRef<HTMLElement>,
 ): ReactElement {
+  const words = useWords();
   const slides = Children.toArray(children).map((slide, index) => ({
     slide,
     key: isValidElement(slide) ? slide.key : String(index),
@@ -125,7 +127,7 @@ export const Carousel = withRef(function Carousel(
               type="button"
               key={key}
               className="nd-slide-dot"
-              aria-label={'Slide ' + String(i + 1)}
+              aria-label={words.slide(i + 1)}
               aria-current={current === i || undefined}
               onClick={() => change(i)}
             />

@@ -1,0 +1,66 @@
+name: Old browsers
+
+# The oldest browsers that Nodaic supports. The containers are large, so this does not run for each change.
+on:
+  push:
+    branches: [main]
+  pull_request:
+    paths:
+      - .github/workflows/old-browsers.yml
+      - tests/old-browsers/**
+      - packages/ui/scripts/**
+      - packages/ui/src/looks/**
+      - packages/ui/src/styles/**
+      - packages/ui/src/components/shell.*
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: old-browsers-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Chromium 111 and WebKit 16.4
+          - playwright: 1.31.0
+            image: v1.31.0-focal@sha256:30fce052759de99b1273e4fc97cffa7ce08281695e2028f47838dc48aa314a1f
+            engines: chromium webkit
+          # Firefox 128
+          - playwright: 1.46.0
+            image: v1.46.0-jammy@sha256:860c541d62e212fa2d857afca98730dad12b641f941b9b5ed892e379e9e121bb
+            engines: firefox
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          cache: true
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - run: |
+          pnpm --filter example-pipeline exec vite preview --port 4180 --strictPort &
+          pnpm --dir site preview &
+          timeout 60 bash -c 'until curl -sf localhost:4180 >/dev/null && curl -sf localhost:4181/nodaic/ >/dev/null; do sleep 1; done'
+          docker run --rm --network host --ipc host --volume "$PWD:/work" "mcr.microsoft.com/playwright:$IMAGE" bash -c "
+            mkdir /check && cd /check && cp /work/tests/old-browsers/check.mjs . &&
+            npm install --silent --no-save --ignore-scripts playwright@$PLAYWRIGHT && node check.mjs $ENGINES"
+        env:
+          PORT: 4181
+          IMAGE: ${{ matrix.image }}
+          PLAYWRIGHT: ${{ matrix.playwright }}
+          ENGINES: ${{ matrix.engines }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: pictures-${{ matrix.playwright }}
+          path: test-results/old-browsers
+          retention-days: 7

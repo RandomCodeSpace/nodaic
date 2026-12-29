@@ -3,6 +3,7 @@ import { describe, expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import {
+  Banner,
   Bar,
   Button,
   Checkbox,
@@ -17,6 +18,7 @@ import {
   Tag,
   TextInput,
   Theme,
+  Translation,
 } from '../src/index.ts';
 import { parts } from './parts.tsx';
 import { expectNoFaults, setLook } from './setup.ts';
@@ -34,11 +36,15 @@ describe.each([
   });
 });
 
-test.each(Object.entries(parts))('%s gives its element to a ref', async (_, part) => {
-  const target = createRef<Element>();
-  await render(cloneElement(part, { ref: target }));
-  expect(target.current).toBeInstanceOf(HTMLElement);
-});
+// A translation has no element of its own.
+test.each(Object.entries(parts).filter(([name]) => name !== 'Translation'))(
+  '%s gives its element to a ref',
+  async (_, part) => {
+    const target = createRef<Element>();
+    await render(cloneElement(part, { ref: target }));
+    expect(target.current).toBeInstanceOf(HTMLElement);
+  },
+);
 
 const views = [
   { value: 'graph', label: 'Graph' },
@@ -204,7 +210,7 @@ describe('Table', () => {
       <Table
         caption="Runs"
         columns={[
-          { key: 'id', header: 'Run', cell: (row: { id: string }) => row.id },
+          { key: 'id', header: 'Run', cell: (row) => row.id },
           { key: 'by', header: 'Started by', cell: () => 'Merge to main', from: 's' },
           { key: 'state', header: 'State', cell: () => <Tag tone="success">Passed</Tag> },
         ]}
@@ -227,6 +233,20 @@ describe('Table', () => {
       />,
     );
     await expect.element(screen.getByText('Nothing to show.')).toBeVisible();
+  });
+});
+
+describe('Translation', () => {
+  test('gives the texts to the parts below it, also through a second one', async () => {
+    const screen = await render(
+      <Translation words={{ close: 'Schließen', notice: 'Hinweis' }}>
+        <Translation words={{ close: 'Zu' }}>
+          <Banner>Die Wartung beginnt.</Banner>
+        </Translation>
+      </Translation>,
+    );
+    await expect.element(screen.getByRole('region', { name: 'Hinweis' })).toBeVisible();
+    await expect.element(screen.getByRole('button', { name: 'Zu' })).toBeVisible();
   });
 });
 

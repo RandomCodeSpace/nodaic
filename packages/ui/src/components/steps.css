@@ -32,6 +32,10 @@
     &[data-state='done']::before {
       background: var(--nd-accent);
     }
+    /* Nobody went this way yet. */
+    &:is([aria-current], [data-state='open'], [data-state='failed'])::before {
+      background: var(--nd-path-open);
+    }
     &[aria-current] {
       color: var(--nd-ink);
       font-weight: var(--nd-weight-strong);

@@ -17,6 +17,7 @@ import { atStep, clamp } from './step.ts';
 import { useFieldGroup } from './use-field-group.ts';
 import { useFormValue } from './use-form-value.ts';
 import { withRef } from './with-ref.ts';
+import { useWords } from './words.tsx';
 
 export interface SliderMark {
   value: number;
@@ -141,8 +142,8 @@ export const RangeSlider = withRef(function RangeSlider(
     disabled = false,
     readOnly = false,
     name,
-    lowLabel = 'From',
-    highLabel = 'To',
+    lowLabel,
+    highLabel,
     className,
     id,
     'aria-label': label,
@@ -153,6 +154,7 @@ export const RangeSlider = withRef(function RangeSlider(
   }: RangeSliderProps,
   ref: ForwardedRef<HTMLDivElement>,
 ): ReactElement {
+  const words = useWords();
   const body = useRef<HTMLDivElement>(null);
   const low = useRef<HTMLInputElement>(null);
   const high = useRef<HTMLInputElement>(null);
@@ -218,7 +220,7 @@ export const RangeSlider = withRef(function RangeSlider(
       step={step}
       value={current[end]}
       disabled={disabled}
-      aria-label={end === 0 ? lowLabel : highLabel}
+      aria-label={end === 0 ? (lowLabel ?? words.from) : (highLabel ?? words.to)}
       aria-invalid={field.invalid}
       aria-readonly={readOnly || undefined}
       aria-valuetext={valueText?.(current[end])}

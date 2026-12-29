@@ -43,7 +43,7 @@
     }
 
     &:has(> .nd-input:disabled) {
-      box-shadow: none;
+      box-shadow: inset 0 0 0 1px var(--nd-line);
       color: var(--nd-faint);
       cursor: default;
     }

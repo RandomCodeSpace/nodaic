@@ -13,6 +13,7 @@ import { useFieldControl } from './field.tsx';
 import { Frame } from './input-group.tsx';
 import { useFormValue } from './use-form-value.ts';
 import { withRef } from './with-ref.ts';
+import { useWords } from './words.tsx';
 
 export interface ColorOption {
   /** Six hex digits, for example `#1b51a5`. */
@@ -42,7 +43,7 @@ export const ColorInput = withRef(function ColorInput(
     defaultValue = '',
     onValueChange,
     options,
-    pickerLabel = 'Open the color picker',
+    pickerLabel,
     disabled,
     readOnly,
     className,
@@ -53,6 +54,7 @@ export const ColorInput = withRef(function ColorInput(
   }: ColorInputProps,
   ref: ForwardedRef<HTMLInputElement>,
 ): ReactElement {
+  const words = useWords();
   const input = useRef<HTMLInputElement>(null);
   useImperativeHandle<HTMLInputElement | null, HTMLInputElement | null>(ref, () => input.current);
   const [draft, setDraft] = useState<string | null>(null);
@@ -74,8 +76,8 @@ export const ColorInput = withRef(function ColorInput(
         <span className="nd-color-well" data-empty={!known || undefined}>
           <input
             type="color"
-            aria-label={pickerLabel}
-            title={pickerLabel}
+            aria-label={pickerLabel ?? words.openColorPicker}
+            title={pickerLabel ?? words.openColorPicker}
             value={known || '#ffffff'}
             disabled={locked}
             onChange={(event) => {

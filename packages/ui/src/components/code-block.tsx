@@ -3,6 +3,7 @@ import { useState, type ComponentProps, type ForwardedRef, type ReactElement } f
 import { cx } from './cx.ts';
 import type { Tone } from './tone.ts';
 import { withRef } from './with-ref.ts';
+import { useWords } from './words.tsx';
 
 export interface CodeToken {
   text: string;
@@ -18,6 +19,7 @@ export const CodeBlock = withRef(function CodeBlock(
   { code, title, lineNumbers, marked, className, ...rest }: CodeBlockProps,
   ref: ForwardedRef<HTMLElement>,
 ): ReactElement {
+  const words = useWords();
   const lines = typeof code === 'string' ? code.split('\n').map((text): CodeToken[] => [{ text }]) : code;
   const [result, setResult] = useState('');
   async function copy(): Promise<void> {
@@ -25,13 +27,13 @@ export const CodeBlock = withRef(function CodeBlock(
       await navigator.clipboard.writeText(
         lines.map((line) => line.map((token) => token.text).join('')).join('\n'),
       );
-      setResult('Copied');
+      setResult(words.copied);
     } catch {
-      setResult('Copy failed');
+      setResult(words.copyFailed);
     }
   }
   return (
-    <figure {...rest} ref={ref} className={cx('nd-code', className)}>
+    <figure {...rest} ref={ref} className={cx('nd-code-block', className)}>
       <figcaption className="nd-code-head">
         {title}
         <button
@@ -41,14 +43,14 @@ export const CodeBlock = withRef(function CodeBlock(
           onBlur={() => setResult('')}
           onClick={() => void copy()}
         >
-          <span aria-live="polite">{result || 'Copy'}</span>
+          <span aria-live="polite">{result || words.copy}</span>
         </button>
       </figcaption>
       <pre
         dir="ltr"
         // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- allow keyboard scrolling
         tabIndex={0}
-        aria-label={title || 'Code'}
+        aria-label={title || words.codeBlock}
       >
         <code>
           {lines.map((line, i) => (

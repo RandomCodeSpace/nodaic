@@ -63,3 +63,4 @@ export * from './components/toolbar.tsx';
 export * from './components/tour.tsx';
 export * from './components/tree.tsx';
 export * from './components/visually-hidden.tsx';
+export * from './components/words.tsx';

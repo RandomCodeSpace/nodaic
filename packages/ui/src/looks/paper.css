@@ -134,6 +134,7 @@
     /* A path with stops: a thin line with small nodes */
     --nd-path: 1.5px;
     --nd-path-color: light-dark(#cfcabf, #45413a);
+    --nd-path-open: var(--nd-path-color);
     --nd-stop: 0.5625rem;
     --nd-stop-ring: 1.5px;
     --nd-stop-color: light-dark(#a19d92, #767063);

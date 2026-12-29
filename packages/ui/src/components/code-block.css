@@ -1,5 +1,5 @@
 @layer nodaic.parts {
-  .nd-code {
+  .nd-code-block {
     margin: 0;
     min-inline-size: 0;
     border-radius: var(--nd-radius-l);

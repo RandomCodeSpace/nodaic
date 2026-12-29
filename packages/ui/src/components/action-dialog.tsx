@@ -5,6 +5,7 @@ import { cx } from './cx.ts';
 import { CloseIcon } from './icons.tsx';
 import { usePortalContainer } from './theme.tsx';
 import { withRef } from './with-ref.ts';
+import { useWords } from './words.tsx';
 
 export interface LaunchProps extends Omit<
   ComponentProps<'button'>,
@@ -36,6 +37,7 @@ export const ActionDialog = withRef(function ActionDialog(
   }: ActionDialogProps,
   ref: ForwardedRef<HTMLButtonElement>,
 ): ReactElement {
+  const words = useWords();
   const container = usePortalContainer();
   return (
     <Dialog.Root open={open} defaultOpen={defaultOpen} onOpenChange={onOpenChange}>
@@ -51,7 +53,7 @@ export const ActionDialog = withRef(function ActionDialog(
         >
           <div className="nd-action-head">
             <Dialog.Title>{label}</Dialog.Title>
-            <Dialog.Close className="nd-button nd-icon-button" data-variant="quiet" aria-label="Close">
+            <Dialog.Close className="nd-button nd-icon-button" data-variant="quiet" aria-label={words.close}>
               <CloseIcon />
             </Dialog.Close>
           </div>

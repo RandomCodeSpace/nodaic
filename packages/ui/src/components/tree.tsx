@@ -13,6 +13,7 @@ import {
 import { cx } from './cx.ts';
 import { CheckIcon, ChevronDownIcon, ChevronRightIcon } from './icons.tsx';
 import { withRef } from './with-ref.ts';
+import { useWords } from './words.tsx';
 
 export interface TreeItem {
   /** A unique key in the whole tree. */
@@ -90,6 +91,7 @@ export const Tree = withRef(function Tree(
   }: TreeProps,
   ref: ForwardedRef<HTMLDivElement>,
 ): ReactElement {
+  const words = useWords();
   const [selection, setSelection] = useState(defaultValue ?? []);
   const [branches, setBranches] = useState(defaultExpanded ?? []);
   const selected = value ?? selection;
@@ -334,7 +336,7 @@ export const Tree = withRef(function Tree(
               </span>
               <span className="nd-tree-text" title={item.label}>
                 {item.label}
-                {pending ? ' — Loading…' : failed ? ' — Load failed. Expand to retry.' : ''}
+                {pending ? ` ${words.loading}` : failed ? ` ${words.loadingFailed}` : ''}
               </span>
               {selectedKeys.has(item.value) ? <CheckIcon /> : null}
             </div>

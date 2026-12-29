@@ -4,7 +4,7 @@
   "categories": { "correctness": "error", "suspicious": "error", "perf": "error" },
   "options": { "typeAware": true, "denyWarnings": true, "reportUnusedDisableDirectives": "error" },
   "env": { "builtin": true },
-  "ignorePatterns": ["**/dist/**", "tests/application/**"],
+  "ignorePatterns": ["**/dist/**", "tests/application/**", "tests/old-browsers/**"],
   "rules": {
     "eqeqeq": "error",
     "no-console": "error",

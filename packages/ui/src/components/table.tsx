@@ -17,9 +17,9 @@ export interface TableProps<Row> extends Omit<ComponentProps<'table'>, 'children
   caption: ReactNode;
   showCaption?: boolean;
   /** The first column names the row. */
-  columns: readonly Column<Row>[];
+  columns: readonly Column<NoInfer<Row>>[];
   rows: readonly Row[];
-  rowKey: (row: Row) => string;
+  rowKey: (row: NoInfer<Row>) => string;
   /** The key of the row that the page shows in detail. */
   current?: string;
   /** What the table says when it has no rows. */
