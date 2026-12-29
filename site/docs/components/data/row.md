@@ -26,6 +26,8 @@ start, so it is clear also without its color.
 `detail` is the second line. Each line has its own fact at the end: `end` and `detailEnd`. A small mark stands at the first
 line, and an `Avatar` in the middle of both.
 
+A long title ends with points. With `wrap`, it can have a second line. With `wrap="all"`, it is never cut.
+
 `more` is a small button in the second line that is always there. Its `hint` shows after a press, also with a finger.
 
 [Reports with their parts](../../../examples/row/navigation.tsx)

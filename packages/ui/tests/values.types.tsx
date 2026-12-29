@@ -394,6 +394,11 @@ export const together = [
   <ui.Link key="" href="/" external={on} externalLabel="(other site)" />,
   // @ts-expect-error -- only a link to another site has this text
   <ui.Link key="" href="/" externalLabel="(other site)" />,
+  <ui.Link key="" onClick={() => undefined} />,
+  // @ts-expect-error -- a link must do something
+  <ui.Link key="" />,
+  // @ts-expect-error -- an action has no new tab
+  <ui.Link key="" onClick={() => undefined} target="_blank" />,
   <ui.Shell key="" rail="Pages" railLabel="Pages" />,
   // @ts-expect-error -- a name needs its rail
   <ui.Shell key="" railLabel="Pages" />,

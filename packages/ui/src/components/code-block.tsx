@@ -1,11 +1,12 @@
 'use client';
 
-import { memo, useRef, type ForwardedRef, type ReactElement, type ReactNode } from 'react';
+import { memo, useRef, type ForwardedRef, type ReactElement, type ReactNode, type RefObject } from 'react';
 import { CopyButton } from './copy-button.tsx';
 import { cx } from './cx.ts';
 import type { NativeProps } from './native-props.ts';
 import { oneOf } from './one-of.ts';
 import type { Tone } from './tone.ts';
+import { useLayoutEffect } from './use-layout-effect.ts';
 import { useScrollStop } from './use-scroll-stop.ts';
 import { withRef } from './with-ref.ts';
 import { useWords } from './words.tsx';
@@ -51,6 +52,8 @@ export interface CodeBlockProps extends Omit<NativeProps<'figure'>, 'children'> 
   wrap?: boolean | 'anywhere';
   /** The largest height, about 8, 16 or 32 lines. Then the block scrolls. */
   height?: 'small' | 'medium' | 'large';
+  /** Keeps the newest line in view while the text grows. If a person scrolls up, the block stays there. */
+  follow?: boolean;
   /** The block is as wide as its content. */
   fit?: boolean;
 }
@@ -69,6 +72,7 @@ export const CodeBlock = withRef(function CodeBlock(
     copyText,
     wrap = false,
     height,
+    follow = false,
     fit = false,
     className,
     ...rest
@@ -78,6 +82,7 @@ export const CodeBlock = withRef(function CodeBlock(
   const words = useWords();
   const scroll = useRef<HTMLPreElement>(null);
   useScrollStop(scroll);
+  useFollow(scroll, follow);
   const button =
     copy === 'none' ? null : (
       <CopyButton size="small" label={copyLabel} text={copyText ?? (() => textOf(code))} />
@@ -132,6 +137,21 @@ export const CodeBlock = withRef(function CodeBlock(
     </figure>
   );
 });
+
+/**
+ * Holds the end of the box while its content grows. It compares the position with the height before the change, so it
+ * needs no scroll event, and a scroll up counts at once.
+ */
+function useFollow(box: RefObject<HTMLElement | null>, active: boolean): void {
+  const before = useRef(0);
+  useLayoutEffect(() => {
+    const element = box.current;
+    if (!active || !element) return;
+    if (element.scrollTop + element.clientHeight >= before.current - 8)
+      element.scrollTo({ top: element.scrollHeight, behavior: 'instant' });
+    before.current = element.scrollHeight;
+  });
+}
 
 type CodeLine = string | readonly CodeToken[];
 

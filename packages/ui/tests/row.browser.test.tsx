@@ -276,7 +276,7 @@ describe('the two lines of a row', () => {
     expect(Math.abs(middle(time.getBoundingClientRect()) - first)).toBeLessThan(2);
     expect(Math.abs(middle(state.getBoundingClientRect()) - second)).toBeLessThan(2);
     expect(time.getBoundingClientRect().right).toBeCloseTo(state.getBoundingClientRect().right, 0);
-    await expect.element(row('plan.md 14:02 Changed by Ada Draft')).toBeVisible();
+    await expect.element(row('plan.md Changed by Ada 14:02 Draft')).toBeVisible();
   });
 
   test('the title has the same weight with and without a second line', async () => {

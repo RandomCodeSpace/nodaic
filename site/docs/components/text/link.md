@@ -9,6 +9,13 @@ order: 402
 Use a link to go to a page. For an action, use a [Button](../actions/button.md). For a link that looks as a
 button, use `ButtonLink`.
 
+## Do an action in a sentence
+
+Give `onClick` and no `href`. Then it is a button for the keyboard and for a screen reader, but it looks as a link and
+breaks with the text.
+
+[A sentence with an action](../../../examples/link/action.tsx)
+
 ## Mark another site
 
 Set `external`. The link gets an icon, and a screen reader says that the page is on another site.

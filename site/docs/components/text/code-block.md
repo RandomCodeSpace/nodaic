@@ -56,6 +56,13 @@ text and open it with a button, put the block in a [ShowMore](../layout/show-mor
 
 [A log that scrolls](../../../examples/code-block/log.tsx)
 
+A soft edge shows that there is more above or below.
+
+With `follow`, the block shows the newest line while the text grows. If the reader scrolls up, the block stays there. At
+the end, it follows again.
+
+[An output that grows](../../../examples/code-block/follow.tsx)
+
 While a text grows, only its last part draws again. For lines of tokens, keep the array of a line that did not change.
 
 ## Use the keyboard

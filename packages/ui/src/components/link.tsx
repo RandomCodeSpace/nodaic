@@ -4,9 +4,7 @@ import { ExternalIcon } from './icons.tsx';
 import { withRef } from './with-ref.ts';
 import type { NativeProps } from './native-props.ts';
 
-interface LinkBase extends NativeProps<'a'> {
-  href: string;
-}
+interface LinkBase extends Omit<NativeProps<'a'>, 'href' | 'onClick'> {}
 
 type External =
   | { external?: false; externalLabel?: never }
@@ -17,16 +15,50 @@ type External =
       externalLabel?: string;
     };
 
-export type LinkProps = LinkBase & External;
+type Goal =
+  | ({ href: string; onClick?: NativeProps<'a'>['onClick'] } & External)
+  | {
+      /** Without an address, it is a button in a sentence, which breaks with the text. */
+      onClick: NonNullable<NativeProps<'a'>['onClick']>;
+      href?: never;
+      target?: never;
+      external?: never;
+      externalLabel?: never;
+    };
+
+export type LinkProps = LinkBase & Goal;
 
 export const Link = withRef(function Link(
-  { external = false, externalLabel, className, children, ...rest }: LinkProps,
+  { external = false, externalLabel, href, onClick, className, children, ...rest }: LinkProps,
   ref: ForwardedRef<HTMLAnchorElement>,
 ): ReactElement {
+  if (href === undefined)
+    return (
+      <a
+        // A `button` is always one box, and cannot break with the text around it.
+        // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- see above
+        role="button"
+        tabIndex={0}
+        {...rest}
+        ref={ref}
+        className={cx('nd-link', className)}
+        onClick={onClick}
+        onKeyDown={(event) => {
+          rest.onKeyDown?.(event);
+          if (event.defaultPrevented || (event.key !== 'Enter' && event.key !== ' ')) return;
+          event.preventDefault();
+          event.currentTarget.click();
+        }}
+      >
+        {children}
+      </a>
+    );
   return (
     <a
       rel={external || rest.target === '_blank' ? 'noopener noreferrer' : undefined}
       {...rest}
+      href={href}
+      onClick={onClick}
       ref={ref}
       className={cx('nd-link', className)}
     >

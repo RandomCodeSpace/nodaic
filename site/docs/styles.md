@@ -16,6 +16,8 @@ import { defineConfig } from 'vite';
 export default defineConfig({ plugins: [nodaicStyles()] });
 ```
 
+The package that has this file must have `@nodaic/ui` in its own `package.json`.
+
 Import only a look, its fonts and the rules of the page in your application.
 
 ```ts

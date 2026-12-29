@@ -889,3 +889,42 @@ test('one token moves all windows and popups to a higher layer', async () => {
   expect(layers).toContain('200');
   expect(layers).not.toContain('10');
 });
+
+test('a row shows a long title in full, and a screen reader hears the detail before the fact at the end', async () => {
+  const title =
+    'A name that is much longer than its place, and that says which copy of the plan it is. '.repeat(3);
+  const row = (wrap: boolean | 'all'): ReactElement => (
+    <div ref={(element) => element?.style.setProperty('width', '240px')}>
+      <Row onClick={vi.fn<() => void>()} wrap={wrap} detail="Waits for you" end="14:02" detailEnd="3 files">
+        {title}
+      </Row>
+    </div>
+  );
+  const screen = await render(row(true));
+  const shown = document.querySelector('.nd-row-title');
+  if (!shown) throw new Error('No title');
+  expect(shown.scrollHeight).toBeGreaterThan(shown.clientHeight);
+  await screen.rerender(row('all'));
+  expect(shown.scrollHeight).toBeLessThanOrEqual(shown.clientHeight + 1);
+  await expect
+    .element(page.getByRole('button'))
+    .toHaveAccessibleName(`${title.trim()} Waits for you 14:02 3 files`);
+  await expectNoFaults();
+});
+
+test('a link without an address is a button that breaks with its sentence', async () => {
+  const press = vi.fn<() => void>();
+  await render(
+    <p ref={(element) => element?.style.setProperty('width', '160px')}>
+      The report is complete.{' '}
+      <Link onClick={press}>Open the report with all its parts and all its pictures</Link> now.
+    </p>,
+  );
+  const link = page.getByRole('button', { name: /Open the report/ });
+  expect(link.element().getClientRects().length).toBeGreaterThan(1);
+  await link.click({ position: { x: 4, y: 4 } });
+  await userEvent.keyboard('{Enter}');
+  await userEvent.keyboard(' ');
+  expect(press).toHaveBeenCalledTimes(3);
+  await expectNoFaults();
+});
