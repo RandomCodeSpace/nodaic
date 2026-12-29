@@ -73,6 +73,7 @@ export const Popover = withRef(function Popover<Heading extends ReactNode, Label
     finalFocus,
     className,
     onKeyDown,
+    onFocus,
     children,
     ...rest
   }: PopoverProps<Heading, Label>,
@@ -117,6 +118,10 @@ export const Popover = withRef(function Popover<Heading extends ReactNode, Label
             ref={ref}
             render={openAs('popover')}
             onKeyDown={ownKeys(onKeyDown)}
+            onFocus={(event) => {
+              onFocus?.(event);
+              keepSelected(anchor, event.target);
+            }}
             initialFocus={focusOf(initialFocus)}
             // The page stays in use. If the user went to a different control, the focus stays there.
             finalFocus={final ? () => (left.current && isOutside() ? false : final.current) : final}
@@ -145,6 +150,17 @@ function isOn(anchor: Element | null, { reason, event }: BaseChange): boolean {
   if (reason !== 'outside-press' && reason !== 'focus-out') return false;
   const target = event instanceof FocusEvent ? event.relatedTarget : event.target;
   return target instanceof Node && anchor !== null && anchor.contains(target);
+}
+
+const typing = "input:not([type='checkbox'], [type='radio']), textarea, [contenteditable]";
+
+/** Safari removes the selected text when a control gets the focus. In a field, the selection is for the field. */
+function keepSelected(anchor: PopupAnchor | null | undefined, control: Element): void {
+  const selection = getSelection();
+  if (!(anchor instanceof Range) || anchor.collapsed || !selection?.isCollapsed || control.matches(typing))
+    return;
+  selection.removeAllRanges();
+  selection.addRange(anchor);
 }
 
 interface Place {
