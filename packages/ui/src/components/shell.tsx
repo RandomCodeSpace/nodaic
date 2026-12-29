@@ -14,6 +14,7 @@ import type { IconButtonBase, IconToned } from './button-types.ts';
 import { IconButton } from './button.tsx';
 import { cx } from './cx.ts';
 import { MenuIcon } from './icons.tsx';
+import { useBack } from './popup.ts';
 import { PortalContext } from './portal-context.ts';
 import { useLook } from './theme.tsx';
 import { withRef } from './with-ref.ts';
@@ -70,6 +71,7 @@ export const Shell = withRef(function Shell(
       drawer?.removeEventListener('toggle', toggle);
     };
   }, [drawer]);
+  useBack(raised, () => drawer?.hidePopover());
   return (
     <div
       {...rest}
@@ -88,6 +90,7 @@ export const Shell = withRef(function Shell(
           popover="auto"
           className="nd-shell-rail"
           aria-label={railLabel ?? words.navigation}
+          data-nd-popup={raised ? 'drawer' : undefined}
         >
           <PortalContext.Provider value={raised ? layer : null}>{rail}</PortalContext.Provider>
           <div ref={setLayer} className="nd-shell-layer" />

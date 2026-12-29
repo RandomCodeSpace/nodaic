@@ -1,6 +1,6 @@
 'use client';
 
-import { cx, safeHref, withRef } from '@nodaic/ui/internal';
+import { cx, ownKeys, safeHref, useBack, withRef } from '@nodaic/ui/internal';
 import { Dot, type Tone } from '@nodaic/ui';
 import {
   useEffect,
@@ -268,6 +268,7 @@ function RowActions<Action extends string>({
   onClose,
 }: RowMenuProps<Action> & { onClose: () => void }): ReactElement {
   const menu = useRef<HTMLDivElement>(null);
+  useBack(true, onClose);
 
   useLayoutEffect(() => {
     const element = menu.current;
@@ -310,7 +311,14 @@ function RowActions<Action extends string>({
 
   return (
     // oxlint-disable-next-line jsx-a11y/interactive-supports-focus -- the focus is on an item of the menu
-    <div ref={menu} className="nd-chats-menu" role="menu" aria-label={label} onKeyDown={key}>
+    <div
+      ref={menu}
+      className="nd-chats-menu"
+      role="menu"
+      aria-label={label}
+      data-nd-popup="menu"
+      onKeyDown={ownKeys(key)}
+    >
       {actions.map((action) => (
         <button
           key={action.value}

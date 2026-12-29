@@ -6,6 +6,7 @@ import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import {
   BackProvider,
+  Bar,
   Button,
   ConfirmDialog,
   Dialog,
@@ -13,6 +14,7 @@ import {
   Popover,
   Reader,
   SearchDialog,
+  Shell,
   Tooltip,
   type OpenDetails,
 } from '../src/index.ts';
@@ -202,6 +204,22 @@ describe('Back', () => {
     expect([depth(), history.length]).toEqual([1, length]);
     await back();
     await gone('Dialog');
+  });
+
+  test('closes the navigation of a Shell on a phone', async () => {
+    await page.viewport(390, 700);
+    await render(
+      <BackProvider always>
+        <Shell bar={<Bar brand="Files" />} rail={<Button>Home</Button>} />
+      </BackProvider>,
+    );
+    await page.getByRole('button', { name: 'Open navigation' }).click();
+    await expect.poll(depth).toBe(1);
+    const rail = document.querySelector('.nd-shell-rail');
+    expect(rail?.getAttribute('data-nd-popup')).toBe('drawer');
+    await back();
+    expect(rail?.matches(':popover-open')).toBe(false);
+    expect(rail?.hasAttribute('data-nd-popup')).toBe(false);
   });
 
   test('an old entry after a reload goes away', async () => {
