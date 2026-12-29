@@ -1,5 +1,6 @@
 @layer nodaic.guard, nodaic.base, nodaic.look, nodaic.text, nodaic.parts;
 @import './mermaid/mermaid.css';
+@import './charts/charts.css';
 
 /* The few rules that React Flow needs. Its own file also sets a color scheme, and that breaks ours. */
 @layer nodaic.parts {
@@ -836,11 +837,11 @@
  * readers. Foreign CSS must not reach them. Only the own content of a node is free.
  */
 @layer nodaic.guard {
-  .nd-diagram :--html:not([class^='nd-'], [class*=' nd-'], [data-own] *) {
+  .nd-diagram :--html:not(.nd, [data-own] *) {
     all: revert;
   }
 
-  :where(.nd-diagram :is(svg, :--shape):not([class^='nd-'], [class*=' nd-'], [data-own] *)) {
+  :where(.nd-diagram :is(svg, :--shape):not(.nd, [data-own] *)) {
     background: revert;
     border: revert;
     border-radius: revert;

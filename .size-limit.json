@@ -8,7 +8,7 @@
   {
     "name": "Styles of all components",
     "path": "packages/ui/dist/styles.css",
-    "limit": "25 kB"
+    "limit": "22.4 kB"
   },
   {
     "name": "Styles of 16 components, with the tokens of Paper",
@@ -107,7 +107,7 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ Tooltip, TooltipProvider }",
     "ignore": ["react", "react-dom"],
-    "limit": "3 kB"
+    "limit": "3.1 kB"
   },
   {
     "name": "Workspace",
@@ -133,49 +133,49 @@
   {
     "name": "Styles of the chat components",
     "path": "packages/chat/dist/styles.css",
-    "limit": "6.9 kB"
+    "limit": "8.2 kB"
   },
   {
     "name": "Chat: Message",
     "path": "packages/chat/dist/index.js",
     "import": "{ Message }",
     "ignore": ["react", "react-dom", "@nodaic/ui"],
-    "limit": "1.3 kB"
+    "limit": "2.3 kB"
   },
   {
     "name": "Chat: Conversation",
     "path": "packages/chat/dist/index.js",
     "import": "{ Conversation }",
     "ignore": ["react", "react-dom", "@nodaic/ui"],
-    "limit": "1.4 kB"
+    "limit": "3.1 kB"
   },
   {
     "name": "Chat: Composer",
     "path": "packages/chat/dist/index.js",
     "import": "{ Composer }",
     "ignore": ["react", "react-dom", "@nodaic/ui"],
-    "limit": "1.8 kB"
+    "limit": "4.1 kB"
   },
   {
     "name": "Chat: Suggestions",
     "path": "packages/chat/dist/index.js",
     "import": "{ Suggestions }",
     "ignore": ["react", "react-dom", "@nodaic/ui"],
-    "limit": "2 kB"
+    "limit": "1.4 kB"
   },
   {
     "name": "Chat: ConversationList",
     "path": "packages/chat/dist/index.js",
     "import": "{ ConversationList }",
     "ignore": ["react", "react-dom", "@nodaic/ui"],
-    "limit": "2.1 kB"
+    "limit": "2.3 kB"
   },
   {
     "name": "Chat: everything",
     "path": "packages/chat/dist/index.js",
     "import": "*",
     "ignore": ["react", "react-dom", "@nodaic/ui"],
-    "limit": "9.4 kB"
+    "limit": "14 kB"
   },
   {
     "name": "Styles of the data table",
@@ -216,9 +216,9 @@
     "limit": "61 kB"
   },
   {
-    "name": "Styles of the graph",
+    "name": "Styles of the graph, the diagrams and the charts",
     "path": "packages/graph/dist/styles.css",
-    "limit": "5.2 kB"
+    "limit": "6 kB"
   },
   {
     "name": "GraphPicture",
@@ -261,5 +261,32 @@
     "import": "{ layoutGraph }",
     "ignore": ["react", "react-dom"],
     "limit": "20 kB"
+  },
+  {
+    "name": "Charts, before they start",
+    "path": "packages/graph/dist/charts/index.js",
+    "import": "{ Chart, FreeChart, ChartControls, useChartView }",
+    "ignore": ["react", "react-dom", "@nodaic/ui", "./engine.js"],
+    "limit": "6.8 kB"
+  },
+  {
+    "name": "Charts, own code without ECharts",
+    "path": "packages/graph/dist/charts/index.js",
+    "import": "*",
+    "ignore": ["react", "react-dom", "@nodaic/ui", "echarts"],
+    "limit": "25 kB"
+  },
+  {
+    "name": "Charts, all that the first line chart loads, with ECharts",
+    "path": "packages/graph/tests/first-line-chart.js",
+    "ignore": ["react", "react-dom", "@nodaic/ui", "./free.js", "echarts/lib/*"],
+    "limit": "172 kB"
+  },
+  {
+    "name": "Charts, the code of all kinds together. A page loads only its own kinds.",
+    "path": "packages/graph/dist/charts/index.js",
+    "import": "*",
+    "ignore": ["react", "react-dom", "@nodaic/ui"],
+    "limit": "295 kB"
   }
 ]

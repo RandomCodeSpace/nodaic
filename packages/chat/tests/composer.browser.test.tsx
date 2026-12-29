@@ -1,0 +1,561 @@
+import { createRef, useState, type ReactElement } from 'react';
+import { Button, IconButton, MenuItem, SearchIcon, Text } from '@nodaic/ui';
+import { describe, expect, test, vi } from 'vitest';
+import { page, userEvent } from 'vitest/browser';
+import { render } from 'vitest-browser-react';
+import { Composer, FileCard, Suggestions, type ComposerMark, type ComposerProps } from '../src/index.ts';
+import { expectNoFaults, setLook } from './setup.ts';
+import './story.css';
+import { commands, people } from './story.tsx';
+
+const nothing = (): void => undefined;
+type Send = (text: string) => void;
+
+function frame(): Promise<void> {
+  return new Promise((resolve) => {
+    requestAnimationFrame(() => {
+      setTimeout(resolve, 0);
+    });
+  });
+}
+
+function find(selector: string): HTMLElement {
+  const element = document.querySelector<HTMLElement>(selector);
+  if (!element) throw new Error(`No ${selector}`);
+  return element;
+}
+function area(): HTMLTextAreaElement {
+  const element = find('textarea');
+  if (!(element instanceof HTMLTextAreaElement)) throw new Error('No text area');
+  return element;
+}
+const field = page.getByRole('textbox', { name: 'Message' });
+const button = (name: string): ReturnType<typeof page.getByRole> => page.getByRole('button', { name });
+
+/** Files as a drag or the clipboard gives them. Firefox leaves out the data of an event that a script makes. */
+function withFiles(type: string, text?: string): Event {
+  const data = new DataTransfer();
+  data.items.add(new File(['picture'], 'shot.png', { type: 'image/png' }));
+  if (text !== undefined) data.setData('text/plain', text);
+  const paste = type === 'paste';
+  const event = new (paste ? ClipboardEvent : DragEvent)(type, { bubbles: true, cancelable: true });
+  Object.defineProperty(event, paste ? 'clipboardData' : 'dataTransfer', { value: data });
+  return event;
+}
+
+describe('sending', () => {
+  test('stop and send stand side by side while an answer arrives', async () => {
+    const send = vi.fn<Send>();
+    const stop = vi.fn<() => void>();
+    await render(<Composer onSend={send} running onStop={stop} sendWhileRunning />);
+    await userEvent.type(field, 'And the costs?{Enter}');
+    expect(send).toHaveBeenCalledExactlyOnceWith('And the costs?');
+    await button('Stop').click();
+    expect(stop).toHaveBeenCalledOnce();
+    await expect.element(button('Send')).toBeDisabled();
+  });
+
+  test('Ctrl+Enter sends in the second way, and the menu has all of them', async () => {
+    const [send, queue, later] = [vi.fn<Send>(), vi.fn<Send>(), vi.fn<Send>()];
+    const ways = [
+      { label: 'Put it in the queue', onSend: queue },
+      { label: 'Send it later', onSend: later },
+    ];
+    const screen = await render(<Composer onSend={send} sendOptions={ways} />);
+    await userEvent.type(field, 'One{Control>}{Enter}{/Control}');
+    expect(queue).toHaveBeenCalledExactlyOnceWith('One');
+    await expect.element(field).toHaveValue('');
+    await userEvent.type(field, 'Two{Meta>}{Enter}{/Meta}');
+    expect(queue).toHaveBeenLastCalledWith('Two');
+    await userEvent.type(field, 'Three');
+    await button('More ways to send').click();
+    await expect.element(page.getByRole('menuitem', { name: 'Put it in the queue' })).toBeVisible();
+    await page.getByRole('menuitem', { name: 'Send it later' }).click();
+    expect(later).toHaveBeenCalledExactlyOnceWith('Three');
+    expect(send).not.toHaveBeenCalled();
+    // If Enter starts a line, Ctrl+Enter is the first way.
+    await screen.rerender(<Composer onSend={send} sendOptions={ways} sendOnEnter={false} />);
+    await userEvent.type(field, 'Four{Control>}{Enter}{/Control}');
+    expect(send).toHaveBeenCalledExactlyOnceWith('Four');
+    await userEvent.type(field, 'Five{Control>}{Shift>}{Enter}{/Shift}{/Control}');
+    expect(queue).toHaveBeenLastCalledWith('Five');
+  });
+
+  test('a message that cannot go out says why', async () => {
+    const send = vi.fn<Send>();
+    const screen = await render(
+      <Composer onSend={send} defaultValue="Hello" canSend={false} reason="A file still loads." />,
+    );
+    await expect.element(button('Send')).toHaveAttribute('aria-disabled', 'true');
+    await userEvent.click(field);
+    await userEvent.keyboard('{Enter}');
+    expect(send).not.toHaveBeenCalled();
+    await expect.element(page.getByText('A file still loads.')).toBeVisible();
+    await expectNoFaults();
+    await userEvent.keyboard('!');
+    await expect.element(page.getByText('A file still loads.')).not.toBeInTheDocument();
+    await button('Send').click({ force: true });
+    await expect.element(page.getByRole('tooltip')).toHaveTextContent('A file still loads.');
+    // The application permits a message without a text.
+    await screen.rerender(<Composer onSend={send} defaultValue="Hello" canSend />);
+    await userEvent.clear(field);
+    await userEvent.keyboard('{Enter}');
+    expect(send).toHaveBeenCalledExactlyOnceWith('');
+  });
+
+  test('the button keeps its width while the message is on its way', async () => {
+    const send = vi.fn<Send>();
+    const all = { onSend: send, sendLabel: 'Answer', defaultValue: 'Yes' };
+    const screen = await render(<Composer {...all} />);
+    const { width } = button('Answer').element().getBoundingClientRect();
+    await screen.rerender(<Composer {...all} busy />);
+    expect(button('Answer').element().getBoundingClientRect().width).toBe(width);
+    await userEvent.click(field);
+    await userEvent.keyboard('{Enter}');
+    expect(send).not.toHaveBeenCalled();
+    await expect.element(field).toHaveValue('Yes');
+  });
+});
+
+describe('the text area', () => {
+  test('the application has its element, and gets a key first', async () => {
+    const send = vi.fn<Send>();
+    const target = createRef<HTMLTextAreaElement>();
+    const events: string[] = [];
+    await render(
+      <Composer
+        onSend={send}
+        defaultValue="Hello"
+        textArea={{
+          ref: target,
+          id: 'draft',
+          'aria-describedby': 'help',
+          onKeyDown: (event) => {
+            events.push(event.key);
+            if (event.key === 'Enter') event.preventDefault();
+          },
+          onFocus: () => events.push('focus'),
+          onBlur: () => events.push('blur'),
+          onSelect: () => events.push('select'),
+        }}
+      />,
+    );
+    expect(target.current).toBe(area());
+    expect(area().id).toBe('draft');
+    expect(area().getAttribute('aria-describedby')).toBe('help');
+    await userEvent.click(field);
+    await userEvent.keyboard('{Enter}');
+    area().setSelectionRange(0, 2);
+    await expect.poll(() => events).toContain('select');
+    area().blur();
+    expect(send).not.toHaveBeenCalled();
+    expect(events).toEqual(expect.arrayContaining(['focus', 'Enter', 'blur']));
+  });
+
+  test('an empty field takes the suggestion with the right arrow or End', async () => {
+    const change = vi.fn<Send>();
+    await render(<Composer onSend={nothing} onValueChange={change} ghostText="Run the tests again." />);
+    await userEvent.click(field);
+    await userEvent.keyboard('{Shift>}{ArrowRight}{/Shift}');
+    await expect.element(field).toHaveValue('');
+    await expectNoFaults();
+    await userEvent.keyboard('{ArrowRight}');
+    await expect.element(field).toHaveValue('Run the tests again.');
+    expect(change).toHaveBeenLastCalledWith('Run the tests again.');
+    expect(area().selectionStart).toBe(20);
+    await userEvent.clear(field);
+    await userEvent.keyboard('{End}');
+    await expect.element(field).toHaveValue('Run the tests again.');
+    // With a finger, there is no arrow key.
+    await userEvent.clear(field);
+    await button('Take the suggestion').click();
+    await expect.element(field).toHaveValue('Run the tests again.');
+    // It is in the text, so nothing shows it a second time.
+    await expect.element(button('Take the suggestion')).not.toBeInTheDocument();
+  });
+
+  test('starts with two lines, and is not higher than a part of the window', async () => {
+    await page.viewport(800, 600);
+    await render(<Composer onSend={nothing} defaultValue="One" />);
+    const line = Number.parseFloat(getComputedStyle(area()).lineHeight);
+    const box = find('.nd-composer-field');
+    expect(box.offsetHeight).toBeGreaterThanOrEqual(Math.floor(2 * line));
+    await userEvent.fill(field, Array.from({ length: 200 }, (_, index) => `Line ${index}`).join('\n'));
+    expect(box.offsetHeight).toBe(240);
+    // The keyboard of a phone makes the visible part smaller.
+    const view = window.visualViewport;
+    if (!view) throw new Error('No visual viewport');
+    Object.defineProperty(view, 'height', { value: 300, configurable: true });
+    try {
+      view.dispatchEvent(new Event('resize'));
+      expect(box.offsetHeight).toBe(120);
+    } finally {
+      Reflect.deleteProperty(view, 'height');
+      view.dispatchEvent(new Event('resize'));
+    }
+    expect(box.offsetHeight).toBe(240);
+  });
+
+  test('the cursor stays in view in a long text', async () => {
+    await page.viewport(800, 600);
+    const long = Array.from({ length: 200 }, (_, index) => `Line ${index}`).join('\n');
+    await render(<Composer onSend={nothing} defaultValue={long} />);
+    const box = find('.nd-composer-field');
+    area().focus();
+    area().setSelectionRange(long.length, long.length);
+    await userEvent.keyboard('a');
+    await expect.poll(() => box.scrollHeight - box.scrollTop - box.clientHeight).toBeLessThan(12);
+    area().setSelectionRange(0, 0);
+    await userEvent.keyboard('b');
+    await expect.poll(() => box.scrollTop).toBeLessThan(12);
+  });
+});
+
+const words = (text: string): ComposerMark[] =>
+  [...text.matchAll(/[/@]\w+/g)].map((word) => ({
+    from: word.index,
+    to: word.index + word[0].length,
+    tone: word[0].startsWith('/') ? 'info' : 'success',
+  }));
+
+const wrong = (): ComposerMark[] => [
+  { from: 4, to: 2 },
+  { from: 90, to: 99 },
+  { from: Number.NaN, to: 2 },
+  { from: 0, to: 3 },
+  { from: 1, to: 5 },
+];
+
+describe('marks in the text', () => {
+  const long = Array.from(
+    { length: 60 },
+    (_, index) => `Line ${index} with  two spaces, a\ttab and a_long_word_${'x'.repeat(index)} /run @ada   `,
+  ).join('\n');
+
+  test('are behind the same letters, also in a text that scrolls', async () => {
+    for (const look of ['paper', 'transit']) {
+      setLook(look, 'light');
+      for (const width of [320, 700]) {
+        await page.viewport(width, 700);
+        const screen = await render(<Composer onSend={nothing} defaultValue={long} marks={words} />);
+        const mirror = find('.nd-composer-mirror');
+        // Each line breaks at the same place, or one of the two is higher.
+        const height = area().offsetHeight;
+        const natural = mirror.cloneNode(true);
+        if (!(natural instanceof HTMLElement)) throw new Error('No copy');
+        Object.assign(natural.style, { position: 'absolute', inlineSize: `${String(mirror.offsetWidth)}px` });
+        find('.nd-composer-sheet').append(natural);
+        expect(Math.abs(natural.offsetHeight - height)).toBeLessThanOrEqual(1);
+        natural.remove();
+        const last = [...document.querySelectorAll('.nd-composer-mark')].at(-1);
+        const before = (last?.getBoundingClientRect().top ?? 0) - area().getBoundingClientRect().top;
+        find('.nd-composer-field').scrollTop = 400;
+        const after = (last?.getBoundingClientRect().top ?? 0) - area().getBoundingClientRect().top;
+        expect(after).toBe(before);
+        await screen.unmount();
+      }
+    }
+  });
+
+  test('a mark that does not fit the text changes nothing', async () => {
+    await render(<Composer onSend={nothing} defaultValue="Hello you" marks={wrong} />);
+    expect([...document.querySelectorAll('.nd-composer-mark')].map((mark) => mark.textContent)).toEqual([
+      'Hel',
+    ]);
+    expect(find('.nd-composer-mirror').textContent).toBe('Hello you');
+  });
+});
+
+function Question({ hide }: { hide?: ComposerProps['hide'] }): ReactElement {
+  const [answer, setAnswer] = useState('');
+  return (
+    <Composer
+      onSend={nothing}
+      defaultValue="My draft"
+      hide={hide}
+      above={
+        <label>
+          Which version?
+          <input value={answer} onChange={(event) => setAnswer(event.currentTarget.value)} />
+        </label>
+      }
+    />
+  );
+}
+
+describe('above the text', () => {
+  test('a high part scrolls, and the text keeps its place', async () => {
+    await page.viewport(600, 600);
+    await render(
+      <Composer
+        onSend={nothing}
+        above={Array.from({ length: 40 }, (_, index) => (
+          <Text key={index}>A quoted line</Text>
+        ))}
+      />,
+    );
+    const above = find('.nd-composer-above');
+    expect(above.offsetHeight).toBe(180);
+    await expect.poll(() => above.tabIndex).toBe(0);
+    await expectNoFaults();
+  });
+
+  test('a question can take the place of the field, and the draft stays', async () => {
+    const send = vi.fn<Send>();
+    const screen = await render(<Question hide="text" />);
+    await expect.element(field).not.toBeInTheDocument();
+    await expect.element(button('Send')).toBeDisabled();
+    await screen.rerender(<Question hide="all" />);
+    await expect.element(button('Send')).not.toBeInTheDocument();
+    await screen.rerender(<Question />);
+    await expect.element(field).toHaveValue('My draft');
+    // Enter in a question must not send the draft that nobody sees.
+    await screen.rerender(
+      <Composer onSend={send} defaultValue="My draft" hide="text" above={<input aria-label="Version" />} />,
+    );
+    await userEvent.type(page.getByRole('textbox', { name: 'Version' }), '2{Enter}');
+    expect(send).not.toHaveBeenCalled();
+    await screen.rerender(
+      <Composer
+        onSend={send}
+        defaultValue="My draft"
+        hide="text"
+        canSend
+        sendLabel="Answer"
+        above={<input aria-label="Version" />}
+      />,
+    );
+    await button('Answer').click();
+    expect(send).toHaveBeenCalledExactlyOnceWith('');
+    await screen.rerender(<Composer onSend={send} />);
+    await expect.element(field).toHaveValue('My draft');
+  });
+});
+
+describe('files', () => {
+  test('a note is over the field while a file is over it', async () => {
+    const files = vi.fn<(files: File[]) => void>();
+    await render(<Composer onSend={nothing} onFiles={files} />);
+    area().dispatchEvent(withFiles('dragover'));
+    await expect.element(page.getByText('Drop the files here')).toBeVisible();
+    // Safari does not say where the pointer goes when the note comes below it.
+    area().dispatchEvent(new DragEvent('dragleave', { bubbles: true }));
+    await frame();
+    const note = find('.nd-composer-drop');
+    note.dispatchEvent(new DragEvent('dragleave', { bubbles: true }));
+    await expect.element(page.getByText('Drop the files here')).not.toBeInTheDocument();
+    area().dispatchEvent(withFiles('dragover'));
+    await expect.element(page.getByText('Drop the files here')).toBeVisible();
+    find('.nd-composer-drop').dispatchEvent(withFiles('drop'));
+    await expect.element(page.getByText('Drop the files here')).not.toBeInTheDocument();
+    expect(files).toHaveBeenCalledOnce();
+  });
+
+  test('without files, the composer says why', async () => {
+    const files = vi.fn<(files: File[]) => void>();
+    await render(<Composer onSend={nothing} onFiles={files} filesOff="This model reads only text." />);
+    await expect.element(button('Add files')).toHaveAttribute('aria-disabled', 'true');
+    const over = withFiles('dragover');
+    area().dispatchEvent(over);
+    // The browser must not leave the page for the file.
+    expect(over.defaultPrevented).toBe(true);
+    await expect.element(page.getByText('This model reads only text.')).toBeVisible();
+    find('.nd-composer-drop').dispatchEvent(withFiles('drop'));
+    await expect.poll(() => document.querySelector('.nd-composer-drop')).toBeNull();
+    area().dispatchEvent(withFiles('paste'));
+    await expect.poll(() => find('.nd-composer-why').textContent).toBe('This model reads only text.');
+    expect(files).not.toHaveBeenCalled();
+  });
+
+  test('a paste with a text and a picture keeps the text', async () => {
+    const files = vi.fn<(files: File[]) => void>();
+    await render(<Composer onSend={nothing} onFiles={files} />);
+    const both = withFiles('paste', 'words');
+    area().dispatchEvent(both);
+    expect(both.defaultPrevented).toBe(false);
+    expect(files).toHaveBeenCalledOnce();
+  });
+});
+
+const tools = ['Search the web', 'Think longer', 'Make a picture'].map((name) => ({
+  id: name,
+  button: <Button variant="quiet">{name}</Button>,
+  item: <MenuItem>{name}</MenuItem>,
+}));
+
+function Bar(): ReactElement {
+  return (
+    <Composer
+      onSend={nothing}
+      onFiles={nothing}
+      running
+      sendWhileRunning
+      onStop={nothing}
+      start={
+        <Button variant="quiet">
+          <Text as="span" lines={1}>
+            A model with a long name
+          </Text>
+        </Button>
+      }
+      tools={tools}
+      end={
+        <IconButton label="Speak">
+          <SearchIcon />
+        </IconButton>
+      }
+    />
+  );
+}
+
+const shown = (): string[] =>
+  [...document.querySelectorAll('.nd-composer-tool:not([data-out])')].map((tool) => tool.textContent);
+
+describe('the line below the text', () => {
+  test.each(['paper', 'transit'])('never wraps, and the last tools go into a menu: %s', async (look) => {
+    setLook(look, 'light');
+    await page.viewport(900, 500);
+    await render(<Bar />);
+    await frame();
+    const bar = find('.nd-composer-bar');
+    const { offsetHeight } = bar;
+    expect(shown()).toEqual(['Search the web', 'Think longer', 'Make a picture']);
+    await expect.element(button('More tools')).not.toBeInTheDocument();
+    for (const width of [520, 420, 390, 320]) {
+      await page.viewport(width, 500);
+      await frame();
+      await frame();
+      expect(bar.offsetHeight).toBe(offsetHeight);
+      expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(width);
+      const { right } = find('.nd-composer').getBoundingClientRect();
+      expect(button('Send').element().getBoundingClientRect().right).toBeLessThanOrEqual(right);
+    }
+    const inLine = shown();
+    expect(inLine.length).toBeLessThan(3);
+    await button('More tools').click();
+    const items = [...document.querySelectorAll('[role="menuitem"]')].map((item) => item.textContent);
+    expect([...inLine, ...items]).toEqual(['Search the web', 'Think longer', 'Make a picture']);
+    await userEvent.keyboard('{Escape}');
+    await page.viewport(900, 500);
+    await expect.poll(shown).toEqual(['Search the web', 'Think longer', 'Make a picture']);
+  });
+});
+
+test('the list of suggestions stays at the word while the text scrolls', async () => {
+  await page.viewport(700, 700);
+  await render(
+    <div className="low">
+      <Suggestions triggers={[{ char: '@', label: 'People', options: people }]}>
+        <Composer onSend={nothing} defaultValue={'One\n'.repeat(60)} />
+      </Suggestions>
+    </div>,
+  );
+  await userEvent.click(field);
+  area().setSelectionRange(area().value.length, area().value.length);
+  await userEvent.keyboard('Ask @');
+  const list = page.getByRole('listbox', { name: 'People' });
+  await expect.element(list).toBeVisible();
+  const bottom = (): number => find('.nd-choices-popup').getBoundingClientRect().bottom;
+  const before = bottom();
+  find('.nd-composer-field').scrollTop -= 40;
+  await expect.poll(() => Math.round(bottom() - before)).toBe(40);
+  // The user can take it back.
+  await userEvent.keyboard('{Enter}');
+  await expect.poll(() => area().value.endsWith('Ask @ada ')).toBe(true);
+});
+
+// `VITE_SHOTS=1` writes pictures of the page, to look at them.
+test.runIf(import.meta.env['VITE_SHOTS'])(
+  'pictures',
+  async () => {
+    const ways = [
+      { label: 'Put it in the queue', onSend: nothing },
+      { label: 'Send it later', onSend: nothing },
+    ];
+    const all = (
+      <div className="shots">
+        <Composer onSend={nothing} onFiles={nothing} placeholder="Ask a question" />
+        <Composer onSend={nothing} onFiles={nothing} ghostText="Run the tests again and write a report." />
+        <Composer
+          onSend={nothing}
+          onFiles={nothing}
+          running
+          onStop={nothing}
+          sendWhileRunning
+          sendOptions={ways}
+          marks={words}
+          defaultValue="Ask @ada to do /runs for the last night, and then /release it."
+          tools={tools}
+          start={
+            <Button variant="quiet">
+              <Text as="span" lines={1}>
+                A model with a long name
+              </Text>
+            </Button>
+          }
+          attachments={
+            <>
+              <FileCard variant="line" name="run-1482.log" size={18_204} onRemove={nothing} />
+              <FileCard variant="line" name="trace.zip" size={4_812_330} progress={0.4} onRemove={nothing} />
+            </>
+          }
+        />
+        <Composer
+          onSend={nothing}
+          hide="text"
+          canSend
+          sendLabel="Answer"
+          above={
+            <Text>Which version do you want to release? The last one is 2.4, and two changes are open.</Text>
+          }
+        />
+        <Composer
+          id="off"
+          onSend={nothing}
+          onFiles={nothing}
+          canSend={false}
+          reason="A file still loads. Wait a moment."
+          defaultValue="Hello"
+        />
+        <Composer id="drop" onSend={nothing} onFiles={nothing} defaultValue="Hello" />
+        <Composer id="none" onSend={nothing} onFiles={nothing} filesOff="This model reads only text." />
+      </div>
+    );
+    for (const [look, scheme] of [
+      ['paper', 'light'],
+      ['transit', 'dark'],
+      ['paper', 'dark'],
+      ['transit', 'light'],
+    ] as const) {
+      setLook(look, scheme);
+      for (const width of [800, 390]) {
+        await page.viewport(width, 1250);
+        const screen = await render(all);
+        await document.fonts.ready;
+        find('#off textarea').focus();
+        await userEvent.keyboard('{Enter}');
+        for (const id of ['drop', 'none']) find(`#${id} textarea`).dispatchEvent(withFiles('dragover'));
+        await frame();
+        await page.screenshot({ path: `__screenshots__/composer-${look}-${scheme}-${String(width)}.png` });
+        await screen.unmount();
+      }
+      await page.viewport(800, 480);
+      const screen = await render(
+        <div className="low">
+          <Suggestions triggers={[{ char: '/', label: 'Commands', options: commands }]}>
+            <Composer onSend={nothing} sendOptions={ways} />
+          </Suggestions>
+        </div>,
+      );
+      await userEvent.type(field, 'Start /r');
+      await frame();
+      await page.screenshot({ path: `__screenshots__/composer-${look}-${scheme}-list.png` });
+      await userEvent.keyboard('{Escape}');
+      await button('More ways to send').click();
+      await frame();
+      await page.screenshot({ path: `__screenshots__/composer-${look}-${scheme}-menu.png` });
+      await screen.unmount();
+    }
+  },
+  60_000,
+);

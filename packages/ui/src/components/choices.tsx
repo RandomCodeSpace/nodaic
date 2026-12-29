@@ -127,8 +127,10 @@ const many = 100;
 const fieldSelector = 'input, textarea, [contenteditable]';
 
 /** The element of a ref. An effect reads it, because the field can come after the list in the page. */
-export function useElementOf(field: ChoiceField | undefined): HTMLElement | null {
-  const [element, setElement] = useState<HTMLElement | null>(null);
+export function useElementOf<Target extends object = HTMLElement>(
+  field: RefObject<Target | null> | undefined,
+): Target | null {
+  const [element, setElement] = useState<Target | null>(null);
   // oxlint-disable-next-line react/exhaustive-deps, react/set-state-in-effect -- React does not say when a ref changes, and the same element again draws nothing
   useEffect(() => setElement(field?.current ?? null));
   return element;

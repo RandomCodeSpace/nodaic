@@ -84,8 +84,8 @@ describe.each(directions)('groups in the direction %s', (way) => {
     expect(nodes.map(({ id }) => id).toSorted()).toEqual(
       ['order', 'pay', 'card', 'check', 'pack', 'send', 'home', 'log'].toSorted(),
     );
-    expect(html.match(/<rect class="nd-graph-panel"/g)).toHaveLength(3);
-    expect(html).toMatch(/<text class="nd-graph-title"[^>]*><tspan[^>]*>Shop of the customer</);
+    expect(html.match(/<rect class="nd-graph-panel nd"/g)).toHaveLength(3);
+    expect(html).toMatch(/<text class="nd-graph-title nd"[^>]*><tspan[^>]*>Shop of the customer</);
   });
 
   test('contain their own nodes, and no other ones', () => {
@@ -113,7 +113,7 @@ describe.each(directions)('groups in the direction %s', (way) => {
     expect(edges.map(({ from, to }) => `${from} ${to}`)).toEqual(
       expect.arrayContaining(['shop store', 'bank log']),
     );
-    expect(html.match(/class="nd-graph-edge"/g)).toHaveLength(edges.length);
+    expect(html.match(/class="nd-graph-edge nd"/g)).toHaveLength(edges.length);
     const [from, to] = ['shop', 'store'].map((id) => panels.find((panel) => panel.id === id));
     if (!from || !to) throw new Error('No panel');
     const { ends } = edgeShape(
@@ -172,8 +172,8 @@ test('each direction goes its own way', () => {
 test('a line of the metro map enters its station straight, also in a graph that goes down', () => {
   for (const way of directions) {
     const { html, boxes, edges, direction } = draw(`flowchart ${way}${shop}`);
-    const lines = [...html.matchAll(/<g class="nd-graph-metro"><path[^>]* d="([^"]+)"/g)].map(([, d = '']) =>
-      pointsOf(d),
+    const lines = [...html.matchAll(/<g class="nd-graph-metro nd"><path[^>]* d="([^"]+)"/g)].map(
+      ([, d = '']) => pointsOf(d),
     );
     const across = way === 'LR' || way === 'RL' ? 1 : 0;
     for (const [index, { from, to }] of edges.entries()) {
@@ -209,7 +209,7 @@ test('the form of a node becomes a kind', () => {
     ['m', undefined],
     ['n', undefined],
   ]);
-  expect(html.match(/class="nd-icon"/g)).toHaveLength(10);
+  expect(html.match(/class="nd-icon nd"/g)).toHaveLength(10);
   expect(html).toMatch(/A, decision/);
   expect(html).not.toMatch(/D, circle/);
 });
@@ -239,7 +239,7 @@ test('reads the kinds of lines', () => {
     ['j', undefined, 'end', undefined, 3],
   ]);
   // No arrow: 1. The two forms of the 8 other lines have one path each.
-  expect(html.match(/class="nd-graph-arrow"/g)).toHaveLength(16);
+  expect(html.match(/class="nd-graph-arrow nd"/g)).toHaveLength(16);
   expect(html.match(/data-line="dotted"/g)).toHaveLength(1);
   expect(html.match(/data-line="thick"/g)).toHaveLength(1);
 });
@@ -312,7 +312,7 @@ test('a long name and a name with more lines show complete', () => {
     `flowchart LR\n A["${long}"] --> B["Two<br/>lines"]\n A --> C["Donaudampfschifffahrtsgesellschaft"]\n A --> D`,
   );
   expect(nodes[1]?.label).toBe('Two\nlines');
-  const names = [...html.matchAll(/<span class="nd-graph-name"[^>]*>(.*?)<\/span><\/(?:div|a)>/g)].map(
+  const names = [...html.matchAll(/<span class="nd-graph-name nd"[^>]*>(.*?)<\/span><\/(?:div|a)>/g)].map(
     ([, lines = '']) => [...lines.matchAll(/<span>([^<]*)<\/span>/g)].map(([, line = '']) => line.trim()),
   );
   expect(names[0]?.join(' ')).toBe(long);
@@ -338,7 +338,7 @@ test('a line of the metro map does not go through a wide name in the same column
       A --> D[ok]
       B --> E["The third station also has a long name"]
       C --> F[ok]`);
-    const lines = [...html.matchAll(/<g class="nd-graph-metro"><path[^>]* d="([^"]+)"/g)].flatMap(
+    const lines = [...html.matchAll(/<g class="nd-graph-metro nd"><path[^>]* d="([^"]+)"/g)].flatMap(
       ([, d = '']) => pointsOf(d),
     );
     for (const id of ['A', 'C', 'E']) {

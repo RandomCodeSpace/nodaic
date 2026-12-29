@@ -80,7 +80,8 @@ func shown(n *html.Node, hidden ...string) []string {
 	classes := strings.Fields(value(n, "class"))
 	slices.Sort(classes)
 	for _, class := range classes {
-		if !slices.Contains(hidden, class) {
+		// Each element of Nodaic has the class `nd`.
+		if class != "nd" && !slices.Contains(hidden, class) {
 			words = append(words, "."+class)
 		}
 	}
@@ -129,7 +130,7 @@ func (o *outliner) node(n *html.Node, depth int) {
 	case has("nd-note"):
 		o.add(depth, "note", value(n, "data-tone"), value(n, "data-side"))
 		title := n.FirstChild
-		if title != nil && value(title, "class") == "nd-note-title" {
+		if title != nil && strings.HasPrefix(value(title, "class"), "nd-note-title") {
 			o.add(depth+1, "title")
 			o.children(title, depth+2)
 		} else {

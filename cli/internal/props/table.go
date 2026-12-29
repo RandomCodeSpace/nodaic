@@ -19,7 +19,7 @@ func Tables(components string) func(file, name string) (string, error) {
 
 func table(name string, rows []Property) string {
 	var b strings.Builder
-	b.WriteString(`<div class="nd-table"><table><caption>` + html.EscapeString(name) + `</caption><thead><tr>`)
+	b.WriteString(`<div class="nd-table nd"><table><caption>` + html.EscapeString(name) + `</caption><thead><tr>`)
 	b.WriteString(`<th scope="col">Name</th><th scope="col">Type</th><th scope="col" data-from="m">Default</th><th scope="col" data-from="s">Use</th></tr></thead><tbody>`)
 	for _, row := range rows {
 		if row.Required {

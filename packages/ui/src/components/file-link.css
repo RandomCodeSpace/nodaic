@@ -163,7 +163,7 @@
   .nd-file-link-icon {
     display: contents;
 
-    & > .nd-icon,
+    & > svg,
     & > .nd-spinner {
       display: inline-block;
       flex: none;

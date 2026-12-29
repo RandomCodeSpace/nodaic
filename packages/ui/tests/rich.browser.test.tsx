@@ -36,10 +36,9 @@ beforeEach(async () => {
   await page.viewport(800, 900);
 });
 
-const settled = (): Promise<void> =>
-  new Promise((done) => {
-    setTimeout(done, 100);
-  });
+/** `ShowMore` measures its content, and then it shows its button. */
+const measured = (root: Element): Promise<void> =>
+  expect.poll(() => root.querySelector('.nd-more > button'), { timeout: 10_000 }).not.toBeNull();
 
 /**
  * All values of each element, without the names that React makes. An origin follows the size, and Firefox rounds it in a
@@ -55,7 +54,13 @@ function design(root: Element, names?: readonly string[]): string[] {
       if (pseudo && (style.content === 'none' || style.content === 'normal')) return [];
       const place = `${element.tagName.toLowerCase()}.${element.getAttribute('class') ?? ''}${pseudo}`;
       return (
-        names ?? [...style].filter((name) => !/^--|^(?:-webkit-)?(?:transform|perspective)-origin/.test(name))
+        names ??
+        [...style].filter(
+          (name) =>
+            !/^--|^(?:-webkit-)?(?:transform|perspective)-origin/.test(name) &&
+            // A block in a text has the space of the text around it.
+            !(element.parentElement === root && /^margin-(?:block|top|bottom)/.test(name)),
+        )
       ).map((name) => `${place} ${name}: ${style.getPropertyValue(name)}`);
     }),
   );
@@ -68,7 +73,18 @@ function box(container: Element): Element {
 }
 
 /** These take the size, the color and the height of the line from the text around them. */
-const inText = new Set(['Code', 'Duration', 'FileLink', 'Highlight', 'Kbd', 'Link', 'RelativeTime', 'Text']);
+const inText = new Set([
+  'Code',
+  'Duration',
+  'FileLink',
+  'FormErrors',
+  'Highlight',
+  'Kbd',
+  'Link',
+  'Note',
+  'RelativeTime',
+  'Text',
+]);
 const own = new Set(['Prose', 'ProseTable', 'Translation', 'Theme', 'Shell', ...inText]);
 const examples: [string, ReactElement][] = [
   ...Object.entries(parts),
@@ -88,7 +104,7 @@ test('a part of Nodaic has the same design in a text and outside of it', async (
     );
     const outside = await render(<div data-box="">{all}</div>);
     // It measures its content first.
-    if (name === 'ShowMore') await settled();
+    if (name === 'ShowMore') await measured(outside.container);
     const wanted = design(box(outside.container));
     await outside.unmount();
     for (const quiet of [false, true]) {
@@ -97,7 +113,7 @@ test('a part of Nodaic has the same design in a text and outside of it', async (
           {all}
         </Prose>,
       );
-      if (name === 'ShowMore') await settled();
+      if (name === 'ShowMore') await measured(within.container);
       const found = design(box(within.container));
       if (wanted.length !== found.length) faults.push(`${name}: a different number of elements`);
       faults.push(
@@ -589,4 +605,23 @@ test('equal code gets a quiet mark, and other elements do not', async () => {
   if (!text || !code) throw new Error('No text');
   expect(getComputedStyle(code, '::highlight(nd-same)').backgroundColor).not.toBe('rgba(0, 0, 0, 0)');
   expect(getComputedStyle(text, '::highlight(nd-same)').backgroundColor).toBe('rgba(0, 0, 0, 0)');
+});
+
+test('a block of Nodaic between two texts has the space of a text, and a part of a line has none', async () => {
+  const screen = await render(
+    <Prose size="large" compact>
+      <ui.Note title="One">Text</ui.Note>
+      <p>Text</p>
+      <ui.Note title="Two">Text</ui.Note>
+      <ui.Card>Text</ui.Card>
+      <ui.Button>Save</ui.Button>
+      <ui.CodeBlock code="text" />
+    </Prose>,
+  );
+  const blocks = [...(screen.container.querySelector('.nd-prose')?.children ?? [])];
+  const space = blocks.map((part) => {
+    const { marginBlockStart, marginBlockEnd } = getComputedStyle(part);
+    return `${marginBlockStart} ${marginBlockEnd}`;
+  });
+  expect(space).toEqual(['0px 10px', '10px 10px', '10px 10px', '10px 10px', '0px 0px', '10px 0px']);
 });

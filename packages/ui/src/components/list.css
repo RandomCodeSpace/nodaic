@@ -23,6 +23,13 @@
     flex: none;
     justify-content: center;
     min-inline-size: 1rem;
+
+    /* Also an icon of a different library, which has a size of its own */
+    & > svg {
+      flex: none;
+      inline-size: 1rem;
+      block-size: 1rem;
+    }
   }
 
   .nd-list[data-marks='word'] > .nd-list-item > .nd-list-mark {
@@ -56,17 +63,30 @@
     margin-inline-start: auto;
   }
 
-  /* The mark is at the first line of the text. */
+  /*
+   * The mark and the actions follow the first line of the text, also of a larger one. An icon has no line of letters, so
+   * each of the two starts with an empty letter.
+   */
   .nd-list[data-compact] > .nd-list-item {
-    align-items: flex-start;
+    align-items: baseline;
     gap: 0 0.5rem;
     min-block-size: 0;
     padding-block: 0.125rem;
     border: 0;
 
-    & > .nd-list-mark {
+    & > :is(.nd-list-mark, .nd-list-actions) {
       align-items: center;
-      block-size: 1.5rem;
+      padding-block-start: var(--nd-nudge);
+
+      &::before {
+        content: '\200b';
+        inline-size: 0;
+        margin-inline-end: -0.375rem;
+      }
+    }
+
+    & > .nd-list-mark::before {
+      margin: 0;
     }
 
     & > .nd-list-body {
@@ -76,10 +96,6 @@
 
     & > .nd-list-body > .nd-list-title {
       font-weight: var(--nd-weight);
-    }
-
-    & > .nd-list-actions {
-      min-block-size: 1.5rem;
     }
   }
 }
