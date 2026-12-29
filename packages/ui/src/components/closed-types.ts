@@ -1,4 +1,5 @@
 import type { ChangeEventHandler, ReactNode } from 'react';
+import type { OpenDetails } from './popup.ts';
 
 type Empty = 'This text must not be empty';
 
@@ -43,18 +44,38 @@ export type Openable =
   | { open?: never; defaultOpen?: boolean | undefined; onOpenChange?: (open: boolean) => void }
   | { open: boolean | undefined; defaultOpen?: never; onOpenChange: (open: boolean) => void };
 
+/** The same for a part above the page. It also says why it opens or closes, and the application can refuse it. */
+export type OpenablePopup =
+  | {
+      open?: never;
+      defaultOpen?: boolean | undefined;
+      /** Also says why in `details`. `details.cancel()` refuses the change. */
+      onOpenChange?: (open: boolean, details: OpenDetails) => void;
+    }
+  | {
+      open: boolean | undefined;
+      defaultOpen?: never;
+      onOpenChange: (open: boolean, details: OpenDetails) => void;
+    };
+
 /** A window needs something that opens it: a `trigger`, `open`, or `defaultOpen` for one time. */
 export type OpenableWindow<Trigger> =
   | {
       trigger?: Trigger;
       open: boolean | undefined;
       defaultOpen?: never;
-      onOpenChange: (open: boolean) => void;
+      /** Also says why in `details`. `details.cancel()` refuses the change. */
+      onOpenChange: (open: boolean, details: OpenDetails) => void;
     }
   | {
       trigger: Trigger;
       open?: never;
       defaultOpen?: boolean | undefined;
-      onOpenChange?: (open: boolean) => void;
+      onOpenChange?: (open: boolean, details: OpenDetails) => void;
     }
-  | { trigger?: Trigger; open?: never; defaultOpen: true; onOpenChange?: (open: boolean) => void };
+  | {
+      trigger?: Trigger;
+      open?: never;
+      defaultOpen: true;
+      onOpenChange?: (open: boolean, details: OpenDetails) => void;
+    };

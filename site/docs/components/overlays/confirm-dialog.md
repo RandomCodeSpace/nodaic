@@ -21,6 +21,7 @@ buttons work again.
 ## Start safely
 
 The focus starts on the button that cancels. A press outside does not close the dialog.
+To know which answer the user gave, or to move the focus, see [Open and close](open-and-close.md).
 
 ## Properties
 

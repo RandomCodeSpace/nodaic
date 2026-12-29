@@ -17,7 +17,7 @@ export type LightboxProps<Label extends string = string, Alt extends string = st
   LightboxImages<Alt> &
   Valued<number>;
 export const Lightbox = withRef(function Lightbox<Label extends string, Alt extends string>(
-  { images, value, defaultValue = 0, onValueChange, onOpenChange, ...rest }: LightboxProps<Label, Alt>,
+  { images, value, defaultValue = 0, onValueChange, onClosed, ...rest }: LightboxProps<Label, Alt>,
   ref: ForwardedRef<HTMLButtonElement>,
 ): ReactElement {
   const words = useWords();
@@ -38,9 +38,9 @@ export const Lightbox = withRef(function Lightbox<Label extends string, Alt exte
       ref={ref}
       disabled={rest.disabled || !image}
       popupClass="nd-lightbox"
-      onOpenChange={(open) => {
+      onClosed={() => {
         setZoom(1);
-        onOpenChange?.(open);
+        onClosed?.();
       }}
       popupKeyDown={(event) => {
         if (event.ctrlKey || event.metaKey || event.altKey) return;

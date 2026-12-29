@@ -36,7 +36,7 @@ import {
   Translation,
   type ComboboxOption,
 } from '../src/index.ts';
-import { expectNoFaults, setLook } from './setup.ts';
+import { because, expectNoFaults, setLook } from './setup.ts';
 
 const branches: readonly ComboboxOption[] = [
   { value: 'main', label: 'main', detail: 'Updated today' },
@@ -211,7 +211,10 @@ describe('Menu', () => {
     await userEvent.keyboard('{Escape}');
     await expect.element(page.getByRole('menu')).not.toBeInTheDocument();
     await expect.element(button).toHaveFocus();
-    expect(change.mock.calls).toEqual([[true], [false]]);
+    expect(change.mock.calls).toEqual([
+      [true, because('press')],
+      [false, because('escape')],
+    ]);
     await userEvent.keyboard('{Enter}');
     await expect.element(page.getByRole('menuitem', { name: 'Copy' })).toHaveFocus();
     await userEvent.keyboard('{Enter}');
@@ -255,7 +258,7 @@ describe('Menu', () => {
     );
     await expect.element(page.getByRole('menu')).toBeVisible();
     await userEvent.keyboard('{Escape}');
-    expect(change).toHaveBeenLastCalledWith(false);
+    expect(change).toHaveBeenLastCalledWith(false, because('escape'));
     await expect.element(page.getByRole('menu')).toBeVisible();
   });
 
@@ -321,7 +324,14 @@ describe('Dialog', () => {
     await button.click();
     await page.getByRole('button', { name: 'Close' }).click();
     await expect.element(page.getByRole('dialog')).not.toBeInTheDocument();
-    expect(change.mock.calls).toEqual([[true], [false], [true], [false], [true], [false]]);
+    expect(change.mock.calls).toEqual([
+      [true, because('press')],
+      [false, because('escape')],
+      [true, because('press')],
+      [false, because('close-button')],
+      [true, because('press')],
+      [false, because('close-button')],
+    ]);
   });
 
   test('Escape closes only the layer on top', async () => {
@@ -445,7 +455,7 @@ describe('ConfirmDialog', () => {
       <ConfirmDialog open title="Stop?" confirmLabel="Stop" onConfirm={() => {}} onOpenChange={change} />,
     );
     await page.getByRole('button', { name: 'Stop' }).click();
-    await expect.poll(() => change.mock.calls).toEqual([[false]]);
+    await expect.poll(() => change.mock.calls).toEqual([[false, because('done')]]);
     await expect.element(page.getByRole('alertdialog')).toBeVisible();
   });
 });
@@ -479,7 +489,7 @@ describe('ConfirmDialog, a second opening', () => {
     expect(change).not.toHaveBeenCalled();
     await expect.element(action).toHaveAttribute('aria-busy', 'true');
     ends[1]?.();
-    await expect.poll(() => change.mock.calls).toEqual([[false]]);
+    await expect.poll(() => change.mock.calls).toEqual([[false, because('done')]]);
   });
 
   test('the same is true after the old window is gone', async () => {

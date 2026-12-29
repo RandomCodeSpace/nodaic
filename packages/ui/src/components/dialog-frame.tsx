@@ -8,6 +8,7 @@ import { IconButton } from './button.tsx';
 import { cx } from './cx.ts';
 import { useDirectionOf } from './direction.ts';
 import { CloseIcon } from './icons.tsx';
+import { focusOf, rootOf, type Closing, type FinalFocus, type InitialFocus } from './popup.ts';
 import { usePortalContainer } from './theme.tsx';
 import { useWords } from './words.tsx';
 import { withRef } from './with-ref.ts';
@@ -22,7 +23,10 @@ interface DialogFrameBase<Heading extends ReactNode = ReactNode> extends Omit<Na
 }
 
 export type DialogFrameProps<Heading extends ReactNode = ReactNode> = DialogFrameBase<Heading> &
-  OpenableWindow<ReactElement>;
+  OpenableWindow<ReactElement> &
+  Closing &
+  InitialFocus &
+  FinalFocus;
 
 /**
  * The content of a dialog. A part that scrolls gets a place in the order of the Tab key, so that the
@@ -61,6 +65,9 @@ export const DialogFrame = withRef(function DialogFrame<Heading extends ReactNod
     open,
     defaultOpen,
     onOpenChange,
+    onClosed,
+    initialFocus,
+    finalFocus,
     className,
     children,
     ...rest
@@ -70,18 +77,18 @@ export const DialogFrame = withRef(function DialogFrame<Heading extends ReactNod
   const [direction, read] = useDirectionOf();
   const words = useWords();
   return (
-    <BaseDialog.Root
-      {...(open === undefined ? {} : { open })}
-      {...(defaultOpen === undefined ? {} : { defaultOpen })}
-      onOpenChange={(next, details) => {
-        read(details.trigger);
-        onOpenChange?.(next);
-      }}
-    >
+    <BaseDialog.Root {...rootOf({ open, defaultOpen, onOpenChange, onClosed }, read)}>
       {trigger ? <BaseDialog.Trigger ref={read} render={trigger} /> : null}
       <BaseDialog.Portal container={usePortalContainer()}>
         <BaseDialog.Backdrop className="nd-backdrop" />
-        <BaseDialog.Popup dir={direction} {...rest} ref={ref} className={cx('nd-modal', className)}>
+        <BaseDialog.Popup
+          dir={direction}
+          {...rest}
+          ref={ref}
+          initialFocus={focusOf(initialFocus)}
+          finalFocus={focusOf(finalFocus)}
+          className={cx('nd-modal', className)}
+        >
           <BaseDialog.Title className="nd-modal-title">{title}</BaseDialog.Title>
           {description ? (
             <BaseDialog.Description className="nd-modal-description">{description}</BaseDialog.Description>

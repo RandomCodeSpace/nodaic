@@ -1,9 +1,10 @@
 'use client';
 import { Dialog } from '@base-ui/react/dialog';
 import type { ForwardedRef, ReactElement, ReactNode, RefObject } from 'react';
-import type { Name, Openable } from './closed-types.ts';
+import type { Name, OpenablePopup } from './closed-types.ts';
 import { cx } from './cx.ts';
 import { CloseIcon } from './icons.tsx';
+import { focusOf, rootOf, type Closing, type FinalFocus } from './popup.ts';
 import { usePortalContainer } from './theme.tsx';
 import { withRef } from './with-ref.ts';
 import { useWords } from './words.tsx';
@@ -17,7 +18,10 @@ interface LaunchBase<Label extends string = string> extends Omit<
   label: Name<Label>;
 }
 
-export type LaunchProps<Label extends string = string> = LaunchBase<Label> & Openable;
+export type LaunchProps<Label extends string = string> = LaunchBase<Label> &
+  OpenablePopup &
+  Closing &
+  FinalFocus;
 
 interface ActionDialogParts {
   children: ReactNode;
@@ -31,6 +35,8 @@ export const ActionDialog = withRef(function ActionDialog(
     open,
     defaultOpen,
     onOpenChange,
+    onClosed,
+    finalFocus,
     className,
     children,
     popupClass,
@@ -43,7 +49,7 @@ export const ActionDialog = withRef(function ActionDialog(
   const words = useWords();
   const container = usePortalContainer();
   return (
-    <Dialog.Root open={open} defaultOpen={defaultOpen} onOpenChange={onOpenChange}>
+    <Dialog.Root {...rootOf({ open, defaultOpen, onOpenChange, onClosed })}>
       <Dialog.Trigger {...rest} ref={ref} className={cx('nd-button', className)}>
         {label}
       </Dialog.Trigger>
@@ -52,6 +58,7 @@ export const ActionDialog = withRef(function ActionDialog(
         <Dialog.Popup
           onKeyDown={popupKeyDown}
           initialFocus={initialFocus}
+          finalFocus={focusOf(finalFocus)}
           className={cx('nd-action-dialog', popupClass)}
         >
           <div className="nd-action-head">

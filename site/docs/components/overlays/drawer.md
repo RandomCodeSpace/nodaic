@@ -10,6 +10,10 @@ Use it for filters, settings or details that belong to the page below. It works 
 the focus stays in it until it closes. For the navigation of an application, use a
 [Shell](../layout/shell.md).
 
+## Close it
+
+To refuse the closing, to wait for its end, or to move the focus, see [Open and close](open-and-close.md).
+
 ## Properties
 
 The other attributes go to the panel.

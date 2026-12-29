@@ -26,6 +26,10 @@ Give `options` a promise. Keep the same promise between renders.
 Control or Command and `K` open the palette. Set `shortcut` to a different key, or to `false`. Use one
 palette with a shortcut on a page. The button also opens it, so a user without a keyboard can use it.
 
+## Close it
+
+To refuse the closing, to wait for its end, or to move the focus, see [Open and close](../overlays/open-and-close.md).
+
 ## Properties
 
 The button also accepts the attributes of a `button`.

@@ -49,6 +49,7 @@ export * from './components/pagination.tsx';
 export * from './components/password-input.tsx';
 export * from './components/pin-input.tsx';
 export * from './components/popover.tsx';
+export type { FocusTarget, OpenDetails, OpenReason } from './components/popup.ts';
 export * from './components/progress.tsx';
 export * from './components/progress-circle.tsx';
 export * from './components/prose.tsx';

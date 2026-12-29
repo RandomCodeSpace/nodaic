@@ -2,6 +2,7 @@
 import { Autocomplete } from '@base-ui/react/autocomplete';
 import { useCallback, useEffect, useRef, useState, type ForwardedRef, type ReactElement } from 'react';
 import { ActionDialog, type LaunchProps } from './action-dialog.tsx';
+import { ask, type OpenReason } from './popup.ts';
 import { useJoinedRef } from './use-joined-ref.ts';
 import { withRef } from './with-ref.ts';
 import { useWords } from './words.tsx';
@@ -59,10 +60,13 @@ export const CommandPalette = withRef(function CommandPalette<Label extends stri
     };
   }, [options]);
   const toggle = useCallback(
-    (next: boolean): void => {
-      setLocal(next);
-      setQuery('');
-      onOpenChange?.(next);
+    (next: boolean, reason: OpenReason): boolean => {
+      const agreed = ask(onOpenChange, next, reason);
+      if (agreed) {
+        setLocal(next);
+        setQuery('');
+      }
+      return agreed;
     },
     [onOpenChange],
   );
@@ -81,7 +85,7 @@ export const CommandPalette = withRef(function CommandPalette<Label extends stri
         event.key.toLowerCase() === shortcut.toLowerCase()
       ) {
         event.preventDefault();
-        toggle(!visible);
+        toggle(!visible, 'press');
       }
     }
     document.addEventListener('keydown', press);
@@ -89,7 +93,7 @@ export const CommandPalette = withRef(function CommandPalette<Label extends stri
   }, [shortcut, toggle, visible]);
   function run(item: Command): void {
     setRecent([item.id, ...recent.filter((id) => id !== item.id)].slice(0, 5));
-    toggle(false);
+    toggle(false, 'item');
     item.run();
   }
   const groups = new Map<string, Command[]>();
@@ -109,7 +113,9 @@ export const CommandPalette = withRef(function CommandPalette<Label extends stri
       {...rest}
       ref={joinedRef}
       open={visible}
-      onOpenChange={toggle}
+      onOpenChange={(next, { reason, cancel }) => {
+        if (!toggle(next, reason)) cancel();
+      }}
       initialFocus={input}
       popupClass="nd-command-palette"
       popupKeyDown={(event) => {
