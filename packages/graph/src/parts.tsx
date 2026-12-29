@@ -21,7 +21,14 @@ const kinds: Record<GraphKind, string> = {
 
 function KindIcon({ kind }: { kind: GraphKind }): ReactElement {
   return (
-    <svg className="nd-icon nd" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false">
+    <svg
+      className="nd-icon nd"
+      viewBox="0 0 16 16"
+      width="16"
+      height="16"
+      aria-hidden="true"
+      focusable="false"
+    >
       <path d={kinds[kind]} />
     </svg>
   );
@@ -145,7 +152,7 @@ interface EdgeViewProps {
 
 function Form({ name, shape }: { name: string; shape: Shape }): ReactElement {
   return (
-    <g className={name}>
+    <g className={cx(name)}>
       <path className="nd-graph-line nd" d={shape.line} />
       {shape.arrows && <path className="nd-graph-arrow nd" data-head={shape.head} d={shape.arrows} />}
     </g>

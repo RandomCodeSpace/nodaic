@@ -177,10 +177,22 @@ export const Message = withRef(function Message(
       {attachments ? <div className="nd-message-files nd">{attachments}</div> : null}
       {children ? (
         <div ref={body} className="nd-message-body nd-flow nd">
-          {children}
+          {cut ? (
+            <ShowMore label={words.showAll} lessLabel={words.showLess}>
+              <div className="nd-message-cut nd-flow nd">{children}</div>
+            </ShowMore>
+          ) : (
+            children
+          )}
+          {beside ? buttons : null}
         </div>
       ) : null}
-      {state ? (
+      {state === 'sending' ? (
+        // The card shows it, so nothing moves when the message is there.
+        <span ref={note} className="nd-hidden nd">
+          {stateLabel ?? words.sending}
+        </span>
+      ) : state ? (
         <div className="nd-message-state nd" data-tone={state === 'failed' ? 'danger' : undefined}>
           <span
             className="nd-chat-path nd"
@@ -189,13 +201,16 @@ export const Message = withRef(function Message(
             data-tone={state === 'failed' ? 'danger' : undefined}
           />
           {/* The moving stop shows that the text grows. The words are for a screen reader. */}
-          <span ref={note} className={state === 'growing' && !stateLabel ? 'nd-hidden nd' : 'nd-message-note nd'}>
+          <span
+            ref={note}
+            className={state === 'growing' && !stateLabel ? 'nd-hidden nd' : 'nd-message-note nd'}
+          >
             {stateLabel ?? words[stateWord[state]]}
           </span>
           {state === 'failed' && onRetry ? <Button onClick={onRetry}>{words.tryAgain}</Button> : null}
         </div>
       ) : null}
-      {actions ? <footer className="nd-message-actions nd">{actions}</footer> : null}
+      {beside ? null : buttons}
     </article>
   );
 });

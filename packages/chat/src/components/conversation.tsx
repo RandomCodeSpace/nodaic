@@ -279,7 +279,7 @@ export const Conversation = withRef(function Conversation(
     >
       {/* oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- it only shows what gets the focus */}
       <section
-        ref={view}
+        ref={joinedView}
         className="nd-conversation-view nd"
         aria-label={label ?? words.conversation}
         // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- the keyboard must be able to scroll the list
@@ -288,6 +288,7 @@ export const Conversation = withRef(function Conversation(
         onFocus={docked ? (event) => show(event.target) : undefined}
       >
         <div ref={list} className="nd-conversation-list nd">
+          {start ? <div className="nd-conversation-slot nd">{start}</div> : null}
           <ConversationContext.Provider value={value}>{children}</ConversationContext.Provider>
           {end ? <div className="nd-conversation-slot nd">{end}</div> : null}
         </div>
@@ -300,17 +301,7 @@ export const Conversation = withRef(function Conversation(
       </section>
       {/* A message writes here when it is complete. Then a screen reader says it one time. */}
       <output ref={status} className="nd-hidden nd" />
-      {away ? (
-        <button
-          type="button"
-          className="nd-conversation-jump nd"
-          aria-label={words.toNewest}
-          title={words.toNewest}
-          onClick={jump}
-        >
-          <ArrowDownIcon />
-        </button>
-      ) : null}
+      {docked ? null : button}
     </div>
   );
 });

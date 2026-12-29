@@ -328,11 +328,19 @@ export const Composer = withRef(function Composer(
       onDragLeave={leave}
       onDrop={dropped}
     >
-      {attachments ? <div className="nd-composer-files nd">{attachments}</div> : null}
-      <textarea
-        ref={area}
-        className="nd-composer-text nd"
-        rows={1}
+      {above || attachments ? (
+        <Above>
+          {above}
+          {attachments ? <div className="nd-composer-files nd">{attachments}</div> : null}
+        </Above>
+      ) : null}
+      <ComposerField
+        {...field}
+        area={joinedArea}
+        text={text}
+        marks={marks}
+        ghost={ghost}
+        onTake={take}
         aria-label={label ?? words.message}
         aria-invalid={tooLong || field['aria-invalid']}
         placeholder={placeholder}
@@ -343,46 +351,94 @@ export const Composer = withRef(function Composer(
         onKeyDown={key}
         onPaste={paste}
       />
-      <div className="nd-composer-bar nd">
-        {onFiles ? (
-          <>
-            <input
-              ref={picker}
-              className="nd-part nd"
-              type="file"
-              hidden
-              multiple
-              accept={accept}
-              disabled={disabled}
-              onChange={(event) => {
-                take(event.currentTarget.files);
-                // The same file can be selected a second time.
-                event.currentTarget.value = '';
-              }}
-            />
-            <IconButton label={words.addFiles} disabled={disabled} onClick={() => picker.current?.click()}>
-              <PlusIcon />
+      {hide === 'all' ? null : (
+        <div className="nd-composer-bar nd">
+          {onFiles ? (
+            <>
+              <input
+                ref={picker}
+                className="nd-part nd"
+                type="file"
+                hidden
+                multiple
+                accept={accept}
+                disabled={disabled}
+                onChange={(event) => {
+                  attach(event.currentTarget.files);
+                  // The same file can be selected a second time.
+                  event.currentTarget.value = '';
+                }}
+              />
+              {filesOff ? (
+                <Tooltip text={filesOff} openOnPress>
+                  {filesButton}
+                </Tooltip>
+              ) : (
+                filesButton
+              )}
+            </>
+          ) : null}
+          {start ? <div className="nd-composer-start nd">{start}</div> : null}
+          {tools?.length ? <ComposerTools tools={tools} /> : null}
+          <output className="nd-composer-why nd">
+            {tried === 'send' ? why : tried === 'files' ? filesOff : null}
+          </output>
+          {maxLength !== undefined && text.length >= maxLength * 0.8 ? (
+            <span className="nd-composer-count nd" aria-hidden="true" data-over={tooLong || undefined}>
+              {text.length} / {maxLength}
+            </span>
+          ) : null}
+          {end}
+          {running ? (
+            <IconButton
+              variant={sendWhileRunning ? 'secondary' : 'primary'}
+              label={words.stop}
+              disabled={!onStop}
+              onClick={onStop}
+            >
+              <StopIcon />
             </IconButton>
-          </>
-        ) : null}
-        {start}
-        <span className="nd-composer-space nd" />
-        {maxLength !== undefined && text.length >= maxLength * 0.8 ? (
-          <span className="nd-composer-count nd" aria-hidden="true" data-over={tooLong || undefined}>
-            {text.length} / {maxLength}
-          </span>
-        ) : null}
-        {end}
-        {running ? (
-          <IconButton variant="primary" label={words.stop} disabled={!onStop} onClick={onStop}>
-            <StopIcon />
-          </IconButton>
-        ) : (
-          <IconButton variant="primary" type="submit" label={words.send} disabled={!ready}>
-            <SendIcon />
-          </IconButton>
-        )}
-      </div>
+          ) : null}
+          {stopped ? null : options.length > 0 ? (
+            <ButtonGroup label={sendLabel ?? words.send}>
+              {sendPart}
+              <Menu
+                align="end"
+                trigger={
+                  <IconButton
+                    variant="primary"
+                    label={words.sendOptions}
+                    disabled={!ready}
+                    className="nd-composer-options nd"
+                  >
+                    <ChevronDownIcon />
+                  </IconButton>
+                }
+              >
+                {options.map((option, index) => (
+                  <MenuItem
+                    key={option.label}
+                    aria-label={option.label}
+                    onClick={() => {
+                      send(option.onSend);
+                    }}
+                  >
+                    <span className="nd-composer-option nd">{option.label}</span>
+                    {index === 0 ? <Kbd>{keys(sendOnEnter)}</Kbd> : null}
+                  </MenuItem>
+                ))}
+              </Menu>
+            </ButtonGroup>
+          ) : (
+            sendPart
+          )}
+        </div>
+      )}
+      {drop ? (
+        <div ref={cover} className="nd-composer-drop nd" data-off={filesOff ? '' : undefined}>
+          {filesOff ?? words.dropFiles}
+        </div>
+      ) : null}
       <output className="nd-hidden nd">{tooLong ? words.tooLong : ''}</output>
     </form>
   );

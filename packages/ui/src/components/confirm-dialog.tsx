@@ -119,7 +119,9 @@ export const ConfirmDialog = withRef(function ConfirmDialog<
         >
           <AlertDialog.Title className="nd-modal-title nd">{title}</AlertDialog.Title>
           {description ? (
-            <AlertDialog.Description className="nd-modal-description nd">{description}</AlertDialog.Description>
+            <AlertDialog.Description className="nd-modal-description nd">
+              {description}
+            </AlertDialog.Description>
           ) : null}
           <Answer
             key={opening.count}
