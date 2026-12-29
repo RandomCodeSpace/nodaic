@@ -103,7 +103,13 @@ interface DiffBase<Path extends string> extends Omit<NativeProps<'section'>, 'ch
 /** What there is to show. With hunks, `loading` and `failed` keep the lines on the screen. */
 type DiffContent =
   | { state: 'binary' | 'unchanged' | 'whitespace'; hunks?: never; message?: ReactNode; onRetry?: never }
-  | { state: 'loading'; hunks?: readonly DiffHunk[] | undefined; message?: never; onRetry?: never }
+  | {
+      state: 'loading';
+      /** The changed lines, from `parseDiff` or your own. */
+      hunks?: readonly DiffHunk[] | undefined;
+      message?: never;
+      onRetry?: never;
+    }
   | {
       state: 'failed';
       hunks?: readonly DiffHunk[] | undefined;
