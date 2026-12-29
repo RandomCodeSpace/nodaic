@@ -210,7 +210,7 @@ describe('Table', () => {
       <Table
         caption="Runs"
         columns={[
-          { key: 'id', header: 'Run', cell: (row: { id: string }) => row.id },
+          { key: 'id', header: 'Run', cell: (row) => row.id },
           { key: 'by', header: 'Started by', cell: () => 'Merge to main', from: 's' },
           { key: 'state', header: 'State', cell: () => <Tag tone="success">Passed</Tag> },
         ]}
