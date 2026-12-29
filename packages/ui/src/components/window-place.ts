@@ -54,8 +54,9 @@ export function standBeside(
   as: 'question' | 'reader',
 ): () => void {
   let control = elementOf(anchor);
-  // A press on a row comes from its button, but the complete row stays bright.
-  if (control && as === 'reader') control = control.closest('.nd-row') ?? control;
+  // A press on a row comes from its button, but the complete row stays bright. It is a template text, because a window
+  // does not need the styles of a row, and the build looks for the names in the normal texts.
+  if (control && as === 'reader') control = control.closest(`.nd-row`) ?? control;
   const dim = popup.parentElement?.querySelector<HTMLElement>(':scope > .nd-backdrop');
   const update = (event?: Event): void => {
     if (event?.target instanceof Node && popup.contains(event.target)) return;

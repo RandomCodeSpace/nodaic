@@ -16,7 +16,12 @@ interface BannerBase extends Omit<NativeProps<'section'>, 'title'> {
   actions?: ReactNode;
 }
 
-export type BannerProps = BannerBase & Openable;
+/** `lasting` is for a state that goes on, for example "No connection". The application takes it away. */
+export type BannerProps = BannerBase &
+  (
+    | { lasting: true; open?: never; defaultOpen?: never; onOpenChange?: never }
+    | ({ lasting?: false } & Openable)
+  );
 
 /**
  * A message for the complete page, at its top. The user can close it. For news that a screen reader
@@ -27,6 +32,7 @@ export const Banner = withRef(function Banner(
     tone = 'info',
     title,
     actions,
+    lasting = false,
     open,
     defaultOpen = true,
     onOpenChange,
@@ -49,6 +55,7 @@ export const Banner = withRef(function Banner(
       {...rest}
       ref={ref}
       className={cx('nd-banner', className)}
+      data-lasting={lasting ? '' : undefined}
       data-tone={toneOf(tone, 'info')}
     >
       <div className="nd-banner-text">
@@ -57,18 +64,20 @@ export const Banner = withRef(function Banner(
         {children}
       </div>
       {actions === undefined ? null : <div className="nd-banner-actions">{actions}</div>}
-      {/* The classes of `IconButton`, without its code. */}
-      <button
-        type="button"
-        className="nd-button nd-icon-button nd-banner-close"
-        data-variant="quiet"
-        data-size="small"
-        aria-label={words.close}
-        title={words.close}
-        onClick={close}
-      >
-        <CloseIcon />
-      </button>
+      {lasting ? null : (
+        // The classes of `IconButton`, without its code
+        <button
+          type="button"
+          className="nd-button nd-icon-button nd-banner-close"
+          data-variant="quiet"
+          data-size="small"
+          aria-label={words.close}
+          title={words.close}
+          onClick={close}
+        >
+          <CloseIcon />
+        </button>
+      )}
     </section>
   );
 });

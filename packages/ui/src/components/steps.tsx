@@ -15,6 +15,8 @@ export interface StepsProps extends Omit<NativeProps<'ol'>, 'children'> {
   /** The steps in their order. */
   options: readonly Step[];
   direction?: 'row' | 'column';
+  /** What a row shows if there is not enough room: a column, or a line such as "2 of 4: Folder". */
+  narrow?: 'column' | 'line';
 }
 
 const stateWord = {
@@ -25,14 +27,32 @@ const stateWord = {
 } as const;
 
 export const Steps = withRef(function Steps(
-  { options, direction = 'row', className, ...rest }: StepsProps,
+  { options, direction = 'row', narrow = 'column', className, ...rest }: StepsProps,
   ref: ForwardedRef<HTMLOListElement>,
 ): ReactElement {
   const words = useWords();
+  const line = narrow === 'line' && direction === 'row';
+  const at = Math.max(
+    0,
+    options.findIndex(({ state }) => state === 'current' || state === 'failed'),
+  );
   return (
     <div className="nd-step-space">
-      {/* oxlint-disable-next-line jsx-a11y/no-redundant-roles -- Safari drops lists without markers */}
-      <ol {...rest} ref={ref} role="list" className={cx('nd-steps', className)} data-direction={direction}>
+      {line ? (
+        // A screen reader has the complete list.
+        <div className="nd-step-line" aria-hidden="true">
+          {words.stepLine(at + 1, options.length, options[at]?.label ?? '')}
+        </div>
+      ) : null}
+      <ol
+        {...rest}
+        ref={ref}
+        // oxlint-disable-next-line jsx-a11y/no-redundant-roles -- Safari drops lists without markers
+        role="list"
+        className={cx('nd-steps', className)}
+        data-direction={direction}
+        data-narrow={line ? 'line' : undefined}
+      >
         {options.map(({ label, state: given }) => {
           const state = given in stateWord ? given : 'open';
           return (

@@ -8,6 +8,8 @@ import type { NativeProps } from './native-props.ts';
 interface StatBase extends Omit<NativeProps<'dl'>, 'children'> {
   label: ReactNode;
   value: ReactNode;
+  /** `small` is for some numbers in a narrow panel. */
+  size?: 'medium' | 'small';
 }
 
 interface Change {
@@ -31,12 +33,27 @@ export type StatProps = StatBase & Changed;
 
 /** One important number with its name. */
 export const Stat = withRef(function Stat(
-  { label, value, change, direction, directionLabel, tone = 'neutral', className, ...rest }: StatProps,
+  {
+    label,
+    value,
+    size = 'medium',
+    change,
+    direction,
+    directionLabel,
+    tone = 'neutral',
+    className,
+    ...rest
+  }: StatProps,
   ref: ForwardedRef<HTMLDListElement>,
 ): ReactElement {
   const Arrow = direction === 'down' ? ArrowDownIcon : ArrowUpIcon;
   return (
-    <dl {...rest} ref={ref} className={cx('nd-stat', className)}>
+    <dl
+      {...rest}
+      ref={ref}
+      className={cx('nd-stat', className)}
+      data-size={size === 'small' ? 'small' : undefined}
+    >
       <dt className="nd-part">{label}</dt>
       <dd className="nd-stat-value">{value}</dd>
       {change === undefined ? null : (

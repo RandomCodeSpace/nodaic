@@ -1,6 +1,7 @@
 'use client';
 
-import { useLayoutEffect, useRef, type ForwardedRef, type ReactElement } from 'react';
+import { useRef, type ForwardedRef, type ReactElement } from 'react';
+import { useLayoutEffect } from './use-layout-effect.ts';
 import { createPortal } from 'react-dom';
 import { Choices, useElementOf, type ChoiceField, type ChoicesBase } from './choices.tsx';
 import { cx } from './cx.ts';

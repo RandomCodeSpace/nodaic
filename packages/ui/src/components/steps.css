@@ -49,7 +49,25 @@
       stroke-width: 2.5;
     }
   }
+  .nd-step-line {
+    padding: calc(0.25rem + var(--nd-nudge)) 0.3125rem 0.25rem;
+    font-weight: var(--nd-weight-medium);
+  }
+  /* The list is there for a screen reader. */
+  @container (inline-size < 22rem) {
+    .nd-steps[data-narrow='line'] {
+      position: absolute;
+      inline-size: 1px;
+      block-size: 1px;
+      padding: 0;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+  }
   @container (inline-size >= 22rem) {
+    .nd-step-line {
+      display: none;
+    }
     .nd-steps:not([data-direction='column']) {
       flex-direction: row;
       & .nd-step {

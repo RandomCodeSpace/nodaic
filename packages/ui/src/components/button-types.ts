@@ -12,6 +12,8 @@ export interface ButtonLook {
    * sentence.
    */
   variant?: ButtonVariant;
+  /** The button lies over content that scrolls, so it has a solid surface and a shadow. */
+  raised?: boolean;
   /** `tiny` is for a row of a list. It reacts to a press in a larger area than it shows. */
   size?: ButtonSize;
   /**

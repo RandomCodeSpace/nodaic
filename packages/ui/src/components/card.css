@@ -8,6 +8,16 @@
     box-shadow: var(--nd-edge-raised);
     overflow-wrap: anywhere;
 
+    &[data-padding='none'] {
+      padding: 0;
+      overflow: clip;
+
+      & > .nd-card-head {
+        margin-block-end: 0;
+        padding: 0.625rem 1rem;
+      }
+    }
+
     @media (forced-colors: active) {
       border-color: CanvasText;
     }

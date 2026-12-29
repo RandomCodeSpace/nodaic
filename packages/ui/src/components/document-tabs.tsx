@@ -2,7 +2,6 @@
 
 import {
   memo,
-  useLayoutEffect,
   useRef,
   type ComponentProps,
   type ForwardedRef,
@@ -10,6 +9,7 @@ import {
   type ReactElement,
   type ReactNode,
 } from 'react';
+import { useLayoutEffect } from './use-layout-effect.ts';
 import type { Name } from './closed-types.ts';
 import { cx } from './cx.ts';
 import { ChevronRightIcon, CloseIcon } from './icons.tsx';

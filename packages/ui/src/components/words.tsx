@@ -9,6 +9,7 @@ export const english = {
   cancel: 'Cancel',
   close: 'Close',
   closeTabHint: 'Delete closes this tab',
+  closeNavigation: 'Close navigation',
   codeBlock: 'Code',
   commands: 'Commands',
   commandsFailed: 'Cannot load commands.',
@@ -55,6 +56,8 @@ export const english = {
   stepCurrent: 'current',
   stepDone: 'done',
   stepFailed: 'failed',
+  stepLine: (number: number, total: number, label: string): string =>
+    `${String(number)} of ${String(total)}: ${label}`,
   stepOpen: 'open',
   to: 'To',
   zoomIn: 'Zoom in',

@@ -39,6 +39,11 @@
     line-height: 1;
     white-space: nowrap;
 
+    &[data-variant='quiet'] {
+      background: var(--nd-fill);
+      color: var(--nd-dim);
+    }
+
     &[data-dot] {
       min-inline-size: 0;
       inline-size: 0.625rem;
