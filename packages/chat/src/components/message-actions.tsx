@@ -74,7 +74,7 @@ export const MessageActions = withRef(function MessageActions(
       {...rest}
       ref={ref}
       aria-label={words.messageActions}
-      className={cx('nd-message-tools', className)}
+      className={cx('nd-message-tools nd-chat', className)}
     >
       {copy === undefined ? null : (
         <IconButton label={copied ? words.copied : words.copy} onClick={write}>

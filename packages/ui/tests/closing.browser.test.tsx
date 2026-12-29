@@ -38,7 +38,13 @@ describe.each([
         .some(({ playState }) => playState === 'running');
       during.push(running ? 'moves' : 'ends');
     });
-    await mount(name, { onClosed: closed });
+    await mount(name, {
+      onClosed: closed,
+      // Firefox can say that the mouse left the page when a different test page starts.
+      onOpenChange: (next, { reason, cancel }) => {
+        if (!next && reason === 'hover') cancel();
+      },
+    });
     for (const count of [1, 2]) {
       await open(name);
       expect(closed).toHaveBeenCalledTimes(count - 1);
@@ -293,6 +299,21 @@ describe('the focus', () => {
       }
     },
   );
+
+  test.each(['Popover', 'Menu'] as const)('the Tab key goes on behind a %s', async (part) => {
+    await render(
+      <>
+        <Focus part={part} final />
+        <TextInput aria-label="Behind" />
+      </>,
+    );
+    await open(part);
+    if (part === 'Popover') field('Second').element().focus();
+    await userEvent.keyboard('{Tab}');
+    await gone(part);
+    await wait(50);
+    await expect.element(field('Behind')).toHaveFocus();
+  });
 
   test('a press on a different field keeps the focus there', async () => {
     await render(<Focus part="Popover" final />);

@@ -34,6 +34,7 @@ function ignore(event: SyntheticEvent): void {
 /** The types permit no other tone, but an application can be in JavaScript. */
 function toneFor(variant: ButtonVariant, tone: Tone | undefined): Tone | undefined {
   if (variant === 'primary') return tone === 'danger' ? tone : undefined;
+  if (variant === 'secondary') return tone === 'warning' ? tone : undefined;
   return variant === 'quiet' || variant === 'link' ? tones.find((one) => one === tone) : undefined;
 }
 
@@ -46,7 +47,8 @@ const inactive: Pick<
   onPointerDown: ignore,
   onMouseDown: undefined,
   onKeyDown: (event) => {
-    if (event.key !== 'Tab') event.preventDefault();
+    // The other keys are for what is around it, for example a list.
+    if (event.key === 'Enter' || event.key === ' ') event.preventDefault();
   },
   onKeyUp: undefined,
 };

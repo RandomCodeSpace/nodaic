@@ -15,7 +15,8 @@ import {
 import type { Checked, OpenablePopup, Title, Valued } from './closed-types.ts';
 import { cx } from './cx.ts';
 import { ChevronRightIcon } from './icons.tsx';
-import { addMenu, addSubmenu, buttonAttribute, leave, toggleSubmenu, type Change } from './menu-control.ts';
+import { buttonProps } from './menu-attributes.ts';
+import { addMenu, addSubmenu, leave, toggleSubmenu, type Change } from './menu-control.ts';
 import {
   LayerContext,
   MenuPopup,
@@ -78,18 +79,6 @@ export const Menu = withRef(function Menu(
     </>
   );
 });
-
-/** What a button gets from its menu. */
-export interface MenuButton {
-  [buttonAttribute]: string;
-  'aria-haspopup': 'menu';
-  'aria-expanded': false;
-}
-
-/** The listeners of the page find the button with the attribute, and change `aria-expanded`. */
-export function buttonProps(value: string): MenuButton {
-  return { [buttonAttribute]: value, 'aria-haspopup': 'menu', 'aria-expanded': false };
-}
 
 /** What each item can show. */
 interface ItemLook {
@@ -261,7 +250,7 @@ export const MenuGroup = withRef(function MenuGroup<Label extends ReactNode>(
   const id = useId();
   return (
     // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a `fieldset` is for form controls
-    <div role="group" aria-labelledby={id} {...rest} ref={ref} className={cx('nd-menu-group', className)}>
+    <div role="group" aria-labelledby={id} {...rest} ref={ref} className={cx('nd-part', className)}>
       <div id={id} className="nd-menu-label">
         {label}
       </div>
@@ -286,19 +275,15 @@ export const MenuContent = withRef(function MenuContent<Label extends ReactNode>
   { label, className, children, ...rest }: MenuContentProps<Label>,
   ref: ForwardedRef<HTMLDivElement>,
 ): ReactElement {
-  const id = useId();
   return (
     <div
-      aria-labelledby={id}
       {...rest}
       ref={ref}
       // A menu can have only items for a screen reader. The control in it has the focus.
       role="menuitem"
       className={cx('nd-menu-content', className)}
     >
-      <div id={id} className="nd-menu-label">
-        {label}
-      </div>
+      <div className="nd-menu-label">{label}</div>
       {children}
     </div>
   );
@@ -414,7 +399,7 @@ export const MenuRadioGroup = withRef(function MenuRadioGroup<
   };
   return (
     // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a `fieldset` is for form controls
-    <div role="group" aria-labelledby={id} {...rest} ref={ref} className={cx('nd-menu-group', className)}>
+    <div role="group" aria-labelledby={id} {...rest} ref={ref} className={cx('nd-part', className)}>
       <div id={id} className="nd-menu-label">
         {label}
       </div>

@@ -3,7 +3,8 @@
 import { cloneElement, useId, type ForwardedRef, type ReactElement } from 'react';
 import { Control } from './control.tsx';
 import { cx } from './cx.ts';
-import { addMenu, areaAttribute } from './menu-control.ts';
+import { areaAttribute } from './menu-attributes.ts';
+import { addMenu } from './menu-control.ts';
 import { MenuPopup, useMenuState, wishOf, type Closable, type MenuItems } from './menu-list.tsx';
 import type { NativeProps } from './native-props.ts';
 import type { Closing, FinalFocus } from './popup.ts';

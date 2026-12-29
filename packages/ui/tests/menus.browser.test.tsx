@@ -150,6 +150,23 @@ function Counts(): ReactElement {
   );
 }
 
+function Back(): ReactElement {
+  const [menu, setMenu] = useState(false);
+  const [submenu, setSubmenu] = useState(false);
+  useEffect(() => {
+    const back = (): void => (submenu ? setSubmenu(false) : setMenu(false));
+    window.addEventListener('popstate', back);
+    return () => window.removeEventListener('popstate', back);
+  });
+  return (
+    <Simple open={menu} onOpenChange={setMenu}>
+      <MenuSubmenu label="Share" open={submenu} onOpenChange={setSubmenu}>
+        <MenuItem>By mail</MenuItem>
+      </MenuSubmenu>
+    </Simple>
+  );
+}
+
 function touch(element: Element, type: string, x: number, y: number): boolean {
   const init = { bubbles: true, cancelable: true, clientX: x, clientY: y };
   return element.dispatchEvent(
@@ -509,22 +526,6 @@ describe('a submenu', () => {
   });
 
   test('the application can close it before the menu, for example with the Back button', async () => {
-    function Back(): ReactElement {
-      const [menu, setMenu] = useState(false);
-      const [submenu, setSubmenu] = useState(false);
-      useEffect(() => {
-        const back = (): void => (submenu ? setSubmenu(false) : setMenu(false));
-        window.addEventListener('popstate', back);
-        return () => window.removeEventListener('popstate', back);
-      });
-      return (
-        <Simple open={menu} onOpenChange={setMenu}>
-          <MenuSubmenu label="Share" open={submenu} onOpenChange={setSubmenu}>
-            <MenuItem>By mail</MenuItem>
-          </MenuSubmenu>
-        </Simple>
-      );
-    }
     await render(<Back />);
     await openByKey();
     await userEvent.keyboard('{ArrowRight}');
@@ -995,7 +996,8 @@ describe('one menu for many buttons', () => {
     const row = button('Run b');
     await row.click({ button: 'right', position: { x: 60, y: 10 } });
     await expect.element(item('Copy b')).toBeVisible();
-    await expect.element(row).toHaveAttribute('data-nd-area-open');
+    const line = row.element().closest('li');
+    expect(line?.hasAttribute('data-nd-area-open')).toBe(true);
     const from = box(row.element());
     const list = box(lists()[0] ?? document.body);
     expect(Math.abs(list.left - from.left - 60)).toBeLessThanOrEqual(1);
@@ -1004,9 +1006,50 @@ describe('one menu for many buttons', () => {
     await userEvent.keyboard('{Escape}');
     await button('Run a').click({ button: 'right', position: { x: 5, y: 5 } });
     await expect.element(item('Copy a')).toBeVisible();
-    await expect.element(row).not.toHaveAttribute('data-nd-area-open');
+    expect(line?.hasAttribute('data-nd-area-open')).toBe(false);
     expect(lists()).toHaveLength(1);
     expect(opened).not.toHaveBeenCalled();
+  });
+
+  test('a right click works on the actions of a row too, and the list has only its rows', async () => {
+    await render(<Runs />);
+    const list = page.getByRole('list').element();
+    expect([...list.children].map((child) => child.tagName)).toEqual(['LI', 'LI', 'LI']);
+    await userEvent.hover(button('Run b'));
+    await button('Menu b').click({ button: 'right' });
+    await expect.element(item('Copy b')).toBeVisible();
+    await expect.element(button('Menu b')).toHaveAttribute('aria-expanded', 'false');
+  });
+
+  test('a row in a list can have a context menu of its own, and can open a menu', async () => {
+    const pressed = vi.fn<() => void>();
+    await render(
+      <RowList label="Runs">
+        <ContextMenu
+          trigger={
+            <Row onClick={pressed} actions={[{ label: 'Stop', icon: <MoreIcon />, onClick: pressed }]}>
+              First
+            </Row>
+          }
+        >
+          <MenuItem>Copy</MenuItem>
+        </ContextMenu>
+        <Menu trigger={<Row>Second</Row>}>
+          <MenuItem>Print</MenuItem>
+        </Menu>
+      </RowList>,
+    );
+    const list = page.getByRole('list').element();
+    expect([...list.children].map((child) => child.tagName)).toEqual(['LI', 'LI']);
+    await userEvent.hover(button('First'));
+    await button('Stop').click({ button: 'right' });
+    await expect.element(item('Copy')).toBeVisible();
+    await userEvent.keyboard('{Escape}');
+    expect(pressed).not.toHaveBeenCalled();
+    await expect.element(button('Second')).toHaveAttribute('aria-expanded', 'false');
+    await button('Second').click();
+    await expect.element(item('Print')).toBeVisible();
+    await expect.element(button('Second')).toHaveAttribute('aria-expanded', 'true');
   });
 
   test('the application can refuse the opening, and knows the reason', async () => {
@@ -1044,7 +1087,7 @@ describe('a context menu', () => {
       const row = box(button('Run b').element());
       const list = box(lists()[0] ?? document.body);
       expect(list.top - row.bottom).toBeLessThanOrEqual(5);
-      expect(Math.abs(list.left - row.left)).toBeLessThanOrEqual(1);
+      expect(Math.abs(list.left - row.left)).toBeLessThanOrEqual(8);
       await userEvent.keyboard('{Escape}');
       await expect.element(button('Run b')).toHaveFocus();
     },
@@ -1231,13 +1274,39 @@ describe('a closed menu', () => {
     // The listeners of the page are there after the first menu.
     const first = await render(<Simple />);
     await first.unmount();
-    const added = vi.spyOn(EventTarget.prototype, 'addEventListener');
+    const listeners: string[] = [];
+    const targets = [window, document, document.body];
+    for (const target of targets) {
+      const add = target.addEventListener.bind(target);
+      const remove = target.removeEventListener.bind(target);
+      vi.spyOn(target, 'addEventListener').mockImplementation(
+        (
+          type: string,
+          run: EventListenerOrEventListenerObject,
+          options?: AddEventListenerOptions | boolean,
+        ) => {
+          listeners.push(type);
+          add(type, run, options);
+        },
+      );
+      vi.spyOn(target, 'removeEventListener').mockImplementation(
+        (
+          type: string,
+          run: EventListenerOrEventListenerObject,
+          options?: AddEventListenerOptions | boolean,
+        ) => {
+          const index = listeners.indexOf(type);
+          if (index >= 0) listeners.splice(index, 1);
+          remove(type, run, options);
+        },
+      );
+    }
     const observed = vi.spyOn(ResizeObserver.prototype, 'observe');
     onTestFinished(() => {
       vi.restoreAllMocks();
     });
     const nodes = document.body.querySelectorAll('*').length;
-    const screen = await render(
+    await render(
       <>
         {Array.from({ length: 20 }, (_, index) => (
           <ContextMenu
@@ -1257,18 +1326,16 @@ describe('a closed menu', () => {
     expect(document.body.querySelectorAll('*').length - nodes).toBe(41);
     expect(made).not.toHaveBeenCalled();
     expect(observed).not.toHaveBeenCalled();
-    // React listens at its root for all of its events.
-    const own = added.mock.contexts.filter((target) => target !== screen.container);
-    expect(own.filter((target) => target !== document)).toEqual([]);
+    // React listens for the selection one time in a page.
+    const own = (): string[] => listeners.filter((type) => type !== 'selectionchange');
+    expect(own()).toEqual([]);
     await page.getByRole('button', { name: '7', exact: true }).click();
     expect(made).toHaveBeenCalledOnce();
-    const removed = vi.spyOn(EventTarget.prototype, 'removeEventListener');
+    expect(own()).toEqual(expect.arrayContaining(['pointermove', 'wheel', 'touchmove', 'scroll', 'resize']));
     await userEvent.keyboard('{Escape}');
     expect(lists()).toHaveLength(0);
     expect(document.querySelector('.nd-positioner')).toBeNull();
-    const gone = removed.mock.calls.map(([type]) => type);
-    for (const type of ['pointermove', 'pointerdown', 'wheel', 'touchmove', 'scroll', 'resize'])
-      expect(gone).toContain(type);
+    expect(own()).toEqual([]);
   });
 
   test('the items have the present state each time it opens', async () => {

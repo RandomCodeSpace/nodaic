@@ -836,8 +836,11 @@
  * readers. Foreign CSS must not reach them. Only the own content of a node is free.
  */
 @layer nodaic.guard {
-  :where(.nd-graph, .nd-graph-picture, .nd-mermaid)
-    :where(:not([class^='nd-'], [class*=' nd-'], [data-own] *)) {
+  .nd-diagram :--html:not([class^='nd-'], [class*=' nd-'], [data-own] *) {
+    all: revert;
+  }
+
+  :where(.nd-diagram :is(svg, :--shape):not([class^='nd-'], [class*=' nd-'], [data-own] *)) {
     background: revert;
     border: revert;
     border-radius: revert;
@@ -873,7 +876,7 @@
     }
   }
 
-  :where(.nd-graph, .nd-graph-picture, .nd-mermaid) :where(svg *):not([data-own] *) {
+  :where(.nd-diagram) :where(svg :--shape):not([data-own] *) {
     &:where(:not([fill])) {
       fill: revert;
     }
@@ -892,7 +895,7 @@
   }
 
   /* An SVG also gets these values from the page around it. */
-  :where(.nd-graph, .nd-graph-picture, .nd-mermaid) :where(svg):not([data-own] *) {
+  :where(.nd-diagram) :where(svg):not([data-own] *) {
     fill: initial;
     stroke: initial;
     fill-opacity: initial;

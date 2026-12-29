@@ -6,6 +6,7 @@ export * from './components/button-group.tsx';
 export * from './components/card.tsx';
 export * from './components/carousel.tsx';
 export * from './components/checkbox.tsx';
+export * from './components/checkbox-group.tsx';
 export * from './components/choice-cards.tsx';
 export * from './components/choice-list.tsx';
 export * from './components/choice-popup.tsx';
@@ -29,6 +30,7 @@ export * from './components/empty-state.tsx';
 export * from './components/field.tsx';
 export * from './components/fieldset.tsx';
 export * from './components/file-upload.tsx';
+export * from './components/fold.tsx';
 export * from './components/form-errors.tsx';
 export type { Gap } from './components/gap.ts';
 export * from './components/grid.tsx';
@@ -43,26 +45,8 @@ export * from './components/kbd.tsx';
 export * from './components/lightbox.tsx';
 export * from './components/link.tsx';
 export * from './components/list.tsx';
-export {
-  Menu,
-  MenuCheckboxItem,
-  MenuContent,
-  MenuGroup,
-  MenuItem,
-  MenuRadioGroup,
-  MenuSeparator,
-  MenuSubmenu,
-  type MenuButton,
-  type MenuCheckboxItemProps,
-  type MenuContentProps,
-  type MenuGroupProps,
-  type MenuItemProps,
-  type MenuProps,
-  type MenuRadioGroupProps,
-  type MenuRadioOption,
-  type MenuSubmenuProps,
-  type MenuTone,
-} from './components/menu.tsx';
+export * from './components/menu.tsx';
+export type { MenuButton } from './components/menu-attributes.ts';
 export * from './components/meters.tsx';
 export type { NativeProps } from './components/native-props.ts';
 export * from './components/nav.tsx';
@@ -85,6 +69,7 @@ export * from './components/select.tsx';
 export * from './components/separator.tsx';
 export * from './components/shared-menu.tsx';
 export * from './components/shell.tsx';
+export * from './components/show-more.tsx';
 export * from './components/skeleton.tsx';
 export * from './components/slider.tsx';
 export * from './components/spinner.tsx';
@@ -99,6 +84,7 @@ export * from './components/tag.tsx';
 export * from './components/tags-input.tsx';
 export * from './components/text.tsx';
 export * from './components/theme.tsx';
+export * from './components/tile.tsx';
 export * from './components/timeline.tsx';
 export * from './components/toast.tsx';
 export * from './components/toggle-button.tsx';

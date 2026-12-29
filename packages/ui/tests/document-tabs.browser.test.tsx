@@ -2,7 +2,13 @@ import { useState, type ReactElement } from 'react';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
-import { DocumentTabPanel, DocumentTabs, Translation, type DocumentTab } from '../src/index.ts';
+import {
+  ConfirmDialog,
+  DocumentTabPanel,
+  DocumentTabs,
+  Translation,
+  type DocumentTab,
+} from '../src/index.ts';
 import { expectNoFaults, setLook } from './setup.ts';
 
 const files: DocumentTab[] = [
@@ -175,6 +181,43 @@ describe('closing with the pointer', () => {
   });
 });
 
+function Ask(): ReactElement {
+  const [open, setOpen] = useState(files);
+  const [value, setValue] = useState<string | undefined>('app');
+  const [asked, setAsked] = useState<string>();
+  return (
+    <>
+      <DocumentTabs
+        id="files"
+        label="Open files"
+        options={open}
+        value={value}
+        onValueChange={setValue}
+        onClose={setAsked}
+      />
+      <DocumentTabPanel tabs="files" value={value ?? ''} />
+      <ConfirmDialog
+        open={asked !== undefined}
+        onOpenChange={(next) => {
+          if (!next) setAsked(undefined);
+        }}
+        title="Close without saving?"
+        confirmLabel="Close it"
+        onConfirm={() => setOpen((all) => all.filter((one) => one.value !== asked))}
+      />
+    </>
+  );
+}
+
+test('after a question in a dialog, the neighbor gets the choice and the focus', async () => {
+  await render(<Ask />);
+  tab(/application/).focus();
+  await userEvent.keyboard('{Delete}');
+  await page.getByRole('button', { name: 'Close it' }).click();
+  await expect.element(page.getByRole('tab', { name: 'app.css' })).toHaveFocus();
+  expect(chosen()).toBe('files-tab-css');
+});
+
 test('if the application removes the chosen tab, the neighbor is chosen and the focus does not move', async () => {
   const choose = vi.fn<(value: string) => void>();
   function Outside(): ReactElement {
@@ -293,6 +336,22 @@ describe('sizes', () => {
     },
   );
 
+  test('in a crowded row, all of a tab stays in the tab', async () => {
+    await page.viewport(360, 600);
+    const full = many.map((one) => Object.assign({ detail: '12/34' }, one));
+    await render(<Files tabs={full} />);
+    for (const one of document.querySelectorAll('[role="tab"]')) {
+      const box = one.getBoundingClientRect();
+      for (const inner of one.querySelectorAll('.nd-document-tab-row > span')) {
+        const place = inner.getBoundingClientRect();
+        expect(place.left).toBeGreaterThanOrEqual(box.left);
+        expect(place.right).toBeLessThanOrEqual(box.right);
+      }
+      const name = one.querySelector('.nd-document-tab-name');
+      expect(name?.scrollWidth).toBeLessThanOrEqual((name?.clientWidth ?? 0) + 1);
+    }
+  });
+
   test('a tab of 9 characters or fewer is not cut and never shrinks', async () => {
     await page.viewport(360, 600);
     await render(<Files tabs={[...many, { value: 's', label: 'short.tsx' }]} />);
@@ -326,6 +385,12 @@ describe('sizes', () => {
     expect(tab(/application/).getBoundingClientRect().height).toBe(32);
     const box = cross(/application/).getBoundingClientRect();
     expect([box.width, box.height]).toEqual([24, 24]);
+    // The row of the tab is in the middle of its height.
+    for (const one of document.querySelectorAll('[role="tab"]')) {
+      const outer = one.getBoundingClientRect();
+      const inner = one.firstElementChild?.getBoundingClientRect() ?? outer;
+      expect(inner.top - outer.top).toBeCloseTo(outer.bottom - inner.bottom, 0);
+    }
   });
 
   test.each(['ltr', 'rtl'])(

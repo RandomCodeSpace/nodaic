@@ -191,6 +191,27 @@
     }
   }
 
+  .nd-pick > .nd-row-main {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .nd-pick > .nd-row-main > .nd-row-mark {
+    align-self: center;
+    block-size: auto;
+    margin-inline-end: 0;
+  }
+
+  .nd-pick-lines {
+    display: grid;
+    flex: 1;
+    gap: 0.125rem;
+    min-inline-size: 0;
+    padding-block-start: var(--nd-nudge);
+    line-height: 1.35;
+  }
+
   /* The name and its detail on one line. The name keeps its place as long as it can. */
   .nd-pick-text {
     display: flex;
@@ -199,6 +220,7 @@
     gap: 0.625rem;
     min-inline-size: 0;
     padding-block-start: var(--nd-nudge);
+    line-height: 1.35;
 
     & > .nd-row-title {
       flex: 0 1 auto;

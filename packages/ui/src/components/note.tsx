@@ -15,7 +15,7 @@ export const Note = withRef(function Note(
   ref: ForwardedRef<HTMLDivElement>,
 ): ReactElement {
   return (
-    <div {...rest} ref={ref} className={cx('nd-note', className)} data-tone={toneOf(tone, 'info')}>
+    <div {...rest} ref={ref} className={cx('nd-note nd-flow', className)} data-tone={toneOf(tone, 'info')}>
       {title ? <strong className="nd-note-title">{title}</strong> : null}
       {children}
     </div>

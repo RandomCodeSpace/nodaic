@@ -16,7 +16,8 @@ export interface ButtonLook {
   size?: ButtonSize;
   /**
    * The meaning. A `quiet` or `link` button takes the color for its text, and with `neutral` it is grey until the pointer
-   * or the focus is on it. A `primary` button can only be `danger`: it is red, for the last step before a loss.
+   * or the focus is on it. A `primary` button can only be `danger`: it is red, for the last step before a loss. A
+   * `secondary` button can only be `warning`, for a choice that permits more than the one beside it.
    */
   tone?: Tone;
 }
@@ -24,7 +25,8 @@ export interface ButtonLook {
 /** The variants that can have a tone. */
 export type Toned =
   | { variant: 'primary'; tone?: 'danger' | undefined }
-  | { variant?: 'secondary' | 'danger' | undefined; tone?: never }
+  | { variant?: 'secondary' | undefined; tone?: 'warning' | undefined }
+  | { variant: 'danger'; tone?: never }
   | { variant: 'quiet' | 'link'; tone?: Tone | undefined };
 
 export interface ButtonBase extends Omit<NativeProps<'button'>, 'formAction'>, ButtonLook {
@@ -47,5 +49,6 @@ export interface IconButtonBase<Label extends string> extends Omit<
 /** The variants of an `IconButton` that can have a tone. */
 export type IconToned =
   | { variant: 'primary'; tone?: 'danger' | undefined }
-  | { variant: 'secondary' | 'danger'; tone?: never }
+  | { variant: 'secondary'; tone?: 'warning' | undefined }
+  | { variant: 'danger'; tone?: never }
   | { variant?: 'quiet' | undefined; tone?: Tone | undefined };

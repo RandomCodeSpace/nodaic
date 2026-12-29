@@ -334,7 +334,10 @@ export const together = [
   <ui.Button key="" variant="primary" tone="success">
     Save
   </ui.Button>,
-  // @ts-expect-error -- a button with a fill has no tone
+  <ui.Button key="" tone="warning">
+    Allow all files
+  </ui.Button>,
+  // @ts-expect-error -- use `variant="danger"`
   <ui.Button key="" tone="danger">
     Stop
   </ui.Button>,
@@ -468,7 +471,14 @@ export const accessible = [
   <ui.Toolbar key="" label="" options={[]} />,
   // @ts-expect-error -- an empty text is no name
   <ui.Toolbar key="" label="Edit" options={[{ label: '', onClick: run }]} />,
-  <ui.Row key="" onClick={run} expanded={false} onExpandedChange={run} level={2}>
+  <ui.Row key="" onClick={run} expanded={false} onExpandedChange={run} foldLabel="The files in src" level={2}>
+    src
+  </ui.Row>,
+  <ui.Row key="" expanded={false} onExpandedChange={run}>
+    src
+  </ui.Row>,
+  // @ts-expect-error -- the press opens something else, so the arrow is a button and needs a name
+  <ui.Row key="" onClick={run} expanded={false} onExpandedChange={run}>
     src
   </ui.Row>,
   <ui.Row key="" href="/a" chosen chosenAs="page">

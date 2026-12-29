@@ -21,10 +21,19 @@ buttons and links in it, use a [List](list.md).
 A change from one kind to another one moves nothing. `chosen` marks the row that the user looks at. It has a line at its
 start, so it is clear also without its color.
 
-## Add a second line and actions
+## Use two lines
 
-`detail` is the second line, and `end` is a fact at the end. `actions` are small buttons. They take the place of the fact
-while the pointer or the focus is on the row, and nothing moves. A finger sees them always.
+`detail` is the second line. Each line has its own fact at the end: `end` and `detailEnd`. A small mark stands at the first
+line, and an `Avatar` in the middle of both.
+
+`more` is a small button in the second line that is always there. Its `hint` shows after a press, also with a finger.
+
+[Reports with their parts](../../../examples/row/navigation.tsx)
+
+## Add actions
+
+`actions` are small buttons. They take the place of `end` while the pointer or the focus is on the row, and nothing moves. A
+finger sees them always. An action that is off can have a `reason`.
 
 [People with actions](../../../examples/row/detail.tsx)
 
@@ -33,11 +42,23 @@ If a menu has the same actions on a touch screen, set `actionsOnTouch="hidden"`.
 ## Show a tree
 
 `level` moves a row to the right. With `rename`, F2 or a double press puts a field into the place of the name. Enter
-keeps the new name, and Escape does not.
+keeps the new name, and Escape does not. `suggest` puts a button into the field that finds a name.
 
 [Folders and files](../../../examples/row/tree.tsx)
 
 For a very large tree with its data in one object, use a [Tree](tree.md).
+
+## Open and fold with one row
+
+Without `onClick` and `href`, a press on the row opens and closes what is below it. If the press opens a page, the arrow is a
+button of its own. Give it a name with `foldLabel`, and put it at the start or at the end with `foldPlace`.
+
+## Group the rows
+
+A `RowGroup` has a title that folds its rows. With `card`, it has its own surface.
+With `fixed`, its title is only a text. With `head`, a `Row` with its own press is the title.
+
+[A release with its steps](../../../examples/row/card.tsx)
 
 ## Use a wide row
 
@@ -45,9 +66,13 @@ For a very large tree with its data in one object, use a [Tree](tree.md).
 
 [A list of settings](../../../examples/row/beside.tsx)
 
+## Say what is new
+
+`look="strong"` is for a row that is new or needs a person. `look="quiet"` is for a row with nothing left to do.
+
 ## Use the keyboard
 
-A `RowList` is one tab stop.
+A `RowList` is one tab stop. Put a `RowArea` around some lists and single rows, and all of them together are one tab stop.
 
 | Key | What it does |
 | --- | --- |
@@ -66,6 +91,8 @@ A row also accepts the attributes of a button or of a link.
 [RowProps](../../../../packages/ui/src/components/row.tsx#RowProps)
 
 [RowAction](../../../../packages/ui/src/components/row.tsx#RowAction)
+
+[RowMore](../../../../packages/ui/src/components/row.tsx#RowMore)
 
 [RowRename](../../../../packages/ui/src/components/row.tsx#RowRename)
 

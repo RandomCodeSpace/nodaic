@@ -17,6 +17,18 @@ Put `'line'` between two groups of choices.
 
 [Choices in two groups](../../../examples/select/lines.tsx)
 
+## Add a second line
+
+`detail` is a second line in the open list, for example a price. The closed select shows only the label. A browser that draws
+the list of the system leaves the detail out.
+
+An option with `hidden` is not in the list. If it is the value, the closed select shows its label, for example "Select a
+plan".
+
+## Open it from outside
+
+Call `showPicker()` on the ref, after a press of the user.
+
 ## Read the choice
 
 Set `value` and `onValueChange`. The type of the value is the type of your options.

@@ -1,4 +1,4 @@
-import type { ReactElement, ReactNode } from 'react';
+import { createRef, type ReactElement, type ReactNode } from 'react';
 import { renderToString } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
@@ -10,11 +10,16 @@ import {
   Menu,
   MenuItem,
   Popover,
+  Progress,
+  ProgressCircle,
   RailButton,
   Shell,
+  Skeleton,
+  Spinner,
   Theme,
   type ThemeProps,
 } from '../src/index.ts';
+import { lessMotion } from '../src/internal.ts';
 import { setLook } from './setup.ts';
 
 beforeEach(() => {
@@ -186,5 +191,95 @@ describe('the popups of a Theme', () => {
     await expect.poll(() => isOnTop(list.element())).toBe(true);
     await page.getByRole('menuitem', { name: 'Copy' }).click();
     await expect.element(list).not.toBeInTheDocument();
+  });
+});
+
+/** The time of one turn of the ring in a busy button. */
+function ring(): string {
+  const button = document.querySelector('[aria-busy]');
+  return button ? getComputedStyle(button, '::before').animationDuration : '';
+}
+
+/** The name, the timing and the state of a movement. */
+function movement(selector: string, pseudo?: string): string {
+  const element = document.querySelector(selector);
+  if (!element) throw new Error(`No ${selector}`);
+  const { animationName, animationTimingFunction, animationPlayState } = getComputedStyle(element, pseudo);
+  return `${animationName} ${animationTimingFunction} ${animationPlayState}`;
+}
+
+/** The marks of running work, and a mark that stays still with less movement. */
+const marks = (): Record<string, string> => ({
+  spinner: movement('.nd-spinner'),
+  button: movement('[aria-busy]', '::before'),
+  circle: movement('.nd-progress-circle > svg'),
+  bar: movement('.nd-progress > svg'),
+  skeleton: movement('.nd-skeleton > span'),
+});
+
+describe('less movement', () => {
+  afterEach(() => {
+    delete document.documentElement.dataset['ndMotion'];
+  });
+
+  test('follows the attribute of the page', async () => {
+    await render(<Button busy>Save</Button>);
+    expect(ring()).toBe('0.8s');
+    expect(lessMotion()).toBe(false);
+    document.documentElement.dataset['ndMotion'] = 'less';
+    expect(ring()).toBe('4s');
+    expect(getComputedStyle(document.documentElement).getPropertyValue('--nd-fast')).toMatch(/^0m?s$/);
+    expect(lessMotion()).toBe(true);
+  });
+
+  test('is possible for one theme and its popups', async () => {
+    const screen = await render(
+      <>
+        <Theme look="paper">{null}</Theme>
+        <Theme look="paper" motion="less">
+          <Button busy>Save</Button>
+        </Theme>
+      </>,
+    );
+    expect(ring()).toBe('4s');
+    expect(lessMotion(screen.container)).toBe(false);
+    expect(lessMotion(document.querySelector('[aria-busy]'))).toBe(true);
+    expect(containers().map((container) => container.dataset['ndMotion'])).toEqual([undefined, 'less']);
+  });
+
+  const running = (
+    <>
+      <Spinner />
+      <Button busy>Save</Button>
+      <ProgressCircle label="Build" />
+      <Progress label="Copy" />
+      <Skeleton lines={2} />
+    </>
+  );
+
+  test('with "steps", only the marks of running work move, and in steps', async () => {
+    document.documentElement.dataset['ndMotion'] = 'steps';
+    await render(running);
+    expect(marks()).toEqual({
+      spinner: 'nd-turn steps(32) running',
+      button: 'nd-turn steps(32) running',
+      circle: 'nd-circle-turn steps(32) running',
+      bar: 'nd-pass steps(11) running',
+      skeleton: expect.stringMatching(/^none /),
+    });
+    expect(lessMotion()).toBe(true);
+    expect(getComputedStyle(document.documentElement).getPropertyValue('--nd-fast')).toMatch(/^0m?s$/);
+  });
+
+  test('an endless mark stops in an inert part', async () => {
+    const part = createRef<HTMLDivElement>();
+    await render(<div ref={part}>{running}</div>);
+    expect(new Set(Object.values(marks()).map((mark) => mark.split(' ').at(-1)))).toEqual(
+      new Set(['running']),
+    );
+    if (part.current) part.current.inert = true;
+    expect(new Set(Object.values(marks()).map((mark) => mark.split(' ').at(-1)))).toEqual(
+      new Set(['paused']),
+    );
   });
 });

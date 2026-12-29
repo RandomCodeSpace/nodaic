@@ -1,4 +1,4 @@
-import { DocumentTabPanel, DocumentTabs, Text, type DocumentTab } from '@nodaic/ui';
+import { DocumentTabPanel, DocumentTabs, Stack, Text, type DocumentTab } from '@nodaic/ui';
 import { useState, type ReactElement } from 'react';
 
 const files: DocumentTab[] = [
@@ -12,7 +12,7 @@ export default function Editor(): ReactElement {
   const [open, setOpen] = useState(files);
   const [chosen, setChosen] = useState<string | undefined>('app');
   return (
-    <>
+    <Stack gap="s" align="stretch">
       <DocumentTabs
         id="editor"
         label="Open files"
@@ -24,6 +24,6 @@ export default function Editor(): ReactElement {
       <DocumentTabPanel tabs="editor" value={chosen ?? ''}>
         <Text>This is the file {open.find((file) => file.value === chosen)?.label}.</Text>
       </DocumentTabPanel>
-    </>
+    </Stack>
   );
 }

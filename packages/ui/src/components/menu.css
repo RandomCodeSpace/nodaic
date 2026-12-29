@@ -74,6 +74,10 @@
     line-height: 1.35;
   }
 
+  .nd-menu-text {
+    min-inline-size: 0;
+  }
+
   .nd-menu-detail {
     max-inline-size: 16rem;
     padding-block-end: 0.125rem;

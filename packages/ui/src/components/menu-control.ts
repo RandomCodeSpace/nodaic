@@ -3,14 +3,8 @@
 // open.
 
 import { flushSync } from 'react-dom';
+import { areaAttribute, buttonAttribute } from './menu-attributes.ts';
 import type { OpenReason } from './popup.ts';
-
-/** The attribute of a button that opens a menu. Its value is the name of the entry, a space and the key. */
-export const buttonAttribute = 'data-nd-menu';
-/** The attribute of an area with a context menu. */
-export const areaAttribute = 'data-nd-area';
-/** An area has it while its context menu is open. */
-export const openAttribute = 'data-nd-area-open';
 
 export interface Point {
   x: number;
@@ -324,7 +318,7 @@ function listenWhileOpen(on: boolean): void {
   if (!on) {
     clearTimeout(soon);
     hovered = null;
-    typed = '';
+    typedAt = -Infinity;
   }
 }
 

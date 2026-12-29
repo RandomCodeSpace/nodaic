@@ -380,7 +380,8 @@ export function Choices({
   // A list that changes below the pointer also sends events. Only a new place is a movement.
   const pointer = useRef<{ x: number; y: number } | null>(null);
   const over = (event: PointerEvent): void => {
-    const { screenX: x, screenY: y } = event;
+    // Some browsers give no place on the screen.
+    const { clientX: x, clientY: y } = event;
     const last = pointer.current;
     pointer.current = { x, y };
     if (last && (last.x !== x || last.y !== y)) move(rowOf(event.target), false);
@@ -524,6 +525,8 @@ const Line = memo(function Line({ id, option, state, place, own, arrow, digit }:
       tabIndex={own ? undefined : -1}
       aria-selected={state !== undefined}
       aria-disabled={disabled || undefined}
+      // The content of the application can have marks and numbers that make no name.
+      aria-label={content === undefined ? undefined : label}
       aria-keyshortcuts={digit ? `Alt+${String(digit)}` : undefined}
       className="nd-row nd-pick"
       data-chosen={state === 'chosen' ? '' : undefined}
@@ -533,7 +536,7 @@ const Line = memo(function Line({ id, option, state, place, own, arrow, digit }:
       <div className="nd-row-main">
         {mark === undefined ? null : <span className="nd-row-mark">{mark}</span>}
         {content === undefined ? (
-          <span className={two ? 'nd-row-text' : 'nd-pick-text'}>
+          <span className={two ? 'nd-pick-lines' : 'nd-pick-text'}>
             <span className="nd-row-title">{label}</span>
             {detail === undefined ? null : <span className="nd-row-detail">{detail}</span>}
           </span>

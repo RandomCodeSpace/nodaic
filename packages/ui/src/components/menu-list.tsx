@@ -15,14 +15,12 @@ import {
 } from 'react';
 import { createPortal } from 'react-dom';
 import { cx } from './cx.ts';
+import { areaAttribute, buttonAttribute, openAttribute } from './menu-attributes.ts';
 import {
   actionMovesFocus,
   addLayer,
-  areaAttribute,
-  buttonAttribute,
   goToStop,
   hasFocus,
-  openAttribute,
   stopsOf,
   type Change,
   type Layer,
@@ -274,7 +272,14 @@ function List({
   return (
     <LayerContext.Provider value={layer}>
       <div ref={box} className="nd-positioner nd-menu-place">
-        <div {...rest} ref={joined} role="menu" tabIndex={-1} className={cx('nd-popup nd-menu', className)}>
+        <div
+          {...rest}
+          ref={joined}
+          role="menu"
+          tabIndex={-1}
+          data-nd-popup="menu"
+          className={cx('nd-popup nd-menu', className)}
+        >
           {children}
         </div>
       </div>

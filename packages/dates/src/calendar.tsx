@@ -258,7 +258,7 @@ function Arrow({ orientation }: { orientation?: 'up' | 'down' | 'left' | 'right'
 const components = { PreviousMonthButton: MonthButton, NextMonthButton: MonthButton, Chevron: Arrow };
 
 const classNames = {
-  root: 'nd-calendar-root',
+  root: 'nd-part',
   months: 'nd-calendar-months',
   month: 'nd-calendar-month',
   month_caption: 'nd-calendar-caption',

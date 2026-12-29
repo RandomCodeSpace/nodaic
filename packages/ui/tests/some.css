@@ -1,0 +1,18 @@
+/* The styles of an application with 16 components. `.size-limit.json` measures them. */
+@import '../dist/paper.css';
+@import '../dist/css/button.css';
+@import '../dist/css/icon-button.css';
+@import '../dist/css/tooltip.css';
+@import '../dist/css/popover.css';
+@import '../dist/css/dialog.css';
+@import '../dist/css/confirm-dialog.css';
+@import '../dist/css/drawer.css';
+@import '../dist/css/text-input.css';
+@import '../dist/css/search-input.css';
+@import '../dist/css/disclosure.css';
+@import '../dist/css/spinner.css';
+@import '../dist/css/dot.css';
+@import '../dist/css/count.css';
+@import '../dist/css/tag.css';
+@import '../dist/css/skeleton.css';
+@import '../dist/css/note.css';

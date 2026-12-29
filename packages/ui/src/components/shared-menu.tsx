@@ -1,9 +1,9 @@
 'use client';
 
 import { useId, useMemo, type ForwardedRef, type ReactElement, type ReactNode } from 'react';
-import { addMenu, areaAttribute } from './menu-control.ts';
+import { areaAttribute, buttonProps, type MenuButton } from './menu-attributes.ts';
+import { addMenu } from './menu-control.ts';
 import { MenuPopup, useMenuState, wishOf, type Closable, type MenuPlace } from './menu-list.tsx';
-import { buttonProps, type MenuButton } from './menu.tsx';
 import type { NativeProps } from './native-props.ts';
 import type { Closing, FinalFocus } from './popup.ts';
 import { withRef } from './with-ref.ts';

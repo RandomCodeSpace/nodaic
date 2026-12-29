@@ -425,7 +425,7 @@ const TableView = withRef(function DataTable<Row>(
         {tools}
       </div>
       {error ? (
-        <Note tone="danger" role="alert" className="nd-data-error">
+        <Note tone="danger" role="alert">
           <div className="nd-data-error-line">
             <div>{error}</div>
             {onRetry ? <Button onClick={onRetry}>{text.retry}</Button> : null}

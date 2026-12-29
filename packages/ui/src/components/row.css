@@ -11,9 +11,13 @@
     --nd-row-side: 0.5rem;
     /* One small action, and the space before it */
     --nd-row-tool: 1.625rem;
+    /* The height of the first and of the second line */
+    --nd-row-first: calc(1.35em + var(--nd-nudge));
+    --nd-row-second: calc(1.35 * var(--nd-text-s) + 0.125rem);
     position: relative;
     display: flex;
     align-items: stretch;
+    padding-inline-start: calc(var(--nd-row-level, 0) * 1.125rem);
     border-radius: var(--nd-radius-m);
     color: var(--nd-ink);
 
@@ -120,15 +124,14 @@
   }
 
   .nd-row-main {
-    display: flex;
+    display: grid;
     flex: 1;
-    align-items: center;
-    gap: 0.5rem;
+    grid-template-columns: auto auto minmax(0, 1fr) auto;
+    align-content: center;
     min-inline-size: 0;
     min-block-size: var(--nd-row-size);
     margin: 0;
-    padding-block: 0;
-    padding-inline: calc(var(--nd-row-side) + var(--nd-row-level, 0) * 1.125rem) var(--nd-row-side);
+    padding: 0 var(--nd-row-side);
     border: 0;
     border-radius: inherit;
     background: none;
@@ -140,6 +143,15 @@
 
     &:is(button, a) {
       cursor: pointer;
+    }
+
+    /* The space before a row in a tree is a part of the row. */
+    .nd-row[data-level] > &:is(button, a)::before {
+      content: '';
+      position: absolute;
+      inset-block: 0;
+      inset-inline-start: 0;
+      inline-size: calc(var(--nd-row-level, 0) * 1.125rem);
     }
 
     /* A box that scrolls must not cut the ring. */
@@ -163,83 +175,152 @@
   }
 
   @media (hover: hover) {
-    .nd-row:not([data-chosen]):hover > .nd-row-main:is(button, a):not(:disabled, [aria-disabled='true']) {
+    .nd-row:not([data-chosen]):has(
+        > .nd-row-main:is(button, a):not(:disabled, [aria-disabled='true'])
+      ):hover {
       background: var(--nd-fill);
     }
   }
 
   /* The row of an open context menu */
-  .nd-row > .nd-row-main[data-nd-area-open] {
+  .nd-row[data-nd-area-open] {
     background: var(--nd-highlight);
   }
 
-  .nd-row > .nd-row-main:is(button, a):not(:disabled, [aria-disabled='true']):active {
+  .nd-row:not([data-chosen]):has(> .nd-row-main:is(button, a):not(:disabled, [aria-disabled='true']):active) {
     background: var(--nd-fill-hover);
   }
 
-  .nd-row-fold,
-  .nd-row-arrow {
-    display: grid;
-    flex: none;
-    place-items: center;
-    inline-size: 1rem;
-    color: var(--nd-dim);
-  }
-
-  .nd-row-main[aria-expanded='true'] > .nd-row-fold {
-    rotate: 90deg;
-  }
-
-  [dir='rtl'] .nd-row-main:not([aria-expanded='true']) > .nd-row-fold,
-  [dir='rtl'] .nd-row-arrow {
-    scale: -1 1;
+  .nd-row-fold {
+    grid-area: 1 / 1;
   }
 
   .nd-row-mark {
+    grid-area: 1 / 2;
+  }
+
+  /* A small mark belongs to the first line. */
+  .nd-row-fold,
+  .nd-row-mark {
     display: flex;
-    flex: none;
     align-items: center;
     justify-content: center;
+    align-self: start;
     min-inline-size: 1rem;
+    block-size: var(--nd-row-first);
+    margin-inline-end: 0.5rem;
   }
 
-  .nd-row-text {
+  /* A mark as high as the row is in the middle. */
+  .nd-row-mark:has(> :is(.nd-avatar, .nd-tile)) {
+    grid-row: 1 / span 3;
+    align-self: center;
+    block-size: auto;
+  }
+
+  /* The arrow of a row that folds as a whole can stand at the end. */
+  .nd-row-fold[data-place='end'] {
+    grid-area: 1 / 4;
+    margin-inline: 0.5rem 0;
+  }
+
+  .nd-row-arrow {
+    grid-area: 1 / 4 / span 3;
     display: grid;
-    flex: 1;
-    grid-template-columns: minmax(0, 1fr);
+    place-items: center;
+    align-self: center;
+    margin-inline-start: 0.5rem;
+  }
+
+  /* The arrow is quiet: the row says its state too. */
+  .nd-row-fold,
+  .nd-row-arrow,
+  .nd-row-toggle {
+    color: var(--nd-faint);
+
+    & > .nd-icon {
+      inline-size: 0.875rem;
+      block-size: 0.875rem;
+    }
+  }
+
+  .nd-row-main[aria-expanded='true'] > .nd-row-fold > .nd-icon,
+  .nd-row-toggle[aria-expanded='true'] > .nd-icon {
+    rotate: 90deg;
+  }
+
+  [dir='rtl'] .nd-row-main:not([aria-expanded='true']) > .nd-row-fold > .nd-icon,
+  [dir='rtl'] .nd-row-toggle:not([aria-expanded='true']) > .nd-icon,
+  [dir='rtl'] .nd-row-arrow > .nd-icon {
+    scale: -1 1;
+  }
+
+  /* The arrow as a button of its own */
+  .nd-row-toggle {
+    display: grid;
+    flex: none;
+    place-items: center;
+    inline-size: 1.75rem;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: inherit;
+    background: none;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+
+    &:focus-visible {
+      outline: 2px solid var(--nd-focus);
+      outline-offset: -2px;
+      color: var(--nd-ink);
+    }
+
+    @media (hover: hover) {
+      &:hover {
+        background: var(--nd-fill);
+        color: var(--nd-ink);
+      }
+    }
+
+    @media (pointer: coarse) {
+      inline-size: 2.75rem;
+    }
+
+    .nd-row[data-fold='start'] > & + .nd-row-main {
+      padding-inline-start: 0;
+    }
+  }
+
+  .nd-row-line {
+    grid-area: 1 / 3;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
     min-inline-size: 0;
     padding-block-start: var(--nd-nudge);
-
-    .nd-row[data-two] & {
-      gap: 0.125rem;
-    }
-
-    /* The detail goes to its own line if there is not enough room. */
-    .nd-row[data-beside] & {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: baseline;
-      gap: 0 0.75rem;
-      padding-block: calc(0.25rem + var(--nd-nudge)) 0.25rem;
-    }
+    line-height: 1.35;
   }
 
-  .nd-row-title {
+  .nd-row-second {
+    grid-area: 2 / 3;
+    padding-block-start: 0.125rem;
+  }
+
+  .nd-row[data-look='strong'] .nd-row-title {
+    font-weight: var(--nd-weight-strong);
+  }
+
+  .nd-row[data-look='quiet'] .nd-row-title {
+    color: var(--nd-dim);
+  }
+
+  .nd-row-title,
+  .nd-row-detail {
+    flex: 1;
     min-inline-size: 0;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    line-height: 1.35;
-
-    .nd-row[data-two] &,
-    .nd-row[data-beside] & {
-      font-weight: var(--nd-weight-medium);
-    }
-
-    /* The details of all rows start at the same place. */
-    .nd-row[data-beside] & {
-      flex: 0 0 min(12rem, 100%);
-    }
 
     .nd-row[data-wrap] & {
       display: -webkit-box;
@@ -251,28 +332,34 @@
   }
 
   .nd-row-detail {
-    min-inline-size: 0;
-    overflow: hidden;
     color: var(--nd-dim);
     font-size: var(--nd-text-s);
-    line-height: 1.35;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-
-    .nd-row[data-beside] & {
-      flex: 1 1 14rem;
-      overflow-wrap: anywhere;
-      white-space: normal;
-    }
-
-    .nd-row[data-wrap] & {
-      overflow-wrap: anywhere;
-      white-space: normal;
-    }
   }
 
   .nd-row[data-wrap] > .nd-row-main {
     padding-block: 0.375rem;
+  }
+
+  /* The details of all rows start at the same place, and go to their own line if there is not enough room. */
+  .nd-row-beside {
+    display: flex;
+    flex: 1;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 0.75rem;
+    min-inline-size: 0;
+    padding-block: 0.25rem;
+
+    & > .nd-row-title {
+      flex: 0 0 min(12rem, 100%);
+      font-weight: var(--nd-weight-medium);
+    }
+
+    & > .nd-row-detail {
+      flex: 1 1 14rem;
+      overflow-wrap: anywhere;
+      white-space: normal;
+    }
   }
 
   .nd-row-main:disabled .nd-row-detail,
@@ -281,10 +368,11 @@
   }
 
   .nd-row-below {
+    grid-area: 3 / 3;
     margin-block-start: 0.1875rem;
   }
 
-  /* The place for the actions is always there, so nothing moves when they show. A screen reader always says the fact. */
+  /* A higher part, such as a `Tag`, does not move the text. */
   .nd-row-end {
     display: flex;
     flex: none;
@@ -292,37 +380,47 @@
     justify-content: flex-end;
     gap: 0.375rem;
     max-inline-size: 50%;
-    padding-block-start: var(--nd-nudge);
+    margin-block: -0.25rem;
     overflow: clip;
     overflow-clip-margin: 0.5rem;
     color: var(--nd-dim);
     font-size: var(--nd-text-s);
     font-variant-numeric: tabular-nums;
     white-space: nowrap;
+  }
 
-    @media (hover: hover) {
-      .nd-row[data-actions='1'] & {
-        min-inline-size: calc(var(--nd-row-tool) * 1 - 0.125rem);
-      }
-
-      .nd-row[data-actions='2'] & {
-        min-inline-size: calc(var(--nd-row-tool) * 2 - 0.125rem);
-      }
-
-      .nd-row[data-actions='3'] & {
-        min-inline-size: calc(var(--nd-row-tool) * 3 - 0.125rem);
-      }
-
-      .nd-row[data-actions='4'] & {
-        min-inline-size: calc(var(--nd-row-tool) * 4 - 0.125rem);
-      }
-
-      .nd-row[data-actions]:hover &,
-      .nd-row[data-actions]:has(:focus-visible) &,
-      .nd-row[data-actions]:has(> .nd-row-actions > [aria-expanded='true']) & {
-        opacity: 0;
-      }
+  /*
+   * The place for the actions is always there, so nothing moves when they show. A screen reader always says the fact at
+   * this place.
+   */
+  @media (hover: hover) {
+    .nd-row[data-actions] .nd-row-line:not(.nd-row-second) > .nd-row-end {
+      min-inline-size: calc(var(--nd-row-tool) * var(--nd-row-tools) - 0.125rem);
     }
+
+    .nd-row[data-actions]:hover .nd-row-line:not(.nd-row-second) > .nd-row-end,
+    .nd-row[data-actions]:has(:focus-visible) .nd-row-line:not(.nd-row-second) > .nd-row-end,
+    .nd-row[data-actions]:has(> .nd-row-actions > [aria-expanded='true'])
+      .nd-row-line:not(.nd-row-second)
+      > .nd-row-end {
+      opacity: 0;
+    }
+  }
+
+  .nd-row[data-actions='1'] {
+    --nd-row-tools: 1;
+  }
+
+  .nd-row[data-actions='2'] {
+    --nd-row-tools: 2;
+  }
+
+  .nd-row[data-actions='3'] {
+    --nd-row-tools: 3;
+  }
+
+  .nd-row[data-actions='4'] {
+    --nd-row-tools: 4;
   }
 
   .nd-row-actions {
@@ -339,6 +437,15 @@
       opacity: 0;
       pointer-events: none;
 
+      .nd-row[data-fold='end'] > & {
+        inset-inline-end: calc(var(--nd-row-side) + 1.5rem);
+      }
+
+      /* They stand on the first line. */
+      .nd-row[data-two] > & {
+        padding-block-end: var(--nd-row-second);
+      }
+
       .nd-row:hover > &,
       .nd-row:has(:focus-visible) > &,
       .nd-row:has(> .nd-row-actions > [aria-expanded='true']) > & {
@@ -354,12 +461,47 @@
     }
   }
 
+  /* The button lies over its copy in the second line. */
+  .nd-row-more {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-end: calc(var(--nd-row-side) - 0.4375rem);
+    display: flex;
+    align-items: center;
+    padding-block-start: var(--nd-row-first);
+    pointer-events: none;
+
+    .nd-row[data-fold='end'] > & {
+      inset-inline-end: calc(var(--nd-row-side) + 1.3125rem);
+    }
+
+    & > .nd-button {
+      min-block-size: 1.25rem;
+      pointer-events: auto;
+    }
+  }
+
+  .nd-row-more-place {
+    visibility: hidden;
+    font-weight: var(--nd-weight-medium);
+  }
+
+  .nd-row-rename {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 0.25rem;
+    min-inline-size: 0;
+    margin-block: -0.25rem;
+  }
+
   /* The field has the place and the letters of the title. */
   .nd-row-input {
     box-sizing: border-box;
-    inline-size: calc(100% + 0.5rem);
+    flex: 1;
+    min-inline-size: 0;
     block-size: 1.375rem;
-    margin: -0.0625rem -0.25rem;
+    margin-inline-start: -0.25rem;
     padding: 0 0.25rem;
     border: 0;
     border-radius: var(--nd-radius-xs);
@@ -369,11 +511,6 @@
     line-height: 1.35;
     outline: 2px solid var(--nd-focus);
     outline-offset: 0;
-
-    .nd-row[data-two] &,
-    .nd-row[data-beside] & {
-      font-weight: var(--nd-weight-medium);
-    }
 
     /* Safari makes the page larger for a smaller letter. */
     @media (pointer: coarse) {
@@ -385,12 +522,24 @@
     margin-block-start: 0.5rem;
   }
 
-  .nd-row[data-title] {
+  .nd-row-group[data-card] {
+    padding: 0.25rem;
+    border-radius: var(--nd-radius-l);
+    background: var(--nd-raised);
+    box-shadow: var(--nd-edge-raised);
+  }
+
+  .nd-row-group[data-card='quiet'] {
+    background: var(--nd-fill);
+    box-shadow: none;
+  }
+
+  .nd-row[data-title] .nd-row-title {
+    font-weight: var(--nd-weight-strong);
+  }
+
+  .nd-row-group:not([data-card='']) > .nd-row[data-title] {
     color: var(--nd-rail-title);
     font-size: var(--nd-text-s);
-
-    & .nd-row-title {
-      font-weight: var(--nd-weight-strong);
-    }
   }
 }

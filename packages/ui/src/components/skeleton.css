@@ -8,17 +8,36 @@
       border: 1px solid transparent;
       border-radius: var(--nd-radius-s);
       background: var(--nd-fill);
-      animation: nd-wait 1.4s ease-in-out infinite;
+      animation: nd-wait 1.4s ease-in-out infinite var(--nd-marks, running);
     }
 
     & > span:last-child:not(:first-child) {
       inline-size: 60%;
     }
 
+    &[data-size='row'] {
+      gap: 0.25rem;
+
+      & > span {
+        block-size: 1.75rem;
+        border-radius: var(--nd-radius-m);
+      }
+    }
+
+    &[data-late] {
+      animation: nd-late 0s 300ms both;
+    }
+
     @media (forced-colors: active) {
       & > span {
         border-color: CanvasText;
       }
+    }
+  }
+
+  @keyframes nd-late {
+    from {
+      visibility: hidden;
     }
   }
 
