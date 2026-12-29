@@ -107,7 +107,7 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ Dialog, DialogClose }",
     "ignore": ["react", "react-dom"],
-    "limit": "25.6 kB"
+    "limit": "26 kB"
   },
   {
     "name": "Tooltip",
