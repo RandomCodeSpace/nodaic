@@ -75,6 +75,32 @@ test('the navigation is a drawer on a narrow screen', async ({ page }) => {
   await expect(link).toBeHidden();
 });
 
+test('an open drawer closes when the window gets wide', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 800 });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Open navigation' }).click();
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await expect(page.locator(':popover-open')).toHaveCount(0);
+  await expect(page.getByRole('link', { name: /Nightly build/ })).toBeVisible();
+});
+
+test('the last row of the table can be reached on a low screen', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 400 });
+  await page.goto('/');
+  const cell = page.getByRole('rowheader', { name: '#1478' });
+  await cell.scrollIntoViewIfNeeded();
+  await expect(cell).toBeInViewport({ ratio: 1 });
+});
+
+test('the start and the end change places from right to left', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 800 });
+  await page.goto('/');
+  await page.evaluate(() => document.documentElement.setAttribute('dir', 'rtl'));
+  await page.getByRole('button', { name: 'Open navigation' }).click();
+  const box = await page.locator('.nd-shell-rail').boundingBox();
+  expect((box?.x ?? 0) + (box?.width ?? 0)).toBe(390);
+});
+
 test('the page works before its script starts', async ({ browser }) => {
   const context = await browser.newContext({ javaScriptEnabled: false });
   const page = await context.newPage();

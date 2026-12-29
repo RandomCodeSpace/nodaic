@@ -1,0 +1,51 @@
+@layer nodaic.parts {
+  .nd-progress {
+    block-size: var(--nd-bar-size);
+    border-radius: 99rem;
+    background: var(--nd-track);
+    overflow: hidden;
+
+    & > svg {
+      display: block;
+    }
+
+    & rect {
+      fill: var(--nd-tone);
+      transition: width 240ms var(--nd-ease);
+    }
+
+    &[data-endless] rect {
+      animation: nd-pass 1.4s ease-in-out infinite;
+    }
+
+    @media (forced-colors: active) {
+      border: 1px solid CanvasText;
+
+      & rect {
+        fill: Highlight;
+      }
+    }
+  }
+
+  @keyframes nd-pass {
+    from {
+      transform: translateX(-35%);
+    }
+
+    to {
+      transform: translateX(105%);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .nd-progress rect {
+      transition: none;
+    }
+
+    .nd-progress[data-endless] rect {
+      width: 100%;
+      animation: none;
+      opacity: 0.5;
+    }
+  }
+}

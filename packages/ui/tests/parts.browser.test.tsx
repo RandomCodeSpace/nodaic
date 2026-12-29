@@ -1,13 +1,15 @@
+import { cloneElement, createRef } from 'react';
 import { describe, expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import {
+  Bar,
   Button,
   Checkbox,
+  Dot,
   Field,
+  Progress,
   RadioGroup,
-  Radio,
-  Segment,
   Segmented,
   Select,
   Switch,
@@ -31,6 +33,17 @@ describe.each([
     await expectNoFaults();
   });
 });
+
+test.each(Object.entries(parts))('%s gives its element to a ref', async (_, part) => {
+  const target = createRef<Element>();
+  await render(cloneElement(part, { ref: target }));
+  expect(target.current).toBeInstanceOf(HTMLElement);
+});
+
+const views = [
+  { value: 'graph', label: 'Graph' },
+  { value: 'table', label: 'Table' },
+] as const;
 
 describe('Button', () => {
   test('a busy button keeps its focus and ignores a press', async () => {
@@ -65,6 +78,21 @@ describe('Field', () => {
     const input = screen.getByRole('textbox', { name: 'Name' });
     await expect.element(input).toHaveAccessibleDescription('Write a name Your full name');
     await expect.element(input).toHaveAttribute('aria-invalid', 'true');
+  });
+
+  test('works with a control that has an id and a description of its own', async () => {
+    const screen = await render(
+      <>
+        <p id="more">Two words</p>
+        <Field label="Name" hint="Your full name">
+          <TextInput id="name" aria-describedby="more" />
+        </Field>
+      </>,
+    );
+    const input = screen.getByRole('textbox', { name: 'Name' });
+    await expect.element(input).toHaveAccessibleDescription('Two words Your full name');
+    await screen.getByText('Name', { exact: true }).click();
+    await expect.element(input).toHaveFocus();
   });
 });
 
@@ -110,16 +138,18 @@ describe('Choices', () => {
 
   test('a mixed checkbox stays mixed until the application changes it', async () => {
     const screen = await render(<Checkbox mixed>All</Checkbox>);
-    await expect.element(screen.getByRole('checkbox')).toBePartiallyChecked();
+    const checkbox = screen.getByRole('checkbox');
+    await expect.element(checkbox).toBePartiallyChecked();
+    await checkbox.click();
+    await expect.element(checkbox).toBePartiallyChecked();
+    await screen.rerender(<Checkbox>All</Checkbox>);
+    await expect.element(checkbox).not.toBePartiallyChecked();
   });
 
   test('the arrow keys move the choice of a group', async () => {
-    const change = vi.fn<(value: string) => void>();
+    const change = vi.fn<(value: 'graph' | 'table') => void>();
     const screen = await render(
-      <Segmented label="View" defaultValue="graph" onValueChange={change}>
-        <Segment value="graph">Graph</Segment>
-        <Segment value="table">Table</Segment>
-      </Segmented>,
+      <Segmented label="View" options={views} defaultValue="graph" onValueChange={change} />,
     );
     // A press does not give the focus to a radio button in Safari, so set it here.
     const graph = screen.getByRole('radio', { name: 'Graph' }).element();
@@ -130,14 +160,40 @@ describe('Choices', () => {
   });
 
   test('a controlled group shows the value of the application', async () => {
+    const screen = await render(<RadioGroup label="View" options={views} value="graph" />);
+    await screen.getByText('Table').click();
+    await expect.element(screen.getByRole('radio', { name: 'Graph' })).toBeChecked();
+  });
+
+  test('a form can read and reset a group, also after a new render', async () => {
+    const group = <Segmented label="View" name="view" options={views} defaultValue="graph" />;
+    const screen = await render(<form aria-label="Settings">{group}</form>);
+    const form = screen.getByRole('form').element();
+    if (!(form instanceof HTMLFormElement)) throw new Error('No form');
+    await screen.getByRole('radio', { name: 'Table' }).click();
+    expect(new FormData(form).get('view')).toBe('table');
+    form.reset();
+    await screen.rerender(<form aria-label="Settings">{group}</form>);
+    expect(new FormData(form).get('view')).toBe('graph');
+  });
+
+  test('a disabled group gives no value to a form', async () => {
+    const options = [{ value: 'a', label: 'A', disabled: false }];
     const screen = await render(
-      <RadioGroup label="Size" value="s">
-        <Radio value="s">Small</Radio>
-        <Radio value="l">Large</Radio>
-      </RadioGroup>,
+      <form aria-label="Settings">
+        <RadioGroup disabled label="One" name="one" options={options} defaultValue="a" />
+      </form>,
     );
-    await screen.getByText('Large').click();
-    await expect.element(screen.getByRole('radio', { name: 'Small' })).toBeChecked();
+    const form = screen.getByRole('form').element();
+    if (!(form instanceof HTMLFormElement)) throw new Error('No form');
+    expect([...new FormData(form).keys()]).toEqual([]);
+  });
+});
+
+describe('Progress', () => {
+  test('gives a screen reader the same part that it draws', async () => {
+    const screen = await render(<Progress label="Upload" value={120} max={100} />);
+    await expect.element(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '100');
   });
 });
 
@@ -175,6 +231,20 @@ describe('Table', () => {
 });
 
 describe('Theme', () => {
+  test('a Paper part in a Transit page has nothing of Transit', async () => {
+    setLook('transit', 'light');
+    const screen = await render(
+      <Theme look="paper">
+        <Bar aria-label="Inside" />
+        <Dot tone="success" label="Passed" />
+      </Theme>,
+    );
+    const bar = screen.getByRole('banner', { name: 'Inside' }).element();
+    const dot = screen.getByRole('img', { name: 'Passed' }).element();
+    expect(getComputedStyle(bar).backgroundColor).toBe('rgb(234, 231, 224)');
+    expect(getComputedStyle(dot).backgroundColor).toBe('rgb(31, 107, 71)');
+  });
+
   test('a part of the page has its own look and scheme', async () => {
     setLook('paper', 'light');
     const screen = await render(

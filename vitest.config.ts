@@ -1,24 +1,38 @@
 import { playwright } from '@vitest/browser-playwright';
 import { defineConfig } from 'vitest/config';
 
+// `REACT=18 pnpm test` runs the same tests with React 18.
+const old = process.env['REACT'] === '18';
+const alias = old
+  ? [
+      { find: /^react(?=\/|$)/, replacement: 'react-18' },
+      { find: /^react-dom(?=\/|$)/, replacement: 'react-dom-18' },
+    ]
+  : [];
+
 export default defineConfig({
   test: {
     projects: [
       {
+        resolve: { alias },
         test: {
           name: 'node',
+          // Node loads a package without Vite, and then the names above do nothing.
+          server: old ? { deps: { inline: true } } : {},
           include: ['packages/*/tests/**/*.test.{ts,tsx}'],
           exclude: ['**/*.browser.test.tsx', '**/node_modules/**'],
           environment: 'node',
         },
       },
       {
+        resolve: { alias },
         // Prepares the modules first. A reload in the middle of a run makes a test fail.
         optimizeDeps: {
           include: ['react', 'react-dom/client', 'react/jsx-dev-runtime', 'vitest-browser-react', 'axe-core'],
         },
         test: {
           name: 'browser',
+          testTimeout: 5000,
           include: ['packages/*/tests/**/*.browser.test.tsx'],
           browser: {
             enabled: true,

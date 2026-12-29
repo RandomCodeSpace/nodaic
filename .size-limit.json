@@ -24,7 +24,7 @@
   {
     "name": "All form controls",
     "path": "packages/ui/dist/index.js",
-    "import": "{ Field, TextInput, TextArea, Select, Checkbox, Switch, RadioGroup, Radio, Segmented, Segment }",
+    "import": "{ Field, TextInput, TextArea, Select, Checkbox, Switch, RadioGroup, Segmented }",
     "ignore": ["react", "react-dom"],
     "limit": "2 kB"
   },

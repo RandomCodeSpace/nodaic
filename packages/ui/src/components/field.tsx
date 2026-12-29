@@ -2,22 +2,28 @@
 
 import {
   createContext,
-  use,
+  useContext,
+  useEffect,
   useId,
   useMemo,
+  useState,
   type ComponentProps,
+  type ForwardedRef,
   type ReactElement,
   type ReactNode,
 } from 'react';
 import { cx } from './cx.ts';
+import { withRef } from './with-ref.ts';
 
-interface FieldIds {
-  control: string;
-  describedBy: string | undefined;
+interface FieldValue {
+  controlId: string;
+  labelId: string;
+  describedBy: string;
   invalid: boolean;
+  setControlId: (id: string) => void;
 }
 
-const FieldContext = createContext<FieldIds | null>(null);
+const FieldContext = createContext<FieldValue | null>(null);
 
 export interface FieldProps extends Omit<ComponentProps<'div'>, 'id'> {
   label: ReactNode;
@@ -28,19 +34,27 @@ export interface FieldProps extends Omit<ComponentProps<'div'>, 'id'> {
 }
 
 /** Gives a control its label, its hint and its error, and connects them for a screen reader. */
-export function Field({ label, hint, error, className, children, ...rest }: FieldProps): ReactElement {
+export const Field = withRef(function Field(
+  { label, hint, error, className, children, ...rest }: FieldProps,
+  ref: ForwardedRef<HTMLDivElement>,
+): ReactElement {
   const id = useId();
+  const [controlId, setControlId] = useState(id);
+  const labelId = `${id}label`;
   const hintId = `${id}hint`;
   const errorId = `${id}error`;
-  const describedBy = [error ? errorId : '', hint ? hintId : ''].filter(Boolean).join(' ') || undefined;
+  const describedBy = [error ? errorId : '', hint ? hintId : ''].filter(Boolean).join(' ');
   const invalid = Boolean(error);
-  const ids = useMemo(() => ({ control: id, describedBy, invalid }), [id, describedBy, invalid]);
+  const field = useMemo(
+    () => ({ controlId: id, labelId, describedBy, invalid, setControlId }),
+    [id, labelId, describedBy, invalid],
+  );
   return (
-    <div {...rest} className={cx('nd-field', className)}>
-      <label className="nd-field-label" htmlFor={id}>
+    <div {...rest} ref={ref} className={cx('nd-field', className)}>
+      <label id={labelId} className="nd-field-label" htmlFor={controlId}>
         {label}
       </label>
-      <FieldContext value={ids}>{children}</FieldContext>
+      <FieldContext.Provider value={field}>{children}</FieldContext.Provider>
       {hint ? (
         <p id={hintId} className="nd-field-hint">
           {hint}
@@ -53,20 +67,31 @@ export function Field({ label, hint, error, className, children, ...rest }: Fiel
       ) : null}
     </div>
   );
-}
+});
 
 interface ControlAttributes {
   id?: string | undefined;
+  'aria-label'?: string | undefined;
+  'aria-labelledby'?: string | undefined;
   'aria-describedby'?: string | undefined;
   'aria-invalid'?: ComponentProps<'input'>['aria-invalid'];
 }
 
-/** The attributes that connect a control to the `Field` around it. The attributes of the caller win. */
+/** The attributes that connect a control to the `Field` around it. */
 export function useFieldControl(own: ControlAttributes): ControlAttributes {
-  const field = use(FieldContext);
+  const field = useContext(FieldContext);
+  const { id } = own;
+  const setControlId = field?.setControlId;
+  // A press on the label must find a control that has an id of its own.
+  useEffect(() => {
+    if (id) setControlId?.(id);
+  }, [id, setControlId]);
+  if (!field) return own;
+  const named = own['aria-label'] ?? own['aria-labelledby'];
   return {
-    id: own.id ?? field?.control,
-    'aria-describedby': own['aria-describedby'] ?? field?.describedBy,
-    'aria-invalid': own['aria-invalid'] ?? (field?.invalid || undefined),
+    id: id ?? field.controlId,
+    'aria-labelledby': own['aria-labelledby'] ?? (id && !named ? field.labelId : undefined),
+    'aria-describedby': [own['aria-describedby'], field.describedBy].filter(Boolean).join(' ') || undefined,
+    'aria-invalid': own['aria-invalid'] ?? (field.invalid || undefined),
   };
 }

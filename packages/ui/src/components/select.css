@@ -76,6 +76,13 @@
           background: var(--nd-highlight);
         }
 
+        @media (forced-colors: active) {
+          &:is(:hover, :focus-visible) {
+            outline: 2px solid Highlight;
+            outline-offset: -2px;
+          }
+        }
+
         &:disabled {
           background: transparent;
           color: var(--nd-faint);

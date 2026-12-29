@@ -1,7 +1,16 @@
 'use client';
 
-import { createContext, use, useMemo, useState, type ComponentProps, type ReactElement } from 'react';
+import {
+  createContext,
+  useContext,
+  useMemo,
+  useState,
+  type ComponentProps,
+  type ReactElement,
+  type ForwardedRef,
+} from 'react';
 import { cx } from './cx.ts';
+import { withRef } from './with-ref.ts';
 
 export type Look = 'paper' | 'transit';
 export type Scheme = 'light' | 'dark' | 'system';
@@ -15,12 +24,12 @@ const ThemeContext = createContext<ThemeValue | null>(null);
 
 /** Where a menu or a dialog must go, so that it keeps the look of the part that opened it. */
 export function usePortalContainer(): HTMLElement | undefined {
-  return use(ThemeContext)?.container ?? undefined;
+  return useContext(ThemeContext)?.container ?? undefined;
 }
 
 /** The look of the nearest `Theme`. It is undefined if only the `html` element has a look. */
 export function useLook(): string | undefined {
-  return use(ThemeContext)?.look;
+  return useContext(ThemeContext)?.look;
 }
 
 export interface ThemeProps extends ComponentProps<'div'> {
@@ -33,13 +42,22 @@ export interface ThemeProps extends ComponentProps<'div'> {
  * Gives one part of a page its own look or scheme. For a complete page, set `data-nd-look` and
  * `data-nd-scheme` on the `html` element. That needs no component.
  */
-export function Theme({ look, scheme, className, children, ...rest }: ThemeProps): ReactElement {
+export const Theme = withRef(function Theme(
+  { look, scheme, className, children, ...rest }: ThemeProps,
+  ref: ForwardedRef<HTMLDivElement>,
+): ReactElement {
   const [container, setContainer] = useState<HTMLElement | null>(null);
   const theme = useMemo(() => ({ look, container }), [look, container]);
   return (
-    <div {...rest} className={cx('nd-theme', className)} data-nd-look={look} data-nd-scheme={scheme}>
-      <ThemeContext value={theme}>{children}</ThemeContext>
+    <div
+      {...rest}
+      ref={ref}
+      className={cx('nd-theme', className)}
+      data-nd-look={look}
+      data-nd-scheme={scheme}
+    >
+      <ThemeContext.Provider value={theme}>{children}</ThemeContext.Provider>
       <div ref={setContainer} />
     </div>
   );
-}
+});

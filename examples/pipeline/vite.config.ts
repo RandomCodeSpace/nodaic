@@ -1,3 +1,4 @@
+import { join } from 'node:path';
 import react from '@vitejs/plugin-react';
 import { defineConfig } from 'vite';
 
@@ -15,8 +16,20 @@ const contentPolicy = [
   "require-trusted-types-for 'script'",
 ].join('; ');
 
-export default defineConfig({
+const packages = join(import.meta.dirname, '../../packages');
+
+export default defineConfig(({ command }) => ({
+  resolve: {
+    // The built page uses the files that npm gets, not the source.
+    alias:
+      command === 'build'
+        ? [
+            { find: /^@nodaic\/([a-z]+)$/, replacement: `${packages}/$1/dist/index.js` },
+            { find: /^@nodaic\/([a-z]+)\/(.+)$/, replacement: `${packages}/$1/dist/$2` },
+          ]
+        : [],
+  },
   plugins: [react()],
   build: { assetsInlineLimit: 0, modulePreload: { polyfill: false } },
   preview: { headers: { 'Content-Security-Policy': contentPolicy } },
-});
+}));

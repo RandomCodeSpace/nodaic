@@ -1,0 +1,20 @@
+@layer nodaic.parts {
+  .nd-dot {
+    display: inline-block;
+    flex: none;
+    inline-size: var(--nd-dot);
+    block-size: var(--nd-dot);
+    border: var(--nd-dot-ring) solid var(--nd-tone);
+    border-radius: 50%;
+    background: var(--nd-dot-fill, var(--nd-tone));
+
+    /* A fault is a full mark in each look, so it does not need the color. */
+    &[data-tone='danger'] {
+      background: var(--nd-tone);
+    }
+
+    @media (forced-colors: active) {
+      forced-color-adjust: none;
+    }
+  }
+}

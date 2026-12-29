@@ -1,8 +1,9 @@
 'use client';
 
-import type { ChangeEvent, ComponentProps, ReactElement, ReactNode } from 'react';
+import type { ChangeEvent, ComponentProps, ReactElement, ReactNode, ForwardedRef } from 'react';
 import { cx } from './cx.ts';
 import { useFieldControl } from './field.tsx';
+import { withRef } from './with-ref.ts';
 
 export interface SelectOption<Value extends string = string> {
   value: Value;
@@ -16,8 +17,8 @@ export interface SelectProps<Value extends string = string> extends Omit<
 > {
   /** The choices. `'line'` draws a line between two groups. */
   options: readonly (SelectOption<Value> | 'line')[];
-  value?: Value;
-  defaultValue?: Value;
+  value?: NoInfer<Value>;
+  defaultValue?: NoInfer<Value>;
   onValueChange?: (value: Value) => void;
 }
 
@@ -26,13 +27,10 @@ export interface SelectProps<Value extends string = string> extends Omit<
  * reads it, and a phone shows its own picker. Chromium and Safari draw the list in the look. Other
  * browsers draw the list of the system.
  */
-export function Select<Value extends string = string>({
-  options,
-  onChange,
-  onValueChange,
-  className,
-  ...rest
-}: SelectProps<Value>): ReactElement {
+export const Select = withRef(function Select<Value extends string = string>(
+  { options, onChange, onValueChange, className, ...rest }: SelectProps<Value>,
+  ref: ForwardedRef<HTMLSelectElement>,
+): ReactElement {
   const change = (event: ChangeEvent<HTMLSelectElement>): void => {
     onChange?.(event);
     const next = options.find((option) => option !== 'line' && option.value === event.currentTarget.value);
@@ -41,6 +39,7 @@ export function Select<Value extends string = string>({
   return (
     <select
       {...rest}
+      ref={ref}
       {...useFieldControl(rest)}
       onChange={change}
       className={cx('nd-input nd-select', className)}
@@ -48,7 +47,7 @@ export function Select<Value extends string = string>({
       {options.map(renderOption)}
     </select>
   );
-}
+});
 
 function renderOption(option: SelectOption | 'line', index: number): ReactNode {
   // A line has no identity of its own. Its place in the list is the key.

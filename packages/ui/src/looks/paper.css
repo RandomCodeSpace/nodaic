@@ -121,6 +121,7 @@
     /* The state dot */
     --nd-dot: 0.5625rem;
     --nd-dot-ring: 0px;
+    --nd-dot-fill: initial;
     --nd-bar-size: 0.5rem;
   }
 }

@@ -1,0 +1,40 @@
+'use client';
+
+import { useId, type ComponentProps, type ForwardedRef, type ReactElement, type ReactNode } from 'react';
+import { cx } from './cx.ts';
+import { withRef } from './with-ref.ts';
+
+export interface GroupProps extends ComponentProps<'section'> {
+  title: string;
+  /** Things at the end of the title line, for example a `Tag`. */
+  aside?: ReactNode;
+  /** `large` is the title of a panel. */
+  size?: 'medium' | 'large';
+}
+
+/** A titled part of the rail or of the panel. */
+export const Group = withRef(function Group(
+  { title, aside, size = 'medium', className, children, ...rest }: GroupProps,
+  ref: ForwardedRef<HTMLElement>,
+): ReactElement {
+  const id = useId();
+  return (
+    <section {...rest} ref={ref} aria-labelledby={id} className={cx('nd-group', className)} data-size={size}>
+      <div className="nd-group-head">
+        <h2 id={id} className={size === 'large' ? 'nd-group-title' : 'nd-rail-title'}>
+          {title}
+        </h2>
+        {aside}
+      </div>
+      {children}
+    </section>
+  );
+});
+
+/** Buttons in one line. In a panel, they stay at the bottom. */
+export const Actions = withRef(function Actions(
+  { className, ...rest }: ComponentProps<'div'>,
+  ref: ForwardedRef<HTMLDivElement>,
+): ReactElement {
+  return <div {...rest} ref={ref} className={cx('nd-actions', className)} />;
+});
