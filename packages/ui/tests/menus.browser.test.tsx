@@ -167,6 +167,11 @@ function Back(): ReactElement {
   );
 }
 
+const move = (target: Element, x: number, y: number): void => {
+  const init = { bubbles: true, clientX: x, clientY: y, pointerType: 'mouse' };
+  target.dispatchEvent(new PointerEvent('pointermove', init));
+};
+
 function touch(element: Element, type: string, x: number, y: number): boolean {
   const init = { bubbles: true, cancelable: true, clientX: x, clientY: y };
   return element.dispatchEvent(
@@ -412,11 +417,16 @@ describe('a submenu', () => {
     const row = box(item('Share').element());
     const list = box(lists()[1] ?? document.body);
     expect(list.left).toBeGreaterThanOrEqual(row.right);
-    // The way from the row to the last item crosses the row below.
+    // The way from the row to the last item crosses the row below. The events come in one step, because the submenu
+    // closes if the mouse stays there.
     const below = item('Move').element();
-    await userEvent.hover(below, { position: { x: box(below).width - 4, y: 4 } });
-    await wait(50);
+    const last = item('By link').element();
+    move(item('Share').element(), row.right - 30, row.bottom - 4);
+    move(below, row.right - 6, row.bottom + 4);
+    move(last, list.left + 20, box(last).top + 10);
+    await wait(300);
     expect(lists()).toHaveLength(2);
+    await expect.element(item('By link')).toHaveFocus();
     await item('By mail').click();
     expect(run).toHaveBeenCalledOnce();
     expect(lists()).toHaveLength(0);

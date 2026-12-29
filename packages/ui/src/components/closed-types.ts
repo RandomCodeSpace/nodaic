@@ -79,3 +79,14 @@ export type OpenableWindow<Trigger> =
       defaultOpen: true;
       onOpenChange?: (open: boolean, details: OpenDetails) => void;
     };
+
+/** Something that is off can say why. A reason without `disabled` does not compile. */
+export type Off =
+  | { disabled?: boolean | undefined; reason?: never }
+  | {
+      disabled: boolean;
+      /**
+       * Why it is off. In a menu, the same reason of the next items shows one time, after the last one.
+       */
+      reason: string | undefined;
+    };

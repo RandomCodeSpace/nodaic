@@ -1,7 +1,6 @@
 'use client';
 
 import {
-  createContext,
   useCallback,
   useContext,
   useEffect,
@@ -26,6 +25,7 @@ import {
   type Layer,
   type Opening,
 } from './menu-control.ts';
+import { LayerContext } from './menu-layer.ts';
 import { place, type Wish } from './menu-place.ts';
 import type { NativeProps } from './native-props.ts';
 import { oneOf } from './one-of.ts';
@@ -40,9 +40,6 @@ export type MenuItems = ReactNode | (() => ReactNode);
 export type Closable =
   | { open?: never; onOpenChange?: (open: boolean, details: OpenDetails) => void }
   | { open: boolean | undefined; onOpenChange: (open: boolean, details: OpenDetails) => void };
-
-/** The list around an item. */
-export const LayerContext = createContext<RefObject<Layer | null> | null>(null);
 
 /** The edge of the button that the menu opens at. */
 export interface MenuPlace {
@@ -192,6 +189,7 @@ function List({
   target,
   className,
   children,
+  onKeyDown,
   ...rest
 }: Omit<MenuPopupProps, 'name' | 'row'> & { control: Element }): ReactElement {
   const box = useRef<HTMLDivElement>(null);
@@ -279,6 +277,11 @@ function List({
           role="menu"
           tabIndex={-1}
           data-nd-popup="menu"
+          // The keys of a control in the menu are not for the page. A combination, such as Ctrl K, can be.
+          onKeyDown={(event) => {
+            onKeyDown?.(event);
+            if (!event.ctrlKey && !event.metaKey && !event.altKey) event.stopPropagation();
+          }}
           className={cx('nd-popup nd-menu', className)}
         >
           {children}
@@ -298,9 +301,14 @@ function startFocus(list: HTMLElement, start: Opening['start']): void {
   const stops = stopsOf(list);
   const [first] = stops;
   // A menu of choices starts at the present choice.
+  const content = first?.closest('.nd-menu-content');
   const chosen =
-    first?.getAttribute('role') === 'menuitemradio'
-      ? stops.find((stop) => stop.matches('[role=menuitemradio][aria-checked=true]'))
+    content || first?.getAttribute('role') === 'menuitemradio'
+      ? stops.find(
+          (stop) =>
+            stop.matches('[role=menuitemradio]:is([aria-checked=true], :checked)') &&
+            (!content || content.contains(stop)),
+        )
       : undefined;
   if (chosen && start !== 'last') goToStop(list, chosen);
   else if (start === 'list') list.focus({ preventScroll: true });

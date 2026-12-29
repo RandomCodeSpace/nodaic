@@ -85,6 +85,7 @@ export * from './components/splitter.tsx';
 export * from './components/stack.tsx';
 export * from './components/stat.tsx';
 export * from './components/steps.tsx';
+export * from './components/stop-track.tsx';
 export * from './components/switch.tsx';
 export * from './components/table.tsx';
 export * from './components/tabs.tsx';

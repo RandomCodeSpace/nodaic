@@ -469,6 +469,18 @@ export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<E
       ]}
     />
   ),
+  StopTrack: (
+    <ui.StopTrack
+      label="Size of the text"
+      action={{ label: 'Default', onClick: nothing }}
+      defaultValue="medium"
+      options={[
+        { value: 'small', label: 'Small' },
+        { value: 'medium', label: 'Medium' },
+        { value: 'large', label: 'Large', disabled: true, reason: 'The window is too small.' },
+      ]}
+    />
+  ),
   Switch: <ui.Switch defaultChecked>Retry</ui.Switch>,
   Table: (
     <ui.Table

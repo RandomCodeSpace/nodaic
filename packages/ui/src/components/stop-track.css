@@ -1,0 +1,188 @@
+/* A line with stops, as in `Steps`: each look has its own line and its own marks. */
+@layer nodaic.parts {
+  .nd-stop-track {
+    min-inline-size: 0;
+    color: var(--nd-ink);
+  }
+
+  .nd-stop-track-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    min-block-size: 1.75rem;
+  }
+
+  .nd-stop-track-title {
+    min-inline-size: 0;
+    padding-block-start: var(--nd-nudge);
+    font-weight: var(--nd-weight-medium);
+
+    .nd-menu-content > .nd-stop-track-head > & {
+      color: var(--nd-dim);
+      font-size: var(--nd-text-xs);
+      font-weight: var(--nd-weight-strong);
+    }
+  }
+
+  .nd-stop-track-line {
+    /* A person must see it well on a dim screen, so it is thicker than a line that only shows something. */
+    --nd-stop-track-path: max(var(--nd-path), 0.1875rem);
+    display: flex;
+    /* The line of a stop goes below the marks and the inputs of all stops. */
+    isolation: isolate;
+  }
+
+  .nd-stop-track-stop {
+    position: relative;
+    display: grid;
+    flex: 1 1 0;
+    grid-template-columns: minmax(0, 1fr);
+    place-items: center;
+    min-inline-size: 0;
+    block-size: 2rem;
+
+    /* The way from the stop before it */
+    &:not(:first-child)::before {
+      content: '';
+      position: absolute;
+      inset-block-start: calc(50% - var(--nd-stop-track-path) / 2);
+      inset-inline: -50% 50%;
+      block-size: var(--nd-stop-track-path);
+      background: var(--nd-path-open);
+
+      @media (forced-colors: active) {
+        background: GrayText;
+        forced-color-adjust: none;
+      }
+    }
+
+    &[data-filled]:not(:first-child)::before {
+      background: var(--nd-accent);
+
+      @media (forced-colors: active) {
+        background: Highlight;
+      }
+    }
+
+    @media (pointer: coarse) {
+      block-size: 2.75rem;
+    }
+  }
+
+  .nd-stop-track-mark {
+    position: relative;
+    z-index: 1;
+    box-sizing: border-box;
+    inline-size: min(max(var(--nd-stop), 0.75rem), 100%);
+    aspect-ratio: 1;
+    border: var(--nd-stop-ring) solid var(--nd-line-strong);
+    border-radius: 50%;
+    background: var(--nd-float);
+
+    [data-filled] > & {
+      border-color: var(--nd-accent);
+      background: var(--nd-accent);
+    }
+
+    /* It has a ring around it, so it is clear without the color. */
+    [data-chosen] > & {
+      border-color: var(--nd-stop-current);
+      background: var(--nd-stop-fill);
+      outline: 2px solid var(--nd-stop-current);
+      outline-offset: 2px;
+    }
+
+    [data-off] > & {
+      border-style: dashed;
+    }
+
+    @media (forced-colors: active) {
+      forced-color-adjust: none;
+      border-color: CanvasText;
+      background: Canvas;
+
+      [data-filled] > & {
+        border-color: Highlight;
+        background: Highlight;
+      }
+
+      [data-chosen] > & {
+        outline-color: Highlight;
+      }
+
+      [data-off] > & {
+        border-color: GrayText;
+      }
+    }
+  }
+
+  /* It covers the stop, so a finger and a screen reader find it. */
+  .nd-stop-track-input {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    appearance: none;
+    inline-size: 100%;
+    block-size: 100%;
+    margin: 0;
+    border-radius: var(--nd-radius-s);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+
+    &:focus-visible {
+      outline: 2px solid var(--nd-focus);
+      outline-offset: -2px;
+    }
+
+    &[aria-disabled='true'] {
+      cursor: default;
+    }
+
+    @media (hover: hover) {
+      &:not([aria-disabled='true'], :checked):hover {
+        background: var(--nd-fill);
+      }
+    }
+  }
+
+  .nd-stop-track-names {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    min-block-size: 1.25rem;
+    line-height: 1.35;
+  }
+
+  .nd-stop-track-name {
+    grid-area: 1 / 1;
+    padding-block-start: var(--nd-nudge);
+    font-size: var(--nd-text-s);
+    font-weight: var(--nd-weight-medium);
+    visibility: hidden;
+
+    &[data-shown] {
+      visibility: visible;
+    }
+
+    &[data-off] {
+      color: var(--nd-dim);
+    }
+  }
+
+  .nd-stop-track-reason {
+    display: block;
+    color: var(--nd-dim);
+    font-size: var(--nd-text-xs);
+    font-weight: var(--nd-weight);
+  }
+
+  /* Seven stops for a finger need more than the normal width of a menu. */
+  .nd-menu-place:has(.nd-stop-track) {
+    min-inline-size: min(15rem, 100vw - 1rem);
+    max-inline-size: min(22rem, 100vw - 1rem);
+
+    @media (pointer: coarse) {
+      min-inline-size: min(21.25rem, 100vw - 1rem);
+    }
+  }
+}

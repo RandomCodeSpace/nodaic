@@ -12,19 +12,13 @@ import {
   type ReactElement,
   type ReactNode,
 } from 'react';
-import type { Checked, OpenablePopup, Title, Valued } from './closed-types.ts';
+import type { Checked, Off, OpenablePopup, Title, Valued } from './closed-types.ts';
 import { cx } from './cx.ts';
 import { ChevronRightIcon } from './icons.tsx';
 import { buttonProps } from './menu-attributes.ts';
 import { addMenu, addSubmenu, leave, toggleSubmenu, type Change } from './menu-control.ts';
-import {
-  LayerContext,
-  MenuPopup,
-  useMenuState,
-  wishOf,
-  type MenuItems,
-  type MenuPlace,
-} from './menu-list.tsx';
+import { LayerContext } from './menu-layer.ts';
+import { MenuPopup, useMenuState, wishOf, type MenuItems, type MenuPlace } from './menu-list.tsx';
 import type { NativeProps } from './native-props.ts';
 import { oneOf } from './one-of.ts';
 import type { Closing, FinalFocus } from './popup.ts';
@@ -91,15 +85,6 @@ interface ItemLook {
   /** A mark at the end, for example a `Dot`. */
   end?: ReactNode;
 }
-
-/** An item that is off can say why. A reason without `disabled` does not compile. */
-type Off =
-  | { disabled?: boolean | undefined; reason?: never }
-  | {
-      disabled: boolean;
-      /** Why the item is off, in a line below it. The same reason of the next items shows one time, after the last one. */
-      reason: string | undefined;
-    };
 
 /** For the parts that give their properties on. */
 interface AnyOff {

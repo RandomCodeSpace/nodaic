@@ -947,3 +947,33 @@ export const rich = [
   // @ts-expect-error -- a picture needs a text
   <ui.ProseImage key="" src="/a.png" />,
 ];
+
+const stops = [
+  { value: 'low', label: 'Low' },
+  { value: 'high', label: 'High', disabled: true, reason: 'Not in this plan' },
+] as const;
+
+/** A track with stops. */
+export const tracks = [
+  <ui.StopTrack key="" label="Effort" options={stops} defaultValue="low" name="effort" />,
+  <ui.StopTrack
+    key=""
+    label="Effort"
+    options={stops}
+    value="low"
+    onValueChange={(stop: 'low' | 'high') => stop}
+    action={{ label: 'Default', onClick: run }}
+  />,
+  // @ts-expect-error -- no stop has this value
+  <ui.StopTrack key="" label="Effort" options={stops} defaultValue="medium" />,
+  // @ts-expect-error -- nobody could change this value
+  <ui.StopTrack key="" label="Effort" options={stops} value="low" />,
+  // @ts-expect-error -- a track needs a title
+  <ui.StopTrack key="" label="" options={stops} />,
+  // @ts-expect-error -- a stop needs a name
+  <ui.StopTrack key="" label="Effort" options={[{ value: 'low', label: '' }]} />,
+  // @ts-expect-error -- the stop is not off, so nobody sees the reason
+  <ui.StopTrack key="" label="Effort" options={[{ value: 'low', label: 'Low', reason: 'No' }]} />,
+  // @ts-expect-error -- the action needs a text
+  <ui.StopTrack key="" label="Effort" options={stops} action={{ label: '', onClick: run }} />,
+];

@@ -457,17 +457,23 @@ export function toggleSubmenu(row: Element, start: Opening['start'], byTouch: bo
 const inContent =
   ':is(input, select, textarea, button, a[href], [tabindex]):not(:disabled, [type=hidden], [tabindex="-1"])';
 
+function isRadio(stop: HTMLElement): stop is HTMLInputElement {
+  return stop instanceof HTMLInputElement && stop.type === 'radio';
+}
+
 /** All places in a list that the arrow keys go to. */
 export function stopsOf(list: HTMLElement): HTMLElement[] {
   const all = [...list.querySelectorAll<HTMLElement>(`.nd-menu-item, .nd-menu-content ${inContent}`)];
   return all.filter((stop) => {
     if (stop.getClientRects().length === 0) return false;
-    if (!(stop instanceof HTMLInputElement) || stop.type !== 'radio' || stop.checked) return true;
-    // Radio buttons are one place.
-    const group = all.filter(
-      (one) => one instanceof HTMLInputElement && one.type === 'radio' && one.name === stop.name,
-    );
-    return stop === group[0] && !group.some((one) => one instanceof HTMLInputElement && one.checked);
+    if (!isRadio(stop)) return true;
+    // Radio buttons are one place: the one with the focus, or the chosen one, or the first one.
+    const group = all.filter((one) => isRadio(one) && one.name === stop.name);
+    const present =
+      group.find((one) => one === document.activeElement) ??
+      group.find((one) => one.matches(':checked')) ??
+      group[0];
+    return stop === present;
   });
 }
 

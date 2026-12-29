@@ -38,7 +38,7 @@ A closed menu keeps no state. So keep the values in your application, or an item
 ## Put a control in a menu
 
 `MenuContent` has a title and a control, for example a small [Segmented](../forms/segmented.md) or a
-[Slider](../forms/slider.md).
+[Slider](../forms/slider.md). A [Stop track](../forms/stop-track.md) has its own title, so it needs no `MenuContent`.
 
 [The size of a text](../../../examples/menu/content.tsx)
 
