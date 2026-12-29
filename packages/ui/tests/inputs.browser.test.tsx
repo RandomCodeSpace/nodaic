@@ -35,6 +35,10 @@ async function renderForm(children: ReactElement): Promise<{
   const screen = await render(
     <form
       aria-label="Form"
+      // The browser still stops the form. Its message covers the buttons and stays for the next test.
+      onInvalidCapture={(event) => {
+        event.preventDefault();
+      }}
       onSubmit={(event) => {
         event.preventDefault();
         sent([...new FormData(event.currentTarget)]);
@@ -54,10 +58,16 @@ function data(form: HTMLFormElement): unknown[] {
   return [...new FormData(form).values()];
 }
 
-function paste(target: Element, text: string): void {
-  const clipboardData = new DataTransfer();
-  clipboardData.setData('text/plain', text);
-  target.dispatchEvent(new ClipboardEvent('paste', { clipboardData, bubbles: true, cancelable: true }));
+/** A real copy and paste. Firefox gives no text to a paste event that a script makes. */
+async function paste(target: Element, text: string): Promise<void> {
+  const copy = (event: ClipboardEvent): void => {
+    event.clipboardData?.setData('text/plain', text);
+    event.preventDefault();
+  };
+  document.addEventListener('copy', copy, { once: true });
+  focus(target);
+  await userEvent.copy();
+  await userEvent.paste();
 }
 
 function focus(target: Element): void {
@@ -522,7 +532,7 @@ describe('TagsInput', () => {
   test('takes a pasted list with lines, up to the limit', async () => {
     const change = vi.fn<(value: readonly string[]) => void>();
     const screen = await render(<TagsInput aria-label="Labels" maxTags={3} onValueChange={change} />);
-    paste(screen.getByRole('textbox').element(), 'one\ntwo; three\r\nfour\n');
+    await paste(screen.getByRole('textbox').element(), 'one\ntwo; three\r\nfour\n');
     expect(change).toHaveBeenCalledExactlyOnceWith(['one', 'two', 'three']);
   });
 
