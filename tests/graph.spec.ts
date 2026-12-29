@@ -148,7 +148,7 @@ test('5,000 nodes start fast and stay out of the page', async ({ page, browserNa
   test.info().annotations.push({ type: 'script time', description: `${time.toFixed(0)} ms` });
   // It is about 100 ms on a computer from 2024. A graph without the window needs more than 1 s.
   expect(time).toBeLessThan(600);
-  expect(await graph.locator('*').count()).toBeLessThan(150);
+  expect(await graph.locator('.nd-graph-live *').count()).toBeLessThan(150);
   await graph.getByTitle('Zoom to 100%').click();
   await expect(graph.locator('.nd-graph-cover')).toBeHidden();
   await expect.poll(() => graph.locator('.react-flow__node').count()).toBeGreaterThan(5);

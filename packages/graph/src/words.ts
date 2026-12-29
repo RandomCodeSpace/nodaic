@@ -18,8 +18,8 @@ export const english = {
   node: 'node',
   notYet: 'not used yet',
   selected: 'selected',
-  some: (shown: number, all: number): string =>
-    `This list has the ${String(shown)} nodes in the view. The graph has ${String(all)}.`,
+  some: (shown: number, inView: number, all: number): string =>
+    `This list has ${String(shown)} nodes. ${String(inView)} of the ${String(all)} nodes of the graph are in the view.`,
   zoomHint: (key: string): string => `Hold ${key} and scroll to zoom`,
   zoomIn: 'Zoom in',
   zoomOut: 'Zoom out',

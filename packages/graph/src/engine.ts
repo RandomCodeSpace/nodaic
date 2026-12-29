@@ -1,7 +1,7 @@
 // Between the data of the application and React Flow. React Flow gets only the nodes near the view. This
 // file selects them, and draws a graph that is too small to read, and the minimap, on a canvas.
 import type { Edge, Node, NodeChangeset } from '@xyflow/react';
-import type { Links } from './data.ts';
+import type { Link, Links } from './data.ts';
 import {
   boundsOf,
   boxOf,
@@ -9,16 +9,18 @@ import {
   fitView,
   flowOf,
   placeOf,
+  reachOf,
   readable,
   station,
   type Box,
   type Flow,
   type View,
+  type Way,
 } from './geometry.ts';
 import type { GraphDirection, GraphEdge, GraphNode, GraphPoint } from './types.ts';
 
 export type FlowNode = Node<{ node: GraphNode; tab: boolean; used: readonly [boolean, boolean] }, 'node'>;
-export type FlowEdge = Edge<{ source: Box; target: Box; via: readonly GraphPoint[] }, 'edge'>;
+export type FlowEdge = Edge<{ source: Box; target: Box; way: Way }, 'edge'>;
 
 export interface Input {
   nodes: readonly GraphNode[];
@@ -34,10 +36,14 @@ export interface Input {
 export interface Part {
   nodes: FlowNode[];
   edges: FlowEdge[];
-  /** The nodes in the view, for the list of a large graph. */
-  shown: readonly number[];
   /** The canvas covers the nodes, because they are too small, or because they are not all there yet. */
   cover: boolean;
+}
+
+/** The nodes that the list of a large graph has, and the number of nodes in the view. */
+export interface Shown {
+  ids: readonly string[];
+  inView: number;
 }
 
 export const minZoom = 0.02;
@@ -62,7 +68,7 @@ export class GraphEngine {
   height = 0;
   /** The one node that the Tab key goes to. */
   tab = 0;
-  part: Part = { nodes: [], edges: [], shown: [], cover: false };
+  part: Part = { nodes: [], edges: [], cover: false };
   boxes: Box[] = [];
   /** The connections of each node. */
   out: number[][] = [];
@@ -82,6 +88,8 @@ export class GraphEngine {
   private covering = false;
   private frame = 0;
   private lines: Map<string, Path2D[]> | null = null;
+  /** The colors of the look, until it changes. */
+  private palette: Colors | null = null;
   private map: HTMLCanvasElement | null = null;
   private mapImage: HTMLCanvasElement | null = null;
   private mapColor = '#888';
@@ -105,45 +113,65 @@ export class GraphEngine {
     for (const listener of this.listeners) listener();
   }
 
-  attach(
-    cover: HTMLCanvasElement | null,
-    map: HTMLCanvasElement | null,
-    probes: HTMLElement | null,
-  ): () => void {
+  attach(cover: HTMLCanvasElement | null, probes: HTMLElement | null): () => void {
     this.cover = cover;
-    this.map = map;
     this.probes = probes;
-    this.mapImage = null;
-    this.paint();
+    this.repaint();
     return () => {
       cancelAnimationFrame(this.frame);
-      cancelAnimationFrame(this.filling);
-      this.frame = this.filling = 0;
+      this.frame = 0;
+      this.stop();
+      this.cover = this.probes = null;
     };
+  }
+
+  /** The application can turn the minimap on and off. */
+  setMap(map: HTMLCanvasElement | null): void {
+    this.map = map;
+    this.measureMap();
+    if (map) this.paint();
+  }
+
+  private measureMap(): void {
+    // A read in each frame makes the browser calculate the layout.
+    this.mapSize = { width: this.map?.clientWidth ?? 0, height: this.map?.clientHeight ?? 0 };
+    this.mapImage = null;
   }
 
   /** Takes new data. The positions of the application replace the positions of a drag. */
   load(input: Input): void {
-    const focused = this.input.nodes[this.tab]?.id;
+    const { nodes: before } = this.input;
     this.input = input;
     const { nodes, links, direction, rtl } = input;
     this.flow = flowOf(direction, rtl);
     this.boxes = nodes.map(boxOf);
     if (rtl) for (const box of this.boxes) box.x = -box.x - box.width;
-    this.bounds = boundsOf(this.boxes);
+    const reach = links.links.flatMap((link) => {
+      const [source, target] = [this.boxes[link.from], this.boxes[link.to]];
+      return (source && target && reachOf(this.flow, source, target, this.way(link))) ?? [];
+    });
+    this.bounds = boundsOf([...this.boxes, ...reach]);
     this.out = nodes.map(() => []);
     this.into = nodes.map(() => []);
     for (const [at, { from, to }] of links.links.entries()) {
       this.out[from]?.push(at);
       this.into[to]?.push(at);
     }
-    const first = links.index.get(focused ?? '') ?? nodes.findIndex(({ id }) => input.selected.has(id));
+    // If the node is gone, the next one takes its place, or the one before it.
+    const next =
+      before.slice(this.tab).find(({ id }) => links.index.has(id)) ??
+      before.slice(0, this.tab).findLast(({ id }) => links.index.has(id));
+    const first = links.index.get(next?.id ?? '') ?? nodes.findIndex(({ id }) => input.selected.has(id));
     this.tab = Math.max(0, first);
     this.cache = [];
     this.edges = [];
     this.lines = null;
     this.mapImage = null;
     this.stale = true;
+  }
+
+  private way({ edge, at, of }: Link): Way {
+    return { arrow: edge.arrow, via: edge.via?.map((point) => this.mirror(point)), at, of };
   }
 
   /** Takes a new selection, and keeps the positions. */
@@ -155,9 +183,7 @@ export class GraphEngine {
   resize(width: number, height: number): void {
     this.width = width;
     this.height = height;
-    // A read in each frame makes the browser calculate the layout.
-    this.mapSize = { width: this.map?.clientWidth ?? 0, height: this.map?.clientHeight ?? 0 };
-    this.mapImage = null;
+    this.measureMap();
   }
 
   fit(least = 0): View {
@@ -195,7 +221,7 @@ export class GraphEngine {
         this.tiny = true;
         // The node with the focus stays, so that the keyboard does not lose its place.
         const node = this.node(this.tab);
-        this.show({ nodes: node ? [node] : [], edges: [], shown: [], cover: true });
+        this.show({ nodes: node ? [node] : [], edges: [], cover: true });
       }
     } else if (
       force ||
@@ -223,9 +249,8 @@ export class GraphEngine {
 
   private collect(grow: boolean, all: boolean): void {
     const { links } = this.input.links;
-    const shown: number[] = [];
-    for (const [at, box] of this.boxes.entries()) if (this.inside(box)) shown.push(at);
-    const need = new Set(shown);
+    const need = new Set<number>();
+    for (const [at, box] of this.boxes.entries()) if (this.inside(box)) need.add(at);
     if (this.boxes.length > 0) need.add(this.tab);
     const lines: number[] = [];
     // This runs while the graph moves, so it makes no objects.
@@ -270,7 +295,6 @@ export class GraphEngine {
       this.show({
         nodes: this.all(now),
         edges: edges.map((at) => this.edge(at)),
-        shown,
         cover: this.covering,
       });
       if (grow) this.paint();
@@ -288,6 +312,19 @@ export class GraphEngine {
       (box.y + box.height) * k + y > 0 &&
       box.y * k + y < this.height
     );
+  }
+
+  /** The selected nodes, and then the first nodes in the view, up to a limit. */
+  look(limit: number): Shown {
+    const { nodes, links, selected } = this.input;
+    const ids = new Set([...selected].filter((id) => links.index.has(id)).slice(0, limit));
+    let inView = 0;
+    for (const [at, node] of nodes.entries()) {
+      if (!this.visible(at)) continue;
+      inView++;
+      if (ids.size < limit) ids.add(node.id);
+    }
+    return { ids: [...ids], inView };
   }
 
   private stop(): void {
@@ -362,7 +399,7 @@ export class GraphEngine {
       source: link.edge.from,
       target: link.edge.to,
       selected,
-      data: { source, target, via: (link.edge.via ?? []).map((point) => this.mirror(point)) },
+      data: { source, target, way: this.way(link) },
     };
     this.edges[at] = next;
     return next;
@@ -504,7 +541,15 @@ export class GraphEngine {
       }
       return best;
     };
-    if (u !== 0) return near(u > 0 ? targets : sources, (other) => Math.abs(other[1] - here[1]));
+    if (u !== 0) {
+      const linked = near(u > 0 ? targets : sources, (other) => Math.abs(other[1] - here[1]));
+      if (linked >= 0) return linked;
+      return near([...this.boxes.keys()], (other) =>
+        Math.sign(other[0] - here[0]) === u
+          ? Math.abs(other[0] - here[0]) + Math.abs(other[1] - here[1]) * 3
+          : Infinity,
+      );
+    }
     const beside = (other: readonly [number, number]): number =>
       Math.sign(other[1] - here[1]) === v
         ? Math.abs(other[1] - here[1]) + Math.abs(other[0] - here[0]) * 3
@@ -521,6 +566,7 @@ export class GraphEngine {
 
   /** Draws again with new colors. */
   repaint(): void {
+    this.palette = null;
     this.mapImage = null;
     this.paint();
   }
@@ -539,6 +585,11 @@ export class GraphEngine {
   }
 
   private colors(): Colors {
+    this.palette ??= this.readColors();
+    return this.palette;
+  }
+
+  private readColors(): Colors {
     const probes = [...(this.probes?.children ?? [])];
     const read = (
       index: number,
@@ -592,11 +643,11 @@ export class GraphEngine {
   private paths(metro: boolean): Map<string, Path2D[]> {
     if (this.lines) return this.lines;
     const texts = new Map<string, string[]>();
-    for (const { edge, from, to } of this.input.links.links) {
+    for (const link of this.input.links.links) {
+      const { edge, from, to } = link;
       const [source, target] = [this.boxes[from], this.boxes[to]];
       if (!source || !target) continue;
-      const via = (edge.via ?? []).map((point) => this.mirror(point));
-      const { line } = edgeShape(metro ? 'metro' : 'curve', this.flow, source, target, undefined, via);
+      const { line } = edgeShape(metro ? 'metro' : 'curve', this.flow, source, target, this.way(link));
       const key = edge.open ? 'open' : (edge.tone ?? '');
       const list = texts.get(key) ?? [];
       list.push(line);

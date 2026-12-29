@@ -9,14 +9,14 @@ export interface GraphListProps {
   words: GraphWords;
   selected: ReadonlySet<string>;
   /** The nodes to show, if the graph is too large for a complete list. */
-  only?: readonly number[] | undefined;
+  only?: { ids: readonly string[]; inView: number } | undefined;
   /** With it, each node is a button. A screen reader finds it, and the Tab key goes past it. */
   onOpen?: ((id: string) => void) | undefined;
 }
 
 /** The graph as text, for a screen reader. */
 export function GraphList({ nodes, links, words, selected, only, onOpen }: GraphListProps): ReactElement {
-  const shown = only ? only.flatMap((at) => nodes[at] ?? []) : nodes;
+  const shown = only ? only.ids.flatMap((id) => nodes[links.index.get(id) ?? -1] ?? []) : nodes;
   const wanted = new Set(shown.map(({ id }) => id));
   const targets = new Map<string, string[]>();
   for (const { edge, to } of links.links) {
@@ -32,7 +32,7 @@ export function GraphList({ nodes, links, words, selected, only, onOpen }: Graph
       role="group"
       aria-label={words.contents}
     >
-      {only && <p>{words.some(shown.length, nodes.length)}</p>}
+      {only && <p>{words.some(shown.length, only.inView, nodes.length)}</p>}
       <ul>
         {shown.map(({ id, label, detail }) => {
           const names = targets.get(id);

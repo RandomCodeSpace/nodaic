@@ -49,7 +49,7 @@ describe('the lines', () => {
       { x: 175, y: 60 },
       { x: 400, y: 60 },
     ];
-    const { line } = edgeShapes('right', box(0, 0), box(420, 92), undefined, via).metro;
+    const { line } = edgeShapes('right', box(0, 0), box(420, 92), { via }).metro;
     const points = [...line.matchAll(/([\d.]+) ([\d.]+)/g)].map(
       ([, x, y]) => [Number(x), Number(y)] as const,
     );
@@ -64,15 +64,16 @@ describe('the lines', () => {
   test('can go back', () => {
     const { curve, metro } = edgeShapes('right', box(178, 0), box(0, 0));
     expect(curve.line).not.toContain('NaN');
-    expect(metro.line).toContain('76');
+    // Below the two cards, which end at 56.
+    expect(metro.line).toContain(' 72');
   });
 
   test('ignore points that are not between the two nodes any more', () => {
     const via = [{ x: 200, y: 300 }];
-    expect(edgeShapes('right', box(0, 0), box(178, 92), undefined, via)).toEqual(
+    expect(edgeShapes('right', box(0, 0), box(178, 92), { via })).toEqual(
       edgeShapes('right', box(0, 0), box(178, 92)),
     );
-    expect(edgeShapes('right', box(0, 0), box(400, 92), undefined, via).curve.line).toContain('200 300');
+    expect(edgeShapes('right', box(0, 0), box(400, 92), { via }).curve.line).toContain('200 300');
   });
 });
 

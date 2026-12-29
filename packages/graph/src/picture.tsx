@@ -1,7 +1,7 @@
 import { cx } from '@nodaic/ui/internal';
 import type { ComponentProps, ReactElement, ReactNode } from 'react';
 import { linksOf, type Links } from './data.ts';
-import { boundsOf, boxOf, edgeShapes, readable } from './geometry.ts';
+import { boundsOf, boxOf, edgeShapes, reachOf, readable, type Box } from './geometry.ts';
 import { GraphList } from './list.tsx';
 import { EdgeView, NodeView } from './parts.tsx';
 import type { GraphDirection, GraphEdge, GraphNode } from './types.ts';
@@ -29,14 +29,16 @@ export function Drawing<Node extends GraphNode>({
   renderNode,
 }: DrawingProps<Node>): ReactElement {
   const boxes = nodes.map(boxOf);
-  const bounds = boundsOf(boxes);
-  const { x, y, width, height } = bounds;
-  const shapes = links.links.flatMap(({ id, edge, from, to }) => {
+  const reach: Box[] = [];
+  const shapes = links.links.flatMap(({ id, edge, from, to, at, of }) => {
     const [source, target] = [boxes[from], boxes[to]];
-    return source && target
-      ? [{ id, edge, shapes: edgeShapes(direction, source, target, edge.arrow, edge.via) }]
-      : [];
+    if (!source || !target) return [];
+    const way = { arrow: edge.arrow, via: edge.via, at, of };
+    const space = reachOf(direction, source, target, way);
+    if (space) reach.push(space);
+    return [{ id, edge, shapes: edgeShapes(direction, source, target, way) }];
   });
+  const { x, y, width, height } = boundsOf([...boxes, ...reach]);
   // A line without a text must not cover a text.
   shapes.sort((a, b) => Number(Boolean(a.edge.label)) - Number(Boolean(b.edge.label)));
   return (

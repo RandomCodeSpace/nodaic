@@ -13,6 +13,7 @@ import {
   type ReactNode,
 } from 'react';
 import { linksOf } from './data.ts';
+import type { Shown } from './engine.ts';
 import type { LiveProps } from './live.tsx';
 import { GraphList } from './list.tsx';
 import { Drawing } from './picture.tsx';
@@ -99,7 +100,7 @@ export function Graph<Node extends GraphNode>({
   const marked = useMemo(() => new Set(ids), [ids]);
   const [Live, setLive] = useState<ComponentType<LiveProps> | null>(null);
   const [ready, setReady] = useState(false);
-  const [shown, setShown] = useState<readonly number[]>([]);
+  const [shown, setShown] = useState<Shown>({ ids: [], inView: 0 });
   const open = useRef<((id: string) => void) | null>(null);
   const isLarge = nodes.length > large;
 
