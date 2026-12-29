@@ -5,8 +5,22 @@ import { basename, join } from 'node:path';
 import { parseSync } from 'oxc-parser';
 import { parse } from 'postcss';
 
-const source = join(import.meta.dirname, '../src');
-const folder = join(source, 'components');
+/** A package with components. */
+export interface Place {
+  /** Its folder `src` */
+  source: string;
+  /** The name of the package below it, whose components it uses, for example `@nodaic/ui` */
+  below?: { name: string; place: Place };
+}
+
+const packages = join(import.meta.dirname, '../packages');
+export const ui: Place = { source: join(packages, 'ui/src') };
+export const chat: Place = {
+  source: join(packages, 'chat/src'),
+  below: { name: '@nodaic/ui', place: ui },
+};
+
+const folderOf = (place: Place): string => join(place.source, 'components');
 
 export interface CssPart {
   /** `button` for `button.css` */
@@ -17,6 +31,8 @@ export interface CssPart {
   classes: string[];
   /** The other files that it needs. `base` is not here, because each file needs it. */
   needs: string[];
+  /** The files that it needs of the package below */
+  needsBelow: string[];
   /** The components that an application uses with this file */
   components: string[];
 }
@@ -26,6 +42,8 @@ interface Module {
   tone: boolean;
   /** The files that it imports, and if it uses a component of them */
   imports: Map<string, boolean>;
+  /** The components that it uses of the package below */
+  below: Set<string>;
 }
 
 /** `IconButton` is `icon-button`. */
@@ -34,13 +52,19 @@ export const fileName = (component: string): string =>
 
 const isComponent = (name: string): boolean => /^[A-Z]\w*[a-z]/.test(name);
 
-function readModule(file: string): Module {
-  const text = readFileSync(join(folder, file), 'utf8');
+function readModule(place: Place, file: string): Module {
+  const text = readFileSync(join(folderOf(place), file), 'utf8');
   const { module, program } = parseSync(file, text);
   const imports = new Map<string, boolean>();
+  const below = new Set<string>();
   for (const { moduleRequest, entries } of module.staticImports) {
     const from = moduleRequest.value;
     const used = entries.filter((entry) => !entry.isType);
+    if (place.below && from.startsWith(place.below.name))
+      for (const { importName } of used)
+        // `icon` makes a component.
+        if (importName.name === 'icon') below.add('CheckIcon');
+        else if (importName.name !== null && isComponent(importName.name)) below.add(importName.name);
     if (!from.startsWith('./') || (used.length === 0 && entries.length > 0)) continue;
     imports.set(
       from.slice(2),
@@ -55,7 +79,7 @@ function readModule(file: string): Module {
     Object.values(node).forEach(walk);
   };
   walk(program);
-  return { classes, tone: text.includes('data-tone'), imports };
+  return { classes, tone: text.includes('data-tone'), imports, below };
 }
 
 function add(to: Map<string, Set<string>>, key: string, file: string): void {
@@ -63,7 +87,13 @@ function add(to: Map<string, Set<string>>, key: string, file: string): void {
 }
 
 /** The file with the rules of each class. A different file can also name the class, for example in a selector. */
-function findOwners(sheets: readonly string[]): Map<string, string> {
+function findOwners(
+  place: Place,
+  sheets: readonly string[],
+  /** The classes that belong to the package below, or to `base.css` */
+  outside: ReadonlySet<string>,
+): Map<string, string> {
+  const folder = folderOf(place);
   const named = new Map<string, Set<string>>();
   const own = new Map<string, Set<string>>();
   for (const file of sheets)
@@ -75,6 +105,7 @@ function findOwners(sheets: readonly string[]): Map<string, string> {
     });
   const owners = new Map<string, string>();
   for (const [name, all] of named) {
+    if (outside.has(name)) continue;
     if (name === 'nd-part')
       throw new Error(
         `"nd-part" is for an element without a rule, but it has one in ${[...all].join(', ')}.`,
@@ -88,30 +119,46 @@ function findOwners(sheets: readonly string[]): Map<string, string> {
   return owners;
 }
 
-const link = (names: readonly string[]): string => names.map((name) => `@import './${name}.css';`).join('\n');
+const link = (names: readonly string[], from = '.'): string =>
+  names.map((name) => `@import '${from}/${name}.css';`).join('\n');
+
+/** `@import` must come before each rule, but the order of the layers can be before it. */
+function withImports(css: string, imports: string): string {
+  const end = css.indexOf(';') + 1;
+  return `${css.slice(0, end)}\n${imports}\n${css.slice(end)}`;
+}
 
 /**
  * The files in `css`, with their names. Each file names what it needs with `@import`, and a build tool takes a file that
  * more files need only one time. A component of a family also has a file with its own name.
  */
-export function cssFiles(compile: (file: string, classes: readonly string[]) => string): Map<string, string> {
-  const styles = join(source, 'styles');
-  const files = new Map([
-    ['base.css', compile(join(styles, 'base.css'), ['nd-part'])],
-    ['page.css', compile(join(styles, 'page.css'), [])],
-    ['tone.css', compile(join(styles, 'tone.css'), [])],
-  ]);
-  const parts = cssParts();
-  for (const { name, source: file, classes, needs } of parts) {
-    const imports = link(['base', ...needs]);
+export function cssFiles(
+  compile: (file: string, classes: readonly string[]) => string,
+  place: Place = ui,
+): Map<string, string> {
+  const { source, below } = place;
+  const files = new Map<string, string>();
+  const from = below ? `${below.name}/css` : '';
+  if (below)
+    files.set(
+      'base.css',
+      withImports(compile(join(source, 'base.css'), [...classesOfBase(place)]), link(['base'], from)),
+    );
+  else
+    for (const [name, classes] of [
+      ['base', ['nd-part']],
+      ['page', []],
+      ['tone', []],
+    ] as const)
+      files.set(`${name}.css`, compile(join(source, 'styles', `${name}.css`), classes));
+  const parts = cssParts(place);
+  for (const { name, source: file, classes, needs, needsBelow } of parts) {
+    const imports = [link(['base', ...needs]), link(needsBelow, from)].filter(Boolean).join('\n');
     if (file === undefined) {
       files.set(`${name}.css`, `${imports}\n`);
       continue;
     }
-    // `@import` must come before each rule, but the order of the layers can be before it.
-    const css = compile(file, classes);
-    const end = css.indexOf(';') + 1;
-    files.set(`${name}.css`, `${css.slice(0, end)}\n${imports}\n${css.slice(end)}`);
+    files.set(`${name}.css`, withImports(compile(file, classes), imports));
   }
   for (const { name, components } of parts)
     for (const file of components.map(fileName))
@@ -119,11 +166,38 @@ export function cssFiles(compile: (file: string, classes: readonly string[]) => 
   return files;
 }
 
-export function cssParts(): CssPart[] {
+/** The file for a component or for a class of the package below */
+function findBelow(place: Place): { component: (name: string) => string; owner: Map<string, string> } {
+  const { below } = place;
+  if (!below) return { component: (name) => name, owner: new Map() };
+  const parts = cssParts(below.place);
+  return {
+    component: (name) => {
+      const part = parts.find((each) => each.components.includes(name) || each.name === fileName(name));
+      if (!part) throw new Error(`No CSS file for ${name} of ${below.name}.`);
+      return part.name;
+    },
+    owner: new Map(parts.flatMap((part) => part.classes.map((each) => [each, part.name]))),
+  };
+}
+
+/** The classes of `base.css`, which each file needs. */
+function classesOfBase({ source, below }: Place): Set<string> {
+  if (!below) return new Set();
+  const css = readFileSync(join(source, 'base.css'), 'utf8');
+  return new Set([...css.matchAll(/\.(nd-[\w-]+)/g)].map(([, name = '']) => name));
+}
+
+export function cssParts(place: Place = ui): CssPart[] {
+  const folder = folderOf(place);
+  const lower = findBelow(place);
+  const base = classesOfBase(place);
   const sheets = globSync('*.css', { cwd: folder }).map((file) => basename(file, '.css'));
-  const owners = findOwners(sheets);
-  const modules = new Map(globSync('*.{ts,tsx}', { cwd: folder }).map((file) => [file, readModule(file)]));
-  const index = readFileSync(join(source, 'index.ts'), 'utf8');
+  const owners = findOwners(place, sheets, new Set([...lower.owner.keys(), ...base]));
+  const modules = new Map(
+    globSync('*.{ts,tsx}', { cwd: folder }).map((file) => [file, readModule(place, file)]),
+  );
+  const index = readFileSync(join(place.source, 'index.ts'), 'utf8');
 
   const components = new Map<string, string[]>();
   for (const file of modules.keys()) {
@@ -138,18 +212,22 @@ export function cssParts(): CssPart[] {
   }
 
   const names = [...new Set([...sheets, ...components.keys()])].toSorted();
-  const needsOf = (part: string): string[] => {
+  const needsOf = (part: string): Pick<CssPart, 'needs' | 'needsBelow'> => {
     const needs = new Set<string>();
+    const needsBelow = new Set<string>();
     const seen = new Set<string>();
     const read = (file: string): void => {
       const module = modules.get(file);
       if (!module || seen.has(file)) return;
       seen.add(file);
-      if (module.tone) needs.add('tone');
+      if (module.tone) (place.below ? needsBelow : needs).add('tone');
+      for (const name of module.below) needsBelow.add(lower.component(name));
       for (const name of module.classes) {
         const owner = owners.get(name);
+        const outside = lower.owner.get(name);
         if (owner !== undefined) needs.add(owner);
-        else if (name !== 'nd-part')
+        else if (outside !== undefined) needsBelow.add(outside);
+        else if (name !== 'nd-part' && !base.has(name))
           throw new Error(
             `The class ${name} in ${file} has no rule. Use "nd-part" for an element without a rule.`,
           );
@@ -163,11 +241,12 @@ export function cssParts(): CssPart[] {
     };
     if (components.has(part)) read(`${part}.tsx`);
     needs.delete(part);
-    return [...needs].toSorted();
+    return { needs: [...needs].toSorted(), needsBelow: [...needsBelow].toSorted() };
   };
 
   return names.map((name) => {
     const file = join(folder, `${name}.css`);
+    const { needs, needsBelow } = needsOf(name);
     return {
       name,
       source: existsSync(file) ? file : undefined,
@@ -175,7 +254,8 @@ export function cssParts(): CssPart[] {
         .filter(([, owner]) => owner === name)
         .map(([each]) => each)
         .toSorted(),
-      needs: needsOf(name),
+      needs,
+      needsBelow,
       components: components.get(name) ?? [],
     };
   });

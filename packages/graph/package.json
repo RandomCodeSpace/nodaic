@@ -40,7 +40,7 @@
     }
   },
   "scripts": {
-    "build": "rm -rf dist && tsc -p tsconfig.build.json && node ../../scripts/build-css.ts"
+    "build": "rm -rf dist && tsc -p tsconfig.build.json && node ../../scripts/optional-types.ts && node ../../scripts/build-css.ts"
   },
   "dependencies": {
     "@dagrejs/dagre": "^3.1.5",

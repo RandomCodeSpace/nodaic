@@ -30,6 +30,7 @@ const texts = [
   'src',
   'tabs',
   'copyLabel',
+  'note',
   'copyText',
   'storageKey',
   'text',

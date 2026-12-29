@@ -528,3 +528,24 @@ test('1,000 texts are fast', async () => {
   );
   expect(first).toBeLessThan(4000);
 });
+
+test('a link to a file has lines, a label and a note, and a name of its own', async () => {
+  const long = 'src/components/invoices/monthly-credit-note-report-of-march.test.tsx';
+  const screen = await render(
+    <Prose>
+      <p>
+        <FileLink path="src/app.ts" lines="25-30" href="/a" />
+        <FileLink path={long} lines="7" note="temporary" href="/b" />
+        <FileLink path="src/app.ts" label="the report" href="/c" aria-label="Open the report" />
+        <FileLink path="src/old.ts" lines="3" missing />
+      </p>
+    </Prose>,
+  );
+  expect(screen.container.querySelector('[href="/a"]')?.textContent).toBe('src/app.ts:25-30');
+  await expect.element(page.getByRole('link', { name: 'src/app.ts 25-30' })).toBeVisible();
+  await expect.element(page.getByRole('link', { name: `${long} 7 temporary` })).toBeVisible();
+  await expect.element(page.getByRole('link', { name: 'Open the report' })).toHaveTextContent('the report');
+  expect(screen.container.querySelector('code')?.textContent).toBe('src/old.ts:3');
+  const all = screen.container.querySelector('[href="/b"] .nd-file-link-box');
+  expect(all?.scrollWidth).toBeLessThanOrEqual((all?.clientWidth ?? 0) + 1);
+});

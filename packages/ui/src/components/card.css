@@ -41,6 +41,11 @@
     margin-block-start: 0.75rem;
   }
 
+  /* The edge of the card is the end of the last part. */
+  .nd-card > .nd-disclosure:last-child {
+    border-block-end: 0;
+  }
+
   .nd-card-name {
     display: flex;
     align-items: center;

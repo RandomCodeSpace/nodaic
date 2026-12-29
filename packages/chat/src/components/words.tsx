@@ -44,6 +44,7 @@ export const chatEnglish = {
   uploadOf: (name: string): string => `Upload of ${name}`,
   userMessage: 'Your message',
   waiting: 'Waiting',
+  waitingForYou: 'Waits for you',
   writing: 'Writing',
   yesterday: 'Yesterday',
 };
