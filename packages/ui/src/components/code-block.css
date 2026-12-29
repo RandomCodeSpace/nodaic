@@ -22,6 +22,7 @@
 
     & code {
       display: block;
+      overflow-wrap: normal;
       min-inline-size: 100%;
       inline-size: max-content;
       font: inherit;
@@ -49,6 +50,10 @@
     &[data-wrap] code {
       inline-size: auto;
       white-space: pre-wrap;
+    }
+
+    &[data-wrap='anywhere'] code {
+      overflow-wrap: anywhere;
     }
 
     &[data-fit] {

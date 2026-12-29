@@ -31,6 +31,11 @@ interface TabsBase<Value extends string = string, Label extends string = string>
   options: readonly TabOption<Value>[];
   /** A fact at the end of the row of tabs, for example "1 of 3 answered". */
   end?: ReactNode;
+  /**
+   * The tabs stay, and the content scrolls in the rest of the height of the parent. In a column, for example a `Stack`,
+   * it also takes this height if it is short.
+   */
+  fill?: boolean;
 }
 
 export type TabsProps<Value extends string = string, Label extends string = string> = TabsBase<Value, Label> &
@@ -38,7 +43,17 @@ export type TabsProps<Value extends string = string, Label extends string = stri
 
 /** Parts of one view, one at a time. The arrow keys move between them. */
 export const Tabs = withRef(function Tabs<Value extends string, Label extends string>(
-  { label, options, end, value, defaultValue, onValueChange, className, ...rest }: TabsProps<Value, Label>,
+  {
+    label,
+    options,
+    end,
+    fill = false,
+    value,
+    defaultValue,
+    onValueChange,
+    className,
+    ...rest
+  }: TabsProps<Value, Label>,
   ref: ForwardedRef<HTMLDivElement>,
 ): ReactElement {
   const [direction, read] = useDirectionOf();
@@ -64,6 +79,7 @@ export const Tabs = withRef(function Tabs<Value extends string, Label extends st
         // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a tab of this list has the value
         onValueChange={(next) => onValueChange?.(next as Value)}
         className={cx('nd-tabs', className)}
+        data-fill={fill ? '' : undefined}
       >
         {end === undefined ? (
           list

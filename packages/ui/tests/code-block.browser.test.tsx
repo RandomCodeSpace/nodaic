@@ -147,3 +147,13 @@ test('a kind has a color, and a line of tokens keeps its elements', async () => 
   expect(document.querySelector('[data-kind="keyword"]')).toBe(keyword);
   expect(box().scrollHeight).toBeGreaterThan(box().clientHeight);
 });
+
+test('an output breaks a long word, so that nothing scrolls to the side', async () => {
+  await render(
+    <Room width={200}>
+      <CodeBlock wrap="anywhere" copyLabel="Copy the output" code={`sha256 ${'0a1b2c3d'.repeat(8)}`} />
+    </Room>,
+  );
+  expect(box().scrollWidth).toBe(box().clientWidth);
+  await expect.element(page.getByRole('button', { name: 'Copy the output' })).toBeVisible();
+});

@@ -3,6 +3,7 @@
 import { useEffect, useState, type ReactElement, type ForwardedRef } from 'react';
 import type { IconButtonBase, IconToned } from './button-types.ts';
 import { IconButton } from './button.tsx';
+import { copyText } from './copy-text.ts';
 import { CheckIcon, CloseIcon, CopyIcon } from './icons.tsx';
 import { withRef } from './with-ref.ts';
 import { useWords } from './words.tsx';
@@ -35,14 +36,8 @@ export const CopyButton = withRef(function CopyButton(
   }, [result, count]);
   const setResult = (next: Last['result']): void =>
     setLast((last) => ({ result: next, count: last.count + 1 }));
-  const copy = async (): Promise<void> => {
-    try {
-      await navigator.clipboard.writeText(typeof text === 'string' ? text : text());
-      setResult('copied');
-    } catch {
-      // The browser refuses it, or the page has no secure address.
-      setResult('failed');
-    }
+  const copy = async (button: HTMLElement): Promise<void> => {
+    setResult((await copyText(typeof text === 'string' ? text : text(), button)) ? 'copied' : 'failed');
   };
   let said = '';
   if (result === 'copied') said = words.copied;
@@ -55,7 +50,7 @@ export const CopyButton = withRef(function CopyButton(
         label={label ?? words.copy}
         onClick={(event) => {
           onClick?.(event);
-          if (!event.defaultPrevented) void copy();
+          if (!event.defaultPrevented) void copy(event.currentTarget);
         }}
         className={className}
       >

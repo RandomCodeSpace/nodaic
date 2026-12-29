@@ -6,6 +6,7 @@ import { render } from 'vitest-browser-react';
 import {
   Banner,
   Button,
+  ButtonLink,
   Card,
   Checkbox,
   CheckboxGroup,
@@ -14,11 +15,17 @@ import {
   Count,
   Dot,
   Fold,
+  Group,
   IconButton,
+  Stack,
+  Link,
+  NavItem,
+  NavList,
   RadioGroup,
   Row,
   RowList,
   Select,
+  Separator,
   ShowMore,
   Steps,
   Switch,
@@ -72,8 +79,8 @@ describe('a second line of a choice', () => {
     );
     const day = page.getByRole('radio', { name: 'Each day' });
     await expect.element(day).toHaveAccessibleDescription('At 2 in the night');
-    // Safari on a Mac does not go to a radio button with the Tab key.
-    await day.click();
+    // Safari on a Mac gives a radio button the focus only by a script.
+    document.querySelector<HTMLInputElement>('input')?.focus();
     await userEvent.keyboard('{ArrowDown}{Enter}');
     expect(confirm).toHaveBeenCalledExactlyOnceWith('week');
     await expectNoFaults();
@@ -321,4 +328,139 @@ test('the content of a workspace knows if the panel is a sheet', async () => {
   await page.viewport(900, 700);
   await expect.element(page.getByRole('status')).toHaveTextContent('sheet');
   await page.viewport(1024, 768);
+});
+
+test('a separator is visible in a page that gives each hr no height', async () => {
+  const style = document.createElement('style');
+  style.textContent = 'hr { height: 0; border-top-width: 1px; }';
+  document.head.append(style);
+  await render(
+    <>
+      <Separator />
+      <Stack direction="row">
+        <span>One</span>
+        <Separator orientation="vertical" />
+      </Stack>
+    </>,
+  );
+  const [line, upright] = [...document.querySelectorAll('hr')].map((hr) => hr.getBoundingClientRect());
+  style.remove();
+  expect(line?.height).toBeGreaterThanOrEqual(1);
+  expect(upright?.height).toBeGreaterThanOrEqual(16);
+});
+
+test('a number on an icon button covers only the corner of the icon', async () => {
+  await render(
+    <Count count={3} label="3 new">
+      <IconButton label="Messages">
+        <CloseIcon />
+      </IconButton>
+    </Count>,
+  );
+  const [button, icon, mark] = ['.nd-button', '.nd-icon', '.nd-count-mark'].map((name) =>
+    document.querySelector(name)?.getBoundingClientRect(),
+  );
+  if (!button || !icon || !mark) throw new Error('No count');
+  expect(mark.left).toBeGreaterThan(icon.left + icon.width / 2);
+  expect(mark.left).toBeLessThan(icon.right);
+  expect(mark.bottom).toBeLessThan(icon.top + icon.height / 2);
+  expect(mark.bottom).toBeGreaterThan(icon.top);
+  // A button for a finger has 6 px more on each side, so the mark is in its box.
+  expect(button.top - mark.top).toBeLessThanOrEqual(6);
+  expect(mark.right - button.right).toBeLessThanOrEqual(6);
+});
+
+function start(text: string): number {
+  const range = document.createRange();
+  range.selectNodeContents(page.getByText(text, { exact: true }).last().element());
+  return range.getBoundingClientRect().left;
+}
+
+test('the text starts at the same place in each kind of row', async () => {
+  await render(
+    <>
+      <Row onClick={vi.fn<() => void>()}>Row</Row>
+      <ChoiceList
+        label="Results"
+        options={[{ value: 'a', label: 'Choice', group: 'Group of choices' }]}
+        onTake={vi.fn<() => void>()}
+      />
+      <NavList title="Pages">
+        <NavItem href="/a">Page</NavItem>
+      </NavList>
+      <Group title="Group">Text</Group>
+    </>,
+  );
+  const row = start('Row');
+  // The box of the list has 4 px around its rows.
+  const box = document.querySelector('.nd-choices')?.getBoundingClientRect().left ?? 0;
+  const inset = document.querySelector('.nd-pick')?.getBoundingClientRect().left ?? 0;
+  for (const text of ['Choice', 'Group of choices']) expect(start(text) - (inset - box)).toBeCloseTo(row, 0);
+  for (const text of ['Pages', 'Page', 'Group']) expect(start(text)).toBeCloseTo(row, 0);
+});
+
+test('a link to a new tab gives the other page nothing', async () => {
+  await render(
+    <>
+      <Row href="https://example.com/" target="_blank">
+        One
+      </Row>
+      <ButtonLink href="https://example.com/" target="_blank">
+        Two
+      </ButtonLink>
+      <Link href="https://example.com/" target="_blank">
+        Three
+      </Link>
+    </>,
+  );
+  for (const link of document.querySelectorAll('a')) expect(link.rel).toBe('noopener noreferrer');
+});
+
+interface Style {
+  blockSize?: string;
+  maxBlockSize?: string;
+  display?: string;
+  flexDirection?: string;
+}
+
+const column: Style = { display: 'flex', flexDirection: 'column' };
+
+function Sized({ style, children }: { style: Style; children: ReactElement }): ReactElement {
+  const ref = (element: HTMLElement | null): void => {
+    if (element) Object.assign(element.style, style);
+  };
+  return <div ref={ref}>{children}</div>;
+}
+
+function heightOf(selector: string): number {
+  return document.querySelector(selector)?.getBoundingClientRect().height ?? 0;
+}
+
+test('the content of tabs fills the rest of a place, and scrolls there', async () => {
+  const tabs = (
+    <Tabs
+      fill
+      label="Parts"
+      options={[
+        { value: 'a', label: 'Long', content: Array.from({ length: 60 }, (_, at) => <p key={at}>Line</p>) },
+        { value: 'b', label: 'Short', content: <p>Text</p> },
+      ]}
+    />
+  );
+  for (const [style, least, most] of [
+    [{ blockSize: '240px' }, 60, 120],
+    [{ ...column, blockSize: '240px' }, 240, 240],
+    [{ ...column, maxBlockSize: '240px' }, 60, 120],
+  ] as const) {
+    const screen = await render(<Sized style={style}>{tabs}</Sized>);
+    expect(heightOf('.nd-tabs')).toBe(240);
+    const panel = page.getByRole('tabpanel').element();
+    expect(panel.scrollHeight).toBeGreaterThan(panel.clientHeight + 100);
+    expect(panel.clientHeight + heightOf('.nd-tab-list')).toBeCloseTo(240, 0);
+    await page.getByRole('tab', { name: 'Short' }).click();
+    // The old view goes away one frame later.
+    await expect.poll(() => heightOf('.nd-tabs')).toBeLessThanOrEqual(most);
+    expect(heightOf('.nd-tabs')).toBeGreaterThanOrEqual(least);
+    await screen.unmount();
+  }
 });

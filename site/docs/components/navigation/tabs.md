@@ -15,6 +15,11 @@ Use it for views of the same object. Each view must make sense alone. For a choi
 
 [Three questions](../../../examples/tabs/questions.tsx)
 
+## Keep the tabs in view
+
+With `fill`, the tabs stay and the view scrolls. Give the parent a height or a largest height, and make it a column, for
+example a `Stack`.
+
 ## Use the keyboard
 
 The arrow keys move between the tabs and show the view. `Tab` goes into the view.
