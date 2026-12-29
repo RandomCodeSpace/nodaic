@@ -36,10 +36,9 @@ beforeEach(async () => {
   await page.viewport(800, 900);
 });
 
-const settled = (): Promise<void> =>
-  new Promise((done) => {
-    setTimeout(done, 100);
-  });
+/** `ShowMore` measures its content, and then it shows its button. */
+const measured = (root: Element): Promise<void> =>
+  expect.poll(() => root.querySelector('.nd-more > button'), { timeout: 10_000 }).not.toBeNull();
 
 /**
  * All values of each element, without the names that React makes. An origin follows the size, and Firefox rounds it in a
@@ -88,7 +87,7 @@ test('a part of Nodaic has the same design in a text and outside of it', async (
     );
     const outside = await render(<div data-box="">{all}</div>);
     // It measures its content first.
-    if (name === 'ShowMore') await settled();
+    if (name === 'ShowMore') await measured(outside.container);
     const wanted = design(box(outside.container));
     await outside.unmount();
     for (const quiet of [false, true]) {
@@ -97,7 +96,7 @@ test('a part of Nodaic has the same design in a text and outside of it', async (
           {all}
         </Prose>,
       );
-      if (name === 'ShowMore') await settled();
+      if (name === 'ShowMore') await measured(within.container);
       const found = design(box(within.container));
       if (wanted.length !== found.length) faults.push(`${name}: a different number of elements`);
       faults.push(
@@ -555,4 +554,38 @@ test('a link to a file has lines, a label and a note, and a name of its own', as
   expect(screen.container.querySelector('code')?.textContent).toBe('src/old.ts:3');
   const all = screen.container.querySelector('[href="/b"] .nd-file-link-box');
   expect(all?.scrollWidth).toBeLessThanOrEqual((all?.clientWidth ?? 0) + 1);
+});
+
+test('a large text has larger letters, also with less space and in a second text', async () => {
+  const screen = await render(
+    <Prose size="large" compact>
+      <p>One</p>
+      <ui.Card>
+        <Prose size="large">
+          <p>Two</p>
+        </Prose>
+        <Prose size="large" quiet>
+          <p>Three</p>
+        </Prose>
+      </ui.Card>
+    </Prose>,
+  );
+  const sizes = [...screen.container.querySelectorAll('p')].map((text) => getComputedStyle(text).fontSize);
+  expect(sizes).toEqual(['15px', '15px', '14px']);
+});
+
+test('equal code gets a quiet mark, and other elements do not', async () => {
+  // The oldest browsers have no such marks.
+  if (!CSS.supports('selector(::highlight(a))')) return;
+  await render(
+    <Prose data-nd-same="">
+      <p>
+        Text <code>total</code>
+      </p>
+    </Prose>,
+  );
+  const [text, code] = [document.querySelector('p'), document.querySelector('p code')];
+  if (!text || !code) throw new Error('No text');
+  expect(getComputedStyle(code, '::highlight(nd-same)').backgroundColor).not.toBe('rgba(0, 0, 0, 0)');
+  expect(getComputedStyle(text, '::highlight(nd-same)').backgroundColor).toBe('rgba(0, 0, 0, 0)');
 });
