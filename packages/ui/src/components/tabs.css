@@ -121,6 +121,12 @@
     }
   }
 
+  .nd-tab > svg {
+    flex: none;
+    inline-size: 1rem;
+    block-size: 1rem;
+  }
+
   .nd-tab-label {
     min-inline-size: 0;
     padding-block-start: var(--nd-nudge);
