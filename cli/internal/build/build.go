@@ -12,6 +12,8 @@ import (
 	"github.com/RandomCodeSpace/nodaic/cli/internal/assets"
 	"github.com/RandomCodeSpace/nodaic/cli/internal/config"
 	"github.com/RandomCodeSpace/nodaic/cli/internal/examples"
+	"github.com/RandomCodeSpace/nodaic/cli/internal/highlight"
+	"github.com/RandomCodeSpace/nodaic/cli/internal/props"
 	"github.com/RandomCodeSpace/nodaic/cli/internal/script"
 	"github.com/RandomCodeSpace/nodaic/cli/internal/site"
 )
@@ -91,6 +93,8 @@ func parts(c *config.Config, files map[string][]byte) site.Parts {
 	}
 	var drawings sync.Map
 	return site.Parts{
+		Code:  highlight.Block,
+		Props: props.Tables(c.Nodaic.Components),
 		Diagram: func(text string) (string, error) {
 			value, _ := drawings.LoadOrStore(text, &drawing{})
 			d := value.(*drawing)
