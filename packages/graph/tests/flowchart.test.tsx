@@ -412,3 +412,18 @@ test('the server HTML of all kinds obeys a strict content policy', () => {
   const { html } = draw(`flowchart LR${shop}\n click home "https://example.org"`);
   expect(html).not.toMatch(/\sstyle=|<(?:style|script)\b|\son[a-z]+=/);
 });
+
+const names = (text: string): string[] =>
+  readFlowchart(`flowchart LR\n A["${text}"]`).nodes.map(({ label }) => label);
+
+test('no tag stays in a name, but a comparison does', () => {
+  const names = (text: string): string[] =>
+    readFlowchart(`flowchart LR\n A["${text}"]`).nodes.map(({ label }) => label);
+  expect(names('<scr<b>ipt>alert(1)</scr</b>ipt>')).toEqual(['alert(1)']);
+  expect(names('i<n')).toEqual(['i<n']);
+  expect(names('i < 10 and n > 3')).toEqual(['i < 10 and n > 3']);
+  const deep = '<a'.repeat(4000) + '>'.repeat(4000);
+  const start = performance.now();
+  expect(names(`x${deep}`)).toEqual(['x']);
+  expect(performance.now() - start).toBeLessThan(1000);
+});

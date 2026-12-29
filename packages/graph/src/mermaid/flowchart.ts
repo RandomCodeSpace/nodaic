@@ -73,11 +73,19 @@ function character(name: string): string | undefined {
   return code > 31 && code <= 0x10ffff ? String.fromCodePoint(code) : undefined;
 }
 
+/** A tag can be in a different tag: `<scr<b>ipt>`. A sign alone stays, for example in `i < 10`. */
+function withoutTags(text: string): string {
+  let [before, now] = ['', text];
+  while (now !== before) {
+    before = now;
+    now = before.replaceAll(/<\/?[a-z][^<>]*>/gi, '');
+  }
+  return now;
+}
+
 /** The text without the marks of HTML and Markdown. A `<br>` is a line break. */
 function plain(text: string, markdown: boolean): string {
-  const bare = text
-    .replaceAll(/<br\s*\/?>|\\n/gi, '\n')
-    .replaceAll(/<\/?[a-z][^<>]*>/gi, '')
+  const bare = withoutTags(text.replaceAll(/<br\s*\/?>|\\n/gi, '\n'))
     // An icon of Font Awesome. Its font is not there.
     .replaceAll(/\bfa[a-z]?:fa-[\w-]+\s*/g, '');
   return (
