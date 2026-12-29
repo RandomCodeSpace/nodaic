@@ -7,6 +7,7 @@ const texts = [
   'aria-labelledby',
   'children',
   'confirmLabel',
+  'foldLabel',
   'directionLabel',
   'errorText',
   'externalLabel',
