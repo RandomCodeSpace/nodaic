@@ -1,0 +1,104 @@
+@layer nodaic.parts {
+  .nd-field {
+    display: grid;
+    gap: 0.3125rem;
+    min-inline-size: 0;
+
+    & > p {
+      margin: 0;
+      font-size: var(--nd-text-s);
+    }
+  }
+
+  .nd-field-label {
+    justify-self: start;
+    color: var(--nd-dim);
+    font-size: var(--nd-text-s);
+  }
+
+  .nd-field-hint {
+    color: var(--nd-dim);
+  }
+
+  .nd-field-error {
+    color: var(--nd-danger-text);
+    font-weight: var(--nd-weight-medium);
+  }
+
+  .nd-input {
+    inline-size: 100%;
+    min-inline-size: 0;
+    min-block-size: var(--nd-field);
+    margin: 0;
+    padding: var(--nd-nudge) 0.625rem 0;
+    border: 1px solid transparent;
+    border-radius: var(--nd-radius-m);
+    background: var(--nd-well);
+    box-shadow: var(--nd-edge-field);
+    color: var(--nd-ink);
+    font: inherit;
+    line-height: 1.3;
+    text-overflow: ellipsis;
+
+    &::placeholder {
+      color: var(--nd-dim);
+      opacity: 1;
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--nd-focus);
+      outline-offset: -1px;
+      background: var(--nd-well-focus);
+    }
+
+    &:is([aria-invalid='true'], :user-invalid) {
+      box-shadow: inset 0 0 0 1.5px var(--nd-danger);
+    }
+
+    &:disabled {
+      box-shadow: none;
+      color: var(--nd-faint);
+    }
+
+    /* Safari on a phone zooms in on a field with a text below 16px. */
+    @media (pointer: coarse) {
+      font-size: max(1rem, var(--nd-text-m));
+    }
+
+    @media (forced-colors: active) {
+      border-color: ButtonBorder;
+    }
+  }
+
+  .nd-textarea {
+    display: block;
+    padding-block: calc(0.4375rem + var(--nd-nudge) / 2) 0.4375rem;
+    line-height: 1.45;
+    resize: vertical;
+    field-sizing: content;
+    min-block-size: calc(3lh + 1rem);
+  }
+
+  .nd-search {
+    position: relative;
+    display: block;
+    color: var(--nd-dim);
+
+    & > .nd-icon {
+      position: absolute;
+      inset-block: 0;
+      inset-inline-start: 0.625rem;
+      margin-block: auto;
+      pointer-events: none;
+    }
+
+    & > .nd-input {
+      min-block-size: var(--nd-control);
+      padding-inline-start: 2.125rem;
+    }
+
+    & > .nd-input::-webkit-search-cancel-button {
+      opacity: 0.7;
+    }
+  }
+}

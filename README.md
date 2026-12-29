@@ -1,0 +1,56 @@
+<h1>
+  <img src="site/public/icon.svg" width="40" height="40" alt="" align="top">
+  Nodaic
+</h1>
+
+A React design system with two looks. **Paper** is quiet: warm paper, soft shadows and one blue.
+**Transit** is a metro map: black, strong signal colors, and thick lines that carry the meaning. Each look
+has a light and a dark scheme.
+
+> [!NOTE]
+> Nodaic is new. It is not on npm yet, and names can still change.
+
+## Use it
+
+```tsx
+import '@nodaic/ui/styles.css';
+import '@nodaic/ui/paper.css';
+import '@nodaic/ui/paper-fonts.css';
+import { Button, Field, TextInput } from '@nodaic/ui';
+
+export function Rename() {
+  return (
+    <form>
+      <Field label="Name" hint="Other people see this name.">
+        <TextInput name="name" required />
+      </Field>
+      <Button type="submit" variant="primary">
+        Save
+      </Button>
+    </form>
+  );
+}
+```
+
+For Transit, load `transit.css` and `transit-fonts.css`, and write `<html data-nd-look="transit">`. Nodaic
+follows the scheme of the system. Set `data-nd-scheme` to `light` or `dark` to select one.
+
+## What you get
+
+- **Small.** All components together are 6.2 kB of JavaScript and 3.8 kB of CSS (brotli). You load only
+  the components that you import.
+- **Works with a strict content policy.** No inline styles, no inline scripts and no style elements, also
+  in HTML from a server. `style-src 'self'` is sufficient.
+- **Native where possible.** Form controls are elements of the browser, so forms, phones and screen readers
+  use them without more code. They work before the JavaScript starts.
+- **Can be read by everyone.** Each text has a contrast of 4.5:1 or more in each look and scheme. The tests
+  measure it, and they check each component with axe in Chromium, Firefox and WebKit.
+
+Nodaic needs React 19 and a browser from the last two years.
+
+## More
+
+- [Work on Nodaic](CONTRIBUTING.md)
+- [Report a security problem](SECURITY.md)
+- [MIT license](LICENSE). The fonts [Figtree](https://github.com/erikdkennedy/figtree) and
+  [Overpass](https://github.com/RedHatOfficial/Overpass) have the SIL Open Font License.

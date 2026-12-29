@@ -1,0 +1,89 @@
+@layer nodaic.parts {
+  .nd-table {
+    container-type: inline-size;
+    border-radius: var(--nd-radius-table);
+    background: var(--nd-raised);
+    box-shadow: var(--nd-edge-table);
+    overflow: hidden;
+
+    & > table {
+      inline-size: 100%;
+      border-collapse: collapse;
+      font-variant-numeric: tabular-nums;
+    }
+
+    & caption:not(.nd-hidden) {
+      padding: 0.75rem 0.875rem 0.375rem;
+      font-weight: var(--nd-weight-strong);
+      text-align: start;
+    }
+
+    & :is(th, td) {
+      block-size: var(--nd-row);
+      padding: calc(0.25rem + var(--nd-nudge) / 2) 0.875rem 0.25rem;
+      font-weight: inherit;
+      text-align: start;
+      overflow-wrap: anywhere;
+    }
+
+    & thead th {
+      block-size: 2rem;
+      color: var(--nd-dim);
+      font-size: var(--nd-text-xs);
+      font-weight: var(--nd-weight-head);
+      white-space: nowrap;
+    }
+
+    & tbody th {
+      font-weight: var(--nd-weight-row);
+    }
+
+    & tbody tr {
+      border-block-start: 1px solid var(--nd-line);
+    }
+
+    & tr[aria-current='true'] {
+      background: var(--nd-row-selected);
+    }
+
+    & [data-numeric] {
+      text-align: end;
+      white-space: nowrap;
+    }
+
+    & .nd-table-empty {
+      color: var(--nd-dim);
+      text-align: center;
+    }
+  }
+
+  @container (inline-size < 30rem) {
+    .nd-table [data-from='s'] {
+      display: none;
+    }
+  }
+
+  @container (inline-size < 42rem) {
+    .nd-table [data-from='m'] {
+      display: none;
+    }
+  }
+
+  @container (inline-size < 56rem) {
+    .nd-table [data-from='l'] {
+      display: none;
+    }
+  }
+
+  .nd-hidden {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    margin: -1px;
+    padding: 0;
+    border: 0;
+    clip-path: inset(50%);
+    overflow: hidden;
+    white-space: nowrap;
+  }
+}

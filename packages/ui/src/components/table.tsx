@@ -1,0 +1,86 @@
+import type { ComponentProps, ReactElement, ReactNode } from 'react';
+import { cx } from './cx.ts';
+
+export interface Column<Row> {
+  key: string;
+  header: ReactNode;
+  cell: (row: Row) => ReactNode;
+  /** Numbers go to the end of the line, with digits of one width. */
+  numeric?: boolean;
+  /** Hides the column when the table is narrower than this. A table never gets a horizontal scroll bar. */
+  from?: 's' | 'm' | 'l';
+}
+
+export interface TableProps<Row> extends Omit<ComponentProps<'table'>, 'children'> {
+  /** What the table shows. Set `showCaption` to make it visible. */
+  caption: ReactNode;
+  showCaption?: boolean;
+  /** The first column names the row. */
+  columns: readonly Column<Row>[];
+  rows: readonly Row[];
+  rowKey: (row: Row) => string;
+  /** The key of the row that the page shows in detail. */
+  current?: string;
+  /** What the table says when it has no rows. */
+  empty?: ReactNode;
+}
+
+export function Table<Row>({
+  caption,
+  showCaption = false,
+  columns,
+  rows,
+  rowKey,
+  current,
+  empty = 'Nothing to show.',
+  className,
+  ...rest
+}: TableProps<Row>): ReactElement {
+  return (
+    <div className={cx('nd-table', className)}>
+      <table {...rest}>
+        <caption className={showCaption ? undefined : 'nd-hidden'}>{caption}</caption>
+        <thead>
+          <tr>
+            {columns.map((column) => (
+              <th key={column.key} scope="col" {...cellData(column)}>
+                {column.header}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row) => {
+            const key = rowKey(row);
+            return (
+              <tr key={key} aria-current={key === current || undefined}>
+                {columns.map((column, index) =>
+                  index === 0 ? (
+                    <th key={column.key} scope="row" {...cellData(column)}>
+                      {column.cell(row)}
+                    </th>
+                  ) : (
+                    <td key={column.key} {...cellData(column)}>
+                      {column.cell(row)}
+                    </td>
+                  ),
+                )}
+              </tr>
+            );
+          })}
+          {rows.length === 0 ? (
+            <tr>
+              <td colSpan={columns.length} className="nd-table-empty">
+                {empty}
+              </td>
+            </tr>
+          ) : null}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function cellData<Row>({ numeric, from }: Column<Row>): { 'data-numeric'?: true; 'data-from'?: string } {
+  return { ...(numeric ? { 'data-numeric': true } : {}), ...(from ? { 'data-from': from } : {}) };
+}

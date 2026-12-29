@@ -1,0 +1,135 @@
+/* Transit: a metro map. Black, strong signal colors, and lines that carry the meaning. */
+@layer nodaic.look {
+  /*
+   * The bar is always black, so it uses the dark values. The tokens are set on it a second time,
+   * because a build tool can replace light-dark() with variables that resolve where the token is.
+   */
+  :where([data-nd-look='transit'] .nd-bar),
+  .nd-bar[data-nd-look='transit'] {
+    color-scheme: dark;
+  }
+
+  :where([data-nd-look='transit'] .nd-bar),
+  [data-nd-look='transit'] {
+    /* Surfaces */
+    --nd-canvas: light-dark(#ffffff, #15181a);
+    --nd-rail: light-dark(#eef0ee, #1e2225);
+    --nd-bar: #0b0d0e;
+    --nd-panel: light-dark(#eef0ee, #1e2225);
+    --nd-raised: light-dark(#ffffff, #1b1f22);
+    --nd-float: light-dark(#ffffff, #282d31);
+    --nd-well: light-dark(#ffffff, #101315);
+    --nd-well-focus: light-dark(#ffffff, #101315);
+
+    /* Text */
+    --nd-ink: light-dark(#15181a, #ffffff);
+    --nd-dim: light-dark(#565d60, #c5cbcd);
+    --nd-faint: light-dark(#80888b, #858d91);
+    --nd-link: light-dark(#0060a9, #66b5ee);
+    --nd-rail-title: var(--nd-ink);
+
+    /* Lines. `line-strong` marks the limit of a control, 3:1 or more. */
+    --nd-line: light-dark(#dfe3e0, #343a3e);
+    --nd-line-strong: light-dark(#7d8588, #7f888c);
+
+    /* Neutral fills */
+    --nd-fill: light-dark(#e3e7e4, #3a4043);
+    --nd-fill-hover: light-dark(#d5dad7, #474e52);
+    --nd-fill-press: light-dark(#c6cdc9, #555d61);
+    --nd-track: light-dark(#d3d8d5, #3f464a);
+
+    /* The main action: blue by day, signal yellow by night */
+    --nd-accent: light-dark(#0060a9, #4ba3e3);
+    --nd-accent-fill: light-dark(#0060a9, #f7b500);
+    --nd-accent-fill-hover: light-dark(#004f8c, #ffc62e);
+    --nd-accent-fill-press: light-dark(#003f70, #dca100);
+    --nd-on-accent: light-dark(#ffffff, #15181a);
+    --nd-focus: light-dark(#0060a9, #66b5ee);
+
+    /* What is selected */
+    --nd-selected: light-dark(#15181a, #ffffff);
+    --nd-on-selected: light-dark(#ffffff, #15181a);
+    --nd-on-selected-dim: light-dark(#c5cbcd, #565d60);
+    --nd-thumb: light-dark(#15181a, #ffffff);
+    --nd-on-thumb: light-dark(#ffffff, #15181a);
+    --nd-switch-on: light-dark(#15181a, #ffffff);
+    --nd-switch-off: light-dark(#7d8588, #7f888c);
+    --nd-switch-thumb: light-dark(#ffffff, #15181a);
+    --nd-on-check: light-dark(#ffffff, #15181a);
+    --nd-segmented: light-dark(#e3e7e4, #2c3236);
+    --nd-box-line: 2px;
+    --nd-box: light-dark(#ffffff, #101315);
+    --nd-highlight: light-dark(#e4eff8, #21394c);
+    --nd-row-selected: light-dark(#e4eff8, #1b3040);
+
+    /* Tones */
+    --nd-neutral: light-dark(#7d8588, #8b9396);
+    --nd-neutral-text: light-dark(#565d60, #c5cbcd);
+    --nd-neutral-wash: light-dark(#ffffff, #1b1f22);
+    --nd-neutral-tag: light-dark(#626a6d, #5d6569);
+    --nd-on-neutral-tag: light-dark(#ffffff, #ffffff);
+    --nd-info: light-dark(#0060a9, #4ba3e3);
+    --nd-info-text: light-dark(#0060a9, #66b5ee);
+    --nd-info-wash: light-dark(#ffffff, #1b1f22);
+    --nd-info-tag: light-dark(#0060a9, #4ba3e3);
+    --nd-on-info-tag: light-dark(#ffffff, #0b0d0e);
+    --nd-success: light-dark(#00794a, #1cb277);
+    --nd-success-text: light-dark(#00794a, #35c78c);
+    --nd-success-wash: light-dark(#ffffff, #1b1f22);
+    --nd-success-tag: light-dark(#00794a, #1cb277);
+    --nd-on-success-tag: light-dark(#ffffff, #0b0d0e);
+    --nd-warning: light-dark(#a86a00, #f7b500);
+    --nd-warning-text: light-dark(#7d4e00, #f7b500);
+    --nd-warning-wash: light-dark(#ffffff, #1b1f22);
+    --nd-warning-tag: light-dark(#f7b500, #f7b500);
+    --nd-on-warning-tag: light-dark(#15181a, #0b0d0e);
+    --nd-danger: light-dark(#cf2027, #ff6059);
+    --nd-danger-text: light-dark(#b0171e, #ff857f);
+    --nd-danger-wash: light-dark(#ffffff, #1b1f22);
+    --nd-danger-tag: light-dark(#cf2027, #ff6059);
+    --nd-on-danger-tag: light-dark(#ffffff, #0b0d0e);
+    --nd-danger-fill: light-dark(#cf2027, #ff6059);
+    --nd-danger-fill-hover: light-dark(#b0171e, #ff7a74);
+    --nd-on-danger: light-dark(#ffffff, #0b0d0e);
+
+    /* Form */
+    --nd-radius-xs: 0.25rem;
+    --nd-radius-s: 0.3125rem;
+    --nd-radius-m: 0.375rem;
+    --nd-radius-l: 0.5rem;
+    --nd-radius-xl: 0.5rem;
+    --nd-radius-tag: 0.3125rem;
+    --nd-radius-table: 0;
+
+    /* Edges and depth */
+    --nd-edge-control: 0 0 #0000;
+    --nd-edge-accent: 0 0 #0000;
+    --nd-edge-field: inset 0 0 0 1.5px var(--nd-line-strong);
+    --nd-edge-raised: 0 0 0 1.5px light-dark(#c3cac6, #41484c);
+    --nd-edge-float:
+      0 0 0 1.5px light-dark(#c3cac6, #4d555a), 0 10px 22px -6px light-dark(#00000047, #000000b3);
+    --nd-edge-thumb: 0 0 #0000;
+    --nd-note-line: 2px;
+    --nd-edge-tab: 0 0 #0000;
+    --nd-edge-table: inset 0 4px 0 light-dark(#15181a, #ffffff);
+
+    /* Type. Overpass sits high in its line box, so each control moves it down. */
+    --nd-font: 'Overpass Variable', 'Overpass', ui-sans-serif, system-ui, sans-serif;
+    --nd-text-m: 0.90625rem;
+    --nd-weight: 450;
+    --nd-weight-medium: 650;
+    --nd-weight-strong: 700;
+    --nd-weight-title: 800;
+    --nd-weight-tag: 700;
+    --nd-weight-head: 650;
+    --nd-weight-row: 700;
+    --nd-text-brand: 1.1875rem;
+    --nd-nudge: 0.2em;
+
+    /* The state dot is a station: a ring on the line */
+    --nd-dot: 0.875rem;
+    --nd-dot-ring: 0.25rem;
+    --nd-dot-fill: var(--nd-canvas);
+    --nd-bar-size: 0.625rem;
+  }
+}

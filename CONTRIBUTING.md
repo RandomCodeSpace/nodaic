@@ -1,0 +1,54 @@
+# Work on Nodaic
+
+You need [pnpm](https://pnpm.io). It downloads the correct Node version.
+
+```sh
+pnpm install
+pnpm dev        # the example application, with fast reload
+pnpm check      # format, lint, types and the tests without a browser
+pnpm test:browser   # the components in Chromium, Firefox and WebKit
+pnpm test:e2e   # the built pages, with the strict content policy and axe
+```
+
+## Folders
+
+| Folder | Content |
+| --- | --- |
+| `packages/ui` | Tokens, looks and components |
+| `examples/pipeline` | An application that uses all of it. The browser tests run on it |
+
+## Rules for a component
+
+**Use the element of the browser if it does the full job.** A checkbox, a radio button, a switch, a
+select, a progress bar and a drawer are native elements here. For menus, dialogs, popovers, tooltips,
+tabs and comboboxes, use [Base UI](https://base-ui.com).
+
+**Server HTML has no `style` attribute, no `<style>` element and no inline script.** A strict content
+policy blocks them. Put a value that changes in an SVG attribute, or set it with a `ref` after the page
+starts. The tests render each component on the server and fail if they find one.
+
+**A look is only values.** A component reads `--nd-*` variables and has the same CSS for each look. If
+two looks need a different form, add a token to each file in `src/looks`. Do not name a look in the CSS
+of a component.
+
+**A color has a meaning.** Use `data-tone` and the tone variables for a state. Never use a color as the
+only sign of a state.
+
+**Text sits in the middle of a control.** Add `var(--nd-nudge)` to the start padding of each line of
+text that is centred in a box.
+
+**CSS.** One class with the prefix `nd-` for each part, data attributes for variants, logical
+properties, all inside `@layer nodaic.parts`. `:hover` goes inside `@media (hover: hover)`. Focus is
+visible with `:focus-visible`. Sizes are in `rem`, and movement uses `--nd-fast` and `--nd-ease`.
+
+**API.** The component accepts all props of its element, and puts the class of the caller after its own.
+A value that the user changes has `value`, `defaultValue` and `onValueChange` (`onCheckedChange` for an
+on/off control). A control without a visible text needs a `label` prop. Explain a prop only if its name
+and type do not.
+
+**Text.** Use simple English and short sentences.
+
+## Commits
+
+Each commit has a signature and one line, for example `feat: add the menu`. The title of the pull
+request becomes the commit on `main`.

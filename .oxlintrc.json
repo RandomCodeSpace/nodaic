@@ -1,0 +1,57 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["typescript", "react", "jsx-a11y", "import", "promise", "unicorn", "oxc"],
+  "categories": { "correctness": "error", "suspicious": "error", "perf": "error" },
+  "options": { "typeAware": true, "denyWarnings": true, "reportUnusedDisableDirectives": "error" },
+  "env": { "builtin": true },
+  "ignorePatterns": ["**/dist/**"],
+  "rules": {
+    "eqeqeq": "error",
+    "no-console": "error",
+    "no-eval": "error",
+    "no-await-in-loop": "off",
+    "prefer-const": "error",
+    "typescript/no-explicit-any": "error",
+    "typescript/no-non-null-assertion": "error",
+    "typescript/consistent-type-imports": "error",
+    "react/react-in-jsx-scope": "off",
+    "react/jsx-key": "error",
+    "react/no-danger": "error",
+    "react/rules-of-hooks": "error",
+    "react/exhaustive-deps": "error",
+    "react/button-has-type": "error",
+    "react/forbid-elements": [
+      "error",
+      {
+        "forbid": [
+          { "element": "style", "message": "The content policy blocks style elements. Use the CSS files." }
+        ]
+      }
+    ],
+    "react/forbid-dom-props": [
+      "error",
+      {
+        "forbid": [
+          { "propName": "style", "message": "The content policy blocks style attributes in server HTML." }
+        ]
+      }
+    ],
+    "no-restricted-properties": [
+      "error",
+      { "property": "innerHTML", "message": "Markup from a string can run code. Make React elements." },
+      { "property": "outerHTML", "message": "Markup from a string can run code. Make React elements." },
+      {
+        "property": "insertAdjacentHTML",
+        "message": "Markup from a string can run code. Make React elements."
+      }
+    ],
+    "import/no-unassigned-import": "off",
+    "jsx-a11y/label-has-associated-control": ["error", { "assert": "either" }]
+  },
+  "overrides": [
+    {
+      "files": ["**/scripts/**", "**/tests/**", "*.config.ts", "packages/*/*.config.ts"],
+      "rules": { "no-console": "off" }
+    }
+  ]
+}

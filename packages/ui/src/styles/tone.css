@@ -1,0 +1,42 @@
+/* A tone is a meaning. A part with `data-tone` reads these five values. */
+@layer nodaic.parts {
+  [data-tone='neutral'] {
+    --nd-tone: var(--nd-neutral);
+    --nd-tone-text: var(--nd-neutral-text);
+    --nd-tone-wash: var(--nd-neutral-wash);
+    --nd-tone-tag: var(--nd-neutral-tag);
+    --nd-on-tone-tag: var(--nd-on-neutral-tag);
+  }
+
+  [data-tone='info'] {
+    --nd-tone: var(--nd-info);
+    --nd-tone-text: var(--nd-info-text);
+    --nd-tone-wash: var(--nd-info-wash);
+    --nd-tone-tag: var(--nd-info-tag);
+    --nd-on-tone-tag: var(--nd-on-info-tag);
+  }
+
+  [data-tone='success'] {
+    --nd-tone: var(--nd-success);
+    --nd-tone-text: var(--nd-success-text);
+    --nd-tone-wash: var(--nd-success-wash);
+    --nd-tone-tag: var(--nd-success-tag);
+    --nd-on-tone-tag: var(--nd-on-success-tag);
+  }
+
+  [data-tone='warning'] {
+    --nd-tone: var(--nd-warning);
+    --nd-tone-text: var(--nd-warning-text);
+    --nd-tone-wash: var(--nd-warning-wash);
+    --nd-tone-tag: var(--nd-warning-tag);
+    --nd-on-tone-tag: var(--nd-on-warning-tag);
+  }
+
+  [data-tone='danger'] {
+    --nd-tone: var(--nd-danger);
+    --nd-tone-text: var(--nd-danger-text);
+    --nd-tone-wash: var(--nd-danger-wash);
+    --nd-tone-tag: var(--nd-danger-tag);
+    --nd-on-tone-tag: var(--nd-on-danger-tag);
+  }
+}
