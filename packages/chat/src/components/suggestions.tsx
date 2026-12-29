@@ -1,27 +1,27 @@
 'use client';
 
 import { cx, withRef } from '@nodaic/ui/internal';
-import { usePortalContainer } from '@nodaic/ui';
+import { ChoicePopup, type Choice, type NativeProps } from '@nodaic/ui';
 import {
-  useEffect,
-  useId,
-  useLayoutEffect,
   useRef,
   useState,
-  type FocusEvent,
   type ForwardedRef,
   type KeyboardEvent,
   type ReactElement,
+  type ReactNode,
   type SyntheticEvent,
 } from 'react';
-import { createPortal } from 'react-dom';
-import type { NativeProps } from '@nodaic/ui';
+import { insertText } from './insert-text.ts';
 
 export interface SuggestionOption<Value extends string = string> {
   value: Value;
   label: string;
-  /** A short text at the end of the line. */
+  /** A short text beside the name. */
   detail?: string;
+  /** A mark before the name, for example an icon. */
+  mark?: ReactNode;
+  /** The title of the group. */
+  group?: string;
   /** What replaces the typed word. Without it, the character and the value, for example `@ada`. */
   text?: string;
 }
@@ -32,10 +32,12 @@ export interface SuggestionTrigger<Value extends string = string, Char extends s
   /** The name of the list. */
   label: string;
   options: readonly SuggestionOption<Value>[];
+  /** The application looks for options. The list opens also without one. */
+  loading?: boolean;
 }
 
 /** The value and its character. If the character is `/`, the value is one of the options of `/`. */
-type Choice<Trigger extends SuggestionTrigger> = Trigger extends SuggestionTrigger
+type Taken<Trigger extends SuggestionTrigger> = Trigger extends SuggestionTrigger
   ? [value: Trigger['options'][number]['value'], char: Trigger['char']]
   : never;
 
@@ -46,7 +48,7 @@ export interface SuggestionsProps<Trigger extends SuggestionTrigger = Suggestion
   /** @shown readonly SuggestionTrigger[] */
   triggers: readonly Trigger[];
   /** @shown (value: string, char: string) => void */
-  onSelect?: (...choice: Choice<Trigger>) => void;
+  onSelect?: (...choice: Taken<Trigger>) => void;
   /**
    * The word after the character, or null when the list closes. Use it to load options.
    * @shown (query: string | null, char: string) => void
@@ -90,8 +92,8 @@ const copied = [
   'word-break',
 ];
 
-/** Where the character `at` is in the window. The browser has no function for a text area. */
-function place(area: HTMLTextAreaElement, at: number): { x: number; top: number; bottom: number } {
+/** Where the character `at` is, from the corner of the text area. The browser has no function for it. */
+function place(area: HTMLTextAreaElement, at: number): DOMRect {
   const style = getComputedStyle(area);
   const copy = document.createElement('div');
   for (const name of copied) copy.style.setProperty(name, style.getPropertyValue(name));
@@ -101,19 +103,32 @@ function place(area: HTMLTextAreaElement, at: number): { x: number; top: number;
   copy.style.setProperty('inset', '0 auto auto 0');
   copy.textContent = area.value.slice(0, at);
   const mark = document.createElement('span');
-  mark.textContent = area.value.slice(at) || '.';
+  // The rest of the word decides where the line breaks.
+  mark.textContent = /^\S*/.exec(area.value.slice(at))?.[0] || '.';
   copy.append(mark);
   document.body.append(copy);
-  const box = area.getBoundingClientRect();
   const line = mark.getClientRects()[0] ?? mark.getBoundingClientRect();
-  const rtl = style.direction === 'rtl';
-  const result = {
-    x: box.left + (rtl ? line.right : line.left) - area.scrollLeft,
-    top: box.top + line.top - area.scrollTop,
-    bottom: box.top + line.bottom - area.scrollTop,
-  };
   copy.remove();
-  return result;
+  return new DOMRect(style.direction === 'rtl' ? line.right : line.left, line.top, 0, line.height);
+}
+
+/** The place of a character in the window, also after the page scrolled. A long text is not measured again for it. */
+function anchorAt(area: HTMLTextAreaElement, at: number): { getBoundingClientRect: () => DOMRect } {
+  let width = -1;
+  let here = new DOMRect();
+  return {
+    getBoundingClientRect: () => {
+      const box = area.getBoundingClientRect();
+      if (box.width !== width) here = place(area, at);
+      width = box.width;
+      return new DOMRect(
+        box.left + here.x - area.scrollLeft,
+        box.top + here.y - area.scrollTop,
+        0,
+        here.height,
+      );
+    },
+  };
 }
 
 function read(area: HTMLTextAreaElement, chars: readonly string[]): Open | null {
@@ -138,11 +153,9 @@ export const Suggestions = withRef(function Suggestions<const Trigger extends Su
   { triggers, onSelect, onQueryChange, className, children, ...rest }: SuggestionsProps<Trigger>,
   ref: ForwardedRef<HTMLDivElement>,
 ): ReactElement {
-  const id = useId();
-  const container = usePortalContainer();
   const area = useRef<HTMLTextAreaElement | null>(null);
+  const anchor = useRef<{ getBoundingClientRect: () => DOMRect } | null>(null);
   const [open, setOpen] = useState<Open | null>(null);
-  const [active, setActive] = useState(0);
 
   const trigger = open ? triggers.find((item) => item.char === open.char) : undefined;
   const query = open?.query.toLowerCase() ?? '';
@@ -150,29 +163,13 @@ export const Suggestions = withRef(function Suggestions<const Trigger extends Su
     trigger?.options.filter(
       (option) => option.label.toLowerCase().includes(query) || option.value.toLowerCase().includes(query),
     ) ?? [];
-  const index = Math.min(active, options.length - 1);
-  const shown = open !== null && options.length > 0;
-
-  // The text area is not a part of this component, so it gets its attributes here.
-  useEffect(() => {
-    const element = area.current;
-    if (!element || !shown) return undefined;
-    element.setAttribute('aria-autocomplete', 'list');
-    element.setAttribute('aria-controls', id);
-    element.setAttribute('aria-activedescendant', `${id}-${String(index)}`);
-    return () => {
-      element.removeAttribute('aria-autocomplete');
-      element.removeAttribute('aria-controls');
-      element.removeAttribute('aria-activedescendant');
-    };
-  }, [id, index, shown]);
 
   const update = (next: Open | null): void => {
     if (next?.query !== open?.query || next?.char !== open?.char) {
-      setActive(0);
       const char = next?.char ?? open?.char;
       if (char !== undefined) onQueryChange?.(next?.query ?? null, char);
     }
+    if (area.current && next && next.at !== open?.at) anchor.current = anchorAt(area.current, next.at);
     setOpen(next);
   };
 
@@ -187,39 +184,20 @@ export const Suggestions = withRef(function Suggestions<const Trigger extends Su
     );
   };
 
-  const select = (option: SuggestionOption): void => {
+  const select = (value: string): void => {
     const element = area.current;
-    if (!element || !open) return;
+    const option = options.find((item) => item.value === value);
+    if (!element || !open || !option) return;
     const text = option.text ?? `${open.char}${option.value}`;
-    element.setRangeText(text === '' ? '' : `${text} `, open.at, element.selectionStart, 'end');
-    // React reads the new text from this event, as after a key.
-    element.dispatchEvent(new Event('input', { bubbles: true }));
+    insertText(element, text === '' ? '' : `${text} `, open.at, element.selectionStart);
     update(null);
     // The option comes from the list of this character.
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion
-    onSelect?.(...([option.value, open.char] as Choice<Trigger>));
-  };
-
-  const key = (event: KeyboardEvent): void => {
-    // An input method uses the same keys for its own list.
-    if (!shown || event.nativeEvent.isComposing || event.keyCode === 229) return;
-    const option = options[index];
-    if (event.key === 'ArrowDown') setActive((index + 1) % options.length);
-    else if (event.key === 'ArrowUp') setActive((index + options.length - 1) % options.length);
-    else if ((event.key === 'Enter' || event.key === 'Tab') && option && !event.shiftKey) select(option);
-    else if (event.key === 'Escape') update(null);
-    else return;
-    // The composer must not send the message, and the caret must not move.
-    event.preventDefault();
-    event.stopPropagation();
+    onSelect?.(...([option.value, open.char] as Taken<Trigger>));
   };
 
   const moved = (event: KeyboardEvent): void => {
     if (['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) look(event);
-  };
-
-  const blur = (event: FocusEvent): void => {
-    if (event.target === area.current) update(null);
   };
 
   return (
@@ -231,111 +209,29 @@ export const Suggestions = withRef(function Suggestions<const Trigger extends Su
       onInput={look}
       onClick={look}
       onKeyUp={moved}
-      onKeyDownCapture={key}
-      onBlur={blur}
     >
       {children}
-      {shown && trigger && area.current
-        ? createPortal(
-            <List
-              id={id}
-              label={trigger.label}
-              options={options}
-              active={index}
-              area={area.current}
-              at={open.at}
-              onActive={setActive}
-              onSelect={select}
-            />,
-            container ?? document.body,
-          )
-        : null}
+      {trigger && (options.length > 0 || trigger.loading) ? (
+        <ChoicePopup
+          field={area}
+          anchor={anchor}
+          open
+          side="top"
+          label={trigger.label}
+          options={options.map(({ value, label, detail, mark, group }): Choice => ({
+            value,
+            label,
+            detail,
+            mark,
+            group,
+          }))}
+          loading={trigger.loading ?? false}
+          onTake={select}
+          onClose={() => {
+            update(null);
+          }}
+        />
+      ) : null}
     </div>
   );
 });
-
-interface ListProps {
-  id: string;
-  label: string;
-  options: readonly SuggestionOption[];
-  active: number;
-  area: HTMLTextAreaElement;
-  at: number;
-  onActive: (index: number) => void;
-  onSelect: (option: SuggestionOption) => void;
-}
-
-// The list is a component of its own, because the server must not see its layout effect.
-function List({ id, label, options, active, area, at, onActive, onSelect }: ListProps): ReactElement {
-  const list = useRef<HTMLDivElement>(null);
-  const pointer = useRef('');
-
-  // The position is set through the style object. A content policy permits that, but no attribute.
-  useLayoutEffect(() => {
-    const element = list.current;
-    if (!element) return undefined;
-    const move = (): void => {
-      const { x, top, bottom } = place(area, at);
-      const { width, height } = element.getBoundingClientRect();
-      const rtl = getComputedStyle(area).direction === 'rtl';
-      const left = Math.max(8, Math.min(rtl ? x - width : x, window.innerWidth - width - 8));
-      // Above the word, because a composer is at the bottom. Below it if there is no room.
-      const above = top - height - 6;
-      element.style.left = `${String(left)}px`;
-      element.style.top = `${String(above >= 8 ? above : bottom + 6)}px`;
-    };
-    move();
-    // The size of the list changes with its options.
-    const observer = new ResizeObserver(move);
-    observer.observe(element);
-    window.addEventListener('resize', move);
-    return () => {
-      observer.disconnect();
-      window.removeEventListener('resize', move);
-    };
-  }, [area, at]);
-
-  useEffect(() => {
-    list.current?.children[active]?.scrollIntoView({ block: 'nearest' });
-  }, [active]);
-
-  return (
-    <div
-      ref={list}
-      id={id}
-      className="nd-suggestions-list"
-      // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a select cannot stay open below a text area that has the focus
-      role="listbox"
-      aria-label={label}
-      // The focus stays in the text area, also after a press on the scroll bar.
-      onPointerDown={(event) => {
-        event.preventDefault();
-      }}
-    >
-      {options.map((option, index) => (
-        // oxlint-disable-next-line jsx-a11y/click-events-have-key-events -- the keys are in the text area, which keeps the focus
-        <div
-          key={option.value}
-          id={`${id}-${String(index)}`}
-          className="nd-suggestion"
-          // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- an option element needs a select
-          role="option"
-          tabIndex={-1}
-          aria-selected={index === active}
-          onPointerMove={(event) => {
-            // A list that opens below a pointer at rest gets this event too. Only a real move selects.
-            const where = `${String(event.clientX)} ${String(event.clientY)}`;
-            if (pointer.current !== '' && pointer.current !== where && index !== active) onActive(index);
-            pointer.current = where;
-          }}
-          onClick={() => {
-            onSelect(option);
-          }}
-        >
-          <span className="nd-suggestion-label">{option.label}</span>
-          {option.detail ? <span className="nd-suggestion-detail">{option.detail}</span> : null}
-        </div>
-      ))}
-    </div>
-  );
-}

@@ -9,5 +9,6 @@ export { useFieldControl } from './components/field.tsx';
 export { icon } from './components/icon.tsx';
 export { toneOrNone } from './components/tone.ts';
 export { useJoinedRef } from './components/use-joined-ref.ts';
+export { useScrollStop } from './components/use-scroll-stop.ts';
 export { useStarted } from './components/use-started.ts';
 export { withRef } from './components/with-ref.ts';

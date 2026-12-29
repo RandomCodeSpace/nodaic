@@ -1,6 +1,6 @@
 // The compiler checks this file with `pnpm types`. Nothing runs here. Each rule has a correct and a wrong use.
 /* oxlint-disable react/jsx-key -- the arrays only hold the examples */
-import type { ReactElement } from 'react';
+import type { ReactElement, RefObject } from 'react';
 import {
   Composer,
   ConversationList,
@@ -31,6 +31,7 @@ const triggers = [
 declare const server: { items: ConversationItem[]; current: string; triggers: SuggestionTrigger[] };
 declare const running: boolean;
 declare const words: string;
+declare const area: RefObject<HTMLTextAreaElement | null>;
 declare const state: MessageState | undefined;
 
 export const correct: ReactElement[] = [
@@ -38,6 +39,21 @@ export const correct: ReactElement[] = [
   <Composer onSend={nothing} value="a" onValueChange={nothing} />,
   <Composer onSend={nothing} defaultValue="a" onFiles={nothing} accept="image/*" />,
   <Composer onSend={nothing} running={running} onStop={nothing} />,
+  <Composer onSend={nothing} running onStop={nothing} sendWhileRunning sendLabel="Answer" busy />,
+  <Composer
+    onSend={(text) => text.length}
+    sendOptions={[{ label: 'Later', onSend: (text) => text.length }]}
+  />,
+  <Composer onSend={nothing} canSend={running} reason="A file still loads." />,
+  <Composer onSend={nothing} disabled reason="Read only" hide="text" above="A question" />,
+  <Composer onSend={nothing} onFiles={nothing} filesOff="Only text" />,
+  <Composer
+    onSend={nothing}
+    ghostText={words}
+    marks={(text) => [{ from: 0, to: text.length, tone: 'info' }]}
+    textArea={{ id: 'a', readOnly: true, 'aria-describedby': 'b', onKeyDown: nothing, ref: area }}
+    tools={[{ id: 'a', button: 'A', item: 'A' }]}
+  />,
   <ConversationList items={items} current="a" onSelect={(id) => id === 'b'} />,
   <ConversationList
     items={items}
@@ -82,6 +98,22 @@ export const wrong: ReactElement[] = [
   <Composer onSend={nothing} running />,
   // @ts-expect-error -- there is no button for files
   <Composer onSend={nothing} accept="image/*" />,
+  // @ts-expect-error -- there is no button for files, so nothing is off
+  <Composer onSend={nothing} filesOff="Only text" />,
+  // @ts-expect-error -- a reason needs something that is off
+  <Composer onSend={nothing} reason="A file still loads." />,
+  // @ts-expect-error -- a way to send must send
+  <Composer onSend={nothing} sendOptions={[{ label: 'Later' }]} />,
+  // @ts-expect-error -- the composer has the text
+  <Composer onSend={nothing} textArea={{ value: 'a' }} />,
+  // @ts-expect-error -- `label` is the name
+  <Composer onSend={nothing} textArea={{ 'aria-label': 'a' }} />,
+  // @ts-expect-error -- a tool without a place in the menu goes away in a narrow window
+  <Composer onSend={nothing} tools={[{ id: 'a', button: 'A' }]} />,
+  // @ts-expect-error -- this part does not exist
+  <Composer onSend={nothing} hide="files" />,
+  // @ts-expect-error -- this tone does not exist
+  <Composer onSend={nothing} marks={() => [{ from: 0, to: 1, tone: 'red' }]} />,
   // @ts-expect-error -- this conversation is not in the list
   <ConversationList items={items} current="c" onSelect={nothing} />,
   // @ts-expect-error -- `a` has no address, so nothing opens it
