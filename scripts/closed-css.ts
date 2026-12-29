@@ -7,7 +7,7 @@ import postcss, { type Container, type Plugin } from 'postcss';
  * The design. An application can still set all other properties with `className`: the place, the size, the margin and
  * the order in a row or a grid.
  */
-const design =
+export const design =
   /^(?:-webkit-|-moz-)?(?:color|color-scheme|background(?:-.+)?|border(?!-spacing).*|box-shadow|outline(?:-.+)?|font(?:-.+)?|line-height|letter-spacing|word-spacing|text-(?!align|overflow|wrap|size-adjust).+|fill(?:-.+)?|stroke(?:-(?!dashoffset).+)?|padding(?:-.+)?|appearance|accent-color|caret-color|list-style(?:-.+)?|backdrop-filter|cursor|user-select)$/;
 
 /** With `!important`, an earlier layer is stronger. `prose` is the closed part of `text`. */

@@ -92,5 +92,25 @@
     &[data-gap='xl'] {
       gap: 2rem;
     }
+
+    &[data-padding='xs'] {
+      padding: 0.25rem;
+    }
+
+    &[data-padding='s'] {
+      padding: 0.5rem;
+    }
+
+    &[data-padding='m'] {
+      padding: 0.75rem;
+    }
+
+    &[data-padding='l'] {
+      padding: 1.25rem;
+    }
+
+    &[data-padding='xl'] {
+      padding: 2rem;
+    }
   }
 }

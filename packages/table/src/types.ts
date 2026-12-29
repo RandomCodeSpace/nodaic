@@ -54,7 +54,7 @@ interface FilterValues {
   date: Bounds<FilterDay>;
 }
 
-export type FilterValue = FilterValues[keyof FilterValues];
+export type FilterValue = string | readonly CellValue[] | Bounds<number> | Bounds<FilterDay>;
 
 export interface ColumnFilter<Key extends string = string, Value extends FilterValue = FilterValue> {
   key: Key;

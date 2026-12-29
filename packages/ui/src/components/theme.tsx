@@ -35,7 +35,7 @@ export function usePortalContainer(): HTMLElement | undefined {
 }
 
 /** The look of the nearest `Theme`. It is undefined if only the `html` element has a look. */
-export function useLook(): string | undefined {
+export function useLook(): Look | undefined {
   return useContext(ThemeContext)?.look;
 }
 

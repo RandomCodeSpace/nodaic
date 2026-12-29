@@ -22,7 +22,7 @@
     align-items: center;
     inline-size: 100%;
     block-size: var(--nd-row);
-    padding-inline-end: 0.5rem;
+    padding-inline: var(--nd-indent, 0) 0.5rem;
     border-radius: var(--nd-radius-m);
     cursor: pointer;
     user-select: none;
