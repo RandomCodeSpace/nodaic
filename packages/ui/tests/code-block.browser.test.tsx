@@ -179,10 +179,14 @@ test('a soft edge shows that there is more', async () => {
   const lines = Array.from({ length: 60 }, (_, at) => `line ${String(at)}`).join('\n');
   const screen = await render(<CodeBlock height="small" code={lines} />);
   if (!CSS.supports('animation-timeline: scroll()')) return;
-  const edge = (name: string): string => getComputedStyle(box()).getPropertyValue(`--nd-code-${name}`);
-  await expect.poll(() => [edge('start'), edge('end')]).toEqual(['0px', '24px']);
+  const edge = (name: string): number =>
+    Number.parseFloat(getComputedStyle(box()).getPropertyValue(`--nd-fade-${name}`));
+  await expect.poll(() => edge('end')).toBeGreaterThan(24);
+  expect(edge('start')).toBe(0);
   box().scrollTop = box().scrollHeight;
-  await expect.poll(() => [edge('start'), edge('end')]).toEqual(['24px', '0px']);
+  await expect.poll(() => edge('end')).toBe(0);
+  expect(edge('start')).toBeGreaterThan(24);
+  // A browser can keep the last value when the text becomes short.
   await screen.rerender(<CodeBlock height="small" code="one line" />);
-  await expect.poll(() => [edge('start'), edge('end')]).toEqual(['0px', '0px']);
+  await expect.poll(() => [edge('start'), edge('end')]).toEqual([0, 0]);
 });

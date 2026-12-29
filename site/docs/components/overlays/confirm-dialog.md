@@ -25,7 +25,8 @@ code opens it with `open`. On a phone, or if the user cannot see the control, th
 
 [A question beside its button](../../../examples/confirm-dialog/beside.tsx)
 
-`extraAction` is one more answer, as a quiet button at the start of the row. It also closes the dialog.
+`extraAction` is one more answer, as a quiet button at the start of the row, with an `icon` if you want. It also closes
+the dialog.
 
 ## Ask for more
 
@@ -35,7 +36,8 @@ code opens it with `open`. On a phone, or if the user cannot see the control, th
 
 ## Start safely
 
-The focus always starts on the button that cancels. Set its text with `cancelLabel`. In the middle of the window, a press
+The focus starts on the button that cancels. Set its text with `cancelLabel`. For an action that is safe, such as a
+restart, `initialFocus="confirm"` puts the focus on the action. With `variant="danger"`, this is not possible. In the middle of the window, a press
 outside does nothing. Beside its control, a press outside cancels the question.
 To know which answer the user gave, or to move the focus, see [Open and close](open-and-close.md).
 

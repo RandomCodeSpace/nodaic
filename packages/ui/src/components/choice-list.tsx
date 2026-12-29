@@ -15,7 +15,9 @@ interface FromField<Value extends string> {
   onClear?: (() => void) | undefined;
   /** Alt and a digit take one of the first nine rows. */
   numbered?: boolean;
-  /** The row that is highlighted before the user moves. Without it, this is the first row. */
+  /**
+   * The row that is highlighted and in view before the user moves or writes. Without it, this is the first row.
+   */
   start?: Value | undefined;
   /** The present choice. It has a check mark. */
   current?: Value | undefined;

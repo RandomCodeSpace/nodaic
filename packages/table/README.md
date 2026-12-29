@@ -2,6 +2,9 @@
 
 A data table for 50,000 rows, with sort, filters, selection, details and CSV export.
 
+`AnswerTable` from `@nodaic/table/answer` is a small table for a long text, for example for the answer of an assistant. It
+looks the same as a plain table, and sorts, filters and groups its rows. Its styles are in `@nodaic/table/answer.css`.
+
 ```sh
 npm install @nodaic/ui@nightly @nodaic/table@nightly
 ```

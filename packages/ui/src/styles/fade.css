@@ -1,0 +1,34 @@
+/*
+ * The soft edge of a box that scrolls: `animation: nd-fade-start 1ms linear both, nd-fade-end 1ms linear both` with the
+ * range `0 calc(100% + 1px), 0 100%`. The browser moves both lengths with the scroll position, without a script. A mask
+ * uses `min(1.5rem, var(--nd-fade-start))`.
+ *
+ * An animation at its end keeps its last value when the content becomes short, and then the edge of a short text would
+ * stay soft. So the first one never comes to its end, and the second one ends with zero.
+ */
+@layer nodaic.base {
+  @keyframes nd-fade-start {
+    to {
+      --nd-fade-start: 100rem;
+    }
+  }
+
+  @keyframes nd-fade-end {
+    from {
+      --nd-fade-end: 100rem;
+    }
+  }
+}
+
+/* A length can move only if the browser knows that it is one. */
+@property --nd-fade-start {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --nd-fade-end {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}

@@ -15,7 +15,7 @@ The larger parts have a package of their own. Install only what you use.
 | Package | Content |
 | --- | --- |
 | `@nodaic/graph` | [Diagrams](mermaid.md) from a text, a [graph](graph.md) that a person can change, and [charts](charts.md) |
-| `@nodaic/table` | [A table](table/data-table.md) for many rows |
+| `@nodaic/table` | [A table](table/data-table.md) for many rows, and [one for a long text](table/answer-table.md) |
 | `@nodaic/dates` | [Fields for a date and a time](dates/overview.md) |
 | `@nodaic/chat` | [A conversation](chat/overview.md) with an assistant |
 | `@nodaic/cli` | [Documentation from Markdown](docs-as-code.md), and answers for [coding agents](agents.md) |

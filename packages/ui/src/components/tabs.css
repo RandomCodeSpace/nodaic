@@ -168,4 +168,13 @@
       }
     }
   }
+
+  /* In a window, a soft edge says that there is more below. At the top, the line of the tabs is the edge. */
+  @supports (animation-timeline: scroll()) {
+    .nd-modal .nd-tabs[data-fill] > .nd-tab-panel:not(:focus-visible) {
+      mask-image: linear-gradient(to top, transparent, #000 min(1.5rem, var(--nd-fade-end)));
+      animation: nd-fade-end 1ms linear both;
+      animation-timeline: scroll(self block);
+    }
+  }
 }

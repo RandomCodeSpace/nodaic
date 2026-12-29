@@ -33,6 +33,7 @@ import {
   type SortedColumn,
 } from './types.ts';
 import { useEvent, useValue } from './use-value.ts';
+import { extentOf } from './values.ts';
 import { useWidths } from './use-widths.ts';
 
 /** How many rows of a long list are in the HTML of the server. */
@@ -62,6 +63,12 @@ export type DataTableProps<
   rowKey: (Keys<Columns> & RowKey<NoInfer<Row>>) | ((row: NoInfer<Row>) => string);
   /** The first column names the row. Keep the same array between renders, and the same `rows` too. */
   columns: Columns;
+
+  /**
+   * Makes the first cell of each row a button that gives the key of its row. A press on the `current` row gives
+   * `null`. Then `cell` of the first column must not have a link or a button.
+   */
+  onCurrentChange?: (key: string | null) => void;
 
   /**
    * The number of rows on the server that pass the search and the filters. Set it if `rows` is only one
@@ -148,6 +155,7 @@ const TableView = withRef(function DataTable<Row>(
     rows,
     rowKey,
     current,
+    onCurrentChange,
     empty,
     total,
     searchable = false,
@@ -300,6 +308,17 @@ const TableView = withRef(function DataTable<Row>(
     if (!next.delete(key)) next.add(key);
     setOpen(next);
   });
+  const onCurrent = useEvent((key: string) => onCurrentChange?.(key === current ? null : key));
+  const canPress = onCurrentChange !== undefined;
+  const bars = useMemo(
+    () =>
+      new Map(
+        columns
+          .filter((column) => column.show === 'bar')
+          .map((column) => [column.key, extentOf(rows.map((row) => column.value?.(row)))]),
+      ),
+    [columns, rows],
+  );
   const onMenu = useEvent((next: OpenMenu) => {
     setMenu(next);
     setMenuOpen(true);
@@ -316,11 +335,29 @@ const TableView = withRef(function DataTable<Row>(
       away,
       actions,
       text,
+      bars,
+      onCurrent: canPress ? onCurrent : undefined,
       onSelect,
       onOpen,
       onMenu,
     }),
-    [shown, selectable, openable, detail, folded, fold, away, actions, text, onSelect, onOpen, onMenu],
+    [
+      shown,
+      selectable,
+      openable,
+      detail,
+      folded,
+      fold,
+      away,
+      actions,
+      text,
+      bars,
+      canPress,
+      onCurrent,
+      onSelect,
+      onOpen,
+      onMenu,
+    ],
   );
 
   const renderRow = (row: ModelRow<Row>, index: number, place?: Place): ReactElement => (

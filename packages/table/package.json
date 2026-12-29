@@ -18,7 +18,11 @@
   ],
   "exports": {
     ".": "./src/index.ts",
-    "./styles.css": "./src/styles.css"
+    "./answer": "./src/answer/index.ts",
+    "./cells": "./src/cells.ts",
+    "./styles.css": "./src/styles.css",
+    "./answer.css": "./src/answer/answer.css",
+    "./cells.css": "./src/cells.css"
   },
   "publishConfig": {
     "exports": {
@@ -26,11 +30,21 @@
         "types": "./dist/index.d.ts",
         "default": "./dist/index.js"
       },
-      "./styles.css": "./dist/styles.css"
+      "./answer": {
+        "types": "./dist/answer/index.d.ts",
+        "default": "./dist/answer/index.js"
+      },
+      "./cells": {
+        "types": "./dist/cells.d.ts",
+        "default": "./dist/cells.js"
+      },
+      "./styles.css": "./dist/styles.css",
+      "./answer.css": "./dist/answer.css",
+      "./cells.css": "./dist/cells.css"
     }
   },
   "scripts": {
-    "build": "rm -rf dist && tsc -p tsconfig.build.json && node ../../scripts/optional-types.ts && node ../../scripts/build-css.ts"
+    "build": "rm -rf dist && tsc -p tsconfig.build.json && node ../../scripts/optional-types.ts && node scripts/build-css.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.10.0",

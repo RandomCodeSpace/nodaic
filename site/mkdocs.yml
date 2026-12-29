@@ -28,4 +28,5 @@ extra:
       '@nodaic/chat': ../packages/chat/dist/styles.css
       '@nodaic/dates': ../packages/dates/dist/styles.css
       '@nodaic/table': ../packages/table/dist/styles.css
+      '@nodaic/table/answer': ../packages/table/dist/answer.css
       '@nodaic/graph': ../packages/graph/dist/styles.css

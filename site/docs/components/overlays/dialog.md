@@ -19,7 +19,18 @@ width.
 
 [A list of changes](../../../examples/dialog/long.tsx)
 
+## Keep a part above the text
+
+What you give as `before` stays while the text below it scrolls, for example a search field above a list. A
+[Reader](reader.md) and a [Drawer](drawer.md) have it too.
+
+[A list with a search field](../../../examples/dialog/find.tsx)
+
 ## Show a picture
+
+With the size `content`, the dialog is as wide as its picture. A picture that is larger than the window gets smaller.
+
+[A picture with a size of its own](../../../examples/dialog/small-picture.tsx)
 
 With the size `full`, the dialog takes almost the complete window. Without a `title`, give it an `aria-label`. Then the
 picture has all the room.

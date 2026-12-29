@@ -41,6 +41,7 @@ export default defineConfig({
           setupFiles: ['packages/ui/tests/focus.ts'],
           // The computers of CI are slow, and axe runs more than one time in some tests.
           testTimeout: process.env['CI'] ? 20_000 : 5000,
+          expect: { poll: { timeout: process.env['CI'] ? 5000 : 1000 } },
           include: ['packages/*/tests/**/*.browser.test.tsx'],
           browser: {
             enabled: true,

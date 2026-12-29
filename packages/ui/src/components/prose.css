@@ -247,8 +247,8 @@
       mask-image: linear-gradient(
         to right,
         transparent,
-        #000 var(--nd-fade-start),
-        #000 calc(100% - var(--nd-fade-end)),
+        #000 min(1.5rem, var(--nd-fade-start)),
+        #000 calc(100% - min(1.5rem, var(--nd-fade-end))),
         transparent
       );
       animation:
@@ -256,8 +256,8 @@
         nd-fade-end 1ms linear both;
       animation-timeline: scroll(self inline);
       animation-range:
-        0 1.5rem,
-        calc(100% - 1.5rem) 100%;
+        0 calc(100% + 1px),
+        0 100%;
     }
 
     [dir='rtl'] .nd-prose-table,
@@ -265,24 +265,91 @@
       mask-image: linear-gradient(
         to left,
         transparent,
-        #000 var(--nd-fade-start),
-        #000 calc(100% - var(--nd-fade-end)),
+        #000 min(1.5rem, var(--nd-fade-start)),
+        #000 calc(100% - min(1.5rem, var(--nd-fade-end))),
         transparent
       );
     }
   }
 
-  /* `ProseTable` is the box that scrolls, so the table stays a table. */
+  /* The same for a browser without such a movement. There, a script says which side has more. */
+  @supports not (animation-timeline: scroll()) {
+    .nd-prose-table:is([data-more-left], [data-more-right]) {
+      mask-image: linear-gradient(
+        to right,
+        transparent,
+        #000 var(--nd-fade-start),
+        #000 calc(100% - var(--nd-fade-end)),
+        transparent
+      );
+    }
+
+    .nd-prose-table[data-more-left] {
+      --nd-fade-start: 1.5rem;
+    }
+
+    .nd-prose-table[data-more-right] {
+      --nd-fade-end: 1.5rem;
+    }
+  }
+
+  /* `ProseTable` is the box that scrolls, so the table stays a table. The soft edges say that there is more. */
   .nd-prose-table {
     max-inline-size: 100%;
     margin-block: var(--nd-prose-space, 0.875em);
     overflow: auto hidden;
     overscroll-behavior-inline: contain;
-    scrollbar-width: thin;
+    scrollbar-width: none;
+
+    &::-webkit-scrollbar {
+      display: none;
+    }
 
     &:focus-visible {
       outline: 2px solid var(--nd-focus);
       outline-offset: 1px;
+    }
+  }
+
+  /* A script marks the cells, see `table-box.ts`. */
+  .nd-prose-table [data-nd-line] {
+    white-space: nowrap;
+  }
+
+  @media (width < 40rem) {
+    .nd-prose-table [data-nd-long] {
+      min-inline-size: 16ch;
+    }
+  }
+
+  /* Many rows: a box with a head that stays. With a finger, the page scrolls, and not a box in it. */
+  @media not (pointer: coarse) {
+    .nd-prose-table:is([data-many], [data-boxed]:has(> table > tbody > tr:nth-child(13))) {
+      max-block-size: 32rem;
+      overflow: auto;
+      scroll-padding-block: 2.25rem;
+
+      & > table > thead {
+        position: sticky;
+        z-index: 1;
+        inset-block-start: 0;
+      }
+
+      &[data-scrolled] > table > thead {
+        background: var(--nd-raised);
+
+        /* The line of the head belongs to the first row, and goes away with it. */
+        & > tr > th {
+          background: linear-gradient(var(--nd-line-strong), var(--nd-line-strong)) bottom / 100%
+            var(--nd-rule) no-repeat;
+        }
+      }
+    }
+  }
+
+  @media print {
+    .nd-prose-table:is([data-many], [data-boxed]) {
+      max-block-size: none;
     }
   }
 
@@ -295,39 +362,6 @@
     mask-image: none;
     animation: none;
   }
-
-  @keyframes nd-fade-start {
-    from {
-      --nd-fade-start: 0rem;
-    }
-
-    to {
-      --nd-fade-start: 1.5rem;
-    }
-  }
-
-  @keyframes nd-fade-end {
-    from {
-      --nd-fade-end: 1.5rem;
-    }
-
-    to {
-      --nd-fade-end: 0rem;
-    }
-  }
-}
-
-/* The size of a fade can move only if the browser knows that it is a length. */
-@property --nd-fade-start {
-  syntax: '<length>';
-  inherits: false;
-  initial-value: 0px;
-}
-
-@property --nd-fade-end {
-  syntax: '<length>';
-  inherits: false;
-  initial-value: 0px;
 }
 
 /* A block between two texts has the space of a text around it. A part of a line has none. */
@@ -419,6 +453,19 @@
     )::highlight(nd-found-current) {
     background: var(--nd-accent-fill);
     color: var(--nd-on-accent);
+  }
+}
+
+/* A table with 100 rows keeps the place of the line with the pages of an `AnswerTable`. */
+@layer nodaic.parts {
+  @media not (pointer: coarse) {
+    .nd-prose-table[data-boxed]:has(> table > tbody > tr:nth-child(100)) {
+      margin-block-end: calc(var(--nd-prose-space, 0.875em) + 2.25rem);
+
+      &:last-child {
+        margin-block-end: 2.25rem;
+      }
+    }
   }
 }
 

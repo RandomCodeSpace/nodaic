@@ -1,5 +1,6 @@
 /* What each component needs. It has no rule for the page of an application: those are in `page.css`. */
 @import './drawing.css';
+@import './fade.css';
 @import './guard.css';
 
 @layer nodaic.base {

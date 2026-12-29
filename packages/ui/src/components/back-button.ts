@@ -51,8 +51,9 @@ function back(): void {
 }
 
 /**
- * While this is active, the Back button closes the sheet. In a `BackProvider`, the sheet stands in one row with the
- * popups, so that a menu in it closes first. Without one, the sheets have an entry of their own.
+ * While this is active, the Back button calls `close` and does not leave the page. Use it for a part of your application
+ * that opens in the place of a different one. In a `BackProvider`, it stands in one row with the windows and menus, so that
+ * the newest one closes first.
  */
 export function useBackButton(active: boolean, close: () => void): void {
   const hold = useContext(BackContext);

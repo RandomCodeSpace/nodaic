@@ -16,7 +16,14 @@ import type { Anchored, Name, OpenableWindow, Title } from './closed-types.ts';
 import { cx } from './cx.ts';
 import type { NativeProps } from './native-props.ts';
 import { oneOf } from './one-of.ts';
-import { focusOf, type BaseChange, type Closing, type FinalFocus, type InitialFocus } from './popup.ts';
+import {
+  focusOf,
+  type BaseChange,
+  type Closing,
+  type FinalFocus,
+  type FocusTarget,
+  type InitialFocus,
+} from './popup.ts';
 import { ScrollBody } from './scroll-body.tsx';
 import { standBeside } from './window-place.ts';
 import { useWindow, Window } from './window.tsx';
@@ -25,6 +32,7 @@ import { useWords } from './words.tsx';
 
 export interface ExtraAction {
   label: string;
+  icon?: ReactElement;
   onClick: () => void;
 }
 
@@ -42,8 +50,6 @@ interface ConfirmDialogBase<Heading extends ReactNode, Confirm extends string> e
   confirmLabel: Name<Confirm>;
   /** The text of the other answer. Normally it is "Cancel". */
   cancelLabel?: string;
-  /** `danger` is for an action that causes a loss. */
-  variant?: 'primary' | 'danger';
   /** The action is off, for example until the user wrote a name. */
   disabled?: boolean;
   /**
@@ -56,12 +62,27 @@ interface ConfirmDialogBase<Heading extends ReactNode, Confirm extends string> e
   errorText?: string;
 }
 
+type Start =
+  | {
+      variant?: 'primary';
+      /**
+       * What gets the focus after the opening. Normally it is the button that cancels. With `confirm`, it is the button of
+       * the action, so that Enter does it: only for an action that is safe.
+       * @shown 'confirm' | RefObject<HTMLElement> | false
+       */
+      initialFocus?: FocusTarget | 'confirm';
+    }
+  | ({
+      /** `danger` is for an action that causes a loss. */
+      variant: 'danger';
+    } & InitialFocus);
+
 export type ConfirmDialogProps<
   Heading extends ReactNode = ReactNode,
   Confirm extends string = string,
 > = ConfirmDialogBase<Heading, Confirm> &
   Closing &
-  InitialFocus &
+  Start &
   FinalFocus &
   (Anchored<PopupAnchor> | (OpenableWindow<ReactElement> & { anchor?: never }));
 
@@ -96,6 +117,8 @@ export const ConfirmDialog = withRef(function ConfirmDialog<
 ) {
   const busyRef = useRef(false);
   const cancel = useRef<HTMLButtonElement>(null);
+  const action = useRef<HTMLButtonElement>(null);
+  const safe = initialFocus === 'confirm' && variant !== 'danger' && !disabled;
   const words = useWords();
   const state = useWindow(
     {
@@ -122,7 +145,9 @@ export const ConfirmDialog = withRef(function ConfirmDialog<
       stand={standBeside}
       state={state}
       role="alertdialog"
-      initialFocus={focusOf(initialFocus) ?? cancel}
+      initialFocus={
+        safe ? action : ((initialFocus === 'confirm' ? undefined : focusOf(initialFocus)) ?? cancel)
+      }
       className={cx('nd-dialog nd-confirm', className)}
     >
       <Dialog.Title className="nd-modal-title nd">{title}</Dialog.Title>
@@ -135,6 +160,7 @@ export const ConfirmDialog = withRef(function ConfirmDialog<
         open={shown}
         busyRef={busyRef}
         cancelRef={cancel}
+        actionRef={action}
         confirmLabel={confirmLabel}
         cancelLabel={cancelLabel || words.cancel}
         variant={oneOf(variant, ['primary', 'danger'], 'primary')}
@@ -163,6 +189,7 @@ interface AnswerProps extends Required<
   open: boolean;
   busyRef: RefObject<boolean>;
   cancelRef: RefObject<HTMLButtonElement | null>;
+  actionRef: RefObject<HTMLButtonElement | null>;
   close: (reason: 'done' | 'extra-action') => boolean;
 }
 
@@ -171,6 +198,7 @@ function Answer({
   open,
   busyRef,
   cancelRef,
+  actionRef,
   close,
   confirmLabel,
   cancelLabel,
@@ -224,6 +252,7 @@ function Answer({
               extraAction.onClick();
             }}
           >
+            {extraAction.icon}
             {extraAction.label}
           </Button>
         ) : null}
@@ -234,7 +263,13 @@ function Answer({
             </Button>
           }
         />
-        <Button variant={variant} busy={busy} disabled={disabled} onClick={() => void confirm()}>
+        <Button
+          ref={actionRef}
+          variant={variant}
+          busy={busy}
+          disabled={disabled}
+          onClick={() => void confirm()}
+        >
           {confirmLabel}
         </Button>
       </div>

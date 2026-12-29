@@ -16,6 +16,7 @@ import {
   SearchDialog,
   Shell,
   Tooltip,
+  useBackButton,
   type OpenDetails,
 } from '../src/index.ts';
 import { gone, movement, names, open, parts, popup, settle, trigger, wait } from './popups.tsx';
@@ -46,6 +47,18 @@ afterEach(async () => {
   expect(depth()).toBe(0);
   expect(location.href).toBe(start);
 });
+
+/** A page in the place of its list. */
+function Settings(): ReactElement {
+  const [shown, setShown] = useState(false);
+  useBackButton(shown, () => setShown(false));
+  if (!shown) return <Button onClick={() => setShown(true)}>Sound</Button>;
+  return (
+    <Dialog title="Volume" trigger={<Button>Volume</Button>}>
+      Loud
+    </Dialog>
+  );
+}
 
 /** The dialog closes, and the application goes to a new page in the same moment. */
 function Router(): ReactElement {
@@ -148,6 +161,23 @@ describe('Back', () => {
     await back();
     await expect.poll(() => document.querySelector('.nd-drawer')).toBeNull();
     expect(depth()).toBe(0);
+  });
+
+  test('a page of the application in the place of its list is in the same row as a window', async () => {
+    const screen = await render(
+      <BackProvider always>
+        <Settings />
+      </BackProvider>,
+    );
+    await screen.getByRole('button', { name: 'Sound' }).click();
+    await expect.poll(depth).toBe(1);
+    await screen.getByRole('button', { name: 'Volume' }).click();
+    await expect.poll(depth).toBe(2);
+    await back();
+    await expect.poll(() => document.querySelector('.nd-dialog')).toBeNull();
+    await expect.element(screen.getByRole('button', { name: 'Volume' })).toBeVisible();
+    await back();
+    await expect.element(screen.getByRole('button', { name: 'Sound' })).toBeVisible();
   });
 
   test('a refused closing keeps the popup and its entry', async () => {

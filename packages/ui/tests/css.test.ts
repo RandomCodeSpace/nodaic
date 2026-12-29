@@ -31,6 +31,8 @@ const complete = Object.fromEntries(
     'ui/src/looks/transit.css',
     'chat/src/styles.css',
     'table/src/styles.css',
+    'table/src/answer/answer.css',
+    'table/src/cells.css',
     'dates/src/styles.css',
     'graph/src/styles.css',
   ].map((file) => [file, compileCss(join(packages, file))]),
@@ -197,7 +199,8 @@ describe('the files for each component', () => {
   test('the base has no rule for the page', () => {
     const selectors: string[] = [];
     parse(files.get('base.css') ?? '').walkRules((rule) => {
-      if (!/\bnd\b/.test(rule.selector) && rule.selector !== 'to') selectors.push(...rule.selectors);
+      const moves = rule.parent?.type === 'atrule' && rule.parent.name.endsWith('keyframes');
+      if (!/\bnd\b/.test(rule.selector) && !moves) selectors.push(...rule.selectors);
     });
     expect(new Set(selectors)).toEqual(new Set([':root', ':where(:root)', '[inert]']));
     expect(files.get('base.css')).not.toMatch(/scrollbar-color|:root\{[^}]*color-scheme/);

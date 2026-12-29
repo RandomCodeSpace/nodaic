@@ -51,7 +51,7 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ Diff, parseDiff }",
     "ignore": ["react", "react-dom"],
-    "limit": "17.1 kB"
+    "limit": "17.3 kB"
   },
   {
     "name": "Tree",
@@ -208,14 +208,33 @@
     "path": "packages/table/dist/index.js",
     "import": "{ DataTable }",
     "ignore": ["react", "react-dom", "@nodaic/ui"],
-    "limit": "90 kB"
+    "limit": "91.5 kB"
   },
   {
     "name": "Data table without the parts of ui and Base UI",
     "path": "packages/table/dist/index.js",
     "import": "{ DataTable }",
     "ignore": ["react", "react-dom", "@nodaic/ui", "@base-ui/react"],
-    "limit": "35 kB"
+    "limit": "37.3 kB"
+  },
+  {
+    "name": "Styles of the answer table",
+    "path": "packages/table/dist/answer.css",
+    "limit": "1.7 kB"
+  },
+  {
+    "name": "AnswerTable without the parts of ui",
+    "path": "packages/table/dist/answer/index.js",
+    "import": "{ AnswerTable }",
+    "ignore": ["react", "react-dom", "@nodaic/ui"],
+    "limit": "9.7 kB"
+  },
+  {
+    "name": "The cells of a table",
+    "path": "packages/table/dist/cells.js",
+    "import": "*",
+    "ignore": ["react", "react-dom", "@nodaic/ui"],
+    "limit": "0.45 kB"
   },
   {
     "name": "Styles of the date controls",

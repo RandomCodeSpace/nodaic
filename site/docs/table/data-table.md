@@ -27,6 +27,11 @@ a column for a filter of its own.
 
 [A table with a search and filters](../../examples/data-table/filter.tsx)
 
+A sort puts "item 9" before "item 10", and "900 B" before "12 KB". A row without a value is last.
+
+Set `show: 'bar'` on a column of numbers to show the share of the largest one below each number. For a state or a path in
+a cell, use `StateCell` and `PathCell` of `@nodaic/table/cells`.
+
 ## Select rows and act on them
 
 Set `selectable`, and keep the keys with `selected` and `onSelectedChange`. `actions` gives the actions of one
@@ -37,6 +42,9 @@ row. An action with an icon is a button in the row. Use at most two of them.
 ## Show more about a row
 
 Set `detail`. The row then opens.
+
+To show a row at a different place of the page, set `current` to its key. With `onCurrentChange`, the first cell of each
+row is a button.
 
 [Details of a run](../../examples/data-table/detail.tsx)
 

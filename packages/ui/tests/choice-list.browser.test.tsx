@@ -59,9 +59,7 @@ afterEach(async () => {
 // The specification does not permit this role for a text area, but no other one tells a screen reader about the list.
 const areaRole = { 'aria-allowed-role': { enabled: false } };
 
-/** Without the first moment, in which the popup is not fully there. */
 async function popupHasNoFaults(): Promise<void> {
-  for (const animation of document.getAnimations()) animation.finish();
   await expectNoFaults(document.body, areaRole);
 }
 
@@ -610,11 +608,53 @@ describe('ChoiceList below a field', () => {
     await expect.element(page.getByText('2 results')).toBeVisible();
     await expect.element(field()).toHaveAttribute('aria-controls', element(list()).id);
     await expect.element(field()).toHaveAttribute('aria-activedescendant', element(option('beta')).id);
-    await expect.element(field()).not.toHaveAttribute('role');
+    await expect.element(field()).toHaveAttribute('role', 'combobox');
+    await expect.element(field()).toHaveAttribute('aria-expanded', 'true');
     await expectNoFaults();
     await userEvent.keyboard('q');
+    await expect.element(field()).toHaveAttribute('aria-expanded', 'false');
     await expect.element(field()).not.toHaveAttribute('aria-controls');
     await expect.element(field()).not.toHaveAttribute('aria-activedescendant');
+  });
+
+  test('the row at the start is in view, and for a text the first result is highlighted', async () => {
+    const all = numbers(200);
+    function Branches(): ReactElement {
+      const [text, setText] = useState('');
+      const input = useRef<HTMLInputElement>(null);
+      return (
+        <>
+          <SearchInput
+            ref={input}
+            label="Message"
+            value={text}
+            onChange={(event) => setText(event.target.value)}
+          />
+          <ChoiceList
+            field={input}
+            label="Branches"
+            start="folder 0150"
+            current="folder 0150"
+            options={all.filter(({ label }) => label.includes(text))}
+            onTake={take}
+          />
+        </>
+      );
+    }
+    await render(<Branches />);
+    const top = scrollY;
+    await expect.poll(active).toBe('folder 0150');
+    const inView = (): boolean => {
+      const room = element(list()).getBoundingClientRect();
+      const row = document.querySelector('[aria-selected="true"]')?.getBoundingClientRect() ?? new DOMRect();
+      return row.height > 0 && row.top >= room.top && row.bottom <= room.bottom;
+    };
+    await expect.poll(inView).toBe(true);
+    expect(scrollY).toBe(top);
+    await field().click();
+    await userEvent.keyboard('5');
+    await expect.poll(active).toBe('folder 0005');
+    expect(element(list()).scrollTop).toBe(0);
   });
 
   test('Up and Down go around, Enter opens, and Tab goes on', async () => {

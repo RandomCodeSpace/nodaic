@@ -43,4 +43,8 @@
     -webkit-user-select: none;
     user-select: none;
   }
+
+  .nd-full-name-folder {
+    color: var(--nd-dim);
+  }
 }
