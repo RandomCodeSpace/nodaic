@@ -106,3 +106,14 @@ Each component has a page in `site/docs/components` and examples in `site/exampl
 
 Each commit has a signature and one line, for example `feat: add the menu`. The title of the pull
 request becomes the commit on `main`.
+
+## Releases
+
+A tag on a commit of `main` publishes all packages with the same version, for example:
+
+```sh
+git tag -s v0.2.0 -m v0.2.0 && git push origin v0.2.0
+```
+
+Only the workflow `release.yml` can publish to npm. It has no token: npm trusts exactly this workflow of this repository.
+Only an administrator can create such a tag. If the workflow stops, start it again: it continues after the last package.

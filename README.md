@@ -1,5 +1,5 @@
 <h1>
-  <img src="site/public/icon.svg" width="40" height="40" alt="" align="top">
+  <img src="site/docs/icon.svg" width="40" height="40" alt="" align="top">
   Nodaic
 </h1>
 
@@ -8,9 +8,13 @@ A React design system with two looks. **Paper** is quiet: warm paper, soft shado
 has a light and a dark scheme.
 
 > [!NOTE]
-> Nodaic is new. It is not on npm yet, and names can still change.
+> Nodaic is new. Before version 1, names can still change.
 
 ## Use it
+
+```sh
+npm install @nodaic/ui
+```
 
 ```tsx
 import '@nodaic/ui/styles.css';

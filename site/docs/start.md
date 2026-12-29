@@ -4,9 +4,24 @@ description: Install Nodaic, load a look and show a first form.
 order: 1
 ---
 
+## Install the package
+
+```sh
+npm install @nodaic/ui
+```
+
+The larger parts have a package of their own. Install only what you use.
+
+| Package | Content |
+| --- | --- |
+| `@nodaic/graph` | [Diagrams](mermaid.md) from a text, and a [graph](graph.md) that a person can change |
+| `@nodaic/table` | [A table](table/data-table.md) for many rows |
+| `@nodaic/dates` | [Fields for a date and a time](dates/overview.md) |
+| `@nodaic/chat` | [A conversation](chat/overview.md) with an assistant |
+| `@nodaic/cli` | [Documentation from Markdown](docs-as-code.md), and answers for [coding agents](agents.md) |
+
 > [!NOTE]
-> Nodaic is not on npm yet. Until then, clone [the repository](https://github.com/RandomCodeSpace/nodaic),
-> run `pnpm install` and `pnpm dev`, and change the example application.
+> Nodaic is new. Before version 1, names can still change.
 
 ## Load the styles
 
