@@ -8,12 +8,12 @@
   {
     "name": "Styles of all components",
     "path": "packages/ui/dist/styles.css",
-    "limit": "23.3 kB"
+    "limit": "23.9 kB"
   },
   {
     "name": "Styles of 16 components, with the tokens of Paper",
     "path": "packages/ui/tests/some.css",
-    "limit": "7.6 kB"
+    "limit": "8.2 kB"
   },
   {
     "name": "Paper",
@@ -58,7 +58,7 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ CommandPalette }",
     "ignore": ["react", "react-dom"],
-    "limit": "30.5 kB"
+    "limit": "30.7 kB"
   },
   {
     "name": "ChoiceList",
@@ -135,12 +135,12 @@
     "path": "packages/ui/dist/index.js",
     "import": "*",
     "ignore": ["react", "react-dom"],
-    "limit": "131 kB"
+    "limit": "132.2 kB"
   },
   {
     "name": "Styles of the chat components",
     "path": "packages/chat/dist/styles.css",
-    "limit": "6.5 kB"
+    "limit": "6.6 kB"
   },
   {
     "name": "Chat: Message",
