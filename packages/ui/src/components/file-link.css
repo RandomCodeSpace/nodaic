@@ -133,8 +133,30 @@
     white-space: normal;
   }
 
-  :is(td, th) .nd-file-link-short > wbr {
+  :is(td, th) .nd-file-link-short {
     white-space: normal;
+  }
+
+  .nd-file-link-piece {
+    white-space: nowrap;
+  }
+
+  /* Words are a normal text, so they have the font of the text and can go to the next line. */
+  .nd-file-link-short[data-label] {
+    font-family: inherit;
+    font-size: inherit;
+    white-space: normal;
+  }
+
+  .nd-file-link-lines,
+  .nd-file-link-note {
+    flex: none;
+    white-space: pre;
+  }
+
+  .nd-file-link-note {
+    color: var(--nd-dim);
+    font-family: var(--nd-font);
   }
 
   /* The icon has the size of the letters, so it does not make the line higher. */

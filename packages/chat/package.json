@@ -18,7 +18,8 @@
   ],
   "exports": {
     ".": "./src/index.ts",
-    "./styles.css": "./src/styles.css"
+    "./styles.css": "./src/styles.css",
+    "./css/*.css": "./dist/css/*.css"
   },
   "publishConfig": {
     "exports": {
@@ -26,11 +27,12 @@
         "types": "./dist/index.d.ts",
         "default": "./dist/index.js"
       },
-      "./styles.css": "./dist/styles.css"
+      "./styles.css": "./dist/styles.css",
+      "./css/*.css": "./dist/css/*.css"
     }
   },
   "scripts": {
-    "build": "rm -rf dist && tsc -p tsconfig.build.json && node ../../scripts/build-css.ts"
+    "build": "rm -rf dist && tsc -p tsconfig.build.json && node ../../scripts/optional-types.ts && node scripts/build-css.ts"
   },
   "devDependencies": {
     "@nodaic/ui": "workspace:*",

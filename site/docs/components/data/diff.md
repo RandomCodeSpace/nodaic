@@ -1,0 +1,127 @@
+---
+title: Diff
+description: The changed lines of a file, with comments and buttons. Fast for thousands of lines.
+order: 513
+---
+
+[A changed file](../../../examples/diff/basic.tsx)
+
+`parseDiff` reads a unified diff, for example the output of `git diff`. It gives the files, and each file has the
+properties of a `Diff`. You can also make `hunks` yourself.
+
+For one block of code without changes, use a [CodeBlock](../text/code-block.md).
+
+## Read a text that can be wrong
+
+`parseDiff` never throws. If the text is wrong, the result has a `fault` with a `reason` and a `line`. The files have all
+that comes before this line.
+
+| `reason` | What it means |
+| --- | --- |
+| `no-diff` | The text is something else |
+| `wrong-line` | A line does not belong to its hunk |
+| `incomplete` | The text ends in the middle of a hunk |
+
+For a large text, call `parseDiff` one time and keep the result. The part compares the `hunks` with the ones from
+before, and draws only what is new.
+
+## Show many lines
+
+By default, the page scrolls. With `scroll="box"`, the lines scroll in the part, and its height comes from
+`className`.
+
+[5,000 changed lines](../../../examples/diff/large.tsx)
+
+Only the lines near the screen have numbers and colors. All others are there as plain text, so the find function of the
+browser, a selection and a copy reach the complete file. A copy has only the text of the lines, without numbers and
+signs.
+
+When lines or comments come above the screen, the line that the user reads stays in its place.
+
+With `scroll="box"`, `onPositionChange` tells where the user stopped. Give this value as `defaultPosition` to start there
+the next time.
+
+## Add buttons to a hunk
+
+`hunkActions` gives the buttons for each hunk. Set `busy` while an action runs. Give an `offReason` to switch a button
+off and to say why.
+
+[Undo a part of a change](../../../examples/diff/hunks.tsx)
+
+## Add comments
+
+The application keeps the comments and the open boxes. With `drafts` and `onDraftsChange`, a press on the number of a
+line opens a box. On a touch screen, a press on the complete line does it.
+
+[Comments on lines](../../../examples/diff/comments.tsx)
+
+A comment belongs to a `side` and a `line`: `old` for a removed line, and `new` for all others. If the line is not there,
+the comment shows above the lines. `lostReason` says why.
+
+An equal comment or draft can come back as an object from before. Thus compare the `id`, or the `side` and the `line`, and not
+the objects.
+
+## Show a state
+
+| `state` | What it shows |
+| --- | --- |
+| `ready` | The lines. This is the normal state |
+| `loading` | A place for the lines. With `hunks`, the last lines stay |
+| `cut` | The lines, and that more of them exist |
+| `binary` | That the file is not a text |
+| `unchanged` | That the text did not change, for example if only the name is new |
+| `whitespace` | That only white space changed |
+| `failed` | What went wrong, and a button if you give `onRetry` |
+
+`message` replaces the text of a state.
+
+[All states](../../../examples/diff/states.tsx)
+
+## Put it in a text
+
+With `size="small"`, it has less space around it. It shows 400 lines, and then a button that shows all.
+
+[A change in a text](../../../examples/diff/small.tsx)
+
+## Show only the numbers
+
+`DiffCount` shows how many lines were added and removed. A side with 0 does not show, and with two zeros nothing shows. A
+screen reader hears "12 added, 3 removed". For a small bar, use a [DiffMeter](meters.md).
+
+[A list of changed files](../../../examples/diff/count.tsx)
+
+## Use the keyboard
+
+All lines are one tab stop.
+
+| Key | What it does |
+| --- | --- |
+| Up, Down | Go to the next line |
+| Home, End | Go to the first or the last line |
+| Enter, Space | Open a box for a comment |
+| Ctrl+Enter, Cmd+Enter | Add the comment |
+| Escape | Close the box |
+
+## Properties
+
+The part also accepts the attributes of a `section`, and `DiffCount` those of a `span`.
+
+[DiffProps](../../../../packages/ui/src/components/diff.tsx#DiffProps)
+
+[DiffHunk](../../../../packages/ui/src/components/diff-parse.ts#DiffHunk)
+
+[DiffLine](../../../../packages/ui/src/components/diff-parse.ts#DiffLine)
+
+[DiffHunkAction](../../../../packages/ui/src/components/diff.tsx#DiffHunkAction)
+
+[DiffComment](../../../../packages/ui/src/components/diff.tsx#DiffComment)
+
+[DiffDraft](../../../../packages/ui/src/components/diff.tsx#DiffDraft)
+
+[DiffPosition](../../../../packages/ui/src/components/diff-follow.ts#DiffPosition)
+
+[ParsedDiff](../../../../packages/ui/src/components/diff-parse.ts#ParsedDiff)
+
+[DiffFault](../../../../packages/ui/src/components/diff-parse.ts#DiffFault)
+
+[DiffCountProps](../../../../packages/ui/src/components/diff-count.tsx#DiffCountProps)

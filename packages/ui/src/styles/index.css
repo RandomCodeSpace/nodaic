@@ -23,6 +23,8 @@
 @import '../components/action-dialog.css';
 @import '../components/scroll-body.css';
 @import '../components/search-dialog.css';
+@import '../components/diff.css';
+@import '../components/diff-count.css';
 @import '../components/disclosure.css';
 @import '../components/document-tabs.css';
 @import '../components/dot.css';

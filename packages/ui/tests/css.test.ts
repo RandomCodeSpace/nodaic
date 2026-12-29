@@ -6,7 +6,7 @@ import { describe, expect, test } from 'vitest';
 import { compileCss } from '../../../scripts/build-css.ts';
 import { classesOf } from '../../../scripts/closed-css.ts';
 import { keyCss, keyless, weights } from '../../../scripts/keyed-css.ts';
-import { cssFiles, cssParts, familyTable, fileName, tableInPage } from '../scripts/css-parts.ts';
+import { chat, cssFiles, cssParts, familyTable, fileName, tableInPage } from '../../../scripts/css-parts.ts';
 
 const packages = join(import.meta.dirname, '../..');
 
@@ -37,22 +37,28 @@ const complete = Object.fromEntries(
   ].map((file) => [file, compileCss(join(packages, file))]),
 );
 const files = cssFiles(compileCss);
+const chatFiles = cssFiles(compileCss, chat);
 
 const names = (css: string): string[] =>
   [...css.matchAll(/@keyframes ([\w-]+)/g)].map(([, name = '']) => name);
 
 test('each selector has a key, or a reason', () => {
-  const found = new Set([...Object.values(complete), ...files.values()].flatMap(keyless));
+  const found = new Set(
+    [...Object.values(complete), ...files.values(), ...chatFiles.values()].flatMap(keyless),
+  );
   expect([...found].toSorted()).toEqual(Object.keys(exceptions).toSorted());
 });
 
-test.each([...Object.entries(complete), ...files])('%s has the order of the layers first', (_, css) => {
-  if (css.includes('{'))
-    expect(css).toMatch(
-      /^@layer nodaic\.base,nodaic\.look,nodaic\.text,nodaic\.parts,nodaic\.prose,nodaic\.guard;/,
-    );
-  expect(css.match(/@layer [^{;]+;/g)?.length ?? 0).toBeLessThanOrEqual(1);
-});
+test.each([...Object.entries(complete), ...files, ...chatFiles])(
+  '%s has the order of the layers first',
+  (_, css) => {
+    if (css.includes('{'))
+      expect(css).toMatch(
+        /^@layer nodaic\.base,nodaic\.look,nodaic\.text,nodaic\.parts,nodaic\.prose,nodaic\.guard;/,
+      );
+    expect(css.match(/@layer [^{;]+;/g)?.length ?? 0).toBeLessThanOrEqual(1);
+  },
+);
 
 describe('a selector with a key', () => {
   test.each([

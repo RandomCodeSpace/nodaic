@@ -118,6 +118,8 @@ describe('Button', () => {
   });
 
   test('a grey button gets the color of the text while its popup is open, and keeps its fill', async () => {
+    // The mouse lies where a different test left it.
+    await userEvent.hover(document.documentElement, { position: { x: innerWidth - 2, y: innerHeight - 2 } });
     const screen = await render(
       <IconButton label="More" tone="neutral" aria-haspopup="menu" aria-expanded="false">
         <CloseIcon />

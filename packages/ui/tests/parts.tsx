@@ -168,6 +168,40 @@ export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<E
       Text
     </ui.Dialog>
   ),
+  Diff: (
+    <ui.Diff
+      path="src/session.ts"
+      oldPath="src/store.ts"
+      status="renamed"
+      hunks={[
+        {
+          oldStart: 12,
+          newStart: 12,
+          title: 'function create()',
+          lines: [
+            { kind: 'context', text: 'const session = {' },
+            { kind: 'removed', text: '  minutes: 30,' },
+            { kind: 'added', text: '  minutes: 45,' },
+            { kind: 'context', text: '};' },
+            { kind: 'no-newline' },
+          ],
+        },
+      ]}
+      aside={<ui.Button size="small">Open</ui.Button>}
+      hunkActions={() => [
+        { label: 'Copy', onClick: () => undefined },
+        { label: 'Revert', onClick: () => undefined, offReason: 'A different part is being reverted' },
+      ]}
+      comments={[
+        { id: 'a', side: 'new', line: 13, text: 'Is this safe?' },
+        { id: 'b', side: 'old', line: 80, text: 'Use the clock.', lostReason: 'The line went away.' },
+      ]}
+      drafts={[{ side: 'old', line: 13, text: 'Why?' }]}
+      onDraftsChange={() => undefined}
+      onCommentAdd={() => undefined}
+      onCommentRemove={() => undefined}
+    />
+  ),
   Disclosure: (
     <ui.Disclosure summary="More" name="faq" defaultOpen>
       Text
@@ -285,6 +319,7 @@ export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<E
       <ui.MenuItem>Copy</ui.MenuItem>
     </ui.Menu>
   ),
+  DiffCount: <ui.DiffCount added={12} removed={3} />,
   DiffMeter: <ui.DiffMeter label="report.ts" added={12} removed={3} />,
   ForecastMeter: <ui.ForecastMeter label="Budget" used={40} forecast={90} expected={50} />,
   GroupMeter: (

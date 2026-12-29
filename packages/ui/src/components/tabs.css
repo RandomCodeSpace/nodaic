@@ -11,6 +11,40 @@
     border-block-end: 1px solid var(--nd-line);
   }
 
+  /* One line that moves to the side, without a scroll bar. A soft edge says that there is more. */
+  .nd-tab-list[data-scroll] {
+    flex-wrap: nowrap;
+    flex-shrink: 0;
+    overflow: auto hidden;
+    overscroll-behavior-inline: contain;
+    scrollbar-width: none;
+
+    &::-webkit-scrollbar {
+      display: none;
+    }
+
+    & > .nd-tab {
+      flex: none;
+
+      &:focus-visible {
+        outline-offset: -2px;
+      }
+    }
+
+    /* A script finds these sides, so they are not logical. */
+    &[data-more-left] {
+      mask-image: linear-gradient(to right, #0000, #000 2rem);
+    }
+
+    &[data-more-right] {
+      mask-image: linear-gradient(to left, #0000, #000 2rem);
+    }
+
+    &[data-more-left][data-more-right] {
+      mask-image: linear-gradient(to right, #0000, #000 2rem, #000 calc(100% - 2rem), #0000);
+    }
+  }
+
   /* The line goes below the fact too. */
   .nd-tab-row {
     display: flex;
@@ -20,7 +54,7 @@
     border-block-end: 1px solid var(--nd-line);
 
     & > .nd-tab-list {
-      flex: 1;
+      flex: 1 1 0;
       min-inline-size: 0;
       border: 0;
     }

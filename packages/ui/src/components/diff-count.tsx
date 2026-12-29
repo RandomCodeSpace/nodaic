@@ -1,0 +1,44 @@
+'use client';
+
+import type { ForwardedRef, ReactElement } from 'react';
+import { cx } from './cx.ts';
+import { useDiffWords } from './diff-words.ts';
+import type { NativeProps } from './native-props.ts';
+import { withRef } from './with-ref.ts';
+
+export interface DiffCountProps extends Omit<NativeProps<'span'>, 'children'> {
+  /** The number of added lines. At 0, this side does not show. */
+  added: number;
+  /** The number of removed lines. At 0, this side does not show. */
+  removed: number;
+}
+
+/** How many lines a change added and removed, for example "+12 −3". */
+export const DiffCount = withRef(function DiffCount(
+  { added, removed, className, ...rest }: DiffCountProps,
+  ref: ForwardedRef<HTMLSpanElement>,
+): ReactElement {
+  const words = useDiffWords();
+  const [plus, minus] = [added > 0, removed > 0];
+  return (
+    <span {...rest} ref={ref} className={cx('nd-diff-count', className)}>
+      {plus || minus ? (
+        <span className="nd-hidden">
+          {[plus && words.diffLinesAdded(added), minus && words.diffLinesRemoved(removed)]
+            .filter(Boolean)
+            .join(', ')}
+        </span>
+      ) : null}
+      {plus ? (
+        <span className="nd-diff-plus" dir="ltr" aria-hidden="true">
+          +{added}
+        </span>
+      ) : null}
+      {minus ? (
+        <span className="nd-diff-minus" dir="ltr" aria-hidden="true">
+          −{removed}
+        </span>
+      ) : null}
+    </span>
+  );
+});

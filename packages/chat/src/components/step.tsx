@@ -13,7 +13,7 @@ import {
   type ReactNode,
   type RefObject,
 } from 'react';
-import { contentOf, given, type Filled, type Fold, type NoFold, type StepContent } from './step-content.ts';
+import { contentOf, given, type Filled, type Fold, type StepContent } from './step-content.ts';
 import { StepContext } from './step-context.ts';
 import { useChatWords, type ChatWords } from './words.tsx';
 import type { NativeProps, Tone } from '@nodaic/ui';
@@ -60,29 +60,26 @@ interface StepBase<Heading extends ReactNode> extends Omit<
   wrap?: boolean;
 }
 
-type Result =
-  | { result?: undefined; tone?: never }
-  | {
-      /** What came out, for example "3 matches". */
-      result: ReactNode;
-      /** The meaning of the result. */
-      tone?: Tone;
-    };
+interface Result {
+  /** What came out, for example "3 matches". */
+  result?: ReactNode;
+  /** The meaning of the result, or of the word for the state. */
+  tone?: Tone;
+}
 
 type Content =
-  | ({
-      /** What shows when the step opens. It has no elements before that. */
-      detail: StepContent;
+  | {
+      /** What shows when the step opens. It has no elements before that. With `undefined` or `false`, nothing opens. */
+      detail?: StepContent;
       steps?: never;
-    } & Fold)
-  | ({
+    }
+  | {
       detail?: never;
       /** The steps of a group. They show below it, with a space at the start. */
       steps: StepContent;
-    } & Fold)
-  | ({ detail?: undefined; steps?: undefined } & NoFold);
+    };
 
-export type StepProps<Heading extends ReactNode = ReactNode> = StepBase<Heading> & Result & Content;
+export type StepProps<Heading extends ReactNode = ReactNode> = StepBase<Heading> & Result & Content & Fold;
 
 /**
  * One line for one step of an agent. With `detail` or `steps`, a press opens it. In a `StepList`, it is an entry of the
@@ -119,11 +116,11 @@ export const Step = withRef(function Step<Heading extends ReactNode>(
   const [own, setOwn] = useState(defaultOpen);
   // A state that does not exist, from JavaScript, is a step that is done.
   const state = Object.hasOwn(stateWord, givenState) ? givenState : 'done';
-  const folds = detail !== undefined || steps !== undefined;
+  const folds = given(detail) || given(steps);
   const shown = folds && (open ?? own);
   const word = stateLabel ?? words[stateWord[state]];
   // The word stands in the place of the result. The color is never the only sign.
-  const plain = result === undefined && state !== 'done' && state !== 'running';
+  const plain = !given(result) && state !== 'done' && state !== 'running';
   const running = state === 'running';
   const resultTone = toneOrNone(tone) ?? (plain && state === 'failed' ? 'danger' : undefined);
   const hasClock = list?.clocks === true || clock !== undefined;
@@ -214,12 +211,12 @@ export const Step = withRef(function Step<Heading extends ReactNode>(
       )}
       {given(actions) ? <span className="nd-work-actions">{actions}</span> : null}
       {given(below) ? <div className="nd-work-below nd-flow">{below}</div> : null}
-      {shown && detail !== undefined ? (
+      {shown && given(detail) ? (
         <StepContext.Provider value={null}>
           <div className="nd-work-detail nd-flow">{contentOf(detail)}</div>
         </StepContext.Provider>
       ) : null}
-      {shown && steps !== undefined ? (
+      {shown && given(steps) ? (
         <StepContext.Provider value={list ?? withoutClocks}>
           {/* oxlint-disable-next-line jsx-a11y/no-redundant-roles -- Safari says it only with a role */}
           <ul role="list" className="nd-work-inner">
@@ -254,8 +251,8 @@ type Ref = ForwardedRef<HTMLElement & HTMLLIElement & HTMLDivElement>;
 export interface StepListProps extends Omit<NativeProps<'ul'>, 'role'> {
   /** What the steps are, for a screen reader. */
   label?: string;
-  /** Keeps a column at the start for the `clock` of each step. */
-  clocks?: boolean;
+  /** Keeps a column at the start for the `clock` of each step. `long` has room for "10:26 AM". */
+  clocks?: boolean | 'long';
 }
 
 /** The steps of an agent, one line for each. Put `Step`, `EarlierSteps` and `StepPause` in it. */
@@ -272,6 +269,7 @@ export const StepList = withRef(function StepList(
       role="list"
       aria-label={label ?? words.steps}
       className={cx('nd-work-list nd-chat', className)}
+      data-clocks={clocks === 'long' ? 'long' : undefined}
     >
       <StepContext.Provider value={clocks ? withClocks : withoutClocks}>{children}</StepContext.Provider>
     </ul>
@@ -306,15 +304,25 @@ export const EarlierSteps = withRef(function EarlierSteps(
   );
 });
 
-/** The button goes away with its press. Then the focus goes to the first step, and not to the start of the page. */
+/**
+ * The button goes away with its press. Then the focus goes to the step that comes in its place, and not to the start of
+ * the page.
+ */
 function useFocusAfter(button: RefObject<HTMLButtonElement | null>): void {
   useLayoutEffect(() => {
     const element = button.current;
-    const list = element?.closest('ul');
+    const row = element?.closest('li');
+    const list = row?.parentElement;
     return () => {
-      if (!element || document.activeElement !== element) return;
+      if (!element || !row || document.activeElement !== element) return;
+      const before = row.previousElementSibling;
       queueMicrotask(() => {
-        if (!element.isConnected) list?.querySelector<HTMLElement>('button, a')?.focus();
+        const next = before ? before.nextElementSibling : list?.firstElementChild;
+        if (element.isConnected || !(next instanceof HTMLElement)) return;
+        const control = next.querySelector<HTMLElement>('button, a');
+        // A step with nothing to press takes the focus itself, but it is no stop for the Tab key.
+        if (!control) next.tabIndex = -1;
+        (control ?? next).focus();
       });
     };
   }, [button]);

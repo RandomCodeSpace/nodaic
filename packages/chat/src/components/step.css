@@ -42,6 +42,10 @@
 
     &[data-clock] {
       --nd-work-column: 2.875rem;
+
+      .nd-work-list[data-clocks='long'] & {
+        --nd-work-column: 4.25rem;
+      }
     }
   }
 
@@ -204,8 +208,10 @@
 
   .nd-work-clock {
     flex: none;
-    inline-size: 2.875rem;
+    /* A longer text makes its own row wider, and never lies on the mark. */
+    min-inline-size: var(--nd-work-column);
     padding-block-start: var(--nd-nudge);
+    padding-inline-end: 0.5rem;
     color: var(--nd-dim);
     font-size: var(--nd-text-xs);
     font-variant-numeric: tabular-nums;
@@ -283,7 +289,6 @@
 
   .nd-work-clock,
   .nd-work-mark,
-  .nd-work-result,
   .nd-work-time {
     [data-wrap] > .nd-work-line & {
       display: flex;
@@ -314,10 +319,7 @@
   }
 
   .nd-work-result {
-    display: flex;
     flex: 0 0 auto;
-    align-items: center;
-    gap: 0.375rem;
     max-inline-size: 50%;
     margin-inline-start: 0.75rem;
     padding-block-start: var(--nd-nudge);
@@ -325,7 +327,16 @@
     font-size: var(--nd-text-xs);
     font-variant-numeric: tabular-nums;
     overflow: hidden;
+    text-overflow: ellipsis;
     white-space: nowrap;
+
+    & > .nd-spinner {
+      margin-inline-end: 0.375rem;
+    }
+
+    [data-wrap] > .nd-work-line & {
+      line-height: 1.5rem;
+    }
 
     &[data-tone] {
       color: var(--nd-tone-text);
@@ -494,7 +505,8 @@
 
     /* With a control, the button is only the title. */
     .nd-work > .nd-work-line[data-control] {
-      grid-template-columns: fit-content(60%) minmax(0, 1fr) auto auto;
+      /* The title takes the room that it needs, and the control keeps a small part. */
+      grid-template-columns: minmax(0, max-content) minmax(4rem, 1fr) auto auto;
     }
 
     .nd-work > .nd-work-line[data-control]::after {

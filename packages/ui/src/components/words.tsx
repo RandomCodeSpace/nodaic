@@ -1,6 +1,7 @@
 'use client';
 
 import { createWords } from './create-words.tsx';
+import type { DiffWords } from './diff-words.ts';
 
 /** The texts that the components have of their own. */
 export const english = {
@@ -63,11 +64,12 @@ export const english = {
     `${String(number)} of ${String(total)}: ${label}`,
   stepOpen: 'open',
   to: 'To',
+  tryAgain: 'Try again',
   zoomIn: 'Zoom in',
   zoomOut: 'Zoom out',
 };
 
-export type Words = typeof english;
+export type Words = typeof english & DiffWords;
 
 /** Gives the components below it their texts in a different language. */
-export const { Translation, useWords } = createWords(english);
+export const { Translation, useWords } = createWords<typeof english & Partial<DiffWords>>(english);
