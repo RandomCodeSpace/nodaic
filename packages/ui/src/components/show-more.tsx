@@ -42,7 +42,7 @@ export const ShowMore = withRef(function ShowMore<Label extends string>(
       <div
         ref={box}
         id={id}
-        className="nd-more-box"
+        className="nd-more-box nd"
         data-cut={cut ? '' : undefined}
         data-new={long === null ? '' : undefined}
         // The Tab key can go to a link in the part that nobody sees.
@@ -52,7 +52,7 @@ export const ShowMore = withRef(function ShowMore<Label extends string>(
           if (cut && event.target.getBoundingClientRect().bottom - top > height) setOpen(true);
         }}
       >
-        <div ref={content} className="nd-part">
+        <div ref={content} className="nd-part nd">
           {children}
         </div>
       </div>

@@ -50,27 +50,27 @@ export const Thoughts = withRef(function Thoughts(
         const loud = now === 'running' || now === 'failed';
         const line = (
           <>
-            <span className="nd-thought-title">{step.title}</span>
+            <span className="nd-thought-title nd">{step.title}</span>
             {step.detail ? <ChevronDownIcon /> : null}
-            <span className={loud ? 'nd-thought-state' : 'nd-hidden'}>{state}</span>
-            {step.time ? <span className="nd-thought-time">{step.time}</span> : null}
+            <span className={loud ? 'nd-thought-state nd' : 'nd-hidden nd'}>{state}</span>
+            {step.time ? <span className="nd-thought-time nd">{step.time}</span> : null}
           </>
         );
         return (
           <li
             key={step.id}
-            className="nd-thought"
+            className="nd-thought nd"
             data-state={now}
             aria-current={now === 'running' ? 'step' : undefined}
           >
-            <span className="nd-thought-stop" aria-hidden="true" />
+            <span className="nd-thought-stop nd" aria-hidden="true" />
             {step.detail ? (
-              <details className="nd-part" open={step.open}>
-                <summary className="nd-thought-line">{line}</summary>
-                <div className="nd-thought-detail nd-flow">{step.detail}</div>
+              <details className="nd-part nd" open={step.open}>
+                <summary className="nd-thought-line nd">{line}</summary>
+                <div className="nd-thought-detail nd-flow nd">{step.detail}</div>
               </details>
             ) : (
-              <div className="nd-thought-line">{line}</div>
+              <div className="nd-thought-line nd">{line}</div>
             )}
           </li>
         );

@@ -173,7 +173,7 @@ function Months(props: MonthsProps): ReactElement {
   const words = useMemo(() => wordsFor(locale, text), [locale, text]);
 
   // Without a value, the server does not know the month.
-  if (!month) return <div className="nd-calendar-room" />;
+  if (!month) return <div className="nd-calendar-room nd" />;
   return (
     <div ref={readDirection}>
       <DayPicker
@@ -252,22 +252,22 @@ function MonthButton({
 }
 
 function Arrow({ orientation }: { orientation?: 'up' | 'down' | 'left' | 'right' }): ReactElement {
-  return <ChevronRightIcon className={orientation === 'left' ? 'nd-calendar-left' : ''} />;
+  return <ChevronRightIcon className={orientation === 'left' ? 'nd-calendar-left nd' : ''} />;
 }
 
 const components = { PreviousMonthButton: MonthButton, NextMonthButton: MonthButton, Chevron: Arrow };
 
 const classNames = {
-  root: 'nd-part',
-  months: 'nd-calendar-months',
-  month: 'nd-calendar-month',
-  month_caption: 'nd-calendar-caption',
-  button_previous: 'nd-calendar-previous',
-  button_next: 'nd-calendar-next',
-  month_grid: 'nd-calendar-grid',
-  day: 'nd-day',
-  day_button: 'nd-day-button',
-  today: 'nd-day-today',
+  root: 'nd-part nd',
+  months: 'nd-calendar-months nd',
+  month: 'nd-calendar-month nd',
+  month_caption: 'nd-calendar-caption nd',
+  button_previous: 'nd-calendar-previous nd',
+  button_next: 'nd-calendar-next nd',
+  month_grid: 'nd-calendar-grid nd',
+  day: 'nd-day nd',
+  day_button: 'nd-day-button nd',
+  today: 'nd-day-today nd',
   outside: 'nd-day-outside',
   disabled: 'nd-day-off',
   selected: 'nd-day-on',

@@ -37,10 +37,10 @@ export const Steps = withRef(function Steps(
     options.findIndex(({ state }) => state === 'current' || state === 'failed'),
   );
   return (
-    <div className="nd-step-space">
+    <div className="nd-step-space nd">
       {line ? (
         // A screen reader has the complete list.
-        <div className="nd-step-line" aria-hidden="true">
+        <div className="nd-step-line nd" aria-hidden="true">
           {words.stepLine(at + 1, options.length, options[at]?.label ?? '')}
         </div>
       ) : null}
@@ -58,15 +58,15 @@ export const Steps = withRef(function Steps(
           return (
             <li
               key={label}
-              className="nd-step"
+              className="nd-step nd"
               data-state={state}
               aria-current={state === 'current' ? 'step' : undefined}
             >
-              <span className="nd-station" />
-              <span className="nd-part">
+              <span className="nd-station nd" />
+              <span className="nd-part nd">
                 {state === 'done' ? <CheckIcon /> : state === 'failed' ? <CloseIcon /> : null}
                 {label}
-                <span className="nd-hidden">, {words[stateWord[state]]}</span>
+                <span className="nd-hidden nd">, {words[stateWord[state]]}</span>
               </span>
             </li>
           );

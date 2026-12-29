@@ -35,7 +35,7 @@ export const LightboxDialog = withRef(function LightboxDialog<Label extends stri
       {...rest}
       ref={ref}
       disabled={rest.disabled || !image}
-      popupClass="nd-lightbox"
+      popupClass="nd-lightbox nd"
       onClosed={() => {
         setZoom(1);
         onClosed?.();
@@ -69,30 +69,30 @@ export const LightboxDialog = withRef(function LightboxDialog<Label extends stri
         event.preventDefault();
       }}
     >
-      <div className="nd-image-controls">
+      <div className="nd-image-controls nd">
         <section
-          className="nd-image-view"
+          className="nd-image-view nd"
           key={index}
           data-zoom={zoom}
           // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- allow keyboard scrolling
           tabIndex={zoom > 1 ? 0 : undefined}
           aria-label={words.image}
         >
-          {image ? <img className="nd-part" src={image.src} alt={image.alt} /> : null}
+          {image ? <img className="nd-part nd" src={image.src} alt={image.alt} /> : null}
         </section>
-        <button type="button" className="nd-button" disabled={images.length < 2} onClick={() => move(-1)}>
+        <button type="button" className="nd-button nd" disabled={images.length < 2} onClick={() => move(-1)}>
           {words.previous}
         </button>
-        <span className="nd-part" dir="ltr" aria-live="polite">
+        <span className="nd-part nd" dir="ltr" aria-live="polite">
           {index + 1} / {images.length}
         </span>
-        <button type="button" className="nd-button" disabled={images.length < 2} onClick={() => move(1)}>
+        <button type="button" className="nd-button nd" disabled={images.length < 2} onClick={() => move(1)}>
           {words.next}
         </button>
         <button
           type="button"
           aria-label={words.zoomOut}
-          className="nd-button nd-icon-button"
+          className="nd-button nd-icon-button nd"
           aria-disabled={zoom === 1}
           onClick={() => setZoom(Math.max(1, zoom - 1))}
         >
@@ -101,7 +101,7 @@ export const LightboxDialog = withRef(function LightboxDialog<Label extends stri
         <button
           type="button"
           aria-label={words.zoomIn}
-          className="nd-button nd-icon-button"
+          className="nd-button nd-icon-button nd"
           aria-disabled={zoom === 3}
           onClick={() => setZoom(Math.min(3, zoom + 1))}
         >

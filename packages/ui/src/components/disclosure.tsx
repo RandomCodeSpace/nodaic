@@ -70,17 +70,17 @@ export const Disclosure = withRef(function Disclosure<Summary extends ReactNode>
       }}
       className={cx('nd-disclosure', className)}
     >
-      <summary className="nd-part">
+      <summary className="nd-part nd">
         <ChevronRightIcon />
-        <span className="nd-part">{summary}</span>
+        <span className="nd-part nd">{summary}</span>
         {end === undefined ? null : (
           <>
             {' '}
-            <span className="nd-disclosure-end">{end}</span>
+            <span className="nd-disclosure-end nd">{end}</span>
           </>
         )}
       </summary>
-      <div className="nd-disclosure-body nd-flow">{children}</div>
+      <div className="nd-disclosure-body nd-flow nd">{children}</div>
     </details>
   );
 });

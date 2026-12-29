@@ -117,19 +117,19 @@ const PanelBox = memo(function PanelBox({ data }: NodeProps<FlowPanel>): ReactEl
         type="target"
         position={positions[start]}
         isConnectable={false}
-        className="nd-graph-port"
+        className="nd-graph-port nd"
         data-used={used[0] || undefined}
       />
-      <div className="nd-graph-panel" data-ground={panel.level % 2 === 1 ? 'panel' : undefined} />
+      <div className="nd-graph-panel nd" data-ground={panel.level % 2 === 1 ? 'panel' : undefined} />
       <Handle
         type="source"
         position={positions[end]}
         isConnectable={false}
-        className="nd-graph-port"
+        className="nd-graph-port nd"
         data-used={used[1] || undefined}
       />
       <EdgeLabelRenderer>
-        <svg className="nd-graph-labels" width="1" height="1" aria-hidden="true">
+        <svg className="nd-graph-labels nd" width="1" height="1" aria-hidden="true">
           <TitleView panel={panel} end={rtl !== isVertical(direction)} />
         </svg>
       </EdgeLabelRenderer>
@@ -153,12 +153,12 @@ const NodeBox = memo(function NodeBox({ data, selected }: NodeProps<FlowNode>): 
         type="target"
         position={positions[start]}
         isConnectable={connect}
-        className="nd-graph-port"
+        className="nd-graph-port nd"
         data-used={used[0] || undefined}
         data-rtl={rtl || undefined}
         aria-hidden="true"
       />
-      <div ref={box} className="nd-graph-box" dir={rtl ? 'rtl' : undefined}>
+      <div ref={box} className="nd-graph-box nd" dir={rtl ? 'rtl' : undefined}>
         <NodeView node={node} direction={direction} selected={selected} level={level}>
           {renderNode?.(node)}
         </NodeView>
@@ -167,7 +167,7 @@ const NodeBox = memo(function NodeBox({ data, selected }: NodeProps<FlowNode>): 
         type="source"
         position={positions[end]}
         isConnectable={connect}
-        className="nd-graph-port"
+        className="nd-graph-port nd"
         data-used={used[1] || undefined}
         data-rtl={rtl || undefined}
         aria-hidden="true"
@@ -188,10 +188,10 @@ const EdgeLine = memo(function EdgeLine({
   return (
     <>
       <EdgeView edge={edge} shapes={{ [form]: shape }} selected={selected} />
-      {press && <path className="nd-graph-hit" d={shape.line} />}
+      {press && <path className="nd-graph-hit nd" d={shape.line} />}
       {edge.label && data.label && (
         <EdgeLabelRenderer>
-          <svg className="nd-graph-labels" width="1" height="1" aria-hidden="true">
+          <svg className="nd-graph-labels nd" width="1" height="1" aria-hidden="true">
             <LabelView text={edge.label} line={edge.line} places={{ [form]: data.label }} />
           </svg>
         </EdgeLabelRenderer>
@@ -653,7 +653,7 @@ function LiveGraph(props: LiveProps): ReactElement {
     <SharedContext.Provider value={shared}>
       <div
         ref={box}
-        className="nd-graph-live"
+        className="nd-graph-live nd"
         tabIndex={-1}
         role="presentation"
         onKeyDown={onKeyDown}
@@ -665,7 +665,7 @@ function LiveGraph(props: LiveProps): ReactElement {
         }}
         data-connecting={source !== null || undefined}
       >
-        <div ref={dots} className="nd-graph-dots" />
+        <div ref={dots} className="nd-graph-dots nd" />
         <ReactFlow<FlowNode | FlowPanel, FlowEdge>
           aria-label={label}
           aria-describedby={help}
@@ -756,11 +756,11 @@ function LiveGraph(props: LiveProps): ReactElement {
           }}
           attributionPosition="bottom-right"
         />
-        <canvas ref={cover} className="nd-graph-cover" aria-hidden="true" hidden />
+        <canvas ref={cover} className="nd-graph-cover nd" aria-hidden="true" hidden />
         {minimap && (
           <canvas
             ref={map}
-            className="nd-graph-map"
+            className="nd-graph-map nd"
             aria-hidden="true"
             onPointerDown={press}
             onPointerMove={press}
@@ -768,7 +768,7 @@ function LiveGraph(props: LiveProps): ReactElement {
         )}
         {controls && (
           <div
-            className="nd-graph-controls"
+            className="nd-graph-controls nd"
             // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a `fieldset` is for form controls
             role="group"
             aria-label={words.controls}
@@ -787,7 +787,7 @@ function LiveGraph(props: LiveProps): ReactElement {
             <button
               ref={percent}
               type="button"
-              className="nd-graph-percent"
+              className="nd-graph-percent nd"
               title={words.actualSize}
               onClick={() => {
                 touched.current = true;
@@ -812,18 +812,18 @@ function LiveGraph(props: LiveProps): ReactElement {
             </button>
           </div>
         )}
-        <div ref={hint} className="nd-graph-hint" aria-hidden="true">
+        <div ref={hint} className="nd-graph-hint nd" aria-hidden="true">
           {words.zoomHint(isMac() ? '⌘' : 'Ctrl')}
         </div>
         <div ref={probes} hidden>
           {tones.map((tone) => (
-            <i key={tone} className="nd-graph-probe" data-tone={tone || undefined}>
-              <i className="nd-graph-mark" />
+            <i key={tone} className="nd-graph-probe nd" data-tone={tone || undefined}>
+              <i className="nd-graph-mark nd" />
             </i>
           ))}
-          <i className="nd-graph-probe" data-open="" />
-          <i className="nd-graph-probe" data-text="" />
-          <i className="nd-graph-probe" data-ground="panel" />
+          <i className="nd-graph-probe nd" data-open="" />
+          <i className="nd-graph-probe nd" data-text="" />
+          <i className="nd-graph-probe nd" data-ground="panel" />
         </div>
         <p id={help} hidden>
           {[
@@ -835,7 +835,7 @@ function LiveGraph(props: LiveProps): ReactElement {
             .filter(Boolean)
             .join(' ')}
         </p>
-        <output className="nd-hidden">{message}</output>
+        <output className="nd-hidden nd">{message}</output>
       </div>
     </SharedContext.Provider>
   );

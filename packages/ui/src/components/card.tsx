@@ -32,7 +32,7 @@ export const Card = withRef(function Card(
 ): ReactElement {
   const id = useId();
   const heading = (
-    <h2 id={group ? id : undefined} className="nd-card-heading">
+    <h2 id={group ? id : undefined} className="nd-card-heading nd">
       {title}
     </h2>
   );
@@ -45,11 +45,11 @@ export const Card = withRef(function Card(
       data-padding={padding === 'none' ? 'none' : undefined}
     >
       {title ? (
-        <div className="nd-card-head">
+        <div className="nd-card-head nd">
           {mark === undefined ? (
             heading
           ) : (
-            <div className="nd-card-name" data-tone={tone}>
+            <div className="nd-card-name nd" data-tone={tone}>
               {mark}
               {heading}
             </div>

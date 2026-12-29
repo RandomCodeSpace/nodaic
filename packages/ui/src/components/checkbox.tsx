@@ -51,7 +51,7 @@ export const Checkbox = withRef(function Checkbox<
         {...namesOf(id, help, rest)}
         ref={joinedRef}
         type="checkbox"
-        className="nd-box"
+        className="nd-box nd"
         onChange={(event) => {
           onChange?.(event);
           onCheckedChange?.(event.currentTarget.checked);
@@ -62,7 +62,7 @@ export const Checkbox = withRef(function Checkbox<
       <ChoiceText id={id} help={help}>
         {children}
       </ChoiceText>
-      {detail === undefined ? null : <span className="nd-choice-detail">{detail}</span>}
+      {detail === undefined ? null : <span className="nd-choice-detail nd">{detail}</span>}
     </label>
   );
 });

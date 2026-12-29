@@ -8,7 +8,7 @@
   {
     "name": "Styles of all components",
     "path": "packages/ui/dist/styles.css",
-    "limit": "25 kB"
+    "limit": "22.4 kB"
   },
   {
     "name": "Styles of 16 components, with the tokens of Paper",
@@ -107,7 +107,7 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ Tooltip, TooltipProvider }",
     "ignore": ["react", "react-dom"],
-    "limit": "3 kB"
+    "limit": "3.1 kB"
   },
   {
     "name": "Workspace",

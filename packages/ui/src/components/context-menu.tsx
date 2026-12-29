@@ -44,7 +44,7 @@ export const ContextMenu = withRef(function ContextMenu(
       <BaseContextMenu.Root
         {...rootOf({ open: open && pressed, onOpenChange, onClosed }, () => setPressed(true))}
       >
-        <BaseContextMenu.Trigger ref={area} render={trigger} style={noStyle} className="nd-context-area" />
+        <BaseContextMenu.Trigger ref={area} render={trigger} style={noStyle} className="nd-context-area nd" />
         <MenuPopup {...rest} direction={direction} />
       </BaseContextMenu.Root>
     </DirectionProvider>

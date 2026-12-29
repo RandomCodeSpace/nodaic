@@ -40,7 +40,7 @@ export const Pagination = withRef(function Pagination<Label extends string>(
   function control(n: number, name?: string): ReactElement {
     const disabled = n < 1 || n > count;
     const props = {
-      className: 'nd-button nd-page',
+      className: 'nd-button nd-page nd',
       'data-variant': !name && n === page ? 'primary' : 'quiet',
       'aria-current': !name && n === page ? ('page' as const) : undefined,
       'aria-label': name ?? words.page(n),
@@ -53,7 +53,7 @@ export const Pagination = withRef(function Pagination<Label extends string>(
     };
     const content = name ? (
       <>
-        <span className="nd-part">{name}</span>
+        <span className="nd-part nd">{name}</span>
         <ChevronRightIcon />
       </>
     ) : (
@@ -73,11 +73,11 @@ export const Pagination = withRef(function Pagination<Label extends string>(
   return (
     <nav {...rest} ref={ref} aria-label={label} className={cx('nd-pagination', className)}>
       {control(page - 1, words.previous)}
-      <span className="nd-pages">
+      <span className="nd-pages nd">
         {pages.map((n, i) => (
-          <span className="nd-part" key={n}>
+          <span className="nd-part nd" key={n}>
             {n - (pages[i - 1] ?? 0) > 1 ? (
-              <span className="nd-part" aria-hidden="true">
+              <span className="nd-part nd" aria-hidden="true">
                 …
               </span>
             ) : null}
@@ -85,7 +85,7 @@ export const Pagination = withRef(function Pagination<Label extends string>(
           </span>
         ))}
       </span>
-      <span dir="ltr" className="nd-page-count" aria-current="page">
+      <span dir="ltr" className="nd-page-count nd" aria-current="page">
         {page} / {count}
       </span>
       {control(page + 1, words.next)}

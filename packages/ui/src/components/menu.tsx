@@ -66,7 +66,7 @@ export const MenuItem = withRef(function MenuItem(
       data-danger={danger || undefined}
     >
       {children}
-      {shortcut ? <span className="nd-shortcut">{shortcut}</span> : null}
+      {shortcut ? <span className="nd-shortcut nd">{shortcut}</span> : null}
     </BaseMenu.Item>
   );
 });
@@ -89,7 +89,7 @@ export const MenuGroup = withRef(function MenuGroup(
 ): ReactElement {
   return (
     <BaseMenu.Group {...rest} ref={ref} className={cx('nd-part', className)}>
-      <BaseMenu.GroupLabel className="nd-menu-label">{label}</BaseMenu.GroupLabel>
+      <BaseMenu.GroupLabel className="nd-menu-label nd">{label}</BaseMenu.GroupLabel>
       {children}
     </BaseMenu.Group>
   );
@@ -116,7 +116,7 @@ export const MenuCheckboxItem = withRef(function MenuCheckboxItem(
       className={cx('nd-option', className)}
     >
       {children}
-      <BaseMenu.CheckboxItemIndicator className="nd-check" />
+      <BaseMenu.CheckboxItemIndicator className="nd-check nd" />
     </BaseMenu.CheckboxItem>
   );
 });
@@ -145,8 +145,8 @@ export const MenuRadioGroup = withRef(function MenuRadioGroup<Value extends stri
   ref: ForwardedRef<HTMLDivElement>,
 ): ReactElement {
   return (
-    <BaseMenu.Group className="nd-part">
-      <BaseMenu.GroupLabel className="nd-menu-label">{label}</BaseMenu.GroupLabel>
+    <BaseMenu.Group className="nd-part nd">
+      <BaseMenu.GroupLabel className="nd-menu-label nd">{label}</BaseMenu.GroupLabel>
       <BaseMenu.RadioGroup
         {...rest}
         ref={ref}
@@ -160,10 +160,10 @@ export const MenuRadioGroup = withRef(function MenuRadioGroup<Value extends stri
             key={option.value}
             value={option.value}
             disabled={option.disabled}
-            className="nd-option"
+            className="nd-option nd"
           >
             {option.label}
-            <BaseMenu.RadioItemIndicator className="nd-check" />
+            <BaseMenu.RadioItemIndicator className="nd-check nd" />
           </BaseMenu.RadioItem>
         ))}
       </BaseMenu.RadioGroup>
@@ -188,7 +188,7 @@ export const MenuSubmenu = withRef(function MenuSubmenu(
     <BaseMenu.SubmenuRoot disabled={disabled}>
       <BaseMenu.SubmenuTrigger ref={read} className={cx('nd-option', className)}>
         {label}
-        <ChevronRightIcon className="nd-submenu-mark" />
+        <ChevronRightIcon className="nd-submenu-mark nd" />
       </BaseMenu.SubmenuTrigger>
       {/* The list starts beside the item, so that its first item is level with it. */}
       <MenuPopup {...rest} ref={ref} direction={direction} align="start" alignOffset={-5} sideOffset={2} />

@@ -43,7 +43,7 @@ export function FrameButton({ label, ...rest }: FrameButtonProps): ReactElement 
       aria-label={label}
       {...rest}
       type="button"
-      className="nd-button nd-icon-button"
+      className="nd-button nd-icon-button nd"
       data-variant="quiet"
     />
   );
@@ -65,9 +65,9 @@ export const InputGroup = withRef(function InputGroup(
 ): ReactElement {
   return (
     <Frame {...rest} ref={ref}>
-      {start ? <span className="nd-frame-part">{start}</span> : null}
+      {start ? <span className="nd-frame-part nd">{start}</span> : null}
       {children}
-      {end ? <span className="nd-frame-part">{end}</span> : null}
+      {end ? <span className="nd-frame-part nd">{end}</span> : null}
     </Frame>
   );
 });

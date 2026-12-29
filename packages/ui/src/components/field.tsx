@@ -52,17 +52,17 @@ export const Field = withRef(function Field<Label extends ReactNode>(
   );
   return (
     <div {...rest} ref={ref} className={cx('nd-field', className)}>
-      <label id={labelId} className="nd-field-label" htmlFor={controlId || undefined}>
+      <label id={labelId} className="nd-field-label nd" htmlFor={controlId || undefined}>
         {label}
       </label>
       <FieldContext.Provider value={field}>{children}</FieldContext.Provider>
       {hint ? (
-        <p id={hintId} className="nd-field-hint">
+        <p id={hintId} className="nd-field-hint nd">
           {hint}
         </p>
       ) : null}
       {error ? (
-        <p id={errorId} className="nd-field-error" role="alert">
+        <p id={errorId} className="nd-field-error nd" role="alert">
           {error}
         </p>
       ) : null}

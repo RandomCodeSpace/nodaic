@@ -23,7 +23,7 @@ export function Pages(props: PagesProps): ReactElement {
   const id = useId();
   return (
     // Its name also has the name of the table, so that two tables on one page differ.
-    <nav id={id} aria-label={text.pages} aria-labelledby={`${id} ${caption}`} className="nd-data-pages">
+    <nav id={id} aria-label={text.pages} aria-labelledby={`${id} ${caption}`} className="nd-data-pages nd">
       {sizes ? (
         <Select
           aria-label={text.pageSize}
@@ -37,11 +37,11 @@ export function Pages(props: PagesProps): ReactElement {
           }}
         />
       ) : null}
-      <span className="nd-data-range-text">{range}</span>
+      <span className="nd-data-range-text nd">{range}</span>
       <IconButton
         label={text.previousPage}
         disabled={page === 1}
-        className="nd-data-back"
+        className="nd-data-back nd"
         onClick={() => {
           onPage(page - 1);
         }}
@@ -51,7 +51,7 @@ export function Pages(props: PagesProps): ReactElement {
       <IconButton
         label={text.nextPage}
         disabled={page >= pageCount}
-        className="nd-data-next"
+        className="nd-data-next nd"
         onClick={() => {
           onPage(page + 1);
         }}
