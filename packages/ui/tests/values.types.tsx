@@ -51,6 +51,11 @@ interface Wrong {
 export type TheRuleWorks = Nothing<Both<Filled<Wrong>, 'value', 'defaultValue'>>;
 
 const run = (): void => undefined;
+const field = { current: null };
+const folders = [
+  { value: 'a', label: 'A' },
+  { value: 'b', label: 'B', group: 'More' },
+] as const;
 const sizes = [
   { value: 's', label: 'Small' },
   { value: 'l', label: 'Large' },
@@ -339,6 +344,72 @@ export const accessible = [
   <ui.RowGroup key="" title="">
     {button}
   </ui.RowGroup>,
+  <ui.ChoiceList key="" label="Folders" options={folders} onTake={(value: 'a' | 'b') => value} arrow />,
+  <ui.ChoiceList key="" label="Folders" options={folders} onTake={run} defaultValue="b" onConfirm={run} />,
+  <ui.ChoiceList key="" label="Folders" options={folders} onTake={run} value={null} onValueChange={run} />,
+  <ui.ChoiceList
+    key=""
+    label="Results"
+    options={folders}
+    onTake={run}
+    field={field}
+    onClear={run}
+    numbered
+  />,
+  <ui.ChoiceList
+    key=""
+    label="Off"
+    onTake={run}
+    options={[{ value: 'a', label: 'A', disabled: true, reason: 'Old' }]}
+  />,
+  // @ts-expect-error -- the list needs a name
+  <ui.ChoiceList key="" options={folders} onTake={run} />,
+  // @ts-expect-error -- an empty text is no name
+  <ui.ChoiceList key="" label="" options={folders} onTake={run} />,
+  // @ts-expect-error -- an empty text is no name
+  <ui.ChoiceList key="" label="Folders" options={[{ value: 'a', label: '' }]} onTake={run} />,
+  <ui.ChoiceList
+    key=""
+    label="Folders"
+    // @ts-expect-error -- a row that is off must say why
+    options={[{ value: 'a', label: 'A', disabled: true }]}
+    onTake={run}
+  />,
+  // @ts-expect-error -- a reason is only for a row that is off
+  <ui.ChoiceList key="" label="Folders" options={[{ value: 'a', label: 'A', reason: 'Old' }]} onTake={run} />,
+  // @ts-expect-error -- no option has this value
+  <ui.ChoiceList key="" label="Folders" options={folders} onTake={run} defaultValue="c" />,
+  // @ts-expect-error -- without `onValueChange`, the highlight could not move
+  <ui.ChoiceList key="" label="Folders" options={folders} onTake={run} value="a" />,
+  // @ts-expect-error -- a field always highlights the first row
+  <ui.ChoiceList key="" label="Results" options={folders} onTake={run} field={field} defaultValue="a" />,
+  // @ts-expect-error -- the digits are for a field, because the list jumps to a name
+  <ui.ChoiceList key="" label="Folders" options={folders} onTake={run} numbered />,
+  <ui.ChoicePopup
+    key=""
+    label="Files"
+    options={folders}
+    onTake={run}
+    field={field}
+    open
+    onClose={run}
+    side="top"
+  />,
+  // @ts-expect-error -- without `onClose`, Escape could not close it
+  <ui.ChoicePopup key="" label="Files" options={folders} onTake={run} field={field} open />,
+  // @ts-expect-error -- a popup needs its field
+  <ui.ChoicePopup key="" label="Files" options={folders} onTake={run} open onClose={run} />,
+  <ui.ChoicePopup
+    key=""
+    label="Files"
+    options={folders}
+    onTake={run}
+    field={field}
+    open
+    onClose={run}
+    // @ts-expect-error -- it is above or below the field
+    side="left"
+  />,
   // @ts-expect-error -- an empty text is no name
   <ui.Tooltip key="" text="">
     {button}

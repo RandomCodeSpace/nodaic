@@ -7,6 +7,8 @@ export * from './components/card.tsx';
 export * from './components/carousel.tsx';
 export * from './components/checkbox.tsx';
 export * from './components/choice-cards.tsx';
+export * from './components/choice-list.tsx';
+export * from './components/choice-popup.tsx';
 export * from './components/code.tsx';
 export * from './components/code-block.tsx';
 export * from './components/color-input.tsx';
