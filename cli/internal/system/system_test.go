@@ -24,7 +24,7 @@ func TestAllParts(t *testing.T) {
 	for name, want := range map[string]string{
 		"Button": "@nodaic/ui", "SearchIcon": "@nodaic/ui", "useGraphWords": "@nodaic/graph", "Graph": "@nodaic/graph",
 		"layoutGraph": "@nodaic/graph/layout", "Mermaid": "@nodaic/graph/mermaid", "FreeChart": "@nodaic/graph/charts",
-		"DataTable":       "@nodaic/table",
+		"DataTable": "@nodaic/table", "AnswerTable": "@nodaic/table/answer", "StateCell": "@nodaic/table/cells",
 		"DateRangePicker": "@nodaic/dates", "Composer": "@nodaic/chat", "ChatTranslation": "@nodaic/chat",
 	} {
 		if pack, _, ok := s.Part(name); !ok || pack.Name != want {

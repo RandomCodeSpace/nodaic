@@ -19,6 +19,14 @@ export type DataColumn<Row> = Column<Row> &
         /** Without a list, the table reads the choices from its rows. */
         options?: readonly FilterOption[];
       }
+  ) &
+  (
+    | { show?: never }
+    | {
+        /** A quiet bar below each number: its share of the largest one in `rows`. */
+        show: 'bar';
+        value: ReadValue<Row, number>;
+      }
   ) & {
     /** A column with a value can sort. With total, set this for a column that the server can sort. */
     sortable?: boolean;

@@ -3,7 +3,7 @@ import { createRef, useMemo, useState, cloneElement, type ReactElement } from 'r
 import { afterEach, describe, expect, onTestFinished, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
-import { DataTable, type DataTableProps } from '../src/index.ts';
+import { DataTable, type DataColumn, type DataTableProps } from '../src/index.ts';
 import { base, columns, many, parts, people, type Person } from './examples.tsx';
 import { expectNoFaults, setLook } from './setup.ts';
 
@@ -983,5 +983,62 @@ describe.each([
       }
       await screen.unmount();
     }
+  });
+});
+
+const sizes = [
+  { id: 'a', name: 'item 10', size: '2 MB', change: -5 },
+  { id: 'b', name: 'item 9', size: '900 KB', change: 20 },
+  { id: 'c', name: 'item 1', size: null, change: 0 },
+];
+const sizeColumns: readonly DataColumn<(typeof sizes)[number]>[] = [
+  { key: 'name', header: 'Name', cell: (row) => row.name, value: (row) => row.name },
+  { key: 'size', header: 'Size', cell: (row) => row.size, value: (row) => row.size },
+  { key: 'change', header: 'Change', cell: (row) => row.change, show: 'bar', value: (row) => row.change },
+];
+const keys = (): string[] =>
+  [...document.querySelectorAll('tbody tr[data-key]')].map((row) => row.getAttribute('data-key') ?? '');
+
+const sorted = (direction: 'ascending' | 'descending') => (
+  <DataTable
+    caption="Sizes"
+    columns={sizeColumns}
+    rows={sizes}
+    rowKey={(row) => row.id}
+    defaultPageSize={9}
+    sort={[{ key: 'size', direction }]}
+  />
+);
+
+describe('what it shares with AnswerTable', () => {
+  test('a unit counts in the sort, and an empty cell is last', async () => {
+    const screen = await render(sorted('ascending'));
+    expect(keys()).toEqual(['b', 'a', 'c']);
+    await screen.rerender(sorted('descending'));
+    expect(keys()).toEqual(['a', 'b', 'c']);
+    expect(document.querySelectorAll('.nd-cell-bar')).toHaveLength(3);
+  });
+
+  test('the first cell makes its row the current one, and a second press takes it back', async () => {
+    const change = vi.fn<(key: string | null) => void>();
+    const show = (current?: string) => (
+      <DataTable
+        caption="Sizes"
+        columns={sizeColumns}
+        rows={sizes}
+        rowKey={(row) => row.id}
+        defaultPageSize={9}
+        current={current}
+        onCurrentChange={change}
+      />
+    );
+    const screen = await render(show());
+    await page.getByRole('button', { name: 'item 9', exact: true }).click();
+    await screen.rerender(show('b'));
+    await expect
+      .element(page.getByRole('button', { name: 'item 9', exact: true }))
+      .toHaveAttribute('aria-pressed', 'true');
+    await page.getByRole('button', { name: 'item 9', exact: true }).click();
+    expect(change.mock.calls).toEqual([['b'], [null]]);
   });
 });
