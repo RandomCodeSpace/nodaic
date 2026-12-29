@@ -2,8 +2,14 @@ import type { ReactNode } from 'react';
 import type { CellValue } from '../types.ts';
 import type { ColumnKind, RowState } from '../values.ts';
 
-/** A plain text, or an element with the text that the sort, the filter and a copy use. */
-export type AnswerText = string | { text: string; node: Exclude<ReactNode, boolean | null | undefined> };
+export interface AnswerElement {
+  /** What the sort, the filter and a copy use. */
+  text: string;
+  node: Exclude<ReactNode, boolean | null | undefined>;
+}
+
+/** The content of a cell. */
+export type AnswerText = string | AnswerElement;
 
 interface HeadBase {
   header: AnswerText;
@@ -21,8 +27,10 @@ type Show =
   | { show: 'state'; kind?: 'state' }
   | { show: 'path'; kind?: 'path' };
 
-/** The head of a column for rows of texts. */
-export type AnswerHead = AnswerText | (HeadBase & Show);
+/** The head of a column for rows of texts, with more than its text. */
+export type AnswerHeadOptions = HeadBase & Show;
+
+export type AnswerHead = AnswerText | AnswerHeadOptions;
 
 type Read<Row, Value> = (row: Row) => Value | null | undefined;
 

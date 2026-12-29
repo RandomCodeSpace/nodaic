@@ -1,3 +1,4 @@
+import { lazy } from 'react';
 import { AnswerTable, type AnswerColumn } from '../src/answer/index.ts';
 import { StateCell } from '../src/cells.ts';
 import { DataTable } from '../src/index.ts';
@@ -40,6 +41,12 @@ const press = (): void => undefined;
 <AnswerTable caption="Files" columns={[{ header: 'A', align: 'right' }]} rows={[['a']]} />;
 // @ts-expect-error The design comes from the look.
 <AnswerTable caption="Files" columns={['A']} rows={[['a']]} style={{ color: 'red' }} />;
+
+// The code that loads later has the same types.
+const Late = lazy(async () => ({ default: AnswerTable }));
+<Late caption="Files" columns={['A', { header: 'B', align: 'end' }]} rows={[['a', '1']]} current={0} />;
+// @ts-expect-error A cell is a text here too.
+<Late caption="Files" columns={['A']} rows={[[12]]} />;
 
 // Rows with fields
 <AnswerTable

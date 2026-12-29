@@ -475,12 +475,9 @@ const TableView = withRef(function AnswerTable<Row>(
 
 /**
  * A table in the text of an answer. At rest, it is the same as `ProseTable`, and it can sort, filter and group its rows.
- * It has one signature for each form of the rows, so that a fault has a clear message.
+ * It has one signature for both forms of the rows, because `lazy` of React reads only one.
  */
-export const AnswerTable = TableView as {
-  (props: TextTable): ReactElement | null;
-  <Row>(props: FieldTable<Row>): ReactElement | null;
-};
+export const AnswerTable: <Row = never>(props: AnswerTableProps<Row>) => ReactElement | null = TableView;
 
 function widest(rows: readonly unknown[], least: number): number {
   let count = least;
