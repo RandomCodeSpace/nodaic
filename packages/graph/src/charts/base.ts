@@ -1,6 +1,6 @@
 // The design of what all charts have: the axes, the tooltip and the texts.
 import type { Part } from './json.ts';
-import { numbersFor, type Setting } from './setting.ts';
+import { numbersFor, widthOf, type Setting } from './setting.ts';
 import type { Theme } from './theme.ts';
 
 export const textStyle = ({ font, size, weight, dim }: Theme, color = dim): Part => ({
@@ -84,16 +84,32 @@ export function common(theme: Theme): Part {
 /** The space around a drawing. */
 export const space = 8;
 
-/** The labels and the titles of the axes are inside of these edges. */
-export const plot = (bottom = space): Part => ({
+/**
+ * The labels and the titles of the axes are inside of these edges. `beyond` is how far the last label of a row can go
+ * over the end of its axis. ECharts shows different labels after it made room for them, so it can cut the last one.
+ */
+export const plot = (bottom = space, beyond = 0): Part => ({
   left: space,
-  right: space + 4,
+  right: space + 4 + beyond,
   top: space + 2,
   bottom,
-  outerBoundsMode: 'same',
+  outerBoundsMode: 'auto',
+  outerBounds: { left: space, right: 4, top: space - 6, bottom },
   outerBoundsContain: 'all',
   show: false,
 });
+
+/** For `plot`: half of the widest label at the end of a row, without half of the place of its category. */
+export function beyondEnd(
+  labels: readonly string[],
+  room: number,
+  visible: number,
+  setting: Setting,
+): number {
+  const { theme, width } = setting;
+  const widest = labels.slice(-24).reduce((most, label) => Math.max(most, widthOf(label, theme)), 0);
+  return Math.max(0, Math.ceil(Math.min(widest, room) / 2 - (width - 60) / visible / 2));
+}
 
 /** The parts of the zoom that are not complete, for ECharts. */
 export function zoomFor({ axes, ranges }: Setting): Part[] {

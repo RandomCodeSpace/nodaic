@@ -11,6 +11,7 @@ import {
   ChartControls,
   FreeChart,
   useChartView,
+  type ChartData,
   type ChartFault,
   type ChartOption,
 } from '../src/charts/index.ts';
@@ -197,6 +198,45 @@ const lineWidth = async (look: string): Promise<number> => {
   await screen.unmount();
   return Math.max(...widths);
 };
+
+test.each(['paper', 'transit'])('no text leaves its drawing at any width, in %s', async (look) => {
+  setLook(look, 'light');
+  const samples = { ...simple, ...free };
+  const charts: readonly [string, ChartData][] = Object.entries(simple);
+  const screen = await render(
+    <>
+      {charts.map(([name, chart]) => (
+        <Chart key={name} {...chart} data-name={name} />
+      ))}
+      {Object.entries(free).map(([name, option]) => (
+        <FreeChart key={name} option={option} data-name={name} />
+      ))}
+    </>,
+  );
+  const faults: string[] = [];
+  for (const width of [1100, 700, 480, 330]) {
+    // All charts are in the view, so all of them draw.
+    await page.viewport(width, 16_000);
+    for (const name of Object.keys(samples)) {
+      const place = screen.container.querySelector(`[data-name="${name}"]`);
+      if (!place) throw new Error(name);
+      const wanted = String(Math.max(160, Math.floor(areaOf(place).clientWidth / 40) * 40));
+      await expect
+        .poll(() => areaOf(place).dataset['state'] === 'ready' && drawingOf(place).getAttribute('width'), {
+          ...slow,
+          message: `${name} ${wanted}`,
+        })
+        .toBe(wanted);
+      const frame = drawingOf(place).getBoundingClientRect();
+      for (const text of drawingOf(place).querySelectorAll('text')) {
+        const { left, right, top, bottom } = text.getBoundingClientRect();
+        const out = Math.max(frame.left - left, right - frame.right, frame.top - top, bottom - frame.bottom);
+        if (out > 2) faults.push(`${name} ${wanted}: "${text.textContent}" ${out.toFixed()} px`);
+      }
+    }
+  }
+  expect(faults).toEqual([]);
+});
 
 describe('a simple chart', () => {
   test('draws a line of the look, with a faint area for one line alone', async () => {

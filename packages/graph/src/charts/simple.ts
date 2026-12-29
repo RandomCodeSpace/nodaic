@@ -1,6 +1,6 @@
 /* oxlint-disable oxc/no-map-spread -- the foreign option must not change, and each entry gets new fields */
 // The option for a simple chart. All of it is ours, so there is nothing to clean.
-import { axisStyle, common, plot, tooltipFor, zoomFor } from './base.ts';
+import { axisStyle, beyondEnd, common, plot, tooltipFor, zoomFor } from './base.ts';
 import { hash } from './colors.ts';
 import { numberOf, part } from './json.ts';
 import { cut, numbersFor, type Designed, type Setting } from './setting.ts';
@@ -59,7 +59,7 @@ export function designChart(chart: ChartData, setting: Setting): Designed {
     ],
     option: {
       ...common(theme),
-      grid: plot(),
+      grid: plot(undefined, beyondEnd(categories, label, visible, setting)),
       tooltip: tooltipFor(setting, 'axis', kind === 'bar'),
       dataZoom: zoomFor(setting),
       xAxis: {

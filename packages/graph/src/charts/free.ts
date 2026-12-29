@@ -1,6 +1,6 @@
 /* oxlint-disable oxc/no-map-spread -- the foreign option must not change, and each entry gets new fields */
 // The option for a foreign option: its data and its arrangement, with our design.
-import { axisStyle, common, halo, plot, space, textStyle, tooltipFor, zoomFor } from './base.ts';
+import { axisStyle, beyondEnd, common, halo, plot, space, textStyle, tooltipFor, zoomFor } from './base.ts';
 import { axisIn, labelIn, paint, pick, plain, seriesIn, tooltipIn, visualIn, type Recolor } from './clean.ts';
 import { colorFor, hash } from './colors.ts';
 import { isPart, items, nameOf, numberOf, part, parts, textOf, type Part } from './json.ts';
@@ -16,7 +16,7 @@ import {
   seriesName,
   seriesOf,
 } from './read.ts';
-import { cut, isNarrow, numbersFor, type Designed, type Setting } from './setting.ts';
+import { cut, isNarrow, numbersFor, widthOf, type Designed, type Setting } from './setting.ts';
 import type { ChartOption } from './types.ts';
 import { isSeriesType, type SeriesType } from './words.ts';
 
@@ -167,7 +167,7 @@ export function designFree(option: ChartOption, setting: Setting): Designed {
       ...components,
       ...(used.length > 0
         ? {
-            grid: grids.length > 1 ? gridsIn(grids, setting, bottom) : plot(bottom),
+            grid: grids.length > 1 ? gridsIn(grids, setting, bottom) : plot(bottom, endOf(content, setting)),
             xAxis: gridAxes(content, 'xAxis', setting, short),
             yAxis: gridAxes(content, 'yAxis', setting, short),
           }
@@ -205,6 +205,24 @@ function entryNames(series: Part, legend: readonly string[]): (readonly [name: s
       ] as const,
   );
   return found.length > 0 ? found : legend.map((name) => [name, '']);
+}
+
+/** The number of categories that are visible, and the room for the label of each one in a row. */
+function roomIn(axis: Part, at: number, { width, ranges }: Setting): { visible: number; room: number } {
+  const range = ranges.get(`x${String(at)}`);
+  const count = labelsOf(axis).length;
+  const visible = Math.max(1, range ? (count * (range[1] - range[0])) / 100 : count);
+  return { visible, room: Math.max(96, (width - 60) / visible - 8) };
+}
+
+/** The room that the last label of a row needs. */
+function endOf(content: Part, setting: Setting): number {
+  const ends = parts(content['xAxis']).map((axis, at) => {
+    if (!isCategory(axis)) return axis['type'] === 'time' ? 12 : 0;
+    const { visible, room } = roomIn(axis, at, setting);
+    return beyondEnd(labelsOf(axis), room, visible, setting);
+  });
+  return Math.max(0, ...ends);
 }
 
 /** One axis of categories shows all labels if they are one below the other. In a row, only those that fit. */
@@ -295,6 +313,8 @@ function gridsIn(grids: readonly Part[], { width, height }: Setting, bottom: num
   return grids.map((grid, at) => ({
     ...pick(grid, 'id'),
     ...plot(),
+    outerBoundsMode: 'same',
+    outerBounds: undefined,
     right: undefined,
     bottom: undefined,
     left: (columns[at] ?? 0) * cell + space,
@@ -366,6 +386,9 @@ function coordinates(content: Part, setting: Setting, bottom: number): Part {
       : { left: 24, right: 24, top: 12, bottom: bottom + 26, width: undefined, height: undefined }),
   }));
   if (has('parallelAxis')) {
+    // The names of the last axis are at its right side.
+    const last = labelsOf(parts(content['parallelAxis']).at(-1) ?? {});
+    const lastNames = Math.max(44, ...last.map((name) => Math.min(width * 0.25, widthOf(name, theme)) + 16));
     each('parallelAxis', (one, at, count) => ({
       ...axis(one),
       z: 10,
@@ -386,7 +409,7 @@ function coordinates(content: Part, setting: Setting, bottom: number): Part {
     }));
     result['parallel'] = {
       left: 36,
-      right: 52,
+      right: lastNames,
       top: 32,
       bottom: bottom + 8,
       layout: 'horizontal',
