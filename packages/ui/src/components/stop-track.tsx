@@ -126,7 +126,7 @@ export const StopTrack = withRef(function StopTrack<
         <span id={`${id}title`} className="nd-stop-track-title">
           {label}
         </span>
-        {action ? (
+        {action?.label ? (
           <Button
             variant="quiet"
             tone="neutral"
