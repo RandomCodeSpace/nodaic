@@ -2,6 +2,7 @@
 
 import { useId, type ComponentProps, type ForwardedRef, type ReactElement, type ReactNode } from 'react';
 import { cx } from './cx.ts';
+import { useFieldGroup } from './use-field-group.ts';
 import { withRef } from './with-ref.ts';
 
 export interface ChoiceOption<Value extends string = string> {
@@ -68,17 +69,25 @@ export const ChoiceGroup = withRef(function ChoiceGroup<Value extends string>(
 ): ReactElement {
   const id = useId();
   const labelId = `${id}label`;
+  const field = useFieldGroup({
+    'aria-label': rest['aria-label'],
+    'aria-labelledby': rest['aria-labelledby'] ?? (label ? labelId : undefined),
+    'aria-describedby': rest['aria-describedby'],
+    'aria-invalid': rest['aria-invalid'],
+  });
   const group = (
     <div
       role="radiogroup"
-      aria-labelledby={label ? labelId : undefined}
       aria-required={required || undefined}
       {...rest}
+      {...field.names}
+      aria-invalid={field.invalid}
       ref={ref}
     >
-      {options.map((option) => (
+      {options.map((option, index) => (
         <label key={option.value} className={optionClass}>
           <input
+            id={index === 0 ? field.controlId : undefined}
             type="radio"
             className={inputClass}
             name={name ?? id}

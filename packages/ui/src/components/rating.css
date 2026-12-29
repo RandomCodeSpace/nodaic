@@ -1,0 +1,109 @@
+@layer nodaic.parts {
+  .nd-rating {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-self: start;
+    inline-size: fit-content;
+    border-radius: var(--nd-radius-m);
+
+    &[aria-invalid='true'] {
+      box-shadow: 0 0 0 1.5px var(--nd-danger);
+    }
+  }
+
+  .nd-star {
+    flex: none;
+    inline-size: 1.375rem;
+    block-size: 1.375rem;
+    fill: none;
+    stroke: var(--nd-line-strong);
+    stroke-width: 1.25;
+    stroke-linejoin: round;
+
+    /* A part of a star starts at the side where the text starts. */
+    [dir='rtl'] & {
+      scale: -1 1;
+    }
+
+    @media (forced-colors: active) {
+      stroke: CanvasText;
+    }
+  }
+
+  .nd-star-full {
+    fill: var(--nd-accent);
+    stroke: var(--nd-accent);
+
+    @media (forced-colors: active) {
+      fill: Highlight;
+      stroke: Highlight;
+    }
+  }
+
+  .nd-star-option {
+    /* The first star is in line with the label above it. */
+    inset-inline-start: -0.1875rem;
+    position: relative;
+    display: grid;
+    place-items: center;
+    min-inline-size: var(--nd-control-s);
+    min-block-size: var(--nd-control);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+
+    & > input {
+      position: absolute;
+      inset: 0;
+      appearance: none;
+      margin: 0;
+      cursor: inherit;
+    }
+
+    & > input:focus-visible {
+      outline: 0;
+    }
+
+    &:has(:focus-visible) {
+      border-radius: var(--nd-radius-m);
+      outline: 2px solid var(--nd-focus);
+      outline-offset: -1px;
+    }
+
+    & .nd-choice-text {
+      display: grid;
+      padding: 0;
+    }
+
+    & .nd-star-full {
+      visibility: hidden;
+    }
+
+    /* The star of the choice and all stars before it. */
+    &:is(:has(:checked), :has(~ .nd-star-option :checked)) .nd-star-full {
+      visibility: visible;
+    }
+
+    &:has(:disabled) {
+      cursor: default;
+      opacity: 0.5;
+    }
+
+    @media (pointer: coarse) {
+      min-inline-size: 2.75rem;
+    }
+  }
+
+  /* Below the pointer, the stars show the choice that a press makes. */
+  @media (hover: hover) {
+    .nd-rating:hover > .nd-star-option:not(:has(:disabled)) {
+      & .nd-star-full {
+        visibility: hidden;
+      }
+
+      &:is(:hover, :has(~ .nd-star-option:hover)) .nd-star-full {
+        visibility: visible;
+      }
+    }
+  }
+}

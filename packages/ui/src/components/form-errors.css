@@ -1,0 +1,31 @@
+@layer nodaic.parts {
+  .nd-form-errors {
+    &:focus-visible {
+      outline: 2px solid var(--nd-focus);
+      outline-offset: 2px;
+    }
+
+    & > ul {
+      margin: 0.125rem 0 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    & a {
+      display: inline-flex;
+      align-items: center;
+      min-block-size: 1.5rem;
+      border-radius: var(--nd-radius-xs);
+      color: var(--nd-danger-text);
+
+      &:focus-visible {
+        outline: 2px solid var(--nd-focus);
+        outline-offset: 1px;
+      }
+
+      @media (pointer: coarse) {
+        min-block-size: 2.75rem;
+      }
+    }
+  }
+}

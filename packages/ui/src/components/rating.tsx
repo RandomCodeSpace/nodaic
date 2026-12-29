@@ -1,0 +1,121 @@
+'use client';
+
+import type { ComponentProps, ForwardedRef, ReactElement } from 'react';
+import { cx } from './cx.ts';
+import { ChoiceGroup } from './radio-group.tsx';
+import { clamp } from './steps.ts';
+import { useFieldGroup } from './use-field-group.ts';
+import { withRef } from './with-ref.ts';
+
+export interface RatingProps extends Omit<ComponentProps<'div'>, 'defaultValue' | 'onChange' | 'children'> {
+  /** 0 is no rating. With `readOnly`, it can be a part of a star, for example an average of 4.3. */
+  value?: number;
+  defaultValue?: number;
+  onValueChange?: (value: number) => void;
+  /** How many stars there are. */
+  max?: number;
+  /** The name of one star for a screen reader. */
+  starLabel?: (value: number, max: number) => string;
+  name?: string;
+  disabled?: boolean;
+  /** Shows a rating that the user cannot change. */
+  readOnly?: boolean;
+  required?: boolean;
+}
+
+/** An opinion as a number of stars. Each star is a radio button. */
+export const Rating = withRef(function Rating(
+  {
+    value,
+    defaultValue,
+    onValueChange,
+    max = 5,
+    starLabel = starInEnglish,
+    name,
+    disabled = false,
+    readOnly = false,
+    required = false,
+    className,
+    ...rest
+  }: RatingProps,
+  ref: ForwardedRef<HTMLDivElement>,
+): ReactElement {
+  const stars = Array.from({ length: max }, (_, index) => index + 1);
+  if (readOnly) {
+    const shown = value ?? defaultValue ?? 0;
+    return (
+      <Stars {...rest} ref={ref} text={starLabel(shown, max)} className={cx('nd-rating', className)}>
+        {stars.map((star) => (
+          <Star key={star} part={clamp(shown - star + 1, 0, 1)} />
+        ))}
+        {name ? <input type="hidden" name={name} value={shown} disabled={disabled} /> : null}
+      </Stars>
+    );
+  }
+  return (
+    <ChoiceGroup
+      {...rest}
+      ref={ref}
+      name={name}
+      disabled={disabled}
+      required={required}
+      value={value === undefined ? undefined : String(value)}
+      defaultValue={String(defaultValue)}
+      onValueChange={(star) => onValueChange?.(Number(star))}
+      className={cx('nd-rating', className)}
+      optionClass="nd-star-option"
+      options={stars.map((star) => ({
+        value: String(star),
+        label: (
+          <>
+            <Star part={1} />
+            <span className="nd-hidden">{starLabel(star, max)}</span>
+          </>
+        ),
+      }))}
+    />
+  );
+});
+
+/** A rating that nobody can change is a picture. Its name is the name of the control and the value. */
+const Stars = withRef(function Stars(
+  { text, id, ...rest }: ComponentProps<'div'> & { text: string },
+  ref: ForwardedRef<HTMLDivElement>,
+): ReactElement {
+  const { controlId, names } = useFieldGroup({
+    id,
+    'aria-label': rest['aria-label'],
+    'aria-labelledby': rest['aria-labelledby'],
+    'aria-describedby': rest['aria-describedby'],
+  });
+  const label = names['aria-label'];
+  const labelledBy = names['aria-labelledby'];
+  return (
+    <div
+      {...rest}
+      {...names}
+      ref={ref}
+      id={controlId}
+      // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- the picture is made of parts
+      role="img"
+      aria-label={label ? `${label}: ${text}` : text}
+      aria-labelledby={labelledBy ? `${labelledBy} ${controlId}` : undefined}
+    />
+  );
+});
+
+const starInEnglish = (value: number, max: number): string => `${String(value)} of ${String(max)}`;
+
+const star = 'M8 1.6l1.95 3.95 4.35.65-3.15 3.05.75 4.35L8 11.55 4.1 13.6l.75-4.35L1.7 6.2l4.35-.65z';
+
+function Star({ part }: { part: number }): ReactElement {
+  return (
+    <svg className="nd-star" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false">
+      <path d={star} />
+      {/* An inner drawing cuts what is outside of it, so its width is the part of the star. */}
+      <svg className="nd-star-full" width={16 * part} height="16">
+        <path d={star} />
+      </svg>
+    </svg>
+  );
+}

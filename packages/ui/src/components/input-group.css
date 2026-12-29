@@ -1,0 +1,117 @@
+@layer nodaic.parts {
+  .nd-frame {
+    display: flex;
+    min-inline-size: 0;
+    min-block-size: var(--nd-field);
+    border: 1px solid transparent;
+    border-radius: var(--nd-radius-m);
+    background: var(--nd-well);
+    box-shadow: var(--nd-edge-field);
+    cursor: text;
+
+    /* The buttons and the input fill the box, and the line of the box needs no room. */
+    & > *,
+    & > .nd-frame-part > .nd-button {
+      margin-block: -1px;
+    }
+
+    & > .nd-input {
+      flex: 1;
+      inline-size: 0;
+      background-color: transparent;
+      box-shadow: none;
+
+      &:focus-visible {
+        outline: 0;
+      }
+
+      /* Only the box has a line. */
+      @media (forced-colors: active) {
+        margin-block: 0;
+        border: 0;
+      }
+    }
+
+    &:has(> .nd-input:focus-visible) {
+      outline: 2px solid var(--nd-focus);
+      outline-offset: -1px;
+      background: var(--nd-well-focus);
+    }
+
+    &:has(> .nd-input:is([aria-invalid='true'], :user-invalid)) {
+      box-shadow: inset 0 0 0 1.5px var(--nd-danger);
+    }
+
+    &:has(> .nd-input:disabled) {
+      box-shadow: none;
+      color: var(--nd-faint);
+      cursor: default;
+    }
+
+    /* The border is the space around the button, so a press beside the fill also works. */
+    & .nd-button {
+      min-block-size: var(--nd-field);
+      border-width: 0.25rem;
+      border-radius: var(--nd-radius-m);
+      background-clip: padding-box;
+
+      &:focus-visible {
+        outline-offset: -3px;
+      }
+
+      &:disabled {
+        background: transparent;
+        color: var(--nd-faint);
+        cursor: default;
+      }
+
+      @media (forced-colors: active) {
+        border-width: 1px;
+      }
+    }
+
+    & .nd-icon-button {
+      inline-size: var(--nd-field);
+    }
+  }
+
+  .nd-frame-part {
+    display: flex;
+    flex: none;
+    align-items: center;
+    max-inline-size: 60%;
+    padding-block-start: var(--nd-nudge);
+    color: var(--nd-dim);
+
+    &:first-child {
+      padding-inline-start: 0.6875rem;
+    }
+
+    &:last-child {
+      padding-inline-end: 0.6875rem;
+    }
+
+    & > .nd-icon {
+      margin-block-start: calc(var(--nd-nudge) * -1);
+    }
+
+    &:has(> :is(.nd-button, .nd-select)) {
+      padding: 0;
+    }
+
+    & > .nd-select {
+      inline-size: auto;
+      background-color: transparent;
+      box-shadow: none;
+    }
+  }
+
+  .nd-number {
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Edge adds a button of its own. */
+  .nd-password::-ms-reveal {
+    display: none;
+  }
+}

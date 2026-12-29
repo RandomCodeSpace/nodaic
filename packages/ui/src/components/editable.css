@@ -1,0 +1,43 @@
+@layer nodaic.parts {
+  .nd-editable {
+    position: relative;
+    display: block;
+    min-inline-size: 0;
+    /* The text of the input is in line with the text around it. */
+    margin-inline-start: -0.625rem;
+
+    & > .nd-input {
+      padding-inline-end: 2.125rem;
+
+      &:not(:focus, [aria-invalid='true'], :user-invalid) {
+        background: transparent;
+        box-shadow: none;
+      }
+
+      @media (hover: hover) {
+        &:hover:not(:focus, :disabled, :read-only) {
+          background: var(--nd-fill);
+        }
+      }
+
+      @media (forced-colors: active) {
+        &:not(:focus) {
+          border-color: Canvas;
+        }
+      }
+    }
+
+    & > .nd-icon {
+      position: absolute;
+      inset-block: 0;
+      inset-inline-end: 0.625rem;
+      margin-block: auto;
+      color: var(--nd-dim);
+      pointer-events: none;
+    }
+
+    & > :is(:focus, :disabled, :read-only) + .nd-icon {
+      display: none;
+    }
+  }
+}

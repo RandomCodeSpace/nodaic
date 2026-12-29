@@ -33,7 +33,7 @@ const marks: readonly (readonly [string, readonly string[]])[] = [
   ['accent', pages],
   ['line-strong', pages],
   ['switch-off', pages],
-  ['switch-on', pages],
+  ['switch-on', [...pages, 'knob']],
   ['on-check', ['switch-on']],
   ['switch-thumb', ['switch-off']],
   ...tones.map((tone) => [tone, pages] as const),

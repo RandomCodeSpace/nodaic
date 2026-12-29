@@ -47,6 +47,8 @@
     --nd-switch-off: light-dark(#827f75, #7d776b);
     --nd-switch-thumb: #ffffff;
     --nd-on-check: #ffffff;
+    --nd-knob: light-dark(#ffffff, #f2eee5);
+    --nd-knob-ring: 0.1875rem;
     --nd-segmented: light-dark(#e4e0d7, #11100e);
     --nd-box-line: 1px;
     --nd-box: light-dark(#dcd8ce, #3b3831);
@@ -103,6 +105,7 @@
     --nd-edge-float:
       0 0 0 1px light-dark(#0000000f, #f2eee521), 0 8px 24px -4px light-dark(#00000033, #000000a6);
     --nd-edge-thumb: 0 0 0 0.5px light-dark(#00000014, #0000004d), 0 1px 2px light-dark(#00000029, #00000066);
+    --nd-edge-knob: 0 1px 3px light-dark(#00000040, #00000080);
     --nd-note-line: 0px;
     --nd-edge-tab: 0 0 0 1px light-dark(#3c3c431a, #0000004d), 0 1px 2px light-dark(#0000000f, #0000004d);
     --nd-edge-table: 0 0 0 1px light-dark(#3c3c431a, #f2eee51a), 0 1px 2px light-dark(#0000000f, #00000059);

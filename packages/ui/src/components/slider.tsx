@@ -1,0 +1,332 @@
+'use client';
+
+import {
+  useEffect,
+  useImperativeHandle,
+  useRef,
+  type ComponentProps,
+  type ForwardedRef,
+  type PointerEvent,
+  type ReactElement,
+  type ReactNode,
+  type RefObject,
+} from 'react';
+import { cx } from './cx.ts';
+import { useFieldControl } from './field.tsx';
+import { atStep, clamp } from './steps.ts';
+import { useFieldGroup } from './use-field-group.ts';
+import { useFormValue } from './use-form-value.ts';
+import { withRef } from './with-ref.ts';
+
+export interface SliderMark {
+  value: number;
+  label?: ReactNode;
+}
+
+interface Scale {
+  min?: number;
+  max?: number;
+  step?: number;
+  marks?: readonly SliderMark[];
+  /** The value in words, for example "40 %". A screen reader says it. */
+  valueText?: (value: number) => string;
+  /** Shows the value at the end of the line. */
+  showValue?: boolean;
+  disabled?: boolean;
+  readOnly?: boolean;
+}
+
+export interface SliderProps
+  extends
+    Scale,
+    Omit<
+      ComponentProps<'input'>,
+      'type' | 'value' | 'defaultValue' | 'min' | 'max' | 'step' | 'disabled' | 'readOnly' | 'required'
+    > {
+  value?: number;
+  /** Without it, the slider starts at `min`. */
+  defaultValue?: number;
+  onValueChange?: (value: number) => void;
+  /** Runs when the user releases the slider. Use it for slow work, for example a request. */
+  onValueCommit?: (value: number) => void;
+}
+
+/** A number where the approximate place is more important than the exact value. */
+export const Slider = withRef(function Slider(
+  {
+    value,
+    defaultValue,
+    onValueChange,
+    onValueCommit,
+    min = 0,
+    max = 100,
+    step = 1,
+    marks,
+    valueText,
+    showValue = false,
+    disabled = false,
+    readOnly = false,
+    className,
+    onChange,
+    ...rest
+  }: SliderProps,
+  ref: ForwardedRef<HTMLInputElement>,
+): ReactElement {
+  const input = useRef<HTMLInputElement>(null);
+  useImperativeHandle<HTMLInputElement | null, HTMLInputElement | null>(ref, () => input.current);
+  const [current, setCurrent] = useFormValue(input, value, defaultValue ?? min, onValueChange);
+  useCommit(input, () => onValueCommit?.(current));
+  return (
+    <div className={cx('nd-slider', className)}>
+      <div className="nd-slider-body" data-labels={hasLabels(marks) || undefined}>
+        <Line min={min} max={max} from={min} to={current} marks={marks} disabled={disabled} />
+        <input
+          {...rest}
+          ref={input}
+          {...useFieldControl(rest)}
+          type="range"
+          className="nd-slider-input"
+          min={min}
+          max={max}
+          step={step}
+          value={current}
+          disabled={disabled}
+          aria-readonly={readOnly || undefined}
+          aria-valuetext={valueText?.(current)}
+          onChange={(event) => {
+            onChange?.(event);
+            if (!readOnly) setCurrent(event.currentTarget.valueAsNumber);
+          }}
+        />
+      </div>
+      {showValue ? (
+        <ValueText>
+          <bdi>{valueText?.(current) ?? current}</bdi>
+        </ValueText>
+      ) : null}
+    </div>
+  );
+});
+
+export type SliderRange = readonly [low: number, high: number];
+
+export interface RangeSliderProps
+  extends Scale, Omit<ComponentProps<'div'>, 'defaultValue' | 'onChange' | 'children' | 'role'> {
+  value?: SliderRange;
+  /** Without it, the range is complete. */
+  defaultValue?: SliderRange;
+  onValueChange?: (value: SliderRange) => void;
+  /** Runs when the user releases the slider. Use it for slow work, for example a request. */
+  onValueCommit?: (value: SliderRange) => void;
+  /** A form gets two values with this name, first the low one. */
+  name?: string;
+  /** The names of the two ends. */
+  lowLabel?: string;
+  highLabel?: string;
+}
+
+/** Two numbers on one line, for example the lowest and the highest price. */
+export const RangeSlider = withRef(function RangeSlider(
+  {
+    value,
+    defaultValue,
+    onValueChange,
+    onValueCommit,
+    min = 0,
+    max = 100,
+    step = 1,
+    marks,
+    valueText,
+    showValue = false,
+    disabled = false,
+    readOnly = false,
+    name,
+    lowLabel = 'From',
+    highLabel = 'To',
+    className,
+    id,
+    'aria-label': label,
+    'aria-labelledby': labelledBy,
+    'aria-describedby': describedBy,
+    'aria-invalid': invalid,
+    ...rest
+  }: RangeSliderProps,
+  ref: ForwardedRef<HTMLDivElement>,
+): ReactElement {
+  const body = useRef<HTMLDivElement>(null);
+  const low = useRef<HTMLInputElement>(null);
+  const high = useRef<HTMLInputElement>(null);
+  const dragged = useRef<0 | 1 | null>(null);
+  const field = useFieldGroup({
+    id,
+    'aria-label': label,
+    'aria-labelledby': labelledBy,
+    'aria-describedby': describedBy,
+    'aria-invalid': invalid,
+  });
+  const [current, setCurrent] = useFormValue<SliderRange>(
+    low,
+    value,
+    defaultValue ?? [min, max],
+    onValueChange,
+  );
+  const commit = (): void => onValueCommit?.(current);
+  useCommit(body, commit);
+  const locked = disabled || readOnly;
+
+  const move = (end: 0 | 1, to: number): void => {
+    if (locked) return;
+    const next: SliderRange =
+      end === 0 ? [Math.min(to, current[1]), current[1]] : [current[0], Math.max(to, current[0])];
+    if (next[end] !== current[end]) setCurrent(next);
+  };
+  // One input covers the other, so the pointer cannot reach both. This part finds the nearest end.
+  const valueAt = (event: PointerEvent<HTMLElement>): number => {
+    const line = event.currentTarget.firstElementChild?.getBoundingClientRect();
+    if (!line?.width) return min;
+    const left = clamp((event.clientX - line.left) / line.width, 0, 1);
+    const part = getComputedStyle(event.currentTarget).direction === 'rtl' ? 1 - left : left;
+    return clamp(atStep(min, step, Math.round((part * (max - min)) / step)), min, max);
+  };
+  const press = (event: PointerEvent<HTMLElement>): void => {
+    if (locked || event.button !== 0) return;
+    const to = valueAt(event);
+    const [from, until] = current;
+    const nearLow = Math.abs(to - from) - Math.abs(to - until);
+    const end = nearLow < 0 || (nearLow === 0 && to < from) ? 0 : 1;
+    dragged.current = end;
+    event.currentTarget.setPointerCapture(event.pointerId);
+    (end === 0 ? low : high).current?.focus({ preventScroll: true });
+    move(end, to);
+  };
+  const release = (): void => {
+    if (dragged.current === null) return;
+    dragged.current = null;
+    commit();
+  };
+
+  const inputs = ([0, 1] as const).map((end) => (
+    <input
+      key={end}
+      ref={end === 0 ? low : high}
+      id={end === 0 ? field.controlId : undefined}
+      type="range"
+      className="nd-slider-input"
+      name={name}
+      min={min}
+      max={max}
+      step={step}
+      value={current[end]}
+      disabled={disabled}
+      aria-label={end === 0 ? lowLabel : highLabel}
+      aria-invalid={field.invalid}
+      aria-readonly={readOnly || undefined}
+      aria-valuetext={valueText?.(current[end])}
+      onChange={(event) => {
+        move(end, event.currentTarget.valueAsNumber);
+      }}
+    />
+  ));
+  return (
+    <div
+      {...rest}
+      {...field.names}
+      ref={ref}
+      // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a `fieldset` has a `legend` for its name
+      role="group"
+      className={cx('nd-slider', className)}
+    >
+      <div
+        ref={body}
+        role="presentation"
+        className="nd-slider-body"
+        data-range
+        data-labels={hasLabels(marks) || undefined}
+        onPointerDown={press}
+        onPointerMove={(event) => {
+          if (dragged.current !== null) move(dragged.current, valueAt(event));
+        }}
+        onPointerUp={release}
+        onPointerCancel={release}
+        // The browser must not take the focus away from the end that `press` selected.
+        onMouseDown={(event) => {
+          event.preventDefault();
+        }}
+      >
+        <Line min={min} max={max} from={current[0]} to={current[1]} marks={marks} disabled={disabled} />
+        {inputs}
+      </div>
+      {showValue ? (
+        <ValueText>
+          <span>
+            <bdi>{valueText?.(current[0]) ?? current[0]}</bdi> –{' '}
+            <bdi>{valueText?.(current[1]) ?? current[1]}</bdi>
+          </span>
+        </ValueText>
+      ) : null}
+    </div>
+  );
+});
+
+/** React has no event for the end of a change. Its `onChange` is the `input` event of the browser. */
+function useCommit(target: RefObject<HTMLElement | null>, commit: () => void): void {
+  useEffect(() => {
+    const element = target.current;
+    element?.addEventListener('change', commit);
+    return () => {
+      element?.removeEventListener('change', commit);
+    };
+  });
+}
+
+function hasLabels(marks: readonly SliderMark[] = []): boolean {
+  return marks.some((mark) => mark.label !== undefined);
+}
+
+/** The value is also in the input, so a screen reader does not need this text. */
+function ValueText({ children }: { children: ReactNode }): ReactElement {
+  return (
+    <span className="nd-slider-value" aria-hidden="true">
+      {children}
+    </span>
+  );
+}
+
+interface LineProps {
+  min: number;
+  max: number;
+  from: number;
+  to: number;
+  marks: readonly SliderMark[] | undefined;
+  disabled: boolean;
+}
+
+/** What is below the thumbs. The places are set after the page starts, not in the server HTML. */
+function Line({ min, max, from, to, marks, disabled }: LineProps): ReactElement {
+  const part = (value: number): string => String(max > min ? clamp((value - min) / (max - min), 0, 1) : 0);
+  return (
+    <div className="nd-slider-line" aria-hidden="true" data-disabled={disabled || undefined}>
+      <span
+        className="nd-slider-fill"
+        data-first={from <= min || undefined}
+        ref={(element) => {
+          element?.style.setProperty('--nd-from', part(from));
+          element?.style.setProperty('--nd-to', part(to));
+        }}
+      />
+      {marks?.map(({ value, label }) => (
+        <span
+          key={value}
+          className="nd-slider-mark"
+          data-on={(value >= from && value <= to) || undefined}
+          data-end={value <= min ? 'start' : value >= max ? 'end' : undefined}
+          ref={(element) => {
+            element?.style.setProperty('--nd-at', part(value));
+          }}
+        >
+          {label === undefined ? null : <span className="nd-slider-label">{label}</span>}
+        </span>
+      ))}
+    </div>
+  );
+}

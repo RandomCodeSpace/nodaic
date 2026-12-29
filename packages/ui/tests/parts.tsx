@@ -37,9 +37,30 @@ export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<E
       All
     </ui.Checkbox>
   ),
+  ChoiceCards: (
+    <ui.ChoiceCards
+      multiple
+      label="Checks"
+      defaultValue={['unit']}
+      options={[
+        { value: 'unit', label: 'Unit tests', detail: 'Fast, for each change', icon: <ui.CheckIcon /> },
+        { value: 'load', label: 'Load test', disabled: true },
+      ]}
+    />
+  ),
   Code: <ui.Code>pnpm build</ui.Code>,
   CodeBlock: (
     <ui.CodeBlock title="example.ts" code={'const size = 12;\nprint(size);'} marked={[2]} lineNumbers />
+  ),
+  ColorInput: (
+    <ui.ColorInput
+      aria-label="Color"
+      defaultValue="#1b51a5"
+      options={[
+        { value: '#1b51a5', label: 'Blue' },
+        { value: '#1f6b47', label: 'Green' },
+      ]}
+    />
   ),
   CommandPalette: (
     <ui.CommandPalette
@@ -61,11 +82,19 @@ export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<E
     />
   ),
   Dot: <ui.Dot tone="danger" label="Failed" />,
+  Editable: <ui.Editable aria-label="Title" defaultValue="Release 12" />,
   Field: (
     <ui.Field label="Name" hint="As in your passport" error="Write a name">
       <ui.TextInput />
     </ui.Field>
   ),
+  Fieldset: (
+    <ui.Fieldset legend="Address" hint="Where we send it" error="Write a street or a box">
+      <ui.TextInput aria-label="Street" />
+    </ui.Fieldset>
+  ),
+  FileUpload: <ui.FileUpload aria-label="Report">PDF, at most 5 MB</ui.FileUpload>,
+  FormErrors: <ui.FormErrors errors={[{ id: 'name', message: 'Write a name' }]} />,
   Grid: (
     <ui.Grid min="xs" gap="s">
       <ui.Text>One</ui.Text>
@@ -87,6 +116,11 @@ export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<E
     <ui.IconButton label="Close">
       <ui.CloseIcon />
     </ui.IconButton>
+  ),
+  InputGroup: (
+    <ui.InputGroup start="https://" end={<ui.Button>Test</ui.Button>}>
+      <ui.TextInput aria-label="Address" />
+    </ui.InputGroup>
   ),
   Lightbox: <ui.Lightbox label="View image" images={[{ src: '/photo.jpg', alt: 'Bridge' }]} />,
   Link: (
@@ -111,7 +145,10 @@ export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<E
       Delete old files.
     </ui.Note>
   ),
+  NumberInput: <ui.NumberInput aria-label="Runners" defaultValue={4} min={1} max={4} name="runners" />,
   Pagination: <ui.Pagination label="Pages" count={12} defaultValue={3} />,
+  PasswordInput: <ui.PasswordInput aria-label="Password" />,
+  PinInput: <ui.PinInput aria-label="Code" defaultValue="123" />,
   Progress: <ui.Progress label="Upload" value={3} max={4} />,
   ProgressCircle: (
     <ui.ProgressCircle label="Upload" value={3} max={4}>
@@ -137,6 +174,8 @@ export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<E
       ]}
     />
   ),
+  RangeSlider: <ui.RangeSlider aria-label="Price" defaultValue={[20, 80]} showValue />,
+  Rating: <ui.Rating aria-label="Quality" defaultValue={3} />,
   ScrollArea: <ui.ScrollArea label="History">Recent changes</ui.ScrollArea>,
   SearchInput: <ui.SearchInput label="Search" />,
   Segmented: (
@@ -191,6 +230,14 @@ export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<E
       <h1>Home</h1>
     </ui.Shell>
   ),
+  Slider: (
+    <ui.Slider
+      aria-label="Volume"
+      defaultValue={40}
+      showValue
+      marks={[{ value: 0, label: 'Off' }, { value: 50 }, { value: 100, label: 'Full' }]}
+    />
+  ),
   Splitter: (
     <ui.Splitter
       panes={[
@@ -232,6 +279,7 @@ export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<E
     />
   ),
   Tag: <ui.Tag tone="success">Passed</ui.Tag>,
+  TagsInput: <ui.TagsInput aria-label="Labels" defaultValue={['web', 'api']} name="labels" />,
   Text: (
     <ui.Text size="s" tone="neutral" lines={2} numeric strong>
       Two lines at most.
