@@ -1,0 +1,5 @@
+.ng-root { position: absolute; inset: 0; overflow: hidden; touch-action: none; user-select: none; cursor: grab; }
+.ng-world { position: absolute; left: 0; top: 0; width: 0; height: 0; transform-origin: 0 0; }
+.ng-node { position: absolute; left: 0; top: 0; width: 180px; height: 64px; }
+.ng-edges { position: absolute; left: 0; top: 0; overflow: visible; }
+.ng-overlay { position: absolute; left: 0; top: 0; pointer-events: none; }

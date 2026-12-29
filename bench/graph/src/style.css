@@ -1,0 +1,26 @@
+@layer base {
+  html, body { margin: 0; font: 13px/1.3 "Segoe UI", Arial, sans-serif; color: #22201c; background: #f7f4ee; }
+  .stage { width: 1280px; height: 720px; position: relative; overflow: hidden; background: #f7f4ee; }
+  .doc { height: 900px; padding: 24px; }
+  .card { box-sizing: border-box; width: 180px; height: 64px; display: flex; align-items: center; gap: 10px; padding: 0 12px; background: #fff; border: 1px solid #d8d2c6; border-radius: 8px; }
+  .card.selected { border-color: #2459d6; outline: 2px solid #2459d6; }
+  .dot { width: 12px; height: 12px; border-radius: 50%; flex: none; }
+  .dot.ok { background: #2e9e5b; } .dot.busy { background: #2459d6; } .dot.warn { background: #d98a12; } .dot.off { background: #9a958a; }
+  .text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  .text strong { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .text small { font-size: 11px; color: #6d675c; }
+  .load { font-size: 11px; padding: 1px 7px; border-radius: 9px; background: #efeadf; }
+  .line { fill: none; stroke: #8f887a; stroke-width: 1.5; }
+  .line.metro { stroke: #2459d6; stroke-width: 5; stroke-linejoin: round; }
+  .line.selected { stroke: #d0342c; }
+  .hit { fill: none; stroke: transparent; stroke-width: 20; }
+  .label { font-size: 11px; text-anchor: middle; fill: #4b463d; }
+  .label-bg { fill: #f7f4ee; }
+  .tools { position: absolute; left: 12px; bottom: 12px; display: flex; flex-direction: column; z-index: 5; }
+  .tools button { width: 28px; height: 28px; padding: 0; border: 1px solid #d8d2c6; background: #fff; }
+  .map { position: absolute; right: 12px; bottom: 24px; z-index: 5; width: 200px; height: 130px; background: #fff; border: 1px solid #d8d2c6; }
+  .port { position: absolute; box-sizing: border-box; top: 27px; width: 10px; height: 10px; border-radius: 50%; background: #fff; border: 2px solid #8f887a; }
+  .port.in { left: -5px; } .port.out { right: -5px; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .static { display: block; width: 100%; height: 100%; }
+}

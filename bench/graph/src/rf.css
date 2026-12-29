@@ -1,0 +1,10 @@
+.react-flow { --xy-background-color: transparent; }
+.react-flow__handle.port { transform: none; top: 27px; left: auto; right: auto; bottom: auto; min-width: 0; min-height: 0; background: #fff; }
+.react-flow__handle.port.in { left: -5px; }
+.react-flow__handle.port.out { right: -5px; }
+.react-flow__minimap.map { margin: 0; right: 12px; bottom: 24px; box-sizing: border-box; }
+.react-flow__minimap-node { fill: #b9b2a3; }
+.react-flow__minimap-mask { fill: none; stroke: #2459d6; stroke-width: 1.5px; vector-effect: non-scaling-stroke; }
+.rfw { position: absolute; inset: 0; }
+.rfw .overview { position: absolute; left: 0; top: 0; pointer-events: none; }
+.layer .react-flow__viewport { will-change: transform; }
