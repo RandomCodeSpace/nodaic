@@ -16,7 +16,11 @@ beforeAll(async () => {
   document.head.prepend(sheet);
   // The width of a text must be the same on each computer.
   await Promise.all(
-    ['Figtree Variable', 'JetBrains Mono Variable'].map((font) => document.fonts.load(`400 14px "${font}"`)),
+    [
+      '400 14px "Figtree Variable"',
+      'italic 400 14px "Figtree Variable"',
+      '400 14px "JetBrains Mono Variable"',
+    ].map((font) => document.fonts.load(font)),
   );
   expect(document.fonts.check('400 14px "JetBrains Mono Variable"')).toBe(true);
   document.documentElement.dataset['ndScheme'] = 'light';
@@ -37,7 +41,10 @@ const settled = (): Promise<void> =>
     setTimeout(done, 100);
   });
 
-/** All values of each element, without the names that React makes. */
+/**
+ * All values of each element, without the names that React makes. An origin follows the size, and Firefox rounds it in a
+ * different way each time.
+ */
 function design(root: Element, names?: readonly string[]): string[] {
   document.getAnimations().forEach((animation) => animation.cancel());
   // Nobody sees a hidden text, or what Base UI adds for the focus and for forms.
@@ -47,9 +54,9 @@ function design(root: Element, names?: readonly string[]): string[] {
       const style = getComputedStyle(element, pseudo);
       if (pseudo && (style.content === 'none' || style.content === 'normal')) return [];
       const place = `${element.tagName.toLowerCase()}.${element.getAttribute('class') ?? ''}${pseudo}`;
-      return (names ?? [...style].filter((name) => !name.startsWith('--'))).map(
-        (name) => `${place} ${name}: ${style.getPropertyValue(name)}`,
-      );
+      return (
+        names ?? [...style].filter((name) => !/^--|^(?:-webkit-)?(?:transform|perspective)-origin/.test(name))
+      ).map((name) => `${place} ${name}: ${style.getPropertyValue(name)}`);
     }),
   );
 }
