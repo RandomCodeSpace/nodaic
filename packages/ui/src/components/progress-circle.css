@@ -24,7 +24,8 @@
       }
     }
 
-    & > * {
+    & > svg,
+    & > .nd-progress-circle-text {
       grid-area: 1 / 1;
     }
 
@@ -46,7 +47,7 @@
     }
 
     &[data-endless] > svg {
-      animation: nd-circle-turn 900ms linear infinite;
+      animation: nd-circle-turn 900ms linear infinite var(--nd-marks, running);
     }
 
     @media (forced-colors: active) {
@@ -82,5 +83,9 @@
     .nd-progress-circle[data-endless] > svg {
       animation-duration: 4s;
     }
+  }
+
+  [data-nd-motion='steps'] .nd-progress-circle[data-endless] > svg {
+    animation-timing-function: steps(32);
   }
 }

@@ -63,11 +63,6 @@
     }
   }
 
-  /* A long word must not make a column wider than the others. */
-  :where(.nd-grid > *) {
-    min-inline-size: 0;
-  }
-
   :is(.nd-stack, .nd-grid) {
     gap: 0.75rem;
 

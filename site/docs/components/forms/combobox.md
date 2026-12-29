@@ -16,6 +16,11 @@ while you look for them. The chosen option keeps its label if it is not in the n
 
 [A search for a person](../../../examples/combobox/search.tsx)
 
+## Know when the list opens
+
+`onOpenChange` says when and why the list opens, for example to load the options. See
+[Open and close](../overlays/open-and-close.md).
+
 ## Start of the page
 
 The server sends a plain text field with the label of the value. The list works after the page starts.

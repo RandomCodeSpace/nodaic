@@ -36,14 +36,6 @@
       font-size: 1em;
     }
 
-    & > :where(:first-child) {
-      margin-block-start: 0;
-    }
-
-    & > :where(:last-child) {
-      margin-block-end: 0;
-    }
-
     & :is(ul, ol) {
       padding-inline-start: 1.5em;
     }
@@ -163,5 +155,37 @@
     & :where(th:last-child, td:last-child) {
       padding-inline-end: 0;
     }
+  }
+}
+
+/* The application writes the text. */
+@layer nodaic.guard {
+  .nd-prose
+    :is(
+      h1,
+      h2,
+      h3,
+      h4,
+      h5,
+      h6,
+      p,
+      a,
+      ul,
+      ol,
+      li,
+      dl,
+      dt,
+      dd,
+      blockquote,
+      pre,
+      code,
+      kbd,
+      samp,
+      strong,
+      em,
+      mark
+    ),
+  .nd-prose :is(table, thead, tbody, tr, th, td, figure, figcaption, img, hr) {
+    all: revert;
   }
 }

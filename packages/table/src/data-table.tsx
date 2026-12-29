@@ -425,7 +425,7 @@ const TableView = withRef(function DataTable<Row>(
         {tools}
       </div>
       {error ? (
-        <Note tone="danger" role="alert" className="nd-data-error">
+        <Note tone="danger" role="alert">
           <div className="nd-data-error-line">
             <div>{error}</div>
             {onRetry ? <Button onClick={onRetry}>{text.retry}</Button> : null}
@@ -479,9 +479,7 @@ const TableView = withRef(function DataTable<Row>(
                         const others = selected.filter((key) => !keys.has(key));
                         setSelected(foundSelected === found.length ? others : [...others, ...keys]);
                       }}
-                    >
-                      {null}
-                    </Checkbox>
+                    />
                   </th>
                 ) : null}
                 {openable ? (

@@ -3,14 +3,18 @@ import { allProperties, nameOf, valuesOf } from './values.setup.ts';
 
 /** A text of the application, an address, or a name for the program. No list has all of them. */
 const texts = [
+  'aria-label',
+  'aria-labelledby',
   'children',
   'confirmLabel',
+  'foldLabel',
   'directionLabel',
   'errorText',
   'externalLabel',
   'formAction',
   'highLabel',
   'href',
+  'id',
   'label',
   'locale',
   'lowLabel',
@@ -22,6 +26,7 @@ const texts = [
   'railLabel',
   'shortcut',
   'src',
+  'tabs',
   'text',
   'title',
   'valueText',
@@ -35,6 +40,10 @@ const numbers = [
   'added',
   'count',
   'delay',
+  'expected',
+  'forecast',
+  'removed',
+  'used',
   'length',
   'lines',
   'max',
@@ -42,7 +51,6 @@ const numbers = [
   'maxSize',
   'maxTags',
   'min',
-  'removed',
   'step',
 ];
 

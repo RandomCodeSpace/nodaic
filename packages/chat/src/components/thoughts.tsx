@@ -36,7 +36,12 @@ export const Thoughts = withRef(function Thoughts(
 ): ReactElement {
   const words = useChatWords();
   return (
-    <ol {...rest} ref={ref} aria-label={label ?? words.steps} className={cx('nd-thoughts', className)}>
+    <ol
+      {...rest}
+      ref={ref}
+      aria-label={label ?? words.steps}
+      className={cx('nd-thoughts nd-chat', className)}
+    >
       {steps.map(({ state: given, ...step }) => {
         // A state that does not exist, from JavaScript, is a step that waits.
         const now = Object.hasOwn(states, given) ? given : 'waiting';
@@ -60,9 +65,9 @@ export const Thoughts = withRef(function Thoughts(
           >
             <span className="nd-thought-stop" aria-hidden="true" />
             {step.detail ? (
-              <details className="nd-thought-more" open={step.open}>
+              <details className="nd-part" open={step.open}>
                 <summary className="nd-thought-line">{line}</summary>
-                <div className="nd-thought-detail">{step.detail}</div>
+                <div className="nd-thought-detail nd-flow">{step.detail}</div>
               </details>
             ) : (
               <div className="nd-thought-line">{line}</div>

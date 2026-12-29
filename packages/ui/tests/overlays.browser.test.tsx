@@ -36,7 +36,7 @@ import {
   Translation,
   type ComboboxOption,
 } from '../src/index.ts';
-import { expectNoFaults, setLook } from './setup.ts';
+import { because, expectNoFaults, setLook } from './setup.ts';
 
 const branches: readonly ComboboxOption[] = [
   { value: 'main', label: 'main', detail: 'Updated today' },
@@ -211,7 +211,10 @@ describe('Menu', () => {
     await userEvent.keyboard('{Escape}');
     await expect.element(page.getByRole('menu')).not.toBeInTheDocument();
     await expect.element(button).toHaveFocus();
-    expect(change.mock.calls).toEqual([[true], [false]]);
+    expect(change.mock.calls).toEqual([
+      [true, because('press')],
+      [false, because('escape')],
+    ]);
     await userEvent.keyboard('{Enter}');
     await expect.element(page.getByRole('menuitem', { name: 'Copy' })).toHaveFocus();
     await userEvent.keyboard('{Enter}');
@@ -255,7 +258,7 @@ describe('Menu', () => {
     );
     await expect.element(page.getByRole('menu')).toBeVisible();
     await userEvent.keyboard('{Escape}');
-    expect(change).toHaveBeenLastCalledWith(false);
+    expect(change).toHaveBeenLastCalledWith(false, because('escape'));
     await expect.element(page.getByRole('menu')).toBeVisible();
   });
 
@@ -321,7 +324,14 @@ describe('Dialog', () => {
     await button.click();
     await page.getByRole('button', { name: 'Close' }).click();
     await expect.element(page.getByRole('dialog')).not.toBeInTheDocument();
-    expect(change.mock.calls).toEqual([[true], [false], [true], [false], [true], [false]]);
+    expect(change.mock.calls).toEqual([
+      [true, because('press')],
+      [false, because('escape')],
+      [true, because('press')],
+      [false, because('close-button')],
+      [true, because('press')],
+      [false, because('close-button')],
+    ]);
   });
 
   test('Escape closes only the layer on top', async () => {
@@ -445,7 +455,7 @@ describe('ConfirmDialog', () => {
       <ConfirmDialog open title="Stop?" confirmLabel="Stop" onConfirm={() => {}} onOpenChange={change} />,
     );
     await page.getByRole('button', { name: 'Stop' }).click();
-    await expect.poll(() => change.mock.calls).toEqual([[false]]);
+    await expect.poll(() => change.mock.calls).toEqual([[false, because('done')]]);
     await expect.element(page.getByRole('alertdialog')).toBeVisible();
   });
 });
@@ -479,7 +489,7 @@ describe('ConfirmDialog, a second opening', () => {
     expect(change).not.toHaveBeenCalled();
     await expect.element(action).toHaveAttribute('aria-busy', 'true');
     ends[1]?.();
-    await expect.poll(() => change.mock.calls).toEqual([[false]]);
+    await expect.poll(() => change.mock.calls).toEqual([[false, because('done')]]);
   });
 
   test('the same is true after the old window is gone', async () => {
@@ -571,6 +581,14 @@ const point = (target: Element, type: string, x: number, y: number): boolean =>
   target.dispatchEvent(
     new PointerEvent(type, { bubbles: true, clientX: x, clientY: y, pointerType: 'mouse' }),
   );
+
+const moreButton = (props: { text?: string | null; disabled?: boolean }): ReactElement => (
+  <TooltipProvider delay={0}>
+    <Tooltip text={props.text === undefined ? 'More actions' : props.text} disabled={props.disabled ?? false}>
+      <Button>More</Button>
+    </Tooltip>
+  </TooltipProvider>
+);
 
 describe('Tooltip', () => {
   test('shows for the keyboard and describes the control', async () => {
@@ -710,16 +728,49 @@ describe('Tooltip', () => {
     await expect.element(page.getByRole('dialog')).not.toBeInTheDocument();
   });
 
-  test('a press goes through a tooltip that the focus opened', async () => {
+  test('a press goes through a plain tooltip, and the pointer on its place keeps it open', async () => {
     onlyOwnPointer();
     await render(two());
-    await userEvent.tab();
+    const one = page.getByRole('button', { name: 'One' }).element();
+    point(one, 'pointerover', 130, 130);
     await expect.element(tip).toBeVisible();
-    expect(getComputedStyle(tip.element()).pointerEvents).toBe('none');
-    await userEvent.keyboard('{Escape}');
-    point(page.getByRole('button', { name: 'One' }).element(), 'pointerover', 130, 130);
+    const { left, top, width, height } = tip.element().getBoundingClientRect();
+    const [x, y] = [left + width / 2, top + height / 2];
+    expect(tip.element().contains(document.elementFromPoint(x, y))).toBe(false);
+    point(document.body, 'pointerover', x, y);
+    await new Promise((done) => setTimeout(done, 200));
     await expect.element(tip).toBeVisible();
-    expect(getComputedStyle(tip.element()).pointerEvents).toBe('auto');
+    // The element below can be the same there, so only a move tells that the pointer left.
+    point(document.body, 'pointermove', far.x, far.y);
+    await expect.element(tip).not.toBeInTheDocument();
+  });
+
+  test('can be off for a time, and the control stays the same element', async () => {
+    onlyOwnPointer();
+    const screen = await render(moreButton({}));
+    const element = page.getByRole('button').element();
+    point(element, 'pointerover', 20, 20);
+    await expect.element(tip).toBeVisible();
+    await screen.rerender(moreButton({ disabled: true }));
+    await expect.element(tip).not.toBeInTheDocument();
+    expect(page.getByRole('button').element()).toBe(element);
+    expect(element.getAttributeNames().filter((name) => name.startsWith('data-nd'))).toEqual([]);
+    await screen.rerender(moreButton({ text: null }));
+    expect(page.getByRole('button').element()).toBe(element);
+    point(document.body, 'pointerover', far.x, far.y);
+    await screen.rerender(moreButton({}));
+    point(element, 'pointerover', 21, 20);
+    await expect.element(tip).toBeVisible();
+  });
+
+  test('opens again after a press if the pointer leaves the control without a move in it', async () => {
+    onlyOwnPointer();
+    await render(two());
+    const one = page.getByRole('button', { name: 'One' });
+    await one.click();
+    point(document.body, 'pointerover', far.x, far.y);
+    point(one.element(), 'pointerover', 130, 130);
+    await expect.element(tip).toHaveTextContent('First tip');
   });
 
   test('works on the trigger of a menu, without the title of the browser', async () => {

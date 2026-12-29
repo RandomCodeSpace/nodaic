@@ -9,6 +9,7 @@ export const english = {
   breadcrumbs: 'Breadcrumbs',
   cancel: 'Cancel',
   close: 'Close',
+  closeTabHint: 'Delete closes this tab',
   codeBlock: 'Code',
   commentLost: 'This line is not in the diff now.',
   commentOnLine: (line: number): string => `Comment on line ${String(line)}`,

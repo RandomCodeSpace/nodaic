@@ -11,7 +11,9 @@ const now = new Date(2026, 2, 12, 15);
 const ago = (days: number): Date => new Date(2026, 2, 12 - days, 23, 30);
 
 const size = (bytes: number): string =>
-  /nd-file-size">([^<]*)/.exec(renderToString(<chat.FileCard name="a" size={bytes} />))?.[1] ?? '';
+  /nd-file-detail"><span class="nd-part">([^<]*)/.exec(
+    renderToString(<chat.FileCard name="a" size={bytes} />),
+  )?.[1] ?? '';
 
 const read = (folder: string): string =>
   readdirSync(folder, { recursive: true, encoding: 'utf8' })

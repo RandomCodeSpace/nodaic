@@ -55,7 +55,7 @@ export const Tabs = withRef(function Tabs<Value extends string, Label extends st
           ))}
         </BaseTabs.List>
         {options.map((tab) => (
-          <BaseTabs.Panel key={tab.value} value={tab.value} className="nd-tab-panel">
+          <BaseTabs.Panel key={tab.value} value={tab.value} className="nd-tab-panel nd-flow">
             {tab.content}
           </BaseTabs.Panel>
         ))}

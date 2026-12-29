@@ -2,11 +2,12 @@
 
 import { Combobox as BaseCombobox } from '@base-ui/react/combobox';
 import { useRef, useState, type ReactElement, type ReactNode, type ForwardedRef } from 'react';
-import type { ValuedInput } from './closed-types.ts';
+import type { OpenablePopup, ValuedInput } from './closed-types.ts';
 import { cx } from './cx.ts';
 import { useDirectionOf } from './direction.ts';
 import { useFieldControl } from './field.tsx';
 import { ChevronDownIcon } from './icons.tsx';
+import { rootOf, type Closing } from './popup.ts';
 import { Spinner } from './spinner.tsx';
 import { useFormValue } from './use-form-value.ts';
 import { useJoinedRef } from './use-joined-ref.ts';
@@ -41,7 +42,9 @@ interface ComboboxBase<Value extends string = string> extends Omit<
 }
 
 export type ComboboxProps<Value extends string = string> = ComboboxBase<Value> &
-  ValuedInput<NoInfer<Value> | null>;
+  ValuedInput<NoInfer<Value> | null> &
+  OpenablePopup &
+  Closing;
 
 /** One choice from a long list, with a search. For a short list, use `Select`. */
 export const Combobox = withRef(function Combobox<Value extends string = string>(
@@ -53,6 +56,10 @@ export const Combobox = withRef(function Combobox<Value extends string = string>
     onSearch,
     loading = false,
     empty,
+    open,
+    defaultOpen,
+    onOpenChange,
+    onClosed,
     name,
     form,
     required,
@@ -130,7 +137,7 @@ export const Combobox = withRef(function Combobox<Value extends string = string>
         // A choice also changes the text. Only what the user types is a search.
         if (details.reason === 'input-change' || details.reason === 'input-clear') onSearch?.(text);
       }}
-      onOpenChange={(_, details) => read(details.trigger)}
+      {...rootOf({ open, defaultOpen, onOpenChange, onClosed }, read)}
       filter={onSearch ? null : (option, query) => contains(`${option.label} ${option.detail ?? ''}`, query)}
       itemToStringLabel={(option) => option.label}
       itemToStringValue={(option) => option.value}

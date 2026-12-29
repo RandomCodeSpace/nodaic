@@ -34,6 +34,11 @@ type Twice<First extends string, Second extends string> = {
 
 type Nothing<Names extends never> = Names;
 
+/** TypeScript can read the properties of each component, so an application can wrap it, and the rules here see it. */
+export type AllHaveProperties = Nothing<
+  { [Name in keyof Components]: [Components[Name]] extends [never] ? Name : never }[keyof Components]
+>;
+
 export type NoValueIsControlledTwice = [
   Nothing<Twice<'value', 'defaultValue'>>,
   Nothing<Twice<'checked', 'defaultChecked'>>,
@@ -51,6 +56,11 @@ interface Wrong {
 export type TheRuleWorks = Nothing<Both<Filled<Wrong>, 'value', 'defaultValue'>>;
 
 const run = (): void => undefined;
+const field = { current: null };
+const folders = [
+  { value: 'a', label: 'A' },
+  { value: 'b', label: 'B', group: 'More' },
+] as const;
 const sizes = [
   { value: 's', label: 'Small' },
   { value: 'l', label: 'Large' },
@@ -183,6 +193,102 @@ export const controlled = [
   <ui.ConfirmDialog key="" title="Stop?" confirmLabel="Stop" onConfirm={run} />,
 ];
 
+declare const element: { current: HTMLDivElement | null };
+
+/** Why a part opens or closes, and what happens then. */
+export const opening = [
+  <ui.Menu key="" trigger={button} onOpenChange={(open: boolean) => open}>
+    Copy
+  </ui.Menu>,
+  <ui.Menu
+    key=""
+    trigger={button}
+    onOpenChange={(open, { reason, cancel }) => {
+      if (!open && reason === 'escape') cancel();
+    }}
+    onClosed={run}
+    finalFocus={element}
+  >
+    Copy
+  </ui.Menu>,
+  <ui.Popover
+    key=""
+    trigger={button}
+    title="Filter"
+    onOpenChange={(_, details) => {
+      // @ts-expect-error -- this is no reason
+      if (details.reason === 'escape-key') details.cancel();
+      // @ts-expect-error -- an application gets only the reason and a way to refuse
+      details.event.preventDefault();
+    }}
+  />,
+  <ui.Popover key="" trigger={button} title="Filter" initialFocus={element} finalFocus={false} />,
+  // @ts-expect-error -- it is a ref or `false`
+  <ui.Popover key="" trigger={button} title="Filter" initialFocus />,
+  // @ts-expect-error -- it is a ref, and not the element
+  <ui.Popover key="" trigger={button} title="Filter" finalFocus={element.current} />,
+  <ui.Dialog
+    key=""
+    trigger={button}
+    title="Rename"
+    initialFocus={element}
+    finalFocus={element}
+    onClosed={run}
+  />,
+  // @ts-expect-error -- it is a ref, and not a name
+  <ui.Dialog key="" trigger={button} title="Rename" initialFocus="#name" />,
+  <ui.Drawer
+    key=""
+    trigger={button}
+    title="Details"
+    initialFocus={false}
+    finalFocus={element}
+    onClosed={run}
+  />,
+  <ui.ConfirmDialog
+    key=""
+    trigger={button}
+    title="Stop?"
+    confirmLabel="Stop"
+    onConfirm={run}
+    initialFocus={element}
+    finalFocus={element}
+    onClosed={run}
+    onOpenChange={(open, details) => open || details.reason === 'done'}
+  />,
+  // @ts-expect-error -- the arrow keys move the focus in a menu, so it always starts in the list
+  <ui.Menu key="" trigger={button} initialFocus={element}>
+    Copy
+  </ui.Menu>,
+  <ui.ContextMenu key="" trigger={button} open={on} onOpenChange={run} onClosed={run} finalFocus={element}>
+    Copy
+  </ui.ContextMenu>,
+  // @ts-expect-error -- the menu could not open or close
+  <ui.ContextMenu key="" trigger={button} open={on}>
+    Copy
+  </ui.ContextMenu>,
+  // @ts-expect-error -- a press of the user gives the menu its place
+  <ui.ContextMenu key="" trigger={button} defaultOpen>
+    Copy
+  </ui.ContextMenu>,
+  <ui.Combobox key="" options={sizes} open={on} onOpenChange={run} onClosed={run} />,
+  <ui.Combobox key="" options={sizes} value="s" onValueChange={run} defaultOpen />,
+  // @ts-expect-error -- the list could not close
+  <ui.Combobox key="" options={sizes} open />,
+  // @ts-expect-error -- the focus stays in the field
+  <ui.Combobox key="" options={sizes} finalFocus={element} />,
+  <ui.HoverCard key="" href="/" preview="Files" open={on} onOpenChange={run} onClosed={run} />,
+  // @ts-expect-error -- the preview could not close
+  <ui.HoverCard key="" href="/" preview="Files" open />,
+  // @ts-expect-error -- a preview never has the focus
+  <ui.HoverCard key="" href="/" preview="Files" initialFocus={element} />,
+  <ui.CommandPalette key="" label="Find" options={[]} onClosed={run} finalFocus={element} />,
+  // @ts-expect-error -- the focus always starts in the search
+  <ui.CommandPalette key="" label="Find" options={[]} initialFocus={element} />,
+  // @ts-expect-error -- the browser opens the list, and tells nobody
+  <ui.Select key="" options={sizes} onOpenChange={run} />,
+];
+
 /** Two properties that make no sense together, or one that needs a second one. */
 export const together = [
   <ui.Rating key="" value={4.3} readOnly />,
@@ -260,7 +366,10 @@ export const together = [
   <ui.Button key="" variant="primary" tone="success">
     Save
   </ui.Button>,
-  // @ts-expect-error -- a button with a fill has no tone
+  <ui.Button key="" tone="warning">
+    Allow all files
+  </ui.Button>,
+  // @ts-expect-error -- use `variant="danger"`
   <ui.Button key="" tone="danger">
     Stop
   </ui.Button>,
@@ -290,6 +399,40 @@ export const accessible = [
   <ui.IconButton key="" label="">
     <ui.CloseIcon />
   </ui.IconButton>,
+  <ui.Switch key="" aria-label="Retry" />,
+  <ui.Switch key="" aria-label={text} />,
+  <ui.Switch key="" aria-label={`Retry ${text}`} />,
+  <ui.Switch key="" aria-labelledby={`retry-${text}`} />,
+  <ui.Switch key="" aria-labelledby="retry" checked={on} onCheckedChange={run} />,
+  <ui.Switch key="" detail="12 EUR" aria-label={text}>
+    Large machines
+  </ui.Switch>,
+  <ui.Switch key="">
+    <b>Retry</b> after {amount} minutes
+  </ui.Switch>,
+  <ui.Switch key="">{text}</ui.Switch>,
+  // @ts-expect-error -- it needs a text or a name
+  <ui.Switch key="" />,
+  // @ts-expect-error -- an empty text is no name
+  <ui.Switch key="" aria-label="" />,
+  // @ts-expect-error -- nothing is no text
+  <ui.Switch key="">{null}</ui.Switch>,
+  // @ts-expect-error -- a value beside a text needs the text
+  <ui.Switch key="" aria-label="Large machines" detail="12 EUR" />,
+  // @ts-expect-error -- a screen reader reads only one of the two
+  <ui.Switch key="" aria-label="Retry" aria-labelledby="retry" />,
+  // @ts-expect-error -- it needs a text or a name, also with other properties
+  <ui.Switch key="" defaultChecked disabled />,
+  <ui.Checkbox key="" aria-label="All" mixed />,
+  <ui.Checkbox key="" aria-label={`Select ${text}`} checked={on} onCheckedChange={run} />,
+  <ui.Checkbox key="" aria-labelledby="all" />,
+  <ui.Checkbox key="">{maybe}</ui.Checkbox>,
+  // @ts-expect-error -- it needs a text or a name
+  <ui.Checkbox key="" />,
+  // @ts-expect-error -- it needs a text or a name
+  <ui.Checkbox key="" mixed checked={on} onCheckedChange={run} />,
+  // @ts-expect-error -- an empty text is no name
+  <ui.Checkbox key="" aria-label="" />,
   <ui.Lightbox key="" label="Pictures" images={[{ src: '/a.jpg', alt: 'A bridge' }]} />,
   // @ts-expect-error -- a picture needs a text
   <ui.Lightbox key="" label="Pictures" images={[{ src: '/a.jpg' }]} />,
@@ -360,7 +503,14 @@ export const accessible = [
   <ui.Toolbar key="" label="" options={[]} />,
   // @ts-expect-error -- an empty text is no name
   <ui.Toolbar key="" label="Edit" options={[{ label: '', onClick: run }]} />,
-  <ui.Row key="" onClick={run} expanded={false} onExpandedChange={run} level={2}>
+  <ui.Row key="" onClick={run} expanded={false} onExpandedChange={run} foldLabel="The files in src" level={2}>
+    src
+  </ui.Row>,
+  <ui.Row key="" expanded={false} onExpandedChange={run}>
+    src
+  </ui.Row>,
+  // @ts-expect-error -- the press opens something else, so the arrow is a button and needs a name
+  <ui.Row key="" onClick={run} expanded={false} onExpandedChange={run}>
     src
   </ui.Row>,
   <ui.Row key="" href="/a" chosen chosenAs="page">
@@ -385,6 +535,72 @@ export const accessible = [
   <ui.RowGroup key="" title="">
     {button}
   </ui.RowGroup>,
+  <ui.ChoiceList key="" label="Folders" options={folders} onTake={(value: 'a' | 'b') => value} arrow />,
+  <ui.ChoiceList key="" label="Folders" options={folders} onTake={run} defaultValue="b" onConfirm={run} />,
+  <ui.ChoiceList key="" label="Folders" options={folders} onTake={run} value={null} onValueChange={run} />,
+  <ui.ChoiceList
+    key=""
+    label="Results"
+    options={folders}
+    onTake={run}
+    field={field}
+    onClear={run}
+    numbered
+  />,
+  <ui.ChoiceList
+    key=""
+    label="Off"
+    onTake={run}
+    options={[{ value: 'a', label: 'A', disabled: true, reason: 'Old' }]}
+  />,
+  // @ts-expect-error -- the list needs a name
+  <ui.ChoiceList key="" options={folders} onTake={run} />,
+  // @ts-expect-error -- an empty text is no name
+  <ui.ChoiceList key="" label="" options={folders} onTake={run} />,
+  // @ts-expect-error -- an empty text is no name
+  <ui.ChoiceList key="" label="Folders" options={[{ value: 'a', label: '' }]} onTake={run} />,
+  <ui.ChoiceList
+    key=""
+    label="Folders"
+    // @ts-expect-error -- a row that is off must say why
+    options={[{ value: 'a', label: 'A', disabled: true }]}
+    onTake={run}
+  />,
+  // @ts-expect-error -- a reason is only for a row that is off
+  <ui.ChoiceList key="" label="Folders" options={[{ value: 'a', label: 'A', reason: 'Old' }]} onTake={run} />,
+  // @ts-expect-error -- no option has this value
+  <ui.ChoiceList key="" label="Folders" options={folders} onTake={run} defaultValue="c" />,
+  // @ts-expect-error -- without `onValueChange`, the highlight could not move
+  <ui.ChoiceList key="" label="Folders" options={folders} onTake={run} value="a" />,
+  // @ts-expect-error -- a field always highlights the first row
+  <ui.ChoiceList key="" label="Results" options={folders} onTake={run} field={field} defaultValue="a" />,
+  // @ts-expect-error -- the digits are for a field, because the list jumps to a name
+  <ui.ChoiceList key="" label="Folders" options={folders} onTake={run} numbered />,
+  <ui.ChoicePopup
+    key=""
+    label="Files"
+    options={folders}
+    onTake={run}
+    field={field}
+    open
+    onClose={run}
+    side="top"
+  />,
+  // @ts-expect-error -- without `onClose`, Escape could not close it
+  <ui.ChoicePopup key="" label="Files" options={folders} onTake={run} field={field} open />,
+  // @ts-expect-error -- a popup needs its field
+  <ui.ChoicePopup key="" label="Files" options={folders} onTake={run} open onClose={run} />,
+  <ui.ChoicePopup
+    key=""
+    label="Files"
+    options={folders}
+    onTake={run}
+    field={field}
+    open
+    onClose={run}
+    // @ts-expect-error -- it is above or below the field
+    side="left"
+  />,
   // @ts-expect-error -- an empty text is no name
   <ui.Tooltip key="" text="">
     {button}
@@ -393,4 +609,141 @@ export const accessible = [
   <ui.Tour key="" label="" steps={[]} />,
   // @ts-expect-error -- an empty text is no name
   <ui.Tree key="" label="" options={files} />,
+];
+
+const open = [
+  { value: 'a', label: 'Overview', fixed: true },
+  { value: 'b', label: 'App.tsx', tooltip: 'src/App.tsx', detail: '3/7', shrinks: true },
+] as const;
+const see = (value: 'a' | 'b'): string => value;
+declare const dynamic: ui.DocumentTab[];
+
+/** The tabs that the user can close. The application keeps the list and the chosen one. */
+export const documents = [
+  <ui.DocumentTabs key="" id="f" label="Open" options={open} value="b" onValueChange={see} onClose={see} />,
+  <ui.DocumentTabs
+    key=""
+    id="f"
+    label="Open"
+    options={dynamic}
+    value={text}
+    onValueChange={run}
+    onClose={run}
+  />,
+  <ui.DocumentTabs
+    key=""
+    id="f"
+    label="Open"
+    options={[]}
+    value={undefined}
+    onValueChange={run}
+    onClose={run}
+  />,
+  // @ts-expect-error -- no tab has this value
+  <ui.DocumentTabs key="" id="f" label="Open" options={open} value="c" onValueChange={see} onClose={see} />,
+  // @ts-expect-error -- it needs the answer to a closed tab
+  <ui.DocumentTabs key="" id="f" label="Open" options={open} value="a" onValueChange={see} />,
+  // @ts-expect-error -- it needs the answer to a choice
+  <ui.DocumentTabs key="" id="f" label="Open" options={open} value="a" onClose={see} />,
+  // @ts-expect-error -- it needs an id for its panel
+  <ui.DocumentTabs key="" label="Open" options={open} value="a" onValueChange={see} onClose={see} />,
+  <ui.DocumentTabs
+    key=""
+    id="f"
+    label="Open"
+    options={open}
+    value="a"
+    // @ts-expect-error -- the application keeps the chosen tab
+    defaultValue="a"
+    onValueChange={run}
+    onClose={run}
+  />,
+  // @ts-expect-error -- an empty text is no name
+  <ui.DocumentTabs key="" id="f" label="" options={open} value="a" onValueChange={see} onClose={see} />,
+  <ui.DocumentTabs
+    key=""
+    id="f"
+    label="Open"
+    // @ts-expect-error -- an empty text is no name
+    options={[{ value: 'a', label: '' }]}
+    value="a"
+    onValueChange={run}
+    onClose={run}
+  />,
+  <ui.DocumentTabPanel key="" tabs="f" value="a" />,
+  // @ts-expect-error -- it needs the id of the tabs
+  <ui.DocumentTabPanel key="" value="a" />,
+  // @ts-expect-error -- it needs the chosen tab
+  <ui.DocumentTabPanel key="" tabs="f" />,
+  // @ts-expect-error -- it has its own id
+  <ui.DocumentTabPanel key="" id="p" tabs="f" value="a" />,
+];
+
+const states = [
+  { value: 'passed', label: 'passed', tone: 'success' },
+  { value: 'open', label: 'open' },
+] as const;
+const two = [
+  { label: 'a', value: 1 },
+  { label: 'b', value: 2 },
+] as const;
+declare const some: ui.SharePart[];
+
+/** Meters with more than one part need a name, or are only decoration. */
+export const meters = [
+  <ui.SegmentMeter key="" label="Steps" states={states} items={['passed', 'open']} />,
+  <ui.SegmentMeter key="" decorative states={states} items={[]} />,
+  // @ts-expect-error -- it needs a name
+  <ui.SegmentMeter key="" states={states} items={[]} />,
+  // @ts-expect-error -- an empty text is no name
+  <ui.SegmentMeter key="" label="" states={states} items={[]} />,
+  // @ts-expect-error -- a decoration has no name
+  <ui.SegmentMeter key="" decorative label="Steps" states={states} items={[]} />,
+  // @ts-expect-error -- no state has this value
+  <ui.SegmentMeter key="" label="Steps" states={states} items={['failed']} />,
+  <ui.GroupMeter key="" label="Checks" states={states} items={['open']} />,
+  // @ts-expect-error -- no state has this value
+  <ui.GroupMeter key="" label="Checks" states={states} items={['failed']} />,
+  // @ts-expect-error -- it needs a name
+  <ui.GroupMeter key="" states={states} items={[]} />,
+  // @ts-expect-error -- a color is a tone, or the place in the list
+  <ui.GroupMeter key="" label="Checks" states={[{ value: 'a', label: 'a', color: 'red' }]} items={[]} />,
+  <ui.ShareMeter key="" label="Storage" parts={two} />,
+  <ui.ShareMeter
+    key=""
+    label="Storage"
+    parts={[
+      { label: 'a', value: 1 },
+      { label: 'b', value: 2 },
+      { label: 'c', value: 3 },
+    ]}
+    tone="info"
+  />,
+  <ui.ShareMeter key="" decorative parts={some} />,
+  // @ts-expect-error -- one part is no share
+  <ui.ShareMeter key="" label="Storage" parts={[{ label: 'a', value: 1 }]} />,
+  // @ts-expect-error -- six parts are too many
+  <ui.ShareMeter key="" label="Storage" parts={[...two, ...two, ...two]} />,
+  // @ts-expect-error -- it needs a name
+  <ui.ShareMeter key="" parts={two} />,
+  <ui.ForecastMeter key="" label="Budget" used={1} forecast={2} expected={1} max={4} tone="warning" />,
+  <ui.ForecastMeter key="" decorative used={1} forecast={2} />,
+  // @ts-expect-error -- it needs a forecast
+  <ui.ForecastMeter key="" label="Budget" used={1} />,
+  // @ts-expect-error -- it needs a name
+  <ui.ForecastMeter key="" used={1} forecast={2} />,
+  // @ts-expect-error -- a decoration has no words
+  <ui.ForecastMeter key="" decorative valueText="1 of 4" used={1} forecast={2} />,
+  <ui.DiffMeter key="" label="report.ts" added={1} removed={2} />,
+  // @ts-expect-error -- it needs both numbers
+  <ui.DiffMeter key="" label="report.ts" added={1} />,
+  // @ts-expect-error -- its tones are fixed
+  <ui.DiffMeter key="" label="report.ts" added={1} removed={2} tone="info" />,
+  // @ts-expect-error -- it needs a name
+  <ui.DiffMeter key="" added={1} removed={2} />,
+  <ui.Meter key="" label="Budget" value={1} size="small" />,
+  // @ts-expect-error -- there is no such height
+  <ui.Meter key="" label="Budget" value={1} size="tiny" />,
+  // @ts-expect-error -- a task has no size
+  <ui.Progress key="" label="Upload" value={1} size="small" />,
 ];

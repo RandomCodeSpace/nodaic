@@ -76,6 +76,8 @@
     resize: vertical;
     field-sizing: content;
     min-block-size: calc(3lh + 1rem);
+    /* The browser has a different value for this element. */
+    overflow-wrap: anywhere;
   }
 
   .nd-search {

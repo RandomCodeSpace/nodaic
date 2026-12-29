@@ -1,7 +1,9 @@
-import type { ReactElement, RefAttributes } from 'react';
+import { createRef, type ReactElement, type RefAttributes } from 'react';
 import * as ui from '../src/index.ts';
 
 const rows = [{ id: 'a', size: 1 }];
+const nothing = (): void => undefined;
+const choiceField = createRef<HTMLInputElement>();
 
 /** One example of each component. The server test fails if a component is not in this list. */
 export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<Element>>>> = {
@@ -58,6 +60,21 @@ export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<E
       options={[
         { value: 'unit', label: 'Unit tests', detail: 'Fast, for each change', icon: <ui.CheckIcon /> },
         { value: 'load', label: 'Load test', disabled: true },
+      ]}
+    />
+  ),
+  ChoiceList: (
+    <ui.ChoiceList
+      label="Folders"
+      title="2 folders"
+      note="Press Enter to open a folder."
+      hints={[{ keys: 'Enter', label: 'Open' }]}
+      arrow
+      defaultValue="src"
+      onTake={() => undefined}
+      options={[
+        { value: 'src', label: 'src', mark: <ui.Dot />, detail: 'Changed today', end: '4', group: 'Work' },
+        { value: 'old', label: 'old', disabled: true, reason: 'You cannot read it.' },
       ]}
     />
   ),
@@ -162,6 +179,24 @@ export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<E
       Text
     </ui.Disclosure>
   ),
+  DocumentTabPanel: (
+    <ui.DocumentTabPanel tabs="documents" value="b">
+      <p data-own-content>Text</p>
+    </ui.DocumentTabPanel>
+  ),
+  DocumentTabs: (
+    <ui.DocumentTabs
+      id="documents"
+      label="Open files"
+      value="b"
+      onValueChange={nothing}
+      onClose={nothing}
+      options={[
+        { value: 'a', label: 'Overview', fixed: true },
+        { value: 'b', label: 'component-list.tsx', tooltip: 'src/component-list.tsx', detail: '3/7' },
+      ]}
+    />
+  ),
   Dot: <ui.Dot tone="danger" label="Failed" />,
   Drawer: (
     <ui.Drawer defaultOpen trigger={<ui.Button>Details</ui.Button>} title="Details">
@@ -236,7 +271,40 @@ export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<E
       <ui.MenuItem>Copy</ui.MenuItem>
     </ui.Menu>
   ),
+  DiffMeter: <ui.DiffMeter label="report.ts" added={12} removed={3} />,
+  ForecastMeter: <ui.ForecastMeter label="Budget" used={40} forecast={90} expected={50} />,
+  GroupMeter: (
+    <ui.GroupMeter
+      label="Checks"
+      states={[
+        { value: 'passed', label: 'passed', tone: 'success' },
+        { value: 'failed', label: 'failed', tone: 'danger' },
+      ]}
+      items={['passed', 'failed', 'passed']}
+    />
+  ),
   Meter: <ui.Meter label="Budget" value={124} max={200} valueText="124 of 200 minutes" />,
+  SegmentMeter: (
+    <ui.SegmentMeter
+      label="Steps"
+      states={[
+        { value: 'done', label: 'done', tone: 'success' },
+        { value: 'open', label: 'open' },
+      ]}
+      items={['done', 'open', 'open']}
+    />
+  ),
+  ShareMeter: (
+    <ui.ShareMeter
+      label="Storage"
+      tone="info"
+      parts={[
+        { label: 'photos', value: 40, valueText: '40 GB' },
+        { label: 'video', value: 20, valueText: '20 GB' },
+        { label: 'other', value: 5, valueText: '5 GB' },
+      ]}
+    />
+  ),
   Note: (
     <ui.Note tone="warning" title="Almost full">
       Delete old files.
@@ -466,6 +534,12 @@ export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<E
   VisuallyHidden: <ui.VisuallyHidden>Only for a screen reader</ui.VisuallyHidden>,
 };
 
+/** Parts that name each other need both in the page. */
+export const beside: Partial<Record<string, ReactElement>> = {
+  DocumentTabPanel: parts.DocumentTabs,
+  DocumentTabs: parts.DocumentTabPanel,
+};
+
 /** Components that need another one around them. The second function gives this one. */
 export const inside: Record<string, readonly [ReactElement, (part: ReactElement) => ReactElement]> = {
   Actions: [
@@ -527,6 +601,28 @@ export const inside: Record<string, readonly [ReactElement, (part: ReactElement)
       <ui.MenuItem>Copy link</ui.MenuItem>
     </ui.MenuSubmenu>,
     inMenu,
+  ],
+  ChoicePopup: [
+    <ui.ChoicePopup
+      key=""
+      field={choiceField}
+      open
+      onClose={() => undefined}
+      label="Commands"
+      title="Commands"
+      hints={[{ keys: 'Tab', label: 'Insert' }]}
+      onTake={() => undefined}
+      options={[
+        { value: 'plan', label: 'plan', detail: 'Writes a plan first' },
+        { value: 'send', label: 'send', disabled: true, reason: 'You have no text.' },
+      ]}
+    />,
+    (part) => (
+      <>
+        <ui.TextInput aria-label="Message" ref={choiceField} />
+        {part}
+      </>
+    ),
   ],
   Row: [
     <ui.Row
