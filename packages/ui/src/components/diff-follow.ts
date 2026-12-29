@@ -167,6 +167,14 @@ export function followDiff(host: Host): Follower {
       });
   };
 
+  /** The part that is at a height of the screen. */
+  const partAt = (line: number): Pick<Point, 'slice' | 'part'> | undefined => {
+    const slices = host.shown();
+    const slice = lastBefore(slices.length, line, (at) => slices[at]?.element.getBoundingClientRect().top);
+    const shown = slices[slice];
+    return shown && { slice, part: lastBefore(shown.texts.length, line, (at) => topOfPart(shown, at)) };
+  };
+
   const remember = (): void => {
     const edge = frame().top;
     const zero = start();
@@ -180,14 +188,12 @@ export function followDiff(host: Host): Follower {
       anchor = { place: undefined, top: top - edge, depth: top - zero, end };
       return;
     }
-    const line = jumped ? (edge + frame().bottom) / 2 : edge;
-    let slice = lastBefore(slices.length, line, (at) => slices[at]?.element.getBoundingClientRect().top);
-    const shown = slices[slice];
-    if (!shown) return;
-    let part = lastBefore(shown.texts.length, line, (at) => topOfPart(shown, at));
-    const marked = jumped ? markedOnScreen() : undefined;
-    if (marked) ({ slice, part } = marked);
-    const place = host.placeAt(slice, part);
+    // First the marked text. In Firefox, a look at the letters of a skipped slice gives this slice its real height, and
+    // then the marked text below it is not on the screen.
+    const found =
+      (jumped ? markedOnScreen() : undefined) ?? partAt(jumped ? (edge + frame().bottom) / 2 : edge);
+    if (!found) return;
+    const place = host.placeAt(found.slice, found.part);
     const top = place && topOf(place);
     if (top !== undefined) anchor = { place, top: top - edge, depth: top - zero, end };
   };
