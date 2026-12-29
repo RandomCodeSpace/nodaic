@@ -318,6 +318,17 @@ describe('pages', () => {
     await expect.element(screen.getByText('1–6 of 6')).toBeVisible();
   });
 
+  test('the pages of two tables have different names', async () => {
+    await render(
+      <>
+        <DataTable {...base} caption="Open" rows={many(20)} pageSize={10} />
+        <DataTable {...base} caption="Closed" rows={many(20)} pageSize={10} />
+      </>,
+    );
+    await expect.element(page.getByRole('navigation', { name: 'Pages Open' })).toBeVisible();
+    await expect.element(page.getByRole('navigation', { name: 'Pages Closed' })).toBeVisible();
+  });
+
   test('the head stays at the top of the page', async () => {
     await render(<DataTable {...base} rows={many(100)} pageSize={100} />);
     window.scrollTo(0, 1000);

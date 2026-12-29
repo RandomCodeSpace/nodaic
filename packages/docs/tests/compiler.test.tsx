@@ -103,7 +103,10 @@ test('uses only separate links to trusted TSX files for live examples and tables
     'components/demo.tsx',
     'export interface DemoProps { /** Send the `form`. */ send?:boolean; }\nexport function Demo({send=false}:DemoProps){}',
   );
+  file('components/types.ts', 'export interface Row { /** The key of the row. */ id: string }');
+  file('docs/types.md', '# Types\n\n[Row](../components/types.ts#Row)');
   (await generate(root, config, load, false))();
+  expect(output('types/index.html')).toContain('The key of the row.');
   expect(load).toHaveBeenCalledExactlyOnceWith(join(root, 'examples/demo.tsx'));
   const html = output('index.html');
   for (const text of [
@@ -116,6 +119,18 @@ test('uses only separate links to trusted TSX files for live examples and tables
     'Copy',
   ])
     expect(html).toContain(text);
+});
+
+test('gives a page the style file of a package only if an example imports it', async () => {
+  file('docs/index.md', '# Home');
+  file('docs/chat.md', '# Chat\n\n[Demo](../examples/chat.tsx)');
+  file('docs/types.md', '# Types\n\n[Demo](../examples/types.tsx)');
+  file('examples/chat.tsx', "import { Message } from '@acme/chat';\nexport default Message;");
+  file('examples/types.tsx', "import type { Message } from '@acme/chat';\nexport default null;");
+  (await generate(root, { ...config, styles: { '@acme/chat': '@acme/chat/styles.css' } }, load, false))();
+  expect(output('chat/index.html')).toContain('href="/assets/acme-chat.css"');
+  expect(output('types/index.html')).not.toContain('acme-chat');
+  expect(output('index.html')).not.toContain('acme-chat');
 });
 
 test('reads properties from local types, other files and default values', () => {
@@ -162,6 +177,10 @@ type One = Base & { many?: false; value?: string };
 type Many = Base & { many: true; value?: readonly string[] };
 export type CardProps = One | Many;
 export type LooseProps = Partial<Base>;
+export type Long =
+  | string
+  | number;
+export interface LongProps { value: Long }
 `,
   );
   const card = join(root, 'components/card.tsx');
@@ -171,6 +190,7 @@ export type LooseProps = Partial<Base>;
     { name: 'value', type: 'string | readonly string[]', initial: '', comment: '' },
   ]);
   expect(properties(card, 'LooseProps')[0]?.name).toBe('label');
+  expect(properties(card, 'LongProps')[0]?.type).toBe('string | number');
 });
 
 test('renders a named static graph and a text alternative without Mermaid styles or links', async () => {

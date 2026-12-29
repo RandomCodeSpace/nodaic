@@ -26,4 +26,10 @@ attribute on the page is different.
 2. [Select a look and a scheme](looks.md)
 3. [Look at the components](components/actions/button.md)
 
+## More packages
+
+- [Chat](chat/overview.md): a conversation with an assistant or an agent.
+- [Data table](table/data-table.md): many records with sort, filters and selection.
+- [Dates](dates/overview.md): calendar, date pickers and time input.
+
 You can also [write your own documentation](docs-as-code.md) with the tool that makes these pages.

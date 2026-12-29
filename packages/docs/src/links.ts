@@ -42,7 +42,9 @@ export function links(root: string, config: DocsConfig, pages: Page[]) {
     const hash = decodeURIComponent(url.hash.slice(1));
     const dir = dirname(resolve(docs, page.file));
     const local = path.startsWith('/') ? resolve(docs, '.' + path) : resolve(dir, path);
-    if (alone && !image && path.endsWith('.tsx') && !path.startsWith('/') && !url.search) {
+    // A props type can also be in a `.ts` file. An example is always a `.tsx` file.
+    const source = path.endsWith('.tsx') || (hash && path.endsWith('.ts'));
+    if (alone && !image && source && !path.startsWith('/') && !url.search) {
       if (hash && inside(components, local)) return { props: local, name: hash };
       if (!hash && inside(examples, local))
         return { example: local, key: '/examples/' + relative(examples, local).split(sep).join('/') };

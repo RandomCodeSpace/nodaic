@@ -18,7 +18,7 @@ import {
   SystemIcon,
 } from '@nodaic/ui';
 import { pagePolicy } from './policy.ts';
-import { basePath, type DocsConfig } from './config.ts';
+import { basePath, styleUrl, type DocsConfig } from './config.ts';
 import type { compile } from './compiler.tsx';
 
 type Pages = Awaited<ReturnType<typeof compile>>['pages'];
@@ -170,6 +170,9 @@ export function html(config: DocsConfig, pages: Pages, index: number, dev: boole
         <link rel="icon" href={base + '/icon.svg'} type="image/svg+xml" />
         <script src={base + '/assets/boot.js'}></script>
         <link rel="stylesheet" href={base + '/assets/style.css'} />
+        {page?.styles.map((name) => (
+          <link key={name} rel="stylesheet" href={base + styleUrl(name)} />
+        ))}
         <script type="module" src={base + '/assets/client.js'}></script>
       </head>
       <body>

@@ -10,7 +10,10 @@
     "preview": "nodaic-docs preview"
   },
   "dependencies": {
+    "@nodaic/chat": "workspace:*",
+    "@nodaic/dates": "workspace:*",
     "@nodaic/docs": "workspace:*",
+    "@nodaic/table": "workspace:*",
     "@nodaic/ui": "workspace:*",
     "react": "catalog:",
     "react-dom": "catalog:"

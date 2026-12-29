@@ -478,9 +478,18 @@ importers:
 
   site:
     dependencies:
+      '@nodaic/chat':
+        specifier: workspace:*
+        version: link:../packages/chat
+      '@nodaic/dates':
+        specifier: workspace:*
+        version: link:../packages/dates
       '@nodaic/docs':
         specifier: workspace:*
         version: link:../packages/docs
+      '@nodaic/table':
+        specifier: workspace:*
+        version: link:../packages/table
       '@nodaic/ui':
         specifier: workspace:*
         version: link:../packages/ui
