@@ -9,7 +9,7 @@ function icon(d: string): () => ReactElement {
         height="16"
         aria-hidden="true"
         focusable="false"
-        className="nd-icon"
+        className="nd-icon nd"
       >
         <path d={d} />
       </svg>

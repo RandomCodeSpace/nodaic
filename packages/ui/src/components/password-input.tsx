@@ -31,7 +31,7 @@ export const PasswordInput = withRef(function PasswordInput(
         type={shown ? 'text' : 'password'}
         autoComplete={autoComplete}
         disabled={disabled}
-        className="nd-input nd-password"
+        className="nd-input nd-password nd"
       />
       <FrameButton
         label={words.showPassword}

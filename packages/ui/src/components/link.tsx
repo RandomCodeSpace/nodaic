@@ -34,7 +34,7 @@ export const Link = withRef(function Link(
       {external ? (
         <>
           <ExternalIcon />
-          <span className="nd-hidden">
+          <span className="nd-hidden nd">
             {' '}
             {externalLabel ?? (rest.target === '_blank' ? '(opens in a new tab)' : '(other site)')}
           </span>

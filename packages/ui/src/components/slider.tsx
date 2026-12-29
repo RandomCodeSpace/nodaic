@@ -82,14 +82,14 @@ export const Slider = withRef(function Slider(
   useCommit(input, () => onValueCommit?.(current));
   return (
     <div className={cx('nd-slider', className)}>
-      <div className="nd-slider-body" data-labels={hasLabels(marks) || undefined}>
+      <div className="nd-slider-body nd" data-labels={hasLabels(marks) || undefined}>
         <Line min={min} max={max} from={min} to={current} marks={marks} />
         <input
           {...rest}
           ref={joinedRef}
           {...useFieldControl(rest)}
           type="range"
-          className="nd-slider-input"
+          className="nd-slider-input nd"
           min={min}
           max={max}
           step={step}
@@ -105,7 +105,7 @@ export const Slider = withRef(function Slider(
       </div>
       {showValue ? (
         <ValueText>
-          <bdi className="nd-part">{valueText?.(current) ?? current}</bdi>
+          <bdi className="nd-part nd">{valueText?.(current) ?? current}</bdi>
         </ValueText>
       ) : null}
     </div>
@@ -214,7 +214,7 @@ export const RangeSlider = withRef(function RangeSlider(
       ref={end === 0 ? low : high}
       id={end === 0 ? field.controlId : undefined}
       type="range"
-      className="nd-slider-input"
+      className="nd-slider-input nd"
       name={name}
       min={min}
       max={max}
@@ -242,7 +242,7 @@ export const RangeSlider = withRef(function RangeSlider(
       <div
         ref={body}
         role="presentation"
-        className="nd-slider-body"
+        className="nd-slider-body nd"
         data-range
         data-labels={hasLabels(marks) || undefined}
         onPointerDown={press}
@@ -261,9 +261,9 @@ export const RangeSlider = withRef(function RangeSlider(
       </div>
       {showValue ? (
         <ValueText>
-          <span className="nd-part">
-            <bdi className="nd-part">{valueText?.(current[0]) ?? current[0]}</bdi> –{' '}
-            <bdi className="nd-part">{valueText?.(current[1]) ?? current[1]}</bdi>
+          <span className="nd-part nd">
+            <bdi className="nd-part nd">{valueText?.(current[0]) ?? current[0]}</bdi> –{' '}
+            <bdi className="nd-part nd">{valueText?.(current[1]) ?? current[1]}</bdi>
           </span>
         </ValueText>
       ) : null}
@@ -289,7 +289,7 @@ function hasLabels(marks: readonly SliderMark[] = []): boolean {
 /** The value is also in the input, so a screen reader does not need this text. */
 function ValueText({ children }: { children: ReactNode }): ReactElement {
   return (
-    <span className="nd-slider-value" aria-hidden="true">
+    <span className="nd-slider-value nd" aria-hidden="true">
       {children}
     </span>
   );
@@ -307,9 +307,9 @@ interface LineProps {
 function Line({ min, max, from, to, marks }: LineProps): ReactElement {
   const part = (value: number): string => String(max > min ? clamp((value - min) / (max - min), 0, 1) : 0);
   return (
-    <div className="nd-slider-line" aria-hidden="true">
+    <div className="nd-slider-line nd" aria-hidden="true">
       <span
-        className="nd-slider-fill"
+        className="nd-slider-fill nd"
         data-first={from <= min || undefined}
         ref={(element) => {
           element?.style.setProperty('--nd-from', part(from));
@@ -319,14 +319,14 @@ function Line({ min, max, from, to, marks }: LineProps): ReactElement {
       {marks?.map(({ value, label }) => (
         <span
           key={value}
-          className="nd-slider-mark"
+          className="nd-slider-mark nd"
           data-on={(value >= from && value <= to) || undefined}
           data-end={value <= min ? 'start' : value >= max ? 'end' : undefined}
           ref={(element) => {
             element?.style.setProperty('--nd-at', part(value));
           }}
         >
-          {label === undefined ? null : <span className="nd-slider-label">{label}</span>}
+          {label === undefined ? null : <span className="nd-slider-label nd">{label}</span>}
         </span>
       ))}
     </div>

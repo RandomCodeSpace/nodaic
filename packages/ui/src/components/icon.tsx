@@ -16,7 +16,7 @@ export function icon(name: string, d: string): (props: IconProps) => ReactElemen
         aria-hidden="true"
         focusable="false"
         {...rest}
-        className={className ? `nd-icon ${className}` : 'nd-icon'}
+        className={className ? `nd-icon ${className}` : 'nd-icon nd'}
       >
         <path d={d} />
       </svg>

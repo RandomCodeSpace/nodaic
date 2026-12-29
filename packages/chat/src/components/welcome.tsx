@@ -20,9 +20,9 @@ export const Welcome = withRef(function Welcome(
   const Title = `h${[1, 2, 3].includes(level) ? level : 2}` as const;
   return (
     <div {...rest} ref={ref} className={cx('nd-welcome nd-chat', className)}>
-      {mark ?? <span className="nd-chat-path" aria-hidden="true" />}
-      <Title className="nd-welcome-title">{title}</Title>
-      {description ? <p className="nd-welcome-text">{description}</p> : null}
+      {mark ?? <span className="nd-chat-path nd" aria-hidden="true" />}
+      <Title className="nd-welcome-title nd">{title}</Title>
+      {description ? <p className="nd-welcome-text nd">{description}</p> : null}
       {children}
     </div>
   );

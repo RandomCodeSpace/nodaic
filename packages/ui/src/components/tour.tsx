@@ -73,29 +73,29 @@ export const Tour = withRef(function Tour<Label extends string, Heading extends 
         {label}
       </Popover.Trigger>
       <Popover.Portal container={container}>
-        <Popover.Positioner anchor={step?.target} sideOffset={12} className="nd-tour-position">
-          <Popover.Popup className="nd-tour" initialFocus finalFocus={focusOf(finalFocus)}>
-            <Popover.Arrow className="nd-tour-arrow" />
-            <div className="nd-part" aria-live="polite" aria-atomic="true">
-              <Popover.Title className="nd-tour-title">{step?.title}</Popover.Title>
-              <Popover.Description render={<div className="nd-part" />} className="nd-tour-text">
+        <Popover.Positioner anchor={step?.target} sideOffset={12} className="nd-tour-position nd">
+          <Popover.Popup className="nd-tour nd" initialFocus finalFocus={focusOf(finalFocus)}>
+            <Popover.Arrow className="nd-tour-arrow nd" />
+            <div className="nd-part nd" aria-live="polite" aria-atomic="true">
+              <Popover.Title className="nd-tour-title nd">{step?.title}</Popover.Title>
+              <Popover.Description render={<div className="nd-part nd" />} className="nd-tour-text nd">
                 {step?.description}
               </Popover.Description>
-              <span className="nd-part" dir="ltr">
+              <span className="nd-part nd" dir="ltr">
                 {index + 1} / {steps.length}
               </span>
             </div>
             <Popover.Close
-              className="nd-button nd-icon-button nd-tour-close"
+              className="nd-button nd-icon-button nd-tour-close nd"
               data-variant="quiet"
               aria-label={words.close}
             >
               <CloseIcon />
             </Popover.Close>
-            <div className="nd-tour-actions">
+            <div className="nd-tour-actions nd">
               <button
                 type="button"
-                className="nd-button"
+                className="nd-button nd"
                 aria-disabled={index === 0}
                 onClick={() => setIndex(Math.max(0, index - 1))}
               >
@@ -103,7 +103,7 @@ export const Tour = withRef(function Tour<Label extends string, Heading extends 
               </button>
               <button
                 type="button"
-                className="nd-button"
+                className="nd-button nd"
                 data-variant="primary"
                 onClick={() => {
                   if (index === steps.length - 1) toggle(false, 'done');

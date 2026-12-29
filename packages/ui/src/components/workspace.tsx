@@ -467,26 +467,26 @@ export const Workspace = withRef(function Workspace<
           <RailContext.Provider value={inner}>
             <div
               ref={side}
-              className="nd-workspace-side"
+              className="nd-workspace-side nd"
               data-place={sideAt}
               data-open={sideOpen || undefined}
               data-rail={railWidth > 0 || undefined}
             >
               {sidebar.rail ? (
-                <div ref={rail} className="nd-workspace-rail">
+                <div ref={rail} className="nd-workspace-rail nd">
                   {sidebar.rail}
                 </div>
               ) : null}
-              {sideModal ? <div className="nd-workspace-scrim" /> : null}
+              {sideModal ? <div className="nd-workspace-scrim nd" /> : null}
               <section
                 ref={bar}
                 id={inner.id}
-                className="nd-workspace-sidebar"
+                className="nd-workspace-sidebar nd"
                 role={sideModal ? 'dialog' : undefined}
                 aria-modal={sideModal || undefined}
                 aria-label={sidebar.label}
               >
-                <div className="nd-workspace-scroll">{sidebar.content}</div>
+                <div className="nd-workspace-scroll nd">{sidebar.content}</div>
                 {sideOpen && !sideOver ? (
                   <ResizeHandle
                     label={sidebar.label}
@@ -505,18 +505,18 @@ export const Workspace = withRef(function Workspace<
             </div>
           </RailContext.Provider>
         ) : null}
-        <div ref={area} className="nd-workspace-area">
-          <div ref={column} className="nd-workspace-column">
+        <div ref={area} className="nd-workspace-area nd">
+          <div ref={column} className="nd-workspace-column nd">
             <RailContext.Provider value={sidebar ? (alone ? inner : null) : outerRail}>
               <WorkspaceContext.Provider value={around}>
-                <Content className="nd-workspace-main">{children}</Content>
+                <Content className="nd-workspace-main nd">{children}</Content>
               </WorkspaceContext.Provider>
             </RailContext.Provider>
             {bottom ? (
               <section
                 ref={below}
                 id={`${id}bottom`}
-                className="nd-workspace-bottom"
+                className="nd-workspace-bottom nd"
                 aria-label={bottom.label}
                 hidden={bottom.open === false}
               >
@@ -532,14 +532,14 @@ export const Workspace = withRef(function Workspace<
                   commit={(size) => setBottomSize(Math.round(size))}
                   reset={() => setBottomSize(undefined)}
                 />
-                <div className="nd-workspace-scroll">{bottom.content}</div>
+                <div className="nd-workspace-scroll nd">{bottom.content}</div>
               </section>
             ) : null}
           </div>
           {panel ? (
             <div
               ref={place}
-              className="nd-workspace-place"
+              className="nd-workspace-place nd"
               hidden={gone && !open}
               data-place={panelAt}
               data-open={open || undefined}
@@ -554,14 +554,14 @@ export const Workspace = withRef(function Workspace<
               {sheet ? (
                 // oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- the Escape key does the same
                 <div
-                  className="nd-workspace-scrim"
+                  className="nd-workspace-scrim nd"
                   onClick={() => panel.onOpenChange(false, { reason: 'outside' })}
                 />
               ) : null}
               <aside
                 ref={aside}
                 id={`${id}panel`}
-                className="nd-workspace-panel"
+                className="nd-workspace-panel nd"
                 role={sheet ? 'presentation' : undefined}
                 aria-label={sheet ? undefined : panel.label}
                 tabIndex={sheet ? undefined : -1}
@@ -588,10 +588,10 @@ export const Workspace = withRef(function Workspace<
                   />
                 ) : null}
                 {panel.header === false ? null : (
-                  <div className="nd-workspace-head">
+                  <div className="nd-workspace-head nd">
                     {panel.header ?? (
-                      <div className="nd-workspace-title">
-                        <span className="nd-workspace-name">{panel.label}</span>
+                      <div className="nd-workspace-title nd">
+                        <span className="nd-workspace-name nd">{panel.label}</span>
                         <IconButton
                           label={words.close}
                           onClick={() => panel.onOpenChange(false, { reason: 'press' })}
@@ -692,7 +692,7 @@ function PanelBody({ id, tab, shown, positions, children }: PanelBodyProps): Rea
       id={id}
       role={tab ? 'tabpanel' : undefined}
       aria-labelledby={tab}
-      className="nd-workspace-scroll"
+      className="nd-workspace-scroll nd"
       onScroll={(event) => {
         // An event of an inner part, or of a panel that is out of view
         if (event.target !== event.currentTarget || !shown || wanted.current !== undefined) return;

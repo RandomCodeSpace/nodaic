@@ -107,7 +107,7 @@ export const MessageActions = withRef(function MessageActions(
         </IconButton>
       ) : null}
       {children}
-      {copy === undefined ? null : <output className="nd-hidden">{copied ? words.copied : ''}</output>}
+      {copy === undefined ? null : <output className="nd-hidden nd">{copied ? words.copied : ''}</output>}
     </div>
   );
 });

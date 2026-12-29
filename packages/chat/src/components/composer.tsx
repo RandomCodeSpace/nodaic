@@ -284,7 +284,7 @@ export const Composer = withRef(function Composer(
   const sendButton = useMemo(
     () =>
       sendLabel ? (
-        <Button variant="primary" type="submit" busy={busy} disabled={!ready} className="nd-composer-send">
+        <Button variant="primary" type="submit" busy={busy} disabled={!ready} className="nd-composer-send nd">
           {sendLabel}
         </Button>
       ) : (
@@ -331,7 +331,7 @@ export const Composer = withRef(function Composer(
       {above || attachments ? (
         <Above>
           {above}
-          {attachments ? <div className="nd-composer-files">{attachments}</div> : null}
+          {attachments ? <div className="nd-composer-files nd">{attachments}</div> : null}
         </Above>
       ) : null}
       <ComposerField
@@ -352,12 +352,12 @@ export const Composer = withRef(function Composer(
         onPaste={paste}
       />
       {hide === 'all' ? null : (
-        <div className="nd-composer-bar">
+        <div className="nd-composer-bar nd">
           {onFiles ? (
             <>
               <input
                 ref={picker}
-                className="nd-part"
+                className="nd-part nd"
                 type="file"
                 hidden
                 multiple
@@ -378,13 +378,13 @@ export const Composer = withRef(function Composer(
               )}
             </>
           ) : null}
-          {start ? <div className="nd-composer-start">{start}</div> : null}
+          {start ? <div className="nd-composer-start nd">{start}</div> : null}
           {tools?.length ? <ComposerTools tools={tools} /> : null}
-          <output className="nd-composer-why">
+          <output className="nd-composer-why nd">
             {tried === 'send' ? why : tried === 'files' ? filesOff : null}
           </output>
           {maxLength !== undefined && text.length >= maxLength * 0.8 ? (
-            <span className="nd-composer-count" aria-hidden="true" data-over={tooLong || undefined}>
+            <span className="nd-composer-count nd" aria-hidden="true" data-over={tooLong || undefined}>
               {text.length} / {maxLength}
             </span>
           ) : null}
@@ -409,7 +409,7 @@ export const Composer = withRef(function Composer(
                     variant="primary"
                     label={words.sendOptions}
                     disabled={!ready}
-                    className="nd-composer-options"
+                    className="nd-composer-options nd"
                   >
                     <ChevronDownIcon />
                   </IconButton>
@@ -423,7 +423,7 @@ export const Composer = withRef(function Composer(
                       send(option.onSend);
                     }}
                   >
-                    <span className="nd-composer-option">{option.label}</span>
+                    <span className="nd-composer-option nd">{option.label}</span>
                     {index === 0 ? <Kbd>{keys(sendOnEnter)}</Kbd> : null}
                   </MenuItem>
                 ))}
@@ -435,11 +435,11 @@ export const Composer = withRef(function Composer(
         </div>
       )}
       {drop ? (
-        <div ref={cover} className="nd-composer-drop" data-off={filesOff ? '' : undefined}>
+        <div ref={cover} className="nd-composer-drop nd" data-off={filesOff ? '' : undefined}>
           {filesOff ?? words.dropFiles}
         </div>
       ) : null}
-      <output className="nd-hidden">{tooLong ? words.tooLong : ''}</output>
+      <output className="nd-hidden nd">{tooLong ? words.tooLong : ''}</output>
     </form>
   );
 });
@@ -455,8 +455,8 @@ function Above({ children }: { children: ReactNode }): ReactElement {
   // The keyboard must be able to scroll it.
   useScrollStop(box);
   return (
-    <div ref={box} className="nd-composer-above">
-      <div className="nd-composer-over">{children}</div>
+    <div ref={box} className="nd-composer-above nd">
+      <div className="nd-composer-over nd">{children}</div>
     </div>
   );
 }

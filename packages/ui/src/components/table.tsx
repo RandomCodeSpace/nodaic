@@ -52,7 +52,7 @@ export const Table = withRef(function Table<Row, Caption extends ReactNode, Key 
   return (
     <div className={cx('nd-table', className)}>
       <table {...rest} ref={ref}>
-        <caption className={showCaption ? undefined : 'nd-hidden'}>{caption}</caption>
+        <caption className={showCaption ? undefined : 'nd-hidden nd'}>{caption}</caption>
         <thead>
           <tr>
             {columns.map((column) => (
@@ -83,7 +83,7 @@ export const Table = withRef(function Table<Row, Caption extends ReactNode, Key 
           })}
           {rows.length === 0 ? (
             <tr>
-              <td colSpan={columns.length} className="nd-table-empty">
+              <td colSpan={columns.length} className="nd-table-empty nd">
                 {empty}
               </td>
             </tr>

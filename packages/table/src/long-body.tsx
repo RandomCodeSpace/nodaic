@@ -118,7 +118,7 @@ function Gap({ size }: { size: number }): ReactElement {
     if (cell.current) cell.current.style.height = `${String(size)}px`;
   }, [size]);
   return (
-    <tr aria-hidden="true" className="nd-data-gap">
+    <tr aria-hidden="true" className="nd-data-gap nd">
       {/* oxlint-disable-next-line jsx-a11y/control-has-associated-label -- a screen reader does not see it */}
       <td ref={cell} />
     </tr>
