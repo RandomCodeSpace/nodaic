@@ -301,7 +301,10 @@ describe('Conversation', () => {
     await frame();
     // The browser can change the scroll position to keep the text in its place. So look at the text.
     const box = view().getBoundingClientRect();
-    const read = document.elementFromPoint(box.left + 40, box.top + 100)?.closest('.nd-message');
+    // A point could be in the space between two messages.
+    const read = [...document.querySelectorAll('.nd-message')].find(
+      (message) => message.getBoundingClientRect().bottom > box.top + 100,
+    );
     const top = read?.getBoundingClientRect().top;
     expect(top).toBeDefined();
     await screen.getByRole('button', { name: 'More' }).click();
