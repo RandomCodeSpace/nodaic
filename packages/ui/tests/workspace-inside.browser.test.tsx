@@ -71,19 +71,29 @@ interface DeskProps {
   hiding?: Hiding;
   onChange?: OnChange;
   onRender?: (id: string) => void;
+  onSide?: (open: boolean, change: WorkspaceChange) => void;
+  sideOnBack?: boolean;
 }
 
 function ignore(): void {
   // Nobody counts.
 }
 
-function Desk({ hiding = 'hidden', onChange, onRender = ignore }: DeskProps): ReactElement {
+function Desk({
+  hiding = 'hidden',
+  onChange,
+  onRender = ignore,
+  onSide = ignore,
+  sideOnBack,
+}: DeskProps): ReactElement {
   const [shown, setShown] = useState<Name>('Report');
   return (
     <Profiler id="desk" onRender={onRender}>
       <Workspace
         sidebar={{
           label: 'Folders',
+          onOpenChange: onSide,
+          ...(sideOnBack === undefined ? {} : { closeOnBack: sideOnBack }),
           rail: <RailButton />,
           content: (
             <>
@@ -283,6 +293,92 @@ describe('a workspace in a workspace', () => {
     drag.end();
     await vi.waitFor(() => expect(draws).toHaveBeenCalled());
     expect(draws.mock.calls.map(([id]) => id)).not.toContain('Plan');
+  });
+});
+
+const openWindows = (): string[] =>
+  [...document.querySelectorAll('[role="dialog"]')].map((part) => part.getAttribute('aria-label') ?? '');
+
+/** A button in the sidebar opens the panel, and the sidebar stays open. */
+function Both({ inner = false }: { inner?: boolean }): ReactElement {
+  const [open, setOpen] = useState(false);
+  const panel = { id: 'both', label: 'Notes', open, onOpenChange: setOpen, content: 'Text' };
+  return (
+    <Workspace
+      sidebar={{
+        label: 'Folders',
+        content: (
+          // Safari gives the focus only to a button of the library after a press.
+          <Button onClick={() => setOpen(true)}>Open the notes</Button>
+        ),
+      }}
+      {...(inner ? {} : { panel })}
+    >
+      <RailButton label="Folders" />
+      {inner ? <Workspace panel={panel} /> : null}
+    </Workspace>
+  );
+}
+
+describe('Back on a phone', () => {
+  test('closes the open sidebar, and leaves no entry', async () => {
+    await page.viewport(420, 800);
+    const change = vi.fn();
+    const screen = await render(<Desk onSide={change} />);
+    await press(screen, 'Folders from Report');
+    await expect.poll(hasEntry).toBe(true);
+    change.mockClear();
+    history.back();
+    await expect.poll(openWindows).toEqual([]);
+    expect(change).toHaveBeenCalledExactlyOnceWith(false, { reason: 'back' });
+    await expect.element(screen.getByRole('button', { name: 'Folders from Report' })).toHaveFocus();
+    // Closed in a different way, its entry goes too.
+    await press(screen, 'Folders from Report');
+    await expect.poll(hasEntry).toBe(true);
+    await userEvent.keyboard('{Escape}');
+    await expect.poll(hasEntry).toBe(false);
+  });
+
+  test.each([false, true])('closes the newest first, with the panel in an inner one: %s', async (inner) => {
+    await page.viewport(420, 800);
+    const screen = await render(<Both inner={inner} />);
+    const opener = screen.getByRole('button', { name: 'Open the notes' });
+    await press(screen, 'Folders');
+    await expect.poll(hasEntry).toBe(true);
+    await opener.click();
+    const sheet = screen.getByRole('dialog', { name: 'Notes' });
+    await expect.poll(openWindows).toEqual(['Folders', 'Notes']);
+    // Only the newest one is in use.
+    await expect.element(sheet).toHaveFocus();
+    expect(opener.element().closest('[inert]')).not.toBeNull();
+    await settled();
+    history.back();
+    await expect.poll(openWindows).toEqual(['Folders']);
+    await expect.element(opener).toHaveFocus();
+    expect(screen.container.querySelector('main')?.closest('[inert]')).not.toBeNull();
+    await expect.poll(hasEntry).toBe(true);
+    // The Escape key has the same order.
+    await opener.click();
+    await expect.element(sheet).toHaveFocus();
+    await userEvent.keyboard('{Escape}');
+    await expect.poll(openWindows).toEqual(['Folders']);
+    await settled();
+    history.back();
+    await expect.poll(openWindows).toEqual([]);
+    await settled();
+    expect(hasEntry()).toBe(false);
+    expect(
+      document.querySelectorAll('[inert="nd"]:not(.nd-workspace-place, .nd-workspace-sidebar)'),
+    ).toHaveLength(0);
+  });
+
+  test('leaves the sidebar alone if the application wants it', async () => {
+    await page.viewport(420, 800);
+    const screen = await render(<Desk sideOnBack={false} />);
+    await press(screen, 'Folders from Report');
+    await expect.poll(openWindows).toEqual(['Folders']);
+    await settled();
+    expect(hasEntry()).toBe(false);
   });
 });
 

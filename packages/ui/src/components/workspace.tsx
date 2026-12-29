@@ -52,6 +52,8 @@ interface SidebarBase<Label extends string> {
   content: ReactNode;
   /** What stays at the start while the sidebar is closed, for example a `RailButton`. It is 48 px wide. */
   rail?: ReactNode;
+  /** On a phone, the Back button of the browser closes the sidebar. `false` stops this. */
+  closeOnBack?: boolean;
 }
 
 export type WorkspaceSidebar<Label extends string = string> = SidebarBase<Label> &
@@ -327,10 +329,11 @@ export const Workspace = withRef(function Workspace<
   const expanded = open && Boolean(panel?.expanded);
   // The panel of an inner workspace covers all of the outer one.
   const covering = Boolean(outer && panel?.expanded) && panelAt === 'beside';
-  const latest = useRef({ panel, open, shown, sideOver, changeSide });
+  const latest = useRef({ panel, open, sheet, shown, sideOver, changeSide });
   useLayoutEffect(() => {
-    latest.current = { panel, open, shown, sideOver, changeSide };
+    latest.current = { panel, open, sheet, shown, sideOver, changeSide };
   });
+  useBackButton(sideModal && (sidebar?.closeOnBack ?? true), () => latest.current.changeSide(false, 'back'));
   useBackButton(sheet && (panel?.closeOnBack ?? true), () =>
     latest.current.panel?.onOpenChange(false, { reason: 'back' }),
   );
@@ -416,7 +419,8 @@ export const Workspace = withRef(function Workspace<
     const last = (event: KeyboardEvent): void => {
       if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing || popup) return;
       const now = latest.current;
-      if (now.sideOver) now.changeSide(false, 'escape');
+      // A sheet is above the sidebar.
+      if (now.sideOver && !now.sheet) now.changeSide(false, 'escape');
       else if (now.open && (focusIsNowhere() || place.current?.contains(document.activeElement)))
         now.panel?.onOpenChange(false, { reason: 'escape' });
       else return;

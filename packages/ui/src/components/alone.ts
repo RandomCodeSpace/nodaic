@@ -51,6 +51,34 @@ function holdOthers(element: HTMLElement, end: Element): () => void {
   };
 }
 
+interface Alone {
+  element: HTMLElement;
+  end: Element;
+  release: () => void;
+}
+
+/** The windows that are open. Only the newest one makes the rest inert, or two of them would lock each other. */
+const windows: Alone[] = [];
+
+function holdNewest(): void {
+  const newest = windows.at(-1);
+  if (newest) newest.release = holdOthers(newest.element, newest.end);
+}
+
+function standAlone(element: HTMLElement, end: Element): () => void {
+  const own: Alone = { element, end, release: () => undefined };
+  windows.at(-1)?.release();
+  windows.push(own);
+  holdNewest();
+  return () => {
+    const newest = windows.at(-1) === own;
+    windows.splice(windows.indexOf(own), 1);
+    if (!newest) return;
+    own.release();
+    holdNewest();
+  };
+}
+
 /** Takes an element out of the use of the pointer, the keys and a screen reader. */
 export function useInert(element: RefObject<HTMLElement | null>, active: boolean): void {
   useLayoutEffect(() => (active && element.current ? hold(element.current) : undefined), [element, active]);
@@ -64,7 +92,7 @@ export function useAlone(
 ): void {
   useLayoutEffect(
     () =>
-      active && element.current ? holdOthers(element.current, within?.current ?? document.body) : undefined,
+      active && element.current ? standAlone(element.current, within?.current ?? document.body) : undefined,
     [element, active, within],
   );
 }
@@ -159,20 +187,16 @@ export function useFocusBack(
   { before, fallback, always = false, shown }: FocusBack,
 ): void {
   const was = useRef(open);
-  const opener = useRef<Element | null>(null);
+  const opener = useRef<readonly Element[]>([]);
   // A menu forgets its button with the same change, so this looks now.
   const openers = openersOf(before);
   useLayoutEffect(() => {
     if (was.current === open) return;
     was.current = open;
-    if (open)
-      opener.current =
-        openers.find((element) => {
-          const around = element.closest(popups);
-          return !around || around.contains(part.current);
-        }) ?? before;
+    // An item of a menu is gone at the end, and then its button is the next choice.
+    if (open) opener.current = openers;
     else if (shown && (part.current?.contains(document.activeElement) || (always && focusIsNowhere())))
-      [opener.current, ...fallback()]
+      [...opener.current, ...fallback()]
         .filter(isUsable)
         .find((element) => !part.current?.contains(element))
         ?.focus({ preventScroll: true });

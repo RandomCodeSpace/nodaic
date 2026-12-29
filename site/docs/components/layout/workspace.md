@@ -89,8 +89,9 @@ If the content is slow to draw, set `resize="line"`. Then a drag moves only the 
 If the sidebar is wider than 512, the panel needs a wider window to be beside the content. The content of the panel stays
 the same when the window changes, so nothing starts again.
 
-Escape, a press outside and the Back button of the browser close a panel above the page. If your application uses the
-Back button itself, set `closeOnBack: false`.
+Escape, a press outside and the Back button of the browser close a panel or a sidebar that is a window above the page.
+If both are open, Back closes the newest one first. If your application uses the Back button itself, set
+`closeOnBack: false`.
 
 In the panel or in the content, `usePanelStand()` says `beside` or `sheet`. Use it to hide a button that makes the panel
 wider, because a sheet has no other width.
