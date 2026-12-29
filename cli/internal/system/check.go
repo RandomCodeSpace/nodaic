@@ -105,13 +105,24 @@ func (s *System) Check(code string, read func(code string) (string, error)) ([]F
 		given := map[string]bool{}
 		for _, attribute := range element.Attributes {
 			given[attribute.Name] = true
-			if attribute.Name == "style" && known {
-				add(attribute.Line, "<%s style>: use a class with the tokens `--nd-…`. A strict content policy refuses `style` in the HTML of a server.", element.Name)
-			}
-			if !known || len(part.Props) == 0 {
+			if !known {
 				continue
 			}
 			i := slices.IndexFunc(part.Props, func(row props.Property) bool { return row.Name == attribute.Name })
+			if help := closed[attribute.Name]; help != "" && i < 0 {
+				add(attribute.Line, "<%s> has no property %s. %s", element.Name, attribute.Name, help)
+				continue
+			}
+			if attribute.Name == "className" && attribute.Text != nil {
+				for name := range strings.FieldsSeq(*attribute.Text) {
+					if utility.MatchString(name) {
+						add(attribute.Line, "<%s className>: %s does nothing. A class can change only the layout: the place, the size and the margin.%s", element.Name, name, choices(part))
+					}
+				}
+			}
+			if len(part.Props) == 0 {
+				continue
+			}
 			if i < 0 {
 				if !standard(attribute.Name) {
 					names := make([]string, len(part.Props))
@@ -144,6 +155,44 @@ func (s *System) Check(code string, read func(code string) (string, error)) ([]F
 	return faults, nil
 }
 
+// What no component accepts. The components take these away: `native-props.ts` of `@nodaic/ui`.
+var closed = map[string]string{
+	"style":                   "The design comes from the look. For the place, the size and the margin, use a class with your own CSS.",
+	"color":                   "Colors come from the look. Use `tone` or `variant`, if the component has it.",
+	"dangerouslySetInnerHTML": "Give the content as children. For Markdown, use the page nodaic/docs-as-code.",
+	"contentEditable":         "Use Editable, TextInput or TextArea.",
+}
+
+// The classes of Tailwind and similar tools for colors, letters, borders, shadows and inner space, also after `hover:`.
+// A name of the application, such as `border-list`, is not one of them.
+var utility = func() *regexp.Regexp {
+	const value = `(?:\[\S+\]|\(\S+\)|[a-z]+-\d+|\d[\d.]*|px|xs|sm|md|base|lg|\d?xl|none|full|black|white|transparent|current|inherit)(?:/\S+)?`
+	const box = `(?:-[xytrblse]{1,2})?`
+	return regexp.MustCompile(`^(?:[^\s:]+:)*[!-]?(?:` + strings.Join([]string{
+		`(?:bg|from|via|to|text|fill|stroke|accent|caret|decoration|ring-offset|tracking|leading|indent|p[xytrblse]?)-` + value,
+		`(?:border|rounded|shadow|inset-shadow|drop-shadow|ring|outline)` + box + `(?:-` + value + `)?`,
+		`(?:border|outline|decoration)-(?:solid|dashed|dotted|double|wavy)`,
+		`font-(?:sans|serif|mono|thin|extralight|light|normal|medium|semibold|bold|extrabold|black|\[\S+)`,
+		`tracking-(?:tighter|tight|normal|wide|wider|widest)`, `leading-(?:tight|snug|normal|relaxed|loose)`,
+		`uppercase|lowercase|capitalize|normal-case|italic|not-italic|underline|overline|line-through|no-underline`,
+		`cursor-(?:pointer|default|wait|text|move|help|not-allowed|grab|grabbing)|select-(?:none|text|all|auto)`,
+	}, "|") + `)!?$`)
+}()
+
+// choices gives the properties that change the design of a component.
+func choices(part Part) string {
+	var names []string
+	for _, row := range part.Props {
+		if slices.Contains([]string{"variant", "tone", "size", "strong", "gap", "padding"}, row.Name) {
+			names = append(names, row.Name)
+		}
+	}
+	if len(names) == 0 {
+		return ""
+	}
+	return " Use " + strings.Join(names, ", ") + "."
+}
+
 // A color as the value of a style. A color can also be data, for example the value of a `ColorInput`.
 var paint = regexp.MustCompile(`(?i)(?:color|background|fill|stroke|border|shadow|outline)[\w-]*["']?\s*[:=]\s*["'\x60{]*[^;"'\x60]*?(#(?:[\da-f]{8}|[\da-f]{6}|[\da-f]{3,4})\b|\b(?:rgba?|hsla?|oklch|oklab|lab|lch)\([^)]*\))`)
 
@@ -168,9 +217,9 @@ func union(kind string) []string {
 
 var html = func() map[string]bool {
 	names := map[string]bool{}
-	for name := range strings.FieldsSeq(`key ref children className id title lang dir hidden tabIndex role slot style draggable
-		contentEditable spellCheck translate inert popover popoverTarget popoverTargetAction autoFocus nonce accessKey
-		enterKeyHint inputMode is suppressHydrationWarning dangerouslySetInnerHTML name value defaultValue checked
+	for name := range strings.FieldsSeq(`key ref children className id title lang dir hidden tabIndex role slot draggable
+		spellCheck translate inert popover popoverTarget popoverTargetAction autoFocus nonce accessKey
+		enterKeyHint inputMode is suppressHydrationWarning name value defaultValue checked
 		defaultChecked type form formAction formEncType formMethod formNoValidate formTarget disabled readOnly required
 		placeholder autoComplete autoCapitalize autoCorrect list max maxLength min minLength multiple pattern size step rows
 		cols wrap accept capture htmlFor href target rel download hrefLang ping referrerPolicy media src srcSet sizes alt

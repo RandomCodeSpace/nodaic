@@ -1,8 +1,13 @@
 @import '../../ui/src/styles/layers.css';
 
 @layer nodaic.parts {
+  .nd-input[type='time'] {
+    font: var(--nd-weight) var(--nd-text-m)/1.3 var(--nd-font);
+  }
+
   /* The field */
   .nd-date {
+    overflow-wrap: anywhere;
     display: grid;
     gap: 0.3125rem;
     min-inline-size: 0;
@@ -100,8 +105,7 @@
     border-radius: var(--nd-radius-m);
     background: transparent;
     color: var(--nd-ink);
-    font: inherit;
-    font-size: var(--nd-text-s);
+    font: var(--nd-weight) var(--nd-text-s)/1.45 var(--nd-font);
     text-align: start;
     white-space: nowrap;
     cursor: pointer;
@@ -337,5 +341,43 @@
     color: var(--nd-faint);
     text-decoration: line-through;
     cursor: default;
+  }
+}
+
+/* Protect the parts without a class, including the focus guards of open menus. */
+@layer nodaic.guard {
+  :where(
+    :is(.nd-calendar, .nd-date, .nd-date-layer) .nd-icon path,
+    .nd-calendar > div,
+    .nd-date-range > div,
+    .nd-date-popup > div,
+    .nd-calendar-caption > span,
+    .nd-calendar-grid :is(thead, tbody, tr, th),
+    .nd-date-box > span:not(.nd-date-part),
+    .nd-date-layer > span,
+    .nd-date-shortcuts > li,
+    .nd-date input[type='hidden']
+  ) {
+    background: revert;
+    border: revert;
+    border-radius: revert;
+    box-shadow: revert;
+    color: revert;
+    cursor: revert;
+    font: revert;
+    letter-spacing: revert;
+    word-spacing: revert;
+    line-height: revert;
+    list-style: revert;
+    padding: revert;
+    text-decoration: revert;
+    text-indent: revert;
+    text-shadow: revert;
+    text-transform: revert;
+  }
+
+  :is(.nd-calendar, .nd-date, .nd-date-layer) .nd-icon path {
+    fill: inherit;
+    stroke: inherit;
   }
 }

@@ -331,7 +331,7 @@ export const Tree = withRef(function Tree<Value extends string, Label extends st
               className="nd-tree-row"
               ref={(node) => {
                 if (node) {
-                  node.style.paddingInlineStart = String(level - 1) + 'rem';
+                  node.style.setProperty('--nd-indent', String(level - 1) + 'rem');
                   if (height) {
                     node.style.position = 'absolute';
                     node.style.top = String(index * height) + 'px';

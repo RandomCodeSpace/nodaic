@@ -8,6 +8,8 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+
+	"github.com/RandomCodeSpace/nodaic/cli/internal/input"
 )
 
 // Property is one row of the table.
@@ -47,7 +49,9 @@ func Read(components, file, name string) (rows []Property, err error) {
 	}
 	r := reader{root: root, sources: map[string]*source{}, active: map[reference]bool{}}
 	s := r.open(filepath.Clean(file), file, 1)
-	rows = r.named(s, name, 1)
+	rows = r.named(s, name, 1, nil, nil)
+	// A property can be impossible beside a different one. It has no type of its own then.
+	rows = slices.DeleteFunc(rows, func(row Property) bool { return row.Type == "never" })
 	if len(rows) == 0 {
 		s.fail(max(1, s.types[name].line), "Link to an interface or an object type with properties.")
 	}
@@ -70,7 +74,7 @@ func (r *reader) open(file, from string, line int) *source {
 	if err != nil {
 		panic(parseError{fmt.Errorf("%s:%d: read %s: %w", from, line, file, err)})
 	}
-	s, err := parse(file, string(data))
+	s, err := parse(file, string(input.Clean(data)))
 	if err != nil {
 		panic(parseError{err})
 	}
@@ -100,11 +104,57 @@ func (r *reader) resolve(s *source, name string) (*source, string) {
 	}
 }
 
-func (r *reader) named(s *source, name string, line int) []Property {
-	// These are the attributes of the element. They do not belong in the table.
-	if name == "NativeProps" {
+// scope has the types that the names in the brackets of a generic type have here.
+type scope struct {
+	given map[string]string
+	other map[string]string
+}
+
+var name = regexp.MustCompile(`'[^']*'|"[^"]*"|[\w$]+`)
+
+// fill puts these types into a text. A type that nobody gave is only for a name that stands alone: `Keys<Columns>`
+// says more than the same with a long type in it.
+func (e *scope) fill(text string) string {
+	if e == nil {
+		return text
+	}
+	if other, ok := e.other[text]; ok {
+		return other
+	}
+	if given, ok := e.given[text]; ok {
+		return given
+	}
+	return name.ReplaceAllStringFunc(text, func(word string) string {
+		given, ok := e.given[word]
+		if !ok {
+			return word
+		}
+		if strings.Contains(given, " | ") {
+			return "(" + given + ")"
+		}
+		return given
+	})
+}
+
+func (r *reader) scope(s, from *source, params []parameter, args []tokens, outer *scope) *scope {
+	if len(params) == 0 {
 		return nil
 	}
+	e := &scope{given: map[string]string{}, other: map[string]string{}}
+	for i, param := range params {
+		if i < len(args) {
+			e.given[param.name] = r.typeText(from, args[i], outer)
+		} else if given, ok := e.given[param.other.head()]; ok && len(param.other) == 1 {
+			// `Change = Value`: the type is the one of an earlier name.
+			e.given[param.name] = given
+		} else if param.other != nil {
+			e.other[param.name] = e.fill(s.raw(param.other))
+		}
+	}
+	return e
+}
+
+func (r *reader) named(s *source, name string, line int, args []tokens, outer *scope) []Property {
 	from := s
 	s, name = r.resolve(s, name)
 	if s == nil {
@@ -120,17 +170,18 @@ func (r *reader) named(s *source, name string, line int) []Property {
 	}
 	r.active[key] = true
 	defer delete(r.active, key)
+	e := r.scope(s, from, d.params, args, outer)
 	if d.alias != nil {
-		return r.expression(s, d.alias)
+		return r.expression(s, d.alias, e)
 	}
 	var rows []Property
 	for _, base := range d.bases {
-		rows = merge(rows, r.expression(s, base))
+		rows = merge(rows, r.expression(s, base, e))
 	}
-	return merge(rows, r.fields(s, d.fields))
+	return merge(rows, r.fields(s, d.fields, e))
 }
 
-func (r *reader) expression(s *source, ts tokens) []Property {
+func (r *reader) expression(s *source, ts tokens, e *scope) []Property {
 	r.steps++
 	if r.steps > 4096 || len(r.active) > 64 {
 		s.fail(1, "Simplify the type expression.")
@@ -148,38 +199,44 @@ func (r *reader) expression(s *source, ts tokens) []Property {
 	if parts := s.split(ts, "|"); len(parts) > 1 {
 		var variants [][]Property
 		for _, part := range parts {
-			variants = append(variants, r.expression(s, part))
+			variants = append(variants, r.expression(s, part, e))
 		}
 		return union(variants)
 	}
 	if parts := s.split(ts, "&"); len(parts) > 1 {
 		var rows []Property
 		for _, part := range parts {
-			rows = merge(rows, r.expression(s, part))
+			rows = merge(rows, r.expression(s, part, e))
 		}
 		return rows
 	}
 	if len(ts) == 1 {
 		if ts.group(0, '{') {
-			return r.fields(s, ts[0].inner)
+			return r.fields(s, ts[0].inner, e)
 		}
 		if ts.group(0, '(') {
-			return r.expression(s, ts[0].inner)
+			return r.expression(s, ts[0].inner, e)
 		}
+	}
+	// A condition gives the attributes of an HTML element, and they are not in the table.
+	if ts.at(1) == "extends" {
+		return nil
 	}
 	key := ts.head()
 	if !identifier(key) || len(s.afterGeneric(ts[1:])) != 0 {
 		s.fail(line, "Use an interface or object type.")
 	}
+	var args []tokens
 	if len(ts) > 1 {
+		args = s.split(ts[2:len(ts)-1], ",")
 		switch key {
 		case "Omit", "Partial", "Required", "Readonly":
-			args := s.split(ts[2:len(ts)-1], ",")
 			if (key == "Omit" && len(args) != 2) || (key != "Omit" && len(args) != 1) {
 				s.fail(line, "Check the arguments of "+key+".")
 			}
-			rows := r.expression(s, args[0])
-			if key == "Omit" {
+			rows := r.expression(s, args[0], e)
+			// The attributes of an HTML element have no rows, so there is nothing to omit.
+			if key == "Omit" && len(rows) > 0 {
 				for _, part := range s.split(args[1], "|") {
 					if len(part) != 1 {
 						s.fail(line, "List the quoted keys to omit.")
@@ -196,36 +253,7 @@ func (r *reader) expression(s *source, ts tokens) []Property {
 			return rows
 		}
 	}
-	rows := r.named(s, key, line)
-	if len(ts) == 1 || len(rows) == 0 {
-		return rows
-	}
-	home, name := r.resolve(s, key)
-	args := s.split(ts[2:len(ts)-1], ",")
-	for i, param := range home.types[name].params {
-		value := param.initial
-		if i < len(args) {
-			value = s.raw(args[i])
-		}
-		if value == "" || value == param.name {
-			continue
-		}
-		word := regexp.MustCompile(`\b` + regexp.QuoteMeta(param.name) + `\b`)
-		for j := range rows {
-			// A default can be an earlier parameter, which has its value only now.
-			rows[j].Type = clean(word.ReplaceAllLiteralString(rows[j].Type, substitute(value, home.types[name].params[:i], args, s)))
-		}
-	}
-	return rows
-}
-
-func substitute(value string, params []parameter, args []tokens, s *source) string {
-	for i, param := range params {
-		if i < len(args) && value == param.name {
-			return s.raw(args[i])
-		}
-	}
-	return value
+	return r.named(s, key, line, args, e)
 }
 
 // Later fields override earlier ones without changing the order.
@@ -237,8 +265,8 @@ func merge(rows, fields []Property) []Property {
 		i := slices.IndexFunc(rows, func(p Property) bool { return p.Name == field.Name })
 		if i < 0 {
 			rows = append(rows, field)
-		} else {
-			// A comment on a base type stays, because a shared union says nothing about one component.
+		} else if field.Type != "never" {
+			// A shared type has no comment about one component, so the comment of the component stays.
 			if field.Comment == "" {
 				field.Comment = rows[i].Comment
 			}
@@ -266,7 +294,7 @@ func union(parts [][]Property) []Property {
 			if row.Comment == "" {
 				row.Comment = p.Comment
 			}
-			if !slices.Contains(types[n], p.Type) {
+			if p.Type != "never" && !slices.Contains(types[n], p.Type) {
 				types[n] = append(types[n], p.Type)
 			}
 		}
@@ -278,6 +306,9 @@ func union(parts [][]Property) []Property {
 	}
 	for i := range rows {
 		rows[i].Type = either(types[i])
+		if rows[i].Type == "" {
+			rows[i].Type = "never"
+		}
 	}
 	return rows
 }
@@ -289,7 +320,7 @@ func either(types []string) string {
 		switch {
 		case text == "true" || text == "false":
 			text = "boolean"
-		case len(types) > 1 && strings.Contains(text, "=>"):
+		case len(types) > 1 && strings.Contains(text, "=>") && !strings.HasPrefix(text, "(("):
 			text = "(" + text + ")"
 		}
 		if !slices.Contains(result, text) {
@@ -299,31 +330,35 @@ func either(types []string) string {
 	return strings.Join(result, " | ")
 }
 
-var helpers = []struct {
-	name *regexp.Regexp
-	text string
-}{
-	{regexp.MustCompile(`NoInfer<([\w.]+)>`), "$1"},
-	{regexp.MustCompile(`\bName<\w+>`), "string"},
-	{regexp.MustCompile(`\bTitle<\w+>`), "ReactNode"},
-}
+// `Name` and `Title` of `closed-types.ts` do not accept an empty text.
+var nameType, titleType = regexp.MustCompile(`\bName<[^<>]+>`), regexp.MustCompile(`\bTitle<[^<>]+>`)
 
-// clean removes what helps only the compiler.
-func clean(text string) string {
-	for _, helper := range helpers {
-		text = helper.name.ReplaceAllString(text, helper.text)
-	}
-	return text
-}
+// These say something to TypeScript only. `Exclude` takes away the empty values, and the property is required then.
+var onlyChecks = regexp.MustCompile(`(?:NoInfer<(\w+)>|Exclude<(\w+), (?:(?:boolean|null|undefined)(?: \| )?)+>)`)
 
-func (r *reader) typeText(s *source, ts tokens) string {
+func (r *reader) typeText(s *source, ts tokens, e *scope) string {
 	var text []string
 	if last := ts[len(ts)-1]; last.text == "|" || last.text == "&" || last.text == "=>" {
 		s.fail(last.line, "Complete the property type.")
 	}
 	for _, part := range s.split(ts, "|") {
-		value := s.raw(part)
-		if len(part) == 1 && identifier(part.head()) {
+		value := e.fill(s.raw(part))
+		// `undefined` says the same as an optional property. In the result of a function it is news.
+		if value == "never" || value == "undefined" && !(len(text) > 0 && strings.Contains(text[len(text)-1], "=>")) {
+			continue
+		}
+		if len(part) > 1 && identifier(part.head()) && part.at(1) == "<" && len(s.afterGeneric(part[1:])) == 0 {
+			// A name for a function says nothing to the reader of the table.
+			home, key := r.resolve(s, part.head())
+			if home != nil {
+				d := home.types[key]
+				if d.alias.group(0, '(') && d.alias.at(1) == "=>" {
+					in := r.scope(home, s, d.params, s.split(part[2:len(part)-1], ","), e)
+					value = "(" + in.fill(home.raw(d.alias)) + ")"
+				}
+			}
+		}
+		if len(part) == 1 && identifier(part.head()) && value == part.head() {
 			home, key := r.resolve(s, part.head())
 			if home != nil {
 				alias := home.types[key].alias
@@ -332,11 +367,15 @@ func (r *reader) typeText(s *source, ts tokens) string {
 				}
 			}
 		}
-		if value != "" && (value != "undefined" || len(text) == 0 || strings.Contains(text[len(text)-1], "=>")) {
+		if value != "" {
 			text = append(text, value)
 		}
 	}
-	return clean(strings.Join(strings.Fields(strings.Join(text, " | ")), " "))
+	if len(text) == 0 {
+		return "never"
+	}
+	result := onlyChecks.ReplaceAllString(strings.Join(strings.Fields(strings.Join(text, " | ")), " "), "$1$2")
+	return titleType.ReplaceAllString(nameType.ReplaceAllString(result, "string"), "ReactNode")
 }
 
 // Field declarations can end at a semicolon, a comma or the next name
@@ -359,7 +398,7 @@ func (s *source) fieldEnd(ts tokens) int {
 	return len(ts)
 }
 
-func (r *reader) fields(s *source, ts tokens) []Property {
+func (r *reader) fields(s *source, ts tokens, e *scope) []Property {
 	var rows []Property
 	seen := map[string]bool{}
 	for len(ts) > 0 {
@@ -392,17 +431,12 @@ func (r *reader) fields(s *source, ts tokens) []Property {
 		if end == 0 {
 			s.fail(first.line, "Give "+label+" a property type.")
 		}
-		// `never` closes a combination. The property is in a different part of the union.
-		if end == 1 && ts.head() == "never" {
-			ts = ts[end:]
-			continue
-		}
 		lines := strings.Split(first.comment, "\n")
 		for j, line := range lines {
 			lines[j] = strings.TrimPrefix(strings.TrimSpace(line), "*")
 		}
 		comment := strings.Join(strings.Fields(strings.Join(lines, " ")), " ")
-		rows = append(rows, Property{Name: label, Type: r.typeText(s, ts[:end]), Required: required, Comment: comment})
+		rows = append(rows, Property{Name: label, Type: r.typeText(s, ts[:end], e), Required: required, Comment: comment})
 		ts = ts[end:]
 	}
 	return rows

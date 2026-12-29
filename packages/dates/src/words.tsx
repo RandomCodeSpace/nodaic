@@ -4,6 +4,8 @@ import { createWords } from '@nodaic/ui/internal';
 
 /** All words of the date controls. The names of days and months come from the locale. */
 export interface DatesWords {
+  date: string;
+  time: string;
   calendar: string;
   openCalendar: string;
   previousMonth: string;
@@ -23,6 +25,8 @@ export interface DatesWords {
 }
 
 export const datesEnglish: DatesWords = {
+  date: 'Date',
+  time: 'Time',
   calendar: 'Calendar',
   openCalendar: 'Open calendar',
   previousMonth: 'Previous month',

@@ -1,11 +1,27 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import { addDays, defaultShortcuts, datesEnglish, lastDays } from '../src/index.ts';
-import { isoOf, toDate, toIso, today } from '../src/iso.ts';
+import { addDays, isIsoDate, defaultShortcuts, datesEnglish, lastDays } from '../src/index.ts';
+import { type IsoDate, isoOf, toDate, toIso, today } from '../src/iso.ts';
 import { dateForm, firstWeekday } from '../src/locale.ts';
 
 const { letters } = datesEnglish;
 
 describe('ISO dates', () => {
+  test('a value from a server must be a real day in the ISO form', () => {
+    expect(isIsoDate('2000-02-29')).toBe(true);
+    for (const value of [
+      null,
+      10,
+      {},
+      '1900-02-29',
+      '31.12.2026',
+      '2026-1-5',
+      '2026-04-31',
+      '2026-12-29T00:00Z',
+    ]) {
+      expect(isIsoDate(value)).toBe(false);
+    }
+  });
+
   test('a day that does not exist gives nothing', () => {
     expect(isoOf(2026, 2, 29)).toBeUndefined();
     expect(isoOf(2028, 2, 29)).toBe('2028-02-29');
@@ -20,7 +36,7 @@ describe('ISO dates', () => {
       const before = process.env['TZ'];
       process.env['TZ'] = zone;
       try {
-        for (let day = '2011-12-01'; day < '2012-01-31'; day = addDays(day, 1)) {
+        for (let day: IsoDate = '2011-12-01'; day < '2012-01-31'; day = addDays(day, 1)) {
           expect(toIso(toDate(day))).toBe(day);
         }
         expect(addDays('2018-11-03', 1)).toBe('2018-11-04');

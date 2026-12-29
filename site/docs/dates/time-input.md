@@ -7,7 +7,7 @@ order: 1104
 [The start of a backup](../../examples/time-input/basic.tsx)
 
 It is the time input of the browser. It shows 12 or 24 hours as the system of the user does, and a phone shows
-its own picker. The value is always hours and minutes with 24 hours, for example `16:30`. It has no date and
+its own picker. The value is always hours and minutes with 24 hours, for example `16:30`. The type is `Time`. It has no date and
 no time zone.
 
 ## Read the time

@@ -16,7 +16,7 @@ export default function OwnBar(): ReactElement {
         </NavList>
       }
       bar={
-        <Stack direction="row" className="example-shell-bar">
+        <Stack direction="row" padding="m">
           <RailButton label="Open the folders" />
           <Text as="span" strong>
             Support
@@ -28,9 +28,9 @@ export default function OwnBar(): ReactElement {
         </Stack>
       }
     >
-      <div className="example-shell-content">
+      <Stack padding="l" gap="s">
         <Text>Three new messages wait for an answer.</Text>
-      </div>
+      </Stack>
     </Shell>
   );
 }

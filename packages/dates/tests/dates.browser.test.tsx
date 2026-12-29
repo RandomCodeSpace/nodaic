@@ -10,6 +10,7 @@ import {
   TimeInput,
   defaultShortcuts,
   type DateRange,
+  type IsoDate,
 } from '../src/index.ts';
 import { parts, today } from './examples.tsx';
 import { expectNoFaults, setLook } from './setup.ts';
@@ -195,7 +196,7 @@ describe('DatePicker', () => {
 });
 
 describe('DateRangePicker', () => {
-  const range = { label: 'Days', locale: 'en-GB', today };
+  const range = { label: 'Days', locale: 'en-GB', today } as const;
 
   test('two presses in the calendar make a range, in each order', async () => {
     const change = vi.fn<(range: DateRange | null) => void>();
@@ -210,7 +211,7 @@ describe('DateRangePicker', () => {
   });
 
   test('half a range is not a value', async () => {
-    const value = { start: '2026-12-01', end: '2026-12-02' };
+    const value: DateRange = { start: '2026-12-01', end: '2026-12-02' };
     const change = vi.fn<(range: DateRange | null) => void>();
     const screen = await render(<DateRangePicker {...range} defaultValue={value} onValueChange={change} />);
     await screen.getByRole('button', { name: 'Open calendar' }).click();
@@ -282,7 +283,7 @@ function valueOf(name: string): unknown {
   return new FormData(form()).get(name);
 }
 
-function Valued({ day }: { day: string }): ReactElement {
+function Valued({ day }: { day: IsoDate }): ReactElement {
   return (
     <>
       <DatePicker aria-label="Day" locale="en-GB" value={day} />
@@ -302,7 +303,7 @@ function Fixed({ readOnly }: { readOnly: boolean }): ReactElement {
 }
 
 describe('in a form', () => {
-  const range = { label: 'Days', locale: 'en-GB', today, startName: 'start', endName: 'end' };
+  const range = { label: 'Days', locale: 'en-GB', today, startName: 'start', endName: 'end' } as const;
 
   test('the value and the validity follow the text before the user leaves the field', async () => {
     const screen = await render(
@@ -357,7 +358,7 @@ describe('in a form', () => {
 
   test('the fields outside of the form give their values and follow its reset', async () => {
     const own = { form: 'far' };
-    const days = { start: '2026-12-01', end: '2026-12-02' };
+    const days: DateRange = { start: '2026-12-01', end: '2026-12-02' };
     const screen = await render(
       <>
         <DatePicker {...own} aria-label="Day" name="day" locale="en-GB" defaultValue={today} />
@@ -444,4 +445,77 @@ test('the user cannot change a field that is read-only', async () => {
   await expect.element(screen.getByRole('dialog')).toBeVisible();
   await screen.rerender(<Fixed readOnly />);
   await expect.element(screen.getByRole('dialog')).not.toBeInTheDocument();
+});
+
+test('bad dates from a server leave the fields empty and the calendar usable', async () => {
+  const screen = await render(
+    <form>
+      <DatePicker
+        aria-label="Day"
+        name="day"
+        today={today}
+        value="2026-02-29"
+        min="2026-12-31"
+        max="2026-01-01"
+      />
+      <DateRangePicker
+        label="Days"
+        startName="start"
+        endName="end"
+        value={{ start: today, end: '2026-01-01' }}
+      />
+    </form>,
+  );
+  for (const name of ['Day', 'Start', 'End'])
+    await expect.element(screen.getByRole('textbox', { name })).toHaveValue('');
+  expect(Object.fromEntries(new FormData(form()))).toEqual({ day: '', start: '', end: '' });
+  await screen.getByRole('button', { name: 'Open calendar' }).first().click();
+  await expect.element(screen.getByRole('grid', { name: 'December 2026' })).toBeVisible();
+  expect(find('[data-day="2026-12-29"] button').getAttribute('aria-disabled')).not.toBe('true');
+  expect(document.body.textContent).not.toContain('Invalid Date');
+});
+
+test('a wrong range from a shortcut is disabled', async () => {
+  const screen = await render(
+    <DateRangePicker
+      today={today}
+      label="Dates"
+      shortcuts={[
+        { label: 'Wrong order', range: () => ({ start: today, end: '2026-01-01' }) },
+        { label: 'Wrong date', range: () => ({ start: '2026-02-29', end: today }) },
+      ]}
+    />,
+  );
+  await screen.getByRole('button', { name: 'Open calendar' }).click();
+  for (const name of ['Wrong order', 'Wrong date'])
+    await expect.element(screen.getByRole('button', { name })).toBeDisabled();
+});
+
+test('a long label in a right to left field fits at 320 px', async () => {
+  await page.viewport(320, 700);
+  const screen = await render(
+    <div dir="rtl">
+      <DateRangePicker label={'A'.repeat(200)} today={today} />
+      <Calendar today={today} />
+    </div>,
+  );
+  await screen.getByRole('button', { name: 'Open calendar' }).click();
+  await expect.element(screen.getByRole('dialog')).toBeVisible();
+  expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(320);
+});
+
+test('standalone inputs have a name and a Field keeps its own label', async () => {
+  const screen = await render(
+    <>
+      <DatePicker />
+      <TimeInput />
+      <Field label="Delivery">
+        <TimeInput />
+      </Field>
+    </>,
+  );
+  await expect.element(screen.getByRole('textbox', { name: 'Date' })).toBeVisible();
+  await expect.element(screen.getByLabelText('Time')).toBeVisible();
+  await expect.element(screen.getByLabelText('Delivery')).toHaveAccessibleName('Delivery');
+  await expectNoFaults();
 });

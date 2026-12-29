@@ -2,15 +2,3 @@
   block-size: 24rem;
   min-block-size: 0;
 }
-
-.example-shell-content {
-  display: grid;
-  gap: 0.5rem;
-  align-content: start;
-  padding: 1rem;
-}
-
-.example-shell-bar {
-  min-block-size: 3.25rem;
-  padding-inline: 1rem;
-}

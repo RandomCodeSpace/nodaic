@@ -18,9 +18,23 @@ import '@nodaic/ui/paper.css';
 import '@nodaic/ui/paper-fonts.css';
 ```
 
-The CSS is in a [cascade layer](https://developer.mozilla.org/en-US/docs/Web/CSS/@layer). Your own CSS
-can change the layout of a component: its place, its size and its margin. The colors, the fonts, the borders and
-the space inside always stay as they are.
+## Load the styles of one more package
+
+The packages `@nodaic/chat`, `@nodaic/table`, `@nodaic/dates` and `@nodaic/graph` have a style file of their
+own. Load it only if you use the package, after the styles of `@nodaic/ui`.
+
+```ts
+import '@nodaic/ui/styles.css';
+import '@nodaic/ui/paper.css';
+import '@nodaic/ui/paper-fonts.css';
+import '@nodaic/dates/styles.css';
+```
+
+## Show a form
+
+Nothing else is necessary: no provider and no setup.
+
+[A form](../examples/form.tsx)
 
 ## Let TypeScript help
 
@@ -41,23 +55,30 @@ type Size = (typeof sizes)[number]['value'];
 const [size, setSize] = useState<Size>('s');
 ```
 
-## Load the styles of one more package
+## Change the layout
 
-The packages `@nodaic/chat`, `@nodaic/table`, `@nodaic/dates` and `@nodaic/graph` have a style file of their
-own. Load it only if you use the package, after the styles of `@nodaic/ui`.
+The design of each component is fixed: its colors, letters, borders, shadows and inner space. So your
+application looks correct in each look and scheme, also when Nodaic changes.
 
-```ts
-import '@nodaic/ui/styles.css';
-import '@nodaic/ui/paper.css';
-import '@nodaic/ui/paper-fonts.css';
-import '@nodaic/dates/styles.css';
+You control the layout. Put the components in order with [Stack](components/layout/stack.md) and
+[Grid](components/layout/grid.md), or give them a class of your own. A class can change the place, the size and
+the margin.
+
+```css
+.sign-in {
+  max-inline-size: 24rem;
+  margin-inline: auto;
+}
 ```
 
-## Show a form
+| You want to change | Use |
+| --- | --- |
+| The importance or the state | The properties of the component, for example `variant` and `tone` |
+| All colors | [A look and a scheme](looks.md) |
+| The place, the size, the margin | A class on the component |
+| Your own elements | Your CSS with the tokens, for example `color: var(--nd-dim)` |
 
-Nothing else is necessary: no provider and no setup.
-
-[A form](../examples/form.tsx)
+A component does not accept `style`, and CSS for its design does nothing, also with `!important`.
 
 ## Know what works
 

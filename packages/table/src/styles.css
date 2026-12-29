@@ -232,6 +232,8 @@
 
     /* The checkbox, the button that opens a row, and the actions */
     & .nd-data-control {
+      /* The head can be empty when the table measures its columns. */
+      min-inline-size: var(--nd-control);
       inline-size: calc(var(--nd-control) + 0.25rem);
       padding-block: 0;
       padding-inline: 0.25rem 0;
@@ -291,6 +293,7 @@
   }
 
   .nd-data-name {
+    display: block;
     min-inline-size: 0;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -307,7 +310,7 @@
     border: 0;
     background: transparent;
     color: inherit;
-    font: inherit;
+    font: var(--nd-weight-head) var(--nd-text-xs)/1.45 var(--nd-font);
     text-align: start;
     white-space: nowrap;
     cursor: pointer;
@@ -585,5 +588,50 @@
         outline-offset: -2px;
       }
     }
+  }
+}
+
+/* Protect the parts without a class, including the focus guards of open menus. */
+@layer nodaic.guard {
+  :where(
+    .nd-data-box .nd-table > div,
+    .nd-data-box :is(table, colgroup, col, thead, tbody, tr, th, td),
+    .nd-data-progress > svg,
+    :is(.nd-data-table, .nd-data-layer) .nd-icon path,
+    .nd-data-bone :is(svg, rect),
+    .nd-data-more > dl,
+    .nd-data-more > dl > div,
+    .nd-data-more :is(dt, dd),
+    .nd-data-error-line > div,
+    .nd-data-foot > output,
+    :is(.nd-data-layer, .nd-data-tools, .nd-data-table) > span
+  ) {
+    background: revert;
+    border: revert;
+    border-radius: revert;
+    box-shadow: revert;
+    color: revert;
+    cursor: revert;
+    font: revert;
+    letter-spacing: revert;
+    word-spacing: revert;
+    line-height: revert;
+    list-style: revert;
+    padding: revert;
+    text-decoration: revert;
+    text-indent: revert;
+    text-shadow: revert;
+    text-transform: revert;
+  }
+
+  :is(.nd-data-table, .nd-data-layer) .nd-icon path {
+    fill: inherit;
+    stroke: inherit;
+  }
+
+  .nd-data-progress > svg,
+  .nd-data-bone svg {
+    fill: none;
+    stroke: none;
   }
 }

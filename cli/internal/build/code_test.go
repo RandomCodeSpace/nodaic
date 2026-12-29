@@ -47,8 +47,12 @@ export const Page = () => <div>
 			"3: @nodaic/ui/style.css does not exist.",
 			`5: <Button variant>: "big" is not possible. Use primary, secondary, quiet, danger.`,
 			"5: <Button> has no property color.",
-			"5: <Button style>:",
+			"5: <Button> has no property style. The design comes from the look.",
 			"5: #ff0000 is a color of your own.",
+		}},
+		"design": {"import { Stack } from '@nodaic/ui';\nexport default () => <Stack className=\"mt-4 w-full p-4\" contentEditable>a</Stack>;", []string{
+			"2: <Stack className>: p-4 does nothing. A class can change only the layout: the place, the size and the margin. Use gap, padding.",
+			"2: <Stack> has no property contentEditable. Use Editable",
 		}},
 		"missing": {"import { Field, IconButton as Icon } from '@nodaic/ui';\nexport default () => <Icon><b /></Icon>;", []string{"2: <Icon> needs the property label"}},
 		"syntax":  {"const a = <b>;\n", []string{"1: Unterminated JSX"}},

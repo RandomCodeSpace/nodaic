@@ -15,6 +15,11 @@ Set `direction="row"`. Set `justify="between"` to push the first and the last pa
 
 [A title and its button](../../../examples/stack/row.tsx)
 
+## Set the space
+
+`gap` is the space between the parts, and `padding` is the space around them. Both have the same steps, from
+`none` to `xl`.
+
 ## Let a row break
 
 Set `wrap`, so that a narrow screen has no parts outside of it.
@@ -27,6 +32,6 @@ A screen reader reads the parts in the order of the code. Put them in the order 
 
 ## Properties
 
-The stack also accepts the attributes of a `div`. The values of `gap` go from `none` to `xl`.
+The stack also accepts the attributes of a `div`.
 
 [StackProps](../../../../packages/ui/src/components/stack.tsx#StackProps)

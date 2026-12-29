@@ -1,4 +1,4 @@
-import { Bar, DescriptionList, Group, Heading, Shell, Tag, Text } from '@nodaic/ui';
+import { Bar, DescriptionList, Group, Heading, Shell, Stack, Tag, Text } from '@nodaic/ui';
 import type { ReactElement } from 'react';
 import './shell.css';
 
@@ -19,10 +19,10 @@ export default function Run(): ReactElement {
         </Group>
       }
     >
-      <div className="example-shell-content">
+      <Stack padding="l" gap="s">
         <Heading level={3}>Log</Heading>
         <Text>All 24 steps passed.</Text>
-      </div>
+      </Stack>
     </Shell>
   );
 }

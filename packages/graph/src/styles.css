@@ -1,4 +1,4 @@
-@layer nodaic.base, nodaic.look, nodaic.text, nodaic.parts, nodaic.prose, nodaic.guard;
+@layer nodaic.guard, nodaic.base, nodaic.look, nodaic.text, nodaic.parts;
 @import './mermaid/mermaid.css';
 
 /* The few rules that React Flow needs. Its own file also sets a color scheme, and that breaks ours. */
@@ -198,7 +198,8 @@
     position: absolute;
     z-index: -1;
     inset: 0 0 -44px;
-    background: radial-gradient(circle at 1px 1px, var(--nd-graph-dots) 1px, #0000 1.25px) 0 0 / 20px 20px;
+    background: radial-gradient(circle at 1px 1px, var(--nd-graph-dots) 1px, #0000 1.25px) 0 0 /
+      var(--nd-graph-tile, 20px) var(--nd-graph-tile, 20px);
     pointer-events: none;
   }
 

@@ -24,7 +24,7 @@ How to work with it:
 3. "list" gives all components, icons, tokens and packages, if you need an overview or a color.
 4. Write the code, and call "check_code" with it. Correct what it finds. Do not guess a component or a property.
 
-Rules that are true everywhere: load the styles one time at the start of the application (page nodaic/start). Colors, spaces and fonts come from the tokens "--nd-…". Do not write colors or a "style" attribute of your own. A diagram is Mermaid text (page nodaic/mermaid).`
+Rules that are true everywhere: load the styles one time at the start of the application (page nodaic/start). The design of each component is fixed. A "className" can change only its layout: the place, the size and the margin. There is no "style" property. Select the design with properties such as "variant" and "tone". For your own elements, take colors, spaces and fonts from the tokens "--nd-…". A diagram is Mermaid text (page nodaic/mermaid).`
 
 const own = `
 
@@ -93,7 +93,7 @@ func New(options Options) *mcp.Server {
 	})
 	mcp.AddTool(server, &mcp.Tool{
 		Name:        "check_code",
-		Description: "Check React code (TSX or JSX) that uses Nodaic. Finds components and properties that do not exist, values that are not possible, missing properties, wrong imports, and colors that do not come from a token. Give a complete file with its imports.",
+		Description: "Check React code (TSX or JSX) that uses Nodaic. Finds components and properties that do not exist, values that are not possible, missing properties, wrong imports, classes that try to change the design, and colors that do not come from a token. Give a complete file with its imports.",
 		Annotations: hints("Check code"),
 	}, func(_ context.Context, _ *mcp.CallToolRequest, in codeInput) (*mcp.CallToolResult, any, error) {
 		answer, err := s.checkCode(in)

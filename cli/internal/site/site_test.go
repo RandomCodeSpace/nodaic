@@ -2,6 +2,7 @@ package site
 
 import (
 	"encoding/json"
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
@@ -59,6 +60,29 @@ func TestRelative(t *testing.T) {
 	} {
 		if got := relative(test[0], test[1]); got != test[2] {
 			t.Errorf("from %q to %q: %q, want %q", test[0], test[1], got, test[2])
+		}
+	}
+}
+
+// An editor or Git on Windows can write these.
+func TestWindowsFiles(t *testing.T) {
+	files := map[string]string{
+		"mkdocs.yml":    "site_name: Test\nmarkdown_extensions:\n  - admonition\n  - pymdownx.snippets\nnav:\n  - Start: index.md\n",
+		"docs/index.md": "---\ntitle: Start\ndescription: A page\n---\n\n# Start\n\n!!! note\n    Text\n\n```ts\nconst a = 1;\n\nconst b = 2;\n```\n\n| a | b |\n| - | - |\n| 1 | 2 |\n\n--8<-- \"part.md\"\n",
+		"docs/part.md":  "A part\n\n- one\n- two\n",
+	}
+	unix, _ := load(t, maps.Clone(files))
+	for name, text := range files {
+		files[name] = "\xef\xbb\xbf" + strings.ReplaceAll(text, "\n", "\r\n")
+	}
+	windows, _ := load(t, files)
+	if len(unix.Faults)+len(windows.Faults) > 0 {
+		t.Fatal(messages(unix), messages(windows))
+	}
+	for i, page := range unix.Pages {
+		other := windows.Pages[i]
+		if page.Title != other.Title || page.Description != other.Description || page.read.HTML != other.read.HTML {
+			t.Errorf("%s:\n%s\n\n%s", page.File, page.read.HTML, other.read.HTML)
 		}
 	}
 }

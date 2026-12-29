@@ -25,9 +25,10 @@ your class.
 
 [A hint that opens](../../../examples/theme/portal.tsx)
 
-## Keep the contrast
+## Set the space
 
-The theme paints its own background and text color. Your CSS cannot change them.
+The theme paints its own background and has no space around its content. Put a [Stack](stack.md) with `padding`
+in it.
 
 ## Properties
 
