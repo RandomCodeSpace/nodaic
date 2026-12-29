@@ -58,6 +58,8 @@ const examples: [string, ReactElement][] = [
 ].filter(([name]) => !own.has(name) && !name.endsWith('Icon'));
 
 test('a part of Nodaic has the same design in a text and outside of it', async () => {
+  // The mouse can still be where a different test left it, and an element below it has its hover color.
+  document.documentElement.style.pointerEvents = 'none';
   const faults: string[] = [];
   for (const [name, part] of examples) {
     const all = (
