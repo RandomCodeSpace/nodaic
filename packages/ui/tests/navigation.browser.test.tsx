@@ -222,6 +222,7 @@ test('CommandPalette searches promised items, runs a command and keeps recent it
   await expect.element(trigger).toHaveFocus();
   await trigger.click();
   await expect.element(screen.getByText('Recent')).toBeVisible();
+  await expect.element(input).toHaveFocus();
   await userEvent.keyboard('{Control>}b{/Control}');
   expect(run).toHaveBeenCalledTimes(2);
   await expect.element(trigger).toHaveFocus();
@@ -245,7 +246,9 @@ test('Lightbox changes the image, zooms and restores focus', async () => {
   const trigger = screen.getByRole('button', { name: 'Gallery' });
   focus(trigger.element());
   await userEvent.keyboard('{Enter}');
-  await expect.element(screen.getByRole('dialog')).toBeVisible();
+  const dialog = screen.getByRole('dialog');
+  await expect.element(dialog).toBeVisible();
+  await expect.poll(() => dialog.element().contains(document.activeElement)).toBe(true);
   await userEvent.keyboard('{ArrowRight}+');
   await expect.element(screen.getByRole('img', { name: 'South' })).toBeVisible();
   await expect.element(screen.getByRole('region', { name: 'Image' })).toHaveAttribute('data-zoom', '2');
