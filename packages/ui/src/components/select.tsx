@@ -1,6 +1,13 @@
 'use client';
 
-import { useRef, type ChangeEvent, type ForwardedRef, type ReactElement, type ReactNode } from 'react';
+import {
+  useRef,
+  useSyncExternalStore,
+  type ChangeEvent,
+  type ForwardedRef,
+  type ReactElement,
+  type ReactNode,
+} from 'react';
 import type { Valued } from './closed-types.ts';
 import { cx } from './cx.ts';
 import { useFieldControl } from './field.tsx';
@@ -13,7 +20,7 @@ import type { NativeProps } from './native-props.ts';
 export interface SelectOption<Value extends string = string> {
   value: Value;
   label: string;
-  /** A second line in the open list, for example a price. The closed select shows only the label. */
+  /** A second line in the open list, for example a price. The list of a phone or of Firefox shows it behind the label. */
   detail?: string;
   disabled?: boolean;
   /** Not in the list, but the closed select shows its label if it is the value, for example "Select a plan". */
@@ -39,6 +46,8 @@ export const Select = withRef(function Select<Value extends string = string>(
   { options, onChange, onValueChange, className, ...rest }: SelectProps<Value>,
   ref: ForwardedRef<HTMLSelectElement>,
 ): ReactElement {
+  // The list of the system has no second line, so the detail goes behind the label.
+  const plain = useSyncExternalStore(never, drawsPlainList, () => false);
   // An old browser removes a line from server HTML, and then React finds a difference.
   const started = useStarted();
   const select = useRef<HTMLSelectElement>(null);
@@ -57,12 +66,20 @@ export const Select = withRef(function Select<Value extends string = string>(
       onChange={change}
       className={cx('nd-input nd-select', className)}
     >
-      {options.map((option, index) => (option === 'line' && !started ? null : renderOption(option, index)))}
+      {options.map((option, index) =>
+        option === 'line' && !started ? null : renderOption(option, index, plain),
+      )}
     </select>
   );
 });
 
-function renderOption(option: SelectOption | 'line', index: number): ReactNode {
+const never = (): (() => void) => () => undefined;
+
+function drawsPlainList(): boolean {
+  return !CSS.supports('appearance', 'base-select');
+}
+
+function renderOption(option: SelectOption | 'line', index: number, plain: boolean): ReactNode {
   // A line has no identity of its own. Its place in the list is the key.
   if (option === 'line') return <hr key={`line-${String(index)}`} />;
   return (
@@ -74,7 +91,7 @@ function renderOption(option: SelectOption | 'line', index: number): ReactNode {
       hidden={option.hidden}
       data-detail={option.detail}
     >
-      {option.label}
+      {plain && option.detail ? `${option.label} – ${option.detail}` : option.label}
     </option>
   );
 }

@@ -13,11 +13,11 @@ import {
   ChoiceList,
   CloseIcon,
   Count,
+  Disclosure,
   Dot,
   Fold,
   Group,
   IconButton,
-  Stack,
   Link,
   NavItem,
   NavList,
@@ -26,10 +26,13 @@ import {
   RowList,
   Select,
   Separator,
+  ShareMeter,
   ShowMore,
+  Stack,
   Steps,
   Switch,
   Tabs,
+  TextArea,
   TextInput,
   Tile,
   TooltipProvider,
@@ -418,6 +421,7 @@ test('a link to a new tab gives the other page nothing', async () => {
 
 interface Style {
   blockSize?: string;
+  inlineSize?: string;
   maxBlockSize?: string;
   display?: string;
   flexDirection?: string;
@@ -463,4 +467,91 @@ test('the content of tabs fills the rest of a place, and scrolls there', async (
     expect(heightOf('.nd-tabs')).toBeGreaterThanOrEqual(least);
     await screen.unmount();
   }
+});
+
+test('tabs in one line keep the chosen tab in view, and mark the side with more', async () => {
+  const options = Array.from({ length: 12 }, (_, at) => ({
+    value: String(at),
+    label: `Question ${String(at + 1)}`,
+    content: <p>Text {at + 1}</p>,
+  }));
+  await render(
+    <Sized style={{ ...column, inlineSize: '320px', maxBlockSize: '300px' }}>
+      <Tabs fill label="Questions" options={options} />
+    </Sized>,
+  );
+  const row = page.getByRole('tablist').element();
+  const inView = (name: string): boolean => {
+    const [tab, room] = [page.getByRole('tab', { name, exact: true }).element(), row].map((element) =>
+      element.getBoundingClientRect(),
+    );
+    return (
+      tab !== undefined && room !== undefined && tab.left >= room.left - 1 && tab.right <= room.right + 1
+    );
+  };
+  expect(row.getBoundingClientRect().height).toBeLessThan(60);
+  await expect.poll(() => row.hasAttribute('data-more-right')).toBe(true);
+  expect(row.hasAttribute('data-more-left')).toBe(false);
+  expect(inView('Question 12')).toBe(false);
+  document.querySelector<HTMLElement>('[role="tab"]')?.focus();
+  await userEvent.keyboard('{End}');
+  await expect.poll(() => inView('Question 12')).toBe(true);
+  await expect.poll(() => row.hasAttribute('data-more-right')).toBe(false);
+  expect(row.hasAttribute('data-more-left')).toBe(true);
+  await expectNoFaults();
+});
+
+test('a disclosure has a fact at its end, and a share meter keeps its mark in the bar', async () => {
+  await render(
+    <>
+      <Disclosure summary="Copies" end="310 GB">
+        Text
+      </Disclosure>
+      <ShareMeter
+        label="Disk"
+        limit={400}
+        parts={[
+          { label: 'Copies', value: 310, tone: 'danger' },
+          { label: 'Free', value: 202, free: true },
+        ]}
+      />
+    </>,
+  );
+  // WebKit says that a text in the line of a closed part is not visible.
+  expect(page.getByText('310 GB').element().getBoundingClientRect().width).toBeGreaterThan(20);
+  const [bar, mark, free] = ['.nd-share-meter', '.nd-meter-pin', '[data-free]'].map((name) =>
+    document.querySelector(name)?.getBoundingClientRect(),
+  );
+  if (!bar || !mark || !free) throw new Error('No meter');
+  expect(mark.left - bar.left).toBeCloseTo((bar.width * 400) / 512, -1);
+  expect(mark.height).toBeLessThan(20);
+  expect(free.width).toBeCloseTo((bar.width * 202) / 512, -1);
+});
+
+test('a field for code does not change what the user writes', async () => {
+  await render(
+    <>
+      <TextInput code aria-label="Path" />
+      <TextArea code aria-label="Script" />
+    </>,
+  );
+  for (const field of document.querySelectorAll('input, textarea')) {
+    expect(getComputedStyle(field).fontFamily).toMatch(/mono/i);
+    expect(field.getAttribute('spellcheck')).toBe('false');
+  }
+});
+
+test('a list of the system has the detail behind the label', async () => {
+  await render(
+    <Select
+      aria-label="Plan"
+      options={[
+        { value: 'a', label: 'Small', detail: '4 EUR' },
+        { value: 'b', label: 'Large' },
+      ]}
+    />,
+  );
+  const own = CSS.supports('appearance', 'base-select');
+  const texts = [...document.querySelectorAll('option')].map((option) => option.textContent);
+  expect(texts).toEqual([own ? 'Small' : 'Small – 4 EUR', 'Large']);
 });

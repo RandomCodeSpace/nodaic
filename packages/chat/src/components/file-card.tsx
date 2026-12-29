@@ -1,26 +1,49 @@
-import { cx, safeHref, withRef } from '@nodaic/ui/internal';
+import { cx, FileName, safeHref, withRef } from '@nodaic/ui/internal';
 import { CloseIcon, IconButton, Progress } from '@nodaic/ui';
 import type { ForwardedRef, ReactElement, ReactNode } from 'react';
 import { useChatWords } from './words.tsx';
 import type { NativeProps } from '@nodaic/ui';
 
-export interface FileCardProps extends Omit<NativeProps<'div'>, 'children'> {
+/** A press on the file goes to its address, or the application opens it. */
+type Press =
+  | {
+      /** Where the file is. A file with an address that can run code, for example `javascript:`, gets no link. */
+      href?: string;
+      onOpen?: never;
+    }
+  | {
+      /** Opens the file, for example in a `Lightbox`. */
+      onOpen: () => void;
+      href?: never;
+    };
+
+export interface FileCardAction {
+  label: string;
+  icon: ReactElement;
+  onClick: () => void;
+}
+
+interface FileCardBase extends Omit<NativeProps<'div'>, 'children'> {
   name: string;
+  /** `line` is one low line, for some files above a message field or in a message. */
+  variant?: 'card' | 'line';
   /** The size in bytes, or a text of your own. */
   size?: number | string;
   /** The kind in a few letters. Without it, the end of the name, for example "PDF". */
   kind?: string;
-  /** Where the file is. A file with an address that can run code, for example `javascript:`, gets no link. */
-  href?: string;
   /** A small picture of the file. It replaces the kind. */
   preview?: ReactNode;
   /** The part that is sent, from 0 to 1. */
   progress?: number;
   /** What is wrong with the file. */
   error?: ReactNode;
+  /** One more button, for example "Show in the folder". */
+  action?: FileCardAction;
   /** With it, a button removes the file. */
   onRemove?: () => void;
 }
+
+export type FileCardProps = FileCardBase & Press;
 
 const units = ['kB', 'MB', 'GB', 'TB'] as const;
 
@@ -38,10 +61,25 @@ function bytes(size: number): string {
 
 /** One file: in a message, or in the composer while it waits. */
 export const FileCard = withRef(function FileCard(
-  { name, size, kind, href, preview, progress, error, onRemove, className, ...rest }: FileCardProps,
+  {
+    name,
+    variant = 'card',
+    size,
+    kind,
+    href,
+    onOpen,
+    preview,
+    progress,
+    error,
+    action,
+    onRemove,
+    className,
+    ...rest
+  }: FileCardProps,
   ref: ForwardedRef<HTMLDivElement>,
 ): ReactElement {
   const words = useChatWords();
+  const line = variant === 'line';
   const dot = name.lastIndexOf('.');
   const letters = (kind ?? (dot > 0 ? name.slice(dot + 1) : '')).slice(0, 4).toUpperCase();
   const address = safeHref(href);
@@ -52,17 +90,24 @@ export const FileCard = withRef(function FileCard(
       {...rest}
       ref={ref}
       className={cx('nd-file-card nd-chat', className)}
+      data-variant={line ? 'line' : undefined}
       data-tone={error ? 'danger' : undefined}
     >
       <span className="nd-file-card-kind" aria-hidden={preview ? undefined : true}>
         {preview ?? (letters || '?')}
       </span>
       <span className="nd-file-card-text">
-        {address === undefined ? (
-          <span className="nd-file-card-name">{name}</span>
+        {onOpen ? (
+          <button type="button" className="nd-file-card-name" onClick={onOpen}>
+            <FileName path={name} />
+          </button>
+        ) : address === undefined ? (
+          <span className="nd-file-card-name">
+            <FileName path={name} />
+          </span>
         ) : (
           <a className="nd-file-card-name" href={address} rel="noreferrer">
-            {name}
+            <FileName path={name} />
           </a>
         )}
         {error ? (
@@ -75,8 +120,13 @@ export const FileCard = withRef(function FileCard(
         )}
         {sent === undefined || error ? null : <Progress label={words.uploadOf(name)} value={sent} max={1} />}
       </span>
+      {action ? (
+        <IconButton label={action.label} size={line ? 'tiny' : 'medium'} onClick={action.onClick}>
+          {action.icon}
+        </IconButton>
+      ) : null}
       {onRemove ? (
-        <IconButton label={words.removeFile(name)} onClick={onRemove}>
+        <IconButton label={words.removeFile(name)} size={line ? 'tiny' : 'medium'} onClick={onRemove}>
           <CloseIcon />
         </IconButton>
       ) : null}

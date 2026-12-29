@@ -45,6 +45,18 @@
     }
   }
 
+  .nd-disclosure-end {
+    flex: none;
+    max-inline-size: 50%;
+    margin-inline-start: auto;
+    color: var(--nd-dim);
+    font-size: var(--nd-text-s);
+    font-variant-numeric: tabular-nums;
+    font-weight: var(--nd-weight);
+    text-align: end;
+    overflow-wrap: anywhere;
+  }
+
   .nd-disclosure-body {
     min-inline-size: 0;
     padding-block: 0.125rem 0.75rem;

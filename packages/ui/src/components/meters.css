@@ -27,10 +27,17 @@
   }
 
   .nd-share-meter {
-    display: flex;
-    gap: 1px;
+    position: relative;
+    display: block;
     block-size: 0.5rem;
     border-radius: 99rem;
+  }
+
+  .nd-share-track {
+    display: flex;
+    gap: 1px;
+    block-size: 100%;
+    border-radius: inherit;
     overflow: clip;
   }
 
@@ -101,6 +108,11 @@
       background: var(--nd-series-8);
     }
 
+    /* The part that nobody uses */
+    &[data-free] {
+      background: var(--nd-track);
+    }
+
     /* Shades of one color */
     &[data-shade='2'] {
       background: color-mix(in srgb, var(--nd-tone) 68%, var(--nd-canvas));
@@ -120,7 +132,7 @@
   }
 
   /* The share and the forecast are full bars, so their ends are round. */
-  .nd-share-meter > .nd-meter-part {
+  .nd-share-track > .nd-meter-part {
     border-radius: 0;
   }
 
@@ -177,6 +189,11 @@
       &[data-series] {
         background: CanvasText;
       }
+    }
+
+    .nd-meter-part[data-free] {
+      border: 1px solid CanvasText;
+      background: Canvas;
     }
 
     .nd-forecast-track {

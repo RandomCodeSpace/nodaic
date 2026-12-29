@@ -5,10 +5,12 @@ import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import '../../ui/src/looks/paper-fonts.css';
 import '../../ui/src/looks/transit-fonts.css';
+import { CopyIcon } from '@nodaic/ui';
 import {
   Composer,
   Conversation,
   ConversationList,
+  FileCard,
   Message,
   MessageActions,
   Suggestions,
@@ -787,4 +789,29 @@ describe('ConversationList', () => {
     await screen.getByRole('heading', { name: 'Today' }).click();
     await expect.element(screen.getByRole('menu')).not.toBeInTheDocument();
   });
+});
+
+test('a file in one line opens with a press on it, and its buttons do only their own work', async () => {
+  const run = { open: vi.fn<() => void>(), show: vi.fn<() => void>(), remove: vi.fn<() => void>() };
+  await render(
+    <FileCard
+      variant="line"
+      name="report-of-the-costs-in-the-first-quarter.final.pdf"
+      size={482_000}
+      onOpen={run.open}
+      action={{ label: 'Show in the folder', icon: <CopyIcon />, onClick: run.show }}
+      onRemove={run.remove}
+    />,
+  );
+  const card = document.querySelector('.nd-file-card');
+  if (!(card instanceof HTMLElement)) throw new Error('No card');
+  expect(card.getBoundingClientRect().height).toBe(32);
+  await page.getByText('482 kB').click({ force: true });
+  expect(run.open).toHaveBeenCalledOnce();
+  await page.getByRole('button', { name: 'Show in the folder' }).click();
+  await page.getByRole('button', { name: /^Remove/ }).click();
+  expect(run.open).toHaveBeenCalledOnce();
+  expect(run.show).toHaveBeenCalledOnce();
+  expect(run.remove).toHaveBeenCalledOnce();
+  await expectNoFaults();
 });

@@ -1,12 +1,13 @@
 'use client';
 
-import { type ForwardedRef } from 'react';
+import { useRef, type ForwardedRef } from 'react';
 import { DirectionProvider } from '@base-ui/react/direction-provider';
 import { Tabs as BaseTabs } from '@base-ui/react/tabs';
 import type { ReactElement, ReactNode } from 'react';
 import type { Name, Valued } from './closed-types.ts';
 import { cx } from './cx.ts';
 import { useDirectionOf } from './direction.ts';
+import { useScrollRow } from './scroll-row.ts';
 import { Tooltip } from './tooltip.tsx';
 import { useJoinedRef } from './use-joined-ref.ts';
 import { withRef } from './with-ref.ts';
@@ -32,6 +33,11 @@ interface TabsBase<Value extends string = string, Label extends string = string>
   /** A fact at the end of the row of tabs, for example "1 of 3 answered". */
   end?: ReactNode;
   /**
+   * What tabs do without room: `wrap` starts a new line, and `scroll` keeps one line that moves to the side. The chosen
+   * tab always comes into view. The normal value is `wrap`, and `scroll` with `fill`.
+   */
+  overflow?: 'wrap' | 'scroll';
+  /**
    * The tabs stay, and the content scrolls in the rest of the height of the parent. In a column, for example a `Stack`,
    * it also takes this height if it is short.
    */
@@ -47,6 +53,7 @@ export const Tabs = withRef(function Tabs<Value extends string, Label extends st
     label,
     options,
     end,
+    overflow,
     fill = false,
     value,
     defaultValue,
@@ -58,8 +65,17 @@ export const Tabs = withRef(function Tabs<Value extends string, Label extends st
 ): ReactElement {
   const [direction, read] = useDirectionOf();
   const joinedRef = useJoinedRef(read, ref);
+  const row = useRef<HTMLDivElement>(null);
+  const scrolls = (overflow ?? (fill ? 'scroll' : 'wrap')) === 'scroll';
+  useScrollRow(row, scrolls, '[data-active]');
   const list = (
-    <BaseTabs.List activateOnFocus aria-label={label} className="nd-tab-list">
+    <BaseTabs.List
+      ref={row}
+      activateOnFocus
+      aria-label={label}
+      className="nd-tab-list"
+      data-scroll={scrolls ? '' : undefined}
+    >
       {options.map((tab) => (
         <Tooltip key={tab.value} text={tab.label} onlyIfCut>
           <BaseTabs.Tab value={tab.value} disabled={tab.disabled} className="nd-tab">
