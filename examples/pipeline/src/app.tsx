@@ -6,13 +6,13 @@ import {
   Dot,
   Field,
   Group,
+  Meter,
   NavItem,
   NavList,
   NavTabs,
   Note,
   Progress,
   SearchInput,
-  Segment,
   Segmented,
   Select,
   Shell,
@@ -167,11 +167,15 @@ function View(): ReactElement {
   return (
     <div className="view">
       <div className="tools">
-        <Segmented aria-label="View" defaultValue="graph">
-          <Segment value="graph">Graph</Segment>
-          <Segment value="table">Table</Segment>
-          <Segment value="log">Log</Segment>
-        </Segmented>
+        <Segmented
+          aria-label="View"
+          defaultValue="graph"
+          options={[
+            { value: 'graph', label: 'Graph' },
+            { value: 'table', label: 'Table' },
+            { value: 'log', label: 'Log' },
+          ]}
+        />
         <Spacer />
         <Button size="small">Fit</Button>
       </div>
@@ -208,7 +212,7 @@ function Rail(): ReactElement {
         <Checkbox detail={3}>Skipped</Checkbox>
       </Group>
       <Group title="Budget">
-        <Progress kind="meter" label="Budget" value={124} max={200} valueText="124 of 200 minutes" />
+        <Meter label="Budget" value={124} max={200} valueText="124 of 200 minutes" />
         <p className="small">
           <strong>124 min</strong> of 200 used in December
         </p>
@@ -238,12 +242,13 @@ function Panel(): ReactElement {
           <Switch defaultChecked>Retry one time after a failure</Switch>
           <Switch>Stop the run if this fails</Switch>
         </div>
-        <Segmented wide label="Parts at the same time" value={parts} onValueChange={setParts}>
-          <Segment value="1">1</Segment>
-          <Segment value="2">2</Segment>
-          <Segment value="4">4</Segment>
-          <Segment value="8">8</Segment>
-        </Segmented>
+        <Segmented
+          wide
+          label="Parts at the same time"
+          value={parts}
+          onValueChange={setParts}
+          options={['1', '2', '4', '8'].map((value) => ({ value, label: value }))}
+        />
         <Note tone="danger" title="One fault in Accessibility">
           The label of the Save button has a contrast of 3.9:1. It must be 4.5:1 or more.
         </Note>

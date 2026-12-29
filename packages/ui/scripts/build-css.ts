@@ -8,6 +8,16 @@ const root = join(import.meta.dirname, '..');
 const dist = join(root, 'dist');
 const require = createRequire(import.meta.url);
 
+// The oldest browsers that Nodaic supports. Each version has 8 bits: major, minor, patch.
+const version = (major: number, minor = 0): number => (major << 16) | (minor << 8);
+const targets = {
+  chrome: version(111),
+  edge: version(111),
+  firefox: version(128),
+  safari: version(16, 4),
+  ios_saf: version(16, 4),
+};
+
 await mkdir(join(dist, 'fonts'), { recursive: true });
 
 for (const [from, to] of [
@@ -15,7 +25,7 @@ for (const [from, to] of [
   ['src/looks/paper.css', 'paper.css'],
   ['src/looks/transit.css', 'transit.css'],
 ] as const) {
-  const { code } = bundle({ filename: join(root, from), minify: true });
+  const { code } = bundle({ filename: join(root, from), minify: true, targets });
   await writeFile(join(dist, to), code);
 }
 

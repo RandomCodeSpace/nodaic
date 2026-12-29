@@ -10,6 +10,10 @@ test('each component has an example', () => {
   expect(components.filter((name) => !examples.has(name))).toEqual([]);
 });
 
+test('a busy button cannot send a form before the page starts', () => {
+  expect(renderToString(<ui.Button busy type="submit" />)).toMatch(/\sdisabled=""/);
+});
+
 test.each(Object.entries(parts))(
   '%s: the server HTML obeys a strict content policy',
   (_, part: ReactElement) => {

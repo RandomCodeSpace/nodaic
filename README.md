@@ -46,7 +46,8 @@ follows the scheme of the system. Set `data-nd-scheme` to `light` or `dark` to s
 - **Can be read by everyone.** Each text has a contrast of 4.5:1 or more in each look and scheme. The tests
   measure it, and they check each component with axe in Chromium, Firefox and WebKit.
 
-Nodaic needs React 19 and a browser from the last two years.
+Nodaic works with React 18.3 and 19, in Chrome and Edge 111, Safari 16.4, Firefox 128, and newer. The tests
+run with both versions of React.
 
 ## More
 

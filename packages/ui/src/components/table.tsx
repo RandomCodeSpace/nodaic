@@ -1,5 +1,6 @@
-import type { ComponentProps, ReactElement, ReactNode } from 'react';
+import type { ComponentProps, ReactElement, ReactNode, ForwardedRef } from 'react';
 import { cx } from './cx.ts';
+import { withRef } from './with-ref.ts';
 
 export interface Column<Row> {
   key: string;
@@ -25,20 +26,23 @@ export interface TableProps<Row> extends Omit<ComponentProps<'table'>, 'children
   empty?: ReactNode;
 }
 
-export function Table<Row>({
-  caption,
-  showCaption = false,
-  columns,
-  rows,
-  rowKey,
-  current,
-  empty = 'Nothing to show.',
-  className,
-  ...rest
-}: TableProps<Row>): ReactElement {
+export const Table = withRef(function Table<Row>(
+  {
+    caption,
+    showCaption = false,
+    columns,
+    rows,
+    rowKey,
+    current,
+    empty = 'Nothing to show.',
+    className,
+    ...rest
+  }: TableProps<Row>,
+  ref: ForwardedRef<HTMLTableElement>,
+): ReactElement {
   return (
     <div className={cx('nd-table', className)}>
-      <table {...rest}>
+      <table {...rest} ref={ref}>
         <caption className={showCaption ? undefined : 'nd-hidden'}>{caption}</caption>
         <thead>
           <tr>
@@ -79,7 +83,7 @@ export function Table<Row>({
       </table>
     </div>
   );
-}
+});
 
 function cellData<Row>({ numeric, from }: Column<Row>): { 'data-numeric'?: true; 'data-from'?: string } {
   return { ...(numeric ? { 'data-numeric': true } : {}), ...(from ? { 'data-from': from } : {}) };

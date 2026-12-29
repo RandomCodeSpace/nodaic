@@ -1,5 +1,6 @@
 @layer nodaic.parts {
   .nd-table {
+    flex: none;
     container-type: inline-size;
     border-radius: var(--nd-radius-table);
     background: var(--nd-raised);

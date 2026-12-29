@@ -5,6 +5,9 @@ set -euo pipefail
 form='^(feat|fix|perf|refactor|docs|test|build|ci|chore|revert)(\([a-z0-9-]+\))?!?: [^ ].*[^. ]$'
 faults=0
 
+# Dependabot writes a body. GitHub gives the name of the author, so a commit cannot pretend it.
+if [[ ${AUTHOR:-} == 'dependabot[bot]' ]]; then exit 0; fi
+
 fault() {
   echo "::error::$1"
   faults=1
@@ -14,12 +17,11 @@ if ! [[ $TITLE =~ $form ]]; then
   fault "The title must be a Conventional Commit without a full stop, for example: feat: add the menu"
 fi
 
-for commit in $(git rev-list "$BASE..$HEAD"); do
+# A fault of Git must stop the script. In the head of a loop, it does not.
+commits=$(git rev-list "$BASE..$HEAD")
+
+for commit in $commits; do
   message=$(git show --no-patch --format=%B "$commit")
-  # Dependabot writes a body and signs off its own commits.
-  if [[ $(git show --no-patch --format=%ae "$commit") == *'dependabot[bot]@users.noreply.github.com' ]]; then
-    continue
-  fi
   if grep -qiE '^co-authored-by:|generated with' <<<"$message"; then
     fault "${commit:0:7} has a co-author or a generator line. Remove it."
   elif [[ $(grep -c . <<<"$message") -ne 1 ]]; then

@@ -1,0 +1,107 @@
+'use client';
+
+import { useId, type ComponentProps, type ForwardedRef, type ReactElement, type ReactNode } from 'react';
+import { cx } from './cx.ts';
+import { withRef } from './with-ref.ts';
+
+export interface ChoiceOption<Value extends string = string> {
+  value: Value;
+  label: ReactNode;
+  disabled?: boolean;
+}
+
+export interface ChoiceGroupProps<Value extends string = string> extends Omit<
+  ComponentProps<'div'>,
+  'defaultValue' | 'onChange' | 'children'
+> {
+  options: readonly ChoiceOption<Value>[];
+  /** The name of the group, above it. If the name must not be visible, use `aria-label`. */
+  label?: ReactNode;
+  /** The name of the value in a form. */
+  name?: string;
+  value?: NoInfer<Value>;
+  defaultValue?: NoInfer<Value>;
+  onValueChange?: (value: Value) => void;
+  disabled?: boolean;
+  required?: boolean;
+}
+
+export type RadioGroupProps<Value extends string = string> = ChoiceGroupProps<Value>;
+
+/** One choice from a few that are all visible, one below the other. */
+export const RadioGroup = withRef(function RadioGroup<Value extends string>(
+  { className, ...rest }: RadioGroupProps<Value>,
+  ref: ForwardedRef<HTMLDivElement>,
+): ReactElement {
+  return (
+    <ChoiceGroup
+      {...rest}
+      ref={ref}
+      className={cx('nd-radio-group', className)}
+      optionClass="nd-choice"
+      inputClass="nd-radio"
+    />
+  );
+});
+
+interface OwnProps<Value extends string> extends ChoiceGroupProps<Value> {
+  optionClass: string;
+  inputClass?: string;
+}
+
+/** The radio buttons of the browser do the work, so a form can read and reset them. */
+export const ChoiceGroup = withRef(function ChoiceGroup<Value extends string>(
+  {
+    options,
+    label,
+    name,
+    value,
+    defaultValue,
+    onValueChange,
+    disabled = false,
+    required = false,
+    optionClass,
+    inputClass,
+    ...rest
+  }: OwnProps<Value>,
+  ref: ForwardedRef<HTMLDivElement>,
+): ReactElement {
+  const id = useId();
+  const labelId = `${id}label`;
+  const group = (
+    <div
+      role="radiogroup"
+      aria-labelledby={label ? labelId : undefined}
+      aria-required={required || undefined}
+      {...rest}
+      ref={ref}
+    >
+      {options.map((option) => (
+        <label key={option.value} className={optionClass}>
+          <input
+            type="radio"
+            className={inputClass}
+            name={name ?? id}
+            value={option.value}
+            {...(value === undefined
+              ? { defaultChecked: option.value === defaultValue }
+              : { checked: option.value === value })}
+            disabled={disabled || option.disabled}
+            required={required}
+            onChange={() => onValueChange?.(option.value)}
+          />
+          <span className="nd-choice-text">{option.label}</span>
+        </label>
+      ))}
+    </div>
+  );
+  if (!label) return group;
+  return (
+    <div className="nd-field">
+      <span id={labelId} className="nd-field-label">
+        {label}
+      </span>
+      {group}
+    </div>
+  );
+});

@@ -19,6 +19,16 @@ pnpm test:e2e   # the built pages, with the strict content policy and axe
 
 ## Rules for a component
 
+**React 18.3 and 19.** A component gets its ref through `withRef`. Do not use `use()`, `<Context>` as a
+provider, or `ref` as a normal prop. `pnpm test:react-18` runs the tests with React 18.
+
+**Chrome 111, Safari 16.4, Firefox 128, and newer.** The build compiles nesting, `light-dark()` and media
+ranges for them. Put a newer feature in `@supports`, or add a fallback that works. Do not use `:dir()`,
+because build tools replace it with languages. Use logical properties.
+
+**One file for one component**, or for a few that only work together. Then an application loads only what
+it uses.
+
 **Use the element of the browser if it does the full job.** A checkbox, a radio button, a switch, a
 select, a progress bar and a drawer are native elements here. For menus, dialogs, popovers, tooltips,
 tabs and comboboxes, use [Base UI](https://base-ui.com).
@@ -41,7 +51,7 @@ text that is centred in a box.
 properties, all inside `@layer nodaic.parts`. `:hover` goes inside `@media (hover: hover)`. Focus is
 visible with `:focus-visible`. Sizes are in `rem`, and movement uses `--nd-fast` and `--nd-ease`.
 
-**API.** The component accepts all props of its element, and puts the class of the caller after its own.
+**API.** Choices come as `options`, an array, so that the type of the value is known. The component accepts all props of its element, and puts the class of the caller after its own.
 A value that the user changes has `value`, `defaultValue` and `onValueChange` (`onCheckedChange` for an
 on/off control). A control without a visible text needs a `label` prop. Explain a prop only if its name
 and type do not.

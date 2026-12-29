@@ -4,12 +4,13 @@
    * The bar is always black, so it uses the dark values. The tokens are set on it a second time,
    * because a build tool can replace light-dark() with variables that resolve where the token is.
    */
-  :where([data-nd-look='transit'] .nd-bar),
+  /* A bar in a `Theme` has the look of that `Theme` as its own attribute. */
+  :where([data-nd-look='transit'] .nd-bar:not([data-nd-look])),
   .nd-bar[data-nd-look='transit'] {
     color-scheme: dark;
   }
 
-  :where([data-nd-look='transit'] .nd-bar),
+  :where([data-nd-look='transit'] .nd-bar:not([data-nd-look])),
   [data-nd-look='transit'] {
     /* Surfaces */
     --nd-canvas: light-dark(#ffffff, #15181a);

@@ -1,10 +1,10 @@
-import type { ReactElement } from 'react';
+import type { ReactElement, RefAttributes } from 'react';
 import * as ui from '../src/index.ts';
 
 const rows = [{ id: 'a', size: 1 }];
 
 /** One example of each component. The server test fails if a component is not in this list. */
-export const parts: Partial<Record<keyof typeof ui, ReactElement>> = {
+export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<Element>>>> = {
   Theme: <ui.Theme look="transit" scheme="dark" />,
   Button: <ui.Button busy>Save</ui.Button>,
   IconButton: (
@@ -35,20 +35,30 @@ export const parts: Partial<Record<keyof typeof ui, ReactElement>> = {
   ),
   Switch: <ui.Switch defaultChecked>Retry</ui.Switch>,
   RadioGroup: (
-    <ui.RadioGroup label="Size" defaultValue="s">
-      <ui.Radio value="s">Small</ui.Radio>
-      <ui.Radio value="l">Large</ui.Radio>
-    </ui.RadioGroup>
+    <ui.RadioGroup
+      label="Size"
+      defaultValue="s"
+      options={[
+        { value: 's', label: 'Small' },
+        { value: 'l', label: 'Large' },
+      ]}
+    />
   ),
   Segmented: (
-    <ui.Segmented wide aria-label="View" defaultValue="graph">
-      <ui.Segment value="graph">Graph</ui.Segment>
-      <ui.Segment value="table">Table</ui.Segment>
-    </ui.Segmented>
+    <ui.Segmented
+      wide
+      aria-label="View"
+      defaultValue="graph"
+      options={[
+        { value: 'graph', label: 'Graph' },
+        { value: 'table', label: 'Table' },
+      ]}
+    />
   ),
   Tag: <ui.Tag tone="success">Passed</ui.Tag>,
   Dot: <ui.Dot tone="danger" label="Failed" />,
   Progress: <ui.Progress label="Upload" value={3} max={4} />,
+  Meter: <ui.Meter label="Budget" value={124} max={200} valueText="124 of 200 minutes" />,
   Note: (
     <ui.Note tone="warning" title="Almost full">
       Delete old files.
@@ -103,9 +113,8 @@ export const parts: Partial<Record<keyof typeof ui, ReactElement>> = {
 
 /** Components that an example above contains, because they do not work alone. */
 export const inside = {
-  Radio: 'RadioGroup',
-  Segment: 'Segmented',
   Bar: 'Shell',
+  RailButton: 'Shell',
   Spacer: 'Shell',
   NavTabs: 'Shell',
   NavList: 'Shell',
