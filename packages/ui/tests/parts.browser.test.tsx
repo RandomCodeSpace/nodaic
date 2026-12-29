@@ -194,9 +194,7 @@ describe('Button', () => {
 
 test('a part can put its small button into a corner', async () => {
   const screen = await render(
-    <Banner title="Maintenance on Sunday">
-      The service stops from 02:00 to 03:00.
-    </Banner>,
+    <Banner title="Maintenance on Sunday">The service stops from 02:00 to 03:00.</Banner>,
   );
   const [banner, close] = [
     screen.container.querySelector('.nd-banner'),
