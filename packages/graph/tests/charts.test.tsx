@@ -192,6 +192,9 @@ describe('a foreign option', () => {
     expect(template('(p) => p.name')).toBeUndefined();
     expect(template('function(p){}')).toBeUndefined();
     expect(template('a < b and b > c')).toBe('a < b and b > c');
+    // Two halves must not make a new tag.
+    expect(template('<scr<b>ipt>x</scr</b>ipt>')).toBe('x');
+    expect(template('<'.repeat(3000))).toBeUndefined();
     expect(template({})).toBeUndefined();
   });
 
@@ -376,4 +379,26 @@ test('the server HTML has the size and the name, and obeys a strict content poli
   // 16 categories with 20 each, and 80 for the axis
   expect(html).toContain('height="400"');
   expect(html).not.toMatch(/\sstyle=|<(style|script)\b|\son[a-z]+=/);
+});
+
+test('a point at a place that does not exist changes nothing', () => {
+  const table = chartTable({
+    option: {
+      xAxis: { type: 'category', data: ['a', 'b'] },
+      yAxis: {},
+      series: {
+        type: 'bar',
+        name: 'One',
+        data: [
+          [-1, 5],
+          [0.5, 6],
+          ['b', 7],
+        ],
+      },
+    },
+  });
+  expect(table?.rows.map(({ cells }) => cells)).toEqual([
+    ['a', null],
+    ['b', 7],
+  ]);
 });
