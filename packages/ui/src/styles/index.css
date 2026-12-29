@@ -31,6 +31,7 @@
 @import '../components/fieldset.css';
 @import '../components/file-upload.css';
 @import '../components/flow.css';
+@import '../components/fold.css';
 @import '../components/form-errors.css';
 @import '../components/group.css';
 @import '../components/heading.css';
@@ -61,6 +62,7 @@
 @import '../components/select.css';
 @import '../components/separator.css';
 @import '../components/shell.css';
+@import '../components/show-more.css';
 @import '../components/skeleton.css';
 @import '../components/slider.css';
 @import '../components/spinner.css';
@@ -73,6 +75,7 @@
 @import '../components/tags-input.css';
 @import '../components/text.css';
 @import '../components/theme.css';
+@import '../components/tile.css';
 @import '../components/timeline.css';
 @import '../components/toast.css';
 @import '../components/toolbar.css';

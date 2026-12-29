@@ -3,23 +3,41 @@
 import { useId, type ForwardedRef, type ReactElement, type ReactNode } from 'react';
 import type { Name } from './closed-types.ts';
 import { cx } from './cx.ts';
+import { oneOf } from './one-of.ts';
 import { withRef } from './with-ref.ts';
 import type { NativeProps } from './native-props.ts';
 
 export interface GroupProps<Heading extends string = string> extends NativeProps<'div'> {
   title: Name<Heading>;
+  /** An icon before the title. */
+  mark?: ReactNode;
+  /** A quiet text after the title. */
+  detail?: ReactNode;
   /** Things at the end of the title line, for example a `Tag`. */
   aside?: ReactNode;
   /** `large` is the title of a panel. */
   size?: 'medium' | 'large';
+  /** The place of the title in the outline of the page. */
+  level?: 2 | 3 | 4 | 5 | 6;
 }
 
 /** A titled part of the rail or of the panel. */
 export const Group = withRef(function Group<Heading extends string>(
-  { title, aside, size = 'medium', className, children, ...rest }: GroupProps<Heading>,
+  {
+    title,
+    mark,
+    detail,
+    aside,
+    size = 'medium',
+    level = 2,
+    className,
+    children,
+    ...rest
+  }: GroupProps<Heading>,
   ref: ForwardedRef<HTMLDivElement>,
 ): ReactElement {
   const id = useId();
+  const Level = `h${oneOf(level, [2, 3, 4, 5, 6] as const, 2)}` as const;
   return (
     <div
       // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a fieldset is for form controls, and a section is a landmark
@@ -31,9 +49,13 @@ export const Group = withRef(function Group<Heading extends string>(
       data-size={size}
     >
       <div className="nd-group-head">
-        <h2 id={id} className={size === 'large' ? 'nd-group-title' : 'nd-rail-title'}>
-          {title}
-        </h2>
+        <div className="nd-group-name">
+          {mark}
+          <Level id={id} className={size === 'large' ? 'nd-group-title' : 'nd-rail-title'}>
+            {title}
+          </Level>
+          {detail === undefined ? null : <span className="nd-group-detail">{detail}</span>}
+        </div>
         {aside}
       </div>
       {children}

@@ -1,5 +1,6 @@
 import { Menu } from '@base-ui/react/menu';
 import { usePortalContainer } from '@nodaic/ui';
+import { openAs, ownKeys, usePopup } from '@nodaic/ui/internal';
 import { useRef, type ReactElement } from 'react';
 import type { RowAction } from './types.ts';
 
@@ -33,12 +34,15 @@ export function RowMenu({
 }): ReactElement {
   const container = usePortalContainer();
   const first = useRef<HTMLElement>(null);
+  const { root } = usePopup({
+    open,
+    onOpenChange: (next) => {
+      if (!next) onClose();
+    },
+  });
   return (
     <Menu.Root
-      open={open}
-      onOpenChange={(next) => {
-        if (!next) onClose();
-      }}
+      {...root}
       onOpenChangeComplete={(opened) => {
         if (opened && menu?.keyboard) first.current?.focus();
       }}
@@ -52,6 +56,8 @@ export function RowMenu({
           collisionPadding={8}
         >
           <Menu.Popup
+            render={openAs('menu')}
+            onKeyDown={ownKeys()}
             className="nd-data-float"
             aria-label={menu?.label}
             finalFocus={() => menu?.button ?? true}

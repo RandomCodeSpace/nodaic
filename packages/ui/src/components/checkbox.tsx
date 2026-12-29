@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useRef, type ForwardedRef, type ReactElement, type ReactNode } from 'react';
+import { useEffect, useId, useRef, type ForwardedRef, type ReactElement, type ReactNode } from 'react';
+import { ChoiceText, namesOf } from './choice-text.tsx';
 import { cx } from './cx.ts';
 import type { ToggleProps } from './toggle-props.ts';
 import { useFormReset } from './use-form-reset.ts';
@@ -26,6 +27,7 @@ export const Checkbox = withRef(function Checkbox<
   {
     children,
     detail,
+    help,
     mixed = false,
     className,
     onChange,
@@ -34,6 +36,7 @@ export const Checkbox = withRef(function Checkbox<
   }: CheckboxProps<Label, Own, Other>,
   ref: ForwardedRef<HTMLInputElement>,
 ): ReactElement {
+  const id = useId();
   const input = useRef<HTMLInputElement>(null);
   const joinedRef = useJoinedRef(input, ref);
   useFormReset(input);
@@ -42,9 +45,10 @@ export const Checkbox = withRef(function Checkbox<
     if (input.current) input.current.indeterminate = mixed;
   }, [mixed]);
   return (
-    <label className={cx('nd-choice', className)}>
+    <label className={cx('nd-choice', className)} data-help={help ? '' : undefined}>
       <input
         {...rest}
+        {...namesOf(id, help, rest)}
         ref={joinedRef}
         type="checkbox"
         className="nd-box"
@@ -55,7 +59,9 @@ export const Checkbox = withRef(function Checkbox<
           event.currentTarget.indeterminate = mixed;
         }}
       />
-      {children ? <span className="nd-choice-text">{children}</span> : null}
+      <ChoiceText id={id} help={help}>
+        {children}
+      </ChoiceText>
       {detail === undefined ? null : <span className="nd-choice-detail">{detail}</span>}
     </label>
   );

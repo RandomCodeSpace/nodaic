@@ -15,10 +15,29 @@
       inline-size: 60%;
     }
 
+    &[data-size='row'] {
+      gap: 0.25rem;
+
+      & > span {
+        block-size: 1.75rem;
+        border-radius: var(--nd-radius-m);
+      }
+    }
+
+    &[data-late] {
+      animation: nd-late 0s 300ms both;
+    }
+
     @media (forced-colors: active) {
       & > span {
         border-color: CanvasText;
       }
+    }
+  }
+
+  @keyframes nd-late {
+    from {
+      visibility: hidden;
     }
   }
 

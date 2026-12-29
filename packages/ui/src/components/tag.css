@@ -16,5 +16,21 @@
     line-height: 1.2;
     white-space: nowrap;
     overflow: clip;
+
+    & > svg {
+      flex: none;
+      inline-size: 0.875rem;
+      block-size: 0.875rem;
+    }
+
+    &[data-variant='plain'] {
+      min-block-size: 1.25rem;
+      padding-inline: 0;
+      border: 0;
+      border-radius: 0;
+      background: transparent;
+      color: var(--nd-tone-text);
+      font-weight: var(--nd-weight-medium);
+    }
   }
 }
