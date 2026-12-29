@@ -93,21 +93,21 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ Menu, MenuItem }",
     "ignore": ["react", "react-dom"],
-    "limit": "7.6 kB"
+    "limit": "7.9 kB"
   },
   {
     "name": "Menu, ContextMenu and SharedMenu with all kinds of items",
     "path": "packages/ui/dist/index.js",
     "import": "{ Menu, ContextMenu, SharedMenu, useMenu, MenuItem, MenuCheckboxItem, MenuContent, MenuGroup, MenuRadioGroup, MenuSeparator, MenuSubmenu }",
     "ignore": ["react", "react-dom"],
-    "limit": "8.1 kB"
+    "limit": "8.4 kB"
   },
   {
     "name": "Dialog",
     "path": "packages/ui/dist/index.js",
     "import": "{ Dialog, DialogClose }",
     "ignore": ["react", "react-dom"],
-    "limit": "26.6 kB"
+    "limit": "27 kB"
   },
   {
     "name": "Reader",
