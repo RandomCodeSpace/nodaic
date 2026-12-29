@@ -8,6 +8,8 @@ import (
 	"regexp"
 	"slices"
 	"strings"
+
+	"github.com/RandomCodeSpace/nodaic/cli/internal/input"
 )
 
 // Property is one row of the table.
@@ -70,7 +72,7 @@ func (r *reader) open(file, from string, line int) *source {
 	if err != nil {
 		panic(parseError{fmt.Errorf("%s:%d: read %s: %w", from, line, file, err)})
 	}
-	s, err := parse(file, string(data))
+	s, err := parse(file, string(input.Clean(data)))
 	if err != nil {
 		panic(parseError{err})
 	}

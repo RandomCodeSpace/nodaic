@@ -7,12 +7,12 @@ import (
 	"fmt"
 	"html"
 	"net/url"
-	"os"
 	"path"
 	"path/filepath"
 	"slices"
 	"strings"
 
+	"github.com/RandomCodeSpace/nodaic/cli/internal/input"
 	"github.com/RandomCodeSpace/nodaic/cli/internal/markdown"
 )
 
@@ -206,7 +206,7 @@ func (s *Site) block(page *Page, raw, title string) (string, bool, error) {
 	if folder == "" || s.parts.Examples == nil || !strings.HasPrefix(file, folder+string(filepath.Separator)) {
 		return "", false, nil
 	}
-	source, err := os.ReadFile(file)
+	source, err := input.Read(file)
 	if err != nil {
 		return "", false, errors.New("add the example " + raw)
 	}
@@ -239,8 +239,8 @@ func (s *Site) include(name string) (string, error) {
 		if err != nil || !strings.HasPrefix(real, root+string(filepath.Separator)) {
 			return "", errors.New("the snippet " + name + " is outside of the folder of the site")
 		}
-		text, err := os.ReadFile(real)
-		return string(text), err
+		source, err := input.Read(real)
+		return string(source), err
 	}
 	return "", errors.New("add the snippet file " + name)
 }

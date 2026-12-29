@@ -8,6 +8,8 @@ import (
 	"strings"
 	"sync"
 	"testing"
+
+	"github.com/RandomCodeSpace/nodaic/cli/internal/input"
 )
 
 const root = "../../../packages"
@@ -23,7 +25,7 @@ func TestSources(t *testing.T) {
 				return err
 			}
 			if !e.IsDir() && (strings.HasSuffix(path, ".ts") || strings.HasSuffix(path, ".tsx")) {
-				b, err := os.ReadFile(path)
+				b, err := input.Read(path)
 				if err != nil {
 					return err
 				}
@@ -47,7 +49,7 @@ func tables(tb testing.TB) [][2]string {
 		if err != nil || e.IsDir() || !strings.HasSuffix(path, ".md") {
 			return err
 		}
-		b, err := os.ReadFile(path)
+		b, err := input.Read(path)
 		if err != nil {
 			return err
 		}

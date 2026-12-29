@@ -16,6 +16,7 @@ import (
 	"sync"
 
 	"github.com/RandomCodeSpace/nodaic/cli/internal/config"
+	"github.com/RandomCodeSpace/nodaic/cli/internal/input"
 	"github.com/RandomCodeSpace/nodaic/cli/internal/markdown"
 )
 
@@ -261,7 +262,7 @@ func (s *Site) fault(file string, line int, message string) {
 }
 
 func (s *Site) readPage(reader *markdown.Reader, page *Page) {
-	source, err := os.ReadFile(filepath.Join(s.Config.Docs, filepath.FromSlash(page.File)))
+	source, err := input.Read(filepath.Join(s.Config.Docs, filepath.FromSlash(page.File)))
 	if err != nil {
 		s.fault(page.File, 0, err.Error())
 		return
