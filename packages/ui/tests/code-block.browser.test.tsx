@@ -157,3 +157,32 @@ test('an output breaks a long word, so that nothing scrolls to the side', async 
   expect(box().scrollWidth).toBe(box().clientWidth);
   await expect.element(page.getByRole('button', { name: 'Copy the output' })).toBeVisible();
 });
+
+const log = (count: number): string =>
+  Array.from({ length: count }, (_, at) => `line ${String(at)}`).join('\n');
+
+test('an output that grows stays at its end until the reader goes up', async () => {
+  const rest = (): number => box().scrollHeight - box().scrollTop - box().clientHeight;
+  const screen = await render(<CodeBlock follow height="small" code={log(40)} />);
+  expect(rest()).toBeLessThan(2);
+  await screen.rerender(<CodeBlock follow height="small" code={log(80)} />);
+  expect(rest()).toBeLessThan(2);
+  box().scrollTop = 100;
+  await screen.rerender(<CodeBlock follow height="small" code={log(120)} />);
+  expect(box().scrollTop).toBe(100);
+  box().scrollTop = box().scrollHeight;
+  await screen.rerender(<CodeBlock follow height="small" code={log(160)} />);
+  expect(rest()).toBeLessThan(2);
+});
+
+test('a soft edge shows that there is more', async () => {
+  const lines = Array.from({ length: 60 }, (_, at) => `line ${String(at)}`).join('\n');
+  const screen = await render(<CodeBlock height="small" code={lines} />);
+  if (!CSS.supports('animation-timeline: scroll()')) return;
+  const edge = (name: string): string => getComputedStyle(box()).getPropertyValue(`--nd-code-${name}`);
+  await expect.poll(() => [edge('start'), edge('end')]).toEqual(['0px', '24px']);
+  box().scrollTop = box().scrollHeight;
+  await expect.poll(() => [edge('start'), edge('end')]).toEqual(['24px', '0px']);
+  await screen.rerender(<CodeBlock height="small" code="one line" />);
+  await expect.poll(() => [edge('start'), edge('end')]).toEqual(['0px', '0px']);
+});

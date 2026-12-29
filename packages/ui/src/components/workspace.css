@@ -116,7 +116,7 @@
 
     [data-place='modal'] > & {
       position: fixed;
-      z-index: 10;
+      z-index: var(--nd-layer);
       inline-size: min(var(--nd-size, 320px), 100vw - 44px);
       box-shadow: var(--nd-edge-float);
     }
@@ -187,7 +187,7 @@
     &[data-place='full'] {
       position: fixed;
       inset: 0;
-      z-index: 10;
+      z-index: var(--nd-layer);
       inline-size: auto;
       overflow: clip;
       outline: 0;
@@ -238,7 +238,7 @@
   .nd-workspace-scrim {
     position: fixed;
     inset: 0;
-    z-index: 10;
+    z-index: var(--nd-layer);
     background: var(--nd-scrim);
   }
 

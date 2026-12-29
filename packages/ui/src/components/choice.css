@@ -57,7 +57,7 @@
   }
 
   .nd-choice-switch {
-    min-block-size: 2.25rem;
+    min-block-size: max(2.25rem, var(--nd-control));
     justify-content: space-between;
   }
 

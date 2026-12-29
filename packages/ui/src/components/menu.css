@@ -66,6 +66,12 @@
     margin-block-start: calc(var(--nd-nudge) * -1);
     color: var(--nd-dim);
 
+    /* Also an icon of a different library, which has a size of its own */
+    & > svg {
+      inline-size: 1rem;
+      block-size: 1rem;
+    }
+
     .nd-menu-item:is([data-tone='danger'], [data-tone='attention'], [data-disabled]) > & {
       color: inherit;
     }
@@ -95,8 +101,9 @@
   }
 
   .nd-menu-hint {
-    flex: 0 1 auto;
-    max-inline-size: 50%;
+    flex: none;
+    /* Half of the largest normal width. A part of the present width would cut it in a small menu. */
+    max-inline-size: 10rem;
     padding-inline-start: 0.75rem;
     overflow: clip;
     color: var(--nd-dim);
@@ -116,6 +123,12 @@
     align-items: center;
     max-inline-size: 50%;
     margin-block-start: calc(var(--nd-nudge) * -1);
+
+    & > svg {
+      flex: none;
+      inline-size: 1rem;
+      block-size: 1rem;
+    }
   }
 
   .nd-menu-reason {
@@ -195,6 +208,35 @@
     & > .nd-menu-label {
       padding-inline: 0;
     }
+  }
+
+  /* The name and the control in one line */
+  .nd-menu-content[data-beside] {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    min-block-size: var(--nd-row);
+    padding-block-end: 0;
+
+    & > .nd-menu-label {
+      flex: 1 1 auto;
+      padding-block: var(--nd-nudge) 0;
+      color: var(--nd-ink);
+      font-size: inherit;
+      font-weight: inherit;
+    }
+  }
+
+  /* It stays in view while the items scroll below it. */
+  .nd-menu-foot {
+    position: sticky;
+    z-index: 1;
+    inset-block-end: -0.25rem;
+    margin: 0.25rem -0.25rem -0.25rem;
+    padding: 0.25rem;
+    border-block-start: 1px solid var(--nd-line);
+    background: var(--nd-float);
   }
 
   .nd-menu-separator {

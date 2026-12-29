@@ -26,6 +26,10 @@ Put it between the items of a [Menu](../overlays/menu.md). A choice keeps the me
 
 `action` is a small button at the end of the title line, for example to go back to the normal stop.
 
+## Name the two ends
+
+`ends` has two quiet words below the track, for example "Faster" and "Better". The name of a stop is between them.
+
 ## Use the keyboard
 
 | Key | What it does |

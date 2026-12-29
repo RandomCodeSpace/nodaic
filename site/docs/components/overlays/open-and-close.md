@@ -93,6 +93,17 @@ A tooltip does not have it.
 const busy = document.querySelector('[data-nd-popup]') !== null;
 ```
 
+## Change the layer
+
+All windows and popups have the `z-index` of the token `--nd-layer`, which is 10. If your application has fixed parts with
+a higher one, change the token in one place.
+
+```css
+:root {
+  --nd-layer: 100;
+}
+```
+
 ## Keys
 
 The keys that the user presses in an open part do not reach the page. So a key of your application, for example `J` for the

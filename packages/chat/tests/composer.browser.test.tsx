@@ -433,8 +433,13 @@ describe('the line below the text', () => {
     const inLine = shown();
     expect(inLine.length).toBeLessThan(3);
     await button('More tools').click();
-    const items = [...document.querySelectorAll('[role="menuitem"]')].map((item) => item.textContent);
-    expect([...inLine, ...items]).toEqual(['Search the web', 'Think longer', 'Make a picture']);
+    // The menu opens a moment later in WebKit.
+    await expect
+      .poll(() => [
+        ...inLine,
+        ...[...document.querySelectorAll('[role="menuitem"]')].map((item) => item.textContent),
+      ])
+      .toEqual(['Search the web', 'Think longer', 'Make a picture']);
     await userEvent.keyboard('{Escape}');
     await page.viewport(900, 500);
     await expect.poll(shown).toEqual(['Search the web', 'Think longer', 'Make a picture']);
@@ -456,8 +461,18 @@ test('the list of suggestions stays at the word while the text scrolls', async (
   const list = page.getByRole('listbox', { name: 'People' });
   await expect.element(list).toBeVisible();
   const bottom = (): number => find('.nd-choices-popup').getBoundingClientRect().bottom;
+  // Firefox shows the cursor in several small steps.
+  const box = find('.nd-composer-field');
+  const settled = async (): Promise<boolean> => {
+    const top = box.scrollTop;
+    await frame();
+    await frame();
+    return box.scrollTop === top && top > 40;
+  };
+  await expect.poll(settled).toBe(true);
+  await frame();
   const before = bottom();
-  find('.nd-composer-field').scrollTop -= 40;
+  box.scrollTop -= 40;
   await expect.poll(() => Math.round(bottom() - before)).toBe(40);
   // The user can take it back.
   await userEvent.keyboard('{Enter}');

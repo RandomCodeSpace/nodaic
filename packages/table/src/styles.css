@@ -515,7 +515,7 @@
 
   /* The panels and the menu */
   .nd-data-layer {
-    z-index: 20;
+    z-index: calc(var(--nd-layer) + 10);
   }
 
   .nd-data-float {

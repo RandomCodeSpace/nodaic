@@ -776,6 +776,12 @@ export const inside: Record<string, readonly [ReactElement, (part: ReactElement)
     />,
     inMenu,
   ],
+  MenuFoot: [
+    <ui.MenuFoot key="">
+      <ui.MenuItem>Download</ui.MenuItem>
+    </ui.MenuFoot>,
+    inMenu,
+  ],
   MenuSeparator: [<ui.MenuSeparator key="" />, inMenu],
   MenuSubmenu: [
     <ui.MenuSubmenu key="" label="Share">

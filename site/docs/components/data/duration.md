@@ -7,7 +7,7 @@ order: 513
 [How long a build took](../../../examples/duration/basic.tsx)
 
 Give the length in milliseconds as `value`. The text has at most two units. With `short`, it has only the largest one,
-for example "28m".
+for example "28m". With `precise`, a time below one second is in milliseconds, for example "340ms".
 
 ## Count while something runs
 

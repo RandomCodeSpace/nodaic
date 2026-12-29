@@ -20,6 +20,10 @@
     &:is(button) {
       cursor: zoom-in;
       -webkit-tap-highlight-color: transparent;
+
+      @media (pointer: coarse) {
+        min-block-size: 2.75rem;
+      }
     }
 
     &:focus-visible {

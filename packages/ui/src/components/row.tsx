@@ -114,8 +114,8 @@ interface RowBase<Action extends string> {
   level?: 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
   /** `strong` is for a row that is new or needs a person, and `quiet` for one with nothing left to do. */
   look?: 'plain' | 'strong' | 'quiet';
-  /** Long text goes to a second line. Without it, the text ends with points. */
-  wrap?: boolean;
+  /** A long text goes to a second line, and is cut there. With `all`, it is never cut. */
+  wrap?: boolean | 'all';
   /** This row is the chosen one. */
   chosen?: boolean;
   /** What a screen reader says for a chosen row: this one, this page, this place, or pressed. */
@@ -247,6 +247,7 @@ export const Row = withRef(function Row<Action extends string>(
   // The spaces are for a screen reader: without them, it reads two parts as one word.
   const title =
     renaming && rename ? <RowInput {...rename} /> : <span className="nd-row-title nd">{children}</span>;
+  const two = second && !beside;
   const content = (
     <>
       {folds && !ownFold && foldPlace !== 'none' ? (
@@ -255,6 +256,7 @@ export const Row = withRef(function Row<Action extends string>(
         </span>
       ) : null}
       {given(mark) ? <span className="nd-row-mark nd">{mark}</span> : null}
+      {/* A screen reader says the detail before the facts. The CSS puts the first fact in the line of the title. */}
       <span className="nd-row-line nd">
         {beside ? (
           <span className="nd-row-beside nd">
@@ -263,24 +265,20 @@ export const Row = withRef(function Row<Action extends string>(
         ) : (
           title
         )}{' '}
-        {given(end) || actions?.length || (more && (!second || beside)) ? (
+        {two ? <span className="nd-row-detail nd">{detail}</span> : null}{' '}
+        {given(end) || actions?.length || (more && !two) ? (
           <span className="nd-row-end nd">
             {end}
-            {more && (!second || beside) ? <MorePlace text={more.text} /> : null}
+            {more && !two ? <MorePlace text={more.text} /> : null}
+          </span>
+        ) : null}{' '}
+        {two && (given(detailEnd) || more) ? (
+          <span className="nd-row-end nd-row-last nd">
+            {detailEnd}
+            {more ? <MorePlace text={more.text} /> : null}
           </span>
         ) : null}
       </span>{' '}
-      {second && !beside ? (
-        <span className="nd-row-line nd-row-second nd">
-          <span className="nd-row-detail nd">{detail}</span>{' '}
-          {given(detailEnd) || more ? (
-            <span className="nd-row-end nd">
-              {detailEnd}
-              {more ? <MorePlace text={more.text} /> : null}
-            </span>
-          ) : null}
-        </span>
-      ) : null}
       {given(below) ? <span className="nd-row-below nd">{below}</span> : null}
       {arrow ? (
         <span className="nd-row-arrow nd">
@@ -385,9 +383,9 @@ export const Row = withRef(function Row<Action extends string>(
     [areaAttribute]: area,
     'data-size': oneOf(size, sizes, 'medium'),
     'data-level': level || undefined,
-    'data-two': second && !beside ? '' : undefined,
+    'data-two': two ? '' : undefined,
     'data-beside': beside ? '' : undefined,
-    'data-wrap': wrap ? '' : undefined,
+    'data-wrap': wrap === 'all' ? 'all' : wrap ? '' : undefined,
     'data-look': look === 'strong' || look === 'quiet' ? look : undefined,
     'data-chosen': chosen ? '' : undefined,
     'data-highlighted': highlighted ? '' : undefined,

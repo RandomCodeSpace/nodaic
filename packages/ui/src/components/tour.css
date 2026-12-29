@@ -1,6 +1,6 @@
 @layer nodaic.parts {
   .nd-tour-position {
-    z-index: 12;
+    z-index: calc(var(--nd-layer) + 2);
   }
   .nd-tour {
     position: relative;

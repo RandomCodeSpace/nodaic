@@ -21,7 +21,7 @@ export const english = {
   correctFaults: 'Correct these faults',
   decrease: 'Decrease',
   details: 'Details',
-  durationUnits: { day: 'd', hour: 'h', minute: 'm', second: 's' },
+  durationUnits: { day: 'd', hour: 'h', minute: 'm', second: 's', millisecond: 'ms' },
   fileRefused: {
     type: 'has a type that is not permitted.',
     size: 'is too large.',

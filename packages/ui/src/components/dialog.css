@@ -3,7 +3,7 @@
   .nd-backdrop {
     position: fixed;
     inset: 0;
-    z-index: 10;
+    z-index: var(--nd-layer);
     background: var(--nd-scrim);
     transition: opacity var(--nd-fast) var(--nd-ease);
 
@@ -17,7 +17,7 @@
     /* Smaller where large text leaves little room. */
     --nd-modal-space: min(1.25rem, 5vw);
     position: fixed;
-    z-index: 10;
+    z-index: var(--nd-layer);
     display: flex;
     flex-direction: column;
     gap: 0.75rem;

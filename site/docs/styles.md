@@ -16,6 +16,8 @@ import { defineConfig } from 'vite';
 export default defineConfig({ plugins: [nodaicStyles()] });
 ```
 
+The package that has this file must have `@nodaic/ui` in its own `package.json`.
+
 Import only a look, its fonts and the rules of the page in your application.
 
 ```ts
@@ -77,7 +79,7 @@ file of the family. All icons are in `icons.css`.
 | `icons.css` | All icons |
 | `input.css` | `TextInput`, `TextArea`, `SearchInput` |
 | `list.css` | `List`, `ListItem` |
-| `menu.css` | `Menu`, `MenuItem`, `MenuSeparator`, `MenuGroup`, `MenuContent`, `MenuCheckboxItem`, `MenuRadioGroup`, `MenuSubmenu` |
+| `menu.css` | `Menu`, `MenuItem`, `MenuSeparator`, `MenuGroup`, `MenuContent`, `MenuFoot`, `MenuCheckboxItem`, `MenuRadioGroup`, `MenuSubmenu` |
 | `meters.css` | `SegmentMeter`, `GroupMeter`, `ShareMeter`, `ForecastMeter`, `DiffMeter`, `MeterKey`, `ForecastKey` |
 | `nav.css` | `NavTabs`, `NavList`, `NavItem` |
 | `progress.css` | `Progress`, `Meter` |

@@ -11,6 +11,8 @@ import { useWords, type Words } from './words.tsx';
 interface DurationBase extends Omit<NativeProps<'time'>, 'children' | 'dateTime' | 'role'> {
   /** Only the largest unit, for example "28m". */
   short?: boolean;
+  /** Milliseconds below one second, for example "340ms". */
+  precise?: boolean;
 }
 
 export type DurationProps = DurationBase &
@@ -32,7 +34,7 @@ export type DurationProps = DurationBase &
  * reader does not say each second.
  */
 export const Duration = withRef(function Duration(
-  { value, since, short = false, className, ...rest }: DurationProps,
+  { value, since, short = false, precise = false, className, ...rest }: DurationProps,
   ref: ForwardedRef<HTMLTimeElement>,
 ): ReactElement {
   const live = since !== undefined;
@@ -45,14 +47,20 @@ export const Duration = withRef(function Duration(
       dateTime={live ? undefined : `PT${String(Math.max(0, Math.round((value || 0) / 100) / 10))}S`}
       className={cx('nd-time', className)}
     >
-      {live ? <Running since={timeOf(since)} short={short} /> : <Fixed value={value} short={short} />}
+      {live ? (
+        <Running since={timeOf(since)} short={short} />
+      ) : (
+        <Fixed value={value} short={short} precise={precise} />
+      )}
     </time>
   );
 });
 
-function Fixed({ value, short }: { value: number; short: boolean }): string {
+function Fixed({ value, short, precise }: { value: number; short: boolean; precise: boolean }): string {
   const words = useWords();
   const time = Math.max(0, value || 0);
+  if (precise && time > 0 && time < 1000)
+    return `${String(Math.max(1, Math.floor(time)))}${words.durationUnits.millisecond}`;
   // A step of an agent is often shorter than a second.
   if (short || time >= 10_000 || time === 0) return textOf(Math.floor(time / 1000), short, words, true);
   const seconds = Math.max(0.1, Math.floor(time / 100) / 10);

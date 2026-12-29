@@ -1,5 +1,6 @@
-// Keeps what the reader reads in its place while something above it changes. A browser with scroll anchoring does it
-// alone, but not at the very start of the list, where older messages come in. Safari never does it.
+// Keeps what the reader reads in its place while something above it changes. Chromium does it alone, but not at the very
+// start of the list, where older messages come in. The others do not: Safari 16 has no scroll anchoring, a newer WebKit
+// says that it has it and does nothing, and Firefox does nothing when a skipped message gets its real height.
 
 interface Point {
   element: Element;
@@ -10,10 +11,14 @@ interface Point {
 export interface ReadingPlace {
   /** Remembers the first thing that the reader sees. */
   mark: () => void;
-  /** The content changed: scrolls by the same distance as the content moved. */
+  /** The content has a new height: scrolls by the same distance as the content moved. */
   hold: () => void;
-  /** The reader scrolled. Safari can give a message its real height in the same step. */
+  /** React changed the messages, and the browser did not draw them yet. */
+  changed: () => void;
+  /** The reader scrolled. A message can get its real height in the same step. */
   scrolled: () => void;
+  /** The list follows its end now, so the old place has no meaning. */
+  forget: () => void;
 }
 
 /** The first of these that ends below the edge. Each one is below the one before it. */
@@ -40,9 +45,61 @@ function slot(element: Element | null): number {
 export function readingPlace(view: HTMLElement, list: HTMLElement): ReadingPlace {
   let points: Point[] = [];
   let position = 0;
+  // A question about the property is not enough, because WebKit gives a wrong answer.
   const anchored =
-    CSS.supports('overflow-anchor', 'auto') &&
+    /Chrom(?:e|ium)\//.test(navigator.userAgent) &&
     getComputedStyle(view).getPropertyValue('overflow-anchor') !== 'none';
+  // Two corrections would move the text two times.
+  if (!anchored) view.style.setProperty('overflow-anchor', 'none');
+
+  /** The first message that ends below this line, and the end of the messages. */
+  const messagesFrom = (line: number): { first: number; last: number } => {
+    const all = list.children;
+    // The start and the end of the list are no messages. A button for older messages must not hold the place.
+    const last = all.length - slot(list.lastElementChild);
+    return { first: firstBelow(all, line, slot(list.firstElementChild), last), last };
+  };
+
+  /** These had their real height one time, and the browser remembers it. */
+  let known = new WeakSet<Element>();
+  let width = 0;
+
+  /**
+   * Draws the messages above the point, up to two screens above the visible part. Firefox and WebKit draw a message only
+   * when it comes into view. That is too late: its real height would move the text for one picture.
+   */
+  const drawAbove = (point: Point): boolean => {
+    if (anchored) return false;
+    if (width !== list.clientWidth) known = new WeakSet();
+    width = list.clientWidth;
+    const { top } = view.getBoundingClientRect();
+    const end = point.element.getBoundingClientRect().top;
+    // Each time costs a layout of the list. So it draws many at once, and only when the reader comes near.
+    const next = messagesFrom(top - Math.max(view.clientHeight / 2, 300));
+    let index = next.first;
+    while (index < next.last && known.has(list.children[index] ?? list)) index += 1;
+    const unknown = list.children[index];
+    if (index >= next.last || !unknown || unknown.getBoundingClientRect().top >= end) return false;
+    const { first, last } = messagesFrom(top - Math.max(view.clientHeight * 2, 1600));
+    const drawn: HTMLElement[] = [];
+    for (let at = first; at < last; at += 1) {
+      const message = list.children[at];
+      if (!(message instanceof HTMLElement) || message.contains(point.element)) break;
+      if (known.has(message)) continue;
+      if (message.getBoundingClientRect().top >= end) break;
+      known.add(message);
+      if (!isDrawn(message.firstElementChild)) drawn.push(message);
+    }
+    for (const message of drawn) message.style.setProperty('content-visibility', 'visible');
+    // The browser needs one picture to remember the heights.
+    if (drawn.length > 0)
+      requestAnimationFrame(() =>
+        requestAnimationFrame(() => {
+          for (const message of drawn) message.style.removeProperty('content-visibility');
+        }),
+      );
+    return drawn.length > 0;
+  };
 
   const mark = (): void => {
     points = [];
@@ -50,9 +107,7 @@ export function readingPlace(view: HTMLElement, list: HTMLElement): ReadingPlace
     if (position >= 1 && anchored) return;
     const edge = view.getBoundingClientRect().top;
     const all = list.children;
-    // The start and the end of the list are no messages. A button for older messages must not hold the place.
-    const last = all.length - slot(list.lastElementChild);
-    const first = firstBelow(all, edge, slot(list.firstElementChild), last);
+    const { first, last } = messagesFrom(edge);
     let element = all[first];
     // In a high message, the place is the paragraph or the line in it.
     while (element) {
@@ -74,26 +129,55 @@ export function readingPlace(view: HTMLElement, list: HTMLElement): ReadingPlace
     if (top < edge + view.clientHeight) points.unshift({ element: next, top: top - edge });
   };
 
-  const hold = (): void => {
+  const hold = (draw: boolean): void => {
     // React can draw a part again, and then its message is still there.
-    const point = points.find(({ element }) => element.isConnected);
+    points = points.filter(({ element }) => element.isConnected);
+    const [point] = points;
     if (!point) {
       mark();
       return;
     }
-    const top = point.element.getBoundingClientRect().top - view.getBoundingClientRect().top;
     // The reader can have scrolled since then, and that is no fault.
-    const by = top - point.top + (view.scrollTop - position);
-    if (Math.abs(by) >= 1) view.scrollTop += by;
-    mark();
+    const moved = view.scrollTop - position;
+    for (const each of points) each.top -= moved;
+    const by = (): number =>
+      point.element.getBoundingClientRect().top - view.getBoundingClientRect().top - point.top;
+    let wrong = false;
+    // Messages with new heights can bring more of them into the room above.
+    for (let turn = 0; turn < 5; turn += 1) {
+      const away = by();
+      // Relative, so that a scroll with the wheel or a finger goes on.
+      if (Math.abs(away) >= 1) {
+        wrong = true;
+        view.scrollBy({ top: away, behavior: 'instant' });
+      }
+      if (!draw || !drawAbove(point)) break;
+    }
+    position = view.scrollTop;
+    // The wished place stays, because WebKit scrolls only by complete pixels and the rests would become a sum. At the
+    // two ends of the list, the place cannot be reached.
+    if (wrong && Math.abs(by()) > 2) mark();
+    // From here, the browser does it alone.
+    if (anchored && position >= 1) points = [];
   };
 
   return {
     mark,
-    hold,
+    // An observer of sizes must not change more sizes, or the browser reports a loop.
+    hold: () => hold(false),
+    changed: () => {
+      if (points.length > 0) hold(true);
+    },
     scrolled: () => {
-      if (anchored) mark();
-      else hold();
+      // The event of a correction
+      if (points.length > 0 && view.scrollTop === position) return;
+      if (!anchored && points.length > 0) hold(true);
+      mark();
+      // The reader comes to the messages above next.
+      if (points[0] && drawAbove(points[0])) hold(true);
+    },
+    forget: () => {
+      points = [];
     },
   };
 }

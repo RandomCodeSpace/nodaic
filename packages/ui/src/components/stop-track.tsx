@@ -41,6 +41,8 @@ interface StopTrackBase<
   label: Title<Heading>;
   /** Two to seven stops, from the lowest one to the highest one. */
   options: readonly Stop<Value, Label>[];
+  /** Quiet words for the two ends, for example "Faster" and "More thorough". The name of a stop is between them. */
+  ends?: readonly [first: string, last: string];
   /** For example "Default", which goes back to the normal stop. */
   action?: StopTrackAction<Own>;
   /** The name of the value in a form. */
@@ -68,6 +70,7 @@ export const StopTrack = withRef(function StopTrack<
     label,
     options,
     action,
+    ends,
     name,
     value,
     defaultValue,
@@ -185,7 +188,8 @@ export const StopTrack = withRef(function StopTrack<
         ))}
       </div>
       {/* All names have the same place, so the height is always the height of the longest one. */}
-      <div className="nd-stop-track-names nd" aria-hidden="true">
+      <div className="nd-stop-track-names nd" data-ends={ends ? '' : undefined} aria-hidden="true">
+        {ends ? <span className="nd-stop-track-end nd">{ends[0]}</span> : null}
         {options.map((option, index) => (
           <span
             key={option.value}
@@ -201,6 +205,7 @@ export const StopTrack = withRef(function StopTrack<
             ) : null}
           </span>
         ))}
+        {ends ? <span className="nd-stop-track-end nd">{ends[1]}</span> : null}
       </div>
     </div>
   );

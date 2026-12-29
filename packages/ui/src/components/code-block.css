@@ -78,6 +78,50 @@
     }
   }
 
+  /*
+   * A soft edge says that there is more above or below. The browser moves it with the scroll position, without a script.
+   * A browser without this shows its scroll bar.
+   */
+  @supports (animation-timeline: scroll()) {
+    /* The `tabindex` is there only while it scrolls. A browser can keep the edges after a text became short. */
+    .nd-code-block[data-height] pre[tabindex] {
+      mask-image: linear-gradient(
+        to bottom,
+        transparent,
+        #000 var(--nd-code-start),
+        #000 calc(100% - var(--nd-code-end)),
+        transparent
+      );
+      animation:
+        nd-code-start 1ms linear both,
+        nd-code-end 1ms linear both;
+      animation-timeline: scroll(self block);
+      animation-range:
+        0 1.5rem,
+        calc(100% - 1.5rem) 100%;
+    }
+  }
+
+  @keyframes nd-code-start {
+    from {
+      --nd-code-start: 0rem;
+    }
+
+    to {
+      --nd-code-start: 1.5rem;
+    }
+  }
+
+  @keyframes nd-code-end {
+    from {
+      --nd-code-end: 1.5rem;
+    }
+
+    to {
+      --nd-code-end: 0rem;
+    }
+  }
+
   .nd-code-head {
     display: flex;
     flex-wrap: wrap;
@@ -195,4 +239,16 @@
   .nd-code-part > span {
     all: revert;
   }
+}
+
+@property --nd-code-start {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --nd-code-end {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
 }
