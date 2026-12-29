@@ -30,7 +30,7 @@ export async function licenses(stage: string, targets: typeof systems): Promise<
       ],
       { cwd, env: { ...process.env, ...goTarget(os, cpu) }, encoding: 'utf8' },
     );
-    for (const line of report.trim().split('\n')) {
+    for (const line of report.trim().split(/\r?\n/)) {
       const [name, version, license, path] = line.split('\t');
       if (!name || !path || !license || license === 'Unknown') throw new Error(`Unknown Go license: ${line}`);
       notices.set(`${name}@${version}`, readFileSync(path, 'utf8'));

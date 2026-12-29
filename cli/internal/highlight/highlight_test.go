@@ -11,6 +11,7 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/RandomCodeSpace/nodaic/cli/internal/input"
 	"github.com/RandomCodeSpace/nodaic/cli/internal/markdown"
 	"github.com/alecthomas/chroma/v2/lexers"
 )
@@ -103,7 +104,7 @@ func blocks(tb testing.TB, examples bool) []snippet {
 		if !strings.HasSuffix(path, ".md") && !strings.HasSuffix(path, ".tsx") {
 			return nil
 		}
-		b, err := os.ReadFile(path)
+		b, err := input.Read(path)
 		if err != nil {
 			return err
 		}
@@ -129,7 +130,9 @@ func TestSite(t *testing.T) {
 	t.Logf("%d examples and code blocks", len(examples))
 	for i, p := range examples {
 		out, known := HTML(p.language, p.text)
-		if !known || copied(out) != p.text || strings.Contains(out, "<span style=") || !strings.Contains(out, "shiki-token-") {
+		// A command such as `npm install` has no word with a color.
+		plain := p.language != "sh" && !strings.Contains(out, "shiki-token-")
+		if !known || copied(out) != p.text || strings.Contains(out, "<span style=") || plain {
 			t.Errorf("block %d (%s): %.80s", i, p.language, out)
 		}
 	}
