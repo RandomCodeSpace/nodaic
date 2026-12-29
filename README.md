@@ -8,12 +8,12 @@ A React design system with two looks. **Paper** is quiet: warm paper, soft shado
 has a light and a dark scheme.
 
 > [!NOTE]
-> Nodaic is new. Before version 1, names can still change.
+> Nodaic is new. There are only test versions, with the name `nightly`, and names can still change.
 
 ## Use it
 
 ```sh
-npm install @nodaic/ui
+npm install @nodaic/ui@nightly
 ```
 
 ```tsx

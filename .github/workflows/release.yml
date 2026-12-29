@@ -1,6 +1,7 @@
 name: Release
 
-# A tag such as v0.1.0 publishes all packages with this version. npm knows this workflow as the only publisher, so there
+# A tag such as v0.1.0 publishes all packages with this version. A tag such as v0.1.0-nightly.20261230 publishes a test
+# version: npm installs it only with `@nightly`. npm knows this workflow as the only publisher, so there
 # is no token. The environment `npm` permits only these tags.
 on:
   push:
@@ -68,12 +69,17 @@ jobs:
           name: npm
       # The programs come first, because `cli` needs them. A new start continues after the last package.
       - run: |
+          channel=latest
+          if [[ "$GITHUB_REF_NAME" == *-* ]]; then
+            channel=${GITHUB_REF_NAME#*-}
+            channel=${channel%%.*}
+          fi
           for file in cli-*.tgz $(ls ./*.tgz | grep -v '/cli') cli.tgz; do
             id=$(tar -xOf "$file" package/package.json | node -p 'const { name, version } = JSON.parse(require("fs").readFileSync(0, "utf8")); `${name}@${version}`')
             if npm view "$id" version >/dev/null 2>&1; then
               echo "$id is on npm already."
             else
-              npm publish "./$file" --ignore-scripts --access public --provenance
+              npm publish "./$file" --ignore-scripts --access public --provenance --tag "$channel"
             fi
           done
 
@@ -96,6 +102,9 @@ jobs:
             *.tar.gz
             *.zip
             SHA256SUMS
-      - run: gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes ./*.tar.gz ./*.zip SHA256SUMS
+      - run: |
+          test=()
+          if [[ "$GITHUB_REF_NAME" == *-* ]]; then test=(--prerelease --latest=false); fi
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag --generate-notes "${test[@]}" ./*.tar.gz ./*.zip SHA256SUMS
         env:
           GH_TOKEN: ${{ github.token }}

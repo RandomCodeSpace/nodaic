@@ -3,7 +3,7 @@
 A data table for 50,000 rows, with sort, filters, selection, details and CSV export.
 
 ```sh
-npm install @nodaic/ui @nodaic/table
+npm install @nodaic/ui@nightly @nodaic/table@nightly
 ```
 
 Load the styles after the styles of `@nodaic/ui`.
