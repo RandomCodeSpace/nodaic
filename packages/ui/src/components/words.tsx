@@ -41,6 +41,7 @@ export const english = {
   openColorPicker: 'Open the color picker',
   openNavigation: 'Open navigation',
   page: (number: number): string => `Page ${String(number)}`,
+  preview: 'Preview',
   previous: 'Previous',
   recent: 'Recent',
   remove: (name: string): string => `Remove ${name}`,

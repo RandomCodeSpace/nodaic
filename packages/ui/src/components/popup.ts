@@ -1,4 +1,17 @@
-import type { RefObject } from 'react';
+'use client';
+
+import {
+  createContext,
+  createElement,
+  useContext,
+  useEffect,
+  useRef,
+  useState,
+  type HTMLAttributes,
+  type KeyboardEvent,
+  type ReactElement,
+  type RefObject,
+} from 'react';
 
 /** Why a part opens or closes. */
 export type OpenReason =
@@ -10,6 +23,9 @@ export type OpenReason =
   | 'outside'
   | 'escape'
   | 'close-button'
+  | 'back'
+  | 'pull'
+  | 'extra-action'
   | 'done'
   | 'other';
 
@@ -81,32 +97,114 @@ export interface BaseChange {
   reason: string;
   cancel: () => void;
   trigger: Element | undefined;
+  event: Event;
 }
 
-interface Part extends Closing {
+export interface Part extends Closing {
   open?: boolean | undefined;
   defaultOpen?: boolean | undefined;
   onOpenChange?: OpenChange | undefined;
 }
 
-/** The properties of a root of Base UI. `read` gets the trigger. */
-export function rootOf(
-  { open, defaultOpen, onOpenChange, onClosed }: Part,
+export interface Popup {
+  /** The properties of a root of Base UI. */
+  root: {
+    open: boolean;
+    onOpenChange: (open: boolean, change: BaseChange) => void;
+    onOpenChangeComplete: (open: boolean) => void;
+  };
+  shown: boolean;
+  /** Opens or closes it from inside. The result is false if the application refuses it. */
+  change: (open: boolean, reason: OpenReason) => boolean;
+}
+
+/** Tells `BackProvider` about an open popup, and gives the function that ends this. */
+export type Hold = (close: () => void) => () => void;
+
+export const BackContext = createContext<Hold | null>(null);
+
+/** While the popup is open, Back calls `close`. Without a `BackProvider`, it does nothing. */
+export function useBack(open: boolean, close: () => void): void {
+  const hold = useContext(BackContext);
+  const latest = useRef(close);
+  useEffect(() => {
+    latest.current = close;
+  });
+  useEffect(() => (hold && open ? hold(() => latest.current()) : undefined), [hold, open]);
+}
+
+/**
+ * The state of a part that opens above the page. `read` gets the trigger. `stays` can keep it open without a question to
+ * the application.
+ */
+export function usePopup(
+  { open, defaultOpen = false, onOpenChange, onClosed }: Part,
   read?: (trigger: Element | undefined) => void,
-): Pick<Part, 'open' | 'defaultOpen'> & {
-  onOpenChange: (open: boolean, change: BaseChange) => void;
-  onOpenChangeComplete: (open: boolean) => void;
-} {
+  stays?: (change: BaseChange) => boolean,
+): Popup {
+  // What opened with the pointer or the focus alone closes in the same way, so it takes no part in Back.
+  const [own, setOwn] = useState({ open: defaultOpen, light: false });
+  const shown = open ?? own.open;
+  const change = (next: boolean, reason: OpenReason): boolean => {
+    const agreed = ask(onOpenChange, next, reason);
+    if (agreed) setOwn({ open: next, light: next && (reason === 'hover' || reason === 'focus') });
+    return agreed;
+  };
+  useBack(shown && !own.light, () => void change(false, 'back'));
   return {
-    open,
-    defaultOpen,
-    onOpenChange: (next, change) => {
-      read?.(change.trigger);
-      if (!ask(onOpenChange, next, reasons[change.reason] ?? 'other')) change.cancel();
+    shown,
+    change,
+    root: {
+      open: shown,
+      onOpenChange: (next, base) => {
+        read?.(base.trigger);
+        const refused = !next && stays?.(base) === true;
+        if (refused || !change(next, reasons[base.reason] ?? 'other')) base.cancel();
+        // With the focus outside of the popup, the key comes from the page.
+        if (base.reason === 'escape-key') base.event.stopImmediatePropagation();
+      },
+      onOpenChangeComplete: (next) => {
+        if (!next) onClosed?.();
+      },
     },
-    onOpenChangeComplete: (next) => {
-      if (!next) onClosed?.();
-    },
+  };
+}
+
+function useRoot(part: Part, read?: (trigger: Element | undefined) => void): Popup['root'] {
+  return usePopup(part, read).root;
+}
+/** For a part that needs only the properties of the root. */
+export { useRoot as rootOf };
+
+/** What is open. The name is public: an application reads it in `data-nd-popup`. */
+export type PopupKind =
+  | 'choices'
+  | 'combobox'
+  | 'confirm'
+  | 'dialog'
+  | 'drawer'
+  | 'hover-card'
+  | 'lightbox'
+  | 'menu'
+  | 'popover'
+  | 'reader'
+  | 'search'
+  | 'tour';
+
+/** The `render` of a popup of Base UI. The element has the attribute only while it is open, and not while it closes. */
+export function openAs(
+  kind: PopupKind,
+): (props: HTMLAttributes<HTMLElement>, state: { open: boolean }) => ReactElement {
+  return (props, { open }) => createElement('div', { ...props, 'data-nd-popup': open ? kind : undefined });
+}
+
+type KeyHandler = ((event: KeyboardEvent<HTMLDivElement>) => void) | undefined;
+
+/** Keeps the keys of a popup away from the page around it. A combination, such as Ctrl K, can be for the page. */
+export function ownKeys(more?: KeyHandler): (event: KeyboardEvent<HTMLDivElement>) => void {
+  return (event) => {
+    more?.(event);
+    if (!event.ctrlKey && !event.metaKey && !event.altKey) event.stopPropagation();
   };
 }
 

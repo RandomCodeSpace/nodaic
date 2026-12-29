@@ -8,9 +8,11 @@ import {
   type ForwardedRef,
   type ReactElement,
 } from 'react';
-import { ActionDialog, type LaunchProps } from './action-dialog.tsx';
+import type { LaunchProps } from './action-dialog.tsx';
+import type { Choice } from './choice-list.tsx';
+import { cx } from './cx.ts';
 import { ask, type OpenReason } from './popup.ts';
-import { ChoiceList, type Choice } from './choice-list.tsx';
+import { SearchWindow } from './search-dialog.tsx';
 import { useJoinedRef } from './use-joined-ref.ts';
 import { Kbd } from './kbd.tsx';
 import { withRef } from './with-ref.ts';
@@ -36,7 +38,18 @@ interface CommandOptions {
 export type CommandPaletteProps<Label extends string = string> = LaunchProps<Label> & CommandOptions;
 
 export const CommandPalette = withRef(function CommandPalette<Label extends string>(
-  { options, shortcut = 'k', open, defaultOpen = false, onOpenChange, ...rest }: CommandPaletteProps<Label>,
+  {
+    options,
+    shortcut = 'k',
+    label,
+    open,
+    defaultOpen = false,
+    onOpenChange,
+    onClosed,
+    finalFocus,
+    className,
+    ...rest
+  }: CommandPaletteProps<Label>,
   ref: ForwardedRef<HTMLButtonElement>,
 ): ReactElement {
   const words = useWords();
@@ -49,7 +62,6 @@ export const CommandPalette = withRef(function CommandPalette<Label extends stri
   const loaded = 'then' in options ? (result?.source === options ? result.items : undefined) : options;
   const [query, setQuery] = useState('');
   const [recent, setRecent] = useState<string[]>([]);
-  const input = useRef<HTMLInputElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
   const joinedRef = useJoinedRef(trigger, ref);
   useEffect(() => {
@@ -102,7 +114,6 @@ export const CommandPalette = withRef(function CommandPalette<Label extends stri
   }, [shortcut, toggle, visible]);
   function run(item: Command): void {
     setRecent([item.id, ...recent.filter((id) => id !== item.id)].slice(0, 5));
-    toggle(false, 'item');
     item.run();
   }
   const choices = useMemo(() => {
@@ -123,17 +134,33 @@ export const CommandPalette = withRef(function CommandPalette<Label extends stri
       ...others.map((item) => choice(item, item.group ?? words.commands)),
     ];
   }, [loaded, query, recent, words]);
+  const disabled = Boolean(rest.disabled);
   return (
-    <ActionDialog
-      {...rest}
-      ref={joinedRef}
+    <SearchWindow
+      trigger={
+        <button type="button" {...rest} disabled={disabled} ref={joinedRef} className={cx('nd-button', className)}>
+          {label}
+        </button>
+      }
+      finalFocus={finalFocus}
+      onClosed={onClosed}
+      label={label}
+      field={words.searchCommands}
       open={visible}
       onOpenChange={(next, { reason, cancel }) => {
         if (!toggle(next, reason)) cancel();
       }}
-      initialFocus={input}
-      popupClass="nd-command-palette"
-      popupKeyDown={(event) => {
+      query={query}
+      onQueryChange={setQuery}
+      options={choices}
+      empty={
+        loaded === undefined ? words.commandsLoading : loaded === null ? words.commandsFailed : words.noCommands
+      }
+      onTake={(id) => {
+        const item = loaded?.find((command) => command.id === id);
+        if (item) run(item);
+      }}
+      onKeyDown={(event) => {
         if (
           event.defaultPrevented ||
           event.repeat ||
@@ -154,37 +181,10 @@ export const CommandPalette = withRef(function CommandPalette<Label extends stri
         const command = loaded?.find((item) => item.shortcut?.toLowerCase() === keys);
         if (command) {
           event.preventDefault();
+          toggle(false, 'item');
           run(command);
         }
       }}
-    >
-      <input
-        ref={input}
-        type="text"
-        aria-label={words.searchCommands}
-        placeholder={words.search}
-        autoComplete="off"
-        className="nd-input"
-        value={query}
-        onChange={(event) => setQuery(event.target.value)}
-      />
-      <ChoiceList
-        field={input}
-        label={words.commands}
-        className="nd-commands"
-        options={choices}
-        empty={
-          loaded === undefined
-            ? words.commandsLoading
-            : loaded === null
-              ? words.commandsFailed
-              : words.noCommands
-        }
-        onTake={(id) => {
-          const item = loaded?.find((command) => command.id === id);
-          if (item) run(item);
-        }}
-      />
-    </ActionDialog>
+    />
   );
 });

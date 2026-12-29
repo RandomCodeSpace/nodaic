@@ -1,7 +1,6 @@
 @import './layers.css';
 @import './base.css';
 @import './tone.css';
-@import '../components/action-dialog.css';
 @import '../components/avatar.css';
 @import '../components/banner.css';
 @import '../components/breadcrumbs.css';
@@ -16,10 +15,12 @@
 @import '../components/code-block.css';
 @import '../components/color-input.css';
 @import '../components/combobox.css';
-@import '../components/command-palette.css';
 @import '../components/count.css';
 @import '../components/description-list.css';
 @import '../components/dialog.css';
+@import '../components/action-dialog.css';
+@import '../components/scroll-body.css';
+@import '../components/search-dialog.css';
 @import '../components/disclosure.css';
 @import '../components/document-tabs.css';
 @import '../components/dot.css';

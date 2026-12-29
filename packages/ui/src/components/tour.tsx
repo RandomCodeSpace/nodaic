@@ -5,7 +5,7 @@ import type { Name } from './closed-types.ts';
 import type { LaunchProps } from './action-dialog.tsx';
 import { cx } from './cx.ts';
 import { CloseIcon } from './icons.tsx';
-import { ask, focusOf, rootOf, type OpenReason } from './popup.ts';
+import { ask, focusOf, openAs, ownKeys, rootOf, type OpenReason } from './popup.ts';
 import { usePortalContainer } from './theme.tsx';
 import { withRef } from './with-ref.ts';
 import { useWords } from './words.tsx';
@@ -74,7 +74,13 @@ export const Tour = withRef(function Tour<Label extends string, Heading extends 
       </Popover.Trigger>
       <Popover.Portal container={container}>
         <Popover.Positioner anchor={step?.target} sideOffset={12} className="nd-tour-position">
-          <Popover.Popup className="nd-tour" initialFocus finalFocus={focusOf(finalFocus)}>
+          <Popover.Popup
+            render={openAs('tour')}
+            onKeyDown={ownKeys()}
+            className="nd-tour"
+            initialFocus
+            finalFocus={focusOf(finalFocus)}
+          >
             <Popover.Arrow className="nd-tour-arrow" />
             <div className="nd-part" aria-live="polite" aria-atomic="true">
               <Popover.Title className="nd-tour-title">{step?.title}</Popover.Title>

@@ -1,11 +1,11 @@
 'use client';
 import { Dialog } from '@base-ui/react/dialog';
-import type { ForwardedRef, ReactElement, ReactNode, RefObject } from 'react';
+import type { ForwardedRef, ReactElement, ReactNode } from 'react';
 import type { Name, OpenablePopup } from './closed-types.ts';
 import { cx } from './cx.ts';
 import { CloseIcon } from './icons.tsx';
-import { focusOf, rootOf, type Closing, type FinalFocus } from './popup.ts';
-import { usePortalContainer } from './theme.tsx';
+import type { Closing, FinalFocus } from './popup.ts';
+import { useWindow, Window } from './window.tsx';
 import { withRef } from './with-ref.ts';
 import { useWords } from './words.tsx';
 import type { NativeProps } from './native-props.ts';
@@ -26,9 +26,9 @@ export type LaunchProps<Label extends string = string> = LaunchBase<Label> &
 interface ActionDialogParts {
   children: ReactNode;
   popupClass: string;
-  initialFocus?: RefObject<HTMLElement | null>;
   popupKeyDown?: NativeProps<'div'>['onKeyDown'];
 }
+/** The window of a part that has its own button. */
 export const ActionDialog = withRef(function ActionDialog(
   {
     label,
@@ -38,38 +38,36 @@ export const ActionDialog = withRef(function ActionDialog(
     onClosed,
     finalFocus,
     className,
+    disabled = false,
     children,
     popupClass,
-    initialFocus,
     popupKeyDown,
     ...rest
   }: LaunchProps & ActionDialogParts,
   ref: ForwardedRef<HTMLButtonElement>,
 ): ReactElement {
   const words = useWords();
-  const container = usePortalContainer();
+  const state = useWindow({ open, defaultOpen, onOpenChange, onClosed });
   return (
-    <Dialog.Root {...rootOf({ open, defaultOpen, onOpenChange, onClosed })}>
-      <Dialog.Trigger {...rest} ref={ref} className={cx('nd-button', className)}>
-        {label}
-      </Dialog.Trigger>
-      <Dialog.Portal container={container}>
-        <Dialog.Backdrop className="nd-action-backdrop" />
-        <Dialog.Popup
-          onKeyDown={popupKeyDown}
-          initialFocus={initialFocus}
-          finalFocus={focusOf(finalFocus)}
-          className={cx('nd-action-dialog', popupClass)}
-        >
-          <div className="nd-action-head">
-            <Dialog.Title>{label}</Dialog.Title>
-            <Dialog.Close className="nd-button nd-icon-button" data-variant="quiet" aria-label={words.close}>
-              <CloseIcon />
-            </Dialog.Close>
-          </div>
-          {children}
-        </Dialog.Popup>
-      </Dialog.Portal>
-    </Dialog.Root>
+    <Window
+      kind="lightbox"
+      state={state}
+      trigger={
+        <button type="button" {...rest} disabled={disabled} ref={ref} className={cx('nd-button', className)}>
+          {label}
+        </button>
+      }
+      onKeyDown={popupKeyDown}
+      finalFocus={finalFocus}
+      className={cx('nd-action-dialog', popupClass)}
+    >
+      <div className="nd-action-head">
+        <Dialog.Title>{label}</Dialog.Title>
+        <Dialog.Close className="nd-button nd-icon-button" data-variant="quiet" aria-label={words.close}>
+          <CloseIcon />
+        </Dialog.Close>
+      </div>
+      {children}
+    </Window>
   );
 });

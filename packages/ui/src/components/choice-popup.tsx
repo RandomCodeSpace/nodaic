@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom';
 import { Choices, useElementOf, type ChoiceField, type ChoicesBase } from './choices.tsx';
 import { cx } from './cx.ts';
 import { oneOf } from './one-of.ts';
+import { useBack } from './popup.ts';
 import { usePortalContainer } from './theme.tsx';
 import { withRef } from './with-ref.ts';
 
@@ -35,6 +36,7 @@ export const ChoicePopup = withRef(function ChoicePopup<
 ): ReactElement | null {
   const element = useElementOf(field);
   const container = usePortalContainer();
+  useBack(open, rest.onClose);
   if (!open || !element) return null;
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- inside, a value is only a text
   const all = rest as unknown as Omit<Parameters<typeof Choices>[0], 'kind' | 'root'>;
