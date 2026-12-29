@@ -15,12 +15,13 @@ const widest = 196;
 const step = 34;
 
 /**
- * The space for a text. The fonts of the looks have only Latin letters. For Greek, Cyrillic and other letters
- * the system selects a font, and it can be wider.
+ * The space for a text. The fonts of the looks have only Latin letters. For all other letters the system selects
+ * a font, and it can be wider. Some fonts for China and Japan also round each sign up to a full pixel.
  */
 export function textWidth(text: string, size: number, bold = false): number {
-  const others = text.match(/[\u0250-\u10ff]/g)?.length ?? 0;
-  return measureText(text, size, bold) + others * size * 0.12;
+  let more = 0;
+  for (const letter of text) if (letter >= '\u0250') more += letter < '\u1100' ? 0.12 : 0.07;
+  return measureText(text, size, bold) + more * size;
 }
 
 /** The lines of a text. It breaks between words, and in a word only if the word alone has no space. */
