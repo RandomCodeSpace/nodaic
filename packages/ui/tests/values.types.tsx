@@ -783,3 +783,57 @@ export const meters = [
   // @ts-expect-error -- a task has no size
   <ui.Progress key="" label="Upload" value={1} size="small" />,
 ];
+
+/** A length of time counts, or it is complete. */
+export const times = [
+  <ui.Duration key="" value={1200} />,
+  <ui.Duration key="" since={new Date()} short />,
+  // @ts-expect-error -- it needs a length or a start
+  <ui.Duration key="" />,
+  // @ts-expect-error -- it cannot have both
+  <ui.Duration key="" value={1} since={2} />,
+  // @ts-expect-error -- the length is a number of milliseconds
+  <ui.Duration key="" value="28m" />,
+  <ui.RelativeTime key="" date="2026-03-02T09:14:00Z" locale="de" />,
+  // @ts-expect-error -- it needs a moment
+  <ui.RelativeTime key="" />,
+  // @ts-expect-error -- the component writes the text
+  <ui.RelativeTime key="" date={0}>
+    Today
+  </ui.RelativeTime>,
+  <ui.Spinner key="" kind="dots" tone="info" label="Runs" />,
+  // @ts-expect-error -- this mark does not exist
+  <ui.Spinner key="" kind="bar" />,
+];
+
+/** The parts of a rich text. */
+export const rich = [
+  <ui.Prose key="" compact quiet />,
+  // @ts-expect-error -- the form is on or off
+  <ui.Prose key="" compact="yes" />,
+  <ui.List key="" compact marks="word" />,
+  // @ts-expect-error -- this width does not exist
+  <ui.List key="" marks="wide" />,
+  <ui.DescriptionList key="" compact items={[]} />,
+  <ui.Note key="" title="Tip" icon={<ui.ImageIcon />} />,
+  // @ts-expect-error -- the icon stands at the title
+  <ui.Note key="" icon={<ui.ImageIcon />} />,
+  <ui.Text key="" caption />,
+  // @ts-expect-error -- a caption has its own size
+  <ui.Text key="" caption size="l" />,
+  // @ts-expect-error -- a caption has no meaning as a state
+  <ui.Text key="" caption tone="danger" />,
+  <ui.Heading key="" level={3} size="caption" />,
+  <ui.FileLink key="" path="src/app.ts" href="/src/app.ts" />,
+  <ui.FileLink key="" path="src/app.ts" onClick={run} busy={on} />,
+  <ui.FileLink key="" path="src/app.ts" missing />,
+  // @ts-expect-error -- a file has a name
+  <ui.FileLink key="" path="" />,
+  // @ts-expect-error -- a link does not wait
+  <ui.FileLink key="" path="a.ts" href="/a.ts" busy />,
+  // @ts-expect-error -- nothing can press a file that is not there
+  <ui.FileLink key="" path="a.ts" href="/a.ts" missing />,
+  <ui.ProseImage key="" src="/a.png" alt="A chart" width={640} height={320} />,
+  // @ts-expect-error -- a picture needs a text
+  <ui.ProseImage key="" src="/a.png" />,
+];

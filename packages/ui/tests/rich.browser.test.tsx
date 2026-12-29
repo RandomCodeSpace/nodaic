@@ -1,0 +1,514 @@
+// A rich text with the CSS as the build makes it: parts of Nodaic and content of other libraries keep their design in it.
+import type { ReactElement } from 'react';
+import { afterAll, beforeAll, beforeEach, describe, expect, inject, test, vi } from 'vitest';
+import { page, userEvent } from 'vitest/browser';
+import { render } from 'vitest-browser-react';
+import paper from '../src/looks/paper.css?inline';
+import * as ui from '../src/index.ts';
+import { beside, inside, parts } from './parts.tsx';
+
+const { DescriptionList, FileLink, List, ListItem, Prose, ProseImage, ProseTable } = ui;
+const sheet = document.createElement('style');
+sheet.textContent = `${inject('css')['styles.css'] ?? ''}${paper}`;
+
+beforeAll(() => {
+  document.head.prepend(sheet);
+  document.documentElement.dataset['ndScheme'] = 'light';
+  document.documentElement.dataset['ndMotion'] = 'less';
+  document.documentElement.style.pointerEvents = 'none';
+});
+afterAll(() => {
+  sheet.remove();
+  delete document.documentElement.dataset['ndMotion'];
+});
+beforeEach(async () => {
+  document.documentElement.style.pointerEvents = '';
+  await page.viewport(800, 900);
+});
+
+/** All values of each element, without the names that React makes. */
+function design(root: Element, names?: readonly string[]): string[] {
+  document.getAnimations().forEach((animation) => animation.cancel());
+  // Nobody sees a hidden text, or what Base UI adds for the focus and for forms.
+  const seen = ':not(.nd-hidden, span:not([class]):empty, input:not([class]))';
+  return [...root.querySelectorAll(seen)].flatMap((element) =>
+    ['', '::before', '::after'].flatMap((pseudo) => {
+      const style = getComputedStyle(element, pseudo);
+      if (pseudo && (style.content === 'none' || style.content === 'normal')) return [];
+      const place = `${element.tagName.toLowerCase()}.${element.getAttribute('class') ?? ''}${pseudo}`;
+      return (names ?? [...style].filter((name) => !name.startsWith('--'))).map(
+        (name) => `${place} ${name}: ${style.getPropertyValue(name)}`,
+      );
+    }),
+  );
+}
+
+function box(container: Element): Element {
+  const found = container.querySelector('[data-box]');
+  if (!found) throw new Error('No box');
+  return found;
+}
+
+/** These take the size, the color and the height of the line from the text around them. */
+const inText = new Set(['Code', 'Duration', 'FileLink', 'Highlight', 'Kbd', 'Link', 'RelativeTime', 'Text']);
+const own = new Set(['Prose', 'ProseTable', 'Translation', 'Theme', 'Shell', ...inText]);
+const examples: [string, ReactElement][] = [
+  ...Object.entries(parts),
+  ...Object.entries(inside).map(([name, [part, around]]): [string, ReactElement] => [name, around(part)]),
+].filter(([name]) => !own.has(name) && !name.endsWith('Icon'));
+
+test('a part of Nodaic has the same design in a text and outside of it', async () => {
+  const faults: string[] = [];
+  for (const [name, part] of examples) {
+    const all = (
+      <>
+        {part}
+        {beside[name]}
+      </>
+    );
+    const outside = await render(<div data-box="">{all}</div>);
+    const wanted = design(box(outside.container));
+    await outside.unmount();
+    for (const quiet of [false, true]) {
+      const within = await render(
+        <Prose data-box="" compact={quiet} quiet={quiet}>
+          {all}
+        </Prose>,
+      );
+      const found = design(box(within.container));
+      if (wanted.length !== found.length) faults.push(`${name}: a different number of elements`);
+      faults.push(
+        ...found
+          .filter((value, index) => value !== wanted[index])
+          .slice(0, 3)
+          .map((value) => `${name}: ${value}, and not ${String(wanted[found.indexOf(value)])}`),
+      );
+      await within.unmount();
+    }
+  }
+  expect(faults.slice(0, 30).join('\n')).toBe('');
+});
+
+/** The styles of libraries, as they are outside of each layer. */
+const library = `
+  .hljs { background: rgb(13, 17, 23); color: rgb(201, 209, 217); padding: 16px; display: block }
+  .hljs-keyword { color: rgb(255, 123, 114); font-weight: 700 }
+  .katex { font: normal 1.21em/1.2 KaTeX_Main, serif; text-indent: 0 }
+  .katex .mord { color: rgb(1, 2, 3) }
+  .katex-html p { margin: 0 }
+  .drawing .label p { margin: 0; color: rgb(9, 9, 9) }
+  .drawing .edge { stroke: rgb(0, 128, 0); fill: none }`;
+const foreign = (
+  <>
+    <pre
+      className="shiki"
+      ref={(element) => element?.setAttribute('style', 'background:#24292e;color:#e1e4e8')}
+    >
+      <code>
+        <span className="line">
+          <span ref={(element) => element?.setAttribute('style', 'color:#F97583')}>const</span> a
+        </span>
+      </code>
+    </pre>
+    <pre className="hljs">
+      <code>
+        <span className="hljs-keyword">const</span> b
+      </code>
+    </pre>
+    <span className="katex">
+      <span className="katex-html">
+        <span className="mord">x</span>
+      </span>
+    </span>
+    <svg className="drawing" viewBox="0 0 100 50" width="100" height="50">
+      <g>
+        <path className="edge" d="M0 0L10 10" />
+        <rect width="10" height="10" fill="#abcdef" />
+      </g>
+      <foreignObject width="100" height="30">
+        <div className="label">
+          <p>
+            Start <code>a</code>
+          </p>
+        </div>
+      </foreignObject>
+    </svg>
+  </>
+);
+const shown = [
+  'color',
+  'background-color',
+  'padding-top',
+  'padding-left',
+  'border-top-width',
+  'border-top-left-radius',
+  'font-family',
+  'font-size',
+  'font-weight',
+  'fill',
+  'stroke',
+  'display',
+];
+
+test.each([
+  ['normal', <Prose key="" data-box="" />],
+  ['compact', <Prose key="" compact data-box="" />],
+])('content of other libraries keeps its styles in a text: %s', async (_, prose) => {
+  const theirs = document.createElement('style');
+  theirs.textContent = library;
+  document.head.append(theirs);
+  try {
+    const outside = await render(<div data-box="">{foreign}</div>);
+    const wanted = design(box(outside.container), shown);
+    await outside.unmount();
+    const within = await render(<prose.type {...prose.props}>{foreign}</prose.type>);
+    const found = design(box(within.container), shown);
+    expect(found.filter((value, index) => value !== wanted[index])).toEqual([]);
+  } finally {
+    theirs.remove();
+  }
+});
+
+test('a text in a part in a text has the styles of a text', async () => {
+  const screen = await render(
+    <Prose>
+      <p>Outside</p>
+      <ui.Note title="Note">
+        <p className="part">In the note</p>
+        <Prose compact>
+          <p>Inside</p>
+        </Prose>
+      </ui.Note>
+    </Prose>,
+  );
+  const spaces = [...screen.container.querySelectorAll('p')].map(
+    (paragraph) => getComputedStyle(paragraph).marginBlockEnd,
+  );
+  expect(spaces).toEqual(['12.25px', '2px', '0px']);
+});
+
+const wide = (cells: number): ReactElement => (
+  <tbody>
+    <tr>
+      {Array.from({ length: cells }, (_, index) => (
+        <td key={index}>internationalization</td>
+      ))}
+    </tr>
+  </tbody>
+);
+
+const scrolling = (cells: number): ReactElement => (
+  <Prose>
+    <ProseTable>{wide(cells)}</ProseTable>
+  </Prose>
+);
+
+describe('Prose', () => {
+  test('the compact form has less space, and titles at the size of the text', async () => {
+    const screen = await render(
+      <Prose compact>
+        <h1>Title</h1>
+        <p>One</p>
+        <p>Two</p>
+        <ul>
+          <li>Three</li>
+        </ul>
+      </Prose>,
+    );
+    const [title, one, two, list] = [...screen.container.querySelectorAll('h1, p, ul')].map((element) =>
+      getComputedStyle(element),
+    );
+    expect([
+      title?.fontSize,
+      title?.marginTop,
+      one?.marginBottom,
+      list?.paddingLeft,
+      list?.marginBottom,
+    ]).toEqual([two?.fontSize, '0px', '10px', '16px', '0px']);
+  });
+
+  test('the quiet form is smaller and dim, also its titles, and an old text is dim', async () => {
+    const screen = await render(
+      <>
+        <Prose quiet>
+          <h2>Title</h2>
+          <p>Text</p>
+        </Prose>
+        <Prose>
+          <p>
+            Text <del>old</del>
+          </p>
+        </Prose>
+      </>,
+    );
+    const dim = 'rgb(83, 82, 81)';
+    const color = (selector: string): string => {
+      const element = screen.container.querySelector(selector);
+      return element ? getComputedStyle(element).color : '';
+    };
+    expect(['h2', 'p', 'del'].map(color)).toEqual([dim, dim, dim]);
+    const text = screen.container.querySelector('p');
+    expect(text && getComputedStyle(text).fontSize).toBe('13px');
+  });
+
+  test.each([
+    ['a plain table', (cells: number) => <table>{wide(cells)}</table>, 'table'],
+    ['ProseTable', (cells: number) => <ProseTable>{wide(cells)}</ProseTable>, '.nd-prose-table'],
+  ])('%s scrolls alone, and a word stays in one piece', async (_, table, scroller) => {
+    await page.viewport(390, 700);
+    const screen = await render(<Prose>{table(8)}</Prose>);
+    const element = screen.container.querySelector(scroller);
+    if (!element) throw new Error('No table');
+    expect(element.scrollWidth).toBeGreaterThan(element.clientWidth);
+    expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(390);
+    const cell = screen.container.querySelector('td');
+    const range = document.createRange();
+    range.selectNodeContents(cell ?? element);
+    expect(range.getClientRects()).toHaveLength(1);
+    if (CSS.supports('animation-timeline: scroll()')) {
+      await expect.poll(() => getComputedStyle(element).getPropertyValue('--nd-fade-end')).toBe('24px');
+      expect(getComputedStyle(element).getPropertyValue('--nd-fade-start')).toBe('0px');
+    }
+  });
+
+  test('ProseTable has a tab stop only if it scrolls', async () => {
+    await page.viewport(390, 700);
+    const screen = await render(scrolling(8));
+    const element = screen.container.querySelector('.nd-prose-table');
+    await expect.poll(() => element?.getAttribute('tabindex')).toBe('0');
+    await screen.rerender(scrolling(1));
+    await expect.poll(() => element?.getAttribute('tabindex')).toBeNull();
+  });
+
+  test('a block formula starts at the start and scrolls alone', async () => {
+    const theirs = document.createElement('style');
+    theirs.textContent =
+      '.katex-display { display: block; margin: 1em 0; text-align: center } .katex-display > .katex { display: block; text-align: center; white-space: nowrap }';
+    document.head.append(theirs);
+    await page.viewport(390, 700);
+    const screen = await render(
+      <Prose>
+        <span className="katex-display">
+          <span className="katex">
+            <span className="mord">{'x + y = z, '.repeat(30)}</span>
+          </span>
+        </span>
+      </Prose>,
+    );
+    const formula = screen.container.querySelector('.katex-display');
+    if (!formula) throw new Error('No formula');
+    expect(formula.scrollWidth).toBeGreaterThan(formula.clientWidth);
+    expect(formula.querySelector('.mord')?.getBoundingClientRect().left).toBe(
+      formula.getBoundingClientRect().left,
+    );
+    theirs.remove();
+  });
+
+  test('gives a style to the places that the application found', async () => {
+    const screen = await render(
+      <Prose>
+        <p>A word in a text</p>
+      </Prose>,
+    );
+    const paragraph = screen.container.querySelector('p');
+    if (!paragraph) throw new Error('No text');
+    // Without a search, the rules cost nothing.
+    expect(getComputedStyle(paragraph, '::highlight(nd-found)').backgroundColor).toBe('rgba(0, 0, 0, 0)');
+    screen.container.dataset['ndFind'] = '';
+    const style = getComputedStyle(paragraph, '::highlight(nd-found)');
+    const other = getComputedStyle(paragraph, '::highlight(nd-found-current)');
+    expect(style.backgroundColor).toBe('rgb(247, 227, 161)');
+    expect(other.backgroundColor).not.toBe(style.backgroundColor);
+  });
+});
+
+const line = (part: ReactElement | string): ReactElement => (
+  <Prose>
+    <p>The file {part} has the total.</p>
+  </Prose>
+);
+
+const lineHeight = (): number => document.querySelector('p')?.getBoundingClientRect().height ?? 0;
+
+const linkWidth = (): number => document.querySelector('.nd-file-link')?.getBoundingClientRect().width ?? 0;
+
+describe('FileLink', () => {
+  test('a line keeps its height, also while the file opens, and the width stays', async () => {
+    const screen = await render(line('total'));
+    const plain = lineHeight();
+    await screen.rerender(line(<FileLink path="src/total.ts" />));
+    const before = linkWidth();
+    expect(lineHeight()).toBe(plain);
+    await screen.rerender(line(<FileLink path="src/total.ts" busy />));
+    expect(linkWidth()).toBe(before);
+    expect(lineHeight()).toBe(plain);
+    await screen.rerender(line(<FileLink path="src/total.ts" missing />));
+    expect(lineHeight()).toBe(plain);
+  });
+
+  test('a press opens the file, but not while it opens already', async () => {
+    const press = vi.fn<() => void>();
+    const screen = await render(<FileLink path="src/total.ts" onClick={press} />);
+    await page.getByRole('button', { name: 'src/total.ts' }).click();
+    await screen.rerender(<FileLink path="src/total.ts" onClick={press} busy />);
+    await page.getByRole('button', { name: 'src/total.ts' }).click({ force: true });
+    expect(press).toHaveBeenCalledOnce();
+  });
+
+  test('an address that can run code is plain code', async () => {
+    const screen = await render(<FileLink path="a.ts" href="javascript:alert(1)" />);
+    expect(screen.container.querySelector('a, button')).toBeNull();
+    expect(screen.container.querySelector('code')?.textContent).toBe('a.ts');
+  });
+
+  test('without room, the folder goes away first and the ending stays', async () => {
+    await page.viewport(320, 600);
+    const screen = await render(
+      line(<FileLink path="src/components/invoices/monthly-credit-note-report-of-march.test.tsx" />),
+    );
+    const all = screen.container.querySelector('.nd-file-link-box');
+    const name = screen.container.querySelector('.nd-file-link-name');
+    expect(
+      screen.container.querySelector('.nd-file-link-folder')?.getBoundingClientRect().width,
+    ).toBeLessThan(1);
+    expect(name?.getAttribute('data-end')).toMatch(/\.test\.tsx$/);
+    expect(name?.getBoundingClientRect().right).toBeLessThanOrEqual(all?.getBoundingClientRect().right ?? 0);
+    expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(320);
+  });
+
+  test.each([
+    ['src/lib/monthly report.tsx', ['src/', 'lib/', 'monthly report.tsx']],
+    ['src/credit-notes/monthly-credit report.test.tsx', undefined],
+  ])('in a cell, a name goes to the next line only after a "/": %s', async (path, lines) => {
+    const screen = await render(
+      <Prose>
+        <table>
+          <tbody>
+            <tr>
+              <td>
+                <FileLink path={path} />
+              </td>
+              <td>{'Many words that need the room of the table. '.repeat(20)}</td>
+            </tr>
+          </tbody>
+        </table>
+      </Prose>,
+    );
+    const link = screen.container.querySelector('.nd-file-link-short, .nd-file-link-box');
+    // One box for each line, and the last piece is the longest one.
+    expect(link?.getClientRects().length).toBe(2);
+    if (lines) expect(link?.textContent).toBe(lines.join(''));
+    const cell = screen.container.querySelector('td');
+    expect(cell?.scrollWidth).toBeLessThanOrEqual(cell?.clientWidth ?? 0);
+  });
+
+  test.each(['src/total.ts', 'src/components/a-long-name-of-a-file.test.tsx'])(
+    'a copy has the name one time and in one line: %s',
+    async (path) => {
+      const screen = await render(line(<FileLink path={path} />));
+      getSelection()?.selectAllChildren(screen.container);
+      expect(getSelection()?.toString().trim()).toBe(`The file ${path} has the total.`);
+      getSelection()?.removeAllRanges();
+    },
+  );
+});
+
+const size = (): number[] => {
+  const { width = 0, height = 0 } = document.querySelector('.nd-prose-image')?.getBoundingClientRect() ?? {};
+  return [Math.round(width), Math.round(height)];
+};
+
+describe('ProseImage', () => {
+  const picture = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="400" height="200"/>')}`;
+  test('has its size before the picture is there, and opens it large', async () => {
+    const screen = await render(<ProseImage src="data:," alt="Sales" width={400} height={200} />);
+    const before = size();
+    await screen.rerender(<ProseImage src={picture} alt="Sales" width={400} height={200} />);
+    await expect.poll(() => document.querySelector('img')?.naturalWidth).toBe(400);
+    expect(size()).toEqual(before);
+    await page.getByRole('button', { name: 'Sales' }).click();
+    await expect.element(page.getByRole('dialog', { name: 'Sales' })).toBeVisible();
+    await userEvent.keyboard('{Escape}');
+    await expect.element(page.getByRole('button', { name: 'Sales' })).toHaveFocus();
+    await expect.poll(() => document.querySelector('[role="dialog"]')).toBeNull();
+  });
+
+  test('without a size, the box is the same before, after and if the picture fails', async () => {
+    const screen = await render(<ProseImage src={picture} alt="Sales" />);
+    const before = size();
+    await expect.poll(() => document.querySelector('img')?.naturalWidth).toBe(400);
+    expect(size()).toEqual(before);
+    await screen.rerender(<ProseImage src="/no-such-image.png" alt="Sales" />);
+    await expect.element(page.getByText('Sales')).toBeVisible();
+    expect(document.querySelector('img')).toBeNull();
+    expect(size()).toEqual(before);
+  });
+});
+
+test('a compact list has low rows, and its titles start at one place', async () => {
+  const screen = await render(
+    <List compact marks="word">
+      <ListItem title="One" mark={<ui.Tag tone="danger">High</ui.Tag>} />
+      <ListItem title="Two" mark={<ui.Tag>Low</ui.Tag>} />
+    </List>,
+  );
+  const rows = [...screen.container.querySelectorAll('li')].map((row) => row.getBoundingClientRect().height);
+  expect(rows.map(Math.round)).toEqual([28, 28]);
+  const starts = [...screen.container.querySelectorAll('.nd-list-title')].map(
+    (title) => title.getBoundingClientRect().left,
+  );
+  expect(starts[0]).toBe(starts[1]);
+});
+
+const facts = (label: string): ReactElement => (
+  <DescriptionList
+    compact
+    items={[
+      { key: 'a', label: 'Id', value: '1482' },
+      { key: 'b', label, value: 'main' },
+    ]}
+  />
+);
+
+test('the names of a compact description list are as wide as the longest one, and at most 40%', async () => {
+  const screen = await render(facts('Branch'));
+  const starts = (): number[] =>
+    [...screen.container.querySelectorAll('dd')].map((value) => value.getBoundingClientRect().left);
+  expect(new Set(starts()).size).toBe(1);
+  expect(starts()[0]).toBeLessThan(120);
+  await screen.rerender(facts('A very long name for a fact '.repeat(20)));
+  const width = screen.container.querySelector('dl')?.getBoundingClientRect().width ?? 0;
+  expect(starts()[0]).toBeLessThanOrEqual(width * 0.4 + 20);
+});
+
+const answer = (index: number): ReactElement => (
+  <Prose key={index} compact>
+    <h2>Title</h2>
+    <p>
+      A <strong>text</strong> with <code>code</code> and <a href="#a">a link</a>.
+    </p>
+    <ul>
+      <li>One</li>
+      <li>Two</li>
+    </ul>
+    <p>The end</p>
+  </Prose>
+);
+
+test('1,000 texts are fast', async () => {
+  const start = performance.now();
+  const screen = await render(<div>{Array.from({ length: 1000 }, (_, index) => answer(index))}</div>);
+  document.body.getBoundingClientRect();
+  const first = performance.now() - start;
+  // Without and with the styles, the browser calculates each style again.
+  const before = performance.now();
+  sheet.disabled = true;
+  document.body.getBoundingClientRect();
+  sheet.disabled = false;
+  document.body.getBoundingClientRect();
+  const styles = performance.now() - before;
+  console.info(
+    `1000 texts: ${String(screen.container.querySelectorAll('*').length)} elements, ${first.toFixed(0)} ms, all styles two times ${styles.toFixed(0)} ms`,
+  );
+  expect(first).toBeLessThan(4000);
+});

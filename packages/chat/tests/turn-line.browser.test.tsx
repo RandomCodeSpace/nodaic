@@ -1,0 +1,163 @@
+import './setup.ts';
+import { Button, Duration } from '@nodaic/ui';
+import type { ReactElement } from 'react';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { page } from 'vitest/browser';
+import { render } from 'vitest-browser-react';
+import { clockState } from '../../ui/src/components/clock.ts';
+import { Conversation, Message, Step, StepList, TurnLine, type TurnState } from '../src/index.ts';
+import { outside, word } from './outside.ts';
+import { expectNoFaults, setLook } from './setup.ts';
+
+const states: readonly TurnState[] = ['running', 'done', 'stopped', 'failed'];
+const changes = { files: 2, added: 52, removed: 3 };
+
+beforeEach(async () => {
+  setLook('paper', 'light');
+  await page.viewport(800, 900);
+});
+afterEach(() => document.documentElement.removeAttribute('dir'));
+
+test('says the facts of a turn, and a press opens the details', async () => {
+  const detail = vi.fn<() => ReactElement>(() => (
+    <StepList>
+      <Step title="Read" />
+    </StepList>
+  ));
+  await render(
+    <TurnLine time={<Duration value={1_680_000} short />} changes={changes} detail={detail}>
+      Tests passed
+    </TurnLine>,
+  );
+  const line = page.getByRole('button', { name: '28m · 2 files +52 −3 · Tests passed' });
+  await expect.element(line).toHaveAttribute('aria-expanded', 'false');
+  expect(detail).not.toHaveBeenCalled();
+  await line.click();
+  await expect.element(page.getByRole('listitem')).toBeVisible();
+});
+
+test('the application can show the details at a different place', async () => {
+  const open = vi.fn<(open: boolean) => void>();
+  await render(<TurnLine time="4s" open={false} onOpenChange={open} />);
+  await page.getByRole('button').click();
+  expect(open).toHaveBeenCalledExactlyOnceWith(true);
+});
+
+test('other buttons are beside the button of the line', async () => {
+  const undo = vi.fn<() => void>();
+  const open = vi.fn<(open: boolean) => void>();
+  await render(
+    <TurnLine time="4s" detail="Text" onOpenChange={open} actions={<Button onClick={undo}>Undo</Button>} />,
+  );
+  await page.getByRole('button', { name: 'Undo' }).click();
+  expect([undo.mock.calls.length, open.mock.calls.length]).toEqual([1, 0]);
+});
+
+test('keeps its button, its focus and its height from running to done, and does not say the live time', async () => {
+  const screen = await render(
+    <TurnLine state="running" doing="Runs the tests" time={<Duration since={Date.now()} />} detail="Text" />,
+  );
+  const button = page.getByRole('button', { name: 'Runs the tests', exact: true });
+  await expect.element(button).toBeVisible();
+  const element = button.element();
+  if (element instanceof HTMLElement) element.focus();
+  const height = document.querySelector('.nd-turn')?.getBoundingClientRect().height;
+  expect(clockState().texts).toBe(1);
+  for (const state of ['done', 'stopped', 'failed'] as const) {
+    await screen.rerender(
+      <TurnLine state={state} time={<Duration value={1200} />} changes={changes} detail="Text" />,
+    );
+    expect(document.activeElement).toBe(element);
+    expect(document.querySelector('.nd-turn')?.getBoundingClientRect().height).toBe(height);
+  }
+  expect(clockState().texts).toBe(0);
+});
+
+test.each(['ltr', 'rtl'])('never goes to a second line, and cuts the last part, %s', async (dir) => {
+  document.documentElement.dir = dir;
+  for (const width of ['w320', 'w700']) {
+    const screen = await render(
+      <div className={width}>
+        {states.map((state) => (
+          <TurnLine
+            key={state}
+            state={state}
+            doing={word}
+            time="1m 12s"
+            changes={changes}
+            detail="Text"
+            actions={<Button size="tiny">Undo</Button>}
+          >
+            {word}
+          </TurnLine>
+        ))}
+      </div>,
+    );
+    const box = screen.container.querySelector(`.${width}`);
+    if (!box) throw new Error('No box');
+    expect(outside(box)).toEqual([]);
+    expect(
+      new Set([...box.querySelectorAll('.nd-turn')].map((one) => one.getBoundingClientRect().height)),
+    ).toEqual(new Set([28]));
+    // The live time stays.
+    const time = box.querySelector('.nd-turn-time');
+    expect(time?.scrollWidth).toBe(time?.clientWidth);
+    await screen.unmount();
+  }
+});
+
+describe.each([
+  ['paper', 'light'],
+  ['transit', 'dark'],
+])('%s %s', (look, scheme) => {
+  test('has no accessibility fault', async () => {
+    setLook(look, scheme);
+    await render(
+      states.map((state) => (
+        <TurnLine key={state} state={state} time="4s" changes={changes} detail="Text" defaultOpen />
+      )),
+    );
+    await expectNoFaults();
+  });
+});
+
+const many = (running: boolean): ReactElement => (
+  <Conversation>
+    {Array.from({ length: 1000 }, (_, index) => {
+      const live = running && index === 999;
+      return (
+        <Message key={index} from="assistant">
+          <TurnLine
+            state={live ? 'running' : 'done'}
+            time={live ? <Duration since={0} /> : <Duration value={index * 1000} />}
+            changes={changes}
+            detail={() => {
+              throw new Error('A closed line makes no content');
+            }}
+          />
+          <p>The answer</p>
+        </Message>
+      );
+    })}
+  </Conversation>
+);
+
+test('1,000 messages with a line use one clock and are fast', async () => {
+  const start = performance.now();
+  const screen = await render(<div className="box">{many(true)}</div>);
+  document.body.getBoundingClientRect();
+  const first = performance.now() - start;
+  const elements = screen.container.querySelectorAll('*').length;
+  expect(clockState()).toEqual({ texts: 1, running: true });
+  const before = performance.now();
+  await screen.rerender(<div className="box">{many(false)}</div>);
+  document.body.getBoundingClientRect();
+  const change = performance.now() - before;
+  expect(clockState()).toEqual({ texts: 0, running: false });
+  console.info(
+    `1000 lines: ${String(elements)} elements, ${first.toFixed(0)} ms, change ${change.toFixed(0)} ms`,
+  );
+  expect(elements).toBeLessThan(1000 * 13);
+  expect(first).toBeLessThan(4000);
+  expect(change).toBeLessThan(1500);
+});

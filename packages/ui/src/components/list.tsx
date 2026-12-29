@@ -4,12 +4,27 @@ import { cx } from './cx.ts';
 import { withRef } from './with-ref.ts';
 import type { NativeProps } from './native-props.ts';
 
+export interface ListProps extends NativeProps<'ul'> {
+  /** Low rows without lines, with a title of normal weight. */
+  compact?: boolean;
+  /** The width of the column for the marks. `word` has room for a word such as "High", so that all titles start at one place. */
+  marks?: 'icon' | 'word';
+}
+
 /** Rows of the same kind. Put `ListItem` in it. */
 export const List = withRef(function List(
-  { className, ...rest }: NativeProps<'ul'>,
+  { compact = false, marks = 'icon', className, ...rest }: ListProps,
   ref: ForwardedRef<HTMLUListElement>,
 ): ReactElement {
-  return <ul {...rest} ref={ref} className={cx('nd-list', className)} />;
+  return (
+    <ul
+      {...rest}
+      ref={ref}
+      className={cx('nd-list', className)}
+      data-compact={compact ? '' : undefined}
+      data-marks={marks === 'word' ? 'word' : undefined}
+    />
+  );
 });
 
 export interface ListItemProps<Heading extends ReactNode = ReactNode> extends Omit<

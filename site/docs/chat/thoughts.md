@@ -6,7 +6,7 @@ order: 905
 
 [The steps of one answer](../../examples/thoughts/basic.tsx)
 
-Use it to show what an agent does while the user waits, and what it did after. For the steps of a task of the
+Use it to show what an agent does while the user waits, and what it did after. For many steps, or for steps with files and results, use a [Step list](step-list.md). For the steps of a task of the
 user, use [Steps](../components/navigation/steps.md).
 
 ## Show more about a step
