@@ -105,7 +105,7 @@ for (const engine of process.argv.slice(2)) {
   await busy.scrollIntoViewIfNeeded();
   await page.waitForTimeout(1000);
   await busy.click();
-  check(`${name} live example`, await busy.textContent(), 'Saving…');
+  check(`${name} live example`, await busy.getAttribute('aria-busy'), 'true');
   await browser.close();
 }
 

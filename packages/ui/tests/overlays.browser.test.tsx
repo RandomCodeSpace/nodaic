@@ -1,5 +1,6 @@
+import './rooms.css';
 import { useState, type ReactElement, type ReactNode } from 'react';
-import { describe, expect, test, vi } from 'vitest';
+import { describe, expect, onTestFinished, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import {
@@ -538,6 +539,39 @@ describe('Popover', () => {
   });
 });
 
+const far = { x: 5, y: 5 };
+const tip = page.getByRole('tooltip');
+const two = (props: { openOnPress?: boolean } = {}): ReactElement => (
+  <TooltipProvider delay={0}>
+    <div className="test-tips">
+      <Tooltip text="First tip" {...props}>
+        <Button>One</Button>
+      </Tooltip>
+      <Tooltip text="Second tip" side="right">
+        <Button>Two</Button>
+      </Tooltip>
+    </div>
+  </TooltipProvider>
+);
+function block(event: Event): void {
+  if (event.isTrusted) event.stopImmediatePropagation();
+}
+
+/** Keeps the real pointer away. It lies where a different test left it, and the page moves below it. */
+function onlyOwnPointer(): void {
+  const types = ['pointerover', 'pointermove', 'pointerout'];
+  for (const type of types) window.addEventListener(type, block, true);
+  onTestFinished(() => {
+    for (const type of types) window.removeEventListener(type, block, true);
+  });
+}
+
+/** A move as the pointer of a mouse makes it. */
+const point = (target: Element, type: string, x: number, y: number): boolean =>
+  target.dispatchEvent(
+    new PointerEvent(type, { bubbles: true, clientX: x, clientY: y, pointerType: 'mouse' }),
+  );
+
 describe('Tooltip', () => {
   test('shows for the keyboard and describes the control', async () => {
     // The pointer of an earlier test can lie on the button, and then it opens the tooltip again.
@@ -575,6 +609,72 @@ describe('Tooltip', () => {
     await userEvent.keyboard('{Enter}');
     await button.click({ force: true });
     expect(press).not.toHaveBeenCalled();
+  });
+
+  test('only one is open, beside its control, and the pointer can go to it', async () => {
+    onlyOwnPointer();
+    await render(two());
+    const [one, second] = [
+      page.getByRole('button', { name: 'One' }),
+      page.getByRole('button', { name: 'Two' }),
+    ];
+    point(one.element(), 'pointerover', 130, 130);
+    await expect.element(tip).toHaveTextContent('First tip');
+    const [box, control] = [tip.element().getBoundingClientRect(), one.element().getBoundingClientRect()];
+    expect(control.top - box.bottom).toBeCloseTo(6, 0);
+    expect(box.left + box.width / 2).toBeCloseTo(control.left + control.width / 2, 0);
+    point(document.body, 'pointerover', 140, 100);
+    point(tip.element(), 'pointerover', 140, 90);
+    await new Promise((done) => setTimeout(done, 200));
+    await expect.element(tip).toHaveTextContent('First tip');
+    point(second.element(), 'pointerover', 260, 130);
+    await expect.element(tip).toHaveTextContent('Second tip');
+    expect(tip.element().getBoundingClientRect().left).toBeGreaterThan(
+      second.element().getBoundingClientRect().right,
+    );
+    point(document.body, 'pointerover', far.x, far.y);
+    await expect.element(tip).not.toBeInTheDocument();
+  });
+
+  test('closes with the wheel, and does not open below a pointer that did not move', async () => {
+    onlyOwnPointer();
+    await render(two());
+    const one = page.getByRole('button', { name: 'One' }).element();
+    point(one, 'pointerover', 130, 130);
+    await expect.element(tip).toBeVisible();
+    one.dispatchEvent(new WheelEvent('wheel', { bubbles: true, clientX: 130, clientY: 130 }));
+    await expect.element(tip).not.toBeInTheDocument();
+    point(document.body, 'pointerover', 130, 130);
+    point(one, 'pointerover', 130, 130);
+    await new Promise((done) => setTimeout(done, 100));
+    await expect.element(tip).not.toBeInTheDocument();
+    point(one, 'pointermove', 131, 130);
+    await expect.element(tip).toBeVisible();
+    point(document.body, 'pointerover', far.x, far.y);
+  });
+
+  test('does not open when code gives the focus back', async () => {
+    await render(two());
+    const one = page.getByRole('button', { name: 'One' }).element();
+    await userEvent.keyboard('{Escape}');
+    if (one instanceof HTMLElement) one.focus();
+    await new Promise((done) => setTimeout(done, 100));
+    await expect.element(tip).not.toBeInTheDocument();
+  });
+
+  test('opens with a press if the control only explains', async () => {
+    onlyOwnPointer();
+    await render(two({ openOnPress: true }));
+    const one = page.getByRole('button', { name: 'One' });
+    await one.click();
+    await expect.element(tip).toHaveTextContent('First tip');
+    await one.click();
+    await expect.element(tip).not.toBeInTheDocument();
+    point(one.element(), 'pointerover', 150, 140);
+    await new Promise((done) => setTimeout(done, 100));
+    await expect.element(tip).not.toBeInTheDocument();
+    await page.getByRole('button', { name: 'Two' }).click();
+    await expect.element(tip).not.toBeInTheDocument();
   });
 
   test('works on the trigger of a menu, without the title of the browser', async () => {

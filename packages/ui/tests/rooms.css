@@ -1,0 +1,14 @@
+/* Places for tests that measure. */
+.test-room {
+  padding: 40px;
+}
+
+.test-large {
+  font-size: 20px;
+}
+
+.test-tips {
+  display: flex;
+  gap: 80px;
+  padding: 120px;
+}

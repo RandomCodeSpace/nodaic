@@ -215,6 +215,13 @@ export const together = [
   <ui.Pagination key="" label="Pages" count={3} value={2} href={(page) => `/${String(page)}`} />,
   // @ts-expect-error -- with links, the address says which page it is
   <ui.Pagination key="" label="Pages" count={3} href={(page: number) => `/${String(page)}`} />,
+  <ui.Button key="" variant="link" size="tiny">
+    Show all
+  </ui.Button>,
+  // @ts-expect-error -- only a button with a text can stand in a sentence
+  <ui.IconButton key="" label="Close" variant="link">
+    x
+  </ui.IconButton>,
   // @ts-expect-error -- a button has no address: use `ButtonLink`
   <ui.Button key="" href="/" />,
   // @ts-expect-error -- a card has no value
