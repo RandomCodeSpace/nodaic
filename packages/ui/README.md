@@ -4,7 +4,7 @@ React components with two looks: **Paper** is quiet, and **Transit** is a metro 
 dark scheme.
 
 ```sh
-npm install @nodaic/ui
+npm install @nodaic/ui@nightly
 ```
 
 ```tsx

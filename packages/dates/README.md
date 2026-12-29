@@ -3,7 +3,7 @@
 `Calendar`, `DatePicker`, `DateRangePicker` and `TimeInput`. A date is an ISO text such as `2026-12-29`.
 
 ```sh
-npm install @nodaic/ui @nodaic/dates
+npm install @nodaic/ui@nightly @nodaic/dates@nightly
 ```
 
 Load the styles after the styles of `@nodaic/ui`.

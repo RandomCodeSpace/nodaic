@@ -4,7 +4,7 @@ Diagrams from Mermaid text, and a live node graph with 10,000 nodes: as cards in
 `MermaidPicture` and `GraphPicture` draw them in server HTML.
 
 ```sh
-npm install @nodaic/ui @nodaic/graph
+npm install @nodaic/ui@nightly @nodaic/graph@nightly
 ```
 
 Load the styles after the styles of `@nodaic/ui`.

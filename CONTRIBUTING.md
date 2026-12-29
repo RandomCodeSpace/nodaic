@@ -109,11 +109,14 @@ request becomes the commit on `main`.
 
 ## Releases
 
-A tag on a commit of `main` publishes all packages with the same version, for example:
+A tag on a commit of `main` publishes all packages with the same version, for example a test version:
 
 ```sh
-git tag -s v0.2.0 -m v0.2.0 && git push origin v0.2.0
+git tag -s v0.1.0-nightly.20261230 -m v0.1.0-nightly.20261230 && git push origin v0.1.0-nightly.20261230
 ```
+
+The word after the version is the channel at npm. `npm install @nodaic/ui@nightly` gives the newest test version. A tag
+without this word, such as `v0.1.0`, is for everybody.
 
 Only the workflow `release.yml` can publish to npm. It has no token: npm trusts exactly this workflow of this repository.
 Only an administrator can create such a tag. If the workflow stops, start it again: it continues after the last package.

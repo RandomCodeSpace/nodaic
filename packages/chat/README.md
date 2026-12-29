@@ -3,7 +3,7 @@
 A conversation with an assistant: messages, a composer, suggestions, thoughts and sources.
 
 ```sh
-npm install @nodaic/ui @nodaic/chat
+npm install @nodaic/ui@nightly @nodaic/chat@nightly
 ```
 
 Load the styles after the styles of `@nodaic/ui`.
