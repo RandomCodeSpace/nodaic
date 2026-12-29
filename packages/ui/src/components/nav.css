@@ -121,3 +121,10 @@
     font-variant-numeric: tabular-nums;
   }
 }
+
+/* The application writes the links. */
+@layer nodaic.guard {
+  .nd-nav-tabs > a {
+    all: revert;
+  }
+}

@@ -1,0 +1,36 @@
+/* The page itself. An application that has its own styles for the page leaves this file out. */
+@layer nodaic.base {
+  *,
+  ::before,
+  ::after {
+    box-sizing: border-box;
+  }
+
+  /* `data-nd-scheme` is stronger. */
+  html {
+    color-scheme: light dark;
+  }
+
+  :where(html) {
+    background: var(--nd-canvas);
+    -webkit-text-size-adjust: 100%;
+  }
+
+  /* The size is not on `html`, because each rem in the page would change with it. */
+  :where(body) {
+    margin: 0;
+    background: var(--nd-canvas);
+    color: var(--nd-ink);
+    font-family: var(--nd-font);
+    font-size: var(--nd-text-m);
+    font-weight: var(--nd-weight);
+    line-height: 1.45;
+    accent-color: var(--nd-accent);
+    scrollbar-color: var(--nd-line-strong) transparent;
+  }
+
+  ::selection {
+    color: var(--nd-on-info-tag);
+    background: var(--nd-info-tag);
+  }
+}

@@ -1,7 +1,17 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, test } from 'vitest';
-import { apartWhenDim, color, contrast, hueOf, lightness, over, readLook, type Scheme } from './look.ts';
+import {
+  apartWhenDim,
+  color,
+  contrast,
+  hueOf,
+  lightness,
+  over,
+  readLook,
+  strengthOf,
+  type Scheme,
+} from './look.ts';
 import { unknownVariables } from './variables.ts';
 
 const looks = ['paper', 'transit'] as const;
@@ -202,6 +212,8 @@ describe.each(looks)('%s', (name) => {
           .toSorted((a, b) => a - b);
         const steps = values.slice(1).map((value, at) => value - (values[at] ?? 0));
         expect(Math.min(...steps)).toBeGreaterThanOrEqual(0.05);
+        // A very light color can lose its hue: "done" must be green, and not white.
+        expect(states.filter((tone) => strengthOf(color(look, `${tone}-text`, scheme)) < 0.06)).toEqual([]);
         for (const suffix of ['', '-text'])
           expect(near([`warning${suffix}`, `attention${suffix}`], 0.028, 0.15 / 4)).toEqual([]);
       });
@@ -209,14 +221,19 @@ describe.each(looks)('%s', (name) => {
 });
 
 describe.each(looks)('%s', (name) => {
-  test.each(schemes)('the text of a danger button can be read on each surface, %s', (scheme) => {
+  // The fill at rest and under the pointer, as in button.css.
+  test.each([
+    ['danger', 'light', 0.11, 0.18],
+    ['danger', 'dark', 0.11, 0.18],
+    ['warning', 'light', 0.16, 0.24],
+    ['warning', 'dark', 0.16, 0.24],
+  ] as const)('the text of a %s button can be read on each surface, %s', (tone, scheme, rest, hover) => {
     const look = readLook(name);
-    const [red, green, blue] = color(look, 'danger', scheme);
+    const [red, green, blue] = color(look, tone, scheme);
     const low = pages.flatMap((page) =>
-      // The fill at rest and under the pointer, as in button.css.
-      [0.11, 0.18].flatMap((part) => {
+      [rest, hover].flatMap((part) => {
         const back = over([red, green, blue, part], color(look, page, scheme));
-        const value = contrast(color(look, 'danger-text', scheme), back);
+        const value = contrast(color(look, `${tone}-text`, scheme), back);
         return value < 4.5 ? [`${String(part)} on ${page}: ${value.toFixed(2)}`] : [];
       }),
     );

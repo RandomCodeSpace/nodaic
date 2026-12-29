@@ -1,6 +1,7 @@
 'use client';
 
 import { MinusIcon, PlusIcon } from '@nodaic/ui';
+import { lessMotion } from '@nodaic/ui/internal';
 import {
   EdgeLabelRenderer,
   Handle,
@@ -290,8 +291,7 @@ function LiveGraph(props: LiveProps): ReactElement {
   const go = useCallback(
     (view: View | null, animate = true) => {
       if (!view) return;
-      const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-      const duration = animate && !still ? 200 : 0;
+      const duration = animate && !lessMotion(box.current) ? 200 : 0;
       void flow.setViewport({ x: view.x, y: view.y, zoom: view.k }, { duration });
     },
     [flow],

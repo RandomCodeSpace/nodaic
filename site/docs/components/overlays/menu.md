@@ -31,6 +31,10 @@ Set `danger` on an action that causes a loss, and say the loss in the text. Then
 The arrow keys move between the items. A letter goes to the next item that starts with it. `Escape` closes
 the menu and gives the focus back to the button.
 
+## Close it
+
+To refuse the closing, to wait for its end, or to close the menu from your code, see [Open and close](open-and-close.md).
+
 ## Properties
 
 The other attributes of each part go to its element in the list.

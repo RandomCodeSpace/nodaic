@@ -45,6 +45,7 @@
     inline-size: 100%;
     min-block-size: calc(1lh + 0.75rem);
     max-block-size: min(40vh, 14lh);
+    overflow-wrap: anywhere;
     margin: 0;
     padding: calc(0.375rem + var(--nd-nudge) / 2) 0.5rem 0.375rem;
     border: 0;

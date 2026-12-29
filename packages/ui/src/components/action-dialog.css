@@ -3,7 +3,7 @@
     position: fixed;
     inset: 0;
     z-index: 20;
-    background: var(--nd-fill-press);
+    background: var(--nd-scrim);
   }
   .nd-action-dialog {
     position: fixed;

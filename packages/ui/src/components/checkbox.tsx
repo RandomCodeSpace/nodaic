@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, type ForwardedRef, type ReactElement } from 'react';
+import { useEffect, useRef, type ForwardedRef, type ReactElement, type ReactNode } from 'react';
 import { cx } from './cx.ts';
 import type { ToggleProps } from './toggle-props.ts';
 import { useFormReset } from './use-form-reset.ts';
@@ -12,10 +12,26 @@ interface Mixed {
   mixed?: boolean;
 }
 
-export type CheckboxProps = ToggleProps & Mixed;
+export type CheckboxProps<
+  Label extends ReactNode = ReactNode,
+  Own extends string = string,
+  Other extends string = string,
+> = ToggleProps<Label, Own, Other> & Mixed;
 
-export const Checkbox = withRef(function Checkbox(
-  { children, detail, mixed = false, className, onChange, onCheckedChange, ...rest }: CheckboxProps,
+export const Checkbox = withRef(function Checkbox<
+  Label extends ReactNode,
+  Own extends string,
+  Other extends string,
+>(
+  {
+    children,
+    detail,
+    mixed = false,
+    className,
+    onChange,
+    onCheckedChange,
+    ...rest
+  }: CheckboxProps<Label, Own, Other>,
   ref: ForwardedRef<HTMLInputElement>,
 ): ReactElement {
   const input = useRef<HTMLInputElement>(null);
@@ -39,7 +55,7 @@ export const Checkbox = withRef(function Checkbox(
           event.currentTarget.indeterminate = mixed;
         }}
       />
-      <span className="nd-choice-text">{children}</span>
+      {children ? <span className="nd-choice-text">{children}</span> : null}
       {detail === undefined ? null : <span className="nd-choice-detail">{detail}</span>}
     </label>
   );

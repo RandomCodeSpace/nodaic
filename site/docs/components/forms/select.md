@@ -23,6 +23,11 @@ Set `value` and `onValueChange`. The type of the value is the type of your optio
 
 [A view that follows the choice](../../../examples/select/controlled.tsx)
 
+## Know the limits
+
+The browser opens and closes the list, and tells nobody. If your code must know it or refuse it, use a
+[Combobox](combobox.md), or a [Menu](../overlays/menu.md) with a `MenuRadioGroup`.
+
 ## Label the select
 
 Put it in a [Field](field.md), or give it `aria-label`.

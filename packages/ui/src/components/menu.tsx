@@ -3,12 +3,13 @@
 import { DirectionProvider } from '@base-ui/react/direction-provider';
 import { Menu as BaseMenu } from '@base-ui/react/menu';
 import type { ForwardedRef, ReactElement, ReactNode } from 'react';
-import type { Checked, Openable, Valued } from './closed-types.ts';
+import type { Checked, OpenablePopup, Valued } from './closed-types.ts';
 import { cx } from './cx.ts';
 import { useDirectionOf } from './direction.ts';
 import { ChevronRightIcon } from './icons.tsx';
 import { MenuPopup } from './menu-popup.tsx';
 import { oneOf } from './one-of.ts';
+import { rootOf, type Closing, type FinalFocus } from './popup.ts';
 import { withRef } from './with-ref.ts';
 import type { NativeProps } from './native-props.ts';
 
@@ -21,24 +22,17 @@ interface MenuBase extends Omit<NativeProps<'div'>, 'children'> {
   align?: 'start' | 'end';
 }
 
-export type MenuProps = MenuBase & Openable;
+export type MenuProps = MenuBase & OpenablePopup & Closing & FinalFocus;
 
 /** A list of actions that a button opens. */
 export const Menu = withRef(function Menu(
-  { trigger, open, defaultOpen, onOpenChange, align = 'start', ...rest }: MenuProps,
+  { trigger, open, defaultOpen, onOpenChange, onClosed, align = 'start', ...rest }: MenuProps,
   ref: ForwardedRef<HTMLDivElement>,
 ): ReactElement {
   const [direction, read] = useDirectionOf();
   return (
     <DirectionProvider direction={direction ?? 'ltr'}>
-      <BaseMenu.Root
-        {...(open === undefined ? {} : { open })}
-        {...(defaultOpen === undefined ? {} : { defaultOpen })}
-        onOpenChange={(next, details) => {
-          read(details.trigger);
-          onOpenChange?.(next);
-        }}
-      >
+      <BaseMenu.Root {...rootOf({ open, defaultOpen, onOpenChange, onClosed }, read)}>
         <BaseMenu.Trigger ref={read} render={trigger} />
         <MenuPopup
           {...rest}
@@ -94,7 +88,7 @@ export const MenuGroup = withRef(function MenuGroup(
   ref: ForwardedRef<HTMLDivElement>,
 ): ReactElement {
   return (
-    <BaseMenu.Group {...rest} ref={ref} className={cx('nd-menu-group', className)}>
+    <BaseMenu.Group {...rest} ref={ref} className={cx('nd-part', className)}>
       <BaseMenu.GroupLabel className="nd-menu-label">{label}</BaseMenu.GroupLabel>
       {children}
     </BaseMenu.Group>
@@ -151,7 +145,7 @@ export const MenuRadioGroup = withRef(function MenuRadioGroup<Value extends stri
   ref: ForwardedRef<HTMLDivElement>,
 ): ReactElement {
   return (
-    <BaseMenu.Group className="nd-menu-group">
+    <BaseMenu.Group className="nd-part">
       <BaseMenu.GroupLabel className="nd-menu-label">{label}</BaseMenu.GroupLabel>
       <BaseMenu.RadioGroup
         {...rest}

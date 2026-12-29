@@ -24,7 +24,7 @@ import {
   Theme,
   Translation,
 } from '../src/index.ts';
-import { parts } from './parts.tsx';
+import { beside, parts } from './parts.tsx';
 import { expectNoFaults, setLook } from './setup.ts';
 
 describe.each([
@@ -33,9 +33,14 @@ describe.each([
   ['transit', 'light'],
   ['transit', 'dark'],
 ])('%s %s', (look, scheme) => {
-  test.each(Object.entries(parts))('%s has no accessibility fault', async (_, part) => {
+  test.each(Object.entries(parts))('%s has no accessibility fault', async (name, part) => {
     setLook(look, scheme);
-    await render(part);
+    await render(
+      <>
+        {part}
+        {beside[name]}
+      </>,
+    );
     await expectNoFaults();
   });
 });
@@ -114,7 +119,7 @@ describe('Button', () => {
 
   test('a grey button gets the color of the text while its popup is open, and keeps its fill', async () => {
     const screen = await render(
-      <IconButton label="More" tone="neutral" aria-expanded="false">
+      <IconButton label="More" tone="neutral" aria-haspopup="menu" aria-expanded="false">
         <CloseIcon />
       </IconButton>,
     );
@@ -123,7 +128,7 @@ describe('Button', () => {
     const grey = rest.color;
     expect(rest.backgroundColor).toBe('rgba(0, 0, 0, 0)');
     await screen.rerender(
-      <IconButton label="More" tone="neutral" aria-expanded="true">
+      <IconButton label="More" tone="neutral" aria-haspopup="menu" aria-expanded="true">
         <CloseIcon />
       </IconButton>,
     );
@@ -171,6 +176,15 @@ describe('Button', () => {
       (svg) => svg.getBoundingClientRect().width,
     );
     expect(sizes).toEqual([16, 16, 14]);
+  });
+
+  test('a button that shows a part of the page has no fill, because the part can stay open all day', async () => {
+    const screen = await render(
+      <IconButton label="Navigation" aria-expanded="true">
+        <CloseIcon />
+      </IconButton>,
+    );
+    expect(getComputedStyle(screen.getByRole('button').element()).backgroundColor).toBe('rgba(0, 0, 0, 0)');
   });
 
   test('a main button can only be red', async () => {
@@ -285,6 +299,34 @@ describe('Choices', () => {
     expect(check).toHaveBeenCalledExactlyOnceWith(true);
     expect(turn).toHaveBeenCalledExactlyOnceWith(false);
     await expect.element(screen.getByRole('switch', { name: 'Retry' })).not.toBeChecked();
+  });
+
+  test('a checkbox and a switch can have their text in a different place', async () => {
+    const check = vi.fn<(checked: boolean) => void>();
+    const screen = await render(
+      <>
+        <span id="row">Night builds</span>
+        <Switch aria-labelledby="row" onCheckedChange={check} />
+        <Checkbox aria-label="All runs" onCheckedChange={check} />
+      </>,
+    );
+    for (const control of [
+      screen.getByRole('switch', { name: 'Night builds' }),
+      screen.getByRole('checkbox', { name: 'All runs' }),
+    ]) {
+      check.mockClear();
+      const place = control.element().closest('label') ?? document.body;
+      // There is no empty text, so nothing is beside the control.
+      expect(place.children).toHaveLength(1);
+      const box = place.getBoundingClientRect();
+      const own = control.element().getBoundingClientRect();
+      expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(24);
+      expect(own.x + own.width / 2).toBeCloseTo(box.x + box.width / 2, 0);
+      // The edge around the control works too.
+      await userEvent.click(place, { position: { x: 1, y: 1 } });
+      expect(check).toHaveBeenCalledExactlyOnceWith(true);
+    }
+    await expectNoFaults();
   });
 
   test('a mixed checkbox stays mixed until the application changes it', async () => {

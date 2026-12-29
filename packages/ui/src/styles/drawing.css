@@ -1,0 +1,23 @@
+/* The guard of a drawing. Its shapes have no class, because a page can have very many of them. See `guard.css`. */
+@layer nodaic.guard {
+  svg:where([class^='nd-'], [class*=' nd-']) > :--shape {
+    all: revert;
+  }
+
+  /* A color of an attribute is data, for example the color of a sample. */
+  :where(svg:where([class^='nd-'], [class*=' nd-']):not([fill])) {
+    fill: initial;
+  }
+
+  :where(svg:where([class^='nd-'], [class*=' nd-']):not([stroke])) {
+    stroke: initial;
+  }
+
+  :where(svg:where([class^='nd-'], [class*=' nd-']) > :--shape:not([fill])) {
+    fill: revert;
+  }
+
+  :where(svg:where([class^='nd-'], [class*=' nd-']) > :--shape:not([stroke])) {
+    stroke: revert;
+  }
+}

@@ -233,7 +233,7 @@ export const GraphPicture = withRef(function GraphPicture<
   const links = linksOf(nodes, edges, groups);
   const marked = new Set<string>(selected);
   return (
-    <figure {...rest} ref={ref} className={cx('nd-graph-picture', className)}>
+    <figure {...rest} ref={ref} className={cx('nd-graph-picture nd-diagram', className)}>
       <Drawing
         label={label}
         nodes={nodes}

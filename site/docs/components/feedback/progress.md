@@ -21,6 +21,11 @@ Use `Meter`. Set `tone` when the amount gets near the limit.
 
 [Used storage](../../../examples/progress/meter.tsx)
 
+## Change the height
+
+`Meter` has `size`: `small` is 4 px, `medium` 6 px and `large` 8 px. Without it, the look sets the height. For a
+bar with more than one part, use the [Meters](../data/meters.md).
+
 ## Say what the bar is
 
 `label` is necessary. Set `valueText` when a percent is not the right unit. Show the same text beside the

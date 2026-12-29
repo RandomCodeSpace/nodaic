@@ -5,6 +5,7 @@ import '../src/looks/transit-fonts.css';
 import '../src/looks/transit.css';
 import axe from 'axe-core';
 import { expect } from 'vitest';
+import type { OpenReason } from '../src/index.ts';
 
 // The width of a text must be the same on each computer.
 await Promise.all(
@@ -33,4 +34,9 @@ export async function expectNoFaults(
 export function setLook(look: string, scheme: string): void {
   document.documentElement.dataset['ndLook'] = look;
   document.documentElement.dataset['ndScheme'] = scheme;
+}
+
+/** The second argument of `onOpenChange`. It has nothing else, for example nothing of Base UI. */
+export function because(reason: OpenReason): unknown {
+  return { reason, cancel: expect.any(Function) };
 }

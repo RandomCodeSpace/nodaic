@@ -1,0 +1,82 @@
+---
+title: Meters
+description: Small bars with more than one part, for states, shares, budgets and changes.
+order: 512
+---
+
+[Steps of a build](../../../examples/meters/segments.tsx)
+
+For one value, use a [Meter](../feedback/progress.md).
+
+| You want to show | Use |
+| --- | --- |
+| The state of each item of a short list | `SegmentMeter` |
+| The states of a group of items | `GroupMeter` |
+| How a whole divides into 2 to 5 parts | `ShareMeter` |
+| What is used, what will be used, and what was expected by now | `ForecastMeter` |
+| What was added and removed | `DiffMeter` |
+
+The height of a meter is fixed. The width of `GroupMeter`, `ShareMeter` and `ForecastMeter` comes from the place
+around it. `SegmentMeter` and `DiffMeter` are small and go in a line of text. When a value changes, the parts move to
+their new places. They do not move for a user who asks for less movement.
+
+## Name it, or say that it is decoration
+
+Give `label`. A screen reader says it, and then all the values. `valueText` replaces the English words of the values,
+for example in a different language.
+
+When words beside the meter say the same, set `decorative` instead. A meter without one of the two does not compile.
+
+Color alone does not show a state to all users. Write the numbers beside the meter when they matter.
+
+## Show the state of each item
+
+Give `states` in their fixed order, and the state of each item in `items`. A state with a `tone` has its color. A state
+without one has the data color of its place in the list.
+
+`SegmentMeter` shows one segment for each item, in the order of the items. With more than 12 items, it shows one
+segment for each state.
+
+## Show a group
+
+`GroupMeter` sorts the items by state. With more than 16 items, each state is one part, as wide as its number of items.
+
+[A few checks and many checks](../../../examples/meters/group.tsx)
+
+## Show shares
+
+Each part of `ShareMeter` is as wide as its share of the sum. The parts have the data colors in their order. With
+`tone`, they are shades of one color.
+
+[Space on a disk](../../../examples/meters/shares.tsx)
+
+## Show a budget
+
+`ForecastMeter` shows the used amount, the forecast behind it, and a mark at `expected`. A value above `max` draws as
+`max`.
+
+[A budget of a month](../../../examples/meters/forecast.tsx)
+
+## Show a change
+
+`DiffMeter` shows added in green and removed in red. A part that is not zero is at least 3 px wide.
+
+[Changed files](../../../examples/meters/diff.tsx)
+
+## Properties
+
+The meters also accept the attributes of a `span`.
+
+[SegmentMeterProps](../../../../packages/ui/src/components/meters.tsx#SegmentMeterProps)
+
+[GroupMeterProps](../../../../packages/ui/src/components/meters.tsx#GroupMeterProps)
+
+[MeterState](../../../../packages/ui/src/components/meters.tsx#MeterState)
+
+[ShareMeterProps](../../../../packages/ui/src/components/meters.tsx#ShareMeterProps)
+
+[SharePart](../../../../packages/ui/src/components/meters.tsx#SharePart)
+
+[ForecastMeterProps](../../../../packages/ui/src/components/meters.tsx#ForecastMeterProps)
+
+[DiffMeterProps](../../../../packages/ui/src/components/meters.tsx#DiffMeterProps)

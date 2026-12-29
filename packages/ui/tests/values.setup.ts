@@ -3,12 +3,16 @@
 import { globSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { TestProject } from 'vitest/node';
+import { compileCss } from '../../../scripts/build-css.ts';
+import { cssFiles } from '../scripts/css-parts.ts';
 import { properties, type Property } from './props.ts';
 
 declare module 'vitest' {
   interface ProvidedContext {
     /** The component, the property and its values. */
     values: Record<string, Record<string, (string | number)[]>>;
+    /** The files in `css`, and `styles.css`, as the build makes them */
+    css: Record<string, string>;
   }
 }
 
@@ -59,4 +63,8 @@ export default function setup(project: TestProject): void {
     if (closed.length > 0) values[name] = Object.fromEntries(closed);
   }
   project.provide('values', values);
+  project.provide('css', {
+    ...Object.fromEntries(cssFiles(compileCss)),
+    'styles.css': compileCss(join(folder, '../styles/index.css')),
+  });
 }

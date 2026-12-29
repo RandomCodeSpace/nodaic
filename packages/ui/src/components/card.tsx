@@ -20,7 +20,7 @@ export const Card = withRef(function Card(
   ref: ForwardedRef<HTMLDivElement>,
 ): ReactElement {
   return (
-    <div {...rest} ref={ref} className={cx('nd-card', className)}>
+    <div {...rest} ref={ref} className={cx('nd-card nd-flow', className)}>
       {title ? (
         <div className="nd-card-head">
           <h2 className="nd-card-heading">{title}</h2>

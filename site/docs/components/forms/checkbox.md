@@ -26,6 +26,11 @@ Set `mixed` when only some of the items below are selected. The next press selec
 The children are the label. Say what is true when the box is checked. For a group of checkboxes, put them
 in a [Fieldset](fieldset.md) with a `legend`.
 
+In a table, the row has the text already. Then use `aria-label`, or `aria-labelledby` with the `id` of the text. A checkbox
+without a name does not compile.
+
+[A checkbox in each row](../../../examples/checkbox/table.tsx)
+
 ## Properties
 
 The checkbox also accepts the attributes of an `input`.

@@ -80,3 +80,13 @@
     }
   }
 }
+
+/* A table can have very many cells, so they have no class. */
+@layer nodaic.guard {
+  .nd-table > table,
+  .nd-table > table > :is(caption, colgroup, thead, tbody, tfoot),
+  .nd-table > table > * > tr,
+  .nd-table > table > * > tr > :is(th, td) {
+    all: revert;
+  }
+}

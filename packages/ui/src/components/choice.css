@@ -13,6 +13,13 @@
     }
   }
 
+  /* Without a text, the part that a finger must hit is wider than the box. */
+  .nd-choice:not(:has(> .nd-choice-text)) {
+    inline-size: fit-content;
+    min-inline-size: 1.5rem;
+    justify-content: center;
+  }
+
   .nd-choice-text {
     min-inline-size: 0;
     padding-block-start: var(--nd-nudge);

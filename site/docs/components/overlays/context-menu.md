@@ -13,6 +13,11 @@ action a second place on the screen.
 
 Set `tabIndex={0}` on the area. Then the menu key, or `Shift` and `F10`, opens the menu.
 
+## Close it from your code
+
+Set `open` to `false`. Only a press of the user opens the menu, because the press gives it its place. See
+[Open and close](open-and-close.md).
+
 ## Properties
 
 The ref gives the area. The other attributes go to the list.

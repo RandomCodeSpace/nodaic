@@ -1,8 +1,18 @@
 import { useState, type ReactElement } from 'react';
-import { describe, expect, test, vi } from 'vitest';
+import { describe, expect, onTestFinished, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
-import { Button, CloseIcon, Row, RowGroup, RowList, Tooltip, type RowProps } from '../src/index.ts';
+import {
+  Button,
+  CloseIcon,
+  Menu,
+  MenuItem,
+  Row,
+  RowGroup,
+  RowList,
+  Tooltip,
+  type RowProps,
+} from '../src/index.ts';
 import { expectNoFaults } from './setup.ts';
 
 const nothing = (): void => undefined;
@@ -108,7 +118,7 @@ function Folder({ onOpen }: { onOpen: () => void }): ReactElement {
   const [open, setOpen] = useState(false);
   return (
     <RowList label="Files">
-      <Row expanded={open} onExpandedChange={setOpen} onClick={onOpen}>
+      <Row expanded={open} onExpandedChange={setOpen} onClick={onOpen} foldLabel="The files in src">
         src
       </Row>
       {open ? (
@@ -123,22 +133,36 @@ function Folder({ onOpen }: { onOpen: () => void }): ReactElement {
 
 test.each(['ltr', 'rtl'])('the arrow keys open, close and go up in a tree, %s', async (direction) => {
   document.documentElement.dir = direction;
+  onTestFinished(() => document.documentElement.removeAttribute('dir'));
   const [forward, backward] =
     direction === 'rtl' ? ['{ArrowLeft}', '{ArrowRight}'] : ['{ArrowRight}', '{ArrowLeft}'];
   const press = vi.fn<() => void>();
   await render(<Folder onOpen={press} />);
+  const arrow = row('The files in src');
   await userEvent.tab();
+  await expect.element(row('src')).toHaveFocus();
   await userEvent.keyboard(forward);
-  await expect.element(row('src')).toHaveAttribute('aria-expanded', 'true');
+  await expect.element(arrow).toHaveAttribute('aria-expanded', 'true');
   await expect.element(row('src')).toHaveFocus();
   await userEvent.keyboard('{ArrowDown}');
   await expect.element(row('main.go')).toHaveFocus();
   await userEvent.keyboard(backward);
   await expect.element(row('src')).toHaveFocus();
   await userEvent.keyboard(backward);
-  await expect.element(row('src')).toHaveAttribute('aria-expanded', 'false');
+  await expect.element(arrow).toHaveAttribute('aria-expanded', 'false');
   expect(press).not.toHaveBeenCalled();
-  document.documentElement.removeAttribute('dir');
+});
+
+test('the arrow is a button of its own if the press opens something else', async () => {
+  const press = vi.fn<() => void>();
+  await render(<Folder onOpen={press} />);
+  await row('The files in src').click();
+  await expect.element(row('main.go')).toBeVisible();
+  expect(press).not.toHaveBeenCalled();
+  await row('src').click();
+  expect(press).toHaveBeenCalledOnce();
+  await expect.element(row('main.go')).toBeVisible();
+  await expect.element(row('src')).not.toHaveAttribute('aria-expanded');
 });
 
 describe('the actions of a row', () => {
@@ -168,6 +192,36 @@ describe('the actions of a row', () => {
     await expectNoFaults();
   });
 
+  test('an action that is off can say why, and one that runs keeps its place', async () => {
+    const remove = vi.fn<() => void>();
+    await render(
+      <RowList label="Files">
+        <Row
+          onClick={nothing}
+          actions={[
+            { label: 'Copy', icon: <CloseIcon />, onClick: nothing, busy: true },
+            {
+              label: 'Remove',
+              icon: <CloseIcon />,
+              onClick: remove,
+              disabled: true,
+              reason: 'Only an owner can',
+            },
+          ]}
+        >
+          a
+        </Row>
+      </RowList>,
+    );
+    await userEvent.tab();
+    await userEvent.keyboard('{ArrowRight}');
+    await expect.element(row('Copy')).toHaveAttribute('aria-busy', 'true');
+    await userEvent.keyboard('{ArrowRight}{Enter}');
+    await expect.element(row('Remove')).toHaveFocus();
+    await expect.element(page.getByRole('tooltip')).toHaveTextContent('Only an owner can');
+    expect(remove).not.toHaveBeenCalled();
+  });
+
   test('take the place of the fact at the end, and nothing moves', async () => {
     const screen = await render(
       <div className="test-room">
@@ -178,22 +232,153 @@ describe('the actions of a row', () => {
         </RowList>
       </div>,
     );
-    const find = (name: string): Element => {
+    const part = (name: string): Element => {
       const element = screen.container.querySelector(name);
       if (!element) throw new Error(name);
       return element;
     };
-    const before = [box(find('.nd-row')), box(find('.nd-row-title')), box(find('.nd-row-end'))];
-    await userEvent.hover(find('.nd-row-main'));
-    await expect.poll(() => getComputedStyle(find('.nd-row-actions')).opacity).toBe('1');
-    expect(getComputedStyle(find('.nd-row-end')).opacity).toBe('0');
-    expect([box(find('.nd-row')), box(find('.nd-row-title')), box(find('.nd-row-end'))]).toEqual(before);
+    const before = [box(part('.nd-row')), box(part('.nd-row-title')), box(part('.nd-row-end'))];
+    await userEvent.hover(part('.nd-row-main'));
+    await expect.poll(() => getComputedStyle(part('.nd-row-actions')).opacity).toBe('1');
+    expect(getComputedStyle(part('.nd-row-end')).opacity).toBe('0');
+    expect([box(part('.nd-row')), box(part('.nd-row-title')), box(part('.nd-row-end'))]).toEqual(before);
     const [tools, end] = [
-      find('.nd-row-actions').getBoundingClientRect(),
-      find('.nd-row-end').getBoundingClientRect(),
+      part('.nd-row-actions').getBoundingClientRect(),
+      part('.nd-row-end').getBoundingClientRect(),
     ];
     expect(tools.left).toBeGreaterThanOrEqual(end.left - 1);
   });
+});
+
+function find(name: string): DOMRect {
+  const element = document.querySelector(name);
+  if (!element) throw new Error(name);
+  return element.getBoundingClientRect();
+}
+
+function middle({ top, height }: DOMRect): number {
+  return top + height / 2;
+}
+
+describe('the two lines of a row', () => {
+  test('each line has its own fact at the end, and a small mark is at the first line', async () => {
+    await render(
+      <Row onClick={nothing} mark={<CloseIcon />} detail="Changed by Ada" end="14:02" detailEnd="Draft">
+        plan.md
+      </Row>,
+    );
+    const [first, second] = [middle(find('.nd-row-title')), middle(find('.nd-row-detail'))];
+    expect(second).toBeGreaterThan(first + 12);
+    expect(Math.abs(middle(find('.nd-row-mark')) - first)).toBeLessThan(2);
+    const [time, state] = document.querySelectorAll('.nd-row-end');
+    if (!time || !state) throw new Error('No facts');
+    expect(Math.abs(middle(time.getBoundingClientRect()) - first)).toBeLessThan(2);
+    expect(Math.abs(middle(state.getBoundingClientRect()) - second)).toBeLessThan(2);
+    expect(time.getBoundingClientRect().right).toBeCloseTo(state.getBoundingClientRect().right, 0);
+    await expect.element(row('plan.md 14:02 Changed by Ada Draft')).toBeVisible();
+  });
+
+  test('the title has the same weight with and without a second line', async () => {
+    const screen = await render(<Row onClick={nothing}>plan.md</Row>);
+    const weight = (): string => {
+      const title = screen.container.querySelector('.nd-row-title');
+      return title ? getComputedStyle(title).fontWeight : '';
+    };
+    const before = weight();
+    await screen.rerender(
+      <Row onClick={nothing} detail="Today">
+        plan.md
+      </Row>,
+    );
+    expect(weight()).toBe(before);
+  });
+
+  test('a small button in the second line shows more, and Right goes to it', async () => {
+    const press = vi.fn<() => void>();
+    await render(
+      <RowList label="Runs">
+        <Row
+          onClick={press}
+          detail="Ada, Grace, Alan"
+          more={{ text: '+3', label: '+3 people', hint: 'Edsger, Barbara, Donald' }}
+        >
+          Review
+        </Row>
+      </RowList>,
+    );
+    const more = row('+3 people');
+    const [place, button] = [find('.nd-row-more-place'), more.element().getBoundingClientRect()];
+    expect(Math.abs(place.left + place.width / 2 - button.left - button.width / 2)).toBeLessThan(1.5);
+    expect(Math.abs(place.top + place.height / 2 - button.top - button.height / 2)).toBeLessThan(2);
+    await userEvent.tab();
+    await userEvent.keyboard('{ArrowRight}');
+    await expect.element(more).toHaveFocus();
+    await more.click();
+    await expect.element(page.getByRole('tooltip')).toHaveTextContent('Edsger, Barbara, Donald');
+    expect(press).not.toHaveBeenCalled();
+  });
+
+  test('nothing is drawn for `cond && <X />`', async () => {
+    const no = false as boolean;
+    const screen = await render(
+      <Row
+        onClick={nothing}
+        mark={no && 'x'}
+        detail={null}
+        end={no && 'x'}
+        detailEnd={undefined}
+        below={null}
+      >
+        plan.md
+      </Row>,
+    );
+    expect(screen.container.querySelectorAll('.nd-row-main > *')).toHaveLength(1);
+    expect(screen.container.querySelector('.nd-row')?.hasAttribute('data-two')).toBe(false);
+  });
+});
+
+test('a row that opens a menu shows its state', async () => {
+  await render(
+    <Menu trigger={<Row onClick={nothing}>Account</Row>}>
+      <MenuItem>Sign out</MenuItem>
+    </Menu>,
+  );
+  await row('Account').click();
+  await expect.element(page.getByRole('menuitem', { name: 'Sign out' })).toBeVisible();
+  await expect.poll(() => document.querySelector('.nd-row-main')?.getAttribute('aria-expanded')).toBe('true');
+});
+
+test('a button in the field of a name can find one, and the field stays open', async () => {
+  const done = vi.fn<(value: string | null) => void>();
+  const answers: ((name: string | null) => void)[] = [];
+  await render(
+    <Row
+      onClick={nothing}
+      rename={{
+        label: 'Name',
+        value: 'plan.md',
+        open: true,
+        onOpen: nothing,
+        onDone: done,
+        suggest: {
+          label: 'Find a name',
+          icon: <CloseIcon />,
+          run: () => new Promise((resolve) => answers.push(resolve)),
+        },
+      }}
+    >
+      plan.md
+    </Row>,
+  );
+  await row('Find a name').click();
+  await expect.element(row('Find a name')).toHaveAttribute('aria-busy', 'true');
+  expect(done).not.toHaveBeenCalled();
+  answers[0]?.('goals.md');
+  const field = page.getByRole('textbox', { name: 'Name' });
+  await expect.element(field).toHaveValue('goals.md');
+  await expect.element(field).toHaveFocus();
+  await userEvent.keyboard('{Enter}');
+  expect(done).toHaveBeenCalledExactlyOnceWith('goals.md');
 });
 
 describe('Row', () => {
