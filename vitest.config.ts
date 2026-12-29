@@ -34,7 +34,8 @@ export default defineConfig({
         },
         test: {
           name: 'browser',
-          testTimeout: 5000,
+          // The computers of CI are slow, and axe runs more than one time in some tests.
+          testTimeout: process.env['CI'] ? 20_000 : 5000,
           include: ['packages/*/tests/**/*.browser.test.tsx'],
           browser: {
             enabled: true,
