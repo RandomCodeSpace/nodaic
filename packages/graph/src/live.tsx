@@ -440,11 +440,20 @@ function LiveGraph(props: LiveProps): ReactElement {
   const drawing = useRef(0);
   const ready = useCallback(() => {
     if (drawing.current !== 0) return;
-    drawing.current = requestAnimationFrame(() => {
+    let frames = 0;
+    const show = (): void => {
+      const { x, y } = flow.getViewport();
+      // React Flow does not take a view before its own start. The graph must not show without its first view.
+      if (Math.abs(x - engine.view.x) + Math.abs(y - engine.view.y) > 1 && frames++ < 10) {
+        go(engine.view, false);
+        drawing.current = requestAnimationFrame(show);
+        return;
+      }
       box.current?.setAttribute('data-ready', '');
       onReady();
-    });
-  }, [onReady]);
+    };
+    drawing.current = requestAnimationFrame(show);
+  }, [engine, flow, go, onReady]);
   useEffect(() => {
     if (nodes.length === 0) ready();
   }, [nodes.length, ready]);
