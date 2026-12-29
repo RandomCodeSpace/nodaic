@@ -1,0 +1,71 @@
+@layer nodaic.parts {
+  .nd-avatar {
+    --nd-avatar: 2rem;
+    display: inline-grid;
+    flex: none;
+    place-items: center;
+    inline-size: var(--nd-avatar);
+    block-size: var(--nd-avatar);
+    padding-block-start: var(--nd-nudge);
+    border: 1px solid transparent;
+    border-radius: 50%;
+    background: var(--nd-neutral-tag);
+    color: var(--nd-on-neutral-tag);
+    font-size: calc(var(--nd-avatar) * 0.4);
+    font-weight: var(--nd-weight-strong);
+    line-height: 1;
+    overflow: hidden;
+    user-select: none;
+
+    &[data-size='s'] {
+      --nd-avatar: 1.5rem;
+    }
+
+    &[data-size='l'] {
+      --nd-avatar: 3rem;
+    }
+
+    & > img {
+      grid-area: 1 / 1;
+      inline-size: 100%;
+      block-size: 100%;
+      object-fit: cover;
+    }
+
+    &:has(> img) {
+      padding: 0;
+      border: 0;
+    }
+
+    @media (forced-colors: active) {
+      border-color: CanvasText;
+    }
+  }
+
+  .nd-avatar-group {
+    display: flex;
+    flex-wrap: wrap;
+    row-gap: 0.25rem;
+    padding: 0.125rem;
+
+    & > .nd-avatar {
+      box-shadow: 0 0 0 0.125rem var(--nd-canvas);
+    }
+
+    & > .nd-avatar:not(:first-child) {
+      margin-inline-start: -0.375rem;
+    }
+
+    &[data-size='s'] > .nd-avatar {
+      --nd-avatar: 1.5rem;
+    }
+
+    &[data-size='m'] > .nd-avatar {
+      --nd-avatar: 2rem;
+    }
+
+    &[data-size='l'] > .nd-avatar {
+      --nd-avatar: 3rem;
+    }
+  }
+}

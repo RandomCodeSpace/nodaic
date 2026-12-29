@@ -1,0 +1,37 @@
+import type { ComponentProps, ForwardedRef, ReactElement } from 'react';
+import { cx } from './cx.ts';
+import { ExternalIcon } from './icons.tsx';
+import { withRef } from './with-ref.ts';
+
+export interface LinkProps extends ComponentProps<'a'> {
+  href: string;
+  /** The page is on another site. The link gets a mark. */
+  external?: boolean;
+  /** What a screen reader says for the mark. */
+  externalLabel?: string;
+}
+
+export const Link = withRef(function Link(
+  { external = false, externalLabel, className, children, ...rest }: LinkProps,
+  ref: ForwardedRef<HTMLAnchorElement>,
+): ReactElement {
+  return (
+    <a
+      rel={external ? 'noopener noreferrer' : undefined}
+      {...rest}
+      ref={ref}
+      className={cx('nd-link', className)}
+    >
+      {children}
+      {external ? (
+        <>
+          <ExternalIcon />
+          <span className="nd-hidden">
+            {' '}
+            {externalLabel ?? (rest.target === '_blank' ? '(opens in a new tab)' : '(other site)')}
+          </span>
+        </>
+      ) : null}
+    </a>
+  );
+});

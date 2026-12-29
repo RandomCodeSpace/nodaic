@@ -1,0 +1,13 @@
+@layer nodaic.parts {
+  .nd-highlight > mark {
+    border-radius: 0.125rem;
+    background: var(--nd-mark);
+    color: var(--nd-on-mark);
+
+    @media (forced-colors: active) {
+      background: Highlight;
+      color: HighlightText;
+      forced-color-adjust: none;
+    }
+  }
+}

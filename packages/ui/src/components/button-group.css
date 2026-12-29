@@ -1,0 +1,30 @@
+@layer nodaic.parts {
+  .nd-button-group {
+    display: inline-flex;
+    gap: var(--nd-rule);
+    max-inline-size: 100%;
+
+    /* The text of a button wraps before the group gets wider than its line. */
+    & > .nd-button {
+      flex: 0 1 auto;
+      min-inline-size: 0;
+      border-radius: 0;
+      white-space: normal;
+    }
+
+    & > .nd-button:first-child {
+      border-start-start-radius: var(--nd-radius-m);
+      border-end-start-radius: var(--nd-radius-m);
+    }
+
+    & > .nd-button:last-child {
+      border-start-end-radius: var(--nd-radius-m);
+      border-end-end-radius: var(--nd-radius-m);
+    }
+
+    & > .nd-button:focus-visible {
+      position: relative;
+      z-index: 1;
+    }
+  }
+}

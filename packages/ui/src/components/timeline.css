@@ -1,0 +1,83 @@
+@layer nodaic.parts {
+  .nd-timeline {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .nd-timeline-item {
+    --nd-stop-column: max(1rem, var(--nd-stop));
+    position: relative;
+    min-inline-size: 0;
+    padding-block-end: 1rem;
+    padding-inline-start: calc(var(--nd-stop-column) + 0.75rem);
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+
+    &:last-child {
+      padding-block-end: 0;
+    }
+
+    /* A border, not a background: it stays visible with forced colors. */
+    &:not(:last-child)::before {
+      content: '';
+      position: absolute;
+      inset-block: 0.75em -0.75em;
+      inset-inline-start: calc((var(--nd-stop-column) - var(--nd-path)) / 2);
+      border-inline-start: var(--nd-path) solid var(--nd-path-color);
+    }
+  }
+
+  /* The middle of the stop is in the middle of the first line. */
+  .nd-timeline-stop {
+    position: absolute;
+    inset-block-start: calc(0.75em - var(--nd-stop) / 2);
+    inset-inline-start: calc((var(--nd-stop-column) - var(--nd-stop)) / 2);
+    inline-size: var(--nd-stop);
+    block-size: var(--nd-stop);
+    border: var(--nd-stop-ring) solid var(--nd-stop-color);
+    border-radius: 50%;
+    background: var(--nd-canvas);
+
+    &[data-tone] {
+      border-color: var(--nd-tone);
+    }
+
+    /* A fault is a full stop, so it does not need the color. */
+    &[data-tone='danger'] {
+      background: var(--nd-tone);
+    }
+
+    @media (forced-colors: active) {
+      &,
+      &[data-tone] {
+        border-color: CanvasText;
+      }
+
+      &[data-tone='danger'] {
+        background: CanvasText;
+        forced-color-adjust: none;
+      }
+    }
+  }
+
+  .nd-timeline-title {
+    padding-block-start: var(--nd-nudge);
+    font-weight: var(--nd-weight-strong);
+  }
+
+  .nd-timeline-time {
+    color: var(--nd-dim);
+    font-size: var(--nd-text-xs);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .nd-timeline-text {
+    margin-block-start: 0.25rem;
+    font-size: var(--nd-text-s);
+
+    & > p {
+      margin: 0;
+    }
+  }
+}

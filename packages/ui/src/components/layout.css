@@ -1,0 +1,96 @@
+@layer nodaic.parts {
+  .nd-stack {
+    display: flex;
+    flex-direction: column;
+
+    &[data-direction='row'] {
+      flex-direction: row;
+      align-items: center;
+    }
+
+    &[data-align='start'] {
+      align-items: flex-start;
+    }
+
+    &[data-align='center'] {
+      align-items: center;
+    }
+
+    &[data-align='end'] {
+      align-items: flex-end;
+    }
+
+    &[data-align='stretch'] {
+      align-items: stretch;
+    }
+
+    &[data-align='baseline'] {
+      align-items: baseline;
+    }
+
+    &[data-justify='center'] {
+      justify-content: center;
+    }
+
+    &[data-justify='end'] {
+      justify-content: flex-end;
+    }
+
+    &[data-justify='between'] {
+      justify-content: space-between;
+    }
+
+    &[data-wrap] {
+      flex-wrap: wrap;
+    }
+  }
+
+  .nd-grid {
+    --nd-column: 12rem;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(var(--nd-column), 100%), 1fr));
+
+    &[data-min='xs'] {
+      --nd-column: 8rem;
+    }
+
+    &[data-min='m'] {
+      --nd-column: 16rem;
+    }
+
+    &[data-min='l'] {
+      --nd-column: 22rem;
+    }
+  }
+
+  /* A long word must not make a column wider than the others. */
+  :where(.nd-grid > *) {
+    min-inline-size: 0;
+  }
+
+  :is(.nd-stack, .nd-grid) {
+    &[data-gap='none'] {
+      gap: 0;
+    }
+
+    &[data-gap='xs'] {
+      gap: 0.25rem;
+    }
+
+    &[data-gap='s'] {
+      gap: 0.5rem;
+    }
+
+    &[data-gap='m'] {
+      gap: 0.75rem;
+    }
+
+    &[data-gap='l'] {
+      gap: 1.25rem;
+    }
+
+    &[data-gap='xl'] {
+      gap: 2rem;
+    }
+  }
+}

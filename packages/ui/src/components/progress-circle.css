@@ -1,0 +1,86 @@
+@layer nodaic.parts {
+  .nd-progress-circle {
+    display: inline-grid;
+    flex: none;
+    place-items: center;
+    inline-size: 3rem;
+    block-size: 3rem;
+
+    &[data-size='s'] {
+      inline-size: 1.5rem;
+      block-size: 1.5rem;
+
+      & .nd-progress-circle-text {
+        display: none;
+      }
+    }
+
+    &[data-size='l'] {
+      inline-size: 5rem;
+      block-size: 5rem;
+
+      & .nd-progress-circle-text {
+        font-size: var(--nd-text-xl);
+      }
+    }
+
+    & > * {
+      grid-area: 1 / 1;
+    }
+
+    & > svg {
+      inline-size: 100%;
+      block-size: 100%;
+      fill: none;
+      stroke-width: var(--nd-circle-line);
+    }
+
+    & circle {
+      stroke: var(--nd-track);
+    }
+
+    & circle + circle {
+      stroke: var(--nd-tone);
+      stroke-linecap: var(--nd-circle-cap);
+      transition: stroke-dasharray 240ms var(--nd-ease);
+    }
+
+    &[data-endless] > svg {
+      animation: nd-circle-turn 900ms linear infinite;
+    }
+
+    @media (forced-colors: active) {
+      & circle {
+        stroke: GrayText;
+      }
+
+      & circle + circle {
+        stroke: Highlight;
+      }
+    }
+  }
+
+  .nd-progress-circle-text {
+    padding-block-start: var(--nd-nudge);
+    font-size: var(--nd-text-xs);
+    font-variant-numeric: tabular-nums;
+    font-weight: var(--nd-weight-strong);
+    line-height: 1;
+  }
+
+  @keyframes nd-circle-turn {
+    to {
+      rotate: 1turn;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .nd-progress-circle circle + circle {
+      transition: none;
+    }
+
+    .nd-progress-circle[data-endless] > svg {
+      animation-duration: 4s;
+    }
+  }
+}

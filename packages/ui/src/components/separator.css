@@ -1,0 +1,46 @@
+@layer nodaic.parts {
+  .nd-separator {
+    display: flex;
+    flex: none;
+    align-items: center;
+    align-self: stretch;
+    margin: 0;
+    border: 0;
+    color: var(--nd-dim);
+    font-size: var(--nd-text-s);
+    text-align: center;
+
+    /* A border stays visible with forced colors. */
+    &::before,
+    &::after {
+      content: '';
+      flex: 1;
+      min-inline-size: 1rem;
+      border-block-start: var(--nd-rule) solid var(--nd-line);
+    }
+
+    & > span {
+      padding: var(--nd-nudge) 0.75rem 0;
+    }
+
+    &:is(hr)::after {
+      display: none;
+    }
+
+    &[data-orientation='vertical'] {
+      flex-direction: column;
+
+      &::before,
+      &::after {
+        min-inline-size: 0;
+        min-block-size: 1rem;
+        border-block-start: 0;
+        border-inline-start: var(--nd-rule) solid var(--nd-line);
+      }
+
+      & > span {
+        padding-inline: 0;
+      }
+    }
+  }
+}

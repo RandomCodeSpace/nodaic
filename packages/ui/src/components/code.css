@@ -1,0 +1,12 @@
+@layer nodaic.parts {
+  .nd-code {
+    padding: 0.125em 0.3125em;
+    border-radius: var(--nd-radius-xs);
+    background: var(--nd-fill);
+    font-family: var(--nd-font-mono);
+    font-size: 0.875em;
+    overflow-wrap: anywhere;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+  }
+}

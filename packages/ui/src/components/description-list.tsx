@@ -1,0 +1,32 @@
+import type { ComponentProps, ForwardedRef, ReactElement, ReactNode } from 'react';
+import { cx } from './cx.ts';
+import { withRef } from './with-ref.ts';
+
+export interface Description {
+  key: string;
+  label: ReactNode;
+  value: ReactNode;
+}
+
+export interface DescriptionListProps extends Omit<ComponentProps<'dl'>, 'children'> {
+  items: readonly Description[];
+  /** `horizontal` puts the value beside the name, if there is room. */
+  orientation?: 'horizontal' | 'vertical';
+}
+
+/** Names and their values, for example the details of one record. */
+export const DescriptionList = withRef(function DescriptionList(
+  { items, orientation = 'horizontal', className, ...rest }: DescriptionListProps,
+  ref: ForwardedRef<HTMLDListElement>,
+): ReactElement {
+  return (
+    <dl {...rest} ref={ref} className={cx('nd-description-list', className)} data-orientation={orientation}>
+      {items.map((item) => (
+        <div key={item.key}>
+          <dt>{item.label}</dt>
+          <dd>{item.value}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+});

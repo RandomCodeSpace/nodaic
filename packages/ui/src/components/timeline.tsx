@@ -1,0 +1,38 @@
+import type { ComponentProps, ForwardedRef, ReactElement, ReactNode } from 'react';
+import { cx } from './cx.ts';
+import type { Tone } from './tone.ts';
+import { withRef } from './with-ref.ts';
+
+/** Events in their order, on a line. Put `TimelineItem` in it. */
+export const Timeline = withRef(function Timeline(
+  { className, ...rest }: ComponentProps<'ol'>,
+  ref: ForwardedRef<HTMLOListElement>,
+): ReactElement {
+  return <ol {...rest} ref={ref} className={cx('nd-timeline', className)} />;
+});
+
+export interface TimelineItemProps extends Omit<ComponentProps<'li'>, 'title'> {
+  title: ReactNode;
+  /** When it was, for example a `time` element. */
+  time?: ReactNode;
+  /** The color of the stop. Say the state in the text too. */
+  tone?: Tone;
+}
+
+export const TimelineItem = withRef(function TimelineItem(
+  { title, time, tone = 'neutral', className, children, ...rest }: TimelineItemProps,
+  ref: ForwardedRef<HTMLLIElement>,
+): ReactElement {
+  return (
+    <li {...rest} ref={ref} className={cx('nd-timeline-item', className)}>
+      <span
+        className="nd-timeline-stop"
+        data-tone={tone === 'neutral' ? undefined : tone}
+        aria-hidden="true"
+      />
+      <div className="nd-timeline-title">{title}</div>
+      {time === undefined ? null : <div className="nd-timeline-time">{time}</div>}
+      {children === undefined ? null : <div className="nd-timeline-text">{children}</div>}
+    </li>
+  );
+});

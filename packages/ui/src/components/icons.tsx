@@ -3,6 +3,8 @@ import type { ComponentProps, ReactElement } from 'react';
 export type IconProps = Omit<ComponentProps<'svg'>, 'children'>;
 
 /** An icon is decoration. The control that holds it must have a text or an `aria-label`. */
+// The next line lets a bundler remove an icon that nobody uses.
+/* @__NO_SIDE_EFFECTS__ */
 function icon(name: string, d: string): (props: IconProps) => ReactElement {
   function Icon({ className, ...rest }: IconProps): ReactElement {
     return (
@@ -25,11 +27,14 @@ function icon(name: string, d: string): (props: IconProps) => ReactElement {
 
 export const ArrowLeftIcon = icon('ArrowLeftIcon', 'M13 8H3M7 4L3 8l4 4');
 export const ArrowRightIcon = icon('ArrowRightIcon', 'M3 8h10M9 4l4 4-4 4');
+export const ArrowDownIcon = icon('ArrowDownIcon', 'M8 3v10M4 9l4 4 4-4');
+export const ArrowUpIcon = icon('ArrowUpIcon', 'M8 13V3M4 7l4-4 4 4');
 export const CheckIcon = icon('CheckIcon', 'M3.2 8.4l3.2 3.2 6.4-7.2');
 export const ChevronDownIcon = icon('ChevronDownIcon', 'M4 6l4 4 4-4');
 export const ChevronRightIcon = icon('ChevronRightIcon', 'M6 4l4 4-4 4');
 export const CloseIcon = icon('CloseIcon', 'M4 4l8 8M12 4l-8 8');
 export const CopyIcon = icon('CopyIcon', 'M6 6h7v7H6zM10 3.5V3H3v7h.5');
+export const ExternalIcon = icon('ExternalIcon', 'M6 4H3v9h9v-3M9 3h4v4M13 3L7.5 8.5');
 export const MenuIcon = icon('MenuIcon', 'M2.5 4.5h11M2.5 8h11M2.5 11.5h11');
 export const MoonIcon = icon('MoonIcon', 'M13 9.6A5.5 5.5 0 0 1 6.4 3a5.5 5.5 0 1 0 6.6 6.6z');
 export const MinusIcon = icon('MinusIcon', 'M3.5 8h9');

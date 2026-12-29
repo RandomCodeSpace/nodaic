@@ -62,6 +62,8 @@
     --nd-box: light-dark(#ffffff, #101315);
     --nd-highlight: light-dark(#e4eff8, #21394c);
     --nd-row-selected: light-dark(#e4eff8, #1b3040);
+    --nd-mark: light-dark(#ffd34d, #f7b500);
+    --nd-on-mark: light-dark(#15181a, #0b0d0e);
 
     /* Tones */
     --nd-neutral: light-dark(#7d8588, #8b9396);
@@ -143,5 +145,10 @@
     --nd-stop-color: var(--nd-ink);
     --nd-stop-current: var(--nd-ink);
     --nd-stop-fill: #f7b500;
+
+    /* The line of a separator and the ring of a progress circle */
+    --nd-rule: 2px;
+    --nd-circle-line: 5;
+    --nd-circle-cap: butt;
   }
 }

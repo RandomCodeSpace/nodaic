@@ -1,0 +1,226 @@
+import { hydrateRoot } from 'react-dom/client';
+import { renderToString } from 'react-dom/server';
+import { describe, expect, test, vi } from 'vitest';
+import { page } from 'vitest/browser';
+import { render } from 'vitest-browser-react';
+import {
+  Avatar,
+  AvatarGroup,
+  Banner,
+  Button,
+  ButtonGroup,
+  Code,
+  Count,
+  DescriptionList,
+  Grid,
+  Heading,
+  Highlight,
+  Link,
+  List,
+  ListItem,
+  ProgressCircle,
+  Prose,
+  Stack,
+  Stat,
+  Text,
+  ToggleButton,
+} from '../src/index.ts';
+import { setLook } from './setup.ts';
+
+describe('Avatar', () => {
+  test('shows the initials if the image fails', async () => {
+    const screen = await render(<Avatar name="Ada King Lovelace" src="/no-such-image.png" />);
+    const avatar = screen.getByRole('img', { name: 'Ada King Lovelace' });
+    await expect.element(avatar).toHaveTextContent('AL');
+    expect(avatar.element().querySelector('img')).toBeNull();
+  });
+
+  test('shows the initials if the image of server HTML failed before the page started', async () => {
+    const avatar = <Avatar name="Ada Lovelace" src="/no-such-image.png" />;
+    const host = document.body.appendChild(document.createElement('div'));
+    host.append(...new DOMParser().parseFromString(renderToString(avatar), 'text/html').body.children);
+    const image = host.querySelector('img');
+    if (!image) throw new Error('No image');
+    await expect.poll(() => image.complete).toBe(true);
+    const root = hydrateRoot(host, avatar);
+    await expect.poll(() => host.textContent).toBe('AL');
+    root.unmount();
+    host.remove();
+  });
+
+  test('keeps an image that loads, and tries a new address', async () => {
+    const source = 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg"/>';
+    const screen = await render(<Avatar name="Ada" src="/no-such-image.png" />);
+    const avatar = screen.getByRole('img', { name: 'Ada' });
+    await expect.element(avatar).toHaveTextContent('A');
+    await screen.rerender(<Avatar name="Ada" src={source} />);
+    await expect.poll(() => avatar.element().querySelector('img')?.complete).toBe(true);
+    await expect.element(avatar).toHaveTextContent('');
+  });
+
+  test('a group shows how many it leaves out', async () => {
+    const screen = await render(
+      <AvatarGroup label="Members" max={2}>
+        <Avatar name="Ada" />
+        <Avatar name="Alan" />
+        <Avatar name="Grace" />
+        <Avatar name="Edsger" />
+      </AvatarGroup>,
+    );
+    await expect.element(screen.getByRole('img', { name: '2 more' })).toHaveTextContent('+2');
+    expect(screen.getByRole('img').all()).toHaveLength(3);
+  });
+});
+
+describe('Count', () => {
+  test('cuts a high number and hides a zero', async () => {
+    const screen = await render(<Count count={120} label="120 new" />);
+    await expect.element(screen.getByText('99+')).toBeVisible();
+    await screen.rerender(<Count count={0} label="0 new" />);
+    await expect.element(screen.getByText('0 new')).not.toBeInTheDocument();
+  });
+});
+
+describe('Banner', () => {
+  test('closes and says so', async () => {
+    const change = vi.fn<(open: boolean) => void>();
+    const screen = await render(
+      <Banner title="Maintenance" onOpenChange={change}>
+        Sunday
+      </Banner>,
+    );
+    await screen.getByRole('button', { name: 'Close' }).click();
+    expect(change).toHaveBeenCalledExactlyOnceWith(false);
+    await expect.element(screen.getByRole('region', { name: 'Maintenance' })).not.toBeInTheDocument();
+  });
+
+  test('stays open while the application says so', async () => {
+    const screen = await render(<Banner open>Sunday</Banner>);
+    await screen.getByRole('button', { name: 'Close' }).click();
+    await expect.element(screen.getByText('Sunday')).toBeVisible();
+  });
+});
+
+describe('ToggleButton', () => {
+  test('changes its state with each press', async () => {
+    const change = vi.fn<(pressed: boolean) => void>();
+    const screen = await render(<ToggleButton onPressedChange={change}>Bold</ToggleButton>);
+    const button = screen.getByRole('button', { name: 'Bold' });
+    await expect.element(button).toHaveAttribute('aria-pressed', 'false');
+    await button.click();
+    await expect.element(button).toHaveAttribute('aria-pressed', 'true');
+    await button.click();
+    expect(change.mock.calls).toEqual([[true], [false]]);
+  });
+
+  test('shows the state of the application', async () => {
+    const screen = await render(<ToggleButton pressed={false}>Bold</ToggleButton>);
+    const button = screen.getByRole('button', { name: 'Bold' });
+    await button.click();
+    await expect.element(button).toHaveAttribute('aria-pressed', 'false');
+  });
+});
+
+describe('Highlight', () => {
+  test('marks each word of the search, also with signs', async () => {
+    const screen = await render(<Highlight query=" (ada) LOVE ">Ada (ada) Lovelace</Highlight>);
+    const marks = screen.container.querySelectorAll('mark');
+    expect([...marks].map((mark) => mark.textContent)).toEqual(['(ada)', 'Love']);
+    expect(screen.container.textContent).toBe('Ada (ada) Lovelace');
+  });
+
+  test('marks nothing without a search', async () => {
+    const screen = await render(<Highlight query="  ">Ada</Highlight>);
+    expect(screen.container.querySelector('mark')).toBeNull();
+  });
+});
+
+describe('Link', () => {
+  test('says that it goes to another site or opens a tab', async () => {
+    const screen = await render(
+      <>
+        <Link href="https://example.com" external>
+          Site
+        </Link>
+        <Link href="https://example.com" external target="_blank">
+          Tab
+        </Link>
+      </>,
+    );
+    await expect.element(screen.getByRole('link', { name: 'Site (other site)' })).toBeVisible();
+    await expect.element(screen.getByRole('link', { name: 'Tab (opens in a new tab)' })).toBeVisible();
+  });
+});
+
+describe('ProgressCircle', () => {
+  test('draws the same part that it says', async () => {
+    const screen = await render(<ProgressCircle label="Upload" value={30} max={40} />);
+    await expect.element(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '30');
+    const arc = screen.container.querySelectorAll('circle')[1];
+    expect(arc?.getAttribute('stroke-dasharray')).toBe('75 100');
+  });
+});
+
+describe('Text', () => {
+  test('one line ends with an ellipsis and a limit cuts the other lines', async () => {
+    const long = 'word '.repeat(80);
+    const screen = await render(
+      <>
+        <Text lines={1}>{long}</Text>
+        <Text lines={3}>{long}</Text>
+      </>,
+    );
+    const [one, three] = screen.container.querySelectorAll('p');
+    if (!one || !three) throw new Error('No text');
+    expect(one.scrollWidth).toBeGreaterThan(one.clientWidth);
+    expect(three.clientHeight).toBeGreaterThan(one.clientHeight * 2.5);
+    expect(three.clientHeight).toBeLessThan(one.clientHeight * 3.5);
+  });
+});
+
+describe.each(['paper', 'transit'])('at 320 px, %s', (look) => {
+  test.each(['ltr', 'rtl'])('long content does not scroll to the side, %s', async (direction) => {
+    await page.viewport(320, 600);
+    setLook(look, 'light');
+    const long = 'averylongnamewithoutanyspace'.repeat(3);
+    await render(
+      <div dir={direction}>
+        <Stack>
+          <Heading>{long}</Heading>
+          <Text>{long}</Text>
+          <Code>{long}</Code>
+          <Grid min="l">
+            <Stat label="Runs" value={long} />
+          </Grid>
+          <DescriptionList items={[{ key: 'a', label: 'Name', value: long }]} />
+          <List>
+            <ListItem title={long} mark={<Avatar name="Ada" />} actions={<Button>Open</Button>}>
+              {long}
+            </ListItem>
+          </List>
+          <Banner title={long} actions={<Button>Read the notes</Button>}>
+            {long}
+          </Banner>
+          <ButtonGroup label="Views">
+            <Button>Overview of all</Button>
+            <Button>History of changes</Button>
+            <Button>Settings of runs</Button>
+          </ButtonGroup>
+          <Prose>
+            <p>{long}</p>
+            <pre>{long}</pre>
+            <table>
+              <tbody>
+                <tr>
+                  <td>{long}</td>
+                  <td>{long}</td>
+                </tr>
+              </tbody>
+            </table>
+          </Prose>
+        </Stack>
+      </div>,
+    );
+    expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(320);
+  });
+});

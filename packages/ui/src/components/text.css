@@ -1,0 +1,63 @@
+@layer nodaic.parts {
+  .nd-text {
+    margin: 0;
+    overflow-wrap: anywhere;
+
+    &[data-size='xs'] {
+      font-size: var(--nd-text-xs);
+    }
+
+    &[data-size='s'] {
+      font-size: var(--nd-text-s);
+    }
+
+    &[data-size='m'] {
+      font-size: var(--nd-text-m);
+    }
+
+    &[data-size='l'] {
+      font-size: var(--nd-text-l);
+    }
+
+    &[data-tone] {
+      color: var(--nd-tone-text);
+    }
+
+    &[data-strong] {
+      font-weight: var(--nd-weight-strong);
+    }
+
+    &[data-numeric] {
+      font-variant-numeric: tabular-nums;
+    }
+
+    &[data-lines] {
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    &[data-lines='1'] {
+      display: block;
+      min-inline-size: 0;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    &[data-lines='2'] {
+      -webkit-line-clamp: 2;
+    }
+
+    &[data-lines='3'] {
+      -webkit-line-clamp: 3;
+    }
+
+    &[data-lines='4'] {
+      -webkit-line-clamp: 4;
+    }
+
+    &[data-lines='5'] {
+      -webkit-line-clamp: 5;
+    }
+  }
+}
