@@ -62,6 +62,7 @@ const tabs = [
 const files = [{ value: 'src', label: 'Source', children: [{ value: 'main', label: 'Main' }] }] as const;
 const button = <ui.Button>Open</ui.Button>;
 declare const text: string;
+declare const file: ui.DiffFile;
 declare const maybe: 's' | undefined;
 declare const on: boolean;
 declare const amount: number | undefined;
@@ -212,6 +213,37 @@ export const together = [
   <ui.FileUpload key="" multiple maxFiles={3} />,
   // @ts-expect-error -- without `multiple`, it is always one file
   <ui.FileUpload key="" maxFiles={3} />,
+  <ui.Diff key="" path="a.ts" hunks={[]} />,
+  <ui.Diff key="" {...file} />,
+  <ui.Diff key="" path="a.ts" state="loading" />,
+  <ui.Diff key="" path="a.ts" state="loading" hunks={[]} />,
+  <ui.Diff key="" path="a.ts" state="failed" message="No connection" onRetry={run} />,
+  <ui.Diff key="" path="a.ts" state="binary" />,
+  // @ts-expect-error -- it needs the lines
+  <ui.Diff key="" path="a.ts" />,
+  // @ts-expect-error -- a part of the lines is there
+  <ui.Diff key="" path="a.ts" state="cut" />,
+  // @ts-expect-error -- a binary file has no lines
+  <ui.Diff key="" path="a.ts" state="binary" hunks={[]} />,
+  // @ts-expect-error -- nothing failed
+  <ui.Diff key="" path="a.ts" hunks={[]} onRetry={run} />,
+  <ui.Diff key="" path="a.ts" hunks={[]} scroll="box" onPositionChange={run} />,
+  // @ts-expect-error -- the page has its own position
+  <ui.Diff key="" path="a.ts" hunks={[]} onPositionChange={run} />,
+  // @ts-expect-error -- the small form is in a text and does not scroll
+  <ui.Diff key="" path="a.ts" hunks={[]} size="small" scroll="box" />,
+  <ui.Diff key="" path="a.ts" hunks={[]} drafts={[]} onDraftsChange={run} onCommentAdd={run} />,
+  <ui.Diff key="" path="a.ts" hunks={[]} comments={[{ id: 'a', side: 'new', line: 2, text }]} />,
+  // @ts-expect-error -- nobody could save the comment
+  <ui.Diff key="" path="a.ts" hunks={[]} drafts={[]} onDraftsChange={run} />,
+  // @ts-expect-error -- nobody could write in the box
+  <ui.Diff key="" path="a.ts" hunks={[]} drafts={[]} />,
+  // @ts-expect-error -- a line is in the old or in the new file
+  <ui.Diff key="" path="a.ts" hunks={[]} comments={[{ id: 'a', side: 'left', line: 2, text }]} />,
+  // @ts-expect-error -- a line has one of four kinds
+  <ui.Diff key="" path="a.ts" hunks={[{ oldStart: 1, newStart: 1, lines: [{ kind: 'moved', text }] }]} />,
+  // @ts-expect-error -- an empty text is no name
+  <ui.Diff key="" path="" hunks={[]} />,
   <ui.Pagination key="" label="Pages" count={3} value={2} href={(page) => `/${String(page)}`} />,
   // @ts-expect-error -- with links, the address says which page it is
   <ui.Pagination key="" label="Pages" count={3} href={(page: number) => `/${String(page)}`} />,

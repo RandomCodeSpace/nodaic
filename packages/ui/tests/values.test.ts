@@ -15,7 +15,9 @@ const texts = [
   'locale',
   'lowLabel',
   'name',
+  'oldPath',
   'panelLabel',
+  'path',
   'query',
   'railLabel',
   'shortcut',
@@ -29,7 +31,20 @@ const texts = [
 const typed = ['value', 'defaultValue'];
 
 /** An amount. */
-const numbers = ['count', 'delay', 'length', 'lines', 'max', 'maxFiles', 'maxSize', 'maxTags', 'min', 'step'];
+const numbers = [
+  'added',
+  'count',
+  'delay',
+  'length',
+  'lines',
+  'max',
+  'maxFiles',
+  'maxSize',
+  'maxTags',
+  'min',
+  'removed',
+  'step',
+];
 
 test('a property with a set of values is a union, and not each text or number', () => {
   const free = new Set([...texts, ...typed, ...numbers]);

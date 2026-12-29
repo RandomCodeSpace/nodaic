@@ -4,11 +4,15 @@ import { createWords } from './create-words.tsx';
 
 /** The texts that the components have of their own. */
 export const english = {
+  addComment: 'Add',
   back: 'Back',
   breadcrumbs: 'Breadcrumbs',
   cancel: 'Cancel',
   close: 'Close',
   codeBlock: 'Code',
+  commentLost: 'This line is not in the diff now.',
+  commentOnLine: (line: number): string => `Comment on line ${String(line)}`,
+  commentOnRemovedLine: (line: number): string => `Comment on removed line ${String(line)}`,
   commands: 'Commands',
   commandsFailed: 'Cannot load commands.',
   commandsLoading: 'Loading commands…',
@@ -18,6 +22,32 @@ export const english = {
   correctFaults: 'Correct these faults',
   decrease: 'Decrease',
   details: 'Details',
+  diffAdded: 'Added',
+  diffAddedLine: 'added',
+  diffBefore: (count: number): string =>
+    count === 1 ? '1 unchanged line before' : `${String(count)} unchanged lines before`,
+  diffBinary: 'This file is not a text, so there are no lines to show.',
+  diffChange: 'Change',
+  diffChanged: 'Changed',
+  diffCounts: (added: number, removed: number): string =>
+    `Added lines: ${String(added)}. Removed lines: ${String(removed)}.`,
+  diffCut: 'This diff is too large. Only its first part is here.',
+  diffCutEnd: 'The diff continues, but the rest is not here.',
+  diffFailed: 'The diff did not load.',
+  diffLines: (from: number, to: number): string =>
+    from === to ? `Line ${String(from)}` : `Lines ${String(from)}–${String(to)}`,
+  diffNewLine: 'New line',
+  diffNoNewline: 'No line end at the end of the file',
+  diffOldLine: 'Old line',
+  diffRemoved: 'Removed',
+  diffRemovedLine: 'removed',
+  diffRemovedLines: (from: number, to: number): string =>
+    from === to ? `Removed line ${String(from)}` : `Removed lines ${String(from)}–${String(to)}`,
+  diffRenamed: 'Renamed',
+  diffTable: 'Lines',
+  diffText: 'Text',
+  diffUnchanged: 'The text did not change.',
+  diffWhitespace: 'Only white space changed.',
   fileRefused: {
     type: 'has a type that is not permitted.',
     size: 'is too large.',
@@ -43,9 +73,11 @@ export const english = {
   previous: 'Previous',
   recent: 'Recent',
   remove: (name: string): string => `Remove ${name}`,
+  removeComment: (line: string): string => `Remove the comment: ${line}`,
   search: 'Search',
   searchCommands: 'Search commands',
   selectFile: 'Select a file',
+  showAllLines: (count: number): string => `Show all ${String(count)} lines`,
   showPassword: 'Show password',
   slide: (number: number): string => `Slide ${String(number)}`,
   slidePosition: (number: number, total: number): string => String(number) + ' of ' + String(total),
@@ -55,6 +87,7 @@ export const english = {
   stepFailed: 'failed',
   stepOpen: 'open',
   to: 'To',
+  tryAgain: 'Try again',
   zoomIn: 'Zoom in',
   zoomOut: 'Zoom out',
 };
