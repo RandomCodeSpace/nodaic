@@ -1,7 +1,7 @@
 ---
 title: Button
 description: Starts an action. Its label says what happens after the press.
-order: 1
+order: 100
 ---
 
 [Four kinds of buttons](../../../examples/button/variants.tsx)
