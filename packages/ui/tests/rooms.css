@@ -16,3 +16,7 @@
 .test-box {
   block-size: 600px;
 }
+
+.test-inline {
+  display: inline-flex;
+}

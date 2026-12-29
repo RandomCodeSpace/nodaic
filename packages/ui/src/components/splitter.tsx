@@ -10,8 +10,11 @@ import {
 } from 'react';
 import type { Name, Valued } from './closed-types.ts';
 import { cx } from './cx.ts';
-import { withRef } from './with-ref.ts';
 import type { NativeProps } from './native-props.ts';
+import { oneOf } from './one-of.ts';
+import { ResizeHandle, type ResizeMode } from './resize-handle.tsx';
+import { useJoinedRef } from './use-joined-ref.ts';
+import { withRef } from './with-ref.ts';
 
 export interface SplitPane<Label extends string = string> {
   /** The name of the pane, and of the line that changes its size. */
@@ -28,7 +31,10 @@ interface SplitterBase<Label extends string> extends Omit<NativeProps<'div'>, 'c
   /** One percentage per pane. A zero hides a pane that can collapse. */
   value?: readonly number[];
   defaultValue?: readonly number[];
+  /** Runs at the end of a drag, and for each key. */
   onValueChange?: (sizes: number[]) => void;
+  /** `line` moves only the line in a drag, and changes the panes at the end. Use it for content that is slow to draw. */
+  resize?: ResizeMode;
 }
 
 export type SplitterProps<Label extends string = string> = SplitterBase<Label> &
@@ -53,7 +59,16 @@ function shares(panes: readonly SplitPane[], input: readonly number[]): number[]
 }
 
 export const Splitter = withRef(function Splitter<Label extends string>(
-  { panes, direction = 'row', value, defaultValue, onValueChange, className, ...rest }: SplitterProps<Label>,
+  {
+    panes,
+    direction = 'row',
+    value,
+    defaultValue,
+    onValueChange,
+    resize: mode = 'live',
+    className,
+    ...rest
+  }: SplitterProps<Label>,
   ref: ForwardedRef<HTMLDivElement>,
 ): ReactElement {
   const prefix = useId();
@@ -61,9 +76,10 @@ export const Splitter = withRef(function Splitter<Label extends string>(
   const sizes = shares(panes, value ?? local);
   const vertical = direction === 'column';
   const saved = useRef(new Map<number, number>());
-  const drag = useRef<{ start: number; scale: number; size: number; index: number } | undefined>(undefined);
+  const own = useRef<HTMLDivElement>(null);
+  const joined = useJoinedRef(own, ref);
   return (
-    <div {...rest} ref={ref} data-direction={direction} className={cx('nd-splitter', className)}>
+    <div {...rest} ref={joined} data-direction={direction} className={cx('nd-splitter', className)}>
       {panes.map(({ label, content, min = 5, collapsible }, i) => {
         const id = prefix + String(i);
         const size = sizes[i] ?? 0;
@@ -123,70 +139,43 @@ export const Splitter = withRef(function Splitter<Label extends string>(
               {content}
             </section>
             {after ? (
-              <div
-                // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- this separator changes the pane size
-                role="separator"
-                // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- a window splitter takes keyboard input
-                tabIndex={0}
-                aria-label={label}
-                aria-controls={id}
-                aria-orientation={vertical ? 'horizontal' : 'vertical'}
-                aria-valuemin={collapsible ? 0 : min}
-                aria-valuemax={after.collapsible ? pair : Math.max(size, max)}
-                aria-valuenow={size}
-                aria-valuetext={String(Math.round(size)) + '%'}
+              <ResizeHandle
+                label={label}
+                controls={id}
+                edge={vertical ? 'bottom' : 'end'}
+                mode={oneOf(mode, ['live', 'line'], 'live')}
                 className="nd-divider"
-                onKeyDown={(event) => {
-                  const rtl = getComputedStyle(event.currentTarget).direction === 'rtl';
-                  switch (event.key) {
-                    case vertical ? 'ArrowUp' : rtl ? 'ArrowRight' : 'ArrowLeft':
-                      resize(size - 5);
-                      break;
-                    case vertical ? 'ArrowDown' : rtl ? 'ArrowLeft' : 'ArrowRight':
-                      resize(size + 5);
-                      break;
-                    case 'Home':
-                      resize(min);
-                      break;
-                    case 'End':
-                      resize(max);
-                      break;
-                    case 'Enter':
-                      toggle(event.shiftKey);
-                      break;
-                    default:
-                      return;
+                steps={[5, 20]}
+                initial={{
+                  size,
+                  min: collapsible ? 0 : min,
+                  max: after.collapsible ? pair : Math.max(size, max),
+                }}
+                valueText={String(Math.round(size)) + '%'}
+                read={() => {
+                  const root = own.current;
+                  if (!root || max < min) return undefined;
+                  const lines = [...root.children].filter((part) => part.matches('.nd-divider'));
+                  const taken = lines.reduce(
+                    (all, line) => all + line.getBoundingClientRect()[vertical ? 'height' : 'width'],
+                    0,
+                  );
+                  const room = (vertical ? root.clientHeight : root.clientWidth) - taken;
+                  return { size, min, max, scale: room > 0 ? 100 / room : 0 };
+                }}
+                show={(next = size) => {
+                  for (const [part, share] of [
+                    [i, next],
+                    [i + 1, pair - next],
+                  ] as const) {
+                    const node = document.getElementById(prefix + String(part));
+                    if (!node) continue;
+                    node.hidden = share === 0;
+                    node.style.flexGrow = String(share);
                   }
-                  event.preventDefault();
                 }}
-                onPointerDown={(event) => {
-                  if (event.button !== 0) return;
-                  const node = event.currentTarget;
-                  const parent = node.parentElement;
-                  if (!parent) return;
-                  const available = vertical
-                    ? parent.clientHeight - node.offsetHeight * (panes.length - 1)
-                    : parent.clientWidth - node.offsetWidth * (panes.length - 1);
-                  if (available <= 0) return;
-                  node.setPointerCapture(event.pointerId);
-                  drag.current = {
-                    index: i,
-                    start: vertical ? event.clientY : event.clientX,
-                    scale: (!vertical && getComputedStyle(node).direction === 'rtl' ? -100 : 100) / available,
-                    size,
-                  };
-                }}
-                onPointerMove={(event) => {
-                  const start = drag.current;
-                  if (start?.index === i && event.currentTarget.hasPointerCapture(event.pointerId))
-                    resize(
-                      start.size + ((vertical ? event.clientY : event.clientX) - start.start) * start.scale,
-                    );
-                }}
-                onLostPointerCapture={() => {
-                  drag.current = undefined;
-                }}
-                onDoubleClick={(event) => toggle(event.shiftKey)}
+                commit={(next) => resize(next)}
+                reset={toggle}
               />
             ) : null}
           </Fragment>

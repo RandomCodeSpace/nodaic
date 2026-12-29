@@ -13,6 +13,10 @@
     scrollbar-width: none;
     border-block-end: 1px solid var(--nd-line);
 
+    .nd-document-tabs[data-line='none'] > & {
+      border-block-end-color: transparent;
+    }
+
     &::-webkit-scrollbar {
       display: none;
     }

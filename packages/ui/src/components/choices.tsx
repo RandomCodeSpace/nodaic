@@ -6,7 +6,6 @@ import {
   memo,
   useEffect,
   useId,
-  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -18,6 +17,7 @@ import {
   type ReactNode,
   type RefObject,
 } from 'react';
+import { useLayoutEffect } from './use-layout-effect.ts';
 import type { Name } from './closed-types.ts';
 import { cx } from './cx.ts';
 import { ChevronRightIcon } from './icons.tsx';
@@ -380,7 +380,8 @@ export function Choices({
   // A list that changes below the pointer also sends events. Only a new place is a movement.
   const pointer = useRef<{ x: number; y: number } | null>(null);
   const over = (event: PointerEvent): void => {
-    const { screenX: x, screenY: y } = event;
+    // Some browsers give no place on the screen.
+    const { clientX: x, clientY: y } = event;
     const last = pointer.current;
     pointer.current = { x, y };
     if (last && (last.x !== x || last.y !== y)) move(rowOf(event.target), false);
@@ -524,6 +525,8 @@ const Line = memo(function Line({ id, option, state, place, own, arrow, digit }:
       tabIndex={own ? undefined : -1}
       aria-selected={state !== undefined}
       aria-disabled={disabled || undefined}
+      // The content of the application can have marks and numbers that make no name.
+      aria-label={content === undefined ? undefined : label}
       aria-keyshortcuts={digit ? `Alt+${String(digit)}` : undefined}
       className="nd-row nd-pick"
       data-chosen={state === 'chosen' ? '' : undefined}

@@ -207,10 +207,16 @@
   }
 
   /* A mark as high as the row is in the middle. */
-  .nd-row-mark:has(> .nd-avatar) {
+  .nd-row-mark:has(> :is(.nd-avatar, .nd-tile)) {
     grid-row: 1 / span 3;
     align-self: center;
     block-size: auto;
+  }
+
+  /* The arrow of a row that folds as a whole can stand at the end. */
+  .nd-row-fold[data-place='end'] {
+    grid-area: 1 / 4;
+    margin-inline: 0.5rem 0;
   }
 
   .nd-row-arrow {
@@ -293,6 +299,14 @@
   .nd-row-second {
     grid-area: 2 / 3;
     padding-block-start: 0.125rem;
+  }
+
+  .nd-row[data-look='strong'] .nd-row-title {
+    font-weight: var(--nd-weight-strong);
+  }
+
+  .nd-row[data-look='quiet'] .nd-row-title {
+    color: var(--nd-dim);
   }
 
   .nd-row-title,
@@ -506,11 +520,16 @@
     box-shadow: var(--nd-edge-raised);
   }
 
+  .nd-row-group[data-card='quiet'] {
+    background: var(--nd-fill);
+    box-shadow: none;
+  }
+
   .nd-row[data-title] .nd-row-title {
     font-weight: var(--nd-weight-strong);
   }
 
-  .nd-row-group:not([data-card]) > .nd-row[data-title] {
+  .nd-row-group:not([data-card='']) > .nd-row[data-title] {
     color: var(--nd-rail-title);
     font-size: var(--nd-text-s);
   }

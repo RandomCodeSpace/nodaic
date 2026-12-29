@@ -13,7 +13,11 @@ import type { NativeProps } from './native-props.ts';
 export interface SelectOption<Value extends string = string> {
   value: Value;
   label: string;
+  /** A second line in the open list, for example a price. The closed select shows only the label. */
+  detail?: string;
   disabled?: boolean;
+  /** Not in the list, but the closed select shows its label if it is the value, for example "Select a plan". */
+  hidden?: boolean;
 }
 
 interface SelectBase<Value extends string = string> extends Omit<
@@ -62,7 +66,14 @@ function renderOption(option: SelectOption | 'line', index: number): ReactNode {
   // A line has no identity of its own. Its place in the list is the key.
   if (option === 'line') return <hr key={`line-${String(index)}`} />;
   return (
-    <option key={option.value} value={option.value} disabled={option.disabled}>
+    // Safari ignores `hidden` here, so the option is also off.
+    <option
+      key={option.value}
+      value={option.value}
+      disabled={option.disabled || option.hidden}
+      hidden={option.hidden}
+      data-detail={option.detail}
+    >
       {option.label}
     </option>
   );

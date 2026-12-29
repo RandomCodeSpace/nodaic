@@ -52,6 +52,16 @@ export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<E
       All
     </ui.Checkbox>
   ),
+  CheckboxGroup: (
+    <ui.CheckboxGroup
+      label="Parts"
+      defaultValue={['docs']}
+      options={[
+        { value: 'docs', label: 'Documentation', help: 'All pages' },
+        { value: 'code', label: 'Code', detail: '12' },
+      ]}
+    />
+  ),
   ChoiceCards: (
     <ui.ChoiceCards
       multiple
@@ -221,6 +231,11 @@ export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<E
   ),
   FileUpload: <ui.FileUpload aria-label="Report">PDF, at most 5 MB</ui.FileUpload>,
   FormErrors: <ui.FormErrors errors={[{ id: 'name', message: 'Write a name' }]} />,
+  Fold: (
+    <ui.Fold open>
+      <ui.Button>Save</ui.Button>
+    </ui.Fold>
+  ),
   Grid: (
     <ui.Grid min="xs" gap="s">
       <ui.Text>One</ui.Text>
@@ -401,6 +416,11 @@ export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<E
       <h1 data-own-content>Home</h1>
     </ui.Shell>
   ),
+  ShowMore: (
+    <ui.ShowMore label="Show the whole text" height={20}>
+      <ui.Text>{'A long text. '.repeat(80)}</ui.Text>
+    </ui.ShowMore>
+  ),
   Skeleton: <ui.Skeleton lines={3} />,
   Slider: (
     <ui.Slider
@@ -470,6 +490,7 @@ export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<E
   TextArea: <ui.TextArea aria-label="Text" defaultValue="One line" />,
   TextInput: <ui.TextInput aria-label="Name" defaultValue="Ada" />,
   Theme: <ui.Theme look="transit" scheme="dark" />,
+  Tile: <ui.Tile text="N" series={3} />,
   Timeline: (
     <ui.Timeline>
       <ui.TimelineItem title="Build" time="09:12" tone="success">
@@ -482,6 +503,14 @@ export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<E
   ),
   Toaster: <ui.Toaster />,
   ToggleButton: <ui.ToggleButton defaultPressed>Bold</ui.ToggleButton>,
+  RowArea: (
+    <ui.RowArea>
+      <ui.Row onClick={nothing}>Pinned</ui.Row>
+      <ui.RowList label="Files">
+        <ui.Row onClick={nothing}>plan.md</ui.Row>
+      </ui.RowList>
+    </ui.RowArea>
+  ),
   RowList: (
     <ui.RowList label="Files">
       <ui.RowGroup title="Today" end="2">
@@ -533,6 +562,32 @@ export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<E
     />
   ),
   VisuallyHidden: <ui.VisuallyHidden>Only for a screen reader</ui.VisuallyHidden>,
+  Workspace: (
+    <ui.Workspace
+      sidebar={{
+        label: 'Folders',
+        rail: <ui.RailButton />,
+        content: (
+          <>
+            <ui.RailButton />
+            <ui.RowList label="Folders">
+              <ui.Row onClick={() => undefined}>Inbox</ui.Row>
+            </ui.RowList>
+          </>
+        ),
+      }}
+      panel={{
+        id: 'message',
+        label: 'Message',
+        open: true,
+        onOpenChange: () => undefined,
+        content: <p data-own-content>Text</p>,
+      }}
+      bottom={{ label: 'Output', content: <p data-own-content>Lines</p> }}
+    >
+      <h1 data-own-content>Inbox</h1>
+    </ui.Workspace>
+  ),
 };
 
 /** Parts that name each other need both in the page. */

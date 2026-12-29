@@ -8,7 +8,7 @@
   {
     "name": "Styles of all components",
     "path": "packages/ui/dist/styles.css",
-    "limit": "18.6 kB"
+    "limit": "20.2 kB"
   },
   {
     "name": "Styles of 16 components, with the tokens of Paper",
@@ -30,14 +30,14 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ Tag }",
     "ignore": ["react", "react-dom"],
-    "limit": "320 B"
+    "limit": "340 B"
   },
   {
     "name": "All form controls",
     "path": "packages/ui/dist/index.js",
     "import": "{ Field, TextInput, TextArea, Select, Checkbox, Switch, RadioGroup, Segmented }",
     "ignore": ["react", "react-dom"],
-    "limit": "2.7 kB"
+    "limit": "3 kB"
   },
   {
     "name": "Button",
@@ -110,18 +110,25 @@
     "limit": "2.9 kB"
   },
   {
+    "name": "Workspace",
+    "path": "packages/ui/dist/index.js",
+    "import": "{ Workspace, RailButton }",
+    "ignore": ["react", "react-dom"],
+    "limit": "9 kB"
+  },
+  {
     "name": "Combobox",
     "path": "packages/ui/dist/index.js",
     "import": "{ Combobox }",
     "ignore": ["react", "react-dom"],
-    "limit": "53 kB"
+    "limit": "53.2 kB"
   },
   {
     "name": "Everything",
     "path": "packages/ui/dist/index.js",
     "import": "*",
     "ignore": ["react", "react-dom"],
-    "limit": "120 kB"
+    "limit": "128 kB"
   },
   {
     "name": "Styles of the chat components",
