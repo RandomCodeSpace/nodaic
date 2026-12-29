@@ -135,7 +135,7 @@
     "path": "packages/chat/dist/index.js",
     "import": "{ ConversationList }",
     "ignore": ["react", "react-dom", "@nodaic/ui"],
-    "limit": "2 kB"
+    "limit": "2.1 kB"
   },
   {
     "name": "Chat: everything",

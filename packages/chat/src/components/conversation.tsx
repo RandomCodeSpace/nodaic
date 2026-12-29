@@ -40,6 +40,7 @@ export const Conversation = withRef(function Conversation(
   const following = useRef(true);
   const lastTop = useRef(0);
   const started = useRef(false);
+  const newest = useRef<Element | null>(null);
   const [away, setAway] = useState(false);
 
   useEffect(() => {
@@ -84,9 +85,19 @@ export const Conversation = withRef(function Conversation(
   const value = useMemo<ConversationValue>(
     () => ({
       announce: (text) => {
-        if (status.current) status.current.textContent = text;
+        // A new element is news also when it has the same text as the last one.
+        const line = document.createElement('span');
+        line.textContent = text;
+        status.current?.replaceChildren(line);
       },
-      isNew: (element) => started.current && Boolean(list.current?.lastElementChild?.contains(element)),
+      isNew: (element) => {
+        const last = newest.current;
+        const after =
+          !last?.isConnected ||
+          (last.compareDocumentPosition(element) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
+        if (after) newest.current = element;
+        return after && started.current;
+      },
     }),
     [],
   );

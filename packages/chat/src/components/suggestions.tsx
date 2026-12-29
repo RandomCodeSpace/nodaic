@@ -109,9 +109,13 @@ function place(area: HTMLTextAreaElement, at: number): { x: number; top: number;
 function read(area: HTMLTextAreaElement, chars: readonly string[]): Open | null {
   const caret = area.selectionStart;
   if (caret !== area.selectionEnd) return null;
-  const word = /\S*$/.exec(area.value.slice(0, caret))?.[0] ?? '';
-  const char = chars.find((item) => word.startsWith(item));
-  return char === undefined ? null : { char, at: caret - word.length, query: word.slice(char.length) };
+  const typed = /\S*$/.exec(area.value.slice(0, caret))?.[0] ?? '';
+  // A word can start after a bracket or a quotation mark, for example `(@ada`.
+  for (const word of [typed, typed.replace(/^[\p{Ps}\p{Pi}"'¿¡]+/u, '')]) {
+    const char = chars.find((item) => word.startsWith(item));
+    if (char !== undefined) return { char, at: caret - word.length, query: word.slice(char.length) };
+  }
+  return null;
 }
 
 /**
@@ -292,8 +296,18 @@ function List<Value extends string>({
   }, [active]);
 
   return (
-    // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a select cannot stay open below a text area that has the focus
-    <div ref={list} id={id} className="nd-suggestions-list" role="listbox" aria-label={label}>
+    <div
+      ref={list}
+      id={id}
+      className="nd-suggestions-list"
+      // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a select cannot stay open below a text area that has the focus
+      role="listbox"
+      aria-label={label}
+      // The focus stays in the text area, also after a press on the scroll bar.
+      onPointerDown={(event) => {
+        event.preventDefault();
+      }}
+    >
       {options.map((option, index) => (
         // oxlint-disable-next-line jsx-a11y/click-events-have-key-events -- the keys are in the text area, which keeps the focus
         <div
@@ -304,10 +318,6 @@ function List<Value extends string>({
           role="option"
           tabIndex={-1}
           aria-selected={index === active}
-          // The focus stays in the text area.
-          onPointerDown={(event) => {
-            event.preventDefault();
-          }}
           onPointerMove={(event) => {
             // A list that opens below a pointer at rest gets this event too. Only a real move selects.
             const where = `${String(event.clientX)} ${String(event.clientY)}`;

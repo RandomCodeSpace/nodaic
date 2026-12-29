@@ -15,6 +15,7 @@ import {
   type ReactNode,
 } from 'react';
 import { MoreIcon } from './icons.tsx';
+import { safeHref } from './safe-href.ts';
 import { useChatWords, chatEnglish, type ChatWords } from './words.tsx';
 
 export interface ConversationItem {
@@ -125,6 +126,7 @@ export const ConversationList = withRef(function ConversationList<Action extends
             <ul aria-labelledby={section.title ? titleId : undefined}>
               {section.items.map((item) => {
                 const here = item.id === current;
+                const href = safeHref(item.href);
                 const content = (
                   <>
                     {item.state ? <Dot tone={item.state.tone} label={item.state.label} /> : null}
@@ -133,7 +135,7 @@ export const ConversationList = withRef(function ConversationList<Action extends
                 );
                 return (
                   <li key={item.id} className="nd-chats-row" data-current={here || undefined}>
-                    {item.href === undefined ? (
+                    {href === undefined ? (
                       <button
                         type="button"
                         className="nd-chats-item"
@@ -145,7 +147,7 @@ export const ConversationList = withRef(function ConversationList<Action extends
                     ) : (
                       <a
                         className="nd-chats-item"
-                        href={item.href}
+                        href={href}
                         aria-current={here ? 'page' : undefined}
                         onClick={() => onSelect?.(item.id)}
                       >

@@ -46,7 +46,7 @@
     "build": "rm -rf dist && tsc -p tsconfig.build.json && node scripts/build-css.ts"
   },
   "dependencies": {
-    "@base-ui/react": "1.10.0"
+    "@base-ui/react": "^1.10.0"
   },
   "devDependencies": {
     "@fontsource-variable/figtree": "6.0.0",
