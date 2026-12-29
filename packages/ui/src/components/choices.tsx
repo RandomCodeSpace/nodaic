@@ -524,6 +524,8 @@ const Line = memo(function Line({ id, option, state, place, own, arrow, digit }:
       tabIndex={own ? undefined : -1}
       aria-selected={state !== undefined}
       aria-disabled={disabled || undefined}
+      // The content of the application can have marks and numbers that make no name.
+      aria-label={content === undefined ? undefined : label}
       aria-keyshortcuts={digit ? `Alt+${String(digit)}` : undefined}
       className="nd-row nd-pick"
       data-chosen={state === 'chosen' ? '' : undefined}

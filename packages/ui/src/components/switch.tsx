@@ -1,6 +1,7 @@
 'use client';
 
-import { useRef, type ForwardedRef, type ReactElement, type ReactNode } from 'react';
+import { useId, useRef, type ForwardedRef, type ReactElement, type ReactNode } from 'react';
+import { ChoiceText, namesOf } from './choice-text.tsx';
 import { cx } from './cx.ts';
 import type { ToggleProps } from './toggle-props.ts';
 import { useFormReset } from './use-form-reset.ts';
@@ -19,18 +20,22 @@ export const Switch = withRef(function Switch<
   Own extends string,
   Other extends string,
 >(
-  { children, detail, className, onChange, onCheckedChange, ...rest }: SwitchProps<Label, Own, Other>,
+  { children, detail, help, className, onChange, onCheckedChange, ...rest }: SwitchProps<Label, Own, Other>,
   ref: ForwardedRef<HTMLInputElement>,
 ): ReactElement {
+  const id = useId();
   const input = useRef<HTMLInputElement>(null);
   const joinedRef = useJoinedRef(input, ref);
   useFormReset(input);
   return (
-    <label className={cx('nd-choice nd-choice-switch', className)}>
-      {children ? <span className="nd-choice-text">{children}</span> : null}
+    <label className={cx('nd-choice nd-choice-switch', className)} data-help={help ? '' : undefined}>
+      <ChoiceText id={id} help={help}>
+        {children}
+      </ChoiceText>
       {detail === undefined ? null : <span className="nd-choice-detail">{detail}</span>}
       <input
         {...rest}
+        {...namesOf(id, help, rest)}
         ref={joinedRef}
         type="checkbox"
         // oxlint-disable-next-line jsx-a11y/role-has-required-aria-props -- the browser gives the state of a checkbox

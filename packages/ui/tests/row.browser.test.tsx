@@ -8,6 +8,7 @@ import {
   Menu,
   MenuItem,
   Row,
+  RowArea,
   RowGroup,
   RowList,
   Tooltip,
@@ -335,6 +336,71 @@ describe('the two lines of a row', () => {
     expect(screen.container.querySelectorAll('.nd-row-main > *')).toHaveLength(1);
     expect(screen.container.querySelector('.nd-row')?.hasAttribute('data-two')).toBe(false);
   });
+});
+
+test('a RowArea is one tab stop for some lists and single rows', async () => {
+  await render(
+    <>
+      <RowArea>
+        <RowList label="Pinned">
+          <Row onClick={nothing}>a</Row>
+        </RowList>
+        <Row onClick={nothing}>b</Row>
+        <RowList label="Files">
+          <Row onClick={nothing}>c</Row>
+        </RowList>
+      </RowArea>
+      <Button>After</Button>
+    </>,
+  );
+  await userEvent.tab();
+  await userEvent.keyboard('{ArrowDown}{ArrowDown}');
+  await expect.element(row('c')).toHaveFocus();
+  await userEvent.keyboard('{Home}');
+  await expect.element(row('a')).toHaveFocus();
+  await userEvent.tab();
+  await expect.element(row('After')).toHaveFocus();
+});
+
+test('the head of a group can be a row with its own press', async () => {
+  const press = vi.fn<() => void>();
+  function Group(): ReactElement {
+    const [open, setOpen] = useState(true);
+    return (
+      <RowList label="Projects">
+        <RowGroup
+          card
+          label="Website"
+          open={open}
+          head={
+            <Row
+              onClick={press}
+              expanded={open}
+              onExpandedChange={setOpen}
+              foldLabel="The parts of the website"
+              foldPlace="end"
+            >
+              Website
+            </Row>
+          }
+        >
+          <Row onClick={nothing}>Texts</Row>
+        </RowGroup>
+        <RowGroup fixed title="Tray">
+          <Row onClick={nothing}>Draft</Row>
+        </RowGroup>
+      </RowList>
+    );
+  }
+  const screen = await render(<Group />);
+  expect(screen.container.querySelector('ul > :not(li)')).toBeNull();
+  await row('Website').click();
+  expect(press).toHaveBeenCalledOnce();
+  await row('The parts of the website').click();
+  await expect.element(page.getByText('Texts')).not.toBeVisible();
+  await expect.element(row('Draft')).toBeVisible();
+  expect(page.getByRole('button', { name: 'Tray' }).elements()).toHaveLength(0);
+  await expectNoFaults();
 });
 
 test('a row that opens a menu shows its state', async () => {

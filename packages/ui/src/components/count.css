@@ -6,11 +6,6 @@
     max-inline-size: 100%;
     vertical-align: middle;
 
-    &[data-on] {
-      /* The mark is partly outside. */
-      max-inline-size: calc(100% - 1.5rem);
-    }
-
     &[data-on] > .nd-count-mark {
       position: absolute;
       inset-block-start: -0.5rem;

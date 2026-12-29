@@ -8,6 +8,7 @@ const texts = [
   'children',
   'confirmLabel',
   'foldLabel',
+  'lessLabel',
   'directionLabel',
   'errorText',
   'externalLabel',
@@ -37,6 +38,8 @@ const typed = ['value', 'defaultValue'];
 const numbers = [
   'added',
   'count',
+  'attempt',
+  'height',
   'delay',
   'expected',
   'forecast',
