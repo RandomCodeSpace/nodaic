@@ -40,31 +40,40 @@ export function NodeView({ node, direction, selected, children }: NodeViewProps)
 }
 
 interface EdgeViewProps {
-  edge: Pick<GraphEdge, 'label' | 'tone' | 'open'>;
+  edge: Pick<GraphEdge, 'tone' | 'open'>;
   /** The picture has both forms. The live graph knows the look, and has one. */
   shapes: Partial<EdgeShapes>;
   selected?: boolean;
 }
 
-function Form({
-  name,
-  shape,
-  label,
-}: {
-  name: string;
-  shape: Shape;
-  label: string | undefined;
-}): ReactElement {
+function Form({ name, shape }: { name: string; shape: Shape }): ReactElement {
   return (
     <g className={name}>
       <path className="nd-graph-line" d={shape.line} />
       {shape.arrows && <path className="nd-graph-arrow" d={shape.arrows} />}
-      {label && (
-        <text className="nd-graph-label" x={shape.middle.x} y={shape.middle.y} dy="0.35em">
-          {label}
-        </text>
-      )}
     </g>
+  );
+}
+
+/** The text of a connection. It is not in `EdgeView`, because no line must cover it. */
+export function LabelView({ text, shapes }: { text: string; shapes: Partial<EdgeShapes> }): ReactElement {
+  return (
+    <>
+      {(['curve', 'metro'] as const).map((form) => {
+        const middle = shapes[form]?.middle;
+        return middle ? (
+          <text
+            key={form}
+            className={`nd-graph-label nd-graph-${form}`}
+            x={middle.x}
+            y={middle.y}
+            dy="0.35em"
+          >
+            {text}
+          </text>
+        ) : null;
+      })}
+    </>
   );
 }
 
@@ -77,8 +86,8 @@ export function EdgeView({ edge, shapes, selected = false }: EdgeViewProps): Rea
       data-open={edge.open || undefined}
       data-selected={selected || undefined}
     >
-      {shapes.curve && <Form name="nd-graph-curve" shape={shapes.curve} label={edge.label} />}
-      {shapes.metro && <Form name="nd-graph-metro" shape={shapes.metro} label={edge.label} />}
+      {shapes.curve && <Form name="nd-graph-curve" shape={shapes.curve} />}
+      {shapes.metro && <Form name="nd-graph-metro" shape={shapes.metro} />}
     </g>
   );
 }

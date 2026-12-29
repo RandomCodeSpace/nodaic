@@ -100,12 +100,17 @@ export function useWidths(
     // The width of the box, and which columns have room. A larger text also changes the second one.
     const state = (): string => [box.clientWidth, ...cells.map((head) => head.offsetWidth > 0)].join(' ');
     let last = state();
-    const observer = new ResizeObserver(() => {
-      const next = state();
-      if (next === last) return;
-      // In this frame, so that nobody sees the columns move.
+    let frame = 0;
+    const read = (): void => {
+      frame = 0;
+      if (state() === last) return;
       flushSync(measure);
       last = state();
+    };
+    // Not in the callback itself. An open row comes or goes with the columns, and that changes the height of a
+    // long list. TanStack observes this height, and the browser reports a change in a callback as an error.
+    const observer = new ResizeObserver(() => {
+      if (frame === 0 && state() !== last) frame = requestAnimationFrame(read);
     });
     // The line before the table is as wide as the box, but it does not change its height with the rows. The
     // browser reports an error if the height of an observed box changes here.
@@ -120,6 +125,7 @@ export function useWidths(
     return () => {
       active = false;
       observer.disconnect();
+      cancelAnimationFrame(frame);
     };
   }, [table, measure, version]);
 

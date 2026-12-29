@@ -1,5 +1,5 @@
 import '../src/styles.css';
-import { useState, type ReactElement } from 'react';
+import { StrictMode, useState, type ReactElement } from 'react';
 import { hydrateRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import { afterEach, beforeAll, beforeEach, describe, expect, onTestFinished, test, vi } from 'vitest';
@@ -97,6 +97,8 @@ beforeAll(async () => {
 }, 60_000);
 beforeEach(async () => {
   await page.viewport(900, 700);
+  // Firefox takes the new size a short time later.
+  await expect.poll(() => window.innerWidth).toBe(900);
   setLook('paper', 'light');
 });
 afterEach(() => {
@@ -251,6 +253,11 @@ describe('the pointer', () => {
 });
 
 describe('the keyboard', () => {
+  test('comes to the selected node first', async () => {
+    await start({ defaultSelected: ['test'] });
+    expect(find('.react-flow__node[tabindex="0"]').dataset['id']).toBe('test');
+  });
+
   test('goes along the edges, and Enter selects', async () => {
     const onSelectedChange = vi.fn();
     await start({ onSelectedChange });
@@ -341,13 +348,14 @@ describe('a large graph', () => {
     const graph = find('.nd-graph');
     // The complete graph is a canvas.
     expect(find('.nd-graph-cover').hidden).toBe(false);
-    expect(graph.querySelectorAll('*').length).toBeLessThan(150);
+    expect(graph.querySelectorAll('.nd-graph-live *').length).toBeLessThan(150);
     await userEvent.click(page.getByTitle('Zoom to 100%'));
     await expect.poll(() => find('.nd-graph-cover').hidden, slow).toBe(true);
     await expect.poll(() => graph.querySelectorAll('.react-flow__node').length, slow).toBeGreaterThan(10);
     expect(graph.querySelectorAll('.react-flow__node').length).toBeLessThan(180);
     await expect.poll(() => graph.querySelectorAll('li').length, slow).toBeGreaterThan(10);
-    expect(graph.querySelectorAll('*').length).toBeLessThan(2000);
+    // A node with its line has 14 elements. How many nodes there are depends on the frames of the zoom.
+    expect(graph.querySelectorAll('*').length).toBeLessThan(180 * 14);
     await expectNoFaults();
   });
 
@@ -430,4 +438,332 @@ test('fits at 320 pixels', async () => {
   await expect.poll(() => document.querySelector('.nd-graph-stage'), slow).toBeNull();
   expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(320);
   expect(box(String(nodes[0]?.id)).getBoundingClientRect().width).toBeGreaterThan(95);
+});
+
+test('an empty graph has its buttons and its canvas, and takes a first node', async () => {
+  const screen = await render(<Graph label="Steps" nodes={[]} edges={[]} />);
+  await expect.element(page.getByRole('button', { name: 'Fit' }), slow).toBeVisible();
+  await expect.element(page.getByRole('application', { name: 'Steps' })).toBeVisible();
+  await screen.rerender(<Graph label="Steps" nodes={nodes} edges={edges} />);
+  await expect.poll(() => document.querySelectorAll('.react-flow__node').length).toBe(4);
+});
+
+/** The place of a node in the box of the graph. */
+function placeOf(id: string): { left: number; right: number } {
+  const graph = find('.nd-graph').getBoundingClientRect();
+  const node = box(id).getBoundingClientRect();
+  return { left: Math.round(node.left - graph.left), right: Math.round(graph.right - node.right) };
+}
+
+/** The place of a node after the movement stops. */
+async function settled(id: string): Promise<ReturnType<typeof placeOf>> {
+  let last = '';
+  await expect
+    .poll(
+      () => {
+        const before = last;
+        last = JSON.stringify(placeOf(id));
+        return before === last;
+      },
+      { interval: 100 },
+    )
+    .toBe(true);
+  return placeOf(id);
+}
+
+describe('from right to left', () => {
+  const many: GraphNode[] = Array.from({ length: 400 }, (_, index) => ({
+    id: String(index),
+    label: 'Task',
+    position: { x: Math.floor(index / 20) * 200, y: (index % 20) * 88 },
+  }));
+
+  test('the first view without fit starts at the first node', async () => {
+    document.documentElement.dir = 'rtl';
+    await start({ nodes: many, edges: [], fit: false });
+    expect(placeOf('0').right).toBe(24);
+  });
+
+  test('a graph that is open turns around with the page, and keeps its part', async () => {
+    await start();
+    await userEvent.click(page.getByRole('button', { name: 'Zoom in' }));
+    await expect.element(page.getByTitle('Zoom to 100%')).toHaveTextContent('125%');
+    box('lint').focus();
+    const first = placeOf('lint').left;
+    await userEvent.keyboard('{Alt>}{ArrowLeft}{/Alt}');
+    await expect.poll(() => Math.abs(placeOf('lint').left - first - 100)).toBeLessThanOrEqual(1);
+    const before = await settled('lint');
+    // Browsers round half a pixel differently.
+    const away = (left: number, right: number): number => {
+      const now = placeOf('lint');
+      return Math.max(Math.abs(now.left - left), Math.abs(now.right - right));
+    };
+    document.documentElement.dir = 'rtl';
+    await expect.poll(() => away(before.right, before.left)).toBeLessThanOrEqual(1);
+    document.documentElement.dir = 'ltr';
+    await expect.poll(() => away(before.left, before.right)).toBeLessThanOrEqual(1);
+  });
+});
+
+describe('the focus', () => {
+  test('goes to the next node if the application removes the node', async () => {
+    const screen = await render(<Graph label="Steps" nodes={nodes} edges={edges} />);
+    await expect.poll(() => document.querySelector('.nd-graph-stage'), slow).toBeNull();
+    box('lint').focus();
+    await screen.rerender(
+      <Graph label="Steps" nodes={nodes.filter(({ id }) => id !== 'lint')} edges={edges} />,
+    );
+    await expect.poll(focused).toBe('test');
+    box('ship').focus();
+    await screen.rerender(<Graph label="Steps" nodes={nodes.slice(0, 1)} edges={edges} />);
+    await expect.poll(focused).toBe('fetch');
+    // Without a node, it stays in the graph.
+    await screen.rerender(<Graph label="Steps" nodes={[]} edges={[]} />);
+    await expect.poll(() => document.querySelectorAll('.react-flow__node').length).toBe(0);
+    expect(find('.nd-graph').contains(document.activeElement)).toBe(true);
+  });
+
+  test('does not come to the graph if it was at a different place', async () => {
+    const screen = await render(<Graph label="Steps" nodes={nodes} edges={edges} />);
+    await expect.poll(() => document.querySelector('.nd-graph-stage'), slow).toBeNull();
+    await screen.rerender(<Graph label="Steps" nodes={nodes.slice(1)} edges={edges} />);
+    await expect.poll(() => document.querySelectorAll('.react-flow__node').length).toBe(3);
+    expect(document.activeElement).toBe(document.body);
+  });
+
+  test('goes with the arrow keys to a node without a connection', async () => {
+    await start({ edges: [] });
+    box('fetch').focus();
+    for (const [key, id] of [
+      ['{ArrowRight}', 'lint'],
+      ['{ArrowDown}', 'test'],
+      ['{ArrowRight}', 'ship'],
+      ['{ArrowRight}', 'ship'],
+      ['{ArrowLeft}', 'lint'],
+      ['{ArrowLeft}', 'fetch'],
+    ] as const) {
+      await userEvent.keyboard(key);
+      await frame();
+      await expect.poll(focused).toBe(id);
+    }
+  });
+});
+
+const items = (): string[] => [...document.querySelectorAll('.nd-graph li')].map((item) => item.textContent);
+
+const make = (count: number, name: string): GraphNode[] =>
+  Array.from({ length: count }, (_, index) => ({
+    id: `${name}${String(index)}`,
+    label: `${name} ${String(index)}`,
+    position: { x: Math.floor(index / 40) * 200, y: (index % 40) * 88 },
+  }));
+
+describe('the list of a large graph', () => {
+  test('has the selected and the first nodes, and says how many there are', async () => {
+    await start({ nodes: make(2000, 'Task'), edges: [], defaultSelected: ['Task1999'] });
+    expect(find('.nd-graph-cover').hidden).toBe(false);
+    await expect.poll(() => items().length).toBeGreaterThan(20);
+    expect(items().length).toBeLessThanOrEqual(100);
+    expect(items()[0]).toBe('Task 1999, selected');
+    expect(items()[1]).toBe('Task 0');
+    expect(find('.nd-graph > .nd-hidden > p').textContent).toContain('2000');
+    // Go to a different part of the graph, still on the canvas.
+    find('.react-flow__node').focus();
+    await userEvent.keyboard('{Alt>}{ArrowRight}{ArrowRight}{ArrowRight}{ArrowRight}{/Alt}');
+    await expect.poll(() => items()[1]).not.toBe('Task 0');
+  });
+
+  test('never has a node of the old data', async () => {
+    const screen = await render(<Graph label="Steps" nodes={make(400, 'Old')} edges={[]} />);
+    await expect.poll(() => items().length, slow).toBeGreaterThan(20);
+    const seen: string[] = [];
+    const observer = new MutationObserver(() => seen.push(...items()));
+    observer.observe(find('.nd-graph'), { subtree: true, childList: true, characterData: true });
+    await screen.rerender(<Graph label="Steps" nodes={make(500, 'New').toReversed()} edges={[]} />);
+    // In the first frame with the new data, the list has the first nodes of that data.
+    await frame();
+    expect(items()[0]).toBe('New 499');
+    expect(items().every((item) => item.startsWith('New'))).toBe(true);
+    observer.disconnect();
+    expect(seen.filter((item) => item.startsWith('Old'))).toEqual([]);
+  });
+});
+
+/** True if somebody painted on the canvas. */
+function painted(canvas: HTMLCanvasElement): boolean {
+  if (canvas.width === 0) return false;
+  const data = canvas.getContext('2d')?.getImageData(0, 0, canvas.width, canvas.height).data ?? [];
+  return data.some((value) => value !== 0);
+}
+const canvas = (selector: string): HTMLCanvasElement => {
+  const element = document.querySelector(selector);
+  if (!(element instanceof HTMLCanvasElement)) throw new Error(`No canvas ${selector}`);
+  return element;
+};
+
+/** A number that changes with the colors on the canvas. */
+function inkOf(selector: string): number {
+  const { width, height } = canvas(selector);
+  const data = canvas(selector).getContext('2d')?.getImageData(0, 0, width, height).data ?? [];
+  let sum = 0;
+  for (const value of data) sum += value;
+  return sum;
+}
+
+test('the minimap can come later, and does no work after it is gone', async () => {
+  const screen = await render(<Graph label="Steps" nodes={nodes} edges={edges} />);
+  await expect.poll(() => document.querySelector('.nd-graph-stage'), slow).toBeNull();
+  await screen.rerender(<Graph label="Steps" nodes={nodes} edges={edges} minimap />);
+  await expect.poll(() => painted(canvas('.nd-graph-map'))).toBe(true);
+  const gone = canvas('.nd-graph-map');
+  await screen.rerender(<Graph label="Steps" nodes={nodes} edges={edges} />);
+  const context = gone.getContext('2d');
+  if (!context) throw new Error('No context');
+  const paint = vi.spyOn(context, 'clearRect');
+  await userEvent.click(page.getByRole('button', { name: 'Zoom in' }));
+  await expect.element(page.getByTitle('Zoom to 100%')).toHaveTextContent('125%');
+  expect(paint).not.toHaveBeenCalled();
+});
+
+test('the canvas keeps its colors until the look changes', async () => {
+  const many = Array.from({ length: 400 }, (_, index) => ({
+    id: String(index),
+    label: 'Task',
+    tone: 'danger' as const,
+    position: { x: Math.floor(index / 20) * 200, y: (index % 20) * 88 },
+  }));
+  await start({ nodes: many, edges: [], minimap: true });
+  await frame();
+  await frame();
+  const read = vi.spyOn(window, 'getComputedStyle');
+  onTestFinished(() => read.mockRestore());
+  find('.react-flow__node').focus();
+  const probes = (): number =>
+    read.mock.calls.filter(([element]) => element.closest('.nd-graph-probe, .nd-graph-mark')).length;
+  for (let step = 0; step < 4; step++) await userEvent.keyboard('{Alt>}{ArrowRight}{/Alt}');
+  await new Promise((done) => setTimeout(done, 300));
+  expect(probes()).toBe(0);
+
+  const before = inkOf('.nd-graph-cover');
+  setLook('transit', 'dark');
+  await expect.poll(() => inkOf('.nd-graph-cover')).not.toBe(before);
+  expect(probes()).toBeGreaterThan(0);
+});
+
+describe('StrictMode', () => {
+  test.each([true, false])('has the correct first view, fit: %s', async (fit) => {
+    await render(
+      <StrictMode>
+        <Graph label="Steps" nodes={nodes} edges={edges} fit={fit} minimap />
+      </StrictMode>,
+    );
+    await expect.poll(() => document.querySelector('.nd-graph-live[data-ready]'), slow).not.toBeNull();
+    await expect.poll(() => document.querySelector('.nd-graph-stage')).toBeNull();
+    const graph = find('.nd-graph').getBoundingClientRect();
+    // The complete graph is 590 pixels wide.
+    await expect.poll(() => placeOf('fetch').left).toBe(Math.round((graph.width - 590) / 2) + 24);
+    await expect.poll(() => painted(canvas('.nd-graph-map'))).toBe(true);
+  });
+});
+
+test('nothing stays after the graph is gone', async () => {
+  // The listeners that are outside of the graph.
+  const open = new Map<string, number>();
+  const count = (target: unknown, type: string, change: number): void => {
+    if (target instanceof Element && target !== document.documentElement && target !== document.body) return;
+    const key = `${Object.prototype.toString.call(target)} ${type}`;
+    open.set(key, (open.get(key) ?? 0) + change);
+  };
+  // oxlint-disable-next-line typescript/unbound-method -- they are called with their target below
+  const { addEventListener: add, removeEventListener: remove } = EventTarget.prototype;
+  const spies = [
+    vi.spyOn(EventTarget.prototype, 'addEventListener').mockImplementation(function on(
+      this: EventTarget,
+      ...rest: Parameters<typeof add>
+    ) {
+      count(this, rest[0], 1);
+      add.apply(this, rest);
+    }),
+    vi.spyOn(EventTarget.prototype, 'removeEventListener').mockImplementation(function off(
+      this: EventTarget,
+      ...rest: Parameters<typeof remove>
+    ) {
+      count(this, rest[0], -1);
+      remove.apply(this, rest);
+    }),
+  ];
+  onTestFinished(() => spies.forEach((spy) => spy.mockRestore()));
+  const watchers = new Set<unknown>();
+  const { MutationObserver: Mutations, ResizeObserver: Sizes } = window;
+  vi.stubGlobal(
+    'MutationObserver',
+    class extends Mutations {
+      override observe(...rest: Parameters<MutationObserver['observe']>): void {
+        watchers.add(this);
+        super.observe(...rest);
+      }
+      override disconnect(): void {
+        watchers.delete(this);
+        super.disconnect();
+      }
+    },
+  );
+  vi.stubGlobal(
+    'ResizeObserver',
+    class extends Sizes {
+      override observe(...rest: Parameters<ResizeObserver['observe']>): void {
+        watchers.add(this);
+        super.observe(...rest);
+      }
+      override disconnect(): void {
+        watchers.delete(this);
+        super.disconnect();
+      }
+    },
+  );
+  onTestFinished(() => {
+    vi.unstubAllGlobals();
+  });
+  const screen = await render(<Graph label="Steps" nodes={nodes} edges={edges} minimap onMove={vi.fn()} />);
+  await expect.poll(() => document.querySelector('.nd-graph-stage'), slow).toBeNull();
+  await userEvent.click(page.getByRole('button', { name: 'Zoom in' }));
+  const run = vi.fn();
+  const request = window.requestAnimationFrame;
+  const frames = vi.spyOn(window, 'requestAnimationFrame').mockImplementation((step) =>
+    request((time) => {
+      run();
+      step(time);
+    }),
+  );
+  onTestFinished(() => frames.mockRestore());
+  await screen.unmount();
+  run.mockClear();
+  await new Promise((done) => setTimeout(done, 500));
+  expect([...open].filter(([, number]) => number > 0)).toEqual([]);
+  expect(watchers.size).toBe(0);
+  expect(run).not.toHaveBeenCalled();
+});
+
+test('no line covers the text of a connection', async () => {
+  // The second line crosses the first one at its text.
+  const cross: GraphNode[] = [
+    { id: 'a', label: 'A', position: { x: 0, y: 0 } },
+    { id: 'b', label: 'B', position: { x: 300, y: 160 } },
+    { id: 'c', label: 'C', position: { x: 0, y: 160 } },
+    { id: 'd', label: 'D', position: { x: 300, y: 0 } },
+  ];
+  await start({
+    nodes: cross,
+    edges: [
+      { from: 'a', to: 'b', label: 'first' },
+      { from: 'c', to: 'd' },
+    ],
+  });
+  const text = find('.nd-graph-live .nd-graph-label');
+  expect(text.textContent).toBe('first');
+  const layer = (element: Element | null): number => Number(getComputedStyle(element ?? text).zIndex);
+  const above = layer(text.closest('.react-flow__edgelabel-renderer'));
+  for (const line of document.querySelectorAll('.nd-graph-live .react-flow__edges > svg'))
+    expect(above).toBeGreaterThan(layer(line));
+  expect(above).toBeLessThan(layer(box('a')));
 });

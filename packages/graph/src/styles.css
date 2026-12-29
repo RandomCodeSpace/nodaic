@@ -63,6 +63,20 @@
     }
   }
 
+  /* Above the lines, and below the cards. */
+  .nd-graph .react-flow__edgelabel-renderer {
+    position: absolute;
+    z-index: 1;
+    left: 0;
+    top: 0;
+    pointer-events: none;
+  }
+
+  .nd-graph-labels {
+    position: absolute;
+    overflow: visible;
+  }
+
   .nd-graph .react-flow__connection {
     pointer-events: none;
   }

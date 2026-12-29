@@ -2,6 +2,7 @@
 
 import { MinusIcon, PlusIcon } from '@nodaic/ui';
 import {
+  EdgeLabelRenderer,
   Handle,
   Position,
   ReactFlow,
@@ -33,9 +34,9 @@ import {
   type ReactNode,
 } from 'react';
 import type { Links } from './data.ts';
-import { GraphEngine, maxZoom, minZoom, tones, type FlowEdge, type FlowNode } from './engine.ts';
+import { GraphEngine, maxZoom, minZoom, tones, type FlowEdge, type FlowNode, type Shown } from './engine.ts';
 import { edgeShape, foot, type EdgeForm, type View } from './geometry.ts';
-import { EdgeView, NodeView } from './parts.tsx';
+import { EdgeView, LabelView, NodeView } from './parts.tsx';
 import type { GraphDirection, GraphEdge, GraphNode, GraphPoint } from './types.ts';
 import type { GraphWords } from './words.ts';
 
@@ -58,8 +59,8 @@ export interface LiveProps {
   onDelete?: ((items: { nodes: GraphNode[]; edges: GraphEdge[] }) => void) | undefined;
   canConnect?: ((connection: { from: string; to: string }) => boolean) | undefined;
   onReady: () => void;
-  /** The nodes in the view of a large graph, after the movement stops. */
-  onShown?: ((shown: readonly number[]) => void) | undefined;
+  /** The nodes for the list of a large graph: with new data, and after a movement stops. */
+  onShown?: ((shown: Shown) => void) | undefined;
   /** The list for a screen reader opens a node with this. */
   openRef: { current: ((id: string) => void) | null };
 }
@@ -134,11 +135,18 @@ const EdgeLine = memo(function EdgeLine({
   const { engine, form, press } = useShared();
   const edge = engine.edgeOf(id);
   if (!data || !edge) return null;
-  const shape = edgeShape(form, engine.flow, data.source, data.target, edge.arrow, data.via);
+  const shape = edgeShape(form, engine.flow, data.source, data.target, data.way);
   return (
     <>
       <EdgeView edge={edge} shapes={{ [form]: shape }} selected={selected} />
       {press && <path className="nd-graph-hit" d={shape.line} />}
+      {edge.label && (
+        <EdgeLabelRenderer>
+          <svg className="nd-graph-labels" width="1" height="1" aria-hidden="true">
+            <LabelView text={edge.label} shapes={{ [form]: shape }} />
+          </svg>
+        </EdgeLabelRenderer>
+      )}
     </>
   );
 });
@@ -164,6 +172,9 @@ const arrows: Partial<Record<string, readonly [number, number]>> = {
   ArrowUp: [0, -1],
   ArrowDown: [0, 1],
 };
+
+/** The largest number of nodes in the list of a large graph. */
+const listed = 100;
 
 function isMac(): boolean {
   return /Mac|iPhone|iPad/.test(navigator.userAgent);
@@ -193,7 +204,8 @@ function LiveGraph(props: LiveProps): ReactElement {
   const dots = useRef<HTMLDivElement>(null);
   const hint = useRef<HTMLDivElement>(null);
   const help = useId();
-  const flow = useReactFlow<FlowNode, FlowEdge>();
+  // React Flow gives a new object after its start. The first one works too, and a new one loads the data again.
+  const [flow] = useState(useReactFlow<FlowNode, FlowEdge>());
   const [rtl, setRtl] = useState(false);
   const [form, setForm] = useState<EdgeForm>('curve');
   const [message, setMessage] = useState('');
@@ -201,7 +213,8 @@ function LiveGraph(props: LiveProps): ReactElement {
   const [source, setSource] = useState<string | null>(null);
   const [drops, setDrops] = useState(0);
   const touched = useRef(false);
-  const started = useRef(false);
+  /** The direction of the text in the first view. */
+  const started = useRef<boolean | null>(null);
   /** The view at the start. The dots of the picture and of the live graph are the same there. */
   const origin = useRef<View>({ x: 0, y: 0, k: 1 });
 
@@ -220,9 +233,21 @@ function LiveGraph(props: LiveProps): ReactElement {
     [flow],
   );
 
+  // A new list in each frame costs too much, so it waits until the movement stops.
+  const listing = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const tellShown = useCallback(() => {
+    clearTimeout(listing.current);
+    onShown?.(engine.look(listed));
+  }, [engine, onShown]);
+  useEffect(() => () => clearTimeout(listing.current), []);
+
   const follow = useCallback(
     ({ x, y, k }: View) => {
       engine.update({ x, y, k });
+      if (onShown) {
+        clearTimeout(listing.current);
+        listing.current = setTimeout(tellShown, 300);
+      }
       const layer = dots.current;
       if (layer) {
         // The dots move with the graph. The layer is one tile larger than the box, so it only slides.
@@ -239,7 +264,7 @@ function LiveGraph(props: LiveProps): ReactElement {
       const text = `${String(Math.round(k * 100))}%`;
       if (percent.current && percent.current.textContent !== text) percent.current.textContent = text;
     },
-    [engine],
+    [engine, tellShown, onShown],
   );
 
   // The first view, and the same view again if the box or the data changes before the user moves it.
@@ -247,25 +272,45 @@ function LiveGraph(props: LiveProps): ReactElement {
     const node = box.current;
     if (!node) return;
     engine.resize(node.clientWidth, node.clientHeight);
-    if (touched.current || (started.current && !fit)) {
+    const { rtl: now } = engine.input;
+    const same = started.current === now;
+    if (same && (touched.current || !fit)) {
       engine.update(engine.view, true);
+      // React Flow can start again with its own view, for example in StrictMode.
+      const { x, y } = flow.getViewport();
+      if (Math.abs(x - engine.view.x) + Math.abs(y - engine.view.y) > 1) go(engine.view, false);
       return;
     }
-    started.current = true;
-    const view = engine.first(picture, fit);
+    // If the direction of the text changes, the same part stays in the view.
+    const view = touched.current
+      ? { ...engine.view, x: engine.width - engine.view.x }
+      : engine.first(picture, fit);
+    started.current = now;
     origin.current = view;
     follow(view);
     go(view, false);
-  }, [engine, fit, picture, follow, go]);
+  }, [engine, fit, picture, flow, follow, go]);
+  const latestReset = useRef(reset);
   useLayoutEffect(() => {
-    const observer = new ResizeObserver(reset);
+    latestReset.current = reset;
+  }, [reset]);
+  // It subscribes one time, together with the first render. React can run a later effect inside the callback of
+  // a different ResizeObserver. A new subscription there is too late for the frame, and the browser reports an
+  // error to the page.
+  useLayoutEffect(() => {
+    const observer = new ResizeObserver(() => latestReset.current());
     if (box.current) observer.observe(box.current);
     return () => observer.disconnect();
-  }, [reset]);
+  }, []);
 
   const selection = useRef({ selected, chosen });
   // New data, or the end of a drag. The positions of the application count.
   useLayoutEffect(() => {
+    // The elements of the old nodes are still there now, so this finds a focus that gets lost.
+    const active = box.current?.contains(document.activeElement)
+      ? document.activeElement?.closest<HTMLElement>('.react-flow__node')?.dataset['id']
+      : undefined;
+    const first = started.current === null;
     engine.load({
       nodes,
       links,
@@ -276,13 +321,20 @@ function LiveGraph(props: LiveProps): ReactElement {
       selectedEdges: selection.current.chosen,
     });
     reset();
+    // The first list comes after the start. Later, a list with old nodes must not stay.
+    if (!first) tellShown();
+    if (active !== undefined && !links.index.has(active)) {
+      if (nodes.length > 0) go(engine.focus(engine.tab));
+      else box.current?.focus({ preventScroll: true });
+    }
     // oxlint-disable-next-line react/exhaustive-effect-dependencies -- the end of a drag changes `drops`
-  }, [engine, nodes, links, direction, rtl, controls, drops, reset]);
+  }, [engine, nodes, links, direction, rtl, controls, drops, reset, tellShown, go]);
   useLayoutEffect(() => {
     if (selection.current.selected === selected && selection.current.chosen === chosen) return;
     selection.current = { selected, chosen };
     engine.select(selected, chosen);
-  }, [engine, selected, chosen]);
+    tellShown();
+  }, [engine, selected, chosen, tellShown]);
 
   useLayoutEffect(() => {
     const node = box.current;
@@ -293,32 +345,50 @@ function LiveGraph(props: LiveProps): ReactElement {
       setForm(style.getPropertyValue('--nd-graph-metro').trim() === 'none' ? 'curve' : 'metro');
       engine.repaint();
     };
+    const detach = engine.attach(cover.current, probes.current);
     read();
-    const detach = engine.attach(cover.current, map.current, probes.current);
     // The look, the scheme and the direction can change without React.
     const observer = new MutationObserver(read);
     observer.observe(document.documentElement, {
       subtree: true,
       attributeFilter: ['dir', 'data-nd-look', 'data-nd-scheme'],
     });
-    const scheme = matchMedia('(prefers-color-scheme: dark)');
-    scheme.addEventListener('change', read);
+    const modes = ['(prefers-color-scheme: dark)', '(forced-colors: active)', '(prefers-contrast: more)'].map(
+      (query) => matchMedia(query),
+    );
+    for (const mode of modes) mode.addEventListener('change', read);
     return () => {
       detach();
       observer.disconnect();
-      scheme.removeEventListener('change', read);
+      for (const mode of modes) mode.removeEventListener('change', read);
     };
   }, [engine]);
+  const { minimap } = props;
+  useLayoutEffect(() => {
+    if (!minimap) return undefined;
+    engine.setMap(map.current);
+    return () => engine.setMap(null);
+  }, [engine, minimap]);
 
+  // The first node calls this. One frame later, the browser has drawn the nodes below the picture.
+  const drawing = useRef(0);
+  const ready = useCallback(() => {
+    if (drawing.current !== 0) return;
+    drawing.current = requestAnimationFrame(() => {
+      box.current?.setAttribute('data-ready', '');
+      onReady();
+    });
+  }, [onReady]);
   useEffect(() => {
-    if (nodes.length === 0) onReady();
-  }, [nodes.length, onReady]);
-
-  useEffect(() => {
-    if (!onShown) return undefined;
-    const timer = setTimeout(() => onShown(part.shown), 300);
-    return () => clearTimeout(timer);
-  }, [part.shown, onShown]);
+    if (nodes.length === 0) ready();
+  }, [nodes.length, ready]);
+  useEffect(
+    () => () => {
+      cancelAnimationFrame(drawing.current);
+      drawing.current = 0;
+    },
+    [],
+  );
 
   // --- changes
 
@@ -378,6 +448,9 @@ function LiveGraph(props: LiveProps): ReactElement {
       if (at === undefined) return;
       onSelect([id]);
       focus(at);
+    };
+    return () => {
+      openRef.current = null;
     };
   }, [openRef, links, onSelect, focus]);
 
@@ -474,7 +547,6 @@ function LiveGraph(props: LiveProps): ReactElement {
 
   const canEdge = Boolean(onConnect);
   const canDelete = Boolean(onDelete);
-  const ready = useRef(false);
   const shared = useMemo<Shared>(
     () => ({
       engine,
@@ -485,17 +557,9 @@ function LiveGraph(props: LiveProps): ReactElement {
       connect: canEdge,
       form,
       press: canDelete,
-      ready: () => {
-        if (ready.current) return;
-        ready.current = true;
-        // One frame later, the browser has drawn the nodes below the picture.
-        requestAnimationFrame(() => {
-          box.current?.setAttribute('data-ready', '');
-          onReady();
-        });
-      },
+      ready,
     }),
-    [engine, direction, rtl, words, renderNode, canEdge, canDelete, form, onReady],
+    [engine, direction, rtl, words, renderNode, canEdge, canDelete, form, ready],
   );
 
   // React Flow gives these attributes to the element that gets the focus.
@@ -617,7 +681,7 @@ function LiveGraph(props: LiveProps): ReactElement {
           attributionPosition="bottom-right"
         />
         <canvas ref={cover} className="nd-graph-cover" aria-hidden="true" hidden />
-        {props.minimap && (
+        {minimap && (
           <canvas
             ref={map}
             className="nd-graph-map"

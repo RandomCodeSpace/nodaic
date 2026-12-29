@@ -58,7 +58,8 @@ export function layoutGraph<Node extends GraphItem, Edge extends GraphEdge>(
     }),
     edges: edges.map((edge) => {
       const { via: _, ...rest } = edge;
-      const via = routes.get(edge) ?? [];
+      // An edge to its own node always goes around the card.
+      const via = edge.from === edge.to ? [] : (routes.get(edge) ?? []);
       // Dagre gives one point also to a short edge. It is useful only between two other nodes.
       // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- only the points changed
       return (via.length > 1 ? { ...rest, via } : rest) as Edge & Pick<GraphEdge, 'via'>;

@@ -106,6 +106,60 @@ test('the graph is visible with the colors of the system', async ({ page, browse
   );
 });
 
+test('the canvas follows the scheme and the contrast mode of the system', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'One browser is sufficient for the events of the system.');
+  await page.emulateMedia({ colorScheme: 'light' });
+  const graph = await example(page, 'large');
+  const ink = (): Promise<string> =>
+    graph.locator('.nd-graph-cover').evaluate((element) => {
+      if (!(element instanceof HTMLCanvasElement)) return '';
+      // Chromium writes a warning if a test reads the canvas of the page itself several times.
+      const copy = new OffscreenCanvas(element.width, element.height).getContext('2d', {
+        willReadFrequently: true,
+      });
+      copy?.drawImage(element, 0, 0);
+      const data = copy?.getImageData(0, 0, element.width, element.height).data;
+      return String(data?.reduce((sum, value) => sum + value, 0));
+    });
+  await expect.poll(ink).not.toBe('0');
+  const light = await ink();
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await expect.poll(ink).not.toBe(light);
+  const dark = await ink();
+  await page.emulateMedia({ colorScheme: 'dark', forcedColors: 'active' });
+  await expect.poll(ink).not.toBe(dark);
+});
+
+test('several graphs start without an error of a ResizeObserver', async ({ page }) => {
+  // A busy computer runs the effects of React late. Then they can run in the callback of an observer.
+  await page.addInitScript(() => {
+    // oxlint-disable-next-line typescript/unbound-method -- it is called with its port below
+    const post = MessagePort.prototype.postMessage;
+    MessagePort.prototype.postMessage = function late(this: MessagePort, ...rest: [unknown]) {
+      setTimeout(() => post.apply(this, rest), Math.random() * 60);
+    };
+    const errors: string[] = [];
+    Object.assign(window, { errors });
+    window.addEventListener('error', (event) => errors.push(event.message));
+  });
+  await example(page, 'first');
+  // This graph has a new size in each frame, so its observers always run.
+  await page.locator('[data-example$="/first.tsx"] .nd-graph').evaluate((graph) => {
+    let count = 0;
+    const step = (): void => {
+      count++;
+      if (graph instanceof HTMLElement) graph.style.inlineSize = `calc(100% - ${String(count % 2)}px)`;
+      requestAnimationFrame(step);
+    };
+    step();
+  });
+  for (const stage of await page.locator('[data-example]').all()) {
+    await stage.evaluate((element) => element.scrollIntoView());
+    await expect(stage.locator('.nd-graph-live[data-ready]')).toBeAttached();
+  }
+  expect(await page.evaluate(() => Reflect.get(window, 'errors'))).toEqual([]);
+});
+
 test.describe('with two fingers', () => {
   test.use({ hasTouch: true });
   test.skip(({ browserName }) => browserName !== 'chromium', 'Only Chromium can send two touches.');
@@ -148,7 +202,7 @@ test('5,000 nodes start fast and stay out of the page', async ({ page, browserNa
   test.info().annotations.push({ type: 'script time', description: `${time.toFixed(0)} ms` });
   // It is about 100 ms on a computer from 2024. A graph without the window needs more than 1 s.
   expect(time).toBeLessThan(600);
-  expect(await graph.locator('*').count()).toBeLessThan(150);
+  expect(await graph.locator('.nd-graph-live *').count()).toBeLessThan(150);
   await graph.getByTitle('Zoom to 100%').click();
   await expect(graph.locator('.nd-graph-cover')).toBeHidden();
   await expect.poll(() => graph.locator('.react-flow__node').count()).toBeGreaterThan(5);

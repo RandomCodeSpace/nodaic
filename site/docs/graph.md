@@ -42,7 +42,7 @@ scroll, to zoom. The plain wheel scrolls the page, as in each other part of it.
 | 0 | Show the complete graph |
 
 Below the graph, a list with all nodes and connections waits for screen readers. A graph with more than 300
-nodes lists only the nodes in the view.
+nodes lists the selected nodes and the first nodes in the view, up to 100.
 
 ## Move, connect and delete
 
@@ -70,6 +70,9 @@ connection.
 that does not use it does not load it.
 
 [A layout to the right or down](../examples/graph/layout.tsx)
+
+A way back goes around the nodes, and so does an edge to its own node. Two edges between the same nodes need
+an `id` each. They get a line of their own.
 
 ## Show a large graph
 
