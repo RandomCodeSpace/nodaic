@@ -11,7 +11,7 @@ import {
 import { useFieldControl } from './field.tsx';
 import { MinusIcon, PlusIcon } from './icons.tsx';
 import { Frame, FrameButton } from './input-group.tsx';
-import { atStep, clamp } from './steps.ts';
+import { atStep, clamp } from './step.ts';
 import { useFormValue } from './use-form-value.ts';
 import { useStarted } from './use-started.ts';
 import { withRef } from './with-ref.ts';

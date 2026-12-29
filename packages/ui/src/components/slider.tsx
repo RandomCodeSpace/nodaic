@@ -13,7 +13,7 @@ import {
 } from 'react';
 import { cx } from './cx.ts';
 import { useFieldControl } from './field.tsx';
-import { atStep, clamp } from './steps.ts';
+import { atStep, clamp } from './step.ts';
 import { useFieldGroup } from './use-field-group.ts';
 import { useFormValue } from './use-form-value.ts';
 import { withRef } from './with-ref.ts';

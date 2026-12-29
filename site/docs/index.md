@@ -12,7 +12,7 @@ attribute on the page is different.
 
 ## Why Nodaic
 
-- **Small.** You load only the components that you import. A tag is 0.1 kB, and all form controls together
+- **Small.** You load only the components that you import. A tag is 0.1 kB, and the basic form controls together
   are 2 kB.
 - **Safe.** It works with the strictest [content policy](policy.md), also in HTML from a server.
 - **Native.** Form controls are elements of the browser. They work before the JavaScript starts, in each

@@ -27,9 +27,10 @@ export default defineConfig({
       },
       {
         resolve: { alias },
-        // Prepares the modules first. A reload in the middle of a run makes a test fail.
+        // Finds all packages before the first test. A new one in the middle of a run loads React again.
         optimizeDeps: {
-          include: ['react', 'react-dom/client', 'react/jsx-dev-runtime', 'vitest-browser-react', 'axe-core'],
+          entries: ['packages/*/tests/**/*.browser.test.tsx'],
+          include: ['react/jsx-dev-runtime', 'react-dom/client'],
         },
         test: {
           name: 'browser',

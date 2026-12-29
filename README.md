@@ -37,8 +37,8 @@ follows the scheme of the system. Set `data-nd-scheme` to `light` or `dark` to s
 
 ## What you get
 
-- **Small.** All components together are 6.2 kB of JavaScript and 3.8 kB of CSS (brotli). You load only
-  the components that you import.
+- **Small.** You load only the components that you import. A tag is 0.1 kB of JavaScript, a tree is 2.3 kB,
+  and the basic form controls together are 1.6 kB (brotli).
 - **Works with a strict content policy.** No inline styles, no inline scripts and no style elements, also
   in HTML from a server. `style-src 'self'` is sufficient.
 - **Native where possible.** Form controls are elements of the browser, so forms, phones and screen readers

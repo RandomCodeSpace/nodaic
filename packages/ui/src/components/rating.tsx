@@ -3,7 +3,7 @@
 import type { ComponentProps, ForwardedRef, ReactElement } from 'react';
 import { cx } from './cx.ts';
 import { ChoiceGroup } from './radio-group.tsx';
-import { clamp } from './steps.ts';
+import { clamp } from './step.ts';
 import { useFieldGroup } from './use-field-group.ts';
 import { withRef } from './with-ref.ts';
 
