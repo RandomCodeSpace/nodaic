@@ -17,6 +17,19 @@ flowchart LR
 
 It is one file, and it needs no Python and no Node. A site with 15,000 pages takes less than 5 seconds.
 
+## Install the program
+
+> [!NOTE]
+> The program is not on npm yet. Until then, clone [the repository](https://github.com/RandomCodeSpace/nodaic) and
+> run `pnpm install` and `pnpm run site`. You also need [Go](https://go.dev). The program is then in `cli/nodaic`.
+
+```sh
+npm install -D @nodaic/cli
+npx nodaic build
+```
+
+There are programs for macOS, Linux and Windows, each for arm64 and x64.
+
 ## Set up a site
 
 If you have a project for MkDocs, you are ready. If not, make a file `mkdocs.yml` and a first page in

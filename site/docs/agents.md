@@ -11,12 +11,13 @@ wrote. It works offline: it uses only the standard input and output of your comp
 
 ## Connect an agent
 
-Give your agent the command `nodaic mcp`. Most agents have a file for this, for example:
+[Install the program](docs-as-code.md#install-the-program), and give your agent the command `nodaic mcp`. Most agents have
+a file for this, for example:
 
 ```json
 {
   "mcpServers": {
-    "nodaic": { "command": "nodaic", "args": ["mcp"] }
+    "nodaic": { "command": "npx", "args": ["nodaic", "mcp"] }
   }
 }
 ```
@@ -28,7 +29,7 @@ Give your agent the command `nodaic mcp`. Most agents have a file for this, for 
 | `find` | The pages for a task, for example "choose a date range" |
 | `read` | One page or one component as text: the source of the examples, and all properties with types and defaults |
 | `list` | All components, icons, tokens or packages. Each token has its value for both looks, light and dark |
-| `check_code` | What is wrong in React code: names and properties that do not exist, values that are not possible, missing properties, and colors that do not come from a token |
+| `check_code` | What is wrong in React code: names and properties that do not exist, values that are not possible, missing properties, classes that try to change the design, and colors that do not come from a token |
 | `check_diagram` | The line and the reason, if a [Mermaid text](mermaid.md) is wrong |
 | `check` | The faults of your own documentation site |
 

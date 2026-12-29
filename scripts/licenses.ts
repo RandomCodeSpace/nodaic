@@ -8,7 +8,10 @@ export async function licenses(stage: string, targets: typeof systems): Promise<
   const notices = new Map<string, string>();
   const cwd = join(root, 'cli');
   const go = execFileSync('go', ['env', 'GOROOT'], { cwd, encoding: 'utf8' }).trim();
-  notices.set('Go', readFileSync(join(go, 'LICENSE'), 'utf8'));
+  // Homebrew puts the license beside the folder of Go.
+  const license = [join(go, 'LICENSE'), join(go, '../LICENSE')].find((file) => existsSync(file));
+  if (!license) throw new Error(`No license of Go in ${go}.`);
+  notices.set('Go', readFileSync(license, 'utf8'));
   execFileSync('go', ['install', 'github.com/google/go-licenses/v2@v2.0.1'], {
     cwd,
     env: { ...process.env, GOBIN: stage },
