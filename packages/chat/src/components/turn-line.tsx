@@ -1,7 +1,7 @@
 'use client';
 
 import { cx, withRef } from '@nodaic/ui/internal';
-import { Spinner } from '@nodaic/ui';
+import { DiffCount, Spinner } from '@nodaic/ui';
 import { useState, type ForwardedRef, type ReactElement, type ReactNode } from 'react';
 import { StepContext } from './step-context.ts';
 import { contentOf, given, type Fold, type NoFold, type StepContent } from './step-content.ts';
@@ -145,8 +145,12 @@ function Changes({ files, added = 0, removed = 0 }: TurnChanges): ReactElement {
   return (
     <>
       {words.files(files)}
-      {added > 0 ? <span className="nd-turn-added"> +{added}</span> : null}
-      {removed > 0 ? <span className="nd-turn-removed"> −{removed}</span> : null}
+      {added > 0 || removed > 0 ? (
+        <>
+          {' '}
+          <DiffCount added={added} removed={removed} />
+        </>
+      ) : null}
     </>
   );
 }

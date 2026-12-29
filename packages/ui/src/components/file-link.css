@@ -133,8 +133,12 @@
     white-space: normal;
   }
 
-  :is(td, th) .nd-file-link-short > wbr {
+  :is(td, th) .nd-file-link-short {
     white-space: normal;
+  }
+
+  .nd-file-link-piece {
+    white-space: nowrap;
   }
 
   /* The icon has the size of the letters, so it does not make the line higher. */

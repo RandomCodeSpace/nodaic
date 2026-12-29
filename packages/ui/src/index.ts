@@ -22,6 +22,8 @@ export * from './components/corner-notice.tsx';
 export * from './components/count.tsx';
 export * from './components/description-list.tsx';
 export * from './components/dialog.tsx';
+export * from './components/diff.tsx';
+export * from './components/diff-count.tsx';
 export * from './components/disclosure.tsx';
 export * from './components/document-tabs.tsx';
 export * from './components/dot.tsx';

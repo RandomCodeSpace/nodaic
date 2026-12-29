@@ -21,6 +21,7 @@ const texts = [
   'locale',
   'lowLabel',
   'name',
+  'oldPath',
   'panelLabel',
   'path',
   'query',

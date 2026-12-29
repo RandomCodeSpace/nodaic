@@ -44,7 +44,7 @@ function pieces(path: string): ReactElement[] {
     // oxlint-disable-next-line react/no-array-index-key
     <Fragment key={index}>
       {index === 0 ? null : <wbr className="nd-part" />}
-      {piece}
+      <span className="nd-file-link-piece">{piece}</span>
     </Fragment>
   ));
 }

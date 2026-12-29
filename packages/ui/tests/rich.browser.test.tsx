@@ -3,6 +3,7 @@ import type { ReactElement } from 'react';
 import { afterAll, beforeAll, beforeEach, describe, expect, inject, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
+import '../src/looks/paper-fonts.css';
 import paper from '../src/looks/paper.css?inline';
 import * as ui from '../src/index.ts';
 import { beside, inside, parts } from './parts.tsx';
@@ -11,8 +12,13 @@ const { DescriptionList, FileLink, List, ListItem, Prose, ProseImage, ProseTable
 const sheet = document.createElement('style');
 sheet.textContent = `${inject('css')['styles.css'] ?? ''}${paper}`;
 
-beforeAll(() => {
+beforeAll(async () => {
   document.head.prepend(sheet);
+  // The width of a text must be the same on each computer.
+  await Promise.all(
+    ['Figtree Variable', 'JetBrains Mono Variable'].map((font) => document.fonts.load(`400 14px "${font}"`)),
+  );
+  expect(document.fonts.check('400 14px "JetBrains Mono Variable"')).toBe(true);
   document.documentElement.dataset['ndScheme'] = 'light';
   document.documentElement.dataset['ndMotion'] = 'less';
   document.documentElement.style.pointerEvents = 'none';
@@ -25,6 +31,11 @@ beforeEach(async () => {
   document.documentElement.style.pointerEvents = '';
   await page.viewport(800, 900);
 });
+
+const settled = (): Promise<void> =>
+  new Promise((done) => {
+    setTimeout(done, 100);
+  });
 
 /** All values of each element, without the names that React makes. */
 function design(root: Element, names?: readonly string[]): string[] {
@@ -58,6 +69,8 @@ const examples: [string, ReactElement][] = [
 ].filter(([name]) => !own.has(name) && !name.endsWith('Icon'));
 
 test('a part of Nodaic has the same design in a text and outside of it', async () => {
+  // The pointer of an earlier test must not be over a part.
+  document.documentElement.style.pointerEvents = 'none';
   const faults: string[] = [];
   for (const [name, part] of examples) {
     const all = (
@@ -67,6 +80,8 @@ test('a part of Nodaic has the same design in a text and outside of it', async (
       </>
     );
     const outside = await render(<div data-box="">{all}</div>);
+    // It measures its content first.
+    if (name === 'ShowMore') await settled();
     const wanted = design(box(outside.container));
     await outside.unmount();
     for (const quiet of [false, true]) {
@@ -75,6 +90,7 @@ test('a part of Nodaic has the same design in a text and outside of it', async (
           {all}
         </Prose>,
       );
+      if (name === 'ShowMore') await settled();
       const found = design(box(within.container));
       if (wanted.length !== found.length) faults.push(`${name}: a different number of elements`);
       faults.push(

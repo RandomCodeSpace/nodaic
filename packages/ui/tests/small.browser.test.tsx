@@ -121,7 +121,7 @@ test('a hidden option is not in the list, but can be the value', async () => {
   const select = screen.container.querySelector('select');
   expect(select?.selectedOptions[0]?.textContent).toBe('Select a plan');
   expect(select?.options[0]?.hidden).toBe(true);
-  expect(select?.options[1]?.textContent).toBe('Small');
+  expect(select?.options[1]?.hidden).toBe(false);
 });
 
 test('Fold tells when its content is closed, and then the content is gone', async () => {
