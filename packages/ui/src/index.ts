@@ -43,7 +43,26 @@ export * from './components/kbd.tsx';
 export * from './components/lightbox.tsx';
 export * from './components/link.tsx';
 export * from './components/list.tsx';
-export * from './components/menu.tsx';
+export {
+  Menu,
+  MenuCheckboxItem,
+  MenuContent,
+  MenuGroup,
+  MenuItem,
+  MenuRadioGroup,
+  MenuSeparator,
+  MenuSubmenu,
+  type MenuButton,
+  type MenuCheckboxItemProps,
+  type MenuContentProps,
+  type MenuGroupProps,
+  type MenuItemProps,
+  type MenuProps,
+  type MenuRadioGroupProps,
+  type MenuRadioOption,
+  type MenuSubmenuProps,
+  type MenuTone,
+} from './components/menu.tsx';
 export * from './components/meters.tsx';
 export type { NativeProps } from './components/native-props.ts';
 export * from './components/nav.tsx';
@@ -64,6 +83,7 @@ export * from './components/scroll-area.tsx';
 export * from './components/segmented.tsx';
 export * from './components/select.tsx';
 export * from './components/separator.tsx';
+export * from './components/shared-menu.tsx';
 export * from './components/shell.tsx';
 export * from './components/skeleton.tsx';
 export * from './components/slider.tsx';

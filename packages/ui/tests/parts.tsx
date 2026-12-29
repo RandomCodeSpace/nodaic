@@ -3,6 +3,11 @@ import * as ui from '../src/index.ts';
 
 const rows = [{ id: 'a', size: 1 }];
 const nothing = (): void => undefined;
+const sharedMenu: ui.MenuLink = {
+  id: 'shared',
+  button: (key) => ({ 'data-nd-menu': `shared ${key}`, 'aria-haspopup': 'menu', 'aria-expanded': false }),
+  area: (key) => ({ 'data-nd-area': `shared ${key}` }),
+};
 const choiceField = createRef<HTMLInputElement>();
 
 /** One example of each component. The server test fails if a component is not in this list. */
@@ -536,7 +541,25 @@ export const inside: Record<string, readonly [ReactElement, (part: ReactElement)
     </ui.ListItem>,
     (part) => <ui.List>{part}</ui.List>,
   ],
-  MenuCheckboxItem: [<ui.MenuCheckboxItem key="">Grid</ui.MenuCheckboxItem>, inMenu],
+  MenuCheckboxItem: [
+    <ui.MenuCheckboxItem key="" icon={<ui.CheckIcon />} detail="Shows the lines" hint="G" defaultChecked>
+      Grid
+    </ui.MenuCheckboxItem>,
+    inMenu,
+  ],
+  MenuContent: [
+    <ui.MenuContent key="" label="Size of the text">
+      <ui.Segmented
+        aria-label="Size of the text"
+        defaultValue="s"
+        options={[
+          { value: 's', label: 'Small' },
+          { value: 'l', label: 'Large' },
+        ]}
+      />
+    </ui.MenuContent>,
+    inMenu,
+  ],
   MenuGroup: [
     <ui.MenuGroup key="" label="View">
       <ui.MenuItem>Copy</ui.MenuItem>
@@ -544,7 +567,15 @@ export const inside: Record<string, readonly [ReactElement, (part: ReactElement)
     inMenu,
   ],
   MenuItem: [
-    <ui.MenuItem key="" shortcut="Ctrl C">
+    <ui.MenuItem
+      key=""
+      icon={<ui.CopyIcon />}
+      detail="With all files"
+      hint="Ctrl C"
+      end={<ui.Dot label="New" />}
+      disabled
+      reason="You have no text."
+    >
       Copy
     </ui.MenuItem>,
     inMenu,
@@ -555,8 +586,8 @@ export const inside: Record<string, readonly [ReactElement, (part: ReactElement)
       label="Sort"
       defaultValue="name"
       options={[
-        { value: 'name', label: 'Name' },
-        { value: 'date', label: 'Date' },
+        { value: 'name', label: 'Name', detail: 'From A to Z' },
+        { value: 'date', label: 'Date', disabled: true, reason: 'No file has a date.' },
       ]}
     />,
     inMenu,
@@ -567,6 +598,17 @@ export const inside: Record<string, readonly [ReactElement, (part: ReactElement)
       <ui.MenuItem>Copy link</ui.MenuItem>
     </ui.MenuSubmenu>,
     inMenu,
+  ],
+  SharedMenu: [
+    <ui.SharedMenu key="" menu={sharedMenu}>
+      {(key) => <ui.MenuItem>{key}</ui.MenuItem>}
+    </ui.SharedMenu>,
+    (part) => (
+      <>
+        <ui.Button {...sharedMenu.button('copy')}>More</ui.Button>
+        {part}
+      </>
+    ),
   ],
   ChoicePopup: [
     <ui.ChoicePopup

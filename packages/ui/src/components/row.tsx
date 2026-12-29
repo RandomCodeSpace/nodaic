@@ -17,6 +17,7 @@ import { IconButton } from './button.tsx';
 import type { Name, Openable } from './closed-types.ts';
 import { cx } from './cx.ts';
 import { ChevronRightIcon } from './icons.tsx';
+import type { MenuButton } from './menu.tsx';
 import type { NativeProps } from './native-props.ts';
 import { oneOf } from './one-of.ts';
 import { followRows, moveInRows } from './row-keys.ts';
@@ -27,13 +28,16 @@ import { withRef } from './with-ref.ts';
 /** True in a `RowList`: it is one tab stop, so the actions of a row are not in the tab order. */
 const ListContext = createContext(false);
 
-export interface RowAction<Label extends string = string> {
+interface RowActionBase<Label extends string> {
   /** The name of the action. A screen reader says it, and it is the title of the button. */
   label: Name<Label>;
   icon: ReactElement;
-  onClick: () => void;
   disabled?: boolean;
 }
+
+/** A small button. It does something, or it opens a `SharedMenu` with the properties from `menu.button()`. */
+export type RowAction<Label extends string = string> = RowActionBase<Label> &
+  ({ onClick: () => void } | (MenuButton & { onClick?: never }));
 
 /** A name that the user can change in the row. */
 export interface RowRename {

@@ -168,6 +168,11 @@
     }
   }
 
+  /* The row of an open context menu */
+  .nd-row > .nd-row-main[data-nd-area-open] {
+    background: var(--nd-highlight);
+  }
+
   .nd-row > .nd-row-main:is(button, a):not(:disabled, [aria-disabled='true']):active {
     background: var(--nd-fill-hover);
   }
@@ -313,7 +318,8 @@
       }
 
       .nd-row[data-actions]:hover &,
-      .nd-row[data-actions]:has(:focus-visible) & {
+      .nd-row[data-actions]:has(:focus-visible) &,
+      .nd-row[data-actions]:has(> .nd-row-actions > [aria-expanded='true']) & {
         opacity: 0;
       }
     }
@@ -334,7 +340,8 @@
       pointer-events: none;
 
       .nd-row:hover > &,
-      .nd-row:has(:focus-visible) > & {
+      .nd-row:has(:focus-visible) > &,
+      .nd-row:has(> .nd-row-actions > [aria-expanded='true']) > & {
         opacity: 1;
         pointer-events: auto;
       }

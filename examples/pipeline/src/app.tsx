@@ -241,7 +241,7 @@ function RunMenu(): ReactElement {
         ]}
       />
       <MenuSeparator />
-      <MenuItem danger>Stop the run</MenuItem>
+      <MenuItem tone="danger">Stop the run</MenuItem>
     </Menu>
   );
 }

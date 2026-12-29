@@ -53,7 +53,7 @@ const sorts = [
 const popups: Record<string, ReactNode> = {
   Menu: (
     <Menu defaultOpen trigger={<Button>Actions</Button>}>
-      <MenuItem shortcut="Ctrl D">Duplicate</MenuItem>
+      <MenuItem hint="Ctrl D">Duplicate</MenuItem>
       <MenuItem disabled>Move</MenuItem>
       <MenuSeparator />
       <MenuGroup label="View">
@@ -63,7 +63,7 @@ const popups: Record<string, ReactNode> = {
       <MenuSubmenu label="Share">
         <MenuItem>Copy link</MenuItem>
       </MenuSubmenu>
-      <MenuItem danger>Delete</MenuItem>
+      <MenuItem tone="danger">Delete</MenuItem>
     </Menu>
   ),
   Dialog: (

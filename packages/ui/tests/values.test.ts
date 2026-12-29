@@ -21,6 +21,7 @@ const texts = [
   'panelLabel',
   'query',
   'railLabel',
+  'reason',
   'shortcut',
   'src',
   'tabs',

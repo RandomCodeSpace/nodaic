@@ -1,0 +1,84 @@
+'use client';
+
+import { useId, useMemo, type ForwardedRef, type ReactElement, type ReactNode } from 'react';
+import { addMenu, areaAttribute } from './menu-control.ts';
+import { MenuPopup, useMenuState, wishOf, type Closable, type MenuPlace } from './menu-list.tsx';
+import { buttonProps, type MenuButton } from './menu.tsx';
+import type { NativeProps } from './native-props.ts';
+import type { Closing, FinalFocus } from './popup.ts';
+import { withRef } from './with-ref.ts';
+
+/** What an area gets from its context menu. */
+export interface MenuArea {
+  [areaAttribute]: string;
+}
+
+/** Joins many buttons and areas with one `SharedMenu`. */
+export interface MenuLink<Key extends string = string> {
+  /** The name of the menu in the page. */
+  id: string;
+  /** The properties for a button that opens the menu. The items get the key. */
+  button: (key: Key) => MenuButton;
+  /** The properties for an area that opens the menu with a right click, a long press or the menu key. */
+  area: (key: Key) => MenuArea;
+}
+
+/**
+ * Makes the link between a `SharedMenu` and its buttons. The key says which row it is, for example its `id`. It is a
+ * text and not an object, so a button costs nothing, and the items always show the present data of the row.
+ */
+export function useMenu<Key extends string = string>(): MenuLink<Key> {
+  const id = useId();
+  return useMemo(
+    () => ({
+      id,
+      button: (key) => buttonProps(`${id} ${key}`),
+      area: (key) => ({ [areaAttribute]: `${id} ${key}` }),
+    }),
+    [id],
+  );
+}
+
+interface SharedMenuBase<Key extends string> extends Omit<NativeProps<'div'>, 'children'>, MenuPlace {
+  /** The result of `useMenu`. */
+  menu: MenuLink<Key>;
+  /** Makes the items for the row with this key. */
+  children: (key: Key) => ReactNode;
+}
+
+export type SharedMenuProps<Key extends string = string> = SharedMenuBase<Key> &
+  Closable &
+  Closing &
+  FinalFocus;
+
+/** One menu for many buttons and areas, for example for the rows of a long list. */
+export const SharedMenu = withRef(function SharedMenu<Key extends string>(
+  {
+    menu: { id },
+    children,
+    open,
+    onOpenChange,
+    onClosed,
+    finalFocus,
+    side,
+    align,
+    ...rest
+  }: SharedMenuProps<Key>,
+  ref: ForwardedRef<HTMLDivElement>,
+): ReactElement | null {
+  const state = { open, onOpenChange, onClosed, finalFocus };
+  const shown = useMenuState({ ...state, needsPress: true, add: (change) => addMenu(id, change) });
+  if (!shown.opening) return null;
+  return (
+    <MenuPopup
+      {...rest}
+      target={ref}
+      shown={shown}
+      opening={shown.opening}
+      wish={shown.opening.area ? wishOf({}) : wishOf({ side, align })}
+    >
+      {/* oxlint-disable-next-line typescript/no-unsafe-type-assertion -- only `button` and `area` give a key */}
+      {children(shown.opening.key as Key)}
+    </MenuPopup>
+  );
+});
