@@ -94,7 +94,7 @@
         content: '';
         position: absolute;
         inset-block: 0.3125rem;
-        inset-inline-start: 0;
+        inset-inline-start: 0.125rem;
         inline-size: 0.1875rem;
         border-radius: 99rem;
         background: var(--nd-accent);
@@ -229,6 +229,11 @@
     .nd-row[data-two] &,
     .nd-row[data-beside] & {
       font-weight: var(--nd-weight-medium);
+    }
+
+    /* The details of all rows start at the same place. */
+    .nd-row[data-beside] & {
+      flex: 0 0 min(12rem, 100%);
     }
 
     .nd-row[data-wrap] & {
