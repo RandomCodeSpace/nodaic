@@ -3,6 +3,7 @@ import type { ReactElement } from 'react';
 import { afterAll, beforeAll, beforeEach, describe, expect, inject, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
+import '../src/looks/paper-fonts.css';
 import paper from '../src/looks/paper.css?inline';
 import * as ui from '../src/index.ts';
 import { beside, inside, parts } from './parts.tsx';
@@ -11,8 +12,13 @@ const { DescriptionList, FileLink, List, ListItem, Prose, ProseImage, ProseTable
 const sheet = document.createElement('style');
 sheet.textContent = `${inject('css')['styles.css'] ?? ''}${paper}`;
 
-beforeAll(() => {
+beforeAll(async () => {
   document.head.prepend(sheet);
+  // The width of a text must be the same on each computer.
+  await Promise.all(
+    ['Figtree Variable', 'JetBrains Mono Variable'].map((font) => document.fonts.load(`400 14px "${font}"`)),
+  );
+  expect(document.fonts.check('400 14px "JetBrains Mono Variable"')).toBe(true);
   document.documentElement.dataset['ndScheme'] = 'light';
   document.documentElement.dataset['ndMotion'] = 'less';
   document.documentElement.style.pointerEvents = 'none';
