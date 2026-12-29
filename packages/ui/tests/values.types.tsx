@@ -314,6 +314,31 @@ export const accessible = [
   <ui.Toolbar key="" label="" options={[]} />,
   // @ts-expect-error -- an empty text is no name
   <ui.Toolbar key="" label="Edit" options={[{ label: '', onClick: run }]} />,
+  <ui.Row key="" onClick={run} expanded={false} onExpandedChange={run} level={2}>
+    src
+  </ui.Row>,
+  <ui.Row key="" href="/a" chosen chosenAs="page">
+    Home
+  </ui.Row>,
+  <ui.Row key="">Only a text</ui.Row>,
+  // @ts-expect-error -- without `onExpandedChange`, the row could not open
+  <ui.Row key="" onClick={run} expanded={false}>
+    src
+  </ui.Row>,
+  // @ts-expect-error -- a link cannot be off
+  <ui.Row key="" href="/a" disabled>
+    Home
+  </ui.Row>,
+  // @ts-expect-error -- an empty text is no name
+  <ui.Row key="" onClick={run} actions={[{ label: '', icon: <ui.CloseIcon />, onClick: run }]}>
+    report.pdf
+  </ui.Row>,
+  // @ts-expect-error -- an empty text is no name
+  <ui.RowList key="" label="" />,
+  // @ts-expect-error -- an empty text is no name
+  <ui.RowGroup key="" title="">
+    {button}
+  </ui.RowGroup>,
   // @ts-expect-error -- an empty text is no name
   <ui.Tooltip key="" text="">
     {button}

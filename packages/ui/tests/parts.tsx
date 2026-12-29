@@ -379,6 +379,24 @@ export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<E
   ),
   Toaster: <ui.Toaster />,
   ToggleButton: <ui.ToggleButton defaultPressed>Bold</ui.ToggleButton>,
+  RowList: (
+    <ui.RowList label="Files">
+      <ui.RowGroup title="Today" end="2">
+        <ui.Row
+          mark={<ui.Dot tone="info" />}
+          end="14:02"
+          detail="Changed by Ada"
+          actions={[{ label: 'Remove', icon: <ui.CloseIcon />, onClick: () => undefined }]}
+          onClick={() => undefined}
+        >
+          report.pdf
+        </ui.Row>
+        <ui.Row chosen href="/b">
+          plan.md
+        </ui.Row>
+      </ui.RowGroup>
+    </ui.RowList>
+  ),
   Toolbar: (
     <ui.Toolbar
       label="Edit"
@@ -475,6 +493,25 @@ export const inside: Record<string, readonly [ReactElement, (part: ReactElement)
       <ui.MenuItem>Copy link</ui.MenuItem>
     </ui.MenuSubmenu>,
     inMenu,
+  ],
+  Row: [
+    <ui.Row
+      key=""
+      mark={<ui.Dot />}
+      detail="Changed today"
+      end="2 MB"
+      actions={[{ label: 'Remove', icon: <ui.CloseIcon />, onClick: () => undefined }]}
+      onClick={() => undefined}
+    >
+      report.pdf
+    </ui.Row>,
+    (part) => <ui.RowList label="Files">{part}</ui.RowList>,
+  ],
+  RowGroup: [
+    <ui.RowGroup key="" title="Today">
+      <ui.Row onClick={() => undefined}>report.pdf</ui.Row>
+    </ui.RowGroup>,
+    (part) => <ui.RowList label="Files">{part}</ui.RowList>,
   ],
   NavItem: [
     <ui.NavItem key="" href="/" mark={<ui.Dot />} detail="2">

@@ -1,0 +1,384 @@
+/* One line of a list that a press opens. The measures are the same for a button, a link and a plain line. */
+@layer nodaic.parts {
+  .nd-rows {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .nd-row {
+    --nd-row-size: 2rem;
+    --nd-row-side: 0.5rem;
+    /* One small action, and the space before it */
+    --nd-row-tool: 1.625rem;
+    position: relative;
+    display: flex;
+    align-items: stretch;
+    border-radius: var(--nd-radius-m);
+    color: var(--nd-ink);
+
+    &[data-size='tiny'] {
+      --nd-row-size: 1.5rem;
+      --nd-row-side: 0.375rem;
+      border-radius: var(--nd-radius-s);
+      font-size: var(--nd-text-s);
+    }
+
+    &[data-size='small'] {
+      --nd-row-size: 1.75rem;
+    }
+
+    &[data-size='large'] {
+      --nd-row-size: 2.25rem;
+      --nd-row-side: 0.625rem;
+    }
+
+    &[data-two] {
+      --nd-row-size: 3.25rem;
+
+      &[data-size='tiny'] {
+        --nd-row-size: 2.375rem;
+      }
+
+      &[data-size='small'] {
+        --nd-row-size: 2.75rem;
+      }
+
+      &[data-size='large'] {
+        --nd-row-size: 3.75rem;
+      }
+    }
+
+    &[data-level='1'] {
+      --nd-row-level: 1;
+    }
+
+    &[data-level='2'] {
+      --nd-row-level: 2;
+    }
+
+    &[data-level='3'] {
+      --nd-row-level: 3;
+    }
+
+    &[data-level='4'] {
+      --nd-row-level: 4;
+    }
+
+    &[data-level='5'] {
+      --nd-row-level: 5;
+    }
+
+    &[data-level='6'] {
+      --nd-row-level: 6;
+    }
+
+    &[data-level='7'] {
+      --nd-row-level: 7;
+    }
+
+    &[data-level='8'] {
+      --nd-row-level: 8;
+    }
+
+    @media (pointer: coarse) {
+      --nd-row-size: 2.75rem;
+      --nd-row-tool: 2.75rem;
+    }
+
+    /* A line at the start and a surface: it must be clear without a color, and on a dim screen. */
+    &[data-chosen] {
+      background: var(--nd-row-selected);
+
+      &::before {
+        content: '';
+        position: absolute;
+        inset-block: 0.3125rem;
+        inset-inline-start: 0;
+        inline-size: 0.1875rem;
+        border-radius: 99rem;
+        background: var(--nd-accent);
+        pointer-events: none;
+      }
+    }
+
+    &[data-highlighted] {
+      background: var(--nd-highlight);
+    }
+
+    @media (forced-colors: active) {
+      &[data-chosen]::before {
+        background: Highlight;
+        forced-color-adjust: none;
+      }
+
+      &[data-highlighted] {
+        outline: 2px solid Highlight;
+        outline-offset: -2px;
+      }
+    }
+  }
+
+  .nd-row-main {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 0.5rem;
+    min-inline-size: 0;
+    min-block-size: var(--nd-row-size);
+    margin: 0;
+    padding-block: 0;
+    padding-inline: calc(var(--nd-row-side) + var(--nd-row-level, 0) * 1.125rem) var(--nd-row-side);
+    border: 0;
+    border-radius: inherit;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: start;
+    text-decoration: none;
+    -webkit-tap-highlight-color: transparent;
+
+    &:is(button, a) {
+      cursor: pointer;
+    }
+
+    /* A box that scrolls must not cut the ring. */
+    &:focus-visible {
+      outline: 2px solid var(--nd-focus);
+      outline-offset: -2px;
+    }
+
+    &:disabled,
+    &[aria-disabled='true'] {
+      color: var(--nd-faint);
+      cursor: default;
+    }
+
+    @media (forced-colors: active) {
+      &:disabled,
+      &[aria-disabled='true'] {
+        color: GrayText;
+      }
+    }
+  }
+
+  @media (hover: hover) {
+    .nd-row:hover > .nd-row-main:is(button, a):not(:disabled, [aria-disabled='true']) {
+      background: var(--nd-fill);
+    }
+  }
+
+  .nd-row > .nd-row-main:is(button, a):not(:disabled, [aria-disabled='true']):active {
+    background: var(--nd-fill-hover);
+  }
+
+  .nd-row-fold,
+  .nd-row-arrow {
+    display: grid;
+    flex: none;
+    place-items: center;
+    inline-size: 1rem;
+    color: var(--nd-dim);
+  }
+
+  .nd-row-main[aria-expanded='true'] > .nd-row-fold {
+    rotate: 90deg;
+  }
+
+  [dir='rtl'] .nd-row-main:not([aria-expanded='true']) > .nd-row-fold,
+  [dir='rtl'] .nd-row-arrow {
+    scale: -1 1;
+  }
+
+  .nd-row-mark {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    min-inline-size: 1rem;
+  }
+
+  .nd-row-text {
+    display: grid;
+    flex: 1;
+    grid-template-columns: minmax(0, 1fr);
+    min-inline-size: 0;
+    padding-block-start: var(--nd-nudge);
+
+    .nd-row[data-two] & {
+      gap: 0.125rem;
+    }
+
+    /* The detail goes to its own line if there is not enough room. */
+    .nd-row[data-beside] & {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 0 0.75rem;
+      padding-block: calc(0.25rem + var(--nd-nudge)) 0.25rem;
+    }
+  }
+
+  .nd-row-title {
+    min-inline-size: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    line-height: 1.35;
+
+    .nd-row[data-two] &,
+    .nd-row[data-beside] & {
+      font-weight: var(--nd-weight-medium);
+    }
+
+    .nd-row[data-wrap] & {
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
+      overflow-wrap: anywhere;
+      white-space: normal;
+    }
+  }
+
+  .nd-row-detail {
+    min-inline-size: 0;
+    overflow: hidden;
+    color: var(--nd-dim);
+    font-size: var(--nd-text-s);
+    line-height: 1.35;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+
+    .nd-row[data-beside] & {
+      flex: 1 1 14rem;
+      overflow-wrap: anywhere;
+      white-space: normal;
+    }
+
+    .nd-row[data-wrap] & {
+      overflow-wrap: anywhere;
+      white-space: normal;
+    }
+  }
+
+  .nd-row[data-wrap] > .nd-row-main {
+    padding-block: 0.375rem;
+  }
+
+  .nd-row-main:disabled .nd-row-detail,
+  .nd-row-main[aria-disabled='true'] .nd-row-detail {
+    color: inherit;
+  }
+
+  .nd-row-below {
+    margin-block-start: 0.1875rem;
+  }
+
+  /* The place for the actions is always there, so nothing moves when they show. A screen reader always says the fact. */
+  .nd-row-end {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.375rem;
+    max-inline-size: 50%;
+    padding-block-start: var(--nd-nudge);
+    overflow: clip;
+    overflow-clip-margin: 0.5rem;
+    color: var(--nd-dim);
+    font-size: var(--nd-text-s);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+
+    @media (hover: hover) {
+      .nd-row[data-actions='1'] & {
+        min-inline-size: calc(var(--nd-row-tool) * 1 - 0.125rem);
+      }
+
+      .nd-row[data-actions='2'] & {
+        min-inline-size: calc(var(--nd-row-tool) * 2 - 0.125rem);
+      }
+
+      .nd-row[data-actions='3'] & {
+        min-inline-size: calc(var(--nd-row-tool) * 3 - 0.125rem);
+      }
+
+      .nd-row[data-actions='4'] & {
+        min-inline-size: calc(var(--nd-row-tool) * 4 - 0.125rem);
+      }
+
+      .nd-row[data-actions]:hover &,
+      .nd-row[data-actions]:has(:focus-visible) & {
+        opacity: 0;
+      }
+    }
+  }
+
+  .nd-row-actions {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 0.125rem;
+    padding-inline-end: 0.25rem;
+
+    @media (hover: hover) {
+      position: absolute;
+      inset-block: 0;
+      inset-inline-end: calc(var(--nd-row-side) - 0.25rem);
+      opacity: 0;
+      pointer-events: none;
+
+      .nd-row:hover > &,
+      .nd-row:has(:focus-visible) > & {
+        opacity: 1;
+        pointer-events: auto;
+      }
+    }
+
+    @media not (hover: hover) {
+      .nd-row[data-touch='hidden'] > & {
+        display: none;
+      }
+    }
+  }
+
+  /* The field has the place and the letters of the title. */
+  .nd-row-input {
+    box-sizing: border-box;
+    inline-size: calc(100% + 0.5rem);
+    block-size: 1.375rem;
+    margin: -0.0625rem -0.25rem;
+    padding: 0 0.25rem;
+    border: 0;
+    border-radius: var(--nd-radius-xs);
+    background: var(--nd-well-focus);
+    color: var(--nd-ink);
+    font: inherit;
+    line-height: 1.35;
+    outline: 2px solid var(--nd-focus);
+    outline-offset: 0;
+
+    .nd-row[data-two] &,
+    .nd-row[data-beside] & {
+      font-weight: var(--nd-weight-medium);
+    }
+
+    /* Safari makes the page larger for a smaller letter. */
+    @media (pointer: coarse) {
+      font-size: max(1rem, var(--nd-text-m));
+    }
+  }
+
+  .nd-row-group + .nd-row-group {
+    margin-block-start: 0.5rem;
+  }
+
+  .nd-row[data-title] {
+    color: var(--nd-rail-title);
+    font-size: var(--nd-text-s);
+
+    & .nd-row-title {
+      font-weight: var(--nd-weight-strong);
+    }
+  }
+}

@@ -54,6 +54,7 @@ export * from './components/progress-circle.tsx';
 export * from './components/prose.tsx';
 export { RadioGroup, type ChoiceOption, type RadioGroupProps } from './components/radio-group.tsx';
 export * from './components/rating.tsx';
+export * from './components/row.tsx';
 export * from './components/scroll-area.tsx';
 export * from './components/segmented.tsx';
 export * from './components/select.tsx';
