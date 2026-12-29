@@ -93,7 +93,9 @@ export async function cliPackages(stage: string, local: boolean): Promise<string
   // The platform packages do not exist on npm during development.
   const folder = join(stage, 'cli');
   mkdirSync(folder);
-  for (const file of ['README.md', 'nodaic.js']) copyFileSync(join(wrapper, file), join(folder, file));
+  // Git on Windows can write CRLF, and a program for Unix must not start with such a line.
+  for (const file of ['README.md', 'nodaic.js'])
+    writeFileSync(join(folder, file), readFileSync(join(wrapper, file), 'utf8').replaceAll('\r\n', '\n'));
   copyFileSync(join(root, 'LICENSE'), join(folder, 'LICENSE'));
   if (pkg.private) pkg.optionalDependencies = binaries(version);
   writeFileSync(join(folder, 'package.json'), JSON.stringify(pkg, null, 2));

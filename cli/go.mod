@@ -2,6 +2,9 @@ module github.com/RandomCodeSpace/nodaic/cli
 
 go 1.26.12
 
+// pnpm makes junctions on Windows, and esbuild must see them as links.
+godebug winsymlink=0
+
 require (
 	github.com/alecthomas/chroma/v2 v2.27.0
 	github.com/dop251/goja v0.0.0-20261229123615-bc4beeab621b
