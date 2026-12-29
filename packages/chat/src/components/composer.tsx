@@ -49,8 +49,6 @@ interface ComposerBase extends Omit<NativeProps<'form'>, 'children' | 'defaultVa
   onValueChange?: (value: string) => void;
   /** Gets the text. A composer without `value` then removes its text. */
   onSend: (text: string) => void;
-  /** A word in the button and not the icon, for example "Answer". */
-  sendLabel?: string;
   /** More ways to send, in a menu beside the button. Ctrl+Enter or Cmd+Enter does the first one. */
   sendOptions?: readonly SendOption[];
   /** The message is on its way. The button keeps its width, and nothing more goes out. */
@@ -72,6 +70,13 @@ interface ComposerBase extends Omit<NativeProps<'form'>, 'children' | 'defaultVa
   textArea?: ComposerTextArea;
   /** What is above the text, for example a quoted text or a question. It scrolls if it is high. */
   above?: ReactNode;
+  /**
+   * With `false`, a part in `above` scrolls, for example only the options of a question. Such a part gets the room that is
+   * left if it can become smaller, as a `ScrollArea` can.
+   */
+  aboveScroll?: boolean;
+  /** The text and the line below it share one row while there is room, for a short answer. */
+  inline?: boolean;
   /** The files that wait, for example `FileCard`. With a file, an empty text can be sent. */
   attachments?: ReactNode;
   /**
@@ -79,13 +84,32 @@ interface ComposerBase extends Omit<NativeProps<'form'>, 'children' | 'defaultVa
    * text area, only `canSend` permits to send, and `onSend` gets an empty text.
    */
   hide?: 'text' | 'all' | undefined;
-  /** What is at the start of the line below the text. It gets narrower if the line has no room. */
-  start?: ReactNode;
-  /** Buttons that go into a menu if the line has no room, the last one first. */
-  tools?: readonly ComposerTool[];
-  /** Buttons at the end of the line, before the send button. They always keep their place. */
-  end?: ReactNode;
 }
+
+/** The line below the text. */
+type Line =
+  | {
+      bar?: undefined;
+      /** What is at the start of the line below the text. It gets narrower if the line has no room. */
+      start?: ReactNode;
+      /** Buttons that go into a menu if the line has no room, the last one first. */
+      tools?: readonly ComposerTool[];
+      /** Buttons at the end of the line, before the send button. They always keep their place. */
+      end?: ReactNode;
+      /** A word in the button and not the icon, for example "Answer". */
+      sendLabel?: string;
+    }
+  | {
+      /**
+       * Your own line below the text, in place of all buttons of the composer. A button with `type="submit"` in it sends.
+       * Enter, a drop and a paste work as before.
+       */
+      bar: ReactNode;
+      start?: undefined;
+      tools?: undefined;
+      end?: undefined;
+      sendLabel?: undefined;
+    };
 
 /** The application has the draft, or the composer has it. */
 type Draft =
@@ -136,7 +160,7 @@ type Files =
     }
   | { onFiles?: undefined; accept?: undefined; filesOff?: undefined };
 
-export type ComposerProps = ComposerBase & Draft & Answer & Permission & Files;
+export type ComposerProps = ComposerBase & Line & Draft & Answer & Permission & Files;
 
 /** Where the user writes a message. */
 export const Composer = withRef(function Composer(
@@ -165,8 +189,11 @@ export const Composer = withRef(function Composer(
     accept,
     filesOff,
     above,
+    aboveScroll = true,
+    inline = false,
     attachments,
     hide,
+    bar,
     start,
     tools,
     end,
@@ -301,6 +328,13 @@ export const Composer = withRef(function Composer(
   ) : (
     sendButton
   );
+  const said = tried === 'send' ? why : tried === 'files' ? filesOff : null;
+  const count =
+    maxLength !== undefined && text.length >= maxLength * 0.8 ? (
+      <span className="nd-composer-count nd" aria-hidden="true" data-over={tooLong || undefined}>
+        {text.length} / {maxLength}
+      </span>
+    ) : null;
   const filesButton = (
     <IconButton
       label={words.addFiles}
@@ -320,6 +354,7 @@ export const Composer = withRef(function Composer(
       data-drop={drop || undefined}
       data-invalid={tooLong || undefined}
       data-hide={hidden ? hide : undefined}
+      data-inline={inline ? '' : undefined}
       onSubmit={(event: FormEvent) => {
         event.preventDefault();
         send(onSend);
@@ -329,7 +364,7 @@ export const Composer = withRef(function Composer(
       onDrop={dropped}
     >
       {above || attachments ? (
-        <Above>
+        <Above scrolls={aboveScroll}>
           {above}
           {attachments ? <div className="nd-composer-files nd">{attachments}</div> : null}
         </Above>
@@ -351,7 +386,15 @@ export const Composer = withRef(function Composer(
         onKeyDown={key}
         onPaste={paste}
       />
-      {hide === 'all' ? null : (
+      {hide === 'all' ? null : bar !== undefined ? (
+        <div className="nd-composer-own nd">
+          <output className="nd-composer-why nd" data-own="">
+            {said}
+          </output>
+          {count}
+          {bar}
+        </div>
+      ) : (
         <div className="nd-composer-bar nd">
           {onFiles ? (
             <>
@@ -380,14 +423,8 @@ export const Composer = withRef(function Composer(
           ) : null}
           {start ? <div className="nd-composer-start nd">{start}</div> : null}
           {tools?.length ? <ComposerTools tools={tools} /> : null}
-          <output className="nd-composer-why nd">
-            {tried === 'send' ? why : tried === 'files' ? filesOff : null}
-          </output>
-          {maxLength !== undefined && text.length >= maxLength * 0.8 ? (
-            <span className="nd-composer-count nd" aria-hidden="true" data-over={tooLong || undefined}>
-              {text.length} / {maxLength}
-            </span>
-          ) : null}
+          <output className="nd-composer-why nd">{said}</output>
+          {count}
           {end}
           {running ? (
             <IconButton
@@ -450,12 +487,12 @@ function keys(sendOnEnter: boolean): string {
   return [mac ? '⌘' : 'Ctrl', ...(sendOnEnter ? [] : ['Shift']), 'Enter'].join(' ');
 }
 
-function Above({ children }: { children: ReactNode }): ReactElement {
+function Above({ scrolls, children }: { scrolls: boolean; children: ReactNode }): ReactElement {
   const box = useRef<HTMLDivElement>(null);
   // The keyboard must be able to scroll it.
   useScrollStop(box);
   return (
-    <div ref={box} className="nd-composer-above nd">
+    <div ref={box} className="nd-composer-above nd" data-free={scrolls ? undefined : ''}>
       <div className="nd-composer-over nd">{children}</div>
     </div>
   );

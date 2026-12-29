@@ -6,9 +6,11 @@ import type { NativeProps } from './native-props.ts';
 export interface ScrollAreaProps<Label extends string = string> extends NativeProps<'section'> {
   /** The name of the area, for a screen reader. */
   label: Name<Label>;
+  /** No surface of its own: a soft edge says that there is more, and it is right on each color. */
+  fade?: boolean;
 }
 export const ScrollArea = withRef(function ScrollArea<Label extends string>(
-  { label, className, ...rest }: ScrollAreaProps<Label>,
+  { label, fade = false, className, ...rest }: ScrollAreaProps<Label>,
   ref: ForwardedRef<HTMLElement>,
 ): ReactElement {
   return (
@@ -19,6 +21,7 @@ export const ScrollArea = withRef(function ScrollArea<Label extends string>(
       {...rest}
       ref={ref}
       className={cx('nd-scroll-area', className)}
+      data-fade={fade ? '' : undefined}
     />
   );
 });

@@ -4,14 +4,24 @@ import { cx } from './cx.ts';
 import { withRef } from './with-ref.ts';
 import type { NativeProps } from './native-props.ts';
 
-export interface SkeletonProps extends Omit<NativeProps<'div'>, 'children'> {
-  /** The number of lines of text that come. */
-  lines?: number;
-  /** `row` has the height of a `Row`, for a list that comes. */
-  size?: 'text' | 'row';
+type Form =
+  | {
+      /** The number of lines of text that come. */
+      lines?: number;
+      /**
+       * `row` has the height of a `Row`, for a list that comes. `block` fills its place, for a picture or a card that comes:
+       * give the height with `className`.
+       */
+      size?: 'text' | 'row';
+    }
+  | { size: 'block'; lines?: never };
+
+interface SkeletonBase extends Omit<NativeProps<'div'>, 'children'> {
   /** Shows after 0.3 seconds, so that a short wait shows nothing. */
   late?: boolean;
 }
+
+export type SkeletonProps = SkeletonBase & Form;
 
 /**
  * The form of content that is not there yet. A screen reader does not see it, so give the part
@@ -27,10 +37,10 @@ export const Skeleton = withRef(function Skeleton(
       ref={ref}
       aria-hidden="true"
       className={cx('nd-skeleton', className)}
-      data-size={size === 'row' ? 'row' : undefined}
+      data-size={size === 'row' || size === 'block' ? size : undefined}
       data-late={late ? '' : undefined}
     >
-      {Array.from({ length: lines }, (_, line) => (
+      {Array.from({ length: size === 'block' ? 1 : lines }, (_, line) => (
         <span className="nd-part nd" key={line} />
       ))}
     </div>

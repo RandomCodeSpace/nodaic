@@ -77,4 +77,57 @@
     font-weight: var(--nd-weight-title);
     line-height: 1.3;
   }
+
+  /* The complete card is the area of the link in its title. */
+  .nd-card[data-press] {
+    position: relative;
+
+    &:has(.nd-card-cover:active) {
+      background: var(--nd-highlight);
+    }
+
+    @media (hover: hover) {
+      &:has(.nd-card-cover:hover) {
+        border-color: var(--nd-line-strong);
+      }
+    }
+  }
+
+  .nd-card-cover {
+    display: inline;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: start;
+    text-decoration: none;
+    cursor: pointer;
+    outline: 0;
+    -webkit-tap-highlight-color: transparent;
+
+    &::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: calc(var(--nd-radius-xl) - 1px);
+    }
+
+    &:focus-visible::after {
+      outline: 2px solid var(--nd-focus);
+      outline-offset: -2px;
+    }
+  }
+
+  /* What is in the card lies over this area. A press goes through a text, but a control in it takes its own. */
+  .nd-card-over {
+    position: relative;
+    z-index: 1;
+    pointer-events: none;
+
+    & :is(a, button, input, label, select, summary, textarea, audio, video, iframe) {
+      pointer-events: auto;
+    }
+  }
 }

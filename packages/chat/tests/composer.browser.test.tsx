@@ -1,5 +1,5 @@
 import { createRef, useState, type ReactElement } from 'react';
-import { Button, IconButton, MenuItem, SearchIcon, Text } from '@nodaic/ui';
+import { Button, IconButton, MenuItem, ScrollArea, SearchIcon, Text } from '@nodaic/ui';
 import { describe, expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
@@ -29,6 +29,7 @@ function area(): HTMLTextAreaElement {
   if (!(element instanceof HTMLTextAreaElement)) throw new Error('No text area');
   return element;
 }
+const placeOf = (name: string): DOMRect => find(`.nd-composer-${name}`).getBoundingClientRect();
 const field = page.getByRole('textbox', { name: 'Message' });
 const button = (name: string): ReturnType<typeof page.getByRole> => page.getByRole('button', { name });
 
@@ -329,6 +330,79 @@ describe('above the text', () => {
     expect(send).toHaveBeenCalledExactlyOnceWith('');
     await screen.rerender(<Composer onSend={send} />);
     await expect.element(field).toHaveValue('My draft');
+  });
+});
+
+describe('the line of the application', () => {
+  test('takes the place of all buttons, and the composer still sends and says why', async () => {
+    const send = vi.fn<Send>();
+    const bar = <Button type="submit">Run it</Button>;
+    const screen = await render(<Composer onSend={send} bar={bar} onFiles={nothing} />);
+    await expect.element(button('Send')).not.toBeInTheDocument();
+    await expect.element(button('Add files')).not.toBeInTheDocument();
+    await userEvent.type(field, 'One');
+    await button('Run it').click();
+    expect(send).toHaveBeenLastCalledWith('One');
+    await userEvent.type(field, 'Two{Enter}');
+    expect(send).toHaveBeenLastCalledWith('Two');
+    const height = find('.nd-composer-own').offsetHeight;
+    expect(height).toBe(document.querySelector<HTMLElement>('.nd-composer-own button')?.offsetHeight);
+    await screen.rerender(<Composer onSend={send} bar={bar} canSend={false} reason="No connection" />);
+    await userEvent.type(field, 'Three{Enter}');
+    await expect.element(page.getByText('No connection')).toBeVisible();
+    expect(send).toHaveBeenCalledTimes(2);
+    await expectNoFaults();
+  });
+
+  test('shares one row with a short text, and goes below it without room', async () => {
+    const bar = (
+      <>
+        <Button>Skip</Button> <Button type="submit">Answer</Button>
+      </>
+    );
+    await page.viewport(600, 600);
+    const screen = await render(
+      <Composer onSend={nothing} inline above={<Text>Which one?</Text>} bar={bar} />,
+    );
+    expect(placeOf('own').left).toBeGreaterThan(placeOf('field').left + 192);
+    expect(placeOf('own').bottom).toBeCloseTo(placeOf('field').bottom, 0);
+    expect(placeOf('field').top).toBeGreaterThanOrEqual(placeOf('above').bottom);
+    expect(placeOf('field').height).toBeLessThan(36);
+    await userEvent.type(field, 'One{Shift>}{Enter}{Enter}{/Shift}two');
+    expect(placeOf('field').height).toBeGreaterThan(60);
+    expect(placeOf('own').bottom).toBeCloseTo(placeOf('field').bottom, 0);
+    await page.viewport(260, 600);
+    expect(placeOf('own').top).toBeGreaterThanOrEqual(placeOf('field').bottom);
+    await screen.rerender(<Composer onSend={nothing} inline />);
+    await page.viewport(600, 600);
+    await expectNoFaults();
+  });
+
+  test('a part above the text can scroll alone', async () => {
+    await page.viewport(600, 600);
+    await render(
+      <Composer
+        onSend={nothing}
+        aboveScroll={false}
+        above={
+          <>
+            <Text>Which one?</Text>
+            <ScrollArea label="Options" className="story-high">
+              {Array.from({ length: 60 }, (_, index) => (
+                <Text key={index}>An option</Text>
+              ))}
+            </ScrollArea>
+          </>
+        }
+      />,
+    );
+    const above = find('.nd-composer-above');
+    expect(above.offsetHeight).toBe(360);
+    expect(above.scrollHeight).toBe(above.clientHeight);
+    expect(above.hasAttribute('tabindex')).toBe(false);
+    const options = find('.nd-scroll-area');
+    expect(options.scrollHeight).toBeGreaterThan(options.clientHeight);
+    expect(options.getBoundingClientRect().bottom).toBeLessThanOrEqual(above.getBoundingClientRect().bottom);
   });
 });
 

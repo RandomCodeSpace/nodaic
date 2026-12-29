@@ -21,6 +21,12 @@ A part that is wider than the area also scrolls.
 
 [A wide log line](../../../examples/scroll-area/wide.tsx)
 
+## Put it on a different color
+
+The area has the surface of a card. With `fade`, it has no surface, and a soft edge says that there is more.
+
+[Notes above a button](../../../examples/scroll-area/fade.tsx)
+
 ## Name the area
 
 `label` is necessary. The area is a stop for the Tab key, and the arrow keys scroll it.

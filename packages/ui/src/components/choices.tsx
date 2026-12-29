@@ -126,13 +126,18 @@ const nothing: readonly never[] = [];
 const many = 100;
 const fieldSelector = 'input, textarea, [contenteditable]';
 
-/** The element of a ref. An effect reads it, because the field can come after the list in the page. */
+/**
+ * The element of a ref. A list for a field that is in the page already must hear the next key, so it reads the ref before
+ * the browser draws. The second effect is for a field that comes after the list in the page.
+ */
 export function useElementOf<Target extends object = HTMLElement>(
   field: RefObject<Target | null> | undefined,
 ): Target | null {
   const [element, setElement] = useState<Target | null>(null);
-  // oxlint-disable-next-line react/exhaustive-deps, react/set-state-in-effect -- React does not say when a ref changes, and the same element again draws nothing
-  useEffect(() => setElement(field?.current ?? null));
+  // oxlint-disable-next-line react/set-state-in-effect -- React does not say when a ref changes, and the same element again draws nothing
+  const look = (): void => setElement(field?.current ?? null);
+  useLayoutEffect(look);
+  useEffect(look);
   return element;
 }
 
@@ -366,7 +371,7 @@ export function Choices({
     latest.current = { press, reset, onClose };
   });
   // The listeners are on the field itself. So the list gets a key before the application, and before a dialog.
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!field) return undefined;
     const down = (event: globalThis.KeyboardEvent): void => {
       if (event.defaultPrevented || !latest.current.press(event)) return;

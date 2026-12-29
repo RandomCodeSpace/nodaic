@@ -71,3 +71,7 @@
 .shot-page {
   block-size: 100vh;
 }
+
+.story-high {
+  max-block-size: none;
+}
