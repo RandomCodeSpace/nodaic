@@ -612,37 +612,38 @@ test('a button that goes away with the focus gives it to its row', async () => {
   }
 });
 
+// Without a class, and with its own size
+const foreign = (
+  <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+    <path d="M4 4h16v16H4z" />
+  </svg>
+);
+
 test('an icon of a different library has the size of our icons', async () => {
-  // Without a class, and with its own size
-  const icon = (
-    <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
-      <path d="M4 4h16v16H4z" />
-    </svg>
-  );
   await render(
     <>
-      <Note title="Note" icon={icon}>
+      <Note title="Note" icon={foreign}>
         Text
       </Note>
-      <Tag>{icon} Tag</Tag>
-      <Button>{icon} Button</Button>
-      <Row mark={icon} onClick={vi.fn<() => void>()}>
+      <Tag>{foreign} Tag</Tag>
+      <Button>{foreign} Button</Button>
+      <Row mark={foreign} onClick={vi.fn<() => void>()}>
         Row
       </Row>
-      <Tabs label="Tabs" options={[{ value: 'a', label: 'Tab', mark: icon, content: 'Text' }]} />
-      <Group title="Group" mark={icon} />
-      <Card title="Card" mark={icon} />
+      <Tabs label="Tabs" options={[{ value: 'a', label: 'Tab', mark: foreign, content: 'Text' }]} />
+      <Group title="Group" mark={foreign} />
+      <Card title="Card" mark={foreign} />
       <NavList title="Pages">
-        <NavItem href="/a" mark={icon}>
+        <NavItem href="/a" mark={foreign}>
           Page
         </NavItem>
       </NavList>
       <List compact>
-        <ListItem title="Item" mark={icon} />
+        <ListItem title="Item" mark={foreign} />
       </List>
-      <ChoiceCards aria-label="Cards" options={[{ value: 'a', label: 'Choice', icon }]} />
-      <FileLink path="src/a.ts" icon={icon} />
-      <Tile icon={icon} />
+      <ChoiceCards aria-label="Cards" options={[{ value: 'a', label: 'Choice', icon: foreign }]} />
+      <FileLink path="src/a.ts" icon={foreign} />
+      <Tile icon={foreign} />
     </>,
   );
   const sizes = [...document.querySelectorAll('svg[width="24"]')].map((svg) => {
@@ -927,4 +928,23 @@ test('a link without an address is a button that breaks with its sentence', asyn
   await userEvent.keyboard(' ');
   expect(press).toHaveBeenCalledTimes(3);
   await expectNoFaults();
+});
+
+test('an icon in a link stays in its line if the page makes each drawing a block', async () => {
+  const reset = document.createElement('style');
+  reset.textContent = '@layer base { svg { display: block; vertical-align: middle } }';
+  document.head.prepend(reset);
+  await render(
+    <p>
+      Read <Button variant="link">{foreign}the plan</Button> or{' '}
+      <Link href="https://example.com" external>
+        the site
+      </Link>
+      .
+    </p>,
+  );
+  const text = document.querySelector('p');
+  if (!text) throw new Error('No text');
+  expect(text.getBoundingClientRect().height).toBeLessThan(30);
+  reset.remove();
 });
