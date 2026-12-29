@@ -98,7 +98,9 @@ function findOwners(
   const own = new Map<string, Set<string>>();
   for (const file of sheets)
     parse(readFileSync(join(folder, `${file}.css`), 'utf8')).walkRules((rule) => {
-      for (const [, name = ''] of rule.selector.matchAll(/\.(nd-[\w-]+)/g)) add(named, name, file);
+      // A rule for all elements but some does not belong to those.
+      const without = rule.selector.replaceAll(/:not\([^()]*\)/g, '');
+      for (const [, name = ''] of without.matchAll(/\.(nd-[\w-]+)/g)) add(named, name, file);
       if (rule.parent?.type === 'atrule')
         for (const selector of rule.selectors)
           if (/^\.nd-[\w-]+$/.test(selector)) add(own, selector.slice(1), file);
@@ -132,33 +134,22 @@ function withImports(css: string, imports: string): string {
  * The files in `css`, with their names. Each file names what it needs with `@import`, and a build tool takes a file that
  * more files need only one time. A component of a family also has a file with its own name.
  */
-export function cssFiles(
-  compile: (file: string, classes: readonly string[]) => string,
-  place: Place = ui,
-): Map<string, string> {
+export function cssFiles(compile: (file: string) => string, place: Place = ui): Map<string, string> {
   const { source, below } = place;
   const files = new Map<string, string>();
   const from = below ? `${below.name}/css` : '';
-  if (below)
-    files.set(
-      'base.css',
-      withImports(compile(join(source, 'base.css'), [...classesOfBase(place)]), link(['base'], from)),
-    );
+  if (below) files.set('base.css', withImports(compile(join(source, 'base.css')), link(['base'], from)));
   else
-    for (const [name, classes] of [
-      ['base', ['nd-part']],
-      ['page', []],
-      ['tone', []],
-    ] as const)
-      files.set(`${name}.css`, compile(join(source, 'styles', `${name}.css`), classes));
+    for (const name of ['base', 'page', 'tone'])
+      files.set(`${name}.css`, compile(join(source, 'styles', `${name}.css`)));
   const parts = cssParts(place);
-  for (const { name, source: file, classes, needs, needsBelow } of parts) {
+  for (const { name, source: file, needs, needsBelow } of parts) {
     const imports = [link(['base', ...needs]), link(needsBelow, from)].filter(Boolean).join('\n');
     if (file === undefined) {
       files.set(`${name}.css`, `${imports}\n`);
       continue;
     }
-    files.set(`${name}.css`, withImports(compile(file, classes), imports));
+    files.set(`${name}.css`, withImports(compile(file), imports));
   }
   for (const { name, components } of parts)
     for (const file of components.map(fileName))

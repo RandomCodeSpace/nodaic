@@ -31,7 +31,8 @@ All the rest stays well designed. Four parts make this true, and tests go over a
 
 - **CSS.** The build adds `!important` to each design property (`scripts/closed-css.ts`), and
   `packages/ui/src/styles/guard.css` gives the other elements their normal value. Thus each element that a component
-  makes needs a class: `nd-` and what it is, or `nd-part` if it has no rule. For very many equal elements, write a rule
+  makes needs a class: `nd-` and what it is, or `nd-part` if it has no rule. At the end stands the class `nd`, which all
+  elements have: one rule for it protects them from the styles of a page. `cx` adds it itself. For very many equal elements, write a rule
   with `all: revert` in `@layer nodaic.guard` in the file of the component. A control takes its font from the tokens,
   and not from the text around it.
 - **Attributes.** Take them from `NativeProps`, which has no `style` and no color.

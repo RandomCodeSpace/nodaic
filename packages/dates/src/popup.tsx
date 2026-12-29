@@ -1,5 +1,6 @@
 import { Popover } from '@base-ui/react/popover';
 import { IconButton, usePortalContainer } from '@nodaic/ui';
+import { openAs, ownKeys, usePopup } from '@nodaic/ui/internal';
 import { useRef, type ReactElement, type ReactNode, type RefObject } from 'react';
 
 interface PopupProps {
@@ -19,13 +20,9 @@ export function Popup(props: PopupProps): ReactElement {
   const { open, onOpenChange, anchor, openLabel, label, disabled, children } = props;
   const container = usePortalContainer();
   const popup = useRef<HTMLDivElement>(null);
+  const { root } = usePopup({ open, onOpenChange });
   return (
-    <Popover.Root
-      open={open}
-      onOpenChange={(next) => {
-        onOpenChange(next);
-      }}
-    >
+    <Popover.Root {...root}>
       <Popover.Trigger
         disabled={disabled}
         render={
@@ -53,6 +50,8 @@ export function Popup(props: PopupProps): ReactElement {
         >
           <Popover.Popup
             ref={popup}
+            render={openAs('popover')}
+            onKeyDown={ownKeys()}
             aria-label={label}
             className="nd-date-popup nd"
             initialFocus={() =>

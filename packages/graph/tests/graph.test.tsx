@@ -151,8 +151,8 @@ describe('the server HTML', () => {
 
   test('has both forms of a line, so that the look can select one', () => {
     const html = renderToStaticMarkup(picture);
-    expect(html).toMatch(/<g class="nd-graph-curve"><path/);
-    expect(html).toMatch(/<g class="nd-graph-metro"><path/);
+    expect(html).toMatch(/<g class="nd-graph-curve nd"><path/);
+    expect(html).toMatch(/<g class="nd-graph-metro nd"><path/);
   });
 
   test('has the connections as text', () => {

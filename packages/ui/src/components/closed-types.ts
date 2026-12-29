@@ -90,3 +90,27 @@ export type Off =
        */
       reason: string | undefined;
     };
+
+/** The application controls it, because nothing of the part itself opens it. */
+export interface Controlled {
+  open: boolean | undefined;
+  defaultOpen?: never;
+  /** Also says why in `details`. `details.cancel()` refuses the change. */
+  onOpenChange: (open: boolean, details: OpenDetails) => void;
+}
+
+/** What it stands at: a place that the application gives, or its own trigger. Both together do not compile. */
+export type Anchored<Anchor> = Controlled & {
+  /** The element, the ref, the selected text (`Range`) or the rectangle that it stands at. */
+  anchor: Anchor | null;
+  trigger?: never;
+};
+
+/** A window always has a name: a title, or `aria-label` for a screen reader only. Both together do not compile. */
+export type Named<Heading extends ReactNode, Label extends string> =
+  | { title?: never; 'aria-label': Name<Label> }
+  | {
+      /** The name, at the top. Without a title, `aria-label` is necessary. */
+      title: Title<Heading>;
+      'aria-label'?: never;
+    };

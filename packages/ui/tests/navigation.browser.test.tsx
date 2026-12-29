@@ -219,6 +219,8 @@ test('CommandPalette searches promised items, runs a command and keeps recent it
   expect(
     screen.getByRole('dialog').element().closest('.nd-theme-popups[data-nd-look="transit"]'),
   ).toBeTruthy();
+  // A color in the middle of the opening is no design.
+  await Promise.allSettled(document.getAnimations().map((animation) => animation.finished));
   await expectNoFaults();
   await userEvent.keyboard('bui');
   await expect.element(screen.getByText('Add file')).not.toBeInTheDocument();

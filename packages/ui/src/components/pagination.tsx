@@ -40,7 +40,7 @@ export const Pagination = withRef(function Pagination<Label extends string>(
   function control(n: number, name?: string): ReactElement {
     const disabled = n < 1 || n > count;
     const props = {
-      className: 'nd-button nd-page',
+      className: 'nd-button nd-page nd',
       'data-variant': !name && n === page ? 'primary' : 'quiet',
       'aria-current': !name && n === page ? ('page' as const) : undefined,
       'aria-label': name ?? words.page(n),

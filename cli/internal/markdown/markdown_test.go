@@ -94,7 +94,7 @@ func TestAlerts(t *testing.T) {
 	for _, set := range []string{"plain", "material"} {
 		for _, name := range []string{"NOTE", "TIP", "IMPORTANT", "WARNING", "CAUTION"} {
 			html := readWith(set, "> [!"+name+"]\n> The *text*.\n>\n> - a", Hooks{}).HTML
-			if !strings.Contains(html, `class="nd-note nd-flow"`) || !strings.Contains(html, "<em>text</em>") ||
+			if !strings.Contains(html, `class="nd-note nd-flow nd"`) || !strings.Contains(html, "<em>text</em>") ||
 				!strings.Contains(html, "<li>") || strings.Contains(html, "[!") || strings.Contains(html, "blockquote") {
 				t.Errorf("%s %s: %s", set, name, html)
 			}
@@ -319,9 +319,9 @@ func TestSchemesAndTables(t *testing.T) {
 		"<table><caption>C</caption><thead></thead></table>\n\n<table markdown><tr><th>D</th></tr></table>", Hooks{})
 	for _, part := range []string{
 		`src="a.png#only-light" alt="a" data-scheme="light"`, `src="b.png#only-dark" data-scheme="dark"`, `src="c.png#x" alt="c" loading`,
-		`<div class="nd-table"><table><caption class="nd-hidden">Data</caption><tr><th>A</th></tr></table></div>`,
+		`<div class="nd-table nd"><table><caption class="nd-hidden nd">Data</caption><tr><th>A</th></tr></table></div>`,
 		"\n<table><tr><td>B</td></tr></table>\n",
-		`<div class="nd-table"><table><caption>C</caption><thead></thead></table></div>`,
+		`<div class="nd-table nd"><table><caption>C</caption><thead></thead></table></div>`,
 	} {
 		if !strings.Contains(page.HTML, part) {
 			t.Errorf("%s\nis not in\n%s", part, page.HTML)

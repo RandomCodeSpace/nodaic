@@ -8,7 +8,8 @@ order: 757
 
 This page is about all parts that open above the page: [Menu](menu.md), [Context menu](context-menu.md),
 [Shared menu](shared-menu.md),
-[Dialog](dialog.md), [Confirm dialog](confirm-dialog.md), [Drawer](drawer.md), [Popover](popover.md),
+[Dialog](dialog.md), [Confirm dialog](confirm-dialog.md), [Drawer](drawer.md), [Reader](reader.md),
+[Search dialog](search-dialog.md), [Popover](popover.md),
 [Combobox](../forms/combobox.md), [Hover card](../navigation/hover-card.md),
 [Command palette](../navigation/command-palette.md), [Lightbox](../data/lightbox.md) and
 [Tour](../navigation/tour.md).
@@ -27,6 +28,9 @@ This page is about all parts that open above the page: [Menu](menu.md), [Context
 | `outside` | The user pressed a place outside |
 | `escape` | The user pressed `Escape` |
 | `close-button` | The user pressed a button that closes or cancels |
+| `back` | The user went back, see [Close it with Back](#close-it-with-back) |
+| `pull` | The user pulled a panel down on a phone |
+| `extra-action` | The user chose the `extraAction` of a confirm dialog |
 | `done` | The action of a confirm dialog ended well, or a tour came to its end |
 | `other` | Something else |
 
@@ -65,15 +69,39 @@ have none of the two, because the focus stays in the field or on the link.
 Keep `open` in your application, with `onOpenChange`. Then each part of your code can close it. A change that comes
 from your code does not call `onOpenChange`.
 
-A usual example is a phone. There, the Back button must close the open part before it leaves the page. The function
-`useBack` does this with the history of the browser. Its result fits each part on this page.
+## Close it with Back
 
-[Parts that the Back button closes](../../../examples/open-and-close/back.tsx)
+On a phone, a user closes a part with Back. Put one `BackProvider` around your application. Then Back closes the open part
+before it leaves the page. With two open parts, it closes the newest one first. `cancel()` also refuses this closing.
+
+[Parts that Back closes](../../../examples/open-and-close/back.tsx)
 
 A [Select](../forms/select.md) does not need this. Its list belongs to the browser, and the Back button of a phone
 closes it.
 
+It works together with the router of your application, which gets no event from it. With a mouse it does nothing, because
+an open part would take away the pages for Forward. Set `always` to have it there too. A part that opened with the pointer
+alone takes no part.
+
+## Find what is open
+
+Each open part has the attribute `data-nd-popup` with its kind: `choices`, `combobox`, `confirm`, `dialog`, `drawer`,
+`hover-card`, `lightbox`, `menu`, `popover`, `reader`, `search` or `tour`. The attribute goes away when the closing starts.
+A tooltip does not have it.
+
+```ts
+const busy = document.querySelector('[data-nd-popup]') !== null;
+```
+
+## Keys
+
+The keys that the user presses in an open part do not reach the page. So a key of your application, for example `J` for the
+next row, does nothing there. A combination with Control, Command or Alt still reaches the page. `Escape` closes only the
+part that is above all others.
+
 ## Properties
+
+[BackProviderProps](../../../../packages/ui/src/components/back-provider.tsx#BackProviderProps)
 
 The second value of `onOpenChange`:
 

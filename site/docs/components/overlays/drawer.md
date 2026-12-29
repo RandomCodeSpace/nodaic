@@ -8,7 +8,11 @@ order: 754
 
 Use it for filters, settings or details that belong to the page below. It works as a [Dialog](dialog.md):
 the focus stays in it until it closes. For the navigation of an application, use a
-[Shell](../layout/shell.md).
+[Shell](../layout/shell.md). For the details of one row in a list, use a [Reader](reader.md).
+
+## On a phone
+
+The drawer is at the bottom and at most 85% as high as the window. A pull down at its handle or its title closes it.
 
 ## Close it
 

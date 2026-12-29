@@ -29,7 +29,7 @@ import { LayerContext } from './menu-layer.ts';
 import { place, type Wish } from './menu-place.ts';
 import type { NativeProps } from './native-props.ts';
 import { oneOf } from './one-of.ts';
-import { ask, focusOf, type Closing, type FinalFocus, type OpenDetails } from './popup.ts';
+import { ask, focusOf, useBack, type Closing, type FinalFocus, type OpenDetails } from './popup.ts';
 import { usePortalContainer } from './theme.tsx';
 import { useJoinedRef } from './use-joined-ref.ts';
 
@@ -196,6 +196,8 @@ function List({
   const list = useRef<HTMLDivElement>(null);
   const joined = useJoinedRef(list, target);
   const parent = useContext(LayerContext);
+  // On a phone, the Back button closes the newest list first.
+  useBack(true, () => void latestRef.current(null, 'back'));
   const layer = useRef<Layer | null>(null);
   const side = useRef<ReturnType<typeof place>>(undefined);
   const { point, area, start } = opening;

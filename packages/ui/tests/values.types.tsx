@@ -194,6 +194,89 @@ export const controlled = [
 ];
 
 declare const element: { current: HTMLDivElement | null };
+declare const range: Range | null;
+
+/** What a popup stands at, and its name. */
+export const places = [
+  <ui.Popover key="" anchor={element} open={on} onOpenChange={run} title="Filter" side="left" />,
+  <ui.Popover key="" anchor={range} open={on} onOpenChange={run} aria-label="Marks" side="right" />,
+  <ui.Popover key="" anchor={{ x: 4, y: 8 }} open={on} onOpenChange={run} title="Place" description="Here" />,
+  // @ts-expect-error -- nothing opens the popover
+  <ui.Popover key="" title="Filter" />,
+  // @ts-expect-error -- nothing opens it, because the anchor is no button
+  <ui.Popover key="" anchor={element} title="Filter" />,
+  // @ts-expect-error -- it stands at its trigger or at the anchor, not at both
+  <ui.Popover key="" anchor={element} trigger={button} open={on} onOpenChange={run} title="Filter" />,
+  // @ts-expect-error -- this is no side
+  <ui.Popover key="" trigger={button} title="Filter" side="start" />,
+  // @ts-expect-error -- a rectangle has numbers
+  <ui.Popover key="" anchor={{ x: '4', y: 8 }} open={on} onOpenChange={run} title="Filter" />,
+  // @ts-expect-error -- it has no name
+  <ui.Popover key="" trigger={button} />,
+  // @ts-expect-error -- it has two names
+  <ui.Popover key="" trigger={button} title="Filter" aria-label="Filter" />,
+  <ui.Dialog key="" trigger={button} aria-label="A map" size="full" />,
+  // @ts-expect-error -- it has no name
+  <ui.Dialog key="" trigger={button} />,
+  // @ts-expect-error -- it has two names
+  <ui.Drawer key="" trigger={button} title="Details" aria-label="Details" />,
+  // @ts-expect-error -- this is no size
+  <ui.Dialog key="" trigger={button} title="Map" size="huge" />,
+  <ui.ConfirmDialog
+    key=""
+    anchor={element}
+    open={on}
+    onOpenChange={run}
+    title="Stop?"
+    confirmLabel="Stop"
+    cancelLabel="Go on"
+    disabled
+    onConfirm={run}
+    extraAction={{ label: 'Stop later', onClick: run }}
+  >
+    Text
+  </ui.ConfirmDialog>,
+  // @ts-expect-error -- it stands at its anchor, so nothing else opens it
+  <ui.ConfirmDialog
+    key=""
+    anchor={element}
+    trigger={button}
+    title="Stop?"
+    confirmLabel="Stop"
+    onConfirm={run}
+  />,
+  // @ts-expect-error -- a question always has a visible title
+  <ui.ConfirmDialog key="" trigger={button} aria-label="Stop?" confirmLabel="Stop" onConfirm={run} />,
+  <ui.Reader key="" anchor={null} open={on} onOpenChange={run} title="report.pdf" />,
+  // @ts-expect-error -- the reader must know its row
+  <ui.Reader key="" open={on} onOpenChange={run} title="report.pdf" />,
+  // @ts-expect-error -- the application opens a reader
+  <ui.Reader key="" anchor={element} defaultOpen title="report.pdf" />,
+  <ui.SearchDialog
+    key=""
+    trigger={button}
+    label="Search"
+    query=""
+    onQueryChange={run}
+    options={[
+      { value: 'a', label: 'One' },
+      { value: 'b', label: 'Two' },
+    ]}
+    onTake={(value) => value === 'a'}
+  />,
+  <ui.SearchDialog
+    key=""
+    trigger={button}
+    label="Search"
+    query=""
+    onQueryChange={run}
+    options={[{ value: 'a', label: 'One' }]}
+    // @ts-expect-error -- no option has this value
+    onTake={(value) => value === 'c'}
+  />,
+  // @ts-expect-error -- the application must know the text of the field
+  <ui.SearchDialog key="" trigger={button} label="Search" options={[]} onTake={run} />,
+];
 
 /** Why a part opens or closes, and what happens then. */
 export const opening = [

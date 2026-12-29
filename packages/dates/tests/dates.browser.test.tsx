@@ -1,4 +1,4 @@
-import { Button, Field } from '@nodaic/ui';
+import { BackProvider, Button, Field } from '@nodaic/ui';
 import { createRef, type FormEvent, type ReactElement } from 'react';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
@@ -106,7 +106,24 @@ describe('Calendar', () => {
   });
 });
 
+const calendar = (): Element | null => document.querySelector('[data-nd-popup="popover"]');
+
 describe('DatePicker', () => {
+  test('Back closes the calendar', async () => {
+    const screen = await render(
+      <BackProvider always>
+        <Field label="Start">
+          <DatePicker locale="en-GB" defaultValue="2026-03-09" />
+        </Field>
+      </BackProvider>,
+    );
+    await screen.getByRole('button', { name: 'Open calendar' }).click();
+    await expect.poll(calendar).not.toBeNull();
+    await expect.poll(() => JSON.stringify(history.state)).toContain('ndPopups');
+    history.back();
+    await expect.poll(calendar).toBeNull();
+  });
+
   test('the user types a date in the form of the locale', async () => {
     const change = vi.fn<(day: string | null) => void>();
     const screen = await render(

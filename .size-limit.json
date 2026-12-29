@@ -13,7 +13,7 @@
   {
     "name": "Styles of 16 components, with the tokens of Paper",
     "path": "packages/ui/tests/some.css",
-    "limit": "7.6 kB"
+    "limit": "8.4 kB"
   },
   {
     "name": "Paper",
@@ -58,14 +58,14 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ Tree }",
     "ignore": ["react", "react-dom"],
-    "limit": "3.8 kB"
+    "limit": "3.9 kB"
   },
   {
     "name": "CommandPalette",
     "path": "packages/ui/dist/index.js",
     "import": "{ CommandPalette }",
     "ignore": ["react", "react-dom"],
-    "limit": "29 kB"
+    "limit": "30.7 kB"
   },
   {
     "name": "ChoiceList",
@@ -79,7 +79,7 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ ChoicePopup }",
     "ignore": ["react", "react-dom"],
-    "limit": "6.5 kB"
+    "limit": "6.6 kB"
   },
   {
     "name": "FileUpload",
@@ -107,14 +107,28 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ Dialog, DialogClose }",
     "ignore": ["react", "react-dom"],
-    "limit": "26 kB"
+    "limit": "26.6 kB"
+  },
+  {
+    "name": "Reader",
+    "path": "packages/ui/dist/index.js",
+    "import": "{ Reader }",
+    "ignore": ["react", "react-dom"],
+    "limit": "27.8 kB"
+  },
+  {
+    "name": "Popover, Dialog, ConfirmDialog and Drawer",
+    "path": "packages/ui/dist/index.js",
+    "import": "{ Popover, Dialog, ConfirmDialog, Drawer }",
+    "ignore": ["react", "react-dom"],
+    "limit": "45.5 kB"
   },
   {
     "name": "Tooltip",
     "path": "packages/ui/dist/index.js",
     "import": "{ Tooltip, TooltipProvider }",
     "ignore": ["react", "react-dom"],
-    "limit": "3 kB"
+    "limit": "3.1 kB"
   },
   {
     "name": "Workspace",
@@ -135,7 +149,7 @@
     "path": "packages/ui/dist/index.js",
     "import": "*",
     "ignore": ["react", "react-dom"],
-    "limit": "131 kB"
+    "limit": "142.3 kB"
   },
   {
     "name": "Styles of the chat components",

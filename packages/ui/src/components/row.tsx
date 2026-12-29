@@ -292,7 +292,7 @@ export const Row = withRef(function Row<Action extends string>(
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the types take these two away from an application
   const outside = rest as { 'aria-expanded'?: boolean | 'true' | 'false'; 'aria-current'?: 'true' };
   const main = {
-    className: 'nd-row-main',
+    className: 'nd-row-main nd',
     'aria-current': chosen ? currentAs[as] : outside['aria-current'],
     'aria-pressed': as === 'pressed' ? chosen : undefined,
     'aria-expanded': expanded !== undefined && !ownFold ? expanded : outside['aria-expanded'],

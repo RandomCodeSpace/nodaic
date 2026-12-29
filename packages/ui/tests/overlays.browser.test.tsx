@@ -379,10 +379,10 @@ describe('Dialog', () => {
         ))}
       </Dialog>,
     );
-    await expect.poll(() => document.querySelector<HTMLElement>('.nd-modal-body')?.tabIndex).toBe(0);
+    await expect.poll(() => document.querySelector<HTMLElement>('.nd-modal-body .nd-body')?.tabIndex).toBe(0);
     const box = page.getByRole('dialog').element().getBoundingClientRect();
     expect(box.height).toBeLessThanOrEqual(480 - 32);
-    expect(box.width).toBeLessThanOrEqual(320 - 16);
+    expect([box.left, box.width, box.bottom].map(Math.round)).toEqual([0, 320, 480]);
     await page.viewport(1024, 768);
   });
 

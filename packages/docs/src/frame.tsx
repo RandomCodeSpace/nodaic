@@ -215,7 +215,7 @@ export function frame(): string {
   const html = fill(draw(page))
     // Each list of the navigation has its own number.
     .replaceAll(
-      /(<nav aria-labelledby=")[^"]+(" class="nd-nav-list"><h2 id=")[^"]+"/g,
+      /(<nav aria-labelledby=")[^"]+(" class="nd-nav-list nd"><h2 id=")[^"]+"/g,
       '$1docs:nav{{.ID}}$2docs:nav{{.ID}}"',
     )
     // The author can permit more servers for pictures.
