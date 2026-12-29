@@ -323,3 +323,71 @@ export const accessible = [
   // @ts-expect-error -- an empty text is no name
   <ui.Tree key="" label="" options={files} />,
 ];
+
+const open = [
+  { value: 'a', label: 'Overview', fixed: true },
+  { value: 'b', label: 'App.tsx', tooltip: 'src/App.tsx', detail: '3/7', shrinks: true },
+] as const;
+const see = (value: 'a' | 'b'): string => value;
+declare const dynamic: ui.DocumentTab[];
+
+/** The tabs that the user can close. The application keeps the list and the chosen one. */
+export const documents = [
+  <ui.DocumentTabs key="" id="f" label="Open" options={open} value="b" onValueChange={see} onClose={see} />,
+  <ui.DocumentTabs
+    key=""
+    id="f"
+    label="Open"
+    options={dynamic}
+    value={text}
+    onValueChange={run}
+    onClose={run}
+  />,
+  <ui.DocumentTabs
+    key=""
+    id="f"
+    label="Open"
+    options={[]}
+    value={undefined}
+    onValueChange={run}
+    onClose={run}
+  />,
+  // @ts-expect-error -- no tab has this value
+  <ui.DocumentTabs key="" id="f" label="Open" options={open} value="c" onValueChange={see} onClose={see} />,
+  // @ts-expect-error -- it needs the answer to a closed tab
+  <ui.DocumentTabs key="" id="f" label="Open" options={open} value="a" onValueChange={see} />,
+  // @ts-expect-error -- it needs the answer to a choice
+  <ui.DocumentTabs key="" id="f" label="Open" options={open} value="a" onClose={see} />,
+  // @ts-expect-error -- it needs an id for its panel
+  <ui.DocumentTabs key="" label="Open" options={open} value="a" onValueChange={see} onClose={see} />,
+  <ui.DocumentTabs
+    key=""
+    id="f"
+    label="Open"
+    options={open}
+    value="a"
+    // @ts-expect-error -- the application keeps the chosen tab
+    defaultValue="a"
+    onValueChange={run}
+    onClose={run}
+  />,
+  // @ts-expect-error -- an empty text is no name
+  <ui.DocumentTabs key="" id="f" label="" options={open} value="a" onValueChange={see} onClose={see} />,
+  <ui.DocumentTabs
+    key=""
+    id="f"
+    label="Open"
+    // @ts-expect-error -- an empty text is no name
+    options={[{ value: 'a', label: '' }]}
+    value="a"
+    onValueChange={run}
+    onClose={run}
+  />,
+  <ui.DocumentTabPanel key="" tabs="f" value="a" />,
+  // @ts-expect-error -- it needs the id of the tabs
+  <ui.DocumentTabPanel key="" value="a" />,
+  // @ts-expect-error -- it needs the chosen tab
+  <ui.DocumentTabPanel key="" tabs="f" />,
+  // @ts-expect-error -- it has its own id
+  <ui.DocumentTabPanel key="" id="p" tabs="f" value="a" />,
+];

@@ -38,6 +38,7 @@ const texts = new Set([
   'text',
   'time',
   'title',
+  'tooltip',
   'valueText',
 ]);
 

@@ -2,6 +2,7 @@ import type { ReactElement, RefAttributes } from 'react';
 import * as ui from '../src/index.ts';
 
 const rows = [{ id: 'a', size: 1 }];
+const nothing = (): void => undefined;
 
 /** One example of each component. The server test fails if a component is not in this list. */
 export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<Element>>>> = {
@@ -127,6 +128,24 @@ export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<E
     <ui.Disclosure summary="More" name="faq" defaultOpen>
       Text
     </ui.Disclosure>
+  ),
+  DocumentTabPanel: (
+    <ui.DocumentTabPanel tabs="documents" value="b">
+      <p data-own-content>Text</p>
+    </ui.DocumentTabPanel>
+  ),
+  DocumentTabs: (
+    <ui.DocumentTabs
+      id="documents"
+      label="Open files"
+      value="b"
+      onValueChange={nothing}
+      onClose={nothing}
+      options={[
+        { value: 'a', label: 'Overview', fixed: true },
+        { value: 'b', label: 'component-list.tsx', tooltip: 'src/component-list.tsx', detail: '3/7' },
+      ]}
+    />
   ),
   Dot: <ui.Dot tone="danger" label="Failed" />,
   Drawer: (
@@ -412,6 +431,12 @@ export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<E
     />
   ),
   VisuallyHidden: <ui.VisuallyHidden>Only for a screen reader</ui.VisuallyHidden>,
+};
+
+/** Parts that name each other need both in the page. */
+export const beside: Partial<Record<string, ReactElement>> = {
+  DocumentTabPanel: parts.DocumentTabs,
+  DocumentTabs: parts.DocumentTabPanel,
 };
 
 /** Components that need another one around them. The second function gives this one. */

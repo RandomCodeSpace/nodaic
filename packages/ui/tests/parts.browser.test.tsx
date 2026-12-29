@@ -23,7 +23,7 @@ import {
   Theme,
   Translation,
 } from '../src/index.ts';
-import { parts } from './parts.tsx';
+import { beside, parts } from './parts.tsx';
 import { expectNoFaults, setLook } from './setup.ts';
 
 describe.each([
@@ -32,9 +32,14 @@ describe.each([
   ['transit', 'light'],
   ['transit', 'dark'],
 ])('%s %s', (look, scheme) => {
-  test.each(Object.entries(parts))('%s has no accessibility fault', async (_, part) => {
+  test.each(Object.entries(parts))('%s has no accessibility fault', async (name, part) => {
     setLook(look, scheme);
-    await render(part);
+    await render(
+      <>
+        {part}
+        {beside[name]}
+      </>,
+    );
     await expectNoFaults();
   });
 });
