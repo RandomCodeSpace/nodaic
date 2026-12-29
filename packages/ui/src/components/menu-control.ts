@@ -343,10 +343,11 @@ function stopHeld(): void {
 
 function press(event: PointerEvent): void {
   const { target } = event;
-  if (layerOf(target)) return;
   const layer = layers.at(-1);
   if (!layer) return;
   const first = firstOf(layer);
+  const inside = layerOf(target);
+  if (inside && firstOf(inside) === first) return;
   const button = controlOf(target, buttonAttribute);
   // The button closes its menu itself.
   if (button && button === first.control) return;

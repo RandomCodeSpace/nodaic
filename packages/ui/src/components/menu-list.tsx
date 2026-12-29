@@ -224,7 +224,8 @@ function List({
     const own: Layer = {
       list: element,
       control,
-      parent: parent?.current ?? null,
+      // A menu in the content of a different menu is a menu of its own.
+      parent: wished === 'beside' ? (parent?.current ?? null) : null,
       change: (...next) => latestRef.current(...next),
     };
     layer.current = own;
@@ -244,7 +245,7 @@ function List({
       remove();
       layer.current = null;
     };
-  }, [control, area, latestRef, lostRef, parent]);
+  }, [control, area, latestRef, lostRef, parent, wished]);
 
   // The content can have a new size, and the button a new place.
   useLayoutEffect(() => update(true));

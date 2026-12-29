@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactElement, type ReactNode } from 'react';
+import { StrictMode, useEffect, useRef, useState, type ReactElement, type ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, onTestFinished, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
@@ -1254,6 +1254,57 @@ describe('with other parts', () => {
     button().element().focus();
     await userEvent.keyboard('{Enter}{ArrowDown}');
     expect(lists()).toHaveLength(0);
+  });
+
+  test('a menu in the content of a menu closes alone', async () => {
+    await render(
+      <Simple>
+        <MenuItem>Copy</MenuItem>
+        <MenuContent label="Format">
+          <Menu trigger={<Button>PDF</Button>}>
+            <MenuItem>CSV</MenuItem>
+          </Menu>
+        </MenuContent>
+      </Simple>,
+    );
+    await button().click();
+    await button('PDF').click();
+    await expect.element(item('CSV')).toBeVisible();
+    await button('PDF').click();
+    expect(lists()).toHaveLength(1);
+    await button('PDF').click();
+    await item('CSV').click();
+    expect(lists()).toHaveLength(1);
+    await button('PDF').click();
+    await userEvent.keyboard('{Escape}');
+    expect(lists()).toHaveLength(1);
+    await userEvent.keyboard('{Escape}');
+    expect(lists()).toHaveLength(0);
+  });
+
+  test('works the same in the strict mode of React', async () => {
+    const steps: string[] = [];
+    await render(
+      <StrictMode>
+        <Simple
+          onOpenChange={(open) => steps.push(open ? 'open' : 'close')}
+          onClosed={() => steps.push('closed')}
+        >
+          <MenuItem onClick={() => steps.push('run')}>Copy</MenuItem>
+          <MenuSubmenu label="Share">
+            <MenuItem onClick={() => steps.push('share')}>By mail</MenuItem>
+          </MenuSubmenu>
+        </Simple>
+      </StrictMode>,
+    );
+    await openByKey();
+    await expect.element(item('Copy')).toHaveFocus();
+    await userEvent.keyboard('{Enter}');
+    await expect.element(button()).toHaveFocus();
+    await openByKey();
+    await userEvent.keyboard('{ArrowDown}{ArrowRight}{Enter}');
+    await expect.element(button()).toHaveFocus();
+    expect(steps).toEqual(['open', 'close', 'closed', 'run', 'open', 'close', 'closed', 'share']);
   });
 
   test('a group has its name', async () => {
