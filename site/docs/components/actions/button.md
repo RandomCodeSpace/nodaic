@@ -25,8 +25,8 @@ Its `label` is necessary: a screen reader says it, and it appears below the poin
 
 ## Put a button in a row
 
-`tiny` is for the rows of a list or a table. It shows 24 pixels, but it reacts to a press in 32 pixels, or in 44 pixels
-with a finger.
+`tiny` is for the rows of a list or a table, and `small` is for a bar with many tools. They show 24 and 28 pixels, but they
+react to a press in 32 pixels, or in 44 pixels with a finger. Only a `medium` button grows on a touch screen.
 
 [Small tools for a file](../../../examples/button/tiny.tsx)
 
@@ -36,6 +36,11 @@ with a finger.
 [Link](../text/link.md).
 
 [A button after a text](../../../examples/button/link.tsx)
+
+## Say why a button is off
+
+A button with `disabled` gets no focus. If it must say why it is off, put a [Tooltip](../overlays/tooltip.md) around it: then it
+stays reachable. With `aria-disabled` it looks off, but your `onClick` runs, for example to show what is missing.
 
 ## Give a button a tone
 

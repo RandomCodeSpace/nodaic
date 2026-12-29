@@ -38,7 +38,7 @@ export const ToggleButton = withRef(function ToggleButton(
   return (
     <Button
       {...rest}
-      variant={variant}
+      variant={variant === 'quiet' ? 'quiet' : 'secondary'}
       ref={ref}
       aria-pressed={on}
       className={cx('nd-toggle-button', className)}

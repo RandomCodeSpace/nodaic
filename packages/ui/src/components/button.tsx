@@ -81,7 +81,10 @@ export const Button = withRef(function Button(
       aria-disabled={reachable || rest['aria-disabled'] || undefined}
       aria-busy={busy || undefined}
       className={cx('nd-button', className)}
-      data-disabled={off ? '' : undefined}
+      // An application can keep a button in the focus with `aria-disabled` and its own handlers.
+      data-disabled={
+        off || rest['aria-disabled'] === true || rest['aria-disabled'] === 'true' ? '' : undefined
+      }
       data-variant={variant}
       data-tone={toneFor(variant, tone)}
       data-size={size}

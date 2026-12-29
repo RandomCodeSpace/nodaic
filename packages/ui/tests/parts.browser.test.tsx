@@ -8,6 +8,7 @@ import {
   Bar,
   Button,
   CloseIcon,
+  Count,
   IconButton,
   Checkbox,
   Dot,
@@ -133,6 +134,45 @@ describe('Button', () => {
     expect(open.backgroundColor).not.toBe('rgba(0, 0, 0, 0)');
   });
 
+  test('looks off with `aria-disabled`, but keeps the focus and its press', async () => {
+    const press = vi.fn<() => void>();
+    const screen = await render(
+      <>
+        <Button aria-disabled="true" onClick={press}>
+          Next
+        </Button>
+        <Button disabled>Off</Button>
+      </>,
+    );
+    const button = screen.getByRole('button', { name: 'Next' });
+    await userEvent.tab();
+    await expect.element(button).toHaveFocus();
+    await userEvent.keyboard('{Enter}');
+    expect(press).toHaveBeenCalledOnce();
+    const [next, off] = screen.container.querySelectorAll('button');
+    if (!next || !off) throw new Error('No buttons');
+    expect(getComputedStyle(next).color).toBe(getComputedStyle(off).color);
+  });
+
+  test('an icon of a different library fits the size of the button', async () => {
+    const icon = <svg width="24" height="24" viewBox="0 0 24 24" />;
+    const screen = await render(
+      <>
+        <IconButton label="A">{icon}</IconButton>
+        <IconButton label="B" size="small">
+          {icon}
+        </IconButton>
+        <IconButton label="C" size="tiny">
+          {icon}
+        </IconButton>
+      </>,
+    );
+    const sizes = [...screen.container.querySelectorAll('svg')].map(
+      (svg) => svg.getBoundingClientRect().width,
+    );
+    expect(sizes).toEqual([16, 16, 14]);
+  });
+
   test('a main button can only be red', async () => {
     const screen = await render(
       <Button variant="primary" tone="danger">
@@ -150,6 +190,35 @@ describe('Button', () => {
     const screen = await render(<Button>Open</Button>);
     await expect.element(screen.getByRole('button')).toHaveAttribute('type', 'button');
   });
+});
+
+test('a part can put its small button into a corner', async () => {
+  const screen = await render(
+    <Banner title="Maintenance on Sunday">
+      The service stops from 02:00 to 03:00.
+    </Banner>,
+  );
+  const [banner, close] = [
+    screen.container.querySelector('.nd-banner'),
+    screen.container.querySelector('button'),
+  ];
+  const [outer, inner] = [banner?.getBoundingClientRect(), close?.getBoundingClientRect()];
+  if (!outer || !inner) throw new Error('No banner');
+  expect(outer.right - inner.right).toBeLessThan(16);
+  expect(inner.top - outer.top).toBeLessThan(16);
+});
+
+test('the name of a button can have the number of its mark', async () => {
+  const screen = await render(
+    <Count count={7} tone="attention" label={false}>
+      <IconButton label="Inbox, 7">
+        <CloseIcon />
+      </IconButton>
+    </Count>,
+  );
+  expect(screen.container.textContent).toBe('7');
+  await expect.element(page.getByRole('button')).toHaveAccessibleName('Inbox, 7');
+  expect(screen.container.querySelector('.nd-count-mark')?.getAttribute('aria-hidden')).toBe('true');
 });
 
 describe('Field', () => {

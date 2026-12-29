@@ -1,4 +1,9 @@
 @layer nodaic.parts {
+  /* For the larger area and the ring. A part that puts its button in a corner is stronger. */
+  :where(.nd-button) {
+    position: relative;
+  }
+
   .nd-button {
     display: inline-flex;
     flex: none;
@@ -36,6 +41,17 @@
       block-size: 1rem;
     }
 
+    &[data-size='tiny'] > svg {
+      inline-size: 0.875rem;
+      block-size: 0.875rem;
+    }
+
+    &[data-variant='link'] > svg {
+      inline-size: 0.875em;
+      block-size: 0.875em;
+      vertical-align: -0.0625em;
+    }
+
     &:focus-visible {
       outline: 2px solid var(--nd-focus);
       outline-offset: 2px;
@@ -52,21 +68,16 @@
     }
 
     &[data-size='small'] {
-      min-block-size: var(--nd-control-s);
+      min-block-size: 1.75rem;
       padding-inline: 0.625rem;
       font-size: var(--nd-text-s);
     }
 
     /*
-     * For a row of a list. It shows 24 px, and a press works in 32 px, or in 44 px with a finger. The text is not cut,
-     * because that would also cut the larger area.
+     * A small button shows its size also on a touch screen, and a press works in a larger area: 32 px, or 44 px with a
+     * finger. Its text is not cut, because that would also cut the larger area.
      */
-    &[data-size='tiny'] {
-      position: relative;
-      min-block-size: 1.5rem;
-      padding: calc(0.0625rem + var(--nd-nudge)) 0.4375rem 0.0625rem;
-      border-radius: var(--nd-radius-s);
-      font-size: var(--nd-text-s);
+    &:is([data-size='small'], [data-size='tiny']) {
       white-space: normal;
       overflow: visible;
 
@@ -80,6 +91,13 @@
           --nd-press: 2.75rem;
         }
       }
+    }
+
+    &[data-size='tiny'] {
+      min-block-size: 1.5rem;
+      padding: calc(0.0625rem + var(--nd-nudge)) 0.4375rem 0.0625rem;
+      border-radius: var(--nd-radius-s);
+      font-size: var(--nd-text-s);
     }
 
     /* In a sentence, it takes the letters of the text around it. */
@@ -157,7 +175,7 @@
 
     /* Grey until somebody needs it, so that a page with many small buttons is quiet */
     &:is([data-variant='quiet'], [data-variant='link'])[data-tone='neutral'] {
-      &:is(:focus-visible, :active, [data-popup-open], [aria-expanded='true'], [aria-pressed='true']) {
+      &:is(:focus-visible, :active, [data-popup-open], [aria-expanded='true']) {
         color: var(--nd-ink);
       }
 
@@ -165,6 +183,23 @@
         &:hover {
           color: var(--nd-ink);
         }
+      }
+    }
+
+    /* It stays pressed until the next press */
+    &:is([data-variant='quiet'], [data-variant='secondary'])[aria-pressed='true'] {
+      background: var(--nd-selected);
+      box-shadow: none;
+      color: var(--nd-on-selected);
+
+      &[data-disabled]:not([aria-busy]) {
+        opacity: 0.5;
+      }
+
+      @media (forced-colors: active) {
+        background: Highlight;
+        color: HighlightText;
+        forced-color-adjust: none;
       }
     }
 
@@ -229,7 +264,6 @@
     /* The ring is over the text, so the button keeps its width. A screen reader still says the text. */
     @media not (forced-colors: active) {
       &[aria-busy] {
-        position: relative;
         color: transparent;
 
         &::before {
@@ -260,7 +294,7 @@
     padding: 0;
 
     &[data-size='small'] {
-      inline-size: var(--nd-control-s);
+      inline-size: 1.75rem;
       padding: 0;
     }
 
