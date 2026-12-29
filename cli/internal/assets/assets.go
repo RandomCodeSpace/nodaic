@@ -3,10 +3,14 @@
 package assets
 
 import (
+	"compress/gzip"
 	"embed"
+	"encoding/json"
 	"errors"
 	"io/fs"
 	"strings"
+
+	"github.com/RandomCodeSpace/nodaic/cli/internal/site"
 )
 
 //go:embed all:files
@@ -19,6 +23,21 @@ func Mermaid() (string, error) {
 		return "", errors.New("this program was built without its files: run `pnpm --dir packages/docs assets` first")
 	}
 	return string(source), nil
+}
+
+// Knowledge gives the documentation of Nodaic as text, for agents.
+func Knowledge() ([]site.Text, error) {
+	file, err := files.Open("files/knowledge.json.gz")
+	if err != nil {
+		return nil, errors.New("this program was built without its files: run `pnpm --dir packages/docs assets` first")
+	}
+	defer file.Close()
+	content, err := gzip.NewReader(file)
+	if err != nil {
+		return nil, err
+	}
+	var pages []site.Text
+	return pages, json.NewDecoder(content).Decode(&pages)
 }
 
 // Site gives the files for the folder `assets` of a site.

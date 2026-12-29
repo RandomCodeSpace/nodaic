@@ -232,7 +232,7 @@ func (s *Site) searchParts() map[string][]byte {
 	each(len(s.Pages), func(i int) {
 		page, words := s.Pages[i], map[string]int{}
 		count := func(text string, weight int) {
-			for _, word := range split(text) {
+			for _, word := range Words(text) {
 				words[word] = min(words[word]+weight, 99)
 			}
 		}
@@ -274,9 +274,9 @@ func (s *Site) searchParts() map[string][]byte {
 	return result
 }
 
-// split gives the words of a text. A sign of Chinese or Japanese is a word of its own, because these languages have
+// Words gives the words of a text, for a search. A sign of Chinese or Japanese is a word of its own, because these languages have
 // no spaces.
-func split(text string) []string {
+func Words(text string) []string {
 	var words []string
 	start := -1
 	end := func(i int) {

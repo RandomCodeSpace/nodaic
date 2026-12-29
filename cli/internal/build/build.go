@@ -50,6 +50,15 @@ func Run(options Options) (*site.Site, error) {
 	return s, s.Write(files)
 }
 
+// Diagram gives an error if a Mermaid text is wrong.
+func Diagram(text string) error {
+	program, err := mermaid()
+	if err == nil {
+		_, err = program.Call("mermaid", text)
+	}
+	return err
+}
+
 // Config finds and reads the configuration.
 func Config(options Options) (*config.Config, error) {
 	file := options.File
