@@ -128,6 +128,8 @@ interface RowBase<Action extends string> {
   actions?: readonly RowAction<Action>[];
   /** Takes the actions away on a touch screen, if they are in a menu there. */
   actionsOnTouch?: 'shown' | 'hidden';
+  /** `always` keeps the buttons visible. Without it, they show at the pointer or the focus, and on a touch screen. */
+  actionsShow?: 'hover' | 'always';
   rename?: RowRename;
 }
 
@@ -207,6 +209,7 @@ export const Row = withRef(function Row<Action extends string>(
     arrow = false,
     actions,
     actionsOnTouch = 'shown',
+    actionsShow = 'hover',
     rename,
     expanded,
     onExpandedChange,
@@ -388,8 +391,10 @@ export const Row = withRef(function Row<Action extends string>(
     'data-look': look === 'strong' || look === 'quiet' ? look : undefined,
     'data-chosen': chosen ? '' : undefined,
     'data-highlighted': highlighted ? '' : undefined,
-    'data-actions': actions?.length ? Math.min(actions.length, 4) : undefined,
+    // Buttons that are always there need no hidden place.
+    'data-actions': actions?.length && actionsShow !== 'always' ? Math.min(actions.length, 4) : undefined,
     'data-touch': actionsOnTouch === 'hidden' ? 'hidden' : undefined,
+    'data-show': actionsShow === 'always' ? 'always' : undefined,
     'data-fold': ownFold ? oneOf(foldPlace, ['start', 'end'], 'start') : undefined,
   };
   const toggle = ownFold ? (

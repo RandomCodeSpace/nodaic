@@ -32,6 +32,10 @@ Set `empty` to say why the table has no rows.
 `caption` is necessary. It is hidden unless you set `showCaption`. The first column names the row, so put
 the name or the number of the record there. Give each column a `header`.
 
+## Put it in a narrow panel
+
+`size="small"` gives the table low rows and less space.
+
 ## Properties
 
 The table also accepts the attributes of a `table`.

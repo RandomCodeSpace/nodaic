@@ -4,6 +4,28 @@ description: Load the CSS of only the components that you use, and keep the styl
 order: 3
 ---
 
+## Let Vite load the styles
+
+With Vite, a plugin brings the styles of each component with its code. A component that loads later brings its styles
+later. You need no list.
+
+```ts
+import { nodaicStyles } from '@nodaic/ui/vite';
+import { defineConfig } from 'vite';
+
+export default defineConfig({ plugins: [nodaicStyles()] });
+```
+
+Import only a look, its fonts and the rules of the page in your application.
+
+```ts
+import '@nodaic/ui/paper.css';
+import '@nodaic/ui/paper-fonts.css';
+import '@nodaic/ui/css/page.css';
+```
+
+It works for `@nodaic/ui` and `@nodaic/chat`. For the other packages, import their `styles.css`.
+
 ## Load one file for each component
 
 `@nodaic/ui/styles.css` has the styles of all components. A smaller page is possible: each component also has a
@@ -56,7 +78,7 @@ file of the family. All icons are in `icons.css`.
 | `input.css` | `TextInput`, `TextArea`, `SearchInput` |
 | `list.css` | `List`, `ListItem` |
 | `menu.css` | `Menu`, `MenuItem`, `MenuSeparator`, `MenuGroup`, `MenuContent`, `MenuCheckboxItem`, `MenuRadioGroup`, `MenuSubmenu` |
-| `meters.css` | `SegmentMeter`, `GroupMeter`, `ShareMeter`, `ForecastMeter`, `DiffMeter`, `MeterKey` |
+| `meters.css` | `SegmentMeter`, `GroupMeter`, `ShareMeter`, `ForecastMeter`, `DiffMeter`, `MeterKey`, `ForecastKey` |
 | `nav.css` | `NavTabs`, `NavList`, `NavItem` |
 | `progress.css` | `Progress`, `Meter` |
 | `prose.css` | `Prose`, `ProseTable` |

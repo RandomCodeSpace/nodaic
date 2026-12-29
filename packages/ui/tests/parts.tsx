@@ -264,6 +264,7 @@ export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<E
       <ui.ExternalIcon />
     </ui.IconLink>
   ),
+  ForecastKey: <ui.ForecastKey used="Used" forecast="At the end" expected="By now" />,
   MeterKey: (
     <ui.MeterKey
       parts={[

@@ -10,5 +10,6 @@
     "types": ["vite/client"],
     "exactOptionalPropertyTypes": true
   },
-  "include": ["src"]
+  "include": ["src", "styles"],
+  "exclude": ["styles/vite.config.ts"]
 }

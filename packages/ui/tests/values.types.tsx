@@ -1069,7 +1069,6 @@ export const rich = [
   <ui.Text key="" caption />,
   // @ts-expect-error -- a caption has its own size
   <ui.Text key="" caption size="l" />,
-  // @ts-expect-error -- a caption has no meaning as a state
   <ui.Text key="" caption tone="danger" />,
   <ui.Heading key="" level={3} size="caption" />,
   <ui.FileLink key="" path="src/app.ts" href="/src/app.ts" />,

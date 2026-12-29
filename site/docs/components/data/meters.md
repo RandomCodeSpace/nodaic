@@ -58,7 +58,8 @@ draws a mark. `MeterKey` has the words for the colors.
 ## Show a budget
 
 `ForecastMeter` shows the used amount, the forecast behind it, and a mark at `expected`. A value above `max` draws as
-`max`.
+`max`. If the forecast is larger than `max`, the bar has a mark at its end. `ForecastKey` has
+the words for the three marks, in the same colors.
 
 [A budget of a month](../../../examples/meters/forecast.tsx)
 

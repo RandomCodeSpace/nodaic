@@ -149,7 +149,7 @@
     "path": "packages/ui/dist/index.js",
     "import": "*",
     "ignore": ["react", "react-dom"],
-    "limit": "142.3 kB"
+    "limit": "141 kB"
   },
   {
     "name": "Styles of the chat components",

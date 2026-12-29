@@ -62,6 +62,8 @@ Set `opens` to `dialog`, `menu` or `panel`, and `expanded` while it is open. The
 
 To say "here it is" after a jump to a row, call `flash(element)`.
 
+The buttons at the end show at the pointer or the focus. To keep them visible, set `actionsShow="always"`.
+
 ## Group the rows
 
 A `RowGroup` has a title that folds its rows. With `card`, it has its own surface.
