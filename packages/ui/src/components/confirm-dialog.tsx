@@ -15,6 +15,7 @@ import type { Name, OpenableWindow, Title } from './closed-types.ts';
 import { Button } from './button.tsx';
 import { cx } from './cx.ts';
 import { useDirectionOf } from './direction.ts';
+import { oneOf } from './one-of.ts';
 import { usePortalContainer } from './theme.tsx';
 import { useWords } from './words.tsx';
 import { withRef } from './with-ref.ts';
@@ -114,7 +115,7 @@ export const ConfirmDialog = withRef(function ConfirmDialog<
             busyRef={busyRef}
             confirmLabel={confirmLabel}
             cancelLabel={words.cancel}
-            variant={variant}
+            variant={oneOf(variant, ['primary', 'danger'], 'primary')}
             errorText={errorText ?? words.notDone}
             onConfirm={onConfirm}
             done={() => change(false)}

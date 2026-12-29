@@ -18,8 +18,28 @@ import '@nodaic/ui/paper.css';
 import '@nodaic/ui/paper-fonts.css';
 ```
 
-The CSS is in a [cascade layer](https://developer.mozilla.org/en-US/docs/Web/CSS/@layer). Your own CSS wins
-without `!important`.
+The CSS is in a [cascade layer](https://developer.mozilla.org/en-US/docs/Web/CSS/@layer). Your own CSS
+can change the layout of a component: its place, its size and its margin. The colors, the fonts, the borders and
+the space inside always stay as they are.
+
+## Let TypeScript help
+
+A value that does not exist does not compile. The same is true for two properties that make no sense together, and
+for an empty name for a screen reader. Keep a value in your application with two properties, for example `value`
+and `onValueChange`, or `open` and `onOpenChange`. Or let the component keep it, with `defaultValue`.
+
+The value has the type of your `options`. For a state in your application, write this type.
+
+```tsx
+const sizes = [
+  { value: 's', label: 'Small' },
+  { value: 'l', label: 'Large' },
+] as const;
+
+type Size = (typeof sizes)[number]['value'];
+
+const [size, setSize] = useState<Size>('s');
+```
 
 ## Load the styles of one more package
 

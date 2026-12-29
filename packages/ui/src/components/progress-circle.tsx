@@ -1,7 +1,7 @@
 import type { ForwardedRef, ReactElement } from 'react';
 import type { Name } from './closed-types.ts';
 import { cx } from './cx.ts';
-import type { Tone } from './tone.ts';
+import { toneOf, type Tone } from './tone.ts';
 import { withRef } from './with-ref.ts';
 import type { NativeProps } from './native-props.ts';
 
@@ -46,7 +46,7 @@ export const ProgressCircle = withRef(function ProgressCircle<Label extends stri
       aria-valuenow={now}
       aria-valuetext={valueText}
       className={cx('nd-progress-circle', className)}
-      data-tone={tone}
+      data-tone={toneOf(tone, 'info')}
       data-size={size}
       data-endless={now === undefined || undefined}
     >

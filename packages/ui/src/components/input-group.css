@@ -9,6 +9,12 @@
     box-shadow: var(--nd-edge-field);
     cursor: text;
 
+    /* Two long texts leave some room for the input. */
+    & > .nd-frame-part:has(~ .nd-frame-part),
+    & > .nd-frame-part ~ .nd-frame-part {
+      max-inline-size: 40%;
+    }
+
     /* The buttons and the input fill the box, and the line of the box needs no room. */
     & > *,
     & > .nd-frame-part > .nd-button {

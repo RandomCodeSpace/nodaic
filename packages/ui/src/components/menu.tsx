@@ -8,6 +8,7 @@ import { cx } from './cx.ts';
 import { useDirectionOf } from './direction.ts';
 import { ChevronRightIcon } from './icons.tsx';
 import { MenuPopup } from './menu-popup.tsx';
+import { oneOf } from './one-of.ts';
 import { withRef } from './with-ref.ts';
 import type { NativeProps } from './native-props.ts';
 
@@ -39,7 +40,13 @@ export const Menu = withRef(function Menu(
         }}
       >
         <BaseMenu.Trigger ref={read} render={trigger} />
-        <MenuPopup {...rest} ref={ref} direction={direction} align={align} sideOffset={4} />
+        <MenuPopup
+          {...rest}
+          ref={ref}
+          direction={direction}
+          align={oneOf(align, ['start', 'end'], 'start')}
+          sideOffset={4}
+        />
       </BaseMenu.Root>
     </DirectionProvider>
   );

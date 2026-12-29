@@ -1,7 +1,7 @@
 import type { ForwardedRef, ReactElement, ReactNode } from 'react';
 import { cx } from './cx.ts';
 import { ArrowDownIcon, ArrowUpIcon } from './icons.tsx';
-import type { Tone } from './tone.ts';
+import { toneOf, type Tone } from './tone.ts';
 import { withRef } from './with-ref.ts';
 import type { NativeProps } from './native-props.ts';
 
@@ -40,8 +40,8 @@ export const Stat = withRef(function Stat(
       <dt className="nd-part">{label}</dt>
       <dd className="nd-stat-value">{value}</dd>
       {change === undefined ? null : (
-        <dd className="nd-stat-change" data-tone={tone}>
-          {direction ? (
+        <dd className="nd-stat-change" data-tone={toneOf(tone, 'neutral')}>
+          {direction === 'up' || direction === 'down' ? (
             <>
               <Arrow />
               <span className="nd-hidden">{directionLabel ?? (direction === 'up' ? 'Up' : 'Down')} </span>

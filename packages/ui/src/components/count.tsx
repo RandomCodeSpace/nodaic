@@ -1,7 +1,7 @@
 import type { ForwardedRef, ReactElement } from 'react';
 import type { Name } from './closed-types.ts';
 import { cx } from './cx.ts';
-import type { Tone } from './tone.ts';
+import { toneOf, type Tone } from './tone.ts';
 import { withRef } from './with-ref.ts';
 import type { NativeProps } from './native-props.ts';
 
@@ -39,7 +39,12 @@ export const Count = withRef(function Count<Label extends string>(
       {children}
       {shown ? (
         <>
-          <span className="nd-count-mark" data-tone={tone} data-dot={dot || undefined} aria-hidden="true">
+          <span
+            className="nd-count-mark"
+            data-tone={toneOf(tone, 'danger')}
+            data-dot={dot || undefined}
+            aria-hidden="true"
+          >
             {dot || count === undefined ? null : count > max ? `${String(max)}+` : count}
           </span>
           <span className="nd-hidden">{label}</span>

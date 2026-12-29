@@ -414,24 +414,113 @@ export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<E
   VisuallyHidden: <ui.VisuallyHidden>Only for a screen reader</ui.VisuallyHidden>,
 };
 
-/** Components that an example above contains, because they do not work alone. */
-export const inside = {
-  Actions: 'Shell',
-  Bar: 'Shell',
-  DialogClose: 'Dialog',
-  Group: 'Shell',
-  ListItem: 'List',
-  MenuCheckboxItem: 'Menu',
-  MenuGroup: 'Menu',
-  MenuItem: 'Menu',
-  MenuRadioGroup: 'Menu',
-  MenuSeparator: 'Menu',
-  MenuSubmenu: 'Menu',
-  NavItem: 'Shell',
-  NavList: 'Shell',
-  NavTabs: 'Shell',
-  RailButton: 'Shell',
-  Spacer: 'Shell',
-  TimelineItem: 'Timeline',
-  TooltipProvider: 'Tooltip',
-} as const;
+/** Components that need another one around them. The second function gives this one. */
+export const inside: Record<string, readonly [ReactElement, (part: ReactElement) => ReactElement]> = {
+  Actions: [
+    <ui.Actions key="">
+      <ui.Button>Save</ui.Button>
+    </ui.Actions>,
+    (part) => part,
+  ],
+  Bar: [
+    <ui.Bar key="" brand="Nodaic">
+      <ui.Spacer />
+    </ui.Bar>,
+    (part) => part,
+  ],
+  DialogClose: [
+    <ui.DialogClose key="">Cancel</ui.DialogClose>,
+    (part) => <ui.Dialog defaultOpen title="Rename" actions={part} />,
+  ],
+  Group: [
+    <ui.Group key="" title="Details" aside={<ui.Tag>New</ui.Tag>}>
+      Text
+    </ui.Group>,
+    (part) => part,
+  ],
+  ListItem: [
+    <ui.ListItem key="" title="report.pdf" mark={<ui.Dot />} actions={<ui.Button>Open</ui.Button>}>
+      Today
+    </ui.ListItem>,
+    (part) => <ui.List>{part}</ui.List>,
+  ],
+  MenuCheckboxItem: [<ui.MenuCheckboxItem key="">Grid</ui.MenuCheckboxItem>, inMenu],
+  MenuGroup: [
+    <ui.MenuGroup key="" label="View">
+      <ui.MenuItem>Copy</ui.MenuItem>
+    </ui.MenuGroup>,
+    inMenu,
+  ],
+  MenuItem: [
+    <ui.MenuItem key="" shortcut="Ctrl C">
+      Copy
+    </ui.MenuItem>,
+    inMenu,
+  ],
+  MenuRadioGroup: [
+    <ui.MenuRadioGroup
+      key=""
+      label="Sort"
+      defaultValue="name"
+      options={[
+        { value: 'name', label: 'Name' },
+        { value: 'date', label: 'Date' },
+      ]}
+    />,
+    inMenu,
+  ],
+  MenuSeparator: [<ui.MenuSeparator key="" />, inMenu],
+  MenuSubmenu: [
+    <ui.MenuSubmenu key="" label="Share">
+      <ui.MenuItem>Copy link</ui.MenuItem>
+    </ui.MenuSubmenu>,
+    inMenu,
+  ],
+  NavItem: [
+    <ui.NavItem key="" href="/" mark={<ui.Dot />} detail="2">
+      Home
+    </ui.NavItem>,
+    (part) => <ui.NavList title="Pages">{part}</ui.NavList>,
+  ],
+  NavList: [
+    <ui.NavList key="" title="Pages">
+      <ui.NavItem href="/">Home</ui.NavItem>
+    </ui.NavList>,
+    (part) => part,
+  ],
+  NavTabs: [
+    <ui.NavTabs key="" aria-label="Main">
+      <a href="/">Home</a>
+    </ui.NavTabs>,
+    (part) => part,
+  ],
+  RailButton: [
+    <ui.RailButton key="" />,
+    (part) => (
+      <ui.Shell
+        bar={part}
+        rail={
+          <ui.NavList title="Pages">
+            <ui.NavItem href="/">Home</ui.NavItem>
+          </ui.NavList>
+        }
+      />
+    ),
+  ],
+  Spacer: [<ui.Spacer key="" />, (part) => <ui.Bar>{part}</ui.Bar>],
+  TimelineItem: [
+    <ui.TimelineItem key="" title="Build" time="09:12">
+      Passed
+    </ui.TimelineItem>,
+    (part) => <ui.Timeline>{part}</ui.Timeline>,
+  ],
+  TooltipProvider: [<ui.TooltipProvider key="">{parts.Button}</ui.TooltipProvider>, (part) => part],
+};
+
+function inMenu(part: ReactElement): ReactElement {
+  return (
+    <ui.Menu defaultOpen trigger={<ui.Button>Actions</ui.Button>}>
+      {part}
+    </ui.Menu>
+  );
+}

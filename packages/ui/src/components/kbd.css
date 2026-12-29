@@ -2,6 +2,7 @@
   .nd-kbd {
     display: inline-block;
     min-inline-size: 1.5em;
+    max-inline-size: 100%;
     padding: calc(0.0625rem + var(--nd-nudge) / 2) 0.375em 0.0625rem;
     border: 1px solid var(--nd-line-strong);
     border-block-end-width: 2px;
@@ -13,5 +14,7 @@
     line-height: 1.4;
     text-align: center;
     white-space: nowrap;
+    overflow: clip;
+    text-overflow: ellipsis;
   }
 }

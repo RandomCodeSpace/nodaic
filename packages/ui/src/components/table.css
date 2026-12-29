@@ -52,6 +52,10 @@
       white-space: nowrap;
     }
 
+    & .nd-button {
+      font-variant-numeric: tabular-nums;
+    }
+
     & .nd-table-empty {
       color: var(--nd-dim);
       text-align: center;

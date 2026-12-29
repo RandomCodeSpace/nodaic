@@ -23,6 +23,31 @@ pnpm test:e2e   # the built pages, with the strict content policy and axe
 | `packages/dates` | A calendar, and fields for a date, a range of dates and a time |
 | `examples/pipeline` | An application that uses all of it. The browser tests run on it |
 
+## Only the layout is open
+
+An application can change only the layout of a component: its place, its size, its margin and the order in a row.
+All the rest stays well designed. Four parts make this true, and tests go over all components.
+
+- **CSS.** The build adds `!important` to each design property (`scripts/closed-css.ts`), and
+  `packages/ui/src/styles/guard.css` gives the other elements their normal value. Thus each element that a component
+  makes needs a class: `nd-` and what it is, or `nd-part`. For very many equal elements, add a selector to
+  `guard.css`. A control takes its font from the tokens, and not from the text around it.
+- **Attributes.** Take them from `NativeProps`, which has no `style` and no color.
+- **Types.** A set of values is a union. The types in `closed-types.ts` close wrong combinations: `Valued`, `Openable`
+  and others. `Name` and `Title` do not accept an empty text. The value of a choice has the type of its `options`.
+- **JavaScript.** A value that does not exist gives the normal look. Give the normal value in the CSS of the class, or
+  use `oneOf`.
+
+## Add a component
+
+1. Write it in `packages/ui/src/components`, with its CSS file in `styles/index.css` and its line in `index.ts`.
+2. Add an example to `packages/ui/tests/parts.tsx`, or to `inside` if it needs a different component around it. The
+   tests then draw it with each of its values, with a wrong value, with no text, with a word of 200 letters, with 50
+   entries, from right to left, and with CSS that attacks it. Mark an element that the application gives with
+   `data-own-content`.
+3. Add a correct use and a wrong use of each new rule to `packages/ui/tests/values.types.tsx`.
+4. Write its page, see [Pages](#pages).
+
 ## Rules for a component
 
 **React 18.3 and 19.** A component gets its ref through `withRef`. Do not use `use()`, `<Context>` as a

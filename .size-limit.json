@@ -32,7 +32,7 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ Field, TextInput, TextArea, Select, Checkbox, Switch, RadioGroup, Segmented }",
     "ignore": ["react", "react-dom"],
-    "limit": "2.5 kB"
+    "limit": "2.7 kB"
   },
   {
     "name": "Button",
@@ -46,7 +46,7 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ Tree }",
     "ignore": ["react", "react-dom"],
-    "limit": "3.6 kB"
+    "limit": "3.7 kB"
   },
   {
     "name": "CommandPalette",

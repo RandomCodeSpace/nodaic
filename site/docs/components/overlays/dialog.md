@@ -19,7 +19,8 @@ The body scrolls. The title and the actions stay in place. Set `size` to change 
 
 `DialogClose` is a [Button](../actions/button.md) that closes the dialog. `Escape`, the button at the top
 and a press outside close it too. The focus goes back to the button that opened it. If your code must keep it
-open, control `open`.
+open, control `open` with `onOpenChange`. A dialog without `open` needs a `trigger`, or `defaultOpen` to open one
+time.
 
 ## Properties
 

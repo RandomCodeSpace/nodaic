@@ -1,7 +1,7 @@
 import type { ForwardedRef, ReactElement, ReactNode } from 'react';
 import type { Title } from './closed-types.ts';
 import { cx } from './cx.ts';
-import type { Tone } from './tone.ts';
+import { toneOf, type Tone } from './tone.ts';
 import { withRef } from './with-ref.ts';
 import type { NativeProps } from './native-props.ts';
 
@@ -32,7 +32,7 @@ export const TimelineItem = withRef(function TimelineItem<Heading extends ReactN
     <li {...rest} ref={ref} className={cx('nd-timeline-item', className)}>
       <span
         className="nd-timeline-stop"
-        data-tone={tone === 'neutral' ? undefined : tone}
+        data-tone={toneOf(tone, 'neutral') === 'neutral' ? undefined : tone}
         aria-hidden="true"
       />
       <div className="nd-timeline-title">{title}</div>

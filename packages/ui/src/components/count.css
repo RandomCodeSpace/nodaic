@@ -3,6 +3,8 @@
     position: relative;
     display: inline-flex;
     flex: none;
+    /* The mark is partly outside. */
+    max-inline-size: calc(100% - 1.5rem);
     vertical-align: middle;
 
     &[data-on] > .nd-count-mark {
@@ -36,6 +38,7 @@
     font-variant-numeric: tabular-nums;
     font-weight: var(--nd-weight-strong);
     line-height: 1;
+    white-space: nowrap;
 
     &[data-dot] {
       min-inline-size: 0;

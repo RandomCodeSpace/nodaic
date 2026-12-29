@@ -6,6 +6,7 @@ import type { ReactElement, ReactNode } from 'react';
 import type { Openable, Title } from './closed-types.ts';
 import { cx } from './cx.ts';
 import { useDirectionOf } from './direction.ts';
+import { oneOf } from './one-of.ts';
 import { usePortalContainer } from './theme.tsx';
 import { withRef } from './with-ref.ts';
 import type { NativeProps } from './native-props.ts';
@@ -56,8 +57,8 @@ export const Popover = withRef(function Popover<Heading extends ReactNode>(
           className="nd-positioner"
           positionMethod="fixed"
           dir={direction}
-          side={side}
-          align={align}
+          side={oneOf(side, ['top', 'bottom'], 'bottom')}
+          align={oneOf(align, ['start', 'center', 'end'], 'start')}
           sideOffset={6}
           collisionPadding={8}
         >

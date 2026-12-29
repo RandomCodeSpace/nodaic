@@ -1,7 +1,7 @@
 import type { ForwardedRef, ReactElement } from 'react';
 import type { Name } from './closed-types.ts';
 import { cx } from './cx.ts';
-import type { Tone } from './tone.ts';
+import { toneOf, type Tone } from './tone.ts';
 import { withRef } from './with-ref.ts';
 import type { NativeProps } from './native-props.ts';
 
@@ -64,7 +64,7 @@ const Track = withRef(function Track(
       aria-valuenow={now}
       aria-valuetext={valueText}
       className={cx('nd-progress', className)}
-      data-tone={tone}
+      data-tone={toneOf(tone, 'info')}
       data-endless={now === undefined || undefined}
     >
       {/* The width is an SVG attribute. A strict content policy blocks a style attribute, but not this. */}

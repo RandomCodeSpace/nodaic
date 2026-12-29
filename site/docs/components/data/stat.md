@@ -12,7 +12,7 @@ amount of a limit, use a [Meter](../feedback/progress.md).
 ## Show a change
 
 Set `change` and `direction`. Set `tone` to say if the change is good or bad, because up is not always
-good.
+good. Both need a `change`.
 
 [A change that is good and one that is bad](../../../examples/stat/change.tsx)
 

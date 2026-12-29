@@ -1,6 +1,6 @@
 import type { ForwardedRef, ReactElement } from 'react';
 import { cx } from './cx.ts';
-import type { Tone } from './tone.ts';
+import { toneOf, type Tone } from './tone.ts';
 import { withRef } from './with-ref.ts';
 import type { NativeProps } from './native-props.ts';
 
@@ -16,5 +16,13 @@ export const Dot = withRef(function Dot(
   ref: ForwardedRef<HTMLSpanElement>,
 ): ReactElement {
   const name = label ? { role: 'img', 'aria-label': label } : { 'aria-hidden': true };
-  return <span {...name} {...rest} ref={ref} className={cx('nd-dot', className)} data-tone={tone} />;
+  return (
+    <span
+      {...name}
+      {...rest}
+      ref={ref}
+      className={cx('nd-dot', className)}
+      data-tone={toneOf(tone, 'neutral')}
+    />
+  );
 });

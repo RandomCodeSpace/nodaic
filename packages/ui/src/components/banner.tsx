@@ -4,7 +4,7 @@ import { useState, type ForwardedRef, type ReactElement, type ReactNode } from '
 import type { Openable } from './closed-types.ts';
 import { cx } from './cx.ts';
 import { CloseIcon } from './icons.tsx';
-import type { Tone } from './tone.ts';
+import { toneOf, type Tone } from './tone.ts';
 import { withRef } from './with-ref.ts';
 import { useWords } from './words.tsx';
 import type { NativeProps } from './native-props.ts';
@@ -49,7 +49,7 @@ export const Banner = withRef(function Banner(
       {...rest}
       ref={ref}
       className={cx('nd-banner', className)}
-      data-tone={tone}
+      data-tone={toneOf(tone, 'info')}
     >
       <div className="nd-banner-text">
         {title ? <strong className="nd-part">{title}</strong> : null}

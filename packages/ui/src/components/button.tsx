@@ -4,6 +4,7 @@ import { Button as BaseButton } from '@base-ui/react/button';
 import { useContext, type ForwardedRef, type ReactElement, type ReactNode } from 'react';
 import type { Name } from './closed-types.ts';
 import { cx } from './cx.ts';
+import { oneOf } from './one-of.ts';
 import { TooltipTriggerContext } from './tooltip-context.ts';
 import { useStarted } from './use-started.ts';
 import { withRef } from './with-ref.ts';
@@ -67,7 +68,7 @@ export const IconButton = withRef(function IconButton<Label extends string>(
       title={tooltip ? undefined : label}
       {...rest}
       ref={ref}
-      variant={variant}
+      variant={oneOf(variant, ['quiet', 'primary', 'secondary', 'danger'], 'quiet')}
       aria-label={label}
       className={cx('nd-icon-button', className)}
     />

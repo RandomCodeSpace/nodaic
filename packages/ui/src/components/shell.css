@@ -97,6 +97,7 @@
     align-items: center;
     gap: 0.5625rem;
     min-inline-size: 13rem;
+    max-inline-size: 50%;
     font-size: var(--nd-text-brand);
     font-weight: var(--nd-weight-title);
 
@@ -164,6 +165,7 @@
 
     .nd-bar-brand {
       min-inline-size: 0;
+      max-inline-size: 100%;
     }
   }
 }

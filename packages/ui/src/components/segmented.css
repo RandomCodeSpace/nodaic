@@ -1,14 +1,18 @@
 @layer nodaic.parts {
   .nd-segmented {
     display: inline-flex;
+    flex-wrap: wrap;
+    max-inline-size: 100%;
     padding: 0.125rem;
     border-radius: var(--nd-radius-m);
     background: var(--nd-segmented);
 
     &[data-wide] {
-      display: grid;
-      grid-auto-columns: 1fr;
-      grid-auto-flow: column;
+      display: flex;
+
+      & > .nd-segment {
+        flex: 1 1 0;
+      }
     }
   }
 
@@ -16,6 +20,7 @@
     position: relative;
     display: grid;
     place-items: center;
+    max-inline-size: 100%;
     min-block-size: calc(var(--nd-control-s) - 0.125rem);
     padding-inline: 0.75rem;
     border: 1px solid transparent;
@@ -27,6 +32,12 @@
     white-space: nowrap;
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;
+
+    & > .nd-choice-text {
+      max-inline-size: 100%;
+      overflow: clip;
+      text-overflow: ellipsis;
+    }
 
     /* The input covers the segment, so a press and a screen reader find it. */
     & > input {
