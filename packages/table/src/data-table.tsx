@@ -19,12 +19,19 @@ import { saveCsv, toCsv } from './csv.ts';
 import { Filters } from './filters.tsx';
 import { ColumnHead } from './head.tsx';
 import { LongBody, type Place } from './long-body.tsx';
-import { useRows, type ModelRow } from './model.ts';
+import { isList, useRows, type ModelRow } from './model.ts';
 import { Pages } from './pages.tsx';
 import { RowMenu, type OpenMenu } from './row-menu.tsx';
 import { Bones, DataRow, DetailRow, type RowParts } from './row.tsx';
 import { useTableWords } from './words.tsx';
-import { nameOf, type ColumnFilter, type DataColumn, type RowAction, type SortedColumn } from './types.ts';
+import {
+  nameOf,
+  type ColumnFilter,
+  type FilterFor,
+  type DataColumn,
+  type RowAction,
+  type SortedColumn,
+} from './types.ts';
 import { useEvent, useValue } from './use-value.ts';
 import { useWidths } from './use-widths.ts';
 
@@ -33,9 +40,28 @@ const firstRows = 30;
 const nothing: readonly never[] = [];
 const noneOpen: ReadonlySet<string> = new Set();
 
-export interface DataTableProps<Row> extends Omit<TableProps<Row>, 'columns'> {
+function validDay(value: string | number): boolean {
+  if (typeof value !== 'string' || value.length !== 10) return false;
+  const day = new Date(value);
+  return Number.isFinite(day.getTime()) && day.toISOString().startsWith(value);
+}
+
+type RowKey<Row> = { [K in keyof Row]: Row[K] extends string | number ? K : never }[keyof Row];
+type Keys<C extends readonly { key: string }[]> = NoInfer<C[number]['key']>;
+type FiltersOf<C extends readonly { key: string }[]> = NoInfer<
+  readonly (string extends C[number]['key'] ? ColumnFilter : FilterFor<C[number]>)[]
+>;
+
+export type DataTableProps<
+  Row,
+  Columns extends readonly DataColumn<Row>[] = readonly DataColumn<Row>[],
+> = Omit<TableProps<Row>, 'columns' | 'rowKey' | 'caption'> & {
+  /** The name for a screen reader. Set showCaption to show it above the table too. */
+  caption: Exclude<ReactNode, boolean | null | undefined>;
+  /** A column with a unique string or number, or a function that gives the key of the row. */
+  rowKey: (Keys<Columns> & RowKey<NoInfer<Row>>) | ((row: NoInfer<Row>) => string);
   /** The first column names the row. Keep the same array between renders, and the same `rows` too. */
-  columns: readonly DataColumn<Row>[];
+  columns: Columns;
 
   /**
    * The number of rows on the server that pass the search and the filters. Set it if `rows` is only one
@@ -49,13 +75,13 @@ export interface DataTableProps<Row> extends Omit<TableProps<Row>, 'columns'> {
   search?: string;
   defaultSearch?: string;
   onSearchChange?: (search: string) => void;
-  filters?: readonly ColumnFilter[];
-  defaultFilters?: readonly ColumnFilter[];
-  onFiltersChange?: (filters: readonly ColumnFilter[]) => void;
+  filters?: FiltersOf<Columns>;
+  defaultFilters?: FiltersOf<Columns>;
+  onFiltersChange?: (filters: FiltersOf<Columns>) => void;
   /** The first column is the most important one. The user adds a column with Shift. */
-  sort?: readonly SortedColumn[];
-  defaultSort?: readonly SortedColumn[];
-  onSortChange?: (sort: readonly SortedColumn[]) => void;
+  sort?: readonly SortedColumn<Keys<Columns>>[];
+  defaultSort?: readonly SortedColumn<Keys<Columns>>[];
+  onSortChange?: (sort: readonly SortedColumn<Keys<Columns>>[]) => void;
 
   selectable?: boolean;
   /** The keys of the selected rows. */
@@ -67,6 +93,10 @@ export interface DataTableProps<Row> extends Omit<TableProps<Row>, 'columns'> {
   resizable?: boolean;
   /** The user can hide columns. The first column always stays. */
   hideable?: boolean;
+  /** The keys of the columns to hide. The first column stays visible. */
+  hiddenColumns?: readonly Keys<Columns>[];
+  defaultHiddenColumns?: readonly Keys<Columns>[];
+  onHiddenColumnsChange?: (keys: readonly Keys<Columns>[]) => void;
 
   /** More about a row. The row opens to show it, and also the columns that have no room. */
   detail?: (row: Row) => ReactNode;
@@ -101,10 +131,16 @@ export interface DataTableProps<Row> extends Omit<TableProps<Row>, 'columns'> {
   tools?: ReactNode;
   /** For the numbers and the order of the texts. */
   locale?: string;
-}
+} & ({ search?: never } | { defaultSearch?: never }) &
+  ({ sort?: never } | { defaultSort?: never }) &
+  ({ filters?: never } | { defaultFilters?: never }) &
+  ({ selected?: never } | { defaultSelected?: never }) &
+  ({ hiddenColumns?: never } | { defaultHiddenColumns?: never }) &
+  ({ pageSize?: never } | { defaultPageSize?: never }) &
+  ({ page?: never } | { defaultPage?: never });
 
 /** A table for many rows: sort, filters, selection, details, pages and export. For a few rows, use `Table`. */
-export const DataTable = withRef(function DataTable<Row>(
+const TableView = withRef(function DataTable<Row>(
   {
     caption,
     showCaption = false,
@@ -130,6 +166,9 @@ export const DataTable = withRef(function DataTable<Row>(
     onSelectedChange,
     resizable = true,
     hideable = true,
+    hiddenColumns,
+    defaultHiddenColumns,
+    onHiddenColumnsChange,
     detail,
     actions,
     pageSize,
@@ -160,15 +199,44 @@ export const DataTable = withRef(function DataTable<Row>(
   const number = useMemo(() => new Intl.NumberFormat(locale), [locale]);
 
   const [search, setSearch] = useValue(givenSearch, defaultSearch, onSearchChange);
-  const [filters, setFilters] = useValue(givenFilters, defaultFilters, onFiltersChange);
-  const [sort, setSort] = useValue(givenSort, defaultSort, onSortChange);
+  const [applied, setFilters] = useValue(givenFilters, defaultFilters, onFiltersChange);
+  const filters = useMemo(
+    () =>
+      applied.filter(({ key, value }) => {
+        const kind = columns.find((column) => column.key === key)?.filter;
+        if (kind === 'choice') return Array.isArray(value);
+        if (kind === 'text') return typeof value === 'string';
+        if ((kind !== 'number' && kind !== 'date') || !value || typeof value !== 'object' || isList(value))
+          return false;
+        return [value.from, value.to].every(
+          (end) => end === undefined || (kind === 'number' ? Number.isFinite(end) : validDay(end)),
+        );
+      }),
+    [applied, columns],
+  );
+  const [order, setSort] = useValue(givenSort, defaultSort, onSortChange);
+  const sort = useMemo(
+    () =>
+      order.filter(
+        ({ key, direction }) =>
+          (direction === 'ascending' || direction === 'descending') &&
+          columns.some((column) => column.key === key),
+      ),
+    [order, columns],
+  );
   const [selected, setSelected] = useValue(givenSelected, defaultSelected, onSelectedChange);
-  const [hidden, setHidden] = useState<readonly string[]>(() =>
-    columns.filter((column) => column.hidden).map((column) => column.key),
+  const [initialHidden] = useState(
+    () => defaultHiddenColumns ?? columns.filter((column) => column.hidden).map((column) => column.key),
+  );
+  const [hiddenKeys, setHidden] = useValue(hiddenColumns, initialHidden, onHiddenColumnsChange);
+  const hidden = useMemo(
+    () => hiddenKeys.filter((key) => columns.some((column, index) => index > 0 && column.key === key)),
+    [hiddenKeys, columns],
   );
   const [open, setOpen] = useState<ReadonlySet<string>>(() => new Set());
   const [page, setPage] = useValue(givenPage, defaultPage, onPageChange);
-  const [size, setSize] = useValue(pageSize, defaultPageSize ?? 25, onPageSizeChange);
+  const [requestedSize, setSize] = useValue(pageSize, defaultPageSize ?? 25, onPageSizeChange);
+  const size = Number.isSafeInteger(requestedSize) && requestedSize > 0 ? requestedSize : 25;
   const [menu, setMenu] = useState<OpenMenu | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
 
@@ -186,7 +254,7 @@ export const DataTable = withRef(function DataTable<Row>(
   const count = total ?? found.length;
   const paged = server || pageSize !== undefined || defaultPageSize !== undefined;
   const pageCount = paged ? Math.max(1, Math.ceil(count / size)) : 1;
-  const pageNow = Math.max(1, Math.min(page, pageCount));
+  const pageNow = Number.isSafeInteger(page) ? Math.max(1, Math.min(page, pageCount)) : 1;
   const start = paged ? (pageNow - 1) * size : 0;
   const pageRows = useMemo(
     () => (paged && !server ? found.slice(start, start + size) : found),
@@ -292,7 +360,10 @@ export const DataTable = withRef(function DataTable<Row>(
   const selectText = server ? text.selectPage : text.selectAll;
   // The table can find the choices only if it has all rows.
   const filterColumns = columns.filter(
-    ({ filter, value, options }) => filter && (server ? filter !== 'choice' || options : value),
+    ({ filter, value, options }) =>
+      filter &&
+      ['text', 'choice', 'number', 'date'].includes(filter) &&
+      (server ? filter !== 'choice' || options : value),
   );
   const narrowed = search.trim() !== '' || filters.length > 0;
   const sortText = sort
@@ -543,3 +614,9 @@ export const DataTable = withRef(function DataTable<Row>(
     </div>
   );
 });
+
+// The table reports only keys from its columns. Keep their literal types in the callbacks.
+// oxlint-disable-next-line typescript/no-unsafe-type-assertion
+export const DataTable = TableView as <Row, const Columns extends readonly DataColumn<NoInfer<Row>>[]>(
+  props: DataTableProps<Row, Columns>,
+) => ReactElement | null;

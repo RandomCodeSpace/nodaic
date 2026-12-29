@@ -38,7 +38,8 @@ export function ColumnHead<Row>(props: ColumnHeadProps<Row>): ReactElement {
   return (
     <th
       scope="col"
-      aria-labelledby={id}
+      aria-label={column.name}
+      aria-labelledby={column.name ? undefined : id}
       // Screen readers expect the state on one column. The others say it in the status below the table.
       aria-sort={sortable ? (place === 0 ? direction : 'none') : undefined}
       data-numeric={numeric || undefined}
@@ -50,6 +51,7 @@ export function ColumnHead<Row>(props: ColumnHeadProps<Row>): ReactElement {
         <button
           type="button"
           className="nd-data-sort"
+          aria-label={column.name}
           onKeyDown={(event) => {
             shift.current = event.shiftKey;
           }}

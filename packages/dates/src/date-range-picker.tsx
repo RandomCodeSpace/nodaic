@@ -11,38 +11,38 @@ import {
   type ReactElement,
   type ReactNode,
 } from 'react';
-import { RangeDays, isOff, type DateLimits } from './calendar.tsx';
+import { RangeDays, dateLimits, isOff, type DateLimits } from './calendar.tsx';
 import { useFormReset, useToday, useValue } from './hooks.ts';
-import type { DateRange, IsoDate } from './iso.ts';
+import { isRange, type DateRange, type IsoDate } from './iso.ts';
 import { Popup } from './popup.tsx';
 import type { DateShortcut } from './shortcuts.ts';
 import { useTyped } from './use-typed.ts';
 import { useDatesWords } from './words.tsx';
+import type { ValueProps } from './value.ts';
 import type { NativeProps } from '@nodaic/ui';
 
-export interface DateRangePickerProps
-  extends DateLimits, Omit<NativeProps<'div'>, 'defaultValue' | 'onChange' | 'children'> {
-  /** The name of the two fields, above them. This control has its own label, so do not put it in a `Field`. */
-  label: ReactNode;
-  hint?: ReactNode;
-  /** What is wrong and how to correct it. */
-  error?: ReactNode;
-  value?: DateRange | null;
-  defaultValue?: DateRange | null;
-  /** Runs when the range has a start and an end, and with null when both fields are empty. */
-  onValueChange?: (value: DateRange | null) => void;
-  /** Ranges for one press, for example `defaultShortcuts`. */
-  shortcuts?: readonly DateShortcut[];
-  /** The names of the two values in a form. */
-  startName?: string;
-  endName?: string;
-  disabled?: boolean;
-  /** The user can read and copy the dates, but not change them. */
-  readOnly?: boolean;
-  required?: boolean;
-  /** The `id` of the form, if the picker is not in it. */
-  form?: string;
-}
+export type DateRangePickerProps = DateLimits &
+  ValueProps<DateRange> &
+  Omit<NativeProps<'div'>, 'defaultValue' | 'onChange' | 'children'> & {
+    /** The name of the two fields, above them. This control has its own label, so do not put it in a `Field`. */
+    label: Exclude<ReactNode, boolean | null | undefined>;
+    hint?: ReactNode;
+    /** What is wrong and how to correct it. */
+    error?: ReactNode;
+    /** Runs when the range has a start and an end, and with null when both fields are empty. */
+    onValueChange?: (value: DateRange | null) => void;
+    /** Ranges for one press, for example `defaultShortcuts`. */
+    shortcuts?: readonly DateShortcut[];
+    /** The names of the two values in a form. */
+    startName?: string;
+    endName?: string;
+    disabled?: boolean;
+    /** The user can read and copy the dates, but not change them. */
+    readOnly?: boolean;
+    required?: boolean;
+    /** The `id` of the form, if the picker is not in it. */
+    form?: string;
+  };
 
 const noShortcuts: readonly never[] = [];
 
@@ -85,7 +85,8 @@ export const DateRangePicker = withRef(function DateRangePicker(
   const today = useToday(givenToday);
   const wide = useWide();
   const [open, setOpen] = useState(false);
-  const [value, setValue] = useValue<DateRange | null>(given, defaultValue, onValueChange);
+  const [raw, setValue] = useValue<DateRange | null>(given, defaultValue, onValueChange);
+  const value = isRange(raw) ? raw : null;
   /** What the user has while the range is not complete. */
   const [part, setPart] = useState<Parts | null>(null);
   const now = part ?? { start: value?.start ?? null, end: value?.end ?? null };
@@ -100,7 +101,7 @@ export const DateRangePicker = withRef(function DateRangePicker(
       setValue(null);
     } else setPart(next);
   };
-  const limits = { min, max, unavailable, locale, today: givenToday };
+  const limits = dateLimits({ min, max, unavailable, locale, today: givenToday });
   const start = useTyped(
     now.start,
     (day) => {
@@ -144,7 +145,7 @@ export const DateRangePicker = withRef(function DateRangePicker(
   useFormReset(first, () => {
     forget();
     setPart(null);
-    if (given === undefined) setValue(defaultValue);
+    if (given === undefined) setValue(isRange(defaultValue) ? defaultValue : null);
   });
 
   const notes = [
@@ -215,14 +216,14 @@ export const DateRangePicker = withRef(function DateRangePicker(
               <ul aria-label={text.shortcuts} className="nd-date-shortcuts">
                 {shortcuts.map((shortcut) => {
                   const range = shortcut.range(today);
-                  const from = min && range.start < min ? min : range.start;
-                  const to = max && range.end > max ? max : range.end;
+                  const from = limits.min && range.start < limits.min ? limits.min : range.start;
+                  const to = limits.max && range.end > limits.max ? limits.max : range.end;
                   return (
                     <li key={shortcut.label}>
                       <button
                         type="button"
                         className="nd-date-shortcut"
-                        disabled={from > to || isOff(from, limits) || isOff(to, limits)}
+                        disabled={!isRange(range) || from > to || isOff(from, limits) || isOff(to, limits)}
                         aria-pressed={now.start === from && now.end === to}
                         onClick={() => {
                           forget();

@@ -1,5 +1,5 @@
 import { useEffect, useState, useSyncExternalStore, type RefObject } from 'react';
-import { today, type IsoDate } from './iso.ts';
+import { isIsoDate, today, type IsoDate } from './iso.ts';
 
 function never(): () => void {
   return () => undefined;
@@ -8,7 +8,7 @@ function never(): () => void {
 /** The day of today. The server does not know the place of the user, so it is undefined there. */
 export function useToday(given: IsoDate | undefined): IsoDate | undefined {
   const own = useSyncExternalStore(never, today, () => undefined);
-  return given ?? own;
+  return isIsoDate(given) ? given : own;
 }
 
 /** A value that the application controls with `value`, or that the control keeps itself. */
