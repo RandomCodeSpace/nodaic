@@ -8,7 +8,7 @@
   {
     "name": "Styles of all components",
     "path": "packages/ui/dist/styles.css",
-    "limit": "7 kB"
+    "limit": "12 kB"
   },
   {
     "name": "Paper",
@@ -42,10 +42,31 @@
     "limit": "5 kB"
   },
   {
+    "name": "Tree",
+    "path": "packages/ui/dist/index.js",
+    "import": "{ Tree }",
+    "ignore": ["react", "react-dom"],
+    "limit": "3 kB"
+  },
+  {
+    "name": "CommandPalette",
+    "path": "packages/ui/dist/index.js",
+    "import": "{ CommandPalette }",
+    "ignore": ["react", "react-dom"],
+    "limit": "53 kB"
+  },
+  {
+    "name": "FileUpload",
+    "path": "packages/ui/dist/index.js",
+    "import": "{ FileUpload }",
+    "ignore": ["react", "react-dom"],
+    "limit": "3 kB"
+  },
+  {
     "name": "Everything",
     "path": "packages/ui/dist/index.js",
     "import": "*",
     "ignore": ["react", "react-dom"],
-    "limit": "9 kB"
+    "limit": "80 kB"
   }
 ]

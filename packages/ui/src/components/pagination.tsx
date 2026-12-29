@@ -1,0 +1,73 @@
+'use client';
+import { useState, type ComponentProps, type ForwardedRef, type ReactElement } from 'react';
+import { ChevronRightIcon } from './icons.tsx';
+import { cx } from './cx.ts';
+import { withRef } from './with-ref.ts';
+
+export interface PaginationProps extends Omit<ComponentProps<'nav'>, 'children' | 'defaultValue'> {
+  label: string;
+  count: number;
+  /** Page numbers start at one. */
+  value?: number;
+  defaultValue?: number;
+  onValueChange?: (page: number) => void;
+  href?: (page: number) => string;
+}
+
+export const Pagination = withRef(function Pagination(
+  { label, count, value, defaultValue = 1, onValueChange, href, className, ...rest }: PaginationProps,
+  ref: ForwardedRef<HTMLElement>,
+): ReactElement {
+  const [local, setLocal] = useState(defaultValue);
+  const page = Math.max(1, Math.min(count, value ?? local));
+  function control(n: number, name?: string): ReactElement {
+    const disabled = n < 1 || n > count;
+    const props = {
+      className: 'nd-button nd-page',
+      'data-variant': !name && n === page ? 'primary' : 'quiet',
+      'aria-current': !name && n === page ? ('page' as const) : undefined,
+      'aria-label': name ?? 'Page ' + String(n),
+      onClick: () => {
+        if (!disabled && n !== page) {
+          setLocal(n);
+          onValueChange?.(n);
+        }
+      },
+    };
+    const content = name ? (
+      <>
+        <span>{name}</span>
+        <ChevronRightIcon />
+      </>
+    ) : (
+      n
+    );
+    return href && !disabled ? (
+      <a {...props} href={href(n)}>
+        {content}
+      </a>
+    ) : (
+      <button type="button" {...props} disabled={disabled}>
+        {content}
+      </button>
+    );
+  }
+  const pages = [...new Set([1, page - 1, page, page + 1, count])].filter((n) => n >= 1 && n <= count);
+  return (
+    <nav {...rest} ref={ref} aria-label={label} className={cx('nd-pagination', className)}>
+      {control(page - 1, 'Previous')}
+      <span className="nd-pages">
+        {pages.map((n, i) => (
+          <span key={n}>
+            {n - (pages[i - 1] ?? 0) > 1 ? <span aria-hidden="true">…</span> : null}
+            {control(n)}
+          </span>
+        ))}
+      </span>
+      <span dir="ltr" className="nd-page-count" aria-current="page">
+        {page} / {count}
+      </span>
+      {control(page + 1, 'Next')}
+    </nav>
+  );
+});

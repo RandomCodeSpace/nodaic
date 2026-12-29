@@ -1,0 +1,58 @@
+@layer nodaic.parts {
+  .nd-pagination,
+  .nd-pages,
+  .nd-pages > span {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.25rem;
+  }
+  .nd-pagination {
+    container-type: inline-size;
+    flex-wrap: wrap;
+    font-variant-numeric: tabular-nums;
+  }
+  .nd-page {
+    min-inline-size: var(--nd-control);
+    padding-inline: 0.5rem;
+  }
+  .nd-page:disabled {
+    color: var(--nd-dim);
+    cursor: default;
+  }
+  .nd-page-count {
+    display: none;
+  }
+  @container (inline-size < 32rem) {
+    .nd-pagination .nd-pages {
+      display: none;
+    }
+    .nd-page-count {
+      display: block;
+      padding: var(--nd-nudge) 0.25rem 0;
+    }
+  }
+
+  .nd-page .nd-icon {
+    display: none;
+  }
+  @container (inline-size < 15rem) {
+    .nd-page {
+      min-inline-size: max(44px, 1.5rem);
+      min-block-size: max(44px, 1.5rem);
+      padding: 0;
+    }
+    .nd-page span {
+      display: none;
+    }
+    .nd-page .nd-icon {
+      display: block;
+    }
+    .nd-page:first-child .nd-icon {
+      rotate: 180deg;
+    }
+    [dir='rtl'] .nd-page .nd-icon {
+      scale: -1 1;
+    }
+  }
+}

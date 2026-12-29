@@ -1,0 +1,88 @@
+@layer nodaic.parts {
+  .nd-step-space {
+    container-type: inline-size;
+  }
+  .nd-steps {
+    display: flex;
+    flex-direction: column;
+    list-style: none;
+    margin: 0;
+    padding: 0.3125rem;
+    overflow-wrap: anywhere;
+  }
+  .nd-step {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-block-size: 2.5rem;
+    color: var(--nd-dim);
+    &:not(:last-child)::before {
+      content: '';
+      position: absolute;
+      inset-inline-start: calc((var(--nd-stop) - var(--nd-path)) / 2);
+      inset-block-start: 50%;
+      inline-size: var(--nd-path);
+      block-size: 100%;
+      background: var(--nd-path-color);
+      @media (forced-colors: active) {
+        background: CanvasText;
+      }
+    }
+    &[data-state='done']::before {
+      background: var(--nd-accent);
+    }
+    &[aria-current] {
+      color: var(--nd-ink);
+      font-weight: var(--nd-weight-strong);
+    }
+    &[data-state='failed'] {
+      color: var(--nd-danger-text);
+    }
+    & .nd-icon {
+      vertical-align: middle;
+      margin-inline-end: 0.25rem;
+      stroke-width: 2.5;
+    }
+  }
+  @container (inline-size >= 22rem) {
+    .nd-steps[data-direction='row'] {
+      flex-direction: row;
+      & .nd-step {
+        flex: 1;
+        min-inline-size: 0;
+        flex-direction: column;
+        text-align: center;
+        padding-inline: 0.125rem;
+        &::before {
+          inset-inline-start: 50%;
+          inset-block-start: calc((var(--nd-stop) - var(--nd-path)) / 2);
+          inline-size: 100%;
+          block-size: var(--nd-path);
+        }
+      }
+    }
+  }
+  .nd-station {
+    position: relative;
+    flex: none;
+    inline-size: var(--nd-stop);
+    block-size: var(--nd-stop);
+    border: var(--nd-stop-ring) solid var(--nd-stop-color);
+    border-radius: 50%;
+    background: var(--nd-raised);
+  }
+  .nd-step[data-state='done'] .nd-station {
+    background: var(--nd-accent);
+    border-color: var(--nd-accent);
+  }
+  .nd-step[aria-current] .nd-station {
+    border-color: var(--nd-stop-current);
+    background: var(--nd-stop-fill);
+    outline: 2px solid var(--nd-stop-current);
+    outline-offset: 2px;
+  }
+  .nd-step[data-state='failed'] .nd-station {
+    border-color: currentColor;
+  }
+}

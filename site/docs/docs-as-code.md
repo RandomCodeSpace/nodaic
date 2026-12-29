@@ -46,12 +46,12 @@ Put a link to the file on a line with a blank line on each side.
 For a property table, link to the source file and add the name of the props type.
 
 ```md
-[Try the counter](../examples/count.tsx)
+[Four kinds of buttons](../examples/button/variants.tsx)
 
 [Read ButtonProps](../../packages/ui/src/components/button.tsx#ButtonProps)
 ```
 
-See the [Button page](components/button.md) for both results.
+See the [Button page](components/actions/button.md) for both results.
 
 ## Check and build
 

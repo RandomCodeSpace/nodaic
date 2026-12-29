@@ -1,0 +1,207 @@
+@layer nodaic.parts {
+  .nd-slider {
+    display: flex;
+    align-items: start;
+    gap: 0.75rem;
+    min-inline-size: 0;
+  }
+
+  .nd-slider-body {
+    position: relative;
+    flex: 1;
+    min-inline-size: 0;
+    block-size: var(--nd-field);
+
+    &[data-labels] {
+      margin-block-end: 1.125rem;
+    }
+
+    &[data-range] {
+      cursor: pointer;
+      touch-action: pan-y;
+
+      & > .nd-slider-input {
+        pointer-events: none;
+      }
+
+      &:has(:disabled) {
+        cursor: default;
+      }
+    }
+  }
+
+  /* The line ends at the centre of the thumb. */
+  .nd-slider-line {
+    position: absolute;
+    inset-block: calc(50% - var(--nd-bar-size) / 2);
+    inset-inline: 0.625rem;
+
+    /* The part of the line below the first and the last half of the thumb. */
+    &::before {
+      content: '';
+      position: absolute;
+      inset-block: 0;
+      inset-inline: -0.625rem;
+      border: 1px solid transparent;
+      border-radius: 99rem;
+      background: var(--nd-track);
+    }
+
+    &[data-disabled] {
+      opacity: 0.5;
+    }
+  }
+
+  .nd-slider-fill {
+    position: absolute;
+    inset-block: 0;
+    inset-inline: calc(var(--nd-from, 0) * 100%) calc(100% - var(--nd-to, 0) * 100%);
+    border-radius: 99rem;
+    background: var(--nd-switch-on);
+
+    /* From the first value, the fill starts at the edge and not at the centre of the thumb. */
+    &[data-first] {
+      inset-inline-start: -0.625rem;
+    }
+
+    @media (forced-colors: active) {
+      background: Highlight;
+      forced-color-adjust: none;
+    }
+  }
+
+  .nd-slider-mark {
+    position: absolute;
+    inset-block-start: calc(50% - 0.125rem);
+    inset-inline-start: calc(var(--nd-at, 0) * 100% - 0.125rem);
+    display: grid;
+    grid-template-columns: 100%;
+    justify-items: center;
+    inline-size: 0.25rem;
+    block-size: 0.25rem;
+    border-radius: 50%;
+    background: var(--nd-line-strong);
+
+    &[data-on] {
+      background: var(--nd-on-check);
+    }
+
+    &[data-end='start'] {
+      justify-items: start;
+    }
+
+    &[data-end='end'] {
+      justify-items: end;
+    }
+
+    @media (forced-colors: active) {
+      background: CanvasText;
+      forced-color-adjust: none;
+    }
+  }
+
+  .nd-slider-label {
+    margin-block-start: 0.875rem;
+    color: var(--nd-dim);
+    font-size: var(--nd-text-xs);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+
+    [data-end='start'] > & {
+      margin-inline-start: -0.5rem;
+    }
+
+    [data-end='end'] > & {
+      margin-inline-end: -0.5rem;
+    }
+  }
+
+  .nd-slider-value {
+    display: grid;
+    flex: none;
+    align-items: center;
+    min-inline-size: 2.5rem;
+    min-block-size: var(--nd-field);
+    padding-block-start: var(--nd-nudge);
+    font-variant-numeric: tabular-nums;
+    text-align: end;
+  }
+
+  .nd-slider-input {
+    appearance: none;
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    margin: 0;
+    background: transparent;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+
+    &:focus-visible {
+      outline: 0;
+    }
+
+    &:disabled {
+      cursor: default;
+    }
+
+    /* A browser drops a rule with a part that it does not know, so each browser has its own. */
+    &::-webkit-slider-runnable-track {
+      background: transparent;
+    }
+
+    &::-moz-range-track {
+      background: transparent;
+    }
+
+    &::-webkit-slider-thumb {
+      appearance: none;
+      box-sizing: border-box;
+      inline-size: 1.25rem;
+      block-size: 1.25rem;
+      border: var(--nd-knob-ring) solid var(--nd-switch-on);
+      border-radius: 50%;
+      background: var(--nd-knob);
+      box-shadow: var(--nd-edge-knob);
+    }
+
+    &::-moz-range-thumb {
+      box-sizing: border-box;
+      inline-size: 1.25rem;
+      block-size: 1.25rem;
+      border: var(--nd-knob-ring) solid var(--nd-switch-on);
+      border-radius: 50%;
+      background: var(--nd-knob);
+      box-shadow: var(--nd-edge-knob);
+    }
+
+    &:focus-visible::-webkit-slider-thumb {
+      outline: 2px solid var(--nd-focus);
+      outline-offset: 2px;
+    }
+
+    &:focus-visible::-moz-range-thumb {
+      outline: 2px solid var(--nd-focus);
+      outline-offset: 2px;
+    }
+
+    &[aria-invalid='true']::-webkit-slider-thumb {
+      border-color: var(--nd-danger);
+    }
+
+    &[aria-invalid='true']::-moz-range-thumb {
+      border-color: var(--nd-danger);
+    }
+
+    &:disabled::-webkit-slider-thumb {
+      border-color: var(--nd-faint);
+      box-shadow: none;
+    }
+
+    &:disabled::-moz-range-thumb {
+      border-color: var(--nd-faint);
+      box-shadow: none;
+    }
+  }
+}

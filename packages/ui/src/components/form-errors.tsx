@@ -1,0 +1,76 @@
+'use client';
+
+import {
+  useEffect,
+  useImperativeHandle,
+  useRef,
+  type ForwardedRef,
+  type MouseEvent,
+  type ReactElement,
+  type ReactNode,
+} from 'react';
+import { cx } from './cx.ts';
+import { Note, type NoteProps } from './note.tsx';
+import { withRef } from './with-ref.ts';
+
+export interface FormError {
+  /** The `id` of the control, or of the group of controls. */
+  id: string;
+  message: ReactNode;
+}
+
+export interface FormErrorsProps extends Omit<NoteProps, 'tone' | 'children' | 'role'> {
+  /** Without a fault, the component shows nothing. */
+  errors: readonly FormError[];
+}
+
+/**
+ * All faults of a form, above its controls. It gets the focus when it appears, so a screen reader says
+ * it. Each fault is a link to its control. Show the same text as the `error` of the `Field`.
+ */
+export const FormErrors = withRef(function FormErrors(
+  { errors, title = 'Correct these faults', className, ...rest }: FormErrorsProps,
+  ref: ForwardedRef<HTMLDivElement>,
+): ReactElement | null {
+  const box = useRef<HTMLDivElement>(null);
+  const shown = errors.length > 0;
+  useImperativeHandle<HTMLDivElement | null, HTMLDivElement | null>(ref, () => box.current);
+  useEffect(() => {
+    if (shown) box.current?.focus();
+  }, [shown]);
+  if (!shown) return null;
+  return (
+    <Note
+      {...rest}
+      ref={box}
+      // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a `fieldset` is for controls
+      role="group"
+      aria-label={title}
+      tabIndex={-1}
+      tone="danger"
+      title={title}
+      className={cx('nd-form-errors', className)}
+    >
+      <ul>
+        {errors.map(({ id, message }) => (
+          <li key={id}>
+            <a href={`#${id}`} onClick={goToControl}>
+              {message}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </Note>
+  );
+});
+
+const controls = 'input:not([type="hidden"]), select, textarea, button';
+
+/** The link alone would change the address of the page, and a router could act on that. */
+function goToControl(event: MouseEvent<HTMLAnchorElement>): void {
+  const target = document.getElementById(event.currentTarget.hash.slice(1));
+  const control = target?.matches(controls) ? target : target?.querySelector<HTMLElement>(controls);
+  if (!control) return;
+  event.preventDefault();
+  control.focus();
+}

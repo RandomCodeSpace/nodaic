@@ -1,0 +1,95 @@
+'use client';
+import { Popover } from '@base-ui/react/popover';
+import { useEffect, useState, type ForwardedRef, type ReactElement, type ReactNode } from 'react';
+import type { LaunchProps } from './action-dialog.tsx';
+import { cx } from './cx.ts';
+import { CloseIcon } from './icons.tsx';
+import { usePortalContainer } from './theme.tsx';
+import { withRef } from './with-ref.ts';
+
+export interface TourStep {
+  target: () => Element | null;
+  title: string;
+  description: ReactNode;
+}
+export interface TourProps extends LaunchProps {
+  steps: readonly TourStep[];
+}
+export const Tour = withRef(function Tour(
+  { steps, label, open, defaultOpen = false, onOpenChange, className, ...rest }: TourProps,
+  ref: ForwardedRef<HTMLButtonElement>,
+): ReactElement {
+  const [local, setLocal] = useState(defaultOpen);
+  const [index, setIndex] = useState(0);
+  const visible = open ?? local;
+  const step = steps[index];
+  const container = usePortalContainer();
+  useEffect(() => {
+    if (visible) step?.target()?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    else setIndex(0);
+  }, [visible, step]);
+  return (
+    <Popover.Root
+      open={visible}
+      onOpenChange={(next) => {
+        setLocal(next);
+        onOpenChange?.(next);
+      }}
+    >
+      <Popover.Trigger
+        {...rest}
+        disabled={!step || rest.disabled}
+        ref={ref}
+        className={cx('nd-button', className)}
+      >
+        {label}
+      </Popover.Trigger>
+      <Popover.Portal container={container}>
+        <Popover.Positioner anchor={step?.target} sideOffset={12} className="nd-tour-position">
+          <Popover.Popup className="nd-tour" initialFocus>
+            <Popover.Arrow className="nd-tour-arrow" />
+            <div aria-live="polite" aria-atomic="true">
+              <Popover.Title className="nd-tour-title">{step?.title}</Popover.Title>
+              <Popover.Description render={<div />} className="nd-tour-text">
+                {step?.description}
+              </Popover.Description>
+              <span dir="ltr">
+                {index + 1} / {steps.length}
+              </span>
+            </div>
+            <Popover.Close
+              className="nd-button nd-icon-button nd-tour-close"
+              data-variant="quiet"
+              aria-label="Close"
+            >
+              <CloseIcon />
+            </Popover.Close>
+            <div className="nd-tour-actions">
+              <button
+                type="button"
+                className="nd-button"
+                aria-disabled={index === 0}
+                onClick={() => setIndex(Math.max(0, index - 1))}
+              >
+                Back
+              </button>
+              <button
+                type="button"
+                className="nd-button"
+                data-variant="primary"
+                onClick={() => {
+                  if (index === steps.length - 1) {
+                    setLocal(false);
+                    onOpenChange?.(false);
+                  } else setIndex(index + 1);
+                }}
+              >
+                {index === steps.length - 1 ? 'Finish' : 'Next'}
+              </button>
+            </div>
+          </Popover.Popup>
+        </Popover.Positioner>
+      </Popover.Portal>
+    </Popover.Root>
+  );
+});

@@ -1,0 +1,47 @@
+'use client';
+
+import { useId, type ComponentProps, type ForwardedRef, type ReactElement, type ReactNode } from 'react';
+import { cx } from './cx.ts';
+import { withRef } from './with-ref.ts';
+
+export interface FieldsetProps extends ComponentProps<'fieldset'> {
+  /** The name of the group. A screen reader says it before the first control. */
+  legend: ReactNode;
+  hint?: ReactNode;
+  /** What is wrong with the controls together, for example a start after the end. */
+  error?: ReactNode;
+}
+
+/** Controls that belong together, for example an address. `disabled` turns all of them off. */
+export const Fieldset = withRef(function Fieldset(
+  { legend, hint, error, className, children, ...rest }: FieldsetProps,
+  ref: ForwardedRef<HTMLFieldSetElement>,
+): ReactElement {
+  const id = useId();
+  const hintId = `${id}hint`;
+  const errorId = `${id}error`;
+  const describedBy = [rest['aria-describedby'], error ? errorId : '', hint ? hintId : '']
+    .filter(Boolean)
+    .join(' ');
+  return (
+    <fieldset
+      {...rest}
+      ref={ref}
+      aria-describedby={describedBy || undefined}
+      className={cx('nd-fieldset', className)}
+    >
+      <legend>{legend}</legend>
+      {hint ? (
+        <p id={hintId} className="nd-field-hint">
+          {hint}
+        </p>
+      ) : null}
+      {children}
+      {error ? (
+        <p id={errorId} className="nd-field-error" role="alert">
+          {error}
+        </p>
+      ) : null}
+    </fieldset>
+  );
+});

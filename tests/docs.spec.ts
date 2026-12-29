@@ -23,7 +23,7 @@ const test = base.extend<{ quiet: undefined }>({
 
 test.use({ baseURL: 'http://localhost:4181' });
 const basePath = '/nodaic';
-const paths = ['/', '/start/', '/looks/', '/components/button/', '/policy/', '/docs-as-code/'];
+const paths = ['/', '/start/', '/looks/', '/components/actions/button/', '/policy/', '/docs-as-code/'];
 
 test('the site sends the policy, HTML, Markdown and a 404 page', async ({ request }) => {
   for (const url of paths) {
@@ -87,27 +87,23 @@ test('search loads on demand and works from the keyboard', async ({ page }) => {
   await page.keyboard.press('ArrowDown');
   await expect(result).toBeFocused();
   await page.keyboard.press('Enter');
-  await expect(page).toHaveURL(/components\/button\/$/);
+  await expect(page).toHaveURL(/components\/actions\/button\/$/);
 });
 
 test('each example runs when it comes into view', async ({ page }) => {
   await page.setViewportSize({ width: 1024, height: 450 });
   const scripts: string[] = [];
   page.on('request', (r) => scripts.push(r.url()));
-  await page.goto(basePath + '/components/button/', { waitUntil: 'networkidle' });
-  expect(scripts.some((url) => url.includes('/save-'))).toBe(false);
-  const count = page.getByRole('button', { name: /Add one/ });
-  await count.click();
-  await expect(count).toHaveText('Add one (1)');
+  await page.goto(basePath + '/components/actions/button/', { waitUntil: 'networkidle' });
+  expect(scripts.some((url) => url.includes('/busy-'))).toBe(false);
   const save = page.getByRole('button', { name: /^Sav/ });
-  const loaded = page.waitForResponse(/\/save-.*\.js/);
+  const loaded = page.waitForResponse(/\/busy-.*\.js/);
   await save.scrollIntoViewIfNeeded();
   await loaded;
   await expect(async () => {
     await save.click();
     await expect(save).toHaveText('Saving…', { timeout: 300 });
   }).toPass({ timeout: 5000 });
-  await expect(count).toHaveText('Add one (1)');
 });
 
 test('the page fits at 320 px', async ({ page }) => {
@@ -124,9 +120,9 @@ test('the site works without scripts', async ({ browser }) => {
     viewport: { width: 320, height: 640 },
   });
   const page = await context.newPage();
-  await page.goto('http://localhost:4181/nodaic/components/button/');
-  await expect(page.getByRole('button', { name: 'Add one (0)' })).toBeVisible();
-  await expect(page.getByRole('table', { name: 'ButtonProps' })).toBeVisible();
+  await page.goto('http://localhost:4181/nodaic/components/actions/button/');
+  await expect(page.getByRole('button', { name: 'Publish' })).toBeVisible();
+  await expect(page.getByRole('table', { name: 'ButtonProps', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Search' })).toBeHidden();
   await page.getByRole('button', { name: 'Open navigation' }).click();
   await page.getByRole('link', { name: 'Docs as code', exact: true }).click();
@@ -165,8 +161,8 @@ test('the copy button copies the example source', async ({ page }) => {
       },
     });
   });
-  await page.goto(basePath + '/components/button/', { waitUntil: 'networkidle' });
+  await page.goto(basePath + '/components/actions/button/', { waitUntil: 'networkidle' });
   await page.getByText('Code', { exact: true }).first().click();
   await page.getByRole('button', { name: 'Copy' }).first().click();
-  await expect(page.locator('html')).toHaveAttribute('data-copied', /export default function Count/);
+  await expect(page.locator('html')).toHaveAttribute('data-copied', /export default function Variants/);
 });

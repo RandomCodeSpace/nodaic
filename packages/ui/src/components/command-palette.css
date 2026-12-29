@@ -1,0 +1,49 @@
+@layer nodaic.parts {
+  .nd-commands {
+    max-block-size: clamp(6rem, 95dvh - 8rem, 26rem);
+    overflow: auto;
+    overscroll-behavior: contain;
+  }
+  .nd-command-group {
+    padding: 0.875rem 0.5rem 0.25rem;
+    color: var(--nd-dim);
+    font-size: var(--nd-text-s);
+    font-weight: var(--nd-weight-medium);
+  }
+  .nd-command {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    min-block-size: var(--nd-row);
+    padding: var(--nd-nudge) 0.5rem 0;
+    border-radius: var(--nd-radius-m);
+    cursor: pointer;
+    & kbd {
+      font: var(--nd-text-xs) var(--nd-font-mono);
+      color: var(--nd-dim);
+    }
+    &[data-highlighted] {
+      background: var(--nd-selected);
+      color: var(--nd-on-selected);
+      & kbd {
+        color: var(--nd-on-selected-dim);
+      }
+      @media (forced-colors: active) {
+        outline: 2px solid Highlight;
+        outline-offset: -2px;
+      }
+    }
+  }
+  @container (inline-size < 15rem) {
+    .nd-command {
+      flex-direction: column;
+      align-items: start;
+      gap: 0;
+      padding-block: 0.25rem;
+    }
+    .nd-commands {
+      max-block-size: 45dvh;
+    }
+  }
+}

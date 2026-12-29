@@ -1,0 +1,25 @@
+@layer nodaic.parts {
+  .nd-scroll-area {
+    overflow: auto;
+    max-block-size: 16rem;
+    scrollbar-width: thin;
+    overscroll-behavior: contain;
+    background:
+      linear-gradient(var(--nd-raised) 40%, transparent) center top/100% 2rem local,
+      linear-gradient(transparent, var(--nd-raised) 60%) center bottom/100% 2rem local,
+      linear-gradient(var(--nd-fill), transparent) center top/100% 0.75rem scroll,
+      linear-gradient(transparent, var(--nd-fill)) center bottom/100% 0.75rem scroll var(--nd-raised);
+    background-repeat: no-repeat;
+    &::-webkit-scrollbar {
+      width: 0.375rem;
+      height: 0.375rem;
+    }
+    &::-webkit-scrollbar-thumb {
+      background: var(--nd-line-strong);
+    }
+    &:focus-visible {
+      outline: 2px solid var(--nd-focus);
+      outline-offset: -2px;
+    }
+  }
+}

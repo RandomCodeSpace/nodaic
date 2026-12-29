@@ -1,0 +1,56 @@
+@layer nodaic.parts {
+  .nd-lightbox {
+    inline-size: min(64rem, 95vw);
+  }
+  .nd-image-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0.625rem;
+    & [aria-disabled='true'] {
+      color: var(--nd-dim);
+      cursor: default;
+    }
+  }
+  .nd-image-view {
+    flex: 0 0 100%;
+    min-inline-size: 0;
+    overflow: auto;
+    background: var(--nd-well);
+    border-radius: var(--nd-radius-m);
+    block-size: 60dvh;
+    & img {
+      display: block;
+      inline-size: 100%;
+      block-size: 100%;
+      object-fit: contain;
+    }
+    &[data-zoom='2'] img {
+      inline-size: 200%;
+      block-size: 200%;
+    }
+    &[data-zoom='3'] img {
+      inline-size: 300%;
+      block-size: 300%;
+    }
+    &:focus-visible {
+      outline: 2px solid var(--nd-focus);
+    }
+  }
+  @container (inline-size < 15rem) {
+    .nd-image-view {
+      block-size: 32dvh;
+    }
+    .nd-image-controls {
+      gap: 0.25rem;
+    }
+    .nd-image-controls .nd-button {
+      min-block-size: max(44px, 1.75rem);
+      padding-inline: 0.25rem;
+    }
+    .nd-image-controls .nd-icon-button {
+      inline-size: max(44px, 1.75rem);
+    }
+  }
+}

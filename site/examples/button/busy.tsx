@@ -8,7 +8,7 @@ export default function Save(): ReactElement {
     setTimeout(() => setBusy(false), 1500);
   }
   return (
-    <Button type="button" busy={busy} onClick={save}>
+    <Button busy={busy} onClick={save}>
       {busy ? 'Saving…' : 'Save'}
     </Button>
   );

@@ -1,0 +1,55 @@
+@layer nodaic.parts {
+  .nd-tour-position {
+    z-index: 12;
+  }
+  .nd-tour {
+    position: relative;
+    inline-size: min(20rem, var(--available-width));
+    padding: 1rem;
+    overflow-wrap: anywhere;
+    background: var(--nd-float);
+    box-shadow: var(--nd-edge-float);
+    border: 1px solid transparent;
+    border-radius: var(--nd-radius-l);
+  }
+  .nd-tour-arrow {
+    inline-size: 0.875rem;
+    block-size: 0.875rem;
+    background: var(--nd-float);
+    rotate: 45deg;
+    &[data-side='bottom'] {
+      top: -0.4375rem;
+      border-block-start: 1px solid var(--nd-line-strong);
+      border-left: 1px solid var(--nd-line-strong);
+    }
+    &[data-side='top'] {
+      bottom: -0.4375rem;
+      border-block-end: 1px solid var(--nd-line-strong);
+      border-right: 1px solid var(--nd-line-strong);
+    }
+  }
+  .nd-tour-close {
+    position: absolute;
+    inset-block-start: 0.5rem;
+    inset-inline-end: 0.5rem;
+  }
+  .nd-tour-title {
+    margin: 0;
+    padding-inline-end: var(--nd-control);
+    font-size: var(--nd-text-l);
+  }
+  .nd-tour-text {
+    margin-block: 0.75rem;
+  }
+  .nd-tour-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: end;
+    gap: 0.5rem;
+    margin-block-start: 0.5rem;
+    & [aria-disabled='true'] {
+      color: var(--nd-dim);
+      cursor: default;
+    }
+  }
+}
