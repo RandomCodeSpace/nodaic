@@ -14,7 +14,7 @@
     /* Surfaces */
     --nd-canvas: light-dark(#ffffff, #15181a);
     --nd-rail: light-dark(#eef0ee, #1e2225);
-    --nd-bar: light-dark(#15181a, #0b0d0e);
+    --nd-bar: #0b0d0e;
     --nd-panel: light-dark(#eef0ee, #1e2225);
     --nd-raised: light-dark(#ffffff, #1b1f22);
     --nd-float: light-dark(#ffffff, #282d31);
@@ -63,7 +63,7 @@
     --nd-row-selected: light-dark(#e4eff8, #1b3040);
 
     /* Tones */
-    --nd-neutral: light-dark(#8b9396, #8b9396);
+    --nd-neutral: light-dark(#7d8588, #8b9396);
     --nd-neutral-text: light-dark(#565d60, #c5cbcd);
     --nd-neutral-wash: light-dark(#ffffff, #1b1f22);
     --nd-neutral-tag: light-dark(#626a6d, #5d6569);
@@ -84,7 +84,7 @@
     --nd-warning-tag: light-dark(#f7b500, #f7b500);
     --nd-on-warning-tag: light-dark(#15181a, #0b0d0e);
     --nd-danger: light-dark(#cf2027, #ff6059);
-    --nd-danger-text: light-dark(#cf2027, #ff857f);
+    --nd-danger-text: light-dark(#b0171e, #ff857f);
     --nd-danger-wash: light-dark(#ffffff, #1b1f22);
     --nd-danger-tag: light-dark(#cf2027, #ff6059);
     --nd-on-danger-tag: light-dark(#ffffff, #0b0d0e);

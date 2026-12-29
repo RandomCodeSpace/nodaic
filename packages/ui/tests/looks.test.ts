@@ -1,0 +1,116 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, test } from 'vitest';
+import { color, contrast, over, readLook, type Scheme } from './look.ts';
+
+const looks = ['paper', 'transit'] as const;
+const schemes: readonly Scheme[] = ['light', 'dark'];
+const pages = ['canvas', 'rail', 'panel', 'raised', 'float'] as const;
+const tones = ['neutral', 'info', 'success', 'warning', 'danger'] as const;
+
+// Text needs 4.5:1, and a mark or the limit of a control needs 3:1 (WCAG 2.2 AA).
+const text: readonly (readonly [string, readonly string[]])[] = [
+  ['ink', [...pages, 'well', 'well-focus', 'highlight', 'row-selected']],
+  ['dim', [...pages, 'well', 'segmented', 'row-selected']],
+  ['link', pages],
+  ['on-accent', ['accent-fill', 'accent-fill-hover', 'accent-fill-press']],
+  ['on-danger', ['danger-fill', 'danger-fill-hover']],
+  ['on-selected', ['selected']],
+  ['on-selected-dim', ['selected']],
+  ['on-thumb', ['thumb']],
+  ['rail-title', ['rail', 'panel']],
+  ...tones.flatMap((tone) => [
+    [`${tone}-text`, [...pages, `${tone}-wash`]] as const,
+    [`on-${tone}-tag`, [`${tone}-tag`]] as const,
+  ]),
+  ...tones.map((tone) => ['ink', [`${tone}-wash`]] as const),
+];
+
+const marks: readonly (readonly [string, readonly string[]])[] = [
+  ['focus', pages],
+  ['accent', pages],
+  ['line-strong', pages],
+  ['switch-off', pages],
+  ['switch-on', pages],
+  ['on-check', ['switch-on']],
+  ['switch-thumb', ['switch-off']],
+  ...tones.map((tone) => [tone, pages] as const),
+];
+
+const fills = ['fill', 'fill-hover', 'fill-press'] as const;
+
+describe.each(looks)('%s', (name) => {
+  const look = readLook(name);
+
+  test('has the same tokens as the other look', () => {
+    const optional = new Set(['dot-fill']);
+    const names = (tokens: Map<string, string>): string[] =>
+      [...tokens.keys()].filter((token) => !optional.has(token)).toSorted();
+    expect(names(look)).toEqual(names(readLook(name === 'paper' ? 'transit' : 'paper')));
+  });
+
+  describe.each(schemes)('%s', (scheme) => {
+    const ratio = (front: string, back: string): number =>
+      contrast(color(look, front, scheme), color(look, back, scheme));
+    const tooLow = (pairs: typeof text, limit: number): string[] =>
+      pairs.flatMap(([front, backs]) =>
+        backs
+          .filter((back) => ratio(front, back) < limit)
+          .map((back) => `${front} on ${back}: ${ratio(front, back).toFixed(2)}`),
+      );
+
+    test('text has a contrast of 4.5:1 or more', () => {
+      expect(tooLow(text, 4.5)).toEqual([]);
+    });
+
+    test('text in the bar has a contrast of 4.5:1 or more', () => {
+      // The bar of Transit is black in each scheme.
+      const inside = name === 'transit' ? 'dark' : scheme;
+      const bar = color(look, 'bar', scheme);
+      expect(contrast(color(look, 'ink', inside), bar)).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(color(look, 'dim', inside), bar)).toBeGreaterThanOrEqual(4.5);
+    });
+
+    test('marks and the limits of controls have a contrast of 3:1 or more', () => {
+      expect(tooLow(marks, 3)).toEqual([]);
+    });
+
+    test('ink on a translucent fill has a contrast of 4.5:1 or more on each surface', () => {
+      const low = pages.flatMap((page) =>
+        fills.flatMap((fill) => {
+          const back = over(color(look, fill, scheme), color(look, page, scheme));
+          const value = contrast(color(look, 'ink', scheme), back);
+          return value < 4.5 ? [`${fill} on ${page}: ${value.toFixed(2)}`] : [];
+        }),
+      );
+      expect(low).toEqual([]);
+    });
+  });
+});
+
+describe.each(looks)('%s', (name) => {
+  test.each(schemes)('the text of a danger button can be read on each surface, %s', (scheme) => {
+    const look = readLook(name);
+    const [red, green, blue] = color(look, 'danger', scheme);
+    const low = pages.flatMap((page) =>
+      // The fill at rest and under the pointer, as in button.css.
+      [0.11, 0.18].flatMap((part) => {
+        const back = over([red, green, blue, part], color(look, page, scheme));
+        const value = contrast(color(look, 'danger-text', scheme), back);
+        return value < 4.5 ? [`${String(part)} on ${page}: ${value.toFixed(2)}`] : [];
+      }),
+    );
+    expect(low).toEqual([]);
+  });
+});
+
+test('each variable that a component reads has a value', () => {
+  const folder = join(import.meta.dirname, '../src');
+  const files = readdirSync(folder, { recursive: true, encoding: 'utf8' }).filter((file) =>
+    file.endsWith('.css'),
+  );
+  const css = files.map((file) => readFileSync(join(folder, file), 'utf8')).join('\n');
+  const known = new Set([...css.matchAll(/(--nd-[\w-]+):/g)].map(([, name]) => name));
+  const read = new Set([...css.matchAll(/var\((--nd-[\w-]+)\)/g)].map(([, name]) => name));
+  expect([...read].filter((name) => !known.has(name))).toEqual([]);
+});

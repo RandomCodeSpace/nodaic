@@ -11,7 +11,8 @@
     "examples/*/src",
     "examples/*/*.ts",
     "tests",
-    "*.ts"
+    "*.ts",
+    "scripts"
   ],
   "exclude": ["**/dist", "**/node_modules"]
 }

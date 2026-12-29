@@ -1,0 +1,30 @@
+#!/usr/bin/env bash
+# Checks the title of a pull request and the messages of its commits.
+set -euo pipefail
+
+form='^(feat|fix|perf|refactor|docs|test|build|ci|chore|revert)(\([a-z0-9-]+\))?!?: [^ ].*[^. ]$'
+faults=0
+
+fault() {
+  echo "::error::$1"
+  faults=1
+}
+
+if ! [[ $TITLE =~ $form ]]; then
+  fault "The title must be a Conventional Commit without a full stop, for example: feat: add the menu"
+fi
+
+for commit in $(git rev-list "$BASE..$HEAD"); do
+  message=$(git show --no-patch --format=%B "$commit")
+  # Dependabot writes a body and signs off its own commits.
+  if [[ $(git show --no-patch --format=%ae "$commit") == *'dependabot[bot]@users.noreply.github.com' ]]; then
+    continue
+  fi
+  if grep -qiE '^co-authored-by:|generated with' <<<"$message"; then
+    fault "${commit:0:7} has a co-author or a generator line. Remove it."
+  elif [[ $(grep -c . <<<"$message") -ne 1 ]]; then
+    fault "${commit:0:7} has a body. A commit has one line."
+  fi
+done
+
+exit "$faults"

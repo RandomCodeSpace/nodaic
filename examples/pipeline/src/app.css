@@ -24,7 +24,7 @@
   inline-size: 16.25rem;
 }
 
-@media (inline-size < 60rem) {
+@media (width < 60rem) {
   .search {
     flex: 1;
     inline-size: auto;

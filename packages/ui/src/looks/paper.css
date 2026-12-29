@@ -32,7 +32,7 @@
     /* The main action */
     --nd-accent: light-dark(#1b51a5, #86b1f2);
     --nd-accent-fill: light-dark(#1b51a5, #3a6fc4);
-    --nd-accent-fill-hover: light-dark(#2560b8, #4479cd);
+    --nd-accent-fill-hover: light-dark(#2560b8, #3f74c9);
     --nd-accent-fill-press: light-dark(#154187, #3164b5);
     --nd-on-accent: light-dark(#ffffff, #ffffff);
     --nd-focus: light-dark(#1b51a5, #86b1f2);
@@ -43,8 +43,8 @@
     --nd-on-selected-dim: light-dark(#4f5257, #b9bfc8);
     --nd-thumb: light-dark(#fcfbf8, #48443b);
     --nd-on-thumb: light-dark(#17212b, #f2eee5);
-    --nd-switch-on: light-dark(#1b51a5, #3a6fc4);
-    --nd-switch-off: light-dark(#827f75, #757064);
+    --nd-switch-on: light-dark(#1b51a5, #4479cd);
+    --nd-switch-off: light-dark(#827f75, #7d776b);
     --nd-switch-thumb: #ffffff;
     --nd-on-check: #ffffff;
     --nd-segmented: light-dark(#e4e0d7, #11100e);

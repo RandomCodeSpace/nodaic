@@ -13,3 +13,7 @@ catalog:
   vite: 8.4.6
 
 savePrefix: ''
+
+# esbuild has its program in a package of its own, so its install script is not necessary.
+allowBuilds:
+  esbuild: false
