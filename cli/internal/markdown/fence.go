@@ -23,6 +23,9 @@ type part struct {
 	tag   string
 	mode  byte
 	lines []line
+	// text is for an element that takes its text without a change.
+	text  string
+	slash *slash
 }
 
 type partKind byte
@@ -31,6 +34,7 @@ const (
 	fencePart partKind = iota
 	rawPart
 	elementPart
+	slashPart
 )
 
 type piece struct {

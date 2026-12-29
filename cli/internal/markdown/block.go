@@ -31,8 +31,9 @@ func (blockParser) Close(node ast.Node, _ text.Reader, context parser.Context) {
 	p := context.Get(pageKey).(*page)
 	root := node.(*box)
 	b := &builder{page: p}
-	b.chunk(root, slices.Clone(p.rawBlocks(p.fences())))
+	b.chunk(root, slices.Clone(b.slashes(p.rawBlocks(p.fences()))))
 	b.readFootnotes(root)
+	b.numberFigures(root)
 	p.finish(root)
 }
 
@@ -69,6 +70,8 @@ const (
 	footnotesBox
 	footnoteBox
 	criticBox
+	figureBox
+	captionBox
 )
 
 var boxNode = ast.NewNodeKind("Box")
@@ -132,6 +135,8 @@ const (
 	footnoteMark
 	abbrMark
 	referenceMark
+	slashMark
+	calloutMark
 	markCount = iota
 )
 
@@ -188,6 +193,7 @@ const (
 	tightState
 	looseState
 	cutState
+	quoteState
 )
 
 type builder struct {
@@ -260,6 +266,9 @@ func (b *builder) mark(l line) marks {
 		return 0
 	}
 	c := t[space]
+	if l.part != nil && l.part.kind == slashPart {
+		return slashMark
+	}
 	if l.part != nil && c != '>' {
 		return 0
 	}
@@ -287,6 +296,9 @@ func (b *builder) mark(l line) marks {
 			return headingMark
 		}
 	case '>':
+		if b.callouts && calloutLine.Match(t) {
+			return quoteMark | calloutMark
+		}
 		return quoteMark
 	case ':':
 		if b.defs && space+1 < len(t) && t[space+1] == ' ' {
@@ -439,6 +451,12 @@ func (b *builder) block(parent *box, bl block, q *queue) {
 		b.code(parent, bl, q)
 		return
 	}
+	if i := bl.find(slashMark); i >= 0 {
+		b.before(parent, bl, i)
+		b.slash(parent, bl.lines[i])
+		q.push(bl.from(i + 1))
+		return
+	}
 	if first.part == nil && b.math && b.mathBlock(parent, bl) || b.table(parent, bl) || b.critics(parent, bl, q) {
 		return
 	}
@@ -478,6 +496,9 @@ func (b *builder) block(parent *box, bl block, q *queue) {
 		}
 	}
 	if i := bl.find(definitionMark); i >= 0 && !b.deep(parent, bl.lines[i]) && b.definition(parent, bl, i, q) {
+		return
+	}
+	if b.callouts && b.callout(parent, bl, bl.find(calloutMark)) {
 		return
 	}
 	if i := bl.find(quoteMark); i >= 0 && !b.deep(parent, bl.lines[i]) {
@@ -614,11 +635,11 @@ func (b *builder) code(parent *box, bl block, q *queue) {
 		}
 	}
 	for _, l := range inside {
-		if l.part == nil || l.part.kind != fencePart {
+		if l.part == nil || l.part.kind != fencePart && l.part.kind != slashPart {
 			code.lines = append(code.lines, l)
 			continue
 		}
-		// A fence in a block of code is only text.
+		// A fence or a block in code is only text.
 		taken := l.start - b.lines[l.part.first].start
 		for _, l := range b.lines[l.part.first : l.part.last+1] {
 			l.start += min(taken, l.end-l.start, b.indent(l))
@@ -748,8 +769,57 @@ func (b *builder) list(parent *box, bl block, ordered bool) {
 	})
 }
 
-func (b *builder) quote(parent *box, bl block) {
-	lines := bl.lines
+var calloutLine = regexp.MustCompile(`^(?: {0,3}>([!?])? ?)?([A-Z]{2,}):(?: (.*))?$`)
+
+// callout reads `> NOTE: text`, or `NOTE: text` at the start of a block. With `>?` or `>!` it is a disclosure. A bold
+// text at the start is the title. The line with the mark is i, or -1.
+func (b *builder) callout(parent *box, bl block, i int) bool {
+	quoted := true
+	if l := bl.lines[0]; i != 0 && l.part == nil && !b.in(quoteState) && l.marks&quoteMark == 0 && calloutLine.Match(b.text(l)) {
+		i, quoted = 0, false
+	}
+	if i < 0 || b.deep(parent, bl.lines[i]) {
+		return false
+	}
+	t := b.text(bl.lines[i])
+	m := calloutLine.FindSubmatchIndex(t)
+	b.before(parent, bl, i)
+	kind := string(t[m[4]:m[5]])
+	made := parent.add(&box{kind: noteBox, name: tones[strings.ToLower(kind)], title: titled(kind)})
+	if made.name == "" {
+		made.name = "info"
+	}
+	if m[2] >= 0 {
+		made.kind, made.on = detailsBox, t[m[2]] == '!'
+	}
+	lines := bl.lines[i:]
+	if quoted {
+		b.unquote(lines[1:])
+	}
+	first := &lines[0]
+	if m[6] < 0 {
+		first.end = first.start
+	} else {
+		first.start += m[6]
+		*first = b.tidy(*first)
+	}
+	if rest, ok := bytes.CutPrefix(b.text(*first), []byte("**")); ok {
+		if end := bytes.Index(rest, []byte("**")); end > 0 {
+			title := line{start: first.start + 2, end: first.start + 2 + end}
+			if !b.keepPeriod && b.src[title.end-1] == '.' {
+				title.end--
+			}
+			made.add(&box{kind: titleBox}).setText(b.page, []line{title})
+			first.start += end + 4
+			*first = b.tidy(*first)
+		}
+	}
+	b.with(quoteState, func() { b.chunk(made, b.slashes(lines)) })
+	return true
+}
+
+// unquote takes `>` from the start of the lines.
+func (b *builder) unquote(lines []line) {
 	for i := range lines {
 		t := b.text(lines[i])
 		space := b.indent(lines[i])
@@ -765,6 +835,11 @@ func (b *builder) quote(parent *box, bl block) {
 			lines[i].end = lines[i].start
 		}
 	}
+}
+
+func (b *builder) quote(parent *box, bl block) {
+	lines := bl.lines
+	b.unquote(lines)
 	quote := parent.last()
 	if m := alertLine.FindSubmatch(bytes.TrimRight(b.text(lines[0]), " ")); m != nil && alerts[string(m[1])] != "" {
 		name := string(m[1])
@@ -773,7 +848,7 @@ func (b *builder) quote(parent *box, bl block) {
 	} else if quote == nil || quote.kind != quoteBox {
 		quote = parent.add(&box{kind: quoteBox})
 	}
-	b.with(noState, func() { b.chunk(quote, lines) })
+	b.with(quoteState, func() { b.chunk(quote, b.slashes(lines)) })
 }
 
 var alerts = map[string]string{
@@ -816,21 +891,11 @@ func (b *builder) container(parent *box, bl block, kind boxKind, q *queue) {
 			special = string(t[m[2]:m[3]])
 		}
 		title = [2]int{m[4], m[5]}
-		group := parent.last()
-		fresh := group == nil || group.kind != tabsBox || strings.Contains(special, "!")
-		if fresh {
-			b.groupCount++
-			group = parent.add(&box{kind: tabsBox, number: b.groupCount})
-		}
-		made = &box{kind: tabBox, on: fresh || strings.Contains(special, "+")}
-		if made.on {
-			for tab := group.first(); tab != nil; tab, _ = tab.NextSibling().(*box) {
-				tab.on = false
-			}
-		}
-		parent = group
+		made = b.tab(parent, strings.Contains(special, "!"), strings.Contains(special, "+"))
 	}
-	parent.add(made)
+	if kind != tabsBox {
+		parent.add(made)
+	}
 	if len(names) > 0 {
 		if made.name = tones[names[0]]; made.name == "" {
 			made.name = "info"
@@ -1051,7 +1116,7 @@ func (b *builder) element(parent *box, l line) {
 		})
 		return
 	}
-	b.with(noState, func() { b.chunk(made, lines) })
+	b.with(noState, func() { b.chunk(made, b.slashes(lines)) })
 }
 
 // paragraph is the last rule. A fence or raw HTML in the lines divides the text.
@@ -1064,6 +1129,8 @@ func (b *builder) paragraph(parent *box, lines []line) {
 		if part := lines[i].part; part != nil {
 			if part.kind == elementPart {
 				b.element(parent, lines[i])
+			} else if part.kind == slashPart {
+				b.slash(parent, lines[i])
 			} else {
 				parent.add(&box{kind: partBox, part: part})
 			}

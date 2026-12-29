@@ -2,7 +2,10 @@ package markdown
 
 import (
 	"bytes"
+	"math"
+	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"unicode"
 	"unicode/utf8"
@@ -32,6 +35,7 @@ const (
 	mathSpan
 	iconSpan
 	commentSpan
+	progressSpan
 	// markSpan is the place where a link or a critic mark starts. It has no output.
 	markSpan
 )
@@ -65,6 +69,18 @@ type inlineState struct {
 	open       []pending
 	delimiters int
 	failures   int
+}
+
+var progressBar = regexp.MustCompile(`^\[=+\s*(?:(100(?:\.0+)?|[1-9]?[0-9](?:\.\d+)?)%|(\d+(?:\.\d+)?)\s*/\s*(\d+(?:\.\d+)?))(?:\s+("[^"]*"|'[^']*'))?\s*\]`)
+
+// share gives a part of a number in percent.
+func share(part, all string) string {
+	a, _ := strconv.ParseFloat(part, 64)
+	b, _ := strconv.ParseFloat(all, 64)
+	if b == 0 {
+		return "0"
+	}
+	return strconv.FormatFloat(math.Round(min(a/b*100, 100)*100)/100, 'f', -1, 64)
 }
 
 type pending struct {
@@ -180,6 +196,15 @@ func (i inlineParser) Parse(parent ast.Node, reader text.Reader, context parser.
 		if i.footnotes && at+1 < len(f) && f[at+1] == '^' {
 			if end := bytes.IndexByte(f[at:min(len(f), at+512)], ']'); end > 0 && p.notes[string(f[at+2:at+end])] != nil {
 				return made(&span{kind: noteSpan, name: string(f[at+2 : at+end])}, at+end+1)
+			}
+		}
+		if i.progress && at+1 < len(f) && f[at+1] == '=' {
+			if m := progressBar.FindSubmatch(f[at:min(len(f), at+1024)]); m != nil {
+				n := &span{kind: progressSpan, name: string(m[1]), title: strings.Trim(string(m[4]), `"'`)}
+				if m[1] == nil {
+					n.name = share(string(m[2]), string(m[3]))
+				}
+				return made(n, at+len(m[0]))
 			}
 		}
 		if s.inLink() {

@@ -62,3 +62,17 @@ after *all*
 <td>*b*</td>
 </tr>
 </table>
+
+<table class="wide">
+  <thead><tr><th>A</th><th>B</th></tr></thead>
+  <tbody><tr><td>1</td><td><b>2</b></td></tr></tbody>
+</table>
+
+<table><tr><td>No head</td></tr></table>
+
+<table markdown>
+<tr><th markdown="1">*C*</th></tr>
+<tr><td markdown="1">**3**</td></tr>
+</table>
+
+![Light](a.png#only-light) <img src="b.png#only-dark" alt="Dark">

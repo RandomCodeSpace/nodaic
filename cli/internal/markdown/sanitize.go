@@ -1,6 +1,7 @@
 package markdown
 
 import (
+	"bytes"
 	"html"
 	"regexp"
 	"strings"
@@ -85,6 +86,34 @@ func decode(text string) string {
 type openTag struct {
 	name  string
 	block bool
+	// framed is true for a table in the frame of Nodaic.
+	framed bool
+}
+
+const (
+	tableStart = `<div class="nd-table">`
+	noCaption  = `<caption class="nd-hidden">Data</caption>`
+)
+
+// head looks into a raw table. It is true if the table has a head, and `caption` if it has a caption.
+func head(rest []byte) (found, caption bool) {
+	rest = rest[:min(len(rest), 1<<14)]
+	for {
+		i := bytes.IndexByte(rest, '<')
+		if i < 0 {
+			return found, caption
+		}
+		rest = rest[i+1:]
+		word := strings.ToLower(string(rest[:min(len(rest), 7)]))
+		switch {
+		case strings.HasPrefix(word, "th"):
+			found = true
+		case word == "caption":
+			caption = true
+		case strings.HasPrefix(word, "/table"), strings.HasPrefix(word, "table"):
+			return found, caption
+		}
+	}
 }
 
 const maxOpenTags = 256
@@ -153,8 +182,17 @@ func (w *writer) tag(source []byte, t tag, line func() int) {
 	if block {
 		w.space()
 	}
+	framed, caption := false, false
+	if t.name == "table" && !t.single {
+		if framed, caption = head(source[t.end:]); framed {
+			w.html(tableStart)
+		}
+	}
 	w.start(t.name, attributes, line)
 	w.html(">")
+	if framed && !caption {
+		w.html(noCaption)
+	}
 	w.HasTitle = w.HasTitle || t.name == "h1"
 	if t.single {
 		// A browser does not know `<div/>`, but Python-Markdown writes it as it is, so it opens the element.
@@ -163,7 +201,7 @@ func (w *writer) tag(source []byte, t tag, line func() int) {
 			return
 		}
 	}
-	w.open = append(w.open, openTag{t.name, block})
+	w.open = append(w.open, openTag{t.name, block, framed})
 }
 
 func (w *writer) isOpen(name string) bool {
@@ -179,6 +217,9 @@ func (w *writer) closeLast() {
 	last := w.open[len(w.open)-1]
 	w.open = w.open[:len(w.open)-1]
 	w.html("</" + last.name + ">")
+	if last.framed {
+		w.html("</div>")
+	}
 	if last.block || last.name == "td" {
 		w.space()
 	}
@@ -238,7 +279,10 @@ next:
 		}
 		count++
 		w.attribute(key, value)
-		if key == "id" {
+		if name == "img" && key == "src" {
+			w.scheme(p.value)
+		}
+		if key == "id" || key == "name" && name == "a" {
 			w.IDs = append(w.IDs, value)
 		}
 	}
@@ -279,9 +323,27 @@ func (w *writer) classes(own string, classes []string) {
 	}
 }
 
+// scheme marks a picture that is only for one color scheme. Material reads this from the end of the address.
+func (w *writer) scheme(address string) {
+	switch {
+	case strings.HasSuffix(address, "#only-light"), strings.HasSuffix(address, "#gh-light-mode-only"):
+		w.attribute("data-scheme", "light")
+	case strings.HasSuffix(address, "#only-dark"), strings.HasSuffix(address, "#gh-dark-mode-only"):
+		w.attribute("data-scheme", "dark")
+	}
+}
+
 // address gives the address for the page, or false if there is none.
 func (w *writer) address(address string, image, raw bool, line func() int) (string, bool) {
 	address = strings.TrimSpace(address)
+	if strings.Contains(address, "{{") || strings.Contains(address, "{%") {
+		// The address is not known, so no advice about it is correct.
+		if !w.template {
+			w.template = true
+			w.issue(line(), "Write the text in place of %s. Only a Python extension or plugin can fill it in.", address)
+		}
+		return address, safeAddress(address, image)
+	}
 	if !safeAddress(address, image) {
 		w.issue(line(), "This address is removed: use an HTTP, HTTPS, email or local address.")
 		return "", false

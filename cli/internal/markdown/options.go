@@ -21,6 +21,10 @@ type delimiter struct {
 type config struct {
 	unknown []string
 
+	annotate, callouts, keepPeriod bool
+	smarty                         *smarty
+	progress                       bool
+
 	attrs, defs, abbr, footnotes, mdInHTML, sane, breaks, saneHeadings  bool
 	admonition, details, superfences, tabbed, tasks, keys, camelKeys    bool
 	critic, emoji, magiclink, hideProtocol, inlineCode, math, smartMath bool
@@ -33,6 +37,9 @@ type config struct {
 	keySeparator  string
 	glossary      map[string]string
 	symbols       map[string]bool
+	forms         map[string]form
+	htmlModes     map[string]string
+	figures       figures
 	delimiters    [128]*delimiterRule
 	escapes       [128]bool
 
@@ -81,7 +88,7 @@ func (s settings) pairs(name string) map[string]string {
 }
 
 // names of extensions that need no work: always on, or without an effect here.
-var quiet = []string{"toc", "tables", "fenced_code", "meta", "codehilite", "pymdownx.highlight"}
+var quiet = []string{"toc", "tables", "fenced_code", "meta", "codehilite", "pymdownx.highlight", "github-callouts"}
 
 func configure(extensions map[string]map[string]any) config {
 	on := map[string]settings{"toc": {}}
@@ -124,6 +131,7 @@ func configure(extensions map[string]map[string]any) config {
 		"pymdownx.keys": &c.keys, "pymdownx.critic": &c.critic, "pymdownx.emoji": &c.emoji,
 		"pymdownx.magiclink": &c.magiclink, "pymdownx.inlinehilite": &c.inlineCode,
 		"pymdownx.arithmatex": &c.math, "pymdownx.snippets": &c.snippets,
+		"callouts": &c.callouts, "pymdownx.progressbar": &c.progress,
 	}
 	for name, s := range on {
 		if toggle, ok := toggles[name]; ok {
@@ -175,6 +183,14 @@ func configure(extensions map[string]map[string]any) config {
 					c.appendFiles = append(c.appendFiles, fmt.Sprint(file))
 				}
 			}
+		case "pymdownx.blocks.admonition", "pymdownx.blocks.details", "pymdownx.blocks.tab", "pymdownx.blocks.definition",
+			"pymdownx.blocks.html", "pymdownx.blocks.caption":
+			c.slashForms(strings.TrimPrefix(name, "pymdownx.blocks."), s)
+		case "callouts", "markdown_callouts":
+			c.callouts, c.keepPeriod = true, !s.flag("strip_period", true)
+		case "smarty":
+			c.smarty = newSmarty(s)
+			c.escapes['"'], c.escapes['\''] = true, true
 		case "extra", "pymdownx.extra":
 		default:
 			if _, ok := toggles[name]; !ok && !slices.Contains(quiet, name) {

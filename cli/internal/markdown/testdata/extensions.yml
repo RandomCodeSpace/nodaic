@@ -1,7 +1,7 @@
 # The extensions of the pages. A page uses the set with its name, or the set with the first word of its name.
 plain: []
 extra: [extra, admonition, sane_lists, nl2br]
-material: &material
+material:
   - abbr
   - admonition
   - attr_list
@@ -28,3 +28,17 @@ material: &material
   - pymdownx.tabbed: { alternate_style: true }
   - pymdownx.tasklist: { custom_checkbox: true }
   - pymdownx.tilde
+blocks:
+  - attr_list
+  - md_in_html
+  - admonition
+  - pymdownx.superfences
+  - pymdownx.blocks.admonition:
+      types: [note, warning, { name: my-type, class: danger, title: Own title }]
+  - pymdownx.blocks.details: { types: [collapse-it] }
+  - pymdownx.blocks.tab: { alternate_style: true }
+  - pymdownx.blocks.definition
+  - pymdownx.blocks.html: { custom: [{ tag: section, mode: raw }] }
+  - pymdownx.blocks.caption
+smart: [smarty, pymdownx.progressbar, attr_list]
+callouts: [callouts]
