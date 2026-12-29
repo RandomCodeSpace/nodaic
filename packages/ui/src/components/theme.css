@@ -2,4 +2,9 @@
   .nd-theme {
     isolation: isolate;
   }
+
+  /* It has no box, so it is not a part of the layout of `body`. */
+  .nd-theme-popups {
+    display: contents;
+  }
 }

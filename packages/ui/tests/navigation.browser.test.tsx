@@ -1,3 +1,4 @@
+import type { ReactElement } from 'react';
 import { expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
@@ -5,6 +6,7 @@ import {
   Carousel,
   CodeBlock,
   CommandPalette,
+  Fieldset,
   HoverCard,
   Lightbox,
   Pagination,
@@ -213,7 +215,9 @@ test('CommandPalette searches promised items, runs a command and keeps recent it
   const input = screen.getByLabelText('Search commands');
   await expect.element(input).toHaveFocus();
   await expect.element(screen.getByText('Files')).toBeVisible();
-  expect(screen.getByRole('dialog').element().closest('.nd-theme')).toBeTruthy();
+  expect(
+    screen.getByRole('dialog').element().closest('.nd-theme-popups[data-nd-look="transit"]'),
+  ).toBeTruthy();
   await expectNoFaults();
   await userEvent.keyboard('bui');
   await expect.element(screen.getByText('Add file')).not.toBeInTheDocument();
@@ -282,6 +286,21 @@ test('Tour follows the targets and returns focus after the last step', async () 
   await expect.element(trigger).toHaveFocus();
 });
 
+test('CommandPalette does not open with its key in a group that is off', async () => {
+  const change = vi.fn<(open: boolean) => void>();
+  const palette = (disabled: boolean): ReactElement => (
+    <Fieldset legend="Tools" disabled={disabled}>
+      <CommandPalette label="Commands" options={[]} onOpenChange={change} />
+    </Fieldset>
+  );
+  const screen = await render(palette(true));
+  await userEvent.keyboard('{Control>}k{/Control}');
+  expect(change).not.toHaveBeenCalled();
+  await screen.rerender(palette(false));
+  await userEvent.keyboard('{Control>}k{/Control}');
+  expect(change).toHaveBeenCalledExactlyOnceWith(true);
+});
+
 test('HoverCard keeps the preview inside the theme', async () => {
   const screen = await render(
     <Theme look="paper">
@@ -292,7 +311,9 @@ test('HoverCard keeps the preview inside the theme', async () => {
   );
   await screen.getByRole('link').hover();
   await expect.element(screen.getByText('Recent files')).toBeVisible();
-  expect(screen.getByText('Recent files').element().closest('.nd-theme')).toBeTruthy();
+  expect(
+    screen.getByText('Recent files').element().closest('.nd-theme-popups[data-nd-look="paper"]'),
+  ).toBeTruthy();
 });
 
 test('Tree expands to the left in RTL and retries a failed load', async () => {

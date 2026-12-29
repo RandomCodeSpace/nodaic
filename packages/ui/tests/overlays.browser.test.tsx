@@ -269,7 +269,7 @@ describe('Menu', () => {
     );
     const menu = page.getByRole('menu');
     await expect.element(menu).toBeVisible();
-    await expect.poll(() => menu.element().closest('.nd-theme')).not.toBeNull();
+    await expect.poll(() => menu.element().closest('.nd-theme-popups')).not.toBeNull();
     await expect.element(menu).toHaveStyle({ backgroundColor: 'rgb(40, 45, 49)' });
   });
 });
@@ -449,6 +449,76 @@ describe('ConfirmDialog', () => {
   });
 });
 
+describe('ConfirmDialog, a second opening', () => {
+  test('the end of an old action does not remove the protection of a new one', async () => {
+    const ends: (() => void)[] = [];
+    const change = vi.fn<(open: boolean) => void>();
+    const dialog = (open: boolean): ReactElement => (
+      <ConfirmDialog
+        open={open}
+        title="Stop?"
+        confirmLabel="Stop"
+        onOpenChange={change}
+        onConfirm={() => new Promise<void>((resolve) => ends.push(resolve))}
+      />
+    );
+    const screen = await render(dialog(true));
+    const action = page.getByRole('button', { name: 'Stop' });
+    await action.click();
+    await expect.element(action).toHaveAttribute('aria-busy', 'true');
+    // The old window is still in view when the new one opens.
+    await screen.rerender(dialog(false));
+    await screen.rerender(dialog(true));
+    await expect.element(action).not.toHaveAttribute('aria-busy');
+    await action.click();
+    await expect.poll(() => ends.length).toBe(2);
+    ends[0]?.();
+    await settle();
+    await userEvent.keyboard('{Escape}');
+    expect(change).not.toHaveBeenCalled();
+    await expect.element(action).toHaveAttribute('aria-busy', 'true');
+    ends[1]?.();
+    await expect.poll(() => change.mock.calls).toEqual([[false]]);
+  });
+
+  test('the same is true after the old window is gone', async () => {
+    const ends: (() => void)[] = [];
+    const change = vi.fn<(open: boolean) => void>();
+    const dialog = (open: boolean): ReactElement => (
+      <ConfirmDialog
+        open={open}
+        title="Stop?"
+        confirmLabel="Stop"
+        onOpenChange={change}
+        onConfirm={() => new Promise<void>((resolve) => ends.push(resolve))}
+      />
+    );
+    const screen = await render(dialog(true));
+    const action = page.getByRole('button', { name: 'Stop' });
+    await action.click();
+    await screen.rerender(dialog(false));
+    await expect.element(page.getByRole('alertdialog')).not.toBeInTheDocument();
+    await screen.rerender(dialog(true));
+    await action.click();
+    await expect.poll(() => ends.length).toBe(2);
+    ends[0]?.();
+    await settle();
+    await userEvent.keyboard('{Escape}');
+    expect(change).not.toHaveBeenCalled();
+  });
+
+  test('the buttons work again if the application keeps it open after a success', async () => {
+    const confirm = vi.fn<() => Promise<void>>(() => Promise.resolve());
+    await render(<ConfirmDialog open title="Stop?" confirmLabel="Stop" onConfirm={confirm} />);
+    const action = page.getByRole('button', { name: 'Stop' });
+    await action.click();
+    await expect.element(action).not.toHaveAttribute('aria-busy');
+    await expect.element(page.getByRole('button', { name: 'Cancel' })).toBeEnabled();
+    await action.click();
+    await expect.poll(() => confirm.mock.calls.length).toBe(2);
+  });
+});
+
 describe('Popover', () => {
   test('takes the focus, closes with Escape and gives the focus back', async () => {
     const screen = await render(
@@ -562,20 +632,25 @@ describe('Tabs', () => {
   const tabs = [
     { value: 'a', label: 'Overview', content: 'First part' },
     { value: 'b', label: 'Log', content: 'Second part' },
+    { value: 'c', label: 'Files', content: 'Third part' },
   ] as const;
 
-  test('the arrow keys move and select, also right-to-left', async () => {
-    const change = vi.fn<(value: 'a' | 'b') => void>();
+  test.each([
+    ['ltr', '{ArrowLeft}', 'a'],
+    ['ltr', '{ArrowRight}', 'c'],
+    ['rtl', '{ArrowLeft}', 'c'],
+    ['rtl', '{ArrowRight}', 'a'],
+  ])('the arrow keys move and select, %s %s', async (direction, key, next) => {
+    const change = vi.fn<(value: 'a' | 'b' | 'c') => void>();
     const screen = await render(
-      <div dir="rtl">
-        <Tabs label="Sections" options={tabs} onValueChange={change} />
+      <div dir={direction}>
+        <Tabs label="Sections" options={tabs} defaultValue="b" onValueChange={change} />
       </div>,
     );
     await userEvent.tab();
-    await expect.element(screen.getByRole('tab', { name: 'Overview' })).toHaveFocus();
-    await userEvent.keyboard('{ArrowLeft}');
-    await expect.element(screen.getByRole('tabpanel')).toHaveTextContent('Second part');
-    expect(change).toHaveBeenLastCalledWith('b');
+    await expect.element(screen.getByRole('tab', { name: 'Log' })).toHaveFocus();
+    await userEvent.keyboard(key);
+    expect(change).toHaveBeenCalledExactlyOnceWith(next);
   });
 
   test('shows the value of the application', async () => {
@@ -632,6 +707,15 @@ describe('Toast', () => {
     await expect.element(page.getByText('One')).toBeVisible();
   });
 });
+
+const branchField = (options: readonly ComboboxOption[], value: string | null): ReactElement => (
+  <form aria-label="Form">
+    <Combobox aria-label="Branch" name="branch" options={options} value={value} onSearch={() => undefined} />
+  </form>
+);
+
+const sentBranch = (): string | undefined =>
+  document.querySelector<HTMLInputElement>('input[name="branch"]')?.value;
 
 describe('Combobox', () => {
   test('searches the label and the second line, and gives the value', async () => {
@@ -696,6 +780,44 @@ describe('Combobox', () => {
     expect(searched).toHaveBeenLastCalledWith('x');
     await userEvent.tab();
     await expect.element(input).toHaveValue('Found by the server');
+  });
+
+  test('a search does not remove the label and the form value of the application', async () => {
+    const screen = await render(branchField(branches, 'main'));
+    const input = page.getByRole('combobox');
+    await expect.poll(sentBranch).toBe('main');
+    await screen.rerender(branchField([], 'main'));
+    await expect.element(input).toHaveValue('main');
+    expect(sentBranch()).toBe('main');
+    // The user takes another option, and the application does not permit it.
+    await screen.rerender(branchField(branches.slice(1), 'main'));
+    await input.click();
+    await page.getByRole('option', { name: /next/ }).click();
+    await expect.element(input).toHaveValue('main');
+    expect(sentBranch()).toBe('main');
+    await screen.rerender(branchField([], null));
+    await expect.element(input).toHaveValue('');
+    expect(sentBranch()).toBe('');
+  });
+
+  test.each([undefined, 'outside'])('a reset of the form gives back the first choice, %s', async (form) => {
+    await render(
+      <>
+        <form id="outside" aria-label="Outside" />
+        <form aria-label="Around">
+          <Combobox aria-label="Branch" name="branch" options={branches} defaultValue="main" form={form} />
+        </form>
+      </>,
+    );
+    const input = page.getByRole('combobox');
+    await input.click();
+    await page.getByRole('option', { name: /next/ }).click();
+    await expect.element(input).toHaveValue('next');
+    const hidden = document.querySelector<HTMLInputElement>('input[name="branch"]');
+    expect(hidden?.value).toBe('next');
+    hidden?.form?.reset();
+    await expect.element(input).toHaveValue('main');
+    expect(hidden?.value).toBe('main');
   });
 
   test('gets the label of a field', async () => {

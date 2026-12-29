@@ -1,18 +1,12 @@
 'use client';
 
-import {
-  useImperativeHandle,
-  useRef,
-  useState,
-  type ComponentProps,
-  type ForwardedRef,
-  type ReactElement,
-} from 'react';
+import { useRef, useState, type ComponentProps, type ForwardedRef, type ReactElement } from 'react';
 import { cx } from './cx.ts';
 import { useFieldControl } from './field.tsx';
 import { CloseIcon } from './icons.tsx';
 import { Frame } from './input-group.tsx';
 import { useFormValue } from './use-form-value.ts';
+import { useJoinedRef } from './use-joined-ref.ts';
 import { withRef } from './with-ref.ts';
 import { useWords } from './words.tsx';
 
@@ -49,7 +43,7 @@ export const TagsInput = withRef(function TagsInput(
 ): ReactElement {
   const words = useWords();
   const input = useRef<HTMLInputElement>(null);
-  useImperativeHandle<HTMLInputElement | null, HTMLInputElement | null>(ref, () => input.current);
+  const joinedRef = useJoinedRef(input, ref);
   const [draft, setDraft] = useState('');
   const [tags, setTags] = useFormValue(input, value, defaultValue, onValueChange, () => {
     setDraft('');
@@ -94,7 +88,7 @@ export const TagsInput = withRef(function TagsInput(
       <input
         autoComplete="off"
         {...rest}
-        ref={input}
+        ref={joinedRef}
         {...useFieldControl(rest)}
         type="text"
         value={draft}

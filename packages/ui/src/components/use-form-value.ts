@@ -1,37 +1,25 @@
-import { useEffect, useState, type RefObject } from 'react';
-
-type FormElement = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
+import { useState } from 'react';
+import { useFormReset } from './use-form-reset.ts';
 
 /**
  * The value of a control that the browser cannot hold by itself. The application controls it with
  * `value`. If it does not, the control keeps the value, and a reset of the form gives back the first one.
  */
 export function useFormValue<Value>(
-  control: RefObject<FormElement | null>,
+  control: Parameters<typeof useFormReset>[0],
   value: Value | undefined,
   first: Value,
   onValueChange?: (value: Value) => void,
   onReset?: () => void,
 ): [Value, (value: Value) => void] {
-  const [own, setOwn] = useState({ value: first });
-  useEffect(() => {
-    const form = control.current?.form;
-    const reset = (event: Event): void => {
-      // The browser resets its own values after this event. The next render must come later.
-      setTimeout(() => {
-        if (event.defaultPrevented) return;
-        setOwn({ value: first });
-        onReset?.();
-      });
-    };
-    form?.addEventListener('reset', reset);
-    return () => {
-      form?.removeEventListener('reset', reset);
-    };
-  }, [control, first, onReset]);
+  const [own, setOwn] = useState(first);
+  useFormReset(control, () => {
+    setOwn(first);
+    onReset?.();
+  });
   const change = (next: Value): void => {
-    if (value === undefined) setOwn({ value: next });
+    if (value === undefined) setOwn(next);
     onValueChange?.(next);
   };
-  return [value === undefined ? own.value : value, change];
+  return [value === undefined ? own : value, change];
 }

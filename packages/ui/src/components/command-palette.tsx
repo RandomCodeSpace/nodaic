@@ -2,6 +2,7 @@
 import { Autocomplete } from '@base-ui/react/autocomplete';
 import { useEffect, useRef, useState, type ForwardedRef, type ReactElement } from 'react';
 import { ActionDialog, type LaunchProps } from './action-dialog.tsx';
+import { useJoinedRef } from './use-joined-ref.ts';
 import { withRef } from './with-ref.ts';
 import { useWords } from './words.tsx';
 
@@ -32,6 +33,8 @@ export const CommandPalette = withRef(function CommandPalette(
   const [query, setQuery] = useState('');
   const [recent, setRecent] = useState<string[]>([]);
   const input = useRef<HTMLInputElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+  const joinedRef = useJoinedRef(trigger, ref);
   useEffect(() => {
     let live = true;
     setLoaded(undefined);
@@ -54,12 +57,14 @@ export const CommandPalette = withRef(function CommandPalette(
     onOpenChange?.(next);
   }
   useEffect(() => {
-    if (!shortcut || rest.disabled) return undefined;
+    if (!shortcut) return undefined;
     function press(event: KeyboardEvent): void {
       if (
         shortcut &&
         !event.defaultPrevented &&
         !event.repeat &&
+        // A `fieldset` around the button can also turn it off.
+        !trigger.current?.matches(':disabled') &&
         (event.ctrlKey || event.metaKey) &&
         event.key.toLowerCase() === shortcut.toLowerCase()
       ) {
@@ -90,7 +95,7 @@ export const CommandPalette = withRef(function CommandPalette(
   return (
     <ActionDialog
       {...rest}
-      ref={ref}
+      ref={joinedRef}
       open={visible}
       onOpenChange={toggle}
       initialFocus={input}

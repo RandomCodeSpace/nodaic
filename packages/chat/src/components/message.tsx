@@ -1,9 +1,8 @@
 'use client';
 
-import { cx, withRef } from '@nodaic/ui/internal';
+import { cx, useJoinedRef, withRef } from '@nodaic/ui/internal';
 import { Button } from '@nodaic/ui';
 import {
-  useCallback,
   useContext,
   useEffect,
   useId,
@@ -102,22 +101,13 @@ export const Message = withRef(function Message(
     }
   }, [chat, from, state]);
 
-  // The same function in each render. Else React gives the ref of the application null and the
-  // element again for each word.
-  const setRoot = useCallback(
-    (element: HTMLElement | null): void => {
-      root.current = element;
-      if (typeof ref === 'function') ref(element);
-      else if (ref) ref.current = element;
-    },
-    [ref],
-  );
+  const joinedRef = useJoinedRef(root, ref);
 
   const busy = state === 'waiting' || state === 'growing';
   return (
     <article
       {...rest}
-      ref={setRoot}
+      ref={joinedRef}
       aria-labelledby={author ? id : undefined}
       aria-busy={busy || undefined}
       className={cx('nd-message', className)}

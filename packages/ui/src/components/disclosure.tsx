@@ -9,10 +9,10 @@ import {
   type ReactElement,
   type ReactNode,
   type ForwardedRef,
-  useImperativeHandle,
 } from 'react';
 import { cx } from './cx.ts';
 import { ChevronRightIcon } from './icons.tsx';
+import { useJoinedRef } from './use-joined-ref.ts';
 import { withRef } from './with-ref.ts';
 
 export interface DisclosureProps extends ComponentProps<'details'> {
@@ -53,7 +53,7 @@ export const Disclosure = withRef(function Disclosure(
   // What the application knows. The browser also reports a part that starts open.
   const known = useRef(defaultOpen);
   const [, again] = useReducer((count: number) => count + 1, 0);
-  useImperativeHandle<HTMLDetailsElement | null, HTMLDetailsElement | null>(ref, () => own.current);
+  const joinedRef = useJoinedRef(own, ref);
   // The browser changes the element itself, so put the value of the application back.
   useLayoutEffect(() => {
     if (open !== undefined && own.current && own.current.open !== open) own.current.open = open;
@@ -61,7 +61,7 @@ export const Disclosure = withRef(function Disclosure(
   return (
     <details
       {...rest}
-      ref={own}
+      ref={joinedRef}
       open={open ?? initial}
       onToggle={(event) => {
         onToggle?.(event);

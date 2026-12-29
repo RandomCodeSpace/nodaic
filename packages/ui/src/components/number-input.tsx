@@ -1,21 +1,21 @@
 'use client';
 
-import {
-  useImperativeHandle,
-  useRef,
-  useState,
-  type ComponentProps,
-  type ForwardedRef,
-  type ReactElement,
-} from 'react';
+import { useRef, useState, type ComponentProps, type ForwardedRef, type ReactElement } from 'react';
 import { useFieldControl } from './field.tsx';
 import { MinusIcon, PlusIcon } from './icons.tsx';
 import { Frame, FrameButton } from './input-group.tsx';
 import { atStep, clamp } from './step.ts';
 import { useFormValue } from './use-form-value.ts';
 import { useStarted } from './use-started.ts';
+import { useJoinedRef } from './use-joined-ref.ts';
 import { withRef } from './with-ref.ts';
 import { useWords } from './words.tsx';
+
+/** The options of `Intl.NumberFormat` that show the sign and the size of the number as the user types them. */
+export type NumberInputFormat = Omit<
+  Intl.NumberFormatOptions,
+  'notation' | 'compactDisplay' | 'currencySign' | 'signDisplay'
+> & { signDisplay?: Exclude<Intl.NumberFormatOptions['signDisplay'], 'never'> };
 
 export interface NumberInputProps extends Omit<
   ComponentProps<'input'>,
@@ -30,7 +30,7 @@ export interface NumberInputProps extends Omit<
   max?: number;
   step?: number;
   /** How the number looks, for example `{ style: 'currency', currency: 'EUR' }`. A form gets the plain number. */
-  format?: Omit<Intl.NumberFormatOptions, 'notation' | 'compactDisplay' | 'currencySign'>;
+  format?: NumberInputFormat;
   /** The language of the format. Without it, the browser selects the language. */
   locale?: string;
 }
@@ -59,7 +59,7 @@ export const NumberInput = withRef(function NumberInput(
 ): ReactElement {
   const words = useWords();
   const input = useRef<HTMLInputElement>(null);
-  useImperativeHandle<HTMLInputElement | null, HTMLInputElement | null>(ref, () => input.current);
+  const joinedRef = useJoinedRef(input, ref);
   // What the user types, until the input can show it as a number.
   const [draft, setDraft] = useState<string | null>(null);
   const [current, setCurrent] = useFormValue(input, value, defaultValue, onValueChange, () => {
@@ -73,12 +73,12 @@ export const NumberInput = withRef(function NumberInput(
   const change = (next: number | null): void => {
     if (next !== current) setCurrent(next);
   };
-  /** The number of the draft, as the input will show it. */
+  /** The number of the draft. It stays exact, also if the format shows fewer digits. */
   const typed = (): number | null => {
     const next = draft === null ? current : numbers.read(draft);
     if (next === undefined) return current;
     if (next === null || draft === null) return next;
-    return clamp(numbers.read(numbers.write(next)) ?? next, min, max);
+    return clamp(next, min, max);
   };
   const settle = (): void => {
     if (draft === null) return;
@@ -108,7 +108,7 @@ export const NumberInput = withRef(function NumberInput(
         // The number keys of a phone have no minus.
         inputMode={min !== undefined && min >= 0 ? 'decimal' : undefined}
         {...rest}
-        ref={input}
+        ref={joinedRef}
         {...useFieldControl(rest)}
         type="text"
         role="spinbutton"
@@ -209,9 +209,11 @@ function numberText(locale: string | undefined, format: Intl.NumberFormatOptions
       let clean = source.replaceAll(/[\s\p{Cf}]/gu, '').replaceAll(group, '');
       for (const [digit, own] of digits.entries()) clean = clean.replaceAll(own, String(digit));
       const [, before = '', number, after = ''] =
-        /^(\D*?)(\d+\.?\d*|\.\d+)(\D*)$/.exec(clean.replaceAll(decimal, '.')) ?? [];
+        // The dot of a currency such as "Rs." is not a decimal mark.
+        /^(\D*?)(\d+\.?\d*|(?<![\p{L}/])\.\d+)(\D*)$/u.exec(clean.replaceAll(decimal, '.')) ?? [];
       if (number === undefined) return undefined;
-      const sign = /[-\u2212\u2013]/.test(before + after) ? -1 : 1;
+      // The line in the name "US-Dollar" is not a minus.
+      const sign = /(?<!\p{L})[-\u2212\u2013]|[-\u2212\u2013](?!\p{L})/u.test(`${before} ${after}`) ? -1 : 1;
       if (format?.style !== 'percent') return sign * Number(number);
       return sign * Number(`${number}e-2`);
     },

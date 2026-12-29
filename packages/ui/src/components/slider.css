@@ -47,7 +47,7 @@
       background: var(--nd-track);
     }
 
-    &[data-disabled] {
+    .nd-slider-body:has(:disabled) > & {
       opacity: 0.5;
     }
   }

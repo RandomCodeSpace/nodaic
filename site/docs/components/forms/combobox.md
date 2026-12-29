@@ -12,7 +12,7 @@ Use it when the list is long. For a short list, use a [Select](select.md). Put i
 ## Search on a server
 
 Set `onSearch` to get the text that the user types. Then give the options that fit, and set `loading`
-while you look for them.
+while you look for them. The chosen option keeps its label if it is not in the new options.
 
 [A search for a person](../../../examples/combobox/search.tsx)
 

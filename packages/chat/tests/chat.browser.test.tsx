@@ -104,6 +104,17 @@ test.each(Object.entries(parts))('%s gives its element to a ref', async (_, part
   expect(target.current).toBeInstanceOf(HTMLElement);
 });
 
+test('a message attaches a ref one time, and cleans it up', async () => {
+  const cleanup = vi.fn<() => void>();
+  const attach = vi.fn<(element: HTMLElement | null) => () => void>(() => cleanup);
+  const message = <Message from="assistant" state="growing" ref={attach} />;
+  const screen = await render(message);
+  await screen.rerender(cloneElement(message, {}, 'More words'));
+  await screen.unmount();
+  expect(attach).toHaveBeenCalledExactlyOnceWith(expect.any(HTMLElement));
+  expect(cleanup).toHaveBeenCalledOnce();
+});
+
 test.each([320, 390])('a conversation has no horizontal scroll at %i px', async (width) => {
   setLook('transit', 'light');
   await page.viewport(width, 700);

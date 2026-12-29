@@ -2,15 +2,10 @@
 
 import { ContextMenu as BaseContextMenu } from '@base-ui/react/context-menu';
 import { DirectionProvider } from '@base-ui/react/direction-provider';
-import {
-  useCallback,
-  type ComponentProps,
-  type ForwardedRef,
-  type ReactElement,
-  type ReactNode,
-} from 'react';
+import { type ComponentProps, type ForwardedRef, type ReactElement, type ReactNode } from 'react';
 import { useDirectionOf } from './direction.ts';
 import { MenuPopup } from './menu-popup.tsx';
+import { useJoinedRef } from './use-joined-ref.ts';
 import { withRef } from './with-ref.ts';
 
 /** The `ref` gives the area. The other props go to the list. */
@@ -33,14 +28,7 @@ export const ContextMenu = withRef(function ContextMenu(
   ref: ForwardedRef<HTMLDivElement>,
 ): ReactElement {
   const [direction, read] = useDirectionOf();
-  const area = useCallback(
-    (element: HTMLDivElement | null) => {
-      read(element);
-      if (typeof ref === 'function') ref(element);
-      else if (ref) ref.current = element;
-    },
-    [read, ref],
-  );
+  const area = useJoinedRef(read, ref);
   return (
     <DirectionProvider direction={direction ?? 'ltr'}>
       <BaseContextMenu.Root onOpenChange={(next) => onOpenChange?.(next)}>

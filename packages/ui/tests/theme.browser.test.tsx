@@ -1,0 +1,188 @@
+import type { ReactElement, ReactNode } from 'react';
+import { renderToString } from 'react-dom/server';
+import { afterEach, beforeEach, describe, expect, test } from 'vitest';
+import { page, userEvent } from 'vitest/browser';
+import { render } from 'vitest-browser-react';
+import {
+  Bar,
+  Button,
+  Dialog,
+  Menu,
+  MenuItem,
+  Popover,
+  RailButton,
+  Shell,
+  Theme,
+  type ThemeProps,
+} from '../src/index.ts';
+import { setLook } from './setup.ts';
+
+beforeEach(() => {
+  setLook('paper', 'light');
+});
+
+afterEach(async () => {
+  document.documentElement.removeAttribute('dir');
+  await page.viewport(1024, 768);
+});
+
+const menu = (
+  <Menu trigger={<Button>Actions</Button>}>
+    <MenuItem>Copy</MenuItem>
+  </Menu>
+);
+
+// The content policy of the project blocks style attributes in the code.
+function cut(element: HTMLElement | null): void {
+  if (element) element.style.cssText = 'overflow: hidden; width: 20px; height: 20px; transform: scale(0.5)';
+}
+
+function cover(element: HTMLElement | null): void {
+  if (element) element.style.cssText = 'position: fixed; inset: 0; z-index: 1; background: red';
+}
+
+/** The containers of the themes, in the page. */
+function containers(): HTMLElement[] {
+  return [...document.querySelectorAll<HTMLElement>('.nd-theme-popups')];
+}
+
+function isOnTop(element: Element): boolean {
+  const { left, top, width, height } = element.getBoundingClientRect();
+  const hit = document.elementFromPoint(left + width / 2, top + height / 2);
+  return hit !== null && element.contains(hit);
+}
+
+const transitDark = 'rgb(40, 45, 49)';
+const transitLight = 'rgb(255, 255, 255)';
+
+describe('the popups of a Theme', () => {
+  test.each<[string, (theme: ReactElement) => ReactNode]>([
+    ['a fixed element beside it', (theme) => theme],
+    ['a parent that cuts', (theme) => <div ref={cut}>{theme}</div>],
+  ])('are above %s', async (_, around) => {
+    await render(
+      <>
+        {around(
+          <Theme look="transit" scheme="dark">
+            <Dialog defaultOpen title="Settings">
+              Text
+            </Dialog>
+          </Theme>,
+        )}
+        <div ref={cover} />
+      </>,
+    );
+    const dialog = page.getByRole('dialog');
+    await expect.element(dialog).toBeVisible();
+    await expect.poll(() => isOnTop(dialog.element())).toBe(true);
+    await expect.element(dialog).toHaveStyle({ colorScheme: 'dark' });
+    expect(dialog.element().getBoundingClientRect().width).toBeGreaterThan(200);
+  });
+
+  test('go away with the theme, and are not in the server HTML', async () => {
+    const theme = <Theme look="transit">Text</Theme>;
+    expect(renderToString(theme)).toBe('<div class="nd-theme" data-nd-look="transit">Text<div></div></div>');
+    const screen = await render(theme);
+    expect(containers()).toHaveLength(1);
+    expect(containers()[0]?.parentElement).toBe(document.body);
+    // It takes no place in the page.
+    expect(containers()[0]?.getClientRects()).toHaveLength(0);
+    await screen.unmount();
+    expect(containers()).toHaveLength(0);
+  });
+
+  test.each<[string, ThemeProps['scheme'], string]>([
+    ['the outer theme', 'dark', transitDark],
+    ['the page', undefined, transitLight],
+  ])('have the scheme of %s', async (_, scheme, color) => {
+    await render(
+      <Theme look="paper" scheme={scheme}>
+        <Theme look="transit">{menu}</Theme>
+      </Theme>,
+    );
+    await page.getByRole('button', { name: 'Actions' }).click();
+    await expect.element(page.getByRole('menu')).toHaveStyle({ backgroundColor: color });
+  });
+
+  test('follow a change of the page, of the theme and of the direction', async () => {
+    const screen = await render(<Theme look="transit">{menu}</Theme>);
+    await page.getByRole('button', { name: 'Actions' }).click();
+    const list = page.getByRole('menu');
+    await expect.element(list).toHaveStyle({ backgroundColor: transitLight });
+    setLook('paper', 'dark');
+    await expect.element(list).toHaveStyle({ backgroundColor: transitDark });
+    await screen.rerender(
+      <Theme look="transit" scheme="light" lang="ar">
+        {menu}
+      </Theme>,
+    );
+    await expect.element(list).toHaveStyle({ backgroundColor: transitLight });
+    document.documentElement.dir = 'rtl';
+    await expect.poll(() => containers()[0]?.dir).toBe('rtl');
+    expect(containers()[0]?.lang).toBe('ar');
+    await screen.rerender(<Theme look="paper">{menu}</Theme>);
+    await expect.poll(() => containers()[0]?.dataset['ndLook']).toBe('paper');
+    // The menu is still the same one.
+    await expect.element(list).toBeVisible();
+  });
+
+  test('a theme in the bar of Transit has dark popups', async () => {
+    setLook('transit', 'light');
+    await render(
+      <Bar>
+        <Theme look="transit">{menu}</Theme>
+      </Bar>,
+    );
+    await page.getByRole('button', { name: 'Actions' }).click();
+    await expect.element(page.getByRole('menu')).toHaveStyle({ backgroundColor: transitDark });
+  });
+
+  test('a popup of a theme in a dialog is above the dialog', async () => {
+    await render(
+      <Theme look="paper">
+        <Dialog defaultOpen title="Settings">
+          <Theme look="transit" scheme="dark">
+            <Popover trigger={<Button>Filter</Button>} title="Filter">
+              Text
+            </Popover>
+          </Theme>
+        </Dialog>
+      </Theme>,
+    );
+    await page.getByRole('button', { name: 'Filter' }).click();
+    const filter = page.getByRole('dialog', { name: 'Filter' });
+    await expect.element(filter).toHaveStyle({ backgroundColor: transitDark });
+    await expect.poll(() => isOnTop(filter.element())).toBe(true);
+    await userEvent.keyboard('{Escape}');
+    await expect.element(filter).not.toBeInTheDocument();
+    await expect.element(page.getByRole('dialog', { name: 'Settings' })).toBeVisible();
+  });
+
+  test.each<[string, (rail: ReactNode) => ReactNode]>([
+    ['a theme', (rail) => <Theme look="transit">{rail}</Theme>],
+    [
+      'two themes',
+      (rail) => (
+        <Theme look="paper">
+          <Theme look="transit">{rail}</Theme>
+        </Theme>
+      ),
+    ],
+  ])('the popups of %s in an open drawer are above the drawer', async (_, around) => {
+    await page.viewport(400, 700);
+    await render(
+      <Theme look="paper" scheme="dark">
+        <Shell bar={<RailButton />} rail={around(menu)}>
+          Text
+        </Shell>
+      </Theme>,
+    );
+    await page.getByRole('button', { name: 'Open navigation' }).click();
+    await page.getByRole('button', { name: 'Actions' }).click();
+    const list = page.getByRole('menu');
+    await expect.element(list).toHaveStyle({ backgroundColor: transitDark });
+    await expect.poll(() => isOnTop(list.element())).toBe(true);
+    await page.getByRole('menuitem', { name: 'Copy' }).click();
+    await expect.element(list).not.toBeInTheDocument();
+  });
+});

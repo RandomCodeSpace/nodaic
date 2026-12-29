@@ -63,6 +63,10 @@ export const ConfirmDialog = withRef(function ConfirmDialog(
   const [direction, read] = useDirectionOf();
   const busyRef = useRef(false);
   const words = useWords();
+  const shown = open ?? own;
+  // Each opening has its own number, because the parts of the last one stay until they are out of view.
+  const [opening, setOpening] = useState({ shown, count: 0 });
+  if (opening.shown !== shown) setOpening({ shown, count: opening.count + (shown ? 1 : 0) });
   const change = useCallback(
     (next: boolean): void => {
       setOwn(next);
@@ -72,7 +76,7 @@ export const ConfirmDialog = withRef(function ConfirmDialog(
   );
   return (
     <AlertDialog.Root
-      open={open ?? own}
+      open={shown}
       onOpenChange={(next, details) => {
         // Escape must not leave an action that runs.
         if (busyRef.current) {
@@ -98,6 +102,8 @@ export const ConfirmDialog = withRef(function ConfirmDialog(
             <AlertDialog.Description className="nd-modal-description">{description}</AlertDialog.Description>
           ) : null}
           <Answer
+            key={opening.count}
+            open={shown}
             busyRef={busyRef}
             confirmLabel={confirmLabel}
             cancelLabel={words.cancel}
@@ -116,12 +122,14 @@ interface AnswerProps extends Required<
   Pick<ConfirmDialogProps, 'confirmLabel' | 'variant' | 'errorText' | 'onConfirm'>
 > {
   cancelLabel: string;
+  open: boolean;
   busyRef: RefObject<boolean>;
   done: () => void;
 }
 
 /** The buttons. Their state is here, so each opening starts with a new one. */
 function Answer({
+  open,
   busyRef,
   done,
   confirmLabel,
@@ -130,7 +138,9 @@ function Answer({
   errorText,
   onConfirm,
 }: AnswerProps): ReactElement {
-  const [state, setState] = useState<'idle' | 'busy' | 'failed'>('idle');
+  const [state, setState] = useState<'idle' | 'busy' | 'failed' | 'done'>('idle');
+  // After a success, the buttons stay off until the window is out of view. The application can keep it open.
+  const busy = state === 'busy' || (state === 'done' && !open);
   const shown = useRef(false);
   useEffect(() => {
     shown.current = true;
@@ -142,16 +152,17 @@ function Answer({
   const confirm = async (): Promise<void> => {
     busyRef.current = true;
     setState('busy');
+    let end: 'done' | 'failed' = 'done';
     try {
       await onConfirm();
     } catch {
-      busyRef.current = false;
-      if (shown.current) setState('failed');
-      return;
+      end = 'failed';
     }
+    // The application can close the dialog before the action ends. Then another action can run now.
+    if (!shown.current) return;
     busyRef.current = false;
-    // The application can close the dialog before the action ends.
-    if (shown.current) done();
+    setState(end);
+    if (end === 'done') done();
   };
   return (
     <div className="nd-modal-answer">
@@ -161,8 +172,8 @@ function Answer({
         </p>
       ) : null}
       <div className="nd-modal-actions">
-        <AlertDialog.Close render={<Button disabled={state === 'busy'}>{cancelLabel}</Button>} />
-        <Button variant={variant} busy={state === 'busy'} onClick={() => void confirm()}>
+        <AlertDialog.Close render={<Button disabled={busy}>{cancelLabel}</Button>} />
+        <Button variant={variant} busy={busy} onClick={() => void confirm()}>
           {confirmLabel}
         </Button>
       </div>
