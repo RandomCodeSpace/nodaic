@@ -2,6 +2,7 @@
 
 import { MinusIcon, PlusIcon } from '@nodaic/ui';
 import {
+  EdgeLabelRenderer,
   Handle,
   Position,
   ReactFlow,
@@ -35,7 +36,7 @@ import {
 import type { Links } from './data.ts';
 import { GraphEngine, maxZoom, minZoom, tones, type FlowEdge, type FlowNode, type Shown } from './engine.ts';
 import { edgeShape, foot, type EdgeForm, type View } from './geometry.ts';
-import { EdgeView, NodeView } from './parts.tsx';
+import { EdgeView, LabelView, NodeView } from './parts.tsx';
 import type { GraphDirection, GraphEdge, GraphNode, GraphPoint } from './types.ts';
 import type { GraphWords } from './words.ts';
 
@@ -139,6 +140,13 @@ const EdgeLine = memo(function EdgeLine({
     <>
       <EdgeView edge={edge} shapes={{ [form]: shape }} selected={selected} />
       {press && <path className="nd-graph-hit" d={shape.line} />}
+      {edge.label && (
+        <EdgeLabelRenderer>
+          <svg className="nd-graph-labels" width="1" height="1" aria-hidden="true">
+            <LabelView text={edge.label} shapes={{ [form]: shape }} />
+          </svg>
+        </EdgeLabelRenderer>
+      )}
     </>
   );
 });

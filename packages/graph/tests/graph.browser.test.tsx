@@ -352,7 +352,8 @@ describe('a large graph', () => {
     await expect.poll(() => graph.querySelectorAll('.react-flow__node').length, slow).toBeGreaterThan(10);
     expect(graph.querySelectorAll('.react-flow__node').length).toBeLessThan(180);
     await expect.poll(() => graph.querySelectorAll('li').length, slow).toBeGreaterThan(10);
-    expect(graph.querySelectorAll('*').length).toBeLessThan(2000);
+    // A node with its line has 14 elements. How many nodes there are depends on the frames of the zoom.
+    expect(graph.querySelectorAll('*').length).toBeLessThan(180 * 14);
     await expectNoFaults();
   });
 
@@ -452,6 +453,22 @@ function placeOf(id: string): { left: number; right: number } {
   return { left: Math.round(node.left - graph.left), right: Math.round(graph.right - node.right) };
 }
 
+/** The place of a node after the movement stops. */
+async function settled(id: string): Promise<ReturnType<typeof placeOf>> {
+  let last = '';
+  await expect
+    .poll(
+      () => {
+        const before = last;
+        last = JSON.stringify(placeOf(id));
+        return before === last;
+      },
+      { interval: 100 },
+    )
+    .toBe(true);
+  return placeOf(id);
+}
+
 describe('from right to left', () => {
   const many: GraphNode[] = Array.from({ length: 400 }, (_, index) => ({
     id: String(index),
@@ -473,7 +490,7 @@ describe('from right to left', () => {
     const first = placeOf('lint').left;
     await userEvent.keyboard('{Alt>}{ArrowLeft}{/Alt}');
     await expect.poll(() => Math.abs(placeOf('lint').left - first - 100)).toBeLessThanOrEqual(1);
-    const before = placeOf('lint');
+    const before = await settled('lint');
     // Browsers round half a pixel differently.
     const away = (left: number, right: number): number => {
       const now = placeOf('lint');
@@ -723,4 +740,28 @@ test('nothing stays after the graph is gone', async () => {
   expect([...open].filter(([, number]) => number > 0)).toEqual([]);
   expect(watchers.size).toBe(0);
   expect(run).not.toHaveBeenCalled();
+});
+
+test('no line covers the text of a connection', async () => {
+  // The second line crosses the first one at its text.
+  const cross: GraphNode[] = [
+    { id: 'a', label: 'A', position: { x: 0, y: 0 } },
+    { id: 'b', label: 'B', position: { x: 300, y: 160 } },
+    { id: 'c', label: 'C', position: { x: 0, y: 160 } },
+    { id: 'd', label: 'D', position: { x: 300, y: 0 } },
+  ];
+  await start({
+    nodes: cross,
+    edges: [
+      { from: 'a', to: 'b', label: 'first' },
+      { from: 'c', to: 'd' },
+    ],
+  });
+  const text = find('.nd-graph-live .nd-graph-label');
+  expect(text.textContent).toBe('first');
+  const layer = (element: Element | null): number => Number(getComputedStyle(element ?? text).zIndex);
+  const above = layer(text.closest('.react-flow__edgelabel-renderer'));
+  for (const line of document.querySelectorAll('.nd-graph-live .react-flow__edges > svg'))
+    expect(above).toBeGreaterThan(layer(line));
+  expect(above).toBeLessThan(layer(box('a')));
 });

@@ -216,7 +216,7 @@ const apart = 20;
  * The places of a line that goes back: beside the source, then through the points of the layout, then beside
  * the target. It never goes through a card of its own nodes.
  */
-function lanes(a: End, b: End, points: readonly Place[], self: boolean, at: number): Place[] {
+function lanes(a: End, b: End, points: readonly Place[], self: boolean, at: number, loops: number): Place[] {
   const more = at * apart;
   if (self) {
     // Text from right to left has the station at its far side.
@@ -228,8 +228,13 @@ function lanes(a: End, b: End, points: readonly Place[], self: boolean, at: numb
   }
   const [first, last] = [points[0], points.at(-1)];
   if (first && last) {
-    const beside = (end: End, [, v]: Place): number =>
-      v < end.middle ? end.near - clear - at * 6 : end.far + clear + at * 6;
+    // There is not much space to the next row, so this lane is close to the one of a loop.
+    const wide = loops > 0 ? 10 + (loops - 1) * apart : 0;
+    const beside = (end: End, [, v]: Place): number => {
+      const before = v < end.middle;
+      const space = clear + at * 6 + (before === end.stop[1] <= end.middle ? wide : 0);
+      return before ? end.near - space : end.far + space;
+    };
     const [out, back] = [beside(a, first), beside(b, last)];
     return [[a.end, out], [a.start, out], ...points, [b.end, back], [b.start, back]];
   }
@@ -324,6 +329,8 @@ export interface Way {
   /** The place of this line in the lines that connect the same nodes, and how many there are. */
   at?: number;
   of?: number;
+  /** The connections of these nodes to themselves. A way back goes around them. */
+  loops?: number;
 }
 
 interface Route {
@@ -343,7 +350,7 @@ function route(
   flow: Flow,
   source: Box,
   target: Box,
-  { via = [], at = 0, of = 1 }: Way,
+  { via = [], at = 0, of = 1, loops = 0 }: Way,
 ): Route {
   const a = endOf(flow, source);
   const b = endOf(flow, target);
@@ -359,7 +366,7 @@ function route(
   };
 
   if (self || b.stop[0] <= a.stop[0]) {
-    const places = lanes(a, b, self ? [] : between(a.start, b.end, stops), self, at);
+    const places = lanes(a, b, self ? [] : between(a.start, b.end, stops), self, at, loops);
     const parts = isCurve ? curveBack(a, b, places) : toParts(metroBack(a, b, places));
     return { ...tips, parts, middle: flat(places) };
   }

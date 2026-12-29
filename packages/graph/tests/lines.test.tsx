@@ -12,16 +12,16 @@ function picture(nodes: readonly GraphNode[], edges: readonly GraphEdge[], form:
   const [x = 0, y = 0, width = 0, height = 0] = (/viewBox="([^"]+)"/.exec(html)?.[1] ?? '')
     .split(' ')
     .map(Number);
-  const parts = [
-    ...html.matchAll(new RegExp(`<g class="nd-graph-${form}"><path[^>]* d="([^"]+)"(.*?)</g>`, 'g')),
-  ];
   return {
     area: { x, y, width, height },
-    lines: parts.map(([, d = '']) => pointsOf(d)),
-    labels: parts.flatMap(([, , rest = '']) => {
-      const label = /<text[^>]* x="([-\d.]+)" y="([-\d.]+)"/.exec(rest);
-      return label ? [[Number(label[1]), Number(label[2])] as const] : [];
-    }),
+    lines: [...html.matchAll(new RegExp(`<g class="nd-graph-${form}"><path[^>]* d="([^"]+)"`, 'g'))].map(
+      ([, d = '']) => pointsOf(d),
+    ),
+    labels: [
+      ...html.matchAll(new RegExp(`<text class="[^"]*nd-graph-${form}" x="([-\\d.]+)" y="([-\\d.]+)"`, 'g')),
+    ].map(([, left, top]) => [Number(left), Number(top)] as const),
+    /** The text comes after all lines, so no line covers it. */
+    onTop: html.lastIndexOf('nd-graph-line') < html.indexOf('nd-graph-label'),
   };
 }
 
@@ -57,11 +57,10 @@ describe.each(['curve', 'metro'])('%s', (form) => {
       ];
       const { nodes, edges } = layoutGraph(items, ways, { direction: down ? 'down' : 'right' });
       expect(edges[4]?.via?.length).toBeGreaterThan(1);
-      const { lines, area } = picture(nodes, edges, form, down);
-      // A line without a label comes first in the picture.
-      const order = edges.toSorted((a, b) => Number('label' in a) - Number('label' in b));
+      const { lines, area, onTop } = picture(nodes, edges, form, down);
+      expect(onTop).toBe(true);
       for (const [index, line] of lines.entries()) {
-        const edge = order[index];
+        const edge = edges[index];
         for (const node of nodes) {
           const own = node.id === edge?.from || node.id === edge?.to;
           if (own && form === 'metro') continue;
@@ -72,6 +71,33 @@ describe.each(['curve', 'metro'])('%s', (form) => {
         }
         expect(inside(line, area)).toHaveLength(line.length);
       }
+    });
+
+    test('a way back does not lie on the line of a node to itself', () => {
+      const items = ['a', 'b', 'c', 'd'].map((id) => ({ id, label: id }));
+      const ways = [
+        { from: 'b', to: 'b' },
+        { from: 'd', to: 'b' },
+        { from: 'a', to: 'b' },
+        { from: 'b', to: 'c' },
+        { from: 'c', to: 'd' },
+      ];
+      const { nodes, edges } = layoutGraph(items, ways, { direction: down ? 'down' : 'right' });
+      const own = nodes.find(({ id }) => id === 'b');
+      if (!own) throw new Error('No node');
+      const { x, y, width, height } = areaOf(own);
+      const [loop = [], back = []] = picture(nodes, edges, form, down).lines;
+      // Beside the card, and not at its ends, where the two lines must meet.
+      const beside = (line: readonly Point[]): Point[] =>
+        line.filter(([a, b]) =>
+          down ? b > y + 20 && b < y + height - 20 && a < x : a > x + 20 && a < x + width - 20 && b < y,
+        );
+      const space = Math.min(
+        ...beside(loop).flatMap(([a, b]) => beside(back).map(([c, d]) => Math.hypot(a - c, b - d))),
+      );
+      expect(beside(loop).length).toBeGreaterThan(0);
+      expect(beside(back).length).toBeGreaterThan(0);
+      expect(space).toBeGreaterThan(8);
     });
 
     test('a way back without points goes between or below the rows', () => {

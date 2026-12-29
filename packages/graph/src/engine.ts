@@ -177,8 +177,8 @@ export class GraphEngine {
     this.stale = true;
   }
 
-  private way({ edge, at, of }: Link): Way {
-    return { arrow: edge.arrow, via: edge.via?.map((point) => this.mirror(point)), at, of };
+  private way({ edge, at, of, loops }: Link): Way {
+    return { arrow: edge.arrow, via: edge.via?.map((point) => this.mirror(point)), at, of, loops };
   }
 
   /** Takes a new selection, and keeps the positions. */
@@ -401,8 +401,6 @@ export class GraphEngine {
     const next: FlowEdge = {
       id: link.id,
       type: 'edge',
-      // A line without a text must not cover a text.
-      zIndex: link.edge.label ? 1 : 0,
       source: link.edge.from,
       target: link.edge.to,
       selected,
