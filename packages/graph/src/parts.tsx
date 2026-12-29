@@ -152,7 +152,7 @@ interface EdgeViewProps {
 
 function Form({ name, shape }: { name: string; shape: Shape }): ReactElement {
   return (
-    <g className={name}>
+    <g className={cx(name)}>
       <path className="nd-graph-line nd" d={shape.line} />
       {shape.arrows && <path className="nd-graph-arrow nd" data-head={shape.head} d={shape.arrows} />}
     </g>

@@ -58,7 +58,7 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ Tree }",
     "ignore": ["react", "react-dom"],
-    "limit": "3.8 kB"
+    "limit": "3.9 kB"
   },
   {
     "name": "CommandPalette",
