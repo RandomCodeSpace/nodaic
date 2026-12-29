@@ -9,6 +9,7 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"net/url"
 	"os"
 	"path"
 	"path/filepath"
@@ -45,7 +46,7 @@ func Run(options Options, stop <-chan os.Signal) error {
 			return err
 		}
 	} else if _, err := os.Stat(filepath.Join(c.Out, "index.html")); err != nil {
-		return errors.New("write the site first: nodaic-docs build")
+		return errors.New("write the site first: nodaic build")
 	}
 	// Only this computer can see the site.
 	listener, err := net.Listen("tcp", net.JoinHostPort("127.0.0.1", strconv.Itoa(options.Port)))
@@ -123,37 +124,49 @@ func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		s.missing(w)
 		return
 	}
-	file := filepath.Join(s.root, filepath.FromSlash(name))
-	info, err := os.Stat(file)
-	if err == nil && info.IsDir() {
+	content, folder, err := s.open(name)
+	if err == nil && folder {
+		_ = content.Close()
 		if !strings.HasSuffix(r.URL.Path, "/") {
-			http.Redirect(w, r, r.URL.Path+"/", http.StatusFound)
+			http.Redirect(w, r, s.base+(&url.URL{Path: name}).EscapedPath()+"/", http.StatusFound)
 			return
 		}
-		file = filepath.Join(file, "index.html")
-		_, err = os.Stat(file)
+		name = path.Join(name, "index.html")
+		content, folder, err = s.open(name)
 	}
-	if err != nil {
-		s.missing(w)
-		return
-	}
-	content, err := os.Open(file)
-	if err != nil {
+	if err != nil || folder {
 		s.missing(w)
 		return
 	}
 	defer content.Close()
-	if s.dev && strings.HasSuffix(file, ".html") {
+	if s.dev && strings.HasSuffix(name, ".html") {
 		// Only here, the page waits for news. The written file does not have this.
 		html, err := io.ReadAll(content)
 		if err != nil {
 			s.missing(w)
 			return
 		}
-		http.ServeContent(w, r, file, time.Time{}, bytes.NewReader(bytes.Replace(html, []byte("<html "), []byte("<html data-dev "), 1)))
+		http.ServeContent(w, r, name, time.Time{}, bytes.NewReader(bytes.Replace(html, []byte("<html "), []byte("<html data-dev "), 1)))
 		return
 	}
-	http.ServeContent(w, r, file, time.Time{}, content)
+	http.ServeContent(w, r, name, time.Time{}, content)
+}
+
+// open opens a file of the site. No name and no link can leave the folder of the site, also not with the `\` of Windows.
+func (s *server) open(name string) (*os.File, bool, error) {
+	if name == "" {
+		name = "."
+	}
+	file, err := os.OpenInRoot(s.root, filepath.FromSlash(name))
+	if err != nil {
+		return nil, false, err
+	}
+	info, err := file.Stat()
+	if err != nil {
+		_ = file.Close()
+		return nil, false, err
+	}
+	return file, info.IsDir(), nil
 }
 
 func (s *server) missing(w http.ResponseWriter) {
