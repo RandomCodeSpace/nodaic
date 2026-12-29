@@ -68,6 +68,18 @@ async function fonts({ font, size, weight, strong }: Theme): Promise<void> {
   ]);
 }
 
+/**
+ * ECharts empties its elements with `innerHTML`. A strict content policy (`require-trusted-types-for 'script'`) blocks
+ * that, also for an empty text.
+ */
+function emptyWithoutHtml(element: Element): void {
+  Object.defineProperty(element, 'innerHTML', {
+    set: () => {
+      element.replaceChildren();
+    },
+  });
+}
+
 /** ECharts gives the texts of a tooltip no font, so they get it when they come into the drawing. */
 function giveFont(chart: EChartsType, { font, strong }: Theme): void {
   const zr = chart.getZr();
@@ -115,12 +127,7 @@ export class Drawing implements Mover {
     this.back.style.cssText =
       'position:absolute;inset:0;inline-size:100%;block-size:100%;pointer-events:none';
     shadow.replaceChildren(this.back, this.root);
-    // ECharts empties its element with `innerHTML`. A strict content policy blocks that, also for an empty text.
-    Object.defineProperty(this.root, 'innerHTML', {
-      set: () => {
-        this.root.replaceChildren();
-      },
-    });
+    emptyWithoutHtml(this.root);
     const { signal } = this.stop;
     host.addEventListener('wheel', this.wheel, { passive: false, signal });
     host.addEventListener('pointerdown', this.down, { signal });
@@ -163,6 +170,8 @@ export class Drawing implements Mover {
     if (!this.chart) {
       this.chart = init(this.root, null, { renderer: 'svg', width, height, locale: 'EN' });
       giveFont(this.chart, this.theme);
+      const svg = this.root.querySelector('svg');
+      if (svg) emptyWithoutHtml(svg);
     } else if (this.chart.getWidth() !== width || this.chart.getHeight() !== height)
       this.chart.resize({ width, height, silent: true });
     try {

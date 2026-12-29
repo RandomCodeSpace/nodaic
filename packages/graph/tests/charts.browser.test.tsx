@@ -663,6 +663,8 @@ describe('the place of a chart', () => {
   test('50 mounts leave no element, no listener of the page and no drawing', async () => {
     const add = vi.spyOn(document, 'addEventListener');
     const remove = vi.spyOn(document, 'removeEventListener');
+    // The strictest content policy blocks it, also for an empty text.
+    const html = vi.spyOn(Element.prototype, 'innerHTML', 'set');
     const drawings: WeakRef<Element>[] = [];
     for (let at = 0; at < 50; at++) {
       const screen = await render(
@@ -681,6 +683,8 @@ describe('the place of a chart', () => {
     expect(document.querySelectorAll('[class^="nd-"], [_echarts_instance_], canvas')).toHaveLength(0);
     expect(pointerCalls(add.mock.calls)).toBe(pointerCalls(remove.mock.calls));
     expect(drawings.every((one) => !one.deref()?.isConnected)).toBe(true);
+    expect(html).not.toHaveBeenCalled();
+    html.mockRestore();
     add.mockRestore();
     remove.mockRestore();
   });

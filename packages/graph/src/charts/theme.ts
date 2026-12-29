@@ -33,7 +33,8 @@ export interface Theme {
 }
 
 const colors = {
-  canvas: '--nd-chart-ground',
+  // An application sets the first one if the chart is not on the canvas.
+  canvas: '--nd-graph-ground, var(--nd-canvas)',
   float: '--nd-float',
   ink: '--nd-ink',
   dim: '--nd-dim',

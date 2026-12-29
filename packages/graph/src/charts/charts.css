@@ -109,9 +109,6 @@
 
   /* The height is there from the start, so nothing moves when the drawing comes. */
   .nd-chart-area {
-    /* Set it if the chart is not on the canvas. */
-    --nd-chart-ground: var(--nd-canvas);
-
     position: relative;
     display: grid;
     min-inline-size: 0;

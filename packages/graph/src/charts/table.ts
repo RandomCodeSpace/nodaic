@@ -43,9 +43,12 @@ type Cells = readonly (readonly ChartCell[])[];
 
 function table(headers: readonly string[], cells: Cells, language: string | undefined): ChartTable | null {
   if (cells.length === 0) return null;
-  const format = new Intl.NumberFormat(language, { maximumFractionDigits: 6 });
+  // Only when a cell shows a number, because the program that builds the documentation has no `Intl`.
+  let format: Intl.NumberFormat | undefined;
+  const say = (cell: number): string =>
+    (format ??= new Intl.NumberFormat(language, { maximumFractionDigits: 6 })).format(cell);
   const show = (cell: ChartCell | undefined): string =>
-    typeof cell === 'number' ? format.format(cell) : (cell ?? '–');
+    typeof cell === 'number' ? say(cell) : (cell ?? '–');
   return {
     columns: headers.map((header, at) => ({
       key: String(at),
