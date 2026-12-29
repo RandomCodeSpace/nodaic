@@ -13,7 +13,10 @@ type Shown<Label extends ReactNode, All = Label> = Label extends ''
     ? NoName
     : Label;
 
-/** A visible text, or a name for a screen reader if the text is in a different place. */
+/**
+ * A visible text, or a name for a screen reader if the text is in a different place. Each part of the union must have
+ * `Name`, or TypeScript does not accept a template such as `Select ${name}`.
+ */
 type Named<Label extends ReactNode, Own extends string, Other extends string> =
   | { children?: never; detail?: never; 'aria-label': Name<Own>; 'aria-labelledby'?: never }
   | { children?: never; detail?: never; 'aria-label'?: never; 'aria-labelledby': Name<Other> }
@@ -26,9 +29,9 @@ type Named<Label extends ReactNode, Own extends string, Other extends string> =
       /** A short value at the end of the line, for example a count. */
       detail?: ReactNode;
       /** The name for a screen reader. */
-      'aria-label'?: string | undefined;
+      'aria-label'?: Name<Own> | undefined;
       /** The `id` of the element with the name. */
-      'aria-labelledby'?: string | undefined;
+      'aria-labelledby'?: Name<Other> | undefined;
     };
 
 export type ToggleProps<

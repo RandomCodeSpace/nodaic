@@ -22,6 +22,10 @@ in the page.
 The preview opens with the pointer or the keyboard focus. A touch screen does not show it, and it is not a
 place for buttons. Put the same information on the page that the link goes to.
 
+## Know when it opens
+
+`onOpenChange` says when and why the preview opens, for example to load it. See [Open and close](../overlays/open-and-close.md).
+
 ## Properties
 
 The link also accepts the attributes of an `a`.

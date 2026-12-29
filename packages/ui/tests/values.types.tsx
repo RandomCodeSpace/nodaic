@@ -339,6 +339,9 @@ export const accessible = [
     <ui.CloseIcon />
   </ui.IconButton>,
   <ui.Switch key="" aria-label="Retry" />,
+  <ui.Switch key="" aria-label={text} />,
+  <ui.Switch key="" aria-label={`Retry ${text}`} />,
+  <ui.Switch key="" aria-labelledby={`retry-${text}`} />,
   <ui.Switch key="" aria-labelledby="retry" checked={on} onCheckedChange={run} />,
   <ui.Switch key="" detail="12 EUR" aria-label={text}>
     Large machines
@@ -360,6 +363,7 @@ export const accessible = [
   // @ts-expect-error -- it needs a text or a name, also with other properties
   <ui.Switch key="" defaultChecked disabled />,
   <ui.Checkbox key="" aria-label="All" mixed />,
+  <ui.Checkbox key="" aria-label={`Select ${text}`} checked={on} onCheckedChange={run} />,
   <ui.Checkbox key="" aria-labelledby="all" />,
   <ui.Checkbox key="">{maybe}</ui.Checkbox>,
   // @ts-expect-error -- it needs a text or a name

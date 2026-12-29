@@ -17,7 +17,8 @@ Each step has a `target`: a function that returns the element. A React ref is th
 
 ## Know when it ends
 
-`onOpenChange` gives `false` when the user finishes or closes the tour.
+`onOpenChange` gives `false` when the user finishes or closes the tour. The reason `done` says that the user saw all
+steps. See [Open and close](../overlays/open-and-close.md).
 
 [A tour that says it is done](../../../examples/tour/done.tsx)
 

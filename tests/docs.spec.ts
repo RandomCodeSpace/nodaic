@@ -177,6 +177,31 @@ test('each example runs when it comes into view', async ({ page }) => {
   }).toPass({ timeout: 5000 });
 });
 
+test('the Back button closes an open part before it leaves the page', async ({ page }) => {
+  await page.goto(basePath + '/policy/', { waitUntil: 'networkidle' });
+  await page.goto(basePath + '/components/overlays/open-and-close/');
+  const url = page.url();
+  await start(page);
+  const back = () => page.evaluate(() => history.back());
+  const drawer = page.getByRole('dialog', { name: 'Run 1482' });
+  const menu = page.getByRole('menu');
+
+  await page.getByRole('button', { name: 'Details', exact: true }).click();
+  await expect(drawer).toBeVisible();
+  await back();
+  await expect(drawer).toBeHidden();
+  expect(page.url()).toBe(url);
+
+  // A different way to close it also removes the entry, so the next Back leaves the page.
+  await page.getByRole('button', { name: 'Actions', exact: true }).click();
+  await expect(menu).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(menu).toBeHidden();
+  await expect.poll(() => page.evaluate(() => history.state)).toBeNull();
+  await page.goBack();
+  await expect(page).toHaveURL(/\/policy\/$/);
+});
+
 test('a diagram is text for a screen reader, and has the form of the look', async ({ page }) => {
   await page.goto(basePath + '/docs-as-code/');
   const picture = page.getByRole('img', { name: 'Build the documentation' });
