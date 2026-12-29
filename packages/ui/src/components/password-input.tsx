@@ -5,6 +5,7 @@ import { useFieldControl } from './field.tsx';
 import { EyeIcon, EyeOffIcon } from './icons.tsx';
 import { Frame, FrameButton } from './input-group.tsx';
 import { withRef } from './with-ref.ts';
+import { useWords } from './words.tsx';
 
 export interface PasswordInputProps extends Omit<ComponentProps<'input'>, 'type'> {
   /** The name of the button that shows the password. */
@@ -13,15 +14,10 @@ export interface PasswordInputProps extends Omit<ComponentProps<'input'>, 'type'
 
 /** For a new password, set `autoComplete="new-password"`. Then the browser can propose one. */
 export const PasswordInput = withRef(function PasswordInput(
-  {
-    showLabel = 'Show password',
-    autoComplete = 'current-password',
-    className,
-    disabled,
-    ...rest
-  }: PasswordInputProps,
+  { showLabel, autoComplete = 'current-password', className, disabled, ...rest }: PasswordInputProps,
   ref: ForwardedRef<HTMLInputElement>,
 ): ReactElement {
+  const words = useWords();
   const [shown, setShown] = useState(false);
   return (
     <Frame className={className}>
@@ -37,7 +33,7 @@ export const PasswordInput = withRef(function PasswordInput(
         className="nd-input nd-password"
       />
       <FrameButton
-        label={showLabel}
+        label={showLabel ?? words.showPassword}
         aria-pressed={shown}
         disabled={disabled}
         onClick={() => {

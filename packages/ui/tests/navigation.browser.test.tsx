@@ -310,7 +310,7 @@ test('Tree expands to the left in RTL and retries a failed load', async () => {
   expect(change).toHaveBeenCalledWith(['root']);
   expect(load).not.toHaveBeenCalled();
   await screen.rerender(<Tree label="Files" dir="rtl" options={options} expanded={['root']} />);
-  await expect.element(screen.getByText(/Load failed/)).toBeVisible();
+  await expect.element(screen.getByText(/Loading failed/)).toBeVisible();
   await userEvent.keyboard('{ArrowLeft}{ArrowLeft}');
   await expect.element(screen.getByText('Report')).toBeVisible();
   expect(load).toHaveBeenCalledTimes(2);

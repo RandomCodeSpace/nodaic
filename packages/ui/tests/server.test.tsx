@@ -1,3 +1,5 @@
+import { readdirSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { StrictMode, type ReactElement } from 'react';
 import { renderToString } from 'react-dom/server';
 import { expect, test } from 'vitest';
@@ -23,3 +25,17 @@ test.each(Object.entries(parts))(
     expect(html).not.toMatch(/\son[a-z]+=/);
   },
 );
+
+test('a component takes its own texts from the words, so that they can be translated', () => {
+  const folder = join(import.meta.dirname, '../src/components');
+  const fixed = readdirSync(folder)
+    .filter((file) => file.endsWith('.tsx') && file !== 'words.tsx')
+    .flatMap((file) =>
+      [
+        ...readFileSync(join(folder, file), 'utf8').matchAll(
+          /(?:aria-label|title|placeholder)="[A-Z][^"]*"|>[A-Z][a-z]+[^<>{}]*<\//g,
+        ),
+      ].map(([text]) => `${file}: ${text}`),
+    );
+  expect(fixed).toEqual([]);
+});

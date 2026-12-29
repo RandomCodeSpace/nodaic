@@ -3,6 +3,7 @@ import { Autocomplete } from '@base-ui/react/autocomplete';
 import { useEffect, useRef, useState, type ForwardedRef, type ReactElement } from 'react';
 import { ActionDialog, type LaunchProps } from './action-dialog.tsx';
 import { withRef } from './with-ref.ts';
+import { useWords } from './words.tsx';
 
 export interface Command {
   id: string;
@@ -21,6 +22,7 @@ export const CommandPalette = withRef(function CommandPalette(
   { options, shortcut = 'k', open, defaultOpen = false, onOpenChange, ...rest }: CommandPaletteProps,
   ref: ForwardedRef<HTMLButtonElement>,
 ): ReactElement {
+  const words = useWords();
   const [local, setLocal] = useState(defaultOpen);
   const visible = open ?? local;
   const [loaded, setLoaded] = useState<readonly Command[] | null>();
@@ -73,11 +75,11 @@ export const CommandPalette = withRef(function CommandPalette(
   const groups = new Map<string, Command[]>();
   const optionsById = new Map(loaded?.map((item) => [item.id, item]));
   const last = query ? [] : recent.flatMap((id) => optionsById.get(id) ?? []);
-  if (last.length) groups.set('Recent', last);
+  if (last.length) groups.set(words.recent, last);
   for (const item of loaded ?? []) {
     if (last.includes(item) || !item.label.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()))
       continue;
-    const name = item.group ?? 'Commands';
+    const name = item.group ?? words.commands;
     const group = groups.get(name) ?? [];
     group.push(item);
     groups.set(name, group);
@@ -125,11 +127,11 @@ export const CommandPalette = withRef(function CommandPalette(
       >
         <Autocomplete.Input
           ref={input}
-          aria-label="Search commands"
-          placeholder="Search"
+          aria-label={words.searchCommands}
+          placeholder={words.search}
           className="nd-input"
         />
-        <Autocomplete.List className="nd-commands" aria-label="Commands">
+        <Autocomplete.List className="nd-commands" aria-label={words.commands}>
           {Array.from(groups, ([name, items]) => (
             <Autocomplete.Group key={name}>
               <Autocomplete.GroupLabel className="nd-command-group">{name}</Autocomplete.GroupLabel>
@@ -150,10 +152,10 @@ export const CommandPalette = withRef(function CommandPalette(
         {groups.size === 0 ? (
           <output>
             {loaded === undefined
-              ? 'Loading commands…'
+              ? words.commandsLoading
               : loaded === null
-                ? 'Cannot load commands.'
-                : 'No commands found.'}
+                ? words.commandsFailed
+                : words.noCommands}
           </output>
         ) : null}
       </Autocomplete.Root>

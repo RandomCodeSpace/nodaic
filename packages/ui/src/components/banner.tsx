@@ -5,6 +5,7 @@ import { cx } from './cx.ts';
 import { CloseIcon } from './icons.tsx';
 import type { Tone } from './tone.ts';
 import { withRef } from './with-ref.ts';
+import { useWords } from './words.tsx';
 
 export interface BannerProps extends Omit<ComponentProps<'section'>, 'title'> {
   tone?: Tone;
@@ -30,13 +31,14 @@ export const Banner = withRef(function Banner(
     open,
     defaultOpen = true,
     onOpenChange,
-    closeLabel = 'Close',
+    closeLabel,
     className,
     children,
     ...rest
   }: BannerProps,
   ref: ForwardedRef<HTMLElement>,
 ): ReactElement | null {
+  const words = useWords();
   const [own, setOwn] = useState(defaultOpen);
   if (!(open ?? own)) return null;
   const close = (): void => {
@@ -45,7 +47,7 @@ export const Banner = withRef(function Banner(
   };
   return (
     <section
-      aria-label={title ?? 'Notice'}
+      aria-label={title ?? words.notice}
       {...rest}
       ref={ref}
       className={cx('nd-banner', className)}
@@ -63,8 +65,8 @@ export const Banner = withRef(function Banner(
         className="nd-button nd-icon-button nd-banner-close"
         data-variant="quiet"
         data-size="small"
-        aria-label={closeLabel}
-        title={closeLabel}
+        aria-label={closeLabel ?? words.close}
+        title={closeLabel ?? words.close}
         onClick={close}
       >
         <CloseIcon />

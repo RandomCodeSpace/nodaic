@@ -16,6 +16,7 @@ import { cx } from './cx.ts';
 import { MenuIcon } from './icons.tsx';
 import { useLook } from './theme.tsx';
 import { withRef } from './with-ref.ts';
+import { useWords } from './words.tsx';
 
 const RailContext = createContext<string | null>(null);
 
@@ -32,18 +33,10 @@ export interface ShellProps extends ComponentProps<'div'> {
 
 /** The frame of an application. It fills the window, and each part scrolls by itself. */
 export const Shell = withRef(function Shell(
-  {
-    bar,
-    rail,
-    railLabel = 'Navigation',
-    panel,
-    panelLabel = 'Details',
-    className,
-    children,
-    ...rest
-  }: ShellProps,
+  { bar, rail, railLabel, panel, panelLabel, className, children, ...rest }: ShellProps,
   ref: ForwardedRef<HTMLDivElement>,
 ): ReactElement {
+  const words = useWords();
   const railId = useId();
   const drawer = useRef<HTMLElement>(null);
   // An open drawer must not stay above the page when the window gets wide. 60rem is also in shell.css.
@@ -69,13 +62,19 @@ export const Shell = withRef(function Shell(
       <RailContext.Provider value={rail ? railId : null}>{bar}</RailContext.Provider>
       {rail ? (
         // The browser opens and closes the drawer. On a wide screen the CSS shows it always.
-        <section ref={drawer} id={railId} popover="auto" className="nd-shell-rail" aria-label={railLabel}>
+        <section
+          ref={drawer}
+          id={railId}
+          popover="auto"
+          className="nd-shell-rail"
+          aria-label={railLabel ?? words.navigation}
+        >
           {rail}
         </section>
       ) : null}
       <main className="nd-shell-main">{children}</main>
       {panel ? (
-        <aside className="nd-shell-panel" aria-label={panelLabel}>
+        <aside className="nd-shell-panel" aria-label={panelLabel ?? words.details}>
           {panel}
         </aside>
       ) : null}
@@ -87,16 +86,17 @@ export type RailButtonProps = Partial<Omit<IconButtonProps, 'children'>>;
 
 /** Opens the rail of the `Shell` around it. It is visible only on a narrow screen. */
 export const RailButton = withRef(function RailButton(
-  { label = 'Open navigation', className, ...rest }: RailButtonProps,
+  { label, className, ...rest }: RailButtonProps,
   ref: ForwardedRef<HTMLButtonElement>,
 ): ReactElement | null {
+  const words = useWords();
   const rail = useContext(RailContext);
   if (!rail) return null;
   return (
     <IconButton
       {...rest}
       ref={ref}
-      label={label}
+      label={label ?? words.openNavigation}
       popoverTarget={rail}
       className={cx('nd-rail-button', className)}
     >

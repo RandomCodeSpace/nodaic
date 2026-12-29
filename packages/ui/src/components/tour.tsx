@@ -6,6 +6,7 @@ import { cx } from './cx.ts';
 import { CloseIcon } from './icons.tsx';
 import { usePortalContainer } from './theme.tsx';
 import { withRef } from './with-ref.ts';
+import { useWords } from './words.tsx';
 
 export interface TourStep {
   target: () => Element | null;
@@ -19,6 +20,7 @@ export const Tour = withRef(function Tour(
   { steps, label, open, defaultOpen = false, onOpenChange, className, ...rest }: TourProps,
   ref: ForwardedRef<HTMLButtonElement>,
 ): ReactElement {
+  const words = useWords();
   const [local, setLocal] = useState(defaultOpen);
   const [index, setIndex] = useState(0);
   const visible = open ?? local;
@@ -60,7 +62,7 @@ export const Tour = withRef(function Tour(
             <Popover.Close
               className="nd-button nd-icon-button nd-tour-close"
               data-variant="quiet"
-              aria-label="Close"
+              aria-label={words.close}
             >
               <CloseIcon />
             </Popover.Close>
@@ -84,7 +86,7 @@ export const Tour = withRef(function Tour(
                   } else setIndex(index + 1);
                 }}
               >
-                {index === steps.length - 1 ? 'Finish' : 'Next'}
+                {index === steps.length - 1 ? words.finish : words.next}
               </button>
             </div>
           </Popover.Popup>

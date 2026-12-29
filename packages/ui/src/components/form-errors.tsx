@@ -12,6 +12,7 @@ import {
 import { cx } from './cx.ts';
 import { Note, type NoteProps } from './note.tsx';
 import { withRef } from './with-ref.ts';
+import { useWords } from './words.tsx';
 
 export interface FormError {
   /** The `id` of the control, or of the group of controls. */
@@ -29,9 +30,10 @@ export interface FormErrorsProps extends Omit<NoteProps, 'tone' | 'children' | '
  * it. Each fault is a link to its control. Show the same text as the `error` of the `Field`.
  */
 export const FormErrors = withRef(function FormErrors(
-  { errors, title = 'Correct these faults', className, ...rest }: FormErrorsProps,
+  { errors, title, className, ...rest }: FormErrorsProps,
   ref: ForwardedRef<HTMLDivElement>,
 ): ReactElement | null {
+  const words = useWords();
   const box = useRef<HTMLDivElement>(null);
   const shown = errors.length > 0;
   useImperativeHandle<HTMLDivElement | null, HTMLDivElement | null>(ref, () => box.current);
@@ -45,10 +47,10 @@ export const FormErrors = withRef(function FormErrors(
       ref={box}
       // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a `fieldset` is for controls
       role="group"
-      aria-label={title}
+      aria-label={title ?? words.correctFaults}
       tabIndex={-1}
       tone="danger"
-      title={title}
+      title={title ?? words.correctFaults}
       className={cx('nd-form-errors', className)}
     >
       <ul>

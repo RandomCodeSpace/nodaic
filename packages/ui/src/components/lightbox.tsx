@@ -3,6 +3,7 @@ import { useState, type ForwardedRef, type ReactElement } from 'react';
 import { ActionDialog, type LaunchProps } from './action-dialog.tsx';
 import { MinusIcon, PlusIcon } from './icons.tsx';
 import { withRef } from './with-ref.ts';
+import { useWords } from './words.tsx';
 
 export interface LightboxProps extends LaunchProps {
   images: readonly { src: string; alt: string }[];
@@ -15,6 +16,7 @@ export const Lightbox = withRef(function Lightbox(
   { images, value, defaultValue = 0, onValueChange, onOpenChange, ...rest }: LightboxProps,
   ref: ForwardedRef<HTMLButtonElement>,
 ): ReactElement {
+  const words = useWords();
   const [local, setLocal] = useState(defaultValue);
   const [zoom, setZoom] = useState(1);
   const index = Math.max(0, Math.min(images.length - 1, value ?? local));
@@ -72,7 +74,7 @@ export const Lightbox = withRef(function Lightbox(
           data-zoom={zoom}
           // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- allow keyboard scrolling
           tabIndex={zoom > 1 ? 0 : undefined}
-          aria-label="Image"
+          aria-label={words.image}
         >
           {image ? <img src={image.src} alt={image.alt} /> : null}
         </section>
@@ -87,7 +89,7 @@ export const Lightbox = withRef(function Lightbox(
         </button>
         <button
           type="button"
-          aria-label="Zoom out"
+          aria-label={words.zoomOut}
           className="nd-button nd-icon-button"
           aria-disabled={zoom === 1}
           onClick={() => setZoom(Math.max(1, zoom - 1))}
@@ -96,7 +98,7 @@ export const Lightbox = withRef(function Lightbox(
         </button>
         <button
           type="button"
-          aria-label="Zoom in"
+          aria-label={words.zoomIn}
           className="nd-button nd-icon-button"
           aria-disabled={zoom === 3}
           onClick={() => setZoom(Math.min(3, zoom + 1))}

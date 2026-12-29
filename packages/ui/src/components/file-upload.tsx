@@ -17,6 +17,7 @@ import { FrameButton } from './input-group.tsx';
 import { Progress } from './progress.tsx';
 import { useFormValue } from './use-form-value.ts';
 import { withRef } from './with-ref.ts';
+import { useWords } from './words.tsx';
 
 export interface FileState {
   /** The part that is sent, from 0 to 100. Leave it out before the upload and after it. */
@@ -64,7 +65,7 @@ export const FileUpload = withRef(function FileUpload(
     maxFiles = Infinity,
     fileState,
     children = 'or drop it here',
-    buttonText = 'Select a file',
+    buttonText,
     refusedText = refusedInEnglish,
     removeLabel = removeInEnglish,
     disabled,
@@ -77,6 +78,7 @@ export const FileUpload = withRef(function FileUpload(
   }: FileUploadProps,
   ref: ForwardedRef<HTMLInputElement>,
 ): ReactElement {
+  const words = useWords();
   const input = useRef<HTMLInputElement>(null);
   useImperativeHandle<HTMLInputElement | null, HTMLInputElement | null>(ref, () => input.current);
   const [over, setOver] = useState(false);
@@ -109,7 +111,7 @@ export const FileUpload = withRef(function FileUpload(
       <div className="nd-drop" data-over={over || undefined}>
         <UploadIcon />
         <span className="nd-button" data-size="small" aria-hidden="true">
-          {buttonText}
+          {buttonText ?? words.selectFile}
         </span>
         <span className="nd-drop-text">{children}</span>
         {/* The input covers the area. Thus the browser does the press, the drop and the focus. */}
