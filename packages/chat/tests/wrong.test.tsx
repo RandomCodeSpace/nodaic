@@ -22,6 +22,13 @@ const nothing = (): void => undefined;
 test.each([
   ['the writer of a message', <Message from={wrong}>A</Message>, <Message from="assistant">A</Message>],
   ['the state of a message', <Message from="user" state={wrong} />, <Message from="user" />],
+  ['what a composer leaves out', <Composer onSend={nothing} hide={wrong} />, <Composer onSend={nothing} />],
+  [
+    'the tone of a mark',
+    <Composer onSend={nothing} defaultValue="a" marks={() => [{ from: 0, to: 1, tone: wrong }]} />,
+    <Composer onSend={nothing} defaultValue="a" marks={() => [{ from: 0, to: 1 }]} />,
+  ],
+  ['the size of a message', <Message from="user" size={wrong} />, <Message from="user" />],
   ['an opinion', <MessageActions value={wrong} />, <MessageActions value={null} />],
   [
     'the state of a step',

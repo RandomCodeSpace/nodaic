@@ -81,6 +81,13 @@
     block-size: 1.3em;
     margin-block-start: calc(var(--nd-nudge) * -0.5);
     color: var(--nd-dim);
+
+    /* Also an icon of a different library, which has a size of its own */
+    & > svg {
+      flex: none;
+      inline-size: 1rem;
+      block-size: 1rem;
+    }
   }
 
   .nd-card-title {

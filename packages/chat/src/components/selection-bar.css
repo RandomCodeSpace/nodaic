@@ -1,0 +1,27 @@
+@layer nodaic.parts {
+  .nd-selection-place {
+    position: fixed;
+    inset: 0 auto auto 0;
+
+    /* The text is out of view, and it comes back. */
+    &[data-away] {
+      visibility: hidden;
+    }
+  }
+
+  .nd-selection-bar {
+    display: flex;
+    align-items: center;
+    gap: 0.125rem;
+    padding: 0.1875rem;
+    font-family: var(--nd-font);
+    white-space: nowrap;
+    user-select: none;
+    -webkit-user-select: none;
+
+    @media (pointer: coarse) {
+      gap: 0.5rem;
+      padding: 0.4375rem;
+    }
+  }
+}

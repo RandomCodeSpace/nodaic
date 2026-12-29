@@ -49,7 +49,10 @@
     -webkit-tap-highlight-color: transparent;
     transition: background-color var(--nd-fast) var(--nd-ease);
 
-    & > .nd-icon {
+    & > svg {
+      flex: none;
+      inline-size: 1rem;
+      block-size: 1rem;
       margin-block-start: 0.125rem;
       color: var(--nd-dim);
     }

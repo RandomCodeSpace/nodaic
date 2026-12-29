@@ -28,9 +28,23 @@
       --nd-prose-ul: 1rem !important;
     }
 
+    &[data-size='large'] {
+      font-size: 0.9375rem;
+      line-height: 1.65;
+
+      /* A phone is nearer to the eyes, but its text is read in motion. */
+      @media (pointer: coarse) {
+        font-size: 1rem;
+      }
+    }
+
     &[data-quiet] {
       color: var(--nd-dim);
       font-size: var(--nd-text-s);
+
+      &[data-size='large'] {
+        font-size: var(--nd-text-m);
+      }
     }
   }
 
@@ -390,6 +404,14 @@
     )::highlight(nd-found-current) {
     background: var(--nd-accent-fill);
     color: var(--nd-on-accent);
+  }
+}
+
+/* Each equal piece of code, while the pointer is on one of them. It is only for code, so it costs almost nothing. */
+@layer nodaic.parts {
+  [data-nd-same] code::highlight(nd-same),
+  [data-nd-same] code span::highlight(nd-same) {
+    background: var(--nd-row-selected);
   }
 }
 

@@ -11,6 +11,7 @@ import {
   type KeyboardEvent,
   type ReactElement,
   type ReactNode,
+  type RefObject,
 } from 'react';
 import { useLayoutEffect } from './use-layout-effect.ts';
 import { Button, IconButton, IconLink } from './button.tsx';
@@ -403,10 +404,8 @@ export const Row = withRef(function Row<Action extends string>(
       <ChevronRightIcon />
     </button>
   ) : null;
-  const parts = (
+  const tools = (
     <>
-      {foldPlace === 'end' ? null : toggle}
-      {element}
       {more && !renaming ? <More {...more} tabIndex={stopIn} /> : null}
       {actions?.length ? (
         <span className="nd-row-actions">
@@ -415,6 +414,18 @@ export const Row = withRef(function Row<Action extends string>(
           ))}
         </span>
       ) : null}
+    </>
+  );
+  // The tooltip around the row says something about the row, so each button in it still shows its own name.
+  const parts = (
+    <>
+      {foldPlace === 'end' ? null : toggle}
+      {element}
+      {tooltip ? (
+        <TooltipTriggerContext.Provider value={false}>{tools}</TooltipTriggerContext.Provider>
+      ) : (
+        tools
+      )}
       {foldPlace === 'end' ? toggle : null}
     </>
   );
@@ -430,36 +441,58 @@ function MorePlace({ text }: { text: string }): ReactElement {
   );
 }
 
-function Action({
-  label,
-  icon,
-  reason,
-  tabIndex,
-  ...action
-}: RowAction & { tabIndex: number }): ReactElement {
+/** A button can go away while it has the focus, for example because its work is done. Then the row gets the focus. */
+function useFocusToRow<Target extends HTMLElement>(): RefObject<Target | null> {
+  const button = useRef<Target>(null);
+  useLayoutEffect(() => {
+    const element = button.current;
+    const row = element?.closest('.nd-row');
+    return () => {
+      if (!element || document.activeElement !== element) return;
+      queueMicrotask(() => {
+        if (!element.isConnected) row?.querySelector<HTMLElement>('.nd-row-main')?.focus();
+      });
+    };
+  }, []);
+  return button;
+}
+
+function Action({ label, icon, tabIndex, ...action }: RowAction & { tabIndex: number }): ReactElement {
+  const link = useFocusToRow<HTMLAnchorElement>();
+  const button = useFocusToRow<HTMLButtonElement>();
   if (action.href !== undefined)
     return (
-      <IconLink href={action.href} target={action.target} label={label} size="tiny" tabIndex={tabIndex}>
+      <IconLink
+        ref={link}
+        href={action.href}
+        target={action.target}
+        label={label}
+        size="tiny"
+        tabIndex={tabIndex}
+      >
         {icon}
       </IconLink>
     );
-  const button = (
-    <IconButton {...action} label={label} size="tiny" tabIndex={tabIndex}>
+  const { reason, ...rest } = action;
+  const control = (
+    <IconButton {...rest} ref={button} label={label} size="tiny" tabIndex={tabIndex}>
       {icon}
     </IconButton>
   );
   return reason === undefined ? (
-    button
+    control
   ) : (
     <Tooltip text={reason} disabled={!action.disabled}>
-      {button}
+      {control}
     </Tooltip>
   );
 }
 
 function More({ text, label, hint, onClick, tabIndex }: RowMore & { tabIndex: number }): ReactElement {
+  const ref = useFocusToRow<HTMLButtonElement>();
   const button = (
     <Button
+      ref={ref}
       variant="quiet"
       tone="neutral"
       size="tiny"

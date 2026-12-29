@@ -211,6 +211,13 @@
     margin-inline-end: 0.5rem;
   }
 
+  /* Also an icon of a different library, which has a size of its own */
+  .nd-row-mark > svg {
+    flex: none;
+    inline-size: 1rem;
+    block-size: 1rem;
+  }
+
   /* A mark as high as the row is in the middle. */
   .nd-row-mark:has(> :is(.nd-avatar, .nd-tile)) {
     grid-row: 1 / span 3;
@@ -429,6 +436,12 @@
     align-items: center;
     gap: 0.125rem;
     padding-inline-end: 0.25rem;
+
+    /* The area of a button for a finger is 44 px wide. The areas must not lie on each other. */
+    @media (pointer: coarse) {
+      gap: 1.25rem;
+      padding-inline: 0.625rem;
+    }
 
     @media (hover: hover) {
       position: absolute;
