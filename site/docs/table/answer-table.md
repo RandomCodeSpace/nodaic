@@ -41,6 +41,9 @@ in both, so nothing moves.
 
 [A table that loads later](../../examples/answer-table/late.tsx)
 
+This example uses an effect, because `Suspense` of React waits 300 ms before it takes the plain table away, and does not
+work in server HTML for this.
+
 Set `boxed` on the `ProseTable`. A table with more than 12 rows then has the same height from the start. On a touch
 screen, a table with 100 rows or more becomes shorter, because it then has pages.
 

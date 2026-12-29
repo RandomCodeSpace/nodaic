@@ -1,11 +1,7 @@
 import { Prose, ProseTable } from '@nodaic/ui';
-import { lazy, Suspense, type ReactElement } from 'react';
+import type { AnswerTable } from '@nodaic/table/answer';
+import { useEffect, useState, type ReactElement } from 'react';
 import { columns, rows } from './files.ts';
-
-const AnswerTable = lazy(async () => {
-  const { AnswerTable: Table } = await import('@nodaic/table/answer');
-  return { default: Table };
-});
 
 function Plain(): ReactElement {
   return (
@@ -31,12 +27,14 @@ function Plain(): ReactElement {
 }
 
 export default function Answer(): ReactElement {
+  const [late, setLate] = useState<{ AnswerTable: typeof AnswerTable }>();
+  useEffect(() => {
+    void import('@nodaic/table/answer').then(setLate);
+  }, []);
   return (
     <Prose>
       <p>The plain table is there at once.</p>
-      <Suspense fallback={<Plain />}>
-        <AnswerTable caption="Files of the project" columns={columns} rows={rows} />
-      </Suspense>
+      {late ? <late.AnswerTable caption="Files of the project" columns={columns} rows={rows} /> : <Plain />}
       <p>This text does not move when the code is there.</p>
     </Prose>
   );
