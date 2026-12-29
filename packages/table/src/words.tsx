@@ -22,6 +22,8 @@ export interface TableWords {
   ascending: string;
   descending: string;
   selectAll: string;
+  /** The rows of the other pages are on the server. */
+  selectPage: string;
   selectRow: (row: string) => string;
   details: string;
   openRow: (row: string) => string;
@@ -58,6 +60,7 @@ export const tableEnglish: TableWords = {
   ascending: 'ascending',
   descending: 'descending',
   selectAll: 'Select all rows',
+  selectPage: 'Select all rows of this page',
   selectRow: (row) => `Select ${row}`,
   details: 'Details',
   openRow: (row) => `Details of ${row}`,

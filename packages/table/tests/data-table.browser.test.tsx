@@ -1,9 +1,9 @@
-import { createRef, useState, cloneElement, type ReactElement } from 'react';
+import { createRef, useMemo, useState, cloneElement, type ReactElement } from 'react';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
-import { DataTable } from '../src/index.ts';
-import { base, columns, many, parts, people } from './examples.tsx';
+import { DataTable, type DataTableProps } from '../src/index.ts';
+import { base, columns, many, parts, people, type Person } from './examples.tsx';
 import { expectNoFaults, setLook } from './setup.ts';
 
 const looks = [
@@ -216,6 +216,232 @@ describe('rows', () => {
   });
 });
 
+/** The columns that the table shows, without the ones for the controls. */
+function shownColumns(): string[] {
+  return [...document.querySelectorAll<HTMLElement>('thead th[aria-labelledby]')]
+    .filter((head) => head.offsetWidth > 0)
+    .map((head) => head.textContent);
+}
+
+/** The text of each cell in the first row that is on more than one line. */
+function brokenCells(): string[] {
+  return [...document.querySelectorAll<HTMLElement>('tbody tr:first-child > :is(th, td)')]
+    .filter((cell) => {
+      const range = document.createRange();
+      range.selectNodeContents(cell);
+      return new Set([...range.getClientRects()].map((box) => Math.round(box.top))).size > 1;
+    })
+    .map((cell) => cell.textContent);
+}
+
+/** The place and the size of the whole table. */
+function place(): string {
+  return JSON.stringify(find('.nd-data-table').getBoundingClientRect());
+}
+
+describe('words without room', () => {
+  const long = [
+    { key: 'name', header: 'Run', cell: (row: Person) => row.name, value: (row: Person) => row.name },
+    { key: 'branch', header: 'Branch', cell: () => 'integration_of_the_new_table' },
+    { key: 'commit', header: 'Commit', cell: () => '8f14e45fceea167a5a36' },
+    { key: 'state', header: 'State', cell: () => 'Passed' },
+  ];
+
+  test.each([1000, 480, 320])('no word breaks at %i px', async (width) => {
+    await page.viewport(width, 700);
+    await render(<DataTable {...base} columns={long} pageSize={10} selectable />);
+    await document.fonts.ready;
+    expect(brokenCells()).toEqual([]);
+    expect(find('table').offsetWidth).toBeLessThanOrEqual(find('.nd-table').clientWidth);
+    expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(width);
+    expect(shownColumns()[0]).toBe('Run');
+    expect(shownColumns().length === long.length).toBe(width === 1000);
+  });
+
+  test('the columns are in the open row, and come back', async () => {
+    await page.viewport(320, 700);
+    const screen = await render(<DataTable {...base} columns={long} pageSize={10} />);
+    await screen.getByRole('button', { name: 'Details of Ada' }).click();
+    await expect
+      .element(screen.getByRole('definition').first())
+      .toHaveTextContent('integration_of_the_new_table');
+    await expectNoFaults();
+    await page.viewport(1000, 700);
+    await expect.element(screen.getByRole('button', { name: 'Details of Ada' })).not.toBeInTheDocument();
+    await expect.element(screen.getByRole('definition')).not.toBeInTheDocument();
+    expect(shownColumns()).toEqual(['Run', 'Branch', 'Commit', 'State']);
+  });
+
+  test('the columns with `from` go first', async () => {
+    await page.viewport(560, 700);
+    const columnsWithFrom = long.map((column) =>
+      Object.assign({}, column, column.key === 'state' && { from: 's' as const }),
+    );
+    await render(<DataTable {...base} columns={columnsWithFrom} pageSize={10} />);
+    expect(shownColumns()).toContain('Branch');
+  });
+
+  test('a longer word in new rows folds a column, and shorter ones move nothing', async () => {
+    await page.viewport(480, 700);
+    const rows = people.slice(0, 2);
+    const screen = await render(<DataTable {...base} rows={rows} pageSize={10} />);
+    const before = widths();
+    await screen.rerender(<DataTable {...base} rows={people.slice(2)} pageSize={10} />);
+    expect(widths()).toEqual(before);
+    const longer = rows.map((row) =>
+      Object.assign({}, row, { city: 'Llanfairpwllgwyngyllgogerychwyrndrobwll' }),
+    );
+    await screen.rerender(<DataTable {...base} rows={longer} pageSize={10} />);
+    expect(brokenCells()).toEqual([]);
+    expect(shownColumns()).toEqual(['Name', 'City']);
+  });
+
+  test('a word breaks if its column is alone and has no room', async () => {
+    await page.viewport(320, 700);
+    const rows = [{ id: 'x', name: 'x'.repeat(80), city: null, age: 1, born: '2000-01-01', active: true }];
+    await render(<DataTable {...base} rows={rows} columns={long} pageSize={10} />);
+    expect(shownColumns()).toEqual(['Run']);
+    expect(find('table').offsetWidth).toBeLessThanOrEqual(find('.nd-table').clientWidth);
+    expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(320);
+  });
+});
+
+/** A page of `size` people from a server with 95. It shows the answer as it is. */
+function Served(props: Partial<DataTableProps<Person>>): ReactElement {
+  const [at, setAt] = useState(1);
+  const rows = useMemo(() => many(95).slice((at - 1) * 10, at * 10), [at]);
+  return (
+    <DataTable
+      {...base}
+      caption="Server"
+      rows={rows}
+      total={95}
+      pageSize={10}
+      page={at}
+      searchable
+      selectable
+      {...props}
+      onPageChange={(next) => {
+        setAt(next);
+        props.onPageChange?.(next);
+      }}
+    />
+  );
+}
+
+describe('rows from a server', () => {
+  test('shows the rows as they are, and reports each change', async () => {
+    const report = vi.fn<(name: string, value: unknown) => void>();
+    const screen = await render(
+      <Served
+        search=""
+        sort={[{ key: 'name', direction: 'descending' }]}
+        filters={[{ key: 'city', value: ['Oslo'] }]}
+        onSearchChange={(value) => report('search', value)}
+        onSortChange={(value) => report('sort', value)}
+        onPageChange={(value) => report('page', value)}
+      />,
+    );
+    const first = names();
+    expect(first).toHaveLength(10);
+    expect(first[0]).toBe('Person 0');
+    await sees('output', '95 rows');
+    expect(find('table').getAttribute('aria-rowcount')).toBe('96');
+    await screen.getByRole('button', { name: 'Next page' }).click();
+    expect(report).toHaveBeenLastCalledWith('page', 2);
+    expect(names()[0]).toBe('Person 10');
+    expect(find('tbody tr').getAttribute('aria-rowindex')).toBe('12');
+    report.mockClear();
+    await screen.getByRole('button', { name: 'Name', exact: true }).click();
+    // The sort was descending, so the next one is no sort. It also goes back to the first page.
+    expect(report.mock.calls).toEqual([
+      ['sort', []],
+      ['page', 1],
+    ]);
+    report.mockClear();
+    await screen.getByRole('searchbox').fill('x');
+    expect(report.mock.calls).toEqual([['search', 'x']]);
+    await expect.element(screen.getByRole('searchbox')).toHaveValue('');
+    expect(names()[0]).toBe('Person 0');
+  });
+
+  test('the selection keeps its keys over the pages, and "all" is only this page', async () => {
+    const change = vi.fn<(keys: readonly string[]) => void>();
+    const screen = await render(<Served onSelectedChange={change} />);
+    const all = screen.getByRole('checkbox', { name: 'Select all rows of this page' });
+    await all.click();
+    await sees('output', '10 selected');
+    await screen.getByRole('button', { name: 'Next page' }).click();
+    await expect.element(all).not.toBeChecked();
+    await screen.getByRole('checkbox', { name: 'Select Person 12' }).click();
+    await expect.element(all).toBePartiallyChecked();
+    await sees('output', '11 selected');
+    expect(change.mock.lastCall?.[0]).toEqual([...many(10).map((row) => row.id), '12']);
+    await screen.getByRole('button', { name: 'Previous page' }).click();
+    await expect.element(all).toBeChecked();
+    await all.click();
+    expect(change).toHaveBeenLastCalledWith(['12']);
+  });
+
+  test('the choices come from the application, without a count', async () => {
+    const change = vi.fn<(filters: unknown) => void>();
+    const options = [
+      { value: 'Rome', label: 'Roma' },
+      { value: null, label: 'Unknown' },
+    ];
+    const served = columns.map((column) => Object.assign({}, column, column.key === 'city' && { options }));
+    const screen = await render(<Served columns={served} onFiltersChange={change} />);
+    await screen.getByRole('button', { name: 'Filters' }).click();
+    await expect.element(screen.getByRole('checkbox', { name: 'London' })).not.toBeInTheDocument();
+    await screen.getByRole('checkbox', { name: 'Roma', exact: true }).click();
+    expect(change).toHaveBeenLastCalledWith([{ key: 'city', value: ['Rome'] }]);
+    expect(names()).toHaveLength(10);
+  });
+
+  test('a choice filter without options is not there', async () => {
+    const screen = await render(<Served />);
+    await screen.getByRole('button', { name: 'Filters' }).click();
+    await expect.element(screen.getByRole('group', { name: 'Age' })).toBeVisible();
+    await expect.element(screen.getByRole('group', { name: 'City' })).not.toBeInTheDocument();
+  });
+
+  test('the export needs a function of the application', async () => {
+    const save = vi.fn<(keys: readonly { key: string }[]) => void>();
+    const screen = await render(<Served exportName="people.csv" />);
+    const button = screen.getByRole('button', { name: 'Export CSV' });
+    await expect.element(button).not.toBeInTheDocument();
+    await screen.rerender(<Served onExport={save} />);
+    await button.click();
+    expect(save.mock.lastCall?.[0].map(({ key }) => key)).toEqual(['name', 'city', 'age', 'born']);
+  });
+
+  test('the old rows stay while the new ones load, and nothing moves', async () => {
+    const screen = await render(<Served />);
+    const before = [place(), widths(), names()];
+    await screen.rerender(<Served loading />);
+    await expect.element(screen.getByRole('table')).toHaveAttribute('aria-busy', 'true');
+    expect([place(), widths(), names()]).toEqual(before);
+  });
+
+  test('goes to the new last page if its page went away', async () => {
+    const change = vi.fn<(page: number) => void>();
+    const last = { ...base, caption: 'Server', rows: people, pageSize: 10, page: 9, onPageChange: change };
+    const screen = await render(<DataTable {...last} total={0} loading />);
+    await screen.rerender(<DataTable {...last} total={85} />);
+    expect(change).not.toHaveBeenCalled();
+    await screen.rerender(<DataTable {...last} total={42} />);
+    await expect.poll(() => change.mock.lastCall).toEqual([5]);
+  });
+
+  test('says the reason if there are no rows', async () => {
+    const none = { ...base, rows: [], total: 0, pageSize: 10, searchable: true };
+    const screen = await render(<DataTable {...none} />);
+    await expect.element(screen.getByText('Nothing to show.')).toBeVisible();
+    await screen.rerender(<DataTable {...none} search="x" />);
+    await expect.element(screen.getByText('No row matches.')).toBeVisible();
+  });
+});
+
 describe('columns', () => {
   test('the user hides a column, and the last column cannot go', async () => {
     const screen = await render(<DataTable {...base} />);
@@ -304,7 +530,7 @@ describe('a long list', () => {
 describe('pages', () => {
   test('the user goes through the pages, and a filter goes back to the first', async () => {
     const screen = await render(
-      <DataTable {...base} rows={many(95)} pageSize={10} pageSizes={[10, 50]} searchable />,
+      <DataTable {...base} rows={many(95)} defaultPageSize={10} pageSizes={[10, 50]} searchable />,
     );
     await screen.getByRole('button', { name: 'Next page' }).click();
     await expect.element(screen.getByText('11–20 of 95')).toBeVisible();

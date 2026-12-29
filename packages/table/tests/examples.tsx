@@ -78,7 +78,19 @@ export const parts: Record<string, ReactElement<RefAttributes<HTMLTableElement>>
       exportName="people.csv"
     />
   ),
-  pages: <DataTable {...base} showCaption pageSize={2} pageSizes={[2, 10]} />,
+  pages: <DataTable {...base} showCaption defaultPageSize={2} pageSizes={[2, 10]} />,
+  'one page of a server': (
+    <DataTable
+      {...base}
+      total={95}
+      page={2}
+      pageSize={4}
+      searchable
+      selectable
+      onExport={() => undefined}
+      loading
+    />
+  ),
   loading: <DataTable {...base} rows={[]} loading />,
   'loading again': <DataTable {...base} loading />,
   empty: <DataTable {...base} rows={[]} empty="No people yet." />,

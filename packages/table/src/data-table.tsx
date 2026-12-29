@@ -4,6 +4,7 @@ import { Button, Checkbox, Note, Progress, SearchInput, type TableProps } from '
 import { cx, useStarted, withRef } from '@nodaic/ui/internal';
 import {
   useDeferredValue,
+  useEffect,
   useId,
   useImperativeHandle,
   useMemo,
@@ -30,13 +31,24 @@ import { useWidths } from './use-widths.ts';
 /** How many rows of a long list are in the HTML of the server. */
 const firstRows = 30;
 const nothing: readonly never[] = [];
+const noneOpen: ReadonlySet<string> = new Set();
 
 export interface DataTableProps<Row> extends Omit<TableProps<Row>, 'columns'> {
   /** The first column names the row. Keep the same array between renders, and the same `rows` too. */
   columns: readonly DataColumn<Row>[];
 
+  /**
+   * The number of rows on the server that pass the search and the filters. Set it if `rows` is only one
+   * page from a server. The table then shows the rows as they are, and only reports each change of the
+   * search, the filters, the sort and the page.
+   */
+  total?: number;
+
   /** Shows a search for all columns that have a `value`. */
   searchable?: boolean;
+  search?: string;
+  defaultSearch?: string;
+  onSearchChange?: (search: string) => void;
   filters?: readonly ColumnFilter[];
   defaultFilters?: readonly ColumnFilter[];
   onFiltersChange?: (filters: readonly ColumnFilter[]) => void;
@@ -61,18 +73,30 @@ export interface DataTableProps<Row> extends Omit<TableProps<Row>, 'columns'> {
   /** What the user can do with a row. Use at most two actions with an icon. */
   actions?: (row: Row) => readonly RowAction[];
 
-  /** Shows pages with this number of rows. Without it, the table is one long list that scrolls. */
+  /** Shows pages. Without a page size, the table is one long list that scrolls. */
   pageSize?: number;
+  defaultPageSize?: number;
+  onPageSizeChange?: (size: number) => void;
   /** The sizes that the user can select. */
   pageSizes?: readonly number[];
+  /** Page numbers start at one. A new search, filter or sort goes back to the first page. */
+  page?: number;
+  defaultPage?: number;
+  onPageChange?: (page: number) => void;
 
+  /** Shows that rows load. Keep the old `rows` until the new ones are there, so that nothing jumps. */
   loading?: boolean;
   /** What went wrong when the rows were loaded. */
   error?: ReactNode;
   onRetry?: () => void;
 
-  /** The name of the CSV file. It shows the export button. The file has all rows that pass the filters. */
+  /**
+   * The name of the CSV file. It shows the export button. The file has all rows that pass the filters. With
+   * `total`, the table does not have all rows, so use `onExport`.
+   */
   exportName?: string;
+  /** Shows the export button, and makes the file itself. It gets the columns that the user sees. */
+  onExport?: (columns: readonly DataColumn<Row>[]) => void;
   /** More controls above the table. */
   tools?: ReactNode;
   /** For the numbers and the order of the texts. */
@@ -89,7 +113,11 @@ export const DataTable = withRef(function DataTable<Row>(
     rowKey,
     current,
     empty,
+    total,
     searchable = false,
+    search: givenSearch,
+    defaultSearch = '',
+    onSearchChange,
     filters: givenFilters,
     defaultFilters = nothing,
     onFiltersChange,
@@ -105,11 +133,17 @@ export const DataTable = withRef(function DataTable<Row>(
     detail,
     actions,
     pageSize,
+    defaultPageSize,
+    onPageSizeChange,
     pageSizes,
+    page: givenPage,
+    defaultPage = 1,
+    onPageChange,
     loading = false,
     error,
     onRetry,
     exportName,
+    onExport,
     tools,
     locale = 'en',
     className,
@@ -125,7 +159,7 @@ export const DataTable = withRef(function DataTable<Row>(
   const text = useTableWords();
   const number = useMemo(() => new Intl.NumberFormat(locale), [locale]);
 
-  const [search, setSearch] = useState('');
+  const [search, setSearch] = useValue(givenSearch, defaultSearch, onSearchChange);
   const [filters, setFilters] = useValue(givenFilters, defaultFilters, onFiltersChange);
   const [sort, setSort] = useValue(givenSort, defaultSort, onSortChange);
   const [selected, setSelected] = useValue(givenSelected, defaultSelected, onSelectedChange);
@@ -133,21 +167,36 @@ export const DataTable = withRef(function DataTable<Row>(
     columns.filter((column) => column.hidden).map((column) => column.key),
   );
   const [open, setOpen] = useState<ReadonlySet<string>>(() => new Set());
-  const [page, setPage] = useState(0);
-  const [size, setSize] = useState(pageSize ?? 0);
+  const [page, setPage] = useValue(givenPage, defaultPage, onPageChange);
+  const [size, setSize] = useValue(pageSize, defaultPageSize ?? 25, onPageSizeChange);
   const [menu, setMenu] = useState<OpenMenu | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
 
+  const server = total !== undefined;
   // The field stays fast while the table with many rows follows.
-  const found = useRows({ columns, rows, rowKey, locale, search: useDeferredValue(search), filters, sort });
-  const paged = pageSize !== undefined;
-  const pageCount = paged ? Math.max(1, Math.ceil(found.length / size)) : 1;
-  const pageNow = Math.min(page, pageCount - 1);
-  const start = paged ? pageNow * size : 0;
+  const needle = useDeferredValue(search);
+  const found = useRows({
+    columns,
+    rows,
+    rowKey,
+    locale,
+    // The server did this work.
+    ...(server ? { search: '', filters: nothing, sort: nothing } : { search: needle, filters, sort }),
+  });
+  const count = total ?? found.length;
+  const paged = server || pageSize !== undefined || defaultPageSize !== undefined;
+  const pageCount = paged ? Math.max(1, Math.ceil(count / size)) : 1;
+  const pageNow = Math.max(1, Math.min(page, pageCount));
+  const start = paged ? (pageNow - 1) * size : 0;
   const pageRows = useMemo(
-    () => (paged ? found.slice(start, start + size) : found),
-    [paged, found, start, size],
+    () => (paged && !server ? found.slice(start, start + size) : found),
+    [paged, server, found, start, size],
   );
+  // The last page can go away, for example when the user deletes its rows. Then ask for the new last page.
+  const lost = server && !loading && count > 0 && page > pageCount;
+  useEffect(() => {
+    if (lost) setPage(pageCount);
+  }, [lost, pageCount, setPage]);
 
   const shown = useMemo(
     () => columns.filter((column, index) => index === 0 || !hidden.includes(column.key)),
@@ -159,18 +208,20 @@ export const DataTable = withRef(function DataTable<Row>(
     [found, selectedKeys],
   );
 
-  const { visible, resize } = useWidths(
+  const { visible, folded, resize } = useWidths(
     table,
     `${shown.map((column) => column.key).join(' ')} ${String(rows.length > 0)} ${String(selectable)}`,
+    pageRows,
   );
   // Without details, the row opens only when a column has no room.
   const firstFold = (['l', 'm', 's'] as const).find((from) => shown.some((column) => column.from === from));
-  const fold = detail ? undefined : firstFold;
-  const openable = detail !== undefined || firstFold !== undefined;
+  const fold = detail || folded.size > 0 ? undefined : firstFold;
+  const openable = detail !== undefined || firstFold !== undefined || folded.size > 0;
+  const openRows = openable ? open : noneOpen;
   const span = shown.length + Number(selectable) + Number(openable) + Number(actions !== undefined);
 
   const restart = (): void => {
-    setPage(0);
+    if (page !== 1) setPage(1);
     scroller.current?.scrollTo({ top: 0 });
   };
   const onSelect = useEvent((key: string, on: boolean) => {
@@ -187,8 +238,20 @@ export const DataTable = withRef(function DataTable<Row>(
   });
   // The same object for all rows, so that a scroll renders only the new rows.
   const parts = useMemo<RowParts<Row>>(
-    () => ({ columns: shown, selectable, openable, detail, fold, actions, text, onSelect, onOpen, onMenu }),
-    [shown, selectable, openable, detail, fold, actions, text, onSelect, onOpen, onMenu],
+    () => ({
+      columns: shown,
+      selectable,
+      openable,
+      detail,
+      folded,
+      fold,
+      actions,
+      text,
+      onSelect,
+      onOpen,
+      onMenu,
+    }),
+    [shown, selectable, openable, detail, folded, fold, actions, text, onSelect, onOpen, onMenu],
   );
 
   const renderRow = (row: ModelRow<Row>, index: number, place?: Place): ReactElement => (
@@ -202,7 +265,7 @@ export const DataTable = withRef(function DataTable<Row>(
       number={start + index + 2}
       current={row.id === current}
       selected={selectedKeys.has(row.id)}
-      open={open.has(row.id)}
+      open={openRows.has(row.id)}
     />
   );
   const renderDetail = (row: ModelRow<Row>, place?: Place): ReactElement => (
@@ -218,8 +281,12 @@ export const DataTable = withRef(function DataTable<Row>(
 
   const failed = Boolean(error) && rows.length === 0;
   const noRows = pageRows.length === 0;
-  const total = number.format(rows.length);
-  const filterColumns = columns.filter((column) => column.filter && column.value);
+  const all = number.format(total ?? rows.length);
+  const selectText = server ? text.selectPage : text.selectAll;
+  // The table can find the choices only if it has all rows.
+  const filterColumns = columns.filter(
+    ({ filter, value, options }) => filter && (server ? filter !== 'choice' || options : value),
+  );
   const narrowed = search.trim() !== '' || filters.length > 0;
   const sortText = sort
     .map(({ key, direction }) => {
@@ -250,6 +317,7 @@ export const DataTable = withRef(function DataTable<Row>(
           <Filters
             columns={filterColumns}
             rows={rows}
+            countable={!server}
             filters={filters}
             onChange={(next) => {
               setFilters(next);
@@ -262,17 +330,20 @@ export const DataTable = withRef(function DataTable<Row>(
         {hideable && columns.length > 1 ? (
           <ColumnMenu columns={columns} hidden={hidden} onChange={setHidden} text={text} />
         ) : null}
-        {exportName === undefined ? null : (
+        {onExport || (exportName !== undefined && !server) ? (
           <Button
-            disabled={found.length === 0}
+            disabled={count === 0}
             onClick={() => {
-              const data = found.map((row) => row.original);
-              saveCsv(toCsv(shown, data), exportName);
+              if (onExport) onExport(shown);
+              else {
+                const data = found.map((row) => row.original);
+                saveCsv(toCsv(shown, data), exportName ?? '');
+              }
             }}
           >
             {text.exportRows}
           </Button>
-        )}
+        ) : null}
         {tools}
       </div>
       {error ? (
@@ -295,18 +366,20 @@ export const DataTable = withRef(function DataTable<Row>(
             aria-labelledby={`${id}caption`}
             {...rest}
             ref={table}
+            data-details={detail ? true : undefined}
             aria-busy={loading || undefined}
-            aria-rowcount={found.length + 1}
+            aria-rowcount={count + 1}
           >
             <colgroup>
               {selectable ? <col className="nd-data-control" /> : null}
-              {openable ? <col className="nd-data-control" data-fold={fold} /> : null}
+              {openable ? <col className="nd-data-control" data-opens data-fold={fold} /> : null}
               {shown.map((column) => (
                 <col
                   key={column.key}
                   data-key={column.key}
                   data-width={column.width}
                   data-from={column.from}
+                  data-folded={folded.has(column.key) || undefined}
                 />
               ))}
               {actions ? <col /> : null}
@@ -316,7 +389,8 @@ export const DataTable = withRef(function DataTable<Row>(
                 {selectable ? (
                   <th scope="col" className="nd-data-control">
                     <Checkbox
-                      aria-label={text.selectAll}
+                      aria-label={selectText}
+                      title={selectText}
                       disabled={found.length === 0}
                       checked={foundSelected > 0 && foundSelected === found.length}
                       mixed={foundSelected > 0 && foundSelected < found.length}
@@ -340,6 +414,10 @@ export const DataTable = withRef(function DataTable<Row>(
                     key={column.key}
                     column={column}
                     sort={sort}
+                    sortable={
+                      column.value || server ? (column.sortable ?? column.value !== undefined) : false
+                    }
+                    folded={folded.has(column.key)}
                     onSort={(next) => {
                       setSort(next);
                       restart();
@@ -360,7 +438,7 @@ export const DataTable = withRef(function DataTable<Row>(
               {started && !paged ? (
                 <LongBody
                   rows={found}
-                  open={open}
+                  open={openRows}
                   scroller={scroller}
                   renderRow={renderRow}
                   renderDetail={renderDetail}
@@ -369,14 +447,16 @@ export const DataTable = withRef(function DataTable<Row>(
                 pageRows
                   .slice(0, paged ? undefined : firstRows)
                   .flatMap((row, index) =>
-                    open.has(row.id) ? [renderRow(row, index), renderDetail(row)] : [renderRow(row, index)],
+                    openRows.has(row.id)
+                      ? [renderRow(row, index), renderDetail(row)]
+                      : [renderRow(row, index)],
                   )
               )}
               {noRows && loading ? <Bones columns={Math.min(span, visible)} /> : null}
               {noRows && !loading ? (
                 <tr>
                   <td colSpan={Math.min(span, visible)} className="nd-table-empty">
-                    {rows.length > 0 ? text.noMatch : (empty ?? text.empty)}
+                    {(server ? narrowed : rows.length > 0) ? text.noMatch : (empty ?? text.empty)}
                   </td>
                 </tr>
               ) : null}
@@ -386,7 +466,7 @@ export const DataTable = withRef(function DataTable<Row>(
       </div>
       <div className="nd-data-foot" hidden={failed}>
         <output>
-          {loading && rows.length === 0 ? text.loading : text.rows(number.format(found.length), total)}
+          {loading && rows.length === 0 ? text.loading : text.rows(number.format(count), all)}
           {selected.length > 0 ? (
             <span className="nd-data-selected">
               <span className="nd-hidden">. </span>
@@ -427,14 +507,14 @@ export const DataTable = withRef(function DataTable<Row>(
             size={size}
             sizes={pageSizes}
             range={text.range(
-              number.format(Math.min(start + 1, found.length)),
-              number.format(Math.min(start + size, found.length)),
-              number.format(found.length),
+              number.format(Math.min(start + 1, count)),
+              number.format(Math.min(start + size, count)),
+              number.format(count),
             )}
             onPage={setPage}
             onSize={(next) => {
               setSize(next);
-              setPage(Math.floor(start / next));
+              setPage(Math.floor(start / next) + 1);
             }}
             text={text}
             format={number}

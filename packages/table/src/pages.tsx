@@ -3,6 +3,7 @@ import { useId, type ReactElement } from 'react';
 import type { TableWords } from './words.tsx';
 
 interface PagesProps {
+  /** Page numbers start at one. */
   page: number;
   pageCount: number;
   size: number;
@@ -39,7 +40,7 @@ export function Pages(props: PagesProps): ReactElement {
       <span className="nd-data-range-text">{range}</span>
       <IconButton
         label={text.previousPage}
-        disabled={page === 0}
+        disabled={page === 1}
         className="nd-data-back"
         onClick={() => {
           onPage(page - 1);
@@ -49,7 +50,7 @@ export function Pages(props: PagesProps): ReactElement {
       </IconButton>
       <IconButton
         label={text.nextPage}
-        disabled={page >= pageCount - 1}
+        disabled={page >= pageCount}
         className="nd-data-next"
         onClick={() => {
           onPage(page + 1);
