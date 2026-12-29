@@ -1,0 +1,162 @@
+/* A weak layer: a component in the text keeps its own style. */
+@layer nodaic.text {
+  .nd-prose {
+    min-inline-size: 0;
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+  }
+
+  /* `:where` keeps these rules weak, so a component in the text keeps its own style. */
+  :where(.nd-prose) {
+    & :is(p, ul, ol, dl, blockquote, pre, table, figure, hr) {
+      margin-block: 0.875em;
+      margin-inline: 0;
+    }
+
+    & :is(h1, h2, h3, h4, h5, h6) {
+      margin-block: 1.5em 0.5em;
+      font-weight: var(--nd-weight-title);
+      line-height: 1.25;
+      text-wrap: balance;
+    }
+
+    & h1 {
+      font-size: 1.7em;
+    }
+
+    & h2 {
+      font-size: 1.4em;
+    }
+
+    & h3 {
+      font-size: 1.2em;
+    }
+
+    & :is(h4, h5, h6) {
+      font-size: 1em;
+    }
+
+    & > :where(:first-child) {
+      margin-block-start: 0;
+    }
+
+    & > :where(:last-child) {
+      margin-block-end: 0;
+    }
+
+    & :is(ul, ol) {
+      padding-inline-start: 1.5em;
+    }
+
+    & li {
+      margin-block: 0.25em;
+    }
+
+    & li > :is(ul, ol) {
+      margin-block: 0.25em;
+    }
+
+    & dt {
+      font-weight: var(--nd-weight-strong);
+    }
+
+    & dd {
+      margin-inline-start: 1.5em;
+    }
+
+    & strong {
+      font-weight: var(--nd-weight-strong);
+    }
+
+    & a {
+      color: var(--nd-link);
+      text-underline-offset: 0.2em;
+    }
+
+    & a:focus-visible {
+      outline: 2px solid var(--nd-focus);
+      outline-offset: 1px;
+    }
+
+    & blockquote {
+      padding-inline-start: 0.875em;
+      border-inline-start: 0.1875rem solid var(--nd-line-strong);
+      color: var(--nd-dim);
+    }
+
+    /* Not `svg`: the parts that draw with one, for example `Progress`, set its size. */
+    & :is(img, video) {
+      max-inline-size: 100%;
+      block-size: auto;
+    }
+
+    & img {
+      border-radius: var(--nd-radius-m);
+    }
+
+    & figcaption {
+      color: var(--nd-dim);
+      font-size: var(--nd-text-s);
+    }
+
+    & hr {
+      border: 0;
+      border-block-start: var(--nd-rule) solid var(--nd-line);
+    }
+
+    & :is(code, kbd, samp) {
+      font-family: var(--nd-font-mono);
+      font-size: 0.875em;
+    }
+
+    & code {
+      padding: 0.125em 0.3125em;
+      border-radius: var(--nd-radius-xs);
+      background: var(--nd-fill);
+    }
+
+    /* Long lines wrap. A box that scrolls would need a place in the tab order. Code is never right to left. */
+    & pre {
+      direction: ltr;
+      padding: 0.75rem 0.875rem;
+      border: 1px solid transparent;
+      border-radius: var(--nd-radius-l);
+      background: var(--nd-fill);
+      white-space: pre-wrap;
+    }
+
+    & pre code {
+      padding: 0;
+      background: none;
+    }
+
+    & table {
+      inline-size: 100%;
+      border-collapse: collapse;
+      font-variant-numeric: tabular-nums;
+    }
+
+    & :is(th, td) {
+      padding: 0.375em 0.625em;
+      border-block-end: 1px solid var(--nd-line);
+      text-align: start;
+      vertical-align: top;
+    }
+
+    & th {
+      font-weight: var(--nd-weight-strong);
+    }
+
+    & thead th {
+      border-block-end: var(--nd-rule) solid var(--nd-line-strong);
+    }
+
+    & :where(th:first-child, td:first-child) {
+      padding-inline-start: 0;
+    }
+
+    & :where(th:last-child, td:last-child) {
+      padding-inline-end: 0;
+    }
+  }
+}

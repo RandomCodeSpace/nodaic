@@ -18,6 +18,7 @@ const text: readonly (readonly [string, readonly string[]])[] = [
   ['on-selected', ['selected']],
   ['on-selected-dim', ['selected']],
   ['on-thumb', ['thumb']],
+  ['on-mark', ['mark']],
   ['rail-title', ['rail', 'panel']],
   ...tones.flatMap((tone) => [
     [`${tone}-text`, [...pages, `${tone}-wash`]] as const,

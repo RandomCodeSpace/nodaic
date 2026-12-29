@@ -52,6 +52,8 @@
     --nd-box: light-dark(#dcd8ce, #3b3831);
     --nd-highlight: light-dark(#ebe8e1, #3b3830);
     --nd-row-selected: light-dark(#eef2f7, #2b333d);
+    --nd-mark: light-dark(#f7e3a1, #5c4a12);
+    --nd-on-mark: light-dark(#17212b, #fdf6e0);
 
     /* Tones: the mark, the text, a quiet wash and the tag */
     --nd-neutral: light-dark(#85827a, #8f897c);
@@ -134,5 +136,10 @@
     --nd-stop-color: light-dark(#a19d92, #767063);
     --nd-stop-current: var(--nd-accent);
     --nd-stop-fill: var(--nd-accent);
+
+    /* The line of a separator and the ring of a progress circle */
+    --nd-rule: 1px;
+    --nd-circle-line: 3;
+    --nd-circle-cap: round;
   }
 }

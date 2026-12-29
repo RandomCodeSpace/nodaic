@@ -1,0 +1,28 @@
+@layer nodaic.parts {
+  .nd-link {
+    border-radius: var(--nd-radius-xs);
+    color: var(--nd-link);
+    text-decoration: underline;
+    text-decoration-thickness: from-font;
+    text-underline-offset: 0.2em;
+
+    &:focus-visible {
+      outline: 2px solid var(--nd-focus);
+      outline-offset: 1px;
+    }
+
+    @media (hover: hover) {
+      &:hover {
+        text-decoration-thickness: 2px;
+      }
+    }
+
+    & > .nd-icon {
+      display: inline;
+      inline-size: 0.875em;
+      block-size: 0.875em;
+      margin-inline-start: 0.2em;
+      vertical-align: -0.05em;
+    }
+  }
+}

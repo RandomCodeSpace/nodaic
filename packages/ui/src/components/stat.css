@@ -1,0 +1,44 @@
+@layer nodaic.parts {
+  .nd-stat {
+    display: grid;
+    gap: 0.125rem;
+    min-inline-size: 0;
+    margin: 0;
+
+    & > dt {
+      color: var(--nd-dim);
+      font-size: var(--nd-text-s);
+    }
+
+    & > dd {
+      margin: 0;
+      overflow-wrap: anywhere;
+    }
+  }
+
+  .nd-stat-value {
+    padding-block-start: var(--nd-nudge);
+    font-size: 1.875rem;
+    font-variant-numeric: tabular-nums;
+    font-weight: var(--nd-weight-title);
+    line-height: 1.15;
+  }
+
+  .nd-stat-change {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    color: var(--nd-tone-text);
+    font-size: var(--nd-text-s);
+    font-weight: var(--nd-weight-medium);
+
+    & > .nd-icon {
+      inline-size: 0.875rem;
+      block-size: 0.875rem;
+    }
+
+    & > span:last-child {
+      padding-block-start: var(--nd-nudge);
+    }
+  }
+}

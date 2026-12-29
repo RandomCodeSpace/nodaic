@@ -1,0 +1,53 @@
+@layer nodaic.parts {
+  .nd-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .nd-list-item {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 0.75rem;
+    min-block-size: var(--nd-row);
+    padding-block: 0.625rem;
+
+    & + & {
+      border-block-start: var(--nd-rule) solid var(--nd-line);
+    }
+  }
+
+  .nd-list-mark {
+    display: flex;
+    flex: none;
+    justify-content: center;
+    min-inline-size: 1rem;
+  }
+
+  .nd-list-body {
+    flex: 1 1 10rem;
+    min-inline-size: 0;
+    padding-block-start: var(--nd-nudge);
+    overflow-wrap: anywhere;
+  }
+
+  .nd-list-title {
+    font-weight: var(--nd-weight-medium);
+  }
+
+  .nd-list-text {
+    color: var(--nd-dim);
+    font-size: var(--nd-text-s);
+  }
+
+  .nd-list-actions {
+    display: flex;
+    flex: none;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.375rem;
+    max-inline-size: 100%;
+    margin-inline-start: auto;
+  }
+}

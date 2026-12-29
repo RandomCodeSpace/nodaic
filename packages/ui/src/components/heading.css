@@ -1,0 +1,29 @@
+@layer nodaic.parts {
+  .nd-heading {
+    min-inline-size: 0;
+    margin: 0;
+    padding-block-start: var(--nd-nudge);
+    font-size: var(--nd-text-m);
+    font-weight: var(--nd-weight-title);
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+    text-wrap: balance;
+
+    &[data-size='m'] {
+      font-size: var(--nd-text-l);
+    }
+
+    &[data-size='l'] {
+      font-size: var(--nd-text-xl);
+    }
+
+    &[data-size='xl'] {
+      font-size: 1.5rem;
+    }
+
+    &[data-size='2xl'] {
+      font-size: 1.875rem;
+      line-height: 1.15;
+    }
+  }
+}

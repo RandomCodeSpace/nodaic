@@ -1,0 +1,22 @@
+import type { ComponentProps, ForwardedRef, ReactElement } from 'react';
+import { cx } from './cx.ts';
+import { withRef } from './with-ref.ts';
+
+export interface HeadingProps extends ComponentProps<'h2'> {
+  /** The place in the outline of the page: `h1` to `h6`. */
+  level?: 1 | 2 | 3 | 4 | 5 | 6;
+  /** The size on the screen. Without it, the level gives the size. */
+  size?: 's' | 'm' | 'l' | 'xl' | '2xl';
+}
+
+const sizes = { 1: 'xl', 2: 'l', 3: 'm', 4: 's', 5: 's', 6: 's' } as const;
+
+export const Heading = withRef(function Heading(
+  { level = 2, size, className, ...rest }: HeadingProps,
+  ref: ForwardedRef<HTMLHeadingElement>,
+): ReactElement {
+  const Level = `h${level}` as const;
+  return (
+    <Level {...rest} ref={ref} className={cx('nd-heading', className)} data-size={size ?? sizes[level]} />
+  );
+});

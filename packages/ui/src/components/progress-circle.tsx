@@ -1,0 +1,67 @@
+import type { ComponentProps, ForwardedRef, ReactElement } from 'react';
+import { cx } from './cx.ts';
+import type { Tone } from './tone.ts';
+import { withRef } from './with-ref.ts';
+
+export interface ProgressCircleProps extends Omit<ComponentProps<'div'>, 'role'> {
+  /** What makes progress, for a screen reader. */
+  label: string;
+  /** Leave it out while the end is not known. */
+  value?: number;
+  max?: number;
+  tone?: Tone;
+  /** The value in words, for example "18 of 24 parts". */
+  valueText?: string;
+  size?: 's' | 'm' | 'l';
+}
+
+/** How much of a task is done, as a ring. Its children are a short text in the middle. */
+export const ProgressCircle = withRef(function ProgressCircle(
+  {
+    label,
+    value,
+    max = 100,
+    tone = 'info',
+    valueText,
+    size = 'm',
+    className,
+    children,
+    ...rest
+  }: ProgressCircleProps,
+  ref: ForwardedRef<HTMLDivElement>,
+): ReactElement {
+  const now = value === undefined ? undefined : Math.min(max, Math.max(0, value));
+  const part = now === undefined ? 25 : max > 0 ? (now / max) * 100 : 0;
+  return (
+    <div
+      {...rest}
+      ref={ref}
+      // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a `progress` element cannot be a ring
+      role="progressbar"
+      aria-label={label}
+      aria-valuemin={now === undefined ? undefined : 0}
+      aria-valuemax={now === undefined ? undefined : max}
+      aria-valuenow={now}
+      aria-valuetext={valueText}
+      className={cx('nd-progress-circle', className)}
+      data-tone={tone}
+      data-size={size}
+      data-endless={now === undefined || undefined}
+    >
+      {/* This radius gives a circle of 100 units, so the part is also the length of the line. */}
+      <svg aria-hidden="true" focusable="false" viewBox="0 0 38 38">
+        <circle cx="19" cy="19" r="15.9155" />
+        {part > 0 ? (
+          <circle
+            cx="19"
+            cy="19"
+            r="15.9155"
+            strokeDasharray={`${String(part)} 100`}
+            transform="rotate(-90 19 19)"
+          />
+        ) : null}
+      </svg>
+      {children === undefined ? null : <span className="nd-progress-circle-text">{children}</span>}
+    </div>
+  );
+});
