@@ -31,6 +31,8 @@ const text: readonly (readonly [string, readonly string[]])[] = [
 const marks: readonly (readonly [string, readonly string[]])[] = [
   ['focus', pages],
   ['stop-current', pages],
+  ['graph-line', ['canvas', 'raised']],
+  ['graph-done', ['canvas', 'raised']],
   ['accent', pages],
   ['line-strong', pages],
   ['switch-off', pages],
@@ -46,7 +48,7 @@ describe.each(looks)('%s', (name) => {
   const look = readLook(name);
 
   test('has the same tokens as the other look', () => {
-    const optional = new Set(['dot-fill']);
+    const optional = new Set(['dot-fill', 'graph-mark-fill']);
     const names = (tokens: Map<string, string>): string[] =>
       [...tokens.keys()].filter((token) => !optional.has(token)).toSorted();
     expect(names(look)).toEqual(names(readLook(name === 'paper' ? 'transit' : 'paper')));
@@ -96,6 +98,12 @@ describe.each(looks)('%s', (name) => {
       const dialog = color(look, 'float', scheme);
       const shaded = over(color(look, 'scrim', scheme), page);
       expect(contrast(dialog, shaded)).toBeGreaterThan(contrast(dialog, page));
+    });
+
+    test('a way that nobody went yet is quiet, but visible', () => {
+      // It has less than 3:1 by design. The dashes or the list of the graph say the same.
+      expect(ratio('graph-open', 'canvas')).toBeGreaterThanOrEqual(1.8);
+      expect(ratio('graph-open', 'canvas')).toBeLessThan(ratio('graph-line', 'canvas'));
     });
 
     test('ink on a translucent fill has a contrast of 4.5:1 or more on each surface', () => {
