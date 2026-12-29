@@ -42,6 +42,7 @@ import {
   type Slice,
 } from './diff-lines.ts';
 import type { DiffHunk, DiffStatus } from './diff-parse.ts';
+import { useDiffWords } from './diff-words.ts';
 import { CloseIcon } from './icons.tsx';
 import { TextArea } from './input.tsx';
 import type { NativeProps } from './native-props.ts';
@@ -53,7 +54,7 @@ import { Tag } from './tag.tsx';
 import type { Tone } from './tone.ts';
 import { Tooltip } from './tooltip.tsx';
 import { withRef } from './with-ref.ts';
-import { useWords, type Words } from './words.tsx';
+import type { Words } from './words.tsx';
 
 export type { DiffPosition } from './diff-follow.ts';
 export type { DiffPlace, DiffSide } from './diff-lines.ts';
@@ -190,7 +191,7 @@ export const Diff = withRef(function Diff<Path extends string>(
   }: DiffProps<Path>,
   ref: ForwardedRef<HTMLElement>,
 ): ReactElement {
-  const words = useWords();
+  const words = useDiffWords();
   const kind = oneOf<DiffStatus>(status, ['changed', 'added', 'removed', 'renamed'], 'changed');
   const now = oneOf(state, states, 'ready');
   const small = size === 'small';
@@ -349,7 +350,7 @@ const firstRows: ReadonlySet<number> = new Set([0, 1]);
 
 function View(props: ViewProps): ReactElement {
   const { hunks, small, box, cut, defaultPosition, comments, drafts, onDraftsChange, hunkActions } = props;
-  const words = useWords();
+  const words = useDiffWords();
   const [all, setAll] = useState(false);
   const view = useRef<HTMLDivElement>(null);
   const follower = useRef<Follower>(null);
@@ -768,7 +769,7 @@ const SliceView = memo(function SliceView({
   removable,
   live,
 }: SliceProps): ReactElement {
-  const words = useWords();
+  const words = useDiffWords();
   const element = useRef<HTMLDivElement>(null);
   const parts = partsOf(slice, extras);
   // An open box needs its row.
@@ -895,11 +896,11 @@ function Bar({
   actions: readonly DiffHunkAction[];
   run: (label: string) => void;
 }): ReactElement {
-  const words = useWords();
+  const words = useDiffWords();
   const [range, ...facts] = barTexts(item, words);
   return (
     <div role="row" className="nd-diff-bar">
-      <div role="cell" aria-colspan={4} className="nd-part" translate="yes">
+      <div role="cell" aria-colspan={4} className="nd-diff-hunk" translate="yes">
         <span className="nd-diff-range" data-text="">
           <strong className="nd-part">{range}</strong>
           {facts.map((fact) => `, ${fact}`).join('')}
@@ -949,7 +950,7 @@ function CommentBox({
   live: Live;
   removable: boolean;
 }): ReactElement {
-  const words = useWords();
+  const words = useDiffWords();
   const name = nameOf(comment, words);
   return (
     <div className="nd-diff-comment">
@@ -975,7 +976,7 @@ function CommentBox({
 }
 
 function DraftBox({ draft, reason, live }: { draft: DiffDraft; reason?: string; live: Live }): ReactElement {
-  const words = useWords();
+  const words = useDiffWords();
   const area = useRef<HTMLTextAreaElement>(null);
   const key = keyOf(draft);
   useFocusOfBox(area, key, live);

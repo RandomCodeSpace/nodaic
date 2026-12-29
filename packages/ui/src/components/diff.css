@@ -314,19 +314,19 @@
     color: var(--nd-dim);
     font-family: var(--nd-font);
 
-    & > .nd-part {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 0 0.75rem;
-      min-block-size: 2rem;
-      padding: 0.1875rem 0.75rem;
-    }
-
     & strong {
       color: var(--nd-ink);
       font-weight: var(--nd-weight-medium);
     }
+  }
+
+  .nd-diff-hunk {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 0.75rem;
+    min-block-size: 2rem;
+    padding: 0.1875rem 0.75rem;
   }
 
   .nd-diff-range {

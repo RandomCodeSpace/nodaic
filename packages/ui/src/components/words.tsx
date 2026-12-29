@@ -1,10 +1,10 @@
 'use client';
 
 import { createWords } from './create-words.tsx';
+import type { DiffWords } from './diff-words.ts';
 
 /** The texts that the components have of their own. */
 export const english = {
-  addComment: 'Add',
   back: 'Back',
   breadcrumbs: 'Breadcrumbs',
   cancel: 'Cancel',
@@ -12,9 +12,6 @@ export const english = {
   closeTabHint: 'Delete closes this tab',
   closeNavigation: 'Close navigation',
   codeBlock: 'Code',
-  commentLost: 'This line is not in the diff now.',
-  commentOnLine: (line: number): string => `Comment on line ${String(line)}`,
-  commentOnRemovedLine: (line: number): string => `Comment on removed line ${String(line)}`,
   commands: 'Commands',
   commandsFailed: 'Cannot load commands.',
   commandsLoading: 'Loading commands…',
@@ -24,32 +21,6 @@ export const english = {
   correctFaults: 'Correct these faults',
   decrease: 'Decrease',
   details: 'Details',
-  diffAdded: 'Added',
-  diffAddedLine: 'added',
-  diffBefore: (count: number): string =>
-    count === 1 ? '1 unchanged line before' : `${String(count)} unchanged lines before`,
-  diffBinary: 'This file is not a text, so there are no lines to show.',
-  diffChange: 'Change',
-  diffChanged: 'Changed',
-  diffCut: 'This diff is too large. Only its first part is here.',
-  diffCutEnd: 'The diff continues, but the rest is not here.',
-  diffFailed: 'The diff did not load.',
-  diffLines: (from: number, to: number): string =>
-    from === to ? `Line ${String(from)}` : `Lines ${String(from)}–${String(to)}`,
-  diffLinesAdded: (count: number): string => `${String(count)} added`,
-  diffLinesRemoved: (count: number): string => `${String(count)} removed`,
-  diffNewLine: 'New line',
-  diffNoNewline: 'No line end at the end of the file',
-  diffOldLine: 'Old line',
-  diffRemoved: 'Removed',
-  diffRemovedLine: 'removed',
-  diffRemovedLines: (from: number, to: number): string =>
-    from === to ? `Removed line ${String(from)}` : `Removed lines ${String(from)}–${String(to)}`,
-  diffRenamed: 'Renamed',
-  diffTable: 'Lines',
-  diffText: 'Text',
-  diffUnchanged: 'The text did not change.',
-  diffWhitespace: 'Only white space changed.',
   fileRefused: {
     type: 'has a type that is not permitted.',
     size: 'is too large.',
@@ -75,11 +46,9 @@ export const english = {
   previous: 'Previous',
   recent: 'Recent',
   remove: (name: string): string => `Remove ${name}`,
-  removeComment: (line: string): string => `Remove the comment: ${line}`,
   search: 'Search',
   searchCommands: 'Search commands',
   selectFile: 'Select a file',
-  showAllLines: (count: number): string => `Show all ${String(count)} lines`,
   showPassword: 'Show password',
   slide: (number: number): string => `Slide ${String(number)}`,
   slidePosition: (number: number, total: number): string => String(number) + ' of ' + String(total),
@@ -94,7 +63,7 @@ export const english = {
   zoomOut: 'Zoom out',
 };
 
-export type Words = typeof english;
+export type Words = typeof english & DiffWords;
 
 /** Gives the components below it their texts in a different language. */
-export const { Translation, useWords } = createWords(english);
+export const { Translation, useWords } = createWords<typeof english & Partial<DiffWords>>(english);
