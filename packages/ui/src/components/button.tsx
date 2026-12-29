@@ -47,7 +47,8 @@ const inactive: Pick<
   onPointerDown: ignore,
   onMouseDown: undefined,
   onKeyDown: (event) => {
-    if (event.key !== 'Tab') event.preventDefault();
+    // The other keys are for what is around it, for example a list.
+    if (event.key === 'Enter' || event.key === ' ') event.preventDefault();
   },
   onKeyUp: undefined,
 };

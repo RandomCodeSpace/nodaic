@@ -13,7 +13,7 @@ import {
   type ReactElement,
   type ReactNode,
 } from 'react';
-import { IconButton } from './button.tsx';
+import { Button, IconButton } from './button.tsx';
 import type { Name, Openable } from './closed-types.ts';
 import { cx } from './cx.ts';
 import { ChevronRightIcon } from './icons.tsx';
@@ -21,18 +21,38 @@ import type { NativeProps } from './native-props.ts';
 import { oneOf } from './one-of.ts';
 import { followRows, moveInRows } from './row-keys.ts';
 import { TooltipTriggerContext } from './tooltip-context.ts';
+import { Tooltip } from './tooltip.tsx';
 import { useJoinedRef } from './use-joined-ref.ts';
 import { withRef } from './with-ref.ts';
 
 /** True in a `RowList`: it is one tab stop, so the actions of a row are not in the tab order. */
 const ListContext = createContext(false);
 
-export interface RowAction<Label extends string = string> {
+interface RowActionBase<Label extends string> {
   /** The name of the action. A screen reader says it, and it is the title of the button. */
   label: Name<Label>;
   icon: ReactElement;
   onClick: () => void;
-  disabled?: boolean;
+  /** Shows that the action runs. */
+  busy?: boolean;
+}
+
+export type RowAction<Label extends string = string> = RowActionBase<Label> &
+  (
+    | { disabled?: boolean; reason?: never }
+    /** Says why the action is off. The button stays reachable, and shows the reason as a tooltip. */
+    | { disabled: boolean; reason: string }
+  );
+
+/** A small button in the second line that is always there, for example "+3" for more people. */
+export interface RowMore {
+  /** What it shows. */
+  text: string;
+  /** Its name for a screen reader, which starts with the text, for example "+3 people". */
+  label: string;
+  onClick?: () => void;
+  /** Shows as a tooltip, also after a press. */
+  hint?: ReactNode;
 }
 
 /** A name that the user can change in the row. */
@@ -46,6 +66,8 @@ export interface RowRename {
   onOpen: () => void;
   /** The new name, or `null` if the user pressed Escape or changed nothing. */
   onDone: (value: string | null) => void;
+  /** A button in the field that finds a name. With `null`, the text stays. */
+  suggest?: { label: string; icon: ReactElement; run: () => Promise<string | null> };
 }
 
 interface RowBase<Action extends string> {
@@ -55,10 +77,14 @@ interface RowBase<Action extends string> {
   detail?: ReactNode;
   /** `beside` puts the detail on the first line if there is room. */
   detailPlace?: 'below' | 'beside';
-  /** A mark before the text, for example a `Dot`, an icon or an `Avatar`. */
+  /** A mark at the first line, for example a `Dot` or an icon. An `Avatar` is in the middle of both lines. */
   mark?: ReactNode;
-  /** A fact at the end, for example a time or a `Count`. The actions take its place when they show. */
+  /** A fact at the end of the first line, for example a time. The actions take its place when they show. */
   end?: ReactNode;
+  /** A fact at the end of the second line, for example a state. */
+  detailEnd?: ReactNode;
+  /** A small button at the end of the second line. */
+  more?: RowMore;
   /** Something small below the text, for example a `Progress`. */
   below?: ReactNode;
   size?: 'tiny' | 'small' | 'medium' | 'large';
@@ -83,17 +109,33 @@ interface RowBase<Action extends string> {
 
 type Taken = 'children' | 'type' | 'aria-current' | 'aria-pressed' | 'aria-expanded';
 
-/** Something is below the row. The arrow before the text shows it, and the arrow keys open and close it. */
-type RowFold =
-  | { expanded?: never; onExpandedChange?: never }
-  | { expanded: boolean; onExpandedChange: (expanded: boolean) => void };
+/** Something is below the row. The arrow shows it, and the arrow keys open and close it. */
+type RowFold = { expanded: boolean; onExpandedChange: (expanded: boolean) => void };
+type NoFold = { expanded?: never; onExpandedChange?: never; foldLabel?: never; foldPlace?: never };
+/** The press opens something else, so the arrow is a button of its own. */
+type RowOwnFold = RowFold & {
+  /** The name of the arrow, for example "The 3 parts of the report". */
+  foldLabel: string;
+  foldPlace?: 'start' | 'end';
+};
 
-/** The row is a button. Without `onClick`, a press opens and closes what is below the row. */
-type RowButton = Omit<NativeProps<'button'>, Taken> & { href?: never };
-/** The row is a link. */
+type RowButton = Omit<NativeProps<'button'>, Taken>;
 type RowLink = Omit<NativeProps<'a'>, Taken> & { href: string; disabled?: never };
 
-export type RowProps<Action extends string = string> = RowBase<Action> & RowFold & (RowLink | RowButton);
+/** What a press does. */
+type RowPress =
+  | (RowLink & (NoFold | RowOwnFold))
+  | (RowButton & { href?: never } & NoFold)
+  /** The complete row opens and closes what is below it. */
+  | (RowButton & { href?: never; onClick?: never } & RowFold & { foldLabel?: never; foldPlace?: never })
+  | (RowButton & { href?: never; onClick: NonNullable<RowButton['onClick']> } & RowOwnFold);
+
+export type RowProps<Action extends string = string> = RowBase<Action> & RowPress;
+
+/** `cond && <X />` gives `false`, and React draws nothing for it. */
+function given(part: ReactNode): boolean {
+  return part !== undefined && part !== null && part !== false && part !== '';
+}
 
 const sizes = ['tiny', 'small', 'medium', 'large'] as const;
 const currentAs = { current: 'true', page: 'page', location: 'location', pressed: undefined } as const;
@@ -109,6 +151,8 @@ export const Row = withRef(function Row<Action extends string>(
     detailPlace = 'below',
     mark,
     end,
+    detailEnd,
+    more,
     below,
     size = 'medium',
     level = 0,
@@ -122,6 +166,8 @@ export const Row = withRef(function Row<Action extends string>(
     rename,
     expanded,
     onExpandedChange,
+    foldLabel,
+    foldPlace = 'start',
     className,
     ...rest
   }: RowProps<Action>,
@@ -141,20 +187,49 @@ export const Row = withRef(function Row<Action extends string>(
     wasRenaming.current = renaming;
   }, [renaming]);
 
+  // The press opens something else, so the arrow is not a part of the button.
+  const ownFold = expanded !== undefined && (rest.onClick !== undefined || rest.href !== undefined);
+  const second = given(detail) || given(detailEnd) || more !== undefined;
+  const beside = given(detail) && detailPlace === 'beside';
+
+  // The spaces are for a screen reader: without them, it reads two parts as one word.
+  const title =
+    renaming && rename ? <RowInput {...rename} /> : <span className="nd-row-title">{children}</span>;
   const content = (
     <>
-      {expanded === undefined ? null : (
+      {expanded !== undefined && !ownFold ? (
         <span className="nd-row-fold">
           <ChevronRightIcon />
         </span>
-      )}
-      {mark === undefined ? null : <span className="nd-row-mark">{mark}</span>}
-      <span className="nd-row-text">
-        {renaming && rename ? <RowInput {...rename} /> : <span className="nd-row-title">{children}</span>}
-        {detail === undefined ? null : <span className="nd-row-detail">{detail}</span>}
-        {below === undefined ? null : <span className="nd-row-below">{below}</span>}
-      </span>
-      {end === undefined && !actions?.length ? null : <span className="nd-row-end">{end}</span>}
+      ) : null}
+      {given(mark) ? <span className="nd-row-mark">{mark}</span> : null}
+      <span className="nd-row-line">
+        {beside ? (
+          <span className="nd-row-beside">
+            {title} <span className="nd-row-detail">{detail}</span>
+          </span>
+        ) : (
+          title
+        )}{' '}
+        {given(end) || actions?.length ? <span className="nd-row-end">{end}</span> : null}
+      </span>{' '}
+      {second && !beside ? (
+        <span className="nd-row-line nd-row-second">
+          <span className="nd-row-detail">{detail}</span>{' '}
+          {given(detailEnd) || more ? (
+            <span className="nd-row-end">
+              {detailEnd}
+              {/* The button is over this copy, which keeps its place. */}
+              {more ? (
+                <span className="nd-row-more-place" aria-hidden="true">
+                  {more.text}
+                </span>
+              ) : null}
+            </span>
+          ) : null}
+        </span>
+      ) : null}
+      {given(below) ? <span className="nd-row-below">{below}</span> : null}
       {arrow ? (
         <span className="nd-row-arrow">
           <ChevronRightIcon />
@@ -164,11 +239,14 @@ export const Row = withRef(function Row<Action extends string>(
   );
 
   const as = oneOf(chosenAs, ['current', 'page', 'location', 'pressed'] as const, 'current');
+  // A popup gives its state to the row that opens it.
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the types take these two away from an application
+  const outside = rest as { 'aria-expanded'?: boolean | 'true' | 'false'; 'aria-current'?: 'true' };
   const main = {
     className: 'nd-row-main',
-    'aria-current': chosen ? currentAs[as] : undefined,
+    'aria-current': chosen ? currentAs[as] : outside['aria-current'],
     'aria-pressed': as === 'pressed' ? chosen : undefined,
-    'aria-expanded': expanded,
+    'aria-expanded': expanded !== undefined && !ownFold ? expanded : outside['aria-expanded'],
   };
   const keys = (event: KeyboardEvent<HTMLElement>): void => {
     if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
@@ -242,39 +320,96 @@ export const Row = withRef(function Row<Action extends string>(
     );
   }
 
+  const stopIn = inList ? -1 : 0;
   const line = {
     className: cx('nd-row', className),
     'data-size': oneOf(size, sizes, 'medium'),
     'data-level': level || undefined,
-    'data-two': detail !== undefined && detailPlace !== 'beside' ? '' : undefined,
-    'data-beside': detail !== undefined && detailPlace === 'beside' ? '' : undefined,
+    'data-two': second && !beside ? '' : undefined,
+    'data-beside': beside ? '' : undefined,
     'data-wrap': wrap ? '' : undefined,
     'data-chosen': chosen ? '' : undefined,
     'data-highlighted': highlighted ? '' : undefined,
     'data-actions': actions?.length ? Math.min(actions.length, 4) : undefined,
     'data-touch': actionsOnTouch === 'hidden' ? 'hidden' : undefined,
+    'data-fold': ownFold ? oneOf(foldPlace, ['start', 'end'], 'start') : undefined,
   };
-  const buttons = actions?.length ? (
-    <span className="nd-row-actions">
-      {actions.map(({ label, icon, ...action }) => (
-        <IconButton key={label} {...action} label={label} size="tiny" tabIndex={inList ? -1 : 0}>
-          {icon}
-        </IconButton>
-      ))}
-    </span>
+  const toggle = ownFold ? (
+    <button
+      type="button"
+      className="nd-row-toggle"
+      aria-label={foldLabel}
+      aria-expanded={expanded}
+      tabIndex={stopIn}
+      onClick={() => onExpandedChange?.(!expanded)}
+    >
+      <ChevronRightIcon />
+    </button>
   ) : null;
-  return inList ? (
-    <li {...line}>
+  const parts = (
+    <>
+      {foldPlace === 'end' ? null : toggle}
       {element}
-      {buttons}
-    </li>
-  ) : (
-    <div {...line}>
-      {element}
-      {buttons}
-    </div>
+      {more && !renaming ? <More {...more} tabIndex={stopIn} /> : null}
+      {actions?.length ? (
+        <span className="nd-row-actions">
+          {actions.map((action) => (
+            <Action key={action.label} {...action} tabIndex={stopIn} />
+          ))}
+        </span>
+      ) : null}
+      {foldPlace === 'end' ? toggle : null}
+    </>
   );
+  return inList ? <li {...line}>{parts}</li> : <div {...line}>{parts}</div>;
 });
+
+function Action({
+  label,
+  icon,
+  reason,
+  tabIndex,
+  ...action
+}: RowAction & { tabIndex: number }): ReactElement {
+  const button = (
+    <IconButton {...action} label={label} size="tiny" tabIndex={tabIndex}>
+      {icon}
+    </IconButton>
+  );
+  return reason === undefined ? (
+    button
+  ) : (
+    <Tooltip text={reason} disabled={!action.disabled}>
+      {button}
+    </Tooltip>
+  );
+}
+
+function More({ text, label, hint, onClick, tabIndex }: RowMore & { tabIndex: number }): ReactElement {
+  const button = (
+    <Button
+      variant="quiet"
+      tone="neutral"
+      size="tiny"
+      aria-label={label}
+      tabIndex={tabIndex}
+      onClick={onClick}
+    >
+      {text}
+    </Button>
+  );
+  return (
+    <span className="nd-row-more">
+      {given(hint) ? (
+        <Tooltip text={hint} openOnPress>
+          {button}
+        </Tooltip>
+      ) : (
+        button
+      )}
+    </span>
+  );
+}
 
 function forward(event: KeyboardEvent<HTMLElement>): string {
   return getComputedStyle(event.currentTarget).direction === 'rtl' ? 'ArrowLeft' : 'ArrowRight';
@@ -284,11 +419,13 @@ function backward(event: KeyboardEvent<HTMLElement>): string {
   return forward(event) === 'ArrowRight' ? 'ArrowLeft' : 'ArrowRight';
 }
 
-function RowInput({ label, value, onDone }: RowRename): ReactElement {
+function RowInput({ label, value, onDone, suggest }: RowRename): ReactElement {
   const [text, setText] = useState(value);
+  const [busy, setBusy] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const ended = useRef(false);
   useLayoutEffect(() => {
+    ended.current = false;
     input.current?.focus();
     input.current?.select();
   }, []);
@@ -298,25 +435,45 @@ function RowInput({ label, value, onDone }: RowRename): ReactElement {
     const name = result.trim();
     onDone(name === '' || name === value ? null : name);
   };
+  const find = async (): Promise<void> => {
+    setBusy(true);
+    const name = await suggest?.run().catch(() => null);
+    if (ended.current) return;
+    setBusy(false);
+    if (name) setText(name);
+    input.current?.focus();
+  };
   return (
-    <input
-      ref={input}
-      className="nd-row-input"
-      aria-label={label}
-      value={text}
-      spellCheck={false}
-      onChange={(event) => setText(event.target.value)}
-      onBlur={() => done(text)}
-      onKeyDown={(event) => {
-        // The keys of the list are not for a text.
-        event.stopPropagation();
-        if (event.nativeEvent.isComposing) return;
-        if (event.key === 'Enter') done(text);
-        else if (event.key === 'Escape') done(value);
-        else return;
-        event.preventDefault();
+    <span
+      className="nd-row-rename"
+      onBlur={(event) => {
+        // The button in the field is a part of it.
+        if (!event.currentTarget.contains(event.relatedTarget)) done(text);
       }}
-    />
+    >
+      <input
+        ref={input}
+        className="nd-row-input"
+        aria-label={label}
+        value={text}
+        spellCheck={false}
+        onChange={(event) => setText(event.target.value)}
+        onKeyDown={(event) => {
+          // The keys of the list are not for a text.
+          event.stopPropagation();
+          if (event.nativeEvent.isComposing) return;
+          if (event.key === 'Enter') done(text);
+          else if (event.key === 'Escape') done(value);
+          else return;
+          event.preventDefault();
+        }}
+      />
+      {suggest ? (
+        <IconButton label={suggest.label} size="tiny" tone="neutral" busy={busy} onClick={() => void find()}>
+          {suggest.icon}
+        </IconButton>
+      ) : null}
+    </span>
   );
 }
 
@@ -362,8 +519,13 @@ export const RowList = withRef(function RowList<Label extends string>(
 interface RowGroupBase<Heading extends string> extends Omit<NativeProps<'li'>, 'title' | 'children'> {
   /** The title of the group. It is also its name. */
   title: Name<Heading>;
+  mark?: ReactNode;
   /** A fact at the end of the title, for example a `Count`. */
   end?: ReactNode;
+  /** Something small below the title, for example a `Meter`. */
+  below?: ReactNode;
+  /** The group is a card with its own surface. */
+  card?: boolean;
   /** The rows. */
   children: ReactNode;
 }
@@ -374,7 +536,10 @@ export type RowGroupProps<Heading extends string = string> = RowGroupBase<Headin
 export const RowGroup = withRef(function RowGroup<Heading extends string>(
   {
     title,
+    mark,
     end,
+    below,
+    card = false,
     children,
     className,
     open,
@@ -388,8 +553,8 @@ export const RowGroup = withRef(function RowGroup<Heading extends string>(
   const id = useId();
   const shown = open ?? state;
   return (
-    <li {...rest} ref={ref} className={cx('nd-row-group', className)}>
-      <div className="nd-row" data-size="small" data-title="">
+    <li {...rest} ref={ref} className={cx('nd-row-group', className)} data-card={card ? '' : undefined}>
+      <div className="nd-row" data-size={card ? 'medium' : 'small'} data-title="">
         <button
           type="button"
           className="nd-row-main"
@@ -403,10 +568,12 @@ export const RowGroup = withRef(function RowGroup<Heading extends string>(
           <span className="nd-row-fold">
             <ChevronRightIcon />
           </span>
-          <span className="nd-row-text">
-            <span className="nd-row-title">{title}</span>
+          {given(mark) ? <span className="nd-row-mark">{mark}</span> : null}
+          <span className="nd-row-line">
+            <span className="nd-row-title">{title}</span>{' '}
+            {given(end) ? <span className="nd-row-end">{end}</span> : null}
           </span>
-          {end === undefined ? null : <span className="nd-row-end">{end}</span>}
+          {given(below) ? <span className="nd-row-below">{below}</span> : null}
         </button>
       </div>
       {/* oxlint-disable-next-line jsx-a11y/no-redundant-roles -- Safari says it only with a role */}

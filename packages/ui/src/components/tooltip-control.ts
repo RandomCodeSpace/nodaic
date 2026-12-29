@@ -162,7 +162,8 @@ function listen(page: Document): void {
 
   let wasOpen: Element | undefined;
   on('pointerdown', (event) => {
-    wasOpen = open?.element;
+    // A press on a control whose tooltip the pointer or the focus opened keeps it open.
+    wasOpen = open?.by === 'press' ? open.element : undefined;
     pressed = controlOf(event.target);
     if (!(event.target instanceof Element && event.target.closest('.nd-tooltip'))) stop(event);
   });

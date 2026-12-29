@@ -3,7 +3,8 @@
 import type { KeyboardEvent } from 'react';
 
 const row = '.nd-row-main:is(button, a)';
-const action = '.nd-row-actions > button';
+/** The small buttons of a row, in the order of the page */
+const action = '.nd-row-toggle, .nd-row-more > button, .nd-row-actions > button';
 
 function rowsOf(list: Element): HTMLElement[] {
   return [...list.querySelectorAll<HTMLElement>(row)];
