@@ -7,7 +7,7 @@ export const openAttribute = 'data-nd-area-open';
 
 /** What a button gets from its menu. */
 export interface MenuButton {
-  [buttonAttribute]: string;
+  'data-nd-menu': string;
   'aria-haspopup': 'menu';
   'aria-expanded': false;
 }

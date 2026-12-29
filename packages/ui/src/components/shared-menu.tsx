@@ -10,7 +10,7 @@ import { withRef } from './with-ref.ts';
 
 /** What an area gets from its context menu. */
 export interface MenuArea {
-  [areaAttribute]: string;
+  'data-nd-area': string;
 }
 
 /** Joins many buttons and areas with one `SharedMenu`. */
