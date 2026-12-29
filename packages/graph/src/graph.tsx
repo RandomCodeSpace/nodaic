@@ -1,5 +1,6 @@
 'use client';
 
+import { cx } from '@nodaic/ui/internal';
 import {
   useCallback,
   useEffect,
@@ -139,11 +140,7 @@ export function Graph<Node extends GraphNode>({
   // oxlint-enable typescript/no-unsafe-type-assertion
 
   return (
-    <div
-      {...rest}
-      className={className ? `nd-graph ${className}` : 'nd-graph'}
-      data-controls={controls || undefined}
-    >
+    <div {...rest} className={cx('nd-graph', className)} data-controls={controls || undefined}>
       {!ready && !isLarge && (
         <div className="nd-graph-stage">
           <div className="nd-graph-paper">

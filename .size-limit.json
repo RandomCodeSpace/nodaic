@@ -192,7 +192,7 @@
     "path": "packages/graph/dist/index.js",
     "import": "{ GraphPicture }",
     "ignore": ["react", "react-dom"],
-    "limit": "3 kB"
+    "limit": "3.3 kB"
   },
   {
     "name": "Graph, before it starts",

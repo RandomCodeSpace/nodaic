@@ -1,3 +1,4 @@
+import { cx } from '@nodaic/ui/internal';
 import type { ComponentProps, ReactElement, ReactNode } from 'react';
 import { linksOf, type Links } from './data.ts';
 import { boundsOf, boxOf, edgeShapes, readable } from './geometry.ts';
@@ -121,7 +122,7 @@ export function GraphPicture<Node extends GraphNode>({
   const links = linksOf(nodes, edges);
   const marked = new Set(selected);
   return (
-    <figure {...rest} className={className ? `nd-graph-picture ${className}` : 'nd-graph-picture'}>
+    <figure {...rest} className={cx('nd-graph-picture', className)}>
       <div className="nd-graph-paper">
         <Drawing
           label={label}

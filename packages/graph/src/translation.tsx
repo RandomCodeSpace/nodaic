@@ -1,23 +1,9 @@
 'use client';
 
-import { createContext, useContext, useMemo, type ReactElement, type ReactNode } from 'react';
-import { english, type GraphWords } from './words.ts';
-
-const WordsContext = createContext<GraphWords>(english);
-
-export interface GraphTranslationProps {
-  /** Your texts. A text that you leave out stays as it is above this part, or in English. */
-  words: Partial<GraphWords>;
-  children: ReactNode;
-}
+import { createWords } from '@nodaic/ui/internal';
+import type { ComponentProps } from 'react';
+import { english } from './words.ts';
 
 /** Gives the graphs below it their texts in a different language. */
-export function GraphTranslation({ words, children }: GraphTranslationProps): ReactElement {
-  const above = useContext(WordsContext);
-  const all = useMemo(() => ({ ...above, ...words }), [above, words]);
-  return <WordsContext.Provider value={all}>{children}</WordsContext.Provider>;
-}
-
-export function useGraphWords(): GraphWords {
-  return useContext(WordsContext);
-}
+export const { Translation: GraphTranslation, useWords: useGraphWords } = createWords(english);
+export type GraphTranslationProps = ComponentProps<typeof GraphTranslation>;

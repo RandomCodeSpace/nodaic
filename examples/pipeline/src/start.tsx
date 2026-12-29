@@ -3,6 +3,7 @@ import '@nodaic/ui/paper.css';
 import '@nodaic/ui/paper-fonts.css';
 import '@nodaic/ui/transit.css';
 import '@nodaic/ui/transit-fonts.css';
+import '@nodaic/graph/styles.css';
 import './app.css';
 import { StrictMode, type ReactElement } from 'react';
 import { createRoot, hydrateRoot } from 'react-dom/client';
