@@ -60,3 +60,14 @@
 .w700 {
   inline-size: 700px;
 }
+
+/* Some examples below each other, for a picture. */
+.shots {
+  display: grid;
+  gap: 1rem;
+  padding: 1rem;
+}
+
+.shot-page {
+  block-size: 100vh;
+}

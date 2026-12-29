@@ -18,13 +18,14 @@ import {
   Thoughts,
   Welcome,
 } from '../src/index.ts';
+import { Button, MenuItem, Text } from '@nodaic/ui';
 import { outside, word } from './outside.ts';
 import { expectNoFaults, setLook } from './setup.ts';
 
 vi.setConfig({ testTimeout: 20_000 });
 const nothing = (): void => undefined;
 const writers = ['user', 'assistant', 'system'] as const;
-const states = [undefined, 'waiting', 'growing', 'stopped', 'failed'] as const;
+const states = [undefined, 'sending', 'waiting', 'growing', 'stopped', 'failed'] as const;
 const tones = ['neutral', 'info', 'success', 'warning', 'attention', 'danger'] as const;
 const steps = ['waiting', 'running', 'done', 'failed'] as const;
 
@@ -46,6 +47,19 @@ const values: Record<string, ReactElement> = {
       {(['good', 'bad', null] as const).map((value) => (
         <MessageActions key={value} value={value} copy="a" />
       ))}
+      {writers.flatMap((from) =>
+        (['below', 'over'] as const).map((place) => (
+          <Message
+            key={from + place}
+            from={from}
+            actions={<MessageActions copy="a" />}
+            actionsPlace={place}
+            cut
+          >
+            A text
+          </Message>
+        )),
+      )}
     </>
   ),
   Thoughts: <Thoughts steps={steps.map((state) => ({ id: state, title: state, state, detail: 'More' }))} />,
@@ -69,6 +83,17 @@ const values: Record<string, ReactElement> = {
       <Composer label="One" onSend={nothing} running onStop={nothing} />
       <Composer label="Two" onSend={nothing} disabled />
       <Composer label="Three" onSend={nothing} sendOnEnter={false} onFiles={nothing} />
+      <Composer label="Four" onSend={nothing} running onStop={nothing} sendWhileRunning busy />
+      <Composer label="Five" onSend={nothing} canSend={false} reason="Not now" sendLabel="Answer" />
+      <Composer
+        label="Six"
+        onSend={nothing}
+        defaultValue="abcdef"
+        marks={() => tones.map((tone, index) => ({ from: index, to: index + 1, tone }))}
+        sendOptions={[{ label: 'Later', onSend: nothing }]}
+      />
+      <Composer onSend={nothing} hide="text" above="A question" />
+      <Composer onSend={nothing} hide="all" above="A question" />
     </>
   ),
 };
@@ -116,6 +141,22 @@ function filled(text: string, count: number): Record<string, ReactElement> {
         placeholder={text}
         maxLength={10}
         onFiles={nothing}
+        above={text}
+        sendLabel={text}
+        ghostText={text}
+        marks={(value) => [{ from: 0, to: value.length }]}
+        start={
+          <Button>
+            <Text as="span" lines={1}>
+              {text}
+            </Text>
+          </Button>
+        }
+        tools={list.map((id) => ({
+          id,
+          button: <Button>{text || id}</Button>,
+          item: <MenuItem>{text || id}</MenuItem>,
+        }))}
         attachments={list.map((id) => (
           <FileCard key={id} name={text} />
         ))}
@@ -212,7 +253,7 @@ describe.each([
     );
     await userEvent.type(page.getByRole('textbox'), '/');
     await expect.element(page.getByRole('listbox')).toBeVisible();
-    const list = document.querySelector('.nd-suggestions-list');
+    const list = document.querySelector('.nd-choices-list');
     if (!list) throw new Error('No list');
     expect(outside(document.body)).toEqual([]);
     // The list can scroll down, but not to the side.
