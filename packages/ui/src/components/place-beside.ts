@@ -1,0 +1,41 @@
+// The place of a popup above or below something: a list of choices, or the actions of a selected text.
+
+type Side = 'top' | 'bottom';
+
+/** The space between the popup and what it belongs to, and between the popup and the edge of the window. */
+const gap = 6;
+const edge = 8;
+
+/** The side with room for this height, and its room. It is the other side only if that has more room. */
+export function roomBeside(from: DOMRect, side: Side, height: number): { side: Side; room: number } {
+  // The keyboard of a phone makes only the visual part smaller.
+  const view = window.visualViewport;
+  const start = view?.offsetTop ?? 0;
+  const end = start + (view?.height ?? document.documentElement.clientHeight);
+  const room = { top: from.top - start - gap - edge, bottom: end - from.bottom - gap - edge };
+  const other = side === 'top' ? 'bottom' : 'top';
+  const to = room[side] < height && room[other] > room[side] ? other : side;
+  return { side: to, room: room[to] };
+}
+
+/** Moves a fixed box beside a place in the window. It starts at the same edge, or it has the same middle. */
+export function moveBeside(
+  box: HTMLElement,
+  from: DOMRect,
+  side: Side,
+  align: 'left' | 'center' | 'right',
+): void {
+  box.dataset['side'] = side;
+  box.style.translate = 'none';
+  // A parent with a transform moves the zero of the box.
+  const zero = box.getBoundingClientRect();
+  const wished = {
+    left: from.left,
+    center: from.left + (from.width - zero.width) / 2,
+    right: from.right - zero.width,
+  }[align];
+  const last = document.documentElement.clientWidth - zero.width - edge;
+  const x = Math.max(edge, Math.min(wished, last)) - zero.left;
+  const y = side === 'top' ? from.top - gap - zero.bottom : from.bottom + gap - zero.top;
+  box.style.translate = `${String(Math.round(x))}px ${String(Math.round(y))}px`;
+}

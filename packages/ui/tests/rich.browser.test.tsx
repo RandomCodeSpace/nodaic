@@ -36,10 +36,9 @@ beforeEach(async () => {
   await page.viewport(800, 900);
 });
 
-const settled = (): Promise<void> =>
-  new Promise((done) => {
-    setTimeout(done, 100);
-  });
+/** `ShowMore` measures its content, and then it shows its button. */
+const measured = (root: Element): Promise<void> =>
+  expect.poll(() => root.querySelector('.nd-more > button'), { timeout: 10_000 }).not.toBeNull();
 
 /**
  * All values of each element, without the names that React makes. An origin follows the size, and Firefox rounds it in a
@@ -68,7 +67,17 @@ function box(container: Element): Element {
 }
 
 /** These take the size, the color and the height of the line from the text around them. */
-const inText = new Set(['Code', 'Duration', 'FileLink', 'Highlight', 'Kbd', 'Link', 'RelativeTime', 'Text']);
+const inText = new Set([
+  'Code',
+  'Duration',
+  'FileLink',
+  'Highlight',
+  'Kbd',
+  'Link',
+  'Note',
+  'RelativeTime',
+  'Text',
+]);
 const own = new Set(['Prose', 'ProseTable', 'Translation', 'Theme', 'Shell', ...inText]);
 const examples: [string, ReactElement][] = [
   ...Object.entries(parts),
@@ -88,7 +97,7 @@ test('a part of Nodaic has the same design in a text and outside of it', async (
     );
     const outside = await render(<div data-box="">{all}</div>);
     // It measures its content first.
-    if (name === 'ShowMore') await settled();
+    if (name === 'ShowMore') await measured(outside.container);
     const wanted = design(box(outside.container));
     await outside.unmount();
     for (const quiet of [false, true]) {
@@ -97,7 +106,7 @@ test('a part of Nodaic has the same design in a text and outside of it', async (
           {all}
         </Prose>,
       );
-      if (name === 'ShowMore') await settled();
+      if (name === 'ShowMore') await measured(within.container);
       const found = design(box(within.container));
       if (wanted.length !== found.length) faults.push(`${name}: a different number of elements`);
       faults.push(

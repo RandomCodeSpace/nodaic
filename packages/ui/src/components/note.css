@@ -13,18 +13,26 @@
     }
   }
 
+  /* A warning in a text is never smaller than the text. */
+  .nd-prose .nd-note {
+    font-size: inherit;
+  }
+
   .nd-note-title {
     display: block;
     color: var(--nd-tone-text);
     font-weight: var(--nd-weight-strong);
 
-    &:has(> .nd-icon) {
+    &:has(> svg) {
       display: flex;
       gap: 0.4375rem;
     }
 
     /* In the middle of the first line */
-    & > .nd-icon {
+    & > svg {
+      flex: none;
+      inline-size: 1rem;
+      block-size: 1rem;
       margin-block-start: calc((1.45em - 1rem) / 2 - var(--nd-nudge));
       color: var(--nd-tone);
     }
