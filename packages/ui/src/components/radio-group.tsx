@@ -58,8 +58,8 @@ export const RadioGroup = withRef(function RadioGroup<Value extends string>(
       ref={ref}
       className={cx('nd-radio-group', className)}
       data-variant={variant === 'rows' ? 'rows' : undefined}
-      optionClass="nd-choice"
-      inputClass="nd-radio"
+      optionClass="nd-choice nd"
+      inputClass="nd-radio nd"
     />
   );
 });
@@ -125,7 +125,7 @@ export const ChoiceGroup = withRef(function ChoiceGroup<Value extends string>(
             {...namesOf(`${id}${option.value}`, option.help, {})}
             ref={index === 0 ? first : undefined}
             type="radio"
-            className={inputClass ?? 'nd-part'}
+            className={inputClass ?? 'nd-part nd'}
             name={name ?? id}
             value={option.value}
             {...(value === undefined
@@ -147,15 +147,15 @@ export const ChoiceGroup = withRef(function ChoiceGroup<Value extends string>(
           <ChoiceText id={`${id}${option.value}`} help={option.help}>
             {option.label}
           </ChoiceText>
-          {option.detail === undefined ? null : <span className="nd-choice-detail">{option.detail}</span>}
+          {option.detail === undefined ? null : <span className="nd-choice-detail nd">{option.detail}</span>}
         </label>
       ))}
     </div>
   );
   if (!label) return group;
   return (
-    <div className="nd-field">
-      <span id={labelId} className="nd-field-label">
+    <div className="nd-field nd">
+      <span id={labelId} className="nd-field-label nd">
         {label}
       </span>
       {group}

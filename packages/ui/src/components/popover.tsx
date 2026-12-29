@@ -68,7 +68,7 @@ export const Popover = withRef(function Popover<Heading extends ReactNode>(
       <BasePopover.Trigger ref={read} render={trigger} />
       <BasePopover.Portal container={usePortalContainer()}>
         <BasePopover.Positioner
-          className="nd-positioner"
+          className="nd-positioner nd"
           positionMethod="fixed"
           dir={direction}
           side={oneOf(side, ['top', 'bottom'], 'bottom')}
@@ -84,7 +84,7 @@ export const Popover = withRef(function Popover<Heading extends ReactNode>(
             finalFocus={final ? () => (left.current && isOutside() ? false : final.current) : final}
             className={cx('nd-popup nd-popover', className)}
           >
-            <BasePopover.Title className={hideTitle ? 'nd-hidden' : 'nd-popover-title'}>
+            <BasePopover.Title className={hideTitle ? 'nd-hidden nd' : 'nd-popover-title nd'}>
               {title}
             </BasePopover.Title>
             {children}

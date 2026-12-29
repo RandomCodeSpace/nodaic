@@ -93,7 +93,7 @@ function Place({
     };
   }, [element, side]);
   return (
-    <div ref={box} className="nd-positioner nd-choices-place">
+    <div ref={box} className="nd-positioner nd-choices-place nd">
       {children}
     </div>
   );

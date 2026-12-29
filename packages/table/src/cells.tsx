@@ -45,8 +45,8 @@ export const PathCell = withRef(function PathCell(
         // The pieces of one path never change their order.
         // oxlint-disable-next-line react/no-array-index-key
         <Fragment key={index}>
-          {index === 0 ? null : <wbr className="nd-part" />}
-          <span className="nd-cell-piece">{piece}</span>
+          {index === 0 ? null : <wbr className="nd-part nd" />}
+          <span className="nd-cell-piece nd">{piece}</span>
         </Fragment>
       ))}
     </span>
@@ -65,10 +65,10 @@ export function Bar({ value, extent }: { value: number; extent: Extent }): React
   const zero = -extent.from / size;
   const end = (value - extent.from) / size;
   return (
-    <svg className="nd-cell-bar" aria-hidden="true" focusable="false">
-      <rect className="nd-part" width="100%" height="100%" />
+    <svg className="nd-cell-bar nd" aria-hidden="true" focusable="false">
+      <rect className="nd-part nd" width="100%" height="100%" />
       <rect
-        className={value < 0 ? 'nd-cell-bar-below' : 'nd-cell-bar-value'}
+        className={value < 0 ? 'nd-cell-bar-below nd' : 'nd-cell-bar-value nd'}
         x={percent(Math.min(zero, end))}
         width={percent(Math.abs(end - zero))}
         height="100%"
@@ -88,7 +88,7 @@ export function CurrentButton({
   children: ReactNode;
 }): ReactElement {
   return (
-    <button type="button" className="nd-cell-current" aria-pressed={current} onClick={onPress}>
+    <button type="button" className="nd-cell-current nd" aria-pressed={current} onClick={onPress}>
       {children}
     </button>
   );

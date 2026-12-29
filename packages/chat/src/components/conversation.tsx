@@ -99,22 +99,22 @@ export const Conversation = withRef(function Conversation(
     <div {...rest} ref={ref} className={cx('nd-conversation nd-chat', className)}>
       <section
         ref={view}
-        className="nd-conversation-view"
+        className="nd-conversation-view nd"
         aria-label={label ?? words.conversation}
         // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- the keyboard must be able to scroll the list
         tabIndex={0}
         onScroll={scroll}
       >
-        <div ref={list} className="nd-conversation-list">
+        <div ref={list} className="nd-conversation-list nd">
           <ConversationContext.Provider value={value}>{children}</ConversationContext.Provider>
         </div>
       </section>
       {/* A message writes here when it is complete. Then a screen reader says it one time. */}
-      <output ref={status} className="nd-hidden" />
+      <output ref={status} className="nd-hidden nd" />
       {away ? (
         <button
           type="button"
-          className="nd-conversation-jump"
+          className="nd-conversation-jump nd"
           aria-label={words.toNewest}
           title={words.toNewest}
           onClick={jump}

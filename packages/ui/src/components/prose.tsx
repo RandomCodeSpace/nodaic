@@ -58,7 +58,7 @@ export const ProseTable = withRef(function ProseTable(
   const joined = useJoinedRef(table, ref);
   useTableBox(table);
   return (
-    <div className="nd-prose-table" data-boxed={boxed ? '' : undefined}>
+    <div className="nd-prose-table nd" data-boxed={boxed ? '' : undefined}>
       <table {...rest} ref={joined} className={className} />
     </div>
   );

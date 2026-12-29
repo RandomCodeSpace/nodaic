@@ -179,10 +179,10 @@ export const Composer = withRef(function Composer(
       onDragLeave={leave}
       onDrop={dropped}
     >
-      {attachments ? <div className="nd-composer-files">{attachments}</div> : null}
+      {attachments ? <div className="nd-composer-files nd">{attachments}</div> : null}
       <textarea
         ref={area}
-        className="nd-composer-text"
+        className="nd-composer-text nd"
         rows={1}
         aria-label={label ?? words.message}
         aria-invalid={tooLong || undefined}
@@ -195,12 +195,12 @@ export const Composer = withRef(function Composer(
         onKeyDown={key}
         onPaste={paste}
       />
-      <div className="nd-composer-bar">
+      <div className="nd-composer-bar nd">
         {onFiles ? (
           <>
             <input
               ref={picker}
-              className="nd-part"
+              className="nd-part nd"
               type="file"
               hidden
               multiple
@@ -218,9 +218,9 @@ export const Composer = withRef(function Composer(
           </>
         ) : null}
         {start}
-        <span className="nd-composer-space" />
+        <span className="nd-composer-space nd" />
         {maxLength !== undefined && text.length >= maxLength * 0.8 ? (
-          <span className="nd-composer-count" aria-hidden="true" data-over={tooLong || undefined}>
+          <span className="nd-composer-count nd" aria-hidden="true" data-over={tooLong || undefined}>
             {text.length} / {maxLength}
           </span>
         ) : null}
@@ -235,7 +235,7 @@ export const Composer = withRef(function Composer(
           </IconButton>
         )}
       </div>
-      <output className="nd-hidden">{tooLong ? words.tooLong : ''}</output>
+      <output className="nd-hidden nd">{tooLong ? words.tooLong : ''}</output>
     </form>
   );
 });

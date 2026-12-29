@@ -57,7 +57,7 @@ export const Tile = withRef(function Tile(
       {picture !== undefined && picture !== failed ? (
         <img
           key={picture}
-          className="nd-part"
+          className="nd-part nd"
           ref={image}
           src={src}
           alt=""

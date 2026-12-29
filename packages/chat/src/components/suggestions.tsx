@@ -303,7 +303,7 @@ function List({ id, label, options, active, area, at, onActive, onSelect }: List
     <div
       ref={list}
       id={id}
-      className="nd-suggestions-list"
+      className="nd-suggestions-list nd"
       // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a select cannot stay open below a text area that has the focus
       role="listbox"
       aria-label={label}
@@ -317,7 +317,7 @@ function List({ id, label, options, active, area, at, onActive, onSelect }: List
         <div
           key={option.value}
           id={`${id}-${String(index)}`}
-          className="nd-suggestion"
+          className="nd-suggestion nd"
           // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- an option element needs a select
           role="option"
           tabIndex={-1}
@@ -332,8 +332,8 @@ function List({ id, label, options, active, area, at, onActive, onSelect }: List
             onSelect(option);
           }}
         >
-          <span className="nd-suggestion-label">{option.label}</span>
-          {option.detail ? <span className="nd-suggestion-detail">{option.detail}</span> : null}
+          <span className="nd-suggestion-label nd">{option.label}</span>
+          {option.detail ? <span className="nd-suggestion-detail nd">{option.detail}</span> : null}
         </div>
       ))}
     </div>

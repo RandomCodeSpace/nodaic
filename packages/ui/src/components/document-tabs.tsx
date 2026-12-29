@@ -188,7 +188,7 @@ export const DocumentTabs = withRef(function DocumentTabs<
         role="tablist"
         tabIndex={-1}
         aria-label={label}
-        className="nd-document-tab-list"
+        className="nd-document-tab-list nd"
         onKeyDown={keys}
         onClick={(event) => {
           const at = indexOf(event.currentTarget, event.target);
@@ -225,13 +225,13 @@ export const DocumentTabs = withRef(function DocumentTabs<
           />
         ))}
       </div>
-      <span className="nd-document-tabs-more" data-side="left" aria-hidden="true">
+      <span className="nd-document-tabs-more nd" data-side="left" aria-hidden="true">
         <ChevronRightIcon />
       </span>
-      <span className="nd-document-tabs-more" data-side="right" aria-hidden="true">
+      <span className="nd-document-tabs-more nd" data-side="right" aria-hidden="true">
         <ChevronRightIcon />
       </span>
-      <span id={hint} className="nd-part" hidden>
+      <span id={hint} className="nd-part nd" hidden>
         {words.closeTabHint}
       </span>
     </div>
@@ -284,37 +284,37 @@ const Tab = memo(function Tab({
         aria-keyshortcuts={fixed ? undefined : 'Delete'}
         hint={fixed ? undefined : hint}
         tabIndex={focusable ? 0 : -1}
-        className="nd-document-tab"
+        className="nd-document-tab nd"
         data-cut={cut || undefined}
         data-shrinks={shrinks || undefined}
         data-fixed={fixed || undefined}
       >
-        <span className="nd-document-tab-row">
+        <span className="nd-document-tab-row nd">
           {/* The text can be from right to left in a page from left to right, and the other way. */}
-          <span className="nd-document-tab-name" dir="auto">
+          <span className="nd-document-tab-name nd" dir="auto">
             {cut ? (
               <>
-                <span className="nd-document-tab-head" aria-hidden="true">
+                <span className="nd-document-tab-head nd" aria-hidden="true">
                   {letters.slice(0, -end).join('')}
                 </span>
-                <span className="nd-part" aria-hidden="true">
+                <span className="nd-part nd" aria-hidden="true">
                   {letters.slice(-end).join('')}
                 </span>
-                <span className="nd-hidden">{label}</span>
+                <span className="nd-hidden nd">{label}</span>
               </>
             ) : (
-              <span className="nd-part">{label}</span>
+              <span className="nd-part nd">{label}</span>
             )}
           </span>
           {/* The space is for a screen reader: without it, it reads the label and the detail as one word. */}{' '}
           {detail === undefined || detail === null || detail === false ? null : (
-            <span className="nd-document-tab-detail" dir="auto">
+            <span className="nd-document-tab-detail nd" dir="auto">
               {detail}
             </span>
           )}
           {fixed ? null : (
             <Tooltip text={closeText}>
-              <span className="nd-document-tab-close" aria-hidden="true">
+              <span className="nd-document-tab-close nd" aria-hidden="true">
                 <CloseIcon />
               </span>
             </Tooltip>

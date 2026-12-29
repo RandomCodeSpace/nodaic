@@ -126,39 +126,39 @@ export const Message = withRef(function Message(
       data-state={state}
       data-avatar={avatar ? true : undefined}
     >
-      {avatar ? <div className="nd-message-avatar">{avatar}</div> : null}
+      {avatar ? <div className="nd-message-avatar nd">{avatar}</div> : null}
       {author || time ? (
-        <header className="nd-message-head">
+        <header className="nd-message-head nd">
           {author ? (
-            <span ref={name} id={id} className="nd-message-author">
+            <span ref={name} id={id} className="nd-message-author nd">
               {author}
             </span>
           ) : null}
-          {time ? <span className="nd-message-time">{time}</span> : null}
+          {time ? <span className="nd-message-time nd">{time}</span> : null}
         </header>
       ) : null}
-      {attachments ? <div className="nd-message-files">{attachments}</div> : null}
+      {attachments ? <div className="nd-message-files nd">{attachments}</div> : null}
       {children ? (
-        <div ref={body} className="nd-message-body nd-flow">
+        <div ref={body} className="nd-message-body nd-flow nd">
           {children}
         </div>
       ) : null}
       {state ? (
-        <div className="nd-message-state" data-tone={state === 'failed' ? 'danger' : undefined}>
+        <div className="nd-message-state nd" data-tone={state === 'failed' ? 'danger' : undefined}>
           <span
-            className="nd-chat-path"
+            className="nd-chat-path nd"
             aria-hidden="true"
             data-moving={busy || undefined}
             data-tone={state === 'failed' ? 'danger' : undefined}
           />
           {/* The moving stop shows that the text grows. The words are for a screen reader. */}
-          <span ref={note} className={state === 'growing' && !stateLabel ? 'nd-hidden' : 'nd-message-note'}>
+          <span ref={note} className={state === 'growing' && !stateLabel ? 'nd-hidden nd' : 'nd-message-note nd'}>
             {stateLabel ?? words[stateWord[state]]}
           </span>
           {state === 'failed' && onRetry ? <Button onClick={onRetry}>{words.tryAgain}</Button> : null}
         </div>
       ) : null}
-      {actions ? <footer className="nd-message-actions">{actions}</footer> : null}
+      {actions ? <footer className="nd-message-actions nd">{actions}</footer> : null}
     </article>
   );
 });

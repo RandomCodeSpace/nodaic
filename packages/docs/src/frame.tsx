@@ -52,7 +52,7 @@ function Named({ icon, name }: { icon: ReactNode; name: string }) {
   return (
     <>
       {icon}
-      <span className="nd-hidden">{name}</span>
+      <span className="nd-hidden nd">{name}</span>
     </>
   );
 }
@@ -148,7 +148,7 @@ const page = (
           <Go>
             {`{{if .Contents}}${draw(
               <nav aria-labelledby="docs:contents" className="docs-toc">
-                <h2 id="docs:contents" className="nd-rail-title">
+                <h2 id="docs:contents" className="nd-rail-title nd">
                   On this page
                 </h2>
                 <ol>
