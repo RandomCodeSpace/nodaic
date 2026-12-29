@@ -330,3 +330,23 @@ test('search ignores slash in an editor and with modifiers', async ({ page }) =>
   await page.locator('body').dispatchEvent('keydown', { key: '/', shiftKey: true });
   await expect(page.getByRole('searchbox')).toBeFocused({ timeout: 1000 });
 });
+
+test('a Mermaid text becomes a diagram, and loads only its own kind', async ({ page }) => {
+  const scripts: string[] = [];
+  page.on('request', (request) => {
+    if (request.resourceType() === 'script') scripts.push(request.url());
+  });
+  await page.goto(basePath + '/mermaid/');
+  const field = page.getByRole('textbox', { name: 'Diagram' });
+  await field.scrollIntoViewIfNeeded();
+  const drawing = page.getByRole('img', { name: 'The diagram of your text' });
+  await expect(drawing).toContainText('Start run 1482');
+  const before = scripts.length;
+  await field.fill('pie\n "Good" : 3\n "Bad" : 1');
+  await expect(drawing).toContainText('Good');
+  // A new kind needs some code, but not the code of all kinds.
+  expect(scripts.length - before).toBeGreaterThan(0);
+  expect(scripts.length - before).toBeLessThan(8);
+  await field.fill('pie\n "Good" : 3\n "Bad" : ');
+  await expect(page.getByText('Line 3 is not correct.')).toBeVisible();
+});

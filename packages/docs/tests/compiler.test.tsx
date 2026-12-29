@@ -5,7 +5,6 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import MiniSearch from 'minisearch';
 import { generate } from '../src/build.ts';
 import { compile } from '../src/compiler.tsx';
-import { readFlow } from '../src/graph.tsx';
 import { properties } from '../src/props.ts';
 import { searchOptions } from '../src/search.ts';
 
@@ -196,7 +195,6 @@ export interface LongProps { value: Long }
 test('renders a named static graph and a text alternative without Mermaid styles or links', async () => {
   const chart =
     'flowchart RL\n accTitle: Steps\n A[First] -->|run| B[Last]\n style A fill:red\n click A "https://example.org"';
-  expect(readFlow(chart).direction).toBe('RL');
   file('docs/index.md', '# Home\n\n```mermaid\n' + chart + '\n```');
   (await generate(root, config, load, false))();
   expect(output('index.html')).toContain('/assets/nodaic-graph.css');
@@ -239,7 +237,8 @@ test.each([
   ['![bad](https://example.net/a.png)', 'local image'],
   ['[bad](//example.net)', 'local path'],
   ['[bad](../examples/missing.tsx)', 'TSX file'],
-  ['```mermaid\nsequenceDiagram\n A->>B: hello\n```', 'Use a Mermaid flowchart'],
+  ['```mermaid\nsequenceDiagram\n A->>\n```', 'line 2'],
+  ['```mermaid\nhello\n```', 'No diagram type'],
   ['x'.repeat(100000), 'Shorten the line'],
   ['> '.repeat(4000) + 'Text', 'nesting'],
   ['- '.repeat(80) + 'Text', 'nesting'],

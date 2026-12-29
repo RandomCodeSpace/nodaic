@@ -1,7 +1,7 @@
 ---
 title: Graph
 description: Show steps and their connections. Move, zoom, connect and delete, also from the keyboard.
-order: 5
+order: 7
 ---
 
 A graph shows steps and what comes after them. In Paper, a step is a card and a thin curve connects two

@@ -1,6 +1,5 @@
-import { cx, withRef } from '@nodaic/ui/internal';
+import { cx, safeHref, withRef } from '@nodaic/ui/internal';
 import type { ComponentProps, ForwardedRef, ReactElement, ReactNode } from 'react';
-import { safeHref } from './safe-href.ts';
 import { useChatWords } from './words.tsx';
 
 export interface Source {

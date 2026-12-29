@@ -382,9 +382,6 @@ importers:
       oxc-parser:
         specifier: ^0.164.0
         version: 0.164.0
-      pele:
-        specifier: ^1.13.0
-        version: 1.13.0
       shiki:
         specifier: ^4.8.2
         version: 4.8.2
@@ -422,6 +419,9 @@ importers:
       '@xyflow/react':
         specifier: ^13.1.0
         version: 13.1.0(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1))
+      pele:
+        specifier: ^1.13.0
+        version: 1.13.0
     devDependencies:
       '@nodaic/ui':
         specifier: workspace:*

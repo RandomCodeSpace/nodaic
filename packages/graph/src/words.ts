@@ -7,6 +7,7 @@ export const english = {
   contents: 'Nodes and connections',
   controls: 'View',
   deleted: (count: number): string => (count === 1 ? 'Deleted 1 item.' : `Deleted ${String(count)} items.`),
+  diagram: 'Diagram',
   disconnected: (from: string, to: string): string => `Deleted the connection from ${from} to ${to}.`,
   fit: 'Fit',
   goesTo: (names: string): string => `Goes to ${names}.`,

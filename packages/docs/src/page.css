@@ -538,6 +538,7 @@ html:not([data-js]) .docs-js {
   border-radius: var(--nd-radius-xl);
   background: var(--nd-raised);
   box-shadow: var(--nd-edge-raised);
+  --nd-graph-ground: var(--nd-raised);
 }
 
 @media (width < 60rem) {

@@ -1,4 +1,5 @@
 @layer nodaic.base, nodaic.look, nodaic.text, nodaic.parts;
+@import './mermaid/mermaid.css';
 
 /* The few rules that React Flow needs. Its own file also sets a color scheme, and that breaks ours. */
 @layer nodaic.parts {
@@ -466,7 +467,7 @@
   /* The line stops before the text. */
   .nd-graph-label {
     fill: var(--nd-dim);
-    stroke: var(--nd-canvas);
+    stroke: var(--nd-graph-ground, var(--nd-canvas));
     stroke-width: 6px;
     stroke-linejoin: round;
     paint-order: stroke;
