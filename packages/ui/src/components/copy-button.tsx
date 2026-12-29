@@ -11,13 +11,11 @@ export interface CopyButtonProps extends Omit<IconButtonProps, 'label' | 'childr
   /** What goes to the clipboard. */
   text: string;
   label?: string;
-  copiedLabel?: string;
-  failedLabel?: string;
 }
 
 /** Copies a text and shows the result for a short time. */
 export const CopyButton = withRef(function CopyButton(
-  { text, label, copiedLabel, failedLabel, onClick, className, ...rest }: CopyButtonProps,
+  { text, label, onClick, className, ...rest }: CopyButtonProps,
   ref: ForwardedRef<HTMLButtonElement>,
 ): ReactElement {
   const words = useWords();
@@ -37,8 +35,8 @@ export const CopyButton = withRef(function CopyButton(
     }
   };
   let said = '';
-  if (result === 'copied') said = copiedLabel ?? words.copied;
-  if (result === 'failed') said = failedLabel ?? words.copyFailed;
+  if (result === 'copied') said = words.copied;
+  if (result === 'failed') said = words.copyFailed;
   return (
     <>
       <IconButton

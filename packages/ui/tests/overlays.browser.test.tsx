@@ -540,7 +540,8 @@ describe('a popup in the rail of the Shell', () => {
     );
     await page.getByRole('button', { name: 'Open navigation' }).click();
     await page.getByRole('button', { name: 'Actions' }).click();
-    // Escape closes the menu, and the drawer stays.
+    // Escape closes the menu, and the drawer stays. The menu takes the focus a moment after it opens.
+    await expect.element(page.getByRole('menu')).toHaveFocus();
     await userEvent.keyboard('{Escape}');
     await expect.element(page.getByRole('menu')).not.toBeInTheDocument();
     await page.getByRole('button', { name: 'Actions' }).click();

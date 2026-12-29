@@ -22,8 +22,6 @@ export interface DialogFrameProps extends Omit<ComponentProps<'div'>, 'title'> {
   open?: boolean;
   defaultOpen?: boolean;
   onOpenChange?: (open: boolean) => void;
-  /** The name of the button at the corner. */
-  closeLabel?: string;
 }
 
 /**
@@ -61,7 +59,6 @@ export const DialogFrame = withRef(function DialogFrame(
     open,
     defaultOpen,
     onOpenChange,
-    closeLabel,
     className,
     children,
     ...rest
@@ -92,7 +89,7 @@ export const DialogFrame = withRef(function DialogFrame(
           {/* It is last, so that the focus starts in the content. */}
           <BaseDialog.Close
             render={
-              <IconButton label={closeLabel ?? words.close} className="nd-modal-close">
+              <IconButton label={words.close} className="nd-modal-close">
                 <CloseIcon />
               </IconButton>
             }

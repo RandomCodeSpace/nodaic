@@ -28,7 +28,6 @@ export interface ConfirmDialogProps extends Omit<ComponentProps<'div'>, 'title' 
   description?: ReactNode;
   /** The text of the action. Use the verb of the question, for example "Delete". */
   confirmLabel: string;
-  cancelLabel?: string;
   /** `danger` is for an action that causes a loss. */
   variant?: 'primary' | 'danger';
   /**
@@ -49,7 +48,6 @@ export const ConfirmDialog = withRef(function ConfirmDialog(
     title,
     description,
     confirmLabel,
-    cancelLabel,
     variant = 'primary',
     onConfirm,
     errorText,
@@ -102,7 +100,7 @@ export const ConfirmDialog = withRef(function ConfirmDialog(
           <Answer
             busyRef={busyRef}
             confirmLabel={confirmLabel}
-            cancelLabel={cancelLabel ?? words.cancel}
+            cancelLabel={words.cancel}
             variant={variant}
             errorText={errorText ?? words.notDone}
             onConfirm={onConfirm}
@@ -115,8 +113,9 @@ export const ConfirmDialog = withRef(function ConfirmDialog(
 });
 
 interface AnswerProps extends Required<
-  Pick<ConfirmDialogProps, 'confirmLabel' | 'cancelLabel' | 'variant' | 'errorText' | 'onConfirm'>
+  Pick<ConfirmDialogProps, 'confirmLabel' | 'variant' | 'errorText' | 'onConfirm'>
 > {
+  cancelLabel: string;
   busyRef: RefObject<boolean>;
   done: () => void;
 }

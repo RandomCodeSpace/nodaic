@@ -51,15 +51,11 @@ export function toast({ title, description, tone = 'neutral', action, timeout }:
   return () => manager.close(id);
 }
 
-export interface ToasterProps extends Omit<ComponentProps<'div'>, 'children'> {
-  /** The name of the area with the messages. */
-  label?: string;
-  closeLabel?: string;
-}
+export type ToasterProps = Omit<ComponentProps<'div'>, 'children'>;
 
 /** The place of the messages. Put one in the application, inside the `Theme` if there is one. */
 export const Toaster = withRef(function Toaster(
-  { label, closeLabel, className, ...rest }: ToasterProps,
+  { className, ...rest }: ToasterProps,
   ref: ForwardedRef<HTMLDivElement>,
 ): ReactElement {
   const words = useWords();
@@ -67,12 +63,12 @@ export const Toaster = withRef(function Toaster(
     <BaseToast.Provider toastManager={manager}>
       <BaseToast.Portal container={usePortalContainer()}>
         <BaseToast.Viewport
-          aria-label={label ?? words.notifications}
+          aria-label={words.notifications}
           {...rest}
           ref={ref}
           className={cx('nd-toaster', className)}
         >
-          <Messages closeLabel={closeLabel ?? words.close} />
+          <Messages closeLabel={words.close} />
         </BaseToast.Viewport>
       </BaseToast.Portal>
     </BaseToast.Provider>

@@ -35,7 +35,6 @@ export interface ComboboxProps<Value extends string = string> extends Omit<
   onSearch?: (text: string) => void;
   /** Shows that the application looks for options. */
   loading?: boolean;
-  loadingText?: string;
   /** What the list says when no option fits. */
   empty?: ReactNode;
 }
@@ -49,7 +48,6 @@ export const Combobox = withRef(function Combobox<Value extends string = string>
     onValueChange,
     onSearch,
     loading = false,
-    loadingText,
     empty,
     name,
     form,
@@ -144,7 +142,7 @@ export const Combobox = withRef(function Combobox<Value extends string = string>
               {loading ? (
                 <>
                   <Spinner />
-                  <span>{loadingText ?? words.loading}</span>
+                  <span>{words.loading}</span>
                 </>
               ) : null}
             </BaseCombobox.Status>
