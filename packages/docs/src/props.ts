@@ -169,6 +169,8 @@ export function properties(file: string, name: string): Property[] {
         name: label + (field.optional ? '' : ' (required)'),
         type: (union?.type === 'TSUnionType' ? home.text.slice(union.start, union.end) : written)
           .replaceAll(/\s+/g, ' ')
+          // A union on more than one line can start with a line.
+          .replace(/^\| /, '')
           .replaceAll(/NoInfer<(\w+)>/g, '$1'),
         initial: '',
         comment:
