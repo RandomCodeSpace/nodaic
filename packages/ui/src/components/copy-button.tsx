@@ -1,17 +1,20 @@
 'use client';
 
 import { useEffect, useState, type ReactElement, type ForwardedRef } from 'react';
-import { IconButton, type IconButtonProps } from './button.tsx';
+import type { IconButtonBase, IconToned } from './button-types.ts';
+import { IconButton } from './button.tsx';
 import { cx } from './cx.ts';
 import { CheckIcon, CloseIcon, CopyIcon } from './icons.tsx';
 import { withRef } from './with-ref.ts';
 import { useWords } from './words.tsx';
 
-export interface CopyButtonProps extends Omit<IconButtonProps, 'label' | 'children'> {
+interface CopyButtonBase extends Omit<IconButtonBase<string>, 'label' | 'children'> {
   /** What goes to the clipboard. */
   text: string;
   label?: string;
 }
+
+export type CopyButtonProps = CopyButtonBase & IconToned;
 
 /** Copies a text and shows the result for a short time. */
 export const CopyButton = withRef(function CopyButton(

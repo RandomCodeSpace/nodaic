@@ -6,8 +6,11 @@ import { withRef } from './with-ref.ts';
 import type { NativeProps } from './native-props.ts';
 
 interface CountBase<Label extends string> extends NativeProps<'span'> {
-  /** What the mark means, for a screen reader, for example "3 new messages". */
-  label: Name<Label>;
+  /**
+   * What the mark means, for a screen reader, for example "3 new messages". With `false`, the name of the button in it
+   * already says the number.
+   */
+  label: Name<Label> | false;
   tone?: Tone;
 }
 
@@ -47,7 +50,7 @@ export const Count = withRef(function Count<Label extends string>(
           >
             {dot || count === undefined ? null : count > max ? `${String(max)}+` : count}
           </span>
-          <span className="nd-hidden">{label}</span>
+          {label === false ? null : <span className="nd-hidden">{label}</span>}
         </>
       ) : null}
     </span>

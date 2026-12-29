@@ -15,6 +15,12 @@ Put an icon button at the end for a related action. Each button keeps its own na
 
 [A button with a second action](../../../examples/button-group/split.tsx)
 
+## Attach a menu
+
+For one main action with other ways to do it, put a [Menu](../overlays/menu.md) at the end.
+
+[A button with more ways](../../../examples/button-group/menu.tsx)
+
 ## Name the group
 
 Give the group a `label`. A screen reader says it before the name of the first button. Each button is a
