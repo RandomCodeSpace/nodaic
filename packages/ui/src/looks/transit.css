@@ -116,6 +116,8 @@
 
     /* Type. Overpass sits high in its line box, so each control moves it down. */
     --nd-font: 'Overpass Variable', 'Overpass', ui-sans-serif, system-ui, sans-serif;
+    --nd-font-mono:
+      'Overpass Mono Variable', 'Overpass Mono', ui-monospace, 'SF Mono', 'Cascadia Code', monospace;
     --nd-text-m: 0.90625rem;
     --nd-weight: 450;
     --nd-weight-medium: 650;
@@ -132,5 +134,14 @@
     --nd-dot-ring: 0.25rem;
     --nd-dot-fill: var(--nd-canvas);
     --nd-bar-size: 0.625rem;
+
+    /* A path with stops: a thick line with stations */
+    --nd-path: 0.375rem;
+    --nd-path-color: light-dark(#0060a9, #4ba3e3);
+    --nd-stop: 1rem;
+    --nd-stop-ring: 0.1875rem;
+    --nd-stop-color: var(--nd-ink);
+    --nd-stop-current: var(--nd-ink);
+    --nd-stop-fill: #f7b500;
   }
 }

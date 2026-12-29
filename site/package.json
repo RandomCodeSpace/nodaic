@@ -1,0 +1,22 @@
+{
+  "name": "nodaic-site",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "nodaic-docs dev",
+    "build": "nodaic-docs build",
+    "check": "nodaic-docs check",
+    "preview": "nodaic-docs preview"
+  },
+  "dependencies": {
+    "@nodaic/docs": "workspace:*",
+    "@nodaic/ui": "workspace:*",
+    "react": "catalog:",
+    "react-dom": "catalog:"
+  },
+  "devDependencies": {
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:"
+  }
+}

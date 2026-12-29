@@ -1,0 +1,53 @@
+{
+  "name": "@nodaic/docs",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Documentation from Markdown, with Nodaic components",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/RandomCodeSpace/nodaic.git",
+    "directory": "packages/docs"
+  },
+  "bin": {
+    "nodaic-docs": "./src/cli.ts"
+  },
+  "files": [
+    "dist"
+  ],
+  "type": "module",
+  "exports": "./src/config.ts",
+  "publishConfig": {
+    "bin": {
+      "nodaic-docs": "./dist/cli.js"
+    },
+    "exports": {
+      "types": "./dist/config.d.ts",
+      "default": "./dist/config.js"
+    }
+  },
+  "scripts": {
+    "build": "rm -rf dist && tsc -p tsconfig.build.json && cp src/page.css dist"
+  },
+  "dependencies": {
+    "@dagrejs/dagre": "3.1.5",
+    "@nodaic/ui": "workspace:*",
+    "mdast-util-from-markdown": "2.1.0",
+    "mdast-util-gfm": "3.1.0",
+    "mdast-util-to-string": "4.0.0",
+    "micromark-extension-gfm": "3.0.0",
+    "minisearch": "7.3.0",
+    "oxc-parser": "0.164.0",
+    "pele": "1.13.0",
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "shiki": "4.8.2",
+    "vite": "catalog:",
+    "yaml": "2.9.1"
+  },
+  "devDependencies": {
+    "@types/mdast": "4.0.4",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:"
+  }
+}

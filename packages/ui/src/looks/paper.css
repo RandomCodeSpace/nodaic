@@ -107,6 +107,8 @@
 
     /* Type. `nudge` moves the text of a control to its optical centre. */
     --nd-font: 'Figtree Variable', 'Figtree', ui-sans-serif, system-ui, sans-serif;
+    --nd-font-mono:
+      'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, 'SF Mono', 'Cascadia Code', monospace;
     --nd-text-m: 0.875rem;
     --nd-weight: 400;
     --nd-weight-medium: 550;
@@ -123,5 +125,14 @@
     --nd-dot-ring: 0px;
     --nd-dot-fill: initial;
     --nd-bar-size: 0.5rem;
+
+    /* A path with stops: a thin line with small nodes */
+    --nd-path: 1.5px;
+    --nd-path-color: light-dark(#cfcabf, #45413a);
+    --nd-stop: 0.5625rem;
+    --nd-stop-ring: 1.5px;
+    --nd-stop-color: light-dark(#a19d92, #767063);
+    --nd-stop-current: var(--nd-accent);
+    --nd-stop-fill: var(--nd-accent);
   }
 }

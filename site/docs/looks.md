@@ -1,0 +1,53 @@
+---
+title: Looks and schemes
+description: Select a look for the page or for one part of it. Each look has light and dark colors.
+order: 2
+---
+
+## Choose a look
+
+Paper uses warm surfaces and soft shadows. Transit uses strong lines and a dark
+top bar. Both use the same components.
+
+To let people switch looks, load both sets of styles after the base styles.
+
+```ts
+import '@nodaic/ui/styles.css';
+import '@nodaic/ui/paper.css';
+import '@nodaic/ui/paper-fonts.css';
+import '@nodaic/ui/transit.css';
+import '@nodaic/ui/transit-fonts.css';
+```
+
+Set the look and scheme on the root element.
+
+```html
+<html lang="en" data-nd-look="transit" data-nd-scheme="system">
+```
+
+| Attribute | Values | Default |
+| --- | --- | --- |
+| `data-nd-look` | `paper`, `transit` | `paper` |
+| `data-nd-scheme` | `light`, `dark`, `system` | `system` |
+
+## Follow the system
+
+Choose `system` to follow the device setting. The colors change when the device
+changes from light to dark. To keep a chosen scheme, save it in local storage.
+Read it in an external script in the page head before the browser draws the page.
+
+## Change one section
+
+Use `Theme` to give a section its own look. Omit `scheme` to keep the page scheme.
+
+```tsx
+import { Button, Theme } from '@nodaic/ui';
+
+export function Preview() {
+  return (
+    <Theme look="transit" scheme="dark">
+      <Button>Open preview</Button>
+    </Theme>
+  );
+}
+```

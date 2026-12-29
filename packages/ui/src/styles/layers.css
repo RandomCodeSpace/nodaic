@@ -1,2 +1,5 @@
-/* The order of the layers. CSS of the application that is not in a layer always wins. */
-@layer nodaic.base, nodaic.look, nodaic.parts;
+/*
+ * The order of the layers. CSS of the application that is not in a layer always wins.
+ * `text` has the styles of long text. A component inside the text is stronger.
+ */
+@layer nodaic.base, nodaic.look, nodaic.text, nodaic.parts;

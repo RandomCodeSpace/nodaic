@@ -7,7 +7,6 @@
 
   :root {
     color-scheme: light dark;
-    --nd-font-mono: ui-monospace, 'SF Mono', 'Cascadia Code', 'Segoe UI Mono', 'Roboto Mono', monospace;
     --nd-text-xs: 0.78125rem;
     --nd-text-s: 0.8125rem;
     --nd-text-l: 1rem;

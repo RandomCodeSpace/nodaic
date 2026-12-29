@@ -29,22 +29,28 @@ for (const [from, to] of [
   await writeFile(join(dist, to), code);
 }
 
-for (const [look, font] of [
-  ['paper', '@fontsource-variable/figtree'],
-  ['transit', '@fontsource-variable/overpass'],
+// The fonts of each look. The code font has no italic.
+for (const [look, fonts] of [
+  ['paper', { figtree: ['index.css', 'wght-italic.css'], 'jetbrains-mono': ['index.css'] }],
+  ['transit', { overpass: ['index.css', 'wght-italic.css'], 'overpass-mono': ['index.css'] }],
 ] as const) {
-  const folder = dirname(require.resolve(`${font}/index.css`));
-  const css = await Promise.all(
-    ['index.css', 'wght-italic.css'].map((name) => readFile(join(folder, name), 'utf8')),
-  );
-  const files = new Set<string>();
-  const own = css.join('\n').replaceAll(/url\(\.\/files\/([\w-]+\.woff2)\)/g, (_, file: string) => {
-    files.add(file);
-    return `url(./fonts/${file})`;
-  });
-  if (files.size === 0) throw new Error(`No font files in ${font}.`);
-  await Promise.all([...files].map((file) => cp(join(folder, 'files', file), join(dist, 'fonts', file))));
-  await cp(join(folder, 'LICENSE'), join(dist, 'fonts', `${look}-LICENSE`));
-  const { code } = transform({ filename: `${look}-fonts.css`, code: Buffer.from(own), minify: true });
+  let css = '';
+  for (const [font, sheets] of Object.entries(fonts)) {
+    const folder = dirname(require.resolve(`@fontsource-variable/${font}/index.css`));
+    const files = new Set<string>();
+    for (const sheet of sheets) {
+      css += (await readFile(join(folder, sheet), 'utf8')).replaceAll(
+        /url\(\.\/files\/([\w-]+\.woff2)\)/g,
+        (_, file: string) => {
+          files.add(file);
+          return `url(./fonts/${file})`;
+        },
+      );
+    }
+    if (files.size === 0) throw new Error(`No font files in ${font}.`);
+    await Promise.all([...files].map((file) => cp(join(folder, 'files', file), join(dist, 'fonts', file))));
+    await cp(join(folder, 'LICENSE'), join(dist, 'fonts', `${font}-LICENSE`));
+  }
+  const { code } = transform({ filename: `${look}-fonts.css`, code: Buffer.from(css), minify: true });
   await writeFile(join(dist, `${look}-fonts.css`), code);
 }
