@@ -2,7 +2,7 @@ import type { Definition, Nodes, Root } from 'mdast';
 import { fromMarkdown } from 'mdast-util-from-markdown';
 import { gfmFromMarkdown } from 'mdast-util-gfm';
 import { toString } from 'mdast-util-to-string';
-import { gfm } from 'micromark-extension-gfm';
+import { gfm, type Extension } from 'micromark-extension-gfm';
 import { isMap, isScalar, LineCounter, parseDocument } from 'yaml';
 
 type Report = (line: number, message: string) => void;
@@ -38,20 +38,57 @@ function metadata(lines: string[], report: Report) {
   return meta;
 }
 
+const nesting = 'Limit Markdown nesting to 64 levels.';
+
+class NestingError extends Error {
+  readonly line: number;
+
+  constructor(line: number) {
+    super(nesting);
+    this.line = line;
+  }
+}
+
+/** Stop the parser before it builds a long stack of containers. Count real prefixes, not code. */
+const containers: Extension['document'] = {};
+for (const marker of '>+-*0123456789') {
+  containers[marker.charCodeAt(0)] = {
+    tokenize(_effects, _ok, skip) {
+      const { line } = this.now();
+      let depth = 0;
+      for (let i = this.events.length - 1; i >= 0; i--) {
+        const event = this.events[i];
+        if (!event || event[1].start.line !== line) break;
+        if (event[0] !== 'enter') continue;
+        const { type } = event[1];
+        if (type === 'blockQuotePrefix') depth++;
+        // A list and its item are two levels in the tree.
+        if (type === 'listItemIndent' || type === 'listItemPrefix') depth += 2;
+        if (depth >= 64) throw new NestingError(line);
+      }
+      return skip;
+    },
+  };
+}
+
 export function parsePage(file: string, source: string, issues: string[]) {
   const report: Report = (line, message) => issues.push(file + ':' + String(line) + ': ' + message);
   const lines = source.split(/\r\n?|\n/);
-  const bad = lines.findIndex((line) => line.length > 16384 || /^(?:\s*>){65}/.test(line));
+  const bad = lines.findIndex((line) => line.length > 16384);
   let tree: Root = { type: 'root', children: [] };
   let meta = { title: '', description: '', order: 0 };
   try {
-    if (bad >= 0) report(bad + 1, 'Shorten the line or use fewer levels of nesting.');
+    if (bad >= 0) report(bad + 1, 'Shorten the line to 16384 characters.');
     else {
       meta = metadata(lines, report);
-      tree = fromMarkdown(lines.join('\n'), { extensions: [gfm()], mdastExtensions: [gfmFromMarkdown()] });
+      tree = fromMarkdown(lines.join('\n'), {
+        extensions: [gfm(), { document: containers }],
+        mdastExtensions: [gfmFromMarkdown()],
+      });
     }
-  } catch {
-    report(1, 'Check the Markdown and reduce the nesting.');
+  } catch (error) {
+    if (error instanceof NestingError) report(error.line, error.message);
+    else report(1, 'Check the Markdown and reduce the nesting.');
   }
   const definitions = new Map<string, Definition>();
   const headings: { id: string; title: string; level: number }[] = [];
@@ -73,15 +110,25 @@ export function parsePage(file: string, source: string, issues: string[]) {
   const first = tree.children[0];
   const hasTitle = first?.type === 'heading' && first.depth === 1;
   const title = meta.title || (hasTitle ? toString(first) : '');
-  if (!title) report(1, 'Add a title in the front matter or start with a level 1 heading.');
+  if (!title && tree.position) report(1, 'Add a title in the front matter or start with a level 1 heading.');
   const titleId = anchor(hasTitle ? toString(first) : title);
   let level = 1;
   function inspect(node: Nodes, depth: number): void {
     const line = node.position?.start.line ?? 1;
     if (depth > 64) {
-      report(line, 'Use fewer levels of nesting.');
+      report(line, nesting);
       if ('children' in node) node.children = [];
       return;
+    }
+    if (node.type === 'table') {
+      // A short row still produces a cell for every column in the header.
+      const width = node.children[0]?.children.length ?? 0;
+      const cells = node.children.reduce((total, row) => total + Math.max(width, row.children.length), 0);
+      if (cells > 10000) {
+        report(line, 'Limit the table to 10000 cells, including the header.');
+        node.children = [];
+        return;
+      }
     }
     if (node.type === 'definition' && !definitions.has(node.identifier))
       definitions.set(node.identifier, node);

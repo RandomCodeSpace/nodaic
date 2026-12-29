@@ -246,3 +246,89 @@ test('the copy button copies the example source', async ({ page }) => {
   await page.getByRole('button', { name: 'Copy' }).first().click();
   await expect(page.locator('html')).toHaveAttribute('data-copied', /export default function Variants/);
 });
+
+test('search leaves an open dialog and its selection alone', async ({ page }) => {
+  await page.goto(basePath + '/docs-as-code/');
+  await page.keyboard.press('Control+k');
+  const input = page.getByRole('searchbox');
+  await input.fill('button');
+  const first = page.getByRole('dialog').getByRole('link').first();
+  await first.focus();
+  await page.keyboard.press('Control+k');
+  await expect.soft(first).toBeFocused({ timeout: 500 });
+  await first.focus();
+  await page.keyboard.press('/');
+  await expect(first).toBeFocused({ timeout: 500 });
+});
+
+test('search does not open a second time over a non-modal dialog', async ({ page }) => {
+  await page.goto(basePath + '/docs-as-code/');
+  await page.locator('dialog.docs-dialog').evaluate((el) => {
+    if (el instanceof HTMLDialogElement) el.show();
+  });
+  await page.keyboard.press('Control+k');
+  await page.keyboard.press('/');
+});
+
+test('search ignores a dialog in an example', async ({ page }) => {
+  await page.route('**/docs-as-code/', async (route) => {
+    const response = await route.fetch();
+    const body = (await response.text()).replace(
+      '<article ',
+      '<div class="nd-bar"><input id="demo-look" type="checkbox" name="look" value="example"></div>' +
+        '<dialog aria-label="Example"></dialog><article ',
+    );
+    await route.fulfill({ response, body });
+  });
+  await page.goto(basePath + '/docs-as-code/');
+  await page.locator('#demo-look').dispatchEvent('change');
+  await expect(page.locator('html')).toHaveAttribute('data-nd-look', 'paper');
+  await page.keyboard.press('/');
+  await expect(page.getByRole('searchbox')).toBeFocused({ timeout: 1000 });
+});
+
+test('search leaves composition keys to the input method', async ({ page }) => {
+  await page.goto(basePath + '/docs-as-code/');
+  await page.keyboard.press('/');
+  const input = page.getByRole('searchbox');
+  await input.fill('button');
+  const first = page.getByRole('dialog').getByRole('link').first();
+  await first.evaluate((link) =>
+    link.addEventListener('click', (event) => {
+      event.preventDefault();
+      link.setAttribute('data-followed', 'yes');
+    }),
+  );
+  await input.dispatchEvent('keydown', { key: 'Enter', isComposing: true });
+  await expect(first).not.toHaveAttribute('data-followed', 'yes', { timeout: 300 });
+  await input.dispatchEvent('keydown', { key: 'Escape', isComposing: true });
+  await expect(input).toBeFocused({ timeout: 300 });
+});
+
+test('search ignores slash in an editor and with modifiers', async ({ page }) => {
+  await page.goto(basePath + '/docs-as-code/');
+  const opened = await page.evaluate(() => {
+    const editor = document.createElement('div');
+    editor.contentEditable = 'true';
+    const span = document.createElement('span');
+    editor.append(span);
+    document.body.append(editor);
+    const cases = [
+      {},
+      { ctrlKey: true },
+      { metaKey: true },
+      { altKey: true },
+      { shiftKey: true },
+      { isComposing: true },
+    ];
+    return cases.map((modifiers, i) => {
+      const key = new KeyboardEvent('keydown', { key: '/', bubbles: true, cancelable: true, ...modifiers });
+      (i === 0 ? span : document.body).dispatchEvent(key);
+      const dialog = document.querySelector('dialog');
+      const handled = key.defaultPrevented || dialog?.open;
+      dialog?.close();
+      return handled;
+    });
+  });
+  expect(opened).toEqual(Array(6).fill(false));
+});

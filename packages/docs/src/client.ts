@@ -10,7 +10,9 @@ import type { openIndex } from './find.ts';
 const root = document.documentElement;
 for (const name of ['look', 'scheme']) {
   const key = 'nd-' + name;
-  for (const input of document.querySelectorAll<HTMLInputElement>('.nd-bar input[name="' + name + '"]')) {
+  for (const input of document.querySelectorAll<HTMLInputElement>(
+    '.docs-shell > .nd-bar input[name="' + name + '"]',
+  )) {
     input.checked = input.value === root.getAttribute('data-' + key);
     input.addEventListener('change', () => {
       root.setAttribute('data-' + key, input.value);
@@ -52,7 +54,7 @@ for (const button of document.querySelectorAll<HTMLButtonElement>('[data-copy]')
 }
 
 function search() {
-  const dialog = document.querySelector('dialog');
+  const dialog = document.querySelector<HTMLDialogElement>('body > dialog.docs-dialog');
   const input = dialog?.querySelector('input');
   const status = dialog?.querySelector('output');
   const results = dialog?.querySelector('nav');
@@ -75,6 +77,7 @@ function search() {
     }
   };
   const open = () => {
+    if (dialog.open) return;
     dialog.showModal();
     input.select();
     index ??= import('./find.ts').then((module) => module.openIndex());
@@ -83,10 +86,16 @@ function search() {
   document.getElementById('docs:search')?.addEventListener('click', open);
   document.getElementById('docs:close')?.addEventListener('click', () => dialog.close());
   document.addEventListener('keydown', (event) => {
+    if (event.defaultPrevented || event.isComposing) return;
     const shortcut = (event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k';
     if (
       !shortcut &&
       (event.key !== '/' ||
+        event.ctrlKey ||
+        event.metaKey ||
+        event.altKey ||
+        event.shiftKey ||
+        (event.target instanceof HTMLElement && event.target.isContentEditable) ||
         event.target instanceof HTMLInputElement ||
         event.target instanceof HTMLTextAreaElement ||
         event.target instanceof HTMLSelectElement)
@@ -99,6 +108,7 @@ function search() {
     void update();
   });
   dialog.addEventListener('keydown', (event) => {
+    if (event.isComposing || event.defaultPrevented) return;
     if (event.key === 'Escape') {
       event.preventDefault();
       dialog.close();

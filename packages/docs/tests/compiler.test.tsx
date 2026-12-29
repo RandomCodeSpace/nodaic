@@ -277,3 +277,182 @@ test('keeps page and image links below the public base path', async () => {
   expect(html).toContain('src="/site/icon.svg" alt="Mark"');
   expect(html).toContain('href="/site/index.md"');
 });
+
+test.each(['../private.ts', './alias.ts', './sub'])(
+  'keeps props imports within the configured folder for %s',
+  async (specifier) => {
+    file('private.ts', "export type Tone = 'private' | 'value'; export interface Base {secret: string}");
+    file('components/sub/base.ts', 'export interface Local {local?: boolean}');
+    symlinkSync(join(root, 'private.ts'), join(root, 'components/alias.ts'));
+    file(
+      'components/card.ts',
+      `
+    import type {Base, Tone} from '${specifier}';
+    import type {Local} from './sub/base.ts';
+    export interface CardProps extends Base, Local { tone?: Tone }
+  `,
+    );
+    file('docs/index.md', '# Home\n\n[Props](../components/card.ts#CardProps)');
+    (await generate(root, config, load, false))();
+    const html = output('index.html');
+    expect(html).toContain('<code>local</code>');
+    expect(html).toContain('<code>Tone</code>');
+    expect(html).not.toMatch(/private|secret/);
+  },
+);
+
+test.each([
+  ['Required<Partial<Base>>', ['show (required)', 'hide (required)']],
+  ['Omit<Base, "hide">', ['show']],
+  ['Omit<Base, "hide" | \'show\'> & {name:string}', ['name (required)']],
+])('reads %s', (type, names) => {
+  file('components/props.ts', `interface Base {show?: boolean; "hide"?: string} export type Props = ${type}`);
+  expect(properties(join(root, 'components/props.ts'), 'Props').map((p) => p.name)).toEqual(names);
+});
+
+test('expands local and imported union members beside undefined', () => {
+  file('components/tone.ts', "export type Color = 'red' | 'blue';");
+  file(
+    'components/props.ts',
+    `import type { Color as Tone } from './tone.ts';
+    type Size = 'big' | 'small';
+    export interface Props { tone?: Tone | undefined; size: undefined | Size }`,
+  );
+  expect(properties(join(root, 'components/props.ts'), 'Props').map((p) => p.type)).toEqual([
+    "'red' | 'blue' | undefined",
+    "undefined | 'big' | 'small'",
+  ]);
+});
+
+test.each([
+  '404.html',
+  'search.json',
+  'index.html',
+  '404.html/sub',
+  'guide/index.html',
+  'guide.md/sub',
+  'assets/client.js',
+  'icon.svg',
+])('rejects conflicting output for %s before writing files', async (name) => {
+  file('docs/guide/index.md', '# Guide');
+  file('public/icon.svg', 'icon');
+  file('docs/' + name + '.md', '# Conflict');
+  await expect(generate(root, config, load, false)).rejects.toThrow(/\.md:1: Rename the page/);
+});
+
+test('reports unreferenced and duplicate footnotes after checking all references', async () => {
+  file('docs/index.md', '# Home\n\n[^a]: Unused\n\n[^b]: One\n\n[^b]: Two\n\nSee [^b].');
+  const errors = await compile(root, config, load).then(() => '', String);
+  expect(errors).toContain('index.md:3: Reference the footnote');
+  expect(errors).toContain('index.md:7: Rename the duplicate footnote');
+  expect(errors).not.toContain('index.md:5:');
+});
+
+test('limits Markdown file size in bytes', async () => {
+  file('docs/index.md', '# Home\n\n' + ('é'.repeat(1024) + '\n').repeat(128));
+  await expect(compile(root, config, load)).rejects.toThrow('index.md:1: Limit the Markdown file to 256 KiB');
+});
+
+test('limits a table by its rendered size, including missing cells', async () => {
+  const columns = Array.from({ length: 100 }, (_, i) => String(i)).join('|');
+  file('docs/index.md', '# Home\n\n' + columns + '\n' + '---|'.repeat(100) + '\n' + '|x|\n'.repeat(100));
+  await expect(compile(root, config, load)).rejects.toThrow('index.md:3: Limit the table to 10000 cells');
+});
+
+test('limits nested lists across lines and reports the first offending line', async () => {
+  const list = Array.from({ length: 150 }, (_, i) => '  '.repeat(i) + '- item').join('\n');
+  file('docs/index.md', '# Home\n\n' + list);
+  await expect(compile(root, config, load)).rejects.toThrow(
+    /index.md:\d+: Limit Markdown nesting to 64 levels/,
+  );
+});
+
+test('reads double-quoted style imports and ignores type-only specifiers', async () => {
+  file('docs/index.md', '# Home\n\n[Example](../examples/demo.tsx)');
+  file('examples/demo.tsx', `import { Message } from "@acme/chat"; import {type Row} from '@acme/table';`);
+  (
+    await generate(
+      root,
+      { ...config, styles: { '@acme/chat': 'chat.css', '@acme/table': 'table.css' } },
+      load,
+      false,
+    )
+  )();
+  const html = output('index.html');
+  expect(html).toContain('/assets/acme-chat.css');
+  expect(html).not.toContain('/assets/acme-table.css');
+});
+
+test('allows a sibling import inside the component folder', async () => {
+  file('components/types/base.ts', 'export interface Base {label:string}');
+  file(
+    'components/control/card.ts',
+    "import type {Base} from '../types/base.ts'; export interface CardProps extends Base {}",
+  );
+  file('docs/index.md', '# Home\n\n[Props](../components/control/card.ts#CardProps)');
+  (await generate(root, config, load, false))();
+  expect(output('index.html')).toContain('label (required)');
+});
+
+test('rejects a symbolic link at the entry to the property reader', () => {
+  file('private.ts', 'export interface Private {secret:string}');
+  mkdirSync(join(root, 'components'));
+  const link = join(root, 'components/props.ts');
+  symlinkSync(join(root, 'private.ts'), link);
+  expect(() => properties(link, 'Private')).toThrow('inside the component folder');
+});
+
+test('rejects public folders that would replace a generated file', async () => {
+  file('public/search.json/file.txt', 'text');
+  await expect(generate(root, config, load, false)).rejects.toThrow('public/search.json:1: Rename');
+});
+
+test('rejects a public file that would replace an image folder', async () => {
+  file('public/images', 'text');
+  file('docs/photo.png', 'picture');
+  file('docs/index.md', '# Home\n\n![Photo](photo.png)');
+  await expect(generate(root, config, load, false)).rejects.toThrow('photo.png:1: Rename');
+});
+
+test('numbers a footnote even if the definition comes first', async () => {
+  file('docs/index.md', '# Home\n\n[^first]: Text\n\nSee [^first].');
+  (await generate(root, config, load, false))();
+  expect(output('index.html')).toContain('id="docs:note1"');
+  expect(output('index.html')).toContain('href="#docs:note1"');
+});
+
+test('does not count list markers inside code or in a horizontal rule', async () => {
+  file(
+    'docs/index.md',
+    [
+      '# Home',
+      '',
+      '```',
+      '- '.repeat(80) + 'item',
+      '> '.repeat(80) + 'item',
+      '```',
+      '',
+      '* '.repeat(80),
+      '',
+      ' '.repeat(132) + '- text',
+    ].join('\n'),
+  );
+  const { pages } = await compile(root, config, load);
+  expect(pages[0]?.tree.children.map((node) => node.type)).toEqual([
+    'heading',
+    'code',
+    'thematicBreak',
+    'code',
+  ]);
+});
+
+test('allows a table of exactly 10000 cells', async () => {
+  const columns = Array.from({ length: 100 }, (_, i) => String(i)).join('|');
+  file('docs/index.md', '# Home\n\n' + columns + '\n' + '---|'.repeat(100) + '\n' + '|x|\n'.repeat(99));
+  await expect(compile(root, config, load)).resolves.toBeDefined();
+});
+
+test('allows a Markdown file of exactly 256 KiB', async () => {
+  file('docs/index.md', '# Home\n\n' + ('a'.repeat(1023) + '\n').repeat(255) + 'a'.repeat(1016));
+  await expect(compile(root, config, load)).resolves.toBeDefined();
+});

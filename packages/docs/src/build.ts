@@ -4,7 +4,8 @@ import { toString } from 'mdast-util-to-string';
 import MiniSearch from 'minisearch';
 import { compile, type LoadExample } from './compiler.tsx';
 import { basePath, type DocsConfig } from './config.ts';
-import { html, markdownUrl } from './page.tsx';
+import { pageFiles } from './output.ts';
+import { html } from './page.tsx';
 import { searchOptions } from './search.ts';
 
 export async function generate(root: string, config: DocsConfig, load: LoadExample, dev: boolean) {
@@ -12,8 +13,9 @@ export async function generate(root: string, config: DocsConfig, load: LoadExamp
   const mark = config.mark ? await load(join(root, config.mark)) : undefined;
   const files = new Map<string, string>();
   for (const [i, page] of pages.entries()) {
-    files.set(decodeURIComponent(page.url) + 'index.html', html(config, pages, i, dev, mark));
-    files.set(decodeURIComponent(markdownUrl(page.url)), page.source);
+    const paths = pageFiles(page.url);
+    files.set(paths.html, html(config, pages, i, dev, mark));
+    files.set(paths.markdown, page.source);
   }
   const search = new MiniSearch(searchOptions);
   search.addAll(
