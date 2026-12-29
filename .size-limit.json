@@ -47,6 +47,13 @@
     "limit": "5 kB"
   },
   {
+    "name": "Diff",
+    "path": "packages/ui/dist/index.js",
+    "import": "{ Diff, parseDiff }",
+    "ignore": ["react", "react-dom"],
+    "limit": "1 kB"
+  },
+  {
     "name": "Tree",
     "path": "packages/ui/dist/index.js",
     "import": "{ Tree }",

@@ -59,7 +59,8 @@ Each part of `ShareMeter` is as wide as its share of the sum. The parts have the
 
 ## Show a change
 
-`DiffMeter` shows added in green and removed in red. A part that is not zero is at least 3 px wide.
+`DiffMeter` shows added in green and removed in red. A part that is not zero is at least 3 px wide. For the numbers
+beside it, use a [DiffCount](diff.md#show-only-the-numbers).
 
 [Changed files](../../../examples/meters/diff.tsx)
 
