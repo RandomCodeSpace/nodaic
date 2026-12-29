@@ -18,7 +18,7 @@ import {
   Translation,
 } from '../src/index.ts';
 import { parts } from './parts.tsx';
-import { expectNoFaults, setLook } from './setup.ts';
+import { because, expectNoFaults, setLook } from './setup.ts';
 
 function focus(element: Element): void {
   if (!(element instanceof HTMLElement)) throw new Error('No control');
@@ -301,7 +301,7 @@ test('CommandPalette does not open with its key in a group that is off', async (
   expect(change).not.toHaveBeenCalled();
   await screen.rerender(palette(false));
   await userEvent.keyboard('{Control>}k{/Control}');
-  expect(change).toHaveBeenCalledExactlyOnceWith(true);
+  expect(change).toHaveBeenCalledExactlyOnceWith(true, because('press'));
 });
 
 test('HoverCard keeps the preview inside the theme', async () => {
@@ -388,7 +388,7 @@ test('CommandPalette follows the application and runs the next command', async (
     <CommandPalette open={false} label="Find" options={options} onOpenChange={change} />,
   );
   await screen.getByRole('button', { name: 'Find' }).click();
-  expect(change).toHaveBeenCalledWith(true);
+  expect(change).toHaveBeenCalledWith(true, because('press'));
   await expect.element(screen.getByRole('dialog')).not.toBeInTheDocument();
   await screen.rerender(<CommandPalette open label="Find" options={options} onOpenChange={change} />);
   await expect.element(screen.getByText('First')).toBeVisible();
@@ -398,7 +398,7 @@ test('CommandPalette follows the application and runs the next command', async (
   await expect.element(screen.getByText('Second')).toHaveAttribute('data-highlighted');
   await userEvent.keyboard('{Enter}');
   expect(run).toHaveBeenCalledOnce();
-  expect(change).toHaveBeenLastCalledWith(false);
+  expect(change).toHaveBeenLastCalledWith(false, because('item'));
 });
 
 test('a controlled swipe never writes the old slide back', async () => {

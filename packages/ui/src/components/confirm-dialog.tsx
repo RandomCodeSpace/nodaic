@@ -2,7 +2,6 @@
 
 import { AlertDialog } from '@base-ui/react/alert-dialog';
 import {
-  useCallback,
   useRef,
   useState,
   type ReactElement,
@@ -16,6 +15,15 @@ import { Button } from './button.tsx';
 import { cx } from './cx.ts';
 import { useDirectionOf } from './direction.ts';
 import { oneOf } from './one-of.ts';
+import {
+  ask,
+  focusOf,
+  rootOf,
+  type Closing,
+  type FinalFocus,
+  type InitialFocus,
+  type OpenReason,
+} from './popup.ts';
 import { usePortalContainer } from './theme.tsx';
 import { useWords } from './words.tsx';
 import { withRef } from './with-ref.ts';
@@ -44,7 +52,7 @@ interface ConfirmDialogBase<Heading extends ReactNode, Confirm extends string> e
 export type ConfirmDialogProps<
   Heading extends ReactNode = ReactNode,
   Confirm extends string = string,
-> = ConfirmDialogBase<Heading, Confirm> & OpenableWindow<ReactElement>;
+> = ConfirmDialogBase<Heading, Confirm> & OpenableWindow<ReactElement> & Closing & InitialFocus & FinalFocus;
 
 /** Asks before an action. A press outside does not close it. */
 export const ConfirmDialog = withRef(function ConfirmDialog<
@@ -62,6 +70,9 @@ export const ConfirmDialog = withRef(function ConfirmDialog<
     open,
     defaultOpen = false,
     onOpenChange,
+    onClosed,
+    initialFocus,
+    finalFocus,
     className,
     ...rest
   }: ConfirmDialogProps<Heading, Confirm>,
@@ -75,25 +86,24 @@ export const ConfirmDialog = withRef(function ConfirmDialog<
   // Each opening has its own number, because the parts of the last one stay until they are out of view.
   const [opening, setOpening] = useState({ shown, count: 0 });
   if (opening.shown !== shown) setOpening({ shown, count: opening.count + (shown ? 1 : 0) });
-  const change = useCallback(
-    (next: boolean): void => {
-      setOwn(next);
-      onOpenChange?.(next);
-    },
-    [onOpenChange],
-  );
+  const change = (next: boolean, reason: OpenReason): boolean => {
+    const agreed = ask(onOpenChange, next, reason);
+    if (agreed) setOwn(next);
+    return agreed;
+  };
   return (
     <AlertDialog.Root
-      open={shown}
-      onOpenChange={(next, details) => {
-        // Escape must not leave an action that runs.
-        if (busyRef.current) {
-          details.cancel();
-          return;
-        }
-        read(details.trigger);
-        change(next);
-      }}
+      {...rootOf(
+        {
+          open: shown,
+          onOpenChange: (next, { reason, cancel }) => {
+            // Escape must not leave an action that runs.
+            if (busyRef.current || !change(next, reason)) cancel();
+          },
+          onClosed,
+        },
+        read,
+      )}
     >
       {trigger ? <AlertDialog.Trigger ref={read} render={trigger} /> : null}
       <AlertDialog.Portal container={usePortalContainer()}>
@@ -102,6 +112,8 @@ export const ConfirmDialog = withRef(function ConfirmDialog<
           dir={direction}
           {...rest}
           ref={ref}
+          initialFocus={focusOf(initialFocus)}
+          finalFocus={focusOf(finalFocus)}
           className={cx('nd-modal nd-dialog', className)}
           data-size="small"
         >
@@ -118,7 +130,7 @@ export const ConfirmDialog = withRef(function ConfirmDialog<
             variant={oneOf(variant, ['primary', 'danger'], 'primary')}
             errorText={errorText ?? words.notDone}
             onConfirm={onConfirm}
-            done={() => change(false)}
+            done={() => void change(false, 'done')}
           />
         </AlertDialog.Popup>
       </AlertDialog.Portal>

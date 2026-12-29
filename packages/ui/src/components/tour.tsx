@@ -5,6 +5,7 @@ import type { Name } from './closed-types.ts';
 import type { LaunchProps } from './action-dialog.tsx';
 import { cx } from './cx.ts';
 import { CloseIcon } from './icons.tsx';
+import { ask, focusOf, rootOf, type OpenReason } from './popup.ts';
 import { usePortalContainer } from './theme.tsx';
 import { withRef } from './with-ref.ts';
 import { useWords } from './words.tsx';
@@ -23,7 +24,17 @@ export type TourProps<Label extends string = string, Heading extends string = st
   TourSteps<Heading>;
 
 export const Tour = withRef(function Tour<Label extends string, Heading extends string>(
-  { steps, label, open, defaultOpen = false, onOpenChange, className, ...rest }: TourProps<Label, Heading>,
+  {
+    steps,
+    label,
+    open,
+    defaultOpen = false,
+    onOpenChange,
+    onClosed,
+    finalFocus,
+    className,
+    ...rest
+  }: TourProps<Label, Heading>,
   ref: ForwardedRef<HTMLButtonElement>,
 ): ReactElement {
   const words = useWords();
@@ -38,13 +49,20 @@ export const Tour = withRef(function Tour<Label extends string, Heading extends 
     if (visible) step?.target()?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     else setIndex(0);
   }, [visible, step]);
+  function toggle(next: boolean, reason: OpenReason): boolean {
+    const agreed = ask(onOpenChange, next, reason);
+    if (agreed) setLocal(next);
+    return agreed;
+  }
   return (
     <Popover.Root
-      open={visible}
-      onOpenChange={(next) => {
-        setLocal(next);
-        onOpenChange?.(next);
-      }}
+      {...rootOf({
+        open: visible,
+        onOpenChange: (next, { reason, cancel }) => {
+          if (!toggle(next, reason)) cancel();
+        },
+        onClosed,
+      })}
     >
       <Popover.Trigger
         {...rest}
@@ -56,7 +74,7 @@ export const Tour = withRef(function Tour<Label extends string, Heading extends 
       </Popover.Trigger>
       <Popover.Portal container={container}>
         <Popover.Positioner anchor={step?.target} sideOffset={12} className="nd-tour-position">
-          <Popover.Popup className="nd-tour" initialFocus>
+          <Popover.Popup className="nd-tour" initialFocus finalFocus={focusOf(finalFocus)}>
             <Popover.Arrow className="nd-tour-arrow" />
             <div className="nd-part" aria-live="polite" aria-atomic="true">
               <Popover.Title className="nd-tour-title">{step?.title}</Popover.Title>
@@ -88,10 +106,8 @@ export const Tour = withRef(function Tour<Label extends string, Heading extends 
                 className="nd-button"
                 data-variant="primary"
                 onClick={() => {
-                  if (index === steps.length - 1) {
-                    setLocal(false);
-                    onOpenChange?.(false);
-                  } else setIndex(index + 1);
+                  if (index === steps.length - 1) toggle(false, 'done');
+                  else setIndex(index + 1);
                 }}
               >
                 {index === steps.length - 1 ? words.finish : words.next}

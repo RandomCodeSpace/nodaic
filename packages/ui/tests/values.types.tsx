@@ -182,6 +182,102 @@ export const controlled = [
   <ui.ConfirmDialog key="" title="Stop?" confirmLabel="Stop" onConfirm={run} />,
 ];
 
+declare const element: { current: HTMLDivElement | null };
+
+/** Why a part opens or closes, and what happens then. */
+export const opening = [
+  <ui.Menu key="" trigger={button} onOpenChange={(open: boolean) => open}>
+    Copy
+  </ui.Menu>,
+  <ui.Menu
+    key=""
+    trigger={button}
+    onOpenChange={(open, { reason, cancel }) => {
+      if (!open && reason === 'escape') cancel();
+    }}
+    onClosed={run}
+    finalFocus={element}
+  >
+    Copy
+  </ui.Menu>,
+  <ui.Popover
+    key=""
+    trigger={button}
+    title="Filter"
+    onOpenChange={(_, details) => {
+      // @ts-expect-error -- this is no reason
+      if (details.reason === 'escape-key') details.cancel();
+      // @ts-expect-error -- an application gets only the reason and a way to refuse
+      details.event.preventDefault();
+    }}
+  />,
+  <ui.Popover key="" trigger={button} title="Filter" initialFocus={element} finalFocus={false} />,
+  // @ts-expect-error -- it is a ref or `false`
+  <ui.Popover key="" trigger={button} title="Filter" initialFocus />,
+  // @ts-expect-error -- it is a ref, and not the element
+  <ui.Popover key="" trigger={button} title="Filter" finalFocus={element.current} />,
+  <ui.Dialog
+    key=""
+    trigger={button}
+    title="Rename"
+    initialFocus={element}
+    finalFocus={element}
+    onClosed={run}
+  />,
+  // @ts-expect-error -- it is a ref, and not a name
+  <ui.Dialog key="" trigger={button} title="Rename" initialFocus="#name" />,
+  <ui.Drawer
+    key=""
+    trigger={button}
+    title="Details"
+    initialFocus={false}
+    finalFocus={element}
+    onClosed={run}
+  />,
+  <ui.ConfirmDialog
+    key=""
+    trigger={button}
+    title="Stop?"
+    confirmLabel="Stop"
+    onConfirm={run}
+    initialFocus={element}
+    finalFocus={element}
+    onClosed={run}
+    onOpenChange={(open, details) => open || details.reason === 'done'}
+  />,
+  // @ts-expect-error -- the arrow keys move the focus in a menu, so it always starts in the list
+  <ui.Menu key="" trigger={button} initialFocus={element}>
+    Copy
+  </ui.Menu>,
+  <ui.ContextMenu key="" trigger={button} open={on} onOpenChange={run} onClosed={run} finalFocus={element}>
+    Copy
+  </ui.ContextMenu>,
+  // @ts-expect-error -- the menu could not open or close
+  <ui.ContextMenu key="" trigger={button} open={on}>
+    Copy
+  </ui.ContextMenu>,
+  // @ts-expect-error -- a press of the user gives the menu its place
+  <ui.ContextMenu key="" trigger={button} defaultOpen>
+    Copy
+  </ui.ContextMenu>,
+  <ui.Combobox key="" options={sizes} open={on} onOpenChange={run} onClosed={run} />,
+  <ui.Combobox key="" options={sizes} value="s" onValueChange={run} defaultOpen />,
+  // @ts-expect-error -- the list could not close
+  <ui.Combobox key="" options={sizes} open />,
+  // @ts-expect-error -- the focus stays in the field
+  <ui.Combobox key="" options={sizes} finalFocus={element} />,
+  <ui.HoverCard key="" href="/" preview="Files" open={on} onOpenChange={run} onClosed={run} />,
+  // @ts-expect-error -- the preview could not close
+  <ui.HoverCard key="" href="/" preview="Files" open />,
+  // @ts-expect-error -- a preview never has the focus
+  <ui.HoverCard key="" href="/" preview="Files" initialFocus={element} />,
+  <ui.CommandPalette key="" label="Find" options={[]} onClosed={run} finalFocus={element} />,
+  // @ts-expect-error -- the focus always starts in the search
+  <ui.CommandPalette key="" label="Find" options={[]} initialFocus={element} />,
+  // @ts-expect-error -- the browser opens the list, and tells nobody
+  <ui.Select key="" options={sizes} onOpenChange={run} />,
+];
+
 /** Two properties that make no sense together, or one that needs a second one. */
 export const together = [
   <ui.Rating key="" value={4.3} readOnly />,
