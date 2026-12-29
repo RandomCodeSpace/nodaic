@@ -1,5 +1,6 @@
 // For the other packages of Nodaic. An application must not use it: a small version can change it.
 export { createWords } from './components/create-words.tsx';
+export { copyText } from './components/copy-text.ts';
 export { cx } from './components/cx.ts';
 export { safeHref } from './components/safe-href.ts';
 export { lessMotion } from './components/less-motion.ts';

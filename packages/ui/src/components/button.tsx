@@ -136,6 +136,7 @@ export const ButtonLink = withRef(function ButtonLink(
 ): ReactElement {
   return (
     <a
+      rel={rest.target === '_blank' ? 'noopener noreferrer' : undefined}
       {...rest}
       ref={ref}
       className={cx('nd-button', className)}

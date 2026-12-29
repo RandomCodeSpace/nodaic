@@ -44,3 +44,10 @@
     }
   }
 }
+
+/* An application often gives each `hr` no height, and the browser cuts what is out of it. */
+@layer nodaic.guard {
+  .nd-separator:is(hr) {
+    block-size: auto !important;
+  }
+}

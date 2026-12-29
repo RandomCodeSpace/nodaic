@@ -311,6 +311,7 @@ export const Row = withRef(function Row<Action extends string>(
       // oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- it has an address, in `link`
       <a
         tabIndex={stop}
+        rel={link.target === '_blank' ? 'noopener noreferrer' : undefined}
         {...link}
         {...main}
         ref={joined}

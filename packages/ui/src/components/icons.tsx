@@ -2,6 +2,7 @@ import { icon } from './icon.tsx';
 
 export type { IconProps } from './icon.tsx';
 
+export const AlertIcon = icon('AlertIcon', 'M8 2.5L14 13H2zM8 6.5v3M8 11.3v.1');
 export const ArrowLeftIcon = icon('ArrowLeftIcon', 'M13 8H3M7 4L3 8l4 4');
 export const ArrowRightIcon = icon('ArrowRightIcon', 'M3 8h10M9 4l4 4-4 4');
 export const ArrowDownIcon = icon('ArrowDownIcon', 'M8 3v10M4 9l4 4 4-4');
