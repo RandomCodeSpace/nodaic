@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { StrictMode, type ReactElement } from 'react';
 import { renderToString } from 'react-dom/server';
 import { expect, test } from 'vitest';
-import { safeHref } from '../src/components/safe-href.ts';
+import { safeHref } from '../../ui/src/components/safe-href.ts';
 import * as chat from '../src/index.ts';
 import { parts } from './parts.tsx';
 

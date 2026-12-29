@@ -1,4 +1,5 @@
 @layer nodaic.base, nodaic.look, nodaic.text, nodaic.parts;
+@import './mermaid/mermaid.css';
 
 /* The few rules that React Flow needs. Its own file also sets a color scheme, and that breaks ours. */
 @layer nodaic.parts {
@@ -66,7 +67,7 @@
   /* Above the lines, and below the cards. */
   .nd-graph .react-flow__edgelabel-renderer {
     position: absolute;
-    z-index: 1;
+    z-index: 2;
     left: 0;
     top: 0;
     pointer-events: none;
@@ -158,6 +159,12 @@
 }
 
 @layer nodaic.parts {
+  /* The color behind a text on a line. An application can set it, if the graph is not on the canvas. */
+  .nd-graph [data-ground='panel'],
+  .nd-graph-picture [data-ground='panel'] {
+    --nd-graph-ground: var(--nd-graph-panel);
+  }
+
   .nd-graph {
     position: relative;
     isolation: isolate;
@@ -221,7 +228,7 @@
     [dir='rtl'] & {
       transform: scaleX(-1);
 
-      & :is(.nd-graph-item, .nd-graph-label) {
+      & :is(.nd-graph-item, .nd-graph-label, .nd-graph-title) {
         transform: scaleX(-1);
         transform-box: fill-box;
         transform-origin: center;
@@ -259,6 +266,31 @@
     }
   }
 
+  /* The area of a group. It is an element of the page or of an SVG. A size in the CSS counts more than one
+     in the SVG. */
+  div.nd-graph-panel {
+    box-sizing: border-box;
+    inline-size: 100%;
+    block-size: 100%;
+    border: 1px solid var(--nd-graph-panel-line);
+    border-radius: 12px;
+    background: var(--nd-graph-ground, var(--nd-canvas));
+
+    @media (forced-colors: active) {
+      border-color: GrayText;
+    }
+  }
+
+  rect.nd-graph-panel {
+    fill: var(--nd-graph-ground, var(--nd-canvas));
+    stroke: var(--nd-graph-panel-line);
+
+    @media (forced-colors: active) {
+      fill: Canvas;
+      stroke: GrayText;
+    }
+  }
+
   /* A card or a station. The positions are in pixels, so the text is too: it must fit in the node. */
   .nd-graph-node {
     display: grid;
@@ -275,7 +307,16 @@
     font-size: 13px;
     line-height: 15px;
     text-align: var(--nd-graph-align);
-    text-shadow: var(--nd-graph-halo);
+    --nd-graph-glow: color-mix(
+      in srgb,
+      var(--nd-graph-ground, var(--nd-canvas)) var(--nd-graph-halo),
+      transparent
+    );
+    text-shadow:
+      0 0 2px var(--nd-graph-glow),
+      0 0 2px var(--nd-graph-glow),
+      0 0 3px var(--nd-graph-glow),
+      0 0 3px var(--nd-graph-glow);
 
     &[data-alone] {
       grid-template: var(--nd-graph-form-alone);
@@ -294,11 +335,34 @@
 
       & > :is(.nd-graph-name, .nd-graph-detail) {
         justify-self: start;
+        text-align: start;
       }
     }
 
     &[data-selected] {
       box-shadow: var(--nd-graph-card-edge), var(--nd-graph-card-selected);
+    }
+
+    &:any-link {
+      text-decoration: none;
+      -webkit-tap-highlight-color: transparent;
+
+      &:focus-visible {
+        outline: 2px solid var(--nd-focus);
+        outline-offset: 2px;
+      }
+
+      & > .nd-graph-name {
+        text-decoration: underline;
+        text-decoration-color: var(--nd-line-strong);
+        text-underline-offset: 2px;
+      }
+
+      @media (hover: hover) {
+        &:hover > .nd-graph-name {
+          text-decoration-color: currentcolor;
+        }
+      }
     }
 
     &[data-own] {
@@ -371,6 +435,12 @@
     white-space: nowrap;
   }
 
+  .nd-graph-name > span {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
   .nd-graph-name {
     grid-area: name;
     align-self: end;
@@ -424,6 +494,14 @@
       --nd-graph-now-dash: var(--nd-graph-open-dash);
     }
 
+    &[data-line='dotted'] {
+      --nd-graph-now-dash: var(--nd-graph-dotted-dash);
+    }
+
+    &[data-line='thick'] {
+      --nd-graph-now-width: var(--nd-graph-width-thick);
+    }
+
     &[data-selected] {
       --nd-graph-now: var(--nd-focus);
       --nd-graph-now-width: calc(var(--nd-graph-width-active) + 1px);
@@ -455,6 +533,21 @@
 
   .nd-graph-arrow {
     fill: var(--nd-graph-now);
+
+    &[data-head] {
+      fill: none;
+      stroke: var(--nd-graph-now);
+      stroke-width: 2.25;
+    }
+
+    /* It must be wider than the line of the metro map. */
+    .nd-graph-metro > &[data-head='cross'] {
+      stroke-width: 4;
+    }
+
+    &[data-head='circle'] {
+      fill: var(--nd-raised);
+    }
   }
 
   .nd-graph-hit {
@@ -464,9 +557,10 @@
   }
 
   /* The line stops before the text. */
-  .nd-graph-label {
+  .nd-graph-label,
+  .nd-graph-title {
     fill: var(--nd-dim);
-    stroke: var(--nd-canvas);
+    stroke: var(--nd-graph-ground, var(--nd-canvas));
     stroke-width: 6px;
     stroke-linejoin: round;
     paint-order: stroke;
@@ -474,6 +568,20 @@
     font-size: 11.5px;
     text-anchor: middle;
     user-select: none;
+  }
+
+  .nd-graph-label-back {
+    fill: var(--nd-graph-ground, var(--nd-canvas));
+  }
+
+  .nd-graph-title {
+    direction: ltr;
+    font-weight: var(--nd-weight-strong);
+    text-anchor: start;
+
+    &[data-end] {
+      text-anchor: end;
+    }
   }
 
   .nd-graph-dot {
@@ -591,6 +699,12 @@
       background: var(--nd-raised);
       color: var(--nd-ink);
       outline-color: var(--nd-dim);
+    }
+
+    &[data-ground] {
+      border-color: var(--nd-graph-panel-line);
+      background: var(--nd-graph-panel);
+      color: var(--nd-canvas);
     }
   }
 

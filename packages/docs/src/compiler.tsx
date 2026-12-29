@@ -2,13 +2,13 @@ import { readFileSync, globSync } from 'node:fs';
 import { resolve, sep } from 'node:path';
 import { createElement, Fragment, type ComponentType, type ReactNode } from 'react';
 import { renderToString } from 'react-dom/server';
+import { MermaidPicture } from '@nodaic/graph/mermaid';
 import { Note, Table, type Tone } from '@nodaic/ui';
 import { toString } from 'mdast-util-to-string';
 import { parseSync } from 'oxc-parser';
 import type { Nodes, TableRow } from 'mdast';
 import { codeBlock } from './code.tsx';
 import { graph, type DocsConfig } from './config.ts';
-import { drawFlow, readFlow } from './graph.tsx';
 import { links, inside } from './links.ts';
 import { checkOutputs } from './output.ts';
 import { parsePage, type Page } from './markdown.ts';
@@ -66,7 +66,8 @@ async function content(
         blocks.set(
           node,
           node.lang === 'mermaid'
-            ? drawFlow(readFlow(node.value))
+            ? // Called and not rendered, so that a fault has the line of the page.
+              MermaidPicture({ text: node.value })
             : await codeBlock(node.value, node.lang ?? ''),
         );
       }

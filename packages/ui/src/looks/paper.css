@@ -146,12 +146,16 @@
     /* A graph: cards with a dot, and thin curves with small ports. `curve` or `metro` is the visible line. */
     --nd-graph-curve: inline;
     --nd-graph-metro: none;
-    --nd-graph-line: light-dark(#7f8b86, #7f9388);
+    --nd-graph-line: light-dark(#77837e, #7f9388);
     --nd-graph-done: var(--nd-graph-line);
     --nd-graph-open: light-dark(#b0aca1, #5c574c);
     --nd-graph-open-dash: 4 5;
     --nd-graph-width: 1.75px;
     --nd-graph-width-active: 2.25px;
+    --nd-graph-width-thick: 4px;
+    --nd-graph-dotted-dash: 2 4;
+    --nd-graph-panel: light-dark(#ebe8e0, #24221d);
+    --nd-graph-panel-line: light-dark(#d9d5ca, #3b3830);
     --nd-graph-dots: light-dark(#d3cfc4, #37342d);
     --nd-graph-form: '. mark . name .' 1fr '. mark . detail .' 1fr / 0.6875rem auto 0.5rem minmax(0, 1fr)
       0.5rem;
@@ -171,10 +175,32 @@
     --nd-graph-port: 7px;
     --nd-graph-port-place: 0px;
     --nd-graph-port-side: 50%;
-    --nd-graph-halo: none;
+    --nd-graph-halo: 0%;
     --nd-graph-name-space: 0;
     --nd-graph-name-selected: #00000000;
     --nd-graph-on-name-selected: var(--nd-ink);
+
+    /* The colors of data, in their order. All of them keep apart for people who are color-blind. */
+    --nd-series-1: light-dark(#1b51a5, #699de9);
+    --nd-series-2: light-dark(#b34d1c, #cf7134);
+    --nd-series-3: light-dark(#157e5f, #30b788);
+    --nd-series-4: light-dark(#7f4d03, #c7931e);
+    --nd-series-5: light-dark(#017fa1, #15accb);
+    --nd-series-6: light-dark(#993767, #c06b88);
+    --nd-series-7: light-dark(#697605, #828c1d);
+    --nd-series-8: light-dark(#8d3029, #d9827a);
+    --nd-on-series: light-dark(#ffffff, #1c1a17);
+
+    /* A diagram that is not a graph: its boxes and lines */
+    --nd-diagram-box: var(--nd-raised);
+    --nd-diagram-edge: light-dark(#3c3c4326, #f2eee52e);
+    --nd-diagram-edge-width: 1px;
+    --nd-diagram-shadow: drop-shadow(0 1.5px 2.5px light-dark(#0000001a, #00000066));
+    --nd-diagram-width: 1.75px;
+    --nd-diagram-dash: 4 4;
+    /* For the kinds that draw small signs at the end of a line, such as a class or a table */
+    --nd-diagram-width-fine: 1.5px;
+    --nd-diagram-arrow: 0px;
 
     /* The line of a separator and the ring of a progress circle */
     --nd-rule: 1px;

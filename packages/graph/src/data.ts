@@ -1,8 +1,9 @@
-import type { GraphEdge, GraphNode } from './types.ts';
+import type { GraphEdge, GraphGroup, GraphNode } from './types.ts';
 
 export interface Link {
   id: string;
   edge: GraphEdge;
+  /** The place of the node. The groups come after the nodes. */
   from: number;
   to: number;
   /** The place in the edges that go from the same node to the same node, and how many there are. */
@@ -13,15 +14,38 @@ export interface Link {
 }
 
 export interface Links {
+  /** The place of each node. */
   index: ReadonlyMap<string, number>;
   links: readonly Link[];
   /** The place of each edge in `links`. */
   lines: ReadonlyMap<string, number>;
 }
 
-/** Gives each edge an id, and leaves out an edge to a node that is not there. */
-export function linksOf(nodes: readonly GraphNode[], edges: readonly GraphEdge[]): Links {
+/** The groups that have this node or group, from the inside to the outside. */
+function around(id: string | undefined, groups: ReadonlyMap<string, GraphGroup>): Set<string> {
+  const ids = new Set<string>();
+  for (let next = id; next !== undefined && !ids.has(next); next = groups.get(next)?.parent) ids.add(next);
+  return ids;
+}
+
+/**
+ * Gives each edge an id. It leaves out an edge to a node that is not there, and an edge between a group and
+ * something inside it, because no line can show that.
+ */
+export function linksOf(
+  nodes: readonly Pick<GraphNode, 'id' | 'group'>[],
+  edges: readonly GraphEdge[],
+  groups: readonly GraphGroup[] = [],
+): Links {
   const index = new Map(nodes.map(({ id }, at) => [id, at]));
+  const size = nodes.length + groups.length;
+  const byId = new Map(groups.map((group) => [group.id, group]));
+  const places = new Map(groups.map(({ id }, at) => [id, nodes.length + at]));
+  const placeOf = (id: string): number | undefined => index.get(id) ?? places.get(id);
+  const contains = (from: number, to: number, a: string, b: string): boolean =>
+    from !== to &&
+    ((from >= nodes.length && around(nodes[to]?.group ?? byId.get(b)?.parent, byId).has(a)) ||
+      (to >= nodes.length && around(nodes[from]?.group ?? byId.get(a)?.parent, byId).has(b)));
   const used = new Set<string>();
   const links: Link[] = [];
   /** The last edge between two nodes. The key has both of their places. */
@@ -30,13 +54,14 @@ export function linksOf(nodes: readonly GraphNode[], edges: readonly GraphEdge[]
   /** The number of connections from each node to itself. */
   const loops = new Map<number, number>();
   for (const edge of edges) {
-    const from = index.get(edge.from);
-    const to = index.get(edge.to);
+    const from = placeOf(edge.from);
+    const to = placeOf(edge.to);
     if (from === undefined || to === undefined) continue;
+    if (groups.length > 0 && contains(from, to, edge.from, edge.to)) continue;
     let id = edge.id ?? `${edge.from} ${edge.to}`;
     while (used.has(id)) id += '+';
     used.add(id);
-    const key = from * nodes.length + to;
+    const key = from * size + to;
     const before = last.get(key);
     const link = { id, edge, from, to, at: before ? before.at + 1 : 0, of: 1, loops: 0 };
     if (before) beside.add(key);
@@ -45,7 +70,7 @@ export function linksOf(nodes: readonly GraphNode[], edges: readonly GraphEdge[]
     links.push(link);
   }
   if (beside.size > 0)
-    for (const link of links) link.of = (last.get(link.from * nodes.length + link.to)?.at ?? 0) + 1;
+    for (const link of links) link.of = (last.get(link.from * size + link.to)?.at ?? 0) + 1;
   if (loops.size > 0)
     for (const link of links)
       if (link.from !== link.to) link.loops = Math.max(loops.get(link.from) ?? 0, loops.get(link.to) ?? 0);

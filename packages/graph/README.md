@@ -1,6 +1,7 @@
 # @nodaic/graph
 
-A node graph as cards or as a metro map, with 10,000 nodes. `GraphPicture` draws it in server HTML.
+Diagrams from Mermaid text, and a live node graph with 10,000 nodes: as cards in Paper, and as a metro map in Transit.
+`MermaidPicture` and `GraphPicture` draw them in server HTML.
 
 ```sh
 npm install @nodaic/ui @nodaic/graph
@@ -16,4 +17,4 @@ import '@nodaic/graph/styles.css';
 
 React 18.3 and 19. Chrome 111, Safari 16.4, Firefox 128, and newer.
 
-[Documentation](https://randomcodespace.github.io/nodaic/graph/) · [Source](https://github.com/RandomCodeSpace/nodaic)
+[Documentation](https://randomcodespace.github.io/nodaic/mermaid/) · [Source](https://github.com/RandomCodeSpace/nodaic)

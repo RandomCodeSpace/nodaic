@@ -1,0 +1,117 @@
+/* The Mermaid diagrams that are not a flowchart. The names with `_` and `pele` are from the SVG library. */
+@layer nodaic.parts {
+  .nd-mermaid {
+    margin: 0;
+    font-size: var(--nd-text-m);
+  }
+
+  .nd-mermaid-text {
+    margin: 0;
+    padding: 0.75rem 1rem;
+    border-radius: var(--nd-radius-l);
+    background: var(--nd-well);
+    font-family: var(--nd-font-mono);
+    font-size: 0.8125rem;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  .nd-mermaid-drawing {
+    /* Set `--nd-graph-ground` if the diagram is not on the canvas. */
+    --_bg: var(--nd-graph-ground, var(--nd-canvas));
+    --_fg: var(--nd-ink);
+    --_m: var(--nd-dim);
+    --_l: var(--nd-graph-line);
+    --_s: var(--nd-diagram-box);
+    --_a: var(--nd-panel);
+    --_b: var(--nd-line-strong);
+    --_c: var(--nd-accent);
+    --_r: var(--nd-radius-m);
+    --_w: var(--nd-weight-strong);
+    --_tw: var(--nd-weight-title);
+    --_hw: var(--nd-weight-strong);
+    --_fm: var(--nd-font-mono);
+    --pele-critical: var(--nd-danger);
+    --pele-fg-on-light: var(--nd-on-series);
+    --pele-fg-on-dark: var(--nd-on-series);
+    --pele-series-1: var(--nd-series-1);
+    --pele-series-2: var(--nd-series-2);
+    --pele-series-3: var(--nd-series-3);
+    --pele-series-4: var(--nd-series-4);
+    --pele-series-5: var(--nd-series-5);
+    --pele-series-6: var(--nd-series-6);
+    --pele-series-7: var(--nd-series-7);
+    --pele-series-8: var(--nd-series-8);
+
+    grid-area: 1 / 1;
+    justify-self: center;
+    max-inline-size: 100%;
+    block-size: auto;
+    direction: ltr;
+    fill: var(--nd-ink);
+    color: var(--nd-ink);
+    font-family: var(--nd-font);
+    font-size: 14px;
+    font-weight: var(--nd-weight-medium);
+    line-height: normal;
+
+    & .nd-mermaid-round {
+      rx: var(--nd-radius-m);
+    }
+
+    /* A text on a color of data, and the numbers of the messages */
+    & text[fill='var(--_bg)'],
+    & g[fill='var(--_bg)'] > text {
+      fill: var(--nd-on-series);
+    }
+
+    & .pele-sequence-number > rect {
+      fill: var(--nd-ink);
+    }
+
+    & .pele-edge > path:not(.pele-marker, [stroke='none']) {
+      stroke-width: var(--nd-diagram-width);
+    }
+
+    & .pele-edge > path[stroke-dasharray] {
+      stroke-dasharray: var(--nd-diagram-dash);
+    }
+
+    & .pele-marker {
+      stroke-width: var(--nd-diagram-width-fine);
+
+      &[fill='var(--_l)'] {
+        stroke: var(--nd-graph-line);
+        stroke-width: var(--nd-diagram-arrow);
+      }
+    }
+
+    &:is([data-kind='er'], [data-kind='class'], [data-kind='requirement']) {
+      --nd-diagram-width: var(--nd-diagram-width-fine);
+      --nd-diagram-arrow: 1px;
+    }
+
+    & .pele-node > :is(rect, circle, ellipse, polygon)[stroke='var(--_b)'],
+    & .pele-node > path[fill='var(--_s)'][stroke] {
+      stroke: var(--nd-diagram-edge);
+      stroke-width: var(--nd-diagram-edge-width);
+    }
+
+    & .pele-node > :is(rect, circle, ellipse, polygon, path)[fill='var(--_s)'][stroke] {
+      filter: var(--nd-diagram-shadow);
+    }
+
+    & a {
+      cursor: pointer;
+
+      &:hover text {
+        text-decoration: underline;
+      }
+
+      &:focus-visible {
+        outline: 2px solid var(--nd-focus);
+        outline-offset: 3px;
+      }
+    }
+  }
+}

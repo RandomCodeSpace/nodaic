@@ -8,23 +8,39 @@ import {
   edgeShape,
   fitView,
   flowOf,
+  freeMiddle,
   isAhead,
+  isVertical,
+  levelAt,
+  panelsOf,
   placeOf,
   reachOf,
   readable,
   station,
   type Box,
+  type EdgeForm,
   type Flow,
+  type Panel,
   type View,
   type Way,
 } from './geometry.ts';
-import type { GraphDirection, GraphEdge, GraphNode, GraphPoint } from './types.ts';
+import { labelLetter, lineHeight, nameLines } from './text.ts';
+import type { GraphDirection, GraphEdge, GraphGroup, GraphNode, GraphPoint } from './types.ts';
 
-export type FlowNode = Node<{ node: GraphNode; tab: boolean; used: readonly [boolean, boolean] }, 'node'>;
-export type FlowEdge = Edge<{ source: Box; target: Box; way: Way }, 'edge'>;
+export type FlowNode = Node<
+  { node: GraphNode; tab: boolean; used: readonly [boolean, boolean]; level: number },
+  'node'
+>;
+/** The panel of a group. It is a node of React Flow, so that a line can end at it. */
+export type FlowPanel = Node<{ panel: Panel; used: readonly [boolean, boolean] }, 'panel'>;
+export type FlowEdge = Edge<
+  { source: Box; target: Box; way: Way; label: (GraphPoint & { level: number }) | undefined },
+  'edge'
+>;
 
 export interface Input {
   nodes: readonly GraphNode[];
+  groups: readonly GraphGroup[];
   links: Links;
   direction: GraphDirection;
   rtl: boolean;
@@ -35,6 +51,7 @@ export interface Input {
 }
 
 export interface Part {
+  panels: FlowPanel[];
   nodes: FlowNode[];
   edges: FlowEdge[];
   /** The canvas covers the nodes, because they are too small, or because they are not all there yet. */
@@ -69,8 +86,13 @@ export class GraphEngine {
   height = 0;
   /** The one node that the Tab key goes to. */
   tab = 0;
-  part: Part = { nodes: [], edges: [], cover: false };
+  part: Part = { panels: [], nodes: [], edges: [], cover: false };
   boxes: Box[] = [];
+  /** The panels by the place of their group. A group without a node has none. */
+  private panels: (Panel | undefined)[] = [];
+  private levels = new Map<string, number>();
+  /** The look has curves or a metro map. */
+  private form: EdgeForm = 'curve';
   /** The connections of each node. */
   out: number[][] = [];
   into: number[][] = [];
@@ -149,17 +171,19 @@ export class GraphEngine {
     this.flow = flowOf(direction, rtl);
     this.boxes = nodes.map(boxOf);
     if (rtl) for (const box of this.boxes) box.x = -box.x - box.width;
+    this.panels = [];
+    this.setPanels();
     const reach: Box[] = [];
     for (const link of links.links) {
-      const [source, target] = [this.boxes[link.from], this.boxes[link.to]];
+      const [source, target] = [this.end(link.from), this.end(link.to)];
       if (!source || !target) continue;
       if (link.of === 1 && !link.edge.via && isAhead(this.flow, source, target)) continue;
-      const space = reachOf(this.flow, source, target, this.way(link));
+      const space = reachOf(this.flow, source, target, this.way(link), link.edge.label);
       if (space) reach.push(space);
     }
-    this.bounds = boundsOf([...this.boxes, ...reach]);
-    this.out = nodes.map(() => []);
-    this.into = nodes.map(() => []);
+    this.bounds = boundsOf([...this.boxes, ...this.shownPanels(), ...reach]);
+    this.out = [...nodes, ...input.groups].map(() => []);
+    this.into = [...nodes, ...input.groups].map(() => []);
     for (const [at, { from, to }] of links.links.entries()) {
       this.out[from]?.push(at);
       this.into[to]?.push(at);
@@ -177,8 +201,66 @@ export class GraphEngine {
     this.stale = true;
   }
 
+  /** The box of a node, or the panel of a group. The groups come after the nodes. */
+  private end(at: number): Box | undefined {
+    const { length } = this.input.nodes;
+    return at < length ? this.boxes[at] : this.panels[at - length];
+  }
+
+  private shownPanels(): Panel[] {
+    return this.panels.filter((panel) => panel !== undefined);
+  }
+
+  /** The panels follow their nodes. One that did not change stays the same object. */
+  private setPanels(): void {
+    const { groups, nodes } = this.input;
+    if (groups.length === 0) return;
+    const byId = new Map(panelsOf(groups, nodes, this.boxes).map((panel) => [panel.id, panel]));
+    this.panels = groups.map(({ id }, at) => {
+      const old = this.panels[at];
+      const next = byId.get(id);
+      const same =
+        old &&
+        next &&
+        ['x', 'y', 'width', 'height'].every((key) => Reflect.get(old, key) === Reflect.get(next, key));
+      return same ? old : next;
+    });
+    this.levels = new Map(this.shownPanels().map(({ id, level }) => [id, level]));
+  }
+
+  /** The nodes of a group, also the ones in its groups. */
+  private members(at: number): number[] {
+    const { nodes, groups } = this.input;
+    const wanted = groups[at - nodes.length];
+    if (!wanted) return [at];
+    const byId = new Map(groups.map((item) => [item.id, item]));
+    return [...nodes.keys()].filter((index) => {
+      let up = byId.get(nodes[index]?.group ?? '');
+      for (let step = 0; up && up !== wanted && step < groups.length; step++) up = byId.get(up.parent ?? '');
+      return up === wanted;
+    });
+  }
+
+  setForm(form: EdgeForm): void {
+    if (form === this.form) return;
+    this.form = form;
+    this.edges = [];
+    this.lines = null;
+    this.update(this.view, true);
+  }
+
   private way({ edge, at, of, loops }: Link): Way {
-    return { arrow: edge.arrow, via: edge.via?.map((point) => this.mirror(point)), at, of, loops };
+    const { arrow, head, line, via, labelAt } = edge;
+    return {
+      arrow,
+      head,
+      line,
+      via: via?.map((point) => this.mirror(point)),
+      labelAt: labelAt && this.mirror(labelAt),
+      at,
+      of,
+      loops,
+    };
   }
 
   /** Takes a new selection, and keeps the positions. */
@@ -228,7 +310,7 @@ export class GraphEngine {
         this.tiny = true;
         // The node with the focus stays, so that the keyboard does not lose its place.
         const node = this.node(this.tab);
-        this.show({ nodes: node ? [node] : [], edges: [], cover: true });
+        this.show({ panels: [], nodes: node ? [node] : [], edges: [], cover: true });
       }
     } else if (
       force ||
@@ -264,8 +346,8 @@ export class GraphEngine {
     const { left, top, right, bottom } = this.window;
     for (let at = 0; at < links.length; at++) {
       const link = links[at];
-      const a = this.boxes[link?.from ?? -1];
-      const b = this.boxes[link?.to ?? -1];
+      const a = this.end(link?.from ?? -1);
+      const b = this.end(link?.to ?? -1);
       if (!link || !a || !b) continue;
       let [x1, y1] = [Math.min(a.x, b.x), Math.min(a.y, b.y)];
       let x2 = Math.max(a.x + a.width, b.x + b.width);
@@ -282,6 +364,15 @@ export class GraphEngine {
       // React Flow draws an edge only if it has both nodes.
       need.add(link.from).add(link.to);
     }
+    // There are few groups, so all of their panels in the window come at once.
+    const { length } = this.input.nodes;
+    const panels: FlowPanel[] = [];
+    for (const [at, panel] of this.panels.entries()) {
+      const isEnd = need.delete(length + at);
+      if (panel && (isEnd || this.inside(panel))) panels.push(this.panel(panel, length + at));
+    }
+    // A group is above the group around it.
+    panels.sort((a, b) => a.data.panel.level - b.data.panel.level);
     this.stop();
 
     // Many new nodes in one frame stop the movement. Nodes in the view come first. The others come later,
@@ -298,8 +389,10 @@ export class GraphEngine {
       this.filling = done ? 0 : requestAnimationFrame(step);
       this.covering = grow && !done;
       const here = new Set(now);
-      const edges = lines.filter((at) => here.has(links[at]?.from ?? -1) && here.has(links[at]?.to ?? -1));
+      const has = (at = -1): boolean => at >= length || here.has(at);
+      const edges = lines.filter((at) => has(links[at]?.from) && has(links[at]?.to));
       this.show({
+        panels,
         nodes: this.all(now),
         edges: edges.map((at) => this.edge(at)),
         cover: this.covering,
@@ -358,17 +451,6 @@ export class GraphEngine {
     const tab = at === this.tab;
     if (old && old.selected === selected && old.data.tab === tab) return old;
     const { x, y, width, height } = box;
-    const down = this.input.direction === 'down';
-    const ends = { right: ['left', 'right'], left: ['right', 'left'], down: ['top', 'bottom'] } as const;
-    const [start, end] = ends[this.flow === 'down-rtl' ? 'down' : this.flow];
-    const port = (side: 'left' | 'right' | 'top' | 'bottom', type: 'source' | 'target'): PortBox => ({
-      type,
-      position: side,
-      x: down ? width / 2 - 12 : side === 'left' ? -12 : width - 12,
-      y: down ? (side === 'top' ? -12 : height - 12) : height / 2 - 12,
-      width: 24,
-      height: 24,
-    });
     const next: FlowNode = {
       ...old,
       id: node.id,
@@ -378,44 +460,123 @@ export class GraphEngine {
       height,
       measured: { width, height },
       selected,
-      zIndex: 2,
+      zIndex: 3,
       data: {
         node,
         tab,
-        used: [(this.into[at]?.length ?? 0) > 0, (this.out[at]?.length ?? 0) > 0],
+        used: this.used(at),
+        level: this.levels.get(node.group ?? '') ?? 0,
       },
-      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the sides are the values of the enum
-      handles: [port(start, 'target'), port(end, 'source')] as unknown as NonNullable<FlowNode['handles']>,
+      handles: this.ports(box),
     };
     this.cache[at] = next;
     return next;
   }
 
+  private ports({ width, height }: Box): NonNullable<FlowNode['handles']> {
+    const [start, end] = sides[this.flow];
+    const port = (side: Side, type: 'source' | 'target'): PortBox => ({
+      type,
+      position: side,
+      x: side === 'left' ? -12 : side === 'right' ? width - 12 : width / 2 - 12,
+      y: side === 'top' ? -12 : side === 'bottom' ? height - 12 : height / 2 - 12,
+      width: 24,
+      height: 24,
+    });
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the sides are the values of the enum
+    return [port(start, 'target'), port(end, 'source')] as unknown as NonNullable<FlowNode['handles']>;
+  }
+
+  /** A line comes in, and a line goes out. */
+  private used(at: number): readonly [boolean, boolean] {
+    return [(this.into[at]?.length ?? 0) > 0, (this.out[at]?.length ?? 0) > 0];
+  }
+
+  private panelCache = new WeakMap<Panel, FlowPanel>();
+
+  private panel(panel: Panel, at: number): FlowPanel {
+    const old = this.panelCache.get(panel);
+    if (old) return old;
+    const { x, y, width, height } = panel;
+    const next: FlowPanel = {
+      id: panelId(panel.id),
+      type: 'panel',
+      position: { x, y },
+      width,
+      height,
+      measured: { width, height },
+      zIndex: 0,
+      draggable: false,
+      selectable: false,
+      // A press goes through it to the empty space.
+      style: { pointerEvents: 'none' },
+      domAttributes: { 'aria-hidden': true },
+      data: { panel, used: this.used(at) },
+      handles: this.ports(panel),
+    };
+    this.panelCache.set(panel, next);
+    return next;
+  }
+
   private edge(at: number): FlowEdge {
     const link = this.input.links.links[at];
-    const [source, target] = [this.boxes[link?.from ?? -1], this.boxes[link?.to ?? -1]];
+    const [source, target] = [this.end(link?.from ?? -1), this.end(link?.to ?? -1)];
     if (!link || !source || !target) throw new Error('The edge has no node.');
     const old = this.edges[at];
     const selected = this.input.selectedEdges.has(link.id);
-    if (old?.data?.source === source && old.data.target === target && old.selected === selected) return old;
+    // The place of a label can change with the lines beside it.
+    const label = link.edge.label ? this.labelOf(at, link, source, target) : undefined;
+    const last = old?.data;
+    if (
+      last?.source === source &&
+      last.target === target &&
+      old?.selected === selected &&
+      last.label?.x === label?.x &&
+      last.label?.y === label?.y &&
+      last.label?.level === label?.level
+    )
+      return old;
     const next: FlowEdge = {
       id: link.id,
       type: 'edge',
-      source: link.edge.from,
-      target: link.edge.to,
+      zIndex: 1,
+      source: link.from < this.input.nodes.length ? link.edge.from : panelId(link.edge.from),
+      target: link.to < this.input.nodes.length ? link.edge.to : panelId(link.edge.to),
       selected,
-      data: { source, target, way: this.way(link) },
+      data: { source, target, way: this.way(link), label },
     };
     this.edges[at] = next;
     return next;
   }
 
+  private labelOf(at: number, link: Link, source: Box, target: Box): GraphPoint & { level: number } {
+    const { links } = this.input.links;
+    const way = this.way(link);
+    const beside =
+      this.form === 'curve' || way.labelAt
+        ? []
+        : [...(this.out[link.from] ?? []), ...(this.into[link.to] ?? [])]
+            .filter((other) => other !== at)
+            // A node with very many lines has no free place in any case.
+            .slice(0, 60)
+            .flatMap((other) => {
+              const line = links[other];
+              const [a, b] = [this.end(line?.from ?? -1), this.end(line?.to ?? -1)];
+              return line && a && b ? [[a, b, this.way(line)] as const] : [];
+            });
+    const place =
+      beside.length > 0
+        ? freeMiddle(this.flow, source, target, way, beside)
+        : edgeShape(this.form, this.flow, source, target, way).middle;
+    return { ...place, level: levelAt(place, this.shownPanels()) };
+  }
+
   // --- changes from React Flow
 
   /** A drag changes the positions here. The application gets them at the end. */
-  change(changes: NodeChangeset<FlowNode>): { selected: string[]; not: string[] } {
+  change(changes: NodeChangeset<FlowNode | FlowPanel>): { selected: string[]; not: string[] } {
     const before = this.part.nodes;
-    const nodes = changes.applyTo(before);
+    const nodes = changes.applyTo(before as (FlowNode | FlowPanel)[]).filter((node) => node.type === 'node');
     const selected: string[] = [];
     const not: string[] = [];
     let moved = false;
@@ -437,11 +598,13 @@ export class GraphEngine {
       this.cache[at] = { ...node, selected: this.input.selected.has(node.id) };
     }
     if (moved) {
+      this.setPanels();
       this.lines = null;
       this.mapImage = null;
     }
     this.show({
       ...this.part,
+      panels: moved ? this.followPanels() : this.part.panels,
       nodes: this.all(nodes.flatMap(({ id }) => this.input.links.index.get(id) ?? [])),
       edges: moved ? this.follow() : this.part.edges,
     });
@@ -453,6 +616,16 @@ export class GraphEngine {
   private follow(): FlowEdge[] {
     const { lines } = this.input.links;
     return this.part.edges.map((edge) => this.edge(lines.get(edge.id) ?? -1));
+  }
+
+  private followPanels(): FlowPanel[] {
+    const { nodes, groups } = this.input;
+    const places = new Map(groups.map(({ id }, at) => [panelId(id), at]));
+    return this.part.panels.flatMap(({ id }) => {
+      const at = places.get(id) ?? -1;
+      const panel = this.panels[at];
+      return panel ? [this.panel(panel, nodes.length + at)] : [];
+    });
   }
 
   /** The place of a node for the application. */
@@ -535,8 +708,9 @@ export class GraphEngine {
     };
     const [u, v] = placeOf(this.flow, { x: dx, y: dy });
     const here = place(at);
-    const sources = (this.into[at] ?? []).flatMap((line) => links[line]?.from ?? []);
-    const targets = (this.out[at] ?? []).flatMap((line) => links[line]?.to ?? []);
+    // A connection to a group goes to its nodes.
+    const sources = (this.into[at] ?? []).flatMap((line) => this.members(links[line]?.from ?? -1));
+    const targets = (this.out[at] ?? []).flatMap((line) => this.members(links[line]?.to ?? -1));
     const near = (list: readonly number[], far: (place: readonly [number, number]) => number): number => {
       let best = -1;
       let least = Infinity;
@@ -560,8 +734,12 @@ export class GraphEngine {
         ? Math.abs(other[1] - here[1]) + Math.abs(other[0] - here[0]) * 3
         : Infinity;
     const family = [
-      ...sources.flatMap((node) => (this.out[node] ?? []).flatMap((line) => links[line]?.to ?? [])),
-      ...targets.flatMap((node) => (this.into[node] ?? []).flatMap((line) => links[line]?.from ?? [])),
+      ...sources.flatMap((node) =>
+        (this.out[node] ?? []).flatMap((line) => this.members(links[line]?.to ?? -1)),
+      ),
+      ...targets.flatMap((node) =>
+        (this.into[node] ?? []).flatMap((line) => this.members(links[line]?.from ?? -1)),
+      ),
     ];
     const relative = near(family, beside);
     return relative >= 0 ? relative : near([...this.boxes.keys()], beside);
@@ -623,6 +801,9 @@ export class GraphEngine {
       card: read(7, 'backgroundColor'),
       ink: read(7, 'color'),
       dim: read(7, 'outlineColor'),
+      panel: read(8, 'backgroundColor'),
+      canvas: read(8, 'color'),
+      limit: read(8, 'borderTopColor'),
       font: main?.fontFamily ?? 'sans-serif',
       metro: main?.getPropertyValue('--nd-graph-metro').trim() !== 'none',
       width: Number.parseFloat(main?.getPropertyValue('--nd-graph-width') ?? '2') || 2,
@@ -650,7 +831,7 @@ export class GraphEngine {
     const texts = new Map<string, string[]>();
     for (const link of this.input.links.links) {
       const { edge, from, to } = link;
-      const [source, target] = [this.boxes[from], this.boxes[to]];
+      const [source, target] = [this.end(from), this.end(to)];
       if (!source || !target) continue;
       const { line } = edgeShape(metro ? 'metro' : 'curve', this.flow, source, target, this.way(link));
       const key = edge.open ? 'open' : (edge.tone ?? '');
@@ -682,6 +863,7 @@ export class GraphEngine {
     if (this.metro !== colors.metro) this.lines = null;
     this.metro = colors.metro;
     context.setTransform(k * ratio, 0, 0, k * ratio, x * ratio, y * ratio);
+    this.paintPanels(context, colors);
     // A line of less than half a pixel is not visible.
     context.lineWidth = Math.max(colors.width, 0.6 / k);
     context.lineJoin = 'round';
@@ -721,7 +903,10 @@ export class GraphEngine {
       }
     }
 
-    if (text) this.paintText(context, shown, colors);
+    if (text) {
+      this.paintTitles(context, colors);
+      this.paintText(context, shown, colors);
+    }
     context.strokeStyle = colors.focus;
     context.lineWidth = 2 / k;
     for (const at of shown) {
@@ -729,6 +914,26 @@ export class GraphEngine {
       if (box && this.input.selected.has(this.input.nodes[at]?.id ?? ''))
         context.strokeRect(box.x, box.y, box.width, box.height);
     }
+  }
+
+  private paintPanels(context: CanvasRenderingContext2D, colors: Colors): void {
+    context.lineWidth = Math.max(1, 0.6 / this.view.k);
+    for (const { x, y, width, height, level } of this.shownPanels().toSorted((a, b) => a.level - b.level)) {
+      context.fillStyle = level % 2 === 1 ? colors.panel : colors.canvas;
+      context.strokeStyle = colors.limit;
+      context.fillRect(x, y, width, height);
+      context.strokeRect(x, y, width, height);
+    }
+  }
+
+  private paintTitles(context: CanvasRenderingContext2D, colors: Colors): void {
+    const end = this.input.rtl !== isVertical(this.input.direction);
+    context.fillStyle = colors.dim;
+    context.textAlign = end ? 'right' : 'left';
+    context.font = `650 ${String(labelLetter)}px ${colors.font}`;
+    for (const { x, y, width, title } of this.shownPanels())
+      for (const [at, line] of title.entries())
+        context.fillText(line, end ? x + width - 12 : x + 12, y + 6 + (at + 1) * lineHeight);
   }
 
   private rect(context: CanvasRenderingContext2D, at: number): void {
@@ -741,7 +946,7 @@ export class GraphEngine {
     const { x = 0, y = 0, width = 0, height = 0 } = this.boxes[at] ?? {};
     const { rtl, direction } = this.input;
     const start = metro ? station / 2 : 15.5;
-    const centre = metro && direction === 'right';
+    const centre = metro && !isVertical(direction);
     return [
       centre ? x + width / 2 : rtl ? x + width - start : x + start,
       y + height / 2,
@@ -751,19 +956,28 @@ export class GraphEngine {
 
   private paintText(context: CanvasRenderingContext2D, shown: readonly number[], colors: Colors): void {
     const { rtl, direction } = this.input;
-    const centre = colors.metro && direction === 'right';
+    const centre = colors.metro && !isVertical(direction);
     context.direction = rtl ? 'rtl' : 'ltr';
     context.textAlign = centre ? 'center' : 'start';
     const inset = colors.metro ? station + 8 : 28;
-    for (const detail of [false, true]) {
-      context.fillStyle = detail ? colors.dim : colors.ink;
-      context.font = detail ? `11.5px ${colors.font}` : `650 13px ${colors.font}`;
+    for (const isDetail of [false, true]) {
+      context.fillStyle = isDetail ? colors.dim : colors.ink;
+      context.font = isDetail ? `11.5px ${colors.font}` : `650 13px ${colors.font}`;
       for (const at of shown) {
         const { x = 0, y = 0, width = 0, height = 0 } = this.boxes[at] ?? {};
         const node = this.input.nodes[at];
+        if (!node || (isDetail && node.detail === undefined)) continue;
+        const names = nameLines(node.label, node.detail !== undefined, node.size);
         const place = centre ? x + width / 2 : rtl ? x + width - inset : x + inset;
-        const down = centre ? (detail ? height - 3 : 11) : height / 2 + (detail ? 11 : -4);
-        context.fillText((detail ? node?.detail : node?.label) ?? '', place, y + down, width);
+        // The names are above a station, or in the middle of a card with the detail below them.
+        const all = names.length + (node.detail === undefined ? 0 : 1);
+        const first = centre
+          ? height / 2 - 17 - (names.length - 1) * lineHeight
+          : height / 2 - all * 7.5 + 11;
+        const lines = isDetail ? [node.detail ?? ''] : names;
+        const down = isDetail ? (centre ? height / 2 + 25 : first + names.length * lineHeight) : first;
+        for (const [line, text] of lines.entries())
+          context.fillText(text, place, y + down + line * lineHeight, width);
       }
     }
   }
@@ -824,6 +1038,23 @@ export class GraphEngine {
   }
 }
 
+type Side = 'left' | 'right' | 'top' | 'bottom';
+
+/** The sides where a line comes in and goes out. */
+export const sides: Record<Flow, readonly [Side, Side]> = {
+  right: ['left', 'right'],
+  left: ['right', 'left'],
+  down: ['top', 'bottom'],
+  'down-rtl': ['top', 'bottom'],
+  up: ['bottom', 'top'],
+  'up-rtl': ['bottom', 'top'],
+};
+
+/** React Flow has the panels and the nodes in one list, so a panel needs an id of its own. */
+function panelId(id: string): string {
+  return `group ${id}`;
+}
+
 interface PortBox {
   type: 'source' | 'target';
   position: string;
@@ -840,6 +1071,10 @@ interface Colors {
   card: string;
   ink: string;
   dim: string;
+  /** The two colors of the panels, and the line around them. */
+  panel: string;
+  canvas: string;
+  limit: string;
   font: string;
   metro: boolean;
   width: number;

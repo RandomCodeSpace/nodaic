@@ -1,6 +1,6 @@
 'use client';
 
-import { cx, withRef } from '@nodaic/ui/internal';
+import { cx, safeHref, withRef } from '@nodaic/ui/internal';
 import { Dot, type Tone } from '@nodaic/ui';
 import {
   useEffect,
@@ -15,7 +15,6 @@ import {
   type ReactNode,
 } from 'react';
 import { MoreIcon } from './icons.tsx';
-import { safeHref } from './safe-href.ts';
 import { useChatWords, chatEnglish, type ChatWords } from './words.tsx';
 
 export interface ConversationItem {

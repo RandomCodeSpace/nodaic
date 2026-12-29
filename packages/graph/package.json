@@ -2,7 +2,7 @@
   "name": "@nodaic/graph",
   "version": "0.0.0",
   "private": true,
-  "description": "A node graph in the looks of Nodaic",
+  "description": "Mermaid diagrams and a live node graph, in the looks of Nodaic",
   "license": "MIT",
   "repository": {
     "type": "git",
@@ -19,6 +19,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./layout": "./src/layout.ts",
+    "./mermaid": "./src/mermaid/index.ts",
     "./styles.css": "./src/styles.css"
   },
   "publishConfig": {
@@ -31,6 +32,10 @@
         "types": "./dist/layout.d.ts",
         "default": "./dist/layout.js"
       },
+      "./mermaid": {
+        "types": "./dist/mermaid/index.d.ts",
+        "default": "./dist/mermaid/index.js"
+      },
       "./styles.css": "./dist/styles.css"
     }
   },
@@ -39,7 +44,8 @@
   },
   "dependencies": {
     "@dagrejs/dagre": "^3.1.5",
-    "@xyflow/react": "^13.1.0"
+    "@xyflow/react": "^13.1.0",
+    "pele": "^1.13.0"
   },
   "devDependencies": {
     "@nodaic/ui": "workspace:*",
