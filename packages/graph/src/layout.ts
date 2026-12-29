@@ -7,7 +7,10 @@ import type { GraphDirection, GraphEdge, GraphGroup, GraphItem, GraphPoint, Grap
 
 export interface LayoutOptions<Group extends GraphGroup = GraphGroup> {
   direction?: GraphDirection;
-  /** The groups. The nodes of a group stay together. */
+  /**
+   * The groups. The nodes of a group stay together.
+   * @shown readonly GraphGroup[]
+   */
   groups?: GroupsOf<Group>;
   /** The space between two steps, in pixels. */
   gap?: number;

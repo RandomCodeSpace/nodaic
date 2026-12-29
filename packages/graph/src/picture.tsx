@@ -184,10 +184,19 @@ export interface GraphPictureProps<
 > extends Omit<NativeProps<'figure'>, 'children'> {
   /** What the graph shows. A screen reader says it. */
   label: string;
+  /**
+   * @shown readonly Node[]
+   */
   nodes: NodesOf<Node, Group>;
-  /** `from` and `to` are the ids of nodes or groups. */
+  /**
+   * `from` and `to` are the ids of nodes or groups.
+   * @shown readonly GraphEdge[]
+   */
   edges: EdgesOf<Node, Group>;
-  /** The panels behind the nodes. A node has the id of its group in `group`. */
+  /**
+   * The panels behind the nodes. A node has the id of its group in `group`.
+   * @shown readonly GraphGroup[]
+   */
   groups?: GroupsOf<Group>;
   direction?: GraphDirection;
   /** The ids of the nodes to mark. */

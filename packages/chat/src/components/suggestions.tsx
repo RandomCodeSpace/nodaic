@@ -43,9 +43,14 @@ export interface SuggestionsProps<Trigger extends SuggestionTrigger = Suggestion
   NativeProps<'div'>,
   'onSelect'
 > {
+  /** @shown readonly SuggestionTrigger[] */
   triggers: readonly Trigger[];
+  /** @shown (value: string, char: string) => void */
   onSelect?: (...choice: Choice<Trigger>) => void;
-  /** The word after the character, or null when the list closes. Use it to load options. */
+  /**
+   * The word after the character, or null when the list closes. Use it to load options.
+   * @shown (query: string | null, char: string) => void
+   */
   onQueryChange?: (query: string | null, char: Trigger['char']) => void;
 }
 
