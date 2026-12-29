@@ -111,6 +111,41 @@ describe('Button', () => {
     expect([style.fontSize, style.textDecorationLine]).toEqual(['20px', 'underline']);
   });
 
+  test('a grey button gets the color of the text while its popup is open, and keeps its fill', async () => {
+    const screen = await render(
+      <IconButton label="More" tone="neutral" aria-expanded="false">
+        <CloseIcon />
+      </IconButton>,
+    );
+    const button = screen.getByRole('button').element();
+    const rest = getComputedStyle(button);
+    const grey = rest.color;
+    expect(rest.backgroundColor).toBe('rgba(0, 0, 0, 0)');
+    await screen.rerender(
+      <IconButton label="More" tone="neutral" aria-expanded="true">
+        <CloseIcon />
+      </IconButton>,
+    );
+    await Promise.all(button.getAnimations().map((animation) => animation.finished));
+    const open = getComputedStyle(button);
+    expect(open.color).toBe(getComputedStyle(document.body).color);
+    expect(open.color).not.toBe(grey);
+    expect(open.backgroundColor).not.toBe('rgba(0, 0, 0, 0)');
+  });
+
+  test('a main button can only be red', async () => {
+    const screen = await render(
+      <Button variant="primary" tone="danger">
+        Delete
+      </Button>,
+    );
+    await expect.element(screen.getByRole('button')).toHaveAttribute('data-tone', 'danger');
+    // An application in JavaScript can give each pair.
+    const wrong = { variant: 'primary', tone: 'success' } as object;
+    await screen.rerender(<Button {...wrong}>Delete</Button>);
+    await expect.element(screen.getByRole('button')).not.toHaveAttribute('data-tone');
+  });
+
   test('does not send a form if nobody asked for it', async () => {
     const screen = await render(<Button>Open</Button>);
     await expect.element(screen.getByRole('button')).toHaveAttribute('type', 'button');

@@ -23,8 +23,8 @@ export interface ButtonLook {
 
 /** The variants that can have a tone. */
 export type Toned =
-  | { variant?: 'secondary' | 'danger' | undefined; tone?: never }
   | { variant: 'primary'; tone?: 'danger' | undefined }
+  | { variant?: 'secondary' | 'danger' | undefined; tone?: never }
   | { variant: 'quiet' | 'link'; tone?: Tone | undefined };
 
 export interface ButtonBase extends Omit<NativeProps<'button'>, 'formAction'>, ButtonLook {
@@ -46,6 +46,6 @@ export interface IconButtonBase<Label extends string> extends Omit<
 
 /** The variants of an `IconButton` that can have a tone. */
 export type IconToned =
-  | { variant: 'secondary' | 'danger'; tone?: never }
   | { variant: 'primary'; tone?: 'danger' | undefined }
+  | { variant: 'secondary' | 'danger'; tone?: never }
   | { variant?: 'quiet' | undefined; tone?: Tone | undefined };

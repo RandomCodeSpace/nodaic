@@ -9,7 +9,7 @@ import {
 } from 'react';
 import { cx } from './cx.ts';
 import { oneOf } from './one-of.ts';
-import { toneOf, type Tone } from './tone.ts';
+import { tones, type Tone } from './tone.ts';
 import type {
   ButtonBase,
   ButtonLook,
@@ -33,9 +33,8 @@ function ignore(event: SyntheticEvent): void {
 
 /** The types permit no other tone, but an application can be in JavaScript. */
 function toneFor(variant: ButtonVariant, tone: Tone | undefined): Tone | undefined {
-  if (tone === undefined) return undefined;
   if (variant === 'primary') return tone === 'danger' ? tone : undefined;
-  return variant === 'quiet' || variant === 'link' ? toneOf(tone, 'neutral') : undefined;
+  return variant === 'quiet' || variant === 'link' ? tones.find((one) => one === tone) : undefined;
 }
 
 /** A button that is off, but can have the focus. The browser would still send a form or a click. */

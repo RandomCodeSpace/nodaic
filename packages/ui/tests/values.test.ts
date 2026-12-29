@@ -45,6 +45,8 @@ test('a property with a set of values is a union, and not each text or number', 
 test('the reader finds the closed values', () => {
   const rows = allProperties().get('Button') ?? [];
   const variant = rows.find((row) => nameOf(row) === 'variant');
-  expect(variant && valuesOf(variant)).toHaveLength(5);
+  expect(new Set(variant && valuesOf(variant))).toEqual(
+    new Set(['primary', 'secondary', 'quiet', 'danger', 'link']),
+  );
   expect(allProperties().size).toBeGreaterThan(80);
 });
