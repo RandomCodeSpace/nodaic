@@ -1,5 +1,5 @@
 import { cloneElement, type ReactElement } from 'react';
-import { afterEach, beforeEach, describe, expect, test } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, test } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import { setLook } from './setup.ts';
@@ -85,6 +85,10 @@ export function testClosed(
   parts: Partial<Record<string, ReactElement>>,
   ready: (root: Element) => Promise<void> = async () => undefined,
 ): void {
+  // The mouse can still be where a different test left it, and an element below it has its hover color.
+  beforeAll(() => {
+    document.documentElement.style.pointerEvents = 'none';
+  });
   afterEach(() => document.querySelector('#attack')?.remove());
 
   describe.each([

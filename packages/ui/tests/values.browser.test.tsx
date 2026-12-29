@@ -1,6 +1,6 @@
 // Draws each closed value of each component. `values.setup.ts` finds them in the source.
 import { cloneElement, type ReactElement } from 'react';
-import { afterEach, describe, expect, inject, test, vi } from 'vitest';
+import { afterEach, describe, expect, inject, onTestFinished, test, vi } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import { inside, parts } from './parts.tsx';
@@ -83,6 +83,11 @@ test.each(Object.entries(values))(
   '%s has its normal look with a value that does not exist',
   async (component, properties) => {
     setLook('paper', 'light');
+    // The mouse can still be where a different test left it, and an element below it has its hover color.
+    document.documentElement.style.pointerEvents = 'none';
+    onTestFinished(() => {
+      document.documentElement.style.pointerEvents = '';
+    });
     // React can say something about a wrong attribute.
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     for (const property of Object.keys(properties)) {
