@@ -156,7 +156,7 @@
 
   .nd-modal-body {
     --nd-body-side: var(--nd-modal-space);
-    min-block-size: 4rem;
+    --nd-body-least: 4rem;
 
     .nd-dialog[data-size='full'] > &,
     .nd-dialog[data-size='full'] > & > .nd-body {
@@ -165,6 +165,11 @@
 
     .nd-dialog[data-size='full'] > & .nd-body-content {
       block-size: 100%;
+    }
+
+    /* Without the room for the letters of a line below it. */
+    & .nd-body-content > img {
+      display: block;
     }
   }
 

@@ -5,7 +5,7 @@
     display: flex;
     flex: 0 1 auto;
     flex-direction: column;
-    min-block-size: 0;
+    min-block-size: var(--nd-body-least, 0);
     /* Room for the focus outline of a control at the edge. */
     margin: -0.25rem calc(var(--nd-body-side, 0px) * -1);
 
