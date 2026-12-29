@@ -29,6 +29,8 @@ put a file that more components need into the result one time.
 > [!NOTE]
 > With webpack, set `experiments.css` to `true`. The `css-loader` copies such a file more than one time.
 
+`@nodaic/chat` has such files too, for example `@nodaic/chat/css/step.css`. They load what they need of `@nodaic/ui`.
+
 ## Keep the styles of your page
 
 `page.css` has the rules for the page itself: the background, the font of `body`, the scrollbars, the color of a

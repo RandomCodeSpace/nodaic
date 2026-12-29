@@ -8,7 +8,7 @@
   {
     "name": "Styles of all components",
     "path": "packages/ui/dist/styles.css",
-    "limit": "24.3 kB"
+    "limit": "25.6 kB"
   },
   {
     "name": "Styles of 16 components, with the tokens of Paper",
@@ -45,6 +45,13 @@
     "import": "{ Button }",
     "ignore": ["react", "react-dom"],
     "limit": "5 kB"
+  },
+  {
+    "name": "Diff",
+    "path": "packages/ui/dist/index.js",
+    "import": "{ Diff, parseDiff }",
+    "ignore": ["react", "react-dom"],
+    "limit": "16.3 kB"
   },
   {
     "name": "Tree",
@@ -100,7 +107,7 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ Dialog, DialogClose }",
     "ignore": ["react", "react-dom"],
-    "limit": "26 kB"
+    "limit": "25.6 kB"
   },
   {
     "name": "Tooltip",
@@ -128,7 +135,7 @@
     "path": "packages/ui/dist/index.js",
     "import": "*",
     "ignore": ["react", "react-dom"],
-    "limit": "121 kB"
+    "limit": "131 kB"
   },
   {
     "name": "Styles of the chat components",
@@ -175,7 +182,7 @@
     "path": "packages/chat/dist/index.js",
     "import": "*",
     "ignore": ["react", "react-dom", "@nodaic/ui"],
-    "limit": "9.2 kB"
+    "limit": "9.4 kB"
   },
   {
     "name": "Styles of the data table",

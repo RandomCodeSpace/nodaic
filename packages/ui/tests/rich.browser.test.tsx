@@ -3,6 +3,7 @@ import type { ReactElement } from 'react';
 import { afterAll, beforeAll, beforeEach, describe, expect, inject, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
+import '../src/looks/paper-fonts.css';
 import paper from '../src/looks/paper.css?inline';
 import * as ui from '../src/index.ts';
 import { beside, inside, parts } from './parts.tsx';
@@ -11,8 +12,13 @@ const { DescriptionList, FileLink, List, ListItem, Prose, ProseImage, ProseTable
 const sheet = document.createElement('style');
 sheet.textContent = `${inject('css')['styles.css'] ?? ''}${paper}`;
 
-beforeAll(() => {
+beforeAll(async () => {
   document.head.prepend(sheet);
+  // The width of a text must be the same on each computer.
+  await Promise.all(
+    ['Figtree Variable', 'JetBrains Mono Variable'].map((font) => document.fonts.load(`400 14px "${font}"`)),
+  );
+  expect(document.fonts.check('400 14px "JetBrains Mono Variable"')).toBe(true);
   document.documentElement.dataset['ndScheme'] = 'light';
   document.documentElement.dataset['ndMotion'] = 'less';
   document.documentElement.style.pointerEvents = 'none';
@@ -25,6 +31,11 @@ beforeEach(async () => {
   document.documentElement.style.pointerEvents = '';
   await page.viewport(800, 900);
 });
+
+const settled = (): Promise<void> =>
+  new Promise((done) => {
+    setTimeout(done, 100);
+  });
 
 /** All values of each element, without the names that React makes. */
 function design(root: Element, names?: readonly string[]): string[] {
@@ -58,6 +69,8 @@ const examples: [string, ReactElement][] = [
 ].filter(([name]) => !own.has(name) && !name.endsWith('Icon'));
 
 test('a part of Nodaic has the same design in a text and outside of it', async () => {
+  // The pointer of an earlier test must not be over a part.
+  document.documentElement.style.pointerEvents = 'none';
   const faults: string[] = [];
   for (const [name, part] of examples) {
     const all = (
@@ -67,6 +80,8 @@ test('a part of Nodaic has the same design in a text and outside of it', async (
       </>
     );
     const outside = await render(<div data-box="">{all}</div>);
+    // It measures its content first.
+    if (name === 'ShowMore') await settled();
     const wanted = design(box(outside.container));
     await outside.unmount();
     for (const quiet of [false, true]) {
@@ -75,6 +90,7 @@ test('a part of Nodaic has the same design in a text and outside of it', async (
           {all}
         </Prose>,
       );
+      if (name === 'ShowMore') await settled();
       const found = design(box(within.container));
       if (wanted.length !== found.length) faults.push(`${name}: a different number of elements`);
       faults.push(
@@ -511,4 +527,25 @@ test('1,000 texts are fast', async () => {
     `1000 texts: ${String(screen.container.querySelectorAll('*').length)} elements, ${first.toFixed(0)} ms, all styles two times ${styles.toFixed(0)} ms`,
   );
   expect(first).toBeLessThan(4000);
+});
+
+test('a link to a file has lines, a label and a note, and a name of its own', async () => {
+  const long = 'src/components/invoices/monthly-credit-note-report-of-march.test.tsx';
+  const screen = await render(
+    <Prose>
+      <p>
+        <FileLink path="src/app.ts" lines="25-30" href="/a" />
+        <FileLink path={long} lines="7" note="temporary" href="/b" />
+        <FileLink path="src/app.ts" label="the report" href="/c" aria-label="Open the report" />
+        <FileLink path="src/old.ts" lines="3" missing />
+      </p>
+    </Prose>,
+  );
+  expect(screen.container.querySelector('[href="/a"]')?.textContent).toBe('src/app.ts:25-30');
+  await expect.element(page.getByRole('link', { name: 'src/app.ts 25-30' })).toBeVisible();
+  await expect.element(page.getByRole('link', { name: `${long} 7 temporary` })).toBeVisible();
+  await expect.element(page.getByRole('link', { name: 'Open the report' })).toHaveTextContent('the report');
+  expect(screen.container.querySelector('code')?.textContent).toBe('src/old.ts:3');
+  const all = screen.container.querySelector('[href="/b"] .nd-file-link-box');
+  expect(all?.scrollWidth).toBeLessThanOrEqual((all?.clientWidth ?? 0) + 1);
 });

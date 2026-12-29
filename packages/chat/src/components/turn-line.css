@@ -113,24 +113,24 @@
     color: var(--nd-dim);
   }
 
-  .nd-turn-failed {
-    color: var(--nd-danger-text);
+  .nd-turn-state[data-tone] {
+    color: var(--nd-tone-text);
     font-weight: var(--nd-weight-medium);
   }
 
-  .nd-turn-added {
-    color: var(--nd-success-text);
-  }
-
-  .nd-turn-removed {
-    color: var(--nd-danger-text);
-  }
-
+  .nd-turn-main,
   .nd-turn-actions {
     display: flex;
     flex: none;
     align-items: center;
     gap: 0.125rem;
+  }
+
+  /* They keep their place, so nothing moves when they show. */
+  @media (hover: hover) {
+    .nd-turn-row:not(:hover) > .nd-turn-actions:not(:focus-within, :has([aria-expanded='true'])) {
+      opacity: 0;
+    }
   }
 
   .nd-turn-detail {

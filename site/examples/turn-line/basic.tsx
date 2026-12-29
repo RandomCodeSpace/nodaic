@@ -13,7 +13,7 @@ export default function Turn(): ReactElement {
           <Step title="Changed" file="src/report.ts" result="+2 −2" />
         </StepList>
       }
-      actions={<Button size="tiny">Undo</Button>}
+      mainAction={<Button size="tiny">Undo</Button>}
     />
   );
 }
