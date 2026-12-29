@@ -23,7 +23,8 @@
     "./paper.css": "./src/looks/paper.css",
     "./paper-fonts.css": "./src/looks/paper-fonts.css",
     "./transit.css": "./src/looks/transit.css",
-    "./transit-fonts.css": "./src/looks/transit-fonts.css"
+    "./transit-fonts.css": "./src/looks/transit-fonts.css",
+    "./fonts/*": "./dist/fonts/*"
   },
   "publishConfig": {
     "exports": {
@@ -39,7 +40,8 @@
       "./paper.css": "./dist/paper.css",
       "./paper-fonts.css": "./dist/paper-fonts.css",
       "./transit.css": "./dist/transit.css",
-      "./transit-fonts.css": "./dist/transit-fonts.css"
+      "./transit-fonts.css": "./dist/transit-fonts.css",
+      "./fonts/*": "./dist/fonts/*"
     }
   },
   "scripts": {

@@ -170,7 +170,7 @@ flowchart LR
 Some parts of Mermaid have no effect:
 
 - The colors of `style`, `classDef` and `linkStyle`. They cannot have a good contrast in each look and scheme.
-  Use the class names `success`, `warning`, `danger` and `info`: they become the `tone`.
+  Use the class names `info`, `success`, `warning`, `attention` and `danger`: they become the `tone`.
 - The `direction` in a group. The complete graph has one direction.
 - An icon of Font Awesome, because its font is not there.
 - `call` in a `click`, and the target and the tip of a link.

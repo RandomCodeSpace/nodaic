@@ -19,7 +19,7 @@ import { ready } from './parts.tsx';
 
 vi.setConfig({ testTimeout: 30_000 });
 
-const tones = [undefined, 'neutral', 'info', 'success', 'warning', 'danger'] as const;
+const tones = [undefined, 'neutral', 'info', 'success', 'warning', 'attention', 'danger'] as const;
 const kinds = [
   undefined,
   'decision',
@@ -92,8 +92,8 @@ describe.each([
     );
     await ready(screen.container);
     const picture = screen.container.querySelector('.nd-graph-picture');
-    expect(picture?.querySelectorAll('.nd-graph-node')).toHaveLength(66);
-    expect(picture?.querySelectorAll('.nd-graph-edge')).toHaveLength(162);
+    expect(picture?.querySelectorAll('.nd-graph-node')).toHaveLength(77);
+    expect(picture?.querySelectorAll('.nd-graph-edge')).toHaveLength(189);
     // An invisible line or mark would be a value without a design.
     for (const line of picture?.querySelectorAll<SVGElement>('.nd-graph-line') ?? []) {
       const { stroke, strokeWidth } = getComputedStyle(line);

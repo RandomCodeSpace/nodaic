@@ -48,3 +48,41 @@ export function contrast(a: Rgba, b: Rgba): number {
   const [low = 0, high = 0] = [luminance(a), luminance(b)].toSorted((x, y) => x - y);
   return (high + 0.05) / (low + 0.05);
 }
+
+/** A color in OKLab: its lightness, and two axes for its hue. The distance of two colors is what a person sees. */
+function oklab(red: number, green: number, blue: number): readonly [number, number, number] {
+  const long = Math.cbrt(0.4122214708 * red + 0.5363325363 * green + 0.0514459929 * blue);
+  const medium = Math.cbrt(0.2119034982 * red + 0.6806995451 * green + 0.1073969566 * blue);
+  const short = Math.cbrt(0.0883024619 * red + 0.2817188376 * green + 0.6299787005 * blue);
+  return [
+    0.2104542553 * long + 0.793617785 * medium - 0.0040720468 * short,
+    1.9779984951 * long - 2.428592205 * medium + 0.4505937099 * short,
+    0.0259040371 * long + 0.7827717662 * medium - 0.808675766 * short,
+  ];
+}
+
+/** The lightness in OKLab, from 0 to 1. */
+export function lightness([red, green, blue]: Rgba): number {
+  return oklab(linear(red), linear(green), linear(blue))[0];
+}
+
+/** How far two colors are apart on a dim screen: 1% of the light of the room comes back, and half the color is lost. */
+export function apartWhenDim(a: Rgba, b: Rgba, brightness: number): number {
+  const [first, second] = [a, b].map((shown) => {
+    const seen = (at: 0 | 1 | 2): number => linear(shown[at]) * brightness + 0.01;
+    const [light, x, y] = oklab(seen(0), seen(1), seen(2));
+    return [light, x / 2, y / 2] as const;
+  });
+  return first && second ? Math.hypot(first[0] - second[0], first[1] - second[1], first[2] - second[2]) : 0;
+}
+
+/** The hue in degrees, and how strong the color is, from 0 (grey) to 1. */
+export function hueOf([red, green, blue]: Rgba): { hue: number; strength: number } {
+  const most = Math.max(red, green, blue);
+  const range = most - Math.min(red, green, blue);
+  if (range === 0) return { hue: 0, strength: 0 };
+  let part = (red - green) / range + 4;
+  if (most === red) part = (green - blue) / range;
+  else if (most === green) part = (blue - red) / range + 2;
+  return { hue: (part * 60 + 360) % 360, strength: range / 255 };
+}

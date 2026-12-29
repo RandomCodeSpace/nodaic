@@ -13,6 +13,15 @@ button, use a [Count](count.md).
 
 The tone is a meaning, not a color. Each look selects its own color.
 
+| Tone | Meaning |
+| --- | --- |
+| `neutral` | Nothing special |
+| `info` | It runs, or it is good to know |
+| `success` | It is done and correct |
+| `warning` | It can go wrong |
+| `attention` | It waits for a person |
+| `danger` | It failed, or it causes a loss |
+
 [All tones](../../../examples/tag/tones.tsx)
 
 ## Say the state in words

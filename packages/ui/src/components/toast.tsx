@@ -7,7 +7,7 @@ import { cx } from './cx.ts';
 import { CloseIcon } from './icons.tsx';
 import { Dot } from './dot.tsx';
 import { usePortalContainer } from './theme.tsx';
-import type { Tone } from './tone.ts';
+import { tones, type Tone } from './tone.ts';
 import { withRef } from './with-ref.ts';
 import { useWords } from './words.tsx';
 import type { NativeProps } from './native-props.ts';
@@ -79,7 +79,7 @@ export const Toaster = withRef(function Toaster(
 function Messages({ closeLabel }: { closeLabel: string }): ReactElement[] {
   return BaseToast.useToastManager().toasts.map((message) => (
     <BaseToast.Root key={message.id} toast={message} className="nd-popup nd-toast" data-tone={message.type}>
-      <Dot tone={toneOf(message.type)} />
+      <Dot tone={tones.find((tone) => tone === message.type) ?? 'neutral'} />
       <div className="nd-toast-text">
         <BaseToast.Title className="nd-toast-title" />
         <BaseToast.Description className="nd-toast-description" />
@@ -96,8 +96,4 @@ function Messages({ closeLabel }: { closeLabel: string }): ReactElement[] {
       />
     </BaseToast.Root>
   ));
-}
-
-function toneOf(type: string | undefined): Tone {
-  return type === 'info' || type === 'success' || type === 'warning' || type === 'danger' ? type : 'neutral';
 }

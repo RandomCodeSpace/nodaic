@@ -13,19 +13,19 @@
   {
     "name": "Paper",
     "path": "packages/ui/dist/paper.css",
-    "limit": "2 kB"
+    "limit": "2.2 kB"
   },
   {
     "name": "Transit",
     "path": "packages/ui/dist/transit.css",
-    "limit": "2 kB"
+    "limit": "2.2 kB"
   },
   {
     "name": "One component without Base UI",
     "path": "packages/ui/dist/index.js",
     "import": "{ Tag }",
     "ignore": ["react", "react-dom"],
-    "limit": "300 B"
+    "limit": "320 B"
   },
   {
     "name": "All form controls",

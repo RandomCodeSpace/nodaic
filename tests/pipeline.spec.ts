@@ -27,7 +27,7 @@ for (const { look, scheme } of looks) {
 test('the bar of Transit is black in the light scheme', async ({ page }) => {
   await page.goto('/?look=transit&scheme=light');
   await expect(page.getByRole('banner')).toHaveCSS('background-color', 'rgb(11, 13, 14)');
-  await expect(page.getByRole('link', { name: 'Runs' })).toHaveCSS('color', 'rgb(197, 203, 205)');
+  await expect(page.getByRole('link', { name: 'Runs' })).toHaveCSS('color', 'rgb(193, 198, 200)');
 });
 
 for (const width of [320, 768, 1440]) {

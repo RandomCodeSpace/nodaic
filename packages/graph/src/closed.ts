@@ -41,7 +41,14 @@ function only<Value extends string>(values: Record<Value, true>): (value: unknow
   return (value) => (isKnown(value) ? value : undefined);
 }
 
-export const toneOf = only<Tone>({ neutral: true, info: true, success: true, warning: true, danger: true });
+export const toneOf = only<Tone>({
+  neutral: true,
+  info: true,
+  success: true,
+  warning: true,
+  attention: true,
+  danger: true,
+});
 export const kindOf = only<GraphKind>({
   decision: true,
   store: true,

@@ -8,6 +8,7 @@ export default function Tones(): ReactElement {
       <Tag tone="info">Running</Tag>
       <Tag tone="success">Passed</Tag>
       <Tag tone="warning">Flaky</Tag>
+      <Tag tone="attention">Needs a review</Tag>
       <Tag tone="danger">Failed</Tag>
     </Stack>
   );

@@ -51,3 +51,9 @@ export function Preview() {
   );
 }
 ```
+
+## Use a font in a picture
+
+A picture in SVG that an `<img>` shows can use only a font that is inside it. The files of the fonts are in
+`@nodaic/ui/fonts`, for example `@nodaic/ui/fonts/figtree-latin-wght-normal.woff2`. Put the bytes of the file into the
+picture. The licenses of the fonts are in the same folder.

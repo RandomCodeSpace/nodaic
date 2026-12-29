@@ -18,7 +18,7 @@
     --nd-bar: #0b0d0e;
     --nd-panel: light-dark(#eef0ee, #1e2225);
     --nd-raised: light-dark(#ffffff, #1b1f22);
-    --nd-float: light-dark(#ffffff, #282d31);
+    --nd-float: light-dark(#ffffff, #262b2f);
     --nd-well: light-dark(#ffffff, #101315);
     --nd-well-focus: light-dark(#ffffff, #101315);
     /* Over the page while a dialog is open */
@@ -26,7 +26,7 @@
 
     /* Text */
     --nd-ink: light-dark(#15181a, #ffffff);
-    --nd-dim: light-dark(#565d60, #c5cbcd);
+    --nd-dim: light-dark(#485053, #c1c6c8);
     --nd-faint: light-dark(#80888b, #858d91);
     --nd-link: light-dark(#0060a9, #66b5ee);
     --nd-rail-title: var(--nd-ink);
@@ -36,10 +36,10 @@
     --nd-line-strong: light-dark(#7d8588, #7f888c);
 
     /* Neutral fills */
-    --nd-fill: light-dark(#e3e7e4, #3a4043);
-    --nd-fill-hover: light-dark(#d5dad7, #474e52);
-    --nd-fill-press: light-dark(#c6cdc9, #555d61);
-    --nd-track: light-dark(#d3d8d5, #3f464a);
+    --nd-fill: light-dark(#e3e7e4, #32383b);
+    --nd-fill-hover: light-dark(#d7dcd9, #3b4246);
+    --nd-fill-press: light-dark(#cad0cd, #4a5256);
+    --nd-track: light-dark(#dce0de, #353b3f);
 
     /* The main action: blue by day, signal yellow by night */
     --nd-accent: light-dark(#0060a9, #4ba3e3);
@@ -70,28 +70,33 @@
     --nd-on-mark: light-dark(#15181a, #0b0d0e);
 
     /* Tones */
-    --nd-neutral: light-dark(#7d8588, #8b9396);
-    --nd-neutral-text: light-dark(#565d60, #c5cbcd);
+    --nd-neutral: light-dark(#787f83, #8d9598);
+    --nd-neutral-text: light-dark(#474e52, #c1c6c8);
     --nd-neutral-wash: light-dark(#ffffff, #1b1f22);
     --nd-neutral-tag: light-dark(#626a6d, #5d6569);
     --nd-on-neutral-tag: light-dark(#ffffff, #ffffff);
-    --nd-info: light-dark(#0060a9, #4ba3e3);
-    --nd-info-text: light-dark(#0060a9, #66b5ee);
+    --nd-info: light-dark(#075fa6, #4ba2e6);
+    --nd-info-text: light-dark(#03599f, #adddfe);
     --nd-info-wash: light-dark(#ffffff, #1b1f22);
     --nd-info-tag: light-dark(#0060a9, #4ba3e3);
     --nd-on-info-tag: light-dark(#ffffff, #0b0d0e);
-    --nd-success: light-dark(#00794a, #1cb277);
-    --nd-success-text: light-dark(#00794a, #35c78c);
+    --nd-success: light-dark(#05794b, #19b478);
+    --nd-success-text: light-dark(#014d2d, #9fffcc);
     --nd-success-wash: light-dark(#ffffff, #1b1f22);
     --nd-success-tag: light-dark(#00794a, #1cb277);
     --nd-on-success-tag: light-dark(#ffffff, #0b0d0e);
-    --nd-warning: light-dark(#a86a00, #f7b500);
-    --nd-warning-text: light-dark(#7d4e00, #f7b500);
+    --nd-warning: light-dark(#946c04, #fec011);
+    --nd-warning-text: light-dark(#675101, #fffad0);
     --nd-warning-wash: light-dark(#ffffff, #1b1f22);
     --nd-warning-tag: light-dark(#f7b500, #f7b500);
     --nd-on-warning-tag: light-dark(#15181a, #0b0d0e);
-    --nd-danger: light-dark(#cf2027, #ff6059);
-    --nd-danger-text: light-dark(#b0171e, #ff857f);
+    --nd-attention: light-dark(#d35906, #f78634);
+    --nd-attention-text: light-dark(#a23d02, #feae6b);
+    --nd-attention-wash: light-dark(#ffffff, #1b1f22);
+    --nd-attention-tag: light-dark(#c35305, #f78634);
+    --nd-on-attention-tag: light-dark(#ffffff, #0b0d0e);
+    --nd-danger: light-dark(#d11d26, #fa5e57);
+    --nd-danger-text: light-dark(#8a0216, #fe8c86);
     --nd-danger-wash: light-dark(#ffffff, #1b1f22);
     --nd-danger-tag: light-dark(#cf2027, #ff6059);
     --nd-on-danger-tag: light-dark(#ffffff, #0b0d0e);
@@ -193,9 +198,18 @@
     --nd-series-3: light-dark(#097f9e, #149ea8);
     --nd-series-4: light-dark(#8c3336, #ba6b5a);
     --nd-series-5: light-dark(#7a7409, #8eac1d);
-    --nd-series-6: light-dark(#b8517b, #ce6691);
+    --nd-series-6: light-dark(#bb5073, #d16588);
     --nd-series-7: light-dark(#7c4702, #c88c1a);
     --nd-series-8: light-dark(#1a8649, #0d926d);
+    /* The same colors for words, on each surface and on a row below the pointer */
+    --nd-series-1-text: light-dark(#0360a8, #5db4f5);
+    --nd-series-2-text: light-dark(#a0440d, #fe9054);
+    --nd-series-3-text: light-dark(#036882, #45bdc7);
+    --nd-series-4-text: light-dark(#8c3336, #eb9885);
+    --nd-series-5-text: light-dark(#686202, #9ab931);
+    --nd-series-6-text: light-dark(#a33a5e, #fb8aad);
+    --nd-series-7-text: light-dark(#7c4702, #dfa23a);
+    --nd-series-8-text: light-dark(#036f39, #51c099);
     --nd-on-series: light-dark(#ffffff, #0b0d0e);
 
     /* A diagram that is not a graph: its boxes and lines */

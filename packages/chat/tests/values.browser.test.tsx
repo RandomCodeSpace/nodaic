@@ -25,7 +25,7 @@ vi.setConfig({ testTimeout: 20_000 });
 const nothing = (): void => undefined;
 const writers = ['user', 'assistant', 'system'] as const;
 const states = [undefined, 'waiting', 'growing', 'stopped', 'failed'] as const;
-const tones = ['neutral', 'info', 'success', 'warning', 'danger'] as const;
+const tones = ['neutral', 'info', 'success', 'warning', 'attention', 'danger'] as const;
 const steps = ['waiting', 'running', 'done', 'failed'] as const;
 
 /** Each value of each property that has a closed list. */

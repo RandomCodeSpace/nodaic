@@ -32,6 +32,14 @@
     --nd-on-tone-tag: var(--nd-on-warning-tag);
   }
 
+  [data-tone='attention'] {
+    --nd-tone: var(--nd-attention);
+    --nd-tone-text: var(--nd-attention-text);
+    --nd-tone-wash: var(--nd-attention-wash);
+    --nd-tone-tag: var(--nd-attention-tag);
+    --nd-on-tone-tag: var(--nd-on-attention-tag);
+  }
+
   [data-tone='danger'] {
     --nd-tone: var(--nd-danger);
     --nd-tone-text: var(--nd-danger-text);
