@@ -1,8 +1,15 @@
 import '../src/styles/index.css';
+import '../src/looks/paper-fonts.css';
 import '../src/looks/paper.css';
+import '../src/looks/transit-fonts.css';
 import '../src/looks/transit.css';
 import axe from 'axe-core';
 import { expect } from 'vitest';
+
+// The width of a text must be the same on each computer.
+await Promise.all(
+  ['Figtree Variable', 'Overpass Variable'].map((font) => document.fonts.load(`400 14px "${font}"`)),
+);
 
 /** Fails with a short list if axe finds a fault in the page. */
 export async function expectNoFaults(

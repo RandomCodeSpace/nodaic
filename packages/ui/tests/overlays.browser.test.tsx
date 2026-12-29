@@ -238,7 +238,9 @@ describe('Menu', () => {
     );
     screen.getByRole('button', { name: 'Actions' }).element().focus();
     await userEvent.keyboard('{Enter}');
+    await expect.element(page.getByRole('menuitem', { name: 'Copy' })).toHaveFocus();
     await userEvent.keyboard('s');
+    await expect.element(page.getByRole('menuitem', { name: 'Share' })).toHaveFocus();
     await userEvent.keyboard('{ArrowLeft}');
     await expect.element(page.getByRole('menuitem', { name: 'Copy link' })).toHaveFocus();
   });
@@ -466,6 +468,8 @@ describe('Popover', () => {
 
 describe('Tooltip', () => {
   test('shows for the keyboard and describes the control', async () => {
+    // The pointer of an earlier test can lie on the button, and then it opens the tooltip again.
+    await userEvent.hover(document.documentElement, { position: { x: innerWidth - 2, y: innerHeight - 2 } });
     await render(
       <TooltipProvider delay={0}>
         <Tooltip text="Run it again">
