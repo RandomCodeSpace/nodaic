@@ -54,6 +54,7 @@ export * from './components/nav.tsx';
 export * from './components/note.tsx';
 export * from './components/number-input.tsx';
 export * from './components/pagination.tsx';
+export { usePanelStand, type PanelStand } from './components/panel-place.ts';
 export * from './components/password-input.tsx';
 export * from './components/pin-input.tsx';
 export * from './components/popover.tsx';

@@ -90,7 +90,13 @@ export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<E
   ),
   Code: <ui.Code>pnpm build</ui.Code>,
   CodeBlock: (
-    <ui.CodeBlock title="example.ts" code={'const size = 12;\nprint(size);'} marked={[2]} lineNumbers />
+    <ui.CodeBlock
+      title="example.ts"
+      aside={<ui.Tag>Draft</ui.Tag>}
+      code={'const size = 12;\nprint(size);'}
+      marked={[2]}
+      lineNumbers
+    />
   ),
   ColorInput: (
     <ui.ColorInput

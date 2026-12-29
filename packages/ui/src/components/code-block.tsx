@@ -1,92 +1,220 @@
 'use client';
-import { useEffect, useState, type ForwardedRef, type ReactElement } from 'react';
+
+import { memo, useRef, type ForwardedRef, type ReactElement, type ReactNode } from 'react';
+import { CopyButton } from './copy-button.tsx';
 import { cx } from './cx.ts';
+import type { NativeProps } from './native-props.ts';
+import { oneOf } from './one-of.ts';
 import type { Tone } from './tone.ts';
+import { useScrollStop } from './use-scroll-stop.ts';
 import { withRef } from './with-ref.ts';
 import { useWords } from './words.tsx';
-import type { NativeProps } from './native-props.ts';
 
-export interface CodeToken {
-  text: string;
-  tone?: Tone;
-}
+/** What a part of the code is. The look has a color for each. */
+export type CodeKind =
+  | 'comment'
+  | 'keyword'
+  | 'string'
+  | 'number'
+  /** A type or a function */
+  | 'name'
+  | 'heading'
+  | 'added'
+  | 'removed';
+
+export type CodeToken = { text: string } & (
+  | { tone?: Tone; kind?: never }
+  /** What your highlighter found. */
+  | { kind?: CodeKind; tone?: never }
+);
+
 export interface CodeBlockProps extends Omit<NativeProps<'figure'>, 'children'> {
-  /** One text, or lines of tokens with a tone each. */
+  /** One text, or lines of tokens with a tone or a kind each. A line that keeps its array does not draw again. */
   code: string | readonly (readonly CodeToken[])[];
+  /** Things at the end of the title line, for example a `Tag`. */
+  aside?: ReactNode;
   lineNumbers?: boolean;
   /** The lines with a mark. Line numbers start at one. */
   marked?: readonly number[];
+  /** `quiet` has no edge and no shadow, for example for a command in a card. */
+  variant?: 'panel' | 'quiet';
+  /** `hover` shows the copy button only at the pointer or the focus. A touch screen always shows it. */
+  copy?: 'always' | 'hover' | 'none';
+  /** What the button copies, if this is different from what the block shows. */
+  copyText?: string;
+  /** Breaks long lines, but only at spaces. A longer word scrolls. A break in `rm -f` would change how a person reads it. */
+  wrap?: boolean;
+  /** The largest height, about 8, 16 or 32 lines. Then the block scrolls. */
+  height?: 'small' | 'medium' | 'large';
+  /** The block is as wide as its content. */
+  fit?: boolean;
 }
+
+/** Lines of code or of a log. */
 export const CodeBlock = withRef(function CodeBlock(
-  { code, title, lineNumbers, marked, className, ...rest }: CodeBlockProps,
+  {
+    code,
+    title,
+    aside,
+    lineNumbers = false,
+    marked,
+    variant = 'panel',
+    copy = 'always',
+    copyText,
+    wrap = false,
+    height,
+    fit = false,
+    className,
+    ...rest
+  }: CodeBlockProps,
   ref: ForwardedRef<HTMLElement>,
 ): ReactElement {
   const words = useWords();
-  const lines = typeof code === 'string' ? code.split('\n').map((text): CodeToken[] => [{ text }]) : code;
-  const [result, setResult] = useState({ id: 0, text: '' });
-  useEffect(() => {
-    if (!result.text) return undefined;
-    const timer = setTimeout(() => setResult({ id: result.id, text: '' }), 2000);
-    return () => clearTimeout(timer);
-  }, [result]);
-  function announce(text: string): void {
-    setResult((old) => ({ id: old.id + 1, text }));
-  }
-  async function copy(): Promise<void> {
-    try {
-      await navigator.clipboard.writeText(
-        lines.map((line) => line.map((token) => token.text).join('')).join('\n'),
-      );
-      announce(words.copied);
-    } catch {
-      announce(words.copyFailed);
-    }
-  }
+  const scroll = useRef<HTMLPreElement>(null);
+  useScrollStop(scroll);
+  const button = copy === 'none' ? null : <CopyButton size="small" text={copyText ?? (() => textOf(code))} />;
+  const head = Boolean(title) || (aside !== undefined && aside !== null);
   return (
-    <figure {...rest} ref={ref} className={cx('nd-code-block', className)}>
-      <figcaption className="nd-code-head">
-        {title}
-        <button type="button" className="nd-button" data-variant="quiet" onClick={() => void copy()}>
-          <span className="nd-part" aria-hidden="true">
-            {result.text || words.copy}
-          </span>
-          <span className="nd-hidden">{words.copy}</span>
-        </button>
-        <output className="nd-hidden">
-          {result.text ? (
-            <span className="nd-part" key={result.id}>
-              {result.text}
-            </span>
-          ) : null}
-        </output>
-      </figcaption>
+    <figure
+      {...rest}
+      ref={ref}
+      className={cx('nd-code-block', className)}
+      data-variant={variant === 'quiet' ? 'quiet' : undefined}
+      data-copy={copy === 'hover' ? 'hover' : undefined}
+      data-wrap={wrap ? '' : undefined}
+      data-height={height && oneOf(height, ['small', 'medium', 'large'], 'medium')}
+      data-fit={fit ? '' : undefined}
+    >
+      {head ? (
+        <figcaption className="nd-code-head">
+          <span className="nd-code-title">{title}</span>
+          {aside}
+          {button}
+        </figcaption>
+      ) : null}
       <pre
+        ref={scroll}
         className="nd-part"
         dir="ltr"
-        // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- allow keyboard scrolling
-        tabIndex={0}
+        // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- only `pre` keeps the spaces, and a name needs a role
+        role="group"
         aria-label={title || words.codeBlock}
       >
         <code className="nd-part">
-          {lines.map((line, i) => (
-            // oxlint-disable-next-line react/no-array-index-key -- a line is identified by its number
-            <span className="nd-code-line" key={i} data-marked={marked?.includes(i + 1) || undefined}>
-              {lineNumbers ? (
-                <span aria-hidden="true" className="nd-line-number">
-                  {i + 1}
-                </span>
-              ) : null}
-              {line.map(({ text, tone }, j) => (
-                // oxlint-disable-next-line react/no-array-index-key -- tokens have only a position
-                <span key={j} data-tone={tone}>
-                  {text}
-                </span>
+          {typeof code === 'string' && !lineNumbers && !marked?.length
+            ? parts(code).map((text, at) => (
+                // oxlint-disable-next-line react/no-array-index-key -- a part is identified by its place
+                <Part key={at} text={text} wrap={wrap} />
+              ))
+            : linesOf(code).map((line, at, all) => (
+                <Line
+                  // oxlint-disable-next-line react/no-array-index-key -- a line is identified by its number
+                  key={at}
+                  line={line}
+                  number={lineNumbers ? at + 1 : undefined}
+                  marked={marked?.includes(at + 1) ?? false}
+                  last={at === all.length - 1}
+                  wrap={wrap}
+                />
               ))}
-              {i < lines.length - 1 ? '\n' : null}
-            </span>
-          ))}
         </code>
       </pre>
+      {head || !button ? null : <div className="nd-code-corner">{button}</div>}
     </figure>
   );
 });
+
+type CodeLine = string | readonly CodeToken[];
+
+function linesOf(code: CodeBlockProps['code']): readonly CodeLine[] {
+  return typeof code === 'string' ? code.split('\n') : code;
+}
+
+function textOf(code: CodeBlockProps['code']): string {
+  if (typeof code === 'string') return code;
+  return code.map((line) => line.map((token) => token.text).join('')).join('\n');
+}
+
+const size = 100;
+
+/** A long text in parts of 100 lines. While a log grows, only its last part draws again. */
+function parts(code: string): string[] {
+  const lines = code.split('\n');
+  const result: string[] = [];
+  for (let at = 0; at < lines.length; at += size) result.push(lines.slice(at, at + size).join('\n'));
+  return result;
+}
+
+const Part = memo(function Part({ text, wrap }: { text: string; wrap: boolean }): ReactElement {
+  return <span className="nd-code-part">{wrap ? whole([{ text }]) : text}</span>;
+});
+
+interface LineProps {
+  line: CodeLine;
+  number: number | undefined;
+  marked: boolean;
+  last: boolean;
+  wrap: boolean;
+}
+
+const Line = memo(function Line({ line, number, marked, last, wrap }: LineProps): ReactElement {
+  const tokens = typeof line === 'string' ? [{ text: line }] : line;
+  return (
+    <span className="nd-code-line" data-marked={marked || undefined}>
+      {number === undefined ? null : (
+        <span aria-hidden="true" className="nd-line-number">
+          {number}
+        </span>
+      )}
+      {wrap ? whole(tokens) : tokens.map(draw)}
+      {last ? null : '\n'}
+    </span>
+  );
+});
+
+function draw({ text, tone, kind }: CodeToken, key: number): ReactNode {
+  if (tone === undefined && kind === undefined) return text;
+  return (
+    <span key={key} data-tone={tone} data-kind={kind}>
+      {text}
+    </span>
+  );
+}
+
+/**
+ * A browser breaks a line also after the hyphen of `-f`. So each word with such a sign goes into an element that does
+ * not break. A word can have some tokens.
+ */
+function whole(tokens: readonly CodeToken[]): ReactNode[] {
+  const result: ReactNode[] = [];
+  let word: CodeToken[] = [];
+  let free: CodeToken[] = [];
+  const add = (list: CodeToken[], token: CodeToken, text: string): void => {
+    const last = list.at(-1);
+    if (last && last.tone === token.tone && last.kind === token.kind) last.text += text;
+    else list.push({ ...token, text });
+  };
+  const end = (): void => {
+    if (word.some(({ text }) => /\W/.test(text))) {
+      result.push(...free.map((token, at) => draw(token, result.length + at)));
+      free = [];
+      result.push(
+        <span key={result.length} className="nd-code-word">
+          {word.map(draw)}
+        </span>,
+      );
+    } else for (const token of word) add(free, token, token.text);
+    word = [];
+  };
+  for (const token of tokens)
+    for (const [text] of token.text.matchAll(/\s+|\S+/g)) {
+      if (/\S/.test(text)) add(word, token, text);
+      else {
+        end();
+        add(free, token, text);
+      }
+    }
+  end();
+  result.push(...free.map((token, at) => draw(token, result.length + at)));
+  return result;
+}

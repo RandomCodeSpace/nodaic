@@ -9,6 +9,12 @@ order: 707
 Use it for views of the same object. Each view must make sense alone. For a choice that changes a value, use
 [Segmented](../forms/segmented.md). For different pages, use [Nav](nav.md).
 
+## Show a state
+
+`mark` stands before the label, and `end` at the end of the row. A long label is cut, and a tooltip has the complete text.
+
+[Three questions](../../../examples/tabs/questions.tsx)
+
 ## Use the keyboard
 
 The arrow keys move between the tabs and show the view. `Tab` goes into the view.

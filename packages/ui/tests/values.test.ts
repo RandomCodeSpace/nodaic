@@ -26,6 +26,7 @@ const texts = [
   'shortcut',
   'src',
   'tabs',
+  'copyText',
   'storageKey',
   'text',
   'title',

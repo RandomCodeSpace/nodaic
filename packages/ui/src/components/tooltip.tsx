@@ -51,6 +51,8 @@ export interface TooltipProps<Hint extends ReactNode = ReactNode> extends Omit<
   text: Title<Hint>;
   /** Turns the tooltip off for a time, for example while the menu of the same button is open. */
   disabled?: boolean;
+  /** Opens only while the text of the control is cut, for example for a long name. */
+  onlyIfCut?: boolean;
   side?: Side;
   /** A press opens it too, also with a finger. Use it for a mark whose only task is to explain. */
   openOnPress?: boolean;
@@ -59,7 +61,15 @@ export interface TooltipProps<Hint extends ReactNode = ReactNode> extends Omit<
 }
 
 export const Tooltip = withRef(function Tooltip<Hint extends ReactNode>(
-  { text, side = 'top', openOnPress = false, disabled = false, children, ...rest }: TooltipProps<Hint>,
+  {
+    text,
+    side = 'top',
+    openOnPress = false,
+    onlyIfCut = false,
+    disabled = false,
+    children,
+    ...rest
+  }: TooltipProps<Hint>,
   ref: ForwardedRef<HTMLButtonElement>,
 ): ReactElement {
   const id = useId();
@@ -71,15 +81,17 @@ export const Tooltip = withRef(function Tooltip<Hint extends ReactNode>(
     const remove = addTip(id, {
       delay,
       press: openOnPress,
+      cut: onlyIfCut,
       show: (element, by) => setOpen(element && { element, by }),
     });
     return () => {
       remove();
       setOpen(null);
     };
-  }, [id, delay, openOnPress, off]);
+  }, [id, delay, openOnPress, onlyIfCut, off]);
   // A screen reader says the name already.
-  const describes = open !== null && !(typeof text === 'string' && text.trim() === nameOf(open.element));
+  const describes =
+    open !== null && !onlyIfCut && !(typeof text === 'string' && text.trim() === nameOf(open.element));
   const own = off
     ? {}
     : { [tipAttribute]: id, ...(describes ? { 'aria-describedby': `${id}tip` } : undefined) };
