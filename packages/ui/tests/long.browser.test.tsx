@@ -43,7 +43,7 @@ const texts = new Set([
 ]);
 
 /** The properties with entries of the same kind. */
-const lists = new Set(['errors', 'images', 'items', 'options', 'panes', 'rows', 'steps']);
+const lists = new Set(['errors', 'images', 'items', 'options', 'panes', 'parts', 'rows', 'states', 'steps']);
 /** Children that are entries. */
 const rows = new Set(['AvatarGroup', 'ButtonGroup', 'List', 'Timeline']);
 

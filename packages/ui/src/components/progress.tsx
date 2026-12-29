@@ -1,9 +1,14 @@
 import type { ForwardedRef, ReactElement } from 'react';
 import type { Name } from './closed-types.ts';
 import { cx } from './cx.ts';
+import { oneOf } from './one-of.ts';
 import { toneOf, type Tone } from './tone.ts';
 import { withRef } from './with-ref.ts';
 import type { NativeProps } from './native-props.ts';
+
+export type MeterSize = 'small' | 'medium' | 'large';
+
+const sizes: readonly (MeterSize | undefined)[] = ['small', 'medium', 'large'];
 
 interface BarProps<Label extends string> extends Omit<NativeProps<'div'>, 'children' | 'role'> {
   /** What makes progress, or what the amount is, for a screen reader. */
@@ -29,14 +34,16 @@ export const Progress = withRef(function Progress<Label extends string>(
 
 export interface MeterProps<Label extends string = string> extends BarProps<Label> {
   value: number;
+  /** A height of 4, 6 or 8 px. Without it, the look sets the height. */
+  size?: MeterSize;
 }
 
 /** An amount that can go up and down, for example a budget. */
 export const Meter = withRef(function Meter<Label extends string>(
-  props: MeterProps<Label>,
+  { size, ...rest }: MeterProps<Label>,
   ref: ForwardedRef<HTMLDivElement>,
 ): ReactElement {
-  return <Track {...props} ref={ref} kind="meter" />;
+  return <Track {...rest} ref={ref} kind="meter" data-size={oneOf(size, sizes, undefined)} />;
 });
 
 const Track = withRef(function Track(

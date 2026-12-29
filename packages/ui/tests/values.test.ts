@@ -31,7 +31,23 @@ const texts = [
 const typed = ['value', 'defaultValue'];
 
 /** An amount. */
-const numbers = ['count', 'delay', 'length', 'lines', 'max', 'maxFiles', 'maxSize', 'maxTags', 'min', 'step'];
+const numbers = [
+  'added',
+  'count',
+  'delay',
+  'expected',
+  'forecast',
+  'removed',
+  'used',
+  'length',
+  'lines',
+  'max',
+  'maxFiles',
+  'maxSize',
+  'maxTags',
+  'min',
+  'step',
+];
 
 test('a property with a set of values is a union, and not each text or number', () => {
   const free = new Set([...texts, ...typed, ...numbers]);

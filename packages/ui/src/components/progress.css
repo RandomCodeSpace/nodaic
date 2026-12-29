@@ -5,6 +5,18 @@
     background: var(--nd-track);
     overflow: hidden;
 
+    &[data-size='small'] {
+      block-size: 0.25rem;
+    }
+
+    &[data-size='medium'] {
+      block-size: 0.375rem;
+    }
+
+    &[data-size='large'] {
+      block-size: 0.5rem;
+    }
+
     /* A block starts at the right in a text from right to left, and a drawing in it would not. */
     & > svg {
       display: block;

@@ -221,7 +221,40 @@ export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<E
       <ui.MenuItem>Copy</ui.MenuItem>
     </ui.Menu>
   ),
+  DiffMeter: <ui.DiffMeter label="report.ts" added={12} removed={3} />,
+  ForecastMeter: <ui.ForecastMeter label="Budget" used={40} forecast={90} expected={50} />,
+  GroupMeter: (
+    <ui.GroupMeter
+      label="Checks"
+      states={[
+        { value: 'passed', label: 'passed', tone: 'success' },
+        { value: 'failed', label: 'failed', tone: 'danger' },
+      ]}
+      items={['passed', 'failed', 'passed']}
+    />
+  ),
   Meter: <ui.Meter label="Budget" value={124} max={200} valueText="124 of 200 minutes" />,
+  SegmentMeter: (
+    <ui.SegmentMeter
+      label="Steps"
+      states={[
+        { value: 'done', label: 'done', tone: 'success' },
+        { value: 'open', label: 'open' },
+      ]}
+      items={['done', 'open', 'open']}
+    />
+  ),
+  ShareMeter: (
+    <ui.ShareMeter
+      label="Storage"
+      tone="info"
+      parts={[
+        { label: 'photos', value: 40, valueText: '40 GB' },
+        { label: 'video', value: 20, valueText: '20 GB' },
+        { label: 'other', value: 5, valueText: '5 GB' },
+      ]}
+    />
+  ),
   Note: (
     <ui.Note tone="warning" title="Almost full">
       Delete old files.
