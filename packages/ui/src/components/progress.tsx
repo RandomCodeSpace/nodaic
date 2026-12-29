@@ -1,9 +1,10 @@
-import type { ComponentProps, ForwardedRef, ReactElement } from 'react';
+import type { ForwardedRef, ReactElement } from 'react';
 import { cx } from './cx.ts';
 import type { Tone } from './tone.ts';
 import { withRef } from './with-ref.ts';
+import type { NativeProps } from './native-props.ts';
 
-interface BarProps extends Omit<ComponentProps<'div'>, 'children' | 'role'> {
+interface BarProps extends Omit<NativeProps<'div'>, 'children' | 'role'> {
   /** What makes progress, or what the amount is, for a screen reader. */
   label: string;
   max?: number;

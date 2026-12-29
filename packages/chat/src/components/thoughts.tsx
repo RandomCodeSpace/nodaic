@@ -1,7 +1,8 @@
 import { cx, withRef } from '@nodaic/ui/internal';
 import { ChevronDownIcon } from '@nodaic/ui';
-import type { ComponentProps, ForwardedRef, ReactElement, ReactNode } from 'react';
+import type { ForwardedRef, ReactElement, ReactNode } from 'react';
 import { useChatWords } from './words.tsx';
+import type { NativeProps } from '@nodaic/ui';
 
 export type ThoughtState = 'waiting' | 'running' | 'done' | 'failed';
 
@@ -17,7 +18,7 @@ export interface Thought {
   open?: boolean;
 }
 
-export interface ThoughtsProps extends Omit<ComponentProps<'ol'>, 'children'> {
+export interface ThoughtsProps extends Omit<NativeProps<'ol'>, 'children'> {
   /** What the steps are, for a screen reader. */
   label?: string;
   steps: readonly Thought[];

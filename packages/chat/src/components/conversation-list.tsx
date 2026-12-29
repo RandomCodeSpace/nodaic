@@ -8,7 +8,6 @@ import {
   useLayoutEffect,
   useRef,
   useState,
-  type ComponentProps,
   type ForwardedRef,
   type KeyboardEvent,
   type ReactElement,
@@ -16,6 +15,7 @@ import {
 } from 'react';
 import { MoreIcon } from './icons.tsx';
 import { useChatWords, chatEnglish, type ChatWords } from './words.tsx';
+import type { NativeProps } from '@nodaic/ui';
 
 export interface ConversationItem {
   id: string;
@@ -36,7 +36,7 @@ export interface ConversationAction<Action extends string = string> {
 }
 
 export interface ConversationListProps<Action extends string = string> extends Omit<
-  ComponentProps<'nav'>,
+  NativeProps<'nav'>,
   'children' | 'onSelect'
 > {
   /** The name of the list. */

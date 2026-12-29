@@ -1,6 +1,7 @@
-import type { ComponentProps, ReactElement, ReactNode, ForwardedRef } from 'react';
+import type { ReactElement, ReactNode, ForwardedRef } from 'react';
 import { cx } from './cx.ts';
 import { withRef } from './with-ref.ts';
+import type { NativeProps } from './native-props.ts';
 
 export interface Column<Row> {
   /** A unique name of the column. */
@@ -14,7 +15,7 @@ export interface Column<Row> {
   from?: 's' | 'm' | 'l';
 }
 
-export interface TableProps<Row> extends Omit<ComponentProps<'table'>, 'children'> {
+export interface TableProps<Row> extends Omit<NativeProps<'table'>, 'children'> {
   /** What the table shows. Set `showCaption` to make it visible. */
   caption: ReactNode;
   showCaption?: boolean;

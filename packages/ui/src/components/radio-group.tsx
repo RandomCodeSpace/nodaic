@@ -1,17 +1,11 @@
 'use client';
 
-import {
-  useId,
-  useRef,
-  type ComponentProps,
-  type ForwardedRef,
-  type ReactElement,
-  type ReactNode,
-} from 'react';
+import { useId, useRef, type ForwardedRef, type ReactElement, type ReactNode } from 'react';
 import { cx } from './cx.ts';
 import { useFieldGroup } from './use-field-group.ts';
 import { useFormReset } from './use-form-reset.ts';
 import { withRef } from './with-ref.ts';
+import type { NativeProps } from './native-props.ts';
 
 export interface ChoiceOption<Value extends string = string> {
   value: Value;
@@ -20,7 +14,7 @@ export interface ChoiceOption<Value extends string = string> {
 }
 
 export interface ChoiceGroupProps<Value extends string = string> extends Omit<
-  ComponentProps<'div'>,
+  NativeProps<'div'>,
   'defaultValue' | 'onChange' | 'children'
 > {
   options: readonly ChoiceOption<Value>[];

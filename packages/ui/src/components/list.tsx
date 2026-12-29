@@ -1,16 +1,17 @@
-import type { ComponentProps, ForwardedRef, ReactElement, ReactNode } from 'react';
+import type { ForwardedRef, ReactElement, ReactNode } from 'react';
 import { cx } from './cx.ts';
 import { withRef } from './with-ref.ts';
+import type { NativeProps } from './native-props.ts';
 
 /** Rows of the same kind. Put `ListItem` in it. */
 export const List = withRef(function List(
-  { className, ...rest }: ComponentProps<'ul'>,
+  { className, ...rest }: NativeProps<'ul'>,
   ref: ForwardedRef<HTMLUListElement>,
 ): ReactElement {
   return <ul {...rest} ref={ref} className={cx('nd-list', className)} />;
 });
 
-export interface ListItemProps extends Omit<ComponentProps<'li'>, 'title'> {
+export interface ListItemProps extends Omit<NativeProps<'li'>, 'title'> {
   title: ReactNode;
   /** A mark before the text, for example an `Avatar` or an icon. */
   mark?: ReactNode;

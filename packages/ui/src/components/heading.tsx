@@ -1,8 +1,9 @@
-import type { ComponentProps, ForwardedRef, ReactElement } from 'react';
+import type { ForwardedRef, ReactElement } from 'react';
 import { cx } from './cx.ts';
 import { withRef } from './with-ref.ts';
+import type { NativeProps } from './native-props.ts';
 
-export interface HeadingProps extends ComponentProps<'h2'> {
+export interface HeadingProps extends NativeProps<'h2'> {
   /** The place in the outline of the page: `h1` to `h6`. */
   level?: 1 | 2 | 3 | 4 | 5 | 6;
   /** The size on the screen. Without it, the level gives the size. */

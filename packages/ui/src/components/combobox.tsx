@@ -1,14 +1,7 @@
 'use client';
 
 import { Combobox as BaseCombobox } from '@base-ui/react/combobox';
-import {
-  useRef,
-  useState,
-  type ComponentProps,
-  type ReactElement,
-  type ReactNode,
-  type ForwardedRef,
-} from 'react';
+import { useRef, useState, type ReactElement, type ReactNode, type ForwardedRef } from 'react';
 import { cx } from './cx.ts';
 import { useDirectionOf } from './direction.ts';
 import { useFieldControl } from './field.tsx';
@@ -20,6 +13,7 @@ import { useStarted } from './use-started.ts';
 import { useWords } from './words.tsx';
 import { usePortalContainer } from './theme.tsx';
 import { withRef } from './with-ref.ts';
+import type { NativeProps } from './native-props.ts';
 
 export interface ComboboxOption<Value extends string = string> {
   value: Value;
@@ -30,7 +24,7 @@ export interface ComboboxOption<Value extends string = string> {
 }
 
 export interface ComboboxProps<Value extends string = string> extends Omit<
-  ComponentProps<'input'>,
+  NativeProps<'input'>,
   'value' | 'defaultValue' | 'type' | 'size' | 'children'
 > {
   options: readonly ComboboxOption<Value>[];

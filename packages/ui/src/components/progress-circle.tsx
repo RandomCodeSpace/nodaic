@@ -1,9 +1,10 @@
-import type { ComponentProps, ForwardedRef, ReactElement } from 'react';
+import type { ForwardedRef, ReactElement } from 'react';
 import { cx } from './cx.ts';
 import type { Tone } from './tone.ts';
 import { withRef } from './with-ref.ts';
+import type { NativeProps } from './native-props.ts';
 
-export interface ProgressCircleProps extends Omit<ComponentProps<'div'>, 'role'> {
+export interface ProgressCircleProps extends Omit<NativeProps<'div'>, 'role'> {
   /** What makes progress, for a screen reader. */
   label: string;
   /** Leave it out while the end is not known. */

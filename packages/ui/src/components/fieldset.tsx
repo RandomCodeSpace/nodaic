@@ -1,10 +1,11 @@
 'use client';
 
-import { useId, type ComponentProps, type ForwardedRef, type ReactElement, type ReactNode } from 'react';
+import { useId, type ForwardedRef, type ReactElement, type ReactNode } from 'react';
 import { cx } from './cx.ts';
 import { withRef } from './with-ref.ts';
+import type { NativeProps } from './native-props.ts';
 
-export interface FieldsetProps extends ComponentProps<'fieldset'> {
+export interface FieldsetProps extends NativeProps<'fieldset'> {
   /** The name of the group. A screen reader says it before the first control. */
   legend: ReactNode;
   hint?: ReactNode;

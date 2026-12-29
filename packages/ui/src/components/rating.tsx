@@ -1,14 +1,15 @@
 'use client';
 
-import type { ComponentProps, ForwardedRef, ReactElement } from 'react';
+import type { ForwardedRef, ReactElement } from 'react';
 import { cx } from './cx.ts';
 import { ChoiceGroup } from './radio-group.tsx';
 import { clamp } from './step.ts';
 import { useFieldGroup } from './use-field-group.ts';
 import { withRef } from './with-ref.ts';
 import { useWords } from './words.tsx';
+import type { NativeProps } from './native-props.ts';
 
-export interface RatingProps extends Omit<ComponentProps<'div'>, 'defaultValue' | 'onChange' | 'children'> {
+export interface RatingProps extends Omit<NativeProps<'div'>, 'defaultValue' | 'onChange' | 'children'> {
   /** 0 is no rating. With `readOnly`, it can be a part of a star, for example an average of 4.3. */
   value?: number;
   defaultValue?: number;
@@ -86,7 +87,7 @@ export const Rating = withRef(function Rating(
 
 /** A rating that nobody can change is a picture. Its name is the name of the control and the value. */
 const Stars = withRef(function Stars(
-  { text, id, ...rest }: ComponentProps<'div'> & { text: string },
+  { text, id, ...rest }: NativeProps<'div'> & { text: string },
   ref: ForwardedRef<HTMLDivElement>,
 ): ReactElement {
   const { controlId, names } = useFieldGroup({

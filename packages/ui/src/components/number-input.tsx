@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState, type ComponentProps, type ForwardedRef, type ReactElement } from 'react';
+import { useRef, useState, type ForwardedRef, type ReactElement } from 'react';
 import { useFieldControl } from './field.tsx';
 import { MinusIcon, PlusIcon } from './icons.tsx';
 import { Frame, FrameButton } from './input-group.tsx';
@@ -10,6 +10,7 @@ import { useStarted } from './use-started.ts';
 import { useJoinedRef } from './use-joined-ref.ts';
 import { withRef } from './with-ref.ts';
 import { useWords } from './words.tsx';
+import type { NativeProps } from './native-props.ts';
 
 /** The options of `Intl.NumberFormat` that show the sign and the size of the number as the user types them. */
 export type NumberInputFormat = Omit<
@@ -18,7 +19,7 @@ export type NumberInputFormat = Omit<
 > & { signDisplay?: Exclude<Intl.NumberFormatOptions['signDisplay'], 'never'> };
 
 export interface NumberInputProps extends Omit<
-  ComponentProps<'input'>,
+  NativeProps<'input'>,
   'type' | 'value' | 'defaultValue' | 'min' | 'max' | 'step' | 'role'
 > {
   /** `null` is an empty input. */

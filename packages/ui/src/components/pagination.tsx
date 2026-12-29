@@ -1,11 +1,12 @@
 'use client';
-import { useState, type ComponentProps, type ForwardedRef, type ReactElement } from 'react';
+import { useState, type ForwardedRef, type ReactElement } from 'react';
 import { ChevronRightIcon } from './icons.tsx';
 import { cx } from './cx.ts';
 import { withRef } from './with-ref.ts';
 import { useWords } from './words.tsx';
+import type { NativeProps } from './native-props.ts';
 
-export interface PaginationProps extends Omit<ComponentProps<'nav'>, 'children' | 'defaultValue'> {
+export interface PaginationProps extends Omit<NativeProps<'nav'>, 'children' | 'defaultValue'> {
   /** The name of the navigation, for a screen reader. */
   label: string;
   /** How many pages there are. */

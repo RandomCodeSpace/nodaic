@@ -6,7 +6,6 @@ import {
   useEffect,
   useId,
   useState,
-  type ComponentProps,
   type ForwardedRef,
   type ReactElement,
   type ReactNode,
@@ -18,10 +17,11 @@ import { PortalContext } from './portal-context.ts';
 import { useLook } from './theme.tsx';
 import { withRef } from './with-ref.ts';
 import { useWords } from './words.tsx';
+import type { NativeProps } from './native-props.ts';
 
 const RailContext = createContext<string | null>(null);
 
-export interface ShellProps extends ComponentProps<'div'> {
+export interface ShellProps extends NativeProps<'div'> {
   /** The line at the top. Use `Bar`, or your own element with a `RailButton`. */
   bar?: ReactNode;
   /** What is at the start of the page: the navigation. It is a drawer on a narrow screen. */
@@ -113,7 +113,7 @@ export const RailButton = withRef(function RailButton(
   );
 });
 
-export interface BarProps extends ComponentProps<'header'> {
+export interface BarProps extends NativeProps<'header'> {
   /** The name of the product and its icon. */
   brand?: ReactNode;
 }

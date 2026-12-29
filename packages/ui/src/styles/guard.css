@@ -1,0 +1,66 @@
+/*
+ * The last layer. A component of Nodaic must look the same in each application, so a design property that a
+ * component does not set gets the value of the browser, and not a value from CSS around it. The build adds
+ * `!important`: in an earlier layer it is stronger, so each component still has its own design.
+ */
+@layer nodaic.guard {
+  :where([class^='nd-'], [class*=' nd-']) {
+    background: revert;
+    border: revert;
+    border-radius: revert;
+    box-shadow: revert;
+    color: revert;
+    cursor: revert;
+    font: revert;
+    letter-spacing: revert;
+    word-spacing: revert;
+    line-height: revert;
+    list-style: revert;
+    padding: revert;
+    text-decoration: revert;
+    text-indent: revert;
+    text-shadow: revert;
+    text-transform: revert;
+  }
+
+  /* Where a component starts in an element of the application */
+  :where(:not([class^='nd-'], [class*=' nd-'])) > :where([class^='nd-'], [class*=' nd-']) {
+    cursor: auto;
+    font-family: var(--nd-font);
+    font-style: normal;
+    font-variant: normal;
+    letter-spacing: normal;
+    word-spacing: normal;
+    list-style: none;
+    text-indent: 0;
+    text-shadow: none;
+    text-transform: none;
+
+    /*
+     * These take the color, the size and the weight from the text around them: a `Link` is a part of a sentence, and
+     * a `Stack` only gives a place to what is in it.
+     */
+    &:where(
+      :not(
+        .nd-link,
+        .nd-code,
+        .nd-kbd,
+        .nd-highlight,
+        .nd-icon,
+        .nd-text,
+        .nd-hidden,
+        .nd-stack,
+        .nd-group,
+        .nd-grid,
+        .nd-spacer,
+        .nd-scroll-area,
+        .nd-separator
+      )
+    ) {
+      color: var(--nd-ink);
+      font-size: var(--nd-text-m);
+      font-weight: var(--nd-weight);
+      line-height: 1.45;
+    }
+  }
+}

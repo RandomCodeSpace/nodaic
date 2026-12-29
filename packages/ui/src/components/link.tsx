@@ -1,9 +1,10 @@
-import type { ComponentProps, ForwardedRef, ReactElement } from 'react';
+import type { ForwardedRef, ReactElement } from 'react';
 import { cx } from './cx.ts';
 import { ExternalIcon } from './icons.tsx';
 import { withRef } from './with-ref.ts';
+import type { NativeProps } from './native-props.ts';
 
-export interface LinkProps extends ComponentProps<'a'> {
+export interface LinkProps extends NativeProps<'a'> {
   href: string;
   /** The page is on another site. The link gets a mark. */
   external?: boolean;

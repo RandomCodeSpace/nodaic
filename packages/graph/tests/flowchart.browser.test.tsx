@@ -1,4 +1,5 @@
 import '../src/styles.css';
+import './tall.css';
 import { useState, type ReactElement } from 'react';
 import { afterEach, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
@@ -51,7 +52,7 @@ function Editor({ text }: { text: string }): ReactElement {
       groups={groups}
       direction={direction}
       onMove={onMove}
-      style={{ blockSize: 600 }}
+      className="tall"
     />
   );
 }
@@ -173,7 +174,7 @@ describe('the groups of the live graph', () => {
       group: 'g',
       position: { x: Math.floor(index / 20) * 300, y: (index % 20) * 160 },
     }));
-    await render(<Graph label="Tasks" nodes={many} edges={[]} groups={groups} style={{ blockSize: 600 }} />);
+    await render(<Graph label="Tasks" nodes={many} edges={[]} groups={groups} className="tall" />);
     await expect.poll(() => document.querySelector('.nd-graph-live[data-ready]'), slow).not.toBeNull();
     await expect.poll(() => find('.nd-graph-cover').hidden, slow).toBe(false);
     const canvas = document.querySelector<HTMLCanvasElement>('canvas.nd-graph-cover');

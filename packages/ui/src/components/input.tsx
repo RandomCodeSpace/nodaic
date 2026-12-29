@@ -1,12 +1,13 @@
 'use client';
 
-import type { ComponentProps, ReactElement, ForwardedRef } from 'react';
+import type { ReactElement, ForwardedRef } from 'react';
 import { cx } from './cx.ts';
 import { useFieldControl } from './field.tsx';
 import { SearchIcon } from './icons.tsx';
 import { withRef } from './with-ref.ts';
+import type { NativeProps } from './native-props.ts';
 
-export interface TextInputProps extends ComponentProps<'input'> {
+export interface TextInputProps extends NativeProps<'input'> {
   type?: 'text' | 'email' | 'url' | 'tel' | 'password' | 'number' | 'date' | 'time' | 'datetime-local';
 }
 
@@ -20,7 +21,7 @@ export const TextInput = withRef(function TextInput(
 });
 
 export const TextArea = withRef(function TextArea(
-  { className, rows = 4, ...rest }: ComponentProps<'textarea'>,
+  { className, rows = 4, ...rest }: NativeProps<'textarea'>,
   ref: ForwardedRef<HTMLTextAreaElement>,
 ): ReactElement {
   return (
@@ -34,7 +35,7 @@ export const TextArea = withRef(function TextArea(
   );
 });
 
-export interface SearchInputProps extends Omit<ComponentProps<'input'>, 'type'> {
+export interface SearchInputProps extends Omit<NativeProps<'input'>, 'type'> {
   /** The name of the search. A placeholder is not a name, because it goes away. */
   label: string;
 }

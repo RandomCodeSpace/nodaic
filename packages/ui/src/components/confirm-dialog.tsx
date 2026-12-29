@@ -5,7 +5,6 @@ import {
   useCallback,
   useRef,
   useState,
-  type ComponentProps,
   type ReactElement,
   type ReactNode,
   type RefObject,
@@ -18,8 +17,9 @@ import { useDirectionOf } from './direction.ts';
 import { usePortalContainer } from './theme.tsx';
 import { useWords } from './words.tsx';
 import { withRef } from './with-ref.ts';
+import type { NativeProps } from './native-props.ts';
 
-export interface ConfirmDialogProps extends Omit<ComponentProps<'div'>, 'title' | 'children'> {
+export interface ConfirmDialogProps extends Omit<NativeProps<'div'>, 'title' | 'children'> {
   /** The button that opens it. Without one, use `open`. */
   trigger?: ReactElement;
   /** The question, for example "Delete this file?". */

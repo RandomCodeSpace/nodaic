@@ -8,7 +8,6 @@ import {
   useImperativeHandle,
   useRef,
   useState,
-  type ComponentProps,
   type ForwardedRef,
   type ReactElement,
 } from 'react';
@@ -18,9 +17,10 @@ import type { IsoDate } from './iso.ts';
 import { Popup } from './popup.tsx';
 import { useTyped } from './use-typed.ts';
 import { useDatesWords } from './words.tsx';
+import type { NativeProps } from '@nodaic/ui';
 
 export interface DatePickerProps
-  extends DateLimits, Omit<ComponentProps<'input'>, 'type' | 'value' | 'defaultValue' | 'min' | 'max'> {
+  extends DateLimits, Omit<NativeProps<'input'>, 'type' | 'value' | 'defaultValue' | 'min' | 'max'> {
   value?: IsoDate | null;
   defaultValue?: IsoDate | null;
   /** The value is null when the field is empty. */

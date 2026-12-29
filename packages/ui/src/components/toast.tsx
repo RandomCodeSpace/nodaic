@@ -1,7 +1,7 @@
 'use client';
 
 import { Toast as BaseToast } from '@base-ui/react/toast';
-import type { ComponentProps, ForwardedRef, ReactElement, ReactNode } from 'react';
+import type { ForwardedRef, ReactElement, ReactNode } from 'react';
 import { Button, IconButton } from './button.tsx';
 import { cx } from './cx.ts';
 import { CloseIcon } from './icons.tsx';
@@ -10,6 +10,7 @@ import { usePortalContainer } from './theme.tsx';
 import type { Tone } from './tone.ts';
 import { withRef } from './with-ref.ts';
 import { useWords } from './words.tsx';
+import type { NativeProps } from './native-props.ts';
 
 export interface ToastOptions {
   title: ReactNode;
@@ -51,7 +52,7 @@ export function toast({ title, description, tone = 'neutral', action, timeout }:
   return () => manager.close(id);
 }
 
-export type ToasterProps = Omit<ComponentProps<'div'>, 'children'>;
+export type ToasterProps = Omit<NativeProps<'div'>, 'children'>;
 
 /** The place of the messages. Put one in the application, inside the `Theme` if there is one. */
 export const Toaster = withRef(function Toaster(

@@ -1,12 +1,13 @@
 'use client';
 
 import { Menu as BaseMenu } from '@base-ui/react/menu';
-import type { ComponentProps, ForwardedRef } from 'react';
+import type { ForwardedRef } from 'react';
 import { cx } from './cx.ts';
 import { usePortalContainer } from './theme.tsx';
 import { withRef } from './with-ref.ts';
+import type { NativeProps } from './native-props.ts';
 
-interface MenuPopupProps extends ComponentProps<'div'> {
+interface MenuPopupProps extends NativeProps<'div'> {
   direction: 'ltr' | 'rtl' | undefined;
   align?: 'start' | 'end';
   alignOffset?: number;

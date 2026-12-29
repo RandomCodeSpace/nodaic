@@ -74,3 +74,4 @@
 @import '../components/tour.css';
 @import '../components/tree.css';
 @import '../components/visually-hidden.css';
+@import './guard.css';

@@ -1,10 +1,11 @@
 'use client';
 
-import { useId, type ComponentProps, type ForwardedRef, type ReactElement, type ReactNode } from 'react';
+import { useId, type ForwardedRef, type ReactElement, type ReactNode } from 'react';
 import { cx } from './cx.ts';
 import { withRef } from './with-ref.ts';
+import type { NativeProps } from './native-props.ts';
 
-export interface NavProps extends ComponentProps<'nav'> {
+export interface NavProps extends NativeProps<'nav'> {
   'aria-label': string;
 }
 
@@ -16,7 +17,7 @@ export const NavTabs = withRef(function NavTabs(
   return <nav {...rest} ref={ref} className={cx('nd-nav-tabs', className)} />;
 });
 
-export interface NavListProps extends ComponentProps<'nav'> {
+export interface NavListProps extends NativeProps<'nav'> {
   /** The title above the list. It is also the name of the list. */
   title: string;
 }
@@ -37,7 +38,7 @@ export const NavList = withRef(function NavList(
   );
 });
 
-export interface NavItemProps extends ComponentProps<'a'> {
+export interface NavItemProps extends NativeProps<'a'> {
   href: string;
   /** The page that the user looks at. */
   current?: boolean;

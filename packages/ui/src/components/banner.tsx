@@ -1,13 +1,14 @@
 'use client';
 
-import { useState, type ComponentProps, type ForwardedRef, type ReactElement, type ReactNode } from 'react';
+import { useState, type ForwardedRef, type ReactElement, type ReactNode } from 'react';
 import { cx } from './cx.ts';
 import { CloseIcon } from './icons.tsx';
 import type { Tone } from './tone.ts';
 import { withRef } from './with-ref.ts';
 import { useWords } from './words.tsx';
+import type { NativeProps } from './native-props.ts';
 
-export interface BannerProps extends Omit<ComponentProps<'section'>, 'title'> {
+export interface BannerProps extends Omit<NativeProps<'section'>, 'title'> {
   tone?: Tone;
   title?: string;
   /** Buttons or links after the message. */

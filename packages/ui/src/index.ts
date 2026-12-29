@@ -41,6 +41,7 @@ export * from './components/lightbox.tsx';
 export * from './components/link.tsx';
 export * from './components/list.tsx';
 export * from './components/menu.tsx';
+export type { NativeProps } from './components/native-props.ts';
 export * from './components/nav.tsx';
 export * from './components/note.tsx';
 export * from './components/number-input.tsx';

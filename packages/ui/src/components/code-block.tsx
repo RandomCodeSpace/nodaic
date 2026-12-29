@@ -1,15 +1,16 @@
 'use client';
-import { useEffect, useState, type ComponentProps, type ForwardedRef, type ReactElement } from 'react';
+import { useEffect, useState, type ForwardedRef, type ReactElement } from 'react';
 import { cx } from './cx.ts';
 import type { Tone } from './tone.ts';
 import { withRef } from './with-ref.ts';
 import { useWords } from './words.tsx';
+import type { NativeProps } from './native-props.ts';
 
 export interface CodeToken {
   text: string;
   tone?: Tone;
 }
-export interface CodeBlockProps extends Omit<ComponentProps<'figure'>, 'children'> {
+export interface CodeBlockProps extends Omit<NativeProps<'figure'>, 'children'> {
   /** One text, or lines of tokens with a tone each. */
   code: string | readonly (readonly CodeToken[])[];
   lineNumbers?: boolean;

@@ -1,19 +1,11 @@
 'use client';
-import {
-  useEffect,
-  useId,
-  useMemo,
-  useRef,
-  useState,
-  type ComponentProps,
-  type ForwardedRef,
-  type ReactElement,
-} from 'react';
+import { useEffect, useId, useMemo, useRef, useState, type ForwardedRef, type ReactElement } from 'react';
 import { cx } from './cx.ts';
 import { CheckIcon, ChevronDownIcon, ChevronRightIcon } from './icons.tsx';
 import { useJoinedRef } from './use-joined-ref.ts';
 import { withRef } from './with-ref.ts';
 import { useWords } from './words.tsx';
+import type { NativeProps } from './native-props.ts';
 
 export interface TreeItem {
   /** A unique key in the whole tree. */
@@ -21,7 +13,7 @@ export interface TreeItem {
   label: string;
   children?: readonly TreeItem[] | (() => Promise<readonly TreeItem[]>);
 }
-export interface TreeProps extends Omit<ComponentProps<'div'>, 'children' | 'defaultValue'> {
+export interface TreeProps extends Omit<NativeProps<'div'>, 'children' | 'defaultValue'> {
   /** The name of the tree, for a screen reader. */
   label: string;
   options: readonly TreeItem[];

@@ -1,17 +1,18 @@
-import type { ComponentProps, ForwardedRef, ReactElement, ReactNode } from 'react';
+import type { ForwardedRef, ReactElement, ReactNode } from 'react';
 import { cx } from './cx.ts';
 import type { Tone } from './tone.ts';
 import { withRef } from './with-ref.ts';
+import type { NativeProps } from './native-props.ts';
 
 /** Events in their order, on a line. Put `TimelineItem` in it. */
 export const Timeline = withRef(function Timeline(
-  { className, ...rest }: ComponentProps<'ol'>,
+  { className, ...rest }: NativeProps<'ol'>,
   ref: ForwardedRef<HTMLOListElement>,
 ): ReactElement {
   return <ol {...rest} ref={ref} className={cx('nd-timeline', className)} />;
 });
 
-export interface TimelineItemProps extends Omit<ComponentProps<'li'>, 'title'> {
+export interface TimelineItemProps extends Omit<NativeProps<'li'>, 'title'> {
   title: ReactNode;
   /** When it was, for example a `time` element. */
   time?: ReactNode;

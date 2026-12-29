@@ -1,21 +1,14 @@
 'use client';
 
-import {
-  Children,
-  useEffect,
-  useRef,
-  useState,
-  type ComponentProps,
-  type ForwardedRef,
-  type ReactElement,
-} from 'react';
+import { Children, useEffect, useRef, useState, type ForwardedRef, type ReactElement } from 'react';
 import { cx } from './cx.ts';
 import { withRef } from './with-ref.ts';
 import { useWords } from './words.tsx';
+import type { NativeProps } from './native-props.ts';
 
 export type AvatarSize = 's' | 'm' | 'l';
 
-export interface AvatarProps extends Omit<ComponentProps<'span'>, 'children'> {
+export interface AvatarProps extends Omit<NativeProps<'span'>, 'children'> {
   /** The name of the person or the thing. It gives the initials and the text for a screen reader. */
   name: string;
   /** The address of the picture. If it fails, the initials show. */
@@ -57,7 +50,7 @@ function initials(name: string): string {
   return ends.map((word = '') => /./u.exec(word)?.[0].toUpperCase()).join('');
 }
 
-export interface AvatarGroupProps extends ComponentProps<'div'> {
+export interface AvatarGroupProps extends NativeProps<'div'> {
   /** The name of the group, for example "Members". */
   label: string;
   /** The most pictures to show. A number stands for the others. */

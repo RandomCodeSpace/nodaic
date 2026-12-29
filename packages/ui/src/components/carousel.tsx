@@ -6,15 +6,15 @@ import {
   useEffect,
   useRef,
   useState,
-  type ComponentProps,
   type ForwardedRef,
   type ReactElement,
 } from 'react';
 import { cx } from './cx.ts';
 import { withRef } from './with-ref.ts';
 import { useWords } from './words.tsx';
+import type { NativeProps } from './native-props.ts';
 
-export interface CarouselProps extends Omit<ComponentProps<'section'>, 'defaultValue'> {
+export interface CarouselProps extends Omit<NativeProps<'section'>, 'defaultValue'> {
   /** The name of the carousel, for a screen reader. */
   label: string;
   /** Slide numbers start at zero. */

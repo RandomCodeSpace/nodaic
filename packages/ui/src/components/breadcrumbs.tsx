@@ -1,18 +1,19 @@
 'use client';
 
 import { type ForwardedRef } from 'react';
-import type { ComponentProps, ReactElement, ReactNode } from 'react';
+import type { ReactElement, ReactNode } from 'react';
 import { cx } from './cx.ts';
 import { ChevronRightIcon } from './icons.tsx';
 import { withRef } from './with-ref.ts';
 import { useWords } from './words.tsx';
+import type { NativeProps } from './native-props.ts';
 
 export interface Crumb {
   href: string;
   label: ReactNode;
 }
 
-export interface BreadcrumbsProps extends Omit<ComponentProps<'nav'>, 'children'> {
+export interface BreadcrumbsProps extends Omit<NativeProps<'nav'>, 'children'> {
   /** From the start of the site to this page. The last one is this page. */
   items: readonly Crumb[];
 }

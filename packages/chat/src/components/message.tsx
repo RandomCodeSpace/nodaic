@@ -7,17 +7,17 @@ import {
   useEffect,
   useId,
   useRef,
-  type ComponentProps,
   type ForwardedRef,
   type ReactElement,
   type ReactNode,
 } from 'react';
 import { ConversationContext } from './conversation-context.ts';
 import { useChatWords } from './words.tsx';
+import type { NativeProps } from '@nodaic/ui';
 
 export type MessageState = 'waiting' | 'growing' | 'stopped' | 'failed';
 
-export interface MessageProps extends ComponentProps<'article'> {
+export interface MessageProps extends NativeProps<'article'> {
   /** Who wrote it. A message of the user is at the end of the line. */
   from: 'user' | 'assistant' | 'system';
   author?: ReactNode;

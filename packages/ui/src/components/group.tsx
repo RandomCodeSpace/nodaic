@@ -1,10 +1,11 @@
 'use client';
 
-import { useId, type ComponentProps, type ForwardedRef, type ReactElement, type ReactNode } from 'react';
+import { useId, type ForwardedRef, type ReactElement, type ReactNode } from 'react';
 import { cx } from './cx.ts';
 import { withRef } from './with-ref.ts';
+import type { NativeProps } from './native-props.ts';
 
-export interface GroupProps extends ComponentProps<'div'> {
+export interface GroupProps extends NativeProps<'div'> {
   title: string;
   /** Things at the end of the title line, for example a `Tag`. */
   aside?: ReactNode;
@@ -41,7 +42,7 @@ export const Group = withRef(function Group(
 
 /** Buttons in one line. In a panel, they stay at the bottom. */
 export const Actions = withRef(function Actions(
-  { className, ...rest }: ComponentProps<'div'>,
+  { className, ...rest }: NativeProps<'div'>,
   ref: ForwardedRef<HTMLDivElement>,
 ): ReactElement {
   return <div {...rest} ref={ref} className={cx('nd-actions', className)} />;

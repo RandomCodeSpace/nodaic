@@ -7,7 +7,6 @@ import {
   useRef,
   useState,
   useSyncExternalStore,
-  type ComponentProps,
   type ForwardedRef,
   type ReactElement,
   type ReactNode,
@@ -19,9 +18,10 @@ import { Popup } from './popup.tsx';
 import type { DateShortcut } from './shortcuts.ts';
 import { useTyped } from './use-typed.ts';
 import { useDatesWords } from './words.tsx';
+import type { NativeProps } from '@nodaic/ui';
 
 export interface DateRangePickerProps
-  extends DateLimits, Omit<ComponentProps<'div'>, 'defaultValue' | 'onChange' | 'children'> {
+  extends DateLimits, Omit<NativeProps<'div'>, 'defaultValue' | 'onChange' | 'children'> {
   /** The name of the two fields, above them. This control has its own label, so do not put it in a `Field`. */
   label: ReactNode;
   hint?: ReactNode;

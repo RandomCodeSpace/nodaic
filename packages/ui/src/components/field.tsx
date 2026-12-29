@@ -7,13 +7,13 @@ import {
   useId,
   useMemo,
   useState,
-  type ComponentProps,
   type ForwardedRef,
   type ReactElement,
   type ReactNode,
 } from 'react';
 import { cx } from './cx.ts';
 import { withRef } from './with-ref.ts';
+import type { NativeProps } from './native-props.ts';
 
 interface FieldValue {
   controlId: string;
@@ -25,7 +25,7 @@ interface FieldValue {
 
 const FieldContext = createContext<FieldValue | null>(null);
 
-export interface FieldProps extends Omit<ComponentProps<'div'>, 'id'> {
+export interface FieldProps extends Omit<NativeProps<'div'>, 'id'> {
   label: ReactNode;
   /** One short sentence that helps before the user types. */
   hint?: ReactNode;
@@ -74,7 +74,7 @@ interface ControlAttributes {
   'aria-label'?: string | undefined;
   'aria-labelledby'?: string | undefined;
   'aria-describedby'?: string | undefined;
-  'aria-invalid'?: ComponentProps<'input'>['aria-invalid'];
+  'aria-invalid'?: NativeProps<'input'>['aria-invalid'];
 }
 
 /** The attributes that connect a control to the `Field` around it. */

@@ -1,14 +1,6 @@
 'use client';
 
-import {
-  useEffect,
-  useRef,
-  useState,
-  type ComponentProps,
-  type ForwardedRef,
-  type ReactElement,
-  type ReactNode,
-} from 'react';
+import { useEffect, useRef, useState, type ForwardedRef, type ReactElement, type ReactNode } from 'react';
 import { cx } from './cx.ts';
 import { useFieldControl } from './field.tsx';
 import { CloseIcon, FileIcon, UploadIcon } from './icons.tsx';
@@ -18,6 +10,7 @@ import { useFormValue } from './use-form-value.ts';
 import { useJoinedRef } from './use-joined-ref.ts';
 import { withRef } from './with-ref.ts';
 import { useWords } from './words.tsx';
+import type { NativeProps } from './native-props.ts';
 
 export interface FileState {
   /** The part that is sent, from 0 to 100. Leave it out before the upload and after it. */
@@ -31,7 +24,7 @@ export interface FileState {
 export type RefusedReason = 'type' | 'size' | 'count';
 
 export interface FileUploadProps extends Omit<
-  ComponentProps<'input'>,
+  NativeProps<'input'>,
   'type' | 'value' | 'defaultValue' | 'readOnly' | 'children'
 > {
   value?: readonly File[];

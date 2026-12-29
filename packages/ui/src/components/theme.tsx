@@ -7,19 +7,19 @@ import {
   useMemo,
   useRef,
   useState,
-  type ComponentProps,
   type ReactElement,
   type ForwardedRef,
 } from 'react';
 import { cx } from './cx.ts';
 import { PortalContext } from './portal-context.ts';
 import { withRef } from './with-ref.ts';
+import type { NativeProps } from './native-props.ts';
 
 export type Look = 'paper' | 'transit';
 export type Scheme = 'light' | 'dark' | 'system';
 
 interface ThemeValue {
-  look: string;
+  look: Look;
   container: HTMLElement | null;
   /** The part in the top layer of the browser that has this theme in it. */
   layer: HTMLElement | null;
@@ -39,9 +39,8 @@ export function useLook(): string | undefined {
   return useContext(ThemeContext)?.look;
 }
 
-export interface ThemeProps extends ComponentProps<'div'> {
-  /** `paper`, `transit`, or the name of a look of your own. */
-  look: Look | (string & {});
+export interface ThemeProps extends NativeProps<'div'> {
+  look: Look;
   /** Leave it out to keep the scheme of the page. */
   scheme?: Scheme;
 }

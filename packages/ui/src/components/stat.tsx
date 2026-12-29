@@ -1,10 +1,11 @@
-import type { ComponentProps, ForwardedRef, ReactElement, ReactNode } from 'react';
+import type { ForwardedRef, ReactElement, ReactNode } from 'react';
 import { cx } from './cx.ts';
 import { ArrowDownIcon, ArrowUpIcon } from './icons.tsx';
 import type { Tone } from './tone.ts';
 import { withRef } from './with-ref.ts';
+import type { NativeProps } from './native-props.ts';
 
-export interface StatProps extends Omit<ComponentProps<'dl'>, 'children'> {
+export interface StatProps extends Omit<NativeProps<'dl'>, 'children'> {
   label: ReactNode;
   value: ReactNode;
   /** How the value changed, for example "12% from last week". */

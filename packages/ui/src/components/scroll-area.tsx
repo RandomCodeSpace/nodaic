@@ -1,7 +1,8 @@
-import type { ComponentProps, ForwardedRef, ReactElement } from 'react';
+import type { ForwardedRef, ReactElement } from 'react';
 import { cx } from './cx.ts';
 import { withRef } from './with-ref.ts';
-export interface ScrollAreaProps extends ComponentProps<'section'> {
+import type { NativeProps } from './native-props.ts';
+export interface ScrollAreaProps extends NativeProps<'section'> {
   /** The name of the area, for a screen reader. */
   label: string;
 }

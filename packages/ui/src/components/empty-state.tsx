@@ -1,9 +1,10 @@
 import { type ForwardedRef } from 'react';
-import type { ComponentProps, ReactElement, ReactNode } from 'react';
+import type { ReactElement, ReactNode } from 'react';
 import { cx } from './cx.ts';
 import { withRef } from './with-ref.ts';
+import type { NativeProps } from './native-props.ts';
 
-export interface EmptyStateProps extends Omit<ComponentProps<'div'>, 'title'> {
+export interface EmptyStateProps extends Omit<NativeProps<'div'>, 'title'> {
   /** What is not there, for example "No runs yet". */
   title: ReactNode;
   /** The button that makes the first one. */

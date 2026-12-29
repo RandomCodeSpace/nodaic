@@ -1,9 +1,10 @@
 import { type ForwardedRef } from 'react';
-import type { ComponentProps, ReactElement } from 'react';
+import type { ReactElement } from 'react';
 import { cx } from './cx.ts';
 import { withRef } from './with-ref.ts';
+import type { NativeProps } from './native-props.ts';
 
-export interface SkeletonProps extends Omit<ComponentProps<'div'>, 'children'> {
+export interface SkeletonProps extends Omit<NativeProps<'div'>, 'children'> {
   /** The number of lines of text that come. */
   lines?: number;
 }

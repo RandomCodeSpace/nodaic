@@ -1,7 +1,8 @@
 import { cx, withRef } from '@nodaic/ui/internal';
-import type { ComponentProps, ForwardedRef, ReactElement, ReactNode } from 'react';
+import type { ForwardedRef, ReactElement, ReactNode } from 'react';
+import type { NativeProps } from '@nodaic/ui';
 
-export interface WelcomeProps extends Omit<ComponentProps<'div'>, 'title'> {
+export interface WelcomeProps extends Omit<NativeProps<'div'>, 'title'> {
   title: ReactNode;
   /** The level of the title in the page. */
   level?: 1 | 2 | 3;

@@ -8,7 +8,6 @@ import {
   useLayoutEffect,
   useRef,
   useState,
-  type ComponentProps,
   type FocusEvent,
   type ForwardedRef,
   type KeyboardEvent,
@@ -16,6 +15,7 @@ import {
   type SyntheticEvent,
 } from 'react';
 import { createPortal } from 'react-dom';
+import type { NativeProps } from '@nodaic/ui';
 
 export interface SuggestionOption<Value extends string = string> {
   value: Value;
@@ -35,7 +35,7 @@ export interface SuggestionTrigger<Value extends string = string> {
 }
 
 export interface SuggestionsProps<Value extends string = string> extends Omit<
-  ComponentProps<'div'>,
+  NativeProps<'div'>,
   'onSelect'
 > {
   triggers: readonly SuggestionTrigger<Value>[];

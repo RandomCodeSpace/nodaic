@@ -2,20 +2,14 @@
 
 import { cx, withRef } from '@nodaic/ui/internal';
 import { CheckIcon, CopyIcon, IconButton } from '@nodaic/ui';
-import {
-  useEffect,
-  useRef,
-  useState,
-  type ComponentProps,
-  type ForwardedRef,
-  type ReactElement,
-} from 'react';
+import { useEffect, useRef, useState, type ForwardedRef, type ReactElement } from 'react';
 import { AgainIcon, BadIcon, GoodIcon } from './icons.tsx';
 import { useChatWords } from './words.tsx';
+import type { NativeProps } from '@nodaic/ui';
 
 export type Opinion = 'good' | 'bad';
 
-export interface MessageActionsProps extends Omit<ComponentProps<'div'>, 'defaultValue'> {
+export interface MessageActionsProps extends Omit<NativeProps<'div'>, 'defaultValue'> {
   /** The text that the copy button copies. Without it, there is no copy button. */
   copy?: string | (() => string);
   /** The opinion of the user. With one of these three props, the two opinion buttons show. */

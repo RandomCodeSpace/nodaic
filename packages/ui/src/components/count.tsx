@@ -1,9 +1,10 @@
-import type { ComponentProps, ForwardedRef, ReactElement } from 'react';
+import type { ForwardedRef, ReactElement } from 'react';
 import { cx } from './cx.ts';
 import type { Tone } from './tone.ts';
 import { withRef } from './with-ref.ts';
+import type { NativeProps } from './native-props.ts';
 
-export interface CountProps extends ComponentProps<'span'> {
+export interface CountProps extends NativeProps<'span'> {
   /** At 0, nothing shows. */
   count?: number;
   /** A higher number shows as this number and a plus sign. */

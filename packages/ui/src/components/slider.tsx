@@ -3,7 +3,6 @@
 import {
   useEffect,
   useRef,
-  type ComponentProps,
   type ForwardedRef,
   type PointerEvent,
   type ReactElement,
@@ -18,6 +17,7 @@ import { useFormValue } from './use-form-value.ts';
 import { useJoinedRef } from './use-joined-ref.ts';
 import { withRef } from './with-ref.ts';
 import { useWords } from './words.tsx';
+import type { NativeProps } from './native-props.ts';
 
 export interface SliderMark {
   value: number;
@@ -41,7 +41,7 @@ export interface SliderProps
   extends
     Scale,
     Omit<
-      ComponentProps<'input'>,
+      NativeProps<'input'>,
       'type' | 'value' | 'defaultValue' | 'min' | 'max' | 'step' | 'disabled' | 'readOnly' | 'required'
     > {
   value?: number;
@@ -113,7 +113,7 @@ export const Slider = withRef(function Slider(
 export type SliderRange = readonly [low: number, high: number];
 
 export interface RangeSliderProps
-  extends Scale, Omit<ComponentProps<'div'>, 'defaultValue' | 'onChange' | 'children' | 'role'> {
+  extends Scale, Omit<NativeProps<'div'>, 'defaultValue' | 'onChange' | 'children' | 'role'> {
   value?: SliderRange;
   /** Without it, the range is complete. Each end goes to the nearest step. */
   defaultValue?: SliderRange;

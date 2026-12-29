@@ -1,5 +1,5 @@
 import { cx } from '@nodaic/ui/internal';
-import type { ComponentProps, ReactElement, ReactNode } from 'react';
+import type { ReactElement, ReactNode } from 'react';
 import { linksOf, type Links } from './data.ts';
 import {
   boundsOf,
@@ -18,6 +18,7 @@ import { GraphList } from './list.tsx';
 import { EdgeView, LabelView, NodeView, PanelView, TitleView } from './parts.tsx';
 import type { GraphDirection, GraphEdge, GraphGroup, GraphNode } from './types.ts';
 import { english, type GraphWords } from './words.ts';
+import type { NativeProps } from '@nodaic/ui';
 
 interface DrawingProps<Node extends GraphNode> {
   label: string;
@@ -168,7 +169,7 @@ export function Drawing<Node extends GraphNode>({
 }
 
 export interface GraphPictureProps<Node extends GraphNode = GraphNode> extends Omit<
-  ComponentProps<'figure'>,
+  NativeProps<'figure'>,
   'children'
 > {
   /** What the graph shows. A screen reader says it. */

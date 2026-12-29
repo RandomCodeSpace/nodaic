@@ -251,6 +251,9 @@ importers:
       playwright:
         specifier: 1.66.1
         version: 1.66.1
+      postcss:
+        specifier: 8.5.35
+        version: 8.5.35
       publint:
         specifier: 0.3.25
         version: 0.3.25

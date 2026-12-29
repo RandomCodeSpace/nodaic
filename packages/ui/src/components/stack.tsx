@@ -1,9 +1,10 @@
-import type { ComponentProps, ForwardedRef, ReactElement } from 'react';
+import type { ForwardedRef, ReactElement } from 'react';
 import { cx } from './cx.ts';
 import type { Gap } from './gap.ts';
 import { withRef } from './with-ref.ts';
+import type { NativeProps } from './native-props.ts';
 
-export interface StackProps extends ComponentProps<'div'> {
+export interface StackProps extends NativeProps<'div'> {
   direction?: 'column' | 'row';
   gap?: Gap;
   /** The position across the line. A row puts its items in the middle, a column stretches them. */

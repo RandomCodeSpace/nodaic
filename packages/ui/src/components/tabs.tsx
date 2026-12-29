@@ -3,11 +3,12 @@
 import { type ForwardedRef } from 'react';
 import { DirectionProvider } from '@base-ui/react/direction-provider';
 import { Tabs as BaseTabs } from '@base-ui/react/tabs';
-import type { ComponentProps, ReactElement, ReactNode } from 'react';
+import type { ReactElement, ReactNode } from 'react';
 import { cx } from './cx.ts';
 import { useDirectionOf } from './direction.ts';
 import { useJoinedRef } from './use-joined-ref.ts';
 import { withRef } from './with-ref.ts';
+import type { NativeProps } from './native-props.ts';
 
 export interface TabOption<Value extends string = string> {
   value: Value;
@@ -17,7 +18,7 @@ export interface TabOption<Value extends string = string> {
 }
 
 export interface TabsProps<Value extends string = string> extends Omit<
-  ComponentProps<'div'>,
+  NativeProps<'div'>,
   'defaultValue' | 'onChange' | 'children'
 > {
   /** The name of the row of tabs. */

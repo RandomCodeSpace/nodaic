@@ -1,14 +1,15 @@
 'use client';
 
-import { useRef, useState, type ComponentProps, type ForwardedRef, type ReactElement } from 'react';
+import { useRef, useState, type ForwardedRef, type ReactElement } from 'react';
 import { cx } from './cx.ts';
 import { useFieldControl } from './field.tsx';
 import { useFormValue } from './use-form-value.ts';
 import { useJoinedRef } from './use-joined-ref.ts';
 import { withRef } from './with-ref.ts';
+import type { NativeProps } from './native-props.ts';
 
 export interface PinInputProps extends Omit<
-  ComponentProps<'input'>,
+  NativeProps<'input'>,
   'type' | 'value' | 'defaultValue' | 'pattern' | 'minLength' | 'maxLength'
 > {
   /** How many characters the code has. */

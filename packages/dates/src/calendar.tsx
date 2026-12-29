@@ -7,7 +7,6 @@ import {
   useMemo,
   useState,
   type ButtonHTMLAttributes,
-  type ComponentProps,
   type ForwardedRef,
   type ReactElement,
 } from 'react';
@@ -16,6 +15,7 @@ import { useToday, useValue } from './hooks.ts';
 import { toDate, toIso, type DateRange, type IsoDate } from './iso.ts';
 import { firstWeekday, formatter } from './locale.ts';
 import { useDatesWords, type DatesWords } from './words.tsx';
+import type { NativeProps } from '@nodaic/ui';
 
 /** What the calendar and the pickers have in common. */
 export interface DateLimits {
@@ -30,7 +30,7 @@ export interface DateLimits {
 }
 
 export interface CalendarProps
-  extends DateLimits, Omit<ComponentProps<'div'>, 'defaultValue' | 'onChange' | 'children'> {
+  extends DateLimits, Omit<NativeProps<'div'>, 'defaultValue' | 'onChange' | 'children'> {
   value?: IsoDate | null;
   defaultValue?: IsoDate | null;
   onValueChange?: (value: IsoDate) => void;

@@ -1,8 +1,9 @@
-import type { ComponentProps, ForwardedRef, ReactElement } from 'react';
+import type { ForwardedRef, ReactElement } from 'react';
 import { cx } from './cx.ts';
 import { withRef } from './with-ref.ts';
+import type { NativeProps } from './native-props.ts';
 
-export interface HighlightProps extends Omit<ComponentProps<'span'>, 'children'> {
+export interface HighlightProps extends Omit<NativeProps<'span'>, 'children'> {
   children: string;
   /** What the user searches for. Each word of it gets a mark. Upper and lower case are equal. */
   query: string;

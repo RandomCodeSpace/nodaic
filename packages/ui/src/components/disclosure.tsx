@@ -5,7 +5,6 @@ import {
   useReducer,
   useRef,
   useState,
-  type ComponentProps,
   type ReactElement,
   type ReactNode,
   type ForwardedRef,
@@ -14,8 +13,9 @@ import { cx } from './cx.ts';
 import { ChevronRightIcon } from './icons.tsx';
 import { useJoinedRef } from './use-joined-ref.ts';
 import { withRef } from './with-ref.ts';
+import type { NativeProps } from './native-props.ts';
 
-export interface DisclosureProps extends ComponentProps<'details'> {
+export interface DisclosureProps extends NativeProps<'details'> {
   /** The line that the user presses. */
   summary: ReactNode;
   /** Disclosures with the same name have only one open part. */

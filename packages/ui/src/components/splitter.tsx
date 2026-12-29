@@ -4,13 +4,13 @@ import {
   useId,
   useRef,
   useState,
-  type ComponentProps,
   type ForwardedRef,
   type ReactElement,
   type ReactNode,
 } from 'react';
 import { cx } from './cx.ts';
 import { withRef } from './with-ref.ts';
+import type { NativeProps } from './native-props.ts';
 
 export interface SplitPane {
   /** The name of the pane, and of the line that changes its size. */
@@ -21,7 +21,7 @@ export interface SplitPane {
   /** Enter or a double click toggles the pane. Use Shift for the second of two collapsible panes. */
   collapsible?: boolean;
 }
-export interface SplitterProps extends Omit<ComponentProps<'div'>, 'children' | 'defaultValue'> {
+export interface SplitterProps extends Omit<NativeProps<'div'>, 'children' | 'defaultValue'> {
   panes: readonly SplitPane[];
   direction?: 'row' | 'column';
   /** One percentage per pane. A zero hides a pane that can collapse. */

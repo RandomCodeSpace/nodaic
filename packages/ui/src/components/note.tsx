@@ -1,9 +1,10 @@
-import type { ComponentProps, ForwardedRef, ReactElement } from 'react';
+import type { ForwardedRef, ReactElement } from 'react';
 import { cx } from './cx.ts';
 import type { Tone } from './tone.ts';
 import { withRef } from './with-ref.ts';
+import type { NativeProps } from './native-props.ts';
 
-export interface NoteProps extends Omit<ComponentProps<'div'>, 'title'> {
+export interface NoteProps extends Omit<NativeProps<'div'>, 'title'> {
   tone?: Tone;
   title?: string;
 }

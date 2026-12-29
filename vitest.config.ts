@@ -1,5 +1,6 @@
 import { playwright } from '@vitest/browser-playwright';
 import { defineConfig } from 'vitest/config';
+import { closed } from './scripts/closed-css.ts';
 
 // `REACT=18 pnpm test` runs the same tests with React 18.
 const old = process.env['REACT'] === '18';
@@ -27,6 +28,8 @@ export default defineConfig({
       },
       {
         resolve: { alias },
+        // The tests use the CSS as the build makes it.
+        css: { postcss: { plugins: [closed] } },
         // Finds all packages before the first test. A new one in the middle of a run loads React again.
         optimizeDeps: {
           entries: ['packages/*/tests/**/*.browser.test.tsx'],

@@ -1,9 +1,10 @@
 import { cx } from '@nodaic/ui/internal';
-import type { ComponentProps, ReactElement } from 'react';
+import type { ReactElement } from 'react';
 import { readable } from '../geometry.ts';
 import type { Drawing } from './draw.ts';
+import type { NativeProps } from '@nodaic/ui';
 
-interface DrawingFigureProps extends Omit<ComponentProps<'figure'>, 'children'> {
+interface DrawingFigureProps extends Omit<NativeProps<'figure'>, 'children'> {
   drawing: Drawing;
   /** What a screen reader reads if the diagram has no description: its text. */
   text: string;

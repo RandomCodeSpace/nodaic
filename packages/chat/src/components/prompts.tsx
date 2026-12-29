@@ -1,7 +1,8 @@
 'use client';
 
 import { cx, withRef } from '@nodaic/ui/internal';
-import { useId, type ComponentProps, type ForwardedRef, type ReactElement, type ReactNode } from 'react';
+import { useId, type ForwardedRef, type ReactElement, type ReactNode } from 'react';
+import type { NativeProps } from '@nodaic/ui';
 
 export interface PromptOption<Value extends string = string> {
   value: Value;
@@ -12,7 +13,7 @@ export interface PromptOption<Value extends string = string> {
 }
 
 export interface PromptsProps<Value extends string = string> extends Omit<
-  ComponentProps<'div'>,
+  NativeProps<'div'>,
   'title' | 'onSelect'
 > {
   /** The title above the list. It is also the name of the list. */

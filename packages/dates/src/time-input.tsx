@@ -2,10 +2,11 @@
 
 import { TextInput } from '@nodaic/ui';
 import { withRef } from '@nodaic/ui/internal';
-import type { ComponentProps, ForwardedRef, ReactElement } from 'react';
+import type { ForwardedRef, ReactElement } from 'react';
+import type { NativeProps } from '@nodaic/ui';
 
 export interface TimeInputProps extends Omit<
-  ComponentProps<'input'>,
+  NativeProps<'input'>,
   'type' | 'value' | 'defaultValue' | 'min' | 'max' | 'step'
 > {
   /** Hours and minutes with 24 hours, for example `16:30`. */

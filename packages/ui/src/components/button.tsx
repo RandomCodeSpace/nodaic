@@ -1,11 +1,12 @@
 'use client';
 
 import { Button as BaseButton } from '@base-ui/react/button';
-import { useContext, type ComponentProps, type ForwardedRef, type ReactElement, type ReactNode } from 'react';
+import { useContext, type ForwardedRef, type ReactElement, type ReactNode } from 'react';
 import { cx } from './cx.ts';
 import { TooltipTriggerContext } from './tooltip-context.ts';
 import { useStarted } from './use-started.ts';
 import { withRef } from './with-ref.ts';
+import type { NativeProps } from './native-props.ts';
 
 export type ButtonVariant = 'primary' | 'secondary' | 'quiet' | 'danger';
 export type ButtonSize = 'medium' | 'small';
@@ -16,7 +17,7 @@ interface ButtonLook {
   size?: ButtonSize;
 }
 
-export interface ButtonProps extends Omit<ComponentProps<'button'>, 'formAction'>, ButtonLook {
+export interface ButtonProps extends Omit<NativeProps<'button'>, 'formAction'>, ButtonLook {
   /** An address. React writes an inline script for a function, and a strict content policy blocks that. */
   formAction?: string;
   /** Shows that the action runs. The button keeps its focus and ignores more presses. */
@@ -69,7 +70,7 @@ export const IconButton = withRef(function IconButton(
   );
 });
 
-export interface ButtonLinkProps extends ComponentProps<'a'>, ButtonLook {
+export interface ButtonLinkProps extends NativeProps<'a'>, ButtonLook {
   href: string;
 }
 

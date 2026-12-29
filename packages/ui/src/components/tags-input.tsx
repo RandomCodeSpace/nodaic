@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState, type ComponentProps, type ForwardedRef, type ReactElement } from 'react';
+import { useRef, useState, type ForwardedRef, type ReactElement } from 'react';
 import { cx } from './cx.ts';
 import { useFieldControl } from './field.tsx';
 import { CloseIcon } from './icons.tsx';
@@ -9,8 +9,9 @@ import { useFormValue } from './use-form-value.ts';
 import { useJoinedRef } from './use-joined-ref.ts';
 import { withRef } from './with-ref.ts';
 import { useWords } from './words.tsx';
+import type { NativeProps } from './native-props.ts';
 
-export interface TagsInputProps extends Omit<ComponentProps<'input'>, 'type' | 'value' | 'defaultValue'> {
+export interface TagsInputProps extends Omit<NativeProps<'input'>, 'type' | 'value' | 'defaultValue'> {
   value?: readonly string[];
   defaultValue?: readonly string[];
   onValueChange?: (value: readonly string[]) => void;

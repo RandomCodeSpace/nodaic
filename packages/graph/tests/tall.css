@@ -1,0 +1,4 @@
+/* The size is layout, so an application can set it. */
+.tall {
+  block-size: 600px;
+}

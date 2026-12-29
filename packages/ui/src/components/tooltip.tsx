@@ -1,18 +1,12 @@
 'use client';
 
 import { Tooltip as BaseTooltip } from '@base-ui/react/tooltip';
-import {
-  useId,
-  useState,
-  type ComponentProps,
-  type ReactElement,
-  type ReactNode,
-  type ForwardedRef,
-} from 'react';
+import { useId, useState, type ReactElement, type ReactNode, type ForwardedRef } from 'react';
 import { useDirectionOf } from './direction.ts';
 import { usePortalContainer } from './theme.tsx';
 import { TooltipTriggerContext } from './tooltip-context.ts';
 import { withRef } from './with-ref.ts';
+import type { NativeProps } from './native-props.ts';
 
 export interface TooltipProviderProps {
   /** The time in milliseconds before a tooltip opens. The next one opens at once. */
@@ -25,7 +19,7 @@ export function TooltipProvider({ delay = 600, children }: TooltipProviderProps)
   return <BaseTooltip.Provider delay={delay}>{children}</BaseTooltip.Provider>;
 }
 
-export interface TooltipProps extends Omit<ComponentProps<'button'>, 'children' | 'content'> {
+export interface TooltipProps extends Omit<NativeProps<'button'>, 'children' | 'content'> {
   /** A few words. A touch screen does not show them, so the control must be clear without them. */
   text: ReactNode;
   side?: 'top' | 'bottom' | 'left' | 'right';

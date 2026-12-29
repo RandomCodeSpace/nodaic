@@ -1,19 +1,13 @@
 'use client';
 
-import {
-  useRef,
-  type ChangeEvent,
-  type ComponentProps,
-  type ForwardedRef,
-  type ReactElement,
-  type ReactNode,
-} from 'react';
+import { useRef, type ChangeEvent, type ForwardedRef, type ReactElement, type ReactNode } from 'react';
 import { cx } from './cx.ts';
 import { useFieldControl } from './field.tsx';
 import { useFormReset } from './use-form-reset.ts';
 import { useJoinedRef } from './use-joined-ref.ts';
 import { useStarted } from './use-started.ts';
 import { withRef } from './with-ref.ts';
+import type { NativeProps } from './native-props.ts';
 
 export interface SelectOption<Value extends string = string> {
   value: Value;
@@ -22,7 +16,7 @@ export interface SelectOption<Value extends string = string> {
 }
 
 export interface SelectProps<Value extends string = string> extends Omit<
-  ComponentProps<'select'>,
+  NativeProps<'select'>,
   'value' | 'defaultValue' | 'multiple' | 'size'
 > {
   /** The choices. `'line'` draws a line between two groups. */

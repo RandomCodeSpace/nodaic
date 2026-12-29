@@ -7,7 +7,6 @@ import {
   useMemo,
   useRef,
   useState,
-  type ComponentProps,
   type ComponentType,
   type ReactElement,
   type ReactNode,
@@ -19,6 +18,7 @@ import { GraphList } from './list.tsx';
 import { Drawing } from './picture.tsx';
 import { useGraphWords } from './translation.tsx';
 import type { GraphDirection, GraphEdge, GraphGroup, GraphNode, GraphPoint } from './types.ts';
+import type { NativeProps } from '@nodaic/ui';
 
 /** With more nodes, the server HTML has no picture, and the list has only the nodes in the view. */
 const large = 300;
@@ -42,7 +42,7 @@ export interface GraphDeletion<Node extends GraphNode = GraphNode> {
 }
 
 export interface GraphProps<Node extends GraphNode = GraphNode> extends Omit<
-  ComponentProps<'div'>,
+  NativeProps<'div'>,
   'children' | 'onSelect' | 'ref'
 > {
   /** What the graph shows. A screen reader says it. */

@@ -1,16 +1,10 @@
 'use client';
 import { Toolbar as BaseToolbar } from '@base-ui/react/toolbar';
 import { DirectionProvider } from '@base-ui/react/direction-provider';
-import {
-  useCallback,
-  useState,
-  type ComponentProps,
-  type ForwardedRef,
-  type ReactElement,
-  type ReactNode,
-} from 'react';
+import { useCallback, useState, type ForwardedRef, type ReactElement, type ReactNode } from 'react';
 import { cx } from './cx.ts';
 import { withRef } from './with-ref.ts';
+import type { NativeProps } from './native-props.ts';
 
 export interface ToolbarOption {
   /** The name of the action. With an `icon`, a screen reader says it, and it is the title of the button. */
@@ -21,7 +15,7 @@ export interface ToolbarOption {
   pressed?: boolean;
 }
 
-export interface ToolbarProps extends Omit<ComponentProps<'div'>, 'children'> {
+export interface ToolbarProps extends Omit<NativeProps<'div'>, 'children'> {
   /** The name of the toolbar, for a screen reader. */
   label: string;
   /** The commands in their order. A command with `pressed` turns something on and off. */

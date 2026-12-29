@@ -8,7 +8,6 @@ import {
   useRef,
   useState,
   type ClipboardEvent,
-  type ComponentProps,
   type DragEvent,
   type FormEvent,
   type ForwardedRef,
@@ -18,11 +17,9 @@ import {
 } from 'react';
 import { SendIcon, StopIcon } from './icons.tsx';
 import { useChatWords } from './words.tsx';
+import type { NativeProps } from '@nodaic/ui';
 
-export interface ComposerProps extends Omit<
-  ComponentProps<'form'>,
-  'children' | 'defaultValue' | 'onSubmit'
-> {
+export interface ComposerProps extends Omit<NativeProps<'form'>, 'children' | 'defaultValue' | 'onSubmit'> {
   /** The name of the text area. A placeholder is not a name, because it goes away. */
   label?: string;
   placeholder?: string;

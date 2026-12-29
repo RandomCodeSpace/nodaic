@@ -2,7 +2,7 @@
 
 import { type ForwardedRef, useEffect, useRef } from 'react';
 import { Dialog as BaseDialog } from '@base-ui/react/dialog';
-import type { ComponentProps, ReactElement, ReactNode } from 'react';
+import type { ReactElement, ReactNode } from 'react';
 import { IconButton } from './button.tsx';
 import { cx } from './cx.ts';
 import { useDirectionOf } from './direction.ts';
@@ -10,8 +10,9 @@ import { CloseIcon } from './icons.tsx';
 import { usePortalContainer } from './theme.tsx';
 import { useWords } from './words.tsx';
 import { withRef } from './with-ref.ts';
+import type { NativeProps } from './native-props.ts';
 
-export interface DialogFrameProps extends Omit<ComponentProps<'div'>, 'title'> {
+export interface DialogFrameProps extends Omit<NativeProps<'div'>, 'title'> {
   /** The button that opens it. Without one, use `open`. */
   trigger?: ReactElement;
   title: ReactNode;

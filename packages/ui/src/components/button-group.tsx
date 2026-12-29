@@ -1,8 +1,9 @@
-import type { ComponentProps, ForwardedRef, ReactElement } from 'react';
+import type { ForwardedRef, ReactElement } from 'react';
 import { cx } from './cx.ts';
 import { withRef } from './with-ref.ts';
+import type { NativeProps } from './native-props.ts';
 
-export interface ButtonGroupProps extends ComponentProps<'div'> {
+export interface ButtonGroupProps extends NativeProps<'div'> {
   /** The name of the group, for a screen reader. */
   label: string;
 }

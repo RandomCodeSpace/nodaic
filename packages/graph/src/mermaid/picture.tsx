@@ -1,12 +1,13 @@
 import { detectType, parse, render } from 'pele';
-import type { ComponentProps, ReactElement } from 'react';
+import type { ReactElement } from 'react';
 import { GraphPicture } from '../picture.tsx';
 import { english, type GraphWords } from '../words.ts';
 import { draw } from './draw.ts';
 import { DrawingFigure } from './figure.tsx';
 import { readFlowchart } from './flowchart.ts';
+import type { NativeProps } from '@nodaic/ui';
 
-export interface MermaidPictureProps extends Omit<ComponentProps<'figure'>, 'children'> {
+export interface MermaidPictureProps extends Omit<NativeProps<'figure'>, 'children'> {
   /** The text of a Mermaid diagram. */
   text: string;
   /** What the diagram shows. Without it, a screen reader says the title that is in the text. */

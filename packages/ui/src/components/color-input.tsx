@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState, type ComponentProps, type ForwardedRef, type ReactElement } from 'react';
+import { useRef, useState, type ForwardedRef, type ReactElement } from 'react';
 import { cx } from './cx.ts';
 import { useFieldControl } from './field.tsx';
 import { Frame } from './input-group.tsx';
@@ -8,6 +8,7 @@ import { useFormValue } from './use-form-value.ts';
 import { useJoinedRef } from './use-joined-ref.ts';
 import { withRef } from './with-ref.ts';
 import { useWords } from './words.tsx';
+import type { NativeProps } from './native-props.ts';
 
 export interface ColorOption {
   /** Six hex digits, for example `#1b51a5`. */
@@ -17,7 +18,7 @@ export interface ColorOption {
 }
 
 export interface ColorInputProps extends Omit<
-  ComponentProps<'input'>,
+  NativeProps<'input'>,
   'type' | 'value' | 'defaultValue' | 'pattern'
 > {
   /** Six hex digits, for example `#1b51a5`, or an empty text. */

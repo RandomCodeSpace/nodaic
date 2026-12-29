@@ -1,6 +1,7 @@
 import { cx, safeHref, withRef } from '@nodaic/ui/internal';
-import type { ComponentProps, ForwardedRef, ReactElement, ReactNode } from 'react';
+import type { ForwardedRef, ReactElement, ReactNode } from 'react';
 import { useChatWords } from './words.tsx';
+import type { NativeProps } from '@nodaic/ui';
 
 export interface Source {
   title: string;
@@ -10,7 +11,7 @@ export interface Source {
   detail?: string;
 }
 
-export interface SourcesProps extends Omit<ComponentProps<'div'>, 'title'> {
+export interface SourcesProps extends Omit<NativeProps<'div'>, 'title'> {
   /** The title above the list. It is also the name of the list. */
   title?: string;
   /** The first source has the number 1. */
@@ -56,7 +57,7 @@ export const Sources = withRef(function Sources(
   );
 });
 
-export interface SourceMarkProps extends Omit<ComponentProps<'a'>, 'children'> {
+export interface SourceMarkProps extends Omit<NativeProps<'a'>, 'children'> {
   /** The number of the source in the list. */
   number: number;
   /** What a screen reader says, for example "Source 2: Release notes". */

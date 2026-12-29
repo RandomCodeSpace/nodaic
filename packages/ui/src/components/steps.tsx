@@ -1,16 +1,17 @@
 'use client';
 
-import type { ComponentProps, ForwardedRef, ReactElement } from 'react';
+import type { ForwardedRef, ReactElement } from 'react';
 import { cx } from './cx.ts';
 import { CheckIcon, CloseIcon } from './icons.tsx';
 import { withRef } from './with-ref.ts';
 import { useWords } from './words.tsx';
+import type { NativeProps } from './native-props.ts';
 
 export interface Step {
   label: string;
   state: 'done' | 'current' | 'open' | 'failed';
 }
-export interface StepsProps extends Omit<ComponentProps<'ol'>, 'children'> {
+export interface StepsProps extends Omit<NativeProps<'ol'>, 'children'> {
   /** The steps in their order. */
   options: readonly Step[];
   direction?: 'row' | 'column';

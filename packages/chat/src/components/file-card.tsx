@@ -1,9 +1,10 @@
 import { cx, safeHref, withRef } from '@nodaic/ui/internal';
 import { CloseIcon, IconButton, Progress } from '@nodaic/ui';
-import type { ComponentProps, ForwardedRef, ReactElement, ReactNode } from 'react';
+import type { ForwardedRef, ReactElement, ReactNode } from 'react';
 import { useChatWords } from './words.tsx';
+import type { NativeProps } from '@nodaic/ui';
 
-export interface FileCardProps extends Omit<ComponentProps<'div'>, 'children'> {
+export interface FileCardProps extends Omit<NativeProps<'div'>, 'children'> {
   name: string;
   /** The size in bytes, or a text of your own. */
   size?: number | string;
