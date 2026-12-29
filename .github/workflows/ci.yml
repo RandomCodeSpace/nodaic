@@ -30,6 +30,46 @@ jobs:
       - run: pnpm size
       - run: pnpm run package
 
+  # The program in Go: the documentation tool, and the answers for coding agents
+  program:
+    name: program (${{ matrix.system }})
+    runs-on: ${{ matrix.system }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        system: [ubuntu-latest, macos-latest, windows-latest]
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          cache: true
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: cli/go.mod
+          cache-dependency-path: cli/go.sum
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm run cli
+      - run: git diff --exit-code cli/internal/site/frame.gohtml
+      - run: go vet ./... && go test ./...
+        working-directory: cli
+      - run: test -z "$(gofmt -l .)"
+        working-directory: cli
+        if: matrix.system == 'ubuntu-latest'
+      - run: go test -race ./...
+        working-directory: cli
+        if: matrix.system == 'ubuntu-latest'
+      - run: go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...
+        working-directory: cli
+        if: matrix.system == 'ubuntu-latest'
+      - run: ../cli/nodaic check -strict
+        working-directory: site
+
   browsers:
     name: browser (${{ matrix.browser }})
     runs-on: ubuntu-latest
@@ -76,7 +116,7 @@ jobs:
   # The one check that the rules of `main` require.
   ci:
     if: always()
-    needs: [check, browsers, dependencies]
+    needs: [check, program, browsers, dependencies]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

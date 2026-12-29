@@ -77,7 +77,7 @@ func (s *Site) Render(page *Page) ([]byte, error) {
 		}
 	}
 	if c.URL.Host != "" {
-		v.Canonical = c.URL.JoinPath(page.Path).String()
+		v.Canonical = s.complete(page)
 	}
 	if !page.read.HasTitle {
 		v.Title, v.Summary, v.Group = page.Title, page.Description, page.groupTitle()
@@ -212,7 +212,7 @@ func (s *Site) sitemap() []byte {
 	}
 	all := set{URL: make([]entry, len(s.Pages))}
 	for i, page := range s.Pages {
-		all.URL[i].Loc = s.Config.URL.JoinPath(page.Path).String()
+		all.URL[i].Loc = s.complete(page)
 	}
 	out, err := xml.Marshal(all)
 	if err != nil {

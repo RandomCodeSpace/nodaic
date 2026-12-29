@@ -124,7 +124,7 @@ func (s *Site) fromFolders() []*Group {
 			switch {
 			case page == nil:
 				page, kind = item.first(), 2
-			case strings.HasSuffix(output(page.Path), "index.html") && path.Dir(page.File) == path.Dir(strings.TrimSuffix(page.Path, "/")+"/x"):
+			case page.isIndex():
 				kind = 0
 			}
 			order := 1 << 30

@@ -221,6 +221,20 @@ func (s *Site) exists(name string) bool {
 	return err == nil
 }
 
+// isIndex is true for the page of a folder.
+func (p *Page) isIndex() bool {
+	name := path.Base(output(p.Path))
+	return name == "index.html" && (p.File == "index.md" || strings.HasSuffix(p.File, "/index.md") ||
+		p.File == "README.md" || strings.HasSuffix(p.File, "/README.md"))
+}
+
+// complete is the address of a page with the name of the server.
+func (s *Site) complete(page *Page) string {
+	address := *s.Config.URL
+	address.Path = strings.TrimSuffix(address.Path, "/") + "/" + page.Path
+	return address.String()
+}
+
 // output is the file for an address.
 func output(address string) string {
 	if address == "" || strings.HasSuffix(address, "/") {
