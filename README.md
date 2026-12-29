@@ -47,6 +47,9 @@ More packages have larger parts. Load `styles.css` of each one that you use, aft
 
 ## What you get
 
+- **Always well designed.** An application changes only the layout of a component: its place, its size and its margin.
+  Other CSS does nothing, also with `!important`, and a wrong combination of properties does not compile. The tests
+  attack each component with foreign CSS and with wrong values.
 - **Small.** You load only the components that you import. A tag is 0.1 kB of JavaScript, a tree is 3 kB,
   and the basic form controls together are 2 kB (brotli). A menu or a combobox is about 55 kB, because
   [Base UI](https://base-ui.com) does the focus, the keys and the position.
