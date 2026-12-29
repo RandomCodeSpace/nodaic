@@ -513,7 +513,7 @@ function runKey(event: KeyboardEvent, layer: Layer, item: HTMLElement | null): b
       close(layers.at(-1) ?? layer, 'escape');
       return true;
     case 'Tab':
-      close(firstOf(layer), 'focus');
+      closeByTab(firstOf(layer));
       return true;
     case 'ArrowDown':
       goToStop(list, stops[now >= last ? 0 : now + 1]);
@@ -535,6 +535,14 @@ function runKey(event: KeyboardEvent, layer: Layer, item: HTMLElement | null): b
   } else if (key.length === 1) findByText(list, stops, now, key);
   else return false;
   return true;
+}
+
+/** `Tab` goes on from the button, also if the application wants the focus at a different place. */
+function closeByTab(layer: Layer): void {
+  const { list, control } = layer;
+  close(layer, 'focus');
+  if (!list.isConnected && control instanceof HTMLElement && control.hasAttribute(buttonAttribute))
+    control.focus({ preventScroll: true });
 }
 
 /** Goes to the next item that starts with the letters that the user typed. */

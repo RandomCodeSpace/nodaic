@@ -41,6 +41,9 @@ describe.each([
         {beside[name]}
       </>,
     );
+    // A color in the middle of its movement is no design.
+    for (const animation of document.getAnimations())
+      if (animation.effect?.getTiming().iterations !== Infinity) animation.finish();
     await expectNoFaults();
   });
 });
