@@ -156,6 +156,8 @@ describe('RelativeTime', () => {
     expect(document.querySelector('[role="tooltip"]')).toBeNull();
     const [first] = document.querySelectorAll('time');
     first?.click();
-    await expect.element(page.getByRole('tooltip')).toHaveTextContent(/2 March 2026/);
+    await expect
+      .poll(() => document.querySelector('[role="tooltip"]')?.textContent)
+      .toContain('2 March 2026');
   });
 });
