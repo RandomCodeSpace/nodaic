@@ -97,6 +97,8 @@ beforeAll(async () => {
 }, 60_000);
 beforeEach(async () => {
   await page.viewport(900, 700);
+  // Firefox takes the new size a short time later.
+  await expect.poll(() => window.innerWidth).toBe(900);
   setLook('paper', 'light');
 });
 afterEach(() => {
