@@ -13,7 +13,7 @@ import {
   type ReactNode,
   type Ref,
 } from 'react';
-import { ConversationContext, type ConversationValue } from './conversation-context.ts';
+import { ConversationContext, RailContext, type ConversationValue } from './conversation-context.ts';
 import { ArrowDownIcon } from './icons.tsx';
 import { readingPlace, type ReadingPlace } from './reading-place.ts';
 import { useChatWords } from './words.tsx';
@@ -54,6 +54,8 @@ export interface ConversationProps extends NativeProps<'div'> {
   end?: ReactNode;
   /** What stands over the lower edge of the list, for example a `Composer`. The last message ends above it. */
   dock?: ReactNode;
+  /** Marks beside a long list, for the messages of the user: a `MessageRail`. */
+  rail?: ReactNode;
   /** Shows or hides the button to the end. Without it, the button shows while the reader is not at the end. */
   toEndButton?: boolean | undefined;
   /** The button to the end shows this number. */
@@ -83,6 +85,7 @@ export const Conversation = withRef(function Conversation(
     start,
     end,
     dock,
+    rail,
     toEndButton,
     newMessages = 0,
     className,
@@ -189,12 +192,14 @@ export const Conversation = withRef(function Conversation(
     const message = element.closest('.nd-conversation-list > *') ?? element;
     let frame = 0;
     let steady = 0;
+    // A turn of the wheel over the rail is a move of the reader, too.
+    const around = scroller.parentElement ?? scroller;
     const events = ['wheel', 'touchstart', 'pointerdown', 'keydown'] as const;
     const stop = (): void => {
       cancelAnimationFrame(frame);
       clearTimeout(timer);
       going.current = null;
-      for (const name of events) scroller.removeEventListener(name, stop);
+      for (const name of events) around.removeEventListener(name, stop, { capture: true });
       if (isAtEnd(scroller)) setFollowing(true);
       else place.current?.mark();
     };
@@ -214,7 +219,7 @@ export const Conversation = withRef(function Conversation(
     going.current = { stop, hold: () => stand(target.getBoundingClientRect()) };
     const timer = setTimeout(() => stop(), 1000);
     // The reader is stronger.
-    for (const name of events) scroller.addEventListener(name, stop, { passive: true });
+    for (const name of events) around.addEventListener(name, stop, { capture: true, passive: true });
     // A part of a message that the browser did not draw has no correct place. So the message comes first.
     stand(message.getBoundingClientRect());
     frame = requestAnimationFrame(step);
@@ -231,6 +236,16 @@ export const Conversation = withRef(function Conversation(
       goTo: (target, options) => latest.current.goTo(target, options),
     }),
     [],
+  );
+
+  const beside = useMemo(
+    () => ({
+      view,
+      list,
+      goTo: (...to: Parameters<ConversationControl['goTo']>) => latest.current.goTo(...to),
+      atEnd: !away,
+    }),
+    [away],
   );
 
   const jump = (): void => {
@@ -311,6 +326,7 @@ export const Conversation = withRef(function Conversation(
           </div>
         ) : null}
       </section>
+      {rail ? <RailContext.Provider value={beside}>{rail}</RailContext.Provider> : null}
       {/* A message writes here when it is complete. Then a screen reader says it one time. */}
       <output ref={status} className="nd-hidden nd" />
       {docked ? null : button}

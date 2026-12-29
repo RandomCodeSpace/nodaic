@@ -2,9 +2,9 @@
 import { memo, useState, type ReactElement } from 'react';
 import { flushSync } from 'react-dom';
 import { expect, test } from 'vitest';
-import { page } from 'vitest/browser';
+import { cdp, page, server } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
-import { Composer, Conversation, Message, MessageActions } from '../src/index.ts';
+import { Composer, Conversation, Message, MessageActions, MessageRail } from '../src/index.ts';
 import { setLook } from './setup.ts';
 import './story.css';
 
@@ -116,4 +116,90 @@ test.runIf(import.meta.env['VITE_SPEED'])(
     style.remove();
   },
   60_000,
+);
+
+const own = Array.from({ length: 500 }, (_, index) => ({
+  id: `own${String(index)}`,
+  text: `Question ${String(index)} with a few words`,
+}));
+const list = Array.from({ length: 2000 }, (_, index) => (
+  <Message
+    key={index}
+    id={index % 4 === 0 ? `own${String(index / 4)}` : undefined}
+    from={index % 4 ? 'assistant' : 'user'}
+  >
+    <p>Message {index} with a few words of text, and a second sentence that needs more than one line.</p>
+    <p>A second part of the message.</p>
+  </Message>
+));
+
+const kinds = ['Task', 'Script', 'Layout', 'RecalcStyle'] as const;
+const page2000 = (rail: boolean): ReactElement => (
+  <div className="shot-page story-main">
+    <Conversation rail={rail ? <MessageRail messages={own} /> : undefined}>{list}</Conversation>
+  </div>
+);
+
+test.runIf(import.meta.env['VITE_SPEED'])(
+  'a scroll through 2,000 messages with and without the rail',
+  async () => {
+    setLook('paper', 'light');
+    await page.viewport(1000, 800);
+    const chromium = server.browser === 'chromium';
+    if (chromium) await cdp().send('Performance.enable');
+    /** The work of the page until now, in milliseconds. */
+    const work = async (): Promise<Record<(typeof kinds)[number], number>> => {
+      const { metrics } = chromium ? await cdp().send('Performance.getMetrics') : { metrics: [] };
+      const of = (wanted: string): number => (metrics.find(({ name }) => name === wanted)?.value ?? 0) * 1000;
+      return {
+        Task: of('TaskDuration'),
+        Script: of('ScriptDuration'),
+        Layout: of('LayoutDuration'),
+        RecalcStyle: of('RecalcStyleDuration'),
+      };
+    };
+    const screen = await render(page2000(true));
+    const view = document.querySelector<HTMLElement>('.nd-conversation-view');
+    if (!view) throw new Error('Nothing to measure');
+    const steps = 60;
+    /** Scrolls through the same messages, up or down. */
+    const scroll = async (up: boolean): Promise<number[]> => {
+      const times: number[] = [];
+      for (let step = 0; step < steps; step += 1) {
+        view.scrollTop += up ? -200 : 200;
+        times.push(await frame());
+      }
+      return times;
+    };
+    // The first time, the browser draws the messages.
+    await scroll(true);
+    await scroll(false);
+    const total = {
+      with: [] as Awaited<ReturnType<typeof work>>[],
+      without: [] as Awaited<ReturnType<typeof work>>[],
+    };
+    const single = { with: [] as number[], without: [] as number[] };
+    // Short parts, one after the other, so that other work of the computer has the same effect on the two.
+    for (let turn = 0; turn < 24; turn += 1) {
+      const kind = turn % 4 === 0 || turn % 4 === 3 ? 'with' : 'without';
+      await screen.rerender(page2000(kind === 'with'));
+      for (let step = 0; step < 6; step += 1) await frame();
+      expect(document.querySelectorAll('[role="slider"][data-ready]').length).toBe(kind === 'with' ? 1 : 0);
+      for (const up of [true, false]) {
+        const start = await work();
+        single[kind].push(...(await scroll(up)));
+        const end = await work();
+        for (const each of kinds) end[each] = (end[each] - start[each]) / steps;
+        total[kind].push(end);
+      }
+    }
+    for (const kind of ['without', 'with'] as const)
+      console.info(
+        [
+          `${kind}: picture ${middle(single[kind])}`,
+          ...kinds.map((each) => `${each} ${middle(total[kind].map((one) => one[each]))}`),
+        ].join('; '),
+      );
+  },
+  110_000,
 );

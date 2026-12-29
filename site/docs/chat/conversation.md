@@ -29,6 +29,31 @@ message, to an element in it or to a `Range`, and lights it.
 
 [Two places in a conversation](../../examples/conversation/go-to.tsx)
 
+## Show the messages of the user at the side
+
+Set a `MessageRail` as `rail`. It has one thin mark for each message of the user, and the mark of the present one is
+longer. Give it the `id` and the text of each message that is in the list, in the same order. The `Message` has the same
+`id`.
+
+The example opens a window, because the text of this page leaves no room for the rail.
+
+[The questions of a long report](../../examples/conversation/rail.tsx)
+
+The pointer on a mark shows a card with the start of the message. A press goes to the message. The rail is one stop for
+the Tab key: the arrow keys, Page Up, Page Down, Home and End choose a message, Enter goes to it, and Escape closes the
+card.
+
+The rail shows only if all of these are true:
+
+- There are four or more messages of the user.
+- The conversation is two times as high as its window, or higher.
+- The place of the conversation is 56 rem (896 px) wide or more. So the rail is beside the text, and never over it. A
+  phone has no rail.
+- The place is 20 rem (320 px) high or more.
+
+The marks are 6 to 12 px apart. If there are too many for this, one mark stands for more messages. The keys and the
+pointer still find each message. A long rail does not make the scroll slower.
+
 ## Show that an answer arrives
 
 Set `state` while the answer is not complete, and when it stops or fails. Set `onRetry` for a button that
@@ -84,7 +109,7 @@ high, set the attribute `data-nd-skip` on each of its large parts, and the brows
 ## Properties
 
 `Conversation` also accepts the attributes of a `div`, `Message` those of an `article`, and
-`MessageActions` those of a `div`.
+`MessageActions` and `MessageRail` those of a `div`.
 
 [ConversationProps](../../../packages/chat/src/components/conversation.tsx#ConversationProps)
 
@@ -95,5 +120,9 @@ high, set the attribute `data-nd-skip` on each of its large parts, and the brows
 [SelectionBarProps](../../../packages/chat/src/components/selection-bar.tsx#SelectionBarProps)
 
 [SelectionAction](../../../packages/chat/src/components/selection-bar.tsx#SelectionAction)
+
+[MessageRailProps](../../../packages/chat/src/components/message-rail.tsx#MessageRailProps)
+
+[RailMessage](../../../packages/chat/src/components/message-rail.tsx#RailMessage)
 
 [MessageActionsProps](../../../packages/chat/src/components/message-actions.tsx#MessageActionsProps)
