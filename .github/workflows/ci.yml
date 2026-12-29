@@ -29,7 +29,6 @@ jobs:
       - run: pnpm build
       - run: pnpm --dir packages/docs assets
       - run: pnpm size
-      - run: pnpm run package
 
   # The program in Go: the documentation tool, and the answers for coding agents
   program:
@@ -55,7 +54,13 @@ jobs:
           go-version-file: cli/go.mod
           cache-dependency-path: cli/go.sum
       - run: pnpm install --frozen-lockfile
-      - run: pnpm run site
+      - run: pnpm build
+      - run: pnpm run package
+        if: matrix.system == 'ubuntu-latest'
+      - run: pnpm run package --host
+        if: matrix.system != 'ubuntu-latest'
+      - run: go run . build -strict -f ../site/mkdocs.yml
+        working-directory: cli
       - run: git diff --exit-code cli/internal/site/frame.gohtml
       - run: go vet ./... && go test ./...
         working-directory: cli

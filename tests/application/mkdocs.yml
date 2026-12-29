@@ -1,0 +1,7 @@
+site_name: App
+site_url: https://example.org/
+repo_url: https://example.org/src
+site_dir: dist
+extra:
+  nodaic:
+    examples: examples
