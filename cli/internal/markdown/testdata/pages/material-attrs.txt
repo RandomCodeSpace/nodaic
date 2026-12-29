@@ -1,0 +1,63 @@
+h1 id="custom" .big
+  'Title'
+  permalink #custom
+h2 id="custom2"
+  'Same'
+  permalink #custom2
+h2 id="own" .only-class
+  'Own'
+  permalink #own
+p
+  a href="a.md" .nd-button
+    'link'
+  a href="b.md" target="_blank" .nd-button
+    'primary'
+p
+  img align="left" alt="img" src="a.png" width="300"
+  img alt="b" src="b.png" .right
+p id="para" .lead
+  'A paragraph'
+p title="With title" .lead
+  'A paragraph with two lines'
+p
+  em .x
+    'em'
+  strong id="y"
+    'strong'
+  code .z
+    'code'
+  'text'
+list
+  item .cls
+    'item'
+  item
+    a href="c.md" title="T"
+      'link'
+    'more'
+table
+  row
+    cell .a
+      'A'
+    cell
+      'B'
+  row
+    cell .b
+      'x'
+    cell
+      em .c
+        'y'
+p
+  a href="d.md"
+    'broken'
+  '{ .open'
+dl
+  dt .t
+    'Term'
+  dd .d
+    'Definition'
+p
+  a href="https://example.org" .auto
+    'https://example.org'
+h2 id="trail"
+  'Trailing'
+  permalink #trail

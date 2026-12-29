@@ -1,0 +1,130 @@
+p
+  em
+    'em'
+  em
+    'em'
+  strong
+    'strong'
+  strong
+    'strong'
+  strong
+    em
+      'both'
+  strong
+    'a'
+    em
+      'b'
+    'c'
+  em
+    'a'
+    strong
+      'b'
+    'c'
+p
+  'snake_case_word and foo'
+  em
+    'bar'
+  'baz and 2 * 3 * 4 and **un closed'
+p
+  code
+    'code'
+  code
+    'code with ` tick'
+  code
+    '`x`'
+  code
+    'a b'
+  '`not code` \'
+  code
+    'code'
+p
+  '* _ # \< \" \: \~ \$ | ! . - C:\dir\file'
+p
+  a href="https://example.org" title="A title"
+    'link'
+  a href="https://example.org/a b"
+    'link'
+  a href="my file.md"
+    'spaces'
+  a href="a_(b).md"
+    'paren'
+  a href=""
+    'empty'
+  a href="y" title="single"
+    'x'
+  a href="z.md"
+    'nested [brackets]'
+  a href="q.md"
+    em
+      'em'
+    'and'
+    code
+      'code'
+p
+  a href="https://example.org/one" title="Title one"
+    'ref'
+  a href="https://example.org/one" title="Title one"
+    'One'
+  a href="https://example.org/one" title="Title one"
+    'one'
+  'and'
+  a href="https://example.org/one" title="Title one"
+    'text'
+  '[missing][nope] [missing]'
+p
+  img alt="image" src="a.png"
+  img alt="alt *raw*" src="b.png" title="Title"
+  img alt="ref" src="pic.png"
+  a href="d.md"
+    img alt="inside" src="c.png"
+p
+  a href="https://example.org/?a=b&c=d"
+    'https://example.org/?a=b&c=d'
+  a href="mailto:someone@example.org"
+    'someone@example.org'
+p
+  '© & & AT&T # # &nosemi < > 1 < 2 "quotes"'
+p
+  'https://example.org is only text'
+p
+  'line with'
+  b
+    'raw'
+  ','
+  kbd
+    'Ctrl'
+  'and'
+  br
+  'break'
+  br
+  'end'
+p
+  em
+    'a'
+    code
+      '*'
+    'b'
+  'and'
+  a href="c"
+    'a *b'
+  '* d'
+p
+  strong
+    'bold'
+  'text and text'
+  strong
+    'bold'
+  'and ('
+  strong
+    'x'
+  ')'
+p
+  em
+    '(a)'
+  'b and a'
+  em
+    '"b"'
+  'c'
+p
+  a href="two.md" title="Next line"
+    'Two Words'

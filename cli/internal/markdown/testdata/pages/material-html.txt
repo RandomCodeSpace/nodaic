@@ -1,0 +1,66 @@
+div .grid
+  list
+    item
+      p
+        strong
+          'a'
+      p
+        'text'
+    item
+      p
+        'b'
+figure
+  img alt="img" src="a.png" width="300"
+  figcaption
+    'Caption *em*'
+div
+  p
+    'Text'
+    em
+      'em'
+  div
+    'raw *text*'
+  list
+    item
+      'x'
+  code py
+    | code
+disclosure
+  title
+    'Sum **mary**'
+  p
+    'Text'
+    em
+      'em'
+  note info
+    title
+      'Note'
+    p
+      'x'
+div
+  'raw *not*'
+p
+  span
+    em
+      'em'
+div .a
+  div .b
+    p
+      'inner'
+      em
+        'b'
+  p
+    'inner'
+    em
+      'a'
+p
+  'after'
+  em
+    'all'
+table
+  row
+    cell
+      em
+        'a'
+    cell
+      '*b*'

@@ -1,0 +1,39 @@
+p
+  'Simple'
+  em
+    'text'
+list
+  item
+    'a'
+p
+  'Text'
+code
+  | Simple *text*
+  | 
+  | - a
+p
+  'two three'
+p
+  'Simple'
+  em
+    'text'
+list
+  item
+    'a'
+p
+  'one four five'
+code py
+  | def f():
+  |     pass
+p
+  '--8← "escaped.md"'
+list
+  item
+    p
+      'item'
+    p
+      'Nested:'
+    p
+      'Deep'
+      strong
+        'text'

@@ -1,0 +1,45 @@
+blockquote
+  p
+    'quote continued more'
+  p
+    'second'
+  blockquote
+    p
+      'nested quote'
+  p
+    'after a gap - list - in quote'
+  code
+    | code in quote
+p
+  'para'
+blockquote
+  p
+    'interrupts'
+hr
+hr
+p
+  'text'
+hr
+code
+  | code
+  |   more
+  | 
+  | after a gap
+p
+  'not code'
+code
+  | code <b>&amp;</b>
+p
+  'text after code'
+hr
+p
+  'para'
+hr
+p
+  'line one'
+  br
+  'line two\ line three'
+p
+  'Text with trailing spaces'
+  br
+  'end'

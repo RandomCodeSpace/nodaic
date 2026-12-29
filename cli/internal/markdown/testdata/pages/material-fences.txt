@@ -1,0 +1,64 @@
+code py title="main.py" start=1 marked=2,4,5,6
+  | a
+  | b
+  | c
+  | d
+  | e
+  | f
+  | g
+code python title="With list" start=10
+  | x
+code title="Only a title"
+  | text
+list
+  item
+    p
+      'item'
+    code sh
+      | $ run
+      |   indented
+      | 
+      | after
+  item
+    p
+      'item'
+    code sh
+      | tight
+  item
+    p
+      'third'
+  item
+    p
+      'one'
+    code yaml
+      | a:
+      |   - b
+    p
+      'text'
+blockquote
+  code js
+    | quoted()
+    | 
+    | more()
+  p
+    'after'
+code md
+  | ```js
+  | nested
+  | ```
+code
+  | ```py
+  | in indented code
+  | ```
+code bash marked=1
+  | one
+  | two
+p
+  'text'
+code
+  | adjacent
+code
+  | <b>&amp;</b>    tab
+p
+  code
+    'unknown option=1 not a fence'

@@ -1,0 +1,35 @@
+dl
+  dt
+    'Apple'
+  dd
+    'A fruit'
+  dd
+    'A company'
+  dt
+    'Orange'
+  dd
+    p
+      'Loose definition'
+    p
+      'Second paragraph'
+    code py
+      | code
+    list
+      item
+        'list'
+  dt
+    'One'
+  dt
+    'Two'
+  dd
+    'Both'
+p
+  'Text'
+dl
+  dt
+    code
+      'Term'
+  dd
+    'Text lazy line'
+  dd
+    'no term'

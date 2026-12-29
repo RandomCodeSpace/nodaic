@@ -1,0 +1,40 @@
+h1 id="the-title"
+  'The title'
+h2 id="unicode-signs-here"
+  'Ünïcode & "signs" — here!'
+h2 id="same"
+  'Same'
+h2 id="same_1"
+  'Same'
+h2 id="same_2"
+  'Same_1'
+h3 id="with-code-and-stress"
+  'With'
+  code
+    'code'
+  'and'
+  em
+    'stress'
+h1 id="no-space"
+  'no space'
+h1 id="setext-one"
+  'Setext one'
+h2 id="setext-two"
+  'Setext two'
+p
+  'text'
+h2 id="in-a-paragraph"
+  'In a paragraph'
+p
+  'more text'
+h6 id="seven"
+  '# Seven'
+h2 id="_1"
+h2 id="2-a-number-and-a-link"
+  '2. A number and a'
+  a href="https://example.org"
+    'link'
+h2 id="_2"
+  '!!!'
+h2 id="c-c"
+  'C++ / C'

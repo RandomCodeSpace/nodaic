@@ -1,0 +1,130 @@
+p
+  'Text before - not a list'
+list
+  item
+    'a'
+  item
+    'b continued'
+  item
+    p
+      'c'
+  item
+    p
+      'one'
+  item
+    p
+      'two'
+  item
+    p
+      'three'
+    p
+      'second paragraph'
+    list
+      item
+        'nested'
+      item
+        p
+          'nested too'
+        p
+          'deep paragraph'
+  item
+    p
+      'four'
+  item
+    p
+      'first'
+  item
+    'second'
+    list ordered
+      item
+        'inner'
+      item
+        'inner two'
+        list
+          item
+            'deep'
+  item
+    p
+      'third'
+  item
+    p
+      'five'
+  item
+    'mixed'
+p
+  'Two spaces do not nest:'
+list
+  item
+    'a'
+  item
+    'b'
+  item
+    'c'
+p
+  'Three spaces:'
+list ordered
+  item
+    'a'
+  item
+    p
+      'b'
+  item
+    p
+      'item'
+    code
+      | code in the item
+    p
+      'after'
+p
+  'text'
+list
+  item
+    'a continued without an indent'
+  item
+    p
+      'b'
+    blockquote
+      p
+        'quote'
+  item
+    h1 id="heading-in-an-item"
+      'Heading in an item'
+  item
+    p
+      'last'
+  item
+    p
+      'wide'
+  item
+    p
+      'mark'
+    p
+      'wide paragraph'
+  item
+    p
+      'plus'
+    list
+      item
+        p
+          'plus inner'
+        list
+          item
+            p
+              'plus deep'
+            p
+              'text at four'
+  item
+    p
+      'tight'
+    list
+      item
+        'inner'
+      item
+        'inner'
+    p
+      'para after inner'
+  item
+    p
+      'ten'
+  item
+    'eleven'

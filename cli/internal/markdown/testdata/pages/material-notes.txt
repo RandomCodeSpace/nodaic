@@ -1,0 +1,108 @@
+note info
+  title
+    'Note'
+  p
+    'Text of the note'
+note warning
+  title
+    'My'
+    em
+      'title'
+  p
+    'Directly below'
+  p
+    'Second paragraph'
+  list
+    item
+      'list'
+    item
+      p
+        'in note'
+      p
+        'with paragraph'
+  code py title="a.py"
+    | x = 1
+note danger
+  p
+    'No title'
+note info
+  title
+    'Custom-kind'
+  p
+    'x'
+note info end
+  title
+    'Side'
+  p
+    'Beside'
+note success start
+  title
+    'Tip'
+  p
+    'Beside'
+note neutral
+  title
+    'Two classes'
+  note neutral
+    title
+      'Nested'
+    p
+      'Deep'
+  p
+    'After nested'
+p
+  'Text before'
+note info
+  title
+    'Note'
+  p
+    'In a paragraph'
+p
+  'Text after'
+list
+  item
+    p
+      'item'
+    note info
+      title
+        'In a list'
+      p
+        'Text'
+      list
+        item
+          p
+            'inner'
+          p
+            'deep'
+    p
+      'after'
+  item
+    p
+      'tight !!! note tight text'
+  item
+    'next'
+note info
+  title
+    'Note'
+p
+  'not indented'
+disclosure
+  title
+    'Note'
+  p
+    'Closed'
+disclosure open
+  title
+    'Open'
+  p
+    'Open text'
+  disclosure
+    title
+      'Inner'
+    p
+      'Inner text'
+disclosure
+  title
+    'Only a title'
+  p
+    'text'

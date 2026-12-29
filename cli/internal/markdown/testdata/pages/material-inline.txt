@@ -1,0 +1,183 @@
+p
+  mark
+    'marked'
+  ins
+    'inserted'
+  del
+    'deleted'
+  'H'
+  sub
+    '2'
+  'O a'
+  sup
+    '2'
+  'x^a b^ CO~2 x~'
+  del
+    'a b'
+  mark
+    'a'
+    em
+      'b'
+    'c'
+p
+  ins
+    strong
+      'both'
+  del
+    em
+      'em'
+  strong
+    em
+      'strong em'
+  strong
+    'a*b*c'
+  strong
+    em
+      'mix'
+  strong
+    em
+      'mix'
+  strong
+    'init'
+  'a_b_c'
+p
+  keys
+    kbd
+      'Ctrl'
+    kbd
+      'Alt'
+    kbd
+      'Del'
+  keys
+    kbd
+      'Custom Key'
+  keys
+    kbd
+      'Cmd'
+    kbd
+      'Shift'
+    kbd
+      'P'
+  '++unknown-key++ a++ and b++'
+p
+  '© ™ ® ± → ← ↔ ≠ ½ ¾ 1/20 ℅ 1'
+  sup
+    'st'
+  '2'
+  sup
+    'nd'
+  '3'
+  sup
+    'rd'
+  '4'
+  sup
+    'th'
+  '11'
+  sup
+    'th'
+  '21'
+  sup
+    'st'
+  '11st ⅔.'
+p
+  '😄 ❤'
+  icon
+  icon .lg .middle
+  ':notanemoji: 12:30:45'
+p
+  a href="https://example.org/a_b_c?d=e"
+    'https://example.org/a_b_c?d=e'
+  '. ('
+  a href="https://example.org"
+    'https://example.org'
+  ')'
+  a href="http://www.example.org/x"
+    'www.example.org/x'
+  ','
+  a href="mailto:me@example.org"
+    'me@example.org'
+  a href="ftp://x.org"
+    'ftp://x.org'
+  a href="https://example.org"
+    'https://example.org'
+  a href="https://example.org"
+    'https://example.org'
+  code
+    'https://example.org'
+p
+  code
+    'print("x")'
+  code
+    '#!js'
+  code
+    'plain'
+  code
+    'x'
+p
+  math \(a^2 + b_2\)
+  'and'
+  math \(x\)
+  'costs $5 and $6 today, $5'
+math \[ E = mc^2 \]
+math \[\begin{align} a &= b \\ c &= d \end{align}\]
+math \[ x^2 \]
+p
+  ins
+    'added'
+  del
+    'removed'
+  del
+    'old'
+  ins
+    'new'
+  mark
+    'marked'
+  comment
+    'a comment'
+  mark
+    'more'
+    em
+      'em'
+mark
+  p
+    'A block'
+  list
+    item
+      'list'
+p
+  'The'
+  abbr title="Hyper Text Markup Language"
+    'HTML'
+  'spec by the'
+  abbr title="World Wide Web Consortium"
+    'W3C'
+  ', not XHTML.'
+  strong
+    abbr title="Hyper Text Markup Language"
+      'HTML'
+  code
+    'HTML'
+  a href="x.md"
+    abbr title="Hyper Text Markup Language"
+      'HTML'
+list
+  item todo
+    'todo'
+  item done
+    'done'
+    list
+      item done
+        'inner'
+        em
+          'em'
+  item
+    'plain'
+  item
+    p
+      '[ ]no space'
+  item done
+    p
+      'loose'
+  item todo
+    p
+      'loose two'

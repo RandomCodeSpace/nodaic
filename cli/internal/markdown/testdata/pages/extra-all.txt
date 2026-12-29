@@ -1,0 +1,36 @@
+h1 id="extra"
+  'Extra'
+list ordered start=3
+  item
+    'three'
+  item
+    'four'
+list
+  item
+    'a'
+list ordered
+  item
+    'b'
+p
+  'line'
+  br
+  'break'
+note info
+  title
+    'Note'
+  p
+    'Text'
+dl
+  dt
+    'Term'
+  dd
+    'Definition'
+p
+  abbr title="Hyper Text"
+    'HTML'
+  'is an abbreviation'
+  reference 1
+  '.'
+footnote 1
+  p
+    'A note.'

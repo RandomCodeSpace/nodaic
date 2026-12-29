@@ -1,0 +1,36 @@
+p
+  'Second'
+  reference 2
+  'first'
+  reference 1
+  'again'
+  reference 2
+  '.'
+p
+  'Missing[^nope].'
+list
+  item
+    'in a list'
+    reference 3
+footnote 1
+  p
+    'Text of a'
+footnote 2
+  p
+    'Paragraph one'
+  p
+    'Paragraph two'
+  code
+    | code
+  list
+    item
+      'list'
+footnote 3
+  p
+    'With'
+    em
+      'em'
+    'and continued'
+footnote 4
+  p
+    'Next'
