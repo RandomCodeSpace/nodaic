@@ -1,0 +1,49 @@
+{
+  "name": "@nodaic/chat",
+  "version": "0.0.0",
+  "private": true,
+  "description": "React components for a conversation with an assistant or an agent",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/RandomCodeSpace/nodaic.git",
+    "directory": "packages/chat"
+  },
+  "files": [
+    "dist"
+  ],
+  "type": "module",
+  "sideEffects": [
+    "*.css"
+  ],
+  "exports": {
+    ".": "./src/index.ts",
+    "./styles.css": "./src/styles/index.css"
+  },
+  "publishConfig": {
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "./styles.css": "./dist/styles.css"
+    }
+  },
+  "scripts": {
+    "build": "rm -rf dist && tsc -p tsconfig.build.json && node scripts/build-css.ts"
+  },
+  "devDependencies": {
+    "@nodaic/ui": "workspace:*",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "lightningcss": "1.33.0",
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "vitest-browser-react": "2.3.0"
+  },
+  "peerDependencies": {
+    "@nodaic/ui": "workspace:^",
+    "react": "^18.3.0 || ^19.0.0",
+    "react-dom": "^18.3.0 || ^19.0.0"
+  }
+}

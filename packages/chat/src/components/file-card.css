@@ -1,0 +1,103 @@
+@layer nodaic.parts {
+  .nd-file {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    box-sizing: border-box;
+    inline-size: 16rem;
+    max-inline-size: 100%;
+    min-block-size: 3.25rem;
+    padding: 0.4375rem;
+    border: 1px solid transparent;
+    border-radius: var(--nd-radius-l);
+    background: var(--nd-raised);
+    box-shadow: var(--nd-edge-raised);
+    color: var(--nd-ink);
+    text-align: start;
+
+    &[data-tone='danger'] {
+      box-shadow: inset 0 0 0 1.5px var(--nd-tone);
+    }
+
+    @media (forced-colors: active) {
+      border-color: CanvasText;
+    }
+  }
+
+  /* The kind of the file in letters, as a label on a folder. */
+  .nd-file-kind {
+    display: grid;
+    flex: none;
+    place-items: center;
+    inline-size: 2.375rem;
+    block-size: 2.375rem;
+    padding-block-start: var(--nd-nudge);
+    border-radius: var(--nd-radius-s);
+    background: var(--nd-neutral-tag);
+    color: var(--nd-on-neutral-tag);
+    font-family: var(--nd-font-mono);
+    font-size: 0.6875rem;
+    font-weight: var(--nd-weight-tag);
+    line-height: 1;
+    overflow: hidden;
+
+    & > img {
+      inline-size: 100%;
+      block-size: 100%;
+      margin-block-start: calc(var(--nd-nudge) * -1);
+      object-fit: cover;
+    }
+  }
+
+  .nd-file-text {
+    display: grid;
+    flex: 1;
+    gap: 0.125rem;
+    min-inline-size: 0;
+    padding-block-start: var(--nd-nudge);
+    line-height: 1.3;
+
+    & > .nd-progress {
+      block-size: 0.25rem;
+      margin-block: 0.1875rem 0.125rem;
+    }
+  }
+
+  .nd-file-name {
+    color: inherit;
+    font-size: var(--nd-text-s);
+    font-weight: var(--nd-weight-medium);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+
+    &:is(a) {
+      text-decoration-color: var(--nd-line-strong);
+      text-underline-offset: 0.15em;
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--nd-focus);
+      outline-offset: 1px;
+    }
+  }
+
+  .nd-file-detail {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.5rem;
+  }
+
+  .nd-file-detail,
+  .nd-file-error {
+    color: var(--nd-dim);
+    font-size: var(--nd-text-xs);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .nd-file-error {
+    color: var(--nd-danger-text);
+    font-weight: var(--nd-weight-medium);
+    overflow-wrap: anywhere;
+  }
+}

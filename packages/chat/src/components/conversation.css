@@ -1,0 +1,77 @@
+@layer nodaic.parts {
+  .nd-conversation {
+    position: relative;
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-inline-size: 0;
+    min-block-size: 0;
+  }
+
+  .nd-conversation-view {
+    flex: 1;
+    min-block-size: 0;
+    overflow: hidden auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+
+    &:focus-visible {
+      outline: 2px solid var(--nd-focus);
+      outline-offset: -2px;
+    }
+  }
+
+  .nd-conversation-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    box-sizing: border-box;
+    max-inline-size: 47rem;
+    min-block-size: 100%;
+    margin-inline: auto;
+    padding: 0.75rem 0.5rem;
+
+    /*
+     * The browser does not draw a message that is not in the window. It keeps the height that the
+     * message had, or uses this height before it drew the message one time.
+     */
+    & > * {
+      content-visibility: auto;
+      contain-intrinsic-size: auto 6rem;
+    }
+  }
+
+  .nd-conversation-jump {
+    position: absolute;
+    inset-block-end: 0.75rem;
+    inset-inline: 0;
+    display: grid;
+    place-items: center;
+    inline-size: 2.75rem;
+    block-size: 2.75rem;
+    margin: 0 auto;
+    padding: 0;
+    border: 1px solid transparent;
+    border-radius: 50%;
+    background: var(--nd-float);
+    box-shadow: var(--nd-edge-float);
+    color: var(--nd-ink);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+
+    &:focus-visible {
+      outline: 2px solid var(--nd-focus);
+      outline-offset: 2px;
+    }
+
+    @media (hover: hover) {
+      &:hover {
+        background: var(--nd-highlight);
+      }
+    }
+
+    @media (forced-colors: active) {
+      border-color: ButtonBorder;
+    }
+  }
+}

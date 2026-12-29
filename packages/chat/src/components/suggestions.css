@@ -1,0 +1,76 @@
+@layer nodaic.parts {
+  /* It only listens. The box of the composer inside it is the box of the layout. */
+  .nd-suggestions {
+    display: contents;
+  }
+
+  .nd-suggestions-list {
+    position: fixed;
+    z-index: 10;
+    /* The script sets these two, and they are the same in each direction of text. */
+    top: 0;
+    left: 0;
+    display: grid;
+    box-sizing: border-box;
+    inline-size: max-content;
+    min-inline-size: 11rem;
+    max-inline-size: min(22rem, calc(100vw - 1rem));
+    max-block-size: min(16rem, 45vh);
+    padding: 0.25rem;
+    border: 1px solid transparent;
+    border-radius: var(--nd-radius-l);
+    background: var(--nd-float);
+    box-shadow: var(--nd-edge-float);
+    color: var(--nd-ink);
+    font-family: var(--nd-font);
+    font-size: var(--nd-text-m);
+    overflow: hidden auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+
+    @media (forced-colors: active) {
+      border-color: CanvasText;
+    }
+  }
+
+  .nd-suggestion {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    min-block-size: var(--nd-row);
+    padding: var(--nd-nudge) 0.5rem 0;
+    border: 1px solid transparent;
+    border-radius: var(--nd-radius-s);
+    cursor: pointer;
+    outline: 0;
+
+    &[aria-selected='true'] {
+      background: var(--nd-selected);
+      color: var(--nd-on-selected);
+
+      & > .nd-suggestion-detail {
+        color: var(--nd-on-selected-dim);
+      }
+    }
+
+    @media (forced-colors: active) {
+      &[aria-selected='true'] {
+        border-color: Highlight;
+      }
+    }
+  }
+
+  .nd-suggestion-label {
+    min-inline-size: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .nd-suggestion-detail {
+    flex: none;
+    color: var(--nd-dim);
+    font-size: var(--nd-text-xs);
+  }
+}

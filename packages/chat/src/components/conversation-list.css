@@ -1,0 +1,183 @@
+@layer nodaic.parts {
+  .nd-chats {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.75rem;
+    min-inline-size: 0;
+
+    & ul {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+  }
+
+  .nd-chats-row {
+    position: relative;
+    display: flex;
+    align-items: center;
+    border-radius: var(--nd-radius-m);
+    color: var(--nd-ink);
+
+    @media (hover: hover) {
+      &:hover {
+        background: var(--nd-fill);
+      }
+    }
+
+    &[data-current] {
+      background: var(--nd-selected);
+      color: var(--nd-on-selected);
+      font-weight: var(--nd-weight-strong);
+    }
+
+    @media (forced-colors: active) {
+      &[data-current] {
+        outline: 1px solid Highlight;
+        outline-offset: -1px;
+      }
+    }
+  }
+
+  .nd-chats-item {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 0.5625rem;
+    min-inline-size: 0;
+    min-block-size: var(--nd-row);
+    margin: 0;
+    padding-inline: 0.5rem;
+    border: 1px solid transparent;
+    border-radius: inherit;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: start;
+    text-decoration: none;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+
+    &:focus-visible {
+      outline: 2px solid var(--nd-focus);
+      outline-offset: -2px;
+    }
+  }
+
+  .nd-chats-title {
+    flex: 1;
+    min-inline-size: 0;
+    padding-block-start: var(--nd-nudge);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .nd-chats-more {
+    display: grid;
+    flex: none;
+    place-items: center;
+    inline-size: var(--nd-row);
+    block-size: var(--nd-row);
+    margin: 0;
+    padding: 0;
+    border: 1px solid transparent;
+    border-radius: inherit;
+    background: none;
+    color: inherit;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+
+    /* Three points need more weight than a line. */
+    & > .nd-icon {
+      stroke-width: 2.25;
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--nd-focus);
+      outline-offset: -2px;
+    }
+
+    /* With a pointer, the button shows when the row or the menu needs it. A finger sees it always. */
+    @media (hover: hover) {
+      &:not(:focus-visible, [aria-expanded='true']) {
+        opacity: 0;
+      }
+
+      .nd-chats-row:hover > & {
+        opacity: 1;
+      }
+    }
+  }
+
+  .nd-chats-empty {
+    margin: 0;
+    padding: 0.5rem;
+    color: var(--nd-dim);
+    font-size: var(--nd-text-s);
+  }
+
+  .nd-chats-menu {
+    position: absolute;
+    z-index: 10;
+    inset-block-start: calc(100% + 0.25rem);
+    inset-inline-end: 0;
+    display: grid;
+    box-sizing: border-box;
+    min-inline-size: 9rem;
+    max-inline-size: 100%;
+    padding: 0.25rem;
+    border: 1px solid transparent;
+    border-radius: var(--nd-radius-l);
+    background: var(--nd-float);
+    box-shadow: var(--nd-edge-float);
+    color: var(--nd-ink);
+    font-weight: var(--nd-weight);
+
+    &[data-side='top'] {
+      inset-block: auto calc(100% + 0.25rem);
+    }
+
+    @media (forced-colors: active) {
+      border-color: CanvasText;
+    }
+  }
+
+  .nd-chats-action {
+    display: flex;
+    align-items: center;
+    min-block-size: var(--nd-row);
+    margin: 0;
+    padding: var(--nd-nudge) 0.625rem 0;
+    border: 1px solid transparent;
+    border-radius: var(--nd-radius-s);
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: start;
+    cursor: pointer;
+    outline: 0;
+    -webkit-tap-highlight-color: transparent;
+
+    &[data-tone='danger'] {
+      color: var(--nd-tone-text);
+    }
+
+    /* The focus moves with the arrow keys, so it is also the mark of the item. */
+    &:focus {
+      background: var(--nd-highlight);
+    }
+
+    @media (hover: hover) {
+      &:hover {
+        background: var(--nd-highlight);
+      }
+    }
+
+    @media (forced-colors: active) {
+      &:focus {
+        border-color: Highlight;
+      }
+    }
+  }
+}

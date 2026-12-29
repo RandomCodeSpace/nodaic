@@ -1,0 +1,15 @@
+/* The order of the layers, as in `@nodaic/ui`. Then the order of the two files has no effect. */
+@layer nodaic.base, nodaic.look, nodaic.text, nodaic.parts;
+
+@import '../components/composer.css';
+@import '../components/conversation-list.css';
+@import '../components/conversation.css';
+@import '../components/file-card.css';
+@import '../components/message-actions.css';
+@import '../components/message.css';
+@import '../components/path.css';
+@import '../components/prompts.css';
+@import '../components/sources.css';
+@import '../components/suggestions.css';
+@import '../components/thoughts.css';
+@import '../components/welcome.css';

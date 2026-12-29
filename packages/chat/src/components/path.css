@@ -1,0 +1,65 @@
+/*
+ * A short path with one stop. Each look gives the form: a thin line with a node in Paper, a metro
+ * line with a station in Transit. `data-moving` sends the stop along the line.
+ */
+@layer nodaic.parts {
+  .nd-chat-path {
+    position: relative;
+    display: inline-block;
+    flex: none;
+    inline-size: 2.5rem;
+    block-size: var(--nd-stop);
+    contain: layout;
+
+    /* The line and the stop are borders, so that they stay visible with forced colors. */
+    &::before {
+      content: '';
+      position: absolute;
+      inset-block-start: calc(50% - var(--nd-path) / 2);
+      inset-inline: 0;
+      border-block-start: var(--nd-path) solid var(--nd-path-color);
+      border-radius: 99rem;
+    }
+
+    &::after {
+      content: '';
+      position: absolute;
+      inset-block-start: 0;
+      inset-inline-start: calc(100% - var(--nd-stop));
+      box-sizing: border-box;
+      inline-size: var(--nd-stop);
+      block-size: var(--nd-stop);
+      border: var(--nd-stop-ring) solid var(--nd-stop-color);
+      border-radius: 50%;
+      background: var(--nd-canvas);
+    }
+
+    &[data-moving]::after {
+      border-color: var(--nd-stop-current);
+      background: var(--nd-stop-fill);
+      animation: nd-chat-travel 1.6s var(--nd-ease) infinite alternate;
+    }
+
+    &[data-tone='danger']::after {
+      border-color: var(--nd-tone);
+      background: var(--nd-tone);
+    }
+  }
+
+  @keyframes nd-chat-travel {
+    from {
+      inset-inline-start: 0;
+    }
+
+    to {
+      inset-inline-start: calc(100% - var(--nd-stop));
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .nd-chat-path[data-moving]::after {
+      inset-inline-start: calc(50% - var(--nd-stop) / 2);
+      animation: none;
+    }
+  }
+}

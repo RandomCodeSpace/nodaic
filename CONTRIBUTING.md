@@ -17,6 +17,7 @@ pnpm test:e2e   # the built pages, with the strict content policy and axe
 | `packages/ui` | Tokens, looks and components |
 | `packages/docs` | The tool that makes the documentation from Markdown |
 | `site` | The documentation |
+| `packages/chat` | Components for a conversation with an assistant |
 | `examples/pipeline` | An application that uses all of it. The browser tests run on it |
 
 ## Rules for a component

@@ -1,0 +1,24 @@
+@layer nodaic.parts {
+  .nd-message-tools {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.125rem;
+    /* The icon of the first button is in one line with the text above it. */
+    margin-inline-start: -0.5rem;
+    color: var(--nd-dim);
+
+    & > .nd-button {
+      color: inherit;
+    }
+
+    /* A full icon shows the selected opinion, so the color is not the only sign. */
+    & > .nd-button[aria-pressed='true'] {
+      color: var(--nd-ink);
+
+      & > .nd-icon {
+        fill: currentColor;
+      }
+    }
+  }
+}

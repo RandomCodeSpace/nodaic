@@ -1,0 +1,172 @@
+@layer nodaic.parts {
+  .nd-thoughts {
+    --nd-thought-row: 1.75rem;
+    display: grid;
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: var(--nd-text-s);
+
+    @media (pointer: coarse) {
+      --nd-thought-row: 2.75rem;
+    }
+  }
+
+  .nd-thought {
+    position: relative;
+    min-inline-size: 0;
+    padding-inline-start: calc(var(--nd-stop) + 0.625rem);
+
+    /*
+     * The path from this stop to the next one. It is a border, so that it stays visible with forced
+     * colors. The path after a step that is not done is a broken line, as a line that is not open.
+     */
+    &::before {
+      content: '';
+      position: absolute;
+      inset-block: calc(var(--nd-thought-row) / 2) calc(var(--nd-thought-row) / -2);
+      inset-inline-start: calc((var(--nd-stop) - var(--nd-path)) / 2);
+      border-inline-start: var(--nd-path) dashed var(--nd-path-color);
+    }
+
+    &[data-state='done']::before {
+      border-inline-start-style: solid;
+    }
+
+    &:last-child::before {
+      content: none;
+    }
+  }
+
+  .nd-thought-stop {
+    position: absolute;
+    z-index: 1;
+    inset-block-start: calc((var(--nd-thought-row) - var(--nd-stop)) / 2);
+    inset-inline-start: 0;
+    box-sizing: border-box;
+    inline-size: var(--nd-stop);
+    block-size: var(--nd-stop);
+    border: var(--nd-stop-ring) solid var(--nd-stop-color);
+    border-radius: 50%;
+    background: var(--nd-canvas);
+
+    [data-state='running'] > & {
+      border-color: var(--nd-stop-current);
+      background: var(--nd-stop-fill);
+      animation: nd-thought-beat 1.6s var(--nd-ease) infinite alternate;
+    }
+
+    [data-state='failed'] > & {
+      border-color: var(--nd-danger);
+      background: var(--nd-danger);
+    }
+
+    @media (forced-colors: active) {
+      [data-state='running'] > &,
+      [data-state='failed'] > & {
+        border-color: Highlight;
+        background: Highlight;
+      }
+    }
+  }
+
+  .nd-thought-line {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-block-size: var(--nd-thought-row);
+    padding-block-start: var(--nd-nudge);
+    border-radius: var(--nd-radius-s);
+    line-height: 1.3;
+
+    [data-state='waiting'] > & {
+      color: var(--nd-dim);
+    }
+
+    [data-state='running'] > &,
+    [data-state='running'] > details > & {
+      font-weight: var(--nd-weight-medium);
+    }
+
+    & > .nd-icon {
+      margin-block-start: calc(var(--nd-nudge) * -1);
+      color: var(--nd-dim);
+      transition: rotate var(--nd-fast) var(--nd-ease);
+    }
+  }
+
+  summary.nd-thought-line {
+    cursor: pointer;
+    list-style: none;
+    -webkit-tap-highlight-color: transparent;
+
+    &::-webkit-details-marker {
+      display: none;
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--nd-focus);
+      outline-offset: 1px;
+    }
+
+    /* The arrow points down and up, so it is correct in each direction of text. */
+    [open] > & > .nd-icon {
+      rotate: 180deg;
+    }
+  }
+
+  .nd-thought-title {
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .nd-thought-state {
+    flex: none;
+    color: var(--nd-dim);
+    font-size: var(--nd-text-xs);
+    font-weight: var(--nd-weight);
+
+    [data-state='failed'] & {
+      color: var(--nd-danger-text);
+      font-weight: var(--nd-weight-medium);
+    }
+  }
+
+  .nd-thought-time {
+    flex: none;
+    margin-inline-start: auto;
+    color: var(--nd-dim);
+    font-size: var(--nd-text-xs);
+    font-variant-numeric: tabular-nums;
+    font-weight: var(--nd-weight);
+  }
+
+  .nd-thought-detail {
+    padding-block: 0.125rem 0.625rem;
+    color: var(--nd-dim);
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+
+    & > :first-child {
+      margin-block-start: 0;
+    }
+
+    & > :last-child {
+      margin-block-end: 0;
+    }
+  }
+
+  @keyframes nd-thought-beat {
+    to {
+      scale: 1.25;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    [data-state] > .nd-thought-stop {
+      animation: none;
+    }
+  }
+}
