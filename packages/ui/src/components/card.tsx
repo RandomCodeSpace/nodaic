@@ -1,0 +1,28 @@
+import { type ForwardedRef } from 'react';
+import type { ComponentProps, ReactElement, ReactNode } from 'react';
+import { cx } from './cx.ts';
+import { withRef } from './with-ref.ts';
+
+export interface CardProps extends Omit<ComponentProps<'div'>, 'title'> {
+  title?: ReactNode;
+  /** Things at the end of the title line, for example a `Tag`. */
+  aside?: ReactNode;
+}
+
+/** A surface for one thing and what belongs to it. */
+export const Card = withRef(function Card(
+  { title, aside, className, children, ...rest }: CardProps,
+  ref: ForwardedRef<HTMLDivElement>,
+): ReactElement {
+  return (
+    <div {...rest} ref={ref} className={cx('nd-card', className)}>
+      {title ? (
+        <div className="nd-card-head">
+          <h2 className="nd-card-heading">{title}</h2>
+          {aside}
+        </div>
+      ) : null}
+      {children}
+    </div>
+  );
+});

@@ -1,0 +1,174 @@
+/* A dialog, a confirm dialog and a drawer. */
+@layer nodaic.parts {
+  .nd-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 10;
+    background: var(--nd-scrim);
+    transition: opacity var(--nd-fast) var(--nd-ease);
+
+    &[data-starting-style],
+    &[data-ending-style] {
+      opacity: 0;
+    }
+  }
+
+  .nd-modal {
+    /* Smaller where large text leaves little room. */
+    --nd-modal-space: min(1.25rem, 5vw);
+    position: fixed;
+    z-index: 10;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    padding: var(--nd-modal-space);
+    border: 1px solid transparent;
+    background: var(--nd-float);
+    box-shadow: var(--nd-edge-float);
+    color: var(--nd-ink);
+    outline: 0;
+    overflow: hidden auto;
+    overscroll-behavior: contain;
+    overflow-wrap: anywhere;
+    transition:
+      opacity var(--nd-fast) var(--nd-ease),
+      transform var(--nd-fast) var(--nd-ease);
+
+    &:focus-visible {
+      outline: 2px solid var(--nd-focus);
+      outline-offset: -3px;
+    }
+
+    @media (forced-colors: active) {
+      border-color: CanvasText;
+    }
+  }
+
+  .nd-dialog {
+    inset: 0;
+    inline-size: min(30rem, 100vw - min(2rem, 5vw));
+    block-size: fit-content;
+    max-block-size: calc(100dvh - 2rem);
+    margin: auto;
+    border-radius: var(--nd-radius-xl);
+
+    &[data-size='small'] {
+      inline-size: min(23rem, 100vw - min(2rem, 5vw));
+    }
+
+    &[data-size='large'] {
+      inline-size: min(48rem, 100vw - min(2rem, 5vw));
+    }
+
+    &[data-starting-style],
+    &[data-ending-style] {
+      opacity: 0;
+      transform: scale(0.98);
+    }
+  }
+
+  .nd-drawer {
+    inset-block: 0;
+    inset-inline: auto 0;
+    inline-size: min(26rem, 100vw - 3rem);
+
+    &[data-starting-style],
+    &[data-ending-style] {
+      opacity: 0;
+      transform: translateX(2rem);
+
+      &:is([dir='rtl'], [dir='rtl'] *) {
+        transform: translateX(-2rem);
+      }
+    }
+
+    & > .nd-modal-actions {
+      margin-block-start: auto;
+    }
+  }
+
+  .nd-modal-title {
+    margin: 0;
+    /* The room for the button at the corner. */
+    padding-block-start: var(--nd-nudge);
+    padding-inline-end: calc(var(--nd-control) - 0.25rem);
+    font-size: var(--nd-text-xl);
+    font-weight: var(--nd-weight-title);
+    line-height: 1.3;
+  }
+
+  .nd-modal-description {
+    margin: -0.25rem 0 0;
+    color: var(--nd-dim);
+  }
+
+  .nd-modal-body {
+    flex: 0 1 auto;
+    min-block-size: 4rem;
+    /* Room for the focus outline of a control at the edge. */
+    margin: -0.25rem calc(var(--nd-modal-space) * -1);
+    padding: 0.25rem var(--nd-modal-space);
+    overflow: hidden auto;
+    overscroll-behavior: contain;
+
+    &:focus-visible {
+      outline: 2px solid var(--nd-focus);
+      outline-offset: -2px;
+    }
+
+    & > div > * {
+      margin-block: 0;
+    }
+
+    & > div > * + * {
+      margin-block-start: 0.75rem;
+    }
+  }
+
+  .nd-modal-answer {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  .nd-modal-error {
+    margin: 0;
+    color: var(--nd-danger-text);
+    font-weight: var(--nd-weight-medium);
+  }
+
+  .nd-modal-actions {
+    display: flex;
+    flex: none;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 0.5rem;
+    padding-block-start: 0.25rem;
+  }
+
+  .nd-modal-close {
+    position: absolute;
+    /* Level with the first line of the title. */
+    inset-block-start: calc(var(--nd-modal-space) - var(--nd-control) / 2 + var(--nd-text-xl) * 0.65);
+    inset-inline-end: calc(var(--nd-modal-space) - 0.5rem);
+  }
+
+  @media (width < 40rem) {
+    .nd-drawer {
+      inset-block: auto 0;
+      inset-inline: 0;
+      inline-size: auto;
+      max-block-size: 85dvh;
+      border-radius: var(--nd-radius-xl) var(--nd-radius-xl) 0 0;
+
+      &[data-starting-style],
+      &[data-ending-style] {
+        transform: translateY(2rem);
+
+        &:is([dir='rtl'], [dir='rtl'] *) {
+          transform: translateY(2rem);
+        }
+      }
+    }
+  }
+}

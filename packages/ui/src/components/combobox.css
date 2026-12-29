@@ -1,0 +1,67 @@
+@layer nodaic.parts {
+  .nd-combobox {
+    position: relative;
+    display: block;
+    min-inline-size: 0;
+
+    & > .nd-input {
+      padding-inline-end: 2.25rem;
+    }
+
+    & > .nd-icon {
+      position: absolute;
+      inset-block: 0;
+      inset-inline-end: 0.625rem;
+      margin-block: auto;
+      color: var(--nd-dim);
+      pointer-events: none;
+    }
+  }
+
+  .nd-combobox-popup {
+    inline-size: var(--anchor-width);
+    min-inline-size: min(12rem, var(--available-width));
+    max-inline-size: var(--available-width);
+  }
+
+  .nd-combobox-list {
+    max-block-size: min(18rem, var(--available-height));
+    padding: 0.25rem;
+    overflow: hidden auto;
+    overscroll-behavior: contain;
+    scroll-padding-block: 0.25rem;
+
+    &:empty {
+      display: none;
+    }
+  }
+
+  .nd-option-text {
+    display: grid;
+    min-inline-size: 0;
+    /* Two lines need more air than the one line of a row. */
+    &:has(> .nd-option-detail) {
+      padding-block: 0.125rem;
+      line-height: 1.35;
+    }
+  }
+
+  .nd-option-detail {
+    color: var(--nd-dim);
+    font-size: var(--nd-text-xs);
+  }
+
+  .nd-combobox-status,
+  .nd-combobox-empty {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    color: var(--nd-dim);
+
+    /* The parts stay in the page, so that a screen reader hears a new text. */
+    &:not(:empty) {
+      min-block-size: var(--nd-row);
+      padding: calc(0.25rem + var(--nd-nudge) / 2) 0.8125rem 0.25rem;
+    }
+  }
+}

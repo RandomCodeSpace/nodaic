@@ -35,8 +35,11 @@ works. Do not use `:dir()`, because build tools replace it with languages. Use l
 it uses.
 
 **Use the element of the browser if it does the full job.** A checkbox, a radio button, a switch, a
-select, a progress bar and a drawer are native elements here. For menus, dialogs, popovers, tooltips,
-tabs and comboboxes, use [Base UI](https://base-ui.com).
+select, a progress bar, a disclosure and the navigation drawer of `Shell` are native elements here. For
+menus, dialogs, drawers, popovers, tooltips, tabs and comboboxes, use [Base UI](https://base-ui.com).
+
+**Popups.** A popup goes into the container from `usePortalContainer()`, so that it keeps the look of the
+`Theme` around it. It has the class `nd-popup`, and a row in a list has the class `nd-option`.
 
 **Server HTML has no `style` attribute, no `<style>` element and no inline script.** A strict content
 policy blocks them. Put a value that changes in an SVG attribute, or set it with a `ref` after the page

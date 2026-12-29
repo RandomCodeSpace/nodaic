@@ -47,7 +47,8 @@ More packages have larger parts. Load `styles.css` of each one that you use, aft
 ## What you get
 
 - **Small.** You load only the components that you import. A tag is 0.1 kB of JavaScript, a tree is 3 kB,
-  and the basic form controls together are 2 kB (brotli).
+  and the basic form controls together are 2 kB (brotli). A menu or a combobox is about 55 kB, because
+  [Base UI](https://base-ui.com) does the focus, the keys and the position.
 - **Works with a strict content policy.** No inline styles, no inline scripts and no style elements, also
   in HTML from a server. `style-src 'self'` is sufficient.
 - **Native where possible.** Form controls are elements of the browser, so forms, phones and screen readers

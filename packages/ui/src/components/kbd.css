@@ -1,0 +1,17 @@
+@layer nodaic.parts {
+  .nd-kbd {
+    display: inline-block;
+    min-inline-size: 1.5em;
+    padding: calc(0.0625rem + var(--nd-nudge) / 2) 0.375em 0.0625rem;
+    border: 1px solid var(--nd-line-strong);
+    border-block-end-width: 2px;
+    border-radius: var(--nd-radius-xs);
+    background: var(--nd-raised);
+    color: var(--nd-ink);
+    font-family: var(--nd-font-mono);
+    font-size: var(--nd-text-xs);
+    line-height: 1.4;
+    text-align: center;
+    white-space: nowrap;
+  }
+}

@@ -1,0 +1,62 @@
+@layer nodaic.parts {
+  .nd-disclosure {
+    border-block-end: 1px solid var(--nd-line);
+
+    & > summary {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      min-block-size: var(--nd-row);
+      padding: calc(0.25rem + var(--nd-nudge) / 2) 0.375rem 0.25rem;
+      border-radius: var(--nd-radius-m);
+      font-weight: var(--nd-weight-strong);
+      list-style: none;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+
+      &::-webkit-details-marker {
+        display: none;
+      }
+
+      &:focus-visible {
+        outline: 2px solid var(--nd-focus);
+        outline-offset: -2px;
+      }
+
+      @media (hover: hover) {
+        &:hover {
+          background: var(--nd-fill);
+        }
+      }
+
+      & > .nd-icon {
+        margin-block-start: calc(var(--nd-nudge) * -1);
+        color: var(--nd-dim);
+        transition: transform var(--nd-fast) var(--nd-ease);
+      }
+
+      & > .nd-icon:is([dir='rtl'] *) {
+        transform: scaleX(-1);
+      }
+    }
+
+    &[open] > summary > .nd-icon {
+      transform: rotate(90deg);
+    }
+  }
+
+  .nd-disclosure-body {
+    min-inline-size: 0;
+    padding-block: 0.125rem 0.75rem;
+    padding-inline: 1.875rem 0.375rem;
+    overflow-wrap: anywhere;
+
+    & > :first-child {
+      margin-block-start: 0;
+    }
+
+    & > :last-child {
+      margin-block-end: 0;
+    }
+  }
+}

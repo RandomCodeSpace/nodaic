@@ -79,6 +79,47 @@ test('the start and the end change places from right to left', async ({ page }) 
   expect((box?.x ?? 0) + (box?.width ?? 0)).toBe(390);
 });
 
+test('each popup opens without a fault of the content policy', async ({ page }) => {
+  // The test fails on each violation and on each error in the console.
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Run actions' }).click();
+  await expect(page.getByRole('menu')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('menu')).toBeHidden();
+
+  await page.getByRole('button', { name: 'Fit' }).hover();
+  await expect(page.getByRole('tooltip')).toHaveText('Show the complete graph');
+
+  await page.getByRole('combobox', { name: 'Branch' }).click();
+  await page.getByRole('option', { name: /next/ }).click();
+  await expect(page.getByRole('combobox', { name: 'Branch' })).toHaveValue('next');
+
+  await page.getByRole('button', { name: 'Publish 2.4.0' }).click();
+  await expect(page.getByRole('dialog', { name: 'Publish 2.4.0' })).toBeVisible();
+  await page.getByRole('button', { name: 'Publish', exact: true }).click();
+  await expect(page.getByRole('dialog', { name: 'Publish 2.4.0' })).toBeHidden();
+  await expect(page.getByRole('region', { name: 'Notifications' })).toContainText('is published');
+});
+
+for (const { look, scheme } of looks) {
+  test(`${look} ${scheme} has no accessibility fault in an open dialog`, async ({ page }) => {
+    await page.goto(`/?look=${look}&scheme=${scheme}`);
+    await page.getByRole('button', { name: 'Publish 2.4.0' }).click();
+    await expect(page.getByRole('dialog')).toBeVisible();
+    // WebKit rejects the promise of a transition that it replaces.
+    await page.evaluate(() =>
+      Promise.allSettled(
+        document
+          .getAnimations()
+          .filter((animation) => animation.effect?.getTiming().iterations !== Infinity)
+          .map((animation) => animation.finished),
+      ),
+    );
+    const { violations } = await new AxeBuilder({ page }).analyze();
+    expect(violations.map(({ id }) => id)).toEqual([]);
+  });
+}
+
 test('the page works before its script starts', async ({ browser }) => {
   const context = await browser.newContext({ javaScriptEnabled: false });
   const page = await context.newPage();

@@ -1,0 +1,36 @@
+'use client';
+
+import { Menu as BaseMenu } from '@base-ui/react/menu';
+import type { ComponentProps, ForwardedRef } from 'react';
+import { cx } from './cx.ts';
+import { usePortalContainer } from './theme.tsx';
+import { withRef } from './with-ref.ts';
+
+interface MenuPopupProps extends ComponentProps<'div'> {
+  direction: 'ltr' | 'rtl' | undefined;
+  align?: 'start' | 'end';
+  alignOffset?: number;
+  sideOffset?: number;
+}
+
+/** The list of a menu, of a context menu and of a submenu. */
+export const MenuPopup = withRef(function MenuPopup(
+  { direction, align, alignOffset, sideOffset, className, ...rest }: MenuPopupProps,
+  ref: ForwardedRef<HTMLDivElement>,
+) {
+  return (
+    <BaseMenu.Portal container={usePortalContainer()}>
+      <BaseMenu.Positioner
+        className="nd-positioner"
+        positionMethod="fixed"
+        dir={direction}
+        collisionPadding={8}
+        {...(align === undefined ? {} : { align })}
+        {...(alignOffset === undefined ? {} : { alignOffset })}
+        {...(sideOffset === undefined ? {} : { sideOffset })}
+      >
+        <BaseMenu.Popup {...rest} ref={ref} className={cx('nd-popup nd-menu', className)} />
+      </BaseMenu.Positioner>
+    </BaseMenu.Portal>
+  );
+});

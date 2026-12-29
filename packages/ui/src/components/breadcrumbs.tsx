@@ -1,0 +1,44 @@
+'use client';
+
+import { type ForwardedRef } from 'react';
+import type { ComponentProps, ReactElement, ReactNode } from 'react';
+import { cx } from './cx.ts';
+import { ChevronRightIcon } from './icons.tsx';
+import { withRef } from './with-ref.ts';
+import { useWords } from './words.tsx';
+
+export interface Crumb {
+  href: string;
+  label: ReactNode;
+}
+
+export interface BreadcrumbsProps extends Omit<ComponentProps<'nav'>, 'children'> {
+  /** From the start of the site to this page. The last one is this page. */
+  items: readonly Crumb[];
+}
+
+export const Breadcrumbs = withRef(function Breadcrumbs(
+  { items, className, 'aria-label': label, ...rest }: BreadcrumbsProps,
+  ref: ForwardedRef<HTMLElement>,
+): ReactElement {
+  const words = useWords();
+  return (
+    <nav
+      {...rest}
+      ref={ref}
+      aria-label={label ?? words.breadcrumbs}
+      className={cx('nd-breadcrumbs', className)}
+    >
+      <ol>
+        {items.map((item, index) => (
+          <li key={item.href}>
+            {index > 0 ? <ChevronRightIcon /> : null}
+            <a href={item.href} aria-current={index === items.length - 1 ? 'page' : undefined}>
+              {item.label}
+            </a>
+          </li>
+        ))}
+      </ol>
+    </nav>
+  );
+});

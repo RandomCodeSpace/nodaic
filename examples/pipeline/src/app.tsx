@@ -3,9 +3,16 @@ import {
   Bar,
   Button,
   Checkbox,
+  Combobox,
+  Dialog,
+  DialogClose,
   Dot,
   Field,
   Group,
+  Menu,
+  MenuItem,
+  MenuRadioGroup,
+  MenuSeparator,
   Meter,
   NavItem,
   NavList,
@@ -21,6 +28,10 @@ import {
   Table,
   Tag,
   TextInput,
+  toast,
+  Toaster,
+  Tooltip,
+  TooltipProvider,
   type Column,
   type Tone,
 } from '@nodaic/ui';
@@ -109,7 +120,21 @@ const browsers = [
   { value: 'edge', label: 'Edge (not installed)', disabled: true },
 ] as const;
 
+const branches = [
+  { value: 'main', label: 'main', detail: 'Updated today' },
+  { value: 'next', label: 'next', detail: 'Release candidate' },
+];
+
 export function App(): ReactElement {
+  return (
+    <TooltipProvider>
+      <Toaster />
+      <Page />
+    </TooltipProvider>
+  );
+}
+
+function Page(): ReactElement {
   return (
     <Shell
       bar={
@@ -132,7 +157,7 @@ export function App(): ReactElement {
           <Spacer />
           <SearchInput label="Find a step or a run" placeholder="Find a step or a run" className="search" />
           <Button>Run again</Button>
-          <Button variant="primary">Publish 2.4.0</Button>
+          <Publish />
         </Bar>
       }
       rail={<Rail />}
@@ -149,6 +174,46 @@ export function App(): ReactElement {
         current="#1482"
       />
     </Shell>
+  );
+}
+
+function Publish(): ReactElement {
+  return (
+    <Dialog
+      size="small"
+      trigger={<Button variant="primary">Publish 2.4.0</Button>}
+      title="Publish 2.4.0"
+      description="All people who use the package get this version."
+      actions={
+        <>
+          <DialogClose>Not now</DialogClose>
+          <DialogClose
+            variant="primary"
+            onClick={() => toast({ title: 'Version 2.4.0 is published', tone: 'success' })}
+          >
+            Publish
+          </DialogClose>
+        </>
+      }
+    />
+  );
+}
+
+function RunMenu(): ReactElement {
+  return (
+    <Menu align="end" trigger={<Button size="small">Run actions</Button>}>
+      <MenuItem>Run again</MenuItem>
+      <MenuRadioGroup
+        label="Browsers"
+        defaultValue="all"
+        options={[
+          { value: 'all', label: 'All browsers' },
+          { value: 'one', label: 'Chromium only' },
+        ]}
+      />
+      <MenuSeparator />
+      <MenuItem danger>Stop the run</MenuItem>
+    </Menu>
   );
 }
 
@@ -177,7 +242,10 @@ function View(): ReactElement {
           ]}
         />
         <Spacer />
-        <Button size="small">Fit</Button>
+        <Tooltip text="Show the complete graph">
+          <Button size="small">Fit</Button>
+        </Tooltip>
+        <RunMenu />
       </div>
     </div>
   );
@@ -237,6 +305,9 @@ function Panel(): ReactElement {
         </Field>
         <Field label="Browser">
           <Select options={browsers} defaultValue="both" />
+        </Field>
+        <Field label="Branch">
+          <Combobox options={branches} defaultValue="main" />
         </Field>
         <div>
           <Switch defaultChecked>Retry one time after a failure</Switch>

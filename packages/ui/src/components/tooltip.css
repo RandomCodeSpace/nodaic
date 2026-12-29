@@ -1,0 +1,9 @@
+@layer nodaic.parts {
+  .nd-tooltip {
+    max-inline-size: min(16rem, var(--available-width));
+    padding: calc(0.3125rem + var(--nd-nudge) / 2) 0.5625rem 0.3125rem;
+    border-radius: var(--nd-radius-m);
+    font-size: var(--nd-text-s);
+    line-height: 1.35;
+  }
+}

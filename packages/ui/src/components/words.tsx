@@ -4,6 +4,8 @@ import { createWords } from './create-words.tsx';
 
 /** The texts that the components have of their own. */
 export const english = {
+  breadcrumbs: 'Breadcrumbs',
+  cancel: 'Cancel',
   close: 'Close',
   codeBlock: 'Code',
   commands: 'Commands',
@@ -30,7 +32,10 @@ export const english = {
   navigation: 'Navigation',
   next: 'Next',
   noCommands: 'No commands found.',
+  noMatch: 'No match.',
+  notDone: 'That did not work. Try again.',
   notice: 'Notice',
+  notifications: 'Notifications',
   openColorPicker: 'Open the color picker',
   openNavigation: 'Open navigation',
   page: (number: number): string => `Page ${String(number)}`,

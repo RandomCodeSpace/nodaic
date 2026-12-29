@@ -12,7 +12,7 @@ const tones = ['neutral', 'info', 'success', 'warning', 'danger'] as const;
 // Text needs 4.5:1, and a mark or the limit of a control needs 3:1 (WCAG 2.2 AA).
 const text: readonly (readonly [string, readonly string[]])[] = [
   ['ink', [...pages, 'well', 'well-focus', 'highlight', 'row-selected']],
-  ['dim', [...pages, 'well', 'segmented', 'row-selected']],
+  ['dim', [...pages, 'well', 'segmented', 'highlight', 'row-selected']],
   ['link', pages],
   ['on-accent', ['accent-fill', 'accent-fill-hover', 'accent-fill-press']],
   ['on-danger', ['danger-fill', 'danger-fill-hover']],
@@ -89,6 +89,13 @@ describe.each(looks)('%s', (name) => {
           Math.max(ratio('stop-fill', 'canvas'), ratio('stop-fill', 'stop-current')),
         ).toBeGreaterThanOrEqual(3);
       }
+    });
+
+    test('the shade behind a dialog makes it stand out more', () => {
+      const page = color(look, 'canvas', scheme);
+      const dialog = color(look, 'float', scheme);
+      const shaded = over(color(look, 'scrim', scheme), page);
+      expect(contrast(dialog, shaded)).toBeGreaterThan(contrast(dialog, page));
     });
 
     test('ink on a translucent fill has a contrast of 4.5:1 or more on each surface', () => {
