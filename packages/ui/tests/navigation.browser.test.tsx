@@ -393,9 +393,13 @@ test('CommandPalette follows the application and runs the next command', async (
   await screen.rerender(<CommandPalette open label="Find" options={options} onOpenChange={change} />);
   await expect.element(screen.getByText('First')).toBeVisible();
   await expect.element(screen.getByLabelText('Search commands')).toHaveFocus();
-  await expect.element(screen.getByText('First')).toHaveAttribute('data-highlighted');
+  await expect
+    .element(screen.getByRole('option', { name: 'First' }))
+    .toHaveAttribute('aria-selected', 'true');
   await userEvent.keyboard('{ArrowDown}');
-  await expect.element(screen.getByText('Second')).toHaveAttribute('data-highlighted');
+  await expect
+    .element(screen.getByRole('option', { name: 'Second' }))
+    .toHaveAttribute('aria-selected', 'true');
   await userEvent.keyboard('{Enter}');
   expect(run).toHaveBeenCalledOnce();
   expect(change).toHaveBeenLastCalledWith(false, because('item'));

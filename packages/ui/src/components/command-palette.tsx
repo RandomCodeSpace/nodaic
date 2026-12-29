@@ -1,9 +1,18 @@
 'use client';
-import { Autocomplete } from '@base-ui/react/autocomplete';
-import { useCallback, useEffect, useRef, useState, type ForwardedRef, type ReactElement } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ForwardedRef,
+  type ReactElement,
+} from 'react';
 import { ActionDialog, type LaunchProps } from './action-dialog.tsx';
 import { ask, type OpenReason } from './popup.ts';
+import { ChoiceList, type Choice } from './choice-list.tsx';
 import { useJoinedRef } from './use-joined-ref.ts';
+import { Kbd } from './kbd.tsx';
 import { withRef } from './with-ref.ts';
 import { useWords } from './words.tsx';
 
@@ -96,18 +105,24 @@ export const CommandPalette = withRef(function CommandPalette<Label extends stri
     toggle(false, 'item');
     item.run();
   }
-  const groups = new Map<string, Command[]>();
-  const optionsById = new Map(loaded?.map((item) => [item.id, item]));
-  const last = query ? [] : recent.flatMap((id) => optionsById.get(id) ?? []);
-  if (last.length) groups.set(words.recent, last);
-  for (const item of loaded ?? []) {
-    if (last.includes(item) || !item.label.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()))
-      continue;
-    const name = item.group ?? words.commands;
-    const group = groups.get(name) ?? [];
-    group.push(item);
-    groups.set(name, group);
-  }
+  const choices = useMemo(() => {
+    const byId = new Map(loaded?.map((item) => [item.id, item]));
+    const last = query ? [] : recent.flatMap((id) => byId.get(id) ?? []);
+    const wanted = query.trim().toLocaleLowerCase();
+    const others = (loaded ?? []).filter(
+      (item) => !last.includes(item) && item.label.toLocaleLowerCase().includes(wanted),
+    );
+    const choice = (item: Command, group: string): Choice => ({
+      value: item.id,
+      label: item.label,
+      group,
+      ...(item.shortcut ? { end: <Kbd>{item.shortcut}</Kbd> } : undefined),
+    });
+    return [
+      ...last.map((item) => choice(item, words.recent)),
+      ...others.map((item) => choice(item, item.group ?? words.commands)),
+    ];
+  }, [loaded, query, recent, words]);
   return (
     <ActionDialog
       {...rest}
@@ -143,48 +158,33 @@ export const CommandPalette = withRef(function CommandPalette<Label extends stri
         }
       }}
     >
-      <Autocomplete.Root
-        open
-        inline
-        autoHighlight="always"
+      <input
+        ref={input}
+        type="text"
+        aria-label={words.searchCommands}
+        placeholder={words.search}
+        autoComplete="off"
+        className="nd-input"
         value={query}
-        onValueChange={setQuery}
-        filter={null}
-      >
-        <Autocomplete.Input
-          ref={input}
-          aria-label={words.searchCommands}
-          placeholder={words.search}
-          className="nd-input"
-        />
-        <Autocomplete.List className="nd-commands" aria-label={words.commands}>
-          {Array.from(groups, ([name, items]) => (
-            <Autocomplete.Group key={name}>
-              <Autocomplete.GroupLabel className="nd-command-group">{name}</Autocomplete.GroupLabel>
-              {items.map((item) => (
-                <Autocomplete.Item
-                  key={item.id}
-                  value={item.id}
-                  className="nd-command"
-                  onClick={() => run(item)}
-                >
-                  {item.label}
-                  {item.shortcut ? <kbd className="nd-part">{item.shortcut}</kbd> : null}
-                </Autocomplete.Item>
-              ))}
-            </Autocomplete.Group>
-          ))}
-        </Autocomplete.List>
-        {groups.size === 0 ? (
-          <output className="nd-part">
-            {loaded === undefined
-              ? words.commandsLoading
-              : loaded === null
-                ? words.commandsFailed
-                : words.noCommands}
-          </output>
-        ) : null}
-      </Autocomplete.Root>
+        onChange={(event) => setQuery(event.target.value)}
+      />
+      <ChoiceList
+        field={input}
+        label={words.commands}
+        className="nd-commands"
+        options={choices}
+        empty={
+          loaded === undefined
+            ? words.commandsLoading
+            : loaded === null
+              ? words.commandsFailed
+              : words.noCommands
+        }
+        onTake={(id) => {
+          const item = loaded?.find((command) => command.id === id);
+          if (item) run(item);
+        }}
+      />
     </ActionDialog>
   );
 });

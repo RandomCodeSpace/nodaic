@@ -1,8 +1,9 @@
-import type { ReactElement, RefAttributes } from 'react';
+import { createRef, type ReactElement, type RefAttributes } from 'react';
 import * as ui from '../src/index.ts';
 
 const rows = [{ id: 'a', size: 1 }];
 const nothing = (): void => undefined;
+const choiceField = createRef<HTMLInputElement>();
 
 /** One example of each component. The server test fails if a component is not in this list. */
 export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<Element>>>> = {
@@ -59,6 +60,21 @@ export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<E
       options={[
         { value: 'unit', label: 'Unit tests', detail: 'Fast, for each change', icon: <ui.CheckIcon /> },
         { value: 'load', label: 'Load test', disabled: true },
+      ]}
+    />
+  ),
+  ChoiceList: (
+    <ui.ChoiceList
+      label="Folders"
+      title="2 folders"
+      note="Press Enter to open a folder."
+      hints={[{ keys: 'Enter', label: 'Open' }]}
+      arrow
+      defaultValue="src"
+      onTake={() => undefined}
+      options={[
+        { value: 'src', label: 'src', mark: <ui.Dot />, detail: 'Changed today', end: '4', group: 'Work' },
+        { value: 'old', label: 'old', disabled: true, reason: 'You cannot read it.' },
       ]}
     />
   ),
@@ -551,6 +567,28 @@ export const inside: Record<string, readonly [ReactElement, (part: ReactElement)
       <ui.MenuItem>Copy link</ui.MenuItem>
     </ui.MenuSubmenu>,
     inMenu,
+  ],
+  ChoicePopup: [
+    <ui.ChoicePopup
+      key=""
+      field={choiceField}
+      open
+      onClose={() => undefined}
+      label="Commands"
+      title="Commands"
+      hints={[{ keys: 'Tab', label: 'Insert' }]}
+      onTake={() => undefined}
+      options={[
+        { value: 'plan', label: 'plan', detail: 'Writes a plan first' },
+        { value: 'send', label: 'send', disabled: true, reason: 'You have no text.' },
+      ]}
+    />,
+    (part) => (
+      <>
+        <ui.TextInput aria-label="Message" ref={choiceField} />
+        {part}
+      </>
+    ),
   ],
   Row: [
     <ui.Row

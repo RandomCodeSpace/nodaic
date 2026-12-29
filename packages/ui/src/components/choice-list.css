@@ -1,0 +1,265 @@
+/* A list of choices, in the page or in a popup beside a field. A row has the measures of `Row`. */
+@layer nodaic.parts {
+  .nd-choices {
+    display: flex;
+    flex-direction: column;
+    min-inline-size: 0;
+    color: var(--nd-ink);
+
+    /* The height is always the same, so that nothing around the list moves. */
+    &[data-kind='own'] {
+      block-size: min(20rem, 40vh);
+      padding: 0.25rem;
+      border: 1px solid transparent;
+      border-radius: var(--nd-radius-l);
+      background: var(--nd-well-focus);
+      box-shadow: 0 0 0 1px var(--nd-line);
+
+      &:has(> .nd-choices-room > .nd-choices-list:focus-visible) {
+        outline: 2px solid var(--nd-focus);
+        outline-offset: -1px;
+      }
+
+      @media (forced-colors: active) {
+        border-color: ButtonBorder;
+      }
+    }
+  }
+
+  .nd-choices-place {
+    position: fixed;
+    inset: 0 auto auto 0;
+    inline-size: min(27.5rem, 100vw - 1rem);
+
+    &[data-side='top'] {
+      inset: auto auto 0 0;
+    }
+  }
+
+  .nd-choices-popup {
+    max-block-size: var(--nd-choices-room, 100vh);
+    padding: 0.25rem;
+    animation: nd-choices var(--nd-fast) var(--nd-ease);
+  }
+
+  @keyframes nd-choices {
+    from {
+      opacity: 0;
+    }
+  }
+
+  .nd-choices-title,
+  .nd-choices-note,
+  .nd-choices-hints {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 0.5rem;
+    min-block-size: 1.75rem;
+    padding: calc(0.25rem + var(--nd-nudge)) 0.625rem 0.25rem;
+    color: var(--nd-dim);
+    font-size: var(--nd-text-s);
+    line-height: 1.35;
+  }
+
+  .nd-choices-title {
+    font-weight: var(--nd-weight-medium);
+  }
+
+  .nd-choices-note[data-error] {
+    color: var(--nd-danger-text);
+  }
+
+  .nd-choices-hints {
+    flex-wrap: wrap;
+    gap: 0.25rem 0.875rem;
+
+    @media (pointer: coarse) {
+      display: none;
+    }
+  }
+
+  .nd-choices-room {
+    display: flex;
+    flex: 0 1 auto;
+    flex-direction: column;
+    min-block-size: 0;
+
+    .nd-choices[data-kind='own'] > & {
+      flex: 1;
+    }
+
+    .nd-choices[data-kind='popup'] > & {
+      max-block-size: min(18.75rem, 40vh);
+    }
+
+    /* The first rows come into a list that has its full height. */
+    .nd-choices[data-kind='popup'][data-loading] > & {
+      block-size: min(18.75rem, 40vh);
+    }
+  }
+
+  .nd-choices-list {
+    flex: 0 1 auto;
+    min-block-size: 0;
+    overflow: hidden auto;
+    overscroll-behavior: contain;
+    border-radius: var(--nd-radius-m);
+    outline: 0;
+    scrollbar-width: thin;
+
+    .nd-choices[data-kind='own'] & {
+      flex: 1;
+    }
+
+    /* The message has the place. */
+    .nd-choices-room:has(> .nd-choices-empty:not(:empty)) > & {
+      flex: none;
+      block-size: 0;
+    }
+
+    /* The page scrolls for a list without a height of its own. */
+    .nd-choices[data-kind='field'] & {
+      overscroll-behavior: auto;
+    }
+  }
+
+  .nd-choices-group {
+    padding: calc(0.5rem + var(--nd-nudge)) 0.625rem 0.25rem;
+    color: var(--nd-dim);
+    font-size: var(--nd-text-s);
+    font-weight: var(--nd-weight-medium);
+    line-height: 1.35;
+  }
+
+  .nd-choices-empty:not(:empty) {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 0.5rem;
+    min-block-size: 2.5rem;
+    padding: calc(0.25rem + var(--nd-nudge)) 0.625rem 0.25rem;
+    color: var(--nd-dim);
+
+    .nd-choices[data-kind='own'] &,
+    .nd-choices[data-loading] & {
+      justify-content: center;
+    }
+  }
+
+  .nd-row.nd-pick {
+    --nd-row-size: 1.875rem;
+    --nd-row-side: 0.625rem;
+    cursor: pointer;
+    user-select: none;
+    outline: 0;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+
+    &[data-two] {
+      --nd-row-size: 3rem;
+    }
+
+    @media (pointer: coarse) {
+      --nd-row-size: 2.75rem;
+    }
+
+    &[aria-disabled='true'] {
+      color: var(--nd-faint);
+      cursor: default;
+
+      & .nd-row-detail,
+      & .nd-row-end {
+        color: inherit;
+      }
+
+      @media (forced-colors: active) {
+        color: GrayText;
+      }
+    }
+
+    /* The browser draws only the rows that the user sees. */
+    .nd-choices-list[data-many] & {
+      content-visibility: auto;
+      contain-intrinsic-block-size: auto var(--nd-row-size);
+    }
+  }
+
+  @media (hover: hover) {
+    .nd-choices[data-kind='own'] .nd-pick:hover:not([data-chosen], [aria-disabled='true']) {
+      background: var(--nd-fill);
+    }
+  }
+
+  /* The name and its detail on one line. The name keeps its place as long as it can. */
+  .nd-pick-text {
+    display: flex;
+    flex: 1;
+    align-items: baseline;
+    gap: 0.625rem;
+    min-inline-size: 0;
+    padding-block-start: var(--nd-nudge);
+
+    & > .nd-row-title {
+      flex: 0 1 auto;
+      max-inline-size: 100%;
+    }
+
+    & > .nd-row-detail {
+      flex: 1 1000 0;
+    }
+  }
+
+  .nd-pick-content {
+    flex: 1;
+    min-inline-size: 0;
+    padding-block: calc(0.3125rem + var(--nd-nudge)) 0.3125rem;
+    line-height: 1.35;
+  }
+
+  .nd-pick-digit {
+    flex: none;
+    min-inline-size: 1.25rem;
+    padding-block-start: var(--nd-nudge);
+    color: var(--nd-dim);
+    font-size: var(--nd-text-xs);
+    font-variant-numeric: tabular-nums;
+    text-align: end;
+
+    @media (pointer: coarse) {
+      display: none;
+    }
+  }
+
+  /* An area of the row, and not a second control. */
+  .nd-pick-arrow {
+    display: grid;
+    flex: none;
+    align-self: stretch;
+    place-items: center;
+    inline-size: 2rem;
+    margin-inline-end: calc(var(--nd-row-side) * -1);
+    border-radius: var(--nd-radius-m);
+    color: var(--nd-dim);
+
+    @media (pointer: coarse) {
+      inline-size: 2.75rem;
+    }
+
+    @media (hover: hover) {
+      .nd-pick:not([aria-disabled='true']) &:hover {
+        background: var(--nd-fill-hover);
+        color: var(--nd-ink);
+      }
+    }
+  }
+
+  [dir='rtl'] .nd-pick-arrow {
+    scale: -1 1;
+  }
+
+  .nd-pick-name {
+    flex: none;
+    margin-block-end: 0.125rem;
+  }
+}

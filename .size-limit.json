@@ -8,7 +8,7 @@
   {
     "name": "Styles of all components",
     "path": "packages/ui/dist/styles.css",
-    "limit": "14 kB"
+    "limit": "15.6 kB"
   },
   {
     "name": "Paper",
@@ -53,7 +53,21 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ CommandPalette }",
     "ignore": ["react", "react-dom"],
-    "limit": "53.3 kB"
+    "limit": "29 kB"
+  },
+  {
+    "name": "ChoiceList",
+    "path": "packages/ui/dist/index.js",
+    "import": "{ ChoiceList }",
+    "ignore": ["react", "react-dom"],
+    "limit": "5.1 kB"
+  },
+  {
+    "name": "ChoicePopup",
+    "path": "packages/ui/dist/index.js",
+    "import": "{ ChoicePopup }",
+    "ignore": ["react", "react-dom"],
+    "limit": "6.2 kB"
   },
   {
     "name": "FileUpload",
@@ -95,7 +109,7 @@
     "path": "packages/ui/dist/index.js",
     "import": "*",
     "ignore": ["react", "react-dom"],
-    "limit": "115 kB"
+    "limit": "120 kB"
   },
   {
     "name": "Styles of the chat components",
