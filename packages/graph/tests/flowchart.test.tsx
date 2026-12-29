@@ -417,8 +417,6 @@ const names = (text: string): string[] =>
   readFlowchart(`flowchart LR\n A["${text}"]`).nodes.map(({ label }) => label);
 
 test('no tag stays in a name, but a comparison does', () => {
-  const names = (text: string): string[] =>
-    readFlowchart(`flowchart LR\n A["${text}"]`).nodes.map(({ label }) => label);
   expect(names('<scr<b>ipt>alert(1)</scr</b>ipt>')).toEqual(['alert(1)']);
   expect(names('i<n')).toEqual(['i<n']);
   expect(names('i < 10 and n > 3')).toEqual(['i < 10 and n > 3']);
