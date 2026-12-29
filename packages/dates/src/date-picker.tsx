@@ -73,7 +73,7 @@ export const DatePicker = withRef(function DatePicker(
   });
   return (
     <div className={cx('nd-date', className)}>
-      <div ref={box} className="nd-date-box">
+      <div ref={box} className="nd-date-box nd">
         <TextInput
           autoComplete="off"
           aria-label={parent.id || rest['aria-labelledby'] ? undefined : text.date}
@@ -121,7 +121,7 @@ export const DatePicker = withRef(function DatePicker(
       </div>
       {name ? <input type="hidden" name={name} form={form} value={day ?? ''} disabled={disabled} /> : null}
       {fault ? (
-        <p id={`${id}fault`} className="nd-field-error" role="alert">
+        <p id={`${id}fault`} className="nd-field-error nd" role="alert">
           {fault}
         </p>
       ) : null}

@@ -72,9 +72,9 @@ export const ActionDialog = withRef(function ActionDialog(
       finalFocus={finalFocus}
       className={cx('nd-action-dialog', popupClass)}
     >
-      <div className="nd-action-head">
+      <div className="nd-action-head nd">
         <Dialog.Title>{label}</Dialog.Title>
-        <Dialog.Close className="nd-button nd-icon-button" data-variant="quiet" aria-label={words.close}>
+        <Dialog.Close className="nd-button nd-icon-button nd" data-variant="quiet" aria-label={words.close}>
           <CloseIcon />
         </Dialog.Close>
       </div>

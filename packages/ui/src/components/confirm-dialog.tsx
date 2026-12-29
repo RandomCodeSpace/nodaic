@@ -125,11 +125,11 @@ export const ConfirmDialog = withRef(function ConfirmDialog<
       initialFocus={focusOf(initialFocus) ?? cancel}
       className={cx('nd-dialog nd-confirm', className)}
     >
-      <Dialog.Title className="nd-modal-title">{title}</Dialog.Title>
+      <Dialog.Title className="nd-modal-title nd">{title}</Dialog.Title>
       {description ? (
-        <Dialog.Description className="nd-modal-description">{description}</Dialog.Description>
+        <Dialog.Description className="nd-modal-description nd">{description}</Dialog.Description>
       ) : null}
-      {children ? <ScrollBody className="nd-modal-body">{children}</ScrollBody> : null}
+      {children ? <ScrollBody className="nd-modal-body nd">{children}</ScrollBody> : null}
       <Answer
         key={opening.count}
         open={shown}
@@ -207,18 +207,18 @@ function Answer({
     if (end === 'done') close('done');
   };
   return (
-    <div className="nd-modal-answer">
+    <div className="nd-modal-answer nd">
       {state === 'failed' ? (
-        <p role="alert" className="nd-modal-error">
+        <p role="alert" className="nd-modal-error nd">
           {errorText}
         </p>
       ) : null}
-      <div className="nd-modal-actions">
+      <div className="nd-modal-actions nd">
         {extraAction ? (
           <Button
             variant="quiet"
             disabled={busy}
-            className="nd-modal-extra"
+            className="nd-modal-extra nd"
             onClick={() => {
               close('extra-action');
               extraAction.onClick();

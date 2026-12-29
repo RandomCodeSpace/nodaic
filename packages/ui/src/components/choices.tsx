@@ -438,13 +438,13 @@ export function Choices({
       }}
     >
       {title === undefined ? null : (
-        <div className="nd-choices-title">
-          <output className="nd-part">{title}</output>
+        <div className="nd-choices-title nd">
+          <output className="nd-part nd">{title}</output>
           {loading && rows.length > 0 ? <Spinner /> : null}
         </div>
       )}
       {naming ? <NewName {...newName} /> : null}
-      <div className="nd-choices-room">
+      <div className="nd-choices-room nd">
         <div
           ref={list}
           id={id}
@@ -454,7 +454,7 @@ export function Choices({
           aria-busy={loading || undefined}
           aria-activedescendant={own ? activeId : undefined}
           tabIndex={own ? 0 : -1}
-          className="nd-choices-list"
+          className="nd-choices-list nd"
           data-many={rows.length > many ? '' : undefined}
           onClick={click}
           onPointerMove={own ? undefined : over}
@@ -486,8 +486,8 @@ export function Choices({
             const titleId = `${id}group${String(first)}`;
             return (
               // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a list box permits only this
-              <div key={`group ${name}`} role="group" aria-labelledby={titleId} className="nd-part">
-                <div id={titleId} role="presentation" className="nd-choices-group">
+              <div key={`group ${name}`} role="group" aria-labelledby={titleId} className="nd-part nd">
+                <div id={titleId} role="presentation" className="nd-choices-group nd">
                   {name}
                 </div>
                 {all}
@@ -495,24 +495,24 @@ export function Choices({
             );
           })}
         </div>
-        <output className="nd-choices-empty">
+        <output className="nd-choices-empty nd">
           {rows.length > 0 || !message ? null : (
             <>
               {loading ? <Spinner /> : null}
-              <span className="nd-part">{message}</span>
+              <span className="nd-part nd">{message}</span>
             </>
           )}
         </output>
       </div>
       {hasLine ? (
-        <output className="nd-choices-note" data-error={!refusal && error ? '' : undefined}>
+        <output className="nd-choices-note nd" data-error={!refusal && error ? '' : undefined}>
           {line}
         </output>
       ) : null}
       {hints?.length ? (
-        <div className="nd-choices-hints">
+        <div className="nd-choices-hints nd">
           {hints.map((hint) => (
-            <span key={hint.keys} className="nd-part">
+            <span key={hint.keys} className="nd-part nd">
               <Kbd>{hint.keys}</Kbd> {hint.label}
             </span>
           ))}
@@ -559,30 +559,30 @@ const Line = memo(function Line({
       // The content of the application can have marks and numbers that make no name.
       aria-label={content === undefined ? undefined : label}
       aria-keyshortcuts={digit ? `Alt+${String(digit)}` : undefined}
-      className="nd-row nd-pick"
+      className="nd-row nd-pick nd"
       data-chosen={state === 'chosen' ? '' : undefined}
       data-highlighted={state === 'highlighted' ? '' : undefined}
       data-two={two ? '' : undefined}
     >
-      <div className="nd-row-main">
-        {mark === undefined ? null : <span className="nd-row-mark">{mark}</span>}
+      <div className="nd-row-main nd">
+        {mark === undefined ? null : <span className="nd-row-mark nd">{mark}</span>}
         {content === undefined ? (
-          <span className={two ? 'nd-pick-lines' : 'nd-pick-text'}>
-            <span className="nd-row-title">{label}</span>
-            {detail === undefined ? null : <span className="nd-row-detail">{detail}</span>}
+          <span className={two ? 'nd-pick-lines nd' : 'nd-pick-text nd'}>
+            <span className="nd-row-title nd">{label}</span>
+            {detail === undefined ? null : <span className="nd-row-detail nd">{detail}</span>}
           </span>
         ) : (
-          <div className="nd-pick-content">{content}</div>
+          <div className="nd-pick-content nd">{content}</div>
         )}
-        {end === undefined ? null : <span className="nd-row-end">{end}</span>}
-        {current ? <span className="nd-check" /> : null}
+        {end === undefined ? null : <span className="nd-row-end nd">{end}</span>}
+        {current ? <span className="nd-check nd" /> : null}
         {digit ? (
-          <span className="nd-pick-digit" aria-hidden="true">
+          <span className="nd-pick-digit nd" aria-hidden="true">
             {digit}
           </span>
         ) : null}
         {arrow ? (
-          <span className="nd-pick-arrow">
+          <span className="nd-pick-arrow nd">
             <ChevronRightIcon />
           </span>
         ) : null}
@@ -616,11 +616,11 @@ function NewName({ label, onDone }: ChoiceNewName): ReactElement {
     onDone(name === '' ? null : name);
   };
   return (
-    <div className="nd-row nd-pick-name">
-      <div className="nd-row-main">
+    <div className="nd-row nd-pick-name nd">
+      <div className="nd-row-main nd">
         <input
           ref={input}
-          className="nd-row-input"
+          className="nd-row-input nd"
           aria-label={label}
           spellCheck={false}
           autoComplete="off"

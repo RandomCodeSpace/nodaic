@@ -73,14 +73,14 @@ export const Tabs = withRef(function Tabs<Value extends string, Label extends st
       ref={row}
       activateOnFocus
       aria-label={label}
-      className="nd-tab-list"
+      className="nd-tab-list nd"
       data-scroll={scrolls ? '' : undefined}
     >
       {options.map((tab) => (
         <Tooltip key={tab.value} text={tab.label} onlyIfCut>
-          <BaseTabs.Tab value={tab.value} disabled={tab.disabled} className="nd-tab">
+          <BaseTabs.Tab value={tab.value} disabled={tab.disabled} className="nd-tab nd">
             {tab.mark}
-            <span className="nd-tab-label">{tab.label}</span>
+            <span className="nd-tab-label nd">{tab.label}</span>
           </BaseTabs.Tab>
         </Tooltip>
       ))}
@@ -100,13 +100,13 @@ export const Tabs = withRef(function Tabs<Value extends string, Label extends st
         {end === undefined ? (
           list
         ) : (
-          <div className="nd-tab-row">
+          <div className="nd-tab-row nd">
             {list}
-            <span className="nd-tab-end">{end}</span>
+            <span className="nd-tab-end nd">{end}</span>
           </div>
         )}
         {options.map((tab) => (
-          <BaseTabs.Panel key={tab.value} value={tab.value} className="nd-tab-panel nd-flow">
+          <BaseTabs.Panel key={tab.value} value={tab.value} className="nd-tab-panel nd-flow nd">
             {tab.content}
           </BaseTabs.Panel>
         ))}

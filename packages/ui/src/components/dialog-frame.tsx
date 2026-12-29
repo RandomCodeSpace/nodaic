@@ -64,17 +64,17 @@ export const DialogFrame = withRef(function DialogFrame(
       state={state}
       className={cx(title ? 'nd-sheet' : 'nd-sheet nd-modal-bare', className)}
     >
-      {kind === 'dialog' ? null : <div className="nd-modal-handle" aria-hidden="true" />}
-      {title ? <Dialog.Title className="nd-modal-title">{title}</Dialog.Title> : null}
+      {kind === 'dialog' ? null : <div className="nd-modal-handle nd" aria-hidden="true" />}
+      {title ? <Dialog.Title className="nd-modal-title nd">{title}</Dialog.Title> : null}
       {description ? (
-        <Dialog.Description className="nd-modal-description">{description}</Dialog.Description>
+        <Dialog.Description className="nd-modal-description nd">{description}</Dialog.Description>
       ) : null}
-      {children ? <ScrollBody className="nd-modal-body">{children}</ScrollBody> : null}
-      {actions ? <div className="nd-modal-actions">{actions}</div> : null}
+      {children ? <ScrollBody className="nd-modal-body nd">{children}</ScrollBody> : null}
+      {actions ? <div className="nd-modal-actions nd">{actions}</div> : null}
       {/* It is last, so that the focus starts in the content. */}
       <Dialog.Close
         render={
-          <IconButton label={words.close} className="nd-modal-close">
+          <IconButton label={words.close} className="nd-modal-close nd">
             <CloseIcon />
           </IconButton>
         }

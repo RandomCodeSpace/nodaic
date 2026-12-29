@@ -130,7 +130,7 @@ export const SearchWindow = withRef(function SearchWindow(
       className={cx('nd-finder', className)}
       data-wide={wide ? '' : undefined}
     >
-      <div className="nd-finder-head">
+      <div className="nd-finder-head nd">
         <SearchIcon />
         <input
           ref={input}
@@ -139,7 +139,7 @@ export const SearchWindow = withRef(function SearchWindow(
           placeholder={placeholder ?? words.search}
           autoComplete="off"
           spellCheck={false}
-          className="nd-finder-field"
+          className="nd-finder-field nd"
           value={query}
           onChange={(event) => onQueryChange(event.target.value)}
         />
@@ -151,12 +151,12 @@ export const SearchWindow = withRef(function SearchWindow(
           }
         />
       </div>
-      {tools ? <div className="nd-finder-tools">{tools}</div> : null}
-      <div className="nd-finder-main">
+      {tools ? <div className="nd-finder-tools nd">{tools}</div> : null}
+      <div className="nd-finder-main nd">
         <ChoiceList
           field={input}
           label={label}
-          className="nd-finder-list"
+          className="nd-finder-list nd"
           options={options}
           title={title}
           detailPlace={detailPlace ?? 'beside'}
@@ -171,12 +171,12 @@ export const SearchWindow = withRef(function SearchWindow(
           }}
         />
         {wide ? (
-          <section className="nd-finder-preview" aria-label={words.preview}>
+          <section className="nd-finder-preview nd" aria-label={words.preview}>
             <ScrollBody>{preview}</ScrollBody>
           </section>
         ) : null}
       </div>
-      {foot ? <div className="nd-finder-foot">{foot}</div> : null}
+      {foot ? <div className="nd-finder-foot nd">{foot}</div> : null}
     </Window>
   );
 });

@@ -31,7 +31,7 @@ export const Skeleton = withRef(function Skeleton(
       data-late={late ? '' : undefined}
     >
       {Array.from({ length: lines }, (_, line) => (
-        <span className="nd-part" key={line} />
+        <span className="nd-part nd" key={line} />
       ))}
     </div>
   );

@@ -104,7 +104,7 @@ export const Popover = withRef(function Popover<Heading extends ReactNode, Label
       {trigger ? <BasePopover.Trigger ref={read} render={trigger} /> : null}
       <BasePopover.Portal container={usePortalContainer()}>
         <BasePopover.Positioner
-          className="nd-positioner nd-popover-place"
+          className="nd-positioner nd-popover-place nd"
           positionMethod="fixed"
           dir={direction}
           anchor={trigger ? undefined : place}
@@ -128,16 +128,16 @@ export const Popover = withRef(function Popover<Heading extends ReactNode, Label
             className={cx('nd-popup nd-popover', className)}
           >
             {title ? (
-              <BasePopover.Title className={hideTitle ? 'nd-hidden' : 'nd-popover-title'}>
+              <BasePopover.Title className={hideTitle ? 'nd-hidden nd' : 'nd-popover-title nd'}>
                 {title}
               </BasePopover.Title>
             ) : null}
             {description ? (
-              <BasePopover.Description className="nd-popover-description">
+              <BasePopover.Description className="nd-popover-description nd">
                 {description}
               </BasePopover.Description>
             ) : null}
-            {children ? <ScrollBody className="nd-popover-body">{children}</ScrollBody> : null}
+            {children ? <ScrollBody className="nd-popover-body nd">{children}</ScrollBody> : null}
           </BasePopover.Popup>
         </BasePopover.Positioner>
       </BasePopover.Portal>

@@ -49,7 +49,7 @@ export function RowMenu({
     >
       <Menu.Portal container={container}>
         <Menu.Positioner
-          className="nd-data-layer"
+          className="nd-data-layer nd"
           anchor={menu?.button ?? null}
           align="end"
           sideOffset={4}
@@ -58,7 +58,7 @@ export function RowMenu({
           <Menu.Popup
             render={openAs('menu')}
             onKeyDown={ownKeys()}
-            className="nd-data-float"
+            className="nd-data-float nd"
             aria-label={menu?.label}
             finalFocus={() => menu?.button ?? true}
           >
@@ -66,7 +66,7 @@ export function RowMenu({
               <Menu.Item
                 key={action.label}
                 ref={index === 0 ? first : undefined}
-                className="nd-data-item"
+                className="nd-data-item nd"
                 disabled={action.disabled ?? false}
                 data-danger={action.danger || undefined}
                 onClick={action.onSelect}

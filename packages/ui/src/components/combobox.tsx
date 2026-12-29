@@ -106,14 +106,14 @@ export const Combobox = withRef(function Combobox<Value extends string = string>
           {...ids}
           ref={joinedRef}
           type="text"
-          className="nd-input"
+          className="nd-input nd"
           value={selected?.label ?? ''}
           disabled={disabled}
           readOnly
         />
         <ChevronDownIcon />
         {name ? (
-          <input className="nd-part" type="hidden" name={name} form={form} value={selected?.value ?? ''} />
+          <input className="nd-part nd" type="hidden" name={name} form={form} value={selected?.value ?? ''} />
         ) : null}
       </span>
     );
@@ -162,13 +162,13 @@ export const Combobox = withRef(function Combobox<Value extends string = string>
             // The keys of the open list are not for the page.
             if (shown && listKeys.has(event.key)) event.stopPropagation();
           }}
-          className="nd-input"
+          className="nd-input nd"
         />
         <ChevronDownIcon />
       </span>
       <BaseCombobox.Portal container={container}>
         <BaseCombobox.Positioner
-          className="nd-positioner"
+          className="nd-positioner nd"
           positionMethod="fixed"
           dir={direction}
           sideOffset={4}
@@ -176,34 +176,34 @@ export const Combobox = withRef(function Combobox<Value extends string = string>
         >
           <BaseCombobox.Popup
             render={openAs('combobox')}
-            className="nd-popup nd-combobox-popup"
+            className="nd-popup nd-combobox-popup nd"
             aria-busy={loading || undefined}
           >
-            <BaseCombobox.Status className="nd-combobox-status">
+            <BaseCombobox.Status className="nd-combobox-status nd">
               {loading ? (
                 <>
                   <Spinner />
-                  <span className="nd-part">{words.loading}</span>
+                  <span className="nd-part nd">{words.loading}</span>
                 </>
               ) : null}
             </BaseCombobox.Status>
-            <BaseCombobox.Empty className="nd-combobox-empty">
+            <BaseCombobox.Empty className="nd-combobox-empty nd">
               {loading ? null : (empty ?? words.noMatch)}
             </BaseCombobox.Empty>
-            <BaseCombobox.List className="nd-combobox-list">
+            <BaseCombobox.List className="nd-combobox-list nd">
               {(option: ComboboxOption<Value>) => (
                 <BaseCombobox.Item
                   key={option.value}
                   value={option}
                   disabled={option.disabled}
-                  className="nd-option"
+                  className="nd-option nd"
                 >
-                  <span className="nd-option-text">
+                  <span className="nd-option-text nd">
                     {option.label}
-                    {option.detail ? <span className="nd-option-detail">{option.detail}</span> : null}
+                    {option.detail ? <span className="nd-option-detail nd">{option.detail}</span> : null}
                   </span>
                   {/* Without children, Base UI draws an emoji. The class draws the mark. */}
-                  <BaseCombobox.ItemIndicator className="nd-check">{null}</BaseCombobox.ItemIndicator>
+                  <BaseCombobox.ItemIndicator className="nd-check nd">{null}</BaseCombobox.ItemIndicator>
                 </BaseCombobox.Item>
               )}
             </BaseCombobox.List>

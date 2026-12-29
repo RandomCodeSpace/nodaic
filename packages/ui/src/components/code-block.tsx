@@ -95,21 +95,21 @@ export const CodeBlock = withRef(function CodeBlock(
       data-fit={fit ? '' : undefined}
     >
       {head ? (
-        <figcaption className="nd-code-head">
-          <span className="nd-code-title">{title}</span>
+        <figcaption className="nd-code-head nd">
+          <span className="nd-code-title nd">{title}</span>
           {aside}
           {button}
         </figcaption>
       ) : null}
       <pre
         ref={scroll}
-        className="nd-part"
+        className="nd-part nd"
         dir="ltr"
         // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- only `pre` keeps the spaces, and a name needs a role
         role="group"
         aria-label={title || words.codeBlock}
       >
-        <code className="nd-part">
+        <code className="nd-part nd">
           {typeof code === 'string' && !lineNumbers && !marked?.length
             ? parts(code).map((text, at) => (
                 // oxlint-disable-next-line react/no-array-index-key -- a part is identified by its place
@@ -128,7 +128,7 @@ export const CodeBlock = withRef(function CodeBlock(
               ))}
         </code>
       </pre>
-      {head || !button ? null : <div className="nd-code-corner">{button}</div>}
+      {head || !button ? null : <div className="nd-code-corner nd">{button}</div>}
     </figure>
   );
 });
@@ -155,7 +155,7 @@ function parts(code: string): string[] {
 }
 
 const Part = memo(function Part({ text, wrap }: { text: string; wrap: boolean }): ReactElement {
-  return <span className="nd-code-part">{wrap ? whole([{ text }]) : text}</span>;
+  return <span className="nd-code-part nd">{wrap ? whole([{ text }]) : text}</span>;
 });
 
 interface LineProps {
@@ -169,9 +169,9 @@ interface LineProps {
 const Line = memo(function Line({ line, number, marked, last, wrap }: LineProps): ReactElement {
   const tokens = typeof line === 'string' ? [{ text: line }] : line;
   return (
-    <span className="nd-code-line" data-marked={marked || undefined}>
+    <span className="nd-code-line nd" data-marked={marked || undefined}>
       {number === undefined ? null : (
-        <span aria-hidden="true" className="nd-line-number">
+        <span aria-hidden="true" className="nd-line-number nd">
           {number}
         </span>
       )}
@@ -208,7 +208,7 @@ function whole(tokens: readonly CodeToken[]): ReactNode[] {
       result.push(...free.map((token, at) => draw(token, result.length + at)));
       free = [];
       result.push(
-        <span key={result.length} className="nd-code-word">
+        <span key={result.length} className="nd-code-word nd">
           {word.map(draw)}
         </span>,
       );

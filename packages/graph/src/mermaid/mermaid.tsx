@@ -78,7 +78,7 @@ export const Mermaid = withRef(function Mermaid(
   }
   return (
     <figure {...rest} ref={ref} className={cx('nd-mermaid nd-diagram', rest.className)}>
-      <pre className="nd-mermaid-text">
+      <pre className="nd-mermaid-text nd">
         <code>{text}</code>
       </pre>
     </figure>

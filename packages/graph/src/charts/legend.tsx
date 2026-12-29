@@ -12,14 +12,14 @@ export interface ChartLegendProps {
 export function ChartLegend({ names, hidden, colors, label, onChange }: ChartLegendProps): ReactElement {
   return (
     // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a `fieldset` has a `legend` for its name
-    <div className="nd-chart-legend" role="group" aria-label={label}>
+    <div className="nd-chart-legend nd" role="group" aria-label={label}>
       {names.map((name) => {
         const shown = !hidden.has(name);
         return (
           <button
             key={name}
             type="button"
-            className="nd-chart-key"
+            className="nd-chart-key nd"
             aria-pressed={shown}
             title={name}
             onClick={() => {
@@ -27,12 +27,12 @@ export function ChartLegend({ names, hidden, colors, label, onChange }: ChartLeg
             }}
           >
             <span
-              className="nd-chart-swatch"
+              className="nd-chart-swatch nd"
               ref={(element) => {
                 element?.style.setProperty('--nd-chart-color', colors.get(name) ?? 'transparent');
               }}
             />
-            <span className="nd-chart-name">{name}</span>
+            <span className="nd-chart-name nd">{name}</span>
           </button>
         );
       })}

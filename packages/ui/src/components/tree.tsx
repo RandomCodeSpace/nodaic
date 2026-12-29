@@ -306,7 +306,7 @@ export const Tree = withRef(function Tree<Value extends string, Label extends st
     >
       <div
         role="none"
-        className="nd-tree-list"
+        className="nd-tree-list nd"
         ref={(node) => {
           if (node && height) node.style.height = String(length * height) + 'px';
         }}
@@ -328,7 +328,7 @@ export const Tree = withRef(function Tree<Value extends string, Label extends st
               aria-expanded={open}
               aria-busy={pending || undefined}
               data-active={index === current || undefined}
-              className="nd-tree-row"
+              className="nd-tree-row nd"
               ref={(node) => {
                 if (node) {
                   node.style.setProperty('--nd-indent', String(level - 1) + 'rem');
@@ -350,10 +350,10 @@ export const Tree = withRef(function Tree<Value extends string, Label extends st
                 else select(index, event.shiftKey);
               }}
             >
-              <span aria-hidden="true" className="nd-tree-toggle">
+              <span aria-hidden="true" className="nd-tree-toggle nd">
                 {open === undefined ? null : open ? <ChevronDownIcon /> : <ChevronRightIcon />}
               </span>
-              <span className="nd-tree-text" title={item.label}>
+              <span className="nd-tree-text nd" title={item.label}>
                 {item.label}
                 {pending ? ` ${words.loading}` : failed ? ` ${words.loadingFailed}` : ''}
               </span>

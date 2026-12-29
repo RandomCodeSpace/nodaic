@@ -27,7 +27,7 @@ export const Highlight = withRef(function Highlight(
         index % 2 === 0 ? (
           part
         ) : (
-          <mark className="nd-part" key={`${String(index)}-${part}`}>
+          <mark className="nd-part nd" key={`${String(index)}-${part}`}>
             {part}
           </mark>
         ),

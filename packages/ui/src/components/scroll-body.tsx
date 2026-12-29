@@ -38,8 +38,8 @@ export function ScrollBody({
   }, []);
   return (
     <div className={cx('nd-body-room', className)}>
-      <div ref={outer} className="nd-body">
-        <div ref={inner} className="nd-body-content">
+      <div ref={outer} className="nd-body nd">
+        <div ref={inner} className="nd-body-content nd">
           {children}
         </div>
       </div>

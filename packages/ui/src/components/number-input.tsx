@@ -119,7 +119,7 @@ export const NumberInput = withRef(function NumberInput(
         value={draft ?? (current === null ? '' : numbers.write(current))}
         disabled={disabled}
         readOnly={readOnly}
-        className="nd-input nd-number"
+        className="nd-input nd-number nd"
         onChange={(event) => {
           onChange?.(event);
           const text = event.currentTarget.value;
@@ -167,7 +167,7 @@ export const NumberInput = withRef(function NumberInput(
       </FrameButton>
       {name ? (
         <input
-          className="nd-part"
+          className="nd-part nd"
           type="hidden"
           name={name}
           form={rest.form}

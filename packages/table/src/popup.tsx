@@ -19,14 +19,14 @@ export function Popup({ label, count, children }: PopupProps): ReactElement {
     <Popover.Root {...root}>
       <Popover.Trigger render={<Button />}>
         {label}
-        {count === undefined ? null : <span className="nd-data-count">{count}</span>}
+        {count === undefined ? null : <span className="nd-data-count nd">{count}</span>}
       </Popover.Trigger>
       <Popover.Portal container={container}>
-        <Popover.Positioner className="nd-data-layer" align="start" sideOffset={6} collisionPadding={8}>
+        <Popover.Positioner className="nd-data-layer nd" align="start" sideOffset={6} collisionPadding={8}>
           <Popover.Popup
             render={openAs('popover')}
             onKeyDown={ownKeys()}
-            className="nd-data-float nd-data-popup"
+            className="nd-data-float nd-data-popup nd"
             aria-label={label}
           >
             {children}

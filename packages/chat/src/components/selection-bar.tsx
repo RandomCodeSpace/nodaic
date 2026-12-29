@@ -180,7 +180,7 @@ function Place({
     };
   }, [range, touch, within]);
   return (
-    <div ref={box} className="nd-positioner nd-selection-place">
+    <div ref={box} className="nd-positioner nd-selection-place nd">
       {children}
     </div>
   );

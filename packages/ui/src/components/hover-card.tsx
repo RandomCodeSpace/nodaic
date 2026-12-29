@@ -25,8 +25,8 @@ export const HoverCard = withRef(function HoverCard(
     <PreviewCard.Root {...rootOf({ open, defaultOpen, onOpenChange, onClosed })}>
       <PreviewCard.Trigger {...rest} ref={ref} className={cx('nd-hover-link', className)} />
       <PreviewCard.Portal container={container}>
-        <PreviewCard.Positioner sideOffset={8} className="nd-hover-position">
-          <PreviewCard.Popup render={openAs('hover-card')} className="nd-hover-card">
+        <PreviewCard.Positioner sideOffset={8} className="nd-hover-position nd">
+          <PreviewCard.Popup render={openAs('hover-card')} className="nd-hover-card nd">
             {preview}
           </PreviewCard.Popup>
         </PreviewCard.Positioner>
