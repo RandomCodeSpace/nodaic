@@ -6,18 +6,14 @@
     &[data-direction='column'] {
       flex-direction: column;
       block-size: 20rem;
+
       & > .nd-divider {
-        cursor: row-resize;
         min-inline-size: var(--nd-control);
-        &::before {
-          inline-size: 100%;
-          block-size: 0;
-          border-inline: 0;
-          border-block-start: 2px solid currentColor;
-        }
+        min-block-size: 0;
       }
     }
   }
+
   .nd-pane {
     flex: 5 1 0;
     min-inline-size: 0;
@@ -53,30 +49,10 @@
       flex-grow: 10;
     }
   }
+  /* The space between two panes. The line in it is a `nd-handle`. */
   .nd-divider {
-    display: grid;
-    place-items: center;
     /* It gets smaller only if the lines alone fill the space. */
     flex: 0 1 var(--nd-control);
     min-inline-size: 0;
-    touch-action: none;
-    cursor: col-resize;
-    color: var(--nd-line-strong);
-    user-select: none;
-    &::before {
-      content: '';
-      block-size: 100%;
-      border-inline-start: 2px solid currentColor;
-    }
-    &:focus-visible {
-      outline: 2px solid var(--nd-focus);
-      outline-offset: -2px;
-      color: var(--nd-accent);
-    }
-    @media (hover: hover) {
-      &:hover {
-        color: var(--nd-accent);
-      }
-    }
   }
 }

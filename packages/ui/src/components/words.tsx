@@ -8,6 +8,7 @@ export const english = {
   breadcrumbs: 'Breadcrumbs',
   cancel: 'Cancel',
   close: 'Close',
+  closeNavigation: 'Close navigation',
   codeBlock: 'Code',
   commands: 'Commands',
   commandsFailed: 'Cannot load commands.',

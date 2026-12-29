@@ -5,6 +5,7 @@ import {
   useContext,
   useEffect,
   useId,
+  useMemo,
   useState,
   type ForwardedRef,
   type ReactElement,
@@ -19,7 +20,15 @@ import { withRef } from './with-ref.ts';
 import { useWords } from './words.tsx';
 import type { NativeProps } from './native-props.ts';
 
-const RailContext = createContext<string | null>(null);
+interface RailValue {
+  id: string;
+  /** Only a `Workspace` has these. Without them, the browser opens the rail as a popover. */
+  open?: boolean;
+  toggle?: () => void;
+}
+
+/** The part that a `RailButton` opens. It is null if there is nothing to open. */
+export const RailContext = createContext<RailValue | null>(null);
 
 interface ShellBase extends NativeProps<'div'> {
   /** The line at the top. Use `Bar`, or your own element with a `RailButton`. */
@@ -51,6 +60,7 @@ export const Shell = withRef(function Shell(
 ): ReactElement {
   const words = useWords();
   const railId = useId();
+  const railValue = useMemo(() => ({ id: railId }), [railId]);
   const [drawer, setDrawer] = useState<HTMLElement | null>(null);
   const [layer, setLayer] = useState<HTMLElement | null>(null);
   const [raised, setRaised] = useState(false);
@@ -78,7 +88,7 @@ export const Shell = withRef(function Shell(
       data-rail={rail ? true : undefined}
       data-panel={panel ? true : undefined}
     >
-      <RailContext.Provider value={rail ? railId : null}>{bar}</RailContext.Provider>
+      <RailContext.Provider value={rail ? railValue : null}>{bar}</RailContext.Provider>
       {rail ? (
         // The browser opens and closes the drawer. On a wide screen the CSS shows it always.
         <section
@@ -104,9 +114,12 @@ export const Shell = withRef(function Shell(
 
 export type RailButtonProps = Partial<Omit<IconButtonProps, 'children'>>;
 
-/** Opens the rail of the `Shell` around it. It is visible only on a narrow screen. */
+/**
+ * Opens the rail of the `Shell` around it. It is visible only on a narrow screen. In a `Workspace`, it opens and closes
+ * the sidebar, and in the content it is visible only if nothing of the sidebar is.
+ */
 export const RailButton = withRef(function RailButton(
-  { label, className, ...rest }: RailButtonProps,
+  { label, className, onClick, ...rest }: RailButtonProps,
   ref: ForwardedRef<HTMLButtonElement>,
 ): ReactElement | null {
   const words = useWords();
@@ -116,8 +129,14 @@ export const RailButton = withRef(function RailButton(
     <IconButton
       {...rest}
       ref={ref}
-      label={label ?? words.openNavigation}
-      popoverTarget={rail}
+      label={label ?? (rail.open ? words.closeNavigation : words.openNavigation)}
+      {...(rail.toggle
+        ? { 'aria-expanded': rail.open, 'aria-controls': rail.id }
+        : { popoverTarget: rail.id })}
+      onClick={(event) => {
+        onClick?.(event);
+        if (!event.defaultPrevented) rail.toggle?.();
+      }}
       className={cx('nd-rail-button', className)}
     >
       <MenuIcon />
