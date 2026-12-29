@@ -41,7 +41,8 @@ export function NodeView({ node, direction, selected, children }: NodeViewProps)
 
 interface EdgeViewProps {
   edge: Pick<GraphEdge, 'label' | 'tone' | 'open'>;
-  shapes: EdgeShapes;
+  /** The picture has both forms. The live graph knows the look, and has one. */
+  shapes: Partial<EdgeShapes>;
   selected?: boolean;
 }
 
@@ -67,7 +68,7 @@ function Form({
   );
 }
 
-/** Both forms of a line. The look shows one of them, so server HTML is correct in each look. */
+/** The look shows one of the forms, so server HTML is correct in each look. */
 export function EdgeView({ edge, shapes, selected = false }: EdgeViewProps): ReactElement {
   return (
     <g
@@ -76,8 +77,8 @@ export function EdgeView({ edge, shapes, selected = false }: EdgeViewProps): Rea
       data-open={edge.open || undefined}
       data-selected={selected || undefined}
     >
-      <Form name="nd-graph-curve" shape={shapes.curve} label={edge.label} />
-      <Form name="nd-graph-metro" shape={shapes.metro} label={edge.label} />
+      {shapes.curve && <Form name="nd-graph-curve" shape={shapes.curve} label={edge.label} />}
+      {shapes.metro && <Form name="nd-graph-metro" shape={shapes.metro} label={edge.label} />}
     </g>
   );
 }

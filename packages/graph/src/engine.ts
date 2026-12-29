@@ -5,7 +5,7 @@ import type { Links } from './data.ts';
 import {
   boundsOf,
   boxOf,
-  edgeShapes,
+  edgeShape,
   fitView,
   flowOf,
   placeOf,
@@ -46,8 +46,9 @@ export const maxZoom = 2.5;
 const small = 0.4;
 /** The part of the view that is ready on each side. */
 const margin = 0.25;
-/** The number of nodes to add in one frame when the canvas goes away. */
-const group = 60;
+/** The number of nodes to add in one frame: below the canvas, and outside of the view. */
+const group = 30;
+const few = 24;
 
 /** The order of the probes that the canvas reads its colors from. A node without a state is the first. */
 export const tones = ['', 'neutral', 'info', 'success', 'warning', 'danger'] as const;
@@ -71,15 +72,20 @@ export class GraphEngine {
   private wanted: string | null = null;
   private listeners = new Set<() => void>();
   private cache: (FlowNode | undefined)[] = [];
+  private edges: (FlowEdge | undefined)[] = [];
   private window = { left: 0, top: 0, right: 0, bottom: 0, k: 0 };
   private tiny = false;
   /** There is new data. */
   private stale = true;
   private filling = 0;
+  /** The canvas is above nodes that are not all there. */
+  private covering = false;
   private frame = 0;
   private lines: Map<string, Path2D[]> | null = null;
   private map: HTMLCanvasElement | null = null;
   private mapImage: HTMLCanvasElement | null = null;
+  private mapColor = '#888';
+  private mapSize = { width: 0, height: 0 };
   private cover: HTMLCanvasElement | null = null;
   private probes: HTMLElement | null = null;
 
@@ -134,6 +140,7 @@ export class GraphEngine {
     const first = links.index.get(focused ?? '') ?? nodes.findIndex(({ id }) => input.selected.has(id));
     this.tab = Math.max(0, first);
     this.cache = [];
+    this.edges = [];
     this.lines = null;
     this.mapImage = null;
     this.stale = true;
@@ -148,6 +155,9 @@ export class GraphEngine {
   resize(width: number, height: number): void {
     this.width = width;
     this.height = height;
+    // A read in each frame makes the browser calculate the layout.
+    this.mapSize = { width: this.map?.clientWidth ?? 0, height: this.map?.clientHeight ?? 0 };
+    this.mapImage = null;
   }
 
   fit(least = 0): View {
@@ -199,9 +209,9 @@ export class GraphEngine {
       const wide = (right - left) * margin;
       const high = (bottom - top) * margin;
       this.window = { left: left - wide, top: top - high, right: right + wide, bottom: bottom + high, k };
-      const grow = this.tiny || this.filling > 0;
+      const grow = this.tiny || this.covering;
       this.tiny = false;
-      this.collect(grow);
+      this.collect(grow, force && !grow);
     }
     this.paint();
   }
@@ -211,57 +221,79 @@ export class GraphEngine {
     return x + width > left && x < right && y + height > top && y < bottom;
   }
 
-  private collect(grow: boolean): void {
+  private collect(grow: boolean, all: boolean): void {
     const { links } = this.input.links;
     const shown: number[] = [];
     for (const [at, box] of this.boxes.entries()) if (this.inside(box)) shown.push(at);
     const need = new Set(shown);
     if (this.boxes.length > 0) need.add(this.tab);
     const lines: number[] = [];
-    for (const [at, { from, to, edge }] of links.entries()) {
-      const [a, b] = [this.boxes[from], this.boxes[to]];
-      if (!a || !b) continue;
-      const via = (edge.via ?? []).map((point) => {
-        const { x, y } = this.mirror(point);
-        return { x, y, width: 0, height: 0 };
-      });
-      const all = [a, b, ...via];
-      const x = Math.min(...all.map((box) => box.x));
-      const y = Math.min(...all.map((box) => box.y));
-      const width = Math.max(...all.map((box) => box.x + box.width)) - x;
-      const height = Math.max(...all.map((box) => box.y + box.height)) - y;
-      if (!this.inside({ x, y, width, height })) continue;
+    // This runs while the graph moves, so it makes no objects.
+    const { left, top, right, bottom } = this.window;
+    for (let at = 0; at < links.length; at++) {
+      const link = links[at];
+      const a = this.boxes[link?.from ?? -1];
+      const b = this.boxes[link?.to ?? -1];
+      if (!link || !a || !b) continue;
+      let [x1, y1] = [Math.min(a.x, b.x), Math.min(a.y, b.y)];
+      let x2 = Math.max(a.x + a.width, b.x + b.width);
+      let y2 = Math.max(a.y + a.height, b.y + b.height);
+      for (const point of link.edge.via ?? []) {
+        const x = this.input.rtl ? -point.x : point.x;
+        x1 = Math.min(x1, x);
+        x2 = Math.max(x2, x);
+        y1 = Math.min(y1, point.y);
+        y2 = Math.max(y2, point.y);
+      }
+      if (x2 <= left || x1 >= right || y2 <= top || y1 >= bottom) continue;
       lines.push(at);
       // React Flow draws an edge only if it has both nodes.
-      need.add(from).add(to);
+      need.add(link.from).add(link.to);
     }
     this.stop();
-    const nodes = [...need];
-    if (!grow || nodes.length <= group) {
-      this.show({ nodes: this.all(nodes), edges: lines.map((at) => this.edge(at)), shown, cover: false });
-      return;
-    }
-    // Many nodes in one frame stop the movement. The canvas stays until all of them are there.
-    let count = 0;
+
+    // Many new nodes in one frame stop the movement. Nodes in the view come first. The others come later,
+    // before the user sees them. After the picture of the canvas, it stays until all nodes are there.
+    const { index } = this.input.links;
+    // The nodes that are there keep their order, because a new order moves their elements in the page.
+    const now = this.part.nodes.map(({ id }) => index.get(id) ?? -1).filter((at) => need.delete(at));
+    const later: number[] = [];
+    for (const at of need) (at === this.tab || (!grow && this.visible(at)) ? now : later).push(at);
+    const size = grow ? group : few;
     const step = (): void => {
-      count += group;
-      const rest = Math.max(0, count - nodes.length) * 2;
-      const done = count >= nodes.length && rest >= lines.length;
+      now.push(...later.splice(0, all ? later.length : size));
+      const done = later.length === 0;
       this.filling = done ? 0 : requestAnimationFrame(step);
+      this.covering = grow && !done;
+      const here = new Set(now);
+      const edges = lines.filter((at) => here.has(links[at]?.from ?? -1) && here.has(links[at]?.to ?? -1));
       this.show({
-        nodes: this.all(nodes.slice(0, count)),
-        edges: lines.slice(0, rest).map((at) => this.edge(at)),
+        nodes: this.all(now),
+        edges: edges.map((at) => this.edge(at)),
         shown,
-        cover: !done,
+        cover: this.covering,
       });
-      this.paint();
+      if (grow) this.paint();
     };
-    this.filling = requestAnimationFrame(step);
+    step();
+  }
+
+  private visible(at: number): boolean {
+    const { x, y, k } = this.view;
+    const box = this.boxes[at];
+    return (
+      box !== undefined &&
+      (box.x + box.width) * k + x > 0 &&
+      box.x * k + x < this.width &&
+      (box.y + box.height) * k + y > 0 &&
+      box.y * k + y < this.height
+    );
   }
 
   private stop(): void {
     cancelAnimationFrame(this.filling);
     this.filling = 0;
+    this.covering = false;
   }
 
   mirror({ x, y }: GraphPoint): GraphPoint {
@@ -319,16 +351,21 @@ export class GraphEngine {
     const link = this.input.links.links[at];
     const [source, target] = [this.boxes[link?.from ?? -1], this.boxes[link?.to ?? -1]];
     if (!link || !source || !target) throw new Error('The edge has no node.');
-    return {
+    const old = this.edges[at];
+    const selected = this.input.selectedEdges.has(link.id);
+    if (old?.data?.source === source && old.data.target === target && old.selected === selected) return old;
+    const next: FlowEdge = {
       id: link.id,
       type: 'edge',
       // A line without a text must not cover a text.
       zIndex: link.edge.label ? 1 : 0,
       source: link.edge.from,
       target: link.edge.to,
-      selected: this.input.selectedEdges.has(link.id),
+      selected,
       data: { source, target, via: (link.edge.via ?? []).map((point) => this.mirror(point)) },
     };
+    this.edges[at] = next;
+    return next;
   }
 
   // --- changes from React Flow
@@ -372,14 +409,8 @@ export class GraphEngine {
 
   /** New edges only for the nodes that moved. */
   private follow(): FlowEdge[] {
-    const { index, lines } = this.input.links;
-    return this.part.edges.map((edge) => {
-      const source = this.boxes[index.get(edge.source) ?? -1];
-      const target = this.boxes[index.get(edge.target) ?? -1];
-      const at = lines.get(edge.id);
-      if (at === undefined || (edge.data?.source === source && edge.data?.target === target)) return edge;
-      return this.edge(at);
-    });
+    const { lines } = this.input.links;
+    return this.part.edges.map((edge) => this.edge(lines.get(edge.id) ?? -1));
   }
 
   /** The place of a node for the application. */
@@ -498,9 +529,9 @@ export class GraphEngine {
     if (this.frame !== 0) return;
     this.frame = requestAnimationFrame(() => {
       this.frame = 0;
-      const covered = this.tiny || this.filling > 0;
+      const covered = this.tiny || this.covering;
       if (this.cover) {
-        this.cover.hidden = !covered;
+        if (this.cover.hidden === covered) this.cover.hidden = !covered;
         if (covered) this.paintAll(this.cover);
       }
       if (this.map) this.paintMap(this.map);
@@ -565,10 +596,10 @@ export class GraphEngine {
       const [source, target] = [this.boxes[from], this.boxes[to]];
       if (!source || !target) continue;
       const via = (edge.via ?? []).map((point) => this.mirror(point));
-      const shapes = edgeShapes(this.flow, source, target, undefined, via);
+      const { line } = edgeShape(metro ? 'metro' : 'curve', this.flow, source, target, undefined, via);
       const key = edge.open ? 'open' : (edge.tone ?? '');
       const list = texts.get(key) ?? [];
-      list.push(metro ? shapes.metro.line : shapes.curve.line);
+      list.push(line);
       texts.set(key, list);
     }
     const size = 64;
@@ -683,8 +714,7 @@ export class GraphEngine {
 
   /** The minimap keeps the nodes in an image, so a movement only draws the frame again. */
   private paintMap(canvas: HTMLCanvasElement): void {
-    const width = canvas.clientWidth;
-    const height = canvas.clientHeight;
+    const { width, height } = this.mapSize;
     if (width === 0) return;
     const context = this.begin(canvas, width, height);
     if (!context) return;
@@ -694,6 +724,7 @@ export class GraphEngine {
       this.mapImage = document.createElement('canvas');
       const image = this.begin(this.mapImage, width, height);
       const colors = this.colors();
+      this.mapColor = colors.focus;
       image?.setTransform(k * ratio, 0, 0, k * ratio, x * ratio, y * ratio);
       if (image)
         for (const [at, node] of this.input.nodes.entries()) {
@@ -704,8 +735,7 @@ export class GraphEngine {
     }
     context.drawImage(this.mapImage, 0, 0);
     context.setTransform(ratio, 0, 0, ratio, 0, 0);
-    const probe = this.probes?.children[7];
-    context.strokeStyle = probe ? getComputedStyle(probe).borderTopColor : '#888';
+    context.strokeStyle = this.mapColor;
     context.lineWidth = 1.5;
     const { view } = this;
     context.strokeRect(

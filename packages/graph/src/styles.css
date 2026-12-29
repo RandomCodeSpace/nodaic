@@ -150,8 +150,7 @@
     min-inline-size: 0;
     block-size: 24rem;
     overflow: hidden;
-    background: var(--nd-canvas) radial-gradient(circle at 1px 1px, var(--nd-graph-dots) 1px, #0000 1.25px) 0
-      0 / 20px 20px;
+    background: var(--nd-canvas);
     font-size: var(--nd-text-m);
   }
 
@@ -169,6 +168,17 @@
     .nd-graph[data-controls] > & {
       inset-block-end: 44px;
     }
+  }
+
+  /* The live part moves its own dots. */
+  .nd-graph-dots,
+  .nd-graph-stage::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: 0 0 -44px;
+    background: radial-gradient(circle at 1px 1px, var(--nd-graph-dots) 1px, #0000 1.25px) 0 0 / 20px 20px;
+    pointer-events: none;
   }
 
   .nd-graph-live:not([data-ready]) {

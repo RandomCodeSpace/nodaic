@@ -214,19 +214,17 @@ function between(from: number, to: number, places: readonly Place[]): readonly P
   return last < to ? places : [];
 }
 
-export interface EdgeShapes {
-  curve: Shape;
-  metro: Shape;
-}
+export type EdgeForm = 'curve' | 'metro';
+export type EdgeShapes = Record<EdgeForm, Shape>;
 
-/** Both forms of a connection. The CSS of the look shows one of them. */
-export function edgeShapes(
+export function edgeShape(
+  form: EdgeForm,
   flow: Flow,
   source: Box,
   target: Box,
   arrow?: 'end' | 'both',
   via: readonly GraphPoint[] = [],
-): EdgeShapes {
+): Shape {
   const a = endOf(flow, source);
   const b = endOf(flow, target);
   const point = (place: Place): GraphPoint => {
@@ -239,27 +237,29 @@ export function edgeShapes(
     via.map((stop) => placeOf(flow, stop)),
   );
 
-  const from: Place = [a.end, a.middle];
-  const to: Place = [b.start, b.middle];
-  const stops = [from, ...points, to];
-  const middle = Math.floor((stops.length - 1) / 2);
-  const [near = from, next = to] = [stops[middle], stops[middle + 1]];
-  const curved: Shape = {
-    line: draw(flow, [
-      ['M', from],
-      ...stops.slice(1).map((stop, index) => curve(stops[index] ?? from, stop)),
-    ]),
-    arrows: arrows(flow, arrow, [from[0] + 4.5, from[1]], [to[0] - 4.5, to[1]], 8),
-    middle: point([(near[0] + next[0]) / 2, (near[1] + next[1]) / 2]),
-    ends: [point(from), point(to)],
-  };
+  if (form === 'curve') {
+    const from: Place = [a.end, a.middle];
+    const to: Place = [b.start, b.middle];
+    const stops = [from, ...points, to];
+    const middle = Math.floor((stops.length - 1) / 2);
+    const [near = from, next = to] = [stops[middle], stops[middle + 1]];
+    return {
+      line: draw(flow, [
+        ['M', from],
+        ...stops.slice(1).map((stop, index) => curve(stops[index] ?? from, stop)),
+      ]),
+      arrows: arrows(flow, arrow, [from[0] + 4.5, from[1]], [to[0] - 4.5, to[1]], 8),
+      middle: point([(near[0] + next[0]) / 2, (near[1] + next[1]) / 2]),
+      ends: [point(from), point(to)],
+    };
+  }
 
   const stations = [a.stop, ...points, b.stop];
   const places: Place[] = [a.stop];
   for (const [index, stop] of stations.slice(1).entries())
     places.push(...metro(stations[index] ?? a.stop, stop));
   const edge = station / 2 + 2;
-  const line: Shape = {
+  return {
     line: draw(
       flow,
       places.map((place, index): Part => [index === 0 ? 'M' : 'L', place]),
@@ -268,5 +268,11 @@ export function edgeShapes(
     middle: point(longest(places)),
     ends: [point(a.stop), point(b.stop)],
   };
-  return { curve: curved, metro: line };
+}
+
+/** Both forms of a connection. The CSS of the look shows one of them. */
+export function edgeShapes(
+  ...rest: Parameters<typeof edgeShape> extends [unknown, ...infer Rest] ? Rest : never
+): EdgeShapes {
+  return { curve: edgeShape('curve', ...rest), metro: edgeShape('metro', ...rest) };
 }

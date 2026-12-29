@@ -34,7 +34,7 @@ import {
 } from 'react';
 import type { Links } from './data.ts';
 import { GraphEngine, maxZoom, minZoom, tones, type FlowEdge, type FlowNode } from './engine.ts';
-import { edgeShapes, foot, type View } from './geometry.ts';
+import { edgeShape, foot, type EdgeForm, type View } from './geometry.ts';
 import { EdgeView, NodeView } from './parts.tsx';
 import type { GraphDirection, GraphEdge, GraphNode, GraphPoint } from './types.ts';
 import type { GraphWords } from './words.ts';
@@ -71,6 +71,9 @@ interface Shared {
   words: GraphWords;
   renderNode: ((node: GraphNode) => ReactNode) | undefined;
   connect: boolean;
+  form: EdgeForm;
+  /** The user can press an edge, to delete it. */
+  press: boolean;
   ready: () => void;
 }
 
@@ -128,28 +131,27 @@ const EdgeLine = memo(function EdgeLine({
   data,
   selected = false,
 }: EdgeProps<FlowEdge>): ReactElement | null {
-  const { engine } = useShared();
+  const { engine, form, press } = useShared();
   const edge = engine.edgeOf(id);
   if (!data || !edge) return null;
-  const shapes = edgeShapes(engine.flow, data.source, data.target, edge.arrow, data.via);
+  const shape = edgeShape(form, engine.flow, data.source, data.target, edge.arrow, data.via);
   return (
     <>
-      <EdgeView edge={edge} shapes={shapes} selected={selected} />
-      <path className="nd-graph-hit nd-graph-curve" d={shapes.curve.line} />
-      <path className="nd-graph-hit nd-graph-metro" d={shapes.metro.line} />
+      <EdgeView edge={edge} shapes={{ [form]: shape }} selected={selected} />
+      {press && <path className="nd-graph-hit" d={shape.line} />}
     </>
   );
 });
 
 /** The line that follows the pointer. */
 function NewLine({ fromNode, fromHandle, toX, toY }: ConnectionLineComponentProps<FlowNode>): ReactElement {
-  const { engine } = useShared();
+  const { engine, form } = useShared();
   const { x, y } = fromNode.internals.positionAbsolute;
   const node = { x, y, width: fromNode.width ?? 0, height: fromNode.height ?? 0 };
   const pointer = { x: toX, y: toY, width: 0, height: 0 };
   const back = fromHandle.type === 'target';
-  const shapes = edgeShapes(engine.flow, back ? pointer : node, back ? node : pointer);
-  return <EdgeView edge={open} shapes={shapes} />;
+  const shape = edgeShape(form, engine.flow, back ? pointer : node, back ? node : pointer);
+  return <EdgeView edge={open} shapes={{ [form]: shape }} />;
 }
 const open = { open: true };
 
@@ -188,17 +190,20 @@ function LiveGraph(props: LiveProps): ReactElement {
   const map = useRef<HTMLCanvasElement>(null);
   const probes = useRef<HTMLDivElement>(null);
   const percent = useRef<HTMLButtonElement>(null);
+  const dots = useRef<HTMLDivElement>(null);
   const hint = useRef<HTMLDivElement>(null);
   const help = useId();
   const flow = useReactFlow<FlowNode, FlowEdge>();
   const [rtl, setRtl] = useState(false);
+  const [form, setForm] = useState<EdgeForm>('curve');
   const [message, setMessage] = useState('');
   const [chosen, setChosen] = useState<ReadonlySet<string>>(new Set());
   const [source, setSource] = useState<string | null>(null);
   const [drops, setDrops] = useState(0);
   const touched = useRef(false);
   const started = useRef(false);
-  const scale = useRef(1);
+  /** The view at the start. The dots of the picture and of the live graph are the same there. */
+  const origin = useRef<View>({ x: 0, y: 0, k: 1 });
 
   const [engine] = useState(
     () => new GraphEngine({ nodes, links, direction, rtl: false, foot: 0, selected, selectedEdges: chosen }),
@@ -218,13 +223,21 @@ function LiveGraph(props: LiveProps): ReactElement {
   const follow = useCallback(
     ({ x, y, k }: View) => {
       engine.update({ x, y, k });
-      const node = box.current;
-      if (!node) return;
-      // The dots move with the graph.
-      const size = 20 * (k / scale.current) * (k < scale.current / 2.5 ? 4 : 1);
-      node.style.backgroundPosition = `${String(x % size)}px ${String(y % size)}px`;
-      node.style.backgroundSize = `${String(size)}px ${String(size)}px`;
-      if (percent.current) percent.current.textContent = `${String(Math.round(k * 100))}%`;
+      const layer = dots.current;
+      if (layer) {
+        // The dots move with the graph. The layer is one tile larger than the box, so it only slides.
+        const { x: x0, y: y0, k: k0 } = origin.current;
+        const size = 20 * (k / k0) * (k < k0 / 2.5 ? 4 : 1);
+        const shift = (now: number, first: number): number => ((now - (first * k) / k0) % size) - size;
+        layer.style.transform = `translate(${String(shift(x, x0))}px, ${String(shift(y, y0))}px)`;
+        if (layer.dataset['size'] !== String(size)) {
+          layer.dataset['size'] = String(size);
+          layer.style.backgroundSize = `${String(size)}px ${String(size)}px`;
+          layer.style.inset = `0 ${String(-2 * size)}px ${String(-2 * size)}px 0`;
+        }
+      }
+      const text = `${String(Math.round(k * 100))}%`;
+      if (percent.current && percent.current.textContent !== text) percent.current.textContent = text;
     },
     [engine],
   );
@@ -240,7 +253,7 @@ function LiveGraph(props: LiveProps): ReactElement {
     }
     started.current = true;
     const view = engine.first(picture, fit);
-    scale.current = view.k;
+    origin.current = view;
     follow(view);
     go(view, false);
   }, [engine, fit, picture, follow, go]);
@@ -275,7 +288,9 @@ function LiveGraph(props: LiveProps): ReactElement {
     const node = box.current;
     if (!node) return undefined;
     const read = (): void => {
-      setRtl(getComputedStyle(node).direction === 'rtl');
+      const style = getComputedStyle(node);
+      setRtl(style.direction === 'rtl');
+      setForm(style.getPropertyValue('--nd-graph-metro').trim() === 'none' ? 'curve' : 'metro');
       engine.repaint();
     };
     read();
@@ -458,6 +473,7 @@ function LiveGraph(props: LiveProps): ReactElement {
   };
 
   const canEdge = Boolean(onConnect);
+  const canDelete = Boolean(onDelete);
   const ready = useRef(false);
   const shared = useMemo<Shared>(
     () => ({
@@ -467,6 +483,8 @@ function LiveGraph(props: LiveProps): ReactElement {
       words,
       renderNode,
       connect: canEdge,
+      form,
+      press: canDelete,
       ready: () => {
         if (ready.current) return;
         ready.current = true;
@@ -477,7 +495,7 @@ function LiveGraph(props: LiveProps): ReactElement {
         });
       },
     }),
-    [engine, direction, rtl, words, renderNode, canEdge, onReady],
+    [engine, direction, rtl, words, renderNode, canEdge, canDelete, form, onReady],
   );
 
   // React Flow gives these attributes to the element that gets the focus.
@@ -507,6 +525,7 @@ function LiveGraph(props: LiveProps): ReactElement {
         }}
         data-connecting={source !== null || undefined}
       >
+        <div ref={dots} className="nd-graph-dots" />
         <ReactFlow<FlowNode, FlowEdge>
           aria-label={label}
           aria-describedby={help}
@@ -542,6 +561,7 @@ function LiveGraph(props: LiveProps): ReactElement {
             setChosen(new Set());
           }}
           onEdgeClick={(_, edge) => {
+            if (!canDelete) return;
             onSelect([]);
             setChosen(new Set([edge.id]));
           }}
@@ -589,6 +609,7 @@ function LiveGraph(props: LiveProps): ReactElement {
             if (state.fromHandle?.type === 'target') connect(other, state.fromNode.id);
             else connect(state.fromNode.id, other);
           }}
+          onInit={() => go(engine.view, false)}
           onMove={(event, { x: left, y: top, zoom }: Viewport) => {
             if (event) touched.current = true;
             follow({ x: left, y: top, k: zoom });

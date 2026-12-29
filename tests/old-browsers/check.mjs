@@ -54,7 +54,11 @@ for (const engine of process.argv.slice(2)) {
   // The graph moves here too, and its picture has the same form.
   await paper.locator('.nd-graph-live[data-ready]').waitFor();
   const node = paper.locator('.react-flow__node').first();
-  check(`${name} graph`, await css(paper, '.nd-graph-live .nd-graph-curve', 'display'), 'inline');
+  check(
+    `${name} graph`,
+    await css(paper, '.nd-graph-live .nd-graph-edge > .nd-graph-curve', 'display'),
+    'inline',
+  );
   const place = await node.boundingBox();
   await paper.locator('.nd-graph-percent + button').click();
   await paper.waitForTimeout(500);

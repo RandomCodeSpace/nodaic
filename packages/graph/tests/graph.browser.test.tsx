@@ -142,7 +142,12 @@ describe.each(['paper', 'transit'])('%s', (look) => {
   test('shows its own form', async () => {
     setLook(look, 'light');
     await start();
-    expect([shown('nd-graph-curve'), shown('nd-graph-metro')]).toEqual([look === 'paper', look !== 'paper']);
+    const [own, other] = look === 'paper' ? (['curve', 'metro'] as const) : (['metro', 'curve'] as const);
+    expect(shown(`nd-graph-${own}`)).toBe(true);
+    expect(document.querySelector(`.nd-graph-live .nd-graph-edge .nd-graph-${other}`)).toBeNull();
+    // The look can change without React.
+    setLook(look === 'paper' ? 'transit' : 'paper', 'light');
+    await expect.poll(() => document.querySelector(`.nd-graph-edge > .nd-graph-${other}`)).not.toBeNull();
   });
 });
 
@@ -334,6 +339,13 @@ describe('a large graph', () => {
     await expect.poll(() => graph.querySelectorAll('li').length).toBeGreaterThan(10);
     expect(graph.querySelectorAll('*').length).toBeLessThan(2000);
     await expectNoFaults();
+  });
+
+  test('starts at the first node without fit', async () => {
+    await start({ nodes: many, edges: lines, fit: false });
+    const place = find('.nd-graph').getBoundingClientRect();
+    const node = box('0').getBoundingClientRect();
+    expect([node.x - place.x, node.y - place.y, node.width]).toEqual([24, 24, 142]);
   });
 
   test('the keyboard goes to nodes that are not in the page', async () => {
