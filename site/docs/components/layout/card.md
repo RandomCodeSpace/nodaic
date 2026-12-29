@@ -10,6 +10,15 @@ Use it when each object needs its own box. For many objects with the same fields
 [Table](../data/table.md) or a [List](../data/list.md). To choose one object in a form, use
 [Choice cards](../forms/choice-cards.md).
 
+## Ask for something
+
+With `group`, a screen reader says the title together with the buttons. `mark` stands before the title, and `tone` gives
+it a color. The card itself stays quiet.
+
+[A question with two answers](../../../examples/card/mark.tsx)
+
+For a list or a picture that goes to the edge, set `padding="none"`.
+
 ## Properties
 
 The card also accepts the attributes of a `div`.

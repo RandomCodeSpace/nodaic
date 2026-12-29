@@ -9,6 +9,12 @@ order: 309
 Use it for content that only some users need. It is the `details` element, so it opens before the scripts
 run, and the search of the browser can find its text.
 
+## Show a fact
+
+`end` stands at the end of the line, for example a number or a size.
+
+[Two sizes](../../../examples/disclosure/end.tsx)
+
 ## Keep one part open
 
 Give the same `name` to each disclosure of a group.

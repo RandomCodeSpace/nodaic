@@ -8,7 +8,7 @@
 
   .nd-row {
     --nd-row-size: 2rem;
-    --nd-row-side: 0.5rem;
+    --nd-row-side: 0.625rem;
     /* One small action, and the space before it */
     --nd-row-tool: 1.625rem;
     /* The height of the first and of the second line */

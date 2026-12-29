@@ -26,6 +26,8 @@ export type LaunchProps<Label extends string = string> = LaunchBase<Label> &
 interface ActionDialogParts {
   children: ReactNode;
   popupClass?: string;
+  /** The part has a different button that opens it. */
+  noButton?: boolean;
   initialFocus?: RefObject<HTMLElement | null>;
   popupKeyDown?: NativeProps<'div'>['onKeyDown'];
 }
@@ -40,6 +42,7 @@ export const ActionDialog = withRef(function ActionDialog(
     className,
     children,
     popupClass,
+    noButton = false,
     initialFocus,
     popupKeyDown,
     ...rest
@@ -50,9 +53,11 @@ export const ActionDialog = withRef(function ActionDialog(
   const container = usePortalContainer();
   return (
     <Dialog.Root {...rootOf({ open, defaultOpen, onOpenChange, onClosed })}>
-      <Dialog.Trigger {...rest} ref={ref} className={cx('nd-button', className)}>
-        {label}
-      </Dialog.Trigger>
+      {noButton ? null : (
+        <Dialog.Trigger {...rest} ref={ref} className={cx('nd-button', className)}>
+          {label}
+        </Dialog.Trigger>
+      )}
       <Dialog.Portal container={container}>
         <Dialog.Backdrop className="nd-action-backdrop" />
         <Dialog.Popup

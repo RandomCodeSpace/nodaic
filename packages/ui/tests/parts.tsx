@@ -10,6 +10,8 @@ const sharedMenu: ui.MenuLink = {
 };
 const choiceField = createRef<HTMLInputElement>();
 
+const picture = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="40" height="20"/>')}`;
+
 /** One example of each component. The server test fails if a component is not in this list. */
 export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<Element>>>> = {
   Avatar: <ui.Avatar name="Ada Lovelace" />,
@@ -95,7 +97,13 @@ export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<E
   ),
   Code: <ui.Code>pnpm build</ui.Code>,
   CodeBlock: (
-    <ui.CodeBlock title="example.ts" code={'const size = 12;\nprint(size);'} marked={[2]} lineNumbers />
+    <ui.CodeBlock
+      title="example.ts"
+      aside={<ui.Tag>Draft</ui.Tag>}
+      code={'const size = 12;\nprint(size);'}
+      marked={[2]}
+      lineNumbers
+    />
   ),
   ColorInput: (
     <ui.ColorInput
@@ -189,6 +197,7 @@ export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<E
       Text
     </ui.Drawer>
   ),
+  Duration: <ui.Duration value={72_000} />,
   Editable: <ui.Editable aria-label="Title" defaultValue="Release 12" />,
   EmptyState: (
     <ui.EmptyState title="No runs yet" action={<ui.Button variant="primary">Run</ui.Button>}>
@@ -231,6 +240,7 @@ export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<E
       <ui.Text>Two</ui.Text>
     </ui.Grid>
   ),
+  FileLink: <ui.FileLink path="src/components/invoice-table.test.tsx" />,
   Heading: (
     <ui.Heading level={1} size="2xl">
       Releases
@@ -310,7 +320,7 @@ export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<E
     />
   ),
   Note: (
-    <ui.Note tone="warning" title="Almost full">
+    <ui.Note tone="warning" title="Almost full" icon={<ui.ImageIcon />}>
       Delete old files.
     </ui.Note>
   ),
@@ -328,6 +338,18 @@ export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<E
     <ui.ProgressCircle label="Upload" value={3} max={4}>
       75%
     </ui.ProgressCircle>
+  ),
+  ProseImage: <ui.ProseImage src={picture} alt="Chart of the sales" width={40} height={20} />,
+  ProseTable: (
+    <ui.Prose compact>
+      <ui.ProseTable>
+        <tbody>
+          <tr>
+            <td>Free</td>
+          </tr>
+        </tbody>
+      </ui.ProseTable>
+    </ui.Prose>
   ),
   Prose: (
     <ui.Prose>
@@ -349,6 +371,7 @@ export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<E
     />
   ),
   RangeSlider: <ui.RangeSlider aria-label="Price" defaultValue={[20, 80]} showValue />,
+  RelativeTime: <ui.RelativeTime date="2026-03-02T09:14:00Z" />,
   Rating: <ui.Rating aria-label="Quality" defaultValue={3} />,
   ScrollArea: <ui.ScrollArea label="History">Recent changes</ui.ScrollArea>,
   SearchInput: <ui.SearchInput label="Search" />,

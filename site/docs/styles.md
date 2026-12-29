@@ -57,6 +57,7 @@ file of the family. All icons are in `icons.css`.
 | `meters.css` | `SegmentMeter`, `GroupMeter`, `ShareMeter`, `ForecastMeter`, `DiffMeter`, `MeterKey` |
 | `nav.css` | `NavTabs`, `NavList`, `NavItem` |
 | `progress.css` | `Progress`, `Meter` |
+| `prose.css` | `Prose`, `ProseTable` |
 | `row.css` | `Row`, `RowList`, `RowArea`, `RowGroup` |
 | `shell.css` | `Shell`, `RailButton`, `Bar`, `Spacer` |
 | `slider.css` | `Slider`, `RangeSlider` |

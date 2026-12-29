@@ -9,6 +9,12 @@
     overflow-wrap: anywhere;
     text-wrap: balance;
 
+    &[data-size='caption'] {
+      color: var(--nd-dim);
+      font-size: var(--nd-text-xs);
+      font-weight: var(--nd-weight-medium);
+    }
+
     &[data-size='m'] {
       font-size: var(--nd-text-l);
     }

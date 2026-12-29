@@ -1,0 +1,334 @@
+import './setup.ts';
+import '../../ui/src/looks/paper-fonts.css';
+import '../../ui/src/looks/transit-fonts.css';
+import { Button, Duration, FileIcon } from '@nodaic/ui';
+import { memo, useState, type ReactElement } from 'react';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { page, userEvent } from 'vitest/browser';
+import { render } from 'vitest-browser-react';
+import { EarlierSteps, Message, Notice, Step, StepList, StepPause, type StepState } from '../src/index.ts';
+import { outside, word } from './outside.ts';
+import { expectNoFaults, setLook } from './setup.ts';
+
+const states: readonly StepState[] = ['waiting', 'running', 'done', 'failed', 'lost'];
+const nothing = (): void => undefined;
+
+beforeEach(async () => {
+  setLook('paper', 'light');
+  await page.viewport(800, 900);
+});
+afterEach(() => document.documentElement.removeAttribute('dir'));
+
+function heights(): number[] {
+  return [...document.querySelectorAll('.nd-work, .nd-work-line')].map(
+    (line) => line.getBoundingClientRect().height,
+  );
+}
+
+test('a press opens the detail, and only then the detail has elements', async () => {
+  const make = vi.fn<() => string>(() => 'The content');
+  const change = vi.fn<(open: boolean) => void>();
+  const screen = await render(
+    <StepList>
+      <Step title="Read" file="src/invoice.ts" result="412 lines" detail={make} onOpenChange={change} />
+    </StepList>,
+  );
+  const button = page.getByRole('button', { name: 'Read src/invoice.ts Done 412 lines' });
+  await expect.element(button).toHaveAttribute('aria-expanded', 'false');
+  expect(make).not.toHaveBeenCalled();
+  expect(screen.container.querySelector('.nd-work-detail')).toBeNull();
+  await button.click();
+  await expect.element(button).toHaveAttribute('aria-expanded', 'true');
+  await expect.element(page.getByText('The content')).toBeVisible();
+  expect(change).toHaveBeenLastCalledWith(true);
+  // Safari on a Mac does not give a button the focus with a press.
+  document.querySelector<HTMLElement>('.nd-work-line')?.focus();
+  await userEvent.keyboard('{Enter}');
+  await expect.poll(() => screen.container.querySelector('.nd-work-detail')).toBeNull();
+  expect(change).toHaveBeenLastCalledWith(false);
+});
+
+test('the application can hold a step closed', async () => {
+  const change = vi.fn<(open: boolean) => void>();
+  await render(<Step title="Read" detail="Text" open={false} onOpenChange={change} />);
+  await page.getByRole('button').click();
+  expect(change).toHaveBeenCalledExactlyOnceWith(true);
+  await expect.element(page.getByRole('button')).toHaveAttribute('aria-expanded', 'false');
+});
+
+test('a screen reader gets a list, the state as a word, and no time that counts', async () => {
+  await render(
+    <StepList label="Work">
+      {states.map((state) => (
+        <Step key={state} state={state} title="Test" detail="Text" time={<Duration value={2000} />} />
+      ))}
+    </StepList>,
+  );
+  await expect.element(page.getByRole('list', { name: 'Work' })).toBeVisible();
+  expect(document.querySelectorAll('li')).toHaveLength(states.length);
+  for (const name of [
+    'Test Waiting 2s',
+    'Test Running',
+    'Test Done 2s',
+    'Test Failed 2s',
+    'Test No result 2s',
+  ])
+    await expect.element(page.getByRole('button', { name, exact: true })).toBeVisible();
+});
+
+test('a control in the title and the buttons at the end are not in the button of the step', async () => {
+  const [open, press, more] = [vi.fn<() => void>(), vi.fn<() => void>(), vi.fn<() => void>()];
+  await render(
+    <Step
+      title="Changed"
+      control={
+        <Button size="tiny" onClick={press}>
+          table.tsx
+        </Button>
+      }
+      result="+3"
+      time="2s"
+      detail="Text"
+      actions={
+        <Button size="tiny" onClick={more}>
+          More
+        </Button>
+      }
+      onOpenChange={open}
+    />,
+  );
+  const main = page.getByRole('button', { name: 'Changed Done +3 2s' });
+  await page.getByRole('button', { name: 'table.tsx' }).click();
+  await page.getByRole('button', { name: 'More' }).click();
+  expect([press.mock.calls.length, more.mock.calls.length, open.mock.calls.length]).toEqual([1, 1, 0]);
+  expect(main.element().querySelector('button')).toBeNull();
+  // The complete line opens the step, also a place without a text.
+  await page.elementLocator(document.querySelector('.nd-work-line') ?? document.body).click({
+    position: { x: 500, y: 12 },
+  });
+  expect(open).toHaveBeenCalledExactlyOnceWith(true);
+});
+
+test('content below a step shows also when the step is closed', async () => {
+  await render(<Step title="Draw" detail="Text" below="A picture" />);
+  await expect.element(page.getByText('A picture')).toBeVisible();
+});
+
+test('a group opens to steps with a space at the start', async () => {
+  await render(
+    <StepList clocks>
+      <Step
+        clock="09:14"
+        title="Read 2 files"
+        steps={() => (
+          <>
+            <Step clock="09:14" title="Read" file="a.ts" />
+            <Step title="Read" file="b.ts" />
+          </>
+        )}
+      />
+    </StepList>,
+  );
+  expect(document.querySelectorAll('li')).toHaveLength(1);
+  await page.getByRole('button').click();
+  if (import.meta.env['VITE_SHOTS']) await page.screenshot({ path: '__screenshots__/group.png' });
+  const [outer, first, second] = [...document.querySelectorAll('.nd-work-title')].map(
+    (title) => title.getBoundingClientRect().left,
+  );
+  expect(first).toBe((outer ?? 0) + 24);
+  expect(second).toBe(first);
+  // The clock times stay in one column.
+  const clocks = [...document.querySelectorAll('.nd-work-clock')].map(
+    (one) => one.getBoundingClientRect().left,
+  );
+  expect(new Set(clocks).size).toBe(1);
+});
+
+function Work(): ReactElement {
+  const [every, setEvery] = useState(false);
+  return (
+    <StepList>
+      {every ? (
+        <Step title="First" detail="Text" />
+      ) : (
+        <EarlierSteps count={12} onShow={() => setEvery(true)} />
+      )}
+      <Step title="Last" detail="Text" />
+    </StepList>
+  );
+}
+
+test('the row for earlier steps goes away, and the focus goes to the first step', async () => {
+  await render(<Work />);
+  await expect.element(page.getByRole('button', { name: '12 earlier steps Show all' })).toBeVisible();
+  document.querySelector<HTMLElement>('.nd-work-line')?.focus();
+  await userEvent.keyboard('{Enter}');
+  await expect.element(page.getByRole('button', { name: 'First Done' })).toHaveFocus();
+});
+
+test.each([
+  [800, 24],
+  [390, 44],
+])('at %i px, a row is %i px high and keeps this height in each state', async (width, height) => {
+  await page.viewport(width, 900);
+  const time = <Duration value={2000} />;
+  await render(
+    <StepList>
+      {states.flatMap((state) => [
+        <Step key={state} state={state} title="Test" />,
+        <Step
+          key={`${state} full`}
+          state={state}
+          title={word}
+          file="src/a.ts"
+          time={time}
+          detail="Text"
+          result="3"
+        />,
+        <Step
+          key={`${state} icon`}
+          state={state}
+          title="Test"
+          icon={<FileIcon />}
+          result={word}
+          tone="danger"
+        />,
+      ])}
+    </StepList>,
+  );
+  expect(new Set(heights())).toEqual(new Set([height]));
+});
+
+const place = (name: string): DOMRect =>
+  document.querySelector(`.nd-work-${name}`)?.getBoundingClientRect() ?? new DOMRect();
+
+test('the result is after the title, and below it on a phone', async () => {
+  await render(<Step title="Find" result="3 matches" time="2s" detail="Text" />);
+  expect(place('result').left).toBeGreaterThan(place('title').right);
+  await page.viewport(390, 700);
+  expect(place('result').top).toBeGreaterThanOrEqual(place('title').bottom - 1);
+  expect(place('result').left).toBe(place('title').left);
+});
+
+test('a long name of a file keeps its ending', async () => {
+  await page.viewport(390, 700);
+  await render(<Step title="Read" file={`src/components/${'long'.repeat(20)}-table.test.tsx`} />);
+  const end = document.querySelector('.nd-cut-name-end');
+  expect(end?.textContent).toMatch(/\.test\.tsx$|t\.tsx$/);
+  expect(end?.scrollWidth).toBeLessThanOrEqual((end?.clientWidth ?? 0) + 1);
+  expect(document.querySelector('.nd-cut-name-folder')?.getBoundingClientRect().width).toBeLessThan(1);
+});
+
+test('a list that is alone in a message has the complete width', async () => {
+  await render(
+    <Message from="assistant">
+      <StepList>
+        <Step title="Read" />
+      </StepList>
+    </Message>,
+  );
+  expect(document.querySelector('.nd-work-list')?.getBoundingClientRect().width).toBeGreaterThan(700);
+});
+
+const all = (text: string): ReactElement => (
+  <>
+    <StepList clocks label="Work">
+      <EarlierSteps count={12} onShow={nothing} />
+      {states.map((state) => (
+        <Step
+          key={state}
+          state={state}
+          clock="09:14"
+          title={text}
+          file={text}
+          result={text}
+          tone="attention"
+          time="1m 12s"
+          detail={text}
+          defaultOpen
+          below={text}
+          control={state === 'failed' ? <a href="#a">{text.slice(0, 30)}</a> : undefined}
+          actions={<Button size="tiny">More</Button>}
+        />
+      ))}
+      <Step title={text} wrap time="2s" result="A" defaultOpen steps={<Step title={text} result={text} />} />
+      <StepPause>{text}</StepPause>
+    </StepList>
+    <Notice detail={text} defaultOpen time="09:14" actions={<Button size="tiny">Again</Button>} tone="danger">
+      {text}
+    </Notice>
+  </>
+);
+
+describe.each([
+  ['paper', 'light'],
+  ['transit', 'dark'],
+])('%s %s', (look, scheme) => {
+  test('has no accessibility fault', async () => {
+    setLook(look, scheme);
+    await render(all('Compare the lists'));
+    await expectNoFaults();
+  });
+});
+
+test.each(['ltr', 'rtl'])('long words stay in the box, %s', async (dir) => {
+  document.documentElement.dir = dir;
+  for (const width of ['w320', 'w700']) {
+    const screen = await render(<div className={width}>{all(word)}</div>);
+    const box = screen.container.querySelector(`.${width}`);
+    if (!box) throw new Error('No box');
+    expect(outside(box)).toEqual([]);
+    await screen.unmount();
+  }
+});
+
+const fileIcon = <FileIcon />;
+
+function Entry({ index, running }: { index: number; running: boolean }): ReactElement {
+  return (
+    <Step
+      state={running ? 'running' : 'done'}
+      icon={fileIcon}
+      title="Read"
+      file="src/components/invoice.ts"
+      result="412 lines"
+      time={<Duration value={1200 + index} />}
+      detail={() => {
+        throw new Error('A closed step makes no content');
+      }}
+    />
+  );
+}
+
+const Kept = memo(Entry);
+
+const entries = Array.from({ length: 300 }, (_, index) => index);
+
+const listOf = (One: typeof Entry | typeof Kept, running: boolean): ReactElement => (
+  <StepList>
+    {entries.map((index) => (
+      <One key={index} index={index} running={running && index === 299} />
+    ))}
+  </StepList>
+);
+
+test.each([
+  ['plain', Entry],
+  ['with memo', Kept],
+])('300 closed steps are small and fast, and one change is fast: %s', async (name, One) => {
+  const start = performance.now();
+  const screen = await render(listOf(One, true));
+  document.body.getBoundingClientRect();
+  const first = performance.now() - start;
+  const elements = screen.container.querySelectorAll('*').length;
+  const before = performance.now();
+  await screen.rerender(listOf(One, false));
+  document.body.getBoundingClientRect();
+  const change = performance.now() - before;
+  console.info(
+    `300 steps, ${name}: ${String(elements)} elements, ${first.toFixed(0)} ms, change ${change.toFixed(0)} ms`,
+  );
+  expect(elements).toBeLessThan(300 * 16);
+  expect(first).toBeLessThan(1500);
+  expect(change).toBeLessThan(500);
+});

@@ -2,6 +2,7 @@ import { icon } from './icon.tsx';
 
 export type { IconProps } from './icon.tsx';
 
+export const AlertIcon = icon('AlertIcon', 'M8 2.5L14 13H2zM8 6.5v3M8 11.3v.1');
 export const ArrowLeftIcon = icon('ArrowLeftIcon', 'M13 8H3M7 4L3 8l4 4');
 export const ArrowRightIcon = icon('ArrowRightIcon', 'M3 8h10M9 4l4 4-4 4');
 export const ArrowDownIcon = icon('ArrowDownIcon', 'M8 3v10M4 9l4 4 4-4');
@@ -22,6 +23,10 @@ export const EyeOffIcon = icon(
   'M6 4.2c3-1 6.3.3 8.5 3.8-.6 1-1.3 1.8-2.1 2.4M10 11.8c-3 1-6.3-.3-8.5-3.8.6-1 1.3-1.8 2.1-2.4M2.5 2.5l11 11',
 );
 export const FileIcon = icon('FileIcon', 'M9 2H4v12h8V5zM9 2v3h3');
+export const ImageIcon = icon(
+  'ImageIcon',
+  'M2.5 3h11v10h-11zM2.5 11l3.2-3.2 2.6 2.6 2-2L13.5 11M10.5 5.8h.01',
+);
 export const MenuIcon = icon('MenuIcon', 'M2.5 4.5h11M2.5 8h11M2.5 11.5h11');
 export const MoonIcon = icon('MoonIcon', 'M13 9.6A5.5 5.5 0 0 1 6.4 3a5.5 5.5 0 1 0 6.6 6.6z');
 /** The mark of a menu with more actions */

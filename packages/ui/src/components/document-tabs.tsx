@@ -14,6 +14,7 @@ import type { Name } from './closed-types.ts';
 import { cx } from './cx.ts';
 import { ChevronRightIcon, CloseIcon } from './icons.tsx';
 import type { NativeProps } from './native-props.ts';
+import { markMore, reveal } from './scroll-row.ts';
 import { Tooltip } from './tooltip.tsx';
 import { useJoinedRef } from './use-joined-ref.ts';
 import { withRef } from './with-ref.ts';
@@ -115,12 +116,12 @@ export const DocumentTabs = withRef(function DocumentTabs<
     if (!row || !box) return undefined;
     const show = (): void => {
       reveal(row, tabAt(row, chosen));
-      mark(box, row);
+      markMore(box, row);
     };
     show();
     const sizes = new ResizeObserver((entries) => {
       if (entries.some((entry) => entry.target === row)) show();
-      else mark(box, row);
+      else markMore(box, row);
     });
     sizes.observe(row);
     for (const tab of row.children) sizes.observe(tab);
@@ -204,7 +205,7 @@ export const DocumentTabs = withRef(function DocumentTabs<
           close(indexOf(event.currentTarget, event.target));
         }}
         onScroll={(event) => {
-          if (root.current) mark(root.current, event.currentTarget);
+          if (root.current) markMore(root.current, event.currentTarget);
         }}
       >
         {options.map((tab, at) => (
@@ -370,33 +371,6 @@ function giveFocus(row: Element, at: number): void {
     else setTimeout(give);
   };
   wait(60);
-}
-
-/** Scrolls the row, and not the page, until the tab is visible and free of the sign at the edge. */
-function reveal(row: HTMLElement, tab: Element | undefined): void {
-  if (!tab) return;
-  const room = row.getBoundingClientRect();
-  const box = tab.getBoundingClientRect();
-  const edge = Math.min(40, Math.max(0, (room.width - box.width) / 2));
-  const left = box.left - room.left - edge;
-  const right = box.right - room.right + edge;
-  if (left < 0) row.scrollLeft += left;
-  else if (right > 0) row.scrollLeft += right;
-}
-
-/** Says at which side of the window of the row there are more tabs. */
-function mark(box: HTMLElement, row: HTMLElement): void {
-  const room = row.getBoundingClientRect();
-  const first = row.firstElementChild?.getBoundingClientRect();
-  const last = row.lastElementChild?.getBoundingClientRect();
-  box.toggleAttribute(
-    'data-more-left',
-    first !== undefined && last !== undefined && Math.min(first.left, last.left) < room.left - 1,
-  );
-  box.toggleAttribute(
-    'data-more-right',
-    first !== undefined && last !== undefined && Math.max(first.right, last.right) > room.right + 1,
-  );
 }
 
 export interface DocumentTabPanelProps<Value extends string = string> extends Omit<

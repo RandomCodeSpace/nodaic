@@ -1098,8 +1098,33 @@ describe('CopyButton', () => {
     await expect.element(screen.getByRole('status')).toHaveTextContent('Copied');
     expect(write).toHaveBeenCalledExactlyOnceWith('abc');
     write.mockRejectedValueOnce(new Error('denied'));
+    const old = vi.spyOn(document, 'execCommand').mockReturnValue(false);
     await screen.getByRole('button', { name: 'Copy' }).click();
     await expect.element(screen.getByRole('status')).toHaveTextContent('Copy failed');
     write.mockRestore();
+    old.mockRestore();
+  });
+
+  test('copies in a modal dialog of a page without a secure address, and keeps the focus', async () => {
+    Object.defineProperty(navigator, 'clipboard', { value: undefined, configurable: true });
+    try {
+      await render(
+        <Dialog title="Key" defaultOpen trigger={<Button>Open</Button>}>
+          <CopyButton text="one two" label="Copy the key" />
+          <TextInput aria-label="Paste it here" />
+        </Dialog>,
+      );
+      const button = page.getByRole('button', { name: 'Copy the key' });
+      await button.click();
+      await expect.element(page.getByRole('status')).toHaveTextContent('Copied');
+      await expect.element(button).toHaveFocus();
+      expect(document.querySelector('textarea')).toBeNull();
+      const field = page.getByRole('textbox', { name: 'Paste it here' });
+      await field.click();
+      await userEvent.paste();
+      await expect.element(field).toHaveValue('one two');
+    } finally {
+      Reflect.deleteProperty(navigator, 'clipboard');
+    }
   });
 });

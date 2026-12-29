@@ -1,0 +1,339 @@
+'use client';
+
+import { cx, FileName, toneOrNone, withRef } from '@nodaic/ui/internal';
+import { Spinner } from '@nodaic/ui';
+import {
+  useContext,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ForwardedRef,
+  type ReactElement,
+  type ReactNode,
+  type RefObject,
+} from 'react';
+import { contentOf, given, type Filled, type Fold, type NoFold, type StepContent } from './step-content.ts';
+import { StepContext } from './step-context.ts';
+import { useChatWords, type ChatWords } from './words.tsx';
+import type { NativeProps, Tone } from '@nodaic/ui';
+
+// The same objects each time, so that a new list draws no step again.
+const withClocks = { clocks: true };
+const withoutClocks = { clocks: false };
+
+/** `lost` is a step that ended without a result, for example because the connection stopped. */
+export type StepState = 'waiting' | 'running' | 'done' | 'failed' | 'lost';
+
+const stateWord = {
+  waiting: 'waiting',
+  running: 'running',
+  done: 'done',
+  failed: 'failed',
+  lost: 'noResult',
+} as const satisfies Record<StepState, keyof ChatWords>;
+
+interface StepBase<Heading extends ReactNode> extends Omit<
+  NativeProps<'div'>,
+  'title' | 'children' | 'aria-current' | 'aria-expanded'
+> {
+  /** What the step does, in one line. */
+  title: Filled<Heading>;
+  state?: StepState;
+  /** The word for the state, if it is not the normal one, for example "Answered". */
+  stateLabel?: string;
+  /** The kind of the step. Without it, a small mark shows the state. */
+  icon?: ReactElement;
+  /** The name of a file after the title, with or without its folder. */
+  file?: string;
+  /** The length of the step, for example a `Duration`. */
+  time?: ReactNode;
+  /** The time of day at the start of the row, for example "09:14". */
+  clock?: ReactNode;
+  /** A control after the title, for example a link. It is beside the button of the step, and not in it. */
+  control?: ReactNode;
+  /** Buttons at the end of the row, for example a menu. With a pointer, they show when it is on the row. */
+  actions?: ReactNode;
+  /** Something below the row that also shows when the step is closed, for example pictures. */
+  below?: ReactNode;
+  /** A long title goes to more lines. Without it, the title is cut. */
+  wrap?: boolean;
+}
+
+type Result =
+  | { result?: undefined; tone?: never }
+  | {
+      /** What came out, for example "3 matches". */
+      result: ReactNode;
+      /** The meaning of the result. */
+      tone?: Tone;
+    };
+
+type Content =
+  | ({
+      /** What shows when the step opens. It has no elements before that. */
+      detail: StepContent;
+      steps?: never;
+    } & Fold)
+  | ({
+      detail?: never;
+      /** The steps of a group. They show below it, with a space at the start. */
+      steps: StepContent;
+    } & Fold)
+  | ({ detail?: undefined; steps?: undefined } & NoFold);
+
+export type StepProps<Heading extends ReactNode = ReactNode> = StepBase<Heading> & Result & Content;
+
+/**
+ * One line for one step of an agent. With `detail` or `steps`, a press opens it. In a `StepList`, it is an entry of the
+ * list. Alone, it is a line in the answer, for example for a thought or for a question that has its answer.
+ */
+export const Step = withRef(function Step<Heading extends ReactNode>(
+  {
+    title,
+    state: givenState = 'done',
+    stateLabel,
+    icon,
+    file,
+    result,
+    tone,
+    time,
+    clock,
+    control,
+    actions,
+    below,
+    wrap = false,
+    detail,
+    steps,
+    open,
+    defaultOpen = false,
+    onOpenChange,
+    className,
+    ...rest
+  }: StepProps<Heading>,
+  ref: ForwardedRef<HTMLElement>,
+): ReactElement {
+  const words = useChatWords();
+  const list = useContext(StepContext);
+  const id = useId();
+  const [own, setOwn] = useState(defaultOpen);
+  // A state that does not exist, from JavaScript, is a step that is done.
+  const state = Object.hasOwn(stateWord, givenState) ? givenState : 'done';
+  const folds = detail !== undefined || steps !== undefined;
+  const shown = folds && (open ?? own);
+  const word = stateLabel ?? words[stateWord[state]];
+  // The word stands in the place of the result. The color is never the only sign.
+  const plain = result === undefined && state !== 'done' && state !== 'running';
+  const running = state === 'running';
+  const resultTone = toneOrNone(tone) ?? (plain && state === 'failed' ? 'danger' : undefined);
+  const hasClock = list?.clocks === true || clock !== undefined;
+
+  // The spaces are for a screen reader: without them, it reads two parts as one word.
+  const start = (
+    <>
+      {hasClock ? <span className="nd-work-clock">{clock}</span> : null}{' '}
+      <span className={icon ? 'nd-work-mark' : 'nd-work-mark nd-work-stop'}>{icon}</span>
+      {file === undefined ? (
+        <span className="nd-work-title">{title}</span>
+      ) : (
+        <span className="nd-work-title" data-file="">
+          <span className="nd-work-words">{title}</span> <FileName path={file} />
+        </span>
+      )}{' '}
+      {plain ? null : <span className="nd-hidden">{word}</span>}
+    </>
+  );
+  const end = (
+    <>
+      {plain || running || given(result) ? (
+        <span className="nd-work-result" data-tone={resultTone}>
+          {running ? <Spinner kind="dots" tone="info" /> : null}
+          {plain ? word : result}
+        </span>
+      ) : null}{' '}
+      {given(time) || given(actions) ? (
+        // A time that counts is no part of the name, because a screen reader can say each change of a name.
+        <span className="nd-work-time" aria-hidden={running || undefined}>
+          {time}
+        </span>
+      ) : null}
+    </>
+  );
+  const press = {
+    'aria-expanded': shown,
+    onClick: (): void => {
+      setOwn(!shown);
+      onOpenChange?.(!shown);
+    },
+  } as const;
+
+  const parts = (
+    <>
+      {given(control) ? (
+        <div
+          className="nd-work-line"
+          data-control=""
+          data-folds={folds ? '' : undefined}
+          data-open={shown ? '' : undefined}
+        >
+          {folds ? (
+            <button
+              type="button"
+              {...press}
+              id={`${id}a`}
+              aria-labelledby={`${id}a ${id}b`}
+              className="nd-work-press"
+            >
+              {start}
+            </button>
+          ) : (
+            <span className="nd-work-press">{start}</span>
+          )}
+          <span className="nd-work-control">{control}</span>
+          {/* The button has it in its name. */}
+          <span id={`${id}b`} className="nd-work-rest" aria-hidden={folds || undefined}>
+            {end}
+          </span>
+        </div>
+      ) : folds ? (
+        <button
+          type="button"
+          {...press}
+          className="nd-work-line"
+          data-folds=""
+          data-untimed={given(time) || given(actions) ? undefined : ''}
+        >
+          {start}
+          {end}
+        </button>
+      ) : (
+        <div className="nd-work-line">
+          {start}
+          {end}
+        </div>
+      )}
+      {given(actions) ? <span className="nd-work-actions">{actions}</span> : null}
+      {given(below) ? <div className="nd-work-below nd-flow">{below}</div> : null}
+      {shown && detail !== undefined ? (
+        <StepContext.Provider value={null}>
+          <div className="nd-work-detail nd-flow">{contentOf(detail)}</div>
+        </StepContext.Provider>
+      ) : null}
+      {shown && steps !== undefined ? (
+        <StepContext.Provider value={list ?? withoutClocks}>
+          {/* oxlint-disable-next-line jsx-a11y/no-redundant-roles -- Safari says it only with a role */}
+          <ul role="list" className="nd-work-inner">
+            {contentOf(steps)}
+          </ul>
+        </StepContext.Provider>
+      ) : null}
+    </>
+  );
+  const values = {
+    'data-state': state,
+    'data-clock': hasClock ? '' : undefined,
+    'data-wrap': wrap ? '' : undefined,
+    'data-actions': given(actions) ? '' : undefined,
+    'aria-current': running ? 'step' : undefined,
+  } as const;
+  return list ? (
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- both elements have these attributes
+    <li {...(rest as NativeProps<'li'>)} {...values} ref={ref as Ref} className={cx('nd-work', className)}>
+      {parts}
+    </li>
+  ) : (
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the element is one of the two
+    <div {...rest} {...values} ref={ref as Ref} className={cx('nd-work nd-work-alone nd-chat', className)}>
+      {parts}
+    </div>
+  );
+});
+
+type Ref = ForwardedRef<HTMLElement & HTMLLIElement & HTMLDivElement>;
+
+export interface StepListProps extends Omit<NativeProps<'ul'>, 'role'> {
+  /** What the steps are, for a screen reader. */
+  label?: string;
+  /** Keeps a column at the start for the `clock` of each step. */
+  clocks?: boolean;
+}
+
+/** The steps of an agent, one line for each. Put `Step`, `EarlierSteps` and `StepPause` in it. */
+export const StepList = withRef(function StepList(
+  { label, clocks = false, className, children, ...rest }: StepListProps,
+  ref: ForwardedRef<HTMLUListElement>,
+): ReactElement {
+  const words = useChatWords();
+  return (
+    <ul
+      {...rest}
+      ref={ref}
+      // oxlint-disable-next-line jsx-a11y/no-redundant-roles -- Safari says it only with a role if there are no points
+      role="list"
+      aria-label={label ?? words.steps}
+      className={cx('nd-work-list nd-chat', className)}
+    >
+      <StepContext.Provider value={clocks ? withClocks : withoutClocks}>{children}</StepContext.Provider>
+    </ul>
+  );
+});
+
+export interface EarlierStepsProps extends Omit<NativeProps<'li'>, 'children'> {
+  /** How many steps are not in the list. */
+  count: number;
+  /** Add the steps to the list, and take this row away. */
+  onShow: () => void;
+}
+
+/** The first row of a long list: it says how many steps came before, and a press shows them. */
+export const EarlierSteps = withRef(function EarlierSteps(
+  { count, onShow, className, ...rest }: EarlierStepsProps,
+  ref: ForwardedRef<HTMLLIElement>,
+): ReactElement {
+  const words = useChatWords();
+  const list = useContext(StepContext);
+  const button = useRef<HTMLButtonElement>(null);
+  useFocusAfter(button);
+  return (
+    <li {...rest} ref={ref} className={cx('nd-work', className)} data-clock={list?.clocks ? '' : undefined}>
+      <button ref={button} type="button" className="nd-work-line" onClick={onShow}>
+        {list?.clocks ? <span className="nd-work-clock" /> : null}
+        <span className="nd-work-mark" />
+        <span className="nd-work-title">{words.earlierSteps(count)}</span>{' '}
+        <span className="nd-work-all">{words.showAll}</span>
+      </button>
+    </li>
+  );
+});
+
+/** The button goes away with its press. Then the focus goes to the first step, and not to the start of the page. */
+function useFocusAfter(button: RefObject<HTMLButtonElement | null>): void {
+  useLayoutEffect(() => {
+    const element = button.current;
+    const list = element?.closest('ul');
+    return () => {
+      if (!element || document.activeElement !== element) return;
+      queueMicrotask(() => {
+        if (!element.isConnected) list?.querySelector<HTMLElement>('button, a')?.focus();
+      });
+    };
+  }, [button]);
+}
+
+/** A row that says that nothing happened for a long time, for example "2h without work". */
+export const StepPause = withRef(function StepPause(
+  { className, children, ...rest }: NativeProps<'li'>,
+  ref: ForwardedRef<HTMLLIElement>,
+): ReactElement {
+  const list = useContext(StepContext);
+  return (
+    <li
+      {...rest}
+      ref={ref}
+      className={cx('nd-work-pause', className)}
+      data-clock={list?.clocks ? '' : undefined}
+    >
+      <span className="nd-work-pause-text">{children}</span>
+    </li>
+  );
+});

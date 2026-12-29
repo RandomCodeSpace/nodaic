@@ -14,6 +14,12 @@ Set `orientation="vertical"` for long values.
 
 [Long values](../../../examples/description-list/vertical.tsx)
 
+## Show some facts in a small space
+
+`compact` has small names and no lines. The column of the names is as wide as the longest name, and at most 40%.
+
+[Two facts](../../../examples/description-list/compact.tsx)
+
 ## Show a component as a value
 
 [Values with a tag and a link](../../../examples/description-list/rich.tsx)

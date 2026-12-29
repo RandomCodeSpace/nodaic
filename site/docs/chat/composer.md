@@ -39,6 +39,13 @@ character to open the list. `onSelect` gets the value and its character.
 
 [Three states of a file](../../examples/composer/file-card.tsx)
 
+## Show files in one line
+
+With `variant="line"`, a file is one low line. Use it for some files above the field, or in a message that was sent.
+`preview` is a small picture. `onOpen` runs with a press on the file, and `onRemove` adds a button.
+
+[Three files](../../examples/composer/file-line.tsx)
+
 ## Name the field
 
 The name of the field is "Message". Set `label` if a different name is clearer: a placeholder is not a

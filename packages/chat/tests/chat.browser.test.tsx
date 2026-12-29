@@ -5,10 +5,12 @@ import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import '../../ui/src/looks/paper-fonts.css';
 import '../../ui/src/looks/transit-fonts.css';
+import { CopyIcon } from '@nodaic/ui';
 import {
   Composer,
   Conversation,
   ConversationList,
+  FileCard,
   Message,
   MessageActions,
   Suggestions,
@@ -632,6 +634,64 @@ describe('Suggestions', () => {
 });
 
 describe('Message', () => {
+  test('content of a different library keeps its styles', async () => {
+    const theirs = document.createElement('style');
+    theirs.textContent = `
+      .hljs { background: rgb(13, 17, 23); color: rgb(201, 209, 217); padding: 16px }
+      .hljs-keyword { color: rgb(255, 123, 114); font-weight: 700 }
+      .katex { font: normal 17px/1.2 serif }
+      .drawing .label p { margin: 0; color: rgb(9, 9, 9) }
+      .drawing .edge { stroke: rgb(0, 128, 0); fill: none }`;
+    document.head.append(theirs);
+    try {
+      const screen = await render(
+        <Message from="assistant">
+          <pre className="hljs">
+            <code>
+              <span className="hljs-keyword">const</span>
+            </code>
+          </pre>
+          <span className="katex">
+            <span className="base">x</span>
+          </span>
+          <svg className="drawing" viewBox="0 0 9 9">
+            <path className="edge" d="M0 0L9 9" />
+            <foreignObject width="9" height="9">
+              <div className="label">
+                <p>A</p>
+              </div>
+            </foreignObject>
+          </svg>
+        </Message>,
+      );
+      const value = (selector: string, name: string): string => {
+        const element = screen.container.querySelector(selector);
+        return element ? getComputedStyle(element).getPropertyValue(name) : '';
+      };
+      expect([
+        value('.hljs', 'background-color'),
+        value('.hljs', 'padding-top'),
+        value('.hljs code', 'color'),
+        value('.hljs-keyword', 'color'),
+        value('.base', 'font-size'),
+        value('.edge', 'stroke'),
+        value('.label p', 'color'),
+        value('.label p', 'margin-top'),
+      ]).toEqual([
+        'rgb(13, 17, 23)',
+        '16px',
+        'rgb(201, 209, 217)',
+        'rgb(255, 123, 114)',
+        '17px',
+        'rgb(0, 128, 0)',
+        'rgb(9, 9, 9)',
+        '0px',
+      ]);
+    } finally {
+      theirs.remove();
+    }
+  });
+
   test('a failed message says what is wrong and can try again', async () => {
     const retry = vi.fn<() => void>();
     const screen = await render(
@@ -729,4 +789,29 @@ describe('ConversationList', () => {
     await screen.getByRole('heading', { name: 'Today' }).click();
     await expect.element(screen.getByRole('menu')).not.toBeInTheDocument();
   });
+});
+
+test('a file in one line opens with a press on it, and its buttons do only their own work', async () => {
+  const run = { open: vi.fn<() => void>(), show: vi.fn<() => void>(), remove: vi.fn<() => void>() };
+  await render(
+    <FileCard
+      variant="line"
+      name="report-of-the-costs-in-the-first-quarter.final.pdf"
+      size={482_000}
+      onOpen={run.open}
+      action={{ label: 'Show in the folder', icon: <CopyIcon />, onClick: run.show }}
+      onRemove={run.remove}
+    />,
+  );
+  const card = document.querySelector('.nd-file-card');
+  if (!(card instanceof HTMLElement)) throw new Error('No card');
+  expect(card.getBoundingClientRect().height).toBe(32);
+  await page.getByText('482 kB').click({ force: true });
+  expect(run.open).toHaveBeenCalledOnce();
+  await page.getByRole('button', { name: 'Show in the folder' }).click();
+  await page.getByRole('button', { name: /^Remove/ }).click();
+  expect(run.open).toHaveBeenCalledOnce();
+  expect(run.show).toHaveBeenCalledOnce();
+  expect(run.remove).toHaveBeenCalledOnce();
+  await expectNoFaults();
 });
