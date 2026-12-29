@@ -375,6 +375,20 @@ export const together = [
   <ui.IconButton key="" label="More" tone="neutral">
     x
   </ui.IconButton>,
+  <ui.Banner key="" lasting title="No connection" />,
+  // @ts-expect-error -- the application takes a lasting banner away
+  <ui.Banner key="" lasting defaultOpen={false} title="No connection" />,
+  <ui.Row key="" opens="dialog" expanded={false} onClick={run}>
+    Settings
+  </ui.Row>,
+  // @ts-expect-error -- a row that opens a dialog does not fold
+  <ui.Row key="" opens="dialog" expanded={false} onExpandedChange={run} onClick={run}>
+    Settings
+  </ui.Row>,
+  // @ts-expect-error -- a link cannot be busy
+  <ui.Row key="" onClick={run} actions={[{ label: 'Open', icon: <ui.CloseIcon />, href: '/a', busy: true }]}>
+    plan.md
+  </ui.Row>,
   // @ts-expect-error -- a main button is only red, for a loss
   <ui.Button key="" variant="primary" tone="success">
     Save

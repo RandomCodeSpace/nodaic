@@ -8,7 +8,7 @@
   {
     "name": "Styles of all components",
     "path": "packages/ui/dist/styles.css",
-    "limit": "20.2 kB"
+    "limit": "20.8 kB"
   },
   {
     "name": "Styles of 16 components, with the tokens of Paper",
@@ -51,7 +51,7 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ Tree }",
     "ignore": ["react", "react-dom"],
-    "limit": "3.7 kB"
+    "limit": "3.8 kB"
   },
   {
     "name": "CommandPalette",

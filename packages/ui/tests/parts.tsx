@@ -132,6 +132,11 @@ export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<E
     </ui.ContextMenu>
   ),
   CopyButton: <ui.CopyButton text="abc" />,
+  CornerNotice: (
+    <ui.CornerNotice title="Allow messages?" actions={<ui.Button>Allow</ui.Button>}>
+      You get one when a run ends.
+    </ui.CornerNotice>
+  ),
   Count: (
     <ui.Count count={120} label="120 new messages">
       <ui.Button>Messages</ui.Button>
@@ -197,6 +202,19 @@ export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<E
   ),
   FileUpload: <ui.FileUpload aria-label="Report">PDF, at most 5 MB</ui.FileUpload>,
   FormErrors: <ui.FormErrors errors={[{ id: 'name', message: 'Write a name' }]} />,
+  IconLink: (
+    <ui.IconLink label="Open on the web" href="/a">
+      <ui.ExternalIcon />
+    </ui.IconLink>
+  ),
+  MeterKey: (
+    <ui.MeterKey
+      parts={[
+        { label: 'Photos', valueText: '42 GB' },
+        { label: 'Mail', tone: 'info' },
+      ]}
+    />
+  ),
   Fold: (
     <ui.Fold open>
       <ui.Button>Save</ui.Button>

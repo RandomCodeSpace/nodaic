@@ -1,0 +1,22 @@
+@layer nodaic.parts {
+  [data-nd-flash] {
+    position: relative;
+
+    &::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      background: var(--nd-mark);
+      opacity: 0;
+      pointer-events: none;
+      animation: nd-flash 600ms var(--nd-ease);
+    }
+  }
+
+  @keyframes nd-flash {
+    from {
+      opacity: 0.55;
+    }
+  }
+}

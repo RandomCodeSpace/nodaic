@@ -41,6 +41,7 @@ const numbers = [
   'count',
   'attempt',
   'height',
+  'limit',
   'delay',
   'expected',
   'forecast',

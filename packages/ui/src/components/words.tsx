@@ -55,6 +55,8 @@ export const english = {
   stepCurrent: 'current',
   stepDone: 'done',
   stepFailed: 'failed',
+  stepLine: (number: number, total: number, label: string): string =>
+    `${String(number)} of ${String(total)}: ${label}`,
   stepOpen: 'open',
   to: 'To',
   zoomIn: 'Zoom in',

@@ -56,6 +56,12 @@ A `primary` button with `tone="danger"` is red. Use it only for the last step be
 For a press that goes to a different page, use `ButtonLink`. It is a link, so the user can open it in a new
 tab.
 
+`IconLink` is a link that looks as an icon button.
+
+## Put a button over content
+
+A button that lies over content that scrolls needs a solid surface. Set `raised`.
+
 ## Properties
 
 All of them also accept the attributes of their element. The type of a button is `button`. Use
@@ -66,3 +72,5 @@ All of them also accept the attributes of their element. The type of a button is
 [IconButtonProps](../../../../packages/ui/src/components/button.tsx#IconButtonProps)
 
 [ButtonLinkProps](../../../../packages/ui/src/components/button.tsx#ButtonLinkProps)
+
+[IconLinkProps](../../../../packages/ui/src/components/button.tsx#IconLinkProps)
