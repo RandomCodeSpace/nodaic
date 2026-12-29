@@ -15,6 +15,8 @@ concurrency:
 jobs:
   # A pull request becomes one commit with its title and no body.
   messages:
+    # After a merge, the branch is gone.
+    if: github.event.pull_request.state == 'open'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:

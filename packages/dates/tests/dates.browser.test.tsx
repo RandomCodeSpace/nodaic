@@ -1,5 +1,5 @@
 import { Button, Field } from '@nodaic/ui';
-import { createRef, type FormEvent } from 'react';
+import { createRef, type FormEvent, type ReactElement } from 'react';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
@@ -270,4 +270,178 @@ test('TimeInput gives the time with 24 hours', async () => {
   expect(change).toHaveBeenLastCalledWith('16:30');
   await screen.getByLabelText('Time').fill('');
   expect(change).toHaveBeenLastCalledWith(null);
+});
+
+function form(): HTMLFormElement {
+  const element = document.querySelector('form');
+  if (!element) throw new Error('No form');
+  return element;
+}
+
+function valueOf(name: string): unknown {
+  return new FormData(form()).get(name);
+}
+
+function Valued({ day }: { day: string }): ReactElement {
+  return (
+    <>
+      <DatePicker aria-label="Day" locale="en-GB" value={day} />
+      <DateRangePicker label="Days" locale="en-GB" value={{ start: day, end: '2026-12-31' }} />
+    </>
+  );
+}
+
+function Fixed({ readOnly }: { readOnly: boolean }): ReactElement {
+  return (
+    <>
+      <DatePicker aria-label="Day" readOnly={readOnly} defaultValue={today} />
+      <DateRangePicker label="Days" readOnly={readOnly} defaultValue={{ start: today, end: today }} />
+      <TimeInput aria-label="Time" readOnly={readOnly} defaultValue="16:30" />
+    </>
+  );
+}
+
+describe('in a form', () => {
+  const range = { label: 'Days', locale: 'en-GB', today, startName: 'start', endName: 'end' };
+
+  test('the value and the validity follow the text before the user leaves the field', async () => {
+    const screen = await render(
+      <form>
+        <DatePicker aria-label="Day" name="day" max="2026-12-31" defaultValue="2026-02-01" required />
+      </form>,
+    );
+    const input = screen.getByRole('textbox');
+    await input.fill('2026-02-29');
+    expect([valueOf('day'), form().checkValidity()]).toEqual(['', false]);
+    await input.fill('2027-01-01');
+    expect([valueOf('day'), form().checkValidity()]).toEqual(['', false]);
+    await expect.element(screen.getByRole('alert')).not.toBeInTheDocument();
+    await input.fill('2026-02-28');
+    expect([valueOf('day'), form().checkValidity()]).toEqual(['2026-02-28', true]);
+    await input.fill('  ');
+    expect([valueOf('day'), form().checkValidity()]).toEqual(['', false]);
+  });
+
+  test('a range follows its texts too', async () => {
+    const screen = await render(
+      <form>
+        <DateRangePicker {...range} defaultValue={{ start: '2026-02-01', end: '2026-02-03' }} />
+      </form>,
+    );
+    const end = screen.getByRole('textbox', { name: 'End' });
+    await end.fill('2026-02-29');
+    expect([valueOf('start'), valueOf('end'), form().checkValidity()]).toEqual(['2026-02-01', '', false]);
+    await end.fill('2026-01-01');
+    expect(form().checkValidity()).toBe(false);
+    await end.fill('2026-02-04');
+    expect([valueOf('end'), form().checkValidity()]).toEqual(['2026-02-04', true]);
+  });
+
+  test('half a range is not valid, and a range that is empty is', async () => {
+    const screen = await render(
+      <form>
+        <DateRangePicker {...range} />
+      </form>,
+    );
+    expect(form().checkValidity()).toBe(true);
+    const start = screen.getByRole('textbox', { name: 'Start' });
+    await start.fill('01/12/2026');
+    expect(form().checkValidity()).toBe(false);
+    await userEvent.tab();
+    expect(form().checkValidity()).toBe(false);
+    await screen.getByRole('textbox', { name: 'End' }).fill('02/12/2026');
+    expect(form().checkValidity()).toBe(true);
+    await start.fill('');
+    expect(form().checkValidity()).toBe(false);
+  });
+
+  test('the fields outside of the form give their values and follow its reset', async () => {
+    const own = { form: 'far' };
+    const days = { start: '2026-12-01', end: '2026-12-02' };
+    const screen = await render(
+      <>
+        <DatePicker {...own} aria-label="Day" name="day" locale="en-GB" defaultValue={today} />
+        <DateRangePicker {...range} {...own} defaultValue={days} />
+        <TimeInput {...own} aria-label="Time" name="time" defaultValue="16:30" />
+        <form id="far" />
+      </>,
+    );
+    const values = { day: today, ...days, time: '16:30' };
+    const all = (): unknown => Object.fromEntries(new FormData(form()));
+    expect(all()).toEqual(values);
+    const day = screen.getByRole('textbox', { name: 'Day' });
+    await day.fill('01/01/2026');
+    await userEvent.tab();
+    expect(all()).toEqual({ ...values, day: '2026-01-01' });
+    form().addEventListener('reset', (event) => event.preventDefault(), { once: true });
+    form().reset();
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    await expect.element(day).toHaveValue('01/01/2026');
+    form().reset();
+    await expect.element(day).toHaveValue('29/12/2026');
+  });
+});
+
+test('a new value of the application replaces what the user typed', async () => {
+  const screen = await render(<Valued day="2026-12-01" />);
+  const [day, start, end] = ['Day', 'Start', 'End'].map((name) =>
+    screen.getByRole('textbox', { name, exact: true }),
+  );
+  if (!day || !start || !end) throw new Error('No fields');
+  await day.fill('no date');
+  await end.fill('');
+  await userEvent.tab();
+  // The same value in a new object does not remove it.
+  await screen.rerender(<Valued day="2026-12-01" />);
+  await expect.element(day).toHaveValue('no date');
+  await expect.element(end).toHaveValue('');
+  await screen.rerender(<Valued day="2026-12-05" />);
+  await expect.element(day).toHaveValue('05/12/2026');
+  await expect.element(start).toHaveValue('05/12/2026');
+  await expect.element(end).toHaveValue('31/12/2026');
+  await expect.element(screen.getByRole('alert')).not.toBeInTheDocument();
+});
+
+test('a shortcut has the rule of the calendar', async () => {
+  const change = vi.fn<(range: DateRange | null) => void>();
+  const screen = await render(
+    <DateRangePicker
+      label="Days"
+      today={today}
+      // The day of today, and a day in the last seven days.
+      unavailable={(day) => day === today || day === '2026-12-26'}
+      shortcuts={[
+        ...defaultShortcuts,
+        { label: 'Before', range: () => ({ start: '2026-12-25', end: '2026-12-28' }) },
+      ]}
+      onValueChange={change}
+    />,
+  );
+  await screen.getByRole('button', { name: 'Open calendar' }).click();
+  await expect.element(screen.getByRole('button', { name: 'Today', exact: true })).toBeDisabled();
+  await expect.element(screen.getByRole('button', { name: 'Last 7 days' })).toBeDisabled();
+  // Only the start and the end must be available.
+  await screen.getByRole('button', { name: 'Before' }).click();
+  expect(change).toHaveBeenCalledExactlyOnceWith({ start: '2026-12-25', end: '2026-12-28' });
+});
+
+test('the user cannot change a field that is read-only', async () => {
+  const screen = await render(<Fixed readOnly />);
+  for (const button of screen.getByRole('button', { name: 'Open calendar' }).all())
+    await expect.element(button).toBeDisabled();
+  for (const name of ['Day', 'Start', 'End']) {
+    const input = screen.getByRole('textbox', { name, exact: true });
+    await expect.element(input).toHaveAttribute('readonly');
+    await input.click();
+    await userEvent.keyboard('{Alt>}{ArrowDown}{/Alt}');
+    await expect.element(screen.getByRole('dialog')).not.toBeInTheDocument();
+  }
+  await expect.element(screen.getByLabelText('Time')).toHaveAttribute('readonly');
+  await expectNoFaults();
+  // Also if the calendar is open when the field becomes read-only.
+  await screen.rerender(<Fixed readOnly={false} />);
+  await screen.getByRole('button', { name: 'Open calendar' }).first().click();
+  await expect.element(screen.getByRole('dialog')).toBeVisible();
+  await screen.rerender(<Fixed readOnly />);
+  await expect.element(screen.getByRole('dialog')).not.toBeInTheDocument();
 });

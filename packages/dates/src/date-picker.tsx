@@ -39,7 +39,9 @@ export const DatePicker = withRef(function DatePicker(
     locale,
     today,
     name,
+    form,
     disabled = false,
+    readOnly = false,
     className,
     onChange,
     onBlur,
@@ -55,12 +57,14 @@ export const DatePicker = withRef(function DatePicker(
   const text = useDatesWords();
   const [open, setOpen] = useState(false);
   const [value, setValue] = useValue<IsoDate | null>(given, defaultValue, onValueChange);
+  const locked = disabled || readOnly;
+  if (open && locked) setOpen(false);
   const limits = { min, max, unavailable, locale, today };
-  const { field, fault, forget } = useTyped(value, setValue, limits, text);
-  // The browser stops a form with a text that is not a date.
+  const { field, day, problem, fault, forget } = useTyped(value, setValue, limits, text);
+  // The browser stops a form with a text that is not a date, also while the user types.
   useEffect(() => {
-    input.current?.setCustomValidity(fault ?? '');
-  }, [fault]);
+    input.current?.setCustomValidity(problem ?? '');
+  }, [problem]);
   useFormReset(input, () => {
     forget();
     if (given === undefined) setValue(defaultValue);
@@ -74,7 +78,9 @@ export const DatePicker = withRef(function DatePicker(
           {...rest}
           {...(fault ? { 'aria-invalid': true, 'aria-describedby': `${id}fault` } : {})}
           ref={input}
+          form={form}
           disabled={disabled}
+          readOnly={readOnly}
           value={field.value}
           onChange={(event) => {
             onChange?.(event);
@@ -87,7 +93,7 @@ export const DatePicker = withRef(function DatePicker(
           onKeyDown={(event) => {
             onKeyDown?.(event);
             if (event.key === 'Enter') field.onFinish();
-            if (event.key === 'ArrowDown' && event.altKey) setOpen(true);
+            if (event.key === 'ArrowDown' && event.altKey && !locked) setOpen(true);
           }}
         />
         <Popup
@@ -96,7 +102,7 @@ export const DatePicker = withRef(function DatePicker(
           anchor={box}
           openLabel={text.openCalendar}
           label={text.calendar}
-          disabled={disabled}
+          disabled={locked}
         >
           <Days
             {...limits}
@@ -109,7 +115,7 @@ export const DatePicker = withRef(function DatePicker(
           />
         </Popup>
       </div>
-      {name ? <input type="hidden" name={name} value={value ?? ''} disabled={disabled} /> : null}
+      {name ? <input type="hidden" name={name} form={form} value={day ?? ''} disabled={disabled} /> : null}
       {fault ? (
         <p id={`${id}fault`} className="nd-field-error" role="alert">
           {fault}

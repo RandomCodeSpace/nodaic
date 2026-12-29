@@ -12,7 +12,7 @@ import {
   type ReactElement,
   type ReactNode,
 } from 'react';
-import { RangeDays, type DateLimits } from './calendar.tsx';
+import { RangeDays, isOff, type DateLimits } from './calendar.tsx';
 import { useFormReset, useToday, useValue } from './hooks.ts';
 import type { DateRange, IsoDate } from './iso.ts';
 import { Popup } from './popup.tsx';
@@ -37,7 +37,11 @@ export interface DateRangePickerProps
   startName?: string;
   endName?: string;
   disabled?: boolean;
+  /** The user can read and copy the dates, but not change them. */
+  readOnly?: boolean;
   required?: boolean;
+  /** The `id` of the form, if the picker is not in it. */
+  form?: string;
 }
 
 const noShortcuts: readonly never[] = [];
@@ -60,7 +64,9 @@ export const DateRangePicker = withRef(function DateRangePicker(
     startName,
     endName,
     disabled = false,
+    readOnly = false,
     required = false,
+    form,
     min,
     max,
     unavailable,
@@ -115,13 +121,26 @@ export const DateRangePicker = withRef(function DateRangePicker(
     start.forget();
     end.forget();
   };
+  // A new value from the application replaces what the user has.
+  const days = `${value?.start ?? ''} ${value?.end ?? ''}`;
+  const [last, setLast] = useState(days);
+  if (last !== days) {
+    setLast(days);
+    setPart(null);
+    forget();
+  }
+  const locked = disabled || readOnly;
+  if (open && locked) setOpen(false);
 
-  const wrongOrder = now.start && now.end && now.start > now.end ? text.wrongOrder : undefined;
+  // The browser stops a form with a wrong or half range, also while the user types.
+  const wrong = start.day && end.day && start.day > end.day ? text.wrongOrder : undefined;
+  const wrongOrder = now.start && now.end && now.start > now.end ? wrong : undefined;
+  const some = start.field.value !== '' || end.field.value !== '';
   const fault = start.fault ?? end.fault ?? wrongOrder;
   useEffect(() => {
-    first.current?.setCustomValidity(start.fault ?? '');
-    second.current?.setCustomValidity(end.fault ?? wrongOrder ?? '');
-  }, [start.fault, end.fault, wrongOrder]);
+    first.current?.setCustomValidity(start.problem ?? '');
+    second.current?.setCustomValidity(end.problem ?? wrong ?? '');
+  }, [start.problem, end.problem, wrong]);
   useFormReset(first, () => {
     forget();
     setPart(null);
@@ -133,8 +152,8 @@ export const DateRangePicker = withRef(function DateRangePicker(
     { key: 'hint', className: 'nd-field-hint', content: hint },
   ].filter((note) => Boolean(note.content));
   const fields = [
-    { key: 'start', name: startName, day: now.start, typed: start, ref: first },
-    { key: 'end', name: endName, day: now.end, typed: end, ref: second },
+    { key: 'start', name: startName, typed: start, ref: first },
+    { key: 'end', name: endName, typed: end, ref: second },
   ] as const;
 
   return (
@@ -150,7 +169,7 @@ export const DateRangePicker = withRef(function DateRangePicker(
         {label}
       </span>
       <div ref={box} className="nd-date-box nd-date-two">
-        {fields.map(({ key, name, day, typed, ref: target }) => (
+        {fields.map(({ key, name, typed, ref: target }) => (
           <span key={key} className="nd-date-part">
             <input
               ref={target}
@@ -160,8 +179,10 @@ export const DateRangePicker = withRef(function DateRangePicker(
               aria-describedby={notes.map((note) => `${id}${note.key}`).join(' ') || undefined}
               aria-invalid={Boolean(typed.fault ?? wrongOrder ?? error) || undefined}
               placeholder={typed.field.placeholder}
-              required={required}
+              required={required || (some && typed.field.value === '')}
+              form={form}
               disabled={disabled}
+              readOnly={readOnly}
               value={typed.field.value}
               onChange={(event) => {
                 typed.field.onChange(event.currentTarget.value);
@@ -169,10 +190,12 @@ export const DateRangePicker = withRef(function DateRangePicker(
               onBlur={typed.field.onFinish}
               onKeyDown={(event) => {
                 if (event.key === 'Enter') typed.field.onFinish();
-                if (event.key === 'ArrowDown' && event.altKey) setOpen(true);
+                if (event.key === 'ArrowDown' && event.altKey && !locked) setOpen(true);
               }}
             />
-            {name ? <input type="hidden" name={name} value={day ?? ''} disabled={disabled} /> : null}
+            {name ? (
+              <input type="hidden" name={name} form={form} value={typed.day ?? ''} disabled={disabled} />
+            ) : null}
           </span>
         ))}
         <Popup
@@ -185,7 +208,7 @@ export const DateRangePicker = withRef(function DateRangePicker(
           anchor={box}
           openLabel={text.openCalendar}
           label={text.calendar}
-          disabled={disabled}
+          disabled={locked}
         >
           <div className="nd-date-range">
             {shortcuts.length > 0 && today ? (
@@ -199,7 +222,7 @@ export const DateRangePicker = withRef(function DateRangePicker(
                       <button
                         type="button"
                         className="nd-date-shortcut"
-                        disabled={from > to}
+                        disabled={from > to || isOff(from, limits) || isOff(to, limits)}
                         aria-pressed={now.start === from && now.end === to}
                         onClick={() => {
                           forget();

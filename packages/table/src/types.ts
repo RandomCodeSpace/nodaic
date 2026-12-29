@@ -13,7 +13,7 @@ export interface DataColumn<Row> extends Column<Row> {
   sortable?: boolean;
   /**
    * `text` finds a part of the value. `choice` shows a checkbox for each value, so use it for a few
-   * values. `number` and `date` have a first and a last value.
+   * values. An empty text is the same as no value. `number` and `date` have a first and a last value.
    */
   filter?: 'text' | 'choice' | 'number' | 'date';
   /** The values of a `choice` filter. Without them, the table reads the values from its rows. */

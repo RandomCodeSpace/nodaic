@@ -7,7 +7,10 @@ export interface OpenMenu {
   label: string;
   /** The button in the row. The menu stands at it, and the focus goes back to it. */
   button: HTMLElement;
-  actions: readonly RowAction[];
+  /** The key of the row. The actions can change while the menu is open. */
+  row: string;
+  /** Only the actions that are not a button in the row. */
+  others: boolean;
   /** The press came from the keyboard, so the first action gets the focus. */
   keyboard: boolean;
 }
@@ -18,10 +21,13 @@ export interface OpenMenu {
  */
 export function RowMenu({
   menu,
+  actions,
   open,
   onClose,
 }: {
   menu: OpenMenu | null;
+  /** The present actions of the row. */
+  actions: readonly RowAction[];
   open: boolean;
   onClose: () => void;
 }): ReactElement {
@@ -50,7 +56,7 @@ export function RowMenu({
             aria-label={menu?.label}
             finalFocus={() => menu?.button ?? true}
           >
-            {menu?.actions.map((action, index) => (
+            {actions.map((action, index) => (
               <Menu.Item
                 key={action.label}
                 ref={index === 0 ? first : undefined}

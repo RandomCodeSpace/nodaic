@@ -446,6 +446,13 @@
     }
   }
 
+  /* The longest word of a column that is in an open row. */
+  .nd-data-box table[data-measure] dd {
+    flex: none;
+    inline-size: min-content;
+    overflow-wrap: normal;
+  }
+
   /* A word of the column has no room. The table shows all columns only while it reads the widths. */
   .nd-data-box table:not([data-measure]) [data-folded] {
     display: none;

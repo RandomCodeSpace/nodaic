@@ -30,14 +30,18 @@ export function useValue<Value>(
 /** Runs when the form around the element goes back to its first values. */
 export function useFormReset(element: RefObject<HTMLInputElement | null>, reset: () => void): void {
   useEffect(() => {
-    const form = element.current?.form;
-    // The browser changes the fields only after the event.
-    const later = (): void => {
-      setTimeout(reset);
+    // The form of a field with `form` can come and go, so ask for it at each reset.
+    const root = element.current?.ownerDocument;
+    // The browser changes the fields only after the event, and only if nothing cancels it.
+    const later = (event: Event): void => {
+      if (event.target !== element.current?.form) return;
+      setTimeout(() => {
+        if (!event.defaultPrevented) reset();
+      });
     };
-    form?.addEventListener('reset', later);
+    root?.addEventListener('reset', later, true);
     return () => {
-      form?.removeEventListener('reset', later);
+      root?.removeEventListener('reset', later, true);
     };
   });
 }

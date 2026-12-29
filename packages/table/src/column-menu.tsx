@@ -2,7 +2,7 @@ import { Checkbox } from '@nodaic/ui';
 import type { ReactElement } from 'react';
 import { Popup } from './popup.tsx';
 import type { TableWords } from './words.tsx';
-import type { DataColumn } from './types.ts';
+import { nameOf, type DataColumn } from './types.ts';
 
 interface ColumnMenuProps<Row> {
   columns: readonly DataColumn<Row>[];
@@ -25,7 +25,7 @@ export function ColumnMenu<Row>({ columns, hidden, onChange, text }: ColumnMenuP
               onChange(on ? hidden.filter((key) => key !== column.key) : [...hidden, column.key]);
             }}
           >
-            {column.header}
+            {nameOf(column)}
           </Checkbox>
         ))}
       </div>

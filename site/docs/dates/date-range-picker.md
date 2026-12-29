@@ -20,6 +20,20 @@ Set `shortcuts`, for example to `defaultShortcuts`. `lastDays` makes one of your
 
 [A count of the days](../../examples/date-range-picker/value.tsx)
 
+## Limit the days
+
+Set `min`, `max` and `unavailable`. The start and the end must be possible days. The days between them can be
+days that are not available, for example a weekend. If your range must not contain such a day, check it and set
+`error`.
+
+A shortcut that goes past `min` or `max` stops there. If its start or its end is then not available, the user
+cannot press it.
+
+## Send it with a form
+
+Set `startName` and `endName`. A form gets two ISO texts. The range is optional without `required`, but the
+browser does not send half a range. If the picker is not in the form, set `form` to the `id` of the form.
+
 ## Show an error
 
 Set `error` for a rule of your own. The control says by itself when the end is before the start.
