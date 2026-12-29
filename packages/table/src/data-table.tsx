@@ -421,6 +421,7 @@ export const DataTable = withRef(function DataTable<Row>(
         ) : null}
         {paged ? (
           <Pages
+            caption={`${id}caption`}
             page={pageNow}
             pageCount={pageCount}
             size={size}

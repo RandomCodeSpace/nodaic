@@ -1,5 +1,5 @@
 import { ChevronRightIcon, IconButton, Select } from '@nodaic/ui';
-import type { ReactElement } from 'react';
+import { useId, type ReactElement } from 'react';
 import type { TableWords } from './words.tsx';
 
 interface PagesProps {
@@ -12,13 +12,17 @@ interface PagesProps {
   onSize: (size: number) => void;
   text: TableWords;
   format: Intl.NumberFormat;
+  /** The id of the caption of the table. */
+  caption: string;
 }
 
 /** The buttons for the pages, and the number of rows on a page. */
 export function Pages(props: PagesProps): ReactElement {
-  const { page, pageCount, size, sizes, range, onPage, onSize, text, format } = props;
+  const { page, pageCount, size, sizes, range, onPage, onSize, text, format, caption } = props;
+  const id = useId();
   return (
-    <nav aria-label={text.pages} className="nd-data-pages">
+    // Its name also has the name of the table, so that two tables on one page differ.
+    <nav id={id} aria-label={text.pages} aria-labelledby={`${id} ${caption}`} className="nd-data-pages">
       {sizes ? (
         <Select
           aria-label={text.pageSize}
