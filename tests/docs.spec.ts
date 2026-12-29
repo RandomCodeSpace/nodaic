@@ -24,6 +24,8 @@ const test = base.extend<{ quiet: undefined }>({
 
 const origin = `http://localhost:${process.env['DOCS_PORT'] ?? '4181'}`;
 test.use({ baseURL: origin });
+// The pages do not depend on each other.
+test.describe.configure({ mode: 'parallel' });
 const basePath = '/nodaic';
 const paths = [
   '/',
