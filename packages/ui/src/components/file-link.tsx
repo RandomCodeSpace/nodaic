@@ -11,8 +11,16 @@ import { withRef } from './with-ref.ts';
 interface FileLinkBase<Path extends string> {
   /** The name of the file, with or without its folder, for example `src/app.ts`. */
   path: Name<Path>;
+  /** Your words in the place of the name, for example "the report". */
+  label?: string;
+  /** The lines, for example "25" or "25-30". They stand after the name. */
+  lines?: string;
+  /** A quiet word at the end, for example "temporary". */
+  note?: string;
   /** The kind of the file. Without it, it is a sheet of paper. */
   icon?: ReactElement;
+  /** What a screen reader says, for example "Open src/app.ts at line 25". Without it, it says what is visible. */
+  'aria-label'?: string;
 }
 
 type Taken = 'children' | 'type' | 'disabled' | 'aria-label' | 'aria-busy' | 'aria-disabled';
@@ -50,8 +58,16 @@ function pieces(path: string): ReactElement[] {
 }
 
 /** The parts of a long name are boxes, so that CSS can cut them. A copy, and "Find", take the complete name before them. */
-function Long({ path, children }: { path: string; children: ReactElement }): ReactElement {
-  const { folder, start, end } = cutName(path);
+function Long({
+  path,
+  end: more,
+  children,
+}: {
+  path: string;
+  end: ReactElement;
+  children: ReactElement;
+}): ReactElement {
+  const { folder, start, end } = cutName(path.replace(/:[\d-]+$/, ''));
   return (
     <>
       <span className="nd-file-link-text">{path}</span>
@@ -59,6 +75,7 @@ function Long({ path, children }: { path: string; children: ReactElement }): Rea
         {children}
         {folder === '' ? null : <span className="nd-file-link-folder" data-text={inCell(folder)} />}
         <span className="nd-file-link-name" data-start={inCell(start)} data-end={inCell(end)} />
+        {more}
       </span>
     </>
   );
@@ -74,16 +91,36 @@ function inCell(text: string): string {
  * away first, and then the middle of the name.
  */
 export const FileLink = withRef(function FileLink<Path extends string>(
-  { path, icon, busy = false, missing, href, className, ...rest }: FileLinkProps<Path>,
+  {
+    path,
+    label,
+    lines,
+    note,
+    icon,
+    busy = false,
+    missing,
+    href,
+    className,
+    'aria-label': name,
+    ...rest
+  }: FileLinkProps<Path>,
   ref: ForwardedRef<HTMLElement>,
 ): ReactElement {
   const address = safeHref(href);
   if (missing || (href !== undefined && address === undefined))
     return (
       <code {...rest} ref={ref} className={cx('nd-code nd-file-missing', className)}>
-        {path}
+        {label ?? path}
+        {lines ? `:${lines}` : null}
       </code>
     );
+  const said = name ?? [label ?? path, lines, note].filter(Boolean).join(' ');
+  const end = (
+    <>
+      {lines ? <span className="nd-file-link-lines">:{lines}</span> : null}
+      {note ? <span className="nd-file-link-note"> {note}</span> : null}
+    </>
+  );
   const mark = (
     <span className="nd-file-link-icon" aria-hidden="true">
       {busy ? <Spinner kind="dots" /> : (icon ?? <FileIcon />)}
@@ -91,13 +128,16 @@ export const FileLink = withRef(function FileLink<Path extends string>(
   );
   // A short name fits in each line, so it is a normal text.
   const content =
-    path.length <= short ? (
-      <span className="nd-file-link-short">
+    label !== undefined || path.length <= short ? (
+      <span className="nd-file-link-short" data-label={label === undefined ? undefined : ''}>
         {mark}
-        {pieces(path)}
+        {label ?? pieces(path)}
+        {end}
       </span>
     ) : (
-      <Long path={path}>{mark}</Long>
+      <Long path={lines ? `${path}:${lines}` : path} end={end}>
+        {mark}
+      </Long>
     );
   if (address !== undefined)
     return (
@@ -107,7 +147,7 @@ export const FileLink = withRef(function FileLink<Path extends string>(
         // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the element is this one
         ref={ref as ForwardedRef<HTMLAnchorElement>}
         href={address}
-        aria-label={path}
+        aria-label={said}
         className={cx('nd-file-link', className)}
       >
         {content}
@@ -121,7 +161,7 @@ export const FileLink = withRef(function FileLink<Path extends string>(
       {...button}
       // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the element is this one
       ref={ref as ForwardedRef<HTMLButtonElement>}
-      aria-label={path}
+      aria-label={said}
       aria-busy={busy || undefined}
       aria-disabled={busy || undefined}
       onClick={(event) => {

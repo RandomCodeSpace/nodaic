@@ -4,7 +4,7 @@ import { globSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { TestProject } from 'vitest/node';
 import { compileCss } from '../../../scripts/build-css.ts';
-import { cssFiles } from '../scripts/css-parts.ts';
+import { chat, cssFiles } from '../../../scripts/css-parts.ts';
 import { properties, type Property } from './props.ts';
 
 declare module 'vitest' {
@@ -13,6 +13,8 @@ declare module 'vitest' {
     values: Record<string, Record<string, (string | number)[]>>;
     /** The files in `css`, and `styles.css`, as the build makes them */
     css: Record<string, string>;
+    /** The same for `@nodaic/chat`. The files of `@nodaic/ui` have their complete names. */
+    chatCss: Record<string, string>;
   }
 }
 
@@ -63,8 +65,13 @@ export default function setup(project: TestProject): void {
     if (closed.length > 0) values[name] = Object.fromEntries(closed);
   }
   project.provide('values', values);
-  project.provide('css', {
-    ...Object.fromEntries(cssFiles(compileCss)),
-    'styles.css': compileCss(join(folder, '../styles/index.css')),
+  const css = cssFiles(compileCss);
+  const complete = compileCss(join(folder, '../styles/index.css'));
+  project.provide('css', { ...Object.fromEntries(css), 'styles.css': complete });
+  project.provide('chatCss', {
+    ...Object.fromEntries(cssFiles(compileCss, chat)),
+    'styles.css': compileCss(join(folder, '../../../chat/src/styles.css')),
+    ...Object.fromEntries([...css].map(([name, text]) => [`@nodaic/ui/css/${name}`, text])),
+    '@nodaic/ui/styles.css': complete,
   });
 }

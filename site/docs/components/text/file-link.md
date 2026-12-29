@@ -27,6 +27,13 @@ to the component.
 `FileLink` can be the trigger of a [Menu](../overlays/menu.md) or a [Hover card](../navigation/hover-card.md). It then
 shows that the menu is open.
 
+## Name a place in the file
+
+`lines` stands after the name. `label` takes the place of the name, and `note` is a quiet word at the end. If more words
+help a person who does not see the page, set `aria-label`, for example "Open src/total.ts at line 25".
+
+[Lines, a label and a note](../../../examples/file-link/words.tsx)
+
 ## Properties
 
 `FileLink` also accepts the attributes of its element: an `a`, a `button` or a `code`.

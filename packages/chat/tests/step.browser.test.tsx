@@ -2,16 +2,32 @@ import './setup.ts';
 import '../../ui/src/looks/paper-fonts.css';
 import '../../ui/src/looks/transit-fonts.css';
 import { Button, Duration, FileIcon } from '@nodaic/ui';
-import { memo, useState, type ReactElement } from 'react';
+import { memo, useState, type ReactElement, type ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
-import { EarlierSteps, Message, Notice, Step, StepList, StepPause, type StepState } from '../src/index.ts';
+import {
+  EarlierSteps,
+  Message,
+  Notice,
+  Step,
+  StepList,
+  StepPause,
+  TurnLine,
+  type StepState,
+} from '../src/index.ts';
 import { outside, word } from './outside.ts';
 import { expectNoFaults, setLook } from './setup.ts';
 
 const states: readonly StepState[] = ['waiting', 'running', 'done', 'failed', 'lost'];
 const nothing = (): void => undefined;
+
+function Room({ width, children }: { width: number; children: ReactNode }): ReactElement {
+  const size = (element: HTMLElement | null): void => {
+    if (element) element.style.inlineSize = `${String(width)}px`;
+  };
+  return <div ref={size}>{children}</div>;
+}
 
 beforeEach(async () => {
   setLook('paper', 'light');
@@ -331,4 +347,94 @@ test.each([
   expect(elements).toBeLessThan(300 * 16);
   expect(first).toBeLessThan(1500);
   expect(change).toBeLessThan(500);
+});
+
+test('a long clock never lies on the mark, and a long result has points', async () => {
+  await render(
+    <Room width={700}>
+      <StepList clocks="long">
+        <Step clock="9:14 AM" title="One" />
+        <Step clock="10:26 AM" title="Two" result={'A long result. '.repeat(20)} />
+      </StepList>
+      <StepList clocks>
+        <Step clock="10:26 AM" title="Three" />
+      </StepList>
+    </Room>,
+  );
+  const clocks = [...document.querySelectorAll('.nd-work-clock')];
+  const marks = [...document.querySelectorAll('.nd-work-mark')].map(
+    (mark) => mark.getBoundingClientRect().left,
+  );
+  for (const [at, clock] of clocks.entries()) {
+    const text = document.createRange();
+    text.selectNodeContents(clock);
+    expect(text.getBoundingClientRect().right).toBeLessThan(marks[at] ?? 0);
+  }
+  // The rows of one list stay in line.
+  expect(marks[0]).toBe(marks[1]);
+  const result = document.querySelector('.nd-work-result');
+  expect(result?.scrollWidth).toBeGreaterThan(result?.clientWidth ?? 0);
+  if (result) expect(getComputedStyle(result).display).toBe('block');
+});
+
+test('on a phone, the title takes the free room before the control', async () => {
+  const title = 'Changed the sum of the report';
+  await render(
+    <Room width={340}>
+      <StepList>
+        <Step title={title} control={<a href="#a">a.ts</a>} detail="Text" time="0.3s" />
+      </StepList>
+    </Room>,
+  );
+  const element = document.querySelector('.nd-work-title');
+  expect(element?.scrollWidth).toBeLessThanOrEqual(element?.clientWidth ?? 0);
+});
+
+function Hidden({ press }: { press: boolean }): ReactElement {
+  const [open, setOpen] = useState(false);
+  return (
+    <StepList>
+      <Step title="First" detail="Text" />
+      {open ? (
+        <Step title="Second" detail={press ? 'Text' : undefined} />
+      ) : (
+        <EarlierSteps count={1} onShow={() => setOpen(true)} />
+      )}
+      <Step title="Last" detail="Text" />
+    </StepList>
+  );
+}
+
+test('the focus goes to the step in the place of the row for earlier steps', async () => {
+  for (const press of [true, false]) {
+    const screen = await render(<Hidden press={press} />);
+    document.querySelectorAll<HTMLElement>('.nd-work-line')[1]?.focus();
+    await userEvent.keyboard('{Enter}');
+    await expect.poll(() => document.activeElement?.textContent).toMatch(/^\s*Second/);
+    await screen.unmount();
+  }
+});
+
+test('nothing opens with a content that is not there', async () => {
+  await render(
+    <>
+      <Step title="Read" detail={undefined} open={false} onOpenChange={vi.fn<() => void>()} />
+      <Step title="Read" detail={false} />
+      <TurnLine time="4s" detail={undefined} open={false} onOpenChange={vi.fn<() => void>()} />
+      <Notice detail={undefined}>Text</Notice>
+    </>,
+  );
+  await expect.element(page.getByRole('button')).not.toBeInTheDocument();
+});
+
+test('a turn that waits says it with a tone, and nothing moves', async () => {
+  await render(
+    <>
+      <TurnLine state="waiting" time="4s" />
+      <TurnLine state="stopped" stateLabel="Interrupted" tone="warning" time="5s" />
+    </>,
+  );
+  await expect.element(page.getByText('Waits for you')).toHaveAttribute('data-tone', 'attention');
+  await expect.element(page.getByText('Interrupted')).toHaveAttribute('data-tone', 'warning');
+  expect(document.querySelector('.nd-spinner')).toBeNull();
 });

@@ -64,7 +64,10 @@ export const correct: ReactElement[] = [
   <TurnLine state="running" doing="Runs the tests" time="4s" detail="Text" />,
   <TurnLine changes={{ files: 2, added: 52 }} />,
   // The application shows the details in a drawer.
-  <TurnLine open={running} onOpenChange={nothing} />,
+  <TurnLine detailPlace="elsewhere" open={running} onOpenChange={nothing} />,
+  <TurnLine state="waiting" stateLabel="Waits for a permission" tone="attention" />,
+  <TurnLine detail={running ? 'Text' : undefined} open={running} onOpenChange={nothing} />,
+  <Step title="Read" detail={running && 'Text'} />,
   // The value belongs to its character.
   <Suggestions
     triggers={triggers}
@@ -128,26 +131,20 @@ export const wrong: ReactElement[] = [
   <Step title="" />,
   // @ts-expect-error -- this state does not exist
   <Step title="Read" state="busy" />,
-  // @ts-expect-error -- the tone is the meaning of the result
-  <Step title="Read" tone="danger" />,
-  // @ts-expect-error -- nothing opens
-  <Step title="Read" defaultOpen />,
   // @ts-expect-error -- the step could not close
   <Step title="Read" detail="Text" open />,
   // @ts-expect-error -- the application or the step knows if it is open, not both
   <Step title="Read" detail="Text" open defaultOpen onOpenChange={nothing} />,
   // @ts-expect-error -- a step has a detail or steps, not both
   <Step title="Read" detail="Text" steps="Text" />,
+  // @ts-expect-error -- the notice could not close
+  <Notice open>Text</Notice>,
   // @ts-expect-error -- a notice says something
   <Notice />,
-  // @ts-expect-error -- nothing opens
-  <Notice open>Text</Notice>,
   // @ts-expect-error -- this state does not exist
-  <TurnLine state="waiting" />,
+  <TurnLine state="busy" />,
   // @ts-expect-error -- the line could not close
   <TurnLine detail="Text" open />,
-  // @ts-expect-error -- nothing opens
-  <TurnLine defaultOpen />,
   // @ts-expect-error -- lines are in files
   <TurnLine changes={{ added: 2 }} />,
   // @ts-expect-error -- this level has no design

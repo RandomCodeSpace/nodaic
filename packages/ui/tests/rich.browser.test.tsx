@@ -16,7 +16,11 @@ beforeAll(async () => {
   document.head.prepend(sheet);
   // The width of a text must be the same on each computer.
   await Promise.all(
-    ['Figtree Variable', 'JetBrains Mono Variable'].map((font) => document.fonts.load(`400 14px "${font}"`)),
+    [
+      '400 14px "Figtree Variable"',
+      'italic 400 14px "Figtree Variable"',
+      '400 14px "JetBrains Mono Variable"',
+    ].map((font) => document.fonts.load(font)),
   );
   expect(document.fonts.check('400 14px "JetBrains Mono Variable"')).toBe(true);
   document.documentElement.dataset['ndScheme'] = 'light';
@@ -37,7 +41,10 @@ const settled = (): Promise<void> =>
     setTimeout(done, 100);
   });
 
-/** All values of each element, without the names that React makes. */
+/**
+ * All values of each element, without the names that React makes. An origin follows the size, and Firefox rounds it in a
+ * different way each time.
+ */
 function design(root: Element, names?: readonly string[]): string[] {
   document.getAnimations().forEach((animation) => animation.cancel());
   // Nobody sees a hidden text, or what Base UI adds for the focus and for forms.
@@ -47,9 +54,9 @@ function design(root: Element, names?: readonly string[]): string[] {
       const style = getComputedStyle(element, pseudo);
       if (pseudo && (style.content === 'none' || style.content === 'normal')) return [];
       const place = `${element.tagName.toLowerCase()}.${element.getAttribute('class') ?? ''}${pseudo}`;
-      return (names ?? [...style].filter((name) => !name.startsWith('--'))).map(
-        (name) => `${place} ${name}: ${style.getPropertyValue(name)}`,
-      );
+      return (
+        names ?? [...style].filter((name) => !/^--|^(?:-webkit-)?(?:transform|perspective)-origin/.test(name))
+      ).map((name) => `${place} ${name}: ${style.getPropertyValue(name)}`);
     }),
   );
 }
@@ -527,4 +534,25 @@ test('1,000 texts are fast', async () => {
     `1000 texts: ${String(screen.container.querySelectorAll('*').length)} elements, ${first.toFixed(0)} ms, all styles two times ${styles.toFixed(0)} ms`,
   );
   expect(first).toBeLessThan(4000);
+});
+
+test('a link to a file has lines, a label and a note, and a name of its own', async () => {
+  const long = 'src/components/invoices/monthly-credit-note-report-of-march.test.tsx';
+  const screen = await render(
+    <Prose>
+      <p>
+        <FileLink path="src/app.ts" lines="25-30" href="/a" />
+        <FileLink path={long} lines="7" note="temporary" href="/b" />
+        <FileLink path="src/app.ts" label="the report" href="/c" aria-label="Open the report" />
+        <FileLink path="src/old.ts" lines="3" missing />
+      </p>
+    </Prose>,
+  );
+  expect(screen.container.querySelector('[href="/a"]')?.textContent).toBe('src/app.ts:25-30');
+  await expect.element(page.getByRole('link', { name: 'src/app.ts 25-30' })).toBeVisible();
+  await expect.element(page.getByRole('link', { name: `${long} 7 temporary` })).toBeVisible();
+  await expect.element(page.getByRole('link', { name: 'Open the report' })).toHaveTextContent('the report');
+  expect(screen.container.querySelector('code')?.textContent).toBe('src/old.ts:3');
+  const all = screen.container.querySelector('[href="/b"] .nd-file-link-box');
+  expect(all?.scrollWidth).toBeLessThanOrEqual((all?.clientWidth ?? 0) + 1);
 });

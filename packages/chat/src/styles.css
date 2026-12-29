@@ -1,6 +1,7 @@
 /* The order of the layers, as in `@nodaic/ui`. Then the order of the two files has no effect. */
 @layer nodaic.guard, nodaic.base, nodaic.look, nodaic.text, nodaic.parts;
 
+@import './base.css';
 @import './components/composer.css';
 @import './components/conversation-list.css';
 @import './components/conversation.css';
@@ -15,35 +16,3 @@
 @import './components/thoughts.css';
 @import './components/turn-line.css';
 @import './components/welcome.css';
-
-/*
- * An element of the application without a class, for example a `p` or a `time` in a message, looks as the browser draws
- * it, and not as a reset or a different library does. What has a class, or is in an element with a class, is free.
- */
-@layer nodaic.guard {
-  .nd-chat
-    :is(:--html, svg, :--shape):not([class], [class^='nd-'] [class]:not([class^='nd-'], [class*=' nd-']) *) {
-    all: revert;
-  }
-
-  /* `revert` also takes away an attribute of a drawing. The first element gets nothing from the page around it. */
-  :where(.nd-chat svg :--shape:not([class], [class^='nd-'] [class]:not([class^='nd-'], [class*=' nd-']) *)) {
-    &:where(:not([fill])) {
-      fill: revert;
-    }
-
-    &:where(:not([stroke])) {
-      stroke: revert;
-    }
-  }
-
-  :where(.nd-chat svg:not([class], [class^='nd-'] [class]:not([class^='nd-'], [class*=' nd-']) *)) {
-    &:where(:not([fill])) {
-      fill: initial;
-    }
-
-    &:where(:not([stroke])) {
-      stroke: initial;
-    }
-  }
-}

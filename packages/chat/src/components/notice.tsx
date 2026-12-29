@@ -2,7 +2,7 @@
 
 import { cx, toneOrNone, withRef } from '@nodaic/ui/internal';
 import { useState, type ForwardedRef, type ReactElement, type ReactNode } from 'react';
-import { contentOf, given, type Filled, type Fold, type NoFold, type StepContent } from './step-content.ts';
+import { contentOf, given, type Filled, type Fold, type StepContent } from './step-content.ts';
 import { StepContext } from './step-context.ts';
 import type { NativeProps, Tone } from '@nodaic/ui';
 
@@ -18,12 +18,10 @@ interface NoticeBase<Words extends ReactNode> extends Omit<NativeProps<'div'>, '
   actions?: ReactNode;
 }
 
-type Detail =
-  | ({
-      /** More text. With it, a press on the line opens it. */
-      detail: StepContent;
-    } & Fold)
-  | ({ detail?: undefined } & NoFold);
+type Detail = {
+  /** More text. With it, a press on the line opens it. With `undefined` or `false`, nothing opens. */
+  detail?: StepContent;
+} & Fold;
 
 export type NoticeProps<Words extends ReactNode = ReactNode> = NoticeBase<Words> & Detail;
 
@@ -48,7 +46,7 @@ export const Notice = withRef(function Notice<Words extends ReactNode>(
   ref: ForwardedRef<HTMLDivElement>,
 ): ReactElement {
   const [own, setOwn] = useState(defaultOpen);
-  const folds = detail !== undefined;
+  const folds = given(detail);
   const shown = folds && (open ?? own);
   const line = (
     <>
