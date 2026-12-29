@@ -40,6 +40,11 @@ closes the panel must be in the content.
 `rail` is what stays when the sidebar is closed. A `RailButton` opens and closes the sidebar. In the content, it is
 visible only if nothing of the sidebar is.
 
+The button shows a menu icon. Put a picture into it to show the mark of your product, and give it a `label`. With
+`size="large"`, the picture is larger. A `Count` or a `ContextMenu` can be around it.
+
+[A mark with a number and a menu](../../../examples/workspace/mark.tsx)
+
 [A sidebar with a rail](../../../examples/workspace/sidebar.tsx)
 
 The second argument of `onOpenChange` has the `reason`. `window` means that the window is too narrow or wide again. Do not
@@ -72,8 +77,12 @@ The sizes are in pixels.
 | Panel | 320 | 52% | What leaves 380 for the content |
 | Bottom panel | 120 | 40% | What leaves 160 for the content |
 
-With `storageKey`, the browser keeps the sizes that the user chose. A narrow window shows a smaller size, but it does not
+With `storageKey`, the browser keeps the sizes that the user chose, in pixels. With `storageKey="mail"`, their names are
+`mail:sidebar`, `mail:panel` and `mail:bottom`. These names do not change. 0 is the normal size. A narrow window shows a smaller size, but it does not
 change what is stored. The server writes the normal sizes. The sizes of the user come when the page starts.
+
+`defaultSize` in `sidebar`, `panel` or `bottom` is the first size, for a user who did not choose one yet. Use it if your
+application already knows a size. After Enter or a double press on the line, the normal size stays.
 
 If the content is slow to draw, set `resize="line"`. Then a drag moves only the line, and the size changes at the end.
 
@@ -96,6 +105,18 @@ If both are open, Back closes the newest one first. If your application uses the
 In the panel or in the content, `usePanelStand()` says `beside` or `sheet`. Use it to hide a button that makes the panel
 wider, because a sheet has no other width.
 
+## Use a phone
+
+The workspace keeps its content away from the clock and the round corners of a phone, and its surfaces go to the edge. The
+page needs this line for it:
+
+```html
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+```
+
+If the keyboard of the phone opens, the workspace and its windows take the part of the page that the user sees. The page
+goes back to its top when the keyboard closes. This is for a workspace that fills the window.
+
 ## Use the keyboard
 
 Each line is a stop for the Tab key.
@@ -106,6 +127,8 @@ Each line is a stop for the Tab key.
 | Home, End | The smallest and the largest size |
 | Enter | The normal size, as a double press |
 | Escape | Stops a drag. If the focus is in the panel, it closes the panel |
+
+The content can get the focus from a script, for example from a button "Skip to the content". It shows no ring then.
 
 ## Properties
 
@@ -121,3 +144,5 @@ workspace also accepts the attributes of a `div`.
 [WorkspaceBottom](../../../../packages/ui/src/components/workspace.tsx#WorkspaceBottom)
 
 [WorkspaceChange](../../../../packages/ui/src/components/workspace.tsx#WorkspaceChange)
+
+[RailButtonProps](../../../../packages/ui/src/components/shell.tsx#RailButtonProps)

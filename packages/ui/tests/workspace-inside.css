@@ -17,3 +17,29 @@
   pointer-events: none;
   content-visibility: hidden;
 }
+
+.test-head {
+  display: flex;
+  flex: none;
+}
+
+/* A bar above the frame of an application. */
+.test-below-bar {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+
+  & > header {
+    flex: none;
+    block-size: 50px;
+  }
+}
+
+/* A frame that is only a part of a page. */
+.test-small-frame {
+  display: flex;
+  flex-direction: column;
+  block-size: 300px;
+  margin-block: 400px;
+}

@@ -46,8 +46,8 @@
 
     &[data-keyboard='frame'] {
       position: relative;
-      inset-block-start: var(--nd-seen-page);
-      block-size: var(--nd-seen-height);
+      inset-block-start: var(--nd-seen-page, 0);
+      block-size: var(--nd-seen-height, 100dvh);
     }
 
     /* In a different workspace, it fills its place. The outer one keeps the space at the edges free. */
