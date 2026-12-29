@@ -25,7 +25,7 @@
     }
 
     &[data-endless] > svg {
-      animation: nd-pass 1.4s ease-in-out infinite;
+      animation: nd-pass 1.4s ease-in-out infinite var(--nd-marks, running);
     }
 
     @media (forced-colors: active) {
@@ -56,6 +56,14 @@
       width: 100%;
       animation: none;
       opacity: 0.5;
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    [data-nd-motion='steps'] .nd-progress[data-endless] > svg {
+      width: 30%;
+      opacity: 1;
+      animation: nd-pass 1.4s steps(11) infinite var(--nd-marks, running);
     }
   }
 }

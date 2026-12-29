@@ -181,7 +181,12 @@ export const Graph = withRef(function Graph<
   // oxlint-enable typescript/no-unsafe-type-assertion
 
   return (
-    <div {...rest} ref={ref} className={cx('nd-graph', className)} data-controls={controls || undefined}>
+    <div
+      {...rest}
+      ref={ref}
+      className={cx('nd-graph nd-diagram', className)}
+      data-controls={controls || undefined}
+    >
       {!ready && !isLarge && (
         <div className="nd-graph-stage">
           <Drawing

@@ -1,8 +1,9 @@
-// Writes the CSS files and the fonts of the package to `dist`.
+// Writes the CSS files, one file for each component and the fonts of the package to `dist`.
 import { cp, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
-import { buildCss, minifyCss } from '../../../scripts/build-css.ts';
+import { buildCss, compileCss, minifyCss } from '../../../scripts/build-css.ts';
+import { cssFiles } from './css-parts.ts';
 
 const root = join(import.meta.dirname, '..');
 const dist = join(root, 'dist');
@@ -13,6 +14,9 @@ await buildCss(root, [
   ['src/looks/paper.css', 'paper.css'],
   ['src/looks/transit.css', 'transit.css'],
 ]);
+
+await mkdir(join(dist, 'css'), { recursive: true });
+for (const [name, css] of cssFiles(compileCss)) await writeFile(join(dist, 'css', name), css);
 
 await mkdir(join(dist, 'fonts'), { recursive: true });
 

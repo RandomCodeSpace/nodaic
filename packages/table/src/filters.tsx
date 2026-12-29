@@ -138,7 +138,7 @@ function ChoiceFilter<Row>(props: ControlProps<Row>): ReactElement {
   return (
     <fieldset className="nd-data-filter">
       <legend className="nd-field-label">{nameOf(column)}</legend>
-      <div className="nd-data-choices">
+      <div className="nd-part">
         {choices.map(({ value: item, label, count }) => (
           <Checkbox
             key={`${typeof item} ${String(item)}`}

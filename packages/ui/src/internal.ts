@@ -2,6 +2,7 @@
 export { createWords } from './components/create-words.tsx';
 export { cx } from './components/cx.ts';
 export { safeHref } from './components/safe-href.ts';
+export { lessMotion } from './components/less-motion.ts';
 export { useFieldControl } from './components/field.tsx';
 export { icon } from './components/icon.tsx';
 export { useJoinedRef } from './components/use-joined-ref.ts';

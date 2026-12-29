@@ -52,7 +52,7 @@ export function RowMenu({
           collisionPadding={8}
         >
           <Menu.Popup
-            className="nd-data-float nd-data-menu"
+            className="nd-data-float"
             aria-label={menu?.label}
             finalFocus={() => menu?.button ?? true}
           >

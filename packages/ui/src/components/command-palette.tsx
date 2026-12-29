@@ -132,7 +132,6 @@ export const CommandPalette = withRef(function CommandPalette<Label extends stri
         if (!toggle(next, reason)) cancel();
       }}
       initialFocus={input}
-      popupClass="nd-command-palette"
       popupKeyDown={(event) => {
         if (
           event.defaultPrevented ||

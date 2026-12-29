@@ -14,6 +14,7 @@ import { cx } from './cx.ts';
 import type { NativeProps } from './native-props.ts';
 import { toneOf, tones, type Tone } from './tone.ts';
 import { useJoinedRef } from './use-joined-ref.ts';
+import { lessMotion } from './less-motion.ts';
 import { withRef } from './with-ref.ts';
 
 /** A meter has a name with all its values, or it is only decoration because words beside it say the same. */
@@ -354,7 +355,7 @@ function useGlide(widths: readonly number[], pin?: number): RefObject<HTMLSpanEl
     before.current = { widths, pin };
     const element = box.current;
     const same = old.pin === pin && old.widths.join() === widths.join();
-    if (!element || same || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (!element || same || lessMotion(element)) return;
     const full = element.clientWidth;
     // A place counts from the start of the line.
     const back = getComputedStyle(element).direction === 'rtl' ? -1 : 1;

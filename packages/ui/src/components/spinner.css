@@ -10,7 +10,7 @@
     border-inline-end-color: currentColor;
     border-radius: 50%;
     vertical-align: -0.125em;
-    animation: nd-turn 800ms linear infinite;
+    animation: nd-turn 800ms linear infinite var(--nd-marks, running);
 
     &[data-tone] {
       color: var(--nd-tone);
@@ -32,5 +32,9 @@
     .nd-spinner {
       animation-duration: 4s;
     }
+  }
+
+  [data-nd-motion='steps'] .nd-spinner {
+    animation-timing-function: steps(32);
   }
 }
