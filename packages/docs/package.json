@@ -27,6 +27,7 @@
     }
   },
   "scripts": {
+    "assets": "node src/site/assets.ts",
     "build": "rm -rf dist && tsc -p tsconfig.build.json && cp src/page.css dist"
   },
   "dependencies": {

@@ -1,0 +1,18 @@
+site_name: Nodaic
+site_description: React components with two looks, from a button to a node graph.
+site_url: https://randomcodespace.github.io/nodaic/
+repo_url: https://github.com/RandomCodeSpace/nodaic
+edit_uri: blob/main/site/docs/
+docs_dir: docs
+site_dir: out
+theme:
+  favicon: icon.svg
+extra:
+  nodaic:
+    examples: examples
+    components: ../packages
+    styles:
+      '@nodaic/chat': '@nodaic/chat/styles.css'
+      '@nodaic/dates': '@nodaic/dates/styles.css'
+      '@nodaic/table': '@nodaic/table/styles.css'
+      '@nodaic/graph': '@nodaic/graph/styles.css'
