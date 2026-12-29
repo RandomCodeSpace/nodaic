@@ -10,9 +10,10 @@ export interface CodeToken {
   tone?: Tone;
 }
 export interface CodeBlockProps extends Omit<ComponentProps<'figure'>, 'children'> {
+  /** One text, or lines of tokens with a tone each. */
   code: string | readonly (readonly CodeToken[])[];
   lineNumbers?: boolean;
-  /** Line numbers start at one. */
+  /** The lines with a mark. Line numbers start at one. */
   marked?: readonly number[];
 }
 export const CodeBlock = withRef(function CodeBlock(

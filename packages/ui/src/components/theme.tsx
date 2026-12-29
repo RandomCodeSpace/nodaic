@@ -33,6 +33,7 @@ export function useLook(): string | undefined {
 }
 
 export interface ThemeProps extends ComponentProps<'div'> {
+  /** `paper`, `transit`, or the name of a look of your own. */
   look: Look | (string & {});
   /** Leave it out to keep the scheme of the page. */
   scheme?: Scheme;

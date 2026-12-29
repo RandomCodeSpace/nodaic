@@ -2,6 +2,7 @@ import type { ComponentProps, ForwardedRef, ReactElement } from 'react';
 import { cx } from './cx.ts';
 import { withRef } from './with-ref.ts';
 export interface ScrollAreaProps extends ComponentProps<'section'> {
+  /** The name of the area, for a screen reader. */
   label: string;
 }
 export const ScrollArea = withRef(function ScrollArea(

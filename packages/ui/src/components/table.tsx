@@ -3,8 +3,10 @@ import { cx } from './cx.ts';
 import { withRef } from './with-ref.ts';
 
 export interface Column<Row> {
+  /** A unique name of the column. */
   key: string;
   header: ReactNode;
+  /** What the column shows for one row. */
   cell: (row: Row) => ReactNode;
   /** Numbers go to the end of the line, with digits of one width. */
   numeric?: boolean;
@@ -19,6 +21,7 @@ export interface TableProps<Row> extends Omit<ComponentProps<'table'>, 'children
   /** The first column names the row. */
   columns: readonly Column<NoInfer<Row>>[];
   rows: readonly Row[];
+  /** A unique key of a row. */
   rowKey: (row: NoInfer<Row>) => string;
   /** The key of the row that the page shows in detail. */
   current?: string;

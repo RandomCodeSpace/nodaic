@@ -6,6 +6,7 @@ import { withRef } from './with-ref.ts';
 import { useWords } from './words.tsx';
 
 export interface LightboxProps extends LaunchProps {
+  /** The pictures, each with a text for a screen reader. */
   images: readonly { src: string; alt: string }[];
   /** Image numbers start at zero. */
   value?: number;

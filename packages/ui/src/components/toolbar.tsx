@@ -15,7 +15,9 @@ export interface ToolbarOption {
 }
 
 export interface ToolbarProps extends Omit<ComponentProps<'div'>, 'children'> {
+  /** The name of the toolbar, for a screen reader. */
   label: string;
+  /** The commands in their order. A command with `pressed` turns something on and off. */
   options: readonly ToolbarOption[];
   orientation?: 'horizontal' | 'vertical';
 }

@@ -8,6 +8,7 @@ export interface Step {
   state: 'done' | 'current' | 'open' | 'failed';
 }
 export interface StepsProps extends Omit<ComponentProps<'ol'>, 'children'> {
+  /** The steps in their order. */
   options: readonly Step[];
   direction?: 'row' | 'column';
 }
