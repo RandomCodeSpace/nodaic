@@ -188,17 +188,21 @@ test('a diagram is text for a screen reader, and has the form of the look', asyn
   await expect(curve).toBeHidden();
 });
 
-test('each page fits at 320 px', async ({ page }) => {
-  test.setTimeout(180_000);
-  await page.setViewportSize({ width: 320, height: 680 });
-  for (const path of built) {
-    await page.goto(basePath + path);
-    await start(page);
-    expect
-      .soft(await page.evaluate(() => document.documentElement.scrollWidth), path)
-      .toBeLessThanOrEqual(320);
-  }
-});
+// Four parts, so that they run at the same time.
+for (const part of [0, 1, 2, 3])
+  test(`each page fits at 320 px, part ${String(part + 1)}`, async ({ page }) => {
+    test.setTimeout(120_000);
+    await page.setViewportSize({ width: 320, height: 680 });
+    for (const path of built.filter((_, index) => index % 4 === part)) {
+      await page.goto(basePath + path);
+      await start(page);
+      expect
+        .soft(await page.evaluate(() => document.documentElement.scrollWidth), path)
+        .toBeLessThanOrEqual(320);
+      // Some examples load a part later. Firefox warns if the page closes before the end of the download.
+      await page.waitForLoadState('networkidle');
+    }
+  });
 
 test('the site works without scripts', async ({ browser }) => {
   const context = await browser.newContext({
