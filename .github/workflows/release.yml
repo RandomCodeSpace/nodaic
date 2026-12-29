@@ -7,7 +7,15 @@ on:
   push:
     branches: [main]
     # A tag always starts it.
-    paths: ['packages/**', 'cli/**', 'site/docs/**', 'scripts/**', 'pnpm-lock.yaml', '.github/workflows/release.yml']
+    paths:
+      [
+        'packages/**',
+        'cli/**',
+        'site/docs/**',
+        'scripts/**',
+        'pnpm-lock.yaml',
+        '.github/workflows/release.yml',
+      ]
     tags: ['v*']
 
 permissions: {}
