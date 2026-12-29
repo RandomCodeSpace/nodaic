@@ -128,7 +128,12 @@ export const ConversationList = withRef(function ConversationList<
   }
 
   return (
-    <nav {...rest} ref={ref} aria-label={label ?? words.conversations} className={cx('nd-chats', className)}>
+    <nav
+      {...rest}
+      ref={ref}
+      aria-label={label ?? words.conversations}
+      className={cx('nd-chat nd-chats', className)}
+    >
       {sections.map((section, index) => {
         // A group can come back later in the list, so its place is in the id.
         const titleId = `${id}-${String(index)}`;
@@ -221,7 +226,7 @@ function RowMenu<Action extends string>({ label, actions, onAction }: RowMenuPro
   return (
     <div
       ref={root}
-      className="nd-chats-tools"
+      className="nd-part"
       onBlur={(event) => {
         // Tab went out of the menu.
         if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false);

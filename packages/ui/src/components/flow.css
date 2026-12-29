@@ -1,0 +1,12 @@
+/* A box with text of the application. The first and the last text have no margin, so the space in the box is equal. */
+@layer nodaic.parts {
+  .nd-flow > :is(p, h1, h2, h3, h4, h5, h6, ul, ol, dl, pre, blockquote, figure, hr, menu) {
+    &:first-child {
+      margin-block-start: 0;
+    }
+
+    &:last-child {
+      margin-block-end: 0;
+    }
+  }
+}

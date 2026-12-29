@@ -358,22 +358,7 @@
     .nd-date-shortcuts > li,
     .nd-date input[type='hidden']
   ) {
-    background: revert;
-    border: revert;
-    border-radius: revert;
-    box-shadow: revert;
-    color: revert;
-    cursor: revert;
-    font: revert;
-    letter-spacing: revert;
-    word-spacing: revert;
-    line-height: revert;
-    list-style: revert;
-    padding: revert;
-    text-decoration: revert;
-    text-indent: revert;
-    text-shadow: revert;
-    text-transform: revert;
+    all: revert;
   }
 
   :is(.nd-calendar, .nd-date, .nd-date-layer) .nd-icon path {

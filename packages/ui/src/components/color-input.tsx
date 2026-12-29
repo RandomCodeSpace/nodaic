@@ -88,7 +88,7 @@ export const ColorInput = withRef(function ColorInput(
           value={draft ?? current}
           disabled={disabled}
           readOnly={readOnly}
-          className="nd-input nd-color-text"
+          className="nd-input"
           onChange={(event) => {
             onChange?.(event);
             const text = event.currentTarget.value;

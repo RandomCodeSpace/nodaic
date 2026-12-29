@@ -94,7 +94,7 @@ export const MenuGroup = withRef(function MenuGroup(
   ref: ForwardedRef<HTMLDivElement>,
 ): ReactElement {
   return (
-    <BaseMenu.Group {...rest} ref={ref} className={cx('nd-menu-group', className)}>
+    <BaseMenu.Group {...rest} ref={ref} className={cx('nd-part', className)}>
       <BaseMenu.GroupLabel className="nd-menu-label">{label}</BaseMenu.GroupLabel>
       {children}
     </BaseMenu.Group>
@@ -151,7 +151,7 @@ export const MenuRadioGroup = withRef(function MenuRadioGroup<Value extends stri
   ref: ForwardedRef<HTMLDivElement>,
 ): ReactElement {
   return (
-    <BaseMenu.Group className="nd-menu-group">
+    <BaseMenu.Group className="nd-part">
       <BaseMenu.GroupLabel className="nd-menu-label">{label}</BaseMenu.GroupLabel>
       <BaseMenu.RadioGroup
         {...rest}

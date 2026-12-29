@@ -228,12 +228,6 @@
     }
   }
 
-  @keyframes nd-turn {
-    to {
-      rotate: 1turn;
-    }
-  }
-
   @media (prefers-reduced-motion: reduce) {
     .nd-button[aria-busy]::before {
       animation-duration: 4s;

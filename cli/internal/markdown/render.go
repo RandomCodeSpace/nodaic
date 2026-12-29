@@ -237,7 +237,7 @@ func (w *writer) block(b *box) {
 		w.contents = append(w.contents, w.out.Len())
 	case noteBox:
 		w.html("<div")
-		w.withClass("nd-note", b.attrs, line)
+		w.withClass("nd-note nd-flow", b.attrs, line)
 		if b.side != "" {
 			w.attribute("data-side", b.side)
 		}
@@ -259,7 +259,7 @@ func (w *writer) block(b *box) {
 			b.title = "Details"
 		}
 		w.title(b, "<span>", "</span>")
-		w.html(`</summary><div class="nd-disclosure-body">`)
+		w.html(`</summary><div class="nd-disclosure-body nd-flow">`)
 		w.inside(all)
 		w.html("</div></details>\n")
 		w.space()
@@ -652,7 +652,7 @@ func (w *writer) tabs(b *box) {
 		} else {
 			w.html(`<label class="nd-tab" for="` + id + `">` + strconv.Itoa(number) + "</label>")
 		}
-		w.html(`<div class="nd-tab-panel">`)
+		w.html(`<div class="nd-tab-panel nd-flow">`)
 		w.inside(func() { w.children(tab) })
 		w.html("</div>")
 	}

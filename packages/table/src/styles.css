@@ -204,7 +204,7 @@
     }
 
     /* The current row can also be a selected row, so it has a mark of its own. */
-    & tr[aria-current='true'] > :first-child {
+    & tr[aria-current='true'] > :is(th, td):first-child {
       position: relative;
 
       &::before {
@@ -413,14 +413,6 @@
     /* A long word in the details must not make the columns wider. */
     contain: inline-size;
 
-    & > :first-child {
-      margin-block-start: 0;
-    }
-
-    & > :last-child {
-      margin-block-end: 0;
-    }
-
     & > dl:not(:last-child) {
       margin-block-end: 0.75rem;
     }
@@ -606,22 +598,7 @@
     .nd-data-foot > output,
     :is(.nd-data-layer, .nd-data-tools, .nd-data-table) > span
   ) {
-    background: revert;
-    border: revert;
-    border-radius: revert;
-    box-shadow: revert;
-    color: revert;
-    cursor: revert;
-    font: revert;
-    letter-spacing: revert;
-    word-spacing: revert;
-    line-height: revert;
-    list-style: revert;
-    padding: revert;
-    text-decoration: revert;
-    text-indent: revert;
-    text-shadow: revert;
-    text-transform: revert;
+    all: revert;
   }
 
   :is(.nd-data-table, .nd-data-layer) .nd-icon path {

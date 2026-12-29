@@ -17,6 +17,7 @@ import type { NativeProps } from './native-props.ts';
 
 export type Look = 'paper' | 'transit';
 export type Scheme = 'light' | 'dark' | 'system';
+export type Motion = 'less';
 
 interface ThemeValue {
   look: Look;
@@ -43,14 +44,16 @@ export interface ThemeProps extends NativeProps<'div'> {
   look: Look;
   /** Leave it out to keep the scheme of the page. */
   scheme?: Scheme;
+  /** Leave it out to follow the setting of the system. */
+  motion?: Motion;
 }
 
 /**
- * Gives one part of a page its own look or scheme. For a complete page, set `data-nd-look` and
- * `data-nd-scheme` on the `html` element. That needs no component.
+ * Gives one part of a page its own look or scheme. For a complete page, set `data-nd-look`,
+ * `data-nd-scheme` and `data-nd-motion` on the `html` element. That needs no component.
  */
 export const Theme = withRef(function Theme(
-  { look, scheme, className, children, ...rest }: ThemeProps,
+  { look, scheme, motion, className, children, ...rest }: ThemeProps,
   ref: ForwardedRef<HTMLDivElement>,
 ): ReactElement {
   const near = useContext(PortalContext);
@@ -73,6 +76,7 @@ export const Theme = withRef(function Theme(
       className={cx('nd-theme', className)}
       data-nd-look={look}
       data-nd-scheme={scheme}
+      data-nd-motion={motion}
     >
       <ThemeContext.Provider value={theme}>
         <PortalContext.Provider value={null}>{children}</PortalContext.Provider>
@@ -86,8 +90,8 @@ const portal = 'data-base-ui-portal';
 
 /**
  * Popups cannot be in the theme. It is a stacking context, and a parent can cut or move what is in it.
- * So they go into an element at the end of the page, which has the same look, scheme, direction and
- * language. It is made after the start, so the server HTML does not have it.
+ * So they go into an element at the end of the page, which has the same look, scheme, motion,
+ * direction and language. It is made after the start, so the server HTML does not have it.
  */
 function addContainer(
   part: HTMLElement,
@@ -102,6 +106,7 @@ function addContainer(
     set(container, 'data-nd-look', part.dataset['ndLook']);
     // The scheme can come from an outer theme, from the bar of Transit or from the page.
     set(container, 'data-nd-scheme', dark ? (colorScheme.includes('light') ? 'system' : 'dark') : 'light');
+    set(container, 'data-nd-motion', part.closest('[data-nd-motion="less"]') ? 'less' : undefined);
     set(container, 'dir', direction);
     set(container, 'lang', part.closest<HTMLElement>('[lang]')?.lang);
   };
@@ -114,7 +119,7 @@ function addContainer(
   const observer = new MutationObserver(copy);
   observer.observe(document.documentElement, {
     subtree: true,
-    attributeFilter: ['data-nd-look', 'data-nd-scheme', 'dir', 'lang'],
+    attributeFilter: ['data-nd-look', 'data-nd-scheme', 'data-nd-motion', 'dir', 'lang'],
   });
   tell(container);
   return () => {

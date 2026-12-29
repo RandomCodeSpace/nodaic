@@ -20,49 +20,29 @@
  */
 @layer nodaic.guard {
   :where(
-      .nd-conversation,
-      .nd-message,
-      .nd-message-tools,
-      .nd-composer,
-      .nd-file,
-      .nd-prompts,
-      .nd-sources,
-      .nd-thoughts,
-      .nd-welcome,
-      .nd-chats
-    )
-    :where(:not([class], [class^='nd-'] [class]:not([class^='nd-'], [class*=' nd-']) *)) {
-    background: revert;
-    border: revert;
-    border-radius: revert;
-    box-shadow: revert;
-    color: revert;
-    cursor: revert;
-    font: revert;
-    letter-spacing: revert;
-    word-spacing: revert;
-    line-height: revert;
-    list-style: revert;
-    padding: revert;
-    text-decoration: revert;
-    text-indent: revert;
-    text-shadow: revert;
-    text-transform: revert;
+    .nd-chat
+      :is(:--html, svg, :--shape):not([class], [class^='nd-'] [class]:not([class^='nd-'], [class*=' nd-']) *)
+  ) {
+    all: revert;
+  }
 
-    /* `revert` also takes away an attribute of a drawing. The first element gets nothing from the page around it. */
-    &:where(svg *:not([fill])) {
+  /* `revert` also takes away an attribute of a drawing. The first element gets nothing from the page around it. */
+  :where(.nd-chat svg :--shape:not([class], [class^='nd-'] [class]:not([class^='nd-'], [class*=' nd-']) *)) {
+    &:where(:not([fill])) {
       fill: revert;
     }
 
-    &:where(svg *:not([stroke])) {
+    &:where(:not([stroke])) {
       stroke: revert;
     }
+  }
 
-    &:where(svg:not([fill])) {
+  :where(.nd-chat svg:not([class], [class^='nd-'] [class]:not([class^='nd-'], [class*=' nd-']) *)) {
+    &:where(:not([fill])) {
       fill: initial;
     }
 
-    &:where(svg:not([stroke])) {
+    &:where(:not([stroke])) {
       stroke: initial;
     }
   }

@@ -27,7 +27,7 @@ export const Sources = withRef(function Sources(
 ): ReactElement {
   const words = useChatWords();
   return (
-    <div {...rest} ref={ref} id={id} className={cx('nd-sources', className)}>
+    <div {...rest} ref={ref} id={id} className={cx('nd-chat', className)}>
       <ol className="nd-sources-list" aria-label={title ?? words.sources}>
         {sources.map((source, index) => {
           const number = index + 1;

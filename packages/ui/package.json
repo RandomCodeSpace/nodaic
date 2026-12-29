@@ -20,6 +20,7 @@
     ".": "./src/index.ts",
     "./internal": "./src/internal.ts",
     "./styles.css": "./src/styles/index.css",
+    "./css/*.css": "./dist/css/*.css",
     "./paper.css": "./src/looks/paper.css",
     "./paper-fonts.css": "./src/looks/paper-fonts.css",
     "./transit.css": "./src/looks/transit.css",
@@ -37,6 +38,7 @@
         "default": "./dist/internal.js"
       },
       "./styles.css": "./dist/styles.css",
+      "./css/*.css": "./dist/css/*.css",
       "./paper.css": "./dist/paper.css",
       "./paper-fonts.css": "./dist/paper-fonts.css",
       "./transit.css": "./dist/transit.css",
@@ -58,6 +60,7 @@
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
     "oxc-parser": "0.164.0",
+    "postcss": "8.5.35",
     "react": "catalog:",
     "react-dom": "catalog:",
     "vitest-browser-react": "2.3.0"

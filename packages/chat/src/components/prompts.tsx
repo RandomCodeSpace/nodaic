@@ -47,7 +47,7 @@ export const Prompts = withRef(function Prompts<Value extends string = string>(
       {...rest}
       ref={ref}
       aria-labelledby={title ? id : rest['aria-labelledby']}
-      className={cx('nd-prompts', className)}
+      className={cx('nd-chat nd-prompts', className)}
     >
       {title ? (
         // It is not a heading, so that it fits below a title of each level.

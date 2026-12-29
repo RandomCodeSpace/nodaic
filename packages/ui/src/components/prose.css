@@ -36,14 +36,6 @@
       font-size: 1em;
     }
 
-    & > :where(:first-child) {
-      margin-block-start: 0;
-    }
-
-    & > :where(:last-child) {
-      margin-block-end: 0;
-    }
-
     & :is(ul, ol) {
       padding-inline-start: 1.5em;
     }

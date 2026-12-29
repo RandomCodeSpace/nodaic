@@ -111,7 +111,6 @@ export const CommandPalette = withRef(function CommandPalette<Label extends stri
       open={visible}
       onOpenChange={toggle}
       initialFocus={input}
-      popupClass="nd-command-palette"
       popupKeyDown={(event) => {
         if (
           event.defaultPrevented ||

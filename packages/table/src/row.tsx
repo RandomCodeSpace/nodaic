@@ -174,7 +174,7 @@ export function DetailRow<Row>({ parts, row, span, index, measure }: DetailRowPr
   return (
     <tr ref={measure} data-index={index} className="nd-data-detail">
       <td colSpan={span}>
-        <div className="nd-data-more">
+        <div className="nd-data-more nd-flow">
           {hidden.length > 0 ? (
             <dl>
               {hidden.map((column) => (

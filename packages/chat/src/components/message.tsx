@@ -121,7 +121,7 @@ export const Message = withRef(function Message(
       aria-labelledby={author ? id : rest['aria-labelledby']}
       aria-label={author ? undefined : (rest['aria-label'] ?? words[fromWord[from]])}
       aria-busy={busy || undefined}
-      className={cx('nd-message', className)}
+      className={cx('nd-chat nd-message', className)}
       data-from={from}
       data-state={state}
       data-avatar={avatar ? true : undefined}
@@ -139,7 +139,7 @@ export const Message = withRef(function Message(
       ) : null}
       {attachments ? <div className="nd-message-files">{attachments}</div> : null}
       {children ? (
-        <div ref={body} className="nd-message-body">
+        <div ref={body} className="nd-message-body nd-flow">
           {children}
         </div>
       ) : null}

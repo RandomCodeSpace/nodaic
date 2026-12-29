@@ -5,11 +5,6 @@
     min-inline-size: 0;
   }
 
-  .nd-color-text {
-    padding-inline-start: 0.25rem;
-    font-variant-numeric: tabular-nums;
-  }
-
   .nd-color-well {
     flex: none;
     inline-size: var(--nd-field);

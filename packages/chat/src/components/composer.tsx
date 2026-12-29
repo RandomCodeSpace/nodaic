@@ -171,7 +171,7 @@ export const Composer = withRef(function Composer(
     <form
       {...rest}
       ref={ref}
-      className={cx('nd-composer', className)}
+      className={cx('nd-chat nd-composer', className)}
       data-drop={drop || undefined}
       data-invalid={tooLong || undefined}
       onSubmit={submit}
@@ -200,7 +200,7 @@ export const Composer = withRef(function Composer(
           <>
             <input
               ref={picker}
-              className="nd-composer-picker"
+              className="nd-part"
               type="file"
               hidden
               multiple
