@@ -23,12 +23,15 @@ const features = tableFeatures({
 export interface ModelRow<Row> {
   readonly id: string;
   readonly original: Row;
+}
+
+interface SortRow<Row> extends ModelRow<Row> {
   /** What a value of a column means for the sort: a number, also with a unit, or a text. All rows share it. */
   readonly meaning: (column: string, value: CellValue) => SortValue;
 }
 
 interface Reader {
-  original: Pick<ModelRow<unknown>, 'meaning'>;
+  original: Pick<SortRow<unknown>, 'meaning'>;
   getValue: (id: string) => unknown;
 }
 
@@ -68,7 +71,7 @@ export function useRows<Row>({
       .map((column) => ({
         id: column.key,
         // A row without a value is last in each direction. TanStack does this only for `undefined`.
-        accessorFn: ({ original }: ModelRow<Row>) => present(column.value?.(original)),
+        accessorFn: ({ original }: SortRow<Row>) => present(column.value?.(original)),
         sortFn: order,
         sortUndefined: 'last' as const,
         filterFn: (row: Reader, id: string, value: FilterValue) => passes(read(row, id), value),
@@ -77,21 +80,9 @@ export function useRows<Row>({
   const field = typeof rowKey === 'string' ? rowKey : undefined;
   const data = useMemo(
     () => {
-      const readers = new Map<string, (value: CellValue) => SortValue>();
-      const meaning = (key: string, value: CellValue): SortValue => {
-        let reader = readers.get(key);
-        if (!reader) {
-          const column = columns.find((one) => one.key === key);
-          reader = readColumn(
-            rows.map((row) => column?.value?.(row)),
-            locale,
-          ).read;
-          readers.set(key, reader);
-        }
-        return reader(value);
-      };
-      return rows.map((original, index): ModelRow<Row> => ({
-        // oxlint-disable-next-line react/memo-dependencies -- see below
+      // oxlint-disable-next-line react/memo-dependencies -- see below
+      const meaning = meaningOf(columns, rows, locale);
+      return rows.map((original, index): SortRow<Row> => ({
         id: typeof rowKey === 'function' ? rowKey(original) : String(original[rowKey] ?? index),
         original,
         meaning,
@@ -129,6 +120,27 @@ export function useRows<Row>({
   });
   const found = table.getRowModel().rows;
   return useMemo(() => found.map((row) => row.original), [found]);
+}
+
+/** Reads a complete column at its first use, because one text can make a column of numbers a column of texts. */
+function meaningOf<Row>(
+  columns: readonly DataColumn<Row>[],
+  rows: readonly Row[],
+  locale: string,
+): SortRow<Row>['meaning'] {
+  const readers = new Map<string, (value: CellValue) => SortValue>();
+  return (key, value) => {
+    let reader = readers.get(key);
+    if (!reader) {
+      const column = columns.find((one) => one.key === key);
+      reader = readColumn(
+        rows.map((row) => column?.value?.(row)),
+        locale,
+      ).read;
+      readers.set(key, reader);
+    }
+    return reader(value);
+  };
 }
 
 function passes(value: CellValue, filter: FilterValue): boolean {

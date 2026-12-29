@@ -1,9 +1,18 @@
 'use client';
 
-import { Button, ChevronRightIcon, IconButton, Prose, type NativeProps } from '@nodaic/ui';
+import {
+  Button,
+  ChevronRightIcon,
+  IconButton,
+  Prose,
+  SharedMenu,
+  useMenu,
+  type NativeProps,
+} from '@nodaic/ui';
 import { copyText, cx, useInProse, useJoinedRef, useTableBox, withRef } from '@nodaic/ui/internal';
 import {
   useDeferredValue,
+  useId,
   useMemo,
   useRef,
   useState,
@@ -17,20 +26,20 @@ import { fieldColumns, textColumns } from './columns.ts';
 import { copyCells, toMarkdown, toSheet } from './copy.ts';
 import { lanesOf, pageSize, textOf, untouched, viewOf, type Group, type ViewState } from './core.ts';
 import { HeadButton } from './head.tsx';
+import { HeadMenu } from './head-menu.tsx';
 import { MoreBar } from './more.tsx';
-import { Panel } from './panel.tsx';
 import { AnswerRow, type BarScale } from './row.tsx';
 import type { AnswerColumn, AnswerHead, AnswerText } from './types.ts';
 import { useAnswerWords } from './words.ts';
 import { freeWidths, keepWidths } from './widths.ts';
 
 /** The table marks the row with this key. With `onCurrentChange`, the first cell of each row is a button. */
-type Current<Key> =
+type Current<Id> =
   | { current?: never; onCurrentChange?: never }
   | {
-      current: Key | null | undefined;
+      current: Id | null | undefined;
       /** A second press on the current row gives `null`. */
-      onCurrentChange?: (key: Key | null) => void;
+      onCurrentChange?: (key: Id | null) => void;
     };
 
 interface Base extends Omit<NativeProps<'table'>, 'children'> {
@@ -48,7 +57,7 @@ type TextTable = Base &
     rowKey?: never;
   };
 
-type KeyField<Row> = { [K in keyof Row]: Row[K] extends string ? K : never }[keyof Row];
+type KeyField<Row> = { [Field in keyof Row]: Row[Field] extends string ? Field : never }[keyof Row];
 
 /** Rows with fields. */
 type FieldTable<Row> = Base &
@@ -92,16 +101,17 @@ const TableView = withRef(function AnswerTable<Row>(
   const text = useAnswerWords();
   const number = useMemo(() => new Intl.NumberFormat(locale), [locale]);
   const inProse = useInProse();
+  const id = useId();
 
   // A stream gives new arrays with the same heads after each part.
   const heads = givenColumns.every((column) => typeof column === 'string')
-    ? givenColumns.join('\n')
+    ? JSON.stringify(givenColumns)
     : givenColumns;
   const cells = rowKey === undefined ? widest(rows, givenColumns.length) : 0;
   const columns = useMemo(
     () =>
       rowKey === undefined
-        ? // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the union gives these columns
+        ? // The union gives these columns.
           textColumns(givenColumns as readonly AnswerHead[], cells)
         : // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the same
           fieldColumns(givenColumns as readonly AnswerColumn<Row>[]),
@@ -121,7 +131,10 @@ const TableView = withRef(function AnswerTable<Row>(
   }, [columns, lanes]);
 
   const [state, setState] = useState(untouched);
-  const [panel, setPanel] = useState<{ column: string; open: boolean }>();
+  const menu = useMenu();
+  const [menuOpen, setMenuOpen] = useState(false);
+  /** A screen reader says the changes only of a table that somebody used. */
+  const [used, setUsed] = useState(false);
   const [copied, setCopied] = useState('');
   // A field in the panel stays fast while the rows follow.
   const settled = useDeferredValue(state);
@@ -181,15 +194,16 @@ const TableView = withRef(function AnswerTable<Row>(
     const at = view.all.indexOf(index);
     const closed = at < 0 ? view.groups.find((group) => group.rows.includes(index)) : undefined;
     const page = Math.floor(at / pageSize) + 1;
-    if (closed) setState((old) => ({ ...old, folded: without(old.folded, closed.key) }));
-    else if (at >= 0 && view.pages > 1 && page !== view.page) setState((old) => ({ ...old, page }));
+    if (closed) setState((old) => unfold(old, closed.key));
+    else if (at >= 0 && view.pages > 1 && page !== view.page)
+      setState((old) => (old.page === page ? old : { ...old, page }));
     else {
       wanted.current = null;
       if (at >= 0) reveal(table.current?.querySelector('tr[aria-current]'));
     }
   });
-  const press = useEvent((id: Key) => {
-    const next = id === current ? null : id;
+  const press = useEvent((key: Key) => {
+    const next = key === current ? null : key;
     known.current = next;
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- `idOf` gives the key of this form
     (onCurrentChange as ((key: Key | null) => void) | undefined)?.(next);
@@ -199,13 +213,17 @@ const TableView = withRef(function AnswerTable<Row>(
     // A new order or a new filter starts at the first page.
     setState((old) => ({ ...old, page: 1, ...next }));
   };
-  const openPanel = (column: string, open: boolean): void => {
+  const openMenu = (open: boolean): void => {
     if (open && table.current) keepWidths(table.current);
+    setUsed(true);
     setCopied('');
-    setPanel({ column, open });
+    setMenuOpen(open);
   };
   const names = columns.map((column) => column.name);
-  const copyAll = async (form: 'markdown' | 'sheet', button: HTMLElement): Promise<void> => {
+  const copyAll = async (form: 'markdown' | 'sheet'): Promise<void> => {
+    // The menu gave the focus back to the button in the head.
+    const button = document.activeElement;
+    if (!(button instanceof HTMLElement)) return;
     const lines = [
       names,
       ...view.found.map((row) => columns.map((column) => textOf(column.value(rows[row])))),
@@ -220,17 +238,17 @@ const TableView = withRef(function AnswerTable<Row>(
   const places = paged && settled.group === undefined ? (view.page - 1) * pageSize + 2 : undefined;
 
   const rowOf = (index: number, line: number): ReactElement => {
-    const id = idOf(index);
+    const key = idOf(index);
     return (
       <AnswerRow
-        key={id}
-        id={id}
+        key={key}
+        id={key}
         row={rows[index]}
         columns={columns}
         bars={bars}
         text={text}
         place={places === undefined ? undefined : places + line}
-        current={id === current}
+        current={key === current}
         onCurrent={onCurrentChange ? press : undefined}
       />
     );
@@ -246,10 +264,9 @@ const TableView = withRef(function AnswerTable<Row>(
             className="nd-answer-group nd"
             aria-expanded={open}
             onClick={() => {
-              setState((old) => ({
-                ...old,
-                folded: open ? new Set([...old.folded, key]) : without(old.folded, key),
-              }));
+              setState((old) =>
+                open ? { ...old, folded: new Set([...old.folded, key]) } : unfold(old, key),
+              );
             }}
           >
             <ChevronRightIcon />
@@ -301,10 +318,15 @@ const TableView = withRef(function AnswerTable<Row>(
 
   const content = (
     <div className={cx('nd-answer', className)}>
+      {/* Not a `caption`: also a hidden one moves the first row by half a pixel in Chromium. */}
+      <span id={`${id}name`} className="nd-hidden nd">
+        {caption}
+      </span>
       <div className="nd-prose-table nd" data-many={lines.length > 12 ? '' : undefined}>
         <table
           {...rest}
           ref={joined}
+          aria-labelledby={`${id}name`}
           aria-rowcount={places === undefined ? undefined : found.length + 1}
           onCopy={(event) => {
             onCopy?.(event);
@@ -312,7 +334,6 @@ const TableView = withRef(function AnswerTable<Row>(
               event.preventDefault();
           }}
         >
-          <caption className="nd-hidden nd">{caption}</caption>
           <thead>
             <tr>
               {columns.map((column, index) => {
@@ -323,36 +344,10 @@ const TableView = withRef(function AnswerTable<Row>(
                   filter: filtered.has(key),
                   group: settled.group === key,
                 };
-                const trigger = <HeadButton label={text.columnOptions(name)} active={active} />;
+                // The last column has no space after it, so its button is before the text, as in a column of numbers.
                 const mark = (
-                  // The last column has no space after it, so its button is before the text, as in a column of numbers.
                   <span className="nd-answer-spot nd">
-                    {panel?.column === key ? (
-                      <Panel
-                        column={key}
-                        name={name}
-                        lane={lanes(key)}
-                        state={state}
-                        groups={groups.map((group) => group.key)}
-                        text={text}
-                        locale={locale}
-                        open={panel.open}
-                        trigger={trigger}
-                        onOpen={(open) => {
-                          openPanel(key, open);
-                        }}
-                        onChange={change}
-                        onCopy={(form, button) => void copyAll(form, button)}
-                      />
-                    ) : (
-                      <HeadButton
-                        label={text.columnOptions(name)}
-                        active={active}
-                        onClick={() => {
-                          openPanel(key, true);
-                        }}
-                      />
-                    )}
+                    <HeadButton label={text.columnOptions(name)} active={active} {...menu.button(key)} />
                   </span>
                 );
                 const before = align === 'end' || (index > 0 && index === columns.length - 1);
@@ -454,8 +449,24 @@ const TableView = withRef(function AnswerTable<Row>(
           ) : null}
         </div>
       ) : null}
-      {/* A screen reader says each change. A table that nobody used does not need it. */}
-      {panel ? <output className="nd-hidden nd">{status.filter(Boolean).join('. ')}</output> : null}
+      <SharedMenu menu={menu} open={menuOpen} onOpenChange={openMenu} className="nd-answer-menu">
+        {(key) => (
+          <HeadMenu
+            column={key}
+            lane={lanes(key)}
+            state={state}
+            groups={groups.map((group) => group.key)}
+            text={text}
+            locale={locale}
+            onChange={change}
+            onClose={() => {
+              setMenuOpen(false);
+            }}
+            onCopy={(form) => void copyAll(form)}
+          />
+        )}
+      </SharedMenu>
+      {used ? <output className="nd-hidden nd">{status.filter(Boolean).join('. ')}</output> : null}
     </div>
   );
   // The design of the cells comes from the text around them.
@@ -464,8 +475,8 @@ const TableView = withRef(function AnswerTable<Row>(
 
 /**
  * A table in the text of an answer. At rest, it is the same as `ProseTable`, and it can sort, filter and group its rows.
+ * It has one signature for each form of the rows, so that a fault has a clear message.
  */
-// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- one signature for each form, so that a fault has a clear message
 export const AnswerTable = TableView as {
   (props: TextTable): ReactElement | null;
   <Row>(props: FieldTable<Row>): ReactElement | null;
@@ -477,8 +488,10 @@ function widest(rows: readonly unknown[], least: number): number {
   return count;
 }
 
-function without(folded: ReadonlySet<string>, key: string): ReadonlySet<string> {
-  return new Set([...folded].filter((other) => other !== key));
+/** The same state if the group is open already, because the rows can follow later. */
+function unfold(state: ViewState, key: string): ViewState {
+  if (!state.folded.has(key)) return state;
+  return { ...state, folded: new Set([...state.folded].filter((other) => other !== key)) };
 }
 
 function topIn(row: Element, box: Element): number {

@@ -57,7 +57,8 @@ const values = [
 ];
 
 /** A part of a sentence takes the color and the size from the text around it. So it must be in a text of Nodaic. */
-const inText = '.nd-link, .nd-code, .nd-kbd, .nd-highlight, .nd-file-link, .nd-text, .nd-time, .nd-icon';
+const inText =
+  '.nd-link, .nd-code, .nd-kbd, .nd-highlight, .nd-file-link, .nd-text, .nd-time, .nd-icon, .nd-cell-state, .nd-cell-path';
 
 /** The design of all elements that belong to a component. */
 function design(root: Element): Map<Element, string[]> {

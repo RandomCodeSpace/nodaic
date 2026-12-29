@@ -315,10 +315,7 @@ const TableView = withRef(function DataTable<Row>(
       new Map(
         columns
           .filter((column) => column.show === 'bar')
-          .map((column) => [
-            column.key,
-            extentOf(rows.map((row) => column.value?.(row) as number | undefined)),
-          ]),
+          .map((column) => [column.key, extentOf(rows.map((row) => column.value?.(row)))]),
       ),
     [columns, rows],
   );

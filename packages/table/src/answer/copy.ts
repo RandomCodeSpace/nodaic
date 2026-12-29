@@ -25,18 +25,22 @@ export function toSheet(lines: Texts): string {
   );
 }
 
+const markdownLine = (cells: readonly string[]): string =>
+  `| ${cells.map((cell) => oneLine(cell).replaceAll(/[\\|]/g, String.raw`\$&`)).join(' | ')} |`;
+
 export function toMarkdown([head = [], ...rows]: Texts): string {
-  const line = (cells: readonly string[]): string =>
-    `| ${cells.map((cell) => oneLine(cell).replaceAll(/[\\|]/g, String.raw`\$&`)).join(' | ')} |`;
-  return [line(head), line(head.map(() => '---')), ...rows.map(line)].join('\n');
+  return [markdownLine(head), markdownLine(head.map(() => '---')), ...rows.map(markdownLine)].join('\n');
 }
 
 const signs: Readonly<Record<string, string>> = { '&': '&amp;', '<': '&lt;', '>': '&gt;' };
 
+function htmlLine(cells: readonly string[], tag: 'td' | 'th'): string {
+  const parts = cells.map((cell) => oneLine(cell).replaceAll(/[&<>]/g, (sign) => signs[sign] ?? ''));
+  return `<tr>${parts.map((part) => `<${tag}>${part}</${tag}>`).join('')}</tr>`;
+}
+
 function toHtml([head = [], ...rows]: Texts): string {
-  const line = (cells: readonly string[], tag: string): string =>
-    `<tr>${cells.map((cell) => `<${tag}>${oneLine(cell).replaceAll(/[&<>]/g, (sign) => signs[sign] ?? '')}</${tag}>`).join('')}</tr>`;
-  return `<table>${line(head, 'th')}${rows.map((row) => line(row, 'td')).join('')}</table>`;
+  return `<table>${htmlLine(head, 'th')}${rows.map((row) => htmlLine(row, 'td')).join('')}</table>`;
 }
 
 /** The part of a cell that a person selected. */

@@ -336,14 +336,14 @@
       }
 
       &[data-scrolled] > table > thead {
-        background: linear-gradient(var(--nd-line-strong), var(--nd-line-strong)) bottom / 100% var(--nd-rule)
-          no-repeat var(--nd-raised);
-      }
-    }
+        background: var(--nd-raised);
 
-    /* The place of the line with the pages */
-    .nd-prose-table[data-boxed]:has(> table > tbody > tr:nth-child(100)) {
-      margin-block-end: calc(var(--nd-prose-space, 0.875em) + 2.25rem);
+        /* The line of the head belongs to the first row, and goes away with it. */
+        & > tr > th {
+          background: linear-gradient(var(--nd-line-strong), var(--nd-line-strong)) bottom / 100%
+            var(--nd-rule) no-repeat;
+        }
+      }
     }
   }
 
@@ -486,6 +486,19 @@
     )::highlight(nd-found-current) {
     background: var(--nd-accent-fill);
     color: var(--nd-on-accent);
+  }
+}
+
+/* A table with 100 rows keeps the place of the line with the pages of an `AnswerTable`. */
+@layer nodaic.parts {
+  @media not (pointer: coarse) {
+    .nd-prose-table[data-boxed]:has(> table > tbody > tr:nth-child(100)) {
+      margin-block-end: calc(var(--nd-prose-space, 0.875em) + 2.25rem);
+
+      &:last-child {
+        margin-block-end: 2.25rem;
+      }
+    }
   }
 }
 

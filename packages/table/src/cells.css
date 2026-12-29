@@ -45,6 +45,10 @@
     }
   }
 
+  .nd-cell-bar-track {
+    fill: var(--nd-fill);
+  }
+
   .nd-cell-bar-value {
     fill: color-mix(in srgb, var(--nd-series-1) 60%, transparent);
   }

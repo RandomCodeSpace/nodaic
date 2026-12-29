@@ -91,6 +91,14 @@ function RowView(props: RowProps): ReactElement {
 
 /** A new part of a stream draws only the rows that changed. */
 export const AnswerRow = memo(RowView, ({ row, ...old }, { row: nextRow, ...next }) => {
-  const same = sameRow(row, nextRow);
-  return same && (Object.keys(old) as (keyof typeof old)[]).every((name) => old[name] === next[name]);
+  const names = [
+    'id',
+    'columns',
+    'bars',
+    'text',
+    'place',
+    'current',
+    'onCurrent',
+  ] as const satisfies (keyof typeof old)[];
+  return names.every((name) => old[name] === next[name]) && sameRow(row, nextRow);
 });

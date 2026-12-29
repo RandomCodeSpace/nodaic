@@ -1,0 +1,661 @@
+import { StrictMode, useState, type ReactElement } from 'react';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { cdp, page, userEvent } from 'vitest/browser';
+import { render } from 'vitest-browser-react';
+import { Prose } from '@nodaic/ui';
+import { AnswerTable, type AnswerText } from '../src/answer/index.ts';
+import { TableTranslation } from '../src/index.ts';
+import { answers, files, heads, inText, many, Plain, runColumns, runs } from './answer-examples.tsx';
+import { expectNoFaults, setLook } from './answer-setup.ts';
+
+const chromium = navigator.userAgent.includes('Chrome');
+
+beforeEach(async () => {
+  await page.viewport(900, 800);
+  setLook('paper', 'light');
+});
+afterEach(() => {
+  document.documentElement.removeAttribute('dir');
+});
+
+const one = (selector: string): HTMLElement => {
+  const element = document.querySelector<HTMLElement>(selector);
+  if (!element) throw new Error(`No ${selector}`);
+  return element;
+};
+const box = (): HTMLElement => one('.nd-prose-table');
+/** The texts of the first cells. */
+const names = (): string[] =>
+  [...document.querySelectorAll('tr[data-row]')].map((row) => row.children[0]?.textContent ?? '');
+const mark = (column: string) =>
+  page.getByRole('button', { name: `Sort and filter: ${column}`, exact: true });
+async function open(column: string): Promise<void> {
+  await mark(column).click({ force: true });
+  await expect.element(page.getByRole('menu')).toBeVisible();
+}
+async function choose(column: string, item: string, role: 'menuitem' | 'menuitemradio' = 'menuitemradio') {
+  await open(column);
+  await page.getByRole(role, { name: item, exact: true }).click();
+  await expect.poll(() => document.querySelector('[role=menu]')).toBeNull();
+}
+const Files = ({ rows = files }: { rows?: readonly (readonly AnswerText[])[] }): ReactElement =>
+  inText(<AnswerTable caption="Files" columns={heads} rows={rows} />);
+
+/** The place and the size of each cell and of the text after the table. */
+function boxes(): string[] {
+  return [...document.querySelectorAll('.nd-prose-table, th, td, p')].map((element) => {
+    const { x, y, width, height } = element.getBoundingClientRect();
+    const { fontSize, fontWeight, color, fontFamily } = getComputedStyle(element);
+    const range = document.createRange();
+    range.selectNodeContents(element);
+    const place = [x, y, width, height].map((value) => value.toFixed(2)).join(' ');
+    return `${place} ${fontSize} ${fontWeight} ${color} ${fontFamily}`;
+  });
+}
+
+const long = 'internationalization'.repeat(3);
+const hard: readonly (readonly [string, readonly AnswerText[], readonly (readonly AnswerText[])[]])[] = [
+  ['files', heads, files],
+  ['two columns', ['Name', 'State'], [['A long sentence about the first of the two things in it', 'ok']]],
+  ['one column', ['Name'], [['a'], ['b']]],
+  ['heads that are longer than their cells', ['A very long head', 'One more long head'], [['1', '2']]],
+  [
+    'long words',
+    ['Word', 'Number'],
+    [
+      [long, '1'],
+      ['a', '2026-12-30'],
+    ],
+  ],
+  [
+    '30 columns',
+    Array.from({ length: 30 }, (_, i) => `Head ${String(i)}`),
+    [Array.from({ length: 30 }, (_, i) => `cell ${String(i)}`)],
+  ],
+  [
+    'elements',
+    [{ text: 'Name', node: <em>Name</em> }, 'Code'],
+    [
+      [
+        { text: 'a', node: <strong>a</strong> },
+        { text: 'b', node: <code>b()</code> },
+      ],
+      ['', 'x'],
+    ],
+  ],
+  ['many rows', heads, many(26)],
+];
+
+describe('at rest, it is the same as a plain table', () => {
+  test.each(['paper', 'transit'].flatMap((look) => [1200, 700, 390].map((width) => [look, width] as const)))(
+    '%s, %i px',
+    async (look, width) => {
+      setLook(look, 'light');
+      await page.viewport(width, 800);
+      for (const [name, columns, rows] of hard)
+        for (const text of [{}, { size: 'large' }, { compact: true }, { quiet: true }] as const) {
+          const show = (part: ReactElement): ReactElement => (
+            <Prose {...text}>
+              <p>Before</p>
+              {part}
+              <p>After</p>
+            </Prose>
+          );
+          const plain = await render(show(<Plain columns={columns} rows={rows} boxed />));
+          const before = boxes();
+          const scrolls = [box().scrollWidth, box().scrollHeight];
+          await plain.unmount();
+          const screen = await render(show(<AnswerTable caption="Table" columns={columns} rows={rows} />));
+          expect(boxes(), `${name} ${JSON.stringify(text)}`).toEqual(before);
+          expect([box().scrollWidth, box().scrollHeight], name).toEqual(scrolls);
+          await screen.unmount();
+        }
+    },
+  );
+
+  test('an alignment gives the same place too, and the first cell can be a button', async () => {
+    const plain = await render(<Plain columns={['Name', 'Lines']} rows={[['app.ts', '12']]} />);
+    await plain.unmount();
+    const rest = await render(
+      <AnswerTable caption="Files" columns={['Name', 'Lines']} rows={[['app.ts', '12']]} />,
+    );
+    const before = boxes();
+    await rest.rerender(
+      <AnswerTable
+        caption="Files"
+        columns={['Name', 'Lines']}
+        rows={[['app.ts', '12']]}
+        current={null}
+        onCurrentChange={() => undefined}
+      />,
+    );
+    expect(boxes()).toEqual(before);
+  });
+
+  test('outside of a text, it makes one', async () => {
+    await render(<AnswerTable caption="Files" columns={heads} rows={files} />);
+    expect(one('table').closest('.nd-prose')).not.toBeNull();
+  });
+
+  test('100 rows keep the place of the pages', async () => {
+    const plain = await render(inText(<Plain rows={many(120)} boxed />));
+    const after = (): number => [...document.querySelectorAll('p')].at(-1)?.getBoundingClientRect().top ?? 0;
+    const before = after();
+    await plain.unmount();
+    await render(<Files rows={many(120)} />);
+    expect(after()).toBe(before);
+  });
+});
+
+describe('the button in a head', () => {
+  test('shows with the pointer, with the focus and while something is active, and never moves the head', async () => {
+    await render(<Files />);
+    const before = boxes();
+    const opacity = (): string => getComputedStyle(mark('Size').element()).opacity;
+    expect(opacity()).toBe('0');
+    await page.getByRole('columnheader', { name: 'Size' }).hover();
+    await expect.poll(opacity).toBe('1');
+    await userEvent.hover(document.querySelector('p') ?? document.body);
+    await expect.poll(opacity).toBe('0');
+    mark('File').element().focus();
+    await userEvent.tab();
+    await expect.element(mark('Size')).toHaveFocus();
+    expect(opacity()).toBe('1');
+    await userEvent.keyboard('{Enter}');
+    await userEvent.keyboard('{ArrowUp}');
+    await userEvent.keyboard('{Escape}');
+    await expect.element(mark('Size')).toHaveFocus();
+    await choose('Size', 'Smallest first');
+    mark('Size').element().blur();
+    await userEvent.hover(document.querySelector('p') ?? document.body);
+    expect(opacity()).toBe('1');
+    const widths = (all: string[]): string[] => all.slice(2, 2 + heads.length);
+    expect(widths(boxes())).toEqual(widths(before));
+  });
+
+  test('stays in the space beside the text, and does not make the table wider', async () => {
+    await page.viewport(390, 800);
+    await render(<Files />);
+    for (const head of document.querySelectorAll('th[scope=col]')) {
+      const range = document.createRange();
+      const text = [...head.childNodes].find((node) => node instanceof Text);
+      if (!text) throw new Error('No text');
+      range.selectNodeContents(text);
+      const words = range.getBoundingClientRect();
+      const button = head.querySelector('.nd-answer-mark')?.getBoundingClientRect();
+      if (!button) throw new Error('No button');
+      expect(button.left >= words.right - 1 || button.right <= words.left + 1).toBe(true);
+    }
+  });
+
+  test.runIf(chromium)(
+    'always shows on touch, has a large area, and the page scrolls and not the box',
+    async () => {
+      await cdp().send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 });
+      await cdp().send('Emulation.setEmitTouchEventsForMouse', { enabled: true, configuration: 'mobile' });
+      try {
+        expect(matchMedia('(pointer: coarse)').matches).toBe(true);
+        await render(<Files rows={many(40)} />);
+        const button = mark('Size').element();
+        expect(getComputedStyle(button).opacity).toBe('1');
+        const area = getComputedStyle(button, '::after');
+        expect(Number.parseFloat(area.height)).toBeGreaterThanOrEqual(44);
+        expect(Number.parseFloat(area.width)).toBeGreaterThanOrEqual(44);
+        expect(box().scrollHeight).toBe(box().clientHeight);
+        expect(document.querySelector('.nd-answer-more')).toBeNull();
+        const marks = [...document.querySelectorAll('.nd-answer-mark')].map((one) =>
+          one.getBoundingClientRect(),
+        );
+        for (const [index, place] of marks.entries())
+          expect(place.left).toBeGreaterThanOrEqual((marks[index - 1]?.right ?? -Infinity) - 0.5);
+      } finally {
+        await cdp().send('Emulation.setEmitTouchEventsForMouse', { enabled: false });
+        await cdp().send('Emulation.setTouchEmulationEnabled', { enabled: false });
+      }
+    },
+  );
+});
+
+describe('the sort', () => {
+  test('has three steps, knows units, and says it to a screen reader', async () => {
+    await render(<Files />);
+    await choose('Size', 'Smallest first');
+    await expect
+      .poll(names)
+      .toEqual(['src/item-10.ts', 'src/lib/café.ts', 'src/app.ts', 'src/lib/total.ts', 'src/item-9.ts']);
+    await expect
+      .element(page.getByRole('columnheader', { name: 'Size' }))
+      .toHaveAttribute('aria-sort', 'ascending');
+    await choose('Size', 'Largest first');
+    await expect.poll(() => names().at(-1)).toBe('src/item-9.ts');
+    expect(names()[0]).toBe('src/lib/total.ts');
+    await expect.poll(() => one('output').textContent).toBe('5 rows. Sorted by Size, descending');
+    await choose('Size', 'Original order');
+    await expect.poll(names).toEqual(files.map(([name]) => name));
+    expect(document.querySelector('[aria-sort]')).toBeNull();
+    await choose('File', 'Sort A to Z');
+    await expect.poll(() => names().slice(1, 3)).toEqual(['src/item-9.ts', 'src/item-10.ts']);
+  });
+
+  test('works with the keyboard only', async () => {
+    await render(<Files />);
+    mark('File').element().focus();
+    await userEvent.keyboard('{Enter}');
+    await expect.element(page.getByRole('menu')).toBeVisible();
+    await userEvent.keyboard('{Home}{ArrowDown}{Enter}');
+    await expect.poll(() => names()[0]).toBe('src/lib/total.ts');
+    await expect.element(mark('File')).toHaveFocus();
+  });
+});
+
+describe('the filters', () => {
+  test('a text: the line below says how many, and the widths of the columns stay', async () => {
+    await render(<Files rows={many(40)} />);
+    const widths = (): number[] => [...document.querySelectorAll('thead th')].map((head) => head.clientWidth);
+    const before = widths();
+    await open('File');
+    await page.getByRole('textbox', { name: 'Contains' }).fill('file 1');
+    await expect
+      .poll(names)
+      .toEqual(['file 1', ...Array.from({ length: 10 }, (_, index) => `file ${String(10 + index)}`)]);
+    expect(widths()).toEqual(before);
+    await userEvent.keyboard('{Enter}');
+    await expect.poll(() => document.querySelector('[role=menu]')).toBeNull();
+    await expect.element(page.getByText('11 of 40 rows', { exact: true }).first()).toBeVisible();
+    await page.getByRole('button', { name: 'Clear filters' }).click();
+    await expect.poll(() => names().length).toBe(40);
+    expect(document.querySelector('.nd-answer-foot')).toBeNull();
+    expect(document.activeElement).toBe(mark('File').element());
+  });
+
+  test('choices, a range with a unit, and no result', async () => {
+    await render(<Files />);
+    await open('Result');
+    await page.getByRole('menuitemcheckbox', { name: /^passed/ }).click();
+    await expect.poll(names).toEqual(['src/app.ts', 'src/item-9.ts']);
+    await userEvent.keyboard('{Escape}');
+    await open('Size');
+    await page.getByRole('textbox', { name: 'From (KB)' }).fill('1 GB');
+    await expect.element(page.getByText('No row matches.')).toBeVisible();
+    await page.getByRole('textbox', { name: 'From (KB)' }).fill('10');
+    await expect.poll(names).toEqual(['src/app.ts']);
+  });
+});
+
+describe('the groups', () => {
+  test('have a head with a number, fold, and follow the sort', async () => {
+    await render(<Files />);
+    await choose('Result', 'Group by this column', 'menuitem');
+    const groups = (): string[] =>
+      [...document.querySelectorAll('.nd-answer-group')].map((group) => group.textContent);
+    await expect.poll(groups).toEqual(['passed2', 'failed1', 'skipped1', 'warning1']);
+    expect(document.querySelectorAll('tbody')).toHaveLength(4);
+    await page.getByRole('button', { name: 'passed 2' }).click();
+    await expect.poll(() => names().length).toBe(3);
+    await expect
+      .element(page.getByRole('button', { name: 'passed 2' }))
+      .toHaveAttribute('aria-expanded', 'false');
+    await choose('Result', 'Sort A to Z');
+    await expect.poll(groups).toEqual(['failed1', 'passed2', 'skipped1', 'warning1']);
+    await choose('Result', 'Fold all', 'menuitem');
+    await expect.poll(names).toEqual([]);
+    await choose('Result', 'Unfold all', 'menuitem');
+    await expect.poll(() => names().length).toBe(5);
+    await expectNoFaults();
+    await choose('Result', 'Ungroup', 'menuitem');
+    await expect.poll(groups).toEqual([]);
+  });
+
+  test('are possible only if some rows share a value', async () => {
+    await render(<Files />);
+    await open('File');
+    expect(page.getByRole('menuitem', { name: 'Group by this column' }).query()).toBeNull();
+  });
+});
+
+describe('many rows', () => {
+  test('stay in a box with a head that stays, and the bar goes to the end', async () => {
+    await render(<Files rows={many(26)} />);
+    expect(box().clientHeight).toBeLessThanOrEqual(32 * 16);
+    const bar = page.getByRole('button', { name: /^\d+ more rows · 26 total$/ });
+    await expect.element(bar).toBeVisible();
+    const top = one('thead').getBoundingClientRect().top;
+    const background = (): string => getComputedStyle(one('thead')).backgroundColor;
+    expect(background()).toBe('rgba(0, 0, 0, 0)');
+    await bar.click();
+    await expect.poll(() => document.querySelector('.nd-answer-more')).toBeNull();
+    expect(box().scrollTop + box().clientHeight).toBeGreaterThanOrEqual(box().scrollHeight - 1);
+    expect(document.activeElement).toBe(box());
+    expect(one('thead').getBoundingClientRect().top).toBeCloseTo(top, 0);
+    expect(background()).not.toBe('rgba(0, 0, 0, 0)');
+    const last = [...document.querySelectorAll('tr[data-row]')].at(-1)?.getBoundingClientRect();
+    expect(last?.bottom).toBeLessThanOrEqual(box().getBoundingClientRect().bottom + 1);
+  });
+
+  test('12 rows have no box, and the number in the bar is correct', async () => {
+    const screen = await render(<Files rows={many(12)} />);
+    expect(box().scrollHeight).toBe(box().clientHeight);
+    await screen.rerender(<Files rows={many(40)} />);
+    await expect.poll(() => document.querySelector('.nd-answer-more')?.textContent).toMatch(/total/);
+    const count = Number.parseInt(one('.nd-answer-more').textContent, 10);
+    const edge = one('.nd-answer-more').getBoundingClientRect().top + 1;
+    const below = [...document.querySelectorAll('tr[data-row]')].filter(
+      (row) => row.getBoundingClientRect().bottom > edge,
+    );
+    expect(Math.abs(count - below.length)).toBeLessThanOrEqual(1);
+  });
+
+  test('from 100 rows on, there are pages, and all rows of a page are in the HTML', async () => {
+    const screen = await render(<Files rows={many(99)} />);
+    expect(names()).toHaveLength(99);
+    await screen.rerender(<Files rows={many(120)} />);
+    expect(names()).toHaveLength(50);
+    await expect.element(page.getByText('1–50 of 120')).toBeVisible();
+    await page.getByRole('button', { name: 'Next page' }).click();
+    await page.getByRole('button', { name: 'Next page' }).click();
+    await expect.poll(() => names()[0]).toBe('file 101');
+    await expect.element(page.getByRole('button', { name: 'Next page' })).toBeDisabled();
+    expect(one('table').getAttribute('aria-rowcount')).toBe('121');
+    expect(one('tr[data-row]').getAttribute('aria-rowindex')).toBe('102');
+  });
+});
+
+describe('the current row', () => {
+  function Chart({ rows = 60 }: { rows?: number }): ReactElement {
+    const [current, setCurrent] = useState<number | null>(null);
+    return (
+      <>
+        <button type="button" onClick={() => setCurrent(rows - 5)}>
+          From the chart
+        </button>
+        <output>{String(current)}</output>
+        <AnswerTable
+          caption="Files"
+          columns={heads}
+          rows={many(rows)}
+          current={current}
+          onCurrentChange={setCurrent}
+        />
+      </>
+    );
+  }
+
+  test('comes from inside, and a second press takes it back', async () => {
+    await render(<Chart />);
+    const button = page.getByRole('button', { name: 'file 2', exact: true });
+    await button.click();
+    await expect.element(page.getByText('1', { exact: true })).toBeVisible();
+    await expect.element(button).toHaveAttribute('aria-pressed', 'true');
+    expect(one('tr[aria-current]').textContent).toContain('file 2');
+    await button.click();
+    await expect.poll(() => document.querySelector('tr[aria-current]')).toBeNull();
+  });
+
+  test.each([60, 230])(
+    'comes from outside, and the box shows it, but the page does not move: %i rows',
+    async (rows) => {
+      await render(<Chart rows={rows} />);
+      const before = scrollY;
+      await page.getByRole('button', { name: 'From the chart' }).click();
+      await expect
+        .poll(() => document.querySelector('tr[aria-current]')?.textContent)
+        .toContain(`file ${String(rows - 4)}`);
+      const row = one('tr[aria-current]').getBoundingClientRect();
+      const around = box().getBoundingClientRect();
+      expect(row.top).toBeGreaterThanOrEqual(around.top);
+      expect(row.bottom).toBeLessThanOrEqual(around.bottom + 1);
+      expect(scrollY).toBe(before);
+    },
+  );
+});
+
+test('new rows of a stream keep the sort, the filter and the place of reading', async () => {
+  const rows = many(60);
+  const screen = await render(<Files rows={rows} />);
+  await choose('File', 'Sort Z to A');
+  await expect.poll(() => names()[0]).toBe('file 60');
+  box().scrollTop = 600;
+  await expect.poll(() => box().hasAttribute('data-scrolled')).toBe(true);
+  await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+  const place = (name: string): number =>
+    [...document.querySelectorAll('tr[data-row]')]
+      .find((row) => row.children[0]?.textContent === name)
+      ?.getBoundingClientRect().top ?? 0;
+  const before = place('file 40');
+  await screen.rerender(<Files rows={many(70)} />);
+  expect(names()[0]).toBe('file 70');
+  expect(place('file 40')).toBeCloseTo(before, 0);
+  await open('Result');
+  await page.getByRole('menuitemcheckbox', { name: /^failed/ }).click();
+  await screen.rerender(<Files rows={many(80)} />);
+  await expect.poll(() => names()).toEqual(expect.arrayContaining(['file 77', 'file 72']));
+  expect(names()).toHaveLength(16);
+});
+
+test('a part of a stream draws only the new rows', async () => {
+  const cell = vi.fn<(name: string) => string>((name) => name);
+  const columns = [
+    {
+      key: 'name',
+      header: 'Name',
+      value: (run: (typeof runs)[number]) => run.name,
+      cell: (run: (typeof runs)[number]) => cell(run.name),
+    },
+  ];
+  const screen = await render(
+    <AnswerTable caption="Runs" columns={columns} rows={runs.slice(0, 3)} rowKey="id" />,
+  );
+  cell.mockClear();
+  await screen.rerender(<AnswerTable caption="Runs" columns={columns} rows={runs} rowKey="id" />);
+  expect(cell.mock.calls).toEqual([['Publish']]);
+});
+
+describe('a copy', () => {
+  function copy(from: Node, to: Node): DataTransfer | undefined {
+    getSelection()?.setBaseAndExtent(from, 0, to, to.childNodes.length);
+    let data: DataTransfer | undefined;
+    const read = (event: ClipboardEvent): void => {
+      if (event.defaultPrevented) data = event.clipboardData ?? undefined;
+    };
+    document.addEventListener('copy', read);
+    const transfer = new DataTransfer();
+    const event = new ClipboardEvent('copy', { bubbles: true, cancelable: true, clipboardData: transfer });
+    from.dispatchEvent(event);
+    document.removeEventListener('copy', read);
+    getSelection()?.removeAllRanges();
+    return data;
+  }
+  const cellAt = (row: number, column: number): Node => {
+    const cell = document.querySelectorAll('tr[data-row]')[row]?.children[column];
+    if (!cell) throw new Error('No cell');
+    return cell;
+  };
+
+  test('of the selected cells keeps the columns', async () => {
+    await render(<Files />);
+    // Firefox gives a script no data in this event.
+    const data = copy(cellAt(0, 3), cellAt(1, 0));
+    if (!data) return;
+    expect(data.getData('text/plain')).toBe(
+      '\tpassed\tThe start of the program, with all of its parts.\nsrc/item-10.ts\t\t',
+    );
+    expect(data.getData('text/markdown')).toContain('| File | Result | Note |');
+    expect(data.getData('text/html')).toContain('<td>src/item-10.ts</td>');
+  });
+
+  test('in one cell, or out of the table, is the one of the browser', async () => {
+    await render(<Files />);
+    expect(copy(cellAt(0, 0), cellAt(0, 0))).toBeUndefined();
+    expect(copy(cellAt(0, 0), one('p:last-of-type'))).toBeUndefined();
+  });
+
+  test('of the complete table has all rows that pass the filters', async () => {
+    const write = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue();
+    await render(<Files rows={many(120)} />);
+    await choose('File', 'Copy table as Markdown', 'menuitem');
+    expect(write.mock.calls[0]?.[0].split('\n')).toHaveLength(122);
+    await expect.poll(() => one('output').textContent).toContain('Copied');
+    await choose('File', 'Copy table for a spreadsheet', 'menuitem');
+    expect(write.mock.calls[1]?.[0].split('\n')[1]).toBe(
+      'file 1\t12 KB\t1.2 s\tpassed\tThe start of the program, with all of its parts.',
+    );
+    write.mockRestore();
+  });
+});
+
+describe('texts of a program', () => {
+  test('are no HTML, and a table can have empty cells, long rows and 200 columns', async () => {
+    const rows = [['<img src=x onerror=alert(1)>', 'b', 'more', 'and more'], ['a'], [], ['=1+1', '']];
+    const screen = await render(<AnswerTable caption="Table" columns={['<b>A</b>', '']} rows={rows} />);
+    expect(document.querySelector('img, b')).toBeNull();
+    expect(document.querySelectorAll('thead th')).toHaveLength(4);
+    expect([...document.querySelectorAll('tr[data-row]')].map((row) => row.children.length)).toEqual([
+      4, 4, 4, 4,
+    ]);
+    await open('2');
+    await userEvent.keyboard('{Escape}');
+    await screen.unmount();
+    const wide = Array.from({ length: 200 }, (_, index) => `Column ${String(index)}`);
+    await render(<AnswerTable caption="Table" columns={wide} rows={[wide, wide]} />);
+    expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(900);
+    await expect.poll(() => box().tabIndex).toBe(0);
+  });
+
+  test('heads with the same name are different columns', async () => {
+    await render(
+      <AnswerTable
+        caption="Table"
+        columns={['A', 'A']}
+        rows={[
+          ['1', '2'],
+          ['2', '1'],
+        ]}
+      />,
+    );
+    await mark('A').last().click({ force: true });
+    await page.getByRole('menuitemradio', { name: 'Smallest first' }).click();
+    await expect.poll(names).toEqual(['2', '1']);
+  });
+});
+
+describe('a screen reader', () => {
+  test.each(Object.entries(answers))('%s: axe finds no fault', async (_, part) => {
+    await render(<StrictMode>{inText(part)}</StrictMode>);
+    await expectNoFaults();
+  });
+
+  test('gets a table with a name, and the open menu has no fault', async () => {
+    await render(<Files />);
+    await expect.element(page.getByRole('table', { name: 'Files' })).toBeInTheDocument();
+    await expect.element(page.getByRole('rowheader', { name: 'src/app.ts' })).toBeInTheDocument();
+    for (const column of ['File', 'Size', 'Result']) {
+      await open(column);
+      for (const animation of document.getAnimations()) animation.finish();
+      await expectNoFaults();
+      await userEvent.keyboard('{Escape}');
+    }
+  });
+
+  test('gets the texts in a different language', async () => {
+    await render(
+      <TableTranslation
+        words={{ columnOptions: (column) => `Spalte ${column}`, copyMarkdown: 'Als Markdown kopieren' }}
+      >
+        <Files />
+      </TableTranslation>,
+    );
+    await page.getByRole('button', { name: 'Spalte Size' }).click({ force: true });
+    await expect.element(page.getByRole('menuitem', { name: 'Als Markdown kopieren' })).toBeVisible();
+  });
+});
+
+test('from right to left, the button is on the other side, and the bars start there', async () => {
+  document.documentElement.dir = 'rtl';
+  await render(inText(<AnswerTable caption="Runs" columns={runColumns} rows={runs} rowKey="id" />));
+  const head = page.getByRole('columnheader', { name: 'Name' }).element();
+  const button = head.querySelector('.nd-answer-mark')?.getBoundingClientRect();
+  const range = document.createRange();
+  range.selectNodeContents(head.firstChild ?? head);
+  expect(button?.right).toBeLessThanOrEqual(range.getBoundingClientRect().left + 1);
+  const [track, value] = [...document.querySelectorAll('.nd-cell-bar rect')].map((part) =>
+    part.getBoundingClientRect(),
+  );
+  expect(value?.right).toBeCloseTo(track?.right ?? 0, 0);
+});
+
+test('the bars have one zero, and a negative one goes to the other side', async () => {
+  await render(inText(<AnswerTable caption="Runs" columns={runColumns} rows={runs} rowKey="id" />));
+  const bars = [...document.querySelectorAll('tr[data-row]')].map((row) => {
+    const value = row.querySelectorAll('td')[1]?.querySelectorAll('rect')[1]?.getBoundingClientRect();
+    return value ? [value.left, value.right] : [];
+  });
+  const [minus, plus, zero, less] = bars;
+  expect(minus?.[1]).toBeCloseTo(plus?.[0] ?? 0, 0);
+  expect(less?.[1]).toBeCloseTo(plus?.[0] ?? 0, 0);
+  expect((zero?.[1] ?? 0) - (zero?.[0] ?? 0)).toBeLessThan(0.5);
+  expect((plus?.[1] ?? 0) - (plus?.[0] ?? 0)).toBeGreaterThan((minus?.[1] ?? 0) - (minus?.[0] ?? 0));
+});
+
+test('a state has a word and an icon, and a path breaks only after a "/"', async () => {
+  await page.viewport(390, 800);
+  await render(inText(<AnswerTable caption="Runs" columns={runColumns} rows={runs} rowKey="id" />));
+  await expect.element(page.getByText('Failed')).toBeVisible();
+  expect(document.querySelectorAll('.nd-cell-state svg')).toHaveLength(4);
+  for (const piece of document.querySelectorAll('.nd-cell-piece'))
+    expect(piece.getClientRects()).toHaveLength(1);
+});
+
+test('on a phone, a column with sentences has room for 16 characters, and a number stays in one line', async () => {
+  await page.viewport(390, 800);
+  await render(<Files />);
+  const note = page.getByRole('columnheader', { name: 'Note' }).element();
+  const zero = document.createElement('span');
+  zero.textContent = '0'.repeat(16);
+  note.append(zero);
+  const least = zero.getBoundingClientRect().width;
+  zero.remove();
+  expect(note.getBoundingClientRect().width).toBeGreaterThanOrEqual(least - 1);
+  for (const row of document.querySelectorAll('tr[data-row]')) {
+    const range = document.createRange();
+    const cell = row.children[1];
+    if (!cell?.textContent) continue;
+    range.selectNodeContents(cell);
+    expect(range.getClientRects()).toHaveLength(1);
+  }
+});
+
+test.runIf(chromium)(
+  'with the colors of the system, the current row and the active head are visible',
+  async () => {
+    await cdp().send('Emulation.setEmulatedMedia', {
+      features: [{ name: 'forced-colors', value: 'active' }],
+    });
+    try {
+      await render(
+        inText(<AnswerTable caption="Runs" columns={runColumns} rows={runs} rowKey="id" current="b" />),
+      );
+      const cells = [...document.querySelectorAll('tr[data-row] th')].map(
+        (cell) => getComputedStyle(cell).backgroundColor,
+      );
+      expect(cells[1]).not.toBe(cells[0]);
+    } finally {
+      await cdp().send('Emulation.setEmulatedMedia', { features: [] });
+    }
+  },
+);
+
+test('50 tables have one observer, no timer, and only one menu entry each', async () => {
+  const observe = vi.spyOn(globalThis, 'ResizeObserver');
+  const timer = vi.spyOn(globalThis, 'setInterval');
+  await render(
+    <>
+      {Array.from({ length: 50 }, (_, index) => (
+        <Files key={index} />
+      ))}
+    </>,
+  );
+  expect(observe.mock.calls.length).toBeLessThanOrEqual(1);
+  expect(timer).not.toHaveBeenCalled();
+  observe.mockRestore();
+  timer.mockRestore();
+});

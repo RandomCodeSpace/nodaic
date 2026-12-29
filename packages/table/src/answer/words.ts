@@ -12,6 +12,7 @@ const english = {
   dateAscending: 'Oldest first',
   dateDescending: 'Newest first',
   originalOrder: 'Original order',
+  sort: 'Sort',
   contains: 'Contains',
   filter: 'Filter',
   groupRows: 'Group by this column',

@@ -272,7 +272,7 @@ export interface Extent {
   readonly to: number;
 }
 
-export function extentOf(values: readonly SortValue[]): Extent {
+export function extentOf(values: readonly CellValue[]): Extent {
   let from = 0;
   let to = 0;
   for (const value of values)

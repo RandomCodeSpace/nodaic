@@ -1,6 +1,6 @@
-import { ArrowDownIcon, ArrowUpIcon, ChevronDownIcon } from '@nodaic/ui';
+import { ArrowDownIcon, ArrowUpIcon, ChevronDownIcon, type MenuButton } from '@nodaic/ui';
 import { icon } from '@nodaic/ui/internal';
-import type { ComponentProps, ReactElement } from 'react';
+import type { ReactElement } from 'react';
 
 export const FilterIcon = icon('FilterIcon', 'M2.5 4h11M4.5 8h7M6.5 12h3');
 export const GroupIcon = icon('GroupIcon', 'M2.5 3.5h11M5.5 8h8M5.5 12.5h8');
@@ -18,7 +18,7 @@ function iconOf({ sort, filter, group }: Active): ReactElement {
   return group ? <GroupIcon /> : <ChevronDownIcon />;
 }
 
-interface HeadButtonProps extends Omit<ComponentProps<'button'>, 'className' | 'children' | 'type'> {
+interface HeadButtonProps extends Partial<MenuButton> {
   label: string;
   active: Active;
 }
@@ -28,7 +28,6 @@ export function HeadButton({ label, active, ...rest }: HeadButtonProps): ReactEl
   return (
     <button
       type="button"
-      aria-haspopup="dialog"
       aria-label={label}
       title={label}
       {...rest}

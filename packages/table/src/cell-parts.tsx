@@ -74,7 +74,7 @@ export function Bar({ value, extent }: { value: number; extent: Extent }): React
   const end = (value - extent.from) / size;
   return (
     <svg className="nd-cell-bar nd" aria-hidden="true" focusable="false">
-      <rect className="nd-part nd" width="100%" height="100%" />
+      <rect className="nd-cell-bar-track nd" width="100%" height="100%" />
       <rect
         className={value < 0 ? 'nd-cell-bar-below nd' : 'nd-cell-bar-value nd'}
         x={percent(Math.min(zero, end))}

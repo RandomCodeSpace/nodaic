@@ -80,12 +80,13 @@ describe('the filters', () => {
   });
 });
 
+const keys = (state: Partial<ViewState>): string[] =>
+  view({ group: 'state', ...state }).groups.map(
+    ({ key, rows: members }) => `${key} ${String(members.length)}`,
+  );
+
 describe('the groups', () => {
   test('have the order of their first row, so a sort sorts them too', () => {
-    const keys = (state: Partial<ViewState>): string[] =>
-      view({ group: 'state', ...state }).groups.map(
-        ({ key, rows: members }) => `${key} ${String(members.length)}`,
-      );
     expect(keys({})).toEqual(['passed 2', 'failed 1', 'skipped 1']);
     expect(keys({ sort: { key: 'state', direction: 'ascending' } })).toEqual([
       'failed 1',
@@ -111,10 +112,10 @@ describe('the groups', () => {
   });
 });
 
-describe('the pages', () => {
-  const many = (count: number): string[][] =>
-    Array.from({ length: count }, (_, index) => [`item ${String(index)}`, '1', index < 60 ? 'a' : 'b', '']);
+const many = (count: number): string[][] =>
+  Array.from({ length: count }, (_, index) => [`item ${String(index)}`, '1', index < 60 ? 'a' : 'b', '']);
 
+describe('the pages', () => {
   test('start at 100 rows, and a page that is gone is the last one', () => {
     expect(view({}, many(99)).pages).toBe(1);
     expect(view({}, many(99)).lines).toHaveLength(99);

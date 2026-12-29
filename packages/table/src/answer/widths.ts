@@ -12,10 +12,11 @@ export function keepWidths(table: HTMLTableElement): void {
   const cells = heads(table);
   if (cells.some((cell) => cell.style.width !== '')) return;
   const widths = cells.map((cell) => {
-    const { paddingLeft, paddingRight } = getComputedStyle(cell);
-    return (
-      cell.getBoundingClientRect().width - Number.parseFloat(paddingLeft) - Number.parseFloat(paddingRight)
-    );
+    const { boxSizing, paddingLeft, paddingRight } = getComputedStyle(cell);
+    const { width } = cell.getBoundingClientRect();
+    // A page often sets this for all elements.
+    if (boxSizing === 'border-box') return width;
+    return width - Number.parseFloat(paddingLeft) - Number.parseFloat(paddingRight);
   });
   for (const [index, cell] of cells.entries()) cell.style.width = `${String(widths[index])}px`;
 }

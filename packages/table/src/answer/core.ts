@@ -179,8 +179,18 @@ export interface Choice {
 
 const fewTexts = 12;
 
+const known = new WeakMap<Lane, readonly Choice[]>();
+
 /** The different texts of a column with their numbers, for a filter with choices. */
-export function choicesOf({ values }: Lane, locale: string): readonly Choice[] {
+export function choicesOf(lane: Lane, locale: string): readonly Choice[] {
+  const old = known.get(lane);
+  if (old) return old;
+  const result = sortChoices(lane, locale);
+  known.set(lane, result);
+  return result;
+}
+
+function sortChoices({ values }: Lane, locale: string): readonly Choice[] {
   const counts = new Map<string, number>();
   for (const value of values) {
     const text = textOf(value);
