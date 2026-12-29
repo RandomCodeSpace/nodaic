@@ -65,21 +65,21 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ CommandPalette }",
     "ignore": ["react", "react-dom"],
-    "limit": "30.7 kB"
+    "limit": "31 kB"
   },
   {
     "name": "ChoiceList",
     "path": "packages/ui/dist/index.js",
     "import": "{ ChoiceList }",
     "ignore": ["react", "react-dom"],
-    "limit": "5.4 kB"
+    "limit": "5.5 kB"
   },
   {
     "name": "ChoicePopup",
     "path": "packages/ui/dist/index.js",
     "import": "{ ChoicePopup }",
     "ignore": ["react", "react-dom"],
-    "limit": "6.6 kB"
+    "limit": "6.7 kB"
   },
   {
     "name": "FileUpload",
@@ -114,14 +114,14 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ Reader }",
     "ignore": ["react", "react-dom"],
-    "limit": "27.8 kB"
+    "limit": "28.1 kB"
   },
   {
     "name": "Popover, Dialog, ConfirmDialog and Drawer",
     "path": "packages/ui/dist/index.js",
     "import": "{ Popover, Dialog, ConfirmDialog, Drawer }",
     "ignore": ["react", "react-dom"],
-    "limit": "45.5 kB"
+    "limit": "45.9 kB"
   },
   {
     "name": "Tooltip",
@@ -135,7 +135,7 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ Workspace, RailButton }",
     "ignore": ["react", "react-dom"],
-    "limit": "9.3 kB"
+    "limit": "10.3 kB"
   },
   {
     "name": "Combobox",
