@@ -29,6 +29,13 @@
       margin-block-start: calc(var(--nd-nudge) * -1);
     }
 
+    /* An icon of a different library */
+    & > svg:not(.nd-icon) {
+      flex: none;
+      inline-size: 1rem;
+      block-size: 1rem;
+    }
+
     &:focus-visible {
       outline: 2px solid var(--nd-focus);
       outline-offset: 2px;
@@ -50,8 +57,53 @@
       font-size: var(--nd-text-s);
     }
 
+    /*
+     * For a row of a list. It shows 24 px, and a press works in 32 px, or in 44 px with a finger. The text is not cut,
+     * because that would also cut the larger area.
+     */
+    &[data-size='tiny'] {
+      position: relative;
+      min-block-size: 1.5rem;
+      padding: calc(0.0625rem + var(--nd-nudge)) 0.4375rem 0.0625rem;
+      border-radius: var(--nd-radius-s);
+      font-size: var(--nd-text-s);
+      white-space: normal;
+      overflow: visible;
+
+      &::after {
+        --nd-press: 2rem;
+        content: '';
+        position: absolute;
+        inset: min(0px, (100% - var(--nd-press)) / 2);
+
+        @media (pointer: coarse) {
+          --nd-press: 2.75rem;
+        }
+      }
+    }
+
+    /* In a sentence, it takes the letters of the text around it. */
+    &[data-variant='link'] {
+      display: inline;
+      min-block-size: 0;
+      padding: 0;
+      border: 0;
+      border-radius: var(--nd-radius-xs);
+      background: none;
+      box-shadow: none;
+      color: var(--nd-link);
+      font: inherit;
+      text-align: inherit;
+      text-decoration: underline;
+      text-underline-offset: 0.2em;
+      white-space: inherit;
+      overflow: visible;
+      user-select: auto;
+    }
+
     &[data-variant='primary'] {
       background: var(--nd-accent-fill);
+      --nd-button-ink: var(--nd-on-accent);
       box-shadow: var(--nd-edge-accent);
       color: var(--nd-on-accent);
 
@@ -83,6 +135,7 @@
 
     &[data-variant='danger'] {
       background: color-mix(in srgb, var(--nd-danger) 11%, transparent);
+      --nd-button-ink: var(--nd-danger-text);
       box-shadow: none;
       color: var(--nd-danger-text);
 
@@ -121,10 +174,28 @@
       inline-size: 0.875em;
       block-size: 0.875em;
       margin-block-start: calc(var(--nd-nudge) * -1);
-      border: 2px solid currentColor;
+      border: 2px solid var(--nd-button-ink, var(--nd-ink));
       border-block-start-color: transparent;
       border-radius: 50%;
       animation: nd-turn 800ms linear infinite;
+    }
+
+    /* The ring is over the text, so the button keeps its width. A screen reader still says the text. */
+    @media not (forced-colors: active) {
+      &[aria-busy] {
+        position: relative;
+        color: transparent;
+
+        &::before {
+          position: absolute;
+          inset: 0;
+          margin: auto;
+        }
+
+        & > * {
+          opacity: 0;
+        }
+      }
     }
 
     /* On a phone, a long text goes to a second line and not out of the window. */
@@ -144,6 +215,11 @@
 
     &[data-size='small'] {
       inline-size: var(--nd-control-s);
+      padding: 0;
+    }
+
+    &[data-size='tiny'] {
+      inline-size: 1.5rem;
       padding: 0;
     }
 

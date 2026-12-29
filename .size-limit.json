@@ -81,7 +81,7 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ Tooltip, TooltipProvider }",
     "ignore": ["react", "react-dom"],
-    "limit": "33 kB"
+    "limit": "2.7 kB"
   },
   {
     "name": "Combobox",

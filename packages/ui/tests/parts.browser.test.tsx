@@ -1,3 +1,4 @@
+import './rooms.css';
 import { cloneElement, createRef } from 'react';
 import { describe, expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
@@ -6,6 +7,8 @@ import {
   Banner,
   Bar,
   Button,
+  CloseIcon,
+  IconButton,
   Checkbox,
   Dot,
   Field,
@@ -66,6 +69,46 @@ describe('Button', () => {
     expect(press).toHaveBeenCalledTimes(1);
     await expect.element(button).toHaveFocus();
     await expect.element(button).toHaveAttribute('aria-busy', 'true');
+  });
+
+  test('a busy button keeps its width, and its text for a screen reader', async () => {
+    const screen = await render(<Button variant="primary">Save the file</Button>);
+    const button = screen.getByRole('button', { name: 'Save the file' });
+    const { width, height } = button.element().getBoundingClientRect();
+    await screen.rerender(
+      <Button variant="primary" busy>
+        Save the file
+      </Button>,
+    );
+    await expect.element(button).toHaveAccessibleName('Save the file');
+    const busy = button.element().getBoundingClientRect();
+    expect([busy.width, busy.height]).toEqual([width, height]);
+  });
+
+  test('a tiny button shows 24 px and takes a press in 32 px', async () => {
+    const press = vi.fn<() => void>();
+    await render(
+      <div className="test-room">
+        <IconButton label="Close" size="tiny" onClick={press}>
+          <CloseIcon />
+        </IconButton>
+      </div>,
+    );
+    const button = page.getByRole('button', { name: 'Close' }).element();
+    const { left, top, width, height } = button.getBoundingClientRect();
+    expect([width, height]).toEqual([24, 24]);
+    expect(document.elementFromPoint(left - 3, top - 3)).toBe(button);
+    expect(document.elementFromPoint(left - 6, top + 12)).not.toBe(button);
+  });
+
+  test('a button in a sentence has the letters of the sentence', async () => {
+    await render(
+      <p className="test-large">
+        12 lines are hidden. <Button variant="link">Show all lines</Button>
+      </p>,
+    );
+    const style = getComputedStyle(page.getByRole('button').element());
+    expect([style.fontSize, style.textDecorationLine]).toEqual(['20px', 'underline']);
   });
 
   test('does not send a form if nobody asked for it', async () => {

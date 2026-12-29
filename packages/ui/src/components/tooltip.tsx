@@ -1,14 +1,31 @@
 'use client';
 
-import { Tooltip as BaseTooltip } from '@base-ui/react/tooltip';
-import { useId, useState, type ReactElement, type ReactNode, type ForwardedRef } from 'react';
+import {
+  cloneElement,
+  createContext,
+  useContext,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  version,
+  type ForwardedRef,
+  type ReactElement,
+  type ReactNode,
+  type Ref,
+} from 'react';
+import { createPortal } from 'react-dom';
 import type { Title } from './closed-types.ts';
-import { useDirectionOf } from './direction.ts';
+import type { NativeProps } from './native-props.ts';
 import { oneOf } from './one-of.ts';
 import { usePortalContainer } from './theme.tsx';
 import { TooltipTriggerContext } from './tooltip-context.ts';
+import { addTip, tipAttribute } from './tooltip-control.ts';
+import { useJoinedRef } from './use-joined-ref.ts';
 import { withRef } from './with-ref.ts';
-import type { NativeProps } from './native-props.ts';
+
+const DelayContext = createContext(600);
 
 export interface TooltipProviderProps {
   /** The time in milliseconds before a tooltip opens. The next one opens at once. */
@@ -16,10 +33,12 @@ export interface TooltipProviderProps {
   children: ReactNode;
 }
 
-/** Put one around the application, so that all tooltips share the delay. */
+/** Sets the delay for all tooltips in it. */
 export function TooltipProvider({ delay = 600, children }: TooltipProviderProps): ReactElement {
-  return <BaseTooltip.Provider delay={delay}>{children}</BaseTooltip.Provider>;
+  return <DelayContext.Provider value={delay}>{children}</DelayContext.Provider>;
 }
+
+type Side = 'top' | 'bottom' | 'left' | 'right';
 
 export interface TooltipProps<Hint extends ReactNode = ReactNode> extends Omit<
   NativeProps<'button'>,
@@ -27,49 +46,138 @@ export interface TooltipProps<Hint extends ReactNode = ReactNode> extends Omit<
 > {
   /** A few words. A touch screen does not show them, so the control must be clear without them. */
   text: Title<Hint>;
-  side?: 'top' | 'bottom' | 'left' | 'right';
+  side?: Side;
+  /** A press opens it too, also with a finger. Use it for a mark whose only task is to explain. */
+  openOnPress?: boolean;
   /** One control. A `Button` that is off stays reachable, so that it can say why. */
   children: ReactElement;
 }
 
 export const Tooltip = withRef(function Tooltip<Hint extends ReactNode>(
-  { text, side = 'top', children, ...rest }: TooltipProps<Hint>,
+  { text, side = 'top', openOnPress = false, children, ...rest }: TooltipProps<Hint>,
   ref: ForwardedRef<HTMLButtonElement>,
 ): ReactElement {
   const id = useId();
-  const [open, setOpen] = useState(false);
-  const [direction, read] = useDirectionOf();
+  const delay = useContext(DelayContext);
+  const [element, setElement] = useState<Element | null>(null);
+  useEffect(() => addTip(id, { delay, press: openOnPress, show: setElement }), [id, delay, openOnPress]);
+  const own = { [tipAttribute]: id, ...(element ? { 'aria-describedby': `${id}tip` } : undefined) };
+  // Something around the tooltip, such as the trigger of a menu, can give more to the control.
+  let more = ref !== null;
+  for (const _ in rest) more = true;
   return (
-    <BaseTooltip.Root
-      open={open}
-      onOpenChange={(next, details) => {
-        read(details.trigger);
-        setOpen(next);
-      }}
-    >
-      {/* Props from outside go on, so that the trigger of a menu can have a tooltip. */}
-      <TooltipTriggerContext.Provider value={true}>
-        <BaseTooltip.Trigger
-          {...rest}
-          ref={ref}
-          render={children}
-          {...(open ? { 'aria-describedby': id } : {})}
-        />
-      </TooltipTriggerContext.Provider>
-      <BaseTooltip.Portal container={usePortalContainer()}>
-        <BaseTooltip.Positioner
-          className="nd-positioner"
-          positionMethod="fixed"
-          dir={direction}
-          side={oneOf(side, ['top', 'bottom', 'left', 'right'], 'top')}
-          sideOffset={6}
-          collisionPadding={8}
-        >
-          <BaseTooltip.Popup id={id} role="tooltip" className="nd-popup nd-tooltip">
-            {text}
-          </BaseTooltip.Popup>
-        </BaseTooltip.Positioner>
-      </BaseTooltip.Portal>
-    </BaseTooltip.Root>
+    <TooltipTriggerContext.Provider value={true}>
+      {more ? (
+        <Control given={{ ...rest, ...own }} target={ref}>
+          {children}
+        </Control>
+      ) : (
+        cloneElement(children, own)
+      )}
+      {element && <Popup id={`${id}tip`} side={side} text={text} control={element} />}
+    </TooltipTriggerContext.Provider>
   );
 });
+
+type Values = Record<string, unknown>;
+
+/** Joins what comes from outside with what the control has. Handlers run both, and the control wins for the rest. */
+function Control({
+  given,
+  target,
+  children,
+}: {
+  given: Values;
+  target: ForwardedRef<HTMLButtonElement>;
+  children: ReactElement;
+}): ReactElement {
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- an element can have each property
+  const own = children.props as Values;
+  // React 19 has the ref in the properties and warns about the old place.
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- React has no type for the old place
+  const ref = (Number.parseInt(version) >= 19 ? own['ref'] : (children as { ref?: unknown }).ref) as
+    | Ref<HTMLButtonElement>
+    | undefined;
+  const joined = useJoinedRef<HTMLButtonElement>(asFunction(ref), target);
+  const result: Values = { ...given, ...own };
+  for (const [name, value] of Object.entries(given)) {
+    const first = own[name];
+    if (typeof first === 'function' && typeof value === 'function')
+      result[name] = (...event: unknown[]): void => {
+        first(...event);
+        value(...event);
+      };
+  }
+  const names = [given['className'], own['className']].filter((name) => typeof name === 'string');
+  if (names.length > 0) result['className'] = names.join(' ');
+  result['aria-describedby'] = given['aria-describedby'] ?? own['aria-describedby'];
+  result['ref'] = joined;
+  return cloneElement(children, result);
+}
+
+const none = { current: null };
+function asFunction<Target>(ref: Ref<Target> | undefined) {
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- both forms of a ref are correct here
+  return (ref ?? none) as { current: Target | null };
+}
+
+const opposite = { top: 'bottom', bottom: 'top', left: 'right', right: 'left' } as const;
+const gap = 6;
+const edge = 8;
+
+interface PopupProps {
+  id: string;
+  side: Side;
+  text: ReactNode;
+  control: Element;
+}
+
+function Popup({ id, side, text, control }: PopupProps): ReactElement {
+  const box = useRef<HTMLDivElement>(null);
+  const container = usePortalContainer() ?? document.body;
+  useLayoutEffect(() => {
+    const element = box.current;
+    if (!element) return;
+    element.dir = getComputedStyle(control).direction;
+    place(element, control, oneOf(side, ['top', 'bottom', 'left', 'right'], 'top'));
+  });
+  return createPortal(
+    <div ref={box} className="nd-positioner nd-tooltip-place">
+      <div id={id} role="tooltip" className="nd-popup nd-tooltip">
+        {text}
+      </div>
+    </div>,
+    container,
+  );
+}
+
+/** Puts the box beside the control, on the other side if there is no room, and always in the window. */
+function place(box: HTMLElement, control: Element, side: Side): void {
+  box.style.translate = 'none';
+  const from = control.getBoundingClientRect();
+  // A parent with a transform moves the zero of the box.
+  const { x: zeroX, y: zeroY, width, height } = box.getBoundingClientRect();
+  const { clientWidth, clientHeight } = document.documentElement;
+  const room = {
+    top: from.top - height,
+    bottom: clientHeight - from.bottom - height,
+    left: from.left - width,
+    right: clientWidth - from.right - width,
+  };
+  const to = room[side] < gap + edge && room[opposite[side]] > room[side] ? opposite[side] : side;
+  const upright = to === 'top' || to === 'bottom';
+  const x = upright
+    ? from.left + (from.width - width) / 2
+    : to === 'left'
+      ? from.left - width - gap
+      : from.right + gap;
+  const y = upright
+    ? to === 'top'
+      ? from.top - height - gap
+      : from.bottom + gap
+    : from.top + (from.height - height) / 2;
+  const inside = (value: number, size: number, all: number): number =>
+    Math.max(edge, Math.min(value, all - size - edge));
+  box.dataset['side'] = to;
+  box.style.translate = `${String(Math.round(inside(x, width, clientWidth) - zeroX))}px ${String(Math.round(inside(y, height, clientHeight) - zeroY))}px`;
+}

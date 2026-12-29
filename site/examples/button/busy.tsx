@@ -9,7 +9,7 @@ export default function Save(): ReactElement {
   }
   return (
     <Button busy={busy} onClick={save}>
-      {busy ? 'Saving…' : 'Save'}
+      Save
     </Button>
   );
 }

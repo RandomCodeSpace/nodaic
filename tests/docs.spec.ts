@@ -167,13 +167,13 @@ test('each example runs when it comes into view', async ({ page }) => {
   page.on('request', (r) => scripts.push(r.url()));
   await page.goto(basePath + '/components/actions/button/', { waitUntil: 'networkidle' });
   expect(scripts.some((url) => url.endsWith('/button/busy.js'))).toBe(false);
-  const save = page.getByRole('button', { name: /^Sav/ });
+  const save = page.getByRole('button', { name: 'Save', exact: true });
   const loaded = page.waitForResponse(/\/button\/busy\.js$/);
   await save.scrollIntoViewIfNeeded();
   await loaded;
   await expect(async () => {
     await save.click();
-    await expect(save).toHaveText('Saving…', { timeout: 300 });
+    await expect(save).toHaveAttribute('aria-busy', 'true', { timeout: 300 });
   }).toPass({ timeout: 5000 });
 });
 

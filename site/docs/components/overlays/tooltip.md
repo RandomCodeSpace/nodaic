@@ -8,9 +8,18 @@ order: 756
 
 A touch screen does not show a tooltip. The control must be clear without it.
 
-## Share the delay
+A control with a tooltip costs almost nothing until the tooltip opens, so a long list can have one for each button.
 
-Put one `TooltipProvider` around the application. After the first tooltip, the next one opens at once.
+## Explain something
+
+For a mark whose only task is to explain, set `openOnPress`. Then it also opens with a finger.
+
+[A question mark](../../../examples/tooltip/press.tsx)
+
+## Change the delay
+
+A tooltip opens after 0.6 seconds, and the next one opens at once. `TooltipProvider` changes the delay for all
+tooltips in it.
 
 ## Say why a button is off
 

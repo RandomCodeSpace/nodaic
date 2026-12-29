@@ -1,0 +1,161 @@
+// One set of listeners for all tooltips of a page. A control has only an attribute and one entry here, because a long
+// list can have thousands of them.
+
+export interface Tip {
+  /** The time in milliseconds before it opens. */
+  delay: number;
+  /** A press opens it too. */
+  press: boolean;
+  /** Shows the tooltip at this element, or closes it with null. */
+  show: (element: Element | null) => void;
+}
+
+/** The attribute of a control with a tooltip. Its value is the name of the entry. */
+export const tipAttribute = 'data-nd-tip';
+
+const tips = new Map<string, Tip>();
+const pages = new WeakSet<Document>();
+
+/** What is open, and how: the focus or the pointer holds it. */
+let open: { tip: Tip; element: Element; focus: boolean } | null = null;
+let waiting: ReturnType<typeof setTimeout> | undefined;
+let over: Element | null = null;
+/** After a press, a control opens nothing until the pointer leaves it. */
+let pressed: Element | null = null;
+let closed = -Infinity;
+/** The place of the last press or turn of the wheel. A page that moves below a still pointer opens nothing. */
+let still: { x: number; y: number } | null = null;
+let lastInput = -Infinity;
+let moving = false;
+
+export function addTip(name: string, tip: Tip): () => void {
+  tips.set(name, tip);
+  if (!pages.has(document)) listen(document);
+  return () => {
+    tips.delete(name);
+    if (open?.tip === tip) open = null;
+  };
+}
+
+function controlOf(target: EventTarget | null): Element | null {
+  return target instanceof Element ? target.closest(`[${tipAttribute}]`) : null;
+}
+
+function tipOf(element: Element | null): Tip | undefined {
+  return tips.get(element?.getAttribute(tipAttribute) ?? '');
+}
+
+function show(element: Element, focus: boolean): void {
+  const tip = tipOf(element);
+  if (!tip || open?.element === element) return;
+  open?.tip.show(null);
+  open = { tip, element, focus };
+  tip.show(element);
+}
+
+function close(): void {
+  clearTimeout(waiting);
+  if (!open) return;
+  open.tip.show(null);
+  open = null;
+  closed = performance.now();
+}
+
+function wait(time: number, then: () => void): void {
+  clearTimeout(waiting);
+  waiting = setTimeout(then, time);
+}
+
+function enter(target: EventTarget | null): void {
+  // The pointer can go to the tooltip, for example to select its text.
+  if (target instanceof Element && target.closest('.nd-tooltip')) {
+    clearTimeout(waiting);
+    return;
+  }
+  const control = controlOf(target);
+  if (control === over) return;
+  over = control;
+  if (control && control === pressed) return;
+  pressed = null;
+  if (control && control === open?.element) clearTimeout(waiting);
+  else if (control) {
+    // The next tooltip opens at once.
+    const soon = open !== null || performance.now() - closed < 300;
+    wait(soon ? 0 : (tipOf(control)?.delay ?? 0), () => show(control, false));
+  } else if (open?.focus) clearTimeout(waiting);
+  else wait(100, close);
+}
+
+function stop(event: MouseEvent): void {
+  lastInput = performance.now();
+  still = { x: event.clientX, y: event.clientY };
+  over = null;
+  close();
+}
+
+function listen(page: Document): void {
+  pages.add(page);
+  const on = <Type extends keyof DocumentEventMap>(
+    type: Type,
+    run: (event: DocumentEventMap[Type]) => void,
+  ): void => page.addEventListener(type, run, { capture: true, passive: true });
+
+  on('pointerover', (event) => {
+    if (event.pointerType === 'touch') return;
+    if (still && still.x === event.clientX && still.y === event.clientY) over = null;
+    else {
+      still = null;
+      enter(event.target);
+    }
+  });
+  on('pointermove', (event) => {
+    if (!still || event.pointerType === 'touch') return;
+    if (still.x === event.clientX && still.y === event.clientY) return;
+    still = null;
+    enter(event.target);
+  });
+  on('pointerout', (event) => {
+    if (event.relatedTarget === null && event.pointerType !== 'touch') enter(null);
+  });
+
+  let wasOpen: Element | undefined;
+  on('pointerdown', (event) => {
+    wasOpen = open?.element;
+    pressed = controlOf(event.target);
+    if (!(event.target instanceof Element && event.target.closest('.nd-tooltip'))) stop(event);
+  });
+  on('wheel', stop);
+  on('scroll', (event) => {
+    if (open && event.target instanceof Node && event.target.contains(open.element)) close();
+  });
+  on('click', (event) => {
+    const control = controlOf(event.target);
+    if (control && control !== wasOpen && tipOf(control)?.press) show(control, true);
+  });
+
+  on('keydown', (event) => {
+    lastInput = performance.now();
+    if (event.key === 'Escape') close();
+    // These keys move the focus. The others can close a window that gives the focus back.
+    moving = !['Escape', 'Enter', ' '].includes(event.key);
+    setTimeout(() => {
+      moving = false;
+    });
+  });
+  on('focusin', (event) => {
+    const { target } = event;
+    if (
+      !(target instanceof Element) ||
+      !target.hasAttribute(tipAttribute) ||
+      !target.matches(':focus-visible')
+    )
+      return;
+    // A screen reader moves the focus without a key in the page. Code does it directly after a press or a key.
+    if (!moving && performance.now() - lastInput < 1000) return;
+    clearTimeout(waiting);
+    show(target, true);
+  });
+  on('focusout', (event) => {
+    if (open?.focus && event.target === open.element) close();
+  });
+}

@@ -11,7 +11,8 @@ for the button that opens the question about it.
 
 ## Show that an action runs
 
-Set `busy` while you wait. The button keeps its focus and ignores more presses.
+Set `busy` while you wait. The button keeps its focus and its width, and ignores more presses. A ring covers the
+text, and a screen reader still says it.
 
 [A button that is busy](../../../examples/button/busy.tsx)
 
@@ -21,6 +22,20 @@ An icon before the label helps to find an action again. If there is no room for 
 Its `label` is necessary: a screen reader says it, and it appears below the pointer.
 
 [Buttons with an icon](../../../examples/button/icons.tsx)
+
+## Put a button in a row
+
+`tiny` is for the rows of a list or a table. It shows 24 pixels, but it reacts to a press in 32 pixels, or in 44 pixels
+with a finger.
+
+[Small tools for a file](../../../examples/button/tiny.tsx)
+
+## Put a button in a sentence
+
+`link` looks as a link and takes the letters of the text around it. If the press opens a page, use a
+[Link](../text/link.md).
+
+[A button after a text](../../../examples/button/link.tsx)
 
 ## Open a page
 
