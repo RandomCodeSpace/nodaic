@@ -138,7 +138,13 @@ export const CommandPalette = withRef(function CommandPalette<Label extends stri
   return (
     <SearchWindow
       trigger={
-        <button type="button" {...rest} disabled={disabled} ref={joinedRef} className={cx('nd-button', className)}>
+        <button
+          type="button"
+          {...rest}
+          disabled={disabled}
+          ref={joinedRef}
+          className={cx('nd-button', className)}
+        >
           {label}
         </button>
       }
@@ -154,7 +160,11 @@ export const CommandPalette = withRef(function CommandPalette<Label extends stri
       onQueryChange={setQuery}
       options={choices}
       empty={
-        loaded === undefined ? words.commandsLoading : loaded === null ? words.commandsFailed : words.noCommands
+        loaded === undefined
+          ? words.commandsLoading
+          : loaded === null
+            ? words.commandsFailed
+            : words.noCommands
       }
       onTake={(id) => {
         const item = loaded?.find((command) => command.id === id);

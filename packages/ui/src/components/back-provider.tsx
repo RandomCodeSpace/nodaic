@@ -78,8 +78,8 @@ function settle(): void {
     history.scrollRestoration = 'manual';
     for (let depth = have + 1; depth <= open.length; depth++) {
       const own: Mark = { depth, href: location.href, scroll };
-      const state: unknown = history.state;
-      History.prototype.pushState.call(history, { ...(state instanceof Object ? state : {}), [name]: own }, '');
+      const state: unknown = Object.assign({}, history.state, { [name]: own });
+      History.prototype.pushState.call(history, state, '');
     }
     page.index = indexNow();
   } else if (have === 0 && held) {
@@ -109,7 +109,7 @@ function move(event: PopStateEvent): void {
   }
   if (have > open.length) {
     // An entry of a popup that closed together with a move to a new page. There is nothing to see in it.
-    const forward = indexNow() > page.index && window.navigation?.canGoForward === true;
+    const forward = indexNow() > page.index && window.navigation?.canGoForward;
     page.index = indexNow();
     if (mark) held = mark.scroll;
     if (forward) history.go(1);

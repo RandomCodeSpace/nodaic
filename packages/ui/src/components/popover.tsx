@@ -41,10 +41,7 @@ type PopoverName<Heading extends ReactNode, Label extends string> =
       'aria-label'?: never;
     };
 
-export type PopoverProps<
-  Heading extends ReactNode = ReactNode,
-  Label extends string = string,
-> = PopoverBase &
+export type PopoverProps<Heading extends ReactNode = ReactNode, Label extends string = string> = PopoverBase &
   PopoverName<Heading, Label> &
   Closing &
   InitialFocus &
@@ -131,7 +128,9 @@ export const Popover = withRef(function Popover<Heading extends ReactNode, Label
               </BasePopover.Title>
             ) : null}
             {description ? (
-              <BasePopover.Description className="nd-popover-description">{description}</BasePopover.Description>
+              <BasePopover.Description className="nd-popover-description">
+                {description}
+              </BasePopover.Description>
             ) : null}
             {children ? <ScrollBody className="nd-popover-body">{children}</ScrollBody> : null}
           </BasePopover.Popup>

@@ -78,7 +78,8 @@ export const SearchDialog = withRef(function SearchDialog<
   );
 });
 
-interface SearchWindowProps extends Omit<SearchDialogBase<string, string, string>, 'label'>, Part, FinalFocus {
+interface SearchWindowProps
+  extends Omit<SearchDialogBase<string, string, string>, 'label'>, Part, FinalFocus {
   label: string;
   /** The name of the field. */
   field: string;

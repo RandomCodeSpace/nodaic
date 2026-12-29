@@ -44,4 +44,9 @@
       outline-offset: -2px;
     }
   }
+
+  /* The margins of the content stay in it, so its size is right. */
+  .nd-body-content {
+    display: flow-root;
+  }
 }

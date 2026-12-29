@@ -20,8 +20,6 @@ const exceptions: Record<string, string> = {
   ':after': 'the page',
   '::selection': 'the page',
   '.nd-button[aria-busy]>*': 'the application gives the content of a button',
-  '.nd-modal-body>div>*': 'the application gives the content of a dialog',
-  '.nd-modal-body>div>*+*': 'the application gives the content of a dialog',
   '.nd-group-head>:not(:first-child)': 'the application gives what is beside the title',
   '.nd-shell[data-bar]>:first-child': 'the application can give its own bar',
   '.nd-conversation-list>*': 'the application gives the messages',

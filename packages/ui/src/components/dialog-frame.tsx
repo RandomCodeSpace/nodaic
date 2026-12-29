@@ -24,12 +24,7 @@ export interface FrameParts extends Omit<NativeProps<'div'>, 'title' | 'aria-lab
 export type DialogFrameProps<
   Heading extends ReactNode = ReactNode,
   Label extends string = string,
-> = FrameParts &
-  Named<Heading, Label> &
-  OpenableWindow<ReactElement> &
-  Closing &
-  InitialFocus &
-  FinalFocus;
+> = FrameParts & Named<Heading, Label> & OpenableWindow<ReactElement> & Closing & InitialFocus & FinalFocus;
 
 interface FrameProps extends FrameParts, Part, InitialFocus, FinalFocus {
   kind: 'dialog' | 'drawer' | 'reader';

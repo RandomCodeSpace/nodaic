@@ -69,8 +69,6 @@ export function standBeside(
     const { offsetWidth: width, offsetHeight: height } = popup;
     const { clientWidth, clientHeight } = document.documentElement;
     const rtl = getComputedStyle(control ?? popup).direction === 'rtl';
-    const inside = (value: number, size: number, all: number): number =>
-      Math.max(edge, Math.min(value, all - size - edge));
     let { top } = box;
     let left = rtl ? box.right - width : box.left;
     if (as === 'question') {
@@ -96,12 +94,21 @@ export function standBeside(
   };
 }
 
+/** Moves a window so that all of it is in view. */
+function inside(value: number, size: number, all: number): number {
+  return Math.max(edge, Math.min(value, all - size - edge));
+}
+
 /** The complete window without the row, for a `clip-path`. */
 function hole(box: Box, row: Element): string {
   const { clientWidth, clientHeight } = document.documentElement;
   const [x, y] = [Math.round(box.left), Math.round(box.top)];
   const [width, height] = [Math.round(box.right) - x, Math.round(box.bottom) - y];
-  const r = Math.min(Number.parseFloat(getComputedStyle(row).borderTopLeftRadius) || 0, width / 2, height / 2);
+  const r = Math.min(
+    Number.parseFloat(getComputedStyle(row).borderTopLeftRadius) || 0,
+    width / 2,
+    height / 2,
+  );
   const corner = (dx: number, dy: number): string => `a${r} ${r} 0 0 1 ${dx} ${dy}`;
   const [across, down] = [width - 2 * r, height - 2 * r];
   return `path(evenodd, "M0 0H${clientWidth}V${clientHeight}H0ZM${x + r} ${y}h${across}${corner(r, r)}v${down}${corner(-r, r)}h${-across}${corner(-r, -r)}v${-down}${corner(r, -r)}Z")`;

@@ -44,17 +44,15 @@ interface PanelProps extends Omit<NativeProps<'div'>, 'title'>, InitialFocus, Fi
 
 interface WindowProps extends PanelProps {
   trigger?: ReactElement | undefined;
-  /** A press outside does not close it. */
-  firm?: boolean;
 }
 
 /** All windows above the page: a dialog, a question, a drawer, a reader and a search. */
 export const Window = withRef(function Window(
-  { trigger, firm = false, state, ...panel }: WindowProps,
+  { trigger, state, ...panel }: WindowProps,
   ref: ForwardedRef<HTMLDivElement>,
 ): ReactElement {
   return (
-    <Dialog.Root {...state.root} disablePointerDismissal={firm}>
+    <Dialog.Root {...state.root}>
       {trigger ? <Dialog.Trigger ref={state.read} render={trigger} /> : null}
       <Dialog.Portal container={usePortalContainer()}>
         {/* The newest window is the last one in the page, so it dims each window below it. */}
@@ -67,17 +65,7 @@ export const Window = withRef(function Window(
 
 /** It is in the page only while the window is there, so a closed window follows nothing. */
 const Panel = withRef(function Panel(
-  {
-    kind,
-    state,
-    anchor,
-    pull = false,
-    initialFocus,
-    finalFocus,
-    className,
-    onKeyDown,
-    ...rest
-  }: PanelProps,
+  { kind, state, anchor, pull = false, initialFocus, finalFocus, className, onKeyDown, ...rest }: PanelProps,
   ref: ForwardedRef<HTMLDivElement>,
 ): ReactElement {
   const popup = useRef<HTMLDivElement>(null);

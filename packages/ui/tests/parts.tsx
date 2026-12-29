@@ -15,6 +15,11 @@ export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<E
       <ui.Avatar name="Grace Hopper" />
     </ui.AvatarGroup>
   ),
+  BackProvider: (
+    <ui.BackProvider>
+      <ui.Button>Save</ui.Button>
+    </ui.BackProvider>
+  ),
   Banner: (
     <ui.Banner tone="warning" title="Maintenance" actions={<ui.Link href="/plan">See the plan</ui.Link>}>
       The service stops on Sunday.
@@ -312,7 +317,38 @@ export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<E
   ),
   RangeSlider: <ui.RangeSlider aria-label="Price" defaultValue={[20, 80]} showValue />,
   Rating: <ui.Rating aria-label="Quality" defaultValue={3} />,
+  Reader: (
+    <ui.Reader
+      open
+      onOpenChange={nothing}
+      anchor={{ x: 40, y: 60, width: 200, height: 40 }}
+      title="report.pdf"
+      description="Changed today"
+      actions={<ui.Button>Open</ui.Button>}
+    >
+      Text
+    </ui.Reader>
+  ),
   ScrollArea: <ui.ScrollArea label="History">Recent changes</ui.ScrollArea>,
+  SearchDialog: (
+    <ui.SearchDialog
+      label="Search in all files"
+      trigger={<ui.Button>Search</ui.Button>}
+      defaultOpen
+      query="re"
+      onQueryChange={nothing}
+      onTake={nothing}
+      title="2 results"
+      tools={<ui.Tag>Files</ui.Tag>}
+      preview={<p data-own-content>The first lines</p>}
+      hints={[{ keys: 'Enter', label: 'Open' }]}
+      foot={<ui.Link href="/all">See all results</ui.Link>}
+      options={[
+        { value: 'a', label: 'report.pdf', detail: 'Changed today', group: 'Files' },
+        { value: 'b', label: 'release.md', group: 'Pages' },
+      ]}
+    />
+  ),
   SearchInput: <ui.SearchInput label="Search" />,
   Segmented: (
     <ui.Segmented

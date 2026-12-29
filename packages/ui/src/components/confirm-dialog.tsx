@@ -16,7 +16,7 @@ import type { Anchored, Name, OpenableWindow, Title } from './closed-types.ts';
 import { cx } from './cx.ts';
 import type { NativeProps } from './native-props.ts';
 import { oneOf } from './one-of.ts';
-import { focusOf, type Closing, type FinalFocus, type InitialFocus } from './popup.ts';
+import { focusOf, type BaseChange, type Closing, type FinalFocus, type InitialFocus } from './popup.ts';
 import { ScrollBody } from './scroll-body.tsx';
 import { useWindow, Window } from './window.tsx';
 import { withRef } from './with-ref.ts';
@@ -65,8 +65,8 @@ export type ConfirmDialogProps<
   (Anchored<PopupAnchor> | (OpenableWindow<ReactElement> & { anchor?: never }));
 
 /**
- * Asks before an action. A press outside does not close it. With an `anchor`, it is a small panel at the control that
- * asked, if the user can see this control and the window is wide.
+ * Asks before an action. In the middle of the window, a press outside does not close it. With an `anchor`, it is a small
+ * panel at the control that asked, if the user can see this control and the window is wide.
  */
 export const ConfirmDialog = withRef(function ConfirmDialog<
   Heading extends ReactNode,
@@ -96,16 +96,19 @@ export const ConfirmDialog = withRef(function ConfirmDialog<
   const busyRef = useRef(false);
   const cancel = useRef<HTMLButtonElement>(null);
   const words = useWords();
-  const state = useWindow({
-    open,
-    defaultOpen,
-    onClosed,
-    // Escape and Back must not leave an action that runs.
-    onOpenChange: (next, details) => {
-      if (busyRef.current) details.cancel();
-      else onOpenChange?.(next, details);
+  const state = useWindow(
+    {
+      open,
+      defaultOpen,
+      onClosed,
+      // Escape and Back must not leave an action that runs.
+      onOpenChange: (next, details) => {
+        if (busyRef.current) details.cancel();
+        else onOpenChange?.(next, details);
+      },
     },
-  });
+    isOnDim,
+  );
   const { shown, change } = state;
   // Each opening has its own number, because the parts of the last one stay until they are out of view.
   const [opening, setOpening] = useState({ shown, count: 0 });
@@ -116,7 +119,6 @@ export const ConfirmDialog = withRef(function ConfirmDialog<
       ref={ref}
       kind="confirm"
       state={state}
-      firm
       role="alertdialog"
       initialFocus={focusOf(initialFocus) ?? cancel}
       className={cx('nd-dialog nd-confirm', className)}
@@ -143,6 +145,11 @@ export const ConfirmDialog = withRef(function ConfirmDialog<
     </Window>
   );
 });
+
+/** Beside its control, the question has no dim, so a press outside cancels it. In the middle, it does nothing. */
+function isOnDim({ reason, event: { target } }: BaseChange): boolean {
+  return reason === 'outside-press' && !(target instanceof Element && target.matches('[data-beside]'));
+}
 
 interface AnswerProps extends Required<
   Pick<

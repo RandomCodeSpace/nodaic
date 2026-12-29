@@ -45,8 +45,8 @@ describe.each([
   });
 });
 
-// A translation has no element of its own.
-test.each(Object.entries(parts).filter(([name]) => name !== 'Translation'))(
+// These have no element of their own.
+test.each(Object.entries(parts).filter(([name]) => !['BackProvider', 'Translation'].includes(name)))(
   '%s gives its element to a ref',
   async (_, part) => {
     const target = createRef<Element>();

@@ -8,10 +8,12 @@ import { DialogFrame, type FrameParts } from './dialog-frame.tsx';
 import type { Closing, FinalFocus, InitialFocus } from './popup.ts';
 import { withRef } from './with-ref.ts';
 
-export type ReaderProps<
-  Heading extends ReactNode = ReactNode,
-  Label extends string = string,
-> = FrameParts & Named<Heading, Label> & Closing & InitialFocus & FinalFocus & Anchored<PopupAnchor>;
+export type ReaderProps<Heading extends ReactNode = ReactNode, Label extends string = string> = FrameParts &
+  Named<Heading, Label> &
+  Closing &
+  InitialFocus &
+  FinalFocus &
+  Anchored<PopupAnchor>;
 
 /**
  * The details of one row, in a panel beside it. The row stays bright while the rest of the page is dim. On a phone, or if

@@ -78,7 +78,7 @@
     /* A small question at its control. The page stays bright, but it waits. */
     &[data-beside] {
       --nd-modal-space: 1rem;
-      inset: var(--nd-top) auto auto var(--nd-left);
+      inset: var(--nd-top, 0) auto auto var(--nd-left, 0);
       gap: 0.5rem;
       inline-size: 20rem;
       max-block-size: calc(100dvh - 1rem);
@@ -104,7 +104,7 @@
     border-radius: var(--nd-radius-xl);
 
     &[data-beside] {
-      inset: var(--nd-top) auto auto var(--nd-left);
+      inset: var(--nd-top, 0) auto auto var(--nd-left, 0);
       margin: 0;
     }
 
@@ -168,18 +168,30 @@
     }
   }
 
-  /* The names of the elements, and no `*`, because the browser compares such a selector with each element of a page. */
+  /* The names of the elements, and no `*`, because the browser compares that with each element of a page. */
   .nd-modal-body .nd-body-content {
     & > p,
     & > ul,
     & > ol,
     & > dl,
     & > pre,
-    & > figure {
+    & > figure,
+    & > blockquote,
+    & > h2,
+    & > h3,
+    & > h4 {
       margin-block: 0;
     }
 
     & > * + div,
+    & > * + nav,
+    & > * + article,
+    & > * + hr,
+    & > * + img,
+    & > * + h2,
+    & > * + h3,
+    & > * + h4,
+    & > * + blockquote,
     & > * + p,
     & > * + label,
     & > * + ul,
