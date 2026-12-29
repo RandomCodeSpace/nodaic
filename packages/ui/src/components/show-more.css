@@ -9,6 +9,12 @@
   .nd-more-box {
     inline-size: 100%;
 
+    /* It must not be high for a moment before it is cut. */
+    &[data-new] {
+      max-block-size: calc(var(--nd-more, 15rem) + 3rem);
+      overflow: hidden;
+    }
+
     &[data-cut] {
       max-block-size: var(--nd-more, 15rem);
       overflow: hidden;

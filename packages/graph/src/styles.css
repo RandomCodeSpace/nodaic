@@ -1,5 +1,6 @@
 @layer nodaic.guard, nodaic.base, nodaic.look, nodaic.text, nodaic.parts;
 @import './mermaid/mermaid.css';
+@import './charts/charts.css';
 
 /* The few rules that React Flow needs. Its own file also sets a color scheme, and that breaks ours. */
 @layer nodaic.parts {

@@ -1,12 +1,14 @@
 // The compiler checks this file with `pnpm types`. Nothing runs here. Each rule has a correct and a wrong use.
 /* oxlint-disable react/jsx-key -- the arrays only hold the examples */
-import type { ReactElement } from 'react';
+import type { ReactElement, RefObject } from 'react';
 import {
   Composer,
+  Conversation,
   ConversationList,
   Message,
   MessageActions,
   Prompts,
+  SelectionBar,
   SourceMark,
   Notice,
   Step,
@@ -14,6 +16,7 @@ import {
   Thoughts,
   TurnLine,
   Welcome,
+  type ConversationControl,
   type ConversationItem,
   type MessageState,
   type SuggestionTrigger,
@@ -31,6 +34,9 @@ const triggers = [
 declare const server: { items: ConversationItem[]; current: string; triggers: SuggestionTrigger[] };
 declare const running: boolean;
 declare const words: string;
+declare const box: RefObject<HTMLElement | null>;
+declare const control: RefObject<ConversationControl | null>;
+declare const area: RefObject<HTMLTextAreaElement | null>;
 declare const state: MessageState | undefined;
 
 export const correct: ReactElement[] = [
@@ -38,6 +44,21 @@ export const correct: ReactElement[] = [
   <Composer onSend={nothing} value="a" onValueChange={nothing} />,
   <Composer onSend={nothing} defaultValue="a" onFiles={nothing} accept="image/*" />,
   <Composer onSend={nothing} running={running} onStop={nothing} />,
+  <Composer onSend={nothing} running onStop={nothing} sendWhileRunning sendLabel="Answer" busy />,
+  <Composer
+    onSend={(text) => text.length}
+    sendOptions={[{ label: 'Later', onSend: (text) => text.length }]}
+  />,
+  <Composer onSend={nothing} canSend={running} reason="A file still loads." />,
+  <Composer onSend={nothing} disabled reason="Read only" hide="text" above="A question" />,
+  <Composer onSend={nothing} onFiles={nothing} filesOff="Only text" />,
+  <Composer
+    onSend={nothing}
+    ghostText={words}
+    marks={(text) => [{ from: 0, to: text.length, tone: 'info' }]}
+    textArea={{ id: 'a', readOnly: true, 'aria-describedby': 'b', onKeyDown: nothing, ref: area }}
+    tools={[{ id: 'a', button: 'A', item: 'A' }]}
+  />,
   <ConversationList items={items} current="a" onSelect={(id) => id === 'b'} />,
   <ConversationList
     items={items}
@@ -49,6 +70,9 @@ export const correct: ReactElement[] = [
   <ConversationList items={[{ id: 'a', title: 'A', href: '/a' }]} />,
   <ConversationList {...server} onSelect={(id) => id.length} />,
   <Message from="assistant" state={state} onRetry={nothing} />,
+  <Message from="user" state="sending" actions="A" actionsPlace="over" cut />,
+  <Conversation control={control} scrollRef={box} dock="A" newMessages={3} toEndButton={running} />,
+  <SelectionBar within={box} copy actions={[{ label: 'Quote', onSelect: ({ text }) => text.length }]} />,
   <MessageActions value="good" onValueChange={nothing} />,
   <MessageActions defaultValue={null} copy="a" />,
   <Prompts title="Ideas" options={[{ value: 'a', label: 'A' }]} onSelect={(value) => value === 'a'} />,
@@ -64,7 +88,10 @@ export const correct: ReactElement[] = [
   <TurnLine state="running" doing="Runs the tests" time="4s" detail="Text" />,
   <TurnLine changes={{ files: 2, added: 52 }} />,
   // The application shows the details in a drawer.
-  <TurnLine open={running} onOpenChange={nothing} />,
+  <TurnLine detailPlace="elsewhere" open={running} onOpenChange={nothing} />,
+  <TurnLine state="waiting" stateLabel="Waits for a permission" tone="attention" />,
+  <TurnLine detail={running ? 'Text' : undefined} open={running} onOpenChange={nothing} />,
+  <Step title="Read" detail={running && 'Text'} />,
   // The value belongs to its character.
   <Suggestions
     triggers={triggers}
@@ -82,6 +109,22 @@ export const wrong: ReactElement[] = [
   <Composer onSend={nothing} running />,
   // @ts-expect-error -- there is no button for files
   <Composer onSend={nothing} accept="image/*" />,
+  // @ts-expect-error -- there is no button for files, so nothing is off
+  <Composer onSend={nothing} filesOff="Only text" />,
+  // @ts-expect-error -- a reason needs something that is off
+  <Composer onSend={nothing} reason="A file still loads." />,
+  // @ts-expect-error -- a way to send must send
+  <Composer onSend={nothing} sendOptions={[{ label: 'Later' }]} />,
+  // @ts-expect-error -- the composer has the text
+  <Composer onSend={nothing} textArea={{ value: 'a' }} />,
+  // @ts-expect-error -- `label` is the name
+  <Composer onSend={nothing} textArea={{ 'aria-label': 'a' }} />,
+  // @ts-expect-error -- a tool without a place in the menu goes away in a narrow window
+  <Composer onSend={nothing} tools={[{ id: 'a', button: 'A' }]} />,
+  // @ts-expect-error -- this part does not exist
+  <Composer onSend={nothing} hide="files" />,
+  // @ts-expect-error -- this tone does not exist
+  <Composer onSend={nothing} marks={() => [{ from: 0, to: 1, tone: 'red' }]} />,
   // @ts-expect-error -- this conversation is not in the list
   <ConversationList items={items} current="c" onSelect={nothing} />,
   // @ts-expect-error -- `a` has no address, so nothing opens it
@@ -103,6 +146,18 @@ export const wrong: ReactElement[] = [
   <Message from="robot" />,
   // @ts-expect-error -- this state does not exist
   <Message from="user" state="sent" />,
+  // @ts-expect-error -- this size does not exist
+  <Message from="user" size="small" />,
+  // @ts-expect-error -- there are no actions to place
+  <Message from="user" actionsPlace="over" />,
+  // @ts-expect-error -- this place does not exist
+  <Message from="user" actions="A" actionsPlace="beside" />,
+  // @ts-expect-error -- the bar needs to know where the text is
+  <SelectionBar actions={[]} />,
+  // @ts-expect-error -- an action must do something
+  <SelectionBar within={area} actions={[{ label: 'Quote' }]} />,
+  // @ts-expect-error -- a number, or nothing
+  <Conversation newMessages="3" />,
   // @ts-expect-error -- the application or the buttons have the opinion, not both
   <MessageActions value="good" defaultValue="bad" />,
   // @ts-expect-error -- this opinion does not exist
@@ -128,26 +183,20 @@ export const wrong: ReactElement[] = [
   <Step title="" />,
   // @ts-expect-error -- this state does not exist
   <Step title="Read" state="busy" />,
-  // @ts-expect-error -- the tone is the meaning of the result
-  <Step title="Read" tone="danger" />,
-  // @ts-expect-error -- nothing opens
-  <Step title="Read" defaultOpen />,
   // @ts-expect-error -- the step could not close
   <Step title="Read" detail="Text" open />,
   // @ts-expect-error -- the application or the step knows if it is open, not both
   <Step title="Read" detail="Text" open defaultOpen onOpenChange={nothing} />,
   // @ts-expect-error -- a step has a detail or steps, not both
   <Step title="Read" detail="Text" steps="Text" />,
+  // @ts-expect-error -- the notice could not close
+  <Notice open>Text</Notice>,
   // @ts-expect-error -- a notice says something
   <Notice />,
-  // @ts-expect-error -- nothing opens
-  <Notice open>Text</Notice>,
   // @ts-expect-error -- this state does not exist
-  <TurnLine state="waiting" />,
+  <TurnLine state="busy" />,
   // @ts-expect-error -- the line could not close
   <TurnLine detail="Text" open />,
-  // @ts-expect-error -- nothing opens
-  <TurnLine defaultOpen />,
   // @ts-expect-error -- lines are in files
   <TurnLine changes={{ added: 2 }} />,
   // @ts-expect-error -- this level has no design

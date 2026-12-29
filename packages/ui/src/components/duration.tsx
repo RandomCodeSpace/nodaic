@@ -76,7 +76,12 @@ function Running({ since, short }: { since: number; short: boolean }): string {
 }
 
 /** At most two units: "41s", "1m 12s", "2h 5m", "3d 4h". `short` takes the first one. */
-function textOf(seconds: number, short: boolean, { durationUnits: units }: Words, fixed = false): string {
+function textOf(
+  seconds: number,
+  short: boolean,
+  { durationUnits: units }: Pick<Words, 'durationUnits'>,
+  fixed = false,
+): string {
   const parts: [number, string][] = [
     [Math.floor(seconds / 86_400), units.day],
     [Math.floor(seconds / 3600) % 24, units.hour],

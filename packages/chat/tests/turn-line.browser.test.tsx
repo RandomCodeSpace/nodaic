@@ -29,7 +29,7 @@ test('says the facts of a turn, and a press opens the details', async () => {
       Tests passed
     </TurnLine>,
   );
-  const line = page.getByRole('button', { name: '28m · 2 files +52 −3 · Tests passed' });
+  const line = page.getByRole('button', { name: /^28m · 2 files\s+52 added, 3 removed\s*· Tests passed$/u });
   await expect.element(line).toHaveAttribute('aria-expanded', 'false');
   expect(detail).not.toHaveBeenCalled();
   await line.click();
@@ -38,7 +38,7 @@ test('says the facts of a turn, and a press opens the details', async () => {
 
 test('the application can show the details at a different place', async () => {
   const open = vi.fn<(open: boolean) => void>();
-  await render(<TurnLine time="4s" open={false} onOpenChange={open} />);
+  await render(<TurnLine time="4s" detailPlace="elsewhere" open={false} onOpenChange={open} />);
   await page.getByRole('button').click();
   expect(open).toHaveBeenCalledExactlyOnceWith(true);
 });

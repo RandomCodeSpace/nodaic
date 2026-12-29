@@ -8,6 +8,8 @@ const test = base.extend<{ quiet: undefined }>({
       const faults: string[] = [];
       page.on('pageerror', (error) => faults.push(error.message));
       page.on('console', (message) => {
+        // Firefox gives this advice if the page scrolls below an open popup.
+        if (message.text().includes('scroll-linked positioning effect')) return;
         if (message.type() === 'error' || message.type() === 'warning') faults.push(message.text());
       });
       await page.addInitScript(() => {
@@ -394,4 +396,53 @@ test('a Mermaid text becomes a diagram, and loads only its own kind', async ({ p
   expect(scripts.length - before).toBeLessThan(8);
   await field.fill('pie\n "Good" : 3\n "Bad" : ');
   await expect(page.getByText('Line 3 is not correct.')).toBeVisible();
+});
+
+test('the charts obey the strictest policy, and load only their own kinds', async ({ page }) => {
+  await page.setViewportSize({ width: 1200, height: 900 });
+  const scripts: string[] = [];
+  page.on('request', (request) => {
+    if (request.resourceType() === 'script') scripts.push(request.url());
+  });
+  await page.goto(basePath + '/charts/');
+  const drawn = page.locator('.nd-chart-area[data-state="ready"]');
+
+  // The page blocks a style attribute, a style element, and HTML from a text. The fixture `quiet` finds each of them.
+  const bars = page.getByRole('img', { name: 'Bar chart: Runs and faults, 6 points' });
+  await bars.scrollIntoViewIfNeeded();
+  await expect(drawn.first()).toBeVisible();
+  await bars.click({ position: { x: 240, y: 80 } });
+  await expect(page.getByText(/ has \d+ runs\./)).toBeVisible();
+  await bars.hover({ position: { x: 300, y: 80 } });
+  // Only a drawing that is above has the numbers of the tooltip.
+  await expect(bars.locator('text', { hasText: /^(?:January|February|March|April|May|June)$/ })).toHaveCount(
+    7,
+  );
+
+  const kind = page.getByRole('combobox', { name: 'Kind' });
+  await kind.scrollIntoViewIfNeeded();
+  const free = page.locator('[data-example]', { has: kind }).locator('.nd-chart-area');
+  await expect(free).toHaveAttribute('data-state', 'ready');
+  const before = scripts.length;
+  await kind.selectOption('Ring');
+  await expect(free).toHaveAttribute('data-state', 'ready');
+  expect(scripts.length - before).toBeGreaterThan(0);
+  expect(scripts.length - before).toBeLessThan(8);
+  for (const name of ['Points', 'Heat map', 'Flow', 'Treemap', 'Radar', 'Gauge']) {
+    await kind.selectOption(name);
+    await expect(free, name).toHaveAttribute('data-state', 'ready');
+  }
+  await kind.selectOption('A mistake');
+  await expect(free).toContainText('The chart could not be drawn: The type of series "globe" is not known.');
+
+  const lines = page.getByRole('img', { name: 'Line chart: Requests of each region, 90 points' });
+  await lines.scrollIntoViewIfNeeded();
+  await expect(lines.locator('text', { hasText: '2026-01-01' })).toBeVisible();
+  await page.getByRole('button', { name: 'Zoom', exact: true }).click();
+  await page.getByRole('button', { name: 'Zoom in' }).click();
+  await expect(lines.locator('text', { hasText: '2026-01-01' })).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  await page.getByRole('radio', { name: 'Transit' }).check();
+  await expect(lines.locator('path[stroke-width="4"]').first()).toBeVisible();
+  await expect(lines.locator('text', { hasText: '2026-01-01' })).toHaveCount(0);
 });

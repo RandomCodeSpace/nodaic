@@ -6,6 +6,7 @@ export * from './components/message-actions.tsx';
 export * from './components/message.tsx';
 export * from './components/notice.tsx';
 export * from './components/prompts.tsx';
+export * from './components/selection-bar.tsx';
 export * from './components/sources.tsx';
 export * from './components/step.tsx';
 export type { StepContent } from './components/step-content.ts';

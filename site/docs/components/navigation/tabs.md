@@ -18,7 +18,8 @@ Use it for views of the same object. Each view must make sense alone. For a choi
 ## Keep the tabs in view
 
 With `fill`, the tabs stay and the view scrolls. Give the parent a height or a largest height, and make it a column, for
-example a `Stack`.
+example a `Stack`. The tabs are then one line that moves to the side, and the chosen tab always comes into view. Without
+`fill`, you get this line with `overflow="scroll"`.
 
 ## Use the keyboard
 

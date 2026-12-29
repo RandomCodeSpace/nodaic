@@ -18,12 +18,55 @@ Set `running` while an answer arrives. The send button becomes a stop button, an
 
 [A button that stops](../../examples/composer/running.tsx)
 
+With `sendWhileRunning`, the user can also write the next message. The two buttons are then side by side.
+
+## Give a second way to send
+
+`sendOptions` adds a menu to the send button. Ctrl+Enter, or Cmd+Enter on a Mac, does the first option. Each option
+has its own `onSend`.
+
+[Send at once, or put it in the queue](../../examples/composer/queue.tsx)
+
+## Say why a message cannot go out
+
+Without `canSend`, a text or a file is necessary. Set `canSend` if your application knows it better, and say why in
+`reason`. The user sees the reason at the button, and after Enter. While a message goes out, set `busy`.
+
+[No connection, and no files](../../examples/composer/off.tsx)
+
 ## Attach files
 
 Set `onFiles` to take files from a button, a drop or a paste. Show the files that wait with `FileCard` in
 `attachments`. Your application sends them.
 
 [Files that wait](../../examples/composer/files.tsx)
+
+A note is over the field while the user drags a file over it. If the composer takes no files now, say why in
+`filesOff`. A paste with a text and a picture gives the text to the field and the picture to `onFiles`.
+
+## Ask a question above the text
+
+`above` takes a quoted text, a question or a list of changes. If it is high, it scrolls. With `hide="text"`, only the
+question and the buttons are there, and with `hide="all"` only the question. The draft of the user stays.
+
+[A question that waits for an answer](../../examples/composer/question.tsx)
+
+## Add tools below the text
+
+The buttons are always in one line. You decide what happens if there is no room:
+
+- `start` gets narrower. Put a long text in a `Text` with `lines={1}`, so that it ends with three points.
+- `tools` go into a menu, the last one first. Put the most important tool first. Each one has a `button` for the line
+  and an `item` for the menu.
+- `end` and the send button keep their place.
+
+[A model and three tools](../../examples/composer/tools.tsx)
+
+## Suggest the next text
+
+An empty field shows `ghostText`. The right arrow key or End takes it, and so does a press on the arrow.
+
+[A suggestion for the next step](../../examples/composer/ghost.tsx)
 
 ## Suggest commands and people
 
@@ -32,12 +75,47 @@ character to open the list. `onSelect` gets the value and its character.
 
 [Commands and names](../../examples/composer/suggestions.tsx)
 
+An option can have a `mark`, a `group` and a different `text`. While your application looks for options, set `loading`.
+
+## Mark words in the text
+
+`marks` gets the text and gives back the parts with a color behind them. Keep the function outside of the component.
+
+[A command and a name](../../examples/composer/marks.tsx)
+
+## Control the text area
+
+`textArea` is for the text area itself: a `ref`, an `id`, `readOnly`, `aria-…`, `onSelect`, `onFocus` and others. Its
+`onKeyDown` gets each key first. Call `preventDefault()` to stop the work of the composer.
+
+```tsx
+<Composer
+  onSend={send}
+  textArea={{
+    ref: area,
+    onKeyDown: (event) => {
+      if (event.key === 'ArrowUp' && event.currentTarget.value === '') editLastMessage();
+    },
+  }}
+/>
+```
+
+The field starts with two lines and grows with the text, up to 40 percent of the visible window. The keyboard of a phone
+makes this part smaller.
+
 ## Show one file
 
 `FileCard` also shows the state of a file: a link, the part that is sent, or a fault. `progress` goes from
 0 to 1.
 
 [Three states of a file](../../examples/composer/file-card.tsx)
+
+## Show files in one line
+
+With `variant="line"`, a file is one low line. Use it for some files above the field, or in a message that was sent.
+`preview` is a small picture. `onOpen` runs with a press on the file, and `onRemove` adds a button.
+
+[Three files](../../examples/composer/file-line.tsx)
 
 ## Name the field
 
@@ -49,6 +127,12 @@ name. In the list of suggestions, the arrow keys move, Enter or Tab selects, and
 `Composer` also accepts the attributes of a `form`, and `Suggestions` and `FileCard` those of a `div`.
 
 [ComposerProps](../../../packages/chat/src/components/composer.tsx#ComposerProps)
+
+[SendOption](../../../packages/chat/src/components/composer.tsx#SendOption)
+
+[ComposerTool](../../../packages/chat/src/components/composer-tools.tsx#ComposerTool)
+
+[ComposerMark](../../../packages/chat/src/components/composer-field.tsx#ComposerMark)
 
 [SuggestionsProps](../../../packages/chat/src/components/suggestions.tsx#SuggestionsProps)
 

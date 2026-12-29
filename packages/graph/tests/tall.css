@@ -11,3 +11,15 @@
   margin: 40px;
   background: rgb(255 0 0);
 }
+
+.chart-box {
+  inline-size: 455px;
+
+  &.narrow {
+    inline-size: 250px;
+  }
+}
+
+.far {
+  block-size: 6000px;
+}

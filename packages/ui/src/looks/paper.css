@@ -148,6 +148,12 @@
     --nd-stop-current: var(--nd-accent);
     --nd-stop-fill: var(--nd-accent);
 
+    /* The lines of a diff, and the words that changed in them. Their text is `ink`, and the numbers are `dim`. */
+    --nd-diff-added: light-dark(#d2f4e0, #1b442f);
+    --nd-diff-removed: light-dark(#fbd7d7, #6b1c25);
+    --nd-diff-added-word: light-dark(#a3e2be, #265640);
+    --nd-diff-removed-word: light-dark(#f5b9bb, #82303a);
+
     /* A graph: cards with a dot, and thin curves with small ports. `curve` or `metro` is the visible line. */
     --nd-graph-curve: inline;
     --nd-graph-metro: none;
@@ -204,6 +210,10 @@
     --nd-series-7-text: light-dark(#535e02, #a9b54d);
     --nd-series-8-text: light-dark(#8d3029, #ef968d);
     --nd-on-series: light-dark(#ffffff, #1c1a17);
+
+    /* A chart: its lines and its bars */
+    --nd-chart-line: 2px;
+    --nd-chart-radius: 2px;
 
     /* A diagram that is not a graph: its boxes and lines */
     --nd-diagram-box: var(--nd-raised);

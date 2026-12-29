@@ -31,6 +31,11 @@ const text: readonly (readonly [string, readonly string[]])[] = [
   ['on-thumb', ['thumb']],
   ['on-mark', ['mark']],
   ['rail-title', ['rail', 'panel']],
+  // The lines of a diff: the text and its numbers, and the sign in the color of its tone
+  ['ink', ['diff-added', 'diff-removed', 'diff-added-word', 'diff-removed-word']],
+  ['dim', ['diff-added', 'diff-removed', 'diff-added-word', 'diff-removed-word']],
+  ['success-text', ['diff-added']],
+  ['danger-text', ['diff-removed']],
   // The text in a panel of a graph
   ['ink', ['graph-panel']],
   ['dim', ['graph-panel']],
@@ -45,6 +50,9 @@ const text: readonly (readonly [string, readonly string[]])[] = [
 const marks: readonly (readonly [string, readonly string[]])[] = [
   ['focus', pages],
   ['stop-current', pages],
+  // The line below a changed word
+  ['success-text', ['diff-added-word']],
+  ['danger-text', ['diff-removed-word']],
   ['graph-line', ['canvas', 'raised', 'graph-panel']],
   ['graph-done', ['canvas', 'raised', 'graph-panel']],
   ['accent', pages],
@@ -203,6 +211,16 @@ describe.each(looks)('%s', (name) => {
           0.0175,
         ),
       ).toEqual([]);
+    });
+
+    test('the lines of a diff are apart on a dim screen, also from a line without a change', () => {
+      expect(near(['diff-added', 'diff-removed'], 0.024)).toEqual([]);
+      expect(near(['diff-added-word', 'diff-removed-word'], 0.024)).toEqual([]);
+      for (const kind of ['added', 'removed']) {
+        expect(near([`diff-${kind}`, 'raised'], 0.018)).toEqual([]);
+        // The underline says the same as this step.
+        expect(near([`diff-${kind}`, `diff-${kind}-word`], 0.018)).toEqual([]);
+      }
     });
 
     if (scheme === 'dark')
