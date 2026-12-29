@@ -18,7 +18,19 @@ import {
   TextInput,
   type FocusTarget,
 } from '../src/index.ts';
-import { gone, mount, movement, names, open, options, popup, settle, trigger, wait } from './popups.tsx';
+import {
+  gone,
+  mount,
+  movement,
+  names,
+  open,
+  options,
+  parts,
+  popup,
+  settle,
+  trigger,
+  wait,
+} from './popups.tsx';
 
 beforeEach(async () => {
   await page.viewport(1000, 700);
@@ -250,6 +262,29 @@ function Focus({
   );
 }
 
+/** The closing makes a new control, and it gets the focus. */
+function New({ part, find }: { part: string; find: () => HTMLElement | null }): ReactElement {
+  const [ended, setEnded] = useState(false);
+  return (
+    <>
+      <div className="place">
+        {parts[part]?.({
+          finalFocus: find,
+          onOpenChange: (next) => {
+            if (!next) setEnded(true);
+          },
+        })}
+      </div>
+      <p id="after">Text</p>
+      {ended ? (
+        <button type="button" id="new">
+          Undo
+        </button>
+      ) : null}
+    </>
+  );
+}
+
 const field = (name: string) => page.getByRole('textbox', { name, includeHidden: true });
 const windows = ['Popover', 'Dialog', 'Drawer', 'ConfirmDialog'] as const;
 
@@ -270,6 +305,27 @@ describe('the focus', () => {
     await gone(part);
     await expect.element(field('After')).toHaveFocus();
   });
+
+  test.each([...windows, 'Menu', 'ContextMenu', 'CommandPalette', 'Tour'] as const)(
+    '%s ends at what a function finds, also if it is new in the page',
+    async (part) => {
+      const give: { element: HTMLElement | null } = { element: null };
+      const screen = await render(<New part={part} find={() => give.element} />);
+      trigger().focus();
+      await open(part);
+      await userEvent.keyboard('{Escape}');
+      await gone(part);
+      // Without an element, the focus goes to its normal place.
+      await expect.poll(() => document.activeElement).toBe(trigger());
+      await screen.unmount();
+      await render(<New part={part} find={() => document.querySelector<HTMLElement>('#new')} />);
+      await open(part);
+      expect(document.querySelector('#new')).toBeNull();
+      await userEvent.keyboard('{Escape}');
+      await gone(part);
+      await expect.poll(() => document.activeElement?.id).toBe('new');
+    },
+  );
 
   test.each(windows)('%s moves nothing with `false`', async (part) => {
     await render(<Focus part={part} initial={false} final={false} />);

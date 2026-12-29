@@ -129,6 +129,22 @@ function Selected({ onPress }: { onPress: () => void }): ReactElement {
   );
 }
 
+/** The press of the mouse opens the popover, before it ends. */
+function Down(): ReactElement {
+  const at = useRef<HTMLButtonElement>(null);
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button type="button" ref={at} onPointerDown={() => setOpen(true)}>
+        Down
+      </button>
+      <Popover anchor={at} open={open} onOpenChange={setOpen} title="Filter">
+        Text
+      </Popover>
+    </>
+  );
+}
+
 describe('the anchor', () => {
   test('a selected text stays selected, also after a press in the popover', async () => {
     const press = vi.fn<() => void>();
@@ -150,15 +166,25 @@ describe('the anchor', () => {
     expect(document.getSelection()?.toString()).toBe('part');
   });
 
-  test('a press on it is not a press outside, and a press beside it closes', async () => {
+  test.each([
+    ['opens it', true],
+    ['changes it', false],
+  ])('a press on it closes, also if the code of the application %s', async (_, always) => {
     const change = vi.fn<(open: boolean, details: OpenDetails) => void>();
+    const press = vi.fn<() => void>();
     function Own(): ReactElement {
       const at = useRef<HTMLButtonElement>(null);
       const [open, setOpen] = useState(false);
       return (
         <>
-          <Button ref={at} onClick={() => setOpen(!open)}>
-            Own
+          <Button
+            ref={at}
+            onClick={() => {
+              press();
+              setOpen(always || !open);
+            }}
+          >
+            <span>Own</span>
           </Button>
           <Popover
             anchor={at}
@@ -176,18 +202,53 @@ describe('the anchor', () => {
     }
     await render(<Own />);
     const own = page.getByRole('button', { name: 'Own', includeHidden: true });
+    for (let count = 1; count < 3; count++) {
+      await own.click();
+      await expect.poll(() => popup('Popover')).not.toBeNull();
+      await settle('Popover');
+      await own.click();
+      await gone('Popover');
+      await wait(50);
+      expect(popup('Popover')).toBeNull();
+      expect(press).toHaveBeenCalledTimes(count);
+      expect(change.mock.calls.map(([next, { reason }]) => [next, reason])).toEqual(
+        Array.from({ length: count }, () => [false, 'press']),
+      );
+    }
+    // The same with the keys. The popover stays while the focus is on its anchor.
     await own.click();
-    await expect.poll(() => popup('Popover')).not.toBeNull();
     await settle('Popover');
-    await own.click();
+    own.element().focus();
+    await wait(50);
+    expect(popup('Popover')).not.toBeNull();
+    await userEvent.keyboard('{Enter}');
     await gone('Popover');
-    expect(change).not.toHaveBeenCalled();
+    await wait(50);
+    expect(popup('Popover')).toBeNull();
+    // A press beside it is a press outside.
     await own.click();
-    await expect.poll(() => popup('Popover')).not.toBeNull();
     await settle('Popover');
     await userEvent.click(document.documentElement, { position: corner });
     await gone('Popover');
-    expect(change.mock.calls.map(([next, { reason }]) => [next, reason])).toEqual([[false, 'outside']]);
+    expect(change.mock.lastCall?.[1].reason).toBe('outside');
+  });
+
+  test('the press that opened it does not close it', async () => {
+    await render(<Down />);
+    await page.getByRole('button', { name: 'Down' }).click();
+    await wait(100);
+    expect(popup('Popover')).not.toBeNull();
+  });
+
+  test('a press on the text of a selection is a press outside', async () => {
+    await render(<Selected onPress={() => {}} />);
+    const text = document.querySelector('#text')?.firstChild;
+    if (!text) throw new Error('no text');
+    document.getSelection()?.setBaseAndExtent(text, 9, text, 13);
+    document.querySelector<HTMLElement>('#ask')?.click();
+    await settle('Popover');
+    await userEvent.click(text.parentElement ?? document.body);
+    await gone('Popover');
   });
 
   test('keeps its place if the element goes away', async () => {

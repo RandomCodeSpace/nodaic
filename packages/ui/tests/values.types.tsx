@@ -307,6 +307,14 @@ export const opening = [
     }}
   />,
   <ui.Popover key="" trigger={button} title="Filter" initialFocus={element} finalFocus={false} />,
+  <ui.Popover key="" trigger={button} title="Filter" finalFocus={() => document.querySelector('a')} />,
+  <ui.Menu key="" trigger={button} finalFocus={() => null}>
+    Copy
+  </ui.Menu>,
+  // @ts-expect-error -- the function gives an element, and not its name
+  <ui.Dialog key="" trigger={button} title="Rename" finalFocus={() => '#name'} />,
+  // @ts-expect-error -- the content is there when it opens, so a ref is sufficient
+  <ui.Dialog key="" trigger={button} title="Rename" initialFocus={() => element.current} />,
   // @ts-expect-error -- it is a ref or `false`
   <ui.Popover key="" trigger={button} title="Filter" initialFocus />,
   // @ts-expect-error -- it is a ref, and not the element

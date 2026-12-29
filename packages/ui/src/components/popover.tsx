@@ -9,6 +9,7 @@ import { useDirectionOf } from './direction.ts';
 import type { NativeProps } from './native-props.ts';
 import { oneOf } from './one-of.ts';
 import {
+  finalOf,
   focusOf,
   openAs,
   ownKeys,
@@ -81,7 +82,7 @@ export const Popover = withRef(function Popover<Heading extends ReactNode, Label
 ): ReactElement {
   const [direction, read] = useDirectionOf();
   const left = useRef(false);
-  const { root, shown } = usePopup(
+  const { root, shown, change } = usePopup(
     {
       open,
       defaultOpen,
@@ -92,13 +93,14 @@ export const Popover = withRef(function Popover<Heading extends ReactNode, Label
       onClosed,
     },
     read,
-    (change) => isOn(elementOf(anchor), change),
+    (from) => isOn(controlOf(anchor), from),
   );
   useEffect(() => {
     if (shown && anchor) read(elementOf(anchor));
   }, [shown, anchor, read]);
+  usePressOn(shown, anchor, () => change(false, 'press'));
   const place = usePlace(anchor);
-  const final = focusOf(finalFocus);
+  const final = finalOf(finalFocus);
   return (
     <BasePopover.Root {...root}>
       {trigger ? <BasePopover.Trigger ref={read} render={trigger} /> : null}
@@ -124,7 +126,16 @@ export const Popover = withRef(function Popover<Heading extends ReactNode, Label
             }}
             initialFocus={focusOf(initialFocus)}
             // The page stays in use. If the user went to a different control, the focus stays there.
-            finalFocus={final ? () => (left.current && isOutside() ? false : final.current) : final}
+            finalFocus={
+              final
+                ? () =>
+                    left.current && isOutside()
+                      ? false
+                      : typeof final === 'function'
+                        ? final()
+                        : final.current
+                : final
+            }
             className={cx('nd-popup nd-popover', className)}
           >
             {title ? (
@@ -145,7 +156,45 @@ export const Popover = withRef(function Popover<Heading extends ReactNode, Label
   );
 });
 
-/** The application opens and closes it with its anchor, so a press there is not a press outside. */
+/** An anchor that the user can press. A selected text is no control: a press on it is a press outside. */
+function controlOf(anchor: PopupAnchor | null | undefined): Element | null {
+  return anchor instanceof Range ? null : elementOf(anchor);
+}
+
+/**
+ * While the popover is open, a press on its anchor closes it. The application does not get this press, because it would
+ * open the popover again.
+ */
+function usePressOn(shown: boolean, anchor: PopupAnchor | null | undefined, close: () => boolean): void {
+  const latest = useRef(close);
+  useEffect(() => {
+    latest.current = close;
+  });
+  useEffect(() => {
+    if (!shown || !anchor) return undefined;
+    // The end of the press that opened it does not close it.
+    let started = false;
+    const isMine = ({ target }: Event): boolean =>
+      target instanceof Node && controlOf(anchor)?.contains(target) === true;
+    const down = (event: Event): void => {
+      started = isMine(event);
+    };
+    const click = (event: MouseEvent): void => {
+      // A key and a screen reader make a click without a press of the pointer.
+      if (!isMine(event) || (event.detail > 0 && !started) || !latest.current()) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+    };
+    window.addEventListener('pointerdown', down, true);
+    window.addEventListener('click', click, true);
+    return () => {
+      window.removeEventListener('pointerdown', down, true);
+      window.removeEventListener('click', click, true);
+    };
+  }, [shown, anchor]);
+}
+
+/** A press on the anchor closes it in its own way, and is not a press outside. */
 function isOn(anchor: Element | null, { reason, event }: BaseChange): boolean {
   if (reason !== 'outside-press' && reason !== 'focus-out') return false;
   const target = event instanceof FocusEvent ? event.relatedTarget : event.target;

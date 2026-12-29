@@ -40,6 +40,9 @@ export interface OpenDetails {
 /** An element that gets the focus, or `false` to leave the focus where it is. */
 export type FocusTarget = RefObject<HTMLElement | null> | false;
 
+/** The same, or a function that gives the element. It runs after the closing, and `null` is the normal place. */
+export type FinalFocusTarget = FocusTarget | (() => HTMLElement | null);
+
 export interface Closing {
   /** Runs one time after each closing, when the part is out of view and the focus is back. */
   onClosed?: () => void;
@@ -47,10 +50,11 @@ export interface Closing {
 
 export interface FinalFocus {
   /**
-   * What gets the focus after the closing. Normally it is the element that had it before. `false` moves nothing.
-   * @shown RefObject<HTMLElement> | false
+   * What gets the focus after the closing. Normally it is the element that had it before. A function can find an element
+   * that is new in the page. `false` moves nothing.
+   * @shown RefObject<HTMLElement> | (() => HTMLElement | null) | false
    */
-  finalFocus?: FocusTarget;
+  finalFocus?: FinalFocusTarget;
 }
 
 export interface InitialFocus {
@@ -214,4 +218,13 @@ export function ownKeys(more?: KeyHandler): (event: KeyboardEvent<HTMLDivElement
 /** The normal focus if an application in JavaScript gives something else. */
 export function focusOf(target: FocusTarget | undefined): FocusTarget | undefined {
   return target === false || (target instanceof Object && 'current' in target) ? target : undefined;
+}
+
+/** The same for the focus after the closing. The function gives null for the normal place. */
+export function finalOf(target: FinalFocusTarget | undefined): FinalFocusTarget | undefined {
+  if (typeof target !== 'function') return focusOf(target);
+  return () => {
+    const element: unknown = target();
+    return element instanceof HTMLElement ? element : null;
+  };
 }

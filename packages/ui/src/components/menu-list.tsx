@@ -29,7 +29,7 @@ import { LayerContext } from './menu-layer.ts';
 import { place, type Wish } from './menu-place.ts';
 import type { NativeProps } from './native-props.ts';
 import { oneOf } from './one-of.ts';
-import { ask, focusOf, useBack, type Closing, type FinalFocus, type OpenDetails } from './popup.ts';
+import { ask, finalOf, useBack, type Closing, type FinalFocus, type OpenDetails } from './popup.ts';
 import { usePortalContainer } from './theme.tsx';
 import { useJoinedRef } from './use-joined-ref.ts';
 
@@ -115,10 +115,10 @@ export function useMenuState({
 const refuse: Change = () => false;
 
 function giveFocus(back: Element | null, finalFocus: FinalFocus['finalFocus']): void {
-  const wished = focusOf(finalFocus);
+  const wished = finalOf(finalFocus);
   if (wished === false) return;
   const give = (): void => {
-    const target = wished?.current ?? present(back);
+    const target = (typeof wished === 'function' ? wished() : wished?.current) ?? present(back);
     if (target instanceof HTMLElement || target instanceof SVGElement) target.focus({ preventScroll: true });
   };
   if (!actionMovesFocus()) give();

@@ -441,6 +441,18 @@ describe('ConfirmDialog', () => {
     expect(document.querySelector('.nd-confirm')).not.toBeNull();
   });
 
+  test('a press on its control cancels it and does not ask again', async () => {
+    const change = vi.fn<Change>();
+    await render(<Ask anchor="#ask" onChange={change} />);
+    await ask();
+    const { left, top } = find('#ask').getBoundingClientRect();
+    await userEvent.click(document.documentElement, { position: { x: left + 5, y: top + 5 } });
+    await closed();
+    await wait(50);
+    expect(document.querySelector('.nd-confirm')).toBeNull();
+    expect(reasons(change)).toEqual(['outside']);
+  });
+
   test('has content, a different word for Cancel and an action that is off', async () => {
     const confirm = vi.fn<() => void>();
     const screen = await render(
@@ -540,8 +552,17 @@ describe('Reader', () => {
     expect(reasons(change)).toEqual(['pull']);
   });
 
-  test('a press on the bright row does not open a second one, and Escape gives the focus back', async () => {
-    await render(<Files long={false} />);
+  test('a press on the bright row closes it and does not open it again, and Escape gives the focus back', async () => {
+    const change = vi.fn<Change>();
+    await render(<Files long={false} onChange={change} />);
+    await page.getByRole('button', { name: 'two.txt' }).click();
+    await ready();
+    const { left, top } = rowOf('two.txt').getBoundingClientRect();
+    await userEvent.click(document.documentElement, { position: { x: left + 40, y: top + 10 } });
+    await expect.poll(() => document.querySelector('.nd-reader')).toBeNull();
+    await wait(50);
+    expect(document.querySelector('.nd-reader')).toBeNull();
+    expect(reasons(change)).toEqual(['outside']);
     await page.getByRole('button', { name: 'two.txt' }).click();
     await ready();
     await userEvent.keyboard('{Escape}');
