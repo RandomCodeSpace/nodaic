@@ -211,6 +211,10 @@
     --nd-series-8-text: light-dark(#8d3029, #ef968d);
     --nd-on-series: light-dark(#ffffff, #1c1a17);
 
+    /* A chart: its lines and its bars */
+    --nd-chart-line: 2px;
+    --nd-chart-radius: 2px;
+
     /* A diagram that is not a graph: its boxes and lines */
     --nd-diagram-box: var(--nd-raised);
     --nd-diagram-edge: light-dark(#3c3c4326, #f2eee52e);
