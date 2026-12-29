@@ -29,7 +29,7 @@ For a value that changes, such as progress, use an SVG attribute.
 
 Run `pnpm --dir site build` and then `pnpm --dir site preview`.
 Open the local address. In the browser developer tools, check the response
-header for the page. Open Search and try a [button](components/button.md).
+header for the page. Open Search and try a [button](components/actions/button.md).
 Check the console for policy errors.
 
 ## Use a static host

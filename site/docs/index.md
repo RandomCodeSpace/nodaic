@@ -24,6 +24,6 @@ attribute on the page is different.
 
 1. [Install Nodaic and show a first button](start.md)
 2. [Select a look and a scheme](looks.md)
-3. [Look at the components](components/button.md)
+3. [Look at the components](components/actions/button.md)
 
 You can also [write your own documentation](docs-as-code.md) with the tool that makes these pages.

@@ -1,4 +1,4 @@
-import { dirname } from 'node:path/posix';
+import { basename, dirname } from 'node:path/posix';
 import type { ComponentType, ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import {
@@ -26,10 +26,8 @@ type Page = Pages[number];
 
 /** The name of the folder of a page. It is the title of a group in the navigation. */
 function groupOf(page: Page) {
-  const folder = dirname(page.file);
-  if (folder === '.') return 'Guide';
-  const name = folder.replaceAll('/', ' / ').replaceAll('-', ' ');
-  return name.charAt(0).toUpperCase() + name.slice(1);
+  const name = basename(dirname(page.file)).replaceAll('-', ' ');
+  return name === '.' ? 'Guide' : name.charAt(0).toUpperCase() + name.slice(1);
 }
 
 function Navigation({ pages, current, base }: { pages: Pages; current: string; base: string }) {
