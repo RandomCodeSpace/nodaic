@@ -266,7 +266,7 @@ describe('the head', () => {
     }
     // Only the new name shows, but a screen reader hears both.
     expect(boxOf('to').width).toBeLessThanOrEqual(1);
-    expect(document.querySelector('.nd-diff-path')?.textContent).toContain('old-name.ts→packages');
+    expect(document.querySelector('.nd-diff-path')?.textContent).toContain('old-name.tspackages');
     await page.viewport(1000, 700);
     expect(boxOf('from').width).toBeGreaterThan(100);
     await expect.element(screen.getByRole('region', { name: path })).toBeInTheDocument();

@@ -44,7 +44,7 @@ import type { DiffHunk, DiffStatus } from './diff-parse.ts';
 import { useDiffWords } from './diff-words.ts';
 import { useLayoutEffect } from './use-layout-effect.ts';
 import { FileName } from './file-name.tsx';
-import { CloseIcon, EditIcon } from './icons.tsx';
+import { ArrowRightIcon, CloseIcon, EditIcon } from './icons.tsx';
 import { TextArea } from './input.tsx';
 import type { NativeProps } from './native-props.ts';
 import { Note } from './note.tsx';
@@ -244,7 +244,10 @@ export const Diff = withRef(function Diff<Path extends string>(
             {oldPath && oldPath !== path ? (
               <>
                 <span className="nd-diff-from">{oldPath}</span>
-                <span className="nd-diff-to">→</span>
+                {/* An icon, because `→` is in a font file of its own, and the line would move when it comes. */}
+                <span className="nd-diff-to">
+                  <ArrowRightIcon />
+                </span>
               </>
             ) : null}
             <FileName path={path} />
