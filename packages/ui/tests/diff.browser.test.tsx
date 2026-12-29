@@ -429,6 +429,13 @@ describe.each([true, false])('many lines, in a box: %s', (inBox) => {
     expect(first?.getBoundingClientRect().height).toBeCloseTo(height, 0);
     await page.viewport(700, 700);
     await expect.poll(() => first?.getBoundingClientRect().height).toBeCloseTo(50 * 21.25, 0);
+    // Many new widths, one after the other
+    for (let width = 700; width > 600; width -= 10) {
+      view().style.inlineSize = `${String(width)}px`;
+      await frames(1);
+    }
+    await frames();
+    expect(slices().filter((slice) => slice.style.contentVisibility !== '')).toEqual([]);
   });
 
   test('the line that a person reads stays in its place, up and down', async () => {

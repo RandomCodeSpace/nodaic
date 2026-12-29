@@ -798,7 +798,7 @@ const SliceView = memo(function SliceView({
   });
   const bars = parts.filter(({ item }) => item?.kind === 'bar');
   return (
-    <div ref={element} role="rowgroup" className="nd-diff-slice">
+    <div ref={element} role="rowgroup" className="nd-diff-slice" data-far={drawn ? undefined : ''}>
       {drawn ? (
         parts.map((part, place) => {
           const { item, extra, at } = part;

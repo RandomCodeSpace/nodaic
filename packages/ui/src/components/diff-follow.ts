@@ -113,9 +113,9 @@ export function followDiff(host: Host): Follower {
    * lines are not where the user or the find function went.
    */
   const followScroll = (): void => {
-    const by = Math.abs(root.scrollTop - position);
-    if (by < 1) return;
-    jumped = by > root.clientHeight;
+    const way = Math.abs(root.scrollTop - position);
+    if (way < 1) return;
+    jumped = way > root.clientHeight;
     position = root.scrollTop;
     const grown = heightOfAll() - total;
     if (Math.abs(grown) < 0.5) return;
@@ -124,33 +124,46 @@ export function followDiff(host: Host): Follower {
     else {
       const { top, bottom } = frame();
       const line = (jumped ? (top + bottom) / 2 : top) - start();
+      // How far each slice moved, and the one that was at the line
+      const moved: number[] = [];
       let above = 0;
       let shift = 0;
+      let at = -1;
       for (const { element } of host.shown()) {
         const now = element.getBoundingClientRect().height;
         const old = sizes.get(element) ?? now;
+        moved.push(shift);
         above += old;
-        if (above > line) break;
+        if (at < 0 && above > line) at = moved.length - 1;
         shift += now - old;
       }
+      // If the marked text is on the screen, the browser knew the heights. If it was there before, it comes back.
+      const by = !jumped
+        ? moved[at]
+        : markedOnScreen()
+          ? 0
+          : (moved[markedOnScreen((slice) => moved[slice] ?? 0)?.slice ?? at] ?? 0);
       // What is below the diff is on the screen, and then the browser holds that.
       const free = host.box || !anchors || view.getBoundingClientRect().bottom >= bottom;
-      // If the marked text is on the screen, the browser knew the heights.
-      if (free && Math.abs(shift) >= 0.5 && !(jumped && markedOnScreen())) scrollTo(position + shift);
+      if (free && by) scrollTo(position + by);
     }
     keepSizes();
   };
 
-  /** The first end of the selection that is on the screen. After a jump, this is where the find function went. */
-  const markedOnScreen = (): Point | undefined => {
+  /**
+   * The first end of the selection that is on the screen, or that was there before its slice moved. After a jump, this is
+   * where the find function went.
+   */
+  const markedOnScreen = (movedBy: (slice: number) => number = () => 0): Point | undefined => {
     const slices = host.shown();
     const { top, bottom } = frame();
     return readSelection(slices)
       ?.map(({ point }) => point)
       .find((point) => {
         const slice = point && slices[point.slice];
-        const at = slice && topOfPart(slice, point.part);
-        return at !== undefined && at >= top - 1 && at < bottom;
+        const now = slice && topOfPart(slice, point.part);
+        const at = now === undefined ? Number.NaN : now - movedBy(point?.slice ?? 0);
+        return at >= top - 1 && at < bottom;
       });
   };
 
@@ -228,13 +241,10 @@ export function followDiff(host: Host): Follower {
       element.style.minBlockSize = far;
     }
   };
-  /** The height of the rows is also correct in a slice that the browser skips. The one of the slice is not. */
   const measure = (elements?: ReadonlySet<Element>): void => {
-    for (const { element, content, rows } of host.shown()) {
-      if (!rows || (elements && !elements.has(element))) continue;
-      const top = element.firstElementChild?.getBoundingClientRect().top ?? 0;
-      heights.set(content, (element.lastElementChild?.getBoundingClientRect().bottom ?? 0) - top);
-    }
+    for (const { element, content, rows } of host.shown())
+      if (rows && (!elements || elements.has(element)))
+        heights.set(content, element.getBoundingClientRect().height);
     setHeights();
   };
 
@@ -269,6 +279,7 @@ export function followDiff(host: Host): Follower {
     }
     if (next.size !== current.size || [...next].some((at) => !current.has(at))) draw(next);
     else setHeights();
+    watchSizes();
   };
 
   const draw = (next: ReadonlySet<number>): void => {
@@ -297,45 +308,63 @@ export function followDiff(host: Host): Follower {
     // In a frame, the browser ignores the margin without a root.
     { root: scroller ?? (window.parent === window ? null : document), rootMargin: '100% 0px' },
   );
+  let hidden: readonly HTMLElement[] = [];
+  const showHidden = (): void => {
+    cancelAnimationFrame(later);
+    for (const element of hidden) element.style.removeProperty('content-visibility');
+    hidden = [];
+  };
+  /** Each height was for the old width. */
+  const forgetHeights = (): void => {
+    const slices = host.shown();
+    for (const { content } of slices) heights.delete(content);
+    measure();
+    look();
+    // The browser forgets its own height only if it does not show the slice for one step.
+    hidden = slices.filter(({ rows }, at) => !rows && !near.has(at)).map(({ element }) => element);
+    for (const element of hidden) element.style.setProperty('content-visibility', 'hidden');
+    later = requestAnimationFrame(showHidden);
+  };
   const watchSize = new ResizeObserver((entries) => {
     if (view.clientWidth === width) measure(new Set(entries.map(({ target }) => target)));
     else {
       width = view.clientWidth;
-      // Each height was for the old width. In this step of the browser, no other height may change.
-      cancelAnimationFrame(later);
-      later = requestAnimationFrame(() => {
-        const slices = host.shown();
-        for (const { content } of slices) heights.delete(content);
-        setHeights();
-        measure();
-        hold(false);
-        // The browser forgets its own height only if it does not show the slice for one step.
-        const far = slices.filter(({ rows }, at) => !rows && !near.has(at)).map(({ element }) => element);
-        for (const element of far) element.style.setProperty('content-visibility', 'hidden');
-        later = requestAnimationFrame(() => {
-          for (const element of far) element.style.removeProperty('content-visibility');
-        });
-      });
+      showHidden();
+      // In this step of the browser, no other height may change.
+      later = requestAnimationFrame(forgetHeights);
     }
     look();
   });
+  let sized: ReadonlySet<Element> = new Set();
+  /**
+   * Chromium gives a far slice its real height some time before it comes near. The other browsers do it only at the edge
+   * of the screen, and Safari reports a fault if a script watches such a slice.
+   */
+  let early = false;
+  const watchSizes = (): void => {
+    const slices = host.shown();
+    early ||= slices.some(
+      ({ element, rows }, at) =>
+        !rows &&
+        !near.has(at) &&
+        (near.has(at - 1) || near.has(at + 1)) &&
+        element.firstElementChild?.checkVisibility({ contentVisibilityAuto: true }) === true,
+    );
+    const all = new Set<Element>(slices.filter(({ rows }) => rows || early).map(({ element }) => element));
+    for (const element of sized) if (!all.has(element)) watchSize.unobserve(element);
+    for (const element of all) if (!sized.has(element)) watchSize.observe(element);
+    sized = all;
+  };
 
   let watched: readonly Element[] = [];
   const watch = (): void => {
     const elements = host.shown().map(({ element }) => element);
     if (elements.length === watched.length && elements.every((element, at) => element === watched[at]))
       return;
-    for (const element of watched)
-      if (!elements.some((other) => other === element)) {
-        watchPlace.unobserve(element);
-        watchSize.unobserve(element);
-      }
-    const old = new Set(watched);
-    for (const element of elements)
-      if (!old.has(element)) {
-        watchPlace.observe(element);
-        watchSize.observe(element);
-      }
+    const all = new Set<Element>(elements);
+    const old = new Set<Element>(watched);
+    for (const element of old) if (!all.has(element)) watchPlace.unobserve(element);
+    for (const element of all) if (!old.has(element)) watchPlace.observe(element);
     near = new Set([...near].filter((at) => at < elements.length));
     watched = elements;
   };
@@ -415,6 +444,7 @@ export function followDiff(host: Host): Follower {
     update: () => {
       watch();
       measure();
+      watchSizes();
       hold(true);
       chooseStop();
     },
@@ -448,7 +478,7 @@ export function followDiff(host: Host): Follower {
     },
     end: () => {
       tell();
-      cancelAnimationFrame(later);
+      showHidden();
       watchPlace.disconnect();
       watchSize.disconnect();
       place.removeEventListener('scroll', onScroll);

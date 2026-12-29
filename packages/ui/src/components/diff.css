@@ -170,8 +170,13 @@
     user-select: none;
   }
 
-  /* 50 lines. A script writes the height that it measured. */
+  /* 50 lines */
   .nd-diff-slice {
+    contain: content;
+  }
+
+  /* Without rows, it is far from the screen, and the browser can skip it. A script writes the height that it measured. */
+  .nd-diff-slice[data-far] {
     content-visibility: auto;
     contain-intrinsic-block-size: 66.40625rem;
   }
