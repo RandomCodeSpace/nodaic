@@ -55,8 +55,8 @@ More packages have larger parts. Load `styles.css` of each one that you use, aft
   Other CSS does nothing, also with `!important`, and a wrong combination of properties does not compile. The tests
   attack each component with foreign CSS and with wrong values.
 - **Small.** You load only the components that you import. A tag is 0.1 kB of JavaScript, a tree is 3 kB,
-  and the basic form controls together are 2 kB (brotli). A menu or a combobox is about 55 kB, because
-  [Base UI](https://base-ui.com) does the focus, the keys and the position.
+  and the basic form controls together are 2 kB (brotli). A menu is 7 kB. A combobox is about 50 kB, because
+  [Base UI](https://base-ui.com) does its focus, its keys and its position.
 - **Works with a strict content policy.** No inline styles, no inline scripts and no style elements, also
   in HTML from a server. `style-src 'self'` is sufficient.
 - **Native where possible.** Form controls are elements of the browser, so forms, phones and screen readers

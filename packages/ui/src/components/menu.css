@@ -53,6 +53,11 @@
     }
   }
 
+  /* If one item has an icon, the texts of all items start at the same place. */
+  .nd-menu:has(.nd-menu-icon) .nd-menu-item:not(:has(> .nd-menu-icon)) {
+    padding-inline-start: 2.125rem;
+  }
+
   .nd-menu-icon {
     display: grid;
     flex: none;
@@ -113,9 +118,9 @@
     margin-block-start: calc(var(--nd-nudge) * -1);
   }
 
-  /* The text of an item, and not its icon, is the start of the line. */
   .nd-menu-reason {
     max-inline-size: 17.125rem;
+    margin-block-start: -0.25rem;
     padding: 0 0.5625rem 0.375rem;
     color: var(--nd-dim);
     font-size: var(--nd-text-xs);
@@ -125,7 +130,7 @@
       display: none;
     }
 
-    .nd-menu-item:has(> .nd-menu-icon) + & {
+    .nd-menu:has(.nd-menu-icon) & {
       padding-inline-start: 2.125rem;
     }
   }

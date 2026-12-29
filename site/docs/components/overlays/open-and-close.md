@@ -7,6 +7,7 @@ order: 757
 [A note that needs an answer](../../../examples/open-and-close/refuse.tsx)
 
 This page is about all parts that open above the page: [Menu](menu.md), [Context menu](context-menu.md),
+[Shared menu](shared-menu.md),
 [Dialog](dialog.md), [Confirm dialog](confirm-dialog.md), [Drawer](drawer.md), [Popover](popover.md),
 [Combobox](../forms/combobox.md), [Hover card](../navigation/hover-card.md),
 [Command palette](../navigation/command-palette.md), [Lightbox](../data/lightbox.md) and

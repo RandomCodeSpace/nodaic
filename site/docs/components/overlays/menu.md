@@ -9,27 +9,78 @@ order: 750
 Use it for the actions of one object. For the pages of a site, use [Nav](../navigation/nav.md). To choose a
 value in a form, use a [Select](../forms/select.md).
 
+## Say more about an item
+
+`icon` is before the text, and `detail` is a second line. `hint` is a short quiet text at the end, for example a count or
+the keys that do the same. The menu only shows these keys. Your application listens for them. `end` is a mark, for example
+a [Dot](../data/dot.md).
+
+If an item is off, say why with `reason`. If the next items have the same reason, it shows one time, after the last one.
+
+[Items with more to say](../../../examples/menu/details.tsx)
+
+## Give an item a tone
+
+`tone="danger"` is for an action that causes a loss. Say the loss in the text, and then ask with a
+[Confirm dialog](confirm-dialog.md). `tone="attention"` is for something that waits for the user.
+
 ## Keep choices in a menu
 
-Use `MenuCheckboxItem` to turn one setting on or off. Use `MenuRadioGroup` to choose one of a few.
+Use `MenuCheckboxItem` to turn one setting on or off. The menu stays open. With `mark="switch"`, it shows a switch.
+
+Use `MenuRadioGroup` to choose one of a few. A menu that starts with it opens at the present choice, so `Enter` keeps this
+choice. With `closeOnChoice`, a choice closes the menu.
+
+A closed menu keeps no state. So keep the values in your application, or an item starts with its default value each time.
 
 [Settings of a view](../../../examples/menu/choices.tsx)
 
+## Put a control in a menu
+
+`MenuContent` has a title and a control, for example a small [Segmented](../forms/segmented.md) or a
+[Slider](../forms/slider.md).
+
+[The size of a text](../../../examples/menu/content.tsx)
+
 ## Group the items
 
-`MenuGroup` puts a title above its items. `MenuSubmenu` opens a second list. Use one level only.
+`MenuGroup` puts a title above its items. `MenuSubmenu` opens a second list. It opens when the mouse is over it, after a
+press, and with the arrow key to its side. On a phone it opens below its row. Use one level only.
 
 [A submenu](../../../examples/menu/submenu.tsx)
 
-## Mark a danger item
+## Run an action
 
-Set `danger` on an action that causes a loss, and say the loss in the text. Then ask with a
-[Confirm dialog](confirm-dialog.md). The `shortcut` text only shows the keys. Your application listens for them.
+`onClick` runs after the menu is closed and the focus is back at the button. If the action moves the focus itself, set
+`movesFocus`. Then the focus goes only to the new place.
+
+[An action that shows a field](../../../examples/menu/focus.tsx)
+
+## Choose the place and the width
+
+`side` puts the menu above or below the button, and `align` at its start or its end. Without room, the menu goes to the other
+side. If its content becomes longer, the menu scrolls and does not cover its button.
+
+To change the width, give a `className` with a layout class.
+
+## Use many menus
+
+A closed menu has nothing in the page. If the children are a function, their elements are made only when the menu opens. For the
+rows of a long list, use one [Shared menu](shared-menu.md).
 
 ## Use the keyboard
 
-The arrow keys move between the items. A letter goes to the next item that starts with it. `Escape` closes
-the menu and gives the focus back to the button.
+| Key | What it does |
+| --- | --- |
+| Enter, Space, Down | Opens the menu at its first item |
+| Up | Opens the menu at its last item |
+| Up, Down, Home, End | Go to a different item or control |
+| Right, Left | Open and close a submenu, or change a control |
+| A letter | Goes to the next item that starts with it |
+| Escape | Closes the last list that is open |
+| Tab | Closes the menu, and goes on from the button |
+
+The page does not get a key that the menu uses.
 
 ## Close it
 
@@ -37,7 +88,7 @@ To refuse the closing, to wait for its end, or to close the menu from your code,
 
 ## Properties
 
-The other attributes of each part go to its element in the list.
+The other attributes of each part go to its element in the list. The other attributes of `MenuSubmenu` go to its list.
 
 [MenuProps](../../../../packages/ui/src/components/menu.tsx#MenuProps)
 
@@ -46,6 +97,8 @@ The other attributes of each part go to its element in the list.
 [MenuCheckboxItemProps](../../../../packages/ui/src/components/menu.tsx#MenuCheckboxItemProps)
 
 [MenuRadioGroupProps](../../../../packages/ui/src/components/menu.tsx#MenuRadioGroupProps)
+
+[MenuContentProps](../../../../packages/ui/src/components/menu.tsx#MenuContentProps)
 
 [MenuGroupProps](../../../../packages/ui/src/components/menu.tsx#MenuGroupProps)
 
