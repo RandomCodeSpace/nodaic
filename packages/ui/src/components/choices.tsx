@@ -37,7 +37,10 @@ interface ChoiceBase<Value extends string, Label extends string> {
   mark?: ReactNode;
   /** A text beside or below the name. */
   detail?: ReactNode;
-  /** Takes the place of the name and the detail, for example a name with a `Highlight`, or several lines. */
+  /**
+   * Takes the place of the name and the detail, for example a name with a `Highlight`, or several lines. A screen reader
+   * says only the `label`, so put all words that matter in it.
+   */
   content?: ReactNode;
   /** A fact at the end of the row. */
   end?: ReactNode;
@@ -106,6 +109,9 @@ interface ChoicesProps extends Omit<ChoicesBase<string, string, string>, 'ref'> 
   onClose?: (() => void) | undefined;
   onClear?: (() => void) | undefined;
   numbered?: boolean | undefined;
+  start?: string | undefined;
+  current?: string | undefined;
+  onHighlight?: ((value: string | null) => void) | undefined;
   arrow?: boolean | undefined;
   autoFocus?: boolean | undefined;
   newName?: ChoiceNewName | undefined;
@@ -183,6 +189,9 @@ export function Choices({
   error,
   hints,
   numbered = false,
+  start,
+  current,
+  onHighlight,
   arrow = false,
   autoFocus = false,
   newName,
@@ -219,12 +228,19 @@ export function Choices({
 
   // A field always has a highlighted row: the first one, until the user moves.
   const [moved, setMoved] = useState<string | null>(own ? defaultValue : null);
-  const wanted = own && value !== undefined ? value : moved;
+  const wanted = own && value !== undefined ? value : (moved ?? start ?? null);
   const found = wanted === null ? -1 : rows.findIndex((option) => option.value === wanted);
   const at = found < 0 && !own ? 0 : found;
   const active = rows[at];
   const activeId = active && idOf(id, active.value);
   const refusal = active?.disabled ? active.reason : undefined;
+
+  const highlight = useRef(onHighlight);
+  useLayoutEffect(() => {
+    highlight.current = onHighlight;
+  });
+  const highlighted = active?.value ?? null;
+  useLayoutEffect(() => highlight.current?.(highlighted), [highlighted]);
 
   const byKey = useRef(false);
   const move = (next: Choice | undefined, key: boolean): void => {
@@ -263,8 +279,8 @@ export function Choices({
     // The same letter again goes to the next name with it.
     const text = before === lower ? lower : before + lower;
     letters.current = { text, time: now };
-    const start = text.length > 1 ? Math.max(at, 0) : at + 1;
-    const order = [...rows.slice(start), ...rows.slice(0, start)];
+    const from = text.length > 1 ? Math.max(at, 0) : at + 1;
+    const order = [...rows.slice(from), ...rows.slice(0, from)];
     move(
       order.find((option) => option.label.toLocaleLowerCase().startsWith(text)),
       true,
@@ -458,6 +474,7 @@ export function Choices({
                 state={option !== active ? undefined : own ? 'chosen' : 'highlighted'}
                 place={place}
                 own={own}
+                current={option.value === current}
                 arrow={arrow}
                 digit={numbered && first + index < 9 ? first + index + 1 : undefined}
               />
@@ -508,12 +525,22 @@ interface LineProps {
   state: 'chosen' | 'highlighted' | undefined;
   place: 'beside' | 'below';
   own: boolean;
+  current: boolean;
   arrow: boolean;
   digit: number | undefined;
 }
 
 /** A move of the highlight draws two rows, also in a list with thousands of them. */
-const Line = memo(function Line({ id, option, state, place, own, arrow, digit }: LineProps): ReactElement {
+const Line = memo(function Line({
+  id,
+  option,
+  state,
+  place,
+  own,
+  current,
+  arrow,
+  digit,
+}: LineProps): ReactElement {
   const { label, mark, detail, content, end, disabled } = option;
   const two = content === undefined && detail !== undefined && place === 'below';
   return (
@@ -525,6 +552,7 @@ const Line = memo(function Line({ id, option, state, place, own, arrow, digit }:
       tabIndex={own ? undefined : -1}
       aria-selected={state !== undefined}
       aria-disabled={disabled || undefined}
+      aria-current={current || undefined}
       // The content of the application can have marks and numbers that make no name.
       aria-label={content === undefined ? undefined : label}
       aria-keyshortcuts={digit ? `Alt+${String(digit)}` : undefined}
@@ -544,6 +572,7 @@ const Line = memo(function Line({ id, option, state, place, own, arrow, digit }:
           <div className="nd-pick-content">{content}</div>
         )}
         {end === undefined ? null : <span className="nd-row-end">{end}</span>}
+        {current ? <span className="nd-check" /> : null}
         {digit ? (
           <span className="nd-pick-digit" aria-hidden="true">
             {digit}

@@ -26,6 +26,10 @@ Set `open` and `onOpenChange`, and save the value.
 `title` is also the name of the region. Without a title, give `aria-label`. Add
 `role="alert"` for a message that a screen reader must say at once.
 
+## Show a state that lasts
+
+With `lasting`, there is no close button, for example for "No connection". Your application takes the banner away.
+
 ## Properties
 
 The banner also accepts the attributes of a `section`.

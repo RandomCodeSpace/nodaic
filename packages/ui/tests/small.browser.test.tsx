@@ -1,21 +1,44 @@
 import './rooms.css';
-import { useState, type ReactElement } from 'react';
+import { useRef, useState, type ReactElement } from 'react';
 import { describe, expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import {
+  Banner,
   Button,
+  ButtonLink,
+  Card,
   Checkbox,
   CheckboxGroup,
-  Count,
-  Fold,
-  IconButton,
+  ChoiceList,
   CloseIcon,
+  Count,
+  Disclosure,
+  Dot,
+  Fold,
+  Group,
+  IconButton,
+  Link,
+  NavItem,
+  NavList,
   RadioGroup,
+  Row,
+  RowList,
   Select,
+  Separator,
+  ShareMeter,
   ShowMore,
+  Stack,
+  Steps,
   Switch,
+  Tabs,
+  TextArea,
+  TextInput,
   Tile,
+  TooltipProvider,
+  Workspace,
+  flash,
+  usePanelStand,
 } from '../src/index.ts';
 import { expectNoFaults } from './setup.ts';
 
@@ -59,7 +82,8 @@ describe('a second line of a choice', () => {
     );
     const day = page.getByRole('radio', { name: 'Each day' });
     await expect.element(day).toHaveAccessibleDescription('At 2 in the night');
-    await userEvent.tab();
+    // Safari on a Mac gives a radio button the focus only by a script.
+    document.querySelector<HTMLInputElement>('input')?.focus();
     await userEvent.keyboard('{ArrowDown}{Enter}');
     expect(confirm).toHaveBeenCalledExactlyOnceWith('week');
     await expectNoFaults();
@@ -97,7 +121,7 @@ test('a hidden option is not in the list, but can be the value', async () => {
   const select = screen.container.querySelector('select');
   expect(select?.selectedOptions[0]?.textContent).toBe('Select a plan');
   expect(select?.options[0]?.hidden).toBe(true);
-  expect(select?.options[1]?.textContent).toBe('Small');
+  expect(select?.options[1]?.hidden).toBe(false);
 });
 
 test('Fold tells when its content is closed, and then the content is gone', async () => {
@@ -168,4 +192,366 @@ test('a button with a count keeps its size in a row that is as wide as its conte
     </div>,
   );
   expect(screen.container.querySelector('button')?.getBoundingClientRect().width).toBe(32);
+});
+
+test('a row can open a dialog, have a link as an action, and have its button on one line', async () => {
+  const open = vi.fn<() => void>();
+  await render(
+    <RowList label="Files">
+      <Row
+        opens="dialog"
+        expanded={false}
+        onClick={open}
+        more={{ text: '+3', label: '+3 people' }}
+        actions={[{ label: 'Open on the web', icon: <CloseIcon />, href: '/plan', target: '_blank' }]}
+      >
+        plan.md
+      </Row>
+    </RowList>,
+  );
+  const main = page.getByRole('button', { name: 'plan.md' });
+  await expect.element(main).toHaveAttribute('aria-haspopup', 'dialog');
+  await expect.element(main).toHaveAttribute('aria-expanded', 'false');
+  expect(document.querySelector('.nd-row')?.getBoundingClientRect().height).toBe(32);
+  await userEvent.tab();
+  await userEvent.keyboard('{ArrowRight}{ArrowRight}');
+  const link = page.getByRole('link', { name: 'Open on the web' });
+  await expect.element(link).toHaveFocus();
+  await expect.element(link).toHaveAttribute('href', '/plan');
+  expect(open).not.toHaveBeenCalled();
+});
+
+test('a list with a field starts at a row, marks the present one, and tells the highlight', async () => {
+  const highlight = vi.fn<(value: string | null) => void>();
+  function Search(): ReactElement {
+    const field = useRef<HTMLInputElement>(null);
+    return (
+      <>
+        <TextInput ref={field} aria-label="Search" />
+        <ChoiceList
+          field={field}
+          label="Projects"
+          options={['a', 'b', 'c'].map((value) => ({ value, label: value }))}
+          start="b"
+          current="c"
+          onHighlight={highlight}
+          onTake={vi.fn<() => void>()}
+        />
+      </>
+    );
+  }
+  await render(<Search />);
+  expect(highlight).toHaveBeenLastCalledWith('b');
+  await page.getByRole('combobox').or(page.getByRole('textbox')).first().click();
+  await userEvent.keyboard('{ArrowDown}');
+  expect(highlight).toHaveBeenLastCalledWith('c');
+  await expect.element(page.getByRole('option', { name: 'c' })).toHaveAttribute('aria-current', 'true');
+});
+
+test('flash lights an element one time', async () => {
+  await render(<Button>Here</Button>);
+  const button = page.getByRole('button').element();
+  flash(button);
+  expect(button.hasAttribute('data-nd-flash')).toBe(true);
+  await expect.poll(() => button.hasAttribute('data-nd-flash')).toBe(false);
+});
+
+test('a lasting banner has no close button, and steps in a narrow place are one line', async () => {
+  await render(
+    <Banner lasting tone="warning" title="No connection">
+      We try again.
+    </Banner>,
+  );
+  await expect.element(page.getByRole('button')).not.toBeInTheDocument();
+  await page.viewport(320, 700);
+  await render(
+    <Steps
+      narrow="line"
+      options={[
+        { label: 'Name', state: 'done' },
+        { label: 'Folder', state: 'current' },
+      ]}
+    />,
+  );
+  await expect.element(page.getByText('2 of 2: Folder')).toBeVisible();
+  await expect.element(page.getByRole('listitem').filter({ hasText: 'Folder' })).toBeInTheDocument();
+  await page.viewport(1024, 768);
+});
+
+test('a tab with a long label cuts it, and only then has a tooltip', async () => {
+  const long = 'Which of the two databases must the new service use in production?';
+  await render(
+    <TooltipProvider delay={0}>
+      <Tabs
+        label="Questions"
+        end="1 of 2 answered"
+        options={[
+          { value: 'a', label: 'Name', mark: <Dot tone="success" />, content: 'A' },
+          { value: 'b', label: long, content: 'B' },
+        ]}
+      />
+    </TooltipProvider>,
+  );
+  await expect.element(page.getByText('1 of 2 answered')).toBeVisible();
+  await page.getByRole('tab', { name: 'Name' }).hover();
+  await new Promise((done) => setTimeout(done, 50));
+  await expect.element(page.getByRole('tooltip')).not.toBeInTheDocument();
+  await page.getByRole('tab', { name: long }).hover();
+  await expect.element(page.getByRole('tooltip')).toHaveTextContent(long);
+  await page.getByRole('tab', { name: 'Name' }).hover();
+  await expect.element(page.getByRole('tooltip')).not.toBeInTheDocument();
+  expect(page.getByRole('tab', { name: long }).element().getBoundingClientRect().width).toBeLessThanOrEqual(
+    256,
+  );
+});
+
+test('a card for a question has its title as its name, and a mark before it', async () => {
+  await render(
+    <Card group title="Allow the command?" mark={<Dot tone="attention" />}>
+      Text
+    </Card>,
+  );
+  await expect.element(page.getByRole('group', { name: 'Allow the command?' })).toBeVisible();
+});
+
+function Stand(): ReactElement {
+  return <output>{usePanelStand()}</output>;
+}
+
+test('the content of a workspace knows if the panel is a sheet', async () => {
+  await page.viewport(1400, 700);
+  await render(
+    <Workspace
+      panel={{ id: 'p', label: 'Details', content: <Stand />, open: true, onOpenChange: () => undefined }}
+    >
+      Text
+    </Workspace>,
+  );
+  await expect.element(page.getByRole('status')).toHaveTextContent('beside');
+  await page.viewport(900, 700);
+  await expect.element(page.getByRole('status')).toHaveTextContent('sheet');
+  await page.viewport(1024, 768);
+});
+
+test('a separator is visible in a page that gives each hr no height', async () => {
+  const style = document.createElement('style');
+  style.textContent = 'hr { height: 0; border-top-width: 1px; }';
+  document.head.append(style);
+  await render(
+    <>
+      <Separator />
+      <Stack direction="row">
+        <span>One</span>
+        <Separator orientation="vertical" />
+      </Stack>
+    </>,
+  );
+  const [line, upright] = [...document.querySelectorAll('hr')].map((hr) => hr.getBoundingClientRect());
+  style.remove();
+  expect(line?.height).toBeGreaterThanOrEqual(1);
+  expect(upright?.height).toBeGreaterThanOrEqual(16);
+});
+
+test('a number on an icon button covers only the corner of the icon', async () => {
+  await render(
+    <Count count={3} label="3 new">
+      <IconButton label="Messages">
+        <CloseIcon />
+      </IconButton>
+    </Count>,
+  );
+  const [button, icon, mark] = ['.nd-button', '.nd-icon', '.nd-count-mark'].map((name) =>
+    document.querySelector(name)?.getBoundingClientRect(),
+  );
+  if (!button || !icon || !mark) throw new Error('No count');
+  expect(mark.left).toBeGreaterThan(icon.left + icon.width / 2);
+  expect(mark.left).toBeLessThan(icon.right);
+  expect(mark.bottom).toBeLessThan(icon.top + icon.height / 2);
+  expect(mark.bottom).toBeGreaterThan(icon.top);
+  // A button for a finger has 6 px more on each side, so the mark is in its box.
+  expect(button.top - mark.top).toBeLessThanOrEqual(6);
+  expect(mark.right - button.right).toBeLessThanOrEqual(6);
+});
+
+function start(text: string): number {
+  const range = document.createRange();
+  range.selectNodeContents(page.getByText(text, { exact: true }).last().element());
+  return range.getBoundingClientRect().left;
+}
+
+test('the text starts at the same place in each kind of row', async () => {
+  await render(
+    <>
+      <Row onClick={vi.fn<() => void>()}>Row</Row>
+      <ChoiceList
+        label="Results"
+        options={[{ value: 'a', label: 'Choice', group: 'Group of choices' }]}
+        onTake={vi.fn<() => void>()}
+      />
+      <NavList title="Pages">
+        <NavItem href="/a">Page</NavItem>
+      </NavList>
+      <Group title="Group">Text</Group>
+    </>,
+  );
+  const row = start('Row');
+  // The box of the list has 4 px around its rows.
+  const box = document.querySelector('.nd-choices')?.getBoundingClientRect().left ?? 0;
+  const inset = document.querySelector('.nd-pick')?.getBoundingClientRect().left ?? 0;
+  for (const text of ['Choice', 'Group of choices']) expect(start(text) - (inset - box)).toBeCloseTo(row, 0);
+  for (const text of ['Pages', 'Page', 'Group']) expect(start(text)).toBeCloseTo(row, 0);
+});
+
+test('a link to a new tab gives the other page nothing', async () => {
+  await render(
+    <>
+      <Row href="https://example.com/" target="_blank">
+        One
+      </Row>
+      <ButtonLink href="https://example.com/" target="_blank">
+        Two
+      </ButtonLink>
+      <Link href="https://example.com/" target="_blank">
+        Three
+      </Link>
+    </>,
+  );
+  for (const link of document.querySelectorAll('a')) expect(link.rel).toBe('noopener noreferrer');
+});
+
+interface Style {
+  blockSize?: string;
+  inlineSize?: string;
+  maxBlockSize?: string;
+  display?: string;
+  flexDirection?: string;
+}
+
+const column: Style = { display: 'flex', flexDirection: 'column' };
+
+function Sized({ style, children }: { style: Style; children: ReactElement }): ReactElement {
+  const ref = (element: HTMLElement | null): void => {
+    if (element) Object.assign(element.style, style);
+  };
+  return <div ref={ref}>{children}</div>;
+}
+
+function heightOf(selector: string): number {
+  return document.querySelector(selector)?.getBoundingClientRect().height ?? 0;
+}
+
+test('the content of tabs fills the rest of a place, and scrolls there', async () => {
+  const tabs = (
+    <Tabs
+      fill
+      label="Parts"
+      options={[
+        { value: 'a', label: 'Long', content: Array.from({ length: 60 }, (_, at) => <p key={at}>Line</p>) },
+        { value: 'b', label: 'Short', content: <p>Text</p> },
+      ]}
+    />
+  );
+  for (const [style, least, most] of [
+    [{ blockSize: '240px' }, 60, 120],
+    [{ ...column, blockSize: '240px' }, 240, 240],
+    [{ ...column, maxBlockSize: '240px' }, 60, 120],
+  ] as const) {
+    const screen = await render(<Sized style={style}>{tabs}</Sized>);
+    expect(heightOf('.nd-tabs')).toBe(240);
+    const panel = page.getByRole('tabpanel').element();
+    expect(panel.scrollHeight).toBeGreaterThan(panel.clientHeight + 100);
+    expect(panel.clientHeight + heightOf('.nd-tab-list')).toBeCloseTo(240, 0);
+    await page.getByRole('tab', { name: 'Short' }).click();
+    // The old view goes away one frame later.
+    await expect.poll(() => heightOf('.nd-tabs')).toBeLessThanOrEqual(most);
+    expect(heightOf('.nd-tabs')).toBeGreaterThanOrEqual(least);
+    await screen.unmount();
+  }
+});
+
+test('tabs in one line keep the chosen tab in view, and mark the side with more', async () => {
+  const options = Array.from({ length: 12 }, (_, at) => ({
+    value: String(at),
+    label: `Question ${String(at + 1)}`,
+    content: <p>Text {at + 1}</p>,
+  }));
+  await render(
+    <Sized style={{ ...column, inlineSize: '320px', maxBlockSize: '300px' }}>
+      <Tabs fill label="Questions" options={options} />
+    </Sized>,
+  );
+  const row = page.getByRole('tablist').element();
+  const inView = (name: string): boolean => {
+    const [tab, room] = [page.getByRole('tab', { name, exact: true }).element(), row].map((element) =>
+      element.getBoundingClientRect(),
+    );
+    return (
+      tab !== undefined && room !== undefined && tab.left >= room.left - 1 && tab.right <= room.right + 1
+    );
+  };
+  expect(row.getBoundingClientRect().height).toBeLessThan(60);
+  await expect.poll(() => row.hasAttribute('data-more-right')).toBe(true);
+  expect(row.hasAttribute('data-more-left')).toBe(false);
+  expect(inView('Question 12')).toBe(false);
+  document.querySelector<HTMLElement>('[role="tab"]')?.focus();
+  await userEvent.keyboard('{End}');
+  await expect.poll(() => inView('Question 12')).toBe(true);
+  await expect.poll(() => row.hasAttribute('data-more-right')).toBe(false);
+  expect(row.hasAttribute('data-more-left')).toBe(true);
+  await expectNoFaults();
+});
+
+test('a disclosure has a fact at its end, and a share meter keeps its mark in the bar', async () => {
+  await render(
+    <>
+      <Disclosure summary="Copies" end="310 GB">
+        Text
+      </Disclosure>
+      <ShareMeter
+        label="Disk"
+        limit={400}
+        parts={[
+          { label: 'Copies', value: 310, tone: 'danger' },
+          { label: 'Free', value: 202, free: true },
+        ]}
+      />
+    </>,
+  );
+  // WebKit says that a text in the line of a closed part is not visible.
+  expect(page.getByText('310 GB').element().getBoundingClientRect().width).toBeGreaterThan(20);
+  const [bar, mark, free] = ['.nd-share-meter', '.nd-meter-pin', '[data-free]'].map((name) =>
+    document.querySelector(name)?.getBoundingClientRect(),
+  );
+  if (!bar || !mark || !free) throw new Error('No meter');
+  expect(mark.left - bar.left).toBeCloseTo((bar.width * 400) / 512, -1);
+  expect(mark.height).toBeLessThan(20);
+  expect(free.width).toBeCloseTo((bar.width * 202) / 512, -1);
+});
+
+test('a field for code does not change what the user writes', async () => {
+  await render(
+    <>
+      <TextInput code aria-label="Path" />
+      <TextArea code aria-label="Script" />
+    </>,
+  );
+  for (const field of document.querySelectorAll('input, textarea')) {
+    expect(getComputedStyle(field).fontFamily).toMatch(/mono/i);
+    expect(field.getAttribute('spellcheck')).toBe('false');
+  }
+});
+
+test('a list of the system has the detail behind the label', async () => {
+  await render(
+    <Select
+      aria-label="Plan"
+      options={[
+        { value: 'a', label: 'Small', detail: '4 EUR' },
+        { value: 'b', label: 'Large' },
+      ]}
+    />,
+  );
+  const own = CSS.supports('appearance', 'base-select');
+  const texts = [...document.querySelectorAll('option')].map((option) => option.textContent);
+  expect(texts).toEqual([own ? 'Small' : 'Small – 4 EUR', 'Large']);
 });

@@ -16,6 +16,10 @@ For a mark whose only task is to explain, set `openOnPress`. Then it also opens 
 
 [A question mark](../../../examples/tooltip/press.tsx)
 
+## Show a cut name
+
+With `onlyIfCut`, the tooltip opens only while the text of its control is cut. Give it the complete text.
+
 ## Change the delay
 
 A tooltip opens after 0.6 seconds, and the next one opens at once. `TooltipProvider` changes the delay for all

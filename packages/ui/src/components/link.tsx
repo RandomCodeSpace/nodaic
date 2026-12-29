@@ -25,7 +25,7 @@ export const Link = withRef(function Link(
 ): ReactElement {
   return (
     <a
-      rel={external ? 'noopener noreferrer' : undefined}
+      rel={external || rest.target === '_blank' ? 'noopener noreferrer' : undefined}
       {...rest}
       ref={ref}
       className={cx('nd-link', className)}

@@ -157,6 +157,12 @@
     --nd-stop-current: var(--nd-ink);
     --nd-stop-fill: #f7b500;
 
+    /* The lines of a diff, and the words that changed in them. Their text is `ink`, and the numbers are `dim`. */
+    --nd-diff-added: light-dark(#cdf5de, #0c442c);
+    --nd-diff-removed: light-dark(#fed5d2, #6a181b);
+    --nd-diff-added-word: light-dark(#93dfb4, #1a5a3b);
+    --nd-diff-removed-word: light-dark(#ffb1ab, #8a2e30);
+
     /* A graph: stations with the name above, and thick lines with bends of 45 degrees */
     --nd-graph-curve: none;
     --nd-graph-metro: inline;

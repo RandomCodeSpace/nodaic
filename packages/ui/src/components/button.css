@@ -220,6 +220,18 @@
       }
     }
 
+    /* It lies over content that scrolls. */
+    &[data-raised] {
+      background: var(--nd-float);
+      box-shadow: var(--nd-edge-float);
+
+      @media (hover: hover) {
+        &:hover {
+          background: var(--nd-highlight);
+        }
+      }
+    }
+
     /* Its popup is open. A button that shows a part of the page has no `aria-haspopup`, and it can stay open all day. */
     &:is([data-popup-open], [aria-haspopup][aria-expanded='true']) {
       &[data-variant='secondary'] {

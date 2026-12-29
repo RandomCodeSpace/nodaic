@@ -1,119 +1,155 @@
-/* A weak layer: a component in the text keeps its own style. */
+/*
+ * A weak layer: a component in the text keeps its own style. `:--text` is an element of the text itself, and not a part
+ * of a component or of a different library, for example of a formula. See `scripts/closed-css.ts`.
+ */
 @layer nodaic.text {
   .nd-prose {
+    /* The compact form has the space of a conversation. The next text in it can be a different one. */
+    --nd-prose-space: 0.875em !important;
+    --nd-prose-item: 0.25em !important;
+    --nd-prose-head: 1.5em !important;
+    --nd-prose-head-end: 0.5em !important;
+    --nd-prose-h1: 1.7em !important;
+    --nd-prose-h2: 1.4em !important;
+    --nd-prose-h3: 1.2em !important;
+    --nd-prose-ul: 1.5em !important;
     min-inline-size: 0;
     line-height: 1.6;
     overflow-wrap: anywhere;
+
+    &[data-compact] {
+      --nd-prose-space: 0.625rem !important;
+      --nd-prose-item: 0.125rem !important;
+      --nd-prose-head: 1rem !important;
+      --nd-prose-head-end: 0.25rem !important;
+      --nd-prose-h1: 1em !important;
+      --nd-prose-h2: 1em !important;
+      --nd-prose-h3: 1em !important;
+      --nd-prose-ul: 1rem !important;
+    }
+
+    &[data-quiet] {
+      color: var(--nd-dim);
+      font-size: var(--nd-text-s);
+    }
   }
 
   /* `:where` keeps these rules weak, so a component in the text keeps its own style. */
   :where(.nd-prose) {
-    & :is(p, ul, ol, dl, blockquote, pre, table, figure, hr) {
-      margin-block: 0.875em;
+    & :is(p, ul, ol, dl, blockquote, pre, table, figure, hr):--text {
+      margin-block: var(--nd-prose-space);
       margin-inline: 0;
     }
 
-    & :is(h1, h2, h3, h4, h5, h6) {
-      margin-block: 1.5em 0.5em;
+    & :is(h1, h2, h3, h4, h5, h6):--text {
+      margin-block: var(--nd-prose-head) var(--nd-prose-head-end);
+      font-size: 1em;
       font-weight: var(--nd-weight-title);
       line-height: 1.25;
       text-wrap: balance;
     }
 
-    & h1 {
-      font-size: 1.7em;
+    & h1:--text {
+      font-size: var(--nd-prose-h1);
     }
 
-    & h2 {
-      font-size: 1.4em;
+    & h2:--text {
+      font-size: var(--nd-prose-h2);
     }
 
-    & h3 {
-      font-size: 1.2em;
+    & h3:--text {
+      font-size: var(--nd-prose-h3);
     }
 
-    & :is(h4, h5, h6) {
-      font-size: 1em;
+    & ul:--text {
+      padding-inline-start: var(--nd-prose-ul);
     }
 
-    & :is(ul, ol) {
+    /* A number needs more room than a point. */
+    & ol:--text {
       padding-inline-start: 1.5em;
     }
 
-    & li {
-      margin-block: 0.25em;
+    & li:--text {
+      margin-block: var(--nd-prose-item);
     }
 
-    & li > :is(ul, ol) {
-      margin-block: 0.25em;
+    & li > :is(ul, ol):--text {
+      margin-block: var(--nd-prose-item);
     }
 
-    & mark {
+    & mark:--text {
       background: var(--nd-mark);
       color: var(--nd-on-mark);
     }
 
-    & dt {
+    & dt:--text {
       font-weight: var(--nd-weight-strong);
     }
 
-    & dd {
+    & dd:--text {
       margin-inline-start: 1.5em;
     }
 
-    & strong {
+    & strong:--text {
       font-weight: var(--nd-weight-strong);
     }
 
-    & a {
+    /* A text that is no longer true is quiet. */
+    & :is(del, s):--text {
+      color: var(--nd-dim);
+    }
+
+    & a:--text {
       color: var(--nd-link);
       text-underline-offset: 0.2em;
     }
 
-    & a:focus-visible {
+    & a:--text:focus-visible {
       outline: 2px solid var(--nd-focus);
       outline-offset: 1px;
     }
 
-    & blockquote {
+    & blockquote:--text {
       padding-inline-start: 0.875em;
       border-inline-start: 0.1875rem solid var(--nd-line-strong);
       color: var(--nd-dim);
     }
 
     /* Not `svg`: the parts that draw with one, for example `Progress`, set its size. */
-    & :is(img, video) {
+    & :is(img, video):--text {
       max-inline-size: 100%;
       block-size: auto;
     }
 
-    & img {
+    & img:--text {
       border-radius: var(--nd-radius-m);
     }
 
-    & figcaption {
+    & figcaption:--text {
       color: var(--nd-dim);
       font-size: var(--nd-text-s);
     }
 
-    & hr {
+    & hr:--text {
       border: 0;
       border-block-start: var(--nd-rule) solid var(--nd-line);
     }
 
-    & :is(code, kbd, samp) {
+    & :is(code, kbd, samp):--text {
       font-family: var(--nd-font-mono);
       font-size: 0.875em;
     }
 
-    & code {
+    /* In a block, the code has no surface of its own. */
+    & code:--text:not(pre *) {
       padding: 0.125em 0.3125em;
       border-radius: var(--nd-radius-xs);
       background: var(--nd-fill);
     }
 
     /* Long lines wrap. A box that scrolls would need a place in the tab order. Code is never right to left. */
-    & pre {
+    & pre:--text {
       direction: ltr;
       padding: 0.75rem 0.875rem;
       border: 1px solid transparent;
@@ -122,43 +158,242 @@
       white-space: pre-wrap;
     }
 
-    & pre code {
-      padding: 0;
-      background: none;
+    /* A block with a class comes from a library that colors code. It has the design of the library, and stays in its box. */
+    & pre[class]:not([class^='nd-'], [class*=' nd-']) {
+      max-inline-size: 100%;
+      overflow-x: auto;
     }
 
-    & table {
-      inline-size: 100%;
+    /* A wide table scrolls alone, and the page does not. */
+    & table:--text {
+      display: block;
+      inline-size: fit-content;
+      max-inline-size: 100%;
+      overflow: auto hidden;
+      overscroll-behavior-inline: contain;
+      scrollbar-width: thin;
       border-collapse: collapse;
       font-variant-numeric: tabular-nums;
     }
 
-    & :is(th, td) {
+    /* A word stays in one piece, because the table can scroll. */
+    & :is(th, td):--text {
       padding: 0.375em 0.625em;
       border-block-end: 1px solid var(--nd-line);
+      overflow-wrap: normal;
       text-align: start;
       vertical-align: top;
     }
 
-    & th {
+    & th:--text {
       font-weight: var(--nd-weight-strong);
     }
 
-    & thead th {
+    & thead th:--text {
       border-block-end: var(--nd-rule) solid var(--nd-line-strong);
     }
 
-    & :where(th:first-child, td:first-child) {
+    & :is(th, td):--text:first-child {
       padding-inline-start: 0;
     }
 
-    & :where(th:last-child, td:last-child) {
+    & :is(th, td):--text:last-child {
       padding-inline-end: 0;
+    }
+
+    /* A block formula of KaTeX, of MathJax or of the browser starts where the text starts, and scrolls alone. */
+    & .katex-display,
+    & .katex-display > .katex,
+    & mjx-container[display='true'],
+    & math[display='block'] {
+      text-align: start !important;
+    }
+
+    & .katex-display,
+    & mjx-container[display='true'],
+    & math[display='block'] {
+      max-inline-size: 100%;
+      margin-inline: 0 !important;
+      overflow: auto hidden !important;
+      scrollbar-width: thin;
+    }
+
+    & math[display='block'] {
+      inline-size: fit-content;
+    }
+  }
+
+  /*
+   * A fade at the end that has more. The browser moves it with the scroll position, without a script. The time has no
+   * effect, but with 0 the movement is at its end from the start.
+   */
+  @supports (animation-timeline: scroll()) {
+    .nd-prose-table,
+    :where(.nd-prose) table:--text {
+      mask-image: linear-gradient(
+        to right,
+        transparent,
+        #000 var(--nd-fade-start),
+        #000 calc(100% - var(--nd-fade-end)),
+        transparent
+      );
+      animation:
+        nd-fade-start 1ms linear both,
+        nd-fade-end 1ms linear both;
+      animation-timeline: scroll(self inline);
+      animation-range:
+        0 1.5rem,
+        calc(100% - 1.5rem) 100%;
+    }
+
+    [dir='rtl'] .nd-prose-table,
+    :where([dir='rtl'] .nd-prose) table:--text {
+      mask-image: linear-gradient(
+        to left,
+        transparent,
+        #000 var(--nd-fade-start),
+        #000 calc(100% - var(--nd-fade-end)),
+        transparent
+      );
+    }
+  }
+
+  /* `ProseTable` is the box that scrolls, so the table stays a table. */
+  .nd-prose-table {
+    max-inline-size: 100%;
+    margin-block: var(--nd-prose-space, 0.875em);
+    overflow: auto hidden;
+    overscroll-behavior-inline: contain;
+    scrollbar-width: thin;
+
+    &:focus-visible {
+      outline: 2px solid var(--nd-focus);
+      outline-offset: 1px;
+    }
+  }
+
+  :where(.nd-prose-table) > table {
+    display: table;
+    inline-size: 100%;
+    max-inline-size: none;
+    margin-block: 0;
+    overflow: visible;
+    mask-image: none;
+    animation: none;
+  }
+
+  @keyframes nd-fade-start {
+    from {
+      --nd-fade-start: 0rem;
+    }
+
+    to {
+      --nd-fade-start: 1.5rem;
+    }
+  }
+
+  @keyframes nd-fade-end {
+    from {
+      --nd-fade-end: 1.5rem;
+    }
+
+    to {
+      --nd-fade-end: 0rem;
     }
   }
 }
 
-/* The application writes the text. */
+/* The size of a fade can move only if the browser knows that it is a length. */
+@property --nd-fade-start {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
+@property --nd-fade-end {
+  syntax: '<length>';
+  inherits: false;
+  initial-value: 0px;
+}
+
+/*
+ * Two styles for the CSS Custom Highlight of the browser, for example for "Find". The application gives the places. A
+ * browser makes one more style for each element that such a rule names, and that doubles the time of a long page. So the
+ * rules work only in an element with `data-nd-find`. A browser without this function leaves them out.
+ */
+@layer nodaic.parts {
+  [data-nd-find]
+    :is(
+      p,
+      li,
+      td,
+      th,
+      dt,
+      dd,
+      h1,
+      h2,
+      h3,
+      h4,
+      h5,
+      h6,
+      a,
+      b,
+      blockquote,
+      button,
+      code,
+      del,
+      div,
+      em,
+      figcaption,
+      i,
+      mark,
+      pre,
+      s,
+      span,
+      strong,
+      summary
+    )::highlight(nd-found) {
+    background: var(--nd-mark);
+    color: var(--nd-on-mark);
+  }
+
+  [data-nd-find]
+    :is(
+      p,
+      li,
+      td,
+      th,
+      dt,
+      dd,
+      h1,
+      h2,
+      h3,
+      h4,
+      h5,
+      h6,
+      a,
+      b,
+      blockquote,
+      button,
+      code,
+      del,
+      div,
+      em,
+      figcaption,
+      i,
+      mark,
+      pre,
+      s,
+      span,
+      strong,
+      summary
+    )::highlight(nd-found-current) {
+    background: var(--nd-accent-fill);
+    color: var(--nd-on-accent);
+  }
+}
+
+/* The application writes the text. An element with a class of its own is free, for example a block of colored code. */
 @layer nodaic.guard {
   .nd-prose
     :is(
@@ -183,9 +418,11 @@
       samp,
       strong,
       em,
-      mark
-    ),
-  .nd-prose :is(table, thead, tbody, tr, th, td, figure, figcaption, img, hr) {
+      mark,
+      del,
+      s
+    ):--text:not([class]),
+  .nd-prose :is(table, thead, tbody, tr, th, td, figure, figcaption, img, hr):--text:not([class]) {
     all: revert;
   }
 }

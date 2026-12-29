@@ -33,6 +33,11 @@ Put the input in an `InputGroup` and set `start` or `end`. The label must also n
 Put `TextInput`, `TextArea` and `PasswordInput` in a [Field](field.md). `SearchInput` needs its `label`.
 Set `type` and `autoComplete`, so that a phone shows the correct keyboard and a browser can fill the value.
 
+## Write code
+
+`code` gives a path, a command or a prefix the font for code. The browser then does not correct the spelling and does not
+make the first letter large. `TextArea` has it too.
+
 ## Properties
 
 `TextArea` accepts the attributes of a `textarea`. It has four `rows` if you set no number. All other

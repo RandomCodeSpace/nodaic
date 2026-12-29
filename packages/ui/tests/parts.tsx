@@ -5,6 +5,8 @@ const rows = [{ id: 'a', size: 1 }];
 const nothing = (): void => undefined;
 const choiceField = createRef<HTMLInputElement>();
 
+const picture = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="40" height="20"/>')}`;
+
 /** One example of each component. The server test fails if a component is not in this list. */
 export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<Element>>>> = {
   Avatar: <ui.Avatar name="Ada Lovelace" />,
@@ -90,7 +92,13 @@ export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<E
   ),
   Code: <ui.Code>pnpm build</ui.Code>,
   CodeBlock: (
-    <ui.CodeBlock title="example.ts" code={'const size = 12;\nprint(size);'} marked={[2]} lineNumbers />
+    <ui.CodeBlock
+      title="example.ts"
+      aside={<ui.Tag>Draft</ui.Tag>}
+      code={'const size = 12;\nprint(size);'}
+      marked={[2]}
+      lineNumbers
+    />
   ),
   ColorInput: (
     <ui.ColorInput
@@ -132,6 +140,11 @@ export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<E
     </ui.ContextMenu>
   ),
   CopyButton: <ui.CopyButton text="abc" />,
+  CornerNotice: (
+    <ui.CornerNotice title="Allow messages?" actions={<ui.Button>Allow</ui.Button>}>
+      You get one when a run ends.
+    </ui.CornerNotice>
+  ),
   Count: (
     <ui.Count count={120} label="120 new messages">
       <ui.Button>Messages</ui.Button>
@@ -149,6 +162,40 @@ export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<E
     <ui.Dialog defaultOpen trigger={<ui.Button>Rename</ui.Button>} title="Rename">
       Text
     </ui.Dialog>
+  ),
+  Diff: (
+    <ui.Diff
+      path="src/session.ts"
+      oldPath="src/store.ts"
+      status="renamed"
+      hunks={[
+        {
+          oldStart: 12,
+          newStart: 12,
+          title: 'function create()',
+          lines: [
+            { kind: 'context', text: 'const session = {' },
+            { kind: 'removed', text: '  minutes: 30,' },
+            { kind: 'added', text: '  minutes: 45,' },
+            { kind: 'context', text: '};' },
+            { kind: 'no-newline' },
+          ],
+        },
+      ]}
+      aside={<ui.Button size="small">Open</ui.Button>}
+      hunkActions={() => [
+        { label: 'Copy', onClick: () => undefined },
+        { label: 'Revert', onClick: () => undefined, offReason: 'A different part is being reverted' },
+      ]}
+      comments={[
+        { id: 'a', side: 'new', line: 13, text: 'Is this safe?' },
+        { id: 'b', side: 'old', line: 80, text: 'Use the clock.', lostReason: 'The line went away.' },
+      ]}
+      drafts={[{ side: 'old', line: 13, text: 'Why?' }]}
+      onDraftsChange={() => undefined}
+      onCommentAdd={() => undefined}
+      onCommentRemove={() => undefined}
+    />
   ),
   Disclosure: (
     <ui.Disclosure summary="More" name="faq" defaultOpen>
@@ -179,6 +226,7 @@ export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<E
       Text
     </ui.Drawer>
   ),
+  Duration: <ui.Duration value={72_000} />,
   Editable: <ui.Editable aria-label="Title" defaultValue="Release 12" />,
   EmptyState: (
     <ui.EmptyState title="No runs yet" action={<ui.Button variant="primary">Run</ui.Button>}>
@@ -197,6 +245,19 @@ export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<E
   ),
   FileUpload: <ui.FileUpload aria-label="Report">PDF, at most 5 MB</ui.FileUpload>,
   FormErrors: <ui.FormErrors errors={[{ id: 'name', message: 'Write a name' }]} />,
+  IconLink: (
+    <ui.IconLink label="Open on the web" href="/a">
+      <ui.ExternalIcon />
+    </ui.IconLink>
+  ),
+  MeterKey: (
+    <ui.MeterKey
+      parts={[
+        { label: 'Photos', valueText: '42 GB' },
+        { label: 'Mail', tone: 'info' },
+      ]}
+    />
+  ),
   Fold: (
     <ui.Fold open>
       <ui.Button>Save</ui.Button>
@@ -208,6 +269,7 @@ export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<E
       <ui.Text>Two</ui.Text>
     </ui.Grid>
   ),
+  FileLink: <ui.FileLink path="src/components/invoice-table.test.tsx" />,
   Heading: (
     <ui.Heading level={1} size="2xl">
       Releases
@@ -252,6 +314,7 @@ export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<E
       <ui.MenuItem>Copy</ui.MenuItem>
     </ui.Menu>
   ),
+  DiffCount: <ui.DiffCount added={12} removed={3} />,
   DiffMeter: <ui.DiffMeter label="report.ts" added={12} removed={3} />,
   ForecastMeter: <ui.ForecastMeter label="Budget" used={40} forecast={90} expected={50} />,
   GroupMeter: (
@@ -287,7 +350,7 @@ export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<E
     />
   ),
   Note: (
-    <ui.Note tone="warning" title="Almost full">
+    <ui.Note tone="warning" title="Almost full" icon={<ui.ImageIcon />}>
       Delete old files.
     </ui.Note>
   ),
@@ -305,6 +368,18 @@ export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<E
     <ui.ProgressCircle label="Upload" value={3} max={4}>
       75%
     </ui.ProgressCircle>
+  ),
+  ProseImage: <ui.ProseImage src={picture} alt="Chart of the sales" width={40} height={20} />,
+  ProseTable: (
+    <ui.Prose compact>
+      <ui.ProseTable>
+        <tbody>
+          <tr>
+            <td>Free</td>
+          </tr>
+        </tbody>
+      </ui.ProseTable>
+    </ui.Prose>
   ),
   Prose: (
     <ui.Prose>
@@ -326,6 +401,7 @@ export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<E
     />
   ),
   RangeSlider: <ui.RangeSlider aria-label="Price" defaultValue={[20, 80]} showValue />,
+  RelativeTime: <ui.RelativeTime date="2026-03-02T09:14:00Z" />,
   Rating: <ui.Rating aria-label="Quality" defaultValue={3} />,
   ScrollArea: <ui.ScrollArea label="History">Recent changes</ui.ScrollArea>,
   SearchInput: <ui.SearchInput label="Search" />,

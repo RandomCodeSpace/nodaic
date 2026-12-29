@@ -10,28 +10,46 @@ import type { NativeProps } from './native-props.ts';
 
 interface TextInputBase extends NativeProps<'input'> {
   type?: 'text' | 'email' | 'url' | 'tel' | 'password' | 'number' | 'date' | 'time' | 'datetime-local';
+  /** The font for code, for example for a path or a command. */
+  code?: boolean;
 }
+
+/** A browser must not change code while the user writes it. */
+const plain = { 'data-code': '', spellCheck: false, autoCapitalize: 'none', autoCorrect: 'off' } as const;
 
 export type TextInputProps = TextInputBase & Typed<HTMLInputElement>;
 
 export const TextInput = withRef(function TextInput(
-  { type = 'text', className, ...rest }: TextInputProps,
+  { type = 'text', code = false, className, ...rest }: TextInputProps,
   ref: ForwardedRef<HTMLInputElement>,
 ): ReactElement {
   return (
-    <input {...rest} ref={ref} {...useFieldControl(rest)} type={type} className={cx('nd-input', className)} />
+    <input
+      {...rest}
+      {...(code ? plain : undefined)}
+      ref={ref}
+      {...useFieldControl(rest)}
+      type={type}
+      className={cx('nd-input', className)}
+    />
   );
 });
 
-export type TextAreaProps = NativeProps<'textarea'> & Typed<HTMLTextAreaElement>;
+interface TextAreaBase extends NativeProps<'textarea'> {
+  /** The font for code. */
+  code?: boolean;
+}
+
+export type TextAreaProps = TextAreaBase & Typed<HTMLTextAreaElement>;
 
 export const TextArea = withRef(function TextArea(
-  { className, rows = 4, ...rest }: TextAreaProps,
+  { code = false, className, rows = 4, ...rest }: TextAreaProps,
   ref: ForwardedRef<HTMLTextAreaElement>,
 ): ReactElement {
   return (
     <textarea
       {...rest}
+      {...(code ? plain : undefined)}
       ref={ref}
       {...useFieldControl(rest)}
       rows={rows}

@@ -8,6 +8,16 @@
     box-shadow: var(--nd-edge-raised);
     overflow-wrap: anywhere;
 
+    &[data-padding='none'] {
+      padding: 0;
+      overflow: clip;
+
+      & > .nd-card-head {
+        margin-block-end: 0;
+        padding: 0.625rem 1rem;
+      }
+    }
+
     @media (forced-colors: active) {
       border-color: CanvasText;
     }
@@ -24,6 +34,27 @@
     /* A card with only a title */
     &:last-child {
       margin-block-end: 0;
+    }
+  }
+
+  .nd-card > .nd-actions:not(:first-child) {
+    margin-block-start: 0.75rem;
+  }
+
+  .nd-card-name {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-inline-size: 0;
+
+    & > svg {
+      flex: none;
+      inline-size: 1rem;
+      block-size: 1rem;
+    }
+
+    &[data-tone] > svg {
+      color: var(--nd-tone-text);
     }
   }
 

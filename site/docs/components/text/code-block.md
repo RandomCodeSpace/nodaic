@@ -15,17 +15,52 @@ Set `lineNumbers` and `marked` to show the lines that matter.
 
 [Marked lines](../../../examples/code-block/marked.tsx)
 
-## Color a log
+## Color the code
 
-Give lines of tokens with a `tone` instead of one string. The component does not highlight a language by
-itself.
+The component does not read a language. Give it lines of tokens from your highlighter, and a `kind` for each token. The
+look has a color for each kind.
+
+[A function](../../../examples/code-block/kinds.tsx)
+
+| Kind | What it is for |
+| --- | --- |
+| `comment` | A comment, or the output of a command |
+| `keyword` | A word of the language |
+| `string`, `number` | A value |
+| `name` | A type or a function |
+| `heading` | A title in a text |
+| `added`, `removed` | A line of a change |
+
+For a log, give a `tone` to the words that matter. Do not use a color as the only sign: keep the word "failed" in the
+text.
 
 [A log with tones](../../../examples/code-block/tones.tsx)
 
-## Name the block
+## Show a command
 
-Set `title`, for example the file name. The block is a stop for the Tab key, so that the keyboard can
-scroll long lines. Do not use the color of a token as the only sign: keep the word "failed" in the text.
+`variant="quiet"` is for a command in a card or in a sentence of a chat. Without a `title`, there is no line above the
+code. With `copy="hover"`, the button shows at the pointer or the focus. A touch screen always shows it.
+
+[A command in a card](../../../examples/code-block/command.tsx)
+
+`wrap` breaks a long line only at spaces, so that `rm -f` stays together. A longer word scrolls. For an output, set
+`wrap="anywhere"`: a longer word breaks too, and nothing scrolls to the side.
+
+With `copyText`, the button copies a different text, for example the command without its `$`. If a page has some
+blocks, name each button with `copyLabel`.
+
+## Show a long text
+
+`height` is the largest height: `small` is about 8 lines, `medium` 16 and `large` 32. Then the block scrolls. To cut the
+text and open it with a button, put the block in a [ShowMore](../layout/show-more.md).
+
+[A log that scrolls](../../../examples/code-block/log.tsx)
+
+While a text grows, only its last part draws again. For lines of tokens, keep the array of a line that did not change.
+
+## Use the keyboard
+
+While the code scrolls, the block is a stop for the Tab key. The arrow keys move it then.
 
 ## Properties
 

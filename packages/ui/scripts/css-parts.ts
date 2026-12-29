@@ -75,6 +75,10 @@ function findOwners(sheets: readonly string[]): Map<string, string> {
     });
   const owners = new Map<string, string>();
   for (const [name, all] of named) {
+    if (name === 'nd-part')
+      throw new Error(
+        `"nd-part" is for an element without a rule, but it has one in ${[...all].join(', ')}.`,
+      );
     const files = all.size > 1 ? (own.get(name) ?? all) : all;
     const [file] = files;
     if (files.size !== 1 || file === undefined)

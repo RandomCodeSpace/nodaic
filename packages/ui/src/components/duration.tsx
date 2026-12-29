@@ -1,0 +1,103 @@
+'use client';
+
+import { useMemo, type ForwardedRef, type ReactElement } from 'react';
+import { useClock, type ClockText } from './clock.ts';
+import { cx } from './cx.ts';
+import { timeOf, type Moment } from './moment.ts';
+import type { NativeProps } from './native-props.ts';
+import { withRef } from './with-ref.ts';
+import { useWords, type Words } from './words.tsx';
+
+interface DurationBase extends Omit<NativeProps<'time'>, 'children' | 'dateTime' | 'role'> {
+  /** Only the largest unit, for example "28m". */
+  short?: boolean;
+}
+
+export type DurationProps = DurationBase &
+  (
+    | {
+        /** A length of time that does not change, in milliseconds. */
+        value: number;
+        since?: never;
+      }
+    | {
+        value?: never;
+        /** The start of something that runs. The text then counts each second. */
+        since: Moment;
+      }
+  );
+
+/**
+ * A length of time, for example "1m 12s". With `since`, it counts. All of them in a page use one clock, and a screen
+ * reader does not say each second.
+ */
+export const Duration = withRef(function Duration(
+  { value, since, short = false, className, ...rest }: DurationProps,
+  ref: ForwardedRef<HTMLTimeElement>,
+): ReactElement {
+  const live = since !== undefined;
+  return (
+    <time
+      {...rest}
+      ref={ref}
+      // A timer is a live region that is off.
+      role={live ? 'timer' : undefined}
+      dateTime={live ? undefined : `PT${String(Math.max(0, Math.round((value || 0) / 100) / 10))}S`}
+      className={cx('nd-time', className)}
+    >
+      {live ? <Running since={timeOf(since)} short={short} /> : <Fixed value={value} short={short} />}
+    </time>
+  );
+});
+
+function Fixed({ value, short }: { value: number; short: boolean }): string {
+  const words = useWords();
+  const time = Math.max(0, value || 0);
+  // A step of an agent is often shorter than a second.
+  if (short || time >= 10_000 || time === 0) return textOf(Math.floor(time / 1000), short, words, true);
+  const seconds = Math.max(0.1, Math.floor(time / 100) / 10);
+  return `${seconds.toLocaleString(words.locale)}${words.durationUnits.second}`;
+}
+
+const second = 1000;
+
+function Running({ since, short }: { since: number; short: boolean }): string {
+  const words = useWords();
+  const text = useMemo<ClockText>(
+    () => ({
+      // All texts change together, at a full second of the clock. Thus the browser draws them one time.
+      read: (now) =>
+        textOf(Math.max(0, Math.floor(now / second) - Math.floor(since / second)) || 0, short, words),
+      next: (now) => (Math.floor(now / second) + 1) * second,
+    }),
+    [since, short, words],
+  );
+  return useClock(text, textOf(0, short, words));
+}
+
+/** At most two units: "41s", "1m 12s", "2h 5m", "3d 4h". `short` takes the first one. */
+function textOf(
+  seconds: number,
+  short: boolean,
+  { durationUnits: units }: Pick<Words, 'durationUnits'>,
+  fixed = false,
+): string {
+  const parts: [number, string][] = [
+    [Math.floor(seconds / 86_400), units.day],
+    [Math.floor(seconds / 3600) % 24, units.hour],
+    [Math.floor(seconds / 60) % 60, units.minute],
+    [seconds % 60, units.second],
+  ];
+  const first = Math.max(
+    0,
+    parts.findIndex(([amount], index) => amount > 0 || index === parts.length - 1),
+  );
+  return (
+    parts
+      .slice(first, first + (short ? 1 : 2))
+      // A text that counts keeps both units, so that it does not jump.
+      .filter(([amount], index) => index === 0 || amount > 0 || !fixed)
+      .map(([amount, unit]) => `${String(amount)}${unit}`)
+      .join(' ')
+  );
+}

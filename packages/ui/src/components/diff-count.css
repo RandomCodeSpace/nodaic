@@ -1,0 +1,25 @@
+@layer nodaic.parts {
+  .nd-diff-count {
+    display: inline-flex;
+    flex: none;
+    gap: 0.5rem;
+    padding-block-start: var(--nd-nudge);
+    font-size: var(--nd-text-s);
+    font-weight: var(--nd-weight-medium);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+
+    /* In a row with gaps, nothing also takes no gap. */
+    &:empty {
+      display: none;
+    }
+  }
+
+  .nd-diff-plus {
+    color: var(--nd-success-text);
+  }
+
+  .nd-diff-minus {
+    color: var(--nd-danger-text);
+  }
+}

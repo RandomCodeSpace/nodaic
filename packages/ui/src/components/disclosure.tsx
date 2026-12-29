@@ -12,6 +12,8 @@ import type { NativeProps } from './native-props.ts';
 interface DisclosureBase<Summary extends ReactNode = ReactNode> extends NativeProps<'details'> {
   /** The line that the user presses. */
   summary: Title<Summary>;
+  /** A fact at the end of the line, for example a number or a size. */
+  end?: ReactNode;
   /** Disclosures with the same name have only one open part. */
   name?: string;
 }
@@ -31,6 +33,7 @@ function closeOthers(element: HTMLDetailsElement, name: string): void {
 export const Disclosure = withRef(function Disclosure<Summary extends ReactNode>(
   {
     summary,
+    end,
     open,
     defaultOpen = false,
     onOpenChange,
@@ -70,6 +73,12 @@ export const Disclosure = withRef(function Disclosure<Summary extends ReactNode>
       <summary className="nd-part">
         <ChevronRightIcon />
         <span className="nd-part">{summary}</span>
+        {end === undefined ? null : (
+          <>
+            {' '}
+            <span className="nd-disclosure-end">{end}</span>
+          </>
+        )}
       </summary>
       <div className="nd-disclosure-body nd-flow">{children}</div>
     </details>

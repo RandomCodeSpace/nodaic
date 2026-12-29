@@ -210,7 +210,8 @@ function movement(selector: string, pseudo?: string): string {
 
 /** The marks of running work, and a mark that stays still with less movement. */
 const marks = (): Record<string, string> => ({
-  spinner: movement('.nd-spinner'),
+  spinner: movement('.nd-spinner:not([data-kind])'),
+  dots: movement('.nd-spinner-dot'),
   button: movement('[aria-busy]', '::before'),
   circle: movement('.nd-progress-circle > svg'),
   bar: movement('.nd-progress > svg'),
@@ -250,6 +251,7 @@ describe('less movement', () => {
   const running = (
     <>
       <Spinner />
+      <Spinner kind="dots" />
       <Button busy>Save</Button>
       <ProgressCircle label="Build" />
       <Progress label="Copy" />
@@ -262,6 +264,7 @@ describe('less movement', () => {
     await render(running);
     expect(marks()).toEqual({
       spinner: 'nd-turn steps(32) running',
+      dots: 'nd-dots steps(2) running',
       button: 'nd-turn steps(32) running',
       circle: 'nd-circle-turn steps(32) running',
       bar: 'nd-pass steps(11) running',

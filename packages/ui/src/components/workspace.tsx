@@ -20,6 +20,7 @@ import { cx } from './cx.ts';
 import { CloseIcon } from './icons.tsx';
 import type { NativeProps } from './native-props.ts';
 import { oneOf } from './one-of.ts';
+import { PanelStandContext } from './panel-place.ts';
 import { RailContext } from './rail-context.ts';
 import { ResizeHandle, type ResizeMode, type ResizeRange } from './resize-handle.tsx';
 import { useStoredSize } from './stored-size.ts';
@@ -389,149 +390,156 @@ export const Workspace = withRef(function Workspace<
   const [positions] = useState(() => new Map<string, number>());
 
   return (
-    <div {...rest} ref={joined} className={cx('nd-workspace', className)} data-started={started || undefined}>
-      {sidebar ? (
-        <RailContext.Provider value={inner}>
-          <div
-            ref={side}
-            className="nd-workspace-side"
-            data-place={sideAt}
-            data-open={sideOpen || undefined}
-            data-rail={railWidth > 0 || undefined}
-          >
-            {sidebar.rail ? (
-              <div ref={rail} className="nd-workspace-rail">
-                {sidebar.rail}
-              </div>
-            ) : null}
-            {sideModal ? <div className="nd-workspace-scrim" /> : null}
-            <section
-              ref={bar}
-              id={inner.id}
-              className="nd-workspace-sidebar"
-              role={sideModal ? 'dialog' : undefined}
-              aria-modal={sideModal || undefined}
-              aria-label={sidebar.label}
+    <PanelStandContext.Provider value={panelAt === 'beside' ? 'beside' : 'sheet'}>
+      <div
+        {...rest}
+        ref={joined}
+        className={cx('nd-workspace', className)}
+        data-started={started || undefined}
+      >
+        {sidebar ? (
+          <RailContext.Provider value={inner}>
+            <div
+              ref={side}
+              className="nd-workspace-side"
+              data-place={sideAt}
+              data-open={sideOpen || undefined}
+              data-rail={railWidth > 0 || undefined}
             >
-              <div className="nd-workspace-scroll">{sidebar.content}</div>
-              {sideOpen && !sideOver ? (
+              {sidebar.rail ? (
+                <div ref={rail} className="nd-workspace-rail">
+                  {sidebar.rail}
+                </div>
+              ) : null}
+              {sideModal ? <div className="nd-workspace-scrim" /> : null}
+              <section
+                ref={bar}
+                id={inner.id}
+                className="nd-workspace-sidebar"
+                role={sideModal ? 'dialog' : undefined}
+                aria-modal={sideModal || undefined}
+                aria-label={sidebar.label}
+              >
+                <div className="nd-workspace-scroll">{sidebar.content}</div>
+                {sideOpen && !sideOver ? (
+                  <ResizeHandle
+                    label={sidebar.label}
+                    controls={inner.id}
+                    edge="end"
+                    mode={mode}
+                    initial={{ size: 320, min: 240, max: 560 }}
+                    read={() => range(bar.current, 'width', 240, Math.min(560, innerWidth - 480))}
+                    watch={() => [root.current, bar.current]}
+                    show={showSide}
+                    commit={(size) => setSideSize(Math.round(size))}
+                    reset={() => setSideSize(undefined)}
+                  />
+                ) : null}
+              </section>
+            </div>
+          </RailContext.Provider>
+        ) : null}
+        <div ref={area} className="nd-workspace-area">
+          <div ref={column} className="nd-workspace-column">
+            <RailContext.Provider value={alone ? inner : null}>
+              <main className="nd-workspace-main">{children}</main>
+            </RailContext.Provider>
+            {bottom ? (
+              <section
+                ref={below}
+                id={`${id}bottom`}
+                className="nd-workspace-bottom"
+                aria-label={bottom.label}
+                hidden={bottom.open === false}
+              >
                 <ResizeHandle
-                  label={sidebar.label}
-                  controls={inner.id}
-                  edge="end"
+                  label={bottom.label}
+                  controls={`${id}bottom`}
+                  edge="top"
                   mode={mode}
-                  initial={{ size: 320, min: 240, max: 560 }}
-                  read={() => range(bar.current, 'width', 240, Math.min(560, innerWidth - 480))}
-                  watch={() => [root.current, bar.current]}
-                  show={showSide}
-                  commit={(size) => setSideSize(Math.round(size))}
-                  reset={() => setSideSize(undefined)}
+                  initial={{ size: 120, min: 120, max: 120 }}
+                  read={() => range(below.current, 'height', 120, (column.current?.clientHeight ?? 0) - 160)}
+                  watch={() => [column.current, below.current]}
+                  show={showBottom}
+                  commit={(size) => setBottomSize(Math.round(size))}
+                  reset={() => setBottomSize(undefined)}
+                />
+                <div className="nd-workspace-scroll">{bottom.content}</div>
+              </section>
+            ) : null}
+          </div>
+          {panel ? (
+            <div
+              ref={place}
+              className="nd-workspace-place"
+              hidden={gone && !open}
+              data-place={panelAt}
+              data-open={open || undefined}
+              data-wide={panel.wide || undefined}
+              data-expanded={panel.expanded || undefined}
+              // An `aside` cannot be a dialog, so the element around it is.
+              role={sheet ? 'dialog' : undefined}
+              aria-modal={sheet || undefined}
+              aria-label={sheet ? panel.label : undefined}
+            >
+              {sheet ? (
+                // oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- the Escape key does the same
+                <div
+                  className="nd-workspace-scrim"
+                  onClick={() => panel.onOpenChange(false, { reason: 'outside' })}
                 />
               ) : null}
-            </section>
-          </div>
-        </RailContext.Provider>
-      ) : null}
-      <div ref={area} className="nd-workspace-area">
-        <div ref={column} className="nd-workspace-column">
-          <RailContext.Provider value={alone ? inner : null}>
-            <main className="nd-workspace-main">{children}</main>
-          </RailContext.Provider>
-          {bottom ? (
-            <section
-              ref={below}
-              id={`${id}bottom`}
-              className="nd-workspace-bottom"
-              aria-label={bottom.label}
-              hidden={bottom.open === false}
-            >
-              <ResizeHandle
-                label={bottom.label}
-                controls={`${id}bottom`}
-                edge="top"
-                mode={mode}
-                initial={{ size: 120, min: 120, max: 120 }}
-                read={() => range(below.current, 'height', 120, (column.current?.clientHeight ?? 0) - 160)}
-                watch={() => [column.current, below.current]}
-                show={showBottom}
-                commit={(size) => setBottomSize(Math.round(size))}
-                reset={() => setBottomSize(undefined)}
-              />
-              <div className="nd-workspace-scroll">{bottom.content}</div>
-            </section>
+              <aside
+                ref={aside}
+                id={`${id}panel`}
+                className="nd-workspace-panel"
+                role={sheet ? 'presentation' : undefined}
+                aria-label={sheet ? undefined : panel.label}
+                tabIndex={sheet ? undefined : -1}
+              >
+                {open && !sheet && !expanded ? (
+                  <ResizeHandle
+                    label={panel.label}
+                    controls={`${id}panel`}
+                    edge="start"
+                    mode={mode}
+                    initial={{ size: 320, min: 320, max: 320 }}
+                    read={() => range(aside.current, 'width', 320, (area.current?.clientWidth ?? 0) - 380)}
+                    watch={() => [area.current, aside.current]}
+                    show={showPanel}
+                    commit={(size) => {
+                      setPanelSize(Math.round(size));
+                      place.current?.removeAttribute('data-drag');
+                      if (panel.wide) panel.onWideChange(false);
+                    }}
+                    reset={() => {
+                      setPanelSize(undefined);
+                      if (panel.wide) panel.onWideChange(false);
+                    }}
+                  />
+                ) : null}
+                <div className="nd-workspace-head">
+                  {panel.header ?? (
+                    <div className="nd-workspace-title">
+                      <span className="nd-workspace-name">{panel.label}</span>
+                      <IconButton
+                        label={words.close}
+                        onClick={() => panel.onOpenChange(false, { reason: 'press' })}
+                      >
+                        <CloseIcon />
+                      </IconButton>
+                    </div>
+                  )}
+                </div>
+                <PanelBody id={panel.id} tab={panel.tab} shown={!gone || open} positions={positions}>
+                  {panel.content}
+                </PanelBody>
+              </aside>
+            </div>
           ) : null}
         </div>
-        {panel ? (
-          <div
-            ref={place}
-            className="nd-workspace-place"
-            hidden={gone && !open}
-            data-place={panelAt}
-            data-open={open || undefined}
-            data-wide={panel.wide || undefined}
-            data-expanded={panel.expanded || undefined}
-            // An `aside` cannot be a dialog, so the element around it is.
-            role={sheet ? 'dialog' : undefined}
-            aria-modal={sheet || undefined}
-            aria-label={sheet ? panel.label : undefined}
-          >
-            {sheet ? (
-              // oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- the Escape key does the same
-              <div
-                className="nd-workspace-scrim"
-                onClick={() => panel.onOpenChange(false, { reason: 'outside' })}
-              />
-            ) : null}
-            <aside
-              ref={aside}
-              id={`${id}panel`}
-              className="nd-workspace-panel"
-              role={sheet ? 'presentation' : undefined}
-              aria-label={sheet ? undefined : panel.label}
-              tabIndex={sheet ? undefined : -1}
-            >
-              {open && !sheet && !expanded ? (
-                <ResizeHandle
-                  label={panel.label}
-                  controls={`${id}panel`}
-                  edge="start"
-                  mode={mode}
-                  initial={{ size: 320, min: 320, max: 320 }}
-                  read={() => range(aside.current, 'width', 320, (area.current?.clientWidth ?? 0) - 380)}
-                  watch={() => [area.current, aside.current]}
-                  show={showPanel}
-                  commit={(size) => {
-                    setPanelSize(Math.round(size));
-                    place.current?.removeAttribute('data-drag');
-                    if (panel.wide) panel.onWideChange(false);
-                  }}
-                  reset={() => {
-                    setPanelSize(undefined);
-                    if (panel.wide) panel.onWideChange(false);
-                  }}
-                />
-              ) : null}
-              <div className="nd-workspace-head">
-                {panel.header ?? (
-                  <div className="nd-workspace-title">
-                    <span className="nd-workspace-name">{panel.label}</span>
-                    <IconButton
-                      label={words.close}
-                      onClick={() => panel.onOpenChange(false, { reason: 'press' })}
-                    >
-                      <CloseIcon />
-                    </IconButton>
-                  </div>
-                )}
-              </div>
-              <PanelBody id={panel.id} tab={panel.tab} shown={!gone || open} positions={positions}>
-                {panel.content}
-              </PanelBody>
-            </aside>
-          </div>
-        ) : null}
       </div>
-    </div>
+    </PanelStandContext.Provider>
   );
 });
 

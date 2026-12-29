@@ -71,7 +71,8 @@ function design(selector = '*'): [name: string, values: string[]][] {
   settle();
   const result: [string, string[]][] = [];
   for (const element of document.body.querySelectorAll(selector))
-    for (const pseudo of ['', '::before', '::after']) {
+    // A picture never has a pseudo-element, but Firefox gives it styles.
+    for (const pseudo of element instanceof HTMLImageElement ? [''] : ['', '::before', '::after']) {
       const style = getComputedStyle(element, pseudo);
       // The browser draws a pseudo-element only with this.
       if (pseudo && (style.content === 'none' || style.content === 'normal')) continue;

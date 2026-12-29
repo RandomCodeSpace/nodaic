@@ -9,6 +9,13 @@ order: 605
 Give it a `label`, or put a text beside it that says the same. If you know how much is done, use
 [Progress](progress.md). A [Button](../actions/button.md) has its own `busy` state.
 
+## Use a quiet mark
+
+In a list or in a line of text, use `kind="dots"`. Three small points light one after the other. Only their opacity
+changes, so they cost little on a slow or remote screen.
+
+[Points in a line of text](../../../examples/spinner/dots.tsx)
+
 ## Properties
 
 The spinner also accepts the attributes of a `span`.

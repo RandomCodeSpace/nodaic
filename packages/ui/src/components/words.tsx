@@ -1,6 +1,7 @@
 'use client';
 
 import { createWords } from './create-words.tsx';
+import type { DiffWords } from './diff-words.ts';
 
 /** The texts that the components have of their own. */
 export const english = {
@@ -20,6 +21,7 @@ export const english = {
   correctFaults: 'Correct these faults',
   decrease: 'Decrease',
   details: 'Details',
+  durationUnits: { day: 'd', hour: 'h', minute: 'm', second: 's' },
   fileRefused: {
     type: 'has a type that is not permitted.',
     size: 'is too large.',
@@ -31,6 +33,8 @@ export const english = {
   increase: 'Increase',
   loading: 'Loading…',
   loadingFailed: 'Loading failed. Open it again to try once more.',
+  /** The language of dates and numbers, for example `de`. */
+  locale: 'en',
   more: 'more',
   navigation: 'Navigation',
   next: 'Next',
@@ -55,13 +59,16 @@ export const english = {
   stepCurrent: 'current',
   stepDone: 'done',
   stepFailed: 'failed',
+  stepLine: (number: number, total: number, label: string): string =>
+    `${String(number)} of ${String(total)}: ${label}`,
   stepOpen: 'open',
   to: 'To',
+  tryAgain: 'Try again',
   zoomIn: 'Zoom in',
   zoomOut: 'Zoom out',
 };
 
-export type Words = typeof english;
+export type Words = typeof english & DiffWords;
 
 /** Gives the components below it their texts in a different language. */
-export const { Translation, useWords } = createWords(english);
+export const { Translation, useWords } = createWords<typeof english & Partial<DiffWords>>(english);

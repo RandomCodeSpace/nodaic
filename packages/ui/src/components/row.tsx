@@ -13,7 +13,7 @@ import {
   type ReactNode,
 } from 'react';
 import { useLayoutEffect } from './use-layout-effect.ts';
-import { Button, IconButton } from './button.tsx';
+import { Button, IconButton, IconLink } from './button.tsx';
 import type { Name, Openable } from './closed-types.ts';
 import { cx } from './cx.ts';
 import { ChevronRightIcon } from './icons.tsx';
@@ -34,19 +34,35 @@ interface RowActionBase<Label extends string> {
   /** The name of the action. A screen reader says it, and it is the title of the button. */
   label: Name<Label>;
   icon: ReactElement;
+}
+
+/** The action goes to a page, so it is a link. */
+interface RowActionLink {
+  href: string;
+  target?: '_blank' | undefined;
+  onClick?: never;
+  busy?: never;
+  disabled?: never;
+  reason?: never;
+}
+
+interface RowActionPress {
   onClick: () => void;
+  href?: never;
+  target?: never;
   /** Shows that the action runs. */
   busy?: boolean;
 }
 
 export type RowAction<Label extends string = string> = RowActionBase<Label> &
   (
-    | { disabled?: boolean; reason?: never }
+    | RowActionLink
+    | (RowActionPress & { disabled?: boolean; reason?: never })
     /** Says why the action is off. The button stays reachable, and shows the reason as a tooltip. */
-    | { disabled: boolean; reason: string }
+    | (RowActionPress & { disabled: boolean; reason: string })
   );
 
-/** A small button in the second line that is always there, for example "+3" for more people. */
+/** A small button that is always there, for example "+3" for more people. It stands at the end of the last line. */
 export interface RowMore {
   /** What it shows. */
   text: string;
@@ -85,7 +101,7 @@ interface RowBase<Action extends string> {
   end?: ReactNode;
   /** A fact at the end of the second line, for example a state. */
   detailEnd?: ReactNode;
-  /** A small button at the end of the second line. */
+  /** A small button at the end of the second line, or of the first one if there is no second line. */
   more?: RowMore;
   /** Something small below the text, for example a `Progress`. */
   below?: ReactNode;
@@ -114,8 +130,23 @@ interface RowBase<Action extends string> {
 type Taken = 'children' | 'type' | 'aria-current' | 'aria-pressed' | 'aria-expanded';
 
 /** Something is below the row. The arrow shows it, and the arrow keys open and close it. */
-type RowFold = { expanded: boolean; onExpandedChange: (expanded: boolean) => void };
-type NoFold = { expanded?: never; onExpandedChange?: never; foldLabel?: never; foldPlace?: never };
+type RowFold = { expanded: boolean; onExpandedChange: (expanded: boolean) => void; opens?: never };
+type NoFold = {
+  expanded?: never;
+  onExpandedChange?: never;
+  foldLabel?: never;
+  foldPlace?: never;
+  opens?: never;
+};
+/** The press opens a window or a panel in a different place. */
+type RowOpens = {
+  opens: 'dialog' | 'menu' | 'panel';
+  /** It is open now. */
+  expanded: boolean;
+  onExpandedChange?: never;
+  foldLabel?: never;
+  foldPlace?: never;
+};
 /** The press opens something else, so the arrow is a button of its own. */
 type RowOwnFold = RowFold & {
   /** The name of the arrow, for example "The 3 parts of the report". */
@@ -130,10 +161,11 @@ type RowLink = Omit<NativeProps<'a'>, Taken> & { href: string; disabled?: never 
 type RowPress =
   | (RowLink & (NoFold | RowOwnFold))
   | (RowButton & { href?: never } & NoFold)
+  | (RowButton & { href?: never; onClick: NonNullable<RowButton['onClick']> } & RowOpens)
   /** The complete row opens and closes what is below it. */
   | (RowButton & { href?: never; onClick?: never } & RowFold & {
         foldLabel?: never;
-        foldPlace?: 'start' | 'end';
+        foldPlace?: 'start' | 'end' | 'none';
       })
   | (RowButton & { href?: never; onClick: NonNullable<RowButton['onClick']> } & RowOwnFold);
 
@@ -176,6 +208,7 @@ export const Row = withRef(function Row<Action extends string>(
     onExpandedChange,
     foldLabel,
     foldPlace = 'start',
+    opens,
     className,
     ...rest
   }: RowProps<Action>,
@@ -197,8 +230,9 @@ export const Row = withRef(function Row<Action extends string>(
   }, [renaming]);
 
   // The press opens something else, so the arrow is not a part of the button.
-  const ownFold = expanded !== undefined && (rest.onClick !== undefined || rest.href !== undefined);
-  const second = given(detail) || given(detailEnd) || more !== undefined;
+  const folds = expanded !== undefined && opens === undefined;
+  const ownFold = folds && (rest.onClick !== undefined || rest.href !== undefined);
+  const second = given(detail) || given(detailEnd);
   const beside = given(detail) && detailPlace === 'beside';
 
   // The spaces are for a screen reader: without them, it reads two parts as one word.
@@ -206,7 +240,7 @@ export const Row = withRef(function Row<Action extends string>(
     renaming && rename ? <RowInput {...rename} /> : <span className="nd-row-title">{children}</span>;
   const content = (
     <>
-      {expanded !== undefined && !ownFold ? (
+      {folds && !ownFold && foldPlace !== 'none' ? (
         <span className="nd-row-fold" data-place={foldPlace === 'end' ? 'end' : undefined}>
           <ChevronRightIcon />
         </span>
@@ -220,7 +254,12 @@ export const Row = withRef(function Row<Action extends string>(
         ) : (
           title
         )}{' '}
-        {given(end) || actions?.length ? <span className="nd-row-end">{end}</span> : null}
+        {given(end) || actions?.length || (more && (!second || beside)) ? (
+          <span className="nd-row-end">
+            {end}
+            {more && (!second || beside) ? <MorePlace text={more.text} /> : null}
+          </span>
+        ) : null}
       </span>{' '}
       {second && !beside ? (
         <span className="nd-row-line nd-row-second">
@@ -228,12 +267,7 @@ export const Row = withRef(function Row<Action extends string>(
           {given(detailEnd) || more ? (
             <span className="nd-row-end">
               {detailEnd}
-              {/* The button is over this copy, which keeps its place. */}
-              {more ? (
-                <span className="nd-row-more-place" aria-hidden="true">
-                  {more.text}
-                </span>
-              ) : null}
+              {more ? <MorePlace text={more.text} /> : null}
             </span>
           ) : null}
         </span>
@@ -256,11 +290,12 @@ export const Row = withRef(function Row<Action extends string>(
     'aria-current': chosen ? currentAs[as] : outside['aria-current'],
     'aria-pressed': as === 'pressed' ? chosen : undefined,
     'aria-expanded': expanded !== undefined && !ownFold ? expanded : outside['aria-expanded'],
+    ...(opens === 'dialog' || opens === 'menu' ? { 'aria-haspopup': opens } : undefined),
   };
   const keys = (event: KeyboardEvent<HTMLElement>): void => {
     if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
     if (event.key === 'F2' && rename) rename.onOpen();
-    else if (expanded !== undefined && event.key === (expanded ? backward(event) : forward(event)))
+    else if (folds && event.key === (expanded ? backward(event) : forward(event)))
       onExpandedChange?.(!expanded);
     else return;
     event.preventDefault();
@@ -276,6 +311,7 @@ export const Row = withRef(function Row<Action extends string>(
       // oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- it has an address, in `link`
       <a
         tabIndex={stop}
+        rel={link.target === '_blank' ? 'noopener noreferrer' : undefined}
         {...link}
         {...main}
         ref={joined}
@@ -304,7 +340,7 @@ export const Row = withRef(function Row<Action extends string>(
         onClick={(event) => {
           if (disabled) event.preventDefault();
           else if (onClick) onClick(event);
-          else if (expanded !== undefined) onExpandedChange?.(!expanded);
+          else if (folds) onExpandedChange?.(!expanded);
         }}
         onKeyDown={(event) => {
           onKeyDown?.(event);
@@ -374,6 +410,15 @@ export const Row = withRef(function Row<Action extends string>(
   return inList ? <li {...line}>{parts}</li> : <div {...line}>{parts}</div>;
 });
 
+/** The button is over this copy, which keeps its place. */
+function MorePlace({ text }: { text: string }): ReactElement {
+  return (
+    <span className="nd-row-more-place" aria-hidden="true">
+      {text}
+    </span>
+  );
+}
+
 function Action({
   label,
   icon,
@@ -381,6 +426,12 @@ function Action({
   tabIndex,
   ...action
 }: RowAction & { tabIndex: number }): ReactElement {
+  if (action.href !== undefined)
+    return (
+      <IconLink href={action.href} target={action.target} label={label} size="tiny" tabIndex={tabIndex}>
+        {icon}
+      </IconLink>
+    );
   const button = (
     <IconButton {...action} label={label} size="tiny" tabIndex={tabIndex}>
       {icon}

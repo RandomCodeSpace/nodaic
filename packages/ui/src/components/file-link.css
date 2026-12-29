@@ -1,0 +1,167 @@
+/* The name of a file in a line of text. It stands on the line, and is never higher than the line. */
+@layer nodaic.parts {
+  .nd-file-link {
+    position: relative;
+    display: inline;
+    /* A button is never a plain part of the line. It is a box in it. */
+    max-inline-size: 100%;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--nd-link);
+    font: inherit;
+    /* Lower than the line of the text, so that it never makes that line higher */
+    line-height: 1.2;
+    text-align: start;
+    text-decoration: none;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+
+    &:focus-visible {
+      outline: none;
+    }
+
+    &[aria-busy] {
+      color: var(--nd-dim);
+      cursor: default;
+    }
+
+    /* A finger needs more room than the line has. The room is above and below, and moves nothing. */
+    @media (pointer: coarse) {
+      &::after {
+        content: '';
+        position: absolute;
+        inset-block: calc((100% - 2.75rem) / 2);
+        inset-inline: 0;
+      }
+    }
+  }
+
+  .nd-file-link-short,
+  .nd-file-link-box {
+    padding: 0 0.25em;
+    border-radius: var(--nd-radius-xs);
+    background: var(--nd-fill);
+    font-family: var(--nd-font-mono);
+    font-size: 0.875em;
+    /* Code is never right to left. */
+    direction: ltr;
+    unicode-bidi: isolate;
+    white-space: nowrap;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+
+    .nd-file-link:focus-visible > & {
+      outline: 2px solid var(--nd-focus);
+      outline-offset: 1px;
+    }
+
+    @media (hover: hover) {
+      .nd-file-link:hover > & {
+        background: var(--nd-fill-hover);
+      }
+    }
+
+    /* Its menu or its card is open. */
+    .nd-file-link[aria-expanded='true'] > &,
+    .nd-file-link[data-popup-open] > & {
+      background: var(--nd-fill-press);
+    }
+
+    @media (forced-colors: active) {
+      text-decoration: underline;
+    }
+  }
+
+  /* The complete name for a copy. It has no size, so nobody sees it. */
+  .nd-file-link-text {
+    font-size: 0;
+  }
+
+  .nd-file-link-box {
+    display: inline-flex;
+    align-items: baseline;
+    max-inline-size: 100%;
+    vertical-align: baseline;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  .nd-file-link-folder {
+    flex: 0 99999 auto;
+    min-inline-size: 0;
+    color: var(--nd-dim);
+    overflow: hidden;
+    text-overflow: ellipsis;
+
+    &::before {
+      content: attr(data-text);
+    }
+  }
+
+  .nd-file-link-name {
+    display: flex;
+    flex: 0 1 auto;
+    min-inline-size: 0;
+
+    &::before {
+      content: attr(data-start);
+      flex: 0 1 auto;
+      min-inline-size: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    &::after {
+      content: attr(data-end);
+      flex: none;
+    }
+  }
+
+  /* A cell is narrow. There, the name goes to more lines, but only after a "/". */
+  :is(td, th) .nd-file-link {
+    line-height: 1.5;
+  }
+
+  :is(td, th) .nd-file-link-box,
+  :is(td, th) .nd-file-link-folder,
+  :is(td, th) .nd-file-link-name {
+    display: inline;
+    overflow: visible;
+    overflow-wrap: normal;
+    white-space: normal;
+  }
+
+  :is(td, th) .nd-file-link-short {
+    white-space: normal;
+  }
+
+  .nd-file-link-piece {
+    white-space: nowrap;
+  }
+
+  /* The icon has the size of the letters, so it does not make the line higher. */
+  .nd-file-link-icon {
+    display: contents;
+
+    & > .nd-icon,
+    & > .nd-spinner {
+      display: inline-block;
+      flex: none;
+      align-self: center;
+      inline-size: 0.875em;
+      block-size: 0.875em;
+      margin-inline-end: 0.25em;
+      vertical-align: -0.08em;
+    }
+
+    & > .nd-spinner {
+      display: inline-flex;
+    }
+  }
+
+  .nd-file-missing {
+    color: inherit;
+  }
+}

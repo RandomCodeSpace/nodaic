@@ -46,7 +46,7 @@ file of the family. All icons are in `icons.css`.
 | File | Components |
 | --- | --- |
 | `avatar.css` | `Avatar`, `AvatarGroup` |
-| `button.css` | `Button`, `IconButton`, `ButtonLink` |
+| `button.css` | `Button`, `IconButton`, `ButtonLink`, `IconLink` |
 | `dialog.css` | `Dialog`, `DialogClose` |
 | `document-tabs.css` | `DocumentTabs`, `DocumentTabPanel` |
 | `group.css` | `Group`, `Actions` |
@@ -54,9 +54,10 @@ file of the family. All icons are in `icons.css`.
 | `input.css` | `TextInput`, `TextArea`, `SearchInput` |
 | `list.css` | `List`, `ListItem` |
 | `menu.css` | `Menu`, `MenuItem`, `MenuSeparator`, `MenuGroup`, `MenuCheckboxItem`, `MenuRadioGroup`, `MenuSubmenu` |
-| `meters.css` | `SegmentMeter`, `GroupMeter`, `ShareMeter`, `ForecastMeter`, `DiffMeter` |
+| `meters.css` | `SegmentMeter`, `GroupMeter`, `ShareMeter`, `ForecastMeter`, `DiffMeter`, `MeterKey` |
 | `nav.css` | `NavTabs`, `NavList`, `NavItem` |
 | `progress.css` | `Progress`, `Meter` |
+| `prose.css` | `Prose`, `ProseTable` |
 | `row.css` | `Row`, `RowList`, `RowArea`, `RowGroup` |
 | `shell.css` | `Shell`, `RailButton`, `Bar`, `Spacer` |
 | `slider.css` | `Slider`, `RangeSlider` |
