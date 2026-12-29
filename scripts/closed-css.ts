@@ -10,6 +10,9 @@ import postcss, { type Container, type Plugin } from 'postcss';
 const design =
   /^(?:-webkit-|-moz-)?(?:color|color-scheme|background(?:-.+)?|border(?!-spacing).*|box-shadow|outline(?:-.+)?|font(?:-.+)?|line-height|letter-spacing|word-spacing|text-(?!align|overflow|wrap|size-adjust).+|fill(?:-.+)?|stroke(?:-(?!dashoffset).+)?|padding(?:-.+)?|appearance|accent-color|caret-color|list-style(?:-.+)?|backdrop-filter|cursor|user-select)$/;
 
+/** With `!important`, an earlier layer is stronger. `prose` is the closed part of `text`. */
+const order = ['base', 'look', 'text', 'parts', 'prose', 'guard'].map((name) => `nodaic.${name}`).join(', ');
+
 /** A token of a look is closed too. A component sets other variables, for example the place of a slider. */
 const token = /^--nd-/;
 
@@ -26,6 +29,7 @@ export const closed: Plugin = {
   postcssPlugin: 'nodaic-closed',
   Once(root) {
     root.walkAtRules('layer', (layer) => {
+      if (!layer.nodes && layer.params.startsWith('nodaic.guard,')) layer.params = order;
       if (layer.params === 'nodaic.parts' || layer.params === 'nodaic.guard') important(layer, design);
       if (layer.params === 'nodaic.look') important(layer, token);
       if (layer.params !== 'nodaic.text') return;

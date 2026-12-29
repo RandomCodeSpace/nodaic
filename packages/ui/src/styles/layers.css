@@ -1,6 +1,6 @@
 /*
  * The order of the layers. `text` has the styles of long text, and a component inside the text is stronger. The build
- * makes the design properties of `text`, `parts` and `guard` closed, see `scripts/closed-css.ts`. `prose` is for the
- * closed part of `text`: with `!important`, an earlier layer is stronger.
+ * makes the design properties closed and changes this order, see `scripts/closed-css.ts`. Without the build, `guard`
+ * is the weakest layer and does nothing.
  */
-@layer nodaic.base, nodaic.look, nodaic.text, nodaic.parts, nodaic.prose, nodaic.guard;
+@layer nodaic.guard, nodaic.base, nodaic.look, nodaic.text, nodaic.parts;

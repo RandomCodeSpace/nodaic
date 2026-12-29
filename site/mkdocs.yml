@@ -12,7 +12,7 @@ extra:
     examples: examples
     components: ../packages
     styles:
-      '@nodaic/chat': '@nodaic/chat/styles.css'
-      '@nodaic/dates': '@nodaic/dates/styles.css'
-      '@nodaic/table': '@nodaic/table/styles.css'
-      '@nodaic/graph': '@nodaic/graph/styles.css'
+      '@nodaic/chat': ../packages/chat/dist/styles.css
+      '@nodaic/dates': ../packages/dates/dist/styles.css
+      '@nodaic/table': ../packages/table/dist/styles.css
+      '@nodaic/graph': ../packages/graph/dist/styles.css

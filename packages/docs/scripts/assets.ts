@@ -2,15 +2,18 @@
 import { existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { build, createServer, type InlineConfig } from 'vite';
+import { closed } from '../../../scripts/closed-css.ts';
 
-const here = import.meta.dirname;
-const cli = resolve(here, '../../../../cli/internal');
+const docs = resolve(import.meta.dirname, '..');
+const here = join(docs, 'src/site');
+const cli = resolve(docs, '../../cli/internal');
 const files = join(cli, 'assets/files');
 const common: InlineConfig = {
-  root: resolve(here, '../..'),
+  root: docs,
   configFile: false,
   logLevel: 'warn',
   base: './',
+  css: { postcss: { plugins: [closed] } },
 };
 
 for (const name of readdirSync(files)) if (name !== 'README') rmSync(join(files, name), { recursive: true });
@@ -57,7 +60,7 @@ const server = await createServer({
   server: { middlewareMode: true, hmr: false, ws: false, watch: null },
   optimizeDeps: { noDiscovery: true },
 });
-// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the file is beside this one
+// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the file has these two
 const { frame, icons } = (await server.ssrLoadModule(join(here, 'frame.tsx'))) as {
   frame: () => string;
   icons: () => string;

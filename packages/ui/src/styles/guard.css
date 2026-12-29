@@ -1,6 +1,6 @@
 /*
- * The last layer. A component of Nodaic must look the same in each application, so a design property that a
- * component does not set gets the value of the browser, and not a value from CSS around it. The build adds
+ * A component of Nodaic must look the same in each application, so a design property that a component does not set gets
+ * the value of the browser, and not a value from CSS around it. The build makes this the last layer and adds
  * `!important`: in an earlier layer it is stronger, so each component still has its own design.
  */
 @layer nodaic.guard {
