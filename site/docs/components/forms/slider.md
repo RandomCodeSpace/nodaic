@@ -21,6 +21,11 @@ Use `RangeSlider` for a lowest and a highest value.
 
 [A price range](../../../examples/slider/range.tsx)
 
+## Set the steps and the limits
+
+Set `min`, `max` and `step`. The steps start at `min`. A value between two steps goes to the nearest step, so
+the last value can be less than `max`. From 0 to 10 with a step of 3, it is 9.
+
 ## Mark the steps
 
 Set `marks` for the values that help to find a place.

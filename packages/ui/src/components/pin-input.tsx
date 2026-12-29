@@ -1,16 +1,10 @@
 'use client';
 
-import {
-  useImperativeHandle,
-  useRef,
-  useState,
-  type ComponentProps,
-  type ForwardedRef,
-  type ReactElement,
-} from 'react';
+import { useRef, useState, type ComponentProps, type ForwardedRef, type ReactElement } from 'react';
 import { cx } from './cx.ts';
 import { useFieldControl } from './field.tsx';
 import { useFormValue } from './use-form-value.ts';
+import { useJoinedRef } from './use-joined-ref.ts';
 import { withRef } from './with-ref.ts';
 
 export interface PinInputProps extends Omit<
@@ -49,7 +43,7 @@ export const PinInput = withRef(function PinInput(
   ref: ForwardedRef<HTMLInputElement>,
 ): ReactElement {
   const input = useRef<HTMLInputElement>(null);
-  useImperativeHandle<HTMLInputElement | null, HTMLInputElement | null>(ref, () => input.current);
+  const joinedRef = useJoinedRef(input, ref);
   const [current, setCurrent] = useFormValue(input, value, defaultValue, onValueChange);
   // The part of the code that the user has selected, or null without the focus.
   const [selection, setSelection] = useState<readonly [number, number] | null>(null);
@@ -66,7 +60,7 @@ export const PinInput = withRef(function PinInput(
         autoCapitalize="none"
         spellCheck={false}
         {...rest}
-        ref={input}
+        ref={joinedRef}
         {...useFieldControl(rest)}
         type="text"
         // The browser stops a form with a part of a code.

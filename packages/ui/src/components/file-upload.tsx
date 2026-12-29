@@ -2,7 +2,6 @@
 
 import {
   useEffect,
-  useImperativeHandle,
   useRef,
   useState,
   type ComponentProps,
@@ -16,6 +15,7 @@ import { CloseIcon, FileIcon, UploadIcon } from './icons.tsx';
 import { FrameButton } from './input-group.tsx';
 import { Progress } from './progress.tsx';
 import { useFormValue } from './use-form-value.ts';
+import { useJoinedRef } from './use-joined-ref.ts';
 import { withRef } from './with-ref.ts';
 import { useWords } from './words.tsx';
 
@@ -78,16 +78,17 @@ export const FileUpload = withRef(function FileUpload(
 ): ReactElement {
   const words = useWords();
   const input = useRef<HTMLInputElement>(null);
-  useImperativeHandle<HTMLInputElement | null, HTMLInputElement | null>(ref, () => input.current);
+  const joinedRef = useJoinedRef(input, ref);
   const [over, setOver] = useState(false);
   const [refused, setRefused] = useState<readonly Refused[]>([]);
   const [files, setFiles] = useFormValue(input, value, none, onValueChange, () => {
     setRefused([]);
   });
   // The form sends what is in the input, so the input must have the same files as the list.
+  // A reset of the form empties the input, also if the application keeps the list. Thus this runs always.
   useEffect(() => {
     if (input.current) putFiles(input.current, files);
-  }, [files]);
+  });
 
   const add = (picked: readonly File[]): void => {
     const next = multiple ? [...files] : [];
@@ -115,7 +116,7 @@ export const FileUpload = withRef(function FileUpload(
         {/* The input covers the area. Thus the browser does the press, the drop and the focus. */}
         <input
           {...rest}
-          ref={input}
+          ref={joinedRef}
           {...useFieldControl(rest)}
           type="file"
           accept={accept || undefined}

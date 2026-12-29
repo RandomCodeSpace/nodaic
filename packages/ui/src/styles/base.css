@@ -54,7 +54,8 @@
 
   /* The size is not on `html`, because each rem in the page would change with it. */
   :where(body),
-  .nd-theme {
+  .nd-theme,
+  .nd-theme-popups {
     margin: 0;
     background: var(--nd-canvas);
     color: var(--nd-ink);

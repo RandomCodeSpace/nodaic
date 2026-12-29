@@ -13,7 +13,8 @@ undo button.
 ## Wait for the action
 
 If `onConfirm` returns a promise, the dialog waits and keeps both buttons off. If the promise fails, the
-dialog stays open and shows `errorText`.
+dialog stays open and shows `errorText`. If you control `open` and keep the dialog open after a success, the
+buttons work again.
 
 [An action that fails](../../../examples/confirm-dialog/fail.tsx)
 

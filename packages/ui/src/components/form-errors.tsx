@@ -2,7 +2,6 @@
 
 import {
   useEffect,
-  useImperativeHandle,
   useRef,
   type ForwardedRef,
   type MouseEvent,
@@ -11,6 +10,7 @@ import {
 } from 'react';
 import { cx } from './cx.ts';
 import { Note, type NoteProps } from './note.tsx';
+import { useJoinedRef } from './use-joined-ref.ts';
 import { withRef } from './with-ref.ts';
 import { useWords } from './words.tsx';
 
@@ -36,7 +36,7 @@ export const FormErrors = withRef(function FormErrors(
   const words = useWords();
   const box = useRef<HTMLDivElement>(null);
   const shown = errors.length > 0;
-  useImperativeHandle<HTMLDivElement | null, HTMLDivElement | null>(ref, () => box.current);
+  const joinedRef = useJoinedRef(box, ref);
   useEffect(() => {
     if (shown) box.current?.focus();
   }, [shown]);
@@ -44,7 +44,7 @@ export const FormErrors = withRef(function FormErrors(
   return (
     <Note
       {...rest}
-      ref={box}
+      ref={joinedRef}
       // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a `fieldset` is for controls
       role="group"
       aria-label={title ?? words.correctFaults}

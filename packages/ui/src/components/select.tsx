@@ -1,8 +1,17 @@
 'use client';
 
-import type { ChangeEvent, ComponentProps, ReactElement, ReactNode, ForwardedRef } from 'react';
+import {
+  useRef,
+  type ChangeEvent,
+  type ComponentProps,
+  type ForwardedRef,
+  type ReactElement,
+  type ReactNode,
+} from 'react';
 import { cx } from './cx.ts';
 import { useFieldControl } from './field.tsx';
+import { useFormReset } from './use-form-reset.ts';
+import { useJoinedRef } from './use-joined-ref.ts';
 import { useStarted } from './use-started.ts';
 import { withRef } from './with-ref.ts';
 
@@ -34,6 +43,9 @@ export const Select = withRef(function Select<Value extends string = string>(
 ): ReactElement {
   // An old browser removes a line from server HTML, and then React finds a difference.
   const started = useStarted();
+  const select = useRef<HTMLSelectElement>(null);
+  const joinedRef = useJoinedRef(select, ref);
+  useFormReset(select);
   const change = (event: ChangeEvent<HTMLSelectElement>): void => {
     onChange?.(event);
     const next = options.find((option) => option !== 'line' && option.value === event.currentTarget.value);
@@ -42,7 +54,7 @@ export const Select = withRef(function Select<Value extends string = string>(
   return (
     <select
       {...rest}
-      ref={ref}
+      ref={joinedRef}
       {...useFieldControl(rest)}
       onChange={change}
       className={cx('nd-input nd-select', className)}

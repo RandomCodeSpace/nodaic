@@ -2,7 +2,6 @@
 import {
   useEffect,
   useId,
-  useImperativeHandle,
   useMemo,
   useRef,
   useState,
@@ -12,6 +11,7 @@ import {
 } from 'react';
 import { cx } from './cx.ts';
 import { CheckIcon, ChevronDownIcon, ChevronRightIcon } from './icons.tsx';
+import { useJoinedRef } from './use-joined-ref.ts';
 import { withRef } from './with-ref.ts';
 import { useWords } from './words.tsx';
 
@@ -121,7 +121,7 @@ export const Tree = withRef(function Tree(
   }, [rows]);
   const prefix = useId();
   const root = useRef<HTMLDivElement>(null);
-  useImperativeHandle<HTMLDivElement | null, HTMLDivElement | null>(ref, () => root.current);
+  const joinedRef = useJoinedRef(root, ref);
   const [active, setActive] = useState<string>();
   const current = useMemo(
     () =>
@@ -208,7 +208,7 @@ export const Tree = withRef(function Tree(
   return (
     <div
       {...rest}
-      ref={root}
+      ref={joinedRef}
       role="tree"
       tabIndex={0}
       aria-label={label}

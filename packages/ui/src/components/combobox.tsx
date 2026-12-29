@@ -1,12 +1,21 @@
 'use client';
 
 import { Combobox as BaseCombobox } from '@base-ui/react/combobox';
-import { useState, type ComponentProps, type ReactElement, type ReactNode, type ForwardedRef } from 'react';
+import {
+  useRef,
+  useState,
+  type ComponentProps,
+  type ReactElement,
+  type ReactNode,
+  type ForwardedRef,
+} from 'react';
 import { cx } from './cx.ts';
 import { useDirectionOf } from './direction.ts';
 import { useFieldControl } from './field.tsx';
 import { ChevronDownIcon } from './icons.tsx';
 import { Spinner } from './spinner.tsx';
+import { useFormValue } from './use-form-value.ts';
+import { useJoinedRef } from './use-joined-ref.ts';
 import { useStarted } from './use-started.ts';
 import { useWords } from './words.tsx';
 import { usePortalContainer } from './theme.tsx';
@@ -67,10 +76,20 @@ export const Combobox = withRef(function Combobox<Value extends string = string>
   const words = useWords();
   const find = (wanted: Value | null | undefined): ComboboxOption<Value> | null =>
     options.find((option) => option.value === wanted) ?? null;
-  // The option stays here, because a new search can take it out of the list.
-  const [own, setOwn] = useState(() => find(defaultValue));
-  let selected = own;
-  if (value !== undefined) selected = find(value) ?? (own?.value === value ? own : null);
+  // These options stay here, because a new search can take them out of the list.
+  const [first] = useState(() => find(defaultValue));
+  const [chosen, setChosen] = useState<ComboboxOption<Value> | null>(null);
+  const [last, setLast] = useState<ComboboxOption<Value> | null>(null);
+  const given = find(value) ?? [chosen, last].find((option) => option?.value === value) ?? null;
+  if (given && given !== last) setLast(given);
+  const input = useRef<HTMLInputElement>(null);
+  const joinedRef = useJoinedRef(input, ref);
+  const [selected, setSelected] = useFormValue(
+    input,
+    value === undefined ? undefined : given,
+    first,
+    (next) => onValueChange?.(next?.value ?? null),
+  );
 
   // Base UI writes a hidden input with a style attribute, so a server gets plain inputs.
   if (!started) {
@@ -79,7 +98,7 @@ export const Combobox = withRef(function Combobox<Value extends string = string>
         <input
           {...rest}
           {...ids}
-          ref={ref}
+          ref={joinedRef}
           type="text"
           className="nd-input"
           value={selected?.label ?? ''}
@@ -103,8 +122,8 @@ export const Combobox = withRef(function Combobox<Value extends string = string>
           details.allowPropagation();
           return;
         }
-        setOwn(next);
-        onValueChange?.(next?.value ?? null);
+        setChosen(next);
+        setSelected(next);
       }}
       onInputValueChange={(text, details) => {
         if (details.reason === 'escape-key') {
@@ -126,7 +145,7 @@ export const Combobox = withRef(function Combobox<Value extends string = string>
       readOnly={readOnly}
     >
       <span className={cx('nd-combobox', className)}>
-        <BaseCombobox.Input {...rest} {...ids} ref={ref} className="nd-input" />
+        <BaseCombobox.Input {...rest} {...ids} ref={joinedRef} className="nd-input" />
         <ChevronDownIcon />
       </span>
       <BaseCombobox.Portal container={container}>

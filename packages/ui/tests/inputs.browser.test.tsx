@@ -1,9 +1,10 @@
-import { useState, type ReactElement } from 'react';
+import { cloneElement, useState, type ReactElement } from 'react';
 import { describe, expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import {
   Button,
+  Checkbox,
   ChoiceCards,
   ColorInput,
   Editable,
@@ -18,9 +19,12 @@ import {
   RadioGroup,
   RangeSlider,
   Rating,
+  Select,
   Slider,
+  Switch,
   TagsInput,
   TextInput,
+  type RangeSliderProps,
 } from '../src/index.ts';
 import { expectNoFaults } from './setup.ts';
 
@@ -234,6 +238,47 @@ describe('NumberInput', () => {
     await expect.element(screen.getByRole('spinbutton')).toHaveValue('5');
   });
 
+  test.each([
+    ['a sign that is not shown', 'en', { signDisplay: 'never' }, '-10', -10],
+    ['brackets', 'en', { style: 'currency', currency: 'EUR', currencySign: 'accounting' }, '-10.5', -10.5],
+    ['a short number', 'en', { notation: 'compact' }, '12345', 12345],
+    ['a percent', 'en', { style: 'percent' }, '12.5', 0.125],
+    ['few digits', 'en', { maximumFractionDigits: 1 }, '1.2345', 1.2345],
+    ['a line in the name', 'de', { style: 'currency', currency: 'USD', currencyDisplay: 'name' }, '10', 10],
+  ] satisfies [string, string, Intl.NumberFormatOptions, string, number][])(
+    'the number stays exact with %s',
+    async (_, locale, format, text, value) => {
+      const { screen, form } = await renderForm(
+        <NumberInput
+          aria-label="Size"
+          name="size"
+          locale={locale}
+          // @ts-expect-error -- the type does not permit the first three, because they hide a part of the number
+          format={format}
+        />,
+      );
+      const input = screen.getByRole('spinbutton');
+      await input.fill(text);
+      await userEvent.tab();
+      await expect.element(input).toHaveValue(new Intl.NumberFormat(locale, format).format(value));
+      expect(data(form)).toEqual([String(value)]);
+    },
+  );
+
+  test.each([
+    ['de', { style: 'currency', currency: 'USD', currencyDisplay: 'name' }, '20,00 US-Dollar', 20],
+    ['de', { style: 'currency', currency: 'USD', currencyDisplay: 'name' }, '-20,00 US-Dollar', -20],
+    ['en', { maximumFractionDigits: 0 }, 'Rs.10', 10],
+    ['en', { style: 'currency', currency: 'USD' }, '-$.5', -0.5],
+  ] as const)('reads a text with the name of a currency, %s %o %s', async (locale, format, text, value) => {
+    const { screen, form } = await renderForm(
+      <NumberInput aria-label="Size" name="size" locale={locale} format={format} />,
+    );
+    await screen.getByRole('spinbutton').fill(text);
+    await userEvent.tab();
+    expect(data(form)).toEqual([String(value)]);
+  });
+
   test('a read-only input does not change', async () => {
     const screen = await render(<NumberInput aria-label="Size" defaultValue={5} readOnly />);
     await screen.getByRole('spinbutton').click();
@@ -334,6 +379,32 @@ describe('Slider', () => {
     await expect.element(screen.getByRole('slider')).toHaveValue('40');
   });
 
+  test('shows, sends and reports only a value that a step and the limits permit', async () => {
+    const commit = vi.fn<(value: number) => void>();
+    const slider = (max: number): ReactElement => (
+      <Slider
+        aria-label="Volume"
+        name="v"
+        defaultValue={80}
+        step={30}
+        max={max}
+        showValue
+        onValueCommit={commit}
+      />
+    );
+    const { screen, form } = await renderForm(slider(100));
+    await expect.element(screen.getByText('90', { exact: true })).toBeVisible();
+    expect(data(form)).toEqual(['90']);
+    await screen.rerender(<form aria-label="Small">{slider(50)}</form>);
+    await expect.element(screen.getByText('30', { exact: true })).toBeVisible();
+    await expect.element(screen.getByRole('slider')).toHaveValue('30');
+    screen
+      .getByRole('slider')
+      .element()
+      .dispatchEvent(new Event('change', { bubbles: true }));
+    expect(commit).toHaveBeenLastCalledWith(30);
+  });
+
   test('a read-only slider does not change', async () => {
     const screen = await render(<Slider aria-label="Volume" defaultValue={40} readOnly />);
     focus(screen.getByRole('slider').element());
@@ -376,6 +447,54 @@ describe('RangeSlider', () => {
     expect(commit).toHaveBeenCalledExactlyOnceWith(next);
     const end = dir === 'ltr' ? 'From' : 'To';
     await expect.element(screen.getByRole('slider', { name: end })).toHaveFocus();
+  });
+
+  test.each([
+    [{ max: 10, step: 3 }, '0 – 9', [0, 9]],
+    [{ max: 50, defaultValue: [20, 80] }, '20 – 50', [20, 50]],
+    [{ max: 0.3, step: 0.1 }, '0 – 0.3', [0, 0.3]],
+    [{ min: 10, max: 5 }, '10 – 10', [10, 10]],
+  ] satisfies [RangeSliderProps, string, number[]][])(
+    'shows and sends only the values that a step and the limits permit, %o',
+    async (props, text, values) => {
+      const commit = vi.fn<(value: readonly [number, number]) => void>();
+      const { form } = await renderForm(
+        <RangeSlider aria-label="Price" name="price" showValue onValueCommit={commit} {...props} />,
+      );
+      expect(document.querySelector('.nd-slider-value')?.textContent).toBe(text);
+      expect(data(form)).toEqual(values.map(String));
+      document.querySelector('.nd-slider-body input')?.dispatchEvent(new Event('change', { bubbles: true }));
+      expect(commit).toHaveBeenCalledExactlyOnceWith(values);
+    },
+  );
+
+  test('a smaller limit also moves a value that is shown', async () => {
+    const slider = <RangeSlider aria-label="Price" defaultValue={[20, 80]} showValue />;
+    const screen = await render(slider);
+    await screen.rerender(cloneElement(slider, { max: 50 }));
+    expect(document.querySelector('.nd-slider-value')?.textContent).toBe('20 – 50');
+  });
+
+  test('a press does nothing in a group that is off', async () => {
+    const change = vi.fn<(value: readonly [number, number]) => void>();
+    const commit = vi.fn<(value: readonly [number, number]) => void>();
+    await render(
+      <Fieldset legend="Filter" disabled>
+        <RangeSlider
+          aria-label="Price"
+          defaultValue={[20, 80]}
+          onValueChange={change}
+          onValueCommit={commit}
+        />
+      </Fieldset>,
+    );
+    const body = document.querySelector<HTMLElement>('.nd-slider-body');
+    if (!body) throw new Error('No line');
+    await userEvent.click(body, { position: { x: body.offsetWidth * 0.4, y: 10 } });
+    expect(change).not.toHaveBeenCalled();
+    expect(commit).not.toHaveBeenCalled();
+    // It also looks off.
+    expect(getComputedStyle(body.querySelector('.nd-slider-line') ?? body).opacity).toBe('0.5');
   });
 
   test('a form gets two values, and can reset them', async () => {
@@ -452,6 +571,23 @@ describe('ColorInput', () => {
 const file = (name: string, type: string, size = 10): File => new File(['x'.repeat(size)], name, { type });
 
 describe('FileUpload', () => {
+  test('a reset keeps the files that the application gives', async () => {
+    const files = [file('a.pdf', 'application/pdf')];
+    const { screen, sent, reset } = await renderForm(
+      <FileUpload aria-label="Files" name="files" value={files} required />,
+    );
+    const input = screen.getByLabelText('Files', { exact: true }).element();
+    if (!(input instanceof HTMLInputElement)) throw new Error('No input');
+    await expect.poll(() => input.files?.length).toBe(1);
+    await reset();
+    // The component acts after the reset of the browser.
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    await expect.element(screen.getByText('a.pdf')).toBeVisible();
+    await expect.poll(() => input.files?.length).toBe(1);
+    await screen.getByRole('button', { name: 'Send' }).click();
+    expect(sent).toHaveBeenCalledOnce();
+  });
+
   test('takes files in the limits and explains why it refused the others', async () => {
     const change = vi.fn<(files: readonly File[]) => void>();
     const screen = await render(
@@ -735,3 +871,44 @@ test.each(['ltr', 'rtl'])(
     expect(wide).toBeLessThanOrEqual(320);
   },
 );
+
+const letters = [
+  { value: 'a', label: 'A' },
+  { value: 'b', label: 'B' },
+] as const;
+
+const allControls = (on: boolean): ReactElement => {
+  const value = on ? 'b' : 'a';
+  return (
+    <form aria-label="Form">
+      <Checkbox name="checkbox" value="on" checked={on} onCheckedChange={() => {}}>
+        Checkbox
+      </Checkbox>
+      <Switch name="switch" value="on" checked={on} onCheckedChange={() => {}}>
+        Switch
+      </Switch>
+      <Select aria-label="Select" name="select" options={letters} value={value} />
+      <RadioGroup aria-label="Radio" name="radio" options={letters} value={value} />
+      <Rating aria-label="Rating" name="rating" value={on ? 4 : 2} />
+      <ChoiceCards aria-label="Cards" name="cards" multiple options={letters} value={[value]} />
+      <TagsInput aria-label="Tags" name="tags" value={[value]} />
+      <ColorInput aria-label="Color" name="color" value={on ? '#000000' : '#ffffff'} />
+      <NumberInput aria-label="Number" name="number" value={on ? 2 : 1} />
+      <Slider aria-label="Slider" name="slider" value={on ? 20 : 10} />
+    </form>
+  );
+};
+
+describe('a reset of the form', () => {
+  test('keeps the values that the application gives', async () => {
+    const screen = await render(allControls(false));
+    await screen.rerender(allControls(true));
+    const form = screen.getByRole('form').element();
+    if (!(form instanceof HTMLFormElement)) throw new Error('No form');
+    const values = ['on', 'on', 'b', 'b', '4', 'b', 'b', '#000000', '2', '20'];
+    expect(data(form)).toEqual(values);
+    form.reset();
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(data(form)).toEqual(values);
+  });
+});

@@ -1,17 +1,11 @@
 'use client';
 
-import {
-  useImperativeHandle,
-  useRef,
-  useState,
-  type ComponentProps,
-  type ForwardedRef,
-  type ReactElement,
-} from 'react';
+import { useRef, useState, type ComponentProps, type ForwardedRef, type ReactElement } from 'react';
 import { cx } from './cx.ts';
 import { useFieldControl } from './field.tsx';
 import { Frame } from './input-group.tsx';
 import { useFormValue } from './use-form-value.ts';
+import { useJoinedRef } from './use-joined-ref.ts';
 import { withRef } from './with-ref.ts';
 import { useWords } from './words.tsx';
 
@@ -53,7 +47,7 @@ export const ColorInput = withRef(function ColorInput(
 ): ReactElement {
   const words = useWords();
   const input = useRef<HTMLInputElement>(null);
-  useImperativeHandle<HTMLInputElement | null, HTMLInputElement | null>(ref, () => input.current);
+  const joinedRef = useJoinedRef(input, ref);
   const [draft, setDraft] = useState<string | null>(null);
   const [current, setCurrent] = useFormValue(input, value, defaultValue, onValueChange, () => {
     setDraft(null);
@@ -87,7 +81,7 @@ export const ColorInput = withRef(function ColorInput(
           autoCapitalize="none"
           spellCheck={false}
           {...rest}
-          ref={input}
+          ref={joinedRef}
           {...useFieldControl(rest)}
           type="text"
           // A hex value is never written from right to left.

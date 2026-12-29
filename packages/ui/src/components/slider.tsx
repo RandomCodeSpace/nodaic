@@ -2,7 +2,6 @@
 
 import {
   useEffect,
-  useImperativeHandle,
   useRef,
   type ComponentProps,
   type ForwardedRef,
@@ -13,9 +12,10 @@ import {
 } from 'react';
 import { cx } from './cx.ts';
 import { useFieldControl } from './field.tsx';
-import { atStep, clamp } from './step.ts';
+import { clamp, toStep } from './step.ts';
 import { useFieldGroup } from './use-field-group.ts';
 import { useFormValue } from './use-form-value.ts';
+import { useJoinedRef } from './use-joined-ref.ts';
 import { withRef } from './with-ref.ts';
 import { useWords } from './words.tsx';
 
@@ -74,16 +74,17 @@ export const Slider = withRef(function Slider(
   ref: ForwardedRef<HTMLInputElement>,
 ): ReactElement {
   const input = useRef<HTMLInputElement>(null);
-  useImperativeHandle<HTMLInputElement | null, HTMLInputElement | null>(ref, () => input.current);
-  const [current, setCurrent] = useFormValue(input, value, defaultValue ?? min, onValueChange);
+  const joinedRef = useJoinedRef(input, ref);
+  const [held, setCurrent] = useFormValue(input, value, defaultValue ?? min, onValueChange);
+  const current = toStep(held, min, max, step);
   useCommit(input, () => onValueCommit?.(current));
   return (
     <div className={cx('nd-slider', className)}>
       <div className="nd-slider-body" data-labels={hasLabels(marks) || undefined}>
-        <Line min={min} max={max} from={min} to={current} marks={marks} disabled={disabled} />
+        <Line min={min} max={max} from={min} to={current} marks={marks} />
         <input
           {...rest}
-          ref={input}
+          ref={joinedRef}
           {...useFieldControl(rest)}
           type="range"
           className="nd-slider-input"
@@ -114,7 +115,7 @@ export type SliderRange = readonly [low: number, high: number];
 export interface RangeSliderProps
   extends Scale, Omit<ComponentProps<'div'>, 'defaultValue' | 'onChange' | 'children' | 'role'> {
   value?: SliderRange;
-  /** Without it, the range is complete. */
+  /** Without it, the range is complete. Each end goes to the nearest step. */
   defaultValue?: SliderRange;
   onValueChange?: (value: SliderRange) => void;
   /** Runs when the user releases the slider. Use it for slow work, for example a request. */
@@ -166,12 +167,8 @@ export const RangeSlider = withRef(function RangeSlider(
     'aria-describedby': describedBy,
     'aria-invalid': invalid,
   });
-  const [current, setCurrent] = useFormValue<SliderRange>(
-    low,
-    value,
-    defaultValue ?? [min, max],
-    onValueChange,
-  );
+  const [held, setCurrent] = useFormValue<SliderRange>(low, value, defaultValue ?? [min, max], onValueChange);
+  const current: SliderRange = [toStep(held[0], min, max, step), toStep(held[1], min, max, step)];
   const commit = (): void => onValueCommit?.(current);
   useCommit(body, commit);
   const locked = disabled || readOnly;
@@ -188,10 +185,11 @@ export const RangeSlider = withRef(function RangeSlider(
     if (!line?.width) return min;
     const left = clamp((event.clientX - line.left) / line.width, 0, 1);
     const part = getComputedStyle(event.currentTarget).direction === 'rtl' ? 1 - left : left;
-    return clamp(atStep(min, step, Math.round((part * (max - min)) / step)), min, max);
+    return toStep(min + part * (max - min), min, max, step);
   };
   const press = (event: PointerEvent<HTMLElement>): void => {
-    if (locked || event.button !== 0) return;
+    // A `fieldset` around the slider can also turn it off.
+    if (locked || event.button !== 0 || low.current?.matches(':disabled')) return;
     const to = valueAt(event);
     const [from, until] = current;
     const nearLow = Math.abs(to - from) - Math.abs(to - until);
@@ -255,7 +253,7 @@ export const RangeSlider = withRef(function RangeSlider(
           event.preventDefault();
         }}
       >
-        <Line min={min} max={max} from={current[0]} to={current[1]} marks={marks} disabled={disabled} />
+        <Line min={min} max={max} from={current[0]} to={current[1]} marks={marks} />
         {inputs}
       </div>
       {showValue ? (
@@ -300,14 +298,13 @@ interface LineProps {
   from: number;
   to: number;
   marks: readonly SliderMark[] | undefined;
-  disabled: boolean;
 }
 
 /** What is below the thumbs. The places are set after the page starts, not in the server HTML. */
-function Line({ min, max, from, to, marks, disabled }: LineProps): ReactElement {
+function Line({ min, max, from, to, marks }: LineProps): ReactElement {
   const part = (value: number): string => String(max > min ? clamp((value - min) / (max - min), 0, 1) : 0);
   return (
-    <div className="nd-slider-line" aria-hidden="true" data-disabled={disabled || undefined}>
+    <div className="nd-slider-line" aria-hidden="true">
       <span
         className="nd-slider-fill"
         data-first={from <= min || undefined}

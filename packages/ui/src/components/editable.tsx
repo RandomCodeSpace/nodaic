@@ -1,17 +1,11 @@
 'use client';
 
-import {
-  useImperativeHandle,
-  useRef,
-  useState,
-  type ComponentProps,
-  type ForwardedRef,
-  type ReactElement,
-} from 'react';
+import { useRef, useState, type ComponentProps, type ForwardedRef, type ReactElement } from 'react';
 import { cx } from './cx.ts';
 import { useFieldControl } from './field.tsx';
 import { EditIcon } from './icons.tsx';
 import { useFormValue } from './use-form-value.ts';
+import { useJoinedRef } from './use-joined-ref.ts';
 import { withRef } from './with-ref.ts';
 
 export interface EditableProps extends Omit<ComponentProps<'input'>, 'type' | 'value' | 'defaultValue'> {
@@ -30,7 +24,7 @@ export const Editable = withRef(function Editable(
   ref: ForwardedRef<HTMLInputElement>,
 ): ReactElement {
   const input = useRef<HTMLInputElement>(null);
-  useImperativeHandle<HTMLInputElement | null, HTMLInputElement | null>(ref, () => input.current);
+  const joinedRef = useJoinedRef(input, ref);
   const [draft, setDraft] = useState<string | null>(null);
   const [current, setCurrent] = useFormValue(input, value, defaultValue, onValueChange, () => {
     setDraft(null);
@@ -44,7 +38,7 @@ export const Editable = withRef(function Editable(
       <input
         autoComplete="off"
         {...rest}
-        ref={input}
+        ref={joinedRef}
         {...useFieldControl(rest)}
         type="text"
         value={draft ?? current}

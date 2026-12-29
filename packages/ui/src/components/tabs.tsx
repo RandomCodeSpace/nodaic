@@ -6,6 +6,7 @@ import { Tabs as BaseTabs } from '@base-ui/react/tabs';
 import type { ComponentProps, ReactElement, ReactNode } from 'react';
 import { cx } from './cx.ts';
 import { useDirectionOf } from './direction.ts';
+import { useJoinedRef } from './use-joined-ref.ts';
 import { withRef } from './with-ref.ts';
 
 export interface TabOption<Value extends string = string> {
@@ -33,15 +34,12 @@ export const Tabs = withRef(function Tabs<Value extends string = string>(
   ref: ForwardedRef<HTMLDivElement>,
 ): ReactElement {
   const [direction, read] = useDirectionOf();
+  const joinedRef = useJoinedRef(read, ref);
   return (
     <DirectionProvider direction={direction ?? 'ltr'}>
       <BaseTabs.Root
         {...rest}
-        ref={(element) => {
-          read(element);
-          if (typeof ref === 'function') ref(element);
-          else if (ref) ref.current = element;
-        }}
+        ref={joinedRef}
         {...(value === undefined ? { defaultValue: defaultValue ?? options[0]?.value } : { value })}
         // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a tab of this list has the value
         onValueChange={(next) => onValueChange?.(next as Value)}

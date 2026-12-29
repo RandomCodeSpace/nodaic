@@ -13,6 +13,10 @@ Use it when the exact value is important. If the approximate place is more impor
 
 Set `format` to show the number in a unit. A form and `onValueChange` get the plain number.
 
+The number stays exact, also if the format shows fewer digits. For example, `1.239` with two digits shows
+`1.24`, and a form gets `1.239`. The format cannot hide the sign, use brackets for a negative number or make
+the number short, because the user could not see or type the number.
+
 [A budget and a limit](../../../examples/number-input/format.tsx)
 
 ## Read the value

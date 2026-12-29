@@ -26,7 +26,8 @@ pnpm test:e2e   # the built pages, with the strict content policy and axe
 ## Rules for a component
 
 **React 18.3 and 19.** A component gets its ref through `withRef`. Do not use `use()`, `<Context>` as a
-provider, or `ref` as a normal prop. `pnpm test:react-18` runs the tests with React 18.
+provider, or `ref` as a normal prop. `pnpm test:react-18` runs the tests with React 18. If the component needs the element
+too, join the two refs with `useJoinedRef`.
 
 **Chrome 111, Safari 16.4, Firefox 128, and newer.** The build (`scripts/build-css.ts`) compiles nesting,
 `light-dark()` and media ranges for them. Put a newer feature in `@supports`, or add a fallback that
