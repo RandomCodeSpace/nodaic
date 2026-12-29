@@ -61,6 +61,8 @@ function design(root: Element): Map<Element, string[]> {
   const result = new Map<Element, string[]>();
   for (const element of root.querySelectorAll('*')) {
     if (!element.closest('[class^="nd-"], [class*=" nd-"]')) continue;
+    // Content of the application, for example in a node of a graph. Its design is free.
+    if (element.parentElement?.closest('[data-own]')) continue;
     const style = getComputedStyle(element);
     result.set(
       element,
@@ -70,8 +72,14 @@ function design(root: Element): Map<Element, string[]> {
   return result;
 }
 
-/** Tests that an application can change only the layout of these components. Each package gives its own parts. */
-export function testClosed(parts: Partial<Record<string, ReactElement>>): void {
+/**
+ * Tests that an application can change only the layout of these components. Each package gives its own parts. `ready`
+ * waits for a part that loads its code later.
+ */
+export function testClosed(
+  parts: Partial<Record<string, ReactElement>>,
+  ready: (root: Element) => Promise<void> = async () => undefined,
+): void {
   afterEach(() => document.querySelector('#attack')?.remove());
 
   describe.each([
@@ -87,6 +95,7 @@ export function testClosed(parts: Partial<Record<string, ReactElement>>): void {
       const faults = new Map<string, Set<string>>();
       for (const part of Object.values(parts)) {
         const screen = await render(<div className="attack-place">{part}</div>);
+        await ready(screen.container);
         const before = design(screen.container);
         const sheet = document.createElement('style');
         sheet.id = 'attack';
@@ -102,6 +111,8 @@ export function testClosed(parts: Partial<Record<string, ReactElement>>): void {
             // Only a drawing has a fill and a stroke.
             if (now[index] === value || (/fill|stroke/.test(name) && !(element instanceof SVGElement)))
               continue;
+            // The address of a gradient is only in its attribute, and no CSS of ours can know it.
+            if (name === 'fill' && element.closest('[fill^="url("]')) continue;
             const where = `${nameOf(element)} in ${nameOf(element.parentElement)}`;
             faults.set(where, (faults.get(where) ?? new Set()).add(name));
           }

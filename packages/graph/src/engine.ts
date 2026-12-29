@@ -2,6 +2,7 @@
 // file selects them, and draws a graph that is too small to read, and the minimap, on a canvas.
 import type { Edge, Node, NodeChangeset } from '@xyflow/react';
 import type { Link, Links } from './data.ts';
+import { arrowOf, headOf, lineOf, toneOf } from './closed.ts';
 import {
   boundsOf,
   boxOf,
@@ -252,9 +253,9 @@ export class GraphEngine {
   private way({ edge, at, of, loops }: Link): Way {
     const { arrow, head, line, via, labelAt } = edge;
     return {
-      arrow,
-      head,
-      line,
+      arrow: arrowOf(arrow),
+      head: headOf(head),
+      line: lineOf(line),
       via: via?.map((point) => this.mirror(point)),
       labelAt: labelAt && this.mirror(labelAt),
       at,
@@ -834,7 +835,7 @@ export class GraphEngine {
       const [source, target] = [this.end(from), this.end(to)];
       if (!source || !target) continue;
       const { line } = edgeShape(metro ? 'metro' : 'curve', this.flow, source, target, this.way(link));
-      const key = edge.open ? 'open' : (edge.tone ?? '');
+      const key = edge.open ? 'open' : (toneOf(edge.tone) ?? '');
       const list = texts.get(key) ?? [];
       list.push(line);
       texts.set(key, list);
@@ -883,7 +884,7 @@ export class GraphEngine {
     for (const [index, tone] of tones.entries()) {
       const mark = colors.marks[index];
       if (!mark) continue;
-      const list = shown.filter((at) => (this.input.nodes[at]?.tone ?? '') === tone);
+      const list = shown.filter((at) => (toneOf(this.input.nodes[at]?.tone) ?? '') === tone);
       if (!colors.metro) {
         context.fillStyle = colors.card;
         for (const at of list) this.rect(context, at);
@@ -998,7 +999,7 @@ export class GraphEngine {
       image?.setTransform(k * ratio, 0, 0, k * ratio, x * ratio, y * ratio);
       if (image)
         for (const [at, node] of this.input.nodes.entries()) {
-          const mark = colors.marks[tones.indexOf(node.tone ?? '')];
+          const mark = colors.marks[tones.indexOf(toneOf(node.tone) ?? '')];
           image.fillStyle = (mark && mark.width > 0 ? mark.ring : mark?.fill) ?? '#888';
           this.rect(image, at);
         }

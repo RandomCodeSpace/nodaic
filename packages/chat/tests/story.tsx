@@ -41,6 +41,8 @@ export function Story({ empty = false }: { empty?: boolean }): ReactElement {
         <ConversationList
           now={now}
           current="build"
+          onSelect={() => undefined}
+          onAction={() => undefined}
           items={[
             { id: 'build', title: 'Release build failed', time: ago(0) },
             {
@@ -75,6 +77,7 @@ export function Story({ empty = false }: { empty?: boolean }): ReactElement {
             >
               <Prompts
                 title="Ideas"
+                onSelect={() => undefined}
                 options={[
                   { value: 'failed', label: 'Show the failed runs', detail: 'Of the last night' },
                   { value: 'slow', label: 'Find the slowest tests', detail: 'In the last 30 runs' },
@@ -175,6 +178,8 @@ export function Story({ empty = false }: { empty?: boolean }): ReactElement {
             <Composer
               placeholder="Ask about a run"
               running={!empty}
+              onStop={() => undefined}
+              onSend={() => undefined}
               onFiles={() => undefined}
               attachments={
                 empty ? undefined : (

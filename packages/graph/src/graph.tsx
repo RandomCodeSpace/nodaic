@@ -1,6 +1,6 @@
 'use client';
 
-import { cx } from '@nodaic/ui/internal';
+import { cx, withRef } from '@nodaic/ui/internal';
 import {
   useCallback,
   useEffect,
@@ -8,9 +8,11 @@ import {
   useRef,
   useState,
   type ComponentType,
+  type ForwardedRef,
   type ReactElement,
   type ReactNode,
 } from 'react';
+import { directionOf, type EdgesOf, type GroupsOf, type NodesOf } from './closed.ts';
 import { linksOf } from './data.ts';
 import type { Shown } from './engine.ts';
 import type { LiveProps } from './live.tsx';
@@ -25,14 +27,14 @@ const large = 300;
 const nothing: readonly string[] = [];
 const noGroups: readonly GraphGroup[] = [];
 
-export interface GraphMove {
-  id: string;
+export interface GraphMove<Id extends string = string> {
+  id: Id;
   position: GraphPoint;
 }
 
-export interface GraphConnection {
-  from: string;
-  to: string;
+export interface GraphConnection<Id extends string = string> {
+  from: Id;
+  to: Id;
 }
 
 export interface GraphDeletion<Node extends GraphNode = GraphNode> {
@@ -41,29 +43,27 @@ export interface GraphDeletion<Node extends GraphNode = GraphNode> {
   edges: GraphEdge[];
 }
 
-export interface GraphProps<Node extends GraphNode = GraphNode> extends Omit<
+interface GraphBase<Node extends GraphNode, Group extends GraphGroup> extends Omit<
   NativeProps<'div'>,
-  'children' | 'onSelect' | 'ref'
+  'children' | 'onSelect'
 > {
   /** What the graph shows. A screen reader says it. */
   label: string;
-  nodes: readonly Node[];
-  edges: readonly GraphEdge[];
+  nodes: NodesOf<Node, Group>;
+  /** `from` and `to` are the ids of nodes or groups. */
+  edges: EdgesOf<Node, Group>;
   /** The panels behind the nodes. A node has the id of its group in `group`. */
-  groups?: readonly GraphGroup[];
+  groups?: GroupsOf<Group>;
   direction?: GraphDirection;
-  /** The ids of the selected nodes. */
-  selected?: readonly string[];
-  defaultSelected?: readonly string[];
-  onSelectedChange?: (ids: readonly string[]) => void;
+  onSelectedChange?: (ids: readonly Node['id'][]) => void;
   /** The user moved nodes. Put the new positions into `nodes`. Without it, nodes stay in their place. */
-  onMove?: (moves: GraphMove[]) => void;
+  onMove?: (moves: GraphMove<Node['id']>[]) => void;
   /** The user connected two nodes. Add an edge. Without it, the user cannot connect. */
-  onConnect?: (connection: GraphConnection) => void;
+  onConnect?: (connection: GraphConnection<Node['id']>) => void;
   /** The user deleted something. Take it out of your data, and offer a way back. */
   onDelete?: (items: GraphDeletion<Node>) => void;
   /** Return false for a connection that is not possible. */
-  canConnect?: (connection: GraphConnection) => boolean;
+  canConnect?: (connection: GraphConnection<Node['id']>) => boolean;
   /** The user can look and select, but not change the graph. */
   readOnly?: boolean;
   /** Shows the complete graph until the user moves the view. */
@@ -75,32 +75,59 @@ export interface GraphProps<Node extends GraphNode = GraphNode> extends Omit<
   renderNode?: (node: Node) => ReactNode;
 }
 
+/** The application has the selection, or the graph has it. */
+type Selection<Id extends string> =
+  | {
+      /** The ids of the selected nodes. */
+      selected: readonly Id[];
+      defaultSelected?: undefined;
+    }
+  | {
+      selected?: undefined;
+      /** The ids of the nodes that are selected at the start. */
+      defaultSelected?: readonly Id[] | undefined;
+    };
+
+export type GraphProps<Node extends GraphNode = GraphNode, Group extends GraphGroup = GraphGroup> = GraphBase<
+  Node,
+  Group
+> &
+  Selection<NoInfer<Node['id']>>;
+
 /** A graph that the user can move, zoom and change. The data stays in your application. */
-export function Graph<Node extends GraphNode>({
-  label,
-  nodes,
-  edges,
-  groups = noGroups,
-  direction = 'right',
-  selected,
-  defaultSelected = nothing,
-  onSelectedChange,
-  onMove,
-  onConnect,
-  onDelete,
-  canConnect,
-  readOnly = false,
-  fit = true,
-  controls = true,
-  minimap = false,
-  renderNode,
-  className,
-  ...rest
-}: GraphProps<Node>): ReactElement {
+export const Graph = withRef(function Graph<
+  const Node extends GraphNode,
+  const Group extends GraphGroup = never,
+>(
+  {
+    label,
+    nodes,
+    edges,
+    groups: panels,
+    direction: way,
+    selected,
+    defaultSelected = nothing,
+    onSelectedChange,
+    onMove,
+    onConnect,
+    onDelete,
+    canConnect,
+    readOnly = false,
+    fit = true,
+    controls = true,
+    minimap = false,
+    renderNode,
+    className,
+    ...rest
+  }: GraphProps<Node, Group>,
+  ref: ForwardedRef<HTMLDivElement>,
+): ReactElement {
+  const direction = directionOf(way);
+  const groups: readonly GraphGroup[] = panels ?? noGroups;
   const words = useGraphWords();
   const links = useMemo(() => linksOf(nodes, edges, groups), [nodes, edges, groups]);
-  const [own, setOwn] = useState(defaultSelected);
-  const ids = selected ?? own;
+  const [own, setOwn] = useState<readonly string[]>(defaultSelected);
+  const ids: readonly string[] = selected ?? own;
   const marked = useMemo(() => new Set(ids), [ids]);
   const [Live, setLive] = useState<ComponentType<LiveProps> | null>(null);
   const [ready, setReady] = useState(false);
@@ -145,20 +172,18 @@ export function Graph<Node extends GraphNode>({
   // oxlint-enable typescript/no-unsafe-type-assertion
 
   return (
-    <div {...rest} className={cx('nd-graph', className)} data-controls={controls || undefined}>
+    <div {...rest} ref={ref} className={cx('nd-graph', className)} data-controls={controls || undefined}>
       {!ready && !isLarge && (
         <div className="nd-graph-stage">
-          <div className="nd-graph-paper">
-            <Drawing
-              label={label}
-              nodes={nodes}
-              groups={groups}
-              links={links}
-              direction={direction}
-              selected={marked}
-              renderNode={renderNode}
-            />
-          </div>
+          <Drawing
+            label={label}
+            nodes={nodes}
+            groups={groups}
+            links={links}
+            direction={direction}
+            selected={marked}
+            renderNode={renderNode}
+          />
         </div>
       )}
       {Live && (
@@ -196,4 +221,4 @@ export function Graph<Node extends GraphNode>({
       />
     </div>
   );
-}
+});

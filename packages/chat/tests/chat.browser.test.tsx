@@ -451,7 +451,7 @@ describe('Composer', () => {
 
   test('gives a pasted picture and dropped files to the application', async () => {
     const files = vi.fn<(files: File[]) => void>();
-    await render(<Composer onFiles={files} />);
+    await render(<Composer onFiles={files} onSend={() => undefined} />);
     const data = new DataTransfer();
     data.items.add(new File(['picture'], 'shot.png', { type: 'image/png' }));
     const paste = new ClipboardEvent('paste', { bubbles: true, cancelable: true });
@@ -472,7 +472,7 @@ describe('Composer', () => {
 
   test('a pasted text goes into the text area', async () => {
     const files = vi.fn<(files: File[]) => void>();
-    await render(<Composer onFiles={files} />);
+    await render(<Composer onFiles={files} onSend={() => undefined} />);
     const data = new DataTransfer();
     data.setData('text/plain', 'words');
     const paste = new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true });
@@ -521,7 +521,7 @@ describe('Composer', () => {
   });
 
   test('grows with its text', async () => {
-    const screen = await render(<Composer />);
+    const screen = await render(<Composer onSend={() => undefined} />);
     const one = area().getBoundingClientRect().height;
     await userEvent.type(screen.getByRole('textbox'), 'a{Shift>}{Enter}{Enter}{Enter}{/Shift}b');
     await frame();

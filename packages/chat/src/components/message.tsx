@@ -43,6 +43,13 @@ const stateWord = {
   failed: 'messageFailed',
 } as const satisfies Record<MessageState, string>;
 
+/** The name of a message without an author, for a screen reader. */
+const fromWord = {
+  user: 'userMessage',
+  assistant: 'assistantMessage',
+  system: 'systemMessage',
+} as const satisfies Record<MessageProps['from'], string>;
+
 function sentence(...parts: (Element | null)[]): string {
   return parts
     .map((part) => part?.textContent?.trim() ?? '')
@@ -58,11 +65,11 @@ function sentence(...parts: (Element | null)[]): string {
  */
 export const Message = withRef(function Message(
   {
-    from,
+    from: writer,
     author,
     avatar,
     time,
-    state,
+    state: given,
     stateLabel,
     onRetry,
     attachments,
@@ -74,6 +81,9 @@ export const Message = withRef(function Message(
   ref: ForwardedRef<HTMLElement>,
 ): ReactElement {
   const words = useChatWords();
+  // A value that does not exist, from JavaScript, gives a complete message of the assistant.
+  const from = Object.hasOwn(fromWord, writer) ? writer : 'assistant';
+  const state = given && Object.hasOwn(stateWord, given) ? given : undefined;
   const id = useId();
   const chat = useContext(ConversationContext);
   const root = useRef<HTMLElement | null>(null);
@@ -108,7 +118,8 @@ export const Message = withRef(function Message(
     <article
       {...rest}
       ref={joinedRef}
-      aria-labelledby={author ? id : undefined}
+      aria-labelledby={author ? id : rest['aria-labelledby']}
+      aria-label={author ? undefined : (rest['aria-label'] ?? words[fromWord[from]])}
       aria-busy={busy || undefined}
       className={cx('nd-message', className)}
       data-from={from}
@@ -141,7 +152,7 @@ export const Message = withRef(function Message(
             data-tone={state === 'failed' ? 'danger' : undefined}
           />
           {/* The moving stop shows that the text grows. The words are for a screen reader. */}
-          <span ref={note} className={state === 'growing' && !stateLabel ? 'nd-hidden' : undefined}>
+          <span ref={note} className={state === 'growing' && !stateLabel ? 'nd-hidden' : 'nd-message-note'}>
             {stateLabel ?? words[stateWord[state]]}
           </span>
           {state === 'failed' && onRetry ? <Button onClick={onRetry}>{words.tryAgain}</Button> : null}

@@ -12,16 +12,27 @@ export interface PromptOption<Value extends string = string> {
   icon?: ReactNode;
 }
 
-export interface PromptsProps<Value extends string = string> extends Omit<
+interface PromptsBase<Value extends string> extends Omit<
   NativeProps<'div'>,
-  'title' | 'onSelect'
+  'title' | 'children' | 'onSelect' | 'aria-label' | 'aria-labelledby'
 > {
-  /** The title above the list. It is also the name of the list. */
-  title?: string;
   options: readonly PromptOption<Value>[];
-  onSelect?: (value: Value) => void;
+  onSelect: (value: Value) => void;
   disabled?: boolean;
 }
+
+/** A list needs a name. */
+type Name =
+  | {
+      /** The title above the list. It is also the name of the list. */
+      title: string;
+      'aria-label'?: undefined;
+      'aria-labelledby'?: undefined;
+    }
+  | { title?: undefined; 'aria-label': string; 'aria-labelledby'?: undefined }
+  | { title?: undefined; 'aria-label'?: undefined; 'aria-labelledby': string };
+
+export type PromptsProps<Value extends string = string> = PromptsBase<Value> & Name;
 
 /** Ideas for a first message. */
 export const Prompts = withRef(function Prompts<Value extends string = string>(
@@ -44,9 +55,9 @@ export const Prompts = withRef(function Prompts<Value extends string = string>(
           {title}
         </p>
       ) : null}
-      <ul>
+      <ul className="nd-prompts-list">
         {options.map((option) => (
-          <li key={option.value}>
+          <li key={option.value} className="nd-prompts-item">
             <button
               type="button"
               className="nd-prompt"

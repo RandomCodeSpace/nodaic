@@ -1,23 +1,28 @@
 import { Graph, layout, type EdgeLabel, type GraphLabel, type NodeLabel } from '@dagrejs/dagre';
+import { directionOf, type EndOf, type GroupsOf, type NodesOf } from './closed.ts';
 import { linksOf, type Link } from './data.ts';
 import { isVertical, panelsOf, type Box } from './geometry.ts';
 import { labelSize, nodeSize, sizeOf } from './text.ts';
 import type { GraphDirection, GraphEdge, GraphGroup, GraphItem, GraphPoint, GraphSize } from './types.ts';
 
-export interface LayoutOptions {
+export interface LayoutOptions<Group extends GraphGroup = GraphGroup> {
   direction?: GraphDirection;
   /** The groups. The nodes of a group stay together. */
-  groups?: readonly GraphGroup[];
+  groups?: GroupsOf<Group>;
   /** The space between two steps, in pixels. */
   gap?: number;
   /** The space between nodes of the same step, in pixels. */
   sideGap?: number;
 }
 
-export interface GraphLayout<Node extends GraphItem, Edge extends GraphEdge> {
+export interface GraphLayout<
+  Node extends GraphItem,
+  Edge extends GraphEdge,
+  Group extends GraphGroup = GraphGroup,
+> {
   nodes: (Node & { position: GraphPoint; size?: GraphSize | undefined })[];
   edges: (Edge & Pick<GraphEdge, 'via' | 'labelAt'>)[];
-  groups?: readonly GraphGroup[];
+  groups?: readonly Group[];
 }
 
 const round = ({ x, y }: GraphPoint): GraphPoint => ({ x: Math.round(x), y: Math.round(y) });
@@ -28,21 +33,26 @@ const ranks = { right: 'LR', left: 'RL', down: 'TB', up: 'BT' } as const;
  * Gives each node a place, so that the edges go forward and cross each other as little as possible. A long
  * name gets a larger size.
  */
-export function layoutGraph<Node extends GraphItem, Edge extends GraphEdge>(
-  nodes: readonly Node[],
-  edges: readonly Edge[],
-  {
-    direction = 'right',
-    groups = [],
-    gap = isVertical(direction) ? 48 : 36,
-    sideGap = 32,
-  }: LayoutOptions = {},
-): GraphLayout<Node, Edge> {
+export function layoutGraph<
+  const Node extends GraphItem,
+  const Edge extends GraphEdge,
+  const Group extends GraphGroup = never,
+>(
+  nodes: NodesOf<Node, Group>,
+  edges: readonly (Edge & GraphEdge<NoInfer<EndOf<Node, Group>>>)[],
+  { direction: wanted, groups = [], gap, sideGap = 32 }: LayoutOptions<Group> = {},
+): GraphLayout<Node, Edge, Group> {
+  const direction = directionOf(wanted);
   const graph = new Graph<GraphLabel, NodeLabel, EdgeLabel>({
     multigraph: true,
     compound: groups.length > 0,
   });
-  graph.setGraph({ rankdir: ranks[direction], ranksep: gap, nodesep: sideGap, edgesep: 24 });
+  graph.setGraph({
+    rankdir: ranks[direction],
+    ranksep: gap ?? (isVertical(direction) ? 48 : 36),
+    nodesep: sideGap,
+    edgesep: 24,
+  });
   const sizes = nodes.map(sizeOf);
   for (const [at, { id }] of nodes.entries()) graph.setNode(id, { width: 0, height: 0, ...sizes[at] });
   const { links } = linksOf(nodes, edges, groups);

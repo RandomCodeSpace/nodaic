@@ -2,3 +2,12 @@
 .tall {
   block-size: 600px;
 }
+
+/* Content of an application that wants the complete page. */
+.wild {
+  position: fixed;
+  inset: -500px;
+  z-index: 9999;
+  margin: 40px;
+  background: rgb(255 0 0);
+}

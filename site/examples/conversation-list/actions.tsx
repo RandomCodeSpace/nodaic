@@ -6,9 +6,12 @@ export default function Manage(): ReactElement {
     { id: 'backup', title: 'Plan for the backup' },
     { id: 'invoice', title: 'Template of the invoice' },
   ]);
+  const [current, setCurrent] = useState<string | undefined>();
   return (
     <ConversationList
       label="Saved conversations"
+      current={current}
+      onSelect={setCurrent}
       items={items}
       actions={[
         { value: 'rename', label: 'Rename' },
