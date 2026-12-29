@@ -7,6 +7,8 @@ export { lessMotion } from './components/less-motion.ts';
 export { FileName } from './components/file-name.tsx';
 export { useFieldControl } from './components/field.tsx';
 export { icon } from './components/icon.tsx';
+export { useInProse } from './components/in-prose.ts';
+export { useTableBox } from './components/table-box.ts';
 export { toneOrNone } from './components/tone.ts';
 export { useJoinedRef } from './components/use-joined-ref.ts';
 export { useStarted } from './components/use-started.ts';

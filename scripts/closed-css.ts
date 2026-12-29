@@ -56,7 +56,7 @@ const elements = {
 /**
  * `:--text` in the CSS is an element that is the text of a `Prose` itself. It is not in a component in this text, not in
  * a drawing, and not in a block of code that a library colored. A second `Prose` in such a component has `data-inner`,
- * and its elements are a text again.
+ * and its elements are a text again. The cells of an `AnswerTable` are a text too, as in the table that it replaces.
  *
  * A browser stops at the first part of a `:where()` that fits. The first parts find nearly each text with a look at one,
  * two or three parents. Without them, the styles of 1,000 texts take 61 ms and not 50 ms (measured in Chromium).
@@ -65,7 +65,7 @@ const plain = ':not([class], svg)';
 const text =
   ':where(:not([class^="nd-"], pre[class])):where(' +
   `.nd-prose > *, .nd-prose > ${plain} > *, .nd-prose > ${plain} > ${plain} > *, ` +
-  ':not(svg *, pre[class] *, .nd-prose [class^="nd-"]:not(.nd-prose, .nd-prose-table) :not(.nd-prose[data-inner] *)))';
+  ':not(svg *, pre[class] *, .nd-prose [class^="nd-"]:not(.nd-prose, .nd-prose-table, .nd-answer) :not(.nd-prose[data-inner] *)))';
 
 /** The classes of Nodaic that the CSS has a rule for. `nd-part` is for an element without a rule. */
 export function classesOf(root: Root): string[] {

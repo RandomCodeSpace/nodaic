@@ -1,0 +1,90 @@
+/* The parts in the cells of both tables */
+@layer nodaic.parts {
+  .nd-cell-state {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.375em;
+    color: inherit;
+    white-space: nowrap;
+
+    & > .nd-icon {
+      inline-size: 1em;
+      block-size: 1em;
+      margin-block-start: calc(var(--nd-nudge) * -1);
+      color: var(--nd-tone);
+      stroke-width: 2;
+      transform: translateY(0.125em);
+    }
+  }
+
+  .nd-cell-path {
+    font-family: var(--nd-font-mono);
+    font-size: 0.875em;
+    /* A path is never right to left. */
+    direction: ltr;
+    unicode-bidi: isolate;
+  }
+
+  .nd-cell-piece {
+    white-space: nowrap;
+  }
+
+  /* It lies in the padding of the cell, below the number. */
+  .nd-cell-bar {
+    position: absolute;
+    inset-inline: var(--nd-cell-start, 0.625em) var(--nd-cell-end, 0.625em);
+    inset-block-end: 0.125em;
+    inline-size: calc(100% - var(--nd-cell-start, 0.625em) - var(--nd-cell-end, 0.625em));
+    block-size: 0.1875em;
+    fill: none;
+
+    &:is([dir='rtl'] *) {
+      scale: -1 1;
+    }
+  }
+
+  .nd-cell-bar-value {
+    fill: color-mix(in srgb, var(--nd-series-1) 60%, transparent);
+  }
+
+  .nd-cell-bar-below {
+    fill: color-mix(in srgb, var(--nd-series-2) 70%, transparent);
+  }
+
+  .nd-cell-current {
+    max-inline-size: 100%;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: var(--nd-radius-xs);
+    background: none;
+    color: inherit;
+    font: inherit;
+    letter-spacing: inherit;
+    text-align: inherit;
+    white-space: inherit;
+    overflow-wrap: inherit;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+
+    @media (hover: hover) {
+      &:hover {
+        text-decoration: underline;
+        text-underline-offset: 0.2em;
+      }
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--nd-focus);
+      outline-offset: 1px;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .nd-cell-bar-value,
+    .nd-cell-bar-below {
+      fill: CanvasText;
+      forced-color-adjust: none;
+    }
+  }
+}

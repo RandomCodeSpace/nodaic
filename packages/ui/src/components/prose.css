@@ -272,17 +272,84 @@
     }
   }
 
-  /* `ProseTable` is the box that scrolls, so the table stays a table. */
+  /* The same for a browser without such a movement. There, a script says which side has more. */
+  @supports not (animation-timeline: scroll()) {
+    .nd-prose-table:is([data-more-left], [data-more-right]) {
+      mask-image: linear-gradient(
+        to right,
+        transparent,
+        #000 var(--nd-fade-start),
+        #000 calc(100% - var(--nd-fade-end)),
+        transparent
+      );
+    }
+
+    .nd-prose-table[data-more-left] {
+      --nd-fade-start: 1.5rem;
+    }
+
+    .nd-prose-table[data-more-right] {
+      --nd-fade-end: 1.5rem;
+    }
+  }
+
+  /* `ProseTable` is the box that scrolls, so the table stays a table. The soft edges say that there is more. */
   .nd-prose-table {
     max-inline-size: 100%;
     margin-block: var(--nd-prose-space, 0.875em);
     overflow: auto hidden;
     overscroll-behavior-inline: contain;
-    scrollbar-width: thin;
+    scrollbar-width: none;
+
+    &::-webkit-scrollbar {
+      display: none;
+    }
 
     &:focus-visible {
       outline: 2px solid var(--nd-focus);
       outline-offset: 1px;
+    }
+  }
+
+  /* A script marks the cells, see `table-box.ts`. */
+  .nd-prose-table [data-nd-line] {
+    white-space: nowrap;
+  }
+
+  @media (width < 40rem) {
+    .nd-prose-table [data-nd-long] {
+      min-inline-size: 16ch;
+    }
+  }
+
+  /* Many rows: a box with a head that stays. With a finger, the page scrolls, and not a box in it. */
+  @media not (pointer: coarse) {
+    .nd-prose-table:is([data-many], [data-boxed]:has(> table > tbody > tr:nth-child(13))) {
+      max-block-size: 32rem;
+      overflow: auto;
+      scroll-padding-block: 2.25rem;
+
+      & > table > thead {
+        position: sticky;
+        z-index: 1;
+        inset-block-start: 0;
+      }
+
+      &[data-scrolled] > table > thead {
+        background: linear-gradient(var(--nd-line-strong), var(--nd-line-strong)) bottom / 100% var(--nd-rule)
+          no-repeat var(--nd-raised);
+      }
+    }
+
+    /* The place of the line with the pages */
+    .nd-prose-table[data-boxed]:has(> table > tbody > tr:nth-child(100)) {
+      margin-block-end: calc(var(--nd-prose-space, 0.875em) + 2.25rem);
+    }
+  }
+
+  @media print {
+    .nd-prose-table:is([data-many], [data-boxed]) {
+      max-block-size: none;
     }
   }
 
