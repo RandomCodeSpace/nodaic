@@ -380,7 +380,8 @@ export function Choices({
   // A list that changes below the pointer also sends events. Only a new place is a movement.
   const pointer = useRef<{ x: number; y: number } | null>(null);
   const over = (event: PointerEvent): void => {
-    const { screenX: x, screenY: y } = event;
+    // Some browsers give no place on the screen.
+    const { clientX: x, clientY: y } = event;
     const last = pointer.current;
     pointer.current = { x, y };
     if (last && (last.x !== x || last.y !== y)) move(rowOf(event.target), false);

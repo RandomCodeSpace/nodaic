@@ -3,6 +3,7 @@ import { afterEach, describe, expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import {
+  Button,
   ChoiceList,
   ChoicePopup,
   Dialog,
@@ -75,7 +76,7 @@ function Completion({ options = choices(names), ...rest }: Partial<ChoicePopupPr
   const [open, setOpen] = useState(false);
   return (
     <div className="test-room">
-      <button type="button">Other</button>
+      <Button>Other</Button>
       <TextArea
         ref={area}
         aria-label="Message"
@@ -540,9 +541,7 @@ describe('ChoiceList with the focus', () => {
       return (
         // oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- only for the test
         <div onKeyDown={outside}>
-          <button type="button" onClick={() => setOpen(true)}>
-            New
-          </button>
+          <Button onClick={() => setOpen(true)}>New</Button>
           {folders(open ? { newName } : {})}
         </div>
       );
