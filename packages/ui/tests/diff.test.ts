@@ -4,7 +4,36 @@ import { parseDiff, type DiffHunk, type DiffLine } from '../src/index.ts';
 
 const head = 'diff --git a/a.ts b/a.ts\n--- a/a.ts\n+++ b/a.ts\n';
 
+const many = (part: string): string => part.repeat(200_000);
+
 describe('parseDiff', () => {
+  // The slowest of these had the time of the square of the length: some minutes.
+  test('reads a large text that somebody made to be slow, and never throws', { timeout: 5000 }, () => {
+    const end = '\u2028';
+    const start = 'diff --git a/a b/a\n';
+    const texts = [
+      `${start}--- a/${many('\t')}${end}\n+++ b/${many('\t')}${end}\n`,
+      `${start}@@ -1 +1 @@ ${many(' ')}${end}\n-a\n+b\n`,
+      `${start}@@ -${many('1')} +1 @@\n`,
+      `${start}Binary files ${many(' differ')}${end}\n`,
+      `${start}rename from "${many('\\303')}"\nrename to "${many('a')}"\n`,
+      `diff --git "a/${many('\\')}" "b/${many('"')}"\n`,
+      `diff --git ${many('" ')}\n`,
+      many('@@ '),
+      many('--- \n+++ \n'),
+    ];
+    for (const text of texts) expect(() => parseDiff(text), text.slice(0, 60)).not.toThrow();
+  });
+
+  test('a separator of lines in a title or a path does not hide the part', () => {
+    const { files, fault } = parseDiff(
+      'diff --git a/a b/a\n--- a/a\u2028b\n+++ b/a\u2028b\n@@ -1 +1 @@ one\u2028two\n-a\u2028b\n+b\n',
+    );
+    expect(fault).toBeUndefined();
+    expect(files[0]?.path).toBe('a\u2028b');
+    expect(files[0]?.hunks?.[0]?.title).toBe('one\u2028two');
+  });
+
   test('reads the numbers, the kinds and the title', () => {
     const text = `${head}@@ -3,3 +3,4 @@ function a()\n one\n-two\n+2\n+2b\n three\n`;
     expect(parseDiff(text)).toEqual({

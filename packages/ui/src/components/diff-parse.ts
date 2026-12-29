@@ -52,7 +52,9 @@ export interface ParsedDiff {
   fault?: DiffFault;
 }
 
-const hunkHead = /^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@ ?(.*)$/;
+// A patch comes from outside. So each expression needs a time that grows only with the length of the line, and `.` is
+// not right for a line, because it stops at U+2028.
+const hunkHead = /^@@ -(\d+)(?:,(\d+))? \+(\d+)(?:,(\d+))? @@ ?([^]*)$/;
 
 interface OpenFile extends DiffFacts {
   binary: boolean;
@@ -157,12 +159,13 @@ function readHead(file: OpenFile, line: string): void {
   } else if (line.startsWith('rename to ')) file.path = unquote(line.slice(10));
   else if (line.startsWith('copy from ')) file.status = 'added';
   else if (line.startsWith('copy to ')) file.path = unquote(line.slice(8));
-  else if (line === 'GIT binary patch' || /^Binary files .* differ$/.test(line)) file.binary = true;
+  else if (line === 'GIT binary patch' || (line.startsWith('Binary files ') && line.endsWith(' differ')))
+    file.binary = true;
 }
 
 /** The path in a `---` or a `+++` line, or `null` if there is no file on this side. */
 function pathOf(line: string): string | null {
-  const path = unquote(line.slice(4).replace(/\t.*$/, ''));
+  const path = unquote(line.slice(4).split('\t', 1)[0] ?? '');
   return path === '/dev/null' ? null : path.replace(/^[ab]\//, '');
 }
 
@@ -174,12 +177,12 @@ function gitPath(both: string): string {
 
 /** Git writes a path with special letters in quotes, with the bytes of each letter as `\303`. */
 function unquote(path: string): string {
-  if (!/^".*"$/.test(path)) return path;
+  if (path.length < 2 || !path.startsWith('"') || !path.endsWith('"')) return path;
   const known: Record<string, number> = { a: 7, b: 8, t: 9, n: 10, v: 11, f: 12, r: 13 };
   const bytes: number[] = [];
   for (const [part, octal, letter] of path.slice(1, -1).matchAll(/\\([0-7]{3})|\\(.)|[^\\]+/gs))
     if (octal) bytes.push(Number.parseInt(octal, 8));
     else if (letter) bytes.push(known[letter] ?? letter.charCodeAt(0));
-    else bytes.push(...new TextEncoder().encode(part));
+    else for (const byte of new TextEncoder().encode(part)) bytes.push(byte);
   return new TextDecoder().decode(new Uint8Array(bytes));
 }
