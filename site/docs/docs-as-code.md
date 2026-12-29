@@ -53,6 +53,18 @@ For a property table, link to the source file and add the name of the props type
 
 See the [Button page](components/actions/button.md) for both results.
 
+## Add the styles of another package
+
+An example can use a package that has its own style file. Give the name of the package and the file in
+`site/docs.config.ts`.
+
+```ts
+styles: { '@nodaic/chat': '@nodaic/chat/styles.css' },
+```
+
+The build writes one CSS file for each entry. A page loads it only if one of its examples imports the
+package.
+
 ## Check and build
 
 Run `pnpm --dir site check` to check the pages and links. Use `pnpm types` to

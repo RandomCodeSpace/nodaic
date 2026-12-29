@@ -21,6 +21,13 @@ const alerts = new Map<string, Tone>([
   ['CAUTION', 'danger'],
 ]);
 
+/** A type import does not count: the page shows nothing of the package. */
+function imports(source: string, name: string) {
+  return source
+    .split(';')
+    .some((part) => !/^\s*import type /.test(part) && part.includes("from '" + name + "'"));
+}
+
 /** A comment in the source writes a name of the program between backticks. */
 function words(comment: string): ReactNode {
   return comment.split('`').map((part, i) =>
@@ -29,7 +36,13 @@ function words(comment: string): ReactNode {
   );
 }
 
-async function content(page: Page, target: ReturnType<typeof links>['target'], load: LoadExample) {
+async function content(
+  page: Page,
+  target: ReturnType<typeof links>['target'],
+  load: LoadExample,
+  packages: readonly string[],
+) {
+  const styles = new Set<string>();
   const islands: string[] = [];
   const blocks = new Map<Nodes, ReactNode>();
   const addresses = new Map<Nodes, string>();
@@ -78,6 +91,7 @@ async function content(page: Page, target: ReturnType<typeof links>['target'], l
           const Example = await load(link.example);
           const index = String(islands.length);
           const source = readFileSync(link.example, 'utf8');
+          for (const name of packages) if (imports(source, name)) styles.add(name);
           islands.push(renderToString(<Example />, { identifierPrefix: 'example' + index }));
           blocks.set(
             node,
@@ -217,7 +231,7 @@ async function content(page: Page, target: ReturnType<typeof links>['target'], l
         return null;
     }
   }
-  return { body: render(page.tree), islands };
+  return { body: render(page.tree), islands, styles: [...styles] };
 }
 
 export async function compile(root: string, config: DocsConfig, load: LoadExample) {
@@ -233,7 +247,8 @@ export async function compile(root: string, config: DocsConfig, load: LoadExampl
   pages.sort((a, b) => a.order - b.order || a.file.localeCompare(b.file));
   const { target, images } = links(root, config, pages);
   const results = [];
-  for (const page of pages) results.push({ ...page, ...(await content(page, target, load)) });
+  const packages = Object.keys(config.styles ?? {});
+  for (const page of pages) results.push({ ...page, ...(await content(page, target, load, packages)) });
   if (!pages.some((page) => page.url === '/')) issues.push('index.md:1: Add a home page in docs/index.md.');
   if (issues.length) throw new Error(issues.join('\n'));
   return { pages: results, images };

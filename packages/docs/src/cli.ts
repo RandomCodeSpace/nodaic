@@ -1,12 +1,13 @@
 #!/usr/bin/env node
 import { readFileSync } from 'node:fs';
 import type { ServerResponse } from 'node:http';
+import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import type { ComponentType } from 'react';
 import { build, createServer, preview, type InlineConfig } from 'vite';
 import type { generate as Generate } from './build.ts';
-import { basePath, type DocsConfig } from './config.ts';
+import { basePath, styleUrl, type DocsConfig } from './config.ts';
 import { headerPolicy as policy } from './policy.ts';
 
 process.env['NODE_ENV'] = 'production';
@@ -22,6 +23,26 @@ const { default: config } = (await import(pathToFileURL(resolve(root, 'docs.conf
 const base = basePath(config) + '/';
 const common: InlineConfig = { root, configFile: false, appType: 'mpa', base };
 const clients = new Set<ServerResponse>();
+const target = ['chrome111', 'safari16.4', 'firefox128'];
+const fromSite = createRequire(resolve(root, 'package.json'));
+
+/** One file for each package, so that a page without the package does not load its styles. */
+async function buildStyles() {
+  for (const [name, file] of Object.entries(config.styles ?? {}))
+    await build({
+      ...common,
+      publicDir: false,
+      build: {
+        target,
+        emptyOutDir: false,
+        assetsInlineLimit: 0,
+        rolldownOptions: {
+          input: fromSite.resolve(file),
+          output: { assetFileNames: styleUrl(name).slice(1) },
+        },
+      },
+    });
+}
 
 async function serve() {
   const server = await preview({
@@ -91,12 +112,14 @@ async function run() {
         },
         dev,
       );
+      // A wrong file in the configuration must fail the check too.
+      for (const file of Object.values(config.styles ?? {})) fromSite.resolve(file);
       if (cmd === 'check') return;
-      if (assets)
+      if (assets) {
         await build({
           ...common,
           build: {
-            target: ['chrome111', 'safari16.4', 'firefox128'],
+            target,
             assetsInlineLimit: 0,
             cssCodeSplit: false,
             modulePreload: false,
@@ -106,6 +129,8 @@ async function run() {
             },
           },
         });
+        await buildStyles();
+      }
       write();
     }
     await compile(true);
