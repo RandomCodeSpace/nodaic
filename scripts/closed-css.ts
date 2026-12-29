@@ -97,7 +97,8 @@ function addGuard(root: Root, classes: readonly string[]): void {
 
 /** The guard cannot name `::before` and `::after`, so each one with a content gets the same size as an element here. */
 function addSizing(layer: AtRule): void {
-  layer.walkRules(/::(?:before|after)/, (rule) => {
+  // Some tools write one colon.
+  layer.walkRules(/::?(?:before|after)\b/, (rule) => {
     const content = rule.nodes.find((node) => node.type === 'decl' && node.prop === 'content');
     if (content?.type === 'decl' && content.value !== 'none')
       content.cloneBefore({ prop: 'box-sizing', value: 'border-box' });
