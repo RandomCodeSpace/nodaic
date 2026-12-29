@@ -7,6 +7,7 @@ import { Choices, useElementOf, type ChoiceField, type ChoicesBase } from './cho
 import { cx } from './cx.ts';
 import { oneOf } from './one-of.ts';
 import { moveBeside, roomBeside } from './place-beside.ts';
+import { useBack } from './popup.ts';
 import { usePortalContainer } from './theme.tsx';
 import { withRef } from './with-ref.ts';
 
@@ -46,6 +47,7 @@ export const ChoicePopup = withRef(function ChoicePopup<
   const element = useElementOf(field);
   const beside = useElementOf<Pick<Element, 'getBoundingClientRect'>>(anchor ?? field);
   const container = usePortalContainer();
+  useBack(open, rest.onClose);
   if (!open || !element || !beside) return null;
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- inside, a value is only a text
   const all = rest as unknown as Omit<Parameters<typeof Choices>[0], 'kind' | 'root'>;

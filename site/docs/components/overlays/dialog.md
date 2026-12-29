@@ -7,19 +7,30 @@ order: 752
 [Rename a project](../../../examples/dialog/basic.tsx)
 
 Use it for a task that must end before the user goes on. For a yes or no question, use a
-[Confirm dialog](confirm-dialog.md). For a long task beside the page, use a [Drawer](drawer.md).
+[Confirm dialog](confirm-dialog.md). For a long task beside the page, use a [Drawer](drawer.md). For the details of a row
+in a list, use a [Reader](reader.md).
+
+On a phone, a dialog is at the bottom of the window, above the keyboard. Its buttons share the width.
 
 ## Show a long text
 
-The body scrolls. The title and the actions stay in place. Set `size` to change the width.
+The body scrolls. The title and the actions stay in place, and a fade shows that there is more. Set `size` to change the
+width.
 
 [A list of changes](../../../examples/dialog/long.tsx)
+
+## Show a picture
+
+With the size `full`, the dialog takes almost the complete window. Without a `title`, give it an `aria-label`. Then the
+picture has all the room.
+
+[A drawing in a large dialog](../../../examples/dialog/picture.tsx)
 
 ## Close it
 
 `DialogClose` is a [Button](../actions/button.md) that closes the dialog. `Escape`, the button at the top
-and a press outside close it too. The focus goes back to the button that opened it. A dialog without `open` needs a `trigger`, or `defaultOpen` to open one
-time.
+and a press outside close it too. The focus goes back to the button that opened it. A dialog without `open` needs a `trigger`, or
+`defaultOpen` to open one time.
 
 To refuse the closing, to wait for its end, or to move the focus, see [Open and close](open-and-close.md).
 

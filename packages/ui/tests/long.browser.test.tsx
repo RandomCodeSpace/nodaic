@@ -32,7 +32,7 @@ const texts = new Set([
   'message',
   'name',
   'preview',
-  'shortcut',
+  'reason',
   'start',
   'summary',
   'text',
