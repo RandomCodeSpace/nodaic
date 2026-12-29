@@ -6,11 +6,13 @@ import { render } from 'vitest-browser-react';
 import {
   Banner,
   Button,
+  Card,
   Checkbox,
   CheckboxGroup,
   ChoiceList,
   CloseIcon,
   Count,
+  Dot,
   Fold,
   IconButton,
   RadioGroup,
@@ -20,9 +22,13 @@ import {
   ShowMore,
   Steps,
   Switch,
+  Tabs,
   TextInput,
   Tile,
+  TooltipProvider,
+  Workspace,
   flash,
+  usePanelStand,
 } from '../src/index.ts';
 import { expectNoFaults } from './setup.ts';
 
@@ -66,7 +72,8 @@ describe('a second line of a choice', () => {
     );
     const day = page.getByRole('radio', { name: 'Each day' });
     await expect.element(day).toHaveAccessibleDescription('At 2 in the night');
-    await userEvent.tab();
+    // Safari on a Mac does not go to a radio button with the Tab key.
+    await day.click();
     await userEvent.keyboard('{ArrowDown}{Enter}');
     expect(confirm).toHaveBeenCalledExactlyOnceWith('week');
     await expectNoFaults();
@@ -258,5 +265,60 @@ test('a lasting banner has no close button, and steps in a narrow place are one 
   );
   await expect.element(page.getByText('2 of 2: Folder')).toBeVisible();
   await expect.element(page.getByRole('listitem').filter({ hasText: 'Folder' })).toBeInTheDocument();
+  await page.viewport(1024, 768);
+});
+
+test('a tab with a long label cuts it, and only then has a tooltip', async () => {
+  const long = 'Which of the two databases must the new service use in production?';
+  await render(
+    <TooltipProvider delay={0}>
+      <Tabs
+        label="Questions"
+        end="1 of 2 answered"
+        options={[
+          { value: 'a', label: 'Name', mark: <Dot tone="success" />, content: 'A' },
+          { value: 'b', label: long, content: 'B' },
+        ]}
+      />
+    </TooltipProvider>,
+  );
+  await expect.element(page.getByText('1 of 2 answered')).toBeVisible();
+  await page.getByRole('tab', { name: 'Name' }).hover();
+  await new Promise((done) => setTimeout(done, 50));
+  await expect.element(page.getByRole('tooltip')).not.toBeInTheDocument();
+  await page.getByRole('tab', { name: long }).hover();
+  await expect.element(page.getByRole('tooltip')).toHaveTextContent(long);
+  await page.getByRole('tab', { name: 'Name' }).hover();
+  await expect.element(page.getByRole('tooltip')).not.toBeInTheDocument();
+  expect(page.getByRole('tab', { name: long }).element().getBoundingClientRect().width).toBeLessThanOrEqual(
+    256,
+  );
+});
+
+test('a card for a question has its title as its name, and a mark before it', async () => {
+  await render(
+    <Card group title="Allow the command?" mark={<Dot tone="attention" />}>
+      Text
+    </Card>,
+  );
+  await expect.element(page.getByRole('group', { name: 'Allow the command?' })).toBeVisible();
+});
+
+function Stand(): ReactElement {
+  return <output>{usePanelStand()}</output>;
+}
+
+test('the content of a workspace knows if the panel is a sheet', async () => {
+  await page.viewport(1400, 700);
+  await render(
+    <Workspace
+      panel={{ id: 'p', label: 'Details', content: <Stand />, open: true, onOpenChange: () => undefined }}
+    >
+      Text
+    </Workspace>,
+  );
+  await expect.element(page.getByRole('status')).toHaveTextContent('beside');
+  await page.viewport(900, 700);
+  await expect.element(page.getByRole('status')).toHaveTextContent('sheet');
   await page.viewport(1024, 768);
 });

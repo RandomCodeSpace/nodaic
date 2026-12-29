@@ -8,9 +8,15 @@ import { withRef } from './with-ref.ts';
 import { useWords } from './words.tsx';
 
 interface CopyButtonBase extends Omit<IconButtonBase<string>, 'label' | 'children'> {
-  /** What goes to the clipboard. */
-  text: string;
+  /** What goes to the clipboard. A function makes a long text only at the press. */
+  text: string | (() => string);
   label?: string;
+}
+
+interface Last {
+  result: 'copied' | 'failed' | null;
+  /** The number of the copy */
+  count: number;
 }
 
 export type CopyButtonProps = CopyButtonBase & IconToned;
@@ -21,15 +27,17 @@ export const CopyButton = withRef(function CopyButton(
   ref: ForwardedRef<HTMLButtonElement>,
 ): ReactElement {
   const words = useWords();
-  const [result, setResult] = useState<'copied' | 'failed' | null>(null);
+  const [{ result, count }, setLast] = useState<Last>({ result: null, count: 0 });
   useEffect(() => {
     if (!result) return undefined;
-    const timer = setTimeout(() => setResult(null), 2000);
+    const timer = setTimeout(() => setLast({ result: null, count }), 2000);
     return () => clearTimeout(timer);
-  }, [result]);
+  }, [result, count]);
+  const setResult = (next: Last['result']): void =>
+    setLast((last) => ({ result: next, count: last.count + 1 }));
   const copy = async (): Promise<void> => {
     try {
-      await navigator.clipboard.writeText(text);
+      await navigator.clipboard.writeText(typeof text === 'string' ? text : text());
       setResult('copied');
     } catch {
       // The browser refuses it, or the page has no secure address.
@@ -53,7 +61,14 @@ export const CopyButton = withRef(function CopyButton(
       >
         {result === 'copied' ? <CheckIcon /> : result === 'failed' ? <CloseIcon /> : <CopyIcon />}
       </IconButton>
-      <output className="nd-hidden">{said}</output>
+      <output className="nd-hidden">
+        {said ? (
+          // A new element, so that a screen reader says a second copy too.
+          <span key={count} className="nd-part">
+            {said}
+          </span>
+        ) : null}
+      </output>
     </>
   );
 });

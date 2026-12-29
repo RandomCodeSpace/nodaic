@@ -7,13 +7,17 @@ import type { ReactElement, ReactNode } from 'react';
 import type { Name, Valued } from './closed-types.ts';
 import { cx } from './cx.ts';
 import { useDirectionOf } from './direction.ts';
+import { Tooltip } from './tooltip.tsx';
 import { useJoinedRef } from './use-joined-ref.ts';
 import { withRef } from './with-ref.ts';
 import type { NativeProps } from './native-props.ts';
 
 export interface TabOption<Value extends string = string> {
   value: Value;
+  /** A long one is cut, and a tooltip has the complete text. */
   label: ReactNode;
+  /** A mark before the label, for example a `Dot` or an icon. */
+  mark?: ReactNode;
   content: ReactNode;
   disabled?: boolean;
 }
@@ -25,6 +29,8 @@ interface TabsBase<Value extends string = string, Label extends string = string>
   /** The name of the row of tabs. */
   label: Name<Label>;
   options: readonly TabOption<Value>[];
+  /** A fact at the end of the row of tabs, for example "1 of 3 answered". */
+  end?: ReactNode;
 }
 
 export type TabsProps<Value extends string = string, Label extends string = string> = TabsBase<Value, Label> &
@@ -32,11 +38,23 @@ export type TabsProps<Value extends string = string, Label extends string = stri
 
 /** Parts of one view, one at a time. The arrow keys move between them. */
 export const Tabs = withRef(function Tabs<Value extends string, Label extends string>(
-  { label, options, value, defaultValue, onValueChange, className, ...rest }: TabsProps<Value, Label>,
+  { label, options, end, value, defaultValue, onValueChange, className, ...rest }: TabsProps<Value, Label>,
   ref: ForwardedRef<HTMLDivElement>,
 ): ReactElement {
   const [direction, read] = useDirectionOf();
   const joinedRef = useJoinedRef(read, ref);
+  const list = (
+    <BaseTabs.List activateOnFocus aria-label={label} className="nd-tab-list">
+      {options.map((tab) => (
+        <Tooltip key={tab.value} text={tab.label} onlyIfCut>
+          <BaseTabs.Tab value={tab.value} disabled={tab.disabled} className="nd-tab">
+            {tab.mark}
+            <span className="nd-tab-label">{tab.label}</span>
+          </BaseTabs.Tab>
+        </Tooltip>
+      ))}
+    </BaseTabs.List>
+  );
   return (
     <DirectionProvider direction={direction ?? 'ltr'}>
       <BaseTabs.Root
@@ -47,13 +65,14 @@ export const Tabs = withRef(function Tabs<Value extends string, Label extends st
         onValueChange={(next) => onValueChange?.(next as Value)}
         className={cx('nd-tabs', className)}
       >
-        <BaseTabs.List activateOnFocus aria-label={label} className="nd-tab-list">
-          {options.map((tab) => (
-            <BaseTabs.Tab key={tab.value} value={tab.value} disabled={tab.disabled} className="nd-tab">
-              {tab.label}
-            </BaseTabs.Tab>
-          ))}
-        </BaseTabs.List>
+        {end === undefined ? (
+          list
+        ) : (
+          <div className="nd-tab-row">
+            {list}
+            <span className="nd-tab-end">{end}</span>
+          </div>
+        )}
         {options.map((tab) => (
           <BaseTabs.Panel key={tab.value} value={tab.value} className="nd-tab-panel nd-flow">
             {tab.content}

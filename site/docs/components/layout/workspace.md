@@ -76,6 +76,9 @@ the same when the window changes, so nothing starts again.
 Escape, a press outside and the Back button of the browser close a panel above the page. If your application uses the
 Back button itself, set `closeOnBack: false`.
 
+In the panel or in the content, `usePanelStand()` says `beside` or `sheet`. Use it to hide a button that makes the panel
+wider, because a sheet has no other width.
+
 ## Use the keyboard
 
 Each line is a stop for the Tab key.

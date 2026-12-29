@@ -65,14 +65,14 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ ChoiceList }",
     "ignore": ["react", "react-dom"],
-    "limit": "5.1 kB"
+    "limit": "5.2 kB"
   },
   {
     "name": "ChoicePopup",
     "path": "packages/ui/dist/index.js",
     "import": "{ ChoicePopup }",
     "ignore": ["react", "react-dom"],
-    "limit": "6.2 kB"
+    "limit": "6.3 kB"
   },
   {
     "name": "FileUpload",
@@ -100,7 +100,7 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ Tooltip, TooltipProvider }",
     "ignore": ["react", "react-dom"],
-    "limit": "2.9 kB"
+    "limit": "3 kB"
   },
   {
     "name": "Workspace",
