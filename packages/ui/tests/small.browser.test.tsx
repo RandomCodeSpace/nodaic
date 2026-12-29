@@ -15,6 +15,7 @@ import {
   CloseIcon,
   Count,
   DescriptionList,
+  Dialog,
   Disclosure,
   Dot,
   FileLink,
@@ -26,6 +27,9 @@ import {
   Link,
   List,
   ListItem,
+  Menu,
+  MenuFoot,
+  MenuItem,
   NavItem,
   NavList,
   Note,
@@ -39,6 +43,7 @@ import {
   ShowMore,
   Stack,
   Steps,
+  StopTrack,
   Switch,
   Table,
   Tabs,
@@ -791,4 +796,96 @@ test('a small table has low rows', async () => {
     />,
   );
   expect(document.querySelector('tbody tr')?.getBoundingClientRect().height).toBeLessThanOrEqual(27);
+});
+
+test('an item of a menu can be a link, and its icon has the size of our icons', async () => {
+  const pressed = vi.fn<() => void>();
+  await render(
+    <Menu defaultOpen trigger={<Button>File</Button>}>
+      <MenuItem
+        href="#saved"
+        target="_blank"
+        icon={
+          <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
+            <path d="M4 4h16v16H4z" />
+          </svg>
+        }
+        hint="when it is done"
+        onClick={(event) => {
+          event.preventDefault();
+          pressed();
+        }}
+      >
+        Save
+      </MenuItem>
+      <MenuItem href="javascript:alert(1)">Run</MenuItem>
+      <MenuItem href="/a" disabled reason="You are offline.">
+        Open
+      </MenuItem>
+    </Menu>,
+  );
+  const item = page.getByRole('menuitem', { name: /^Save/ }).element();
+  expect([item.tagName, item.getAttribute('href'), item.getAttribute('rel')]).toEqual([
+    'A',
+    '#saved',
+    'noopener noreferrer',
+  ]);
+  expect(item.querySelector('svg')?.getBoundingClientRect().width).toBe(16);
+  // A short hint is never cut.
+  const hint = item.querySelector('.nd-menu-hint');
+  expect(hint?.scrollWidth).toBeLessThanOrEqual(hint?.clientWidth ?? 0);
+  for (const name of [/^Run/, /^Open/])
+    expect(page.getByRole('menuitem', { name }).element().hasAttribute('href')).toBe(false);
+  await userEvent.keyboard('{Home}{Enter}');
+  expect(pressed).toHaveBeenCalledOnce();
+  await expect.element(page.getByRole('menu')).not.toBeInTheDocument();
+});
+
+test('the foot of a long menu stays in view, and the focus never comes below it', async () => {
+  await page.viewport(700, 420);
+  await render(
+    <Menu defaultOpen trigger={<Button>Printer</Button>}>
+      {Array.from({ length: 30 }, (_, at) => (
+        <MenuItem key={String(at)}>Printer {at + 1}</MenuItem>
+      ))}
+      <MenuFoot>
+        <StopTrack
+          label="Quality"
+          ends={['Faster', 'Better']}
+          options={[
+            { value: 'a', label: 'Draft' },
+            { value: 'b', label: 'Photo' },
+          ]}
+        />
+      </MenuFoot>
+    </Menu>,
+  );
+  const foot = document.querySelector('.nd-menu-foot');
+  const list = document.querySelector('.nd-menu');
+  if (!foot || !list) throw new Error('No menu');
+  const inView = (): boolean =>
+    Math.abs(foot.getBoundingClientRect().bottom - list.getBoundingClientRect().bottom) <= 2;
+  expect(inView()).toBe(true);
+  for (let step = 0; step < 14; step += 1) await userEvent.keyboard('{ArrowDown}');
+  const now = document.activeElement?.getBoundingClientRect();
+  expect(now?.bottom).toBeLessThanOrEqual(foot.getBoundingClientRect().top + 1);
+  expect(inView()).toBe(true);
+  await expect.element(page.getByText('Faster')).toBeVisible();
+  await page.viewport(1024, 768);
+});
+
+test('one token moves all windows and popups to a higher layer', async () => {
+  document.documentElement.style.setProperty('--nd-layer', '200');
+  await render(
+    <Dialog defaultOpen title="Name" trigger={<Button>Open</Button>}>
+      Text
+    </Dialog>,
+  );
+  await expect.element(page.getByRole('dialog')).toBeVisible();
+  const layers = [...document.querySelectorAll('.nd-backdrop, .nd-modal')].map(
+    (part) => getComputedStyle(part).zIndex,
+  );
+  document.documentElement.style.removeProperty('--nd-layer');
+  expect(layers).toContain('200');
+  expect(layers).not.toContain('10');
 });

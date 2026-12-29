@@ -1,7 +1,7 @@
 /* One family: menu, popover, tooltip and combobox. The list of `Select` has the same values. */
 @layer nodaic.parts {
   .nd-positioner {
-    z-index: 10;
+    z-index: var(--nd-layer);
     outline: 0;
   }
 

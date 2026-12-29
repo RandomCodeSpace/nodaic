@@ -42,6 +42,14 @@ A closed menu keeps no state. So keep the values in your application, or an item
 
 [The size of a text](../../../examples/menu/content.tsx)
 
+With `labelPlace="beside"`, the name and a small control are in one line.
+
+## Keep the last part in view
+
+Put the last items of a long menu in a `MenuFoot`. They stay in view while the other items scroll.
+
+[A long list with two settings below it](../../../examples/menu/foot.tsx)
+
 ## Group the items
 
 `MenuGroup` puts a title above its items. `MenuSubmenu` opens a second list. It opens when the mouse is over it, after a
@@ -55,6 +63,9 @@ press, and with the arrow key to its side. On a phone it opens below its row. Us
 `movesFocus`. Then the focus goes only to the new place.
 
 [An action that shows a field](../../../examples/menu/focus.tsx)
+
+With `href`, an item is a link. A person can open it in a new tab or copy its address. With `download`, the browser saves
+the file.
 
 ## Choose the place and the width
 

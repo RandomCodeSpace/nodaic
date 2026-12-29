@@ -396,6 +396,12 @@
     white-space: nowrap;
   }
 
+  .nd-row-end > svg {
+    flex: none;
+    inline-size: 1rem;
+    block-size: 1rem;
+  }
+
   /*
    * The place for the actions is always there, so nothing moves when they show. A screen reader always says the fact at
    * this place.

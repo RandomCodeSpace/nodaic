@@ -62,7 +62,7 @@
   }
 
   .nd-date-layer {
-    z-index: 20;
+    z-index: calc(var(--nd-layer) + 10);
   }
 
   .nd-date-popup {

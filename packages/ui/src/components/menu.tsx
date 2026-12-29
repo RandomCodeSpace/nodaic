@@ -22,6 +22,8 @@ import { MenuPopup, useMenuState, wishOf, type MenuItems, type MenuPlace } from 
 import type { NativeProps } from './native-props.ts';
 import { oneOf } from './one-of.ts';
 import type { Closing, FinalFocus } from './popup.ts';
+import { safeHref } from './safe-href.ts';
+import { useJoinedRef } from './use-joined-ref.ts';
 import { withRef } from './with-ref.ts';
 
 interface MenuBase extends Omit<NativeProps<'div'>, 'children'>, MenuPlace {
@@ -98,6 +100,8 @@ interface ItemProps extends Omit<NativeProps<'div'>, 'role'>, ItemLook, AnyOff {
   /** What the state or the submenu draws after all others. */
   mark?: ReactNode;
   target?: ForwardedRef<HTMLDivElement> | undefined;
+  /** With it, the item is a link. */
+  link?: MenuLink | undefined;
   onPress: (event: MouseEvent<HTMLDivElement>) => void;
 }
 
@@ -116,6 +120,7 @@ function Item({
   tone,
   mark,
   target,
+  link,
   onPress,
   className,
   children,
@@ -125,14 +130,19 @@ function Item({
   const line = useRef<HTMLDivElement>(null);
   const why = disabled && reason ? reason : undefined;
   useLayoutEffect(() => (line.current ? joinReasons(line.current) : undefined));
+  const address = disabled ? undefined : safeHref(link?.href);
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the two elements have the same attributes here
+  const Element = (link ? 'a' : 'div') as 'div';
   const about = [rest['aria-describedby'], why && `${id}reason`].filter(Boolean).join(' ');
   return (
     <>
-      {/* oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- it has a role, and the listeners of the menu have the keys */}
-      <div
+      <Element
         role={role}
         tabIndex={-1}
         {...rest}
+        {...(address === undefined
+          ? undefined
+          : { ...link, href: address, rel: link?.target === '_blank' ? 'noopener noreferrer' : undefined })}
         ref={target}
         aria-describedby={about || undefined}
         aria-disabled={disabled || undefined}
@@ -152,7 +162,7 @@ function Item({
         {isNothing(hint) ? null : <span className="nd-menu-hint nd">{hint}</span>}
         {isNothing(end) ? null : <span className="nd-menu-end nd">{end}</span>}
         {mark}
-      </div>
+      </Element>
       {why === undefined ? null : (
         <div ref={line} id={`${id}reason`} className="nd-menu-reason nd">
           {why}
@@ -195,10 +205,20 @@ interface MenuItemBase<Label extends ReactNode>
   movesFocus?: boolean;
 }
 
-export type MenuItemProps<Label extends ReactNode = ReactNode> = MenuItemBase<Label> & Off;
+interface MenuLink {
+  /** The item goes to a page. A person can open it in a new tab, or copy its address. */
+  href: string;
+  target?: '_blank';
+  /** The browser saves the file, with this name. */
+  download?: string | boolean;
+}
+
+export type MenuItemProps<Label extends ReactNode = ReactNode> = MenuItemBase<Label> &
+  Off &
+  (MenuLink | { href?: never; target?: never; download?: never });
 
 export const MenuItem = withRef(function MenuItem<Label extends ReactNode>(
-  { tone = 'neutral', onClick, movesFocus = false, ...rest }: MenuItemProps<Label>,
+  { tone = 'neutral', onClick, movesFocus = false, href, target, download, ...rest }: MenuItemProps<Label>,
   ref: ForwardedRef<HTMLDivElement>,
 ): ReactElement {
   const layer = useContext(LayerContext);
@@ -207,6 +227,7 @@ export const MenuItem = withRef(function MenuItem<Label extends ReactNode>(
       {...rest}
       role="menuitem"
       target={ref}
+      link={href === undefined ? undefined : { href, target, download }}
       tone={oneOf(tone, ['neutral', 'danger', 'attention'], 'neutral')}
       onPress={(event) => leave(layer?.current ?? null, () => onClick?.(event), movesFocus)}
     />
@@ -248,8 +269,10 @@ export interface MenuContentProps<Label extends ReactNode = ReactNode> extends O
   NativeProps<'div'>,
   'role'
 > {
-  /** The name of the setting, above the control. */
+  /** The name of the setting. */
   label: Title<Label>;
+  /** `beside` puts the name and a small control in one line. */
+  labelPlace?: 'above' | 'beside';
 }
 
 /**
@@ -257,7 +280,7 @@ export interface MenuContentProps<Label extends ReactNode = ReactNode> extends O
  * from it, and it keeps its other keys.
  */
 export const MenuContent = withRef(function MenuContent<Label extends ReactNode>(
-  { label, className, children, ...rest }: MenuContentProps<Label>,
+  { label, labelPlace = 'above', className, children, ...rest }: MenuContentProps<Label>,
   ref: ForwardedRef<HTMLDivElement>,
 ): ReactElement {
   return (
@@ -267,11 +290,31 @@ export const MenuContent = withRef(function MenuContent<Label extends ReactNode>
       // A menu can have only items for a screen reader. The control in it has the focus.
       role="menuitem"
       className={cx('nd-menu-content', className)}
+      data-beside={labelPlace === 'beside' ? '' : undefined}
     >
       <div className="nd-menu-label nd">{label}</div>
       {children}
     </div>
   );
+});
+
+/**
+ * The last part of a long menu. It stays in view while the items scroll, for example for a setting below a list of 30
+ * names. Put a `MenuContent`, a `StopTrack` or an item in it.
+ */
+export const MenuFoot = withRef(function MenuFoot(
+  { className, ...rest }: NativeProps<'div'>,
+  ref: ForwardedRef<HTMLDivElement>,
+): ReactElement {
+  const own = useRef<HTMLDivElement>(null);
+  const joined = useJoinedRef(own, ref);
+  useLayoutEffect(() => {
+    const foot = own.current;
+    const list = foot?.closest<HTMLElement>('.nd-menu');
+    // An item that gets the focus must not come below the foot.
+    if (foot && list) list.style.scrollPaddingBlockEnd = `${String(foot.offsetHeight)}px`;
+  });
+  return <div {...rest} ref={joined} className={cx('nd-menu-foot', className)} />;
 });
 
 interface MenuCheckboxItemBase<Label extends ReactNode>
