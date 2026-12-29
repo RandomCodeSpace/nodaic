@@ -1,5 +1,6 @@
 'use client';
 
+import { cx, withRef } from '@nodaic/ui/internal';
 import { usePortalContainer } from '@nodaic/ui';
 import {
   useEffect,
@@ -15,8 +16,6 @@ import {
   type SyntheticEvent,
 } from 'react';
 import { createPortal } from 'react-dom';
-import { cx } from './cx.ts';
-import { withRef } from './with-ref.ts';
 
 export interface SuggestionOption<Value extends string = string> {
   value: Value;

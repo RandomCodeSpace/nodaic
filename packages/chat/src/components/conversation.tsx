@@ -1,5 +1,6 @@
 'use client';
 
+import { cx, withRef } from '@nodaic/ui/internal';
 import {
   useEffect,
   useMemo,
@@ -10,15 +11,12 @@ import {
   type ReactElement,
 } from 'react';
 import { ConversationContext, type ConversationValue } from './conversation-context.ts';
-import { cx } from './cx.ts';
 import { ArrowDownIcon } from './icons.tsx';
-import { withRef } from './with-ref.ts';
+import { useChatWords } from './words.tsx';
 
 export interface ConversationProps extends ComponentProps<'div'> {
   /** The name of the list of messages. */
   label?: string;
-  /** The name of the button that shows when the reader scrolled up. */
-  jumpLabel?: string;
 }
 
 // The reader is at the end if less than this is below the window, in pixels.
@@ -32,15 +30,10 @@ const near = 32;
  * component with `memo`, so that React also does no work for it.
  */
 export const Conversation = withRef(function Conversation(
-  {
-    label = 'Conversation',
-    jumpLabel = 'Go to the newest message',
-    className,
-    children,
-    ...rest
-  }: ConversationProps,
+  { label, className, children, ...rest }: ConversationProps,
   ref: ForwardedRef<HTMLDivElement>,
 ): ReactElement {
+  const words = useChatWords();
   const view = useRef<HTMLElement>(null);
   const list = useRef<HTMLDivElement>(null);
   const status = useRef<HTMLOutputElement>(null);
@@ -103,7 +96,7 @@ export const Conversation = withRef(function Conversation(
       <section
         ref={view}
         className="nd-conversation-view"
-        aria-label={label}
+        aria-label={label ?? words.conversation}
         // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- the keyboard must be able to scroll the list
         tabIndex={0}
         onScroll={scroll}
@@ -118,8 +111,8 @@ export const Conversation = withRef(function Conversation(
         <button
           type="button"
           className="nd-conversation-jump"
-          aria-label={jumpLabel}
-          title={jumpLabel}
+          aria-label={words.toNewest}
+          title={words.toNewest}
           onClick={jump}
         >
           <ArrowDownIcon />

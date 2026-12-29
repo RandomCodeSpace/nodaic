@@ -1,8 +1,7 @@
 'use client';
 
+import { cx, withRef } from '@nodaic/ui/internal';
 import { useId, type ComponentProps, type ForwardedRef, type ReactElement, type ReactNode } from 'react';
-import { cx } from './cx.ts';
-import { withRef } from './with-ref.ts';
 
 export interface PromptOption<Value extends string = string> {
   value: Value;

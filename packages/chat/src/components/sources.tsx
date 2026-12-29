@@ -1,7 +1,7 @@
+import { cx, withRef } from '@nodaic/ui/internal';
 import type { ComponentProps, ForwardedRef, ReactElement, ReactNode } from 'react';
-import { cx } from './cx.ts';
 import { safeHref } from './safe-href.ts';
-import { withRef } from './with-ref.ts';
+import { useChatWords } from './words.tsx';
 
 export interface Source {
   title: string;
@@ -22,12 +22,13 @@ export interface SourcesProps extends Omit<ComponentProps<'div'>, 'title'> {
 
 /** The numbered sources of an answer. */
 export const Sources = withRef(function Sources(
-  { title = 'Sources', sources, id, className, ...rest }: SourcesProps,
+  { title, sources, id, className, ...rest }: SourcesProps,
   ref: ForwardedRef<HTMLDivElement>,
 ): ReactElement {
+  const words = useChatWords();
   return (
     <div {...rest} ref={ref} id={id} className={cx('nd-sources', className)}>
-      <ol aria-label={title}>
+      <ol aria-label={title ?? words.sources}>
         {sources.map((source, index) => {
           const number = index + 1;
           const href = safeHref(source.href);
@@ -65,9 +66,10 @@ export interface SourceMarkProps extends Omit<ComponentProps<'a'>, 'children'> {
 
 /** The number of a source, in a line of text. Its address can be the source, or its place in `Sources`. */
 export const SourceMark = withRef(function SourceMark(
-  { number, label = `Source ${String(number)}`, href, className, ...rest }: SourceMarkProps,
+  { number, label, href, className, ...rest }: SourceMarkProps,
   ref: ForwardedRef<HTMLAnchorElement>,
 ): ReactElement {
+  const words = useChatWords();
   const safe = safeHref(href);
   return (
     <a
@@ -75,7 +77,7 @@ export const SourceMark = withRef(function SourceMark(
       {...rest}
       ref={ref}
       href={safe}
-      aria-label={label}
+      aria-label={label ?? words.source(number)}
       // Without an address, it is not a link. Then it is a picture with a name.
       role={safe === undefined ? 'img' : undefined}
       className={cx('nd-source-mark', className)}

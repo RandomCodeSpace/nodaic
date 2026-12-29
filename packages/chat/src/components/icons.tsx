@@ -1,26 +1,4 @@
-import type { IconProps } from '@nodaic/ui';
-import type { ReactElement } from 'react';
-
-/** An icon in the form of the icons of `@nodaic/ui`: 16 units, one line, no fill. */
-function icon(name: string, d: string): (props: IconProps) => ReactElement {
-  function Icon({ className, ...rest }: IconProps): ReactElement {
-    return (
-      <svg
-        viewBox="0 0 16 16"
-        width="16"
-        height="16"
-        aria-hidden="true"
-        focusable="false"
-        {...rest}
-        className={className ? `nd-icon ${className}` : 'nd-icon'}
-      >
-        <path d={d} />
-      </svg>
-    );
-  }
-  Icon.displayName = name;
-  return Icon;
-}
+import { icon } from '@nodaic/ui/internal';
 
 export const AgainIcon = icon('AgainIcon', 'M13 8a5 5 0 1 1-1.6-3.7M13 2.5v2.6h-2.6');
 export const ArrowDownIcon = icon('ArrowDownIcon', 'M8 3v10M4 9l4 4 4-4');

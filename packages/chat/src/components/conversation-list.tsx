@@ -1,5 +1,6 @@
 'use client';
 
+import { cx, withRef } from '@nodaic/ui/internal';
 import { Dot, type Tone } from '@nodaic/ui';
 import {
   useEffect,
@@ -13,9 +14,8 @@ import {
   type ReactElement,
   type ReactNode,
 } from 'react';
-import { cx } from './cx.ts';
 import { MoreIcon } from './icons.tsx';
-import { withRef } from './with-ref.ts';
+import { useChatWords, chatEnglish, type ChatWords } from './words.tsx';
 
 export interface ConversationItem {
   id: string;
@@ -56,8 +56,6 @@ export interface ConversationListProps<Action extends string = string> extends O
   /** The menu of each item. */
   actions?: readonly ConversationAction<Action>[];
   onAction?: (action: Action, id: string) => void;
-  /** The name of the menu button of an item. */
-  menuLabel?: (title: string) => string;
   /** What the list says when it has no items. */
   empty?: ReactNode;
 }
@@ -65,18 +63,18 @@ export interface ConversationListProps<Action extends string = string> extends O
 const day = 86_400_000;
 
 /** The group of a time: "Today", "Yesterday", "Last 7 days", "Last 30 days" or "Older". */
-export function dateGroup(time: Date | number, now: Date | number = Date.now()): string {
+export function dateGroup(
+  time: Date | number,
+  now: Date | number = Date.now(),
+  words: ChatWords = chatEnglish,
+): string {
   const today = new Date(now).setHours(0, 0, 0, 0);
   // Half a day more, so that a day of 23 or 25 hours has no effect.
   const age = Math.round((today - new Date(time).setHours(0, 0, 0, 0)) / day);
-  if (age <= 0) return 'Today';
-  if (age === 1) return 'Yesterday';
-  if (age < 7) return 'Last 7 days';
-  return age < 30 ? 'Last 30 days' : 'Older';
-}
-
-function actionsFor(title: string): string {
-  return `Actions for ${title}`;
+  if (age <= 0) return words.today;
+  if (age === 1) return words.yesterday;
+  if (age < 7) return words.last7Days;
+  return age < 30 ? words.last30Days : words.older;
 }
 
 interface Section {
@@ -87,7 +85,7 @@ interface Section {
 /** Earlier conversations, in groups by date. */
 export const ConversationList = withRef(function ConversationList<Action extends string = string>(
   {
-    label = 'Conversations',
+    label,
     items,
     current,
     onSelect,
@@ -95,25 +93,25 @@ export const ConversationList = withRef(function ConversationList<Action extends
     now,
     actions,
     onAction,
-    menuLabel = actionsFor,
-    empty = 'No conversations yet.',
+    empty,
     className,
     ...rest
   }: ConversationListProps<Action>,
   ref: ForwardedRef<HTMLElement>,
 ): ReactElement {
+  const words = useChatWords();
   const id = useId();
   const moment = now ?? Date.now();
   const sections: Section[] = [];
   for (const item of items) {
-    const title = group ? group(item) : item.time === undefined ? '' : dateGroup(item.time, moment);
+    const title = group ? group(item) : item.time === undefined ? '' : dateGroup(item.time, moment, words);
     const last = sections.at(-1);
     if (last?.title === title) last.items.push(item);
     else sections.push({ title, items: [item] });
   }
 
   return (
-    <nav {...rest} ref={ref} aria-label={label} className={cx('nd-chats', className)}>
+    <nav {...rest} ref={ref} aria-label={label ?? words.conversations} className={cx('nd-chats', className)}>
       {sections.map((section, index) => {
         // A group can come back later in the list, so its place is in the id.
         const titleId = `${id}-${String(index)}`;
@@ -156,7 +154,7 @@ export const ConversationList = withRef(function ConversationList<Action extends
                     )}
                     {actions && actions.length > 0 ? (
                       <RowMenu
-                        label={menuLabel(item.title)}
+                        label={words.actionsFor(item.title)}
                         actions={actions}
                         onAction={(action) => onAction?.(action, item.id)}
                       />
@@ -168,7 +166,7 @@ export const ConversationList = withRef(function ConversationList<Action extends
           </div>
         );
       })}
-      {items.length === 0 ? <p className="nd-chats-empty">{empty}</p> : null}
+      {items.length === 0 ? <p className="nd-chats-empty">{empty ?? words.noConversations}</p> : null}
     </nav>
   );
 });

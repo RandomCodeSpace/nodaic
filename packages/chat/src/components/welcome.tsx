@@ -1,6 +1,5 @@
+import { cx, withRef } from '@nodaic/ui/internal';
 import type { ComponentProps, ForwardedRef, ReactElement, ReactNode } from 'react';
-import { cx } from './cx.ts';
-import { withRef } from './with-ref.ts';
 
 export interface WelcomeProps extends Omit<ComponentProps<'div'>, 'title'> {
   title: ReactNode;

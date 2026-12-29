@@ -18,6 +18,7 @@
   ],
   "exports": {
     ".": "./src/index.ts",
+    "./internal": "./src/internal.ts",
     "./styles.css": "./src/styles/index.css",
     "./paper.css": "./src/looks/paper.css",
     "./paper-fonts.css": "./src/looks/paper-fonts.css",
@@ -29,6 +30,10 @@
       ".": {
         "types": "./dist/index.d.ts",
         "default": "./dist/index.js"
+      },
+      "./internal": {
+        "types": "./dist/internal.d.ts",
+        "default": "./dist/internal.js"
       },
       "./styles.css": "./dist/styles.css",
       "./paper.css": "./dist/paper.css",

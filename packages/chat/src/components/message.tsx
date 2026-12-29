@@ -1,5 +1,6 @@
 'use client';
 
+import { cx, withRef } from '@nodaic/ui/internal';
 import { Button } from '@nodaic/ui';
 import {
   useCallback,
@@ -13,8 +14,7 @@ import {
   type ReactNode,
 } from 'react';
 import { ConversationContext } from './conversation-context.ts';
-import { cx } from './cx.ts';
-import { withRef } from './with-ref.ts';
+import { useChatWords } from './words.tsx';
 
 export type MessageState = 'waiting' | 'growing' | 'stopped' | 'failed';
 
@@ -31,21 +31,20 @@ export interface MessageProps extends ComponentProps<'article'> {
   stateLabel?: ReactNode;
   /** With it, a failed message has a button that tries again. */
   onRetry?: () => void;
-  retryLabel?: string;
   /** Files of the message, for example `FileCard`. */
   attachments?: ReactNode;
   /** Buttons below the message, for example `MessageActions`. */
   actions?: ReactNode;
 }
 
-const stateLabels: Record<MessageState, string> = {
-  waiting: 'Thinking',
-  growing: 'Writing',
-  stopped: 'Stopped',
-  failed: 'This message failed.',
-};
+const stateWord = {
+  waiting: 'thinking',
+  growing: 'writing',
+  stopped: 'stopped',
+  failed: 'messageFailed',
+} as const satisfies Record<MessageState, string>;
 
-function words(...parts: (Element | null)[]): string {
+function sentence(...parts: (Element | null)[]): string {
   return parts
     .map((part) => part?.textContent?.trim() ?? '')
     .filter(Boolean)
@@ -67,7 +66,6 @@ export const Message = withRef(function Message(
     state,
     stateLabel,
     onRetry,
-    retryLabel = 'Try again',
     attachments,
     actions,
     className,
@@ -76,6 +74,7 @@ export const Message = withRef(function Message(
   }: MessageProps,
   ref: ForwardedRef<HTMLElement>,
 ): ReactElement {
+  const words = useChatWords();
   const id = useId();
   const chat = useContext(ConversationContext);
   const root = useRef<HTMLElement | null>(null);
@@ -92,13 +91,14 @@ export const Message = withRef(function Message(
     // A message that was there from the start is not news.
     const fresh = was !== 'none' || chat.isNew(root.current);
     if (now === 'failed') {
-      if (fresh) chat.announce(words(name.current, note.current));
+      if (fresh) chat.announce(sentence(name.current, note.current));
     } else if (from === 'user') {
       // The user knows what the user wrote.
     } else if (now === 'waiting' || now === 'growing') {
-      if (fresh && was !== 'waiting' && was !== 'growing') chat.announce(words(name.current, note.current));
+      if (fresh && was !== 'waiting' && was !== 'growing')
+        chat.announce(sentence(name.current, note.current));
     } else if (fresh) {
-      chat.announce(words(name.current, body.current, note.current));
+      chat.announce(sentence(name.current, body.current, note.current));
     }
   }, [chat, from, state]);
 
@@ -152,9 +152,9 @@ export const Message = withRef(function Message(
           />
           {/* The moving stop shows that the text grows. The words are for a screen reader. */}
           <span ref={note} className={state === 'growing' && !stateLabel ? 'nd-hidden' : undefined}>
-            {stateLabel ?? stateLabels[state]}
+            {stateLabel ?? words[stateWord[state]]}
           </span>
-          {state === 'failed' && onRetry ? <Button onClick={onRetry}>{retryLabel}</Button> : null}
+          {state === 'failed' && onRetry ? <Button onClick={onRetry}>{words.tryAgain}</Button> : null}
         </div>
       ) : null}
       {actions ? <footer className="nd-message-actions">{actions}</footer> : null}

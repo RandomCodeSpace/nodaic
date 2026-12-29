@@ -20,7 +20,7 @@ const read = (folder: string): string =>
     .join('\n');
 
 test('each component has an example', () => {
-  const components = Object.keys(chat).filter((name) => /^[A-Z]/.test(name));
+  const components = Object.keys(chat).filter((name) => /^[A-Z]/.test(name) && name !== 'ChatTranslation');
   expect(components.filter((name) => !(name in parts))).toEqual([]);
 });
 

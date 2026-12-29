@@ -1,8 +1,8 @@
+import { cx, withRef } from '@nodaic/ui/internal';
 import { CloseIcon, IconButton, Progress } from '@nodaic/ui';
 import type { ComponentProps, ForwardedRef, ReactElement, ReactNode } from 'react';
-import { cx } from './cx.ts';
 import { safeHref } from './safe-href.ts';
-import { withRef } from './with-ref.ts';
+import { useChatWords } from './words.tsx';
 
 export interface FileCardProps extends Omit<ComponentProps<'div'>, 'children'> {
   name: string;
@@ -20,9 +20,6 @@ export interface FileCardProps extends Omit<ComponentProps<'div'>, 'children'> {
   error?: ReactNode;
   /** With it, a button removes the file. */
   onRemove?: () => void;
-  removeLabel?: string;
-  /** The name of the progress bar. */
-  progressLabel?: string;
 }
 
 const units = ['kB', 'MB', 'GB', 'TB'] as const;
@@ -41,22 +38,10 @@ function bytes(size: number): string {
 
 /** One file: in a message, or in the composer while it waits. */
 export const FileCard = withRef(function FileCard(
-  {
-    name,
-    size,
-    kind,
-    href,
-    preview,
-    progress,
-    error,
-    onRemove,
-    removeLabel = `Remove ${name}`,
-    progressLabel = `Upload of ${name}`,
-    className,
-    ...rest
-  }: FileCardProps,
+  { name, size, kind, href, preview, progress, error, onRemove, className, ...rest }: FileCardProps,
   ref: ForwardedRef<HTMLDivElement>,
 ): ReactElement {
+  const words = useChatWords();
   const dot = name.lastIndexOf('.');
   const letters = (kind ?? (dot > 0 ? name.slice(dot + 1) : '')).slice(0, 4).toUpperCase();
   const address = safeHref(href);
@@ -82,10 +67,10 @@ export const FileCard = withRef(function FileCard(
             {sent === undefined ? null : <span>{Math.round(sent * 100)}%</span>}
           </span>
         )}
-        {sent === undefined || error ? null : <Progress label={progressLabel} value={sent} max={1} />}
+        {sent === undefined || error ? null : <Progress label={words.uploadOf(name)} value={sent} max={1} />}
       </span>
       {onRemove ? (
-        <IconButton label={removeLabel} onClick={onRemove}>
+        <IconButton label={words.removeFile(name)} onClick={onRemove}>
           <CloseIcon />
         </IconButton>
       ) : null}

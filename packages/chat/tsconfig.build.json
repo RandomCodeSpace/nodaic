@@ -8,7 +8,8 @@
     "allowImportingTsExtensions": false,
     "rewriteRelativeImportExtensions": true,
     "paths": {
-      "@nodaic/ui": ["../ui/dist/index.d.ts"]
+      "@nodaic/ui": ["../ui/dist/index.d.ts"],
+      "@nodaic/ui/internal": ["../ui/dist/internal.d.ts"]
     }
   },
   "include": ["src"]

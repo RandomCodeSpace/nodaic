@@ -1,5 +1,6 @@
 'use client';
 
+import { cx, withRef } from '@nodaic/ui/internal';
 import { CheckIcon, CopyIcon, IconButton } from '@nodaic/ui';
 import {
   useEffect,
@@ -9,50 +10,28 @@ import {
   type ForwardedRef,
   type ReactElement,
 } from 'react';
-import { cx } from './cx.ts';
 import { AgainIcon, BadIcon, GoodIcon } from './icons.tsx';
-import { withRef } from './with-ref.ts';
+import { useChatWords } from './words.tsx';
 
 export type Opinion = 'good' | 'bad';
 
 export interface MessageActionsProps extends Omit<ComponentProps<'div'>, 'defaultValue'> {
-  /** The name of the group of buttons. */
-  label?: string;
   /** The text that the copy button copies. Without it, there is no copy button. */
   copy?: string | (() => string);
-  copyLabel?: string;
-  copiedLabel?: string;
   /** The opinion of the user. With one of these three props, the two opinion buttons show. */
   value?: Opinion | null;
   defaultValue?: Opinion | null;
   onValueChange?: (value: Opinion | null) => void;
-  goodLabel?: string;
-  badLabel?: string;
   /** With it, a button asks for a new answer. */
   onAgain?: () => void;
-  againLabel?: string;
 }
 
 /** The buttons below an answer: copy, good, bad and again. Put more buttons in it as children. */
 export const MessageActions = withRef(function MessageActions(
-  {
-    label = 'Message actions',
-    copy,
-    copyLabel = 'Copy',
-    copiedLabel = 'Copied',
-    value,
-    defaultValue,
-    onValueChange,
-    goodLabel = 'Good answer',
-    badLabel = 'Bad answer',
-    onAgain,
-    againLabel = 'Answer again',
-    className,
-    children,
-    ...rest
-  }: MessageActionsProps,
+  { copy, value, defaultValue, onValueChange, onAgain, className, children, ...rest }: MessageActionsProps,
   ref: ForwardedRef<HTMLDivElement>,
 ): ReactElement {
+  const words = useChatWords();
   const [copied, setCopied] = useState(false);
   const [own, setOwn] = useState(defaultValue ?? null);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -91,18 +70,18 @@ export const MessageActions = withRef(function MessageActions(
       role="group"
       {...rest}
       ref={ref}
-      aria-label={label}
+      aria-label={words.messageActions}
       className={cx('nd-message-tools', className)}
     >
       {copy === undefined ? null : (
-        <IconButton label={copied ? copiedLabel : copyLabel} onClick={write}>
+        <IconButton label={copied ? words.copied : words.copy} onClick={write}>
           {copied ? <CheckIcon /> : <CopyIcon />}
         </IconButton>
       )}
       {rated ? (
         <>
           <IconButton
-            label={goodLabel}
+            label={words.good}
             aria-pressed={opinion === 'good'}
             onClick={() => {
               rate('good');
@@ -111,7 +90,7 @@ export const MessageActions = withRef(function MessageActions(
             <GoodIcon />
           </IconButton>
           <IconButton
-            label={badLabel}
+            label={words.bad}
             aria-pressed={opinion === 'bad'}
             onClick={() => {
               rate('bad');
@@ -122,12 +101,12 @@ export const MessageActions = withRef(function MessageActions(
         </>
       ) : null}
       {onAgain ? (
-        <IconButton label={againLabel} onClick={onAgain}>
+        <IconButton label={words.again} onClick={onAgain}>
           <AgainIcon />
         </IconButton>
       ) : null}
       {children}
-      {copy === undefined ? null : <output className="nd-hidden">{copied ? copiedLabel : ''}</output>}
+      {copy === undefined ? null : <output className="nd-hidden">{copied ? words.copied : ''}</output>}
     </div>
   );
 });

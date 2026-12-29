@@ -1,7 +1,7 @@
+import { cx, withRef } from '@nodaic/ui/internal';
 import { ChevronDownIcon } from '@nodaic/ui';
 import type { ComponentProps, ForwardedRef, ReactElement, ReactNode } from 'react';
-import { cx } from './cx.ts';
-import { withRef } from './with-ref.ts';
+import { useChatWords } from './words.tsx';
 
 export type ThoughtState = 'waiting' | 'running' | 'done' | 'failed';
 
@@ -21,29 +21,21 @@ export interface ThoughtsProps extends Omit<ComponentProps<'ol'>, 'children'> {
   /** What the steps are, for a screen reader. */
   label?: string;
   steps: readonly Thought[];
-  /** The text of each state. */
-  stateLabels?: Partial<Record<ThoughtState, string>>;
 }
-
-const labels: Record<ThoughtState, string> = {
-  waiting: 'Waiting',
-  running: 'Running',
-  done: 'Done',
-  failed: 'Failed',
-};
 
 /**
  * The steps of an agent as stops on a path. Each look draws the path: a thin line with nodes in
  * Paper, a metro line with stations in Transit.
  */
 export const Thoughts = withRef(function Thoughts(
-  { label = 'Steps', steps, stateLabels, className, ...rest }: ThoughtsProps,
+  { label, steps, className, ...rest }: ThoughtsProps,
   ref: ForwardedRef<HTMLOListElement>,
 ): ReactElement {
+  const words = useChatWords();
   return (
-    <ol {...rest} ref={ref} aria-label={label} className={cx('nd-thoughts', className)}>
+    <ol {...rest} ref={ref} aria-label={label ?? words.steps} className={cx('nd-thoughts', className)}>
       {steps.map((step) => {
-        const state = stateLabels?.[step.state] ?? labels[step.state];
+        const state = words[step.state];
         // The text of a state that needs attention is visible. The color is never the only sign.
         const loud = step.state === 'running' || step.state === 'failed';
         const line = (

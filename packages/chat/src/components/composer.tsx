@@ -1,5 +1,6 @@
 'use client';
 
+import { cx, withRef } from '@nodaic/ui/internal';
 import { IconButton, PlusIcon } from '@nodaic/ui';
 import {
   Children,
@@ -15,9 +16,8 @@ import {
   type ReactElement,
   type ReactNode,
 } from 'react';
-import { cx } from './cx.ts';
 import { SendIcon, StopIcon } from './icons.tsx';
-import { withRef } from './with-ref.ts';
+import { useChatWords } from './words.tsx';
 
 export interface ComposerProps extends Omit<
   ComponentProps<'form'>,
@@ -50,17 +50,12 @@ export interface ComposerProps extends Omit<
   start?: ReactNode;
   /** Buttons at the end of the line, before the send button. */
   end?: ReactNode;
-  sendLabel?: string;
-  stopLabel?: string;
-  filesLabel?: string;
-  /** What a screen reader says when the text is longer than `maxLength`. */
-  tooLongLabel?: string;
 }
 
 /** Where the user writes a message. */
 export const Composer = withRef(function Composer(
   {
-    label = 'Message',
+    label,
     placeholder,
     value,
     defaultValue = '',
@@ -76,15 +71,12 @@ export const Composer = withRef(function Composer(
     attachments,
     start,
     end,
-    sendLabel = 'Send',
-    stopLabel = 'Stop',
-    filesLabel = 'Add files',
-    tooLongLabel = 'The message is too long.',
     className,
     ...rest
   }: ComposerProps,
   ref: ForwardedRef<HTMLFormElement>,
 ): ReactElement {
+  const words = useChatWords();
   const [own, setOwn] = useState(defaultValue);
   const [drop, setDrop] = useState(false);
   const area = useRef<HTMLTextAreaElement>(null);
@@ -175,7 +167,7 @@ export const Composer = withRef(function Composer(
         ref={area}
         className="nd-composer-text"
         rows={1}
-        aria-label={label}
+        aria-label={label ?? words.message}
         aria-invalid={tooLong || undefined}
         placeholder={placeholder}
         disabled={disabled}
@@ -202,7 +194,7 @@ export const Composer = withRef(function Composer(
                 event.currentTarget.value = '';
               }}
             />
-            <IconButton label={filesLabel} disabled={disabled} onClick={() => picker.current?.click()}>
+            <IconButton label={words.addFiles} disabled={disabled} onClick={() => picker.current?.click()}>
               <PlusIcon />
             </IconButton>
           </>
@@ -216,16 +208,16 @@ export const Composer = withRef(function Composer(
         ) : null}
         {end}
         {running ? (
-          <IconButton variant="primary" label={stopLabel} onClick={onStop}>
+          <IconButton variant="primary" label={words.stop} onClick={onStop}>
             <StopIcon />
           </IconButton>
         ) : (
-          <IconButton variant="primary" type="submit" label={sendLabel} disabled={!ready}>
+          <IconButton variant="primary" type="submit" label={words.send} disabled={!ready}>
             <SendIcon />
           </IconButton>
         )}
       </div>
-      <output className="nd-hidden">{tooLong ? tooLongLabel : ''}</output>
+      <output className="nd-hidden">{tooLong ? words.tooLong : ''}</output>
     </form>
   );
 });
