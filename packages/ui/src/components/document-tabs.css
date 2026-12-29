@@ -20,20 +20,20 @@
 
   /* The sides are where a script finds more, so they are not logical. */
   .nd-document-tabs[data-more-left] > .nd-document-tab-list {
-    mask-image: linear-gradient(to right, #0000 0.5rem, #000 2rem);
+    mask-image: linear-gradient(to right, #0000 1rem, #000 2.5rem);
   }
 
   .nd-document-tabs[data-more-right] > .nd-document-tab-list {
-    mask-image: linear-gradient(to left, #0000 0.5rem, #000 2rem);
+    mask-image: linear-gradient(to left, #0000 1rem, #000 2.5rem);
   }
 
   .nd-document-tabs[data-more-left][data-more-right] > .nd-document-tab-list {
     mask-image: linear-gradient(
       to right,
-      #0000 0.5rem,
-      #000 2rem,
-      #000 calc(100% - 2rem),
-      #0000 calc(100% - 0.5rem)
+      #0000 1rem,
+      #000 2.5rem,
+      #000 calc(100% - 2.5rem),
+      #0000 calc(100% - 1rem)
     );
   }
 
@@ -63,11 +63,11 @@
     display: grid;
   }
 
+  /* Not a grid: then the minimum width of its row would also be the minimum width of the tab. */
   .nd-document-tab {
     position: relative;
-    display: grid;
+    display: block;
     flex: none;
-    align-items: center;
     max-inline-size: 15rem;
     min-block-size: var(--nd-control);
     margin: 0;
