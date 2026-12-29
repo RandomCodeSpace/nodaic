@@ -4,6 +4,7 @@ const port = 4180;
 
 export default defineConfig({
   testDir: 'tests',
+  timeout: 15_000,
   forbidOnly: Boolean(process.env['CI']),
   reporter: process.env['CI'] ? [['github'], ['list']] : 'list',
   use: { baseURL: `http://localhost:${String(port)}`, trace: 'retain-on-failure' },

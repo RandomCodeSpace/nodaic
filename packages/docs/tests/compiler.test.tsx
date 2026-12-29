@@ -68,7 +68,7 @@ const x = <b>Text</b>;
   (await generate(root, config, load, false))();
   const page = output('index.html');
   for (const part of [
-    '<title>Home · Example</title>',
+    '<title>Example · ',
     'name="description" content="First page"',
     'href="https://example.org/"',
     'href="/how/guide/#open"',
@@ -117,24 +117,38 @@ test('uses only separate links to trusted TSX files for live examples and tables
     expect(html).toContain(text);
 });
 
-test('reads a local base interface, a union and a default expression with a parser', () => {
-  expect(
-    properties(
-      'message.tsx',
-      `
-type Tone = 'info' | 'warning';
-interface Look {
-  /** Select a tone. */
+test('reads properties from local types, other files and default values', () => {
+  file('components/tone.ts', "export type Tone = 'info' | 'warning';");
+  file(
+    'components/base.ts',
+    `export interface Base { /** Say what it is. */ label: string; hidden?: boolean }`,
+  );
+  file(
+    'components/message.tsx',
+    `
+import { withRef } from './with-ref.ts';
+import type { Base } from './base.ts';
+import type { Tone } from './tone.ts';
+export interface MessageProps extends Omit<Base, 'hidden'>, ComponentProps<'div'> {
+  /**
+   * Select a tone.
+   * It is a meaning.
+   */
   tone?: Tone;
+  count?: number;
 }
-export interface MessageProps extends Look { count:number }
-export function Message({tone='info', count=Math.max(1,2)}:MessageProps){}
+export const Message = withRef(function Message({ tone = 'info', count = Math.max(1, 2) }: MessageProps, ref) {});
 `,
-      'MessageProps',
-    ),
-  ).toEqual([
-    { name: 'tone', type: "'info' | 'warning'", initial: "'info'", comment: 'Select a tone.' },
-    { name: 'count', type: 'number', initial: 'Math.max(1,2)', comment: '' },
+  );
+  expect(properties(join(root, 'components/message.tsx'), 'MessageProps')).toEqual([
+    { name: 'label (required)', type: 'string', initial: '', comment: 'Say what it is.' },
+    {
+      name: 'tone',
+      type: "'info' | 'warning'",
+      initial: "'info'",
+      comment: 'Select a tone. It is a meaning.',
+    },
+    { name: 'count', type: 'number', initial: 'Math.max(1, 2)', comment: '' },
   ]);
 });
 
@@ -154,7 +168,7 @@ test('renders a named static graph and a text alternative without Mermaid styles
 test('reports all bad pages, lines and corrections together', async () => {
   file(
     'docs/index.md',
-    '---\ntitle: Start\nextra: false\n---\n### Jump\n\n[Missing](missing.md)\n\n![](missing.png)\n\n[Wrong](other.md#nowhere)',
+    '---\ntitle: Start\nextra: false\n---\n### Jump\n\n[Missing](missing.md)\n\n![](missing.png)\n\n[Wrong](other.md#nowhere)\n\n| | B |\n| --- | --- |\n| 1 | 2 |',
   );
   file('docs/other.md', '# Other\n\n<div>unsafe</div>');
   file('docs/other/index.md', '# Duplicate');
@@ -166,6 +180,7 @@ test('reports all bad pages, lines and corrections together', async () => {
     'index.md:9: Add alt',
     'index.md:9: Check the link',
     'index.md:11: Link to an existing heading',
+    'index.md:13: Give each column',
     'other.md:3: Remove raw HTML',
     'same address',
   ])

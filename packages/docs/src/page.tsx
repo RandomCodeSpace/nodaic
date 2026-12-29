@@ -1,25 +1,42 @@
 import { dirname } from 'node:path/posix';
+import type { ComponentType, ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { Bar, Button, NavItem, NavList, SearchInput, Select, Shell, Spacer } from '@nodaic/ui';
+import {
+  ArrowLeftIcon,
+  ArrowRightIcon,
+  Bar,
+  Button,
+  MoonIcon,
+  NavItem,
+  NavList,
+  SearchIcon,
+  SearchInput,
+  Segmented,
+  Shell,
+  Spacer,
+  SunIcon,
+  SystemIcon,
+} from '@nodaic/ui';
 import { pagePolicy } from './policy.ts';
 import { basePath, type DocsConfig } from './config.ts';
 import type { compile } from './compiler.tsx';
 
 type Pages = Awaited<ReturnType<typeof compile>>['pages'];
+type Page = Pages[number];
 
-function navigation(pages: Pages, current: string, base: string) {
+/** The name of the folder of a page. It is the title of a group in the navigation. */
+function groupOf(page: Page) {
+  const folder = dirname(page.file);
+  if (folder === '.') return 'Guide';
+  const name = folder.replaceAll('/', ' / ').replaceAll('-', ' ');
+  return name.charAt(0).toUpperCase() + name.slice(1);
+}
+
+function Navigation({ pages, current, base }: { pages: Pages; current: string; base: string }) {
   const groups = new Map<string, Pages>();
-  for (const page of pages) {
-    const group = dirname(page.file);
-    const items = groups.get(group) ?? [];
-    items.push(page);
-    groups.set(group, items);
-  }
-  return [...groups].map(([folder, items]) => (
-    <NavList
-      key={folder}
-      title={folder === '.' ? 'Guide' : folder.replaceAll('/', ' / ').replaceAll('-', ' ')}
-    >
+  for (const page of pages) groups.set(groupOf(page), [...(groups.get(groupOf(page)) ?? []), page]);
+  return [...groups].map(([title, items]) => (
+    <NavList key={title} title={title}>
       {items.map((item) => (
         <NavItem key={item.url} href={base + item.url} current={current === item.url}>
           {item.title}
@@ -29,41 +46,56 @@ function navigation(pages: Pages, current: string, base: string) {
   ));
 }
 
+/** These controls need the script of the page. Without it, they are hidden. */
 function Controls() {
   return (
     <>
-      <Button className="docs-js" type="button" id="docs:search" aria-haspopup="dialog">
-        Search
-      </Button>
-      <Select
-        className="docs-js"
+      <button type="button" id="docs:search" className="docs-search docs-js" aria-haspopup="dialog">
+        <SearchIcon />
+        <span>Search</span>
+        <kbd>/</kbd>
+      </button>
+      <Spacer />
+      <Segmented
+        className="docs-look docs-js"
         aria-label="Look"
-        id="docs:look"
+        name="look"
+        defaultValue="paper"
         options={[
           { value: 'paper', label: 'Paper' },
           { value: 'transit', label: 'Transit' },
         ]}
       />
-      <Select
+      <Segmented
         className="docs-js"
         aria-label="Scheme"
-        id="docs:scheme"
+        name="scheme"
+        defaultValue="system"
         options={[
-          { value: 'system', label: 'System' },
-          { value: 'light', label: 'Light' },
-          { value: 'dark', label: 'Dark' },
+          { value: 'light', label: <Named icon={<SunIcon />} name="Light" /> },
+          { value: 'dark', label: <Named icon={<MoonIcon />} name="Dark" /> },
+          { value: 'system', label: <Named icon={<SystemIcon />} name="As the system" /> },
         ]}
       />
     </>
   );
 }
 
+function Named({ icon, name }: { icon: ReactNode; name: string }) {
+  return (
+    <>
+      {icon}
+      <span className="nd-hidden">{name}</span>
+    </>
+  );
+}
+
 function Search() {
   return (
-    <dialog aria-label="Search documentation">
+    <dialog className="docs-dialog" aria-label="Search the documentation">
       <div className="docs-query">
-        <SearchInput label="Search documentation" placeholder="Search documentation" />
-        <Button type="button" id="docs:close">
+        <SearchInput label="Search the documentation" placeholder="Search the documentation" />
+        <Button variant="quiet" id="docs:close">
           Close
         </Button>
       </div>
@@ -73,21 +105,64 @@ function Search() {
   );
 }
 
-export function html(config: DocsConfig, pages: Pages, index: number, dev: boolean) {
+function Contents({ page }: { page: Page }) {
+  return (
+    <nav aria-labelledby="docs:contents" className="docs-toc">
+      <h2 id="docs:contents" className="nd-rail-title">
+        On this page
+      </h2>
+      <ol>
+        {page.headings
+          .filter((heading) => heading.level < 4)
+          .map((heading) => (
+            <li key={heading.id} data-level={heading.level}>
+              <a href={'#' + heading.id} aria-current={heading === page.headings[0] ? 'location' : undefined}>
+                {heading.title}
+              </a>
+            </li>
+          ))}
+      </ol>
+    </nav>
+  );
+}
+
+function More({ previous, next, base }: { previous?: Page; next?: Page; base: string }) {
+  return (
+    <nav className="docs-more" aria-label="More pages">
+      {previous ? (
+        <a rel="prev" href={base + previous.url}>
+          <ArrowLeftIcon />
+          <span>
+            <small>Previous</small> {previous.title}
+          </span>
+        </a>
+      ) : null}
+      {next ? (
+        <a rel="next" href={base + next.url}>
+          <span>
+            <small>Next</small> {next.title}
+          </span>
+          <ArrowRightIcon />
+        </a>
+      ) : null}
+    </nav>
+  );
+}
+
+export function html(config: DocsConfig, pages: Pages, index: number, dev: boolean, Mark?: ComponentType) {
   const base = basePath(config);
   const page = pages[index];
-  const previous = pages[index - 1];
-  const next = pages[index + 1];
   const title = page?.title ?? 'Page not found';
   const description = page?.description ?? 'Check the address or select a page in the guide.';
   const url = page?.url ?? '/404.html';
+  const home = url === '/';
   const markup = renderToStaticMarkup(
     <html lang="en" data-nd-look="paper" data-nd-scheme="system" data-dev={dev || undefined}>
       <head>
         <meta charSet="utf-8" />
         <meta httpEquiv="Content-Security-Policy" content={pagePolicy} />
         <meta name="viewport" content="width=device-width, initial-scale=1" />
-        <title>{title + ' · ' + config.name}</title>
+        <title>{home ? config.name + ' · ' + description : title + ' · ' + config.name}</title>
         <meta name="description" content={description} />
         {page ? (
           <link rel="canonical" href={new URL(base + url, config.url).href} />
@@ -104,65 +179,44 @@ export function html(config: DocsConfig, pages: Pages, index: number, dev: boole
           Skip to content
         </a>
         <Shell
+          className="docs-shell"
           bar={
             <Bar
               brand={
                 <a href={base + '/'}>
-                  <img width="26" height="26" loading="lazy" src={base + '/icon.svg'} alt="" />
-                  {config.name}
+                  {Mark ? <Mark /> : null}
+                  <span>{config.name}</span>
                 </a>
               }
             >
-              <Spacer />
               <Controls />
             </Bar>
           }
-          rail={navigation(pages, url, base)}
-          panel={
-            page?.headings.length ? (
-              <nav aria-label="On this page" className="docs-toc">
-                <h2 className="nd-rail-title">On this page</h2>
-                {page.headings.map((h) => (
-                  <a
-                    key={h.id}
-                    aria-current={h === page.headings[0] ? 'location' : undefined}
-                    data-level={h.level}
-                    href={'#' + h.id}
-                  >
-                    {h.title}
-                  </a>
-                ))}
-              </nav>
-            ) : null
-          }
+          rail={<Navigation pages={pages} current={url} base={base} />}
+          panel={page?.headings.length ? <Contents page={page} /> : null}
+          panelLabel="Contents"
         >
-          <article id="docs:main" tabIndex={-1}>
-            <h1 id={page?.titleId}>{title}</h1>
-            <p className="docs-summary">{description}</p>
+          <article id="docs:main" className="docs-page" tabIndex={-1} data-home={home || undefined}>
+            <header>
+              {page && !home ? <p className="docs-group">{groupOf(page)}</p> : null}
+              <h1 id={page?.titleId}>{title}</h1>
+              <p className="docs-summary">{description}</p>
+            </header>
             {page ? (
               <>
                 {page.body}
+                <More previous={pages[index - 1]} next={pages[index + 1]} base={base} />
                 <footer>
                   <a href={config.source + '/' + page.file.split('/').map(encodeURIComponent).join('/')}>
                     Source on GitHub
                   </a>
-                  <a href={base + markdownUrl(url)}>Markdown</a>
+                  <a href={base + markdownUrl(url)}>This page as Markdown</a>
                 </footer>
-                <nav className="docs-pages" aria-label="More pages">
-                  {previous && (
-                    <a rel="prev" href={base + previous.url}>
-                      Previous · {previous.title}
-                    </a>
-                  )}
-                  {next && (
-                    <a rel="next" href={base + next.url}>
-                      Next · {next.title}
-                    </a>
-                  )}
-                </nav>
               </>
             ) : (
-              <a href={base + '/'}>Go to the home page</a>
+              <p>
+                <a href={base + '/'}>Go to the home page</a>
+              </p>
             )}
           </article>
         </Shell>

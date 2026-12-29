@@ -39,6 +39,9 @@ async function content(page: Page, target: ReturnType<typeof links>['target'], l
             : await codeBlock(node.value, node.lang ?? ''),
         );
       }
+      if (node.type === 'table')
+        for (const cell of node.children[0]?.children ?? [])
+          if (!toString(cell).trim()) page.report(line, 'Give each column of the table a name.');
       if (node.type === 'blockquote') {
         const first = node.children[0];
         const text = first?.type === 'paragraph' ? first.children[0] : undefined;
@@ -70,13 +73,16 @@ async function content(page: Page, target: ReturnType<typeof links>['target'], l
           islands.push(renderToString(<Example />, { identifierPrefix: 'example' + index }));
           blocks.set(
             node,
-            <section aria-label={toString(node)}>
-              <div className="docs-example" data-example={link.key} data-index={index}></div>
-              {await codeBlock(source, 'tsx')}
+            <section className="docs-example" aria-label={toString(node)}>
+              <div className="docs-stage" data-example={link.key} data-index={index}></div>
+              <details>
+                <summary>Code</summary>
+                {await codeBlock(source, 'tsx')}
+              </details>
             </section>,
           );
         } else if (link.props && link.name) {
-          const rows = properties(raw.split('#')[0] ?? '', readFileSync(link.props, 'utf8'), link.name);
+          const rows = properties(link.props, link.name);
           blocks.set(
             node,
             <Table
@@ -86,8 +92,13 @@ async function content(page: Page, target: ReturnType<typeof links>['target'], l
               columns={[
                 { key: 'name', header: 'Name', cell: (r) => <code>{r.name}</code> },
                 { key: 'type', header: 'Type', cell: (r) => <code>{r.type}</code> },
-                { key: 'default', header: 'Default', cell: (r) => <code>{r.initial}</code> },
-                { key: 'comment', header: 'Description', cell: (r) => r.comment },
+                {
+                  key: 'default',
+                  header: 'Default',
+                  cell: (r) => (r.initial ? <code>{r.initial}</code> : '–'),
+                  from: 'm',
+                },
+                { key: 'comment', header: 'Use', cell: (r) => r.comment, from: 's' },
               ]}
             />,
           );

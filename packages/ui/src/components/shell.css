@@ -52,6 +52,8 @@
   }
 
   .nd-shell-main {
+    /* Keeps hidden text, which has an absolute position, in this part. Else the page can scroll too. */
+    position: relative;
     display: flex;
     flex-direction: column;
     min-inline-size: 0;
@@ -60,6 +62,7 @@
   }
 
   .nd-shell-panel {
+    position: relative;
     padding-inline: 1.125rem;
     background: var(--nd-panel);
 

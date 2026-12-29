@@ -2,12 +2,33 @@
   "name": "@nodaic/docs",
   "version": "0.0.0",
   "private": true,
+  "description": "Documentation from Markdown, with Nodaic components",
   "license": "MIT",
-  "bin": {
-    "nodaic-docs": "./cli.js"
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/RandomCodeSpace/nodaic.git",
+    "directory": "packages/docs"
   },
+  "bin": {
+    "nodaic-docs": "./src/cli.ts"
+  },
+  "files": [
+    "dist"
+  ],
   "type": "module",
   "exports": "./src/config.ts",
+  "publishConfig": {
+    "bin": {
+      "nodaic-docs": "./dist/cli.js"
+    },
+    "exports": {
+      "types": "./dist/config.d.ts",
+      "default": "./dist/config.js"
+    }
+  },
+  "scripts": {
+    "build": "rm -rf dist && tsc -p tsconfig.build.json && cp src/page.css dist"
+  },
   "dependencies": {
     "@dagrejs/dagre": "3.1.5",
     "@nodaic/ui": "workspace:*",

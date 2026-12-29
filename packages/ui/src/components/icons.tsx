@@ -23,12 +23,20 @@ function icon(name: string, d: string): (props: IconProps) => ReactElement {
   return Icon;
 }
 
+export const ArrowLeftIcon = icon('ArrowLeftIcon', 'M13 8H3M7 4L3 8l4 4');
+export const ArrowRightIcon = icon('ArrowRightIcon', 'M3 8h10M9 4l4 4-4 4');
 export const CheckIcon = icon('CheckIcon', 'M3.2 8.4l3.2 3.2 6.4-7.2');
 export const ChevronDownIcon = icon('ChevronDownIcon', 'M4 6l4 4 4-4');
 export const ChevronRightIcon = icon('ChevronRightIcon', 'M6 4l4 4-4 4');
 export const CloseIcon = icon('CloseIcon', 'M4 4l8 8M12 4l-8 8');
 export const CopyIcon = icon('CopyIcon', 'M6 6h7v7H6zM10 3.5V3H3v7h.5');
 export const MenuIcon = icon('MenuIcon', 'M2.5 4.5h11M2.5 8h11M2.5 11.5h11');
+export const MoonIcon = icon('MoonIcon', 'M13 9.6A5.5 5.5 0 0 1 6.4 3a5.5 5.5 0 1 0 6.6 6.6z');
 export const MinusIcon = icon('MinusIcon', 'M3.5 8h9');
 export const PlusIcon = icon('PlusIcon', 'M3.5 8h9M8 3.5v9');
 export const SearchIcon = icon('SearchIcon', 'M11.5 7a4.5 4.5 0 1 1-9 0 4.5 4.5 0 0 1 9 0zM10.5 10.5L14 14');
+export const SunIcon = icon(
+  'SunIcon',
+  'M10.5 8a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0zM8 1.5V3M8 13v1.5M1.5 8H3M13 8h1.5M3.4 3.4l1.1 1.1M11.5 11.5l1.1 1.1M3.4 12.6l1.1-1.1M11.5 4.5l1.1-1.1',
+);
+export const SystemIcon = icon('SystemIcon', 'M2.5 3.5h11v7h-11zM6 13.5h4M8 10.5v3');

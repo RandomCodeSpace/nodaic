@@ -1,54 +1,29 @@
 ---
-title: Get started
-description: Build a React interface with Nodaic. Start with a button and the Paper look.
-order: 1
+title: Nodaic
+description: React components with two looks, from a button to a node graph.
+order: 0
 ---
 
-## Install the workspace
+[One page in both looks](../examples/looks.tsx)
 
-Use React 18.3 or 19 with Nodaic. To try the components before the first npm release, install
-[pnpm](https://pnpm.io) and run these commands.
+**Paper** is quiet: warm paper, soft shadows and one blue. **Transit** is a metro map: black, strong
+signal colors, and thick lines that carry the meaning. The components and your code are the same. Only one
+attribute on the page is different.
 
-```sh
-git clone https://github.com/RandomCodeSpace/nodaic.git
-cd nodaic
-pnpm install
-pnpm dev
-```
+## Why Nodaic
 
-Open the local address that Vite prints. The example uses the local package
-`@nodaic/ui`.
+- **Small.** You load only the components that you import. A tag is 0.1 kB, and all form controls together
+  are 2 kB.
+- **Safe.** It works with the strictest [content policy](policy.md), also in HTML from a server.
+- **Native.** Form controls are elements of the browser. They work before the JavaScript starts, in each
+  form and with each screen reader.
+- **Tested.** Each component runs in Chromium, Firefox and WebKit, with React 18 and 19, in both looks and
+  both schemes.
 
-## Add a button
+## Start
 
-Open `examples/pipeline/src/app.tsx`. Replace its contents with this example.
-The client already loads the styles for both looks.
+1. [Install Nodaic and show a first button](start.md)
+2. [Select a look and a scheme](looks.md)
+3. [Look at the components](components/button.md)
 
-```tsx
-import { Button } from '@nodaic/ui';
-import { useState } from 'react';
-
-export function App() {
-  const [count, setCount] = useState(0);
-  return (
-    <Button variant="primary" onClick={() => setCount(count + 1)}>
-      Add one ({count})
-    </Button>
-  );
-}
-```
-
-Save the file. Each time you press the button, the number increases by one.
-
-## Load the styles
-
-In a new workspace app, add `"@nodaic/ui": "workspace:*"` to its dependencies.
-Import the base styles first. Then import a look and its fonts in the client entry file.
-
-```ts
-import '@nodaic/ui/styles.css';
-import '@nodaic/ui/paper.css';
-import '@nodaic/ui/paper-fonts.css';
-```
-
-See [Looks and schemes](looks.md) to switch to Transit.
+You can also [write your own documentation](docs-as-code.md) with the tool that makes these pages.

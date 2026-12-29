@@ -9,9 +9,10 @@ import { searchOptions } from './search.ts';
 
 export async function generate(root: string, config: DocsConfig, load: LoadExample, dev: boolean) {
   const { pages, images } = await compile(root, config, load);
+  const mark = config.mark ? await load(join(root, config.mark)) : undefined;
   const files = new Map<string, string>();
   for (const [i, page] of pages.entries()) {
-    files.set(decodeURIComponent(page.url) + 'index.html', html(config, pages, i, dev));
+    files.set(decodeURIComponent(page.url) + 'index.html', html(config, pages, i, dev, mark));
     files.set(decodeURIComponent(markdownUrl(page.url)), page.source);
   }
   const search = new MiniSearch(searchOptions);
@@ -24,7 +25,7 @@ export async function generate(root: string, config: DocsConfig, load: LoadExamp
     })),
   );
   files.set('/search.json', JSON.stringify(search));
-  files.set('/404.html', html(config, pages, -1, dev));
+  files.set('/404.html', html(config, pages, -1, dev, mark));
   return () => {
     const dist = join(root, 'dist');
     for (const [name, text] of files) {

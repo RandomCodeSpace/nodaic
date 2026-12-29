@@ -4,7 +4,7 @@ import { useId, type ComponentProps, type ForwardedRef, type ReactElement, type 
 import { cx } from './cx.ts';
 import { withRef } from './with-ref.ts';
 
-export interface GroupProps extends ComponentProps<'section'> {
+export interface GroupProps extends ComponentProps<'div'> {
   title: string;
   /** Things at the end of the title line, for example a `Tag`. */
   aside?: ReactNode;
@@ -15,11 +15,19 @@ export interface GroupProps extends ComponentProps<'section'> {
 /** A titled part of the rail or of the panel. */
 export const Group = withRef(function Group(
   { title, aside, size = 'medium', className, children, ...rest }: GroupProps,
-  ref: ForwardedRef<HTMLElement>,
+  ref: ForwardedRef<HTMLDivElement>,
 ): ReactElement {
   const id = useId();
   return (
-    <section {...rest} ref={ref} aria-labelledby={id} className={cx('nd-group', className)} data-size={size}>
+    <div
+      // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a fieldset is for form controls, and a section is a landmark
+      role="group"
+      {...rest}
+      ref={ref}
+      aria-labelledby={id}
+      className={cx('nd-group', className)}
+      data-size={size}
+    >
       <div className="nd-group-head">
         <h2 id={id} className={size === 'large' ? 'nd-group-title' : 'nd-rail-title'}>
           {title}
@@ -27,7 +35,7 @@ export const Group = withRef(function Group(
         {aside}
       </div>
       {children}
-    </section>
+    </div>
   );
 });
 

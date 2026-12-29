@@ -1,27 +1,34 @@
 #!/usr/bin/env node
-import { build, createServer, preview } from 'vite';
 import { readFileSync } from 'node:fs';
+import type { ServerResponse } from 'node:http';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { headerPolicy as policy } from './src/policy.ts';
-import { basePath } from './src/config.ts';
+import type { ComponentType } from 'react';
+import { build, createServer, preview, type InlineConfig } from 'vite';
+import type { generate as Generate } from './build.ts';
+import { basePath, type DocsConfig } from './config.ts';
+import { headerPolicy as policy } from './policy.ts';
 
-process.env.NODE_ENV = 'production';
-const cmd = process.argv[2];
+process.env['NODE_ENV'] = 'production';
+const cmd = process.argv[2] ?? '';
 const dev = cmd === 'dev';
 const root = process.cwd();
-const src = resolve(import.meta.dirname, 'src');
-const config = (await import(pathToFileURL(resolve(root, 'docs.config.ts')).href)).default;
+// The files beside this one: TypeScript in the repository, JavaScript in the package on npm.
+const own = (name: string): string => resolve(import.meta.dirname, name + import.meta.filename.slice(-3));
+// oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the types of the application check this file
+const { default: config } = (await import(pathToFileURL(resolve(root, 'docs.config.ts')).href)) as {
+  default: DocsConfig;
+};
 const base = basePath(config) + '/';
-const common = { root, configFile: false, appType: 'mpa', base };
-const clients = new Set();
+const common: InlineConfig = { root, configFile: false, appType: 'mpa', base };
+const clients = new Set<ServerResponse>();
 
 async function serve() {
   const server = await preview({
     ...common,
     appType: 'custom',
     preview: {
-      port: Number(process.env.PORT ?? (dev ? 5173 : 4173)),
+      port: Number(process.env['PORT'] ?? (dev ? 5173 : 4173)),
       strictPort: true,
       headers: { 'Content-Security-Policy': policy },
     },
@@ -71,13 +78,14 @@ async function run() {
     optimizeDeps: { noDiscovery: true },
   });
   try {
-    async function compile(assets) {
-      const { generate } = await server.ssrLoadModule(resolve(src, 'build.ts'));
+    async function compile(assets: boolean): Promise<void> {
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- Vite loads build.ts, which has this type
+      const { generate } = (await server.ssrLoadModule(own('build'))) as { generate: typeof Generate };
       const write = await generate(
         root,
         config,
         async (file) => {
-          const example = await server.ssrLoadModule(file);
+          const example = (await server.ssrLoadModule(file)) as { default?: ComponentType };
           if (!example.default) throw new Error('Export the example as the default component.');
           return example.default;
         },
@@ -93,7 +101,7 @@ async function run() {
             cssCodeSplit: false,
             modulePreload: false,
             rolldownOptions: {
-              input: { client: resolve(src, 'client.ts'), boot: resolve(src, 'boot.ts') },
+              input: { client: own('client'), boot: own('boot') },
               output: { entryFileNames: 'assets/[name].js', assetFileNames: 'assets/[name][extname]' },
             },
           },

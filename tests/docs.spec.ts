@@ -23,7 +23,7 @@ const test = base.extend<{ quiet: undefined }>({
 
 test.use({ baseURL: 'http://localhost:4181' });
 const basePath = '/nodaic';
-const paths = ['/', '/looks/', '/components/button/', '/policy/', '/docs-as-code/'];
+const paths = ['/', '/start/', '/looks/', '/components/button/', '/policy/', '/docs-as-code/'];
 
 test('the site sends the policy, HTML, Markdown and a 404 page', async ({ request }) => {
   for (const url of paths) {
@@ -46,12 +46,13 @@ test('the site sends the policy, HTML, Markdown and a 404 page', async ({ reques
   expect(await missing.text()).toContain('Page not found');
 });
 
-for (const look of ['paper', 'transit']) {
-  for (const scheme of ['light', 'dark']) {
+for (const look of ['paper', 'transit'] as const) {
+  for (const scheme of ['light', 'dark'] as const) {
     test(look + ' ' + scheme + ' passes axe', async ({ page }) => {
       await page.goto(basePath + '/');
-      await page.getByLabel('Look', { exact: true }).selectOption(look);
-      await page.getByLabel('Scheme', { exact: true }).selectOption(scheme);
+      const name = { paper: 'Paper', transit: 'Transit', light: 'Light', dark: 'Dark' };
+      await page.getByRole('radio', { name: name[look] }).check();
+      await page.getByRole('radio', { name: name[scheme] }).check();
       for (const url of paths) {
         await page.goto(basePath + url);
         await expect(page.locator('html')).toHaveAttribute('data-nd-look', look);
@@ -70,7 +71,7 @@ for (const look of ['paper', 'transit']) {
 test('search loads on demand and works from the keyboard', async ({ page }) => {
   const requests: string[] = [];
   page.on('request', (request) => requests.push(request.url()));
-  await page.goto(basePath + '/');
+  await page.goto(basePath + '/docs-as-code/');
   expect(requests.filter((url) => /search.json|find-|island-/.test(url))).toEqual([]);
   await page.keyboard.press('/');
   const input = page.getByRole('searchbox');
@@ -133,19 +134,24 @@ test('the site works without scripts', async ({ browser }) => {
   await context.close();
 });
 
-test('the skip link and the section links work from the keyboard', async ({ page }) => {
+test('the skip link and the section links work from the keyboard', async ({ page, browserName }) => {
   await page.setViewportSize({ width: 1280, height: 560 });
-  await page.goto(basePath + '/');
-  await page.keyboard.press('Tab');
-  await expect(page.getByText('Skip to content')).toBeFocused();
+  await page.goto(basePath + '/docs-as-code/');
+  const skip = page.getByText('Skip to content');
+  // Safari goes to links with the Tab key only if the user turns that on.
+  if (browserName === 'webkit') await skip.focus();
+  else await page.keyboard.press('Tab');
+  await expect(skip).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(page.locator('article')).toBeFocused();
   const link = page
     .getByRole('navigation', { name: 'On this page' })
-    .getByRole('link', { name: 'Add a button' });
+    .getByRole('link', { name: 'Add a page' });
   await link.focus();
   await page.keyboard.press('Enter');
   await expect(link).toHaveAttribute('aria-current', 'location');
+  // The text scrolls below the bar. The page itself stays.
+  expect(await page.evaluate(() => document.scrollingElement?.scrollTop)).toBe(0);
 });
 
 test('the copy button copies the example source', async ({ page }) => {
@@ -160,6 +166,7 @@ test('the copy button copies the example source', async ({ page }) => {
     });
   });
   await page.goto(basePath + '/components/button/', { waitUntil: 'networkidle' });
+  await page.getByText('Code', { exact: true }).first().click();
   await page.getByRole('button', { name: 'Copy' }).first().click();
   await expect(page.locator('html')).toHaveAttribute('data-copied', /export default function Count/);
 });

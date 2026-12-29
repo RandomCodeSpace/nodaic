@@ -9,18 +9,18 @@ import type { openIndex } from './find.ts';
 
 const root = document.documentElement;
 for (const name of ['look', 'scheme']) {
-  const select = document.getElementById('docs:' + name);
-  if (!(select instanceof HTMLSelectElement)) continue;
   const key = 'nd-' + name;
-  select.value = root.getAttribute('data-' + key) ?? '';
-  select.addEventListener('change', () => {
-    root.setAttribute('data-' + key, select.value);
-    try {
-      localStorage.setItem(key, select.value);
-    } catch {
-      /* Keep the choice on this page. */
-    }
-  });
+  for (const input of document.querySelectorAll<HTMLInputElement>('.nd-bar input[name="' + name + '"]')) {
+    input.checked = input.value === root.getAttribute('data-' + key);
+    input.addEventListener('change', () => {
+      root.setAttribute('data-' + key, input.value);
+      try {
+        localStorage.setItem(key, input.value);
+      } catch {
+        /* Keep the choice on this page. */
+      }
+    });
+  }
 }
 
 const observer = new IntersectionObserver(
@@ -37,7 +37,7 @@ for (const example of document.querySelectorAll('[data-example]')) observer.obse
 
 for (const button of document.querySelectorAll<HTMLButtonElement>('[data-copy]')) {
   button.addEventListener('click', async () => {
-    const code = button.nextElementSibling?.textContent;
+    const code = button.parentElement?.querySelector('code')?.textContent;
     if (!code) return;
     try {
       await navigator.clipboard.writeText(code);
