@@ -1,10 +1,13 @@
 name: Release
 
-# A tag such as v0.1.0 publishes all packages with this version. A tag such as v0.1.0-nightly.20261230 publishes a test
-# version: npm installs it only with `@nightly`. npm knows this workflow as the only publisher, so there
-# is no token. The environment `npm` permits only these tags.
+# Each change of a package in `main` publishes a test version such as 0.1.0-nightly.12. npm installs it only with
+# `@nightly`. A tag such as v0.1.0 publishes a version for everybody. npm knows this workflow as the only publisher, so
+# there is no token. The environment `npm` permits only `main` and these tags.
 on:
   push:
+    branches: [main]
+    # A tag always starts it.
+    paths: ['packages/**', 'cli/**', 'site/docs/**', 'scripts/**', 'pnpm-lock.yaml', '.github/workflows/release.yml']
     tags: ['v*']
 
 permissions: {}
@@ -12,6 +15,10 @@ permissions: {}
 concurrency:
   group: release
   cancel-in-progress: false
+
+env:
+  # The version of the tag, or the next test version. After a release, raise the first part.
+  VERSION: ${{ github.ref_type == 'tag' && github.ref_name || format('v0.1.0-nightly.{0}', github.run_number) }}
 
 jobs:
   build:
@@ -34,7 +41,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm check
       - run: pnpm build
-      - run: pnpm exec node scripts/set-version.ts "$GITHUB_REF_NAME"
+      - run: pnpm exec node scripts/set-version.ts "$VERSION"
       # The optional packages do not exist in the registry yet.
       - run: pnpm run package
         env:
@@ -70,8 +77,8 @@ jobs:
       # The programs come first, because `cli` needs them. A new start continues after the last package.
       - run: |
           channel=latest
-          if [[ "$GITHUB_REF_NAME" == *-* ]]; then
-            channel=${GITHUB_REF_NAME#*-}
+          if [[ "$VERSION" == *-* ]]; then
+            channel=${VERSION#*-}
             channel=${channel%%.*}
           fi
           for file in cli-*.tgz $(ls ./*.tgz | grep -v '/cli') cli.tgz; do
@@ -83,7 +90,9 @@ jobs:
             fi
           done
 
+  # Only for a tag. A test version from `main` is only on npm.
   github:
+    if: github.ref_type == 'tag'
     needs: npm
     runs-on: ubuntu-latest
     timeout-minutes: 10
