@@ -93,12 +93,15 @@ export const ChoiceGroup = withRef(function ChoiceGroup<Value extends string>(
   const labelId = `${id}label`;
   const first = useRef<HTMLInputElement>(null);
   useFormReset(first);
-  const field = useFieldGroup({
-    'aria-label': rest['aria-label'],
-    'aria-labelledby': rest['aria-labelledby'] ?? (label ? labelId : undefined),
-    'aria-describedby': rest['aria-describedby'],
-    'aria-invalid': rest['aria-invalid'],
-  });
+  const field = useFieldGroup(
+    {
+      'aria-label': rest['aria-label'],
+      'aria-labelledby': rest['aria-labelledby'] ?? (label ? labelId : undefined),
+      'aria-describedby': rest['aria-describedby'],
+      'aria-invalid': rest['aria-invalid'],
+    },
+    true,
+  );
   const group = (
     <div
       role="radiogroup"
@@ -121,7 +124,6 @@ export const ChoiceGroup = withRef(function ChoiceGroup<Value extends string>(
           <input
             {...namesOf(`${id}${option.value}`, option.help, {})}
             ref={index === 0 ? first : undefined}
-            id={index === 0 ? field.controlId : undefined}
             type="radio"
             className={inputClass ?? 'nd-part'}
             name={name ?? id}

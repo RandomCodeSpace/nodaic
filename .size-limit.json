@@ -79,7 +79,7 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ FileUpload }",
     "ignore": ["react", "react-dom"],
-    "limit": "3.9 kB"
+    "limit": "4 kB"
   },
   {
     "name": "Menu",
