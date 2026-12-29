@@ -255,7 +255,7 @@ function Frame({
         ref={area}
         className="nd-chart-area"
         data-size={chart ? undefined : 'free'}
-        data-state={typeof step === 'string' ? step : 'fault'}
+        data-state={empty ? 'empty' : typeof step === 'string' ? step : 'fault'}
         data-moves={state.ranges.size > 0 || state.scale > 1 || undefined}
         data-press={onPress ? '' : undefined}
         aria-busy={(active && step === 'wait') || undefined}

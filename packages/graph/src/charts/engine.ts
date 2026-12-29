@@ -3,9 +3,8 @@
 import { init, use, type EChartsType } from 'echarts/core';
 import { GridComponent, TooltipComponent } from 'echarts/components';
 import { SVGRenderer } from 'echarts/renderers';
-import { designFree } from './free.ts';
 import { isPart, items, numberOf, part, parts, textOf, type Part } from './json.ts';
-import { loadParts } from './load.ts';
+import { loadFree, loadParts } from './load.ts';
 import { isMovable, type Range, type ZoomAxis } from './read.ts';
 import { numbersFor, type Setting } from './setting.ts';
 import { designChart } from './simple.ts';
@@ -150,7 +149,8 @@ export class Drawing implements Mover {
     };
     const { source } = job;
     const { option, colors, needs } =
-      'option' in source ? designFree(source.option, setting) : designChart(source, setting);
+      'option' in source ? (await loadFree())(source.option, setting) : designChart(source, setting);
+    if (turn !== this.turn) return null;
     const known = await loadParts(needs);
     if (turn !== this.turn) return null;
 

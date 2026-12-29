@@ -203,16 +203,29 @@ function datasetTable(dataset: Part, words: ChartWords): ChartTable | null {
   );
 }
 
+/** The axis that the values of a series stand on. `flat` is true if they go to the right and not up. */
+function baseOf(content: Part, series: Part): { axis: Part; flat: boolean } | null {
+  if (series['coordinateSystem'] === 'polar') {
+    const [angle, radius] = ['angleAxis', 'radiusAxis'].map((key) => part(parts(content[key])[0]));
+    const axis = angle && isCategory(angle) ? angle : radius;
+    return axis ? { axis, flat: false } : null;
+  }
+  if (!isInGrid(series)) return null;
+  const { xAxis, yAxis } = axesOf(content, series);
+  const flat = !isCategory(xAxis) && isCategory(yAxis);
+  return { axis: flat ? yAxis : xAxis, flat };
+}
+
 /** One row for each category, or for each point in time, and one column for each series. */
 function categoryTable(content: Part, series: readonly Part[], words: ChartWords): ChartTable | null {
-  if (!series.every(isInGrid)) return null;
-  const axes = series.map((one) => axesOf(content, one));
-  const [first] = axes;
+  const bases = series.map((one) => baseOf(content, one));
+  const [first] = bases;
   if (!first) return null;
-  const flat = !isCategory(first.xAxis) && isCategory(first.yAxis);
-  const base = flat ? first.yAxis : first.xAxis;
-  if (axes.some(({ x, y }) => (flat ? y !== first.y : x !== first.x))) return null;
+  const { axis: base, flat } = first;
   const labels = labelsOf(base);
+  // Two charts below each other can have the same categories.
+  const same = JSON.stringify(labels);
+  if (bases.some((one) => one?.flat !== flat || JSON.stringify(labelsOf(one.axis)) !== same)) return null;
   const byTime = base['type'] === 'time';
   if (labels.length === 0 && !byTime) return null;
   const places = new Map(labels.map((label, at) => [label, at]));

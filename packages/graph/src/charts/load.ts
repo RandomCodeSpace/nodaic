@@ -1,4 +1,6 @@
 // The parts of ECharts. A page loads only those that its charts use.
+import type { designFree } from './free.ts';
+
 type Load = () => Promise<unknown>;
 
 const parts: Readonly<Record<string, Load>> = {
@@ -44,14 +46,24 @@ const loaded = new Set<string>();
 /** The code did not come. It is not a mistake in the option. */
 export const libraryFault = 'LibraryFault';
 
-/** Loads what is not there yet. The result is the number of parts: a drawing knows only those from before its start. */
-export async function loadParts(names: readonly string[]): Promise<number> {
-  const missing = names.filter((name) => !loaded.has(name));
+async function orFault<Result>(work: Promise<Result>): Promise<Result> {
   try {
-    await Promise.all(missing.map(async (name) => parts[name]?.()));
+    return await work;
   } catch (error) {
     throw Object.assign(new Error('The code did not load.', { cause: error }), { name: libraryFault });
   }
+}
+
+/** A simple chart does not need the code that cleans a foreign option. */
+export async function loadFree(): Promise<typeof designFree> {
+  const code = await orFault(import('./free.ts'));
+  return code.designFree;
+}
+
+/** Loads what is not there yet. The result is the number of parts: a drawing knows only those from before its start. */
+export async function loadParts(names: readonly string[]): Promise<number> {
+  const missing = names.filter((name) => !loaded.has(name));
+  await orFault(Promise.all(missing.map(async (name) => parts[name]?.())));
   for (const name of missing) loaded.add(name);
   return loaded.size;
 }

@@ -616,7 +616,12 @@ const gauge: Design = (series, { setting, alone, bottom, color }) => {
       length: '58%',
       itemStyle: { color: theme.ink },
     },
-    anchor: { show: true, showAbove: true, size: 10, itemStyle: { color: theme.ink, borderWidth: 0 } },
+    anchor: {
+      show: true,
+      showAbove: true,
+      size: 10,
+      itemStyle: { color: theme.ink, borderWidth: 0, borderColor: theme.ink },
+    },
     title: { ...textStyle(theme), offsetCenter: [0, '80%'], show: own(series, 'title')['show'] !== false },
     detail: {
       ...own(series, 'detail'),
@@ -653,18 +658,28 @@ const themeRiver: Design = (series, { setting: { theme } }) => ({
 });
 
 const chord: Design = (series, place) => {
-  const { setting, alone, bottom } = place;
+  const { setting, palette, alone, bottom } = place;
   const { theme, width, height } = setting;
   const labels = !isNarrow(setting);
   const radius = Math.max(
     30,
     Math.min(width / 2 - (labels ? 110 : 8), (height - bottom) / 2 - (labels ? 22 : 8)),
   );
+  const nodes = parts(series['data'] ?? series['nodes']);
+  const colorAt = (end: unknown): string => {
+    const at = typeof end === 'number' ? end : nodes.findIndex((node) => nameOf(node) === textOf(end));
+    return (
+      textOf(own(nodes[at] ?? {}, 'itemStyle')['color']) || (palette[at % palette.length] ?? theme.accent)
+    );
+  };
   return {
     ...(alone ? { center: ['50%', (height - bottom) / 2 + 4], radius: [radius - 12, radius] } : {}),
     nodes: undefined,
     edges: undefined,
-    links: linksOf(series, theme),
+    links: linksOf(series, theme).map((link) => ({
+      ...link,
+      lineStyle: { color: colorAt(link['source']) },
+    })),
     data: entries({ ...series, data: series['data'] ?? series['nodes'] }, place, (color) => ({
       itemStyle: fill(color),
     })),

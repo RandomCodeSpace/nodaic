@@ -56,9 +56,9 @@ export function mix(top: string, bottom: string, share: number): string {
 }
 
 /** The color for a text on this color: the one that is easier to read. */
-export function onColor(fill: string, { ink, canvas }: Pick<Theme, 'ink' | 'canvas'>): string {
-  const [ground, a, b] = [rgbOf(fill), rgbOf(ink), rgbOf(canvas)];
-  return ground && a && b && contrast(ground, a) < contrast(ground, b) ? canvas : ink;
+export function onColor(fill: string, { ink, onData }: Pick<Theme, 'ink' | 'onData'>): string {
+  const [ground, a, b] = [rgbOf(fill), rgbOf(ink), rgbOf(onData)];
+  return ground && a && b && contrast(ground, a) < contrast(ground, b) ? onData : ink;
 }
 
 /** A name always gives the same number, so a series has the same color in each chart. */

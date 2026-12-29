@@ -525,6 +525,7 @@ function visualStyle(map: Part, at: number, { theme, width, language }: Setting)
     contentColor: theme.accent,
     inactiveColor: theme.grid,
     borderWidth: 0,
+    borderColor: 'transparent',
     backgroundColor: 'transparent',
     handleStyle: { color: theme.ink, borderColor: theme.canvas, borderWidth: 1 },
     indicatorStyle: {

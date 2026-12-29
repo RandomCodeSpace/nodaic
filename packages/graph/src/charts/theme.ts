@@ -24,6 +24,8 @@ export interface Theme {
   axis: string;
   chosen: string;
   accent: string;
+  /** A text on a color of the data */
+  onData: string;
   tones: Readonly<Record<Tone, string>>;
   series: readonly string[];
   /** From a small number to a large one, in one hue. The first color is near to the ground, in each scheme. */
@@ -39,6 +41,7 @@ const colors = {
   axis: '--nd-line-strong',
   chosen: '--nd-row-selected',
   accent: '--nd-accent',
+  onData: '--nd-on-series',
 } as const;
 const toneNames = ['neutral', 'info', 'success', 'warning', 'attention', 'danger'] as const;
 const seriesNames = Array.from({ length: 8 }, (_, at) => `--nd-series-${String(at + 1)}`);
@@ -75,6 +78,7 @@ export function readTheme(probe: HTMLElement): Theme {
     axis: read('axis'),
     chosen: read('chosen'),
     accent: read('accent'),
+    onData: read('onData'),
     tones: { neutral, info, success, warning, attention, danger },
     series,
     ramp: [0.14, 0.32, 0.52, 0.74, 1].map((share) => mix(series[0] ?? info, read('canvas'), share)),

@@ -83,7 +83,6 @@ function AxisRange({ axis, range = full, store, words, many }: AxisRangeProps): 
         </span>
       ) : null}
       <RangeSlider
-        className="nd-chart-slider"
         aria-label={words.axis(name)}
         min={0}
         max={last}

@@ -97,7 +97,7 @@ export function seriesIn(value: Part, recolor: Recolor, depth = 0): Part {
     isPart(entry)
       ? seriesIn(entry, recolor, depth + 1)
       : Array.isArray(entry)
-        ? entry.map(next)
+        ? entry.map((one: unknown) => next(one) ?? null)
         : plain(entry);
   return record(
     Object.entries(value).map(([key, entry]): [string, unknown] => {
