@@ -15,9 +15,9 @@ const targets = {
   ios_saf: version(16, 4),
 };
 
-/** The CSS of one file and of what it imports, as a browser gets it. The guard is for these classes, or for all. */
-export function compileCss(filename: string, classes?: readonly string[]): string {
-  const css = closeCss(bundle({ filename }).code.toString(), filename, classes);
+/** The CSS of one file and of what it imports, as a browser gets it. */
+export function compileCss(filename: string): string {
+  const css = closeCss(bundle({ filename }).code.toString(), filename);
   const small = transform({ filename, code: Buffer.from(css), minify: true, targets }).code.toString();
   // The step above removes and divides the line with the order of the layers. It must be complete and the first one.
   return `@layer ${order};${keyCss(small.replaceAll(/@layer [\w.,-]+;/g, ''))}`;

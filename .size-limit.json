@@ -121,7 +121,7 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ Tooltip, TooltipProvider }",
     "ignore": ["react", "react-dom"],
-    "limit": "3 kB"
+    "limit": "3.1 kB"
   },
   {
     "name": "Workspace",

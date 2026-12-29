@@ -111,7 +111,7 @@ export function testClosed(
           await screen.unmount();
           screen = await render(
             <div className="attack-place">
-              <div className="nd-card">{part}</div>
+              <div className="nd-card nd">{part}</div>
             </div>,
           );
         }

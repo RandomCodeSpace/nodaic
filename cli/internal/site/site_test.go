@@ -352,7 +352,7 @@ func TestLargeSite(t *testing.T) {
 	if links := strings.Count(string(html), "nd-nav-item"); links != 1+16+25 {
 		t.Errorf("%d links", links)
 	}
-	if !strings.Contains(string(html), `aria-current="page" class="nd-nav-item"><span class="nd-nav-text">Page cd<`) {
+	if !strings.Contains(string(html), `aria-current="page" class="nd-nav-item nd"><span class="nd-nav-text nd">Page cd<`) {
 		t.Error("the page itself is not marked")
 	}
 }

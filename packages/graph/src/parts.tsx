@@ -1,4 +1,4 @@
-import { safeHref } from '@nodaic/ui/internal';
+import { cx, safeHref } from '@nodaic/ui/internal';
 import type { ReactElement, ReactNode } from 'react';
 import { kindOf, lineOf, toneOf } from './closed.ts';
 import { isVertical, type EdgeShapes, type Panel, type Shape } from './geometry.ts';
@@ -78,7 +78,7 @@ export function NodeView({
     </>
   );
   const attributes = {
-    className: 'nd-graph-node',
+    className: 'nd-graph-node nd',
     'data-tone': tone,
     'data-direction': isVertical(direction) ? 'down' : undefined,
     'data-selected': selected || undefined,
@@ -182,7 +182,7 @@ export function LabelView({ text, line, places }: LabelViewProps): ReactElement 
         return (
           <g
             key={form}
-            className={`nd-graph-${form}`}
+            className={cx(`nd-graph-${form}`)}
             data-ground={ground(place.level)}
             transform={`translate(${String(place.x)} 0)`}
           >

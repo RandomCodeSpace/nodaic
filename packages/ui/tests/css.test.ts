@@ -4,7 +4,6 @@ import { parseSync } from 'oxc-parser';
 import { parse } from 'postcss';
 import { describe, expect, test } from 'vitest';
 import { compileCss } from '../../../scripts/build-css.ts';
-import { classesOf } from '../../../scripts/closed-css.ts';
 import { keyCss, keyless, weights } from '../../../scripts/keyed-css.ts';
 import { chat, cssFiles, cssParts, familyTable, fileName, tableInPage } from '../../../scripts/css-parts.ts';
 
@@ -95,27 +94,49 @@ describe('a selector with a key', () => {
   });
 });
 
-test.each(['ui', 'chat', 'table', 'dates', 'graph'])(
-  '%s: each class of an element is in the guard',
-  (name) => {
-    const folder = join(packages, name, 'src');
-    const read = (pattern: string): string[] =>
-      globSync(pattern, { cwd: folder }).map((file) => readFileSync(join(folder, file), 'utf8'));
-    const css = name === 'ui' ? '' : complete['ui/src/styles/index.css'];
-    const styled = new Set(classesOf(parse(`${css ?? ''}${read('**/*.css').join('\n')}`)));
-    const missing = new Set<string>();
-    const walk = (node: unknown): void => {
+describe.each(['ui', 'chat', 'table', 'dates', 'graph'])('the classes of %s', (name) => {
+  const folder = join(packages, name, 'src');
+  const read = (pattern: string): string[] =>
+    globSync(pattern, { cwd: folder }).map((file) => readFileSync(join(folder, file), 'utf8'));
+
+  /** Each text of the sources. `inClass` is true for the class of an element. */
+  function texts(run: (text: string, inClass: boolean) => void): void {
+    const walk = (node: unknown, inClass: boolean): void => {
       if (typeof node !== 'object' || node === null) return;
-      if ('type' in node && node.type === 'Literal' && 'value' in node && typeof node.value === 'string')
-        for (const [each] of node.value.matchAll(/(?<![\w-])nd-[\w-]+/g))
-          if (!styled.has(each)) missing.add(each);
-      Object.values(node).forEach(walk);
+      let next = inClass;
+      if ('type' in node) {
+        if (node.type === 'JSXAttribute' && 'name' in node)
+          next = /"name":"className"/.test(JSON.stringify(node.name));
+        // `cx` adds the common class itself.
+        if (node.type === 'JSXElement' || node.type === 'CallExpression') next = false;
+        if (node.type === 'Literal' && 'value' in node && typeof node.value === 'string')
+          run(node.value, next);
+      }
+      for (const part of Object.values(node)) walk(part, next);
     };
-    for (const text of read('**/*.tsx')) walk(parseSync('a.tsx', text).program);
+    for (const text of read('**/*.tsx')) walk(parseSync('a.tsx', text).program, false);
+  }
+
+  test('each one has a rule', () => {
+    const css = `${name === 'ui' ? '' : (complete['ui/src/styles/index.css'] ?? '')}${read('**/*.css').join('\n')}`;
+    const styled = new Set(['nd-part', ...[...css.matchAll(/\.(nd-[\w-]+)/g)].map(([, each]) => each)]);
+    const missing = new Set<string>();
+    texts((text) => {
+      for (const [each] of text.matchAll(/(?<![\w-])nd-[\w-]+/g)) if (!styled.has(each)) missing.add(each);
+    });
     // Write a rule for it, or use `nd-part`.
     expect([...missing]).toEqual([]);
-  },
-);
+  });
+
+  test('each element has the common class `nd` at the end', () => {
+    const missing = new Set<string>();
+    texts((text, inClass) => {
+      if (inClass && text.startsWith('nd-') && !text.endsWith(' nd')) missing.add(text);
+    });
+    // Write `className="nd-name nd"`, or use `cx`.
+    expect([...missing]).toEqual([]);
+  });
+});
 
 describe('the files for each component', () => {
   const parts = cssParts();
@@ -176,7 +197,7 @@ describe('the files for each component', () => {
   test('the base has no rule for the page', () => {
     const selectors: string[] = [];
     parse(files.get('base.css') ?? '').walkRules((rule) => {
-      if (!rule.selector.includes('nd-') && rule.selector !== 'to') selectors.push(...rule.selectors);
+      if (!/\bnd\b/.test(rule.selector) && rule.selector !== 'to') selectors.push(...rule.selectors);
     });
     expect(new Set(selectors)).toEqual(new Set([':root', ':where(:root)', '[inert]']));
     expect(files.get('base.css')).not.toMatch(/scrollbar-color|:root\{[^}]*color-scheme/);
