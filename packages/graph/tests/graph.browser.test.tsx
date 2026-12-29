@@ -251,6 +251,11 @@ describe('the pointer', () => {
 });
 
 describe('the keyboard', () => {
+  test('comes to the selected node first', async () => {
+    await start({ defaultSelected: ['test'] });
+    expect(find('.react-flow__node[tabindex="0"]').dataset['id']).toBe('test');
+  });
+
   test('goes along the edges, and Enter selects', async () => {
     const onSelectedChange = vi.fn();
     await start({ onSelectedChange });
@@ -467,7 +472,7 @@ describe('from right to left', () => {
     box('lint').focus();
     const first = placeOf('lint').left;
     await userEvent.keyboard('{Alt>}{ArrowLeft}{/Alt}');
-    await expect.poll(() => placeOf('lint').left).toBe(first + 100);
+    await expect.poll(() => Math.abs(placeOf('lint').left - first - 100)).toBeLessThanOrEqual(1);
     const before = placeOf('lint');
     // Browsers round half a pixel differently.
     const away = (left: number, right: number): number => {

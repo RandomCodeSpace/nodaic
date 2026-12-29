@@ -196,7 +196,8 @@ function LiveGraph(props: LiveProps): ReactElement {
   const dots = useRef<HTMLDivElement>(null);
   const hint = useRef<HTMLDivElement>(null);
   const help = useId();
-  const flow = useReactFlow<FlowNode, FlowEdge>();
+  // React Flow gives a new object after its start. The first one works too, and a new one loads the data again.
+  const [flow] = useState(useReactFlow<FlowNode, FlowEdge>());
   const [rtl, setRtl] = useState(false);
   const [form, setForm] = useState<EdgeForm>('curve');
   const [message, setMessage] = useState('');
@@ -294,6 +295,7 @@ function LiveGraph(props: LiveProps): ReactElement {
     const active = box.current?.contains(document.activeElement)
       ? document.activeElement?.closest<HTMLElement>('.react-flow__node')?.dataset['id']
       : undefined;
+    const first = started.current === null;
     engine.load({
       nodes,
       links,
@@ -304,7 +306,8 @@ function LiveGraph(props: LiveProps): ReactElement {
       selectedEdges: selection.current.chosen,
     });
     reset();
-    tellShown();
+    // The first list comes after the start. Later, a list with old nodes must not stay.
+    if (!first) tellShown();
     if (active !== undefined && !links.index.has(active)) {
       if (nodes.length > 0) go(engine.focus(engine.tab));
       else box.current?.focus({ preventScroll: true });

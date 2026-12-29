@@ -8,6 +8,7 @@ import {
   edgeShape,
   fitView,
   flowOf,
+  isAhead,
   placeOf,
   reachOf,
   readable,
@@ -97,9 +98,10 @@ export class GraphEngine {
   private cover: HTMLCanvasElement | null = null;
   private probes: HTMLElement | null = null;
 
+  private loaded = false;
+
   constructor(input: Input) {
     this.input = input;
-    this.load(input);
   }
 
   subscribe = (listener: () => void): (() => void) => {
@@ -140,16 +142,21 @@ export class GraphEngine {
 
   /** Takes new data. The positions of the application replace the positions of a drag. */
   load(input: Input): void {
-    const { nodes: before } = this.input;
+    const before = this.loaded ? this.input.nodes : [];
+    this.loaded = true;
     this.input = input;
     const { nodes, links, direction, rtl } = input;
     this.flow = flowOf(direction, rtl);
     this.boxes = nodes.map(boxOf);
     if (rtl) for (const box of this.boxes) box.x = -box.x - box.width;
-    const reach = links.links.flatMap((link) => {
+    const reach: Box[] = [];
+    for (const link of links.links) {
       const [source, target] = [this.boxes[link.from], this.boxes[link.to]];
-      return (source && target && reachOf(this.flow, source, target, this.way(link))) ?? [];
-    });
+      if (!source || !target) continue;
+      if (link.of === 1 && !link.edge.via && isAhead(this.flow, source, target)) continue;
+      const space = reachOf(this.flow, source, target, this.way(link));
+      if (space) reach.push(space);
+    }
     this.bounds = boundsOf([...this.boxes, ...reach]);
     this.out = nodes.map(() => []);
     this.into = nodes.map(() => []);

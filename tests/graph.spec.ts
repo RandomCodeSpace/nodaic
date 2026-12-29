@@ -106,6 +106,30 @@ test('the graph is visible with the colors of the system', async ({ page, browse
   );
 });
 
+test('the canvas follows the scheme and the contrast mode of the system', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'One browser is sufficient for the events of the system.');
+  await page.emulateMedia({ colorScheme: 'light' });
+  const graph = await example(page, 'large');
+  const ink = (): Promise<string> =>
+    graph.locator('.nd-graph-cover').evaluate((element) => {
+      if (!(element instanceof HTMLCanvasElement)) return '';
+      // Chromium writes a warning if a test reads the canvas of the page itself several times.
+      const copy = new OffscreenCanvas(element.width, element.height).getContext('2d', {
+        willReadFrequently: true,
+      });
+      copy?.drawImage(element, 0, 0);
+      const data = copy?.getImageData(0, 0, element.width, element.height).data;
+      return String(data?.reduce((sum, value) => sum + value, 0));
+    });
+  await expect.poll(ink).not.toBe('0');
+  const light = await ink();
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await expect.poll(ink).not.toBe(light);
+  const dark = await ink();
+  await page.emulateMedia({ colorScheme: 'dark', forcedColors: 'active' });
+  await expect.poll(ink).not.toBe(dark);
+});
+
 test.describe('with two fingers', () => {
   test.use({ hasTouch: true });
   test.skip(({ browserName }) => browserName !== 'chromium', 'Only Chromium can send two touches.');

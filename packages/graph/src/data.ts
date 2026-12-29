@@ -22,7 +22,9 @@ export function linksOf(nodes: readonly GraphNode[], edges: readonly GraphEdge[]
   const index = new Map(nodes.map(({ id }, at) => [id, at]));
   const used = new Set<string>();
   const links: Link[] = [];
-  const same = new Map<string, Link[]>();
+  /** The last edge between two nodes. The key has both of their places. */
+  const last = new Map<number, Link>();
+  const beside = new Set<number>();
   for (const edge of edges) {
     const from = index.get(edge.from);
     const to = index.get(edge.to);
@@ -30,14 +32,14 @@ export function linksOf(nodes: readonly GraphNode[], edges: readonly GraphEdge[]
     let id = edge.id ?? `${edge.from} ${edge.to}`;
     while (used.has(id)) id += '+';
     used.add(id);
-    const key = `${String(from)} ${String(to)}`;
-    const beside = same.get(key) ?? [];
-    const link = { id, edge, from, to, at: beside.length, of: 1 };
-    beside.push(link);
-    same.set(key, beside);
+    const key = from * nodes.length + to;
+    const before = last.get(key);
+    const link = { id, edge, from, to, at: before ? before.at + 1 : 0, of: 1 };
+    if (before) beside.add(key);
+    last.set(key, link);
     links.push(link);
   }
-  for (const beside of same.values())
-    if (beside.length > 1) for (const link of beside) link.of = beside.length;
+  if (beside.size > 0)
+    for (const link of links) link.of = (last.get(link.from * nodes.length + link.to)?.at ?? 0) + 1;
   return { index, links, lines: new Map(links.map(({ id }, at) => [id, at])) };
 }

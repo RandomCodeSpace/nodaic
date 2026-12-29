@@ -410,10 +410,31 @@ export function edgeShapes(flow: Flow, source: Box, target: Box, way?: Way): Edg
   };
 }
 
+/** True if a line from the first to the second node goes forward. This is for each edge of a large graph. */
+export function isAhead(flow: Flow, a: Box, b: Box): boolean {
+  if (flow === 'right' || flow === 'left') {
+    const way = b.x + b.width / 2 - a.x - a.width / 2;
+    return flow === 'right' ? way > 0 : way < 0;
+  }
+  return b.y + b.height / 2 > a.y + a.height / 2;
+}
+
 /** The space of a line that can go outside of its two nodes. Most lines stay between them. */
 export function reachOf(flow: Flow, source: Box, target: Box, way: Way): Box | undefined {
-  const [a, b] = [endOf(flow, source), endOf(flow, target)];
-  if (source !== target && b.stop[0] > a.stop[0] && (way.of ?? 1) === 1 && !way.via?.length) return undefined;
+  if (!way.via?.length && isAhead(flow, source, target)) {
+    const { of = 1 } = way;
+    if (of === 1) return undefined;
+    // Lines beside each other: from centre to centre, and the space of all of them.
+    const wide = ((of - 1) / 2) * apart;
+    const [x1, x2] = [source.x + source.width / 2, target.x + target.width / 2];
+    const [y1, y2] = [source.y + source.height / 2, target.y + target.height / 2];
+    return {
+      x: Math.min(x1, x2) - wide,
+      y: Math.min(y1, y2) - wide,
+      width: Math.abs(x2 - x1) + wide * 2,
+      height: Math.abs(y2 - y1) + wide * 2,
+    };
+  }
   const places = (['curve', 'metro'] as const).flatMap((form) =>
     route(form, flow, source, target, way).parts.flatMap(([, ...rest]) => rest.map(screen[flow])),
   );
