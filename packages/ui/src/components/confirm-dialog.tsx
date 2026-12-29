@@ -18,6 +18,7 @@ import type { NativeProps } from './native-props.ts';
 import { oneOf } from './one-of.ts';
 import { focusOf, type BaseChange, type Closing, type FinalFocus, type InitialFocus } from './popup.ts';
 import { ScrollBody } from './scroll-body.tsx';
+import { standBeside } from './window-place.ts';
 import { useWindow, Window } from './window.tsx';
 import { withRef } from './with-ref.ts';
 import { useWords } from './words.tsx';
@@ -118,6 +119,7 @@ export const ConfirmDialog = withRef(function ConfirmDialog<
       {...rest}
       ref={ref}
       kind="confirm"
+      stand={standBeside}
       state={state}
       role="alertdialog"
       initialFocus={focusOf(initialFocus) ?? cancel}

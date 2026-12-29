@@ -67,8 +67,6 @@ export interface ChoicesBase<Value extends string, Label extends string, Own ext
   options: readonly Choice<Value, Label>[];
   /** The user takes a row, or opens it. */
   onTake: (value: Value) => void;
-  /** The highlighted row changed, also because of new rows. It is `null` without a highlighted row. */
-  onHighlight?: ((value: Value | null) => void) | undefined;
   /** Backspace in the list, or in an empty field. */
   onBack?: (() => void) | undefined;
   /** A line above the rows, for example "3 results". A screen reader says a change of it. */
@@ -176,7 +174,6 @@ export function Choices({
   label,
   options: given,
   onTake,
-  onHighlight,
   onBack,
   onClose,
   onClear,
@@ -343,12 +340,10 @@ export function Choices({
 
   const box = useRef<HTMLDivElement>(null);
   const joined = useJoinedRef(box, root);
-  const latest = useRef({ press, reset, onClose, onHighlight });
+  const latest = useRef({ press, reset, onClose });
   useLayoutEffect(() => {
-    latest.current = { press, reset, onClose, onHighlight };
+    latest.current = { press, reset, onClose };
   });
-  const highlighted = active?.value ?? null;
-  useEffect(() => latest.current.onHighlight?.(highlighted), [highlighted]);
   // The listeners are on the field itself. So the list gets a key before the application, and before a dialog.
   useEffect(() => {
     if (!field) return undefined;

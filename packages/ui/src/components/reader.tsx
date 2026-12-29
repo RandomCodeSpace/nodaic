@@ -6,6 +6,7 @@ import type { Anchored, Named } from './closed-types.ts';
 import { cx } from './cx.ts';
 import { DialogFrame, type FrameParts } from './dialog-frame.tsx';
 import type { Closing, FinalFocus, InitialFocus } from './popup.ts';
+import { followPull, standBeside } from './window-place.ts';
 import { withRef } from './with-ref.ts';
 
 export type ReaderProps<Heading extends ReactNode = ReactNode, Label extends string = string> = FrameParts &
@@ -23,5 +24,14 @@ export const Reader = withRef(function Reader<Heading extends ReactNode, Label e
   { className, ...rest }: ReaderProps<Heading, Label>,
   ref: ForwardedRef<HTMLDivElement>,
 ): ReactElement {
-  return <DialogFrame {...rest} kind="reader" ref={ref} className={cx('nd-reader', className)} />;
+  return (
+    <DialogFrame
+      {...rest}
+      kind="reader"
+      stand={standBeside}
+      pull={followPull}
+      ref={ref}
+      className={cx('nd-reader', className)}
+    />
+  );
 });

@@ -20,7 +20,7 @@ import {
 } from './popup.ts';
 import { usePortalContainer } from './theme.tsx';
 import { useJoinedRef } from './use-joined-ref.ts';
-import { followPull, standBeside, standOnKeyboard } from './window-place.ts';
+import { standOnKeyboard, type followPull, type standBeside } from './window-place.ts';
 import { withRef } from './with-ref.ts';
 
 export interface WindowState extends Popup {
@@ -38,8 +38,10 @@ interface PanelProps extends Omit<NativeProps<'div'>, 'title'>, InitialFocus, Fi
   state: WindowState;
   /** What a window beside a control stands at. */
   anchor?: PopupAnchor | null | undefined;
-  /** On a phone, a pull down closes it. */
-  pull?: boolean;
+  /** `standBeside`. Only the windows with an anchor load it. */
+  stand?: typeof standBeside;
+  /** `followPull`. On a phone, a pull down closes the window. */
+  pull?: typeof followPull;
 }
 
 interface WindowProps extends PanelProps {
@@ -65,7 +67,7 @@ export const Window = withRef(function Window(
 
 /** It is in the page only while the window is there, so a closed window follows nothing. */
 const Panel = withRef(function Panel(
-  { kind, state, anchor, pull = false, initialFocus, finalFocus, className, onKeyDown, ...rest }: PanelProps,
+  { kind, state, anchor, stand, pull, initialFocus, finalFocus, className, onKeyDown, ...rest }: PanelProps,
   ref: ForwardedRef<HTMLDivElement>,
 ): ReactElement {
   const popup = useRef<HTMLDivElement>(null);
@@ -78,17 +80,17 @@ const Panel = withRef(function Panel(
   useLayoutEffect(
     () =>
       pull && popup.current
-        ? followPull(popup.current, () => void latest.current.change(false, 'pull'))
+        ? pull(popup.current, () => void latest.current.change(false, 'pull'))
         : undefined,
     [pull],
   );
   // While it closes, the application can have no anchor any more. The window stays where it is.
   useLayoutEffect(
     () =>
-      anchor && popup.current
-        ? standBeside(popup.current, anchor, kind === 'reader' ? 'reader' : 'question')
+      anchor && stand && popup.current
+        ? stand(popup.current, anchor, kind === 'reader' ? 'reader' : 'question')
         : undefined,
-    [anchor, kind],
+    [anchor, stand, kind],
   );
   return (
     <Dialog.Popup

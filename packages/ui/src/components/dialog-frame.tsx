@@ -11,6 +11,7 @@ import type { NativeProps } from './native-props.ts';
 import type { Closing, FinalFocus, InitialFocus, Part } from './popup.ts';
 import { ScrollBody } from './scroll-body.tsx';
 import { useWindow, Window } from './window.tsx';
+import type { followPull, standBeside } from './window-place.ts';
 import { withRef } from './with-ref.ts';
 import { useWords } from './words.tsx';
 
@@ -32,6 +33,8 @@ interface FrameProps extends FrameParts, Part, InitialFocus, FinalFocus {
   'aria-label'?: string | undefined;
   trigger?: ReactElement | undefined;
   anchor?: PopupAnchor | null | undefined;
+  stand?: typeof standBeside;
+  pull?: typeof followPull;
 }
 
 /** What a dialog, a drawer and a reader share. On a phone, all of them stand at the bottom. */
@@ -59,7 +62,6 @@ export const DialogFrame = withRef(function DialogFrame(
       ref={ref}
       kind={kind}
       state={state}
-      pull={kind !== 'dialog'}
       className={cx(title ? 'nd-sheet' : 'nd-sheet nd-modal-bare', className)}
     >
       {kind === 'dialog' ? null : <div className="nd-modal-handle" aria-hidden="true" />}
