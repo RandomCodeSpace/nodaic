@@ -68,6 +68,7 @@ const Track = withRef(function Track(
     >
       {/* The width is an SVG attribute. A strict content policy blocks a style attribute, but not this. */}
       <svg
+        className="nd-part"
         aria-hidden="true"
         focusable="false"
         width={now === undefined ? '30%' : `${String(max > 0 ? (now / max) * 100 : 0)}%`}

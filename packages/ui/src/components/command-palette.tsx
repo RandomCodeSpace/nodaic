@@ -160,14 +160,14 @@ export const CommandPalette = withRef(function CommandPalette(
                   onClick={() => run(item)}
                 >
                   {item.label}
-                  {item.shortcut ? <kbd>{item.shortcut}</kbd> : null}
+                  {item.shortcut ? <kbd className="nd-part">{item.shortcut}</kbd> : null}
                 </Autocomplete.Item>
               ))}
             </Autocomplete.Group>
           ))}
         </Autocomplete.List>
         {groups.size === 0 ? (
-          <output>
+          <output className="nd-part">
             {loaded === undefined
               ? words.commandsLoading
               : loaded === null

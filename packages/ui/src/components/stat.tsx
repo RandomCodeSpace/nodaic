@@ -26,7 +26,7 @@ export const Stat = withRef(function Stat(
   const Arrow = direction === 'down' ? ArrowDownIcon : ArrowUpIcon;
   return (
     <dl {...rest} ref={ref} className={cx('nd-stat', className)}>
-      <dt>{label}</dt>
+      <dt className="nd-part">{label}</dt>
       <dd className="nd-stat-value">{value}</dd>
       {change === undefined ? null : (
         <dd className="nd-stat-change" data-tone={tone}>
@@ -36,7 +36,7 @@ export const Stat = withRef(function Stat(
               <span className="nd-hidden">{directionLabel ?? (direction === 'up' ? 'Up' : 'Down')} </span>
             </>
           ) : null}
-          <span>{change}</span>
+          <span className="nd-part">{change}</span>
         </dd>
       )}
     </dl>

@@ -53,7 +53,7 @@ export const Banner = withRef(function Banner(
       data-tone={tone}
     >
       <div className="nd-banner-text">
-        {title ? <strong>{title}</strong> : null}
+        {title ? <strong className="nd-part">{title}</strong> : null}
         {title ? ' ' : null}
         {children}
       </div>

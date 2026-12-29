@@ -33,7 +33,7 @@ export const NavList = withRef(function NavList(
       <h2 id={id} className="nd-rail-title">
         {title}
       </h2>
-      <ul>{children}</ul>
+      <ul className="nd-part">{children}</ul>
     </nav>
   );
 });
@@ -52,7 +52,7 @@ export const NavItem = withRef(function NavItem(
   ref: ForwardedRef<HTMLAnchorElement>,
 ): ReactElement {
   return (
-    <li>
+    <li className="nd-part">
       <a
         {...rest}
         ref={ref}

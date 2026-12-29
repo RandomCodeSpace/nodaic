@@ -53,12 +53,12 @@ export const Tour = withRef(function Tour(
         <Popover.Positioner anchor={step?.target} sideOffset={12} className="nd-tour-position">
           <Popover.Popup className="nd-tour" initialFocus>
             <Popover.Arrow className="nd-tour-arrow" />
-            <div aria-live="polite" aria-atomic="true">
+            <div className="nd-part" aria-live="polite" aria-atomic="true">
               <Popover.Title className="nd-tour-title">{step?.title}</Popover.Title>
-              <Popover.Description render={<div />} className="nd-tour-text">
+              <Popover.Description render={<div className="nd-part" />} className="nd-tour-text">
                 {step?.description}
               </Popover.Description>
-              <span dir="ltr">
+              <span className="nd-part" dir="ltr">
                 {index + 1} / {steps.length}
               </span>
             </div>

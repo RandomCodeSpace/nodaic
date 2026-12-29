@@ -77,12 +77,12 @@ export const Lightbox = withRef(function Lightbox(
           tabIndex={zoom > 1 ? 0 : undefined}
           aria-label={words.image}
         >
-          {image ? <img src={image.src} alt={image.alt} /> : null}
+          {image ? <img className="nd-part" src={image.src} alt={image.alt} /> : null}
         </section>
         <button type="button" className="nd-button" disabled={images.length < 2} onClick={() => move(-1)}>
           {words.previous}
         </button>
-        <span dir="ltr" aria-live="polite">
+        <span className="nd-part" dir="ltr" aria-live="polite">
           {index + 1} / {images.length}
         </span>
         <button type="button" className="nd-button" disabled={images.length < 2} onClick={() => move(1)}>

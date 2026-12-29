@@ -36,8 +36,7 @@
     background: var(--nd-well);
     box-shadow: var(--nd-edge-field);
     color: var(--nd-ink);
-    font: inherit;
-    line-height: 1.3;
+    font: var(--nd-weight) var(--nd-text-m) / 1.3 var(--nd-font);
     text-overflow: ellipsis;
 
     &::placeholder {

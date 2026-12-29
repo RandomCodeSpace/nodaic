@@ -94,7 +94,7 @@ export const ChoiceGroup = withRef(function ChoiceGroup<Value extends string>(
             ref={index === 0 ? first : undefined}
             id={index === 0 ? field.controlId : undefined}
             type="radio"
-            className={inputClass}
+            className={inputClass ?? 'nd-part'}
             name={name ?? id}
             value={option.value}
             {...(value === undefined

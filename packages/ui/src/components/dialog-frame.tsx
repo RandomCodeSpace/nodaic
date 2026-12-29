@@ -45,7 +45,9 @@ function Body({ children }: { children: ReactNode }): ReactElement {
   }, []);
   return (
     <div ref={outer} className="nd-modal-body">
-      <div ref={inner}>{children}</div>
+      <div className="nd-part" ref={inner}>
+        {children}
+      </div>
     </div>
   );
 }

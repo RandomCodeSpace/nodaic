@@ -36,13 +36,13 @@ export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<E
   ButtonLink: <ui.ButtonLink href="/start">Start</ui.ButtonLink>,
   Card: (
     <ui.Card title="Release" aside={<ui.Tag>New</ui.Tag>}>
-      <p>Text</p>
+      <p data-own-content>Text</p>
     </ui.Card>
   ),
   Carousel: (
     <ui.Carousel label="Reports">
-      <p>Daily report</p>
-      <p>Monthly report</p>
+      <p data-own-content>Daily report</p>
+      <p data-own-content>Monthly report</p>
     </ui.Carousel>
   ),
   Checkbox: (
@@ -287,7 +287,7 @@ export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<E
       panel={
         <>
           <ui.Group title="Details" size="large" aside={<ui.Tag>New</ui.Tag>}>
-            <p>Text</p>
+            <p data-own-content>Text</p>
           </ui.Group>
           <ui.Actions>
             <ui.Button variant="primary">Save</ui.Button>
@@ -295,7 +295,7 @@ export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<E
         </>
       }
     >
-      <h1>Home</h1>
+      <h1 data-own-content>Home</h1>
     </ui.Shell>
   ),
   Skeleton: <ui.Skeleton lines={3} />,
@@ -352,8 +352,8 @@ export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<E
     <ui.Tabs
       label="Sections"
       options={[
-        { value: 'a', label: 'Overview', content: <p>Text</p> },
-        { value: 'b', label: 'Log', content: <p>Lines</p> },
+        { value: 'a', label: 'Overview', content: <p data-own-content>Text</p> },
+        { value: 'b', label: 'Log', content: <p data-own-content>Lines</p> },
       ]}
     />
   ),

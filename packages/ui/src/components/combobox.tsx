@@ -100,7 +100,9 @@ export const Combobox = withRef(function Combobox<Value extends string = string>
           readOnly
         />
         <ChevronDownIcon />
-        {name ? <input type="hidden" name={name} form={form} value={selected?.value ?? ''} /> : null}
+        {name ? (
+          <input className="nd-part" type="hidden" name={name} form={form} value={selected?.value ?? ''} />
+        ) : null}
       </span>
     );
   }
@@ -155,7 +157,7 @@ export const Combobox = withRef(function Combobox<Value extends string = string>
               {loading ? (
                 <>
                   <Spinner />
-                  <span>{words.loading}</span>
+                  <span className="nd-part">{words.loading}</span>
                 </>
               ) : null}
             </BaseCombobox.Status>

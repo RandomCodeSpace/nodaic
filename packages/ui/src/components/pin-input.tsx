@@ -56,6 +56,7 @@ export const PinInput = withRef(function PinInput(
   return (
     <div className={cx('nd-pin', className)} dir="ltr">
       <input
+        className="nd-part"
         autoComplete="one-time-code"
         inputMode={characters === 'digits' ? 'numeric' : 'text'}
         autoCapitalize="none"

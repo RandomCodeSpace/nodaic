@@ -81,7 +81,7 @@ describe('the popups of a Theme', () => {
 
   test('go away with the theme, and are not in the server HTML', async () => {
     const theme = <Theme look="transit">Text</Theme>;
-    expect(renderToString(theme)).toBe('<div class="nd-theme" data-nd-look="transit">Text<div></div></div>');
+    expect(renderToString(theme)).toBe('<div class="nd-theme" data-nd-look="transit">Text<div class="nd-part"></div></div>');
     const screen = await render(theme);
     expect(containers()).toHaveLength(1);
     expect(containers()[0]?.parentElement).toBe(document.body);

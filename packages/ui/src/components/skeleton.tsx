@@ -20,7 +20,7 @@ export const Skeleton = withRef(function Skeleton(
   return (
     <div {...rest} ref={ref} aria-hidden="true" className={cx('nd-skeleton', className)}>
       {Array.from({ length: lines }, (_, line) => (
-        <span key={line} />
+        <span className="nd-part" key={line} />
       ))}
     </div>
   );

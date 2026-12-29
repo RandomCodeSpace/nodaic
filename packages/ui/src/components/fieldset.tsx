@@ -31,7 +31,7 @@ export const Fieldset = withRef(function Fieldset(
       aria-describedby={describedBy || undefined}
       className={cx('nd-fieldset', className)}
     >
-      <legend>{legend}</legend>
+      <legend className="nd-part">{legend}</legend>
       {hint ? (
         <p id={hintId} className="nd-field-hint">
           {hint}

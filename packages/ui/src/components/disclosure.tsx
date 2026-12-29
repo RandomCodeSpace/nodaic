@@ -74,9 +74,9 @@ export const Disclosure = withRef(function Disclosure(
       }}
       className={cx('nd-disclosure', className)}
     >
-      <summary>
+      <summary className="nd-part">
         <ChevronRightIcon />
-        <span>{summary}</span>
+        <span className="nd-part">{summary}</span>
       </summary>
       <div className="nd-disclosure-body">{children}</div>
     </details>

@@ -42,7 +42,7 @@ export const Pagination = withRef(function Pagination(
     };
     const content = name ? (
       <>
-        <span>{name}</span>
+        <span className="nd-part">{name}</span>
         <ChevronRightIcon />
       </>
     ) : (
@@ -64,8 +64,12 @@ export const Pagination = withRef(function Pagination(
       {control(page - 1, words.previous)}
       <span className="nd-pages">
         {pages.map((n, i) => (
-          <span key={n}>
-            {n - (pages[i - 1] ?? 0) > 1 ? <span aria-hidden="true">…</span> : null}
+          <span className="nd-part" key={n}>
+            {n - (pages[i - 1] ?? 0) > 1 ? (
+              <span className="nd-part" aria-hidden="true">
+                …
+              </span>
+            ) : null}
             {control(n)}
           </span>
         ))}

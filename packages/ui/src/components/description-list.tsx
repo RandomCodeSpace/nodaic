@@ -23,9 +23,9 @@ export const DescriptionList = withRef(function DescriptionList(
   return (
     <dl {...rest} ref={ref} className={cx('nd-description-list', className)} data-orientation={orientation}>
       {items.map((item) => (
-        <div key={item.key}>
-          <dt>{item.label}</dt>
-          <dd>{item.value}</dd>
+        <div className="nd-part" key={item.key}>
+          <dt className="nd-part">{item.label}</dt>
+          <dd className="nd-part">{item.value}</dd>
         </div>
       ))}
     </dl>

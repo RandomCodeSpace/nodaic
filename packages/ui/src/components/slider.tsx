@@ -103,7 +103,7 @@ export const Slider = withRef(function Slider(
       </div>
       {showValue ? (
         <ValueText>
-          <bdi>{valueText?.(current) ?? current}</bdi>
+          <bdi className="nd-part">{valueText?.(current) ?? current}</bdi>
         </ValueText>
       ) : null}
     </div>
@@ -258,9 +258,9 @@ export const RangeSlider = withRef(function RangeSlider(
       </div>
       {showValue ? (
         <ValueText>
-          <span>
-            <bdi>{valueText?.(current[0]) ?? current[0]}</bdi> –{' '}
-            <bdi>{valueText?.(current[1]) ?? current[1]}</bdi>
+          <span className="nd-part">
+            <bdi className="nd-part">{valueText?.(current[0]) ?? current[0]}</bdi> –{' '}
+            <bdi className="nd-part">{valueText?.(current[1]) ?? current[1]}</bdi>
           </span>
         </ValueText>
       ) : null}

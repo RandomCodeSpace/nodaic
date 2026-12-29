@@ -41,7 +41,7 @@ export const Steps = withRef(function Steps(
             aria-current={state === 'current' ? 'step' : undefined}
           >
             <span className="nd-station" />
-            <span>
+            <span className="nd-part">
               {state === 'done' ? <CheckIcon /> : state === 'failed' ? <CloseIcon /> : null}
               {label}
               <span className="nd-hidden">, {words[stateWord[state]]}</span>

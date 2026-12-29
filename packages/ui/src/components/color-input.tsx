@@ -67,6 +67,7 @@ export const ColorInput = withRef(function ColorInput(
       <Frame>
         <span className="nd-color-well" data-empty={!known || undefined}>
           <input
+            className="nd-part"
             type="color"
             aria-label={words.openColorPicker}
             title={words.openColorPicker}
@@ -128,7 +129,7 @@ export const ColorInput = withRef(function ColorInput(
               }}
             >
               {/* The color is an SVG attribute. A strict content policy blocks a style attribute. */}
-              <svg width="100%" height="100%" aria-hidden="true" focusable="false">
+              <svg className="nd-part" width="100%" height="100%" aria-hidden="true" focusable="false">
                 <rect width="100%" height="100%" fill={option.value} />
               </svg>
             </button>

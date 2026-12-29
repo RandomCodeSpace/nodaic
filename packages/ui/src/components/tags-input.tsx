@@ -130,7 +130,15 @@ export const TagsInput = withRef(function TagsInput(
       />
       {name
         ? tags.map((tag) => (
-            <input key={tag} type="hidden" name={name} form={rest.form} value={tag} disabled={disabled} />
+            <input
+              className="nd-part"
+              key={tag}
+              type="hidden"
+              name={name}
+              form={rest.form}
+              value={tag}
+              disabled={disabled}
+            />
           ))
         : null}
     </Frame>

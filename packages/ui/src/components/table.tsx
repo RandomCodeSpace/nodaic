@@ -47,7 +47,7 @@ export const Table = withRef(function Table<Row>(
   return (
     <div className={cx('nd-table', className)}>
       <table {...rest} ref={ref}>
-        <caption className={showCaption ? undefined : 'nd-hidden'}>{caption}</caption>
+        <caption className={showCaption ? 'nd-part' : 'nd-hidden'}>{caption}</caption>
         <thead>
           <tr>
             {columns.map((column) => (

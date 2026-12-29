@@ -38,7 +38,11 @@ export const Avatar = withRef(function Avatar(
       className={cx('nd-avatar', className)}
       data-size={size}
     >
-      {show ? <img ref={image} src={src} alt="" onError={() => setFailed(src)} /> : initials(name)}
+      {show ? (
+        <img className="nd-part" ref={image} src={src} alt="" onError={() => setFailed(src)} />
+      ) : (
+        initials(name)
+      )}
     </span>
   );
 });

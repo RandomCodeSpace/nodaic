@@ -56,7 +56,9 @@ export const Rating = withRef(function Rating(
         {stars.map((star) => (
           <Star key={star} part={clamp(shown - star + 1, 0, 1)} />
         ))}
-        {name ? <input type="hidden" name={name} value={shown} disabled={disabled} /> : null}
+        {name ? (
+          <input className="nd-part" type="hidden" name={name} value={shown} disabled={disabled} />
+        ) : null}
       </Stars>
     );
   }

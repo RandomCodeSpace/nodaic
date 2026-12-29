@@ -50,7 +50,7 @@ export const ProgressCircle = withRef(function ProgressCircle(
       data-endless={now === undefined || undefined}
     >
       {/* This radius gives a circle of 100 units, so the part is also the length of the line. */}
-      <svg aria-hidden="true" focusable="false" viewBox="0 0 38 38">
+      <svg className="nd-part" aria-hidden="true" focusable="false" viewBox="0 0 38 38">
         <circle cx="19" cy="19" r="15.9155" />
         {part > 0 ? (
           <circle

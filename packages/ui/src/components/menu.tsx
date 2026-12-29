@@ -153,7 +153,7 @@ export const MenuRadioGroup = withRef(function MenuRadioGroup<Value extends stri
         {...(value === undefined ? {} : { value })}
         {...(defaultValue === undefined ? {} : { defaultValue })}
         onValueChange={(next) => onValueChange?.(next)}
-        className={className}
+        className={cx('nd-part', className)}
       >
         {options.map((option) => (
           <BaseMenu.RadioItem

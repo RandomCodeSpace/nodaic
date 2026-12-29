@@ -167,7 +167,14 @@ export const NumberInput = withRef(function NumberInput(
         <PlusIcon />
       </FrameButton>
       {name ? (
-        <input type="hidden" name={name} form={rest.form} value={current ?? ''} disabled={disabled} />
+        <input
+          className="nd-part"
+          type="hidden"
+          name={name}
+          form={rest.form}
+          value={current ?? ''}
+          disabled={disabled}
+        />
       ) : null}
     </Frame>
   );
