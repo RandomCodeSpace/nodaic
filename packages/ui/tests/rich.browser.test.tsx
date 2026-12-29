@@ -16,7 +16,11 @@ beforeAll(async () => {
   document.head.prepend(sheet);
   // The width of a text must be the same on each computer.
   await Promise.all(
-    ['Figtree Variable', 'JetBrains Mono Variable'].map((font) => document.fonts.load(`400 14px "${font}"`)),
+    [
+      '400 14px "Figtree Variable"',
+      'italic 400 14px "Figtree Variable"',
+      '400 14px "JetBrains Mono Variable"',
+    ].map((font) => document.fonts.load(font)),
   );
   expect(document.fonts.check('400 14px "JetBrains Mono Variable"')).toBe(true);
   document.documentElement.dataset['ndScheme'] = 'light';
@@ -37,7 +41,10 @@ const settled = (): Promise<void> =>
     setTimeout(done, 100);
   });
 
-/** All values of each element, without the names that React makes. */
+/**
+ * All values of each element, without the names that React makes. An origin follows the size, and Firefox rounds it in a
+ * different way each time.
+ */
 function design(root: Element, names?: readonly string[]): string[] {
   document.getAnimations().forEach((animation) => animation.cancel());
   // Nobody sees a hidden text, or what Base UI adds for the focus and for forms.
@@ -47,9 +54,9 @@ function design(root: Element, names?: readonly string[]): string[] {
       const style = getComputedStyle(element, pseudo);
       if (pseudo && (style.content === 'none' || style.content === 'normal')) return [];
       const place = `${element.tagName.toLowerCase()}.${element.getAttribute('class') ?? ''}${pseudo}`;
-      return (names ?? [...style].filter((name) => !name.startsWith('--'))).map(
-        (name) => `${place} ${name}: ${style.getPropertyValue(name)}`,
-      );
+      return (
+        names ?? [...style].filter((name) => !/^--|^(?:-webkit-)?(?:transform|perspective)-origin/.test(name))
+      ).map((name) => `${place} ${name}: ${style.getPropertyValue(name)}`);
     }),
   );
 }
@@ -548,4 +555,38 @@ test('a link to a file has lines, a label and a note, and a name of its own', as
   expect(screen.container.querySelector('code')?.textContent).toBe('src/old.ts:3');
   const all = screen.container.querySelector('[href="/b"] .nd-file-link-box');
   expect(all?.scrollWidth).toBeLessThanOrEqual((all?.clientWidth ?? 0) + 1);
+});
+
+test('a large text has larger letters, also with less space and in a second text', async () => {
+  const screen = await render(
+    <Prose size="large" compact>
+      <p>One</p>
+      <ui.Card>
+        <Prose size="large">
+          <p>Two</p>
+        </Prose>
+        <Prose size="large" quiet>
+          <p>Three</p>
+        </Prose>
+      </ui.Card>
+    </Prose>,
+  );
+  const sizes = [...screen.container.querySelectorAll('p')].map((text) => getComputedStyle(text).fontSize);
+  expect(sizes).toEqual(['15px', '15px', '14px']);
+});
+
+test('equal code gets a quiet mark, and other elements do not', async () => {
+  // The oldest browsers have no such marks.
+  if (!CSS.supports('selector(::highlight(a))')) return;
+  await render(
+    <Prose data-nd-same="">
+      <p>
+        Text <code>total</code>
+      </p>
+    </Prose>,
+  );
+  const [text, code] = [document.querySelector('p'), document.querySelector('p code')];
+  if (!text || !code) throw new Error('No text');
+  expect(getComputedStyle(code, '::highlight(nd-same)').backgroundColor).not.toBe('rgba(0, 0, 0, 0)');
+  expect(getComputedStyle(text, '::highlight(nd-same)').backgroundColor).toBe('rgba(0, 0, 0, 0)');
 });
