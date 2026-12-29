@@ -30,17 +30,17 @@
     "build": "rm -rf dist && tsc -p tsconfig.build.json && cp src/page.css dist"
   },
   "dependencies": {
-    "@nodaic/graph": "workspace:*",
-    "mdast-util-from-markdown": "2.1.0",
-    "mdast-util-gfm": "3.1.0",
-    "mdast-util-to-string": "4.0.0",
-    "micromark-extension-gfm": "3.0.0",
-    "minisearch": "7.3.0",
-    "oxc-parser": "0.164.0",
-    "pele": "1.13.0",
-    "shiki": "4.8.2",
-    "vite": "catalog:",
-    "yaml": "2.9.1"
+    "@nodaic/graph": "workspace:^",
+    "mdast-util-from-markdown": "^2.1.0",
+    "mdast-util-gfm": "^3.1.0",
+    "mdast-util-to-string": "^4.0.0",
+    "micromark-extension-gfm": "^3.0.0",
+    "minisearch": "^7.3.0",
+    "oxc-parser": "^0.164.0",
+    "pele": "^1.13.0",
+    "shiki": "^4.8.2",
+    "vite": "^8.4.6",
+    "yaml": "^2.9.1"
   },
   "devDependencies": {
     "@nodaic/ui": "workspace:*",
@@ -51,7 +51,7 @@
     "react-dom": "catalog:"
   },
   "peerDependencies": {
-    "@nodaic/ui": "workspace:*",
+    "@nodaic/ui": "workspace:^",
     "react": "^18.3.0 || ^19.0.0",
     "react-dom": "^18.3.0 || ^19.0.0"
   }

@@ -334,10 +334,10 @@ importers:
   packages/dates:
     dependencies:
       '@base-ui/react':
-        specifier: 1.10.0
+        specifier: ^1.10.0
         version: 1.10.0(@date-fns/tz@1.5.0)(@types/react@19.3.4)(date-fns@4.4.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       react-day-picker:
-        specifier: 10.0.3
+        specifier: ^10.0.3
         version: 10.0.3(@types/react@19.3.4)(react@19.3.1)
     devDependencies:
       '@nodaic/ui':
@@ -362,37 +362,37 @@ importers:
   packages/docs:
     dependencies:
       '@nodaic/graph':
-        specifier: workspace:*
+        specifier: workspace:^
         version: link:../graph
       mdast-util-from-markdown:
-        specifier: 2.1.0
+        specifier: ^2.1.0
         version: 2.1.0(supports-color@7.2.0)
       mdast-util-gfm:
-        specifier: 3.1.0
+        specifier: ^3.1.0
         version: 3.1.0(supports-color@7.2.0)
       mdast-util-to-string:
-        specifier: 4.0.0
+        specifier: ^4.0.0
         version: 4.0.0
       micromark-extension-gfm:
-        specifier: 3.0.0
+        specifier: ^3.0.0
         version: 3.0.0
       minisearch:
-        specifier: 7.3.0
+        specifier: ^7.3.0
         version: 7.3.0
       oxc-parser:
-        specifier: 0.164.0
+        specifier: ^0.164.0
         version: 0.164.0
       pele:
-        specifier: 1.13.0
+        specifier: ^1.13.0
         version: 1.13.0
       shiki:
-        specifier: 4.8.2
+        specifier: ^4.8.2
         version: 4.8.2
       vite:
-        specifier: 'catalog:'
+        specifier: ^8.4.6
         version: 8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(yaml@2.9.1)
       yaml:
-        specifier: 2.9.1
+        specifier: ^2.9.1
         version: 2.9.1
     devDependencies:
       '@nodaic/ui':
@@ -417,10 +417,10 @@ importers:
   packages/graph:
     dependencies:
       '@dagrejs/dagre':
-        specifier: 3.1.5
+        specifier: ^3.1.5
         version: 3.1.5
       '@xyflow/react':
-        specifier: 13.1.0
+        specifier: ^13.1.0
         version: 13.1.0(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(use-sync-external-store@1.7.0(react@19.3.1))
     devDependencies:
       '@nodaic/ui':
@@ -445,13 +445,13 @@ importers:
   packages/table:
     dependencies:
       '@base-ui/react':
-        specifier: 1.10.0
+        specifier: ^1.10.0
         version: 1.10.0(@date-fns/tz@1.5.0)(@types/react@19.3.4)(date-fns@4.4.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@tanstack/react-table':
-        specifier: 9.3.8
+        specifier: ^9.3.8
         version: 9.3.8(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       '@tanstack/react-virtual':
-        specifier: 3.15.4
+        specifier: ^3.15.4
         version: 3.15.4(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
     devDependencies:
       '@nodaic/ui':
@@ -476,7 +476,7 @@ importers:
   packages/ui:
     dependencies:
       '@base-ui/react':
-        specifier: 1.10.0
+        specifier: ^1.10.0
         version: 1.10.0(@date-fns/tz@1.5.0)(@types/react@19.3.4)(date-fns@4.4.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
     devDependencies:
       '@fontsource-variable/figtree':

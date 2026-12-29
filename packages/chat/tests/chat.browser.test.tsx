@@ -241,6 +241,24 @@ function Long(): ReactElement {
   );
 }
 
+function reply(id: string, text: string): ReactElement {
+  return (
+    <Message key={id} from="assistant" author="Assistant">
+      {text}
+    </Message>
+  );
+}
+
+/** A conversation where the last child is not a message. */
+function chat(...messages: ReactElement[]): ReactElement {
+  return (
+    <Conversation>
+      {messages}
+      <p>Two people read this.</p>
+    </Conversation>
+  );
+}
+
 describe('Conversation', () => {
   test('stays at the end while a text grows', async () => {
     await page.viewport(600, 500);
@@ -327,6 +345,23 @@ describe('Conversation', () => {
     await screen.getByRole('button', { name: 'Try again' }).click();
     await expect.element(screen.getByText('Thinking')).toBeVisible();
     expect(status?.textContent).toBe('Assistant: Thinking');
+  });
+
+  test('says a new message with the same text, and no older message that the reader loads', async () => {
+    const screen = await render(chat(reply('b', 'Done.')));
+    const status = document.querySelector('output');
+    expect(status?.textContent).toBe('');
+    await screen.rerender(chat(reply('a', 'Older.'), reply('b', 'Done.')));
+    expect(status?.textContent).toBe('');
+    await screen.rerender(chat(reply('a', 'Older.'), reply('b', 'Done.'), reply('c', 'Done.')));
+    expect(status?.textContent).toBe('Assistant: Done.');
+    const line = status?.firstElementChild;
+    await screen.rerender(
+      chat(reply('a', 'Older.'), reply('b', 'Done.'), reply('c', 'Done.'), reply('d', 'Done.')),
+    );
+    expect(status?.textContent).toBe('Assistant: Done.');
+    // A screen reader says a new element, but not a text that stays the same.
+    expect(status?.firstElementChild).not.toBe(line);
   });
 
   test('adds a word to the last of 2,000 messages in a short time', async () => {
@@ -558,6 +593,31 @@ describe('Suggestions', () => {
     await expect.element(input).toHaveValue('@grace ');
     await expect.element(input).toHaveFocus();
   });
+
+  test('opens after a bracket or a quotation mark, but not in a word', async () => {
+    const screen = await render(<Example send={() => undefined} />);
+    const input = screen.getByRole('textbox');
+    const list = screen.getByRole('listbox', { name: 'People' });
+    for (const start of ['(', '"', '“', '「']) {
+      await input.fill(`Ask ${start}@gr`);
+      await expect.element(list).toBeVisible();
+      await userEvent.keyboard('{Enter}');
+      await expect.element(input).toHaveValue(`Ask ${start}@grace `);
+    }
+    await input.fill('grace@gr');
+    await expect.element(list).not.toBeInTheDocument();
+  });
+
+  test('a press on the edge or the scroll bar of the list does not close it', async () => {
+    const screen = await render(<Example send={() => undefined} />);
+    const input = screen.getByRole('textbox');
+    await userEvent.type(input, '@');
+    const list = screen.getByRole('listbox', { name: 'People' });
+    await expect.element(list).toBeVisible();
+    await list.click({ position: { x: 2, y: 2 } });
+    await expect.element(input).toHaveFocus();
+    await expect.element(list).toBeVisible();
+  });
 });
 
 describe('Message', () => {
@@ -594,6 +654,22 @@ describe('Message', () => {
 });
 
 describe('ConversationList', () => {
+  test('an address that can start a script is not a link', async () => {
+    const select = vi.fn<(id: string) => void>();
+    const screen = await render(
+      <ConversationList
+        items={[
+          { id: 'a', title: 'Good', href: '/chats/a' },
+          { id: 'b', title: 'Bad', href: 'javascript:alert(1)' },
+        ]}
+        onSelect={select}
+      />,
+    );
+    await expect.element(screen.getByRole('link', { name: 'Good' })).toHaveAttribute('href', '/chats/a');
+    await screen.getByRole('button', { name: 'Bad' }).click();
+    expect(select).toHaveBeenCalledExactlyOnceWith('b');
+  });
+
   test('shows groups, selects a conversation and opens the menu of one', async () => {
     const select = vi.fn<(id: string) => void>();
     const action = vi.fn<(action: 'rename' | 'delete', id: string) => void>();
