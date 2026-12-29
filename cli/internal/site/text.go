@@ -2,13 +2,13 @@ package site
 
 import (
 	"fmt"
-	"os"
 	"path"
 	"path/filepath"
 	"regexp"
 	"sort"
 	"strings"
 
+	"github.com/RandomCodeSpace/nodaic/cli/internal/input"
 	"github.com/RandomCodeSpace/nodaic/cli/internal/props"
 )
 
@@ -115,7 +115,7 @@ func (s *Site) source(page *Page, title, raw string) (string, bool) {
 	if folder == "" || !strings.HasPrefix(file, folder+string(filepath.Separator)) {
 		return "", false
 	}
-	code, err := os.ReadFile(file)
+	code, err := input.Read(file)
 	if err != nil {
 		return "", false
 	}

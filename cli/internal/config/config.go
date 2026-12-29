@@ -12,6 +12,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/RandomCodeSpace/nodaic/cli/internal/input"
 	"github.com/goccy/go-yaml"
 	"github.com/goccy/go-yaml/ast"
 	"github.com/goccy/go-yaml/parser"
@@ -94,7 +95,7 @@ func read(file string, depth int) (map[string]any, error) {
 	if depth > 10 {
 		return nil, fmt.Errorf("%s: too many files inherit from each other", file)
 	}
-	source, err := os.ReadFile(file)
+	source, err := input.Read(file)
 	if err != nil {
 		return nil, err
 	}

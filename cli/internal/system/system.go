@@ -4,7 +4,6 @@ package system
 
 import (
 	"fmt"
-	"os"
 	"path"
 	"path/filepath"
 	"regexp"
@@ -12,6 +11,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/RandomCodeSpace/nodaic/cli/internal/input"
 	"github.com/RandomCodeSpace/nodaic/cli/internal/props"
 	"github.com/RandomCodeSpace/nodaic/cli/internal/site"
 )
@@ -95,7 +95,7 @@ func Read(folder string, pages []site.Text) (*System, error) {
 // inherited adds the properties from a component of a different package. The property table of a page leaves them out,
 // because the page has a second table for them.
 func (s *System) inherited(folder, file, name string, rows []props.Property) []props.Property {
-	content, err := os.ReadFile(filepath.Join(folder, filepath.FromSlash(file)))
+	content, err := input.Read(filepath.Join(folder, filepath.FromSlash(file)))
 	if err != nil {
 		return rows
 	}
@@ -124,7 +124,7 @@ func (s *System) inherited(folder, file, name string, rows []props.Property) []p
 
 // exports gives the names of a file, and the file where each one is.
 func exports(folder, file string) (map[string]string, error) {
-	content, err := os.ReadFile(filepath.Join(folder, filepath.FromSlash(file)))
+	content, err := input.Read(filepath.Join(folder, filepath.FromSlash(file)))
 	if err != nil {
 		return nil, err
 	}
@@ -208,7 +208,7 @@ func tokens(folder string) ([]Token, error) {
 	var result []Token
 	place := map[string]int{}
 	read := func(file string, set func(token *Token, value string)) error {
-		content, err := os.ReadFile(filepath.Join(folder, "ui/src", file))
+		content, err := input.Read(filepath.Join(folder, "ui/src", file))
 		if err != nil {
 			return err
 		}
