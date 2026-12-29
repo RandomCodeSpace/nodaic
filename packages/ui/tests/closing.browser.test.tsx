@@ -38,7 +38,13 @@ describe.each([
         .some(({ playState }) => playState === 'running');
       during.push(running ? 'moves' : 'ends');
     });
-    await mount(name, { onClosed: closed });
+    await mount(name, {
+      onClosed: closed,
+      // Firefox can say that the mouse left the page when a different test page starts.
+      onOpenChange: (next, { reason, cancel }) => {
+        if (!next && reason === 'hover') cancel();
+      },
+    });
     for (const count of [1, 2]) {
       await open(name);
       expect(closed).toHaveBeenCalledTimes(count - 1);
