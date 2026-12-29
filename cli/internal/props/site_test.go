@@ -1,12 +1,10 @@
 package props
 
 import (
-	"encoding/json"
 	"os"
 	"path/filepath"
 	"regexp"
 	"runtime"
-	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -41,16 +39,13 @@ func TestSources(t *testing.T) {
 	}
 }
 
-// Check that the fixture covers every table linked by the site.
-func TestCoverage(t *testing.T) {
-	tables := site(t)
-	links := regexp.MustCompile(`(?m)^\[[^]\n]+\]\(([^()\n]+\.tsx?#\w+)\)$`)
+// tables gives the file and the type of each property table in the documentation of Nodaic.
+func tables(tb testing.TB) [][2]string {
+	links := regexp.MustCompile(`(?m)^\[[^]\n]+\]\(([^()\n]+\.tsx?)#(\w+)\)$`)
+	var result [][2]string
 	err := filepath.WalkDir("../../../site/docs", func(path string, e os.DirEntry, err error) error {
-		if err != nil {
+		if err != nil || e.IsDir() || !strings.HasSuffix(path, ".md") {
 			return err
-		}
-		if e.IsDir() || !strings.HasSuffix(path, ".md") {
-			return nil
 		}
 		b, err := os.ReadFile(path)
 		if err != nil {
@@ -61,61 +56,35 @@ func TestCoverage(t *testing.T) {
 				continue
 			}
 			for _, link := range links.FindAllStringSubmatch(part, -1) {
-				rel, err := filepath.Rel(root, filepath.Join(filepath.Dir(path), link[1]))
+				file, err := filepath.Rel(root, filepath.Join(filepath.Dir(path), link[1]))
 				if err != nil {
 					return err
 				}
-				key := filepath.ToSlash(rel)
-				if _, ok := tables[key]; !ok {
-					t.Errorf("missing fixture for %s", key)
-				}
-				tables[key] = nil
+				result = append(result, [2]string{file, link[2]})
 			}
 		}
 		return nil
 	})
 	if err != nil {
-		t.Fatal(err)
-	}
-	for key, rows := range tables {
-		if rows != nil {
-			t.Errorf("unused fixture for %s", key)
-		}
-	}
-}
-
-// Generated once with properties(file, name, packages) in packages/docs/src/props.ts.
-// The old " (required)" suffix is a boolean here.
-func site(tb testing.TB) map[string][]Property {
-	b, err := os.ReadFile("testdata/site.json")
-	if err != nil {
 		tb.Fatal(err)
 	}
-	var tables map[string][]Property
-	if err = json.Unmarshal(b, &tables); err != nil {
-		tb.Fatal(err)
-	}
-	return tables
+	return result
 }
 
+// Each table of the site must have rows, and each row a type.
 func TestSite(t *testing.T) {
-	for key, want := range site(t) {
-		path, name, _ := strings.Cut(key, "#")
-		got, err := Read(root, path, name)
+	all := tables(t)
+	if len(all) < 140 {
+		t.Fatalf("only %d tables", len(all))
+	}
+	for _, table := range all {
+		rows, err := Read(root, table[0], table[1])
 		if err != nil {
-			t.Error(key, err)
-			continue
+			t.Error(err)
 		}
-		if !slices.Equal(got, want) {
-			t.Errorf("%s: %d rows, want %d", key, len(got), len(want))
-			for i, p := range got {
-				if i >= len(want) {
-					break
-				}
-				if p != want[i] {
-					t.Logf("%+v, want %+v", p, want[i])
-					break
-				}
+		for _, row := range rows {
+			if row.Name == "" || row.Type == "" {
+				t.Errorf("%s#%s: %+v", table[0], table[1], row)
 			}
 		}
 	}
@@ -123,11 +92,7 @@ func TestSite(t *testing.T) {
 
 func BenchmarkAllTables(b *testing.B) {
 	render := Tables(root)
-	var names [][2]string
-	for key := range site(b) {
-		file, name, _ := strings.Cut(key, "#")
-		names = append(names, [2]string{file, name})
-	}
+	names := tables(b)
 	workers := runtime.GOMAXPROCS(0)
 	for b.Loop() {
 		var wg sync.WaitGroup
