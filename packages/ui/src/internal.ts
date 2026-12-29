@@ -8,3 +8,4 @@ export { icon } from './components/icon.tsx';
 export { useJoinedRef } from './components/use-joined-ref.ts';
 export { useStarted } from './components/use-started.ts';
 export { withRef } from './components/with-ref.ts';
+export type { Name } from './components/closed-types.ts';
