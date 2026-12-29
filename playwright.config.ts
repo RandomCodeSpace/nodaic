@@ -1,6 +1,8 @@
 import { defineConfig, devices } from '@playwright/test';
 
-const port = 4180;
+// Set APP_PORT or DOCS_PORT if a port is in use on your machine.
+const port = Number(process.env['APP_PORT'] ?? 4180);
+const docsPort = Number(process.env['DOCS_PORT'] ?? 4181);
 
 export default defineConfig({
   testDir: 'tests',
@@ -14,7 +16,12 @@ export default defineConfig({
       port,
       reuseExistingServer: false,
     },
-    { command: 'pnpm --dir site preview', env: { PORT: '4181' }, port: 4181, reuseExistingServer: false },
+    {
+      command: 'pnpm --dir site preview',
+      env: { PORT: String(docsPort) },
+      port: docsPort,
+      reuseExistingServer: false,
+    },
   ],
   projects: [
     { name: 'chromium', use: devices['Desktop Chrome'] },

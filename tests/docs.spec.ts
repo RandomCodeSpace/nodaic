@@ -1,5 +1,6 @@
+import { globSync } from 'node:fs';
 import { AxeBuilder } from '@axe-core/playwright';
-import { expect, test as base } from '@playwright/test';
+import { expect, test as base, type Page } from '@playwright/test';
 
 const test = base.extend<{ quiet: undefined }>({
   quiet: [
@@ -21,14 +22,71 @@ const test = base.extend<{ quiet: undefined }>({
   ],
 });
 
-test.use({ baseURL: 'http://localhost:4181' });
+const origin = `http://localhost:${process.env['DOCS_PORT'] ?? '4181'}`;
+test.use({ baseURL: origin });
 const basePath = '/nodaic';
 const paths = ['/', '/start/', '/looks/', '/components/actions/button/', '/policy/', '/docs-as-code/'];
 
+// These pages have the test in each look and scheme. Each other page has it in one of them.
+const fixed = new Set(paths);
+const built = globSync('**/index.html', { cwd: 'site/dist' })
+  .map((file) => '/' + file.replaceAll('\\', '/').replace(/index\.html$/, ''))
+  .toSorted();
+const combinations = (['paper', 'transit'] as const).flatMap((look) =>
+  (['light', 'dark'] as const).map((scheme) => ({ look, scheme })),
+);
+
+/**
+ * A `Shell` in an example is a `main` and an `aside` inside the `main` of the site. An application has
+ * only the shell. These rules are about that nesting.
+ */
+const nested: Record<string, readonly string[]> = {
+  '/components/layout/shell/': [
+    'landmark-complementary-is-top-level',
+    'landmark-main-is-top-level',
+    'landmark-no-duplicate-main',
+    'landmark-unique',
+  ],
+};
+
+/** Each example starts when it comes into view. */
+async function start(page: Page) {
+  for (const stage of await page.locator('[data-example]').all()) await stage.scrollIntoViewIfNeeded();
+  await page.waitForFunction(() =>
+    [...document.querySelectorAll('[data-example]')].every((stage) =>
+      Object.keys(stage).some((key) => key.startsWith('__reactContainer')),
+    ),
+  );
+}
+
+async function check(page: Page, url: string, { look, scheme }: (typeof combinations)[number]) {
+  await page.goto(basePath + url);
+  await expect(page.locator('html')).toHaveAttribute('data-nd-look', look);
+  await expect(page.locator('html')).toHaveAttribute('data-nd-scheme', scheme);
+  await start(page);
+  await page.evaluate(() => document.fonts.ready.then(() => true));
+  const { violations } = await new AxeBuilder({ page }).disableRules([...(nested[url] ?? [])]).analyze();
+  expect(
+    violations.map((v) => [v.id, v.nodes.map((n) => n.html)]),
+    url,
+  ).toEqual([]);
+}
+
+async function choose(page: Page, { look, scheme }: (typeof combinations)[number]) {
+  await page.addInitScript(
+    (choice) => {
+      localStorage.setItem('nd-look', choice.look);
+      localStorage.setItem('nd-scheme', choice.scheme);
+    },
+    { look, scheme },
+  );
+}
+
 test('the site sends the policy, HTML, Markdown and a 404 page', async ({ request }) => {
-  for (const url of paths) {
+  expect(built.length).toBeGreaterThan(paths.length);
+  for (const url of built) {
     const answer = await request.get(basePath + url);
-    expect(answer.status()).toBe(200);
+    expect(answer.status(), url).toBe(200);
     expect(answer.headers()['content-security-policy']).toBe(
       "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; require-trusted-types-for 'script'",
     );
@@ -36,7 +94,7 @@ test('the site sends the policy, HTML, Markdown and a 404 page', async ({ reques
     expect(html).toContain('rel="canonical" href="https://randomcodespace.github.io/nodaic' + url + '"');
     expect(html).toContain('http-equiv="Content-Security-Policy"');
     expect(html.split('</head>')[0]).not.toContain('frame-ancestors');
-    expect(html).not.toMatch(/\sstyle=|<style|<script(?![^>]* src=)/);
+    expect(html, url).not.toMatch(/\sstyle=|<style|<script(?![^>]* src=)/);
     expect(
       await (await request.get(basePath + (url === '/' ? '/index.md' : url.slice(0, -1) + '.md'))).text(),
     ).toContain('title:');
@@ -46,27 +104,23 @@ test('the site sends the policy, HTML, Markdown and a 404 page', async ({ reques
   expect(await missing.text()).toContain('Page not found');
 });
 
-for (const look of ['paper', 'transit'] as const) {
-  for (const scheme of ['light', 'dark'] as const) {
-    test(look + ' ' + scheme + ' passes axe', async ({ page }) => {
-      await page.goto(basePath + '/');
-      const name = { paper: 'Paper', transit: 'Transit', light: 'Light', dark: 'Dark' };
-      await page.getByRole('radio', { name: name[look] }).check();
-      await page.getByRole('radio', { name: name[scheme] }).check();
-      for (const url of paths) {
-        await page.goto(basePath + url);
-        await expect(page.locator('html')).toHaveAttribute('data-nd-look', look);
-        await expect(page.locator('html')).toHaveAttribute('data-nd-scheme', scheme);
-        await page.evaluate(() => document.fonts.ready.then(() => true));
-        const { violations } = await new AxeBuilder({ page }).analyze();
-        expect(
-          violations.map((v) => [v.id, v.nodes.map((n) => n.html)]),
-          url,
-        ).toEqual([]);
-      }
-    });
-  }
+for (const combination of combinations) {
+  test(combination.look + ' ' + combination.scheme + ' passes axe', async ({ page }) => {
+    test.setTimeout(60_000);
+    await choose(page, combination);
+    for (const url of paths) await check(page, url, combination);
+  });
 }
+
+built
+  .filter((url) => !fixed.has(url))
+  .forEach((url, index) => {
+    const combination = combinations[index % combinations.length] ?? { look: 'paper', scheme: 'light' };
+    test(url + ' passes axe in ' + combination.look + ' ' + combination.scheme, async ({ page }) => {
+      await choose(page, combination);
+      await check(page, url, combination);
+    });
+  });
 
 test('search loads on demand and works from the keyboard', async ({ page }) => {
   const requests: string[] = [];
@@ -106,11 +160,15 @@ test('each example runs when it comes into view', async ({ page }) => {
   }).toPass({ timeout: 5000 });
 });
 
-test('the page fits at 320 px', async ({ page }) => {
+test('each page fits at 320 px', async ({ page }) => {
+  test.setTimeout(180_000);
   await page.setViewportSize({ width: 320, height: 680 });
-  for (const path of paths) {
-    await page.goto(basePath + path, { waitUntil: 'networkidle' });
-    expect(await page.evaluate(() => document.documentElement.scrollWidth), path).toBeLessThanOrEqual(320);
+  for (const path of built) {
+    await page.goto(basePath + path);
+    await start(page);
+    expect
+      .soft(await page.evaluate(() => document.documentElement.scrollWidth), path)
+      .toBeLessThanOrEqual(320);
   }
 });
 
@@ -120,7 +178,7 @@ test('the site works without scripts', async ({ browser }) => {
     viewport: { width: 320, height: 640 },
   });
   const page = await context.newPage();
-  await page.goto('http://localhost:4181/nodaic/components/actions/button/');
+  await page.goto(origin + '/nodaic/components/actions/button/');
   await expect(page.getByRole('button', { name: 'Publish' })).toBeVisible();
   await expect(page.getByRole('table', { name: 'ButtonProps', exact: true })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Search' })).toBeHidden();
@@ -162,7 +220,7 @@ test('the copy button copies the example source', async ({ page }) => {
     });
   });
   await page.goto(basePath + '/components/actions/button/', { waitUntil: 'networkidle' });
-  await page.getByText('Code', { exact: true }).first().click();
+  await page.locator('summary').first().click();
   await page.getByRole('button', { name: 'Copy' }).first().click();
   await expect(page.locator('html')).toHaveAttribute('data-copied', /export default function Variants/);
 });
