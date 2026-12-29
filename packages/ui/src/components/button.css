@@ -258,7 +258,7 @@
       border: 2px solid var(--nd-button-ink, var(--nd-ink));
       border-block-start-color: transparent;
       border-radius: 50%;
-      animation: nd-turn 800ms linear infinite;
+      animation: nd-turn 800ms linear infinite var(--nd-marks, running);
     }
 
     /* The ring is over the text, so the button keeps its width. A screen reader still says the text. */
@@ -308,15 +308,13 @@
     }
   }
 
-  @keyframes nd-turn {
-    to {
-      rotate: 1turn;
-    }
-  }
-
   @media (prefers-reduced-motion: reduce) {
     .nd-button[aria-busy]::before {
       animation-duration: 4s;
     }
+  }
+
+  [data-nd-motion='steps'] .nd-button[aria-busy]::before {
+    animation-timing-function: steps(32);
   }
 }

@@ -16,7 +16,7 @@
     }
 
     /* The buttons and the input fill the box, and the line of the box needs no room. */
-    & > *,
+    & > :where(.nd-input, .nd-frame-part, .nd-button, .nd-color-well, .nd-tags-list),
     & > .nd-frame-part > .nd-button {
       margin-block: -1px;
     }

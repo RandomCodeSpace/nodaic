@@ -119,3 +119,10 @@
     }
   }
 }
+
+/* A list can have very many options, so they have no class. */
+@layer nodaic.guard {
+  .nd-select > :is(optgroup, option, hr) {
+    all: revert;
+  }
+}

@@ -78,7 +78,7 @@ export const Disclosure = withRef(function Disclosure<Summary extends ReactNode>
         <ChevronRightIcon />
         <span className="nd-part">{summary}</span>
       </summary>
-      <div className="nd-disclosure-body">{children}</div>
+      <div className="nd-disclosure-body nd-flow">{children}</div>
     </details>
   );
 });

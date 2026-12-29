@@ -152,7 +152,7 @@ func (o *outliner) node(n *html.Node, depth int) {
 				o.children(c, depth+2)
 				c = summary
 			}
-			if value(c, "class") == "nd-disclosure-body" {
+			if strings.HasPrefix(value(c, "class"), "nd-disclosure-body") {
 				body = c
 			}
 		}

@@ -34,6 +34,17 @@ import '@nodaic/ui/paper.css';
 import '@nodaic/ui/paper-fonts.css';
 ```
 
+`styles.css` has all components. To load only what you use, or to keep the styles of a page that exists, see
+[Style files](styles.md).
+
+```css
+@import '@nodaic/ui/paper.css';
+@import '@nodaic/ui/css/button.css';
+@import '@nodaic/ui/css/tooltip.css';
+```
+
+With Tailwind 4, put `@layer theme, base, nodaic, components, utilities;` before the first `@import`.
+
 ## Load the styles of one more package
 
 The packages `@nodaic/chat`, `@nodaic/table`, `@nodaic/dates` and `@nodaic/graph` have a style file of their

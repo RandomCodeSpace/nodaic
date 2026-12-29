@@ -1,12 +1,8 @@
-@layer nodaic.base {
-  *,
-  ::before,
-  ::after {
-    box-sizing: border-box;
-  }
+/* What each component needs. It has no rule for the page of an application: those are in `page.css`. */
+@import './drawing.css';
 
+@layer nodaic.base {
   :root {
-    color-scheme: light dark;
     --nd-text-xs: 0.78125rem;
     --nd-text-s: 0.8125rem;
     --nd-text-l: 1rem;
@@ -17,6 +13,15 @@
     --nd-row: 2.125rem;
     --nd-fast: 120ms;
     --nd-ease: cubic-bezier(0.2, 0, 0, 1);
+  }
+
+  /*
+   * The build changes `light-dark()` to these two, for old browsers. As with `light-dark()`, a page without a
+   * `color-scheme` is light.
+   */
+  :where(:root) {
+    --lightningcss-light: initial;
+    --lightningcss-dark: ;
   }
 
   /* A finger needs more room than a pointer. */
@@ -35,6 +40,17 @@
     }
   }
 
+  /* With `steps`, only the marks of running work move, about eight times in each second. */
+  [data-nd-motion='less'],
+  [data-nd-motion='steps'] {
+    --nd-fast: 0ms;
+  }
+
+  /* An endless mark stops in a part that nobody can use. */
+  [inert] {
+    --nd-marks: paused;
+  }
+
   [data-nd-scheme='light'] {
     color-scheme: light;
   }
@@ -47,31 +63,10 @@
     color-scheme: light dark;
   }
 
-  :where(html) {
-    background: var(--nd-canvas);
-    -webkit-text-size-adjust: 100%;
-  }
-
-  /* The size is not on `html`, because each rem in the page would change with it. */
-  :where(body) {
-    margin: 0;
-    background: var(--nd-canvas);
-    color: var(--nd-ink);
-    font-family: var(--nd-font);
-    font-size: var(--nd-text-m);
-    font-weight: var(--nd-weight);
-    line-height: 1.45;
-    accent-color: var(--nd-accent);
-    scrollbar-color: var(--nd-line-strong) transparent;
-  }
-
-  /* A word that is longer than its line goes to the next line, and not out of the box. */
-  :where([class^='nd-'], [class*=' nd-']) {
-    overflow-wrap: anywhere;
-  }
-
-  ::selection {
-    color: var(--nd-on-info-tag);
-    background: var(--nd-info-tag);
+  /* For `Spinner` and for a button that is busy */
+  @keyframes nd-turn {
+    to {
+      rotate: 1turn;
+    }
   }
 }

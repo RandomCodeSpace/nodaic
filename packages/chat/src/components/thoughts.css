@@ -55,7 +55,7 @@
     [data-state='running'] > & {
       border-color: var(--nd-stop-current);
       background: var(--nd-stop-fill);
-      animation: nd-thought-beat 1.6s var(--nd-ease) infinite alternate;
+      animation: nd-thought-beat 1.6s var(--nd-ease) infinite alternate var(--nd-marks, running);
     }
 
     [data-state='failed'] > & {
@@ -148,14 +148,6 @@
     color: var(--nd-dim);
     line-height: 1.5;
     overflow-wrap: anywhere;
-
-    & > :first-child {
-      margin-block-start: 0;
-    }
-
-    & > :last-child {
-      margin-block-end: 0;
-    }
   }
 
   @keyframes nd-thought-beat {
@@ -167,6 +159,12 @@
   @media (prefers-reduced-motion: reduce) {
     [data-state] > .nd-thought-stop {
       animation: none;
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    [data-nd-motion='steps'] [data-state='running'] > .nd-thought-stop {
+      animation: nd-thought-beat 1.6s steps(13) infinite alternate var(--nd-marks, running);
     }
   }
 }

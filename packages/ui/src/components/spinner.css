@@ -8,7 +8,7 @@
     border-block-start-color: transparent;
     border-radius: 50%;
     vertical-align: -0.125em;
-    animation: nd-turn 800ms linear infinite;
+    animation: nd-turn 800ms linear infinite var(--nd-marks, running);
 
     @media (forced-colors: active) {
       border-color: CanvasText;
@@ -21,5 +21,9 @@
     .nd-spinner {
       animation-duration: 4s;
     }
+  }
+
+  [data-nd-motion='steps'] .nd-spinner {
+    animation-timing-function: steps(32);
   }
 }

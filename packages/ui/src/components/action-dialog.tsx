@@ -25,7 +25,7 @@ export type LaunchProps<Label extends string = string> = LaunchBase<Label> &
 
 interface ActionDialogParts {
   children: ReactNode;
-  popupClass: string;
+  popupClass?: string;
   initialFocus?: RefObject<HTMLElement | null>;
   popupKeyDown?: NativeProps<'div'>['onKeyDown'];
 }

@@ -29,12 +29,24 @@ Set the look and scheme on the root element.
 | --- | --- | --- |
 | `data-nd-look` | `paper`, `transit` | `paper` |
 | `data-nd-scheme` | `light`, `dark`, `system` | `system` |
+| `data-nd-motion` | `less`, `steps` | The setting of the system |
 
 ## Follow the system
 
 Choose `system` to follow the device setting. The colors change when the device
 changes from light to dark. To keep a chosen scheme, save it in local storage.
 Read it in an external script in the page head before the browser draws the page.
+
+## Show less movement
+
+The components follow the setting of the system for less movement. To switch most movement off in your application
+also without that setting, set `data-nd-motion="less"` on the `html` element. To follow the system again, remove
+the attribute. `Theme` has the property `motion` for one section.
+
+The value `steps` is for a remote screen, which sends each change as a picture. It is the same as `less`, but the marks
+of running work still move, about eight times in each second: a `Spinner`, a busy `Button` and an endless `Progress`.
+
+A mark of running work stops in a part that is `inert`.
 
 ## Change one section
 
