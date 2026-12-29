@@ -47,7 +47,7 @@ const from = (): DOMRect => element(field()).getBoundingClientRect();
 
 function move(name: string, x: number): void {
   element(option(name)).dispatchEvent(
-    new PointerEvent('pointermove', { bubbles: true, screenX: x, screenY: 5 }),
+    new PointerEvent('pointermove', { bubbles: true, clientX: x, clientY: 5 }),
   );
 }
 
