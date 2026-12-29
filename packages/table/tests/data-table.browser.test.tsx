@@ -242,7 +242,7 @@ function place(): string {
 describe('words without room', () => {
   const long = [
     { key: 'name', header: 'Run', cell: (row: Person) => row.name, value: (row: Person) => row.name },
-    { key: 'branch', header: 'Branch', cell: () => 'integration_of_the_new_table' },
+    { key: 'branch', header: 'Branch', cell: () => 'integration_of_the_new_table_for_runs' },
     { key: 'commit', header: 'Commit', cell: () => '8f14e45fceea167a5a36' },
     { key: 'state', header: 'State', cell: () => 'Passed' },
   ];
@@ -264,7 +264,7 @@ describe('words without room', () => {
     await screen.getByRole('button', { name: 'Details of Ada' }).click();
     await expect
       .element(screen.getByRole('definition').first())
-      .toHaveTextContent('integration_of_the_new_table');
+      .toHaveTextContent('integration_of_the_new_table_for_runs');
     await expectNoFaults();
     await page.viewport(1000, 700);
     await expect.element(screen.getByRole('button', { name: 'Details of Ada' })).not.toBeInTheDocument();
@@ -289,7 +289,8 @@ describe('words without room', () => {
     await screen.rerender(<DataTable {...base} rows={people.slice(2)} pageSize={10} />);
     expect(widths()).toEqual(before);
     const longer = rows.map((row) =>
-      Object.assign({}, row, { city: 'Llanfairpwllgwyngyllgogerychwyrndrobwll' }),
+      // Long enough for a window with a scroll bar and for one without.
+      Object.assign({}, row, { city: 'Llanfairpwllgwyngyllgogerychwyrndrobwllllantysil' }),
     );
     await screen.rerender(<DataTable {...base} rows={longer} pageSize={10} />);
     expect(brokenCells()).toEqual([]);
