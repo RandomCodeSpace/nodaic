@@ -2,7 +2,7 @@
   "name": "@nodaic/graph",
   "version": "0.0.0",
   "private": true,
-  "description": "A node graph in the looks of Nodaic",
+  "description": "Mermaid diagrams and a live node graph, in the looks of Nodaic",
   "license": "MIT",
   "repository": {
     "type": "git",
