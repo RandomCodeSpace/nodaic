@@ -1,4 +1,4 @@
-// Where a window stands: beside a control, above the keyboard of a phone, or below the finger that pulls it.
+// Where a window stands: beside a control, or below the finger that pulls it. For the keyboard, see `keyboard.ts`.
 
 import { elementOf, seenBox, type Box, type PopupAnchor } from './anchor.ts';
 
@@ -29,19 +29,6 @@ function onChange(update: (event?: Event) => void): () => void {
 function setPixels(element: HTMLElement, name: string, value: number | null): void {
   if (value === null) element.style.removeProperty(name);
   else element.style.setProperty(name, `${String(Math.round(value))}px`);
-}
-
-/** The keyboard of a phone covers the page, and only the visual part of the window gets smaller. */
-export function standOnKeyboard(popup: HTMLElement): () => void {
-  return onChange((event) => {
-    const view = window.visualViewport;
-    if (!view || (event?.type === 'scroll' && event.target !== view)) return;
-    const below = document.documentElement.clientHeight - view.offsetTop - view.height;
-    // A user who makes the page larger with two fingers also sees only a part of it.
-    const covered = view.scale < 1.05 && below > 60;
-    setPixels(popup, '--nd-keyboard', covered ? below : null);
-    setPixels(popup, '--nd-room', covered ? view.height : null);
-  });
 }
 
 /**

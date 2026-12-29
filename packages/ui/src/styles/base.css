@@ -16,6 +16,11 @@
     --nd-row: 2.125rem;
     --nd-fast: 120ms;
     --nd-ease: cubic-bezier(0.2, 0, 0, 1);
+    /* What the clock and the round corners of a phone cover, if the page has `viewport-fit=cover`. */
+    --nd-safe-top: env(safe-area-inset-top, 0px);
+    --nd-safe-right: env(safe-area-inset-right, 0px);
+    --nd-safe-bottom: env(safe-area-inset-bottom, 0px);
+    --nd-safe-left: env(safe-area-inset-left, 0px);
   }
 
   /*

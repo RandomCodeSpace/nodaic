@@ -16,7 +16,15 @@
 
 @layer nodaic.parts {
   .nd-workspace {
+    --nd-safe-start: var(--nd-safe-left);
+    --nd-safe-end: var(--nd-safe-right);
+    /* What the parts beside each other leave free. A sheet stands at the edge of the window, so it takes the ones above. */
+    --nd-in-top: var(--nd-safe-top);
+    --nd-in-bottom: var(--nd-safe-bottom);
+    --nd-in-start: var(--nd-safe-start);
+    --nd-in-end: var(--nd-safe-end);
     display: flex;
+    padding-inline: var(--nd-in-start) var(--nd-in-end);
     min-inline-size: 0;
     min-block-size: 0;
     /* In a column with a bar above it, it takes what is left. */
@@ -26,8 +34,28 @@
     color: var(--nd-ink);
     overflow: clip;
 
-    /* In a different workspace, it fills its place. */
+    &:is([dir='rtl'], [dir='rtl'] *) {
+      --nd-safe-start: var(--nd-safe-right);
+      --nd-safe-end: var(--nd-safe-left);
+    }
+
+    /* The keyboard of a phone is open. It covers the end of the window. */
+    &[data-keyboard] {
+      --nd-safe-bottom: 0px;
+    }
+
+    &[data-keyboard='frame'] {
+      position: relative;
+      inset-block-start: var(--nd-seen-page);
+      block-size: var(--nd-seen-height);
+    }
+
+    /* In a different workspace, it fills its place. The outer one keeps the space at the edges free. */
     &[data-inside] {
+      --nd-in-top: 0px;
+      --nd-in-bottom: 0px;
+      --nd-in-start: 0px;
+      --nd-in-end: 0px;
       inline-size: 100%;
       block-size: 100%;
     }
@@ -43,6 +71,12 @@
     z-index: 3;
     flex: none;
     inline-size: 0;
+    /* Its surface goes to the edge of the window. */
+    box-shadow: calc(var(--nd-in-start) * -1) 0 0 var(--nd-rail);
+
+    &:is([dir='rtl'], [dir='rtl'] *) {
+      box-shadow: var(--nd-in-start) 0 0 var(--nd-rail);
+    }
 
     &[data-rail] {
       inline-size: 48px;
@@ -74,7 +108,7 @@
     align-items: center;
     gap: 0.25rem;
     inline-size: 48px;
-    padding-block: 0.5rem;
+    padding-block: calc(0.5rem + var(--nd-in-top)) calc(0.5rem + var(--nd-in-bottom));
     border-inline-end: 1px solid var(--nd-line);
     background: var(--nd-rail);
     overflow: hidden auto;
@@ -84,6 +118,11 @@
     [data-place='modal'] > & {
       visibility: hidden;
     }
+  }
+
+  /* The number of a button must not go out of the rail, because the rail cuts it. */
+  .nd-workspace .nd-workspace-rail .nd-count > .nd-count-place {
+    inset-inline-end: calc((var(--nd-control) + 4px - 48px) / 2);
   }
 
   /* The closed sidebar keeps its width, so its content is not laid out again. */
@@ -96,6 +135,7 @@
     display: flex;
     flex-direction: column;
     inline-size: var(--nd-width);
+    padding-block: var(--nd-in-top) var(--nd-in-bottom);
     background: var(--nd-rail);
     outline: 0;
     opacity: 0;
@@ -116,8 +156,11 @@
 
     [data-place='modal'] > & {
       position: fixed;
+      inset-block: var(--nd-seen-top, 0) var(--nd-seen-bottom, 0);
       z-index: var(--nd-layer);
-      inline-size: min(var(--nd-size, 320px), 100vw - 44px);
+      inline-size: min(var(--nd-size, 320px) + var(--nd-safe-start), 100vw - 44px);
+      padding-block: var(--nd-safe-top) var(--nd-safe-bottom);
+      padding-inline-start: var(--nd-safe-start);
       box-shadow: var(--nd-edge-float);
     }
   }
@@ -139,6 +182,7 @@
     flex: 1 1 0;
     flex-direction: column;
     min-inline-size: 0;
+    padding-block: var(--nd-in-top) var(--nd-in-bottom);
   }
 
   .nd-workspace-main {
@@ -149,6 +193,7 @@
     flex-direction: column;
     min-block-size: 0;
     overflow: hidden auto;
+    outline: 0;
   }
 
   .nd-workspace-bottom {
@@ -157,6 +202,8 @@
     flex: none;
     flex-direction: column;
     block-size: clamp(120px, var(--nd-size, 40%), max(120px, 100% - 160px));
+    margin-block-end: calc(var(--nd-in-bottom) * -1);
+    padding-block-end: var(--nd-in-bottom);
     background: var(--nd-panel);
 
     &[hidden] {
@@ -186,7 +233,7 @@
     &[data-place='sheet'],
     &[data-place='full'] {
       position: fixed;
-      inset: 0;
+      inset: var(--nd-seen-top, 0) 0 var(--nd-seen-bottom, 0);
       z-index: var(--nd-layer);
       inline-size: auto;
       overflow: clip;
@@ -207,12 +254,15 @@
     display: flex;
     flex-direction: column;
     inline-size: var(--nd-width);
+    padding-block: var(--nd-in-top) var(--nd-in-bottom);
     background: var(--nd-panel);
     outline: 0;
 
     [data-place='sheet'] > &,
     [data-place='full'] > & {
-      inline-size: min(440px, 100%);
+      inline-size: min(440px + var(--nd-safe-end), 100%);
+      padding-block: var(--nd-safe-top) var(--nd-safe-bottom);
+      padding-inline-end: var(--nd-safe-end);
       box-shadow: var(--nd-edge-float);
     }
 
@@ -221,12 +271,19 @@
       inline-size: 100%;
     }
 
+    [data-place='full'] > &,
+    [data-place='sheet'][data-expanded] > & {
+      padding-inline-start: var(--nd-safe-start);
+    }
+
     /* Over the complete outer workspace, also over its sidebar */
     [data-cover] > & {
       position: fixed;
       inset: var(--nd-cover, 0);
       z-index: 5;
       inline-size: auto;
+      padding-block: var(--nd-safe-top) var(--nd-safe-bottom);
+      padding-inline: var(--nd-safe-start) var(--nd-safe-end);
     }
 
     &:focus-visible {
@@ -242,9 +299,22 @@
     background: var(--nd-scrim);
   }
 
+  /*
+   * Safari on a phone gives the bar with the clock the color of a fixed part that is at the top and has the full width. So
+   * the scrim is only beside the sidebar, and a panel that fills the window has none.
+   */
+  .nd-workspace-side > .nd-workspace-scrim {
+    --nd-size: inherit;
+    inset-inline-start: min(var(--nd-size, 320px) + var(--nd-safe-start), 100vw - 44px);
+  }
+
   .nd-workspace-place > .nd-workspace-scrim {
     position: absolute;
     z-index: 0;
+  }
+
+  [data-place='full'] > .nd-workspace-scrim {
+    display: none;
   }
 
   /* In a `Shell`, this button is only for a narrow screen. Here, the component shows it where it is of use. */

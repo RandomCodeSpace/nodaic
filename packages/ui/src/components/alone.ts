@@ -151,9 +151,13 @@ export function isUsable(element: Element | null | undefined): element is HTMLEl
   );
 }
 
+/** The page itself, or the content of a workspace: it gets the focus from a press between its controls. */
+function isNowhere(element: Element | null): boolean {
+  return element === null || element === document.body || element.matches('main.nd-workspace-main');
+}
+
 export function focusIsNowhere(): boolean {
-  const { activeElement: active, body } = document;
-  return active === null || active === body;
+  return isNowhere(document.activeElement);
 }
 
 const popups = '[role="menu"], [role="dialog"], [role="listbox"]';
@@ -198,7 +202,7 @@ export function useFocusBack(
     else if (shown && (part.current?.contains(document.activeElement) || (always && focusIsNowhere())))
       [...opener.current, ...fallback()]
         .filter(isUsable)
-        .find((element) => !part.current?.contains(element))
+        .find((element) => !isNowhere(element) && !part.current?.contains(element))
         ?.focus({ preventScroll: true });
   });
 }
@@ -242,11 +246,10 @@ export function useFocusInto(
     if (was.current === now) return;
     was.current = now;
     if (again) return;
-    const { activeElement: active, body } = document;
+    const { activeElement: active } = document;
     if (!open || part.current?.contains(active)) return;
-    const had = before !== null && before !== body;
     // A menu gives the focus back by itself.
-    if (!modal && (!had || isUsable(active) || before.closest(popups))) return;
+    if (!modal && (!before || isNowhere(before) || isUsable(active) || before.closest(popups))) return;
     const element = target();
     if (!element) return;
     if (!element.matches('button, [tabindex]')) {
