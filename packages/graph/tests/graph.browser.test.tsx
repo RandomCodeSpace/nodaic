@@ -349,7 +349,15 @@ describe('the keyboard', () => {
     box('fetch').focus();
     await userEvent.keyboard('+');
     await expect.element(percent).toHaveTextContent('125%');
-    const before = box('fetch').getBoundingClientRect().x;
+    // The number changes at once, and the view moves a moment longer.
+    let before = Number.NaN;
+    await expect
+      .poll(() => {
+        const last = before;
+        before = box('fetch').getBoundingClientRect().x;
+        return before === last;
+      })
+      .toBe(true);
     await userEvent.keyboard('{Alt>}{ArrowRight}{/Alt}');
     await expect
       .poll(() => Math.abs(before - box('fetch').getBoundingClientRect().x - 100))
