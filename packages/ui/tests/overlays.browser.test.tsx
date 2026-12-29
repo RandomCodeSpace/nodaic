@@ -53,7 +53,7 @@ const sorts = [
 const popups: Record<string, ReactNode> = {
   Menu: (
     <Menu defaultOpen trigger={<Button>Actions</Button>}>
-      <MenuItem shortcut="Ctrl D">Duplicate</MenuItem>
+      <MenuItem hint="Ctrl D">Duplicate</MenuItem>
       <MenuItem disabled>Move</MenuItem>
       <MenuSeparator />
       <MenuGroup label="View">
@@ -63,7 +63,7 @@ const popups: Record<string, ReactNode> = {
       <MenuSubmenu label="Share">
         <MenuItem>Copy link</MenuItem>
       </MenuSubmenu>
-      <MenuItem danger>Delete</MenuItem>
+      <MenuItem tone="danger">Delete</MenuItem>
     </Menu>
   ),
   Dialog: (
@@ -379,10 +379,10 @@ describe('Dialog', () => {
         ))}
       </Dialog>,
     );
-    await expect.poll(() => document.querySelector<HTMLElement>('.nd-modal-body')?.tabIndex).toBe(0);
+    await expect.poll(() => document.querySelector<HTMLElement>('.nd-modal-body .nd-body')?.tabIndex).toBe(0);
     const box = page.getByRole('dialog').element().getBoundingClientRect();
     expect(box.height).toBeLessThanOrEqual(480 - 32);
-    expect(box.width).toBeLessThanOrEqual(320 - 16);
+    expect([box.left, box.width, box.bottom].map(Math.round)).toEqual([0, 320, 480]);
     await page.viewport(1024, 768);
   });
 

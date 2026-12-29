@@ -148,7 +148,7 @@ func (b *box) place(p *page) func() int {
 	}
 }
 
-const chevron = `<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false" class="nd-icon">` +
+const chevron = `<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false" class="nd-icon nd">` +
 	`<path d="M6 4l4 4-4 4"></path></svg>`
 
 func (w *writer) block(b *box) {
@@ -237,19 +237,19 @@ func (w *writer) block(b *box) {
 		w.contents = append(w.contents, w.out.Len())
 	case noteBox:
 		w.html("<div")
-		w.withClass("nd-note nd-flow", b.attrs, line)
+		w.withClass("nd-note nd-flow nd", b.attrs, line)
 		if b.side != "" {
 			w.attribute("data-side", b.side)
 		}
 		w.attribute("data-tone", b.name)
 		w.html(">")
-		w.title(b, `<strong class="nd-note-title">`, "</strong>")
+		w.title(b, `<strong class="nd-note-title nd">`, "</strong>")
 		w.inside(all)
 		w.html("</div>\n")
 		w.space()
 	case detailsBox:
 		w.html("<details")
-		w.withClass("nd-disclosure", b.attrs, line)
+		w.withClass("nd-disclosure nd", b.attrs, line)
 		if b.on {
 			w.html(` open=""`)
 		}
@@ -635,7 +635,7 @@ func (w *writer) formula(text string) {
 // and the names are next to the parts if the page has no CSS or is on paper.
 func (w *writer) tabs(b *box) {
 	group := "docs:tabs" + strconv.Itoa(b.number)
-	w.html(`<div class="nd-tabs docs-tabs" role="group" aria-label="Tabs">`)
+	w.html(`<div class="nd-tabs docs-tabs nd" role="group" aria-label="Tabs">`)
 	number := 0
 	for tab := b.first(); tab != nil; tab, _ = tab.NextSibling().(*box) {
 		number++
@@ -648,9 +648,9 @@ func (w *writer) tabs(b *box) {
 		}
 		w.html(`/>`)
 		if first := tab.first(); first != nil && first.kind == titleBox {
-			w.title(tab, `<label class="nd-tab" for="`+id+`">`, "</label>")
+			w.title(tab, `<label class="nd-tab nd" for="`+id+`">`, "</label>")
 		} else {
-			w.html(`<label class="nd-tab" for="` + id + `">` + strconv.Itoa(number) + "</label>")
+			w.html(`<label class="nd-tab nd" for="` + id + `">` + strconv.Itoa(number) + "</label>")
 		}
 		w.html(`<div class="nd-tab-panel nd-flow">`)
 		w.inside(func() { w.children(tab) })
@@ -696,7 +696,7 @@ func (w *writer) table(b *box) {
 
 func (w *writer) definitions(b *box, line func() int) {
 	w.html("<dl")
-	w.withClass("nd-description-list", b.attrs, line)
+	w.withClass("nd-description-list nd", b.attrs, line)
 	w.html(` data-orientation="vertical">`)
 	open, value := false, false
 	for child := b.first(); child != nil; child, _ = child.NextSibling().(*box) {
@@ -1059,7 +1059,7 @@ func (w *writer) span(n *span) {
 		} else {
 			w.plain(label)
 		}
-		w.html(`<span class="nd-progress" role="progressbar"`)
+		w.html(`<span class="nd-progress nd" role="progressbar"`)
 		w.attribute("aria-label", label)
 		w.html(` aria-valuemin="0" aria-valuemax="100" aria-valuenow="` + n.name + `" data-tone="info">` +
 			`<svg aria-hidden="true" focusable="false" width="` + n.name + `%" height="100%"></svg></span></span>`)
@@ -1069,7 +1069,7 @@ func (w *writer) span(n *span) {
 			if i > 0 {
 				w.plain(w.keySeparator)
 			}
-			w.html(`<kbd class="nd-kbd">`)
+			w.html(`<kbd class="nd-kbd nd">`)
 			w.plain(key)
 			w.html("</kbd>")
 		}

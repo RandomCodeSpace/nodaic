@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, onTestFinished, test, vi } fro
 import { page, server, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import {
+  BackProvider,
   Button,
   Menu,
   MenuItem,
@@ -871,4 +872,41 @@ test('a drag with 2,000 elements in the content stays fast', async () => {
       `script and layout: middle ${middle.toFixed(2)} ms, longest ${(times.at(-1) ?? 0).toFixed(2)} ms`,
     );
   expect(middle).toBeLessThan(100);
+});
+
+function SheetWithMenu(): ReactElement {
+  const [open, setOpen] = useState(true);
+  return (
+    <BackProvider always>
+      <Workspace
+        panel={{
+          id: 'details',
+          label: 'Details',
+          open,
+          onOpenChange: setOpen,
+          content: (
+            <Menu trigger={<Button>More</Button>}>
+              <MenuItem>Copy</MenuItem>
+            </Menu>
+          ),
+        }}
+      >
+        Text
+      </Workspace>
+    </BackProvider>
+  );
+}
+
+test('with a BackProvider, Back closes the menu in a sheet first, and then the sheet', async () => {
+  await page.viewport(700, 700);
+  await render(<SheetWithMenu />);
+  await page.getByRole('button', { name: 'More' }).click();
+  await expect.element(page.getByRole('menu')).toBeVisible();
+  await new Promise((done) => setTimeout(done, 100));
+  history.back();
+  await expect.element(page.getByRole('menu')).not.toBeInTheDocument();
+  await expect.element(page.getByRole('dialog', { name: 'Details' })).toBeVisible();
+  await new Promise((done) => setTimeout(done, 100));
+  history.back();
+  await expect.element(page.getByRole('dialog', { name: 'Details' })).not.toBeInTheDocument();
 });

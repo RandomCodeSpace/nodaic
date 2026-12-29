@@ -1,7 +1,8 @@
 // One entry of the history for all sheets of the page. With one for each, a change from a document with a sheet to a
 // different one would leave the entry of the first one behind.
 
-import { useEffect, useRef } from 'react';
+import { useContext, useEffect, useRef } from 'react';
+import { BackContext } from './popup.ts';
 import { useLayoutEffect } from './use-layout-effect.ts';
 
 type Close = { current: () => void };
@@ -49,19 +50,25 @@ function back(): void {
   plan();
 }
 
-/** While this is active, the Back button closes the sheet. */
+/**
+ * While this is active, the Back button closes the sheet. In a `BackProvider`, the sheet stands in one row with the
+ * popups, so that a menu in it closes first. Without one, the sheets have an entry of their own.
+ */
 export function useBackButton(active: boolean, close: () => void): void {
+  const hold = useContext(BackContext);
   const latest = useRef(close);
   useLayoutEffect(() => {
     latest.current = close;
   });
   useEffect(() => {
     if (!active) return undefined;
+    const release = hold?.(() => latest.current());
+    if (release) return release;
     sheets.push(latest);
     plan();
     return () => {
       sheets.splice(sheets.indexOf(latest), 1);
       plan();
     };
-  }, [active]);
+  }, [active, hold]);
 }

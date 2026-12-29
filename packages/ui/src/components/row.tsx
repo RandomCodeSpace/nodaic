@@ -18,6 +18,7 @@ import { Button, IconButton, IconLink } from './button.tsx';
 import type { Name, Openable } from './closed-types.ts';
 import { cx } from './cx.ts';
 import { ChevronRightIcon } from './icons.tsx';
+import { areaAttribute, buttonAttribute, type MenuButton } from './menu-attributes.ts';
 import type { NativeProps } from './native-props.ts';
 import { oneOf } from './one-of.ts';
 import { followRows, moveInRows } from './row-keys.ts';
@@ -47,13 +48,15 @@ interface RowActionLink {
   reason?: never;
 }
 
-interface RowActionPress {
-  onClick: () => void;
+interface RowActionBusy {
   href?: never;
   target?: never;
   /** Shows that the action runs. */
   busy?: boolean;
 }
+
+/** The action does something, or it opens a `SharedMenu` with the properties from `menu.button()`. */
+type RowActionPress = RowActionBusy & ({ onClick: () => void } | (MenuButton & { onClick?: never }));
 
 export type RowAction<Label extends string = string> = RowActionBase<Label> &
   (
@@ -211,10 +214,12 @@ export const Row = withRef(function Row<Action extends string>(
     foldPlace = 'start',
     opens,
     className,
-    ...rest
+    ...all
   }: RowProps<Action>,
   ref: ForwardedRef<HTMLElement>,
 ): ReactElement {
+  // The context menu is for the complete row, with its actions.
+  const { [areaAttribute]: area, ...rest } = all as typeof all & { [areaAttribute]?: string };
   const inList = useContext(ListContext);
   const inKeys = useContext(KeysContext);
   const tooltip = useContext(TooltipTriggerContext);
@@ -287,7 +292,7 @@ export const Row = withRef(function Row<Action extends string>(
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the types take these two away from an application
   const outside = rest as { 'aria-expanded'?: boolean | 'true' | 'false'; 'aria-current'?: 'true' };
   const main = {
-    className: 'nd-row-main',
+    className: 'nd-row-main nd',
     'aria-current': chosen ? currentAs[as] : outside['aria-current'],
     'aria-pressed': as === 'pressed' ? chosen : undefined,
     'aria-expanded': expanded !== undefined && !ownFold ? expanded : outside['aria-expanded'],
@@ -325,7 +330,12 @@ export const Row = withRef(function Row<Action extends string>(
         {content}
       </a>
     );
-  } else if (rest.onClick !== undefined || onExpandedChange !== undefined || rename) {
+  } else if (
+    rest.onClick !== undefined ||
+    onExpandedChange !== undefined ||
+    rename ||
+    buttonAttribute in rest
+  ) {
     const { onKeyDown, onDoubleClick, onClick, disabled = false, href: _, ...button } = rest;
     // A row that is off must get the pointer and the focus, so that its tooltip can say why.
     const reachable = disabled && tooltip;
@@ -369,6 +379,7 @@ export const Row = withRef(function Row<Action extends string>(
   const stopIn = inKeys ? -1 : 0;
   const line = {
     className: cx('nd-row', className),
+    [areaAttribute]: area,
     'data-size': oneOf(size, sizes, 'medium'),
     'data-level': level || undefined,
     'data-two': second && !beside ? '' : undefined,

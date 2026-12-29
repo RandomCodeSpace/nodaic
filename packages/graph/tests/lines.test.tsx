@@ -14,7 +14,7 @@ function picture(nodes: readonly GraphNode[], edges: readonly GraphEdge[], form:
     .map(Number);
   return {
     area: { x, y, width, height },
-    lines: [...html.matchAll(new RegExp(`<g class="nd-graph-${form}"><path[^>]* d="([^"]+)"`, 'g'))].map(
+    lines: [...html.matchAll(new RegExp(`<g class="nd-graph-${form} nd"><path[^>]* d="([^"]+)"`, 'g'))].map(
       ([, d = '']) => pointsOf(d),
     ),
     labels: labelsOf(html, form),

@@ -1,14 +1,14 @@
 'use client';
 
-import { ContextMenu as BaseContextMenu } from '@base-ui/react/context-menu';
-import { DirectionProvider } from '@base-ui/react/direction-provider';
-import { useState, type ForwardedRef, type ReactElement, type ReactNode } from 'react';
-import { useDirectionOf } from './direction.ts';
-import { MenuPopup } from './menu-popup.tsx';
-import { rootOf, type Closing, type FinalFocus, type OpenDetails } from './popup.ts';
-import { useJoinedRef } from './use-joined-ref.ts';
-import { withRef } from './with-ref.ts';
+import { cloneElement, useId, type ForwardedRef, type ReactElement } from 'react';
+import { Control } from './control.tsx';
+import { cx } from './cx.ts';
+import { areaAttribute } from './menu-attributes.ts';
+import { addMenu } from './menu-control.ts';
+import { MenuPopup, useMenuState, wishOf, type Closable, type MenuItems } from './menu-list.tsx';
 import type { NativeProps } from './native-props.ts';
+import type { Closing, FinalFocus } from './popup.ts';
+import { withRef } from './with-ref.ts';
 
 interface ContextMenuBase extends Omit<NativeProps<'div'>, 'children'> {
   /**
@@ -16,37 +16,37 @@ interface ContextMenuBase extends Omit<NativeProps<'div'>, 'children'> {
    * the menu key of a keyboard opens it too.
    */
   trigger: ReactElement;
-  /** The items, the same as for `Menu`. */
-  children: ReactNode;
+  /** The items, the same as for `Menu`. A function makes them only when the menu opens. */
+  children: MenuItems;
 }
-
-/** A press of the user gives the menu its place. So the application can close it or keep it closed, but not open it. */
-type Closable =
-  | { open?: never; onOpenChange?: (open: boolean, details: OpenDetails) => void }
-  | { open: boolean | undefined; onOpenChange: (open: boolean, details: OpenDetails) => void };
 
 /** The `ref` gives the area. The other props go to the list. */
 export type ContextMenuProps = ContextMenuBase & Closable & Closing & FinalFocus;
 
-// Base UI writes this as a style attribute. The class does the same without one.
-const noStyle = { WebkitTouchCallout: undefined };
-
 export const ContextMenu = withRef(function ContextMenu(
-  { trigger, open, onOpenChange, onClosed, ...rest }: ContextMenuProps,
+  { trigger, children, open, onOpenChange, onClosed, finalFocus, ...rest }: ContextMenuProps,
   ref: ForwardedRef<HTMLDivElement>,
 ): ReactElement {
-  const [direction, read] = useDirectionOf();
-  // Without a press, the menu has no place.
-  const [pressed, setPressed] = useState(false);
-  const area = useJoinedRef(read, ref);
+  const id = useId();
+  const state = { open, onOpenChange, onClosed, finalFocus };
+  const shown = useMenuState({ ...state, needsPress: true, add: (change) => addMenu(id, change) });
+  const given = { [areaAttribute]: id, className: 'nd-context-area' };
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- an element can have a class
+  const area = trigger as ReactElement<{ className?: string }>;
   return (
-    <DirectionProvider direction={direction ?? 'ltr'}>
-      <BaseContextMenu.Root
-        {...rootOf({ open: open && pressed, onOpenChange, onClosed }, () => setPressed(true))}
-      >
-        <BaseContextMenu.Trigger ref={area} render={trigger} style={noStyle} className="nd-context-area nd" />
-        <MenuPopup {...rest} direction={direction} />
-      </BaseContextMenu.Root>
-    </DirectionProvider>
+    <>
+      {ref ? (
+        <Control given={given} target={ref}>
+          {trigger}
+        </Control>
+      ) : (
+        cloneElement(area, { ...given, className: cx(given.className, area.props.className) })
+      )}
+      {shown.opening && (
+        <MenuPopup {...rest} target={null} shown={shown} opening={shown.opening} wish={wishOf({})}>
+          {typeof children === 'function' ? children() : children}
+        </MenuPopup>
+      )}
+    </>
   );
 });

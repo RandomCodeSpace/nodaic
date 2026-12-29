@@ -99,7 +99,7 @@ function addContainer(
   tell: (container: HTMLElement | null) => void,
 ): () => void {
   const container = document.createElement('div');
-  container.className = 'nd-theme-popups';
+  container.className = 'nd-theme-popups nd';
   const copy = (): void => {
     const { colorScheme, direction } = getComputedStyle(part);
     const dark = colorScheme.includes('dark');

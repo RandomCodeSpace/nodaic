@@ -1,0 +1,216 @@
+// The place, the size and the anchor of a Popover.
+import { useRef, useState, type ReactElement } from 'react';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { page, userEvent } from 'vitest/browser';
+import { render } from 'vitest-browser-react';
+import { Button, Popover, TextInput, type OpenDetails, type PopupAnchor } from '../src/index.ts';
+import { corner, gone, movement, popup, settle, wait } from './popups.tsx';
+import './rooms.css';
+
+const box = (): DOMRect => {
+  const element = popup('Popover');
+  if (!element) throw new Error('no popover');
+  return element.getBoundingClientRect();
+};
+const many = Array.from({ length: 60 }, (_, line) => <p key={line}>Line {line} of the report</p>);
+
+beforeEach(async () => {
+  await page.viewport(1000, 700);
+  movement('0s');
+});
+afterEach(() => {
+  movement('');
+  document.getSelection()?.removeAllRanges();
+});
+
+/** An open popover at a rectangle. */
+function At({
+  anchor,
+  ...rest
+}: {
+  anchor: PopupAnchor | null;
+  side?: 'left' | 'right';
+  long?: boolean;
+}): ReactElement {
+  const { long = false, ...more } = rest;
+  return (
+    <Popover
+      {...more}
+      open
+      onOpenChange={() => {}}
+      anchor={anchor}
+      title="Filter"
+      description="For this list"
+    >
+      {long ? many : <Button>Apply</Button>}
+    </Popover>
+  );
+}
+
+describe('the side', () => {
+  const anchor = { x: 480, y: 300, width: 40, height: 30 };
+
+  test('is left or right, and level with the anchor', async () => {
+    const screen = await render(<At anchor={anchor} side="right" />);
+    await settle('Popover');
+    expect(Math.round(box().left)).toBe(526);
+    expect(Math.round(box().top)).toBe(300);
+    await screen.rerender(<At anchor={anchor} side="left" />);
+    await expect.poll(() => Math.round(box().right)).toBe(474);
+  });
+
+  test('changes if there is no room', async () => {
+    await render(<At anchor={{ x: 20, y: 300, width: 40, height: 30 }} side="left" />);
+    await settle('Popover');
+    expect(Math.round(box().left)).toBe(66);
+  });
+});
+
+test('the description belongs to the popover', async () => {
+  await render(<At anchor={{ x: 50, y: 50 }} />);
+  await expect
+    .element(page.getByRole('dialog', { name: 'Filter' }))
+    .toHaveAccessibleDescription('For this list');
+});
+
+describe('the size', () => {
+  test.each([
+    [1000, 700],
+    [390, 640],
+    [320, 480],
+  ])('at %i × %i, it is in the window, the body scrolls and the title stays', async (width, height) => {
+    await page.viewport(width, height);
+    await render(<At long anchor={{ x: width / 2, y: height / 2, width: 20, height: 20 }} />);
+    await settle('Popover');
+    const { left, right, top, bottom } = box();
+    expect(left).toBeGreaterThanOrEqual(7.5);
+    expect(right).toBeLessThanOrEqual(width - 7.5);
+    expect(top).toBeGreaterThanOrEqual(7.5);
+    expect(bottom).toBeLessThanOrEqual(height - 7.5);
+    const title = page.getByRole('heading', { name: 'Filter' });
+    const before = title.element().getBoundingClientRect().top;
+    const body = document.querySelector('.nd-popover .nd-body');
+    body?.scrollTo(0, 400);
+    expect(body?.scrollTop).toBe(400);
+    expect(title.element().getBoundingClientRect().top).toBe(before);
+    await expect
+      .poll(() => document.querySelector('.nd-popover-body')?.hasAttribute('data-above'))
+      .toBe(true);
+  });
+
+  test('is not wider than the window, also with a width of the application', async () => {
+    await page.viewport(320, 480);
+    await render(
+      <Popover open onOpenChange={() => {}} anchor={{ x: 200, y: 20 }} aria-label="Wide">
+        <div className="test-huge">Wide</div>
+      </Popover>,
+    );
+    await settle('Popover');
+    expect(box().left).toBeGreaterThanOrEqual(7.5);
+    expect(box().right).toBeLessThanOrEqual(312.5);
+  });
+});
+
+/** A text, and a popover at the selected part of it. */
+function Selected({ onPress }: { onPress: () => void }): ReactElement {
+  const [range, setRange] = useState<Range | null>(null);
+  return (
+    <>
+      <p id="text" className="test-text">
+        Select a part of this sentence.
+      </p>
+      <button type="button" id="ask" onClick={() => setRange(document.getSelection()?.getRangeAt(0) ?? null)}>
+        Ask
+      </button>
+      <Popover open={range !== null} onOpenChange={() => setRange(null)} anchor={range} aria-label="Marks">
+        <Button onClick={onPress}>Mark</Button>
+      </Popover>
+    </>
+  );
+}
+
+describe('the anchor', () => {
+  test('a selected text stays selected, also after a press in the popover', async () => {
+    const press = vi.fn<() => void>();
+    await render(<Selected onPress={press} />);
+    const text = document.querySelector('#text')?.firstChild;
+    if (!text) throw new Error('no text');
+    // After a press on a text, Safari removes the selection with each move of the focus.
+    await userEvent.click(text.parentElement ?? document.body);
+    document.getSelection()?.setBaseAndExtent(text, 9, text, 13);
+    const place = document.getSelection()?.getRangeAt(0).getBoundingClientRect();
+    document.querySelector<HTMLElement>('#ask')?.click();
+    await expect.poll(() => popup('Popover')).not.toBeNull();
+    await settle('Popover');
+    expect(document.getSelection()?.toString()).toBe('part');
+    expect(Math.round(box().left)).toBe(Math.round(place?.left ?? 0));
+    expect(Math.round(box().top)).toBe(Math.round((place?.bottom ?? 0) + 6));
+    await page.getByRole('button', { name: 'Mark' }).click();
+    expect(press).toHaveBeenCalledOnce();
+    expect(document.getSelection()?.toString()).toBe('part');
+  });
+
+  test('a press on it is not a press outside, and a press beside it closes', async () => {
+    const change = vi.fn<(open: boolean, details: OpenDetails) => void>();
+    function Own(): ReactElement {
+      const at = useRef<HTMLButtonElement>(null);
+      const [open, setOpen] = useState(false);
+      return (
+        <>
+          <Button ref={at} onClick={() => setOpen(!open)}>
+            Own
+          </Button>
+          <Popover
+            anchor={at}
+            open={open}
+            title="Filter"
+            onOpenChange={(next, details) => {
+              change(next, details);
+              setOpen(next);
+            }}
+          >
+            <TextInput aria-label="Name" />
+          </Popover>
+        </>
+      );
+    }
+    await render(<Own />);
+    const own = page.getByRole('button', { name: 'Own', includeHidden: true });
+    await own.click();
+    await expect.poll(() => popup('Popover')).not.toBeNull();
+    await settle('Popover');
+    await own.click();
+    await gone('Popover');
+    expect(change).not.toHaveBeenCalled();
+    await own.click();
+    await expect.poll(() => popup('Popover')).not.toBeNull();
+    await settle('Popover');
+    await userEvent.click(document.documentElement, { position: corner });
+    await gone('Popover');
+    expect(change.mock.calls.map(([next, { reason }]) => [next, reason])).toEqual([[false, 'outside']]);
+  });
+
+  test('keeps its place if the element goes away', async () => {
+    const element = document.body.appendChild(document.createElement('div'));
+    element.style.cssText = 'position: fixed; left: 300px; top: 200px; width: 50px; height: 20px';
+    const screen = await render(<At anchor={element} />);
+    await settle('Popover');
+    const before = [box().left, box().top];
+    expect(before.map(Math.round)).toEqual([300, 226]);
+    element.remove();
+    window.dispatchEvent(new Event('resize'));
+    await wait(100);
+    expect([box().left, box().top]).toEqual(before);
+    await screen.unmount();
+  });
+
+  test('a value that is no place does not break the page', async () => {
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- an application in JavaScript can give this
+    for (const wrong of ['x', 3, {}, { x: Number.NaN, y: 2 }] as unknown as PopupAnchor[]) {
+      const screen = await render(<At anchor={wrong} />);
+      await settle('Popover');
+      expect(box().left).toBeGreaterThanOrEqual(0);
+      await screen.unmount();
+    }
+  });
+});

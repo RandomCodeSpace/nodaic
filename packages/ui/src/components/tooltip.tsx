@@ -8,21 +8,19 @@ import {
   useId,
   useRef,
   useState,
-  version,
   type ForwardedRef,
   type ReactElement,
   type ReactNode,
-  type Ref,
 } from 'react';
 import { useLayoutEffect } from './use-layout-effect.ts';
 import { createPortal } from 'react-dom';
 import type { Title } from './closed-types.ts';
+import { Control } from './control.tsx';
 import type { NativeProps } from './native-props.ts';
 import { oneOf } from './one-of.ts';
 import { usePortalContainer } from './theme.tsx';
 import { TooltipTriggerContext } from './tooltip-context.ts';
 import { addTip, tipAttribute, type Opener } from './tooltip-control.ts';
-import { useJoinedRef } from './use-joined-ref.ts';
 import { withRef } from './with-ref.ts';
 
 const DelayContext = createContext(600);
@@ -114,48 +112,6 @@ export const Tooltip = withRef(function Tooltip<Hint extends ReactNode>(
 
 function nameOf(element: Element): string {
   return (element.getAttribute('aria-label') ?? element.textContent).trim();
-}
-
-type Values = Record<string, unknown>;
-
-/** Joins what comes from outside with what the control has. Handlers run both, and the control wins for the rest. */
-function Control({
-  given,
-  target,
-  children,
-}: {
-  given: Values;
-  target: ForwardedRef<HTMLButtonElement>;
-  children: ReactElement;
-}): ReactElement {
-  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- an element can have each property
-  const own = children.props as Values;
-  // React 19 has the ref in the properties and warns about the old place.
-  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- React has no type for the old place
-  const ref = (Number.parseInt(version) >= 19 ? own['ref'] : (children as { ref?: unknown }).ref) as
-    | Ref<HTMLButtonElement>
-    | undefined;
-  const joined = useJoinedRef<HTMLButtonElement>(asFunction(ref), target);
-  const result: Values = { ...given, ...own };
-  for (const [name, value] of Object.entries(given)) {
-    const first = own[name];
-    if (typeof first === 'function' && typeof value === 'function')
-      result[name] = (...event: unknown[]): void => {
-        first(...event);
-        value(...event);
-      };
-  }
-  const names = [given['className'], own['className']].filter((name) => typeof name === 'string');
-  if (names.length > 0) result['className'] = names.join(' ');
-  result['aria-describedby'] = given['aria-describedby'] ?? own['aria-describedby'];
-  result['ref'] = joined;
-  return cloneElement(children, result);
-}
-
-const none = { current: null };
-function asFunction<Target>(ref: Ref<Target> | undefined) {
-  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- both forms of a ref are correct here
-  return (ref ?? none) as { current: Target | null };
 }
 
 const opposite = { top: 'bottom', bottom: 'top', left: 'right', right: 'left' } as const;
