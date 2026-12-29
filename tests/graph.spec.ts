@@ -21,7 +21,7 @@ const test = base.extend<{ quiet: undefined }>({
   ],
 });
 
-const site = 'http://localhost:4181/nodaic/graph/';
+const site = `http://localhost:${process.env['DOCS_PORT'] ?? '4181'}/nodaic/graph/`;
 
 /** Scrolls to an example and waits until it can move. */
 async function example(page: Page, name: string): Promise<Locator> {
