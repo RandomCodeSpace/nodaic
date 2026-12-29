@@ -15,6 +15,11 @@
   padding: 0.75rem;
 }
 
+.graph {
+  flex: 1;
+  min-block-size: 18rem;
+}
+
 .settings {
   display: grid;
   gap: 0.75rem;

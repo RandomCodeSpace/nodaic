@@ -16,6 +16,9 @@ export interface DocsConfig {
   styles?: Record<string, string>;
 }
 
+/** The package that draws the diagrams. */
+export const graph = '@nodaic/graph';
+
 /** The address of the style file that the build makes for a package. */
 export function styleUrl(name: string) {
   return '/assets/' + name.replace(/^@/, '').replaceAll('/', '-') + '.css';

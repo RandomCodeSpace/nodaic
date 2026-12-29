@@ -7,6 +7,7 @@ test('the page has a strict content policy and server HTML', async ({ request })
   expect(answer.headers()['content-security-policy']).toContain("style-src 'self'");
   const html = await answer.text();
   expect(html).toContain('Release 2.4.0');
+  expect(html).toContain('Waits for 2 steps');
   expect(html).not.toMatch(/\sstyle=|<style/);
 });
 
@@ -14,6 +15,7 @@ for (const { look, scheme } of looks) {
   test(`${look} ${scheme} has no accessibility fault`, async ({ page }) => {
     await page.goto(`/?look=${look}&scheme=${scheme}`);
     await expect(page.locator('html')).toHaveAttribute('data-nd-look', look);
+    await expect(page.getByRole('application', { name: 'Steps of the pipeline' })).toBeVisible();
     await page.evaluate(() => Promise.all(document.getAnimations().map((animation) => animation.finished)));
     const { violations } = await new AxeBuilder({ page }).analyze();
     expect(violations.map(({ id, nodes }) => `${id}: ${nodes.map((node) => node.html).join(' ')}`)).toEqual(
@@ -87,8 +89,8 @@ test('each popup opens without a fault of the content policy', async ({ page }) 
   await page.keyboard.press('Escape');
   await expect(page.getByRole('menu')).toBeHidden();
 
-  await page.getByRole('button', { name: 'Fit' }).hover();
-  await expect(page.getByRole('tooltip')).toHaveText('Show the complete graph');
+  await page.getByRole('button', { name: 'Run again' }).hover();
+  await expect(page.getByRole('tooltip')).toHaveText('Starts all steps again');
 
   await page.getByRole('combobox', { name: 'Branch' }).click();
   await page.getByRole('option', { name: /next/ }).click();
@@ -105,18 +107,26 @@ for (const { look, scheme } of looks) {
   test(`${look} ${scheme} has no accessibility fault in an open dialog`, async ({ page }) => {
     await page.goto(`/?look=${look}&scheme=${scheme}`);
     await page.getByRole('button', { name: 'Publish 2.4.0' }).click();
-    await expect(page.getByRole('dialog')).toBeVisible();
-    // WebKit rejects the promise of a transition that it replaces.
-    await page.evaluate(() =>
-      Promise.allSettled(
-        document
-          .getAnimations()
-          .filter((animation) => animation.effect?.getTiming().iterations !== Infinity)
-          .map((animation) => animation.finished),
+    // It fades in, and axe measures the color of that moment.
+    const moves = (): Promise<boolean> =>
+      page.evaluate(
+        () =>
+          document.querySelector('[data-starting-style]') !== null ||
+          document
+            .getAnimations()
+            .some(({ effect, playState }) => playState === 'running' && effect?.getTiming().iterations === 1),
+      );
+    await expect.poll(moves).toBe(false);
+    await expect(page.getByRole('dialog')).toHaveCSS('opacity', '1');
+    const { violations } = await new AxeBuilder({ page })
+      // Base UI puts empty elements with a role around a dialog in Safari. They only send the focus back.
+      .exclude('[data-base-ui-focus-guard]')
+      .analyze();
+    expect(
+      violations.flatMap(({ id, nodes }) =>
+        nodes.map((node) => `${id}: ${node.html} ${node.failureSummary ?? ''}`),
       ),
-    );
-    const { violations } = await new AxeBuilder({ page }).analyze();
-    expect(violations.map(({ id }) => id)).toEqual([]);
+    ).toEqual([]);
   });
 }
 
@@ -125,6 +135,7 @@ test('the page works before its script starts', async ({ browser }) => {
   const page = await context.newPage();
   await page.goto('/');
   await expect(page.getByRole('table', { name: 'Runs of this pipeline' })).toBeVisible();
+  await expect(page.getByRole('img', { name: 'Steps of the pipeline' })).toBeVisible();
   await page.getByText('Skipped').click();
   await expect(page.getByRole('checkbox', { name: 'Skipped' })).toBeChecked();
   await context.close();

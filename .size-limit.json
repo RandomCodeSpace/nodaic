@@ -181,5 +181,38 @@
     "import": "*",
     "ignore": ["react", "react-dom", "@nodaic/ui"],
     "limit": "61 kB"
+  },
+  {
+    "name": "Styles of the graph",
+    "path": "packages/graph/dist/styles.css",
+    "limit": "3 kB"
+  },
+  {
+    "name": "GraphPicture",
+    "path": "packages/graph/dist/index.js",
+    "import": "{ GraphPicture }",
+    "ignore": ["react", "react-dom"],
+    "limit": "3.3 kB"
+  },
+  {
+    "name": "Graph, before it starts",
+    "path": "packages/graph/dist/graph.js",
+    "import": "{ Graph }",
+    "ignore": ["react", "react-dom", "./live.js"],
+    "limit": "4 kB"
+  },
+  {
+    "name": "Graph, the part that moves",
+    "path": "packages/graph/dist/live.js",
+    "import": "{ Live }",
+    "ignore": ["react", "react-dom"],
+    "limit": "85 kB"
+  },
+  {
+    "name": "layoutGraph",
+    "path": "packages/graph/dist/layout.js",
+    "import": "{ layoutGraph }",
+    "ignore": ["react", "react-dom"],
+    "limit": "20 kB"
   }
 ]

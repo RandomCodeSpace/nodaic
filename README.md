@@ -39,6 +39,7 @@ More packages have larger parts. Load `styles.css` of each one that you use, aft
 
 | Package | Content |
 | --- | --- |
+| `@nodaic/graph` | `Graph`: steps and connections as cards or as a metro map, with 10,000 nodes, and `GraphPicture` for server HTML |
 | `@nodaic/table` | `DataTable`: 50,000 rows with sort, filters, selection, details and CSV export |
 | `@nodaic/chat` | A conversation with an assistant: messages, a composer, suggestions, thoughts and sources |
 | `@nodaic/dates` | `Calendar`, `DatePicker`, `DateRangePicker` and `TimeInput`. A date is an ISO text such as `2026-12-29` |

@@ -143,6 +143,39 @@
     --nd-stop-current: var(--nd-accent);
     --nd-stop-fill: var(--nd-accent);
 
+    /* A graph: cards with a dot, and thin curves with small ports. `curve` or `metro` is the visible line. */
+    --nd-graph-curve: inline;
+    --nd-graph-metro: none;
+    --nd-graph-line: light-dark(#7f8b86, #7f9388);
+    --nd-graph-done: var(--nd-graph-line);
+    --nd-graph-open: light-dark(#b0aca1, #5c574c);
+    --nd-graph-open-dash: 4 5;
+    --nd-graph-width: 1.75px;
+    --nd-graph-width-active: 2.25px;
+    --nd-graph-dots: light-dark(#d3cfc4, #37342d);
+    --nd-graph-form: '. mark . name .' 1fr '. mark . detail .' 1fr / 0.6875rem auto 0.5rem minmax(0, 1fr)
+      0.5rem;
+    --nd-graph-form-alone: '. . . . .' 1fr '. mark . name .' auto '. . . . .' 1fr / 0.6875rem auto 0.5rem
+      minmax(0, 1fr) 0.5rem;
+    --nd-graph-form-down: var(--nd-graph-form);
+    --nd-graph-form-down-alone: var(--nd-graph-form-alone);
+    --nd-graph-card: var(--nd-raised);
+    --nd-graph-card-edge: var(--nd-edge-raised);
+    --nd-graph-card-selected: 0 0 0 2px var(--nd-accent);
+    --nd-graph-align: start;
+    --nd-graph-mark: 0.5625rem;
+    --nd-graph-mark-ring: 0px;
+    --nd-graph-mark-fault: var(--nd-danger);
+    --nd-graph-mark-fill: initial;
+    --nd-graph-mark-active: var(--nd-info);
+    --nd-graph-port: 7px;
+    --nd-graph-port-place: 0px;
+    --nd-graph-port-side: 50%;
+    --nd-graph-halo: none;
+    --nd-graph-name-space: 0;
+    --nd-graph-name-selected: #00000000;
+    --nd-graph-on-name-selected: var(--nd-ink);
+
     /* The line of a separator and the ring of a progress circle */
     --nd-rule: 1px;
     --nd-circle-line: 3;

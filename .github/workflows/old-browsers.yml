@@ -12,6 +12,7 @@ on:
       - packages/ui/src/looks/**
       - packages/ui/src/styles/**
       - packages/ui/src/components/shell.*
+      - packages/graph/**
   workflow_dispatch:
 
 permissions:

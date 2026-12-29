@@ -1,0 +1,680 @@
+@layer nodaic.base, nodaic.look, nodaic.text, nodaic.parts;
+
+/* The few rules that React Flow needs. Its own file also sets a color scheme, and that breaks ours. */
+@layer nodaic.parts {
+  .nd-graph .react-flow {
+    direction: ltr;
+    background: transparent;
+  }
+
+  .nd-graph .react-flow__container {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-start: 0;
+    inline-size: 100%;
+    block-size: 100%;
+  }
+
+  .nd-graph .react-flow__pane {
+    z-index: 1;
+    touch-action: none;
+
+    /* The cursor is not on the pane itself, so that the browser does not style each node again. */
+    &::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+    }
+
+    &.draggable::before {
+      cursor: grab;
+    }
+
+    &.dragging::before {
+      cursor: grabbing;
+    }
+  }
+
+  .nd-graph .react-flow__viewport {
+    z-index: 2;
+    transform-origin: 0 0;
+    pointer-events: none;
+  }
+
+  .nd-graph .react-flow__renderer {
+    z-index: 4;
+  }
+
+  .nd-graph .react-flow__edges {
+    position: absolute;
+
+    & svg {
+      position: absolute;
+      overflow: visible;
+      pointer-events: none;
+    }
+  }
+
+  .nd-graph .react-flow__edge {
+    pointer-events: visibleStroke;
+
+    &.selectable {
+      cursor: pointer;
+    }
+  }
+
+  .nd-graph .react-flow__connection {
+    pointer-events: none;
+  }
+
+  .nd-graph .react-flow__connectionline {
+    position: absolute;
+    z-index: 1001;
+    overflow: visible;
+  }
+
+  .nd-graph .react-flow__nodes {
+    transform-origin: 0 0;
+    pointer-events: none;
+  }
+
+  .nd-graph .react-flow__node {
+    position: absolute;
+    transform-origin: 0 0;
+    cursor: pointer;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+
+    &.draggable.dragging {
+      cursor: grabbing;
+    }
+
+    &:focus {
+      outline: 0;
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--nd-focus);
+      outline-offset: 4px;
+      border-radius: var(--nd-radius-l);
+    }
+  }
+
+  .nd-graph .react-flow__selection {
+    z-index: 6;
+    border: 1px solid var(--nd-accent);
+    background: color-mix(in srgb, var(--nd-accent) 10%, transparent);
+  }
+
+  .nd-graph .react-flow__nodesselection {
+    display: none;
+  }
+
+  /* The project of React Flow asks for this link. */
+  .nd-graph .react-flow__attribution {
+    position: absolute;
+    z-index: 5;
+    inset-block-end: 0;
+    inset-inline-end: 0;
+    padding: 0.125rem 0.375rem;
+    border-start-start-radius: var(--nd-radius-xs);
+    background: var(--nd-canvas);
+    font-size: 0.6875rem;
+
+    /* The buttons are on the other side. */
+    [dir='rtl'] & {
+      inset-inline: 0 auto;
+    }
+
+    & a {
+      color: var(--nd-dim);
+      text-decoration: none;
+
+      &:focus-visible {
+        outline: 2px solid var(--nd-focus);
+      }
+
+      @media (hover: hover) {
+        &:hover {
+          text-decoration: underline;
+        }
+      }
+    }
+  }
+}
+
+@layer nodaic.parts {
+  .nd-graph {
+    position: relative;
+    isolation: isolate;
+    min-inline-size: 0;
+    block-size: 24rem;
+    overflow: hidden;
+    background: var(--nd-canvas);
+    font-size: var(--nd-text-m);
+  }
+
+  /* The picture and the live graph are in the same place. */
+  .nd-graph-stage,
+  .nd-graph-live {
+    position: absolute;
+    inset: 0;
+  }
+
+  .nd-graph-stage {
+    display: grid;
+
+    /* The space for the zoom buttons. */
+    .nd-graph[data-controls] > & {
+      inset-block-end: 44px;
+    }
+  }
+
+  /* The live part moves its own dots. */
+  .nd-graph-dots,
+  .nd-graph-stage::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset: 0 0 -44px;
+    background: radial-gradient(circle at 1px 1px, var(--nd-graph-dots) 1px, #0000 1.25px) 0 0 / 20px 20px;
+    pointer-events: none;
+  }
+
+  .nd-graph-live:not([data-ready]) {
+    visibility: hidden;
+  }
+
+  .nd-graph-live:focus {
+    outline: 0;
+  }
+
+  .nd-graph-paper {
+    position: relative;
+    display: grid;
+  }
+
+  .nd-graph-space {
+    grid-area: 1 / 1;
+    visibility: hidden;
+  }
+
+  .nd-graph-drawing {
+    & foreignObject {
+      overflow: visible;
+    }
+
+    [dir='rtl'] & {
+      transform: scaleX(-1);
+
+      & :is(.nd-graph-item, .nd-graph-label) {
+        transform: scaleX(-1);
+        transform-box: fill-box;
+        transform-origin: center;
+      }
+    }
+  }
+
+  .nd-graph-stage .nd-graph-drawing {
+    position: absolute;
+    inset: 0;
+    margin: auto;
+    max-inline-size: 100%;
+    max-block-size: 100%;
+  }
+
+  .nd-graph-picture {
+    position: relative;
+    min-inline-size: 0;
+    margin: 0;
+    font-size: var(--nd-text-m);
+
+    & .nd-graph-space {
+      block-size: 0;
+    }
+
+    & .nd-graph-drawing {
+      grid-area: 1 / 1;
+      justify-self: center;
+      max-inline-size: 100%;
+      block-size: auto;
+    }
+
+    & > .nd-graph-paper {
+      overflow-x: auto;
+    }
+  }
+
+  /* A card or a station. The positions are in pixels, so the text is too: it must fit in the node. */
+  .nd-graph-node {
+    display: grid;
+    grid-template: var(--nd-graph-form);
+    justify-items: var(--nd-graph-align);
+    align-items: center;
+    inline-size: 100%;
+    block-size: 100%;
+    border-radius: var(--nd-radius-l);
+    background: var(--nd-graph-card);
+    box-shadow: var(--nd-graph-card-edge);
+    color: var(--nd-ink);
+    font-family: var(--nd-font);
+    font-size: 13px;
+    line-height: 15px;
+    text-align: var(--nd-graph-align);
+    text-shadow: var(--nd-graph-halo);
+
+    &[data-alone] {
+      grid-template: var(--nd-graph-form-alone);
+    }
+
+    &[data-direction='down'] {
+      grid-template: var(--nd-graph-form-down);
+
+      &[data-alone] {
+        grid-template: var(--nd-graph-form-down-alone);
+
+        & > .nd-graph-name {
+          align-self: center;
+        }
+      }
+
+      & > :is(.nd-graph-name, .nd-graph-detail) {
+        justify-self: start;
+      }
+    }
+
+    &[data-selected] {
+      box-shadow: var(--nd-graph-card-edge), var(--nd-graph-card-selected);
+    }
+
+    &[data-own] {
+      display: block;
+      background: var(--nd-raised);
+      box-shadow: var(--nd-edge-raised);
+      text-align: start;
+      text-shadow: none;
+
+      &[data-selected] {
+        box-shadow: 0 0 0 2px var(--nd-accent);
+      }
+    }
+
+    @media (forced-colors: active) {
+      border: 1px solid CanvasText;
+
+      &[data-selected] {
+        border: 3px solid Highlight;
+      }
+    }
+  }
+
+  .nd-graph-box {
+    inline-size: 100%;
+    block-size: 100%;
+  }
+
+  .nd-graph-mark {
+    grid-area: mark;
+    display: grid;
+    place-items: center;
+    inline-size: var(--nd-graph-mark);
+    block-size: var(--nd-graph-mark);
+    border: var(--nd-graph-mark-ring) solid var(--nd-stop-color);
+    border-radius: 50%;
+    background: var(--nd-graph-mark-fill, var(--nd-tone, var(--nd-neutral)));
+
+    [data-tone='info'] > & {
+      background: var(--nd-graph-mark-active);
+    }
+
+    [data-tone='neutral'] > & {
+      border-color: var(--nd-neutral);
+    }
+
+    /* A fault is a full mark in each look, so it does not need the color. */
+    [data-tone='danger'] > & {
+      border-color: var(--nd-graph-mark-fault);
+      background: var(--nd-danger);
+    }
+
+    &[data-icon] {
+      inline-size: max(var(--nd-graph-mark), 16px);
+      block-size: max(var(--nd-graph-mark), 16px);
+      background: var(--nd-graph-mark-fill, transparent);
+      color: var(--nd-tone-text, var(--nd-dim));
+    }
+
+    @media (forced-colors: active) {
+      forced-color-adjust: none;
+    }
+  }
+
+  .nd-graph-name,
+  .nd-graph-detail {
+    max-inline-size: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .nd-graph-name {
+    grid-area: name;
+    align-self: end;
+    font-weight: var(--nd-weight-strong);
+
+    .nd-graph-node[data-selected] > & {
+      border-radius: var(--nd-radius-xs);
+      background: var(--nd-graph-name-selected);
+      color: var(--nd-graph-on-name-selected);
+      padding: var(--nd-graph-name-space);
+      text-shadow: none;
+    }
+  }
+
+  .nd-graph-detail {
+    grid-area: detail;
+    align-self: start;
+    color: var(--nd-dim);
+    font-size: 11.5px;
+
+    .nd-graph-node[data-tone='danger'] > & {
+      color: var(--nd-danger-text);
+    }
+  }
+
+  .nd-graph-curve {
+    display: var(--nd-graph-curve);
+  }
+
+  .nd-graph-metro {
+    display: var(--nd-graph-metro);
+  }
+
+  .nd-graph-edge {
+    --nd-graph-now: var(--nd-graph-line);
+    --nd-graph-now-width: var(--nd-graph-width);
+    --nd-graph-now-dash: none;
+
+    &[data-tone='success'] {
+      --nd-graph-now: var(--nd-graph-done);
+    }
+
+    &:is([data-tone='info'], [data-tone='warning'], [data-tone='danger']) {
+      --nd-graph-now: var(--nd-tone);
+      --nd-graph-now-width: var(--nd-graph-width-active);
+    }
+
+    &[data-open] {
+      --nd-graph-now: var(--nd-graph-open);
+      --nd-graph-now-width: var(--nd-graph-width);
+      --nd-graph-now-dash: var(--nd-graph-open-dash);
+    }
+
+    &[data-selected] {
+      --nd-graph-now: var(--nd-focus);
+      --nd-graph-now-width: calc(var(--nd-graph-width-active) + 1px);
+    }
+
+    @media (forced-colors: active) {
+      &,
+      &[data-tone] {
+        --nd-graph-now: CanvasText;
+      }
+
+      &[data-open] {
+        --nd-graph-now: GrayText;
+      }
+
+      &[data-selected] {
+        --nd-graph-now: Highlight;
+      }
+    }
+  }
+
+  .nd-graph-line {
+    fill: none;
+    stroke: var(--nd-graph-now);
+    stroke-width: var(--nd-graph-now-width);
+    stroke-dasharray: var(--nd-graph-now-dash);
+    stroke-linejoin: round;
+  }
+
+  .nd-graph-arrow {
+    fill: var(--nd-graph-now);
+  }
+
+  .nd-graph-hit {
+    fill: none;
+    stroke: transparent;
+    stroke-width: 20;
+  }
+
+  /* The line stops before the text. */
+  .nd-graph-label {
+    fill: var(--nd-dim);
+    stroke: var(--nd-canvas);
+    stroke-width: 6px;
+    stroke-linejoin: round;
+    paint-order: stroke;
+    font-family: var(--nd-font);
+    font-size: 11.5px;
+    text-anchor: middle;
+    user-select: none;
+  }
+
+  .nd-graph-dot {
+    fill: var(--nd-raised);
+    stroke: var(--nd-graph-line);
+    stroke-width: 1.5;
+  }
+
+  /* The area to press is larger than the port that you see. */
+  .nd-graph-port {
+    position: absolute;
+    display: grid;
+    place-items: center;
+    inline-size: 24px;
+    block-size: 24px;
+    pointer-events: none;
+
+    &::before {
+      content: '';
+      --nd-graph-port-line: min(1.5px, var(--nd-graph-port));
+      inline-size: calc(var(--nd-graph-port) + var(--nd-graph-port-line));
+      block-size: calc(var(--nd-graph-port) + var(--nd-graph-port-line));
+      border: var(--nd-graph-port-line) solid var(--nd-graph-line);
+      border-radius: 50%;
+      background: var(--nd-raised);
+    }
+
+    &:not([data-used], .connectionindicator)::before {
+      display: none;
+    }
+
+    &.connectionindicator {
+      pointer-events: all;
+      cursor: crosshair;
+
+      &::before {
+        inline-size: 10px;
+        block-size: 10px;
+        border-width: 1.5px;
+      }
+
+      @media (hover: hover) {
+        &:hover::before {
+          border-color: var(--nd-accent);
+          background: var(--nd-accent);
+          transform: scale(1.4);
+        }
+      }
+    }
+
+    &:is(.connectingfrom, .connectingto, .clickconnecting)::before {
+      border-color: var(--nd-accent);
+      background: var(--nd-accent);
+      transform: scale(1.4);
+    }
+
+    &.react-flow__handle-right {
+      inset: calc(50% - 12px) calc(var(--nd-graph-port-place) - 12px) auto auto;
+    }
+
+    &.react-flow__handle-left {
+      inset: calc(50% - 12px) auto auto calc(var(--nd-graph-port-place) - 12px);
+    }
+
+    &.react-flow__handle-top {
+      inset: calc(var(--nd-graph-port-place) - 12px) auto auto calc(var(--nd-graph-port-side) - 12px);
+
+      &[data-rtl] {
+        inset-inline: auto calc(var(--nd-graph-port-side) - 12px);
+      }
+    }
+
+    &.react-flow__handle-bottom {
+      inset: auto auto calc(var(--nd-graph-port-place) - 12px) calc(var(--nd-graph-port-side) - 12px);
+
+      &[data-rtl] {
+        inset-inline: auto calc(var(--nd-graph-port-side) - 12px);
+      }
+    }
+
+    @media (forced-colors: active) {
+      &::before {
+        border-color: CanvasText;
+      }
+    }
+  }
+
+  .nd-graph-cover {
+    position: absolute;
+    inset-block-start: 0;
+    left: 0;
+    z-index: 3;
+    pointer-events: none;
+  }
+
+  /* The canvas reads its colors here: the line, the mark (fill and ring) and the dot. */
+  .nd-graph-probe {
+    display: none;
+    color: var(--nd-graph-line);
+
+    &[data-tone='success'] {
+      color: var(--nd-graph-done);
+    }
+
+    &:is([data-tone='info'], [data-tone='warning'], [data-tone='danger']) {
+      color: var(--nd-tone);
+    }
+
+    &[data-open] {
+      color: var(--nd-graph-open);
+    }
+
+    &[data-text] {
+      border-color: var(--nd-focus);
+      background: var(--nd-raised);
+      color: var(--nd-ink);
+      outline-color: var(--nd-dim);
+    }
+  }
+
+  .nd-graph-map {
+    position: absolute;
+    z-index: 5;
+    inset-block-end: 1.5rem;
+    inset-inline-end: 0.5rem;
+    inline-size: 160px;
+    block-size: 100px;
+    border-radius: var(--nd-radius-m);
+    background: var(--nd-raised);
+    box-shadow: var(--nd-edge-raised);
+    cursor: pointer;
+    touch-action: none;
+
+    @media (width < 30rem) {
+      display: none;
+    }
+  }
+
+  .nd-graph-controls {
+    position: absolute;
+    z-index: 5;
+    inset-block-end: 0.5rem;
+    inset-inline-start: 0.5rem;
+    display: inline-flex;
+    padding: 0.125rem;
+    border-radius: var(--nd-radius-m);
+    background: linear-gradient(var(--nd-segmented), var(--nd-segmented)) var(--nd-canvas);
+
+    & > button {
+      display: grid;
+      place-items: center;
+      min-inline-size: var(--nd-control-s);
+      min-block-size: calc(var(--nd-control-s) - 0.125rem);
+      padding: var(--nd-nudge) 0.5rem 0;
+      border: 1px solid transparent;
+      border-radius: var(--nd-radius-s);
+      background: transparent;
+      color: var(--nd-dim);
+      font: inherit;
+      font-size: var(--nd-text-s);
+      font-weight: var(--nd-weight-medium);
+      font-variant-numeric: tabular-nums;
+      line-height: 1.2;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+
+      & > .nd-icon {
+        margin-block-start: calc(var(--nd-nudge) * -1);
+      }
+
+      @media (hover: hover) {
+        &:hover {
+          color: var(--nd-ink);
+        }
+      }
+
+      &:active {
+        background: var(--nd-thumb);
+        color: var(--nd-on-thumb);
+      }
+
+      &:focus-visible {
+        outline: 2px solid var(--nd-focus);
+        outline-offset: 1px;
+      }
+    }
+
+    & > .nd-graph-percent {
+      min-inline-size: 3.5rem;
+    }
+
+    @media (forced-colors: active) {
+      border: 1px solid CanvasText;
+    }
+  }
+
+  .nd-graph-hint {
+    position: absolute;
+    z-index: 6;
+    inset-block-start: 0.75rem;
+    inset-inline: 0;
+    inline-size: fit-content;
+    max-inline-size: calc(100% - 1.5rem);
+    margin-inline: auto;
+    padding: calc(0.375rem + var(--nd-nudge) / 2) 0.75rem 0.375rem;
+    border-radius: var(--nd-radius-m);
+    background: var(--nd-selected);
+    color: var(--nd-on-selected);
+    font-size: var(--nd-text-s);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--nd-fast) var(--nd-ease);
+
+    &[data-visible] {
+      opacity: 1;
+    }
+  }
+}
