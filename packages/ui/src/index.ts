@@ -1,5 +1,6 @@
 export type { AnchorRect, PopupAnchor } from './components/anchor.ts';
 export * from './components/avatar.tsx';
+export { useBackButton } from './components/back-button.ts';
 export * from './components/back-provider.tsx';
 export * from './components/banner.tsx';
 export * from './components/breadcrumbs.tsx';

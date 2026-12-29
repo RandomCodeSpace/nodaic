@@ -25,6 +25,7 @@ import { useWords } from './words.tsx';
 
 export interface ExtraAction {
   label: string;
+  icon?: ReactElement;
   onClick: () => void;
 }
 
@@ -224,6 +225,7 @@ function Answer({
               extraAction.onClick();
             }}
           >
+            {extraAction.icon}
             {extraAction.label}
           </Button>
         ) : null}

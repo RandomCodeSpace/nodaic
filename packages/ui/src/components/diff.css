@@ -42,6 +42,21 @@
     white-space: nowrap;
   }
 
+  /* The open file: a person must be able to read the complete path, also on a phone. */
+  .nd-diff-path[data-full] {
+    container-type: normal;
+    display: block;
+    flex-basis: 9rem;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+    white-space: normal;
+
+    & > .nd-diff-to {
+      display: inline-block;
+      vertical-align: -0.1875em;
+    }
+  }
+
   .nd-diff-names {
     position: relative;
     display: flex;
@@ -85,8 +100,8 @@
 
   /* With little room, only the new name shows. A screen reader still says both. */
   @container (width < 12rem) {
-    .nd-diff-from,
-    .nd-diff-to {
+    .nd-diff-names > .nd-diff-from,
+    .nd-diff-names > .nd-diff-to {
       position: absolute;
       inline-size: 1px;
       clip-path: inset(50%);

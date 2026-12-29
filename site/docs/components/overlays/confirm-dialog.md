@@ -25,7 +25,8 @@ code opens it with `open`. On a phone, or if the user cannot see the control, th
 
 [A question beside its button](../../../examples/confirm-dialog/beside.tsx)
 
-`extraAction` is one more answer, as a quiet button at the start of the row. It also closes the dialog.
+`extraAction` is one more answer, as a quiet button at the start of the row, with an `icon` if you want. It also closes
+the dialog.
 
 ## Ask for more
 

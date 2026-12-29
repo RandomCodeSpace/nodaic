@@ -216,6 +216,7 @@ export const places = [
   // @ts-expect-error -- it has two names
   <ui.Popover key="" trigger={button} title="Filter" aria-label="Filter" />,
   <ui.Dialog key="" trigger={button} aria-label="A map" size="full" />,
+  <ui.Dialog key="" trigger={button} title="A map" size="content" before="Find" />,
   // @ts-expect-error -- it has no name
   <ui.Dialog key="" trigger={button} />,
   // @ts-expect-error -- it has two names

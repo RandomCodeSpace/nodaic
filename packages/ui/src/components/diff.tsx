@@ -43,7 +43,7 @@ import {
 import type { DiffHunk, DiffStatus } from './diff-parse.ts';
 import { useDiffWords } from './diff-words.ts';
 import { useLayoutEffect } from './use-layout-effect.ts';
-import { FileName } from './file-name.tsx';
+import { FileName, FullName } from './file-name.tsx';
 import { ArrowRightIcon, CloseIcon, EditIcon } from './icons.tsx';
 import { TextArea } from './input.tsx';
 import type { NativeProps } from './native-props.ts';
@@ -239,20 +239,36 @@ export const Diff = withRef(function Diff<Path extends string>(
             }[kind]
           }
         </Tag>
-        <span className="nd-diff-path nd" translate="no">
-          <span className="nd-diff-names nd" dir="ltr">
+        {small ? (
+          <span className="nd-diff-path nd" translate="no">
+            <span className="nd-diff-names nd" dir="ltr">
+              {oldPath && oldPath !== path ? (
+                <>
+                  <span className="nd-diff-from nd">{oldPath}</span>
+                  {/* An icon, because `→` is in a font file of its own, and the line would move when it comes. */}
+                  <span className="nd-diff-to nd">
+                    <ArrowRightIcon />
+                  </span>
+                </>
+              ) : null}
+              <FileName path={path} />
+            </span>
+          </span>
+        ) : (
+          <span className="nd-diff-path nd" data-full="" dir="ltr" translate="no">
             {oldPath && oldPath !== path ? (
               <>
-                <span className="nd-diff-from nd">{oldPath}</span>
-                {/* An icon, because `→` is in a font file of its own, and the line would move when it comes. */}
+                <span className="nd-diff-from nd">
+                  <FullName path={oldPath} />
+                </span>{' '}
                 <span className="nd-diff-to nd">
                   <ArrowRightIcon />
-                </span>
+                </span>{' '}
               </>
             ) : null}
-            <FileName path={path} />
+            <FullName path={path} />
           </span>
-        </span>
+        )}
         {counted ? <DiffCount added={added ?? sum} removed={removed ?? minus} /> : null}
         {now === 'loading' ? <Spinner label={words.loading} /> : null}
         {aside ? <span className="nd-diff-aside nd">{aside}</span> : null}

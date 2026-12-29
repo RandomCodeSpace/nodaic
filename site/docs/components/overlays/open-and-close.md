@@ -76,6 +76,11 @@ before it leaves the page. With two open parts, it closes the newest one first. 
 
 [Parts that Back closes](../../../examples/open-and-close/back.tsx)
 
+A part of your application can stand in the same row, for example a page that opens in the place of its list. Call
+`useBackButton(active, close)` in it. While `active` is true, Back calls `close`.
+
+[A page in the place of its list](../../../examples/open-and-close/place.tsx)
+
 A [Select](../forms/select.md) does not need this. Its list belongs to the browser, and the Back button of a phone
 closes it.
 

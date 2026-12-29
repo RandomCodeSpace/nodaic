@@ -229,33 +229,28 @@ const middleOf = (name: string): number => boxOf(name).top + boxOf(name).height 
 
 describe('the head', () => {
   const path = 'packages/server/src/components/session-store-of-the-user.test.tsx';
-  const Head = ({ wide = false, oldPath = '' }): ReactElement => (
-    <Diff
-      path={path}
-      oldPath={oldPath}
-      hunks={small}
-      added={120}
-      removed={34}
-      aside={
-        <>
-          <Checkbox aria-label="Read" />
-          <IconButton size="small" label="Copy">
-            <CopyIcon />
-          </IconButton>
-          <IconButton size="small" label="Close">
-            <CloseIcon />
-          </IconButton>
-          {wide ? <span>And a long text beside them</span> : null}
-        </>
-      }
-    />
-  );
+  const Head = ({ wide = false, oldPath = '', low = false }): ReactElement => {
+    const file = { path, oldPath, hunks: small, added: 120, removed: 34 };
+    const aside = (
+      <>
+        <Checkbox aria-label="Read" />
+        <IconButton size="small" label="Copy">
+          <CopyIcon />
+        </IconButton>
+        <IconButton size="small" label="Close">
+          <CloseIcon />
+        </IconButton>
+        {wide ? <span>And a long text beside them</span> : null}
+      </>
+    );
+    return low ? <Diff {...file} size="small" aside={aside} /> : <Diff {...file} aside={aside} />;
+  };
   test.each(['paper', 'transit'])('is one line on a phone, and the path gives way: %s', async (look) => {
     setLook(look, 'light');
     await page.viewport(390, 700);
-    const screen = await render(<Head />);
+    const screen = await render(<Head low />);
     for (const oldPath of ['', 'packages/server/src/old-name.ts']) {
-      await screen.rerender(<Head oldPath={oldPath} />);
+      await screen.rerender(<Head low oldPath={oldPath} />);
       expect(middleOf('aside')).toBeCloseTo(middleOf('count'), -1);
       expect(boxOf('head').right - boxOf('aside').right).toBeLessThan(14);
       expect(boxOf('path').right).toBeLessThanOrEqual(boxOf('count').left);
@@ -270,6 +265,19 @@ describe('the head', () => {
     await page.viewport(1000, 700);
     expect(boxOf('from').width).toBeGreaterThan(100);
     await expect.element(screen.getByRole('region', { name: path })).toBeInTheDocument();
+    await expectNoFaults();
+  });
+
+  test('in the normal size, the complete path is there on a phone, and breaks after a folder', async () => {
+    await page.viewport(390, 700);
+    await render(<Head oldPath="packages/server/src/old-name.ts" />);
+    const shown = document.querySelector<HTMLElement>('.nd-diff-path');
+    if (!shown) throw new Error('No path');
+    expect(shown.innerText.replaceAll('\n', '')).toContain(path);
+    expect(shown.innerText).toContain('packages/server/src/old-name.ts');
+    expect(shown.scrollWidth).toBeLessThanOrEqual(shown.clientWidth + 1);
+    expect(boxOf('path').width).toBeGreaterThan(140);
+    expect(boxOf('head').right).toBeLessThanOrEqual(390);
     await expectNoFaults();
   });
 

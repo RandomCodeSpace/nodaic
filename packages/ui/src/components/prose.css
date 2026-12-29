@@ -247,8 +247,8 @@
       mask-image: linear-gradient(
         to right,
         transparent,
-        #000 var(--nd-fade-start),
-        #000 calc(100% - var(--nd-fade-end)),
+        #000 min(1.5rem, var(--nd-fade-start)),
+        #000 calc(100% - min(1.5rem, var(--nd-fade-end))),
         transparent
       );
       animation:
@@ -256,8 +256,8 @@
         nd-fade-end 1ms linear both;
       animation-timeline: scroll(self inline);
       animation-range:
-        0 1.5rem,
-        calc(100% - 1.5rem) 100%;
+        0 calc(100% + 1px),
+        0 100%;
     }
 
     [dir='rtl'] .nd-prose-table,
@@ -265,8 +265,8 @@
       mask-image: linear-gradient(
         to left,
         transparent,
-        #000 var(--nd-fade-start),
-        #000 calc(100% - var(--nd-fade-end)),
+        #000 min(1.5rem, var(--nd-fade-start)),
+        #000 calc(100% - min(1.5rem, var(--nd-fade-end))),
         transparent
       );
     }
@@ -295,39 +295,6 @@
     mask-image: none;
     animation: none;
   }
-
-  @keyframes nd-fade-start {
-    from {
-      --nd-fade-start: 0rem;
-    }
-
-    to {
-      --nd-fade-start: 1.5rem;
-    }
-  }
-
-  @keyframes nd-fade-end {
-    from {
-      --nd-fade-end: 1.5rem;
-    }
-
-    to {
-      --nd-fade-end: 0rem;
-    }
-  }
-}
-
-/* The size of a fade can move only if the browser knows that it is a length. */
-@property --nd-fade-start {
-  syntax: '<length>';
-  inherits: false;
-  initial-value: 0px;
-}
-
-@property --nd-fade-end {
-  syntax: '<length>';
-  inherits: false;
-  initial-value: 0px;
 }
 
 /* A block between two texts has the space of a text around it. A part of a line has none. */
