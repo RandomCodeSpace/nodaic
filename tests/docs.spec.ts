@@ -311,6 +311,16 @@ test('search leaves composition keys to the input method', async ({ page }) => {
   await expect(input).toBeFocused({ timeout: 300 });
 });
 
+test('the key of the search works after a change of the look', async ({ page }) => {
+  await page.goto(basePath + '/docs-as-code/');
+  const look = page.getByRole('radio', { name: 'Transit' });
+  await look.check();
+  // Safari does not give the focus to a radio button after a click.
+  await look.focus();
+  await page.keyboard.press('/');
+  await expect(page.getByRole('searchbox')).toBeFocused({ timeout: 1000 });
+});
+
 test('search ignores slash in an editor and with modifiers', async ({ page }) => {
   await page.goto(basePath + '/docs-as-code/');
   const opened = await page.evaluate(() => {

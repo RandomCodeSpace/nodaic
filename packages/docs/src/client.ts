@@ -65,6 +65,10 @@ for (const button of document.querySelectorAll<HTMLButtonElement>('[data-copy]')
   });
 }
 
+/** Where a key writes a letter, or selects an option. A radio button for the look does not need the `/`. */
+const typing =
+  'textarea, select, input:not([type="radio"], [type="checkbox"], [type="range"], [type="color"], [type="file"], [type="button"], [type="submit"], [type="reset"])';
+
 function search() {
   const dialog = document.querySelector<HTMLDialogElement>('body > dialog.docs-dialog');
   const input = dialog?.querySelector('input');
@@ -120,10 +124,8 @@ function search() {
         event.ctrlKey ||
         event.metaKey ||
         event.altKey ||
-        (event.target instanceof HTMLElement && event.target.isContentEditable) ||
-        event.target instanceof HTMLInputElement ||
-        event.target instanceof HTMLTextAreaElement ||
-        event.target instanceof HTMLSelectElement)
+        (event.target instanceof HTMLElement &&
+          (event.target.isContentEditable || event.target.matches(typing))))
     )
       return;
     event.preventDefault();
