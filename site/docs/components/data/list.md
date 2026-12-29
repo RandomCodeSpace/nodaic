@@ -21,6 +21,13 @@ Set `mark` to an icon or a [Dot](dot.md) before the text.
 
 [Files with an icon](../../../examples/list/mark.tsx)
 
+## Show many short rows
+
+`compact` makes low rows without lines. With `marks="word"`, the marks have a column of one width, so all titles start at
+one place.
+
+[Findings with a word as a mark](../../../examples/list/compact.tsx)
+
 ## Name buttons that repeat
 
 Each button in a row needs a name of its own, for example "Remove Jon Bell". A screen reader user can hear
@@ -28,6 +35,8 @@ the buttons without the row.
 
 ## Properties
 
-`List` accepts the attributes of a `ul`. `ListItem` also accepts the attributes of a `li`.
+`List` also accepts the attributes of a `ul`. `ListItem` also accepts the attributes of a `li`.
+
+[ListProps](../../../../packages/ui/src/components/list.tsx#ListProps)
 
 [ListItemProps](../../../../packages/ui/src/components/list.tsx#ListItemProps)

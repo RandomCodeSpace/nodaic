@@ -13,15 +13,23 @@ export interface DescriptionListProps extends Omit<NativeProps<'dl'>, 'children'
   items: readonly Description[];
   /** `horizontal` puts the value beside the name, if there is room. */
   orientation?: 'horizontal' | 'vertical';
+  /** Small names in a column that is as wide as the longest one, without lines. */
+  compact?: boolean;
 }
 
 /** Names and their values, for example the details of one record. */
 export const DescriptionList = withRef(function DescriptionList(
-  { items, orientation = 'horizontal', className, ...rest }: DescriptionListProps,
+  { items, orientation = 'horizontal', compact = false, className, ...rest }: DescriptionListProps,
   ref: ForwardedRef<HTMLDListElement>,
 ): ReactElement {
   return (
-    <dl {...rest} ref={ref} className={cx('nd-description-list', className)} data-orientation={orientation}>
+    <dl
+      {...rest}
+      ref={ref}
+      className={cx('nd-description-list', className)}
+      data-orientation={orientation}
+      data-compact={compact ? '' : undefined}
+    >
       {items.map((item) => (
         <div className="nd-part" key={item.key}>
           <dt className="nd-part">{item.label}</dt>

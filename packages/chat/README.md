@@ -1,6 +1,6 @@
 # @nodaic/chat
 
-A conversation with an assistant: messages, a composer, suggestions, thoughts and sources.
+A conversation with an assistant: messages, a composer, suggestions, the steps of the assistant and sources.
 
 ```sh
 npm install @nodaic/ui@nightly @nodaic/chat@nightly

@@ -1,0 +1,519 @@
+/* The steps of an agent: one quiet line for each. All lines have one height, in each state. */
+@layer nodaic.parts {
+  .nd-work-list,
+  .nd-work-alone {
+    container: nd-work-list / inline-size;
+    --nd-work-in: 0rem;
+    --nd-work-height: 1.5rem;
+    inline-size: 100%;
+    /* Something that takes its width from its content must not become empty. */
+    contain-intrinsic-inline-size: 40rem;
+    min-inline-size: 0;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: var(--nd-text-s);
+
+    @media (pointer: coarse) {
+      --nd-work-height: 2.75rem;
+    }
+  }
+
+  .nd-work-inner {
+    --nd-work-in: 1.5rem;
+    grid-column: 1 / -1;
+    min-inline-size: 0;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .nd-work-inner .nd-work-inner {
+    --nd-work-in: 3rem;
+  }
+
+  .nd-work-inner .nd-work-inner .nd-work-inner {
+    --nd-work-in: 4.5rem;
+  }
+
+  .nd-work,
+  .nd-work-pause {
+    --nd-work-column: 0rem;
+
+    &[data-clock] {
+      --nd-work-column: 2.875rem;
+    }
+  }
+
+  .nd-work {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    min-inline-size: 0;
+  }
+
+  .nd-work-line {
+    position: relative;
+    display: flex;
+    align-items: center;
+    grid-row: 1;
+    grid-column: 1;
+    inline-size: 100%;
+    min-inline-size: 0;
+    min-block-size: var(--nd-work-height);
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: var(--nd-radius-xs);
+    background: none;
+    color: var(--nd-dim);
+    font: inherit;
+    line-height: 1.35;
+    text-align: start;
+
+    &:is(button) {
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--nd-focus);
+      outline-offset: 0;
+    }
+
+    /* The arrow. A plain line keeps its place, so that all times end at one place. */
+    &::after {
+      content: '';
+      flex: none;
+      order: 9;
+      inline-size: 0.375rem;
+      block-size: 0.375rem;
+      margin-inline: 0.625rem 0.25rem;
+      border: 0 solid transparent;
+      border-block-end-width: 1.5px;
+      border-inline-end-width: 1.5px;
+      rotate: -45deg;
+    }
+
+    &[data-folds]::after {
+      border-color: var(--nd-faint);
+    }
+
+    /* Without a time, the arrow goes to the end itself. */
+    &[data-untimed]::after {
+      margin-inline-start: auto;
+    }
+
+    &[data-folds]:is([dir='rtl'] *)::after {
+      rotate: 45deg;
+    }
+
+    &[aria-expanded='true']::after,
+    &[data-open]::after {
+      margin-block-start: -0.1875rem;
+      rotate: 45deg;
+    }
+
+    &[aria-expanded='true']:is([dir='rtl'] *)::after,
+    &[data-open]:is([dir='rtl'] *)::after {
+      rotate: -45deg;
+    }
+
+    &[aria-expanded='true'],
+    &[data-open],
+    [data-state='running'] > &,
+    [data-state='failed'] > & {
+      color: var(--nd-ink);
+    }
+
+    @media (hover: hover) {
+      &[data-folds]:hover {
+        color: var(--nd-ink);
+      }
+
+      &[data-folds]:hover::after {
+        border-color: var(--nd-ink);
+      }
+    }
+
+    /* The mark and the time belong to the first line of a long title. */
+    [data-wrap] > & {
+      align-items: flex-start;
+      padding-block: calc((var(--nd-work-height) - 1.5rem) / 2);
+    }
+
+    [data-wrap] > &::after {
+      margin-block-start: 0.5rem;
+    }
+
+    @media (forced-colors: active) {
+      &[data-folds]::after {
+        border-color: ButtonText;
+      }
+    }
+  }
+
+  /* The button of a line that has a control. A press on each free place of the line is for the button. */
+  .nd-work-press {
+    display: flex;
+    flex: 0 1 auto;
+    align-items: center;
+    min-inline-size: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: start;
+
+    &:is(button) {
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    &:is(button)::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: var(--nd-radius-xs);
+    }
+
+    &:focus-visible {
+      outline: none;
+    }
+
+    &:focus-visible::after {
+      outline: 2px solid var(--nd-focus);
+    }
+  }
+
+  .nd-work-control {
+    position: relative;
+    z-index: 1;
+    flex: 0 1 auto;
+    min-inline-size: 0;
+    margin-inline-start: 0.375rem;
+  }
+
+  .nd-work-rest {
+    display: flex;
+    flex: 1 0 auto;
+    align-items: center;
+    max-inline-size: 60%;
+  }
+
+  .nd-work-clock {
+    flex: none;
+    inline-size: 2.875rem;
+    padding-block-start: var(--nd-nudge);
+    color: var(--nd-dim);
+    font-size: var(--nd-text-xs);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .nd-work-mark {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    inline-size: 1rem;
+    block-size: 1rem;
+    margin-inline: var(--nd-work-in) 0.5rem;
+    color: var(--nd-dim);
+
+    & > .nd-icon {
+      inline-size: 0.9375rem;
+      block-size: 0.9375rem;
+    }
+
+    [data-state='running'] > .nd-work-line & {
+      color: var(--nd-info);
+    }
+
+    [data-state='failed'] > .nd-work-line & {
+      color: var(--nd-danger);
+    }
+
+    .nd-notice[data-tone] > .nd-work-line > & {
+      color: var(--nd-tone);
+    }
+  }
+
+  /* Without an icon: a full point, or a ring for a step that did not come to its end. */
+  .nd-work-stop::before {
+    content: '';
+    inline-size: 0.4375rem;
+    block-size: 0.4375rem;
+    border: 1.5px solid currentColor;
+    border-radius: 50%;
+    background: currentColor;
+
+    @media (forced-colors: active) {
+      forced-color-adjust: none;
+    }
+  }
+
+  [data-state='waiting'] > .nd-work-line .nd-work-stop::before,
+  [data-state='lost'] > .nd-work-line .nd-work-stop::before {
+    background: none;
+  }
+
+  .nd-work-title {
+    flex: 0 1 auto;
+    min-inline-size: 0;
+    padding-block-start: var(--nd-nudge);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+
+    &[data-file] {
+      display: flex;
+      align-items: baseline;
+      gap: 0.375rem;
+    }
+
+    [data-wrap] > .nd-work-line & {
+      padding-block: calc(0.1875rem + var(--nd-nudge)) 0.1875rem;
+      overflow: visible;
+      overflow-wrap: anywhere;
+      white-space: normal;
+    }
+  }
+
+  .nd-work-clock,
+  .nd-work-mark,
+  .nd-work-result,
+  .nd-work-time {
+    [data-wrap] > .nd-work-line & {
+      display: flex;
+      align-items: center;
+      min-block-size: 1.5rem;
+    }
+  }
+
+  /* The name of the file gives way first, until only its ending is there. Then the title does. */
+  .nd-work-title[data-file] > .nd-cut-name {
+    flex: 0 9999 auto;
+    overflow: clip;
+
+    &[data-long] {
+      min-inline-size: 4.5rem;
+    }
+  }
+
+  .nd-work-words {
+    flex: 0 1 auto;
+    min-inline-size: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+
+    [data-wrap] > .nd-work-line & {
+      overflow: visible;
+    }
+  }
+
+  .nd-work-result {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 0.375rem;
+    max-inline-size: 50%;
+    margin-inline-start: 0.75rem;
+    padding-block-start: var(--nd-nudge);
+    color: var(--nd-dim);
+    font-size: var(--nd-text-xs);
+    font-variant-numeric: tabular-nums;
+    overflow: hidden;
+    white-space: nowrap;
+
+    &[data-tone] {
+      color: var(--nd-tone-text);
+      font-weight: var(--nd-weight-medium);
+    }
+  }
+
+  .nd-work-time {
+    flex: none;
+    margin-inline-start: auto;
+    padding-block-start: var(--nd-nudge);
+    padding-inline-start: 0.75rem;
+    color: var(--nd-dim);
+    font-size: var(--nd-text-xs);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .nd-work-all {
+    flex: none;
+    margin-inline-start: 0.75rem;
+    padding-block-start: var(--nd-nudge);
+    color: var(--nd-link);
+    font-weight: var(--nd-weight-medium);
+
+    @media (hover: hover) {
+      .nd-work-line:hover > & {
+        text-decoration: underline;
+        text-underline-offset: 0.2em;
+      }
+    }
+  }
+
+  .nd-work-actions,
+  .nd-notice-actions {
+    display: flex;
+    grid-column: 2;
+    grid-row: 1;
+    align-items: center;
+    align-self: center;
+    gap: 0.125rem;
+    margin-inline-start: 0.25rem;
+  }
+
+  /* With a pointer, the buttons take the place of the time, so all times end at one place and nothing moves. */
+  @media (hover: hover) {
+    .nd-work-actions {
+      grid-column: 1;
+      justify-self: end;
+      margin-inline-end: 1.25rem;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .nd-work[data-actions] > .nd-work-line .nd-work-time {
+      min-inline-size: 3.75rem;
+      text-align: end;
+    }
+
+    .nd-work:hover > .nd-work-actions,
+    .nd-work-actions:focus-within,
+    .nd-work-actions:has([aria-expanded='true']) {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .nd-work[data-actions]:hover > .nd-work-line .nd-work-time,
+    .nd-work[data-actions]:has(> .nd-work-actions:focus-within) > .nd-work-line .nd-work-time {
+      opacity: 0;
+    }
+  }
+
+  .nd-work-below,
+  .nd-work-detail {
+    grid-column: 1 / -1;
+    min-inline-size: 0;
+    padding-block: 0.25rem 0.5rem;
+    padding-inline-start: calc(var(--nd-work-column) + var(--nd-work-in) + 1.5rem);
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+  }
+
+  .nd-work-pause {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-block-size: 1.5rem;
+    padding-inline-start: calc(var(--nd-work-column) + var(--nd-work-in));
+    color: var(--nd-dim);
+    font-size: var(--nd-text-xs);
+
+    &::before,
+    &::after {
+      content: '';
+      flex: none;
+      inline-size: 1rem;
+      border-block-start: 1px solid var(--nd-line-strong);
+    }
+
+    &::after {
+      flex: 1;
+      border-color: var(--nd-line);
+    }
+  }
+
+  .nd-work-pause-text {
+    flex: 0 1 auto;
+    min-inline-size: 0;
+    padding-block-start: var(--nd-nudge);
+    overflow-wrap: anywhere;
+  }
+
+  .nd-notice[data-tone] > .nd-work-line {
+    color: var(--nd-tone-text);
+  }
+
+  /*
+   * On a phone, the result is below the title. The line has the height for both also while it has no result, so nothing
+   * moves when the result comes.
+   */
+  @container nd-work-list (inline-size < 30rem) {
+    .nd-work:not(.nd-notice) > .nd-work-line {
+      display: grid;
+      grid-template-columns: auto auto auto minmax(0, 1fr) auto auto;
+      align-content: center;
+      min-block-size: 2.75rem;
+    }
+
+    .nd-work-line > .nd-work-clock {
+      grid-area: 1 / 1;
+    }
+
+    .nd-work-line > .nd-work-mark {
+      grid-area: 1 / 2;
+    }
+
+    .nd-work-line > .nd-work-title {
+      grid-area: 1 / 3 / auto / span 2;
+    }
+
+    .nd-work-line > .nd-work-time {
+      grid-area: 1 / 5;
+    }
+
+    /* One line is enough for the button that shows more. */
+    .nd-work-line > .nd-work-title:has(+ .nd-work-all) {
+      grid-area: 1 / 3;
+    }
+
+    .nd-work-line > .nd-work-all {
+      grid-area: 1 / 4;
+      justify-self: start;
+    }
+
+    .nd-work-line > .nd-work-result {
+      grid-area: 2 / 3 / auto / span 3;
+      max-inline-size: 100%;
+      margin-inline-start: 0;
+      min-block-size: 1rem;
+    }
+
+    .nd-work:not(.nd-notice) > .nd-work-line::after {
+      grid-area: 1 / 6 / span 2;
+      align-self: center;
+    }
+
+    /* With a control, the button is only the title. */
+    .nd-work > .nd-work-line[data-control] {
+      grid-template-columns: fit-content(60%) minmax(0, 1fr) auto auto;
+    }
+
+    .nd-work > .nd-work-line[data-control]::after {
+      grid-column: 4;
+    }
+
+    .nd-work-line > .nd-work-rest {
+      display: contents;
+    }
+
+    .nd-work-rest > .nd-work-result {
+      grid-area: 2 / 1 / auto / span 3;
+      max-inline-size: none;
+      min-block-size: 1rem;
+      margin-inline-start: calc(var(--nd-work-column) + var(--nd-work-in) + 1.5rem);
+    }
+
+    .nd-work-rest > .nd-work-time {
+      grid-area: 1 / 3;
+    }
+  }
+}

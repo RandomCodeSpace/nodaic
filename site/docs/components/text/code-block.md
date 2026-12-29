@@ -43,8 +43,11 @@ code. With `copy="hover"`, the button shows at the pointer or the focus. A touch
 
 [A command in a card](../../../examples/code-block/command.tsx)
 
-`wrap` breaks a long line only at spaces, so that `rm -f` stays together. A longer word scrolls. With `copyText`, the
-button copies a different text, for example the command without its `$`.
+`wrap` breaks a long line only at spaces, so that `rm -f` stays together. A longer word scrolls. For an output, set
+`wrap="anywhere"`: a longer word breaks too, and nothing scrolls to the side.
+
+With `copyText`, the button copies a different text, for example the command without its `$`. If a page has some
+blocks, name each button with `copyLabel`.
 
 ## Show a long text
 

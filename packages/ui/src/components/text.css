@@ -23,6 +23,17 @@
       color: var(--nd-tone-text);
     }
 
+    /* The same quiet color as in all components */
+    &[data-tone='neutral'] {
+      color: var(--nd-dim);
+    }
+
+    &[data-caption] {
+      color: var(--nd-dim);
+      font-size: var(--nd-text-xs);
+      font-weight: var(--nd-weight-medium);
+    }
+
     &[data-strong] {
       font-weight: var(--nd-weight-strong);
     }

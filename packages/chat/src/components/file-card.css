@@ -1,5 +1,6 @@
 @layer nodaic.parts {
-  .nd-file {
+  .nd-file-card {
+    position: relative;
     display: flex;
     align-items: center;
     gap: 0.625rem;
@@ -15,6 +16,24 @@
     color: var(--nd-ink);
     text-align: start;
 
+    &[data-variant='line'] {
+      gap: 0.375rem;
+      inline-size: fit-content;
+      min-block-size: 2rem;
+      padding: 0.1875rem 0.25rem 0.1875rem 0.3125rem;
+      border-radius: var(--nd-radius-m);
+
+      @media (pointer: coarse) {
+        min-block-size: 2.75rem;
+      }
+    }
+
+    /* The buttons are above the name, which takes a press on each place of the card. */
+    & > .nd-button {
+      position: relative;
+      z-index: 1;
+    }
+
     &[data-tone='danger'] {
       box-shadow: inset 0 0 0 1.5px var(--nd-tone);
     }
@@ -25,7 +44,7 @@
   }
 
   /* The kind of the file in letters, as a label on a folder. */
-  .nd-file-kind {
+  .nd-file-card-kind {
     display: grid;
     flex: none;
     place-items: center;
@@ -49,7 +68,7 @@
     }
   }
 
-  .nd-file-text {
+  .nd-file-card-text {
     display: grid;
     flex: 1;
     gap: 0.125rem;
@@ -63,7 +82,7 @@
     }
   }
 
-  .nd-file-name {
+  .nd-file-card-name {
     color: inherit;
     font-size: var(--nd-text-s);
     font-weight: var(--nd-weight-medium);
@@ -71,33 +90,106 @@
     text-overflow: ellipsis;
     white-space: nowrap;
 
-    &:is(a) {
-      text-decoration-color: var(--nd-line-strong);
-      text-underline-offset: 0.15em;
+    &:is(a, button) {
+      padding: 0;
+      border: 0;
+      background: none;
+      font-family: inherit;
+      line-height: inherit;
+      text-align: start;
+      text-decoration: none;
+      cursor: pointer;
+
+      &::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+      }
     }
 
+    @media (hover: hover) {
+      .nd-file-card:hover > .nd-file-card-text > &:is(a, button) {
+        text-decoration: underline;
+        text-underline-offset: 0.15em;
+      }
+    }
+
+    /* The complete card is the link. */
     &:focus-visible {
+      outline: none;
+    }
+
+    &:focus-visible::after {
+      border-radius: var(--nd-radius-l);
       outline: 2px solid var(--nd-focus);
       outline-offset: 1px;
     }
   }
 
-  .nd-file-detail {
+  .nd-file-card-name > :is(.nd-cut-name, .nd-cut-name-only) {
+    display: flex;
+    font-family: inherit;
+    font-size: inherit;
+  }
+
+  .nd-file-card-name > .nd-cut-name-only {
+    display: block;
+  }
+
+  .nd-file-card-detail {
     display: flex;
     justify-content: space-between;
     gap: 0.5rem;
   }
 
-  .nd-file-detail,
-  .nd-file-error {
+  .nd-file-card-detail,
+  .nd-file-card-error {
     color: var(--nd-dim);
     font-size: var(--nd-text-xs);
     font-variant-numeric: tabular-nums;
   }
 
-  .nd-file-error {
+  .nd-file-card-error {
     color: var(--nd-danger-text);
     font-weight: var(--nd-weight-medium);
     overflow-wrap: anywhere;
+  }
+
+  .nd-file-card[data-variant='line'] {
+    & > .nd-file-card-kind {
+      inline-size: auto;
+      min-inline-size: 1.375rem;
+      block-size: 1.375rem;
+      padding-inline: 0.25rem;
+      font-size: 0.5625rem;
+
+      &:has(> img) {
+        inline-size: 1.375rem;
+        padding: 0;
+      }
+    }
+
+    & > .nd-file-card-text {
+      display: flex;
+      align-items: baseline;
+      gap: 0.5rem;
+
+      & > .nd-file-card-name {
+        flex: 0 1 auto;
+        max-inline-size: 14rem;
+      }
+
+      & > .nd-file-card-detail {
+        flex: none;
+      }
+
+      & > .nd-progress {
+        flex: none;
+        align-self: center;
+        inline-size: 3rem;
+        margin: 0;
+      }
+    }
   }
 }

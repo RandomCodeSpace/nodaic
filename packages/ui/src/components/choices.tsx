@@ -37,7 +37,10 @@ interface ChoiceBase<Value extends string, Label extends string> {
   mark?: ReactNode;
   /** A text beside or below the name. */
   detail?: ReactNode;
-  /** Takes the place of the name and the detail, for example a name with a `Highlight`, or several lines. */
+  /**
+   * Takes the place of the name and the detail, for example a name with a `Highlight`, or several lines. A screen reader
+   * says only the `label`, so put all words that matter in it.
+   */
   content?: ReactNode;
   /** A fact at the end of the row. */
   end?: ReactNode;

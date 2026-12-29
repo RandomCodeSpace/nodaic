@@ -38,5 +38,33 @@
         font-size: var(--nd-text-s);
       }
     }
+
+    &[data-compact] {
+      display: grid;
+      grid-template-columns: fit-content(40%) minmax(0, 1fr);
+      gap: 0.25rem 0.75rem;
+
+      & > div {
+        display: contents;
+      }
+
+      & dt {
+        min-inline-size: 0;
+        font-size: var(--nd-text-xs);
+        font-weight: var(--nd-weight-medium);
+        /* The small name stands on the line of its value. */
+        line-height: calc(1.45 * var(--nd-text-m));
+        overflow-wrap: anywhere;
+      }
+    }
+
+    &[data-compact][data-orientation='vertical'] {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0;
+
+      & dd {
+        margin-block-end: 0.5rem;
+      }
+    }
   }
 }

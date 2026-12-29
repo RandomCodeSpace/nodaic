@@ -9,7 +9,9 @@ import type { OpenReason } from '../src/index.ts';
 
 // The width of a text must be the same on each computer.
 await Promise.all(
-  ['Figtree Variable', 'Overpass Variable'].map((font) => document.fonts.load(`400 14px "${font}"`)),
+  ['Figtree Variable', 'Overpass Variable', 'JetBrains Mono Variable', 'Overpass Mono Variable'].map((font) =>
+    document.fonts.load(`400 14px "${font}"`),
+  ),
 );
 
 /** Fails with a short list if axe finds a fault in the page. */

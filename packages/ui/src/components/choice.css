@@ -142,7 +142,7 @@
 
       & > .nd-choice {
         min-block-size: 1.875rem;
-        padding: 0.25rem 0.5rem;
+        padding: 0.25rem 0.625rem;
         border-radius: var(--nd-radius-m);
 
         @media (pointer: coarse) {

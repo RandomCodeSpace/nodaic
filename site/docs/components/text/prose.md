@@ -15,11 +15,44 @@ A plain table also gets styles. For data that the application owns, use a [Table
 
 [A text with a table](../../../examples/prose/table.tsx)
 
+A wide table scrolls alone, with a fade at the end that has more. A word in a cell stays in one piece. If a library makes
+React elements from your Markdown, use `ProseTable` for the element `table`. Then the table also scrolls with the
+keyboard in each browser.
+
+[A table with ten columns](../../../examples/prose/wide.tsx)
+
+## Write an answer in a conversation
+
+`compact` has less space, and its titles have the size of the text. `quiet` is smaller and dim, for example for the
+thoughts of an assistant.
+
+[An answer with its thoughts](../../../examples/prose/compact.tsx)
+
 ## Mix in components
 
 A component inside the text keeps its own style.
 
 [A note in a text](../../../examples/prose/component.tsx)
+
+For a file in a sentence, use a [File link](file-link.md). For a picture, use a [Prose image](prose-image.md).
+
+## Use a different library
+
+A formula, a drawing and colored code keep the styles of their library. For code, the `pre` must have a class. A block
+formula starts where the text starts, and scrolls alone if it is wide.
+
+## Mark what the user finds
+
+The browser can color places in a text without new elements, with the
+[CSS Custom Highlight API](https://developer.mozilla.org/docs/Web/API/CSS_Custom_Highlight_API). Nodaic has a style for
+the names `nd-found` and `nd-found-current`. Set the attribute `data-nd-find` on the page, or on the part with the text,
+while the user searches. Take it away after the search, because the browser needs more time for a long page with it.
+
+```ts
+document.documentElement.dataset.ndFind = '';
+CSS.highlights.set('nd-found', new Highlight(...ranges));
+CSS.highlights.set('nd-found-current', new Highlight(range));
+```
 
 ## Keep correct HTML
 
@@ -27,4 +60,6 @@ A component inside the text keeps its own style.
 
 ## Properties
 
-`Prose` has no properties of its own. It accepts the attributes of a `div`.
+`Prose` also accepts the attributes of a `div`, and `ProseTable` those of a `table`.
+
+[ProseProps](../../../../packages/ui/src/components/prose.tsx#ProseProps)

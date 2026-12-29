@@ -1,0 +1,34 @@
+---
+title: File link
+description: The name of a file in a line of text, which opens the file.
+order: 409
+---
+
+[Two files in a sentence](../../../examples/file-link/basic.tsx)
+
+Give the name as `path`, with or without its folder. With `href`, it is a link. Without `href`, it is a button.
+
+The line keeps its height. If there is no room for a long name, the folder goes away first, and then the middle of the
+name. The ending always stays. In a cell of a table, the name goes to the next line only after a "/". A copy of the text
+always has the complete name.
+
+## Show that the file opens
+
+Set `busy` while the file opens. The width stays the same, and a press does nothing. With `missing`, the name is plain
+code.
+
+[A file that opens, and a file that is not there](../../../examples/file-link/states.tsx)
+
+An address that can run code, for example `javascript:`, also gives plain code. So you can give an address from a model
+to the component.
+
+## Open a menu or a card
+
+`FileLink` can be the trigger of a [Menu](../overlays/menu.md) or a [Hover card](../navigation/hover-card.md). It then
+shows that the menu is open.
+
+## Properties
+
+`FileLink` also accepts the attributes of its element: an `a`, a `button` or a `code`.
+
+[FileLinkProps](../../../../packages/ui/src/components/file-link.tsx#FileLinkProps)

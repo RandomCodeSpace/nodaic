@@ -40,10 +40,15 @@ export interface CodeBlockProps extends Omit<NativeProps<'figure'>, 'children'> 
   variant?: 'panel' | 'quiet';
   /** `hover` shows the copy button only at the pointer or the focus. A touch screen always shows it. */
   copy?: 'always' | 'hover' | 'none';
+  /** The name of the copy button, for example "Copy the command pnpm build". Use it if a page has some blocks. */
+  copyLabel?: string;
   /** What the button copies, if this is different from what the block shows. */
   copyText?: string;
-  /** Breaks long lines, but only at spaces. A longer word scrolls. A break in `rm -f` would change how a person reads it. */
-  wrap?: boolean;
+  /**
+   * Breaks long lines. With `true`, it breaks only at spaces and a longer word scrolls, because a break in `rm -f` changes
+   * how a person reads it. `anywhere` is for an output: nothing scrolls to the side.
+   */
+  wrap?: boolean | 'anywhere';
   /** The largest height, about 8, 16 or 32 lines. Then the block scrolls. */
   height?: 'small' | 'medium' | 'large';
   /** The block is as wide as its content. */
@@ -60,6 +65,7 @@ export const CodeBlock = withRef(function CodeBlock(
     marked,
     variant = 'panel',
     copy = 'always',
+    copyLabel,
     copyText,
     wrap = false,
     height,
@@ -72,7 +78,10 @@ export const CodeBlock = withRef(function CodeBlock(
   const words = useWords();
   const scroll = useRef<HTMLPreElement>(null);
   useScrollStop(scroll);
-  const button = copy === 'none' ? null : <CopyButton size="small" text={copyText ?? (() => textOf(code))} />;
+  const button =
+    copy === 'none' ? null : (
+      <CopyButton size="small" label={copyLabel} text={copyText ?? (() => textOf(code))} />
+    );
   const head = Boolean(title) || (aside !== undefined && aside !== null);
   return (
     <figure
@@ -81,7 +90,7 @@ export const CodeBlock = withRef(function CodeBlock(
       className={cx('nd-code-block', className)}
       data-variant={variant === 'quiet' ? 'quiet' : undefined}
       data-copy={copy === 'hover' ? 'hover' : undefined}
-      data-wrap={wrap ? '' : undefined}
+      data-wrap={wrap === false ? undefined : wrap === 'anywhere' ? 'anywhere' : 'words'}
       data-height={height && oneOf(height, ['small', 'medium', 'large'], 'medium')}
       data-fit={fit ? '' : undefined}
     >
@@ -104,7 +113,7 @@ export const CodeBlock = withRef(function CodeBlock(
           {typeof code === 'string' && !lineNumbers && !marked?.length
             ? parts(code).map((text, at) => (
                 // oxlint-disable-next-line react/no-array-index-key -- a part is identified by its place
-                <Part key={at} text={text} wrap={wrap} />
+                <Part key={at} text={text} wrap={wrap === true} />
               ))
             : linesOf(code).map((line, at, all) => (
                 <Line
@@ -114,7 +123,7 @@ export const CodeBlock = withRef(function CodeBlock(
                   number={lineNumbers ? at + 1 : undefined}
                   marked={marked?.includes(at + 1) ?? false}
                   last={at === all.length - 1}
-                  wrap={wrap}
+                  wrap={wrap === true}
                 />
               ))}
         </code>
