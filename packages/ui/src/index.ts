@@ -29,6 +29,7 @@ export * from './components/editable.tsx';
 export * from './components/empty-state.tsx';
 export * from './components/field.tsx';
 export * from './components/fieldset.tsx';
+export * from './components/file-link.tsx';
 export * from './components/file-upload.tsx';
 export * from './components/form-errors.tsx';
 export type { Gap } from './components/gap.ts';
@@ -59,6 +60,7 @@ export type { FocusTarget, OpenDetails, OpenReason } from './components/popup.ts
 export * from './components/progress.tsx';
 export * from './components/progress-circle.tsx';
 export * from './components/prose.tsx';
+export * from './components/prose-image.tsx';
 export { RadioGroup, type ChoiceOption, type RadioGroupProps } from './components/radio-group.tsx';
 export * from './components/rating.tsx';
 export * from './components/relative-time.tsx';

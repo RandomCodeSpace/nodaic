@@ -5,29 +5,34 @@ export interface FileNameProps {
   path: string;
 }
 
-/** The end of a name that always stays: the ending, and some letters before it. */
+/** The end of a name that always stays: the ending, for example `.test.tsx`, and three letters before it. */
 function endOf(name: string): number {
-  const dot = name.lastIndexOf('.');
-  const ending = dot > 0 ? name.length - dot : 0;
-  return Math.min(16, Math.max(8, ending + 4));
+  const ending = /(?:\.[^.\s]{1,8}){1,2}$/.exec(name)?.[0].length ?? 0;
+  return Math.max(8, ending + 3);
 }
 
-/** The name of a file. If there is no room, its folder goes away first, and then the middle of the name. */
-export function FileName({ path }: FileNameProps): ReactElement {
+/** The folder, the start of the name and its end. Without room, they go away in this order, and the end stays. */
+export function cutName(path: string): { folder: string; start: string; end: string } {
   const at = Math.max(path.lastIndexOf('/'), path.lastIndexOf('\\'), -1) + 1;
   const name = path.slice(at);
   const keep = endOf(name);
   // A name that is not long needs no cut in the middle.
   const cut = name.length > keep + 6 ? name.length - keep : name.length;
-  if (at === 0 && cut === name.length) return <span className="nd-cut-name-only">{name}</span>;
+  return { folder: path.slice(0, at), start: name.slice(0, cut), end: name.slice(cut) };
+}
+
+/** The name of a file in one line of a component. Without room, its folder goes away, and then the middle of the name. */
+export function FileName({ path }: FileNameProps): ReactElement {
+  const { folder, start, end } = cutName(path);
+  if (folder === '' && end === '') return <span className="nd-cut-name-only">{path}</span>;
   return (
     <>
-      {/* A screen reader would say the parts as different words. */}
-      <span className="nd-hidden nd-cut-name-full">{path}</span>
+      {/* A screen reader and a copy would take the parts as different words. */}
+      <span className="nd-hidden">{path}</span>
       <span className="nd-cut-name" aria-hidden="true">
-        {at > 0 ? <span className="nd-cut-name-folder">{path.slice(0, at)}</span> : null}
-        <span className="nd-cut-name-start">{name.slice(0, cut)}</span>
-        {cut < name.length ? <span className="nd-cut-name-end">{name.slice(cut)}</span> : null}
+        {folder === '' ? null : <span className="nd-cut-name-folder">{folder}</span>}
+        <span className="nd-cut-name-start">{start}</span>
+        {end === '' ? null : <span className="nd-cut-name-end">{end}</span>}
       </span>
     </>
   );

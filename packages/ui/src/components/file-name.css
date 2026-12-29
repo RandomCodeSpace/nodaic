@@ -38,8 +38,8 @@
     flex: none;
   }
 
-  /* A copy of the text must not have the name two times. */
-  .nd-cut-name-full {
+  /* A copy would have each part on a line of its own. It takes the hidden name. */
+  .nd-cut-name {
     -webkit-user-select: none;
     user-select: none;
   }

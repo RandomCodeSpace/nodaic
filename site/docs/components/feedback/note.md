@@ -13,6 +13,12 @@ Use it for information that the user needs at this place. For a message about th
 
 [All tones](../../../examples/note/tones.tsx)
 
+## Add an icon
+
+Set `icon`. It stands at the title.
+
+[A note with an icon](../../../examples/note/icon.tsx)
+
 ## Say news at once
 
 Add `role="alert"` when the note appears after the page loaded and the user must know it now.

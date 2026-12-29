@@ -7,7 +7,7 @@ order: 406
 [A search result](../../../examples/highlight/basic.tsx)
 
 Use it in the results of a search, so that the user sees why a result is there. To mark lines of code, use
-a [Code block](code-block.md).
+a [Code block](code-block.md). For a search in a long text, see [Prose](prose.md).
 
 ## Follow the search
 

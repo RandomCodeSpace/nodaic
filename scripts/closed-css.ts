@@ -33,7 +33,9 @@ const guard = new URL('../packages/ui/src/styles/guard.css', import.meta.url);
 
 /** These are a part of a sentence. */
 const words = new Set(
-  ['link', 'code', 'kbd', 'highlight', 'icon', 'text', 'time', 'hidden'].map((name) => `nd-${name}`),
+  ['link', 'code', 'kbd', 'highlight', 'file-link', 'icon', 'text', 'time', 'hidden'].map(
+    (name) => `nd-${name}`,
+  ),
 );
 
 /**
@@ -50,6 +52,20 @@ const elements = {
   ':--shape':
     'circle, ellipse, foreignObject, g, image, line, marker, path, polygon, polyline, rect, text, textPath, tspan, use',
 };
+
+/**
+ * `:--text` in the CSS is an element that is the text of a `Prose` itself. It is not in a component in this text, not in
+ * a drawing, and not in a block of code that a library colored. A second `Prose` in such a component has `data-inner`,
+ * and its elements are a text again.
+ *
+ * A browser stops at the first part of a `:where()` that fits. The first parts find nearly each text with a look at one,
+ * two or three parents. Without them, the styles of 1,000 texts take 61 ms and not 50 ms (measured in Chromium).
+ */
+const plain = ':not([class], svg)';
+const text =
+  ':where(:not([class^="nd-"], pre[class])):where(' +
+  `.nd-prose > *, .nd-prose > ${plain} > *, .nd-prose > ${plain} > ${plain} > *, ` +
+  ':not(svg *, pre[class] *, .nd-prose [class^="nd-"]:not(.nd-prose, .nd-prose-table) :not(.nd-prose[data-inner] *)))';
 
 /** The classes of Nodaic that the CSS has a rule for. `nd-part` is for an element without a rule. */
 export function classesOf(root: Root): string[] {
@@ -128,6 +144,7 @@ function close(root: Root, classes: readonly string[] | undefined): void {
   root.walkRules(/:--/, (rule) => {
     for (const [name, list] of Object.entries(elements))
       rule.selector = rule.selector.replaceAll(name, `:is(${list})`);
+    rule.selector = rule.selector.replaceAll(':--text', text);
   });
   if (classes) addGuard(root, classes);
   root.walkAtRules('layer', (layer) => {
@@ -140,6 +157,10 @@ function close(root: Root, classes: readonly string[] | undefined): void {
     if (layer.params !== 'nodaic.text') return;
     // A component in a text must stay stronger than the text. So the closed part goes to a layer after `parts`.
     const prose = layer.clone({ params: 'nodaic.prose' });
+    // A movement has one definition. An empty copy in a later layer would win.
+    prose.walkAtRules(/keyframes$/, (movement) => {
+      movement.remove();
+    });
     prose.walkDecls((declaration) => {
       if (design.test(declaration.prop)) declaration.important = true;
       else declaration.remove();

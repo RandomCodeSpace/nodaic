@@ -8,12 +8,12 @@
   {
     "name": "Styles of all components",
     "path": "packages/ui/dist/styles.css",
-    "limit": "18.6 kB"
+    "limit": "20.5 kB"
   },
   {
     "name": "Styles of 16 components, with the tokens of Paper",
     "path": "packages/ui/tests/some.css",
-    "limit": "7.1 kB"
+    "limit": "7.2 kB"
   },
   {
     "name": "Paper",
@@ -65,14 +65,14 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ ChoiceList }",
     "ignore": ["react", "react-dom"],
-    "limit": "5.1 kB"
+    "limit": "5.2 kB"
   },
   {
     "name": "ChoicePopup",
     "path": "packages/ui/dist/index.js",
     "import": "{ ChoicePopup }",
     "ignore": ["react", "react-dom"],
-    "limit": "6.2 kB"
+    "limit": "6.3 kB"
   },
   {
     "name": "FileUpload",
@@ -114,7 +114,7 @@
     "path": "packages/ui/dist/index.js",
     "import": "*",
     "ignore": ["react", "react-dom"],
-    "limit": "120 kB"
+    "limit": "122 kB"
   },
   {
     "name": "Styles of the chat components",
@@ -133,7 +133,7 @@
     "path": "packages/chat/dist/index.js",
     "import": "{ Conversation }",
     "ignore": ["react", "react-dom", "@nodaic/ui"],
-    "limit": "1.3 kB"
+    "limit": "1.4 kB"
   },
   {
     "name": "Chat: Composer",

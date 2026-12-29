@@ -5,6 +5,8 @@ const rows = [{ id: 'a', size: 1 }];
 const nothing = (): void => undefined;
 const choiceField = createRef<HTMLInputElement>();
 
+const picture = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="40" height="20"/>')}`;
+
 /** One example of each component. The server test fails if a component is not in this list. */
 export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<Element>>>> = {
   Avatar: <ui.Avatar name="Ada Lovelace" />,
@@ -194,6 +196,7 @@ export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<E
       <ui.Text>Two</ui.Text>
     </ui.Grid>
   ),
+  FileLink: <ui.FileLink path="src/components/invoice-table.test.tsx" />,
   Heading: (
     <ui.Heading level={1} size="2xl">
       Releases
@@ -273,7 +276,7 @@ export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<E
     />
   ),
   Note: (
-    <ui.Note tone="warning" title="Almost full">
+    <ui.Note tone="warning" title="Almost full" icon={<ui.ImageIcon />}>
       Delete old files.
     </ui.Note>
   ),
@@ -291,6 +294,18 @@ export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<E
     <ui.ProgressCircle label="Upload" value={3} max={4}>
       75%
     </ui.ProgressCircle>
+  ),
+  ProseImage: <ui.ProseImage src={picture} alt="Chart of the sales" width={40} height={20} />,
+  ProseTable: (
+    <ui.Prose compact>
+      <ui.ProseTable>
+        <tbody>
+          <tr>
+            <td>Free</td>
+          </tr>
+        </tbody>
+      </ui.ProseTable>
+    </ui.Prose>
   ),
   Prose: (
     <ui.Prose>
