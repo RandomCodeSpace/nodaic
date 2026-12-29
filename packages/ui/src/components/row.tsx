@@ -179,6 +179,8 @@ export const Row = withRef(function Row<Action extends string>(
     event.preventDefault();
   };
 
+  // Safari gives the focus to a button only with a number. In a `RowList`, `followRows` sets it.
+  const stop = inList ? undefined : 0;
   let element: ReactElement;
   if (renaming) element = <div className="nd-row-main">{content}</div>;
   else if (rest.href !== undefined) {
@@ -186,6 +188,7 @@ export const Row = withRef(function Row<Action extends string>(
     element = (
       // oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- it has an address, in `link`
       <a
+        tabIndex={stop}
         {...link}
         {...main}
         ref={joined}
@@ -205,6 +208,7 @@ export const Row = withRef(function Row<Action extends string>(
     element = (
       <button
         type="button"
+        tabIndex={stop}
         {...button}
         {...main}
         ref={joined}
@@ -355,33 +359,36 @@ export const RowList = withRef(function RowList<Label extends string>(
   );
 });
 
-interface RowGroupBase<Heading extends string> {
+interface RowGroupBase<Heading extends string> extends Omit<NativeProps<'li'>, 'title' | 'children'> {
   /** The title of the group. It is also its name. */
   title: Name<Heading>;
   /** A fact at the end of the title, for example a `Count`. */
   end?: ReactNode;
   /** The rows. */
   children: ReactNode;
-  className?: string;
 }
 
 export type RowGroupProps<Heading extends string = string> = RowGroupBase<Heading> & Openable;
 
 /** Rows with a title in a `RowList`. A press on the title folds them. */
-export function RowGroup<Heading extends string>({
-  title,
-  end,
-  children,
-  className,
-  open,
-  defaultOpen = true,
-  onOpenChange,
-}: RowGroupProps<Heading>): ReactElement {
+export const RowGroup = withRef(function RowGroup<Heading extends string>(
+  {
+    title,
+    end,
+    children,
+    className,
+    open,
+    defaultOpen = true,
+    onOpenChange,
+    ...rest
+  }: RowGroupProps<Heading>,
+  ref: ForwardedRef<HTMLLIElement>,
+): ReactElement {
   const [state, setState] = useState(defaultOpen);
   const id = useId();
   const shown = open ?? state;
   return (
-    <li className={cx('nd-row-group', className)}>
+    <li {...rest} ref={ref} className={cx('nd-row-group', className)}>
       <div className="nd-row" data-size="small" data-title="">
         <button
           type="button"
@@ -408,4 +415,4 @@ export function RowGroup<Heading extends string>({
       </ul>
     </li>
   );
-}
+});

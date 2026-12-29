@@ -13,6 +13,11 @@ function usable(element: HTMLElement): boolean {
   return !element.matches(':disabled') && !element.closest('[inert]') && element.getClientRects().length > 0;
 }
 
+/** The same without a measurement, because that is slow while the page is new. The keys leave out what CSS hides. */
+function possible(element: HTMLElement): boolean {
+  return !element.matches(':disabled') && !element.closest('[hidden], [inert]');
+}
+
 /** Keeps one tab stop, and the focus if the row with it goes away. */
 export function followRows(list: HTMLElement): () => void {
   let stop: HTMLElement | undefined;
@@ -29,13 +34,13 @@ export function followRows(list: HTMLElement): () => void {
   };
   const choose = (): void => {
     const rows = rowsOf(list);
-    if (stop && rows.includes(stop) && usable(stop)) set(stop);
-    else {
-      const chosen = rows.find(
-        (element) => element.matches('[aria-current], [aria-pressed="true"]') && usable(element),
-      );
-      set(chosen ?? rows.find(usable));
-    }
+    const next =
+      stop && rows.includes(stop) && possible(stop)
+        ? stop
+        : (rows.find(
+            (element) => element.matches('[aria-current], [aria-pressed="true"]') && possible(element),
+          ) ?? rows.find(possible));
+    set(next);
   };
   const enter = (event: FocusEvent): void => {
     if (!(event.target instanceof Element)) return;

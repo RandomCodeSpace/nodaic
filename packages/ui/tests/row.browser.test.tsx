@@ -2,7 +2,7 @@ import { useState, type ReactElement } from 'react';
 import { describe, expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
-import { CloseIcon, Row, RowGroup, RowList, Tooltip, type RowProps } from '../src/index.ts';
+import { Button, CloseIcon, Row, RowGroup, RowList, Tooltip, type RowProps } from '../src/index.ts';
 import { expectNoFaults } from './setup.ts';
 
 const nothing = (): void => undefined;
@@ -29,7 +29,7 @@ describe('RowList', () => {
     await render(
       <>
         <Files names={['a', 'b', 'c']} />
-        <button type="button">After</button>
+        <Button>After</Button>
       </>,
     );
     await userEvent.tab();
