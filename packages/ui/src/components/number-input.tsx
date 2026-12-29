@@ -33,8 +33,6 @@ export interface NumberInputProps extends Omit<
   format?: Omit<Intl.NumberFormatOptions, 'notation' | 'compactDisplay' | 'currencySign'>;
   /** The language of the format. Without it, the browser selects the language. */
   locale?: string;
-  increaseLabel?: string;
-  decreaseLabel?: string;
 }
 
 /** A number with two step buttons. The arrow keys and the page keys also change it. */
@@ -48,8 +46,6 @@ export const NumberInput = withRef(function NumberInput(
     step = 1,
     format,
     locale,
-    increaseLabel,
-    decreaseLabel,
     name,
     disabled,
     readOnly,
@@ -148,7 +144,7 @@ export const NumberInput = withRef(function NumberInput(
       />
       {/* A keyboard has the arrow keys, so the buttons are not in the Tab order. */}
       <FrameButton
-        label={decreaseLabel ?? words.decrease}
+        label={words.decrease}
         tabIndex={-1}
         disabled={locked || (current !== null && min !== undefined && current <= min)}
         onMouseDown={keepFocus}
@@ -159,7 +155,7 @@ export const NumberInput = withRef(function NumberInput(
         <MinusIcon />
       </FrameButton>
       <FrameButton
-        label={increaseLabel ?? words.increase}
+        label={words.increase}
         tabIndex={-1}
         disabled={locked || (current !== null && max !== undefined && current >= max)}
         onMouseDown={keepFocus}

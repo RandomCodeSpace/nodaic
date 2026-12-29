@@ -13,6 +13,7 @@ import { cx } from './cx.ts';
 import { withRef } from './with-ref.ts';
 
 export interface SplitPane {
+  /** The name of the pane, and of the line that changes its size. */
   label: string;
   content: ReactNode;
   /** Minimum share of the space for panes, in percent. */

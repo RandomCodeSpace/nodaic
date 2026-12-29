@@ -32,8 +32,6 @@ export interface ColorInputProps extends Omit<
   onValueChange?: (value: string) => void;
   /** Colors that the user can select with one press. */
   options?: readonly ColorOption[];
-  /** The name of the button that opens the color picker of the browser. */
-  pickerLabel?: string;
 }
 
 /** A color as a hex value. The user can type it, select it in the picker or take one of the `options`. */
@@ -43,7 +41,6 @@ export const ColorInput = withRef(function ColorInput(
     defaultValue = '',
     onValueChange,
     options,
-    pickerLabel,
     disabled,
     readOnly,
     className,
@@ -76,8 +73,8 @@ export const ColorInput = withRef(function ColorInput(
         <span className="nd-color-well" data-empty={!known || undefined}>
           <input
             type="color"
-            aria-label={pickerLabel ?? words.openColorPicker}
-            title={pickerLabel ?? words.openColorPicker}
+            aria-label={words.openColorPicker}
+            title={words.openColorPicker}
             value={known || '#ffffff'}
             disabled={locked}
             onChange={(event) => {

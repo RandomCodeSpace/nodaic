@@ -97,46 +97,46 @@ html:not([data-js]) .docs-js {
       outline: 0;
     }
 
-    & :is(h1, h2, h3, h4, h5, h6) {
+    & :is(h1, h2, h3, h4, h5, h6):where(:not(.docs-stage *)) {
       margin-block: 2.25em 0.5em;
       font-weight: var(--nd-weight-title);
       line-height: 1.2;
       text-wrap: balance;
     }
 
-    & h1 {
+    & h1:where(:not(.docs-stage *)) {
       margin-block: 0;
       font-size: clamp(1.875rem, 1.5rem + 1.6vw, 2.625rem);
       letter-spacing: -0.015em;
     }
 
-    & h2 {
+    & h2:where(:not(.docs-stage *)) {
       font-size: 1.5rem;
       letter-spacing: -0.01em;
     }
 
-    & h3 {
+    & h3:where(:not(.docs-stage *)) {
       font-size: 1.1875rem;
     }
 
-    & :is(p, ul, ol) {
+    & :is(p, ul, ol):where(:not(.docs-stage *)) {
       max-inline-size: 44rem;
       text-wrap: pretty;
     }
 
-    & a:not([class]) {
+    & a:not([class]):where(:not(.docs-stage *)) {
       color: var(--nd-link);
       text-decoration-thickness: 1px;
       text-underline-offset: 0.2em;
     }
 
-    & img {
+    & img:where(:not(.docs-stage *)) {
       max-inline-size: 100%;
       block-size: auto;
       border-radius: var(--nd-radius-l);
     }
 
-    & li {
+    & li:where(:not(.docs-stage *)) {
       margin-block: 0.25rem;
 
       & > p:first-of-type {
@@ -144,25 +144,25 @@ html:not([data-js]) .docs-js {
       }
     }
 
-    & hr {
+    & hr:where(:not(.docs-stage *)) {
       margin-block: 2.5rem;
       border: 0;
       border-block-start: 1px solid var(--nd-line);
     }
 
-    & blockquote {
+    & blockquote:where(:not(.docs-stage *)) {
       margin-inline: 0;
       padding-inline-start: 1rem;
       border-inline-start: 3px solid var(--nd-line-strong);
       color: var(--nd-dim);
     }
 
-    & code {
+    & code:where(:not(.docs-stage *)) {
       font-family: var(--nd-font-mono);
       font-size: 0.875em;
     }
 
-    & :not(pre) > code {
+    & :not(pre) > code:where(:not(.docs-stage *)) {
       padding: 0.125em 0.3125em;
       border-radius: var(--nd-radius-xs);
       background: var(--nd-fill);
@@ -181,13 +181,13 @@ html:not([data-js]) .docs-js {
 }
 
 .docs-page {
-  & .nd-note {
+  & .nd-note:not(.docs-stage *) {
     margin-block: 1.5rem;
     padding: 0.875rem 1rem;
     font-size: 0.9375rem;
   }
 
-  & .nd-table {
+  & .nd-table:not(.docs-stage *) {
     margin-block: 1.5rem;
     font-size: var(--nd-text-m);
     line-height: 1.5;
@@ -200,6 +200,15 @@ html:not([data-js]) .docs-js {
     & :not(pre) > code {
       padding: 0;
       background: none;
+    }
+
+    /* A name or a type breaks in the middle of a word only if the word alone is wider than the table. */
+    & th > code {
+      overflow-wrap: normal;
+    }
+
+    & td > code {
+      overflow-wrap: break-word;
     }
 
     & tbody th > code {
@@ -523,7 +532,7 @@ html:not([data-js]) .docs-js {
   }
 }
 
-.docs-page figure {
+.docs-page figure:not(.docs-stage *) {
   margin: 1.5rem 0;
   padding: 1.5rem;
   border-radius: var(--nd-radius-xl);

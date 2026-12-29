@@ -1,0 +1,30 @@
+---
+title: Note
+description: A message in the page, near the thing that it is about.
+order: 600
+---
+
+[A warning before a change](../../../examples/note/basic.tsx)
+
+Use it for information that the user needs at this place. For a message about the complete page, use a
+[Banner](banner.md). For the faults of a form, use [Form errors](../forms/form-errors.md).
+
+## Choose a tone
+
+[Four tones](../../../examples/note/tones.tsx)
+
+## Say news at once
+
+Add `role="alert"` when the note appears after the page loaded and the user must know it now.
+
+[A note that appears](../../../examples/note/alert.tsx)
+
+## Do not rely on the color
+
+Write the kind of message in the title or in the text, for example "Warning".
+
+## Properties
+
+The note also accepts the attributes of a `div`.
+
+[NoteProps](../../../../packages/ui/src/components/note.tsx#NoteProps)

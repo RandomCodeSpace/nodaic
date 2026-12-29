@@ -11,7 +11,9 @@ export interface LaunchProps extends Omit<
   ComponentProps<'button'>,
   'children' | 'defaultValue' | 'value' | 'formAction'
 > {
+  /** The text of the button that opens it. */
   label: string;
+  /** Whether it is open, if the application keeps this state. */
   open?: boolean;
   defaultOpen?: boolean;
   onOpenChange?: (open: boolean) => void;

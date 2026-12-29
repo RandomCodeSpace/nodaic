@@ -15,6 +15,7 @@ import { withRef } from './with-ref.ts';
 import { useWords } from './words.tsx';
 
 export interface CarouselProps extends Omit<ComponentProps<'section'>, 'defaultValue'> {
+  /** The name of the carousel, for a screen reader. */
   label: string;
   /** Slide numbers start at zero. */
   value?: number;

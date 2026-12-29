@@ -16,7 +16,6 @@ export interface BannerProps extends Omit<ComponentProps<'section'>, 'title'> {
   defaultOpen?: boolean;
   /** The user closed the message. */
   onOpenChange?: (open: boolean) => void;
-  closeLabel?: string;
 }
 
 /**
@@ -31,7 +30,6 @@ export const Banner = withRef(function Banner(
     open,
     defaultOpen = true,
     onOpenChange,
-    closeLabel,
     className,
     children,
     ...rest
@@ -65,8 +63,8 @@ export const Banner = withRef(function Banner(
         className="nd-button nd-icon-button nd-banner-close"
         data-variant="quiet"
         data-size="small"
-        aria-label={closeLabel ?? words.close}
-        title={closeLabel ?? words.close}
+        aria-label={words.close}
+        title={words.close}
         onClick={close}
       >
         <CloseIcon />

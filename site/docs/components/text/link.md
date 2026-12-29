@@ -1,0 +1,32 @@
+---
+title: Link
+description: Text that goes to a different page.
+order: 402
+---
+
+[A link in a sentence](../../../examples/link/basic.tsx)
+
+Use a link to go to a page. For an action, use a [Button](../actions/button.md). For a link that looks as a
+button, use `ButtonLink`.
+
+## Mark another site
+
+Set `external`. The link gets an icon, and a screen reader says that the page is on another site.
+
+[A link to another site](../../../examples/link/external.tsx)
+
+## Open in a new tab
+
+Set `target="_blank"` only if the user would lose work. A screen reader then says "opens in a new tab".
+
+[A link that opens a new tab](../../../examples/link/tab.tsx)
+
+## Write a clear text
+
+The text of a link must say where it goes, also without the sentence around it. Do not write "here".
+
+## Properties
+
+The link also accepts the attributes of an `a`.
+
+[LinkProps](../../../../packages/ui/src/components/link.tsx#LinkProps)

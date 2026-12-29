@@ -14,6 +14,7 @@ import { CloseIcon } from './icons.tsx';
 import { Frame } from './input-group.tsx';
 import { useFormValue } from './use-form-value.ts';
 import { withRef } from './with-ref.ts';
+import { useWords } from './words.tsx';
 
 export interface TagsInputProps extends Omit<ComponentProps<'input'>, 'type' | 'value' | 'defaultValue'> {
   value?: readonly string[];
@@ -21,7 +22,6 @@ export interface TagsInputProps extends Omit<ComponentProps<'input'>, 'type' | '
   onValueChange?: (value: readonly string[]) => void;
   /** How many tags the list can have. */
   maxTags?: number;
-  removeLabel?: (tag: string) => string;
 }
 
 /**
@@ -34,7 +34,6 @@ export const TagsInput = withRef(function TagsInput(
     defaultValue = none,
     onValueChange,
     maxTags = Infinity,
-    removeLabel = removeInEnglish,
     name,
     disabled,
     readOnly,
@@ -48,6 +47,7 @@ export const TagsInput = withRef(function TagsInput(
   }: TagsInputProps,
   ref: ForwardedRef<HTMLInputElement>,
 ): ReactElement {
+  const words = useWords();
   const input = useRef<HTMLInputElement>(null);
   useImperativeHandle<HTMLInputElement | null, HTMLInputElement | null>(ref, () => input.current);
   const [draft, setDraft] = useState('');
@@ -56,8 +56,8 @@ export const TagsInput = withRef(function TagsInput(
   });
 
   const add = (text: string): void => {
-    const words = text.split(separators).map((word) => word.trim());
-    const next = [...new Set([...tags, ...words.filter(Boolean)])].slice(0, Math.max(maxTags, tags.length));
+    const typed = text.split(separators).map((word) => word.trim());
+    const next = [...new Set([...tags, ...typed.filter(Boolean)])].slice(0, Math.max(maxTags, tags.length));
     if (next.length > tags.length) setTags(next);
     setDraft('');
   };
@@ -78,8 +78,8 @@ export const TagsInput = withRef(function TagsInput(
               <button
                 type="button"
                 className="nd-tags-remove"
-                title={removeLabel(tag)}
-                aria-label={removeLabel(tag)}
+                title={words.remove(tag)}
+                aria-label={words.remove(tag)}
                 disabled={disabled}
                 onClick={() => {
                   remove(tag);
@@ -143,5 +143,4 @@ export const TagsInput = withRef(function TagsInput(
 });
 
 const none: readonly string[] = [];
-const removeInEnglish = (tag: string): string => `Remove ${tag}`;
 const separators = /[,;\n\t]/;

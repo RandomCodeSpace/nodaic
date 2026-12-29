@@ -22,12 +22,16 @@ export interface TreeItem {
   children?: readonly TreeItem[] | (() => Promise<readonly TreeItem[]>);
 }
 export interface TreeProps extends Omit<ComponentProps<'div'>, 'children' | 'defaultValue'> {
+  /** The name of the tree, for a screen reader. */
   label: string;
   options: readonly TreeItem[];
+  /** The user can select more than one item. */
   multiple?: boolean;
+  /** The values of the selected items. */
   value?: readonly string[];
   defaultValue?: readonly string[];
   onValueChange?: (values: string[]) => void;
+  /** The values of the open folders. */
   expanded?: readonly string[];
   defaultExpanded?: readonly string[];
   onExpandedChange?: (values: string[]) => void;

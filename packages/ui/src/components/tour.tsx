@@ -9,6 +9,7 @@ import { withRef } from './with-ref.ts';
 import { useWords } from './words.tsx';
 
 export interface TourStep {
+  /** Returns the element that the step points to. */
   target: () => Element | null;
   title: string;
   description: ReactNode;

@@ -101,7 +101,7 @@ test('uses only separate links to trusted TSX files for live examples and tables
   file('examples/demo.tsx', 'export default function Demo(){return null;}');
   file(
     'components/demo.tsx',
-    'export interface DemoProps { /** Send the form. */ send?:boolean; }\nexport function Demo({send=false}:DemoProps){}',
+    'export interface DemoProps { /** Send the `form`. */ send?:boolean; }\nexport function Demo({send=false}:DemoProps){}',
   );
   (await generate(root, config, load, false))();
   expect(load).toHaveBeenCalledExactlyOnceWith(join(root, 'examples/demo.tsx'));
@@ -110,7 +110,8 @@ test('uses only separate links to trusted TSX files for live examples and tables
     'data-example="/examples/demo.tsx"',
     'Rendered',
     'shiki-token-keyword',
-    'Send the form.',
+    'Send the <code>form</code>.',
+    '<caption>DemoProps</caption>',
     '<code>false</code>',
     'Copy',
   ])
@@ -150,6 +151,26 @@ export const Message = withRef(function Message({ tone = 'info', count = Math.ma
     },
     { name: 'count', type: 'number', initial: 'Math.max(1, 2)', comment: '' },
   ]);
+});
+
+test('joins the properties of a union, and Partial makes them optional', () => {
+  file(
+    'components/card.tsx',
+    `
+interface Base { /** Say what it is. */ label: string }
+type One = Base & { many?: false; value?: string };
+type Many = Base & { many: true; value?: readonly string[] };
+export type CardProps = One | Many;
+export type LooseProps = Partial<Base>;
+`,
+  );
+  const card = join(root, 'components/card.tsx');
+  expect(properties(card, 'CardProps')).toEqual([
+    { name: 'label (required)', type: 'string', initial: '', comment: 'Say what it is.' },
+    { name: 'many', type: 'false | true', initial: '', comment: '' },
+    { name: 'value', type: 'string | readonly string[]', initial: '', comment: '' },
+  ]);
+  expect(properties(card, 'LooseProps')[0]?.name).toBe('label');
 });
 
 test('renders a named static graph and a text alternative without Mermaid styles or links', async () => {

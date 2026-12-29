@@ -6,6 +6,7 @@ import { ChoiceGroup } from './radio-group.tsx';
 import { clamp } from './step.ts';
 import { useFieldGroup } from './use-field-group.ts';
 import { withRef } from './with-ref.ts';
+import { useWords } from './words.tsx';
 
 export interface RatingProps extends Omit<ComponentProps<'div'>, 'defaultValue' | 'onChange' | 'children'> {
   /** 0 is no rating. With `readOnly`, it can be a part of a star, for example an average of 4.3. */
@@ -30,7 +31,7 @@ export const Rating = withRef(function Rating(
     defaultValue,
     onValueChange,
     max = 5,
-    starLabel = starInEnglish,
+    starLabel,
     name,
     disabled = false,
     readOnly = false,
@@ -40,11 +41,17 @@ export const Rating = withRef(function Rating(
   }: RatingProps,
   ref: ForwardedRef<HTMLDivElement>,
 ): ReactElement {
+  const words = useWords();
   const stars = Array.from({ length: max }, (_, index) => index + 1);
   if (readOnly) {
     const shown = value ?? defaultValue ?? 0;
     return (
-      <Stars {...rest} ref={ref} text={starLabel(shown, max)} className={cx('nd-rating', className)}>
+      <Stars
+        {...rest}
+        ref={ref}
+        text={(starLabel ?? words.stars)(shown, max)}
+        className={cx('nd-rating', className)}
+      >
         {stars.map((star) => (
           <Star key={star} part={clamp(shown - star + 1, 0, 1)} />
         ))}
@@ -69,7 +76,7 @@ export const Rating = withRef(function Rating(
         label: (
           <>
             <Star part={1} />
-            <span className="nd-hidden">{starLabel(star, max)}</span>
+            <span className="nd-hidden">{(starLabel ?? words.stars)(star, max)}</span>
           </>
         ),
       }))}
@@ -103,8 +110,6 @@ const Stars = withRef(function Stars(
     />
   );
 });
-
-const starInEnglish = (value: number, max: number): string => `${String(value)} of ${String(max)}`;
 
 const star = 'M8 1.6l1.95 3.95 4.35.65-3.15 3.05.75 4.35L8 11.55 4.1 13.6l.75-4.35L1.7 6.2l4.35-.65z';
 

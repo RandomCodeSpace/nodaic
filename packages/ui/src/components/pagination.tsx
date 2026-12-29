@@ -6,12 +6,15 @@ import { withRef } from './with-ref.ts';
 import { useWords } from './words.tsx';
 
 export interface PaginationProps extends Omit<ComponentProps<'nav'>, 'children' | 'defaultValue'> {
+  /** The name of the navigation, for a screen reader. */
   label: string;
+  /** How many pages there are. */
   count: number;
   /** Page numbers start at one. */
   value?: number;
   defaultValue?: number;
   onValueChange?: (page: number) => void;
+  /** The address of a page. With it, the pages are links. */
   href?: (page: number) => string;
 }
 

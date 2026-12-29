@@ -1,0 +1,31 @@
+---
+title: Description list
+description: Names and their values, for example the details of one record.
+order: 501
+---
+
+[The details of a run](../../../examples/description-list/basic.tsx)
+
+Use it for the fields of one record. For many records with the same fields, use a [Table](table.md).
+
+## Put the value below the name
+
+Set `orientation="vertical"` for long values.
+
+[Long values](../../../examples/description-list/vertical.tsx)
+
+## Show a component as a value
+
+[Values with a tag and a link](../../../examples/description-list/rich.tsx)
+
+## Give each name a value
+
+A screen reader says the name and then the value. If there is no value, write "None".
+
+## Properties
+
+The list also accepts the attributes of a `dl`.
+
+[DescriptionListProps](../../../../packages/ui/src/components/description-list.tsx#DescriptionListProps)
+
+[Description](../../../../packages/ui/src/components/description-list.tsx#Description)

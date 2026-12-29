@@ -1,21 +1,33 @@
+'use client';
+
 import type { ComponentProps, ForwardedRef, ReactElement } from 'react';
 import { cx } from './cx.ts';
 import { CheckIcon, CloseIcon } from './icons.tsx';
 import { withRef } from './with-ref.ts';
+import { useWords } from './words.tsx';
 
 export interface Step {
   label: string;
   state: 'done' | 'current' | 'open' | 'failed';
 }
 export interface StepsProps extends Omit<ComponentProps<'ol'>, 'children'> {
+  /** The steps in their order. */
   options: readonly Step[];
   direction?: 'row' | 'column';
 }
+
+const stateWord = {
+  done: 'stepDone',
+  current: 'stepCurrent',
+  open: 'stepOpen',
+  failed: 'stepFailed',
+} as const;
 
 export const Steps = withRef(function Steps(
   { options, direction = 'row', className, ...rest }: StepsProps,
   ref: ForwardedRef<HTMLOListElement>,
 ): ReactElement {
+  const words = useWords();
   return (
     <div className="nd-step-space">
       {/* oxlint-disable-next-line jsx-a11y/no-redundant-roles -- Safari drops lists without markers */}
@@ -31,7 +43,7 @@ export const Steps = withRef(function Steps(
             <span>
               {state === 'done' ? <CheckIcon /> : state === 'failed' ? <CloseIcon /> : null}
               {label}
-              <span className="nd-hidden">, {state}</span>
+              <span className="nd-hidden">, {words[stateWord[state]]}</span>
             </span>
           </li>
         ))}

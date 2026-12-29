@@ -6,14 +6,17 @@ import { withRef } from './with-ref.ts';
 import { useWords } from './words.tsx';
 
 export interface Command {
+  /** A unique key. */
   id: string;
   label: string;
   group?: string;
   /** A key combination such as Ctrl+Shift+S. It works while the palette is open. */
   shortcut?: string;
+  /** Runs when the user selects the command, after the palette closes. */
   run: () => void;
 }
 export interface CommandPaletteProps extends LaunchProps {
+  /** The commands, or a promise of them. */
   options: readonly Command[] | Promise<readonly Command[]>;
   /** Press Control or Command with this key. Set false to turn it off. */
   shortcut?: string | false;
