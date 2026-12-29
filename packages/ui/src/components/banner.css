@@ -69,5 +69,12 @@
     flex-wrap: wrap;
     align-items: center;
     gap: 0.375rem;
+
+    /* A link alone is no part of a sentence, so it needs the height of a button. */
+    & > .nd-link {
+      display: inline-flex;
+      align-items: center;
+      min-block-size: var(--nd-control);
+    }
   }
 }

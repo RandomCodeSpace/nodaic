@@ -85,8 +85,9 @@
       --nd-row-level: 8;
     }
 
+    /* No size, and no kind of row, is lower than a finger needs. */
     @media (pointer: coarse) {
-      --nd-row-size: 2.75rem;
+      --nd-row-least: 2.75rem;
       --nd-row-tool: 2.75rem;
     }
 
@@ -129,7 +130,7 @@
     grid-template-columns: auto auto minmax(0, 1fr) auto;
     align-content: center;
     min-inline-size: 0;
-    min-block-size: var(--nd-row-size);
+    min-block-size: max(var(--nd-row-size), var(--nd-row-least, 0rem));
     margin: 0;
     padding: 0 var(--nd-row-side);
     border: 0;
