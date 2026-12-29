@@ -313,14 +313,7 @@ test('search ignores slash in an editor and with modifiers', async ({ page }) =>
     const span = document.createElement('span');
     editor.append(span);
     document.body.append(editor);
-    const cases = [
-      {},
-      { ctrlKey: true },
-      { metaKey: true },
-      { altKey: true },
-      { shiftKey: true },
-      { isComposing: true },
-    ];
+    const cases = [{}, { ctrlKey: true }, { metaKey: true }, { altKey: true }, { isComposing: true }];
     return cases.map((modifiers, i) => {
       const key = new KeyboardEvent('keydown', { key: '/', bubbles: true, cancelable: true, ...modifiers });
       (i === 0 ? span : document.body).dispatchEvent(key);
@@ -330,5 +323,8 @@ test('search ignores slash in an editor and with modifiers', async ({ page }) =>
       return handled;
     });
   });
-  expect(opened).toEqual(Array(6).fill(false));
+  expect(opened).toEqual(Array(5).fill(false));
+  // On many keyboards, the slash needs the Shift key.
+  await page.locator('body').dispatchEvent('keydown', { key: '/', shiftKey: true });
+  await expect(page.getByRole('searchbox')).toBeFocused({ timeout: 1000 });
 });

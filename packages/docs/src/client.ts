@@ -94,7 +94,6 @@ function search() {
         event.ctrlKey ||
         event.metaKey ||
         event.altKey ||
-        event.shiftKey ||
         (event.target instanceof HTMLElement && event.target.isContentEditable) ||
         event.target instanceof HTMLInputElement ||
         event.target instanceof HTMLTextAreaElement ||

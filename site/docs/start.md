@@ -23,8 +23,8 @@ without `!important`.
 
 ## Load the styles of one more package
 
-The packages `@nodaic/chat`, `@nodaic/table` and `@nodaic/dates` have a style file of their own. Load it only
-if you use the package, after the styles of `@nodaic/ui`.
+The packages `@nodaic/chat`, `@nodaic/table`, `@nodaic/dates` and `@nodaic/graph` have a style file of their
+own. Load it only if you use the package, after the styles of `@nodaic/ui`.
 
 ```ts
 import '@nodaic/ui/styles.css';
