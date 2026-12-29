@@ -27,7 +27,7 @@ const site = `http://localhost:${process.env['DOCS_PORT'] ?? '4181'}/nodaic/grap
 async function example(page: Page, name: string): Promise<Locator> {
   await page.goto(site);
   const graph = page.locator('.docs-example', { hasText: 'Code' }).filter({
-    has: page.locator(`[data-example$="/${name}.tsx"]`),
+    has: page.locator(`[data-example$="/${name}"]`),
   });
   await graph.scrollIntoViewIfNeeded();
   await expect(graph.locator('.nd-graph-live[data-ready]')).toBeVisible();
@@ -144,7 +144,7 @@ test('several graphs start without an error of a ResizeObserver', async ({ page 
   });
   await example(page, 'first');
   // This graph has a new size in each frame, so its observers always run.
-  await page.locator('[data-example$="/first.tsx"] .nd-graph').evaluate((graph) => {
+  await page.locator('[data-example$="/first"] .nd-graph').evaluate((graph) => {
     let count = 0;
     const step = (): void => {
       count++;
@@ -194,7 +194,7 @@ test('5,000 nodes start fast and stay out of the page', async ({ page, browserNa
     const { metrics } = await client.send('Performance.getMetrics');
     return 1000 * (metrics.find(({ name }) => name === 'ScriptDuration')?.value ?? Number.NaN);
   };
-  const graph = page.locator('[data-example$="/large.tsx"]');
+  const graph = page.locator('[data-example$="/large"]');
   const before = await script();
   await graph.scrollIntoViewIfNeeded();
   await expect(graph.locator('.nd-graph-live[data-ready]')).toBeVisible();
