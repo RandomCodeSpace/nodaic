@@ -389,7 +389,7 @@ describe('ChoicePopup', () => {
     await expect.element(list()).not.toBeInTheDocument();
     expect(change).not.toHaveBeenCalled();
     await userEvent.keyboard('{Escape}');
-    expect(change).toHaveBeenCalledExactlyOnceWith(false);
+    expect(change).toHaveBeenCalledExactlyOnceWith(false, expect.objectContaining({ reason: 'escape' }));
   });
 
   test('takes a part with the field in it, and is beside that part', async () => {
