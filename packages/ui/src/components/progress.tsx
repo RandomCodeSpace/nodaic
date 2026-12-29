@@ -66,12 +66,12 @@ const Track = withRef(function Track(
       data-endless={now === undefined || undefined}
     >
       {/* The width is an SVG attribute. A strict content policy blocks a style attribute, but not this. */}
-      <svg aria-hidden="true" focusable="false" width="100%" height="100%">
-        <rect
-          width={now === undefined ? '30%' : `${String(max > 0 ? (now / max) * 100 : 0)}%`}
-          height="100%"
-        />
-      </svg>
+      <svg
+        aria-hidden="true"
+        focusable="false"
+        width={now === undefined ? '30%' : `${String(max > 0 ? (now / max) * 100 : 0)}%`}
+        height="100%"
+      />
     </div>
   );
 });

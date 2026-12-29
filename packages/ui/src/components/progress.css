@@ -5,44 +5,42 @@
     background: var(--nd-track);
     overflow: hidden;
 
+    /* A block starts at the right in a text from right to left, and a drawing in it would not. */
     & > svg {
       display: block;
-    }
-
-    & rect {
-      fill: var(--nd-tone);
+      background: var(--nd-tone);
       transition: width 240ms var(--nd-ease);
     }
 
-    &[data-endless] rect {
+    &[data-endless] > svg {
       animation: nd-pass 1.4s ease-in-out infinite;
     }
 
     @media (forced-colors: active) {
       border: 1px solid CanvasText;
 
-      & rect {
-        fill: Highlight;
+      & > svg {
+        background: Highlight;
       }
     }
   }
 
   @keyframes nd-pass {
     from {
-      transform: translateX(-35%);
+      transform: translateX(-100%);
     }
 
     to {
-      transform: translateX(105%);
+      transform: translateX(335%);
     }
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .nd-progress rect {
+    .nd-progress > svg {
       transition: none;
     }
 
-    .nd-progress[data-endless] rect {
+    .nd-progress[data-endless] > svg {
       width: 100%;
       animation: none;
       opacity: 0.5;

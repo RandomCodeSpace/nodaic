@@ -1,13 +1,22 @@
 'use client';
 import { Toolbar as BaseToolbar } from '@base-ui/react/toolbar';
 import { DirectionProvider } from '@base-ui/react/direction-provider';
-import { useState, type ComponentProps, type ForwardedRef, type ReactElement } from 'react';
+import { useState, type ComponentProps, type ForwardedRef, type ReactElement, type ReactNode } from 'react';
 import { cx } from './cx.ts';
 import { withRef } from './with-ref.ts';
 
+export interface ToolbarOption {
+  /** The name of the action. With an `icon`, a screen reader says it, and it is the title of the button. */
+  label: string;
+  icon?: ReactNode;
+  onClick: () => void;
+  disabled?: boolean;
+  pressed?: boolean;
+}
+
 export interface ToolbarProps extends Omit<ComponentProps<'div'>, 'children'> {
   label: string;
-  options: readonly { label: string; onClick: () => void; disabled?: boolean; pressed?: boolean }[];
+  options: readonly ToolbarOption[];
   orientation?: 'horizontal' | 'vertical';
 }
 
@@ -32,7 +41,7 @@ export const Toolbar = withRef(function Toolbar(
         }}
         className={cx('nd-toolbar', className)}
       >
-        {options.map(({ label: name, pressed, ...action }, i) => (
+        {options.map(({ label: name, icon, pressed, ...action }, i) => (
           <BaseToolbar.Button
             key={name}
             {...action}
@@ -44,10 +53,12 @@ export const Toolbar = withRef(function Toolbar(
                 : undefined
             }
             aria-pressed={pressed}
-            className="nd-button"
+            aria-label={icon ? name : undefined}
+            title={icon ? name : undefined}
+            className={icon ? 'nd-button nd-icon-button' : 'nd-button'}
             data-variant={pressed ? 'primary' : 'quiet'}
           >
-            {name}
+            {icon ?? name}
           </BaseToolbar.Button>
         ))}
       </BaseToolbar.Root>

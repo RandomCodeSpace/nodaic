@@ -143,6 +143,7 @@
     /* A path with stops: a thick line with stations */
     --nd-path: 0.375rem;
     --nd-path-color: light-dark(#0060a9, #4ba3e3);
+    --nd-path-open: light-dark(#a3abad, #565f63);
     --nd-stop: 1rem;
     --nd-stop-ring: 0.1875rem;
     --nd-stop-color: var(--nd-ink);

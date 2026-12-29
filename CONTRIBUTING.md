@@ -15,6 +15,8 @@ pnpm test:e2e   # the built pages, with the strict content policy and axe
 | Folder | Content |
 | --- | --- |
 | `packages/ui` | Tokens, looks and components |
+| `packages/docs` | The tool that makes the documentation from Markdown |
+| `site` | The documentation |
 | `examples/pipeline` | An application that uses all of it. The browser tests run on it |
 
 ## Rules for a component
@@ -57,6 +59,11 @@ on/off control). A control without a visible text needs a `label` prop. Explain 
 and type do not.
 
 **Text.** Use simple English and short sentences.
+
+## Pages
+
+Each component has a page in `site/docs/components` and examples in `site/examples`. See
+[Docs as code](site/docs/docs-as-code.md). `pnpm --dir site dev` shows them.
 
 ## Commits
 

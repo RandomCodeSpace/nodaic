@@ -31,7 +31,7 @@ export const CodeBlock = withRef(function CodeBlock(
     }
   }
   return (
-    <figure {...rest} ref={ref} className={cx('nd-code', className)}>
+    <figure {...rest} ref={ref} className={cx('nd-code-block', className)}>
       <figcaption className="nd-code-head">
         {title}
         <button
