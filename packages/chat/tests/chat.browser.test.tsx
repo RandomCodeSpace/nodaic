@@ -1,3 +1,4 @@
+import { BackProvider } from '@nodaic/ui';
 import { cloneElement, createRef, memo, useState, type ReactElement } from 'react';
 import { flushSync } from 'react-dom';
 import { describe, expect, test, vi } from 'vitest';
@@ -664,7 +665,27 @@ describe('Message', () => {
   });
 });
 
+const menu = (): Element | null => document.querySelector('[data-nd-popup="menu"]');
+
 describe('ConversationList', () => {
+  test('Back closes the menu of a conversation', async () => {
+    const screen = await render(
+      <BackProvider always>
+        <ConversationList
+          items={[{ id: 'a', title: 'Cold cache' }]}
+          onSelect={() => undefined}
+          onAction={() => undefined}
+          actions={[{ value: 'rename', label: 'Rename' }]}
+        />
+      </BackProvider>,
+    );
+    await screen.getByRole('button', { name: 'Actions for Cold cache' }).click();
+    await expect.poll(menu).not.toBeNull();
+    await expect.poll(() => JSON.stringify(history.state)).toContain('ndPopups');
+    history.back();
+    await expect.poll(menu).toBeNull();
+  });
+
   test('an address that can start a script is not a link', async () => {
     const select = vi.fn<(id: string) => void>();
     const screen = await render(

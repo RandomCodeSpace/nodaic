@@ -8,12 +8,12 @@
   {
     "name": "Styles of all components",
     "path": "packages/ui/dist/styles.css",
-    "limit": "20.8 kB"
+    "limit": "21.3 kB"
   },
   {
     "name": "Styles of 16 components, with the tokens of Paper",
     "path": "packages/ui/tests/some.css",
-    "limit": "7.1 kB"
+    "limit": "7.9 kB"
   },
   {
     "name": "Paper",
@@ -58,28 +58,28 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ CommandPalette }",
     "ignore": ["react", "react-dom"],
-    "limit": "29 kB"
+    "limit": "30.5 kB"
   },
   {
     "name": "ChoiceList",
     "path": "packages/ui/dist/index.js",
     "import": "{ ChoiceList }",
     "ignore": ["react", "react-dom"],
-    "limit": "5.1 kB"
+    "limit": "5.2 kB"
   },
   {
     "name": "ChoicePopup",
     "path": "packages/ui/dist/index.js",
     "import": "{ ChoicePopup }",
     "ignore": ["react", "react-dom"],
-    "limit": "6.2 kB"
+    "limit": "6.4 kB"
   },
   {
     "name": "FileUpload",
     "path": "packages/ui/dist/index.js",
     "import": "{ FileUpload }",
     "ignore": ["react", "react-dom"],
-    "limit": "3.9 kB"
+    "limit": "4 kB"
   },
   {
     "name": "Menu",
@@ -93,7 +93,21 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ Dialog, DialogClose }",
     "ignore": ["react", "react-dom"],
-    "limit": "26 kB"
+    "limit": "26.6 kB"
+  },
+  {
+    "name": "Reader",
+    "path": "packages/ui/dist/index.js",
+    "import": "{ Reader }",
+    "ignore": ["react", "react-dom"],
+    "limit": "27.8 kB"
+  },
+  {
+    "name": "Popover, Dialog, ConfirmDialog and Drawer",
+    "path": "packages/ui/dist/index.js",
+    "import": "{ Popover, Dialog, ConfirmDialog, Drawer }",
+    "ignore": ["react", "react-dom"],
+    "limit": "45.5 kB"
   },
   {
     "name": "Tooltip",
@@ -121,7 +135,7 @@
     "path": "packages/ui/dist/index.js",
     "import": "*",
     "ignore": ["react", "react-dom"],
-    "limit": "128 kB"
+    "limit": "128.5 kB"
   },
   {
     "name": "Styles of the chat components",
