@@ -97,8 +97,6 @@ beforeAll(async () => {
 }, 60_000);
 beforeEach(async () => {
   await page.viewport(900, 700);
-  // Firefox takes the new size a short time later.
-  await expect.poll(() => window.innerWidth).toBe(900);
   setLook('paper', 'light');
 });
 afterEach(() => {
@@ -135,6 +133,33 @@ describe('the start', () => {
           Math.abs((after[next.indexOf(name)]?.[part] ?? Infinity) - value),
           String(name),
         ).toBeLessThanOrEqual(1);
+  });
+
+  test('shows the live graph only with its first view', async () => {
+    // React Flow says with a timer that it takes a view. The first frame can come before.
+    const timer = window.setTimeout.bind(window);
+    vi.stubGlobal('setTimeout', (call: () => void, time = 0) => timer(call, time + 100));
+    vi.stubGlobal(
+      'ResizeObserver',
+      class {
+        observe = vi.fn();
+        unobserve = vi.fn();
+        disconnect = vi.fn();
+      },
+    );
+    onTestFinished(() => {
+      vi.unstubAllGlobals();
+    });
+    await render(<Graph label="Steps" nodes={nodes} edges={edges} />);
+    const place = await new Promise<number | undefined>((done) => {
+      const look = (): void => {
+        const node = document.querySelector('.nd-graph-live[data-ready] .nd-graph-node');
+        if (node) done(node.getBoundingClientRect().x);
+        else requestAnimationFrame(look);
+      };
+      look();
+    });
+    expect(place).toBeGreaterThan(100);
   });
 
   test('keeps the picture if the script cannot load', async () => {
