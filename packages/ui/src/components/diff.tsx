@@ -425,8 +425,8 @@ function View(props: ViewProps): ReactElement {
       follower.current = null;
     };
   }, [box, present, live]);
-  // The elements have new lines or new comments.
 
+  // The elements have new lines or new comments.
   useLayoutEffect(() => follower.current?.update(), [lines, placed]);
 
   // An open box that closed gives the focus back to its line.
