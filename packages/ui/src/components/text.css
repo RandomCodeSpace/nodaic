@@ -29,9 +29,12 @@
     }
 
     &[data-caption] {
-      color: var(--nd-dim);
       font-size: var(--nd-text-xs);
       font-weight: var(--nd-weight-medium);
+    }
+
+    &[data-caption]:not([data-tone]) {
+      color: var(--nd-dim);
     }
 
     &[data-strong] {

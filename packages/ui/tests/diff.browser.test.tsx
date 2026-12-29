@@ -6,13 +6,18 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import {
+  Checkbox,
+  CloseIcon,
+  CopyIcon,
   Diff,
   DiffCount,
   DiffMeter,
+  IconButton,
   Translation,
   type DiffComment,
   type DiffDraft,
   type DiffHunk,
+  type DiffHunkAction,
   type DiffLine,
   type DiffPosition,
   type DiffProps,
@@ -51,7 +56,8 @@ type Own = Partial<{
   comments: readonly DiffComment[];
   position: DiffPosition;
   onPosition: (position: DiffPosition) => void;
-  hunkActions: DiffProps['hunkActions'];
+  onDrafts: (drafts: readonly DiffDraft[]) => void;
+  hunkActions: (hunk: DiffHunk, add: (drafts: readonly DiffDraft[]) => void) => readonly DiffHunkAction[];
 }>;
 
 const nothing: readonly never[] = [];
@@ -64,6 +70,7 @@ function File({
   comments: first = nothing,
   position,
   onPosition,
+  onDrafts,
   hunkActions,
 }: Own): ReactElement {
   const [drafts, setDrafts] = useState(start);
@@ -71,10 +78,15 @@ function File({
   const own = {
     path: 'src/session.ts',
     hunks,
-    ...(hunkActions && { hunkActions }),
+    ...(hunkActions && {
+      hunkActions: (hunk: DiffHunk) => hunkActions(hunk, (more) => setDrafts([...drafts, ...more])),
+    }),
     comments,
     drafts,
-    onDraftsChange: setDrafts,
+    onDraftsChange: (next: readonly DiffDraft[]): void => {
+      setDrafts(next);
+      onDrafts?.(next);
+    },
     onCommentAdd: (draft: DiffDraft): void => {
       setComments([...comments, { ...draft, id: `${draft.side} ${String(draft.line)}` }]);
       setDrafts(drafts.filter((other) => other !== draft));
@@ -144,7 +156,7 @@ describe('the lines', () => {
     await expect.element(screen.getByRole('region', { name: 'src/session.ts' })).toBeVisible();
     expect(
       rows().map((row) =>
-        [...row.children].map((cell) => cell.getAttribute('data-n') ?? cell.getAttribute('data-word')),
+        [...row.children].map((cell) => cell.getAttribute('data-nd-n') ?? cell.getAttribute('data-nd-word')),
       ),
     ).toEqual([
       ['10', '10', null, null],
@@ -209,6 +221,144 @@ describe('the lines', () => {
     const screen = await render(<Diff {...wrong} />);
     await expect.element(screen.getByText('Changed')).toBeVisible();
   });
+});
+
+const boxOf = (name: string): DOMRect =>
+  document.querySelector(`.nd-diff-${name}`)?.getBoundingClientRect() ?? new DOMRect();
+const middleOf = (name: string): number => boxOf(name).top + boxOf(name).height / 2;
+
+describe('the head', () => {
+  const path = 'packages/server/src/components/session-store-of-the-user.test.tsx';
+  const Head = ({ wide = false, oldPath = '' }): ReactElement => (
+    <Diff
+      path={path}
+      oldPath={oldPath}
+      hunks={small}
+      added={120}
+      removed={34}
+      aside={
+        <>
+          <Checkbox aria-label="Read" />
+          <IconButton size="small" label="Copy">
+            <CopyIcon />
+          </IconButton>
+          <IconButton size="small" label="Close">
+            <CloseIcon />
+          </IconButton>
+          {wide ? <span>And a long text beside them</span> : null}
+        </>
+      }
+    />
+  );
+  test.each(['paper', 'transit'])('is one line on a phone, and the path gives way: %s', async (look) => {
+    setLook(look, 'light');
+    await page.viewport(390, 700);
+    const screen = await render(<Head />);
+    for (const oldPath of ['', 'packages/server/src/old-name.ts']) {
+      await screen.rerender(<Head oldPath={oldPath} />);
+      expect(middleOf('aside')).toBeCloseTo(middleOf('count'), -1);
+      expect(boxOf('head').right - boxOf('aside').right).toBeLessThan(14);
+      expect(boxOf('path').right).toBeLessThanOrEqual(boxOf('count').left);
+      // The ending of the name stays.
+      const end = document.querySelector('.nd-cut-name-end')?.getBoundingClientRect() ?? new DOMRect();
+      expect(boxOf('path').right).toBeGreaterThanOrEqual(end.right - 0.5);
+      expect(boxOf('path').width).toBeGreaterThan(80);
+    }
+    // Only the new name shows, but a screen reader hears both.
+    expect(boxOf('to').width).toBeLessThanOrEqual(1);
+    expect(document.querySelector('.nd-diff-path')?.textContent).toContain('old-name.tspackages');
+    await page.viewport(1000, 700);
+    expect(boxOf('from').width).toBeGreaterThan(100);
+    await expect.element(screen.getByRole('region', { name: path })).toBeInTheDocument();
+    await expectNoFaults();
+  });
+
+  test('puts `aside` on a line of its own only if there is no room, and at the end', async () => {
+    await page.viewport(390, 700);
+    const screen = await render(<Head wide />);
+    for (const dir of ['ltr', 'rtl'] as const) {
+      document.documentElement.dir = dir;
+      await screen.rerender(<Head wide />);
+      expect(boxOf('aside').top).toBeGreaterThanOrEqual(boxOf('count').bottom - 1);
+      const [head, aside] = [boxOf('head'), boxOf('aside')];
+      const rest = dir === 'ltr' ? head.right - aside.right : aside.left - head.left;
+      expect(rest).toBeLessThan(14);
+    }
+  });
+});
+
+test.each([360, 1000])('the plus is never on a number, and the hover moves nothing: %s px', async (width) => {
+  await page.viewport(width, 700);
+  await render(<File hunks={long(12345 - 12000, 12000)} />);
+  const row = rowOf('line 12004 ');
+  const add = row?.querySelector('.nd-diff-add');
+  if (!row || !add) throw new Error('No line');
+  const places = (): number[] =>
+    [...row.children].flatMap((cell) => {
+      const { left, top } = cell.getBoundingClientRect();
+      return [left, top];
+    });
+  const before = places();
+  await userEvent.hover(add);
+  expect(places()).toEqual(before);
+  const mark = getComputedStyle(add, '::after');
+  expect(mark.backgroundImage).toContain('gradient');
+  const start = row.getBoundingClientRect().left + Number.parseFloat(mark.backgroundPositionX);
+  // The number stands at the end of its cell, with a space of 6 px after it.
+  const letter = document.createElement('span');
+  letter.textContent = '0';
+  row.querySelector('.nd-diff-code')?.append(letter);
+  const own = letter.getBoundingClientRect().width;
+  letter.remove();
+  const right = add.getBoundingClientRect().right - 6;
+  expect(start + 12).toBeLessThanOrEqual(right - 5 * own);
+  // On the other side, there is the old number, or the edge.
+  const old = row.querySelector('.nd-diff-old');
+  const edge = width === 1000 ? (old?.getBoundingClientRect().right ?? 0) - 6 : 0;
+  expect(start).toBeGreaterThanOrEqual(edge);
+});
+
+const longAction = (): readonly DiffHunkAction[] => [{ label: 'A long button', onClick: vi.fn() }];
+
+test('in a box, the lines go to the edge, and nothing scrolls to the side', async () => {
+  const screen = await render(<File box hunkActions={longAction} />);
+  const [bar] = document.querySelectorAll('.nd-diff-bar');
+  for (const part of [bar, rows()[1]])
+    expect(part?.getBoundingClientRect().right).toBeCloseTo(view().getBoundingClientRect().right, 0);
+  for (const hunks of [small, long(300)]) {
+    await screen.rerender(<File box hunks={hunks} hunkActions={longAction} />);
+    for (const width of [1000, 390, 320]) {
+      await page.viewport(width, 700);
+      await frames();
+      expect(view().scrollWidth).toBe(view().clientWidth);
+      expect(getComputedStyle(view()).overflowX).toBe('hidden');
+    }
+  }
+});
+
+test.each(['paper', 'transit'])('the note at the end starts below the code: %s', async (look) => {
+  setLook(look, 'light');
+  for (const width of [1000, 390]) {
+    await page.viewport(width, 700);
+    const screen = await render(<File />);
+    const code = document.createRange();
+    code.selectNodeContents(rowOf('end();')?.querySelector('.nd-diff-code') ?? document.body);
+    const note = document.querySelector('.nd-diff-remark');
+    expect(note?.textContent).toBe('No line end at the end of the file');
+    expect(note?.getBoundingClientRect().left).toBeCloseTo(code.getBoundingClientRect().left, 0);
+    await screen.unmount();
+  }
+});
+
+test('its marks have the prefix of the design system', async () => {
+  await render(<File start={[{ id: 'a', side: 'new', line: 12, text: '' }]} />);
+  const names = new Set(
+    [view(), ...view().querySelectorAll('[class^="nd-diff"]')].flatMap((element) =>
+      element.getAttributeNames().filter((name) => name.startsWith('data-')),
+    ),
+  );
+  expect([...names].filter((name) => !name.startsWith('data-nd-'))).toEqual([]);
+  expect(names).toContain('data-nd-draft');
 });
 
 describe('the states', () => {
@@ -280,6 +430,8 @@ describe('the bar of a hunk', () => {
   });
 });
 
+const draftOn = (line: number): DiffDraft => ({ id: `own ${String(line)}`, side: 'new', line, text: '' });
+
 describe('a comment', () => {
   test('is written in a box below its line', async () => {
     const screen = await render(<File />);
@@ -332,14 +484,118 @@ describe('a comment', () => {
       { id: 'b', side: 'old', line: 500, text: 'Far one' },
     ];
     const screen = await render(
-      <File comments={lost} start={[{ side: 'new', line: 600, text: 'My text' }]} />,
+      <File comments={lost} start={[{ id: 'c', side: 'new', line: 600, text: 'My text' }]} />,
     );
     const place = document.querySelector('.nd-diff-lost');
     expect(place?.textContent).toContain('Line 12: The line is new.Old one');
     expect(place?.textContent).toContain('Removed line 500: This line is not in the diff now.Far one');
-    await expect.element(box('Comment on line 600')).toHaveValue('My text');
+    expect(place?.textContent).toContain('Line 600: This line is not in the diff now.My text');
     await screen.getByRole('button', { name: 'Remove the comment: Removed line 500' }).click();
     await expect.element(screen.getByText('Far one')).not.toBeInTheDocument();
+  });
+
+  test('that lost its line has its text, a reason, an edit and a remove', async () => {
+    const changed = vi.fn<(drafts: readonly DiffDraft[]) => void>();
+    const start = [
+      { id: 'a', side: 'new', line: 12, text: 'My text', lostReason: 'The file went away.' },
+      { id: 'b', side: 'new', line: 13, text: 'Second', lostReason: 'The file went away.' },
+    ] as const;
+    const screen = await render(<File start={start} onDrafts={changed} />);
+    const place = document.querySelector('.nd-diff-lost');
+    expect(place?.textContent).toBe('Line 12: The file went away.My textLine 13: The file went away.Second');
+    expect(document.querySelector('textarea')).toBeNull();
+    await expectNoFaults();
+    await screen.getByRole('button', { name: 'Edit the comment: Line 12' }).click();
+    await expect.element(box('Comment on line 12')).toHaveFocus();
+    await userEvent.keyboard(' is new');
+    // Escape closes the box, and nobody loses a text that has no other place.
+    await userEvent.keyboard('{Escape}');
+    await expect.element(screen.getByRole('button', { name: 'Edit the comment: Line 12' })).toHaveFocus();
+    expect(place?.textContent).toContain('My text is new');
+    expect(changed.mock.lastCall?.[0][0]).toEqual({ ...start[0], text: 'My text is new' });
+    // The line of the same number can have a draft of its own.
+    await comment('Comment on line 12').click();
+    await expect.element(box('Comment on line 12')).toHaveFocus();
+    await userEvent.keyboard('Other');
+    const all = changed.mock.lastCall?.[0] ?? [];
+    expect(all.map(({ text }) => text)).toEqual(['My text is new', 'Second', 'Other']);
+    expect(new Set(all.map(({ id }) => id)).size).toBe(3);
+    await screen.getByRole('button', { name: 'Remove the comment: Line 13' }).click();
+    expect(changed.mock.lastCall?.[0].map(({ text }) => text)).toEqual(['My text is new', 'Other']);
+  });
+
+  test('that loses its line while the user writes keeps the focus and the caret', async () => {
+    const screen = await render(<File hunks={long(60)} />);
+    await comment('Comment on line 40').click();
+    await userEvent.keyboard('one two{ArrowLeft}{ArrowLeft}{ArrowLeft}');
+    await screen.rerender(<File hunks={long(20)} />);
+    await expect.element(box('Comment on line 40')).toHaveFocus();
+    expect(document.querySelector('.nd-diff-lost textarea')).not.toBeNull();
+    await userEvent.keyboard('+');
+    await expect.element(box('Comment on line 40')).toHaveValue('one +two');
+    // And back
+    await screen.rerender(<File hunks={long(60)} />);
+    await expect.element(box('Comment on line 40')).toHaveFocus();
+    expect(document.querySelector('.nd-diff-view textarea')).not.toBeNull();
+  });
+
+  test('is not lost while the lines load', async () => {
+    const draft: DiffDraft = { id: 'a', side: 'new', line: 12, text: 'My text' };
+    const own = { path: 'a.ts', drafts: [draft], onDraftsChange: vi.fn(), onCommentAdd: vi.fn() };
+    const screen = await render(<Diff {...own} state="loading" />);
+    expect(document.querySelector('.nd-diff-lost')).toBeNull();
+    await screen.rerender(<Diff {...own} hunks={small} />);
+    await expect.element(box('Comment on line 12')).toHaveValue('My text');
+    // It was there from the start.
+    await expect.element(box('Comment on line 12')).not.toHaveFocus();
+    await screen.rerender(<Diff {...own} state="unchanged" />);
+    expect(document.querySelector('.nd-diff-lost')?.textContent).toContain('My text');
+  });
+
+  test.each([true, false])('that the application opens takes the focus, in a box: %s', async (inBox) => {
+    const first: DiffDraft = { id: 'first', side: 'new', line: 2, text: 'There before' };
+    const screen = await render(
+      <File
+        hunks={long(400)}
+        box={inBox}
+        start={[first]}
+        hunkActions={(_, add) => [
+          { label: 'Comment', onClick: () => add([draftOn(300)]) },
+          { label: 'Load', onClick: () => add([draftOn(4), draftOn(5)]) },
+        ]}
+      />,
+    );
+    await frames();
+    await expect.element(box('Comment on line 2')).toBeInTheDocument();
+    expect(document.activeElement).toBe(document.body);
+    // More than one are not a box that the user opened.
+    await screen.getByRole('button', { name: 'Load' }).click();
+    await expect.element(box('Comment on line 5')).toBeInTheDocument();
+    expect(document.activeElement?.tagName).not.toBe('TEXTAREA');
+    await screen.getByRole('button', { name: 'Comment', exact: true }).click();
+    await expect.element(box('Comment on line 300')).toHaveFocus();
+    await frames(12);
+    const whole = box('Comment on line 300').element().closest('[data-nd-draft]');
+    const { top, bottom } = whole?.getBoundingClientRect() ?? new DOMRect(0, 1e5);
+    // WebKit scrolls in whole pixels.
+    expect(top).toBeGreaterThanOrEqual(-1);
+    expect(bottom).toBeLessThanOrEqual(701);
+    await userEvent.keyboard('Text');
+    await expect.element(box('Comment on line 300')).toHaveValue('Text');
+  });
+
+  test('has the words of the application', async () => {
+    const own = { path: 'a.ts', hunks: small, onDraftsChange: vi.fn(), onCommentAdd: vi.fn() };
+    const drafts: DiffDraft[] = [
+      { id: 'a', side: 'new', line: 12, text: '' },
+      { id: 'b', side: 'new', line: 90, text: '' },
+    ];
+    const screen = await render(
+      <Diff {...own} drafts={drafts} commentPlaceholder="Ask or explain" commentAddLabel="Note it" />,
+    );
+    expect(screen.getByPlaceholder('Ask or explain').elements()).toHaveLength(2);
+    expect(screen.getByRole('button', { name: 'Note it' }).elements()).toHaveLength(2);
+    expect(screen.getByRole('button', { name: 'Add', exact: true }).elements()).toHaveLength(0);
   });
 
   test('a new one draws only its own slice again', async () => {

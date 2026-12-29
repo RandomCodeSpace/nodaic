@@ -19,6 +19,8 @@ import {
   Dot,
   FileLink,
   Fold,
+  ForecastKey,
+  ForecastMeter,
   Group,
   IconButton,
   Link,
@@ -38,6 +40,7 @@ import {
   Stack,
   Steps,
   Switch,
+  Table,
   Tabs,
   Tag,
   TextArea,
@@ -696,4 +699,96 @@ test('a note in a text has the size of the text', async () => {
   const text = document.querySelector('.nd-note p');
   if (!text) throw new Error('No note');
   expect(getComputedStyle(text).fontSize).toBe('15px');
+});
+
+test('a long title of a card breaks in its place, and a small button stays beside it', async () => {
+  const title = 'Runs of each week, with the faults and with what ran again';
+  const more = (
+    <IconButton label="More">
+      <CloseIcon />
+    </IconButton>
+  );
+  await page.viewport(390, 700);
+  await render(
+    <>
+      <Card title={title} aside={more} />
+      <Card title={title} mark={<Dot />} aside={more} />
+      <Card title={title} aside={<Button>Show all runs of the last year</Button>} />
+    </>,
+  );
+  const boxes = [...document.querySelectorAll('.nd-card-head')].map((head) => {
+    const [name, end] = [...head.children].map((part) => part.getBoundingClientRect());
+    return name !== undefined && end !== undefined && end.top < name.bottom;
+  });
+  await page.viewport(1024, 768);
+  // Only the wide button has a line of its own.
+  expect(boxes).toEqual([true, true, false]);
+});
+
+test('buttons of a row can always be visible, beside the fact at the end', async () => {
+  await render(
+    <Row
+      onClick={vi.fn<() => void>()}
+      end="14:02"
+      actionsShow="always"
+      actions={[{ label: 'Remove', icon: <CloseIcon />, onClick: vi.fn<() => void>() }]}
+    >
+      plan.md
+    </Row>,
+  );
+  await userEvent.hover(document.documentElement, { position: { x: innerWidth - 2, y: innerHeight - 2 } });
+  const [end, actions] = ['.nd-row-end', '.nd-row-actions'].map((name) => document.querySelector(name));
+  if (!end || !actions) throw new Error('No row');
+  expect(getComputedStyle(actions).opacity).toBe('1');
+  expect(getComputedStyle(end).opacity).toBe('1');
+  expect(end.getBoundingClientRect().right).toBeLessThanOrEqual(actions.getBoundingClientRect().left);
+});
+
+const color = (element: Element | null | undefined): string =>
+  element ? getComputedStyle(element).backgroundColor : '';
+
+test('the key of a forecast has the colors of its meter, and an amount that is too large has a mark', async () => {
+  await render(
+    <>
+      <ForecastMeter label="Budget" used={40} forecast={130} expected={50} tone="warning" />
+      <ForecastKey used="Used 40" forecast="At the end 130" expected="By now 50" tone="warning" />
+    </>,
+  );
+  const [used, forecast, expected] = document.querySelectorAll('.nd-meter-word');
+  expect(color(used?.querySelector('.nd-meter-color'))).toBe(color(document.querySelector('[data-used]')));
+  expect(color(forecast?.querySelector('.nd-meter-color'))).toBe(
+    color(document.querySelector('.nd-forecast-track [data-forecast]')),
+  );
+  expect(expected?.querySelector('.nd-meter-pin')).not.toBeNull();
+  expect(document.querySelector('.nd-forecast-track')?.hasAttribute('data-over')).toBe(true);
+});
+
+test('a compact list puts the value below its name in a narrow place', async () => {
+  const items = [{ key: 'a', label: 'Branch', value: 'main' }];
+  for (const [width, below] of [
+    ['400px', false],
+    ['200px', true],
+  ] as const) {
+    const screen = await render(
+      <Sized style={{ inlineSize: width }}>
+        <DescriptionList compact items={items} />
+      </Sized>,
+    );
+    const [name, value] = ['dt', 'dd'].map((part) => document.querySelector(part)?.getBoundingClientRect());
+    expect((value?.top ?? 0) >= (name?.bottom ?? 0) - 1).toBe(below);
+    await screen.unmount();
+  }
+});
+
+test('a small table has low rows', async () => {
+  await render(
+    <Table
+      size="small"
+      caption="Runs"
+      columns={[{ key: 'name', header: 'Name', cell: (row: { name: string }) => row.name }]}
+      rows={[{ name: 'Build' }]}
+      rowKey={(row) => row.name}
+    />,
+  );
+  expect(document.querySelector('tbody tr')?.getBoundingClientRect().height).toBeLessThanOrEqual(27);
 });

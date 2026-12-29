@@ -465,6 +465,13 @@
         opacity: 1;
         pointer-events: auto;
       }
+
+      .nd-row[data-show='always'] > & {
+        position: static;
+        padding-block-end: 0;
+        opacity: 1;
+        pointer-events: auto;
+      }
     }
 
     @media not (hover: hover) {

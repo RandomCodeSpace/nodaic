@@ -33,6 +33,8 @@ const english = {
   diffText: 'Text',
   diffUnchanged: 'The text did not change.',
   diffWhitespace: 'Only white space changed.',
+  done: 'Done',
+  editComment: (line: string): string => `Edit the comment: ${line}`,
   removeComment: (line: string): string => `Remove the comment: ${line}`,
   showAllLines: (count: number): string => `Show all ${String(count)} lines`,
 };

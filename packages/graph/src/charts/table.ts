@@ -249,7 +249,8 @@ function categoryTable(content: Part, series: readonly Part[], words: ChartWords
           rows.push([key]);
         }
       }
-      const line = rows[row];
+      // The place comes from the data, so it can be a wrong number.
+      const line = Number.isInteger(row) && row >= 0 ? rows.at(row) : undefined;
       if (line) line[place + 1] = cellOf(cell);
     }
   return table(

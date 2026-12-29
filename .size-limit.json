@@ -51,7 +51,7 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ Diff, parseDiff }",
     "ignore": ["react", "react-dom"],
-    "limit": "16.3 kB"
+    "limit": "17.1 kB"
   },
   {
     "name": "Tree",
@@ -135,7 +135,7 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ Workspace, RailButton }",
     "ignore": ["react", "react-dom"],
-    "limit": "9 kB"
+    "limit": "9.3 kB"
   },
   {
     "name": "Combobox",
@@ -149,7 +149,7 @@
     "path": "packages/ui/dist/index.js",
     "import": "*",
     "ignore": ["react", "react-dom"],
-    "limit": "142.3 kB"
+    "limit": "141 kB"
   },
   {
     "name": "Styles of the chat components",

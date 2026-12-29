@@ -325,7 +325,7 @@ export const ForecastMeter = withRef(function ForecastMeter<Label extends string
     `${String(used)} of ${String(max)} used, forecast ${String(forecast)}` +
       (expected === undefined ? '' : `, expected by now ${String(expected)}`),
     <>
-      <span className="nd-forecast-track nd">
+      <span className="nd-forecast-track nd" data-over={forecast > max || used > max ? '' : undefined}>
         <Part tone={paints} width={share(forecast)} data-forecast />
         <Part tone={paints} width={share(used)} data-used />
       </span>
@@ -419,7 +419,12 @@ function useGlide(widths: readonly number[], pin?: number): RefObject<HTMLSpanEl
 
 export interface MeterKeyProps extends Omit<NativeProps<'ul'>, 'children'> {
   /** The parts of a `ShareMeter`, or the states of a `GroupMeter`. */
-  parts: readonly ({ label: string; valueText?: string } & PartColor)[];
+  parts: readonly ({
+    label: string;
+    valueText?: string;
+    /** More words, when the pointer is on it. */
+    title?: string;
+  } & PartColor)[];
   /** The `tone` of the `ShareMeter`, if it has one. */
   tone?: Tone;
 }
@@ -433,12 +438,50 @@ export const MeterKey = withRef(function MeterKey(
     // oxlint-disable-next-line jsx-a11y/no-redundant-roles -- Safari says it only with a role if there are no points
     <ul {...rest} ref={ref} role="list" className={cx('nd-meter-key', className)}>
       {parts.map((part, at) => (
-        <li key={part.label} className="nd-meter-word nd">
+        <li key={part.label} title={part.title} className="nd-meter-word nd">
           <span className="nd-meter-part nd-meter-color nd" {...colorOf(part, at, tone)} />
           {part.label}
           {part.valueText === undefined ? null : <span className="nd-meter-value nd"> {part.valueText}</span>}
         </li>
       ))}
+    </ul>
+  );
+});
+
+export interface ForecastKeyProps extends Omit<NativeProps<'ul'>, 'children'> {
+  /** The word for the used amount. */
+  used: string;
+  /** The word for the forecast. */
+  forecast: string;
+  /** The word for the mark, if the meter has one. */
+  expected?: string;
+  /** The `tone` of the `ForecastMeter`. */
+  tone?: Tone;
+}
+
+/** The words for the three marks of a `ForecastMeter`, in the same colors. Then the meter can be `decorative`. */
+export const ForecastKey = withRef(function ForecastKey(
+  { used, forecast, expected, tone = 'info', className, ...rest }: ForecastKeyProps,
+  ref: ForwardedRef<HTMLUListElement>,
+): ReactElement {
+  const color = toneOf(tone, 'info');
+  return (
+    // oxlint-disable-next-line jsx-a11y/no-redundant-roles -- Safari says it only with a role if there are no points
+    <ul {...rest} ref={ref} role="list" className={cx('nd-meter-key', className)}>
+      <li className="nd-meter-word nd">
+        <span className="nd-meter-part nd-meter-color nd" data-tone={color} />
+        {used}
+      </li>
+      <li className="nd-meter-word nd">
+        <span className="nd-meter-part nd-meter-color nd" data-tone={color} data-forecast="" />
+        {forecast}
+      </li>
+      {expected === undefined ? null : (
+        <li className="nd-meter-word nd">
+          <span className="nd-meter-pin nd" />
+          {expected}
+        </li>
+      )}
     </ul>
   );
 });

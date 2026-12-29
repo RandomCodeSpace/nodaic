@@ -118,8 +118,11 @@ export interface Popup {
   change: (open: boolean, reason: OpenReason) => boolean;
 }
 
-/** Tells `BackProvider` about an open popup, and gives the function that ends this. */
-export type Hold = (close: () => void) => () => void;
+/**
+ * Tells `BackProvider` about an open popup, and gives the function that ends this. It is null on a computer with a mouse,
+ * where Back closes no popup.
+ */
+export type Hold = (close: () => void) => (() => void) | null;
 
 export const BackContext = createContext<Hold | null>(null);
 
@@ -130,7 +133,7 @@ export function useBack(open: boolean, close: () => void): void {
   useEffect(() => {
     latest.current = close;
   });
-  useEffect(() => (hold && open ? hold(() => latest.current()) : undefined), [hold, open]);
+  useEffect(() => (hold && open ? (hold(() => latest.current()) ?? undefined) : undefined), [hold, open]);
 }
 
 /**

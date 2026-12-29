@@ -67,4 +67,20 @@
       }
     }
   }
+
+  .nd-description-place {
+    container-type: inline-size;
+  }
+
+  /* In a narrow place, the value is below its name. */
+  @container (inline-size < 16rem) {
+    .nd-description-list[data-compact] {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0;
+
+      & dd {
+        margin-block-end: 0.5rem;
+      }
+    }
+  }
 }

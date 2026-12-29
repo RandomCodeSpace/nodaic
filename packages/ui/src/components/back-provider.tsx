@@ -152,8 +152,6 @@ function hold(close: () => void): () => void {
   };
 }
 
-const nothing = (): void => undefined;
-
 export interface BackProviderProps {
   /** Also with a mouse. Normally, only a device without one has it, because a popup takes away the pages for Forward. */
   always?: boolean;
@@ -166,7 +164,7 @@ export interface BackProviderProps {
  */
 export function BackProvider({ always = false, children }: BackProviderProps): ReactElement {
   const take: Hold = useCallback(
-    (close) => (always || matchMedia('(hover: none) and (pointer: coarse)').matches ? hold(close) : nothing),
+    (close) => (always || matchMedia('(hover: none) and (pointer: coarse)').matches ? hold(close) : null),
     [always],
   );
   useEffect(() => {

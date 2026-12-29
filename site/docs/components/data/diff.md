@@ -58,8 +58,15 @@ line opens a box. On a touch screen, a press on the complete line does it.
 A comment belongs to a `side` and a `line`: `old` for a removed line, and `new` for all others. If the line is not there,
 the comment shows above the lines. `lostReason` says why.
 
-An equal comment or draft can come back as an object from before. Thus compare the `id`, or the `side` and the `line`, and not
-the objects.
+A draft has the same properties, with a `text` and an `id` that `Diff` gives. A draft with a `lostReason` stands above the
+lines too. The user can read its text, edit it and remove it.
+
+To open a box from the application, for example with a button of a hunk, add one draft to `drafts`. The box takes the
+focus. Drafts that are there from the start do not take it.
+
+`commentPlaceholder` is the text in an empty box, and `commentAddLabel` has the words of its button.
+
+An equal comment or draft can come back as an object from before. Thus compare the `id`, and not the objects.
 
 ## Show a state
 

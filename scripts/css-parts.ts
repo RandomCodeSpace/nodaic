@@ -266,3 +266,33 @@ export function familyTable(): string {
     });
   return ['| File | Components |', '| --- | --- |', ...rows].join('\n');
 }
+
+/** One line for each style file of a package */
+function listOfNeeds(place: Place): string {
+  return cssParts(place)
+    .map(({ name, needs, needsBelow }) => {
+      const all = ['base', ...needs, ...needsBelow.map((each) => `ui/${each}`)];
+      return `    ${/^\w+$/.test(name) ? name : `'${name}'`}: '${all.join(' ')}',`;
+    })
+    .concat(place.below ? [`    base: 'ui/base',`] : [])
+    .join('\n');
+}
+
+/**
+ * The text of `packages/ui/src/style-files.ts`: what each style file needs. `ui/tone` is a file of the package below. A
+ * file without rules only names others, as in `css`.
+ */
+export function styleFilesModule(): string {
+  return `// \`pnpm --dir packages/ui css-table\` writes this file, and a test compares it with the sources.
+
+/** What each style file of a package needs. \`ui/tone\` is \`tone.css\` of \`@nodaic/ui\`. */
+export const styleFiles = {
+  ui: {
+${listOfNeeds(ui)}
+  },
+  chat: {
+${listOfNeeds(chat)}
+  },
+} as const;
+`;
+}

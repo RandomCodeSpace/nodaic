@@ -424,6 +424,10 @@ export const together = [
       onOpenChange: (_, { reason }) => reason === 'window',
     }}
   />,
+  <ui.Workspace
+    key=""
+    panel={{ id: 'a', label: 'Mail', content: button, header: false, open: on, onOpenChange: run }}
+  />,
   // @ts-expect-error -- the sidebar could not close
   <ui.Workspace key="" sidebar={{ label: 'Folders', content: 'Inbox', open: on }} />,
   <ui.Workspace
@@ -468,6 +472,18 @@ export const together = [
   <ui.Diff key="" path="a.ts" hunks={[]} size="small" scroll="box" />,
   <ui.Diff key="" path="a.ts" hunks={[]} drafts={[]} onDraftsChange={run} onCommentAdd={run} />,
   <ui.Diff key="" path="a.ts" hunks={[]} comments={[{ id: 'a', side: 'new', line: 2, text }]} />,
+  <ui.Diff
+    key=""
+    path="a.ts"
+    hunks={[]}
+    drafts={[{ id: 'a', side: 'new', line: 2, text, lostReason: text }]}
+    onDraftsChange={run}
+    onCommentAdd={run}
+    commentPlaceholder={text}
+    commentAddLabel={text}
+  />,
+  // @ts-expect-error -- without drafts, there is no box
+  <ui.Diff key="" path="a.ts" hunks={[]} commentPlaceholder={text} />,
   // @ts-expect-error -- nobody could save the comment
   <ui.Diff key="" path="a.ts" hunks={[]} drafts={[]} onDraftsChange={run} />,
   // @ts-expect-error -- nobody could write in the box
@@ -1053,7 +1069,6 @@ export const rich = [
   <ui.Text key="" caption />,
   // @ts-expect-error -- a caption has its own size
   <ui.Text key="" caption size="l" />,
-  // @ts-expect-error -- a caption has no meaning as a state
   <ui.Text key="" caption tone="danger" />,
   <ui.Heading key="" level={3} size="caption" />,
   <ui.FileLink key="" path="src/app.ts" href="/src/app.ts" />,
