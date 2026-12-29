@@ -1,0 +1,43 @@
+---
+title: Stop track
+description: One choice from a few that have an order, on a line with stops.
+order: 210
+---
+
+[The quality of a picture](../../../examples/stop-track/basic.tsx)
+
+Use it for two to seven choices from the lowest one to the highest one. The line is filled up to the chosen stop. For choices
+without an order, use a [Segmented](segmented.md). For a number, use a [Slider](slider.md).
+
+The name of the chosen stop is below the line. While the pointer or the focus is on a different stop, the name of that stop shows.
+The place for the longest name is always there, so nothing moves.
+
+## Say why a stop is off
+
+Give the stop `disabled` and a `reason`. The keys reach it, and the reason shows below its name. Nobody can choose it.
+
+## Use it in a menu
+
+Put it between the items of a [Menu](../overlays/menu.md). A choice keeps the menu open.
+
+[The speed of copies](../../../examples/stop-track/menu.tsx)
+
+## Add an action
+
+`action` is a small button at the end of the title line, for example to go back to the normal stop.
+
+## Use the keyboard
+
+| Key | What it does |
+| --- | --- |
+| Left, Right | Go to the next stop on this side, and choose it |
+| Home, End | Go to the first and the last stop |
+| Up, Down | In a menu, they leave the track. In a page, they go to the stop before and after |
+
+## Properties
+
+[StopTrackProps](../../../../packages/ui/src/components/stop-track.tsx#StopTrackProps)
+
+[Stop](../../../../packages/ui/src/components/stop-track.tsx#Stop)
+
+[StopTrackAction](../../../../packages/ui/src/components/stop-track.tsx#StopTrackAction)

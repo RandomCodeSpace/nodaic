@@ -3,13 +3,11 @@
  * the value of the browser, and not a value from CSS around it. The build makes this the last layer and adds
  * `!important`: in an earlier layer it is stronger, so each component still has its own design.
  *
- * This file is a pattern, and `scripts/closed-css.ts` fills it. `.nd-each` becomes one selector for each class of the
- * file, because a browser finds a rule by its class. A selector for "each class that starts with nd-" would cost time
- * for each element of the page. `.nd-block` is the same without the parts of a sentence, and `.nd-word` is only those.
+ * Each part of Nodaic has the class `nd`, so these rules are there one time.
  */
 @layer nodaic.guard {
   /* A component adds its elements without a class with `all: revert` in this layer of its own file. */
-  :where(.nd-each) {
+  :where(.nd) {
     box-sizing: border-box;
     background: revert;
     border: revert;
@@ -30,7 +28,20 @@
   }
 
   /* Where a component starts in an element of the application, in a cell or in a long text */
-  :where(:not([class^='nd-'], [class*=' nd-']), .nd-prose) > :where(.nd-block) {
+  :where(:not(.nd), .nd-prose)
+    > :where(
+      .nd:not(
+        .nd-link,
+        .nd-code,
+        .nd-kbd,
+        .nd-highlight,
+        .nd-file-link,
+        .nd-icon,
+        .nd-text,
+        .nd-time,
+        .nd-hidden
+      )
+    ) {
     cursor: auto;
     color: var(--nd-ink);
     font-family: var(--nd-font);
@@ -50,7 +61,15 @@
   }
 
   /* A part of a sentence takes the color, the size, the weight and the line height from the text around it. */
-  :where(:not([class^='nd-'], [class*=' nd-'])) > :where(.nd-word) {
+  :where(:not(.nd)) > :where(.nd-link),
+  :where(:not(.nd)) > :where(.nd-code),
+  :where(:not(.nd)) > :where(.nd-kbd),
+  :where(:not(.nd)) > :where(.nd-highlight),
+  :where(:not(.nd)) > :where(.nd-file-link),
+  :where(:not(.nd)) > :where(.nd-icon),
+  :where(:not(.nd)) > :where(.nd-text),
+  :where(:not(.nd)) > :where(.nd-time),
+  :where(:not(.nd)) > :where(.nd-hidden) {
     cursor: auto;
     font-family: var(--nd-font);
     font-style: normal;

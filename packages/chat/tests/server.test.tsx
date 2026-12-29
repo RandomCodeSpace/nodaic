@@ -11,7 +11,7 @@ const now = new Date(2026, 2, 12, 15);
 const ago = (days: number): Date => new Date(2026, 2, 12 - days, 23, 30);
 
 const size = (bytes: number): string =>
-  /nd-file-card-detail"><span class="nd-part">([^<]*)/.exec(
+  /nd-file-card-detail nd"><span class="nd-part nd">([^<]*)/.exec(
     renderToString(<chat.FileCard name="a" size={bytes} />),
   )?.[1] ?? '';
 

@@ -43,6 +43,8 @@
       display: grid;
       grid-template-columns: fit-content(40%) minmax(0, 1fr);
       gap: 0.25rem 0.75rem;
+      /* The small name stands on the first line of its value, also of a larger one. */
+      align-items: baseline;
 
       & > div {
         display: contents;
@@ -52,8 +54,6 @@
         min-inline-size: 0;
         font-size: var(--nd-text-xs);
         font-weight: var(--nd-weight-medium);
-        /* The small name stands on the line of its value. */
-        line-height: calc(1.45 * var(--nd-text-m));
         overflow-wrap: anywhere;
       }
     }

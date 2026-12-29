@@ -40,7 +40,7 @@ export function inside(line: readonly Point[], { x, y, width, height }: Area): P
 /** The middle of each label in the HTML of a picture, for one form. */
 export function labelsOf(html: string, form: string): Point[] {
   const labels = new RegExp(
-    `<g class="nd-graph-${form}"[^>]*transform="translate\\(([-\\d.]+) 0\\)">(?:<rect[^>]*></rect>)?<text class="nd-graph-label" y="([-\\d.]+)">(.*?)</text>`,
+    `<g class="nd-graph-${form} nd"[^>]*transform="translate\\(([-\\d.]+) 0\\)">(?:<rect[^>]*></rect>)?<text class="nd-graph-label nd" y="([-\\d.]+)">(.*?)</text>`,
     'g',
   );
   return [...html.matchAll(labels)].map(([, x, y, lines = '']) => [

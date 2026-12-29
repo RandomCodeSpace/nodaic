@@ -292,7 +292,10 @@ describe('the focus', () => {
         await screen.rerender(<Focus part={part} wrong={wrong} />);
         trigger().focus();
         await open(part);
-        if (part !== 'Menu' && part !== 'ContextMenu') await expect.element(field('First')).toHaveFocus();
+        if (part === 'ConfirmDialog')
+          await expect.element(page.getByRole('button', { name: 'Cancel' })).toHaveFocus();
+        else if (part !== 'Menu' && part !== 'ContextMenu')
+          await expect.element(field('First')).toHaveFocus();
         await userEvent.keyboard('{Escape}');
         await gone(part);
         await expect.poll(() => document.activeElement).toBe(trigger());

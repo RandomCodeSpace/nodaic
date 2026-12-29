@@ -28,15 +28,8 @@ function important(container: Container, name: RegExp): void {
   });
 }
 
-/** `packages/ui/src/styles/guard.css` is the pattern for the guard of each file. */
+/** The first rule of `packages/ui/src/styles/guard.css` is also for the elements of a component without a class. */
 const guard = new URL('../packages/ui/src/styles/guard.css', import.meta.url);
-
-/** These are a part of a sentence. */
-const words = new Set(
-  ['link', 'code', 'kbd', 'highlight', 'file-link', 'icon', 'text', 'time', 'hidden'].map(
-    (name) => `nd-${name}`,
-  ),
-);
 
 /**
  * Elements without a class, for a rule about all of them. `:--html` and `:--shape` in the CSS are these names, because a
@@ -63,30 +56,15 @@ const elements = {
  */
 const plain = ':not([class], svg)';
 const text =
-  ':where(:not([class^="nd-"], pre[class])):where(' +
+  ':where(:not(.nd, pre[class])):where(' +
   `.nd-prose > *, .nd-prose > ${plain} > *, .nd-prose > ${plain} > ${plain} > *, ` +
-  ':not(svg *, pre[class] *, .nd-prose [class^="nd-"]:not(.nd-prose, .nd-prose-table) :not(.nd-prose[data-inner] *)))';
-
-/** The classes of Nodaic that the CSS has a rule for. `nd-part` is for an element without a rule. */
-export function classesOf(root: Root): string[] {
-  const classes = new Set(['nd-part']);
-  root.walkRules((rule) => {
-    for (const [, name = ''] of rule.selector.matchAll(/\.(nd-[\w-]+)/g)) classes.add(name);
-  });
-  return [...classes].toSorted();
-}
+  ':not(svg *, pre[class] *, .nd-prose .nd:not(.nd-prose, .nd-prose-table) :not(.nd-prose[data-inner] *)))';
 
 /**
- * Adds the guard. The elements without a class are the ones with `all: revert` in the layer of the guard. Their
- * selectors get no specificity.
+ * An element without a class has `all: revert` in the layer of the guard. It means the design only, as for an element
+ * with a class, and the selector gets no specificity.
  */
-function addGuard(root: Root, classes: readonly string[]): void {
-  const pattern = parse(readFileSync(guard, 'utf8'));
-  const lists: Record<string, readonly string[]> = {
-    '.nd-each': classes,
-    '.nd-block': classes.filter((name) => !words.has(name)),
-    '.nd-word': classes.filter((name) => words.has(name)),
-  };
+function guardOthers(root: Root): void {
   const others: string[] = [];
   root.walkAtRules('layer', (layer) => {
     if (layer.params !== 'nodaic.guard') return;
@@ -96,19 +74,14 @@ function addGuard(root: Root, classes: readonly string[]): void {
       rule.remove();
     });
   });
-  const bare: Rule[] = [];
-  pattern.walkRules((rule) => {
-    const name = /\.nd-(?:each|block|word)\b/.exec(rule.selector)?.[0] ?? '';
-    const list = (lists[name] ?? []).map((each) => rule.selector.replace(name, `.${each}`));
-    if (name === '.nd-each' && others.length > 0) bare.push(rule.clone({ selectors: others }));
-    if (list.length > 0) rule.selectors = list;
-    else rule.remove();
-  });
+  if (others.length === 0) return;
   // It is after the start of a component, because an element without a class continues the component.
-  pattern.walkAtRules('layer', (layer) => {
-    layer.append(bare);
+  parse(readFileSync(guard, 'utf8')).walkRules(':where(.nd)', (rule) => {
+    const layer = parse('@layer nodaic.guard {}').first;
+    if (layer?.type !== 'atrule') return;
+    layer.append(rule.clone({ selectors: others }));
+    root.append(layer);
   });
-  root.append(pattern.nodes);
 }
 
 /** The guard cannot name `::before` and `::after`, so each one with a content gets the same size as an element here. */
@@ -140,13 +113,13 @@ function addMotion(layer: AtRule): void {
   });
 }
 
-function close(root: Root, classes: readonly string[] | undefined): void {
+function close(root: Root): void {
   root.walkRules(/:--/, (rule) => {
     for (const [name, list] of Object.entries(elements))
       rule.selector = rule.selector.replaceAll(name, `:is(${list})`);
     rule.selector = rule.selector.replaceAll(':--text', text);
   });
-  if (classes) addGuard(root, classes);
+  guardOthers(root);
   root.walkAtRules('layer', (layer) => {
     if (layer.params === 'nodaic.parts') {
       addSizing(layer);
@@ -172,25 +145,20 @@ function close(root: Root, classes: readonly string[] | undefined): void {
   });
 }
 
-/** For the tests and the documentation, which use the sources. A file with the order of the layers gets the guard. */
+/** For the tests and the documentation, which use the sources. */
 export const closed: Plugin = {
   postcssPlugin: 'nodaic-closed',
   Once(root) {
-    let complete = false;
     root.walkAtRules('layer', (layer) => {
-      if (layer.nodes || !layer.params.startsWith('nodaic.guard,')) return;
-      layer.params = order;
-      complete = true;
+      if (!layer.nodes && layer.params.startsWith('nodaic.guard,')) layer.params = order;
     });
-    close(root, complete ? classesOf(root) : undefined);
+    close(root);
   },
 };
 
-/**
- * For the build. The guard is for these classes, or for all classes of the file.
- */
-export function closeCss(css: string, from: string, classes?: readonly string[]): string {
+/** For the build. */
+export function closeCss(css: string, from: string): string {
   const root = parse(css, { from });
-  close(root, classes ?? (css.includes('@layer nodaic.parts') ? classesOf(root) : undefined));
+  close(root);
   return root.toString();
 }

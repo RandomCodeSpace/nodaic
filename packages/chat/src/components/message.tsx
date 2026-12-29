@@ -201,7 +201,10 @@ export const Message = withRef(function Message(
             data-tone={state === 'failed' ? 'danger' : undefined}
           />
           {/* The moving stop shows that the text grows. The words are for a screen reader. */}
-          <span ref={note} className={state === 'growing' && !stateLabel ? 'nd-hidden nd' : 'nd-message-note nd'}>
+          <span
+            ref={note}
+            className={state === 'growing' && !stateLabel ? 'nd-hidden nd' : 'nd-message-note nd'}
+          >
             {stateLabel ?? words[stateWord[state]]}
           </span>
           {state === 'failed' && onRetry ? <Button onClick={onRetry}>{words.tryAgain}</Button> : null}

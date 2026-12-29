@@ -37,6 +37,9 @@ finger sees them always. An action that is off can have a `reason`.
 
 [People with actions](../../../examples/row/detail.tsx)
 
+An action can also open a menu, and the complete row can have a context menu. Use one
+[Shared menu](../overlays/shared-menu.md) for all rows.
+
 If a menu has the same actions on a touch screen, set `actionsOnTouch="hidden"`.
 
 ## Show a tree

@@ -1,0 +1,218 @@
+import type { ReactElement } from 'react';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { page, userEvent } from 'vitest/browser';
+import { render } from 'vitest-browser-react';
+import { Button, Menu, MenuItem, StopTrack, type StopTrackProps } from '../src/index.ts';
+import { movement } from './popups.tsx';
+import { expectNoFaults, setLook } from './setup.ts';
+
+const reason = 'This computer is too slow for it.';
+const stops = [
+  { value: 'low', label: 'Low' },
+  { value: 'medium', label: 'Medium' },
+  { value: 'high', label: 'High', disabled: true, reason },
+  { value: 'highest', label: 'Highest, with all checks of the complete project and of each part of it' },
+] as const;
+
+function Effort(props: Partial<StopTrackProps<(typeof stops)[number]['value']>>): ReactElement {
+  return <StopTrack label="Effort" options={stops} defaultValue="medium" {...(props as object)} />;
+}
+
+const places: Record<string, (track: ReactElement) => ReactElement> = {
+  'in a page': (track) => track,
+  'in a menu': (track) => (
+    <Menu trigger={<Button>Open</Button>}>
+      <MenuItem>Before</MenuItem>
+      {track}
+      <MenuItem>After</MenuItem>
+    </Menu>
+  ),
+};
+
+/** Shows the track, and gives the focus to its chosen stop. */
+async function show(place: string, track: ReactElement): Promise<void> {
+  await render(places[place]?.(track) ?? null);
+  if (place === 'in a menu') {
+    await page.getByRole('button', { name: 'Open' }).click();
+    await userEvent.keyboard('{ArrowDown}{ArrowDown}');
+  } else await userEvent.tab();
+}
+
+function radio(place: string, name: string | RegExp) {
+  return page.getByRole(place === 'in a menu' ? 'menuitemradio' : 'radio', { name });
+}
+
+const item = (name: string) => page.getByRole('menuitem', { name });
+
+/** The name below the track. */
+function shown(): string[] {
+  return [...document.querySelectorAll<HTMLElement>('.nd-stop-track-name')]
+    .filter((name) => getComputedStyle(name).visibility === 'visible')
+    .map((name) => name.textContent);
+}
+
+const inForm = (): unknown => new FormData(document.querySelector('form') ?? undefined).get('effort');
+
+const height = (): number =>
+  document.querySelector('.nd-stop-track')?.getBoundingClientRect().height ?? Number.NaN;
+
+beforeEach(async () => {
+  setLook('paper', 'light');
+  await page.viewport(400, 700);
+  movement('0s');
+});
+afterEach(() => {
+  document.documentElement.removeAttribute('dir');
+  movement('');
+});
+
+describe.each(Object.keys(places))('%s', (place) => {
+  test.each([
+    ['ltr', '{ArrowRight}', '{ArrowLeft}'],
+    ['rtl', '{ArrowLeft}', '{ArrowRight}'],
+  ])('the arrow keys go from stop to stop, %s', async (direction, forward, backward) => {
+    document.documentElement.dir = direction;
+    const change = vi.fn<(value: string) => void>();
+    await show(place, <Effort onValueChange={change} />);
+    await expect.element(radio(place, 'Medium')).toHaveFocus();
+    expect(shown()).toEqual(['Medium']);
+    await userEvent.keyboard(backward);
+    await expect.element(radio(place, 'Low')).toHaveFocus();
+    await expect.element(radio(place, 'Low')).toBeChecked();
+    // It has an end, as each line.
+    await userEvent.keyboard(backward);
+    await expect.element(radio(place, 'Low')).toHaveFocus();
+    await userEvent.keyboard(forward + forward);
+    // A stop that is off gets the focus and says why, but nobody can choose it.
+    await expect.element(radio(place, 'High')).toHaveFocus();
+    await expect.element(radio(place, 'High')).toHaveAccessibleDescription(reason);
+    await expect.element(radio(place, 'High')).not.toBeChecked();
+    expect(shown()).toEqual([`High${reason}`]);
+    await userEvent.keyboard(' ');
+    await expect.element(radio(place, 'Medium')).toBeChecked();
+    await expectNoFaults();
+    await userEvent.keyboard(forward);
+    await expect.element(radio(place, /^Highest/)).toBeChecked();
+    await userEvent.keyboard('{Home}');
+    await expect.element(radio(place, 'Low')).toBeChecked();
+    await userEvent.keyboard('{End}');
+    await expect.element(radio(place, /^Highest/)).toBeChecked();
+    expect(change.mock.calls.map(([value]) => value)).toEqual(['low', 'medium', 'highest', 'low', 'highest']);
+    if (place === 'in a menu') await expect.element(page.getByRole('menu')).toBeVisible();
+  });
+
+  test('a press chooses, and the pointer shows the name of a stop', async () => {
+    const change = vi.fn<(value: string) => void>();
+    await show(place, <Effort onValueChange={change} />);
+    const before = height();
+    await userEvent.hover(radio(place, /^Highest/));
+    expect(shown()).toEqual([stops[3].label]);
+    expect(height()).toBe(before);
+    await userEvent.hover(radio(place, 'High'));
+    expect(shown()).toEqual([`High${reason}`]);
+    expect(height()).toBe(before);
+    await radio(place, 'High').click({ force: true });
+    await expect.element(radio(place, 'Medium')).toBeChecked();
+    await radio(place, 'Low').click();
+    await expect.element(radio(place, 'Low')).toBeChecked();
+    expect(change).toHaveBeenCalledExactlyOnceWith('low');
+    await userEvent.hover(document.documentElement, { position: { x: 390, y: 690 } });
+    await expect.poll(shown).toEqual(['Low']);
+    expect(height()).toBe(before);
+    if (place === 'in a menu') await expect.element(page.getByRole('menu')).toBeVisible();
+  });
+
+  test('the action is at the end of the title', async () => {
+    const run = vi.fn<() => void>();
+    await show(place, <Effort action={{ label: 'Default', onClick: run }} />);
+    const action = page.getByRole(place === 'in a menu' ? 'menuitem' : 'button', { name: 'Default' });
+    const track = document.querySelector('.nd-stop-track-line')?.getBoundingClientRect();
+    const { right, bottom } = action.element().getBoundingClientRect();
+    expect(Math.abs(right - (track?.right ?? 0))).toBeLessThanOrEqual(1);
+    expect(bottom).toBeLessThanOrEqual(track?.top ?? 0);
+    await action.click();
+    expect(run).toHaveBeenCalledOnce();
+    await expectNoFaults();
+  });
+
+  test.each([
+    ['paper', 'light'],
+    ['paper', 'dark'],
+    ['transit', 'light'],
+    ['transit', 'dark'],
+  ])('has no accessibility fault, %s %s', async (look, scheme) => {
+    setLook(look, scheme);
+    await show(place, <Effort />);
+    await expectNoFaults();
+    // The filled part ends at the chosen stop.
+    expect(document.querySelectorAll('.nd-stop-track-stop[data-filled]')).toHaveLength(2);
+    expect(document.querySelectorAll('.nd-stop-track-stop[data-chosen]')).toHaveLength(1);
+  });
+});
+
+describe('in a menu', () => {
+  test('the up and down keys leave the track, also from a stop that is off', async () => {
+    await show('in a menu', <Effort />);
+    await userEvent.keyboard('{ArrowDown}');
+    await expect.element(item('After')).toHaveFocus();
+    await userEvent.keyboard('{ArrowUp}{ArrowRight}');
+    await expect.element(radio('in a menu', 'High')).toHaveFocus();
+    await userEvent.keyboard('{ArrowUp}');
+    await expect.element(item('Before')).toHaveFocus();
+    // The way back goes to the chosen stop.
+    await userEvent.keyboard('{ArrowDown}');
+    await expect.element(radio('in a menu', 'Medium')).toHaveFocus();
+    await userEvent.keyboard('{Escape}');
+    await expect.element(page.getByRole('menu')).not.toBeInTheDocument();
+  });
+
+  test('a menu that starts with the track opens at the chosen stop', async () => {
+    await render(
+      <Menu trigger={<Button>Open</Button>}>
+        <Effort action={{ label: 'Default', onClick: () => undefined }} />
+        <MenuItem>After</MenuItem>
+      </Menu>,
+    );
+    page.getByRole('button', { name: 'Open' }).element().focus();
+    await userEvent.keyboard('{Enter}');
+    await expect.element(radio('in a menu', 'Medium')).toHaveFocus();
+    await userEvent.keyboard('{ArrowUp}');
+    await expect.element(page.getByRole('menuitem', { name: 'Default' })).toHaveFocus();
+  });
+});
+
+test('a form gets the value, and a reset gives back the first one', async () => {
+  await render(
+    <form>
+      <Effort name="effort" />
+      <button type="reset">Reset</button>
+    </form>,
+  );
+  expect(inForm()).toBe('medium');
+  await radio('in a page', 'Low').click();
+  expect(inForm()).toBe('low');
+  await page.getByRole('button', { name: 'Reset' }).click();
+  await expect.poll(inForm).toBe('medium');
+  await expect.element(radio('in a page', 'Medium')).toBeChecked();
+});
+
+test('seven stops have room for a finger on a phone', async () => {
+  await page.viewport(390, 700);
+  await render(
+    <Menu defaultOpen trigger={<Button>Open</Button>}>
+      <StopTrack
+        label="Effort"
+        options={Array.from({ length: 7 }, (_, index) => ({
+          value: String(index),
+          label: `Stop ${String(index)}`,
+        }))}
+      />
+    </Menu>,
+  );
+  await expect.element(page.getByRole('menu')).toBeVisible();
+  // The test has a mouse, so only the width is that of a phone.
+  for (const stop of document.querySelectorAll('.nd-stop-track-stop'))
+    expect(stop.getBoundingClientRect().width).toBeGreaterThanOrEqual(30);
+  const [menu] = document.querySelectorAll('[role=menu]');
+  expect(menu?.scrollWidth).toBe(menu?.clientWidth);
+});

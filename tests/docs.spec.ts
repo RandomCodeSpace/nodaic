@@ -202,6 +202,15 @@ test('the Back button closes an open part before it leaves the page', async ({ p
   await page.keyboard.press('Escape');
   await expect(menu).toBeHidden();
   await expect.poll(() => page.evaluate(() => history.state)).toBeNull();
+
+  // The page loads again with an open part. Its entry must not stay.
+  await page.getByRole('button', { name: 'Details', exact: true }).click();
+  await expect(drawer).toBeVisible();
+  await expect.poll(() => page.evaluate(() => history.state)).not.toBeNull();
+  await page.reload();
+  await start(page);
+  await expect(drawer).toBeHidden();
+  await expect.poll(() => page.evaluate(() => history.state)).toBeNull();
   await page.goBack();
   await expect(page).toHaveURL(/\/policy\/$/);
 });

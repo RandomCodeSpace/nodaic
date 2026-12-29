@@ -31,10 +31,11 @@ export default function Comments(): ReactElement {
       comments={comments}
       drafts={drafts}
       onDraftsChange={setDrafts}
-      onCommentAdd={({ side, line, text }) => {
-        setComments([...comments, { id: `${side} ${String(line)} ${text}`, side, line, text }]);
-        setDrafts(drafts.filter((draft) => draft.side !== side || draft.line !== line));
+      onCommentAdd={({ id, side, line, text }) => {
+        setComments([...comments, { id: `${id} ${text}`, side, line, text }]);
+        setDrafts(drafts.filter((draft) => draft.id !== id));
       }}
+      commentPlaceholder="What do you think?"
       onCommentRemove={({ id }) => setComments(comments.filter((comment) => comment.id !== id))}
     />
   );

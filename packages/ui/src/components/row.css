@@ -182,6 +182,11 @@
     }
   }
 
+  /* The row of an open context menu */
+  .nd-row[data-nd-area-open] {
+    background: var(--nd-highlight);
+  }
+
   .nd-row:not([data-chosen]):has(> .nd-row-main:is(button, a):not(:disabled, [aria-disabled='true']):active) {
     background: var(--nd-fill-hover);
   }
@@ -204,6 +209,13 @@
     min-inline-size: 1rem;
     block-size: var(--nd-row-first);
     margin-inline-end: 0.5rem;
+  }
+
+  /* Also an icon of a different library, which has a size of its own */
+  .nd-row-mark > svg {
+    flex: none;
+    inline-size: 1rem;
+    block-size: 1rem;
   }
 
   /* A mark as high as the row is in the middle. */
@@ -394,7 +406,10 @@
     }
 
     .nd-row[data-actions]:hover .nd-row-line:not(.nd-row-second) > .nd-row-end,
-    .nd-row[data-actions]:has(:focus-visible) .nd-row-line:not(.nd-row-second) > .nd-row-end {
+    .nd-row[data-actions]:has(:focus-visible) .nd-row-line:not(.nd-row-second) > .nd-row-end,
+    .nd-row[data-actions]:has(> .nd-row-actions > [aria-expanded='true'])
+      .nd-row-line:not(.nd-row-second)
+      > .nd-row-end {
       opacity: 0;
     }
   }
@@ -445,7 +460,8 @@
       }
 
       .nd-row:hover > &,
-      .nd-row:has(:focus-visible) > & {
+      .nd-row:has(:focus-visible) > &,
+      .nd-row:has(> .nd-row-actions > [aria-expanded='true']) > & {
         opacity: 1;
         pointer-events: auto;
       }

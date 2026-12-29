@@ -101,6 +101,12 @@
     }
   }
 
+  .nd-nav-item > svg {
+    flex: none;
+    inline-size: 1rem;
+    block-size: 1rem;
+  }
+
   .nd-nav-text {
     flex: 1;
     min-inline-size: 0;

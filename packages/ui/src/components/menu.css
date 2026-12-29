@@ -1,32 +1,185 @@
 @layer nodaic.parts {
+  /*
+   * The normal width is on the place around the list, and not on the list. So a layout class of the application can give
+   * the list any width.
+   */
+  .nd-menu-place {
+    position: fixed;
+    inset: 0 auto auto 0;
+    inline-size: max-content;
+    min-inline-size: min(12rem, 100vw - 1rem);
+    max-inline-size: min(20rem, 100vw - 1rem);
+  }
+
   .nd-menu {
-    min-inline-size: min(12rem, var(--available-width));
-    max-inline-size: min(20rem, var(--available-width));
-    max-block-size: var(--available-height);
+    max-inline-size: calc(100vw - 1rem);
+    max-block-size: var(--nd-menu-room, 100vh);
     padding: 0.25rem;
     overflow: hidden auto;
     overscroll-behavior: contain;
+    animation: nd-menu var(--nd-fast) var(--nd-ease);
+  }
 
-    & .nd-option[data-danger] {
+  @keyframes nd-menu {
+    from {
+      opacity: 0;
+    }
+  }
+
+  .nd-menu-item {
+    --nd-menu-tint: var(--nd-highlight);
+
+    &:focus,
+    &[aria-expanded='true'] {
+      background: var(--nd-menu-tint);
+    }
+
+    &[data-tone='danger']:not([data-disabled]) {
+      --nd-menu-tint: color-mix(in srgb, var(--nd-danger) 11%, transparent);
       color: var(--nd-danger-text);
+    }
 
-      &[data-highlighted] {
-        background: color-mix(in srgb, var(--nd-danger) 11%, transparent);
-      }
+    &[data-tone='attention']:not([data-disabled]) {
+      --nd-menu-tint: color-mix(in srgb, var(--nd-attention) 14%, transparent);
+      color: var(--nd-attention-text);
+    }
 
-      &[data-disabled] {
-        color: var(--nd-faint);
+    @media (forced-colors: active) {
+      &:focus,
+      &[aria-expanded='true'] {
+        outline: 2px solid Highlight;
+        outline-offset: -2px;
       }
     }
   }
 
-  .nd-shortcut {
-    margin-inline-start: auto;
+  /* If one item has an icon, the texts of all items start at the same place. */
+  .nd-menu:has(.nd-menu-icon) .nd-menu-item:not(:has(> .nd-menu-icon)) {
+    padding-inline-start: 2.125rem;
+  }
+
+  .nd-menu-icon {
+    display: grid;
+    flex: none;
+    place-items: center;
+    inline-size: 1rem;
+    margin-block-start: calc(var(--nd-nudge) * -1);
+    color: var(--nd-dim);
+
+    .nd-menu-item:is([data-tone='danger'], [data-tone='attention'], [data-disabled]) > & {
+      color: inherit;
+    }
+  }
+
+  .nd-menu-words {
+    display: grid;
+    flex: 1 1 auto;
+    grid-template-columns: minmax(0, 1fr);
+    min-inline-size: 0;
+    line-height: 1.35;
+  }
+
+  .nd-menu-text {
+    min-inline-size: 0;
+  }
+
+  .nd-menu-detail {
+    max-inline-size: 16rem;
+    padding-block-end: 0.125rem;
+    color: var(--nd-dim);
+    font-size: var(--nd-text-xs);
+
+    .nd-menu-item[data-disabled] & {
+      color: inherit;
+    }
+  }
+
+  .nd-menu-hint {
+    flex: 0 1 auto;
+    max-inline-size: 50%;
     padding-inline-start: 0.75rem;
+    overflow: clip;
     color: var(--nd-dim);
     font-size: var(--nd-text-xs);
     font-variant-numeric: tabular-nums;
+    text-overflow: ellipsis;
     white-space: nowrap;
+
+    .nd-menu-item[data-disabled] & {
+      color: inherit;
+    }
+  }
+
+  .nd-menu-end {
+    display: flex;
+    flex: none;
+    align-items: center;
+    max-inline-size: 50%;
+    margin-block-start: calc(var(--nd-nudge) * -1);
+  }
+
+  .nd-menu-reason {
+    max-inline-size: 17.125rem;
+    margin-block-start: -0.25rem;
+    padding: 0 0.5625rem 0.375rem;
+    color: var(--nd-dim);
+    font-size: var(--nd-text-xs);
+    line-height: 1.35;
+
+    &[data-repeated] {
+      display: none;
+    }
+
+    .nd-menu:has(.nd-menu-icon) & {
+      padding-inline-start: 2.125rem;
+    }
+  }
+
+  .nd-menu-item > .nd-check {
+    margin-inline-start: 0.25rem;
+
+    &[data-off] {
+      visibility: hidden;
+    }
+  }
+
+  /* It is as `Switch`, but small. */
+  .nd-menu-switch {
+    flex: none;
+    inline-size: 1.75rem;
+    block-size: 1rem;
+    margin-block-start: calc(var(--nd-nudge) * -1);
+    margin-inline-start: 0.5rem;
+    padding: 1px;
+    border: 1px solid transparent;
+    border-radius: 99rem;
+    background: var(--nd-switch-off);
+
+    &[data-on] {
+      background: var(--nd-switch-on);
+    }
+
+    .nd-menu-item[data-disabled] > & {
+      opacity: 0.5;
+    }
+
+    @media (forced-colors: active) {
+      border-color: ButtonBorder;
+      forced-color-adjust: none;
+    }
+  }
+
+  .nd-menu-thumb {
+    display: block;
+    inline-size: 0.75rem;
+    block-size: 0.75rem;
+    border-radius: 50%;
+    background: var(--nd-switch-thumb);
+
+    .nd-menu-switch[data-on] > & {
+      margin-inline-start: 0.75rem;
+      background: var(--nd-on-check);
+    }
   }
 
   .nd-menu-label {
@@ -36,22 +189,39 @@
     font-weight: var(--nd-weight-strong);
   }
 
+  .nd-menu-content {
+    padding: 0 0.5625rem 0.375rem;
+
+    & > .nd-menu-label {
+      padding-inline: 0;
+    }
+  }
+
   .nd-menu-separator {
     margin: 0.25rem 0;
     border-block-start: 1px solid var(--nd-line);
   }
 
   .nd-submenu-mark {
+    flex: none;
     margin-inline-start: auto;
+    color: var(--nd-dim);
+  }
 
-    &:is([dir='rtl'] *) {
-      scale: -1 1;
+  [dir='rtl'] .nd-submenu-mark {
+    scale: -1 1;
+  }
+
+  /* A long press opens the menu, and does not select the text. */
+  [data-nd-area] {
+    -webkit-touch-callout: none;
+
+    @media (pointer: coarse) {
+      user-select: none;
     }
   }
 
   .nd-context-area {
-    -webkit-touch-callout: none;
-
     &:focus-visible {
       outline: 2px solid var(--nd-focus);
       outline-offset: 2px;

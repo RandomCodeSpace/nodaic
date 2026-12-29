@@ -149,8 +149,8 @@ export const DateRangePicker = withRef(function DateRangePicker(
   });
 
   const notes = [
-    { key: 'fault', className: 'nd-field-error', content: fault ?? error },
-    { key: 'hint', className: 'nd-field-hint', content: hint },
+    { key: 'fault', className: 'nd-field-error nd', content: fault ?? error },
+    { key: 'hint', className: 'nd-field-hint nd', content: hint },
   ].filter((note) => Boolean(note.content));
   const fields = [
     { key: 'start', name: startName, typed: start, ref: first },

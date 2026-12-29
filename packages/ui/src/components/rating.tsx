@@ -125,7 +125,14 @@ const star = 'M8 1.6l1.95 3.95 4.35.65-3.15 3.05.75 4.35L8 11.55 4.1 13.6l.75-4.
 
 function Star({ part }: { part: number }): ReactElement {
   return (
-    <svg className="nd-star nd" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" focusable="false">
+    <svg
+      className="nd-star nd"
+      viewBox="0 0 16 16"
+      width="16"
+      height="16"
+      aria-hidden="true"
+      focusable="false"
+    >
       <path d={star} />
       {/* An inner drawing cuts what is outside of it, so its width is the part of the star. */}
       <svg className="nd-star-full nd" width={16 * part} height="16">

@@ -78,7 +78,12 @@ export const Toaster = withRef(function Toaster(
 
 function Messages({ closeLabel }: { closeLabel: string }): ReactElement[] {
   return BaseToast.useToastManager().toasts.map((message) => (
-    <BaseToast.Root key={message.id} toast={message} className="nd-popup nd-toast nd" data-tone={message.type}>
+    <BaseToast.Root
+      key={message.id}
+      toast={message}
+      className="nd-popup nd-toast nd"
+      data-tone={message.type}
+    >
       <Dot tone={tones.find((tone) => tone === message.type) ?? 'neutral'} />
       <div className="nd-toast-text nd">
         <BaseToast.Title className="nd-toast-title nd" />
