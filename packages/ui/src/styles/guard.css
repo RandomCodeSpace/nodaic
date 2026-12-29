@@ -4,7 +4,22 @@
  * `!important`: in an earlier layer it is stronger, so each component still has its own design.
  */
 @layer nodaic.guard {
-  :where([class^='nd-'], [class*=' nd-']) {
+  :where(
+    [class^='nd-'],
+    [class*=' nd-'],
+    /* These have no class, because a page can have very many of them, or because the application writes them. */
+    svg:where([class^='nd-'], [class*=' nd-']) > *,
+    .nd-code-line > span,
+    .nd-nav-tabs > a,
+    .nd-select > *,
+    .nd-table > table,
+    .nd-table > table > *,
+    .nd-table > table > * > tr,
+    .nd-table > table > * > tr > *,
+    .nd-prose
+      :is(h1, h2, h3, h4, h5, h6, p, a, ul, ol, li, dl, dt, dd, blockquote, pre, code, kbd, samp, strong, em, mark, table),
+    .nd-prose :is(thead, tbody, tr, th, td, figure, figcaption, img, hr)
+  ) {
     background: revert;
     border: revert;
     border-radius: revert;
@@ -23,7 +38,24 @@
     text-transform: revert;
   }
 
-  /* Where a component starts in an element of the application */
+  /* A drawing. A color of an attribute is data, for example the color of a sample. */
+  :where(svg:where([class^='nd-'], [class*=' nd-']):not([fill])) {
+    fill: initial;
+  }
+
+  :where(svg:where([class^='nd-'], [class*=' nd-']):not([stroke])) {
+    stroke: initial;
+  }
+
+  :where(svg:where([class^='nd-'], [class*=' nd-']) > :not([fill])) {
+    fill: revert;
+  }
+
+  :where(svg:where([class^='nd-'], [class*=' nd-']) > :not([stroke])) {
+    stroke: revert;
+  }
+
+  /* Where a component starts in an element of the application, or in a cell */
   :where(:not([class^='nd-'], [class*=' nd-'])) > :where([class^='nd-'], [class*=' nd-']) {
     cursor: auto;
     font-family: var(--nd-font);
@@ -37,26 +69,9 @@
     text-transform: none;
 
     /*
-     * These take the color, the size and the weight from the text around them: a `Link` is a part of a sentence, and
-     * a `Stack` only gives a place to what is in it.
+     * A part of a sentence takes the color, the size, the weight and the line height from the text around it.
      */
-    &:where(
-      :not(
-        .nd-link,
-        .nd-code,
-        .nd-kbd,
-        .nd-highlight,
-        .nd-icon,
-        .nd-text,
-        .nd-hidden,
-        .nd-stack,
-        .nd-group,
-        .nd-grid,
-        .nd-spacer,
-        .nd-scroll-area,
-        .nd-separator
-      )
-    ) {
+    &:where(:not(.nd-link, .nd-code, .nd-kbd, .nd-highlight, .nd-icon, .nd-text, .nd-hidden)) {
       color: var(--nd-ink);
       font-size: var(--nd-text-m);
       font-weight: var(--nd-weight);

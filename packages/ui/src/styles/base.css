@@ -65,6 +65,11 @@
     scrollbar-color: var(--nd-line-strong) transparent;
   }
 
+  /* A word that is longer than its line goes to the next line, and not out of the box. */
+  :where([class^='nd-'], [class*=' nd-']) {
+    overflow-wrap: anywhere;
+  }
+
   ::selection {
     color: var(--nd-on-info-tag);
     background: var(--nd-info-tag);

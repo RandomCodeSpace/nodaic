@@ -2,7 +2,9 @@
 
 import { Tooltip as BaseTooltip } from '@base-ui/react/tooltip';
 import { useId, useState, type ReactElement, type ReactNode, type ForwardedRef } from 'react';
+import type { Title } from './closed-types.ts';
 import { useDirectionOf } from './direction.ts';
+import { oneOf } from './one-of.ts';
 import { usePortalContainer } from './theme.tsx';
 import { TooltipTriggerContext } from './tooltip-context.ts';
 import { withRef } from './with-ref.ts';
@@ -19,16 +21,19 @@ export function TooltipProvider({ delay = 600, children }: TooltipProviderProps)
   return <BaseTooltip.Provider delay={delay}>{children}</BaseTooltip.Provider>;
 }
 
-export interface TooltipProps extends Omit<NativeProps<'button'>, 'children' | 'content'> {
+export interface TooltipProps<Hint extends ReactNode = ReactNode> extends Omit<
+  NativeProps<'button'>,
+  'children' | 'content'
+> {
   /** A few words. A touch screen does not show them, so the control must be clear without them. */
-  text: ReactNode;
+  text: Title<Hint>;
   side?: 'top' | 'bottom' | 'left' | 'right';
   /** One control. A `Button` that is off stays reachable, so that it can say why. */
   children: ReactElement;
 }
 
-export const Tooltip = withRef(function Tooltip(
-  { text, side = 'top', children, ...rest }: TooltipProps,
+export const Tooltip = withRef(function Tooltip<Hint extends ReactNode>(
+  { text, side = 'top', children, ...rest }: TooltipProps<Hint>,
   ref: ForwardedRef<HTMLButtonElement>,
 ): ReactElement {
   const id = useId();
@@ -56,7 +61,7 @@ export const Tooltip = withRef(function Tooltip(
           className="nd-positioner"
           positionMethod="fixed"
           dir={direction}
-          side={side}
+          side={oneOf(side, ['top', 'bottom', 'left', 'right'], 'top')}
           sideOffset={6}
           collisionPadding={8}
         >

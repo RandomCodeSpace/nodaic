@@ -147,6 +147,9 @@ func (r *reader) scope(s, from *source, params []parameter, args []tokens, outer
 	for i, param := range params {
 		if i < len(args) {
 			e.given[param.name] = r.typeText(from, args[i], outer)
+		} else if given, ok := e.given[param.other.head()]; ok && len(param.other) == 1 {
+			// `Change = Value`: the type is the one of an earlier name.
+			e.given[param.name] = given
 		} else if param.other != nil {
 			e.other[param.name] = e.fill(s.raw(param.other))
 		}
@@ -266,6 +269,10 @@ func merge(rows, fields []Property) []Property {
 		if i < 0 {
 			rows = append(rows, field)
 		} else if field.Type != "never" {
+			// A shared type has no comment about one component, so the comment of the component stays.
+			if field.Comment == "" {
+				field.Comment = rows[i].Comment
+			}
 			rows[i] = field
 		}
 	}
@@ -301,7 +308,7 @@ func union(parts [][]Property) []Property {
 		}
 	}
 	for i := range rows {
-		rows[i].Type = strings.Join(types[i], " | ")
+		rows[i].Type = either(types[i])
 		if rows[i].Type == "" {
 			rows[i].Type = "never"
 		}
@@ -387,6 +394,26 @@ func (r *reader) memberType(s *source, found string) string {
 	return found
 }
 
+// either joins the types of one property. `true` or `false` in one part of a union is a `boolean` for the user.
+func either(types []string) string {
+	var result []string
+	for _, text := range types {
+		switch {
+		case text == "true" || text == "false":
+			text = "boolean"
+		case len(types) > 1 && strings.Contains(text, "=>") && !strings.HasPrefix(text, "(("):
+			text = "(" + text + ")"
+		}
+		if !slices.Contains(result, text) {
+			result = append(result, text)
+		}
+	}
+	return strings.Join(result, " | ")
+}
+
+// `Name` and `Title` of `closed-types.ts` do not accept an empty text.
+var nameType, titleType = regexp.MustCompile(`\bName<[^<>]+>`), regexp.MustCompile(`\bTitle<[^<>]+>`)
+
 // These say something to TypeScript only. `Exclude` takes away the empty values, and the property is required then.
 var onlyChecks = regexp.MustCompile(`(?:NoInfer<((?:\w+)(?:\['\w+'\])?)>|Exclude<(\w+), (?:(?:boolean|null|undefined)(?: \| )?)+>)`)
 
@@ -397,7 +424,8 @@ func (r *reader) typeText(s *source, ts tokens, e *scope) string {
 	}
 	for _, part := range s.split(ts, "|") {
 		value := e.fill(s.raw(part))
-		if value == "never" {
+		// `undefined` says the same as an optional property. In the result of a function it is news.
+		if value == "never" || value == "undefined" && !(len(text) > 0 && strings.Contains(text[len(text)-1], "=>")) {
 			continue
 		}
 		if len(part) > 1 && identifier(part.head()) && part.at(1) == "<" && len(s.afterGeneric(part[1:])) == 0 {
@@ -430,7 +458,8 @@ func (r *reader) typeText(s *source, ts tokens, e *scope) string {
 	for i := range text {
 		text[i] = member.ReplaceAllStringFunc(text[i], func(found string) string { return r.memberType(s, found) })
 	}
-	return onlyChecks.ReplaceAllString(strings.Join(strings.Fields(strings.Join(text, " | ")), " "), "$1$2")
+	result := onlyChecks.ReplaceAllString(strings.Join(strings.Fields(strings.Join(text, " | ")), " "), "$1$2")
+	return titleType.ReplaceAllString(nameType.ReplaceAllString(result, "string"), "ReactNode")
 }
 
 // Field declarations can end at a semicolon, a comma or the next name

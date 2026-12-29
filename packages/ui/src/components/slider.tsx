@@ -9,6 +9,7 @@ import {
   type ReactNode,
   type RefObject,
 } from 'react';
+import type { ValuedInput } from './closed-types.ts';
 import { cx } from './cx.ts';
 import { useFieldControl } from './field.tsx';
 import { clamp, toStep } from './step.ts';
@@ -37,20 +38,21 @@ interface Scale {
   readOnly?: boolean;
 }
 
-export interface SliderProps
+interface SliderBase
   extends
     Scale,
     Omit<
       NativeProps<'input'>,
       'type' | 'value' | 'defaultValue' | 'min' | 'max' | 'step' | 'disabled' | 'readOnly' | 'required'
     > {
-  value?: number;
   /** Without it, the slider starts at `min`. */
   defaultValue?: number;
   onValueChange?: (value: number) => void;
   /** Runs when the user releases the slider. Use it for slow work, for example a request. */
   onValueCommit?: (value: number) => void;
 }
+
+export type SliderProps = SliderBase & ValuedInput<number>;
 
 /** A number where the approximate place is more important than the exact value. */
 export const Slider = withRef(function Slider(
@@ -103,7 +105,7 @@ export const Slider = withRef(function Slider(
       </div>
       {showValue ? (
         <ValueText>
-          <bdi>{valueText?.(current) ?? current}</bdi>
+          <bdi className="nd-part">{valueText?.(current) ?? current}</bdi>
         </ValueText>
       ) : null}
     </div>
@@ -112,9 +114,8 @@ export const Slider = withRef(function Slider(
 
 export type SliderRange = readonly [low: number, high: number];
 
-export interface RangeSliderProps
+interface RangeSliderBase
   extends Scale, Omit<NativeProps<'div'>, 'defaultValue' | 'onChange' | 'children' | 'role'> {
-  value?: SliderRange;
   /** Without it, the range is complete. Each end goes to the nearest step. */
   defaultValue?: SliderRange;
   onValueChange?: (value: SliderRange) => void;
@@ -126,6 +127,8 @@ export interface RangeSliderProps
   lowLabel?: string;
   highLabel?: string;
 }
+
+export type RangeSliderProps = RangeSliderBase & ValuedInput<SliderRange>;
 
 /** Two numbers on one line, for example the lowest and the highest price. */
 export const RangeSlider = withRef(function RangeSlider(
@@ -258,9 +261,9 @@ export const RangeSlider = withRef(function RangeSlider(
       </div>
       {showValue ? (
         <ValueText>
-          <span>
-            <bdi>{valueText?.(current[0]) ?? current[0]}</bdi> –{' '}
-            <bdi>{valueText?.(current[1]) ?? current[1]}</bdi>
+          <span className="nd-part">
+            <bdi className="nd-part">{valueText?.(current[0]) ?? current[0]}</bdi> –{' '}
+            <bdi className="nd-part">{valueText?.(current[1]) ?? current[1]}</bdi>
           </span>
         </ValueText>
       ) : null}

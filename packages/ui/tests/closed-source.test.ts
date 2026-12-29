@@ -1,7 +1,8 @@
 import { globSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { bundle, transform } from 'lightningcss';
 import { expect, test } from 'vitest';
-import { design } from '../../../scripts/closed-css.ts';
+import { closeCss, design } from '../../../scripts/closed-css.ts';
 
 const packages = join(import.meta.dirname, '../..');
 
@@ -22,4 +23,25 @@ test('no component sets its design with a script, because the closed CSS is stro
       .map((name) => `${file}: ${name}`),
   );
   expect(places).toEqual([]);
+});
+
+test.each([
+  'ui/src/styles/index.css',
+  'table/src/styles.css',
+  'dates/src/styles.css',
+  'graph/src/styles.css',
+])('the built CSS of %s keeps the order of the layers', (file) => {
+  // The same steps as in `scripts/build-css.ts`. A layer has its place where its name comes first.
+  const filename = join(packages, file);
+  const css = closeCss(bundle({ filename }).code.toString(), filename);
+  const built = transform({ filename, code: Buffer.from(css), minify: true }).code.toString();
+  const names = [...built.matchAll(/@layer ([^{;]+)/g)].flatMap(([, list = '']) => list.split(','));
+  expect([...new Set(names.map((name) => name.trim().replace('nodaic.', '')))]).toEqual([
+    'base',
+    'look',
+    'text',
+    'parts',
+    'prose',
+    'guard',
+  ]);
 });

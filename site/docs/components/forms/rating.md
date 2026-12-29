@@ -11,7 +11,7 @@ amount of a whole, use a [Meter](../feedback/progress.md).
 
 ## Show an average
 
-Set `readOnly`. The value can then be a part of a star.
+Set `value` and `readOnly`. The value can then be a part of a star.
 
 [An average of 4.3](../../../examples/rating/read-only.tsx)
 

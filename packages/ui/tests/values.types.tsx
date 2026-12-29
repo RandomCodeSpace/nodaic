@@ -1,0 +1,318 @@
+// The compiler checks this file with `pnpm types`. Nothing runs here. Each rule has a correct use and a wrong one, and
+// `@ts-expect-error` is a fault itself if the wrong use compiles.
+import type { ReactNode } from 'react';
+import * as ui from '../src/index.ts';
+
+type Props<Component> = Component extends (props: infer P) => ReactNode ? P : never;
+
+type Components = {
+  [
+    Name in keyof typeof ui as (typeof ui)[Name] extends (props: never) => ReactNode
+      ? Name extends Capitalize<Name & string>
+        ? Name
+        : never
+      : never
+  ]: Props<(typeof ui)[Name]>;
+};
+
+/** The parts of a union that accept something for both names. */
+type Both<P, First extends string, Second extends string> = P extends Record<First, infer A> &
+  Record<Second, infer B>
+  ? [NonNullable<A>] extends [never]
+    ? never
+    : [NonNullable<B>] extends [never]
+      ? never
+      : P
+  : never;
+
+type Filled<P> = P extends unknown ? { [Name in keyof P]-?: P[Name] } : never;
+
+/** The components that the application and the component could control at the same time. */
+type Twice<First extends string, Second extends string> = {
+  [Name in keyof Components]: [Both<Filled<Components[Name]>, First, Second>] extends [never] ? never : Name;
+}[keyof Components];
+
+type Nothing<Names extends never> = Names;
+
+export type NoValueIsControlledTwice = [
+  Nothing<Twice<'value', 'defaultValue'>>,
+  Nothing<Twice<'checked', 'defaultChecked'>>,
+  Nothing<Twice<'pressed', 'defaultPressed'>>,
+  Nothing<Twice<'open', 'defaultOpen'>>,
+  Nothing<Twice<'expanded', 'defaultExpanded'>>,
+];
+
+// The types above must find this one.
+interface Wrong {
+  value?: string;
+  defaultValue?: string;
+}
+// @ts-expect-error -- it accepts both
+export type TheRuleWorks = Nothing<Both<Filled<Wrong>, 'value', 'defaultValue'>>;
+
+const run = (): void => undefined;
+const sizes = [
+  { value: 's', label: 'Small' },
+  { value: 'l', label: 'Large' },
+] as const;
+const tabs = [
+  { value: 'a', label: 'A', content: 'A' },
+  { value: 'b', label: 'B', content: 'B' },
+] as const;
+const files = [{ value: 'src', label: 'Source', children: [{ value: 'main', label: 'Main' }] }] as const;
+const button = <ui.Button>Open</ui.Button>;
+declare const text: string;
+declare const maybe: 's' | undefined;
+declare const on: boolean;
+declare const amount: number | undefined;
+
+/** A name of an entry has the type of the list. The user writes no type. */
+export const names = [
+  <ui.Select key="" options={sizes} value="s" onValueChange={(size: 's' | 'l') => size} />,
+  <ui.Select key="" options={[{ value: 's', label: 'S' }, 'line']} defaultValue="s" />,
+  // @ts-expect-error -- no option has this value
+  <ui.Select key="" options={sizes} defaultValue="m" />,
+  // @ts-expect-error -- no option has this value
+  <ui.Select key="" options={[{ value: 's', label: 'S' }]} defaultValue="m" />,
+  <ui.RadioGroup key="" options={sizes} defaultValue="s" />,
+  // @ts-expect-error -- no option has this value
+  <ui.RadioGroup key="" options={sizes} defaultValue="m" />,
+  <ui.Segmented key="" options={sizes} defaultValue="s" />,
+  // @ts-expect-error -- no option has this value
+  <ui.Segmented key="" options={sizes} defaultValue="m" />,
+  <ui.ChoiceCards key="" options={sizes} defaultValue="s" />,
+  // @ts-expect-error -- no option has this value
+  <ui.ChoiceCards key="" options={sizes} defaultValue="m" />,
+  <ui.ChoiceCards key="" multiple options={sizes} defaultValue={['s', 'l']} />,
+  // @ts-expect-error -- no option has this value
+  <ui.ChoiceCards key="" multiple options={sizes} defaultValue={['m']} />,
+  // @ts-expect-error -- with `multiple`, the value is a list
+  <ui.ChoiceCards key="" multiple options={sizes} defaultValue="s" />,
+  <ui.Combobox key="" options={sizes} defaultValue="s" />,
+  <ui.Combobox key="" options={sizes} value={null} onValueChange={(size: 's' | 'l' | null) => size} />,
+  // @ts-expect-error -- no option has this value
+  <ui.Combobox key="" options={sizes} defaultValue="m" />,
+  <ui.MenuRadioGroup key="" label="Size" options={sizes} defaultValue="s" />,
+  // @ts-expect-error -- no option has this value
+  <ui.MenuRadioGroup key="" label="Size" options={sizes} defaultValue="m" />,
+  <ui.Tabs key="" label="Parts" options={tabs} defaultValue="b" />,
+  // @ts-expect-error -- no tab has this value
+  <ui.Tabs key="" label="Parts" options={tabs} defaultValue="c" />,
+  <ui.Tree key="" label="Files" options={files} defaultValue={['main']} defaultExpanded={['src']} />,
+  // @ts-expect-error -- no item has this value
+  <ui.Tree key="" label="Files" options={files} defaultValue={['test']} />,
+  // @ts-expect-error -- no item has this value
+  <ui.Tree key="" label="Files" options={files} defaultExpanded={['test']} />,
+  <ui.Table key="" caption="Sizes" rows={sizes} rowKey={(row) => row.value} columns={[]} current="s" />,
+  // @ts-expect-error -- no row has this key
+  <ui.Table key="" caption="Sizes" rows={sizes} rowKey={(row) => row.value} columns={[]} current="m" />,
+  // @ts-expect-error -- a step has one of four states
+  <ui.Steps key="" options={[{ label: 'Build', state: 'ready' }]} />,
+];
+
+/** The application controls something, and gets each change, or it does not control it. */
+export const controlled = [
+  <ui.Select key="" options={sizes} value={maybe} onValueChange={run} />,
+  // @ts-expect-error -- nobody could change this value
+  <ui.Select key="" options={sizes} value="s" />,
+  // @ts-expect-error -- the application or the component has the value, not both
+  <ui.Select key="" options={sizes} value="s" defaultValue="l" onValueChange={run} />,
+  <ui.NumberInput key="" value={amount} onValueChange={run} />,
+  <ui.NumberInput key="" value={4} readOnly />,
+  // @ts-expect-error -- nobody could change this value
+  <ui.NumberInput key="" value={4} />,
+  <ui.TextInput key="" value={text} onChange={run} />,
+  <ui.TextInput key="" value={text} readOnly />,
+  // @ts-expect-error -- nobody could change this value
+  <ui.TextInput key="" value={text} />,
+  // @ts-expect-error -- the application or the browser has the value, not both
+  <ui.TextArea key="" value={text} defaultValue={text} onChange={run} />,
+  // @ts-expect-error -- nobody could change this value
+  <ui.SearchInput key="" label="Search" value={text} />,
+  // @ts-expect-error -- nobody could change this value
+  <ui.PasswordInput key="" value={text} />,
+  <ui.Checkbox key="" checked={on} onCheckedChange={run}>
+    All
+  </ui.Checkbox>,
+  // @ts-expect-error -- nobody could change this value
+  <ui.Checkbox key="" checked={on}>
+    All
+  </ui.Checkbox>,
+  // @ts-expect-error -- nobody could change this value
+  <ui.Switch key="" checked>
+    Retry
+  </ui.Switch>,
+  // @ts-expect-error -- nobody could change this value
+  <ui.MenuCheckboxItem key="" checked>
+    Grid
+  </ui.MenuCheckboxItem>,
+  <ui.ToggleButton key="" pressed={on} onPressedChange={run}>
+    Bold
+  </ui.ToggleButton>,
+  // @ts-expect-error -- nobody could change this value
+  <ui.ToggleButton key="" pressed={on}>
+    Bold
+  </ui.ToggleButton>,
+  <ui.FileUpload key="" value={[]} onValueChange={run} />,
+  // @ts-expect-error -- nobody could change this value
+  <ui.FileUpload key="" value={[]} />,
+  // @ts-expect-error -- nobody could open this folder
+  <ui.Tree key="" label="Files" options={files} expanded={['src']} />,
+  <ui.Banner key="" open={on} onOpenChange={run} />,
+  // @ts-expect-error -- the button of the message would do nothing
+  <ui.Banner key="" open />,
+  // @ts-expect-error -- the menu could not close
+  <ui.Menu key="" open trigger={button}>
+    Copy
+  </ui.Menu>,
+  // @ts-expect-error -- the popover could not close
+  <ui.Popover key="" open trigger={button} title="Filter" />,
+  // @ts-expect-error -- nobody could open it
+  <ui.Disclosure key="" open={on} summary="More" />,
+  <ui.Dialog key="" trigger={button} title="Rename" />,
+  <ui.Dialog key="" open={on} onOpenChange={run} title="Rename" />,
+  <ui.Dialog key="" defaultOpen title="Welcome" />,
+  // @ts-expect-error -- the dialog could not close
+  <ui.Dialog key="" open title="Rename" />,
+  // @ts-expect-error -- nothing opens the dialog
+  <ui.Dialog key="" title="Rename" />,
+  // @ts-expect-error -- nothing opens the drawer
+  <ui.Drawer key="" title="Details" />,
+  // @ts-expect-error -- nothing opens the dialog
+  <ui.ConfirmDialog key="" title="Stop?" confirmLabel="Stop" onConfirm={run} />,
+];
+
+/** Two properties that make no sense together, or one that needs a second one. */
+export const together = [
+  <ui.Rating key="" value={4.3} readOnly />,
+  // @ts-expect-error -- a rating that nobody can change has no change
+  <ui.Rating key="" value={4.3} readOnly onValueChange={run} />,
+  <ui.Count key="" label="3 new" count={3} max={9} />,
+  <ui.Count key="" label="New" dot />,
+  // @ts-expect-error -- a dot has no number, so it has no highest one
+  <ui.Count key="" label="New" dot max={9} />,
+  // @ts-expect-error -- it needs a number or a dot
+  <ui.Count key="" label="New" />,
+  <ui.Stat key="" label="Runs" value={3} change="2 more" direction="up" tone="success" />,
+  // @ts-expect-error -- a direction needs a change
+  <ui.Stat key="" label="Runs" value={3} direction="up" />,
+  // @ts-expect-error -- the word needs a direction
+  <ui.Stat key="" label="Runs" value={3} change="2 more" directionLabel="More" />,
+  <ui.Card key="" title="Release" aside="New" />,
+  // @ts-expect-error -- `aside` is in the line of the title
+  <ui.Card key="" aside="New" />,
+  <ui.Link key="" href="/" external={on} externalLabel="(other site)" />,
+  // @ts-expect-error -- only a link to another site has this text
+  <ui.Link key="" href="/" externalLabel="(other site)" />,
+  <ui.Shell key="" rail="Pages" railLabel="Pages" />,
+  // @ts-expect-error -- a name needs its rail
+  <ui.Shell key="" railLabel="Pages" />,
+  // @ts-expect-error -- a name needs its panel
+  <ui.Shell key="" panelLabel="Details" />,
+  <ui.FileUpload key="" multiple maxFiles={3} />,
+  // @ts-expect-error -- without `multiple`, it is always one file
+  <ui.FileUpload key="" maxFiles={3} />,
+  <ui.Pagination key="" label="Pages" count={3} value={2} href={(page) => `/${String(page)}`} />,
+  // @ts-expect-error -- with links, the address says which page it is
+  <ui.Pagination key="" label="Pages" count={3} href={(page: number) => `/${String(page)}`} />,
+  // @ts-expect-error -- a button has no address: use `ButtonLink`
+  <ui.Button key="" href="/" />,
+  // @ts-expect-error -- a card has no value
+  <ui.Card key="" defaultValue="a" />,
+];
+
+/** What a screen reader needs. */
+export const accessible = [
+  <ui.IconButton key="" label="Close">
+    <ui.CloseIcon />
+  </ui.IconButton>,
+  <ui.IconButton key="" label={text}>
+    <ui.CloseIcon />
+  </ui.IconButton>,
+  // @ts-expect-error -- it needs a name
+  <ui.IconButton key="">
+    <ui.CloseIcon />
+  </ui.IconButton>,
+  // @ts-expect-error -- an empty text is no name
+  <ui.IconButton key="" label="">
+    <ui.CloseIcon />
+  </ui.IconButton>,
+  <ui.Lightbox key="" label="Pictures" images={[{ src: '/a.jpg', alt: 'A bridge' }]} />,
+  // @ts-expect-error -- a picture needs a text
+  <ui.Lightbox key="" label="Pictures" images={[{ src: '/a.jpg' }]} />,
+  // @ts-expect-error -- an empty text is no name
+  <ui.Lightbox key="" label="Pictures" images={[{ src: '/a.jpg', alt: '' }]} />,
+  // @ts-expect-error -- an empty text is no name
+  <ui.Avatar key="" name="" />,
+  // @ts-expect-error -- an empty text is no name
+  <ui.AvatarGroup key="" label="" />,
+  // @ts-expect-error -- an empty text is no name
+  <ui.ButtonGroup key="" label="" />,
+  // @ts-expect-error -- an empty text is no name
+  <ui.Carousel key="" label="" />,
+  // @ts-expect-error -- an empty text is no name
+  <ui.CommandPalette key="" label="" options={[]} />,
+  // @ts-expect-error -- an empty text is no name
+  <ui.ConfirmDialog key="" trigger={button} title="" confirmLabel="Stop" onConfirm={run} />,
+  // @ts-expect-error -- an empty text is no name
+  <ui.ConfirmDialog key="" trigger={button} title="Stop?" confirmLabel="" onConfirm={run} />,
+  // @ts-expect-error -- an empty text is no name
+  <ui.Count key="" label="" count={3} />,
+  // @ts-expect-error -- an empty text is no name
+  <ui.Dialog key="" trigger={button} title="" />,
+  <ui.Dialog key="" trigger={button} title={<b>Rename</b>} />,
+  // @ts-expect-error -- an empty text is no name
+  <ui.Disclosure key="" summary="" />,
+  // @ts-expect-error -- an empty text is no name
+  <ui.Drawer key="" trigger={button} title="" />,
+  // @ts-expect-error -- an empty text is no name
+  <ui.EmptyState key="" title="" />,
+  // @ts-expect-error -- an empty text is no name
+  <ui.Field key="" label="" />,
+  // @ts-expect-error -- an empty text is no name
+  <ui.Fieldset key="" legend="" />,
+  // @ts-expect-error -- an empty text is no name
+  <ui.Group key="" title="" />,
+  // @ts-expect-error -- an empty text is no name
+  <ui.ListItem key="" title="" />,
+  // @ts-expect-error -- an empty text is no name
+  <ui.Meter key="" label="" value={3} />,
+  // @ts-expect-error -- an empty text is no name
+  <ui.NavList key="" title="" />,
+  // @ts-expect-error -- an empty text is no name
+  <ui.NavTabs key="" aria-label="" />,
+  // @ts-expect-error -- it needs a name
+  <ui.NavTabs key="" />,
+  // @ts-expect-error -- an empty text is no name
+  <ui.Pagination key="" label="" count={3} />,
+  // @ts-expect-error -- an empty text is no name
+  <ui.Popover key="" trigger={button} title="" />,
+  // @ts-expect-error -- an empty text is no name
+  <ui.Progress key="" label="" />,
+  // @ts-expect-error -- an empty text is no name
+  <ui.ProgressCircle key="" label="" />,
+  // @ts-expect-error -- an empty text is no name
+  <ui.ScrollArea key="" label="" />,
+  // @ts-expect-error -- an empty text is no name
+  <ui.SearchInput key="" label="" />,
+  // @ts-expect-error -- an empty text is no name
+  <ui.Splitter key="" panes={[{ label: '', content: 'A' }]} />,
+  // @ts-expect-error -- an empty text is no name
+  <ui.Table key="" caption="" rows={sizes} rowKey={(row) => row.value} columns={[]} />,
+  // @ts-expect-error -- an empty text is no name
+  <ui.Tabs key="" label="" options={tabs} />,
+  // @ts-expect-error -- an empty text is no name
+  <ui.TimelineItem key="" title="" />,
+  // @ts-expect-error -- an empty text is no name
+  <ui.Toolbar key="" label="" options={[]} />,
+  // @ts-expect-error -- an empty text is no name
+  <ui.Toolbar key="" label="Edit" options={[{ label: '', onClick: run }]} />,
+  // @ts-expect-error -- an empty text is no name
+  <ui.Tooltip key="" text="">
+    {button}
+  </ui.Tooltip>,
+  // @ts-expect-error -- an empty text is no name
+  <ui.Tour key="" label="" steps={[]} />,
+  // @ts-expect-error -- an empty text is no name
+  <ui.Tree key="" label="" options={files} />,
+];

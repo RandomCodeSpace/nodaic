@@ -1,5 +1,6 @@
 'use client';
 import { useEffect, useId, useMemo, useRef, useState, type ForwardedRef, type ReactElement } from 'react';
+import type { Name, Valued } from './closed-types.ts';
 import { cx } from './cx.ts';
 import { CheckIcon, ChevronDownIcon, ChevronRightIcon } from './icons.tsx';
 import { useJoinedRef } from './use-joined-ref.ts';
@@ -7,29 +8,45 @@ import { withRef } from './with-ref.ts';
 import { useWords } from './words.tsx';
 import type { NativeProps } from './native-props.ts';
 
-export interface TreeItem {
+export interface TreeItem<Value extends string = string> {
   /** A unique key in the whole tree. */
-  value: string;
+  value: Value;
   label: string;
-  children?: readonly TreeItem[] | (() => Promise<readonly TreeItem[]>);
+  children?: readonly TreeItem<Value>[] | (() => Promise<readonly TreeItem<Value>[]>);
 }
-export interface TreeProps extends Omit<NativeProps<'div'>, 'children' | 'defaultValue'> {
+interface TreeBase<Value extends string, Label extends string> extends Omit<
+  NativeProps<'div'>,
+  'children' | 'defaultValue'
+> {
   /** The name of the tree, for a screen reader. */
-  label: string;
-  options: readonly TreeItem[];
+  label: Name<Label>;
+  options: readonly TreeItem<Value>[];
   /** The user can select more than one item. */
   multiple?: boolean;
   /** The values of the selected items. */
-  value?: readonly string[];
-  defaultValue?: readonly string[];
-  onValueChange?: (values: string[]) => void;
+  value?: readonly NoInfer<Value>[] | undefined;
   /** The values of the open folders. */
-  expanded?: readonly string[];
-  defaultExpanded?: readonly string[];
-  onExpandedChange?: (values: string[]) => void;
+  expanded?: readonly NoInfer<Value>[] | undefined;
 }
-interface Row {
-  item: TreeItem;
+
+type Expandable<Value extends string> =
+  | {
+      expanded: readonly Value[] | undefined;
+      defaultExpanded?: never;
+      onExpandedChange: (values: Value[]) => void;
+    }
+  | {
+      expanded?: never;
+      defaultExpanded?: readonly Value[] | undefined;
+      onExpandedChange?: (values: Value[]) => void;
+    };
+
+export type TreeProps<Value extends string = string, Label extends string = string> = TreeBase<Value, Label> &
+  Valued<readonly NoInfer<Value>[], NoInfer<Value>[]> &
+  Expandable<NoInfer<Value>>;
+
+interface Row<Value extends string> {
+  item: TreeItem<Value>;
   parent: number;
   level: number;
   position: number;
@@ -38,11 +55,15 @@ interface Row {
   pending: boolean;
   failed: boolean;
 }
-type Loaded = Map<string, readonly TreeItem[] | null>;
-function flatten(options: readonly TreeItem[], expanded: readonly string[], loaded: Loaded): Row[] {
+type Loaded<Value extends string> = Map<string, readonly TreeItem<Value>[] | null>;
+function flatten<Value extends string>(
+  options: readonly TreeItem<Value>[],
+  expanded: readonly Value[],
+  loaded: Loaded<Value>,
+): Row<Value>[] {
   const open = new Set(expanded);
-  const rows: Row[] = [];
-  function visit(items: readonly TreeItem[], parent: number, level: number): void {
+  const rows: Row<Value>[] = [];
+  function visit(items: readonly TreeItem<Value>[], parent: number, level: number): void {
     items.forEach((item, i) => {
       const { value, children } = item;
       const list = typeof children === 'function' ? loaded.get(value) : children;
@@ -65,10 +86,10 @@ function flatten(options: readonly TreeItem[], expanded: readonly string[], load
   visit(options, -1, 1);
   return rows;
 }
-function toggle(keys: readonly string[], key: string): string[] {
+function toggle<Value extends string>(keys: readonly Value[], key: Value): Value[] {
   return keys.includes(key) ? keys.filter((k) => k !== key) : [...keys, key];
 }
-export const Tree = withRef(function Tree(
+export const Tree = withRef(function Tree<Value extends string, Label extends string>(
   {
     label,
     options,
@@ -84,15 +105,15 @@ export const Tree = withRef(function Tree(
     onScroll,
     onFocus,
     ...rest
-  }: TreeProps,
+  }: TreeProps<Value, Label>,
   ref: ForwardedRef<HTMLDivElement>,
 ): ReactElement {
   const words = useWords();
-  const [selection, setSelection] = useState(defaultValue ?? []);
-  const [branches, setBranches] = useState(defaultExpanded ?? []);
+  const [selection, setSelection] = useState<readonly Value[]>(defaultValue ?? []);
+  const [branches, setBranches] = useState<readonly Value[]>(defaultExpanded ?? []);
   const selected = value ?? selection;
   const opened = expanded ?? branches;
-  const [loaded, setLoaded] = useState<Loaded>(() => new Map());
+  const [loaded, setLoaded] = useState<Loaded<Value>>(() => new Map());
   const loading = useRef(new Set<string>());
   const rows = useMemo(() => flatten(options, opened, loaded), [options, opened, loaded]);
   useEffect(() => {
@@ -102,7 +123,7 @@ export const Tree = withRef(function Tree(
     } of rows) {
       if (!pending || typeof children !== 'function' || loading.current.has(key)) continue;
       loading.current.add(key);
-      function finish(result: readonly TreeItem[] | null): void {
+      function finish(result: readonly TreeItem<Value>[] | null): void {
         loading.current.delete(key);
         setLoaded((old) => new Map(old).set(key, result));
       }
@@ -158,7 +179,7 @@ export const Tree = withRef(function Tree(
       node.scrollTop = top + height - node.clientHeight;
     if (height) setStart(Math.floor(node.scrollTop / height));
   }
-  function choose(next: string[]): void {
+  function choose(next: Value[]): void {
     setSelection(next);
     onValueChange?.(next);
   }
@@ -177,7 +198,7 @@ export const Tree = withRef(function Tree(
       choose(multiple ? toggle(selected, key) : [key]);
     }
   }
-  function expand(row: Row, retry = true): void {
+  function expand(row: Row<Value>, retry = true): void {
     if (row.open === undefined) return;
     const key = row.item.value;
     if (row.failed) {

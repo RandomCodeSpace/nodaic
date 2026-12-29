@@ -5,12 +5,19 @@ import { Button, type ButtonProps } from './button.tsx';
 import { cx } from './cx.ts';
 import { withRef } from './with-ref.ts';
 
-export interface ToggleButtonProps extends Omit<ButtonProps, 'aria-pressed' | 'variant' | 'type'> {
+interface ToggleButtonBase extends Omit<ButtonProps, 'aria-pressed' | 'variant' | 'type'> {
   variant?: 'secondary' | 'quiet';
-  pressed?: boolean;
-  defaultPressed?: boolean;
-  onPressedChange?: (pressed: boolean) => void;
 }
+
+type Pressed =
+  | { pressed: boolean | undefined; defaultPressed?: never; onPressedChange: (pressed: boolean) => void }
+  | {
+      pressed?: never;
+      defaultPressed?: boolean | undefined;
+      onPressedChange?: (pressed: boolean) => void;
+    };
+
+export type ToggleButtonProps = ToggleButtonBase & Pressed;
 
 /** A button that stays pressed until the next press. Its name stays the same in both states. */
 export const ToggleButton = withRef(function ToggleButton(

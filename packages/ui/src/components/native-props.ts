@@ -19,6 +19,9 @@ export const closed = [
   'valign',
 ] as const;
 
+/** React permits these on each element, but only an input has them. A component with a value has its own ones. */
+type Input = 'checked' | 'defaultChecked' | 'defaultValue';
+
 /** Attributes for data in a page (RDFa and others). React gives some of them no type. `align` is old too, but some components have an own one. */
 type Old =
   | 'align'
@@ -43,6 +46,6 @@ type Old =
  */
 export type NativeProps<Tag extends keyof React.JSX.IntrinsicElements> = Omit<
   ComponentProps<Tag>,
-  (typeof closed)[number] | Old | 'download'
+  (typeof closed)[number] | Old | Input | 'download'
 > &
   (Tag extends 'a' ? { download?: string | boolean | undefined } : unknown);

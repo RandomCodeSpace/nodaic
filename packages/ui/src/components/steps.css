@@ -50,7 +50,7 @@
     }
   }
   @container (inline-size >= 22rem) {
-    .nd-steps[data-direction='row'] {
+    .nd-steps:not([data-direction='column']) {
       flex-direction: row;
       & .nd-step {
         flex: 1;

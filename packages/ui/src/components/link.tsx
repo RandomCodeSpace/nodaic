@@ -4,13 +4,20 @@ import { ExternalIcon } from './icons.tsx';
 import { withRef } from './with-ref.ts';
 import type { NativeProps } from './native-props.ts';
 
-export interface LinkProps extends NativeProps<'a'> {
+interface LinkBase extends NativeProps<'a'> {
   href: string;
-  /** The page is on another site. The link gets a mark. */
-  external?: boolean;
-  /** What a screen reader says for the mark. */
-  externalLabel?: string;
 }
+
+type External =
+  | { external?: false; externalLabel?: never }
+  | {
+      /** The page is on another site. The link gets a mark. */
+      external: boolean;
+      /** What a screen reader says for the mark. */
+      externalLabel?: string;
+    };
+
+export type LinkProps = LinkBase & External;
 
 export const Link = withRef(function Link(
   { external = false, externalLabel, className, children, ...rest }: LinkProps,

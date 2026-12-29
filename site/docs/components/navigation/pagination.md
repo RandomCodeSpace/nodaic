@@ -11,6 +11,7 @@ Use it when a list is too long for one page. If each page has an address, give i
 ## Use real links
 
 Set `href` to a function that gives the address of a page. Then the user can open a page in a new tab.
+Give the number of this page as `value`.
 
 [Links to pages](../../../examples/pagination/links.tsx)
 

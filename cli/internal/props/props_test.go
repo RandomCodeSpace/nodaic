@@ -117,6 +117,36 @@ func TestTidy(t *testing.T) {
 	}
 }
 
+// The shared types close combinations of properties. A table shows only what a user can write.
+func TestClosed(t *testing.T) {
+	dir := t.TempDir()
+	write(t, dir, "closed.ts", `export type Valued<Value, Change = Value> =
+  | { value?: never; defaultValue?: Value | undefined; onChange?: (value: Change) => void }
+  | { value: Value | undefined; defaultValue?: never; onChange: (value: Change) => void };`)
+	write(t, dir, "demo.tsx", `
+ import type { Valued } from './closed.ts';
+ interface Base<Choice extends string, Label extends string = string> {
+  label: Name<Label>;
+  /** The choice. */
+  value?: NoInfer<Choice>;
+ }
+ type Mark = { dot?: false; count: number } | { dot: true; count?: never };
+ export type DemoProps<Choice extends string, Label extends string = string> =
+  Base<Choice, Label> & Valued<NoInfer<Choice>> & Mark;`)
+	got, err := Read(dir, "demo.tsx", "DemoProps")
+	want := []Property{
+		{Name: "label", Type: "string", Required: true},
+		{Name: "value", Type: "Choice", Comment: "The choice."},
+		{Name: "defaultValue", Type: "Choice"},
+		{Name: "onChange", Type: "(value: Choice) => void"},
+		{Name: "dot", Type: "boolean"},
+		{Name: "count", Type: "number"},
+	}
+	if err != nil || !slices.Equal(got, want) {
+		t.Fatalf("%+v: %v", got, err)
+	}
+}
+
 func TestUnclear(t *testing.T) {
 	dir := t.TempDir()
 	for _, text := range []string{

@@ -33,21 +33,24 @@ export const Steps = withRef(function Steps(
     <div className="nd-step-space">
       {/* oxlint-disable-next-line jsx-a11y/no-redundant-roles -- Safari drops lists without markers */}
       <ol {...rest} ref={ref} role="list" className={cx('nd-steps', className)} data-direction={direction}>
-        {options.map(({ label, state }) => (
-          <li
-            key={label}
-            className="nd-step"
-            data-state={state}
-            aria-current={state === 'current' ? 'step' : undefined}
-          >
-            <span className="nd-station" />
-            <span>
-              {state === 'done' ? <CheckIcon /> : state === 'failed' ? <CloseIcon /> : null}
-              {label}
-              <span className="nd-hidden">, {words[stateWord[state]]}</span>
-            </span>
-          </li>
-        ))}
+        {options.map(({ label, state: given }) => {
+          const state = given in stateWord ? given : 'open';
+          return (
+            <li
+              key={label}
+              className="nd-step"
+              data-state={state}
+              aria-current={state === 'current' ? 'step' : undefined}
+            >
+              <span className="nd-station" />
+              <span className="nd-part">
+                {state === 'done' ? <CheckIcon /> : state === 'failed' ? <CloseIcon /> : null}
+                {label}
+                <span className="nd-hidden">, {words[stateWord[state]]}</span>
+              </span>
+            </li>
+          );
+        })}
       </ol>
     </div>
   );
