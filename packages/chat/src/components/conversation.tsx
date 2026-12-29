@@ -40,6 +40,8 @@ export interface ConversationControl {
 export interface ConversationProps extends NativeProps<'div'> {
   /** The name of the list of messages. */
   label?: string;
+  /** `large` is for texts that people read for a long time. A `Message` can have its own size. */
+  size?: 'medium' | 'large';
   /** The box that scrolls. */
   scrollRef?: Ref<HTMLElement> | undefined;
   /** Gets `toEnd` and `goTo`. */
@@ -74,6 +76,7 @@ const above = 12;
 export const Conversation = withRef(function Conversation(
   {
     label,
+    size,
     scrollRef = null,
     control,
     onAtEndChange,
@@ -268,7 +271,12 @@ export const Conversation = withRef(function Conversation(
     ) : null;
 
   return (
-    <div {...rest} ref={ref} className={cx('nd-conversation nd-chat', className)}>
+    <div
+      {...rest}
+      ref={ref}
+      className={cx('nd-conversation nd-chat', className)}
+      data-size={size === 'large' ? 'large' : undefined}
+    >
       {/* oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- it only shows what gets the focus */}
       <section
         ref={joinedView}

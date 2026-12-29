@@ -36,6 +36,11 @@ interface MessageBase extends NativeProps<'article'> {
   onRetry?: () => void;
   /** Files of the message, for example `FileCard`. */
   attachments?: ReactNode;
+  /**
+   * `large` is for texts that people read for a long time. Without it, the message has the size of its `Conversation`. For
+   * a `Prose` in the message, set the same `size` there.
+   */
+  size?: 'medium' | 'large';
   /** Cuts a high message, and a button shows the rest. */
   cut?: boolean;
 }
@@ -94,6 +99,7 @@ export const Message = withRef(function Message(
     attachments,
     actions,
     actionsPlace,
+    size,
     cut = false,
     className,
     children,
@@ -153,6 +159,7 @@ export const Message = withRef(function Message(
       className={cx('nd-message nd-chat', className)}
       data-from={from}
       data-state={state}
+      data-size={size === 'large' || size === 'medium' ? size : undefined}
       data-avatar={avatar ? true : undefined}
       data-actions={over ? 'over' : undefined}
     >

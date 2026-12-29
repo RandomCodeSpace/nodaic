@@ -99,6 +99,17 @@
     }
   }
 
+  /* The same letters and lines as in a large `Prose`. */
+  .nd-message[data-size='large'] > .nd-message-body,
+  .nd-conversation[data-size='large'] .nd-message:not([data-size='medium']) > .nd-message-body {
+    font-size: 0.9375rem;
+    line-height: 1.65;
+
+    @media (pointer: coarse) {
+      font-size: 1rem;
+    }
+  }
+
   /* The words of the user are on a card. The answer is text on the page. */
   .nd-message[data-from='user'] > .nd-message-body {
     max-inline-size: min(100%, 34rem);

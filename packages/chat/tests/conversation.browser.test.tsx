@@ -2,7 +2,7 @@ import { createRef, type ReactElement } from 'react';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
-import { Button } from '@nodaic/ui';
+import { Button, Prose } from '@nodaic/ui';
 import {
   Composer,
   Conversation,
@@ -270,6 +270,46 @@ const message = (state?: 'sending'): ReactElement => (
 
 const opacity = (from: string): string =>
   getComputedStyle(find(`[data-from="${from}"] .nd-message-actions`)).opacity;
+
+test('a large message has the letters and the lines of a large Prose', async () => {
+  await page.viewport(700, 700);
+  const text = 'An answer with some words, which needs more than one line in this box. '.repeat(6);
+  const [prose, own, all, medium] = ['prose', 'own', 'all', 'medium'];
+  for (const look of ['paper', 'transit']) {
+    setLook(look, 'light');
+    const screen = await render(
+      <>
+        <Message id={prose} from="assistant">
+          <Prose size="large">
+            <p>{text}</p>
+          </Prose>
+        </Message>
+        <Message id={own} from="assistant" size="large">
+          <p>{text}</p>
+        </Message>
+        <Conversation size="large">
+          <Message id={all} from="assistant">
+            <p>{text}</p>
+          </Message>
+          <Message id={medium} from="assistant" size="medium">
+            <p>{text}</p>
+          </Message>
+        </Conversation>
+      </>,
+    );
+    await frames();
+    const letters = (id: string): unknown[] => {
+      const part = find(`#${id} p`);
+      const { fontSize, lineHeight, fontFamily, fontWeight, letterSpacing } = getComputedStyle(part);
+      return [fontSize, lineHeight, fontFamily, fontWeight, letterSpacing, part.offsetHeight];
+    };
+    expect(letters(own)).toEqual(letters(prose));
+    expect(letters(all)).toEqual(letters(prose));
+    expect(letters(prose).slice(0, 2)).toEqual(['15px', '24.75px']);
+    expect(letters(medium)[0]).toBe(look === 'paper' ? '14px' : '14.5px');
+    await screen.unmount();
+  }
+});
 
 describe('Message', () => {
   test('a message that is not confirmed looks different, and keeps its height', async () => {

@@ -28,6 +28,7 @@ test.each([
     <Composer onSend={nothing} defaultValue="a" marks={() => [{ from: 0, to: 1, tone: wrong }]} />,
     <Composer onSend={nothing} defaultValue="a" marks={() => [{ from: 0, to: 1 }]} />,
   ],
+  ['the size of a message', <Message from="user" size={wrong} />, <Message from="user" />],
   ['an opinion', <MessageActions value={wrong} />, <MessageActions value={null} />],
   [
     'the state of a step',

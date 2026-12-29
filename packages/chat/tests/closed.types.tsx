@@ -146,6 +146,8 @@ export const wrong: ReactElement[] = [
   <Message from="robot" />,
   // @ts-expect-error -- this state does not exist
   <Message from="user" state="sent" />,
+  // @ts-expect-error -- this size does not exist
+  <Message from="user" size="small" />,
   // @ts-expect-error -- there are no actions to place
   <Message from="user" actionsPlace="over" />,
   // @ts-expect-error -- this place does not exist

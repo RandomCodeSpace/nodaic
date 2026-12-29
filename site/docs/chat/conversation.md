@@ -50,6 +50,14 @@ long press on the message opens them as a menu. `cut` cuts a high message, and "
 
 [A long message, quiet buttons and a message on its way](../../examples/conversation/quiet.tsx)
 
+## Make the text easy to read
+
+`size="large"` gives larger letters and more space between the lines, for answers that people read for a long time. Set it
+on the `Conversation` for all messages, or on one `Message`. For a [Prose](../components/text/prose.md) in a message, set
+`size="large"` there too: the two look the same.
+
+[Long answers](../../examples/conversation/large.tsx)
+
 ## Quote a part of an answer
 
 `SelectionBar` shows buttons at a selected text. `within` is the box with the text. Each action gets the text, its place
