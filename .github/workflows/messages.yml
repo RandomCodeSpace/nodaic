@@ -1,0 +1,30 @@
+name: Messages
+
+on:
+  pull_request:
+    # A new title needs a new check, but not a new run of all tests.
+    types: [opened, synchronize, reopened, edited]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: messages-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  # A pull request becomes one commit with its title and no body.
+  messages:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - run: scripts/check-messages
+        env:
+          AUTHOR: ${{ github.event.pull_request.user.login }}
+          TITLE: ${{ github.event.pull_request.title }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}

@@ -4,8 +4,6 @@ on:
   push:
     branches: [main]
   pull_request:
-    # `edited` runs the checks of the title again.
-    types: [opened, synchronize, reopened, edited]
   workflow_dispatch:
 
 permissions:
@@ -54,23 +52,6 @@ jobs:
           path: test-results
           retention-days: 7
 
-  # A pull request becomes one commit with its title and no body.
-  messages:
-    if: github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-      - run: scripts/check-messages
-        env:
-          AUTHOR: ${{ github.event.pull_request.user.login }}
-          TITLE: ${{ github.event.pull_request.title }}
-          BASE: ${{ github.event.pull_request.base.sha }}
-          HEAD: ${{ github.event.pull_request.head.sha }}
-
   dependencies:
     if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
@@ -86,7 +67,7 @@ jobs:
   # The one check that the rules of `main` require.
   ci:
     if: always()
-    needs: [check, browsers, messages, dependencies]
+    needs: [check, browsers, dependencies]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
