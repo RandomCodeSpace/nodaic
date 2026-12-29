@@ -107,6 +107,10 @@
       color: var(--nd-faint);
     }
 
+    &[data-variant='quiet'][data-disabled] {
+      background: transparent;
+    }
+
     &[aria-busy] {
       cursor: progress;
     }
