@@ -120,7 +120,8 @@ func (s *server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	name = path.Clean("/" + name)[1:]
-	if name == site.List || strings.HasPrefix(path.Base(name), ".") && name != "" {
+	// Windows takes `\` for a new folder. No file of a site has it in its name, or starts with a dot.
+	if name == site.List || strings.Contains("/"+name, "/.") || strings.Contains(name, `\`) {
 		s.missing(w)
 		return
 	}

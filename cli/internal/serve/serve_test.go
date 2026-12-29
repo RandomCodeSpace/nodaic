@@ -14,7 +14,7 @@ func TestServer(t *testing.T) {
 	root := filepath.Join(base, "site")
 	for name, text := range map[string]string{
 		"private.txt": "secret", "site/index.html": "<html lang>home", "site/404.html": "own page", "site/a b/index.html": "<html lang>space",
-		"site/guide/index.html": "<html lang>guide", "site/.hidden": "secret", "site/style.css": "a{}", "site/empty/x.txt": "x",
+		"site/guide/index.html": "<html lang>guide", "site/.hidden": "secret", "site/.git/config": "secret", "site/style.css": "a{}", "site/empty/x.txt": "x",
 	} {
 		file := filepath.Join(base, filepath.FromSlash(name))
 		if err := os.MkdirAll(filepath.Dir(file), 0o755); err != nil {
@@ -52,6 +52,10 @@ func TestServer(t *testing.T) {
 		{"GET", "localhost:1", "/docs/..%5cprivate.txt", false, 404, "own page"},
 		{"GET", "localhost:1", "/docs/guide/..%5c..%5cprivate.txt", false, 404, "own page"},
 		{"GET", "localhost:1", "/docs/C:%5cprivate.txt", false, 404, "own page"},
+		{"GET", "localhost:1", "/docs/guide%5c..%5c..%5cprivate.txt", false, 404, "own page"},
+		{"GET", "localhost:1", "/docs/guide%5c..%5c.hidden", false, 404, "own page"},
+		{"GET", "localhost:1", "/docs/guide%5cindex.html", false, 404, "own page"},
+		{"GET", "localhost:1", "/docs/.git/config", false, 404, "own page"},
 		{"POST", "localhost:1", "/docs/", false, 405, "Only GET."},
 		{"GET", "example.org:1", "/docs/", false, 403, "Use localhost."},
 		{"GET", "localhost", "/docs/", false, 403, "Use localhost."},
