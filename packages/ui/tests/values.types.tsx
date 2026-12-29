@@ -497,3 +497,140 @@ export const accessible = [
   // @ts-expect-error -- an empty text is no name
   <ui.Tree key="" label="" options={files} />,
 ];
+
+const open = [
+  { value: 'a', label: 'Overview', fixed: true },
+  { value: 'b', label: 'App.tsx', tooltip: 'src/App.tsx', detail: '3/7', shrinks: true },
+] as const;
+const see = (value: 'a' | 'b'): string => value;
+declare const dynamic: ui.DocumentTab[];
+
+/** The tabs that the user can close. The application keeps the list and the chosen one. */
+export const documents = [
+  <ui.DocumentTabs key="" id="f" label="Open" options={open} value="b" onValueChange={see} onClose={see} />,
+  <ui.DocumentTabs
+    key=""
+    id="f"
+    label="Open"
+    options={dynamic}
+    value={text}
+    onValueChange={run}
+    onClose={run}
+  />,
+  <ui.DocumentTabs
+    key=""
+    id="f"
+    label="Open"
+    options={[]}
+    value={undefined}
+    onValueChange={run}
+    onClose={run}
+  />,
+  // @ts-expect-error -- no tab has this value
+  <ui.DocumentTabs key="" id="f" label="Open" options={open} value="c" onValueChange={see} onClose={see} />,
+  // @ts-expect-error -- it needs the answer to a closed tab
+  <ui.DocumentTabs key="" id="f" label="Open" options={open} value="a" onValueChange={see} />,
+  // @ts-expect-error -- it needs the answer to a choice
+  <ui.DocumentTabs key="" id="f" label="Open" options={open} value="a" onClose={see} />,
+  // @ts-expect-error -- it needs an id for its panel
+  <ui.DocumentTabs key="" label="Open" options={open} value="a" onValueChange={see} onClose={see} />,
+  <ui.DocumentTabs
+    key=""
+    id="f"
+    label="Open"
+    options={open}
+    value="a"
+    // @ts-expect-error -- the application keeps the chosen tab
+    defaultValue="a"
+    onValueChange={run}
+    onClose={run}
+  />,
+  // @ts-expect-error -- an empty text is no name
+  <ui.DocumentTabs key="" id="f" label="" options={open} value="a" onValueChange={see} onClose={see} />,
+  <ui.DocumentTabs
+    key=""
+    id="f"
+    label="Open"
+    // @ts-expect-error -- an empty text is no name
+    options={[{ value: 'a', label: '' }]}
+    value="a"
+    onValueChange={run}
+    onClose={run}
+  />,
+  <ui.DocumentTabPanel key="" tabs="f" value="a" />,
+  // @ts-expect-error -- it needs the id of the tabs
+  <ui.DocumentTabPanel key="" value="a" />,
+  // @ts-expect-error -- it needs the chosen tab
+  <ui.DocumentTabPanel key="" tabs="f" />,
+  // @ts-expect-error -- it has its own id
+  <ui.DocumentTabPanel key="" id="p" tabs="f" value="a" />,
+];
+
+const states = [
+  { value: 'passed', label: 'passed', tone: 'success' },
+  { value: 'open', label: 'open' },
+] as const;
+const two = [
+  { label: 'a', value: 1 },
+  { label: 'b', value: 2 },
+] as const;
+declare const some: ui.SharePart[];
+
+/** Meters with more than one part need a name, or are only decoration. */
+export const meters = [
+  <ui.SegmentMeter key="" label="Steps" states={states} items={['passed', 'open']} />,
+  <ui.SegmentMeter key="" decorative states={states} items={[]} />,
+  // @ts-expect-error -- it needs a name
+  <ui.SegmentMeter key="" states={states} items={[]} />,
+  // @ts-expect-error -- an empty text is no name
+  <ui.SegmentMeter key="" label="" states={states} items={[]} />,
+  // @ts-expect-error -- a decoration has no name
+  <ui.SegmentMeter key="" decorative label="Steps" states={states} items={[]} />,
+  // @ts-expect-error -- no state has this value
+  <ui.SegmentMeter key="" label="Steps" states={states} items={['failed']} />,
+  <ui.GroupMeter key="" label="Checks" states={states} items={['open']} />,
+  // @ts-expect-error -- no state has this value
+  <ui.GroupMeter key="" label="Checks" states={states} items={['failed']} />,
+  // @ts-expect-error -- it needs a name
+  <ui.GroupMeter key="" states={states} items={[]} />,
+  // @ts-expect-error -- a color is a tone, or the place in the list
+  <ui.GroupMeter key="" label="Checks" states={[{ value: 'a', label: 'a', color: 'red' }]} items={[]} />,
+  <ui.ShareMeter key="" label="Storage" parts={two} />,
+  <ui.ShareMeter
+    key=""
+    label="Storage"
+    parts={[
+      { label: 'a', value: 1 },
+      { label: 'b', value: 2 },
+      { label: 'c', value: 3 },
+    ]}
+    tone="info"
+  />,
+  <ui.ShareMeter key="" decorative parts={some} />,
+  // @ts-expect-error -- one part is no share
+  <ui.ShareMeter key="" label="Storage" parts={[{ label: 'a', value: 1 }]} />,
+  // @ts-expect-error -- six parts are too many
+  <ui.ShareMeter key="" label="Storage" parts={[...two, ...two, ...two]} />,
+  // @ts-expect-error -- it needs a name
+  <ui.ShareMeter key="" parts={two} />,
+  <ui.ForecastMeter key="" label="Budget" used={1} forecast={2} expected={1} max={4} tone="warning" />,
+  <ui.ForecastMeter key="" decorative used={1} forecast={2} />,
+  // @ts-expect-error -- it needs a forecast
+  <ui.ForecastMeter key="" label="Budget" used={1} />,
+  // @ts-expect-error -- it needs a name
+  <ui.ForecastMeter key="" used={1} forecast={2} />,
+  // @ts-expect-error -- a decoration has no words
+  <ui.ForecastMeter key="" decorative valueText="1 of 4" used={1} forecast={2} />,
+  <ui.DiffMeter key="" label="report.ts" added={1} removed={2} />,
+  // @ts-expect-error -- it needs both numbers
+  <ui.DiffMeter key="" label="report.ts" added={1} />,
+  // @ts-expect-error -- its tones are fixed
+  <ui.DiffMeter key="" label="report.ts" added={1} removed={2} tone="info" />,
+  // @ts-expect-error -- it needs a name
+  <ui.DiffMeter key="" added={1} removed={2} />,
+  <ui.Meter key="" label="Budget" value={1} size="small" />,
+  // @ts-expect-error -- there is no such height
+  <ui.Meter key="" label="Budget" value={1} size="tiny" />,
+  // @ts-expect-error -- a task has no size
+  <ui.Progress key="" label="Upload" value={1} size="small" />,
+];
