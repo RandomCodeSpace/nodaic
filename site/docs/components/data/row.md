@@ -53,6 +53,12 @@ For a very large tree with its data in one object, use a [Tree](tree.md).
 Without `onClick` and `href`, a press on the row opens and closes what is below it. If the press opens a page, the arrow is a
 button of its own. Give it a name with `foldLabel`, and put it at the start or at the end with `foldPlace`.
 
+## Open a window from a row
+
+Set `opens` to `dialog`, `menu` or `panel`, and `expanded` while it is open. The row then has no arrow and no fold keys.
+
+To say "here it is" after a jump to a row, call `flash(element)`.
+
 ## Group the rows
 
 A `RowGroup` has a title that folds its rows. With `card`, it has its own surface.
