@@ -1,0 +1,115 @@
+@layer nodaic.parts {
+  .nd-tag {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 0.3125rem;
+    min-block-size: 1.375rem;
+    padding: calc(var(--nd-nudge) * 0.75) 0.5rem 0;
+    border: 1px solid transparent;
+    border-radius: var(--nd-radius-tag);
+    background: var(--nd-tone-tag);
+    color: var(--nd-on-tone-tag);
+    font-size: var(--nd-text-xs);
+    font-weight: var(--nd-weight-tag);
+    line-height: 1.2;
+    white-space: nowrap;
+  }
+
+  .nd-dot {
+    display: inline-block;
+    flex: none;
+    inline-size: var(--nd-dot);
+    block-size: var(--nd-dot);
+    border: var(--nd-dot-ring) solid var(--nd-tone);
+    border-radius: 50%;
+    background: var(--nd-dot-fill, var(--nd-tone));
+
+    /* A fault is a full mark in each look, so it does not need the color. */
+    &[data-tone='danger'] {
+      background: var(--nd-tone);
+    }
+
+    @media (forced-colors: active) {
+      forced-color-adjust: none;
+    }
+  }
+
+  .nd-progress {
+    block-size: var(--nd-bar-size);
+    border-radius: 99rem;
+    background: var(--nd-track);
+    overflow: hidden;
+
+    & > svg {
+      display: block;
+    }
+
+    & rect {
+      fill: var(--nd-tone);
+      transition: width 240ms var(--nd-ease);
+    }
+
+    &[data-endless] rect {
+      animation: nd-pass 1.4s ease-in-out infinite;
+    }
+
+    @media (forced-colors: active) {
+      border: 1px solid CanvasText;
+
+      & rect {
+        fill: Highlight;
+      }
+    }
+  }
+
+  @keyframes nd-pass {
+    from {
+      transform: translateX(-35%);
+    }
+
+    to {
+      transform: translateX(105%);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .nd-progress rect {
+      transition: none;
+    }
+
+    .nd-progress[data-endless] rect {
+      width: 100%;
+      animation: none;
+      opacity: 0.5;
+    }
+  }
+
+  .nd-note {
+    padding: 0.6875rem 0.75rem;
+    border: 1px solid transparent;
+    border-radius: var(--nd-radius-l);
+    background: var(--nd-tone-wash);
+    box-shadow: inset 0 0 0 var(--nd-note-line) var(--nd-tone);
+    color: var(--nd-ink);
+    font-size: var(--nd-text-s);
+
+    & > :first-child {
+      margin-block-start: 0;
+    }
+
+    & > :last-child {
+      margin-block-end: 0;
+    }
+
+    & > p {
+      margin-block: 0.125rem;
+    }
+  }
+
+  .nd-note-title {
+    display: block;
+    color: var(--nd-tone-text);
+    font-weight: var(--nd-weight-strong);
+  }
+}

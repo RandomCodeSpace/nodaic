@@ -1,0 +1,34 @@
+import type { ComponentProps, ReactElement } from 'react';
+
+export type IconProps = Omit<ComponentProps<'svg'>, 'children'>;
+
+/** An icon is decoration. The control that holds it must have a text or an `aria-label`. */
+function icon(name: string, d: string): (props: IconProps) => ReactElement {
+  function Icon({ className, ...rest }: IconProps): ReactElement {
+    return (
+      <svg
+        viewBox="0 0 16 16"
+        width="16"
+        height="16"
+        aria-hidden="true"
+        focusable="false"
+        {...rest}
+        className={className ? `nd-icon ${className}` : 'nd-icon'}
+      >
+        <path d={d} />
+      </svg>
+    );
+  }
+  Icon.displayName = name;
+  return Icon;
+}
+
+export const CheckIcon = icon('CheckIcon', 'M3.2 8.4l3.2 3.2 6.4-7.2');
+export const ChevronDownIcon = icon('ChevronDownIcon', 'M4 6l4 4 4-4');
+export const ChevronRightIcon = icon('ChevronRightIcon', 'M6 4l4 4-4 4');
+export const CloseIcon = icon('CloseIcon', 'M4 4l8 8M12 4l-8 8');
+export const CopyIcon = icon('CopyIcon', 'M6 6h7v7H6zM10 3.5V3H3v7h.5');
+export const MenuIcon = icon('MenuIcon', 'M2.5 4.5h11M2.5 8h11M2.5 11.5h11');
+export const MinusIcon = icon('MinusIcon', 'M3.5 8h9');
+export const PlusIcon = icon('PlusIcon', 'M3.5 8h9M8 3.5v9');
+export const SearchIcon = icon('SearchIcon', 'M11.5 7a4.5 4.5 0 1 1-9 0 4.5 4.5 0 0 1 9 0zM10.5 10.5L14 14');

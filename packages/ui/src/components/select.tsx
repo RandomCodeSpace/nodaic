@@ -1,0 +1,61 @@
+'use client';
+
+import type { ChangeEvent, ComponentProps, ReactElement, ReactNode } from 'react';
+import { cx } from './cx.ts';
+import { useFieldControl } from './field.tsx';
+
+export interface SelectOption<Value extends string = string> {
+  value: Value;
+  label: string;
+  disabled?: boolean;
+}
+
+export interface SelectProps<Value extends string = string> extends Omit<
+  ComponentProps<'select'>,
+  'value' | 'defaultValue' | 'multiple' | 'size'
+> {
+  /** The choices. `'line'` draws a line between two groups. */
+  options: readonly (SelectOption<Value> | 'line')[];
+  value?: Value;
+  defaultValue?: Value;
+  onValueChange?: (value: Value) => void;
+}
+
+/**
+ * One choice from a short list. It is the `select` element of the browser, so it is fast, a form
+ * reads it, and a phone shows its own picker. Chromium and Safari draw the list in the look. Other
+ * browsers draw the list of the system.
+ */
+export function Select<Value extends string = string>({
+  options,
+  onChange,
+  onValueChange,
+  className,
+  ...rest
+}: SelectProps<Value>): ReactElement {
+  const change = (event: ChangeEvent<HTMLSelectElement>): void => {
+    onChange?.(event);
+    const next = options.find((option) => option !== 'line' && option.value === event.currentTarget.value);
+    if (next && next !== 'line') onValueChange?.(next.value);
+  };
+  return (
+    <select
+      {...rest}
+      {...useFieldControl(rest)}
+      onChange={change}
+      className={cx('nd-input nd-select', className)}
+    >
+      {options.map(renderOption)}
+    </select>
+  );
+}
+
+function renderOption(option: SelectOption | 'line', index: number): ReactNode {
+  // A line has no identity of its own. Its place in the list is the key.
+  if (option === 'line') return <hr key={`line-${String(index)}`} />;
+  return (
+    <option key={option.value} value={option.value} disabled={option.disabled}>
+      {option.label}
+    </option>
+  );
+}

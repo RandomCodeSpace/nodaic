@@ -1,0 +1,26 @@
+{
+  "name": "nodaic",
+  "private": true,
+  "type": "module",
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@playwright/test": "1.66.1",
+    "@types/node": "catalog:",
+    "@vitest/browser-playwright": "5.1.2",
+    "axe-core": "4.14.1",
+    "oxfmt": "0.84.0",
+    "oxlint": "1.99.0",
+    "oxlint-tsgolint": "7.1.2000",
+    "playwright": "1.66.1",
+    "typescript": "7.1.2",
+    "vitest": "5.1.2"
+  },
+  "devEngines": {
+    "runtime": {
+      "name": "node",
+      "version": "26.15.1",
+      "onFail": "download"
+    }
+  },
+  "packageManager": "pnpm@12.30.1"
+}

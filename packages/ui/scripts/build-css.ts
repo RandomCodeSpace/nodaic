@@ -1,0 +1,40 @@
+// Writes the CSS files and the fonts of the package to `dist`.
+import { cp, mkdir, readFile, writeFile } from 'node:fs/promises';
+import { createRequire } from 'node:module';
+import { dirname, join } from 'node:path';
+import { bundle, transform } from 'lightningcss';
+
+const root = join(import.meta.dirname, '..');
+const dist = join(root, 'dist');
+const require = createRequire(import.meta.url);
+
+await mkdir(join(dist, 'fonts'), { recursive: true });
+
+for (const [from, to] of [
+  ['src/styles/index.css', 'styles.css'],
+  ['src/looks/paper.css', 'paper.css'],
+  ['src/looks/transit.css', 'transit.css'],
+] as const) {
+  const { code } = bundle({ filename: join(root, from), minify: true });
+  await writeFile(join(dist, to), code);
+}
+
+for (const [look, font] of [
+  ['paper', '@fontsource-variable/figtree'],
+  ['transit', '@fontsource-variable/overpass'],
+] as const) {
+  const folder = dirname(require.resolve(`${font}/index.css`));
+  const css = await Promise.all(
+    ['index.css', 'wght-italic.css'].map((name) => readFile(join(folder, name), 'utf8')),
+  );
+  const files = new Set<string>();
+  const own = css.join('\n').replaceAll(/url\(\.\/files\/([\w-]+\.woff2)\)/g, (_, file: string) => {
+    files.add(file);
+    return `url(./fonts/${file})`;
+  });
+  if (files.size === 0) throw new Error(`No font files in ${font}.`);
+  await Promise.all([...files].map((file) => cp(join(folder, 'files', file), join(dist, 'fonts', file))));
+  await cp(join(folder, 'LICENSE'), join(dist, 'fonts', `${look}-LICENSE`));
+  const { code } = transform({ filename: `${look}-fonts.css`, code: Buffer.from(own), minify: true });
+  await writeFile(join(dist, `${look}-fonts.css`), code);
+}

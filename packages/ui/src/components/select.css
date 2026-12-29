@@ -1,0 +1,106 @@
+@layer nodaic.parts {
+  .nd-select {
+    padding-inline-end: 2rem;
+    appearance: none;
+    cursor: pointer;
+    /* The arrow: two lines, so that no image is necessary. */
+    background-image:
+      linear-gradient(45deg, transparent 44%, currentColor 44% 56%, transparent 56%),
+      linear-gradient(-45deg, transparent 44%, currentColor 44% 56%, transparent 56%);
+    background-position:
+      right calc(0.75rem + 4px) center,
+      right 0.75rem center;
+    background-repeat: no-repeat;
+    background-size: 5px 5px;
+
+    &:disabled {
+      cursor: default;
+    }
+  }
+
+  @supports (appearance: base-select) {
+    .nd-select,
+    .nd-select::picker(select) {
+      appearance: base-select;
+    }
+
+    .nd-select {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-inline-end: 0.75rem;
+      background-image: none;
+
+      &::picker-icon {
+        content: '';
+        flex: none;
+        inline-size: 0.4375rem;
+        block-size: 0.4375rem;
+        margin-block-start: calc(-0.25rem - var(--nd-nudge));
+        border: solid currentColor;
+        border-width: 0 1.5px 1.5px 0;
+        rotate: 45deg;
+      }
+
+      &:open {
+        outline: 2px solid var(--nd-focus);
+        outline-offset: -1px;
+        background: var(--nd-well-focus);
+      }
+
+      &::picker(select) {
+        inline-size: anchor-size(width);
+        min-inline-size: max-content;
+        margin-block: 0.25rem;
+        padding: 0.25rem;
+        border: 1px solid transparent;
+        border-radius: var(--nd-radius-l);
+        background: var(--nd-float);
+        box-shadow: var(--nd-edge-float);
+        color: var(--nd-ink);
+        font: inherit;
+      }
+
+      & option {
+        display: flex;
+        align-items: center;
+        min-block-size: var(--nd-row);
+        padding: var(--nd-nudge) 0.5625rem 0;
+        border-radius: var(--nd-radius-m);
+        background: transparent;
+        color: var(--nd-ink);
+        cursor: pointer;
+
+        &:is(:hover, :focus-visible) {
+          outline: 0;
+          background: var(--nd-highlight);
+        }
+
+        &:disabled {
+          background: transparent;
+          color: var(--nd-faint);
+          cursor: default;
+        }
+
+        &::checkmark {
+          content: '';
+          order: 1;
+          flex: none;
+          inline-size: 0.3125rem;
+          block-size: 0.5625rem;
+          margin-inline: auto 0.1875rem;
+          margin-block-start: calc(-0.1875rem - var(--nd-nudge));
+          border: solid currentColor;
+          border-width: 0 1.75px 1.75px 0;
+          rotate: 45deg;
+        }
+      }
+
+      & hr {
+        margin: 0.25rem 0;
+        border: 0;
+        border-block-start: 1px solid var(--nd-line);
+      }
+    }
+  }
+}

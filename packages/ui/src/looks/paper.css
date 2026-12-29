@@ -1,0 +1,126 @@
+/* Paper: warm paper, soft shadows, one blue. */
+@layer nodaic.look {
+  :where(:root),
+  [data-nd-look='paper'] {
+    /* Surfaces */
+    --nd-canvas: light-dark(#f3f1ec, #1c1a17);
+    --nd-rail: light-dark(#eae7e0, #151411);
+    --nd-bar: light-dark(#eae7e0, #151411);
+    --nd-panel: light-dark(#eeebe5, #191814);
+    --nd-raised: light-dark(#fcfbf8, #282620);
+    --nd-float: light-dark(#fcfbf8, #2e2b25);
+    --nd-well: light-dark(#e7e4dc, #100f0d);
+    --nd-well-focus: light-dark(#fcfbf8, #100f0d);
+
+    /* Text */
+    --nd-ink: light-dark(#17212b, #f2eee5);
+    --nd-dim: light-dark(#585856, #b3ada0);
+    --nd-faint: light-dark(#8c897f, #7d776b);
+    --nd-link: light-dark(#1b51a5, #8fb8f5);
+    --nd-rail-title: var(--nd-dim);
+
+    /* Lines. `line-strong` marks the limit of a control, 3:1 or more. */
+    --nd-line: light-dark(#e2dfd7, #38352e);
+    --nd-line-strong: light-dark(#827f75, #857f72);
+
+    /* Neutral fills. They are translucent, so they work on each surface. */
+    --nd-fill: light-dark(#6e6e6e24, #f2eee51a);
+    --nd-fill-hover: light-dark(#6e6e6e36, #f2eee529);
+    --nd-fill-press: light-dark(#6e6e6e4a, #f2eee538);
+    --nd-track: light-dark(#d9d5cb, #3b3831);
+
+    /* The main action */
+    --nd-accent: light-dark(#1b51a5, #86b1f2);
+    --nd-accent-fill: light-dark(#1b51a5, #3a6fc4);
+    --nd-accent-fill-hover: light-dark(#2560b8, #4479cd);
+    --nd-accent-fill-press: light-dark(#154187, #3164b5);
+    --nd-on-accent: light-dark(#ffffff, #ffffff);
+    --nd-focus: light-dark(#1b51a5, #86b1f2);
+
+    /* What is selected */
+    --nd-selected: light-dark(#d9e1ea, #2a3442);
+    --nd-on-selected: light-dark(#17212b, #f2eee5);
+    --nd-on-selected-dim: light-dark(#4f5257, #b9bfc8);
+    --nd-thumb: light-dark(#fcfbf8, #48443b);
+    --nd-on-thumb: light-dark(#17212b, #f2eee5);
+    --nd-switch-on: light-dark(#1b51a5, #3a6fc4);
+    --nd-switch-off: light-dark(#827f75, #757064);
+    --nd-switch-thumb: #ffffff;
+    --nd-on-check: #ffffff;
+    --nd-segmented: light-dark(#e4e0d7, #11100e);
+    --nd-box-line: 1px;
+    --nd-box: light-dark(#dcd8ce, #3b3831);
+    --nd-highlight: light-dark(#ebe8e1, #3b3830);
+    --nd-row-selected: light-dark(#eef2f7, #2b333d);
+
+    /* Tones: the mark, the text, a quiet wash and the tag */
+    --nd-neutral: light-dark(#85827a, #8f897c);
+    --nd-neutral-text: light-dark(#585856, #b3ada0);
+    --nd-neutral-wash: light-dark(#e7e4dc, #35322b);
+    --nd-neutral-tag: light-dark(#e7e4dc, #3b3830);
+    --nd-on-neutral-tag: light-dark(#585856, #cdc7ba);
+    --nd-info: light-dark(#1b51a5, #6fa3f0);
+    --nd-info-text: light-dark(#1b51a5, #8fb8f5);
+    --nd-info-wash: light-dark(#dfe7f2, #212c3b);
+    --nd-info-tag: light-dark(#d8e2ef, #26374f);
+    --nd-on-info-tag: light-dark(#1b51a5, #b0cdf8);
+    --nd-success: light-dark(#1f6b47, #56b385);
+    --nd-success-text: light-dark(#1f6b47, #74c79a);
+    --nd-success-wash: light-dark(#dcefe4, #1d3026);
+    --nd-success-tag: light-dark(#ceeadb, #213e2e);
+    --nd-on-success-tag: light-dark(#162f21, #a8e0c0);
+    --nd-warning: light-dark(#a35f00, #dc9f3c);
+    --nd-warning-text: light-dark(#7a4500, #eebf6d);
+    --nd-warning-wash: light-dark(#f7e8c4, #372b14);
+    --nd-warning-tag: light-dark(#f5e2ab, #453615);
+    --nd-on-warning-tag: light-dark(#5c3b00, #f2d594);
+    --nd-danger: light-dark(#cb1331, #f0596e);
+    --nd-danger-text: light-dark(#ab0c22, #fa8d9a);
+    --nd-danger-wash: light-dark(#f5d7dc, #40201f);
+    --nd-danger-tag: light-dark(#f5d7dc, #4d2325);
+    --nd-on-danger-tag: light-dark(#ab0c22, #fbb8bf);
+    --nd-danger-fill: light-dark(#cb1331, #c9304a);
+    --nd-danger-fill-hover: light-dark(#b30f2a, #b82740);
+    --nd-on-danger: light-dark(#ffffff, #ffffff);
+
+    /* Form */
+    --nd-radius-xs: 0.3125rem;
+    --nd-radius-s: 0.4375rem;
+    --nd-radius-m: 0.5625rem;
+    --nd-radius-l: 0.75rem;
+    --nd-radius-xl: 0.875rem;
+    --nd-radius-tag: 99rem;
+    --nd-radius-table: 0.875rem;
+
+    /* Edges and depth */
+    --nd-edge-control: inset 0 1px 0 light-dark(#ffffffb3, #ffffff0f);
+    --nd-edge-accent: inset 0 1px 0 #ffffff42, inset 0 -1px 0 #0000001a;
+    --nd-edge-field:
+      inset 0 1px 1px light-dark(#0000000f, #00000080), inset 0 0 0 1px light-dark(#0000000a, #f2eee51f);
+    --nd-edge-raised: 0 0 0 1px light-dark(#3c3c431f, #f2eee51a), 0 2px 5px light-dark(#00000012, #00000059);
+    --nd-edge-float:
+      0 0 0 1px light-dark(#0000000f, #f2eee521), 0 8px 24px -4px light-dark(#00000033, #000000a6);
+    --nd-edge-thumb: 0 0 0 0.5px light-dark(#00000014, #0000004d), 0 1px 2px light-dark(#00000029, #00000066);
+    --nd-note-line: 0px;
+    --nd-edge-tab: 0 0 0 1px light-dark(#3c3c431a, #0000004d), 0 1px 2px light-dark(#0000000f, #0000004d);
+    --nd-edge-table: 0 0 0 1px light-dark(#3c3c431a, #f2eee51a), 0 1px 2px light-dark(#0000000f, #00000059);
+
+    /* Type. `nudge` moves the text of a control to its optical centre. */
+    --nd-font: 'Figtree Variable', 'Figtree', ui-sans-serif, system-ui, sans-serif;
+    --nd-text-m: 0.875rem;
+    --nd-weight: 400;
+    --nd-weight-medium: 550;
+    --nd-weight-strong: 650;
+    --nd-weight-title: 650;
+    --nd-weight-tag: 600;
+    --nd-weight-head: 400;
+    --nd-weight-row: 400;
+    --nd-text-brand: 1.0625rem;
+    --nd-nudge: 0em;
+
+    /* The state dot */
+    --nd-dot: 0.5625rem;
+    --nd-dot-ring: 0px;
+    --nd-bar-size: 0.5rem;
+  }
+}

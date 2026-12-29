@@ -1,0 +1,60 @@
+{
+  "name": "@nodaic/ui",
+  "version": "0.0.0",
+  "private": true,
+  "description": "React components with two looks, Paper and Transit",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/RandomCodeSpace/nodaic.git",
+    "directory": "packages/ui"
+  },
+  "files": [
+    "dist"
+  ],
+  "type": "module",
+  "sideEffects": [
+    "*.css"
+  ],
+  "exports": {
+    ".": "./src/index.ts",
+    "./styles.css": "./src/styles/index.css",
+    "./paper.css": "./src/looks/paper.css",
+    "./paper-fonts.css": "./src/looks/paper-fonts.css",
+    "./transit.css": "./src/looks/transit.css",
+    "./transit-fonts.css": "./src/looks/transit-fonts.css"
+  },
+  "publishConfig": {
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "./styles.css": "./dist/styles.css",
+      "./paper.css": "./dist/paper.css",
+      "./paper-fonts.css": "./dist/paper-fonts.css",
+      "./transit.css": "./dist/transit.css",
+      "./transit-fonts.css": "./dist/transit-fonts.css"
+    }
+  },
+  "scripts": {
+    "build": "rm -rf dist && tsc -p tsconfig.build.json && node scripts/build-css.ts"
+  },
+  "dependencies": {
+    "@base-ui/react": "1.10.0"
+  },
+  "devDependencies": {
+    "@fontsource-variable/figtree": "6.0.0",
+    "@fontsource-variable/overpass": "6.0.1",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "lightningcss": "1.33.0",
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "vitest-browser-react": "2.3.0"
+  },
+  "peerDependencies": {
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  }
+}
