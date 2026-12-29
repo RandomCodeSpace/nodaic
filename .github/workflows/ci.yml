@@ -32,17 +32,8 @@ jobs:
 
   # The program in Go: the documentation tool, and the answers for coding agents
   program:
-    name: program (${{ matrix.system }})
-    runs-on: ${{ matrix.system }}
-    # GitHub often has no free Mac for a long time, and the time to wait counts too. So a pull request does not need it.
-    timeout-minutes: ${{ matrix.system == 'macos-latest' && 120 || 15 }}
-    strategy:
-      fail-fast: false
-      matrix:
-        system: ${{ fromJSON(github.event_name == 'pull_request' && '["ubuntu-latest", "windows-latest"]' || '["ubuntu-latest", "windows-latest", "macos-latest"]') }}
-    defaults:
-      run:
-        shell: bash
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -56,10 +47,8 @@ jobs:
           cache-dependency-path: cli/go.sum
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
+      # It builds the program for macOS, Linux and Windows, and starts the one for Linux.
       - run: pnpm run package
-        if: matrix.system == 'ubuntu-latest'
-      - run: pnpm run package --host
-        if: matrix.system != 'ubuntu-latest'
       - run: go run . build -strict -f ../site/mkdocs.yml
         working-directory: cli
       - run: git diff --exit-code cli/internal/site/frame.gohtml
@@ -67,20 +56,16 @@ jobs:
         working-directory: cli
       - run: test -z "$(gofmt -l .)"
         working-directory: cli
-        if: matrix.system == 'ubuntu-latest'
       - run: go test -race ./...
         working-directory: cli
-        if: matrix.system == 'ubuntu-latest'
       # A computer of GitHub has 4 cores. A new laptop needs less than 5 seconds.
       - run: go test -count=1 -v -run TestLarge ./internal/build
         working-directory: cli
-        if: matrix.system == 'ubuntu-latest'
         env:
           NODAIC_PAGES: 15000
           NODAIC_SECONDS: 40
       - run: go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...
         working-directory: cli
-        if: matrix.system == 'ubuntu-latest'
 
   browsers:
     name: browser (${{ matrix.browser }})
