@@ -1,6 +1,7 @@
 'use client';
 
 import { useRef, useState, type ForwardedRef, type ReactElement } from 'react';
+import type { ValuedInput } from './closed-types.ts';
 import { cx } from './cx.ts';
 import { useFieldControl } from './field.tsx';
 import { Frame } from './input-group.tsx';
@@ -17,17 +18,12 @@ export interface ColorOption {
   label: string;
 }
 
-export interface ColorInputProps extends Omit<
-  NativeProps<'input'>,
-  'type' | 'value' | 'defaultValue' | 'pattern'
-> {
-  /** Six hex digits, for example `#1b51a5`, or an empty text. */
-  value?: string;
-  defaultValue?: string;
-  onValueChange?: (value: string) => void;
+interface ColorInputBase extends Omit<NativeProps<'input'>, 'type' | 'value' | 'defaultValue' | 'pattern'> {
   /** Colors that the user can select with one press. */
   options?: readonly ColorOption[];
 }
+
+export type ColorInputProps = ColorInputBase & ValuedInput<string>;
 
 /** A color as a hex value. The user can type it, select it in the picker or take one of the `options`. */
 export const ColorInput = withRef(function ColorInput(

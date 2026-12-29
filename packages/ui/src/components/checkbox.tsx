@@ -7,10 +7,12 @@ import { useFormReset } from './use-form-reset.ts';
 import { useJoinedRef } from './use-joined-ref.ts';
 import { withRef } from './with-ref.ts';
 
-export interface CheckboxProps extends ToggleProps {
+interface Mixed {
   /** Some of the parts below are on. The next press sets all of them. */
   mixed?: boolean;
 }
+
+export type CheckboxProps = ToggleProps & Mixed;
 
 export const Checkbox = withRef(function Checkbox(
   { children, detail, mixed = false, className, onChange, onCheckedChange, ...rest }: CheckboxProps,

@@ -1,6 +1,7 @@
 'use client';
 
 import type { ForwardedRef, ReactElement } from 'react';
+import type { Valued } from './closed-types.ts';
 import { cx } from './cx.ts';
 import { ChoiceGroup } from './radio-group.tsx';
 import { clamp } from './step.ts';
@@ -9,21 +10,28 @@ import { withRef } from './with-ref.ts';
 import { useWords } from './words.tsx';
 import type { NativeProps } from './native-props.ts';
 
-export interface RatingProps extends Omit<NativeProps<'div'>, 'defaultValue' | 'onChange' | 'children'> {
-  /** 0 is no rating. With `readOnly`, it can be a part of a star, for example an average of 4.3. */
-  value?: number;
-  defaultValue?: number;
-  onValueChange?: (value: number) => void;
+interface RatingBase extends Omit<NativeProps<'div'>, 'defaultValue' | 'onChange' | 'children'> {
   /** How many stars there are. */
   max?: number;
   /** The name of one star for a screen reader. */
   starLabel?: (value: number, max: number) => string;
   name?: string;
   disabled?: boolean;
-  /** Shows a rating that the user cannot change. */
-  readOnly?: boolean;
-  required?: boolean;
 }
+
+type Shown =
+  | (Valued<number> & { readOnly?: false; required?: boolean })
+  | {
+      /** 0 is no rating. With `readOnly`, it can be a part of a star, for example an average of 4.3. */
+      value: number;
+      defaultValue?: never;
+      onValueChange?: never;
+      required?: never;
+      /** Shows a rating that the user cannot change. */
+      readOnly: true;
+    };
+
+export type RatingProps = RatingBase & Shown;
 
 /** An opinion as a number of stars. Each star is a radio button. */
 export const Rating = withRef(function Rating(
@@ -45,7 +53,7 @@ export const Rating = withRef(function Rating(
   const words = useWords();
   const stars = Array.from({ length: max }, (_, index) => index + 1);
   if (readOnly) {
-    const shown = value ?? defaultValue ?? 0;
+    const shown = value ?? 0;
     return (
       <Stars
         {...rest}
@@ -69,9 +77,8 @@ export const Rating = withRef(function Rating(
       name={name}
       disabled={disabled}
       required={required}
-      value={value === undefined ? undefined : String(value)}
-      defaultValue={String(defaultValue)}
-      onValueChange={(star) => onValueChange?.(Number(star))}
+      {...(value === undefined ? { defaultValue: String(defaultValue) } : { value: String(value) })}
+      onValueChange={(star: string) => onValueChange?.(Number(star))}
       className={cx('nd-rating', className)}
       optionClass="nd-star-option"
       options={stars.map((star) => ({

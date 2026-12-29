@@ -509,7 +509,9 @@ describe('ConfirmDialog, a second opening', () => {
 
   test('the buttons work again if the application keeps it open after a success', async () => {
     const confirm = vi.fn<() => Promise<void>>(() => Promise.resolve());
-    await render(<ConfirmDialog open title="Stop?" confirmLabel="Stop" onConfirm={confirm} />);
+    await render(
+      <ConfirmDialog open onOpenChange={() => {}} title="Stop?" confirmLabel="Stop" onConfirm={confirm} />,
+    );
     const action = page.getByRole('button', { name: 'Stop' });
     await action.click();
     await expect.element(action).not.toHaveAttribute('aria-busy');
@@ -654,7 +656,7 @@ describe('Tabs', () => {
   });
 
   test('shows the value of the application', async () => {
-    const screen = await render(<Tabs label="Sections" options={tabs} value="b" />);
+    const screen = await render(<Tabs label="Sections" options={tabs} value="b" onValueChange={() => {}} />);
     await screen.getByRole('tab', { name: 'Overview' }).click();
     await expect.element(screen.getByRole('tabpanel')).toHaveTextContent('Second part');
   });
@@ -710,7 +712,14 @@ describe('Toast', () => {
 
 const branchField = (options: readonly ComboboxOption[], value: string | null): ReactElement => (
   <form aria-label="Form">
-    <Combobox aria-label="Branch" name="branch" options={options} value={value} onSearch={() => undefined} />
+    <Combobox
+      aria-label="Branch"
+      name="branch"
+      options={options}
+      value={value}
+      onValueChange={() => {}}
+      onSearch={() => undefined}
+    />
   </form>
 );
 
@@ -739,11 +748,17 @@ describe('Combobox', () => {
   });
 
   test('shows the value of the application', async () => {
-    const screen = await render(<Combobox aria-label="Branch" options={branches} value="main" />);
+    const screen = await render(
+      <Combobox aria-label="Branch" options={branches} value="main" onValueChange={() => {}} />,
+    );
     await expect.element(screen.getByRole('combobox')).toHaveValue('main');
-    await screen.rerender(<Combobox aria-label="Branch" options={branches} value="next" />);
+    await screen.rerender(
+      <Combobox aria-label="Branch" options={branches} value="next" onValueChange={() => {}} />,
+    );
     await expect.element(screen.getByRole('combobox')).toHaveValue('next');
-    await screen.rerender(<Combobox aria-label="Branch" options={branches} value={null} />);
+    await screen.rerender(
+      <Combobox aria-label="Branch" options={branches} value={null} onValueChange={() => {}} />,
+    );
     await expect.element(screen.getByRole('combobox')).toHaveValue('');
   });
 

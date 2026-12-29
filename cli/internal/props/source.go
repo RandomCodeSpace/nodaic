@@ -1,12 +1,20 @@
 package props
 
-import "strings"
+import (
+	"slices"
+	"strings"
+)
 
 type reference struct {
 	path, name string
 	line       int
 }
+
+// A parameter has the text of its default type, if there is one.
+type parameter struct{ name, initial string }
+
 type declaration struct {
+	params []parameter
 	bases  []tokens
 	fields tokens
 	alias  tokens
@@ -68,8 +76,11 @@ func parse(file, text string) (src *source, err error) {
 				continue
 			}
 			name := ts.head()
-			ts = s.afterGeneric(ts[1:])
 			d := declaration{line: first.line}
+			if ts.at(1) == "<" {
+				d.params = s.parameters(ts[1 : len(ts)-len(s.afterGeneric(ts[1:]))])
+			}
+			ts = s.afterGeneric(ts[1:])
 			if first.text == "interface" {
 				if ts.head() == "extends" {
 					i := 1
@@ -134,6 +145,22 @@ func parse(file, text string) (src *source, err error) {
 		}
 	}
 	return s, nil
+}
+
+// parameters reads `<Value extends string = string>`, with its marks.
+func (s *source) parameters(ts tokens) []parameter {
+	var result []parameter
+	for _, part := range s.split(ts[1:len(ts)-1], ",") {
+		if part.head() == "const" {
+			part = part[1:]
+		}
+		found := parameter{name: part.head()}
+		if i := slices.IndexFunc(part, func(t token) bool { return t.text == "=" }); i > 0 && i+1 < len(part) {
+			found.initial = s.raw(part[i+1:])
+		}
+		result = append(result, found)
+	}
+	return result
 }
 
 func declarationStart(name string) bool {

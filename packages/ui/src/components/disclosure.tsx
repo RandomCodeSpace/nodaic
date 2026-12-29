@@ -9,21 +9,21 @@ import {
   type ReactNode,
   type ForwardedRef,
 } from 'react';
+import type { Openable, Title } from './closed-types.ts';
 import { cx } from './cx.ts';
 import { ChevronRightIcon } from './icons.tsx';
 import { useJoinedRef } from './use-joined-ref.ts';
 import { withRef } from './with-ref.ts';
 import type { NativeProps } from './native-props.ts';
 
-export interface DisclosureProps extends NativeProps<'details'> {
+interface DisclosureBase<Summary extends ReactNode = ReactNode> extends NativeProps<'details'> {
   /** The line that the user presses. */
-  summary: ReactNode;
+  summary: Title<Summary>;
   /** Disclosures with the same name have only one open part. */
   name?: string;
-  open?: boolean;
-  defaultOpen?: boolean;
-  onOpenChange?: (open: boolean) => void;
 }
+
+export type DisclosureProps<Summary extends ReactNode = ReactNode> = DisclosureBase<Summary> & Openable;
 
 /** Chrome 120, Safari 17.2 and Firefox 130 close the others of a name themselves. */
 function closeOthers(element: HTMLDetailsElement, name: string): void {
@@ -35,7 +35,7 @@ function closeOthers(element: HTMLDetailsElement, name: string): void {
 }
 
 /** A part that opens and closes. It is the `details` element, so it works before the script. */
-export const Disclosure = withRef(function Disclosure(
+export const Disclosure = withRef(function Disclosure<Summary extends ReactNode>(
   {
     summary,
     open,
@@ -45,7 +45,7 @@ export const Disclosure = withRef(function Disclosure(
     className,
     children,
     ...rest
-  }: DisclosureProps,
+  }: DisclosureProps<Summary>,
   ref: ForwardedRef<HTMLDetailsElement>,
 ): ReactElement {
   const own = useRef<HTMLDetailsElement>(null);

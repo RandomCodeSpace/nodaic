@@ -8,27 +8,31 @@ import {
   type ReactElement,
   type ReactNode,
 } from 'react';
+import type { Name, Valued } from './closed-types.ts';
 import { cx } from './cx.ts';
 import { withRef } from './with-ref.ts';
 import type { NativeProps } from './native-props.ts';
 
-export interface SplitPane {
+export interface SplitPane<Label extends string = string> {
   /** The name of the pane, and of the line that changes its size. */
-  label: string;
+  label: Name<Label>;
   content: ReactNode;
   /** Minimum share of the space for panes, in percent. */
   min?: number;
   /** Enter or a double click toggles the pane. Use Shift for the second of two collapsible panes. */
   collapsible?: boolean;
 }
-export interface SplitterProps extends Omit<NativeProps<'div'>, 'children' | 'defaultValue'> {
-  panes: readonly SplitPane[];
+interface SplitterBase<Label extends string> extends Omit<NativeProps<'div'>, 'children' | 'defaultValue'> {
+  panes: readonly SplitPane<Label>[];
   direction?: 'row' | 'column';
   /** One percentage per pane. A zero hides a pane that can collapse. */
   value?: readonly number[];
   defaultValue?: readonly number[];
   onValueChange?: (sizes: number[]) => void;
 }
+
+export type SplitterProps<Label extends string = string> = SplitterBase<Label> &
+  Valued<readonly number[], number[]>;
 
 const sum = (values: number[]): number => values.reduce((a, b) => a + b, 0);
 function shares(panes: readonly SplitPane[], input: readonly number[]): number[] {
@@ -48,8 +52,8 @@ function shares(panes: readonly SplitPane[], input: readonly number[]): number[]
   return minimum.map((min, i) => min + ((extra[i] ?? 0) * (100 - floor)) / weight);
 }
 
-export const Splitter = withRef(function Splitter(
-  { panes, direction = 'row', value, defaultValue, onValueChange, className, ...rest }: SplitterProps,
+export const Splitter = withRef(function Splitter<Label extends string>(
+  { panes, direction = 'row', value, defaultValue, onValueChange, className, ...rest }: SplitterProps<Label>,
   ref: ForwardedRef<HTMLDivElement>,
 ): ReactElement {
   const prefix = useId();

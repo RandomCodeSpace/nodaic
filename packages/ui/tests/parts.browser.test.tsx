@@ -166,7 +166,9 @@ describe('Choices', () => {
   });
 
   test('a controlled group shows the value of the application', async () => {
-    const screen = await render(<RadioGroup label="View" options={views} value="graph" />);
+    const screen = await render(
+      <RadioGroup label="View" options={views} value="graph" onValueChange={() => {}} />,
+    );
     await screen.getByText('Table').click();
     await expect.element(screen.getByRole('radio', { name: 'Graph' })).toBeChecked();
   });

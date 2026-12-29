@@ -1,4 +1,5 @@
 import type { ReactElement, ReactNode, ForwardedRef } from 'react';
+import type { Title } from './closed-types.ts';
 import { cx } from './cx.ts';
 import { withRef } from './with-ref.ts';
 import type { NativeProps } from './native-props.ts';
@@ -15,22 +16,26 @@ export interface Column<Row> {
   from?: 's' | 'm' | 'l';
 }
 
-export interface TableProps<Row> extends Omit<NativeProps<'table'>, 'children'> {
+export interface TableProps<
+  Row,
+  Caption extends ReactNode = ReactNode,
+  Key extends string = string,
+> extends Omit<NativeProps<'table'>, 'children'> {
   /** What the table shows. Set `showCaption` to make it visible. */
-  caption: ReactNode;
+  caption: Title<Caption>;
   showCaption?: boolean;
   /** The first column names the row. */
   columns: readonly Column<NoInfer<Row>>[];
   rows: readonly Row[];
   /** A unique key of a row. */
-  rowKey: (row: NoInfer<Row>) => string;
+  rowKey: (row: NoInfer<Row>) => Key;
   /** The key of the row that the page shows in detail. */
-  current?: string;
+  current?: NoInfer<Key> | undefined;
   /** What the table says when it has no rows. */
   empty?: ReactNode;
 }
 
-export const Table = withRef(function Table<Row>(
+export const Table = withRef(function Table<Row, Caption extends ReactNode, Key extends string>(
   {
     caption,
     showCaption = false,
@@ -41,13 +46,13 @@ export const Table = withRef(function Table<Row>(
     empty = 'Nothing to show.',
     className,
     ...rest
-  }: TableProps<Row>,
+  }: TableProps<Row, Caption, Key>,
   ref: ForwardedRef<HTMLTableElement>,
 ): ReactElement {
   return (
     <div className={cx('nd-table', className)}>
       <table {...rest} ref={ref}>
-        <caption className={showCaption ? 'nd-part' : 'nd-hidden'}>{caption}</caption>
+        <caption className={showCaption ? undefined : 'nd-hidden'}>{caption}</caption>
         <thead>
           <tr>
             {columns.map((column) => (

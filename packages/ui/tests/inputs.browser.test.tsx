@@ -231,7 +231,7 @@ describe('NumberInput', () => {
   });
 
   test('a controlled input shows the value of the application', async () => {
-    const screen = await render(<NumberInput aria-label="Size" value={5} />);
+    const screen = await render(<NumberInput aria-label="Size" value={5} onValueChange={() => {}} />);
     await screen.getByRole('button', { name: 'Increase' }).click();
     await screen.getByRole('spinbutton').fill('8');
     await userEvent.tab();
@@ -574,7 +574,7 @@ describe('FileUpload', () => {
   test('a reset keeps the files that the application gives', async () => {
     const files = [file('a.pdf', 'application/pdf')];
     const { screen, sent, reset } = await renderForm(
-      <FileUpload aria-label="Files" name="files" value={files} required />,
+      <FileUpload aria-label="Files" name="files" value={files} onValueChange={() => {}} required />,
     );
     const input = screen.getByLabelText('Files', { exact: true }).element();
     if (!(input instanceof HTMLInputElement)) throw new Error('No input');
@@ -887,14 +887,26 @@ const allControls = (on: boolean): ReactElement => {
       <Switch name="switch" value="on" checked={on} onCheckedChange={() => {}}>
         Switch
       </Switch>
-      <Select aria-label="Select" name="select" options={letters} value={value} />
-      <RadioGroup aria-label="Radio" name="radio" options={letters} value={value} />
-      <Rating aria-label="Rating" name="rating" value={on ? 4 : 2} />
-      <ChoiceCards aria-label="Cards" name="cards" multiple options={letters} value={[value]} />
-      <TagsInput aria-label="Tags" name="tags" value={[value]} />
-      <ColorInput aria-label="Color" name="color" value={on ? '#000000' : '#ffffff'} />
-      <NumberInput aria-label="Number" name="number" value={on ? 2 : 1} />
-      <Slider aria-label="Slider" name="slider" value={on ? 20 : 10} />
+      <Select aria-label="Select" name="select" options={letters} value={value} onValueChange={() => {}} />
+      <RadioGroup aria-label="Radio" name="radio" options={letters} value={value} onValueChange={() => {}} />
+      <Rating aria-label="Rating" name="rating" value={on ? 4 : 2} onValueChange={() => {}} />
+      <ChoiceCards
+        aria-label="Cards"
+        name="cards"
+        multiple
+        options={letters}
+        value={[value]}
+        onValueChange={() => {}}
+      />
+      <TagsInput aria-label="Tags" name="tags" value={[value]} onValueChange={() => {}} />
+      <ColorInput
+        aria-label="Color"
+        name="color"
+        value={on ? '#000000' : '#ffffff'}
+        onValueChange={() => {}}
+      />
+      <NumberInput aria-label="Number" name="number" value={on ? 2 : 1} onValueChange={() => {}} />
+      <Slider aria-label="Slider" name="slider" value={on ? 20 : 10} onValueChange={() => {}} />
     </form>
   );
 };

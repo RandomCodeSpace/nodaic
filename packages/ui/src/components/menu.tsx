@@ -3,6 +3,7 @@
 import { DirectionProvider } from '@base-ui/react/direction-provider';
 import { Menu as BaseMenu } from '@base-ui/react/menu';
 import type { ForwardedRef, ReactElement, ReactNode } from 'react';
+import type { Checked, Openable, Valued } from './closed-types.ts';
 import { cx } from './cx.ts';
 import { useDirectionOf } from './direction.ts';
 import { ChevronRightIcon } from './icons.tsx';
@@ -10,17 +11,16 @@ import { MenuPopup } from './menu-popup.tsx';
 import { withRef } from './with-ref.ts';
 import type { NativeProps } from './native-props.ts';
 
-export interface MenuProps extends Omit<NativeProps<'div'>, 'children'> {
+interface MenuBase extends Omit<NativeProps<'div'>, 'children'> {
   /** The button that opens the menu, for example a `Button`. */
   trigger: ReactElement;
   /** The items. */
   children: ReactNode;
-  open?: boolean;
-  defaultOpen?: boolean;
-  onOpenChange?: (open: boolean) => void;
   /** The edge of the button that the menu starts at. */
   align?: 'start' | 'end';
 }
+
+export type MenuProps = MenuBase & Openable;
 
 /** A list of actions that a button opens. */
 export const Menu = withRef(function Menu(
@@ -94,12 +94,11 @@ export const MenuGroup = withRef(function MenuGroup(
   );
 });
 
-export interface MenuCheckboxItemProps extends Omit<NativeProps<'div'>, 'defaultChecked'> {
-  checked?: boolean;
-  defaultChecked?: boolean;
-  onCheckedChange?: (checked: boolean) => void;
+interface MenuCheckboxItemBase extends Omit<NativeProps<'div'>, 'defaultChecked'> {
   disabled?: boolean;
 }
+
+export type MenuCheckboxItemProps = MenuCheckboxItemBase & Checked;
 
 /** An item that turns one thing on or off. The menu stays open. */
 export const MenuCheckboxItem = withRef(function MenuCheckboxItem(
@@ -127,17 +126,17 @@ export interface MenuRadioOption<Value extends string = string> {
   disabled?: boolean;
 }
 
-export interface MenuRadioGroupProps<Value extends string = string> extends Omit<
+interface MenuRadioGroupBase<Value extends string = string> extends Omit<
   NativeProps<'div'>,
   'defaultValue' | 'onChange' | 'children'
 > {
   /** The title above the items. */
   label: ReactNode;
   options: readonly MenuRadioOption<Value>[];
-  value?: NoInfer<Value>;
-  defaultValue?: NoInfer<Value>;
-  onValueChange?: (value: Value) => void;
 }
+
+export type MenuRadioGroupProps<Value extends string = string> = MenuRadioGroupBase<Value> &
+  Valued<NoInfer<Value>>;
 
 /** One choice from a few, as items of the menu. */
 export const MenuRadioGroup = withRef(function MenuRadioGroup<Value extends string>(

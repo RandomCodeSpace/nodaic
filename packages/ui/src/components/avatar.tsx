@@ -1,6 +1,7 @@
 'use client';
 
 import { Children, useEffect, useRef, useState, type ForwardedRef, type ReactElement } from 'react';
+import type { Name } from './closed-types.ts';
 import { cx } from './cx.ts';
 import { withRef } from './with-ref.ts';
 import { useWords } from './words.tsx';
@@ -8,16 +9,16 @@ import type { NativeProps } from './native-props.ts';
 
 export type AvatarSize = 's' | 'm' | 'l';
 
-export interface AvatarProps extends Omit<NativeProps<'span'>, 'children'> {
+export interface AvatarProps<Label extends string = string> extends Omit<NativeProps<'span'>, 'children'> {
   /** The name of the person or the thing. It gives the initials and the text for a screen reader. */
-  name: string;
+  name: Name<Label>;
   /** The address of the picture. If it fails, the initials show. */
   src?: string | undefined;
   size?: AvatarSize;
 }
 
-export const Avatar = withRef(function Avatar(
-  { name, src, size = 'm', className, ...rest }: AvatarProps,
+export const Avatar = withRef(function Avatar<Label extends string>(
+  { name, src, size = 'm', className, ...rest }: AvatarProps<Label>,
   ref: ForwardedRef<HTMLSpanElement>,
 ): ReactElement {
   const image = useRef<HTMLImageElement>(null);
@@ -54,17 +55,17 @@ function initials(name: string): string {
   return ends.map((word = '') => /./u.exec(word)?.[0].toUpperCase()).join('');
 }
 
-export interface AvatarGroupProps extends NativeProps<'div'> {
+export interface AvatarGroupProps<Label extends string = string> extends NativeProps<'div'> {
   /** The name of the group, for example "Members". */
-  label: string;
+  label: Name<Label>;
   /** The most pictures to show. A number stands for the others. */
   max?: number;
   /** The size of all pictures of the group. */
   size?: AvatarSize;
 }
 
-export const AvatarGroup = withRef(function AvatarGroup(
-  { label, max, size, className, children, ...rest }: AvatarGroupProps,
+export const AvatarGroup = withRef(function AvatarGroup<Label extends string>(
+  { label, max, size, className, children, ...rest }: AvatarGroupProps<Label>,
   ref: ForwardedRef<HTMLDivElement>,
 ): ReactElement {
   const words = useWords();

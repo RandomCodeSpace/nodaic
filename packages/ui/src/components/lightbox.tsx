@@ -1,20 +1,23 @@
 'use client';
 import { useState, type ForwardedRef, type ReactElement } from 'react';
+import type { Name, Valued } from './closed-types.ts';
 import { ActionDialog, type LaunchProps } from './action-dialog.tsx';
 import { MinusIcon, PlusIcon } from './icons.tsx';
 import { withRef } from './with-ref.ts';
 import { useWords } from './words.tsx';
 
-export interface LightboxProps extends LaunchProps {
+interface LightboxImages<Alt extends string> {
   /** The pictures, each with a text for a screen reader. */
-  images: readonly { src: string; alt: string }[];
+  images: readonly { src: string; alt: Name<Alt> }[];
   /** Image numbers start at zero. */
   value?: number;
-  defaultValue?: number;
-  onValueChange?: (index: number) => void;
 }
-export const Lightbox = withRef(function Lightbox(
-  { images, value, defaultValue = 0, onValueChange, onOpenChange, ...rest }: LightboxProps,
+
+export type LightboxProps<Label extends string = string, Alt extends string = string> = LaunchProps<Label> &
+  LightboxImages<Alt> &
+  Valued<number>;
+export const Lightbox = withRef(function Lightbox<Label extends string, Alt extends string>(
+  { images, value, defaultValue = 0, onValueChange, onOpenChange, ...rest }: LightboxProps<Label, Alt>,
   ref: ForwardedRef<HTMLButtonElement>,
 ): ReactElement {
   const words = useWords();

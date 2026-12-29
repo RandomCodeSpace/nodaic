@@ -101,6 +101,10 @@ func (r *reader) resolve(s *source, name string) (*source, string) {
 }
 
 func (r *reader) named(s *source, name string, line int) []Property {
+	// These are the attributes of the element. They do not belong in the table.
+	if name == "NativeProps" {
+		return nil
+	}
 	from := s
 	s, name = r.resolve(s, name)
 	if s == nil {
@@ -192,7 +196,36 @@ func (r *reader) expression(s *source, ts tokens) []Property {
 			return rows
 		}
 	}
-	return r.named(s, key, line)
+	rows := r.named(s, key, line)
+	if len(ts) == 1 || len(rows) == 0 {
+		return rows
+	}
+	home, name := r.resolve(s, key)
+	args := s.split(ts[2:len(ts)-1], ",")
+	for i, param := range home.types[name].params {
+		value := param.initial
+		if i < len(args) {
+			value = s.raw(args[i])
+		}
+		if value == "" || value == param.name {
+			continue
+		}
+		word := regexp.MustCompile(`\b` + regexp.QuoteMeta(param.name) + `\b`)
+		for j := range rows {
+			// A default can be an earlier parameter, which has its value only now.
+			rows[j].Type = clean(word.ReplaceAllLiteralString(rows[j].Type, substitute(value, home.types[name].params[:i], args, s)))
+		}
+	}
+	return rows
+}
+
+func substitute(value string, params []parameter, args []tokens, s *source) string {
+	for i, param := range params {
+		if i < len(args) && value == param.name {
+			return s.raw(args[i])
+		}
+	}
+	return value
 }
 
 // Later fields override earlier ones without changing the order.
@@ -205,6 +238,10 @@ func merge(rows, fields []Property) []Property {
 		if i < 0 {
 			rows = append(rows, field)
 		} else {
+			// A comment on a base type stays, because a shared union says nothing about one component.
+			if field.Comment == "" {
+				field.Comment = rows[i].Comment
+			}
 			rows[i] = field
 		}
 	}
@@ -240,12 +277,44 @@ func union(parts [][]Property) []Property {
 		}
 	}
 	for i := range rows {
-		rows[i].Type = strings.Join(types[i], " | ")
+		rows[i].Type = either(types[i])
 	}
 	return rows
 }
 
-var noInfer = regexp.MustCompile(`NoInfer<(\w+)>`)
+// either joins the types of one property. `true` or `false` in one part of a union is a `boolean` for the user.
+func either(types []string) string {
+	var result []string
+	for _, text := range types {
+		switch {
+		case text == "true" || text == "false":
+			text = "boolean"
+		case len(types) > 1 && strings.Contains(text, "=>"):
+			text = "(" + text + ")"
+		}
+		if !slices.Contains(result, text) {
+			result = append(result, text)
+		}
+	}
+	return strings.Join(result, " | ")
+}
+
+var helpers = []struct {
+	name *regexp.Regexp
+	text string
+}{
+	{regexp.MustCompile(`NoInfer<([\w.]+)>`), "$1"},
+	{regexp.MustCompile(`\bName<\w+>`), "string"},
+	{regexp.MustCompile(`\bTitle<\w+>`), "ReactNode"},
+}
+
+// clean removes what helps only the compiler.
+func clean(text string) string {
+	for _, helper := range helpers {
+		text = helper.name.ReplaceAllString(text, helper.text)
+	}
+	return text
+}
 
 func (r *reader) typeText(s *source, ts tokens) string {
 	var text []string
@@ -263,11 +332,11 @@ func (r *reader) typeText(s *source, ts tokens) string {
 				}
 			}
 		}
-		if value != "" {
+		if value != "" && (value != "undefined" || len(text) == 0 || strings.Contains(text[len(text)-1], "=>")) {
 			text = append(text, value)
 		}
 	}
-	return noInfer.ReplaceAllString(strings.Join(strings.Fields(strings.Join(text, " | ")), " "), "$1")
+	return clean(strings.Join(strings.Fields(strings.Join(text, " | ")), " "))
 }
 
 // Field declarations can end at a semicolon, a comma or the next name
@@ -322,6 +391,11 @@ func (r *reader) fields(s *source, ts tokens) []Property {
 		end := s.fieldEnd(ts)
 		if end == 0 {
 			s.fail(first.line, "Give "+label+" a property type.")
+		}
+		// `never` closes a combination. The property is in a different part of the union.
+		if end == 1 && ts.head() == "never" {
+			ts = ts[end:]
+			continue
 		}
 		lines := strings.Split(first.comment, "\n")
 		for j, line := range lines {

@@ -5,18 +5,29 @@ import type { Tone } from './tone.ts';
 import { withRef } from './with-ref.ts';
 import type { NativeProps } from './native-props.ts';
 
-export interface StatProps extends Omit<NativeProps<'dl'>, 'children'> {
+interface StatBase extends Omit<NativeProps<'dl'>, 'children'> {
   label: ReactNode;
   value: ReactNode;
+}
+
+interface Change {
   /** How the value changed, for example "12% from last week". */
-  change?: ReactNode;
-  /** Gives the change an arrow. A screen reader says the direction in words. */
-  direction?: 'up' | 'down';
-  /** The word for the direction, instead of "Up" or "Down". */
-  directionLabel?: string;
+  change: ReactNode;
   /** Whether the change is good or bad. Up is not always good. */
   tone?: Tone;
 }
+
+type Changed =
+  | { change?: never; tone?: never; direction?: never; directionLabel?: never }
+  | (Change & { direction?: never; directionLabel?: never })
+  | (Change & {
+      /** Gives the change an arrow. A screen reader says the direction in words. */
+      direction: 'up' | 'down';
+      /** The word for the direction, instead of "Up" or "Down". */
+      directionLabel?: string;
+    });
+
+export type StatProps = StatBase & Changed;
 
 /** One important number with its name. */
 export const Stat = withRef(function Stat(

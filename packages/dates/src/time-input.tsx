@@ -25,7 +25,7 @@ export interface TimeInputProps extends Omit<
  * system, and a phone shows its own picker.
  */
 export const TimeInput = withRef(function TimeInput(
-  { value, step = 1, onChange, onValueChange, ...rest }: TimeInputProps,
+  { value, defaultValue, step = 1, onChange, onValueChange, ...rest }: TimeInputProps,
   ref: ForwardedRef<HTMLInputElement>,
 ): ReactElement {
   return (
@@ -34,7 +34,7 @@ export const TimeInput = withRef(function TimeInput(
       ref={ref}
       type="time"
       step={step * 60}
-      {...(value === undefined ? {} : { value: value ?? '' })}
+      {...(value === undefined ? { defaultValue } : { value: value ?? '' })}
       onChange={(event) => {
         onChange?.(event);
         onValueChange?.(event.currentTarget.value || null);

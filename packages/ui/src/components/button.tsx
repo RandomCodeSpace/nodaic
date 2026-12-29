@@ -2,6 +2,7 @@
 
 import { Button as BaseButton } from '@base-ui/react/button';
 import { useContext, type ForwardedRef, type ReactElement, type ReactNode } from 'react';
+import type { Name } from './closed-types.ts';
 import { cx } from './cx.ts';
 import { TooltipTriggerContext } from './tooltip-context.ts';
 import { useStarted } from './use-started.ts';
@@ -46,14 +47,17 @@ export const Button = withRef(function Button(
   );
 });
 
-export interface IconButtonProps extends Omit<ButtonProps, 'aria-label' | 'children'> {
+export interface IconButtonProps<Label extends string = string> extends Omit<
+  ButtonProps,
+  'aria-label' | 'children'
+> {
   /** The name of the action. A screen reader says it, and it is the title of the button. */
-  label: string;
+  label: Name<Label>;
   children: ReactNode;
 }
 
-export const IconButton = withRef(function IconButton(
-  { label, variant = 'quiet', className, ...rest }: IconButtonProps,
+export const IconButton = withRef(function IconButton<Label extends string>(
+  { label, variant = 'quiet', className, ...rest }: IconButtonProps<Label>,
   ref: ForwardedRef<HTMLButtonElement>,
 ): ReactElement {
   // A `Tooltip` shows the name, so the title of the browser would show it a second time.
