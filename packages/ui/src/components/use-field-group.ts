@@ -4,7 +4,7 @@ import { useFieldControl } from './field.tsx';
 type Attributes = Parameters<typeof useFieldControl>[0];
 
 interface FieldGroup {
-  /** For the first control of the group. A press on the label of the `Field` finds it. */
+  /** For the control that a press on the label of the `Field` finds. A group of options has none. */
   controlId: string;
   invalid: Attributes['aria-invalid'];
   /** For the element with the role. */
@@ -12,10 +12,10 @@ interface FieldGroup {
 }
 
 /** Connects a control that has more than one input to the `Field` around it. */
-export function useFieldGroup(own: Attributes): FieldGroup {
+export function useFieldGroup(own: Attributes, options = false): FieldGroup {
   const id = useId();
   const controlId = own.id ?? id;
-  const field = useFieldControl({ ...own, id: controlId });
+  const field = useFieldControl({ ...own, id: controlId }, options);
   return {
     controlId,
     invalid: field['aria-invalid'],

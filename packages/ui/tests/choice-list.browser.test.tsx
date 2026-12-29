@@ -566,10 +566,16 @@ describe('ChoiceList with the focus', () => {
     const screen = await render(folders());
     await userEvent.tab();
     const options = numbers(1000);
-    const start = performance.now();
-    await screen.rerender(folders({ options }));
-    element(list()).getBoundingClientRect();
-    const drawn = performance.now() - start;
+    // The best of three, because a busy computer can slow one of them down.
+    const times: number[] = [];
+    for (let round = 0; round < 3; round += 1) {
+      await screen.rerender(folders({ options: [] }));
+      const start = performance.now();
+      await screen.rerender(folders({ options }));
+      element(list()).getBoundingClientRect();
+      times.push(performance.now() - start);
+    }
+    const drawn = Math.min(...times);
     expect(document.querySelectorAll('[role="option"]')).toHaveLength(1000);
 
     const changes: Element[] = [];
