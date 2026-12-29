@@ -430,6 +430,7 @@ export function Choices({
       ref={joined}
       className={cx('nd-choices', className)}
       data-kind={kind}
+      data-nd-popup={kind === 'popup' ? 'choices' : undefined}
       data-loading={loading && rows.length === 0 ? '' : undefined}
       onMouseDown={(event) => {
         onMouseDown?.(event);

@@ -697,3 +697,27 @@ test('a note in a text has the size of the text', async () => {
   if (!text) throw new Error('No note');
   expect(getComputedStyle(text).fontSize).toBe('15px');
 });
+
+test('a long title of a card breaks in its place, and a small button stays beside it', async () => {
+  const title = 'Runs of each week, with the faults and with what ran again';
+  const more = (
+    <IconButton label="More">
+      <CloseIcon />
+    </IconButton>
+  );
+  await page.viewport(390, 700);
+  await render(
+    <>
+      <Card title={title} aside={more} />
+      <Card title={title} mark={<Dot />} aside={more} />
+      <Card title={title} aside={<Button>Show all runs of the last year</Button>} />
+    </>,
+  );
+  const boxes = [...document.querySelectorAll('.nd-card-head')].map((head) => {
+    const [name, end] = [...head.children].map((part) => part.getBoundingClientRect());
+    return name !== undefined && end !== undefined && end.top < name.bottom;
+  });
+  await page.viewport(1024, 768);
+  // Only the wide button has a line of its own.
+  expect(boxes).toEqual([true, true, false]);
+});

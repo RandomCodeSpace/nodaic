@@ -55,7 +55,7 @@ file of the family. All icons are in `icons.css`.
 | `icons.css` | All icons |
 | `input.css` | `TextInput`, `TextArea`, `SearchInput` |
 | `list.css` | `List`, `ListItem` |
-| `menu.css` | `Menu`, `MenuItem`, `MenuSeparator`, `MenuGroup`, `MenuCheckboxItem`, `MenuRadioGroup`, `MenuSubmenu` |
+| `menu.css` | `Menu`, `MenuItem`, `MenuSeparator`, `MenuGroup`, `MenuContent`, `MenuCheckboxItem`, `MenuRadioGroup`, `MenuSubmenu` |
 | `meters.css` | `SegmentMeter`, `GroupMeter`, `ShareMeter`, `ForecastMeter`, `DiffMeter`, `MeterKey` |
 | `nav.css` | `NavTabs`, `NavList`, `NavItem` |
 | `progress.css` | `Progress`, `Meter` |

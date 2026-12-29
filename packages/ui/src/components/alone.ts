@@ -1,40 +1,51 @@
 // What a part needs to be a modal window without a second element for it, so that its content stays mounted.
 
-import { useRef, type RefObject } from 'react';
+import { useRef, useState, type RefObject } from 'react';
 import { useLayoutEffect } from './use-layout-effect.ts';
 
-/** How many parts make an element inert. The application can also do it itself. */
+/** How many parts make an element inert. */
 const holds = new WeakMap<Element, number>();
+/** The value of `inert` from here. The application can also set it, with a different value, and then it stays. */
+const ours = 'nd';
 
 function hold(element: HTMLElement): () => void {
   const count = holds.get(element) ?? 0;
-  if (count === 0 && element.inert) return () => undefined;
+  if (count === 0 && element.hasAttribute('inert')) return () => undefined;
   holds.set(element, count + 1);
-  element.inert = true;
+  if (count === 0) element.setAttribute('inert', ours);
   return () => {
     const left = (holds.get(element) ?? 1) - 1;
     if (left > 0) holds.set(element, left);
     else {
       holds.delete(element);
-      element.inert = false;
+      if (element.getAttribute('inert') === ours) element.removeAttribute('inert');
     }
   };
 }
 
-/** Popups and messages of a part go to an element at the end of the page, and they must stay usable. */
-const stays = '[data-base-ui-portal], [aria-live], script, style, link';
+/** Popups and messages go to an element at the end of the page, and they must stay usable. */
+const portal = '[data-base-ui-portal]';
+const stays = `${portal}, script, style, link`;
+const controls = 'a, button, input, select, textarea, [tabindex]';
 
-function holdOthers(element: HTMLElement): () => void {
+function staysUsable(element: Element): boolean {
+  return element.matches(stays) || (element.matches('[aria-live]') && !element.querySelector(controls));
+}
+
+function holdBeside(element: Element, undo: (() => void)[]): void {
+  for (const other of element.parentElement?.children ?? [])
+    if (other !== element && !other.contains(element)) holdAround(other, undo);
+}
+
+function holdAround(element: Element, undo: (() => void)[]): void {
+  if (!(element instanceof HTMLElement) || staysUsable(element)) return;
+  if (!element.querySelector(portal)) undo.push(hold(element));
+  else for (const part of element.children) holdAround(part, undo);
+}
+
+function holdOthers(element: HTMLElement, end: Element): () => void {
   const undo: (() => void)[] = [];
-  for (let at: Element = element; at.parentElement && at !== document.body; at = at.parentElement)
-    for (const other of at.parentElement.children)
-      if (
-        other !== at &&
-        other instanceof HTMLElement &&
-        !other.matches(stays) &&
-        !other.querySelector(stays)
-      )
-        undo.push(hold(other));
+  for (let at: Element | null = element; at && at !== end; at = at.parentElement) holdBeside(at, undo);
   return () => {
     for (const run of undo) run();
   };
@@ -45,12 +56,59 @@ export function useInert(element: RefObject<HTMLElement | null>, active: boolean
   useLayoutEffect(() => (active && element.current ? hold(element.current) : undefined), [element, active]);
 }
 
-/** Makes the rest of the page inert. */
-export function useAlone(element: RefObject<HTMLElement | null>, active: boolean): void {
+/** Makes the rest of the page inert, or only the rest of the element `within`. */
+export function useAlone(
+  element: RefObject<HTMLElement | null>,
+  active: boolean,
+  within?: RefObject<HTMLElement | null>,
+): void {
   useLayoutEffect(
-    () => (active && element.current ? holdOthers(element.current) : undefined),
-    [element, active],
+    () =>
+      active && element.current ? holdOthers(element.current, within?.current ?? document.body) : undefined,
+    [element, active, within],
   );
+}
+
+/** False if the application hides the element or something around it, or makes it inert. */
+function isShown(element: HTMLElement): boolean {
+  if (element.closest(`[inert]:not([inert="${ours}"])`)) return false;
+  // Safari 16.4 does not have `checkVisibility`, and also no `content-visibility`.
+  const drawn = 'checkVisibility' in element ? element.checkVisibility() : isDrawn(element);
+  return drawn && getComputedStyle(element).visibility === 'visible';
+}
+
+function isDrawn(element: Element): boolean {
+  return element.getClientRects().length > 0;
+}
+
+/**
+ * Follows if the element is visible in the page. It is `undefined` in the first render. Only a change of an attribute
+ * around the element or of its size starts a look, and both come before the next picture.
+ */
+export function useShown(element: RefObject<HTMLElement | null>, active: boolean): boolean | undefined {
+  const [shown, setShown] = useState<boolean>();
+  useLayoutEffect(() => {
+    const node = element.current;
+    if (!active || !node) return undefined;
+    let last: boolean | undefined;
+    const look = (): void => {
+      const next = isShown(node);
+      if (next === last) return;
+      last = next;
+      setShown(next);
+    };
+    look();
+    const changes = new MutationObserver(look);
+    for (let at: Element | null = node; at; at = at.parentElement)
+      changes.observe(at, { attributeFilter: ['hidden', 'inert', 'class', 'style', 'open'] });
+    const sizes = new ResizeObserver(look);
+    sizes.observe(node);
+    return () => {
+      changes.disconnect();
+      sizes.disconnect();
+    };
+  }, [element, active]);
+  return shown;
 }
 
 export function isUsable(element: Element | null | undefined): element is HTMLElement {
@@ -60,7 +118,7 @@ export function isUsable(element: Element | null | undefined): element is HTMLEl
     element !== document.body &&
     !element.matches(':disabled') &&
     !element.closest('[inert]') &&
-    element.getClientRects().length > 0 &&
+    isDrawn(element) &&
     getComputedStyle(element).visibility === 'visible'
   );
 }
@@ -90,13 +148,15 @@ interface FocusBack {
   fallback: () => readonly (Element | null | undefined)[];
   /** Also gives the focus back if nothing has it. */
   always?: boolean;
+  /** The part is visible in the page. A hidden part does not move the focus. */
+  shown: boolean;
 }
 
 /** When a part with the focus closes, the focus goes to what opened it. Call it before `useInert`. */
 export function useFocusBack(
   open: boolean,
   part: RefObject<HTMLElement | null>,
-  { before, fallback, always = false }: FocusBack,
+  { before, fallback, always = false, shown }: FocusBack,
 ): void {
   const was = useRef(open);
   const opener = useRef<Element | null>(null);
@@ -111,7 +171,7 @@ export function useFocusBack(
           const around = element.closest(popups);
           return !around || around.contains(part.current);
         }) ?? before;
-    else if (part.current?.contains(document.activeElement) || (always && focusIsNowhere()))
+    else if (shown && (part.current?.contains(document.activeElement) || (always && focusIsNowhere())))
       [opener.current, ...fallback()]
         .filter(isUsable)
         .find((element) => !part.current?.contains(element))
@@ -125,20 +185,39 @@ interface FocusInto {
   modal: boolean;
   /** What is below the part is inert. */
   covers?: boolean;
+  /** The part is visible in the page. It is undefined if nobody knows it yet. */
+  shown: boolean | undefined;
   target: () => HTMLElement | null | undefined;
 }
 
-/** When a part opens, it takes the focus only if the focus is lost. Call it after `useInert`. */
+/**
+ * When a part opens, it takes the focus only if the focus is lost. A part that was open and hidden comes back without the
+ * focus. Call it after `useInert`.
+ */
 export function useFocusInto(
   open: boolean,
   part: RefObject<HTMLElement | null>,
-  { before, modal, covers = false, target }: FocusInto,
+  { before, modal, covers = false, shown, target }: FocusInto,
 ): void {
   const was = useRef('');
+  /** The part was open when the application hid it. */
+  const hidden = useRef(false);
+  const last = useRef(false);
   useLayoutEffect(() => {
+    if (shown === undefined) return;
+    if (!shown) {
+      if (last.current) hidden.current = open;
+      else if (!open) hidden.current = false;
+      last.current = false;
+      return;
+    }
+    const again = !last.current && hidden.current;
+    last.current = true;
+    hidden.current = false;
     const now = [open, modal, covers].join();
     if (was.current === now) return;
     was.current = now;
+    if (again) return;
     const { activeElement: active, body } = document;
     if (!open || part.current?.contains(active)) return;
     const had = before !== null && before !== body;
@@ -154,16 +233,16 @@ export function useFocusInto(
   });
 }
 
-/** True if a menu, a dialog or a list is open, except the given parts. The Escape key is for it. */
-export function popupIsOpen(root: Element, own: readonly (Element | null)[]): boolean {
+/** True if a menu, a dialog or a list is open above the workspace. The Escape key is for it. */
+export function popupIsOpen(root: Element): boolean {
   const all = `${popups}, [role="alertdialog"], dialog[open], .nd-popup:not(.nd-tooltip)`;
   return [...document.querySelectorAll(all)].some(
     (popup) =>
-      !own.includes(popup) &&
+      !popup.matches('.nd-workspace-place, .nd-workspace-sidebar') &&
       !popup.contains(root) &&
       // A list in the page is not a popup.
       !(root.contains(popup) && popup.matches('[role="listbox"]')) &&
-      !popup.closest('.nd-toaster, [data-closed]') &&
-      popup.getClientRects().length > 0,
+      !popup.closest('.nd-toaster, [data-closed], [inert]') &&
+      isDrawn(popup),
   );
 }

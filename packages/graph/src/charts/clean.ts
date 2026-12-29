@@ -32,8 +32,16 @@ export function pick(from: Part, names: string): Part {
 
 /** A template such as `{b}: {c}`. A text with a function or with HTML in it is a mistake of the one who wrote it. */
 export function template(value: unknown): string | undefined {
-  if (typeof value !== 'string' || /=>|\bfunction\b|\breturn\b/.test(value)) return undefined;
-  return value.replaceAll(/<br\s*\/?>/gi, '\n').replaceAll(/<\/?[a-z][^<>]*>/gi, '');
+  if (typeof value !== 'string' || value.length > 2000 || /=>|\bfunction\b|\breturn\b/.test(value))
+    return undefined;
+  let text = value.replaceAll(/<br\s*\/?>/gi, '\n');
+  let before: string;
+  // Without a tag, two halves around it can make a new one.
+  do {
+    before = text;
+    text = text.replaceAll(/<\/?[a-z][^<>]*>/gi, '');
+  } while (text !== before);
+  return text;
 }
 
 const forms = /^(?:empty)?(?:circle|rect|roundRect|triangle|diamond|pin|arrow|line|none)$/i;

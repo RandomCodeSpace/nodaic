@@ -194,6 +194,89 @@ export const controlled = [
 ];
 
 declare const element: { current: HTMLDivElement | null };
+declare const range: Range | null;
+
+/** What a popup stands at, and its name. */
+export const places = [
+  <ui.Popover key="" anchor={element} open={on} onOpenChange={run} title="Filter" side="left" />,
+  <ui.Popover key="" anchor={range} open={on} onOpenChange={run} aria-label="Marks" side="right" />,
+  <ui.Popover key="" anchor={{ x: 4, y: 8 }} open={on} onOpenChange={run} title="Place" description="Here" />,
+  // @ts-expect-error -- nothing opens the popover
+  <ui.Popover key="" title="Filter" />,
+  // @ts-expect-error -- nothing opens it, because the anchor is no button
+  <ui.Popover key="" anchor={element} title="Filter" />,
+  // @ts-expect-error -- it stands at its trigger or at the anchor, not at both
+  <ui.Popover key="" anchor={element} trigger={button} open={on} onOpenChange={run} title="Filter" />,
+  // @ts-expect-error -- this is no side
+  <ui.Popover key="" trigger={button} title="Filter" side="start" />,
+  // @ts-expect-error -- a rectangle has numbers
+  <ui.Popover key="" anchor={{ x: '4', y: 8 }} open={on} onOpenChange={run} title="Filter" />,
+  // @ts-expect-error -- it has no name
+  <ui.Popover key="" trigger={button} />,
+  // @ts-expect-error -- it has two names
+  <ui.Popover key="" trigger={button} title="Filter" aria-label="Filter" />,
+  <ui.Dialog key="" trigger={button} aria-label="A map" size="full" />,
+  // @ts-expect-error -- it has no name
+  <ui.Dialog key="" trigger={button} />,
+  // @ts-expect-error -- it has two names
+  <ui.Drawer key="" trigger={button} title="Details" aria-label="Details" />,
+  // @ts-expect-error -- this is no size
+  <ui.Dialog key="" trigger={button} title="Map" size="huge" />,
+  <ui.ConfirmDialog
+    key=""
+    anchor={element}
+    open={on}
+    onOpenChange={run}
+    title="Stop?"
+    confirmLabel="Stop"
+    cancelLabel="Go on"
+    disabled
+    onConfirm={run}
+    extraAction={{ label: 'Stop later', onClick: run }}
+  >
+    Text
+  </ui.ConfirmDialog>,
+  // @ts-expect-error -- it stands at its anchor, so nothing else opens it
+  <ui.ConfirmDialog
+    key=""
+    anchor={element}
+    trigger={button}
+    title="Stop?"
+    confirmLabel="Stop"
+    onConfirm={run}
+  />,
+  // @ts-expect-error -- a question always has a visible title
+  <ui.ConfirmDialog key="" trigger={button} aria-label="Stop?" confirmLabel="Stop" onConfirm={run} />,
+  <ui.Reader key="" anchor={null} open={on} onOpenChange={run} title="report.pdf" />,
+  // @ts-expect-error -- the reader must know its row
+  <ui.Reader key="" open={on} onOpenChange={run} title="report.pdf" />,
+  // @ts-expect-error -- the application opens a reader
+  <ui.Reader key="" anchor={element} defaultOpen title="report.pdf" />,
+  <ui.SearchDialog
+    key=""
+    trigger={button}
+    label="Search"
+    query=""
+    onQueryChange={run}
+    options={[
+      { value: 'a', label: 'One' },
+      { value: 'b', label: 'Two' },
+    ]}
+    onTake={(value) => value === 'a'}
+  />,
+  <ui.SearchDialog
+    key=""
+    trigger={button}
+    label="Search"
+    query=""
+    onQueryChange={run}
+    options={[{ value: 'a', label: 'One' }]}
+    // @ts-expect-error -- no option has this value
+    onTake={(value) => value === 'c'}
+  />,
+  // @ts-expect-error -- the application must know the text of the field
+  <ui.SearchDialog key="" trigger={button} label="Search" options={[]} onTake={run} />,
+];
 
 /** Why a part opens or closes, and what happens then. */
 export const opening = [
@@ -340,6 +423,10 @@ export const together = [
       open: on,
       onOpenChange: (_, { reason }) => reason === 'window',
     }}
+  />,
+  <ui.Workspace
+    key=""
+    panel={{ id: 'a', label: 'Mail', content: button, header: false, open: on, onOpenChange: run }}
   />,
   // @ts-expect-error -- the sidebar could not close
   <ui.Workspace key="" sidebar={{ label: 'Folders', content: 'Inbox', open: on }} />,
@@ -835,6 +922,116 @@ export const meters = [
   <ui.Progress key="" label="Upload" value={1} size="small" />,
 ];
 
+declare const why: string | undefined;
+declare const items: ReactNode;
+declare const runMenu: ui.MenuLink<'build' | 'test'>;
+
+/** The items of a menu, and the menu itself. */
+export const menus = [
+  <ui.MenuItem key="" icon={<ui.CopyIcon />} detail="With all files" hint={12} end={<ui.Dot label="New" />}>
+    Copy
+  </ui.MenuItem>,
+  <ui.MenuItem key="" tone="attention" movesFocus onClick={run}>
+    Rename {text}
+  </ui.MenuItem>,
+  // @ts-expect-error -- an item needs a text
+  <ui.MenuItem key="" />,
+  // @ts-expect-error -- an item has one of three tones
+  <ui.MenuItem key="" tone="success">
+    Copy
+  </ui.MenuItem>,
+  <ui.MenuItem key="" disabled={on} reason="You are offline.">
+    Copy
+  </ui.MenuItem>,
+  <ui.MenuItem key="" disabled={why !== undefined} reason={why}>
+    Copy
+  </ui.MenuItem>,
+  // @ts-expect-error -- the item is not off, so nobody sees the reason
+  <ui.MenuItem key="" reason="You are offline.">
+    Copy
+  </ui.MenuItem>,
+  // @ts-expect-error -- the item is not off, so nobody sees the reason
+  <ui.MenuCheckboxItem key="" reason="You are offline.">
+    Grid
+  </ui.MenuCheckboxItem>,
+  <ui.MenuCheckboxItem key="" mark="switch" checked={on} onCheckedChange={run}>
+    Sounds
+  </ui.MenuCheckboxItem>,
+  <ui.MenuRadioGroup
+    key=""
+    label="Size"
+    closeOnChoice
+    options={[
+      { value: 's', label: 'Small', detail: 'For a list' },
+      { value: 'l', label: 'Large', disabled: true, reason: 'No room' },
+    ]}
+    defaultValue="s"
+  />,
+  // @ts-expect-error -- an option needs a text
+  <ui.MenuRadioGroup key="" label="Size" options={[{ value: 's', label: '' }]} />,
+  // @ts-expect-error -- the option is not off, so nobody sees the reason
+  <ui.MenuRadioGroup key="" label="Size" options={[{ value: 's', label: 'S', reason: 'No room' }]} />,
+  // @ts-expect-error -- a group needs a title
+  <ui.MenuGroup key="" label="">
+    {items}
+  </ui.MenuGroup>,
+  // @ts-expect-error -- a control needs a title
+  <ui.MenuContent key="">{items}</ui.MenuContent>,
+  <ui.MenuSubmenu key="" label="Share" open={on} onOpenChange={run} disabled={on} reason={why}>
+    {() => items}
+  </ui.MenuSubmenu>,
+  // @ts-expect-error -- the submenu could not close
+  <ui.MenuSubmenu key="" label="Share" open>
+    {items}
+  </ui.MenuSubmenu>,
+  // @ts-expect-error -- the row of a submenu needs a text
+  <ui.MenuSubmenu key="" label="">
+    {items}
+  </ui.MenuSubmenu>,
+  <ui.Menu key="" trigger={button} side="top" align="end">
+    {() => items}
+  </ui.Menu>,
+  // @ts-expect-error -- a menu opens above or below its button
+  <ui.Menu key="" trigger={button} side="left">
+    {items}
+  </ui.Menu>,
+  <ui.ContextMenu key="" trigger={button}>
+    {() => items}
+  </ui.ContextMenu>,
+  <ui.SharedMenu key="" menu={runMenu} align="end" onOpenChange={run}>
+    {(name) => (name === 'build' ? items : null)}
+  </ui.SharedMenu>,
+  <ui.SharedMenu key="" menu={runMenu}>
+    {/* @ts-expect-error -- no button gives this key */}
+    {(name) => (name === 'deploy' ? items : null)}
+  </ui.SharedMenu>,
+  // @ts-expect-error -- a press gives the menu its place and its key
+  <ui.SharedMenu key="" menu={runMenu} defaultOpen>
+    {() => items}
+  </ui.SharedMenu>,
+  <ui.IconButton key="" label="More" {...runMenu.button('build')}>
+    <ui.MoreIcon />
+  </ui.IconButton>,
+  // @ts-expect-error -- the menu does not know this key
+  <ui.Card key="" {...runMenu.area('deploy')} />,
+  <ui.Row
+    key=""
+    {...runMenu.area('test')}
+    onClick={run}
+    actions={[{ label: 'More', icon: <ui.MoreIcon />, ...runMenu.button('test') }]}
+  >
+    Test
+  </ui.Row>,
+  <ui.Row
+    key=""
+    onClick={run}
+    // @ts-expect-error -- the button would do nothing
+    actions={[{ label: 'More', icon: <ui.MoreIcon /> }]}
+  >
+    Test
+  </ui.Row>,
+];
+
 /** A length of time counts, or it is complete. */
 export const times = [
   <ui.Duration key="" value={1200} />,
@@ -887,4 +1084,34 @@ export const rich = [
   <ui.ProseImage key="" src="/a.png" alt="A chart" width={640} height={320} />,
   // @ts-expect-error -- a picture needs a text
   <ui.ProseImage key="" src="/a.png" />,
+];
+
+const stops = [
+  { value: 'low', label: 'Low' },
+  { value: 'high', label: 'High', disabled: true, reason: 'Not in this plan' },
+] as const;
+
+/** A track with stops. */
+export const tracks = [
+  <ui.StopTrack key="" label="Effort" options={stops} defaultValue="low" name="effort" />,
+  <ui.StopTrack
+    key=""
+    label="Effort"
+    options={stops}
+    value="low"
+    onValueChange={(stop: 'low' | 'high') => stop}
+    action={{ label: 'Default', onClick: run }}
+  />,
+  // @ts-expect-error -- no stop has this value
+  <ui.StopTrack key="" label="Effort" options={stops} defaultValue="medium" />,
+  // @ts-expect-error -- nobody could change this value
+  <ui.StopTrack key="" label="Effort" options={stops} value="low" />,
+  // @ts-expect-error -- a track needs a title
+  <ui.StopTrack key="" label="" options={stops} />,
+  // @ts-expect-error -- a stop needs a name
+  <ui.StopTrack key="" label="Effort" options={[{ value: 'low', label: '' }]} />,
+  // @ts-expect-error -- the stop is not off, so nobody sees the reason
+  <ui.StopTrack key="" label="Effort" options={[{ value: 'low', label: 'Low', reason: 'No' }]} />,
+  // @ts-expect-error -- the action needs a text
+  <ui.StopTrack key="" label="Effort" options={stops} action={{ label: '', onClick: run }} />,
 ];

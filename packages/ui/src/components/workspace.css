@@ -25,10 +25,20 @@
     background: var(--nd-canvas);
     color: var(--nd-ink);
     overflow: clip;
+
+    /* In a different workspace, it fills its place. */
+    &[data-inside] {
+      inline-size: 100%;
+      block-size: 100%;
+    }
+
+    &[hidden] {
+      display: none;
+    }
   }
 
   .nd-workspace-side {
-    --nd-width: clamp(240px, var(--nd-size, 320px), min(560px, 100vw - 480px));
+    --nd-width: clamp(240px, var(--nd-size, 320px), min(560px, 100vw - var(--nd-taken, 0px) - 480px));
     position: relative;
     z-index: 3;
     flex: none;
@@ -209,6 +219,14 @@
     [data-place='full'] > &,
     [data-expanded] > & {
       inline-size: 100%;
+    }
+
+    /* Over the complete outer workspace, also over its sidebar */
+    [data-cover] > & {
+      position: fixed;
+      inset: var(--nd-cover, 0);
+      z-index: 5;
+      inline-size: auto;
     }
 
     &:focus-visible {

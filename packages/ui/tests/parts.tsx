@@ -3,6 +3,11 @@ import * as ui from '../src/index.ts';
 
 const rows = [{ id: 'a', size: 1 }];
 const nothing = (): void => undefined;
+const sharedMenu: ui.MenuLink = {
+  id: 'shared',
+  button: (key) => ({ 'data-nd-menu': `shared ${key}`, 'aria-haspopup': 'menu', 'aria-expanded': false }),
+  area: (key) => ({ 'data-nd-area': `shared ${key}` }),
+};
 const choiceField = createRef<HTMLInputElement>();
 
 const picture = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="40" height="20"/>')}`;
@@ -16,6 +21,11 @@ export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<E
       <ui.Avatar name="Alan Turing" />
       <ui.Avatar name="Grace Hopper" />
     </ui.AvatarGroup>
+  ),
+  BackProvider: (
+    <ui.BackProvider>
+      <ui.Button>Save</ui.Button>
+    </ui.BackProvider>
   ),
   Banner: (
     <ui.Banner tone="warning" title="Maintenance" actions={<ui.Link href="/plan">See the plan</ui.Link>}>
@@ -407,7 +417,38 @@ export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<E
   RangeSlider: <ui.RangeSlider aria-label="Price" defaultValue={[20, 80]} showValue />,
   RelativeTime: <ui.RelativeTime date="2026-03-02T09:14:00Z" />,
   Rating: <ui.Rating aria-label="Quality" defaultValue={3} />,
+  Reader: (
+    <ui.Reader
+      open
+      onOpenChange={nothing}
+      anchor={{ x: 40, y: 60, width: 200, height: 40 }}
+      title="report.pdf"
+      description="Changed today"
+      actions={<ui.Button>Open</ui.Button>}
+    >
+      Text
+    </ui.Reader>
+  ),
   ScrollArea: <ui.ScrollArea label="History">Recent changes</ui.ScrollArea>,
+  SearchDialog: (
+    <ui.SearchDialog
+      label="Search in all files"
+      trigger={<ui.Button>Search</ui.Button>}
+      defaultOpen
+      query="re"
+      onQueryChange={nothing}
+      onTake={nothing}
+      title="2 results"
+      tools={<ui.Tag>Files</ui.Tag>}
+      preview={<p data-own-content>The first lines</p>}
+      hints={[{ keys: 'Enter', label: 'Open' }]}
+      foot={<ui.Link href="/all">See all results</ui.Link>}
+      options={[
+        { value: 'a', label: 'report.pdf', detail: 'Changed today', group: 'Files' },
+        { value: 'b', label: 'release.md', group: 'Pages' },
+      ]}
+    />
+  ),
   SearchInput: <ui.SearchInput label="Search" />,
   Segmented: (
     <ui.Segmented
@@ -500,6 +541,18 @@ export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<E
         { label: 'Build', state: 'current' },
         { label: 'Review', state: 'failed' },
         { label: 'Send', state: 'open' },
+      ]}
+    />
+  ),
+  StopTrack: (
+    <ui.StopTrack
+      label="Size of the text"
+      action={{ label: 'Default', onClick: nothing }}
+      defaultValue="medium"
+      options={[
+        { value: 'small', label: 'Small' },
+        { value: 'medium', label: 'Medium' },
+        { value: 'large', label: 'Large', disabled: true, reason: 'The window is too small.' },
       ]}
     />
   ),
@@ -671,7 +724,25 @@ export const inside: Record<string, readonly [ReactElement, (part: ReactElement)
     </ui.ListItem>,
     (part) => <ui.List>{part}</ui.List>,
   ],
-  MenuCheckboxItem: [<ui.MenuCheckboxItem key="">Grid</ui.MenuCheckboxItem>, inMenu],
+  MenuCheckboxItem: [
+    <ui.MenuCheckboxItem key="" icon={<ui.CheckIcon />} detail="Shows the lines" hint="G" defaultChecked>
+      Grid
+    </ui.MenuCheckboxItem>,
+    inMenu,
+  ],
+  MenuContent: [
+    <ui.MenuContent key="" label="Size of the text">
+      <ui.Segmented
+        aria-label="Size of the text"
+        defaultValue="s"
+        options={[
+          { value: 's', label: 'Small' },
+          { value: 'l', label: 'Large' },
+        ]}
+      />
+    </ui.MenuContent>,
+    inMenu,
+  ],
   MenuGroup: [
     <ui.MenuGroup key="" label="View">
       <ui.MenuItem>Copy</ui.MenuItem>
@@ -679,7 +750,15 @@ export const inside: Record<string, readonly [ReactElement, (part: ReactElement)
     inMenu,
   ],
   MenuItem: [
-    <ui.MenuItem key="" shortcut="Ctrl C">
+    <ui.MenuItem
+      key=""
+      icon={<ui.CopyIcon />}
+      detail="With all files"
+      hint="Ctrl C"
+      end={<ui.Dot label="New" />}
+      disabled
+      reason="You have no text."
+    >
       Copy
     </ui.MenuItem>,
     inMenu,
@@ -690,8 +769,8 @@ export const inside: Record<string, readonly [ReactElement, (part: ReactElement)
       label="Sort"
       defaultValue="name"
       options={[
-        { value: 'name', label: 'Name' },
-        { value: 'date', label: 'Date' },
+        { value: 'name', label: 'Name', detail: 'From A to Z' },
+        { value: 'date', label: 'Date', disabled: true, reason: 'No file has a date.' },
       ]}
     />,
     inMenu,
@@ -702,6 +781,17 @@ export const inside: Record<string, readonly [ReactElement, (part: ReactElement)
       <ui.MenuItem>Copy link</ui.MenuItem>
     </ui.MenuSubmenu>,
     inMenu,
+  ],
+  SharedMenu: [
+    <ui.SharedMenu key="" menu={sharedMenu}>
+      {(key) => <ui.MenuItem>{key}</ui.MenuItem>}
+    </ui.SharedMenu>,
+    (part) => (
+      <>
+        <ui.Button {...sharedMenu.button('copy')}>More</ui.Button>
+        {part}
+      </>
+    ),
   ],
   ChoicePopup: [
     <ui.ChoicePopup

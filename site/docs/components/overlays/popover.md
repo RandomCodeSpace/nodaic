@@ -1,22 +1,40 @@
 ---
 title: Popover
-description: A small panel beside the button that opens it.
+description: A small panel beside a button, a different element or a selected text.
 order: 755
 ---
 
 [Settings of notices](../../../examples/popover/basic.tsx)
 
-Use it for a few controls or a short text that belong to one button. For actions, use a [Menu](menu.md). For
+Use it for a few controls or a short text that belong to one place. For actions, use a [Menu](menu.md). For
 a few words about a control, use a [Tooltip](tooltip.md).
 
 ## Name it
 
-`title` is necessary. Set `hideTitle` to keep it for a screen reader only.
+A popover needs one name: a `title`, or an `aria-label` for a screen reader only. Set `hideTitle` to keep the title for a
+screen reader. `description` is a line below the title.
+
+## Choose the side
+
+`side` can be `top`, `bottom`, `left` or `right`. If there is no room, the popover goes to a different side. It is never
+wider or higher than the room in the window. Then its content scrolls, and the title stays.
+
+[A popover at the right](../../../examples/popover/side.tsx)
+
+## Put it at a different place
+
+Give `anchor` in place of `trigger`. An anchor is an element or its ref, a rectangle in the window, or a `Range` of a
+selected text. Nothing opens this popover but your code, so `open` and `onOpenChange` are necessary.
+
+[A popover at a selected text](../../../examples/popover/selection.tsx)
+
+The text stays selected while the popover is open. If the anchor goes away, or if you set it to `null`, the popover keeps
+its last place until it is closed.
 
 ## Close it
 
-`Escape`, the button and a press outside close it. To refuse the closing, to wait for its end, or to move the focus,
-see [Open and close](open-and-close.md).
+`Escape`, the button and a press outside close it. A press on the anchor does not, because this press is for your code. To
+refuse the closing, to wait for its end, or to move the focus, see [Open and close](open-and-close.md).
 
 ## Properties
 
