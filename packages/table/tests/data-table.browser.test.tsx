@@ -1,5 +1,5 @@
 import { createRef, useMemo, useState, cloneElement, type ReactElement } from 'react';
-import { afterEach, describe, expect, test, vi } from 'vitest';
+import { afterEach, describe, expect, onTestFinished, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import { DataTable, type DataTableProps } from '../src/index.ts';
@@ -190,6 +190,27 @@ describe('rows', () => {
     await page.viewport(1000, 700);
     await expect.element(screen.getByRole('button', { name: 'Details of Ada' })).not.toBeInTheDocument();
     await expect.element(screen.getByRole('definition')).not.toBeInTheDocument();
+  });
+
+  test('an open row comes and goes with the width, without an error of the browser', async () => {
+    const errors: string[] = [];
+    const note = (event: ErrorEvent): void => {
+      errors.push(event.message);
+      event.preventDefault();
+    };
+    window.addEventListener('error', note);
+    onTestFinished(() => window.removeEventListener('error', note));
+    await page.viewport(320, 700);
+    const screen = await render(<DataTable {...base} selectable />);
+    await screen.getByRole('button', { name: 'Details of Ada' }).click();
+    const details = screen.getByRole('definition').first();
+    for (let round = 0; round < 3; round++) {
+      await expect.element(details).toBeVisible();
+      await page.viewport(1000, 700);
+      await expect.element(details).not.toBeInTheDocument();
+      await page.viewport(480, 700);
+    }
+    expect(errors).toEqual([]);
   });
 
   test('the menu of a row runs an action and gives the focus back', async () => {
