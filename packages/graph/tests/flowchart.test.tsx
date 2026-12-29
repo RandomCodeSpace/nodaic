@@ -4,8 +4,7 @@ import { boxOf, edgeShape, flowOf, panelsOf, type Box } from '../src/geometry.ts
 import { Graph, GraphPicture } from '../src/index.ts';
 import { layoutGraph } from '../src/layout.ts';
 import { readFlowchart } from '../src/mermaid/index.ts';
-import { measureText } from '../src/mermaid/measure.ts';
-import { labelSize } from '../src/text.ts';
+import { labelSize, textWidth } from '../src/text.ts';
 import { inside, labelsOf, pointsOf } from './lines.ts';
 
 test('reads the nodes, the connections, the direction and the title', () => {
@@ -321,7 +320,7 @@ test('a long name and a name with more lines show complete', () => {
   expect(names[2]?.join('')).toBe('Donaudampfschifffahrtsgesellschaft');
   for (const [at, lines] of names.entries()) {
     const { width, height } = [...boxes.values()][at] ?? { width: 0, height: 0 };
-    for (const line of lines) expect(measureText(line, 13, true)).toBeLessThanOrEqual(width - 44);
+    for (const line of lines) expect(textWidth(line, 13, true)).toBeLessThanOrEqual(width - 44);
     // A station is in the middle, with the name above it.
     expect(lines.length * 15).toBeLessThanOrEqual(height / 2 - 13 + 15);
   }

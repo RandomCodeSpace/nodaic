@@ -1,8 +1,7 @@
 import { safeHref } from '@nodaic/ui/internal';
 import type { ReactElement, ReactNode } from 'react';
 import { isVertical, type EdgeShapes, type Panel, type Shape } from './geometry.ts';
-import { measureText } from './mermaid/measure.ts';
-import { labelLetter, labelLines, lineHeight, nameLines } from './text.ts';
+import { labelLetter, labelLines, lineHeight, nameLines, textWidth } from './text.ts';
 import type { GraphDirection, GraphEdge, GraphKind, GraphNode, GraphPoint } from './types.ts';
 
 const kinds: Record<GraphKind, string> = {
@@ -164,7 +163,7 @@ export function LabelView({ text, line, places }: LabelViewProps): ReactElement 
         const place = places[form];
         if (!place) return null;
         const top = place.y - (lines.length * lineHeight) / 2;
-        const back = Math.min(...lines.map((part) => measureText(part, labelLetter))) - 4;
+        const back = Math.min(...lines.map((part) => textWidth(part, labelLetter))) - 4;
         return (
           <g key={form} className={`nd-graph-${form}`} data-ground={ground(place.level)}>
             {/* The line must not show between two lines of the text, or above it. */}

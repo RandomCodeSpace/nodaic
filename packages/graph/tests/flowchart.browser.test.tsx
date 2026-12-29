@@ -6,8 +6,7 @@ import { render } from 'vitest-browser-react';
 import { expectNoFaults, setLook } from '../../ui/tests/setup.ts';
 import { Graph, GraphPicture, type GraphNode, type GraphProps } from '../src/index.ts';
 import { readFlowchart } from '../src/mermaid/index.ts';
-import { measureText } from '../src/mermaid/measure.ts';
-import { labelLetter } from '../src/text.ts';
+import { labelLetter, textWidth } from '../src/text.ts';
 
 const slow = { timeout: 8000 };
 vi.setConfig({ testTimeout: 20_000 });
@@ -285,7 +284,9 @@ describe.each(['paper', 'transit'])('%s', (look) => {
       'mmmm wwww MMMM WWWW @@@ %%%',
       '0123456789 (4,711.50) - a/b_c',
       'Größe, Überprüfung, façade, señor, œuvre',
-      'Заказ, Δοκιμή, 注文を確認する, 确认订单',
+      'Проверка заказа на складе',
+      'Έλεγχος της παραγγελίας',
+      '注文を確認する, 确认订单',
       'illicit lil jiffy ffi fft',
     ];
     for (const text of texts)
@@ -296,9 +297,9 @@ describe.each(['paper', 'transit'])('%s', (look) => {
       ] as const) {
         context.font = `${bold ? '650' : '400'} ${String(size)}px ${font}`;
         const real = context.measureText(text).width;
-        expect(measureText(text, size, bold), `${text} ${String(size)}`).toBeGreaterThanOrEqual(real);
+        expect(textWidth(text, size, bold), `${text} ${String(size)}`).toBeGreaterThanOrEqual(real);
         // And not much more, because then the nodes get too large.
-        expect(measureText(text, size, bold), text).toBeLessThan(real * 1.45);
+        expect(textWidth(text, size, bold), text).toBeLessThan(real * 1.45);
       }
   });
 

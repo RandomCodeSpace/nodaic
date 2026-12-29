@@ -14,6 +14,15 @@ const widest = 196;
 /** The difference between two widths. The widest name fits in three steps. */
 const step = 34;
 
+/**
+ * The space for a text. The fonts of the looks have only Latin letters. For Greek, Cyrillic and other letters
+ * the system selects a font, and it can be wider.
+ */
+export function textWidth(text: string, size: number, bold = false): number {
+  const others = text.match(/[\u0250-\u10ff]/g)?.length ?? 0;
+  return measureText(text, size, bold) + others * size * 0.12;
+}
+
 /** The lines of a text. It breaks between words, and in a word only if the word alone has no space. */
 export function wrap(text: string, width: number, size: number, bold = false): string[] {
   const lines: string[] = [];
@@ -21,14 +30,14 @@ export function wrap(text: string, width: number, size: number, bold = false): s
     let line = '';
     for (const word of part.trim().split(/\s+/)) {
       const next = line === '' ? word : `${line} ${word}`;
-      if (measureText(next, size, bold) <= width) {
+      if (textWidth(next, size, bold) <= width) {
         line = next;
         continue;
       }
       if (line !== '') lines.push(line);
       line = '';
       for (const sign of word) {
-        if (line !== '' && measureText(line + sign, size, bold) > width) {
+        if (line !== '' && textWidth(line + sign, size, bold) > width) {
           lines.push(line);
           line = '';
         }
@@ -51,12 +60,12 @@ export function nameLines(label: string, detail: boolean, { width, height }: Gra
 /** The size that shows the complete name, as a card and as a station with the name above it. */
 export function sizeOf({ label, detail, size }: Pick<GraphItem, 'label' | 'detail' | 'size'>): GraphSize {
   if (size) return size;
-  const full = Math.max(...label.split('\n').map((line) => measureText(line, letter, true)));
+  const full = Math.max(...label.split('\n').map((line) => textWidth(line, letter, true)));
   // Two short lines are easier to read than one long line.
   const limit = full <= 150 ? full : Math.min(widest, Math.max(110, full / 2 + 24));
   const lines = wrap(label, Math.ceil(limit), letter, true);
-  const text = Math.max(...lines.map((line) => measureText(line, letter, true)), 0);
-  const below = detail === undefined ? 0 : measureText(detail, 11.5);
+  const text = Math.max(...lines.map((line) => textWidth(line, letter, true)), 0);
+  const below = detail === undefined ? 0 : textWidth(detail, 11.5);
   const needed = Math.max(text, Math.min(below, widest)) + beside + 1;
   return {
     // Only a few widths, so that the nodes below each other look like a column.
@@ -77,7 +86,7 @@ export function labelLines(label: string): string[] {
 export function labelSize(label: string): GraphSize {
   const lines = labelLines(label);
   return {
-    width: Math.ceil(Math.max(...lines.map((line) => measureText(line, labelLetter)))) + 16,
+    width: Math.ceil(Math.max(...lines.map((line) => textWidth(line, labelLetter)))) + 16,
     height: lines.length * lineHeight + 5,
   };
 }
