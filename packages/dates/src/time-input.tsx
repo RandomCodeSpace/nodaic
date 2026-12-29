@@ -1,43 +1,57 @@
 'use client';
 
 import { TextInput } from '@nodaic/ui';
-import { withRef } from '@nodaic/ui/internal';
+import { useFieldControl, withRef } from '@nodaic/ui/internal';
 import type { ForwardedRef, ReactElement } from 'react';
+import type { ValueProps } from './value.ts';
 import type { NativeProps } from '@nodaic/ui';
+import { useDatesWords } from './words.tsx';
+import type { Digit } from './iso.ts';
 
-export interface TimeInputProps extends Omit<
-  NativeProps<'input'>,
-  'type' | 'value' | 'defaultValue' | 'min' | 'max' | 'step'
-> {
-  /** Hours and minutes with 24 hours, for example `16:30`. */
-  value?: string | null;
-  defaultValue?: string;
-  /** The value is null when the time is empty or not complete. */
-  onValueChange?: (value: string | null) => void;
-  min?: string;
-  max?: string;
-  /** The minutes from one time to the next, for example 15. */
-  step?: number;
+type Hour = `${0 | 1}${Digit}` | '20' | '21' | '22' | '23';
+/** Hours and minutes on a 24-hour clock. */
+export type Time = `${Hour}:${0 | 1 | 2 | 3 | 4 | 5}${Digit}`;
+
+function isTime(value: unknown): value is Time {
+  return typeof value === 'string' && /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(value);
 }
+
+export type TimeInputProps = ValueProps<Time> &
+  Omit<NativeProps<'input'>, 'type' | 'value' | 'defaultValue' | 'min' | 'max' | 'step'> & {
+    /** The value is null when the time is empty or not complete. */
+    onValueChange?: (value: Time | null) => void;
+    min?: Time;
+    max?: Time;
+    /** The minutes from one time to the next, for example 15. */
+    step?: number;
+  };
 
 /**
  * A time. It is the `input` element of the browser: it shows 12 or 24 hours as the user has them in the
  * system, and a phone shows its own picker.
  */
 export const TimeInput = withRef(function TimeInput(
-  { value, step = 1, onChange, onValueChange, ...rest }: TimeInputProps,
+  { value, defaultValue, min, max, step = 1, onChange, onValueChange, ...rest }: TimeInputProps,
   ref: ForwardedRef<HTMLInputElement>,
 ): ReactElement {
+  const text = useDatesWords();
+  const field = useFieldControl({});
   return (
     <TextInput
+      aria-label={field.id || rest['aria-labelledby'] ? undefined : text.time}
       {...rest}
       ref={ref}
       type="time"
-      step={step * 60}
-      {...(value === undefined ? {} : { value: value ?? '' })}
+      step={step > 0 ? step * 60 : 60}
+      min={isTime(min) ? min : undefined}
+      max={isTime(max) ? max : undefined}
+      {...(value === undefined
+        ? { defaultValue: isTime(defaultValue) ? defaultValue : undefined }
+        : { value: isTime(value) ? value : '' })}
       onChange={(event) => {
         onChange?.(event);
-        onValueChange?.(event.currentTarget.value || null);
+        const next = event.currentTarget.value;
+        onValueChange?.(isTime(next) ? next : null);
       }}
     />
   );

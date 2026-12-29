@@ -12,9 +12,10 @@ import {
 } from 'react';
 import { DayPicker, type DayPickerProps } from 'react-day-picker';
 import { useToday, useValue } from './hooks.ts';
-import { toDate, toIso, type DateRange, type IsoDate } from './iso.ts';
+import { isIsoDate, toDate, toIso, type DateRange, type IsoDate } from './iso.ts';
 import { firstWeekday, formatter } from './locale.ts';
 import { useDatesWords, type DatesWords } from './words.tsx';
+import type { ValueProps } from './value.ts';
 import type { NativeProps } from '@nodaic/ui';
 
 /** What the calendar and the pickers have in common. */
@@ -29,12 +30,11 @@ export interface DateLimits {
   today?: IsoDate;
 }
 
-export interface CalendarProps
-  extends DateLimits, Omit<NativeProps<'div'>, 'defaultValue' | 'onChange' | 'children'> {
-  value?: IsoDate | null;
-  defaultValue?: IsoDate | null;
-  onValueChange?: (value: IsoDate) => void;
-}
+export type CalendarProps = DateLimits &
+  ValueProps<IsoDate> &
+  Omit<NativeProps<'div'>, 'defaultValue' | 'onChange' | 'children'> & {
+    onValueChange?: (value: IsoDate) => void;
+  };
 
 /** One month, always visible. The arrow keys move the day, and Page Up and Page Down move the month. */
 export const Calendar = withRef(function Calendar(
@@ -53,9 +53,10 @@ export const Calendar = withRef(function Calendar(
   ref: ForwardedRef<HTMLDivElement>,
 ): ReactElement {
   const text = useDatesWords();
-  const [value, setValue] = useValue<IsoDate | null>(given, defaultValue, (next) => {
+  const [raw, setValue] = useValue<IsoDate | null>(given, defaultValue, (next) => {
     if (next) onValueChange?.(next);
   });
+  const value = isIsoDate(raw) ? raw : null;
   return (
     <div
       // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a `fieldset` has no name without a `legend`
@@ -65,12 +66,19 @@ export const Calendar = withRef(function Calendar(
       ref={ref}
       className={cx('nd-calendar', className)}
     >
-      <Days {...{ min, max, unavailable, locale, today }} value={value} onSelect={setValue} />
+      <Days {...dateLimits({ min, max, unavailable, locale, today })} value={value} onSelect={setValue} />
     </div>
   );
 });
 
 export type Limits = { [Name in keyof DateLimits]: DateLimits[Name] | undefined };
+
+// Ignore an invalid limit. If the limits are reversed, neither is safe to apply.
+export function dateLimits(limits: Limits): Limits {
+  const min = isIsoDate(limits.min) ? limits.min : undefined;
+  const max = isIsoDate(limits.max) ? limits.max : undefined;
+  return min && max && min > max ? { ...limits, min: undefined, max: undefined } : { ...limits, min, max };
+}
 
 /** The user cannot select this day. */
 export function isOff(day: IsoDate, { min, max, unavailable }: Limits): boolean {

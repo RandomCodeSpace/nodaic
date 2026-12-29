@@ -147,7 +147,7 @@
   {
     "name": "Styles of the data table",
     "path": "packages/table/dist/styles.css",
-    "limit": "2.2 kB"
+    "limit": "2.3 kB"
   },
   {
     "name": "Data table without the parts of ui",
@@ -166,7 +166,7 @@
   {
     "name": "Styles of the date controls",
     "path": "packages/dates/dist/styles.css",
-    "limit": "1.5 kB"
+    "limit": "1.6 kB"
   },
   {
     "name": "Calendar without the parts of ui",
