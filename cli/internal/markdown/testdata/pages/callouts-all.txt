@@ -1,0 +1,60 @@
+h1 id="callouts"
+  'Callouts'
+note info
+  title
+    'Note'
+  p
+    'Text of the'
+    em
+      'note'
+    '. More.'
+  list
+    item
+      'list'
+note warning
+  title
+    'A title'
+  p
+    'And text.'
+note success
+  title
+    'Only a title'
+  p
+    'Text.'
+disclosure
+  title
+    'Closed:'
+  p
+    code
+      'code'
+disclosure open
+  title
+    'Question'
+  p
+    'Open one.'
+note info
+  title
+    'Note'
+  p
+    'Without a quote. Second line.'
+blockquote
+  p
+    'A quote'
+note success
+  title
+    'Tip'
+  p
+    'in the middle'
+blockquote
+  note info
+    title
+      'Note'
+    p
+      'Deep.'
+p
+  'Not a NOTE: here. Note: no.'
+note info
+  title
+    'Own'
+  p
+    'Kind.'

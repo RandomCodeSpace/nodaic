@@ -64,3 +64,29 @@ table
         'a'
     cell
       '*b*'
+table
+  row
+    cell
+      'A'
+    cell
+      'B'
+  row
+    cell
+      '1'
+    cell
+      b
+        '2'
+table
+  row
+    cell
+      'No head'
+table
+  row
+    cell
+      '*C*'
+  row
+    cell
+      '**3**'
+p
+  img alt="Light" src="a.png#only-light"
+  img alt="Dark" src="b.png#only-dark"

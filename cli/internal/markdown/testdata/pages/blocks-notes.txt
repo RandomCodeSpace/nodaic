@@ -1,0 +1,150 @@
+h1 id="blocks"
+  'Blocks'
+note info
+  title
+    'Note'
+  p
+    'Text of the note.'
+  list
+    item
+      'A list'
+  p
+    'with text'
+note info
+  title
+    'A'
+    em
+      'title'
+  p
+    'Text after the options.'
+note info
+  p
+    'No title.'
+note danger
+  title
+    'Own title'
+  p
+    'Its own name and title.'
+note success
+  title
+    'Kind'
+  p
+    'Text.'
+note info
+  p
+    'Nothing.'
+note info end
+  title
+    'Side'
+  p
+    'Beside.'
+disclosure open
+  title
+    'More'
+  p
+    'Text in it.'
+disclosure
+  title
+    'Less'
+  code
+    | code = 1
+disclosure
+  title
+    'Details'
+  code
+    | code = 2
+  p
+    'Text.'
+disclosure
+  title
+    'Collapse It'
+  p
+    'Text.'
+note info
+  title
+    'Outside'
+  p
+    'Before.'
+  note warning
+    title
+      'Warning'
+    p
+      'Inside.'
+  disclosure
+    title
+      'Deep'
+    code python
+      | /// note
+  p
+    'After.'
+p
+  'Text before'
+note info
+  title
+    'Note'
+  p
+    'Directly.'
+p
+  'Text after'
+p
+  '/// unknown This is only text. ///'
+p
+  '/// note wrong: 1'
+p
+  'This too. ///'
+code
+  | /// note
+  | In code.
+  | ///
+list
+  item
+    p
+      'Item'
+    note info
+      title
+        'In a list'
+      p
+        'Text.'
+      list
+        item
+          'Inner'
+  item
+    p
+      'Second item'
+    p
+      'More text.'
+    note warning
+      title
+        'Warning'
+      code
+        | code
+blockquote
+  note info
+    title
+      'Note'
+    p
+      'In a quote.'
+    p
+      'Again.'
+note info
+  title
+    'Note'
+  tabs
+    tab selected
+      title
+        'One'
+      p
+        'Text.'
+div
+  note info
+    title
+      'Note'
+    p
+      'In an element.'
+note info
+  title
+    'Note'
+  p
+    'No end.'
+  h1 id="heading-in-it"
+    'Heading in it'
