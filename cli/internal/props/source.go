@@ -1,12 +1,22 @@
 package props
 
-import "strings"
+import (
+	"slices"
+	"strings"
+)
 
 type reference struct {
 	path, name string
 	line       int
 }
+
+// parameter is a name in the brackets of a generic type.
+type parameter struct {
+	name  string
+	other tokens // the type if the reference gives none
+}
 type declaration struct {
+	params []parameter
 	bases  []tokens
 	fields tokens
 	alias  tokens
@@ -68,8 +78,9 @@ func parse(file, text string) (src *source, err error) {
 				continue
 			}
 			name := ts.head()
-			ts = s.afterGeneric(ts[1:])
-			d := declaration{line: first.line}
+			rest := s.afterGeneric(ts[1:])
+			d := declaration{line: first.line, params: s.parameters(ts[1 : len(ts)-len(rest)])}
+			ts = rest
 			if first.text == "interface" {
 				if ts.head() == "extends" {
 					i := 1
@@ -134,6 +145,24 @@ func parse(file, text string) (src *source, err error) {
 		}
 	}
 	return s, nil
+}
+
+func (s *source) parameters(ts tokens) []parameter {
+	if len(ts) < 3 {
+		return nil
+	}
+	var result []parameter
+	for _, part := range s.split(ts[1:len(ts)-1], ",") {
+		p := parameter{name: part.head()}
+		if p.name == "const" {
+			p.name = part.at(1)
+		}
+		if i := slices.IndexFunc(part, func(t token) bool { return t.text == "=" }); i > 0 {
+			p.other = part[i+1:]
+		}
+		result = append(result, p)
+	}
+	return result
 }
 
 func declarationStart(name string) bool {

@@ -67,6 +67,36 @@ func TestRead(t *testing.T) {
 	}
 }
 
+// A generic type shows what the reference gives to it.
+func TestGeneric(t *testing.T) {
+	dir := t.TempDir()
+	write(t, dir, "value.ts", `export type Value<T> = { value: T | null; initial?: never } | { value?: never; initial?: T };
+export type Read<Row, Cell> = (row: Row) => Cell | null;`)
+	write(t, dir, "demo.ts", `import type { Value, Read } from './value.ts';
+type Tone = 'a' | 'b';
+interface Item<Key extends string = string> { key: Key; T: 'T' }
+type Keys<C> = keyof C;
+type Props<Row, const Columns extends readonly Item[] = readonly Item<'x'>[]> = Omit<Item, 'T'> & Value<Tone> & {
+  columns: Columns;
+  sort?: Keys<Columns>;
+  read?: Read<Row, string> | Read<Row, number>;
+  title: Exclude<ReactNode, boolean | null | undefined>;
+} & ({ sort?: never } | { read?: never }) & { gone?: never } & (Row extends 'a' ? { b: 1 } : unknown)`)
+	got, err := Read(dir, "demo.ts", "Props")
+	want := []Property{
+		{Name: "key", Type: "string", Required: true},
+		{Name: "value", Type: "'a' | 'b' | null"},
+		{Name: "initial", Type: "'a' | 'b'"},
+		{Name: "columns", Type: "readonly Item<'x'>[]", Required: true},
+		{Name: "sort", Type: "Keys<Columns>"},
+		{Name: "read", Type: "((row: Row) => string | null) | ((row: Row) => number | null)"},
+		{Name: "title", Type: "ReactNode", Required: true},
+	}
+	if err != nil || !slices.Equal(got, want) {
+		t.Fatalf("%+v: %v", got, err)
+	}
+}
+
 func TestUnclear(t *testing.T) {
 	dir := t.TempDir()
 	for _, text := range []string{
@@ -100,7 +130,7 @@ func FuzzReader(f *testing.F) {
 		}
 		r := reader{root: folder, sources: map[string]*source{s.file: s}, active: map[reference]bool{}}
 		defer catch(&err)
-		r.named(s, "Props", 1)
+		r.named(s, "Props", 1, nil, nil)
 	})
 }
 
