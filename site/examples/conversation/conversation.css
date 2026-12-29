@@ -1,0 +1,13 @@
+.example-conversation {
+  display: flex;
+  flex-direction: column;
+  block-size: 15rem;
+}
+
+.example-conversation-short {
+  block-size: 11rem;
+}
+
+.example-conversation-long {
+  block-size: 24rem;
+}
