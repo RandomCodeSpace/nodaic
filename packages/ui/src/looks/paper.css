@@ -165,6 +165,7 @@
     --nd-graph-align: start;
     --nd-graph-mark: 0.5625rem;
     --nd-graph-mark-ring: 0px;
+    --nd-graph-mark-fault: var(--nd-danger);
     --nd-graph-mark-fill: initial;
     --nd-graph-mark-active: var(--nd-info);
     --nd-graph-port: 7px;

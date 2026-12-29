@@ -1,4 +1,4 @@
-import { Graph, type GraphEdge, type GraphNode } from '@nodaic/graph';
+import { Graph, type GraphEdge, type GraphNode, type GraphPoint } from '@nodaic/graph';
 import {
   Actions,
   Bar,
@@ -113,40 +113,18 @@ const columns: readonly Column<Run>[] = [
   { key: 'size', header: 'Size', cell: (run) => run.size, numeric: true, from: 'm' },
 ];
 
-const column = 178;
+function at(column: number, row: number): GraphPoint {
+  return { x: column * 178, y: row * 118 };
+}
 const steps: readonly GraphNode[] = [
-  { id: 'fetch', label: 'Fetch source', detail: '4 s', tone: 'success', position: { x: 0, y: 92 } },
-  { id: 'install', label: 'Install', detail: '21 s', tone: 'success', position: { x: column, y: 92 } },
-  { id: 'types', label: 'Type check', detail: '18 s', tone: 'success', position: { x: column * 2, y: 0 } },
-  {
-    id: 'unit',
-    label: 'Unit tests',
-    detail: '412 passed',
-    tone: 'success',
-    position: { x: column * 2, y: 92 },
-  },
-  {
-    id: 'browser',
-    label: 'Browser tests',
-    detail: '18 of 24',
-    tone: 'info',
-    position: { x: column * 2, y: 184 },
-  },
-  { id: 'build', label: 'Build', detail: '41.2 kB', tone: 'success', position: { x: column * 3, y: 0 } },
-  {
-    id: 'access',
-    label: 'Accessibility',
-    detail: '1 fault',
-    tone: 'danger',
-    position: { x: column * 3, y: 92 },
-  },
-  {
-    id: 'publish',
-    label: 'Publish',
-    detail: 'Waits for 2 steps',
-    tone: 'neutral',
-    position: { x: column * 4, y: 138 },
-  },
+  { id: 'fetch', label: 'Fetch source', detail: 'Passed in 4 s', tone: 'success', position: at(0, 1) },
+  { id: 'install', label: 'Install', detail: 'Passed in 21 s', tone: 'success', position: at(1, 1) },
+  { id: 'types', label: 'Type check', detail: 'Passed in 38 s', tone: 'success', position: at(2, 0) },
+  { id: 'unit', label: 'Unit tests', detail: 'Passed in 52 s', tone: 'success', position: at(2, 1) },
+  { id: 'browser', label: 'Browser tests', detail: '18 of 24 parts', tone: 'info', position: at(2, 2) },
+  { id: 'build', label: 'Build', detail: 'Passed in 17 s', tone: 'success', position: at(3, 0.5) },
+  { id: 'access', label: 'Accessibility', detail: 'One fault', tone: 'danger', position: at(3, 2) },
+  { id: 'publish', label: 'Publish', detail: 'Waits for 2 steps', tone: 'neutral', position: at(4, 1) },
 ];
 
 const ways: readonly GraphEdge[] = [
@@ -155,10 +133,10 @@ const ways: readonly GraphEdge[] = [
   { from: 'install', to: 'unit', tone: 'success' },
   { from: 'install', to: 'browser', tone: 'info' },
   { from: 'types', to: 'build', tone: 'success' },
-  { from: 'unit', to: 'access', tone: 'danger' },
+  { from: 'unit', to: 'build', tone: 'success' },
+  { from: 'browser', to: 'access', tone: 'info' },
   { from: 'build', to: 'publish', open: true },
   { from: 'access', to: 'publish', open: true },
-  { from: 'browser', to: 'publish', open: true },
 ];
 
 const browsers = [
@@ -300,6 +278,7 @@ function View(): ReactElement {
         nodes={steps}
         edges={ways}
         defaultSelected={['browser']}
+        minimap
       />
     </div>
   );

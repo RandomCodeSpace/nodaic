@@ -173,6 +173,7 @@
     --nd-graph-mark: 26px;
     --nd-graph-mark-ring: 5px;
     --nd-graph-mark-fill: var(--nd-canvas);
+    --nd-graph-mark-fault: var(--nd-ink);
     --nd-graph-mark-active: var(--nd-stop-fill);
     --nd-graph-port: 0px;
     --nd-graph-port-place: calc(50% - 26px);

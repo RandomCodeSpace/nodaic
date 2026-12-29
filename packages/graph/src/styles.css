@@ -333,7 +333,7 @@
 
     /* A fault is a full mark in each look, so it does not need the color. */
     [data-tone='danger'] > & {
-      border-color: var(--nd-danger);
+      border-color: var(--nd-graph-mark-fault);
       background: var(--nd-danger);
     }
 
