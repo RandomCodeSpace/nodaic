@@ -1,0 +1,52 @@
+{
+  "name": "@nodaic/dates",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Date and time controls for React, with the looks of Nodaic",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/RandomCodeSpace/nodaic.git",
+    "directory": "packages/dates"
+  },
+  "files": [
+    "dist"
+  ],
+  "type": "module",
+  "sideEffects": [
+    "*.css"
+  ],
+  "exports": {
+    ".": "./src/index.ts",
+    "./styles.css": "./src/styles.css"
+  },
+  "publishConfig": {
+    "exports": {
+      ".": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/index.js"
+      },
+      "./styles.css": "./dist/styles.css"
+    }
+  },
+  "scripts": {
+    "build": "rm -rf dist && tsc -p tsconfig.build.json && node ../../scripts/build-css.ts"
+  },
+  "dependencies": {
+    "@base-ui/react": "1.10.0",
+    "react-day-picker": "10.0.3"
+  },
+  "devDependencies": {
+    "@nodaic/ui": "workspace:*",
+    "@types/react": "catalog:",
+    "@types/react-dom": "catalog:",
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "vitest-browser-react": "2.3.0"
+  },
+  "peerDependencies": {
+    "@nodaic/ui": "workspace:^",
+    "react": "^18.3.0 || ^19.0.0",
+    "react-dom": "^18.3.0 || ^19.0.0"
+  }
+}

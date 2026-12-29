@@ -1,0 +1,273 @@
+import { Button, Field } from '@nodaic/ui';
+import { createRef, type FormEvent } from 'react';
+import { afterEach, describe, expect, test, vi } from 'vitest';
+import { page, userEvent } from 'vitest/browser';
+import { render } from 'vitest-browser-react';
+import {
+  Calendar,
+  DatePicker,
+  DateRangePicker,
+  TimeInput,
+  defaultShortcuts,
+  type DateRange,
+} from '../src/index.ts';
+import { parts, today } from './examples.tsx';
+import { expectNoFaults, setLook } from './setup.ts';
+
+afterEach(async () => {
+  await page.viewport(1000, 700);
+  document.documentElement.removeAttribute('dir');
+});
+
+function find(selector: string): HTMLElement {
+  const element = document.querySelector<HTMLElement>(selector);
+  if (!element) throw new Error(`No ${selector}`);
+  return element;
+}
+
+/** The day that has the focus. The names of the days are not the same in each browser. */
+function focused(): string | undefined {
+  return document.activeElement?.closest('td')?.dataset['day'];
+}
+
+describe.each([
+  ['paper', 'light'],
+  ['paper', 'dark'],
+  ['transit', 'light'],
+  ['transit', 'dark'],
+])('%s %s', (look, scheme) => {
+  test.each(Object.entries(parts))('%s has no accessibility fault', async (_, part) => {
+    setLook(look, scheme);
+    await render(part);
+    await expectNoFaults();
+  });
+
+  test('the open calendar has no accessibility fault', async () => {
+    setLook(look, scheme);
+    const screen = await render(parts['DateRangePicker'] ?? null);
+    await screen.getByRole('button', { name: 'Open calendar' }).click();
+    await expect.element(screen.getByRole('dialog', { name: 'Calendar' })).toBeVisible();
+    await expectNoFaults();
+  });
+});
+
+describe('Calendar', () => {
+  test('the keys move the day, and Enter selects it', async () => {
+    const change = vi.fn<(day: string) => void>();
+    await render(<Calendar defaultValue="2026-12-30" today={today} locale="en-GB" onValueChange={change} />);
+    find('.nd-day-on button').focus();
+    await userEvent.keyboard('{ArrowDown}');
+    await expect.poll(focused).toBe('2027-01-06');
+    await userEvent.keyboard('{Home}');
+    await expect.poll(focused).toBe('2027-01-04');
+    await userEvent.keyboard('{PageUp}');
+    await expect.poll(focused).toBe('2026-12-04');
+    await userEvent.keyboard('{Enter}');
+    expect(change).toHaveBeenCalledExactlyOnceWith('2026-12-04');
+  });
+
+  test('the left arrow is the next day from right to left', async () => {
+    document.documentElement.dir = 'rtl';
+    await render(<Calendar defaultValue="2026-12-16" locale="ar-EG" today={today} />);
+    expect(find('thead th').getAttribute('aria-label')).toBe('السبت');
+    find('.nd-day-on button').focus();
+    await userEvent.keyboard('{ArrowLeft}');
+    await expect.poll(focused).toBe('2026-12-17');
+  });
+
+  test('a day that is not possible gives no value', async () => {
+    const change = vi.fn<(day: string) => void>();
+    const screen = await render(
+      <Calendar
+        defaultValue="2026-12-16"
+        min="2026-12-10"
+        max="2026-12-20"
+        unavailable={(day) => day === '2026-12-15'}
+        onValueChange={change}
+        locale="en-GB"
+      />,
+    );
+    await expect.element(screen.getByRole('button', { name: /\b15 December/ })).toBeDisabled();
+    await expect.element(screen.getByRole('button', { name: /\b9 December/ })).toBeDisabled();
+    await expect
+      .element(screen.getByRole('button', { name: 'Next month' }))
+      .toHaveAttribute('aria-disabled', 'true');
+    await screen.getByRole('button', { name: /\b20 December/ }).click();
+    expect(change).toHaveBeenCalledExactlyOnceWith('2026-12-20');
+  });
+
+  test('follows the value of the application', async () => {
+    const screen = await render(<Calendar value="2026-12-16" />);
+    await screen.getByRole('button', { name: 'Previous month' }).click();
+    await expect.element(screen.getByText('November 2026')).toBeVisible();
+    await screen.rerender(<Calendar value="2027-03-01" />);
+    await expect.element(screen.getByText('March 2027')).toBeVisible();
+  });
+});
+
+describe('DatePicker', () => {
+  test('the user types a date in the form of the locale', async () => {
+    const change = vi.fn<(day: string | null) => void>();
+    const screen = await render(
+      <Field label="Day" hint="A working day">
+        <DatePicker locale="de" onValueChange={change} />
+      </Field>,
+    );
+    const input = screen.getByRole('textbox', { name: 'Day' });
+    await expect.element(input).toHaveAttribute('placeholder', 'DD.MM.YYYY');
+    await input.fill('9.3.2026');
+    await userEvent.tab();
+    expect(change).toHaveBeenCalledExactlyOnceWith('2026-03-09');
+    await expect.element(input).toHaveValue('09.03.2026');
+    await input.fill('');
+    await userEvent.tab();
+    expect(change).toHaveBeenLastCalledWith(null);
+  });
+
+  test('says why a text is not a possible date, and keeps the text', async () => {
+    const change = vi.fn<(day: string | null) => void>();
+    const screen = await render(
+      <Field label="Day" hint="A working day">
+        <DatePicker locale="en-GB" max="2026-12-31" onValueChange={change} />
+      </Field>,
+    );
+    const input = screen.getByRole('textbox', { name: 'Day' });
+    await input.fill('31/02/2026');
+    await userEvent.tab();
+    await expect.element(input).toHaveAccessibleDescription('Write the date as DD/MM/YYYY. A working day');
+    await expect.element(input).toHaveAttribute('aria-invalid', 'true');
+    await expect.element(input).toHaveValue('31/02/2026');
+    await input.fill('01/01/2027');
+    await userEvent.tab();
+    await expect.element(screen.getByRole('alert')).toBeVisible();
+    expect(change).not.toHaveBeenCalled();
+    await input.fill('01/01/2026');
+    await userEvent.tab();
+    await expect.element(input).not.toHaveAttribute('aria-invalid');
+    expect(change).toHaveBeenCalledExactlyOnceWith('2026-01-01');
+  });
+
+  test('the calendar opens at the value, gives a day and returns the focus', async () => {
+    const screen = await render(
+      <Field label="Day">
+        <DatePicker locale="en-GB" defaultValue="2026-03-09" />
+      </Field>,
+    );
+    const button = screen.getByRole('button', { name: 'Open calendar' });
+    await button.click();
+    await expect.poll(focused).toBe('2026-03-09');
+    await userEvent.keyboard('{ArrowRight}{Enter}');
+    await expect.element(screen.getByRole('textbox')).toHaveValue('10/03/2026');
+    await expect.element(screen.getByRole('dialog')).not.toBeInTheDocument();
+    await expect.element(button).toHaveFocus();
+  });
+
+  test('a form gets the ISO date, also after Enter, and can reset it', async () => {
+    const target = createRef<HTMLFormElement>();
+    const sent = vi.fn<(day: unknown) => void>();
+    const send = (event: FormEvent<HTMLFormElement>): void => {
+      event.preventDefault();
+      sent(new FormData(event.currentTarget).get('day'));
+    };
+    const screen = await render(
+      <form ref={target} onSubmit={send}>
+        <DatePicker aria-label="Day" name="day" locale="de" defaultValue="2026-12-29" />
+        <Button type="submit">Send</Button>
+      </form>,
+    );
+    const input = screen.getByRole('textbox');
+    await input.fill('1.2.2026');
+    await userEvent.keyboard('{Enter}');
+    expect(sent).toHaveBeenCalledExactlyOnceWith('2026-02-01');
+    await input.fill('no date');
+    await screen.getByRole('button', { name: 'Send' }).click();
+    expect(sent).toHaveBeenCalledTimes(1);
+    // Not with a press: the message of Firefox about the field can take the press.
+    target.current?.reset();
+    await expect.element(input).toHaveValue('29.12.2026');
+  });
+
+  test('gives its field to a ref', async () => {
+    const target = createRef<HTMLInputElement>();
+    await render(<DatePicker aria-label="Day" ref={target} />);
+    expect(target.current).toBeInstanceOf(HTMLInputElement);
+  });
+});
+
+describe('DateRangePicker', () => {
+  const range = { label: 'Days', locale: 'en-GB', today };
+
+  test('two presses in the calendar make a range, in each order', async () => {
+    const change = vi.fn<(range: DateRange | null) => void>();
+    const screen = await render(<DateRangePicker {...range} onValueChange={change} />);
+    await screen.getByRole('button', { name: 'Open calendar' }).click();
+    await screen.getByRole('button', { name: /\b17 December/ }).click();
+    expect(change).not.toHaveBeenCalled();
+    await screen.getByRole('button', { name: /\b8 December/ }).click();
+    expect(change).toHaveBeenCalledExactlyOnceWith({ start: '2026-12-08', end: '2026-12-17' });
+    await expect.element(screen.getByRole('textbox', { name: 'Start' })).toHaveValue('08/12/2026');
+    await expect.element(screen.getByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  test('half a range is not a value', async () => {
+    const value = { start: '2026-12-01', end: '2026-12-02' };
+    const change = vi.fn<(range: DateRange | null) => void>();
+    const screen = await render(<DateRangePicker {...range} defaultValue={value} onValueChange={change} />);
+    await screen.getByRole('button', { name: 'Open calendar' }).click();
+    await screen.getByRole('button', { name: /\b17 December/ }).click();
+    await userEvent.keyboard('{Escape}');
+    await expect.element(screen.getByRole('textbox', { name: 'Start' })).toHaveValue('01/12/2026');
+    await expect.element(screen.getByRole('textbox', { name: 'End' })).toHaveValue('02/12/2026');
+    expect(change).not.toHaveBeenCalled();
+  });
+
+  test('a shortcut gives a range inside the limits', async () => {
+    const change = vi.fn<(range: DateRange | null) => void>();
+    const screen = await render(
+      <DateRangePicker {...range} min="2026-12-25" shortcuts={defaultShortcuts} onValueChange={change} />,
+    );
+    await screen.getByRole('button', { name: 'Open calendar' }).click();
+    await expect.element(screen.getByRole('button', { name: 'Last month' })).toBeDisabled();
+    await screen.getByRole('button', { name: 'Last 7 days' }).click();
+    expect(change).toHaveBeenCalledExactlyOnceWith({ start: '2026-12-25', end: today });
+  });
+
+  test('typed dates must have the correct order', async () => {
+    const change = vi.fn<(range: DateRange | null) => void>();
+    const screen = await render(<DateRangePicker {...range} onValueChange={change} />);
+    const end = screen.getByRole('textbox', { name: 'End' });
+    await screen.getByRole('textbox', { name: 'Start' }).fill('10/12/2026');
+    await end.fill('9/12/2026');
+    await userEvent.tab();
+    await expect.element(end).toHaveAccessibleDescription('The end is before the start.');
+    expect(change).not.toHaveBeenCalled();
+    await end.fill('11/12/2026');
+    await userEvent.tab();
+    expect(change).toHaveBeenCalledExactlyOnceWith({ start: '2026-12-10', end: '2026-12-11' });
+  });
+
+  test.each([
+    ['320 px', 320, '16px'],
+    ['200% text', 640, '32px'],
+  ])('the calendar fits in a window with %s', async (_, width, size) => {
+    await page.viewport(width, 700);
+    document.documentElement.style.fontSize = size;
+    const screen = await render(<DateRangePicker {...range} shortcuts={defaultShortcuts} />);
+    await screen.getByRole('button', { name: 'Open calendar' }).click();
+    await expect.element(screen.getByRole('dialog')).toBeVisible();
+    const box = find('[role=dialog]').getBoundingClientRect();
+    expect(box.left).toBeGreaterThanOrEqual(0);
+    expect(box.right).toBeLessThanOrEqual(width);
+    expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(width);
+    document.documentElement.removeAttribute('style');
+  });
+});
+
+test('TimeInput gives the time with 24 hours', async () => {
+  const change = vi.fn<(time: string | null) => void>();
+  const screen = await render(<TimeInput aria-label="Time" onValueChange={change} />);
+  await screen.getByLabelText('Time').fill('16:30');
+  expect(change).toHaveBeenLastCalledWith('16:30');
+  await screen.getByLabelText('Time').fill('');
+  expect(change).toHaveBeenLastCalledWith(null);
+});

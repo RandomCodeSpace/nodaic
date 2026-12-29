@@ -35,6 +35,13 @@ export function Rename() {
 For Transit, load `transit.css` and `transit-fonts.css`, and write `<html data-nd-look="transit">`. Nodaic
 follows the scheme of the system. Set `data-nd-scheme` to `light` or `dark` to select one.
 
+Two more packages have larger parts. Load `styles.css` of each one that you use, after the styles of `ui`.
+
+| Package | Content |
+| --- | --- |
+| `@nodaic/table` | `DataTable`: 50,000 rows with sort, filters, selection, details and CSV export |
+| `@nodaic/dates` | `Calendar`, `DatePicker`, `DateRangePicker` and `TimeInput`. A date is an ISO text such as `2026-12-29` |
+
 ## What you get
 
 - **Small.** You load only the components that you import. A tag is 0.1 kB of JavaScript, a tree is 3 kB,

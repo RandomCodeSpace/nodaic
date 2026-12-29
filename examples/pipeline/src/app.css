@@ -48,3 +48,22 @@
     fill: var(--nd-accent);
   }
 }
+
+.page {
+  display: grid;
+  gap: 1.25rem;
+  padding: 1rem;
+
+  & > h1 {
+    margin: 0;
+    font-size: 1.5rem;
+    font-weight: var(--nd-weight-title);
+  }
+}
+
+.fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
+  gap: 0.75rem;
+  align-items: start;
+}

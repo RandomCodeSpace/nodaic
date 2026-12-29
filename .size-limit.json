@@ -115,5 +115,43 @@
     "import": "*",
     "ignore": ["react", "react-dom", "@nodaic/ui"],
     "limit": "8 kB"
+  },
+  {
+    "name": "Styles of the data table",
+    "path": "packages/table/dist/styles.css",
+    "limit": "2.2 kB"
+  },
+  {
+    "name": "Data table without the parts of ui",
+    "path": "packages/table/dist/index.js",
+    "import": "{ DataTable }",
+    "ignore": ["react", "react-dom", "@nodaic/ui"],
+    "limit": "90 kB"
+  },
+  {
+    "name": "Data table without the parts of ui and Base UI",
+    "path": "packages/table/dist/index.js",
+    "import": "{ DataTable }",
+    "ignore": ["react", "react-dom", "@nodaic/ui", "@base-ui/react"],
+    "limit": "35 kB"
+  },
+  {
+    "name": "Styles of the date controls",
+    "path": "packages/dates/dist/styles.css",
+    "limit": "1.5 kB"
+  },
+  {
+    "name": "Calendar without the parts of ui",
+    "path": "packages/dates/dist/index.js",
+    "import": "{ Calendar }",
+    "ignore": ["react", "react-dom", "@nodaic/ui"],
+    "limit": "21 kB"
+  },
+  {
+    "name": "All date controls without the parts of ui",
+    "path": "packages/dates/dist/index.js",
+    "import": "*",
+    "ignore": ["react", "react-dom", "@nodaic/ui"],
+    "limit": "61 kB"
   }
 ]
