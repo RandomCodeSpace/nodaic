@@ -1,0 +1,70 @@
+---
+title: Style files
+description: Load the CSS of only the components that you use, and keep the styles of your page.
+order: 3
+---
+
+## Load one file for each component
+
+`@nodaic/ui/styles.css` has the styles of all components. A smaller page is possible: each component also has a
+file of its own. Its name is the name of the component in lower case with hyphens. The file of `IconButton` is
+`icon-button.css`.
+
+Make one CSS file in your application, with a list of the components that you use.
+
+```css
+@import '@nodaic/ui/paper.css';
+@import '@nodaic/ui/paper-fonts.css';
+@import '@nodaic/ui/css/page.css';
+
+@import '@nodaic/ui/css/button.css';
+@import '@nodaic/ui/css/icon-button.css';
+@import '@nodaic/ui/css/text-input.css';
+@import '@nodaic/ui/css/tooltip.css';
+```
+
+The order has no effect. A file loads what it needs, for example `tooltip.css` loads `popup.css`. Vite and esbuild
+put a file that more components need into the result one time.
+
+> [!NOTE]
+> With webpack, set `experiments.css` to `true`. The `css-loader` copies such a file more than one time.
+
+## Keep the styles of your page
+
+`page.css` has the rules for the page itself: the background, the font of `body`, the scrollbars, the color of a
+selection and `box-sizing` for all elements. Leave it out if your application has its own rules. The components keep
+their design. Only a scrollbar in a component looks as the scrollbars of your page.
+
+Without `page.css`, the components are light until you set `data-nd-scheme` on the `html` element. See
+[Looks and schemes](looks.md).
+
+## Find the file of a family
+
+Some files have more than one component. Each of these components also has a file with its own name, which loads the
+file of the family. All icons are in `icons.css`.
+
+| File | Components |
+| --- | --- |
+| `avatar.css` | `Avatar`, `AvatarGroup` |
+| `button.css` | `Button`, `IconButton`, `ButtonLink` |
+| `dialog.css` | `Dialog`, `DialogClose` |
+| `group.css` | `Group`, `Actions` |
+| `icons.css` | All icons |
+| `input.css` | `TextInput`, `TextArea`, `SearchInput` |
+| `list.css` | `List`, `ListItem` |
+| `menu.css` | `Menu`, `MenuItem`, `MenuSeparator`, `MenuGroup`, `MenuCheckboxItem`, `MenuRadioGroup`, `MenuSubmenu` |
+| `nav.css` | `NavTabs`, `NavList`, `NavItem` |
+| `progress.css` | `Progress`, `Meter` |
+| `shell.css` | `Shell`, `RailButton`, `Bar`, `Spacer` |
+| `slider.css` | `Slider`, `RangeSlider` |
+| `timeline.css` | `Timeline`, `TimelineItem` |
+| `tooltip.css` | `TooltipProvider`, `Tooltip` |
+
+## Use it with Tailwind 4
+
+Put this line before the first `@import`. Then the utilities of Tailwind can change the layout of a component, and the
+reset of Tailwind does not change its design.
+
+```css
+@layer theme, base, nodaic, components, utilities;
+```

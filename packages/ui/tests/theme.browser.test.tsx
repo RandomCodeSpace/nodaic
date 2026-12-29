@@ -15,6 +15,7 @@ import {
   Theme,
   type ThemeProps,
 } from '../src/index.ts';
+import { lessMotion } from '../src/internal.ts';
 import { setLook } from './setup.ts';
 
 beforeEach(() => {
@@ -186,5 +187,42 @@ describe('the popups of a Theme', () => {
     await expect.poll(() => isOnTop(list.element())).toBe(true);
     await page.getByRole('menuitem', { name: 'Copy' }).click();
     await expect.element(list).not.toBeInTheDocument();
+  });
+});
+
+/** The time of one turn of the ring in a busy button. */
+function ring(): string {
+  const button = document.querySelector('[aria-busy]');
+  return button ? getComputedStyle(button, '::before').animationDuration : '';
+}
+
+describe('less movement', () => {
+  afterEach(() => {
+    delete document.documentElement.dataset['ndMotion'];
+  });
+
+  test('follows the attribute of the page', async () => {
+    await render(<Button busy>Save</Button>);
+    expect(ring()).toBe('0.8s');
+    expect(lessMotion()).toBe(false);
+    document.documentElement.dataset['ndMotion'] = 'less';
+    expect(ring()).toBe('4s');
+    expect(getComputedStyle(document.documentElement).getPropertyValue('--nd-fast')).toMatch(/^0m?s$/);
+    expect(lessMotion()).toBe(true);
+  });
+
+  test('is possible for one theme and its popups', async () => {
+    const screen = await render(
+      <>
+        <Theme look="paper">{null}</Theme>
+        <Theme look="paper" motion="less">
+          <Button busy>Save</Button>
+        </Theme>
+      </>,
+    );
+    expect(ring()).toBe('4s');
+    expect(lessMotion(screen.container)).toBe(false);
+    expect(lessMotion(document.querySelector('[aria-busy]'))).toBe(true);
+    expect(containers().map((container) => container.dataset['ndMotion'])).toEqual([undefined, 'less']);
   });
 });

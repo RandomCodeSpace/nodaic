@@ -60,7 +60,10 @@ export function classesOf(root: Root): string[] {
   return [...classes].toSorted();
 }
 
-/** Adds the guard. The elements without a class are the ones with `all: revert` in the layer of the guard. */
+/**
+ * Adds the guard. The elements without a class are the ones with `all: revert` in the layer of the guard. Their
+ * selectors get no specificity.
+ */
 function addGuard(root: Root, classes: readonly string[]): void {
   const pattern = parse(readFileSync(guard, 'utf8'));
   const lists: Record<string, readonly string[]> = {
@@ -73,7 +76,7 @@ function addGuard(root: Root, classes: readonly string[]): void {
     if (layer.params !== 'nodaic.guard') return;
     layer.walkDecls('all', ({ parent: rule }) => {
       if (!(rule instanceof Rule)) return;
-      others.push(`:where(${rule.selector})`);
+      others.push(...rule.selectors.map((selector) => `:where(${selector})`));
       rule.remove();
     });
   });
@@ -90,6 +93,13 @@ function addGuard(root: Root, classes: readonly string[]): void {
     layer.append(bare);
   });
   root.append(pattern.nodes);
+}
+
+/** The guard cannot name `::before` and `::after`, so each one with a content gets the same size as an element here. */
+function addSizing(layer: AtRule): void {
+  layer.walkDecls('content', (declaration) => {
+    if (declaration.value !== 'none') declaration.cloneBefore({ prop: 'box-sizing', value: 'border-box' });
+  });
 }
 
 /** The attribute `data-nd-motion="less"` does the same as the setting of the system. */
@@ -113,7 +123,10 @@ function close(root: Root, classes: readonly string[] | undefined): void {
   });
   if (classes) addGuard(root, classes);
   root.walkAtRules('layer', (layer) => {
-    if (layer.params === 'nodaic.parts') addMotion(layer);
+    if (layer.params === 'nodaic.parts') {
+      addSizing(layer);
+      addMotion(layer);
+    }
     if (layer.params === 'nodaic.parts' || layer.params === 'nodaic.guard') important(layer, design);
     if (layer.params === 'nodaic.look') important(layer, token);
     if (layer.params !== 'nodaic.text') return;

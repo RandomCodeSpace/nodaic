@@ -836,7 +836,7 @@
  * readers. Foreign CSS must not reach them. Only the own content of a node is free.
  */
 @layer nodaic.guard {
-  :where(.nd-diagram :--html:not([class^='nd-'], [class*=' nd-'], [data-own] *)) {
+  .nd-diagram :--html:not([class^='nd-'], [class*=' nd-'], [data-own] *) {
     all: revert;
   }
 

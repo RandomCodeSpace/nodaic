@@ -19,10 +19,8 @@
  * it, and not as a reset or a different library does. What has a class, or is in an element with a class, is free.
  */
 @layer nodaic.guard {
-  :where(
-    .nd-chat
-      :is(:--html, svg, :--shape):not([class], [class^='nd-'] [class]:not([class^='nd-'], [class*=' nd-']) *)
-  ) {
+  .nd-chat
+    :is(:--html, svg, :--shape):not([class], [class^='nd-'] [class]:not([class^='nd-'], [class*=' nd-']) *) {
     all: revert;
   }
 

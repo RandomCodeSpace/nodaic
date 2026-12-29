@@ -47,7 +47,8 @@
     }
   },
   "scripts": {
-    "build": "rm -rf dist && tsc -p tsconfig.build.json && node scripts/build-css.ts"
+    "build": "rm -rf dist && tsc -p tsconfig.build.json && node scripts/build-css.ts",
+    "css-table": "node scripts/css-table.ts"
   },
   "dependencies": {
     "@base-ui/react": "^1.10.0"

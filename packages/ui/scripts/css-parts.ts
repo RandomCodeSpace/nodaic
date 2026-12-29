@@ -123,11 +123,13 @@ export function cssParts(): CssPart[] {
 
   const components = new Map<string, string[]>();
   for (const file of modules.keys()) {
-    if (!index.includes(`'./components/${file}'`)) continue;
+    // `export *`, or a list of names
+    const line = index.split('\n').find((each) => each.endsWith(`from './components/${file}';`));
+    if (line === undefined) continue;
     const text = readFileSync(join(folder, file), 'utf8');
-    const names = [...text.matchAll(/^export (?:const|function) ([A-Z]\w*[a-z]\w*)/gm)].map(
-      ([, name = '']) => name,
-    );
+    const names = [...text.matchAll(/^export (?:const|function) ([A-Z]\w*[a-z]\w*)/gm)]
+      .map(([, name = '']) => name)
+      .filter((name) => line.startsWith('export *') || new RegExp(`\\b${name}\\b`).test(line));
     if (names.length > 0) components.set(basename(file, '.tsx'), names);
   }
 
@@ -173,4 +175,19 @@ export function cssParts(): CssPart[] {
       components: components.get(name) ?? [],
     };
   });
+}
+
+/** The place of the table in `site/docs/styles.md` */
+export const tableInPage = /^\| File \|.*(?:\n\|.*)+/m;
+
+/** The table in the documentation: the files with more than one component. The others have the name of the component. */
+export function familyTable(): string {
+  const rows = cssParts()
+    .filter(({ components }) => components.length > 1)
+    .map(({ name, components }) => {
+      const icons = components.filter((each) => each.endsWith('Icon'));
+      const list = icons.length > 1 ? ['All icons'] : components.map((each) => `\`${each}\``);
+      return `| \`${name}.css\` | ${list.join(', ')} |`;
+    });
+  return ['| File | Components |', '| --- | --- |', ...rows].join('\n');
 }

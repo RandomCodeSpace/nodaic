@@ -56,23 +56,34 @@ afterEach(() => {
   delete document.documentElement.dataset['ndMotion'];
 });
 
+/** Without what the application gives, and without what Base UI adds for the focus and for forms. Nobody sees that. */
+const ours = [
+  '',
+  ' :not([data-own-content], [data-own-content] *, span:not([class]):empty, input:not([class]))',
+]
+  .map((inner) => `:is([class^="nd-"], [class*=" nd-"])${inner}`)
+  .join(', ');
+
 const settle = (): void => document.getAnimations().forEach((animation) => animation.cancel());
 
 /** Each element with all its values. */
-function design(): [name: string, values: string[]][] {
+function design(selector = '*'): [name: string, values: string[]][] {
   settle();
-  return [...document.body.querySelectorAll('*')].flatMap((element) =>
-    [undefined, '::before', '::after'].map((pseudo): [string, string[]] => {
+  const result: [string, string[]][] = [];
+  for (const element of document.body.querySelectorAll(selector))
+    for (const pseudo of ['', '::before', '::after']) {
       const style = getComputedStyle(element, pseudo);
+      // The browser draws a pseudo-element only with this.
+      if (pseudo && (style.content === 'none' || style.content === 'normal')) continue;
       const values = [...style]
         .filter((name) => !name.startsWith('--'))
         .map((name) => `${name}: ${style.getPropertyValue(name)}`);
-      return [
-        `${element.tagName.toLowerCase()}.${element.getAttribute('class') ?? ''}${pseudo ?? ''}`,
+      result.push([
+        `${element.tagName.toLowerCase()}.${element.getAttribute('class') ?? ''}${pseudo}`,
         values,
-      ];
-    }),
-  );
+      ]);
+    }
+  return result;
 }
 
 const examples: [string, ReactElement][] = [
@@ -98,4 +109,22 @@ test.each(examples)('%s has the same design with only its files', async (_, part
     });
     expect(faults.slice(0, 5).join('\n')).toBe('');
   }
+});
+
+test.each(examples)('%s has the same design without the styles for the page', async (_, part) => {
+  const used = [...componentsIn(part)].map(fileOf);
+  sheet.textContent = join(['page.css', 'card.css', ...used]);
+  // A text of the application around a part of a sentence is different. So each part is in a component here.
+  await render(<ui.Card>{part}</ui.Card>);
+  const wanted = design(ours);
+  sheet.textContent = join(['card.css', ...used]);
+  const faults = design(ours).flatMap(([name, values], index) => {
+    const old = new Set(wanted[index]?.[1]);
+    const other = values.filter(
+      (value) =>
+        !old.has(value) && !/^(?:scrollbar-color|accent-color|(?:-webkit-)?text-size-adjust):/.test(value),
+    );
+    return other.length > 0 ? [`${name}: ${other.join('; ')}`] : [];
+  });
+  expect(faults.slice(0, 5).join('\n')).toBe('');
 });

@@ -346,18 +346,16 @@
 
 /* Protect the parts without a class, including the focus guards of open menus. */
 @layer nodaic.guard {
-  :where(
-    :is(.nd-calendar, .nd-date, .nd-date-layer) .nd-icon path,
-    .nd-calendar > div,
-    .nd-date-range > div,
-    .nd-date-popup > div,
-    .nd-calendar-caption > span,
-    .nd-calendar-grid :is(thead, tbody, tr, th),
-    .nd-date-box > span:not(.nd-date-part),
-    .nd-date-layer > span,
-    .nd-date-shortcuts > li,
-    .nd-date input[type='hidden']
-  ) {
+  :is(.nd-calendar, .nd-date, .nd-date-layer) .nd-icon path,
+  .nd-calendar > div,
+  .nd-date-range > div,
+  .nd-date-popup > div,
+  .nd-calendar-caption > span,
+  .nd-calendar-grid :is(thead, tbody, tr, th),
+  .nd-date-box > span:not(.nd-date-part),
+  .nd-date-layer > span,
+  .nd-date-shortcuts > li,
+  .nd-date input[type='hidden'] {
     all: revert;
   }
 

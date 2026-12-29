@@ -6,7 +6,7 @@ import { describe, expect, test } from 'vitest';
 import { compileCss } from '../../../scripts/build-css.ts';
 import { classesOf } from '../../../scripts/closed-css.ts';
 import { keyCss, keyless, weights } from '../../../scripts/keyed-css.ts';
-import { cssFiles, cssParts, fileName } from '../scripts/css-parts.ts';
+import { cssFiles, cssParts, familyTable, fileName, tableInPage } from '../scripts/css-parts.ts';
 
 const packages = join(import.meta.dirname, '../..');
 
@@ -144,6 +144,12 @@ describe('the files for each component', () => {
         .map((name) => `${file}: ${name}`);
     });
     expect(missing).toEqual([]);
+  });
+
+  test('the table in the documentation is correct', () => {
+    // `pnpm --dir packages/ui css-table` writes it.
+    const page = readFileSync(join(packages, '../site/docs/styles.md'), 'utf8');
+    expect(tableInPage.exec(page)?.[0]).toBe(familyTable());
   });
 
   test('the base has no rule for the page', () => {
