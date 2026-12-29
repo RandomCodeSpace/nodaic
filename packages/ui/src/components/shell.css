@@ -51,6 +51,11 @@
     color: inherit;
   }
 
+  /* The place of the popups of an open drawer. It takes no room. */
+  .nd-shell-layer {
+    position: absolute;
+  }
+
   .nd-shell-main {
     /* Keeps hidden text, which has an absolute position, in this part. Else the page can scroll too. */
     position: relative;

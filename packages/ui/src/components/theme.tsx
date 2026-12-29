@@ -10,6 +10,7 @@ import {
   type ForwardedRef,
 } from 'react';
 import { cx } from './cx.ts';
+import { PortalContext } from './portal-context.ts';
 import { withRef } from './with-ref.ts';
 
 export type Look = 'paper' | 'transit';
@@ -24,7 +25,9 @@ const ThemeContext = createContext<ThemeValue | null>(null);
 
 /** Where a menu or a dialog must go, so that it keeps the look of the part that opened it. */
 export function usePortalContainer(): HTMLElement | undefined {
-  return useContext(ThemeContext)?.container ?? undefined;
+  const near = useContext(PortalContext);
+  const theme = useContext(ThemeContext);
+  return near ?? theme?.container ?? undefined;
 }
 
 /** The look of the nearest `Theme`. It is undefined if only the `html` element has a look. */
@@ -57,7 +60,9 @@ export const Theme = withRef(function Theme(
       data-nd-look={look}
       data-nd-scheme={scheme}
     >
-      <ThemeContext.Provider value={theme}>{children}</ThemeContext.Provider>
+      <ThemeContext.Provider value={theme}>
+        <PortalContext.Provider value={null}>{children}</PortalContext.Provider>
+      </ThemeContext.Provider>
       <div ref={setContainer} />
     </div>
   );
