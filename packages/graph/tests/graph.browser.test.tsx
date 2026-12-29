@@ -2,7 +2,7 @@ import '../src/styles.css';
 import { useState, type ReactElement } from 'react';
 import { hydrateRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
-import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { afterEach, beforeAll, beforeEach, describe, expect, onTestFinished, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import { expectNoFaults, setLook } from '../../ui/tests/setup.ts';
@@ -61,7 +61,9 @@ function Editor(): ReactElement {
 
 async function start(props: Partial<GraphProps> = {}): Promise<void> {
   await render(<Graph label="Steps" nodes={nodes} edges={edges} {...props} />);
-  await expect.poll(() => document.querySelector('.nd-graph-live[data-ready]')).not.toBeNull();
+  await expect
+    .poll(() => document.querySelector('.nd-graph-live[data-ready]'), { timeout: 4000 })
+    .not.toBeNull();
   await expect.poll(() => document.querySelector('.nd-graph-stage')).toBeNull();
 }
 
@@ -87,6 +89,10 @@ async function drag(from: Element, dx: number, dy: number): Promise<void> {
   await frame();
 }
 
+// The first load of React Flow takes some seconds on a slow computer.
+beforeAll(async () => {
+  await import('../src/live.tsx');
+}, 60_000);
 beforeEach(async () => {
   await page.viewport(900, 700);
   setLook('paper', 'light');
@@ -112,6 +118,10 @@ describe('the start', () => {
     const order = names('.nd-graph-stage .nd-graph-name');
     expect(before).toHaveLength(4);
     const root = hydrateRoot(host, graph);
+    onTestFinished(() => {
+      root.unmount();
+      host.remove();
+    });
     await expect.poll(() => host.querySelector('.nd-graph-stage')).toBeNull();
     const after = places('.nd-graph-live .nd-graph-node');
     const next = names('.nd-graph-live .nd-graph-name');
@@ -121,8 +131,6 @@ describe('the start', () => {
           Math.abs((after[next.indexOf(name)]?.[part] ?? Infinity) - value),
           String(name),
         ).toBeLessThanOrEqual(1);
-    root.unmount();
-    host.remove();
   });
 
   test('keeps the picture if the script cannot load', async () => {
