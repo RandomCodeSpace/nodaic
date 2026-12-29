@@ -12,11 +12,15 @@ const many = Array.from({ length: 140 }, (_, index) => (index % 9 === 0 ? 'faile
 
 export default function Checks(): ReactElement {
   return (
-    <Stack gap="s" align="stretch">
-      <Text>6 checks: 4 passed, 1 waiting, 1 failed</Text>
-      <GroupMeter decorative states={states} items={few} />
-      <Text>140 checks: 124 passed, 16 failed</Text>
-      <GroupMeter decorative states={states} items={many} />
+    <Stack gap="l" align="stretch">
+      <Stack gap="s" align="stretch">
+        <Text>6 checks: 4 passed, 1 waiting, 1 failed</Text>
+        <GroupMeter decorative states={states} items={few} />
+      </Stack>
+      <Stack gap="s" align="stretch">
+        <Text>140 checks: 124 passed, 16 failed</Text>
+        <GroupMeter decorative states={states} items={many} />
+      </Stack>
     </Stack>
   );
 }

@@ -101,11 +101,7 @@ export const DocumentTabs = withRef(function DocumentTabs<
     const gone = closed.current;
     if (!gone || values.includes(gone.value)) return;
     closed.current = null;
-    const row = list.current;
-    if (!gone.focus || !row) return;
-    // The application can have moved the focus to a different place, and then it stays there.
-    const active = row.ownerDocument.activeElement;
-    if (!active || active === row.ownerDocument.body || row.contains(active)) tabAt(row, chosen)?.focus();
+    if (gone.focus && list.current) giveFocus(list.current, chosen);
   });
 
   // The chosen tab is visible, and a sign at an edge says that there are more.
@@ -344,12 +340,35 @@ function onCross(target: EventTarget): boolean {
   return target instanceof Element && target.closest('.nd-document-tab-close') !== null;
 }
 
+/**
+ * Gives the focus to a tab, but not away from a place where the application moved it. A dialog that asked about the
+ * closing gives the focus back to the tab that is gone, so this waits until the dialog is away.
+ */
+function giveFocus(row: Element, at: number): void {
+  const page = row.ownerDocument;
+  const give = (): void => {
+    const active = page.activeElement;
+    if (!active || active === page.body || row.contains(active)) tabAt(row, at)?.focus();
+  };
+  const dialog = page.activeElement?.closest('[role="dialog"], [role="alertdialog"]');
+  if (!dialog || dialog.contains(row)) {
+    give();
+    return;
+  }
+  // The end of the movement of a dialog takes a few frames.
+  const wait = (frames: number): void => {
+    if (dialog.isConnected && frames > 0) requestAnimationFrame(() => wait(frames - 1));
+    else setTimeout(give);
+  };
+  wait(60);
+}
+
 /** Scrolls the row, and not the page, until the tab is visible and free of the sign at the edge. */
 function reveal(row: HTMLElement, tab: Element | undefined): void {
   if (!tab) return;
   const room = row.getBoundingClientRect();
   const box = tab.getBoundingClientRect();
-  const edge = Math.min(32, Math.max(0, (room.width - box.width) / 2));
+  const edge = Math.min(40, Math.max(0, (room.width - box.width) / 2));
   const left = box.left - room.left - edge;
   const right = box.right - room.right + edge;
   if (left < 0) row.scrollLeft += left;
