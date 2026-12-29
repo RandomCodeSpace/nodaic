@@ -17,3 +17,8 @@ savePrefix: ''
 # esbuild has its program in a package of its own, so its install script is not necessary.
 allowBuilds:
   esbuild: false
+
+# The package brings instructions for coding agents. They are not necessary here.
+permissions:
+  '@tanstack/react-table':
+    skills: false

@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, test } from 'vitest';
 import { color, contrast, over, readLook, type Scheme } from './look.ts';
+import { unknownVariables } from './variables.ts';
 
 const looks = ['paper', 'transit'] as const;
 const schemes: readonly Scheme[] = ['light', 'dark'];
@@ -130,12 +131,5 @@ test('a class has its own rule in only one file', () => {
 });
 
 test('each variable that a component reads has a value', () => {
-  const folder = join(import.meta.dirname, '../src');
-  const files = readdirSync(folder, { recursive: true, encoding: 'utf8' }).filter((file) =>
-    file.endsWith('.css'),
-  );
-  const css = files.map((file) => readFileSync(join(folder, file), 'utf8')).join('\n');
-  const known = new Set([...css.matchAll(/(--nd-[\w-]+):/g)].map(([, name]) => name));
-  const read = new Set([...css.matchAll(/var\((--nd-[\w-]+)\)/g)].map(([, name]) => name));
-  expect([...read].filter((name) => !known.has(name))).toEqual([]);
+  expect(unknownVariables()).toEqual([]);
 });

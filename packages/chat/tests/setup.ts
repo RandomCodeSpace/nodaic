@@ -1,3 +1,3 @@
-import '../src/styles/index.css';
+import '../src/styles.css';
 
 export { expectNoFaults, setLook } from '../../ui/tests/setup.ts';

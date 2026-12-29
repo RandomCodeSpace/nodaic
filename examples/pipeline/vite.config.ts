@@ -18,7 +18,7 @@ const contentPolicy = [
 
 const packages = join(import.meta.dirname, '../../packages');
 
-export default defineConfig(({ command }) => ({
+export default defineConfig(({ command, isSsrBuild }) => ({
   resolve: {
     // The built page uses the files that npm gets, not the source.
     alias:
@@ -30,6 +30,16 @@ export default defineConfig(({ command }) => ({
         : [],
   },
   plugins: [react()],
-  build: { assetsInlineLimit: 0, modulePreload: { polyfill: false } },
+  build: {
+    assetsInlineLimit: 0,
+    modulePreload: { polyfill: false },
+    ...(isSsrBuild
+      ? {}
+      : {
+          rolldownOptions: {
+            input: ['index.html', 'runs.html'].map((file) => join(import.meta.dirname, file)),
+          },
+        }),
+  },
   preview: { headers: { 'Content-Security-Policy': contentPolicy } },
 }));

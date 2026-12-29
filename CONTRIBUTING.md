@@ -18,6 +18,8 @@ pnpm test:e2e   # the built pages, with the strict content policy and axe
 | `packages/docs` | The tool that makes the documentation from Markdown |
 | `site` | The documentation |
 | `packages/chat` | Components for a conversation with an assistant |
+| `packages/table` | A table for many rows: sort, filters, selection, pages and export |
+| `packages/dates` | A calendar, and fields for a date, a range of dates and a time |
 | `examples/pipeline` | An application that uses all of it. The browser tests run on it |
 
 ## Rules for a component
@@ -25,9 +27,9 @@ pnpm test:e2e   # the built pages, with the strict content policy and axe
 **React 18.3 and 19.** A component gets its ref through `withRef`. Do not use `use()`, `<Context>` as a
 provider, or `ref` as a normal prop. `pnpm test:react-18` runs the tests with React 18.
 
-**Chrome 111, Safari 16.4, Firefox 128, and newer.** The build compiles nesting, `light-dark()` and media
-ranges for them. Put a newer feature in `@supports`, or add a fallback that works. Do not use `:dir()`,
-because build tools replace it with languages. Use logical properties.
+**Chrome 111, Safari 16.4, Firefox 128, and newer.** The build (`scripts/build-css.ts`) compiles nesting,
+`light-dark()` and media ranges for them. Put a newer feature in `@supports`, or add a fallback that
+works. Do not use `:dir()`, because build tools replace it with languages. Use logical properties.
 
 **One file for one component**, or for a few that only work together. Then an application loads only what
 it uses.

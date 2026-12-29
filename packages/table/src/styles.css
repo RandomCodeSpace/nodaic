@@ -1,0 +1,572 @@
+@import '../../ui/src/styles/layers.css';
+
+@layer nodaic.parts {
+  .nd-data-table {
+    display: flex;
+    flex-direction: column;
+    gap: 0.625rem;
+    min-inline-size: 0;
+  }
+
+  /* The controls above and below the table */
+  .nd-data-tools {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+
+    &:not(:has(> :not(.nd-hidden))) {
+      display: contents;
+    }
+  }
+
+  .nd-data-caption {
+    flex: 1 1 auto;
+    min-inline-size: 0;
+    padding-block-start: var(--nd-nudge);
+    font-size: var(--nd-text-l);
+    font-weight: var(--nd-weight-title);
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+  }
+
+  .nd-data-search {
+    flex: 1 1 11rem;
+    max-inline-size: 22rem;
+    margin-inline-end: auto;
+  }
+
+  .nd-data-count {
+    min-inline-size: 1.25rem;
+    padding: calc(0.125rem + var(--nd-nudge) / 2) 0.3125rem 0.125rem;
+    border-radius: var(--nd-radius-tag);
+    background: var(--nd-accent-fill);
+    color: var(--nd-on-accent);
+    font-size: var(--nd-text-xs);
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .nd-data-foot {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 0.5rem;
+    min-block-size: var(--nd-control);
+    padding-inline: 0.125rem;
+    color: var(--nd-dim);
+    font-size: var(--nd-text-s);
+    font-variant-numeric: tabular-nums;
+
+    &[hidden] {
+      display: none;
+    }
+
+    & > output {
+      padding-block-start: var(--nd-nudge);
+    }
+  }
+
+  .nd-data-selected {
+    margin-inline-start: 0.75rem;
+    color: var(--nd-ink);
+    font-weight: var(--nd-weight-medium);
+  }
+
+  .nd-data-pages {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem;
+    margin-inline-start: auto;
+
+    & > .nd-button[data-disabled]:not([aria-busy]) {
+      background: transparent;
+    }
+
+    & > .nd-select {
+      gap: 0.5rem;
+      inline-size: auto;
+      min-block-size: var(--nd-control);
+    }
+  }
+
+  .nd-data-range-text {
+    padding: var(--nd-nudge) 0.5rem 0;
+  }
+
+  .nd-data-back > .nd-icon,
+  [dir='rtl'] .nd-data-next > .nd-icon {
+    rotate: 180deg;
+  }
+
+  [dir='rtl'] .nd-data-back > .nd-icon {
+    rotate: none;
+  }
+
+  .nd-data-error-line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+  }
+
+  /* The box of the table */
+  .nd-data-box {
+    position: relative;
+    display: grid;
+    min-block-size: 0;
+
+    &[hidden] {
+      display: none;
+    }
+
+    /* The line of a look at the edge must be above the head, which is not transparent. */
+    &::after {
+      content: '';
+      position: absolute;
+      z-index: 3;
+      inset: 0;
+      border-radius: var(--nd-radius-table);
+      box-shadow: var(--nd-edge-table);
+      clip-path: inset(0 round var(--nd-radius-table));
+      pointer-events: none;
+    }
+
+    & > .nd-table {
+      min-inline-size: 0;
+      /* `hidden` makes a box that scrolls, and then the head does not stay at the top of the page. */
+      overflow: clip;
+    }
+
+    & > .nd-table[data-long] {
+      max-block-size: min(40rem, 75dvb);
+      overflow: hidden auto;
+      overscroll-behavior: contain;
+
+      &:focus-visible {
+        outline: 2px solid var(--nd-focus);
+        outline-offset: 2px;
+      }
+    }
+
+    & > .nd-data-progress {
+      position: absolute;
+      z-index: 4;
+      /* Between the round corners. */
+      inset: 0 var(--nd-radius-table) auto;
+      block-size: 0.25rem;
+      border-radius: 0;
+    }
+
+    & table {
+      /* The head stays at the top, but lines that collapse do not. */
+      border-collapse: separate;
+      border-spacing: 0;
+    }
+
+    & thead th {
+      position: sticky;
+      z-index: 2;
+      inset-block-start: 0;
+      block-size: max(2.25rem, var(--nd-row));
+      border-block-end: 1px solid var(--nd-line);
+      background: var(--nd-raised);
+    }
+
+    & tbody tr {
+      border: 0;
+    }
+
+    /* Words stay in one piece as long as there is room. */
+    & tbody :is(th, td) {
+      overflow-wrap: break-word;
+    }
+
+    & tbody :is(th, td) {
+      border-block-end: 1px solid var(--nd-line);
+      background: var(--nd-row-back, transparent);
+    }
+
+    & tbody tr:last-child > :is(th, td) {
+      border-block-end: 0;
+    }
+
+    @media (hover: hover) {
+      & tbody tr[data-key]:hover {
+        --nd-row-back: var(--nd-fill);
+      }
+    }
+
+    & tr:is([data-selected], [aria-current='true']) {
+      --nd-row-back: var(--nd-row-selected);
+    }
+
+    /* The current row can also be a selected row, so it has a mark of its own. */
+    & tr[aria-current='true'] > :first-child {
+      position: relative;
+
+      &::before {
+        content: '';
+        position: absolute;
+        inset-block: 0;
+        inset-inline-start: 0;
+        inline-size: 0.1875rem;
+        background: var(--nd-accent);
+
+        @media (forced-colors: active) {
+          background: Highlight;
+        }
+      }
+    }
+
+    & tr[data-open] > :is(th, td) {
+      border-block-end-color: transparent;
+    }
+
+    & .nd-data-gap > td {
+      padding: 0;
+      border: 0;
+    }
+
+    /* The checkbox, the button that opens a row, and the actions */
+    & .nd-data-control {
+      inline-size: calc(var(--nd-control) + 0.25rem);
+      padding-block: 0;
+      padding-inline: 0.25rem 0;
+      white-space: nowrap;
+
+      & > .nd-choice {
+        gap: 0;
+        justify-content: center;
+        inline-size: var(--nd-control);
+      }
+    }
+
+    & .nd-data-actions {
+      inline-size: 1px;
+      padding: 0;
+      padding-inline-end: 0.25rem;
+      white-space: nowrap;
+    }
+
+    & .nd-data-bone rect {
+      fill: var(--nd-fill);
+    }
+
+    & .nd-table-empty {
+      block-size: 6rem;
+      padding: 1rem;
+    }
+  }
+
+  .nd-data-quick {
+    display: flex;
+  }
+
+  .nd-data-buttons {
+    display: flex;
+    justify-content: flex-end;
+  }
+
+  .nd-data-open {
+    & > .nd-icon {
+      transition: rotate var(--nd-fast) var(--nd-ease);
+    }
+
+    [dir='rtl'] & > .nd-icon {
+      rotate: 180deg;
+    }
+
+    &[aria-expanded='true'] > .nd-icon,
+    [dir='rtl'] &[aria-expanded='true'] > .nd-icon {
+      rotate: 90deg;
+    }
+  }
+
+  /* The head of a column */
+  .nd-data-box thead th[data-sortable] {
+    padding: 0;
+  }
+
+  .nd-data-name {
+    min-inline-size: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .nd-data-sort {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    inline-size: 100%;
+    min-block-size: max(2.25rem, var(--nd-row));
+    margin: 0;
+    padding: calc(0.25rem + var(--nd-nudge) / 2) 0.875rem 0.25rem;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    text-align: start;
+    white-space: nowrap;
+    cursor: pointer;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+
+    @media (hover: hover) {
+      &:hover {
+        color: var(--nd-ink);
+      }
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--nd-focus);
+      outline-offset: -3px;
+      border-radius: var(--nd-radius-m);
+    }
+
+    /* The end of the text stays above the end of the numbers. */
+    [data-numeric] > & {
+      flex-direction: row-reverse;
+    }
+  }
+
+  .nd-data-direction {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    color: var(--nd-ink);
+    font-variant-numeric: tabular-nums;
+
+    & > .nd-icon {
+      inline-size: 0.875rem;
+      block-size: 0.875rem;
+      margin-block-start: calc(var(--nd-nudge) * -1);
+    }
+  }
+
+  [aria-sort]:not([aria-sort='none']) .nd-data-name {
+    color: var(--nd-ink);
+  }
+
+  .nd-data-handle {
+    position: absolute;
+    z-index: 1;
+    inset-block: 0;
+    inset-inline-end: 0;
+    inline-size: 0.625rem;
+    cursor: col-resize;
+    touch-action: none;
+
+    &::before {
+      content: '';
+      position: absolute;
+      inset-block: 0.625rem;
+      inset-inline-end: 0;
+      inline-size: 1px;
+      background: var(--nd-line);
+    }
+
+    &:is(:hover, :active)::before {
+      inset-block: 0;
+      inline-size: 2px;
+      background: var(--nd-accent);
+    }
+
+    &:focus-visible {
+      outline: 0;
+
+      &::before {
+        inset-block: 0;
+        inline-size: 3px;
+        background: var(--nd-focus);
+      }
+    }
+
+    /* A finger cannot take such a thin line, and on a phone the columns that matter fill the width. */
+    @media (pointer: coarse) {
+      display: none;
+    }
+
+    @media (forced-colors: active) {
+      &::before {
+        background: ButtonBorder;
+      }
+
+      &:is(:hover, :active, :focus-visible)::before {
+        background: Highlight;
+      }
+    }
+  }
+
+  /* The details of a row */
+  .nd-data-box .nd-data-detail > td {
+    padding: 0.25rem 0.875rem 0.875rem;
+    white-space: normal;
+
+    & > :first-child {
+      margin-block-start: 0;
+    }
+
+    & > :last-child {
+      margin-block-end: 0;
+    }
+
+    & > dl:not(:last-child) {
+      margin-block-end: 0.75rem;
+    }
+  }
+
+  .nd-data-detail dl {
+    display: grid;
+    gap: 0.375rem;
+
+    & > div {
+      display: flex;
+      gap: 0.75rem;
+      align-items: baseline;
+    }
+
+    & dt {
+      flex: 0 0 6.5rem;
+      color: var(--nd-dim);
+      font-size: var(--nd-text-xs);
+    }
+
+    & dd {
+      min-inline-size: 0;
+      margin: 0;
+      overflow-wrap: anywhere;
+    }
+  }
+
+  /* What has no room in a column is in the row that opens. The widths are the same as in table.css. */
+  @container (inline-size >= 30rem) {
+    .nd-data-box :is([data-fold='s'], .nd-data-only-menu) {
+      display: none;
+    }
+  }
+
+  @container (inline-size < 30rem) {
+    .nd-data-quick {
+      display: none;
+    }
+
+    .nd-data-box :is(th, td):not(.nd-data-control, .nd-data-actions, [data-sortable], [colspan]),
+    .nd-data-sort {
+      padding-inline: 0.5rem;
+    }
+
+    .nd-data-box .nd-data-control {
+      inline-size: var(--nd-control);
+      padding-inline: 0;
+    }
+
+    .nd-data-box .nd-data-actions {
+      padding-inline-end: 0;
+    }
+  }
+
+  @container (inline-size >= 42rem) {
+    .nd-data-box [data-fold='m'] {
+      display: none;
+    }
+  }
+
+  @container (inline-size >= 56rem) {
+    .nd-data-box [data-fold='l'] {
+      display: none;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .nd-data-box > .nd-table {
+      border: 1px solid CanvasText;
+    }
+
+    .nd-data-box tr[data-selected] > :is(th, td) {
+      border-block-end-color: Highlight;
+    }
+
+    .nd-data-direction {
+      color: Highlight;
+    }
+  }
+
+  /* The panels and the menu */
+  .nd-data-layer {
+    z-index: 20;
+  }
+
+  .nd-data-float {
+    max-inline-size: var(--available-width);
+    max-block-size: var(--available-height);
+    padding: 0.25rem;
+    border: 1px solid transparent;
+    border-radius: var(--nd-radius-l);
+    outline: 0;
+    background: var(--nd-float);
+    box-shadow: var(--nd-edge-float);
+    color: var(--nd-ink);
+    overflow: hidden auto;
+    overscroll-behavior: contain;
+  }
+
+  .nd-data-popup {
+    display: grid;
+    gap: 0.875rem;
+    inline-size: 18rem;
+    padding: 0.875rem;
+  }
+
+  .nd-data-filter {
+    min-inline-size: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+
+    & > legend {
+      padding: 0;
+      margin-block-end: 0.3125rem;
+    }
+  }
+
+  .nd-data-range {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(7.5rem, 100%), 1fr));
+    gap: 0.5rem;
+  }
+
+  .nd-data-item {
+    display: flex;
+    align-items: center;
+    min-block-size: var(--nd-row);
+    min-inline-size: 9rem;
+    padding: var(--nd-nudge) 0.5625rem 0;
+    border-radius: var(--nd-radius-m);
+    outline: 0;
+    cursor: pointer;
+    user-select: none;
+
+    &[data-danger] {
+      color: var(--nd-danger-text);
+    }
+
+    &[data-highlighted] {
+      background: var(--nd-highlight);
+    }
+
+    &[data-disabled] {
+      color: var(--nd-faint);
+      cursor: default;
+    }
+
+    @media (forced-colors: active) {
+      &[data-highlighted] {
+        outline: 2px solid Highlight;
+        outline-offset: -2px;
+      }
+    }
+  }
+}

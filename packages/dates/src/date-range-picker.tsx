@@ -1,0 +1,261 @@
+'use client';
+
+import { cx, withRef } from '@nodaic/ui/internal';
+import {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type ComponentProps,
+  type ForwardedRef,
+  type ReactElement,
+  type ReactNode,
+} from 'react';
+import { RangeDays, type DateLimits } from './calendar.tsx';
+import { useFormReset, useToday, useValue } from './hooks.ts';
+import type { DateRange, IsoDate } from './iso.ts';
+import { Popup } from './popup.tsx';
+import type { DateShortcut } from './shortcuts.ts';
+import { useTyped } from './use-typed.ts';
+import { useDatesWords } from './words.tsx';
+
+export interface DateRangePickerProps
+  extends DateLimits, Omit<ComponentProps<'div'>, 'defaultValue' | 'onChange' | 'children'> {
+  /** The name of the two fields, above them. This control has its own label, so do not put it in a `Field`. */
+  label: ReactNode;
+  hint?: ReactNode;
+  /** What is wrong and how to correct it. */
+  error?: ReactNode;
+  value?: DateRange | null;
+  defaultValue?: DateRange | null;
+  /** Runs when the range has a start and an end, and with null when both fields are empty. */
+  onValueChange?: (value: DateRange | null) => void;
+  /** Ranges for one press, for example `defaultShortcuts`. */
+  shortcuts?: readonly DateShortcut[];
+  /** The names of the two values in a form. */
+  startName?: string;
+  endName?: string;
+  disabled?: boolean;
+  required?: boolean;
+}
+
+const noShortcuts: readonly never[] = [];
+
+interface Parts {
+  start: IsoDate | null;
+  end: IsoDate | null;
+}
+
+/** A start and an end that the user types or selects in a calendar. Both days are in the range. */
+export const DateRangePicker = withRef(function DateRangePicker(
+  {
+    label,
+    hint,
+    error,
+    value: given,
+    defaultValue = null,
+    onValueChange,
+    shortcuts = noShortcuts,
+    startName,
+    endName,
+    disabled = false,
+    required = false,
+    min,
+    max,
+    unavailable,
+    locale,
+    today: givenToday,
+    className,
+    ...rest
+  }: DateRangePickerProps,
+  ref: ForwardedRef<HTMLDivElement>,
+): ReactElement {
+  const id = useId();
+  const box = useRef<HTMLDivElement>(null);
+  const first = useRef<HTMLInputElement>(null);
+  const second = useRef<HTMLInputElement>(null);
+  const text = useDatesWords();
+  const today = useToday(givenToday);
+  const wide = useWide();
+  const [open, setOpen] = useState(false);
+  const [value, setValue] = useValue<DateRange | null>(given, defaultValue, onValueChange);
+  /** What the user has while the range is not complete. */
+  const [part, setPart] = useState<Parts | null>(null);
+  const now = part ?? { start: value?.start ?? null, end: value?.end ?? null };
+
+  const set = (next: Parts): void => {
+    const { start, end } = next;
+    if (start && end && start <= end) {
+      setPart(null);
+      setValue({ start, end });
+    } else if (!start && !end) {
+      setPart(null);
+      setValue(null);
+    } else setPart(next);
+  };
+  const limits = { min, max, unavailable, locale, today: givenToday };
+  const start = useTyped(
+    now.start,
+    (day) => {
+      set({ ...now, start: day });
+    },
+    limits,
+    text,
+  );
+  const end = useTyped(
+    now.end,
+    (day) => {
+      set({ ...now, end: day });
+    },
+    limits,
+    text,
+  );
+  const forget = (): void => {
+    start.forget();
+    end.forget();
+  };
+
+  const wrongOrder = now.start && now.end && now.start > now.end ? text.wrongOrder : undefined;
+  const fault = start.fault ?? end.fault ?? wrongOrder;
+  useEffect(() => {
+    first.current?.setCustomValidity(start.fault ?? '');
+    second.current?.setCustomValidity(end.fault ?? wrongOrder ?? '');
+  }, [start.fault, end.fault, wrongOrder]);
+  useFormReset(first, () => {
+    forget();
+    setPart(null);
+    if (given === undefined) setValue(defaultValue);
+  });
+
+  const notes = [
+    { key: 'fault', className: 'nd-field-error', content: fault ?? error },
+    { key: 'hint', className: 'nd-field-hint', content: hint },
+  ].filter((note) => Boolean(note.content));
+  const fields = [
+    { key: 'start', name: startName, day: now.start, typed: start, ref: first },
+    { key: 'end', name: endName, day: now.end, typed: end, ref: second },
+  ] as const;
+
+  return (
+    <div
+      // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a `legend` ignores the grid of the field
+      role="group"
+      aria-labelledby={`${id}label`}
+      {...rest}
+      ref={ref}
+      className={cx('nd-field nd-date', className)}
+    >
+      <span id={`${id}label`} className="nd-field-label">
+        {label}
+      </span>
+      <div ref={box} className="nd-date-box nd-date-two">
+        {fields.map(({ key, name, day, typed, ref: target }) => (
+          <span key={key} className="nd-date-part">
+            <input
+              ref={target}
+              className="nd-input"
+              autoComplete="off"
+              aria-label={text[key]}
+              aria-describedby={notes.map((note) => `${id}${note.key}`).join(' ') || undefined}
+              aria-invalid={Boolean(typed.fault ?? wrongOrder ?? error) || undefined}
+              placeholder={typed.field.placeholder}
+              required={required}
+              disabled={disabled}
+              value={typed.field.value}
+              onChange={(event) => {
+                typed.field.onChange(event.currentTarget.value);
+              }}
+              onBlur={typed.field.onFinish}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter') typed.field.onFinish();
+                if (event.key === 'ArrowDown' && event.altKey) setOpen(true);
+              }}
+            />
+            {name ? <input type="hidden" name={name} value={day ?? ''} disabled={disabled} /> : null}
+          </span>
+        ))}
+        <Popup
+          open={open}
+          onOpenChange={(next) => {
+            setOpen(next);
+            // Half a range from the calendar is not a value.
+            if (!next && now.start && !now.end) setPart(null);
+          }}
+          anchor={box}
+          openLabel={text.openCalendar}
+          label={text.calendar}
+          disabled={disabled}
+        >
+          <div className="nd-date-range">
+            {shortcuts.length > 0 && today ? (
+              <ul aria-label={text.shortcuts} className="nd-date-shortcuts">
+                {shortcuts.map((shortcut) => {
+                  const range = shortcut.range(today);
+                  const from = min && range.start < min ? min : range.start;
+                  const to = max && range.end > max ? max : range.end;
+                  return (
+                    <li key={shortcut.label}>
+                      <button
+                        type="button"
+                        className="nd-date-shortcut"
+                        disabled={from > to}
+                        aria-pressed={now.start === from && now.end === to}
+                        onClick={() => {
+                          forget();
+                          set({ start: from, end: to });
+                          setOpen(false);
+                        }}
+                      >
+                        {shortcut.label}
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+            ) : null}
+            <RangeDays
+              {...limits}
+              months={wide ? 2 : 1}
+              value={{ ...(now.start ? { start: now.start } : {}), ...(now.end ? { end: now.end } : {}) }}
+              onSelect={(from, to) => {
+                forget();
+                set({ start: from, end: to ?? null });
+                if (to) setOpen(false);
+              }}
+            />
+          </div>
+        </Popup>
+      </div>
+      {notes.map((note) => (
+        <p
+          key={note.key}
+          id={`${id}${note.key}`}
+          className={note.className}
+          role={note.key === 'fault' ? 'alert' : undefined}
+        >
+          {note.content}
+        </p>
+      ))}
+    </div>
+  );
+});
+
+const twoMonths = '(min-width: 46rem)';
+
+function onWidth(run: () => void): () => void {
+  const query = matchMedia(twoMonths);
+  query.addEventListener('change', run);
+  return () => {
+    query.removeEventListener('change', run);
+  };
+}
+
+/** True if the window has room for two months. */
+function useWide(): boolean {
+  return useSyncExternalStore(
+    onWidth,
+    () => matchMedia(twoMonths).matches,
+    () => false,
+  );
+}

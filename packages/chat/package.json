@@ -18,7 +18,7 @@
   ],
   "exports": {
     ".": "./src/index.ts",
-    "./styles.css": "./src/styles/index.css"
+    "./styles.css": "./src/styles.css"
   },
   "publishConfig": {
     "exports": {
@@ -30,13 +30,12 @@
     }
   },
   "scripts": {
-    "build": "rm -rf dist && tsc -p tsconfig.build.json && node scripts/build-css.ts"
+    "build": "rm -rf dist && tsc -p tsconfig.build.json && node ../../scripts/build-css.ts"
   },
   "devDependencies": {
     "@nodaic/ui": "workspace:*",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
-    "lightningcss": "1.33.0",
     "react": "catalog:",
     "react-dom": "catalog:",
     "vitest-browser-react": "2.3.0"

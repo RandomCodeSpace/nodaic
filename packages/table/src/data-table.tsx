@@ -1,0 +1,454 @@
+'use client';
+
+import { Button, Checkbox, Note, Progress, SearchInput, type TableProps } from '@nodaic/ui';
+import { cx, useStarted, withRef } from '@nodaic/ui/internal';
+import {
+  useDeferredValue,
+  useId,
+  useImperativeHandle,
+  useMemo,
+  useRef,
+  useState,
+  type ForwardedRef,
+  type ReactElement,
+  type ReactNode,
+} from 'react';
+import { ColumnMenu } from './column-menu.tsx';
+import { saveCsv, toCsv } from './csv.ts';
+import { Filters } from './filters.tsx';
+import { ColumnHead } from './head.tsx';
+import { LongBody, type Place } from './long-body.tsx';
+import { useRows, type ModelRow } from './model.ts';
+import { Pages } from './pages.tsx';
+import { RowMenu, type OpenMenu } from './row-menu.tsx';
+import { Bones, DataRow, DetailRow, type RowParts } from './row.tsx';
+import { useTableWords } from './words.tsx';
+import { nameOf, type ColumnFilter, type DataColumn, type RowAction, type SortedColumn } from './types.ts';
+import { useEvent, useValue } from './use-value.ts';
+import { useWidths } from './use-widths.ts';
+
+/** How many rows of a long list are in the HTML of the server. */
+const firstRows = 30;
+const nothing: readonly never[] = [];
+
+export interface DataTableProps<Row> extends Omit<TableProps<Row>, 'columns'> {
+  /** The first column names the row. Keep the same array between renders, and the same `rows` too. */
+  columns: readonly DataColumn<Row>[];
+
+  /** Shows a search for all columns that have a `value`. */
+  searchable?: boolean;
+  filters?: readonly ColumnFilter[];
+  defaultFilters?: readonly ColumnFilter[];
+  onFiltersChange?: (filters: readonly ColumnFilter[]) => void;
+  /** The first column is the most important one. The user adds a column with Shift. */
+  sort?: readonly SortedColumn[];
+  defaultSort?: readonly SortedColumn[];
+  onSortChange?: (sort: readonly SortedColumn[]) => void;
+
+  selectable?: boolean;
+  /** The keys of the selected rows. */
+  selected?: readonly string[];
+  defaultSelected?: readonly string[];
+  onSelectedChange?: (keys: readonly string[]) => void;
+
+  /** The user can change the widths of the columns. */
+  resizable?: boolean;
+  /** The user can hide columns. The first column always stays. */
+  hideable?: boolean;
+
+  /** More about a row. The row opens to show it, and also the columns that have no room. */
+  detail?: (row: Row) => ReactNode;
+  /** What the user can do with a row. Use at most two actions with an icon. */
+  actions?: (row: Row) => readonly RowAction[];
+
+  /** Shows pages with this number of rows. Without it, the table is one long list that scrolls. */
+  pageSize?: number;
+  /** The sizes that the user can select. */
+  pageSizes?: readonly number[];
+
+  loading?: boolean;
+  /** What went wrong when the rows were loaded. */
+  error?: ReactNode;
+  onRetry?: () => void;
+
+  /** The name of the CSV file. It shows the export button. The file has all rows that pass the filters. */
+  exportName?: string;
+  /** More controls above the table. */
+  tools?: ReactNode;
+  /** For the numbers and the order of the texts. */
+  locale?: string;
+}
+
+/** A table for many rows: sort, filters, selection, details, pages and export. For a few rows, use `Table`. */
+export const DataTable = withRef(function DataTable<Row>(
+  {
+    caption,
+    showCaption = false,
+    columns,
+    rows,
+    rowKey,
+    current,
+    empty,
+    searchable = false,
+    filters: givenFilters,
+    defaultFilters = nothing,
+    onFiltersChange,
+    sort: givenSort,
+    defaultSort = nothing,
+    onSortChange,
+    selectable = false,
+    selected: givenSelected,
+    defaultSelected = nothing,
+    onSelectedChange,
+    resizable = true,
+    hideable = true,
+    detail,
+    actions,
+    pageSize,
+    pageSizes,
+    loading = false,
+    error,
+    onRetry,
+    exportName,
+    tools,
+    locale = 'en',
+    className,
+    ...rest
+  }: DataTableProps<Row>,
+  ref: ForwardedRef<HTMLTableElement>,
+): ReactElement {
+  const id = useId();
+  const table = useRef<HTMLTableElement>(null);
+  const scroller = useRef<HTMLDivElement>(null);
+  useImperativeHandle<HTMLTableElement | null, HTMLTableElement | null>(ref, () => table.current);
+  const started = useStarted();
+  const text = useTableWords();
+  const number = useMemo(() => new Intl.NumberFormat(locale), [locale]);
+
+  const [search, setSearch] = useState('');
+  const [filters, setFilters] = useValue(givenFilters, defaultFilters, onFiltersChange);
+  const [sort, setSort] = useValue(givenSort, defaultSort, onSortChange);
+  const [selected, setSelected] = useValue(givenSelected, defaultSelected, onSelectedChange);
+  const [hidden, setHidden] = useState<readonly string[]>(() =>
+    columns.filter((column) => column.hidden).map((column) => column.key),
+  );
+  const [open, setOpen] = useState<ReadonlySet<string>>(() => new Set());
+  const [page, setPage] = useState(0);
+  const [size, setSize] = useState(pageSize ?? 0);
+  const [menu, setMenu] = useState<OpenMenu | null>(null);
+  const [menuOpen, setMenuOpen] = useState(false);
+
+  // The field stays fast while the table with many rows follows.
+  const found = useRows({ columns, rows, rowKey, locale, search: useDeferredValue(search), filters, sort });
+  const paged = pageSize !== undefined;
+  const pageCount = paged ? Math.max(1, Math.ceil(found.length / size)) : 1;
+  const pageNow = Math.min(page, pageCount - 1);
+  const start = paged ? pageNow * size : 0;
+  const pageRows = useMemo(
+    () => (paged ? found.slice(start, start + size) : found),
+    [paged, found, start, size],
+  );
+
+  const shown = useMemo(
+    () => columns.filter((column, index) => index === 0 || !hidden.includes(column.key)),
+    [columns, hidden],
+  );
+  const selectedKeys = useMemo(() => new Set(selected), [selected]);
+  const foundSelected = useMemo(
+    () => (selectedKeys.size === 0 ? 0 : found.filter((row) => selectedKeys.has(row.id)).length),
+    [found, selectedKeys],
+  );
+
+  const { visible, resize } = useWidths(
+    table,
+    `${shown.map((column) => column.key).join(' ')} ${String(rows.length > 0)} ${String(selectable)}`,
+  );
+  // Without details, the row opens only when a column has no room.
+  const firstFold = (['l', 'm', 's'] as const).find((from) => shown.some((column) => column.from === from));
+  const fold = detail ? undefined : firstFold;
+  const openable = detail !== undefined || firstFold !== undefined;
+  const span = shown.length + Number(selectable) + Number(openable) + Number(actions !== undefined);
+
+  const restart = (): void => {
+    setPage(0);
+    scroller.current?.scrollTo({ top: 0 });
+  };
+  const onSelect = useEvent((key: string, on: boolean) => {
+    setSelected(on ? [...selected, key] : selected.filter((other) => other !== key));
+  });
+  const onOpen = useEvent((key: string) => {
+    const next = new Set(open);
+    if (!next.delete(key)) next.add(key);
+    setOpen(next);
+  });
+  const onMenu = useEvent((next: OpenMenu) => {
+    setMenu(next);
+    setMenuOpen(true);
+  });
+  // The same object for all rows, so that a scroll renders only the new rows.
+  const parts = useMemo<RowParts<Row>>(
+    () => ({ columns: shown, selectable, openable, detail, fold, actions, text, onSelect, onOpen, onMenu }),
+    [shown, selectable, openable, detail, fold, actions, text, onSelect, onOpen, onMenu],
+  );
+
+  const renderRow = (row: ModelRow<Row>, index: number, place?: Place): ReactElement => (
+    <DataRow
+      key={row.id}
+      index={place?.index}
+      measure={place?.measure}
+      parts={parts}
+      row={row.original}
+      id={row.id}
+      number={start + index + 2}
+      current={row.id === current}
+      selected={selectedKeys.has(row.id)}
+      open={open.has(row.id)}
+    />
+  );
+  const renderDetail = (row: ModelRow<Row>, place?: Place): ReactElement => (
+    <DetailRow
+      key={`${row.id} detail`}
+      index={place?.index}
+      measure={place?.measure}
+      parts={parts}
+      row={row.original}
+      span={Math.min(span, visible)}
+    />
+  );
+
+  const failed = Boolean(error) && rows.length === 0;
+  const noRows = pageRows.length === 0;
+  const total = number.format(rows.length);
+  const filterColumns = columns.filter((column) => column.filter && column.value);
+  const narrowed = search.trim() !== '' || filters.length > 0;
+  const sortText = sort
+    .map(({ key, direction }) => {
+      const column = columns.find((other) => other.key === key);
+      return `${column ? nameOf(column) : key}, ${text[direction]}`;
+    })
+    .join('; ');
+
+  return (
+    <div className={cx('nd-data-table', className)}>
+      <div className="nd-data-tools">
+        <div id={`${id}caption`} className={showCaption ? 'nd-data-caption' : 'nd-hidden'}>
+          {caption}
+        </div>
+        {searchable ? (
+          <SearchInput
+            label={text.search}
+            placeholder={text.search}
+            className="nd-data-search"
+            value={search}
+            onChange={(event) => {
+              setSearch(event.currentTarget.value);
+              restart();
+            }}
+          />
+        ) : null}
+        {filterColumns.length > 0 ? (
+          <Filters
+            columns={filterColumns}
+            rows={rows}
+            filters={filters}
+            onChange={(next) => {
+              setFilters(next);
+              restart();
+            }}
+            text={text}
+            locale={locale}
+          />
+        ) : null}
+        {hideable && columns.length > 1 ? (
+          <ColumnMenu columns={columns} hidden={hidden} onChange={setHidden} text={text} />
+        ) : null}
+        {exportName === undefined ? null : (
+          <Button
+            disabled={found.length === 0}
+            onClick={() => {
+              const data = found.map((row) => row.original);
+              saveCsv(toCsv(shown, data), exportName);
+            }}
+          >
+            {text.exportRows}
+          </Button>
+        )}
+        {tools}
+      </div>
+      {error ? (
+        <Note tone="danger" role="alert" className="nd-data-error">
+          <div className="nd-data-error-line">
+            <div>{error}</div>
+            {onRetry ? <Button onClick={onRetry}>{text.retry}</Button> : null}
+          </div>
+        </Note>
+      ) : null}
+      <div className="nd-data-box" hidden={failed}>
+        {loading ? <Progress label={text.loading} className="nd-data-progress" /> : null}
+        <div
+          ref={scroller}
+          className="nd-table"
+          data-long={!paged || undefined}
+          {...(paged ? {} : { role: 'region', 'aria-labelledby': `${id}caption`, tabIndex: 0 })}
+        >
+          <table
+            aria-labelledby={`${id}caption`}
+            {...rest}
+            ref={table}
+            aria-busy={loading || undefined}
+            aria-rowcount={found.length + 1}
+          >
+            <colgroup>
+              {selectable ? <col className="nd-data-control" /> : null}
+              {openable ? <col className="nd-data-control" data-fold={fold} /> : null}
+              {shown.map((column) => (
+                <col
+                  key={column.key}
+                  data-key={column.key}
+                  data-width={column.width}
+                  data-from={column.from}
+                />
+              ))}
+              {actions ? <col /> : null}
+            </colgroup>
+            <thead>
+              <tr aria-rowindex={1}>
+                {selectable ? (
+                  <th scope="col" className="nd-data-control">
+                    <Checkbox
+                      aria-label={text.selectAll}
+                      disabled={found.length === 0}
+                      checked={foundSelected > 0 && foundSelected === found.length}
+                      mixed={foundSelected > 0 && foundSelected < found.length}
+                      onCheckedChange={() => {
+                        const keys = new Set(found.map((row) => row.id));
+                        const others = selected.filter((key) => !keys.has(key));
+                        setSelected(foundSelected === found.length ? others : [...others, ...keys]);
+                      }}
+                    >
+                      {null}
+                    </Checkbox>
+                  </th>
+                ) : null}
+                {openable ? (
+                  <th scope="col" className="nd-data-control" data-fold={fold}>
+                    <span className="nd-hidden">{text.details}</span>
+                  </th>
+                ) : null}
+                {shown.map((column, index) => (
+                  <ColumnHead
+                    key={column.key}
+                    column={column}
+                    sort={sort}
+                    onSort={(next) => {
+                      setSort(next);
+                      restart();
+                    }}
+                    onResize={resizable && index < shown.length - 1 ? resize : undefined}
+                    text={text}
+                    locale={locale}
+                  />
+                ))}
+                {actions ? (
+                  <th scope="col" className="nd-data-actions">
+                    <span className="nd-hidden">{text.actions}</span>
+                  </th>
+                ) : null}
+              </tr>
+            </thead>
+            <tbody>
+              {started && !paged ? (
+                <LongBody
+                  rows={found}
+                  open={open}
+                  scroller={scroller}
+                  renderRow={renderRow}
+                  renderDetail={renderDetail}
+                />
+              ) : (
+                pageRows
+                  .slice(0, paged ? undefined : firstRows)
+                  .flatMap((row, index) =>
+                    open.has(row.id) ? [renderRow(row, index), renderDetail(row)] : [renderRow(row, index)],
+                  )
+              )}
+              {noRows && loading ? <Bones columns={Math.min(span, visible)} /> : null}
+              {noRows && !loading ? (
+                <tr>
+                  <td colSpan={Math.min(span, visible)} className="nd-table-empty">
+                    {rows.length > 0 ? text.noMatch : (empty ?? text.empty)}
+                  </td>
+                </tr>
+              ) : null}
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div className="nd-data-foot" hidden={failed}>
+        <output>
+          {loading && rows.length === 0 ? text.loading : text.rows(number.format(found.length), total)}
+          {selected.length > 0 ? (
+            <span className="nd-data-selected">
+              <span className="nd-hidden">. </span>
+              {text.selected(number.format(selected.length))}
+            </span>
+          ) : null}
+          {sortText ? <span className="nd-hidden">. {text.sorted(sortText)}</span> : null}
+        </output>
+        {narrowed ? (
+          <Button
+            size="small"
+            variant="quiet"
+            onClick={() => {
+              setSearch('');
+              setFilters([]);
+              restart();
+            }}
+          >
+            {text.clearFilters}
+          </Button>
+        ) : null}
+        {selected.length > 0 ? (
+          <Button
+            size="small"
+            variant="quiet"
+            onClick={() => {
+              setSelected([]);
+            }}
+          >
+            {text.clearSelection}
+          </Button>
+        ) : null}
+        {paged ? (
+          <Pages
+            page={pageNow}
+            pageCount={pageCount}
+            size={size}
+            sizes={pageSizes}
+            range={text.range(
+              number.format(Math.min(start + 1, found.length)),
+              number.format(Math.min(start + size, found.length)),
+              number.format(found.length),
+            )}
+            onPage={setPage}
+            onSize={(next) => {
+              setSize(next);
+              setPage(Math.floor(start / next));
+            }}
+            text={text}
+            format={number}
+          />
+        ) : null}
+      </div>
+      {actions ? (
+        <RowMenu
+          menu={menu}
+          open={menuOpen}
+          onClose={() => {
+            setMenuOpen(false);
+          }}
+        />
+      ) : null}
+    </div>
+  );
+});

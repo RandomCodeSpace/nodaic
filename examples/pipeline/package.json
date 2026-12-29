@@ -9,6 +9,8 @@
     "preview": "vite preview"
   },
   "dependencies": {
+    "@nodaic/dates": "workspace:*",
+    "@nodaic/table": "workspace:*",
     "@nodaic/ui": "workspace:*",
     "react": "catalog:",
     "react-dom": "catalog:"

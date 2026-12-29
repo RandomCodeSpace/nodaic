@@ -1,0 +1,58 @@
+import { ChevronRightIcon, IconButton, Select } from '@nodaic/ui';
+import type { ReactElement } from 'react';
+import type { TableWords } from './words.tsx';
+
+interface PagesProps {
+  page: number;
+  pageCount: number;
+  size: number;
+  sizes: readonly number[] | undefined;
+  range: string;
+  onPage: (page: number) => void;
+  onSize: (size: number) => void;
+  text: TableWords;
+  format: Intl.NumberFormat;
+}
+
+/** The buttons for the pages, and the number of rows on a page. */
+export function Pages(props: PagesProps): ReactElement {
+  const { page, pageCount, size, sizes, range, onPage, onSize, text, format } = props;
+  return (
+    <nav aria-label={text.pages} className="nd-data-pages">
+      {sizes ? (
+        <Select
+          aria-label={text.pageSize}
+          title={text.pageSize}
+          options={[...new Set([...sizes, size])]
+            .toSorted((a, b) => a - b)
+            .map((value) => ({ value: String(value), label: format.format(value) }))}
+          value={String(size)}
+          onValueChange={(value) => {
+            onSize(Number(value));
+          }}
+        />
+      ) : null}
+      <span className="nd-data-range-text">{range}</span>
+      <IconButton
+        label={text.previousPage}
+        disabled={page === 0}
+        className="nd-data-back"
+        onClick={() => {
+          onPage(page - 1);
+        }}
+      >
+        <ChevronRightIcon />
+      </IconButton>
+      <IconButton
+        label={text.nextPage}
+        disabled={page >= pageCount - 1}
+        className="nd-data-next"
+        onClick={() => {
+          onPage(page + 1);
+        }}
+      >
+        <ChevronRightIcon />
+      </IconButton>
+    </nav>
+  );
+}
