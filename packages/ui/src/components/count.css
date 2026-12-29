@@ -5,19 +5,39 @@
     flex: none;
     max-inline-size: 100%;
     vertical-align: middle;
+  }
 
-    &[data-on] > .nd-count-mark {
-      position: absolute;
-      inset-block-start: -0.5rem;
-      /* A long number grows away from the icon. */
-      inset-inline-start: calc(100% - 0.75rem);
+  /*
+   * On an icon, the mark starts 12 px before the end, and a long number grows away from the icon. On a wide part, the
+   * mark ends 14 px after the end, so that it stays in the page.
+   */
+  .nd-count-place {
+    position: absolute;
+    inset-block-start: -0.5rem;
+    inset-inline: min(100% - 0.75rem, max(1.75rem, 100% - 3rem)) clamp(-0.875rem, 2.5rem - 100%, -0.375rem);
+    display: flex;
+    pointer-events: none;
+
+    & > .nd-count-mark {
+      position: relative;
+      flex: none;
+      margin-inline-start: auto;
       box-shadow: 0 0 0 0.125rem var(--nd-canvas);
-      pointer-events: none;
     }
 
-    &[data-on] > .nd-count-mark[data-dot] {
-      inset-block-start: -0.125rem;
-      inset-inline-start: calc(100% - 0.5rem);
+    & > .nd-count-mark[data-dot] {
+      margin-block-start: 0.375rem;
+      margin-inline-end: 0.25rem;
+    }
+  }
+
+  /* It must not touch the text of the button. */
+  .nd-button:not(.nd-icon-button) + .nd-count-place {
+    inset-block-start: -0.625rem;
+
+    & > .nd-count-mark[data-dot] {
+      margin-block-start: 0.5rem;
+      margin-inline-end: 0.75rem;
     }
   }
 
@@ -38,6 +58,11 @@
     font-weight: var(--nd-weight-strong);
     line-height: 1;
     white-space: nowrap;
+
+    &[data-variant='quiet'] {
+      background: var(--nd-fill);
+      color: var(--nd-dim);
+    }
 
     &[data-dot] {
       min-inline-size: 0;

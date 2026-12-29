@@ -178,8 +178,8 @@ function listen(page: Document): void {
 
   on('keydown', (event) => {
     lastInput = performance.now();
-    // These keys move the focus. The others can close a window that gives the focus back.
-    moving = !['Escape', 'Enter', ' '].includes(event.key);
+    // These keys move the focus. A different one can close or hide a part that gives the focus back.
+    moving = !event.ctrlKey && !event.metaKey && /^(?:Tab|Arrow.+|Home|End|Page.+|F6)$/.test(event.key);
     setTimeout(() => {
       moving = false;
     });

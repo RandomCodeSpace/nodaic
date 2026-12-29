@@ -20,7 +20,7 @@ var Same = map[string]string{
 	"FormControl": "Field", "FormField": "Field", "HStack": "Group", "Input": "TextInput", "InputNumber": "NumberInput",
 	"Layout": "Shell", "LinearProgress": "Progress", "Loader": "Spinner", "Modal": "Dialog", "MultiSelect": "TagsInput or ChoiceCards",
 	"Navbar": "Bar", "OTPInput": "PinInput", "Paper": "Card", "PasswordField": "PasswordInput", "Radio": "RadioGroup",
-	"SegmentedControl": "Segmented", "Sheet": "Drawer", "Sidebar": "the rail of Shell", "SimpleGrid": "Grid",
+	"SegmentedControl": "Segmented", "Sheet": "Drawer", "Sidebar": "the rail of Shell, or the sidebar of Workspace", "SimpleGrid": "Grid",
 	"Snackbar": "Toaster and the function toast", "Statistic": "Stat", "Stepper": "Steps", "TextField": "TextInput", "Textarea": "TextArea",
 	"Toggle": "Switch or ToggleButton", "Typography": "Text or Heading", "Upload": "FileUpload", "VStack": "Stack",
 }

@@ -468,8 +468,11 @@
     inset-inline-end: calc(var(--nd-row-side) - 0.4375rem);
     display: flex;
     align-items: center;
-    padding-block-start: var(--nd-row-first);
     pointer-events: none;
+
+    .nd-row[data-two] > & {
+      padding-block-start: var(--nd-row-first);
+    }
 
     .nd-row[data-fold='end'] > & {
       inset-inline-end: calc(var(--nd-row-side) + 1.3125rem);

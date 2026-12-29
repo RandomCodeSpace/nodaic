@@ -5,6 +5,7 @@ import { render } from 'vitest-browser-react';
 import {
   Button,
   Checkbox,
+  CheckboxGroup,
   ChoiceCards,
   ColorInput,
   Editable,
@@ -19,6 +20,7 @@ import {
   RadioGroup,
   RangeSlider,
   Rating,
+  Segmented,
   Select,
   Slider,
   Switch,
@@ -106,6 +108,42 @@ describe('Field', () => {
       .toHaveAccessibleDescription('Too much For one day');
     expect(document.querySelector('[aria-invalid="true"]')).not.toBeNull();
     await expectNoFaults();
+  });
+
+  test('the label names the group, and not its first option', async () => {
+    const options = [
+      { value: 'staging', label: 'Staging' },
+      { value: 'production', label: 'Production' },
+    ] as const;
+    const changed = vi.fn<(value: unknown) => void>();
+    const screen = await render(
+      <>
+        <Field label="Environment">
+          <RadioGroup options={options} onValueChange={changed} />
+        </Field>
+        <Field label="Targets">
+          <CheckboxGroup options={options} onValueChange={changed} />
+        </Field>
+        <Field label="Cards">
+          <ChoiceCards options={options} onValueChange={changed} />
+        </Field>
+        <Field label="Many cards">
+          <ChoiceCards multiple options={options} onValueChange={changed} />
+        </Field>
+        <Field label="Parts">
+          <Segmented options={options} onValueChange={changed} />
+        </Field>
+        <Field label="Stars">
+          <Rating onValueChange={changed} />
+        </Field>
+      </>,
+    );
+    expect(screen.getByRole('radio', { name: 'Staging', exact: true }).elements()).toHaveLength(3);
+    expect(screen.getByRole('checkbox', { name: 'Staging', exact: true }).elements()).toHaveLength(2);
+    // A press on the name of the group must not choose anything.
+    for (const label of document.querySelectorAll<HTMLElement>('.nd-field-label')) label.click();
+    expect(changed).not.toHaveBeenCalled();
+    expect(document.querySelectorAll('input:checked')).toHaveLength(0);
   });
 
   test('names a file input and a password input, and a rating that nobody can change', async () => {

@@ -1,0 +1,59 @@
+import { useCallback, useState, useSyncExternalStore } from 'react';
+
+/** What the storage does not take, because the browser blocks it or because it is full. */
+const memory = new Map<string, number | undefined>();
+const listeners = new Set<() => void>();
+
+function read(key: string): number | undefined {
+  if (memory.has(key)) return memory.get(key);
+  try {
+    const size = Number(localStorage.getItem(key));
+    return size > 0 && Number.isFinite(size) ? size : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+function write(key: string, size: number | undefined): void {
+  memory.delete(key);
+  try {
+    if (size === undefined) localStorage.removeItem(key);
+    else localStorage.setItem(key, String(size));
+  } catch {
+    memory.set(key, size);
+  }
+  for (const listener of listeners) listener();
+}
+
+/** Hears of a change in this tab and in the other ones. */
+function subscribe(listener: () => void): () => void {
+  listeners.add(listener);
+  window.addEventListener('storage', listener);
+  return () => {
+    listeners.delete(listener);
+    window.removeEventListener('storage', listener);
+  };
+}
+
+/**
+ * The size that the user chose, in pixels, or nothing for the normal one. With a key, the browser keeps it, and all tabs
+ * have the same one.
+ */
+export function useStoredSize(
+  key: string | undefined,
+): readonly [number | undefined, (size: number | undefined) => void] {
+  const [own, setOwn] = useState<number>();
+  const kept = useSyncExternalStore(
+    subscribe,
+    () => (key === undefined ? undefined : read(key)),
+    () => undefined,
+  );
+  const set = useCallback(
+    (size: number | undefined) => {
+      if (key === undefined) setOwn(size);
+      else write(key, size);
+    },
+    [key],
+  );
+  return [key === undefined ? own : kept, set];
+}

@@ -204,4 +204,34 @@
       background: CanvasText;
     }
   }
+
+  .nd-meter-key {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 0.875rem;
+    margin: 0;
+    padding: 0;
+    color: var(--nd-dim);
+    font-size: var(--nd-text-s);
+    list-style: none;
+  }
+
+  .nd-meter-word {
+    display: flex;
+    align-items: center;
+    gap: 0.375rem;
+    padding-block-start: var(--nd-nudge);
+  }
+
+  .nd-meter-color {
+    flex: none;
+    inline-size: 0.625rem;
+    block-size: 0.625rem;
+    border-radius: 0.1875rem;
+  }
+
+  .nd-meter-value {
+    color: var(--nd-ink);
+    font-variant-numeric: tabular-nums;
+  }
 }

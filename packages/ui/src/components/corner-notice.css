@@ -1,0 +1,39 @@
+@layer nodaic.parts {
+  .nd-corner-notice {
+    position: fixed;
+    z-index: 9;
+    inset-block-end: max(1rem, env(safe-area-inset-bottom));
+    inset-inline-end: 1rem;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.25rem;
+    inline-size: min(22rem, 100vw - 2rem);
+    padding: 0.875rem 1rem;
+    border: 1px solid transparent;
+    border-radius: var(--nd-radius-l);
+    background: var(--nd-float);
+    box-shadow: var(--nd-edge-float);
+    overflow-wrap: anywhere;
+
+    @media (forced-colors: active) {
+      border-color: CanvasText;
+    }
+  }
+
+  .nd-corner-notice-title {
+    padding-block-start: var(--nd-nudge);
+    font-weight: var(--nd-weight-strong);
+  }
+
+  .nd-corner-notice-text {
+    color: var(--nd-dim);
+    font-size: var(--nd-text-s);
+  }
+
+  .nd-corner-notice-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-block-start: 0.5rem;
+  }
+}

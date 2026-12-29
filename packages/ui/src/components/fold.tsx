@@ -1,6 +1,7 @@
 'use client';
 
-import { useLayoutEffect, useRef, useState, type ForwardedRef, type ReactElement } from 'react';
+import { useRef, useState, type ForwardedRef, type ReactElement } from 'react';
+import { useLayoutEffect } from './use-layout-effect.ts';
 import { cx } from './cx.ts';
 import type { NativeProps } from './native-props.ts';
 import { useJoinedRef } from './use-joined-ref.ts';

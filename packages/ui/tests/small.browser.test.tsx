@@ -1,21 +1,28 @@
 import './rooms.css';
-import { useState, type ReactElement } from 'react';
+import { useRef, useState, type ReactElement } from 'react';
 import { describe, expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import {
+  Banner,
   Button,
   Checkbox,
   CheckboxGroup,
+  ChoiceList,
+  CloseIcon,
   Count,
   Fold,
   IconButton,
-  CloseIcon,
   RadioGroup,
+  Row,
+  RowList,
   Select,
   ShowMore,
+  Steps,
   Switch,
+  TextInput,
   Tile,
+  flash,
 } from '../src/index.ts';
 import { expectNoFaults } from './setup.ts';
 
@@ -168,4 +175,88 @@ test('a button with a count keeps its size in a row that is as wide as its conte
     </div>,
   );
   expect(screen.container.querySelector('button')?.getBoundingClientRect().width).toBe(32);
+});
+
+test('a row can open a dialog, have a link as an action, and have its button on one line', async () => {
+  const open = vi.fn<() => void>();
+  await render(
+    <RowList label="Files">
+      <Row
+        opens="dialog"
+        expanded={false}
+        onClick={open}
+        more={{ text: '+3', label: '+3 people' }}
+        actions={[{ label: 'Open on the web', icon: <CloseIcon />, href: '/plan', target: '_blank' }]}
+      >
+        plan.md
+      </Row>
+    </RowList>,
+  );
+  const main = page.getByRole('button', { name: 'plan.md' });
+  await expect.element(main).toHaveAttribute('aria-haspopup', 'dialog');
+  await expect.element(main).toHaveAttribute('aria-expanded', 'false');
+  expect(document.querySelector('.nd-row')?.getBoundingClientRect().height).toBe(32);
+  await userEvent.tab();
+  await userEvent.keyboard('{ArrowRight}{ArrowRight}');
+  const link = page.getByRole('link', { name: 'Open on the web' });
+  await expect.element(link).toHaveFocus();
+  await expect.element(link).toHaveAttribute('href', '/plan');
+  expect(open).not.toHaveBeenCalled();
+});
+
+test('a list with a field starts at a row, marks the present one, and tells the highlight', async () => {
+  const highlight = vi.fn<(value: string | null) => void>();
+  function Search(): ReactElement {
+    const field = useRef<HTMLInputElement>(null);
+    return (
+      <>
+        <TextInput ref={field} aria-label="Search" />
+        <ChoiceList
+          field={field}
+          label="Projects"
+          options={['a', 'b', 'c'].map((value) => ({ value, label: value }))}
+          start="b"
+          current="c"
+          onHighlight={highlight}
+          onTake={vi.fn<() => void>()}
+        />
+      </>
+    );
+  }
+  await render(<Search />);
+  expect(highlight).toHaveBeenLastCalledWith('b');
+  await page.getByRole('combobox').or(page.getByRole('textbox')).first().click();
+  await userEvent.keyboard('{ArrowDown}');
+  expect(highlight).toHaveBeenLastCalledWith('c');
+  await expect.element(page.getByRole('option', { name: 'c' })).toHaveAttribute('aria-current', 'true');
+});
+
+test('flash lights an element one time', async () => {
+  await render(<Button>Here</Button>);
+  const button = page.getByRole('button').element();
+  flash(button);
+  expect(button.hasAttribute('data-nd-flash')).toBe(true);
+  await expect.poll(() => button.hasAttribute('data-nd-flash')).toBe(false);
+});
+
+test('a lasting banner has no close button, and steps in a narrow place are one line', async () => {
+  await render(
+    <Banner lasting tone="warning" title="No connection">
+      We try again.
+    </Banner>,
+  );
+  await expect.element(page.getByRole('button')).not.toBeInTheDocument();
+  await page.viewport(320, 700);
+  await render(
+    <Steps
+      narrow="line"
+      options={[
+        { label: 'Name', state: 'done' },
+        { label: 'Folder', state: 'current' },
+      ]}
+    />,
+  );
+  await expect.element(page.getByText('2 of 2: Folder')).toBeVisible();
+  await expect.element(page.getByRole('listitem').filter({ hasText: 'Folder' })).toBeInTheDocument();
+  await page.viewport(1024, 768);
 });

@@ -6,13 +6,13 @@ import {
   useContext,
   useEffect,
   useId,
-  useLayoutEffect,
   useRef,
   useState,
   type ForwardedRef,
   type ReactElement,
   type ReactNode,
 } from 'react';
+import { useLayoutEffect } from './use-layout-effect.ts';
 import { createPortal } from 'react-dom';
 import type { Title } from './closed-types.ts';
 import { Control } from './control.tsx';

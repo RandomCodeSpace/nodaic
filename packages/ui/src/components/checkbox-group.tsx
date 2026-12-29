@@ -45,11 +45,14 @@ export const CheckboxGroup = withRef(function CheckboxGroup<Value extends string
   const id = useId();
   const [own, setOwn] = useState<readonly Value[]>(defaultValue ?? []);
   const chosen = value ?? own;
-  const field = useFieldGroup({
-    'aria-label': rest['aria-label'],
-    'aria-labelledby': rest['aria-labelledby'] ?? (label ? id : undefined),
-    'aria-describedby': rest['aria-describedby'],
-  });
+  const field = useFieldGroup(
+    {
+      'aria-label': rest['aria-label'],
+      'aria-labelledby': rest['aria-labelledby'] ?? (label ? id : undefined),
+      'aria-describedby': rest['aria-describedby'],
+    },
+    true,
+  );
   const change = (option: Value, on: boolean): void => {
     // The values keep the order of the options.
     const next = options
@@ -68,10 +71,9 @@ export const CheckboxGroup = withRef(function CheckboxGroup<Value extends string
       className={cx('nd-radio-group', className)}
       data-variant={variant === 'rows' ? 'rows' : undefined}
     >
-      {options.map((option, index) => (
+      {options.map((option) => (
         <Checkbox
           key={option.value}
-          id={index === 0 ? field.controlId : undefined}
           name={name}
           value={option.value}
           checked={chosen.includes(option.value)}

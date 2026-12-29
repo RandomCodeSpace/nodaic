@@ -66,6 +66,11 @@
     font-weight: var(--nd-weight-medium);
   }
 
+  .nd-choices-note:empty {
+    min-block-size: 0;
+    padding: 0;
+  }
+
   .nd-choices-note[data-error] {
     color: var(--nd-danger-text);
   }
