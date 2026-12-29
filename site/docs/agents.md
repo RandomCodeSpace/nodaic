@@ -4,9 +4,10 @@ description: Give your agent the documentation of Nodaic, for exactly your versi
 order: 8
 ---
 
-An agent that writes code often guesses the name of a component or a property. The program `nodaic` has this
-documentation in it, and answers the questions of the agent with [MCP](https://modelcontextprotocol.io). It works
-offline: it uses only the standard input and output of your computer.
+An agent that writes code often guesses the name of a component or a property. The program `nodaic` knows the
+complete design system: this documentation, all components with their properties, all icons and all tokens. It
+answers the questions of the agent with [MCP](https://modelcontextprotocol.io), and it checks the code that the agent
+wrote. It works offline: it uses only the standard input and output of your computer.
 
 ## Connect an agent
 
@@ -25,7 +26,9 @@ Give your agent the command `nodaic mcp`. Most agents have a file for this, for 
 | Tool | Answer |
 | --- | --- |
 | `find` | The pages for a task, for example "choose a date range" |
-| `read` | One page as text, with the source of its examples and all properties |
+| `read` | One page or one component as text: the source of the examples, and all properties with types and defaults |
+| `list` | All components, icons, tokens or packages. Each token has its value for both looks, light and dark |
+| `check_code` | What is wrong in React code: names and properties that do not exist, values that are not possible, missing properties, and colors that do not come from a token |
 | `check_diagram` | The line and the reason, if a [Mermaid text](mermaid.md) is wrong |
 | `check` | The faults of your own documentation site |
 

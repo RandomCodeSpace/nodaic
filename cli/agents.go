@@ -13,15 +13,18 @@ import (
 	"github.com/RandomCodeSpace/nodaic/cli/internal/build"
 	"github.com/RandomCodeSpace/nodaic/cli/internal/mcp"
 	"github.com/RandomCodeSpace/nodaic/cli/internal/site"
+	"github.com/RandomCodeSpace/nodaic/cli/internal/system"
 )
 
 // agents runs the MCP server.
 func agents(options build.Options) error {
-	pages, err := assets.Knowledge()
+	known, err := assets.ReadKnowledge()
 	if err != nil {
 		return err
 	}
-	settings := mcp.Options{Version: version, Nodaic: pages, Diagram: build.Diagram}
+	settings := mcp.Options{
+		Version: version, Nodaic: known.Pages, System: &known.System, Diagram: build.Diagram, ReadCode: build.ReadCode,
+	}
 	if _, err := build.Config(options); err == nil || options.File != "" {
 		settings.Site = present(options)
 	}
@@ -53,7 +56,7 @@ func present(options build.Options) func() ([]site.Text, []site.Fault, error) {
 	}
 }
 
-// export writes the pages of a site as text. The build of this program uses it for the documentation of Nodaic.
+// export writes what an agent can ask about Nodaic. Only the build of this program uses it, with the site of Nodaic.
 func export(options build.Options, out io.Writer) error {
 	s, err := build.Run(options)
 	if err != nil {
@@ -62,8 +65,13 @@ func export(options build.Options, out io.Writer) error {
 		}
 		return err
 	}
+	pages := s.Texts()
+	parts, err := system.Read(s.Config.Nodaic.Components, pages)
+	if err != nil {
+		return err
+	}
 	packed := gzip.NewWriter(out)
-	if err := json.NewEncoder(packed).Encode(s.Texts()); err != nil {
+	if err := json.NewEncoder(packed).Encode(assets.Knowledge{Pages: pages, System: *parts}); err != nil {
 		return err
 	}
 	return packed.Close()

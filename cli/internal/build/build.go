@@ -84,13 +84,26 @@ func Config(options Options) (*config.Config, error) {
 // A diagram that needs more time than this is not a diagram that a person can read.
 const limit = 10 * time.Second
 
-var mermaid = sync.OnceValues(func() (*script.Program, error) {
-	source, err := assets.Mermaid()
+func load(name string) func() (*script.Program, error) {
+	return sync.OnceValues(func() (*script.Program, error) {
+		source, err := assets.Script(name)
+		if err != nil {
+			return nil, err
+		}
+		return script.Compile(name, source, limit)
+	})
+}
+
+var mermaid, code = load("mermaid.js"), load("code.js")
+
+// ReadCode gives the imports and the elements of code with JSX, for `system.Check`.
+func ReadCode(text string) (string, error) {
+	program, err := code()
 	if err != nil {
-		return nil, err
+		return "", err
 	}
-	return script.Compile("mermaid.js", source, limit)
-})
+	return program.Call("read", text)
+}
 
 // parts gives the pieces that need more than Markdown. The files of the examples go to the files of the site. The same
 // diagram is drawn one time.

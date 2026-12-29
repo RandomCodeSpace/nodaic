@@ -109,23 +109,7 @@ func (s *Site) source(page *Page, title, raw string) (string, bool) {
 		if err != nil {
 			return "", false
 		}
-		var out strings.Builder
-		fmt.Fprintf(&out, "%s:\n", name)
-		for _, row := range rows {
-			fmt.Fprintf(&out, "- `%s` (`%s`", row.Name, row.Type)
-			if row.Required {
-				out.WriteString(", required")
-			}
-			if row.Initial != "" {
-				fmt.Fprintf(&out, ", default `%s`", row.Initial)
-			}
-			out.WriteString(")")
-			if row.Comment != "" {
-				out.WriteString(": " + row.Comment)
-			}
-			out.WriteString("\n")
-		}
-		return out.String(), true
+		return name + ":\n" + props.Text(rows), true
 	}
 	folder := s.Config.Nodaic.Examples
 	if folder == "" || !strings.HasPrefix(file, folder+string(filepath.Separator)) {

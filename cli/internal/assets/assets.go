@@ -11,33 +11,43 @@ import (
 	"strings"
 
 	"github.com/RandomCodeSpace/nodaic/cli/internal/site"
+	"github.com/RandomCodeSpace/nodaic/cli/internal/system"
 )
 
 //go:embed all:files
 var files embed.FS
 
-// Mermaid is the program that draws the diagrams. It runs in this program, not in the browser.
-func Mermaid() (string, error) {
-	source, err := files.ReadFile("files/mermaid.js")
+var errMissing = errors.New("this program was built without its files: run `pnpm run cli`")
+
+// Script is a program that runs in this program and not in the browser: `mermaid.js` draws the diagrams, and `code.js`
+// reads the code of an agent.
+func Script(name string) (string, error) {
+	source, err := files.ReadFile("files/" + name)
 	if err != nil {
-		return "", errors.New("this program was built without its files: run `pnpm --dir packages/docs assets` first")
+		return "", errMissing
 	}
 	return string(source), nil
 }
 
-// Knowledge gives the documentation of Nodaic as text, for agents.
-func Knowledge() ([]site.Text, error) {
+// Knowledge is what the program knows about Nodaic, for agents.
+type Knowledge struct {
+	Pages  []site.Text
+	System system.System
+}
+
+// ReadKnowledge gives the pages and the parts of the design system.
+func ReadKnowledge() (*Knowledge, error) {
 	file, err := files.Open("files/knowledge.json.gz")
 	if err != nil {
-		return nil, errors.New("this program was built without its files: run `pnpm --dir packages/docs assets` first")
+		return nil, errMissing
 	}
 	defer file.Close()
 	content, err := gzip.NewReader(file)
 	if err != nil {
 		return nil, err
 	}
-	var pages []site.Text
-	return pages, json.NewDecoder(content).Decode(&pages)
+	var k Knowledge
+	return &k, json.NewDecoder(content).Decode(&k)
 }
 
 // Site gives the files for the folder `assets` of a site.
@@ -52,7 +62,7 @@ func Site() (map[string][]byte, error) {
 		return err
 	})
 	if errors.Is(err, fs.ErrNotExist) {
-		return nil, errors.New("this program was built without its files: run `pnpm --dir packages/docs assets` first")
+		return nil, errMissing
 	}
 	return result, err
 }

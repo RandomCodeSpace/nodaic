@@ -33,23 +33,23 @@ await build({
   },
 });
 
-// What draws the diagrams in the program. Its engine knows the JavaScript of 2017.
-await build({
-  ...common,
-  publicDir: false,
-  define: { 'process.env.NODE_ENV': '"production"' },
-  build: {
-    target: 'es2017',
-    outDir: files,
-    emptyOutDir: false,
-    lib: {
-      entry: join(here, 'mermaid.tsx'),
-      formats: ['iife'],
-      name: 'nodaic',
-      fileName: () => 'mermaid.js',
+// What runs in the program: it draws the diagrams, and reads the code of an agent. Its engine knows the JavaScript
+// of 2017.
+for (const [name, entry] of [
+  ['mermaid', 'mermaid.tsx'],
+  ['code', 'code.ts'],
+] as const)
+  await build({
+    ...common,
+    publicDir: false,
+    define: { 'process.env.NODE_ENV': '"production"' },
+    build: {
+      target: 'es2017',
+      outDir: files,
+      emptyOutDir: false,
+      lib: { entry: join(here, entry), formats: ['iife'], name: 'nodaic', fileName: () => `${name}.js` },
     },
-  },
-});
+  });
 
 // The page. The tests compare it with the file in the repository.
 const server = await createServer({

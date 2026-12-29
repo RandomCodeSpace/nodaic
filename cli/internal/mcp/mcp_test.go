@@ -8,7 +8,9 @@ import (
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
+	"github.com/RandomCodeSpace/nodaic/cli/internal/props"
 	"github.com/RandomCodeSpace/nodaic/cli/internal/site"
+	"github.com/RandomCodeSpace/nodaic/cli/internal/system"
 )
 
 func connect(t *testing.T, options Options) *mcp.ClientSession {
@@ -40,15 +42,42 @@ var pages = []site.Text{
 	{Path: "start", Title: "Get started", Text: "# Get started\n\nLoad the styles. Select a look.\n"},
 }
 
+var parts = &system.System{
+	Packages: []system.Package{{Name: "@nodaic/ui", Styles: "@nodaic/ui/styles.css", Parts: []system.Part{
+		{Name: "Button", Kind: "component", Page: "button", Props: []props.Property{{Name: "size", Type: "'small' | 'medium'", Initial: "'medium'"}}},
+		{Name: "SunIcon", Kind: "icon"},
+	}}},
+	Tokens: []system.Token{
+		{Name: "--nd-accent", Group: "The main action", Looks: [4]string{"#1", "#2", "#3", "#3"}},
+		{Name: "--nd-row", Group: "Sizes", Value: "2rem"},
+	},
+}
+
+func TestSystem(t *testing.T) {
+	session := connect(t, Options{System: parts, Nodaic: pages})
+	for _, test := range []struct{ tool, key, value, want string }{
+		{"list", "what", "components", "@nodaic/ui: Button\n"},
+		{"list", "what", "icons", "@nodaic/ui: SunIcon\n"},
+		{"list", "what", "tokens", "--nd-accent: Paper #1 / #2; Transit #3\n\nSizes\n--nd-row: 2rem"},
+		{"list", "what", "packages", "@nodaic/ui: 2 parts. Styles: @nodaic/ui/styles.css"},
+		{"list", "what", "colors", "what must be"},
+		{"read", "path", "Button", "- `size` (`'small' | 'medium'`, default `'medium'`)"},
+	} {
+		if answer, _ := call(t, session, test.tool, map[string]any{test.key: test.value}); !strings.Contains(answer, test.want) {
+			t.Errorf("%s %s: %q", test.tool, test.value, answer)
+		}
+	}
+}
+
 func TestNodaic(t *testing.T) {
-	session := connect(t, Options{Nodaic: pages, Diagram: func(text string) error {
+	session := connect(t, Options{System: parts, Nodaic: pages, Diagram: func(text string) error {
 		if text == "bad" {
 			return errors.New("line 1")
 		}
 		return nil
 	}})
 	tools, err := session.ListTools(context.Background(), nil)
-	if err != nil || len(tools.Tools) != 3 {
+	if err != nil || len(tools.Tools) != 5 {
 		t.Fatalf("%v %v", tools, err)
 	}
 	for _, tool := range tools.Tools {
@@ -80,7 +109,7 @@ func TestNodaic(t *testing.T) {
 func TestSite(t *testing.T) {
 	faults := []site.Fault{{File: "a.md", Line: 3, Message: "Correct the link."}}
 	var broken error
-	session := connect(t, Options{Nodaic: pages, Diagram: func(string) error { return nil }, Site: func() ([]site.Text, []site.Fault, error) {
+	session := connect(t, Options{System: parts, Nodaic: pages, Diagram: func(string) error { return nil }, Site: func() ([]site.Text, []site.Fault, error) {
 		return []site.Text{{Path: "guide/deploy", Title: "Deploy", Text: "# Deploy\n\nPut it online.\n"}}, faults, broken
 	}})
 	if answer, _ := call(t, session, "check", nil); !strings.Contains(answer, "a.md:3: Correct the link.") {
