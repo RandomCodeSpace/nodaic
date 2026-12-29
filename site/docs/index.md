@@ -25,6 +25,7 @@ attribute on the page is different.
 1. [Install Nodaic and show a first button](start.md)
 2. [Select a look and a scheme](looks.md)
 3. [Look at the components](components/actions/button.md)
+4. [Show a graph](graph.md)
 
 ## More packages
 

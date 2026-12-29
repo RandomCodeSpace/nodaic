@@ -25,6 +25,8 @@ export interface Input {
   links: Links;
   direction: GraphDirection;
   rtl: boolean;
+  /** The height at the bottom that has the buttons. */
+  foot: number;
   selected: ReadonlySet<string>;
   selectedEdges: ReadonlySet<string>;
 }
@@ -149,7 +151,8 @@ export class GraphEngine {
   }
 
   fit(least = 0): View {
-    const view = fitView(this.bounds, this, this.input.rtl, least);
+    const space = { width: this.width, height: Math.max(1, this.height - this.input.foot) };
+    const view = fitView(this.bounds, space, this.input.rtl, least);
     return { ...view, k: Math.max(minZoom, view.k) };
   }
 

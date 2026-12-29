@@ -43,6 +43,24 @@ describe('the lines', () => {
     expect(metro.line).toBe('M13 28L13 132');
   });
 
+  test('have only parts of 45 and 90 degrees, also around other nodes', () => {
+    const via = [
+      { x: 160, y: 10 },
+      { x: 175, y: 60 },
+      { x: 400, y: 60 },
+    ];
+    const { line } = edgeShapes('right', box(0, 0), box(420, 92), undefined, via).metro;
+    const points = [...line.matchAll(/([\d.]+) ([\d.]+)/g)].map(
+      ([, x, y]) => [Number(x), Number(y)] as const,
+    );
+    for (const [index, [x, y]] of points.entries()) {
+      const [left, top] = points[index - 1] ?? [x, y];
+      const [dx, dy] = [x - left, Math.abs(y - top)];
+      expect(dx).toBeGreaterThanOrEqual(0);
+      expect(dx === 0 || dy === 0 || dx === dy, line).toBe(true);
+    }
+  });
+
   test('can go back', () => {
     const { curve, metro } = edgeShapes('right', box(178, 0), box(0, 0));
     expect(curve.line).not.toContain('NaN');

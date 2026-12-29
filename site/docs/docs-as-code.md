@@ -37,7 +37,7 @@ Give each field a visible label.
 
 Link to other Markdown files with relative paths. Use GitHub alerts for notes.
 Use a fenced `mermaid` block for a flowchart. The build reads the diagram and
-draws it as an SVG. Raw HTML is not allowed.
+draws it with [GraphPicture](graph.md#show-a-picture). Raw HTML is not allowed.
 
 ## Add a live example
 

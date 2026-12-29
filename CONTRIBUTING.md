@@ -15,6 +15,7 @@ pnpm test:e2e   # the built pages, with the strict content policy and axe
 | Folder | Content |
 | --- | --- |
 | `packages/ui` | Tokens, looks and components |
+| `packages/graph` | The node graph, on [React Flow](https://reactflow.dev) |
 | `packages/docs` | The tool that makes the documentation from Markdown |
 | `site` | The documentation |
 | `packages/chat` | Components for a conversation with an assistant |

@@ -43,6 +43,10 @@ More packages have larger parts. Load `styles.css` of each one that you use, aft
 | `@nodaic/chat` | A conversation with an assistant: messages, a composer, suggestions, thoughts and sources |
 | `@nodaic/dates` | `Calendar`, `DatePicker`, `DateRangePicker` and `TimeInput`. A date is an ISO text such as `2026-12-29` |
 | `@nodaic/docs` | A static site from Markdown, with live examples, property tables and search |
+## Show a graph
+
+`@nodaic/graph` shows steps and their connections as cards or as a metro map. You can move, zoom, connect and
+delete with the pointer and with the keyboard. See [Graph](site/docs/graph.md).
 
 ## What you get
 

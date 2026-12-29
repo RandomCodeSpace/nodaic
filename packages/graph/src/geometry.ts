@@ -5,6 +5,8 @@ export const nodeSize: GraphSize = { width: 142, height: 56 };
 export const station = 26;
 /** Empty space around the complete graph. */
 export const padding = 24;
+/** The space for the zoom buttons below the graph. It is also in the CSS. */
+export const foot = 44;
 /** The first view is not smaller than this, so that the user can read it. */
 export const readable = 0.7;
 
@@ -134,22 +136,23 @@ function curve([u1, v1]: Place, [u2, v2]: Place): Part {
 /** Straight parts and one part of 45 degrees near the target. */
 function metro([u1, v1]: Place, [u2, v2]: Place): Place[] {
   const across = v2 - v1;
-  if (across === 0 && u2 > u1) return [[u2, v2]];
-  const sign = Math.sign(across);
-  const room = u2 - u1 - 60;
+  const room = u2 - u1;
+  if (across === 0 && room > 0) return [[u2, v2]];
   if (room > 0) {
-    const cut = Math.min(Math.abs(across), room);
-    const from = u2 - 30 - cut;
+    // The line leaves and enters a station straight, if there is space for it.
+    const straight = room > 60 ? 30 : 0;
+    const cut = Math.min(Math.abs(across), room - straight * 2);
+    const from = u2 - straight - cut;
     const bend: Place[] = [
       [from, v1],
-      [from + cut, v1 + sign * cut],
+      [from + cut, v1 + Math.sign(across) * cut],
     ];
     if (cut < Math.abs(across)) bend.push([from + cut, v2]);
     return [...bend, [u2, v2]];
   }
-  // A way back: out, across between the rows, and in again, with small corners of 45 degrees.
+  // A way back: out, across between or below the rows, and in again, with small corners of 45 degrees.
   const c = 12;
-  const lane = across === 0 ? v1 + 48 : (v1 + v2) / 2;
+  const lane = Math.abs(across) < 96 ? Math.max(v1, v2) + 48 : (v1 + v2) / 2;
   const first = Math.sign(lane - v1);
   const second = Math.sign(v2 - lane);
   return [

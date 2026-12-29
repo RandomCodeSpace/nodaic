@@ -34,7 +34,7 @@ import {
 } from 'react';
 import type { Links } from './data.ts';
 import { GraphEngine, maxZoom, minZoom, tones, type FlowEdge, type FlowNode } from './engine.ts';
-import { edgeShapes, type View } from './geometry.ts';
+import { edgeShapes, foot, type View } from './geometry.ts';
 import { EdgeView, NodeView } from './parts.tsx';
 import type { GraphDirection, GraphEdge, GraphNode, GraphPoint } from './types.ts';
 import type { GraphWords } from './words.ts';
@@ -182,7 +182,7 @@ function LiveGraph(props: LiveProps): ReactElement {
     onReady,
     onShown,
   } = props;
-  const { onMove, onConnect, onDelete, canConnect } = props;
+  const { onMove, onConnect, onDelete, canConnect, controls } = props;
   const box = useRef<HTMLDivElement>(null);
   const cover = useRef<HTMLCanvasElement>(null);
   const map = useRef<HTMLCanvasElement>(null);
@@ -201,7 +201,7 @@ function LiveGraph(props: LiveProps): ReactElement {
   const scale = useRef(1);
 
   const [engine] = useState(
-    () => new GraphEngine({ nodes, links, direction, rtl: false, selected, selectedEdges: chosen }),
+    () => new GraphEngine({ nodes, links, direction, rtl: false, foot: 0, selected, selectedEdges: chosen }),
   );
   const part = useSyncExternalStore(engine.subscribe, engine.current, engine.current);
 
@@ -258,12 +258,13 @@ function LiveGraph(props: LiveProps): ReactElement {
       links,
       direction,
       rtl,
+      foot: controls ? foot : 0,
       selected: selection.current.selected,
       selectedEdges: selection.current.chosen,
     });
     reset();
     // oxlint-disable-next-line react/exhaustive-effect-dependencies -- the end of a drag changes `drops`
-  }, [engine, nodes, links, direction, rtl, drops, reset]);
+  }, [engine, nodes, links, direction, rtl, controls, drops, reset]);
   useLayoutEffect(() => {
     if (selection.current.selected === selected && selection.current.chosen === chosen) return;
     selection.current = { selected, chosen };
@@ -604,7 +605,7 @@ function LiveGraph(props: LiveProps): ReactElement {
             onPointerMove={press}
           />
         )}
-        {props.controls && (
+        {controls && (
           <div
             className="nd-graph-controls"
             // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a `fieldset` is for form controls

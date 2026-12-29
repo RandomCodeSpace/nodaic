@@ -51,6 +51,25 @@ for (const engine of process.argv.slice(2)) {
   await paper.getByText('Skipped').click();
   check(`${name} checkbox`, await paper.getByRole('checkbox', { name: 'Skipped' }).isChecked(), true);
 
+  // The graph moves here too, and its picture has the same form.
+  await paper.locator('.nd-graph-live[data-ready]').waitFor();
+  const node = paper.locator('.react-flow__node').first();
+  check(`${name} graph`, await css(paper, '.nd-graph-live .nd-graph-curve', 'display'), 'inline');
+  const place = await node.boundingBox();
+  await paper.locator('.nd-graph-percent + button').click();
+  await paper.waitForTimeout(500);
+  const next = await node.boundingBox();
+  check(`${name} graph zoom`, next.width > place.width * 1.2, true);
+  const still = await browser.newContext({ viewport: wide, javaScriptEnabled: false });
+  const picture = await still.newPage();
+  await picture.goto(example);
+  await picture.screenshot({ path: `${pictures}/${name}-no-script.png` });
+  check(
+    `${name} graph picture`,
+    await picture.getByRole('img', { name: 'Steps of the pipeline' }).isVisible(),
+    true,
+  );
+
   const dark = await open(browser, `${name}-dark`, `${example}?look=paper`, wide, 'dark');
   check(`${name} system scheme`, await css(dark, 'body', 'background-color'), 'rgb(28, 26, 23)');
 
@@ -63,6 +82,7 @@ for (const engine of process.argv.slice(2)) {
   );
   check(`${name} transit`, await css(transit, 'body', 'background-color'), 'rgb(255, 255, 255)');
   check(`${name} bar`, await css(transit, '.nd-bar', 'background-color'), 'rgb(11, 13, 14)');
+  check(`${name} metro line`, await css(transit, '.nd-graph-edge .nd-graph-metro', 'display'), 'inline');
   check(`${name} text in the bar`, await css(transit, '.nd-bar', 'color'), 'rgb(255, 255, 255)');
 
   // The navigation is a drawer, or it is above the text if the browser has no popover.
