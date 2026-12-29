@@ -5,8 +5,21 @@ import * as chat from '../src/index.ts';
 /** One example of each component. The server test fails if a component is not in this list. */
 export const parts: Partial<Record<keyof typeof chat, ReactElement<RefAttributes<Element>>>> = {
   Conversation: (
-    <chat.Conversation>
-      <chat.Message from="user" author="You">
+    <chat.Conversation
+      start={<Button>Older messages</Button>}
+      end={<p>Two people read this.</p>}
+      dock={<chat.Composer onSend={() => undefined} />}
+      newMessages={2}
+      toEndButton
+    >
+      <chat.Message
+        from="user"
+        author="You"
+        state="sending"
+        cut
+        actions={<chat.MessageActions copy="a" />}
+        actionsPlace="over"
+      >
         Why did the build fail?
       </chat.Message>
       <chat.Message from="system">The build log is open.</chat.Message>
@@ -169,6 +182,7 @@ export const parts: Partial<Record<keyof typeof chat, ReactElement<RefAttributes
       3 checks passed
     </chat.TurnLine>
   ),
+  SelectionBar: <chat.SelectionBar within={{ current: null }} actions={[]} />,
   Sources: (
     <chat.Sources
       id="source"

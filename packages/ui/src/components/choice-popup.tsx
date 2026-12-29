@@ -6,6 +6,7 @@ import { createPortal } from 'react-dom';
 import { Choices, useElementOf, type ChoiceField, type ChoicesBase } from './choices.tsx';
 import { cx } from './cx.ts';
 import { oneOf } from './one-of.ts';
+import { moveBeside, roomBeside } from './place-beside.ts';
 import { usePortalContainer } from './theme.tsx';
 import { withRef } from './with-ref.ts';
 
@@ -65,9 +66,6 @@ export const ChoicePopup = withRef(function ChoicePopup<
   );
 });
 
-const gap = 6;
-const edge = 8;
-
 function Place({
   beside,
   field,
@@ -113,23 +111,9 @@ function Place({
  * list does not move it. Above the field, the lower edge of the box is fixed.
  */
 function place(box: HTMLElement, from: DOMRect, side: Side, direction: string): void {
-  const { clientWidth, clientHeight } = document.documentElement;
-  // The keyboard of a phone makes only the visual part smaller.
-  const view = window.visualViewport;
-  const start = view?.offsetTop ?? 0;
-  const end = start + (view?.height ?? clientHeight);
-  const room = { top: from.top - start - gap - edge, bottom: end - from.bottom - gap - edge };
-  const other = side === 'top' ? 'bottom' : 'top';
-  const full = Math.min(300, clientHeight * 0.4) + 90;
-  const to = room[side] < full && room[other] > room[side] ? other : side;
+  const full = Math.min(300, document.documentElement.clientHeight * 0.4) + 90;
+  const to = roomBeside(from, side, full);
   box.dir = direction;
-  box.dataset['side'] = to;
-  box.style.setProperty('--nd-choices-room', `${String(Math.max(Math.floor(room[to]), 96))}px`);
-  box.style.translate = 'none';
-  // A parent with a transform moves the zero of the box.
-  const zero = box.getBoundingClientRect();
-  const wished = direction === 'rtl' ? from.right - zero.width : from.left;
-  const x = Math.max(edge, Math.min(wished, clientWidth - zero.width - edge)) - zero.left;
-  const y = to === 'top' ? from.top - gap - zero.bottom : from.bottom + gap - zero.top;
-  box.style.translate = `${String(Math.round(x))}px ${String(Math.round(y))}px`;
+  box.style.setProperty('--nd-choices-room', `${String(Math.max(Math.floor(to.room), 96))}px`);
+  moveBeside(box, from, to.side, direction === 'rtl' ? 'right' : 'left');
 }

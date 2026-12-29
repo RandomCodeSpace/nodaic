@@ -25,7 +25,7 @@ import { expectNoFaults, setLook } from './setup.ts';
 vi.setConfig({ testTimeout: 20_000 });
 const nothing = (): void => undefined;
 const writers = ['user', 'assistant', 'system'] as const;
-const states = [undefined, 'waiting', 'growing', 'stopped', 'failed'] as const;
+const states = [undefined, 'sending', 'waiting', 'growing', 'stopped', 'failed'] as const;
 const tones = ['neutral', 'info', 'success', 'warning', 'attention', 'danger'] as const;
 const steps = ['waiting', 'running', 'done', 'failed'] as const;
 
@@ -47,6 +47,19 @@ const values: Record<string, ReactElement> = {
       {(['good', 'bad', null] as const).map((value) => (
         <MessageActions key={value} value={value} copy="a" />
       ))}
+      {writers.flatMap((from) =>
+        (['below', 'over'] as const).map((place) => (
+          <Message
+            key={from + place}
+            from={from}
+            actions={<MessageActions copy="a" />}
+            actionsPlace={place}
+            cut
+          >
+            A text
+          </Message>
+        )),
+      )}
     </>
   ),
   Thoughts: <Thoughts steps={steps.map((state) => ({ id: state, title: state, state, detail: 'More' }))} />,

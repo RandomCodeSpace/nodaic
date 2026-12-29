@@ -108,9 +108,12 @@ function never(): () => void {
   return () => undefined;
 }
 
+let follows: boolean | undefined;
+
 /** The text area has the height of its text without help. */
 function canFollowText(): boolean {
-  return CSS.supports('field-sizing', 'content');
+  follows ??= CSS.supports('field-sizing', 'content');
+  return follows;
 }
 
 /** One element for each line, so that a key changes one line and not a long text. */

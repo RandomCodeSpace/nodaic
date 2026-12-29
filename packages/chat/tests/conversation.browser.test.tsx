@@ -1,0 +1,495 @@
+import { createRef, type ReactElement } from 'react';
+import { afterEach, describe, expect, test, vi } from 'vitest';
+import { page, userEvent } from 'vitest/browser';
+import { render } from 'vitest-browser-react';
+import { Button } from '@nodaic/ui';
+import {
+  Composer,
+  Conversation,
+  Message,
+  MessageActions,
+  SelectionBar,
+  type ConversationControl,
+  type ConversationProps,
+  type SelectedText,
+} from '../src/index.ts';
+import { expectNoFaults, setLook } from './setup.ts';
+import './story.css';
+
+const nothing = (): void => undefined;
+
+function frame(): Promise<void> {
+  return new Promise((resolve) => {
+    requestAnimationFrame(() => {
+      setTimeout(resolve, 0);
+    });
+  });
+}
+async function frames(count = 4): Promise<void> {
+  for (let step = 0; step < count; step += 1) await frame();
+}
+
+function find(selector: string, root: ParentNode = document): HTMLElement {
+  const element = root.querySelector<HTMLElement>(selector);
+  if (!element) throw new Error(`No ${selector}`);
+  return element;
+}
+const view = (): HTMLElement => find('.nd-conversation-view');
+const button = (name: string): ReturnType<typeof page.getByRole> => page.getByRole('button', { name });
+const topOf = (selector: string): number => find(selector).getBoundingClientRect().top;
+
+/** Messages with very different heights, so a wrong guess of the browser shows. */
+function messages(from: number, to: number): ReactElement[] {
+  return Array.from({ length: to - from }, (_, index) => {
+    const number = from + index;
+    return (
+      <Message key={number} id={`m${String(number)}`} from={number % 2 === 0 ? 'user' : 'assistant'}>
+        {Array.from({ length: 1 + (Math.abs(number) % 7) * 2 }, (_line, line) => (
+          <p key={line} id={`m${String(number)}-${String(line)}`}>
+            Part {line} of message {number}
+          </p>
+        ))}
+      </Message>
+    );
+  });
+}
+
+function List({
+  from = 0,
+  to = 60,
+  ...rest
+}: { from?: number; to?: number } & ConversationProps): ReactElement {
+  return (
+    <div className="box">
+      <Conversation {...rest}>{messages(from, to)}</Conversation>
+    </div>
+  );
+}
+
+const style = document.createElement('style');
+// Safari has no scroll anchoring. This is the same in each browser.
+style.textContent = '.nd-conversation-view { overflow-anchor: none }';
+afterEach(() => style.remove());
+
+describe.each(['with', 'without'])('%s scroll anchoring of the browser', (kind) => {
+  const prepare = async (): Promise<void> => {
+    if (kind === 'without') document.head.append(style);
+    await page.viewport(700, 600);
+  };
+
+  test.each([0, 240])(
+    'older messages come in above, and the text stays: %i px from the start',
+    async (top) => {
+      await prepare();
+      const screen = await render(<List start={<Button>Load older messages</Button>} />);
+      await frames();
+      view().scrollTop = top;
+      await frames();
+      const read = top === 0 ? '#m0' : '#m2';
+      const before = topOf(read);
+      for (const from of [-30, -60]) {
+        await screen.rerender(<List from={from} start={<Button>Load older messages</Button>} />);
+        // The place is correct in the first picture, and it stays when the browser measures the messages above it.
+        for (let step = 0; step < 6; step += 1) {
+          await frame();
+          expect(Math.abs(topOf(read) - before)).toBeLessThanOrEqual(1);
+        }
+      }
+      await expect.element(button('Go to the newest message')).toBeVisible();
+    },
+  );
+
+  test('a scroll up through messages that nobody saw moves them only by the scroll', async () => {
+    await prepare();
+    await render(<List />);
+    await frames();
+    for (let step = 0; step < 25; step += 1) {
+      const edge = view().getBoundingClientRect().top;
+      const seen = [...document.querySelectorAll('.nd-message p')].find(
+        (part) =>
+          part.checkVisibility({ contentVisibilityAuto: true }) &&
+          part.getBoundingClientRect().top > edge + 60,
+      );
+      if (!seen || view().scrollTop < 100) break;
+      const before = seen.getBoundingClientRect().top;
+      view().scrollTop -= 80;
+      await frames(3);
+      expect(Math.abs(seen.getBoundingClientRect().top - before - 80)).toBeLessThanOrEqual(1);
+    }
+  });
+
+  test.each(['#m3', '#m31', '#m59', '#m31-5', '#m2-3'])('goes to %s and lights it', async (target) => {
+    await prepare();
+    const control = createRef<ConversationControl>();
+    await render(<List control={control} />);
+    await frames();
+    control.current?.goTo(document.querySelector(target));
+    await expect.poll(() => find(target).hasAttribute('data-nd-flash')).toBe(true);
+    await frames();
+    const box = find(target).getBoundingClientRect();
+    const edge = view().getBoundingClientRect();
+    if (target === '#m59') expect(box.bottom).toBeLessThanOrEqual(edge.bottom);
+    else expect(Math.abs(box.top - edge.top - 12)).toBeLessThanOrEqual(1);
+    control.current?.goTo(find('#m31'), { place: 'center', light: false });
+    await frames(8);
+    const middle = find('#m31').getBoundingClientRect();
+    expect(Math.abs((middle.top + middle.bottom) / 2 - (edge.top + edge.bottom) / 2)).toBeLessThanOrEqual(1);
+    expect(find('#m31').hasAttribute('data-nd-flash')).toBe(target === '#m31');
+    control.current?.toEnd();
+    await frames();
+    expect(view().scrollHeight - view().scrollTop - view().clientHeight).toBeLessThanOrEqual(1);
+  });
+});
+
+test('goes to a found word, and a turn of the wheel is stronger', async () => {
+  await page.viewport(700, 600);
+  const control = createRef<ConversationControl>();
+  await render(<List control={control} />);
+  await frames();
+  const range = document.createRange();
+  range.selectNodeContents(find('#m20-4'));
+  control.current?.goTo(range, { place: 'center' });
+  await expect.poll(() => find('#m20-4').hasAttribute('data-nd-flash')).toBe(true);
+  control.current?.goTo(find('#m40'));
+  view().dispatchEvent(new WheelEvent('wheel'));
+  await frames();
+  expect(find('#m40').hasAttribute('data-nd-flash')).toBe(false);
+  control.current?.goTo(null);
+  control.current?.goTo(document.body);
+});
+
+test('says when the reader leaves the end, and gives the box that scrolls', async () => {
+  await page.viewport(700, 600);
+  const change = vi.fn<(atEnd: boolean) => void>();
+  const box = createRef<HTMLElement>();
+  const screen = await render(<List scrollRef={box} onAtEndChange={change} />);
+  await frames();
+  expect(box.current).toBe(view());
+  expect(change).not.toHaveBeenCalled();
+  view().scrollTop -= 200;
+  await frames();
+  expect(change).toHaveBeenLastCalledWith(false);
+  view().scrollTop -= 200;
+  await frames();
+  expect(change).toHaveBeenCalledOnce();
+  await screen.rerender(<List scrollRef={box} onAtEndChange={change} newMessages={3} />);
+  await button('Go to the newest message, 3 new messages').click();
+  await frames();
+  expect(change).toHaveBeenCalledTimes(2);
+  expect(change).toHaveBeenLastCalledWith(true);
+  // The application can show or hide the button.
+  await expect.element(button('Go to the newest message')).not.toBeInTheDocument();
+  await screen.rerender(<List toEndButton />);
+  await expect.element(button('Go to the newest message')).toBeVisible();
+  view().scrollTop -= 200;
+  await screen.rerender(<List toEndButton={false} />);
+  await frames();
+  await expect.element(button('Go to the newest message')).not.toBeInTheDocument();
+});
+
+describe('a dock', () => {
+  const composer = <Composer onSend={nothing} />;
+
+  test('the last message ends above it, also when it grows', async () => {
+    await page.viewport(700, 600);
+    const screen = await render(<List dock={composer} />);
+    await frames();
+    const free = (): number => topOf('.nd-composer') - find('#m59').getBoundingClientRect().bottom;
+    expect(free()).toBeGreaterThanOrEqual(0);
+    await userEvent.fill(page.getByRole('textbox'), 'One\n'.repeat(8));
+    await frames();
+    expect(free()).toBeGreaterThanOrEqual(0);
+    expect(free()).toBeLessThan(40);
+    view().scrollTop -= 300;
+    await frames();
+    const jump = button('Go to the newest message').element().getBoundingClientRect();
+    expect(jump.bottom).toBeLessThanOrEqual(topOf('.nd-composer'));
+    await expectNoFaults();
+    // A list that is not high has nothing to scroll.
+    await screen.rerender(<List to={1} dock={composer} />);
+    await userEvent.fill(page.getByRole('textbox'), '');
+    await frames();
+    expect(view().scrollHeight).toBe(view().clientHeight);
+  });
+
+  test('an element with the focus comes above it', async () => {
+    await page.viewport(700, 600);
+    await render(
+      <div className="box">
+        <Conversation dock={composer}>
+          {Array.from({ length: 30 }, (_, index) => (
+            <Message key={index} from="assistant">
+              <Button id={`b${String(index)}`}>Button {index}</Button>
+            </Message>
+          ))}
+        </Conversation>
+      </div>,
+    );
+    await frames();
+    view().scrollTop = 0;
+    await frames();
+    find('#b0').focus();
+    for (let step = 1; step < 14; step += 1) {
+      await userEvent.keyboard('{Tab}');
+      await frames(2);
+      expect(document.activeElement?.id).toBe(`b${String(step)}`);
+      expect(find(`#b${String(step)}`).getBoundingClientRect().bottom).toBeLessThanOrEqual(
+        topOf('.nd-composer'),
+      );
+    }
+  });
+});
+
+const drawn = (id: string): boolean => find(`${id} p`).checkVisibility({ contentVisibilityAuto: true });
+
+test('the browser does not draw a far part with a mark', async () => {
+  await page.viewport(700, 600);
+  await render(
+    <div className="box">
+      <Conversation>
+        <Message from="assistant">
+          {Array.from({ length: 80 }, (_, index) => (
+            <div key={index} data-nd-skip id={`s${String(index)}`}>
+              <p>Step {index}</p>
+            </div>
+          ))}
+        </Message>
+      </Conversation>
+    </div>,
+  );
+  await frames();
+  expect(drawn('#s79')).toBe(true);
+  expect(drawn('#s0')).toBe(false);
+});
+
+const message = (state?: 'sending'): ReactElement => (
+  <Message from="user" author="You" state={state}>
+    Hello
+  </Message>
+);
+
+const opacity = (from: string): string =>
+  getComputedStyle(find(`[data-from="${from}"] .nd-message-actions`)).opacity;
+
+describe('Message', () => {
+  test('a message that is not confirmed looks different, and keeps its height', async () => {
+    const screen = await render(message('sending'));
+    const root = find('.nd-message');
+    const { height } = root.getBoundingClientRect();
+    expect(getComputedStyle(find('.nd-message-body')).borderTopStyle).toBe('dashed');
+    await expect.element(page.getByText('Not sent yet')).toBeInTheDocument();
+    await screen.rerender(message());
+    expect(root.getBoundingClientRect().height).toBe(height);
+    expect(getComputedStyle(find('.nd-message-body')).borderTopStyle).toBe('solid');
+  });
+
+  const over = (
+    <div className="box">
+      <Conversation>
+        <Message from="assistant" actions={<MessageActions copy="A" onAgain={nothing} />} actionsPlace="over">
+          <p>An answer</p>
+        </Message>
+        <Message from="user" actions={<MessageActions copy="A" onAgain={nothing} />} actionsPlace="over">
+          Hello
+        </Message>
+      </Conversation>
+    </div>
+  );
+
+  test('actions over a message take no room, and show with the pointer and the focus', async () => {
+    await page.viewport(700, 600);
+    const screen = await render(<Message from="user">Hello</Message>);
+    const { height } = find('.nd-message').getBoundingClientRect();
+    await screen.rerender(over);
+    await frames();
+    expect(find('[data-from="user"]').getBoundingClientRect().height).toBe(height);
+    expect(opacity('user')).toBe('0');
+    await userEvent.hover(page.getByText('Hello'));
+    expect(opacity('user')).toBe('1');
+    expect(opacity('assistant')).toBe('0');
+    // They are beside the card, and not over its text.
+    const card = find('[data-from="user"] > .nd-message-body').getBoundingClientRect();
+    expect(find('[data-from="user"] .nd-message-actions').getBoundingClientRect().right).toBeLessThan(
+      card.left,
+    );
+    find('[data-from="assistant"] button').focus();
+    expect(opacity('assistant')).toBe('1');
+    await expectNoFaults();
+  });
+
+  test('a long press with a finger opens them as a menu', async () => {
+    await page.viewport(390, 600);
+    await render(over);
+    const card = find('[data-from="user"] > .nd-message-body');
+    const { left, top } = card.getBoundingClientRect();
+    const send = (type: string, x = left + 9): void => {
+      card.dispatchEvent(
+        new PointerEvent(type, { pointerType: 'touch', bubbles: true, clientX: x, clientY: top + 9 }),
+      );
+    };
+    // A finger that scrolls is no long press.
+    send('pointerdown');
+    send('pointermove', left + 40);
+    await new Promise((resolve) => setTimeout(resolve, 600));
+    expect(find('[data-from="user"]').hasAttribute('data-nd-held')).toBe(false);
+    send('pointerdown');
+    await expect.poll(() => find('[data-from="user"]').dataset['ndHeld']).toBe('below');
+    send('pointerup');
+    const menu = find('[data-from="user"] .nd-message-actions').getBoundingClientRect();
+    expect(menu.height).toBeGreaterThan(60);
+    const names = [...document.querySelectorAll('[data-from="user"] .nd-message-actions button')];
+    // The browser cuts nothing of it, also below the message.
+    for (const item of names) {
+      const box = item.getBoundingClientRect();
+      const hit = document.elementFromPoint(box.left + 60, box.top + box.height / 2);
+      expect(hit?.closest('button')).toBe(item);
+    }
+    await page.getByRole('button', { name: 'Answer again' }).nth(1).click();
+    expect(find('[data-from="user"]').hasAttribute('data-nd-held')).toBe(false);
+  });
+
+  test('a high message is cut', async () => {
+    await page.viewport(700, 900);
+    await render(
+      <Message from="user" cut>
+        {Array.from({ length: 40 }, (_, index) => (
+          <p key={index}>Line {index}</p>
+        ))}
+      </Message>,
+    );
+    await expect.element(button('Show all')).toBeVisible();
+    expect(find('.nd-message').offsetHeight).toBeLessThan(330);
+    await button('Show all').click();
+    expect(find('.nd-message').offsetHeight).toBeGreaterThan(600);
+    await expect.element(button('Show less')).toBeVisible();
+  });
+});
+
+const select = (from: string, to = from): void => {
+  const range = document.createRange();
+  range.setStart(find(from).firstChild ?? document.body, 4);
+  range.setEnd(find(to).firstChild ?? document.body, 10);
+  const selection = document.getSelection();
+  selection?.removeAllRanges();
+  selection?.addRange(range);
+};
+
+describe('SelectionBar', () => {
+  const box = createRef<HTMLElement>();
+  function Quotes({ quote }: { quote: (selected: SelectedText) => void }): ReactElement {
+    return (
+      <div className="box">
+        <Conversation scrollRef={box}>
+          <Message id="a" from="assistant">
+            <p>The first answer</p>
+          </Message>
+          <Message id="b" from="assistant">
+            <p>The second answer</p>
+          </Message>
+        </Conversation>
+        <SelectionBar within={box} copy actions={[{ label: 'Quote', onSelect: quote }]} />
+        <p id="outside">A text of the page</p>
+      </div>
+    );
+  }
+
+  test('stands at the text, and the text stays selected', async () => {
+    await page.viewport(700, 600);
+    const quote = vi.fn<(selected: SelectedText) => void>();
+    await render(<Quotes quote={quote} />);
+    select('#a p');
+    await expect.element(page.getByRole('toolbar', { name: 'Actions for the selected text' })).toBeVisible();
+    await expectNoFaults();
+    const bar = find('.nd-selection-bar').getBoundingClientRect();
+    const text = document.getSelection()?.getRangeAt(0).getBoundingClientRect();
+    const apart = Math.max((text?.top ?? 0) - bar.bottom, bar.top - (text?.bottom ?? 0));
+    expect(apart).toBeGreaterThanOrEqual(0);
+    expect(apart).toBeLessThan(12);
+    await button('Quote').click();
+    expect(quote.mock.calls[0]?.[0].text).toBe('first ');
+    expect(quote.mock.calls[0]?.[0].message?.id).toBe('a');
+    expect(document.getSelection()?.toString()).toBe('first ');
+    await expect.element(page.getByRole('toolbar')).not.toBeInTheDocument();
+    // Two messages
+    select('#a p', '#b p');
+    await expect.element(button('Quote')).toBeVisible();
+    await button('Quote').click();
+    expect(quote.mock.calls[1]?.[0].message).toBeNull();
+  });
+
+  test('is not for a text outside, and goes away with the selection', async () => {
+    await render(<Quotes quote={nothing} />);
+    select('#outside');
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    await expect.element(page.getByRole('toolbar')).not.toBeInTheDocument();
+    select('#a p');
+    await expect.element(page.getByRole('toolbar')).toBeVisible();
+    document.getSelection()?.removeAllRanges();
+    await expect.element(page.getByRole('toolbar')).not.toBeInTheDocument();
+  });
+});
+
+// `VITE_SHOTS=1` writes pictures of the page, to look at them.
+test.runIf(import.meta.env['VITE_SHOTS'])(
+  'pictures',
+  async () => {
+    const box = createRef<HTMLElement>();
+    const actions = <MessageActions copy="A" onAgain={nothing} />;
+    const all = (
+      <div className="story-main shot-page">
+        <Conversation
+          scrollRef={box}
+          newMessages={3}
+          toEndButton
+          start={<Button size="small">Load older messages</Button>}
+          dock={<Composer onSend={nothing} placeholder="Ask a question" />}
+        >
+          <Message id="first" from="user" author="You" actions={actions} actionsPlace="over">
+            Why did the release build fail last night?
+          </Message>
+          <Message id="answer" from="assistant" author="Assistant" actions={actions} actionsPlace="over">
+            <p>
+              The build failed in the last step. Two tests of the table did not end in time. The same tests
+              passed in the run before, so the cause is not the last change of the code.
+            </p>
+          </Message>
+          <Message id="long" from="user" author="You" cut>
+            {Array.from({ length: 20 }, (_, index) => (
+              <p key={index}>Line {index} of a long log</p>
+            ))}
+          </Message>
+          <Message from="user" author="You" state="sending">
+            Which call is the slowest?
+          </Message>
+          {messages(0, 4)}
+        </Conversation>
+        <SelectionBar within={box} copy actions={[{ label: 'Quote', onSelect: nothing }]} />
+      </div>
+    );
+    for (const [look, scheme] of [
+      ['paper', 'light'],
+      ['transit', 'dark'],
+      ['paper', 'dark'],
+      ['transit', 'light'],
+    ] as const) {
+      setLook(look, scheme);
+      for (const width of [800, 390]) {
+        await page.viewport(width, 820);
+        const screen = await render(all);
+        await document.fonts.ready;
+        await frames();
+        view().scrollTop = 0;
+        await frames();
+        const text = find('#answer p').firstChild;
+        if (width === 800) await userEvent.hover(find('#first p, #first .nd-message-body'));
+        else find('#first').setAttribute('data-nd-held', 'below');
+        if (text) document.getSelection()?.setBaseAndExtent(text, 130, text, 160);
+        await new Promise((resolve) => setTimeout(resolve, 300));
+        await page.screenshot({ path: `__screenshots__/list-${look}-${scheme}-${String(width)}.png` });
+        document.getSelection()?.removeAllRanges();
+        await screen.unmount();
+      }
+    }
+  },
+  60_000,
+);

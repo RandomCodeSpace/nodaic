@@ -3,10 +3,12 @@
 import type { ReactElement, RefObject } from 'react';
 import {
   Composer,
+  Conversation,
   ConversationList,
   Message,
   MessageActions,
   Prompts,
+  SelectionBar,
   SourceMark,
   Notice,
   Step,
@@ -14,6 +16,7 @@ import {
   Thoughts,
   TurnLine,
   Welcome,
+  type ConversationControl,
   type ConversationItem,
   type MessageState,
   type SuggestionTrigger,
@@ -31,6 +34,8 @@ const triggers = [
 declare const server: { items: ConversationItem[]; current: string; triggers: SuggestionTrigger[] };
 declare const running: boolean;
 declare const words: string;
+declare const box: RefObject<HTMLElement | null>;
+declare const control: RefObject<ConversationControl | null>;
 declare const area: RefObject<HTMLTextAreaElement | null>;
 declare const state: MessageState | undefined;
 
@@ -65,6 +70,9 @@ export const correct: ReactElement[] = [
   <ConversationList items={[{ id: 'a', title: 'A', href: '/a' }]} />,
   <ConversationList {...server} onSelect={(id) => id.length} />,
   <Message from="assistant" state={state} onRetry={nothing} />,
+  <Message from="user" state="sending" actions="A" actionsPlace="over" cut />,
+  <Conversation control={control} scrollRef={box} dock="A" newMessages={3} toEndButton={running} />,
+  <SelectionBar within={box} copy actions={[{ label: 'Quote', onSelect: ({ text }) => text.length }]} />,
   <MessageActions value="good" onValueChange={nothing} />,
   <MessageActions defaultValue={null} copy="a" />,
   <Prompts title="Ideas" options={[{ value: 'a', label: 'A' }]} onSelect={(value) => value === 'a'} />,
@@ -135,6 +143,16 @@ export const wrong: ReactElement[] = [
   <Message from="robot" />,
   // @ts-expect-error -- this state does not exist
   <Message from="user" state="sent" />,
+  // @ts-expect-error -- there are no actions to place
+  <Message from="user" actionsPlace="over" />,
+  // @ts-expect-error -- this place does not exist
+  <Message from="user" actions="A" actionsPlace="beside" />,
+  // @ts-expect-error -- the bar needs to know where the text is
+  <SelectionBar actions={[]} />,
+  // @ts-expect-error -- an action must do something
+  <SelectionBar within={area} actions={[{ label: 'Quote' }]} />,
+  // @ts-expect-error -- a number, or nothing
+  <Conversation newMessages="3" />,
   // @ts-expect-error -- the application or the buttons have the opinion, not both
   <MessageActions value="good" defaultValue="bad" />,
   // @ts-expect-error -- this opinion does not exist

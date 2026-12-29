@@ -14,6 +14,7 @@ import {
 } from '@nodaic/ui';
 import {
   Children,
+  useMemo,
   useRef,
   useState,
   type ClipboardEvent,
@@ -279,14 +280,19 @@ export const Composer = withRef(function Composer(
     if (attach(event.dataTransfer.files)) event.preventDefault();
   };
 
-  const sendButton = sendLabel ? (
-    <Button variant="primary" type="submit" busy={busy} disabled={!ready} className="nd-composer-send">
-      {sendLabel}
-    </Button>
-  ) : (
-    <IconButton variant="primary" type="submit" label={words.send} busy={busy} disabled={!ready}>
-      <SendIcon />
-    </IconButton>
+  // The same element, so that a key in the text does not draw the button again.
+  const sendButton = useMemo(
+    () =>
+      sendLabel ? (
+        <Button variant="primary" type="submit" busy={busy} disabled={!ready} className="nd-composer-send">
+          {sendLabel}
+        </Button>
+      ) : (
+        <IconButton variant="primary" type="submit" label={words.send} busy={busy} disabled={!ready}>
+          <SendIcon />
+        </IconButton>
+      ),
+    [busy, ready, sendLabel, words.send],
   );
   const sendPart = why ? (
     <Tooltip text={why} openOnPress>

@@ -100,7 +100,9 @@ describe.each(looks)('%s %s', (look, scheme) => {
   });
 });
 
-test.each(Object.entries(parts))('%s gives its element to a ref', async (_, part) => {
+// The bar has an element only while a text is selected.
+const lasting = Object.entries(parts).filter(([name]) => name !== 'SelectionBar');
+test.each(lasting)('%s gives its element to a ref', async (_, part) => {
   const target = createRef<Element>();
   await render(cloneElement(part, { ref: target }));
   expect(target.current).toBeInstanceOf(HTMLElement);

@@ -9,6 +9,7 @@
 @import './components/message.css';
 @import './components/path.css';
 @import './components/prompts.css';
+@import './components/selection-bar.css';
 @import './components/sources.css';
 @import './components/step.css';
 @import './components/suggestions.css';

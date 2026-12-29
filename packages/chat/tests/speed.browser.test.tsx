@@ -99,8 +99,8 @@ test.runIf(import.meta.env['VITE_SPEED'])(
       keyFrame.push(await frame());
     }
     const scroll: number[] = [];
-    for (let step = 0; step < 100; step += 1) {
-      view.scrollTop -= 500;
+    for (let step = 0; step < 300; step += 1) {
+      view.scrollTop -= 200;
       scroll.push(await frame());
     }
     console.info(
