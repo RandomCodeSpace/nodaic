@@ -87,6 +87,7 @@
     flex-direction: column;
     inline-size: var(--nd-width);
     background: var(--nd-rail);
+    outline: 0;
     opacity: 0;
     visibility: hidden;
     transition:
@@ -108,11 +109,6 @@
       z-index: 10;
       inline-size: min(var(--nd-size, 320px), 100vw - 44px);
       box-shadow: var(--nd-edge-float);
-    }
-
-    &:focus-visible {
-      outline: 2px solid var(--nd-focus);
-      outline-offset: -2px;
     }
   }
 
@@ -215,8 +211,7 @@
       inline-size: 100%;
     }
 
-    &:focus-visible,
-    :focus-visible > & {
+    &:focus-visible {
       outline: 2px solid var(--nd-focus);
       outline-offset: -2px;
     }

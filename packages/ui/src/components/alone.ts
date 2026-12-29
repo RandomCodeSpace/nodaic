@@ -1,6 +1,7 @@
 // What a part needs to be a modal window without a second element for it, so that its content stays mounted.
 
-import { useLayoutEffect, useRef, type RefObject } from 'react';
+import { useRef, type RefObject } from 'react';
+import { useLayoutEffect } from './use-layout-effect.ts';
 
 /** How many parts make an element inert. The application can also do it itself. */
 const holds = new WeakMap<Element, number>();
@@ -69,18 +70,17 @@ export function focusIsNowhere(): boolean {
   return active === null || active === body;
 }
 
-const popup = '[role="menu"], [role="dialog"], [role="listbox"]';
+const popups = '[role="menu"], [role="dialog"], [role="listbox"]';
 
-/** The control itself, or the one that opened the menu around it. */
-function openerOf(control: Element | null, part: Element | null): Element | null {
-  let opener = control;
-  for (;;) {
-    const around = opener?.closest(popup);
-    if (!around?.id || around.contains(part)) return opener;
-    const trigger = document.querySelector(`[aria-controls="${CSS.escape(around.id)}"]`);
-    if (!trigger || around.contains(trigger)) return opener;
-    opener = trigger;
+/** The control, the one that opened the menu around it, and so on. */
+function openersOf(control: Element | null): Element[] {
+  const openers: Element[] = [];
+  for (let at = control; at && !openers.includes(at);) {
+    openers.push(at);
+    const { id } = at.closest(popups) ?? { id: '' };
+    at = id ? document.querySelector(`[aria-controls="${CSS.escape(id)}"]`) : null;
   }
+  return openers;
 }
 
 interface FocusBack {
@@ -101,11 +101,16 @@ export function useFocusBack(
   const was = useRef(open);
   const opener = useRef<Element | null>(null);
   // A menu forgets its button with the same change, so this looks now.
-  const next = open && !was.current ? openerOf(before, part.current) : null;
+  const openers = openersOf(before);
   useLayoutEffect(() => {
     if (was.current === open) return;
     was.current = open;
-    if (open) opener.current = next;
+    if (open)
+      opener.current =
+        openers.find((element) => {
+          const around = element.closest(popups);
+          return !around || around.contains(part.current);
+        }) ?? before;
     else if (part.current?.contains(document.activeElement) || (always && focusIsNowhere()))
       [opener.current, ...fallback()]
         .filter(isUsable)
@@ -138,7 +143,7 @@ export function useFocusInto(
     if (!open || part.current?.contains(active)) return;
     const had = before !== null && before !== body;
     // A menu gives the focus back by itself.
-    if (!modal && (!had || isUsable(active) || before.closest(popup))) return;
+    if (!modal && (!had || isUsable(active) || before.closest(popups))) return;
     const element = target();
     if (!element) return;
     if (!element.matches('button, [tabindex]')) {
@@ -151,9 +156,8 @@ export function useFocusInto(
 
 /** True if a menu, a dialog or a list is open, except the given parts. The Escape key is for it. */
 export function popupIsOpen(root: Element, own: readonly (Element | null)[]): boolean {
-  const popups =
-    '[role="dialog"], [role="alertdialog"], [role="menu"], [role="listbox"], dialog[open], .nd-popup:not(.nd-tooltip)';
-  return [...document.querySelectorAll(popups)].some(
+  const all = `${popups}, [role="alertdialog"], dialog[open], .nd-popup:not(.nd-tooltip)`;
+  return [...document.querySelectorAll(all)].some(
     (popup) =>
       !own.includes(popup) &&
       !popup.contains(root) &&

@@ -209,6 +209,51 @@ export const together = [
   <ui.Shell key="" railLabel="Pages" />,
   // @ts-expect-error -- a name needs its panel
   <ui.Shell key="" panelLabel="Details" />,
+  <ui.Workspace
+    key=""
+    storageKey="mail"
+    resize="line"
+    sidebar={{ label: 'Folders', content: 'Inbox', rail: button, defaultOpen: false }}
+    panel={{
+      id: 'a',
+      label: 'Mail',
+      content: 'Text',
+      open: on,
+      onOpenChange: run,
+      wide: on,
+      onWideChange: run,
+    }}
+    bottom={{ label: 'Output', content: 'Lines', open: on }}
+  />,
+  <ui.Workspace
+    key=""
+    sidebar={{
+      label: 'Folders',
+      content: 'Inbox',
+      open: on,
+      onOpenChange: (_, { reason }) => reason === 'window',
+    }}
+  />,
+  // @ts-expect-error -- the sidebar could not close
+  <ui.Workspace key="" sidebar={{ label: 'Folders', content: 'Inbox', open: on }} />,
+  <ui.Workspace
+    key=""
+    // @ts-expect-error -- the application or the component has the state, not both
+    sidebar={{ label: 'Folders', content: 'Inbox', open: on, defaultOpen: on, onOpenChange: run }}
+  />,
+  // @ts-expect-error -- the panel could not close
+  <ui.Workspace key="" panel={{ id: 'a', label: 'Mail', content: 'Text', open: on }} />,
+  <ui.Workspace
+    key=""
+    // @ts-expect-error -- a drag ends this state, so the application must hear of it
+    panel={{ id: 'a', label: 'Mail', content: 'Text', open: on, onOpenChange: run, wide: on }}
+  />,
+  // @ts-expect-error -- without an id, the panel cannot keep its place of reading
+  <ui.Workspace key="" panel={{ label: 'Mail', content: 'Text', open: on, onOpenChange: run }} />,
+  // @ts-expect-error -- there are two ways to drag
+  <ui.Workspace key="" resize="slow" />,
+  // @ts-expect-error -- there are two ways to drag
+  <ui.Splitter key="" panes={[{ label: 'A', content: 'A' }]} resize="slow" />,
   <ui.FileUpload key="" multiple maxFiles={3} />,
   // @ts-expect-error -- without `multiple`, it is always one file
   <ui.FileUpload key="" maxFiles={3} />,
@@ -304,6 +349,15 @@ export const accessible = [
   <ui.SearchInput key="" label="" />,
   // @ts-expect-error -- an empty text is no name
   <ui.Splitter key="" panes={[{ label: '', content: 'A' }]} />,
+  // @ts-expect-error -- an empty text is no name
+  <ui.Workspace key="" sidebar={{ label: '', content: 'Inbox' }} />,
+  <ui.Workspace
+    key=""
+    // @ts-expect-error -- an empty text is no name
+    panel={{ id: 'a', label: '', content: 'Text', open: on, onOpenChange: run }}
+  />,
+  // @ts-expect-error -- an empty text is no name
+  <ui.Workspace key="" bottom={{ label: '', content: 'Lines' }} />,
   // @ts-expect-error -- an empty text is no name
   <ui.Table key="" caption="" rows={sizes} rowKey={(row) => row.value} columns={[]} />,
   // @ts-expect-error -- an empty text is no name

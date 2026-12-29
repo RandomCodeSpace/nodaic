@@ -4,7 +4,6 @@ import {
   useCallback,
   useEffect,
   useId,
-  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -21,10 +20,11 @@ import { cx } from './cx.ts';
 import { CloseIcon } from './icons.tsx';
 import type { NativeProps } from './native-props.ts';
 import { oneOf } from './one-of.ts';
+import { RailContext } from './rail-context.ts';
 import { ResizeHandle, type ResizeMode, type ResizeRange } from './resize-handle.tsx';
-import { RailContext } from './shell.tsx';
 import { useStoredSize } from './stored-size.ts';
 import { useJoinedRef } from './use-joined-ref.ts';
+import { useLayoutEffect } from './use-layout-effect.ts';
 import { useStarted } from './use-started.ts';
 import { withRef } from './with-ref.ts';
 import { useWords } from './words.tsx';
@@ -33,8 +33,6 @@ import { useWords } from './words.tsx';
 export interface WorkspaceChange {
   reason: 'press' | 'escape' | 'outside' | 'back' | 'window';
 }
-
-type OnOpenChange = (open: boolean, change: WorkspaceChange) => void;
 
 interface SidebarBase<Label extends string> {
   /** The name of the sidebar and of its line. */
@@ -46,8 +44,8 @@ interface SidebarBase<Label extends string> {
 
 export type WorkspaceSidebar<Label extends string = string> = SidebarBase<Label> &
   (
-    | { open?: never; defaultOpen?: boolean; onOpenChange?: OnOpenChange }
-    | { open: boolean; defaultOpen?: never; onOpenChange: OnOpenChange }
+    | { open?: never; defaultOpen?: boolean; onOpenChange?: (open: boolean, change: WorkspaceChange) => void }
+    | { open: boolean; defaultOpen?: never; onOpenChange: (open: boolean, change: WorkspaceChange) => void }
   );
 
 interface PanelBase<Label extends string> {
@@ -57,7 +55,7 @@ interface PanelBase<Label extends string> {
   label: Name<Label>;
   content: ReactNode;
   open: boolean;
-  onOpenChange: OnOpenChange;
+  onOpenChange: (open: boolean, change: WorkspaceChange) => void;
   /** Runs when the panel is out of view. Then the application can take its content away. */
   onClosed?: () => void;
   /** The line above the content, for example tabs. Without it, the panel shows its name and a button that closes it. */
@@ -68,7 +66,7 @@ interface PanelBase<Label extends string> {
   expanded?: boolean;
   /** Gets the focus after the closing if the element that opened the panel is gone. */
   focusFallback?: RefObject<HTMLElement | null>;
-  /** In a narrow window, the Back button of the browser closes the panel. */
+  /** In a narrow window, the Back button of the browser closes the panel. `false` stops this. */
   closeOnBack?: boolean;
 }
 
@@ -81,6 +79,7 @@ export interface WorkspaceBottom<Label extends string = string> {
   /** The name of the panel and of its line. */
   label: Name<Label>;
   content: ReactNode;
+  /** It is open if you do not set this. */
   open?: boolean;
 }
 

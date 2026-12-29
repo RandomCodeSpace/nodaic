@@ -20,6 +20,7 @@ const texts = [
   'railLabel',
   'shortcut',
   'src',
+  'storageKey',
   'text',
   'title',
   'valueText',

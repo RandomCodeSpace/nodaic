@@ -1,7 +1,6 @@
 'use client';
 
 import {
-  createContext,
   useContext,
   useEffect,
   useId,
@@ -15,20 +14,11 @@ import { IconButton, type IconButtonProps } from './button.tsx';
 import { cx } from './cx.ts';
 import { MenuIcon } from './icons.tsx';
 import { PortalContext } from './portal-context.ts';
+import { RailContext } from './rail-context.ts';
 import { useLook } from './theme.tsx';
 import { withRef } from './with-ref.ts';
 import { useWords } from './words.tsx';
 import type { NativeProps } from './native-props.ts';
-
-interface RailValue {
-  id: string;
-  /** Only a `Workspace` has these. Without them, the browser opens the rail as a popover. */
-  open?: boolean;
-  toggle?: () => void;
-}
-
-/** The part that a `RailButton` opens. It is null if there is nothing to open. */
-export const RailContext = createContext<RailValue | null>(null);
 
 interface ShellBase extends NativeProps<'div'> {
   /** The line at the top. Use `Bar`, or your own element with a `RailButton`. */

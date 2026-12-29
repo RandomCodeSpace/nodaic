@@ -2,13 +2,13 @@
 
 import {
   useEffect,
-  useLayoutEffect,
   useRef,
   type KeyboardEvent,
   type PointerEvent as ReactPointerEvent,
   type ReactElement,
 } from 'react';
 import { cx } from './cx.ts';
+import { useLayoutEffect } from './use-layout-effect.ts';
 
 /** `live` changes the size in the drag. `line` moves only the line, and changes the size at the end. */
 export type ResizeMode = 'live' | 'line';

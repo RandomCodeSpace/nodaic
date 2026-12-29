@@ -7,7 +7,8 @@ order: 300
 [A small application](../../../examples/shell/basic.tsx)
 
 Use one shell for a complete application. It fills the window, and each part scrolls by itself. For a part
-of a page, use a [Grid](grid.md) or a [Splitter](splitter.md).
+of a page, use a [Grid](grid.md) or a [Splitter](splitter.md). If the user must change the widths, or open and close the
+panel, use a [Workspace](workspace.md).
 
 ## Show details beside the content
 

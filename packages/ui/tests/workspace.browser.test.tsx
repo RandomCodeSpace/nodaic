@@ -1,5 +1,7 @@
 import { Profiler, StrictMode, useRef, useState, type ReactElement, type ReactNode } from 'react';
-import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { hydrateRoot } from 'react-dom/client';
+import { renderToString } from 'react-dom/server';
+import { afterEach, beforeEach, describe, expect, onTestFinished, test, vi } from 'vitest';
 import { page, server, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import {
@@ -29,6 +31,8 @@ afterEach(async () => {
 const lines = (count: number): ReactElement[] =>
   Array.from({ length: count }, (_, index) => <p key={index}>Line {index}</p>);
 
+const twoPanels: Record<string, ReactNode> = { mail: lines(80), chat: lines(80) };
+
 interface AppProps extends Pick<WorkspaceProps, 'storageKey' | 'resize' | 'bottom' | 'dir'> {
   panels?: Record<string, ReactNode>;
   first?: string;
@@ -41,7 +45,7 @@ interface AppProps extends Pick<WorkspaceProps, 'storageKey' | 'resize' | 'botto
 
 /** An application with two panels, and a button for each state. */
 function App({
-  panels = { mail: lines(80), chat: lines(80) },
+  panels = twoPanels,
   first,
   sideOpen: startOpen = true,
   children,
@@ -134,6 +138,33 @@ function App({
       {children ?? lines(80)}
     </Workspace>
   );
+}
+
+/** Its button goes away when the panel opens. */
+function Once(): ReactElement {
+  const [open, setOpen] = useState(false);
+  return (
+    <Workspace panel={{ id: 'a', label: 'Details', open, onOpenChange: setOpen, content: 'Text' }}>
+      {open ? null : (
+        <button type="button" onClick={() => setOpen(true)}>
+          Show
+        </button>
+      )}
+    </Workspace>
+  );
+}
+
+function storeElsewhere(size: string): void {
+  localStorage.setItem('app:panel', size);
+  window.dispatchEvent(new StorageEvent('storage', { key: 'app:panel', newValue: size }));
+}
+
+function blocked(): never {
+  throw new DOMException('Blocked', 'SecurityError');
+}
+
+function prevent(event: Event): void {
+  event.preventDefault();
 }
 
 type Screen = Awaited<ReturnType<typeof render>>;
@@ -345,19 +376,12 @@ describe('the sizes', () => {
   test('follow a change in a different tab, and work without a storage', async () => {
     await page.viewport(1600, 800);
     const screen = await render(<App first="mail" storageKey="app" />);
-    const other = (size: string): void => {
-      localStorage.setItem('app:panel', size);
-      window.dispatchEvent(new StorageEvent('storage', { key: 'app:panel', newValue: size }));
-    };
-    other('500');
+    storeElsewhere('500');
     await expect.poll(() => width(screen, 'panel')).toBe(500);
-    other('wrong');
+    storeElsewhere('wrong');
     await expect.poll(() => width(screen, 'panel')).toBe(666);
     await screen.unmount();
 
-    const blocked = (): never => {
-      throw new DOMException('Blocked', 'SecurityError');
-    };
     vi.spyOn(Storage.prototype, 'getItem').mockImplementation(blocked);
     vi.spyOn(Storage.prototype, 'setItem').mockImplementation(blocked);
     vi.spyOn(Storage.prototype, 'removeItem').mockImplementation(blocked);
@@ -415,6 +439,31 @@ describe('the sizes', () => {
   });
 });
 
+test('the server writes the normal sizes, and the page then has the size of the user', async () => {
+  await page.viewport(1600, 800);
+  localStorage.setItem('app:panel', '500');
+  const app = <App first="mail" storageKey="app" />;
+  // In a browser, React 18 warns about each effect of the server.
+  const quiet = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+  const html = renderToString(app);
+  quiet.mockRestore();
+  const fault = vi.spyOn(console, 'error');
+  const container = document.createElement('div');
+  document.body.append(container);
+  // oxlint-disable-next-line no-restricted-properties -- this is the HTML of the server
+  container.innerHTML = html;
+  const element = container.querySelector('aside');
+  expect(element?.getBoundingClientRect().width).toBeCloseTo(1280 * 0.52, 0);
+  const root = hydrateRoot(container, app);
+  onTestFinished(() => {
+    root.unmount();
+    container.remove();
+  });
+  await expect.poll(() => element?.getBoundingClientRect().width).toBe(500);
+  expect(container.querySelector('aside')).toBe(element);
+  expect(fault).not.toHaveBeenCalled();
+});
+
 describe('the panel', () => {
   test('is a part of the page beside the content, and has no focus of its own', async () => {
     await page.viewport(1600, 800);
@@ -456,18 +505,6 @@ describe('the panel', () => {
 
   test('takes the focus only if the focus would be lost', async () => {
     await page.viewport(1600, 800);
-    function Once(): ReactElement {
-      const [open, setOpen] = useState(false);
-      return (
-        <Workspace panel={{ id: 'a', label: 'Details', open, onOpenChange: setOpen, content: 'Text' }}>
-          {open ? null : (
-            <button type="button" onClick={() => setOpen(true)}>
-              Show
-            </button>
-          )}
-        </Workspace>
-      );
-    }
     const screen = await render(<Once />);
     const show = screen.getByRole('button', { name: 'Show' }).element();
     if (show instanceof HTMLElement) show.focus();
@@ -492,11 +529,10 @@ describe('the panel', () => {
     // Something else uses the key.
     const inside = screen.getByRole('button', { name: 'Wide' }).element();
     if (inside instanceof HTMLElement) inside.focus();
-    const use = (event: Event): void => event.preventDefault();
-    inside.addEventListener('keydown', use);
+    inside.addEventListener('keydown', prevent);
     await userEvent.keyboard('{Escape}');
     expect(change).not.toHaveBeenCalled();
-    inside.removeEventListener('keydown', use);
+    inside.removeEventListener('keydown', prevent);
     await userEvent.keyboard('{Escape}');
     expect(change).toHaveBeenCalledExactlyOnceWith('panel', false, { reason: 'escape' });
   });
@@ -542,6 +578,21 @@ describe('the panel', () => {
     await still();
     expect(closed.mock.calls.length).toBeLessThanOrEqual(2);
     expect(panel(screen).checkVisibility()).toBe(true);
+  });
+
+  test('does not slide if the user wants less movement', async () => {
+    await page.viewport(1600, 800);
+    const normal = window.matchMedia.bind(window);
+    vi.spyOn(window, 'matchMedia').mockImplementation((query) =>
+      normal(query.includes('reduced-motion') ? 'all' : query),
+    );
+    const move = vi.spyOn(Element.prototype, 'animate');
+    const closed = vi.fn();
+    const screen = await render(<App first="mail" onClosed={closed} />);
+    await screen.getByRole('button', { name: 'Close' }).click();
+    await vi.waitFor(() => expect(closed).toHaveBeenCalledOnce());
+    expect(move).not.toHaveBeenCalled();
+    expect(panel(screen).checkVisibility()).toBe(false);
   });
 
   test('each panel keeps its place of reading, also if its content comes later', async () => {
