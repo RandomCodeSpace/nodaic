@@ -53,6 +53,61 @@ function boxes(): string[] {
   });
 }
 
+const after = (): number => [...document.querySelectorAll('p')].at(-1)?.getBoundingClientRect().top ?? 0;
+
+const widthsIn = (all: string[]): number[] =>
+  all.slice(2, 2 + heads.length).map((line) => Math.round(Number(line.split(' ')[2])));
+
+const headWidths = (): number[] => [...document.querySelectorAll('thead th')].map((head) => head.clientWidth);
+
+const groups = (): string[] =>
+  [...document.querySelectorAll('.nd-answer-group')].map((group) => group.textContent);
+
+function Chart({ rows = 60 }: { rows?: number }): ReactElement {
+  const [current, setCurrent] = useState<number | null>(null);
+  return (
+    <>
+      <button type="button" onClick={() => setCurrent(rows - 5)}>
+        From the chart
+      </button>
+      <output>{String(current)}</output>
+      <AnswerTable
+        caption="Files"
+        columns={heads}
+        rows={many(rows)}
+        current={current}
+        onCurrentChange={setCurrent}
+      />
+    </>
+  );
+}
+
+const place = (name: string): number =>
+  [...document.querySelectorAll('tr[data-row]')]
+    .find((row) => row.children[0]?.textContent === name)
+    ?.getBoundingClientRect().top ?? 0;
+
+function copy(from: Node, to: Node): DataTransfer | undefined {
+  getSelection()?.setBaseAndExtent(from, 0, to, to.childNodes.length);
+  let data: DataTransfer | undefined;
+  const read = (event: ClipboardEvent): void => {
+    if (event.defaultPrevented) data = event.clipboardData ?? undefined;
+  };
+  document.addEventListener('copy', read);
+  const transfer = new DataTransfer();
+  const event = new ClipboardEvent('copy', { bubbles: true, cancelable: true, clipboardData: transfer });
+  from.dispatchEvent(event);
+  document.removeEventListener('copy', read);
+  getSelection()?.removeAllRanges();
+  return data;
+}
+
+const cellAt = (row: number, column: number): Node => {
+  const cell = document.querySelectorAll('tr[data-row]')[row]?.children[column];
+  if (!cell) throw new Error('No cell');
+  return cell;
+};
+
 const long = 'internationalization'.repeat(3);
 const hard: readonly (readonly [string, readonly AnswerText[], readonly (readonly AnswerText[])[]])[] = [
   ['files', heads, files],
@@ -92,6 +147,16 @@ describe('at rest, it is the same as a plain table', () => {
     async (look, width) => {
       setLook(look, 'light');
       await page.viewport(width, 800);
+      // The first use of a font loads it, for example the one for `em`.
+      const first = await render(
+        <Prose>
+          {hard.map(([name, columns, rows]) => (
+            <Plain key={name} columns={columns} rows={rows} />
+          ))}
+        </Prose>,
+      );
+      await document.fonts.ready;
+      await first.unmount();
       for (const [name, columns, rows] of hard)
         for (const text of [{}, { size: 'large' }, { compact: true }, { quiet: true }] as const) {
           const show = (part: ReactElement): ReactElement => (
@@ -139,7 +204,6 @@ describe('at rest, it is the same as a plain table', () => {
 
   test('100 rows keep the place of the pages', async () => {
     const plain = await render(inText(<Plain rows={many(120)} boxed />));
-    const after = (): number => [...document.querySelectorAll('p')].at(-1)?.getBoundingClientRect().top ?? 0;
     const before = after();
     await plain.unmount();
     await render(<Files rows={many(120)} />);
@@ -169,8 +233,8 @@ describe('the button in a head', () => {
     mark('Size').element().blur();
     await userEvent.hover(document.querySelector('p') ?? document.body);
     expect(opacity()).toBe('1');
-    const widths = (all: string[]): string[] => all.slice(2, 2 + heads.length);
-    expect(widths(boxes())).toEqual(widths(before));
+    // WebKit rounds a width that a script gives.
+    expect(widthsIn(boxes())).toEqual(widthsIn(before));
   });
 
   test('stays in the space beside the text, and does not make the table wider', async () => {
@@ -203,11 +267,11 @@ describe('the button in a head', () => {
         expect(Number.parseFloat(area.width)).toBeGreaterThanOrEqual(44);
         expect(box().scrollHeight).toBe(box().clientHeight);
         expect(document.querySelector('.nd-answer-more')).toBeNull();
-        const marks = [...document.querySelectorAll('.nd-answer-mark')].map((one) =>
-          one.getBoundingClientRect(),
+        const marks = [...document.querySelectorAll('.nd-answer-mark')].map((each) =>
+          each.getBoundingClientRect(),
         );
-        for (const [index, place] of marks.entries())
-          expect(place.left).toBeGreaterThanOrEqual((marks[index - 1]?.right ?? -Infinity) - 0.5);
+        for (const [index, own] of marks.entries())
+          expect(own.left).toBeGreaterThanOrEqual((marks[index - 1]?.right ?? -Infinity) - 0.5);
       } finally {
         await cdp().send('Emulation.setEmitTouchEventsForMouse', { enabled: false });
         await cdp().send('Emulation.setTouchEmulationEnabled', { enabled: false });
@@ -251,14 +315,13 @@ describe('the sort', () => {
 describe('the filters', () => {
   test('a text: the line below says how many, and the widths of the columns stay', async () => {
     await render(<Files rows={many(40)} />);
-    const widths = (): number[] => [...document.querySelectorAll('thead th')].map((head) => head.clientWidth);
-    const before = widths();
+    const before = headWidths();
     await open('File');
     await page.getByRole('textbox', { name: 'Contains' }).fill('file 1');
     await expect
       .poll(names)
       .toEqual(['file 1', ...Array.from({ length: 10 }, (_, index) => `file ${String(10 + index)}`)]);
-    expect(widths()).toEqual(before);
+    expect(headWidths()).toEqual(before);
     await userEvent.keyboard('{Enter}');
     await expect.poll(() => document.querySelector('[role=menu]')).toBeNull();
     await expect.element(page.getByText('11 of 40 rows', { exact: true }).first()).toBeVisible();
@@ -286,8 +349,6 @@ describe('the groups', () => {
   test('have a head with a number, fold, and follow the sort', async () => {
     await render(<Files />);
     await choose('Result', 'Group by this column', 'menuitem');
-    const groups = (): string[] =>
-      [...document.querySelectorAll('.nd-answer-group')].map((group) => group.textContent);
     await expect.poll(groups).toEqual(['passed2', 'failed1', 'skipped1', 'warning1']);
     expect(document.querySelectorAll('tbody')).toHaveLength(4);
     await page.getByRole('button', { name: 'passed 2' }).click();
@@ -361,25 +422,6 @@ describe('many rows', () => {
 });
 
 describe('the current row', () => {
-  function Chart({ rows = 60 }: { rows?: number }): ReactElement {
-    const [current, setCurrent] = useState<number | null>(null);
-    return (
-      <>
-        <button type="button" onClick={() => setCurrent(rows - 5)}>
-          From the chart
-        </button>
-        <output>{String(current)}</output>
-        <AnswerTable
-          caption="Files"
-          columns={heads}
-          rows={many(rows)}
-          current={current}
-          onCurrentChange={setCurrent}
-        />
-      </>
-    );
-  }
-
   test('comes from inside, and a second press takes it back', async () => {
     await render(<Chart />);
     const button = page.getByRole('button', { name: 'file 2', exact: true });
@@ -417,14 +459,11 @@ test('new rows of a stream keep the sort, the filter and the place of reading', 
   box().scrollTop = 600;
   await expect.poll(() => box().hasAttribute('data-scrolled')).toBe(true);
   await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
-  const place = (name: string): number =>
-    [...document.querySelectorAll('tr[data-row]')]
-      .find((row) => row.children[0]?.textContent === name)
-      ?.getBoundingClientRect().top ?? 0;
   const before = place('file 40');
   await screen.rerender(<Files rows={many(70)} />);
   expect(names()[0]).toBe('file 70');
-  expect(place('file 40')).toBeCloseTo(before, 0);
+  // WebKit scrolls by complete pixels.
+  expect(Math.abs(place('file 40') - before)).toBeLessThanOrEqual(1);
   await open('Result');
   await page.getByRole('menuitemcheckbox', { name: /^failed/ }).click();
   await screen.rerender(<Files rows={many(80)} />);
@@ -451,26 +490,6 @@ test('a part of a stream draws only the new rows', async () => {
 });
 
 describe('a copy', () => {
-  function copy(from: Node, to: Node): DataTransfer | undefined {
-    getSelection()?.setBaseAndExtent(from, 0, to, to.childNodes.length);
-    let data: DataTransfer | undefined;
-    const read = (event: ClipboardEvent): void => {
-      if (event.defaultPrevented) data = event.clipboardData ?? undefined;
-    };
-    document.addEventListener('copy', read);
-    const transfer = new DataTransfer();
-    const event = new ClipboardEvent('copy', { bubbles: true, cancelable: true, clipboardData: transfer });
-    from.dispatchEvent(event);
-    document.removeEventListener('copy', read);
-    getSelection()?.removeAllRanges();
-    return data;
-  }
-  const cellAt = (row: number, column: number): Node => {
-    const cell = document.querySelectorAll('tr[data-row]')[row]?.children[column];
-    if (!cell) throw new Error('No cell');
-    return cell;
-  };
-
   test('of the selected cells keeps the columns', async () => {
     await render(<Files />);
     // Firefox gives a script no data in this event.

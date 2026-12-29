@@ -427,7 +427,7 @@ const TableView = withRef(function AnswerTable<Row>(
                 size="tiny"
                 label={text.previousPage}
                 disabled={view.page === 1}
-                className="nd-answer-back"
+                className="nd-answer-back nd"
                 onClick={() => {
                   change({ page: view.page - 1 });
                 }}
@@ -438,7 +438,7 @@ const TableView = withRef(function AnswerTable<Row>(
                 size="tiny"
                 label={text.nextPage}
                 disabled={view.page === pages}
-                className="nd-answer-next"
+                className="nd-answer-next nd"
                 onClick={() => {
                   change({ page: view.page + 1 });
                 }}
@@ -449,7 +449,7 @@ const TableView = withRef(function AnswerTable<Row>(
           ) : null}
         </div>
       ) : null}
-      <SharedMenu menu={menu} open={menuOpen} onOpenChange={openMenu} className="nd-answer-menu">
+      <SharedMenu menu={menu} open={menuOpen} onOpenChange={openMenu} className="nd-answer-menu nd">
         {(key) => (
           <HeadMenu
             column={key}

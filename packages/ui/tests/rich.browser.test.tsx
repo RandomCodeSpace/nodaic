@@ -242,6 +242,20 @@ const scrolling = (cells: number): ReactElement => (
   </Prose>
 );
 
+const boxedRows = (count: number): ReactElement => (
+  <Prose>
+    <ProseTable boxed>
+      <tbody>
+        {Array.from({ length: count }, (_, index) => (
+          <tr key={index}>
+            <td>{'line '.repeat(3)}</td>
+          </tr>
+        ))}
+      </tbody>
+    </ProseTable>
+  </Prose>
+);
+
 describe('Prose', () => {
   test('the compact form has less space, and titles at the size of the text', async () => {
     const screen = await render(
@@ -317,6 +331,52 @@ describe('Prose', () => {
     await expect.poll(() => element?.getAttribute('tabindex')).toBe('0');
     await screen.rerender(scrolling(1));
     await expect.poll(() => element?.getAttribute('tabindex')).toBeNull();
+  });
+
+  test('ProseTable has soft edges and no scroll bar, and a short number stays in one line', async () => {
+    await page.viewport(390, 700);
+    const screen = await render(
+      <Prose>
+        <ProseTable>
+          <tbody>
+            <tr>
+              <td>2026-12-30</td>
+              <td>12 KB</td>
+              <td>{'Many words that need room. '.repeat(9)}</td>
+              <td>{'internationalization '.repeat(4)}</td>
+              <td>{'internationalization '.repeat(4)}</td>
+            </tr>
+          </tbody>
+        </ProseTable>
+      </Prose>,
+    );
+    const element = screen.container.querySelector<HTMLElement>('.nd-prose-table');
+    if (!element) throw new Error('No table');
+    expect(element.offsetHeight - element.clientHeight).toBe(0);
+    const mask = (): string => getComputedStyle(element).maskImage;
+    await expect.poll(mask).toContain('linear-gradient');
+    if (!CSS.supports('animation-timeline: scroll()')) {
+      expect([element.dataset['moreLeft'], element.dataset['moreRight']]).toEqual([undefined, '']);
+      element.scrollLeft = element.scrollWidth;
+      await expect
+        .poll(() => [element.dataset['moreLeft'], element.dataset['moreRight']])
+        .toEqual(['', undefined]);
+    }
+    for (const cell of [...screen.container.querySelectorAll('td')].slice(0, 2)) {
+      const range = document.createRange();
+      range.selectNodeContents(cell);
+      expect(range.getClientRects()).toHaveLength(1);
+    }
+  });
+
+  test('a boxed ProseTable stays small only from 13 rows on', async () => {
+    await page.viewport(900, 700);
+    const screen = await render(boxedRows(12));
+    const element = screen.container.querySelector('.nd-prose-table');
+    expect(element?.scrollHeight).toBe(element?.clientHeight);
+    await screen.rerender(boxedRows(40));
+    expect(element?.clientHeight).toBe(512);
+    await expect.poll(() => element?.getAttribute('tabindex')).toBe('0');
   });
 
   test('a block formula starts at the start and scrolls alone', async () => {

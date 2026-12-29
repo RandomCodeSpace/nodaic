@@ -31,6 +31,8 @@ const complete = Object.fromEntries(
     'ui/src/looks/transit.css',
     'chat/src/styles.css',
     'table/src/styles.css',
+    'table/src/answer/answer.css',
+    'table/src/cells.css',
     'dates/src/styles.css',
     'graph/src/styles.css',
   ].map((file) => [file, compileCss(join(packages, file))]),
