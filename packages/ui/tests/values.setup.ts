@@ -3,7 +3,7 @@
 import { globSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { TestProject } from 'vitest/node';
-import { properties, type Property } from '../../docs/src/props.ts';
+import { properties, type Property } from './props.ts';
 
 declare module 'vitest' {
   interface ProvidedContext {
