@@ -13,6 +13,9 @@ export default function Tones(): ReactElement {
       <Note tone="warning" title="Warning">
         The certificate ends in 9 days.
       </Note>
+      <Note tone="attention" title="Your answer is necessary">
+        Two people wait for a decision.
+      </Note>
       <Note tone="danger" title="Error">
         The payment did not go through.
       </Note>

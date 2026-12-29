@@ -76,7 +76,7 @@ const group = 30;
 const few = 24;
 
 /** The order of the probes that the canvas reads its colors from. A node without a state is the first. */
-export const tones = ['', 'neutral', 'info', 'success', 'warning', 'danger'] as const;
+export const tones = ['', 'neutral', 'info', 'success', 'warning', 'attention', 'danger'] as const;
 
 export class GraphEngine {
   input: Input;
@@ -791,20 +791,22 @@ export class GraphEngine {
         width: Number.parseFloat(style?.borderTopWidth ?? '0') || 0,
       };
     });
+    // They come after the tones, in live.tsx.
+    const [open, text, ground] = [tones.length, tones.length + 1, tones.length + 2];
     const main = this.probes ? getComputedStyle(this.probes) : null;
     return {
       lines: new Map([
-        ['open', read(6, 'color')],
+        ['open', read(open, 'color')],
         ...tones.map((tone, index) => [tone, read(index, 'color')] as const),
       ]),
       marks,
-      focus: read(7, 'borderTopColor'),
-      card: read(7, 'backgroundColor'),
-      ink: read(7, 'color'),
-      dim: read(7, 'outlineColor'),
-      panel: read(8, 'backgroundColor'),
-      canvas: read(8, 'color'),
-      limit: read(8, 'borderTopColor'),
+      focus: read(text, 'borderTopColor'),
+      card: read(text, 'backgroundColor'),
+      ink: read(text, 'color'),
+      dim: read(text, 'outlineColor'),
+      panel: read(ground, 'backgroundColor'),
+      canvas: read(ground, 'color'),
+      limit: read(ground, 'borderTopColor'),
       font: main?.fontFamily ?? 'sans-serif',
       metro: main?.getPropertyValue('--nd-graph-metro').trim() !== 'none',
       width: Number.parseFloat(main?.getPropertyValue('--nd-graph-width') ?? '2') || 2,

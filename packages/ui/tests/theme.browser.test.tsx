@@ -52,7 +52,7 @@ function isOnTop(element: Element): boolean {
   return hit !== null && element.contains(hit);
 }
 
-const transitDark = 'rgb(40, 45, 49)';
+const transitDark = 'rgb(38, 43, 47)';
 const transitLight = 'rgb(255, 255, 255)';
 
 describe('the popups of a Theme', () => {

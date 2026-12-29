@@ -11,7 +11,7 @@ Use it for information that the user needs at this place. For a message about th
 
 ## Choose a tone
 
-[Four tones](../../../examples/note/tones.tsx)
+[All tones](../../../examples/note/tones.tsx)
 
 ## Say news at once
 

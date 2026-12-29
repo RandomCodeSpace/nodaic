@@ -1,13 +1,13 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, test } from 'vitest';
-import { color, contrast, over, readLook, type Scheme } from './look.ts';
+import { apartWhenDim, color, contrast, lightness, over, readLook, type Scheme } from './look.ts';
 import { unknownVariables } from './variables.ts';
 
 const looks = ['paper', 'transit'] as const;
 const schemes: readonly Scheme[] = ['light', 'dark'];
 const pages = ['canvas', 'rail', 'panel', 'raised', 'float'] as const;
-const tones = ['neutral', 'info', 'success', 'warning', 'danger'] as const;
+const tones = ['neutral', 'info', 'success', 'warning', 'attention', 'danger'] as const;
 
 // Text needs 4.5:1, and a mark or the limit of a control needs 3:1 (WCAG 2.2 AA).
 const text: readonly (readonly [string, readonly string[]])[] = [
@@ -46,7 +46,7 @@ const marks: readonly (readonly [string, readonly string[]])[] = [
   ...tones.map((tone) => [tone, [...pages, 'graph-panel']] as const),
 ];
 
-const fills = ['fill', 'fill-hover', 'fill-press'] as const;
+const series = [1, 2, 3, 4, 5, 6, 7, 8].map((part) => `series-${String(part)}`);
 
 describe.each(looks)('%s', (name) => {
   const look = readLook(name);
@@ -110,16 +110,76 @@ describe.each(looks)('%s', (name) => {
       expect(ratio('graph-open', 'canvas')).toBeLessThan(ratio('graph-line', 'canvas'));
     });
 
-    test('ink on a translucent fill has a contrast of 4.5:1 or more on each surface', () => {
-      const low = pages.flatMap((page) =>
+    // What a row or a button can have behind its text: a surface, and a fill on it that can be translucent.
+    const lowOn = (front: string, surfaces: readonly string[], fills: readonly string[]): string[] =>
+      surfaces.flatMap((surface) =>
         fills.flatMap((fill) => {
-          const back = over(color(look, fill, scheme), color(look, page, scheme));
-          const value = contrast(color(look, 'ink', scheme), back);
-          return value < 4.5 ? [`${fill} on ${page}: ${value.toFixed(2)}`] : [];
+          const value = contrast(
+            color(look, front, scheme),
+            over(color(look, fill, scheme), color(look, surface, scheme)),
+          );
+          return value < 4.5 ? [`${front} on ${fill} on ${surface}: ${value.toFixed(2)}`] : [];
         }),
       );
+
+    test('normal and quiet text have a contrast of 4.5:1 or more on each state of a control', () => {
+      const states = ['fill', 'fill-hover', 'fill-press'];
+      const low = ['ink', 'dim'].flatMap((front) => lowOn(front, [...pages, 'well'], states));
       expect(low).toEqual([]);
     });
+
+    test('words in a tone or a color of data have a contrast of 4.5:1 or more in a row', () => {
+      const words = [...tones.map((tone) => `${tone}-text`), ...series.map((part) => `${part}-text`)];
+      const rows = ['highlight', 'row-selected'];
+      const low = words.flatMap((front) => lowOn(front, pages, ['fill', 'fill-hover']));
+      expect([
+        ...low,
+        ...tooLow(
+          words.map((front) => [front, [...pages, ...rows]]),
+          4.5,
+        ),
+      ]).toEqual([]);
+    });
+
+    // A person sees two states side by side in a list, also on a screen that is old, dark or far away.
+    const near = (names: readonly string[], limit: number, brightness = 0.15): string[] =>
+      names.flatMap((a, at) =>
+        names.slice(at + 1).flatMap((b) => {
+          const value = apartWhenDim(color(look, a, scheme), color(look, b, scheme), brightness);
+          return value < limit ? [`${a} and ${b}: ${value.toFixed(4)}`] : [];
+        }),
+      );
+    const states = tones.filter((tone) => tone !== 'neutral');
+
+    test('the tones are apart on a dim screen', () => {
+      expect(near(tones, 0.028)).toEqual([]);
+      expect(
+        near(
+          states.map((tone) => `${tone}-text`),
+          0.028,
+        ),
+      ).toEqual([]);
+      expect(near(['info-text', 'neutral-text'], 0.028)).toEqual([]);
+      expect(near(['info-text', 'dim'], 0.028)).toEqual([]);
+      // Grey is no state, so it can be a little nearer.
+      expect(
+        near(
+          tones.map((tone) => `${tone}-text`),
+          0.0175,
+        ),
+      ).toEqual([]);
+    });
+
+    if (scheme === 'dark')
+      test('each state has its own lightness, so that nobody reads a running row as a failed row', () => {
+        const values = states
+          .map((tone) => lightness(color(look, `${tone}-text`, scheme)))
+          .toSorted((a, b) => a - b);
+        const steps = values.slice(1).map((value, at) => value - (values[at] ?? 0));
+        expect(Math.min(...steps)).toBeGreaterThanOrEqual(0.05);
+        for (const suffix of ['', '-text'])
+          expect(near([`warning${suffix}`, `attention${suffix}`], 0.028, 0.15 / 4)).toEqual([]);
+      });
   });
 });
 

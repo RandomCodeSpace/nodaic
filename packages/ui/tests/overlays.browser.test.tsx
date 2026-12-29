@@ -271,7 +271,7 @@ describe('Menu', () => {
     const menu = page.getByRole('menu');
     await expect.element(menu).toBeVisible();
     await expect.poll(() => menu.element().closest('.nd-theme-popups')).not.toBeNull();
-    await expect.element(menu).toHaveStyle({ backgroundColor: 'rgb(40, 45, 49)' });
+    await expect.element(menu).toHaveStyle({ backgroundColor: 'rgb(38, 43, 47)' });
   });
 });
 
