@@ -59,3 +59,14 @@
 .test-narrow {
   width: 300px;
 }
+
+.test-pages {
+  display: grid;
+  flex: 1;
+  grid-template-columns: 1fr 2fr;
+  min-height: 0;
+}
+
+.test-pages > div {
+  overflow: auto;
+}

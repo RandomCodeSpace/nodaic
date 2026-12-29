@@ -181,6 +181,22 @@ test('each example runs when it comes into view', async ({ page }) => {
   }).toPass({ timeout: 5000 });
 });
 
+test('a complete dialog stays away from the camera of a phone', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'Only Chromium can set the safe area.');
+  await page.setViewportSize({ width: 390, height: 780 });
+  const tools = await page.context().newCDPSession(page);
+  const insets = { top: 47, bottom: 34, left: 0, right: 0 };
+  await tools.send('Emulation.setSafeAreaInsetsOverride', { insets });
+  await page.goto(basePath + '/components/overlays/dialog/');
+  await start(page);
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: 'Settings' });
+  await expect(dialog).toBeVisible();
+  await expect(dialog).toHaveCSS('padding', '47px 0px 34px');
+  await expect.poll(() => dialog.boundingBox()).toEqual({ x: 0, y: 0, width: 390, height: 780 });
+  expect((await dialog.getByRole('heading', { name: 'Settings' }).boundingBox())?.y).toBeGreaterThan(47);
+});
+
 test('the Back button closes an open part before it leaves the page', async ({ page }) => {
   await page.goto(basePath + '/policy/', { waitUntil: 'networkidle' });
   await page.goto(basePath + '/components/overlays/open-and-close/');

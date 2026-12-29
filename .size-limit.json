@@ -114,14 +114,14 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ Reader }",
     "ignore": ["react", "react-dom"],
-    "limit": "27.8 kB"
+    "limit": "28 kB"
   },
   {
     "name": "Popover, Dialog, ConfirmDialog and Drawer",
     "path": "packages/ui/dist/index.js",
     "import": "{ Popover, Dialog, ConfirmDialog, Drawer }",
     "ignore": ["react", "react-dom"],
-    "limit": "45.5 kB"
+    "limit": "46.6 kB"
   },
   {
     "name": "Tooltip",

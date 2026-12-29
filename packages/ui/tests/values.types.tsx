@@ -221,6 +221,29 @@ export const places = [
   <ui.Dialog key="" trigger={button} />,
   // @ts-expect-error -- it has two names
   <ui.Drawer key="" trigger={button} title="Details" aria-label="Details" />,
+  <ui.Dialog key="" trigger={button} header={false} aria-label="Settings" size="large">
+    {(close) => <header>{close}</header>}
+  </ui.Dialog>,
+  // @ts-expect-error -- without a head, the content must have a place for the button that closes it
+  <ui.Dialog key="" trigger={button} header={false} aria-label="Settings">
+    Text
+  </ui.Dialog>,
+  // @ts-expect-error -- it has no name
+  <ui.Dialog key="" trigger={button} header={false}>
+    {(close: ReactNode) => close}
+  </ui.Dialog>,
+  // @ts-expect-error -- without a head, nobody sees the title
+  <ui.Dialog key="" trigger={button} header={false} title="Settings" aria-label="Settings">
+    {(close: ReactNode) => close}
+  </ui.Dialog>,
+  // @ts-expect-error -- without a head, the size is fixed
+  <ui.Dialog key="" trigger={button} header={false} aria-label="Settings" size="content">
+    {(close: ReactNode) => close}
+  </ui.Dialog>,
+  // @ts-expect-error -- nothing opens it
+  <ui.Dialog key="" header={false} aria-label="Settings">
+    {(close: ReactNode) => close}
+  </ui.Dialog>,
   // @ts-expect-error -- this is no size
   <ui.Dialog key="" trigger={button} title="Map" size="huge" />,
   <ui.ConfirmDialog

@@ -37,6 +37,25 @@ picture has all the room.
 
 [A drawing in a large dialog](../../../examples/dialog/picture.tsx)
 
+## Bring your own head
+
+With `header={false}`, the dialog has no title, no padding and no body that scrolls. Its content fills it, and each part of
+the content can scroll alone. Use it for settings with a list of pages, or for a search with its own rows.
+
+[Settings with a list of pages](../../../examples/dialog/settings.tsx)
+
+The content is a function. It gets the button that closes the dialog. Put this button in your head. If you leave it out,
+the dialog shows it over your content, so that the user always has a way out. An `aria-label` is necessary, because no
+title is there.
+
+The size is `full` or `large`, with a fixed height. On a phone, the dialog takes the complete window, and stays away from
+the camera and from the line at the bottom.
+
+[All documents, with a search and actions](../../../examples/dialog/documents.tsx)
+
+Use a [Search dialog](search-dialog.md) if a row has only one action. Its rows are choices, and a screen reader cannot
+reach a button in a choice.
+
 ## Close it
 
 `DialogClose` is a [Button](../actions/button.md) that closes the dialog. `Escape`, the button at the top
