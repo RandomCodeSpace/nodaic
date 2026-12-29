@@ -54,6 +54,8 @@ jobs:
           go-version-file: cli/go.mod
           cache-dependency-path: cli/go.sum
       - run: pnpm install --frozen-lockfile
+      # The examples of the site use the built styles.
+      - run: pnpm build
       - run: pnpm run cli
       - run: git diff --exit-code cli/internal/site/frame.gohtml
       - run: go vet ./... && go test ./...

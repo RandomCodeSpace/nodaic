@@ -1,6 +1,7 @@
 'use client';
 
-import { useRef, useState, type ComponentProps, type ForwardedRef, type ReactElement } from 'react';
+import { useRef, useState, type ForwardedRef, type ReactElement } from 'react';
+import type { ValuedInput } from './closed-types.ts';
 import { cx } from './cx.ts';
 import { useFieldControl } from './field.tsx';
 import { Frame } from './input-group.tsx';
@@ -8,6 +9,7 @@ import { useFormValue } from './use-form-value.ts';
 import { useJoinedRef } from './use-joined-ref.ts';
 import { withRef } from './with-ref.ts';
 import { useWords } from './words.tsx';
+import type { NativeProps } from './native-props.ts';
 
 export interface ColorOption {
   /** Six hex digits, for example `#1b51a5`. */
@@ -16,17 +18,12 @@ export interface ColorOption {
   label: string;
 }
 
-export interface ColorInputProps extends Omit<
-  ComponentProps<'input'>,
-  'type' | 'value' | 'defaultValue' | 'pattern'
-> {
-  /** Six hex digits, for example `#1b51a5`, or an empty text. */
-  value?: string;
-  defaultValue?: string;
-  onValueChange?: (value: string) => void;
+interface ColorInputBase extends Omit<NativeProps<'input'>, 'type' | 'value' | 'defaultValue' | 'pattern'> {
   /** Colors that the user can select with one press. */
   options?: readonly ColorOption[];
 }
+
+export type ColorInputProps = ColorInputBase & ValuedInput<string>;
 
 /** A color as a hex value. The user can type it, select it in the picker or take one of the `options`. */
 export const ColorInput = withRef(function ColorInput(
@@ -66,6 +63,7 @@ export const ColorInput = withRef(function ColorInput(
       <Frame>
         <span className="nd-color-well" data-empty={!known || undefined}>
           <input
+            className="nd-part"
             type="color"
             aria-label={words.openColorPicker}
             title={words.openColorPicker}
@@ -127,7 +125,7 @@ export const ColorInput = withRef(function ColorInput(
               }}
             >
               {/* The color is an SVG attribute. A strict content policy blocks a style attribute. */}
-              <svg width="100%" height="100%" aria-hidden="true" focusable="false">
+              <svg className="nd-part" width="100%" height="100%" aria-hidden="true" focusable="false">
                 <rect width="100%" height="100%" fill={option.value} />
               </svg>
             </button>

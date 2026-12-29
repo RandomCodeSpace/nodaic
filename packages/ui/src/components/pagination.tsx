@@ -1,25 +1,37 @@
 'use client';
-import { useState, type ComponentProps, type ForwardedRef, type ReactElement } from 'react';
+import { useState, type ForwardedRef, type ReactElement } from 'react';
+import type { Name, Valued } from './closed-types.ts';
 import { ChevronRightIcon } from './icons.tsx';
 import { cx } from './cx.ts';
 import { withRef } from './with-ref.ts';
 import { useWords } from './words.tsx';
+import type { NativeProps } from './native-props.ts';
 
-export interface PaginationProps extends Omit<ComponentProps<'nav'>, 'children' | 'defaultValue'> {
+interface PaginationBase<Label extends string = string> extends Omit<
+  NativeProps<'nav'>,
+  'children' | 'defaultValue'
+> {
   /** The name of the navigation, for a screen reader. */
-  label: string;
+  label: Name<Label>;
   /** How many pages there are. */
   count: number;
-  /** Page numbers start at one. */
-  value?: number;
-  defaultValue?: number;
-  onValueChange?: (page: number) => void;
-  /** The address of a page. With it, the pages are links. */
-  href?: (page: number) => string;
 }
 
-export const Pagination = withRef(function Pagination(
-  { label, count, value, defaultValue = 1, onValueChange, href, className, ...rest }: PaginationProps,
+type Pages =
+  | (Valued<number> & { href?: never })
+  | {
+      /** Page numbers start at one. */
+      value: number;
+      defaultValue?: never;
+      onValueChange?: (value: number) => void;
+      /** The address of a page. With it, the pages are links. */
+      href: (page: number) => string;
+    };
+
+export type PaginationProps<Label extends string = string> = PaginationBase<Label> & Pages;
+
+export const Pagination = withRef(function Pagination<Label extends string>(
+  { label, count, value, defaultValue = 1, onValueChange, href, className, ...rest }: PaginationProps<Label>,
   ref: ForwardedRef<HTMLElement>,
 ): ReactElement {
   const words = useWords();
@@ -41,7 +53,7 @@ export const Pagination = withRef(function Pagination(
     };
     const content = name ? (
       <>
-        <span>{name}</span>
+        <span className="nd-part">{name}</span>
         <ChevronRightIcon />
       </>
     ) : (
@@ -63,8 +75,12 @@ export const Pagination = withRef(function Pagination(
       {control(page - 1, words.previous)}
       <span className="nd-pages">
         {pages.map((n, i) => (
-          <span key={n}>
-            {n - (pages[i - 1] ?? 0) > 1 ? <span aria-hidden="true">…</span> : null}
+          <span className="nd-part" key={n}>
+            {n - (pages[i - 1] ?? 0) > 1 ? (
+              <span className="nd-part" aria-hidden="true">
+                …
+              </span>
+            ) : null}
             {control(n)}
           </span>
         ))}

@@ -1,9 +1,10 @@
 import { type ForwardedRef } from 'react';
-import type { ComponentProps, ReactElement } from 'react';
+import type { ReactElement } from 'react';
 import { cx } from './cx.ts';
 import { withRef } from './with-ref.ts';
+import type { NativeProps } from './native-props.ts';
 
-export interface SkeletonProps extends Omit<ComponentProps<'div'>, 'children'> {
+export interface SkeletonProps extends Omit<NativeProps<'div'>, 'children'> {
   /** The number of lines of text that come. */
   lines?: number;
 }
@@ -19,7 +20,7 @@ export const Skeleton = withRef(function Skeleton(
   return (
     <div {...rest} ref={ref} aria-hidden="true" className={cx('nd-skeleton', className)}>
       {Array.from({ length: lines }, (_, line) => (
-        <span key={line} />
+        <span className="nd-part" key={line} />
       ))}
     </div>
   );

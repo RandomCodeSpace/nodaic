@@ -1,0 +1,81 @@
+/*
+ * A component of Nodaic must look the same in each application, so a design property that a component does not set gets
+ * the value of the browser, and not a value from CSS around it. The build makes this the last layer and adds
+ * `!important`: in an earlier layer it is stronger, so each component still has its own design.
+ */
+@layer nodaic.guard {
+  :where(
+    [class^='nd-'],
+    [class*=' nd-'],
+    /* These have no class, because a page can have very many of them, or because the application writes them. */
+    svg:where([class^='nd-'], [class*=' nd-']) > *,
+    .nd-code-line > span,
+    .nd-nav-tabs > a,
+    .nd-select > *,
+    .nd-table > table,
+    .nd-table > table > *,
+    .nd-table > table > * > tr,
+    .nd-table > table > * > tr > *,
+    .nd-prose
+      :is(h1, h2, h3, h4, h5, h6, p, a, ul, ol, li, dl, dt, dd, blockquote, pre, code, kbd, samp, strong, em, table),
+    .nd-prose :is(thead, tbody, tr, th, td, figure, figcaption, img, hr)
+  ) {
+    background: revert;
+    border: revert;
+    border-radius: revert;
+    box-shadow: revert;
+    color: revert;
+    cursor: revert;
+    font: revert;
+    letter-spacing: revert;
+    word-spacing: revert;
+    line-height: revert;
+    list-style: revert;
+    padding: revert;
+    text-decoration: revert;
+    text-indent: revert;
+    text-shadow: revert;
+    text-transform: revert;
+  }
+
+  /* A drawing. A color of an attribute is data, for example the color of a sample. */
+  :where(svg:where([class^='nd-'], [class*=' nd-']):not([fill])) {
+    fill: initial;
+  }
+
+  :where(svg:where([class^='nd-'], [class*=' nd-']):not([stroke])) {
+    stroke: initial;
+  }
+
+  :where(svg:where([class^='nd-'], [class*=' nd-']) > :not([fill])) {
+    fill: revert;
+  }
+
+  :where(svg:where([class^='nd-'], [class*=' nd-']) > :not([stroke])) {
+    stroke: revert;
+  }
+
+  /* Where a component starts in an element of the application, or in a cell */
+  :where(:not([class^='nd-'], [class*=' nd-'])) > :where([class^='nd-'], [class*=' nd-']) {
+    cursor: auto;
+    font-family: var(--nd-font);
+    font-style: normal;
+    font-variant: normal;
+    letter-spacing: normal;
+    word-spacing: normal;
+    list-style: none;
+    text-indent: 0;
+    text-shadow: none;
+    text-transform: none;
+
+    /*
+     * A part of a sentence takes the color, the size, the weight and the line height from the text around it.
+     */
+    &:where(:not(.nd-link, .nd-code, .nd-kbd, .nd-highlight, .nd-icon, .nd-text, .nd-hidden)) {
+      color: var(--nd-ink);
+      font-size: var(--nd-text-m);
+      font-weight: var(--nd-weight);
+      line-height: 1.45;
+    }
+  }
+}

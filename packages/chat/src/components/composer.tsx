@@ -8,7 +8,6 @@ import {
   useRef,
   useState,
   type ClipboardEvent,
-  type ComponentProps,
   type DragEvent,
   type FormEvent,
   type ForwardedRef,
@@ -18,32 +17,20 @@ import {
 } from 'react';
 import { SendIcon, StopIcon } from './icons.tsx';
 import { useChatWords } from './words.tsx';
+import type { NativeProps } from '@nodaic/ui';
 
-export interface ComposerProps extends Omit<
-  ComponentProps<'form'>,
-  'children' | 'defaultValue' | 'onSubmit'
-> {
+interface ComposerBase extends Omit<NativeProps<'form'>, 'children' | 'defaultValue' | 'onSubmit'> {
   /** The name of the text area. A placeholder is not a name, because it goes away. */
   label?: string;
   placeholder?: string;
-  /** The draft. Give `value` to keep it in the application, for example for each conversation. */
-  value?: string;
-  defaultValue?: string;
   onValueChange?: (value: string) => void;
   /** Gets the text. A composer without `value` then removes its text. */
-  onSend?: (text: string) => void;
-  /** An answer arrives. The send button becomes a stop button. */
-  running?: boolean;
-  onStop?: () => void;
+  onSend: (text: string) => void;
   disabled?: boolean;
   /** The largest number of characters. A longer text stays, but it cannot be sent. */
   maxLength?: number;
   /** Enter sends and Shift+Enter starts a line. With `false`, only the button and Ctrl+Enter send. */
   sendOnEnter?: boolean;
-  /** Gets the files of the button, of a drop and of a paste. Without it, the composer takes no files. */
-  onFiles?: (files: File[]) => void;
-  /** The kinds of files that the button offers, as the `accept` attribute of an input. */
-  accept?: string;
   /** The files that wait, for example `FileCard`. With a file, an empty text can be sent. */
   attachments?: ReactNode;
   /** Buttons at the start of the line below the text. */
@@ -51,6 +38,34 @@ export interface ComposerProps extends Omit<
   /** Buttons at the end of the line, before the send button. */
   end?: ReactNode;
 }
+
+/** The application has the draft, or the composer has it. */
+type Draft =
+  | {
+      /** The draft. Give `value` to keep it in the application, for example for each conversation. */
+      value: string;
+      defaultValue?: undefined;
+    }
+  | { value?: undefined; defaultValue?: string | undefined };
+
+type Answer =
+  | {
+      /** An answer arrives. The send button becomes a stop button. */
+      running: boolean;
+      onStop: () => void;
+    }
+  | { running?: false | undefined; onStop?: (() => void) | undefined };
+
+type Files =
+  | {
+      /** Gets the files of the button, of a drop and of a paste. Without it, the composer takes no files. */
+      onFiles: (files: File[]) => void;
+      /** The kinds of files that the button offers, as the `accept` attribute of an input. */
+      accept?: string | undefined;
+    }
+  | { onFiles?: undefined; accept?: undefined };
+
+export type ComposerProps = ComposerBase & Draft & Answer & Files;
 
 /** Where the user writes a message. */
 export const Composer = withRef(function Composer(
@@ -101,7 +116,9 @@ export const Composer = withRef(function Composer(
 
   const send = (): void => {
     if (!ready) return;
-    onSend?.(text);
+    // An application in JavaScript can forget it. Then the text must not go away.
+    if (typeof onSend !== 'function') return;
+    onSend(text);
     if (value === undefined) setOwn('');
     area.current?.focus();
   };
@@ -183,6 +200,7 @@ export const Composer = withRef(function Composer(
           <>
             <input
               ref={picker}
+              className="nd-composer-picker"
               type="file"
               hidden
               multiple
@@ -208,7 +226,7 @@ export const Composer = withRef(function Composer(
         ) : null}
         {end}
         {running ? (
-          <IconButton variant="primary" label={words.stop} onClick={onStop}>
+          <IconButton variant="primary" label={words.stop} disabled={!onStop} onClick={onStop}>
             <StopIcon />
           </IconButton>
         ) : (

@@ -1,19 +1,14 @@
 'use client';
 
-import {
-  useRef,
-  type ChangeEvent,
-  type ComponentProps,
-  type ForwardedRef,
-  type ReactElement,
-  type ReactNode,
-} from 'react';
+import { useRef, type ChangeEvent, type ForwardedRef, type ReactElement, type ReactNode } from 'react';
+import type { Valued } from './closed-types.ts';
 import { cx } from './cx.ts';
 import { useFieldControl } from './field.tsx';
 import { useFormReset } from './use-form-reset.ts';
 import { useJoinedRef } from './use-joined-ref.ts';
 import { useStarted } from './use-started.ts';
 import { withRef } from './with-ref.ts';
+import type { NativeProps } from './native-props.ts';
 
 export interface SelectOption<Value extends string = string> {
   value: Value;
@@ -21,16 +16,15 @@ export interface SelectOption<Value extends string = string> {
   disabled?: boolean;
 }
 
-export interface SelectProps<Value extends string = string> extends Omit<
-  ComponentProps<'select'>,
+interface SelectBase<Value extends string = string> extends Omit<
+  NativeProps<'select'>,
   'value' | 'defaultValue' | 'multiple' | 'size'
 > {
   /** The choices. `'line'` draws a line between two groups. */
   options: readonly (SelectOption<Value> | 'line')[];
-  value?: NoInfer<Value>;
-  defaultValue?: NoInfer<Value>;
-  onValueChange?: (value: Value) => void;
 }
+
+export type SelectProps<Value extends string = string> = SelectBase<Value> & Valued<NoInfer<Value>>;
 
 /**
  * One choice from a short list. It is the `select` element of the browser, so it is fast, a form

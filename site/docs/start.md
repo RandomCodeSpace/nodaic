@@ -18,9 +18,6 @@ import '@nodaic/ui/paper.css';
 import '@nodaic/ui/paper-fonts.css';
 ```
 
-The CSS is in a [cascade layer](https://developer.mozilla.org/en-US/docs/Web/CSS/@layer). Your own CSS wins
-without `!important`.
-
 ## Load the styles of one more package
 
 The packages `@nodaic/chat`, `@nodaic/table`, `@nodaic/dates` and `@nodaic/graph` have a style file of their
@@ -38,6 +35,50 @@ import '@nodaic/dates/styles.css';
 Nothing else is necessary: no provider and no setup.
 
 [A form](../examples/form.tsx)
+
+## Let TypeScript help
+
+A value that does not exist does not compile. The same is true for two properties that make no sense together, and
+for an empty name for a screen reader. Keep a value in your application with two properties, for example `value`
+and `onValueChange`, or `open` and `onOpenChange`. Or let the component keep it, with `defaultValue`.
+
+The value has the type of your `options`. For a state in your application, write this type.
+
+```tsx
+const sizes = [
+  { value: 's', label: 'Small' },
+  { value: 'l', label: 'Large' },
+] as const;
+
+type Size = (typeof sizes)[number]['value'];
+
+const [size, setSize] = useState<Size>('s');
+```
+
+## Change the layout
+
+The design of each component is fixed: its colors, letters, borders, shadows and inner space. So your
+application looks correct in each look and scheme, also when Nodaic changes.
+
+You control the layout. Put the components in order with [Stack](components/layout/stack.md) and
+[Grid](components/layout/grid.md), or give them a class of your own. A class can change the place, the size and
+the margin.
+
+```css
+.sign-in {
+  max-inline-size: 24rem;
+  margin-inline: auto;
+}
+```
+
+| You want to change | Use |
+| --- | --- |
+| The importance or the state | The properties of the component, for example `variant` and `tone` |
+| All colors | [A look and a scheme](looks.md) |
+| The place, the size, the margin | A class on the component |
+| Your own elements | Your CSS with the tokens, for example `color: var(--nd-dim)` |
+
+A component does not accept `style`, and CSS for its design does nothing, also with `!important`.
 
 ## Know what works
 

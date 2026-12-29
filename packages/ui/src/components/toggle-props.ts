@@ -1,8 +1,11 @@
-import type { ComponentProps, ReactNode } from 'react';
+import type { ReactNode } from 'react';
+import type { Checked } from './closed-types.ts';
+import type { NativeProps } from './native-props.ts';
 
-export interface ToggleProps extends Omit<ComponentProps<'input'>, 'type' | 'children'> {
+interface ToggleBase extends Omit<NativeProps<'input'>, 'type' | 'children'> {
   children: ReactNode;
   /** A short value at the end of the line, for example a count. */
   detail?: ReactNode;
-  onCheckedChange?: (checked: boolean) => void;
 }
+
+export type ToggleProps = ToggleBase & Checked;

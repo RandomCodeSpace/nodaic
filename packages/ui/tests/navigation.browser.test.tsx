@@ -334,7 +334,9 @@ test('Tree expands to the left in RTL and retries a failed load', async () => {
   await userEvent.keyboard('{ArrowLeft}');
   expect(change).toHaveBeenCalledWith(['root']);
   expect(load).not.toHaveBeenCalled();
-  await screen.rerender(<Tree label="Files" dir="rtl" options={options} expanded={['root']} />);
+  await screen.rerender(
+    <Tree label="Files" dir="rtl" options={options} expanded={['root']} onExpandedChange={change} />,
+  );
   await expect.element(screen.getByText(/Loading failed/)).toBeVisible();
   await userEvent.keyboard('{ArrowLeft}{ArrowLeft}');
   await expect.element(screen.getByText('Report')).toBeVisible();
@@ -501,7 +503,12 @@ test('CommandPalette keeps one shortcut listener across renders', async () => {
 
 test('CommandPalette does not load a synchronous list again', async () => {
   const screen = await render(
-    <CommandPalette label="Find" open options={[{ id: 'b', label: 'Build', run: () => undefined }]} />,
+    <CommandPalette
+      label="Find"
+      open
+      onOpenChange={() => {}}
+      options={[{ id: 'b', label: 'Build', run: () => undefined }]}
+    />,
   );
   await expect.element(screen.getByText('Build')).toBeVisible();
   const changes: string[] = [];
@@ -519,7 +526,12 @@ test('CommandPalette does not load a synchronous list again', async () => {
   });
   try {
     await screen.rerender(
-      <CommandPalette label="Find" open options={[{ id: 'a', label: 'Add', run: () => undefined }]} />,
+      <CommandPalette
+        label="Find"
+        open
+        onOpenChange={() => {}}
+        options={[{ id: 'a', label: 'Add', run: () => undefined }]}
+      />,
     );
     await expect.element(screen.getByText('Add')).toBeVisible();
     expect(changes.join('')).not.toContain('Loading commands');

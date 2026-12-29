@@ -2,24 +2,26 @@
 
 import { DirectionProvider } from '@base-ui/react/direction-provider';
 import { Menu as BaseMenu } from '@base-ui/react/menu';
-import type { ComponentProps, ForwardedRef, ReactElement, ReactNode } from 'react';
+import type { ForwardedRef, ReactElement, ReactNode } from 'react';
+import type { Checked, Openable, Valued } from './closed-types.ts';
 import { cx } from './cx.ts';
 import { useDirectionOf } from './direction.ts';
 import { ChevronRightIcon } from './icons.tsx';
 import { MenuPopup } from './menu-popup.tsx';
+import { oneOf } from './one-of.ts';
 import { withRef } from './with-ref.ts';
+import type { NativeProps } from './native-props.ts';
 
-export interface MenuProps extends Omit<ComponentProps<'div'>, 'children'> {
+interface MenuBase extends Omit<NativeProps<'div'>, 'children'> {
   /** The button that opens the menu, for example a `Button`. */
   trigger: ReactElement;
   /** The items. */
   children: ReactNode;
-  open?: boolean;
-  defaultOpen?: boolean;
-  onOpenChange?: (open: boolean) => void;
   /** The edge of the button that the menu starts at. */
   align?: 'start' | 'end';
 }
+
+export type MenuProps = MenuBase & Openable;
 
 /** A list of actions that a button opens. */
 export const Menu = withRef(function Menu(
@@ -38,13 +40,19 @@ export const Menu = withRef(function Menu(
         }}
       >
         <BaseMenu.Trigger ref={read} render={trigger} />
-        <MenuPopup {...rest} ref={ref} direction={direction} align={align} sideOffset={4} />
+        <MenuPopup
+          {...rest}
+          ref={ref}
+          direction={direction}
+          align={oneOf(align, ['start', 'end'], 'start')}
+          sideOffset={4}
+        />
       </BaseMenu.Root>
     </DirectionProvider>
   );
 });
 
-export interface MenuItemProps extends ComponentProps<'div'> {
+export interface MenuItemProps extends NativeProps<'div'> {
   /** The keys that do the same, for example "Ctrl D". The menu only shows them. */
   shortcut?: string;
   /** For an action that causes a loss. Say the loss in the text too. */
@@ -70,13 +78,13 @@ export const MenuItem = withRef(function MenuItem(
 });
 
 export const MenuSeparator = withRef(function MenuSeparator(
-  props: Omit<ComponentProps<'div'>, 'children'>,
+  props: Omit<NativeProps<'div'>, 'children'>,
   ref: ForwardedRef<HTMLDivElement>,
 ): ReactElement {
   return <BaseMenu.Separator {...props} ref={ref} className={cx('nd-menu-separator', props.className)} />;
 });
 
-export interface MenuGroupProps extends ComponentProps<'div'> {
+export interface MenuGroupProps extends NativeProps<'div'> {
   /** The title above the items. */
   label: ReactNode;
 }
@@ -93,12 +101,11 @@ export const MenuGroup = withRef(function MenuGroup(
   );
 });
 
-export interface MenuCheckboxItemProps extends Omit<ComponentProps<'div'>, 'defaultChecked'> {
-  checked?: boolean;
-  defaultChecked?: boolean;
-  onCheckedChange?: (checked: boolean) => void;
+interface MenuCheckboxItemBase extends Omit<NativeProps<'div'>, 'defaultChecked'> {
   disabled?: boolean;
 }
+
+export type MenuCheckboxItemProps = MenuCheckboxItemBase & Checked;
 
 /** An item that turns one thing on or off. The menu stays open. */
 export const MenuCheckboxItem = withRef(function MenuCheckboxItem(
@@ -126,17 +133,17 @@ export interface MenuRadioOption<Value extends string = string> {
   disabled?: boolean;
 }
 
-export interface MenuRadioGroupProps<Value extends string = string> extends Omit<
-  ComponentProps<'div'>,
+interface MenuRadioGroupBase<Value extends string = string> extends Omit<
+  NativeProps<'div'>,
   'defaultValue' | 'onChange' | 'children'
 > {
   /** The title above the items. */
   label: ReactNode;
   options: readonly MenuRadioOption<Value>[];
-  value?: NoInfer<Value>;
-  defaultValue?: NoInfer<Value>;
-  onValueChange?: (value: Value) => void;
 }
+
+export type MenuRadioGroupProps<Value extends string = string> = MenuRadioGroupBase<Value> &
+  Valued<NoInfer<Value>>;
 
 /** One choice from a few, as items of the menu. */
 export const MenuRadioGroup = withRef(function MenuRadioGroup<Value extends string>(
@@ -152,7 +159,7 @@ export const MenuRadioGroup = withRef(function MenuRadioGroup<Value extends stri
         {...(value === undefined ? {} : { value })}
         {...(defaultValue === undefined ? {} : { defaultValue })}
         onValueChange={(next) => onValueChange?.(next)}
-        className={className}
+        className={cx('nd-part', className)}
       >
         {options.map((option) => (
           <BaseMenu.RadioItem
@@ -170,7 +177,7 @@ export const MenuRadioGroup = withRef(function MenuRadioGroup<Value extends stri
   );
 });
 
-export interface MenuSubmenuProps extends Omit<ComponentProps<'div'>, 'children'> {
+export interface MenuSubmenuProps extends Omit<NativeProps<'div'>, 'children'> {
   /** The text of the item that opens the list. */
   label: ReactNode;
   disabled?: boolean;

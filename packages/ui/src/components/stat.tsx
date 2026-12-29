@@ -1,21 +1,33 @@
-import type { ComponentProps, ForwardedRef, ReactElement, ReactNode } from 'react';
+import type { ForwardedRef, ReactElement, ReactNode } from 'react';
 import { cx } from './cx.ts';
 import { ArrowDownIcon, ArrowUpIcon } from './icons.tsx';
-import type { Tone } from './tone.ts';
+import { toneOf, type Tone } from './tone.ts';
 import { withRef } from './with-ref.ts';
+import type { NativeProps } from './native-props.ts';
 
-export interface StatProps extends Omit<ComponentProps<'dl'>, 'children'> {
+interface StatBase extends Omit<NativeProps<'dl'>, 'children'> {
   label: ReactNode;
   value: ReactNode;
+}
+
+interface Change {
   /** How the value changed, for example "12% from last week". */
-  change?: ReactNode;
-  /** Gives the change an arrow. A screen reader says the direction in words. */
-  direction?: 'up' | 'down';
-  /** The word for the direction, instead of "Up" or "Down". */
-  directionLabel?: string;
+  change: ReactNode;
   /** Whether the change is good or bad. Up is not always good. */
   tone?: Tone;
 }
+
+type Changed =
+  | { change?: never; tone?: never; direction?: never; directionLabel?: never }
+  | (Change & { direction?: never; directionLabel?: never })
+  | (Change & {
+      /** Gives the change an arrow. A screen reader says the direction in words. */
+      direction: 'up' | 'down';
+      /** The word for the direction, instead of "Up" or "Down". */
+      directionLabel?: string;
+    });
+
+export type StatProps = StatBase & Changed;
 
 /** One important number with its name. */
 export const Stat = withRef(function Stat(
@@ -25,17 +37,17 @@ export const Stat = withRef(function Stat(
   const Arrow = direction === 'down' ? ArrowDownIcon : ArrowUpIcon;
   return (
     <dl {...rest} ref={ref} className={cx('nd-stat', className)}>
-      <dt>{label}</dt>
+      <dt className="nd-part">{label}</dt>
       <dd className="nd-stat-value">{value}</dd>
       {change === undefined ? null : (
-        <dd className="nd-stat-change" data-tone={tone}>
-          {direction ? (
+        <dd className="nd-stat-change" data-tone={toneOf(tone, 'neutral')}>
+          {direction === 'up' || direction === 'down' ? (
             <>
               <Arrow />
               <span className="nd-hidden">{directionLabel ?? (direction === 'up' ? 'Up' : 'Down')} </span>
             </>
           ) : null}
-          <span>{change}</span>
+          <span className="nd-part">{change}</span>
         </dd>
       )}
     </dl>

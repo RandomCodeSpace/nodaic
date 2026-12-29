@@ -17,7 +17,7 @@ Use a grid for parts of the same kind, for example cards or numbers. For a row o
 
 ## Change the space
 
-Set `gap` for the space between the parts.
+Set `gap` for the space between the parts, and `padding` for the space around them.
 
 [Fields with little space](../../../examples/grid/gap.tsx)
 

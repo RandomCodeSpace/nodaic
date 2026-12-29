@@ -2,7 +2,8 @@
 
 import { type ForwardedRef, useEffect, useRef } from 'react';
 import { Dialog as BaseDialog } from '@base-ui/react/dialog';
-import type { ComponentProps, ReactElement, ReactNode } from 'react';
+import type { ReactElement, ReactNode } from 'react';
+import type { OpenableWindow, Title } from './closed-types.ts';
 import { IconButton } from './button.tsx';
 import { cx } from './cx.ts';
 import { useDirectionOf } from './direction.ts';
@@ -10,19 +11,18 @@ import { CloseIcon } from './icons.tsx';
 import { usePortalContainer } from './theme.tsx';
 import { useWords } from './words.tsx';
 import { withRef } from './with-ref.ts';
+import type { NativeProps } from './native-props.ts';
 
-export interface DialogFrameProps extends Omit<ComponentProps<'div'>, 'title'> {
-  /** The button that opens it. Without one, use `open`. */
-  trigger?: ReactElement;
-  title: ReactNode;
+interface DialogFrameBase<Heading extends ReactNode = ReactNode> extends Omit<NativeProps<'div'>, 'title'> {
+  title: Title<Heading>;
   /** One or two sentences below the title. */
   description?: ReactNode;
   /** The buttons at the bottom. `DialogClose` is a button that closes. */
   actions?: ReactNode;
-  open?: boolean;
-  defaultOpen?: boolean;
-  onOpenChange?: (open: boolean) => void;
 }
+
+export type DialogFrameProps<Heading extends ReactNode = ReactNode> = DialogFrameBase<Heading> &
+  OpenableWindow<ReactElement>;
 
 /**
  * The content of a dialog. A part that scrolls gets a place in the order of the Tab key, so that the
@@ -44,13 +44,15 @@ function Body({ children }: { children: ReactNode }): ReactElement {
   }, []);
   return (
     <div ref={outer} className="nd-modal-body">
-      <div ref={inner}>{children}</div>
+      <div className="nd-part" ref={inner}>
+        {children}
+      </div>
     </div>
   );
 }
 
 /** What a dialog and a drawer share. */
-export const DialogFrame = withRef(function DialogFrame(
+export const DialogFrame = withRef(function DialogFrame<Heading extends ReactNode>(
   {
     trigger,
     title,
@@ -62,7 +64,7 @@ export const DialogFrame = withRef(function DialogFrame(
     className,
     children,
     ...rest
-  }: DialogFrameProps,
+  }: DialogFrameProps<Heading>,
   ref: ForwardedRef<HTMLDivElement>,
 ) {
   const [direction, read] = useDirectionOf();

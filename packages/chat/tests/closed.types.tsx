@@ -1,0 +1,115 @@
+// The compiler checks this file with `pnpm types`. Nothing runs here. Each rule has a correct and a wrong use.
+/* oxlint-disable react/jsx-key -- the arrays only hold the examples */
+import type { ReactElement } from 'react';
+import {
+  Composer,
+  ConversationList,
+  Message,
+  MessageActions,
+  Prompts,
+  SourceMark,
+  Suggestions,
+  Thoughts,
+  Welcome,
+  type ConversationItem,
+  type MessageState,
+  type SuggestionTrigger,
+} from '../src/index.ts';
+
+const nothing = (): void => undefined;
+const items = [
+  { id: 'a', title: 'A' },
+  { id: 'b', title: 'B', href: '/b' },
+] as const;
+const triggers = [
+  { char: '/', label: 'Commands', options: [{ value: 'run', label: 'Run' }] },
+  { char: '@', label: 'People', options: [{ value: 'ada', label: 'Ada' }] },
+] as const;
+declare const server: { items: ConversationItem[]; current: string; triggers: SuggestionTrigger[] };
+declare const running: boolean;
+declare const state: MessageState | undefined;
+
+export const correct: ReactElement[] = [
+  <Composer onSend={nothing} />,
+  <Composer onSend={nothing} value="a" onValueChange={nothing} />,
+  <Composer onSend={nothing} defaultValue="a" onFiles={nothing} accept="image/*" />,
+  <Composer onSend={nothing} running={running} onStop={nothing} />,
+  <ConversationList items={items} current="a" onSelect={(id) => id === 'b'} />,
+  <ConversationList
+    items={items}
+    onSelect={nothing}
+    actions={[{ value: 'delete', label: 'Delete' }]}
+    onAction={(action, id) => action === 'delete' && id === 'a'}
+  />,
+  // Each item has an address, so nobody needs to open it.
+  <ConversationList items={[{ id: 'a', title: 'A', href: '/a' }]} />,
+  <ConversationList {...server} onSelect={(id) => id.length} />,
+  <Message from="assistant" state={state} onRetry={nothing} />,
+  <MessageActions value="good" onValueChange={nothing} />,
+  <MessageActions defaultValue={null} copy="a" />,
+  <Prompts title="Ideas" options={[{ value: 'a', label: 'A' }]} onSelect={(value) => value === 'a'} />,
+  <Prompts aria-label="Ideas" options={[]} onSelect={nothing} />,
+  // The value belongs to its character.
+  <Suggestions
+    triggers={triggers}
+    onSelect={(value, char) => (char === '/' ? value === 'run' : value === 'ada')}
+  />,
+  <Suggestions triggers={server.triggers} onSelect={(value, char) => value + char} />,
+];
+
+export const wrong: ReactElement[] = [
+  // @ts-expect-error -- without it, the text of the user goes nowhere
+  <Composer />,
+  // @ts-expect-error -- the application or the composer has the draft, not both
+  <Composer onSend={nothing} value="a" defaultValue="b" />,
+  // @ts-expect-error -- a stop button must stop something
+  <Composer onSend={nothing} running />,
+  // @ts-expect-error -- there is no button for files
+  <Composer onSend={nothing} accept="image/*" />,
+  // @ts-expect-error -- this conversation is not in the list
+  <ConversationList items={items} current="c" onSelect={nothing} />,
+  // @ts-expect-error -- `a` has no address, so nothing opens it
+  <ConversationList items={items} />,
+  // @ts-expect-error -- a menu must do something
+  <ConversationList items={items} onSelect={nothing} actions={[{ value: 'delete', label: 'Delete' }]} />,
+  <ConversationList
+    items={items}
+    onSelect={nothing}
+    actions={[{ value: 'delete', label: 'Delete' }]}
+    // @ts-expect-error -- this action does not exist
+    onAction={(action) => action === 'rename'}
+  />,
+  // @ts-expect-error -- a dot needs its words, because a color alone says nothing
+  <ConversationList items={[{ id: 'a', title: 'A', state: { tone: 'info' } }]} onSelect={nothing} />,
+  // @ts-expect-error -- somebody wrote it
+  <Message>Text</Message>,
+  // @ts-expect-error -- this writer does not exist
+  <Message from="robot" />,
+  // @ts-expect-error -- this state does not exist
+  <Message from="user" state="sent" />,
+  // @ts-expect-error -- the application or the buttons have the opinion, not both
+  <MessageActions value="good" defaultValue="bad" />,
+  // @ts-expect-error -- this opinion does not exist
+  <MessageActions value="great" />,
+  // @ts-expect-error -- a list needs a name
+  <Prompts options={[]} onSelect={nothing} />,
+  // @ts-expect-error -- an idea must do something
+  <Prompts title="Ideas" options={[]} />,
+  // @ts-expect-error -- the title is the name
+  <Prompts title="Ideas" aria-label="More" options={[]} onSelect={nothing} />,
+  <Suggestions
+    triggers={triggers}
+    // @ts-expect-error -- this character opens no list
+    onSelect={(_, char) => char === '#'}
+  />,
+  // @ts-expect-error -- a list needs a name
+  <Suggestions triggers={[{ char: '/', options: [] }]} />,
+  // @ts-expect-error -- this state does not exist
+  <Thoughts steps={[{ id: 'a', title: 'A', state: 'busy' }]} />,
+  // @ts-expect-error -- this level has no design
+  <Welcome title="Hello" level={5} />,
+  // @ts-expect-error -- a mark is a number
+  <SourceMark href="#a" />,
+  // @ts-expect-error -- the look has the design
+  <Message from="user" style={{ color: 'red' }} />,
+];

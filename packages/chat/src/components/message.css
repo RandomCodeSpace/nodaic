@@ -84,6 +84,11 @@
     & > :is(p, ul, ol, pre, blockquote) {
       margin-block: 0.625em;
     }
+
+    /* A box that scrolls would need a place in the tab order. */
+    & > pre {
+      white-space: pre-wrap;
+    }
   }
 
   /* The words of the user are on a card. The answer is text on the page. */
@@ -130,10 +135,10 @@
       color: var(--nd-tone-text);
       font-weight: var(--nd-weight-medium);
     }
+  }
 
-    & > span:not(.nd-chat-path, .nd-hidden) {
-      padding-block-start: var(--nd-nudge);
-    }
+  .nd-message-note {
+    padding-block-start: var(--nd-nudge);
   }
 
   .nd-message-actions {

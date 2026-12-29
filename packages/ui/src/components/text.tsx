@@ -1,9 +1,10 @@
-import type { ComponentProps, ForwardedRef, ReactElement } from 'react';
+import type { ForwardedRef, ReactElement } from 'react';
 import { cx } from './cx.ts';
 import type { Tone } from './tone.ts';
 import { withRef } from './with-ref.ts';
+import type { NativeProps } from './native-props.ts';
 
-export interface TextProps extends ComponentProps<'p'> {
+export interface TextProps extends NativeProps<'p'> {
   as?: 'p' | 'span' | 'div';
   /** Without it, the size is the size of the text around it. */
   size?: 'xs' | 's' | 'm' | 'l';

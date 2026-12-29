@@ -23,6 +23,8 @@ interface Source {
   comments: Comment[];
   interfaces: Map<string, TSInterfaceDeclaration>;
   aliases: Map<string, TSType>;
+  /** The type parameters of each type, with the text of their defaults. */
+  parameters: Map<string, { name: string; initial: string }[]>;
   /** The types that the file takes from other files: the local name, the file and the name there. */
   imports: Map<string, { file: string; name: string }>;
   /** The default values of each component: the component, the property and the value. */
@@ -39,6 +41,7 @@ function read(file: string, components: string): Source {
     comments,
     interfaces: new Map(),
     aliases: new Map(),
+    parameters: new Map(),
     imports: new Map(),
     defaults: new Map(),
   };
@@ -66,6 +69,14 @@ function read(file: string, components: string): Source {
     const item = statement.type === 'ExportNamedDeclaration' ? statement.declaration : statement;
     if (item?.type === 'TSInterfaceDeclaration') source.interfaces.set(item.id.name, item);
     if (item?.type === 'TSTypeAliasDeclaration') source.aliases.set(item.id.name, item.typeAnnotation);
+    if (item?.type === 'TSInterfaceDeclaration' || item?.type === 'TSTypeAliasDeclaration')
+      source.parameters.set(
+        item.id.name,
+        (item.typeParameters?.params ?? []).map(({ name, default: initial }) => ({
+          name: name.name,
+          initial: initial ? text.slice(initial.start, initial.end) : '',
+        })),
+      );
     if (item?.type === 'FunctionDeclaration' && item.id) component(item.id.name, item.params[0]);
     // `const Button = withRef(function Button(props, ref) { … })`
     if (item?.type === 'VariableDeclaration')
@@ -83,6 +94,29 @@ function read(file: string, components: string): Source {
 
 const required = / \(required\)$/;
 
+/** Removes what helps only the compiler. */
+function clean(type: string): string {
+  return type
+    .replaceAll(/\s+/g, ' ')
+    .replaceAll(/NoInfer<([\w.]+)>/g, '$1')
+    .replaceAll(/\bName<\w+>/g, 'string')
+    .replaceAll(/\bTitle<\w+>/g, 'ReactNode');
+}
+
+/** The types of one property. `true` or `false` in one part of a union is a `boolean` for the user. */
+function join(all: string[]): string {
+  const types = [...new Set(all.map((type) => (type === 'true' || type === 'false' ? 'boolean' : type)))];
+  if (types.length === 1) return types.join('');
+  return types.map((type) => (type.includes('=>') ? `(${type})` : type)).join(' | ');
+}
+
+/** Adds the rows of a second type. A comment on a base type stays, because a shared union has none. */
+function merge(rows: Map<string, Property>, more: Map<string, Property>): Map<string, Property> {
+  for (const [label, row] of more)
+    rows.set(label, { ...row, comment: row.comment || (rows.get(label)?.comment ?? '') });
+  return rows;
+}
+
 /**
  * Reads the own properties of a component from its source, with those that come from other types in
  * the same folder. The file is parsed and never runs. Properties of HTML elements are not in the list.
@@ -99,11 +133,37 @@ export function properties(file: string, name: string, components = dirname(file
   function fromType(source: Source, type: TSType, depth: number): Map<string, Property> {
     if (type.type === 'TSTypeLiteral') return fromFields(source, type.members);
     if (type.type === 'TSIntersectionType')
-      return new Map(type.types.flatMap((part) => [...fromType(source, part, depth)]));
+      return type.types.reduce(
+        (rows, part) => merge(rows, fromType(source, part, depth)),
+        new Map<string, Property>(),
+      );
     if (type.type === 'TSUnionType') return either(type.types.map((part) => fromType(source, part, depth)));
+    if (type.type === 'TSParenthesizedType') return fromType(source, type.typeAnnotation, depth);
     if (type.type === 'TSTypeReference' && type.typeName.type === 'Identifier')
-      return named(source, type.typeName.name, type.typeArguments, depth);
+      return filled(source, type.typeName.name, type.typeArguments, depth);
     return new Map();
+  }
+
+  /** The rows of a type with its type arguments in the place of its parameters. */
+  function filled(
+    source: Source,
+    key: string,
+    given: TSTypeParameterInstantiation | null | undefined,
+    depth: number,
+  ): Map<string, Property> {
+    const rows = named(source, key, given, depth);
+    if (!given) return rows;
+    const link = source.imports.get(key);
+    const parameters = (link ? open(link.file) : source).parameters.get(link?.name ?? key) ?? [];
+    const texts = new Map<string, string>();
+    for (const [index, { name: label, initial }] of parameters.entries()) {
+      const part = given.params[index];
+      const text = part ? source.text.slice(part.start, part.end) : (texts.get(initial) ?? initial);
+      if (text) texts.set(label, text);
+    }
+    for (const row of rows.values())
+      row.type = clean(row.type.replaceAll(/\b[A-Z]\w*\b/g, (word) => texts.get(word) ?? word));
+    return rows;
   }
 
   /** The properties of a union of object types. One is required only if each type requires it. */
@@ -114,7 +174,7 @@ export function properties(file: string, name: string, components = dirname(file
       const always = found.length === parts.length && found.every((row) => required.test(row.name));
       rows.set(label, {
         name: label + (always ? ' (required)' : ''),
-        type: [...new Set(found.map((row) => row.type))].join(' | '),
+        type: join(found.map((row) => row.type)),
         initial: '',
         comment: found.find((row) => row.comment)?.comment ?? '',
       });
@@ -128,7 +188,8 @@ export function properties(file: string, name: string, components = dirname(file
     parameters: TSTypeParameterInstantiation | null | undefined,
     depth: number,
   ): Map<string, Property> {
-    if (depth > 12) return new Map();
+    // `NativeProps` has the attributes of the element. They do not belong in the table.
+    if (depth > 12 || key === 'NativeProps') return new Map();
     const [first, second] = parameters?.params ?? [];
     if (first && ['Omit', 'Partial', 'Readonly', 'Required'].includes(key)) {
       const rows = fromType(source, first, depth + 1);
@@ -149,10 +210,8 @@ export function properties(file: string, name: string, components = dirname(file
       const rows = new Map<string, Property>();
       for (const parent of base.extends)
         if (parent.expression.type === 'Identifier')
-          for (const [label, row] of named(source, parent.expression.name, parent.typeArguments, depth + 1))
-            rows.set(label, row);
-      for (const [label, row] of fromFields(source, base.body.body)) rows.set(label, row);
-      return rows;
+          merge(rows, filled(source, parent.expression.name, parent.typeArguments, depth + 1));
+      return merge(rows, fromFields(source, base.body.body));
     }
     const alias = source.aliases.get(key);
     if (alias) return fromType(source, alias, depth + 1);
@@ -162,7 +221,11 @@ export function properties(file: string, name: string, components = dirname(file
 
   // Expand each named union, even beside a literal or an explicit undefined.
   function typeText(source: Source, type: TSType): string {
-    if (type.type === 'TSUnionType') return type.types.map((part) => typeText(source, part)).join(' | ');
+    if (type.type === 'TSUnionType')
+      return type.types
+        .filter((part) => part.type !== 'TSUndefinedKeyword')
+        .map((part) => typeText(source, part))
+        .join(' | ');
     const written = source.text.slice(type.start, type.end);
     if (type.type !== 'TSTypeReference' || type.typeName.type !== 'Identifier') return written;
     const link = source.imports.get(type.typeName.name);
@@ -178,14 +241,14 @@ export function properties(file: string, name: string, components = dirname(file
     const rows = new Map<string, Property>();
     for (const field of fields) {
       if (field.type !== 'TSPropertySignature' || !field.typeAnnotation) continue;
+      // `never` closes a combination. The property is in a different part of the union.
+      if (field.typeAnnotation.typeAnnotation.type === 'TSNeverKeyword') continue;
       const label =
         field.key.type === 'Literal' ? String(field.key.value) : text.slice(field.key.start, field.key.end);
       const doc = comments.findLast((comment) => comment.end <= field.start);
       rows.set(label, {
         name: label + (field.optional ? '' : ' (required)'),
-        type: typeText(source, field.typeAnnotation.typeAnnotation)
-          .replaceAll(/\s+/g, ' ')
-          .replaceAll(/NoInfer<(\w+)>/g, '$1'),
+        type: clean(typeText(source, field.typeAnnotation.typeAnnotation)),
         initial: '',
         comment:
           doc && !text.slice(doc.end, field.start).trim()

@@ -1,6 +1,7 @@
 'use client';
 
-import { useRef, useState, type ComponentProps, type ForwardedRef, type ReactElement } from 'react';
+import { useRef, useState, type ForwardedRef, type ReactElement } from 'react';
+import type { ValuedInput } from './closed-types.ts';
 import { useFieldControl } from './field.tsx';
 import { MinusIcon, PlusIcon } from './icons.tsx';
 import { Frame, FrameButton } from './input-group.tsx';
@@ -10,6 +11,7 @@ import { useStarted } from './use-started.ts';
 import { useJoinedRef } from './use-joined-ref.ts';
 import { withRef } from './with-ref.ts';
 import { useWords } from './words.tsx';
+import type { NativeProps } from './native-props.ts';
 
 /** The options of `Intl.NumberFormat` that show the sign and the size of the number as the user types them. */
 export type NumberInputFormat = Omit<
@@ -17,14 +19,10 @@ export type NumberInputFormat = Omit<
   'notation' | 'compactDisplay' | 'currencySign' | 'signDisplay'
 > & { signDisplay?: Exclude<Intl.NumberFormatOptions['signDisplay'], 'never'> };
 
-export interface NumberInputProps extends Omit<
-  ComponentProps<'input'>,
+interface NumberInputBase extends Omit<
+  NativeProps<'input'>,
   'type' | 'value' | 'defaultValue' | 'min' | 'max' | 'step' | 'role'
 > {
-  /** `null` is an empty input. */
-  value?: number | null;
-  defaultValue?: number | null;
-  onValueChange?: (value: number | null) => void;
   /** The input changes a number outside of the limits when the user leaves it. */
   min?: number;
   max?: number;
@@ -34,6 +32,8 @@ export interface NumberInputProps extends Omit<
   /** The language of the format. Without it, the browser selects the language. */
   locale?: string;
 }
+
+export type NumberInputProps = NumberInputBase & ValuedInput<number | null>;
 
 /** A number with two step buttons. The arrow keys and the page keys also change it. */
 export const NumberInput = withRef(function NumberInput(
@@ -166,7 +166,14 @@ export const NumberInput = withRef(function NumberInput(
         <PlusIcon />
       </FrameButton>
       {name ? (
-        <input type="hidden" name={name} form={rest.form} value={current ?? ''} disabled={disabled} />
+        <input
+          className="nd-part"
+          type="hidden"
+          name={name}
+          form={rest.form}
+          value={current ?? ''}
+          disabled={disabled}
+        />
       ) : null}
     </Frame>
   );

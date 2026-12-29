@@ -1,5 +1,5 @@
 /* The order of the layers, as in `@nodaic/ui`. Then the order of the two files has no effect. */
-@layer nodaic.base, nodaic.look, nodaic.text, nodaic.parts;
+@layer nodaic.guard, nodaic.base, nodaic.look, nodaic.text, nodaic.parts;
 
 @import './components/composer.css';
 @import './components/conversation-list.css';
@@ -13,3 +13,57 @@
 @import './components/suggestions.css';
 @import './components/thoughts.css';
 @import './components/welcome.css';
+
+/*
+ * An element of the application without a class, for example a `p` or a `time` in a message, looks as the browser draws
+ * it, and not as a reset or a different library does. What has a class, or is in an element with a class, is free.
+ */
+@layer nodaic.guard {
+  :where(
+      .nd-conversation,
+      .nd-message,
+      .nd-message-tools,
+      .nd-composer,
+      .nd-file,
+      .nd-prompts,
+      .nd-sources,
+      .nd-thoughts,
+      .nd-welcome,
+      .nd-chats
+    )
+    :where(:not([class], [class^='nd-'] [class]:not([class^='nd-'], [class*=' nd-']) *)) {
+    background: revert;
+    border: revert;
+    border-radius: revert;
+    box-shadow: revert;
+    color: revert;
+    cursor: revert;
+    font: revert;
+    letter-spacing: revert;
+    word-spacing: revert;
+    line-height: revert;
+    list-style: revert;
+    padding: revert;
+    text-decoration: revert;
+    text-indent: revert;
+    text-shadow: revert;
+    text-transform: revert;
+
+    /* `revert` also takes away an attribute of a drawing. The first element gets nothing from the page around it. */
+    &:where(svg *:not([fill])) {
+      fill: revert;
+    }
+
+    &:where(svg *:not([stroke])) {
+      stroke: revert;
+    }
+
+    &:where(svg:not([fill])) {
+      fill: initial;
+    }
+
+    &:where(svg:not([stroke])) {
+      stroke: initial;
+    }
+  }
+}

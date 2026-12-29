@@ -105,7 +105,10 @@
     color: var(--nd-dim);
     font-size: var(--nd-text-xs);
     font-variant-numeric: tabular-nums;
+    max-inline-size: 8rem;
     white-space: nowrap;
+    overflow: clip;
+    text-overflow: ellipsis;
 
     [data-end='start'] > & {
       margin-inline-start: -0.5rem;

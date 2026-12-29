@@ -1,12 +1,14 @@
 import { detectType, parse, render } from 'pele';
-import type { ComponentProps, ReactElement } from 'react';
+import type { ForwardedRef, ReactElement } from 'react';
+import { withRef } from '@nodaic/ui/internal';
 import { GraphPicture } from '../picture.tsx';
 import { english, type GraphWords } from '../words.ts';
 import { draw } from './draw.ts';
 import { DrawingFigure } from './figure.tsx';
 import { readFlowchart } from './flowchart.ts';
+import type { NativeProps } from '@nodaic/ui';
 
-export interface MermaidPictureProps extends Omit<ComponentProps<'figure'>, 'children'> {
+export interface MermaidPictureProps extends Omit<NativeProps<'figure'>, 'children'> {
   /** The text of a Mermaid diagram. */
   text: string;
   /** What the diagram shows. Without it, a screen reader says the title that is in the text. */
@@ -21,12 +23,25 @@ export interface MermaidPictureProps extends Omit<ComponentProps<'figure'>, 'chi
  *
  * It throws an error with the line if the text is wrong.
  */
-export function MermaidPicture({ text, label, words, ...rest }: MermaidPictureProps): ReactElement {
+export const MermaidPicture = withRef(function MermaidPicture(
+  { text, label, words, ...rest }: MermaidPictureProps,
+  ref: ForwardedRef<HTMLElement>,
+): ReactElement {
   const name = label ?? words?.diagram ?? english.diagram;
   if (detectType(text) === 'flowchart') {
     const { label: title, description: _, ...graph } = readFlowchart(text);
-    return <GraphPicture {...rest} {...graph} label={label ?? title ?? name} {...(words && { words })} />;
+    return (
+      <GraphPicture {...rest} ref={ref} {...graph} label={label ?? title ?? name} {...(words && { words })} />
+    );
   }
   const drawing = draw(text, { parse, render });
-  return <DrawingFigure {...rest} drawing={drawing} text={text} label={label ?? drawing.label ?? name} />;
-}
+  return (
+    <DrawingFigure
+      {...rest}
+      figure={ref}
+      drawing={drawing}
+      text={text}
+      label={label ?? drawing.label ?? name}
+    />
+  );
+});

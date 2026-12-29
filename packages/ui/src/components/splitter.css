@@ -56,7 +56,9 @@
   .nd-divider {
     display: grid;
     place-items: center;
-    flex: 0 0 var(--nd-control);
+    /* It gets smaller only if the lines alone fill the space. */
+    flex: 0 1 var(--nd-control);
+    min-inline-size: 0;
     touch-action: none;
     cursor: col-resize;
     color: var(--nd-line-strong);

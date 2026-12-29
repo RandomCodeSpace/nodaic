@@ -1,13 +1,17 @@
 'use client';
 
-import { useState, type ComponentProps, type ForwardedRef, type ReactElement } from 'react';
+import { useState, type ForwardedRef, type ReactElement } from 'react';
+import type { Typed } from './closed-types.ts';
 import { useFieldControl } from './field.tsx';
 import { EyeIcon, EyeOffIcon } from './icons.tsx';
 import { Frame, FrameButton } from './input-group.tsx';
 import { withRef } from './with-ref.ts';
 import { useWords } from './words.tsx';
+import type { NativeProps } from './native-props.ts';
 
-export interface PasswordInputProps extends Omit<ComponentProps<'input'>, 'type'> {}
+interface PasswordInputBase extends Omit<NativeProps<'input'>, 'type'> {}
+
+export type PasswordInputProps = PasswordInputBase & Typed<HTMLInputElement>;
 
 /** For a new password, set `autoComplete="new-password"`. Then the browser can propose one. */
 export const PasswordInput = withRef(function PasswordInput(

@@ -4,6 +4,11 @@
     gap: var(--nd-rule);
     max-inline-size: 100%;
 
+    /* Very many buttons need more than one line. */
+    &:has(> :nth-child(9)) {
+      flex-wrap: wrap;
+    }
+
     /* The text of a button wraps before the group gets wider than its line. */
     & > .nd-button {
       flex: 0 1 auto;

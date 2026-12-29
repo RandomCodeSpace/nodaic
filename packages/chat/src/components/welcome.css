@@ -1,6 +1,7 @@
 @layer nodaic.parts {
   .nd-welcome {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     justify-items: start;
     gap: 0.5rem;
     min-inline-size: 0;
@@ -20,6 +21,7 @@
   }
 
   .nd-welcome-title {
+    max-inline-size: 100%;
     margin: 0;
     padding-block-start: var(--nd-nudge);
     font-size: 1.625rem;
@@ -29,7 +31,8 @@
   }
 
   .nd-welcome-text {
-    max-inline-size: 36rem;
+    max-inline-size: min(100%, 36rem);
+    overflow-wrap: anywhere;
     margin: 0;
     color: var(--nd-dim);
     font-size: var(--nd-text-l);

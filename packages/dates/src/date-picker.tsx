@@ -1,31 +1,31 @@
 'use client';
 
 import { TextInput } from '@nodaic/ui';
-import { cx, withRef } from '@nodaic/ui/internal';
+import { cx, useFieldControl, withRef } from '@nodaic/ui/internal';
 import {
   useEffect,
   useId,
   useImperativeHandle,
   useRef,
   useState,
-  type ComponentProps,
   type ForwardedRef,
   type ReactElement,
 } from 'react';
-import { Days, type DateLimits } from './calendar.tsx';
+import { Days, dateLimits, type DateLimits } from './calendar.tsx';
 import { useFormReset, useValue } from './hooks.ts';
-import type { IsoDate } from './iso.ts';
+import { isIsoDate, type IsoDate } from './iso.ts';
 import { Popup } from './popup.tsx';
 import { useTyped } from './use-typed.ts';
 import { useDatesWords } from './words.tsx';
+import type { ValueProps } from './value.ts';
+import type { NativeProps } from '@nodaic/ui';
 
-export interface DatePickerProps
-  extends DateLimits, Omit<ComponentProps<'input'>, 'type' | 'value' | 'defaultValue' | 'min' | 'max'> {
-  value?: IsoDate | null;
-  defaultValue?: IsoDate | null;
-  /** The value is null when the field is empty. */
-  onValueChange?: (value: IsoDate | null) => void;
-}
+export type DatePickerProps = DateLimits &
+  ValueProps<IsoDate> &
+  Omit<NativeProps<'input'>, 'type' | 'value' | 'defaultValue' | 'min' | 'max'> & {
+    /** The value is null when the field is empty. */
+    onValueChange?: (value: IsoDate | null) => void;
+  };
 
 /** A date that the user types or selects in a calendar. Use it in a `Field`. A form gets the ISO text. */
 export const DatePicker = withRef(function DatePicker(
@@ -56,10 +56,12 @@ export const DatePicker = withRef(function DatePicker(
   useImperativeHandle<HTMLInputElement | null, HTMLInputElement | null>(ref, () => input.current);
   const text = useDatesWords();
   const [open, setOpen] = useState(false);
-  const [value, setValue] = useValue<IsoDate | null>(given, defaultValue, onValueChange);
+  const [raw, setValue] = useValue<IsoDate | null>(given, defaultValue, onValueChange);
+  const value = isIsoDate(raw) ? raw : null;
+  const parent = useFieldControl({});
   const locked = disabled || readOnly;
   if (open && locked) setOpen(false);
-  const limits = { min, max, unavailable, locale, today };
+  const limits = dateLimits({ min, max, unavailable, locale, today });
   const { field, day, problem, fault, forget } = useTyped(value, setValue, limits, text);
   // The browser stops a form with a text that is not a date, also while the user types.
   useEffect(() => {
@@ -67,15 +69,17 @@ export const DatePicker = withRef(function DatePicker(
   }, [problem]);
   useFormReset(input, () => {
     forget();
-    if (given === undefined) setValue(defaultValue);
+    if (given === undefined) setValue(isIsoDate(defaultValue) ? defaultValue : null);
   });
   return (
     <div className={cx('nd-date', className)}>
       <div ref={box} className="nd-date-box">
         <TextInput
           autoComplete="off"
+          aria-label={parent.id || rest['aria-labelledby'] ? undefined : text.date}
           placeholder={field.placeholder}
           {...rest}
+          type="text"
           {...(fault ? { 'aria-invalid': true, 'aria-describedby': `${id}fault` } : {})}
           ref={input}
           form={form}

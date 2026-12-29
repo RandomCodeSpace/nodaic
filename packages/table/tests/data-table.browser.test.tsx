@@ -132,7 +132,7 @@ describe('search and filters', () => {
   });
 
   test('a filter for days includes the first and the last day', async () => {
-    const value = { from: '2017-01-31', to: '2017-03-01' };
+    const value = { from: '2017-01-31', to: '2017-03-01' } as const;
     await render(<DataTable {...base} defaultFilters={[{ key: 'born', value }]} />);
     expect(names()).toEqual(['Björn', 'Dan']);
   });
@@ -527,7 +527,25 @@ test('all empty values are one choice, and are last in the sort', async () => {
 });
 
 /** A page of `size` people from a server with 95. It shows the answer as it is. */
-function Served(props: Partial<DataTableProps<Person>>): ReactElement {
+function Served(
+  props: Partial<
+    Pick<
+      DataTableProps<Person>,
+      | 'columns'
+      | 'search'
+      | 'sort'
+      | 'filters'
+      | 'onSearchChange'
+      | 'onSortChange'
+      | 'onFiltersChange'
+      | 'onPageChange'
+      | 'onSelectedChange'
+      | 'exportName'
+      | 'onExport'
+      | 'loading'
+    >
+  >,
+): ReactElement {
   const [at, setAt] = useState(1);
   const rows = useMemo(() => many(95).slice((at - 1) * 10, at * 10), [at]);
   return (
@@ -838,4 +856,106 @@ test('exports the rows that the filters show, without hidden columns', async () 
   expect(await blobs[0]?.text()).toBe('"Name","City","Age"\r\n"Dan","London",9\r\n"Ada","London",36');
   make.mockRestore();
   press.mockRestore();
+});
+
+test('a column can give the row key and the application can hide columns', async () => {
+  const change = vi.fn<(keys: readonly string[]) => void>();
+  const screen = await render(
+    <DataTable {...base} rowKey="name" hiddenColumns={['age']} onHiddenColumnsChange={change} />,
+  );
+  expect(find('tbody tr').dataset['key']).toBe('Ada');
+  expect(shownColumns()).not.toContain('Age');
+  await screen.getByRole('button', { name: 'Columns' }).click();
+  await screen.getByRole('checkbox', { name: 'Age' }).click();
+  expect(change).toHaveBeenLastCalledWith([]);
+  expect(shownColumns()).not.toContain('Age');
+  await screen.rerender(<DataTable {...base} rowKey="born" hiddenColumns={[]} />);
+  expect(shownColumns()).toContain('Age');
+  expect(find('tbody tr').dataset['key']).toBe('1815-12-10');
+});
+
+test('a wrong sort, filter or size from JavaScript shows the original rows', async () => {
+  const wrong = {
+    sort: [{ key: 'age', direction: 'up' }],
+    filters: [{ key: 'age', value: 'wrong' }],
+    pageSize: 0,
+  };
+  // @ts-expect-error JavaScript can send an unknown sort direction.
+  await render(<DataTable {...base} {...wrong} />);
+  expect(names()).toEqual(people.map((row) => row.name));
+  expect(find('th[aria-sort]').getAttribute('aria-sort')).toBe('none');
+  expect(find('output').textContent).not.toContain('undefined');
+});
+
+describe.each([
+  ['paper', 'light'],
+  ['transit', 'dark'],
+])('%s %s', (look, scheme) => {
+  test('all column widths, sorts and filters have accessible names', async () => {
+    setLook(look, scheme);
+    await page.viewport(1200, 830);
+    const extra = (['s', 'm', 'l'] as const).map((from) => ({
+      key: from,
+      from,
+      header: from,
+      cell: () => from,
+    }));
+    const screen = await render(
+      <DataTable
+        {...base}
+        columns={[
+          ...columns,
+          ...extra,
+          {
+            key: 'symbol',
+            header: <span aria-hidden="true">#</span>,
+            name: 'Run number',
+            cell: (row) => row.id,
+            value: (row) => row.id,
+          },
+        ]}
+        defaultSort={[
+          { key: 'age', direction: 'descending' },
+          { key: 'name', direction: 'ascending' },
+        ]}
+      />,
+    );
+    await expect.element(screen.getByRole('button', { name: 'Run number', exact: true })).toBeVisible();
+    await expect.element(screen.getByRole('columnheader', { name: 'Run number' })).toBeVisible();
+    await expectNoFaults();
+    await screen.getByRole('button', { name: 'Filters' }).click();
+    await expect.element(screen.getByRole('dialog')).toBeVisible();
+    await expectNoFaults();
+  });
+
+  test.each(['ltr', 'rtl'])('empty and single rows fit in a narrow box with 50 columns, %s', async (dir) => {
+    setLook(look, scheme);
+    await page.viewport(320, 720);
+    document.documentElement.dir = dir;
+    const word = 'a'.repeat(200);
+    const wide = Array.from({ length: 50 }, (_, index) => ({
+      key: String(index),
+      header: index === 0 ? word : String(index),
+      cell: () => word,
+    }));
+    for (const rows of [[], people.slice(0, 1)]) {
+      const screen = await render(
+        <DataTable {...base} rows={rows} columns={wide} showCaption caption={word} pageSize={10} />,
+      );
+      await document.fonts.ready;
+      const fits = (): void => {
+        const box = find('.nd-table');
+        expect(find('table').offsetWidth).toBeLessThanOrEqual(box.clientWidth);
+        expect(box.scrollWidth).toBeLessThanOrEqual(box.clientWidth + 1);
+        expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(320);
+      };
+      fits();
+      if (rows.length) {
+        await screen.getByRole('button', { name: /Details of/ }).click();
+        await expect.element(screen.getByRole('definition').first()).toBeVisible();
+        fits();
+      }
+      await screen.unmount();
+    }
+  });
 });

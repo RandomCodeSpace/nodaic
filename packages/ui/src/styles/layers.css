@@ -1,5 +1,6 @@
 /*
- * The order of the layers. CSS of the application that is not in a layer always wins.
- * `text` has the styles of long text. A component inside the text is stronger.
+ * The order of the layers. `text` has the styles of long text, and a component inside the text is stronger. The build
+ * makes the design properties closed and changes this order, see `scripts/closed-css.ts`. Without the build, `guard`
+ * is the weakest layer and does nothing.
  */
-@layer nodaic.base, nodaic.look, nodaic.text, nodaic.parts;
+@layer nodaic.guard, nodaic.base, nodaic.look, nodaic.text, nodaic.parts;

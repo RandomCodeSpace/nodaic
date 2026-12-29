@@ -31,6 +31,10 @@ pixels. An edge goes `from` one id `to` a different id.
 The `direction` is `right`, `left`, `down` or `up`. On a page from right to left, `right` and `left` turn
 around.
 
+If you write the nodes in the code, TypeScript knows their ids. Then a wrong id in `from`, `to`, `group` or
+`selected` does not compile. An id from a server is a normal text. An edge to a node that is not there is not
+shown.
+
 The box is 24 rem high. Set a different height with your own CSS.
 
 ## Look at a graph
@@ -118,7 +122,8 @@ of them. Use `minimap` to show where the user is.
 ## Show your own content
 
 `renderNode` gets your node, with all its fields. Give each node a `size`, because the graph does not measure
-the content.
+the content. The content stays in its box, so it cannot cover a different node. Return nothing to keep the
+label.
 
 [Nodes with an avatar and a meter](../examples/graph/own.tsx)
 

@@ -1,6 +1,7 @@
 'use client';
 import { Popover } from '@base-ui/react/popover';
 import { useEffect, useState, type ForwardedRef, type ReactElement, type ReactNode } from 'react';
+import type { Name } from './closed-types.ts';
 import type { LaunchProps } from './action-dialog.tsx';
 import { cx } from './cx.ts';
 import { CloseIcon } from './icons.tsx';
@@ -8,17 +9,21 @@ import { usePortalContainer } from './theme.tsx';
 import { withRef } from './with-ref.ts';
 import { useWords } from './words.tsx';
 
-export interface TourStep {
+export interface TourStep<Heading extends string = string> {
   /** Returns the element that the step points to. */
   target: () => Element | null;
-  title: string;
+  title: Name<Heading>;
   description: ReactNode;
 }
-export interface TourProps extends LaunchProps {
-  steps: readonly TourStep[];
+interface TourSteps<Heading extends string> {
+  steps: readonly TourStep<Heading>[];
 }
-export const Tour = withRef(function Tour(
-  { steps, label, open, defaultOpen = false, onOpenChange, className, ...rest }: TourProps,
+
+export type TourProps<Label extends string = string, Heading extends string = string> = LaunchProps<Label> &
+  TourSteps<Heading>;
+
+export const Tour = withRef(function Tour<Label extends string, Heading extends string>(
+  { steps, label, open, defaultOpen = false, onOpenChange, className, ...rest }: TourProps<Label, Heading>,
   ref: ForwardedRef<HTMLButtonElement>,
 ): ReactElement {
   const words = useWords();
@@ -53,12 +58,12 @@ export const Tour = withRef(function Tour(
         <Popover.Positioner anchor={step?.target} sideOffset={12} className="nd-tour-position">
           <Popover.Popup className="nd-tour" initialFocus>
             <Popover.Arrow className="nd-tour-arrow" />
-            <div aria-live="polite" aria-atomic="true">
+            <div className="nd-part" aria-live="polite" aria-atomic="true">
               <Popover.Title className="nd-tour-title">{step?.title}</Popover.Title>
-              <Popover.Description render={<div />} className="nd-tour-text">
+              <Popover.Description render={<div className="nd-part" />} className="nd-tour-text">
                 {step?.description}
               </Popover.Description>
-              <span dir="ltr">
+              <span className="nd-part" dir="ltr">
                 {index + 1} / {steps.length}
               </span>
             </div>

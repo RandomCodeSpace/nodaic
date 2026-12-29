@@ -1,8 +1,10 @@
-import type { ComponentProps, ForwardedRef, ReactElement } from 'react';
+import type { ForwardedRef, ReactElement } from 'react';
 import { cx } from './cx.ts';
+import { oneOf } from './one-of.ts';
 import { withRef } from './with-ref.ts';
+import type { NativeProps } from './native-props.ts';
 
-export interface HeadingProps extends ComponentProps<'h2'> {
+export interface HeadingProps extends NativeProps<'h2'> {
   /** The place in the outline of the page: `h1` to `h6`. */
   level?: 1 | 2 | 3 | 4 | 5 | 6;
   /** The size on the screen. Without it, the level gives the size. */
@@ -15,8 +17,14 @@ export const Heading = withRef(function Heading(
   { level = 2, size, className, ...rest }: HeadingProps,
   ref: ForwardedRef<HTMLHeadingElement>,
 ): ReactElement {
-  const Level = `h${level}` as const;
+  const place = oneOf<keyof typeof sizes>(level, [1, 2, 3, 4, 5, 6], 2);
+  const Level = `h${place}` as const;
   return (
-    <Level {...rest} ref={ref} className={cx('nd-heading', className)} data-size={size ?? sizes[level]} />
+    <Level
+      {...rest}
+      ref={ref}
+      className={cx('nd-heading', className)}
+      data-size={oneOf(size, ['s', 'm', 'l', 'xl', '2xl'], sizes[place])}
+    />
   );
 });

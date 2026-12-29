@@ -1,17 +1,12 @@
 'use client';
 
-import {
-  useId,
-  useRef,
-  type ComponentProps,
-  type ForwardedRef,
-  type ReactElement,
-  type ReactNode,
-} from 'react';
+import { useId, useRef, type ForwardedRef, type ReactElement, type ReactNode } from 'react';
+import type { Valued } from './closed-types.ts';
 import { cx } from './cx.ts';
 import { useFieldGroup } from './use-field-group.ts';
 import { useFormReset } from './use-form-reset.ts';
 import { withRef } from './with-ref.ts';
+import type { NativeProps } from './native-props.ts';
 
 export interface ChoiceOption<Value extends string = string> {
   value: Value;
@@ -19,8 +14,8 @@ export interface ChoiceOption<Value extends string = string> {
   disabled?: boolean;
 }
 
-export interface ChoiceGroupProps<Value extends string = string> extends Omit<
-  ComponentProps<'div'>,
+export interface ChoiceGroupBase<Value extends string = string> extends Omit<
+  NativeProps<'div'>,
   'defaultValue' | 'onChange' | 'children'
 > {
   options: readonly ChoiceOption<Value>[];
@@ -28,12 +23,11 @@ export interface ChoiceGroupProps<Value extends string = string> extends Omit<
   label?: ReactNode;
   /** The name of the value in a form. */
   name?: string;
-  value?: NoInfer<Value>;
-  defaultValue?: NoInfer<Value>;
-  onValueChange?: (value: Value) => void;
   disabled?: boolean;
   required?: boolean;
 }
+
+export type ChoiceGroupProps<Value extends string = string> = ChoiceGroupBase<Value> & Valued<NoInfer<Value>>;
 
 export type RadioGroupProps<Value extends string = string> = ChoiceGroupProps<Value>;
 
@@ -53,7 +47,7 @@ export const RadioGroup = withRef(function RadioGroup<Value extends string>(
   );
 });
 
-interface OwnProps<Value extends string> extends ChoiceGroupProps<Value> {
+interface OwnClasses {
   optionClass: string;
   inputClass?: string;
 }
@@ -72,7 +66,7 @@ export const ChoiceGroup = withRef(function ChoiceGroup<Value extends string>(
     optionClass,
     inputClass,
     ...rest
-  }: OwnProps<Value>,
+  }: ChoiceGroupProps<Value> & OwnClasses,
   ref: ForwardedRef<HTMLDivElement>,
 ): ReactElement {
   const id = useId();
@@ -100,7 +94,7 @@ export const ChoiceGroup = withRef(function ChoiceGroup<Value extends string>(
             ref={index === 0 ? first : undefined}
             id={index === 0 ? field.controlId : undefined}
             type="radio"
-            className={inputClass}
+            className={inputClass ?? 'nd-part'}
             name={name ?? id}
             value={option.value}
             {...(value === undefined

@@ -1,6 +1,7 @@
-import type { ComponentProps, ReactElement } from 'react';
+import type { ReactElement } from 'react';
+import type { NativeProps } from './native-props.ts';
 
-export type IconProps = Omit<ComponentProps<'svg'>, 'children'>;
+export type IconProps = Omit<NativeProps<'svg'>, 'children'>;
 
 /** An icon is decoration. The control that holds it must have a text or an `aria-label`. */
 // The next line lets a bundler remove an icon that nobody uses.

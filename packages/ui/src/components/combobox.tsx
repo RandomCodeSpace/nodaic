@@ -1,14 +1,8 @@
 'use client';
 
 import { Combobox as BaseCombobox } from '@base-ui/react/combobox';
-import {
-  useRef,
-  useState,
-  type ComponentProps,
-  type ReactElement,
-  type ReactNode,
-  type ForwardedRef,
-} from 'react';
+import { useRef, useState, type ReactElement, type ReactNode, type ForwardedRef } from 'react';
+import type { ValuedInput } from './closed-types.ts';
 import { cx } from './cx.ts';
 import { useDirectionOf } from './direction.ts';
 import { useFieldControl } from './field.tsx';
@@ -20,6 +14,7 @@ import { useStarted } from './use-started.ts';
 import { useWords } from './words.tsx';
 import { usePortalContainer } from './theme.tsx';
 import { withRef } from './with-ref.ts';
+import type { NativeProps } from './native-props.ts';
 
 export interface ComboboxOption<Value extends string = string> {
   value: Value;
@@ -29,14 +24,11 @@ export interface ComboboxOption<Value extends string = string> {
   disabled?: boolean;
 }
 
-export interface ComboboxProps<Value extends string = string> extends Omit<
-  ComponentProps<'input'>,
+interface ComboboxBase<Value extends string = string> extends Omit<
+  NativeProps<'input'>,
   'value' | 'defaultValue' | 'type' | 'size' | 'children'
 > {
   options: readonly ComboboxOption<Value>[];
-  value?: Value | null;
-  defaultValue?: Value;
-  onValueChange?: (value: Value | null) => void;
   /**
    * Gets the text that the user types. The application then finds the options for it, and the
    * component shows all of them.
@@ -47,6 +39,9 @@ export interface ComboboxProps<Value extends string = string> extends Omit<
   /** What the list says when no option fits. */
   empty?: ReactNode;
 }
+
+export type ComboboxProps<Value extends string = string> = ComboboxBase<Value> &
+  ValuedInput<NoInfer<Value> | null>;
 
 /** One choice from a long list, with a search. For a short list, use `Select`. */
 export const Combobox = withRef(function Combobox<Value extends string = string>(
@@ -106,7 +101,9 @@ export const Combobox = withRef(function Combobox<Value extends string = string>
           readOnly
         />
         <ChevronDownIcon />
-        {name ? <input type="hidden" name={name} form={form} value={selected?.value ?? ''} /> : null}
+        {name ? (
+          <input className="nd-part" type="hidden" name={name} form={form} value={selected?.value ?? ''} />
+        ) : null}
       </span>
     );
   }
@@ -161,7 +158,7 @@ export const Combobox = withRef(function Combobox<Value extends string = string>
               {loading ? (
                 <>
                   <Spinner />
-                  <span>{words.loading}</span>
+                  <span className="nd-part">{words.loading}</span>
                 </>
               ) : null}
             </BaseCombobox.Status>

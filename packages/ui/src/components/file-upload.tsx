@@ -1,14 +1,6 @@
 'use client';
 
-import {
-  useEffect,
-  useRef,
-  useState,
-  type ComponentProps,
-  type ForwardedRef,
-  type ReactElement,
-  type ReactNode,
-} from 'react';
+import { useEffect, useRef, useState, type ForwardedRef, type ReactElement, type ReactNode } from 'react';
 import { cx } from './cx.ts';
 import { useFieldControl } from './field.tsx';
 import { CloseIcon, FileIcon, UploadIcon } from './icons.tsx';
@@ -18,6 +10,7 @@ import { useFormValue } from './use-form-value.ts';
 import { useJoinedRef } from './use-joined-ref.ts';
 import { withRef } from './with-ref.ts';
 import { useWords } from './words.tsx';
+import type { NativeProps } from './native-props.ts';
 
 export interface FileState {
   /** The part that is sent, from 0 to 100. Leave it out before the upload and after it. */
@@ -30,16 +23,12 @@ export interface FileState {
 
 export type RefusedReason = 'type' | 'size' | 'count';
 
-export interface FileUploadProps extends Omit<
-  ComponentProps<'input'>,
+interface FileUploadBase extends Omit<
+  NativeProps<'input'>,
   'type' | 'value' | 'defaultValue' | 'readOnly' | 'children'
 > {
-  value?: readonly File[];
-  onValueChange?: (files: readonly File[]) => void;
   /** The largest size of one file, in bytes. */
   maxSize?: number;
-  /** How many files the user can select. It has an effect only with `multiple`. */
-  maxFiles?: number;
   /** The state of a file while the application sends it. */
   fileState?: (file: File) => FileState | undefined;
   /** The text in the drop area. Say here which files you accept. */
@@ -49,6 +38,20 @@ export interface FileUploadProps extends Omit<
   /** Why the control did not take a file. */
   refusedText?: (reason: RefusedReason, file: File) => string;
 }
+
+type FileValue =
+  | { value: readonly File[] | undefined; onValueChange: (files: readonly File[]) => void }
+  | { value?: never; onValueChange?: (files: readonly File[]) => void };
+
+type FileCount =
+  | {
+      multiple: boolean;
+      /** How many files the user can select. */
+      maxFiles?: number;
+    }
+  | { multiple?: false; maxFiles?: never };
+
+export type FileUploadProps = FileUploadBase & FileValue & FileCount;
 
 /**
  * Selects files with a button or with a drop. It is the file input of the browser, so a form sends the
@@ -115,6 +118,7 @@ export const FileUpload = withRef(function FileUpload(
         <span className="nd-drop-text">{children}</span>
         {/* The input covers the area. Thus the browser does the press, the drop and the focus. */}
         <input
+          className="nd-part"
           {...rest}
           ref={joinedRef}
           {...useFieldControl(rest)}
@@ -165,8 +169,8 @@ export const FileUpload = withRef(function FileUpload(
       {refused.length > 0 ? (
         <ul className="nd-refused" role="alert">
           {refused.map(({ file, reason }) => (
-            <li key={fileKey(file)}>
-              <strong>{file.name}</strong>{' '}
+            <li className="nd-part" key={fileKey(file)}>
+              <strong className="nd-part">{file.name}</strong>{' '}
               {refusedText ? refusedText(reason, file) : words.fileRefused[reason]}
             </li>
           ))}
@@ -199,7 +203,7 @@ function FileItem({
       <div className="nd-file-text">
         <span className="nd-file-name">{file.name}</span>
         <span className="nd-file-detail">
-          <bdi>{fileSize(file.size)}</bdi>
+          <bdi className="nd-part">{fileSize(file.size)}</bdi>
           {note ? <> · {note}</> : null}
         </span>
         {progress === undefined || error ? null : <Progress label={file.name} value={progress} />}

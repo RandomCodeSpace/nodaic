@@ -1,20 +1,22 @@
 'use client';
 
-import { useId, type ComponentProps, type ForwardedRef, type ReactElement, type ReactNode } from 'react';
+import { useId, type ForwardedRef, type ReactElement, type ReactNode } from 'react';
+import type { Title } from './closed-types.ts';
 import { cx } from './cx.ts';
 import { withRef } from './with-ref.ts';
+import type { NativeProps } from './native-props.ts';
 
-export interface FieldsetProps extends ComponentProps<'fieldset'> {
+export interface FieldsetProps<Legend extends ReactNode = ReactNode> extends NativeProps<'fieldset'> {
   /** The name of the group. A screen reader says it before the first control. */
-  legend: ReactNode;
+  legend: Title<Legend>;
   hint?: ReactNode;
   /** What is wrong with the controls together, for example a start after the end. */
   error?: ReactNode;
 }
 
 /** Controls that belong together, for example an address. `disabled` turns all of them off. */
-export const Fieldset = withRef(function Fieldset(
-  { legend, hint, error, className, children, ...rest }: FieldsetProps,
+export const Fieldset = withRef(function Fieldset<Legend extends ReactNode>(
+  { legend, hint, error, className, children, ...rest }: FieldsetProps<Legend>,
   ref: ForwardedRef<HTMLFieldSetElement>,
 ): ReactElement {
   const id = useId();
@@ -30,7 +32,7 @@ export const Fieldset = withRef(function Fieldset(
       aria-describedby={describedBy || undefined}
       className={cx('nd-fieldset', className)}
     >
-      <legend>{legend}</legend>
+      <legend className="nd-part">{legend}</legend>
       {hint ? (
         <p id={hintId} className="nd-field-hint">
           {hint}

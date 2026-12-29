@@ -63,13 +63,12 @@ async function content(
     try {
       if (node.type === 'code') {
         if (node.lang === 'mermaid') styles.add(graph);
-        blocks.set(
-          node,
-          node.lang === 'mermaid'
-            ? // Called and not rendered, so that a fault has the line of the page.
-              MermaidPicture({ text: node.value })
-            : await codeBlock(node.value, node.lang ?? ''),
-        );
+        if (node.lang === 'mermaid') {
+          const picture = <MermaidPicture text={node.value} />;
+          // Rendered here one time, so that a fault has the line of the page.
+          renderToString(picture);
+          blocks.set(node, picture);
+        } else blocks.set(node, await codeBlock(node.value, node.lang ?? ''));
       }
       if (node.type === 'table')
         for (const cell of node.children[0]?.children ?? [])

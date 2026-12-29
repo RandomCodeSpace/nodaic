@@ -36,7 +36,7 @@ function read(row: Reader, id: string): CellValue {
 interface ModelOptions<Row> {
   columns: readonly DataColumn<Row>[];
   rows: readonly Row[];
-  rowKey: (row: Row) => string;
+  rowKey: (keyof Row & string) | ((row: Row) => string);
   locale: string;
   search: string;
   filters: readonly ColumnFilter[];
@@ -73,13 +73,18 @@ export function useRows<Row>({
         filterFn: (row: Reader, id: string, value: FilterValue) => passes(read(row, id), value),
       }));
   }, [columns, locale]);
+  const field = typeof rowKey === 'string' ? rowKey : undefined;
   const data = useMemo(
-    // oxlint-disable-next-line react/memo-dependencies -- see below
-    () => rows.map((original): ModelRow<Row> => ({ id: rowKey(original), original })),
+    () =>
+      rows.map((original, index): ModelRow<Row> => ({
+        // oxlint-disable-next-line react/memo-dependencies -- see below
+        id: typeof rowKey === 'function' ? rowKey(original) : String(original[rowKey] ?? index),
+        original,
+      })),
     // A new function in each render must not make new rows. The key of a row never changes. But TanStack
     // keeps the values and the order of a row, so new columns or a new locale need new rows.
     // oxlint-disable-next-line react/exhaustive-deps
-    [rows, definitions],
+    [rows, definitions, field],
   );
   const searched = fold(search.trim());
   const table = useTable({

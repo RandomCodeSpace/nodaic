@@ -15,7 +15,7 @@ there is room.
 
 ## Change the size
 
-An icon is `1rem` wide and takes the color of the text. Change the size in your CSS.
+An icon is `1rem` wide and takes the color of the text. Change the size with a class of your own.
 
 [A large icon](../../examples/icons/size.tsx)
 

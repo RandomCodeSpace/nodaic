@@ -1,11 +1,12 @@
 'use client';
 import { PreviewCard } from '@base-ui/react/preview-card';
-import type { ComponentProps, ForwardedRef, ReactElement, ReactNode } from 'react';
+import type { ForwardedRef, ReactElement, ReactNode } from 'react';
 import { cx } from './cx.ts';
 import { usePortalContainer } from './theme.tsx';
 import { withRef } from './with-ref.ts';
+import type { NativeProps } from './native-props.ts';
 
-export interface HoverCardProps extends ComponentProps<'a'> {
+export interface HoverCardProps extends NativeProps<'a'> {
   href: string;
   /** A visual preview. Include this information on the linked page too. */
   preview: ReactNode;

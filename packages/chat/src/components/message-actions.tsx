@@ -2,29 +2,32 @@
 
 import { cx, withRef } from '@nodaic/ui/internal';
 import { CheckIcon, CopyIcon, IconButton } from '@nodaic/ui';
-import {
-  useEffect,
-  useRef,
-  useState,
-  type ComponentProps,
-  type ForwardedRef,
-  type ReactElement,
-} from 'react';
+import { useEffect, useRef, useState, type ForwardedRef, type ReactElement } from 'react';
 import { AgainIcon, BadIcon, GoodIcon } from './icons.tsx';
 import { useChatWords } from './words.tsx';
+import type { NativeProps } from '@nodaic/ui';
 
 export type Opinion = 'good' | 'bad';
 
-export interface MessageActionsProps extends Omit<ComponentProps<'div'>, 'defaultValue'> {
+interface MessageActionsBase extends Omit<NativeProps<'div'>, 'defaultValue'> {
   /** The text that the copy button copies. Without it, there is no copy button. */
   copy?: string | (() => string);
-  /** The opinion of the user. With one of these three props, the two opinion buttons show. */
-  value?: Opinion | null;
-  defaultValue?: Opinion | null;
+  /** The user has a new opinion. With it, or with a value, the two opinion buttons show. */
   onValueChange?: (value: Opinion | null) => void;
   /** With it, a button asks for a new answer. */
   onAgain?: () => void;
 }
+
+/** The application has the opinion, or the buttons have it. */
+type Rating =
+  | {
+      /** The opinion of the user. */
+      value: Opinion | null;
+      defaultValue?: undefined;
+    }
+  | { value?: undefined; defaultValue?: Opinion | null | undefined };
+
+export type MessageActionsProps = MessageActionsBase & Rating;
 
 /** The buttons below an answer: copy, good, bad and again. Put more buttons in it as children. */
 export const MessageActions = withRef(function MessageActions(

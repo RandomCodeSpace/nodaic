@@ -5,6 +5,7 @@
     align-items: center;
     justify-content: center;
     gap: 0.4375rem;
+    max-inline-size: 100%;
     min-block-size: var(--nd-control);
     margin: 0;
     padding: var(--nd-nudge) 0.8125rem 0;
@@ -14,12 +15,11 @@
     background-clip: border-box;
     box-shadow: var(--nd-edge-control);
     color: var(--nd-ink);
-    font: inherit;
-    font-weight: var(--nd-weight-medium);
-    line-height: 1.2;
+    font: var(--nd-weight-medium) var(--nd-text-m) / 1.2 var(--nd-font);
     text-align: center;
     text-decoration: none;
     white-space: nowrap;
+    overflow: clip;
     cursor: pointer;
     user-select: none;
     -webkit-tap-highlight-color: transparent;
@@ -129,7 +129,6 @@
 
     /* On a phone, a long text goes to a second line and not out of the window. */
     @media (width < 30rem) {
-      max-inline-size: 100%;
       padding-block-end: 0.0625rem;
       white-space: normal;
     }

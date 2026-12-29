@@ -17,7 +17,7 @@ A table never scrolls to the side. Set `from` on a column to hide it in a narrow
 
 ## Show the chosen row
 
-Set `current` to the key of the row that the page shows in detail.
+Set `current` to the key of the row that the page shows in detail. It has the type that `rowKey` gives.
 
 [A chosen invoice](../../../examples/table/current.tsx)
 

@@ -58,9 +58,89 @@ func TestRead(t *testing.T) {
 	got, err := Read(dir, filepath.Join(dir, "demo.tsx"), "DemoProps")
 	want := []Property{
 		{Name: "x", Type: "boolean", Initial: "false"},
-		{Name: "tone", Type: "'red' | 'green' | undefined", Initial: "fn('a,b', {x: 0})", Comment: "First line. Next line."},
+		{Name: "tone", Type: "'red' | 'green'", Initial: "fn('a,b', {x: 0})", Comment: "First line. Next line."},
 		{Name: "callback", Type: "(value: Map<string, boolean>) => void"},
 		{Name: "extra", Type: "string"},
+	}
+	if err != nil || !slices.Equal(got, want) {
+		t.Fatalf("%+v: %v", got, err)
+	}
+}
+
+// A generic type shows what the reference gives to it.
+func TestGeneric(t *testing.T) {
+	dir := t.TempDir()
+	write(t, dir, "value.ts", `export type Value<T> = { value: T | null; initial?: never } | { value?: never; initial?: T };
+export type Read<Row, Cell> = (row: Row) => Cell | null;`)
+	write(t, dir, "demo.ts", `import type { Value, Read } from './value.ts';
+type Tone = 'a' | 'b';
+interface Item<Key extends string = string> { key: Key; T: 'T' }
+type Keys<C> = keyof C;
+type Props<Row, const Columns extends readonly Item[] = readonly Item<'x'>[]> = Omit<Item, 'T'> & Value<Tone> & {
+  columns: Columns;
+  sort?: Keys<Columns>;
+  onSort?: (key: Item['key'], other: Columns['key']) => void;
+  read?: Read<Row, string> | Read<Row, number>;
+  title: Exclude<ReactNode, boolean | null | undefined>;
+} & ({ sort?: never } | { read?: never }) & { gone?: never } & (Row extends 'a' ? { b: 1 } : unknown)`)
+	got, err := Read(dir, "demo.ts", "Props")
+	want := []Property{
+		{Name: "key", Type: "string", Required: true},
+		{Name: "value", Type: "'a' | 'b' | null"},
+		{Name: "initial", Type: "'a' | 'b'"},
+		{Name: "columns", Type: "readonly Item<'x'>[]", Required: true},
+		{Name: "sort", Type: "Keys<Columns>"},
+		{Name: "onSort", Type: "(key: string, other: Columns['key']) => void"},
+		{Name: "read", Type: "((row: Row) => string | null) | ((row: Row) => number | null)"},
+		{Name: "title", Type: "ReactNode", Required: true},
+	}
+	if err != nil || !slices.Equal(got, want) {
+		t.Fatalf("%+v: %v", got, err)
+	}
+}
+
+func TestTidy(t *testing.T) {
+	for _, test := range [][3]string{
+		{"undefined | string | undefined", "", "string"}, {"boolean | false | undefined", "", "boolean"},
+		{"() => void | (() => void) | undefined", "", "() => void | (() => void) | undefined"},
+		{"((id: string) => void) | undefined", "", "(id: string) => void"}, {"'a|b' | (1 | undefined)[] | undefined", "", "'a|b' | (1 | undefined)[]"},
+		{"undefined", "", "undefined"}, {"NodesOf<A>", "The nodes. @shown readonly Node[]", "readonly Node[]"},
+	} {
+		row := Property{Type: test[0], Comment: test[1]}
+		if tidy(&row); row.Type != test[2] || strings.Contains(row.Comment, "@") {
+			t.Errorf("%q: %+v, want %q", test[0], row, test[2])
+		}
+	}
+	row := Property{Type: "string | undefined", Required: true}
+	if tidy(&row); row.Type != "string | undefined" {
+		t.Error(row)
+	}
+}
+
+// The shared types close combinations of properties. A table shows only what a user can write.
+func TestClosed(t *testing.T) {
+	dir := t.TempDir()
+	write(t, dir, "closed.ts", `export type Valued<Value, Change = Value> =
+  | { value?: never; defaultValue?: Value | undefined; onChange?: (value: Change) => void }
+  | { value: Value | undefined; defaultValue?: never; onChange: (value: Change) => void };`)
+	write(t, dir, "demo.tsx", `
+ import type { Valued } from './closed.ts';
+ interface Base<Choice extends string, Label extends string = string> {
+  label: Name<Label>;
+  /** The choice. */
+  value?: NoInfer<Choice>;
+ }
+ type Mark = { dot?: false; count: number } | { dot: true; count?: never };
+ export type DemoProps<Choice extends string, Label extends string = string> =
+  Base<Choice, Label> & Valued<NoInfer<Choice>> & Mark;`)
+	got, err := Read(dir, "demo.tsx", "DemoProps")
+	want := []Property{
+		{Name: "label", Type: "string", Required: true},
+		{Name: "value", Type: "Choice", Comment: "The choice."},
+		{Name: "defaultValue", Type: "Choice"},
+		{Name: "onChange", Type: "(value: Choice) => void"},
+		{Name: "dot", Type: "boolean"},
+		{Name: "count", Type: "number"},
 	}
 	if err != nil || !slices.Equal(got, want) {
 		t.Fatalf("%+v: %v", got, err)
@@ -100,7 +180,7 @@ func FuzzReader(f *testing.F) {
 		}
 		r := reader{root: folder, sources: map[string]*source{s.file: s}, active: map[reference]bool{}}
 		defer catch(&err)
-		r.named(s, "Props", 1)
+		r.named(s, "Props", 1, nil, nil)
 	})
 }
 

@@ -1,9 +1,13 @@
 import { cx } from '@nodaic/ui/internal';
-import type { ComponentProps, ReactElement } from 'react';
+import type { ForwardedRef, ReactElement } from 'react';
 import { readable } from '../geometry.ts';
+import { scrollable } from '../picture.tsx';
 import type { Drawing } from './draw.ts';
+import type { NativeProps } from '@nodaic/ui';
 
-interface DrawingFigureProps extends Omit<ComponentProps<'figure'>, 'children'> {
+interface DrawingFigureProps extends Omit<NativeProps<'figure'>, 'children' | 'ref'> {
+  /** The ref of the application. */
+  figure: ForwardedRef<HTMLElement>;
   drawing: Drawing;
   /** What a screen reader reads if the diagram has no description: its text. */
   text: string;
@@ -12,6 +16,7 @@ interface DrawingFigureProps extends Omit<ComponentProps<'figure'>, 'children'> 
 
 /** The frame of a diagram. A person can always read it, so a wide one moves with a finger or a wheel. */
 export function DrawingFigure({
+  figure,
   drawing,
   text,
   label,
@@ -20,8 +25,8 @@ export function DrawingFigure({
 }: DrawingFigureProps): ReactElement {
   const { kind, width, height, content, hasLinks, description } = drawing;
   return (
-    <figure {...rest} className={cx('nd-graph-picture nd-mermaid', className)}>
-      <div className="nd-graph-paper">
+    <figure {...rest} ref={figure} className={cx('nd-graph-picture nd-mermaid', className)}>
+      <div className="nd-graph-paper" {...scrollable(width, label)}>
         <svg
           className="nd-graph-space"
           width={Math.round(width * readable)}

@@ -2,6 +2,7 @@
   .nd-tag {
     display: inline-flex;
     flex: none;
+    max-inline-size: 100%;
     align-items: center;
     gap: 0.3125rem;
     min-block-size: 1.375rem;
@@ -14,5 +15,6 @@
     font-weight: var(--nd-weight-tag);
     line-height: 1.2;
     white-space: nowrap;
+    overflow: clip;
   }
 }

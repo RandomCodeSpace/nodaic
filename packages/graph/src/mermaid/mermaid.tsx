@@ -1,7 +1,7 @@
 'use client';
 
-import { cx } from '@nodaic/ui/internal';
-import { useEffect, useRef, useState, type ReactElement } from 'react';
+import { cx, withRef } from '@nodaic/ui/internal';
+import { useEffect, useRef, useState, type ForwardedRef, type ReactElement } from 'react';
 import { GraphPicture } from '../picture.tsx';
 import { useGraphWords } from '../translation.tsx';
 import { DrawingFigure } from './figure.tsx';
@@ -24,7 +24,10 @@ export interface MermaidProps extends MermaidPictureProps {
  * A Mermaid diagram from a text that can change, for example an answer that grows. It loads only the code
  * for this kind of diagram. Until then, and if the text is wrong, it shows the text.
  */
-export function Mermaid({ text, label, words: own, onFault, ...rest }: MermaidProps): ReactElement {
+export const Mermaid = withRef(function Mermaid(
+  { text, label, words: own, onFault, ...rest }: MermaidProps,
+  ref: ForwardedRef<HTMLElement>,
+): ReactElement {
   const words = { ...useGraphWords(), ...own };
   const [last, setLast] = useState<{ text: string; loaded: Loaded } | null>(null);
   const report = useRef(onFault);
@@ -60,6 +63,7 @@ export function Mermaid({ text, label, words: own, onFault, ...rest }: MermaidPr
     return (
       <DrawingFigure
         {...rest}
+        figure={ref}
         drawing={drawing}
         text={text}
         label={label ?? drawing.label ?? words.diagram}
@@ -68,13 +72,15 @@ export function Mermaid({ text, label, words: own, onFault, ...rest }: MermaidPr
   }
   if (loaded) {
     const { label: title, description: _, ...graph } = loaded.chart;
-    return <GraphPicture {...rest} {...graph} label={label ?? title ?? words.diagram} words={words} />;
+    return (
+      <GraphPicture {...rest} ref={ref} {...graph} label={label ?? title ?? words.diagram} words={words} />
+    );
   }
   return (
-    <figure {...rest} className={cx('nd-mermaid', rest.className)}>
+    <figure {...rest} ref={ref} className={cx('nd-mermaid', rest.className)}>
       <pre className="nd-mermaid-text">
         <code>{text}</code>
       </pre>
     </figure>
   );
-}
+});

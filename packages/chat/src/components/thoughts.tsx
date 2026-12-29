@@ -1,9 +1,12 @@
 import { cx, withRef } from '@nodaic/ui/internal';
 import { ChevronDownIcon } from '@nodaic/ui';
-import type { ComponentProps, ForwardedRef, ReactElement, ReactNode } from 'react';
+import type { ForwardedRef, ReactElement, ReactNode } from 'react';
 import { useChatWords } from './words.tsx';
+import type { NativeProps } from '@nodaic/ui';
 
 export type ThoughtState = 'waiting' | 'running' | 'done' | 'failed';
+
+const states: Record<ThoughtState, true> = { waiting: true, running: true, done: true, failed: true };
 
 export interface Thought {
   id: string;
@@ -17,7 +20,7 @@ export interface Thought {
   open?: boolean;
 }
 
-export interface ThoughtsProps extends Omit<ComponentProps<'ol'>, 'children'> {
+export interface ThoughtsProps extends Omit<NativeProps<'ol'>, 'children'> {
   /** What the steps are, for a screen reader. */
   label?: string;
   steps: readonly Thought[];
@@ -34,10 +37,12 @@ export const Thoughts = withRef(function Thoughts(
   const words = useChatWords();
   return (
     <ol {...rest} ref={ref} aria-label={label ?? words.steps} className={cx('nd-thoughts', className)}>
-      {steps.map((step) => {
-        const state = words[step.state];
+      {steps.map(({ state: given, ...step }) => {
+        // A state that does not exist, from JavaScript, is a step that waits.
+        const now = Object.hasOwn(states, given) ? given : 'waiting';
+        const state = words[now];
         // The text of a state that needs attention is visible. The color is never the only sign.
-        const loud = step.state === 'running' || step.state === 'failed';
+        const loud = now === 'running' || now === 'failed';
         const line = (
           <>
             <span className="nd-thought-title">{step.title}</span>
@@ -50,12 +55,12 @@ export const Thoughts = withRef(function Thoughts(
           <li
             key={step.id}
             className="nd-thought"
-            data-state={step.state}
-            aria-current={step.state === 'running' ? 'step' : undefined}
+            data-state={now}
+            aria-current={now === 'running' ? 'step' : undefined}
           >
             <span className="nd-thought-stop" aria-hidden="true" />
             {step.detail ? (
-              <details open={step.open}>
+              <details className="nd-thought-more" open={step.open}>
                 <summary className="nd-thought-line">{line}</summary>
                 <div className="nd-thought-detail">{step.detail}</div>
               </details>

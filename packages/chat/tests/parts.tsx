@@ -35,6 +35,7 @@ export const parts: Partial<Record<keyof typeof chat, ReactElement<RefAttributes
     <chat.Composer
       defaultValue="A long draft"
       maxLength={10}
+      onSend={() => undefined}
       placeholder="Ask a question"
       onFiles={() => undefined}
       attachments={<chat.FileCard name="trace.zip" progress={0.4} onRemove={() => undefined} />}
@@ -46,12 +47,13 @@ export const parts: Partial<Record<keyof typeof chat, ReactElement<RefAttributes
     <chat.Suggestions
       triggers={[{ char: '/', label: 'Commands', options: [{ value: 'deploy', label: 'Deploy' }] }]}
     >
-      <chat.Composer running />
+      <chat.Composer running onStop={() => undefined} onSend={() => undefined} />
     </chat.Suggestions>
   ),
   Prompts: (
     <chat.Prompts
       title="Try one"
+      onSelect={() => undefined}
       options={[
         { value: 'failed', label: 'Show the failed runs', detail: 'Of the last night' },
         { value: 'slow', label: 'Find the slowest test' },
@@ -60,13 +62,19 @@ export const parts: Partial<Record<keyof typeof chat, ReactElement<RefAttributes
   ),
   Welcome: (
     <chat.Welcome title="What do you want to know?" description="Ask about a run or a release.">
-      <chat.Prompts aria-label="Ideas" options={[{ value: 'a', label: 'Show the failed runs' }]} />
+      <chat.Prompts
+        aria-label="Ideas"
+        onSelect={() => undefined}
+        options={[{ value: 'a', label: 'Show the failed runs' }]}
+      />
     </chat.Welcome>
   ),
   ConversationList: (
     <chat.ConversationList
       now={Date.UTC(2026, 2, 2, 12)}
       current="a"
+      onSelect={() => undefined}
+      onAction={() => undefined}
       items={[
         { id: 'a', title: 'Release build', time: Date.UTC(2026, 2, 2, 9) },
         {

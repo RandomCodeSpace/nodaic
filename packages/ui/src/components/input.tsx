@@ -1,14 +1,18 @@
 'use client';
 
-import type { ComponentProps, ReactElement, ForwardedRef } from 'react';
+import type { ReactElement, ForwardedRef } from 'react';
+import type { Name, Typed } from './closed-types.ts';
 import { cx } from './cx.ts';
 import { useFieldControl } from './field.tsx';
 import { SearchIcon } from './icons.tsx';
 import { withRef } from './with-ref.ts';
+import type { NativeProps } from './native-props.ts';
 
-export interface TextInputProps extends ComponentProps<'input'> {
+interface TextInputBase extends NativeProps<'input'> {
   type?: 'text' | 'email' | 'url' | 'tel' | 'password' | 'number' | 'date' | 'time' | 'datetime-local';
 }
+
+export type TextInputProps = TextInputBase & Typed<HTMLInputElement>;
 
 export const TextInput = withRef(function TextInput(
   { type = 'text', className, ...rest }: TextInputProps,
@@ -19,8 +23,10 @@ export const TextInput = withRef(function TextInput(
   );
 });
 
+export type TextAreaProps = NativeProps<'textarea'> & Typed<HTMLTextAreaElement>;
+
 export const TextArea = withRef(function TextArea(
-  { className, rows = 4, ...rest }: ComponentProps<'textarea'>,
+  { className, rows = 4, ...rest }: TextAreaProps,
   ref: ForwardedRef<HTMLTextAreaElement>,
 ): ReactElement {
   return (
@@ -34,13 +40,16 @@ export const TextArea = withRef(function TextArea(
   );
 });
 
-export interface SearchInputProps extends Omit<ComponentProps<'input'>, 'type'> {
+interface SearchInputBase<Label extends string = string> extends Omit<NativeProps<'input'>, 'type'> {
   /** The name of the search. A placeholder is not a name, because it goes away. */
-  label: string;
+  label: Name<Label>;
 }
 
-export const SearchInput = withRef(function SearchInput(
-  { label, className, ...rest }: SearchInputProps,
+export type SearchInputProps<Label extends string = string> = SearchInputBase<Label> &
+  Typed<HTMLInputElement>;
+
+export const SearchInput = withRef(function SearchInput<Label extends string>(
+  { label, className, ...rest }: SearchInputProps<Label>,
   ref: ForwardedRef<HTMLInputElement>,
 ): ReactElement {
   return (

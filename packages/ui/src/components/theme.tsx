@@ -7,19 +7,19 @@ import {
   useMemo,
   useRef,
   useState,
-  type ComponentProps,
   type ReactElement,
   type ForwardedRef,
 } from 'react';
 import { cx } from './cx.ts';
 import { PortalContext } from './portal-context.ts';
 import { withRef } from './with-ref.ts';
+import type { NativeProps } from './native-props.ts';
 
 export type Look = 'paper' | 'transit';
 export type Scheme = 'light' | 'dark' | 'system';
 
 interface ThemeValue {
-  look: string;
+  look: Look;
   container: HTMLElement | null;
   /** The part in the top layer of the browser that has this theme in it. */
   layer: HTMLElement | null;
@@ -35,13 +35,12 @@ export function usePortalContainer(): HTMLElement | undefined {
 }
 
 /** The look of the nearest `Theme`. It is undefined if only the `html` element has a look. */
-export function useLook(): string | undefined {
+export function useLook(): Look | undefined {
   return useContext(ThemeContext)?.look;
 }
 
-export interface ThemeProps extends ComponentProps<'div'> {
-  /** `paper`, `transit`, or the name of a look of your own. */
-  look: Look | (string & {});
+export interface ThemeProps extends NativeProps<'div'> {
+  look: Look;
   /** Leave it out to keep the scheme of the page. */
   scheme?: Scheme;
 }
@@ -78,7 +77,7 @@ export const Theme = withRef(function Theme(
       <ThemeContext.Provider value={theme}>
         <PortalContext.Provider value={null}>{children}</PortalContext.Provider>
       </ThemeContext.Provider>
-      <div ref={start} />
+      <div className="nd-part" ref={start} />
     </div>
   );
 });

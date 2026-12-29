@@ -1,8 +1,9 @@
 'use client';
 
-import type { ComponentProps, ForwardedRef, MouseEvent, ReactElement, ReactNode } from 'react';
+import type { ForwardedRef, MouseEvent, ReactElement, ReactNode } from 'react';
 import { cx } from './cx.ts';
 import { withRef } from './with-ref.ts';
+import type { NativeProps } from './native-props.ts';
 
 /** A press beside the text of the input also goes to the input. */
 function focusInput(event: MouseEvent<HTMLElement>): void {
@@ -13,7 +14,7 @@ function focusInput(event: MouseEvent<HTMLElement>): void {
 
 /** The box of an input that has more parts. The input inside has no box of its own. */
 export const Frame = withRef(function Frame(
-  { className, onMouseDown, ...rest }: ComponentProps<'div'>,
+  { className, onMouseDown, ...rest }: NativeProps<'div'>,
   ref: ForwardedRef<HTMLDivElement>,
 ): ReactElement {
   return (
@@ -30,7 +31,7 @@ export const Frame = withRef(function Frame(
   );
 });
 
-interface FrameButtonProps extends Omit<ComponentProps<'button'>, 'type' | 'className'> {
+interface FrameButtonProps extends Omit<NativeProps<'button'>, 'type' | 'className'> {
   label: string;
 }
 
@@ -48,7 +49,7 @@ export function FrameButton({ label, ...rest }: FrameButtonProps): ReactElement 
   );
 }
 
-export interface InputGroupProps extends ComponentProps<'div'> {
+export interface InputGroupProps extends NativeProps<'div'> {
   /** A text, an icon or a button before the input. */
   start?: ReactNode;
   /** A text, an icon or a button after the input. */

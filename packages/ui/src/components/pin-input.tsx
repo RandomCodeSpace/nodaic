@@ -1,26 +1,27 @@
 'use client';
 
-import { useRef, useState, type ComponentProps, type ForwardedRef, type ReactElement } from 'react';
+import { useRef, useState, type ForwardedRef, type ReactElement } from 'react';
+import type { ValuedInput } from './closed-types.ts';
 import { cx } from './cx.ts';
 import { useFieldControl } from './field.tsx';
 import { useFormValue } from './use-form-value.ts';
 import { useJoinedRef } from './use-joined-ref.ts';
 import { withRef } from './with-ref.ts';
+import type { NativeProps } from './native-props.ts';
 
-export interface PinInputProps extends Omit<
-  ComponentProps<'input'>,
+interface PinInputBase extends Omit<
+  NativeProps<'input'>,
   'type' | 'value' | 'defaultValue' | 'pattern' | 'minLength' | 'maxLength'
 > {
   /** How many characters the code has. */
   length?: number;
   /** `any` also permits letters. */
   characters?: 'digits' | 'any';
-  value?: string;
-  defaultValue?: string;
-  onValueChange?: (value: string) => void;
   /** Runs when the user has given the last character. */
   onComplete?: (value: string) => void;
 }
+
+export type PinInputProps = PinInputBase & ValuedInput<string>;
 
 /**
  * A one-time code. It is one input that covers the boxes. Thus paste, the code from a message and a
@@ -55,6 +56,7 @@ export const PinInput = withRef(function PinInput(
   return (
     <div className={cx('nd-pin', className)} dir="ltr">
       <input
+        className="nd-part"
         autoComplete="one-time-code"
         inputMode={characters === 'digits' ? 'numeric' : 'text'}
         autoCapitalize="none"

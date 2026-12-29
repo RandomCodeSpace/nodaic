@@ -69,6 +69,8 @@
   }
 
   :is(.nd-stack, .nd-grid) {
+    gap: 0.75rem;
+
     &[data-gap='none'] {
       gap: 0;
     }
@@ -81,16 +83,32 @@
       gap: 0.5rem;
     }
 
-    &[data-gap='m'] {
-      gap: 0.75rem;
-    }
-
     &[data-gap='l'] {
       gap: 1.25rem;
     }
 
     &[data-gap='xl'] {
       gap: 2rem;
+    }
+
+    &[data-padding='xs'] {
+      padding: 0.25rem;
+    }
+
+    &[data-padding='s'] {
+      padding: 0.5rem;
+    }
+
+    &[data-padding='m'] {
+      padding: 0.75rem;
+    }
+
+    &[data-padding='l'] {
+      padding: 1.25rem;
+    }
+
+    &[data-padding='xl'] {
+      padding: 2rem;
     }
   }
 }

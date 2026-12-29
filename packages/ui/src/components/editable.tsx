@@ -1,19 +1,23 @@
 'use client';
 
-import { useRef, useState, type ComponentProps, type ForwardedRef, type ReactElement } from 'react';
+import { useRef, useState, type ForwardedRef, type ReactElement } from 'react';
+import type { ValuedInput } from './closed-types.ts';
 import { cx } from './cx.ts';
 import { useFieldControl } from './field.tsx';
 import { EditIcon } from './icons.tsx';
 import { useFormValue } from './use-form-value.ts';
 import { useJoinedRef } from './use-joined-ref.ts';
 import { withRef } from './with-ref.ts';
+import type { NativeProps } from './native-props.ts';
 
-export interface EditableProps extends Omit<ComponentProps<'input'>, 'type' | 'value' | 'defaultValue'> {
+interface EditableBase extends Omit<NativeProps<'input'>, 'type' | 'value' | 'defaultValue'> {
   value?: string;
   defaultValue?: string;
   /** Runs when the user saves a new text, not for each key. */
   onValueChange?: (value: string) => void;
 }
+
+export type EditableProps = EditableBase & ValuedInput<string>;
 
 /**
  * A text that the user can change in its place, for example a title. Enter and a press outside save it,

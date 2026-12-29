@@ -1,6 +1,7 @@
-import type { ComponentProps, ForwardedRef, ReactElement, ReactNode } from 'react';
+import type { ForwardedRef, ReactElement, ReactNode } from 'react';
 import { cx } from './cx.ts';
 import { withRef } from './with-ref.ts';
+import type { NativeProps } from './native-props.ts';
 
 export interface Description {
   key: string;
@@ -8,7 +9,7 @@ export interface Description {
   value: ReactNode;
 }
 
-export interface DescriptionListProps extends Omit<ComponentProps<'dl'>, 'children'> {
+export interface DescriptionListProps extends Omit<NativeProps<'dl'>, 'children'> {
   items: readonly Description[];
   /** `horizontal` puts the value beside the name, if there is room. */
   orientation?: 'horizontal' | 'vertical';
@@ -22,9 +23,9 @@ export const DescriptionList = withRef(function DescriptionList(
   return (
     <dl {...rest} ref={ref} className={cx('nd-description-list', className)} data-orientation={orientation}>
       {items.map((item) => (
-        <div key={item.key}>
-          <dt>{item.label}</dt>
-          <dd>{item.value}</dd>
+        <div className="nd-part" key={item.key}>
+          <dt className="nd-part">{item.label}</dt>
+          <dd className="nd-part">{item.value}</dd>
         </div>
       ))}
     </dl>

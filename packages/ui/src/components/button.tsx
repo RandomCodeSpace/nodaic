@@ -1,11 +1,14 @@
 'use client';
 
 import { Button as BaseButton } from '@base-ui/react/button';
-import { useContext, type ComponentProps, type ForwardedRef, type ReactElement, type ReactNode } from 'react';
+import { useContext, type ForwardedRef, type ReactElement, type ReactNode } from 'react';
+import type { Name } from './closed-types.ts';
 import { cx } from './cx.ts';
+import { oneOf } from './one-of.ts';
 import { TooltipTriggerContext } from './tooltip-context.ts';
 import { useStarted } from './use-started.ts';
 import { withRef } from './with-ref.ts';
+import type { NativeProps } from './native-props.ts';
 
 export type ButtonVariant = 'primary' | 'secondary' | 'quiet' | 'danger';
 export type ButtonSize = 'medium' | 'small';
@@ -16,7 +19,7 @@ interface ButtonLook {
   size?: ButtonSize;
 }
 
-export interface ButtonProps extends Omit<ComponentProps<'button'>, 'formAction'>, ButtonLook {
+export interface ButtonProps extends Omit<NativeProps<'button'>, 'formAction'>, ButtonLook {
   /** An address. React writes an inline script for a function, and a strict content policy blocks that. */
   formAction?: string;
   /** Shows that the action runs. The button keeps its focus and ignores more presses. */
@@ -45,14 +48,17 @@ export const Button = withRef(function Button(
   );
 });
 
-export interface IconButtonProps extends Omit<ButtonProps, 'aria-label' | 'children'> {
+export interface IconButtonProps<Label extends string = string> extends Omit<
+  ButtonProps,
+  'aria-label' | 'children'
+> {
   /** The name of the action. A screen reader says it, and it is the title of the button. */
-  label: string;
+  label: Name<Label>;
   children: ReactNode;
 }
 
-export const IconButton = withRef(function IconButton(
-  { label, variant = 'quiet', className, ...rest }: IconButtonProps,
+export const IconButton = withRef(function IconButton<Label extends string>(
+  { label, variant = 'quiet', className, ...rest }: IconButtonProps<Label>,
   ref: ForwardedRef<HTMLButtonElement>,
 ): ReactElement {
   // A `Tooltip` shows the name, so the title of the browser would show it a second time.
@@ -62,14 +68,14 @@ export const IconButton = withRef(function IconButton(
       title={tooltip ? undefined : label}
       {...rest}
       ref={ref}
-      variant={variant}
+      variant={oneOf(variant, ['quiet', 'primary', 'secondary', 'danger'], 'quiet')}
       aria-label={label}
       className={cx('nd-icon-button', className)}
     />
   );
 });
 
-export interface ButtonLinkProps extends ComponentProps<'a'>, ButtonLook {
+export interface ButtonLinkProps extends NativeProps<'a'>, ButtonLook {
   href: string;
 }
 

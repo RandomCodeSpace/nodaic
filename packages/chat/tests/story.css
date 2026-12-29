@@ -51,3 +51,12 @@
 .low {
   padding-block-start: 20rem;
 }
+
+/* The two widths of the tests with difficult texts. */
+.w320 {
+  inline-size: 320px;
+}
+
+.w700 {
+  inline-size: 700px;
+}

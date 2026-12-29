@@ -1,4 +1,5 @@
 import '../src/styles.css';
+import './tall.css';
 import { useState, type ReactElement } from 'react';
 import { afterEach, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
@@ -51,7 +52,7 @@ function Editor({ text }: { text: string }): ReactElement {
       groups={groups}
       direction={direction}
       onMove={onMove}
-      style={{ blockSize: 600 }}
+      className="tall"
     />
   );
 }
@@ -173,7 +174,7 @@ describe('the groups of the live graph', () => {
       group: 'g',
       position: { x: Math.floor(index / 20) * 300, y: (index % 20) * 160 },
     }));
-    await render(<Graph label="Tasks" nodes={many} edges={[]} groups={groups} style={{ blockSize: 600 }} />);
+    await render(<Graph label="Tasks" nodes={many} edges={[]} groups={groups} className="tall" />);
     await expect.poll(() => document.querySelector('.nd-graph-live[data-ready]'), slow).not.toBeNull();
     await expect.poll(() => find('.nd-graph-cover').hidden, slow).toBe(false);
     const canvas = document.querySelector<HTMLCanvasElement>('canvas.nd-graph-cover');
@@ -213,6 +214,36 @@ test.each([
     .poll(() => (document.activeElement instanceof HTMLElement ? document.activeElement.dataset['id'] : ''))
     .toBe('b');
 });
+
+test.each(['LR', 'TB'])(
+  'from right to left, labels and titles are in their place in the picture: %s',
+  async (way) => {
+    document.documentElement.dir = 'rtl';
+    const text = shop.replace('LR', way).replace('|ask|', '|a label that is long and gets two lines|');
+    await picture(text);
+    const root = find('.nd-graph-drawing');
+    const area = root.getBoundingClientRect();
+    const labels = [...root.querySelectorAll('.nd-graph-label')].filter(
+      (label) => label.getBoundingClientRect().width > 0,
+    );
+    expect(labels).toHaveLength(2);
+    // The label is on its own line.
+    const line = root.querySelectorAll('.nd-graph-curve > .nd-graph-line')[2]?.getBoundingClientRect();
+    const label = labels
+      .find(({ textContent }) => textContent.includes('two lines'))
+      ?.getBoundingClientRect();
+    expect(line && label && !apart(line, label)).toBe(true);
+    for (const part of labels) expect(contains(area, part.getBoundingClientRect())).toBe(true);
+    const panels = [...root.querySelectorAll('.nd-graph-panel')].map((panel) =>
+      panel.getBoundingClientRect(),
+    );
+    for (const title of root.querySelectorAll('.nd-graph-title'))
+      expect(
+        panels.some((panel) => contains(panel, title.getBoundingClientRect())),
+        title.textContent,
+      ).toBe(true);
+  },
+);
 
 describe.each(['paper', 'transit'])('%s', (look) => {
   beforeEach(() => setLook(look, 'light'));

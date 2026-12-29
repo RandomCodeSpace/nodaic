@@ -321,7 +321,7 @@ function LiveGraph(props: LiveProps): ReactElement {
         layer.style.transform = `translate(${String(shift(x, x0))}px, ${String(shift(y, y0))}px)`;
         if (layer.dataset['size'] !== String(size)) {
           layer.dataset['size'] = String(size);
-          layer.style.backgroundSize = `${String(size)}px ${String(size)}px`;
+          layer.style.setProperty('--nd-graph-tile', `${String(size)}px`);
           layer.style.inset = `0 ${String(-2 * size)}px ${String(-2 * size)}px 0`;
         }
       }

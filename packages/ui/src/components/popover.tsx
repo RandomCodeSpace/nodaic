@@ -2,28 +2,30 @@
 
 import { type ForwardedRef } from 'react';
 import { Popover as BasePopover } from '@base-ui/react/popover';
-import type { ComponentProps, ReactElement, ReactNode } from 'react';
+import type { ReactElement, ReactNode } from 'react';
+import type { Openable, Title } from './closed-types.ts';
 import { cx } from './cx.ts';
 import { useDirectionOf } from './direction.ts';
+import { oneOf } from './one-of.ts';
 import { usePortalContainer } from './theme.tsx';
 import { withRef } from './with-ref.ts';
+import type { NativeProps } from './native-props.ts';
 
-export interface PopoverProps extends Omit<ComponentProps<'div'>, 'title'> {
+interface PopoverBase<Heading extends ReactNode = ReactNode> extends Omit<NativeProps<'div'>, 'title'> {
   /** The button that opens it. */
   trigger: ReactElement;
   /** The name of the popover, at its top. */
-  title: ReactNode;
+  title: Title<Heading>;
   /** Keeps the title for a screen reader only. */
   hideTitle?: boolean;
   side?: 'top' | 'bottom';
   align?: 'start' | 'center' | 'end';
-  open?: boolean;
-  defaultOpen?: boolean;
-  onOpenChange?: (open: boolean) => void;
 }
 
+export type PopoverProps<Heading extends ReactNode = ReactNode> = PopoverBase<Heading> & Openable;
+
 /** A small panel beside a button, for details or a few controls. The page stays in use. */
-export const Popover = withRef(function Popover(
+export const Popover = withRef(function Popover<Heading extends ReactNode>(
   {
     trigger,
     title,
@@ -36,7 +38,7 @@ export const Popover = withRef(function Popover(
     className,
     children,
     ...rest
-  }: PopoverProps,
+  }: PopoverProps<Heading>,
   ref: ForwardedRef<HTMLDivElement>,
 ): ReactElement {
   const [direction, read] = useDirectionOf();
@@ -55,8 +57,8 @@ export const Popover = withRef(function Popover(
           className="nd-positioner"
           positionMethod="fixed"
           dir={direction}
-          side={side}
-          align={align}
+          side={oneOf(side, ['top', 'bottom'], 'bottom')}
+          align={oneOf(align, ['start', 'center', 'end'], 'start')}
           sideOffset={6}
           collisionPadding={8}
         >

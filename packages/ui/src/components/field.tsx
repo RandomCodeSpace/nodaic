@@ -7,13 +7,14 @@ import {
   useId,
   useMemo,
   useState,
-  type ComponentProps,
   type ForwardedRef,
   type ReactElement,
   type ReactNode,
 } from 'react';
+import type { Title } from './closed-types.ts';
 import { cx } from './cx.ts';
 import { withRef } from './with-ref.ts';
+import type { NativeProps } from './native-props.ts';
 
 interface FieldValue {
   controlId: string;
@@ -25,8 +26,8 @@ interface FieldValue {
 
 const FieldContext = createContext<FieldValue | null>(null);
 
-export interface FieldProps extends Omit<ComponentProps<'div'>, 'id'> {
-  label: ReactNode;
+export interface FieldProps<Label extends ReactNode = ReactNode> extends Omit<NativeProps<'div'>, 'id'> {
+  label: Title<Label>;
   /** One short sentence that helps before the user types. */
   hint?: ReactNode;
   /** What is wrong and how to correct it. It also marks the control as not valid. */
@@ -34,8 +35,8 @@ export interface FieldProps extends Omit<ComponentProps<'div'>, 'id'> {
 }
 
 /** Gives a control its label, its hint and its error, and connects them for a screen reader. */
-export const Field = withRef(function Field(
-  { label, hint, error, className, children, ...rest }: FieldProps,
+export const Field = withRef(function Field<Label extends ReactNode>(
+  { label, hint, error, className, children, ...rest }: FieldProps<Label>,
   ref: ForwardedRef<HTMLDivElement>,
 ): ReactElement {
   const id = useId();
@@ -74,7 +75,7 @@ interface ControlAttributes {
   'aria-label'?: string | undefined;
   'aria-labelledby'?: string | undefined;
   'aria-describedby'?: string | undefined;
-  'aria-invalid'?: ComponentProps<'input'>['aria-invalid'];
+  'aria-invalid'?: NativeProps<'input'>['aria-invalid'];
 }
 
 /** The attributes that connect a control to the `Field` around it. */

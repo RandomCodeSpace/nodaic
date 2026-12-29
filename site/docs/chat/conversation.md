@@ -31,7 +31,7 @@ Put [File cards](composer.md) in `attachments`. A system message has no author.
 
 ## Make it clear for a screen reader
 
-Give each message an `author`. A screen reader says the state when an answer starts, and the complete text
+Give each message an `author`. Without one, its name is "Your message" or "Message of the assistant". A screen reader says the state when an answer starts, and the complete text
 when it ends. It does not say each word. Set `label` if a page has more than one conversation.
 
 For a long conversation, put each message in a component with `memo`.

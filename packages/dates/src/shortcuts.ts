@@ -11,7 +11,7 @@ export function lastDays(days: number, label = `Last ${String(days)} days`): Dat
 }
 
 function firstOfMonth(iso: IsoDate): IsoDate {
-  return `${iso.slice(0, 8)}01`;
+  return addDays(iso, 1 - Number(iso.slice(8)));
 }
 
 export const defaultShortcuts: readonly DateShortcut[] = [

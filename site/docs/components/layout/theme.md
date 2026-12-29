@@ -21,13 +21,14 @@ A menu or a dialog that opens from a part of the theme gets the same look. You d
 
 Popups are in an element at the end of `body`, and not in the theme. Thus no part of the page can cover them or
 cut them. This element has the look, the scheme, the direction and the language of the theme. It does not have
-your class or your styles. For your own values, make a look with its own name.
+your class.
 
 [A hint that opens](../../../examples/theme/portal.tsx)
 
-## Keep the contrast
+## Set the space
 
-The theme paints its own background and text color. Do not set other colors on it.
+The theme paints its own background and has no space around its content. Put a [Stack](stack.md) with `padding`
+in it.
 
 ## Properties
 

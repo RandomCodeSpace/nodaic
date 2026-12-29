@@ -1,12 +1,14 @@
-import type { ComponentProps, ForwardedRef, ReactElement } from 'react';
+import type { ForwardedRef, ReactElement } from 'react';
+import type { Name } from './closed-types.ts';
 import { cx } from './cx.ts';
 import { withRef } from './with-ref.ts';
-export interface ScrollAreaProps extends ComponentProps<'section'> {
+import type { NativeProps } from './native-props.ts';
+export interface ScrollAreaProps<Label extends string = string> extends NativeProps<'section'> {
   /** The name of the area, for a screen reader. */
-  label: string;
+  label: Name<Label>;
 }
-export const ScrollArea = withRef(function ScrollArea(
-  { label, className, ...rest }: ScrollAreaProps,
+export const ScrollArea = withRef(function ScrollArea<Label extends string>(
+  { label, className, ...rest }: ScrollAreaProps<Label>,
   ref: ForwardedRef<HTMLElement>,
 ): ReactElement {
   return (

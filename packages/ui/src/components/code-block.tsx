@@ -1,15 +1,16 @@
 'use client';
-import { useEffect, useState, type ComponentProps, type ForwardedRef, type ReactElement } from 'react';
+import { useEffect, useState, type ForwardedRef, type ReactElement } from 'react';
 import { cx } from './cx.ts';
 import type { Tone } from './tone.ts';
 import { withRef } from './with-ref.ts';
 import { useWords } from './words.tsx';
+import type { NativeProps } from './native-props.ts';
 
 export interface CodeToken {
   text: string;
   tone?: Tone;
 }
-export interface CodeBlockProps extends Omit<ComponentProps<'figure'>, 'children'> {
+export interface CodeBlockProps extends Omit<NativeProps<'figure'>, 'children'> {
   /** One text, or lines of tokens with a tone each. */
   code: string | readonly (readonly CodeToken[])[];
   lineNumbers?: boolean;
@@ -46,20 +47,27 @@ export const CodeBlock = withRef(function CodeBlock(
       <figcaption className="nd-code-head">
         {title}
         <button type="button" className="nd-button" data-variant="quiet" onClick={() => void copy()}>
-          <span aria-hidden="true">{result.text || words.copy}</span>
+          <span className="nd-part" aria-hidden="true">
+            {result.text || words.copy}
+          </span>
           <span className="nd-hidden">{words.copy}</span>
         </button>
         <output className="nd-hidden">
-          {result.text ? <span key={result.id}>{result.text}</span> : null}
+          {result.text ? (
+            <span className="nd-part" key={result.id}>
+              {result.text}
+            </span>
+          ) : null}
         </output>
       </figcaption>
       <pre
+        className="nd-part"
         dir="ltr"
         // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- allow keyboard scrolling
         tabIndex={0}
         aria-label={title || words.codeBlock}
       >
-        <code>
+        <code className="nd-part">
           {lines.map((line, i) => (
             // oxlint-disable-next-line react/no-array-index-key -- a line is identified by its number
             <span className="nd-code-line" key={i} data-marked={marked?.includes(i + 1) || undefined}>

@@ -5,29 +5,32 @@ import {
   useCallback,
   useRef,
   useState,
-  type ComponentProps,
   type ReactElement,
   type ReactNode,
   type RefObject,
   type ForwardedRef,
   useEffect,
 } from 'react';
+import type { Name, OpenableWindow, Title } from './closed-types.ts';
 import { Button } from './button.tsx';
 import { cx } from './cx.ts';
 import { useDirectionOf } from './direction.ts';
+import { oneOf } from './one-of.ts';
 import { usePortalContainer } from './theme.tsx';
 import { useWords } from './words.tsx';
 import { withRef } from './with-ref.ts';
+import type { NativeProps } from './native-props.ts';
 
-export interface ConfirmDialogProps extends Omit<ComponentProps<'div'>, 'title' | 'children'> {
-  /** The button that opens it. Without one, use `open`. */
-  trigger?: ReactElement;
+interface ConfirmDialogBase<Heading extends ReactNode, Confirm extends string> extends Omit<
+  NativeProps<'div'>,
+  'title' | 'children'
+> {
   /** The question, for example "Delete this file?". */
-  title: ReactNode;
+  title: Title<Heading>;
   /** What happens after the action. */
   description?: ReactNode;
   /** The text of the action. Use the verb of the question, for example "Delete". */
-  confirmLabel: string;
+  confirmLabel: Name<Confirm>;
   /** `danger` is for an action that causes a loss. */
   variant?: 'primary' | 'danger';
   /**
@@ -36,13 +39,18 @@ export interface ConfirmDialogProps extends Omit<ComponentProps<'div'>, 'title' 
    */
   onConfirm: () => unknown;
   errorText?: string;
-  open?: boolean;
-  defaultOpen?: boolean;
-  onOpenChange?: (open: boolean) => void;
 }
 
+export type ConfirmDialogProps<
+  Heading extends ReactNode = ReactNode,
+  Confirm extends string = string,
+> = ConfirmDialogBase<Heading, Confirm> & OpenableWindow<ReactElement>;
+
 /** Asks before an action. A press outside does not close it. */
-export const ConfirmDialog = withRef(function ConfirmDialog(
+export const ConfirmDialog = withRef(function ConfirmDialog<
+  Heading extends ReactNode,
+  Confirm extends string,
+>(
   {
     trigger,
     title,
@@ -56,7 +64,7 @@ export const ConfirmDialog = withRef(function ConfirmDialog(
     onOpenChange,
     className,
     ...rest
-  }: ConfirmDialogProps,
+  }: ConfirmDialogProps<Heading, Confirm>,
   ref: ForwardedRef<HTMLDivElement>,
 ) {
   const [own, setOwn] = useState(defaultOpen);
@@ -107,7 +115,7 @@ export const ConfirmDialog = withRef(function ConfirmDialog(
             busyRef={busyRef}
             confirmLabel={confirmLabel}
             cancelLabel={words.cancel}
-            variant={variant}
+            variant={oneOf(variant, ['primary', 'danger'], 'primary')}
             errorText={errorText ?? words.notDone}
             onConfirm={onConfirm}
             done={() => change(false)}

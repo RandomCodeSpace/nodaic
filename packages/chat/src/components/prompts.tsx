@@ -1,7 +1,8 @@
 'use client';
 
 import { cx, withRef } from '@nodaic/ui/internal';
-import { useId, type ComponentProps, type ForwardedRef, type ReactElement, type ReactNode } from 'react';
+import { useId, type ForwardedRef, type ReactElement, type ReactNode } from 'react';
+import type { NativeProps } from '@nodaic/ui';
 
 export interface PromptOption<Value extends string = string> {
   value: Value;
@@ -11,16 +12,27 @@ export interface PromptOption<Value extends string = string> {
   icon?: ReactNode;
 }
 
-export interface PromptsProps<Value extends string = string> extends Omit<
-  ComponentProps<'div'>,
-  'title' | 'onSelect'
+interface PromptsBase<Value extends string> extends Omit<
+  NativeProps<'div'>,
+  'title' | 'children' | 'onSelect' | 'aria-label' | 'aria-labelledby'
 > {
-  /** The title above the list. It is also the name of the list. */
-  title?: string;
   options: readonly PromptOption<Value>[];
-  onSelect?: (value: Value) => void;
+  onSelect: (value: Value) => void;
   disabled?: boolean;
 }
+
+/** A list needs a name. */
+type Name =
+  | {
+      /** The title above the list. It is also the name of the list. */
+      title: string;
+      'aria-label'?: undefined;
+      'aria-labelledby'?: undefined;
+    }
+  | { title?: undefined; 'aria-label': string; 'aria-labelledby'?: undefined }
+  | { title?: undefined; 'aria-label'?: undefined; 'aria-labelledby': string };
+
+export type PromptsProps<Value extends string = string> = PromptsBase<Value> & Name;
 
 /** Ideas for a first message. */
 export const Prompts = withRef(function Prompts<Value extends string = string>(
@@ -43,9 +55,9 @@ export const Prompts = withRef(function Prompts<Value extends string = string>(
           {title}
         </p>
       ) : null}
-      <ul>
+      <ul className="nd-prompts-list">
         {options.map((option) => (
-          <li key={option.value}>
+          <li key={option.value} className="nd-prompts-item">
             <button
               type="button"
               className="nd-prompt"

@@ -53,10 +53,10 @@ export const FormErrors = withRef(function FormErrors(
       title={title ?? words.correctFaults}
       className={cx('nd-form-errors', className)}
     >
-      <ul>
+      <ul className="nd-part">
         {errors.map(({ id, message }) => (
-          <li key={id}>
-            <a href={`#${id}`} onClick={goToControl}>
+          <li className="nd-part" key={id}>
+            <a className="nd-part" href={`#${id}`} onClick={goToControl}>
               {message}
             </a>
           </li>

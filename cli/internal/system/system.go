@@ -99,7 +99,7 @@ func (s *System) inherited(folder, file, name string, rows []props.Property) []p
 	if err != nil {
 		return rows
 	}
-	head := regexp.MustCompile(`(?s)interface ` + name + `\b(.*?)\{\n`).FindSubmatch(content)
+	head := regexp.MustCompile(`(?s)(?:interface|type) ` + name + `\b(.*?)\{\n`).FindSubmatch(content)
 	if head == nil {
 		return rows
 	}

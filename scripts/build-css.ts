@@ -2,6 +2,7 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { bundle, transform } from 'lightningcss';
+import { closeCss } from './closed-css.ts';
 
 // Each version has 8 bits: major, minor, patch.
 const version = (major: number, minor = 0): number => (major << 16) | (minor << 8);
@@ -20,7 +21,9 @@ export async function buildCss(
 ): Promise<void> {
   for (const [from, to] of files) {
     const target = join(packageFolder, 'dist', to);
-    const { code } = bundle({ filename: join(packageFolder, from), minify: true, targets });
+    const filename = join(packageFolder, from);
+    const css = closeCss(bundle({ filename }).code.toString(), filename);
+    const { code } = transform({ filename, code: Buffer.from(css), minify: true, targets });
     await mkdir(dirname(target), { recursive: true });
     await writeFile(target, code);
   }

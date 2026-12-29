@@ -3,6 +3,20 @@
     isolation: isolate;
   }
 
+  /* The same as on `body` */
+  .nd-theme,
+  .nd-theme-popups {
+    margin: 0;
+    background: var(--nd-canvas);
+    color: var(--nd-ink);
+    font-family: var(--nd-font);
+    font-size: var(--nd-text-m);
+    font-weight: var(--nd-weight);
+    line-height: 1.45;
+    accent-color: var(--nd-accent);
+    scrollbar-color: var(--nd-line-strong) transparent;
+  }
+
   /* It has no box, so it is not a part of the layout of `body`. */
   .nd-theme-popups {
     display: contents;

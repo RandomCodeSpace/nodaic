@@ -1,20 +1,13 @@
 'use client';
 
 import { cx, withRef } from '@nodaic/ui/internal';
-import {
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type ComponentProps,
-  type ForwardedRef,
-  type ReactElement,
-} from 'react';
+import { useEffect, useMemo, useRef, useState, type ForwardedRef, type ReactElement } from 'react';
 import { ConversationContext, type ConversationValue } from './conversation-context.ts';
 import { ArrowDownIcon } from './icons.tsx';
 import { useChatWords } from './words.tsx';
+import type { NativeProps } from '@nodaic/ui';
 
-export interface ConversationProps extends ComponentProps<'div'> {
+export interface ConversationProps extends NativeProps<'div'> {
   /** The name of the list of messages. */
   label?: string;
 }
