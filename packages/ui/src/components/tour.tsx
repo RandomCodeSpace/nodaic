@@ -23,8 +23,10 @@ export const Tour = withRef(function Tour(
 ): ReactElement {
   const words = useWords();
   const [local, setLocal] = useState(defaultOpen);
-  const [index, setIndex] = useState(0);
-  const visible = open ?? local;
+  const [position, setIndex] = useState(0);
+  const index = Math.max(0, Math.min(position, steps.length - 1));
+  if (position !== index) setIndex(index);
+  const visible = steps.length > 0 && (open ?? local);
   const step = steps[index];
   const container = usePortalContainer();
   useEffect(() => {
@@ -74,7 +76,7 @@ export const Tour = withRef(function Tour(
                 aria-disabled={index === 0}
                 onClick={() => setIndex(Math.max(0, index - 1))}
               >
-                Back
+                {words.back}
               </button>
               <button
                 type="button"

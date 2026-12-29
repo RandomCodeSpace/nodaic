@@ -80,13 +80,13 @@ export const Lightbox = withRef(function Lightbox(
           {image ? <img src={image.src} alt={image.alt} /> : null}
         </section>
         <button type="button" className="nd-button" disabled={images.length < 2} onClick={() => move(-1)}>
-          Previous
+          {words.previous}
         </button>
         <span dir="ltr" aria-live="polite">
           {index + 1} / {images.length}
         </span>
         <button type="button" className="nd-button" disabled={images.length < 2} onClick={() => move(1)}>
-          Next
+          {words.next}
         </button>
         <button
           type="button"

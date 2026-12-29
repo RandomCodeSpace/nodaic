@@ -24,7 +24,7 @@ export const Pagination = withRef(function Pagination(
 ): ReactElement {
   const words = useWords();
   const [local, setLocal] = useState(defaultValue);
-  const page = Math.max(1, Math.min(count, value ?? local));
+  const page = count > 0 ? Math.max(1, Math.min(count, value ?? local)) : 0;
   function control(n: number, name?: string): ReactElement {
     const disabled = n < 1 || n > count;
     const props = {

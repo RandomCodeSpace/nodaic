@@ -92,7 +92,6 @@ export const Carousel = withRef(function Carousel(
           window.clearTimeout(timer.current);
           timer.current = window.setTimeout(() => {
             change(Math.round(Math.abs(node.scrollLeft) / node.clientWidth));
-            if (value !== undefined) align();
           }, 100);
         }}
       >
@@ -103,7 +102,7 @@ export const Carousel = withRef(function Carousel(
             // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a slide groups content of any type
             role="group"
             aria-roledescription="slide"
-            aria-label={String(i + 1) + ' of ' + String(slides.length)}
+            aria-label={words.slidePosition(i + 1, slides.length)}
             ref={(node) => {
               if (node) node.inert = i !== current;
             }}
@@ -120,7 +119,7 @@ export const Carousel = withRef(function Carousel(
           aria-disabled={current === 0}
           onClick={() => change(current - 1)}
         >
-          Previous
+          {words.previous}
         </button>
         <div className="nd-slide-dots">
           {slides.map(({ key }, i) => (
@@ -141,10 +140,10 @@ export const Carousel = withRef(function Carousel(
           aria-disabled={current >= slides.length - 1}
           onClick={() => change(current + 1)}
         >
-          Next
+          {words.next}
         </button>
         <span className="nd-hidden" aria-live="polite">
-          {current + 1} of {slides.length}
+          {slides.length ? words.slidePosition(current + 1, slides.length) : null}
         </span>
       </div>
     </section>

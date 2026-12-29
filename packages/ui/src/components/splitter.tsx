@@ -83,8 +83,25 @@ export const Splitter = withRef(function Splitter(
             saved.current.set(index, share);
             resize(end ? pair : 0, true);
           } else {
-            const restore = saved.current.get(index) ?? pair / 2;
-            resize(end ? pair - restore : restore);
+            // Adjacent panes can both be closed. Take spare space from the nearest open panes.
+            const copy = [...sizes];
+            const minimum = panes[index]?.min ?? 5;
+            const wanted = saved.current.get(index) ?? Math.max(minimum, pair / 2);
+            let taken = 0;
+            for (let distance = 1; distance < copy.length && taken < wanted; distance++) {
+              const offset = end ? -distance : distance;
+              for (const donor of [index + offset, index - offset]) {
+                const available = (copy[donor] ?? 0) - (panes[donor]?.min ?? 5);
+                if (available <= 0) continue;
+                const amount = Math.min(available, wanted - taken);
+                copy[donor] = (copy[donor] ?? 0) - amount;
+                taken += amount;
+              }
+            }
+            if (taken < minimum) return;
+            copy[index] = taken;
+            setLocal(copy);
+            onValueChange?.(copy);
           }
         }
         return (

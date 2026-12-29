@@ -211,6 +211,6 @@ test('the styles do not name a look, and the texts are in the words', () => {
   expect(readFileSync(join(source, 'styles.css'), 'utf8')).not.toMatch(/'paper'|'transit'/);
   for (const file of readdirSync(source).filter((name) => name.endsWith('.tsx')))
     expect(readFileSync(join(source, file), 'utf8'), file).not.toMatch(
-      /(?:aria-label|title|placeholder)="[A-Z][^"]*"|>[A-Z][a-z]+[^<>{}]*<\//,
+      /(?:aria-label|title|placeholder)="[A-Z][^"]*"|>\s*[A-Z][a-z]+[^<>{}]*<\//,
     );
 });

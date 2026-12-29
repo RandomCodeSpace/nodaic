@@ -4,6 +4,7 @@ import { createWords } from './create-words.tsx';
 
 /** The texts that the components have of their own. */
 export const english = {
+  back: 'Back',
   breadcrumbs: 'Breadcrumbs',
   cancel: 'Cancel',
   close: 'Close',
@@ -47,6 +48,7 @@ export const english = {
   selectFile: 'Select a file',
   showPassword: 'Show password',
   slide: (number: number): string => `Slide ${String(number)}`,
+  slidePosition: (number: number, total: number): string => String(number) + ' of ' + String(total),
   stars: (value: number, max: number): string => `${String(value)} of ${String(max)}`,
   stepCurrent: 'current',
   stepDone: 'done',
