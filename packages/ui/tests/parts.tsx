@@ -191,7 +191,11 @@ export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<E
         { id: 'a', side: 'new', line: 13, text: 'Is this safe?' },
         { id: 'b', side: 'old', line: 80, text: 'Use the clock.', lostReason: 'The line went away.' },
       ]}
-      drafts={[{ side: 'old', line: 13, text: 'Why?' }]}
+      drafts={[
+        { id: 'c', side: 'old', line: 13, text: 'Why?' },
+        { id: 'd', side: 'new', line: 90, text: 'Explain it.', lostReason: 'The line went away.' },
+      ]}
+      commentPlaceholder="Your comment"
       onDraftsChange={() => undefined}
       onCommentAdd={() => undefined}
       onCommentRemove={() => undefined}

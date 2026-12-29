@@ -385,6 +385,18 @@ export const together = [
   <ui.Diff key="" path="a.ts" hunks={[]} size="small" scroll="box" />,
   <ui.Diff key="" path="a.ts" hunks={[]} drafts={[]} onDraftsChange={run} onCommentAdd={run} />,
   <ui.Diff key="" path="a.ts" hunks={[]} comments={[{ id: 'a', side: 'new', line: 2, text }]} />,
+  <ui.Diff
+    key=""
+    path="a.ts"
+    hunks={[]}
+    drafts={[{ id: 'a', side: 'new', line: 2, text, lostReason: text }]}
+    onDraftsChange={run}
+    onCommentAdd={run}
+    commentPlaceholder={text}
+    commentAddLabel={text}
+  />,
+  // @ts-expect-error -- without drafts, there is no box
+  <ui.Diff key="" path="a.ts" hunks={[]} commentPlaceholder={text} />,
   // @ts-expect-error -- nobody could save the comment
   <ui.Diff key="" path="a.ts" hunks={[]} drafts={[]} onDraftsChange={run} />,
   // @ts-expect-error -- nobody could write in the box
