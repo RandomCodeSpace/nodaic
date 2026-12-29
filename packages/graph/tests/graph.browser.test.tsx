@@ -21,6 +21,10 @@ const edges: readonly GraphEdge[] = [
   { from: 'lint', to: 'ship', open: true },
 ];
 
+// A computer without a GPU needs more time than the normal second.
+const slow = { timeout: 8000 };
+vi.setConfig({ testTimeout: 20_000 });
+
 const frame = (): Promise<number> => new Promise((done) => requestAnimationFrame(done));
 
 function find(selector: string): HTMLElement {
@@ -61,10 +65,8 @@ function Editor(): ReactElement {
 
 async function start(props: Partial<GraphProps> = {}): Promise<void> {
   await render(<Graph label="Steps" nodes={nodes} edges={edges} {...props} />);
-  await expect
-    .poll(() => document.querySelector('.nd-graph-live[data-ready]'), { timeout: 4000 })
-    .not.toBeNull();
-  await expect.poll(() => document.querySelector('.nd-graph-stage')).toBeNull();
+  await expect.poll(() => document.querySelector('.nd-graph-live[data-ready]'), slow).not.toBeNull();
+  await expect.poll(() => document.querySelector('.nd-graph-stage'), slow).toBeNull();
 }
 
 /** A drag with the events of a mouse, because each browser must get the same steps. */
@@ -122,7 +124,7 @@ describe('the start', () => {
       root.unmount();
       host.remove();
     });
-    await expect.poll(() => host.querySelector('.nd-graph-stage')).toBeNull();
+    await expect.poll(() => host.querySelector('.nd-graph-stage'), slow).toBeNull();
     const after = places('.nd-graph-live .nd-graph-node');
     const next = names('.nd-graph-live .nd-graph-name');
     for (const [index, name] of order.entries())
@@ -298,7 +300,7 @@ describe('the keyboard', () => {
 
   test('deletes a node with its edges, and the focus stays in the graph', async () => {
     await render(<Editor />);
-    await expect.poll(() => document.querySelector('.nd-graph-stage')).toBeNull();
+    await expect.poll(() => document.querySelector('.nd-graph-stage'), slow).toBeNull();
     box('lint').focus();
     await userEvent.keyboard('{Enter}{Delete}');
     await expect.poll(() => document.querySelectorAll('.react-flow__node').length).toBe(3);
@@ -341,10 +343,10 @@ describe('a large graph', () => {
     expect(find('.nd-graph-cover').hidden).toBe(false);
     expect(graph.querySelectorAll('*').length).toBeLessThan(150);
     await userEvent.click(page.getByTitle('Zoom to 100%'));
-    await expect.poll(() => find('.nd-graph-cover').hidden).toBe(true);
-    await expect.poll(() => graph.querySelectorAll('.react-flow__node').length).toBeGreaterThan(10);
+    await expect.poll(() => find('.nd-graph-cover').hidden, slow).toBe(true);
+    await expect.poll(() => graph.querySelectorAll('.react-flow__node').length, slow).toBeGreaterThan(10);
     expect(graph.querySelectorAll('.react-flow__node').length).toBeLessThan(120);
-    await expect.poll(() => graph.querySelectorAll('li').length).toBeGreaterThan(10);
+    await expect.poll(() => graph.querySelectorAll('li').length, slow).toBeGreaterThan(10);
     expect(graph.querySelectorAll('*').length).toBeLessThan(2000);
     await expectNoFaults();
   });
@@ -425,7 +427,7 @@ test('fits at 320 pixels', async () => {
       <GraphPicture label="Picture" {...placed} />
     </>,
   );
-  await expect.poll(() => document.querySelector('.nd-graph-stage')).toBeNull();
+  await expect.poll(() => document.querySelector('.nd-graph-stage'), slow).toBeNull();
   expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(320);
   expect(box(String(nodes[0]?.id)).getBoundingClientRect().width).toBeGreaterThan(95);
 });
