@@ -35,12 +35,14 @@ export function Rename() {
 For Transit, load `transit.css` and `transit-fonts.css`, and write `<html data-nd-look="transit">`. Nodaic
 follows the scheme of the system. Set `data-nd-scheme` to `light` or `dark` to select one.
 
-Two more packages have larger parts. Load `styles.css` of each one that you use, after the styles of `ui`.
+More packages have larger parts. Load `styles.css` of each one that you use, after the styles of `ui`.
 
 | Package | Content |
 | --- | --- |
 | `@nodaic/table` | `DataTable`: 50,000 rows with sort, filters, selection, details and CSV export |
+| `@nodaic/chat` | A conversation with an assistant: messages, a composer, suggestions, thoughts and sources |
 | `@nodaic/dates` | `Calendar`, `DatePicker`, `DateRangePicker` and `TimeInput`. A date is an ISO text such as `2026-12-29` |
+| `@nodaic/docs` | A static site from Markdown, with live examples, property tables and search |
 
 ## What you get
 
