@@ -39,8 +39,10 @@ export default function Harbor(): ReactElement {
         label: 'Folders',
         rail: <Mark />,
         content: (
-          <Stack padding="s" gap="s" align="start">
-            <Mark />
+          <Stack padding="s" gap="s">
+            <Stack direction="row">
+              <Mark />
+            </Stack>
             <NavList title="Mail">
               <NavItem href="#inbox" current detail="3">
                 Inbox
