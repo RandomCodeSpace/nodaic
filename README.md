@@ -43,7 +43,7 @@ More packages have larger parts. Load `styles.css` of each one that you use, aft
 | `@nodaic/table` | `DataTable`: 50,000 rows with sort, filters, selection, details and CSV export |
 | `@nodaic/chat` | A conversation with an assistant: messages, a composer, suggestions, thoughts and sources |
 | `@nodaic/dates` | `Calendar`, `DatePicker`, `DateRangePicker` and `TimeInput`. A date is an ISO text such as `2026-12-29` |
-| `@nodaic/docs` | A static site from Markdown, with live examples, property tables and search |
+| `@nodaic/cli` | The program `nodaic`: a static site from your MkDocs project, and answers for coding agents |
 
 ## What you get
 

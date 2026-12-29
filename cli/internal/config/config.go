@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 
@@ -42,6 +43,8 @@ type Config struct {
 	Plugins    map[string]map[string]any
 	Logo       string
 	Favicon    string
+	// Annotate is the feature `content.code.annotate` of the theme.
+	Annotate bool
 	// Exclude has the patterns of `exclude_docs`.
 	Exclude []string
 	Nodaic  Nodaic
@@ -321,6 +324,9 @@ func build(file string, values map[string]any) (*Config, error) {
 	c.Language = word(theme, "language", word(theme, "locale", "en"))
 	c.Logo = word(theme, "logo", "")
 	c.Favicon = word(theme, "favicon", "")
+	if features, ok := theme["features"].([]any); ok {
+		c.Annotate = slices.Contains(features, any("content.code.annotate"))
+	}
 	if theme["custom_dir"] != nil {
 		c.note("theme.custom_dir: the pages have the look of Nodaic, so a template for MkDocs has no effect.")
 	}

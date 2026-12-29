@@ -176,6 +176,8 @@ func insert(source []byte, places []place, links []string) ([]byte, bool) {
 		i += size
 		count++
 	}
+	// The last line can be in a mark, and its note too.
+	end = len(bytes.TrimSuffix(source[:end], []byte("</mark>")))
 	if end < start {
 		return nil, false
 	}

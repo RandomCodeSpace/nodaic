@@ -1,10 +1,11 @@
 ---
 title: Docs as code
-description: Write Markdown in the repository. Build a static site with search, diagrams and working React examples.
+description: Build a site from the Markdown in your repository. Your MkDocs project works without a change.
 order: 5
 ---
 
-`@nodaic/docs` makes a site from the files in your repository. This documentation uses it.
+The program `nodaic` makes a static site from the files in your repository. It reads `mkdocs.yml` and the Markdown
+of MkDocs, and gives the pages the design of Nodaic. This documentation uses it.
 
 ```mermaid
 flowchart LR
@@ -14,38 +15,35 @@ flowchart LR
   B --> D[Static site]
 ```
 
+It is one file, and it needs no Python and no Node. A site with 15,000 pages takes less than 5 seconds.
+
 ## Set up a site
 
-Make a folder with a `package.json`, a file `docs.config.ts` and a first page in `docs/index.md`. The tool needs
-Node 22.18 or newer.
+If you have a project for MkDocs, you are ready. If not, make a file `mkdocs.yml` and a first page in
+`docs/index.md`.
 
-```ts
-import type { DocsConfig } from '@nodaic/docs';
-
-export default {
-  name: 'Acme',
-  url: 'https://example.org/guide/',
-  source: 'https://github.com/acme/app/blob/main/docs',
-  components: 'src',
-} satisfies DocsConfig;
+```yaml
+site_name: Acme
+site_url: https://example.org/guide/
+repo_url: https://github.com/acme/app
+edit_uri: blob/main/docs/
 ```
-
-[Read DocsConfig](../../packages/docs/src/config.ts#DocsConfig)
 
 Then run a command in this folder.
 
 | Command | Result |
 | --- | --- |
-| `nodaic-docs dev` | Shows the site, and loads a page again when you save a file |
-| `nodaic-docs check` | Finds wrong links, missing files and Markdown that is not permitted |
-| `nodaic-docs build` | Writes the site to `dist` |
-| `nodaic-docs preview` | Shows the files in `dist` |
+| `nodaic dev` | Shows the site, and loads a page again when you save a file |
+| `nodaic check` | Finds wrong links, missing files and wrong diagrams |
+| `nodaic build` | Writes the site to `site` |
+| `nodaic preview` | Shows the site that is written |
+
+`-strict` stops the build at a fault. Use it in your pipeline.
 
 ## Add a page
 
-Create a Markdown file in `docs`. A folder makes a navigation group.
-Use a small order number to put a page near the start. The title is the first
-heading. Start the sections with two number signs.
+Create a Markdown file in `docs`. If `mkdocs.yml` has no `nav`, a folder makes a navigation group, and a small `order`
+puts a page near the start.
 
 ```md
 ---
@@ -59,50 +57,92 @@ order: 6
 Give each field a visible label.
 ```
 
-Link to other Markdown files with relative paths. Use GitHub alerts for notes.
-Use a fenced `mermaid` block for a flowchart. The build reads the diagram and
-draws it with [GraphPicture](graph.md#show-a-picture).
+Link to other Markdown files with relative paths.
+
+## Use what you know from MkDocs
+
+Set the names in `markdown_extensions`, as for MkDocs. Each part gets the design of Nodaic.
+
+=== "Notes"
+
+    !!! tip "Start small"
+        One page with a good example helps more than ten empty ones.
+
+    ??? note "Open this one"
+        A closed note hides what only some readers need.
+
+=== "Code"
+
+    ``` { .yaml .annotate title="mkdocs.yml" hl_lines="3" linenums="1" }
+    site_name: Acme
+    markdown_extensions:
+      - pymdownx.superfences # (1)!
+    ```
+
+    1.  Tabs and notes can have code in them.
+
+=== "Text"
+
+    Press ++ctrl+k++ to search. ==Mark== a word, or correct it: {~~teh~>the~~}.
+
+    [=60% "24 of 40 pages"]
+
+| Part of MkDocs | Here |
+| --- | --- |
+| `nav`, `exclude_docs`, `use_directory_urls`, `INHERIT` and `!ENV` | The same |
+| `extra_css`, `extra_javascript`, templates and hooks | No effect. The design is always the one of Nodaic |
+| Plugins in Python | No effect. The search is always there |
+| Settings with no effect | The program names each one |
+
+## Draw a diagram
+
+Write a fenced `mermaid` block. The build draws it, so the page needs no script for it, and a wrong diagram gives a
+message with its line. See [Mermaid](mermaid.md).
 
 ## Add a live example
 
-Save a React component in `examples`. Export it as the default.
-Put a link to the file on a line with a blank line on each side.
-For a property table, link to the source file and add the name of the props type.
+Save a React component in a folder and export it as the default. Give the folder, and the folder of your sources, in
+`mkdocs.yml`.
+
+```yaml
+extra:
+  nodaic:
+    look: transit
+    examples: examples
+    components: src
+    styles:
+      '@acme/charts': '@acme/charts/styles.css'
+```
+
+Put a link to the file on a line of its own. For a property table, link to the source file and add the name of the
+type.
 
 ```md
 [Four kinds of buttons](../examples/button/variants.tsx)
 
-[Read ButtonProps](../src/button.tsx#ButtonProps)
+[ButtonProps](../src/button.tsx#ButtonProps)
 ```
 
-See the [Button page](components/actions/button.md) for both results.
+See the [Button page](components/actions/button.md) for both results. A page loads a style file from `styles` only if
+one of its examples imports the package. For examples, the folder needs an installed `react` and `react-dom`.
 
-## Add the styles of another package
+## Set the look
 
-An example can use a package that has its own style file. Give the name of the package and the file in
-`docs.config.ts`.
-
-```ts
-styles: { '@nodaic/chat': '@nodaic/chat/styles.css' },
-```
-
-The build writes one CSS file for each entry. A page loads it only if one of its examples imports the
-package.
+| Setting in `extra.nodaic` | Values | Default |
+| --- | --- | --- |
+| `look` | `paper`, `transit` | `paper` |
+| `scheme` | `light`, `dark`, `system` | From `theme.palette`, or `system` |
+| `images` | Servers for pictures, for example `img.shields.io` | None |
 
 ## Put the site online
 
-Set the public address in `docs.config.ts`, with its base path. Serve the files from `dist` under that path.
+Set the public address in `site_url`. All addresses in the site are relative, so it works in each folder of a server.
 Use `404.html` for missing pages. The site needs no server code, and each page has a
 [strict content policy](policy.md).
 
-## Know the limits
+A page cannot start a script. The program takes scripts, frames, forms and `style` out of raw HTML, and tells you the
+line.
 
-Raw HTML and MDX are not permitted, so a page cannot start a script. The build stops with the file and the line
-if a page is too large.
+## Ask an agent
 
-| Part | Limit |
-| --- | --- |
-| A Markdown file | 256 KiB |
-| A line | 16,384 characters |
-| A table | 10,000 cells |
-| Lists and quotes in each other | 64 levels |
+`nodaic mcp` gives your documentation to a coding agent, offline. See [Coding agents](agents.md).

@@ -192,7 +192,7 @@ func Block(block markdown.CodeBlock) (string, error) {
 	var b strings.Builder
 	b.WriteString(`<div class="docs-code">`)
 	if block.Title != "" {
-		b.WriteString("<div>" + html.EscapeString(block.Title) + "</div>")
+		b.WriteString(`<div class="docs-code-title">` + html.EscapeString(block.Title) + "</div>")
 	}
 	b.WriteString(`<button type="button" data-copy="" data-variant="secondary" data-size="small" class="nd-button docs-js">Copy</button><pre tabindex="0"><code>`)
 	if block.Numbers <= 0 && len(block.Marked) == 0 {
@@ -206,21 +206,22 @@ func Block(block markdown.CodeBlock) (string, error) {
 		for n := 1; code != ""; n++ {
 			line, tail, more := strings.Cut(code, "\n")
 			code = tail
-			if block.Numbers > 0 {
-				b.WriteString(`<span data-line="` + strconv.FormatUint(uint64(block.Numbers)+uint64(n-1), 10) + `">`)
-			}
 			if marks[n] {
 				b.WriteString("<mark>")
 			}
-			b.WriteString(line)
-			if marks[n] {
-				b.WriteString("</mark>")
+			if block.Numbers > 0 {
+				b.WriteString(`<span data-line="` + strconv.FormatUint(uint64(block.Numbers)+uint64(n-1), 10) + `">`)
 			}
+			b.WriteString(line)
 			if block.Numbers > 0 {
 				b.WriteString("</span>")
 			}
+			// The end of the line is in the mark, so the mark can be a block.
 			if more {
 				b.WriteByte('\n')
+			}
+			if marks[n] {
+				b.WriteString("</mark>")
 			}
 		}
 	}

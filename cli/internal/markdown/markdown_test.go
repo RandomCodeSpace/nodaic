@@ -61,7 +61,7 @@ func TestSafety(t *testing.T) {
 		{"comment", "<!-- <script>alert(1)</script> -->", "alert", nil},
 		{"quote in an attribute", "[a](b \"x&quot; onclick=&quot;y\")", " onclick=\"", nil},
 		{"code", "`<script>`\n\n    <script>\n", "<script>", nil},
-		{"language", "```\"><script>\nx\n```", "<script>", nil},
+		{"language", "```\"><script>\nx\n```", "<script>", []int{1}},
 		{"note", "!!! note \"<script>x</script>\"\n    a", "<script>", []int{1}},
 		{"end of the frame", "</div></main>\n\ntext</article>", "</", nil},
 	} {
@@ -471,4 +471,17 @@ func TestManyGoroutines(t *testing.T) {
 		})
 	}
 	wait.Wait()
+}
+
+func TestWrongFence(t *testing.T) {
+	r := New(Options{Extensions: map[string]map[string]any{"pymdownx.superfences": {}}})
+	page := r.Read("a.md", []byte("---\ntitle: A\n---\n\n- one\n\n    ``` yaml title=\"a\" .annotate\n    a: 1\n    ```\n"), Hooks{})
+	if len(page.Issues) != 1 || page.Issues[0].Line != 7 || !strings.Contains(page.Issues[0].Message, "does not start a code block") {
+		t.Errorf("%+v", page.Issues)
+	}
+	for _, text := range []string{"``` yaml\na: 1\n```\n", "```a ` b```\n", "````md\n``` x .y\na\n```\n````\n", "~~~ x .y\n"} {
+		if page := r.Read("a.md", []byte(text), Hooks{}); len(page.Issues) > 0 {
+			t.Errorf("%q: %+v", text, page.Issues)
+		}
+	}
 }

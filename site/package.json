@@ -4,15 +4,14 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "nodaic-docs dev",
-    "build": "nodaic-docs build",
-    "check": "nodaic-docs check",
-    "preview": "nodaic-docs preview"
+    "dev": "../cli/nodaic dev",
+    "build": "../cli/nodaic build -strict",
+    "check": "../cli/nodaic check -strict",
+    "preview": "../cli/nodaic preview"
   },
   "dependencies": {
     "@nodaic/chat": "workspace:*",
     "@nodaic/dates": "workspace:*",
-    "@nodaic/docs": "workspace:*",
     "@nodaic/graph": "workspace:*",
     "@nodaic/table": "workspace:*",
     "@nodaic/ui": "workspace:*",

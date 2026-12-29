@@ -2,7 +2,7 @@
   {
     "name": "Initial documentation scripts",
     "disablePlugins": ["@size-limit/esbuild"],
-    "path": ["site/dist/assets/boot.js", "site/dist/assets/client.js"],
+    "path": ["cli/internal/assets/files/site/boot.js", "cli/internal/assets/files/site/client.js"],
     "limit": "15 kB"
   },
   {

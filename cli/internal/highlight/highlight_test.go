@@ -61,7 +61,8 @@ func TestBlock(t *testing.T) {
 		t.Fatal(out)
 	}
 	if strings.Count(code, "data-line=") != 4 || strings.Count(code, "<mark>") != 2 ||
-		!strings.Contains(code, `data-line="43"><mark><span class="shiki-token-comment">second */</span></mark></span>`) {
+		!strings.Contains(code, `<mark><span data-line="43"><span class="shiki-token-comment">second */</span></span>
+</mark>`) {
 		t.Fatal(out)
 	}
 }

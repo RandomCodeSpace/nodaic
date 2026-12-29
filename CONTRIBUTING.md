@@ -1,6 +1,6 @@
 # Work on Nodaic
 
-You need [pnpm](https://pnpm.io). It downloads the correct Node version.
+You need [pnpm](https://pnpm.io), which downloads the correct Node version, and [Go](https://go.dev) for the documentation.
 
 ```sh
 pnpm install
@@ -16,7 +16,8 @@ pnpm test:e2e   # the built pages, with the strict content policy and axe
 | --- | --- |
 | `packages/ui` | Tokens, looks and components |
 | `packages/graph` | The node graph, on [React Flow](https://reactflow.dev) |
-| `packages/docs` | The tool that makes the documentation from Markdown |
+| `cli` | The program in Go: it makes the documentation from Markdown, and answers coding agents |
+| `packages/docs` | The part of the documentation that runs in the browser. The program has it in it |
 | `site` | The documentation |
 | `packages/chat` | Components for a conversation with an assistant |
 | `packages/table` | A table for many rows: sort, filters, selection, pages and export |
@@ -73,7 +74,8 @@ texts as props.
 ## Pages
 
 Each component has a page in `site/docs/components` and examples in `site/examples`. See
-[Docs as code](site/docs/docs-as-code.md). `pnpm --dir site dev` shows them.
+[Docs as code](site/docs/docs-as-code.md). `pnpm run site` builds the packages, the program and the site. After that,
+`pnpm --dir site dev` shows the site, and loads a page again when you save a file.
 
 ## Commits
 

@@ -1,13 +1,16 @@
-/// <reference types="vite/client" />
 import '@nodaic/ui/styles.css';
 import '@nodaic/ui/paper.css';
 import '@nodaic/ui/paper-fonts.css';
 import '@nodaic/ui/transit.css';
 import '@nodaic/ui/transit-fonts.css';
+import '@nodaic/graph/styles.css';
 import './page.css';
+import './site.css';
 import type { openIndex } from './find.ts';
 
 const root = document.documentElement;
+// The way from this page to the start of the site. All addresses of the site are relative.
+const start = new URL(root.dataset['root'] ?? './', location.href).href;
 for (const name of ['look', 'scheme']) {
   const key = 'nd-' + name;
   for (const input of document.querySelectorAll<HTMLInputElement>(
@@ -25,12 +28,21 @@ for (const name of ['look', 'scheme']) {
   }
 }
 
+// Each example starts when it comes near the window.
+interface Example {
+  start: (element: HTMLElement, identifierPrefix: string) => void;
+}
 const observer = new IntersectionObserver(
   (entries) => {
     for (const { target, isIntersecting } of entries) {
       if (!isIntersecting || !(target instanceof HTMLElement)) continue;
       observer.unobserve(target);
-      void import('./island.ts').then((module) => module.hydrate(target));
+      const { example = '', index = '' } = target.dataset;
+      const address = `${start}examples/${example}.js`;
+      void import(/* @vite-ignore */ address).then((module: Example) => {
+        module.start(target, `example${index}`);
+        return;
+      });
     }
   },
   { rootMargin: '240px' },
@@ -59,12 +71,26 @@ function search() {
   const status = dialog?.querySelector('output');
   const results = dialog?.querySelector('nav');
   if (!dialog || !input || !results || !status) return;
-  let index: ReturnType<typeof openIndex> | undefined;
+  let index: Promise<ReturnType<typeof openIndex>> | undefined;
   const update = async () => {
     if (!index) return;
     try {
       const find = await index;
-      const matches = find(input.value);
+      const query = input.value;
+      const pages = await find(query);
+      // A slow answer for an older text must not replace the new one.
+      if (query !== input.value) return;
+      const matches = pages.map(({ href, title, group }) => {
+        const link = document.createElement('a');
+        link.href = href;
+        link.textContent = title;
+        if (group) {
+          const small = document.createElement('small');
+          small.textContent = group;
+          link.append(' ', small);
+        }
+        return link;
+      });
       results.replaceChildren(...matches);
       status.textContent = matches.length
         ? String(matches.length) + ' results'
@@ -80,7 +106,7 @@ function search() {
     if (dialog.open) return;
     dialog.showModal();
     input.select();
-    index ??= import('./find.ts').then((module) => module.openIndex());
+    index ??= import('./find.ts').then((module) => module.openIndex(start));
     void update();
   };
   document.getElementById('docs:search')?.addEventListener('click', open);
@@ -124,6 +150,14 @@ function search() {
 }
 search();
 
+// The line of this page can be far down in the navigation of a large site.
+const rail = document.querySelector('.docs-shell > .nd-shell-rail');
+const here = rail?.querySelector('[aria-current="page"]');
+if (rail && here) {
+  const [line, box] = [here.getBoundingClientRect(), rail.getBoundingClientRect()];
+  if (line.bottom > box.bottom) rail.scrollTop += line.top - box.top - box.height / 2;
+}
+
 const headings = [...document.querySelectorAll<HTMLAnchorElement>('.docs-toc a')].map((link) => ({
   link,
   node: document.getElementById(decodeURIComponent(link.hash.slice(1))),
@@ -147,5 +181,5 @@ main?.addEventListener('scroll', mark);
 window.addEventListener('scroll', mark);
 window.addEventListener('resize', mark);
 window.addEventListener('hashchange', mark);
-if (root.dataset.dev)
-  new EventSource(import.meta.env.BASE_URL + '_reload').addEventListener('message', () => location.reload());
+if ('dev' in root.dataset)
+  new EventSource(start + '_reload').addEventListener('message', () => location.reload());

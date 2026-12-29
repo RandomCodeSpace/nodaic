@@ -99,6 +99,11 @@
       outline: 0;
     }
 
+    & mark:where(:not(.docs-stage *)) {
+      background: var(--nd-mark);
+      color: var(--nd-on-mark);
+    }
+
     & :is(h1, h2, h3, h4, h5, h6):where(:not(.docs-stage *)) {
       margin-block: 2.25em 0.5em;
       font-weight: var(--nd-weight-title);
