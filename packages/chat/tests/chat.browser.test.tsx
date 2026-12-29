@@ -355,8 +355,9 @@ describe('Conversation', () => {
     expect(below()).toBe(0);
     // The clock of a browser has steps of up to 1 ms, so the mean of many is the measure.
     const mean = times.reduce((sum, time) => sum + time, 0) / times.length;
-    // One picture of a 60 Hz screen is 16 ms. This computer needs 3 to 4 ms.
-    expect(mean).toBeLessThan(16);
+    // A laptop needs 3 to 4 ms, and a shared computer in CI up to 17 ms. If the browser or React does
+    // the work for all messages again, a laptop already needs more than 100 ms.
+    expect(mean).toBeLessThan(50);
   });
 });
 
