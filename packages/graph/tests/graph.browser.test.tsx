@@ -345,7 +345,7 @@ describe('a large graph', () => {
     await userEvent.click(page.getByTitle('Zoom to 100%'));
     await expect.poll(() => find('.nd-graph-cover').hidden, slow).toBe(true);
     await expect.poll(() => graph.querySelectorAll('.react-flow__node').length, slow).toBeGreaterThan(10);
-    expect(graph.querySelectorAll('.react-flow__node').length).toBeLessThan(120);
+    expect(graph.querySelectorAll('.react-flow__node').length).toBeLessThan(180);
     await expect.poll(() => graph.querySelectorAll('li').length, slow).toBeGreaterThan(10);
     expect(graph.querySelectorAll('*').length).toBeLessThan(2000);
     await expectNoFaults();

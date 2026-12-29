@@ -107,18 +107,26 @@ for (const { look, scheme } of looks) {
   test(`${look} ${scheme} has no accessibility fault in an open dialog`, async ({ page }) => {
     await page.goto(`/?look=${look}&scheme=${scheme}`);
     await page.getByRole('button', { name: 'Publish 2.4.0' }).click();
-    await expect(page.getByRole('dialog')).toBeVisible();
-    // WebKit rejects the promise of a transition that it replaces.
-    await page.evaluate(() =>
-      Promise.allSettled(
-        document
-          .getAnimations()
-          .filter((animation) => animation.effect?.getTiming().iterations !== Infinity)
-          .map((animation) => animation.finished),
+    // It fades in, and axe measures the color of that moment.
+    const moves = (): Promise<boolean> =>
+      page.evaluate(
+        () =>
+          document.querySelector('[data-starting-style]') !== null ||
+          document
+            .getAnimations()
+            .some(({ effect, playState }) => playState === 'running' && effect?.getTiming().iterations === 1),
+      );
+    await expect.poll(moves).toBe(false);
+    await expect(page.getByRole('dialog')).toHaveCSS('opacity', '1');
+    const { violations } = await new AxeBuilder({ page })
+      // Base UI puts empty elements with a role around a dialog in Safari. They only send the focus back.
+      .exclude('[data-base-ui-focus-guard]')
+      .analyze();
+    expect(
+      violations.flatMap(({ id, nodes }) =>
+        nodes.map((node) => `${id}: ${node.html} ${node.failureSummary ?? ''}`),
       ),
-    );
-    const { violations } = await new AxeBuilder({ page }).analyze();
-    expect(violations.map(({ id }) => id)).toEqual([]);
+    ).toEqual([]);
   });
 }
 
