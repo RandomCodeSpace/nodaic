@@ -15,7 +15,7 @@ import {
 } from 'react';
 import { ConversationFrame, type ConversationLook } from './conversation-frame.tsx';
 import { OwnPlace, type OwnPlaceProps } from './conversation-own.tsx';
-import { exact, followsAfter, goesUp, near, pause, toGo } from './follow-end.ts';
+import { exact, followsAfter, goesUp, near, riseFrom, toGo, type Rise } from './follow-end.ts';
 import { goInto, type Going, type GoToOptions } from './go-to.ts';
 import { readingPlace, type ReadingPlace } from './reading-place.ts';
 import type { NativeProps } from '@nodaic/ui';
@@ -93,7 +93,7 @@ function Following({
   /** The last moment of a wheel, a finger, a key or a press in the list. */
   const input = useRef(-Infinity);
   /** The reader wants to go up, and the list waits for the first complete step. */
-  const rising = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const rise = useRef<Rise>(undefined);
   const place = useRef<ReadingPlace>(undefined);
   /** The list goes to a target, or just came to it. */
   const going = useRef<Going | null>(null);
@@ -121,20 +121,9 @@ function Following({
     // A scroll of the reader can come before the event of this one.
     lastTop.current = written.current;
   };
-  const still = (): void => {
-    clearTimeout(rising.current);
-    rising.current = undefined;
-  };
-  /** Is this the first complete step of a reader who wants to go up? The browser can make it before its event. */
-  const rose = (scroller: HTMLElement): boolean => {
-    if (rising.current === undefined || scroller.scrollTop >= lastTop.current || toGo(scroller) < exact)
-      return false;
-    still();
-    return true;
-  };
-  const own = useRef({ tell, toBottom, rose });
+  const own = useRef({ tell, toBottom });
   useEffect(() => {
-    own.current = { tell, toBottom, rose };
+    own.current = { tell, toBottom };
   });
 
   useEffect(() => {
@@ -142,18 +131,28 @@ function Following({
     if (!scroller || !content) return undefined;
     const reading = readingPlace(scroller, content);
     place.current = reading;
+    const up = riseFrom(
+      scroller,
+      () => lastTop.current,
+      () => {
+        following.current = true;
+        follow();
+      },
+    );
+    rise.current = up;
     const follow = (): void => {
       height.current = scroller.clientHeight;
-      own.current.rose(scroller);
+      up.came();
       if (going.current) going.current.hold();
       else if (following.current) {
         reading.forget();
         own.current.toBottom(scroller);
-      } else if (rising.current !== undefined) {
-        reading.hold();
-        lastTop.current = scroller.scrollTop;
       } else {
         reading.hold();
+        if (up.waits()) {
+          lastTop.current = scroller.scrollTop;
+          return;
+        }
         // An answer grows below the reader, and nothing scrolls.
         own.current.tell(toGo(scroller) < near);
       }
@@ -166,26 +165,25 @@ function Following({
     return () => {
       observer.disconnect();
       going.current?.stop();
-      clearTimeout(rising.current);
+      up.stop();
       reading.end();
     };
   }, []);
 
   // Older messages came in above, or a message has a new content.
   useLayoutEffect(() => {
-    if (!following.current && !going.current && rising.current === undefined) place.current?.changed();
+    if (!following.current && !going.current && !rise.current?.waits()) place.current?.changed();
   });
 
   const scroll = (): void => {
     const scroller = view.current;
     if (!scroller) return;
-    rose(scroller);
+    rise.current?.came();
     const top = scroller.scrollTop;
     // A message can become higher between the scroll to the end and its event. That is no move of the reader.
     const up = top < lastTop.current && top !== written.current;
     lastTop.current = top;
-    if (going.current) return;
-    if (rising.current !== undefined) return;
+    if (going.current || rise.current?.waits()) return;
     // A row above can get lower, and then the browser stops at the end for a moment.
     if (!following.current) place.current?.scrolled(toGo(scroller) >= near);
     const left = toGo(scroller);
@@ -201,27 +199,19 @@ function Following({
   };
   const rises = (event: WheelEvent<HTMLElement> | KeyboardEvent<HTMLElement>): void => {
     moves();
-    if (!goesUp(event) || going.current || !(following.current || rising.current !== undefined)) return;
+    if (!goesUp(event) || going.current) return;
     if (following.current) {
       following.current = false;
       place.current?.mark();
-    }
-    clearTimeout(rising.current);
-    rising.current = setTimeout(() => {
-      const scroller = view.current;
-      if (!scroller || rose(scroller)) return;
-      rising.current = undefined;
-      following.current = true;
-      place.current?.forget();
-      toBottom(scroller);
-    }, pause);
+    } else if (!rise.current?.waits()) return;
+    rise.current?.start();
   };
 
   const toEnd = (): void => {
     const scroller = view.current;
     if (!scroller) return;
     going.current?.stop();
-    still();
+    rise.current?.stop();
     setFollowing(true);
     toBottom(scroller);
   };
@@ -231,7 +221,7 @@ function Following({
     const element = target instanceof Range ? parentOf(target) : target;
     if (!scroller || !target || !element || !list.current?.contains(element)) return;
     going.current?.stop();
-    still();
+    rise.current?.stop();
     setFollowing(false);
     const now = goInto(scroller, target, {
       ...options,

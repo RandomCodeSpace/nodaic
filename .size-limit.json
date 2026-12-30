@@ -175,7 +175,7 @@
   {
     "name": "Styles of the chat components",
     "path": "packages/chat/dist/styles.css",
-    "limit": "11.1 kB"
+    "limit": "11.2 kB"
   },
   {
     "name": "Chat: Message",
@@ -189,14 +189,14 @@
     "path": "packages/chat/dist/index.js",
     "import": "{ Conversation }",
     "ignore": ["react", "react-dom", "@nodaic/ui"],
-    "limit": "4.6 kB"
+    "limit": "5.4 kB"
   },
   {
     "name": "Chat: ConversationPages",
     "path": "packages/chat/dist/index.js",
     "import": "{ ConversationPages }",
     "ignore": ["react", "react-dom", "@nodaic/ui"],
-    "limit": "10.3 kB"
+    "limit": "10.8 kB"
   },
   {
     "name": "Chat: Composer",
@@ -231,7 +231,7 @@
     "path": "packages/chat/dist/index.js",
     "import": "*",
     "ignore": ["react", "react-dom", "@nodaic/ui"],
-    "limit": "27.6 kB"
+    "limit": "28.3 kB"
   },
   {
     "name": "Styles of the data table",

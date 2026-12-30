@@ -145,6 +145,9 @@ test('a conversation from right to left has no horizontal scroll', async () => {
   }
 });
 
+const answer = (): number =>
+  document.querySelector('.nd-message[data-from="assistant"]')?.getBoundingClientRect().height ?? 0;
+
 function Growing({ count = 40 }: { count?: number }): ReactElement {
   const [words, setWords] = useState(1);
   const [state, setState] = useState<MessageState | undefined>('growing');
@@ -282,8 +285,6 @@ describe('Conversation', () => {
     await frame();
     expect(below()).toBe(0);
     // The complete height can also get less, because the messages above get their real heights.
-    const answer = (): number =>
-      document.querySelector('.nd-message[data-from="assistant"]')?.getBoundingClientRect().height ?? 0;
     const before = answer();
     for (let step = 0; step < 3; step += 1) {
       await screen.getByRole('button', { name: 'More' }).click();
