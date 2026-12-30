@@ -2,6 +2,8 @@ import { useCallback, useState, useSyncExternalStore } from 'react';
 
 /** What the storage does not take, because the browser blocks it or because it is full. */
 const memory = new Map<string, number | undefined>();
+/** What the storage says. A read of it can go to the disk, and a text that streams draws many times in a second. */
+const known = new Map<string, number | undefined>();
 const listeners = new Set<() => void>();
 
 function correct(size: number | undefined): number | undefined {
@@ -10,6 +12,11 @@ function correct(size: number | undefined): number | undefined {
 
 function read(key: string): number | undefined {
   if (memory.has(key)) return memory.get(key);
+  if (!known.has(key)) known.set(key, readStorage(key));
+  return known.get(key);
+}
+
+function readStorage(key: string): number | undefined {
   try {
     const text = localStorage.getItem(key);
     return text ? correct(Number(text)) : undefined;
@@ -20,6 +27,7 @@ function read(key: string): number | undefined {
 
 function write(key: string, size: number | undefined): void {
   memory.delete(key);
+  known.delete(key);
   try {
     if (size === undefined) localStorage.removeItem(key);
     else localStorage.setItem(key, String(size));
@@ -29,13 +37,23 @@ function write(key: string, size: number | undefined): void {
   for (const listener of listeners) listener();
 }
 
+/** A different tab changed one key, or all of them. */
+function change({ key }: StorageEvent): void {
+  if (key === null) known.clear();
+  else known.delete(key);
+  for (const listener of listeners) listener();
+}
+
 /** Hears of a change in this tab and in the other ones. */
 function subscribe(listener: () => void): () => void {
+  if (listeners.size === 0) window.addEventListener('storage', change);
   listeners.add(listener);
-  window.addEventListener('storage', listener);
   return () => {
     listeners.delete(listener);
-    window.removeEventListener('storage', listener);
+    if (listeners.size > 0) return;
+    window.removeEventListener('storage', change);
+    // From now on, nobody hears of a change.
+    known.clear();
   };
 }
 

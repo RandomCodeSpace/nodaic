@@ -278,10 +278,11 @@ export const Workspace = withRef(function Workspace<
   const visible = useShown(root, Boolean(panel ?? sidebar));
   const shown = visible === true;
 
-  const key = (name: string): string | undefined => (storageKey ? `${storageKey}:${name}` : undefined);
-  const [sideSize, setSideSize] = useStoredSize(key('sidebar'), sidebar?.defaultSize);
-  const [panelSize, setPanelSize] = useStoredSize(key('panel'), panel?.defaultSize);
-  const [bottomSize, setBottomSize] = useStoredSize(key('bottom'), bottom?.defaultSize);
+  const key = (name: string, part: unknown): string | undefined =>
+    storageKey && part ? `${storageKey}:${name}` : undefined;
+  const [sideSize, setSideSize] = useStoredSize(key('sidebar', sidebar), sidebar?.defaultSize);
+  const [panelSize, setPanelSize] = useStoredSize(key('panel', panel), panel?.defaultSize);
+  const [bottomSize, setBottomSize] = useStoredSize(key('bottom', bottom), bottom?.defaultSize);
   const showSide = useSize(side, sideSize, Boolean(sidebar));
   const showPanel = useSize(place, panelSize, Boolean(panel));
   const showBottom = useSize(below, bottomSize, Boolean(bottom));
