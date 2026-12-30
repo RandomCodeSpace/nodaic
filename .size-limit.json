@@ -168,7 +168,7 @@
     "path": "packages/chat/dist/index.js",
     "import": "{ Conversation }",
     "ignore": ["react", "react-dom", "@nodaic/ui"],
-    "limit": "3.6 kB"
+    "limit": "4.1 kB"
   },
   {
     "name": "Chat: Composer",
@@ -203,7 +203,7 @@
     "path": "packages/chat/dist/index.js",
     "import": "*",
     "ignore": ["react", "react-dom", "@nodaic/ui"],
-    "limit": "17.4 kB"
+    "limit": "17.7 kB"
   },
   {
     "name": "Styles of the data table",

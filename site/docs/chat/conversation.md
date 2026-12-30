@@ -127,6 +127,23 @@ Put [File cards](composer.md) in `attachments`. A system message has no author.
 
 [A message with a file](../../examples/conversation/files.tsx)
 
+## Control the place of the reader yourself
+
+Most applications do not need this. If your application already has its own rules for the scroll position, set
+`place="own"`. The `Conversation` then shows the same parts, but it never scrolls: it does not follow the end, and it does
+not hold the text while messages come in above it.
+
+[A list with its own place](../../examples/conversation/own.tsx)
+
+- `atEnd` says that the reader is at the end of the newest message. Without it, the button to the end shows.
+- `onToEnd` runs when the user presses this button. After it, the box that scrolls has the focus.
+- All attributes except `className` are on the box that scrolls, for example `onScroll`, `onWheel` or `aria-busy`.
+- `scrollRef` gives this box, and `listRef` gives the element with the messages.
+- A `MessageRail` with `onGo` asks for each message, also for one that is in the page.
+
+`control` and `onAtEndChange` are only for the normal form. A screen reader says a new message only while `atEnd` is true,
+so that it does not say the pages of an old history.
+
 ## Make it clear for a screen reader
 
 Give each message an `author`. Without one, its name is "Your message" or "Message of the assistant". A screen reader says the state when an answer starts, and the complete text
