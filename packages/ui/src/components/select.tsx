@@ -58,6 +58,10 @@ export const Select = withRef(function Select<Value extends string = string>(
   const select = useRef<HTMLSelectElement>(null);
   const joinedRef = useJoinedRef(select, ref);
   useFormReset(select);
+  /** The browser shows the line of the focus also after a press, because the focus goes through the list. */
+  const press = (pressed: boolean): void => {
+    select.current?.toggleAttribute('data-pressed', pressed);
+  };
   const change = (event: ChangeEvent<HTMLSelectElement>): void => {
     onChange?.(event);
     const next = options.find((option) => option !== 'line' && option.value === event.currentTarget.value);
@@ -69,6 +73,19 @@ export const Select = withRef(function Select<Value extends string = string>(
       ref={joinedRef}
       {...useFieldControl(rest)}
       onChange={change}
+      onPointerDown={(event) => {
+        rest.onPointerDown?.(event);
+        press(true);
+      }}
+      onKeyDown={(event) => {
+        rest.onKeyDown?.(event);
+        press(false);
+      }}
+      onBlur={(event) => {
+        rest.onBlur?.(event);
+        // The options are in it, so the focus can go to one of them.
+        if (!event.currentTarget.contains(event.relatedTarget)) press(false);
+      }}
       className={cx('nd-input nd-select', className)}
       data-wide={wide ? '' : undefined}
       data-words={wide ? undefined : longestOf(options)}

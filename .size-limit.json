@@ -37,7 +37,7 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ Field, TextInput, TextArea, Select, Checkbox, Switch, RadioGroup, Segmented }",
     "ignore": ["react", "react-dom"],
-    "limit": "3.3 kB"
+    "limit": "3.4 kB"
   },
   {
     "name": "Button",

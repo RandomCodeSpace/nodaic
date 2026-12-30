@@ -1,0 +1,23 @@
+.keys {
+  display: grid;
+  gap: 0.125rem;
+  margin: 0 -0.625rem;
+  padding: 0;
+}
+
+.key {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 6rem auto auto;
+  align-items: center;
+  gap: 1rem;
+}
+
+@media (width < 30rem) {
+  .key {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+  }
+
+  .key > :nth-child(2) {
+    display: none;
+  }
+}

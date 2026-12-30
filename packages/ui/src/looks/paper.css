@@ -32,6 +32,8 @@
     --nd-text: light-dark(#30373f, #dcd7cc);
     --nd-dim: light-dark(#55534f, #c3bdb1);
     --nd-faint: light-dark(#65635d, #a39d91);
+    /* The example text and the marks of a field that is off. Nobody must read them. */
+    --nd-off: light-dark(#8c897f, #7d776b);
     --nd-link: light-dark(#1b51a5, #8fb8f5);
     --nd-rail-title: var(--nd-dim);
 
@@ -113,7 +115,7 @@
     /* The line below an open document. Its ground shows it already. */
     --nd-tab-mark: transparent;
     --nd-box-line: 1px;
-    --nd-highlight: light-dark(#ebe8e1, #3b3830);
+    --nd-highlight: light-dark(#e5e2da, #3b3830);
     --nd-row-selected: light-dark(#d2deec, #2a3645);
     /* The line at the start of the chosen row, and the weight of its name */
     --nd-row-bar: 0rem;
@@ -407,6 +409,8 @@
     --nd-rule: 1px;
     --nd-circle-line: 3;
     --nd-circle-cap: round;
+    /* The free part of a ring of 16 px */
+    --nd-circle-track: light-dark(#17150f33, #f2eee53d);
     /* The words in a ring of the size `m`. `100%` must not touch the line. */
     --nd-circle-text: var(--nd-text-xs);
   }
