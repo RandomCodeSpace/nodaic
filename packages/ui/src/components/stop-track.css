@@ -24,11 +24,31 @@
     padding-block-start: var(--nd-nudge);
     font-weight: var(--nd-weight-medium);
 
-    .nd-menu-content > .nd-stop-track-head > & {
+    /* With its value at the end, it is a row of the menu. */
+    .nd-menu-content[data-names='title'] > .nd-stop-track-head > & {
+      font-weight: inherit;
+    }
+
+    .nd-menu-content:not([data-names='title']) > .nd-stop-track-head > & {
       color: var(--nd-dim);
       font-size: var(--nd-text-xs);
       font-weight: var(--nd-weight-strong);
     }
+  }
+
+  .nd-stop-track-side {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    min-inline-size: 0;
+    margin-inline-start: auto;
+  }
+
+  .nd-stop-track-value {
+    display: grid;
+    min-inline-size: 0;
+    line-height: var(--nd-text-m-line);
+    text-align: end;
   }
 
   .nd-stop-track-line {
@@ -194,6 +214,16 @@
 
     &[data-off] {
       color: var(--nd-dim);
+    }
+
+    .nd-stop-track-value > & {
+      font-size: inherit;
+      font-weight: inherit;
+
+      /* The pointer looks at it, and it is not the value. */
+      &:not([data-chosen]) {
+        color: var(--nd-dim);
+      }
     }
   }
 
