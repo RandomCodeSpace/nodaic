@@ -170,6 +170,7 @@
 
   .nd-graph {
     position: relative;
+    /* Its points stand below it, and its buttons and the map above it. All of them stay below a part of the page, such as a menu. */
     isolation: isolate;
     min-inline-size: 0;
     block-size: var(--nd-graph-height, 24rem);
@@ -392,16 +393,15 @@
     font-size: 13px;
     line-height: 15px;
     text-align: var(--nd-graph-align);
-    --nd-graph-glow: color-mix(
-      in srgb,
-      var(--nd-graph-ground, var(--nd-canvas)) var(--nd-graph-halo),
-      transparent
-    );
-    text-shadow:
+    --nd-graph-glow: var(--nd-graph-ground, var(--nd-canvas));
+    /* The look gives `none`, or nothing. A shadow without a color costs as much as one with a color. */
+    text-shadow: var(
+      --nd-graph-halo,
       0 0 2px var(--nd-graph-glow),
       0 0 2px var(--nd-graph-glow),
       0 0 3px var(--nd-graph-glow),
-      0 0 3px var(--nd-graph-glow);
+      0 0 3px var(--nd-graph-glow)
+    );
 
     &[data-alone] {
       grid-template: var(--nd-graph-form-alone);
@@ -475,9 +475,13 @@
   }
 
   .nd-graph-box {
-    position: relative;
     inline-size: 100%;
     block-size: 100%;
+  }
+
+  /* The card of a node in a text has a place of its own, and the words must be above it. No other node needs this layer. */
+  .nd-graph-card-box + .nd-graph-box {
+    position: relative;
   }
 
   .nd-graph-mark {
@@ -686,12 +690,16 @@
   /* The area to press is larger than the port that you see. */
   .nd-graph-port {
     position: absolute;
-    z-index: 1;
     display: grid;
     place-items: center;
     inline-size: 24px;
     block-size: 24px;
     pointer-events: none;
+
+    /* Above the node. A graph to read has ports too, two for each node, and there nobody sees or needs them. */
+    &.connectable {
+      z-index: 1;
+    }
 
     /* It shows only where a person can start a line. */
     &.connectionindicator {

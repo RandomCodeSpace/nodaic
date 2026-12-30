@@ -7,6 +7,16 @@
      */
     contain: size style;
 
+    /*
+     * It has no points below it. Its buttons and the others come after it in the document, so they stand above it without a
+     * number. So nothing can stand over a part of the page, and a long text with many graphs has no layer for it.
+     */
+    isolation: auto;
+
+    & :is(.nd-graph-cover, .nd-graph-map, .nd-graph-controls, .nd-graph-hint) {
+      z-index: auto;
+    }
+
     & .nd-graph-dots,
     & > .nd-graph-stage::before {
       display: none;
