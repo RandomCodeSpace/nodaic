@@ -37,12 +37,12 @@
   }
 
   /*
-   * A card in a window, in a popup or in a card is quiet: a step of the ground, and no edge. A card in this card has the
-   * ground of the page of cards again, so that each step is visible.
+   * A card in a window, in a popup or in a card is quiet: a step of the ground, and no edge. A window and a popup say
+   * which two grounds their cards have in turn, so that each step is visible.
    */
   :is(.nd-modal, .nd-popup, .nd-card) .nd-card {
-    --nd-surface: var(--nd-nested);
-    background: var(--nd-nested);
+    --nd-surface: var(--nd-step-one, var(--nd-nested));
+    background: var(--nd-surface);
     box-shadow: none;
   }
 
@@ -51,13 +51,11 @@
   }
 
   :is(.nd-modal, .nd-popup, .nd-card) .nd-card .nd-card {
-    --nd-surface: var(--nd-raised);
-    background: var(--nd-raised);
+    --nd-surface: var(--nd-step-two, var(--nd-raised));
   }
 
   :is(.nd-modal, .nd-popup) .nd-card .nd-card .nd-card {
-    --nd-surface: var(--nd-nested);
-    background: var(--nd-nested);
+    --nd-surface: var(--nd-step-one);
   }
 
   .nd-card-head {

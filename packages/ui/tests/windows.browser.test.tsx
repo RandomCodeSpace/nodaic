@@ -11,11 +11,14 @@ import {
   DialogClose,
   Drawer,
   Popover,
+  Progress,
   IconButton,
   Reader,
   Row,
   RowList,
+  ScrollArea,
   SearchDialog,
+  SearchInput,
   Tabs,
   TextInput,
   type OpenDetails,
@@ -292,32 +295,69 @@ async function openPlain(): Promise<void> {
   await ready();
 }
 
+/** The line below the letters of an element, from the place of an empty part in the same line. */
+const baseOf = (element: Element): number => {
+  const mark = document.createElement('span');
+  mark.className = 'test-mark';
+  element.append(mark);
+  const { bottom } = mark.getBoundingClientRect();
+  mark.remove();
+  return bottom;
+};
+
+/** The distances of the closing button from the top and the end of its window. A higher window starts higher. */
+const cornerOf = (): number[] => {
+  const [button, window] = [edges('.nd-modal-close'), edges('.nd-modal')];
+  return [(button[1] ?? 0) - (window[1] ?? 0), (window[2] ?? 0) - (button[2] ?? 0)];
+};
+
 describe('the head and the foot', () => {
   const hints = [{ keys: 'J', label: 'Next' }];
 
-  test('something beside the title keeps the head on one line, and a long title is cut', async () => {
-    const screen = await render(
-      <Dialog {...own} title="Name" aside={<span id="aside">3 of 12</span>}>
-        Text
-      </Dialog>,
-    );
+  const meter = (
+    <>
+      <Progress label="Done" value={3} max={8} className="test-meter" />
+      <span id="aside">3 done of 8</span>
+    </>
+  );
+
+  test.each([
+    ['Dialog', (title: string) => <Dialog {...own} title={title} aside={meter} />],
+    ['Drawer', (title: string) => <Drawer {...own} title={title} aside={meter} />],
+    ['Reader', (title: string) => <Reader {...own} anchor={null} title={title} aside={meter} />],
+  ])('%s: the aside is at the end of the head, before the close button', async (_, windowWith) => {
+    const screen = await render(windowWith('Todos'));
     await ready();
     const middle = (selector: string): number => {
       const { top, height } = find(selector).getBoundingClientRect();
       return top + height / 2;
     };
-    expect(middle('#aside')).toBeCloseTo(middle('.nd-modal-title'), 0);
+    const close = edges('.nd-modal-close');
+    const corner = cornerOf();
+    expect((close[0] ?? 0) - (edges('#aside')[2] ?? 0)).toBeGreaterThanOrEqual(0);
+    expect((close[0] ?? 0) - (edges('#aside')[2] ?? 0)).toBeLessThanOrEqual(12);
     expect(middle('.nd-modal-close')).toBeCloseTo(middle('.nd-modal-title'), 0);
-    await screen.rerender(
-      <Dialog {...own} title={'A long name of a file '.repeat(8)} aside={<span id="aside">3 of 12</span>}>
-        Text
-      </Dialog>,
-    );
-    expect(find('.nd-modal-title').getBoundingClientRect().height).toBe(24);
-    expect(find('#aside').getBoundingClientRect().right).toBeLessThanOrEqual(
-      find('.nd-modal-close').getBoundingClientRect().left,
-    );
+    expect(Math.abs(baseOf(find('#aside')) - baseOf(find('.nd-modal-title')))).toBeLessThanOrEqual(0.75);
     await expectNoFaults();
+    // Without room for both, it has a line of its own, and nothing is cut.
+    await screen.rerender(
+      windowWith('A long name of a file with many words in it for a window that is not so wide'),
+    );
+    expect(edges('#aside')[1]).toBeGreaterThanOrEqual(edges('.nd-modal-title')[3] ?? 0);
+    expect(edges('.nd-window-aside')[0]).toBe(edges('.nd-modal-title')[0]);
+    expect(cornerOf()).toEqual(corner);
+    expect(find('.nd-modal-title').scrollWidth).toBeLessThanOrEqual(find('.nd-modal-title').clientWidth);
+  });
+
+  test('in a popover, the aside ends at the edge of the content', async () => {
+    await render(
+      <Popover {...own} anchor={{ x: 50, y: 50 }} title="Usage" aside={<span id="aside">96% left</span>}>
+        <p id="content">A text that makes the popover a little wider</p>
+      </Popover>,
+    );
+    await expect.poll(() => document.querySelector('.nd-popover')).not.toBeNull();
+    await expect.poll(() => (edges('.nd-popover')[2] ?? 0) - (edges('#aside')[2] ?? 0)).toBe(13);
+    expect(Math.abs(baseOf(find('#aside')) - baseOf(find('.nd-popover-title')))).toBeLessThanOrEqual(0.75);
   });
 
   test('the keys stand in a quiet foot, beside the buttons, and not on a phone', async () => {
@@ -628,7 +668,10 @@ async function ask(): Promise<void> {
   await ready('.nd-confirm');
 }
 const closed = () => expect.poll(() => document.querySelector('.nd-confirm')).toBeNull();
-const shade = (): string => getComputedStyle(find('.nd-backdrop')).backgroundColor;
+/** How many shades a person sees. */
+const shades = (): number =>
+  [...document.querySelectorAll('.nd-backdrop')].filter((dim) => getComputedStyle(dim).opacity !== '0')
+    .length;
 
 /** A question at a control in a dialog. */
 function Question({ name }: { name: string }): ReactElement {
@@ -695,7 +738,7 @@ describe('ConfirmDialog', () => {
     const [left = 0, top, right = 0] = edges('.nd-confirm');
     expect([left, top]).toEqual([300, 236]);
     expect(right - left).toBe(256);
-    expect(shade()).toBe('rgba(0, 0, 0, 0)');
+    expect(shades()).toBe(0);
     const title = getComputedStyle(find('.nd-confirm .nd-modal-title'));
     expect([title.fontSize, title.lineHeight]).toEqual(['14px', '20px']);
     expect(getComputedStyle(find('.nd-confirm')).padding).toBe('12px');
@@ -766,7 +809,7 @@ describe('ConfirmDialog', () => {
     window.dispatchEvent(new Event('scroll'));
     const [left = 0, , right = 0] = edges('.nd-confirm');
     expect((left + right) / 2).toBe(500);
-    expect(shade()).not.toBe('rgba(0, 0, 0, 0)');
+    expect(shades()).toBe(1);
   });
 
   test('is in the middle without a control, and a sheet at the bottom on a phone', async () => {
@@ -852,7 +895,7 @@ describe('ConfirmDialog', () => {
 
 function Files({
   long = true,
-  showAnchor = false,
+  showAnchor,
   onChange = nothing,
 }: {
   long?: boolean;
@@ -873,7 +916,7 @@ function Files({
         open={row !== null}
         anchor={row}
         title="two.txt"
-        showAnchor={showAnchor}
+        {...(showAnchor === undefined ? {} : { showAnchor })}
         onOpenChange={(next, details) => {
           onChange(next, details);
           setRow(null);
@@ -890,18 +933,123 @@ const rowOf = (name: string): Element => {
   return row;
 };
 
+/** The frame of the row, 4 px around it */
+const placeOfLift = (): number[] => {
+  const { left, top, right, bottom } = rowOf('two.txt').getBoundingClientRect();
+  return [left - 4, top - 4, right + 4, bottom + 4].map(Math.round);
+};
+const readerOfRow = (): ReactElement => (
+  <Reader {...own} anchor={document.querySelector('#row')} title="File">
+    Short
+  </Reader>
+);
+
 describe('Reader', () => {
-  test('is below its row, at least 16 px from the edge, and the shade covers all of the page', async () => {
+  test('is beside its row, completely in view, and the row is lifted above the shade', async () => {
+    await render(<Files />);
+    const before = rowOf('two.txt').getBoundingClientRect();
+    await page.getByRole('button', { name: 'two.txt' }).click();
+    await ready();
+    const row = rowOf('two.txt');
+    const { left, top, right, bottom } = row.getBoundingClientRect();
+    // It does not move.
+    expect([left, top, right, bottom]).toEqual([before.left, before.top, before.right, before.bottom]);
+    expect(edges('.nd-reader').slice(0, 2)).toEqual([right + 12, Math.max(16, top)].map(Math.round));
+    expect(edges('.nd-reader')[3]).toBeLessThanOrEqual(684);
+    expect(shades()).toBe(1);
+    expect(edges('.nd-lift')).toEqual([left - 4, top - 4, right + 4, bottom + 4].map(Math.round));
+    expect(getComputedStyle(row).backgroundColor).toBe(getComputedStyle(find('.nd-lift')).borderTopColor);
+    // The shade is open at the row, and only there.
+    const dim = find('.nd-backdrop');
+    const on = (x: number, y: number): boolean => document.elementsFromPoint(x, y).includes(dim);
+    expect(on(left + 40, (top + bottom) / 2)).toBe(false);
+    expect(on(left + 40, bottom + 5)).toBe(true);
+    expect(on(left + 40, top - 5)).toBe(true);
+    // A screen reader finds it one time.
+    expect(find('.nd-lift').textContent).toBe('');
+    expect(document.querySelectorAll('.nd-row')).toHaveLength(3);
+    await expectNoFaults();
+    await userEvent.keyboard('{Escape}');
+    await expect.poll(() => document.querySelector('.nd-reader')).toBeNull();
+    expect(document.querySelector('.nd-lift, [data-nd-lifted]')).toBeNull();
+  });
+
+  test('the lifted row stays right while the page moves and changes', async () => {
     await render(<Files />);
     await page.getByRole('button', { name: 'two.txt' }).click();
     await ready();
-    const row = rowOf('two.txt').getBoundingClientRect();
-    const [left, top, , bottom] = edges('.nd-reader');
-    expect([left, top]).toEqual([16, Math.round(row.bottom + 6)]);
-    expect(bottom).toBe(Math.min(Math.round(row.bottom + 6) + 560, 684));
-    expect(shade()).not.toBe('rgba(0, 0, 0, 0)');
+    const list = find('.test-narrow');
+    const old = placeOfLift();
+    // No event says this.
+    list.style.paddingBlockStart = '100px';
+    await expect.poll(() => edges('.nd-lift')).toEqual(placeOfLift());
+    expect(placeOfLift()).not.toEqual(old);
+    expect(edges('.nd-reader')[0]).toBe((placeOfLift()[2] ?? 0) + 8);
+    // Out of view, the reader is in the middle, and nothing is lifted.
+    list.style.marginBlockStart = '-400px';
+    await expect.poll(() => document.querySelector('.nd-lift, [data-nd-lifted]')).toBeNull();
     expect(find('.nd-backdrop').style.clipPath).toBe('');
-    await expectNoFaults();
+    list.style.marginBlockStart = '';
+    await expect.poll(() => document.querySelector('.nd-lift')).not.toBeNull();
+    expect(edges('.nd-lift')).toEqual(placeOfLift());
+  });
+
+  test('is outside of the box that scrolls, at the side with room', async () => {
+    const list = (
+      <RowList label="Files">
+        <Row id="row" onClick={nothing}>
+          File
+        </Row>
+      </RowList>
+    );
+    const screen = await render(
+      <div className="test-side">
+        <ScrollArea label="Files">{list}</ScrollArea>
+      </div>,
+    );
+    const first = await render(readerOfRow());
+    await ready();
+    expect(edges('.nd-reader')[0]).toBe((edges('.nd-scroll-area')[2] ?? 0) + 12);
+    await first.unmount();
+    await screen.rerender(
+      <div className="test-side test-side-end">
+        <ScrollArea label="Files">{list}</ScrollArea>
+      </div>,
+    );
+    await render(readerOfRow());
+    await ready();
+    expect(edges('.nd-reader')[2]).toBe((edges('.nd-scroll-area')[0] ?? 0) - 12);
+  });
+
+  test('is below a row without room at a side, and above a button in a bar at the bottom', async () => {
+    const screen = await render(
+      <>
+        <RowList label="Files">
+          <Row id="row" onClick={nothing}>
+            File
+          </Row>
+        </RowList>
+        <footer className="test-bottom">
+          <Button id="usage">Usage</Button>
+        </footer>
+      </>,
+    );
+    const first = await render(
+      <Reader {...own} anchor={document.querySelector('#row')} title="File">
+        Short
+      </Reader>,
+    );
+    await ready();
+    expect(edges('.nd-reader')[1]).toBe((edges('#row')[3] ?? 0) + 12);
+    await first.unmount();
+    await render(
+      <Reader {...own} anchor={document.querySelector('#usage')} title="Usage">
+        Short
+      </Reader>,
+    );
+    await ready();
+    expect(edges('.nd-reader')[3]).toBe((edges('#usage')[1] ?? 0) - 12);
+    await screen.unmount();
   });
 
   test('is above an anchor at the bottom, with its natural height', async () => {
@@ -914,7 +1062,7 @@ describe('Reader', () => {
     await ready();
     const [, top = 0, right, bottom] = edges('.nd-reader');
     // In the end half, the ends are level.
-    expect([right, bottom]).toEqual([900, 634]);
+    expect([right, bottom]).toEqual([900, 628]);
     expect(bottom).toBeLessThan(top + 200);
     await screen.rerender(
       <Reader {...own} anchor={spot} title="File">
@@ -923,7 +1071,7 @@ describe('Reader', () => {
     );
     await expect.poll(() => edges('.nd-reader')[1]).toBeLessThan(100);
     expect(edges('.nd-reader')[1]).toBeGreaterThanOrEqual(16);
-    expect(edges('.nd-reader')[3]).toBe(634);
+    expect(edges('.nd-reader')[3]).toBe(628);
   });
 
   test('without enough room at a side, it has a height to read in', async () => {
@@ -938,17 +1086,12 @@ describe('Reader', () => {
     expect(bottom).toBeLessThanOrEqual(684);
   });
 
-  test('with `showAnchor`, the row stays bright', async () => {
-    await render(<Files showAnchor />);
+  test('with `showAnchor={false}`, the shade covers the row', async () => {
+    await render(<Files showAnchor={false} />);
     await page.getByRole('button', { name: 'two.txt' }).click();
     await ready();
-    const row = rowOf('two.txt').getBoundingClientRect();
-    // The shade has a hole at the row, and only there.
-    const dim = find('.nd-backdrop');
-    const on = (x: number, y: number): boolean => document.elementsFromPoint(x, y).includes(dim);
-    expect(on(row.left + 40, row.top + row.height / 2)).toBe(false);
-    expect(on(row.left + 40, row.bottom + 3)).toBe(true);
-    expect(on(row.left + 40, row.top - 3)).toBe(true);
+    expect(document.querySelector('.nd-lift, [data-nd-lifted]')).toBeNull();
+    expect(find('.nd-backdrop').style.clipPath).toBe('');
   });
 
   test('on a phone, it is at the bottom, and a pull closes it', async () => {
@@ -964,7 +1107,7 @@ describe('Reader', () => {
     expect(reasons(change)).toEqual(['pull']);
   });
 
-  test('a press on the bright row closes it and does not open it again, and Escape gives the focus back', async () => {
+  test('a press on the lifted row closes it and does not open it again, and Escape gives the focus back', async () => {
     const change = vi.fn<Change>();
     await render(<Files long={false} onChange={change} />);
     await page.getByRole('button', { name: 'two.txt' }).click();
@@ -982,7 +1125,7 @@ describe('Reader', () => {
     await expect.element(page.getByRole('button', { name: 'two.txt' })).toHaveFocus();
   });
 
-  test('from right to left, its right edge is level with the row', async () => {
+  test('from right to left, it is at the left of its row', async () => {
     await render(
       <div dir="rtl">
         <Files long={false} />
@@ -990,8 +1133,213 @@ describe('Reader', () => {
     );
     await page.getByRole('button', { name: 'two.txt' }).click();
     await ready();
-    const row = rowOf('two.txt').getBoundingClientRect();
-    expect(edges('.nd-reader')[2]).toBe(Math.min(Math.round(row.right), 984));
+    expect(edges('.nd-reader')[2]).toBe(Math.round(rowOf('two.txt').getBoundingClientRect().left - 12));
+  });
+});
+
+/** A list in a window. The reader is a child of the window, or beside it in the application. */
+function InWindow({
+  inside,
+  drawer,
+  onChange = nothing,
+}: {
+  inside: boolean;
+  drawer?: boolean;
+  onChange?: Change;
+}): ReactElement {
+  const [open, setOpen] = useState(true);
+  const [row, setRow] = useState<Element | null>(null);
+  const reader = (
+    <Reader
+      open={row !== null}
+      anchor={row}
+      title="two.txt"
+      onOpenChange={(next, details) => {
+        onChange(next, details);
+        setRow(null);
+      }}
+    >
+      Short
+    </Reader>
+  );
+  const parts = {
+    open,
+    onOpenChange: (next: boolean, details: OpenDetails) => {
+      onChange(next, details);
+      setOpen(next);
+    },
+    title: 'Files',
+    className: 'test-holder',
+    children: (
+      <>
+        <RowList label="Files">
+          {['one.txt', 'two.txt', 'three.txt'].map((file) => (
+            <Row key={file} onClick={(event) => setRow(event.currentTarget)}>
+              {file}
+            </Row>
+          ))}
+        </RowList>
+        {inside ? reader : null}
+      </>
+    ),
+  };
+  return (
+    <>
+      {drawer ? <Drawer {...parts} /> : <Dialog {...parts} size="large" />}
+      {inside ? null : reader}
+    </>
+  );
+}
+
+const read = async (): Promise<void> => {
+  await ready('.test-holder');
+  await page.getByRole('button', { name: 'two.txt' }).click();
+  await ready('.nd-reader');
+};
+
+describe.each([
+  ['a child of the window', true],
+  ['beside the window', false],
+])('a reader for a row in a window, as %s', (_, inside) => {
+  test('stands beside the window, and only one shade is there', async () => {
+    await page.viewport(1920, 900);
+    await render(<InWindow inside={inside} />);
+    await read();
+    await expect.poll(() => edges('.nd-reader')[0]).toBe((edges('.test-holder')[2] ?? 0) + 12);
+    expect(edges('.nd-reader')[1]).toBe(Math.round(rowOf('two.txt').getBoundingClientRect().top));
+    expect(edges('.nd-reader')[2]).toBeLessThanOrEqual(1904);
+    expect(shades()).toBe(1);
+    // The window is as bright as before, and its row is lifted.
+    expect(
+      getComputedStyle(find('.nd-reader').parentElement?.querySelector('.nd-backdrop') ?? document.body)
+        .opacity,
+    ).toBe('0');
+    expect(find('.nd-lift')).toBeInstanceOf(HTMLElement);
+    await expectNoFaults();
+  });
+
+  test('stands at the free side of a drawer, and below the row without room', async () => {
+    const screen = await render(<InWindow inside={inside} drawer />);
+    await read();
+    await expect.poll(() => edges('.nd-reader')[2]).toBe((edges('.test-holder')[0] ?? 0) - 12);
+    expect(shades()).toBe(1);
+    await screen.unmount();
+    await render(<InWindow inside={inside} />);
+    await read();
+    await expect
+      .poll(() => edges('.nd-reader')[1])
+      .toBe(Math.round(rowOf('two.txt').getBoundingClientRect().bottom + 12));
+    // It is on its window without a shade between them.
+    expect(ground('.nd-reader')).not.toBe(ground('.test-holder'));
+  });
+
+  test('Escape and a press on the window close only the reader, and the row has the focus again', async () => {
+    const change = vi.fn<Change>();
+    await render(<InWindow inside={inside} onChange={change} />);
+    await read();
+    await userEvent.keyboard('{Escape}');
+    await expect.poll(() => document.querySelector('.nd-reader')).toBeNull();
+    await expect.element(page.getByRole('button', { name: 'two.txt' })).toHaveFocus();
+    await read();
+    const [left = 0, top = 0] = edges('.test-holder');
+    await userEvent.click(document.documentElement, { position: { x: left + 6, y: top + 6 } });
+    await expect.poll(() => document.querySelector('.nd-reader')).toBeNull();
+    await expect.element(page.getByRole('button', { name: 'two.txt' })).toHaveFocus();
+    expect(document.querySelector('.test-holder')).not.toBeNull();
+    expect(reasons(change)).toEqual(['escape', 'outside']);
+    await userEvent.keyboard('{Escape}');
+    await expect.poll(() => document.querySelector('.test-holder')).toBeNull();
+  });
+
+  test('on a phone, it is a sheet over the window with one shade', async () => {
+    await page.viewport(390, 700);
+    await render(<InWindow inside={inside} />);
+    await read();
+    await expect
+      .poll(() => {
+        const [left, , right, bottom] = edges('.nd-reader');
+        return [left, right, bottom];
+      })
+      .toEqual([0, 390, 700]);
+    expect(shades()).toBe(1);
+    // The shade is above the window.
+    const dims = [...document.querySelectorAll('.nd-backdrop')].map((dim) => getComputedStyle(dim).opacity);
+    expect(dims).toEqual(['0', '1']);
+    expect(document.querySelector('.nd-lift')).toBeNull();
+    await userEvent.keyboard('{Escape}');
+    await expect.poll(() => document.querySelector('.nd-reader')).toBeNull();
+    expect(shades()).toBe(1);
+  });
+});
+
+const windowsOver = (question: boolean, dialog: boolean): ReactElement => (
+  <>
+    <Drawer {...own} title="Files">
+      <Dialog {...own} open={dialog} title="Rename">
+        Text
+      </Dialog>
+    </Drawer>
+    <ConfirmDialog
+      {...own}
+      open={question}
+      anchor={null}
+      title="Leave now?"
+      confirmLabel="Leave"
+      onConfirm={nothing}
+    />
+  </>
+);
+const opacities = (): string[] =>
+  [...document.querySelectorAll('.nd-backdrop')].map((dim) => getComputedStyle(dim).opacity);
+
+test('a window that opens from a window takes its shade, and gives it back', async () => {
+  const screen = await render(windowsOver(false, false));
+  await ready();
+  expect(opacities()).toEqual(['1']);
+  await screen.rerender(windowsOver(false, true));
+  await expect.poll(opacities).toEqual(['0', '1']);
+  await screen.rerender(windowsOver(true, true));
+  await expect.poll(opacities).toEqual(['0', '0', '1']);
+  await screen.rerender(windowsOver(false, true));
+  await expect.poll(opacities).toEqual(['0', '1']);
+  await screen.rerender(windowsOver(false, false));
+  await expect.poll(opacities).toEqual(['1']);
+});
+
+describe('Dialog with a search', () => {
+  const search = (
+    <Dialog {...own} aria-label="Documents" search={<SearchInput label="Search" id="search" />}>
+      <RowList label="Documents">
+        <Row id="row" onClick={nothing}>
+          report.pdf
+        </Row>
+      </RowList>
+    </Dialog>
+  );
+
+  test('the field is a line of the window, without a box, and the text cursor shows the focus', async () => {
+    await render(search);
+    const field = find('#search');
+    await expect.poll(() => document.activeElement).toBe(field);
+    const { backgroundColor, boxShadow, outlineStyle } = getComputedStyle(field);
+    expect([backgroundColor, boxShadow, outlineStyle]).toEqual(['rgba(0, 0, 0, 0)', 'none', 'none']);
+    const [left = 0, , right = 0] = edges('.nd-modal');
+    const line = edges('.nd-dialog-search');
+    expect([line[0], line[2]]).toEqual([left + 1, right - 1]);
+    // The icon and the text of a row start at the same place.
+    expect(edges('.nd-dialog-search .nd-icon')[0]).toBe(left + 15);
+    expect(edges('#row .nd-row-title')[0]).toBe(left + 15);
+    await expectNoFaults();
+  });
+
+  test('the button that closes it is there only for a finger', async () => {
+    await render(search);
+    await ready();
+    const button = find('.nd-dialog-search > .nd-button');
+    const mouse = matchMedia('(hover: hover) and (pointer: fine)').matches;
+    expect(getComputedStyle(button).display === 'none').toBe(mouse);
+    // The dialog does not show a second one.
+    expect(document.querySelectorAll('.nd-modal [aria-label="Close"]')).toHaveLength(1);
   });
 });
 

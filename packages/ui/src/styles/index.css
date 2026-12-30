@@ -53,6 +53,7 @@
 @import '../components/input-group.css';
 @import '../components/kbd.css';
 @import '../components/layout.css';
+@import '../components/lift.css';
 @import '../components/lightbox.css';
 @import '../components/link.css';
 @import '../components/list.css';
@@ -105,5 +106,6 @@
 @import '../components/tour.css';
 @import '../components/tree.css';
 @import '../components/veil.css';
+@import '../components/window-head.css';
 @import '../components/visually-hidden.css';
 @import '../components/workspace.css';
