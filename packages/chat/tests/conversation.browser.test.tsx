@@ -496,7 +496,8 @@ describe('a dock', () => {
     expect(jump.bottom).toBeLessThanOrEqual(topOf('.nd-composer'));
     // 44 px for a finger, and 32 px for the eye
     expect([jump.width, jump.height]).toEqual([44, 44]);
-    expect(getComputedStyle(find('.nd-conversation-jump'), '::before').inset).toBe('6px');
+    const { top, bottom, left, right } = getComputedStyle(find('.nd-conversation-jump'), '::before');
+    expect([top, bottom, left, right]).toEqual(['6px', '6px', '12px', '0px']);
     await expectNoFaults();
     // A list that is not high has nothing to scroll.
     await screen.rerender(<List to={1} dock={composer} />);
