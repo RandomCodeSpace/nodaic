@@ -1358,6 +1358,20 @@ export const tracks = [
     action={{ label: 'Default', onClick: run }}
   />,
   <ui.StopTrack key="" label="Effort" options={stops} names="title" />,
+  <ui.StopTrack
+    key=""
+    label="Effort"
+    options={stops}
+    emptyText="Automatic"
+    action={{ label: 'Default', 'aria-label': 'Default effort', onClick: run }}
+  />,
+  <ui.StopTrack
+    key=""
+    label="Effort"
+    options={stops}
+    // @ts-expect-error -- a person says the words that they see
+    action={{ label: 'Default', 'aria-label': 'Normal effort', onClick: run }}
+  />,
   // @ts-expect-error -- there is no such place
   <ui.StopTrack key="" label="Effort" options={stops} names="head" />,
   // @ts-expect-error -- no stop has this value

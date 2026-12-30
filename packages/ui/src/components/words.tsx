@@ -20,6 +20,7 @@ export const english = {
   copied: 'Copied',
   copy: 'Copy',
   copyCommand: (command: string): string => `Copy the command ${command}`,
+  copyCommands: 'Copy all commands',
   copyFailed: 'Copy failed',
   copying: 'Copying…',
   correctFaults: 'Correct these faults',

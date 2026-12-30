@@ -466,6 +466,11 @@ export function Choices({
       )}
       {naming ? <NewName {...newName} /> : null}
       <div className="nd-choices-room nd">
+        {title === undefined && loading && rows.length > 0 ? (
+          <span className="nd-choices-busy nd">
+            <Spinner />
+          </span>
+        ) : null}
         <div
           ref={list}
           id={id}
