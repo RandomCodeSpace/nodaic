@@ -52,7 +52,7 @@
     color: var(--nd-ink);
     font-family: var(--nd-font-mono);
     font-size: 0.8125rem;
-    line-height: 1.55;
+    line-height: 1.25rem;
     white-space: pre-wrap;
     overflow-wrap: anywhere;
 

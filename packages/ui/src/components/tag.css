@@ -13,7 +13,6 @@
     color: var(--nd-on-tone-tag);
     font-size: var(--nd-text-xs);
     font-weight: var(--nd-weight-medium);
-    line-height: 1.2;
     /* In a narrow place, two words are two lines. Only one word that is longer than its place is cut. */
     overflow: clip;
 

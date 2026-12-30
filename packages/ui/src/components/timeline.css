@@ -21,7 +21,7 @@
     min-inline-size: 0;
     padding-block-end: 1rem;
     padding-inline-start: calc(var(--nd-stop-column) + 0.75rem);
-    line-height: 1.5;
+    line-height: var(--nd-text-m-line);
     overflow-wrap: anywhere;
 
     &:last-child {

@@ -97,7 +97,7 @@
     background: none;
     color: var(--nd-text);
     font: inherit;
-    line-height: 1.35;
+    line-height: var(--nd-text-s-line);
     text-align: start;
 
     &:is(button) {
@@ -465,7 +465,7 @@
     min-inline-size: 0;
     padding-block: 0.25rem 0.5rem;
     padding-inline-start: calc(var(--nd-work-column) + var(--nd-work-in) + 1.5rem);
-    line-height: 1.5;
+    line-height: 1.25rem;
     overflow-wrap: anywhere;
 
     /* A notice without an icon starts at the edge of the text. */

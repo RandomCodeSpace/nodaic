@@ -94,7 +94,7 @@
       display: -webkit-box;
       max-inline-size: 100%;
       overflow: hidden;
-      line-height: 1.25;
+      line-height: var(--nd-text-xs-line);
       text-align: center;
       -webkit-box-orient: vertical;
       -webkit-line-clamp: 2;

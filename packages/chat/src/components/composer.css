@@ -372,7 +372,6 @@
     padding: var(--nd-nudge) 0.25rem 0;
     color: var(--nd-attention-text);
     font-size: var(--nd-text-xs);
-    line-height: 1.25;
     text-align: end;
     overflow: hidden;
     -webkit-box-orient: vertical;

@@ -12,7 +12,7 @@
       margin: 0;
       overflow: auto;
       padding-block: 0.625rem;
-      font: var(--nd-text-s) / 1.65 var(--nd-font-mono);
+      font: var(--nd-text-s) / 1.3125rem var(--nd-font-mono);
 
       &:focus-visible {
         outline: 2px solid var(--nd-focus);

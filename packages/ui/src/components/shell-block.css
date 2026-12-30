@@ -43,7 +43,7 @@
     margin: 0;
     padding: 0;
     list-style: none;
-    font: var(--nd-text-s) / 1.65 var(--nd-font-mono);
+    font: var(--nd-text-s) / 1.3125rem var(--nd-font-mono);
     /* A person must see each sign of a command. */
     font-variant-ligatures: none;
   }

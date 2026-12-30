@@ -26,7 +26,7 @@
     padding-block-start: var(--nd-nudge);
     font-size: 1.625rem;
     font-weight: var(--nd-weight-title);
-    line-height: 1.2;
+    line-height: 2rem;
     overflow-wrap: anywhere;
   }
 
@@ -36,6 +36,6 @@
     margin: 0;
     color: var(--nd-dim);
     font-size: var(--nd-text-l);
-    line-height: 1.5;
+    line-height: 1.625rem;
   }
 }

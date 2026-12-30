@@ -26,7 +26,6 @@
     color: var(--nd-dim);
     font-size: var(--nd-text-s);
     font-weight: var(--nd-weight-strong);
-    line-height: 1.4;
     overflow-wrap: anywhere;
   }
 
@@ -43,7 +42,7 @@
     box-shadow: var(--nd-edge-raised);
     color: var(--nd-ink);
     font: inherit;
-    line-height: 1.35;
+    line-height: var(--nd-text-m-line);
     text-align: start;
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;

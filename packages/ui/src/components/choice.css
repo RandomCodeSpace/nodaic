@@ -48,7 +48,6 @@
     margin-block-start: 0.125rem;
     color: var(--nd-dim);
     font-size: var(--nd-text-s);
-    line-height: 1.4;
   }
 
   /* The box stands at the first line. */

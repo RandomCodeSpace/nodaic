@@ -63,7 +63,6 @@
     gap: 0.125rem 0.5rem;
     max-inline-size: 100%;
     font-size: var(--nd-text-s);
-    line-height: 1.3;
   }
 
   .nd-message-author {
@@ -81,7 +80,7 @@
     color: var(--nd-text);
     min-inline-size: 0;
     max-inline-size: 100%;
-    line-height: 1.55;
+    line-height: calc(22 / 14);
     overflow-wrap: anywhere;
 
     & > :is(p, ul, ol, pre, blockquote),
