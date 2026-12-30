@@ -6,8 +6,8 @@
     max-inline-size: 100%;
     margin: 0;
     padding: 0;
-    border: 1px solid transparent;
-    border-radius: var(--nd-picture-radius, var(--nd-radius-m));
+    border: 0;
+    border-radius: var(--nd-radius-m);
     background: none;
     color: var(--nd-dim);
     font-family: var(--nd-font);
@@ -30,6 +30,11 @@
     &:focus-visible {
       outline: 2px solid var(--nd-focus);
       outline-offset: 2px;
+    }
+
+    /* Without colors of its own, a picture needs an edge. At all other times, it starts at the edge of the text. */
+    @media (forced-colors: active) {
+      border: 1px solid CanvasText;
     }
 
     & > img {
