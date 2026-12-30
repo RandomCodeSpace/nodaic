@@ -23,9 +23,19 @@ A part that is wider than the area also scrolls.
 
 ## Put it on a different color
 
-The area has the surface of a card. With `fade`, it has no surface. A soft edge and a small arrow say that there is more.
+The area has the surface of a card. With `fade`, it has no surface. A soft edge says that there is more.
 
 [Notes above a button](../../../examples/scroll-area/fade.tsx)
+
+## Say that there is more
+
+With `more`, the words "More below" stand at the lower edge while something is there. A press goes on by one view. Give your
+own words as a text, for example `more="All settings"`.
+
+[Settings with more below](../../../examples/scroll-area/more.tsx)
+
+The words have the ground `--nd-surface`. If you put the area in a box with a color of its own, set `--nd-surface` on that box.
+`Dialog`, `Drawer` and `Reader` have `more` too.
 
 ## Name the area
 

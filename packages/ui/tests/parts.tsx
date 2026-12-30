@@ -490,7 +490,11 @@ export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<E
       Text
     </ui.Reader>
   ),
-  ScrollArea: <ui.ScrollArea label="History">Recent changes</ui.ScrollArea>,
+  ScrollArea: (
+    <ui.ScrollArea label="History" more>
+      Recent changes
+    </ui.ScrollArea>
+  ),
   SearchDialog: (
     <ui.SearchDialog
       label="Search in all files"

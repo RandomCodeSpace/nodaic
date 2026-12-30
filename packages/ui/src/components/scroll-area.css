@@ -54,5 +54,15 @@
         0 calc(100% + 1px),
         0 100%;
     }
+
+    /* The words at the lower edge have a ground, so only the upper edge is soft. */
+    .nd-scroll-area[data-fade][data-marked]:not(:focus-visible) {
+      mask-image: linear-gradient(to bottom, transparent, #000 min(1.5rem, var(--nd-fade-start)));
+    }
+  }
+
+  /* A row that gets the focus stands above the words. */
+  .nd-scroll-area[data-marked] {
+    scroll-padding-block-end: 2.75rem;
   }
 }

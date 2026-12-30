@@ -1,6 +1,7 @@
 import { useEffect, useRef, type ReactElement, type ReactNode, type Ref } from 'react';
 import { cx } from './cx.ts';
 import type { NativeProps } from './native-props.ts';
+import { ScrollMore, type MoreBelow } from './scroll-more.tsx';
 import { useJoinedRef } from './use-joined-ref.ts';
 
 const controls = 'a[href], button:not(:disabled), input:not(:disabled), select, textarea, [tabindex]';
@@ -17,9 +18,12 @@ export interface BoxProps extends Omit<NativeProps<'div'>, 'children' | 'ref'> {
 export function ScrollBody({
   className,
   box,
+  more = false,
   children,
 }: {
   className?: string;
+  /** Words at the lower edge while there is more. */
+  more?: MoreBelow | undefined;
   /** For the element that scrolls. */
   box?: BoxProps | undefined;
   children: ReactNode;
@@ -34,12 +38,12 @@ export function ScrollBody({
     const room = part?.parentElement;
     if (!part || !inner.current || !room) return undefined;
     const update = (): void => {
-      const more = part.scrollHeight - part.clientHeight;
+      const rest = part.scrollHeight - part.clientHeight;
       // The area of a small button for a finger is larger than the button. At the end, it is not more content.
       room.toggleAttribute('data-above', part.scrollTop > 1);
-      room.toggleAttribute('data-below', part.scrollTop < more - 12);
+      room.toggleAttribute('data-below', part.scrollTop < rest - 12);
       if (placed) return;
-      if (more > 0 && !part.querySelector(controls)) part.tabIndex = 0;
+      if (rest > 0 && !part.querySelector(controls)) part.tabIndex = 0;
       // It can have the focus.
       else if (part.tabIndex === 0) part.tabIndex = -1;
     };
@@ -53,11 +57,12 @@ export function ScrollBody({
     };
   }, [placed]);
   return (
-    <div className={cx('nd-body-room', className)}>
+    <div className={cx('nd-body-room', className)} data-marked={more ? '' : undefined}>
       <div {...box} ref={joined} className={cx('nd-body', box?.className)}>
         <div ref={inner} className="nd-body-content nd">
           {children}
         </div>
+        {more ? <ScrollMore text={more} /> : null}
       </div>
     </div>
   );

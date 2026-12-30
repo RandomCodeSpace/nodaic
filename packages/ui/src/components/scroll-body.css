@@ -24,14 +24,22 @@
       pointer-events: none;
     }
 
+    /* Below a head, a clean cut at a thin line. With a soft edge, half of a control looks like a ghost. */
     &[data-above]::before {
       content: '';
       inset-block-start: 0;
-      border-block-start: var(--nd-edge-line);
+      block-size: 1px;
+      background: var(--nd-body-line, var(--nd-line));
+    }
+
+    /* Without a head, there is nothing that the line could belong to. */
+    .nd-modal-bare > &[data-above]::before {
+      block-size: 1.75rem;
       background: linear-gradient(var(--nd-surface), transparent);
     }
 
-    &[data-below]::after {
+    /* The words at the edge have a ground of their own. */
+    &[data-below]:not([data-marked])::after {
       content: '';
       inset-block-end: 0;
       border-block-end: var(--nd-edge-line);

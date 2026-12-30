@@ -337,6 +337,8 @@
   }
 
   .nd-dialog-plain > .nd-dialog-found {
+    /* The line below the search is there already. */
+    --nd-body-line: transparent;
     /* The text of a row starts below the icon of the search. */
     --nd-body-side: 0.25rem;
     /* The search and the keys have a line of their own. */

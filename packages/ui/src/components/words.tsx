@@ -40,6 +40,7 @@ export const english = {
   /** The language of dates and numbers, for example `de`. */
   locale: 'en',
   more: 'more',
+  moreBelow: 'More below',
   navigation: 'Navigation',
   next: 'Next',
   noCommands: 'No commands found.',
