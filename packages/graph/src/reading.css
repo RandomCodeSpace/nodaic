@@ -22,10 +22,6 @@
       display: none;
     }
 
-    & > .nd-graph-stage {
-      inset-block-end: 0;
-    }
-
     /* The buttons come with the pointer or the focus, and stay after the view changed. */
     & .nd-graph-controls {
       background: var(--nd-raised);
@@ -49,7 +45,7 @@
       }
     }
 
-    & .react-flow__attribution {
+    & :is(.react-flow__attribution, .nd-graph-by) {
       padding: 0 0.375rem 0.125rem;
       background: transparent;
       font-size: 0.625rem;

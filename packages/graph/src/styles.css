@@ -130,8 +130,17 @@
 
   /* The project of React Flow asks for this link. */
   .nd-graph .react-flow__attribution {
-    position: absolute;
     z-index: 5;
+  }
+
+  /* It is the same text in the picture, before there is a live graph. */
+  .nd-graph-by {
+    direction: ltr;
+  }
+
+  .nd-graph .react-flow__attribution,
+  .nd-graph-by {
+    position: absolute;
     inset-block-end: 0;
     inset-inline-end: 0;
     padding: 0.125rem 0.375rem;
@@ -144,7 +153,7 @@
       inset-inline: 0 auto;
     }
 
-    & a {
+    & :is(a, .nd-graph-by-name) {
       color: var(--nd-dim);
       text-decoration: none;
 
@@ -191,7 +200,7 @@
     display: grid;
 
     /* The space for the zoom buttons. */
-    .nd-graph[data-controls] > & {
+    .nd-graph[data-controls]:not([data-embedded]) > &:not([data-placed]) {
       inset-block-end: 44px;
     }
   }
@@ -214,6 +223,24 @@
 
   .nd-graph-live:focus {
     outline: 0;
+  }
+
+  /* The script gave the drawing the view of the live graph. */
+  .nd-graph-stage[data-placed] {
+    & .nd-graph-space {
+      display: none;
+    }
+
+    & .nd-graph-drawing {
+      margin: 0;
+      max-inline-size: none;
+      max-block-size: none;
+    }
+  }
+
+  .nd-graph-stage:focus-visible {
+    outline: 2px solid var(--nd-focus);
+    outline-offset: -2px;
   }
 
   .nd-graph-paper {

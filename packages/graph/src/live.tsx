@@ -33,13 +33,13 @@ import {
   type PointerEvent,
   type ReactElement,
   type ReactNode,
+  type RefObject,
 } from 'react';
 import type { Links } from './data.ts';
 import {
   embeddedZoom,
   GraphEngine,
   maxZoom,
-  minZoom,
   sides,
   tones,
   type FlowEdge,
@@ -47,12 +47,22 @@ import {
   type FlowPanel,
   type Shown,
 } from './engine.ts';
-import { cutSides, edgeShape, foot, isVertical, readableFlow, type EdgeForm, type View } from './geometry.ts';
+import {
+  cutSides,
+  edgeShape,
+  foot,
+  isVertical,
+  minZoom,
+  readableFlow,
+  type EdgeForm,
+  type View,
+} from './geometry.ts';
 import { describe, groupNames } from './list.tsx';
 import { CardView, cardSpace, EdgeView, LabelView, NodeView, TitleView, spoken } from './parts.tsx';
 import type { GraphDirection, GraphEdge, GraphGroup, GraphNode, GraphPoint } from './types.ts';
 import type { GraphWords } from './words.ts';
 import { remOfPage } from './near.ts';
+import type { Hand } from './stage.tsx';
 
 export interface LiveProps {
   label: string;
@@ -76,7 +86,9 @@ export interface LiveProps {
   onConnect?: ((connection: { from: string; to: string }) => void) | undefined;
   onDelete?: ((items: { nodes: GraphNode[]; edges: GraphEdge[] }) => void) | undefined;
   canConnect?: ((connection: { from: string; to: string }) => boolean) | undefined;
-  onReady: () => void;
+  onReady: (live: Element) => void;
+  /** What the person does on the picture. */
+  handRef: RefObject<Hand>;
   /** The nodes for the list of a large graph: with new data, and after a movement stops. */
   onShown?: ((shown: Shown) => void) | undefined;
   /** The list for a screen reader opens a node with this. */
@@ -259,6 +271,7 @@ function LiveGraph(props: LiveProps): ReactElement {
     renderNode,
     onSelect,
     onReady,
+    handRef,
     onShown,
   } = props;
   const { onMove, onConnect, onDelete, canConnect, controls, embedded, onTouch, onReset } = props;
@@ -481,11 +494,16 @@ function LiveGraph(props: LiveProps): ReactElement {
         drawing.current = requestAnimationFrame(show);
         return;
       }
+      // A press on the picture is not at its end. Its click goes to the picture.
+      if (handRef.current.isHeld) {
+        drawing.current = requestAnimationFrame(show);
+        return;
+      }
       box.current?.setAttribute('data-ready', '');
-      onReady();
+      if (box.current) onReady(box.current);
     };
     drawing.current = requestAnimationFrame(show);
-  }, [engine, flow, go, onReady]);
+  }, [engine, flow, go, onReady, handRef]);
   useEffect(() => {
     if (nodes.length === 0) ready();
   }, [nodes.length, ready]);

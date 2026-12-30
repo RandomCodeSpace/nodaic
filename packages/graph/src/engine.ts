@@ -13,6 +13,7 @@ import {
   isAhead,
   isVertical,
   levelAt,
+  minZoom,
   panelsOf,
   placeOf,
   reachOf,
@@ -69,7 +70,6 @@ export interface Shown {
   inView: number;
 }
 
-export const minZoom = 0.02;
 export const maxZoom = 2.5;
 /** In a text, a graph does not get so small that it looks empty, or so large that it is lost. */
 export const embeddedZoom = { min: 0.1, max: 2 } as const;
