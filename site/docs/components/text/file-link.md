@@ -23,17 +23,23 @@ code.
 An address that can run code, for example `javascript:`, also gives plain code. So you can give an address from a model
 to the component.
 
+## Wait for the check of a name
+
+Set `waiting` while nobody knows yet if the file is there. The name has the ground and the size of the link, but the color of
+the text, and nothing can press it. When it becomes a link, no word around it moves. If the file is not there, set `missing`.
+
+Give the later address as `href` too, if it becomes a link and not a button. A browser breaks a line around the two in
+different ways.
+
+[A name that becomes a link](../../../examples/file-link/waiting.tsx)
+
 ## Show only the name
 
-`plain` is a name with nothing to press. It takes the color of the text around it, and the height of the link. It has no ground, so it
-stands in a sentence as a word. Use it in two cases:
+`plain` is a name with nothing to press and without a ground, so it stands in a sentence as a word. It takes the color of the text
+around it, and the height of the link. Use it in a [Row](../data/row.md) or in a card that is a button itself. A link in a button
+does not work, and it would be a second stop of the Tab key.
 
-- Nobody checked yet if the file is there. When it becomes a link a moment later, no line moves. Only the small space of the
-  ground comes at its two sides.
-- The name is in a [Row](../data/row.md) or in a card that is a button itself. A link in a button does not work, and it would be
-  a second stop of the Tab key.
-
-[A name that becomes a link, and names in rows](../../../examples/file-link/plain.tsx)
+[Names in rows](../../../examples/file-link/plain.tsx)
 
 ## Open a menu or a card
 

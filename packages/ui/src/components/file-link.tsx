@@ -27,13 +27,34 @@ type Taken = 'children' | 'type' | 'disabled' | 'aria-label' | 'aria-busy' | 'ar
 
 type FileLinkForm =
   /** With an address, it is a link. */
-  | (Omit<NativeProps<'a'>, Taken> & { href: string; busy?: never; missing?: never; plain?: false })
+  | (Omit<NativeProps<'a'>, Taken> & {
+      href: string;
+      busy?: never;
+      missing?: never;
+      plain?: false;
+      waiting?: false;
+    })
   | (Omit<NativeProps<'button'>, Taken> & {
       href?: never;
       /** The file opens now. A press does nothing until it is false again. */
       busy?: boolean;
       missing?: never;
       plain?: false;
+      waiting?: false;
+    })
+  | (Omit<NativeProps<'span'>, Taken | 'onClick'> & {
+      /** The address that the link gets later, if it gets one. A link and a button do not break a line at the same places. */
+      href?: string;
+      busy?: never;
+      missing?: never;
+      plain?: false;
+      onClick?: never;
+      'aria-label'?: never;
+      /**
+       * Nobody checked yet if the file is there. It has the ground and the size of the link, and nothing to press, so no word
+       * around it moves when it becomes a link.
+       */
+      waiting: true;
     })
   | (Omit<NativeProps<'span'>, Taken | 'onClick'> & {
       href?: never;
@@ -42,16 +63,17 @@ type FileLinkForm =
       onClick?: never;
       'aria-label'?: never;
       /**
-       * Only the name, with nothing to press: for a path that nobody checked yet, and in a row or a card that is a button
-       * itself. It looks as the text around it and has the height of the link, so no line moves when it becomes one. Only the
-       * small space of the ground comes at its two sides.
+       * Only the name, with nothing to press, for example in a row or a card that is a button itself. It looks as the text
+       * around it and has the height of the link.
        */
       plain: true;
+      waiting?: false;
     })
   | (Omit<NativeProps<'code'>, Taken> & {
       href?: never;
       busy?: never;
       plain?: false;
+      waiting?: false;
       /** The file is not there. The name is plain code, and nothing can press it. */
       missing: true;
     });
@@ -174,6 +196,7 @@ export const FileLink = withRef(function FileLink<Path extends string>(
     busy = false,
     missing,
     plain = false,
+    waiting = false,
     href,
     className,
     'aria-label': name,
@@ -206,11 +229,17 @@ export const FileLink = withRef(function FileLink<Path extends string>(
     ) : (
       <Long path={path} lines={lines} note={note} mark={mark} />
     );
-  if (plain) {
+  if (plain || waiting) {
     // An application in JavaScript can give a handler too.
     const { onClick: _, ...text } = rest as NativeProps<'span'>;
     return (
-      <span {...text} ref={ref} className={cx('nd-file-link', className)} data-plain="">
+      <span
+        {...text}
+        ref={ref}
+        className={cx('nd-file-link', className)}
+        data-plain={plain ? '' : undefined}
+        data-waiting={plain ? undefined : address === undefined ? 'button' : 'link'}
+      >
         {content}
       </span>
     );

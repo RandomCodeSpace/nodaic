@@ -1474,6 +1474,12 @@ export const pictures = [
 /** A name of a file without a press, and the name of a block of code. */
 export const quietNames = [
   <ui.FileLink key="" path="src/app.ts" lines="25" plain />,
+  <ui.FileLink key="" path="src/app.ts" lines="25" waiting />,
+  <ui.FileLink key="" path="src/app.ts" waiting href="/src/app.ts" />,
+  // @ts-expect-error -- nobody knows yet if there is a file to open
+  <ui.FileLink key="" path="src/app.ts" waiting onClick={run} />,
+  // @ts-expect-error -- it is one of the two
+  <ui.FileLink key="" path="src/app.ts" waiting plain />,
   // @ts-expect-error -- a link in a button does not work
   <ui.FileLink key="" path="src/app.ts" plain href="/src/app.ts" />,
   // @ts-expect-error -- there is nothing to press
