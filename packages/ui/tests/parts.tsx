@@ -110,6 +110,17 @@ export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<E
       lineNumbers
     />
   ),
+  ColorChoice: (
+    <ui.ColorChoice
+      label="Color of the label"
+      defaultValue="blue"
+      options={[
+        { value: 'blue', label: 'Blue', series: 1 },
+        { value: 'sand', label: 'Sand', color: '#e8dcc0' },
+        { value: 'red', label: 'Red', series: 8, disabled: true },
+      ]}
+    />
+  ),
   ColorInput: (
     <ui.ColorInput
       aria-label="Color"

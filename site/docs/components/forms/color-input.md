@@ -6,8 +6,7 @@ order: 212
 
 [The color of a label](../../../examples/color-input/basic.tsx)
 
-Use it when the user selects any color. For a few fixed colors with a meaning, use a
-[Radio group](radio-group.md) with names.
+Use it when the user selects any color. For one of a few given colors, use a [Color choice](color-choice.md).
 
 ## Offer fixed colors
 
