@@ -29,7 +29,11 @@
     /* The names get shorter before the line scrolls. */
     & > .nd-tab {
       flex: 0 1 auto;
-      min-inline-size: min(6.5rem, max-content);
+
+      /* A short name is always complete. */
+      &[data-long] {
+        min-inline-size: 6.5rem;
+      }
 
       &:focus-visible {
         outline-offset: -2px;

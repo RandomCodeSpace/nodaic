@@ -1,6 +1,6 @@
 // How a diagram uses its place in a text: it is never larger than normal, never too small to read, and not high.
 import type { Room } from '../geometry.ts';
-import { complete, leastIn, readable, windowOf } from '../geometry.ts';
+import { complete, leastIn, nearly, readable, windowOf } from '../geometry.ts';
 import { graphSize } from '../picture.tsx';
 import type { GraphSize } from '../types.ts';
 import type { Flowchart } from './flowchart.ts';
@@ -11,10 +11,10 @@ export const mostLive = 60;
 /** The most room in a text, in pixels. The large view shows the rest. */
 const highest = { flowchart: 320, other: 480 } as const;
 /**
- * The letters of a flowchart have 13 px, so none of them has less than 9 px. The other kinds always show complete: a
- * chart or a timeline without its end says something wrong.
+ * A flowchart shows complete while its letters have 10 px or more. If it is cut, they are larger. The other kinds always
+ * show complete: a chart or a timeline without its end says something wrong.
  */
-const least = { flowchart: 0.7, other: 0 } as const;
+const least = { flowchart: complete / nearly, other: 0 } as const;
 
 export const roomFor = (width: number, isFlowchart: boolean): Room => {
   const kind = isFlowchart ? 'flowchart' : 'other';

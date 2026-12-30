@@ -44,6 +44,8 @@
     position: relative;
     flex: 1;
     min-block-size: 0;
+    /* With a closed ground, the browser moves the picture of the lines and draws only the new part. */
+    background: var(--nd-surface);
     overflow: auto;
     /* The view holds the line that a person reads itself, because not each browser can do it. */
     overflow-anchor: none;

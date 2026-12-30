@@ -51,8 +51,8 @@ A flowchart with 60 steps or less has a switch with three views:
 `defaultView` is the first view, and it is `picture` without your choice. The code that moves the steps loads only for
 `live`. Set `views` to leave a view out. With one view, there is no switch. `aside` puts your own things in the head.
 
-A flowchart in a text is at most 320 pixels high. If it needs a little more space, it becomes smaller. If it needs more
-space, it starts at its first step, its edge is soft where it goes on, and the large view shows the rest. All other kinds
+A flowchart in a text is at most 320 pixels high. If it needs a little more space, it becomes smaller, but its
+letters keep 10 pixels or more. If it needs more space, it starts at its first step, its edge is soft where it goes on, and the large view shows the rest. All other kinds
 show complete. The buttons for the zoom come with the pointer or the focus.
 
 In a place of 560 pixels or less, for example on a phone, a person sees the complete flowchart. If it goes to the side and

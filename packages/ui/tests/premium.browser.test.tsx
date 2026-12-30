@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, test } from 'vitest';
+import { beforeEach, describe, expect, onTestFinished, test } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import {
@@ -43,7 +43,31 @@ function startOf(element: Element): number {
   return words.getBoundingClientRect().left;
 }
 
+const isCut = (tab: HTMLElement): boolean => {
+  const label = tab.querySelector('.nd-tab-label');
+  return label !== null && label.scrollWidth > label.clientWidth;
+};
+
 const middle = ({ top, height }: DOMRect): number => top + height / 2;
+
+test('two long names of tabs get shorter beside each other, and a short one stays complete', async () => {
+  onTestFinished(() => page.viewport(700, 600));
+  await page.viewport(390, 600);
+  const names = ['Which database do you want to use?', 'Yes', 'Which part of the server comes first?'];
+  await render(
+    <Tabs
+      label="Questions"
+      overflow="scroll"
+      options={names.map((label) => ({ value: label, label, content: label }))}
+    />,
+  );
+  const row = document.querySelector('.nd-tab-list');
+  const tabs = [...document.querySelectorAll<HTMLElement>('.nd-tab')];
+  // All are in view, so a person sees that there is a second question.
+  expect(row?.scrollWidth).toBeLessThanOrEqual(row?.clientWidth ?? 0);
+  expect(tabs.map((tab) => tab.offsetWidth >= 104)).toEqual([true, false, true]);
+  expect(tabs.map(isCut)).toEqual([true, false, true]);
+});
 
 test('only one panel of tabs is in the layout after a change', async () => {
   const text = Array.from({ length: 60 }, (_, at) => <p key={at}>Line</p>);

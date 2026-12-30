@@ -213,6 +213,8 @@
     flex: 1 1 0;
     flex-direction: column;
     min-block-size: 0;
+    /* With a closed ground, the browser moves the picture of the content and draws only the new part. */
+    background: var(--nd-surface);
     overflow: hidden auto;
     outline: 0;
   }
@@ -375,6 +377,7 @@
     flex: 1 1 0;
     flex-direction: column;
     min-block-size: 0;
+    background: var(--nd-surface);
     overflow: hidden auto;
     overscroll-behavior: contain;
 

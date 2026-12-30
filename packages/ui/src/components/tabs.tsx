@@ -47,6 +47,12 @@ interface TabsBase<Value extends string = string, Label extends string = string>
 export type TabsProps<Value extends string = string, Label extends string = string> = TabsBase<Value, Label> &
   Valued<NoInfer<Value>>;
 
+/**
+ * A name with more letters is wider than the smallest width of a tab, so it can get shorter. CSS has no smallest width that
+ * is "this, or the own width if that is less".
+ */
+const shortest = 15;
+
 /** Parts of one view, one at a time. The arrow keys move between them. */
 export const Tabs = withRef(function Tabs<Value extends string, Label extends string>(
   {
@@ -78,7 +84,12 @@ export const Tabs = withRef(function Tabs<Value extends string, Label extends st
     >
       {options.map((tab) => (
         <Tooltip key={tab.value} text={tab.label} onlyIfCut>
-          <BaseTabs.Tab value={tab.value} disabled={tab.disabled} className="nd-tab nd">
+          <BaseTabs.Tab
+            value={tab.value}
+            disabled={tab.disabled}
+            className="nd-tab nd"
+            data-long={typeof tab.label === 'string' && tab.label.length > shortest ? '' : undefined}
+          >
             {tab.mark}
             <span className="nd-tab-label nd">{tab.label}</span>
           </BaseTabs.Tab>

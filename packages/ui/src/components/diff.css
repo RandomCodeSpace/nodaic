@@ -247,6 +247,8 @@
     .nd-diff[data-scroll='box'] > & {
       flex: 1;
       min-block-size: 0;
+      /* With a closed ground, the browser moves the picture of the lines and draws only the new part. */
+      background: var(--nd-surface);
       overflow-y: auto;
       overflow-x: hidden;
       overscroll-behavior: contain;
@@ -372,15 +374,13 @@
     text-indent: -4ch;
   }
 
-  /* Its ground is a clear step also on a dim screen. A person who wants more contrast gets a line too. */
+  /* The step of its ground is small on a dim screen, and some persons do not see it. So it always has a line too. */
   .nd-diff-word {
     border-radius: 0.1875rem;
     background: var(--nd-diff-mark);
-
-    @media (prefers-contrast: more) {
-      text-decoration: underline;
-      text-underline-offset: 0.2em;
-    }
+    text-decoration: underline 1.5px var(--nd-diff-sign);
+    text-underline-offset: 3px;
+    text-decoration-skip-ink: none;
   }
 
   /* The number is the button. The press works on all numbers and the sign of the line. */

@@ -75,9 +75,13 @@ export function fitView(
   };
 }
 
-const nearly = 0.85;
-/** A flowchart in a text is complete down to this size. Only a larger one is cut or scrolls. */
-export const complete = readable * nearly;
+/** Down to this part of the smallest zoom, a graph shows complete. */
+export const nearly = 0.85;
+/**
+ * A flowchart in a text is complete down to this size: 10 px of its letters of 13 px. Nobody reads smaller ones on a phone,
+ * so a larger flowchart is cut or scrolls, and the large view shows it.
+ */
+export const complete = 10 / 13;
 
 /**
  * The smallest size of a picture that scrolls. In a column of normal width, a picture that is not much wider shows

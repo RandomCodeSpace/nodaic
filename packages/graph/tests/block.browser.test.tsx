@@ -135,11 +135,11 @@ describe('the picture', () => {
       const drawing = find(body, '.nd-graph-drawing, .nd-mermaid-drawing').getBoundingClientRect();
       expect(drawing.width).toBeLessThanOrEqual(body.getBoundingClientRect().width + 1);
       expect(drawing.height).toBeLessThanOrEqual(body.querySelector('.nd-graph-drawing') ? 561 : 481);
-      // The smallest zoom gives a flowchart letters of 8 px, and the large view has the rest. All else shows complete.
+      // The smallest zoom gives a flowchart letters of 10 px, and the large view has the rest. All else shows complete.
       const svg = find(body, 'svg[viewBox]');
       const [, , inside = 0] = (svg.getAttribute('viewBox') ?? '').split(' ').map(Number);
       if (svg.matches('.nd-graph-drawing'))
-        expect(svg.getBoundingClientRect().width / inside).toBeGreaterThan(0.59);
+        expect(svg.getBoundingClientRect().width / inside).toBeGreaterThan(0.76);
       else expect(svg.dataset['cut']).toBeUndefined();
       expect(find(body, '.nd-graph-paper').scrollWidth).toBeLessThanOrEqual(body.clientWidth + 1);
     }
