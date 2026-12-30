@@ -3,6 +3,7 @@ import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 import { page, server } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import {
+  Banner,
   Checkbox,
   CommandPalette,
   CopyIcon,
@@ -111,5 +112,15 @@ describe.runIf(server.browser === 'chromium')('with a finger', () => {
     await render(<CommandPalette label="Search" defaultOpen options={commands} />);
     const list = document.querySelector('.nd-search-window')?.getBoundingClientRect() ?? new DOMRect();
     expect([list.top, list.left, list.width]).toEqual([own.top, own.left, own.width]);
+  });
+
+  test('a banner with one line is at most 48 px high', async () => {
+    await render(
+      <Banner tone="info" onOpenChange={() => undefined}>
+        A new version is there
+      </Banner>,
+    );
+    expect(document.querySelector('.nd-banner')?.getBoundingClientRect().height).toBeLessThanOrEqual(48);
+    expect(small()).toEqual([]);
   });
 });
