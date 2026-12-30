@@ -13,7 +13,7 @@ function formsOf(css: string): Record<string, string> {
 const look = 'var(--nd-corner)';
 
 // WHY: with a different form of a corner, a browser draws a path and not a simple box. It does this also for a part that
-// draws nothing, and there it cost 12 of the 78 ms of a scroll in a long conversation. A part without a form is free.
+// draws nothing. In a long conversation, that was 12 of the 78 ms of the paint in a scroll. A part without a form is free.
 describe('the form of a corner costs time, so only what a person sees has one', () => {
   test.each([
     ['a ground', 'background: var(--nd-fill)'],

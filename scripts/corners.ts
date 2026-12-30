@@ -150,8 +150,8 @@ const isCovered = (block: Block, others: readonly Block[]): boolean =>
  * corner. What is round in each look, for example a dot or a tag, stays round.
  *
  * WHY not each radius: with a different form, a browser draws a path and not a simple box, and it does this also if nobody
- * sees the corner. In a long conversation, that was 12 of the 78 ms of a scroll (measured in Chromium without a graphics
- * card). So a part that draws nothing at rest has no form, and each of its states that draws something gets it. What the
+ * sees the corner. In a long conversation of an application, that was 12 of the 78 ms of the paint in a scroll (Chromium
+ * without a graphics card). So a part that draws nothing at rest has no form, and each of its states that draws something gets it. What the
  * build cannot know, the CSS file says with a `corner-shape` of its own.
  */
 export function addCorners(layer: AtRule): void {

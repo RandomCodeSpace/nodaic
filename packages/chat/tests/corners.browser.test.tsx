@@ -28,7 +28,8 @@ function draws(element: Element): boolean {
     style.boxShadow !== 'none' ||
     style.outlineStyle !== 'none' ||
     style.overflowX !== 'visible' ||
-    element.matches('img, video, canvas, iframe')
+    // A field cuts its text itself, and not each browser says it.
+    element.matches('img, video, canvas, iframe, input, textarea')
   );
 }
 
@@ -38,7 +39,8 @@ beforeEach(async () => {
 });
 
 // WHY: a browser draws a corner with a form of its own as a path, also for a part that draws nothing. In a long
-// conversation, the forms that nobody saw cost 12 of the 78 ms of a scroll (Chromium without a graphics card). If this test
+// conversation of an application, the forms that nobody saw were 12 of the 78 ms of the paint in a scroll (Chromium without a
+// graphics card). If this test
 // fails, a part has a form at rest and draws nothing there. See `scripts/corners.ts`.
 describe.runIf(CSS.supports('corner-shape', 'squircle'))('the form of a corner', () => {
   const names = new Set(['BackProvider', 'Translation']);
@@ -52,9 +54,10 @@ describe.runIf(CSS.supports('corner-shape', 'squircle'))('the form of a corner',
       (element) =>
         !isRound(formOf(element)) &&
         getComputedStyle(element).borderTopLeftRadius !== '0px' &&
-        // A quiet button cuts its content, but the content never comes to a corner.
+        // A quiet button cuts its content, but the content never comes to a corner. The few in a field have a form.
         (!draws(element) ||
-          (element.matches("[data-variant='quiet']") && !isSeen(getComputedStyle(element).backgroundColor))),
+          (element.matches("[data-variant='quiet']:not(.nd-frame *)") &&
+            !isSeen(getComputedStyle(element).backgroundColor))),
     );
     expect(idle.map(({ className }) => className)).toEqual([]);
   });
