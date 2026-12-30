@@ -8,8 +8,34 @@
     color: var(--nd-ink);
     font-size: var(--nd-text-s);
 
-    & > p {
-      margin-block: 0.125rem;
+    /* The button stands at the first line and does not make the note higher. */
+    &:has(> .nd-note-close) {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.5rem;
+    }
+  }
+
+  .nd-note > p,
+  .nd-note-body > p {
+    margin-block: 0.125rem;
+  }
+
+  .nd-note-body {
+    flex: 1;
+    min-inline-size: 0;
+    font-size: inherit;
+  }
+
+  .nd-note > .nd-note-close {
+    margin-block: calc((1.45em - var(--nd-control-s)) / 2);
+    margin-inline-end: -0.25rem;
+    color: inherit;
+
+    @media (hover: hover) {
+      &:hover {
+        background: color-mix(in srgb, currentColor 12%, transparent);
+      }
     }
   }
 

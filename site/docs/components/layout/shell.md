@@ -23,6 +23,8 @@ Set `panel`. On a narrow screen, the panel is below the content.
 
 [A bar with your own button](../../../examples/shell/bar.tsx)
 
+Put a [Skip link](../navigation/skip-link.md) before the shell.
+
 ## Name the parts
 
 Set `railLabel` and `panelLabel` if "Navigation" and "Details" are not correct, or if the page is not in

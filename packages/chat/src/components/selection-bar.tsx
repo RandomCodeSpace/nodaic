@@ -1,16 +1,17 @@
 'use client';
 
-import { cx, moveBeside, roomBeside, useJoinedRef, withRef } from '@nodaic/ui/internal';
-import { Button, CopyButton, usePortalContainer, type NativeProps } from '@nodaic/ui';
 import {
-  useEffect,
+  cx,
+  moveBeside,
+  nothingHasFocus,
+  roomBeside,
+  tabStops,
+  useJoinedRef,
   useLayoutEffect,
-  useRef,
-  useState,
-  type ForwardedRef,
-  type ReactElement,
-  type RefObject,
-} from 'react';
+  withRef,
+} from '@nodaic/ui/internal';
+import { Button, CopyButton, usePortalContainer, type NativeProps } from '@nodaic/ui';
+import { useEffect, useRef, useState, type ForwardedRef, type ReactElement, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { useChatWords } from './words.tsx';
 
@@ -57,6 +58,90 @@ function read(within: HTMLElement | null, touch: boolean): Open | null {
   return { text, range, message: element?.closest('.nd-message') ?? null, touch };
 }
 
+/** Moves the focus. Some browsers take the selection away then, so it comes back. */
+function focusAndKeep(element: HTMLElement, range: Range): void {
+  element.focus({ preventScroll: true });
+  const selection = document.getSelection();
+  if (selection?.isCollapsed !== false && range.startContainer.isConnected) {
+    selection?.removeAllRanges();
+    selection?.addRange(range.cloneRange());
+  }
+}
+
+/** The first control in the page behind the selected text. */
+function stopBehind(range: Range, bar: HTMLElement): HTMLElement | undefined {
+  const end = range.cloneRange();
+  end.collapse(false);
+  return tabStops(document, (element) => !bar.contains(element) && end.comparePoint(element, 0) > 0)[0];
+}
+
+/**
+ * The keys while the bar is open. The bar is at the end of the page, so Tab brings the focus to it and back. Escape
+ * closes only the bar: the page gets the next one.
+ */
+function listenToKeys(
+  bar: HTMLElement,
+  within: HTMLElement | null,
+  range: Range,
+  close: () => void,
+): () => void {
+  /** What had the focus before the bar. */
+  let before: HTMLElement | null = null;
+  /** After the user left the bar, Tab goes through the page as always. */
+  let left = false;
+  const buttons = (): HTMLElement[] => tabStops(bar, () => true);
+
+  const tab = (event: KeyboardEvent): void => {
+    const active = document.activeElement;
+    let next: HTMLElement | undefined;
+    if (active && bar.contains(active)) {
+      const all = buttons();
+      const now = all.findIndex((button) => button === active);
+      next = all[now + (event.shiftKey ? -1 : 1)];
+      if (!next) {
+        left = true;
+        next = event.shiftKey ? (before ?? undefined) : stopBehind(range, bar);
+        // Behind the last control of the page, the browser goes on by itself.
+        if (!next && !event.shiftKey) return;
+        if (!next && active instanceof HTMLElement) active.blur();
+      }
+    } else if (!event.shiftKey && !left && (nothingHasFocus() || within?.contains(active))) {
+      [next] = buttons();
+      if (!next) return;
+      before = active instanceof HTMLElement && active !== document.body ? active : null;
+    } else return;
+    event.preventDefault();
+    event.stopPropagation();
+    if (next) focusAndKeep(next, range);
+  };
+  const key = (event: KeyboardEvent): void => {
+    if (event.defaultPrevented || event.ctrlKey || event.metaKey || event.altKey) return;
+    if (event.key === 'Tab') tab(event);
+    if (event.key !== 'Escape') return;
+    // A window or a menu above the text closes first.
+    const popup = document.activeElement?.closest('[data-nd-popup]');
+    if (popup && !popup.contains(within) && !bar.contains(document.activeElement)) return;
+    event.preventDefault();
+    event.stopPropagation();
+    close();
+  };
+  const enter = (): void => {
+    left = false;
+  };
+  window.addEventListener('keydown', key, true);
+  bar.addEventListener('focusin', enter);
+  return () => {
+    window.removeEventListener('keydown', key, true);
+    bar.removeEventListener('focusin', enter);
+    if (!bar.contains(document.activeElement)) return;
+    // The bar goes away with the focus in it. An action that moves the focus itself is stronger.
+    const back = before;
+    queueMicrotask(() => {
+      if (back && nothingHasFocus()) focusAndKeep(back, range);
+    });
+  };
+}
+
 /**
  * A small bar at a text that the user selected, for example with "Quote". The text stays selected, also with a finger.
  */
@@ -94,25 +179,20 @@ export const SelectionBar = withRef(function SelectionBar(
       // The browser takes away the old selection after this event.
       timer = setTimeout(look, 0);
     };
-    const key = (event: KeyboardEvent): void => {
-      if (event.key === 'Escape') setOpen(null);
-    };
     document.addEventListener('selectionchange', change);
     document.addEventListener('pointerdown', down);
     document.addEventListener('pointerup', up);
-    document.addEventListener('keydown', key);
     return () => {
       clearTimeout(timer);
       document.removeEventListener('selectionchange', change);
       document.removeEventListener('pointerdown', down);
       document.removeEventListener('pointerup', up);
-      document.removeEventListener('keydown', key);
     };
   }, [within]);
 
   if (!open) return null;
   return createPortal(
-    <Place selected={open} within={within}>
+    <Place selected={open} within={within} bar={bar} onClose={() => setOpen(null)}>
       <div
         {...props}
         ref={joined}
@@ -149,13 +229,26 @@ export const SelectionBar = withRef(function SelectionBar(
 function Place({
   selected: { range, touch },
   within,
+  bar,
+  onClose,
   children,
 }: {
   selected: Open;
   within: RefObject<HTMLElement | null>;
+  bar: RefObject<HTMLElement | null>;
+  onClose: () => void;
   children: ReactElement;
 }): ReactElement {
   const box = useRef<HTMLDivElement>(null);
+  const close = useRef(onClose);
+  useLayoutEffect(() => {
+    close.current = onClose;
+  });
+  // It is here and not in the bar, because here the bar is still in the page at the end.
+  useLayoutEffect(
+    () => (bar.current ? listenToKeys(bar.current, within.current, range, () => close.current()) : undefined),
+    [bar, range, within],
+  );
   useLayoutEffect(() => {
     const update = (): void => {
       if (!box.current || !within.current) return;

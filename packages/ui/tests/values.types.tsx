@@ -1178,3 +1178,30 @@ export const tracks = [
   // @ts-expect-error -- the action needs a text
   <ui.StopTrack key="" label="Effort" options={stops} action={{ label: '', onClick: run }} />,
 ];
+
+/** The text of a copy button, the place of the messages, and a note that a person can take away. */
+export const details = [
+  <ui.CopyButton key="" text={async () => 'abc'} />,
+  // @ts-expect-error -- only a press can start the work for a text
+  <ui.CopyButton key="" text={Promise.resolve('abc')} />,
+  // @ts-expect-error -- it is no text
+  <ui.CopyButton key="" text={() => 12} />,
+  <ui.Toaster key="" place="top" className="distance" />,
+  // @ts-expect-error -- there are two places
+  <ui.Toaster key="" place="bottom" />,
+  <ui.Note key="" title="New" defaultOpen />,
+  <ui.Note key="" title="New" onOpenChange={run} />,
+  <ui.Note key="" title="New" open={on} onOpenChange={run} />,
+  // @ts-expect-error -- the button of the note would do nothing
+  <ui.Note key="" title="New" open />,
+  // @ts-expect-error -- the application or the note has the state, not both
+  <ui.Note key="" title="New" open={on} defaultOpen onOpenChange={run} />,
+  <ui.SkipLink key="" href="#content" />,
+  <ui.SkipLink key="" onClick={run}>
+    To the text
+  </ui.SkipLink>,
+  // @ts-expect-error -- it goes nowhere
+  <ui.SkipLink key="" />,
+  // @ts-expect-error -- the content is in this page
+  <ui.SkipLink key="" href="/content" />,
+];

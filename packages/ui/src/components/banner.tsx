@@ -1,10 +1,12 @@
 'use client';
 
-import { useState, type ForwardedRef, type ReactElement, type ReactNode } from 'react';
+import { useRef, useState, type ForwardedRef, type ReactElement, type ReactNode } from 'react';
 import type { Openable } from './closed-types.ts';
 import { cx } from './cx.ts';
 import { CloseIcon } from './icons.tsx';
 import { toneOf, type Tone } from './tone.ts';
+import { useCloseFocus } from './use-close-focus.ts';
+import { useJoinedRef } from './use-joined-ref.ts';
 import { withRef } from './with-ref.ts';
 import { useWords } from './words.tsx';
 import type { NativeProps } from './native-props.ts';
@@ -44,8 +46,13 @@ export const Banner = withRef(function Banner(
 ): ReactElement | null {
   const words = useWords();
   const [own, setOwn] = useState(defaultOpen);
-  if (!(open ?? own)) return null;
+  const root = useRef<HTMLElement>(null);
+  const joined = useJoinedRef(root, ref);
+  const shown = open ?? own;
+  const keepFocus = useCloseFocus(root, shown);
+  if (!shown) return null;
   const close = (): void => {
+    keepFocus();
     setOwn(false);
     onOpenChange?.(false);
   };
@@ -53,7 +60,7 @@ export const Banner = withRef(function Banner(
     <section
       aria-label={title ?? words.notice}
       {...rest}
-      ref={ref}
+      ref={joined}
       className={cx('nd-banner', className)}
       data-lasting={lasting ? '' : undefined}
       data-tone={toneOf(tone, 'info')}

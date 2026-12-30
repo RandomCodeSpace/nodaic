@@ -102,6 +102,8 @@
   /* The same letters and lines as in a large `Prose`. */
   .nd-message[data-size='large'] > .nd-message-body,
   .nd-conversation[data-size='large'] .nd-message:not([data-size='medium']) > .nd-message-body {
+    /* A log or code that the user put in needs longer lines. */
+    --nd-message-card: 45rem;
     font-size: 0.9375rem;
     line-height: 1.65;
 
@@ -112,7 +114,8 @@
 
   /* The words of the user are on a card. The answer is text on the page. */
   .nd-message[data-from='user'] > .nd-message-body {
-    max-inline-size: min(100%, 34rem);
+    /* On a phone, the room at its start shows who wrote. */
+    max-inline-size: min(100% - 2.5rem, var(--nd-message-card, 34rem));
     padding: calc(0.5rem + var(--nd-nudge) / 2) 0.8125rem 0.5rem;
     border: 1px solid transparent;
     border-radius: var(--nd-radius-l);
