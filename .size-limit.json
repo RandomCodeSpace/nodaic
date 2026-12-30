@@ -175,7 +175,7 @@
   {
     "name": "Styles of the chat components",
     "path": "packages/chat/dist/styles.css",
-    "limit": "9.1 kB"
+    "limit": "9.4 kB"
   },
   {
     "name": "Chat: Message",
@@ -293,7 +293,7 @@
   {
     "name": "Styles of the graph, the diagrams and the charts",
     "path": "packages/graph/dist/styles.css",
-    "limit": "6.8 kB"
+    "limit": "7 kB"
   },
   {
     "name": "GraphPicture",
@@ -321,7 +321,7 @@
     "path": "packages/graph/dist/mermaid/index.js",
     "import": "{ Mermaid }",
     "ignore": ["react", "react-dom", "./load.js", "./ahead.js"],
-    "limit": "15.1 kB"
+    "limit": "16 kB"
   },
   {
     "name": "Mermaid, the code of all kinds together. A page loads only its own kinds.",
@@ -360,7 +360,7 @@
       "../layout.js",
       "./draw.js"
     ],
-    "limit": "12 kB"
+    "limit": "12.4 kB"
   },
   {
     "name": "Mermaid, the worker that gives places to a large flowchart",

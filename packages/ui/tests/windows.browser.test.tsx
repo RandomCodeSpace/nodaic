@@ -1021,8 +1021,9 @@ const readerOf = (selector: string): ReactElement => (
   </Reader>
 );
 /** A reader for a small button in the content */
+const countPlace = { x: 40, y: 316, width: 40, height: 28 };
 const countOf = (content: ReactNode): ReactElement => (
-  <Reader {...own} anchor={{ x: 40, y: 316, width: 40, height: 28 }} title="Files">
+  <Reader {...own} anchor={countPlace} title="Files">
     {content}
   </Reader>
 );

@@ -161,7 +161,6 @@
       --nd-button-side: 0.8125rem;
       max-inline-size: calc(100% + var(--nd-button-side) + 1px);
       margin-inline-start: calc(var(--nd-button-side) * -1 - 1px);
-      font-weight: inherit;
 
       &[data-size='small'] {
         --nd-button-side: 0.625rem;

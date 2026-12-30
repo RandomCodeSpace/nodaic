@@ -6,6 +6,7 @@ import { english, type GraphWords } from '../words.ts';
 import { draw } from './draw.ts';
 import { DrawingFigure } from './figure.tsx';
 import { readForPicture } from './flowchart.ts';
+import { sizeOf, turnBelow } from './plan.ts';
 import type { NativeProps } from '@nodaic/ui';
 
 export interface MermaidPictureProps extends Omit<NativeProps<'figure'>, 'children'> {
@@ -29,10 +30,23 @@ export const MermaidPicture = withRef(function MermaidPicture(
 ): ReactElement {
   const name = label ?? words?.diagram ?? english.diagram;
   if (detectType(text) === 'flowchart') {
-    const { label: title, description: _, ...graph } = readForPicture(text);
+    const { chart, turned } = readForPicture(text);
+    const { label: title, description: _, ...graph } = chart;
+    const below = turned && turnBelow(sizeOf(chart), sizeOf(turned));
     return (
-      <figure {...rest} ref={ref} className={cx('nd-graph-picture nd-diagram', rest.className)}>
-        <GraphContent {...graph} label={label ?? title ?? name} words={words} reading />
+      <figure
+        {...rest}
+        ref={ref}
+        className={cx('nd-graph-picture nd-diagram', rest.className)}
+        data-turn={below}
+      >
+        <GraphContent
+          {...graph}
+          label={label ?? title ?? name}
+          words={words}
+          reading
+          turned={below === undefined ? undefined : turned}
+        />
       </figure>
     );
   }

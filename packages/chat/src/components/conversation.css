@@ -6,11 +6,19 @@
     grid-template: minmax(0, 1fr) auto / minmax(0, 1fr);
     min-inline-size: 0;
     min-block-size: 0;
-    --nd-conversation-side: 1.5rem;
-
-    @media (width < 48rem) {
-      --nd-conversation-side: 1rem;
-    }
+    /*
+     * One line at each side for all: the text, the parts between the messages, the card of the user and the box of the field.
+     * It is fixed, so nothing moves when a column beside the conversation opens. The marks of a rail stand outside of it.
+     */
+    /*
+     * 1.5rem, and 1rem in a place below 36rem. This is no media query: with a new value of a padding, Chromium loses the
+     * place of the reader. The value of this formula stays the same, only its result changes.
+     */
+    --nd-conversation-side: clamp(1rem, (100% - 36rem) * 999, 1.5rem);
+    /* From the box of the field to its words. A `Welcome` starts at the words. */
+    --nd-conversation-inset: calc(0.875rem + 1px);
+    /* The room of a scroll bar at each side of the list. A script measures it, because the field has none. */
+    --nd-conversation-bar: var(--nd-own-bar, 0px);
 
     /* The draft in the dock has the letters of the messages. */
     &[data-size='large'] {
@@ -62,10 +70,21 @@
     flex-direction: column;
     gap: 0.5rem;
     box-sizing: border-box;
-    max-inline-size: 47rem;
+    /* The room of the scroll bar is a part of the space at the side. */
+    --nd-own-side: max(
+      0px,
+      clamp(1rem, (100% + 2 * var(--nd-conversation-bar) - 36rem) * 999, 1.5rem) - var(--nd-conversation-bar)
+    );
+    /* A message goes over the line, so its own space puts the words back on it. In a small place, a scroll bar takes a part. */
+    --nd-conversation-over: clamp(
+      min(0.5rem, max(0px, 1rem - var(--nd-conversation-bar))),
+      (100% - 36rem) * 999,
+      0.5rem
+    );
+    max-inline-size: calc(45rem + 2 * var(--nd-own-side));
     min-block-size: 100%;
     margin-inline: auto;
-    padding: 0.75rem 0.5rem;
+    padding: 0.75rem var(--nd-own-side);
 
     /*
      * The browser does not draw a message that is not in the window. It keeps the height that the
@@ -194,10 +213,9 @@
     grid-area: 2 / 1;
     box-sizing: border-box;
     inline-size: 100%;
-    max-inline-size: 47rem;
+    max-inline-size: calc(45rem + 2 * var(--nd-conversation-side));
     margin-inline: auto;
-    /* The edge of the field is on the line of the text: the list and the message have 0.5rem each. */
-    padding: 0 1rem 0.75rem;
+    padding: 0 var(--nd-conversation-side) 0.75rem;
     /* The field in it already has a border. */
     --nd-edge-line: 0 solid transparent;
 
@@ -206,45 +224,8 @@
     }
   }
 
-  /*
-   * The space at the sides is fixed: the text is 1.5rem from the edge, and 1rem on a small page. So it does not move to the
-   * side when a column beside the conversation opens. A message has 0.5rem of it.
-   */
   .nd-conversation[data-width='full'] :is(.nd-conversation-list, .nd-conversation-dock) {
     max-inline-size: none;
-    padding-inline: calc(var(--nd-conversation-side) - 0.5rem);
-  }
-
-  .nd-conversation[data-width='full'] .nd-conversation-dock {
-    padding-inline: var(--nd-conversation-side);
-  }
-
-  /*
-   * In a narrower place, the text leaves a side free for the marks. This depends only on the width, so the text never moves
-   * in a scroll. A finger needs more room, so there is no rail for it here.
-   */
-  @media (pointer: fine) {
-    @container nd-messages (34.5rem <= width < 56rem) {
-      .nd-conversation:has(> .nd-message-rail-place) .nd-conversation-list {
-        padding-inline-end: max(0.5rem, 1.5rem - max(0px, (100cqi - 47rem) / 2));
-      }
-    }
-
-    @container nd-messages (width >= 34.5rem) {
-      .nd-conversation[data-width='full']:has(> .nd-message-rail-place) .nd-conversation-list {
-        /* The rail with its room for a press ends 3.125rem from the edge. */
-        padding-inline-end: 2.75rem;
-      }
-    }
-  }
-
-  /* The rail for a finger is wider. */
-  @media (pointer: coarse) {
-    @container nd-messages (width >= 56rem) {
-      .nd-conversation[data-width='full']:has(> .nd-message-rail-place) .nd-conversation-list {
-        padding-inline-end: 3.5rem;
-      }
-    }
   }
 
   /* A finger has 44 px, and the eye sees 32 px, because the button lies over words that a person reads. */

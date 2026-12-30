@@ -23,5 +23,10 @@
       gap: 0.5rem;
       padding: 0.4375rem;
     }
+
+    /* The button is the last one, so the room for its longer words would be an empty end of the bar. */
+    & .nd-copy-word:not([data-shown]) {
+      display: none;
+    }
   }
 }

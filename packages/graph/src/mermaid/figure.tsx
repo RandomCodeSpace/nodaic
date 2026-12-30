@@ -1,6 +1,6 @@
 import { cx } from '@nodaic/ui/internal';
 import type { ForwardedRef, ReactElement } from 'react';
-import { readable, windowOf, type Room } from '../geometry.ts';
+import { fitsColumn, readable, windowOf, type Room } from '../geometry.ts';
 import { Paper } from '../paper.tsx';
 import type { Drawing } from './draw.ts';
 import type { NativeProps } from '@nodaic/ui';
@@ -33,6 +33,7 @@ export function DrawingContent({
           className="nd-graph-space nd"
           width={Math.round(width * readable)}
           height={Math.round(height * readable)}
+          data-small={fitsColumn(width) || undefined}
           aria-hidden="true"
         />
         <svg

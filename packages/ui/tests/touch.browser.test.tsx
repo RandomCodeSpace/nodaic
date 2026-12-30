@@ -2,7 +2,7 @@ import type { ReactElement } from 'react';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 import { page, server } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
-import { Row, RowList } from '../src/index.ts';
+import { Checkbox, CopyIcon, Diff, IconButton, MoreIcon, Row, RowList } from '../src/index.ts';
 import { finger, small } from './finger.ts';
 import { inside, parts } from './parts.tsx';
 import './setup.ts';
@@ -31,6 +31,27 @@ describe.runIf(server.browser === 'chromium')('with a finger', () => {
         </RowList>,
       );
       expect(small()).toEqual([]);
+    },
+  );
+
+  test.each(['a.css', 'the-session-store-of-the-user.test.tsx'])(
+    'the controls in the head of a diff have 44 px in one line and in two: %s',
+    async (path) => {
+      const aside = (
+        <>
+          <Checkbox>Read</Checkbox>
+          <IconButton size="small" label="Copy">
+            <CopyIcon />
+          </IconButton>
+          <IconButton size="small" label="More">
+            <MoreIcon />
+          </IconButton>
+        </>
+      );
+      await render(<Diff path={path} hunks={[]} aside={aside} />);
+      expect(small()).toEqual([]);
+      const height = document.querySelector('.nd-diff-head')?.getBoundingClientRect().height ?? 0;
+      expect(height > 50).toBe(path !== 'a.css');
     },
   );
 

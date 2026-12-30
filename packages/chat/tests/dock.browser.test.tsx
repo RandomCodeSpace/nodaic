@@ -1,17 +1,23 @@
 import { createRef, useState, type ReactElement } from 'react';
-import { describe, expect, test, vi } from 'vitest';
-import { page, userEvent } from 'vitest/browser';
+import { describe, expect, onTestFinished, test, vi } from 'vitest';
+import { page, server, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import { Button, Card } from '@nodaic/ui';
+import { cutEdges } from '../../ui/tests/cut-edges.ts';
+import { finger } from '../../ui/tests/finger.ts';
 import {
   Composer,
   Conversation,
   Message,
   MessageRail,
+  Notice,
+  Prompts,
+  TurnLine,
+  Welcome,
   type ConversationControl,
   type ConversationProps,
 } from '../src/index.ts';
-import { expectNoFaults } from './setup.ts';
+import { expectNoFaults, setLook } from './setup.ts';
 import './dock.css';
 
 function find(selector: string): HTMLElement {
@@ -134,7 +140,7 @@ describe('the width', () => {
     />
   );
 
-  test('`full` gives the complete width, and the rail has its room', async () => {
+  test('`full` gives the complete width, and the text and the field have the same edges', async () => {
     await page.viewport(1500, 600);
     const parts = { rail, dock: <Composer onSend={nothing} />, toEndButton: true };
     const screen = await render(<Chat {...parts} />);
@@ -145,12 +151,80 @@ describe('the width', () => {
     const place = size('.test-view');
     // The message has 8 px around its text.
     expect(size('#m1').right - 8).toBeLessThanOrEqual(size('[role="slider"]').left);
-    const gutter = (view().offsetWidth - view().clientWidth) / 2;
-    expect(size('#m1').left + 8 - place.left - gutter).toBe(24);
-    expect(size('.nd-composer').left - place.left).toBe(24);
+    expect(size('#m1').left + 8 - place.left).toBe(24);
+    expect(size('.nd-composer').left).toBe(size('#m1').left + 8);
+    expect(size('.nd-composer').right).toBe(size('#m1').right - 8);
     const { left, right } = size('.nd-conversation-jump');
     expect(Math.abs((left + right) / 2 - (place.left + place.right) / 2)).toBeLessThan(1);
     await expectNoFaults();
+  });
+
+  test.each([
+    [1280, 'medium', 'ltr'],
+    [1280, 'full', 'ltr'],
+    [1280, 'full', 'rtl'],
+    [760, 'medium', 'ltr'],
+    [390, 'medium', 'ltr'],
+    [390, 'full', 'ltr'],
+  ] as const)('one line for all: %i px, %s, %s', async (width, form, direction) => {
+    await page.viewport(width, 700);
+    document.documentElement.dir = direction;
+    const bar = document.createElement('style');
+    onTestFinished(() => {
+      bar.remove();
+      document.documentElement.dir = '';
+    });
+    const start = (selector: string): number => {
+      const range = document.createRange();
+      range.selectNodeContents(find(selector));
+      const { left, right } = range.getBoundingClientRect();
+      return direction === 'ltr' ? left : right;
+    };
+    // A page with a classic scroll bar, and one where the bar lies over the content
+    for (const rule of ['', '.nd-conversation-view { scrollbar-width: none }']) {
+      bar.textContent = rule;
+      document.head.append(bar);
+      const screen = await render(
+        <Chat {...(form === 'full' ? { width: form } : {})} dock={<Composer onSend={nothing} />}>
+          <Welcome title="Hello" description="Ask a question.">
+            <Prompts title="Ideas" options={[{ value: 'a', label: 'Build' }]} onSelect={nothing} />
+          </Welcome>
+          <Message from="user">A question</Message>
+          <Message from="assistant">
+            <p>An answer</p>
+            <hr />
+          </Message>
+          <TurnLine time="28s" />
+          <Notice>A note</Notice>
+        </Chat>,
+      );
+      const field = find('.nd-composer-text');
+      const box = field.getBoundingClientRect();
+      const text = direction === 'ltr' ? box.left + 8 : box.right - 8;
+      for (const part of ['.nd-welcome-title', '.nd-welcome-text', '.nd-prompts-title', '.nd-prompt-text'])
+        expect(Math.abs(start(part) - text), part).toBeLessThan(0.1);
+      // The box of the field is the line for all other parts, at a fixed distance from the edge.
+      const [composer, place] = [size('.nd-composer'), size('.test-view')];
+      const side = width < 576 ? 16 : 24;
+      if (form === 'full' || width < 768) expect(composer.left - place.left).toBeCloseTo(side, 1);
+      const same = (part: string): void => {
+        expect(size(part).left, part).toBeCloseTo(composer.left, 1);
+        expect(size(part).right, part).toBeCloseTo(composer.right, 1);
+      };
+      same('.nd-prompts-list');
+      same('[data-from="assistant"] > .nd-message-body');
+      same('.nd-message hr');
+      same('.nd-turn');
+      same('.nd-notice');
+      const own = size('[data-from="user"] > .nd-message-body');
+      if (direction === 'ltr') expect(own.right).toBeCloseTo(composer.right, 1);
+      else expect(own.left).toBeCloseTo(composer.left, 1);
+      // The space around a message is there, and nothing goes out of the box.
+      expect(composer.left - size('.nd-message').left).toBeGreaterThan(0);
+      expect(view().scrollWidth).toBe(view().clientWidth);
+      expect(cutEdges('.test-view')).toEqual([]);
+      await screen.unmount();
+    }
   });
 
   test('in `full`, a column that opens beside it does not move the text to the side', async () => {
@@ -159,11 +233,11 @@ describe('the width', () => {
     const screen = await render(<Chat width="full" />);
     for (const width of [1500, 1200, 900]) {
       await page.viewport(width, 600);
-      lefts.push(size('#m1').left);
+      lefts.push(size('#m1 > .nd-message-body').left);
     }
     expect(new Set(lefts).size).toBe(1);
     await page.viewport(500, 600);
-    expect(size('#m1').left).toBe((lefts[0] ?? 0) - 8);
+    expect(size('#m1 > .nd-message-body').left).toBe((lefts[0] ?? 0) - 8);
     await screen.unmount();
   });
 
@@ -297,3 +371,38 @@ describe('a view over the messages', () => {
     expect(now()).toBe(field.element());
   });
 });
+
+test.runIf(server.browser === 'chromium')(
+  'on a phone, the draft has the letters of the sent message',
+  async () => {
+    await page.viewport(390, 700);
+    await finger(true);
+    try {
+      for (const look of ['paper', 'transit'] as const) {
+        setLook(look, 'light');
+        const screen = await render(
+          <Chat size="large" dock={<Composer onSend={nothing} />}>
+            <Message from="user" size="large">
+              Hello
+            </Message>
+          </Chat>,
+        );
+        const letters = (selector: string): string[] => {
+          const { fontFamily, fontSize, fontWeight, lineHeight, letterSpacing } = getComputedStyle(
+            find(selector),
+          );
+          return [fontFamily, fontSize, fontWeight, lineHeight, letterSpacing];
+        };
+        expect(letters('.nd-composer-text')).toEqual(letters('.nd-message-body'));
+        expect(letters('.nd-composer-text').slice(1, 4)).toEqual(['16px', expect.any(String), '25px']);
+        // A field without a size too: a smaller text would make the browser zoom in.
+        await screen.rerender(<Chat dock={<Composer onSend={nothing} />} />);
+        expect(letters('.nd-composer-text').slice(1, 4)).toEqual(['16px', expect.any(String), '25px']);
+        await screen.unmount();
+      }
+    } finally {
+      await finger(false);
+      setLook('paper', 'light');
+    }
+  },
+);

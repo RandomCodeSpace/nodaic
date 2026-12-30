@@ -11,8 +11,8 @@
     padding: 0.4375rem;
     border: 1px solid transparent;
     border-radius: var(--nd-radius-l);
-    background: var(--nd-raised);
-    box-shadow: var(--nd-edge-raised);
+    background: var(--nd-file-ground, var(--nd-raised));
+    box-shadow: var(--nd-file-edge, var(--nd-edge-raised));
     color: var(--nd-ink);
     text-align: start;
 

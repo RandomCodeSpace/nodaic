@@ -1,9 +1,32 @@
 /* oxlint-disable oxc/no-map-spread -- the foreign option must not change, and each entry gets new fields */
 // The option for a foreign option: its data and its arrangement, with our design.
-import { axisStyle, beyondEnd, common, halo, plot, space, textStyle, tooltipFor, zoomFor } from './base.ts';
+import {
+  axisStyle,
+  beyondEnd,
+  common,
+  edgeOf,
+  endOf as cornersAt,
+  halo,
+  plot,
+  space,
+  textStyle,
+  tooltipFor,
+  zoomFor,
+} from './base.ts';
 import { axisIn, labelIn, paint, pick, plain, seriesIn, tooltipIn, visualIn, type Recolor } from './clean.ts';
 import { colorAlone, colorFor } from './colors.ts';
-import { isPart, isPlainName, items, nameOf, numberOf, part, parts, textOf, type Part } from './json.ts';
+import {
+  isPart,
+  isPlainName,
+  items,
+  nameOf,
+  numberOf,
+  part,
+  parts,
+  textOf,
+  valueOf,
+  type Part,
+} from './json.ts';
 import { cellLabels, kinds } from './kinds.ts';
 import {
   axesOf,
@@ -110,6 +133,11 @@ export function designFree(option: ChartOption, setting: Setting): Designed {
         ? { tooltip: { ...one['tooltip'], valueFormatter: undefined, ...withUnit(one['tooltip'], full) } }
         : {}),
     };
+    if (type === 'bar')
+      return {
+        ...designed,
+        itemStyle: { ...part(designed['itemStyle']), ...cornersOf(content, one, theme) },
+      };
     if (type === 'heatmap') {
       const map = visual.find((_, at) => covers(maps[at] ?? {}, place));
       return map
@@ -195,15 +223,46 @@ export function designFree(option: ChartOption, setting: Setting): Designed {
             yAxis: gridAxes(content, 'yAxis', setting),
           }
         : {}),
-      series: series.map((one, place) => ({
-        ...one,
-        markLine: undefined,
-        markPoint: undefined,
-        markArea: undefined,
-        ...marks[place],
-      })),
+      series: withEdges(
+        series.map((one, place) => ({
+          ...one,
+          markLine: undefined,
+          markPoint: undefined,
+          markArea: undefined,
+          ...marks[place],
+        })),
+        setting,
+        visual.length > 0,
+      ),
     },
   };
+}
+
+/** The round corners of a bar are at its end, and not at the line that it stands on. With a value below zero, all are round. */
+function cornersOf(content: Part, series: Part, { radius }: Setting['theme']): Part {
+  const values = items(series['data']).map((entry) => numberOf(valueOf(entry)));
+  if (series['stack'] !== undefined || !isInGrid(series) || values.length === 0) return {};
+  if (values.some((value) => value === null || value < 0)) return {};
+  const { xAxis, yAxis } = axesOf(content, series);
+  return { borderRadius: cornersAt(radius, !isCategory(xAxis) && isCategory(yAxis) ? 'right' : 'top') };
+}
+
+/**
+ * A line in front of bars gets a thin edge in the color of the ground. It is a series of its own at the end of the list,
+ * so the places of the others stay.
+ */
+function withEdges(series: Part[], { theme, hidden }: Setting, isMapped: boolean): Part[] {
+  if (isMapped || !series.some(({ type }) => type === 'bar')) return series;
+  const isLine = (one: Part): boolean =>
+    one['type'] === 'line' &&
+    one['stack'] === undefined &&
+    Array.isArray(one['data']) &&
+    !hidden.has(textOf(one['name'])) &&
+    part(one['lineStyle'])['opacity'] !== 0;
+  return [
+    ...series.map((one) => (isLine(one) ? { z: 4, ...one } : one)),
+    ...series.filter(isLine).map((one) => edgeOf({ z: 4, ...one }, theme)),
+  ];
 }
 
 /** `'{value} ms'` for the numbers of a tooltip. An option without code cannot have a function here. */

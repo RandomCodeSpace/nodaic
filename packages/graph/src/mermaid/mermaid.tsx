@@ -2,15 +2,16 @@
 
 import { cx, useJoinedRef, withRef } from '@nodaic/ui/internal';
 import { useMemo, useRef, type ForwardedRef, type ReactElement, type ReactNode } from 'react';
-import { readable } from '../geometry.ts';
 import { useGraphWords } from '../translation.tsx';
 import type { GraphSize } from '../types.ts';
 import type { MermaidFault, MermaidLimits } from './fault.ts';
 import { guessSize } from './guess.ts';
+import { kindOf } from './kind.ts';
+import { flowHeight, pageHeight } from './plan.ts';
 import type { MermaidPictureProps } from './picture.tsx';
 import { Picture } from './shown.tsx';
 import { Place, Source } from './source.tsx';
-import { useDrawing, useReserved } from './use-drawing.ts';
+import { useDrawing, useFlow, useReserved, useWidth } from './use-drawing.ts';
 
 export interface MermaidProps extends MermaidPictureProps {
   /** More of the text comes, for example in the answer of an assistant. The text shows, and the drawing waits. */
@@ -73,31 +74,34 @@ export const Mermaid = withRef(function Mermaid(
     words,
     onFault,
   });
+  const width = useWidth(area);
+  const shown = useFlow(loaded, width, { isPage: true });
+  const isReady = loaded !== undefined && ('drawing' in loaded || shown !== undefined);
   const reserved = useReserved(area, {
     viewFor: () => 'page',
     text,
-    isDrawn: loaded !== undefined,
+    isDrawn: isReady,
     first: height,
     onDrawn,
     ahead:
       ahead && !isNear && !growing && !loaded && !fault ? { limits: allowed, bare: false, fail } : undefined,
-    guess: (width) => {
-      const size = guessSize(text);
-      return size.height * Math.max(readable, Math.min(1, width / size.width));
-    },
+    guess: (room) =>
+      kindOf(text) === 'flowchart'
+        ? flowHeight(guessSize(text), guessSize(text, true), room, true)
+        : pageHeight(guessSize(text), room),
   });
 
   return (
     <figure
       {...rest}
       ref={joined}
-      className={cx(`nd-mermaid nd-diagram${loaded ? ' nd-graph-picture' : ''}`, className)}
-      aria-busy={(!loaded && !fault && !growing) || undefined}
+      className={cx(`nd-mermaid nd-diagram${isReady ? ' nd-graph-picture' : ''}`, className)}
+      aria-busy={(!isReady && !fault && !growing) || undefined}
     >
       {fault || growing ? (
         <Source text={text} fault={fault} words={words} />
-      ) : loaded ? (
-        <Picture loaded={loaded} text={text} label={label} words={words} />
+      ) : isReady ? (
+        <Picture loaded={loaded} flow={shown?.chart} text={text} label={label} words={words} />
       ) : (
         <Place height={reserved.height}>{fallback}</Place>
       )}

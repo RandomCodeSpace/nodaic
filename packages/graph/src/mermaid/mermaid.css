@@ -120,8 +120,10 @@
       stroke-width: var(--nd-diagram-width);
     }
 
+    /* A round end makes a thick dash longer, and then the spaces are gone. */
     & .pele-edge > path[stroke-dasharray] {
       stroke-dasharray: var(--nd-diagram-dash);
+      stroke-linecap: butt;
     }
 
     & .pele-marker {
@@ -146,6 +148,19 @@
 
     & .pele-node > :is(rect, circle, ellipse, polygon, path)[fill='var(--_s)'][stroke] {
       filter: var(--nd-diagram-shadow);
+    }
+
+    /* A person has one line, from the head to the feet. An attribute more makes it stronger than the edge of a box. */
+    & :is(.pele-actor-actor, .pele-actor-figure) > :is(circle, path)[fill][stroke][stroke='var(--_b)'] {
+      stroke: var(--nd-dim);
+      stroke-width: var(--nd-diagram-width-fine);
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      filter: none;
+    }
+
+    & :is(.pele-actor-actor, .pele-actor-figure) > circle {
+      fill: transparent;
     }
 
     /* The names in a treemap are on a color of the data. */

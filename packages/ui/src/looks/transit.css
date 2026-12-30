@@ -228,8 +228,8 @@
     --nd-read-line: calc(25 / 15);
     /* The words of a message with the normal size, and of its draft: 22 px */
     --nd-message-line: calc(22 / 14.5);
-    --nd-read-size-touch: 1.0625rem;
-    --nd-read-line-touch: calc(27 / 17);
+    --nd-read-size-touch: 1rem;
+    --nd-read-line-touch: calc(25 / 16);
     --nd-weight: 450;
     --nd-weight-medium: 650;
     --nd-weight-strong: 700;
@@ -348,6 +348,7 @@
     --nd-graph-port-side: 13px;
     --nd-graph-halo: 100%;
     --nd-graph-name-space: 2px 6px 0;
+    --nd-graph-name-lift: 3px;
     --nd-graph-name-selected: var(--nd-selected);
     --nd-graph-on-name-selected: var(--nd-on-selected);
 

@@ -1,18 +1,23 @@
 import { useLayoutEffect } from '@nodaic/ui/internal';
-import { useMemo, useRef, useState, type ReactElement } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactElement } from 'react';
+import { windowOf } from '../geometry.ts';
 import { Graph, type GraphMove } from '../graph.tsx';
 import { GraphTranslation } from '../translation.tsx';
 import type { GraphEdge, GraphNode } from '../types.ts';
 import type { GraphWords } from '../words.ts';
 import type { Flowchart } from './flowchart.ts';
-import { heightOf, sizeOf } from './plan.ts';
+import { flowRoom, sizeOf } from './plan.ts';
 
 interface LiveFlowProps {
   chart: Flowchart;
+  /** It goes down only because the place is narrow. */
+  isTurned: boolean;
   label: string;
   words: GraphWords;
   /** The width of the place, in pixels. */
   width: number;
+  /** The person has a view of their own, or it ends. */
+  onHold: (isHeld: boolean) => void;
 }
 
 /** A line whose node moved has no use for the points of the layout. */
@@ -25,15 +30,26 @@ function freeEdges(edges: readonly GraphEdge[], moved: ReadonlySet<string>): Gra
 }
 
 /** A Mermaid flowchart as a live graph, in a part of a page. */
-export function LiveFlow({ chart, label, words, width }: LiveFlowProps): ReactElement {
+export function LiveFlow({ chart, isTurned, label, words, width, onHold }: LiveFlowProps): ReactElement {
   const [places, setPlaces] = useState<ReadonlyMap<string, GraphNode['position']>>(new Map());
   const box = useRef<HTMLDivElement>(null);
 
   const { nodes, edges, groups, direction } = chart;
-  const height = useMemo(() => heightOf(sizeOf(chart), width, true), [chart, width]);
+  const height = useMemo(() => {
+    const size = sizeOf(chart);
+    return windowOf({ x: 0, y: 0, ...size }, flowRoom(size, isTurned, width)).height;
+  }, [chart, isTurned, width]);
   useLayoutEffect(() => {
     box.current?.style.setProperty('--nd-graph-height', `${String(height)}px`);
   }, [height]);
+
+  // A different view of the diagram has nothing of the person's own.
+  useEffect(
+    () => () => {
+      onHold(false);
+    },
+    [onHold],
+  );
 
   const shown = useMemo(() => {
     if (places.size === 0) return { nodes, edges };
@@ -53,7 +69,11 @@ export function LiveFlow({ chart, label, words, width }: LiveFlowProps): ReactEl
         groups={groups}
         direction={direction}
         embedded
+        onTouch={() => {
+          onHold(true);
+        }}
         onMove={(moves: GraphMove[]) => {
+          onHold(true);
           setPlaces((old) => {
             const next = new Map(old);
             for (const { id, position } of moves) next.set(id, position);
@@ -64,6 +84,7 @@ export function LiveFlow({ chart, label, words, width }: LiveFlowProps): ReactEl
           places.size > 0
             ? () => {
                 setPlaces(new Map());
+                onHold(false);
               }
             : undefined
         }

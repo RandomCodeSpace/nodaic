@@ -2,12 +2,12 @@
 // A far diagram is only measured: its drawing is not in the page and not in the memory. The code of this file comes only
 // with the property `ahead`.
 import { load as loadKind, parse, render } from 'pele/lazy';
-import { readable } from '../geometry.ts';
+import { isVertical } from '../geometry.ts';
 import type { GraphSize } from '../types.ts';
 import { arrange } from './arrange.ts';
 import { renderText } from './draw.ts';
 import type { MermaidLimits } from './fault.ts';
-import { heightOf, sizeOf, stepped } from './plan.ts';
+import { flowHeight, heightOf, needsTurn, pageHeight, sizeOf, stepped } from './plan.ts';
 import { kindIn } from './load.ts';
 import { isWorking, onWork, pause } from './queue.ts';
 
@@ -161,14 +161,26 @@ async function measure(job: AheadJob, signal: AbortSignal): Promise<Found | type
   const width = element.clientWidth;
   if (width < 1) return later;
   if (kind === 'flowchart') {
-    const { parseFlowchart, readingJob, withPlaces } = await then(import('./flowchart.ts'), signal);
+    const { parseFlowchart, readingJob, turnedItems, withPlaces } = await then(
+      import('./flowchart.ts'),
+      signal,
+    );
     const items = parseFlowchart(text, limits);
     const { nodes, direction, label } = items;
     const found = { label, nodes: nodes.length };
     if (view !== 'page' && viewFor(nodes.length) !== view) return { ...found, height: undefined };
     try {
-      const placed = await then(arrange(readingJob(items), { signal, time: patience }), signal);
-      return { ...found, height: heightIn(sizeOf(withPlaces(items, direction, placed)), width, view, true) };
+      const isPage = view === 'page';
+      const room = isPage ? width : stepped(width);
+      const sizeFor = async (each: typeof items): Promise<GraphSize> => {
+        const placed = await then(arrange(readingJob(each), { signal, time: patience }), signal);
+        return sizeOf(withPlaces(each, each.direction, placed));
+      };
+      const own = await sizeFor(items);
+      const turned = needsTurn(own, isVertical(direction), stepped(width), isPage)
+        ? await sizeFor(turnedItems(items))
+        : undefined;
+      return { ...found, height: flowHeight(own, turned, room, isPage) };
     } catch (error) {
       if (signal.aborted) throw error;
       return later;
@@ -188,15 +200,11 @@ async function measure(job: AheadJob, signal: AbortSignal): Promise<Found | type
   return {
     label,
     nodes: undefined,
-    height: heightIn({ width: across, height }, width, view, false),
+    height:
+      view === 'page'
+        ? pageHeight({ width: across, height }, width)
+        : heightOf({ width: across, height }, stepped(width)),
   };
-}
-
-/** The same height as the drawing has in the page. */
-function heightIn(size: GraphSize, width: number, view: AheadView, isFlowchart: boolean): number {
-  return view === 'page'
-    ? size.height * Math.max(readable, Math.min(1, width / size.width))
-    : heightOf(size, stepped(width), isFlowchart);
 }
 
 async function work(): Promise<void> {

@@ -7,7 +7,8 @@
     gap: 0.375rem;
     min-inline-size: 0;
     /* A shadow and a focus line need this room. The browser cuts what is outside a message. */
-    padding: 0.5rem;
+    padding: 0.5rem var(--nd-conversation-over, 0.5rem);
+    margin-inline: calc(var(--nd-conversation-over, 0px) * -1);
     /* For the light after a jump to it */
     border-radius: var(--nd-radius-m);
 
@@ -130,6 +131,12 @@
     border-radius: var(--nd-radius-bubble);
     /* The colors of the page are readable on it, so each part can be in it: code, a link, a quote, a tag. */
     --nd-fill: var(--nd-bubble-fill);
+    /* A file has the same quiet ground in each of its forms. */
+    --nd-file-ground: var(--nd-fill);
+    --nd-file-edge: none;
+    /* A picture lies directly on the card, and its corners follow the ones of the card. */
+    --nd-picture-ground: transparent;
+    --nd-picture-radius: max(var(--nd-radius-xs), calc(var(--nd-radius-bubble) - 0.625rem));
     background: var(--nd-bubble);
 
     @media (forced-colors: active) {
@@ -220,23 +227,42 @@
       }
     }
 
-    &:focus-within .nd-message-actions,
     & .nd-message-actions:has([aria-expanded='true']) {
       opacity: 1;
       pointer-events: auto;
     }
 
+    /*
+     * A touch leaves the focus on the button, and then nobody needs the buttons longer. For a key, they get a row of their
+     * own, because there is no free place beside the words.
+     */
+    @media (hover: none) {
+      &:not([data-nd-held]) .nd-message-actions:has(:focus-visible) {
+        position: static;
+        opacity: 1;
+        pointer-events: auto;
+      }
+    }
+
     @media (hover: hover) {
+      &:focus-within .nd-message-actions,
       &:hover .nd-message-actions {
         opacity: 1;
         pointer-events: auto;
       }
     }
 
-    /* Beside the card. A card without room beside it has them over its lower corner. */
+    /* Beside the card. Many buttons take more lines, so they are never over the words. */
     & > .nd-message-body > .nd-message-actions {
+      box-sizing: border-box;
       inset-block: auto 0;
-      inset-inline-end: min(100% + 0.375rem, 100cqi - 9rem);
+      inset-inline-end: calc(100% + 0.375rem);
+      inline-size: max-content;
+      max-inline-size: calc(100cqi - 100% - 0.375rem);
+
+      & > .nd-message-tools {
+        flex-wrap: wrap;
+      }
     }
   }
 

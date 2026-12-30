@@ -1,6 +1,17 @@
 /* oxlint-disable oxc/no-map-spread -- the foreign option must not change, and each entry gets new fields */
 // The option for a simple chart. All of it is ours, so there is nothing to clean.
-import { axisStyle, beyondEnd, common, endOf, faint, hasDots, plot, tooltipFor, zoomFor } from './base.ts';
+import {
+  axisStyle,
+  beyondEnd,
+  common,
+  edgeOf,
+  endOf,
+  faint,
+  hasDots,
+  plot,
+  tooltipFor,
+  zoomFor,
+} from './base.ts';
 import { colorAlone } from './colors.ts';
 import { numberOf, part, type Part } from './json.ts';
 import { fold, fullName, lineHeightOf, namesIn, numbersFor, type Designed, type Setting } from './setting.ts';
@@ -126,21 +137,7 @@ export function designChart(chart: ChartData, setting: Setting): Designed {
         };
         if (kind !== 'bar') return [line];
         // A line in front of bars has a thin edge in the color of the ground, so that it does not get lost in them.
-        return [
-          {
-            ...line,
-            id: `edge${String(place)}`,
-            name: undefined,
-            z: 2.5 + place,
-            silent: true,
-            tooltip: { show: false },
-            color: theme.canvas,
-            lineStyle: { ...part(line['lineStyle']), color: theme.canvas, width: theme.line + 4 },
-            symbolSize: theme.line * 1.5 + 7,
-            itemStyle: { color: theme.canvas, borderWidth: 0 },
-          },
-          line,
-        ];
+        return [edgeOf(line, theme), line];
       }),
     },
   };

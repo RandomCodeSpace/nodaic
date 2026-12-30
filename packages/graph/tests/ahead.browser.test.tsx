@@ -50,6 +50,11 @@ const ways: Record<string, Shown> = {
 };
 const long = `flowchart TD\n${Array.from({ length: 70 }, (_, at) => `n${String(at)} --> n${String((at * 7 + 1) % 70)}`).join('\n')}`;
 
+/** In a narrow place, the first two of them go down. */
+const sideways = [5, 9, 20].map(
+  (count) => `flowchart LR\n${Array.from({ length: count }, (_, at) => `s${String(at)}`).join(' --> ')}`,
+);
+
 /** As Chromium on a computer that is too busy: the page never has free time. */
 const onlyLate: typeof requestIdleCallback = (run, { timeout = 0 } = {}) =>
   window.setTimeout(() => run({ didTimeout: true, timeRemaining: () => 0 }), timeout);
@@ -60,7 +65,7 @@ describe('ahead', () => {
       ['wide', 'chart-box narrow'].map((box) => [name, box, way] as const),
     ),
   )('%s in a %s place: the height is the one of the real drawing', async (_, box, way) => {
-    const texts = [...Object.values(real), long].map(own);
+    const texts = [...Object.values(real), long, ...sideways].map(own);
     const known = new Map<string, number>();
     const screen = await render(
       <div className={box}>
