@@ -452,7 +452,7 @@
 
     /* The row is only 4 px higher than its buttons, and the browser cuts what is outside of a slice of lines. */
     & .nd-button:focus-visible {
-      outline-offset: 0;
+      outline-offset: -2px;
     }
   }
 
