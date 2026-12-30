@@ -33,13 +33,15 @@
     }
 
     /* Without a head, there is nothing that the line could belong to. */
-    .nd-modal-bare > &[data-above]::before {
+    .nd-modal-bare > &[data-above]::before,
+    .nd-popover > &[data-above]:first-child::before,
+    .nd-hidden + &[data-above]::before {
       block-size: 1.75rem;
       background: linear-gradient(var(--nd-surface), transparent);
     }
 
     /* The words at the edge have a ground of their own. */
-    &[data-below]:not([data-marked])::after {
+    &[data-below]:not(:has(> [data-more]))::after {
       content: '';
       inset-block-end: 0;
       border-block-end: var(--nd-edge-line);
@@ -51,6 +53,7 @@
     flex: 0 1 auto;
     min-block-size: 0;
     padding: 0.25rem var(--nd-body-side, 0px);
+    --nd-more-space: 0.25rem;
     /* With a closed ground, the browser moves the picture of the content and draws only the new part. */
     background: var(--nd-surface);
     overflow: hidden auto;

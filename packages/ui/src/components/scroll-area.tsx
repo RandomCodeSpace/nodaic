@@ -28,7 +28,6 @@ export const ScrollArea = withRef(function ScrollArea<Label extends string>(
       ref={ref}
       className={cx('nd-scroll-area', className)}
       data-fade={fade ? '' : undefined}
-      data-marked={more ? '' : undefined}
     >
       {children}
       {more ? <ScrollMore text={more} /> : null}

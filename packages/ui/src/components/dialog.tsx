@@ -25,6 +25,7 @@ import type { NativeProps } from './native-props.ts';
 import { oneOf } from './one-of.ts';
 import type { BackClosing, Closing, FinalFocus, InitialFocus, Part } from './popup.ts';
 import { ScrollBody, type BoxProps } from './scroll-body.tsx';
+import type { MoreBelow } from './scroll-more.tsx';
 import { useLayoutEffect } from './use-layout-effect.ts';
 import { useWindow, Window } from './window.tsx';
 import { withRef } from './with-ref.ts';
@@ -83,6 +84,8 @@ interface SearchedDialogBase<Label extends string>
   results?: DialogResults | undefined;
   /** The keys that work in the window, as a quiet line at the bottom. A touch screen does not show them. */
   hints?: readonly ChoiceHint[];
+  /** Says "More below" at the lower edge while something is there, or your words. A press goes on by one view. */
+  more?: MoreBelow;
   /** The width. `large` is for rows with much text. The height comes from the content. */
   size?: 'medium' | 'large';
   header?: never;
@@ -137,7 +140,7 @@ export const Dialog = withRef(function Dialog<Heading extends ReactNode, Label e
 });
 
 const SearchedDialog = withRef(function SearchedDialog(
-  { search, results, hints, size, className, children, ...rest }: SearchedProps,
+  { search, results, hints, more, size, className, children, ...rest }: SearchedProps,
   ref: ForwardedRef<HTMLDivElement>,
 ): ReactElement {
   const head = useRef<HTMLDivElement>(null);
@@ -164,7 +167,7 @@ const SearchedDialog = withRef(function SearchedDialog(
             {search}
             <OwnClose word />
           </div>
-          <ScrollBody className="nd-dialog-found nd" box={results}>
+          <ScrollBody className="nd-dialog-found nd" box={results} more={more}>
             {children}
           </ScrollBody>
           {hints?.length ? (
@@ -204,7 +207,7 @@ interface PlainProps
 interface SearchedProps
   extends
     Omit<PlainProps, 'children' | 'search' | 'results' | 'hints'>,
-    Pick<SearchedDialogBase<string>, 'search' | 'results' | 'hints' | 'size'> {
+    Pick<SearchedDialogBase<string>, 'search' | 'results' | 'hints' | 'more' | 'size'> {
   children?: ReactNode;
 }
 

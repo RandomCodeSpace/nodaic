@@ -31,6 +31,7 @@ import {
   type OpenDetails,
 } from './popup.ts';
 import { ScrollBody } from './scroll-body.tsx';
+import type { MoreBelow } from './scroll-more.tsx';
 import { controlOf, useOpenControl } from './open-control.ts';
 import { usePortalContainer } from './theme.tsx';
 import { useJoinedRef } from './use-joined-ref.ts';
@@ -40,6 +41,8 @@ import { withRef } from './with-ref.ts';
 interface PopoverBase extends Omit<NativeProps<'div'>, 'title' | 'aria-label'> {
   /** One or two sentences below the title. */
   description?: ReactNode;
+  /** Says "More below" at the lower edge while something is there, or your words. A press goes on by one view. */
+  more?: MoreBelow;
   /** Where it opens. It goes to a different side if there is no room. */
   side?: 'top' | 'bottom' | 'left' | 'right';
   align?: 'start' | 'center' | 'end';
@@ -98,6 +101,7 @@ export const Popover = withRef(function Popover<Heading extends ReactNode, Label
     aside,
     hideTitle = false,
     description,
+    more,
     side = 'bottom',
     align = 'start',
     openOnHover = false,
@@ -221,7 +225,11 @@ export const Popover = withRef(function Popover<Heading extends ReactNode, Label
                 {description}
               </BasePopover.Description>
             ) : null}
-            {children ? <ScrollBody className="nd-popover-body nd">{children}</ScrollBody> : null}
+            {children ? (
+              <ScrollBody className="nd-popover-body nd" more={more}>
+                {children}
+              </ScrollBody>
+            ) : null}
           </BasePopover.Popup>
         </BasePopover.Positioner>
       </BasePopover.Portal>

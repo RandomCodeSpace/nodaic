@@ -8,7 +8,7 @@
   {
     "name": "Styles of all components",
     "path": "packages/ui/dist/styles.css",
-    "limit": "33.5 kB"
+    "limit": "33.7 kB"
   },
   {
     "name": "Styles of 16 components, with the tokens of Paper",
@@ -156,7 +156,7 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ Workspace, RailButton }",
     "ignore": ["react", "react-dom"],
-    "limit": "11.8 kB"
+    "limit": "12.1 kB"
   },
   {
     "name": "Combobox",
@@ -170,7 +170,7 @@
     "path": "packages/ui/dist/index.js",
     "import": "*",
     "ignore": ["react", "react-dom"],
-    "limit": "160.1 kB"
+    "limit": "160.6 kB"
   },
   {
     "name": "Styles of the chat components",

@@ -3,6 +3,7 @@
     overflow: auto;
     max-block-size: 16rem;
     padding: var(--nd-edge-room);
+    --nd-more-space: var(--nd-edge-room);
     scrollbar-width: thin;
     overscroll-behavior: contain;
     --nd-surface: var(--nd-raised);
@@ -34,6 +35,7 @@
     scroll-padding-block: 1.75rem;
     /* The last row stands free at the end. */
     padding-block-end: 0.5rem;
+    --nd-more-space: 0.5rem;
     background: none;
   }
 
@@ -56,13 +58,8 @@
     }
 
     /* The words at the lower edge have a ground, so only the upper edge is soft. */
-    .nd-scroll-area[data-fade][data-marked]:not(:focus-visible) {
+    .nd-scroll-area[data-fade][data-more]:not(:focus-visible) {
       mask-image: linear-gradient(to bottom, transparent, #000 min(1.5rem, var(--nd-fade-start)));
     }
-  }
-
-  /* A row that gets the focus stands above the words. */
-  .nd-scroll-area[data-marked] {
-    scroll-padding-block-end: 2.75rem;
   }
 }
