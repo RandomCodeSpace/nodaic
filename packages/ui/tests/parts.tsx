@@ -124,6 +124,17 @@ export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<E
       lineNumbers
     />
   ),
+  ColorChoice: (
+    <ui.ColorChoice
+      label="Color of the label"
+      defaultValue="blue"
+      options={[
+        { value: 'blue', label: 'Blue', series: 1 },
+        { value: 'sand', label: 'Sand', color: '#e8dcc0' },
+        { value: 'red', label: 'Red', series: 8, disabled: true },
+      ]}
+    />
+  ),
   ColorInput: (
     <ui.ColorInput
       aria-label="Color"
@@ -437,6 +448,7 @@ export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<E
       <pre>pnpm add @nodaic/ui</pre>
     </ui.Prose>
   ),
+  QrCode: <ui.QrCode value="https://example.com/runs/1482" label="Open the run on your phone" />,
   RadioGroup: (
     <ui.RadioGroup
       label="Size"
@@ -692,6 +704,11 @@ export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<E
       options={[{ value: 'src', label: 'Source', children: [{ value: 'main', label: 'Main' }] }]}
       defaultExpanded={['src']}
     />
+  ),
+  Veil: (
+    <ui.Veil loading label="Loading the runs">
+      <p data-own-content>Run 1482</p>
+    </ui.Veil>
   ),
   VisuallyHidden: <ui.VisuallyHidden>Only for a screen reader</ui.VisuallyHidden>,
   Workspace: (

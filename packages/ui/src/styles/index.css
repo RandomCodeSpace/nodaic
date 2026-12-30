@@ -16,6 +16,7 @@
 @import '../components/code-block.css';
 @import '../components/code-token.css';
 @import '../components/code-view.css';
+@import '../components/color-choice.css';
 @import '../components/color-input.css';
 @import '../components/combobox.css';
 @import '../components/copy-button.css';
@@ -67,9 +68,11 @@
 @import '../components/progress-circle.css';
 @import '../components/prose.css';
 @import '../components/prose-image.css';
+@import '../components/qr-code.css';
 @import '../components/rating.css';
 @import '../components/resize-handle.css';
 @import '../components/row.css';
+@import '../components/say.css';
 @import '../components/scroll-area.css';
 @import '../components/segmented.css';
 @import '../components/select.css';
@@ -98,5 +101,6 @@
 @import '../components/tooltip.css';
 @import '../components/tour.css';
 @import '../components/tree.css';
+@import '../components/veil.css';
 @import '../components/visually-hidden.css';
 @import '../components/workspace.css';

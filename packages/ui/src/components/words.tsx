@@ -50,6 +50,7 @@ export const english = {
   page: (number: number): string => `Page ${String(number)}`,
   preview: 'Preview',
   previous: 'Previous',
+  qrTooLong: 'This text is too long for the code.',
   recent: 'Recent',
   remove: (name: string): string => `Remove ${name}`,
   search: 'Search',
