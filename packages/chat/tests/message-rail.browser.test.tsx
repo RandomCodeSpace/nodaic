@@ -153,7 +153,9 @@ test('older and new messages keep the mark correct', async () => {
   const screen = await render(<List />);
   await expect.poll(isShown).toBe(true);
   await userEvent.wheel(view(), { delta: { y: -2500 } });
-  await frames();
+  // Firefox can scroll later than some pictures after the wheel.
+  await expect.poll(value).not.toContain(textOf(29));
+  await expect.poll(() => slider().getAttribute('aria-valuenow')).toBe(String(presentPlace()));
   const text = value()?.split(': ')[1];
   await screen.rerender(<List from={-20} />);
   expect(value()?.split(': ')[1]).toBe(text);
@@ -421,6 +423,8 @@ describe('the card after a press', () => {
 
   test('the keys show it again without a move of the pointer', async () => {
     await start(undefined);
+    // Firefox finds a new rail only after a picture.
+    await over(12);
     await userEvent.click(slider(), { position: place(12) });
     await expect.poll(card).toBe(undefined);
     await userEvent.keyboard('{ArrowUp}');
