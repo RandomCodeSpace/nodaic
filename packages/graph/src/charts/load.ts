@@ -1,5 +1,6 @@
 // The parts of ECharts. A page loads only those that its charts use.
 import type { designFree } from './free.ts';
+import type { Treemaps } from './treemap.ts';
 
 type Load = () => Promise<unknown>;
 
@@ -58,6 +59,11 @@ async function orFault<Result>(work: Promise<Result>): Promise<Result> {
 export async function loadFree(): Promise<typeof designFree> {
   const code = await orFault(import('./free.ts'));
   return code.designFree;
+}
+
+export async function loadTreemaps(): Promise<Treemaps> {
+  const code = await orFault(import('./treemap.ts'));
+  return code.treemaps;
 }
 
 /** Loads what is not there yet. The result is the number of parts: a drawing knows only those from before its start. */

@@ -4,6 +4,7 @@ import { faint, halo, pointsOf, textStyle } from './base.ts';
 import { mix, onColor } from './colors.ts';
 import { isPart, items, nameOf, numberOf, part, parts, textOf, valueOf, type Part } from './json.ts';
 import { fitInto, ring, spread, type Point } from './places.ts';
+import { largest } from './read.ts';
 import { isNarrow, widthOf, type Setting } from './setting.ts';
 import type { SeriesType } from './words.ts';
 
@@ -296,8 +297,14 @@ const treemap: Design = (series, place) => {
     ...(alone ? box(path ? bottom + 28 : bottom, { width: undefined, height: undefined }) : {}),
     // The way back to all parts has this name.
     name: textOf(series['name']) || setting.words.reset,
+    // A treemap has its own value, so the one for all charts does nothing.
+    animation: false,
+    // The movement is in `treemap.ts`.
     roam: false,
+    scaleLimit: { min: 1, max: largest },
     nodeClick: deep ? 'zoomToNode' : false,
+    // After a press, the part has half of the place.
+    zoomToNodeRatio: 0.5,
     data: shades(series, place),
     label: { ...labelFor(series, setting, theme.ink), padding: [5, 6], overflow: 'truncate' },
     upperLabel: { ...text, show: deep, height: theme.size + 10, padding: [0, 6] },
@@ -313,7 +320,7 @@ const treemap: Design = (series, place) => {
       itemStyle: { color: theme.grid, borderWidth: 0, shadowBlur: 0, textStyle: textStyle(theme, theme.ink) },
       emphasis: { itemStyle: { color: theme.grid } },
     },
-    emphasis: { itemStyle: { color: 'inherit' }, upperLabel: { ...text, show: deep }, label: {} },
+    emphasis: off,
   };
 };
 

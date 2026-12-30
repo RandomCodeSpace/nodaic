@@ -42,8 +42,11 @@ export interface Reading {
   free: boolean;
 }
 
-const movable: ReadonlySet<unknown> = new Set(['graph', 'tree', 'sankey']);
+const movable: ReadonlySet<unknown> = new Set(['graph', 'tree', 'sankey', 'treemap']);
 export const isMovable = (type: unknown): boolean => movable.has(type);
+
+/** How large such a drawing can become. */
+export const largest = 12;
 
 /** An option with a timeline or with rules for some sizes has its content one level lower. */
 export const contentOf = (option: ChartOption): Part =>
@@ -348,7 +351,7 @@ export function readOption(option: ChartOption, words: ChartWords): Reading {
     axes: zoomAxes(content, series, words),
     units: unitsOf(content),
     marks: marksOf(content, series, words),
-    free: series.length > 0 && series.every((one) => isMovable(one['type'])),
+    free: series.length > 0 && series.every((one) => isMovable(one['type']) && one['roam'] !== false),
   };
 }
 
