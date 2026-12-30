@@ -564,8 +564,12 @@ const message = (state?: 'sending'): ReactElement => (
   </Message>
 );
 
-const opacity = (from: string): string =>
-  getComputedStyle(find(`[data-from="${from}"] .nd-message-actions`)).opacity;
+/** A person sees the buttons. */
+const shows = (from: string): boolean => {
+  const actions = find(`[data-from="${from}"] .nd-message-actions`);
+  const icon = actions.querySelector('svg') ?? actions;
+  return getComputedStyle(actions).opacity === '1' && getComputedStyle(icon).visibility === 'visible';
+};
 
 test('a large message has the letters and the lines of a large Prose', async () => {
   await page.viewport(700, 700);
@@ -639,17 +643,17 @@ describe('Message', () => {
     await screen.rerender(over);
     await frames();
     expect(find('[data-from="user"]').getBoundingClientRect().height).toBeCloseTo(height, 2);
-    expect(opacity('user')).toBe('0');
+    expect(shows('user')).toBe(false);
     await userEvent.hover(page.getByText('Hello'));
-    expect(opacity('user')).toBe('1');
-    expect(opacity('assistant')).toBe('0');
+    expect(shows('user')).toBe(true);
+    expect(shows('assistant')).toBe(false);
     // They are beside the card, and not over its text.
     const card = find('[data-from="user"] > .nd-message-body').getBoundingClientRect();
     expect(find('[data-from="user"] .nd-message-actions').getBoundingClientRect().right).toBeLessThan(
       card.left,
     );
     find('[data-from="assistant"] button').focus();
-    expect(opacity('assistant')).toBe('1');
+    expect(shows('assistant')).toBe(true);
     await expectNoFaults();
   });
 
@@ -658,7 +662,7 @@ describe('Message', () => {
     for (const count of [1, 2, 3, 4, 6]) {
       const screen = await render(<Conversation>{withActions(count)}</Conversation>);
       await userEvent.hover(find('.nd-message-body'));
-      expect(opacity('user')).toBe('1');
+      expect(shows('user')).toBe(true);
       expect(toolBar().right).toBeLessThan(userCard().left);
       expect(toolBar().left).toBeGreaterThanOrEqual(find('.nd-message').getBoundingClientRect().left);
       expect(find('.nd-message-actions').scrollWidth).toBeLessThanOrEqual(toolBar().width);
@@ -678,11 +682,11 @@ describe('Message', () => {
         expect(matchMedia('(hover: none)').matches).toBe(true);
         const first = find('.nd-message-actions button');
         first.focus({ focusVisible: false });
-        expect(opacity('user')).toBe('0');
+        expect(shows('user')).toBe(false);
         first.blur();
         await userEvent.keyboard('{Tab}');
         while (document.activeElement !== first) await userEvent.keyboard('{Tab}');
-        expect(opacity('user')).toBe('1');
+        expect(shows('user')).toBe(true);
         const words = document.createRange();
         words.selectNode(find('.nd-message-body').firstChild ?? document.body);
         expect(toolBar().top).toBeGreaterThanOrEqual(words.getBoundingClientRect().bottom - 1);

@@ -146,7 +146,9 @@ export const Message = withRef(function Message(
   const joinedRef = useJoinedRef(root, ref);
 
   const busy = state === 'waiting' || state === 'growing';
-  const buttons = actions ? <footer className="nd-message-actions nd">{actions}</footer> : null;
+  const buttons = actions ? (
+    <footer className={over ? 'nd-message-actions nd-late nd' : 'nd-message-actions nd'}>{actions}</footer>
+  ) : null;
   // On a card of the user, the buttons are beside the card.
   const own = from === 'user';
   const beside = over && own && Boolean(children || attachments);

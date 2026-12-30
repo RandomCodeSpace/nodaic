@@ -198,7 +198,7 @@ export const TurnLine = withRef(function TurnLine(
           </div>
         ) : null}
         {given(mainAction) ? <span className="nd-turn-main nd">{mainAction}</span> : null}
-        {given(actions) ? <span className="nd-turn-actions nd">{actions}</span> : null}
+        {given(actions) ? <span className="nd-turn-actions nd-late nd">{actions}</span> : null}
       </div>
       {shown && given(detail) ? (
         <StepContext.Provider value={null}>

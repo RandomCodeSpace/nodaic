@@ -226,7 +226,7 @@ export const Step = withRef(function Step<Heading extends ReactNode>(
           {end}
         </div>
       )}
-      {given(actions) ? <span className="nd-work-actions nd">{actions}</span> : null}
+      {given(actions) ? <span className="nd-work-actions nd-late nd">{actions}</span> : null}
       {given(below) ? <div className="nd-work-below nd-flow nd">{below}</div> : null}
       {shown && given(detail) ? (
         <StepContext.Provider value={null}>

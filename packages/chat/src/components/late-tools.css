@@ -1,0 +1,118 @@
+/*
+ * Small buttons that show only with the pointer or the focus: of a message, of a turn and of a step.
+ *
+ * A long conversation has hundreds of these bars. With `opacity: 0`, the browser makes a group for each one and draws all
+ * of it, only to throw it away. So a hidden bar that has only quiet buttons and a time has no group and nothing to draw: no
+ * color, no icon, and no larger area. Its buttons stay there for the Tab key and for a screen reader. A bar with other
+ * things, for example a button with a ground, stays a group: only this hides everything, and a ground that comes from
+ * `transparent` would show with a movement. `late-tools.browser.test.tsx` counts the groups.
+ */
+@layer nodaic.parts {
+  @media (hover: hover) {
+    .nd-late:not(
+      :focus-within,
+      :has([aria-expanded='true']),
+      .nd-message:is(:hover, :focus-within, [data-nd-held]) > *,
+      .nd-message:is(:hover, :focus-within, [data-nd-held]) > .nd-message-body > *,
+      .nd-turn-row:hover > *,
+      .nd-work:hover > *
+    ) {
+      opacity: 0;
+    }
+  }
+
+  /* A touch leaves the focus on the button, so only the focus of a key counts. The two other bars always show there. */
+  @media (hover: none) {
+    .nd-late.nd-message-actions:not(
+        :has(:focus-visible, [aria-expanded='true']),
+        [data-nd-held] > *,
+        [data-nd-held] > .nd-message-body > *
+      ) {
+      opacity: 0;
+    }
+  }
+
+  /* The system gives a transparent text and border a color, so there each hidden bar stays a group. */
+  @media (hover: hover) and (forced-colors: none) {
+    .nd-late:not(
+      :focus-within,
+      :has([aria-expanded='true']),
+      .nd-message:is(:hover, :focus-within, [data-nd-held]) > *,
+      .nd-message:is(:hover, :focus-within, [data-nd-held]) > .nd-message-body > *,
+      .nd-turn-row:hover > *,
+      .nd-work:hover > *,
+      :has(
+        > :not(.nd-message-tools, .nd-button, .nd-hidden, time),
+        > .nd-message-tools > :not(.nd-button, .nd-hidden, time),
+        .nd-button:is(:not([data-variant='quiet']), [aria-pressed='true'], [aria-busy], [data-raised]),
+        .nd-button > :not(svg, .nd-hidden),
+        time > *
+      )
+    ) {
+      border-color: transparent;
+      corner-shape: round;
+      background: transparent;
+      color: transparent;
+      opacity: 1;
+
+      & time {
+        color: transparent;
+      }
+
+      & .nd-button {
+        position: static;
+        overflow: visible;
+        corner-shape: round;
+        color: transparent;
+
+        &::after {
+          content: none;
+        }
+
+        & > svg {
+          visibility: hidden;
+        }
+      }
+    }
+  }
+
+  @media (hover: none) and (forced-colors: none) {
+    .nd-late.nd-message-actions:not(
+        :has(:focus-visible, [aria-expanded='true']),
+        [data-nd-held] > *,
+        [data-nd-held] > .nd-message-body > *,
+        :has(
+          > :not(.nd-message-tools, .nd-button, .nd-hidden, time),
+          > .nd-message-tools > :not(.nd-button, .nd-hidden, time),
+          .nd-button:is(:not([data-variant='quiet']), [aria-pressed='true'], [aria-busy], [data-raised]),
+          .nd-button > :not(svg, .nd-hidden),
+          time > *
+        )
+      ) {
+      border-color: transparent;
+      corner-shape: round;
+      background: transparent;
+      color: transparent;
+      opacity: 1;
+
+      & time {
+        color: transparent;
+      }
+
+      & .nd-button {
+        position: static;
+        overflow: visible;
+        corner-shape: round;
+        color: transparent;
+
+        &::after {
+          content: none;
+        }
+
+        & > svg {
+          visibility: hidden;
+        }
+      }
+    }
+  }
+}

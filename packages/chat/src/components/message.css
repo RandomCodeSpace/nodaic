@@ -215,7 +215,6 @@
       background: var(--nd-float);
       color: var(--nd-ink);
       line-height: 1.2;
-      opacity: 0;
       pointer-events: none;
       user-select: none;
 
@@ -230,7 +229,6 @@
     }
 
     & .nd-message-actions:has([aria-expanded='true']) {
-      opacity: 1;
       pointer-events: auto;
     }
 
@@ -241,7 +239,6 @@
     @media (hover: none) {
       &:not([data-nd-held]) .nd-message-actions:has(:focus-visible) {
         position: static;
-        opacity: 1;
         pointer-events: auto;
       }
     }
@@ -249,7 +246,6 @@
     @media (hover: hover) {
       &:focus-within .nd-message-actions,
       &:hover .nd-message-actions {
-        opacity: 1;
         pointer-events: auto;
       }
     }
@@ -304,7 +300,6 @@
       padding: 0.25rem;
       border-radius: var(--nd-radius-l);
       box-shadow: var(--nd-edge-float);
-      opacity: 1;
       pointer-events: auto;
     }
 

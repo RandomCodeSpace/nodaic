@@ -453,7 +453,6 @@
     .nd-work-actions {
       grid-column: 1;
       justify-self: end;
-      opacity: 0;
       pointer-events: none;
     }
 
@@ -465,7 +464,6 @@
     .nd-work:hover > .nd-work-actions,
     .nd-work-actions:focus-within,
     .nd-work-actions:has([aria-expanded='true']) {
-      opacity: 1;
       pointer-events: auto;
     }
 

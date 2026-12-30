@@ -393,16 +393,17 @@ describe('the button in a head', () => {
   test('shows with the pointer, with the focus and while something is active, and never moves the head', async () => {
     await render(<Files />);
     const before = boxes();
-    const opacity = (): string => getComputedStyle(mark('Size').element()).opacity;
-    expect(opacity()).toBe('0');
+    const icon = (): string =>
+      getComputedStyle(mark('Size').element().querySelector('svg') ?? document.body).visibility;
+    expect(icon()).toBe('hidden');
     await page.getByRole('columnheader', { name: 'Size' }).hover();
-    await expect.poll(opacity).toBe('1');
+    await expect.poll(icon).toBe('visible');
     await userEvent.hover(document.querySelector('p') ?? document.body);
-    await expect.poll(opacity).toBe('0');
+    await expect.poll(icon).toBe('hidden');
     mark('File').element().focus();
     await userEvent.keyboard('{ArrowRight}');
     await expect.element(mark('Size')).toHaveFocus();
-    expect(opacity()).toBe('1');
+    expect(icon()).toBe('visible');
     await userEvent.keyboard('{Enter}');
     await userEvent.keyboard('{ArrowUp}');
     await userEvent.keyboard('{Escape}');
@@ -410,7 +411,7 @@ describe('the button in a head', () => {
     await choose('Size', 'Smallest first');
     mark('Size').element().blur();
     await userEvent.hover(document.querySelector('p') ?? document.body);
-    expect(opacity()).toBe('1');
+    expect(icon()).toBe('visible');
     // WebKit rounds a width that a script gives.
     expect(widthsIn(boxes())).toEqual(widthsIn(before));
   });
