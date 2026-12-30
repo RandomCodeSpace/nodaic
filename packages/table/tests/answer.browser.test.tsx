@@ -469,8 +469,9 @@ describe('the sort', () => {
       .element(page.getByRole('columnheader', { name: 'Size' }))
       .toHaveAttribute('aria-sort', 'ascending');
     await choose('Size', 'Largest first');
-    await expect.poll(() => names().at(-1)).toBe('src/item-9.ts');
-    expect(names()[0]).toBe('src/lib/total.ts');
+    // A row without a size is the last one in both orders, so only the first one shows that the new order is there.
+    await expect.poll(() => names()[0]).toBe('src/lib/total.ts');
+    expect(names().at(-1)).toBe('src/item-9.ts');
     await expect.poll(() => one('output').textContent).toBe('5 rows. Sorted by Size, descending');
     await choose('Size', 'Original order');
     await expect.poll(names).toEqual(files.map(([name]) => name));
