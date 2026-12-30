@@ -55,6 +55,8 @@ const numbers = [
   'height',
   'limit',
   'delay',
+  'openDelay',
+  'closeDelay',
   'expected',
   'height',
   'forecast',

@@ -118,6 +118,10 @@ export interface Popup {
     onOpenChangeComplete: (open: boolean) => void;
   };
   shown: boolean;
+  /** The pointer or the focus opened it, and nothing else happened. So it closes in the same way. */
+  light: boolean;
+  /** The user pressed something, so the pointer does not close it any more. */
+  keep: () => void;
   /** Opens or closes it from inside. The result is false if the application refuses it. */
   change: (open: boolean, reason: OpenReason) => boolean;
 }
@@ -152,14 +156,21 @@ export function usePopup(
   // What opened with the pointer or the focus alone closes in the same way, so it takes no part in Back.
   const [own, setOwn] = useState({ open: defaultOpen, light: false });
   const shown = open ?? own.open;
+  const light = shown && own.light;
+  // The next opening can come from the application.
+  if (!shown && own.light) setOwn({ ...own, light: false });
   const change = (next: boolean, reason: OpenReason): boolean => {
     const agreed = ask(onOpenChange, next, reason);
     if (agreed) setOwn({ open: next, light: next && (reason === 'hover' || reason === 'focus') });
     return agreed;
   };
-  useBack(shown && !own.light, () => void change(false, 'back'));
+  useBack(shown && !light, () => void change(false, 'back'));
   return {
     shown,
+    light,
+    keep: () => {
+      if (light) setOwn({ open: true, light: false });
+    },
     change,
     root: {
       open: shown,

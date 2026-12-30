@@ -20,7 +20,7 @@ in the page.
 ## Repeat the information on the page
 
 The preview opens with the pointer or the keyboard focus. A touch screen does not show it, and it is not a
-place for buttons. Put the same information on the page that the link goes to.
+place for buttons. For a list or controls, use a [Popover](../overlays/popover.md) with `openOnHover`. Put the same information on the page that the link goes to.
 
 ## Know when it opens
 

@@ -110,6 +110,13 @@
     "limit": "27 kB"
   },
   {
+    "name": "HoverCard",
+    "path": "packages/ui/dist/index.js",
+    "import": "{ HoverCard }",
+    "ignore": ["react", "react-dom"],
+    "limit": "3.1 kB"
+  },
+  {
     "name": "Reader",
     "path": "packages/ui/dist/index.js",
     "import": "{ Reader }",
@@ -121,7 +128,7 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ Popover, Dialog, ConfirmDialog, Drawer }",
     "ignore": ["react", "react-dom"],
-    "limit": "46.6 kB"
+    "limit": "47 kB"
   },
   {
     "name": "Tooltip",

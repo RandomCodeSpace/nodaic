@@ -21,6 +21,18 @@ wider or higher than the room in the window. Then its content scrolls, and the t
 
 [A popover at the right](../../../examples/popover/side.tsx)
 
+## Open it with the pointer
+
+Set `openOnHover`, for example for the lists of a narrow rail. The popover opens while the pointer is on the button, and
+stays open while the pointer is in it. Change the times with `openDelay` and `closeDelay`, in milliseconds.
+
+[A list at a small button](../../../examples/popover/hover.tsx)
+
+A popover that the pointer opened does not take the focus. A press on the button or in the popover keeps it open, and then
+it works as after a press. A finger and the keys open it with a press.
+
+For a preview of a page beside a link, use a [Hover card](../navigation/hover-card.md).
+
 ## Put it at a different place
 
 Give `anchor` in place of `trigger`. An anchor is an element or its ref, a rectangle in the window, or a `Range` of a

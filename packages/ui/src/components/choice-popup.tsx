@@ -6,7 +6,7 @@ import { createPortal } from 'react-dom';
 import { Choices, useElementOf, type ChoiceField, type ChoicesBase } from './choices.tsx';
 import { cx } from './cx.ts';
 import { oneOf } from './one-of.ts';
-import { moveBeside, roomBeside } from './place-beside.ts';
+import { moveBeside, popupTarget, roomBeside } from './place-beside.ts';
 import { useBack } from './popup.ts';
 import { usePortalContainer } from './theme.tsx';
 import { withRef } from './with-ref.ts';
@@ -51,9 +51,6 @@ export const ChoicePopup = withRef(function ChoicePopup<
   if (!open || !element || !beside) return null;
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- inside, a value is only a text
   const all = rest as unknown as Omit<Parameters<typeof Choices>[0], 'kind' | 'root'>;
-  // A dialog hides what is outside of it from a screen reader.
-  const around = element.closest<HTMLElement>('dialog, [data-base-ui-portal]');
-  const target = around && !(container && around.contains(container)) ? around : (container ?? document.body);
   return createPortal(
     <Place beside={beside} field={element} side={oneOf(side, ['top', 'bottom'], 'bottom')}>
       <Choices
@@ -64,7 +61,7 @@ export const ChoicePopup = withRef(function ChoicePopup<
         className={cx('nd-popup nd-choices-popup', className)}
       />
     </Place>,
-    target,
+    popupTarget(element, container),
   );
 });
 

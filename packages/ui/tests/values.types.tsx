@@ -207,6 +207,11 @@ export const places = [
   <ui.Popover key="" anchor={element} title="Filter" />,
   // @ts-expect-error -- it stands at its trigger or at the anchor, not at both
   <ui.Popover key="" anchor={element} trigger={button} open={on} onOpenChange={run} title="Filter" />,
+  <ui.Popover key="" trigger={button} title="Rooms" openOnHover openDelay={100} closeDelay={400} />,
+  // @ts-expect-error -- without `openOnHover`, the time has no effect
+  <ui.Popover key="" trigger={button} title="Rooms" openDelay={100} />,
+  // @ts-expect-error -- the code of the application opens it, and not the pointer
+  <ui.Popover key="" anchor={element} open={on} onOpenChange={run} title="Rooms" openOnHover />,
   // @ts-expect-error -- this is no side
   <ui.Popover key="" trigger={button} title="Filter" side="start" />,
   // @ts-expect-error -- a rectangle has numbers

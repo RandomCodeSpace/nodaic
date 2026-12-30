@@ -29,6 +29,7 @@ import { LayerContext } from './menu-layer.ts';
 import { place, type Wish } from './menu-place.ts';
 import type { NativeProps } from './native-props.ts';
 import { oneOf } from './one-of.ts';
+import { popupTarget } from './place-beside.ts';
 import { ask, finalOf, useBack, type Closing, type FinalFocus, type OpenDetails } from './popup.ts';
 import { usePortalContainer } from './theme.tsx';
 import { useJoinedRef } from './use-joined-ref.ts';
@@ -173,12 +174,6 @@ export function MenuPopup({ opening, name, row, ...rest }: MenuPopupProps): Reac
     <List {...rest} opening={opening} control={control} />,
     popupTarget(control, container),
   );
-}
-
-/** A dialog hides what is outside of it from a screen reader, and takes the focus back from there. */
-function popupTarget(control: Element, container: HTMLElement | undefined): Element {
-  const around = control.closest('dialog, [data-base-ui-portal]');
-  return around && !(container && around.contains(container)) ? around : (container ?? document.body);
 }
 
 function List({
