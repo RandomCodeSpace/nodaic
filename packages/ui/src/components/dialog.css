@@ -245,7 +245,10 @@
 
   /* A question says there what a person loses, so it is as clear as each text. */
   .nd-confirm > .nd-modal-description {
+    margin-block-start: -0.25rem;
     color: var(--nd-text);
+    /* It is short, so `pretty` would leave a free band at the end of its lines. */
+    text-wrap: wrap;
   }
 
   .nd-modal-before {
