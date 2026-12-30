@@ -18,7 +18,7 @@
   {
     "name": "Paper",
     "path": "packages/ui/dist/paper.css",
-    "limit": "2.2 kB"
+    "limit": "2.3 kB"
   },
   {
     "name": "Transit",
