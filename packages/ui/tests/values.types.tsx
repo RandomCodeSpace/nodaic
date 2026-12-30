@@ -669,6 +669,7 @@ export const together = [
   <ui.Diff key="" path="a.ts" hunks={[]} hunkActions={() => [{ label: 'a', icon: 'a', onClick: run }]} />,
   <ui.Diff key="" {...file} />,
   <ui.Diff key="" path="a.ts" state="loading" />,
+  <ui.Diff key="" path="a.ts" hunks={undefined} added={3} />,
   <ui.Diff key="" path="a.ts" state="loading" hunks={[]} />,
   <ui.Diff key="" path="a.ts" state="failed" message="No connection" onRetry={run} />,
   <ui.Diff key="" path="a.ts" state="binary" />,

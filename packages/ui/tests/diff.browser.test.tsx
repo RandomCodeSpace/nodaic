@@ -145,7 +145,7 @@ const shownOf = (kind: string): string[] =>
   rows().map((row) => getComputedStyle(row.querySelector(`.nd-diff-${kind}`) ?? row).visibility);
 
 const styleOfDiff = (): CSSStyleDeclaration =>
-  getComputedStyle(document.querySelector('.nd-diff') ?? document.body);
+  getComputedStyle(document.querySelector('.nd-diff-card') ?? document.body);
 
 beforeEach(async () => {
   await page.viewport(1000, 700);
@@ -600,6 +600,53 @@ test.each(['paper', 'transit'])(
     await expectNoFaults();
   },
 );
+
+test.each([{}, { size: 'small' as const }])(
+  'the head is a heading on the page, and the card starts below it: %o',
+  async (own) => {
+    await page.viewport(800, 700);
+    const aside = <Checkbox>Read</Checkbox>;
+    const screen = await render(
+      <Diff path="a" {...own} hunks={small} aside={aside} hunkActions={longAction} />,
+    );
+    const head = getComputedStyle(document.querySelector('.nd-diff-head') ?? document.body);
+    expect([head.backgroundColor, head.borderBottomWidth]).toEqual(['rgba(0, 0, 0, 0)', '0px']);
+    expect(getComputedStyle(document.querySelector('.nd-diff') ?? document.body).backgroundColor).toBe(
+      'rgba(0, 0, 0, 0)',
+    );
+    expect(boxOf('card').top).toBe(boxOf('head').bottom);
+    expect(boxOf('bar').top).toBe(boxOf('card').top);
+    expect(boxOf('card').right - boxOf('aside').right).toBeCloseTo(
+      boxOf('card').right - boxOf('actions').right,
+      0,
+    );
+    // A folded file is only its head.
+    await screen.rerender(<Diff path="a" {...own} hunks={undefined} added={3} removed={1} aside={aside} />);
+    expect(boxOf('card').height).toBe(0);
+    expect(document.querySelector('.nd-diff')?.getBoundingClientRect().height).toBe(boxOf('head').height);
+    await screen.rerender(<Diff path="a" {...own} state="binary" />);
+    expect(boxOf('card').height).toBeGreaterThan(30);
+    await expectNoFaults();
+  },
+);
+
+test('while the lines scroll in a box, the head and the corners of the card stay', async () => {
+  await page.viewport(800, 700);
+  await render(<File box hunks={long(300)} />);
+  await frames();
+  const [head, card] = [boxOf('head'), boxOf('card')];
+  view().scrollTop = 1234;
+  await frames();
+  expect(boxOf('head').top).toBe(head.top);
+  expect(boxOf('card').top).toBe(card.top);
+  expect(boxOf('card').height).toBeCloseTo(card.height, 0);
+  expect(styleOfDiff().overflowY).toBe('clip');
+  expect(view().getBoundingClientRect().top).toBeGreaterThanOrEqual(card.top);
+  // The card cuts the lines at its round corners, and no line is above it.
+  expect(Number.parseFloat(styleOfDiff().borderTopLeftRadius)).toBeGreaterThan(3);
+  const above = document.elementFromPoint(card.left + 200, card.top - 1);
+  expect(above?.closest('.nd-diff-view') ?? null).toBeNull();
+});
 
 const longAction = (): readonly DiffHunkAction[] => [{ label: 'A long button', onClick: vi.fn() }];
 
