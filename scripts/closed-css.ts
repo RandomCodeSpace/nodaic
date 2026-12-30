@@ -198,6 +198,8 @@ function close(root: Root): void {
     if (layer.params === 'nodaic.parts' || layer.params === 'nodaic.guard') important(layer, design);
     if (layer.params === 'nodaic.look') important(layer, token);
     if (layer.params !== 'nodaic.text') return;
+    // Code and pictures in a text have the corners of the parts beside them.
+    addCorners(layer);
     // A component in a text must stay stronger than the text. So the closed part goes to a layer after `parts`.
     const prose = layer.clone({ params: 'nodaic.prose' });
     // A movement has one definition. An empty copy in a later layer would win.

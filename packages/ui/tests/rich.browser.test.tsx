@@ -439,6 +439,21 @@ describe('Prose', () => {
     }
   });
 
+  test('code in a text has the corners of the part `Code`', async () => {
+    const screen = await render(
+      <Prose>
+        <p>
+          <code>raw</code> <ui.Code>part</ui.Code>
+        </p>
+      </Prose>,
+    );
+    const [raw, part] = [...screen.container.querySelectorAll('code')].map((code) => {
+      const style = getComputedStyle(code);
+      return [style.borderTopLeftRadius, style.getPropertyValue('corner-shape')];
+    });
+    expect(raw).toEqual(part);
+  });
+
   test('a boxed ProseTable stays small only from 13 rows on', async () => {
     await page.viewport(900, 700);
     const screen = await render(boxedRows(12));
