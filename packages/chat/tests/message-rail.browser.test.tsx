@@ -1,9 +1,17 @@
 import { type ReactElement } from 'react';
-import { expect, test } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 import { cdp, page, server, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import { finger } from '../../ui/tests/finger.ts';
-import { Composer, Conversation, Message, MessageRail, type ConversationProps } from '../src/index.ts';
+import {
+  Composer,
+  Conversation,
+  Message,
+  MessageRail,
+  type ConversationProps,
+  type MessageRailProps,
+  type RailMessage,
+} from '../src/index.ts';
 import { expectNoFaults, setLook } from './setup.ts';
 import './story.css';
 
@@ -338,3 +346,169 @@ test.runIf(server.browser === 'chromium')(
     }
   },
 );
+
+const many = (count: number, wordsOf: (number: number) => string = textOf): RailMessage[] =>
+  Array.from({ length: count }, (_, n) => ({
+    id: `own${String(n)}`,
+    text: wordsOf(n),
+    ...(n % 2 === 0 && { time: '16:42' }),
+  }));
+const over = async (index: number, count = 30): Promise<void> => {
+  const { height, width } = slider().getBoundingClientRect();
+  await userEvent.hover(slider(), { position: { x: width / 2, y: ((index + 0.5) * height) / count } });
+  await expect.poll(card).toContain(`${String(index + 1)} of ${String(count)}`);
+};
+const away = async (): Promise<void> => {
+  await userEvent.hover(view(), { position: { x: 20, y: 20 } });
+  await expect.poll(card).toBe(undefined);
+};
+const part = (name: string): HTMLElement | null => document.querySelector(`.nd-message-rail-${name}`);
+
+describe('the preview of a card', () => {
+  const start = async (preview: MessageRailProps['preview'], messages = many(30)): Promise<void> => {
+    await page.viewport(1000, 600);
+    await render(<List rail={<MessageRail messages={messages} preview={preview} />} />);
+    await expect.poll(isShown).toBe(true);
+    await away();
+  };
+
+  test('is asked one time for each card, and never for all marks or while an answer grows', async () => {
+    await page.viewport(1000, 600);
+    const messages = many(500);
+    const asked = vi.fn<(id: string) => void>();
+    // Each render has a new function and a new list, as in many applications.
+    const all = (lines: number): ReactElement => (
+      <div className="box">
+        <Conversation
+          rail={
+            <MessageRail
+              messages={[...messages]}
+              preview={(id) => {
+                asked(id);
+                return { reply: `The answer to ${id}` };
+              }}
+            />
+          }
+        >
+          {messages.slice(0, 40).map(({ id, text }) => (
+            <Message key={id} id={id} from="user">
+              {text}
+            </Message>
+          ))}
+          <Message from="assistant">
+            {Array.from({ length: lines }, (_, line) => (
+              <p key={line}>One line</p>
+            ))}
+          </Message>
+        </Conversation>
+      </div>
+    );
+    const screen = await render(all(1));
+    await expect.poll(isShown).toBe(true);
+    await away();
+    asked.mockClear();
+    for (let lines = 2; lines < 12; lines += 1) await screen.rerender(all(lines));
+    await userEvent.wheel(view(), { delta: { y: -300 } });
+    await frames();
+    expect(asked).not.toHaveBeenCalled();
+    view().focus();
+    await userEvent.keyboard('{Tab}');
+    await expect.poll(() => part('reply')?.textContent).toContain('The answer to own');
+    expect(asked).toHaveBeenCalledTimes(1);
+    for (let lines = 12; lines < 20; lines += 1) await screen.rerender(all(lines));
+    expect(asked).toHaveBeenCalledTimes(1);
+    await userEvent.keyboard('{Home}{ArrowDown}');
+    await expect.poll(() => part('reply')?.textContent).toBe('The answer to own1');
+    expect(asked.mock.calls.slice(1)).toEqual([['own0'], ['own1']]);
+    // The same card, a second time
+    await userEvent.keyboard('{Escape}');
+    await expect.poll(card).toBe(undefined);
+    expect(asked).toHaveBeenCalledTimes(3);
+  });
+
+  test.each(['paper', 'transit'])(
+    'has the message, its answer and the place, in one height: %s',
+    async (look) => {
+      setLook(look, 'light');
+      const replies = ['A short one.', 'A long answer about the build. '.repeat(20), 'x'.repeat(5000)];
+      const long = many(30, (n) => (n === 5 ? 'averylongword'.repeat(60) : textOf(n)));
+      await start((id) => ({ reply: replies[Number(id.slice(3)) % 3] }), long);
+      const heights = new Set<number>();
+      for (const index of [3, 4, 5]) {
+        await over(index);
+        const [box, text, reply, facts] = ['card', 'text', 'reply', 'facts'].map(
+          (name) => part(name)?.getBoundingClientRect() ?? new DOMRect(),
+        );
+        heights.add(Math.round(box?.height ?? 0));
+        expect(text?.bottom).toBeLessThanOrEqual(reply?.top ?? 0);
+        expect(reply?.bottom).toBeLessThanOrEqual(facts?.top ?? 0);
+        expect(facts?.bottom).toBeLessThanOrEqual((box?.bottom ?? 0) - 6);
+        for (const each of [text, reply]) {
+          // Two lines at most, and nothing goes out at the side.
+          expect(each?.height).toBeLessThanOrEqual(40);
+          expect(each?.right).toBeLessThanOrEqual((box?.right ?? 0) - 8);
+        }
+        expect(part('facts')?.textContent).toBe(
+          `${String(index + 1)} of 30${index % 2 === 0 ? '16:42' : ''}`,
+        );
+        expect(getComputedStyle(part('reply') ?? document.body).color).not.toBe(
+          getComputedStyle(part('text') ?? document.body).color,
+        );
+      }
+      expect(heights.size).toBe(1);
+      await expectNoFaults();
+      await away();
+    },
+  );
+
+  test('can give the text of a message with only a file, and a screen reader hears the answer', async () => {
+    await start(
+      (id) => (id === 'own4' ? { text: 'plan.pdf', reply: 'The plan  has\n four steps.' } : { text: '' }),
+      many(30, () => ''),
+    );
+    await over(4);
+    expect(part('text')?.textContent).toBe('plan.pdf');
+    expect(part('reply')?.textContent).toBe('The plan has four steps.');
+    expect(value()).toBe('5 of 30, 16:42: plan.pdf. Answer: The plan has four steps.');
+    await over(5);
+    expect(part('text')?.textContent).toBe('Your message');
+    expect(part('reply')).toBeNull();
+    expect(value()).toBe('6 of 30: Your message');
+    await away();
+    expect(value()).not.toContain('Answer');
+  });
+
+  test.each([
+    [
+      'throws',
+      (): never => {
+        throw new Error('No answer');
+      },
+    ],
+    ['gives nothing', (): undefined => undefined],
+    ['gives a wrong value', (): unknown => ({ text: 4, reply: { a: 1 } })],
+    ['gives a promise', (): unknown => Promise.resolve({ reply: 'Later' })],
+  ])('a function that %s leaves the message', async (_, wrong) => {
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- an application in JavaScript
+    await start(wrong as MessageRailProps['preview']);
+    await over(4);
+    expect(part('text')?.textContent).toBe(textOf(4));
+    expect(part('reply')).toBeNull();
+    await over(9);
+    expect(part('text')?.textContent).toBe(textOf(9));
+    await away();
+  });
+
+  test('from right to left, each text has its own direction', async () => {
+    document.documentElement.dir = 'rtl';
+    await start(() => ({ text: 'Why?', reply: 'كان القرص ممتلئا' }));
+    await over(4);
+    expect(getComputedStyle(part('text') ?? document.body).direction).toBe('ltr');
+    expect(getComputedStyle(part('reply') ?? document.body).direction).toBe('rtl');
+    expect(part('card')?.getBoundingClientRect().left).toBeGreaterThanOrEqual(
+      slider().getBoundingClientRect().right,
+    );
+    await away();
+    document.documentElement.removeAttribute('dir');
+  });
+});
