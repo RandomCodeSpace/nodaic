@@ -54,6 +54,7 @@ export const styleFiles = {
     highlight: 'base',
     'hover-card': 'base',
     icons: 'base',
+    'image-strip': 'base action-dialog button dialog icons lightbox prose-image',
     input: 'base field icons',
     'input-group': 'base button field',
     kbd: 'base',

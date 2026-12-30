@@ -301,6 +301,15 @@ export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<E
       <ui.CloseIcon />
     </ui.IconButton>
   ),
+  ImageStrip: (
+    <ui.ImageStrip
+      label="Pictures of the run"
+      images={[
+        { src: picture, alt: 'Chart of the sales', width: 40, height: 20 },
+        { src: picture, alt: 'Chart of the costs' },
+      ]}
+    />
+  ),
   InputGroup: (
     <ui.InputGroup start="https://" end={<ui.Button>Test</ui.Button>}>
       <ui.TextInput aria-label="Address" />

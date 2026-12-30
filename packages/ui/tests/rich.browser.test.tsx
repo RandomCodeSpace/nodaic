@@ -507,9 +507,9 @@ describe('FileLink', () => {
       <FileLink key="" {...both} onClick={() => undefined} />,
     ]) {
       await screen.rerender(line(pressed));
-      // WebKit rounds the place of a button to a complete pixel.
+      // WebKit gives the place of a button in steps of 1/64 px.
       for (const [at, value] of placeOf(inner).entries())
-        expect(Math.abs(value - (before[at] ?? 0))).toBeLessThan(1);
+        expect(Math.abs(value - (before[at] ?? 0))).toBeLessThan(0.1);
       expect(placeOf('p')).toEqual(paragraph);
     }
     // In JavaScript, an application can give both. Then nothing can press it.
