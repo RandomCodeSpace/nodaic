@@ -13,6 +13,7 @@ import {
   type MouseEvent,
   type ReactElement,
   type ReactNode,
+  type Ref,
 } from 'react';
 import { flushSync } from 'react-dom';
 import { Button } from './button.tsx';
@@ -29,6 +30,9 @@ import {
 import {
   changesOf,
   cutMarks,
+  goneOf,
+  groupSize,
+  isWhole,
   linesOf,
   longestLine,
   rangeOf,
@@ -36,6 +40,7 @@ import {
   textOf,
   textParts,
   type Change,
+  type CodeGone,
   type CodeMark,
   type CodeRange,
   type Piece,
@@ -47,21 +52,29 @@ import type { NativeProps } from './native-props.ts';
 import { Note } from './note.tsx';
 import { oneOf } from './one-of.ts';
 import { Skeleton } from './skeleton.tsx';
+import { useJoinedRef } from './use-joined-ref.ts';
 import { useLayoutEffect } from './use-layout-effect.ts';
 import { useStarted } from './use-started.ts';
 import { withRef } from './with-ref.ts';
 
-export type { CodeMark, CodeRange } from './code-lines.ts';
+export type { CodeGone, CodeMark, CodeRange } from './code-lines.ts';
 
 interface CodeViewBase<Label extends string> extends Omit<NativeProps<'section'>, 'children' | 'aria-label'> {
   /** The name for a screen reader, for example the path of the file. */
   label: Name<Label>;
   /** Breaks long lines. Without it, the view scrolls to the side and the numbers stay. */
   wrap?: boolean;
+  /**
+   * The box that scrolls, for example to keep its `scrollTop` for each tab. Read it in the `scroll` event, and set it in a
+   * layout effect.
+   */
+  scrollRef?: Ref<HTMLDivElement> | undefined;
   /** Lines with a plus sign and the color of an added line. */
   added?: readonly CodeRange[];
-  /** Lines with a minus sign and the color of a removed line. */
+  /** Lines of `code` with a minus sign and the color of a removed line, for example in a file that a change deletes. */
   removed?: readonly CodeRange[];
+  /** Lines that are not in `code` any more. A small button stands at their place, and a press shows them there. */
+  gone?: readonly CodeGone[];
 }
 
 /** What there is to show. With code, `loading` and `failed` keep the lines on the screen. */
@@ -85,7 +98,7 @@ type CodeContent =
       onRetry?: never;
     };
 
-/** The colors come from your highlighter. The view asks only for the lines that it shows. */
+/** The colors come from your highlighter. In a long file, the view asks only for the lines near the screen. */
 type CodeColors =
   | {
       /** The parts of a line. Together, they must have exactly the text of the line. */
@@ -144,6 +157,7 @@ export const CodeView = withRef(function CodeView<Label extends string>(
     wrap = false,
     added,
     removed,
+    gone,
     tokens,
     html,
     line,
@@ -152,6 +166,7 @@ export const CodeView = withRef(function CodeView<Label extends string>(
     onSelectedChange,
     marks,
     currentMark,
+    scrollRef = null,
     className,
     ...rest
   }: CodeViewProps<Label>,
@@ -160,7 +175,8 @@ export const CodeView = withRef(function CodeView<Label extends string>(
   const words = useCodeWords();
   const now = oneOf(state, states, 'ready');
   const lines = useMemo(() => linesOf(code), [code]);
-  const present = now !== 'binary' && lines.length > 0;
+  const places = useMemo(() => goneOf(gone, lines.length), [gone, lines.length]);
+  const present = now !== 'binary' && (lines.length > 0 || places.size > 0);
   return (
     <section
       {...rest}
@@ -184,9 +200,11 @@ export const CodeView = withRef(function CodeView<Label extends string>(
           {message || words.codeCut(lines.length)}
         </Note>
       ) : null}
+      {present && lines.length === 0 ? <p className="nd-code-view-empty nd">{words.codeEmpty}</p> : null}
       {present ? (
         <View
           lines={lines}
+          gone={places}
           wrap={wrap}
           added={added}
           removed={removed}
@@ -198,6 +216,7 @@ export const CodeView = withRef(function CodeView<Label extends string>(
           onSelectedChange={onSelectedChange}
           marks={marks}
           current={marks?.[currentMark ?? -1]}
+          scrollRef={scrollRef}
         />
       ) : now === 'loading' ? (
         <Skeleton lines={8} className="nd-code-view-note nd" />
@@ -214,6 +233,7 @@ export const CodeView = withRef(function CodeView<Label extends string>(
 
 interface ViewProps {
   lines: readonly string[];
+  gone: ReadonlyMap<number, readonly string[]>;
   wrap: boolean;
   added: readonly CodeRange[] | undefined;
   removed: readonly CodeRange[] | undefined;
@@ -225,9 +245,11 @@ interface ViewProps {
   onSelectedChange: ((selected: readonly [number, number] | null) => void) | undefined;
   marks: readonly CodeMark[] | undefined;
   current: CodeMark | undefined;
+  scrollRef: Ref<HTMLDivElement>;
 }
 
 const none: readonly never[] = [];
+const noPlace: ReadonlySet<number> = new Set();
 
 /** The line of the number that a person presses. */
 const numberOf = (event: MouseEvent): number | undefined => {
@@ -236,14 +258,19 @@ const numberOf = (event: MouseEvent): number | undefined => {
 };
 
 function View(props: ViewProps): ReactElement {
-  const { lines, wrap, added, removed, tokens, html, line, jump, onSelectedChange, marks, current } = props;
+  const { lines, gone, wrap, added, removed, tokens, html, line, jump, onSelectedChange, marks, current } =
+    props;
   const words = useCodeWords();
   const view = useRef<HTMLDivElement>(null);
+  const joined = useJoinedRef(view, props.scrollRef);
   const list = useRef<HTMLDivElement>(null);
   const probe = useRef<HTMLSpanElement>(null);
   const follower = useRef<CodeFollower>(null);
   const count = lines.length;
-  const [shown, setShown] = useState<Shown>(firstShown);
+  const whole = useMemo(() => isWhole(lines), [lines]);
+  const [near, setShown] = useState<Shown>(firstShown);
+  const shown = useMemo(() => (whole ? { first: 1, last: count, kept: none } : near), [whole, count, near]);
+  const [open, setOpen] = useState(noPlace);
   const kinds = useMemo(() => changesOf(count, added, removed), [count, added, removed]);
   const marksOf = useMemo(() => {
     const all = new Map<number, CodeMark[]>();
@@ -260,6 +287,8 @@ function View(props: ViewProps): ReactElement {
   const drawn = started && !native;
   const selected = rangeOf(props.selected, count);
 
+  /** Only the marks near the screen, because very many of them make a browser slow. */
+  const drawMarks = useRef((): void => undefined);
   /** An effect asks for other lines now. */
   const drawing = useRef(false);
   const inside = (work: () => void): void => {
@@ -278,6 +307,7 @@ function View(props: ViewProps): ReactElement {
         if (drawing.current) setShown(next);
         else flushSync(() => setShown(next));
       },
+      onNear: () => drawMarks.current(),
     });
     follower.current = follow;
     return () => {
@@ -286,29 +316,29 @@ function View(props: ViewProps): ReactElement {
     };
   }, []);
 
-  useLayoutEffect(() => inside(() => follower.current?.update({ lines, wrap }, shown)));
+  useLayoutEffect(() => inside(() => follower.current?.update({ lines, wrap, whole, gone, open }, shown)));
 
-  const place = current && `${String(current.line)} ${String(current.from)} ${String(current.to)}`;
-  const partOf = (mark: CodeMark): Range | undefined =>
-    list.current ? rangeIn(list.current, mark.line, mark.from, mark.to) : undefined;
+  const presentMark = current && `${String(current.line)} ${String(current.from)} ${String(current.to)}`;
   const wanted = useRef<CodeMark>(undefined);
   useLayoutEffect(() => {
     if (!current) return;
     wanted.current = current;
     inside(() => follower.current?.reveal(current.line));
     // oxlint-disable-next-line react/exhaustive-deps -- a new object for the same place does not scroll
-  }, [place]);
+  }, [presentMark]);
 
   const goal = rangeOf(line, count);
-  const [first, last] = goal ?? [];
+  const [goalFrom, goalTo] = goal ?? [];
   useLayoutEffect(() => {
-    if (first !== undefined && last !== undefined) inside(() => follower.current?.goTo(first, last, true));
-  }, [first, last, jump]);
+    if (goalFrom !== undefined && goalTo !== undefined)
+      inside(() => follower.current?.goTo(goalFrom, goalTo, true));
+  }, [goalFrom, goalTo, jump]);
 
   // The lines of a jump are in the page only after some steps.
   useLayoutEffect(() => {
     const mark = wanted.current;
-    const range = mark && partOf(mark);
+    const row = mark && list.current?.querySelector(`[data-nd-line="${String(mark.line)}"]`);
+    const range = row && rangeIn(row, mark.from, mark.to);
     if (!range) return;
     wanted.current = undefined;
     follower.current?.revealPart(range);
@@ -317,19 +347,28 @@ function View(props: ViewProps): ReactElement {
   useLayoutEffect(() => {
     const all = highlights();
     if (!native || !all || marksOf.size === 0) return undefined;
-    const found: Range[] = [];
-    let present: Range | undefined;
-    for (const row of list.current?.children ?? [])
-      for (const mark of marksOf.get(Number(row.getAttribute('data-nd-line'))) ?? none) {
-        const range = partOf(mark);
-        if (mark === current) present = range;
-        else if (range) found.push(range);
+    let own: [Highlight, Range][] = [];
+    const forget = (): void => {
+      for (const [set, range] of own) set.delete(range);
+      own = [];
+    };
+    drawMarks.current = () => {
+      forget();
+      const [from, to] = follower.current?.near() ?? [1, 0];
+      for (const row of list.current?.querySelectorAll('[data-nd-line]') ?? none) {
+        const at = Number(row.getAttribute('data-nd-line'));
+        if (at < from || at > to) continue;
+        for (const mark of marksOf.get(at) ?? none) {
+          const range = rangeIn(row, mark.from, mark.to);
+          if (range) own.push([mark === current ? all.current : all.found, range]);
+        }
       }
-    for (const range of found) all.found.add(range);
-    if (present) all.current.add(present);
+      for (const [set, range] of own) set.add(range);
+    };
+    drawMarks.current();
     return () => {
-      for (const range of found) all.found.delete(range);
-      if (present) all.current.delete(present);
+      forget();
+      drawMarks.current = () => undefined;
     };
   });
 
@@ -347,8 +386,50 @@ function View(props: ViewProps): ReactElement {
     fixed.current = undefined;
     onSelectedChange?.(null);
   }
+  // --- The buttons of the old lines ---
+
+  const buttonOf = (place: number): HTMLButtonElement | null =>
+    list.current?.querySelector(`[data-nd-gone="${String(place)}"]`) ?? null;
+  /** All of these buttons are one stop for the Tab key. */
+  const stop = (next: number): void => {
+    for (const old of list.current?.querySelectorAll<HTMLElement>('[data-nd-gone][tabindex="0"]') ?? none)
+      old.tabIndex = -1;
+    const button = buttonOf(next);
+    if (button) button.tabIndex = 0;
+  };
+  const show = (place: number): void => follower.current?.keep(Math.min(place, count));
+  useLayoutEffect(() => {
+    const [first] = gone.keys();
+    if (first !== undefined && !list.current?.querySelector('[data-nd-gone][tabindex="0"]')) stop(first);
+  });
+  /** The next button from the place of the reader, and from a button the one above or below it. */
+  function moveToGone(event: KeyboardEvent): void {
+    const { key, target } = event;
+    if (event.altKey || event.ctrlKey || event.metaKey) return;
+    const places = [...gone.keys()];
+    if (target === view.current) {
+      const reader = follower.current?.firstLine() ?? 1;
+      const next = places.find((place) => place >= reader) ?? places.at(-1);
+      if (key !== 'Tab' || event.shiftKey || next === undefined) return;
+      show(next);
+      // The browser itself moves the focus now.
+      stop(next);
+      return;
+    }
+    const own = target instanceof Element ? target.getAttribute('data-nd-gone') : null;
+    if (own === null || event.shiftKey || (key !== 'ArrowDown' && key !== 'ArrowUp')) return;
+    event.preventDefault();
+    const next = places[places.indexOf(Number(own)) + (key === 'ArrowDown' ? 1 : -1)];
+    if (next === undefined) return;
+    show(next);
+    follower.current?.reveal(Math.min(next, count));
+    stop(next);
+    buttonOf(next)?.focus({ preventScroll: true });
+  }
+
   function onKeyDown(event: KeyboardEvent): void {
     const follow = follower.current;
+    if (gone.size > 0) moveToGone(event);
     if (event.target !== view.current || !follow) return;
     const { key, shiftKey, altKey, ctrlKey, metaKey } = event;
     if (key.toLowerCase() === 'a' && (ctrlKey || metaKey) && !shiftKey && !altKey) follow.selectAll();
@@ -372,44 +453,60 @@ function View(props: ViewProps): ReactElement {
 
   // --- What is in the page ---
 
-  const rows: ReactElement[] = [];
-  const from = Math.min(shown.first, count);
-  const to = Math.min(shown.last, count);
-  const all = shown.kept.filter((at) => at <= count);
-  const before = all.filter((at) => at < from);
-  const after = all.filter((at) => at > to);
-  let end = 0;
-  const add = (at: number): void => {
-    if (at > end + 1) rows.push(gap(rows.length, at - end - 1));
-    end = at;
-    const kind = kinds?.[at];
-    const own = drawn ? marksOf.get(at) : undefined;
-    rows.push(
-      <Line
-        key={at}
-        line={at}
-        text={textOf(lines, at)}
-        tokens={tokens?.(at)}
-        html={html?.(at)}
-        change={kind === 1 ? 'added' : kind === 2 ? 'removed' : undefined}
-        signs={kinds !== undefined}
-        selectable={onSelectedChange !== undefined}
-        selected={selected !== undefined && at >= selected[0] && at <= selected[1]}
-        marks={own}
-        current={own && current?.line === at ? current : undefined}
-      />,
-    );
+  const common = {
+    lines,
+    gone,
+    kinds,
+    tokens,
+    html,
+    selectable: onSelectedChange !== undefined,
+    marksOf: drawn ? marksOf : undefined,
   };
-  for (const at of before) add(at);
-  for (let at = from; at <= to; at++) add(at);
-  for (const at of after) add(at);
-  if (end < count) rows.push(gap(rows.length, count - end));
+  const hasPlace = (from: number, to: number): boolean => {
+    if (open.size > 0) for (const place of gone.keys()) if (place >= from && place <= to) return true;
+    return false;
+  };
+  const rows: ReactElement[] = [];
+  if (count === 0)
+    rows.push(<Gone key="gone" place={1} texts={gone.get(1) ?? none} open={open.has(1)} last />);
+  else if (whole)
+    for (let at = 1; at <= count; at += groupSize) {
+      const to = Math.min(count, at + groupSize - 1);
+      const [a, b] = selected ? [Math.max(at, selected[0]), Math.min(to, selected[1])] : [0, 0];
+      const chosen = b > 0 && a <= b;
+      rows.push(
+        <Group
+          key={at}
+          {...common}
+          first={at}
+          last={to}
+          open={hasPlace(at, to === count ? to + 1 : to) ? open : noPlace}
+          from={chosen ? a : 0}
+          to={chosen ? b : 0}
+          current={drawn && current && current.line >= at && current.line <= to ? current : undefined}
+        />,
+      );
+    }
+  else {
+    const lastShown = Math.min(shown.last, count);
+    const kept = shown.kept.filter((at) => at <= count);
+    let end = 0;
+    const add = (at: number): void => {
+      if (at > end + 1) rows.push(gap(rows.length, at - end - 1));
+      end = at;
+      rows.push(drawLine(at, { ...common, open, current: drawn ? current : undefined }, selected));
+    };
+    for (const at of kept.filter((each) => each < shown.first)) add(at);
+    for (let at = shown.first; at <= lastShown; at++) add(at);
+    for (const at of kept.filter((each) => each > lastShown)) add(at);
+    if (end < count) rows.push(gap(rows.length, count - end));
+  }
 
   return (
     <>
       {/* oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- the press comes from the button of a line */}
       <div
-        ref={view}
+        ref={joined}
         className="nd-code-view-box nd"
         role="table"
         aria-label={words.codeLines}
@@ -421,7 +518,8 @@ function View(props: ViewProps): ReactElement {
         translate="no"
         data-nd-wrap={wrap ? '' : undefined}
         data-nd-digits={Math.max(2, Math.min(String(count).length, 7))}
-        data-nd-signs={kinds ? '' : undefined}
+        data-nd-signs={kinds || gone.size > 0 ? '' : undefined}
+        data-nd-places={gone.size > 0 ? '' : undefined}
         data-nd-marks={native && marksOf.size > 0 ? '' : undefined}
         onKeyDown={onKeyDown}
         onMouseDown={(event) => {
@@ -430,7 +528,19 @@ function View(props: ViewProps): ReactElement {
           event.preventDefault();
           view.current?.focus({ preventScroll: true });
         }}
+        onFocus={({ target }) => {
+          const place = target.getAttribute('data-nd-gone');
+          if (place !== null) stop(Number(place));
+        }}
         onClick={(event) => {
+          const button = event.target instanceof Element ? event.target.closest('[data-nd-gone]') : null;
+          if (button) {
+            const next = new Set(open);
+            const place = Number(button.getAttribute('data-nd-gone'));
+            if (!next.delete(place)) next.add(place);
+            setOpen(next);
+            return;
+          }
           const at = numberOf(event);
           if (at === undefined) return;
           if (!event.shiftKey && selected?.[0] === at && selected[1] === at) clear();
@@ -444,7 +554,11 @@ function View(props: ViewProps): ReactElement {
         }}
       >
         <span ref={probe} className="nd-code-view-probe nd" aria-hidden="true" />
-        <div ref={list} role="rowgroup" className="nd-code-view-lines nd-code-tokens nd">
+        <div
+          ref={list}
+          role={whole ? undefined : 'rowgroup'}
+          className="nd-code-view-lines nd-code-tokens nd"
+        >
           {rows}
         </div>
       </div>
@@ -456,6 +570,141 @@ function View(props: ViewProps): ReactElement {
     </>
   );
 }
+
+/** What each line needs to know of the file. */
+interface FileProps {
+  lines: readonly string[];
+  gone: ReadonlyMap<number, readonly string[]>;
+  open: ReadonlySet<number>;
+  kinds: Uint8Array | undefined;
+  tokens: ViewProps['tokens'];
+  html: ViewProps['html'];
+  selectable: boolean;
+  /** Only for a browser that needs elements for the marks */
+  marksOf: ReadonlyMap<number, readonly CodeMark[]> | undefined;
+  current: CodeMark | undefined;
+}
+
+function drawLine(
+  line: number,
+  { lines, gone, open, kinds, tokens, html, selectable, marksOf, current }: FileProps,
+  selected: readonly [number, number] | undefined,
+): ReactElement {
+  const kind = kinds?.[line];
+  const marks = marksOf?.get(line);
+  const row = (
+    <Line
+      key={line}
+      line={line}
+      text={textOf(lines, line)}
+      tokens={tokens?.(line)}
+      html={html?.(line)}
+      change={kind === 1 ? 'added' : kind === 2 ? 'removed' : undefined}
+      signs={kinds !== undefined || gone.size > 0}
+      selectable={selectable}
+      selected={selected !== undefined && line >= selected[0] && line <= selected[1]}
+      marks={marks}
+      current={marks && current?.line === line ? current : undefined}
+    />
+  );
+  const before = gone.get(line);
+  const after = line === lines.length ? gone.get(line + 1) : undefined;
+  if (!before && !after) return row;
+  return (
+    <div key={line} role="none" className="nd-part nd" data-nd-item={line}>
+      {before ? <Gone place={line} texts={before} open={open.has(line)} /> : null}
+      {row}
+      {after ? <Gone place={line + 1} texts={after} open={open.has(line + 1)} last /> : null}
+    </div>
+  );
+}
+
+/**
+ * The button of some old lines, and the lines while they are open. The button has no height, so it lies on the row that is
+ * at its place: the line, or the first old line.
+ */
+const Gone = memo(function Gone({
+  place,
+  texts,
+  open,
+  last = false,
+}: {
+  place: number;
+  texts: readonly string[];
+  open: boolean;
+  /** After the last line. The button needs a row there. */
+  last?: boolean;
+}): ReactElement {
+  const words = useCodeWords();
+  return (
+    <>
+      <div role="row" className="nd-code-view-place nd" data-nd-open={open ? '' : undefined}>
+        <span role="cell" className="nd-part nd">
+          <button
+            type="button"
+            tabIndex={-1}
+            className="nd-code-view-gone nd"
+            aria-expanded={open}
+            aria-label={words.codeGone(texts.length)}
+            data-nd-gone={place}
+            data-nd-count={texts.length > 999 ? '−999+' : `−${String(texts.length)}`}
+          />
+        </span>
+      </div>
+      {open
+        ? texts.map((text, at) => (
+            <div
+              // oxlint-disable-next-line react/no-array-index-key -- an old line has only its place
+              key={at}
+              role="row"
+              className="nd-code-view-line nd"
+              data-nd-change="removed"
+              data-nd-old={last ? 'after' : 'before'}
+            >
+              <span role="cell" className="nd-code-view-side nd">
+                <span className="nd-code-view-number nd" />
+                <span className="nd-code-view-sign nd" data-nd-word={words.codeLineRemoved} />
+              </span>
+              <span role="cell" className="nd-code-view-text nd">
+                {textParts(text.slice(0, longestLine))}
+              </span>
+            </div>
+          ))
+        : null}
+      {last && !open ? (
+        <div role="none" className="nd-code-view-line nd" data-nd-old="after">
+          <span className="nd-code-view-side nd">
+            <span className="nd-code-view-number nd" />
+            <span className="nd-code-view-sign nd" />
+          </span>
+        </div>
+      ) : null}
+    </>
+  );
+});
+
+/** 50 lines. It draws only if something in it is new, and the browser skips it while it is far from the screen. */
+const Group = memo(function Group({
+  first,
+  last,
+  from,
+  to,
+  ...file
+}: FileProps & {
+  first: number;
+  last: number;
+  /** The selected lines in this group, or 0. */
+  from: number;
+  to: number;
+}): ReactElement {
+  const rows: ReactElement[] = [];
+  for (let line = first; line <= last; line++) rows.push(drawLine(line, file, from ? [from, to] : undefined));
+  return (
+    <div role="rowgroup" className="nd-code-view-group nd">
+      {rows}
+    </div>
+  );
+});
 
 /** The place of lines that are not in the page. Its height is in an attribute, because a content policy blocks a style. */
 function gap(key: number, lines: number): ReactElement {

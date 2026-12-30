@@ -10,6 +10,8 @@ const english = {
       : `Only the first ${count.toLocaleString('en')} lines are here.`,
   codeEmpty: 'This file is empty.',
   codeFailed: 'The file did not load.',
+  codeGone: (count: number): string =>
+    count === 1 ? '1 line removed here' : `${count.toLocaleString('en')} lines removed here`,
   codeLine: (line: number): string => `Line ${String(line)}`,
   codeLineAdded: 'added',
   codeLineRemoved: 'removed',

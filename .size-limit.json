@@ -156,7 +156,7 @@
     "path": "packages/ui/dist/index.js",
     "import": "*",
     "ignore": ["react", "react-dom"],
-    "limit": "150 kB"
+    "limit": "155 kB"
   },
   {
     "name": "Styles of the chat components",
@@ -385,7 +385,7 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ CodeView }",
     "ignore": ["react", "react-dom"],
-    "limit": "9.8 kB"
+    "limit": "12 kB"
   },
   {
     "name": "QrCode",

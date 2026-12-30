@@ -544,6 +544,15 @@ export const together = [
   <ui.FileUpload key="" maxFiles={3} />,
   <ui.CodeView key="" label="a.ts" code={text} />,
   <ui.CodeView key="" label="a.ts" code={['a', 'b']} wrap added={[2, [3, 5]]} line={[120, 128]} jump={2} />,
+  <ui.CodeView
+    key=""
+    label="a.ts"
+    code={text}
+    gone={[{ before: 1, lines: [text] }]}
+    scrollRef={() => undefined}
+  />,
+  // @ts-expect-error -- the old lines are a list
+  <ui.CodeView key="" label="a.ts" code={text} gone={[{ before: 1, lines: text }]} />,
   <ui.CodeView key="" label="a.ts" state="loading" line={120} />,
   <ui.CodeView key="" label="a.ts" state="failed" message="No connection" onRetry={run} />,
   <ui.CodeView key="" label="a.ts" state="binary" />,

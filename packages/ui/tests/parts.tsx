@@ -107,6 +107,10 @@ export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<E
       code={'const minutes = 45;\nstart(minutes);\nend();\n'}
       added={[1]}
       removed={[[3, 3]]}
+      gone={[
+        { before: 2, lines: ['wait(minutes);'] },
+        { before: 4, lines: ['a', 'b'] },
+      ]}
       html={(line) => (line === 1 ? '<span class="hljs-keyword">const</span> minutes = 45;' : undefined)}
       line={2}
       selected={[1, 2]}
