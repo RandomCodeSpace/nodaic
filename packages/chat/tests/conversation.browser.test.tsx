@@ -301,8 +301,10 @@ const screenOf = (deviceScaleFactor: number): Promise<unknown> =>
 
 /** A turn of the wheel by a person, without its smooth way. */
 function turnUp(up: number): void {
+  // WebKit for Windows also scrolls for an event that a script made, so the goal comes from the place before it.
+  const goal = view().scrollTop - up;
   view().dispatchEvent(new WheelEvent('wheel', { deltaY: -up, bubbles: true }));
-  view().scrollTop -= up;
+  view().scrollTop = goal;
 }
 
 describe.each(['as it is', 'without scroll anchoring'])('a reader near the end, the browser %s', (kind) => {
