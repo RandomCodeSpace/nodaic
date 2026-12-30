@@ -1,6 +1,7 @@
 'use client';
 import { useState, type ForwardedRef, type ReactElement } from 'react';
 import { ActionDialog } from './action-dialog.tsx';
+import { Button, IconButton } from './button.tsx';
 import { MinusIcon, PlusIcon } from './icons.tsx';
 import type { LightboxProps } from './lightbox.tsx';
 import { withRef } from './with-ref.ts';
@@ -89,33 +90,31 @@ export const LightboxDialog = withRef(function LightboxDialog<Label extends stri
             />
           ) : null}
         </section>
-        <button type="button" className="nd-button nd" disabled={images.length < 2} onClick={() => move(-1)}>
+        <Button disabled={images.length < 2} onClick={() => move(-1)}>
           {words.previous}
-        </button>
+        </Button>
         <span className="nd-part nd" dir="ltr" aria-live="polite">
           {index + 1} / {images.length}
         </span>
-        <button type="button" className="nd-button nd" disabled={images.length < 2} onClick={() => move(1)}>
+        <Button disabled={images.length < 2} onClick={() => move(1)}>
           {words.next}
-        </button>
-        <button
-          type="button"
-          aria-label={words.zoomOut}
-          className="nd-button nd-icon-button nd"
+        </Button>
+        <IconButton
+          variant="secondary"
+          label={words.zoomOut}
           aria-disabled={zoom === 1}
           onClick={() => setZoom(Math.max(1, zoom - 1))}
         >
           <MinusIcon />
-        </button>
-        <button
-          type="button"
-          aria-label={words.zoomIn}
-          className="nd-button nd-icon-button nd"
+        </IconButton>
+        <IconButton
+          variant="secondary"
+          label={words.zoomIn}
           aria-disabled={zoom === 3}
           onClick={() => setZoom(Math.min(3, zoom + 1))}
         >
           <PlusIcon />
-        </button>
+        </IconButton>
       </div>
     </ActionDialog>
   );

@@ -19,15 +19,15 @@ function Effort(props: Partial<StopTrackProps<(typeof stops)[number]['value']>>)
 }
 
 /** Its action goes away after the press. */
-function Track(): ReactElement {
+function Track({ after }: { after: string }): ReactElement {
   const [value, setValue] = useState('low');
   return (
     <StopTrack
       label="Effort"
       options={[stops[0], stops[1]]}
-      value={value === 'low' ? 'low' : 'medium'}
+      value={value === 'low' ? 'low' : value === 'medium' ? 'medium' : undefined}
       onValueChange={setValue}
-      action={value === 'medium' ? undefined : { label: 'Default', onClick: () => setValue('medium') }}
+      action={value === after ? undefined : { label: 'Default', onClick: () => setValue(after) }}
     />
   );
 }
@@ -155,10 +155,14 @@ describe.each(Object.keys(places))('%s', (place) => {
     await expect.poll(shown).toEqual([]);
   });
 
-  test('the chosen stop takes the focus of an action that goes away', async () => {
-    await show(place, <Track />);
+  test.each([
+    ['medium', 'Medium'],
+    // No stop is chosen, so the first one that can be chosen takes it.
+    ['', 'Low'],
+  ])('the chosen stop takes the focus of an action that goes away, after it "%s"', async (after, name) => {
+    await show(place, <Track after={after} />);
     await page.getByRole(place === 'in a menu' ? 'menuitem' : 'button', { name: 'Default' }).click();
-    await expect.element(radio(place, 'Medium')).toHaveFocus();
+    await expect.element(radio(place, name)).toHaveFocus();
   });
 
   test('can show the name of the chosen stop as the value at the end of the title line', async () => {
