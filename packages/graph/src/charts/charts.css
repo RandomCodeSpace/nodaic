@@ -210,6 +210,7 @@
   /* The script reads the values of the look here. */
   .nd-chart-probe {
     border-radius: var(--nd-radius-m);
+    corner-shape: initial;
     color: var(--nd-chart-probe);
     font-family: var(--nd-font);
     font-size: var(--nd-text-xs);

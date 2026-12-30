@@ -122,6 +122,11 @@
     background: transparent;
     box-shadow: none;
 
+    /* Only a chosen step and the focus draw something, so only then somebody sees its corners. */
+    &:not([data-selected], [data-own], :focus-visible) {
+      corner-shape: round;
+    }
+
     &[data-alone] {
       grid-template: var(--nd-graph-read);
       justify-content: center;

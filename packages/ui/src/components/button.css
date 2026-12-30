@@ -206,6 +206,22 @@
       background: transparent;
       box-shadow: none;
 
+      /* At rest, nobody sees its corners. The form of a corner costs time in each picture: `scripts/corners.ts`. */
+      @media not (forced-colors: active) {
+        &:where(
+          :not(
+            [aria-haspopup][aria-expanded='true'],
+            [data-raised],
+            :hover,
+            :focus-visible,
+            [aria-pressed='true'],
+            [data-popup-open]
+          )
+        ) {
+          corner-shape: round;
+        }
+      }
+
       @media (hover: hover) {
         &:hover {
           background: var(--nd-fill);

@@ -3,6 +3,7 @@
 // properties of the design. The sources stay without it.
 import { readFileSync } from 'node:fs';
 import { list as parts, parse, Rule, type AtRule, type Container, type Plugin, type Root } from 'postcss';
+import { addCorners } from './corners.ts';
 
 /**
  * The design. An application can still set all other properties with `className`: the place, the size, the margin and
@@ -91,19 +92,6 @@ function addSizing(layer: AtRule): void {
     const content = rule.nodes.find((node) => node.type === 'decl' && node.prop === 'content');
     if (content?.type === 'decl' && content.value !== 'none')
       content.cloneBefore({ prop: 'box-sizing', value: 'border-box' });
-  });
-}
-
-/**
- * Each corner with a radius of the look also has the form of the look. A browser that does not know the form draws a normal
- * corner. What is round in each look, for example a dot or a tag, stays round.
- */
-function addCorners(layer: AtRule): void {
-  layer.walkDecls('border-radius', (radius) => {
-    if (/^(?:0|revert)$/.test(radius.value)) return;
-    const own = /var\(--nd-radius-(?!tag)/.test(radius.value) ? 'var(--nd-corner)' : 'round';
-    // A later rule can make a button round, so it also says the form.
-    radius.cloneAfter({ prop: 'corner-shape', value: radius.value === 'inherit' ? 'inherit' : own });
   });
 }
 

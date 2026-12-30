@@ -62,7 +62,6 @@
     margin: 0;
     padding: 0;
     border: 0;
-    border-radius: var(--nd-radius-s);
     background: none;
     color: var(--nd-dim);
     cursor: pointer;

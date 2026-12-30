@@ -63,6 +63,11 @@
       background-clip: padding-box;
       color: var(--nd-dim);
 
+      /* `button.css` draws it and gives it a form. Here, a round one has the corners of the others. */
+      &[data-round] {
+        corner-shape: var(--nd-corner);
+      }
+
       @media (hover: hover) {
         &:hover {
           color: var(--nd-ink);
