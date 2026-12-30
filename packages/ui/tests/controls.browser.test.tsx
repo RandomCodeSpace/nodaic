@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, onTestFinished, test } from 'v
 import { cdp, page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import * as ui from '../src/index.ts';
+import { tones } from '../src/components/tone.ts';
 import { finger, small } from './finger.ts';
 import { expectNoFaults, setLook } from './setup.ts';
 
@@ -420,14 +421,20 @@ test.runIf(chromium)(
         <ui.RadioGroup label="One" defaultValue="a" options={days} />
         <ui.Switch aria-label="Off" />
         <ui.Switch aria-label="Fixed" defaultChecked disabled />
+        <Segmented label="Time" options={days} defaultValue="a" />
       </>,
     );
     const highlight = style('mark').backgroundColor;
     const grounds = [...container.querySelectorAll('input')].map(
       (input) => getComputedStyle(input).backgroundColor === highlight,
     );
-    // The switch, the box, the first of two radio buttons
-    expect(grounds).toEqual([true, true, true, false, false, false]);
+    // The switch, the box, the first of two radio buttons. A segment has the ground itself, and not its input.
+    expect(grounds).toEqual([true, true, true, false, false, false, false, false]);
+    const segments = [...container.querySelectorAll('.nd-segment')].map(
+      (segment) => getComputedStyle(segment).backgroundColor === highlight,
+    );
+    expect(segments).toEqual([true, false]);
+    expect(style('.nd-segmented').outlineStyle).toBe('solid');
     await expectNoFaults();
   },
 );
@@ -491,4 +498,46 @@ test.each([
   // No word of a mark is cut.
   for (const tag of document.querySelectorAll('.nd-tag'))
     expect(tag.scrollWidth).toBeLessThanOrEqual(tag.clientWidth);
+});
+
+const line = (part: string | ReactElement): ReactElement => (
+  <ui.Prose>
+    <p>Look at {part} now.</p>
+  </ui.Prose>
+);
+
+test('the ground of a file name has space around its letters, and does not make its line higher', async () => {
+  const screen = await render(line('it'));
+  const { height } = box('p');
+  for (const path of ['app.ts', 'packages/server/src/start-the-server.ts']) {
+    await screen.rerender(line(<ui.FileLink path={path} onClick={() => undefined} />));
+    expect(box('p').height).toBeCloseTo(height, 0);
+    const { height: chip } = box('.nd-file-link-box, .nd-file-link-short');
+    expect(chip).toBeGreaterThanOrEqual(20);
+    expect(chip).toBeLessThanOrEqual(24);
+  }
+});
+
+describe.each([
+  ['paper', 'light'],
+  ['paper', 'dark'],
+  ['transit', 'light'],
+  ['transit', 'dark'],
+])('on a strong ground, %s %s', (look, scheme) => {
+  test('the words of a button in a banner are easy to read, in each tone', async () => {
+    setLook(look, scheme);
+    await render(
+      <>
+        {tones.map((tone) => (
+          <ui.Banner key={tone} tone={tone} aria-label={tone} actions={<Button size="small">Upgrade</Button>}>
+            Projects stay
+            <Button variant="quiet" size="small">
+              More
+            </Button>
+          </ui.Banner>
+        ))}
+      </>,
+    );
+    await expectNoFaults();
+  });
 });

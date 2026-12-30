@@ -175,7 +175,7 @@
 
         &:disabled {
           background: transparent;
-          color: var(--nd-faint);
+          color: var(--nd-off);
           cursor: default;
         }
 

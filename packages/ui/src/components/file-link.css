@@ -46,7 +46,9 @@
 
   .nd-file-link-short,
   .nd-file-link-box {
-    padding: 0 0.25em;
+    padding: 0.1875rem 0.25em;
+    /* The space above and below is for the eye, and does not make the line of the text higher. */
+    margin-block: -0.1875rem;
     border-radius: var(--nd-radius-xs);
     background: var(--nd-fill);
     font-family: var(--nd-font-mono);
@@ -100,10 +102,12 @@
     user-select: none;
   }
 
+  /* It is cut at its start, as in `file-name.css`: the last folder says more than the first one. */
   .nd-file-link-folder {
     flex: 0 99999 auto;
     min-inline-size: 0;
     color: var(--nd-dim);
+    direction: rtl;
     overflow: hidden;
     text-overflow: ellipsis;
 
@@ -112,7 +116,7 @@
     }
 
     &::before {
-      content: attr(data-text);
+      content: '\200E' attr(data-text) '\200E';
     }
   }
 
@@ -144,6 +148,7 @@
   :is(td, th) .nd-file-link-folder,
   :is(td, th) .nd-file-link-name {
     display: inline;
+    direction: ltr;
     overflow: visible;
     overflow-wrap: normal;
     white-space: normal;
@@ -151,6 +156,17 @@
 
   :is(td, th) .nd-file-link-short {
     white-space: normal;
+  }
+
+  /* Here nothing is cut, and the marks for the direction would change where the line can break. */
+  :is(td, th) .nd-file-link-folder::before {
+    content: attr(data-text);
+  }
+
+  /* On more lines, the grounds of two lines must not lie on each other. */
+  :is(td, th) :is(.nd-file-link-box, .nd-file-link-short) {
+    padding-block: 0;
+    margin-block: 0;
   }
 
   .nd-file-link-piece {

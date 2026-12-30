@@ -1755,7 +1755,11 @@ describe('Dialog with a search and its own keys', () => {
     await expectNoFaults();
     await page.viewport(390, 700);
     await expect.poll(() => getComputedStyle(find('.nd-dialog-foot')).display).toBe('none');
-    await expect.poll(() => edges('.nd-modal')).toEqual([0, 8, 390, 700]);
+    // On a phone, it stands at the top and not on the keyboard, and it takes only the room that it needs.
+    await expect.poll(() => edges('.nd-modal')).toEqual([8, 8, 382, 692]);
+    const close = keyboard(380);
+    await expect.poll(() => edges('.nd-modal')).toEqual([8, 8, 382, 372]);
+    close();
   });
 
   test('on a phone, a long filter leaves enough of the line for the words', async () => {

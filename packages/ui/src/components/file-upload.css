@@ -58,11 +58,11 @@
 
     &:has(:disabled) {
       border-color: var(--nd-line);
-      color: var(--nd-faint);
+      color: var(--nd-off);
 
       & > .nd-button {
         box-shadow: none;
-        color: var(--nd-faint);
+        color: var(--nd-off);
       }
 
       & > input {

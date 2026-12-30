@@ -760,7 +760,8 @@ describe('the sidebar', () => {
     const show = screen.getByRole('button', { name: 'Open navigation' });
     await show.click();
     expect(width(screen, 'side')).toBe(48);
-    expect(width(screen, 'sidebar')).toBe(240);
+    // It takes no room from the content, so it has its complete width.
+    expect(width(screen, 'sidebar')).toBe(320);
     expect(screen.container.querySelector('main')?.closest('[inert]')).toBeNull();
     await still();
     await userEvent.keyboard('{Escape}');

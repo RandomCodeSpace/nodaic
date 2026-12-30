@@ -49,13 +49,19 @@
   }
 
   .nd-shell-entry {
+    --nd-shell-space: 0.4375rem;
     position: relative;
     /* The command and its output start at one line, after the `$`. */
-    padding-block: 0.4375rem;
+    padding-block: var(--nd-shell-space);
     padding-inline: calc(0.75rem + 2ch) 0.75rem;
 
     & + & {
       border-block-start: 1px solid var(--nd-code-rule);
+    }
+
+    /* The first line stands beside the middle of the button: 22 px from the top. */
+    @media (pointer: coarse) {
+      --nd-shell-space: calc((2.75rem - 1lh) / 2);
     }
 
     /* It is no text, so nobody copies it, and a screen reader does not say it. */
@@ -71,7 +77,7 @@
   /* The points have the place of the `$`. */
   .nd-spinner.nd-shell-dots {
     position: absolute;
-    inset-block-start: calc(0.4375rem + (1lh - 1em) / 2);
+    inset-block-start: calc(var(--nd-shell-space) + (1lh - 1em) / 2);
     inset-inline-start: 0.75rem;
     color: var(--nd-live);
   }
@@ -89,7 +95,6 @@
     padding-inline-end: 1.75rem;
 
     @media (pointer: coarse) {
-      min-block-size: calc(2.75rem - 0.875rem);
       padding-inline-end: 2.5rem;
     }
 

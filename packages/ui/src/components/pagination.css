@@ -20,7 +20,7 @@
   /* It has no `data-disabled`, so the button would still have a ground below the pointer. */
   .nd-button.nd-page:disabled {
     background: transparent;
-    color: var(--nd-faint);
+    color: var(--nd-off);
     cursor: default;
   }
   .nd-page-count {

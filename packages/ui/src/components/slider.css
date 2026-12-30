@@ -198,12 +198,12 @@
     }
 
     &:disabled::-webkit-slider-thumb {
-      border-color: var(--nd-faint);
+      border-color: var(--nd-off);
       box-shadow: none;
     }
 
     &:disabled::-moz-range-thumb {
-      border-color: var(--nd-faint);
+      border-color: var(--nd-off);
       box-shadow: none;
     }
   }
