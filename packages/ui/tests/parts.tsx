@@ -101,6 +101,20 @@ export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<E
     />
   ),
   Code: <ui.Code>pnpm build</ui.Code>,
+  CodeView: (
+    <ui.CodeView
+      label="src/session.ts"
+      code={'const minutes = 45;\nstart(minutes);\nend();\n'}
+      added={[1]}
+      removed={[[3, 3]]}
+      html={(line) => (line === 1 ? '<span class="hljs-keyword">const</span> minutes = 45;' : undefined)}
+      line={2}
+      selected={[1, 2]}
+      onSelectedChange={() => undefined}
+      marks={[{ line: 2, from: 0, to: 5 }]}
+      currentMark={0}
+    />
+  ),
   CodeBlock: (
     <ui.CodeBlock
       title="example.ts"

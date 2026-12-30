@@ -41,7 +41,7 @@ import {
   type Slice,
 } from './diff-lines.ts';
 import type { DiffHunk, DiffStatus } from './diff-parse.ts';
-import { useDiffWords } from './diff-words.ts';
+import { useDiffWords, type DiffWords as Words } from './diff-words.ts';
 import { useLayoutEffect } from './use-layout-effect.ts';
 import { FileName, FullName } from './file-name.tsx';
 import { ArrowRightIcon, CloseIcon, EditIcon } from './icons.tsx';
@@ -55,7 +55,6 @@ import { Tag } from './tag.tsx';
 import type { Tone } from './tone.ts';
 import { Tooltip } from './tooltip.tsx';
 import { withRef } from './with-ref.ts';
-import type { Words } from './words.tsx';
 
 export type { DiffPosition } from './diff-follow.ts';
 export type { DiffPlace, DiffSide } from './diff-lines.ts';

@@ -211,6 +211,9 @@ export function cssParts(place: Place = ui): CssPart[] {
       const module = modules.get(file);
       if (!module || seen.has(file)) return;
       seen.add(file);
+      // `flash.ts` works with an attribute, so no class leads to its rules in `flash.css`.
+      const own = basename(file, '.ts');
+      if (sheets.includes(own) && ![...owners.values()].includes(own)) needs.add(own);
       if (module.tone) (place.below ? needsBelow : needs).add('tone');
       for (const name of module.below) needsBelow.add(lower.component(name));
       for (const name of module.classes) {

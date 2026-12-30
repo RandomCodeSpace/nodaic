@@ -1,5 +1,5 @@
 import { useMemo } from 'react';
-import { useWords, type Words } from './words.tsx';
+import { useWords, type BaseWords } from './words.tsx';
 
 /** The texts of a diff. They are not in `words.tsx`, because each component with a text loads that file. */
 const english = {
@@ -41,7 +41,7 @@ const english = {
 
 export type DiffWords = typeof english;
 
-export function useDiffWords(): Words {
+export function useDiffWords(): BaseWords & DiffWords {
   const words = useWords();
   return useMemo(() => ({ ...english, ...words }), [words]);
 }

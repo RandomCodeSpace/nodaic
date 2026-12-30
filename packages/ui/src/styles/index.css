@@ -14,6 +14,8 @@
 @import '../components/choice-list.css';
 @import '../components/code.css';
 @import '../components/code-block.css';
+@import '../components/code-token.css';
+@import '../components/code-view.css';
 @import '../components/color-input.css';
 @import '../components/combobox.css';
 @import '../components/copy-button.css';
