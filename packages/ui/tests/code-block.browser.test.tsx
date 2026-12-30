@@ -190,3 +190,15 @@ test('a soft edge shows that there is more', async () => {
   await screen.rerender(<CodeBlock height="small" code="one line" />);
   await expect.poll(() => [edge('start'), edge('end')]).toEqual([0, 0]);
 });
+
+test('the code has the name of the title, of the label, or "Code"', async () => {
+  const screen = await render(<CodeBlock code="ls" />);
+  await expect.element(screen.getByRole('group', { name: 'Code', exact: true })).toBeVisible();
+  await screen.rerender(<CodeBlock code="ls" label="The command" />);
+  await expect.element(screen.getByRole('group', { name: 'The command' })).toBeVisible();
+  // Nobody sees it, and there is no line above the code.
+  await expect.element(screen.getByText('The command')).not.toBeInTheDocument();
+  expect(document.querySelector('.nd-code-head')).toBeNull();
+  await screen.rerender(<CodeBlock code="ls" title="Command" />);
+  await expect.element(screen.getByRole('group', { name: 'Command' })).toBeVisible();
+});

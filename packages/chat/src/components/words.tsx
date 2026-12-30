@@ -20,6 +20,7 @@ export const chatEnglish = {
   files: (count: number): string => `${String(count)} ${count === 1 ? 'file' : 'files'}`,
   ghostText: (text: string): string => `Suggestion: ${text} Press the right arrow key to take it.`,
   good: 'Good answer',
+  inNewTab: '(opens in a new tab)',
   last30Days: 'Last 30 days',
   last7Days: 'Last 7 days',
   loading: 'Loading',

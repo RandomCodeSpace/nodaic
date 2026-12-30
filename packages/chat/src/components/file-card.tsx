@@ -6,15 +6,19 @@ import type { NativeProps } from '@nodaic/ui';
 
 /** A press on the file goes to its address, or the application opens it. */
 type Press =
+  | { href?: undefined; target?: never; onOpen?: never }
   | {
       /** Where the file is. A file with an address that can run code, for example `javascript:`, gets no link. */
-      href?: string;
+      href: string | undefined;
+      /** `_blank` opens the file in a new tab, and not over the application. A screen reader says it. */
+      target?: '_blank' | undefined;
       onOpen?: never;
     }
   | {
       /** Opens the file, for example in a `Lightbox`. */
       onOpen: () => void;
       href?: never;
+      target?: never;
     };
 
 export interface FileCardAction {
@@ -67,6 +71,7 @@ export const FileCard = withRef(function FileCard(
     size,
     kind,
     href,
+    target,
     onOpen,
     preview,
     progress,
@@ -106,8 +111,14 @@ export const FileCard = withRef(function FileCard(
             <FileName path={name} />
           </span>
         ) : (
-          <a className="nd-file-card-name nd" href={address} rel="noreferrer">
+          <a
+            className="nd-file-card-name nd"
+            href={address}
+            target={target}
+            rel={target === undefined ? 'noreferrer' : 'noopener noreferrer'}
+          >
             <FileName path={name} />
+            {target === '_blank' ? <span className="nd-hidden nd"> {words.inNewTab}</span> : null}
           </a>
         )}
         {error ? (

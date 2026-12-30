@@ -18,6 +18,16 @@ a size, the picture gets a box with a fixed form.
 
 If a library makes React elements from your Markdown, give it this component for the element `img`.
 
+## Use a picture from a foreign address
+
+The attributes of an `img` go to the picture: `referrerPolicy`, `crossOrigin`, `loading`, `decoding`, `fetchPriority`,
+`srcSet`, `sizes`, `onLoad` and `onError`. For a foreign address, `referrerPolicy="no-referrer"` does not tell it which page
+shows the picture. Without the property, the picture loads only when it comes near the window.
+
+## Show a thumbnail
+
+`size="small"` is a picture with a fixed height. For some of them in one line, use an [Image strip](../data/image-strip.md).
+
 ## Properties
 
 `ProseImage` also accepts the attributes of a `button`.

@@ -1232,3 +1232,46 @@ export const details = [
   // @ts-expect-error -- the content is in this page
   <ui.SkipLink key="" href="/content" />,
 ];
+
+const chart = { src: '/a.png', alt: 'A chart' };
+
+/** The attributes of a picture go to the picture. */
+export const pictures = [
+  <ui.ProseImage
+    key=""
+    {...chart}
+    size="small"
+    referrerPolicy="no-referrer"
+    crossOrigin="anonymous"
+    loading="eager"
+    decoding="sync"
+    fetchPriority="high"
+    srcSet="/a.png 1x, /b.png 2x"
+    sizes="100vw"
+  />,
+  // @ts-expect-error -- this policy does not exist
+  <ui.ProseImage key="" {...chart} referrerPolicy="none" />,
+  // @ts-expect-error -- there are two sizes
+  <ui.ProseImage key="" {...chart} size="large" />,
+  <ui.ImageStrip key="" label="Pictures" images={[{ ...chart, referrerPolicy: 'no-referrer' }]} />,
+  // @ts-expect-error -- a picture needs a text
+  <ui.ImageStrip key="" label="Pictures" images={[{ src: '/a.png', alt: '' }]} />,
+  // @ts-expect-error -- the list needs a name
+  <ui.ImageStrip key="" images={[chart]} />,
+  <ui.Lightbox key="" label="Pictures" images={[{ ...chart, referrerPolicy: 'no-referrer' }]} />,
+];
+
+/** A name of a file without a press, and the name of a block of code. */
+export const quietNames = [
+  <ui.FileLink key="" path="src/app.ts" lines="25" plain />,
+  // @ts-expect-error -- a link in a button does not work
+  <ui.FileLink key="" path="src/app.ts" plain href="/src/app.ts" />,
+  // @ts-expect-error -- there is nothing to press
+  <ui.FileLink key="" path="src/app.ts" plain onClick={run} />,
+  // @ts-expect-error -- it cannot open
+  <ui.FileLink key="" path="src/app.ts" plain busy />,
+  <ui.CodeBlock key="" code="ls" label="The command" />,
+  <ui.CodeBlock key="" code="ls" title="Command" />,
+  // @ts-expect-error -- the title is the name already
+  <ui.CodeBlock key="" code="ls" title="Command" label="The command" />,
+];

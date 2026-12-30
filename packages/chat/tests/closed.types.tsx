@@ -4,6 +4,7 @@ import type { ReactElement, RefObject } from 'react';
 import {
   Composer,
   Conversation,
+  FileCard,
   ConversationList,
   Message,
   MessageActions,
@@ -237,4 +238,11 @@ export const wrong: ReactElement[] = [
   <SourceMark href="#a" />,
   // @ts-expect-error -- the look has the design
   <Message from="user" style={{ color: 'red' }} />,
+  <FileCard name="a.txt" href={words} target="_blank" />,
+  // @ts-expect-error -- without an address, there is nothing to open
+  <FileCard name="a.txt" target="_blank" />,
+  // @ts-expect-error -- the application opens it, so there is no tab
+  <FileCard name="a.txt" onOpen={nothing} target="_blank" />,
+  // @ts-expect-error -- a file opens here or in a new tab
+  <FileCard name="a.txt" href="/a.txt" target="files" />,
 ];

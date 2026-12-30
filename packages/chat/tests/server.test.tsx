@@ -76,6 +76,16 @@ test('a source and a file with an address that can run code have no link', () =>
   expect(html).not.toMatch(/script:/i);
 });
 
+test('a file can open in a new tab, and a screen reader says it', () => {
+  const html = renderToString(<chat.FileCard name="a.txt" href="/a.txt" target="_blank" />);
+  expect(html).toMatch(/target="_blank"/);
+  expect(html).toMatch(/rel="noopener noreferrer"/);
+  expect(html).toContain('(opens in a new tab)');
+  const here = renderToString(<chat.FileCard name="a.txt" href="/a.txt" />);
+  expect(here).not.toMatch(/target=|new tab/);
+  expect(here).toMatch(/rel="noreferrer"/);
+});
+
 test('a message that grows is busy, and it is not a live region', () => {
   const html = renderToString(
     <chat.Message from="assistant" state="growing">

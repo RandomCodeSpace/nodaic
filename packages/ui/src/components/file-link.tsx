@@ -27,16 +27,30 @@ type Taken = 'children' | 'type' | 'disabled' | 'aria-label' | 'aria-busy' | 'ar
 
 type FileLinkForm =
   /** With an address, it is a link. */
-  | (Omit<NativeProps<'a'>, Taken> & { href: string; busy?: never; missing?: never })
+  | (Omit<NativeProps<'a'>, Taken> & { href: string; busy?: never; missing?: never; plain?: false })
   | (Omit<NativeProps<'button'>, Taken> & {
       href?: never;
       /** The file opens now. A press does nothing until it is false again. */
       busy?: boolean;
       missing?: never;
+      plain?: false;
+    })
+  | (Omit<NativeProps<'span'>, Taken | 'onClick'> & {
+      href?: never;
+      busy?: never;
+      missing?: never;
+      onClick?: never;
+      'aria-label'?: never;
+      /**
+       * Only the name, with nothing to press: for a path that nobody checked yet, and in a row or a card that is a button
+       * itself. It looks as the text around it and has the size of the link, so nothing moves when it becomes one.
+       */
+      plain: true;
     })
   | (Omit<NativeProps<'code'>, Taken> & {
       href?: never;
       busy?: never;
+      plain?: false;
       /** The file is not there. The name is plain code, and nothing can press it. */
       missing: true;
     });
@@ -99,6 +113,7 @@ export const FileLink = withRef(function FileLink<Path extends string>(
     icon,
     busy = false,
     missing,
+    plain = false,
     href,
     className,
     'aria-label': name,
@@ -106,8 +121,8 @@ export const FileLink = withRef(function FileLink<Path extends string>(
   }: FileLinkProps<Path>,
   ref: ForwardedRef<HTMLElement>,
 ): ReactElement {
-  const address = safeHref(href);
-  if (missing || (href !== undefined && address === undefined))
+  const address = plain ? undefined : safeHref(href);
+  if (missing || (!plain && href !== undefined && address === undefined))
     return (
       <code {...rest} ref={ref} className={cx('nd-code nd-file-missing', className)}>
         {label ?? path}
@@ -139,6 +154,15 @@ export const FileLink = withRef(function FileLink<Path extends string>(
         {mark}
       </Long>
     );
+  if (plain) {
+    // An application in JavaScript can give a handler too.
+    const { onClick: _, ...text } = rest as NativeProps<'span'>;
+    return (
+      <span {...text} ref={ref} className={cx('nd-file-link', className)} data-plain="">
+        {content}
+      </span>
+    );
+  }
   if (address !== undefined)
     return (
       <a

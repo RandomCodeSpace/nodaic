@@ -78,7 +78,16 @@ export const LightboxDialog = withRef(function LightboxDialog<Label extends stri
           tabIndex={zoom > 1 ? 0 : undefined}
           aria-label={words.image}
         >
-          {image ? <img className="nd-part nd" src={image.src} alt={image.alt} /> : null}
+          {image ? (
+            <img
+              className="nd-part nd"
+              crossOrigin={image.crossOrigin}
+              referrerPolicy={image.referrerPolicy}
+              srcSet={image.srcSet}
+              src={image.src}
+              alt={image.alt || words.image}
+            />
+          ) : null}
         </section>
         <button type="button" className="nd-button nd" disabled={images.length < 2} onClick={() => move(-1)}>
           {words.previous}
