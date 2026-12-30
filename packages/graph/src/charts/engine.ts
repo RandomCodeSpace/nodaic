@@ -3,6 +3,7 @@
 import { init, use, type EChartsType } from 'echarts/core';
 import { GridComponent, TooltipComponent } from 'echarts/components';
 import { SVGRenderer } from 'echarts/renderers';
+import { Finger, stillFinger } from './finger.ts';
 import { isPart, items, numberOf, part, parts, textOf, type Part } from './json.ts';
 import { loadFree, loadParts, loadTreemaps } from './load.ts';
 import { isMovable, type Range, type ZoomAxis } from './read.ts';
@@ -114,6 +115,7 @@ export class Drawing implements Mover {
   private job: Job | null = null;
   private frame = 0;
   private drag: { id: number; x: number; y: number; moved: boolean } | null = null;
+  private readonly finger: Finger;
 
   /**
    * The drawing is in a shadow root, so CSS of the application cannot reach it, and its many elements cost no time when
@@ -137,6 +139,7 @@ export class Drawing implements Mover {
     host.addEventListener('pointermove', this.pan, { signal });
     host.addEventListener('pointerup', this.up, { signal });
     host.addEventListener('pointercancel', this.up, { signal });
+    this.finger = new Finger(host, () => this.isMoved(), signal);
     store.mover = this;
   }
 
@@ -175,6 +178,7 @@ export class Drawing implements Mover {
     if (!this.chart) {
       this.chart = init(this.root, null, { renderer: 'svg', width, height, locale: 'EN' });
       giveFont(this.chart, this.theme);
+      this.finger.guard(this.chart);
       treemaps?.watch(this.chart, (scale) => {
         // A part that is almost as large as all of them has no larger form. ECharts only moves it to the side.
         const isLarger = scale > 1.01;
@@ -183,8 +187,10 @@ export class Drawing implements Mover {
       });
       const svg = this.root.querySelector('svg');
       if (svg) emptyWithoutHtml(svg);
-    } else if (this.chart.getWidth() !== width || this.chart.getHeight() !== height)
+    } else if (this.chart.getWidth() !== width || this.chart.getHeight() !== height) {
+      this.finger.hide();
       this.chart.resize({ width, height, silent: true });
+    }
     try {
       this.chart.setOption(
         {
@@ -207,6 +213,7 @@ export class Drawing implements Mover {
       throw error;
     }
     this.mark();
+    this.finger.again();
     this.store.drawn();
     return colors;
   }
@@ -295,6 +302,12 @@ export class Drawing implements Mover {
     return found;
   }
 
+  /** The user made it larger. */
+  private isMoved(): boolean {
+    const { ranges, scale } = this.store.current();
+    return ranges.size > 0 || scale !== 1;
+  }
+
   private readonly wheel = (event: WheelEvent): void => {
     if (!event.ctrlKey && !event.metaKey) return;
     // Also at the end of the zoom, or the browser makes the page larger.
@@ -315,10 +328,9 @@ export class Drawing implements Mover {
     if (!drag || drag.id !== event.pointerId) return;
     const [dx, dy] = [event.clientX - drag.x, event.clientY - drag.y];
     if (!drag.moved) {
-      if (Math.hypot(dx, dy) < still) return;
+      if (Math.hypot(dx, dy) < (event.pointerType === 'touch' ? stillFinger : still)) return;
       drag.moved = true;
-      const { ranges, scale } = this.store.current();
-      if (ranges.size === 0 && scale === 1) return;
+      if (!this.isMoved()) return;
       this.host.setPointerCapture(event.pointerId);
       this.chart?.dispatchAction({ type: 'hideTip' });
     }
