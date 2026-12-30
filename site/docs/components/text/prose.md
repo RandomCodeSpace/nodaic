@@ -31,6 +31,13 @@ thoughts of an assistant.
 
 [An answer with its thoughts](../../../examples/prose/compact.tsx)
 
+## Show a title from Markdown
+
+`strong` gives a short text the weight and the lines of a title, for example a question with code and a link in it. It changes only
+the look. For a heading in the outline of the page, use a [Heading](heading.md).
+
+[A question](../../../examples/prose/strong.tsx)
+
 ## Mix in components
 
 A component inside the text keeps its own style.

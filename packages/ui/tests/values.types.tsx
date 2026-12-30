@@ -1085,6 +1085,9 @@ export const times = [
 /** The parts of a rich text. */
 export const rich = [
   <ui.Prose key="" compact quiet />,
+  <ui.Prose key="" compact strong size="large" />,
+  // @ts-expect-error -- a title is not quiet
+  <ui.Prose key="" strong quiet />,
   // @ts-expect-error -- the form is on or off
   <ui.Prose key="" compact="yes" />,
   <ui.List key="" compact marks="word" />,
