@@ -1,7 +1,7 @@
 'use client';
 
 import { MinusIcon, PlusIcon } from '@nodaic/ui';
-import { lessMotion } from '@nodaic/ui/internal';
+import { icon, lessMotion } from '@nodaic/ui/internal';
 import {
   EdgeLabelRenderer,
   Handle,
@@ -47,14 +47,16 @@ import {
   type FlowPanel,
   type Shown,
 } from './engine.ts';
+import { backOf, barOf, hasMouse } from './bar.ts';
 import {
   cutSides,
   edgeShape,
   foot,
   isVertical,
   minZoom,
-  readableFlow,
+  cornerOf,
   type EdgeForm,
+  type Start,
   type View,
 } from './geometry.ts';
 import { describe, groupNames } from './list.tsx';
@@ -240,6 +242,8 @@ function NewLine({
 }
 const open = { open: true };
 
+const BackIcon = icon('BackIcon', 'M3 3v3.5h3.5M3.3 6.2A5.2 5.2 0 1 1 2.8 9');
+
 const nodeTypes = { node: NodeBox, panel: PanelBox };
 const edgeTypes = { edge: EdgeLine };
 
@@ -283,6 +287,8 @@ function LiveGraph(props: LiveProps): ReactElement {
   const percent = useRef<HTMLButtonElement>(null);
   const dots = useRef<HTMLDivElement>(null);
   const hint = useRef<HTMLDivElement>(null);
+  const bar = useRef<HTMLDivElement>(null);
+  const back = useRef<HTMLDivElement>(null);
   const help = useId();
   // React Flow gives a new object after its start. The first one works too, and a new one loads the data again.
   const [flow] = useState(useReactFlow<FlowNode | FlowPanel, FlowEdge>());
@@ -333,6 +339,39 @@ function LiveGraph(props: LiveProps): ReactElement {
     [flow],
   );
 
+  const fitWord = words.fit;
+  const startNow = useCallback((): Start => {
+    const own = embedded && controls && hasMouse() ? barOf(fitWord, remOfPage()) : undefined;
+    return engine.first(picture, fit, embedded, own);
+  }, [engine, picture, fit, embedded, controls, fitWord]);
+  /** All of the graph. If the first view shows it, this is the same one, with its place for the buttons. */
+  const all = (): View => {
+    const { view } = startNow();
+    return cutSides(engine.bounds, view, engine) === undefined && embedded ? view : engine.fit();
+  };
+
+  // With a finger, one button brings the first view back. It stands where it covers the least.
+  const placing = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(placing.current), []);
+  const placeBack = useCallback(() => {
+    const { rtl: isRtl } = engine.input;
+    const { corner } = cornerOf(engine.boxes, engine.view, engine, backOf(remOfPage()), isRtl);
+    if (back.current) back.current.dataset['corner'] = corner;
+  }, [engine]);
+  const followBack = useCallback(
+    ({ x, y, k }: View) => {
+      if (!box.current || !back.current) return;
+      const { x: x0, y: y0, k: k0 } = origin.current;
+      const isMoved = Math.abs(x - x0) > 1 || Math.abs(y - y0) > 1 || Math.abs(k / k0 - 1) > 0.005;
+      if (isMoved && !box.current.hasAttribute('data-moved')) placeBack();
+      box.current.toggleAttribute('data-moved', isMoved);
+      // It does not jump while the fingers move.
+      clearTimeout(placing.current);
+      if (isMoved) placing.current = setTimeout(placeBack, 200);
+    },
+    [placeBack],
+  );
+
   // A new list in each frame costs too much, so it waits until the movement stops.
   const listing = useRef<ReturnType<typeof setTimeout>>(undefined);
   const tellShown = useCallback(() => {
@@ -344,6 +383,7 @@ function LiveGraph(props: LiveProps): ReactElement {
   const follow = useCallback(
     ({ x, y, k }: View) => {
       engine.update({ x, y, k });
+      followBack({ x, y, k });
       if (box.current) {
         const cut = embedded ? cutSides(engine.bounds, { x, y, k }, engine) : undefined;
         if (cut === undefined) box.current.removeAttribute('data-cut');
@@ -369,7 +409,7 @@ function LiveGraph(props: LiveProps): ReactElement {
       const text = `${String(Math.round(k * 100))}%`;
       if (percent.current && percent.current.textContent !== text) percent.current.textContent = text;
     },
-    [engine, embedded, tellShown, onShown],
+    [engine, embedded, tellShown, onShown, followBack],
   );
 
   // The first view, and the same view again if the box or the data changes before the user moves it.
@@ -387,14 +427,17 @@ function LiveGraph(props: LiveProps): ReactElement {
       return;
     }
     // If the direction of the text changes, the same part stays in the view.
-    const view = touched.current
-      ? { ...engine.view, x: engine.width - engine.view.x }
-      : engine.first(picture, fit, embedded ? readableFlow : undefined);
+    const start = startNow();
+    const view = touched.current ? { ...engine.view, x: engine.width - engine.view.x } : start.view;
     started.current = now;
-    origin.current = view;
+    origin.current = touched.current && embedded ? start.view : view;
+    if (bar.current && !touched.current) {
+      if (start.corner) bar.current.dataset['corner'] = start.corner;
+      else delete bar.current.dataset['corner'];
+    }
     follow(view);
     go(view, false);
-  }, [engine, fit, picture, embedded, flow, follow, go]);
+  }, [engine, fit, embedded, flow, startNow, follow, go]);
   const latestReset = useRef(reset);
   useLayoutEffect(() => {
     latestReset.current = reset;
@@ -628,7 +671,7 @@ function LiveGraph(props: LiveProps): ReactElement {
     } else if (event.key === 'Delete' || event.key === 'Backspace') remove();
     else if (event.key === '+' || event.key === '=') zoom(1.25);
     else if (event.key === '-') zoom(0.8);
-    else if (event.key === '0' && !event.ctrlKey && !event.metaKey) go(engine.fit());
+    else if (event.key === '0' && !event.ctrlKey && !event.metaKey) go(all());
     else if (event.key === 'c' && !event.ctrlKey && !event.metaKey && onConnect && isNode && node) {
       setSource(node.id);
       setMessage(words.connecting(spoken(node.label)));
@@ -652,6 +695,7 @@ function LiveGraph(props: LiveProps): ReactElement {
   // --- the pointer
 
   usePinch(box, flow, touch, limits, embedded);
+  useFinger(box, handRef);
   useWheel(box, hint, (event) => {
     const space = box.current?.getBoundingClientRect();
     if (!space) return;
@@ -844,6 +888,7 @@ function LiveGraph(props: LiveProps): ReactElement {
         )}
         {controls && (
           <div
+            ref={bar}
             className="nd-graph-controls nd"
             // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a `fieldset` is for form controls
             role="group"
@@ -883,7 +928,7 @@ function LiveGraph(props: LiveProps): ReactElement {
             >
               <PlusIcon />
             </button>
-            <button type="button" onClick={() => go(engine.fit())}>
+            <button type="button" onClick={() => go(all())}>
               {words.fit}
             </button>
             {onReset && (
@@ -898,6 +943,26 @@ function LiveGraph(props: LiveProps): ReactElement {
                 {words.resetLayout}
               </button>
             )}
+          </div>
+        )}
+        {controls && embedded && (
+          <div ref={back} className="nd-graph-controls nd-graph-back nd">
+            <button
+              type="button"
+              aria-label={words.resetView}
+              title={words.resetView}
+              onClick={() => {
+                touched.current = false;
+                box.current?.removeAttribute('data-touched');
+                // The button goes away with the first view, and the focus must not get lost.
+                box.current?.focus({ preventScroll: true });
+                const { view } = startNow();
+                origin.current = view;
+                go(view);
+              }}
+            >
+              <BackIcon />
+            </button>
           </div>
         )}
         <div ref={hint} className="nd-graph-hint nd" aria-hidden="true">
@@ -961,6 +1026,30 @@ function around(
   const { x, y, k } = engine.view;
   const next = Math.min(max, Math.max(min, k * factor));
   return { k: next, x: left - ((left - x) * next) / k, y: top - ((top - y) * next) / k };
+}
+
+/** Sets `data-finger` while the person uses a finger, and takes it away with the mouse or the keyboard. */
+function useFinger(box: { current: HTMLDivElement | null }, handRef: RefObject<Hand>): void {
+  useLayoutEffect(() => {
+    const element = box.current;
+    if (!element) return undefined;
+    const set = (isFinger: boolean): void => {
+      element.toggleAttribute('data-finger', isFinger);
+    };
+    set(handRef.current.isFinger ?? !hasMouse());
+    const point = ({ type, pointerType }: globalThis.PointerEvent): void => {
+      if (type === 'pointerdown' || pointerType === 'mouse') set(pointerType === 'touch');
+    };
+    const key = (): void => set(false);
+    const controller = new AbortController();
+    const options = { capture: true, signal: controller.signal };
+    element.addEventListener('pointerdown', point, options);
+    element.addEventListener('pointermove', point, options);
+    element.addEventListener('keydown', key, options);
+    // The Tab key comes from a different part.
+    element.addEventListener('keyup', key, options);
+    return () => controller.abort();
+  }, [box, handRef]);
 }
 
 /** React Flow ignores a pinch if a finger is on a node that can move. This is for that pinch. */

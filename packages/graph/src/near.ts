@@ -79,8 +79,12 @@ export const lastWidth = (element: Element | null): number | undefined =>
 /** What a drawing needs to know about its place. */
 export interface Stand {
   width: number;
+  /** The width with its part of a pixel, for a limit that the CSS has too. */
+  exact: number;
   height: number;
   rtl: boolean;
+  /** The size of the letters of the page. */
+  rem: number;
 }
 type TellStand = (stand: Stand) => void;
 let stands: ResizeObserver | undefined;
@@ -89,12 +93,15 @@ const standing = new WeakMap<Element, TellStand>();
 function makeStands(): ResizeObserver {
   return new ResizeObserver((entries) => {
     // All questions come before the first change, so that they cost no second layout.
+    const rem = remOfPage();
     const now = entries.map(({ target, contentRect: { width, height } }) => ({
       tell: standing.get(target),
       stand: {
         width: Math.round(width),
+        exact: width,
         height: Math.round(height),
         rtl: getComputedStyle(target).direction === 'rtl',
+        rem,
       },
     }));
     for (const { tell, stand } of now) tell?.(stand);

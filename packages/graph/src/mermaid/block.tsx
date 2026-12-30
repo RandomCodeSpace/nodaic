@@ -19,7 +19,7 @@ import type { MermaidProps } from './mermaid.tsx';
 import { flowHeight, flowRoom, heightOf, mostLive, roomFor, sizeOf, stepped } from './plan.ts';
 import { Picture } from './shown.tsx';
 import { Place, Source } from './source.tsx';
-import { useDrawing, useFlow, useNarrow, useReserved, useWidth } from './use-drawing.ts';
+import { useDrawing, useFlow, useRoom, useReserved, useWidth } from './use-drawing.ts';
 
 const LiveFlow = lazy(async () => ({ default: (await import('./live-flow.tsx')).LiveFlow }));
 const LargeView = lazy(async () => ({ default: (await import('./large-view.tsx')).LargeView }));
@@ -57,6 +57,32 @@ export type MermaidBlockProps = BlockBase & Shown;
  * A Mermaid diagram with a head, for an answer of an assistant: a switch between the live graph, the picture and the
  * text, a button that copies the text, and a large view.
  */
+/** A longer press is a hold, in milliseconds: the person looks, or wants the menu of the browser. */
+const hold = 500;
+/** A press that goes farther is a swipe or a selection of text, in pixels. */
+const still = 10;
+
+type Press = Pick<MouseEvent, 'timeStamp' | 'clientX' | 'clientY'>;
+
+/** Says if a click is the end of a short press in one place. */
+function useTap() {
+  const down = useRef<{ time: number; x: number; y: number } | null>(null);
+  const [tap] = useState(() => ({
+    start: ({ timeStamp: time, clientX: x, clientY: y }: Press): void => {
+      down.current = { time, x, y };
+    },
+    end: ({ timeStamp, clientX, clientY }: Press): boolean => {
+      const { current } = down;
+      down.current = null;
+      // A program that reads the page can make a click without a press.
+      if (!current) return true;
+      const { time, x, y } = current;
+      return timeStamp - time < hold && Math.hypot(clientX - x, clientY - y) <= still;
+    },
+  }));
+  return tap;
+}
+
 export const MermaidBlock = withRef(function MermaidBlock(
   {
     text,
@@ -114,7 +140,8 @@ export const MermaidBlock = withRef(function MermaidBlock(
   const { width } = measured;
   const figure = useRef<HTMLElement>(null);
   const joined = useJoinedRef(figure, ref);
-  const isNarrow = useNarrow(figure);
+  useRoom(figure);
+  const isTap = useTap();
   // The person moved a node or the view. Then a new width of the place does not turn the graph.
   const [isHeld, setHeld] = useState(false);
   const shown = useFlow(body, loaded, measured, { isPage: false, isHeld });
@@ -147,7 +174,6 @@ export const MermaidBlock = withRef(function MermaidBlock(
       {...rest}
       ref={joined}
       className={cx('nd-diagram-block', className)}
-      data-room={isNarrow === undefined ? undefined : isNarrow ? 'narrow' : 'wide'}
       aria-busy={(!loaded && !fault && !growing) || undefined}
     >
       <figcaption className="nd-diagram-head nd">
@@ -201,9 +227,10 @@ export const MermaidBlock = withRef(function MermaidBlock(
           <div
             className="nd-diagram-press nd-graph-picture nd"
             role="presentation"
+            onPointerDown={isTap.start}
             onClick={(event) => {
               if (event.target instanceof Element && event.target.closest('a')) return;
-              setLarge(true);
+              if (isTap.end(event)) setLarge(true);
             }}
           >
             <Picture
