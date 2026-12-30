@@ -60,6 +60,9 @@ The vertical axis starts at zero, or below the smallest number, and ends at a ro
 A press on a category calls `onSelectedChange` with its place. Your application keeps the place in `selected`, and the
 chart marks it. The arrow keys do the same, and a screen reader says the numbers of each category.
 
+The names of the series are beside the title, and the sign of each one is the same as in the drawing: a line for a line,
+and a square for bars. The name of the vertical axis is above its numbers, so it is easy to read. Keep it short.
+
 ## Show an option of ECharts
 
 `FreeChart` takes an option as JSON. It can come from a person, a server or an assistant.
@@ -70,7 +73,8 @@ The option gives the data and the arrangement. The design comes from your look:
 
 - **Colors.** A color often has a meaning, so a chart does not remove it. Red becomes the red of the look, green its
   green, and grey its grey. The same color always becomes the same new color. A series without a color gets the next
-  color of the data. If a series is alone, its name gives the color, so it is the same in each chart.
+  color of the data: `--nd-data-1` to `--nd-data-8`, and the first four have clearly different hues. If a series is alone,
+  its name gives the color, so it is the same in each chart.
 - **Colors of a map.** A map from numbers to colors gets one hue, from light to dark. If its colors have different
   hues, for example from red to green, they stay as colors of the look.
 - **Fonts, edges, shadows and movement** do nothing.
@@ -106,8 +110,8 @@ text, the number keeps its normal form.
 
 ## Know the size
 
-A simple chart is 204 pixels high, and 164 pixels on a phone. A free chart is 320 pixels high, and 260 pixels on a
-phone. If many categories are one below the other, the chart becomes higher, so that you see each name. The page
+The drawing has about two thirds of the height of a simple chart. Its place is 276 pixels high, and 320 pixels if the
+chart is narrow, because the names need more lines there. The place of a free chart is 320 pixels high. If many categories are one below the other, the chart becomes higher, so that you see each name. The page
 knows the height from the start, so nothing moves when the drawing comes. For a different height, set
 `min-block-size` for `.nd-chart-area` in your CSS.
 

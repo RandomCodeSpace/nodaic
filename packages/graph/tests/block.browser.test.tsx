@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import { expectNoFaults, setLook } from '../../ui/tests/setup.ts';
+import { cutEdges } from '../../ui/tests/cut-edges.ts';
 import { MermaidBlock, type MermaidView } from '../src/mermaid/index.ts';
 import { samples } from './mermaid-samples.ts';
 import { ready } from './parts.tsx';
@@ -422,6 +423,7 @@ describe.each([
     );
     await ready(screen.container);
     expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(width);
+    expect(cutEdges()).toEqual([]);
     await expectNoFaults();
   });
 });

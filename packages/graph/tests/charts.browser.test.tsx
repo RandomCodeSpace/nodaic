@@ -4,6 +4,7 @@ import { StrictMode, useState } from 'react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
+import { cutEdges } from '../../ui/tests/cut-edges.ts';
 import { expectNoFaults, setLook } from '../../ui/tests/setup.ts';
 import { hueOf, rgbOf } from '../src/color.ts';
 import {
@@ -165,6 +166,7 @@ describe.each([
       </>,
     );
     await ready(screen.container);
+    expect(cutEdges()).toEqual([]);
     await expectNoFaults();
     for (const host of screen.container.querySelectorAll('.nd-chart-drawing')) {
       const frame = host.getBoundingClientRect();
@@ -755,12 +757,12 @@ const pointerCalls = (calls: readonly (readonly unknown[])[]): number =>
 
 /** The height of the lines behind the data, as a share of the height of the complete figure. */
 const shareOf = (figure: Element): number => {
-  const lines = [...drawingOf(figure).querySelectorAll('path')]
-    .filter((path) => {
-      const { width, height } = path.getBoundingClientRect();
-      return height < 2 && width > 100;
-    })
-    .map((path) => path.getBoundingClientRect().top);
+  // Firefox gives a flat line no rectangle, so the numbers come from the line itself.
+  const lines = [...drawingOf(figure).querySelectorAll('path')].flatMap((path) => {
+    const [, x1, y1, x2, y2] =
+      /^M([\d.]+)[ ,]([\d.]+)L([\d.]+)[ ,]([\d.]+)$/.exec(path.getAttribute('d') ?? '')?.map(Number) ?? [];
+    return y1 !== undefined && y1 === y2 && (x2 ?? 0) - (x1 ?? 0) > 100 ? [y1] : [];
+  });
   return (Math.max(...lines) - Math.min(...lines)) / figure.getBoundingClientRect().height;
 };
 

@@ -2,7 +2,7 @@
 // The option for a simple chart. All of it is ours, so there is nothing to clean.
 import { axisStyle, beyondEnd, common, endOf, faint, hasDots, plot, tooltipFor, zoomFor } from './base.ts';
 import { colorAlone } from './colors.ts';
-import { numberOf, part } from './json.ts';
+import { numberOf, part, type Part } from './json.ts';
 import { fold, fullName, lineHeightOf, namesIn, numbersFor, type Designed, type Setting } from './setting.ts';
 import type { ChartData } from './types.ts';
 
@@ -81,7 +81,7 @@ export function designChart(chart: ChartData, setting: Setting): Designed {
         type: 'value',
         axisLabel: { ...part(values['axisLabel']), formatter: short },
       },
-      series: shown.map(({ name, data, place }) => {
+      series: shown.flatMap(({ name, data, place }): Part[] => {
         const color = colors.get(name);
         const all = {
           id: `s${String(place)}`,
@@ -92,18 +92,20 @@ export function designChart(chart: ChartData, setting: Setting): Designed {
           z: 3 + place,
         };
         if (isBar(place))
-          return {
-            ...all,
-            type: 'bar',
-            barMaxWidth: 40,
-            itemStyle: { color, borderRadius: endOf(theme.radius, 'top') },
-            // The round corners are at the end of a bar, and not at the line that it stands on.
-            data: data.map((value) =>
-              value !== null && value < 0
-                ? { value, itemStyle: { borderRadius: endOf(theme.radius, 'bottom') } }
-                : value,
-            ),
-          };
+          return [
+            {
+              ...all,
+              type: 'bar',
+              barMaxWidth: 40,
+              itemStyle: { color, borderRadius: endOf(theme.radius, 'top') },
+              // The round corners are at the end of a bar, and not at the line that it stands on.
+              data: data.map((value) =>
+                value !== null && value < 0
+                  ? { value, itemStyle: { borderRadius: endOf(theme.radius, 'bottom') } }
+                  : value,
+              ),
+            },
+          ];
         const dots = hasDots(visible, width);
         // A number between two gaps has no line, so it always has its dot.
         const points = data.map((value, row) =>
@@ -111,7 +113,7 @@ export function designChart(chart: ChartData, setting: Setting): Designed {
             ? value
             : { value, symbol: 'circle' },
         );
-        return {
+        const line: Part = {
           ...all,
           type: 'line',
           data: points,
@@ -122,6 +124,23 @@ export function designChart(chart: ChartData, setting: Setting): Designed {
           itemStyle: { color, borderWidth: 0 },
           areaStyle: single ? faint(color ?? theme.accent) : undefined,
         };
+        if (kind !== 'bar') return [line];
+        // A line in front of bars has a thin edge in the color of the ground, so that it does not get lost in them.
+        return [
+          {
+            ...line,
+            id: `edge${String(place)}`,
+            name: undefined,
+            z: 2.5 + place,
+            silent: true,
+            tooltip: { show: false },
+            color: theme.canvas,
+            lineStyle: { ...part(line['lineStyle']), color: theme.canvas, width: theme.line + 4 },
+            symbolSize: theme.line * 1.5 + 7,
+            itemStyle: { color: theme.canvas, borderWidth: 0 },
+          },
+          line,
+        ];
       }),
     },
   };
