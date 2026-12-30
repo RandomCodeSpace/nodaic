@@ -2,7 +2,8 @@ import { StrictMode, useState, type ReactElement } from 'react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { cdp, page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
-import { Prose } from '@nodaic/ui';
+import { Dialog, Prose, Table } from '@nodaic/ui';
+import { cutEdges } from '../../ui/tests/cut-edges.ts';
 import { AnswerTable, type AnswerText } from '../src/answer/index.ts';
 import { TableTranslation } from '../src/index.ts';
 import { answers, files, heads, inText, many, Plain, runColumns, runs } from './answer-examples.tsx';
@@ -211,6 +212,145 @@ describe('at rest, it is the same as a plain table', () => {
   });
 });
 
+const scores = ['Page', 'Score', 'Result', 'Before', 'Change'];
+const pages = [
+  ['Home', '88', '✓ Pass', '71', '+17'],
+  ['Search', '64', '✗ Fail', '69', '−5'],
+];
+/** The place of the words, without the space around them. */
+function words(element: Element | null | undefined): DOMRect {
+  if (!element) throw new Error('No element');
+  const range = document.createRange();
+  range.selectNodeContents(element);
+  return range.getBoundingClientRect();
+}
+const card = (): HTMLElement => one('.nd-prose-card');
+
+describe('the card', () => {
+  const both = [
+    ['ProseTable', <Plain key="plain" boxed columns={scores} rows={pages} />],
+    ['AnswerTable', <AnswerTable key="answer" caption="Scores" columns={scores} rows={pages} />],
+  ] as const;
+
+  test.each(
+    both.flatMap(([name, part]) =>
+      (['paper light', 'paper dark', 'transit dark'] as const).map(
+        (palette) => [name, palette, part] as const,
+      ),
+    ),
+  )('%s has the ground, the edge and the corners of a Table: %s', async (_, palette, part) => {
+    const [look = '', scheme = ''] = palette.split(' ');
+    setLook(look, scheme);
+    await render(
+      <>
+        <Table
+          caption="Records"
+          columns={[{ key: 'a', header: 'A', cell: String }]}
+          rows={[1]}
+          rowKey={String}
+        />
+        <Prose>{part}</Prose>
+      </>,
+    );
+    const same = [...document.querySelectorAll('*')].find(
+      (element) =>
+        element !== card() &&
+        !card().contains(element) &&
+        element.querySelector('table') &&
+        getComputedStyle(element).boxShadow !== 'none',
+    );
+    if (!same) throw new Error('No Table');
+    const [ours, theirs] = [getComputedStyle(card()), getComputedStyle(same)];
+    for (const key of ['backgroundColor', 'boxShadow', 'borderRadius'] as const)
+      expect(ours[key]).toBe(theirs[key]);
+    expect(ours.backgroundColor).toMatch(/^rgb\(/);
+    expect(ours.getPropertyValue('corner-shape')).toBe(theirs.getPropertyValue('corner-shape'));
+    expect(getComputedStyle(one('.nd-prose thead')).backgroundImage).toMatch(/gradient/);
+  });
+
+  test.each(both.flatMap(([name, part]) => [760, 390].map((width) => [name, width, part] as const)))(
+    '%s keeps its words 14 px in, and 24 px after a number: %i px',
+    async (_, width, part) => {
+      await page.viewport(width, 700);
+      await render(<Prose>{part}</Prose>);
+      await document.fonts.ready;
+      const edge = card().getBoundingClientRect();
+      await expect.poll(() => document.querySelectorAll('[data-nd-number]').length).toBe(9);
+      for (const row of document.querySelectorAll('tr')) {
+        const cells = [...row.children];
+        expect(words(cells[0]).left - edge.left).toBeCloseTo(14, 0);
+        const last = getComputedStyle(cells.at(-1) as Element);
+        expect(cells.at(-1)?.getBoundingClientRect().right).toBeCloseTo(edge.right, 0);
+        expect(last.paddingInlineEnd).toBe('14px');
+        for (const [index, cell] of cells.entries())
+          if (cell.hasAttribute('data-nd-number') && cells[index + 1])
+            expect(words(cells[index + 1]).left - words(cell).right).toBeGreaterThanOrEqual(23.5);
+      }
+      const row = one('tbody tr').getBoundingClientRect();
+      expect(row.height).toBeGreaterThanOrEqual(36);
+      expect(row.height).toBeLessThanOrEqual(40);
+      expect(getComputedStyle(one('tbody :is(th, td)')).fontWeight).toBe('500');
+      expect(box().scrollWidth).toBe(box().clientWidth);
+    },
+  );
+
+  test('a column of numbers and the end of the text stand apart in the text too', async () => {
+    await render(
+      <Prose>
+        <Plain columns={scores} rows={pages} />
+      </Prose>,
+    );
+    expect(document.querySelector('.nd-prose-card')).toBeNull();
+    const cells = one('tbody tr').children;
+    expect(words(cells[2]).left - words(cells[1]).right).toBeGreaterThanOrEqual(23.5);
+  });
+
+  test.each(['paper', 'transit'])(
+    'cuts no edge, no line of the focus and no current row: %s',
+    async (look) => {
+      setLook(look, 'light');
+      await page.viewport(390, 800);
+      await render(
+        <Dialog open onOpenChange={() => undefined} title="Files">
+          <Prose>
+            <Plain boxed rows={many(20)} />
+            <AnswerTable
+              caption="Files"
+              columns={heads}
+              rows={many(20)}
+              current={0}
+              onCurrentChange={() => undefined}
+            />
+          </Prose>
+        </Dialog>,
+      );
+      await expect.poll(() => box().tabIndex).toBe(0);
+      expect(cutEdges()).toEqual([]);
+      const row = one('tr[aria-current]');
+      const around = row.closest('.nd-prose-card')?.getBoundingClientRect();
+      expect(row.getBoundingClientRect().left).toBeCloseTo(around?.left ?? 0, 0);
+    },
+  );
+
+  test('the line of the focus is around the card, and a soft edge fades the words but not the card', async () => {
+    await page.viewport(390, 800);
+    await render(<Files rows={many(30)} />);
+    await expect.poll(() => box().tabIndex).toBe(0);
+    box().focus({ focusVisible: true });
+    expect(getComputedStyle(card()).outlineStyle).toBe('solid');
+    expect(getComputedStyle(box()).outlineStyle).toBe('none');
+    expect(getComputedStyle(card()).maskImage).toBe('none');
+    box().scrollLeft = 60;
+    await expect.poll(() => getComputedStyle(box()).maskImage).toMatch(/gradient/);
+    // The same band is behind the head, so its ground stays while its words fade.
+    const [size = ''] = getComputedStyle(card()).backgroundSize.split(', ');
+    expect(Number.parseFloat(size.split(' ')[1] ?? '')).toBeCloseTo(
+      one('thead').getBoundingClientRect().height,
+      0,
+    );
+  });
+});
+
 describe('the button in a head', () => {
   test('shows with the pointer, with the focus and while something is active, and never moves the head', async () => {
     await render(<Files />);
@@ -381,14 +521,13 @@ describe('many rows', () => {
     const bar = page.getByRole('button', { name: /^\d+ more rows · 26 total ?\. Go to the last row$/ });
     await expect.element(bar).toBeVisible();
     const top = one('thead').getBoundingClientRect().top;
-    const background = (): string => getComputedStyle(one('thead')).backgroundColor;
-    expect(background()).toBe('rgba(0, 0, 0, 0)');
     await bar.click();
     const back = page.getByRole('button', { name: /^26 rows ?\. Go to the first row$/ });
     await expect.element(back).toBeVisible();
     expect(box().scrollTop + box().clientHeight).toBeGreaterThanOrEqual(box().scrollHeight - 1);
     expect(one('thead').getBoundingClientRect().top).toBeCloseTo(top, 0);
-    expect(background()).not.toBe('rgba(0, 0, 0, 0)');
+    // The rows go below it.
+    expect(getComputedStyle(one('thead')).backgroundColor).toMatch(/^rgb\(/);
     const last = [...document.querySelectorAll('tr[data-row]')].at(-1)?.getBoundingClientRect();
     expect(last?.bottom).toBeLessThanOrEqual(box().getBoundingClientRect().bottom + 1);
   });

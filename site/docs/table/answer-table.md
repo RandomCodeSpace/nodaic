@@ -4,8 +4,8 @@ description: A table in a long text that can sort, filter and group its rows, fo
 order: 1002
 ---
 
-`AnswerTable` looks the same as a plain table in a [Prose](../components/text/prose.md). Move the pointer to a head, and
-its button shows. The menu sorts, filters and groups the rows, and copies the table.
+`AnswerTable` is a card in the text, with a band for the heads. It looks the same as a `ProseTable` with `boxed` in a
+[Prose](../components/text/prose.md). Move the pointer to a head, and its button shows. The menu sorts, filters and groups the rows, and copies the table.
 
 [Files in an answer](../../examples/answer-table/basic.tsx)
 
@@ -47,7 +47,7 @@ in both, so nothing moves.
 This example uses an effect, because `Suspense` of React waits 300 ms before it takes the plain table away, and does not
 work in server HTML for this.
 
-Set `boxed` on the `ProseTable`. A table with more than 12 rows then has the same height from the start. On a touch
+Set `boxed` on the `ProseTable`, so it is the same card. A table with more than 12 rows then has the same height from the start. On a touch
 screen, a table with 100 rows or more becomes shorter, because it then has pages.
 
 A column of numbers stands at the end in both tables. If you use `align` or `show` in a column, give the cells of the

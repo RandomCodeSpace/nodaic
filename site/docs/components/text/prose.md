@@ -23,8 +23,8 @@ column of numbers stands at the end.
 While a `ProseTable` scrolls, its box has the name of the table for a screen reader: its `aria-label`, its `caption` or
 the texts of its heads.
 
-Set `boxed` on a `ProseTable` to keep a table with more than 12 rows in a box that scrolls, with a head that stays. To let
-the reader sort and filter the rows, use an [Answer table](../../table/answer-table.md).
+Set `boxed` on a `ProseTable` to put the table on a card. More than 12 rows then scroll in the card, below a head that
+stays. Without `boxed`, the table stands open in the text. To let the reader sort and filter the rows, use an [Answer table](../../table/answer-table.md).
 
 [A table with ten columns](../../../examples/prose/wide.tsx)
 

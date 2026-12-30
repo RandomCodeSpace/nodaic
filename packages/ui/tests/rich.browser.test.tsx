@@ -445,7 +445,7 @@ describe('Prose', () => {
     const element = screen.container.querySelector('.nd-prose-table');
     expect(element?.scrollHeight).toBe(element?.clientHeight);
     await screen.rerender(boxedRows(40));
-    expect(element?.clientHeight).toBe(512);
+    expect(element?.clientHeight).toBe(510);
     await expect.poll(() => element?.getAttribute('tabindex')).toBe('0');
   });
 
