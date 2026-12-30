@@ -16,9 +16,11 @@ import { CloseButton } from './close-button.tsx';
 import type { Name, OpenableWindow } from './closed-types.ts';
 import { cx } from './cx.ts';
 import { DialogFrame, type DialogFrameProps } from './dialog-frame.tsx';
+import type { SearchInputProps } from './input.tsx';
 import type { NativeProps } from './native-props.ts';
 import { oneOf } from './one-of.ts';
 import type { BackClosing, Closing, FinalFocus, InitialFocus, Part } from './popup.ts';
+import { ScrollBody } from './scroll-body.tsx';
 import { useLayoutEffect } from './use-layout-effect.ts';
 import { useWindow, Window } from './window.tsx';
 import { withRef } from './with-ref.ts';
@@ -31,6 +33,7 @@ interface DialogSize {
    */
   size?: 'small' | 'medium' | 'large' | 'full' | 'content';
   header?: never;
+  search?: never;
 }
 
 interface PlainDialogBase<Label extends string>
@@ -46,6 +49,7 @@ interface PlainDialogBase<Label extends string>
    * shows this button over the content.
    */
   children: (close: ReactElement) => ReactNode;
+  search?: never;
   title?: never;
   description?: never;
   before?: never;
@@ -53,6 +57,32 @@ interface PlainDialogBase<Label extends string>
   hints?: never;
   actions?: never;
 }
+
+interface SearchedDialogBase<Label extends string>
+  extends Omit<NativeProps<'div'>, 'title' | 'aria-label'>, BackClosing {
+  /**
+   * A `SearchInput` for the content below it. It is the first line of the dialog, from edge to edge, and gets the focus.
+   * On a touch screen, the button that closes the dialog is beside it.
+   */
+  search: ReactElement<SearchInputProps>;
+  /** The name of the window, for a screen reader. */
+  'aria-label': Name<Label>;
+  /** The height is fixed. On a phone, the dialog always takes the complete window. */
+  size?: 'large' | 'full';
+  header?: never;
+  title?: never;
+  description?: never;
+  before?: never;
+  aside?: never;
+  hints?: never;
+  actions?: never;
+}
+
+type SearchedDialogProps<Label extends string> = SearchedDialogBase<Label> &
+  OpenableWindow<ReactElement> &
+  Closing &
+  InitialFocus &
+  FinalFocus;
 
 type PlainDialogProps<Label extends string> = PlainDialogBase<Label> &
   OpenableWindow<ReactElement> &
@@ -62,7 +92,8 @@ type PlainDialogProps<Label extends string> = PlainDialogBase<Label> &
 
 export type DialogProps<Heading extends ReactNode = ReactNode, Label extends string = string> =
   | (DialogFrameProps<Heading, Label> & DialogSize)
-  | PlainDialogProps<Label>;
+  | PlainDialogProps<Label>
+  | SearchedDialogProps<Label>;
 
 /** A window above the page for one short task. The rest of the page waits. On a phone, it is at the bottom. */
 export const Dialog = withRef(function Dialog<Heading extends ReactNode, Label extends string>(
@@ -70,10 +101,26 @@ export const Dialog = withRef(function Dialog<Heading extends ReactNode, Label e
   ref: ForwardedRef<HTMLDivElement>,
 ): ReactElement {
   if (props.header === false) {
-    const { header: _, ...plain } = props;
+    const { header: _, search: _search, ...plain } = props;
     return <PlainDialog {...plain} ref={ref} />;
   }
-  const { size = 'small', header: _, className, ...rest } = props;
+  if (props.search) {
+    const { header: _, search, children, size = 'large', ...plain } = props;
+    return (
+      <PlainDialog {...plain} size={size} ref={ref}>
+        {(close) => (
+          <>
+            <div className="nd-dialog-search nd">
+              {search}
+              {close}
+            </div>
+            <ScrollBody className="nd-dialog-found nd">{children}</ScrollBody>
+          </>
+        )}
+      </PlainDialog>
+    );
+  }
+  const { size = 'small', header: _, search: _search, className, ...rest } = props;
   return (
     <DialogFrame {...rest} kind="dialog" ref={ref} className={cx('nd-dialog', className)} data-size={size} />
   );

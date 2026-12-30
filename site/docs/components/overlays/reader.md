@@ -1,6 +1,6 @@
 ---
 title: Reader
-description: The details of one row, in a window below or above it.
+description: The details of one row, in a window beside its list.
 order: 758
 ---
 
@@ -12,13 +12,22 @@ filters and settings, use a [Drawer](drawer.md).
 ## Give it the row
 
 `anchor` is the row, or an element in it, for example `event.currentTarget` of the press. Your code opens the reader with
-`open` and `onOpenChange`. The reader is below the row, or above it if there is more room. It is at most 80% as high as
-the window, and its content scrolls.
+`open` and `onOpenChange`.
+
+The reader stands beside the list, with its top at the row. So the user can still read the list. The list is the sidebar,
+the panel, the window or the box that scrolls around the row. Without room at a side, the reader is below or above the
+row. For a button that is not in a list, for example in a bar at the bottom, it is below or above the button.
+
+The page is dim, but the row stands above the shade, so the user knows where they are. A press on it closes the reader.
+Set `showAnchor={false}` if the shade must cover the row too.
 
 On a phone, the reader is at the bottom, and a pull down closes it. If the user cannot see the row, it is in the middle of
 the window.
 
-Set `showAnchor` to keep the row bright while the page is dim.
+## Read a row of a window
+
+The row can be in an open [Dialog](dialog.md) or [Drawer](drawer.md). The reader then stands beside this window, and the
+window stays bright. `Escape` and a press on the window close only the reader. The focus goes back to the row.
 
 ## Fill the head and the foot
 

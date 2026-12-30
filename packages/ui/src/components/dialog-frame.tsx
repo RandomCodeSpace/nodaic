@@ -11,8 +11,8 @@ import { Kbd } from './kbd.tsx';
 import type { NativeProps } from './native-props.ts';
 import type { BackClosing, Closing, FinalFocus, InitialFocus, Part } from './popup.ts';
 import { ScrollBody } from './scroll-body.tsx';
-import { useWindow, Window } from './window.tsx';
-import type { followPull, standBeside } from './window-place.ts';
+import { useWindow, Window, type Stand } from './window.tsx';
+import type { followPull } from './window-place.ts';
 import { withRef } from './with-ref.ts';
 
 export interface FrameParts extends Omit<NativeProps<'div'>, 'title' | 'aria-label'>, BackClosing {
@@ -54,7 +54,7 @@ interface FrameProps extends FrameParts, Omit<Part, 'closeOnBack'>, InitialFocus
   'aria-label'?: string | undefined;
   trigger?: ReactElement | undefined;
   anchor?: PopupAnchor | null | undefined;
-  stand?: typeof standBeside;
+  stand?: Stand;
   pull?: typeof followPull;
 }
 

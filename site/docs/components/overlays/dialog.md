@@ -45,7 +45,7 @@ picture has all the room.
 ## Bring your own head
 
 With `header={false}`, the dialog has no title, no padding and no body that scrolls. Its content fills it, and each part of
-the content can scroll alone. Use it for settings with a list of pages, or for a search with its own rows.
+the content can scroll alone. Use it for settings with a list of pages.
 
 [Settings with a list of pages](../../../examples/dialog/settings.tsx)
 
@@ -55,6 +55,12 @@ title is there.
 
 The size is `full` or `large`, with a fixed height. On a phone, the dialog takes the complete window, and stays away from
 the camera and from the line at the bottom.
+
+## Search in a list with actions
+
+Give a [Search input](../forms/text-input.md) as `search`. It is the first line of the dialog and gets the focus. The content
+below it scrolls. `Escape` and a press outside close the dialog, and a touch screen also shows a button for this. An
+`aria-label` is necessary here too.
 
 [All documents, with a search and actions](../../../examples/dialog/documents.tsx)
 

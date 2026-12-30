@@ -75,3 +75,16 @@
   display: flex;
   justify-content: space-between;
 }
+
+.test-side {
+  inline-size: 300px;
+}
+
+.test-side-end {
+  margin-inline-start: auto;
+}
+
+.test-bottom {
+  position: fixed;
+  inset: auto auto 0 0;
+}

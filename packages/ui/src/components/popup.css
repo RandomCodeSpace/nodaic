@@ -9,6 +9,8 @@
     border: 1px solid transparent;
     border-radius: var(--nd-radius-l);
     --nd-surface: var(--nd-float);
+    --nd-step-one: var(--nd-nested);
+    --nd-step-two: var(--nd-raised);
     /* What stands at the edge of the popup, with 4 px between them */
     --nd-list-radius: calc(var(--nd-radius-l) - 0.25rem);
     background: var(--nd-float);

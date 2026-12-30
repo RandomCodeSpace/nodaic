@@ -290,9 +290,16 @@ export const places = [
     title="report.pdf"
     aside="3 of 12"
     hints={[{ keys: 'J', label: 'Next' }]}
-    showAnchor
+    showAnchor={false}
   />,
   <ui.Dialog key="" trigger={button} title="Files" aside="3" hints={[{ keys: 'J', label: 'Next' }]} />,
+  <ui.Dialog key="" trigger={button} aria-label="Files" search={<ui.SearchInput label="Search" />}>
+    Files
+  </ui.Dialog>,
+  // @ts-expect-error -- the search is the head, so there is no title
+  <ui.Dialog key="" trigger={button} title="Files" search={<ui.SearchInput label="Search" />} />,
+  // @ts-expect-error -- a screen reader needs the name of the window
+  <ui.Dialog key="" trigger={button} search={<ui.SearchInput label="Search" />} />,
   // @ts-expect-error -- without a title, there is no head with a place for it
   <ui.Dialog key="" trigger={button} aria-label="Files" aside="3" />,
   // @ts-expect-error -- a key needs a text that says what it does

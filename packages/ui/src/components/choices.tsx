@@ -495,7 +495,7 @@ export function Choices({
                 key={option.value}
                 id={idOf(id, option.value)}
                 option={option}
-                state={option !== active ? undefined : own ? 'chosen' : 'highlighted'}
+                highlighted={option === active}
                 place={place}
                 own={own}
                 current={option.value === current}
@@ -546,7 +546,7 @@ export function Choices({
 interface LineProps {
   id: string;
   option: Choice;
-  state: 'chosen' | 'highlighted' | undefined;
+  highlighted: boolean;
   place: 'beside' | 'below';
   own: boolean;
   current: boolean;
@@ -558,7 +558,7 @@ interface LineProps {
 const Line = memo(function Line({
   id,
   option,
-  state,
+  highlighted,
   place,
   own,
   current,
@@ -574,15 +574,14 @@ const Line = memo(function Line({
       role="option"
       // In a list with the focus, a press on a row must give the focus to the list.
       tabIndex={own ? undefined : -1}
-      aria-selected={state !== undefined}
+      aria-selected={highlighted}
       aria-disabled={disabled || undefined}
       aria-current={current || undefined}
       // The content of the application can have marks and numbers that make no name.
       aria-label={content === undefined ? undefined : label}
       aria-keyshortcuts={digit ? `Alt+${String(digit)}` : undefined}
       className="nd-row nd-pick nd"
-      data-chosen={state === 'chosen' ? '' : undefined}
-      data-highlighted={state === 'highlighted' ? '' : undefined}
+      data-highlighted={highlighted ? '' : undefined}
       data-two={two ? '' : undefined}
     >
       <div className="nd-row-main nd">

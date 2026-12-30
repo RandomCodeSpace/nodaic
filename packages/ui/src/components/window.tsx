@@ -19,10 +19,11 @@ import {
   type Popup,
   type PopupKind,
 } from './popup.ts';
+import { addShade, shadeOf } from './shades.ts';
 import { usePortalContainer } from './theme.tsx';
 import { useJoinedRef } from './use-joined-ref.ts';
 import { standOnKeyboard } from './keyboard.ts';
-import type { followPull, standBeside } from './window-place.ts';
+import type { followPull } from './window-place.ts';
 import { withRef } from './with-ref.ts';
 
 export interface WindowState extends Popup {
@@ -35,13 +36,16 @@ export function useWindow(part: Part, stays?: (change: BaseChange) => boolean): 
   return { ...usePopup(part, read, stays), direction, read };
 }
 
+/** Puts a window beside its anchor and follows it. The result ends this. */
+export type Stand = (popup: HTMLElement, anchor: PopupAnchor) => () => void;
+
 interface PanelProps extends Omit<NativeProps<'div'>, 'title'>, InitialFocus, FinalFocus {
   kind: PopupKind;
   state: WindowState;
   /** What a window beside a control stands at. */
   anchor?: PopupAnchor | null | undefined;
-  /** `standBeside`. Only the windows with an anchor load it. */
-  stand?: typeof standBeside;
+  /** Only the windows with an anchor load it. */
+  stand?: Stand;
   /** `followPull`. On a phone, a pull down closes the window. */
   pull?: typeof followPull;
 }
@@ -59,7 +63,7 @@ export const Window = withRef(function Window(
     <Dialog.Root {...state.root}>
       {trigger ? <Dialog.Trigger ref={state.read} render={trigger} /> : null}
       <Dialog.Portal container={usePortalContainer()}>
-        {/* The newest window is the last one in the page, so it dims each window below it. */}
+        {/* The newest window is the last one in the page, so it dims each window below it. See `shades.ts`. */}
         <Dialog.Backdrop forceRender className="nd-backdrop nd" />
         <Panel {...panel} state={state} ref={ref} />
       </Dialog.Portal>
@@ -78,6 +82,11 @@ const Panel = withRef(function Panel(
   useLayoutEffect(() => {
     latest.current = state;
   });
+  const { shown } = state;
+  useLayoutEffect(() => {
+    const shade = shown && popup.current ? shadeOf(popup.current) : null;
+    return shade ? addShade(shade) : undefined;
+  }, [shown]);
   useLayoutEffect(() => (popup.current ? standOnKeyboard(popup.current) : undefined), []);
   useLayoutEffect(
     () =>
@@ -88,11 +97,8 @@ const Panel = withRef(function Panel(
   );
   // While it closes, the application can have no anchor any more. The window stays where it is.
   useLayoutEffect(
-    () =>
-      anchor && stand && popup.current
-        ? stand(popup.current, anchor, kind === 'reader' ? 'reader' : 'question')
-        : undefined,
-    [anchor, stand, kind],
+    () => (anchor && stand && popup.current ? stand(popup.current, anchor) : undefined),
+    [anchor, stand],
   );
   return (
     <Dialog.Popup
