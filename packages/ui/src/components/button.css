@@ -373,13 +373,13 @@
 
     /* The main action keeps its hue, so a person sees where it will be. */
     &[data-variant='primary'][data-disabled]:not([aria-busy]) {
-      background: color-mix(in srgb, var(--nd-accent-fill) 45%, transparent);
-      color: color-mix(in srgb, var(--nd-on-accent) 80%, transparent);
+      background: color-mix(in srgb, var(--nd-accent-fill) 20%, transparent);
+      color: var(--nd-off);
     }
 
     &[data-variant='primary'][data-tone='danger'][data-disabled]:not([aria-busy]) {
-      background: color-mix(in srgb, var(--nd-danger-fill) 45%, transparent);
-      color: color-mix(in srgb, var(--nd-on-danger) 80%, transparent);
+      background: color-mix(in srgb, var(--nd-danger-fill) 20%, transparent);
+      color: var(--nd-off);
     }
 
     /* It has no ground, so its letters or its icon alone must say that it is off. */

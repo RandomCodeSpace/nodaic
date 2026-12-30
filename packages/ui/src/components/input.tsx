@@ -13,6 +13,8 @@ interface TextInputBase extends NativeProps<'input'> {
   type?: 'text' | 'email' | 'url' | 'tel' | 'password' | 'number' | 'date' | 'time' | 'datetime-local';
   /** The font for code, for example for a path or a command. */
   code?: boolean;
+  /** Strong letters, for example to change a title in its place. Then the title keeps its weight. */
+  strong?: boolean;
 }
 
 /** A browser must not change code while the user writes it. */
@@ -21,7 +23,7 @@ const plain = { 'data-code': '', spellCheck: false, autoCapitalize: 'none', auto
 export type TextInputProps = TextInputBase & Typed<HTMLInputElement>;
 
 export const TextInput = withRef(function TextInput(
-  { type = 'text', code = false, className, ...rest }: TextInputProps,
+  { type = 'text', code = false, strong = false, className, ...rest }: TextInputProps,
   ref: ForwardedRef<HTMLInputElement>,
 ): ReactElement {
   return (
@@ -32,6 +34,7 @@ export const TextInput = withRef(function TextInput(
       {...useFieldControl(rest)}
       type={type}
       className={cx('nd-input', className)}
+      data-strong={strong ? '' : undefined}
     />
   );
 });

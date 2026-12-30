@@ -50,6 +50,7 @@ const text: readonly (readonly [string, readonly string[]])[] = [
   ['on-thumb', ['thumb']],
   // A selected text keeps its color.
   ...['ink', 'text', 'dim', 'link'].map((word) => [word, ['selection']] as const),
+  ['on-tip', ['tip']],
   // What a person writes
   ['ink', ['field-focus']],
   ['dim', ['field-focus']],

@@ -644,5 +644,12 @@
       letter-spacing: var(--nd-head-space);
       text-transform: var(--nd-head-case);
     }
+
+    /* A group that folds is often a thing with a name, for example a project. Capitals would change the name. */
+    &[data-title='name'] .nd-row-title {
+      font-size: var(--nd-text-xs);
+      letter-spacing: normal;
+      text-transform: none;
+    }
   }
 }

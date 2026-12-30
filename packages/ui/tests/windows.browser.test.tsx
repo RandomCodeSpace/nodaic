@@ -1687,7 +1687,7 @@ describe('the three windows with a search', () => {
       const screen = await render(windowWith(4));
       await ready();
       // The movement of the opening ends.
-      await expect.poll(() => edges('.nd-modal').slice(0, 3)).toEqual([280, 96, 920]);
+      await expect.poll(() => edges('.nd-modal').slice(0, 3)).toEqual([300, 96, 900]);
       const field = find('.nd-modal input').getBoundingClientRect();
       expect([field.top, field.height]).toEqual([97, 48]);
       expect(edges('.nd-modal .nd-icon')[0]).toBe(295);

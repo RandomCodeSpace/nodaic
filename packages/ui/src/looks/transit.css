@@ -76,6 +76,9 @@
     --nd-control-line: var(--nd-line-strong);
     /* The ground of a text that a person selects. The text keeps its color, or it looks like a link. */
     --nd-selection: light-dark(#c4e2f8, #163d60);
+    /* The ground of a tooltip. It must not look like the surface below it, and not like a menu. */
+    --nd-tip: light-dark(#15181a, #f4f6f5);
+    --nd-on-tip: light-dark(#ffffff, #15181a);
     /* A normal state in a tag, and the grey parts of a meter: what is free, and what has a neutral tone */
     --nd-tag-fill: light-dark(#e3e7e4, #32383b);
     --nd-meter-free: light-dark(#15181a14, #ffffff1f);
