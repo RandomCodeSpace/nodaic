@@ -3,6 +3,7 @@ export * from './components/conversation-list.tsx';
 export * from './components/conversation.tsx';
 export * from './components/file-card.tsx';
 export * from './components/message-actions.tsx';
+export * from './components/message-rail.tsx';
 export * from './components/message.tsx';
 export * from './components/notice.tsx';
 export * from './components/prompts.tsx';

@@ -309,7 +309,8 @@ describe('Conversation', () => {
     expect(top).toBeDefined();
     await screen.getByRole('button', { name: 'More' }).click();
     await frame();
-    expect(read?.getBoundingClientRect().top).toBeCloseTo(top ?? 0, 0);
+    // Safari on a Mac scrolls by complete pixels, so the first correction can miss one.
+    expect(Math.abs((read?.getBoundingClientRect().top ?? 0) - (top ?? 0))).toBeLessThanOrEqual(1);
     expect(below()).toBeGreaterThan(100);
     await screen.getByRole('button', { name: 'Go to the newest message' }).click();
     // The browser draws the last messages now, and their heights can change for a few pictures.

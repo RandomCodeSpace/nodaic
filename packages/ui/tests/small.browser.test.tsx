@@ -37,10 +37,12 @@ import {
   RadioGroup,
   Row,
   RowList,
+  ScrollArea,
   Select,
   Separator,
   ShareMeter,
   ShowMore,
+  Skeleton,
   Stack,
   Steps,
   StopTrack,
@@ -48,8 +50,10 @@ import {
   Table,
   Tabs,
   Tag,
+  Text,
   TextArea,
   TextInput,
+  Theme,
   Tile,
   Tooltip,
   TooltipProvider,
@@ -947,4 +951,113 @@ test('an icon in a link stays in its line if the page makes each drawing a block
   if (!text) throw new Error('No text');
   expect(text.getBoundingClientRect().height).toBeLessThan(30);
   reset.remove();
+});
+
+test('a complete card presses the link in its title, and a button in it works alone', async () => {
+  const [open, remove] = [vi.fn<() => void>(), vi.fn<() => void>()];
+  await render(
+    <Card
+      title="Harbor"
+      onClick={open}
+      aside={
+        <IconButton label="Hide" onClick={remove}>
+          <CloseIcon />
+        </IconButton>
+      }
+    >
+      <Text>Four services and no fault.</Text>
+      <Link href="#log">The log</Link>
+    </Card>,
+  );
+  const card = document.querySelector('.nd-card');
+  if (!card) throw new Error('No card');
+  await page.elementLocator(card).click({ position: { x: 30, y: card.clientHeight - 6 } });
+  await page.getByText('Four services and no fault.').click({ force: true });
+  expect(open).toHaveBeenCalledTimes(2);
+  await page.getByRole('button', { name: 'Hide' }).click();
+  await page.getByRole('link', { name: 'The log' }).click();
+  expect(remove).toHaveBeenCalledOnce();
+  expect(open).toHaveBeenCalledTimes(2);
+  await expect.element(page.getByRole('heading')).toHaveTextContent('Harbor');
+  const cover = page.getByRole('button', { name: 'Harbor' }).element();
+  if (!(cover instanceof HTMLElement)) throw new Error('No button');
+  cover.focus();
+  await userEvent.keyboard('{Enter}');
+  expect(open).toHaveBeenCalledTimes(3);
+  await expectNoFaults();
+});
+
+test('a scroll area without a surface has a soft edge at the side with more', async () => {
+  await render(
+    <ScrollArea label="Notes" fade>
+      {Array.from({ length: 40 }, (_, at) => (
+        <p key={at}>Note {at}</p>
+      ))}
+    </ScrollArea>,
+  );
+  const area = document.querySelector('.nd-scroll-area');
+  if (!area) throw new Error('No area');
+  expect(getComputedStyle(area).backgroundImage).toBe('none');
+  if (!CSS.supports('animation-timeline: scroll()')) return;
+  const edge = (name: string): number =>
+    Number.parseFloat(getComputedStyle(area).getPropertyValue(`--nd-fade-${name}`));
+  await expect.poll(() => edge('end')).toBeGreaterThan(24);
+  expect(edge('start')).toBe(0);
+  const arrow = document.querySelector('.nd-scroll-more');
+  if (!arrow) throw new Error('No arrow');
+  const strength = (): number => Number(getComputedStyle(arrow).opacity);
+  await expect.poll(strength).toBe(1);
+  // It is at the end of the visible part, takes no room, and a press goes through it.
+  const [box, place] = [area.getBoundingClientRect(), arrow.getBoundingClientRect()];
+  expect(box.bottom - place.bottom).toBeCloseTo(2, 0);
+  expect(document.elementFromPoint(place.x + place.width / 2, place.y + place.height / 2)).not.toBe(arrow);
+  area.scrollTop = area.scrollHeight;
+  await expect.poll(() => edge('end')).toBe(0);
+  expect(edge('start')).toBeGreaterThan(24);
+  await expect.poll(strength).toBe(0);
+  const last = [...area.querySelectorAll('p')].at(-1)?.getBoundingClientRect();
+  expect(area.getBoundingClientRect().bottom - (last?.bottom ?? 0)).toBeLessThan(20);
+});
+
+test('flash lights a complete row of a table', async () => {
+  await render(
+    <table>
+      <tbody>
+        <tr>
+          <td>Build</td>
+          <td>Passed</td>
+        </tr>
+      </tbody>
+    </table>,
+  );
+  const row = document.querySelector('tr');
+  if (!row) throw new Error('No row');
+  flash(row);
+  const light = document
+    .getAnimations()
+    .find(({ effect }) => effect instanceof KeyframeEffect && effect.pseudoElement === '::after');
+  light?.pause();
+  const style = getComputedStyle(row, '::after');
+  expect(Number.parseFloat(style.inlineSize)).toBeCloseTo(row.getBoundingClientRect().width, -1);
+  expect(Number.parseFloat(style.blockSize)).toBeCloseTo(row.getBoundingClientRect().height, -1);
+  light?.finish();
+  await expect.poll(() => row.hasAttribute('data-nd-flash')).toBe(false);
+});
+
+test('a skeleton fills its place, and a busy dot moves only if the user permits it', async () => {
+  const screen = await render(
+    <div ref={(element) => element?.style.setProperty('height', '200px')}>
+      <Skeleton size="block" />
+    </div>,
+  );
+  expect(document.querySelector('.nd-skeleton > span')?.getBoundingClientRect().height).toBe(200);
+  await screen.rerender(<Dot busy label="Works" />);
+  const dot = document.querySelector('.nd-dot');
+  expect(dot?.getAnimations()).toHaveLength(1);
+  await screen.rerender(
+    <Theme look="paper" motion="less">
+      <Dot busy label="Works" />
+    </Theme>,
+  );
+  expect(document.querySelector('.nd-dot')?.getAnimations()).toHaveLength(0);
 });

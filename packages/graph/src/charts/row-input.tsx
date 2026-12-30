@@ -15,7 +15,7 @@ interface RowInputProps {
 export function RowInput({ chart, selected, hidden, words, onChange }: RowInputProps): ReactElement {
   const { categories, series } = chart;
   const row = Math.min(selected ?? 0, categories.length - 1);
-  const format = new Intl.NumberFormat(words.numbers, { maximumFractionDigits: 6 });
+  const format = new Intl.NumberFormat(words.numbers, { maximumSignificantDigits: 17 });
   const values = series
     .filter(({ name }) => !hidden.has(name))
     .map(({ name, values: all }) => {

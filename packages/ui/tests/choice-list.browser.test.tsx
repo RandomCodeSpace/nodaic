@@ -1,4 +1,5 @@
 import { useRef, useState, type KeyboardEvent, type ReactElement } from 'react';
+import { createRoot } from 'react-dom/client';
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
@@ -169,6 +170,39 @@ describe('ChoicePopup', () => {
     await userEvent.keyboard('{Escape}');
     await expect.element(list()).not.toBeInTheDocument();
     expect(given()).toEqual(attributes.map(() => null));
+  });
+
+  test('hears a key from the first moment', async () => {
+    take.mockClear();
+    const [input, place] = [document.createElement('textarea'), document.createElement('div')];
+    document.body.append(input, place);
+    const lost = vi.fn<() => void>();
+    document.body.addEventListener('keydown', lost);
+    // The key comes in the same moment in which the list is in the page.
+    const watch = new MutationObserver(() => {
+      if (!document.querySelector('[role="option"]') || take.mock.calls.length > 0) return;
+      input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+    });
+    watch.observe(document.body, { childList: true, subtree: true });
+    // The helper of the tests does the work of React in a different order.
+    const root = createRoot(place);
+    root.render(
+      <ChoicePopup
+        field={{ current: input }}
+        open
+        label="People"
+        options={choices(names)}
+        onTake={take}
+        onClose={close}
+      />,
+    );
+    await vi.waitFor(() => expect(take.mock.calls).toEqual([['alpha']]));
+    watch.disconnect();
+    document.body.removeEventListener('keydown', lost);
+    root.unmount();
+    input.remove();
+    place.remove();
+    expect(lost).not.toHaveBeenCalled();
   });
 
   test('Up and Down go around, and the application does not see them', async () => {

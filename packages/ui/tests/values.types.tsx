@@ -390,6 +390,12 @@ export const together = [
   // @ts-expect-error -- the word needs a direction
   <ui.Stat key="" label="Runs" value={3} change="2 more" directionLabel="More" />,
   <ui.Card key="" title="Release" aside="New" />,
+  <ui.Card key="" title="Release" href="/release" />,
+  <ui.Card key="" title="Release" onClick={() => undefined} />,
+  // @ts-expect-error -- without a title, a screen reader has no name for the press
+  <ui.Card key="" onClick={() => undefined} />,
+  // @ts-expect-error -- a block has no lines
+  <ui.Skeleton key="" size="block" lines={2} />,
   // @ts-expect-error -- `aside` is in the line of the title
   <ui.Card key="" aside="New" />,
   <ui.Link key="" href="/" external={on} externalLabel="(other site)" />,
@@ -1069,9 +1075,11 @@ export const times = [
   <ui.RelativeTime key="" date={0}>
     Today
   </ui.RelativeTime>,
-  <ui.Spinner key="" kind="dots" tone="info" label="Runs" />,
+  <ui.Spinner key="" kind="dots" tone="info" label="Runs" late />,
   // @ts-expect-error -- this mark does not exist
   <ui.Spinner key="" kind="bar" />,
+  // @ts-expect-error -- the time is always the same
+  <ui.Spinner key="" late={500} />,
 ];
 
 /** The parts of a rich text. */

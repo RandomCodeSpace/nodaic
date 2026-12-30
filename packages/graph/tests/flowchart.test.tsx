@@ -358,24 +358,26 @@ test('cleans the signs of Mermaid from the names', () => {
 
 describe('a link', () => {
   const text = `flowchart LR
-    A --> B --> C --> D
+    A --> B --> C --> D --> E --> F
     click A "https://example.org/a?b=1&c=2" "Tip" _blank
     click B href "/docs"
     click C "javascript:alert(1)"
-    click D call run()`;
+    click D call run()
+    click E "//example.org/x"
+    click F "https://bank.example@evil.example"`;
 
-  test('makes the node a link in the picture, if the address is safe', () => {
+  test('makes the node a link in the picture, if the address is complete', () => {
     const { nodes, html } = draw(text);
     expect(nodes.map(({ href }) => href)).toEqual([
       'https://example.org/a?b=1&c=2',
-      '/docs',
-      undefined,
-      undefined,
+      ...Array.from({ length: 5 }, () => undefined),
     ]);
-    expect([...html.matchAll(/<a [^>]*href="([^"]*)"/g)].map(([, href]) => href)).toEqual([
-      'https://example.org/a?b=1&amp;c=2',
-      '/docs',
+    // It opens beside the application, and gets nothing from it.
+    expect([...html.matchAll(/<a [^>]*?(href=[^>]*)>/g)].map(([, link]) => link)).toEqual([
+      'href="https://example.org/a?b=1&amp;c=2" target="_blank" rel="noopener noreferrer"',
     ]);
+    // The node without a link stays.
+    expect(html).toContain('>E </span>');
     // A link in an image does not exist for a screen reader.
     expect(html).not.toContain('role="img"');
     expect(html).not.toContain('javascript');
@@ -388,13 +390,20 @@ describe('a link', () => {
     );
   });
 
+  test('of the application can stay in the site', () => {
+    const nodes = [{ id: 'a', label: 'A', href: '/docs', position: { x: 0, y: 0 } }];
+    const html = renderToStaticMarkup(<GraphPicture label="Steps" nodes={nodes} edges={[]} />);
+    expect(html).toContain('href="/docs"');
+    expect(html).not.toMatch(/target=|rel=/);
+  });
+
   test('is not in the live graph, because a click selects there', () => {
     const { nodes, edges } = readFlowchart(text);
     expect(renderToString(<Graph label="Steps" nodes={nodes} edges={edges} />)).not.toContain('<a ');
   });
 });
 
-test('uses the names of the tones, and no color of the author', () => {
+test('uses the names of the tones, and the nearest tone for a color of the author', () => {
   const { nodes, edges, html } = draw(`flowchart LR
     A:::success --> B --> C:::mine --> D
     classDef mine fill:#ff00ff,stroke:#123456
@@ -403,8 +412,8 @@ test('uses the names of the tones, and no color of the author', () => {
     class D mine,warning
     style A fill:#abcdef
     linkStyle 0 stroke:#fedcba`);
-  expect(nodes.map(({ tone }) => tone)).toEqual(['success', 'danger', undefined, 'warning']);
-  expect(edges.map(({ tone }) => tone)).toEqual([undefined, undefined, undefined]);
+  expect(nodes.map(({ tone }) => tone)).toEqual(['success', 'danger', 'info', 'warning']);
+  expect(edges.map(({ tone }) => tone)).toEqual(['attention', undefined, undefined]);
   expect(html).not.toMatch(/#(?:ff00ff|123456|ff0000|abcdef|fedcba)|style=/i);
 });
 

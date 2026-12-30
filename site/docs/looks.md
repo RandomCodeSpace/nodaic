@@ -64,6 +64,11 @@ export function Preview() {
 }
 ```
 
+## Color your own box
+
+The colors of a look are properties of CSS: use `var(--nd-panel)` for a quiet box, and `var(--nd-well)` only for a field
+that a person fills in.
+
 ## Use a font in a picture
 
 A picture in SVG that an `<img>` shows can use only a font that is inside it. The files of the fonts are in

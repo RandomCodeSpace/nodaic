@@ -1,7 +1,7 @@
 ---
 title: Coding agents
 description: Give your agent the documentation of Nodaic, for exactly your version and without a network.
-order: 9
+order: 10
 ---
 
 An agent that writes code often guesses the name of a component or a property. The program `nodaic` knows the

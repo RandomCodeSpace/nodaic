@@ -175,7 +175,7 @@
     "path": "packages/chat/dist/index.js",
     "import": "{ Composer }",
     "ignore": ["react", "react-dom", "@nodaic/ui"],
-    "limit": "4.1 kB"
+    "limit": "4.2 kB"
   },
   {
     "name": "Chat: Suggestions",
@@ -192,11 +192,18 @@
     "limit": "2.3 kB"
   },
   {
+    "name": "Chat: MessageRail",
+    "path": "packages/chat/dist/index.js",
+    "import": "{ MessageRail }",
+    "ignore": ["react", "react-dom", "@nodaic/ui"],
+    "limit": "3.1 kB"
+  },
+  {
     "name": "Chat: everything",
     "path": "packages/chat/dist/index.js",
     "import": "*",
     "ignore": ["react", "react-dom", "@nodaic/ui"],
-    "limit": "14.7 kB"
+    "limit": "16.6 kB"
   },
   {
     "name": "Styles of the data table",
@@ -258,42 +265,62 @@
   {
     "name": "Styles of the graph, the diagrams and the charts",
     "path": "packages/graph/dist/styles.css",
-    "limit": "6 kB"
+    "limit": "6.2 kB"
   },
   {
     "name": "GraphPicture",
     "path": "packages/graph/dist/index.js",
     "import": "{ GraphPicture }",
     "ignore": ["react", "react-dom"],
-    "limit": "8.5 kB"
+    "limit": "9.5 kB"
   },
   {
     "name": "Graph, before it starts",
     "path": "packages/graph/dist/graph.js",
     "import": "{ Graph }",
     "ignore": ["react", "react-dom", "./live.js"],
-    "limit": "9.2 kB"
+    "limit": "10.3 kB"
   },
   {
     "name": "Graph, the part that moves",
     "path": "packages/graph/dist/live.js",
     "import": "{ Live }",
     "ignore": ["react", "react-dom"],
-    "limit": "88.7 kB"
+    "limit": "89 kB"
   },
   {
     "name": "Mermaid, before it starts",
     "path": "packages/graph/dist/mermaid/index.js",
     "import": "{ Mermaid }",
     "ignore": ["react", "react-dom", "./load.js"],
-    "limit": "9.2 kB"
+    "limit": "14 kB"
   },
   {
     "name": "Mermaid, the code of all kinds together. A page loads only its own kinds.",
     "path": "packages/graph/dist/mermaid/load.js",
     "import": "*",
     "ignore": ["react", "react-dom", "./flowchart.js"],
-    "limit": "230 kB"
+    "limit": "246 kB"
+  },
+  {
+    "name": "MermaidBlock, before it draws",
+    "path": "packages/graph/dist/mermaid/index.js",
+    "import": "{ MermaidBlock }",
+    "ignore": [
+      "react",
+      "react-dom",
+      "@nodaic/ui",
+      "./load.js",
+      "../layout.js",
+      "./live-flow.js",
+      "./large-view.js"
+    ],
+    "limit": "16 kB"
+  },
+  {
+    "name": "Mermaid, the worker that gives places to a large flowchart",
+    "path": "packages/graph/dist/mermaid/layout-worker.js",
+    "limit": "20 kB"
   },
   {
     "name": "layoutGraph",
@@ -307,14 +334,14 @@
     "path": "packages/graph/dist/charts/index.js",
     "import": "{ Chart, FreeChart, ChartControls, useChartView }",
     "ignore": ["react", "react-dom", "@nodaic/ui", "./engine.js"],
-    "limit": "6.8 kB"
+    "limit": "7 kB"
   },
   {
     "name": "Charts, own code without ECharts",
     "path": "packages/graph/dist/charts/index.js",
     "import": "*",
     "ignore": ["react", "react-dom", "@nodaic/ui", "echarts"],
-    "limit": "25 kB"
+    "limit": "27.6 kB"
   },
   {
     "name": "Charts, all that the first line chart loads, with ECharts",

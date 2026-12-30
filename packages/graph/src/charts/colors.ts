@@ -1,18 +1,7 @@
 // Gives each color of a foreign option a color of the look. A color often has a meaning, for example red for a fault, so
 // its hue decides.
-import { color as zrender } from 'echarts/core';
+import { grey, hueOf, linear, meanings, rgbOf, type Rgb } from '../color.ts';
 import type { Theme } from './theme.ts';
-
-type Rgb = readonly [red: number, green: number, blue: number];
-
-export function rgbOf(color: string): Rgb | null {
-  const parsed: unknown = zrender.parse(color.trim());
-  if (!Array.isArray(parsed)) return null;
-  const [red, green, blue]: unknown[] = parsed;
-  return typeof red === 'number' && typeof green === 'number' && typeof blue === 'number'
-    ? [red, green, blue]
-    : null;
-}
 
 export const hex = (rgb: Rgb): string =>
   `#${rgb
@@ -22,22 +11,6 @@ export const hex = (rgb: Rgb): string =>
         .padStart(2, '0'),
     )
     .join('')}`;
-
-const linear = (value: number): number => {
-  const share = value / 255;
-  return share <= 0.04045 ? share / 12.92 : ((share + 0.055) / 1.055) ** 2.4;
-};
-
-/** The hue in degrees and the strength of a color in OKLCH, where equal steps look equal. */
-export function hueOf([red, green, blue]: Rgb): { hue: number; strength: number } {
-  const [r, g, b] = [linear(red), linear(green), linear(blue)];
-  const long = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
-  const medium = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
-  const short = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
-  const x = 1.9779984951 * long - 2.428592205 * medium + 0.4505937099 * short;
-  const y = 0.0259040371 * long + 0.7827717662 * medium - 0.808675766 * short;
-  return { hue: ((Math.atan2(y, x) * 180) / Math.PI + 360) % 360, strength: Math.hypot(x, y) };
-}
 
 const light = ([red, green, blue]: Rgb): number =>
   0.2126 * linear(red) + 0.7152 * linear(green) + 0.0722 * linear(blue);
@@ -68,21 +41,9 @@ export function hash(name: string): number {
   return value >>> 0;
 }
 
-/** Below this, a person sees grey. */
-const grey = 0.04;
-
-/** The hues with a meaning, in degrees. The other hues have none, and get the nearest color of the data. */
-const meanings = [
-  { tone: 'danger', from: 10, to: 40 },
-  { tone: 'attention', from: 40, to: 68 },
-  { tone: 'warning', from: 68, to: 112 },
-  { tone: 'success', from: 130, to: 178 },
-  { tone: 'info', from: 235, to: 300 },
-] as const;
-
 const apart = (a: number, b: number): number => Math.abs(((a - b + 540) % 360) - 180);
 
-/** The color of the look for a foreign color. The same color gives the same result, in each chart. */
+/** The color of the look for a foreign color. A hue without a meaning gets the nearest color of the data. The same color gives the same result, in each chart. */
 export function colorFor(foreign: string, theme: Theme): string {
   const rgb = rgbOf(foreign);
   if (!rgb) return theme.series[hash(foreign.trim().toLowerCase()) % theme.series.length] ?? theme.ink;

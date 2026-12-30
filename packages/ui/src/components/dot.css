@@ -17,4 +17,24 @@
       forced-color-adjust: none;
     }
   }
+
+  .nd-dot[data-busy] {
+    animation: nd-breathe 1.8s ease-in-out infinite var(--nd-marks, running);
+  }
+
+  @keyframes nd-breathe {
+    50% {
+      opacity: 0.35;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .nd-dot[data-busy] {
+      animation: none;
+    }
+  }
+
+  [data-nd-motion='steps'] .nd-dot[data-busy] {
+    animation: nd-breathe 1.8s steps(4) infinite var(--nd-marks, running);
+  }
 }

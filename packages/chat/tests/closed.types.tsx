@@ -7,6 +7,7 @@ import {
   ConversationList,
   Message,
   MessageActions,
+  MessageRail,
   Prompts,
   SelectionBar,
   SourceMark,
@@ -42,6 +43,9 @@ declare const state: MessageState | undefined;
 export const correct: ReactElement[] = [
   <Composer onSend={nothing} />,
   <Composer onSend={nothing} value="a" onValueChange={nothing} />,
+  <Composer onSend={nothing} bar="Send" inline aboveScroll={false} />,
+  // @ts-expect-error -- the own line has all buttons
+  <Composer onSend={nothing} bar="Send" sendLabel="Answer" />,
   <Composer onSend={nothing} defaultValue="a" onFiles={nothing} accept="image/*" />,
   <Composer onSend={nothing} running={running} onStop={nothing} />,
   <Composer onSend={nothing} running onStop={nothing} sendWhileRunning sendLabel="Answer" busy />,
@@ -73,6 +77,7 @@ export const correct: ReactElement[] = [
   <Message from="user" state="sending" actions="A" actionsPlace="over" cut />,
   <Conversation control={control} scrollRef={box} dock="A" newMessages={3} toEndButton={running} />,
   <SelectionBar within={box} copy actions={[{ label: 'Quote', onSelect: ({ text }) => text.length }]} />,
+  <Conversation rail={<MessageRail messages={[{ id: 'a', text: 'Why?' }]} />} />,
   <MessageActions value="good" onValueChange={nothing} />,
   <MessageActions defaultValue={null} copy="a" />,
   <Prompts title="Ideas" options={[{ value: 'a', label: 'A' }]} onSelect={(value) => value === 'a'} />,
@@ -154,6 +159,10 @@ export const wrong: ReactElement[] = [
   <Message from="user" actions="A" actionsPlace="beside" />,
   // @ts-expect-error -- the bar needs to know where the text is
   <SelectionBar actions={[]} />,
+  // @ts-expect-error -- the card needs the text of each message
+  <MessageRail messages={[{ id: 'a' }]} />,
+  // @ts-expect-error -- the rail has its own content
+  <MessageRail messages={[]}>A</MessageRail>,
   // @ts-expect-error -- an action must do something
   <SelectionBar within={area} actions={[{ label: 'Quote' }]} />,
   // @ts-expect-error -- a number, or nothing

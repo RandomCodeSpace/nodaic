@@ -12,11 +12,13 @@ export interface SpinnerProps extends Omit<NativeProps<'span'>, 'children'> {
   tone?: Tone;
   /** `dots` are three small points that light one after the other. They are quieter in a list or in a line of text. */
   kind?: 'ring' | 'dots';
+  /** Shows after 0.3 seconds, so that a short wait shows nothing. It has its place and its label from the start. */
+  late?: boolean;
 }
 
 /** A mark for a wait of an unknown length. If you know the length, use `Progress`. */
 export const Spinner = withRef(function Spinner(
-  { label, tone, kind = 'ring', className, ...rest }: SpinnerProps,
+  { label, tone, kind = 'ring', late = false, className, ...rest }: SpinnerProps,
   ref: ForwardedRef<HTMLSpanElement>,
 ): ReactElement {
   const name = label ? { role: 'img', 'aria-label': label } : { 'aria-hidden': true };
@@ -28,6 +30,7 @@ export const Spinner = withRef(function Spinner(
       ref={ref}
       data-tone={toneOrNone(tone)}
       data-kind={dots ? 'dots' : undefined}
+      data-late={late ? '' : undefined}
       className={cx('nd-spinner', className)}
     >
       {dots ? (

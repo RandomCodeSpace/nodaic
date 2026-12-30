@@ -1,7 +1,7 @@
 ---
 title: Graph
 description: Show steps and their connections. Move, zoom, connect and delete, also from the keyboard.
-order: 7
+order: 8
 ---
 
 A graph shows steps and what comes after them. In Paper, a step is a card and a thin curve connects two
@@ -53,6 +53,14 @@ scroll, to zoom. The plain wheel scrolls the page, as in each other part of it.
 Below the graph, a list with all nodes and connections waits for screen readers. A graph with more than 300
 nodes lists the selected nodes and the first nodes in the view, up to 100.
 
+### Put a graph in a text
+
+A graph in an article or in an answer must not take the keys and the fingers of the page. Set `embedded`: then the graph
+fits its place and is never larger than its normal size, Space and one finger move the page, and two fingers move the
+graph. A press on a node makes the lines of all other nodes quiet, and Escape ends this. `onTouch` runs when a person
+moves or zooms the graph, and `onReset` adds a "Reset layout" button. For a Mermaid text, [MermaidBlock](mermaid.md) does
+all of this.
+
 ## Move, connect and delete
 
 The graph does not change your data. It calls you, and you decide.
@@ -89,7 +97,8 @@ an `id` each. They get a line of their own.
 ## Put nodes in groups
 
 A group is a quiet panel with a title behind its nodes. Give the `groups` to the graph and to `layoutGraph`,
-and write the id of the group in the `group` of each node. With `parent`, a group is in a different group.
+and write the id of the group in the `group` of each node. With `parent`, a group is in a different group. `tone` gives
+the panel a state.
 
 [Two groups that follow their nodes](../examples/graph/groups.tsx)
 
@@ -144,7 +153,7 @@ flowchart LR
 ```
 
 Give a node an `href`, and it is a link in the picture. In `Graph`, a press selects a node, so there is no link.
-An address that is not safe, such as `javascript:`, is left out.
+An address that is not safe, such as `javascript:`, is left out. With `target="_blank"`, the link opens in a new tab.
 
 ## Read a Mermaid flowchart
 
@@ -152,7 +161,7 @@ The page [Diagrams](mermaid.md) shows how to write a flowchart as text. `readFlo
 `groups` and `direction` for `Graph` or `GraphPicture`.
 
 It reads the groups, the directions, the forms of the nodes, the lines and the links. The form of a node
-becomes its `kind`, and a form without a kind gets the normal dot.
+becomes its `kind`, and a form without a kind gets the normal dot. A color becomes the nearest `tone`.
 
 ```mermaid
 flowchart LR
@@ -169,11 +178,9 @@ flowchart LR
 
 Some parts of Mermaid have no effect:
 
-- The colors of `style`, `classDef` and `linkStyle`. They cannot have a good contrast in each look and scheme.
-  Use the class names `info`, `success`, `warning`, `attention` and `danger`: they become the `tone`.
 - The `direction` in a group. The complete graph has one direction.
 - An icon of Font Awesome, because its font is not there.
-- `call` in a `click`, and the target and the tip of a link.
+- `call` in a `click`, and the tip of a link. A link needs a complete address, and opens in a new tab.
 
 ## Translate the texts
 

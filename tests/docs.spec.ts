@@ -407,6 +407,30 @@ test('a Mermaid text becomes a diagram, and loads only its own kind', async ({ p
   await expect(page.getByText('Line 3 is not correct.')).toBeVisible();
 });
 
+test('the diagram of an answer moves, opens large and obeys the strictest policy', async ({ page }) => {
+  await page.goto(basePath + '/mermaid/');
+  const block = page.locator('.nd-diagram-block');
+  await block.scrollIntoViewIfNeeded();
+  const step = block.locator('.react-flow__node', { hasText: 'Pack the order' });
+  await expect(step).toBeVisible();
+  const before = await step.boundingBox();
+  if (!before) throw new Error('The step has no place.');
+  const [x, y] = [before.x + before.width / 2, before.y + before.height / 2];
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x + 60, y + 10, { steps: 5 });
+  await page.mouse.up();
+  await expect
+    .poll(async () => Math.round(((await step.boundingBox())?.x ?? 0) - before.x))
+    .toBeGreaterThan(40);
+  await block.getByRole('button', { name: 'Reset layout' }).click();
+  await expect.poll(async () => Math.round((await step.boundingBox())?.x ?? 0)).toBe(Math.round(before.x));
+  await block.getByRole('radio', { name: 'Picture' }).check({ force: true });
+  await expect(block.getByRole('img')).toContainText('Pack the order');
+  await block.getByRole('button', { name: 'Large view' }).click();
+  await expect(page.getByRole('dialog', { name: 'What happens to an order' })).toBeVisible();
+});
+
 test('the charts obey the strictest policy, and load only their own kinds', async ({ page }) => {
   await page.setViewportSize({ width: 1200, height: 900 });
   const scripts: string[] = [];

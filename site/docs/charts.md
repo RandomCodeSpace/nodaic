@@ -1,7 +1,7 @@
 ---
 title: Charts
 description: Show numbers as lines, bars and 19 more kinds. A chart gets the look, the scheme and the font of your page.
-order: 8
+order: 9
 ---
 
 A chart shows numbers. `Chart` is for the simple case: some numbers for each category. `FreeChart` draws an option
@@ -99,6 +99,10 @@ The zoom and the legend stay if the look or the scheme changes.
 `chartTable` gives the columns and the rows of a chart, for [`DataTable`](table/data-table.md) or for `Table`. A screen
 reader says only the name of a chart, so give each important chart this way too. The result is `null` if no table can
 show the chart, for example one with two different types of series. Then describe the chart in a text.
+
+The table shows each number with all of its digits. A column with a name such as `Year` or `User ID` has no sign for
+thousands. For a different form, give a function: `chartTable(chart, words, (value, { header }) => …)`. If it gives no
+text, the number keeps its normal form.
 
 ## Know the size
 

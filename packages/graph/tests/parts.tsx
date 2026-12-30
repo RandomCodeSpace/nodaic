@@ -2,7 +2,7 @@ import type { ReactElement } from 'react';
 import { Graph, GraphPicture, type GraphGroup, type GraphNode } from '../src/index.ts';
 import { Chart, ChartControls, FreeChart, useChartView } from '../src/charts/index.ts';
 import { layoutGraph } from '../src/layout.ts';
-import { Mermaid, MermaidPicture } from '../src/mermaid/index.ts';
+import { Mermaid, MermaidBlock, MermaidPicture } from '../src/mermaid/index.ts';
 import { free, simple } from './chart-samples.ts';
 import { samples } from './mermaid-samples.ts';
 
@@ -46,7 +46,8 @@ export async function ready(root: Element): Promise<void> {
     [...root.querySelectorAll('.nd-graph')].every(
       (graph) => graph.querySelector('.nd-graph-live[data-ready]') && !graph.querySelector('.nd-graph-stage'),
     ) &&
-    !root.querySelector('.nd-mermaid-text:not([data-wrong] *)') &&
+    !root.querySelector('.nd-mermaid-place') &&
+    !root.querySelector('.nd-diagram-body[data-view="live"]:not(:has(.nd-graph-live[data-ready]))') &&
     !root.querySelector('.nd-chart-area[data-state="wait"]');
   for (let step = 0; step < 400 && !wait(); step++) await new Promise((done) => requestAnimationFrame(done));
   if (!wait()) throw new Error('A graph did not start.');
@@ -94,6 +95,9 @@ export const parts = {
   Mermaid: <Mermaid label="Steps" text={samples['flowchart'] ?? ''} />,
   MermaidSequence: <Mermaid label="Messages" text={samples['sequence'] ?? ''} />,
   MermaidPicture: <MermaidPicture label="Steps" text={samples['flowchart'] ?? ''} />,
+  MermaidBlock: <MermaidBlock text={samples['flowchart'] ?? ''} />,
+  MermaidBlockLive: <MermaidBlock defaultView="live" text={samples['flowchart'] ?? ''} />,
+  MermaidBlockFault: <MermaidBlock text="flowchart LR\n a --> [" />,
   Chart: <Chart {...simple.bar} selected={2} onSelectedChange={nothing} />,
   ChartControls: <Controls />,
   FreeChart: <FreeChart option={free['line'] ?? {}} />,
