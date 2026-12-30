@@ -523,7 +523,8 @@ describe('ConfirmDialog', () => {
     const buttons = [...document.querySelectorAll('.nd-confirm button')];
     expect(buttons).toHaveLength(3);
     expect(new Set(buttons.map((button) => Math.round(button.getBoundingClientRect().top))).size).toBe(1);
-    expect(find('.nd-modal-extra svg').getBoundingClientRect().width).toBe(16);
+    // The window grows a little while it opens.
+    await expect.poll(() => find('.nd-modal-extra svg').getBoundingClientRect().width).toBe(16);
   });
 
   test('stands below its control, at most 320 wide, without a dim, and is modal', async () => {

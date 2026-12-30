@@ -534,7 +534,7 @@ export function Choices({
         <div className="nd-choices-hints nd">
           {hints.map((hint) => (
             <span key={hint.keys} className="nd-part nd">
-              <Kbd>{hint.keys}</Kbd> {hint.label}
+              <Kbd quiet>{hint.keys}</Kbd> {hint.label}
             </span>
           ))}
         </div>

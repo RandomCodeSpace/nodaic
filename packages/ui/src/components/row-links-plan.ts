@@ -148,6 +148,8 @@ export function drawLinks(
   unit: number,
   /** Also the lines without a lane */
   complete: boolean,
+  /** Each line starts at a ring. Without it, the line goes to the start of the row. */
+  withRings: boolean,
 ): readonly Drawing[] {
   const end = gutterOf(plan.lanes);
   const x = (from: number): string => text((end - from) * unit);
@@ -167,9 +169,10 @@ export function drawLinks(
       arrows.add(`M${tip} ${text(y2)}L${base} ${text(y2 - 4 * unit)}V${text(y2 + 4 * unit)}Z`);
       const size = text(ring * unit);
       const width = text(ring * unit * 2);
-      rings.add(
-        `M${x(space)} ${text(y1)}a${size} ${size} 0 1 1 -${width} 0a${size} ${size} 0 1 1 ${width} 0Z`,
-      );
+      if (withRings)
+        rings.add(
+          `M${x(space)} ${text(y1)}a${size} ${size} 0 1 1 -${width} 0a${size} ${size} 0 1 1 ${width} 0Z`,
+        );
       if (link.lane === undefined && !complete) continue;
       const at = ends + lane / 2 + (link.lane ?? plan.lanes - 1) * lane;
       const way = Math.sign(y2 - y1) || 1;
@@ -178,7 +181,7 @@ export function drawLinks(
       const inner = text((end - at) * unit + bend);
       const leave = text(y1 + way * bend);
       const reach = text(y2 - way * bend);
-      const first = `M${x(space + ring * 2)} ${text(y1)}H${inner}`;
+      const first = `M${x(withRings ? space + ring * 2 : space)} ${text(y1)}H${inner}`;
       const last = `H${base}`;
       curve += `${first}Q${side} ${text(y1)} ${side} ${leave}V${reach}Q${side} ${text(y2)} ${inner} ${text(y2)}${last}`;
       metro += `${first}L${side} ${leave}V${reach}L${inner} ${text(y2)}${last}`;

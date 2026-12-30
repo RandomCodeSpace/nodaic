@@ -529,7 +529,8 @@ test('says its subject first, and can have a strong result', async () => {
   await expect
     .element(page.getByRole('button', { name: 'Ada asks for a month Done March', exact: true }))
     .toBeVisible();
-  expect(color('result')).toBe(color('title'));
+  // The pointer of an earlier test can be over the title.
+  expect(color('result')).toBe(color('subject'));
 });
 
 const middle = (mark: Element | undefined): number => {

@@ -333,6 +333,7 @@ export const Composer = withRef(function Composer(
           type="submit"
           busy={busy}
           disabled={!ready}
+          round
           className="nd-composer-send nd-composer-go nd"
         >
           {sendLabel}
@@ -344,6 +345,7 @@ export const Composer = withRef(function Composer(
           label={words.send}
           busy={busy}
           disabled={!ready}
+          round
           className="nd-composer-go nd"
         >
           <SendIcon />
@@ -482,7 +484,9 @@ export const Composer = withRef(function Composer(
               label={words.stop}
               disabled={!onStop}
               onClick={onStop}
-              className="nd-composer-go nd-composer-stop nd"
+              tone="danger"
+              round
+              className="nd-composer-stop nd"
             >
               <StopIcon />
             </IconButton>
@@ -497,6 +501,7 @@ export const Composer = withRef(function Composer(
                     variant="primary"
                     label={words.sendOptions}
                     disabled={!ready}
+                    round
                     className="nd-composer-options nd-composer-go nd"
                   >
                     <ChevronDownIcon />

@@ -43,6 +43,11 @@ interface StopTrackBase<
   options: readonly Stop<Value, Label>[];
   /** Quiet words for the two ends, for example "Faster" and "More thorough". The name of a stop is between them. */
   ends?: readonly [first: string, last: string];
+  /**
+   * `pointed` shows a name only for the stop at the pointer or the focus, if something else already says the chosen one, for
+   * example the button that opens the menu. Use it with `ends`, or the line below the track is empty.
+   */
+  names?: 'always' | 'pointed';
   /** For example "Default", which goes back to the normal stop. */
   action?: StopTrackAction<Own>;
   /** The name of the value in a form. */
@@ -87,6 +92,7 @@ export const StopTrack = withRef(function StopTrack<
     options,
     action,
     ends,
+    names = 'always',
     name,
     value,
     defaultValue,
@@ -123,7 +129,7 @@ export const StopTrack = withRef(function StopTrack<
   const [focused, setFocused] = useState<Value | null>(null);
   const chosen = options.findIndex((option) => option.value === held);
   const has = (wanted: Value | null): boolean => options.some((option) => option.value === wanted);
-  const shown = has(pointed) ? pointed : has(focused) ? focused : held;
+  const shown = has(pointed) ? pointed : has(focused) ? focused : names === 'pointed' ? null : held;
 
   /** Why a stop is off. The person sees it all the time, because a finger does not point. */
   const reasons = new Map<string, { at: number; labels: string[] }>();

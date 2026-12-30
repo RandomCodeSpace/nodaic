@@ -14,22 +14,31 @@ export interface ButtonLook {
   variant?: ButtonVariant;
   /** The button lies over content that scrolls, so it has a solid surface and a shadow. */
   raised?: boolean;
+  /** A circle, or a pill with words: the one main action of a field, for example to send a message. */
+  round?: boolean;
   /** `tiny` is for a row of a list. It reacts to a press in a larger area than it shows. */
   size?: ButtonSize;
   /**
    * The meaning. A `quiet` or `link` button takes the color for its text, and with `neutral` it is grey until the pointer
    * or the focus is on it. A `primary` button can only be `danger`: it is red, for the last step before a loss. A
-   * `secondary` button can only be `warning`, for a choice that permits more than the one beside it.
+   * `secondary` button can be `warning`, for a choice that permits more than the one beside it, or `danger`, for example to
+   * stop something that runs.
    */
   tone?: Tone;
 }
 
 /** The variants that can have a tone. */
 export type Toned =
-  | { variant: 'primary'; tone?: 'danger' | undefined }
-  | { variant?: 'secondary' | undefined; tone?: 'warning' | undefined }
-  | { variant: 'danger'; tone?: never }
-  | { variant: 'quiet' | 'link'; tone?: Tone | undefined };
+  | { variant: 'primary'; tone?: 'danger' | undefined; flush?: never }
+  | { variant?: 'secondary' | undefined; tone?: 'warning' | 'danger' | undefined; flush?: never }
+  | { variant: 'danger'; tone?: never; flush?: never }
+  | { variant: 'link'; tone?: Tone | undefined; flush?: never }
+  | {
+      variant: 'quiet';
+      tone?: Tone | undefined;
+      /** The words start at the edge of the text around the button, for example in a list of such buttons. */
+      flush?: boolean;
+    };
 
 export interface ButtonBase extends Omit<NativeProps<'button'>, 'formAction'>, ButtonLook {
   /** An address. React writes an inline script for a function, and a strict content policy blocks that. */
@@ -51,6 +60,6 @@ export interface IconButtonBase<Label extends string> extends Omit<
 /** The variants of an `IconButton` that can have a tone. */
 export type IconToned =
   | { variant: 'primary'; tone?: 'danger' | undefined }
-  | { variant: 'secondary'; tone?: 'warning' | undefined }
+  | { variant: 'secondary'; tone?: 'warning' | 'danger' | undefined }
   | { variant: 'danger'; tone?: never }
   | { variant?: 'quiet' | undefined; tone?: Tone | undefined };

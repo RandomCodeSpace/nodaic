@@ -36,7 +36,7 @@ function ignore(event: SyntheticEvent): void {
 /** The types permit no other tone, but an application can be in JavaScript. */
 function toneFor(variant: ButtonVariant, tone: Tone | undefined): Tone | undefined {
   if (variant === 'primary') return tone === 'danger' ? tone : undefined;
-  if (variant === 'secondary') return tone === 'warning' ? tone : undefined;
+  if (variant === 'secondary') return tone === 'warning' || tone === 'danger' ? tone : undefined;
   return variant === 'quiet' || variant === 'link' ? tones.find((one) => one === tone) : undefined;
 }
 
@@ -61,6 +61,8 @@ export const Button = withRef(function Button(
     size = 'medium',
     tone,
     raised = false,
+    round = false,
+    flush = false,
     busy = false,
     disabled = false,
     className,
@@ -93,6 +95,8 @@ export const Button = withRef(function Button(
       data-variant={variant}
       data-tone={toneFor(variant, tone)}
       data-raised={raised ? '' : undefined}
+      data-round={round ? '' : undefined}
+      data-flush={flush && variant === 'quiet' ? '' : undefined}
       data-size={size}
     />
   );
@@ -131,7 +135,15 @@ export interface ButtonLinkProps extends NativeProps<'a'>, Omit<ButtonLook, 'var
 
 /** A link that looks as a button. Use it when the press goes to a different page. */
 export const ButtonLink = withRef(function ButtonLink(
-  { variant = 'secondary', size = 'medium', raised = false, className, children, ...rest }: ButtonLinkProps,
+  {
+    variant = 'secondary',
+    size = 'medium',
+    raised = false,
+    round = false,
+    className,
+    children,
+    ...rest
+  }: ButtonLinkProps,
   ref: ForwardedRef<HTMLAnchorElement>,
 ): ReactElement {
   return (
@@ -142,6 +154,7 @@ export const ButtonLink = withRef(function ButtonLink(
       className={cx('nd-button', className)}
       data-variant={variant}
       data-size={size}
+      data-round={round ? '' : undefined}
       data-raised={raised ? '' : undefined}
     >
       {children}

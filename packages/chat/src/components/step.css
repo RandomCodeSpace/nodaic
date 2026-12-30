@@ -121,8 +121,8 @@
       margin-block-start: calc((var(--nd-work-first) - 0.375rem) / 2);
       margin-inline: 0.5rem 0.25rem;
       border: 0 solid var(--nd-dim);
-      border-block-end-width: 1.5px;
-      border-inline-end-width: 1.5px;
+      border-block-end-width: calc(var(--nd-icon-line) * 1px);
+      border-inline-end-width: calc(var(--nd-icon-line) * 1px);
       rotate: -45deg;
     }
 

@@ -32,6 +32,8 @@ export interface RowLinksProps<Key extends string | number = string | number> ex
   rows: readonly Key[];
   /** A link to a row that is not there does nothing. */
   links: readonly RowLink<NoInfer<Key>>[];
+  /** `false` is for rows with a round mark of their own: a line then starts at the row, and not at a second ring. */
+  rings?: boolean;
   /** The list. Each row has its key in `data-row`. Other elements can be between the rows. */
   children: ReactNode;
 }
@@ -123,6 +125,7 @@ export const RowLinks = withRef(function RowLinks<const Key extends string | num
   {
     rows,
     links,
+    rings = true,
     className,
     children,
     onPointerOver,
@@ -186,8 +189,8 @@ export const RowLinks = withRef(function RowLinks<const Key extends string | num
   const [focused, setFocused] = useState<number>();
   const active = [pointed, focused].find((row) => row !== undefined && plan.ofRow.has(row));
   const all = useMemo(
-    () => <Lines drawings={drawLinks(plan, plan.links, places.middles, places.unit, false)} />,
-    [plan, places],
+    () => <Lines drawings={drawLinks(plan, plan.links, places.middles, places.unit, false, rings)} />,
+    [plan, places, rings],
   );
   const own = active === undefined ? undefined : plan.ofRow.get(active);
 
@@ -236,7 +239,9 @@ export const RowLinks = withRef(function RowLinks<const Key extends string | num
           focusable="false"
         >
           {all}
-          {own ? <Lines strong drawings={drawLinks(plan, own, places.middles, places.unit, true)} /> : null}
+          {own ? (
+            <Lines strong drawings={drawLinks(plan, own, places.middles, places.unit, true, rings)} />
+          ) : null}
         </svg>
       )}
     </div>
