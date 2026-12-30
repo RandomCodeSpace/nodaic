@@ -482,7 +482,7 @@ test.each([
         <ListItem mark={<Tag tone="danger">High</Tag>} title="The total has a wrong sign" />
         <ListItem mark={<Tag tone="warning">Medium</Tag>} title="A title is too long" />
       </List>
-      <ui.DescriptionList compact items={[{ key: 'Owner', value: 'The platform team' }]} />
+      <ui.DescriptionList compact items={[{ key: 'owner', label: 'Owner', value: 'The platform team' }]} />
     </ui.Prose>,
   );
   expect(box('.nd-list-mark').width).toBe(edge);
