@@ -235,11 +235,22 @@
       box-shadow: none;
       color: var(--nd-on-selected);
 
+      &[data-variant='quiet'] {
+        --nd-ink: var(--nd-on-pressed);
+        --nd-text: var(--nd-on-pressed);
+        --nd-dim: var(--nd-on-pressed-dim);
+        --nd-neutral-text: var(--nd-on-pressed-dim);
+        background: var(--nd-pressed);
+        color: var(--nd-on-pressed);
+      }
+
       &[data-disabled]:not([aria-busy]) {
         opacity: 0.5;
       }
 
       @media (forced-colors: active) {
+        --nd-pressed: Highlight;
+        --nd-on-pressed: HighlightText;
         background: Highlight;
         color: HighlightText;
         forced-color-adjust: none;

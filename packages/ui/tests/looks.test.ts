@@ -193,6 +193,17 @@ describe.each(looks)('%s', (name) => {
       }
     });
 
+    test('the words of a pressed button have a contrast of 4.5:1 or more, and its ground is visible', () => {
+      for (const surface of surfaces) {
+        const [ground, below] = [on('pressed', surface), color(look, surface, scheme)];
+        expect(contrast(ground, below), surface).toBeGreaterThan(1.1);
+        for (const word of ['on-pressed', 'on-pressed-dim'])
+          expect(contrast(color(look, word, scheme), ground), `${word} on ${surface}`).toBeGreaterThanOrEqual(
+            4.5,
+          );
+      }
+    });
+
     test('a normal state in a tag has a contrast of 4.5:1 or more, and is quieter than the others', () => {
       for (const surface of surfaces)
         expect(

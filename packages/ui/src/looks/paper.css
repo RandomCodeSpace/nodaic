@@ -43,7 +43,7 @@
       transparent
     );
     /* The line below the head of a table in a text, and the one between two rows of a table or a list in a text */
-    --nd-line-head: light-dark(#17212b4d, #f2eee54d);
+    --nd-line-head: light-dark(#17212b38, #f2eee538);
     --nd-line-row: light-dark(#17212b1a, #f2eee51a);
 
     /* Neutral fills. They are translucent, so they work on each surface. */
@@ -77,6 +77,10 @@
     --nd-selected: light-dark(#d9e1ea, #2a3645);
     --nd-on-selected: light-dark(#17212b, #f2eee5);
     --nd-on-selected-dim: light-dark(#4f5257, #b9bfc8);
+    /* A quiet button that stays pressed. The color of a selection is for the open page. */
+    --nd-pressed: var(--nd-fill-hover);
+    --nd-on-pressed: var(--nd-ink);
+    --nd-on-pressed-dim: var(--nd-dim);
     --nd-thumb: light-dark(#fcfbf8, #48443b);
     --nd-on-thumb: light-dark(#17212b, #f2eee5);
     --nd-switch-on: light-dark(#1b51a5, #4479cd);

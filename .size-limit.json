@@ -8,17 +8,17 @@
   {
     "name": "Styles of all components",
     "path": "packages/ui/dist/styles.css",
-    "limit": "30.9 kB"
+    "limit": "31.5 kB"
   },
   {
     "name": "Styles of 16 components, with the tokens of Paper",
     "path": "packages/ui/tests/some.css",
-    "limit": "10.1 kB"
+    "limit": "10.3 kB"
   },
   {
     "name": "Paper",
     "path": "packages/ui/dist/paper.css",
-    "limit": "2.9 kB"
+    "limit": "3.1 kB"
   },
   {
     "name": "Transit",
@@ -406,7 +406,7 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ CodeView }",
     "ignore": ["react", "react-dom"],
-    "limit": "12.2 kB"
+    "limit": "12.3 kB"
   },
   {
     "name": "QrCode",

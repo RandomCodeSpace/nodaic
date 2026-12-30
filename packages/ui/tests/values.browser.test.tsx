@@ -45,6 +45,8 @@ function look(): string[] {
 
 /** Shows the end of each movement at once. */
 function settle(): void {
+  // A window gives the focus to its first button, and the line and the color of the focus depend on the last key.
+  if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
   for (const animation of document.getAnimations()) {
     if (animation.effect?.getTiming().iterations === Infinity) animation.cancel();
     else animation.finish();

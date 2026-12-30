@@ -80,6 +80,10 @@
     --nd-selected: light-dark(#15181a, #ffffff);
     --nd-on-selected: light-dark(#ffffff, #15181a);
     --nd-on-selected-dim: light-dark(#c5cbcd, #565d60);
+    /* A quiet button that stays pressed */
+    --nd-pressed: var(--nd-selected);
+    --nd-on-pressed: var(--nd-on-selected);
+    --nd-on-pressed-dim: var(--nd-on-selected-dim);
     --nd-thumb: light-dark(#15181a, #ffffff);
     --nd-on-thumb: light-dark(#ffffff, #15181a);
     --nd-switch-on: light-dark(#15181a, #ffffff);
