@@ -179,10 +179,10 @@ export const StopTrack = withRef(function StopTrack<
     if (hasAction || !acted.current) return;
     acted.current = false;
     if (document.activeElement !== document.body) return;
-    first.current
-      ?.closest('.nd-stop-track-line')
-      ?.querySelector<HTMLInputElement>('input:checked')
-      ?.focus({ preventScroll: true });
+    const line = first.current?.closest('.nd-stop-track-line');
+    // It can also mean that no stop is chosen.
+    const next = line?.querySelector('input:checked') ?? line?.querySelector('input:not([aria-disabled])');
+    if (next instanceof HTMLInputElement) next.focus({ preventScroll: true });
   }, [hasAction]);
   // All names have the same place, so the size is always the size of the longest one.
   const all = options.map((option) => (

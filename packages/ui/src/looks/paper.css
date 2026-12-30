@@ -433,6 +433,14 @@
     }
   }
 
+  /* The browser does it only for the native `disabled`, and many parts keep the focus. */
+  @media (forced-colors: active) {
+    :where(:root),
+    [data-nd-look='paper'] {
+      --nd-off: GrayText;
+    }
+  }
+
   /* A squircle looks tighter than an arc, so each radius is 1.3 times as large. */
   @supports (corner-shape: squircle) {
     :where(:root),

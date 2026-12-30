@@ -8,7 +8,7 @@ import { useChartWords } from './translation.tsx';
 import { storeOf, type ChartView, type ViewStore } from './view.ts';
 import type { ChartWords } from './words.ts';
 
-const AllIcon = icon('AllIcon', 'M3 6V3h3M10 3h3v3M13 10v3h-3M6 13H3v-3');
+const AllIcon = icon('AllIcon', 'M2 5.5V2h3.5M10.5 2H14v3.5M14 10.5V14h-3.5M5.5 14H2v-3.5');
 
 export interface ChartControlsProps extends Omit<NativeProps<'div'>, 'children' | 'role'> {
   /** The view of the chart, from `useChartView`. */

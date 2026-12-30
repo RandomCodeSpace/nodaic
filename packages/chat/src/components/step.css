@@ -156,13 +156,17 @@
     }
 
     /* Always there, or the line looks like a text. It is quiet until the pointer or the focus comes. */
-    @media (hover: hover) {
-      &:not(:hover, :focus-visible, :has(:focus-visible))::after {
-        opacity: 0.6;
-      }
+    &:not(:focus-visible, :has(:focus-visible))::after {
+      opacity: 0.6;
+    }
 
+    @media (hover: hover) {
       &[data-folds]:hover {
         color: var(--nd-ink);
+
+        &::after {
+          opacity: 1;
+        }
       }
     }
 
