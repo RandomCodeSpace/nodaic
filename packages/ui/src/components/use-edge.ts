@@ -55,7 +55,7 @@ export function watchInside(bar: Element, content: Element): { look: () => void;
  * Gives `bar` the attribute `data-edge` while content is behind it. The browser tells it one time for each change, so a
  * scroll runs no script.
  *
- * A sticky bar of the class `nd-edge-stick` goes 1 px over the edge of the box as soon as it sticks. With `mark`, the bar
+ * A sticky bar of the class `nd-edge-stick` goes 2 px over the edge of the box as soon as it sticks. With `mark`, the bar
  * is outside the box, and `mark` is the first pixel of the content.
  */
 export function useEdge(
@@ -91,8 +91,8 @@ export function useEdge(
         // A part that is not displayed has no size.
         element.toggleAttribute('data-edge', over && box.height > 0);
       },
-      // The end of a scroll can be a part of a pixel before the end of the content.
-      { root: around, rootMargin: '0.5px', threshold: 1 },
+      // Safari on a Mac scrolls by complete pixels, so the end of a scroll can be almost 1 px before the end of the content.
+      { root: around, rootMargin: '1.5px', threshold: 1 },
     );
     observer.observe(seen);
     return () => {

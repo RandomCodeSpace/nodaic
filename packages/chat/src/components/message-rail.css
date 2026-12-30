@@ -4,6 +4,7 @@
     position: absolute;
     inset: 0;
     z-index: 1;
+    container: nd-rail / inline-size;
     pointer-events: none;
 
     [data-nd-over] ~ & {
@@ -126,6 +127,33 @@
     overflow: hidden;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 3;
+  }
+
+  /* A narrow place, only with a pointer: the marks stand in the side of the text. */
+  @container nd-rail (width < 56rem) {
+    .nd-message-rail {
+      inset-inline-end: 0.625rem;
+      inline-size: 1.25rem;
+
+      &::before,
+      &[data-chosen]::after {
+        inset-inline-end: 0.125rem;
+        inline-size: 0.75rem;
+      }
+
+      &[data-chosen]::after {
+        inline-size: 0.625rem;
+      }
+    }
+
+    .nd-message-rail-marks {
+      inset-inline-end: 0.125rem;
+      inline-size: 0.5rem;
+    }
+
+    .nd-message-rail-card {
+      inset-inline-end: 2.25rem;
+    }
   }
 
   @keyframes nd-own-wait {

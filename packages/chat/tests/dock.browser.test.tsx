@@ -65,8 +65,13 @@ describe('the dock', () => {
     expect(Math.abs(dock().getBoundingClientRect().top - view().getBoundingClientRect().bottom)).toBeLessThan(
       1,
     );
-    view().scrollTop = view().scrollHeight;
-    await expect.poll(() => dock().hasAttribute('data-edge')).toBe(false);
+    // The messages get their real heights on the way, so one step does not always reach the end.
+    await expect
+      .poll(() => {
+        view().scrollTop = view().scrollHeight;
+        return dock().hasAttribute('data-edge');
+      })
+      .toBe(false);
   });
 
   test('has the color of a card and of the page', async () => {

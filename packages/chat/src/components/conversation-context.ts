@@ -18,6 +18,8 @@ export interface RailValue {
   list: RefObject<HTMLElement | null>;
   goTo?: (target: Element | Range | null, options?: GoToOptions) => void;
   atEnd: boolean;
+  /** The text makes room for the marks in a narrow place. */
+  sides?: true;
   /** The application controls the place of the reader. So it goes to each message, also to one that is in the page. */
   own?: true;
 }

@@ -65,8 +65,8 @@ The rail shows only if all of these are true:
 
 - There are four or more messages of the user.
 - The conversation is two times as high as its window, or higher.
-- The place of the conversation is 56 rem (896 px) wide or more. So the rail is beside the text, and never over it. A
-  phone has no rail.
+- The place of the conversation is 36 rem (576 px) wide or more, and for a finger 56 rem (896 px). The text leaves a side free
+  for the marks, so they are never over it. A phone has no rail.
 - The place is 20 rem (320 px) high or more.
 
 The marks are 6 to 12 px apart. If there are too many for this, one mark stands for more messages. The keys and the
