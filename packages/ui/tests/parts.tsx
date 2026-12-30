@@ -691,6 +691,11 @@ export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<E
       defaultExpanded={['src']}
     />
   ),
+  Veil: (
+    <ui.Veil loading label="Loading the runs">
+      <p data-own-content>Run 1482</p>
+    </ui.Veil>
+  ),
   VisuallyHidden: <ui.VisuallyHidden>Only for a screen reader</ui.VisuallyHidden>,
   Workspace: (
     <ui.Workspace

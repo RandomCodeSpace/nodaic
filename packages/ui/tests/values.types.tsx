@@ -1321,3 +1321,14 @@ export function results(control: Element | null): (() => void)[] {
     ui.say('#save', 'Saved'),
   ];
 }
+
+/** Old content that loads again. */
+export const veils = [
+  <ui.Veil key="" loading={on} label="Loading the runs">
+    {text}
+  </ui.Veil>,
+  // @ts-expect-error -- it must know if something loads
+  <ui.Veil key="">{text}</ui.Veil>,
+  // @ts-expect-error -- it lies over something
+  <ui.Veil key="" loading />,
+];

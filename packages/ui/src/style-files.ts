@@ -120,6 +120,7 @@ export const styleFiles = {
     tooltip: 'base popup',
     tour: 'base button icons',
     tree: 'base icons',
+    veil: 'base spinner toast visually-hidden workspace',
     'visually-hidden': 'base',
     workspace: 'base button edge-bar icons resize-handle shell toast',
   },
