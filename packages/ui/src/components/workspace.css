@@ -37,6 +37,7 @@
      */
     position: relative;
     isolation: isolate;
+    --nd-surface: var(--nd-canvas);
     background: var(--nd-canvas);
     color: var(--nd-ink);
     overflow: clip;
@@ -128,6 +129,7 @@
     inline-size: 48px;
     padding-block: calc(0.5rem + var(--nd-in-top)) calc(0.5rem + var(--nd-in-bottom));
     border-inline-end: 1px solid var(--nd-line);
+    --nd-surface: var(--nd-rail);
     background: var(--nd-rail);
     overflow: hidden auto;
     scrollbar-width: none;
@@ -154,6 +156,7 @@
     flex-direction: column;
     inline-size: var(--nd-width);
     padding-block: var(--nd-in-top) var(--nd-in-bottom);
+    --nd-surface: var(--nd-rail);
     background: var(--nd-rail);
     outline: 0;
     opacity: 0;
@@ -223,6 +226,7 @@
     block-size: clamp(120px, var(--nd-size, 40%), max(120px, 100% - 160px));
     margin-block-end: calc(var(--nd-in-bottom) * -1);
     padding-block-end: var(--nd-in-bottom);
+    --nd-surface: var(--nd-panel);
     background: var(--nd-panel);
 
     &[hidden] {
@@ -274,6 +278,7 @@
     flex-direction: column;
     inline-size: var(--nd-width);
     padding-block: var(--nd-in-top) var(--nd-in-bottom);
+    --nd-surface: var(--nd-panel);
     background: var(--nd-panel);
     outline: 0;
 
@@ -343,7 +348,6 @@
   .nd-workspace-head {
     flex: none;
     min-inline-size: 0;
-    border-block-end: 1px solid var(--nd-line);
   }
 
   .nd-workspace-title {

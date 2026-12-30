@@ -28,7 +28,7 @@ Keep the content until `onClosed`. It runs when the panel is out of view.
 
 [A log that can cover the content](../../../examples/workspace/wide.tsx)
 
-With `header`, you give the line above the content. Put a button in it that closes the panel, because a finger has no
+The head of the panel has a soft edge only while content is behind it. With `header`, you give this head. Put a button in it that closes the panel, because a finger has no
 Escape key. If the header has tabs, set `tab` to the id of the open tab. The `id` of the panel is the one for
 `aria-controls`.
 

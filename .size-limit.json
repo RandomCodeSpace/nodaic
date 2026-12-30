@@ -13,7 +13,7 @@
   {
     "name": "Styles of 16 components, with the tokens of Paper",
     "path": "packages/ui/tests/some.css",
-    "limit": "8.4 kB"
+    "limit": "8.5 kB"
   },
   {
     "name": "Paper",
@@ -142,7 +142,7 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ Workspace, RailButton }",
     "ignore": ["react", "react-dom"],
-    "limit": "10.3 kB"
+    "limit": "10.9 kB"
   },
   {
     "name": "Combobox",

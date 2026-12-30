@@ -30,6 +30,7 @@
 @import '../components/document-tabs.css';
 @import '../components/dot.css';
 @import '../components/editable.css';
+@import '../components/edge-bar.css';
 @import '../components/empty-state.css';
 @import '../components/field.css';
 @import '../components/fieldset.css';

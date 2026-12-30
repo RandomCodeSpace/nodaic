@@ -15,6 +15,7 @@ export { toneOrNone } from './components/tone.ts';
 export { useJoinedRef } from './components/use-joined-ref.ts';
 export { followKeyboard } from './components/keyboard.ts';
 export { moveBeside, roomBeside } from './components/place-beside.ts';
+export { useEdge } from './components/use-edge.ts';
 export { useLayoutEffect } from './components/use-layout-effect.ts';
 export { useScrollStop } from './components/use-scroll-stop.ts';
 export { useStarted } from './components/use-started.ts';
