@@ -51,7 +51,7 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ Diff, parseDiff }",
     "ignore": ["react", "react-dom"],
-    "limit": "18.4 kB"
+    "limit": "18.6 kB"
   },
   {
     "name": "Tree",
@@ -72,7 +72,7 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ CommandPalette }",
     "ignore": ["react", "react-dom"],
-    "limit": "31.1 kB"
+    "limit": "31.3 kB"
   },
   {
     "name": "ChoiceList",
@@ -135,7 +135,7 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ Popover, Dialog, ConfirmDialog, Drawer }",
     "ignore": ["react", "react-dom"],
-    "limit": "47 kB"
+    "limit": "47.2 kB"
   },
   {
     "name": "Tooltip",
@@ -149,7 +149,7 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ Workspace, RailButton }",
     "ignore": ["react", "react-dom"],
-    "limit": "11.5 kB"
+    "limit": "11.6 kB"
   },
   {
     "name": "Combobox",

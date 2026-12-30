@@ -38,18 +38,18 @@ export type Toned =
     }
   | { variant: 'danger'; tone?: never; flush?: never; quiet?: never }
   | {
-      variant: 'link';
-      tone?: Tone | undefined;
-      /** The color of the text or of the `tone`, with a line only at the pointer and the focus. Not for a sentence. */
-      quiet?: boolean;
-      flush?: never;
-    }
-  | {
       quiet?: never;
       variant: 'quiet';
       tone?: Tone | undefined;
       /** The words start at the edge of the text around the button, for example in a list of such buttons. */
       flush?: boolean;
+    }
+  | {
+      variant: 'link';
+      tone?: Tone | undefined;
+      /** The color of the text or of the `tone`, with a line only at the pointer and the focus. Not for a sentence. */
+      quiet?: boolean;
+      flush?: never;
     };
 
 export interface ButtonBase extends Omit<NativeProps<'button'>, 'formAction'>, ButtonLook {
