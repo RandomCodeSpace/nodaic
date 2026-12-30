@@ -31,7 +31,7 @@
     align-items: center;
     gap: 0.3125rem 0.625rem;
     min-block-size: 2.75rem;
-    padding: 0.3125rem 0.5rem 0.3125rem 0.875rem;
+    padding: 0.3125rem 0.5rem 0.3125rem 0.75rem;
     border-block-end: 1px solid var(--nd-line);
 
     .nd-diff[data-size='small'] > & {
@@ -44,18 +44,25 @@
   .nd-diff-path {
     container-type: inline-size;
     display: flex;
-    flex: 1 1 5.25rem;
+    flex: 1 1 9rem;
+    align-items: baseline;
+    gap: 0.5rem;
     min-inline-size: 0;
     padding-block-start: var(--nd-nudge);
     font-family: var(--nd-font-mono);
     font-size: var(--nd-text-s);
     font-weight: 600;
     white-space: nowrap;
+
+    /* It stands on the line of the name, also with letters of a different font. */
+    & .nd-diff-count {
+      padding: 0;
+    }
   }
 
   /*
-   * The width of the name alone says if the head needs a second line. The path then takes all the room of its line, and
-   * without room, its folder gives way.
+   * The width of the name alone, with its counts, says if the head needs a second line. The path then takes all the room of its
+   * line, and without room, its folder gives way.
    */
   .nd-diff-path[data-nd-name] {
     container-type: normal;
@@ -71,28 +78,40 @@
       visibility: hidden;
     }
 
+    /* One or two letters of a folder say nothing. Then the folder goes to a line below, and nobody sees this line. */
     & > .nd-diff-names {
       container-type: inline-size;
-    }
-
-    & > .nd-diff-names > .nd-cut-name,
-    & > .nd-diff-names > .nd-cut-name-only {
-      font-size: inherit;
-    }
-
-    /* One or two letters of a folder say nothing. Then the folder goes to a line below, and nobody sees this line. */
-    & > .nd-diff-names > .nd-cut-name {
-      flex: 1;
       flex-wrap: wrap-reverse;
-      justify-content: flex-start;
       align-content: flex-end;
+      gap: 0;
       block-size: 1.75rem;
     }
 
-    & > .nd-diff-names > .nd-cut-name > .nd-cut-name-folder {
+    & > .nd-diff-names > .nd-cut-name-folder {
       flex: 1 0 5ch;
       max-inline-size: max-content;
     }
+
+    /* A path is never from right to left, but it stands at the start of its line. */
+    [dir='rtl'] & > .nd-diff-names {
+      justify-content: flex-end;
+    }
+  }
+
+  .nd-diff-own {
+    display: flex;
+    flex: 0 1 auto;
+    align-items: baseline;
+    gap: 0.5rem;
+    min-inline-size: 0;
+    max-inline-size: 100%;
+  }
+
+  /* A copy takes the hidden name. */
+  .nd-diff-names > .nd-cut-name-folder,
+  .nd-diff-own > .nd-cut-name-own {
+    -webkit-user-select: none;
+    user-select: none;
   }
 
   /* A file with a new name: a person must be able to read both paths completely, also on a phone. */
@@ -101,7 +120,7 @@
     display: block;
     /* The letters of the code stand a little higher than the ones of the counts. */
     padding-block-start: max(var(--nd-nudge), 0.125rem);
-    flex-basis: 9rem;
+    flex-basis: 13rem;
     line-height: var(--nd-text-s-line);
     overflow-wrap: anywhere;
     white-space: normal;
@@ -152,14 +171,14 @@
   }
 
   /* One letter of a folder says nothing. */
-  @container (width < 6rem) {
+  @container (width < 9.5rem) {
     .nd-diff-names > .nd-cut-name > .nd-cut-name-folder {
       display: none;
     }
   }
 
   /* With little room, only the new name shows. A screen reader still says both. */
-  @container (width < 12rem) {
+  @container (width < 15.5rem) {
     .nd-diff-names > .nd-diff-from,
     .nd-diff-names > .nd-diff-to {
       position: absolute;
@@ -224,9 +243,9 @@
 
   .nd-diff-view {
     --nd-diff-digits: 2;
-    /* The largest number with the space before it, and the column of the sign */
+    /* The largest number with the space before it, and the sign with a clear space at its two sides */
     --nd-diff-number: calc(var(--nd-diff-digits) * 1ch + 0.75rem);
-    --nd-diff-signs: 1.625rem;
+    --nd-diff-signs: 1.75rem;
     --nd-diff-gutter: calc(var(--nd-diff-number) * 2 + var(--nd-diff-signs));
     position: relative;
     container-type: inline-size;
@@ -353,8 +372,9 @@
 
   .nd-diff-sign {
     color: var(--nd-diff-sign, var(--nd-dim));
+    padding-inline-start: 0.6875rem;
     font-weight: 600;
-    text-align: center;
+    text-align: start;
     user-select: none;
 
     .nd-diff-line[data-nd-kind='added'] > &::before {
@@ -442,7 +462,10 @@
       display: block;
       inline-size: 1.125rem;
       block-size: 1.125rem;
-      margin: calc((var(--nd-diff-row) - 1.125rem) / 2) auto;
+      margin-block: calc((var(--nd-diff-row) - 1.125rem) / 2);
+      /* Its middle is the middle of the sign. */
+      margin-inline-start: -0.3125rem;
+      text-align: center;
       border-radius: var(--nd-radius-xs);
       background: var(--nd-accent-fill);
       color: var(--nd-on-accent);
@@ -461,7 +484,7 @@
     font-style: italic;
   }
 
-  /* Where a hunk is. It starts with the code, so the numbers have their column to themselves. */
+  /* Where a hunk is. It starts on the line of the path and of the numbers. */
   .nd-diff-bar {
     background: color-mix(in srgb, var(--nd-fill) 60%, transparent);
     color: var(--nd-dim);
@@ -472,7 +495,7 @@
     align-items: center;
     gap: 0.75rem;
     min-block-size: 1.75rem;
-    padding-inline: var(--nd-diff-gutter) 0.5rem;
+    padding-inline: 0.75rem 0.5rem;
   }
 
   .nd-diff-range {
@@ -600,7 +623,7 @@
   /* On a phone, one column has the number: the old one of a removed line, and the new one of each other line. */
   @container (width < 26rem) {
     .nd-diff-line {
-      grid-template-columns: var(--nd-diff-number) 1.25rem minmax(0, 1fr);
+      grid-template-columns: var(--nd-diff-number) var(--nd-diff-signs) minmax(0, 1fr);
     }
 
     .nd-diff-old {
@@ -629,11 +652,7 @@
 
     .nd-diff-text,
     .nd-diff-end {
-      padding-inline: calc(var(--nd-diff-number) + 1.25rem) 0.5rem;
-    }
-
-    .nd-diff-hunk {
-      padding-inline: calc(var(--nd-diff-number) + 1.25rem) 0.375rem;
+      padding-inline: calc(var(--nd-diff-number) + var(--nd-diff-signs)) 0.5rem;
     }
 
     .nd-diff-extra {

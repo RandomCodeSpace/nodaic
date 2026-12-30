@@ -62,4 +62,8 @@
   .nd-full-name-folder {
     color: var(--nd-dim);
   }
+
+  .nd-full-name-end[data-short] {
+    white-space: nowrap;
+  }
 }
