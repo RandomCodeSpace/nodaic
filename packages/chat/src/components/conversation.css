@@ -57,6 +57,8 @@
      */
     & > * {
       content-visibility: var(--nd-own-far, auto);
+      /* The browser cuts what is outside of such a message, also a line or the ring of the focus. */
+      overflow-clip-margin: 0.25rem;
       contain-intrinsic-size: auto 6rem;
     }
 

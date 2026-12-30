@@ -279,6 +279,12 @@
     justify-content: flex-end;
   }
 
+  /* The box of the table cuts the ring of a button at its edge. */
+  .nd-data-open:focus-visible,
+  .nd-data-actions .nd-button:focus-visible {
+    outline-offset: -2px;
+  }
+
   .nd-data-open {
     & > .nd-icon {
       transition: rotate var(--nd-fast) var(--nd-ease);

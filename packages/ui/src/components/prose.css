@@ -301,8 +301,11 @@
 
   /* `ProseTable` is the box that scrolls, so the table stays a table. The soft edges say that there is more. */
   .nd-prose-table {
-    max-inline-size: 100%;
+    /* A ring in the first column is outside of its text. The text stays in line with the text above. */
+    max-inline-size: calc(100% + 0.25rem);
     margin-block: var(--nd-prose-space, 0.875em);
+    margin-inline-start: -0.25rem;
+    padding-inline-start: 0.25rem;
     overflow: auto hidden;
     overscroll-behavior-inline: contain;
     scrollbar-width: none;

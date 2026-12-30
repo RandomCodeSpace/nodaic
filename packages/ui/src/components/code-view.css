@@ -334,7 +334,8 @@
 
     &:focus-visible {
       outline: 2px solid var(--nd-focus);
-      outline-offset: 0;
+      /* The last line of the file is at the edge of the box. */
+      outline-offset: -2px;
     }
 
     @media (hover: hover) {

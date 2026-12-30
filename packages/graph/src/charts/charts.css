@@ -34,9 +34,9 @@
     display: flex;
     gap: 0.25rem;
     min-inline-size: 0;
-    margin-inline-start: -0.375rem;
-    /* The ring of the focus is outside of a name. */
-    padding-block: 0.1875rem;
+    /* The ring of the focus is outside of a name, and this box would cut it. */
+    margin-inline-start: -0.5625rem;
+    padding: 0.1875rem;
     overflow-x: auto;
     scrollbar-width: thin;
     scrollbar-color: var(--nd-line-strong) transparent;

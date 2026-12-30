@@ -126,6 +126,8 @@
     --nd-edge-control: 0 0 #0000;
     --nd-edge-accent: 0 0 #0000;
     --nd-edge-field: inset 0 0 0 1.5px var(--nd-line-strong);
+    /* How far the line of a raised part is outside of it. A box that cuts its content has this room inside. */
+    --nd-edge-room: 1.5px;
     --nd-edge-raised: 0 0 0 1.5px light-dark(#c3cac6, #41484c);
     --nd-edge-float:
       0 0 0 1.5px light-dark(#c3cac6, #4d555a), 0 10px 22px -6px light-dark(#00000047, #000000b3);

@@ -2,6 +2,7 @@
   .nd-scroll-area {
     overflow: auto;
     max-block-size: 16rem;
+    padding: var(--nd-edge-room);
     scrollbar-width: thin;
     overscroll-behavior: contain;
     --nd-surface: var(--nd-raised);
@@ -26,6 +27,9 @@
 
   .nd-scroll-area[data-fade] {
     --nd-surface: inherit;
+    /* The ring of a control at its start is outside of the control. The text stays in line with the text above. */
+    margin-inline-start: -0.25rem;
+    padding-inline-start: 0.25rem;
     background: none;
   }
 
@@ -35,7 +39,7 @@
    */
   .nd-scroll-more {
     position: sticky;
-    inset-block-end: 0.125rem;
+    inset-block-end: calc(0.125rem - var(--nd-edge-room));
     z-index: 1;
     display: grid;
     place-items: center;

@@ -66,6 +66,8 @@
   /* The area for the press of the last button can be wider than a short head. It must not make the box scroll. */
   .nd-answer > .nd-prose-table > table {
     overflow-x: clip;
+    /* The ring of the focus in the first column is outside of the text. */
+    overflow-clip-margin: 0.25rem;
   }
 
   /* The place of the button: beside the text and without a size, so the head is the same with and without it. */

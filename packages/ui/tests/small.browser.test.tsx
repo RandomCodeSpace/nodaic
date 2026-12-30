@@ -481,7 +481,8 @@ test('the content of tabs fills the rest of a place, and scrolls there', async (
     expect(heightOf('.nd-tabs')).toBe(240);
     const panel = page.getByRole('tabpanel').element();
     expect(panel.scrollHeight).toBeGreaterThan(panel.clientHeight + 100);
-    expect(panel.clientHeight + heightOf('.nd-tab-list')).toBeCloseTo(240, 0);
+    const top = document.querySelector('.nd-tabs')?.getBoundingClientRect().top ?? Number.NaN;
+    expect(panel.getBoundingClientRect().bottom - top).toBeCloseTo(240, 0);
     await page.getByRole('tab', { name: 'Short' }).click();
     // The old view goes away one frame later.
     await expect.poll(() => heightOf('.nd-tabs')).toBeLessThanOrEqual(most);

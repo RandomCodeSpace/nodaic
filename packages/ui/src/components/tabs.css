@@ -15,6 +15,9 @@
   .nd-tab-list[data-scroll] {
     flex-wrap: nowrap;
     flex-shrink: 0;
+    /* The line around the chosen tab is outside of it, and this box would cut it. */
+    margin-block-start: calc(var(--nd-edge-room) * -1);
+    padding: var(--nd-edge-room) var(--nd-edge-room) 0.375rem;
     overflow: auto hidden;
     overscroll-behavior-inline: contain;
     scrollbar-width: none;
@@ -159,6 +162,9 @@
     & > .nd-tab-panel {
       flex: 1 1 auto;
       min-block-size: 0;
+      /* For the line of a table or a card that is as wide as the panel */
+      padding-inline: var(--nd-edge-room);
+      padding-block-end: 0.25rem;
       overflow: auto;
       overscroll-behavior: contain;
 
