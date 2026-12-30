@@ -964,15 +964,89 @@ describe('a comment', () => {
   });
 });
 
+const codeOf = (text: string): HTMLElement => {
+  const code = rowOf(text)?.querySelector<HTMLElement>('.nd-diff-code');
+  if (!code) throw new Error('No line');
+  return code;
+};
+/** Longer than the time that a click waits for a second one. */
+const wait = (): Promise<void> => new Promise((done) => setTimeout(done, 450));
+
 describe('a press', () => {
-  test('with a finger works on the complete line, and with a mouse only on the numbers', async () => {
+  const text = { position: { x: 45, y: 8 } };
+
+  test('with a finger opens the box at once, and with a mouse a moment later', async () => {
     await render(<File />);
-    const code = rowOf('};')?.querySelector('.nd-diff-code');
-    tap(code, 'mouse');
-    await frames(2);
-    expect(document.querySelector('textarea')).toBeNull();
-    tap(code, 'touch');
+    tap(codeOf('};'), 'touch');
     await expect.element(box('Comment on line 13')).toHaveFocus();
+    await userEvent.click(codeOf('const session'), text);
+    await expect.element(box('Comment on line 10')).toHaveFocus();
+    // A second click on the line goes to its box, as with the number.
+    await userEvent.click(codeOf('const session'), text);
+    await wait();
+    expect(document.querySelectorAll('textarea')).toHaveLength(2);
+    expect(getComputedStyle(rowOf('};') ?? document.body).cursor).toBe('pointer');
+  });
+
+  test('that selects a text opens nothing: a double click, and a drag in one line or over many', async () => {
+    await render(<File />);
+    await userEvent.dblClick(codeOf('const session'), text);
+    await wait();
+    expect(String(document.getSelection()).trim()).toMatch(/^(?:const|session)$/);
+    expect(document.querySelector('textarea')).toBeNull();
+    // This click takes the selection away.
+    await userEvent.click(codeOf('};'), { position: { x: 200, y: 8 } });
+    await wait();
+    expect(document.querySelector('textarea')).toBeNull();
+    for (const [from, to] of [
+      ['const session', 'const session'],
+      ['const session', '};'],
+    ] as const) {
+      document.getSelection()?.removeAllRanges();
+      await userEvent.dragAndDrop(codeOf(from), codeOf(to), {
+        sourcePosition: { x: 40, y: 8 },
+        targetPosition: { x: from === to ? 120 : 48, y: 8 },
+      });
+      await wait();
+      expect(String(document.getSelection()).length, to).toBeGreaterThan(3);
+      expect(document.querySelector('textarea')).toBeNull();
+    }
+  });
+
+  test('with a key, a different button, on a link or without comments opens nothing', async () => {
+    const screen = await render(<File />);
+    for (const modifier of ['Shift', 'Control', 'Alt', 'Meta'] as const) {
+      document.getSelection()?.removeAllRanges();
+      await userEvent.click(codeOf('};'), { ...text, modifiers: [modifier] });
+    }
+    document.getSelection()?.removeAllRanges();
+    await userEvent.click(codeOf('};'), { ...text, button: 'middle' });
+    // An extension of the browser can make a link of an address.
+    const link = Object.assign(document.createElement('a'), { textContent: 'link' });
+    codeOf('};').append(link);
+    await userEvent.click(link);
+    link.remove();
+    await wait();
+    expect(document.querySelector('textarea')).toBeNull();
+    await screen.rerender(<Diff path="a" hunks={small} />);
+    document.getSelection()?.removeAllRanges();
+    await userEvent.click(codeOf('};'), text);
+    await wait();
+    expect(document.querySelector('textarea')).toBeNull();
+    expect(getComputedStyle(rowOf('};') ?? document.body).cursor).not.toBe('pointer');
+  });
+
+  test('that waits keeps a draft that comes in the meantime', async () => {
+    const change = vi.fn<(drafts: readonly DiffDraft[]) => void>();
+    const file = (drafts: readonly DiffDraft[]): ReactElement => (
+      <Diff path="a" hunks={small} drafts={drafts} onDraftsChange={change} onCommentAdd={vi.fn()} />
+    );
+    const screen = await render(file([]));
+    await userEvent.click(codeOf('};'), text);
+    await screen.rerender(file([{ id: 'other', side: 'new', line: 10, text: 'A text' }]));
+    await wait();
+    expect(change).toHaveBeenCalledOnce();
+    expect(change.mock.calls[0]?.[0].map(({ line }) => line)).toEqual([10, 13]);
   });
 
   test('that ends a selection opens nothing', async () => {
