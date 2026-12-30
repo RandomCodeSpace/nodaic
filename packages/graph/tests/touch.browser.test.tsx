@@ -35,6 +35,8 @@ async function swipe([x, y]: Point, way: number): Promise<void> {
     await send('touchMove', [x, y - (way * step) / 4]);
     await drawn(1);
   }
+  // The finger stands still at the end. Without it, the page can roll on, and then the next tap only stops the page.
+  await wait(100);
   await send('touchEnd');
   await drawn();
 }

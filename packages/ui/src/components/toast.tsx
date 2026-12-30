@@ -9,11 +9,12 @@ import {
   type ReactNode,
   type RefObject,
 } from 'react';
+import { createPortal } from 'react-dom';
 import { Button, IconButton } from './button.tsx';
 import { cx } from './cx.ts';
 import { CloseIcon } from './icons.tsx';
 import { Dot } from './dot.tsx';
-import { usePortalContainer } from './theme.tsx';
+import { usePortalPlace } from './theme.tsx';
 import { tones, type Tone } from './tone.ts';
 import { useJoinedRef } from './use-joined-ref.ts';
 import { withRef } from './with-ref.ts';
@@ -92,19 +93,27 @@ export const Toaster = withRef(function Toaster(
   useMiddleOf(area, box);
   const words = useWords();
   const top = place === 'top';
+  const container = usePortalPlace();
   return (
     <BaseToast.Provider toastManager={manager}>
-      <BaseToast.Portal container={usePortalContainer()}>
-        <BaseToast.Viewport
-          aria-label={words.notifications}
-          {...rest}
-          ref={joined}
-          className={cx('nd-toaster', className)}
-          data-place={top ? 'top' : undefined}
-        >
-          <Messages closeLabel={words.close} top={top} paused={paused} />
-        </BaseToast.Viewport>
-      </BaseToast.Portal>
+      {/* Not the portal of Base UI: React adds its complete set of listeners to each container, and this part is there from
+          the start of the page. Base UI needs two containers. */}
+      {container &&
+        createPortal(
+          // A modal dialog leaves an element with this attribute alone.
+          <div data-base-ui-portal="">
+            <BaseToast.Viewport
+              aria-label={words.notifications}
+              {...rest}
+              ref={joined}
+              className={cx('nd-toaster', className)}
+              data-place={top ? 'top' : undefined}
+            >
+              <Messages closeLabel={words.close} top={top} paused={paused} />
+            </BaseToast.Viewport>
+          </div>,
+          container,
+        )}
     </BaseToast.Provider>
   );
 });

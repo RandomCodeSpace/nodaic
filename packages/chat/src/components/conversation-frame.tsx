@@ -20,6 +20,7 @@ import {
 } from './conversation-context.ts';
 import { Over } from './conversation-over.tsx';
 import { ArrowDownIcon } from './icons.tsx';
+import { showTurnTools } from './turn-tools.ts';
 import { useChatWords } from './words.tsx';
 
 /** What each `Conversation` shows, with its own place or with one of the application. */
@@ -105,10 +106,12 @@ export function ConversationFrame({
   const status = useRef<HTMLOutputElement>(null);
   const newest = useRef<Element | null>(null);
   const started = useRef(false);
+  const { list } = beside;
   useEffect(() => {
     started.current = true;
     watchInput();
-  }, []);
+    return view.current && list.current ? showTurnTools(view.current, list.current) : undefined;
+  }, [view, list]);
 
   useLayoutEffect(() => {
     const { current } = view;

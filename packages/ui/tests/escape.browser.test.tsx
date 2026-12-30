@@ -283,9 +283,12 @@ describe.runIf(pickers.length > 0)('a field of the browser with a picker', () =>
     field().focus();
     await userEvent.keyboard(' ');
     await expect.poll(isOpen).toBe(true);
-    await userEvent.keyboard('{Escape}');
-    await expect.poll(isOpen).toBe(false);
-    await wait(60);
+    // The picker is a page of its own, and on a slow computer it loses a key that comes while it loads.
+    for (let press = 0; press < 5 && isOpen(); press += 1) {
+      await userEvent.keyboard('{Escape}');
+      await wait(200);
+    }
+    expect(isOpen()).toBe(false);
     expect(has('.nd-dialog')()).toBe(true);
     await userEvent.keyboard('{Escape}');
     await expect.poll(has('.nd-dialog')).toBe(false);

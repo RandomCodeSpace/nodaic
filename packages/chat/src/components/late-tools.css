@@ -12,7 +12,9 @@
   @media (hover: hover) and (forced-colors: none) {
     .nd-message:not(:hover, :focus-within, [data-nd-held])
       .nd-message-actions.nd-late:not(:has([aria-expanded='true'])),
-    .nd-turn-row:not(:hover) > .nd-turn-actions:not(:focus-within, :has([aria-expanded='true'])),
+    .nd-turn:not([data-nd-near])
+      > .nd-turn-row:not(:hover)
+      > .nd-turn-actions:not(:focus-within, :has([aria-expanded='true'])),
     .nd-work:not(:hover) > .nd-work-actions:not(:focus-within, :has([aria-expanded='true'])) {
       --nd-late: hidden;
       --nd-late-part: visible;
@@ -44,7 +46,9 @@
   @media (hover: hover) and (forced-colors: active) {
     .nd-message:not(:hover, :focus-within, [data-nd-held])
       .nd-message-actions.nd-late:not(:has([aria-expanded='true'])),
-    .nd-turn-row:not(:hover) > .nd-turn-actions:not(:focus-within, :has([aria-expanded='true'])),
+    .nd-turn:not([data-nd-near])
+      > .nd-turn-row:not(:hover)
+      > .nd-turn-actions:not(:focus-within, :has([aria-expanded='true'])),
     .nd-work:not(:hover) > .nd-work-actions:not(:focus-within, :has([aria-expanded='true'])) {
       opacity: 0;
     }

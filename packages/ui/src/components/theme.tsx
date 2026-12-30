@@ -7,6 +7,7 @@ import {
   useMemo,
   useRef,
   useState,
+  useSyncExternalStore,
   type ReactElement,
   type ForwardedRef,
 } from 'react';
@@ -34,6 +35,24 @@ export function usePortalContainer(): HTMLElement | undefined {
   const near = useContext(PortalContext);
   const theme = useContext(ThemeContext);
   return near ?? theme?.container ?? undefined;
+}
+
+const never = (): (() => void) => () => undefined;
+
+/**
+ * The same place for a part that is there from the start. It is null on the server, in the first picture of a page from the
+ * server, and until the `Theme` has its element.
+ */
+export function usePortalPlace(): HTMLElement | null {
+  const near = useContext(PortalContext);
+  const theme = useContext(ThemeContext);
+  const here = useSyncExternalStore(
+    never,
+    () => true,
+    () => false,
+  );
+  if (!here) return null;
+  return near ?? (theme ? theme.container : document.body);
 }
 
 /** The look of the nearest `Theme`. It is undefined if only the `html` element has a look. */
