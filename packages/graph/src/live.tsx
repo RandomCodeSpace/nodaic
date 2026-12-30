@@ -47,7 +47,7 @@ import {
   type FlowPanel,
   type Shown,
 } from './engine.ts';
-import { cutSides, edgeShape, foot, isVertical, type EdgeForm, type View } from './geometry.ts';
+import { cutSides, edgeShape, foot, isVertical, readableFlow, type EdgeForm, type View } from './geometry.ts';
 import { describe, groupNames } from './list.tsx';
 import { CardView, cardSpace, EdgeView, LabelView, NodeView, TitleView, spoken } from './parts.tsx';
 import type { GraphDirection, GraphEdge, GraphGroup, GraphNode, GraphPoint } from './types.ts';
@@ -375,12 +375,12 @@ function LiveGraph(props: LiveProps): ReactElement {
     // If the direction of the text changes, the same part stays in the view.
     const view = touched.current
       ? { ...engine.view, x: engine.width - engine.view.x }
-      : engine.first(picture, fit);
+      : engine.first(picture, fit, embedded ? readableFlow : undefined);
     started.current = now;
     origin.current = view;
     follow(view);
     go(view, false);
-  }, [engine, fit, picture, flow, follow, go]);
+  }, [engine, fit, picture, embedded, flow, follow, go]);
   const latestReset = useRef(reset);
   useLayoutEffect(() => {
     latestReset.current = reset;

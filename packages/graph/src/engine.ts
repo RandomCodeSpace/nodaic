@@ -294,8 +294,8 @@ export class GraphEngine {
   }
 
   /** The first view. With a picture from the server, it is the same as the one of the picture. */
-  first(picture: boolean, fit: boolean): View {
-    if (picture || fit) return this.fit(picture ? readable : 0);
+  first(picture: boolean, fit: boolean, least = readable): View {
+    if (picture || fit) return this.fit(picture ? least : 0);
     const { x, y, width } = this.bounds;
     return { k: 1, x: this.input.rtl ? this.width - x - width : -x, y: -y };
   }
