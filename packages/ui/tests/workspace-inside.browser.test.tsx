@@ -375,16 +375,18 @@ function Layers({ expanded = false }: { expanded?: boolean }): ReactElement {
   );
 }
 
+/** Not at the edge itself: the corners are round, and what is behind the part shows there. */
+const placesOf = (size: number): number[] => [6, size / 4, size / 2, (size * 3) / 4, size - 6];
+
 /** The places in a part, in a grid, where something else is on top. */
 function covered(part: Element | null): string[] {
   if (!part) return ['no part'];
   const { left, top, width, height } = part.getBoundingClientRect();
-  const steps = [0.02, 0.25, 0.5, 0.75, 0.98];
   // Only here, a press finds the notices of the application.
   document.documentElement.dataset['probe'] = '';
-  const found = steps.flatMap((x) =>
-    steps.flatMap((y) => {
-      const at = document.elementFromPoint(left + width * x, top + height * y);
+  const found = placesOf(width).flatMap((x) =>
+    placesOf(height).flatMap((y) => {
+      const at = document.elementFromPoint(left + x, top + y);
       // At a round corner, the element around the part answers.
       return !at || part.contains(at) || (at !== document.body && at.contains(part)) ? [] : [at.className];
     }),

@@ -177,7 +177,7 @@ test('the words of a button with `flush="end"` end at the edge of the text aroun
   const ends = [...document.querySelectorAll('button')].map((button) => {
     const words = document.createRange();
     words.selectNodeContents(button);
-    return Math.round(words.getBoundingClientRect().right - edge);
+    return Math.abs(Math.round(words.getBoundingClientRect().right - edge));
   });
   expect(ends).toEqual([0, 0, 0, 0, 0, 0]);
 });
