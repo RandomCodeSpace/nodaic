@@ -452,6 +452,10 @@ export const together = [
   <ui.Link key="" href="/" external={on} externalLabel="(other site)" />,
   // @ts-expect-error -- only a link to another site has this text
   <ui.Link key="" href="/" externalLabel="(other site)" />,
+  <ui.CopyButton key="" text="a" showLabel label="Copy code" variant="secondary" />,
+  <ui.CopyButton key="" text="a" variant="quiet" tone="danger" />,
+  // @ts-expect-error -- a button with only an icon is not in a sentence
+  <ui.CopyButton key="" text="a" variant="link" />,
   <ui.Link key="" onClick={() => undefined} />,
   // @ts-expect-error -- a link must do something
   <ui.Link key="" />,
@@ -525,6 +529,11 @@ export const together = [
   <ui.Workspace key="" resize="slow" />,
   // @ts-expect-error -- there are two ways to drag
   <ui.Splitter key="" panes={[{ label: 'A', content: 'A' }]} resize="slow" />,
+  <ui.EdgeBar key="" side="bottom" aria-label="Actions" />,
+  // @ts-expect-error -- it is a head or a foot
+  <ui.EdgeBar key="" />,
+  // @ts-expect-error -- it is a head or a foot
+  <ui.EdgeBar key="" side="start" />,
   <ui.FileUpload key="" multiple maxFiles={3} />,
   // @ts-expect-error -- without `multiple`, it is always one file
   <ui.FileUpload key="" maxFiles={3} />,
@@ -1136,6 +1145,9 @@ export const times = [
 /** The parts of a rich text. */
 export const rich = [
   <ui.Prose key="" compact quiet />,
+  <ui.Prose key="" compact strong size="large" />,
+  // @ts-expect-error -- a title is not quiet
+  <ui.Prose key="" strong quiet />,
   // @ts-expect-error -- the form is on or off
   <ui.Prose key="" compact="yes" />,
   <ui.List key="" compact marks="word" />,

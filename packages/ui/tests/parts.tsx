@@ -241,6 +241,15 @@ export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<E
     </ui.Drawer>
   ),
   Duration: <ui.Duration value={72_000} />,
+  EdgeBar: (
+    <ui.EdgeBar side="top">
+      <ui.Text as="span" strong>
+        Notes
+      </ui.Text>
+      <ui.Spacer />
+      <ui.Button size="small">Save</ui.Button>
+    </ui.EdgeBar>
+  ),
   Editable: <ui.Editable aria-label="Title" defaultValue="Release 12" />,
   EmptyState: (
     <ui.EmptyState title="No runs yet" action={<ui.Button variant="primary">Run</ui.Button>}>

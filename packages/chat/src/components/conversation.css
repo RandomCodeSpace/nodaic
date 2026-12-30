@@ -68,22 +68,12 @@
 
   /* It is in the flow, so the last message ends above it. */
   .nd-conversation-dock {
-    position: sticky;
-    inset-block-end: 0;
-    z-index: 2;
     box-sizing: border-box;
     max-inline-size: 47rem;
     margin-inline: auto;
     padding: 0 0.5rem 0.75rem;
-
-    /* The messages go away behind it. */
-    &::before {
-      content: '';
-      position: absolute;
-      inset: 1rem 0 0;
-      z-index: -1;
-      background: var(--nd-canvas);
-    }
+    /* The field in it already has a border. */
+    --nd-edge-line: 0 solid transparent;
 
     & > .nd-conversation-jump {
       inset-block-end: calc(100% + 0.5rem);

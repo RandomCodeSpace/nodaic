@@ -259,3 +259,14 @@ test('two packages have no class with the same name', () => {
   }
   expect(twice).toEqual([]);
 });
+
+test.each(['ui/src/styles/index.css', 'chat/src/styles.css'])(
+  '%s has the styles of each component',
+  (file) => {
+    const folder = join(packages, file.split('/')[0] ?? '', 'src/components');
+    const index = readFileSync(join(packages, file), 'utf8');
+    const all = globSync('*.css', { cwd: folder });
+    expect(all.length).toBeGreaterThan(5);
+    expect(all.filter((name) => !index.includes(`components/${name}'`))).toEqual([]);
+  },
+);

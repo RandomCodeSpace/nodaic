@@ -4,6 +4,10 @@
   [data-nd-look='paper'] {
     /* Surfaces */
     --nd-canvas: light-dark(#f3f1ec, #1c1a17);
+    /* The surface that an element stands on. Each part with a surface of its own sets it. */
+    --nd-surface: var(--nd-canvas);
+    /* What a head has at its soft edge */
+    --nd-edge-line: 0 solid transparent;
     --nd-rail: light-dark(#eae7e0, #151411);
     --nd-bar: light-dark(#eae7e0, #151411);
     --nd-panel: light-dark(#eeebe5, #191814);

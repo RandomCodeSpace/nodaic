@@ -280,6 +280,29 @@ describe('Prose', () => {
     ]).toEqual([two?.fontSize, '0px', '10px', '16px', '0px']);
   });
 
+  test('the strong form has the weight and the lines of a title, and its links and code stay clear', async () => {
+    const screen = await render(
+      <Prose strong>
+        <p>
+          Must <code>pnpm build</code> run before the <a href="#release">release</a>?
+        </p>
+        <h2>Title</h2>
+      </Prose>,
+    );
+    const styleOf = (selector: string): CSSStyleDeclaration => {
+      const element = screen.container.querySelector(selector);
+      if (!element) throw new Error(`No ${selector}`);
+      return getComputedStyle(element);
+    };
+    const text = styleOf('p');
+    expect(text.fontWeight).toBe(styleOf('h2').fontWeight);
+    expect(Number.parseFloat(text.lineHeight) / Number.parseFloat(text.fontSize)).toBeCloseTo(1.4, 1);
+    expect(styleOf('a').color).not.toBe(text.color);
+    expect(styleOf('a').textDecorationLine).toBe('underline');
+    expect(styleOf('code').backgroundColor).not.toBe('rgba(0, 0, 0, 0)');
+    expect(styleOf('code').fontFamily).not.toBe(text.fontFamily);
+  });
+
   test('the quiet form is smaller and dim, also its titles, and an old text is dim', async () => {
     const screen = await render(
       <>

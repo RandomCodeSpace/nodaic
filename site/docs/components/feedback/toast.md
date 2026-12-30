@@ -9,6 +9,9 @@ order: 604
 Put one `Toaster` in the application. Then call `toast()` from any code. It returns a function that closes
 the message.
 
+A message is one line if there is room for its title, its text and its button. Write short texts, so that it covers little
+of the page.
+
 ## Choose the time
 
 A message closes after a few seconds. It waits while the pointer or the focus is on it. Set `timeout` to 0

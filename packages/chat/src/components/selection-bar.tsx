@@ -2,6 +2,7 @@
 
 import {
   cx,
+  followKeyboard,
   moveBeside,
   nothingHasFocus,
   roomBeside,
@@ -250,6 +251,8 @@ function Place({
     [bar, range, within],
   );
   useLayoutEffect(() => {
+    /** Where the keyboard of a phone starts. */
+    let keyboard = Infinity;
     const update = (): void => {
       if (!box.current || !within.current) return;
       const { left, right, top, bottom, width } = range.getBoundingClientRect();
@@ -258,16 +261,29 @@ function Place({
       const start = Math.max(top, view.top);
       const end = Math.min(bottom, view.bottom);
       box.current.toggleAttribute('data-away', end <= start || right <= view.left || left >= view.right);
-      // The menu of a phone is above the text, and the two marks of the selection are below it.
-      const space = touch ? 20 : 0;
-      const from = new DOMRect(left, start - space, width, Math.max(end - start, 0) + 2 * space);
-      const { side } = roomBeside(from, touch ? 'bottom' : 'top', box.current.offsetHeight);
-      moveBeside(box.current, from, side, 'center');
+      if (touch) {
+        // The menu of a phone is above or below the text, and nobody knows where. Only the lower edge of the box is
+        // always free. What the box keeps free for a scroll is behind something, for example the dock.
+        const covered = Number.parseFloat(getComputedStyle(within.current).scrollPaddingBottom) || 0;
+        const free = Math.min(view.bottom - covered, document.documentElement.clientHeight, keyboard);
+        const low = free - Math.max(view.top, 0) < 100;
+        const edge = new DOMRect(view.left, low ? view.top : free, view.width, 0);
+        moveBeside(box.current, edge, low ? 'bottom' : 'top', 'center', view);
+        return;
+      }
+      const from = new DOMRect(left, start, width, Math.max(end - start, 0));
+      const { side } = roomBeside(from, 'top', box.current.offsetHeight);
+      moveBeside(box.current, from, side, 'center', view);
     };
     update();
+    const stop = followKeyboard((open) => {
+      keyboard = open ? open.top + open.height : Infinity;
+      update();
+    });
     window.addEventListener('scroll', update, { capture: true, passive: true });
     window.addEventListener('resize', update);
     return () => {
+      stop();
       window.removeEventListener('scroll', update, { capture: true });
       window.removeEventListener('resize', update);
     };

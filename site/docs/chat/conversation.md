@@ -32,7 +32,7 @@ message, to an element in it or to a `Range`, and lights it.
 ## Show the messages of the user at the side
 
 Set a `MessageRail` as `rail`. It has one thin mark for each message of the user, and the mark of the present one is
-longer. Give it the `id` and the text of each message that is in the list, in the same order. The `Message` has the same
+longer. Give it the `id` and the text of each of these messages, in the same order. The `Message` has the same
 `id`.
 
 The example opens a window, because the text of this page leaves no room for the rail.
@@ -53,6 +53,37 @@ The rail shows only if all of these are true:
 
 The marks are 6 to 12 px apart. If there are too many for this, one mark stands for more messages. The keys and the
 pointer still find each message. A long rail does not make the scroll slower.
+
+`time` of a message is a short text for the card, for example "14:20".
+
+### Load a message that is not in the page
+
+If only a part of a long history is in the page, give the rail all messages of the user, and set `onGo`. The rail calls it
+for a message that is not in the page. Load the messages around it, scroll to it, and return a promise.
+
+[A report of 400 days](../../examples/conversation/rail-far.tsx)
+
+- While the promise runs, the mark of this message waits, and a screen reader says it.
+- With `true`, the message is there. With `false` or an error, the old mark comes back.
+- If the user chooses a different message, `signal` of the first one is aborted. Then do not scroll for it.
+
+The present mark is the last message of the user above the visible part. If no message of the user is in the page, say it
+with `present`.
+
+### Use the rail without a Conversation
+
+For a box of your own, put the rail beside it, in an element with `position: relative`. `view` is the ref of the box that
+scrolls, `list` is the ref of the element with the messages, and `atEnd` says that the reader is at the end of the newest
+message.
+
+```tsx
+<div className="history">
+  <div ref={view} className="history-view" onScroll={readPlace}>
+    <div ref={list}>{messages}</div>
+  </div>
+  <MessageRail messages={questions} view={view} list={list} atEnd={atEnd} onGo={load} />
+</div>
+```
 
 ## Show that an answer arrives
 
@@ -91,6 +122,9 @@ and its message. The text stays selected.
 With the keyboard, `Tab` goes from the text to the first button. After the last button, it goes on behind the text. `Escape`
 closes only the bar and gives the focus back. The page gets the next `Escape`.
 
+With a finger, the bar stands at the lower edge of the box, above the `dock` and the keyboard. The menu of the phone is at the
+text. If your own box has something over its lower edge, set `scroll-padding-block-end` on it.
+
 [Quote a part in the next message](../../examples/conversation/quote.tsx)
 
 ## Show files with a message
@@ -98,6 +132,23 @@ closes only the bar and gives the focus back. The page gets the next `Escape`.
 Put [File cards](composer.md) in `attachments`. A system message has no author.
 
 [A message with a file](../../examples/conversation/files.tsx)
+
+## Control the place of the reader yourself
+
+Most applications do not need this. If your application already has its own rules for the scroll position, set
+`place="own"`. The `Conversation` then shows the same parts, but it never scrolls: it does not follow the end, and it does
+not hold the text while messages come in above it.
+
+[A list with its own place](../../examples/conversation/own.tsx)
+
+- `atEnd` says that the reader is at the end of the newest message. Without it, the button to the end shows.
+- `onToEnd` runs when the user presses this button. After it, the box that scrolls has the focus.
+- All attributes except `className` are on the box that scrolls, for example `onScroll`, `onWheel` or `aria-busy`.
+- `scrollRef` gives this box, and `listRef` gives the element with the messages.
+- A `MessageRail` with `onGo` asks for each message, also for one that is in the page.
+
+`control` and `onAtEndChange` are only for the normal form. A screen reader says a new message only while `atEnd` is true,
+so that it does not say the pages of an old history.
 
 ## Make it clear for a screen reader
 

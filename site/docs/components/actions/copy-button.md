@@ -9,6 +9,13 @@ order: 104
 It shows a check mark for a short time, and a screen reader says the result. A
 [Code block](../text/code-block.md) has its own copy button.
 
+## Show words
+
+With `showLabel`, the `label` stands beside the icon, for example in a row of other buttons. After a press, it says
+"Copied". The width stays.
+
+[Two copies](../../../examples/copy-button/words.tsx)
+
 ## Copy a text from a server
 
 Give `text` a function that makes the text at the press. It can also give a promise. The button shows that it waits, and it
@@ -21,6 +28,6 @@ without `https`, some browsers refuse a text that comes late.
 
 ## Properties
 
-It also accepts the properties of an `IconButton`, without `label` and the children.
+It also accepts the properties of an `IconButton`, or of a `Button` with `showLabel`, without the children.
 
 [CopyButtonProps](../../../../packages/ui/src/components/copy-button.tsx#CopyButtonProps)

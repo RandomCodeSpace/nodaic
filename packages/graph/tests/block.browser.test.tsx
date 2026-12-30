@@ -357,6 +357,31 @@ describe.each([
   });
 });
 
+test('on a phone, the head has one line if its title is only the kind', async () => {
+  await page.viewport(374, 1200);
+  const screen = await render(
+    <>
+      <MermaidBlock id="kind" text={login} />
+      <MermaidBlock id="own" text={login} title="The way in" />
+      <MermaidBlock id="alone" text={login} views={['picture']} />
+    </>,
+  );
+  await ready(screen.container);
+  const part = (id: string, name: string): DOMRect =>
+    find(screen.container, `#${id} .nd-diagram-${name}`).getBoundingClientRect();
+  expect(part('kind', 'head').height).toBeLessThan(48);
+  // A screen reader still reads it.
+  expect(part('kind', 'title').width).toBeLessThanOrEqual(1);
+  await expect.element(page.getByText('Flowchart').first()).toBeInTheDocument();
+  // A real title stays, and so does the kind if it has room.
+  expect(part('own', 'title').width).toBeGreaterThan(60);
+  expect(part('alone', 'title').width).toBeGreaterThan(60);
+  expect(part('alone', 'head').height).toBeLessThan(48);
+  await expectNoFaults();
+  await page.viewport(900, 1200);
+  await expect.poll(() => part('kind', 'title').width).toBeGreaterThan(60);
+});
+
 test('from right to left, the head and the graph turn around', async () => {
   document.documentElement.dir = 'rtl';
   const screen = await render(<MermaidBlock text={'flowchart LR\n a --> b'} defaultView="live" />);

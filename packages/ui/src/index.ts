@@ -33,6 +33,7 @@ export * from './components/dot.tsx';
 export * from './components/drawer.tsx';
 export * from './components/duration.tsx';
 export * from './components/editable.tsx';
+export * from './components/edge-bar.tsx';
 export * from './components/empty-state.tsx';
 export * from './components/field.tsx';
 export * from './components/fieldset.tsx';

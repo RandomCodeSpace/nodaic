@@ -84,6 +84,30 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+const noWords = (): string => {
+  throw new Error('No text');
+};
+
+describe('CopyButton with words', () => {
+  test('shows its label and then the result, and keeps its width', async () => {
+    const write = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue();
+    const screen = await render(<CopyButton showLabel label="Copy code" text="abc" />);
+    const worded = screen.getByRole('button');
+    await expect.element(worded).toHaveAccessibleName('Copy code');
+    const { width } = worded.element().getBoundingClientRect();
+    await worded.click();
+    await expect.element(worded).toHaveAccessibleName('Copied');
+    expect(write).toHaveBeenCalledWith('abc');
+    expect(worded.element().getBoundingClientRect().width).toBe(width);
+    await screen.rerender(<CopyButton showLabel label="Copy code" text={noWords} />);
+    await worded.click();
+    await expect.element(worded).toHaveAccessibleName('Copy failed');
+    expect(worded.element().getBoundingClientRect().width).toBe(width);
+    await expectNoFaults();
+    write.mockRestore();
+  });
+});
+
 describe('CopyButton with a text that comes later', () => {
   const status = page.getByRole('status');
 
@@ -165,6 +189,12 @@ describe('CopyButton with a text that comes later', () => {
   });
 });
 
+const messages = (): HTMLElement[] => [...document.querySelectorAll<HTMLElement>('.nd-toast')];
+const middle = (text: string): number => {
+  const { top, height } = page.getByText(text).element().getBoundingClientRect();
+  return top + height / 2;
+};
+
 describe('Toaster at the top', () => {
   test.each([
     [1000, 'ltr'],
@@ -184,6 +214,29 @@ describe('Toaster at the top', () => {
     const first = page.getByText('First message').element().getBoundingClientRect();
     const second = page.getByText('Second message').element().getBoundingClientRect();
     expect(second.top).toBeLessThan(first.top);
+    await expectNoFaults();
+  });
+
+  test('is one line if there is room, and breaks on a phone', async () => {
+    await page.viewport(1000, 700);
+    await render(<Toaster place="top" />);
+    const options = { action: { label: 'Undo', onClick: () => undefined }, timeout: 0 };
+    toast({ title: 'Settled', ...options });
+    toast({ title: 'Moved', description: 'The run is in the archive now.', ...options });
+    await expect.element(page.getByText('Moved')).toBeVisible();
+    expect(messages().map((one) => one.offsetHeight)).toEqual([42, 42]);
+    // Each is as wide as its text, and a press beside it goes to the page.
+    const [moved, settled] = messages().map((one) => one.getBoundingClientRect());
+    if (!moved || !settled) throw new Error('No message');
+    expect(settled.width).toBeLessThan(260);
+    expect(moved.width).toBeGreaterThan(settled.width + 100);
+    expect(document.elementFromPoint(settled.left - 20, settled.top + 10)?.closest('.nd-toaster')).toBeNull();
+    // The title, the text and the button have one baseline.
+    expect(Math.abs(middle('Moved') - middle('The run is in the archive now.'))).toBeLessThan(3);
+    await page.viewport(360, 700);
+    expect(messages()[0]?.offsetHeight).toBeGreaterThan(50);
+    expect(messages()[1]?.offsetHeight).toBe(42);
+    expect(messages()[0]?.getBoundingClientRect().right).toBeLessThanOrEqual(352);
     await expectNoFaults();
   });
 

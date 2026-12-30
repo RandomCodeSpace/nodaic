@@ -76,7 +76,13 @@ export function ComposerField({
         {/* The same text. It gives the height in a browser without `field-sizing`, and it has the marks. */}
         {high && found.length === 0 ? null : (
           <div className="nd-composer-mirror nd" aria-hidden="true">
-            {linesOf(text === '' ? (ghost ?? placeholder ?? '') : text, found)}
+            {linesOf(text === '' && ghost === undefined ? (placeholder ?? '') : text, found)}
+          </div>
+        )}
+        {/* It is no placeholder, because the text area would be as high as the complete suggestion. */}
+        {ghost === undefined ? null : (
+          <div className="nd-composer-ghost nd" aria-hidden="true">
+            <span className="nd-composer-hint nd">{ghost}</span>
           </div>
         )}
         <textarea
@@ -85,7 +91,7 @@ export function ComposerField({
           className="nd-composer-text nd"
           rows={1}
           aria-describedby={about || undefined}
-          placeholder={ghost ?? placeholder}
+          placeholder={ghost === undefined ? placeholder : undefined}
           value={text}
         />
         {ghost === undefined ? null : (

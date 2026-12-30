@@ -1,0 +1,16 @@
+@layer nodaic.parts {
+  .nd-copy-words {
+    display: inline-grid;
+    min-inline-size: 0;
+    text-align: start;
+  }
+
+  .nd-copy-word {
+    grid-area: 1 / 1;
+    visibility: hidden;
+
+    &[data-shown] {
+      visibility: visible;
+    }
+  }
+}
