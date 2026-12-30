@@ -1,9 +1,10 @@
-import type { ReactElement } from 'react';
+import type { ReactElement, ReactNode } from 'react';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 import { page, server } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import {
   Banner,
+  Button,
   Checkbox,
   CommandPalette,
   CopyIcon,
@@ -11,10 +12,12 @@ import {
   Diff,
   IconButton,
   MoreIcon,
+  Note,
   Row,
   RowList,
   SearchInput,
   ShellBlock,
+  Stack,
 } from '../src/index.ts';
 import { drawn, finger, small } from './finger.ts';
 import { inside, parts } from './parts.tsx';
@@ -25,6 +28,23 @@ const commands = [
   { id: 'send', label: 'Send', run: () => undefined },
 ];
 
+const link = (name: string): ReactElement => (
+  <Button key={name} variant="link" onClick={() => undefined}>
+    {name}
+  </Button>
+);
+/** The height of the area of a control, and the points of it that a different control takes. */
+const areaOf = (name: string): { height: number; taken: number } => {
+  const own = page.getByRole('button', { name }).element();
+  const { left, top, width, height } = own.getBoundingClientRect();
+  const at = (y: number): boolean => own.contains(document.elementFromPoint(left + width / 2, y));
+  let [first, last] = [top + height / 2, top + height / 2];
+  while (at(first - 1)) first -= 1;
+  while (at(last + 1)) last += 1;
+  const inner = Array.from({ length: Math.floor(height) - 1 }, (_, index) => top + index + 1);
+  return { height: last - first + 1, taken: inner.filter((y) => !at(y)).length };
+};
+
 describe.runIf(server.browser === 'chromium')('with a finger', () => {
   beforeAll(async () => {
     await page.viewport(390, 800);
@@ -33,6 +53,71 @@ describe.runIf(server.browser === 'chromium')('with a finger', () => {
   afterAll(async () => {
     await finger(false);
     await page.viewport(1024, 768);
+  });
+
+  describe('a link button', () => {
+    test.each<[string, ReactElement, number]>([
+      ['in a note', <Note key="">The file did not load. {link('Try again')}</Note>, 44],
+      ['alone in a paragraph', <p key="">The file did not load. {link('Try again')}</p>, 44],
+      [
+        'beside a different one',
+        <Stack key="" direction="row">
+          {[link('Try again'), link('Open the settings')]}
+        </Stack>,
+        44,
+      ],
+    ])('that is the only control of its place has 44 px: %s', async (_, part, height) => {
+      await render(part);
+      expect(areaOf('Try again').height).toBeGreaterThanOrEqual(height);
+      expect(small()).toEqual([]);
+    });
+
+    test.each<[string, ReactElement]>([
+      [
+        'a column',
+        <Stack key="" gap="xs">
+          {[link('Try again'), link('Open the settings'), link('Close it')]}
+        </Stack>,
+      ],
+      [
+        'a list',
+        <ul key="">
+          {['Try again', 'Open the settings'].map((name) => (
+            <li key={name}>{link(name)}</li>
+          ))}
+        </ul>,
+      ],
+      [
+        'a button above',
+        <Stack key="" gap="xs">
+          {[<Button key="">Open the settings</Button>, link('Try again')]}
+        </Stack>,
+      ],
+      [
+        'a row',
+        <Stack key="" direction="row">
+          {[<Button key="">Open the settings</Button>, link('Try again')]}
+        </Stack>,
+      ],
+    ])('takes nothing from the control beside it: %s', async (_, part) => {
+      await render(part);
+      expect(areaOf('Open the settings').taken).toBe(0);
+      expect(areaOf('Try again').taken).toBe(0);
+    });
+
+    test('in a sentence with others is a word, and the lines stay', async () => {
+      const text = (part: ReactNode): ReactElement => (
+        <p data-testid="text">
+          Look at {part} or at {link('the second one')} first.
+        </p>
+      );
+      const screen = await render(text(link('the first one')));
+      const height = (): number => screen.getByTestId('text').element().getBoundingClientRect().height;
+      expect(areaOf('the first one').height).toBeLessThan(30);
+      const before = height();
+      await screen.rerender(text('the first one'));
+      expect(height()).toBe(before);
+    });
   });
 
   test.each(['tiny', 'small', 'medium', 'large'] as const)(
