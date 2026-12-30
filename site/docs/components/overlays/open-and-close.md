@@ -61,6 +61,11 @@ With `false`, the focus does not move. Then your code must move it.
 
 [A dialog that starts at its second field](../../../examples/open-and-close/focus.tsx)
 
+`finalFocus` can also be a function, for a control that is new in the page after the closing. It gives the element, or
+`null` for the normal place.
+
+[The focus goes to a new tag](../../../examples/open-and-close/new.tsx)
+
 A menu, a context menu, a command palette, a lightbox and a tour have only `finalFocus`. A combobox and a hover card
 have none of the two, because the focus stays in the field or on the link.
 

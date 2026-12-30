@@ -249,6 +249,110 @@ describe('Dialog', () => {
   });
 });
 
+const settings = (close: ReactElement): ReactElement => <header>Settings {close}</header>;
+
+/** A dialog that brings its own head: a list at the start, and a page beside it. Both scroll alone. */
+function Plain({
+  size,
+  children = settings,
+}: {
+  size?: 'large' | 'full';
+  children?: (close: ReactElement) => ReactNode;
+}): ReactElement {
+  return (
+    <Dialog
+      header={false}
+      aria-label="Settings"
+      trigger={<Button>Open</Button>}
+      {...(size ? { size } : undefined)}
+    >
+      {(close) => (
+        <>
+          {children(close)}
+          <div className="test-pages">
+            <div id="list">
+              <Button>First page</Button>
+              {many}
+            </div>
+            <div id="page">
+              <Button>Save</Button>
+              {many}
+            </div>
+          </div>
+        </>
+      )}
+    </Dialog>
+  );
+}
+async function openPlain(): Promise<void> {
+  await page.getByRole('button', { name: 'Open' }).click();
+  await ready();
+}
+
+describe('Dialog without a head', () => {
+  test.each([
+    ['full', 1000, 700, [16, 16, 984, 684]],
+    ['large', 1000, 700, [116, 16, 884, 684]],
+    ['large', 1000, 900, [116, 98, 884, 802]],
+    ['full', 390, 700, [0, 0, 390, 700]],
+    ['large', 390, 700, [0, 0, 390, 700]],
+    // A phone on its side
+    ['full', 844, 390, [0, 0, 844, 390]],
+  ] as const)('%s at %i × %i has a fixed size, without padding', async (size, width, height, place) => {
+    await page.viewport(width, height);
+    await render(<Plain size={size} />);
+    await openPlain();
+    await expect.poll(() => edges('.nd-modal')).toEqual(place);
+    const [left, top] = edges('.nd-modal > header');
+    // Only a dialog with a border around it has a line there.
+    const line = place[0] === 0 ? 0 : 1;
+    expect([left, top]).toEqual([place[0] + line, place[1] + line]);
+    expect(find('.nd-modal').scrollHeight).toBe(find('.nd-modal').clientHeight);
+    find('#list').scrollTo(0, 300);
+    expect([find('#list').scrollTop, find('#page').scrollTop]).toEqual([300, 0]);
+    expect(edges('#page')[3]).toBeLessThanOrEqual(place[3]);
+  });
+
+  test('stands on the keyboard of a phone, and its head stays in view', async () => {
+    await page.viewport(390, 700);
+    await render(<Plain />);
+    await openPlain();
+    const close = keyboard(380);
+    expect(edges('.nd-modal')).toEqual([0, 0, 390, 380]);
+    close();
+    expect(edges('.nd-modal')).toEqual([0, 0, 390, 700]);
+  });
+
+  test('has a name, and the button in its head closes it', async () => {
+    await render(<Plain />);
+    await openPlain();
+    await expect.element(page.getByRole('dialog', { name: 'Settings' })).toBeVisible();
+    await expectNoFaults();
+    const button = page.getByRole('button', { name: 'Close' });
+    expect(button.all()).toHaveLength(1);
+    expect(find('.nd-modal > header').contains(button.element())).toBe(true);
+    await button.click();
+    await expect.poll(() => document.querySelector('.nd-modal')).toBeNull();
+    await expect.element(page.getByRole('button', { name: 'Open' })).toHaveFocus();
+  });
+
+  test('shows its own button if the content has none, also for a time', async () => {
+    const screen = await render(<Plain>{() => <header>Settings</header>}</Plain>);
+    await openPlain();
+    const button = page.getByRole('button', { name: 'Close' });
+    expect(button.all()).toHaveLength(1);
+    expect(edges('.nd-modal-close')[2]).toBeLessThan(984);
+    await screen.rerender(<Plain />);
+    expect(document.querySelector('.nd-modal-close')).toBeNull();
+    expect(button.all()).toHaveLength(1);
+    await screen.rerender(<Plain>{() => <DialogClose>Done</DialogClose>}</Plain>);
+    expect(button.all()).toHaveLength(0);
+    await screen.rerender(<Plain>{() => 'Settings'}</Plain>);
+    await button.click();
+    await expect.poll(() => document.querySelector('.nd-modal')).toBeNull();
+  });
+});
+
 /** Pulls the element down with a finger. */
 async function pull(
   selector: string,
@@ -484,6 +588,18 @@ describe('ConfirmDialog', () => {
     expect(document.querySelector('.nd-confirm')).not.toBeNull();
   });
 
+  test('a press on its control cancels it and does not ask again', async () => {
+    const change = vi.fn<Change>();
+    await render(<Ask anchor="#ask" onChange={change} />);
+    await ask();
+    const { left, top } = find('#ask').getBoundingClientRect();
+    await userEvent.click(document.documentElement, { position: { x: left + 5, y: top + 5 } });
+    await closed();
+    await wait(50);
+    expect(document.querySelector('.nd-confirm')).toBeNull();
+    expect(reasons(change)).toEqual(['outside']);
+  });
+
   test('has content, a different word for Cancel and an action that is off', async () => {
     const confirm = vi.fn<() => void>();
     const screen = await render(
@@ -583,8 +699,17 @@ describe('Reader', () => {
     expect(reasons(change)).toEqual(['pull']);
   });
 
-  test('a press on the bright row does not open a second one, and Escape gives the focus back', async () => {
-    await render(<Files long={false} />);
+  test('a press on the bright row closes it and does not open it again, and Escape gives the focus back', async () => {
+    const change = vi.fn<Change>();
+    await render(<Files long={false} onChange={change} />);
+    await page.getByRole('button', { name: 'two.txt' }).click();
+    await ready();
+    const { left, top } = rowOf('two.txt').getBoundingClientRect();
+    await userEvent.click(document.documentElement, { position: { x: left + 40, y: top + 10 } });
+    await expect.poll(() => document.querySelector('.nd-reader')).toBeNull();
+    await wait(50);
+    expect(document.querySelector('.nd-reader')).toBeNull();
+    expect(reasons(change)).toEqual(['outside']);
     await page.getByRole('button', { name: 'two.txt' }).click();
     await ready();
     await userEvent.keyboard('{Escape}');

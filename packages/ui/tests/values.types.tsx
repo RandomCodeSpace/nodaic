@@ -207,6 +207,11 @@ export const places = [
   <ui.Popover key="" anchor={element} title="Filter" />,
   // @ts-expect-error -- it stands at its trigger or at the anchor, not at both
   <ui.Popover key="" anchor={element} trigger={button} open={on} onOpenChange={run} title="Filter" />,
+  <ui.Popover key="" trigger={button} title="Rooms" openOnHover openDelay={100} closeDelay={400} />,
+  // @ts-expect-error -- without `openOnHover`, the time has no effect
+  <ui.Popover key="" trigger={button} title="Rooms" openDelay={100} />,
+  // @ts-expect-error -- the code of the application opens it, and not the pointer
+  <ui.Popover key="" anchor={element} open={on} onOpenChange={run} title="Rooms" openOnHover />,
   // @ts-expect-error -- this is no side
   <ui.Popover key="" trigger={button} title="Filter" side="start" />,
   // @ts-expect-error -- a rectangle has numbers
@@ -221,6 +226,29 @@ export const places = [
   <ui.Dialog key="" trigger={button} />,
   // @ts-expect-error -- it has two names
   <ui.Drawer key="" trigger={button} title="Details" aria-label="Details" />,
+  <ui.Dialog key="" trigger={button} header={false} aria-label="Settings" size="large">
+    {(close) => <header>{close}</header>}
+  </ui.Dialog>,
+  // @ts-expect-error -- without a head, the content must have a place for the button that closes it
+  <ui.Dialog key="" trigger={button} header={false} aria-label="Settings">
+    Text
+  </ui.Dialog>,
+  // @ts-expect-error -- it has no name
+  <ui.Dialog key="" trigger={button} header={false}>
+    {(close: ReactNode) => close}
+  </ui.Dialog>,
+  // @ts-expect-error -- without a head, nobody sees the title
+  <ui.Dialog key="" trigger={button} header={false} title="Settings" aria-label="Settings">
+    {(close: ReactNode) => close}
+  </ui.Dialog>,
+  // @ts-expect-error -- without a head, the size is fixed
+  <ui.Dialog key="" trigger={button} header={false} aria-label="Settings" size="content">
+    {(close: ReactNode) => close}
+  </ui.Dialog>,
+  // @ts-expect-error -- nothing opens it
+  <ui.Dialog key="" header={false} aria-label="Settings">
+    {(close: ReactNode) => close}
+  </ui.Dialog>,
   // @ts-expect-error -- this is no size
   <ui.Dialog key="" trigger={button} title="Map" size="huge" />,
   <ui.ConfirmDialog
@@ -307,6 +335,14 @@ export const opening = [
     }}
   />,
   <ui.Popover key="" trigger={button} title="Filter" initialFocus={element} finalFocus={false} />,
+  <ui.Popover key="" trigger={button} title="Filter" finalFocus={() => document.querySelector('a')} />,
+  <ui.Menu key="" trigger={button} finalFocus={() => null}>
+    Copy
+  </ui.Menu>,
+  // @ts-expect-error -- the function gives an element, and not its name
+  <ui.Dialog key="" trigger={button} title="Rename" finalFocus={() => '#name'} />,
+  // @ts-expect-error -- the content is there when it opens, so a ref is sufficient
+  <ui.Dialog key="" trigger={button} title="Rename" initialFocus={() => element.current} />,
   // @ts-expect-error -- it is a ref or `false`
   <ui.Popover key="" trigger={button} title="Filter" initialFocus />,
   // @ts-expect-error -- it is a ref, and not the element

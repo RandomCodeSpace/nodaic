@@ -7,6 +7,7 @@ import { cx } from './cx.ts';
 import { useDirectionOf } from './direction.ts';
 import type { NativeProps } from './native-props.ts';
 import {
+  finalOf,
   focusOf,
   openAs,
   ownKeys,
@@ -101,7 +102,7 @@ const Panel = withRef(function Panel(
       render={openAs(kind)}
       onKeyDown={ownKeys(onKeyDown)}
       initialFocus={focusOf(initialFocus)}
-      finalFocus={focusOf(finalFocus)}
+      finalFocus={finalOf(finalFocus)}
       className={cx('nd-modal', className)}
     />
   );

@@ -5,7 +5,7 @@ import type { Name } from './closed-types.ts';
 import type { LaunchProps } from './action-dialog.tsx';
 import { cx } from './cx.ts';
 import { CloseIcon } from './icons.tsx';
-import { ask, focusOf, openAs, ownKeys, rootOf, type OpenReason } from './popup.ts';
+import { ask, finalOf, openAs, ownKeys, rootOf, type OpenReason } from './popup.ts';
 import { usePortalContainer } from './theme.tsx';
 import { withRef } from './with-ref.ts';
 import { useWords } from './words.tsx';
@@ -79,7 +79,7 @@ export const Tour = withRef(function Tour<Label extends string, Heading extends 
             onKeyDown={ownKeys()}
             className="nd-tour nd"
             initialFocus
-            finalFocus={focusOf(finalFocus)}
+            finalFocus={finalOf(finalFocus)}
           >
             <Popover.Arrow className="nd-tour-arrow nd" />
             <div className="nd-part nd" aria-live="polite" aria-atomic="true">
