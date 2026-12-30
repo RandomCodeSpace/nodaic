@@ -241,6 +241,7 @@ export const Graph = withRef(function Graph<
             renderNode={renderNode}
             embedded={embedded}
             controls={controls}
+            fitWord={words.fit}
             onStart={start}
             onNear={preload}
             onSelect={select}

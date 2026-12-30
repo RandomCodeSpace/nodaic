@@ -1,7 +1,7 @@
 import { useLayoutEffect, useStarted } from '@nodaic/ui/internal';
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { isVertical } from '../geometry.ts';
-import { lastWidth, remOfPage, watchNear, watchSize, watchStand } from '../near.ts';
+import { lastWidth, watchNear, watchSize, watchStand } from '../near.ts';
 import type { GraphSize } from '../types.ts';
 import type { GraphWords } from '../words.ts';
 import { faultOf, limitsOf, type MermaidFault, type MermaidLimits } from './fault.ts';
@@ -152,25 +152,33 @@ export function useWidth(area: RefObject<HTMLElement | null>, where: Where): Pla
 
 /** The head of a block has two lines below this width, in rem. The CSS has the same number. */
 const narrow = 26;
-let lastNarrow: boolean | undefined;
 
-/** `undefined` until it is measured. The CSS asks the container then, so the head is always right. */
-export function useNarrow(block: RefObject<HTMLElement | null>): boolean | undefined {
-  // HTML from a server does not know it, and the first drawing in the browser must be the same.
-  const started = useStarted();
-  const [isNarrow, setNarrow] = useState(started ? lastNarrow : undefined);
-  useLayoutEffect(
-    () =>
-      block.current
-        ? watchSize(block.current, (width) => {
-            if (width === 0) return;
-            lastNarrow = width < narrow * remOfPage();
-            setNarrow(lastNarrow);
-          })
-        : undefined,
-    [block],
-  );
-  return isNarrow;
+/**
+ * Writes `data-room` on a block when its own width is known. Until then the block is a container, so the CSS makes the head
+ * right in the first picture without a question. The first message comes in the frame of that picture, and changes only how the
+ * browser knows the width. It is no state of React, because a state is one frame late.
+ */
+export function useRoom(block: RefObject<HTMLElement | null>): void {
+  useLayoutEffect(() => {
+    const element = block.current;
+    if (!element) return undefined;
+    let frame = 0;
+    const stop = watchStand(element, ({ exact, rem }) => {
+      if (exact === 0) return;
+      const room = exact < narrow * rem ? 'narrow' : 'wide';
+      const write = (): void => {
+        element.dataset['room'] = room;
+      };
+      cancelAnimationFrame(frame);
+      if (element.dataset['room'] === undefined) write();
+      // A different head has a different height. In this callback, the browser reports that as an error.
+      else if (element.dataset['room'] !== room) frame = requestAnimationFrame(write);
+    });
+    return () => {
+      stop();
+      cancelAnimationFrame(frame);
+    };
+  }, [block]);
 }
 
 export interface ShownFlow {
@@ -215,20 +223,21 @@ export function useFlow(
       : flow && own && (turnAt(flow, own, width, isPage) ?? false);
   const isShown = flow !== undefined && own !== undefined && !(isWaiting && !last);
 
-  // A drawing from before is in the first picture of the page, with the width of the last diagram. If its place has a different
-  // width, and it goes in the other direction there, a person sees nothing for one frame, and not the wrong drawing.
-  const first = useRef<((width: number) => boolean) | undefined>(undefined);
+  // A drawing can be there before the observer told the width, with the width of the last diagram: one from before, or a new one
+  // while the browser is slow with its first picture. If its place has a different width, and it goes in the other direction
+  // there, a person sees nothing for one frame, and not the wrong drawing.
+  const isRight = useRef<((width: number) => boolean) | undefined>(undefined);
   useLayoutEffect(() => {
-    first.current =
+    isRight.current =
       isShown && !isCorrected ? (now) => turnAt(flow, own, stepped(now), isPage) === isTurned : undefined;
   });
   useLayoutEffect(() => {
     const element = area.current;
-    if (!element || !first.current) return undefined;
+    if (!element) return undefined;
     let timer = 0;
     const stop = watchStand(element, ({ width: now }) => {
       stop();
-      if (now <= 0 || first.current?.(now) !== false) return;
+      if (now <= 0 || isRight.current?.(now) !== false) return;
       element.style.setProperty('visibility', 'hidden');
       // If the place has its first width again before the next frame, no correction comes.
       timer = window.setTimeout(() => element.style.removeProperty('visibility'), 200);

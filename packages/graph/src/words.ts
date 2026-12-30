@@ -73,6 +73,7 @@ export const english = {
   notLoaded: 'Its code did not load. Load the page again.',
   notYet: 'not used yet',
   resetLayout: 'Reset layout',
+  resetView: 'Reset view',
   selected: 'selected',
   some: (shown: number, inView: number, all: number): string =>
     `This list has ${countText(shown)} nodes. ${countText(inView)} of the ${countText(all)} nodes of the graph are in the view.`,

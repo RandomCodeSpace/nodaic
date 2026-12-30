@@ -4,6 +4,7 @@
 // change places.
 import { useLayoutEffect, useStarted } from '@nodaic/ui/internal';
 import { useEffect, useRef, type ReactElement, type ReactNode, type RefObject } from 'react';
+import { barOf, hasMouse } from './bar.ts';
 import { cutSides, firstView, nearly, readable, type Box } from './geometry.ts';
 import { watchQuiet, watchStand, type Stand } from './near.ts';
 import { Drawing, type Measured } from './picture.tsx';
@@ -20,6 +21,8 @@ export interface StageProps<Node extends GraphNode> {
   renderNode?: ((node: Node) => ReactNode) | undefined;
   embedded: boolean;
   controls: boolean;
+  /** The word on the button of the live graph that shows all of it. Its bar must have a place in the first view. */
+  fitWord: string;
   /** The person can see the graph, or wants to use it. */
   onStart: () => void;
   /** Loads the code for the live graph. */
@@ -32,6 +35,8 @@ export interface StageProps<Node extends GraphNode> {
 export interface Hand {
   /** The picture stays until a press ends, or its click would be lost. */
   isHeld: boolean;
+  /** The last press was with a finger. */
+  isFinger?: boolean;
   /** Runs before the picture goes away, and gives what to do when the live graph shows. */
   pass: () => (live: Element) => void;
 }
@@ -46,16 +51,20 @@ const turned = ({ x, width, ...rest }: Box): Box => ({ ...rest, x: -x - width, w
 function place(
   stage: HTMLElement,
   { bounds, boxes }: Measured,
-  { rtl, ...size }: Stand,
-  embedded: boolean,
-  controls: boolean,
+  { rtl, rem, ...size }: Stand,
+  { embedded, controls, fitWord }: Pick<StageProps<GraphNode>, 'embedded' | 'controls' | 'fitWord'>,
 ): void {
   const drawing = stage.querySelector<SVGSVGElement>('.nd-graph-drawing');
   if (!drawing || size.width === 0) return;
-  const [first] = boxes;
   // The live graph has all places turned around. The picture turns at the end, with the CSS.
   const all = rtl ? turned(bounds) : bounds;
-  const view = firstView(all, first && rtl ? turned(first) : first, size, { rtl, embedded, controls });
+  const places = boxes.filter((one) => one !== undefined);
+  const { view } = firstView(all, rtl ? places.map(turned) : places, size, {
+    rtl,
+    embedded,
+    controls,
+    bar: embedded && controls && hasMouse() ? barOf(fitWord, rem) : undefined,
+  });
   const { x, y, k } = view;
   const left = rtl ? (x - size.width) / k : -x / k;
   stage.toggleAttribute('data-placed', true);
@@ -89,6 +98,7 @@ export function Stage<Node extends GraphNode>({
   renderNode,
   embedded,
   controls,
+  fitWord,
   onStart,
   onNear,
   onSelect,
@@ -98,10 +108,10 @@ export function Stage<Node extends GraphNode>({
   // HTML without a script has nothing to start, so it has no stop of the Tab key.
   const isThere = useStarted();
   const stand = useRef<Stand | null>(null);
-  const latest = useRef({ nodes, places, embedded, controls, onStart, onNear });
+  const latest = useRef({ nodes, places, embedded, controls, fitWord, onStart, onNear });
   useLayoutEffect(() => {
-    latest.current = { nodes, places, embedded, controls, onStart, onNear };
-    if (box.current && stand.current) place(box.current, places, stand.current, embedded, controls);
+    latest.current = { nodes, places, embedded, controls, fitWord, onStart, onNear };
+    if (box.current && stand.current) place(box.current, places, stand.current, latest.current);
   });
   // Before the first picture, so this is no `useEffect`.
   useLayoutEffect(() => {
@@ -111,7 +121,7 @@ export function Stage<Node extends GraphNode>({
     return watchStand(graph, (now) => {
       stand.current = now;
       const { current } = latest;
-      place(stage, current.places, now, current.embedded, current.controls);
+      place(stage, current.places, now, current);
     });
   }, []);
 
@@ -147,6 +157,7 @@ export function Stage<Node extends GraphNode>({
         down = { x: event.clientX, y: event.clientY, isMouse: event.pointerType === 'mouse' };
         clearTimeout(end);
         handRef.current.isHeld = true;
+        handRef.current.isFinger = event.pointerType === 'touch';
       }
       start();
     };

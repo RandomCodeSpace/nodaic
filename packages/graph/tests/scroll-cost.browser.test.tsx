@@ -58,7 +58,7 @@ describe('a diagram in a text is no container, because each one costs a pass of 
     expect(getComputedStyle(find(screen.container, '.nd-diagram-block')).contain).toMatch(/inline-size/);
   });
 
-  test('the head changes at 26rem, also after a change of the width', async () => {
+  test('the head changes at 26rem, before the first picture and after a change of the width', async () => {
     // The block has a border of 1 px, and the limit is for the room in it.
     for (const [width, count] of [
       [417, 2],
@@ -68,8 +68,11 @@ describe('a diagram in a text is no container, because each one costs a pass of 
       document.body.append(box);
       box.style.inlineSize = `${String(width)}px`;
       const screen = await render(<MermaidBlock title="The way in" text={high} />, { container: box });
-      // A block starts with the answer of the last one, and the observer corrects it in the next frame.
-      await expect.poll(() => lines(box), slow).toBe(count);
+      // The last block had a different width. No question to the browser is necessary: until it tells the width, the block is
+      // a container.
+      expect([width, lines(box)]).toEqual([width, count]);
+      await new Promise(requestAnimationFrame);
+      expect([width, lines(box)]).toEqual([width, count]);
       box.style.inlineSize = `${String(width === 417 ? 700 : 300)}px`;
       await expect.poll(() => lines(box), slow).toBe(3 - count);
       await screen.unmount();
@@ -122,7 +125,8 @@ describe('a diagram in a text is no container, because each one costs a pass of 
     const box = document.createElement('div');
     document.body.append(box);
     const screen = await render(<MermaidBlock text={high.replace('Read', 'Look')} />, { container: box });
-    // React itself sets some attributes of an input while it puts it into the page.
+    // The first frame says the width of the block. React itself sets some attributes of an input while it puts it into the page.
+    await expect.poll(() => box.querySelector('[data-room="wide"]')).not.toBeNull();
     watch.observe(box, { attributes: true, attributeOldValue: true, subtree: true });
     await ready(box);
     await new Promise((done) => {

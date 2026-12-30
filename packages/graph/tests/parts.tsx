@@ -54,8 +54,12 @@ export async function ready(root: Element): Promise<void> {
     ) &&
     !root.querySelector('.nd-mermaid-place') &&
     !root.querySelector('.nd-diagram-body[data-view="live"]:not(:has(.nd-graph-live[data-ready]))') &&
-    !root.querySelector('.nd-chart-area[data-state="wait"]');
-  for (let step = 0; step < 400 && !wait(); step++) {
+    !root.querySelector('.nd-chart-area[data-state="wait"]') &&
+    // The observer did not tell the width of a block yet, or its drawing turns.
+    !root.querySelector('.nd-diagram-block:not([data-room]), .nd-diagram-body[style*="visibility"]');
+  // A new width comes one frame after the first picture.
+  for (let step = 0, good = 0; step < 400 && good < 3; step++) {
+    good = wait() ? good + 1 : 0;
     wake(root);
     await new Promise((done) => requestAnimationFrame(done));
   }
