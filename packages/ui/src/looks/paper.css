@@ -10,7 +10,8 @@
     --nd-edge-line: 0 solid transparent;
     --nd-rail: light-dark(#eae7e0, #151411);
     --nd-bar: light-dark(#eae7e0, #151411);
-    --nd-panel: light-dark(#eeebe5, #191814);
+    /* A column beside the page has the ground of the page, and a line between them. */
+    --nd-panel: light-dark(#f3f1ec, #1c1a17);
     --nd-raised: light-dark(#fcfbf8, #282620);
     --nd-float: light-dark(#fcfbf8, #2b2822);
     /* A large window: a dialog that is large or complete, a drawer and a reader */
