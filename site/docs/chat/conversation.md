@@ -63,6 +63,9 @@ on the `Conversation` for all messages, or on one `Message`. For a [Prose](../co
 `SelectionBar` shows buttons at a selected text. `within` is the box with the text. Each action gets the text, its place
 and its message. The text stays selected.
 
+With the keyboard, `Tab` goes from the text to the first button. After the last button, it goes on behind the text. `Escape`
+closes only the bar and gives the focus back. The page gets the next `Escape`.
+
 [Quote a part in the next message](../../examples/conversation/quote.tsx)
 
 ## Show files with a message

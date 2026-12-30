@@ -1,5 +1,5 @@
 import { createRef, type ReactElement } from 'react';
-import { afterEach, describe, expect, test, vi } from 'vitest';
+import { afterEach, describe, expect, test, vi, onTestFinished } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import { Button, Prose } from '@nodaic/ui';
@@ -37,6 +37,35 @@ function find(selector: string, root: ParentNode = document): HTMLElement {
 const view = (): HTMLElement => find('.nd-conversation-view');
 const button = (name: string): ReturnType<typeof page.getByRole> => page.getByRole('button', { name });
 const topOf = (selector: string): number => find(selector).getBoundingClientRect().top;
+
+const longText = 'at run (src/build/steps/copy.ts:120:14) '.repeat(30);
+
+const answer = (): DOMRect =>
+  find('.nd-message[data-from=assistant] > .nd-message-body').getBoundingClientRect();
+
+const alone = (size?: 'large'): ReactElement => (
+  <Message from="user" size={size}>
+    {longText}
+  </Message>
+);
+
+const selected = (): string => document.getSelection()?.toString() ?? '';
+
+function selectWords(): void {
+  const text = find('#a p').childNodes[1];
+  if (text) document.getSelection()?.setBaseAndExtent(text, 1, text, 10);
+}
+
+const both = (props: Partial<ConversationProps>, size?: 'medium' | 'large'): ReactElement => (
+  <div className="box">
+    <Conversation {...props}>
+      <Message from="user" size={size}>
+        {longText}
+      </Message>
+      <Message from="assistant">{longText}</Message>
+    </Conversation>
+  </div>
+);
 
 /** Messages with very different heights, so a wrong guess of the browser shows. */
 function messages(from: number, to: number): ReactElement[] {
@@ -445,20 +474,7 @@ const select = (from: string, to = from): void => {
 };
 
 describe('the card of the user', () => {
-  const long = 'at run (src/build/steps/copy.ts:120:14) '.repeat(30);
   const card = (): DOMRect => find('.nd-message[data-from=user] > .nd-message-body').getBoundingClientRect();
-  const answer = (): DOMRect =>
-    find('.nd-message[data-from=assistant] > .nd-message-body').getBoundingClientRect();
-  const both = (props: Partial<ConversationProps>, size?: 'medium' | 'large'): ReactElement => (
-    <div className="box">
-      <Conversation {...props}>
-        <Message from="user" size={size}>
-          {long}
-        </Message>
-        <Message from="assistant">{long}</Message>
-      </Conversation>
-    </div>
-  );
 
   test.each(['ltr', 'rtl'])('leaves room at its start on a phone, %s', async (direction) => {
     document.documentElement.dir = direction;
@@ -476,11 +492,6 @@ describe('the card of the user', () => {
 
   test('is wider in a large text on a wide page', async () => {
     await page.viewport(1300, 700);
-    const alone = (size?: 'large'): ReactElement => (
-      <Message from="user" size={size}>
-        {long}
-      </Message>
-    );
     const screen = await render(alone());
     expect(card().width).toBeCloseTo(34 * 16, 0);
     await screen.rerender(alone('large'));
@@ -535,6 +546,93 @@ describe('SelectionBar', () => {
     await expect.element(button('Quote')).toBeVisible();
     await button('Quote').click();
     expect(quote.mock.calls[1]?.[0].message).toBeNull();
+  });
+
+  const toolbar = page.getByRole('toolbar', { name: 'Actions for the selected text' });
+  /** The page has a control before the text, in the text, behind it and after the list. */
+  function Page(): ReactElement {
+    return (
+      <div className="box">
+        <Button>Before</Button>
+        <Conversation scrollRef={box}>
+          <Message id="a" from="assistant">
+            <p>
+              <a href="#one">One</a> The first answer <a href="#two">Two</a>
+            </p>
+          </Message>
+        </Conversation>
+        <Button>After</Button>
+        <SelectionBar within={box} copy actions={[{ label: 'Quote', onSelect: nothing }]} />
+      </div>
+    );
+  }
+
+  test('is the next stop of the Tab key after the text, and then the page goes on', async () => {
+    await render(<Page />);
+    selectWords();
+    await expect.element(toolbar).toBeVisible();
+    expect(document.activeElement).toBe(document.body);
+    await userEvent.keyboard('{Tab}');
+    await expect.element(button('Quote')).toHaveFocus();
+    expect(selected()).toBe('The first');
+    await userEvent.keyboard('{Tab}');
+    await expect.element(button('Copy')).toHaveFocus();
+    await userEvent.keyboard('{Shift>}{Tab}{/Shift}');
+    await expect.element(button('Quote')).toHaveFocus();
+    await userEvent.keyboard('{Tab}{Tab}');
+    await expect.element(page.getByRole('link', { name: 'Two' })).toHaveFocus();
+    expect(selected()).toBe('The first');
+    // The user left the bar, so it takes no more keys.
+    await userEvent.keyboard('{Tab}');
+    await expect.element(button('After')).toHaveFocus();
+    await expect.element(toolbar).toBeVisible();
+  });
+
+  test('gives the focus back, and the text stays selected', async () => {
+    await render(<Page />);
+    const one = page.getByRole('link', { name: 'One' });
+    one.element().focus();
+    selectWords();
+    await expect.element(toolbar).toBeVisible();
+    await expect.element(one).toHaveFocus();
+    await userEvent.keyboard('{Tab}');
+    await expect.element(button('Quote')).toHaveFocus();
+    await userEvent.keyboard('{Shift>}{Tab}{/Shift}');
+    await expect.element(one).toHaveFocus();
+    // From outside of the text, the keys are for the page.
+    button('Before').element().focus();
+    await userEvent.keyboard('{Shift>}{Tab}{/Shift}');
+    expect(document.activeElement?.closest('.nd-selection-bar') ?? null).toBeNull();
+    one.element().focus();
+    selectWords();
+    await expect.element(toolbar).toBeVisible();
+  });
+
+  test('takes one Escape for itself, and the page gets the next one', async () => {
+    const keys: string[] = [];
+    const listen = (event: KeyboardEvent): void => {
+      if (event.key === 'Escape') keys.push(event.key);
+    };
+    document.addEventListener('keydown', listen);
+    onTestFinished(() => document.removeEventListener('keydown', listen));
+    await render(<Page />);
+    const one = page.getByRole('link', { name: 'One' });
+    for (const steps of ['', '{Tab}', '{Tab}{Tab}']) {
+      one.element().focus();
+      document.getSelection()?.removeAllRanges();
+      await expect.element(toolbar).not.toBeInTheDocument();
+      selectWords();
+      await expect.element(toolbar).toBeVisible();
+      if (steps) await userEvent.keyboard(steps);
+      keys.length = 0;
+      await userEvent.keyboard('{Escape}');
+      await expect.element(toolbar).not.toBeInTheDocument();
+      expect(keys).toEqual([]);
+      expect(selected()).toBe('The first');
+      await expect.element(one).toHaveFocus();
+      await userEvent.keyboard('{Escape}');
+      expect(keys).toEqual(['Escape']);
+    }
   });
 
   test('is not for a text outside, and goes away with the selection', async () => {
