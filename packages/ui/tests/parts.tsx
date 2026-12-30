@@ -448,7 +448,7 @@ export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<E
       <pre>pnpm add @nodaic/ui</pre>
     </ui.Prose>
   ),
-  QrCode: <ui.QrCode value="https://example.com/runs/1482" label="Open the run on your phone" />,
+  QrCode: <ui.QrCode size="fill" value="https://example.com/runs/1482" label="Open the run" />,
   RadioGroup: (
     <ui.RadioGroup
       label="Size"
