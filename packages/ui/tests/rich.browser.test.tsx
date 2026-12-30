@@ -8,6 +8,7 @@ import './rooms.css';
 import paper from '../src/looks/paper.css?inline';
 import * as ui from '../src/index.ts';
 import { beside, inside, parts } from './parts.tsx';
+import { drawn } from './finger.ts';
 
 const { DescriptionList, FileLink, List, ListItem, Prose, ProseImage, ProseTable, Row } = ui;
 const sheet = document.createElement('style');
@@ -351,6 +352,9 @@ describe('Prose', () => {
     range.selectNodeContents(cell ?? element);
     expect(range.getClientRects()).toHaveLength(1);
     if (CSS.supports('animation-timeline: scroll()')) {
+      // The browser tells the size of the box together with a picture. A page of WebKit that just started can need seconds for
+      // its first one, and before that nobody sees the table.
+      await drawn();
       await expect
         .poll(() => Number.parseFloat(getComputedStyle(element).getPropertyValue('--nd-fade-end')))
         .toBeGreaterThan(24);
