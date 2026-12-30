@@ -4,7 +4,7 @@ Build a documentation site from Markdown and a `mkdocs.yml` file. You can also
 give a coding agent access to the Nodaic documentation offline.
 
 ```sh
-npm install -D @nodaic/cli@nightly
+npm install -D @nodaic/cli
 ```
 
 Run these commands in the folder with `mkdocs.yml`.

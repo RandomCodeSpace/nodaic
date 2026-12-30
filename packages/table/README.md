@@ -6,7 +6,7 @@ A data table for 50,000 rows, with sort, filters, selection, details and CSV exp
 looks the same as a plain table, and sorts, filters and groups its rows. Its styles are in `@nodaic/table/answer.css`.
 
 ```sh
-npm install @nodaic/ui@nightly @nodaic/table@nightly
+npm install @nodaic/ui @nodaic/table
 ```
 
 Load the styles after the styles of `@nodaic/ui`.

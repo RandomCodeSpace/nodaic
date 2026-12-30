@@ -20,7 +20,7 @@ It is one file, and it needs no Python and no Node. A site with 15,000 pages tak
 ## Install the program
 
 ```sh
-npm install -D @nodaic/cli@nightly
+npm install -D @nodaic/cli
 npx nodaic build
 ```
 

@@ -7,7 +7,7 @@ order: 1
 ## Install the package
 
 ```sh
-npm install @nodaic/ui@nightly
+npm install @nodaic/ui
 ```
 
 The larger parts have a package of their own. Install only what you use.
@@ -21,8 +21,9 @@ The larger parts have a package of their own. Install only what you use.
 | `@nodaic/cli` | [Documentation from Markdown](docs-as-code.md), and answers for [coding agents](agents.md) |
 
 > [!NOTE]
-> Nodaic is new. There are only test versions, with the name `nightly`, and names can still change. Install all
-> packages with `@nightly`, so that they have the same version.
+> Nodaic is new. Before version 1.0, a version such as 0.2 can change names. The
+> [releases](https://github.com/RandomCodeSpace/nodaic/releases) say what changed. Keep all packages of Nodaic on the same
+> version.
 
 ## Load the styles
 

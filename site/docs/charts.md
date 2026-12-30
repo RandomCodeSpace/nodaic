@@ -42,7 +42,7 @@ The charts are in the package of the graph. They draw with ECharts, which you in
 charts does not need it.
 
 ```sh
-npm install @nodaic/ui@nightly @nodaic/graph@nightly echarts@6
+npm install @nodaic/ui @nodaic/graph echarts@6
 ```
 
 ```ts
