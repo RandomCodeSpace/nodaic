@@ -32,6 +32,24 @@ export function textParts(text: string): string | readonly string[] {
   return text.length > 5000 ? (text.match(/[^]{1,2000}/gu) ?? []) : text;
 }
 
+/** The lines in one group. The CSS has the height of a group. */
+export const groupSize = 50;
+
+/*
+ * Up to here, all lines are in the page, so the find function of the browser sees them. Measured in Chromium: 5,000 lines
+ * need 130 to 180 ms for the first display, and 17 MB. 10,000 lines need 280 ms and 32 MB, and with `wrap` 480 ms. With only the
+ * lines near the screen, it is always about 60 ms.
+ */
+const wholeLines = 5000;
+const wholeLetters = 400_000;
+
+export function isWhole(lines: readonly string[]): boolean {
+  if (lines.length > wholeLines) return false;
+  let letters = 0;
+  for (const line of lines) letters += line.length;
+  return letters <= wholeLetters;
+}
+
 /** The range in the order of the lines, inside the file. Without a line of the file in it, it is nothing. */
 export function rangeOf(range: CodeRange | null | undefined, count: number): [number, number] | undefined {
   if (range === null || range === undefined) return undefined;

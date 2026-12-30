@@ -12,11 +12,11 @@ use a [Diff](../data/diff.md).
 The view scrolls by itself. Give it a height with `className`. Without one, it is as high as its content, and never higher
 than the window.
 
-## Know the limit
+## Find a text
 
-Only the lines near the screen are in the page. Thus the find function of the browser does not see the others. Give the
-user a search of your own, as below. For a text up to about 5,000 lines where the find function matters, use a `Diff` or a
-`CodeBlock`.
+The find function of the browser sees the complete file up to 5,000 lines or 400,000 letters. In a longer file, only the
+lines near the screen are in the page, so the find function does not see the others. Give the user a search of your own
+there, [as below](#show-the-places-of-a-search). The view decides by itself, and all other things are the same.
 
 A copy always has the complete text between its two ends, also of lines that are not in the page. Ctrl+A in the view
 selects the complete file.
@@ -39,7 +39,8 @@ at this place from the first moment, also in a file with very many lines.
 
 ## Color the code
 
-The view does not read a language. It asks your highlighter for each line that it shows, in one of two forms:
+The view does not read a language. It asks your highlighter for the lines, in one of two forms. In a long file, it asks
+only for the lines near the screen. Keep the function the same while the colors are the same, so that no line draws again.
 
 | Property | What you give for a line |
 | --- | --- |
@@ -83,7 +84,8 @@ first line on the screen stays there.
 
 [Notes with a long line](../../../examples/code-view/wrap.tsx)
 
-With `wrap`, the view measures a line only when it shows. Until then, the scroll bar uses an estimate.
+In a file above the limit of the find function, the view measures a line only when it shows. Until then, the scroll bar
+uses an estimate.
 
 ## Show a state
 

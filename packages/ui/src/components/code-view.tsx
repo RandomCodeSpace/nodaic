@@ -30,6 +30,8 @@ import {
 import {
   changesOf,
   cutMarks,
+  groupSize,
+  isWhole,
   linesOf,
   longestLine,
   rangeOf,
@@ -92,7 +94,7 @@ type CodeContent =
       onRetry?: never;
     };
 
-/** The colors come from your highlighter. The view asks only for the lines that it shows. */
+/** The colors come from your highlighter. In a long file, the view asks only for the lines near the screen. */
 type CodeColors =
   | {
       /** The parts of a line. Together, they must have exactly the text of the line. */
@@ -254,7 +256,9 @@ function View(props: ViewProps): ReactElement {
   const probe = useRef<HTMLSpanElement>(null);
   const follower = useRef<CodeFollower>(null);
   const count = lines.length;
-  const [shown, setShown] = useState<Shown>(firstShown);
+  const whole = useMemo(() => isWhole(lines), [lines]);
+  const [near, setShown] = useState<Shown>(firstShown);
+  const shown = useMemo(() => (whole ? { first: 1, last: count, kept: none } : near), [whole, count, near]);
   const kinds = useMemo(() => changesOf(count, added, removed), [count, added, removed]);
   const marksOf = useMemo(() => {
     const all = new Map<number, CodeMark[]>();
@@ -271,6 +275,8 @@ function View(props: ViewProps): ReactElement {
   const drawn = started && !native;
   const selected = rangeOf(props.selected, count);
 
+  /** Only the marks near the screen, because very many of them make a browser slow. */
+  const drawMarks = useRef((): void => undefined);
   /** An effect asks for other lines now. */
   const drawing = useRef(false);
   const inside = (work: () => void): void => {
@@ -289,6 +295,7 @@ function View(props: ViewProps): ReactElement {
         if (drawing.current) setShown(next);
         else flushSync(() => setShown(next));
       },
+      onNear: () => drawMarks.current(),
     });
     follower.current = follow;
     return () => {
@@ -297,11 +304,9 @@ function View(props: ViewProps): ReactElement {
     };
   }, []);
 
-  useLayoutEffect(() => inside(() => follower.current?.update({ lines, wrap }, shown)));
+  useLayoutEffect(() => inside(() => follower.current?.update({ lines, wrap, whole }, shown)));
 
   const place = current && `${String(current.line)} ${String(current.from)} ${String(current.to)}`;
-  const partOf = (mark: CodeMark): Range | undefined =>
-    list.current ? rangeIn(list.current, mark.line, mark.from, mark.to) : undefined;
   const wanted = useRef<CodeMark>(undefined);
   useLayoutEffect(() => {
     if (!current) return;
@@ -319,7 +324,8 @@ function View(props: ViewProps): ReactElement {
   // The lines of a jump are in the page only after some steps.
   useLayoutEffect(() => {
     const mark = wanted.current;
-    const range = mark && partOf(mark);
+    const row = mark && list.current?.querySelector(`[data-nd-line="${String(mark.line)}"]`);
+    const range = row && rangeIn(row, mark.from, mark.to);
     if (!range) return;
     wanted.current = undefined;
     follower.current?.revealPart(range);
@@ -328,19 +334,28 @@ function View(props: ViewProps): ReactElement {
   useLayoutEffect(() => {
     const all = highlights();
     if (!native || !all || marksOf.size === 0) return undefined;
-    const found: Range[] = [];
-    let present: Range | undefined;
-    for (const row of list.current?.children ?? [])
-      for (const mark of marksOf.get(Number(row.getAttribute('data-nd-line'))) ?? none) {
-        const range = partOf(mark);
-        if (mark === current) present = range;
-        else if (range) found.push(range);
+    let own: [Highlight, Range][] = [];
+    const forget = (): void => {
+      for (const [set, range] of own) set.delete(range);
+      own = [];
+    };
+    drawMarks.current = () => {
+      forget();
+      const [from, to] = follower.current?.near() ?? [1, 0];
+      for (const row of list.current?.querySelectorAll('[data-nd-line]') ?? none) {
+        const at = Number(row.getAttribute('data-nd-line'));
+        if (at < from || at > to) continue;
+        for (const mark of marksOf.get(at) ?? none) {
+          const range = rangeIn(row, mark.from, mark.to);
+          if (range) own.push([mark === current ? all.current : all.found, range]);
+        }
       }
-    for (const range of found) all.found.add(range);
-    if (present) all.current.add(present);
+      for (const [set, range] of own) set.add(range);
+    };
+    drawMarks.current();
     return () => {
-      for (const range of found) all.found.delete(range);
-      if (present) all.current.delete(present);
+      forget();
+      drawMarks.current = () => undefined;
     };
   });
 
@@ -383,38 +398,46 @@ function View(props: ViewProps): ReactElement {
 
   // --- What is in the page ---
 
-  const rows: ReactElement[] = [];
-  const from = Math.min(shown.first, count);
-  const to = Math.min(shown.last, count);
-  const all = shown.kept.filter((at) => at <= count);
-  const before = all.filter((at) => at < from);
-  const after = all.filter((at) => at > to);
-  let end = 0;
-  const add = (at: number): void => {
-    if (at > end + 1) rows.push(gap(rows.length, at - end - 1));
-    end = at;
-    const kind = kinds?.[at];
-    const own = drawn ? marksOf.get(at) : undefined;
-    rows.push(
-      <Line
-        key={at}
-        line={at}
-        text={textOf(lines, at)}
-        tokens={tokens?.(at)}
-        html={html?.(at)}
-        change={kind === 1 ? 'added' : kind === 2 ? 'removed' : undefined}
-        signs={kinds !== undefined}
-        selectable={onSelectedChange !== undefined}
-        selected={selected !== undefined && at >= selected[0] && at <= selected[1]}
-        marks={own}
-        current={own && current?.line === at ? current : undefined}
-      />,
-    );
+  const common = {
+    lines,
+    kinds,
+    tokens,
+    html,
+    selectable: onSelectedChange !== undefined,
+    marksOf: drawn ? marksOf : undefined,
   };
-  for (const at of before) add(at);
-  for (let at = from; at <= to; at++) add(at);
-  for (const at of after) add(at);
-  if (end < count) rows.push(gap(rows.length, count - end));
+  const rows: ReactElement[] = [];
+  if (whole)
+    for (let at = 1; at <= count; at += groupSize) {
+      const to = Math.min(count, at + groupSize - 1);
+      const [a, b] = selected ? [Math.max(at, selected[0]), Math.min(to, selected[1])] : [0, 0];
+      const chosen = b > 0 && a <= b;
+      rows.push(
+        <Group
+          key={at}
+          {...common}
+          first={at}
+          last={to}
+          from={chosen ? a : 0}
+          to={chosen ? b : 0}
+          current={drawn && current && current.line >= at && current.line <= to ? current : undefined}
+        />,
+      );
+    }
+  else {
+    const lastShown = Math.min(shown.last, count);
+    const kept = shown.kept.filter((at) => at <= count);
+    let end = 0;
+    const add = (at: number): void => {
+      if (at > end + 1) rows.push(gap(rows.length, at - end - 1));
+      end = at;
+      rows.push(drawLine(at, { ...common, current: drawn ? current : undefined }, selected));
+    };
+    for (const at of kept.filter((each) => each < shown.first)) add(at);
+    for (let at = shown.first; at <= lastShown; at++) add(at);
+    for (const at of kept.filter((each) => each > lastShown)) add(at);
+    if (end < count) rows.push(gap(rows.length, count - end));
+  }
 
   return (
     <>
@@ -455,7 +478,11 @@ function View(props: ViewProps): ReactElement {
         }}
       >
         <span ref={probe} className="nd-code-view-probe nd" aria-hidden="true" />
-        <div ref={list} role="rowgroup" className="nd-code-view-lines nd-code-tokens nd">
+        <div
+          ref={list}
+          role={whole ? undefined : 'rowgroup'}
+          className="nd-code-view-lines nd-code-tokens nd"
+        >
           {rows}
         </div>
       </div>
@@ -467,6 +494,65 @@ function View(props: ViewProps): ReactElement {
     </>
   );
 }
+
+/** What each line needs to know of the file. */
+interface FileProps {
+  lines: readonly string[];
+  kinds: Uint8Array | undefined;
+  tokens: ViewProps['tokens'];
+  html: ViewProps['html'];
+  selectable: boolean;
+  /** Only for a browser that needs elements for the marks */
+  marksOf: ReadonlyMap<number, readonly CodeMark[]> | undefined;
+  current: CodeMark | undefined;
+}
+
+function drawLine(
+  line: number,
+  { lines, kinds, tokens, html, selectable, marksOf, current }: FileProps,
+  selected: readonly [number, number] | undefined,
+): ReactElement {
+  const kind = kinds?.[line];
+  const marks = marksOf?.get(line);
+  return (
+    <Line
+      key={line}
+      line={line}
+      text={textOf(lines, line)}
+      tokens={tokens?.(line)}
+      html={html?.(line)}
+      change={kind === 1 ? 'added' : kind === 2 ? 'removed' : undefined}
+      signs={kinds !== undefined}
+      selectable={selectable}
+      selected={selected !== undefined && line >= selected[0] && line <= selected[1]}
+      marks={marks}
+      current={marks && current?.line === line ? current : undefined}
+    />
+  );
+}
+
+/** 50 lines. It draws only if something in it is new, and the browser skips it while it is far from the screen. */
+const Group = memo(function Group({
+  first,
+  last,
+  from,
+  to,
+  ...file
+}: FileProps & {
+  first: number;
+  last: number;
+  /** The selected lines in this group, or 0. */
+  from: number;
+  to: number;
+}): ReactElement {
+  const rows: ReactElement[] = [];
+  for (let line = first; line <= last; line++) rows.push(drawLine(line, file, from ? [from, to] : undefined));
+  return (
+    <div role="rowgroup" className="nd-code-view-group nd">
+      {rows}
+    </div>
+  );
+});
 
 /** The place of lines that are not in the page. Its height is in an attribute, because a content policy blocks a style. */
 function gap(key: number, lines: number): ReactElement {

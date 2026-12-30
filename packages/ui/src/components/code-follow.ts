@@ -1,7 +1,17 @@
 // Follows the scroll position of a code view. It says which lines are in the page, gives the empty places above and below
 // them their height, and holds the line that a person reads while heights change. Without React.
 
-import { cellsOf, longestLine, evenHeights, ownHeights, rowsOf, textOf, type Heights } from './code-lines.ts';
+import {
+  cellsOf,
+  evenHeights,
+  groupSize,
+  longestLine,
+  ownHeights,
+  rowsOf,
+  textOf,
+  textParts,
+  type Heights,
+} from './code-lines.ts';
 import { flash } from './flash.ts';
 
 /** The lines in the page. */
@@ -15,6 +25,8 @@ export interface Shown {
 export interface CodeContent {
   lines: readonly string[];
   wrap: boolean;
+  /** All lines are in the page, in groups that the browser skips while they are far away. */
+  whole: boolean;
 }
 
 export interface CodeHost {
@@ -26,6 +38,8 @@ export interface CodeHost {
   probe: HTMLElement;
   /** Draws these lines, before it returns. */
   show: (shown: Shown) => void;
+  /** Other lines are near the screen now, and all of them were in the page before. */
+  onNear: () => void;
 }
 
 export interface CodeFollower {
@@ -40,6 +54,8 @@ export interface CodeFollower {
   /** The first line that is completely on the screen. */
   firstLine: () => number;
   isShown: (first: number, last: number) => boolean;
+  /** The first and the last line near the screen. */
+  near: () => readonly [first: number, last: number];
   selectAll: () => void;
   end: () => void;
 }
@@ -58,7 +74,7 @@ const partOf = (row: Element | null): Element | null => row?.querySelector('[dat
 
 export function followCode(host: CodeHost): CodeFollower {
   const { view, list, probe } = host;
-  let content: CodeContent = { lines: [], wrap: false };
+  let content: CodeContent = { lines: [], wrap: false, whole: false };
   let shown = firstShown;
   let heights: Heights = evenHeights(0, lineHeight);
   /** What the heights are for. */
@@ -70,7 +86,7 @@ export function followCode(host: CodeHost): CodeFollower {
 
   const count = (): number => content.lines.length;
   const rowOf = (line: number): HTMLElement | null =>
-    list.querySelector<HTMLElement>(`:scope > [data-nd-line="${String(line)}"]`);
+    list.querySelector<HTMLElement>(`[data-nd-line="${String(line)}"]`);
 
   /** New heights, if the lines, the font or the width of a line that wraps are new. */
   const measure = (): void => {
@@ -79,7 +95,7 @@ export function followCode(host: CodeHost): CodeFollower {
     const [width, height] = [size.width || lineHeight / 2, size.height || lineHeight];
     const { lines, wrap } = content;
     let columns = 0;
-    const text = wrap ? partOf(list.querySelector(':scope > [data-nd-line]')) : null;
+    const text = wrap ? partOf(list.querySelector('[data-nd-line]')) : null;
     if (text) {
       const { paddingLeft, paddingRight } = getComputedStyle(text);
       const room = text.clientWidth - Number.parseFloat(paddingLeft) - Number.parseFloat(paddingRight);
@@ -88,12 +104,9 @@ export function followCode(host: CodeHost): CodeFollower {
     if (base?.lines === lines && base.wrap === wrap && base.height === height && base.columns === columns)
       return;
     base = { lines, wrap, height, columns };
-    heights = columns
-      ? ownHeights(
-          lines.length,
-          (line) => height * rowsOf(Math.min(longestLine, cellsOf(lines[line - 1] ?? '')), columns, indent),
-        )
-      : evenHeights(lines.length, height);
+    if (!text) heights = evenHeights(lines.length, height);
+    else if (content.whole) heights = realHeights(text.getBoundingClientRect().width, columns, height);
+    else heights = estimate(columns, height);
     // The longest line gives the room to the side, also while it is not in the page.
     let widest = 0;
     if (!wrap)
@@ -102,6 +115,39 @@ export function followCode(host: CodeHost): CodeFollower {
         if (line.length * 4 > widest) widest = Math.max(widest, Math.min(longestLine, cellsOf(line)));
     list.style.setProperty('--nd-code-view-cells', String(widest));
   };
+
+  /**
+   * The real heights of lines that wrap. Only a line that is wider than the view can have more than one row, so a hidden
+   * element measures only these. It takes about 0.02 ms for each, which is too much for a very long file.
+   */
+  const realHeights = (width: number, columns: number, height: number): Heights => {
+    const { lines } = content;
+    const long: number[] = [];
+    for (const [at, text] of lines.entries()) {
+      const cells = cellsOf(text);
+      if (cells > columns + indent || cells !== text.length) long.push(at + 1);
+    }
+    const ruler = document.createElement('div');
+    ruler.className = 'nd-code-view-ruler nd';
+    ruler.style.inlineSize = `${String(width)}px`;
+    for (const line of long) {
+      const text = document.createElement('div');
+      text.className = 'nd-code-view-text nd';
+      text.append(...[textParts(textOf(lines, line).slice(0, longestLine))].flat());
+      ruler.append(text);
+    }
+    view.append(ruler);
+    const rows = Array.from(ruler.children, (text) => text.getBoundingClientRect().height);
+    ruler.remove();
+    const real = new Map(long.map((line, at) => [line, Math.max(height, rows[at] ?? 0)]));
+    return ownHeights(lines.length, (line) => real.get(line) ?? height);
+  };
+  const estimate = (columns: number, height: number): Heights =>
+    ownHeights(
+      count(),
+      (line) =>
+        height * rowsOf(Math.min(longestLine, cellsOf(content.lines[line - 1] ?? '')), columns, indent),
+    );
 
   /** Where the view must be: at the lines that it goes to, or at the line that was there. */
   const wanted = (): number => {
@@ -135,7 +181,39 @@ export function followCode(host: CodeHost): CodeFollower {
       kept: [],
     };
   };
-  const isNew = (wish: Shown): boolean => wish.first !== shown.first || wish.last !== shown.last;
+  let near: readonly [number, number] = [1, 0];
+  /**
+   * The browser skips a group that is far away, and would give it the height that it had before a new width. So a far group
+   * has the height of the data, and a near one its own height. If that is different, the data is wrong. True if it was.
+   */
+  const fitGroups = (): boolean => {
+    let wrong = false;
+    for (const [at, group] of [...list.children].entries()) {
+      if (!(group instanceof HTMLElement)) continue;
+      const first = at * groupSize + 1;
+      const last = Math.min(count(), first + groupSize - 1);
+      const height = heights.top(last + 1) - heights.top(first);
+      const isNear = last >= near[0] && first <= near[1];
+      const wish = isNear ? '' : `${String(height)}px`;
+      if (group.style.blockSize !== wish) group.style.blockSize = wish;
+      // The browser can still skip it a little later, and then it would have no height of its own.
+      group.style.setProperty('content-visibility', isNear ? 'visible' : '');
+      if (!isNear || Math.abs(group.getBoundingClientRect().height - height) < 0.5) continue;
+      for (const [place, row] of [...group.children].entries())
+        if (heights.set(first + place, row.getBoundingClientRect().height)) wrong = true;
+    }
+    return wrong;
+  };
+  /** True if React must draw other lines. */
+  const isNew = (wish: Shown): boolean => {
+    if (!content.whole) return wish.first !== shown.first || wish.last !== shown.last;
+    const same = near[0] === wish.first && near[1] === wish.last;
+    near = [wish.first, wish.last];
+    if (!same) host.onNear();
+    // Without `wrap`, each line has the same height, and the CSS knows it.
+    if (content.wrap && fitGroups()) scrollTo(wanted());
+    return false;
+  };
   const withKept = (wish: Shown): Shown => {
     const selection = document.getSelection();
     if (!selection || selection.isCollapsed) return wish;
@@ -173,13 +251,13 @@ export function followCode(host: CodeHost): CodeFollower {
     if (count() === 0) return;
     readPosition();
     measure();
-    if (content.wrap)
+    if (content.wrap && !content.whole)
       for (const row of list.children) {
         const line = row.getAttribute('data-nd-line');
         if (line) heights.set(Number(line), row.getBoundingClientRect().height);
       }
     let start = 1;
-    for (const element of list.children) {
+    for (const element of content.whole ? [] : list.children) {
       const line = element.getAttribute('data-nd-line');
       if (line) start = Number(line) + 1;
       else {
@@ -258,6 +336,7 @@ export function followCode(host: CodeHost): CodeFollower {
     },
     goTo,
     isShown,
+    near: () => (content.whole ? near : [1, count()]),
     reveal: (line) => {
       if (!isShown(line, line)) goTo(line, line, false);
     },
@@ -265,7 +344,7 @@ export function followCode(host: CodeHost): CodeFollower {
       if (!range) return;
       const part = range.getBoundingClientRect();
       const box = view.getBoundingClientRect();
-      const text = partOf(list.querySelector(':scope > [data-nd-line]'));
+      const text = partOf(list.querySelector('[data-nd-line]'));
       // The numbers lie above the start of the code.
       const side = text?.previousElementSibling?.getBoundingClientRect().width ?? 0;
       const [left, right] = [box.left + side, box.left + view.clientWidth];
@@ -330,8 +409,8 @@ export function selectedText(list: Element, lines: readonly string[]): string | 
 }
 
 /** A part of the text of a line that is in the page. */
-export function rangeIn(list: Element, line: number, from: number, to: number): Range | undefined {
-  const text = list.querySelector(`:scope > [data-nd-line="${String(line)}"] [data-nd-text]`);
+export function rangeIn(row: Element | null | undefined, from: number, to: number): Range | undefined {
+  const text = row?.querySelector('[data-nd-text]');
   if (!text) return undefined;
   const range = document.createRange();
   const walker = document.createTreeWalker(text, NodeFilter.SHOW_TEXT);

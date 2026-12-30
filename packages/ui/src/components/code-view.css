@@ -84,6 +84,14 @@
     pointer-events: none;
   }
 
+  /* It measures the lines that wrap, one time for each width. */
+  .nd-code-view-ruler {
+    position: absolute;
+    visibility: hidden;
+    contain: layout style;
+    pointer-events: none;
+  }
+
   /* As wide as the longest line, also while that line is not in the page. */
   .nd-code-view-lines {
     inline-size: max-content;
@@ -97,6 +105,12 @@
       inline-size: auto;
       min-inline-size: 0;
     }
+  }
+
+  /* 50 lines. The last one can have less, so the browser never skips it. */
+  .nd-code-view-group:not(:last-child) {
+    content-visibility: auto;
+    contain-intrinsic-block-size: 66.40625rem;
   }
 
   .nd-code-view-gap {
