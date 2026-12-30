@@ -22,9 +22,14 @@ export interface MermaidProps extends MermaidPictureProps {
    * Without it, the part takes the height from the last time on this page, or a guess from the text.
    */
   height?: number;
+  /**
+   * Finds the height also while the diagram is far from the view, when the page has nothing to do. Then a fast scroll to
+   * it moves nothing, and `onDrawn` runs early.
+   */
+  ahead?: boolean;
   /** What the place shows until the drawing comes. Without it, the place is empty. */
   fallback?: ReactNode;
-  /** Runs when the drawing is in the page, and when its size changes. */
+  /** Runs when the drawing is in the page, and when its size changes. With `ahead`, it also runs before that. */
   onDrawn?: (size: GraphSize) => void;
   /** Runs if the diagram cannot be drawn. The part also says why, above the text. */
   onFault?: (fault: MermaidFault) => void;
@@ -42,6 +47,7 @@ export const Mermaid = withRef(function Mermaid(
     growing = false,
     limits,
     height,
+    ahead = false,
     fallback,
     onDrawn,
     onFault,
@@ -54,13 +60,27 @@ export const Mermaid = withRef(function Mermaid(
   const words = useMemo(() => ({ ...near, ...own }), [near, own]);
   const area = useRef<HTMLElement>(null);
   const joined = useJoinedRef(area, ref);
-  const { loaded, fault } = useDrawing(area, { text, growing, limits, words, onFault });
+  const {
+    loaded,
+    fault,
+    near: isNear,
+    limits: allowed,
+    fail,
+  } = useDrawing(area, {
+    text,
+    growing,
+    limits,
+    words,
+    onFault,
+  });
   const reserved = useReserved(area, {
-    kind: 'picture',
+    viewFor: () => 'page',
     text,
     isDrawn: loaded !== undefined,
     first: height,
     onDrawn,
+    ahead:
+      ahead && !isNear && !growing && !loaded && !fault ? { limits: allowed, bare: false, fail } : undefined,
     guess: (width) => {
       const size = guessSize(text);
       return size.height * Math.max(readable, Math.min(1, width / size.width));
@@ -79,7 +99,7 @@ export const Mermaid = withRef(function Mermaid(
       ) : loaded ? (
         <Picture loaded={loaded} text={text} label={label} words={words} />
       ) : (
-        <Place height={reserved}>{fallback}</Place>
+        <Place height={reserved.height}>{fallback}</Place>
       )}
     </figure>
   );

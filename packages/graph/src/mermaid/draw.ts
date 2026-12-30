@@ -11,14 +11,7 @@ export interface Library {
 }
 
 /** A diagram that is not a flowchart. */
-export interface Drawing {
-  kind: string;
-  /** The title of the diagram, if the text has one. */
-  label: string | undefined;
-  description: string | undefined;
-  width: number;
-  height: number;
-  hasLinks: boolean;
+export interface Drawing extends Omit<Rendered, 'svg'> {
   content: ReactNode[];
 }
 
@@ -47,12 +40,23 @@ export interface DrawOptions {
   bare?: boolean;
 }
 
-/** Draws with the SVG library, and gives React elements. It throws an error with the line if the text is wrong. */
-export function draw(
+interface Rendered {
+  kind: string;
+  /** The title of the diagram, if the text has one. */
+  label: string | undefined;
+  description: string | undefined;
+  width: number;
+  height: number;
+  hasLinks: boolean;
+  svg: string;
+}
+
+/** Draws with the SVG library. It throws an error with the line if the text is wrong. */
+export function renderText(
   source: string,
   { parse, render }: Library,
   { limits = most, bare = false }: DrawOptions = {},
-): Drawing {
+): Rendered {
   const allowed = { limit: limits.text, maxEdges: limits.edges };
   return withRepairs(source, (text) => {
     const model: {
@@ -83,7 +87,13 @@ export function draw(
       width: Math.ceil(width),
       height: Math.ceil(height),
       hasLinks: links.length > 0,
-      content: svgToReact(svg),
+      svg,
     };
   });
+}
+
+/** The same as React elements. */
+export function draw(source: string, library: Library, options?: DrawOptions): Drawing {
+  const { svg, ...drawing } = renderText(source, library, options);
+  return { ...drawing, content: svgToReact(svg) };
 }

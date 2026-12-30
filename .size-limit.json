@@ -299,8 +299,8 @@
     "name": "Mermaid, before it starts",
     "path": "packages/graph/dist/mermaid/index.js",
     "import": "{ Mermaid }",
-    "ignore": ["react", "react-dom", "./load.js"],
-    "limit": "14 kB"
+    "ignore": ["react", "react-dom", "./load.js", "./ahead.js"],
+    "limit": "14.4 kB"
   },
   {
     "name": "Mermaid, the code of all kinds together. A page loads only its own kinds.",
@@ -320,9 +320,26 @@
       "./load.js",
       "../layout.js",
       "./live-flow.js",
-      "./large-view.js"
+      "./large-view.js",
+      "./ahead.js"
     ],
     "limit": "16 kB"
+  },
+  {
+    "name": "Mermaid, what finds the heights of far diagrams",
+    "path": "packages/graph/dist/mermaid/ahead.js",
+    "import": "{ findAhead }",
+    "ignore": [
+      "react",
+      "react-dom",
+      "@nodaic/ui",
+      "pele",
+      "./load.js",
+      "./flowchart.js",
+      "../layout.js",
+      "./draw.js"
+    ],
+    "limit": "11.6 kB"
   },
   {
     "name": "Mermaid, the worker that gives places to a large flowchart",

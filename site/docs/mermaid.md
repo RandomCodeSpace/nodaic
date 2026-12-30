@@ -70,7 +70,19 @@ text.
 
 - `onDrawn` gives the size of the drawing. If you keep it, give it back in `height` at the next visit. Then the place is
   correct from the start.
+- `ahead` finds the heights also while the diagrams are far away. Then a fast scroll to a diagram that nobody saw moves
+  nothing, and `onDrawn` runs early.
 - `fallback` is what the place shows until the drawing comes. Without it, the place is empty.
+
+With `ahead`, the page measures one diagram after the other, and the nearest one is first. It does this only while the
+page has nothing to do: it waits while a person scrolls, types or presses, while a diagram near the view draws, and while
+the page is hidden. It keeps only the height, so the drawings need no memory. For 50 diagrams, this takes about a second.
+A text with more than 6,000 characters waits until it is near, unless it is a flowchart. A diagram that has a `height`
+is not measured.
+
+```tsx
+<MermaidBlock text={text} height={saved?.height} onDrawn={save} ahead />
+```
 
 A page keeps its last 50 drawings, so a diagram that comes back is there at once.
 
