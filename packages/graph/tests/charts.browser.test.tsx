@@ -248,11 +248,60 @@ test.each(['paper', 'transit'])('no text leaves its drawing at any width, in %s'
   expect(faults).toEqual([]);
 });
 
+/** The points of the lines: circles with an edge. */
+const pointsIn = (chart: Element): Element[] => [
+  ...drawingOf(chart).querySelectorAll('path[d^="M1 0A1 1"][stroke]'),
+];
+const shortLine = (count: number, holes: readonly number[] = []): ChartData => ({
+  kind: 'line',
+  title: `${String(count)} values`,
+  xTitle: 'Day',
+  yTitle: 'Runs',
+  categories: Array.from({ length: count }, (_, at) => String(at)),
+  series: [1, 2].map((seed) => ({
+    name: `Line ${String(seed)}`,
+    values: Array.from({ length: count }, (_, at) => (holes.includes(at) ? null : 50 * seed + (at % 7))),
+  })),
+});
+
 describe('a simple chart', () => {
   test('draws a line of the look, with a faint area for one line alone', async () => {
     expect(await lineWidth('paper')).toBe(2);
     expect(await lineWidth('transit')).toBe(4);
   });
+
+  test.each([
+    ['paper', 'light', 5],
+    ['paper', 'dark', 5],
+    ['transit', 'light', 7],
+    ['transit', 'dark', 7],
+  ] as const)(
+    'a line with few values has a small point at each one, in %s %s',
+    async (look, scheme, size) => {
+      setLook(look, scheme);
+      const values = Array.from({ length: 9 }, (_, at) => at + 1);
+      const screen = await render(
+        <>
+          <Chart {...shortLine(24)} />
+          <Chart {...shortLine(25)} />
+          <Chart {...shortLine(60, [9, 11])} />
+          <FreeChart
+            option={{ xAxis: { data: values }, yAxis: {}, series: [{ type: 'line', data: values }] }}
+          />
+        </>,
+      );
+      const charts = [...screen.container.querySelectorAll('.nd-chart')];
+      for (const chart of charts) await expect.poll(() => areaOf(chart).dataset['state'], slow).toBe('ready');
+      expect(charts.map((chart) => pointsIn(chart).length)).toEqual([48, 0, 2, 9]);
+      const [first] = charts;
+      const [point] = first ? pointsIn(first) : [];
+      if (!first || !point) throw new Error('There is no point.');
+      // The drawing makes a circle with a radius of 1 larger. Half of the edge covers the color.
+      const radius = Number(/matrix\(([\d.]+)/.exec(point.getAttribute('transform') ?? '')?.[1]);
+      expect(radius * 2 - radius * Number(point.getAttribute('stroke-width'))).toBeCloseTo(size);
+      expect(point.getAttribute('stroke')).not.toBe(point.getAttribute('fill'));
+    },
+  );
 
   test('reports the row of a press, and marks the chosen one', async () => {
     const press = vi.fn<(row: number) => void>();

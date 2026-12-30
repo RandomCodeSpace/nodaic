@@ -1,4 +1,4 @@
-import type { ReactElement } from 'react';
+import { useState, type ReactElement } from 'react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
@@ -17,6 +17,23 @@ const stops = [
 function Effort(props: Partial<StopTrackProps<(typeof stops)[number]['value']>>): ReactElement {
   return <StopTrack label="Effort" options={stops} defaultValue="medium" {...(props as object)} />;
 }
+
+/** Its action goes away after the press. */
+function Track({ after }: { after: string }): ReactElement {
+  const [value, setValue] = useState('low');
+  return (
+    <StopTrack
+      label="Effort"
+      options={[stops[0], stops[1]]}
+      value={value === 'low' ? 'low' : value === 'medium' ? 'medium' : undefined}
+      onValueChange={setValue}
+      action={value === after ? undefined : { label: 'Default', onClick: () => setValue(after) }}
+    />
+  );
+}
+
+const box = (part: string): DOMRect =>
+  document.querySelector(`.nd-stop-track${part}`)?.getBoundingClientRect() ?? new DOMRect();
 
 const places: Record<string, (track: ReactElement) => ReactElement> = {
   'in a page': (track) => track,
@@ -138,6 +155,37 @@ describe.each(Object.keys(places))('%s', (place) => {
     await expect.poll(shown).toEqual([]);
   });
 
+  test.each([
+    ['medium', 'Medium'],
+    // No stop is chosen, so the first one that can be chosen takes it.
+    ['', 'Low'],
+  ])('the chosen stop takes the focus of an action that goes away, after it "%s"', async (after, name) => {
+    await show(place, <Track after={after} />);
+    await page.getByRole(place === 'in a menu' ? 'menuitem' : 'button', { name: 'Default' }).click();
+    await expect.element(radio(place, name)).toHaveFocus();
+  });
+
+  test('can show the name of the chosen stop as the value at the end of the title line', async () => {
+    await show(
+      place,
+      <Effort names="title" ends={['Faster', 'Better']} action={{ label: 'Default', onClick: vi.fn() }} />,
+    );
+    expect(shown()).toEqual(['Medium']);
+    const ends = [...document.querySelectorAll('.nd-stop-track-end')].map((end) => end.textContent);
+    expect(ends).toEqual(['Faster', 'Better']);
+    const chosen = document.querySelector('.nd-stop-track-name[data-shown]');
+    // It is as wide as the longest name, and its words end at the end of the track.
+    expect(chosen?.closest('.nd-stop-track-head')).not.toBeNull();
+    expect(box('-value').right).toBeCloseTo(box('-line').right, 0);
+    expect(getComputedStyle(document.querySelector('.nd-stop-track-value') ?? document.body).textAlign).toBe(
+      'end',
+    );
+    const before = box('').height;
+    await userEvent.hover(radio(place, 'Low'));
+    await expect.poll(shown).toEqual(['Low']);
+    expect(box('').height).toBe(before);
+  });
+
   test('says all the time why a stop is off, and one time for the same reason', async () => {
     const [low, medium, high] = stops;
     await show(
@@ -169,8 +217,11 @@ describe.each(Object.keys(places))('%s', (place) => {
     await show(place, <Effort action={{ label: 'Default', onClick: run }} />);
     const action = page.getByRole(place === 'in a menu' ? 'menuitem' : 'button', { name: 'Default' });
     const track = document.querySelector('.nd-stop-track-line')?.getBoundingClientRect();
-    const { right, bottom } = action.element().getBoundingClientRect();
-    expect(Math.abs(right - (track?.right ?? 0))).toBeLessThanOrEqual(1);
+    const { bottom } = action.element().getBoundingClientRect();
+    // The words end there, not the ground that shows at the pointer.
+    const words = document.createRange();
+    words.selectNodeContents(action.element());
+    expect(Math.abs(words.getBoundingClientRect().right - (track?.right ?? 0))).toBeLessThanOrEqual(1);
     expect(bottom).toBeLessThanOrEqual(track?.top ?? 0);
     await action.click();
     expect(run).toHaveBeenCalledOnce();

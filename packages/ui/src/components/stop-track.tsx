@@ -2,6 +2,7 @@
 
 import {
   useContext,
+  useEffect,
   useId,
   useRef,
   useState,
@@ -20,13 +21,15 @@ import { withRef } from './with-ref.ts';
 
 export type Stop<Value extends string = string, Label extends string = string> = {
   value: Value;
-  /** The name. It shows below the track, for the chosen stop and for the one at the pointer or the focus. */
+  /** The name. It shows for the chosen stop, and for the one at the pointer or the focus. */
   label: Name<Label>;
 } & Off;
 
-/** A small button at the end of the title line. */
+/** A small button in the title line. */
 export interface StopTrackAction<Label extends string = string> {
   label: Name<Label>;
+  /** A small icon before the words. */
+  icon?: ReactNode;
   onClick: () => void;
   disabled?: boolean;
 }
@@ -44,10 +47,11 @@ interface StopTrackBase<
   /** Quiet words for the two ends, for example "Faster" and "More thorough". The name of a stop is between them. */
   ends?: readonly [first: string, last: string];
   /**
-   * `pointed` shows a name only for the stop at the pointer or the focus, if something else already says the chosen one, for
-   * example the button that opens the menu. Use it with `ends`, or the line below the track is empty.
+   * Where the name of the chosen stop is. `always`: below the track. `title`: at the end of the title line, as the value of a
+   * row in a menu. `pointed`: only the stop at the pointer or the focus has a name, below the track, if something else already
+   * says the chosen one, for example the button that opens the menu. Use it with `ends`, or the line below is empty.
    */
-  names?: 'always' | 'pointed';
+  names?: 'always' | 'title' | 'pointed';
   /** For example "Default", which goes back to the normal stop. */
   action?: StopTrackAction<Own>;
   /** The name of the value in a form. */
@@ -167,27 +171,68 @@ export const StopTrack = withRef(function StopTrack<
     choose(option);
   };
 
+  const inTitle = names === 'title';
+  const hasAction = Boolean(action?.label);
+  // An action such as "Default" can go away after its press. In a menu, the keys would then do nothing.
+  const acted = useRef(false);
+  useEffect(() => {
+    if (hasAction || !acted.current) return;
+    acted.current = false;
+    if (document.activeElement !== document.body) return;
+    const line = first.current?.closest('.nd-stop-track-line');
+    // It can also mean that no stop is chosen.
+    const next = line?.querySelector('input:checked') ?? line?.querySelector('input:not([aria-disabled])');
+    if (next instanceof HTMLInputElement) next.focus({ preventScroll: true });
+  }, [hasAction]);
+  // All names have the same place, so the size is always the size of the longest one.
+  const all = options.map((option) => (
+    <span
+      key={option.value}
+      className="nd-stop-track-name nd"
+      data-shown={option.value === shown || undefined}
+      data-chosen={option.value === held || undefined}
+      data-off={option.disabled || undefined}
+    >
+      {option.label}
+    </span>
+  ));
+
   return (
     <div
       {...rest}
       ref={ref}
+      data-names={inTitle ? 'title' : undefined}
       className={cx(inMenu ? 'nd-stop-track nd-menu-content' : 'nd-stop-track', className)}
     >
       <div className="nd-stop-track-head nd">
         <span id={`${id}title`} className="nd-stop-track-title nd">
           {label}
         </span>
-        {action?.label ? (
-          <Button
-            variant="quiet"
-            tone="neutral"
-            size="tiny"
-            role={inMenu ? 'menuitem' : undefined}
-            disabled={action.disabled}
-            onClick={action.onClick}
-          >
-            {action.label}
-          </Button>
+        {action?.label || inTitle ? (
+          <span className="nd-stop-track-side nd">
+            {action?.label ? (
+              <Button
+                variant="quiet"
+                tone={inTitle ? 'info' : 'neutral'}
+                size="tiny"
+                flush={inTitle ? false : 'end'}
+                role={inMenu ? 'menuitem' : undefined}
+                disabled={action.disabled}
+                onClick={() => {
+                  acted.current = true;
+                  action.onClick();
+                }}
+              >
+                {action.icon}
+                {action.label}
+              </Button>
+            ) : null}
+            {inTitle ? (
+              <span className="nd-stop-track-value nd" aria-hidden="true">
+                {all}
+              </span>
+            ) : null}
+          </span>
         ) : null}
       </div>
       {/* oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- it has one of two roles */}
@@ -239,21 +284,13 @@ export const StopTrack = withRef(function StopTrack<
           </span>
         ))}
       </div>
-      {/* All names have the same place, so the height is always the height of the longest one. */}
-      <div className="nd-stop-track-names nd" data-ends={ends ? '' : undefined} aria-hidden="true">
-        {ends ? <span className="nd-stop-track-end nd">{ends[0]}</span> : null}
-        {options.map((option) => (
-          <span
-            key={option.value}
-            className="nd-stop-track-name nd"
-            data-shown={option.value === shown || undefined}
-            data-off={option.disabled || undefined}
-          >
-            {option.label}
-          </span>
-        ))}
-        {ends ? <span className="nd-stop-track-end nd">{ends[1]}</span> : null}
-      </div>
+      {inTitle && !ends ? null : (
+        <div className="nd-stop-track-names nd" data-ends={ends ? '' : undefined} aria-hidden="true">
+          {ends ? <span className="nd-stop-track-end nd">{ends[0]}</span> : null}
+          {inTitle ? null : all}
+          {ends ? <span className="nd-stop-track-end nd">{ends[1]}</span> : null}
+        </div>
+      )}
       {[...reasons].map(([reason, { at, labels }]) => (
         <div key={reason} className="nd-stop-track-reason nd" aria-hidden="true">
           {labels.join(', ')}:{' '}

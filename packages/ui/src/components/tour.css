@@ -62,9 +62,5 @@
     justify-content: end;
     gap: 0.5rem;
     padding-inline-start: 3rem;
-    & [aria-disabled='true'] {
-      color: var(--nd-dim);
-      cursor: default;
-    }
   }
 }

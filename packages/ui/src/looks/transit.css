@@ -418,4 +418,12 @@
     /* The words in a ring of the size `m`. `100%` must not touch the line. */
     --nd-circle-text: 0.6875rem;
   }
+
+  /* The browser does it only for the native `disabled`, and many parts keep the focus. */
+  @media (forced-colors: active) {
+    :where([data-nd-look='transit'] .nd-bar:not([data-nd-look])),
+    [data-nd-look='transit'] {
+      --nd-off: GrayText;
+    }
+  }
 }

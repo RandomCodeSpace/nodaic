@@ -48,6 +48,16 @@ Without `canSend`, a text or a file is necessary. Set `canSend` if your applicat
 
 [No connection, and no files](../../examples/composer/off.tsx)
 
+## Turn the complete field off
+
+Set `disabled` for a view that takes no messages, for example an old conversation. The field then has the quiet ground of
+each field that is off. It takes no words and no files, and a screen reader says that it is off. Your own buttons in it still
+work, for example a menu. Say in `placeholder` why it is off, and in `reason` for the send button.
+
+[A conversation that takes no messages](../../examples/composer/disabled.tsx)
+
+To turn off only the sending, use `canSend`: the person can then still write.
+
 ## Attach files
 
 Set `onFiles` to take files from a button, a drop or a paste. Show the files that wait with `FileCard` in
@@ -148,6 +158,7 @@ reader says that.
 ## Show files in one line
 
 With `variant="line"`, a file is one low line. Use it for some files above the field, or in a message that was sent.
+On a narrow screen, a long name takes two lines, and the end of the name always shows.
 `preview` is a small picture. `onOpen` runs with a press on the file, and `onRemove` adds a button.
 
 [Three files](../../examples/composer/file-line.tsx)

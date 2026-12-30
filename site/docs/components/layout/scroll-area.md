@@ -35,7 +35,7 @@ own words as a text, for example `more="All settings"`.
 [Settings with more below](../../../examples/scroll-area/more.tsx)
 
 The words have the ground `--nd-surface`. If you put the area in a box with a color of its own, set `--nd-surface` on that box.
-`Dialog`, `Drawer` and `Reader` have `more` too.
+`Dialog`, `Drawer`, `Reader`, `Popover` and the parts of a `Workspace` have `more` too.
 
 ## Name the area
 

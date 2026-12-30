@@ -2,10 +2,11 @@ import './setup.ts';
 import { Button, Duration } from '@nodaic/ui';
 import type { ReactElement } from 'react';
 import { afterEach, beforeEach, describe, expect, onTestFinished, test, vi } from 'vitest';
-import { page, userEvent } from 'vitest/browser';
+import { page, server, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import { clockState } from '../../ui/src/components/clock.ts';
 import { Conversation, Message, Step, StepList, TurnLine, type TurnState } from '../src/index.ts';
+import { finger, small } from '../../ui/tests/finger.ts';
 import { outside, word } from './outside.ts';
 import { expectNoFaults, setLook } from './setup.ts';
 
@@ -278,3 +279,21 @@ test('the changes say that they open a dialog only if the application says so', 
   await screen.rerender(<TurnLine time="4s" changes={{ files: 2, onOpen: nothing }} />);
   await expect.element(button).not.toHaveAttribute('aria-haspopup');
 });
+
+test.runIf(server.browser === 'chromium')(
+  'a finger has 44 px for a very short time before the changes, and the arrow is quiet',
+  async () => {
+    await page.viewport(390, 700);
+    await finger(true);
+    onTestFinished(() => finger(false));
+    await render(
+      <>
+        <TurnLine time="4s" detail="Text" changes={{ files: 1, added: 1, removed: 1, onOpen: nothing }} />
+        <TurnLine time="<1s" detail="Text" changes={{ files: 1, onOpen: nothing }} />
+      </>,
+    );
+    expect(small()).toEqual([]);
+    const lead = document.querySelector('.nd-turn-lead');
+    expect(lead && getComputedStyle(lead, '::after').opacity).toBe('0.6');
+  },
+);

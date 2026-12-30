@@ -95,6 +95,7 @@ export const FileCard = withRef(function FileCard(
   const dot = name.lastIndexOf('.');
   const letters = (kind ?? (dot > 0 ? name.slice(dot + 1) : '')).slice(0, 4).toUpperCase();
   const address = safeHref(href);
+  const shown = <FileName path={name} inOne={variant === 'line'} />;
   // An empty file has 0 of 0 bytes, and that is not a number.
   const sent = progress === undefined ? undefined : Math.min(1, Math.max(0, progress || 0));
   return (
@@ -111,12 +112,10 @@ export const FileCard = withRef(function FileCard(
       <span className="nd-file-card-text nd">
         {onOpen ? (
           <button type="button" className="nd-file-card-name nd" onClick={onOpen}>
-            <FileName path={name} />
+            {shown}
           </button>
         ) : address === undefined ? (
-          <span className="nd-file-card-name nd">
-            <FileName path={name} />
-          </span>
+          <span className="nd-file-card-name nd">{shown}</span>
         ) : (
           <a
             className="nd-file-card-name nd"
@@ -124,7 +123,7 @@ export const FileCard = withRef(function FileCard(
             target={target}
             rel={target === undefined ? 'noreferrer' : 'noopener noreferrer'}
           >
-            <FileName path={name} />
+            {shown}
             {target === '_blank' ? <span className="nd-hidden nd"> {words.inNewTab}</span> : null}
           </a>
         )}

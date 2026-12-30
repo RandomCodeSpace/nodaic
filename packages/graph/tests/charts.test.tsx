@@ -11,6 +11,7 @@ import {
   useChartView,
   type ChartFormat,
 } from '../src/charts/index.ts';
+import { pointsOf } from '../src/charts/base.ts';
 import { isPlainName } from '../src/charts/json.ts';
 import { numbersFor } from '../src/charts/setting.ts';
 import { plain, seriesIn, template, visualIn } from '../src/charts/clean.ts';
@@ -68,6 +69,55 @@ const solid = (value: string): Rgba => {
   const [red, green, blue] = rgbOf(value) ?? [0, 0, 0];
   return [red, green, blue, 1];
 };
+
+const numbersTo = (count: number): number[] => Array.from({ length: count }, (_, at) => at);
+
+describe('the points of a line', () => {
+  const theme = themeOf('paper', 'light');
+  const place = { theme, color: '#123456', visible: 24, width: 400 };
+  test('each value of a short line has one, with a ring in the color of the ground', () => {
+    const data = numbersTo(24);
+    const points = pointsOf(data, place);
+    expect(points).toMatchObject({
+      symbol: 'circle',
+      data,
+      itemStyle: { color: '#123456', borderColor: theme.canvas },
+    });
+  });
+
+  test('a long line and a narrow chart have none', () => {
+    expect(pointsOf(numbersTo(25), { ...place, visible: 25 })).toMatchObject({
+      symbol: 'none',
+      data: numbersTo(25),
+    });
+    expect(pointsOf(numbersTo(24), { ...place, width: 200 })).toMatchObject({ symbol: 'none' });
+  });
+
+  test('a value with a hole at both sides always has one', () => {
+    const none = { visible: 100 };
+    const alone = { symbol: 'circle' };
+    expect(pointsOf([1, null, 2, null, 3, 4], { ...place, ...none })['data']).toEqual([
+      { value: 1, ...alone },
+      null,
+      { value: 2, ...alone },
+      null,
+      3,
+      4,
+    ]);
+    expect(
+      pointsOf([['a', 1], ['b', null], { value: ['c', 2], name: 'x' }], { ...place, ...none })['data'],
+    ).toEqual([{ value: ['a', 1], ...alone }, ['b', null], { value: ['c', 2], name: 'x', ...alone }]);
+    // A line that goes over the holes has no value alone.
+    expect(pointsOf([1, null, 2], { ...place, ...none, connected: true })['data']).toEqual([1, null, 2]);
+  });
+
+  test('the sign of an option stays, and its empty form is full', () => {
+    expect(pointsOf(numbersTo(3), { ...place, visible: 3, sign: 'emptyDiamond' })).toMatchObject({
+      symbol: 'diamond',
+    });
+    expect(pointsOf(numbersTo(3), { ...place, visible: 3, sign: 'none' })).toMatchObject({ symbol: 'none' });
+  });
+});
 
 describe.each(looks)('the colors in %s %s', (look, scheme) => {
   const theme = themeOf(look, scheme);

@@ -8,12 +8,12 @@
   {
     "name": "Styles of all components",
     "path": "packages/ui/dist/styles.css",
-    "limit": "33.8 kB"
+    "limit": "33.9 kB"
   },
   {
     "name": "Styles of 16 components, with the tokens of Paper",
     "path": "packages/ui/tests/some.css",
-    "limit": "11.4 kB"
+    "limit": "11.5 kB"
   },
   {
     "name": "Paper",
@@ -23,7 +23,7 @@
   {
     "name": "Transit",
     "path": "packages/ui/dist/transit.css",
-    "limit": "2.9 kB"
+    "limit": "3 kB"
   },
   {
     "name": "One component without Base UI",
@@ -51,7 +51,7 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ ShellBlock }",
     "ignore": ["react", "react-dom"],
-    "limit": "4.6 kB"
+    "limit": "4.7 kB"
   },
   {
     "name": "Diff",
@@ -156,7 +156,7 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ Workspace, RailButton }",
     "ignore": ["react", "react-dom"],
-    "limit": "11.8 kB"
+    "limit": "12.1 kB"
   },
   {
     "name": "Combobox",
@@ -170,12 +170,12 @@
     "path": "packages/ui/dist/index.js",
     "import": "*",
     "ignore": ["react", "react-dom"],
-    "limit": "160.4 kB"
+    "limit": "160.6 kB"
   },
   {
     "name": "Styles of the chat components",
     "path": "packages/chat/dist/styles.css",
-    "limit": "9.6 kB"
+    "limit": "9.8 kB"
   },
   {
     "name": "Chat: Message",
@@ -231,7 +231,7 @@
     "path": "packages/chat/dist/index.js",
     "import": "*",
     "ignore": ["react", "react-dom", "@nodaic/ui"],
-    "limit": "26.3 kB"
+    "limit": "26.7 kB"
   },
   {
     "name": "Styles of the data table",
@@ -386,7 +386,7 @@
     "path": "packages/graph/dist/charts/index.js",
     "import": "*",
     "ignore": ["react", "react-dom", "@nodaic/ui", "echarts"],
-    "limit": "28 kB"
+    "limit": "28.4 kB"
   },
   {
     "name": "Charts, all that the first line chart loads, with ECharts",

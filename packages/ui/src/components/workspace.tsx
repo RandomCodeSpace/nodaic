@@ -16,6 +16,7 @@ import {
 } from 'react';
 import {
   focusIsNowhere,
+  isUsable,
   popupIsOpen,
   useAlone,
   useFocusBack,
@@ -36,6 +37,7 @@ import { RailContext } from './rail-context.ts';
 import { ResizeHandle, type ResizeMode, type ResizeRange } from './resize-handle.tsx';
 import { useStoredSize } from './stored-size.ts';
 import { useEdge } from './use-edge.ts';
+import { ScrollMore, type MoreBelow } from './scroll-more.tsx';
 import { useJoinedRef } from './use-joined-ref.ts';
 import { useLayoutEffect } from './use-layout-effect.ts';
 import { useStarted } from './use-started.ts';
@@ -51,6 +53,8 @@ interface SidebarBase<Label extends string> {
   /** The name of the sidebar and of its line. */
   label: Name<Label>;
   content: ReactNode;
+  /** Says "More below" at the lower edge while something is there, or your words. A press goes on by one view. */
+  more?: MoreBelow;
   /** What stays at the start while the sidebar is closed, for example a `RailButton`. It is 48 px wide. */
   rail?: ReactNode;
   /** On a phone, the Back button of the browser closes the sidebar. `false` stops this. */
@@ -71,6 +75,8 @@ interface PanelBase<Label extends string> {
   /** The name of the panel and of its line. */
   label: Name<Label>;
   content: ReactNode;
+  /** Says "More below" at the lower edge while something is there, or your words. A press goes on by one view. */
+  more?: MoreBelow;
   open: boolean;
   onOpenChange: (open: boolean, change: WorkspaceChange) => void;
   /** Runs when the panel is out of view. Then the application can take its content away. */
@@ -104,6 +110,8 @@ export interface WorkspaceBottom<Label extends string = string> {
   /** The name of the panel and of its line. */
   label: Name<Label>;
   content: ReactNode;
+  /** Says "More below" at the lower edge while something is there, or your words. A press goes on by one view. */
+  more?: MoreBelow;
   /** It is open if you do not set this. */
   open?: boolean;
   /** The first height in pixels, for a user who did not choose one yet. */
@@ -436,7 +444,13 @@ export const Workspace = withRef(function Workspace<
       const now = latest.current;
       // A sheet is above the sidebar.
       if (now.sideOver && !now.sheet) now.changeSide(false, 'escape');
-      else if (now.open && (focusIsNowhere() || place.current?.contains(document.activeElement)))
+      // An application can hide the control with the focus. WebKit takes the focus away only some pictures later.
+      else if (
+        now.open &&
+        (focusIsNowhere() ||
+          !isUsable(document.activeElement) ||
+          place.current?.contains(document.activeElement))
+      )
         now.panel?.onOpenChange(false, { reason: 'escape' });
       else return;
       event.preventDefault();
@@ -518,7 +532,10 @@ export const Workspace = withRef(function Workspace<
                 aria-modal={sideModal || undefined}
                 aria-label={sidebar.label}
               >
-                <div className="nd-workspace-scroll nd">{sidebar.content}</div>
+                <div className="nd-workspace-scroll nd">
+                  {sidebar.content}
+                  {sidebar.more ? <ScrollMore text={sidebar.more} /> : null}
+                </div>
                 {sideOpen && !sideOver ? (
                   <ResizeHandle
                     label={sidebar.label}
@@ -567,7 +584,10 @@ export const Workspace = withRef(function Workspace<
                   commit={(size) => setBottomSize(Math.round(size))}
                   reset={() => setBottomSize(undefined)}
                 />
-                <div className="nd-workspace-scroll nd">{bottom.content}</div>
+                <div className="nd-workspace-scroll nd">
+                  {bottom.content}
+                  {bottom.more ? <ScrollMore text={bottom.more} /> : null}
+                </div>
               </section>
             ) : null}
           </div>
@@ -640,6 +660,7 @@ export const Workspace = withRef(function Workspace<
                   head={panel.header === false ? undefined : head}
                 >
                   {panel.content}
+                  {panel.more ? <ScrollMore text={panel.more} /> : null}
                 </PanelBody>
               </aside>
             </div>

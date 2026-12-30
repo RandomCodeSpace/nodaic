@@ -24,7 +24,7 @@ import { useDrawing, useFlow, useReserved, useWidth } from './use-drawing.ts';
 const LiveFlow = lazy(async () => ({ default: (await import('./live-flow.tsx')).LiveFlow }));
 const LargeView = lazy(async () => ({ default: (await import('./large-view.tsx')).LargeView }));
 
-const LargeIcon = icon('LargeIcon', 'M9.5 3H13v3.5M6.5 13H3V9.5M13 3L9 7M3 13l4-4');
+const LargeIcon = icon('LargeIcon', 'M9.5 2H14v4.5M6.5 14H2V9.5M14 2L9.3 6.7M2 14l4.7-4.7');
 
 /**
  * `live`: a flowchart that the user can move and zoom. `picture`: a drawing. `source`: the text. Only a flowchart with 60

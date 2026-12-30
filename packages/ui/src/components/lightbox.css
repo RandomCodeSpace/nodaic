@@ -8,10 +8,6 @@
     align-items: center;
     justify-content: center;
     gap: 0.625rem;
-    & [aria-disabled='true'] {
-      color: var(--nd-dim);
-      cursor: default;
-    }
   }
   .nd-image-view {
     flex: 0 0 100%;

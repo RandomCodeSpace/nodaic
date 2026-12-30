@@ -9,6 +9,7 @@ import {
   type ForwardedRef,
   type ReactElement,
 } from 'react';
+import { Button } from './button.tsx';
 import type { Name, Valued } from './closed-types.ts';
 import { cx } from './cx.ts';
 import { withRef } from './with-ref.ts';
@@ -120,15 +121,9 @@ export const Carousel = withRef(function Carousel<Label extends string>(
         ))}
       </div>
       <div className="nd-slide-controls nd">
-        <button
-          type="button"
-          className="nd-button nd"
-          data-variant="quiet"
-          aria-disabled={current === 0}
-          onClick={() => change(current - 1)}
-        >
+        <Button variant="quiet" aria-disabled={current === 0} onClick={() => change(current - 1)}>
           {words.previous}
-        </button>
+        </Button>
         <div className="nd-slide-dots nd">
           {slides.map(({ key }, i) => (
             <button
@@ -141,15 +136,13 @@ export const Carousel = withRef(function Carousel<Label extends string>(
             />
           ))}
         </div>
-        <button
-          type="button"
-          className="nd-button nd"
-          data-variant="quiet"
+        <Button
+          variant="quiet"
           aria-disabled={current >= slides.length - 1}
           onClick={() => change(current + 1)}
         >
           {words.next}
-        </button>
+        </Button>
         <span className="nd-hidden nd" aria-live="polite">
           {slides.length ? words.slidePosition(current + 1, slides.length) : null}
         </span>

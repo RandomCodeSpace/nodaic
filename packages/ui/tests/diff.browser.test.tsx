@@ -369,16 +369,21 @@ describe('the head', () => {
     const title =
       'export function createSession(user: User, minutes: number, place: Place): Promise<Session> {';
     const hunks = [{ ...small[0], title, oldStart: 10, newStart: 10, lines: small[0]?.lines ?? [] }];
-    const actions = (): readonly DiffHunkAction[] => [{ label: 'Undo it', icon: <CopyIcon />, onClick: act }];
+    const actions = (): readonly DiffHunkAction[] => [
+      { label: 'Comment', icon: <CloseIcon />, onClick: vi.fn() },
+      { label: 'Undo it', icon: <CopyIcon />, onClick: act },
+    ];
     const screen = await render(<Diff path="a" hunks={hunks} hunkActions={actions} />);
     const button = screen.getByRole('button', { name: 'Undo it' });
-    for (const width of [1000, 475, 390, 320]) {
+    for (const width of [1000, 480, 390, 320]) {
       await page.viewport(width, 700);
       await frames(2);
       expect(boxOf('bar').height, String(width)).toBe(28);
-      // The words of the action need room. Its name is always there.
+      // The text of the bar gives way before the words of the actions. The name of an action is always there.
       const words = button.element().querySelector('.nd-diff-act')?.getBoundingClientRect().width ?? 0;
-      expect(words > 1, String(width)).toBe(width === 1000);
+      expect(words > 1, String(width)).toBe(width > 352);
+      expect(button.element().getBoundingClientRect().right).toBeLessThanOrEqual(boxOf('bar').right);
+      expect(boxOf('range').width, String(width)).toBeGreaterThan(80);
       await expect.element(button).toBeVisible();
     }
     await button.click();
@@ -949,10 +954,43 @@ describe.each([true, false])('many lines, in a box: %s', (inBox) => {
     expect(top).toBeLessThan(700);
   });
 
+  test('the text that the browser finds is never drawn again while the window has no focus', async () => {
+    await render(<File hunks={long(2000)} box={inBox} />);
+    await frames();
+    // The keys that open the find function come before, and in some browsers after.
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'f', ctrlKey: true }));
+    window.dispatchEvent(new Event('blur'));
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'f', ctrlKey: true }));
+    // Two words, one after the other, and each one is far from the last one.
+    for (const name of ['line 1500 end', 'line 700 end']) {
+      const found = slices().find((slice) => slice.textContent.includes(name));
+      const text = found?.querySelector('.nd-diff-text')?.firstChild;
+      if (!found || !text) throw new Error(`${name} is not a text`);
+      const at = (text.textContent ?? '').indexOf(name);
+      const range = document.createRange();
+      range.setStart(text, at);
+      range.setEnd(text, at + name.length);
+      // The find function of the browser scrolls it to the middle. It makes no selection, so the page does not know the place.
+      const { top: start, height } = range.getBoundingClientRect();
+      const edge = inBox ? view().getBoundingClientRect().top : 0;
+      scroller().scrollTop += start + height / 2 - edge - scroller().clientHeight / 2;
+      await new Promise((done) => setTimeout(done, 1000));
+      expect(text.isConnected, name).toBe(true);
+      const { top, bottom } = range.getBoundingClientRect();
+      expect(top, name).toBeGreaterThan(0);
+      expect(bottom, name).toBeLessThan(700);
+      expect(String(range)).toBe(name);
+    }
+    // A scroll by hand is the person, so the lines come.
+    window.dispatchEvent(new WheelEvent('wheel'));
+    scroller().scrollTop += 30;
+    await expect.poll(() => rowOf('line 700 ')).toBeDefined();
+    window.dispatchEvent(new Event('focus'));
+  });
+
   test('while the find function has the focus, the text on the screen stays', async () => {
     await render(<File hunks={long(2000)} box={inBox} />);
     await frames();
-    await new Promise((done) => setTimeout(done, 1050));
     window.dispatchEvent(new Event('blur'));
     scroller().scrollTop = 20_000;
     await frames();

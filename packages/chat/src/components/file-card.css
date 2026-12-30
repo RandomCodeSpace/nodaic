@@ -202,11 +202,14 @@
   }
 
   .nd-file-card[data-variant='line'] {
+    /* The card is already a box, so the letters or the icon stand without one. */
     & > .nd-file-card-kind {
       inline-size: auto;
       min-inline-size: 1.375rem;
       block-size: 1.375rem;
-      padding-inline: 0.25rem;
+      padding-inline: 0.125rem;
+      background: none;
+      color: var(--nd-dim);
 
       &:has(> img) {
         inline-size: 1.375rem;
@@ -233,6 +236,37 @@
         align-self: center;
         inline-size: 3rem;
         margin: 0;
+      }
+    }
+  }
+
+  /*
+   * On a narrow screen, a long name takes two lines. If this is not enough, its end lies on the end of the second line: the
+   * place of `::after` is far below while the name has one or two lines, and at the second line if it has more.
+   */
+  @media (width < 48rem) {
+    .nd-file-card[data-variant='line'] > .nd-file-card-text > .nd-file-card-name {
+      & > :is(.nd-cut-name, .nd-cut-name-only) {
+        flex-wrap: wrap;
+        max-block-size: calc(var(--nd-text-s-line) * 2);
+        overflow: hidden;
+      }
+
+      & > .nd-cut-name-only,
+      & > .nd-cut-name > .nd-cut-name-own:first-child {
+        display: block;
+        position: relative;
+        overflow-wrap: anywhere;
+        white-space: normal;
+      }
+
+      & > .nd-cut-name > .nd-cut-name-own:first-child::after {
+        content: '…' attr(data-nd-end);
+        position: absolute;
+        inset-block-start: max(var(--nd-text-s-line), (var(--nd-text-s-line) * 2.5 - 100%) * 99);
+        inset-inline-end: 0;
+        background: var(--nd-file-ground, var(--nd-raised));
+        white-space: nowrap;
       }
     }
   }
