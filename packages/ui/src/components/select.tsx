@@ -33,8 +33,11 @@ interface SelectBase<Value extends string = string> extends Omit<
 > {
   /** The choices. `'line'` draws a line between two groups. */
   options: readonly (SelectOption<Value> | 'line')[];
-  /** As wide as its longest option, from 10 to 20 rem. On a phone, it has the complete width. */
-  fit?: boolean;
+  /**
+   * Fills its place. Without it, the select is as wide as its longest option, from 10 to 20 rem. In a `Field` and on a
+   * phone, it always fills its place.
+   */
+  wide?: boolean;
 }
 
 export type SelectProps<Value extends string = string> = SelectBase<Value> & Valued<NoInfer<Value>>;
@@ -45,7 +48,7 @@ export type SelectProps<Value extends string = string> = SelectBase<Value> & Val
  * browsers draw the list of the system.
  */
 export const Select = withRef(function Select<Value extends string = string>(
-  { options, fit = false, onChange, onValueChange, className, ...rest }: SelectProps<Value>,
+  { options, wide = false, onChange, onValueChange, className, ...rest }: SelectProps<Value>,
   ref: ForwardedRef<HTMLSelectElement>,
 ): ReactElement {
   // The list of the system has no second line, so the detail goes behind the label.
@@ -67,7 +70,8 @@ export const Select = withRef(function Select<Value extends string = string>(
       {...useFieldControl(rest)}
       onChange={change}
       className={cx('nd-input nd-select', className)}
-      data-fit={fit ? longestOf(options) : undefined}
+      data-wide={wide ? '' : undefined}
+      data-words={wide ? undefined : longestOf(options)}
     >
       {options.map((option, index) =>
         option === 'line' && !started ? null : renderOption(option, index, plain),

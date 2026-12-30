@@ -17,8 +17,8 @@
       cursor: default;
     }
 
-    /* As wide as its longest option. A phone gives it the line. */
-    &[data-fit] {
+    /* As wide as its longest option. In a column of fields and on a phone, it is as wide as the others. */
+    &:not([data-wide], .nd-field > *, .nd-frame-part > *) {
       flex: none;
       inline-size: fit-content;
       min-inline-size: 10rem;
@@ -62,14 +62,14 @@
       }
 
       /* The browser makes it as wide as the present option. The words of the longest ones lie below it, without a height. */
-      &[data-fit] {
+      &:not([data-wide], .nd-field > *) {
         display: grid;
         grid-template-columns: minmax(0, 1fr) auto;
         align-content: center;
         gap: 0;
 
         &::after {
-          content: attr(data-fit);
+          content: attr(data-words);
           grid-area: 2 / 1;
           block-size: 0;
           overflow: hidden;

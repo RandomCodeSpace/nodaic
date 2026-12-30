@@ -13,7 +13,7 @@ export default function Settings(): ReactElement {
       <List>
         <ListItem
           title="Language"
-          actions={<Select aria-label="Language" fit options={languages} defaultValue="en" />}
+          actions={<Select aria-label="Language" options={languages} defaultValue="en" />}
         >
           For the names of the menus.
         </ListItem>

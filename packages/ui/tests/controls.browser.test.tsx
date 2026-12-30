@@ -67,7 +67,7 @@ function Line(): ReactElement {
   return (
     <div ref={(element) => element?.style.setProperty('display', 'flex')}>
       <TextInput aria-label="Name" />
-      <Select aria-label="Mode" options={modes} defaultValue="a" fit />
+      <Select aria-label="Mode" options={modes} defaultValue="a" />
       <Segmented aria-label="Time" options={days} defaultValue="a" />
       <Button>Cancel</Button>
     </div>
@@ -112,8 +112,8 @@ describe.each(['paper', 'transit'])('%s', (look) => {
   });
 });
 
-test('a select with `fit` is as wide as its longest option, and does not change with the value', async () => {
-  const screen = await render(<Select aria-label="Mode" fit options={modes} defaultValue="a" />);
+test('a select is as wide as its longest option, and does not change with the value', async () => {
+  const screen = await render(<Select aria-label="Mode" options={modes} defaultValue="a" />);
   const before = box('.nd-select').width;
   expect(before).toBeGreaterThanOrEqual(160);
   expect(before).toBeLessThan(260);
@@ -122,9 +122,20 @@ test('a select with `fit` is as wide as its longest option, and does not change 
   // Its height stays, and so does its text in the middle.
   expect(box('.nd-select').height).toBe(32);
   await screen.rerender(
-    <Select aria-label="Mode" fit options={[{ value: 'a', label: 'Word '.repeat(40) }]} defaultValue="a" />,
+    <Select aria-label="Mode" options={[{ value: 'a', label: 'Word '.repeat(40) }]} defaultValue="a" />,
   );
   expect(box('.nd-select').width).toBeLessThanOrEqual(320);
+  // It fills its place on request, in a column of fields and on a phone.
+  await screen.rerender(<Select aria-label="Mode" wide options={modes} defaultValue="a" />);
+  expect(box('.nd-select').width).toBeGreaterThan(700);
+  await screen.rerender(
+    <ui.Field label="Mode">
+      <Select options={modes} defaultValue="a" />
+    </ui.Field>,
+  );
+  expect(box('.nd-select').width).toBeGreaterThan(700);
+  await screen.rerender(<Select aria-label="Mode" options={modes} defaultValue="a" />);
+  expect(box('.nd-select').width).toBe(before);
   await page.viewport(390, 700);
   await expect.poll(() => box('.nd-select').width).toBeGreaterThan(360);
 });

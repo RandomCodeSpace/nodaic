@@ -13,10 +13,10 @@ its own picker. For two to five choices that must be visible, use [Segmented](se
 
 ## Make it as wide as its words
 
-A select fills its place. With `fit`, it is as wide as its longest option, from 10 to 20 rem. Use it at the end of a row or beside
-buttons. On a phone, it has the complete width.
+A select is as wide as its longest option, from 10 to 20 rem. In a [Field](field.md), it is as wide as the other fields, and on a
+phone it has the complete width. To fill a different place, set `wide`.
 
-[A setting in a row](../../../examples/select/fit.tsx)
+[A setting in a row](../../../examples/select/row.tsx)
 
 ## Group the choices
 

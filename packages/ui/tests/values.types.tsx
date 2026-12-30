@@ -1423,7 +1423,7 @@ const free = [
 
 /** The calm forms of controls and lists. */
 export const calm = [
-  <ui.Select key="" fit options={[{ value: 'a', label: 'One' }]} defaultValue="a" />,
+  <ui.Select key="" wide options={[{ value: 'a', label: 'One' }]} defaultValue="a" />,
   <ui.Link key="" quiet href="/a">
     {text}
   </ui.Link>,
