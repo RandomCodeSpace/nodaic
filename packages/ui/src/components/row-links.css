@@ -1,0 +1,106 @@
+/* Lines in a gutter before a list. The number of lanes gives its width, so that the rows never move. */
+@layer nodaic.parts {
+  .nd-row-links {
+    position: relative;
+    min-inline-size: 0;
+
+    &[data-lanes] {
+      /* The same numbers are in row-links-plan.ts. */
+      --nd-row-links-gutter: calc(var(--nd-row-links-lanes) * 0.4375rem + 0.9375rem);
+      padding-inline-start: var(--nd-row-links-gutter);
+    }
+
+    &[data-lanes='1'] {
+      --nd-row-links-lanes: 1;
+    }
+
+    &[data-lanes='2'] {
+      --nd-row-links-lanes: 2;
+    }
+
+    &[data-lanes='3'] {
+      --nd-row-links-lanes: 3;
+    }
+
+    &[data-lanes='4'] {
+      --nd-row-links-lanes: 4;
+    }
+
+    &[data-lanes='5'] {
+      --nd-row-links-lanes: 5;
+    }
+
+    /* Paper has other heights, and a script cannot draw for it. The words in the rows say the same. */
+    @media print {
+      &[data-lanes] {
+        padding-inline-start: 0;
+      }
+    }
+  }
+
+  .nd-row-links-lines {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 0;
+    inline-size: var(--nd-row-links-gutter);
+    block-size: 100%;
+    overflow: visible;
+    pointer-events: none;
+
+    &:is([dir='rtl'] *) {
+      scale: -1 1;
+    }
+
+    @media print {
+      display: none;
+    }
+  }
+
+  /* The group is quiet as one picture, so lines that share a lane do not become stronger. */
+  .nd-row-links-layer {
+    transition: opacity var(--nd-fast) var(--nd-ease);
+
+    [data-quiet] > &:not([data-strong]) {
+      opacity: 0.3;
+    }
+  }
+
+  .nd-row-links-tone {
+    fill: none;
+    stroke: var(--nd-tone);
+    /* A lane has no room for the thick line of a large path. */
+    stroke-width: min(var(--nd-path), 0.1875rem);
+
+    @media (forced-colors: active) {
+      stroke: CanvasText;
+    }
+  }
+
+  .nd-row-links-curve {
+    display: var(--nd-graph-curve);
+    fill: none;
+    stroke: inherit;
+  }
+
+  .nd-row-links-metro {
+    display: var(--nd-graph-metro);
+    fill: none;
+    stroke: inherit;
+    stroke-linejoin: round;
+  }
+
+  .nd-row-links-ring {
+    fill: none;
+    stroke: inherit;
+    stroke-width: min(var(--nd-stop-ring), 0.125rem);
+  }
+
+  .nd-row-links-arrow {
+    fill: var(--nd-tone);
+    stroke: none;
+
+    @media (forced-colors: active) {
+      fill: CanvasText;
+    }
+  }
+}

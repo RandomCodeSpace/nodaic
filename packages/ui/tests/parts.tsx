@@ -659,6 +659,27 @@ export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<E
       </ui.RowList>
     </ui.RowArea>
   ),
+  RowLinks: (
+    <ui.RowLinks
+      rows={['build', 'test', 'publish']}
+      links={[
+        { from: 'build', to: 'test' },
+        { from: 'build', to: 'publish', tone: 'warning' },
+      ]}
+    >
+      <ui.List>
+        <ui.ListItem data-row="build" title="Build">
+          Starts now
+        </ui.ListItem>
+        <ui.ListItem data-row="test" title="Test">
+          Waits for Build
+        </ui.ListItem>
+        <ui.ListItem data-row="publish" title="Publish">
+          Waits for Build
+        </ui.ListItem>
+      </ui.List>
+    </ui.RowLinks>
+  ),
   RowList: (
     <ui.RowList label="Files">
       <ui.RowGroup title="Today" end="2">

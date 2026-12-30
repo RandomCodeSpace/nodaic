@@ -88,6 +88,7 @@ export * from './components/rating.tsx';
 export * from './components/reader.tsx';
 export * from './components/relative-time.tsx';
 export * from './components/row.tsx';
+export * from './components/row-links.tsx';
 export * from './components/say.ts';
 export * from './components/scroll-area.tsx';
 export { SearchDialog, type SearchDialogProps } from './components/search-dialog.tsx';
