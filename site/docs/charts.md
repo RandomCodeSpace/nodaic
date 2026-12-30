@@ -52,7 +52,8 @@ import '@nodaic/graph/styles.css';
 ```
 
 Give `Chart` a `title`, the titles of the two axes, the `categories` and 1 to 4 `series`. A value of `null` is a gap.
-The vertical axis starts at zero, or below the smallest number, and ends at a round number.
+The vertical axis starts at zero, or below the smallest number, and ends at a round number. It has 4 to 6 parts, or 2 to 3
+in a low chart, with the step that leaves the least empty space.
 
 - `line` draws each series as a line. Up to 24 values have a small point each if there is space. A value between two gaps
   always has its point.
@@ -78,6 +79,8 @@ The option gives the data and the arrangement. The design comes from your look:
   its name gives the color, so it is the same in each chart.
 - **Colors of a map.** A map from numbers to colors gets one hue, from light to dark. If its colors have different
   hues, for example from red to green, they stay as colors of the look.
+- **The scale of an axis** is the one of a simple chart, and two axes of one drawing have the same lines. An own `min`,
+  `max`, `interval` or `splitNumber` stays.
 - **Fonts, edges, shadows and movement** do nothing.
 - **Code** cannot come in. A function, HTML, a picture and a link do nothing. A name with HTML in it is text.
 
