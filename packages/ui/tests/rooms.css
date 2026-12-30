@@ -122,3 +122,7 @@
 .test-dim {
   color: var(--nd-dim);
 }
+
+.test-page {
+  padding: 16px;
+}
