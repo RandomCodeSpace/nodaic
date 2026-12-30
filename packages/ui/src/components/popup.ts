@@ -138,10 +138,10 @@ export interface Popup {
 }
 
 /**
- * Tells `BackProvider` about an open popup, and gives the function that ends this. It is null on a computer with a mouse,
- * where Back closes no popup.
+ * Tells `BackProvider` about an open popup, and gives the function that ends this. On a computer with a mouse, Back closes
+ * no popup, but with `everywhere` it closes this part.
  */
-export type Hold = (close: () => void) => (() => void) | null;
+export type Hold = (close: () => void, everywhere?: boolean) => () => void;
 
 export const BackContext = createContext<Hold | null>(null);
 
@@ -152,7 +152,7 @@ export function useBack(open: boolean, close: () => void): void {
   useEffect(() => {
     latest.current = close;
   });
-  useEffect(() => (hold && open ? (hold(() => latest.current()) ?? undefined) : undefined), [hold, open]);
+  useEffect(() => (open ? hold?.(() => latest.current()) : undefined), [hold, open]);
 }
 
 /**

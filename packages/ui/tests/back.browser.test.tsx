@@ -60,6 +60,13 @@ function Settings(): ReactElement {
   );
 }
 
+/** A page of an application without a `BackProvider` */
+function Page(): ReactElement {
+  const [shown, setShown] = useState(false);
+  useBackButton(shown, () => setShown(false));
+  return <Button onClick={() => setShown(!shown)}>{shown ? 'Close' : 'Sound'}</Button>;
+}
+
 /** The dialog closes, and the application goes to a new page in the same moment. */
 function Router(): ReactElement {
   const [shown, setShown] = useState(false);
@@ -91,6 +98,26 @@ function Chain(): ReactElement {
     </BackProvider>
   );
 }
+
+const withDialog = (always: boolean): ReactElement => (
+  <BackProvider always={always}>
+    <div className="place">{parts['Dialog']?.({})}</div>
+  </BackProvider>
+);
+const withTwo = (always: boolean): ReactElement => (
+  <BackProvider always={always}>
+    <Drawer defaultOpen title="Details">
+      <Dialog title="Volume" trigger={<Button>Volume</Button>}>
+        Loud
+      </Dialog>
+    </Drawer>
+  </BackProvider>
+);
+const withPage = (always: boolean): ReactElement => (
+  <BackProvider always={always}>
+    <Settings />
+  </BackProvider>
+);
 
 describe('Back', () => {
   test.each(names.filter((name) => name !== 'HoverCard'))(
@@ -282,6 +309,104 @@ describe('Back', () => {
     expect(history.state).toEqual({ router: 1 });
   });
 
+  test('a tab with only an old entry makes no move, and its mark goes away', async () => {
+    history.pushState({ router: 1, ndPopups: { depth: 1, href: location.href, scroll: 'auto' } }, '');
+    const cannot = vi.spyOn(window.navigation, 'canGoBack', 'get').mockReturnValue(false);
+    const go = vi.spyOn(history, 'go').mockImplementation(nothing);
+    try {
+      await render(<BackProvider always>Text</BackProvider>);
+      await wait(1300);
+      expect(depth()).toBe(0);
+      expect(history.state).toEqual({ router: 1 });
+      expect(go).not.toHaveBeenCalled();
+    } finally {
+      cannot.mockRestore();
+      go.mockRestore();
+    }
+  });
+
+  test('a move that the browser refuses is tried one time', async () => {
+    history.pushState({ router: 1, ndPopups: { depth: 1, href: location.href, scroll: 'auto' } }, '');
+    const go = vi.spyOn(history, 'go').mockImplementation(nothing);
+    try {
+      await render(<BackProvider always>Text</BackProvider>);
+      await wait(3300);
+      expect(go).toHaveBeenCalledTimes(1);
+      expect(history.state).toEqual({ router: 1 });
+    } finally {
+      go.mockRestore();
+    }
+  });
+
+  test.each([false, true])('a late step goes back one time, with a new popup: %s', async (again) => {
+    // The router, one more page of it, and our entry
+    history.pushState({ router: 2 }, '');
+    history.pushState({ router: 2, ndPopups: { depth: 1, href: location.href, scroll: 'auto' } }, '');
+    // A browser finds the entry at the time of the call.
+    const go = vi.spyOn(history, 'go').mockImplementation((by = 0) => {
+      const { navigation } = window;
+      const to = navigation.entries()[(navigation.currentEntry?.index ?? 0) + by];
+      if (to) setTimeout(() => navigation.traverseTo(to.key), 1600);
+    });
+    const seen = vi.fn<() => void>();
+    try {
+      await render(
+        <BackProvider always>
+          <div className="place">{parts['Dialog']?.({})}</div>
+        </BackProvider>,
+      );
+      window.addEventListener('popstate', seen);
+      await wait(1200);
+      if (again) await open('Dialog');
+      await wait(2000);
+      expect(go).toHaveBeenCalledTimes(1);
+      expect(history.state).toMatchObject({ router: 2 });
+      expect(seen).not.toHaveBeenCalled();
+      expect(depth()).toBe(again ? 1 : 0);
+      if (again) expect(popup('Dialog')).not.toBeNull();
+    } finally {
+      go.mockRestore();
+      window.removeEventListener('popstate', seen);
+    }
+    if (again) {
+      await back();
+      await gone('Dialog');
+    }
+  });
+
+  test('a page of the application gets its entry also after a move that the browser refused', async () => {
+    const refuse = vi.spyOn(history, 'back').mockImplementation(nothing);
+    const screen = await render(<Page />);
+    try {
+      await screen.getByRole('button', { name: 'Sound' }).click();
+      await wait(50);
+      await screen.getByRole('button', { name: 'Close' }).click();
+      await wait(1300);
+      expect(refuse).toHaveBeenCalledTimes(1);
+      expect(history.state).toEqual({ router: 1 });
+    } finally {
+      refuse.mockRestore();
+    }
+    await screen.getByRole('button', { name: 'Sound' }).click();
+    await expect.poll((): unknown => history.state).toHaveProperty('ndSheet');
+    await back();
+    await expect.element(screen.getByRole('button', { name: 'Sound' })).toBeVisible();
+    expect(history.state).toEqual({ router: 1 });
+  });
+
+  test('the page of an application in a restored tab with one entry closes with Back', async () => {
+    history.pushState({ router: 1, ndSheet: true }, '');
+    const cannot = vi.spyOn(window.navigation, 'canGoBack', 'get').mockReturnValue(false);
+    const { length } = history;
+    const screen = await render(<Page />);
+    await screen.getByRole('button', { name: 'Sound' }).click();
+    await expect.poll(() => history.length).toBe(length + 1);
+    cannot.mockRestore();
+    await back();
+    await expect.element(screen.getByRole('button', { name: 'Sound' })).toBeVisible();
+    expect(history.state).toEqual({ router: 1 });
+  });
+
   test('the page keeps its scroll place', async () => {
     await render(
       <BackProvider always>
@@ -313,6 +438,55 @@ describe('Back', () => {
     if (matchMedia('(hover: hover)').matches) expect([depth(), history.length]).toEqual([0, length]);
     await userEvent.keyboard('{Escape}');
     await gone('Dialog');
+  });
+
+  test('`always` can change while a window is open', async () => {
+    const seen = vi.fn<() => void>();
+    window.addEventListener('popstate', seen);
+    const screen = await render(withDialog(false));
+    await open('Dialog');
+    await wait(50);
+    expect(depth()).toBe(0);
+    for (let count = 0; count < 2; count++) {
+      await screen.rerender(withDialog(true));
+      await expect.poll(depth).toBe(1);
+      await screen.rerender(withDialog(false));
+      await expect.poll(depth).toBe(0);
+      expect(popup('Dialog')).not.toBeNull();
+    }
+    expect(seen).not.toHaveBeenCalled();
+    window.removeEventListener('popstate', seen);
+    await screen.rerender(withDialog(true));
+    await expect.poll(depth).toBe(1);
+    await back();
+    await gone('Dialog');
+  });
+
+  test('two windows keep their order when `always` changes', async () => {
+    const screen = await render(withTwo(false));
+    await page.getByRole('button', { name: 'Volume' }).click();
+    await expect.element(page.getByText('Loud')).toBeVisible();
+    await screen.rerender(withTwo(true));
+    await expect.poll(depth).toBe(2);
+    await back();
+    await expect.poll(() => document.querySelector('.nd-dialog')).toBeNull();
+    expect(document.querySelector('.nd-drawer')).not.toBeNull();
+    await back();
+    await expect.poll(() => document.querySelector('.nd-drawer')).toBeNull();
+  });
+
+  test('a page of the application stays open when `always` changes, and Back closes it', async () => {
+    const screen = await render(withPage(false));
+    await screen.getByRole('button', { name: 'Sound' }).click();
+    await wait(100);
+    for (const always of [true, false, true, false]) {
+      await screen.rerender(withPage(always));
+      await wait(300);
+      await expect.element(screen.getByRole('button', { name: 'Volume' })).toBeVisible();
+    }
+    await back();
+    await expect.element(screen.getByRole('button', { name: 'Sound' })).toBeVisible();
+    expect(history.state).toEqual({ router: 1 });
   });
 
   test('what the pointer opened alone takes no part', async () => {
