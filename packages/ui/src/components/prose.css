@@ -227,6 +227,12 @@
       max-inline-size: 100%;
       overflow: auto hidden;
       overscroll-behavior-inline: contain;
+
+      /* This rule also makes layers, so it is there only together with the mask: `styles/fade.css`. */
+      @supports (animation-timeline: scroll()) {
+        overscroll-behavior-inline: var(--nd-fade-on) contain;
+      }
+
       scrollbar-width: thin;
       border-collapse: separate;
       border-spacing: 0;
@@ -334,31 +340,35 @@
   @supports (animation-timeline: scroll()) {
     .nd-prose-table,
     :where(.nd-prose) table:--text {
-      mask-image: linear-gradient(
-        to right,
-        transparent,
-        #000 min(1.5rem, var(--nd-fade-start)),
-        #000 calc(100% - min(1.5rem, var(--nd-fade-end))),
-        transparent
-      );
+      mask-image: var(--nd-fade-on)
+        linear-gradient(
+          to right,
+          transparent,
+          #000 min(1.5rem, var(--nd-fade-start)),
+          #000 calc(100% - min(1.5rem, var(--nd-fade-end))),
+          transparent
+        );
       animation:
         nd-fade-start 1ms linear both,
-        nd-fade-end 1ms linear both;
+        nd-fade-end 1ms linear both,
+        nd-fade-on 1ms linear both;
       animation-timeline: scroll(self inline);
       animation-range:
         0 calc(100% + 1px),
-        0 100%;
+        0 100%,
+        0 calc(100% + 1px);
     }
 
     [dir='rtl'] .nd-prose-table,
     :where([dir='rtl'] .nd-prose) table:--text {
-      mask-image: linear-gradient(
-        to left,
-        transparent,
-        #000 min(1.5rem, var(--nd-fade-start)),
-        #000 calc(100% - min(1.5rem, var(--nd-fade-end))),
-        transparent
-      );
+      mask-image: var(--nd-fade-on)
+        linear-gradient(
+          to left,
+          transparent,
+          #000 min(1.5rem, var(--nd-fade-start)),
+          #000 calc(100% - min(1.5rem, var(--nd-fade-end))),
+          transparent
+        );
     }
   }
 
@@ -393,6 +403,12 @@
     padding-inline-start: 0.25rem;
     overflow: auto hidden;
     overscroll-behavior-inline: contain;
+
+    /* This rule also makes layers, so it is there only together with the mask: `styles/fade.css`. */
+    @supports (animation-timeline: scroll()) {
+      overscroll-behavior-inline: var(--nd-fade-on) contain;
+    }
+
     scrollbar-width: none;
     /* What gets the focus is not below a soft edge. */
     scroll-padding-inline: 1.5rem;

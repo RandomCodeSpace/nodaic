@@ -247,7 +247,8 @@ describe('the files for each component', () => {
       const moves = rule.parent?.type === 'atrule' && rule.parent.name.endsWith('keyframes');
       if (!/\bnd\b/.test(rule.selector) && !moves) selectors.push(...rule.selectors);
     });
-    expect(new Set(selectors)).toEqual(new Set([':root', ':where(:root)', '[inert]']));
+    // `[inert]` stands together with an attribute of Nodaic.
+    expect(new Set(selectors)).toEqual(new Set([':root', ':where(:root)']));
     expect(files.get('base.css')).not.toMatch(/scrollbar-color|:root\{[^}]*color-scheme/);
   });
 });
@@ -270,6 +271,13 @@ const changed = [
   // A chart of Mermaid has its own sizes.
   'diagram-arrow diagram-width',
 ].join(' ');
+
+test('no part that scrolls keeps the room of its bar with `scrollbar-gutter`', () => {
+  // With it, Chromium has no layer for the content on a computer with sub-pixel letters, and draws all of it in each picture
+  // of a scroll. Show the bar always (`overflow: hidden scroll`) and give the other side a padding.
+  const all = [...Object.values(complete), ...files.values(), ...chatFiles.values()].join('');
+  expect(all).not.toMatch(/scrollbar-gutter/);
+});
 
 test('no part uses the name of a value of a look for something else', () => {
   const looks = namesIn('ui/src/looks/*.css');

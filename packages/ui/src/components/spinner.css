@@ -139,4 +139,8 @@
   [data-nd-motion='steps'] .nd-spinner-dot {
     animation-timing-function: steps(2);
   }
+
+  [data-nd-marks='still'] .nd-spinner-dot {
+    opacity: 1;
+  }
 }

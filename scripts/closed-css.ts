@@ -157,6 +157,24 @@ function addMotion(layer: AtRule): void {
           onElement(selector, ":where(:not([data-nd-motion='full'], [data-nd-motion='full'] *))"),
         );
   });
+  // A region can say that its marks are still. Then they have no animation at all, and not one that waits.
+  layer.walkDecls(/^animation(?:-name)?$/, (decl) => {
+    // Of the rules that change only the name, the ones for a motion are of a mark. The others are of a soft edge.
+    const { parent } = decl;
+    if (
+      decl.prop === 'animation-name' &&
+      !(parent instanceof Rule && parent.selector.includes('data-nd-motion'))
+    )
+      return;
+    decl.value = parts
+      .comma(decl.value)
+      .map((part) =>
+        decl.prop === 'animation-name' || /\binfinite\b/.test(part)
+          ? part.replace(/^nd-[\w-]+/, (name) => `var(--nd-marks-name, ${name})`)
+          : part,
+      )
+      .join(', ');
+  });
   const marks = new Map<Rule, string>();
   layer.walkDecls('animation', ({ value, parent }) => {
     if (

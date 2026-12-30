@@ -71,9 +71,14 @@
     --nd-fast: 0ms;
   }
 
-  /* An endless mark stops in a part that nobody can use. */
-  [inert] {
+  /*
+   * An endless mark is still in a part that nobody can use, and where an application says it. It has no animation then: a
+   * paused one still has a layer of its own in Chromium. The build puts `--nd-marks-name` into each endless animation.
+   */
+  [inert],
+  [data-nd-marks='still'] {
     --nd-marks: paused;
+    --nd-marks-name: none;
   }
 
   [data-nd-scheme='light'] {

@@ -1,7 +1,11 @@
 /*
  * The soft edge of a box that scrolls: `animation: nd-fade-start 1ms linear both, nd-fade-end 1ms linear both` with the
- * range `0 calc(100% + 1px), 0 100%`. The browser moves both lengths with the scroll position, without a script. A mask
+ * range `0 calc(100% + 1px), 0 100%`. The browser moves both lengths with the scroll position, without a script. The mask
  * uses `min(1.5rem, var(--nd-fade-start))`.
+ *
+ * A third one, `nd-fade-on`, is a switch: `mask-image: var(--nd-fade-on) linear-gradient(…)`. Without something to scroll,
+ * these animations have no effect. Then the switch has no value, so the box has no mask. This counts: Chromium makes some
+ * layers for each mask, and orders all layers in each picture.
  *
  * An animation at its end keeps its last value when the content becomes short, and then the edge of a short text would
  * stay soft. So the first one never comes to its end, and the second one ends with zero.
@@ -18,6 +22,13 @@
       --nd-fade-end: 100rem;
     }
   }
+
+  @keyframes nd-fade-on {
+    from,
+    to {
+      --nd-fade-on: ;
+    }
+  }
 }
 
 /* A length can move only if the browser knows that it is one. */
@@ -31,4 +42,10 @@
   syntax: '<length>';
   inherits: false;
   initial-value: 0px;
+}
+
+/* Not for what is in the box */
+@property --nd-fade-on {
+  syntax: '*';
+  inherits: false;
 }

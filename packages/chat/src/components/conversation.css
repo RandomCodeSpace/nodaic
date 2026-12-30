@@ -17,7 +17,7 @@
     --nd-conversation-side: clamp(1rem, (100% - 36rem) * 999, 1.5rem);
     /* From the box of the field to its words. A `Welcome` starts at the words. */
     --nd-conversation-inset: calc(0.875rem + 1px);
-    /* The room of a scroll bar at each side of the list. A script measures it, because the field has none. */
+    /* The width of the scroll bar of the list, and the same room at its other side. A script measures it: the field has none. */
     --nd-conversation-bar: var(--nd-own-bar, 0px);
 
     /* The draft in the dock has the letters of the messages. */
@@ -36,9 +36,16 @@
   .nd-conversation-view {
     grid-area: 1 / 1;
     min-block-size: 0;
-    overflow: hidden auto;
+    /*
+     * With a closed background, the browser moves the picture of the text and draws only the new part.
+     *
+     * The bar is always there, so nothing moves when the conversation gets long. Its ground is transparent. The same room at
+     * the other side keeps the text in the middle above the field, which has no bar. TRAP: `scrollbar-gutter` would do both,
+     * but with it Chromium draws the complete page again in each picture of a scroll.
+     */
+    overflow: hidden scroll;
     overscroll-behavior: contain;
-    /* With a closed background, the browser moves the picture of the text and draws only the new part. */
+    padding-inline-start: var(--nd-conversation-bar);
     background: var(--nd-surface);
     /*
      * A word that comes in does not change a width outside, so the browser does not ask all messages for their widths.
@@ -46,9 +53,8 @@
      */
     container: nd-messages / inline-size;
     contain-intrinsic-inline-size: 47rem;
-    /* The field below the box has no scroll bar, and the text stays in the middle above it. */
-    scrollbar-gutter: stable both-edges;
     scrollbar-width: thin;
+    scrollbar-color: var(--nd-line-strong) transparent;
 
     &:focus {
       outline: none;
