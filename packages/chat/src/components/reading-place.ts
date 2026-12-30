@@ -15,8 +15,11 @@ export interface ReadingPlace {
   hold: () => void;
   /** React changed the messages, and the browser did not draw them yet. */
   changed: () => void;
-  /** The reader scrolled. A message can get its real height in the same step. */
-  scrolled: () => void;
+  /**
+   * The reader scrolled. A message can get its real height in the same step. With `draw`, it draws the messages above, and
+   * this can stop the smooth scroll of WebKit.
+   */
+  scrolled: (draw: boolean) => void;
   /** The list follows its end now, so the old place has no meaning. */
   forget: () => void;
 }
@@ -44,7 +47,9 @@ function slot(element: Element | null): number {
 
 export function readingPlace(view: HTMLElement, list: HTMLElement): ReadingPlace {
   let points: Point[] = [];
+  /** The scroll position of the points, and the height of the content. */
   let position = 0;
+  let full = 0;
   // A question about the property is not enough, because WebKit gives a wrong answer.
   const anchored =
     /Chrom(?:e|ium)\//.test(navigator.userAgent) &&
@@ -104,6 +109,7 @@ export function readingPlace(view: HTMLElement, list: HTMLElement): ReadingPlace
   const mark = (): void => {
     points = [];
     position = view.scrollTop;
+    full = view.scrollHeight;
     if (position >= 1 && anchored) return;
     const edge = view.getBoundingClientRect().top;
     const all = list.children;
@@ -137,8 +143,11 @@ export function readingPlace(view: HTMLElement, list: HTMLElement): ReadingPlace
       mark();
       return;
     }
-    // The reader can have scrolled since then, and that is no fault.
-    const moved = view.scrollTop - position;
+    // The reader can have scrolled since then, and that is no fault. But if the content got lower, the browser stops at its
+    // new end, and that is no scroll of the reader.
+    const { scrollTop, scrollHeight, clientHeight } = view;
+    const cut = scrollTop < position && scrollHeight < full && scrollHeight - scrollTop - clientHeight < 2;
+    const moved = cut ? 0 : scrollTop - position;
     for (const each of points) each.top -= moved;
     const by = (): number =>
       point.element.getBoundingClientRect().top - view.getBoundingClientRect().top - point.top;
@@ -151,9 +160,11 @@ export function readingPlace(view: HTMLElement, list: HTMLElement): ReadingPlace
         wrong = true;
         view.scrollBy({ top: away, behavior: 'instant' });
       }
-      if (!draw || !drawAbove(point)) break;
+      // A browser can stop at the new end only after the first look, so a correction needs a second one.
+      if (!(draw && drawAbove(point)) && Math.abs(away) < 1) break;
     }
     position = view.scrollTop;
+    full = view.scrollHeight;
     // The wished place stays, because WebKit scrolls only by complete pixels and the rests would become a sum. At the
     // two ends of the list, the place cannot be reached.
     if (wrong && Math.abs(by()) > 2) mark();
@@ -168,13 +179,13 @@ export function readingPlace(view: HTMLElement, list: HTMLElement): ReadingPlace
     changed: () => {
       if (points.length > 0) hold(true);
     },
-    scrolled: () => {
+    scrolled: (draw) => {
       // The event of a correction
       if (points.length > 0 && view.scrollTop === position) return;
-      if (!anchored && points.length > 0) hold(true);
+      if (!anchored && points.length > 0) hold(draw);
       mark();
       // The reader comes to the messages above next.
-      if (points[0] && drawAbove(points[0])) hold(true);
+      if (draw && points[0] && drawAbove(points[0])) hold(true);
     },
     forget: () => {
       points = [];

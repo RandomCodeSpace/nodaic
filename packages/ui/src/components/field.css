@@ -39,6 +39,10 @@
     font: var(--nd-weight) var(--nd-text-m) / var(--nd-text-m-line) var(--nd-font);
     text-overflow: ellipsis;
 
+    &[data-strong] {
+      font-weight: var(--nd-weight-strong);
+    }
+
     &::placeholder {
       color: var(--nd-dim);
       opacity: 1;
@@ -47,6 +51,11 @@
     &:focus-visible {
       outline: 2px solid var(--nd-focus);
       outline-offset: -1px;
+
+      /* A select has no text cursor, and nobody writes in it. */
+      &:not(select) {
+        background: var(--nd-field-focus);
+      }
     }
 
     &:is([aria-invalid='true'], :user-invalid) {

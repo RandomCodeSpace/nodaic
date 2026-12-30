@@ -60,10 +60,10 @@
       rotate: -45deg;
     }
 
-    /* A quiet mark: with the pointer or the focus, and always for a finger */
+    /* Always there, or the line looks like a text. It is quiet until the pointer or the focus comes. */
     @media (hover: hover) {
       &:not(:hover, :has(:focus-visible))::after {
-        opacity: 0;
+        opacity: 0.6;
       }
 
       &[data-folds]:hover {

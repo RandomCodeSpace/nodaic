@@ -144,6 +144,8 @@
 
   /* The number of a button must not go out of the rail, because the rail cuts it. */
   .nd-workspace .nd-workspace-rail .nd-count > .nd-count-place {
+    /* The rail also cuts what is above the first button. The mark has a ring of 2 px. */
+    inset-block-start: calc(50% - 1.375rem);
     inset-inline-end: calc((var(--nd-control) + 4px - 48px) / 2);
   }
 

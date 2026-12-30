@@ -27,13 +27,24 @@ export interface ShellBlockProps extends Omit<NativeProps<'div'>, 'children'> {
   running?: boolean;
   /** The largest height, about 8, 16 or 32 lines. Then the block scrolls. */
   height?: 'small' | 'medium' | 'large';
+  /** As wide as its content, and never wider than its place. */
+  fit?: boolean;
   /** Keeps the newest line in view while the output grows. If a person scrolls up, the block stays there. */
   follow?: boolean;
 }
 
 /** A session in a shell: commands with their output in one block. Each command has a button that copies it. */
 export const ShellBlock = withRef(function ShellBlock(
-  { entries, label, running = false, height, follow = false, className, ...rest }: ShellBlockProps,
+  {
+    entries,
+    label,
+    running = false,
+    height,
+    fit = false,
+    follow = false,
+    className,
+    ...rest
+  }: ShellBlockProps,
   ref: ForwardedRef<HTMLDivElement>,
 ): ReactElement {
   const words = useWords();
@@ -45,6 +56,7 @@ export const ShellBlock = withRef(function ShellBlock(
       {...rest}
       ref={ref}
       className={cx('nd-shell-block', className)}
+      data-fit={fit ? '' : undefined}
       data-height={height && oneOf(height, ['small', 'medium', 'large'], 'medium')}
     >
       <div ref={scroll} className="nd-shell-scroll nd">

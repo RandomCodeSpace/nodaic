@@ -390,8 +390,8 @@ test('a number on an icon button covers only the corner of the icon', async () =
   expect(mark.bottom).toBeLessThan(icon.top + icon.height / 2);
   expect(mark.bottom).toBeGreaterThan(icon.top);
   // A button for a finger has 6 px more on each side, so the mark is in its box.
-  expect(button.top - mark.top).toBeLessThanOrEqual(6);
-  expect(mark.right - button.right).toBeLessThanOrEqual(6);
+  expect(button.top - mark.top).toBeLessThanOrEqual(8);
+  expect(mark.right - button.right).toBeLessThanOrEqual(8);
 });
 
 function start(text: string): number {

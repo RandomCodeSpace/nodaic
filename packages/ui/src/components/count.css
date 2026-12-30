@@ -51,11 +51,11 @@
 
   /* A button without a surface: the mark is at the corner of its icon, and in the box of a button for a finger. */
   .nd-icon-button[data-variant='quiet'] + .nd-count-place {
-    inset-block-start: calc(50% - 1.25rem);
-    inset-inline-end: -0.5rem;
+    inset-block-start: calc(50% - 1.5rem);
+    inset-inline-end: -0.625rem;
 
     &::before {
-      flex-basis: calc(50% - 0.125rem);
+      flex-basis: 50%;
     }
   }
 
