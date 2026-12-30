@@ -123,7 +123,7 @@ test('the keys choose a message, Enter goes to it, and Escape goes back', async 
   const top = view().scrollTop;
   view().focus();
   await userEvent.keyboard('{Tab}');
-  expect(document.activeElement).toBe(slider());
+  await expect.poll(() => document.activeElement).toBe(slider());
   await expect.poll(card).toBe(`30 of 30${textOf(29)}`);
   await userEvent.keyboard('{ArrowUp}{ArrowUp}');
   await expect.poll(value).toBe(`28 of 30: ${textOf(27)}`);

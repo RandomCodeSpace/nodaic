@@ -83,7 +83,7 @@ test('the block is a stop for the Tab key only while it scrolls', async () => {
   await expect.poll(() => box().tabIndex).toBe(0);
   await expectNoFaults();
   await userEvent.tab();
-  expect(document.activeElement).toBe(box());
+  await expect.poll(() => document.activeElement).toBe(box());
 });
 
 test('the copy button shows at the pointer or the focus, and copies a different text', async () => {

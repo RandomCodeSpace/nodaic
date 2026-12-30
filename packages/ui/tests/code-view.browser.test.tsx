@@ -379,7 +379,7 @@ describe('the selected lines', () => {
     const change = vi.fn();
     await render(<Selectable onChange={change} />);
     await userEvent.tab();
-    expect(document.activeElement).toBe(view());
+    await expect.poll(() => document.activeElement).toBe(view());
     view().scrollTop = 100 * 21.25;
     await frames();
     await userEvent.keyboard('{Enter}');
@@ -410,7 +410,7 @@ test('the keyboard scrolls, there is one stop for Tab, and no trap', async () =>
     </>,
   );
   await userEvent.tab();
-  expect(document.activeElement).toBe(view());
+  await expect.poll(() => document.activeElement).toBe(view());
   await userEvent.keyboard('{End}');
   await expect.poll(() => rowOf(3000) !== null && topOf(3000) < view().clientHeight).toBe(true);
   await userEvent.keyboard('{Home}');
