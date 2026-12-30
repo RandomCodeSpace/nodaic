@@ -236,4 +236,36 @@
       }
     }
   }
+
+  /*
+   * On a narrow screen, a long name takes two lines. If this is not enough, its end lies on the end of the second line: the
+   * place of `::after` is far below while the name has one or two lines, and at the second line if it has more.
+   */
+  @media (width < 48rem) {
+    .nd-file-card[data-variant='line'] > .nd-file-card-text > .nd-file-card-name {
+      & > :is(.nd-cut-name, .nd-cut-name-only) {
+        flex-wrap: wrap;
+        max-block-size: calc(var(--nd-text-s-line) * 2);
+        overflow: hidden;
+      }
+
+      & > .nd-cut-name-only,
+      & > .nd-cut-name > .nd-cut-name-own:first-child {
+        display: block;
+        position: relative;
+        overflow-wrap: anywhere;
+        white-space: normal;
+      }
+
+      & > .nd-cut-name > .nd-cut-name-own:first-child::after {
+        content: '…' attr(data-nd-end);
+        position: absolute;
+        inset-block-start: max(var(--nd-text-s-line), (var(--nd-text-s-line) * 2.5 - 100%) * 99);
+        inset-inline-end: 0;
+        padding-inline-start: 0.5rem;
+        background: linear-gradient(to right, transparent, var(--nd-file-ground, var(--nd-raised)) 0.5rem);
+        white-space: nowrap;
+      }
+    }
+  }
 }

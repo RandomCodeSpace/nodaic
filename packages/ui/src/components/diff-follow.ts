@@ -281,6 +281,8 @@ export function followDiff(host: Host): Follower {
     // screen and nobody uses the page.
     waiting = false;
     if (away && performance.now() - input > 1000) {
+      // Safari gives the slices their real heights first, and then the found text is not where it was.
+      look();
       const { top, bottom } = frame();
       for (const at of near) {
         const box = slices[at]?.element.getBoundingClientRect();
@@ -426,7 +428,8 @@ export function followDiff(host: Host): Follower {
     timer = window.setTimeout(tell, 150);
   };
   const onInput = (event: Event): void => {
-    input = performance.now();
+    // The keys for the find function can still come while the window has no focus. Only a scroll by hand is the person.
+    if (!away || event.type === 'wheel' || event.type === 'touchmove') input = performance.now();
     goal = undefined;
     if (!(event instanceof KeyboardEvent) || !(event.target instanceof Element)) return;
     if (event.target.matches('input, textarea, select, [contenteditable]')) return;
@@ -435,6 +438,8 @@ export function followDiff(host: Host): Follower {
   };
   const onBlur = (): void => {
     away = true;
+    // What came before opened the find function, for example its keys.
+    input = -Infinity;
   };
   const onFocus = (): void => {
     away = false;

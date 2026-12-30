@@ -85,7 +85,13 @@ export function FileName({
       <span className="nd-hidden nd">{path}</span>
       <span className="nd-cut-name nd" data-long={path.length > 12 ? '' : undefined} aria-hidden="true">
         {folder === '' ? null : <span className="nd-cut-name-folder nd">{folder}</span>}
-        {inOne ? <span className="nd-cut-name-own nd">{name}</span> : name}
+        {inOne ? (
+          <span className="nd-cut-name-own nd" data-nd-end={end}>
+            {name}
+          </span>
+        ) : (
+          name
+        )}
       </span>
     </>
   );

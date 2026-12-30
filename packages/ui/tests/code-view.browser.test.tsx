@@ -327,6 +327,25 @@ describe('the find function of the browser', () => {
     },
   );
 
+  test.each([4000, 9000])('a line that it finds is never drawn again, %s lines', async (count) => {
+    await render(<File code={long(count)} />);
+    await frames();
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'f', ctrlKey: true }));
+    window.dispatchEvent(new Event('blur'));
+    // In a file with more than 5,000 lines, only the near ones are in the page.
+    for (const line of count > 5000 ? [30, 55] : [3000, 700]) {
+      const text = textOf(line)?.firstChild;
+      if (!text) throw new Error('No line');
+      const top = text.parentElement?.getBoundingClientRect().top ?? 0;
+      view().scrollTop += top - view().getBoundingClientRect().top - 100;
+      await new Promise((done) => setTimeout(done, 1000));
+      expect(text.isConnected).toBe(true);
+      expect(textOf(line)?.firstChild).toBe(text);
+      expect(topOf(line)).toBeGreaterThan(0);
+    }
+    window.dispatchEvent(new Event('focus'));
+  });
+
   test('with `wrap`, the scroll bar is right from the start and never changes', async () => {
     const words = [
       'one',
