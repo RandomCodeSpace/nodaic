@@ -2,7 +2,7 @@ import { Button, CodeView, SearchInput, Stack, Text, type CodeMark } from '@noda
 import { useMemo, useState, type ReactElement } from 'react';
 import './height.css';
 
-const lines = Array.from({ length: 2000 }, (_, at) =>
+const lines = Array.from({ length: 300 }, (_, at) =>
   at % 9 === 4 ? `  store.save(user${String(at)});` : `  step(${String(at)});`,
 );
 

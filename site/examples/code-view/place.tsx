@@ -3,8 +3,8 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactElement } from 
 import './height.css';
 
 const files = {
-  'cart.ts': Array.from({ length: 900 }, (_, at) => `addToCart(${String(at)});`),
-  'store.ts': Array.from({ length: 700 }, (_, at) => `save(${String(at)});`),
+  'cart.ts': Array.from({ length: 320 }, (_, at) => `addToCart(${String(at)});`),
+  'store.ts': Array.from({ length: 240 }, (_, at) => `save(${String(at)});`),
 };
 
 type Name = keyof typeof files;
