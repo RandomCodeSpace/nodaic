@@ -108,6 +108,7 @@ test('a part of Nodaic has the same design in a text and outside of it', async (
     const outside = await render(<div data-box="">{all}</div>);
     // It measures its content first.
     if (name === 'ShowMore') await measured(outside.container);
+    if (name === 'Workspace') await drawn(4);
     const wanted = design(box(outside.container));
     await outside.unmount();
     for (const quiet of [false, true]) {
@@ -117,6 +118,7 @@ test('a part of Nodaic has the same design in a text and outside of it', async (
         </Prose>,
       );
       if (name === 'ShowMore') await measured(within.container);
+      if (name === 'Workspace') await drawn(4);
       const found = design(box(within.container));
       if (wanted.length !== found.length) faults.push(`${name}: a different number of elements`);
       faults.push(

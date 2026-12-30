@@ -5,6 +5,7 @@ import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import { inside, parts } from './parts.tsx';
 import { expectNoFaults, setLook } from './setup.ts';
+import { drawn as afterPictures } from './finger.ts';
 
 const values = inject('values');
 
@@ -98,10 +99,12 @@ test.each(Object.entries(values))(
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     for (const property of Object.keys(properties)) {
       const screen = await render(draw(component, { [property]: undefined }));
+      if (component === 'Workspace') await afterPictures(4);
       settle();
       const normal = look();
       await screen.unmount();
       const wrong = await render(draw(component, { [property]: 'wrong' }));
+      if (component === 'Workspace') await afterPictures(4);
       settle();
       expect(look(), property).toEqual(normal);
       await wrong.unmount();

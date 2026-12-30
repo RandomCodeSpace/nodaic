@@ -45,9 +45,12 @@ const controls =
 /** They need the width too. The area of a switch ends at its neighbor in a row. */
 const wide = 'button, [type="checkbox"]:not(.nd-switch), [type="radio"]';
 
-/** After the next picture. A part can measure its place first, and move a button into a menu. */
-export async function drawn(): Promise<void> {
-  for (let turn = 0; turn < 2; turn += 1) await new Promise(requestAnimationFrame);
+/**
+ * After the next picture. A part can measure its place first, and move a button into a menu. A `Workspace` knows from the
+ * first picture that it is visible, and React draws this a moment later: 4 pictures.
+ */
+export async function drawn(pictures = 2): Promise<void> {
+  for (let turn = 0; turn < pictures; turn += 1) await new Promise(requestAnimationFrame);
 }
 
 /** Controls that are too low for a finger. `free` is for the ones with a reason. */
