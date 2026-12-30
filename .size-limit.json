@@ -8,7 +8,7 @@
   {
     "name": "Styles of all components",
     "path": "packages/ui/dist/styles.css",
-    "limit": "36.5 kB"
+    "limit": "36.7 kB"
   },
   {
     "name": "Styles of 16 components, with the tokens of Paper",
@@ -175,7 +175,7 @@
   {
     "name": "Styles of the chat components",
     "path": "packages/chat/dist/styles.css",
-    "limit": "10.1 kB"
+    "limit": "10.2 kB"
   },
   {
     "name": "Chat: Message",

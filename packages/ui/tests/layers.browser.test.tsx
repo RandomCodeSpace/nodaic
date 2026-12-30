@@ -67,19 +67,20 @@ const scrolls: [string, string, () => ReactElement][] = [
   ['CodeBlock', 'pre', () => <CodeBlock code={'const a = 1;\n'.repeat(90)} height="small" />],
 ];
 
+// A long text in a part that scrolls, as an answer in a conversation
+const long = (part: ReactElement | null): ReactElement => (
+  <ScrollArea label="Page" className="test-box">
+    <Prose>
+      {Array.from({ length: 40 }, (_, at) => (
+        <p key={at}>Text</p>
+      ))}
+      {part}
+    </Prose>
+  </ScrollArea>
+);
+
 describe.runIf(server.browser === 'chromium')('a part that can scroll', () => {
   test('adds no layer and no mask to a long page while all of it fits', async () => {
-    // A long text in a part that scrolls, as an answer in a conversation
-    const long = (part: ReactElement | null): ReactElement => (
-      <ScrollArea label="Page" className="test-box">
-        <Prose>
-          {Array.from({ length: 40 }, (_, at) => (
-            <p key={at}>Text</p>
-          ))}
-          {part}
-        </Prose>
-      </ScrollArea>
-    );
     const screen = await render(long(null));
     const before = await layers();
     expect(before).toBeGreaterThan(0);
@@ -116,19 +117,19 @@ describe.runIf(server.browser === 'chromium')('a part that can scroll', () => {
   });
 });
 
-describe('a region with still marks', () => {
-  const Ring = ({ still }: { still: boolean }): ReactElement => (
-    <div {...(still ? { 'data-nd-marks': 'still' } : {})}>
-      <Spinner label="Loading" />
-      <Spinner kind="dots" label="Working" />
-    </div>
-  );
-  const moving = (): number =>
-    document
-      .getAnimations()
-      .filter((one) => one.effect instanceof KeyframeEffect && one.effect.target?.closest('.nd-spinner'))
-      .length;
+const Ring = ({ still }: { still: boolean }): ReactElement => (
+  <div {...(still ? { 'data-nd-marks': 'still' } : {})}>
+    <Spinner label="Loading" />
+    <Spinner kind="dots" label="Working" />
+  </div>
+);
+const moving = (): number =>
+  document
+    .getAnimations()
+    .filter((one) => one.effect instanceof KeyframeEffect && one.effect.target?.closest('.nd-spinner'))
+    .length;
 
+describe('a region with still marks', () => {
   test.each(['full', 'steps', 'less'])('has no animation at all, with the motion: %s', async (motion) => {
     document.documentElement.dataset['ndMotion'] = motion;
     const screen = await render(<Ring still={false} />);

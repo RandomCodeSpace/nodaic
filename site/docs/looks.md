@@ -52,7 +52,9 @@ everything moves, also if the system wants less. Use it only for a choice of the
 A change of the attribute is cheap, also on a page with many elements. So you can stop the marks while your page has much
 to do.
 
-A mark of running work stops in a part that is `inert`.
+A mark of running work is still in a part that is `inert`. To keep all marks of one section still, for example in a list
+beside the work that a person looks at, set `data-nd-marks="still"` on an element around them. Each mark keeps its form and
+has no animation at all, so it costs nothing. The rest of the section moves as before.
 
 ## Change one section
 

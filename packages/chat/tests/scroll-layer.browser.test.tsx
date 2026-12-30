@@ -23,11 +23,12 @@ const box = (selector: string): DOMRect => {
   if (!part) throw new Error(`No ${selector}`);
   return part.getBoundingClientRect();
 };
+const middle = (one: DOMRect): number => (one.left + one.right) / 2;
+
 /** The space at both sides of the list, and how far the text is from the middle of the field. */
 const places = (): number[] => {
   const [view, list, field] = ['.nd-conversation-view', '.nd-conversation-list', '.nd-composer'].map(box);
   if (!view || !list || !field) return [];
-  const middle = (one: DOMRect): number => (one.left + one.right) / 2;
   return [list.left - view.left, view.right - list.right, middle(list) - middle(field)];
 };
 
