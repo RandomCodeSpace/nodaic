@@ -6,6 +6,15 @@ import { useLayoutEffect } from './use-layout-effect.ts';
 let observer: ResizeObserver | undefined;
 const boxes = new WeakMap<Element, () => void>();
 
+/** In a function without an element, or the observer would hold the first one for the life of the page. */
+function watch(): ResizeObserver {
+  observer ??= new ResizeObserver((entries) => {
+    const changed = new Set(entries.map(({ target }) => (boxes.has(target) ? target : target.parentElement)));
+    for (const one of changed) if (one) boxes.get(one)?.();
+  });
+  return observer;
+}
+
 /** Without this, a script marks the edges that have more. */
 let edgesMove: boolean | undefined;
 
@@ -111,13 +120,7 @@ export function useTableBox(table: RefObject<HTMLTableElement | null>, onChange?
     const element = table.current;
     const box = element?.parentElement;
     if (!element || !box) return undefined;
-    observer ??= new ResizeObserver((entries) => {
-      const changed = new Set(
-        entries.map(({ target }) => (boxes.has(target) ? target : target.parentElement)),
-      );
-      for (const one of changed) if (one) boxes.get(one)?.();
-    });
-    const shared = observer;
+    const shared = watch();
     // The focus must not go away because the window became wider. So the box can keep its stop until here.
     const leave = (): void => {
       if (box.hasAttribute('tabindex')) markStop(box);

@@ -118,18 +118,24 @@ function ask(mark: Element, content: string): void {
   waiting.add(fit);
 }
 
+/** In a function without an element, or the observer would hold the first one for the life of the page. */
+function watch(): ResizeObserver {
+  sizes ??= new ResizeObserver((entries) => {
+    look(entries.map(({ target }) => fits.get(target)).filter((one) => one !== undefined));
+  });
+  return sizes;
+}
+
 function follow(mark: Element): (() => void) | undefined {
   const box = mark.parentElement;
   const table = box?.querySelector('table');
   if (!box || !table) return undefined;
   const fit: Fit = { box, table, folded: false, needed: 0, at: 0, content: '', changed: false };
   fits.set(mark, fit);
-  sizes ??= new ResizeObserver((entries) => {
-    look(entries.map(({ target }) => fits.get(target)).filter((one) => one !== undefined));
-  });
-  sizes.observe(mark);
+  const shared = watch();
+  shared.observe(mark);
   return () => {
-    sizes?.unobserve(mark);
+    shared.unobserve(mark);
     fits.delete(mark);
     waiting.delete(fit);
   };
