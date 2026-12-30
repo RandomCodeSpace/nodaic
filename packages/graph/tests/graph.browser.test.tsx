@@ -599,7 +599,7 @@ describe('the list of a large graph', () => {
     expect(items().length).toBeLessThanOrEqual(100);
     expect(items()[0]).toBe('Task 1999, selected');
     expect(items()[1]).toBe('Task 0');
-    expect(find('.nd-graph > .nd-hidden > p').textContent).toContain('2000');
+    expect(find('.nd-graph > .nd-hidden > p').textContent).toContain('2,000');
     // Go to a different part of the graph, still on the canvas.
     find('.react-flow__node').focus();
     await userEvent.keyboard('{Alt>}{ArrowRight}{ArrowRight}{ArrowRight}{ArrowRight}{/Alt}');
