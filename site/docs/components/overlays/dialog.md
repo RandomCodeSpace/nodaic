@@ -14,10 +14,15 @@ On a phone, a dialog is at the bottom of the window, above the keyboard. Its but
 
 ## Show a long text
 
-The body scrolls. The title and the actions stay in place, and a fade shows that there is more. Set `size` to change the
-width.
+The body scrolls. The title and the actions stay in place, and a fade shows that there is more.
 
 [A list of changes](../../../examples/dialog/long.tsx)
+
+## Choose the size
+
+A dialog is as high as its content. The normal width is `small`, for a question or a few fields. Use `medium` for more of
+them, and `large` for a page of its own, for example with cards. A large dialog has nearly the ground of the page, so that
+its cards are visible.
 
 ## Keep a part above the text
 

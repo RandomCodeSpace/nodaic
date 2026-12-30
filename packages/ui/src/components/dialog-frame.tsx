@@ -4,8 +4,10 @@ import { Dialog } from '@base-ui/react/dialog';
 import type { ForwardedRef, ReactElement, ReactNode } from 'react';
 import type { PopupAnchor } from './anchor.ts';
 import { CloseButton } from './close-button.tsx';
-import type { Named, OpenableWindow } from './closed-types.ts';
+import type { ChoiceHint } from './choices.tsx';
+import type { Name, OpenableWindow, Title } from './closed-types.ts';
 import { cx } from './cx.ts';
+import { Kbd } from './kbd.tsx';
 import type { NativeProps } from './native-props.ts';
 import type { BackClosing, Closing, FinalFocus, InitialFocus, Part } from './popup.ts';
 import { ScrollBody } from './scroll-body.tsx';
@@ -20,16 +22,35 @@ export interface FrameParts extends Omit<NativeProps<'div'>, 'title' | 'aria-lab
   before?: ReactNode;
   /** The buttons at the bottom. `DialogClose` is a button that closes. */
   actions?: ReactNode;
+  /** The keys that work in the window, as a quiet line at the bottom. A touch screen does not show them. */
+  hints?: readonly ChoiceHint[];
 }
+
+/** The name of a window: a title, or `aria-label` for a screen reader only. Only a title has something beside it. */
+export type FrameName<Heading extends ReactNode, Label extends string> =
+  | { title?: never; aside?: never; 'aria-label': Name<Label> }
+  | {
+      /** The name, at the top. Without a title, `aria-label` is necessary. */
+      title: Title<Heading>;
+      /** Something small beside the title, for example a count or a meter. The title then stays on one line. */
+      aside?: ReactNode;
+      'aria-label'?: never;
+    };
 
 export type DialogFrameProps<
   Heading extends ReactNode = ReactNode,
   Label extends string = string,
-> = FrameParts & Named<Heading, Label> & OpenableWindow<ReactElement> & Closing & InitialFocus & FinalFocus;
+> = FrameParts &
+  FrameName<Heading, Label> &
+  OpenableWindow<ReactElement> &
+  Closing &
+  InitialFocus &
+  FinalFocus;
 
 interface FrameProps extends FrameParts, Omit<Part, 'closeOnBack'>, InitialFocus, FinalFocus {
   kind: 'dialog' | 'drawer' | 'reader';
   title?: ReactNode;
+  aside?: ReactNode;
   'aria-label'?: string | undefined;
   trigger?: ReactElement | undefined;
   anchor?: PopupAnchor | null | undefined;
@@ -42,9 +63,11 @@ export const DialogFrame = withRef(function DialogFrame(
   {
     kind,
     title,
+    aside,
     description,
     before,
     actions,
+    hints,
     open,
     defaultOpen,
     onOpenChange,
@@ -57,6 +80,7 @@ export const DialogFrame = withRef(function DialogFrame(
   ref: ForwardedRef<HTMLDivElement>,
 ) {
   const state = useWindow({ open, defaultOpen, onOpenChange, onClosed, closeOnBack });
+  const heading = title ? <Dialog.Title className="nd-modal-title nd">{title}</Dialog.Title> : null;
   return (
     <Window
       {...rest}
@@ -66,15 +90,39 @@ export const DialogFrame = withRef(function DialogFrame(
       className={cx(title ? 'nd-sheet' : 'nd-sheet nd-modal-bare', className)}
     >
       {kind === 'dialog' ? null : <div className="nd-modal-handle nd" aria-hidden="true" />}
-      {title ? <Dialog.Title className="nd-modal-title nd">{title}</Dialog.Title> : null}
+      {title && aside ? (
+        <div className="nd-modal-head nd">
+          {heading}
+          <div className="nd-modal-aside nd">{aside}</div>
+        </div>
+      ) : (
+        heading
+      )}
       {description ? (
         <Dialog.Description className="nd-modal-description nd">{description}</Dialog.Description>
       ) : null}
       {before ? <div className="nd-modal-before nd">{before}</div> : null}
       {children ? <ScrollBody className="nd-modal-body nd">{children}</ScrollBody> : null}
-      {actions ? <div className="nd-modal-actions nd">{actions}</div> : null}
+      {actions || hints?.length ? (
+        <div className="nd-modal-actions nd" data-hints={actions ? undefined : ''}>
+          {hints?.length ? <Hints hints={hints} /> : null}
+          {actions}
+        </div>
+      ) : null}
       {/* It is last, so that the focus starts in the content. */}
       <Dialog.Close render={<CloseButton className="nd-modal-close nd" />} />
     </Window>
   );
 });
+
+function Hints({ hints }: { hints: readonly ChoiceHint[] }): ReactElement {
+  return (
+    <div className="nd-modal-hints nd">
+      {hints.map(({ keys, label }) => (
+        <span key={keys} className="nd-part nd">
+          <Kbd quiet>{keys}</Kbd> {label}
+        </span>
+      ))}
+    </div>
+  );
+}

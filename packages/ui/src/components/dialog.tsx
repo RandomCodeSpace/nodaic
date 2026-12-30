@@ -49,6 +49,8 @@ interface PlainDialogBase<Label extends string>
   title?: never;
   description?: never;
   before?: never;
+  aside?: never;
+  hints?: never;
   actions?: never;
 }
 

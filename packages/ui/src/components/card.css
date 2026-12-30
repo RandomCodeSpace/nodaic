@@ -55,6 +55,11 @@
     background: var(--nd-raised);
   }
 
+  :is(.nd-modal, .nd-popup) .nd-card .nd-card .nd-card {
+    --nd-surface: var(--nd-nested);
+    background: var(--nd-nested);
+  }
+
   .nd-card-head {
     display: flex;
     flex-wrap: wrap;

@@ -10,6 +10,11 @@ Use it when each object needs its own box. For many objects with the same fields
 [Table](../data/table.md) or a [List](../data/list.md). To choose one object in a form, use
 [Choice cards](../forms/choice-cards.md).
 
+## Put it in a window or in a card
+
+In a dialog, a drawer, a popover or a different card, a card is quiet by itself: it has a ground of its own and no edge.
+You set nothing for this.
+
 ## Ask for something
 
 With `group`, a screen reader says the title together with the buttons. `mark` stands before the title, and `tone` gives
