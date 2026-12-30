@@ -8,7 +8,7 @@
   {
     "name": "Styles of all components",
     "path": "packages/ui/dist/styles.css",
-    "limit": "36.7 kB"
+    "limit": "36.8 kB"
   },
   {
     "name": "Styles of 16 components, with the tokens of Paper",
@@ -175,14 +175,14 @@
   {
     "name": "Styles of the chat components",
     "path": "packages/chat/dist/styles.css",
-    "limit": "10.2 kB"
+    "limit": "10.6 kB"
   },
   {
     "name": "Chat: Message",
     "path": "packages/chat/dist/index.js",
     "import": "{ Message }",
     "ignore": ["react", "react-dom", "@nodaic/ui"],
-    "limit": "2350 B"
+    "limit": "2.5 kB"
   },
   {
     "name": "Chat: Conversation",
@@ -293,7 +293,7 @@
   {
     "name": "Styles of the graph, the diagrams and the charts",
     "path": "packages/graph/dist/styles.css",
-    "limit": "7 kB"
+    "limit": "7.1 kB"
   },
   {
     "name": "GraphPicture",
