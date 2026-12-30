@@ -1,6 +1,6 @@
 // A workspace in the content of a different one, as in an application that keeps some documents in the page.
 import { Profiler, StrictMode, useRef, useState, type ReactElement } from 'react';
-import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, onTestFinished, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import {
@@ -663,6 +663,23 @@ describe.each(['hidden', 'inert', 'skipped'] as const)('a document that is away:
     await expect.poll(() => element('Report', 'place').hidden).toBe(true);
     await expect.element(text).toHaveFocus();
   });
+});
+
+test('Escape closes the sheet while the focus is still on a control that the application hid', async () => {
+  await page.viewport(1000, 800);
+  const screen = await render(<Desk />);
+  await press(screen, 'Open Report');
+  await expect.poll(hasEntry, slow).toBe(true);
+  call('Show Plan');
+  await expect.poll(hasEntry, slow).toBe(false);
+  const plan = screen.getByRole('button', { name: 'Open Plan', exact: true }).element();
+  call('Show Report');
+  await expect.poll(hasEntry, slow).toBe(true);
+  // WebKit takes the focus away from a hidden control only after about 200 ms.
+  const focus = vi.spyOn(document, 'activeElement', 'get').mockReturnValue(plan);
+  onTestFinished(() => focus.mockRestore());
+  await userEvent.keyboard('{Escape}');
+  await expect.poll(hasEntry, slow).toBe(false);
 });
 
 test.each([false, true])('20 changes leave no listener and no entry, strict: %s', async (strict) => {

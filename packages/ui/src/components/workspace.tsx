@@ -16,6 +16,7 @@ import {
 } from 'react';
 import {
   focusIsNowhere,
+  isUsable,
   popupIsOpen,
   useAlone,
   useFocusBack,
@@ -436,7 +437,13 @@ export const Workspace = withRef(function Workspace<
       const now = latest.current;
       // A sheet is above the sidebar.
       if (now.sideOver && !now.sheet) now.changeSide(false, 'escape');
-      else if (now.open && (focusIsNowhere() || place.current?.contains(document.activeElement)))
+      // An application can hide the control with the focus. WebKit takes the focus away only some pictures later.
+      else if (
+        now.open &&
+        (focusIsNowhere() ||
+          !isUsable(document.activeElement) ||
+          place.current?.contains(document.activeElement))
+      )
         now.panel?.onOpenChange(false, { reason: 'escape' });
       else return;
       event.preventDefault();
