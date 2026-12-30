@@ -61,6 +61,11 @@ With `false`, the focus does not move. Then your code must move it.
 
 [A dialog that starts at its second field](../../../examples/open-and-close/focus.tsx)
 
+`finalFocus` can also be a function, for a control that is new in the page after the closing. It gives the element, or
+`null` for the normal place.
+
+[The focus goes to a new tag](../../../examples/open-and-close/new.tsx)
+
 A menu, a context menu, a command palette, a lightbox and a tour have only `finalFocus`. A combobox and a hover card
 have none of the two, because the focus stays in the field or on the link.
 
@@ -83,6 +88,9 @@ A part of your application can stand in the same row, for example a page that op
 
 A [Select](../forms/select.md) does not need this. Its list belongs to the browser, and the Back button of a phone
 closes it.
+
+A `Dialog`, a `Drawer` or a `Reader` can have an address of its own, for example `#settings`. Then your router closes it.
+Set `closeOnBack={false}`, so that it takes no part here. A menu in it still does.
 
 It works together with the router of your application, which gets no event from it. With a mouse it does nothing, because
 an open part would take away the pages for Forward. Set `always` to have it there too. A part that opened with the pointer

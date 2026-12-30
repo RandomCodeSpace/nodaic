@@ -28,6 +28,7 @@ import { IconButton } from './button.tsx';
 import type { Name } from './closed-types.ts';
 import { cx } from './cx.ts';
 import { CloseIcon } from './icons.tsx';
+import { lessMotion } from './less-motion.ts';
 import type { NativeProps } from './native-props.ts';
 import { standInView, followKeyboard } from './keyboard.ts';
 import { oneOf } from './one-of.ts';
@@ -180,7 +181,7 @@ function slide(
   still: boolean,
   done?: () => void,
 ): Animation | undefined {
-  if (still || document.hidden || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  if (still || document.hidden || lessMotion(element)) {
     done?.();
     return undefined;
   }

@@ -16,6 +16,8 @@ Your application has the text in `query`, and gives new `options` when it change
 [Choice list](../data/choice-list.md), with a `group`, a `detail` and a `mark`. Set `loading` while you wait for a
 server. The rows that are there stay.
 
+If the user has a choice already, give it as `current` and `start`. Its row has a check mark, and is in view from the start.
+
 The focus stays in the field. The arrow keys move in the rows, and `Enter` takes one. The window closes, and then `onTake`
 runs.
 

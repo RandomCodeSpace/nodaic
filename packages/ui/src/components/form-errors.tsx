@@ -20,7 +20,10 @@ export interface FormError {
   message: ReactNode;
 }
 
-export interface FormErrorsProps extends Omit<NoteProps, 'tone' | 'children' | 'role'> {
+export interface FormErrorsProps extends Omit<
+  NoteProps,
+  'tone' | 'children' | 'role' | 'open' | 'defaultOpen' | 'onOpenChange'
+> {
   /** Without a fault, the component shows nothing. */
   errors: readonly FormError[];
 }

@@ -18,20 +18,20 @@
     }
 
     /* A block starts at the right in a text from right to left, and a drawing in it would not. */
-    & > svg {
+    & > .nd-progress-bar {
       display: block;
       background: var(--nd-tone);
       transition: width 240ms var(--nd-ease);
     }
 
-    &[data-endless] > svg {
+    &[data-endless] > .nd-progress-bar {
       animation: nd-pass 1.4s ease-in-out infinite var(--nd-marks, running);
     }
 
     @media (forced-colors: active) {
       border: 1px solid CanvasText;
 
-      & > svg {
+      & > .nd-progress-bar {
         background: Highlight;
       }
     }
@@ -48,11 +48,11 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .nd-progress > svg {
+    .nd-progress > .nd-progress-bar {
       transition: none;
     }
 
-    .nd-progress[data-endless] > svg {
+    .nd-progress[data-endless] > .nd-progress-bar {
       width: 100%;
       animation: none;
       opacity: 0.5;
@@ -60,7 +60,7 @@
   }
 
   @media (prefers-reduced-motion: no-preference) {
-    [data-nd-motion='steps'] .nd-progress[data-endless] > svg {
+    [data-nd-motion='steps'] .nd-progress[data-endless] > .nd-progress-bar {
       width: 30%;
       opacity: 1;
       animation: nd-pass 1.4s steps(11) infinite var(--nd-marks, running);

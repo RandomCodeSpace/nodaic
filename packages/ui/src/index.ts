@@ -68,7 +68,13 @@ export { usePanelRoom, usePanelStand, type PanelStand } from './components/panel
 export * from './components/password-input.tsx';
 export * from './components/pin-input.tsx';
 export * from './components/popover.tsx';
-export type { FocusTarget, OpenDetails, OpenReason, PopupKind } from './components/popup.ts';
+export type {
+  FinalFocusTarget,
+  FocusTarget,
+  OpenDetails,
+  OpenReason,
+  PopupKind,
+} from './components/popup.ts';
 export * from './components/progress.tsx';
 export * from './components/progress-circle.tsx';
 export * from './components/prose.tsx';
@@ -87,6 +93,7 @@ export * from './components/shared-menu.tsx';
 export * from './components/shell.tsx';
 export * from './components/show-more.tsx';
 export * from './components/skeleton.tsx';
+export * from './components/skip-link.tsx';
 export * from './components/slider.tsx';
 export * from './components/spinner.tsx';
 export * from './components/splitter.tsx';

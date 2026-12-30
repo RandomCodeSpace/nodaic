@@ -47,11 +47,16 @@
     :root {
       --nd-fast: 0ms;
     }
+
+    [data-nd-motion='full'] {
+      --nd-fast: 120ms;
+    }
   }
 
-  /* With `steps`, only the marks of running work move, about eight times in each second. */
+  /* With `steps`, only the marks of running work move, about eight times in each second. With `none`, nothing moves. */
   [data-nd-motion='less'],
-  [data-nd-motion='steps'] {
+  [data-nd-motion='steps'],
+  [data-nd-motion='none'] {
     --nd-fast: 0ms;
   }
 

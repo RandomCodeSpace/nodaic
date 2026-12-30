@@ -17,6 +17,7 @@ import {
   MenuItem,
   Popover,
   Tour,
+  type FinalFocusTarget,
   type OpenDetails,
 } from '../src/index.ts';
 import './setup.ts';
@@ -25,6 +26,7 @@ export type Change = (open: boolean, details: OpenDetails) => void;
 export interface Own {
   onOpenChange?: Change;
   onClosed?: () => void;
+  finalFocus?: FinalFocusTarget;
 }
 
 /** A place of the page that no part covers. */

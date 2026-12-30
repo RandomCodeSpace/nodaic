@@ -40,6 +40,9 @@ export interface OpenDetails {
 /** An element that gets the focus, or `false` to leave the focus where it is. */
 export type FocusTarget = RefObject<HTMLElement | null> | false;
 
+/** The same, or a function that gives the element. It runs after the closing, and `null` is the normal place. */
+export type FinalFocusTarget = FocusTarget | (() => HTMLElement | null);
+
 export interface Closing {
   /** Runs one time after each closing, when the part is out of view and the focus is back. */
   onClosed?: () => void;
@@ -47,10 +50,11 @@ export interface Closing {
 
 export interface FinalFocus {
   /**
-   * What gets the focus after the closing. Normally it is the element that had it before. `false` moves nothing.
-   * @shown RefObject<HTMLElement> | false
+   * What gets the focus after the closing. Normally it is the element that had it before. A function can find an element
+   * that is new in the page. `false` moves nothing.
+   * @shown RefObject<HTMLElement> | (() => HTMLElement | null) | false
    */
-  finalFocus?: FocusTarget;
+  finalFocus?: FinalFocusTarget;
 }
 
 export interface InitialFocus {
@@ -104,6 +108,16 @@ export interface Part extends Closing {
   open?: boolean | undefined;
   defaultOpen?: boolean | undefined;
   onOpenChange?: OpenChange | undefined;
+  closeOnBack?: boolean | undefined;
+}
+
+/** For a window that has an address of its own. */
+export interface BackClosing {
+  /**
+   * In a `BackProvider`, Back closes the window. With `false`, it takes no part in this, because the router of the
+   * application closes it. A menu in it still does.
+   */
+  closeOnBack?: boolean;
 }
 
 export interface Popup {
@@ -114,6 +128,10 @@ export interface Popup {
     onOpenChangeComplete: (open: boolean) => void;
   };
   shown: boolean;
+  /** The pointer or the focus opened it, and nothing else happened. So it closes in the same way. */
+  light: boolean;
+  /** The user pressed something, so the pointer does not close it any more. */
+  keep: () => void;
   /** Opens or closes it from inside. The result is false if the application refuses it. */
   change: (open: boolean, reason: OpenReason) => boolean;
 }
@@ -141,21 +159,28 @@ export function useBack(open: boolean, close: () => void): void {
  * the application.
  */
 export function usePopup(
-  { open, defaultOpen = false, onOpenChange, onClosed }: Part,
+  { open, defaultOpen = false, onOpenChange, onClosed, closeOnBack = true }: Part,
   read?: (trigger: Element | undefined) => void,
   stays?: (change: BaseChange) => boolean,
 ): Popup {
   // What opened with the pointer or the focus alone closes in the same way, so it takes no part in Back.
   const [own, setOwn] = useState({ open: defaultOpen, light: false });
   const shown = open ?? own.open;
+  const light = shown && own.light;
+  // The next opening can come from the application.
+  if (!shown && own.light) setOwn({ ...own, light: false });
   const change = (next: boolean, reason: OpenReason): boolean => {
     const agreed = ask(onOpenChange, next, reason);
     if (agreed) setOwn({ open: next, light: next && (reason === 'hover' || reason === 'focus') });
     return agreed;
   };
-  useBack(shown && !own.light, () => void change(false, 'back'));
+  useBack(closeOnBack && shown && !light, () => void change(false, 'back'));
   return {
     shown,
+    light,
+    keep: () => {
+      if (light) setOwn({ open: true, light: false });
+    },
     change,
     root: {
       open: shown,
@@ -214,4 +239,13 @@ export function ownKeys(more?: KeyHandler): (event: KeyboardEvent<HTMLDivElement
 /** The normal focus if an application in JavaScript gives something else. */
 export function focusOf(target: FocusTarget | undefined): FocusTarget | undefined {
   return target === false || (target instanceof Object && 'current' in target) ? target : undefined;
+}
+
+/** The same for the focus after the closing. The function gives null for the normal place. */
+export function finalOf(target: FinalFocusTarget | undefined): FinalFocusTarget | undefined {
+  if (typeof target !== 'function') return focusOf(target);
+  return () => {
+    const element: unknown = target();
+    return element instanceof HTMLElement ? element : null;
+  };
 }

@@ -180,6 +180,29 @@ describe('Back', () => {
     await expect.element(screen.getByRole('button', { name: 'Sound' })).toBeVisible();
   });
 
+  test('a window with an address of its own takes no part, but a popup in it does', async () => {
+    const screen = await render(
+      <BackProvider always>
+        <Dialog closeOnBack={false} title="Settings" trigger={<Button>Open</Button>}>
+          <Popover trigger={<Button>More</Button>} title="Sizes">
+            Small
+          </Popover>
+        </Dialog>
+      </BackProvider>,
+    );
+    await screen.getByRole('button', { name: 'Open' }).click();
+    await expect.element(page.getByRole('dialog', { name: 'Settings' })).toBeVisible();
+    await wait(50);
+    expect(depth()).toBe(0);
+    await page.getByRole('button', { name: 'More' }).click();
+    await expect.poll(depth).toBe(1);
+    await back();
+    await expect.poll(() => document.querySelector('.nd-popover')).toBeNull();
+    await expect.element(page.getByRole('dialog', { name: 'Settings' })).toBeVisible();
+    await userEvent.keyboard('{Escape}');
+    await expect.element(page.getByRole('dialog', { name: 'Settings' })).not.toBeInTheDocument();
+  });
+
   test('a refused closing keeps the popup and its entry', async () => {
     let refuse = true;
     const change = vi.fn<(open: boolean, details: OpenDetails) => void>((next, { cancel }) => {
@@ -522,10 +545,11 @@ describe('a closed popup', () => {
       await wait(20);
       const before = count.all().toSorted();
       const nodes = document.querySelectorAll('body *').length;
-      // BackProvider listens, one time for the page. The trigger of a HoverCard is of Base UI, which also listens.
-      // In Safari on a Mac, it also listens for the kind of the last press.
+      // BackProvider listens, one time for the page, and so do all hover cards together.
       const known =
-        name === 'HoverCard' ? /popstate|pagehide|window (?:blur|keydown|pointerdown)/ : /popstate|pagehide/;
+        name === 'HoverCard'
+          ? /popstate|pagehide|document (?:pointerover|pointerout|pointerdown|wheel) /
+          : /popstate|pagehide/;
       expect(before.filter((each) => !known.test(each))).toEqual([]);
       expect(document.querySelector('.nd-positioner, .nd-modal, .nd-backdrop')).toBeNull();
       await open(name);

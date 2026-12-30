@@ -62,7 +62,7 @@ button of its own. Give it a name with `foldLabel`, and put it at the start or a
 
 Set `opens` to `dialog`, `menu` or `panel`, and `expanded` while it is open. The row then has no arrow and no fold keys.
 
-To say "here it is" after a jump to a row, call `flash(element)`.
+To say "here it is" after a jump to a row, call `flash(element)`. With less movement, the light stays still for a moment.
 
 The buttons at the end show at the pointer or the focus. To keep them visible, set `actionsShow="always"`.
 

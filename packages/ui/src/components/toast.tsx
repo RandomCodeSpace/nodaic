@@ -52,14 +52,21 @@ export function toast({ title, description, tone = 'neutral', action, timeout }:
   return () => manager.close(id);
 }
 
-export type ToasterProps = Omit<NativeProps<'div'>, 'children'>;
+export interface ToasterProps extends Omit<NativeProps<'div'>, 'children'> {
+  /**
+   * `corner` is the lower corner at the end of the line. `top` is the middle of the upper edge, for a page with a field
+   * or a button in that corner. To change the distance to the edge, give a class with a `margin-block`.
+   */
+  place?: 'corner' | 'top';
+}
 
 /** The place of the messages. Put one in the application, inside the `Theme` if there is one. */
 export const Toaster = withRef(function Toaster(
-  { className, ...rest }: ToasterProps,
+  { place = 'corner', className, ...rest }: ToasterProps,
   ref: ForwardedRef<HTMLDivElement>,
 ): ReactElement {
   const words = useWords();
+  const top = place === 'top';
   return (
     <BaseToast.Provider toastManager={manager}>
       <BaseToast.Portal container={usePortalContainer()}>
@@ -68,19 +75,21 @@ export const Toaster = withRef(function Toaster(
           {...rest}
           ref={ref}
           className={cx('nd-toaster', className)}
+          data-place={top ? 'top' : undefined}
         >
-          <Messages closeLabel={words.close} />
+          <Messages closeLabel={words.close} top={top} />
         </BaseToast.Viewport>
       </BaseToast.Portal>
     </BaseToast.Provider>
   );
 });
 
-function Messages({ closeLabel }: { closeLabel: string }): ReactElement[] {
+function Messages({ closeLabel, top }: { closeLabel: string; top: boolean }): ReactElement[] {
   return BaseToast.useToastManager().toasts.map((message) => (
     <BaseToast.Root
       key={message.id}
       toast={message}
+      swipeDirection={top ? ['up', 'left', 'right'] : ['down', 'right']}
       className="nd-popup nd-toast nd"
       data-tone={message.type}
     >

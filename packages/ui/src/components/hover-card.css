@@ -11,10 +11,13 @@
     }
   }
   .nd-hover-position {
+    position: fixed;
+    inset: 0 auto auto 0;
     z-index: var(--nd-layer);
+    inline-size: max-content;
+    max-inline-size: min(20rem, 100vw - 1rem);
   }
   .nd-hover-card {
-    max-inline-size: min(20rem, var(--available-width));
     padding: 1rem;
     border: 1px solid transparent;
     border-radius: var(--nd-radius-l);

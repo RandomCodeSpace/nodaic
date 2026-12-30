@@ -54,7 +54,7 @@ func FuzzRead(f *testing.F) {
 }
 
 // ownDrawing is an SVG of this package. A page cannot have one.
-var ownDrawing = regexp.MustCompile(regexp.QuoteMeta(chevron) + `|<svg aria-hidden="true" focusable="false" width="[0-9.]+%" height="100%"></svg>`)
+var ownDrawing = regexp.MustCompile(regexp.QuoteMeta(chevron) + `|<svg class="nd-progress-bar nd" aria-hidden="true" focusable="false" width="[0-9.]+%" height="100%"></svg>`)
 
 func checkSafe(t *testing.T, text string) {
 	root, err := html.Parse(strings.NewReader(ownDrawing.ReplaceAllString(text, "")))

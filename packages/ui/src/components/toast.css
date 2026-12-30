@@ -1,15 +1,27 @@
 @layer nodaic.parts {
   .nd-toaster {
     position: fixed;
-    inset-block-end: min(1rem, 2.5vw);
-    inset-inline-end: min(1rem, 2.5vw);
+    /* The distance is a margin, so an application can change it, and the edges of a phone still count. */
+    --nd-toaster-width: min(22rem, 100vw - min(2rem, 5vw) - 2 * var(--nd-toaster-side));
+    --nd-toaster-side: max(env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
+    inset-block-end: env(safe-area-inset-bottom, 0px);
+    inset-inline-end: var(--nd-toaster-side);
+    margin: min(1rem, 2.5vw);
     z-index: calc(var(--nd-layer) + 10);
     display: flex;
     flex-direction: column-reverse;
     gap: 0.5rem;
-    inline-size: min(22rem, 100vw - min(2rem, 5vw));
-    max-block-size: calc(100dvh - 2rem);
+    inline-size: var(--nd-toaster-width);
+    max-block-size: calc(100dvh - 2rem - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
     outline: 0;
+
+    /* The newest message is at the edge, as in the corner. */
+    &[data-place='top'] {
+      inset-block: env(safe-area-inset-top, 0px) auto;
+      inset-inline: calc(50% - var(--nd-toaster-width) / 2) auto;
+      margin-inline: 0;
+      flex-direction: column;
+    }
 
     &:focus-visible > .nd-toast:first-of-type {
       outline: 2px solid var(--nd-focus);
@@ -34,6 +46,10 @@
     &[data-starting-style],
     &[data-ending-style] {
       transform: translateY(0.75rem);
+
+      .nd-toaster[data-place='top'] > & {
+        transform: translateY(-0.75rem);
+      }
     }
 
     &[data-limited] {

@@ -207,6 +207,11 @@ export const places = [
   <ui.Popover key="" anchor={element} title="Filter" />,
   // @ts-expect-error -- it stands at its trigger or at the anchor, not at both
   <ui.Popover key="" anchor={element} trigger={button} open={on} onOpenChange={run} title="Filter" />,
+  <ui.Popover key="" trigger={button} title="Rooms" openOnHover openDelay={100} closeDelay={400} />,
+  // @ts-expect-error -- without `openOnHover`, the time has no effect
+  <ui.Popover key="" trigger={button} title="Rooms" openDelay={100} />,
+  // @ts-expect-error -- the code of the application opens it, and not the pointer
+  <ui.Popover key="" anchor={element} open={on} onOpenChange={run} title="Rooms" openOnHover />,
   // @ts-expect-error -- this is no side
   <ui.Popover key="" trigger={button} title="Filter" side="start" />,
   // @ts-expect-error -- a rectangle has numbers
@@ -217,10 +222,37 @@ export const places = [
   <ui.Popover key="" trigger={button} title="Filter" aria-label="Filter" />,
   <ui.Dialog key="" trigger={button} aria-label="A map" size="full" />,
   <ui.Dialog key="" trigger={button} title="A map" size="content" before="Find" />,
+  <ui.Dialog key="" trigger={button} header={false} aria-label="Settings" closeOnBack={false}>
+    {(close) => close}
+  </ui.Dialog>,
+  <ui.Drawer key="" trigger={button} title="Run" closeOnBack={false} />,
   // @ts-expect-error -- it has no name
   <ui.Dialog key="" trigger={button} />,
   // @ts-expect-error -- it has two names
   <ui.Drawer key="" trigger={button} title="Details" aria-label="Details" />,
+  <ui.Dialog key="" trigger={button} header={false} aria-label="Settings" size="large">
+    {(close) => <header>{close}</header>}
+  </ui.Dialog>,
+  // @ts-expect-error -- without a head, the content must have a place for the button that closes it
+  <ui.Dialog key="" trigger={button} header={false} aria-label="Settings">
+    Text
+  </ui.Dialog>,
+  // @ts-expect-error -- it has no name
+  <ui.Dialog key="" trigger={button} header={false}>
+    {(close: ReactNode) => close}
+  </ui.Dialog>,
+  // @ts-expect-error -- without a head, nobody sees the title
+  <ui.Dialog key="" trigger={button} header={false} title="Settings" aria-label="Settings">
+    {(close: ReactNode) => close}
+  </ui.Dialog>,
+  // @ts-expect-error -- without a head, the size is fixed
+  <ui.Dialog key="" trigger={button} header={false} aria-label="Settings" size="content">
+    {(close: ReactNode) => close}
+  </ui.Dialog>,
+  // @ts-expect-error -- nothing opens it
+  <ui.Dialog key="" header={false} aria-label="Settings">
+    {(close: ReactNode) => close}
+  </ui.Dialog>,
   // @ts-expect-error -- this is no size
   <ui.Dialog key="" trigger={button} title="Map" size="huge" />,
   <ui.ConfirmDialog
@@ -277,6 +309,17 @@ export const places = [
   />,
   // @ts-expect-error -- the application must know the text of the field
   <ui.SearchDialog key="" trigger={button} label="Search" options={[]} onTake={run} />,
+  <ui.SearchDialog
+    key=""
+    trigger={button}
+    label="Search"
+    query=""
+    onQueryChange={run}
+    options={[{ value: 'a', label: 'One' }]}
+    // @ts-expect-error -- no option has this value
+    start="c"
+    onTake={run}
+  />,
 ];
 
 /** Why a part opens or closes, and what happens then. */
@@ -307,6 +350,14 @@ export const opening = [
     }}
   />,
   <ui.Popover key="" trigger={button} title="Filter" initialFocus={element} finalFocus={false} />,
+  <ui.Popover key="" trigger={button} title="Filter" finalFocus={() => document.querySelector('a')} />,
+  <ui.Menu key="" trigger={button} finalFocus={() => null}>
+    Copy
+  </ui.Menu>,
+  // @ts-expect-error -- the function gives an element, and not its name
+  <ui.Dialog key="" trigger={button} title="Rename" finalFocus={() => '#name'} />,
+  // @ts-expect-error -- the content is there when it opens, so a ref is sufficient
+  <ui.Dialog key="" trigger={button} title="Rename" initialFocus={() => element.current} />,
   // @ts-expect-error -- it is a ref or `false`
   <ui.Popover key="" trigger={button} title="Filter" initialFocus />,
   // @ts-expect-error -- it is a ref, and not the element
@@ -1146,4 +1197,31 @@ export const tracks = [
   <ui.StopTrack key="" label="Effort" options={[{ value: 'low', label: 'Low', reason: 'No' }]} />,
   // @ts-expect-error -- the action needs a text
   <ui.StopTrack key="" label="Effort" options={stops} action={{ label: '', onClick: run }} />,
+];
+
+/** The text of a copy button, the place of the messages, and a note that a person can take away. */
+export const details = [
+  <ui.CopyButton key="" text={async () => 'abc'} />,
+  // @ts-expect-error -- only a press can start the work for a text
+  <ui.CopyButton key="" text={Promise.resolve('abc')} />,
+  // @ts-expect-error -- it is no text
+  <ui.CopyButton key="" text={() => 12} />,
+  <ui.Toaster key="" place="top" className="distance" />,
+  // @ts-expect-error -- there are two places
+  <ui.Toaster key="" place="bottom" />,
+  <ui.Note key="" title="New" defaultOpen />,
+  <ui.Note key="" title="New" onOpenChange={run} />,
+  <ui.Note key="" title="New" open={on} onOpenChange={run} />,
+  // @ts-expect-error -- the button of the note would do nothing
+  <ui.Note key="" title="New" open />,
+  // @ts-expect-error -- the application or the note has the state, not both
+  <ui.Note key="" title="New" open={on} defaultOpen onOpenChange={run} />,
+  <ui.SkipLink key="" href="#content" />,
+  <ui.SkipLink key="" onClick={run}>
+    To the text
+  </ui.SkipLink>,
+  // @ts-expect-error -- it goes nowhere
+  <ui.SkipLink key="" />,
+  // @ts-expect-error -- the content is in this page
+  <ui.SkipLink key="" href="/content" />,
 ];

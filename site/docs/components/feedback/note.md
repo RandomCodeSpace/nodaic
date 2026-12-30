@@ -19,6 +19,13 @@ Set `icon`. It stands at the title.
 
 [A note with an icon](../../../examples/note/icon.tsx)
 
+## Let the user take it away
+
+With `onOpenChange` or `defaultOpen`, the note has a close button. To keep it closed, set `open` too, and save the value. After
+the closing, the focus goes to the nearest control.
+
+[News that the user can close](../../../examples/note/close.tsx)
+
 ## Say news at once
 
 Add `role="alert"` when the note appears after the page loaded and the user must know it now.
