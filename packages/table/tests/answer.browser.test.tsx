@@ -773,6 +773,6 @@ test('the box has a role and the name of the table only while it scrolls', async
   expect(
     box()
       .getAttributeNames()
-      .filter((name) => /^aria|tabindex/.test(name)),
+      .filter((name) => /^(?:aria-.+|tabindex)$/.test(name)),
   ).toEqual([]);
 });
