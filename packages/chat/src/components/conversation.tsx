@@ -13,6 +13,7 @@ import {
 } from 'react';
 import { ConversationFrame, type ConversationLook } from './conversation-frame.tsx';
 import { OwnPlace, type OwnPlaceProps } from './conversation-own.tsx';
+import { exact, followsAfter, near, toGo } from './follow-end.ts';
 import { goInto, type Going, type GoToOptions } from './go-to.ts';
 import { readingPlace, type ReadingPlace } from './reading-place.ts';
 import type { NativeProps } from '@nodaic/ui';
@@ -39,14 +40,6 @@ interface FollowingProps extends NativeProps<'div'>, ConversationLook {
 }
 
 export type ConversationProps = FollowingProps | OwnPlaceProps;
-
-// The list follows its end if less than this is below the window, in pixels. The browser rounds the heights, also in a page
-// with a zoom, so it is not 0.
-const exact = 2;
-/** Up to here, the reader sees the end, and needs no button to go there. */
-const near = 32;
-/** A scroll belongs to a wheel, a finger or a key for so long, in milliseconds. */
-const recent = 1000;
 
 /**
  * The list of messages. It stays at the end while a text grows. If the reader scrolls up, it stays
@@ -173,17 +166,9 @@ function Following({
     // A row above can get lower, and then the browser stops at the end for a moment.
     if (!following.current) place.current?.scrolled(toGo(scroller) >= near);
     const left = toGo(scroller);
-    if (left < exact) following.current = true;
-    // Only a move up stops the following. New text below the window is not a move of the reader.
-    else if (up) {
-      // The browser also moves up if a row goes away, and a new one can come in the same picture. Only an input says that it
-      // was a person. If the field below grew, the browser stops at the old end.
-      const person = performance.now() - input.current < recent;
-      if (toGo(scroller, height.current) >= (person ? exact : near)) {
-        following.current = false;
-        place.current?.scrolled(left >= near);
-      }
-    }
+    const followed = following.current;
+    following.current = followsAfter(scroller, followed, up, height.current, input.current);
+    if (followed && !following.current) place.current?.scrolled(left >= near);
     tell(following.current || left < near);
     if (following.current) place.current?.forget();
   };
@@ -271,11 +256,6 @@ function Following({
       {children}
     </ConversationFrame>
   );
-}
-
-/** How much is below the window. */
-function toGo(scroller: HTMLElement, height = scroller.clientHeight): number {
-  return scroller.scrollHeight - scroller.scrollTop - height;
 }
 
 function parentOf(range: Range): Element | null {

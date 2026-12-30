@@ -7,7 +7,8 @@ order: 901
 [A question and an answer](../../examples/conversation/basic.tsx)
 
 Put each `Message` in one `Conversation`. The list stays at the end while a text grows. If the user scrolls
-up, it stays there, and a button goes to the newest message. For events that are not a conversation, use a
+up, also by some pixels, the text stays there, and the list follows again only when the user is at the end. A button goes to
+the newest message. For events that are not a conversation, use a
 [Timeline](../components/data/timeline.md).
 
 ## Load older messages and keep the field in view

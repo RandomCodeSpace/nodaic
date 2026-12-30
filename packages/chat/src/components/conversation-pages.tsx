@@ -140,9 +140,9 @@ function Pages<Item extends PageItem>({
   if (state.live !== live) change({ type: 'live', live });
   const shown = useMemo(() => shownOf(state), [state]);
   const [status, setStatus] = useState(waits);
-  const [following, setFollowing] = useState(true);
+  const [near, setNear] = useState(true);
   const more = { older: hasMore(state.window, 'older'), newer: hasMore(state.window, 'newer') };
-  const atEnd = following && !more.newer;
+  const atEnd = near && !more.newer;
 
   const tell = useRef(onAtEndChange);
   useEffect(() => {
@@ -169,7 +169,7 @@ function Pages<Item extends PageItem>({
       else run();
     },
     status: say,
-    following: setFollowing,
+    atEnd: setNear,
   };
   const latest = useRef({ host, shown });
   useLayoutEffect(() => {

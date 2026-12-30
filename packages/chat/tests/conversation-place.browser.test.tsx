@@ -1,6 +1,6 @@
 // Pages of a long history come in and go out, and the text of the reader never moves.
 import { useEffect, useRef, type ReactElement } from 'react';
-import { describe, expect, test } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 import { page, server, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import {
@@ -8,6 +8,7 @@ import {
   find,
   inOrder,
   isAtEnd,
+  items,
   numbers,
   quiet,
   rows,
@@ -21,6 +22,12 @@ import {
   watchPictures,
   watchRow,
 } from './history.tsx';
+
+/** A turn of the wheel by a person, without its smooth way. */
+function turnUp(up: number): void {
+  view().dispatchEvent(new WheelEvent('wheel', { deltaY: -up, bubbles: true }));
+  view().scrollTop -= up;
+}
 
 describe('the reader', () => {
   test('goes up through the pages, and the text never moves', async () => {
@@ -101,7 +108,7 @@ describe('what the reader reads never moves', () => {
     let last = new Map<string, number>();
     const stop = watchPictures(() => {
       // Up to here, the list follows its end, and a row in view that grows moves the ones above it.
-      if (view().scrollHeight - view().scrollTop - view().clientHeight < 34) {
+      if (view().scrollHeight - view().scrollTop - view().clientHeight < 3) {
         last.clear();
         return;
       }
@@ -143,11 +150,11 @@ describe('what the reader reads never moves', () => {
     expect(inOrder()).toBe(true);
   }, 40_000);
 
-  test('a little above the end too, until something new comes in below it', async () => {
+  test('a little above the end too, while rows and pages come in above it', async () => {
     await page.viewport(700, 600);
     const from = new Server(3000);
     from.time = 200;
-    const screen = await render(<App read={from.read} rest={<p>Working</p>} />);
+    await render(<App read={from.read} rest={<p>Working</p>} />);
     await expect.poll(() => rows().length).toBe(24);
     // The page before this one comes later. The rows are low, so the start of the list is near.
     const open = from.close();
@@ -159,7 +166,7 @@ describe('what the reader reads never moves', () => {
     let stop = watchRow(row);
     // Nothing changes, and a short move does not go back.
     const start = topOf(row);
-    view().scrollTop -= 20;
+    turnUp(20);
     await wait(400);
     expect(topOf(row) - start).toBe(20);
     await stop();
@@ -176,19 +183,49 @@ describe('what the reader reads never moves', () => {
     await quiet(from);
     // Chromium holds the text alone, and only by complete pixels.
     expect(await stop()).toBeLessThan(1);
-    // The answer grows, and the list follows it.
-    await screen.rerender(
+  });
+
+  test.each([5, 12, 28])('%i px above the end, while an answer grows and new items come in', async (up) => {
+    await page.viewport(700, 600);
+    const from = new Server(300);
+    const change = vi.fn<(atEnd: boolean) => void>();
+    const desk = (lines: number, more: number): ReactElement => (
       <App
         read={from.read}
-        rest={
-          <>
-            <p>Working</p>
-            <p>One more line</p>
-          </>
-        }
-      />,
+        live={items(290, 300 + more)}
+        onAtEndChange={change}
+        rest={Array.from({ length: lines }, (_, line) => (
+          <p key={line}>Line {line} of the answer</p>
+        ))}
+      />
     );
+    const screen = await render(desk(1, 0));
+    await quiet(from);
+    expect(isAtEnd()).toBe(true);
+    const row = find('#m299');
+    const before = topOf(row);
+    turnUp(up);
+    await wait(250);
+    expect(topOf(row) - before).toBeCloseTo(up, 0);
+    // The reader still sees the end.
+    expect(change).not.toHaveBeenCalled();
+    const stop = watchRow(row);
+    for (const lines of [2, 3, 8]) {
+      await screen.rerender(desk(lines, 0));
+      await wait(200);
+    }
+    await screen.rerender(desk(8, 2));
+    await wait(250);
+    expect(find('#m301').isConnected).toBe(true);
+    expect(await stop(), 'the text of the reader moved').toBeLessThanOrEqual(1);
+    expect(change).toHaveBeenLastCalledWith(false);
+    // At the end again, the list follows.
+    view().scrollTop = view().scrollHeight;
+    await wait(200);
+    expect(change).toHaveBeenLastCalledWith(true);
+    await screen.rerender(desk(14, 3));
     await expect.poll(isAtEnd).toBe(true);
+    expect(change).toHaveBeenCalledTimes(2);
   });
 
   test('when the width changes', async () => {
