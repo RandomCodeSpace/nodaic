@@ -33,9 +33,15 @@ export function watchSize(element: Element, tell: TellSize): Tell {
   sizes ??= new ResizeObserver((entries) => {
     // React can run waiting effects inside this callback, and an effect that watches a new element is then too late for
     // the frame: the browser reports an error to the page. So the parts hear it in the next frame.
+    const now = entries.map(({ target, contentRect }) => ({
+      contentRect,
+      all: sized.get(target),
+      // Somebody who comes until then gets the next size: this one can be from before a drawing.
+      tells: [...(sized.get(target) ?? [])],
+    }));
     requestAnimationFrame(() => {
-      for (const { target, contentRect } of entries)
-        for (const each of sized.get(target) ?? []) each(contentRect.width, contentRect.height);
+      for (const { contentRect, all, tells } of now)
+        for (const each of tells) if (all?.has(each)) each(contentRect.width, contentRect.height);
     });
   });
   const all = sized.get(element) ?? new Set();
