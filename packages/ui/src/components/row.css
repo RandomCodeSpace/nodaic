@@ -574,6 +574,12 @@
     box-shadow: var(--nd-edge-raised);
   }
 
+  :is(.nd-modal, .nd-popup, .nd-card) .nd-row-group[data-card=''] {
+    --nd-surface: var(--nd-nested);
+    background: var(--nd-nested);
+    box-shadow: none;
+  }
+
   .nd-row-group[data-card='quiet'] {
     --nd-surface: inherit;
     background: var(--nd-fill);

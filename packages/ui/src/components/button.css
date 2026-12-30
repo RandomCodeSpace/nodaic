@@ -324,6 +324,11 @@
     }
   }
 
+  /* The mark that closes a window is thinner than the other icons. */
+  .nd-close > .nd-icon {
+    stroke-width: var(--nd-close-line);
+  }
+
   .nd-icon-button {
     inline-size: var(--nd-control);
     padding: 0;

@@ -33,12 +33,13 @@ function setPixels(element: HTMLElement, name: string, value: number | null): vo
 
 /**
  * Puts a window beside what opened it: a question below or above its control, and a reader at the side of its row. On a
- * phone, or if the user cannot see the control, the window has its normal place.
+ * phone, or if the user cannot see the control, the window has its normal place. `tell` says which one it is.
  */
 export function standBeside(
   popup: HTMLElement,
   anchor: PopupAnchor | null | undefined,
   as: 'question' | 'reader',
+  tell?: (beside: boolean) => void,
 ): () => void {
   let control = elementOf(anchor);
   // A press on a row comes from its button, but the complete row stays bright. It is a template text, because a window
@@ -52,25 +53,36 @@ export function standBeside(
       if (box) element?.setAttribute('data-beside', as);
       else element?.removeAttribute('data-beside');
     if (dim) dim.style.clipPath = box && control && as === 'reader' ? hole(box, control) : '';
+    tell?.(box !== null);
     if (!box) return;
     // Without the movement of the opening.
     const { offsetWidth: width, offsetHeight: height } = popup;
     const { clientWidth, clientHeight } = document.documentElement;
-    const rtl = getComputedStyle(control ?? popup).direction === 'rtl';
+    const all = { left: 0, top: 0, right: clientWidth, bottom: clientHeight };
     let { top } = box;
-    let left = rtl ? box.right - width : box.left;
+    let left: number;
+    let limits: Box = all;
     if (as === 'question') {
-      const below = clientHeight - box.bottom - gap - edge;
-      top = below >= height || below >= box.top - gap - edge ? box.bottom + gap : box.top - gap - height;
+      limits = limitsOf(control, all, width, height);
+      // In the end half, the ends are level, so the question never points away from its window.
+      const middle = (box.left + box.right) / 2;
+      const inEndHalf = middle > (limits.left + limits.right) / 2;
+      left = inEndHalf ? box.right - width : box.left;
+      const below = limits.bottom - box.bottom - gap - edge;
+      top =
+        below >= height || below >= box.top - limits.top - gap - edge
+          ? box.bottom + gap
+          : box.top - gap - height;
     } else {
+      const rtl = getComputedStyle(control ?? popup).direction === 'rtl';
       const after = clientWidth - box.right - gap - edge >= width;
       const before = box.left - gap - edge >= width;
       // Without room at a side, it covers the end of the row.
       const right = after && before ? !rtl : after || (!before && !rtl);
       left = right ? (after ? box.right + gap : clientWidth) : before ? box.left - gap - width : 0;
     }
-    setPixels(popup, '--nd-left', inside(left, width, clientWidth));
-    setPixels(popup, '--nd-top', inside(top, height, clientHeight));
+    setPixels(popup, '--nd-left', inside(left, width, limits.left, limits.right));
+    setPixels(popup, '--nd-top', inside(top, height, limits.top, limits.bottom));
   };
   const stop = onChange(update);
   const size = new ResizeObserver(() => update());
@@ -82,9 +94,23 @@ export function standBeside(
   };
 }
 
-/** Moves a window so that all of it is in view. */
-function inside(value: number, size: number, all: number): number {
-  return Math.max(edge, Math.min(value, all - size - edge));
+/** Moves a window so that all of it is between two edges. */
+function inside(value: number, size: number, from: number, to: number): number {
+  return Math.max(from + edge, Math.min(value, to - size - edge));
+}
+
+/** Where a question can stand: in the window that holds its control, or in the page if this window is too small for it. */
+function limitsOf(control: Element | null, all: Box, width: number, height: number): Box {
+  const holder = control?.closest('.nd-modal')?.getBoundingClientRect();
+  if (!holder) return all;
+  const wide = holder.width >= width + 2 * edge;
+  const high = holder.height >= height + 2 * edge;
+  return {
+    left: wide ? Math.max(holder.left, all.left) : all.left,
+    right: wide ? Math.min(holder.right, all.right) : all.right,
+    top: high ? Math.max(holder.top, all.top) : all.top,
+    bottom: high ? Math.min(holder.bottom, all.bottom) : all.bottom,
+  };
 }
 
 /** The complete window without the row, for a `clip-path`. */

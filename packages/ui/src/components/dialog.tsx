@@ -11,23 +11,23 @@ import {
   type ReactNode,
   type SetStateAction,
 } from 'react';
-import { Button, IconButton, type ButtonProps } from './button.tsx';
+import { Button, type ButtonProps } from './button.tsx';
+import { CloseButton } from './close-button.tsx';
 import type { Name, OpenableWindow } from './closed-types.ts';
 import { cx } from './cx.ts';
 import { DialogFrame, type DialogFrameProps } from './dialog-frame.tsx';
-import { CloseIcon } from './icons.tsx';
 import type { NativeProps } from './native-props.ts';
 import { oneOf } from './one-of.ts';
 import type { BackClosing, Closing, FinalFocus, InitialFocus, Part } from './popup.ts';
 import { useLayoutEffect } from './use-layout-effect.ts';
 import { useWindow, Window } from './window.tsx';
 import { withRef } from './with-ref.ts';
-import { useWords } from './words.tsx';
 
 interface DialogSize {
   /**
-   * The width. `full` takes almost the complete window, for a drawing. `content` is as wide as the content, for a picture
-   * with a size of its own.
+   * The width. `small` is for a question or a few fields, `medium` for more of them, and `large` for a page of its own.
+   * `full` takes almost the complete window, for a drawing. `content` is as wide as the content, for a picture with a size
+   * of its own.
    */
   size?: 'small' | 'medium' | 'large' | 'full' | 'content';
   header?: never;
@@ -71,7 +71,7 @@ export const Dialog = withRef(function Dialog<Heading extends ReactNode, Label e
     const { header: _, ...plain } = props;
     return <PlainDialog {...plain} ref={ref} />;
   }
-  const { size = 'medium', header: _, className, ...rest } = props;
+  const { size = 'small', header: _, className, ...rest } = props;
   return (
     <DialogFrame {...rest} kind="dialog" ref={ref} className={cx('nd-dialog', className)} data-size={size} />
   );
@@ -116,25 +116,16 @@ const PlainDialog = withRef(function PlainDialog(
       data-size={oneOf(size, ['large', 'full'], 'full')}
     >
       <ClosersContext.Provider value={setClosers}>
-        {typeof children === 'function' ? children(<CloseButton />) : children}
+        {typeof children === 'function' ? children(<OwnClose />) : children}
       </ClosersContext.Provider>
-      {closers === 0 ? <CloseButton className="nd-modal-close nd" /> : null}
+      {closers === 0 ? <OwnClose className="nd-modal-close nd" /> : null}
     </Window>
   );
 });
 
-function CloseButton({ className }: { className?: string }): ReactElement {
-  const words = useWords();
+function OwnClose({ className }: { className?: string }): ReactElement {
   useCloser();
-  return (
-    <BaseDialog.Close
-      render={
-        <IconButton label={words.close} className={className}>
-          <CloseIcon />
-        </IconButton>
-      }
-    />
-  );
+  return <BaseDialog.Close render={<CloseButton className={className} />} />;
 }
 
 /** A button that closes the `Dialog`, the `Drawer` or the `Reader` around it. */

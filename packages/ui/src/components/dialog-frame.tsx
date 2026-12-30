@@ -3,17 +3,15 @@
 import { Dialog } from '@base-ui/react/dialog';
 import type { ForwardedRef, ReactElement, ReactNode } from 'react';
 import type { PopupAnchor } from './anchor.ts';
-import { IconButton } from './button.tsx';
+import { CloseButton } from './close-button.tsx';
 import type { Named, OpenableWindow } from './closed-types.ts';
 import { cx } from './cx.ts';
-import { CloseIcon } from './icons.tsx';
 import type { NativeProps } from './native-props.ts';
 import type { BackClosing, Closing, FinalFocus, InitialFocus, Part } from './popup.ts';
 import { ScrollBody } from './scroll-body.tsx';
 import { useWindow, Window } from './window.tsx';
 import type { followPull, standBeside } from './window-place.ts';
 import { withRef } from './with-ref.ts';
-import { useWords } from './words.tsx';
 
 export interface FrameParts extends Omit<NativeProps<'div'>, 'title' | 'aria-label'>, BackClosing {
   /** One or two sentences below the title. */
@@ -59,7 +57,6 @@ export const DialogFrame = withRef(function DialogFrame(
   ref: ForwardedRef<HTMLDivElement>,
 ) {
   const state = useWindow({ open, defaultOpen, onOpenChange, onClosed, closeOnBack });
-  const words = useWords();
   return (
     <Window
       {...rest}
@@ -77,13 +74,7 @@ export const DialogFrame = withRef(function DialogFrame(
       {children ? <ScrollBody className="nd-modal-body nd">{children}</ScrollBody> : null}
       {actions ? <div className="nd-modal-actions nd">{actions}</div> : null}
       {/* It is last, so that the focus starts in the content. */}
-      <Dialog.Close
-        render={
-          <IconButton label={words.close} className="nd-modal-close nd">
-            <CloseIcon />
-          </IconButton>
-        }
-      />
+      <Dialog.Close render={<CloseButton className="nd-modal-close nd" />} />
     </Window>
   );
 });

@@ -240,13 +240,19 @@
     inset-block-end: -0.25rem;
     margin: 0.25rem -0.25rem -0.25rem;
     padding: 0.25rem;
-    border-block-start: 1px solid var(--nd-line);
-    background: var(--nd-float);
+    background:
+      var(--nd-line-soft) top / 100% 1px no-repeat,
+      var(--nd-float);
   }
 
   .nd-menu-separator {
+    block-size: 1px;
     margin: 0.25rem 0;
-    border-block-start: 1px solid var(--nd-line);
+    background: var(--nd-line-soft);
+
+    @media (forced-colors: active) {
+      background: CanvasText;
+    }
   }
 
   .nd-submenu-mark {

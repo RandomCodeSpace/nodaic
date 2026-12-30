@@ -13,6 +13,10 @@
     --nd-panel: light-dark(#eeebe5, #191814);
     --nd-raised: light-dark(#fcfbf8, #282620);
     --nd-float: light-dark(#fcfbf8, #2b2822);
+    /* A large window: a dialog that is large or complete, a drawer and a reader. A card in it is `nested`. */
+    --nd-window: light-dark(#f3f1ec, #201e1a);
+    /* A card in a window, in a popup or in a card. It has no edge, so this step is all that shows it. */
+    --nd-nested: light-dark(#f7f5f1, #25231e);
     --nd-well: light-dark(#e7e4dc, #100f0d);
     --nd-well-focus: light-dark(#fcfbf8, #100f0d);
     /* Over the page while a dialog is open */
@@ -30,6 +34,13 @@
     /* Lines. `line-strong` marks the limit of a control, 3:1 or more. */
     --nd-line: light-dark(#e2dfd7, #38352e);
     --nd-line-strong: light-dark(#827f75, #857f72);
+    /* A line in a menu or at the foot of a list, as a picture. */
+    --nd-line-soft: linear-gradient(
+      to right,
+      transparent,
+      var(--nd-line) 1.5rem calc(100% - 1.5rem),
+      transparent
+    );
 
     /* Neutral fills. They are translucent, so they work on each surface. */
     --nd-fill: light-dark(#6e6e6e24, #f2eee515);
@@ -130,7 +141,10 @@
     /* How far the line of a raised part is outside of it. A box that cuts its content has this room inside. */
     --nd-edge-room: 1px;
     --nd-edge-raised: 0 0 0 1px light-dark(#3c3c431f, #f2eee51a), 0 2px 5px light-dark(#00000012, #00000059);
+    /* Three depths: a card is `raised`, a menu or a popover is `float`, and a window is above all of them. */
     --nd-edge-float:
+      0 0 0 1px light-dark(#0000000f, #f2eee521), 0 8px 24px -4px light-dark(#00000033, #000000a6);
+    --nd-edge-window:
       0 0 0 1px light-dark(#0000000f, #f2eee521), 0 8px 24px -4px light-dark(#00000033, #000000a6);
     --nd-edge-thumb: 0 0 0 0.5px light-dark(#00000014, #0000004d), 0 1px 2px light-dark(#00000029, #00000066);
     --nd-edge-knob: 0 1px 3px light-dark(#00000040, #00000080);
@@ -154,6 +168,11 @@
     /* The titles of windows: of a small one, for example a popover, and of a dialog */
     --nd-title-s: 0.9375rem;
     --nd-title-m: 1.1875rem;
+    /* The widths of a dialog, and the stroke of the mark that closes a window */
+    --nd-dialog-s: 27.5rem;
+    --nd-dialog-m: 35rem;
+    --nd-dialog-l: 48rem;
+    --nd-close-line: 1.25;
     /* The small head above a group, for example in a menu or beside a page */
     --nd-head-size: var(--nd-text-xs);
     --nd-head-weight: 650;
