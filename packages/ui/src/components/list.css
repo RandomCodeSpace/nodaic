@@ -18,6 +18,31 @@
     }
   }
 
+  /* The surface goes over the edges as a shadow, so the text keeps its place and nothing scrolls to the side. */
+  .nd-list-item[data-chosen] {
+    position: relative;
+    background: var(--nd-row-selected);
+    box-shadow:
+      0.5rem 0 0 var(--nd-row-selected),
+      -0.5rem 0 0 var(--nd-row-selected);
+
+    &::before {
+      content: '';
+      position: absolute;
+      inset-block: 0.3125rem;
+      inset-inline-start: -0.375rem;
+      inline-size: 0.1875rem;
+      border-radius: 99rem;
+      background: var(--nd-accent);
+      pointer-events: none;
+
+      @media (forced-colors: active) {
+        background: Highlight;
+        forced-color-adjust: none;
+      }
+    }
+  }
+
   .nd-list-mark {
     display: flex;
     flex: none;

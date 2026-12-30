@@ -164,7 +164,6 @@ test('it looks the same as the normal form', async () => {
   const screen = await render(<App {...parts} atEnd />);
   await frames();
   const own = design();
-  const room = view().style.getPropertyValue('--nd-conversation-dock');
   await screen.unmount();
   await render(
     <div className="box">
@@ -173,8 +172,6 @@ test('it looks the same as the normal form', async () => {
   );
   await frames();
   expect(own).toEqual(design());
-  expect(room).toBe(view().style.getPropertyValue('--nd-conversation-dock'));
-  expect(room).not.toBe('');
 });
 
 test('only a message at the end is news for a screen reader', async () => {

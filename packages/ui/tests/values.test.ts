@@ -52,6 +52,8 @@ const typed = ['value', 'defaultValue'];
 const numbers = [
   'added',
   'count',
+  'currentMark',
+  'jump',
   'attempt',
   'height',
   'limit',

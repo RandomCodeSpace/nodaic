@@ -21,6 +21,9 @@ Set `mark` to an icon or a [Dot](dot.md) before the text.
 
 [Files with an icon](../../../examples/list/mark.tsx)
 
+With `chosen`, a row has a surface and a line at its start: it is the present or the new one. If a press on the row chooses
+it, use a [Row](row.md).
+
 ## Show many short rows
 
 `compact` makes low rows without lines. With `marks="word"`, the marks have a column of one width, so all titles start at

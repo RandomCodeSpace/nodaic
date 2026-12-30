@@ -542,6 +542,35 @@ export const together = [
   <ui.FileUpload key="" multiple maxFiles={3} />,
   // @ts-expect-error -- without `multiple`, it is always one file
   <ui.FileUpload key="" maxFiles={3} />,
+  <ui.CodeView key="" label="a.ts" code={text} />,
+  <ui.CodeView key="" label="a.ts" code={['a', 'b']} wrap added={[2, [3, 5]]} line={[120, 128]} jump={2} />,
+  <ui.CodeView key="" label="a.ts" state="loading" line={120} />,
+  <ui.CodeView key="" label="a.ts" state="failed" message="No connection" onRetry={run} />,
+  <ui.CodeView key="" label="a.ts" state="binary" />,
+  <ui.CodeView key="" label="a.ts" code={text} selected={null} onSelectedChange={run} />,
+  <ui.CodeView key="" label="a.ts" code={text} marks={[{ line: 1, from: 0, to: 2 }]} currentMark={0} />,
+  <ui.CodeView key="" label="a.ts" code={text} tokens={() => [{ text, kind: 'keyword' }]} />,
+  <ui.CodeView key="" label="a.ts" code={text} html={() => undefined} />,
+  // @ts-expect-error -- it needs a name
+  <ui.CodeView key="" code={text} />,
+  // @ts-expect-error -- it needs the code
+  <ui.CodeView key="" label="a.ts" />,
+  // @ts-expect-error -- a part of a file needs the part
+  <ui.CodeView key="" label="a.ts" state="cut" />,
+  // @ts-expect-error -- a file that is no text has no lines
+  <ui.CodeView key="" label="a.ts" state="binary" code={text} />,
+  // @ts-expect-error -- only a failed load has a second try
+  <ui.CodeView key="" label="a.ts" code={text} onRetry={run} />,
+  // @ts-expect-error -- the colors have one source
+  <ui.CodeView key="" label="a.ts" code={text} tokens={() => undefined} html={() => undefined} />,
+  // @ts-expect-error -- a jump needs a line
+  <ui.CodeView key="" label="a.ts" code={text} jump={1} />,
+  // @ts-expect-error -- nobody would know the change
+  <ui.CodeView key="" label="a.ts" code={text} selected={3} />,
+  // @ts-expect-error -- there is no present mark without marks
+  <ui.CodeView key="" label="a.ts" code={text} currentMark={1} />,
+  // @ts-expect-error -- a range has two ends
+  <ui.CodeView key="" label="a.ts" code={text} line={[1, 2, 3]} />,
   <ui.Diff key="" path="a.ts" hunks={[]} />,
   <ui.Diff key="" {...file} />,
   <ui.Diff key="" path="a.ts" state="loading" />,

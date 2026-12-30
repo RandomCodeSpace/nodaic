@@ -8,7 +8,7 @@
   {
     "name": "Styles of all components",
     "path": "packages/ui/dist/styles.css",
-    "limit": "26.6 kB"
+    "limit": "27.4 kB"
   },
   {
     "name": "Styles of 16 components, with the tokens of Paper",
@@ -51,7 +51,7 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ Diff, parseDiff }",
     "ignore": ["react", "react-dom"],
-    "limit": "18.1 kB"
+    "limit": "18.4 kB"
   },
   {
     "name": "Tree",
@@ -156,7 +156,7 @@
     "path": "packages/ui/dist/index.js",
     "import": "*",
     "ignore": ["react", "react-dom"],
-    "limit": "141 kB"
+    "limit": "146 kB"
   },
   {
     "name": "Styles of the chat components",
@@ -175,7 +175,7 @@
     "path": "packages/chat/dist/index.js",
     "import": "{ Conversation }",
     "ignore": ["react", "react-dom", "@nodaic/ui"],
-    "limit": "4.1 kB"
+    "limit": "4.3 kB"
   },
   {
     "name": "Chat: Composer",
@@ -362,5 +362,12 @@
     "import": "*",
     "ignore": ["react", "react-dom", "@nodaic/ui"],
     "limit": "295 kB"
+  },
+  {
+    "name": "CodeView",
+    "path": "packages/ui/dist/index.js",
+    "import": "{ CodeView }",
+    "ignore": ["react", "react-dom"],
+    "limit": "9.8 kB"
   }
 ]

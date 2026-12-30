@@ -2,9 +2,9 @@
 
 import { useJoinedRef } from '@nodaic/ui/internal';
 import type { NativeProps } from '@nodaic/ui';
-import { useEffect, useMemo, useRef, type ForwardedRef, type ReactElement, type Ref } from 'react';
+import { useMemo, useRef, type ForwardedRef, type ReactElement, type Ref } from 'react';
 import type { RailValue } from './conversation-context.ts';
-import { ConversationFrame, isThere, type ConversationLook } from './conversation-frame.tsx';
+import { ConversationFrame, type ConversationLook } from './conversation-frame.tsx';
 
 export interface OwnPlaceProps extends NativeProps<'section'>, ConversationLook {
   /**
@@ -33,9 +33,11 @@ export function OwnPlace({
   children,
   label,
   size,
+  width,
   start,
   end,
   dock,
+  over,
   rail,
   toEndButton,
   newMessages,
@@ -43,29 +45,27 @@ export function OwnPlace({
 }: OwnPlaceProps & { outerRef: ForwardedRef<HTMLDivElement> }): ReactElement {
   const view = useRef<HTMLElement>(null);
   const list = useRef<HTMLElement>(null);
-  const bottom = useRef<HTMLDivElement>(null);
   const joinedView = useJoinedRef(view, typeof scrollRef === 'string' ? null : scrollRef);
   const joinedList = useJoinedRef(list, typeof listRef === 'string' ? null : listRef);
-
-  const docked = isThere(dock);
-  useEffect(() => {
-    const [scroller, below] = [view.current, bottom.current];
-    if (!docked || !scroller || !below) return undefined;
-    // The CSS keeps this room free.
-    const observer = new ResizeObserver(() =>
-      scroller.style.setProperty('--nd-conversation-dock', `${String(below.offsetHeight)}px`),
-    );
-    observer.observe(below);
-    return () => {
-      observer.disconnect();
-      scroller.style.removeProperty('--nd-conversation-dock');
-    };
-  }, [docked]);
 
   const beside = useMemo<RailValue>(() => ({ view, list, atEnd, own: true }), [atEnd]);
   return (
     <ConversationFrame
-      {...{ label, size, start, end, dock, rail, toEndButton, newMessages, view, bottom, beside, outerRef }}
+      {...{
+        label,
+        size,
+        width,
+        start,
+        end,
+        dock,
+        over,
+        rail,
+        toEndButton,
+        newMessages,
+        view,
+        beside,
+        outerRef,
+      }}
       outer={{ className }}
       box={box}
       viewRef={joinedView}

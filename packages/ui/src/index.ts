@@ -15,6 +15,7 @@ export * from './components/choice-list.tsx';
 export * from './components/choice-popup.tsx';
 export * from './components/code.tsx';
 export * from './components/code-block.tsx';
+export * from './components/code-view.tsx';
 export * from './components/color-input.tsx';
 export * from './components/combobox.tsx';
 export * from './components/command-palette.tsx';
