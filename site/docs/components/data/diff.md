@@ -14,10 +14,14 @@ complete file a [CodeView](../text/code-view.md).
 
 ## Put it in a panel
 
-Alone, a diff is a well: it has the ground of all code and round corners. In a panel that has only the diff, set
-`variant="plain"`. Then it has no ground, no corners and no edge, and the panel is its surface.
+The head of a diff stands on the page, as a heading. The card with the lines starts below it: it has the ground of all code
+and round corners. In a panel that has only the diff, set `variant="plain"`. Then the lines have no ground, no corners and no
+edge, and the panel is their surface.
 
 [A diff in a panel](../../../examples/diff/panel.tsx)
+
+For a file that a person folded, give `hunks={undefined}` with `added` and `removed`. Then only the head shows. Between some
+files below each other, keep more space than between a head and its card, for example 16 px or more.
 
 A tag shows the status of the file, but not for a normal change. `statusTag` shows it always, or never.
 

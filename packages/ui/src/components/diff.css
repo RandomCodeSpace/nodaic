@@ -3,8 +3,14 @@
  * movement, and the browser skips each slice that is far from the screen.
  */
 @layer nodaic.parts {
-  /* Alone, it is a well: the ground of all code, without a shadow. */
   .nd-diff {
+    display: flex;
+    flex-direction: column;
+    min-inline-size: 0;
+  }
+
+  /* All below the head. It is a well: the ground of all code, without a shadow. */
+  .nd-diff-card {
     --nd-surface: var(--nd-code);
     display: flex;
     flex-direction: column;
@@ -15,28 +21,42 @@
     box-shadow: var(--nd-edge-code);
     overflow: clip;
 
+    /* A folded file is only its head. */
+    &:empty {
+      display: none;
+    }
+
+    .nd-diff[data-scroll='box'] > & {
+      flex: 0 1 auto;
+      min-block-size: 0;
+    }
+
     /* The panel around it is its surface. */
-    &[data-variant='plain'] {
+    .nd-diff[data-variant='plain'] > & {
       --nd-surface: inherit;
       border-radius: 0;
       background: none;
       box-shadow: none;
     }
+
+    @media (forced-colors: active) {
+      border: 1px solid CanvasText;
+    }
   }
 
+  /* It is the heading of the card, so it has no ground and no line of its own. */
   .nd-diff-head {
     display: flex;
     flex: none;
     flex-wrap: wrap;
     align-items: center;
     gap: 0.3125rem 0.625rem;
-    min-block-size: 2.75rem;
+    min-block-size: 2.5rem;
     padding: 0.3125rem 0.5rem 0.3125rem 0.75rem;
-    border-block-end: 1px solid var(--nd-line);
 
     .nd-diff[data-size='small'] > & {
       min-block-size: 2.25rem;
-      padding: 0.25rem 0.375rem 0.25rem 0.75rem;
+      padding: 0.25rem 0.5rem 0.25rem 0.75rem;
     }
   }
 
@@ -234,7 +254,7 @@
     padding: 0.75rem;
     border-block-end: 1px solid var(--nd-line);
 
-    .nd-diff[data-scroll='box'] > & {
+    .nd-diff[data-scroll='box'] > .nd-diff-card > & {
       max-block-size: 40%;
       overflow-y: auto;
       overflow-x: hidden;
@@ -271,8 +291,8 @@
       outline-offset: -2px;
     }
 
-    .nd-diff[data-scroll='box'] > & {
-      flex: 1;
+    .nd-diff[data-scroll='box'] > .nd-diff-card > & {
+      flex: 1 1 auto;
       min-block-size: 0;
       /* With a closed ground, the browser moves the picture of the lines and draws only the new part. */
       background: var(--nd-surface);

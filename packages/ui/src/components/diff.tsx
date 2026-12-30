@@ -99,8 +99,8 @@ interface DiffBase<Path extends string> extends Omit<NativeProps<'section'>, 'ch
   /** Shows the status as a tag. Without it, a tag shows for each status but `changed`, because that is the normal one. */
   statusTag?: boolean;
   /**
-   * `well` stands alone and has the ground of all code. `plain` has no ground, no corners and no edge: the panel around it is
-   * its surface.
+   * The head stands on the surface around the diff. Below it, `well` has the ground of all code. `plain` has no ground, no
+   * corners and no edge: the panel around it is its surface.
    */
   variant?: 'well' | 'plain';
   /** The number of added lines. Without it, the part counts them in the hunks. */
@@ -132,7 +132,13 @@ type DiffContent =
       onRetry?: () => void;
     }
   | { state: 'cut'; hunks: readonly DiffHunk[]; message?: ReactNode; onRetry?: never }
-  | { state?: 'ready'; hunks: readonly DiffHunk[]; message?: never; onRetry?: never };
+  | {
+      state?: 'ready';
+      /** `undefined` is for a file that a person folded: it has only its head. */
+      hunks: readonly DiffHunk[] | undefined;
+      message?: never;
+      onRetry?: never;
+    };
 
 /** `small` is for a diff inside a text. It shows 400 lines, and then a button that shows all. */
 type DiffSize =
@@ -289,49 +295,52 @@ export const Diff = withRef(function Diff<Path extends string>(
         {now === 'loading' ? <Spinner label={words.loading} /> : null}
         {aside ? <span className="nd-diff-aside nd">{aside}</span> : null}
       </div>
-      {now === 'failed' ? (
-        <Note tone="danger" role="alert" className="nd-diff-note nd">
-          {message || words.diffFailed}{' '}
-          {onRetry ? (
-            <Button variant="link" onClick={onRetry}>
-              {words.tryAgain}
-            </Button>
-          ) : null}
-        </Note>
-      ) : null}
-      {now === 'cut' ? (
-        <Note tone="warning" className="nd-diff-note nd">
-          {message || words.diffCut}
-        </Note>
-      ) : null}
-      {now === 'loading' && !given ? <Skeleton lines={8} className="nd-diff-wait nd" /> : null}
-      {textless || (given?.length === 0 && now === 'ready') ? (
-        <p className="nd-diff-empty nd">
-          {message ||
-            (now === 'binary'
-              ? words.diffBinary
-              : now === 'whitespace'
-                ? words.diffWhitespace
-                : words.diffUnchanged)}
-        </p>
-      ) : null}
-      <View
-        hunks={given ?? none}
-        hunkActions={hunkActions}
-        small={small}
-        box={scroll === 'box' && !small}
-        cut={now === 'cut'}
-        defaultPosition={defaultPosition}
-        onPositionChange={onPositionChange}
-        comments={comments}
-        drafts={drafts}
-        onDraftsChange={onDraftsChange}
-        onCommentAdd={onCommentAdd}
-        onCommentRemove={onCommentRemove}
-        placeholder={commentPlaceholder}
-        addLabel={commentAddLabel}
-        waiting={(now === 'loading' || now === 'failed') && !given}
-      />
+      {/* The head stands on the surface around it, as a heading, and the card starts here. A folded file has no card. */}
+      <div className="nd-diff-card nd">
+        {now === 'failed' ? (
+          <Note tone="danger" role="alert" className="nd-diff-note nd">
+            {message || words.diffFailed}{' '}
+            {onRetry ? (
+              <Button variant="link" onClick={onRetry}>
+                {words.tryAgain}
+              </Button>
+            ) : null}
+          </Note>
+        ) : null}
+        {now === 'cut' ? (
+          <Note tone="warning" className="nd-diff-note nd">
+            {message || words.diffCut}
+          </Note>
+        ) : null}
+        {now === 'loading' && !given ? <Skeleton lines={8} className="nd-diff-wait nd" /> : null}
+        {textless || (given?.length === 0 && now === 'ready') ? (
+          <p className="nd-diff-empty nd">
+            {message ||
+              (now === 'binary'
+                ? words.diffBinary
+                : now === 'whitespace'
+                  ? words.diffWhitespace
+                  : words.diffUnchanged)}
+          </p>
+        ) : null}
+        <View
+          hunks={given ?? none}
+          hunkActions={hunkActions}
+          small={small}
+          box={scroll === 'box' && !small}
+          cut={now === 'cut'}
+          defaultPosition={defaultPosition}
+          onPositionChange={onPositionChange}
+          comments={comments}
+          drafts={drafts}
+          onDraftsChange={onDraftsChange}
+          onCommentAdd={onCommentAdd}
+          onCommentRemove={onCommentRemove}
+          placeholder={commentPlaceholder}
+          addLabel={commentAddLabel}
+          waiting={(now === 'loading' || now === 'failed') && !given}
+        />
+      </div>
     </section>
   );
 });
