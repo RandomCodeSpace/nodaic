@@ -238,7 +238,7 @@ test('a row can open a dialog, have a link as an action, and have its button on 
   await expect.element(main).toHaveAttribute('aria-expanded', 'false');
   expect(document.querySelector('.nd-row')?.getBoundingClientRect().height).toBe(32);
   await userEvent.tab();
-  await userEvent.keyboard('{ArrowRight}{ArrowRight}');
+  await userEvent.keyboard('{ArrowRight}');
   const link = page.getByRole('link', { name: 'Open on the web' });
   await expect.element(link).toHaveFocus();
   await expect.element(link).toHaveAttribute('href', '/plan');

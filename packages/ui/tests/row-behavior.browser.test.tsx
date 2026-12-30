@@ -18,6 +18,11 @@ import {
 import { expectNoFaults } from './setup.ts';
 
 const nothing = (): void => undefined;
+/** React 18 does not know `inert`. */
+const inert =
+  (off: boolean) =>
+  (element: HTMLElement | null): void =>
+    void element?.toggleAttribute('inert', off);
 const row = (name: string) => page.getByRole('button', { name, exact: true });
 const stops = (): (string | null)[] =>
   [...document.querySelectorAll<HTMLElement>('.nd-row-main')]
@@ -45,7 +50,7 @@ function Hidden({ off }: { off: boolean }): ReactElement {
   return (
     <div hidden={off}>
       <RowList label="Files">
-        <li inert>
+        <li ref={inert(true)}>
           <Row onClick={nothing}>a</Row>
         </li>
         <Row onClick={nothing}>b</Row>
@@ -75,7 +80,7 @@ describe('a list in a part that is off', () => {
   };
 
   test.each(Object.entries(lists))('%s has its tab stop when the part opens', async (_, list) => {
-    const part = (off: boolean): ReactElement => <div inert={off}>{list}</div>;
+    const part = (off: boolean): ReactElement => <div ref={inert(off)}>{list}</div>;
     const { rerender } = await render(part(true));
     await rerender(part(false));
     expect(stops()).toEqual(['b']);
@@ -101,7 +106,7 @@ describe('a list in a part that is off', () => {
     ChoiceList: <ChoiceList label="Names" options={options} onTake={nothing} />,
   };
   test.each(Object.entries(others))('%s has its tab stop too', async (_, list) => {
-    const part = (off: boolean): ReactElement => <main inert={off}>{list}</main>;
+    const part = (off: boolean): ReactElement => <main ref={inert(off)}>{list}</main>;
     const { rerender } = await render(part(true));
     await rerender(part(false));
     await userEvent.tab();
