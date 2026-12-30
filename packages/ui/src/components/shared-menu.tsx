@@ -3,7 +3,14 @@
 import { useId, useMemo, type ForwardedRef, type ReactElement, type ReactNode } from 'react';
 import { areaAttribute, buttonProps, type MenuButton } from './menu-attributes.ts';
 import { addMenu } from './menu-control.ts';
-import { MenuPopup, useMenuState, wishOf, type Closable, type MenuPlace } from './menu-list.tsx';
+import {
+  MenuPopup,
+  useMenuState,
+  wishOf,
+  type Closable,
+  type MenuPhone,
+  type MenuPlace,
+} from './menu-list.tsx';
 import type { NativeProps } from './native-props.ts';
 import type { Closing, FinalFocus } from './popup.ts';
 import { withRef } from './with-ref.ts';
@@ -39,20 +46,21 @@ export function useMenu<Key extends string = string>(): MenuLink<Key> {
   );
 }
 
-interface SharedMenuBase<Key extends string> extends Omit<NativeProps<'div'>, 'children'>, MenuPlace {
+interface SharedMenuBase<Key extends string>
+  extends Omit<NativeProps<'div'>, 'children' | 'title'>, MenuPlace {
   /** The result of `useMenu`. */
   menu: MenuLink<Key>;
   /** Makes the items for the row with this key. */
   children: (key: Key) => ReactNode;
 }
 
-export type SharedMenuProps<Key extends string = string> = SharedMenuBase<Key> &
-  Closable &
-  Closing &
-  FinalFocus;
+export type SharedMenuProps<
+  Key extends string = string,
+  Heading extends ReactNode = ReactNode,
+> = SharedMenuBase<Key> & MenuPhone<Heading> & Closable & Closing & FinalFocus;
 
 /** One menu for many buttons and areas, for example for the rows of a long list. */
-export const SharedMenu = withRef(function SharedMenu<Key extends string>(
+export const SharedMenu = withRef(function SharedMenu<Key extends string, Heading extends ReactNode>(
   {
     menu: { id },
     children,
@@ -63,7 +71,7 @@ export const SharedMenu = withRef(function SharedMenu<Key extends string>(
     side,
     align,
     ...rest
-  }: SharedMenuProps<Key>,
+  }: SharedMenuProps<Key, Heading>,
   ref: ForwardedRef<HTMLDivElement>,
 ): ReactElement | null {
   const state = { open, onOpenChange, onClosed, finalFocus };

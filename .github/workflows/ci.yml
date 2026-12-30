@@ -68,7 +68,7 @@ jobs:
         working-directory: cli
 
   browsers:
-    name: browser (${{ matrix.browser }})
+    name: browser (${{ matrix.browser }}, ${{ matrix.part }})
     runs-on: ubuntu-latest
     timeout-minutes: 15
     # It has the browsers and the system packages. A download of these packages in each run sometimes needs more than 15
@@ -80,6 +80,8 @@ jobs:
       fail-fast: false
       matrix:
         browser: [chromium, firefox, webkit]
+        # The parts alone, and the pages of the documentation. One after the other, they need more than 15 minutes.
+        part: [parts, pages]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -93,14 +95,17 @@ jobs:
           cache-dependency-path: cli/go.sum
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec vitest run --project "browser ($BROWSER)"
+        if: matrix.part == 'parts'
       - run: pnpm test:react-18
-        if: matrix.browser == 'chromium'
+        if: matrix.part == 'parts' && matrix.browser == 'chromium'
       - run: pnpm run site
+        if: matrix.part == 'pages'
       - run: pnpm exec playwright test --project "$BROWSER"
+        if: matrix.part == 'pages'
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
-          name: test-results-${{ matrix.browser }}
+          name: test-results-${{ matrix.browser }}-${{ matrix.part }}
           path: test-results
           retention-days: 7
     env:

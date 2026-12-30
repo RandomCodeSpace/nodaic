@@ -2,10 +2,11 @@ import './setup.ts';
 import '../src/looks/paper-fonts.css';
 import '../src/looks/transit-fonts.css';
 import type { ReactElement } from 'react';
-import { beforeEach, describe, expect, test, vi } from 'vitest';
+import { beforeEach, describe, expect, onTestFinished, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import { ShellBlock, type ShellEntry } from '../src/index.ts';
+import { movement } from './popups.tsx';
 import { expectNoFaults, setLook } from './setup.ts';
 
 const entries: readonly ShellEntry[] = [
@@ -73,21 +74,29 @@ test('a button copies its command without the `$` and without the output', async
   write.mockRestore();
 });
 
-test('the button shows with the pointer and the focus, and never lies on a letter', async () => {
+test('the button is always there, is quiet without the pointer, and never lies on a letter', async () => {
+  movement('0s');
+  onTestFinished(() => movement(''));
   await render(
     <div>
       <button type="button">Before</button>
       <ShellBlock entries={[{ command: 'word '.repeat(80) }, ...entries]} />
     </div>,
   );
-  const opacity = (): string[] => all('.nd-shell-copy').map((one) => getComputedStyle(one).opacity);
+  const [ink, dim] = ['ink', 'dim'].map((name) => {
+    const probe = document.createElement('i');
+    probe.style.color = `var(--nd-${name})`;
+    document.body.append(probe);
+    const { color } = getComputedStyle(probe);
+    probe.remove();
+    return color;
+  });
+  const colors = (): string[] => all('.nd-shell-copy').map((one) => getComputedStyle(one).color);
   await userEvent.hover(page.getByRole('button', { name: 'Before' }));
-  expect(opacity()).toEqual(['0', '0', '0', '0']);
+  expect(colors()).toEqual([dim, dim, dim, dim]);
   await userEvent.hover(page.elementLocator(all('.nd-shell-entry')[1] ?? document.body));
-  expect(opacity()).toEqual(['0', '1', '0', '0']);
+  expect(colors()).toEqual([dim, ink, dim, dim]);
   await userEvent.hover(page.getByRole('button', { name: 'Before' }));
-  all('.nd-shell-copy')[2]?.focus();
-  expect(opacity()).toEqual(['0', '0', '1', '0']);
   const range = document.createRange();
   range.selectNodeContents(find('.nd-shell-command'));
   const button = find('.nd-shell-copy').getBoundingClientRect();

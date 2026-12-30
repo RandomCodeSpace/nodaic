@@ -1,5 +1,5 @@
 import { cx, FileName, safeHref, withRef } from '@nodaic/ui/internal';
-import { CloseIcon, IconButton, Progress } from '@nodaic/ui';
+import { AlertIcon, CloseIcon, FileIcon, IconButton, ImageIcon, Progress } from '@nodaic/ui';
 import { useContext, type ForwardedRef, type ReactElement, type ReactNode } from 'react';
 import { FilesContext } from './files-context.ts';
 import { useChatWords } from './words.tsx';
@@ -31,8 +31,8 @@ export interface FileCardAction {
 interface FileCardBase extends Omit<NativeProps<'div'>, 'children'> {
   name: string;
   /**
-   * `card` is for a file in a message. `compact` is lower and flat, for files that wait on a card: a file in the
-   * `attachments` of a `Composer` has this form. `line` is one low line, for some files above a message field.
+   * `card` is for a file in a message. `compact` is lower and flat, with an icon in the place of the letters, for files that
+   * wait on a card: a file in the `attachments` of a `Composer` has this form. `line` is one low line, for some files above a message field.
    */
   variant?: 'card' | 'compact' | 'line';
   /** The size in bytes, or a text of your own. */
@@ -67,6 +67,8 @@ function bytes(size: number): string {
   return `${value < 10 && unit !== 'B' ? value.toFixed(1) : String(Math.round(value))} ${unit}`;
 }
 
+const pictures = /\.(?:avif|bmp|gif|heic|jpe?g|png|svg|webp)$/i;
+
 /** One file: in a message, or in the composer while it waits. */
 export const FileCard = withRef(function FileCard(
   {
@@ -94,6 +96,8 @@ export const FileCard = withRef(function FileCard(
   const button = variant === 'card' ? 'medium' : 'tiny';
   const dot = name.lastIndexOf('.');
   const letters = (kind ?? (dot > 0 ? name.slice(dot + 1) : '')).slice(0, 4).toUpperCase();
+  // In a draft, the letters are already at the end of the name, so the icon says only a picture or a different file.
+  const icon = error ? <AlertIcon /> : pictures.test(name) ? <ImageIcon /> : <FileIcon />;
   const address = safeHref(href);
   const shown = <FileName path={name} inOne={variant === 'line'} />;
   // An empty file has 0 of 0 bytes, and that is not a number.
@@ -107,7 +111,7 @@ export const FileCard = withRef(function FileCard(
       data-tone={error ? 'danger' : undefined}
     >
       <span className="nd-file-card-kind nd" aria-hidden={preview ? undefined : true}>
-        {preview ?? (letters || '?')}
+        {preview ?? (variant === 'compact' ? icon : letters || '?')}
       </span>
       <span className="nd-file-card-text nd">
         {onOpen ? (

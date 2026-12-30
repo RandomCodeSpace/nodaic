@@ -14,8 +14,7 @@ person who copies the text does not get it. Long lines break, so nothing scrolls
 
 ## Copy a command
 
-Each command has a button that copies it without its output. It shows with the pointer or the focus, and always on a touch
-screen.
+Each command has a button that copies it without its output.
 
 ## Follow a run
 
