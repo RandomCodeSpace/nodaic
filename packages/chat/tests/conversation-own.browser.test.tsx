@@ -39,7 +39,8 @@ const design = (): string[] =>
     [
       element.tagName,
       ...[...element.attributes]
-        .filter(({ name }) => !/^(id|aria-labelledby|style)$/.test(name))
+        // The edge of the dock depends on the place, and this list is at its start.
+        .filter(({ name }) => !/^(id|aria-labelledby|style|data-edge)$/.test(name))
         .map(({ name, value }) => `${name}=${value}`)
         .toSorted(),
     ].join(' '),

@@ -58,7 +58,10 @@ function selectWords(): void {
   if (text) document.getSelection()?.setBaseAndExtent(text, 1, text, 10);
 }
 
-const both = (props: Partial<ConversationProps>, size?: 'medium' | 'large'): ReactElement => (
+const both = (
+  props: Partial<Extract<ConversationProps, { place?: undefined }>>,
+  size?: 'medium' | 'large',
+): ReactElement => (
   <div className="box">
     <Conversation {...props}>
       <Message from="user" size={size}>

@@ -30,6 +30,8 @@ describe('the dock', () => {
     if (!view) throw new Error('no view');
     await expect.poll(() => view.scrollTop).toBeGreaterThan(0);
     await expect.poll(() => dock().hasAttribute('data-edge')).toBe(false);
+    // The list tells the first scroll to its end in the next pictures.
+    await new Promise((done) => setTimeout(done, 100));
     view.scrollTop = 100;
     await expect.poll(() => dock().hasAttribute('data-edge')).toBe(true);
     expect(
