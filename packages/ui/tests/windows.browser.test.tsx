@@ -1,6 +1,6 @@
 // Dialog, Drawer, ConfirmDialog, Reader and SearchDialog: their place, their size and their layers.
 import { createRef, useState, type ReactElement, type ReactNode } from 'react';
-import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, onTestFinished, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import {
@@ -31,6 +31,7 @@ import { CloseIcon } from '../src/components/icons.tsx';
 import { movement, wait } from './popups.tsx';
 import './rooms.css';
 import { expectNoFaults, setLook } from './setup.ts';
+import { still } from './workspace-tools.ts';
 
 type Change = (open: boolean, details: OpenDetails) => void;
 const nothing = (): void => undefined;
@@ -1495,20 +1496,19 @@ describe.each([
   ['a child of the window', true],
   ['beside the window', false],
 ])('a reader for a row in a window, as %s', (_, inside) => {
-  test('stands beside the window, and only one shade is there', async () => {
+  test('stands beside the window, which has a shade over it, and the row is lifted', async () => {
     await page.viewport(1920, 900);
     await render(<InWindow inside={inside} />);
     await read();
     await expect.poll(() => edges('.nd-reader')[0]).toBe((edges('.test-holder')[2] ?? 0) + 12);
     expect(edges('.nd-reader')[1]).toBe(Math.round(rowOf('two.txt').getBoundingClientRect().top));
     expect(edges('.nd-reader')[2]).toBeLessThanOrEqual(1904);
-    expect(shades()).toBe(1);
-    // The window is as bright as before, and its row is lifted.
-    expect(
-      getComputedStyle(find('.nd-reader').parentElement?.querySelector('.nd-backdrop') ?? document.body)
-        .opacity,
-    ).toBe('0');
+    expect(shades()).toBe(2);
     expect(find('.nd-lift')).toBeInstanceOf(HTMLElement);
+    // The shade of the reader is open at the row.
+    const { left, top } = rowOf('two.txt').getBoundingClientRect();
+    const seen = document.elementsFromPoint(left + 40, top + 8);
+    expect(seen.filter((element) => element.matches('.nd-backdrop'))).toHaveLength(1);
     await expectNoFaults();
   });
 
@@ -1516,15 +1516,13 @@ describe.each([
     const screen = await render(<InWindow inside={inside} drawer />);
     await read();
     await expect.poll(() => edges('.nd-reader')[2]).toBe((edges('.test-holder')[0] ?? 0) - 12);
-    expect(shades()).toBe(1);
+    expect(shades()).toBe(2);
     await screen.unmount();
     await render(<InWindow inside={inside} />);
     await read();
     await expect
       .poll(() => edges('.nd-reader')[1])
       .toBe(Math.round(rowOf('two.txt').getBoundingClientRect().bottom + 12));
-    // It is on its window without a shade between them.
-    expect(ground('.nd-reader')).not.toBe(ground('.test-holder'));
   });
 
   test('Escape and a press on the window close only the reader, and the row has the focus again', async () => {
@@ -1545,7 +1543,7 @@ describe.each([
     await expect.poll(() => document.querySelector('.test-holder')).toBeNull();
   });
 
-  test('on a phone, it is a sheet over the window with one shade', async () => {
+  test('on a phone, it is a sheet over the window with a shade between them', async () => {
     await page.viewport(390, 700);
     await render(<InWindow inside={inside} />);
     await read();
@@ -1555,14 +1553,11 @@ describe.each([
         return [left, right, bottom];
       })
       .toEqual([0, 390, 700]);
-    expect(shades()).toBe(1);
-    // The shade is above the window.
-    const dims = [...document.querySelectorAll('.nd-backdrop')].map((dim) => getComputedStyle(dim).opacity);
-    expect(dims).toEqual(['0', '1']);
+    await expect.poll(shades).toBe(2);
     expect(document.querySelector('.nd-lift')).toBeNull();
     await userEvent.keyboard('{Escape}');
     await expect.poll(() => document.querySelector('.nd-reader')).toBeNull();
-    expect(shades()).toBe(1);
+    await expect.poll(shades).toBe(1);
   });
 });
 
@@ -1586,18 +1581,30 @@ const windowsOver = (question: boolean, dialog: boolean): ReactElement => (
 const opacities = (): string[] =>
   [...document.querySelectorAll('.nd-backdrop')].map((dim) => getComputedStyle(dim).opacity);
 
-test('a window that opens from a window takes its shade, and gives it back', async () => {
+test('each window has a shade for all that is below it, and no shade changes with the next window', async () => {
+  // Slow, so that a change of a shade would show.
+  document.documentElement.style.setProperty('--nd-fast', '100ms');
+  onTestFinished(() => void document.documentElement.style.removeProperty('--nd-fast'));
   const screen = await render(windowsOver(false, false));
   await ready();
-  expect(opacities()).toEqual(['1']);
+  await expect.poll(opacities).toEqual(['1']);
+  const lowest: string[] = [];
+  let watch = true;
+  const look = (): void => {
+    lowest.push(opacities()[0] ?? '');
+    if (watch) requestAnimationFrame(look);
+  };
+  look();
   await screen.rerender(windowsOver(false, true));
-  await expect.poll(opacities).toEqual(['0', '1']);
+  await expect.poll(opacities).toEqual(['1', '1']);
   await screen.rerender(windowsOver(true, true));
-  await expect.poll(opacities).toEqual(['0', '0', '1']);
+  await expect.poll(opacities).toEqual(['1', '1', '1']);
   await screen.rerender(windowsOver(false, true));
-  await expect.poll(opacities).toEqual(['0', '1']);
+  await expect.poll(opacities).toEqual(['1', '1']);
   await screen.rerender(windowsOver(false, false));
   await expect.poll(opacities).toEqual(['1']);
+  watch = false;
+  expect(new Set(lowest)).toEqual(new Set(['1']));
 });
 
 describe('Dialog with a search', () => {
@@ -1832,20 +1839,160 @@ test('a picture has a darker page behind it than a form, also in a `Dialog`', as
   ).toBeGreaterThan(normal * 1.5);
 });
 
-test('words without a space of their own are lifted with 4 px around them', async () => {
+test('words in a line are lifted as low as their line, and the frame touches no words beside them', async () => {
+  const style = 'padding: 0; border: 0; background: none; font: 13px/18px sans-serif; min-height: 28px';
   await render(
-    <button
-      id="words"
-      type="button"
-      ref={(element) => element?.setAttribute('style', 'padding: 0; border: 0; background: none')}
-    >
-      2 files
-    </button>,
+    <p>
+      <span id="before">·</span>
+      <button
+        id="words"
+        type="button"
+        ref={(element) => element?.setAttribute('style', `${style}; margin: 0 4px`)}
+      >
+        2 files
+      </button>
+    </p>,
   );
+  find('#before').parentElement?.setAttribute('style', 'display: flex; align-items: center');
   const { left, top, right, bottom } = find('#words').getBoundingClientRect();
   await render(readerOf('#words'));
   await ready();
-  expect(edges('.nd-lift')).toEqual([left - 4, top - 4, right + 4, bottom + 4].map(Math.round));
+  const middle = (top + bottom) / 2;
+  const frame = find('.nd-lift').getBoundingClientRect();
+  expect(frame.top).toBeCloseTo(middle - 9 - 2, 0);
+  expect(frame.bottom).toBeCloseTo(middle + 9 + 2, 0);
+  expect(frame.left).toBeLessThan(left);
+  expect(frame.left - find('#before').getBoundingClientRect().right).toBeGreaterThanOrEqual(1.5);
+  expect(frame.right).toBeCloseTo(right + 4, 0);
+});
+
+test('the lifted row gets its light back together with the page', async () => {
+  document.documentElement.style.setProperty('--nd-fast', '300ms');
+  onTestFinished(() => void document.documentElement.style.removeProperty('--nd-fast'));
+  await render(<Files />);
+  await page.getByRole('button', { name: 'two.txt' }).click();
+  await ready();
+  await still();
+  const seen: [number, number][] = [];
+  const look = (): void => {
+    const [dim, frame] = [document.querySelector('.nd-backdrop'), document.querySelector('.nd-lift')];
+    if (!dim) return;
+    // Without the frame, the row has all of its light.
+    seen.push([
+      Number(getComputedStyle(dim).opacity),
+      frame ? Number(getComputedStyle(frame, '::after').opacity) : 0,
+    ]);
+    requestAnimationFrame(look);
+  };
+  await userEvent.keyboard('{Escape}');
+  look();
+  await expect.poll(() => document.querySelector('.nd-backdrop, .nd-lift')).toBeNull();
+  expect(seen.length).toBeGreaterThan(3);
+  for (const [dim, row] of seen) expect(Math.abs(dim - row), JSON.stringify(seen)).toBeLessThan(0.15);
+});
+
+/** The gray value of a point in the picture that a person sees. */
+async function grays(points: readonly (readonly [number, number])[]): Promise<number[]> {
+  const bytes = Uint8Array.from(atob(await page.screenshot({ save: false })), (sign) => sign.charCodeAt(0));
+  const picture = await createImageBitmap(new Blob([bytes], { type: 'image/png' }));
+  const canvas = Object.assign(document.createElement('canvas'), {
+    width: picture.width,
+    height: picture.height,
+  });
+  const context = canvas.getContext('2d');
+  if (!context) throw new Error('No canvas');
+  context.drawImage(picture, 0, 0);
+  const scale = picture.width / document.documentElement.clientWidth;
+  return points.map(([x, y]) => {
+    const [red = 0, green = 0, blue = 0] = context.getImageData(x * scale, y * scale, 1, 1).data;
+    return Math.round((red + green + blue) / 3);
+  });
+}
+
+describe.each([
+  ['paper', 'light'],
+  ['paper', 'dark'],
+  ['transit', 'light'],
+  ['transit', 'dark'],
+] as const)('what a person sees: %s %s', (look, scheme) => {
+  beforeEach(() => setLook(look, scheme));
+
+  test('the page is below a lifted row, and the row is below the window', async () => {
+    await render(<Files />);
+    await page.getByRole('button', { name: 'two.txt' }).click();
+    await ready();
+    await still();
+    const row = rowOf('two.txt').getBoundingClientRect();
+    const reader = find('.nd-reader').getBoundingClientRect();
+    const [behind = 0, lifted = 0, above = 0] = await grays([
+      [5, 690],
+      [row.right - 6, row.top + 6],
+      [reader.left + 8, reader.top + 8],
+    ]);
+    // About in the middle of the two
+    const part = (lifted - behind) / (above - behind);
+    expect(part, `${String(behind)}, ${String(lifted)}, ${String(above)}`).toBeGreaterThan(0.35);
+    expect(part).toBeLessThan(0.75);
+  });
+
+  test('with two windows, the page is below the lower window, its lifted row and the upper window', async () => {
+    await page.viewport(1000, 700);
+    await render(<InWindow inside />);
+    await read();
+    await still();
+    const row = rowOf('two.txt').getBoundingClientRect();
+    const reader = find('.nd-reader').getBoundingClientRect();
+    const [left = 0, top = 0] = edges('.test-holder');
+    const all = await grays([
+      [5, 690],
+      [left + 10, top + 14],
+      [row.right - 6, row.top + 6],
+      [reader.left + 8, reader.top + 8],
+    ]);
+    const rises = all.slice(1).map((gray, index) => gray - (all[index] ?? 0));
+    expect(Math.min(...rises), all.join(', ')).toBeGreaterThanOrEqual(4);
+  });
+
+  test('the quiet words and the tones on a lifted row can be read', async () => {
+    await render(<Files />);
+    await page.getByRole('button', { name: 'two.txt' }).click();
+    await ready();
+    const canvas = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+    const part = document.createElement('i');
+    rowOf('two.txt').append(part);
+    /** The color below its part of the shade. */
+    const shown = (color: string): number[] => {
+      if (!canvas) return [];
+      for (const paint of [color, 'var(--nd-lift-shade)']) {
+        part.style.color = paint;
+        canvas.fillStyle = getComputedStyle(part).color;
+        canvas.fillRect(0, 0, 1, 1);
+      }
+      return Array.from(canvas.getImageData(0, 0, 1, 1).data).slice(0, 3);
+    };
+    const light = (color: string): number => {
+      const [red = 0, green = 0, blue = 0] = shown(color).map((value) => {
+        const share = value / 255;
+        return share <= 0.04045 ? share / 12.92 : ((share + 0.055) / 1.055) ** 2.4;
+      });
+      return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+    };
+    const back = light('var(--nd-reader)');
+    for (const name of [
+      'ink',
+      'text',
+      'dim',
+      'info-text',
+      'success-text',
+      'warning-text',
+      'attention-text',
+      'danger-text',
+    ]) {
+      const front = light(`var(--nd-${name})`);
+      const contrast = (Math.max(front, back) + 0.05) / (Math.min(front, back) + 0.05);
+      expect(contrast, name).toBeGreaterThanOrEqual(4.5);
+    }
+  });
 });
 
 describe('SearchDialog', () => {

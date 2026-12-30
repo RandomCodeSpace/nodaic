@@ -32,22 +32,20 @@ export function readBeside(
   const holder = target?.closest('.nd-modal');
   const column = row && columnOf(row, holder);
   const dim = shadeOf(popup);
-  const up = lifted && dim && at instanceof HTMLElement ? lift(at, dim, holder ? null : dim) : undefined;
+  const up = lifted && dim && at instanceof HTMLElement ? lift(at, dim) : undefined;
   let last: string | null = null;
   let chosen: Place | null = null;
   let least = 0;
   const update = (event?: Event): void => {
     if (event?.target instanceof Node && popup.contains(event.target)) return;
     const box = onPhone() ? null : seenBox(at);
-    // The window of the row has a shade, and the row needs its window.
-    mark(popup, box ? 'reader' : null, box !== null && Boolean(holder));
+    mark(popup, box ? 'reader' : null, false);
     up?.place(box);
     // The natural size
     setPixels(popup, '--nd-beside-room', null);
     setPixels(popup, '--nd-beside-width', null);
     if (!box) {
       chosen = null;
-      popup.removeAttribute('data-over');
       return;
     }
     const all = page();
@@ -72,8 +70,6 @@ export function readBeside(
     // A content that is high from the start gets some height, and can then cover the anchor. One that grows never does.
     if (place !== chosen || !stays) least = place !== 'beside' && high > rooms[place] ? leastReader : 0;
     chosen = hasContent(popup) ? place : null;
-    // It lies on its window, and no shade is between them.
-    popup.toggleAttribute('data-over', Boolean(holder) && !(column && place === 'beside'));
     if (place === 'beside') {
       setPixels(popup, '--nd-beside-width', Math.floor(side.room));
       setPixels(popup, '--nd-left', side.onRight ? side.end + gap : side.start - gap - popup.offsetWidth);

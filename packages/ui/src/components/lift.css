@@ -2,34 +2,63 @@
 @layer nodaic.parts {
   .nd-lift {
     position: fixed;
-    inset: calc(var(--nd-lift-y, 0px) - var(--nd-lift-space, 4px)) auto auto
-      calc(var(--nd-lift-x, 0px) - var(--nd-lift-space, 4px));
+    --nd-start: var(--nd-lift-left, var(--nd-lift-space, 4px));
+    --nd-end: var(--nd-lift-right, var(--nd-lift-space, 4px));
+    top: calc(var(--nd-lift-y, 0px) - var(--nd-lift-space, 4px));
+    left: calc(var(--nd-lift-x, 0px) - var(--nd-start));
     z-index: var(--nd-layer);
     box-sizing: content-box;
     inline-size: var(--nd-lift-width, 0px);
     block-size: var(--nd-lift-height, 0px);
-    /* The space around the row. Its inner corner is the corner of the row. */
-    border: var(--nd-lift-space, 4px) solid var(--nd-raised);
+    /*
+     * The space around the row. Its inner corner is the corner of the row. The ground is the one of a reader, so with half of
+     * the shade it is below the reader in each look.
+     */
+    border: solid var(--nd-reader);
+    border-width: var(--nd-lift-space, 4px) var(--nd-end) var(--nd-lift-space, 4px) var(--nd-start);
     border-radius: max(var(--nd-radius-s), var(--nd-lift-radius, 0px) + var(--nd-lift-space, 4px));
     pointer-events: none;
     animation: nd-lift var(--nd-fast) var(--nd-ease);
 
-    &::before {
+    &::before,
+    &::after {
       content: '';
       position: absolute;
-      inset: calc(var(--nd-lift-space, 4px) * -1);
+      inset: calc(var(--nd-lift-space, 4px) * -1) calc(var(--nd-end) * -1)
+        calc(var(--nd-lift-space, 4px) * -1) calc(var(--nd-start) * -1);
       border-radius: inherit;
+    }
+
+    &::before {
       box-shadow: var(--nd-edge-raised);
     }
 
-    /* A button is a small float, and not a card. */
-    &[data-small]::before {
-      box-shadow: var(--nd-edge-float);
+    /* A part of the shade: the row is above the page and below the window. It comes and goes with the shade. */
+    &::after {
+      background: var(--nd-lift-shade);
+      transition: opacity var(--nd-fast) var(--nd-ease);
+    }
+
+    .nd-backdrop:is([data-starting-style], [data-ending-style]) + &::after {
+      opacity: 0;
+    }
+
+    /* Words in a line are no box of their own, so the frame is low and quiet. */
+    &[data-kind='words'] {
+      border-radius: calc(var(--nd-lift-radius, 0px) + var(--nd-lift-space, 4px));
+
+      &::before {
+        box-shadow: 0 0 0 1px color-mix(in srgb, var(--nd-line) 40%, transparent);
+      }
     }
 
     @media (forced-colors: active) {
       border-color: Canvas;
       outline: 1px solid CanvasText;
+
+      &::after {
+        display: none;
+      }
     }
   }
 
@@ -43,7 +72,14 @@
   [data-nd-lifted='row']:not(#nd),
   [data-nd-lifted='quiet']:not(#nd) {
     --nd-row-back: transparent;
-    background: var(--nd-raised);
+    background: var(--nd-reader);
+    box-shadow: none;
+  }
+
+  /* Only the line of the words, because the button around them can be higher. */
+  [data-nd-lifted='words']:not(#nd) {
+    border-radius: 2px;
+    background: linear-gradient(var(--nd-reader) 0 0) center / 100% 1lh no-repeat content-box;
     box-shadow: none;
   }
 
