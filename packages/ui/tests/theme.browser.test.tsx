@@ -1,7 +1,7 @@
 import { createRef, type ReactElement, type ReactNode } from 'react';
 import { renderToString } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
-import { page, userEvent } from 'vitest/browser';
+import { page, server, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import {
   Bar,
@@ -300,7 +300,8 @@ describe('less movement', () => {
     expect(lessMotion()).toBe(true);
   });
 
-  test('a change to "none" is cheap on a large page', async () => {
+  // The other browsers give only complete milliseconds.
+  test.skipIf(server.browser !== 'chromium')('a change to "none" is cheap on a large page', async () => {
     await render(
       <>
         {running}
@@ -329,7 +330,6 @@ describe('less movement', () => {
       return performance.now() - start;
     });
     document.documentElement.style.removeProperty('--test');
-    // Firefox gives only complete milliseconds.
     expect(Math.min(...times)).toBeLessThan(Math.max(2, Math.min(...all) / 2));
   });
 
