@@ -24,7 +24,7 @@
     padding: var(--nd-modal-space);
     border: 1px solid transparent;
     --nd-surface: var(--nd-float);
-    background: var(--nd-float);
+    background: var(--nd-surface);
     box-shadow: var(--nd-edge-window);
     color: var(--nd-ink);
     outline: 0;
@@ -45,20 +45,27 @@
     }
   }
 
+  /* A large window has nearly the ground of the page, so that a card in it is a step of its own. */
+  .nd-drawer,
+  .nd-reader,
+  .nd-dialog:is([data-size='large'], [data-size='full']) {
+    --nd-surface: var(--nd-window);
+  }
+
   .nd-dialog {
     inset: 0 0 var(--nd-keyboard, 0px);
-    inline-size: min(30rem, 100vw - min(2rem, 5vw));
+    inline-size: min(var(--nd-dialog-s), 100vw - min(2rem, 5vw));
     block-size: fit-content;
     max-block-size: calc(var(--nd-room, 100dvh) - 2rem);
     margin: auto;
     border-radius: var(--nd-radius-window);
 
-    &[data-size='small'] {
-      inline-size: min(23rem, 100vw - min(2rem, 5vw));
+    &[data-size='medium'] {
+      inline-size: min(var(--nd-dialog-m), 100vw - min(2rem, 5vw));
     }
 
     &[data-size='large'] {
-      inline-size: min(48rem, 100vw - min(2rem, 5vw));
+      inline-size: min(var(--nd-dialog-l), 100vw - min(2rem, 5vw));
     }
 
     /* As wide as the content, for a picture with a size of its own. A long title or text does not make it wider. */
@@ -86,20 +93,39 @@
     min-inline-size: min(23rem, 100vw - min(2rem, 5vw));
     max-inline-size: min(28rem, 100vw - min(2rem, 5vw));
 
-    /* A small question at its control. The page stays bright, but it waits. */
+    /* A small question at its control. The page stays bright, but it waits. It is as deep as a menu. */
     &[data-beside] {
-      --nd-modal-space: 1rem;
+      --nd-modal-space: 0.75rem;
       inset: var(--nd-top, 0) auto auto var(--nd-left, 0);
-      gap: 0.5rem;
-      min-inline-size: 20rem;
-      max-inline-size: 26rem;
+      gap: 0.25rem;
+      min-inline-size: 16rem;
+      max-inline-size: min(26rem, 100vw - 1rem);
       max-block-size: calc(100dvh - 1rem);
       margin: 0;
       border-radius: var(--nd-radius-l);
+      box-shadow: var(--nd-edge-float);
     }
 
+    /* It is on one line if there is room, and makes the question wider for that. */
     &[data-beside] > .nd-modal-title {
-      font-size: var(--nd-title-s);
+      max-inline-size: 20rem;
+      contain: none;
+      padding-inline-end: 0;
+      font-size: var(--nd-text-m);
+      line-height: 1.25rem;
+    }
+
+    &[data-beside] > .nd-modal-description {
+      margin: 0;
+      font-size: var(--nd-text-s);
+    }
+
+    &[data-beside] > .nd-modal-answer > .nd-modal-actions {
+      padding-block-start: 0.5rem;
+    }
+
+    & > .nd-modal-title {
+      padding-inline-end: 0;
     }
   }
 
@@ -115,8 +141,10 @@
     margin: auto;
     border-radius: var(--nd-radius-window);
 
+    /* Below or above its anchor. Its height is the room there. */
     &[data-beside] {
       inset: var(--nd-top, 0) auto auto var(--nd-left, 0);
+      max-block-size: min(80dvh, var(--nd-beside-room, 80dvh));
       margin: 0;
     }
 
@@ -160,11 +188,13 @@
     font-weight: var(--nd-weight-title);
     /* No word stands alone on the last line. */
     text-wrap: balance;
-    line-height: 1.3;
+    line-height: var(--nd-title-m-line);
 
     /* A look into a file or a row beside the list: a small window */
-    .nd-reader > & {
+    .nd-reader > &,
+    .nd-reader > .nd-modal-head > & {
       font-size: var(--nd-title-s);
+      line-height: var(--nd-title-s-line);
     }
   }
 
@@ -174,8 +204,38 @@
     contain: inline-size;
   }
 
+  /* The title and something beside it, on one line. A long title is cut. */
+  .nd-modal-head {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 0.75rem;
+    min-inline-size: 0;
+    padding-inline-end: calc(var(--nd-control) - 0.25rem);
+
+    & > .nd-modal-title {
+      flex: 0 1 auto;
+      min-inline-size: 0;
+      padding-inline-end: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+  }
+
+  .nd-modal-aside {
+    display: flex;
+    flex: none;
+    max-inline-size: 70%;
+    align-items: center;
+    gap: 0.5rem;
+    min-inline-size: 0;
+    color: var(--nd-dim);
+    font-size: var(--nd-text-s);
+  }
+
   .nd-modal-description {
-    margin: -0.25rem 0 0;
+    margin: -0.5rem 0 0;
     color: var(--nd-dim);
   }
 
@@ -280,7 +340,7 @@
     flex-wrap: wrap;
     justify-content: flex-end;
     gap: 0.5rem;
-    padding-block-start: 0.25rem;
+    padding-block-start: 0.5rem;
   }
 
   /* The last press before a loss is the strongest button. */
@@ -295,17 +355,48 @@
     }
   }
 
+  /* The keys stand at the start of the buttons, or alone in a quiet foot. */
+  .nd-modal-hints {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    align-self: center;
+    gap: 0.25rem 0.875rem;
+    margin-inline-end: auto;
+    padding-block-start: var(--nd-nudge);
+    color: var(--nd-dim);
+    font-size: var(--nd-text-s);
+    line-height: 1.25rem;
+  }
+
+  .nd-modal-actions[data-hints] {
+    margin-block-end: -0.5rem;
+    background: var(--nd-line-soft) top / 100% 1px no-repeat;
+  }
+
+  @media (pointer: coarse), (width < 40rem) {
+    .nd-modal-hints,
+    .nd-modal-actions[data-hints] {
+      display: none;
+    }
+  }
+
   /* At the start of the row, away from the answers. */
   .nd-modal-extra {
-    margin-inline: -0.8125rem auto;
+    /* Its text is level with the text above it. */
+    margin-inline: calc(-0.8125rem - 1px) auto;
+
+    &[data-size='small'] {
+      margin-inline-start: calc(-0.625rem - 1px);
+    }
   }
 
   .nd-modal-close {
     position: absolute;
     z-index: 2;
-    /* Level with the first line of the title. */
-    inset-block-start: calc(var(--nd-modal-space) - var(--nd-control) / 2 + var(--nd-title-m) * 0.65);
-    inset-inline-end: calc(var(--nd-modal-space) - 0.5rem);
+    /* Its middle is the middle of the first line of the title, and its mark ends with the content. */
+    inset-block-start: calc(var(--nd-modal-space) + 0.75rem - var(--nd-control) / 2);
+    inset-inline-end: calc(var(--nd-modal-space) - (var(--nd-control) - 0.75rem) / 2);
   }
 
   /* Without a title, the button is over the content. */
@@ -313,7 +404,7 @@
     & > .nd-modal-close {
       inset-block-start: 0.5rem;
       inset-inline-end: 0.5rem;
-      background: var(--nd-float);
+      background: var(--nd-surface);
     }
 
     &:not([data-size='full'], [data-size='content'])
@@ -327,9 +418,11 @@
     .nd-sheet.nd-modal {
       inset: auto 0 var(--nd-keyboard, 0px);
       inline-size: auto;
-      max-block-size: calc(var(--nd-room, 100dvh) - 2rem);
+      /* The page above it stays visible, also below the camera of a phone. */
+      max-block-size: calc(var(--nd-room, 100dvh) - max(2rem, env(safe-area-inset-top) + 0.5rem));
+      max-inline-size: none;
       margin: 0;
-      padding-block-end: max(var(--nd-modal-space), env(safe-area-inset-bottom));
+      padding-block-end: max(var(--nd-modal-space), env(safe-area-inset-bottom) - var(--nd-keyboard, 0px));
       border-radius: var(--nd-radius-window) var(--nd-radius-window) 0 0;
       transform: translateY(var(--nd-pull, 0px));
 
@@ -369,13 +462,14 @@
       }
     }
 
-    .nd-modal-handle + .nd-modal-title {
+    .nd-modal-handle + :is(.nd-modal-title, .nd-modal-head) {
       touch-action: none;
     }
 
-    /* The buttons share the width. */
+    /* The buttons share the width, and are as high as a thumb needs. */
     .nd-modal-actions > .nd-button {
       flex: 1 1 40%;
+      min-block-size: 2.75rem;
     }
 
     .nd-modal-actions > .nd-modal-extra {
@@ -385,21 +479,23 @@
     }
   }
 
-  /* The complete window, above the keyboard and beside the camera of a phone. A phone on its side has little height. */
+  /*
+   * Nearly the complete window: the small part of the page above it says that this is a layer. It stands on the keyboard,
+   * and beside the camera of a phone. A phone on its side has little height.
+   */
   @media (width < 40rem), (height < 30rem) {
     .nd-dialog-plain.nd-sheet.nd-modal {
       inset: auto 0 var(--nd-keyboard, 0px);
       inline-size: auto;
-      block-size: var(--nd-room, 100dvh);
+      block-size: calc(var(--nd-room, 100dvh) - env(safe-area-inset-top) - 0.5rem);
       max-block-size: none;
       margin: 0;
-      padding: env(safe-area-inset-top) env(safe-area-inset-right)
-        max(0px, env(safe-area-inset-bottom) - var(--nd-keyboard, 0px)) env(safe-area-inset-left);
-      border: 0;
-      border-radius: 0;
+      padding: 0 env(safe-area-inset-right) max(0px, env(safe-area-inset-bottom) - var(--nd-keyboard, 0px))
+        env(safe-area-inset-left);
+      border-width: 0;
+      border-radius: var(--nd-radius-window) var(--nd-radius-window) 0 0;
 
       & > .nd-modal-close {
-        inset-block-start: calc(0.5rem + env(safe-area-inset-top));
         inset-inline-end: calc(0.5rem + max(env(safe-area-inset-left), env(safe-area-inset-right)));
       }
     }

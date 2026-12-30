@@ -70,3 +70,8 @@
 .test-pages > div {
   overflow: auto;
 }
+
+.test-line {
+  display: flex;
+  justify-content: space-between;
+}

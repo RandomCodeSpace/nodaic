@@ -5,10 +5,12 @@ import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import {
   Button,
+  Card,
   ConfirmDialog,
   Dialog,
   DialogClose,
   Drawer,
+  Popover,
   IconButton,
   Reader,
   Row,
@@ -22,7 +24,7 @@ import {
 import { CloseIcon } from '../src/components/icons.tsx';
 import { movement, wait } from './popups.tsx';
 import './rooms.css';
-import { expectNoFaults } from './setup.ts';
+import { expectNoFaults, setLook } from './setup.ts';
 
 type Change = (open: boolean, details: OpenDetails) => void;
 const nothing = (): void => undefined;
@@ -65,6 +67,7 @@ const reasons = (change: ReturnType<typeof vi.fn<Change>>): OpenReason[] =>
   change.mock.calls.map(([, { reason }]) => reason);
 
 beforeEach(async () => {
+  setLook('paper', 'light');
   await page.viewport(1000, 700);
   movement('0s');
 });
@@ -289,15 +292,152 @@ async function openPlain(): Promise<void> {
   await ready();
 }
 
+describe('the head and the foot', () => {
+  const hints = [{ keys: 'J', label: 'Next' }];
+
+  test('something beside the title keeps the head on one line, and a long title is cut', async () => {
+    const screen = await render(
+      <Dialog {...own} title="Name" aside={<span id="aside">3 of 12</span>}>
+        Text
+      </Dialog>,
+    );
+    await ready();
+    const middle = (selector: string): number => {
+      const { top, height } = find(selector).getBoundingClientRect();
+      return top + height / 2;
+    };
+    expect(middle('#aside')).toBeCloseTo(middle('.nd-modal-title'), 0);
+    expect(middle('.nd-modal-close')).toBeCloseTo(middle('.nd-modal-title'), 0);
+    await screen.rerender(
+      <Dialog {...own} title={'A long name of a file '.repeat(8)} aside={<span id="aside">3 of 12</span>}>
+        Text
+      </Dialog>,
+    );
+    expect(find('.nd-modal-title').getBoundingClientRect().height).toBe(24);
+    expect(find('#aside').getBoundingClientRect().right).toBeLessThanOrEqual(
+      find('.nd-modal-close').getBoundingClientRect().left,
+    );
+    await expectNoFaults();
+  });
+
+  test('the keys stand in a quiet foot, beside the buttons, and not on a phone', async () => {
+    const screen = await render(
+      <Reader {...own} anchor={null} title="File" hints={hints}>
+        Text
+      </Reader>,
+    );
+    await ready();
+    expect(find('.nd-modal-hints').textContent).toBe('J Next');
+    await expectNoFaults();
+    await screen.rerender(
+      <Reader {...own} anchor={null} title="File" hints={hints} actions={<Button>Open</Button>}>
+        Text
+      </Reader>,
+    );
+    const button = page.getByRole('button', { name: 'Open' }).element().getBoundingClientRect();
+    const keys = find('.nd-modal-hints').getBoundingClientRect();
+    expect(keys.top + keys.height / 2).toBeCloseTo(button.top + button.height / 2, 0);
+    expect(keys.right).toBeLessThan(button.left);
+    await page.viewport(390, 700);
+    await expect.poll(() => getComputedStyle(find('.nd-modal-hints')).display).toBe('none');
+  });
+});
+
+const ground = (selector: string): string => getComputedStyle(find(selector)).backgroundColor;
+
+/** Each part has a ground that is different from the one before it. */
+const steps = (...parts: string[]): void => {
+  for (const [at, part] of parts.slice(1).entries()) expect(ground(part)).not.toBe(ground(parts[at] ?? ''));
+};
+
+describe('the grounds', () => {
+  test.each([
+    ['paper', 'light'],
+    ['paper', 'dark'],
+    ['transit', 'light'],
+    ['transit', 'dark'],
+  ] as const)(
+    '%s %s: a card in a window or in a card has no edge, and each step is visible',
+    async (look, scheme) => {
+      setLook(look, scheme);
+      const card = (
+        <Card id="one">
+          <Card id="two">
+            <Card id="three">Text</Card>
+          </Card>
+        </Card>
+      );
+      const onPage = await render(card);
+      expect(getComputedStyle(find('#one')).boxShadow).not.toBe('none');
+      expect(getComputedStyle(find('#two')).boxShadow).toBe('none');
+      steps('#one', '#two', '#three');
+      await onPage.unmount();
+      for (const around of [
+        <Dialog key="" {...own} title="Files" size="large">
+          {card}
+        </Dialog>,
+        <Dialog key="" {...own} title="Files">
+          {card}
+        </Dialog>,
+        <Drawer key="" {...own} title="Files">
+          {card}
+        </Drawer>,
+      ]) {
+        const screen = await render(around);
+        await ready();
+        expect(getComputedStyle(find('#one')).boxShadow).toBe('none');
+        steps('.nd-modal', '#one', '#two', '#three');
+        await screen.unmount();
+      }
+      const popover = await render(
+        <Popover {...own} anchor={{ x: 10, y: 10 }} title="Files">
+          {card}
+        </Popover>,
+      );
+      await expect.poll(() => document.querySelector('.nd-popover')).not.toBeNull();
+      steps('.nd-popover', '#one', '#two');
+      await popover.unmount();
+      setLook('paper', 'light');
+    },
+  );
+});
+
+describe('the sizes of a dialog', () => {
+  test('a normal one is 440 wide, and a short text gives no empty place', async () => {
+    const screen = await render(
+      <Dialog {...own} title="About">
+        Version 2
+      </Dialog>,
+    );
+    await ready();
+    const width = (): number => Math.round(find('.nd-modal').getBoundingClientRect().width);
+    await expect.poll(width).toBe(440);
+    expect(find('.nd-modal').getBoundingClientRect().height).toBeLessThan(110);
+    for (const [size, wide] of [
+      ['small', 440],
+      ['medium', 560],
+      ['large', 768],
+    ] as const) {
+      await screen.rerender(
+        <Dialog {...own} title="About" size={size}>
+          Version 2
+        </Dialog>,
+      );
+      expect(width()).toBe(wide);
+    }
+  });
+});
+
 describe('Dialog without a head', () => {
   test.each([
     ['full', 1000, 700, [16, 16, 984, 684]],
     ['large', 1000, 700, [116, 16, 884, 684]],
     ['large', 1000, 900, [116, 98, 884, 802]],
-    ['full', 390, 700, [0, 0, 390, 700]],
-    ['large', 390, 700, [0, 0, 390, 700]],
+    // On a phone, a small part of the page above it says that it is a layer.
+    ['full', 390, 700, [0, 8, 390, 700]],
+    ['large', 390, 700, [0, 8, 390, 700]],
     // A phone on its side
-    ['full', 844, 390, [0, 0, 844, 390]],
+    ['full', 844, 390, [0, 8, 844, 390]],
   ] as const)('%s at %i × %i has a fixed size, without padding', async (size, width, height, place) => {
     await page.viewport(width, height);
     await render(<Plain size={size} />);
@@ -318,9 +458,13 @@ describe('Dialog without a head', () => {
     await render(<Plain />);
     await openPlain();
     const close = keyboard(380);
-    expect(edges('.nd-modal')).toEqual([0, 0, 390, 380]);
+    const over = edges('.nd-modal');
     close();
-    expect(edges('.nd-modal')).toEqual([0, 0, 390, 700]);
+    expect(over).toEqual([0, 8, 390, 380]);
+    expect(edges('.nd-modal')).toEqual([0, 8, 390, 700]);
+    const { borderTopLeftRadius, borderBottomLeftRadius } = getComputedStyle(find('.nd-modal'));
+    expect(Number.parseFloat(borderTopLeftRadius)).toBeGreaterThan(8);
+    expect(borderBottomLeftRadius).toBe('0px');
   });
 
   test('has a name, and the button in its head closes it', async () => {
@@ -486,6 +630,24 @@ async function ask(): Promise<void> {
 const closed = () => expect.poll(() => document.querySelector('.nd-confirm')).toBeNull();
 const shade = (): string => getComputedStyle(find('.nd-backdrop')).backgroundColor;
 
+/** A question at a control in a dialog. */
+function Question({ name }: { name: string }): ReactElement {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <Button onClick={() => setOpen(true)}>Ask {name}</Button>
+      <ConfirmDialog
+        open={open}
+        onOpenChange={setOpen}
+        anchor={open ? document.querySelector(`.ask-${name}`) : null}
+        title="Remove this member?"
+        confirmLabel="Remove it"
+        onConfirm={nothing}
+      />
+    </>
+  );
+}
+
 describe('ConfirmDialog', () => {
   test('a safe question can start on its action, and one with a loss cannot', async () => {
     const done = vi.fn<() => void>();
@@ -518,7 +680,7 @@ describe('ConfirmDialog', () => {
     );
     await ask();
     const [left = 0, , right = 0] = edges('.nd-confirm');
-    expect(right - left).toBeGreaterThan(320);
+    expect(right - left).toBeGreaterThan(256);
     expect(right - left).toBeLessThanOrEqual(416);
     const buttons = [...document.querySelectorAll('.nd-confirm button')];
     expect(buttons).toHaveLength(3);
@@ -527,13 +689,20 @@ describe('ConfirmDialog', () => {
     await expect.poll(() => find('.nd-modal-extra svg').getBoundingClientRect().width).toBe(16);
   });
 
-  test('stands below its control, at most 320 wide, without a dim, and is modal', async () => {
+  test('stands below its control, in a small form, without a dim, and is modal', async () => {
     await render(<Ask />);
     await ask();
     const [left = 0, top, right = 0] = edges('.nd-confirm');
     expect([left, top]).toEqual([300, 236]);
-    expect(right - left).toBe(320);
+    expect(right - left).toBe(256);
     expect(shade()).toBe('rgba(0, 0, 0, 0)');
+    const title = getComputedStyle(find('.nd-confirm .nd-modal-title'));
+    expect([title.fontSize, title.lineHeight]).toEqual(['14px', '20px']);
+    expect(getComputedStyle(find('.nd-confirm')).padding).toBe('12px');
+    const heights = [...document.querySelectorAll('.nd-confirm button')].map((button) =>
+      Math.round(button.getBoundingClientRect().height),
+    );
+    expect(heights).toEqual([28, 28]);
     await expect.element(page.getByRole('button', { name: 'Cancel' })).toHaveFocus();
     // The Tab key stays in it.
     for (let count = 0; count < 5; count++) {
@@ -546,7 +715,44 @@ describe('ConfirmDialog', () => {
     await render(<Ask end />);
     await ask();
     const [, , right, bottom] = edges('.nd-confirm');
-    expect([right, bottom]).toEqual([992, 634]);
+    // In the end half, the ends are level.
+    expect([right, bottom]).toEqual([980, 634]);
+  });
+
+  test.each([
+    [1000, 700],
+    [700, 500],
+  ])('at %i × %i, it stays inside of the window with its control', async (width, height) => {
+    await page.viewport(width, height);
+    await render(
+      <Dialog {...own} title="Members">
+        {['one', 'two', 'three', 'four'].map((name) => (
+          <div key={name} className="test-line">
+            {name}
+            <Button className={`ask-${name}`}>Remove</Button>
+          </div>
+        ))}
+        {['one', 'four'].map((name) => (
+          <Question key={name} name={name} />
+        ))}
+      </Dialog>,
+    );
+    await ready();
+    for (const name of ['one', 'four']) {
+      const [, , end] = edges(`.ask-${name}`);
+      await page.getByRole('button', { name: `Ask ${name}` }).click();
+      await ready('.nd-confirm');
+      // It grows a little while it opens.
+      await expect.poll(() => edges('.nd-confirm')[2]).toBe(end);
+      const [left = 0, top = 0, right = 0, bottom = 0] = edges('.nd-confirm');
+      const [from = 0, over = 0, to = 0, under = 0] = edges('.nd-dialog:not(.nd-confirm)');
+      expect(left).toBeGreaterThanOrEqual(from + 8);
+      expect(right).toBeLessThanOrEqual(to - 8);
+      expect(top).toBeGreaterThanOrEqual(over + 8);
+      expect(bottom).toBeLessThanOrEqual(under - 8);
+      await userEvent.keyboard('{Escape}');
+      await closed();
+    }
   });
 
   test('follows its control, and goes to the middle with a dim if the control leaves', async () => {
@@ -563,13 +769,20 @@ describe('ConfirmDialog', () => {
     expect(shade()).not.toBe('rgba(0, 0, 0, 0)');
   });
 
-  test('is in the middle on a phone, and without a control', async () => {
+  test('is in the middle without a control, and a sheet at the bottom on a phone', async () => {
     await render(<Ask anchor="#nobody" />);
     await ask();
     const [left = 0, , right = 0] = edges('.nd-confirm');
     expect((left + right) / 2).toBe(500);
     await page.viewport(390, 700);
-    await expect.poll(() => edges('.nd-confirm').reduce((sum, edge) => sum + edge)).toBe(390 + 700);
+    await expect
+      .poll(() => {
+        const [from, , to, bottom] = edges('.nd-confirm');
+        return [from, to, bottom];
+      })
+      .toEqual([0, 390, 700]);
+    // As high as a thumb needs
+    expect(find('.nd-confirm button').getBoundingClientRect().height).toBeCloseTo(44, 0);
   });
 
   test('a press outside cancels it beside its control, and does nothing in the middle', async () => {
@@ -637,7 +850,15 @@ describe('ConfirmDialog', () => {
   });
 });
 
-function Files({ long = true, onChange = nothing }: { long?: boolean; onChange?: Change }): ReactElement {
+function Files({
+  long = true,
+  showAnchor = false,
+  onChange = nothing,
+}: {
+  long?: boolean;
+  showAnchor?: boolean;
+  onChange?: Change;
+}): ReactElement {
   const [row, setRow] = useState<Element | null>(null);
   return (
     <div className="test-narrow">
@@ -652,6 +873,7 @@ function Files({ long = true, onChange = nothing }: { long?: boolean; onChange?:
         open={row !== null}
         anchor={row}
         title="two.txt"
+        showAnchor={showAnchor}
         onOpenChange={(next, details) => {
           onChange(next, details);
           setRow(null);
@@ -669,22 +891,64 @@ const rowOf = (name: string): Element => {
 };
 
 describe('Reader', () => {
-  test('is beside its row, at most 80% high, and the row stays bright', async () => {
+  test('is below its row, at least 16 px from the edge, and the shade covers all of the page', async () => {
     await render(<Files />);
     await page.getByRole('button', { name: 'two.txt' }).click();
     await ready();
     const row = rowOf('two.txt').getBoundingClientRect();
-    const [left, top = 0, , bottom = 0] = edges('.nd-reader');
-    expect(left).toBe(Math.round(row.right + 6));
-    expect(bottom - top).toBe(560);
+    const [left, top, , bottom] = edges('.nd-reader');
+    expect([left, top]).toEqual([16, Math.round(row.bottom + 6)]);
+    expect(bottom).toBe(Math.min(Math.round(row.bottom + 6) + 560, 684));
     expect(shade()).not.toBe('rgba(0, 0, 0, 0)');
-    // The dim has a hole at the row, and only there.
+    expect(find('.nd-backdrop').style.clipPath).toBe('');
+    await expectNoFaults();
+  });
+
+  test('is above an anchor at the bottom, with its natural height', async () => {
+    const spot = { x: 700, y: 640, width: 200, height: 30 };
+    const screen = await render(
+      <Reader {...own} anchor={spot} title="File">
+        Short
+      </Reader>,
+    );
+    await ready();
+    const [, top = 0, right, bottom] = edges('.nd-reader');
+    // In the end half, the ends are level.
+    expect([right, bottom]).toEqual([900, 634]);
+    expect(bottom).toBeLessThan(top + 200);
+    await screen.rerender(
+      <Reader {...own} anchor={spot} title="File">
+        {many}
+      </Reader>,
+    );
+    await expect.poll(() => edges('.nd-reader')[1]).toBeLessThan(100);
+    expect(edges('.nd-reader')[1]).toBeGreaterThanOrEqual(16);
+    expect(edges('.nd-reader')[3]).toBe(634);
+  });
+
+  test('without enough room at a side, it has a height to read in', async () => {
+    await render(
+      <Reader {...own} anchor={{ x: 100, y: 330, width: 200, height: 40 }} title="File">
+        {many}
+      </Reader>,
+    );
+    await ready();
+    const [, top = 0, , bottom = 0] = edges('.nd-reader');
+    expect(bottom - top).toBe(352);
+    expect(bottom).toBeLessThanOrEqual(684);
+  });
+
+  test('with `showAnchor`, the row stays bright', async () => {
+    await render(<Files showAnchor />);
+    await page.getByRole('button', { name: 'two.txt' }).click();
+    await ready();
+    const row = rowOf('two.txt').getBoundingClientRect();
+    // The shade has a hole at the row, and only there.
     const dim = find('.nd-backdrop');
     const on = (x: number, y: number): boolean => document.elementsFromPoint(x, y).includes(dim);
     expect(on(row.left + 40, row.top + row.height / 2)).toBe(false);
-    expect(on(row.left + 40, row.bottom + 5)).toBe(true);
-    expect(on(row.left + 40, row.top - 5)).toBe(true);
-    await expectNoFaults();
+    expect(on(row.left + 40, row.bottom + 3)).toBe(true);
+    expect(on(row.left + 40, row.top - 3)).toBe(true);
   });
 
   test('on a phone, it is at the bottom, and a pull closes it', async () => {
@@ -718,16 +982,16 @@ describe('Reader', () => {
     await expect.element(page.getByRole('button', { name: 'two.txt' })).toHaveFocus();
   });
 
-  test('from right to left, it is at the left of its row', async () => {
-    const screen = await render(
+  test('from right to left, its right edge is level with the row', async () => {
+    await render(
       <div dir="rtl">
         <Files long={false} />
       </div>,
     );
     await page.getByRole('button', { name: 'two.txt' }).click();
     await ready();
-    expect(screen.container.querySelector('.nd-row')).not.toBeNull();
-    expect(edges('.nd-reader')[2]).toBe(Math.round(rowOf('two.txt').getBoundingClientRect().left - 6));
+    const row = rowOf('two.txt').getBoundingClientRect();
+    expect(edges('.nd-reader')[2]).toBe(Math.min(Math.round(row.right), 984));
   });
 });
 

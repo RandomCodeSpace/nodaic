@@ -3,11 +3,10 @@ import { Dialog } from '@base-ui/react/dialog';
 import type { ForwardedRef, ReactElement, ReactNode } from 'react';
 import type { Name, OpenablePopup } from './closed-types.ts';
 import { cx } from './cx.ts';
-import { CloseIcon } from './icons.tsx';
+import { CloseButton } from './close-button.tsx';
 import type { Closing, FinalFocus } from './popup.ts';
 import { useWindow, Window } from './window.tsx';
 import { withRef } from './with-ref.ts';
-import { useWords } from './words.tsx';
 import type { NativeProps } from './native-props.ts';
 
 interface LaunchBase<Label extends string = string> extends Omit<
@@ -49,7 +48,6 @@ export const ActionDialog = withRef(function ActionDialog(
   }: LaunchProps & ActionDialogParts,
   ref: ForwardedRef<HTMLButtonElement>,
 ): ReactElement {
-  const words = useWords();
   const state = useWindow({ open, defaultOpen, onOpenChange, onClosed });
   return (
     <Window
@@ -73,10 +71,8 @@ export const ActionDialog = withRef(function ActionDialog(
       className={cx('nd-action-dialog', popupClass)}
     >
       <div className="nd-action-head nd">
-        <Dialog.Title>{label}</Dialog.Title>
-        <Dialog.Close className="nd-button nd-icon-button nd" data-variant="quiet" aria-label={words.close}>
-          <CloseIcon />
-        </Dialog.Close>
+        <Dialog.Title className="nd-action-title nd">{label}</Dialog.Title>
+        <Dialog.Close render={<CloseButton />} />
       </div>
       {children}
     </Window>
