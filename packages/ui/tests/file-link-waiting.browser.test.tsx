@@ -1,5 +1,5 @@
 import type { ReactElement, ReactNode } from 'react';
-import { afterEach, beforeEach, expect, test } from 'vitest';
+import { afterEach, beforeEach, expect, onTestFinished, test } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import { FileLink, Prose, ProseTable } from '../src/index.ts';
@@ -78,6 +78,11 @@ const color = (selector: string, name: 'color' | 'backgroundColor'): string => {
 };
 
 test('it has the ground of the link, the color of the text and nothing to press', async () => {
+  // The pointer can still be where a different test left it, and a link below it has a different ground.
+  document.documentElement.style.pointerEvents = 'none';
+  onTestFinished(() => {
+    document.documentElement.style.pointerEvents = '';
+  });
   const wrong: object = { onClick: nothing };
   const screen = await render(
     <p>

@@ -1,5 +1,5 @@
-// Tab goes from field to field in a menu and in a popover. It does not close them, or a person loses the filter after its first
-// field.
+// Tab goes from field to field in a menu and in a popover. It does not close them, or a person loses the filter after its
+// first field.
 import { beforeEach, describe, expect, test } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
@@ -80,23 +80,20 @@ describe('a menu with fields', () => {
   });
 });
 
+// Behind the last one, Tab goes on in the page: `closing.browser.test.tsx`.
 test('Tab goes from field to field in a popover, and what a person wrote stays', async () => {
   await render(
-    <>
-      <Popover title="Filter" trigger={<Button>Open</Button>}>
-        <TextInput aria-label="From" />
-        <TextArea aria-label="Note" />
-        <Button>Use it</Button>
-      </Popover>
-      <Button>Behind</Button>
-    </>,
+    <Popover title="Filter" trigger={<Button>Open</Button>}>
+      <TextInput aria-label="From" />
+      <TextArea aria-label="Note" />
+      <Button>Use it</Button>
+    </Popover>,
   );
   await page.getByRole('button', { name: 'Open' }).click();
   await expect.element(page.getByRole('textbox', { name: 'From' })).toHaveFocus();
   await page.getByRole('textbox', { name: 'From' }).fill('12');
   expect(await walk('{Tab}', 2)).toEqual(['Note', 'Use it']);
-  expect(await walk('{Tab}', 2)).toEqual(['From', 'Note']);
-  expect(await walk('{Shift>}{Tab}{/Shift}', 3)).toEqual(['From', 'Use it', 'Note']);
+  expect(await walk('{Shift>}{Tab}{/Shift}', 2)).toEqual(['Note', 'From']);
   expect(document.querySelector<HTMLInputElement>('[aria-label="From"]')?.value).toBe('12');
   await userEvent.keyboard('{Escape}');
   await expect.element(page.getByRole('button', { name: 'Open' })).toHaveFocus();

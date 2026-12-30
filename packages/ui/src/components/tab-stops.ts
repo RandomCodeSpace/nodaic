@@ -29,19 +29,3 @@ const written =
 export function hasField(root: Element): boolean {
   return root.querySelector(written) !== null;
 }
-
-/** Tab goes from the last control to the first one, and with Shift back, so a part with a field stays open. */
-export function stayInside(root: HTMLElement, back: boolean): boolean {
-  const stops = tabStops(root, () => true);
-  const [from, to] = back ? [stops[0], stops.at(-1)] : [stops.at(-1), stops[0]];
-  if (
-    !to ||
-    (document.activeElement !== from &&
-      root.contains(document.activeElement) &&
-      document.activeElement !== root)
-  )
-    return false;
-  if (document.activeElement === root && !back) return false;
-  to.focus();
-  return true;
-}
