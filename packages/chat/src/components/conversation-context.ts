@@ -17,6 +17,8 @@ export interface RailValue {
   view: RefObject<HTMLElement | null>;
   list: RefObject<HTMLElement | null>;
   goTo?: (target: Element | Range | null, options?: GoToOptions) => void;
+  /** Reads a message that is not in the page, and goes to it. */
+  find?: (id: string, options: { signal: AbortSignal }) => Promise<boolean>;
   atEnd: boolean;
   /** The text makes room for the marks in a narrow place. */
   sides?: true;
