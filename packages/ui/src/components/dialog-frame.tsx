@@ -8,14 +8,14 @@ import type { Named, OpenableWindow } from './closed-types.ts';
 import { cx } from './cx.ts';
 import { CloseIcon } from './icons.tsx';
 import type { NativeProps } from './native-props.ts';
-import type { Closing, FinalFocus, InitialFocus, Part } from './popup.ts';
+import type { BackClosing, Closing, FinalFocus, InitialFocus, Part } from './popup.ts';
 import { ScrollBody } from './scroll-body.tsx';
 import { useWindow, Window } from './window.tsx';
 import type { followPull, standBeside } from './window-place.ts';
 import { withRef } from './with-ref.ts';
 import { useWords } from './words.tsx';
 
-export interface FrameParts extends Omit<NativeProps<'div'>, 'title' | 'aria-label'> {
+export interface FrameParts extends Omit<NativeProps<'div'>, 'title' | 'aria-label'>, BackClosing {
   /** One or two sentences below the title. */
   description?: ReactNode;
   /** Stays above the content that scrolls, for example a search field for the list below it. */
@@ -29,7 +29,7 @@ export type DialogFrameProps<
   Label extends string = string,
 > = FrameParts & Named<Heading, Label> & OpenableWindow<ReactElement> & Closing & InitialFocus & FinalFocus;
 
-interface FrameProps extends FrameParts, Part, InitialFocus, FinalFocus {
+interface FrameProps extends FrameParts, Omit<Part, 'closeOnBack'>, InitialFocus, FinalFocus {
   kind: 'dialog' | 'drawer' | 'reader';
   title?: ReactNode;
   'aria-label'?: string | undefined;
@@ -51,13 +51,14 @@ export const DialogFrame = withRef(function DialogFrame(
     defaultOpen,
     onOpenChange,
     onClosed,
+    closeOnBack,
     className,
     children,
     ...rest
   }: FrameProps,
   ref: ForwardedRef<HTMLDivElement>,
 ) {
-  const state = useWindow({ open, defaultOpen, onOpenChange, onClosed });
+  const state = useWindow({ open, defaultOpen, onOpenChange, onClosed, closeOnBack });
   const words = useWords();
   return (
     <Window

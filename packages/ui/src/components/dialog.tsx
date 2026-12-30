@@ -18,7 +18,7 @@ import { DialogFrame, type DialogFrameProps } from './dialog-frame.tsx';
 import { CloseIcon } from './icons.tsx';
 import type { NativeProps } from './native-props.ts';
 import { oneOf } from './one-of.ts';
-import type { Closing, FinalFocus, InitialFocus, Part } from './popup.ts';
+import type { BackClosing, Closing, FinalFocus, InitialFocus, Part } from './popup.ts';
 import { useLayoutEffect } from './use-layout-effect.ts';
 import { useWindow, Window } from './window.tsx';
 import { withRef } from './with-ref.ts';
@@ -33,10 +33,8 @@ interface DialogSize {
   header?: never;
 }
 
-interface PlainDialogBase<Label extends string> extends Omit<
-  NativeProps<'div'>,
-  'title' | 'aria-label' | 'children'
-> {
+interface PlainDialogBase<Label extends string>
+  extends Omit<NativeProps<'div'>, 'title' | 'aria-label' | 'children'>, BackClosing {
   /** The content brings its own head and its own padding, and each part of it scrolls alone. */
   header: false;
   /** The name of the window, for a screen reader. */
@@ -94,7 +92,7 @@ function useCloser(): void {
 interface PlainProps
   extends
     Omit<PlainDialogBase<string>, 'header' | 'children' | 'aria-label'>,
-    Part,
+    Omit<Part, 'closeOnBack'>,
     InitialFocus,
     FinalFocus {
   trigger?: ReactElement | undefined;
@@ -103,10 +101,10 @@ interface PlainProps
 }
 
 const PlainDialog = withRef(function PlainDialog(
-  { size, open, defaultOpen, onOpenChange, onClosed, className, children, ...rest }: PlainProps,
+  { size, open, defaultOpen, onOpenChange, onClosed, closeOnBack, className, children, ...rest }: PlainProps,
   ref: ForwardedRef<HTMLDivElement>,
 ): ReactElement {
-  const state = useWindow({ open, defaultOpen, onOpenChange, onClosed });
+  const state = useWindow({ open, defaultOpen, onOpenChange, onClosed, closeOnBack });
   const [closers, setClosers] = useState(0);
   return (
     <Window

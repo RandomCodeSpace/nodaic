@@ -1019,6 +1019,25 @@ test('a scroll area without a surface has a soft edge at the side with more', as
   expect(area.getBoundingClientRect().bottom - (last?.bottom ?? 0)).toBeLessThan(20);
 });
 
+const wait = (time: number): Promise<void> => new Promise((done) => setTimeout(done, time));
+
+test('flash stays for a moment without movement, and a second call starts the time again', async () => {
+  document.documentElement.dataset['ndMotion'] = 'none';
+  await render(<Button>Here</Button>);
+  const button = document.querySelector('button');
+  if (!button) throw new Error('No button');
+  const light = (): number => Number(getComputedStyle(button, '::after').opacity);
+  flash(button);
+  expect(light()).toBeCloseTo(0.45, 2);
+  expect(button.getAnimations({ subtree: true })).toEqual([]);
+  await wait(900);
+  flash(button);
+  await wait(900);
+  expect(button.dataset['ndFlash']).toBe('still');
+  await expect.poll(() => button.dataset['ndFlash'], { timeout: 2000 }).toBeUndefined();
+  delete document.documentElement.dataset['ndMotion'];
+});
+
 test('flash lights a complete row of a table', async () => {
   await render(
     <table>

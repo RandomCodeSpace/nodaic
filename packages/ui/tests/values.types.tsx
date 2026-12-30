@@ -222,6 +222,10 @@ export const places = [
   <ui.Popover key="" trigger={button} title="Filter" aria-label="Filter" />,
   <ui.Dialog key="" trigger={button} aria-label="A map" size="full" />,
   <ui.Dialog key="" trigger={button} title="A map" size="content" before="Find" />,
+  <ui.Dialog key="" trigger={button} header={false} aria-label="Settings" closeOnBack={false}>
+    {(close) => close}
+  </ui.Dialog>,
+  <ui.Drawer key="" trigger={button} title="Run" closeOnBack={false} />,
   // @ts-expect-error -- it has no name
   <ui.Dialog key="" trigger={button} />,
   // @ts-expect-error -- it has two names

@@ -180,6 +180,29 @@ describe('Back', () => {
     await expect.element(screen.getByRole('button', { name: 'Sound' })).toBeVisible();
   });
 
+  test('a window with an address of its own takes no part, but a popup in it does', async () => {
+    const screen = await render(
+      <BackProvider always>
+        <Dialog closeOnBack={false} title="Settings" trigger={<Button>Open</Button>}>
+          <Popover trigger={<Button>More</Button>} title="Sizes">
+            Small
+          </Popover>
+        </Dialog>
+      </BackProvider>,
+    );
+    await screen.getByRole('button', { name: 'Open' }).click();
+    await expect.element(page.getByRole('dialog', { name: 'Settings' })).toBeVisible();
+    await wait(50);
+    expect(depth()).toBe(0);
+    await page.getByRole('button', { name: 'More' }).click();
+    await expect.poll(depth).toBe(1);
+    await back();
+    await expect.poll(() => document.querySelector('.nd-popover')).toBeNull();
+    await expect.element(page.getByRole('dialog', { name: 'Settings' })).toBeVisible();
+    await userEvent.keyboard('{Escape}');
+    await expect.element(page.getByRole('dialog', { name: 'Settings' })).not.toBeInTheDocument();
+  });
+
   test('a refused closing keeps the popup and its entry', async () => {
     let refuse = true;
     const change = vi.fn<(open: boolean, details: OpenDetails) => void>((next, { cancel }) => {

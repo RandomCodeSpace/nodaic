@@ -108,6 +108,16 @@ export interface Part extends Closing {
   open?: boolean | undefined;
   defaultOpen?: boolean | undefined;
   onOpenChange?: OpenChange | undefined;
+  closeOnBack?: boolean | undefined;
+}
+
+/** For a window that has an address of its own. */
+export interface BackClosing {
+  /**
+   * In a `BackProvider`, Back closes the window. With `false`, it takes no part in this, because the router of the
+   * application closes it. A menu in it still does.
+   */
+  closeOnBack?: boolean;
 }
 
 export interface Popup {
@@ -149,7 +159,7 @@ export function useBack(open: boolean, close: () => void): void {
  * the application.
  */
 export function usePopup(
-  { open, defaultOpen = false, onOpenChange, onClosed }: Part,
+  { open, defaultOpen = false, onOpenChange, onClosed, closeOnBack = true }: Part,
   read?: (trigger: Element | undefined) => void,
   stays?: (change: BaseChange) => boolean,
 ): Popup {
@@ -164,7 +174,7 @@ export function usePopup(
     if (agreed) setOwn({ open: next, light: next && (reason === 'hover' || reason === 'focus') });
     return agreed;
   };
-  useBack(shown && !light, () => void change(false, 'back'));
+  useBack(closeOnBack && shown && !light, () => void change(false, 'back'));
   return {
     shown,
     light,
