@@ -2,6 +2,7 @@
   .nd-color-choice {
     --nd-mark-option: 2.125rem;
     --nd-mark-size: 1.375rem;
+    --nd-mark-hover: color-mix(in srgb, var(--nd-ink) 22%, transparent);
     display: flex;
     flex-wrap: wrap;
     /* The first mark starts where the text around it starts. */
@@ -17,9 +18,33 @@
     inset: 0;
     display: block;
     border-radius: 50%;
-    /* Without a line, a very light color is not there. */
-    box-shadow: inset 0 0 0 1px var(--nd-line-strong);
     forced-color-adjust: none;
+
+    /* Only a color that is nearly the one of the page has an edge, and only in the scheme where this is so. */
+    &::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      box-shadow: inset 0 0 0 1px var(--nd-mark-edge, transparent);
+
+      /* There, nobody knows the color of the page. */
+      @media (forced-colors: active) {
+        box-shadow: inset 0 0 0 1px CanvasText;
+      }
+    }
+
+    &[data-edge='light'] {
+      --nd-mark-edge: light-dark(var(--nd-line-strong), transparent);
+    }
+
+    &[data-edge='dark'] {
+      --nd-mark-edge: light-dark(transparent, var(--nd-line-strong));
+    }
+
+    &[data-edge='both'] {
+      --nd-mark-edge: var(--nd-line-strong);
+    }
 
     &[data-series='1'] {
       background: var(--nd-series-1);
@@ -58,14 +83,6 @@
       inline-size: 100%;
       block-size: 100%;
       border-radius: 50%;
-    }
-
-    &:has(> svg)::after {
-      content: '';
-      position: absolute;
-      inset: 0;
-      border-radius: 50%;
-      box-shadow: inset 0 0 0 1px var(--nd-line-strong);
     }
   }
 }

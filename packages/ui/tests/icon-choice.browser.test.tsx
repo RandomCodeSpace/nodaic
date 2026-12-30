@@ -164,12 +164,21 @@ test('an icon of any library has 20 px, and an option 40 px', async () => {
   await expectNoFaults();
 });
 
-test('the chosen icon stands on the color, and the others do not', async () => {
+test('only the chosen icon and the one below the pointer have a ground', async () => {
+  const none = 'rgba(0, 0, 0, 0)';
+  const withGround = (): number[] => grounds().flatMap((ground, at) => (ground === none ? [] : [at]));
   const screen = await render(<IconChoice label="Icon" options={few} defaultValue="file" series={3} />);
   await expect.poll(() => grounds()[1]).toBe('rgb(21, 126, 95)');
-  expect(new Set(grounds()).size).toBe(2);
+  expect(withGround()).toEqual([1]);
+  await userEvent.hover(page.getByTitle('Party'));
+  await expect.poll(withGround).toEqual([1, 2]);
+  // The ground is enough. A ring is for the chosen one.
+  expect(getComputedStyle(find('[title="Party"]')).outlineColor).toBe(none);
+  await userEvent.hover(page.getByTitle('The letters AB'), { force: true });
+  await expect.poll(withGround).toEqual([1]);
   await screen.rerender(<IconChoice label="Icon" options={few} defaultValue="file" />);
-  await expect.poll(() => new Set(grounds()).size).toBe(1);
+  await expect.poll(() => grounds()[1]).not.toBe('rgb(21, 126, 95)');
+  expect(withGround()).toEqual([1]);
 });
 
 test('a Field gives it a hint and an error', async () => {
