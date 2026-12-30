@@ -11,7 +11,13 @@ const edge = 8;
 const gap = 4;
 
 /** Where each box is now. A value that stays the same is not written again, so the browser has nothing to do. */
-const places = new WeakMap<HTMLElement, { x: number; y: number; room: number; side: Side }>();
+const places = new WeakMap<
+  HTMLElement,
+  { x: number; y: number; room: number; side: Side; narrow: number | undefined }
+>();
+
+/** A submenu beside its row is not narrower than this. */
+const least = 160;
 
 /**
  * Puts a list beside its button, in the window. The side stays the same while the list is open: if the content becomes
@@ -34,9 +40,22 @@ export function place(
   const from = point
     ? new DOMRect(point.x, point.y, 0, 0)
     : (control?.getBoundingClientRect() ?? new DOMRect(edge, edge, 0, 0));
+  if (last?.narrow !== undefined) {
+    box.style.minInlineSize = '';
+    box.style.inlineSize = '';
+  }
+  let now = list.getBoundingClientRect();
+  let { width } = now;
+  const free = Math.floor(Math.max(from.left, clientWidth - from.right) - 2 - edge);
+  // On a phone, a submenu gets narrower before it covers the items of its parent.
+  const narrow = wish.side === 'beside' && !point && width > free && free >= least ? free : undefined;
+  if (narrow !== undefined) {
+    box.style.minInlineSize = '0';
+    box.style.inlineSize = `${String(narrow)}px`;
+    now = list.getBoundingClientRect();
+    width = now.width;
+  }
   // A parent with a transform moves the zero of the box.
-  const now = list.getBoundingClientRect();
-  const { width } = now;
   const zero = { left: now.left - (last?.x ?? 0), top: now.top - (last?.y ?? 0) };
   const full = list.scrollHeight + list.offsetHeight - list.clientHeight;
   const space = point ? 0 : wish.side === 'beside' ? 2 : gap;
@@ -82,7 +101,7 @@ export function place(
     Math.max(edge, Math.min(value, all - size - edge));
   x = inside(x, width, clientWidth);
   y = inside(y, Math.min(full, room), clientHeight);
-  const next = { x: Math.round(x - zero.left), y: Math.round(y - zero.top), room, side };
+  const next = { x: Math.round(x - zero.left), y: Math.round(y - zero.top), room, side, narrow };
   if (last?.side !== side) box.dataset['side'] = side;
   if (last?.room !== room) list.style.maxBlockSize = `${String(room)}px`;
   if (last?.x !== next.x || last.y !== next.y)

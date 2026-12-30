@@ -19,6 +19,18 @@
       }
     }
 
+    &[data-edge='warning'] {
+      box-shadow: 0 0 0 1px color-mix(in srgb, var(--nd-warning) 55%, transparent);
+    }
+
+    &[data-edge='attention'] {
+      box-shadow: 0 0 0 1px color-mix(in srgb, var(--nd-attention) 55%, transparent);
+    }
+
+    &[data-edge='danger'] {
+      box-shadow: 0 0 0 1px color-mix(in srgb, var(--nd-danger) 55%, transparent);
+    }
+
     @media (forced-colors: active) {
       border-color: CanvasText;
     }
@@ -74,9 +86,8 @@
     min-inline-size: 0;
     margin: 0;
     padding-block-start: var(--nd-nudge);
-    font-size: var(--nd-text-l);
+    font-size: var(--nd-title-s);
     font-weight: var(--nd-weight-title);
-    line-height: 1.3;
   }
 
   /* The complete card is the area of the link in its title. */

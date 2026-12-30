@@ -68,9 +68,8 @@
     padding: var(--nd-nudge) 0.3125rem 0;
     border: 1px solid transparent;
     border-radius: var(--nd-radius-tag);
-    /* The text color of a tone on the page color is a pair with enough contrast. */
-    background: var(--nd-tone-text);
-    color: var(--nd-canvas);
+    background: var(--nd-tone-solid);
+    color: var(--nd-on-tone-solid);
     font-size: 0.6875rem;
     font-variant-numeric: tabular-nums;
     font-weight: var(--nd-weight-strong);

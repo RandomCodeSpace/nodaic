@@ -8,7 +8,10 @@ interface Titled {
   title: ReactNode;
   /** A mark before the title, for example an icon. */
   mark?: ReactNode;
-  /** The color of the mark. The card itself stays quiet. */
+  /**
+   * The color of the mark. A card with `warning`, `attention` or `danger` also has an edge in this color, because it waits
+   * for the person. All others stay quiet.
+   */
   tone?: Tone;
   /** A screen reader says the title with the buttons in the card, for example for a question. */
   group?: boolean;
@@ -88,6 +91,7 @@ export const Card = withRef(function Card(
       className={cx('nd-card nd-flow', className)}
       data-padding={padding === 'none' ? 'none' : undefined}
       data-press={presses ? '' : undefined}
+      data-edge={tone && urgent.has(tone) ? tone : undefined}
     >
       {title ? (
         <div className="nd-card-head nd">
@@ -106,6 +110,8 @@ export const Card = withRef(function Card(
     </div>
   );
 });
+
+const urgent: ReadonlySet<Tone> = new Set(['warning', 'attention', 'danger']);
 
 const given = (part: ReactNode): boolean =>
   part !== undefined && part !== null && part !== false && part !== '';

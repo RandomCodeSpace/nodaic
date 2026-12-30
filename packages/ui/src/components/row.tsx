@@ -103,6 +103,8 @@ interface RowBase<Action extends string> {
   mark?: ReactNode;
   /** A fact at the end of the first line, for example a time. The actions take its place when they show. */
   end?: ReactNode;
+  /** The mark and the end stand in the middle of both lines, for example in a list with an arrow at the end. */
+  center?: boolean;
   /** A fact at the end of the second line, for example a state. */
   detailEnd?: ReactNode;
   /** A small button at the end of the second line, or of the first one if there is no second line. */
@@ -116,8 +118,8 @@ interface RowBase<Action extends string> {
   look?: 'plain' | 'strong' | 'quiet';
   /** A long text goes to a second line, and is cut there. With `all`, it is never cut. */
   wrap?: boolean | 'all';
-  /** This row is the chosen one. */
-  chosen?: boolean;
+  /** This row is the chosen one. `quiet` is for a second list on a page, where one strong choice is enough. */
+  chosen?: boolean | 'quiet';
   /** What a screen reader says for a chosen row: this one, this page, this place, or pressed. */
   chosenAs?: 'current' | 'page' | 'location' | 'pressed';
   /** The keys of a different field are on this row. */
@@ -198,6 +200,7 @@ export const Row = withRef(function Row<Action extends string>(
     end,
     detailEnd,
     more,
+    center = false,
     below,
     size = 'medium',
     level = 0,
@@ -248,6 +251,14 @@ export const Row = withRef(function Row<Action extends string>(
   const title =
     renaming && rename ? <RowInput {...rename} /> : <span className="nd-row-title nd">{children}</span>;
   const two = second && !beside;
+  const first =
+    given(end) || actions?.length || (more && !two) ? (
+      <span className="nd-row-end nd">
+        {end}
+        {more && !two ? <MorePlace text={more.text} /> : null}
+      </span>
+    ) : null;
+  const middle = center && two;
   const content = (
     <>
       {folds && !ownFold && foldPlace !== 'none' ? (
@@ -265,13 +276,7 @@ export const Row = withRef(function Row<Action extends string>(
         ) : (
           title
         )}{' '}
-        {two ? <span className="nd-row-detail nd">{detail}</span> : null}{' '}
-        {given(end) || actions?.length || (more && !two) ? (
-          <span className="nd-row-end nd">
-            {end}
-            {more && !two ? <MorePlace text={more.text} /> : null}
-          </span>
-        ) : null}{' '}
+        {two ? <span className="nd-row-detail nd">{detail}</span> : null} {middle ? null : first}{' '}
         {two && (given(detailEnd) || more) ? (
           <span className="nd-row-end nd-row-last nd">
             {detailEnd}
@@ -279,6 +284,7 @@ export const Row = withRef(function Row<Action extends string>(
           </span>
         ) : null}
       </span>{' '}
+      {middle ? <span className="nd-row-aside nd">{first}</span> : null}
       {given(below) ? <span className="nd-row-below nd">{below}</span> : null}
       {arrow ? (
         <span className="nd-row-arrow nd">
@@ -295,7 +301,7 @@ export const Row = withRef(function Row<Action extends string>(
   const main = {
     className: 'nd-row-main nd',
     'aria-current': chosen ? currentAs[as] : outside['aria-current'],
-    'aria-pressed': as === 'pressed' ? chosen : undefined,
+    'aria-pressed': as === 'pressed' ? Boolean(chosen) : undefined,
     'aria-expanded': expanded !== undefined && !ownFold ? expanded : outside['aria-expanded'],
     ...(opens === 'dialog' || opens === 'menu' ? { 'aria-haspopup': opens } : undefined),
   };
@@ -384,10 +390,14 @@ export const Row = withRef(function Row<Action extends string>(
     'data-size': oneOf(size, sizes, 'medium'),
     'data-level': level || undefined,
     'data-two': two ? '' : undefined,
+    'data-center': middle ? '' : undefined,
+    // The tooltip of the row stands beside all of it.
+    'data-nd-bounds': tooltip ? '' : undefined,
+    'data-below': given(below) ? '' : undefined,
     'data-beside': beside ? '' : undefined,
     'data-wrap': wrap === 'all' ? 'all' : wrap ? '' : undefined,
     'data-look': look === 'strong' || look === 'quiet' ? look : undefined,
-    'data-chosen': chosen ? '' : undefined,
+    'data-chosen': chosen === 'quiet' ? 'quiet' : chosen ? '' : undefined,
     'data-highlighted': highlighted ? '' : undefined,
     // Buttons that are always there need no hidden place.
     'data-actions': actions?.length && actionsShow !== 'always' ? Math.min(actions.length, 4) : undefined,

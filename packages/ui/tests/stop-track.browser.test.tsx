@@ -65,6 +65,8 @@ beforeEach(async () => {
   setLook('paper', 'light');
   await page.viewport(400, 700);
   movement('0s');
+  // The mouse of an earlier test can be over a stop.
+  await userEvent.hover(document.documentElement, { position: { x: 390, y: 690 } });
 });
 afterEach(() => {
   document.documentElement.removeAttribute('dir');
@@ -125,6 +127,15 @@ describe.each(Object.keys(places))('%s', (place) => {
     await expect.poll(shown).toEqual(['Low']);
     expect(height()).toBe(before);
     if (place === 'in a menu') await expect.element(page.getByRole('menu')).toBeVisible();
+  });
+
+  test('can show a name only for the stop at the pointer or the focus', async () => {
+    await render(<Effort names="pointed" ends={['Faster', 'Better']} />);
+    expect(shown()).toEqual([]);
+    await userEvent.hover(radio('in a page', 'Low'));
+    expect(shown()).toEqual(['Low']);
+    await userEvent.hover(document.documentElement, { position: { x: 390, y: 690 } });
+    await expect.poll(shown).toEqual([]);
   });
 
   test('says all the time why a stop is off, and one time for the same reason', async () => {

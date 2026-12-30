@@ -148,7 +148,8 @@ function Popup({ id, side, text, control, by }: PopupProps): ReactElement {
 /** Puts the box beside the control, on the other side if there is no room, and always in the window. */
 function place(box: HTMLElement, control: Element, side: Side): void {
   box.style.translate = 'none';
-  const from = control.getBoundingClientRect();
+  // The button of a row does not have the end of the row, and a tip over a switch there would be in the way.
+  const from = (control.closest('[data-nd-bounds]') ?? control).getBoundingClientRect();
   // A parent with a transform moves the zero of the box.
   const { x: zeroX, y: zeroY, width, height } = box.getBoundingClientRect();
   const { clientWidth, clientHeight } = document.documentElement;

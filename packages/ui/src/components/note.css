@@ -28,7 +28,7 @@
   }
 
   .nd-note > .nd-note-close {
-    margin-block: calc((1.45em - var(--nd-control-s)) / 2);
+    margin-block: calc((1lh - var(--nd-control-s)) / 2);
     margin-inline-end: -0.25rem;
     color: inherit;
 
@@ -39,8 +39,15 @@
     }
   }
 
-  /* A warning in a text is never smaller than the text. */
+  /* In a text, a note is a part of the text: only a line in its color, and never smaller letters. */
   .nd-prose .nd-note {
+    padding: 0.125rem 0 0.125rem 0.75rem;
+    border: 0;
+    border-inline-start: 2px solid var(--nd-tone);
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+    color: inherit;
     font-size: inherit;
   }
 
@@ -59,7 +66,7 @@
       flex: none;
       inline-size: 1rem;
       block-size: 1rem;
-      margin-block-start: calc((1.45em - 1rem) / 2 - var(--nd-nudge));
+      margin-block-start: calc((1lh - 1rem) / 2 - var(--nd-nudge));
       color: var(--nd-tone);
     }
   }

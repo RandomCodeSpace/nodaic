@@ -38,7 +38,7 @@
     border-inline-start: 0.1875rem solid var(--nd-danger);
     color: var(--nd-ink);
     font-size: var(--nd-text-s);
-    line-height: 1.45;
+    line-height: var(--nd-text-m-line);
     overflow-wrap: anywhere;
   }
 
