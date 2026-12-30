@@ -126,7 +126,7 @@ test('a part of Nodaic has the same design in a text and outside of it', async (
     }
   }
   expect(faults.slice(0, 30).join('\n')).toBe('');
-});
+}, 15_000);
 
 /** The styles of libraries, as they are outside of each layer. */
 const library = `

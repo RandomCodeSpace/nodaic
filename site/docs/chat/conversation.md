@@ -25,8 +25,9 @@ smaller and the last message stays above it. Keys and presses in the field do no
 ## Use the complete width
 
 The text is 46 rem wide at most, because long lines are difficult to read. With `width="full"`, the messages and the `dock`
-take the complete width of their place, for example for code and wide tables. In a wide place, there is more space at the
-sides, and a `MessageRail` has its room there.
+take the complete width of their place, for example for code and wide tables. The text is 24 px from the edge, and 16 px on a
+small page. This space does not change, so the text does not move to the side when a column beside it opens. A `MessageRail`
+has its room at the end.
 
 [A report with a wide table](../../examples/conversation/full.tsx)
 

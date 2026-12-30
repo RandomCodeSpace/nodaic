@@ -27,6 +27,10 @@ const text: readonly (readonly [string, readonly string[]])[] = [
   ['text', [...surfaces, 'well', 'well-focus', 'highlight', 'row-selected']],
   ['dim', [...surfaces, 'well', 'segmented', 'highlight', 'row-selected']],
   ['link', surfaces],
+  // The counts of lines also stand in rows.
+  ['added', [...surfaces, 'well', 'highlight', 'row-selected']],
+  ['removed', [...surfaces, 'well', 'highlight', 'row-selected']],
+  ['live', surfaces],
   ['on-accent', ['accent-fill', 'accent-fill-hover', 'accent-fill-press']],
   ['on-danger', ['danger-fill', 'danger-fill-hover']],
   ['on-selected', ['selected']],

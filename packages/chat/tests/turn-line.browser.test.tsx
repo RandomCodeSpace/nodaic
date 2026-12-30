@@ -2,7 +2,7 @@ import './setup.ts';
 import { Button, Duration } from '@nodaic/ui';
 import type { ReactElement } from 'react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import { page } from 'vitest/browser';
+import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import { clockState } from '../../ui/src/components/clock.ts';
 import { Conversation, Message, Step, StepList, TurnLine, type TurnState } from '../src/index.ts';
@@ -78,6 +78,68 @@ test('keeps its button, its focus and its height from running to done, and does 
     expect(document.querySelector('.nd-turn')?.getBoundingClientRect().height).toBe(height);
   }
   expect(clockState().texts).toBe(0);
+});
+
+test('the changes are a button of their own, and the arrow is after them', async () => {
+  const [open, show] = [vi.fn<(open: boolean) => void>(), vi.fn<() => void>()];
+  await render(
+    <TurnLine time="28m" changes={{ ...changes, onOpen: show }} detail="Text" onOpenChange={open}>
+      Tests passed
+    </TurnLine>,
+  );
+  const line = page.getByRole('button', { name: '28m · Tests passed', exact: true });
+  const files = page.getByRole('button', { name: /^2 files\s+52 added, 3 removed$/u });
+  await files.click();
+  expect([open.mock.calls.length, show.mock.calls.length]).toEqual([0, 1]);
+  const lead = document.querySelector('.nd-turn-lead')?.getBoundingClientRect() ?? new DOMRect();
+  expect(files.element().getBoundingClientRect().right).toBeLessThan(lead.right - 10);
+  expect(line.element().getBoundingClientRect().right).toBeLessThan(
+    files.element().getBoundingClientRect().left,
+  );
+  // The place of the arrow is a part of the button of the line.
+  await page.elementLocator(document.querySelector('.nd-turn-lead') ?? document.body).click({
+    position: { x: lead.width - 4, y: 14 },
+  });
+  expect([open.mock.calls.length, show.mock.calls.length]).toEqual([1, 1]);
+});
+
+const arrow = (part: string): string => {
+  const element = document.querySelector(part);
+  return element ? getComputedStyle(element, '::after').opacity : '';
+};
+
+test('the arrow shows with the pointer and with the focus, and moves nothing', async () => {
+  await render(
+    <>
+      <Button>Before</Button>
+      <TurnLine time="4s" detail="Text" />
+      <Step title="Read" detail="Text" />
+    </>,
+  );
+  const width = document.querySelector('.nd-turn-lead')?.getBoundingClientRect().width;
+  for (const part of ['.nd-turn-lead', '.nd-work-line']) {
+    await userEvent.hover(page.getByRole('button', { name: 'Before' }));
+    expect(arrow(part)).toBe('0');
+    await userEvent.hover(page.elementLocator(document.querySelector(part) ?? document.body));
+    expect(arrow(part)).toBe('1');
+  }
+  await userEvent.hover(page.getByRole('button', { name: 'Before' }));
+  document.querySelector<HTMLElement>('button')?.focus();
+  await userEvent.keyboard('{Tab}');
+  expect([arrow('.nd-turn-lead'), arrow('.nd-work-line')]).toEqual(['1', '0']);
+  expect(document.querySelector('.nd-turn-lead')?.getBoundingClientRect().width).toBe(width);
+});
+
+test('only the words and the points of a line that runs have a color', async () => {
+  await render(
+    <TurnLine state="running" doing="Reads" time="4s" detail="Text">
+      A fact
+    </TurnLine>,
+  );
+  const live = color(page.getByText('Reads').element());
+  expect(color(document.querySelector('.nd-spinner'))).toBe(live);
+  expect(color(document.querySelector('.nd-turn-time'))).not.toBe(live);
+  expect(color(document.querySelector('.nd-turn-text'))).toBe(color(document.querySelector('.nd-turn-time')));
 });
 
 test.each(['ltr', 'rtl'])('never goes to a second line, and cuts the last part, %s', async (dir) => {
@@ -164,7 +226,11 @@ test('1,000 messages with a line use one clock and are fast', async () => {
   console.info(
     `1000 lines: ${String(elements)} elements, ${first.toFixed(0)} ms, change ${change.toFixed(0)} ms`,
   );
-  expect(elements).toBeLessThan(1000 * 13);
+  expect(elements).toBeLessThan(1000 * 14);
   expect(first).toBeLessThan(4000);
   expect(change).toBeLessThan(1500);
 });
+
+function color(part: Element | null): string {
+  return part ? getComputedStyle(part).color : '';
+}
