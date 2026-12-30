@@ -33,7 +33,7 @@ export default function ModelMenu(): ReactElement {
       <MenuRadioGroup label="Large" options={large} value={model} onValueChange={setModel} />
       <MenuRadioGroup label="Small" options={small} value={model} onValueChange={setModel} />
       <MenuSeparator />
-      <StopTrack label="Effort" options={effort} defaultValue="medium" />
+      <StopTrack names="title" label="Effort" options={effort} defaultValue="medium" />
       <MenuSeparator />
       <MenuCheckboxItem mark="switch" defaultChecked>
         Read the web

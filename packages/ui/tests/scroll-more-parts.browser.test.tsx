@@ -179,9 +179,13 @@ describe('the line below the head of a window', () => {
         return content === 'none' ? [] : [height, backgroundImage];
       };
       expect(line()).toEqual([]);
-      boxOf().scrollTop = 100;
-      // One line, and no soft edge.
-      await expect.poll(line).toEqual(['1px', 'none']);
+      // One line, and no soft edge. A popover has its height only after it found its place.
+      await expect
+        .poll(() => {
+          boxOf().scrollTop = 100;
+          return line();
+        })
+        .toEqual(['1px', 'none']);
       const window = room?.closest('.nd-modal, .nd-popover')?.getBoundingClientRect() ?? new DOMRect();
       const { left, right } = room?.getBoundingClientRect() ?? new DOMRect();
       expect([left - window.left, window.right - right].map(Math.round)).toEqual([1, 1]);
