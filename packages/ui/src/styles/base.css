@@ -9,6 +9,8 @@
     --nd-text-s: 0.8125rem;
     --nd-text-l: 1rem;
     --nd-text-xl: 1.1875rem;
+    --nd-text-2xl: 1.5rem;
+    --nd-text-3xl: 1.875rem;
     /* The z-index of windows and popups. An application with fixed parts of its own can change it on `:root`. */
     --nd-layer: 10;
     --nd-control: 2rem;

@@ -33,6 +33,7 @@
     }
     &[aria-selected='true'] {
       --nd-ink: var(--nd-on-selected);
+      --nd-text: var(--nd-on-selected);
       --nd-dim: var(--nd-on-selected-dim);
       --nd-neutral-text: var(--nd-on-selected-dim);
       --nd-focus: var(--nd-on-selected);

@@ -104,7 +104,7 @@
     border: 1px solid transparent;
     border-radius: var(--nd-radius-m);
     background: transparent;
-    color: var(--nd-ink);
+    color: var(--nd-text);
     font: var(--nd-weight) var(--nd-text-s)/1.45 var(--nd-font);
     text-align: start;
     white-space: nowrap;

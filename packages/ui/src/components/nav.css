@@ -33,6 +33,7 @@
 
       &[aria-current] {
         --nd-ink: var(--nd-on-thumb);
+        --nd-text: var(--nd-on-thumb);
         --nd-dim: var(--nd-on-selected-dim);
         --nd-neutral-text: var(--nd-on-selected-dim);
         background: var(--nd-thumb);
@@ -52,9 +53,11 @@
     margin: 0;
     padding: calc(0.375rem + var(--nd-nudge) / 2) 0.625rem 0.375rem;
     color: var(--nd-rail-title);
-    font-size: var(--nd-text-s);
-    font-weight: var(--nd-weight-strong);
+    font-size: var(--nd-head-size);
+    font-weight: var(--nd-head-weight);
     line-height: 1.4;
+    letter-spacing: var(--nd-head-space);
+    text-transform: var(--nd-head-case);
   }
 
   .nd-nav-list > ul {
@@ -72,7 +75,7 @@
     padding-inline: 0.5625rem;
     border: 1px solid transparent;
     border-radius: var(--nd-radius-m);
-    color: var(--nd-ink);
+    color: var(--nd-text);
     text-decoration: none;
     -webkit-tap-highlight-color: transparent;
 
@@ -89,6 +92,7 @@
 
     &[aria-current] {
       --nd-ink: var(--nd-on-selected);
+      --nd-text: var(--nd-on-selected);
       --nd-dim: var(--nd-on-selected-dim);
       --nd-neutral-text: var(--nd-on-selected-dim);
       --nd-focus: var(--nd-on-selected);

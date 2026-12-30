@@ -4,7 +4,7 @@
     display: flex;
     flex-direction: column;
     min-inline-size: 0;
-    color: var(--nd-ink);
+    color: var(--nd-text);
 
     /* The height is always the same, so that nothing around the list moves. */
     &[data-kind='own'] {
@@ -132,9 +132,11 @@
   .nd-choices-group {
     padding: calc(0.5rem + var(--nd-nudge)) 0.625rem 0.25rem;
     color: var(--nd-dim);
-    font-size: var(--nd-text-s);
-    font-weight: var(--nd-weight-medium);
+    font-size: var(--nd-head-size);
+    font-weight: var(--nd-head-weight);
     line-height: 1.35;
+    letter-spacing: var(--nd-head-space);
+    text-transform: var(--nd-head-case);
   }
 
   .nd-choices-empty:not(:empty) {

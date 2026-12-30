@@ -24,6 +24,7 @@ const tones = ['neutral', 'info', 'success', 'warning', 'attention', 'danger'] a
 // Text needs 4.5:1, and a mark or the limit of a control needs 3:1 (WCAG 2.2 AA).
 const text: readonly (readonly [string, readonly string[]])[] = [
   ['ink', [...surfaces, 'well', 'well-focus', 'highlight', 'row-selected']],
+  ['text', [...surfaces, 'well', 'well-focus', 'highlight', 'row-selected']],
   ['dim', [...surfaces, 'well', 'segmented', 'highlight', 'row-selected']],
   ['link', surfaces],
   ['on-accent', ['accent-fill', 'accent-fill-hover', 'accent-fill-press']],
@@ -204,12 +205,12 @@ describe.each(looks)('%s', (name) => {
 
     test('normal and quiet text have a contrast of 4.5:1 or more on each state of a control', () => {
       const states = ['fill', 'fill-hover', 'fill-press'];
-      const low = ['ink', 'dim'].flatMap((front) => lowOn(front, [...pages, 'well'], states));
+      const low = ['ink', 'text', 'dim'].flatMap((front) => lowOn(front, [...pages, 'well'], states));
       expect(low).toEqual([]);
     });
 
     test('each text has a contrast of 4.5:1 or more on a fill in the card of an own message', () => {
-      const words = ['ink', 'dim', 'link', ...tones.map((tone) => `${tone}-text`)];
+      const words = ['ink', 'text', 'dim', 'link', ...tones.map((tone) => `${tone}-text`)];
       expect(words.flatMap((front) => lowOn(front, ['bubble'], ['bubble-fill']))).toEqual([]);
     });
 

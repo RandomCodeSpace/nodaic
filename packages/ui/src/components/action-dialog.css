@@ -9,7 +9,7 @@
     inline-size: min(34rem, 95vw);
     padding: min(1rem, 4vw);
     overflow: auto;
-    border-radius: var(--nd-radius-xl);
+    border-radius: var(--nd-radius-window);
   }
   .nd-action-head {
     display: flex;
@@ -19,7 +19,7 @@
     margin-block-end: 0.75rem;
     & h2 {
       margin: 0;
-      font-size: var(--nd-text-xl);
+      font-size: var(--nd-title-m);
       font-weight: var(--nd-weight-title);
       padding-block-start: var(--nd-nudge);
     }

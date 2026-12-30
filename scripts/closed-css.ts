@@ -9,7 +9,7 @@ import { list as parts, parse, Rule, type AtRule, type Container, type Plugin, t
  * the order in a row or a grid.
  */
 export const design =
-  /^(?:-webkit-|-moz-)?(?:color|color-scheme|background(?:-.+)?|border(?!-spacing).*|box-shadow|outline(?:-.+)?|font(?:-.+)?|line-height|letter-spacing|word-spacing|text-(?!align|overflow|wrap|size-adjust).+|fill(?:-.+)?|stroke(?:-(?!dashoffset).+)?|padding(?:-.+)?|appearance|accent-color|caret-color|list-style(?:-.+)?|backdrop-filter|cursor|user-select|box-sizing|overflow-wrap)$/;
+  /^(?:-webkit-|-moz-)?(?:color|color-scheme|background(?:-.+)?|border(?!-spacing).*|box-shadow|outline(?:-.+)?|font(?:-.+)?|line-height|letter-spacing|word-spacing|text-(?!align|overflow|wrap|size-adjust).+|fill(?:-.+)?|stroke(?:-(?!dashoffset).+)?|padding(?:-.+)?|appearance|accent-color|caret-color|list-style(?:-.+)?|backdrop-filter|cursor|user-select|box-sizing|overflow-wrap|corner-shape)$/;
 
 /** With `!important`, an earlier layer is stronger. `prose` is the closed part of `text`. */
 export const order = ['base', 'look', 'text', 'parts', 'prose', 'guard']
@@ -94,6 +94,18 @@ function addSizing(layer: AtRule): void {
   });
 }
 
+/**
+ * Each corner with a radius of the look also has the form of the look. A browser that does not know the form draws a normal
+ * corner. What is round in each look, for example a dot or a tag, stays round.
+ */
+function addCorners(layer: AtRule): void {
+  layer.walkDecls('border-radius', (radius) => {
+    if (radius.value === 'inherit') radius.cloneAfter({ prop: 'corner-shape', value: 'inherit' });
+    else if (/var\(--nd-radius-(?!tag)/.test(radius.value))
+      radius.cloneAfter({ prop: 'corner-shape', value: 'var(--nd-corner)' });
+  });
+}
+
 /** Puts a condition at the element of a selector, and before its `::before`. */
 function onElement(selector: string, condition: string): string {
   const pseudo = /::?(?:before|after)$|::[\w-]+(?:\([^()]*\))?$/.exec(selector)?.[0] ?? '';
@@ -160,6 +172,7 @@ function close(root: Root): void {
   root.walkAtRules('layer', (layer) => {
     if (layer.params === 'nodaic.parts') {
       addSizing(layer);
+      addCorners(layer);
       addMotion(layer);
     }
     if (layer.params === 'nodaic.parts' || layer.params === 'nodaic.guard') important(layer, design);

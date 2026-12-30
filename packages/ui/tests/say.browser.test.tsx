@@ -105,7 +105,8 @@ test('goes away by itself, but not while the pointer is on it', async () => {
   await userEvent.hover(document.documentElement, corner);
   await expect.poll(bubble, { timeout: 1000 }).not.toBeNull();
   await expect.poll(bubble, { timeout: 4000 }).toBeNull();
-});
+  // The waits alone need more than four seconds.
+}, 20_000);
 
 test('stays in the window, follows its control, and stays if the control goes away', async () => {
   const screen = await render(

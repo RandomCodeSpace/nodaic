@@ -1,5 +1,6 @@
 @layer nodaic.parts {
   .nd-link {
+    --nd-prose-ink: currentColor;
     border-radius: var(--nd-radius-xs);
     color: var(--nd-link);
     text-decoration: underline;

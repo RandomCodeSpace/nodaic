@@ -9,7 +9,7 @@
     border-radius: var(--nd-radius-xs);
     background: var(--nd-raised);
     color: var(--nd-ink);
-    font-family: var(--nd-font-mono);
+    font-family: var(--nd-font-key);
     font-size: var(--nd-text-xs);
     line-height: 1.4;
     text-align: center;

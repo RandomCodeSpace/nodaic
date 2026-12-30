@@ -8,22 +8,22 @@
   {
     "name": "Styles of all components",
     "path": "packages/ui/dist/styles.css",
-    "limit": "28.5 kB"
+    "limit": "30 kB"
   },
   {
     "name": "Styles of 16 components, with the tokens of Paper",
     "path": "packages/ui/tests/some.css",
-    "limit": "8.6 kB"
+    "limit": "9 kB"
   },
   {
     "name": "Paper",
     "path": "packages/ui/dist/paper.css",
-    "limit": "2.3 kB"
+    "limit": "2.5 kB"
   },
   {
     "name": "Transit",
     "path": "packages/ui/dist/transit.css",
-    "limit": "2.2 kB"
+    "limit": "2.5 kB"
   },
   {
     "name": "One component without Base UI",
@@ -168,7 +168,7 @@
   {
     "name": "Styles of the chat components",
     "path": "packages/chat/dist/styles.css",
-    "limit": "8.2 kB"
+    "limit": "8.6 kB"
   },
   {
     "name": "Chat: Message",

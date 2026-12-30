@@ -199,8 +199,10 @@
   .nd-menu-label {
     padding: calc(0.375rem + var(--nd-nudge) / 2) 0.5625rem 0.25rem;
     color: var(--nd-dim);
-    font-size: var(--nd-text-xs);
-    font-weight: var(--nd-weight-strong);
+    font-size: var(--nd-head-size);
+    font-weight: var(--nd-head-weight);
+    letter-spacing: var(--nd-head-space);
+    text-transform: var(--nd-head-case);
   }
 
   .nd-menu-content {
@@ -226,6 +228,8 @@
       color: var(--nd-ink);
       font-size: inherit;
       font-weight: inherit;
+      letter-spacing: inherit;
+      text-transform: inherit;
     }
   }
 

@@ -28,8 +28,9 @@
   .nd-popover-title {
     margin: 0;
     padding-block-start: var(--nd-nudge);
-    font-size: var(--nd-text-m);
-    font-weight: var(--nd-weight-strong);
+    font-size: var(--nd-title-s);
+    font-weight: var(--nd-weight-title);
+    line-height: 1.35;
   }
 
   .nd-popover-description {

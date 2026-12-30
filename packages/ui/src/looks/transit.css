@@ -29,6 +29,8 @@
 
     /* Text */
     --nd-ink: light-dark(#15181a, #ffffff);
+    /* Longer text, and what a person chooses from. Titles and strong words have `ink`. */
+    --nd-text: var(--nd-ink);
     --nd-dim: light-dark(#485053, #c1c6c8);
     --nd-faint: light-dark(#80888b, #858d91);
     --nd-link: light-dark(#0060a9, #66b5ee);
@@ -118,11 +120,14 @@
     --nd-on-danger: light-dark(#ffffff, #0b0d0e);
 
     /* Form */
+    /* `round`, or `squircle` for a browser that knows it */
+    --nd-corner: round;
     --nd-radius-xs: 0.25rem;
     --nd-radius-s: 0.3125rem;
     --nd-radius-m: 0.375rem;
     --nd-radius-l: 0.5rem;
     --nd-radius-xl: 0.5rem;
+    --nd-radius-window: 0.5rem;
     --nd-radius-tag: 0.3125rem;
     --nd-radius-table: 0;
 
@@ -153,6 +158,18 @@
     --nd-weight-tag: 700;
     --nd-weight-head: 650;
     --nd-weight-row: 700;
+
+    /* The titles of windows: of a small one, for example a popover, and of a dialog */
+    --nd-title-s: 0.9375rem;
+    --nd-title-m: 1.1875rem;
+    /* The small head above a group, for example in a menu or beside a page */
+    --nd-head-size: var(--nd-text-xs);
+    --nd-head-weight: 700;
+    --nd-head-case: none;
+    --nd-head-space: normal;
+    /* The letters of a key, and code in a text beside the letters around it */
+    --nd-font-key: var(--nd-font-mono);
+    --nd-code-size: 0.875em;
     --nd-text-brand: 1.1875rem;
     --nd-nudge: 0.2em;
 

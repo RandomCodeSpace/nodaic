@@ -105,6 +105,7 @@
 
     &[data-active] {
       --nd-ink: var(--nd-on-thumb);
+      --nd-text: var(--nd-on-thumb);
       --nd-dim: var(--nd-on-selected-dim);
       --nd-neutral-text: var(--nd-on-selected-dim);
       background: var(--nd-thumb);

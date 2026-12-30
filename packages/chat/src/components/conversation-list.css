@@ -21,7 +21,7 @@
     display: flex;
     align-items: center;
     border-radius: var(--nd-radius-m);
-    color: var(--nd-ink);
+    color: var(--nd-text);
 
     @media (hover: hover) {
       &:hover {
@@ -38,6 +38,7 @@
       & > .nd-chats-item,
       & > .nd-chats-more {
         --nd-ink: var(--nd-on-selected);
+        --nd-text: var(--nd-on-selected);
         --nd-dim: var(--nd-on-selected-dim);
         --nd-neutral-text: var(--nd-on-selected-dim);
         --nd-focus: var(--nd-on-selected);

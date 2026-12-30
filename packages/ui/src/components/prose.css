@@ -13,7 +13,10 @@
     --nd-prose-h2: 1.4em !important;
     --nd-prose-h3: 1.2em !important;
     --nd-prose-ul: 1.5em !important;
+    /* A title and a strong word */
+    --nd-prose-ink: var(--nd-ink) !important;
     min-inline-size: 0;
+    color: var(--nd-text);
     line-height: 1.6;
     overflow-wrap: anywhere;
 
@@ -45,6 +48,7 @@
     }
 
     &[data-quiet] {
+      --nd-prose-ink: currentColor !important;
       color: var(--nd-dim);
       font-size: var(--nd-text-s);
 
@@ -63,6 +67,7 @@
 
     & :is(h1, h2, h3, h4, h5, h6):--text {
       margin-block: var(--nd-prose-head) var(--nd-prose-head-end);
+      color: var(--nd-prose-ink);
       font-size: 1em;
       font-weight: var(--nd-weight-title);
       line-height: 1.25;
@@ -104,6 +109,7 @@
     }
 
     & dt:--text {
+      color: var(--nd-prose-ink);
       font-weight: var(--nd-weight-strong);
     }
 
@@ -111,7 +117,13 @@
       margin-inline-start: 1.5em;
     }
 
+    /* A strong word in it has its color. */
+    & :is(a, blockquote, mark):--text {
+      --nd-prose-ink: currentColor !important;
+    }
+
     & strong:--text {
+      color: var(--nd-prose-ink);
       font-weight: var(--nd-weight-strong);
     }
 
@@ -158,7 +170,7 @@
 
     & :is(code, kbd, samp):--text {
       font-family: var(--nd-font-mono);
-      font-size: 0.875em;
+      font-size: var(--nd-code-size);
     }
 
     /* In a block, the code has no surface of its own. */
@@ -206,6 +218,7 @@
     }
 
     & th:--text {
+      color: var(--nd-prose-ink);
       font-weight: var(--nd-weight-strong);
     }
 

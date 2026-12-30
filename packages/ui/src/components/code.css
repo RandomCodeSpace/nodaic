@@ -4,7 +4,7 @@
     border-radius: var(--nd-radius-xs);
     background: var(--nd-fill);
     font-family: var(--nd-font-mono);
-    font-size: 0.875em;
+    font-size: var(--nd-code-size);
     overflow-wrap: anywhere;
     -webkit-box-decoration-break: clone;
     box-decoration-break: clone;

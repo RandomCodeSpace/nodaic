@@ -78,6 +78,7 @@
   }
 
   .nd-message-body {
+    color: var(--nd-text);
     min-inline-size: 0;
     max-inline-size: 100%;
     line-height: 1.55;
@@ -229,6 +230,11 @@
 
   .nd-message[data-actions='over'][data-from='user'] > .nd-message-body {
     position: relative;
+
+    /* The buttons stand beside the card, so they never cover the words. */
+    @media (hover: hover) {
+      max-inline-size: min(100% - 7rem, var(--nd-message-card, 34rem));
+    }
 
     /* A long press opens the menu, which can also copy the text. */
     @media (pointer: coarse) {

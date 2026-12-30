@@ -11,8 +11,10 @@
 
     &[data-size='caption'] {
       color: var(--nd-dim);
-      font-size: var(--nd-text-xs);
-      font-weight: var(--nd-weight-medium);
+      font-size: var(--nd-head-size);
+      font-weight: var(--nd-head-weight);
+      letter-spacing: var(--nd-head-space);
+      text-transform: var(--nd-head-case);
     }
 
     &[data-size='m'] {
@@ -24,11 +26,11 @@
     }
 
     &[data-size='xl'] {
-      font-size: 1.5rem;
+      font-size: var(--nd-text-2xl);
     }
 
     &[data-size='2xl'] {
-      font-size: 1.875rem;
+      font-size: var(--nd-text-3xl);
       line-height: 1.15;
     }
   }

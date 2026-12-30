@@ -8,7 +8,7 @@
     max-block-size: calc(var(--nd-room, 100dvh) - var(--nd-finder-top) - 1rem);
     margin-inline: auto;
     padding: 0;
-    border-radius: var(--nd-radius-xl);
+    border-radius: var(--nd-radius-window);
     overflow: hidden;
 
     &[data-wide] {

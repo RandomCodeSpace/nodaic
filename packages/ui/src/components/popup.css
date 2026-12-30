@@ -38,7 +38,7 @@
     padding: calc(0.25rem + var(--nd-nudge) / 2) 0.5625rem 0.25rem;
     border-radius: var(--nd-radius-m);
     outline: 0;
-    color: var(--nd-ink);
+    color: var(--nd-text);
     text-decoration: none;
     cursor: pointer;
     user-select: none;
