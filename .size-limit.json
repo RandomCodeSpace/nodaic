@@ -51,7 +51,7 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ ShellBlock }",
     "ignore": ["react", "react-dom"],
-    "limit": "4.7 kB"
+    "limit": "5.2 kB"
   },
   {
     "name": "Diff",
@@ -300,14 +300,14 @@
     "path": "packages/graph/dist/index.js",
     "import": "{ GraphPicture }",
     "ignore": ["react", "react-dom"],
-    "limit": "10.4 kB"
+    "limit": "10.5 kB"
   },
   {
     "name": "Graph, before it starts",
     "path": "packages/graph/dist/graph.js",
     "import": "{ Graph }",
     "ignore": ["react", "react-dom", "./live.js"],
-    "limit": "11.1 kB"
+    "limit": "11.2 kB"
   },
   {
     "name": "Graph, the part that moves",
@@ -321,7 +321,7 @@
     "path": "packages/graph/dist/mermaid/index.js",
     "import": "{ Mermaid }",
     "ignore": ["react", "react-dom", "./load.js", "./ahead.js"],
-    "limit": "16 kB"
+    "limit": "16.1 kB"
   },
   {
     "name": "Mermaid, the code of all kinds together. A page loads only its own kinds.",
@@ -406,7 +406,7 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ CodeView }",
     "ignore": ["react", "react-dom"],
-    "limit": "12.5 kB"
+    "limit": "12.6 kB"
   },
   {
     "name": "QrCode",

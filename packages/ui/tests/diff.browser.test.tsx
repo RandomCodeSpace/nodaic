@@ -734,7 +734,7 @@ describe('the states', () => {
     const screen = await render(<Diff path="a" state="cut" hunks={small} added={9000} removed={1} />);
     await expect.element(screen.getByText(/^This diff is too large/)).toBeVisible();
     await expect.element(screen.getByText(/^The diff continues/)).toBeVisible();
-    await expect.element(screen.getByText('+9000')).toBeVisible();
+    await expect.element(screen.getByText('+9,000')).toBeVisible();
   });
 });
 
@@ -1358,6 +1358,7 @@ test('the numbers leave a side with zero out, and have the colors of the meter',
     [12, 3, '12 added, 3 removed', '+12−3'],
     [5, 0, '5 added', '+5'],
     [0, 7, '7 removed', '−7'],
+    [1944, 1_234_567, '1,944 added, 1,234,567 removed', '+1,944−1,234,567'],
     [0, 0, '', ''],
   ] as const;
   await render(
@@ -1429,4 +1430,29 @@ test('the server HTML starts without a fault', async () => {
   root.unmount();
   host.remove();
   fault.mockRestore();
+});
+
+test('the browser takes the counts of the server without a change', async () => {
+  const { locale } = Intl.NumberFormat('de').resolvedOptions();
+  const counts = (
+    <Translation words={{ locale }}>
+      <DiffCount added={1944} removed={12_000} />
+    </Translation>
+  );
+  const host = document.createElement('div');
+  document.body.append(host);
+  host.append(...new DOMParser().parseFromString(renderToString(counts), 'text/html').body.children);
+  const faults: unknown[] = [];
+  const root = hydrateRoot(host, counts, {
+    onRecoverableError: (fault) => {
+      faults.push(fault);
+    },
+  });
+  await new Promise((done) => {
+    setTimeout(done, 100);
+  });
+  expect(faults).toEqual([]);
+  expect(host.textContent).toContain('+1.944−12.000');
+  root.unmount();
+  host.remove();
 });

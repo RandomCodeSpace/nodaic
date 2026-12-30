@@ -26,15 +26,28 @@
     border-radius: inherit;
     scrollbar-width: thin;
 
-    [data-height='small'] > & {
+    /* `useCut` decides. A text that wraps can be a little higher, until its real height is known. */
+    [data-height='small'][data-cut='maybe'] > & {
+      max-block-size: 21rem;
+    }
+
+    [data-height='small'][data-cut='sure'] > & {
       max-block-size: 12rem;
     }
 
-    [data-height='medium'] > & {
+    [data-height='medium'][data-cut='maybe'] > & {
+      max-block-size: 33rem;
+    }
+
+    [data-height='medium'][data-cut='sure'] > & {
       max-block-size: 24rem;
     }
 
-    [data-height='large'] > & {
+    [data-height='large'][data-cut='maybe'] > & {
+      max-block-size: 54rem;
+    }
+
+    [data-height='large'][data-cut='sure'] > & {
       max-block-size: 45rem;
     }
 

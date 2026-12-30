@@ -10,6 +10,7 @@ import {
 } from 'react';
 import { useLayoutEffect } from './use-layout-effect.ts';
 import type { Name } from './closed-types.ts';
+import { countText } from './count-text.ts';
 import { cx } from './cx.ts';
 import { MeterMark } from './meter-mark.tsx';
 import type { NativeProps } from './native-props.ts';
@@ -107,7 +108,7 @@ function counted(
 }
 
 function words(states: readonly { state: MeterState; count: number }[]): string {
-  return states.map(({ state, count }) => `${String(count)} ${state.label}`).join(', ');
+  return states.map(({ state, count }) => `${countText(count)} ${state.label}`).join(', ');
 }
 
 function Part({
@@ -276,8 +277,8 @@ export const ShareMeter = withRef(function ShareMeter<
     useJoinedRef(glide, ref),
     'nd-share-meter',
     [
-      ...list.map((part) => `${part.label} ${part.valueText ?? String(part.value)}`),
-      ...(limitText && limit !== undefined ? [`${limitText} ${String(limit)}`] : []),
+      ...list.map((part) => `${part.label} ${part.valueText ?? countText(part.value)}`),
+      ...(limitText && limit !== undefined ? [`${limitText} ${countText(limit)}`] : []),
     ].join(', '),
     <>
       <span className="nd-share-track nd">
@@ -325,8 +326,8 @@ export const ForecastMeter = withRef(function ForecastMeter<Label extends string
     rest,
     useJoinedRef(glide, ref),
     'nd-forecast-meter',
-    `${String(used)} of ${String(max)} used, forecast ${String(forecast)}` +
-      (expected === undefined ? '' : `, expected by now ${String(expected)}`),
+    `${countText(used)} of ${countText(max)} used, forecast ${countText(forecast)}` +
+      (expected === undefined ? '' : `, expected by now ${countText(expected)}`),
     <>
       <span className="nd-forecast-track nd" data-over={forecast > max || used > max ? '' : undefined}>
         <Part tone={paints} width={share(forecast)} data-forecast />
@@ -354,7 +355,7 @@ export const DiffMeter = withRef(function DiffMeter<Label extends string>(
     { ...rest, ...(total > 0 ? undefined : { 'data-empty': true }) },
     useJoinedRef(glide, ref),
     'nd-diff-meter',
-    `${String(added)} added, ${String(removed)} removed`,
+    `${countText(added)} added, ${countText(removed)} removed`,
     shares.map((share, at) => (
       <Part
         // oxlint-disable-next-line react/no-array-index-key -- a part is its place in the bar

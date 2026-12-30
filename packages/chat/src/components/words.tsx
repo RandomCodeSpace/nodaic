@@ -1,6 +1,6 @@
 'use client';
 
-import { createWords } from '@nodaic/ui/internal';
+import { countText, createWords } from '@nodaic/ui/internal';
 
 /** The texts that the components have of their own. */
 export const chatEnglish = {
@@ -17,9 +17,9 @@ export const chatEnglish = {
   copy: 'Copy',
   done: 'Done',
   dropFiles: 'Drop the files here',
-  earlierSteps: (count: number): string => `${String(count)} earlier ${count === 1 ? 'step' : 'steps'}`,
+  earlierSteps: (count: number): string => `${countText(count)} earlier ${count === 1 ? 'step' : 'steps'}`,
   failed: 'Failed',
-  files: (count: number): string => `${String(count)} ${count === 1 ? 'file' : 'files'}`,
+  files: (count: number): string => `${countText(count)} ${count === 1 ? 'file' : 'files'}`,
   ghostText: (text: string): string => `Suggestion: ${text} Press the right arrow key to take it.`,
   good: 'Good answer',
   inNewTab: '(opens in a new tab)',
@@ -30,13 +30,13 @@ export const chatEnglish = {
   messageActions: 'Message actions',
   messageFailed: 'This message failed.',
   moreTools: 'More tools',
-  newMessages: (count: number): string => `${String(count)} new ${count === 1 ? 'message' : 'messages'}`,
+  newMessages: (count: number): string => `${countText(count)} new ${count === 1 ? 'message' : 'messages'}`,
   noConversations: 'No conversations yet.',
   noResult: 'No result',
   notLoaded: 'The messages could not be loaded.',
   older: 'Older',
   placeOf: (place: number, count: number): string => `${String(place)} of ${String(count)}`,
-  readMessages: (count: number): string => `${count.toLocaleString('en')} messages read`,
+  readMessages: (count: number): string => `${countText(count)} messages read`,
   removeFile: (name: string): string => `Remove ${name}`,
   running: 'Running',
   selectionActions: 'Actions for the selected text',

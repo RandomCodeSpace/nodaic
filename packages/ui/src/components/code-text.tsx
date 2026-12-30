@@ -3,17 +3,17 @@ import { drawToken as draw, type CodeToken } from './code-token.tsx';
 import { useLayoutEffect } from './use-layout-effect.ts';
 
 /**
- * Holds the end of the box while its content grows. It compares the position with the height before the change, so it
- * needs no scroll event, and a scroll up counts at once.
+ * Holds the end of the box while its content grows. It compares the position with the end before the change, so it needs no
+ * scroll event, and a scroll up counts at once. A box that did not scroll before was at its end.
  */
 export function useFollow(box: RefObject<HTMLElement | null>, active: boolean): void {
   const before = useRef(0);
   useLayoutEffect(() => {
     const element = box.current;
     if (!active || !element) return;
-    if (element.scrollTop + element.clientHeight >= before.current - 8)
+    if (element.scrollTop >= before.current - 8)
       element.scrollTo({ top: element.scrollHeight, behavior: 'instant' });
-    before.current = element.scrollHeight;
+    before.current = element.scrollHeight - element.clientHeight;
   });
 }
 

@@ -57,15 +57,28 @@
       max-inline-size: 100%;
     }
 
-    &[data-height='small'] pre {
+    /* `useCut` decides. A text that wraps can be a little higher, until its real height is known. */
+    &[data-height='small'][data-cut='maybe'] pre {
+      max-block-size: 21rem;
+    }
+
+    &[data-height='small'][data-cut='sure'] pre {
       max-block-size: 12rem;
     }
 
-    &[data-height='medium'] pre {
+    &[data-height='medium'][data-cut='maybe'] pre {
+      max-block-size: 33rem;
+    }
+
+    &[data-height='medium'][data-cut='sure'] pre {
       max-block-size: 24rem;
     }
 
-    &[data-height='large'] pre {
+    &[data-height='large'][data-cut='maybe'] pre {
+      max-block-size: 54rem;
+    }
+
+    &[data-height='large'][data-cut='sure'] pre {
       max-block-size: 45rem;
     }
 

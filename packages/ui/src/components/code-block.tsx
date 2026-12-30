@@ -1,12 +1,12 @@
 'use client';
 
 import { memo, useRef, type ForwardedRef, type ReactElement, type ReactNode } from 'react';
+import { heightOf, linesIn, useCut } from './code-cut.ts';
 import { Part, parts, useFollow, whole } from './code-text.tsx';
 import { drawToken as draw, type CodeToken } from './code-token.tsx';
 import { CopyButton } from './copy-button.tsx';
 import { cx } from './cx.ts';
 import type { NativeProps } from './native-props.ts';
-import { oneOf } from './one-of.ts';
 import { useScrollStop } from './use-scroll-stop.ts';
 import { withRef } from './with-ref.ts';
 import { useWords } from './words.tsx';
@@ -34,7 +34,10 @@ interface CodeBlockBase extends Omit<NativeProps<'figure'>, 'children' | 'title'
    * how a person reads it. `anywhere` is for an output: nothing scrolls to the side.
    */
   wrap?: boolean | 'anywhere';
-  /** The largest height, about 8, 16 or 32 lines. Then the block scrolls. */
+  /**
+   * The largest height, about 8, 16 or 32 lines. Then the block scrolls. If only some more lines had no room, it shows all of
+   * them.
+   */
   height?: 'small' | 'medium' | 'large';
   /** Keeps the newest line in view while the text grows. If a person scrolls up, the block stays there. */
   follow?: boolean;
@@ -81,6 +84,8 @@ export const CodeBlock = withRef(function CodeBlock(
 ): ReactElement {
   const words = useWords();
   const scroll = useRef<HTMLPreElement>(null);
+  const most = heightOf(height);
+  const cut = useCut(scroll, most, contentOf(code, wrap !== false));
   useScrollStop(scroll);
   useFollow(scroll, follow);
   const button =
@@ -96,7 +101,8 @@ export const CodeBlock = withRef(function CodeBlock(
       data-variant={variant === 'quiet' ? 'quiet' : undefined}
       data-copy={copy === 'hover' ? 'hover' : undefined}
       data-wrap={wrap === false ? undefined : wrap === 'anywhere' ? 'anywhere' : 'words'}
-      data-height={height && oneOf(height, ['small', 'medium', 'large'], 'medium')}
+      data-height={most}
+      data-cut={cut}
       data-fit={fit ? '' : undefined}
     >
       {head ? (
@@ -142,6 +148,14 @@ type CodeLine = string | readonly CodeToken[];
 
 function linesOf(code: CodeBlockProps['code']): readonly CodeLine[] {
   return typeof code === 'string' ? code.split('\n') : code;
+}
+
+/** One more line for the space above and below the text. */
+function contentOf(code: CodeBlockProps['code'], wraps: boolean): { lines: number; letters?: number } {
+  if (typeof code === 'string') return { lines: linesIn(code) + 0.9, ...(wraps && { letters: code.length }) };
+  let letters = 0;
+  if (wraps) for (const line of code) for (const { text } of line) letters += text.length;
+  return { lines: code.length + 0.9, ...(wraps && { letters }) };
 }
 
 function textOf(code: CodeBlockProps['code']): string {
