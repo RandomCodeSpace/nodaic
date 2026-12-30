@@ -43,6 +43,8 @@ function markStop(box: HTMLElement): void {
 
 /** A column with sentences needs room for some words. */
 const sentence = 16;
+/** The name of a row that is not longer stays in one line, for example "Step 12". */
+const name = 12;
 
 const nothing = /^(?:[-–—]|n\/a)?$/i;
 const number =
@@ -73,7 +75,8 @@ function markCells(table: HTMLTableElement): void {
       if (cell.colSpan > 1) continue;
       const text = (cell.textContent ?? '').trim();
       (columns[index] ??= []).push(text);
-      cell.toggleAttribute('data-nd-line', text.length <= sentence && /^[^\p{L}\d]{0,2}\d/u.test(text));
+      const short = text.length <= sentence && /^[^\p{L}\d]{0,2}\d/u.test(text);
+      cell.toggleAttribute('data-nd-line', short || (index === 0 && text.length <= name));
       if (text.length >= sentence && /\s/.test(text)) long.add(index);
     }
   // The first column starts at the edge of the text.

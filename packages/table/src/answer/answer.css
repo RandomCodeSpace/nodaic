@@ -9,16 +9,19 @@
     grid-template-columns: minmax(0, 1fr);
     margin-block: var(--nd-prose-space, 0.875em);
 
-    & > .nd-prose-table {
+    & > .nd-prose-card {
       grid-area: 1 / 1;
       margin-block: 0;
+    }
+
+    & > .nd-prose-card > .nd-prose-table {
       /* The table keeps the reading place itself, because not all browsers do. */
       overflow-anchor: none;
 
       /* The bar below it has a place of its own, and both together are as high as a `ProseTable`. */
       @media not (pointer: coarse) {
         &[data-many] {
-          max-block-size: 30rem;
+          max-block-size: 29.875rem;
         }
       }
     }
@@ -30,28 +33,10 @@
     /* The box of the bar */
     & [data-bar] {
       position: relative;
-
-      &:first-child {
-        --nd-cell-start: 0em;
-      }
-
-      &:last-child {
-        --nd-cell-end: 0em;
-      }
     }
 
     & tr[aria-current='true'] > :is(th, td) {
       background: var(--nd-row-selected);
-
-      &:first-child {
-        border-start-start-radius: var(--nd-radius-xs);
-        border-end-start-radius: var(--nd-radius-xs);
-      }
-
-      &:last-child {
-        border-start-end-radius: var(--nd-radius-xs);
-        border-end-end-radius: var(--nd-radius-xs);
-      }
 
       @media (forced-colors: active) {
         background: Highlight;
@@ -169,6 +154,7 @@
     align-items: center;
     justify-content: center;
     gap: 0.375rem;
+    inline-size: 100%;
     block-size: 2rem;
     margin: 0;
     padding: var(--nd-nudge) 0.5rem 0;
@@ -247,7 +233,6 @@
 
   .nd-answer-none {
     padding: 1.25em 0;
-    border-block-end: 1px solid var(--nd-line-row);
     color: var(--nd-dim);
     text-align: center;
   }

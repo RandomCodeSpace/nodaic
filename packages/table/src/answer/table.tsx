@@ -347,87 +347,89 @@ const TableView = withRef(function AnswerTable<Row>(
       <span id={`${id}name`} className="nd-hidden nd">
         {caption}
       </span>
-      <div className="nd-prose-table nd" data-many={lines.length > 12 ? '' : undefined}>
-        <table
-          {...rest}
-          ref={joined}
-          aria-labelledby={`${id}name`}
-          aria-rowcount={places === undefined ? undefined : found.length + 1}
-          onCopy={(event) => {
-            onCopy?.(event);
-            if (!event.defaultPrevented && copyCells(event.currentTarget, names, event.clipboardData))
-              event.preventDefault();
-          }}
-        >
-          <thead>
-            <tr>
-              {columns.map((column, index) => {
-                const { key, align } = column;
-                const name = column.name || number.format(index + 1);
-                const active = {
-                  sort: settled.sort?.key === key ? settled.sort.direction : undefined,
-                  filter: filtered.has(key),
-                  group: settled.group === key,
-                };
-                const mark = (
-                  <span className="nd-answer-spot nd">
-                    <HeadButton
-                      label={text.columnOptions(name)}
-                      active={active}
-                      button={menu.button(key)}
-                      stop={key === stopNow}
-                      onFocus={() => {
-                        setStop(key);
-                      }}
-                    />
-                  </span>
-                );
-                // Numbers stand at the end, and the button is on the other side of the words.
-                const before = align === 'end' || numbers.has(key);
-                return (
-                  <th
-                    key={key}
-                    scope="col"
-                    // Without a name, a screen reader would say the button with each cell.
-                    aria-label={name}
-                    aria-sort={active.sort}
-                    data-align={align}
-                    data-before={before ? '' : undefined}
-                  >
-                    {before ? mark : null}
-                    {column.head}
-                    {before ? null : mark}
-                  </th>
-                );
-              })}
-            </tr>
-          </thead>
-          {bodies}
-          {found.length === 0 && rows.length > 0 ? (
-            <tbody>
+      <div className="nd-prose-card nd">
+        <div className="nd-prose-table nd" data-many={lines.length > 12 ? '' : undefined}>
+          <table
+            {...rest}
+            ref={joined}
+            aria-labelledby={`${id}name`}
+            aria-rowcount={places === undefined ? undefined : found.length + 1}
+            onCopy={(event) => {
+              onCopy?.(event);
+              if (!event.defaultPrevented && copyCells(event.currentTarget, names, event.clipboardData))
+                event.preventDefault();
+            }}
+          >
+            <thead>
               <tr>
-                <td colSpan={columns.length} className="nd-answer-none nd">
-                  {text.noMatch}
-                </td>
+                {columns.map((column, index) => {
+                  const { key, align } = column;
+                  const name = column.name || number.format(index + 1);
+                  const active = {
+                    sort: settled.sort?.key === key ? settled.sort.direction : undefined,
+                    filter: filtered.has(key),
+                    group: settled.group === key,
+                  };
+                  const mark = (
+                    <span className="nd-answer-spot nd">
+                      <HeadButton
+                        label={text.columnOptions(name)}
+                        active={active}
+                        button={menu.button(key)}
+                        stop={key === stopNow}
+                        onFocus={() => {
+                          setStop(key);
+                        }}
+                      />
+                    </span>
+                  );
+                  // Numbers stand at the end, and the button is on the other side of the words.
+                  const before = align === 'end' || numbers.has(key);
+                  return (
+                    <th
+                      key={key}
+                      scope="col"
+                      // Without a name, a screen reader would say the button with each cell.
+                      aria-label={name}
+                      aria-sort={active.sort}
+                      data-align={align}
+                      data-before={before ? '' : undefined}
+                    >
+                      {before ? mark : null}
+                      {column.head}
+                      {before ? null : mark}
+                    </th>
+                  );
+                })}
               </tr>
-            </tbody>
-          ) : null}
-        </table>
+            </thead>
+            {bodies}
+            {found.length === 0 && rows.length > 0 ? (
+              <tbody>
+                <tr>
+                  <td colSpan={columns.length} className="nd-answer-none nd">
+                    {text.noMatch}
+                  </td>
+                </tr>
+              </tbody>
+            ) : null}
+          </table>
+        </div>
+        {lines.length > 12 ? (
+          <MoreBar
+            table={table}
+            update={more}
+            action={(atEnd) => (atEnd ? text.goToStart : text.goToEnd)}
+            label={(count) =>
+              count === 0
+                ? text.rows(number.format(lines.length), number.format(lines.length))
+                : paged
+                  ? text.moreOnPage(number.format(count))
+                  : text.moreRows(number.format(count), number.format(found.length))
+            }
+          />
+        ) : null}
       </div>
-      {lines.length > 12 ? (
-        <MoreBar
-          table={table}
-          update={more}
-          action={(atEnd) => (atEnd ? text.goToStart : text.goToEnd)}
-          label={(count) =>
-            count === 0
-              ? text.rows(number.format(lines.length), number.format(lines.length))
-              : paged
-                ? text.moreOnPage(number.format(count))
-                : text.moreRows(number.format(count), number.format(found.length))
-          }
-        />
-      ) : null}
       {filtered.size > 0 || paged ? (
         <div className="nd-answer-foot nd">
           {filtered.size > 0 ? (
