@@ -1062,7 +1062,7 @@ func (w *writer) span(n *span) {
 		w.html(`<span class="nd-progress nd" role="progressbar"`)
 		w.attribute("aria-label", label)
 		w.html(` aria-valuemin="0" aria-valuemax="100" aria-valuenow="` + n.name + `" data-tone="info">` +
-			`<svg aria-hidden="true" focusable="false" width="` + n.name + `%" height="100%"></svg></span></span>`)
+			`<svg class="nd-progress-bar nd" aria-hidden="true" focusable="false" width="` + n.name + `%" height="100%"></svg></span></span>`)
 	case keysSpan:
 		w.html(`<span class="docs-keys">`)
 		for i, key := range n.parts {

@@ -29,7 +29,7 @@ Set the look and scheme on the root element.
 | --- | --- | --- |
 | `data-nd-look` | `paper`, `transit` | `paper` |
 | `data-nd-scheme` | `light`, `dark`, `system` | `system` |
-| `data-nd-motion` | `less`, `steps` | The setting of the system |
+| `data-nd-motion` | `full`, `less`, `steps`, `none` | The setting of the system |
 
 ## Follow the system
 
@@ -45,6 +45,12 @@ the attribute. `Theme` has the property `motion` for one section.
 
 The value `steps` is for a remote screen, which sends each change as a picture. It is the same as `less`, but the marks
 of running work still move, about eight times in each second: a `Spinner`, a busy `Button` and an endless `Progress`.
+
+With `none`, nothing moves. The marks of running work stand still, so say in words that something runs. With `full`,
+everything moves, also if the system wants less. Use it only for a choice of the user.
+
+A change of the attribute is cheap, also on a page with many elements. So you can stop the marks while your page has much
+to do.
 
 A mark of running work stops in a part that is `inert`.
 

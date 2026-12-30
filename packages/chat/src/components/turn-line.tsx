@@ -2,7 +2,7 @@
 
 import { cx, toneOrNone, withRef } from '@nodaic/ui/internal';
 import { DiffCount, Spinner } from '@nodaic/ui';
-import { useState, type ForwardedRef, type ReactElement, type ReactNode } from 'react';
+import { useId, useState, type ForwardedRef, type ReactElement, type ReactNode } from 'react';
 import { StepContext } from './step-context.ts';
 import { contentOf, given, type Fold, type StepContent } from './step-content.ts';
 import { useChatWords, type ChatWords } from './words.tsx';
@@ -95,6 +95,7 @@ export const TurnLine = withRef(function TurnLine(
   ref: ForwardedRef<HTMLDivElement>,
 ): ReactElement {
   const words = useChatWords();
+  const id = useId();
   const [own, setOwn] = useState(defaultOpen);
   // A state that does not exist, from JavaScript, is a turn that is done.
   const state = Object.hasOwn(states, givenState) ? givenState : 'done';
@@ -140,6 +141,8 @@ export const TurnLine = withRef(function TurnLine(
             type="button"
             className="nd-turn-line nd"
             aria-expanded={shown}
+            // Closed, the details have no element.
+            aria-controls={shown && given(detail) ? id : undefined}
             onClick={() => {
               setOwn(!shown);
               onOpenChange?.(!shown);
@@ -155,7 +158,9 @@ export const TurnLine = withRef(function TurnLine(
       </div>
       {shown && given(detail) ? (
         <StepContext.Provider value={null}>
-          <div className="nd-turn-detail nd-flow nd">{contentOf(detail)}</div>
+          <div id={id} className="nd-turn-detail nd-flow nd">
+            {contentOf(detail)}
+          </div>
         </StepContext.Provider>
       ) : null}
     </div>

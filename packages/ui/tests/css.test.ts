@@ -196,6 +196,39 @@ describe('the files for each component', () => {
     expect(faults).toEqual([]);
   });
 
+  test('with "none", each endless mark stands still, and "full" is stronger than the system', () => {
+    const [marks, still] = [new Set<string>(), new Set<string>()];
+    for (const css of files.values())
+      parse(css).walkDecls('animation', ({ value, parent }) => {
+        if (parent?.type !== 'rule' || !('selector' in parent)) return;
+        const { selector } = parent as { selector: string };
+        const key = selector.replaceAll(/\[data-nd-motion=(?:"?|'?)none(?:"?|'?)\] ?/g, '');
+        if (key !== selector && !value.includes('infinite')) still.add(key);
+        else if (value.includes('infinite') && !selector.includes('data-nd-motion')) marks.add(selector);
+      });
+    expect(marks.size).toBeGreaterThan(5);
+    expect([...marks].filter((mark) => !still.has(mark))).toEqual([]);
+    for (const css of files.values())
+      parse(css).walkAtRules('media', (media) => {
+        if (/reduced-motion: ?reduce/.test(media.params) && media.parent?.type === 'atrule')
+          media.walkRules((rule) => {
+            if (rule.selector !== ':root') expect(rule.selector).toContain('full');
+          });
+      });
+  });
+
+  test('a rule for less movement ends with a class, so a change of the attribute is cheap', () => {
+    const wrong: string[] = [];
+    for (const css of files.values())
+      parse(css).walkRules(/data-nd-motion/, ({ selectors }) => {
+        for (const selector of selectors) {
+          const last = selector.split(/[\s>+~]+(?![^()[\]]*[)\]])/).at(-1) ?? '';
+          if (!/^(?:[a-z]*\.nd-|\[data-nd-motion)/.test(last)) wrong.push(selector);
+        }
+      });
+    expect(wrong).toEqual([]);
+  });
+
   test('the base has no rule for the page', () => {
     const selectors: string[] = [];
     parse(files.get('base.css') ?? '').walkRules((rule) => {

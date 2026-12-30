@@ -1044,13 +1044,33 @@ test('flash lights a complete row of a table', async () => {
   await expect.poll(() => row.hasAttribute('data-nd-flash')).toBe(false);
 });
 
+test('Escape closes only the tip, and the next one closes the dialog', async () => {
+  await render(
+    <Dialog title="Rename" trigger={<Button>Open</Button>}>
+      <Tooltip text="It copies the name" openOnPress>
+        <IconButton label="Copy">
+          <CloseIcon />
+        </IconButton>
+      </Tooltip>
+    </Dialog>,
+  );
+  await page.getByRole('button', { name: 'Open' }).click();
+  await page.getByRole('button', { name: 'Copy' }).hover();
+  await expect.element(page.getByRole('tooltip')).toBeVisible();
+  await userEvent.keyboard('{Escape}');
+  await expect.element(page.getByRole('tooltip')).not.toBeInTheDocument();
+  await expect.element(page.getByRole('dialog')).toBeVisible();
+  await userEvent.keyboard('{Escape}');
+  await expect.element(page.getByRole('dialog')).not.toBeInTheDocument();
+});
+
 test('a skeleton fills its place, and a busy dot moves only if the user permits it', async () => {
   const screen = await render(
     <div ref={(element) => element?.style.setProperty('height', '200px')}>
       <Skeleton size="block" />
     </div>,
   );
-  expect(document.querySelector('.nd-skeleton > span')?.getBoundingClientRect().height).toBe(200);
+  expect(document.querySelector('.nd-skeleton-line')?.getBoundingClientRect().height).toBe(200);
   await screen.rerender(<Dot busy label="Works" />);
   const dot = document.querySelector('.nd-dot');
   expect(dot?.getAnimations()).toHaveLength(1);

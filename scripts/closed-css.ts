@@ -2,7 +2,7 @@
 // `!important` wins against each rule outside of it, also against one with `!important`. So the build adds it to the
 // properties of the design. The sources stay without it.
 import { readFileSync } from 'node:fs';
-import { parse, Rule, type AtRule, type Container, type Plugin, type Root } from 'postcss';
+import { list as parts, parse, Rule, type AtRule, type Container, type Plugin, type Root } from 'postcss';
 
 /**
  * The design. An application can still set all other properties with `className`: the place, the size, the margin and
@@ -94,9 +94,18 @@ function addSizing(layer: AtRule): void {
   });
 }
 
+/** Puts a condition at the element of a selector, and before its `::before`. */
+function onElement(selector: string, condition: string): string {
+  const pseudo = /::?(?:before|after)$|::[\w-]+(?:\([^()]*\))?$/.exec(selector)?.[0] ?? '';
+  return selector.slice(0, selector.length - pseudo.length) + condition + pseudo;
+}
+
 /**
- * The attribute `data-nd-motion` does the same as the setting of the system. With `steps`, a component can then give a
- * mark of running work its movement back.
+ * The attribute `data-nd-motion` does the same as the setting of the system: `less`. With `steps`, a component can then give
+ * a mark of running work its movement back. With `none`, this mark stands still too. With `full`, the setting of the
+ * system has no effect.
+ *
+ * Each rule names the class of its mark, so a change of the attribute on a large page calculates only the marks again.
  */
 function addMotion(layer: AtRule): void {
   layer.walkAtRules('media', (media) => {
@@ -107,10 +116,38 @@ function addMotion(layer: AtRule): void {
     for (const rule of rules)
       if (rule.type === 'rule')
         rule.selectors = rule.selectors.map(
-          (selector) => `:where([data-nd-motion='less'], [data-nd-motion='steps']) ${selector}`,
+          (selector) =>
+            `:where([data-nd-motion='less'], [data-nd-motion='steps'], [data-nd-motion='none']) ${selector}`,
         );
     media.after(rules);
+    for (const rule of media.nodes ?? [])
+      if (rule.type === 'rule')
+        rule.selectors = rule.selectors.map((selector) =>
+          onElement(selector, ":where(:not([data-nd-motion='full'], [data-nd-motion='full'] *))"),
+        );
   });
+  const marks = new Map<Rule, string>();
+  layer.walkDecls('animation', ({ value, parent }) => {
+    if (
+      !/\binfinite\b/.test(value) ||
+      !(parent instanceof Rule) ||
+      parent.selector.includes('data-nd-motion')
+    )
+      return;
+    // A mark that comes late still comes late.
+    const others = parts.comma(value).filter((part) => !/\binfinite\b/.test(part));
+    marks.set(parent, others.join(', ') || 'none');
+  });
+  for (const [rule, value] of marks) {
+    const still = rule.clone({ nodes: [] });
+    still.append({ prop: 'animation', value });
+    // A rule in a rule names its parent with `&`.
+    const inside = rule.parent instanceof Rule;
+    still.selectors = rule.selectors.map(
+      (selector) => `[data-nd-motion='none'] ${inside && !selector.includes('&') ? '& ' : ''}${selector}`,
+    );
+    rule.after(still);
+  }
 }
 
 function close(root: Root): void {
