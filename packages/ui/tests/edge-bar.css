@@ -22,3 +22,35 @@
   block-size: 100%;
   overflow: auto;
 }
+
+/* A page with a head, some columns and a foot. */
+.test-page {
+  display: flex;
+  flex-direction: column;
+  block-size: 300px;
+}
+
+.test-columns {
+  display: flex;
+  flex: 1;
+  min-block-size: 0;
+}
+
+.test-column {
+  flex: 1;
+  min-inline-size: 0;
+  min-block-size: 0;
+  overflow: auto;
+}
+
+.test-wide {
+  inline-size: max-content;
+  margin: 0;
+}
+
+.test-spaced {
+  box-sizing: border-box;
+  block-size: 100%;
+  padding: 16px;
+  overflow: auto;
+}

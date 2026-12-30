@@ -1,6 +1,6 @@
 // The compiler checks this file with `pnpm types`. Nothing runs here. Each rule has a correct use and a wrong one, and
 // `@ts-expect-error` is a fault itself if the wrong use compiles.
-import type { ReactNode } from 'react';
+import type { ReactNode, RefObject } from 'react';
 import * as ui from '../src/index.ts';
 
 type Props<Component> = Component extends (props: infer P) => ReactNode ? P : never;
@@ -72,6 +72,7 @@ const tabs = [
 const files = [{ value: 'src', label: 'Source', children: [{ value: 'main', label: 'Main' }] }] as const;
 const button = <ui.Button>Open</ui.Button>;
 declare const text: string;
+declare const box: RefObject<HTMLDivElement | null>;
 declare const file: ui.DiffFile;
 declare const maybe: 's' | undefined;
 declare const on: boolean;
@@ -530,6 +531,10 @@ export const together = [
   // @ts-expect-error -- there are two ways to drag
   <ui.Splitter key="" panes={[{ label: 'A', content: 'A' }]} resize="slow" />,
   <ui.EdgeBar key="" side="bottom" aria-label="Actions" />,
+  <ui.EdgeBar key="" side="top" of={box} />,
+  <ui.EdgeBar key="" side="top" of={[box, box]} />,
+  // @ts-expect-error -- a box is a ref, because an element can come later
+  <ui.EdgeBar key="" side="top" of="list" />,
   // @ts-expect-error -- it is a head or a foot
   <ui.EdgeBar key="" />,
   // @ts-expect-error -- it is a head or a foot

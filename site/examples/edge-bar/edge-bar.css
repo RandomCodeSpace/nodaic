@@ -2,3 +2,14 @@
   block-size: 18rem;
   overflow: auto;
 }
+
+.example-edge-columns {
+  display: flex;
+  gap: 1rem;
+}
+
+.example-edge-column {
+  flex: 1;
+  min-inline-size: 0;
+  block-size: 14rem;
+}

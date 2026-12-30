@@ -1,5 +1,5 @@
-import { Profiler, useState, type ReactElement, type ReactNode } from 'react';
-import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { Profiler, useRef, useState, type ReactElement, type ReactNode, type RefObject } from 'react';
+import { afterEach, beforeEach, describe, expect, onTestFinished, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import { Button, Card, Dialog, EdgeBar, Popover, Theme, Workspace } from '../src/index.ts';
@@ -44,7 +44,7 @@ const head = (): HTMLElement => find('[data-testid="head"]');
 const foot = (): HTMLElement => find('[data-testid="foot"]');
 /** The head and the foot that show an edge. */
 const edges = (): string[] =>
-  [...document.querySelectorAll<HTMLElement>('.nd-edge[data-edge], .nd-edge[data-edge-inside]')].map(
+  [...document.querySelectorAll<HTMLElement>('.nd-edge[data-edge]')].map(
     (bar) => bar.dataset['testid'] ?? 'panel',
   );
 const frames = async (count = 3): Promise<void> => {
@@ -261,6 +261,260 @@ describe('EdgeBar', () => {
   });
 });
 
+/** It has its own state, so a change of it does not draw the bar. */
+function Late({ box }: { box: RefObject<HTMLDivElement | null> }): ReactElement {
+  const [step, setStep] = useState(0);
+  return (
+    <>
+      <button type="button" onClick={() => setStep(step + 1)}>
+        Next
+      </button>
+      {step === 0 || step === 3 ? null : (
+        <div key={step} ref={box} className="test-column">
+          {tall}
+        </div>
+      )}
+    </>
+  );
+}
+
+/** Where the edge of the head starts and ends. */
+const span = (): number[] => {
+  const { left, right } = head().getBoundingClientRect();
+  const { left: before, right: after } = getComputedStyle(head(), '::after');
+  return [left + Number.parseFloat(before), right - Number.parseFloat(after)].map(Math.round);
+};
+
+const bothNames: readonly string[] = ['a', 'b'];
+const noParts: Record<string, ReactNode> = {};
+
+describe('a bar beside its box', () => {
+  interface PageProps {
+    names?: readonly string[];
+    parts?: Record<string, ReactNode>;
+  }
+
+  /** Two columns below one head, and above one foot. */
+  function Columns({ names = bothNames, parts = noParts }: PageProps): ReactElement {
+    const first = useRef<HTMLDivElement>(null);
+    const second = useRef<HTMLDivElement>(null);
+    const refs = { a: first, b: second };
+    const of = [first, second];
+    return (
+      <div className="test-page">
+        <EdgeBar side="top" of={of} data-testid="head">
+          Notes
+        </EdgeBar>
+        <div className="test-columns">
+          {(['a', 'b'] as const).map((name) =>
+            names.includes(name) ? (
+              <div key={name} ref={refs[name]} id={name} className="test-column">
+                {parts[name] ?? tall}
+              </div>
+            ) : null,
+          )}
+        </div>
+        <EdgeBar side="bottom" of={of} data-testid="foot">
+          Save
+        </EdgeBar>
+      </div>
+    );
+  }
+
+  test('has an edge if one of the boxes has content behind it', async () => {
+    await render(<Columns parts={{ b: <div className="test-short">Short</div> }} />);
+    const box = find('#a');
+    await expect.poll(edges).toEqual(['foot']);
+    const place = head().getBoundingClientRect();
+    expect(place.bottom).toBe(box.getBoundingClientRect().top);
+    expect(getComputedStyle(head()).position).toBe('relative');
+    box.scrollTop = 5;
+    await expect.poll(edges).toEqual(['head', 'foot']);
+    expect(head().getBoundingClientRect()).toEqual(place);
+    box.scrollTop = box.scrollHeight;
+    await expect.poll(edges).toEqual(['head']);
+    box.scrollTop = 0;
+    await expect.poll(edges).toEqual(['foot']);
+    // A box that has its own space at the edges is not scrolled for it.
+    expect(box.getAttribute('style')).toBeNull();
+    await expectNoFaults();
+  });
+
+  test('follows both boxes', async () => {
+    await render(<Columns />);
+    for (const name of ['#a', '#b']) find(name).scrollTop = 300;
+    await expect.poll(edges).toEqual(['head', 'foot']);
+    find('#a').scrollTop = 0;
+    await frames();
+    expect(edges()).toEqual(['head', 'foot']);
+    find('#b').scrollTop = 0;
+    await expect.poll(edges).toEqual(['foot']);
+  });
+
+  test.each(['ltr', 'rtl'])(
+    'the edge is only above the boxes with content behind the bar: %s',
+    async (dir) => {
+      document.documentElement.dir = dir;
+      onTestFinished(() => document.documentElement.removeAttribute('dir'));
+      await render(<Columns />);
+      const ends = (...names: string[]): number[] => {
+        const boxes = names.map((name) => find(name).getBoundingClientRect());
+        return [Math.min(...boxes.map(({ left }) => left)), Math.max(...boxes.map(({ right }) => right))].map(
+          Math.round,
+        );
+      };
+      find('#b').scrollTop = 100;
+      await expect.poll(edges).toEqual(['head', 'foot']);
+      expect(span()).toEqual(ends('#b'));
+      find('#a').scrollTop = 100;
+      await expect.poll(span).toEqual(ends('#a', '#b'));
+      find('#b').scrollTop = 0;
+      await expect.poll(span).toEqual(ends('#a'));
+      await page.viewport(900, 800);
+      await expect.poll(span).toEqual(ends('#a'));
+    },
+  );
+
+  test('works with a box that comes later, changes and goes away', async () => {
+    const screen = await render(<Columns names={[]} />);
+    await frames();
+    expect(edges()).toEqual([]);
+    await screen.rerender(<Columns names={['a']} />);
+    await expect.poll(edges).toEqual(['foot']);
+    find('#a').scrollTop = 100;
+    await expect.poll(edges).toEqual(['head', 'foot']);
+    await screen.rerender(<Columns names={['b']} />);
+    await expect.poll(edges).toEqual(['foot']);
+    find('#b').scrollTop = 100;
+    await expect.poll(edges).toEqual(['head', 'foot']);
+    await screen.rerender(<Columns names={[]} />);
+    await expect.poll(edges).toEqual([]);
+  });
+
+  test('sees a box that comes, changes and goes without a new picture of the bar', async () => {
+    const draws = vi.fn();
+    function Fixed(): ReactElement {
+      const box = useRef<HTMLDivElement>(null);
+      return (
+        <div className="test-page">
+          <Profiler id="bar" onRender={draws}>
+            <EdgeBar side="top" of={box} data-testid="head">
+              Notes
+            </EdgeBar>
+          </Profiler>
+          <Late box={box} />
+        </div>
+      );
+    }
+    await render(<Fixed />);
+    const next = find('.test-page > button');
+    draws.mockClear();
+    next.click();
+    await expect.poll(() => document.querySelector('.test-column')).not.toBeNull();
+    find('.test-column').scrollTop = 100;
+    await expect.poll(edges).toEqual(['head']);
+    // A new box in its place starts at its top.
+    next.click();
+    await expect.poll(edges).toEqual([]);
+    find('.test-column').scrollTop = 100;
+    await expect.poll(edges).toEqual(['head']);
+    next.click();
+    await expect.poll(edges).toEqual([]);
+    expect(draws).not.toHaveBeenCalled();
+  });
+
+  test('sees a list that comes late in a box and scrolls in its place', async () => {
+    const screen = await render(<Columns names={['a']} parts={{ a: <p>Loading</p> }} />);
+    await frames();
+    expect(edges()).toEqual([]);
+    const list = (
+      <div className="test-fill">
+        <div className="test-short">Title</div>
+        {tall}
+        <div className="test-short">End</div>
+      </div>
+    );
+    await screen.rerender(<Columns names={['a']} parts={{ a: list }} />);
+    await expect.poll(edges).toEqual(['foot']);
+    // In one step over the complete first part, and then over the complete last part.
+    find('.test-fill').scrollTop = 200;
+    await expect.poll(edges).toEqual(['head', 'foot']);
+    find('.test-fill').scrollTop = 9000;
+    await expect.poll(edges).toEqual(['head']);
+  });
+
+  test.each([
+    ['a text without an element', 'word '.repeat(900)],
+    [
+      'lines that are wider than the box',
+      <pre key="" className="test-wide">
+        {Array.from({ length: 80 }, () => 'wide '.repeat(200)).join('\n')}
+      </pre>,
+    ],
+    [
+      'a box with space at its edges',
+      <div key="" className="test-spaced">
+        {tall}
+      </div>,
+    ],
+  ])('sees %s', async (_, content) => {
+    await render(<Columns names={['a']} parts={{ a: content }} />);
+    const box = document.querySelector<HTMLElement>('.test-spaced') ?? find('#a');
+    await expect.poll(edges).toEqual(['foot']);
+    box.scrollTop = 40;
+    await expect.poll(edges).toEqual(['head', 'foot']);
+    box.scrollTop = box.scrollHeight;
+    await expect.poll(edges).toEqual(['head']);
+  });
+
+  test('follows a text that grows at its end', async () => {
+    const screen = await render(<Columns names={['a']} parts={{ a: <p>One line</p> }} />);
+    await frames();
+    expect(edges()).toEqual([]);
+    for (const count of [10, 100, 1000]) {
+      await screen.rerender(
+        <Columns names={['a']} parts={{ a: <p>{'A line of the text. '.repeat(count)}</p> }} />,
+      );
+      await frames();
+    }
+    await expect.poll(edges).toEqual(['foot']);
+    // A paragraph has a space of its own above it.
+    find('#a').scrollTop = 40;
+    await expect.poll(edges).toEqual(['head', 'foot']);
+  });
+
+  test('a scroll runs no script, and nothing stays after the bar', async () => {
+    const observe = vi.spyOn(MutationObserver.prototype, 'observe');
+    const listen = vi.spyOn(HTMLElement.prototype, 'addEventListener');
+    const ends = [IntersectionObserver, ResizeObserver, MutationObserver].map((kind) =>
+      vi.spyOn(kind.prototype, 'disconnect'),
+    );
+    const measure = vi.spyOn(Element.prototype, 'getBoundingClientRect');
+    const screen = await render(<Columns />);
+    await expect.poll(edges).toEqual(['foot']);
+    find('#a').scrollTop = 5;
+    await expect.poll(edges).toEqual(['head', 'foot']);
+    // One observer of the page for both bars
+    expect(observe.mock.calls.filter(([target]) => target === document.body)).toHaveLength(1);
+    // React itself listens at the root of the page.
+    const own = listen.mock.contexts.filter(
+      (target, index) =>
+        listen.mock.calls[index]?.[0] === 'scroll' &&
+        target instanceof Element &&
+        target.closest('.test-page'),
+    );
+    expect(own).toHaveLength(0);
+    measure.mockClear();
+    for (let step = 1; step <= 20; step++) {
+      find('#a').scrollTop = step * 10;
+      await frames(1);
+    }
+    expect(measure).not.toHaveBeenCalled();
+    await screen.unmount();
+    for (const end of ends) expect(end).toHaveBeenCalled();
+  });
+});
+
 describe('the head of a panel', () => {
   test.each([undefined, 'Own head'])(
     'has no line at rest, and an edge after a scroll: %s',
@@ -289,6 +543,26 @@ describe('the head of a panel', () => {
     expect(edges()).toEqual(['panel']);
     box.scrollTop = 0;
     await expect.poll(edges).toEqual([]);
+  });
+
+  test('keeps its edge if the first part of an inner box is short', async () => {
+    await render(
+      <Panel
+        content={
+          <div className="test-fill">
+            <div className="test-short">Title</div>
+            {tall}
+            <div className="test-tall">More</div>
+          </div>
+        }
+      />,
+    );
+    await frames();
+    // In one step, over the complete title.
+    find('.test-fill').scrollTop = 300;
+    await expect.poll(edges).toEqual(['panel']);
+    await frames();
+    expect(edges()).toEqual(['panel']);
   });
 
   test('a line is only in the look that draws with lines', async () => {
