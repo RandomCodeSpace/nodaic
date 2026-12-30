@@ -20,8 +20,15 @@
       gap: 0.375rem;
       inline-size: fit-content;
       min-block-size: 2rem;
-      padding: 0.1875rem 0.25rem 0.1875rem 0.3125rem;
+      padding-block: 0.1875rem;
+      /* The letters at the start have 0.125rem of their own. The words at the end have the same space from the edge. */
+      padding-inline: 0.3125rem 0.5rem;
       border-radius: var(--nd-radius-m);
+
+      /* A button has an empty space around its sign. */
+      &:has(> .nd-button) {
+        padding-inline-end: 0.25rem;
+      }
 
       @media (pointer: coarse) {
         min-block-size: 2.75rem;
