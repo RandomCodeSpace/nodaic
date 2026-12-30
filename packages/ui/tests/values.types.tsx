@@ -452,6 +452,10 @@ export const together = [
   <ui.Link key="" href="/" external={on} externalLabel="(other site)" />,
   // @ts-expect-error -- only a link to another site has this text
   <ui.Link key="" href="/" externalLabel="(other site)" />,
+  <ui.CopyButton key="" text="a" showLabel label="Copy code" variant="secondary" />,
+  <ui.CopyButton key="" text="a" variant="quiet" tone="danger" />,
+  // @ts-expect-error -- a button with only an icon is not in a sentence
+  <ui.CopyButton key="" text="a" variant="link" />,
   <ui.Link key="" onClick={() => undefined} />,
   // @ts-expect-error -- a link must do something
   <ui.Link key="" />,

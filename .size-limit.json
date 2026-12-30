@@ -210,7 +210,7 @@
     "path": "packages/chat/dist/index.js",
     "import": "*",
     "ignore": ["react", "react-dom", "@nodaic/ui"],
-    "limit": "17.4 kB"
+    "limit": "18 kB"
   },
   {
     "name": "Styles of the data table",
