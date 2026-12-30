@@ -1356,6 +1356,16 @@ export const quietNames = [
   <ui.CodeBlock key="" code="ls" title="Command" />,
   // @ts-expect-error -- the title is the name already
   <ui.CodeBlock key="" code="ls" title="Command" label="The command" />,
+  <ui.ShellBlock
+    key=""
+    entries={[{ command: 'ls' }, { command: 'pwd', output: '/home' }]}
+    height="small"
+    follow
+  />,
+  // @ts-expect-error -- an output has a command
+  <ui.ShellBlock key="" entries={[{ output: '/home' }]} />,
+  // @ts-expect-error -- the look has the prompt
+  <ui.ShellBlock key="" entries={[]} prompt=">" />,
 ];
 
 /** A code for the camera of a phone. */

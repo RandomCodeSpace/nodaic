@@ -76,6 +76,8 @@
     /* The ground of code */
     --nd-code: light-dark(#f3f5f3, #0f1214);
     --nd-edge-code: 0 0 0 1px light-dark(#dfe3e0, #343a3e);
+    /* The thin line between two commands on that ground */
+    --nd-code-rule: color-mix(in srgb, var(--nd-ink) 6%, transparent);
     --nd-segmented: light-dark(#e3e7e4, #2c3236);
     /* The chosen tab */
     --nd-tab: var(--nd-thumb);

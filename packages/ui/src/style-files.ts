@@ -97,6 +97,7 @@ export const styleFiles = {
     separator: 'base',
     'shared-menu': 'base menu popup',
     shell: 'base button icons',
+    'shell-block': 'base code-block copy-button spinner tone',
     'show-more': 'base button',
     skeleton: 'base',
     'skip-link': 'base',

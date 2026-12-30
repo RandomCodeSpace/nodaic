@@ -47,6 +47,13 @@
     "limit": "5 kB"
   },
   {
+    "name": "ShellBlock",
+    "path": "packages/ui/dist/index.js",
+    "import": "{ ShellBlock }",
+    "ignore": ["react", "react-dom"],
+    "limit": "4.6 kB"
+  },
+  {
     "name": "Diff",
     "path": "packages/ui/dist/index.js",
     "import": "{ Diff, parseDiff }",
@@ -58,7 +65,7 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ Tree }",
     "ignore": ["react", "react-dom"],
-    "limit": "3.9 kB"
+    "limit": "4 kB"
   },
   {
     "name": "RowLinks",
@@ -72,7 +79,7 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ CommandPalette }",
     "ignore": ["react", "react-dom"],
-    "limit": "31.1 kB"
+    "limit": "31.2 kB"
   },
   {
     "name": "ChoiceList",

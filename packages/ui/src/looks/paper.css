@@ -68,6 +68,8 @@
     /* The ground of code: a little lower than the page, so that an answer with much code stays calm */
     --nd-code: light-dark(#eae7e0, #12110e);
     --nd-edge-code: inset 0 0 0 1px light-dark(#34291a08, #f2eee50a);
+    /* The thin line between two commands on that ground */
+    --nd-code-rule: color-mix(in srgb, var(--nd-ink) 6%, transparent);
     --nd-segmented: light-dark(#e4e0d7, #1f1d19);
     /* The chosen tab. It must also show on a raised surface. */
     --nd-tab: var(--nd-fill);

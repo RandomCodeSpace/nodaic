@@ -1,0 +1,131 @@
+/* A session in a shell: one well for all commands, with thin lines between them. */
+@layer nodaic.parts {
+  .nd-shell-block {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    min-inline-size: 0;
+    overflow: hidden;
+    border-radius: var(--nd-radius-l);
+    background: var(--nd-code);
+    box-shadow: var(--nd-edge-code);
+    color: var(--nd-ink);
+
+    @media (forced-colors: active) {
+      border: 1px solid CanvasText;
+    }
+  }
+
+  .nd-shell-scroll {
+    min-inline-size: 0;
+    overflow: hidden auto;
+    border-radius: inherit;
+    scrollbar-width: thin;
+
+    [data-height='small'] > & {
+      max-block-size: 12rem;
+    }
+
+    [data-height='medium'] > & {
+      max-block-size: 24rem;
+    }
+
+    [data-height='large'] > & {
+      max-block-size: 45rem;
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--nd-focus);
+      outline-offset: -2px;
+    }
+  }
+
+  .nd-shell-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font: var(--nd-text-s) / 1.65 var(--nd-font-mono);
+    /* A person must see each sign of a command. */
+    font-variant-ligatures: none;
+  }
+
+  .nd-shell-entry {
+    position: relative;
+    /* The command and its output start at one line, after the `$`. */
+    padding-block: 0.4375rem;
+    padding-inline: calc(0.75rem + 2ch) 0.75rem;
+
+    & + & {
+      border-block-start: 1px solid var(--nd-code-rule);
+    }
+
+    /* It is no text, so nobody copies it, and a screen reader does not say it. */
+    &:not([data-running])::before {
+      content: '$';
+      content: '$' / '';
+      position: absolute;
+      inset-inline-start: 0.75rem;
+      color: var(--nd-faint);
+    }
+  }
+
+  /* The points have the place of the `$`. */
+  .nd-spinner.nd-shell-dots {
+    position: absolute;
+    inset-block-start: calc(0.4375rem + (1lh - 1em) / 2);
+    inset-inline-start: 0.75rem;
+    color: var(--nd-live);
+  }
+
+  .nd-shell-command,
+  .nd-shell-output {
+    margin: 0;
+    font: inherit;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  /* The button has its room, so it never lies on a letter. */
+  .nd-shell-command {
+    padding-inline-end: 1.75rem;
+
+    @media (pointer: coarse) {
+      min-block-size: calc(2.75rem - 0.875rem);
+      padding-inline-end: 2.5rem;
+    }
+
+    /* A long word breaks if it has no room. */
+    & .nd-code-word {
+      white-space: pre-wrap;
+    }
+  }
+
+  .nd-shell-output {
+    color: var(--nd-dim);
+
+    & .nd-code-part {
+      padding-inline: 0;
+    }
+  }
+
+  .nd-shell-text {
+    font: inherit;
+  }
+
+  .nd-button.nd-shell-copy {
+    position: absolute;
+    inset-block-start: calc((0.875rem + 1lh - var(--nd-control-s)) / 2);
+    inset-inline-end: 0.3125rem;
+
+    @media (pointer: coarse) {
+      inset-block-start: 0;
+      inset-inline-end: 0;
+    }
+
+    /* A quiet mark: with the pointer or the focus, and always for a finger */
+    @media (hover: hover) {
+      .nd-shell-entry:not(:hover, :focus-within) > & {
+        opacity: 0;
+      }
+    }
+  }
+}
