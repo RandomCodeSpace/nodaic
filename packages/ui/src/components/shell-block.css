@@ -95,6 +95,9 @@
 
     /* A long word breaks if it has no room. */
     & .nd-code-word {
+      /* A word goes to the next line as one piece, because `--` alone at the end of a line says something else. */
+      display: inline-block;
+      max-inline-size: 100%;
       white-space: pre-wrap;
     }
   }
@@ -113,12 +116,15 @@
 
   .nd-button.nd-shell-copy {
     position: absolute;
+    /* The box of the first command would cut the ring. */
+    outline-offset: -2px;
     inset-block-start: calc((0.875rem + 1lh - var(--nd-control-s)) / 2);
     inset-inline-end: 0.3125rem;
 
+    /* The area for a finger is 8 px larger at each side, and the block cuts what is outside of it. */
     @media (pointer: coarse) {
-      inset-block-start: 0;
-      inset-inline-end: 0;
+      inset-block-start: 0.5rem;
+      inset-inline-end: 0.5rem;
     }
 
     /* A quiet mark: with the pointer or the focus, and always for a finger */

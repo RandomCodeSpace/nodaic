@@ -12,6 +12,11 @@
     gap: 0.5rem;
     flex-wrap: wrap;
     min-block-size: 1.75rem;
+
+    /* The track below must not cover the area of the button. */
+    @media (pointer: coarse) {
+      min-block-size: 2.75rem;
+    }
   }
 
   .nd-stop-track-title {
