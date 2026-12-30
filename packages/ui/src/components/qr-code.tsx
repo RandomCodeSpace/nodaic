@@ -34,7 +34,7 @@ type QrCodeValue<Value extends string> =
       columns?: never;
     }
   | {
-      /** Some codes on one white ground, for one photo. They share the empty space between them. */
+      /** Some codes on one white ground, for one photo. Each one has its own empty space. */
       value: readonly string[];
       size: 'fill';
       /** The codes in one line. A narrow place has fewer. Without it, the codes make nearly a square. */
@@ -80,17 +80,24 @@ function encodeAll(values: readonly string[], width: keyof typeof largest): Squa
   }
 }
 
-/** The number of squares of the complete drawing, with the empty space around and between the codes. */
-function sizeOf(codes: readonly Squares[], columns: number): { wide: number; high: number } {
-  const step = (codes[0]?.length ?? 0) + quiet;
-  return { wide: quiet + columns * step, high: quiet + Math.ceil(codes.length / columns) * step };
+/**
+ * Between two codes, each one has its own empty squares. If they shared them, the codes would look crowded, and a program could
+ * take two codes for one.
+ */
+const apart = 2 * quiet;
+
+/** The number of squares of the complete drawing, with the empty space around and `between` the codes. */
+function sizeOf(codes: readonly Squares[], columns: number, between: number): { wide: number; high: number } {
+  const step = (codes[0]?.length ?? 0) + between;
+  const ends = 2 * quiet - between;
+  return { wide: ends + columns * step, high: ends + Math.ceil(codes.length / columns) * step };
 }
 
 /** Each line of dark squares is one part of the path. */
-function draw(codes: readonly Squares[], columns: number): string {
+function draw(codes: readonly Squares[], columns: number, between: number): string {
   let path = '';
   for (const [at, data] of codes.entries()) {
-    const step = data.length + quiet;
+    const step = data.length + between;
     const left = quiet + (at % columns) * step;
     const top = quiet + Math.floor(at / columns) * step;
     for (const [y, row] of data.entries())
@@ -107,6 +114,8 @@ function draw(codes: readonly Squares[], columns: number): string {
 /** The part of the drawing that the place shows. With `fill`, each square has a whole number of pixels of the screen. */
 interface View {
   columns: number;
+  /** The empty squares between two codes */
+  between: number;
   /** Where it starts. It is below zero, because the quiet zone gets the rest. */
   start: number;
   wide: number;
@@ -121,15 +130,19 @@ function viewOf(
   wished: number,
   screen: ReturnType<typeof useScreenWidth>,
 ): View | undefined {
-  if (!screen) return { columns: wished, start: 0, ...sizeOf(codes, wished) };
+  if (!screen) return { columns: wished, between: apart, start: 0, ...sizeOf(codes, wished, apart) };
   const { pixels, ratio } = screen;
   for (let columns = wished; columns > 0; columns -= 1) {
-    const { wide, high } = sizeOf(codes, columns);
-    const square = Math.floor(pixels / wide);
+    const square = Math.floor(pixels / sizeOf(codes, columns, quiet).wide);
     if (square < least * ratio) continue;
+    // Large squares help a photo more than empty space. So the space never costs a pixel of each square.
+    let between = apart;
+    while (between > quiet && sizeOf(codes, columns, between).wide * square > pixels) between -= 1;
+    const { wide, high } = sizeOf(codes, columns, between);
     const before = Math.floor((pixels - square * wide) / 2);
     return {
       columns,
+      between,
       start: -before / square,
       wide: pixels / square,
       high: high + (2 * before) / square,
@@ -162,9 +175,10 @@ export const QrCode = withRef(function QrCode<Value extends string, Label extend
   const wished = Math.max(1, Math.min(count, Math.floor(columns ?? Math.ceil(Math.sqrt(count)))));
   const view = codes && viewOf(codes, wished, screen);
   const across = view?.columns;
+  const between = view?.between;
   const path = useMemo(
-    () => (codes && across !== undefined ? draw(codes, across) : undefined),
-    [codes, across],
+    () => (codes && across !== undefined && between !== undefined ? draw(codes, across, between) : undefined),
+    [codes, across, between],
   );
   const exact = view?.width;
   useLayoutEffect(() => {

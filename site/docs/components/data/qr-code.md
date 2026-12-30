@@ -30,8 +30,9 @@ phone in the hand.
 
 [Four codes for one photo](../../../examples/qr-code/fill.tsx)
 
-With a list as `value`, the codes stand on one white ground and share the empty space between them. `columns` is the number of
-codes in one line. Without it, they make nearly a square. A narrow place has fewer in one line.
+With a list as `value`, the codes stand on one white ground, and each one has its own empty space. In a place where this space
+would make the squares smaller, two codes share a part of it. `columns` is the number of codes in one line. Without it, they
+make nearly a square. A narrow place has fewer in one line.
 
 With only capital letters, numbers, spaces and the signs `$%*+-./:`, a code has room for up to 4,296 letters. The code repairs
 less than the other sizes (level L), because larger squares help a photo more.

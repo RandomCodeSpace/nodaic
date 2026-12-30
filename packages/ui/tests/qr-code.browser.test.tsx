@@ -203,3 +203,76 @@ describe('fill', () => {
     expect(html).not.toContain('style=');
   });
 });
+
+/** Where dark squares are, from left to right or from top to bottom, as pairs of start and end. */
+const codesOn = (axis: 0 | 1): [start: number, end: number][] => {
+  const path = document.querySelector('.nd-qr-dark')?.getAttribute('d') ?? '';
+  const dark = new Set<number>();
+  for (const [, x = '', y = '', width = ''] of path.matchAll(/M(\d+) (\d+)h(\d+)/g))
+    if (axis === 1) dark.add(Number(y));
+    else for (let at = 0; at < Number(width); at += 1) dark.add(Number(x) + at);
+  const found: [number, number][] = [];
+  for (const at of [...dark].toSorted((a, b) => a - b)) {
+    const last = found.at(-1);
+    if (last?.[1] === at) last[1] = at + 1;
+    else found.push([at, at + 1]);
+  }
+  return found;
+};
+
+describe('some codes on one ground', () => {
+  const values = [1, 2, 3, 4].map((number) => part(number, 400));
+
+  test('each code has 4 empty squares of its own, and never loses a pixel of its squares for them', async () => {
+    const screen = await render(<QrCode size="fill" value={values} columns={2} label="A file" />);
+    const seen = new Set<number>();
+    for (let width = 300; width <= 1100; width += 53) {
+      await page.viewport(width, 700);
+      await expect
+        .poll(() => Math.round(drawing().getBoundingClientRect().width))
+        .toBe(Math.floor(box()[0] ?? 0));
+      const [columns, lines] = [codesOn(0), codesOn(1)];
+      if (columns.length < 2) continue;
+      const [first, second] = columns;
+      const between = (second?.[0] ?? 0) - (first?.[1] ?? 0);
+      const side = (first?.[1] ?? 0) - (first?.[0] ?? 0);
+      // The same space below as beside
+      expect((lines[1]?.[0] ?? 0) - (lines[0]?.[1] ?? 0)).toBe(between);
+      expect(between).toBeGreaterThanOrEqual(4);
+      expect(between).toBeLessThanOrEqual(8);
+      const pixels = Math.floor((box()[0] ?? 0) * devicePixelRatio);
+      // As large as with a shared space of 4
+      expect(square(), String(width)).toBeCloseTo(Math.floor(pixels / (12 + 2 * side)), 3);
+      // One more empty square has no room.
+      if (between < 8) expect((8 + 2 * side + between + 1) * square()).toBeGreaterThan(pixels);
+      seen.add(between);
+    }
+    expect(seen).toContain(8);
+    await screen.unmount();
+  });
+
+  test('in server HTML, all of them have their space, and a different program reads each one', async () => {
+    const html = renderToString(<QrCode size="fill" value={values} columns={2} label="A file" />);
+    const side = Number(/viewBox="0 0 (\d+) /.exec(html)?.[1]);
+    await page.viewport(900, 900);
+    await render(<QrCode size="fill" value={values} columns={2} label="A file" />);
+    const [first, second] = codesOn(0);
+    expect(side).toBe((second?.[1] ?? 0) + 4);
+    const picture = await pictureOf(document.querySelector('.nd-qr-code') ?? undefined);
+    const scale = picture.width / drawing().viewBox.baseVal.width;
+    const start = drawing().viewBox.baseVal.x;
+    const cut = (x: number, y: number): Picture => {
+      const size = Math.round(((first?.[1] ?? 0) - (first?.[0] ?? 0) + 8) * scale);
+      const [left, top] = [Math.round((x - 4 - start) * scale), Math.round((y - 4 - start) * scale)];
+      const data = new Uint8ClampedArray(size * size * 4).fill(255);
+      for (let line = 0; line < size; line += 1) {
+        const from = ((top + line) * picture.width + left) * 4;
+        data.set(picture.data.subarray(from, from + size * 4), line * size * 4);
+      }
+      return { data, width: size, height: size };
+    };
+    const at = [first?.[0] ?? 0, second?.[0] ?? 0];
+    const texts = at.flatMap((y) => at.map((x) => decodeQR(cut(x, y), { timeLimit: 2000 })));
+    expect(texts).toEqual(values);
+  });
+});
