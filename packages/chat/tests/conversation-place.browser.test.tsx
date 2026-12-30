@@ -117,7 +117,12 @@ describe('what the reader reads never moves', () => {
     await stop();
     expect(numbers()[0]).toBeLessThan(2950);
     // The reader goes up, so each row goes down, and never by more than some turns of the wheel.
-    expect(Math.min(...steps)).toBeGreaterThan(-1);
+    const least = Math.min(...steps);
+    const at = steps.indexOf(least);
+    expect(
+      least,
+      `picture ${String(at)}: ${steps.slice(Math.max(at - 4, 0), at + 4).join(' ')}`,
+    ).toBeGreaterThan(-1);
     expect(Math.max(...steps)).toBeLessThan(500);
     expect(inOrder()).toBe(true);
   }, 20_000);
