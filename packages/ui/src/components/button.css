@@ -362,7 +362,7 @@
     &[data-disabled]:not([aria-busy]) {
       background: color-mix(in srgb, var(--nd-field-fill) 60%, transparent);
       box-shadow: none;
-      color: var(--nd-faint);
+      color: var(--nd-off);
     }
 
     /* The main action keeps its hue, so a person sees where it will be. */
@@ -379,7 +379,7 @@
     /* It has no ground, so its letters or its icon alone must say that it is off. */
     &[data-variant='quiet'][data-disabled]:not([aria-busy]) {
       background: transparent;
-      color: color-mix(in srgb, var(--nd-ink) 45%, transparent);
+      color: var(--nd-off);
     }
 
     &[aria-busy] {

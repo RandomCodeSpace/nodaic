@@ -2,10 +2,27 @@ import type { ReactElement } from 'react';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 import { page, server } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
-import { Checkbox, CopyIcon, Diff, IconButton, MoreIcon, Row, RowList } from '../src/index.ts';
+import {
+  Checkbox,
+  CommandPalette,
+  CopyIcon,
+  Dialog,
+  Diff,
+  IconButton,
+  MoreIcon,
+  Row,
+  RowList,
+  SearchInput,
+  ShellBlock,
+} from '../src/index.ts';
 import { finger, small } from './finger.ts';
 import { inside, parts } from './parts.tsx';
 import './setup.ts';
+
+const commands = [
+  { id: 'save', label: 'Save', run: () => undefined },
+  { id: 'send', label: 'Send', run: () => undefined },
+];
 
 describe.runIf(server.browser === 'chromium')('with a finger', () => {
   beforeAll(async () => {
@@ -63,5 +80,36 @@ describe.runIf(server.browser === 'chromium')('with a finger', () => {
     await render(part);
     // A button in a line of a change or of a file is as high as the line. A higher one would lie on the next line.
     expect(small('.nd-diff-add, .nd-code-view-press, .nd-code-view-gone')).toEqual([]);
+  });
+
+  test('the first line of a command stands beside the middle of its button', async () => {
+    await render(
+      <ShellBlock entries={[{ command: 'git status' }, { command: 'word '.repeat(30), output: 'done' }]} />,
+    );
+    const buttons = [...document.querySelectorAll('.nd-shell-copy')];
+    const lines = [...document.querySelectorAll('.nd-shell-command')];
+    expect(lines).toHaveLength(2);
+    for (const [at, line] of lines.entries()) {
+      const height = Number.parseFloat(getComputedStyle(line).lineHeight);
+      const button = buttons[at]?.getBoundingClientRect() ?? new DOMRect();
+      expect(line.getBoundingClientRect().top + height / 2).toBeCloseTo(button.top + button.height / 2, 0);
+    }
+  });
+
+  test('a search window is as high as what it found, with and without own rows', async () => {
+    const screen = await render(
+      <Dialog aria-label="Search" defaultOpen search={<SearchInput label="Search" />}>
+        <RowList label="Found">
+          <Row onClick={() => undefined}>One</Row>
+          <Row onClick={() => undefined}>Two</Row>
+        </RowList>
+      </Dialog>,
+    );
+    const own = document.querySelector('.nd-search-window')?.getBoundingClientRect() ?? new DOMRect();
+    expect(own.height).toBeLessThan(220);
+    await screen.unmount();
+    await render(<CommandPalette label="Search" defaultOpen options={commands} />);
+    const list = document.querySelector('.nd-search-window')?.getBoundingClientRect() ?? new DOMRect();
+    expect([list.top, list.left, list.width]).toEqual([own.top, own.left, own.width]);
   });
 });

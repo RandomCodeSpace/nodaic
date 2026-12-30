@@ -35,7 +35,7 @@
 
     &[data-off] {
       background: none;
-      color: var(--nd-faint);
+      color: var(--nd-off);
     }
 
     @media (forced-colors: active) {
@@ -90,7 +90,7 @@
     }
 
     &:disabled {
-      color: var(--nd-faint);
+      color: var(--nd-off);
       cursor: default;
     }
   }

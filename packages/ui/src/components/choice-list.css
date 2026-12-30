@@ -175,7 +175,7 @@
     }
 
     &[aria-disabled='true'] {
-      color: var(--nd-faint);
+      color: var(--nd-off);
       cursor: default;
 
       & .nd-row-detail,
