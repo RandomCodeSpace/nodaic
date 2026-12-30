@@ -578,8 +578,8 @@
     margin-block-start: 0.5rem;
   }
 
-  /* The words of an action with an icon. */
-  @container (width < 34rem) {
+  /* The words of an action with an icon. The text of the bar gives way before them. */
+  @container (width < 22rem) {
     .nd-diff-act {
       position: absolute;
       inline-size: 1px;

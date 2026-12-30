@@ -369,16 +369,21 @@ describe('the head', () => {
     const title =
       'export function createSession(user: User, minutes: number, place: Place): Promise<Session> {';
     const hunks = [{ ...small[0], title, oldStart: 10, newStart: 10, lines: small[0]?.lines ?? [] }];
-    const actions = (): readonly DiffHunkAction[] => [{ label: 'Undo it', icon: <CopyIcon />, onClick: act }];
+    const actions = (): readonly DiffHunkAction[] => [
+      { label: 'Comment', icon: <CloseIcon />, onClick: vi.fn() },
+      { label: 'Undo it', icon: <CopyIcon />, onClick: act },
+    ];
     const screen = await render(<Diff path="a" hunks={hunks} hunkActions={actions} />);
     const button = screen.getByRole('button', { name: 'Undo it' });
-    for (const width of [1000, 475, 390, 320]) {
+    for (const width of [1000, 480, 390, 320]) {
       await page.viewport(width, 700);
       await frames(2);
       expect(boxOf('bar').height, String(width)).toBe(28);
-      // The words of the action need room. Its name is always there.
+      // The text of the bar gives way before the words of the actions. The name of an action is always there.
       const words = button.element().querySelector('.nd-diff-act')?.getBoundingClientRect().width ?? 0;
-      expect(words > 1, String(width)).toBe(width === 1000);
+      expect(words > 1, String(width)).toBe(width > 352);
+      expect(button.element().getBoundingClientRect().right).toBeLessThanOrEqual(boxOf('bar').right);
+      expect(boxOf('range').width, String(width)).toBeGreaterThan(80);
       await expect.element(button).toBeVisible();
     }
     await button.click();
