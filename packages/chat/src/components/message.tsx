@@ -170,6 +170,7 @@ export const Message = withRef(function Message(
       data-size={size === 'large' || size === 'medium' ? size : undefined}
       data-avatar={avatar ? true : undefined}
       data-actions={over ? 'over' : undefined}
+      data-only-card={beside && !avatar && !author && !time && !state ? '' : undefined}
     >
       {avatar ? <div className="nd-message-avatar nd">{avatar}</div> : null}
       {author || time ? (

@@ -1,7 +1,6 @@
 /* The name of a file in a line of text. It stands on the line, and is never higher than the line. */
 @layer nodaic.parts {
   .nd-file-link {
-    position: relative;
     display: inline;
     /* A button is never a plain part of the line. It is a box in it. */
     max-inline-size: 100%;
@@ -45,6 +44,9 @@
 
     /* A finger needs more room than the line has. The room is above and below, and moves nothing. */
     @media (pointer: coarse) {
+      /* Only for this area. An answer can have many names, and each place of its own is a layer more. */
+      position: relative;
+
       &:not([data-plain], [data-waiting])::after {
         content: '';
         position: absolute;

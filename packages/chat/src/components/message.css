@@ -48,6 +48,14 @@
     }
   }
 
+  /*
+   * Only what stands beside or over a message needs its place, and here all of it is in the card. A place of its own is a layer
+   * more for each message in each picture of a scroll.
+   */
+  .nd-message[data-only-card]:not([data-nd-held], [data-nd-flash]) {
+    position: static;
+  }
+
   .nd-message > .nd-message-avatar {
     grid-row: 1 / span 5;
     grid-column: 1;

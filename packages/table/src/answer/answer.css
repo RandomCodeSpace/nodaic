@@ -4,7 +4,6 @@
 /* The cells and the box have the rules of `ProseTable` in prose.css, so both tables are the same. Only the rest is here. */
 @layer nodaic.parts {
   .nd-answer {
-    position: relative;
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     margin-block: var(--nd-prose-space, 0.875em);

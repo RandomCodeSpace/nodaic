@@ -343,11 +343,12 @@ const TableView = withRef(function AnswerTable<Row>(
 
   const content = (
     <div className={cx('nd-answer', className)}>
-      {/* Not a `caption`: also a hidden one moves the first row by half a pixel in Chromium. */}
-      <span id={`${id}name`} className="nd-hidden nd">
-        {caption}
-      </span>
       <div className="nd-prose-card nd">
+        {/* Not a `caption`: also a hidden one moves the first row by half a pixel in Chromium. It is in the card, which has a
+            place of its own. Without one around it, a hidden text can make the page longer. */}
+        <span id={`${id}name`} className="nd-hidden nd">
+          {caption}
+        </span>
         <div className="nd-prose-table nd" data-many={lines.length > 12 ? '' : undefined}>
           <table
             {...rest}
@@ -429,6 +430,10 @@ const TableView = withRef(function AnswerTable<Row>(
             }
           />
         ) : null}
+        {/* A table with pages has it from the start, because a screen reader says only a change of its text. */}
+        {used || paged ? (
+          <output className="nd-hidden nd">{used ? status.filter(Boolean).join('. ') : null}</output>
+        ) : null}
       </div>
       {filtered.size > 0 || paged ? (
         <div className="nd-answer-foot nd">
@@ -504,10 +509,6 @@ const TableView = withRef(function AnswerTable<Row>(
           />
         )}
       </SharedMenu>
-      {/* A table with pages has it from the start, because a screen reader says only a change of its text. */}
-      {used || paged ? (
-        <output className="nd-hidden nd">{used ? status.filter(Boolean).join('. ') : null}</output>
-      ) : null}
     </div>
   );
   // The design of the cells comes from the text around them.

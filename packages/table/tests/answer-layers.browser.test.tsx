@@ -56,3 +56,19 @@ test('a head shows its button at the pointer and at the focus', async () => {
   expect(document.activeElement?.className).toContain('nd-answer-mark');
   expect(icon(0)).toBe('visible');
 });
+
+test('has no layer of its own, and its hidden texts are in the card, so they do not make the page longer', async () => {
+  await render(
+    <div ref={(element) => element?.setAttribute('style', 'height: 200px; overflow: auto')}>
+      {Array.from({ length: 12 }, (_, at) => (
+        <div key={at}>{table(['a', 'b'])}</div>
+      ))}
+    </div>,
+  );
+  expect(getComputedStyle(document.querySelector('.nd-answer') ?? document.body).position).toBe('static');
+  const hidden = [...document.querySelectorAll('.nd-answer .nd-hidden')];
+  expect(hidden).toHaveLength(12);
+  expect(hidden.filter((text) => !text.closest('.nd-prose-card'))).toEqual([]);
+  expect(document.documentElement.scrollHeight).toBeLessThanOrEqual(innerHeight);
+  await expect.element(page.getByRole('table', { name: 'Files' }).first()).toBeInTheDocument();
+});

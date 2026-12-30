@@ -1,6 +1,5 @@
 @layer nodaic.parts {
   .nd-message-tools {
-    position: relative;
     display: flex;
     flex-wrap: wrap;
     gap: 0.125rem;
