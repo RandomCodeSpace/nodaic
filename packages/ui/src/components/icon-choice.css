@@ -2,7 +2,7 @@
 @layer nodaic.parts {
   .nd-icon-choice {
     --nd-mark-option: 2.5rem;
-    --nd-mark: 2rem;
+    --nd-mark-size: 2rem;
     --nd-icon-ground: var(--nd-field-fill);
     --nd-icon-ink: var(--nd-ink);
     container-type: inline-size;

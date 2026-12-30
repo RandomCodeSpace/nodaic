@@ -1,7 +1,7 @@
 @layer nodaic.parts {
   .nd-color-choice {
     --nd-mark-option: 2.125rem;
-    --nd-mark: 1.375rem;
+    --nd-mark-size: 1.375rem;
     display: flex;
     flex-wrap: wrap;
     /* The first mark starts where the text around it starts. */

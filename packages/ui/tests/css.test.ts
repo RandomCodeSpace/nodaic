@@ -252,6 +252,38 @@ describe('the files for each component', () => {
   });
 });
 
+/** The names that the CSS gives a value, without the start `--nd-`. */
+const namesIn = (pattern: string): Set<string> =>
+  new Set(
+    globSync(pattern, { cwd: packages, exclude: ['**/dist/**', '**/node_modules/**'] }).flatMap((file) => {
+      const css = readFileSync(join(packages, file), 'utf8').replaceAll(/\/\*[\s\S]*?\*\//g, '');
+      return [...css.matchAll(/--nd-([\w-]+)\s*:/g)].map(([, name = '']) => name);
+    }),
+  );
+
+/** A part gives these names of a look a new value on purpose: for the content on its ground, or for its own form. */
+const changed = [
+  // The colors on a surface of a different color
+  'ink text dim link focus neutral-text fill fill-press surface edge-line',
+  // A chosen, a filled or a faulty control
+  'control-line field-fill on-check on-pressed pressed switch-off switch-on switch-thumb',
+  // A chart of Mermaid has its own sizes.
+  'diagram-arrow diagram-width',
+].join(' ');
+
+test('no part uses the name of a value of a look for something else', () => {
+  const looks = namesIn('ui/src/looks/*.css');
+  expect(looks.size).toBeGreaterThan(100);
+  const both = [
+    ...namesIn('*/src/**/components/**/*.css'),
+    ...namesIn('{chat,table,dates,graph}/src/**/*.css'),
+  ]
+    .filter((name) => looks.has(name) && !changed.split(' ').includes(name))
+    .toSorted();
+  // A row with a bar below it changed the line of a chosen row this way. Take a different name.
+  expect([...new Set(both)]).toEqual([]);
+});
+
 test('two packages have no class with the same name', () => {
   const owners = new Map<string, string>();
   const twice: string[] = [];
