@@ -624,6 +624,10 @@ test.each([{}, { size: 'small' as const }])(
     await screen.rerender(<Diff path="a" {...own} hunks={undefined} added={3} removed={1} aside={aside} />);
     expect(boxOf('card').height).toBe(0);
     expect(document.querySelector('.nd-diff')?.getBoundingClientRect().height).toBe(boxOf('head').height);
+    // A fault without lines is one box, and not a box in a box.
+    await screen.rerender(<Diff path="a" {...own} state="failed" />);
+    expect(styleOfDiff().backgroundColor).toBe('rgba(0, 0, 0, 0)');
+    expect(document.querySelector('.nd-diff-note')?.getBoundingClientRect().width).toBe(boxOf('card').width);
     await screen.rerender(<Diff path="a" {...own} state="binary" />);
     expect(boxOf('card').height).toBeGreaterThan(30);
     await expectNoFaults();
