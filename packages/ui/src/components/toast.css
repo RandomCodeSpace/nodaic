@@ -21,10 +21,16 @@
 
     /* The newest message is at the edge, as in the corner. */
     &[data-place='top'] {
-      --nd-toaster-width: min(40rem, 100vw - min(2rem, 5vw) - 2 * var(--nd-toaster-side));
+      --nd-toaster-width: min(
+        40rem,
+        var(--nd-toaster-room, 100vw) - min(2rem, 5vw),
+        100vw - min(2rem, 5vw) - 2 * var(--nd-toaster-side)
+      );
       align-items: center;
       inset-block: env(safe-area-inset-top, 0px) auto;
-      inset-inline: calc(50% - var(--nd-toaster-width) / 2) auto;
+      inset-inline: auto;
+      /* A script measures the area from the left side, also in a right-to-left page. */
+      left: calc(var(--nd-toaster-middle, 50%) - var(--nd-toaster-width) / 2);
       margin-inline: 0;
       flex-direction: column;
     }
