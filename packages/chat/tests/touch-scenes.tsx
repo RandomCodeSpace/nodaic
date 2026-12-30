@@ -9,20 +9,6 @@ const text =
 const file = (name: string, more = {}): ReactElement => (
   <chat.FileCard key={name} name={name} size={2048} onRemove={nothing} {...more} />
 );
-const tools = (
-  <chat.MessageActions copy="a" onAgain={nothing} defaultValue="good">
-    <ui.Menu
-      trigger={
-        <ui.IconButton label="More">
-          <ui.MoreIcon />
-        </ui.IconButton>
-      }
-    >
-      <ui.MenuItem icon={<ui.CopyIcon />}>Copy the link</ui.MenuItem>
-      <ui.MenuItem tone="danger">Delete from here</ui.MenuItem>
-    </ui.Menu>
-  </chat.MessageActions>
-);
 const step = {
   icon: <ui.FileIcon />,
   title: 'Read',
@@ -57,19 +43,6 @@ function Select(): ReactElement {
 
 export const scenes: Record<string, ReactElement> = {
   'a selected text': <Select />,
-  'messages with tools': (
-    <div>
-      <chat.Message from="user" author="You" actions={tools} actionsPlace="over">
-        <p>Why?</p>
-      </chat.Message>
-      <chat.Message from="user" actions={tools}>
-        <p>{text}</p>
-      </chat.Message>
-      <chat.Message from="assistant" actions={tools}>
-        <p>{text}</p>
-      </chat.Message>
-    </div>
-  ),
   'a turn that is closed': (
     <chat.TurnLine
       time={<ui.Duration value={1_680_000} short />}
