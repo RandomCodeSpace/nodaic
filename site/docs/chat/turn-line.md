@@ -38,8 +38,8 @@ Set `detailPlace="elsewhere"`, `open` and `onOpenChange`, and leave out `detail`
 
 ## Add buttons
 
-`mainAction` is always there, for example "Undo". `actions` show when the pointer is on the line, or when one of them has
-the focus. A touch screen always shows them.
+`mainAction` is always there, for example "Undo". `actions` show when the pointer is on the line, when it rests on the answer
+above the line in a [Conversation](conversation.md), or when one of them has the focus. A touch screen always shows them.
 
 ## Say a state
 

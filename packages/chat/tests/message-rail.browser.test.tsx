@@ -152,6 +152,8 @@ test('older and new messages keep the mark correct', async () => {
   await page.viewport(1000, 600);
   const screen = await render(<List />);
   await expect.poll(isShown).toBe(true);
+  // At its first rest, the list draws the messages above. Before it, WebKit on Linux stops the wheel at their real heights.
+  await new Promise((done) => setTimeout(done, 400));
   await userEvent.wheel(view(), { delta: { y: -2500 } });
   // Firefox can scroll later than some pictures after the wheel.
   await expect.poll(value).not.toContain(textOf(29));

@@ -3,8 +3,9 @@ import type { ReactElement, ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
 import { cdp, page, server, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
-import { Message, MessageActions, Step, StepList, TurnLine } from '../src/index.ts';
+import { Conversation, Message, MessageActions, Step, StepList, TurnLine } from '../src/index.ts';
 import { setLook } from './setup.ts';
+import './story.css';
 
 // A long conversation has hundreds of bars that nobody sees. Each one that is a group or a layer costs time in each picture
 // of a scroll, most of all on a computer without a graphics card. So a hidden bar must have nothing to draw.
@@ -160,4 +161,65 @@ test('a new icon that comes while nobody looks does not show, for example after 
   const screen = await render(copyWith(<EditIcon />));
   await screen.rerender(copyWith(<CheckIcon />));
   expect(getComputedStyle(all('.nd-late svg')[0] ?? document.body).visibility).toBe('hidden');
+});
+
+const shows = (name: string): boolean =>
+  getComputedStyle(page.getByRole('button', { name }).element().querySelector('svg') ?? document.body)
+    .visibility === 'visible';
+const tool = (label: string): ReactElement => (
+  <IconButton label={label} size="small">
+    <EditIcon />
+  </IconButton>
+);
+
+describe('the buttons of a turn', () => {
+  const open = async (): Promise<void> => {
+    await render(
+      <div className="box">
+        <Conversation>
+          <Message from="user">Question one</Message>
+          <Message from="assistant">Answer one</Message>
+          <StepList label="Work">
+            <Step title="Searched" />
+          </StepList>
+          <TurnLine time="4s" actions={tool('First')} />
+          <Message from="user">Question two</Message>
+          <Message from="assistant">Answer two</Message>
+          <TurnLine time="5s" actions={tool('Second')} />
+        </Conversation>
+      </div>,
+    );
+  };
+  // Without a pointer that can rest, the buttons are always there.
+  const pointer = matchMedia('(hover: hover)').matches;
+
+  test.runIf(pointer)('show while the pointer rests on the answer above it', async () => {
+    await open();
+    expect([shows('First'), shows('Second')]).toEqual([false, false]);
+    await userEvent.hover(page.getByText('Answer one'));
+    await expect.poll(() => [shows('First'), shows('Second')]).toEqual([true, false]);
+    await userEvent.hover(page.getByText('Answer two'));
+    await expect.poll(() => [shows('First'), shows('Second')]).toEqual([false, true]);
+    // The question is not a part of the answer.
+    await userEvent.hover(page.getByText('Question two'));
+    await expect.poll(() => [shows('First'), shows('Second')]).toEqual([false, false]);
+    await userEvent.hover(page.getByText('Answer two'));
+    await expect.poll(() => shows('Second')).toBe(true);
+    await userEvent.hover(document.documentElement, { position: { x: 890, y: 490 } });
+    await expect.poll(() => shows('Second')).toBe(false);
+  });
+
+  test.runIf(pointer)('do not change while the pointer only crosses the answers', async () => {
+    await open();
+    const seen: string[] = [];
+    const watch = new MutationObserver((changes) => seen.push(...changes.map(({ type }) => type)));
+    watch.observe(all('.nd-conversation-list')[0] ?? document.body, { subtree: true, attributes: true });
+    for (let turn = 0; turn < 6; turn += 1) {
+      for (const answer of all('.nd-message[data-from="assistant"]'))
+        answer.dispatchEvent(new PointerEvent('pointerover', { bubbles: true, pointerType: 'mouse' }));
+      await new Promise((done) => setTimeout(done, 16));
+    }
+    expect(seen).toEqual([]);
+    watch.disconnect();
+  });
 });
