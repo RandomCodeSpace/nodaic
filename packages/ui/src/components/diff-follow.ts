@@ -50,7 +50,7 @@ export interface Follower {
 }
 
 /** The height of one line in pixels, if a rem has 16. The CSS has the same number. */
-const lineHeight = 21.25;
+const lineHeight = 20;
 const lineButton = '.nd-diff-add';
 
 export function followDiff(host: Host): Follower {

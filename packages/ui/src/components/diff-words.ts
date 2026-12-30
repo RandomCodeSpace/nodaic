@@ -10,7 +10,7 @@ const english = {
   diffAdded: 'Added',
   diffAddedLine: 'added',
   diffBefore: (count: number): string =>
-    count === 1 ? '1 unchanged line before' : `${String(count)} unchanged lines before`,
+    count === 1 ? '1 unchanged line' : `${count.toLocaleString('en')} unchanged lines`,
   diffBinary: 'This file is not a text, so there are no lines to show.',
   diffChange: 'Change',
   diffChanged: 'Changed',

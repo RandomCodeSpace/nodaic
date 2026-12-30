@@ -139,6 +139,14 @@ const nameOf = (row: HTMLElement | undefined): string =>
 const comment = (name: string) => page.getByRole('button', { name, exact: true });
 const box = (name: string) => page.getByRole('textbox', { name, exact: true });
 
+const tagOf = (): Element | null => document.querySelector('.nd-diff-head .nd-tag');
+
+const shownOf = (kind: string): string[] =>
+  rows().map((row) => getComputedStyle(row.querySelector(`.nd-diff-${kind}`) ?? row).visibility);
+
+const styleOfDiff = (): CSSStyleDeclaration =>
+  getComputedStyle(document.querySelector('.nd-diff') ?? document.body);
+
 beforeEach(async () => {
   await page.viewport(1000, 700);
   setLook('paper', 'light');
@@ -167,10 +175,7 @@ describe('the lines', () => {
       ['40', null, 'removed', null],
     ]);
     const bars = [...document.querySelectorAll('.nd-diff-bar')].map((bar) => bar.textContent);
-    expect(bars).toEqual([
-      'Lines 10–13, 9 unchanged lines before, create()',
-      'Removed line 40, 27 unchanged lines before',
-    ]);
+    expect(bars).toEqual(['9 unchanged lines · create()', '27 unchanged lines']);
     await expect.element(screen.getByText('No line end at the end of the file')).toBeVisible();
     await expect.element(screen.getByText('2 added, 2 removed')).toBeInTheDocument();
     expect(screen.getByRole('columnheader').all()).toHaveLength(4);
@@ -180,17 +185,20 @@ describe('the lines', () => {
     expect(sign && getComputedStyle(sign, '::before').content).toBe('"−"');
   });
 
-  test('mark the words that changed with a tint and an underline', async () => {
+  test('mark the words that changed with a stronger ground, and give each line the color of its kind', async () => {
     await render(<Diff path="a" hunks={small} />);
     const words = [...document.querySelectorAll('.nd-diff-word')];
     expect(words.map((word) => word.textContent)).toEqual(['memory', 'database']);
     for (const word of words) {
       const style = getComputedStyle(word);
-      expect(style.textDecorationLine).toBe('underline');
       expect(style.backgroundColor).not.toBe(
         getComputedStyle(word.closest('.nd-diff-line') ?? word).backgroundColor,
       );
     }
+    const colors = rows().map((row) => getComputedStyle(row.querySelector('.nd-diff-code') ?? row).color);
+    // Lines without a change, removed lines and added lines
+    expect([colors[0], colors[1], colors[2]]).toEqual([colors[4], colors[5], colors[3]]);
+    expect(new Set(colors).size).toBe(3);
   });
 
   test.each([320, 900])('wrap with a hanging indent and never scroll to the side, %s px', async (width) => {
@@ -219,7 +227,7 @@ describe('the lines', () => {
     const wrong = { path: 'a', hunks: undefined, state: 'wrong', status: 'wrong' };
     // @ts-expect-error -- the types do not permit this
     const screen = await render(<Diff {...wrong} />);
-    await expect.element(screen.getByText('Changed')).toBeVisible();
+    await expect.element(screen.getByRole('region', { name: 'a' })).toBeVisible();
   });
 });
 
@@ -230,7 +238,7 @@ const middleOf = (name: string): number => boxOf(name).top + boxOf(name).height 
 describe('the head', () => {
   const path = 'packages/server/src/components/session-store-of-the-user.test.tsx';
   const Head = ({ wide = false, oldPath = '', low = false }): ReactElement => {
-    const file = { path, oldPath, hunks: small, added: 120, removed: 34 };
+    const file = { path, oldPath, status: 'renamed' as const, hunks: small, added: 120, removed: 34 };
     const aside = (
       <>
         <Checkbox aria-label="Read" />
@@ -281,6 +289,50 @@ describe('the head', () => {
     await expectNoFaults();
   });
 
+  test('is one line on a phone for a changed file, because the tag is only for a different status', async () => {
+    await page.viewport(390, 700);
+    const own = { path: 'src/server/session.ts', hunks: small, aside: <Checkbox aria-label="Read" /> };
+    const screen = await render(<Diff {...own} status="changed" />);
+    expect(tagOf()).toBeNull();
+    expect(boxOf('head').height).toBeLessThanOrEqual(45);
+    await screen.rerender(<Diff {...own} status="changed" statusTag />);
+    expect(tagOf()?.textContent).toBe('Changed');
+    await screen.rerender(<Diff {...own} status="added" />);
+    expect(tagOf()?.textContent).toBe('Added');
+    await screen.rerender(<Diff {...own} status="added" statusTag={false} />);
+    expect(tagOf()).toBeNull();
+  });
+
+  test('of a hunk is one low line, and its action can have an icon', async () => {
+    const act = vi.fn();
+    const title =
+      'export function createSession(user: User, minutes: number, place: Place): Promise<Session> {';
+    const hunks = [{ ...small[0], title, oldStart: 10, newStart: 10, lines: small[0]?.lines ?? [] }];
+    const actions = (): readonly DiffHunkAction[] => [{ label: 'Undo it', icon: <CopyIcon />, onClick: act }];
+    const screen = await render(<Diff path="a" hunks={hunks} hunkActions={actions} />);
+    const button = screen.getByRole('button', { name: 'Undo it' });
+    for (const width of [1000, 475, 390, 320]) {
+      await page.viewport(width, 700);
+      await frames(2);
+      expect(boxOf('bar').height, String(width)).toBe(28);
+      // The words of the action need room. Its name is always there.
+      const words = button.element().querySelector('.nd-diff-act')?.getBoundingClientRect().width ?? 0;
+      expect(words > 1, String(width)).toBe(width === 1000);
+      await expect.element(button).toBeVisible();
+    }
+    await button.click();
+    expect(act).toHaveBeenCalledOnce();
+    await expectNoFaults();
+    // A new file starts with its first line, and nothing is above it.
+    const lines: DiffLine[] = [{ kind: 'added', text: 'a' }];
+    await screen.rerender(<Diff path="a" hunks={[{ oldStart: 1, newStart: 1, lines }]} />);
+    expect(document.querySelector('.nd-diff-bar')).toBeNull();
+    await screen.rerender(
+      <Diff path="a" hunks={[{ oldStart: 1, newStart: 1, lines }]} hunkActions={actions} />,
+    );
+    expect(document.querySelector('.nd-diff-bar')?.textContent).toContain('Line 1');
+  });
+
   test('puts `aside` on a line of its own only if there is no room, and at the end', async () => {
     await page.viewport(390, 700);
     const screen = await render(<Head wide />);
@@ -290,7 +342,7 @@ describe('the head', () => {
       expect(boxOf('aside').top).toBeGreaterThanOrEqual(boxOf('count').bottom - 1);
       const [head, aside] = [boxOf('head'), boxOf('aside')];
       const rest = dir === 'ltr' ? head.right - aside.right : aside.left - head.left;
-      expect(rest).toBeLessThan(14);
+      expect(rest).toBeLessThanOrEqual(14);
     }
   });
 });
@@ -309,22 +361,50 @@ test.each([360, 1000])('the plus is never on a number, and the hover moves nothi
   const before = places();
   await userEvent.hover(add);
   expect(places()).toEqual(before);
-  const mark = getComputedStyle(add, '::after');
-  expect(mark.backgroundImage).toContain('gradient');
-  const start = row.getBoundingClientRect().left + Number.parseFloat(mark.backgroundPositionX);
-  // The number stands at the end of its cell, with a space of 6 px after it.
-  const letter = document.createElement('span');
-  letter.textContent = '0';
-  row.querySelector('.nd-diff-code')?.append(letter);
-  const own = letter.getBoundingClientRect().width;
-  letter.remove();
-  const right = add.getBoundingClientRect().right - 6;
-  expect(start + 12).toBeLessThanOrEqual(right - 5 * own);
-  // On the other side, there is the old number, or the edge.
-  const old = row.querySelector('.nd-diff-old');
-  const edge = width === 1000 ? (old?.getBoundingClientRect().right ?? 0) - 6 : 0;
-  expect(start).toBeGreaterThanOrEqual(edge);
+  // It takes the place of the sign, and there is no number there.
+  const sign = row.querySelector('.nd-diff-sign');
+  const mark = getComputedStyle(sign ?? row, '::before');
+  expect(mark.content).toBe('"+"');
+  expect(mark.backgroundColor).toMatch(/^rgb\(/);
+  expect(add.getBoundingClientRect().right).toBeLessThanOrEqual(
+    (sign?.getBoundingClientRect().left ?? 0) + 0.5,
+  );
+  expect(Number.parseFloat(mark.width)).toBeLessThanOrEqual(sign?.getBoundingClientRect().width ?? 0);
+  expect(add.scrollWidth).toBeLessThanOrEqual(add.clientWidth);
 });
+
+test('the two numbers stay in a panel of 475 px, and a phone has one', async () => {
+  await render(<File hunks={small} />);
+  for (const [width, both] of [
+    [475, true],
+    [440, true],
+    [390, false],
+  ] as const) {
+    await page.viewport(width, 700);
+    expect(shownOf('old')[0], String(width)).toBe(both ? 'visible' : 'hidden');
+    // A removed line always has its old number.
+    expect(shownOf('old')[1]).toBe('visible');
+  }
+});
+
+test.each(['paper', 'transit'])(
+  'it is a well alone, and in a panel it has only its lines: %s',
+  async (look) => {
+    setLook(look, 'light');
+    const screen = await render(<Diff path="a" hunks={small} />);
+    expect(styleOfDiff().backgroundColor).toBe(
+      look === 'paper' ? 'rgb(234, 231, 224)' : 'rgb(243, 245, 243)',
+    );
+    expect(styleOfDiff().borderTopLeftRadius).not.toBe('0px');
+    await screen.rerender(<Diff path="a" hunks={small} variant="plain" />);
+    expect([
+      styleOfDiff().backgroundColor,
+      styleOfDiff().borderTopLeftRadius,
+      styleOfDiff().boxShadow,
+    ]).toEqual(['rgba(0, 0, 0, 0)', '0px', 'none']);
+    await expectNoFaults();
+  },
+);
 
 const longAction = (): readonly DiffHunkAction[] => [{ label: 'A long button', onClick: vi.fn() }];
 
@@ -688,13 +768,13 @@ describe.each([true, false])('many lines, in a box: %s', (inBox) => {
     await frames();
     const [first] = slices();
     const height = first?.getBoundingClientRect().height ?? 0;
-    expect(height).toBeGreaterThan(51 * 21.25 + 100);
+    expect(height).toBeGreaterThan(51 * 20 + 100);
     scroller().scrollTop = 15_000;
     await expect.poll(() => first?.querySelector('.nd-diff-text')).not.toBeNull();
     await frames();
     expect(first?.getBoundingClientRect().height).toBeCloseTo(height, 0);
     await page.viewport(700, 700);
-    await expect.poll(() => first?.getBoundingClientRect().height).toBeCloseTo(50 * 21.25, 0);
+    await expect.poll(() => first?.getBoundingClientRect().height).toBeCloseTo(50 * 20, 0);
     // Many new widths, one after the other
     for (let width = 700; width > 600; width -= 10) {
       view().style.inlineSize = `${String(width)}px`;
@@ -832,12 +912,10 @@ describe.each([true, false])('many lines, in a box: %s', (inBox) => {
 });
 
 describe('the box', () => {
-  test('is opaque, is the only one that scrolls, and keeps its position for the application', async () => {
+  test('is the only one that scrolls, and keeps its position for the application', async () => {
     const tell = vi.fn<(position: DiffPosition) => void>();
     const first = await render(<File hunks={long(2000)} box onPosition={tell} />);
     await frames();
-    const style = getComputedStyle(view());
-    expect(style.backgroundColor).toMatch(/^rgb\(/);
     const scrolls = [...document.querySelectorAll('.nd-diff, .nd-diff *')].filter((element) =>
       /auto|scroll/.test(getComputedStyle(element).overflowY),
     );

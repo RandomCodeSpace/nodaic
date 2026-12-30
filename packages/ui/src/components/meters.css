@@ -77,8 +77,12 @@
     }
 
     /* The colors of `DiffCount`, because the two stand beside each other. */
-    .nd-diff-meter > &[data-tone] {
-      background: var(--nd-tone-text);
+    .nd-diff-meter > &[data-tone='success'] {
+      background: var(--nd-diff-added-mark);
+    }
+
+    .nd-diff-meter > &[data-tone='danger'] {
+      background: var(--nd-diff-removed-mark);
     }
 
     &[data-series='1'] {

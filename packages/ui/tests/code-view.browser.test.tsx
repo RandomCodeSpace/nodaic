@@ -169,6 +169,12 @@ const oldBefore = (line: number): string[] => {
   return found;
 };
 
+const chipOf = (): DOMRect =>
+  document.querySelector('[data-nd-gone="2"]')?.getBoundingClientRect() ?? new DOMRect();
+
+const styleOfView = (): CSSStyleDeclaration =>
+  getComputedStyle(document.querySelector('.nd-code-view') ?? document.body);
+
 beforeEach(async () => {
   await page.viewport(1000, 700);
   setLook('paper', 'light');
@@ -178,6 +184,9 @@ afterEach(() => {
   document.getSelection()?.removeAllRanges();
   vi.restoreAllMocks();
 });
+
+/** The space above the first line. It scrolls with the lines, and there is as much below the last one. */
+const space = 6;
 
 describe('the lines', () => {
   test('have numbers, a sign for a change and its word', async () => {
@@ -193,8 +202,8 @@ describe('the lines', () => {
       '',
       'removed',
     ]);
-    const drawn = signs.map((sign) => sign && getComputedStyle(sign, '::before').content);
-    expect(drawn).toEqual(['none', '"+"', '"+"', 'none', '"−"']);
+    const drawn = signs.map((sign) => (sign ? getComputedStyle(sign, '::before').content : undefined));
+    expect(drawn).toEqual([undefined, '"+"', '"+"', undefined, '"−"']);
     expect(rows().map((row) => row.querySelector('[data-nd-n]')?.getAttribute('data-nd-n'))).toEqual(
       files.small.map((_, at) => String(at + 1)),
     );
@@ -210,8 +219,8 @@ describe('the lines', () => {
       await frames();
       const total = view().scrollHeight;
       // Without `wrap`, it is the exact height from the start.
-      if (!wrap) expect(total).toBe(50_000 * 21.25);
-      else expect(total).toBeGreaterThan(60_000 * 21.25);
+      if (!wrap) expect(total).toBe(50_000 * 20 + 2 * space);
+      else expect(total).toBeGreaterThan(60_000 * 20);
       expect(rows().length).toBeLessThanOrEqual(120);
       for (const part of [0.1, 0.5, 0.93, 1, 0.3, 0]) {
         view().scrollTop = view().scrollHeight * part;
@@ -220,7 +229,7 @@ describe('the lines', () => {
         expect(rows().length).toBeLessThanOrEqual(120);
         expect(view().getAttribute('aria-rowcount')).toBe('50000');
       }
-      expect(firstLine()).toEqual([1, 0]);
+      expect(firstLine()).toEqual([1, space]);
     },
   );
 
@@ -240,7 +249,7 @@ describe('the lines', () => {
     expect(hit?.closest('.nd-code-view-side')).not.toBeNull();
     expect(getComputedStyle(side ?? view()).backgroundColor).toMatch(/^rgb\(/);
     // The room to the side does not change with the lines on the screen.
-    view().scrollTop = 20 * 21.25;
+    view().scrollTop = 20 * 20;
     await frames();
     expect(view().scrollWidth).toBe(width);
     // Not wider than the longest line with its 12 px of space
@@ -257,7 +266,7 @@ describe('the lines', () => {
     await render(<File code={files.middle} wrap />);
     await frames();
     expect(view().scrollWidth).toBe(view().clientWidth);
-    expect(rowOf(1)?.getBoundingClientRect().height).toBeGreaterThan(60);
+    expect(rowOf(1)?.getBoundingClientRect().height).toBeGreaterThanOrEqual(60);
     // The number stands at the first row.
     const number = rowOf(1)?.querySelector('[data-nd-n]')?.getBoundingClientRect();
     expect(number?.top).toBeCloseTo(rowOf(1)?.getBoundingClientRect().top ?? 0, 0);
@@ -339,7 +348,7 @@ describe('the find function of the browser', () => {
     await render(<File code={code} wrap />);
     await frames();
     const total = view().scrollHeight;
-    expect(total).toBeGreaterThan(3000 * 21.25);
+    expect(total).toBeGreaterThan(3000 * 20);
     for (let part = 0; part <= 40; part++) {
       view().scrollTop = (total * part) / 40;
       await frames(2);
@@ -347,6 +356,57 @@ describe('the find function of the browser', () => {
     }
   });
 });
+
+test('the numbers take little room, and each button of old lines stands at the end of what a person sees', async () => {
+  const code = ['short', 'a '.repeat(400), 'b', ...long(20)];
+  const gone = [
+    { before: 1, lines: ['old'] },
+    { before: 2, lines: ['old'] },
+  ];
+  const screen = await render(
+    <CodeView label="a" className="test-box" code={code} gone={gone} added={[2]} />,
+  );
+  await frames();
+  const box = view().getBoundingClientRect();
+  const start = (textOf(1)?.getBoundingClientRect().left ?? 0) - box.left;
+  expect(start).toBeLessThan(43);
+  // The signs and the marks of a change need no more room.
+  await screen.rerender(<CodeView label="a" className="test-box" code={code} />);
+  expect((textOf(1)?.getBoundingClientRect().left ?? 0) - box.left).toBe(start);
+  await screen.rerender(<CodeView label="a" className="test-box" code={code} gone={gone} added={[2]} />);
+  const right = box.left + view().clientWidth;
+  for (const left of [0, 700, 1e6]) {
+    view().scrollLeft = left;
+    await frames(2);
+    expect(chipOf().right, String(left)).toBeLessThanOrEqual(right);
+    expect(chipOf().right, String(left)).toBeGreaterThan(right - 16);
+  }
+  // At the end, no letter is below the button.
+  const text = document.createRange();
+  text.selectNodeContents(textOf(2) ?? view());
+  expect(text.getBoundingClientRect().right).toBeLessThanOrEqual(chipOf().left);
+  await expectNoFaults();
+});
+
+test.each(['paper', 'transit'])(
+  'it is a well alone, and in a panel it has only its lines: %s',
+  async (look) => {
+    setLook(look, 'light');
+    const screen = await render(<CodeView label="a" code={files.small} />);
+    expect(styleOfView().backgroundColor).toBe(
+      look === 'paper' ? 'rgb(234, 231, 224)' : 'rgb(243, 245, 243)',
+    );
+    await screen.rerender(<CodeView label="a" code={files.small} variant="plain" />);
+    expect([
+      styleOfView().backgroundColor,
+      styleOfView().borderTopLeftRadius,
+      styleOfView().boxShadow,
+    ]).toEqual(['rgba(0, 0, 0, 0)', '0px', 'none']);
+    // The numbers stay over the code, so they have the color of the panel.
+    const side = document.querySelector('.nd-code-view-side') ?? document.body;
+    expect(getComputedStyle(side).backgroundColor).toBe(getComputedStyle(document.body).backgroundColor);
+  },
+);
 
 describe('the place of reading', () => {
   test.each(both)('stays when the width changes with `wrap`: %s', async (size) => {
@@ -437,7 +497,7 @@ test.each(['small', 'middle', 'large'] as const)(
     expect(view().scrollTop).toBe(3210);
     await frames();
     const before = firstLine();
-    expect([before[0], view().scrollTop]).toEqual([Math.floor(3210 / 21.25) + 1, 3210]);
+    expect([before[0], view().scrollTop]).toEqual([Math.floor((3210 - space) / 20) + 1, 3210]);
     expect(isFull()).toBe(true);
     await screen.rerender(<Tabs code={code} tab="b" places={places} />);
     expect(view().scrollTop).toBe(0);
@@ -508,14 +568,14 @@ describe('a jump', () => {
   test('lights each line of a range, and shows its start if it is too high', async () => {
     const screen = await render(<Jump line={[120, 128]} />);
     expect(lit()).toEqual([120, 121, 122, 123, 124, 125, 126, 127, 128]);
-    expect(topOf(120)).toBeCloseTo(view().clientHeight - (topOf(128) + 21.25), -1);
+    expect(topOf(120)).toBeCloseTo(view().clientHeight - (topOf(128) + 20), -1);
     await screen.rerender(<Jump line={[2000, 2300]} />);
     await frames();
-    expect(topOf(2000)).toBeCloseTo(2 * 21.25, 0);
+    expect(topOf(2000)).toBeCloseTo(2 * 20, 0);
     // A wrong line does nothing.
     await screen.rerender(<Jump line={90_000} />);
     await frames();
-    expect(topOf(2000)).toBeCloseTo(2 * 21.25, 0);
+    expect(topOf(2000)).toBeCloseTo(2 * 20, 0);
   });
 
   test('waits for its line', async () => {
@@ -538,7 +598,7 @@ describe('a jump', () => {
     expect(sent).not.toMatch(/\sstyle=/);
     host.append(...new DOMParser().parseFromString(sent, 'text/html').body.children);
     // The scroll bar is right before the script starts.
-    expect(view().scrollHeight).toBe(50_000 * 21.25);
+    expect(view().scrollHeight).toBe(50_000 * 20 + 2 * space);
     const fault = vi.spyOn(console, 'error');
     const root = hydrateRoot(host, file);
     await frames(8);
@@ -607,12 +667,17 @@ describe('the light of a jump', () => {
         colors.some((each) => isNear(each, ink)),
         `text of ${String(line)}`,
       ).toBe(true);
-      // The light is there: at the end of the line, and below the number.
+      // The light is there: behind the code, and below the number.
       const back = colorOf(getComputedStyle(row).backgroundColor);
       const plain = line === 4 ? colorOf(getComputedStyle(view()).backgroundColor) : back;
-      expect(isNear((await seenIn(text, 0.98, 0.5))[0] ?? plain, plain), `light of ${String(line)}`).toBe(
+      expect(isNear((await seenIn(text, 0.8, 0.5))[0] ?? plain, plain), `light of ${String(line)}`).toBe(
         false,
       );
+      // Without movement it stays, so the color of the change must come through.
+      if (line === 2 && scheme === 'light') {
+        const [red = 0, green = 0, blue = 0] = (await seenIn(text, 0.8, 0.5))[0] ?? [];
+        expect(green - Math.max(red, blue)).toBeGreaterThan(5);
+      }
       expect(isNear((await seenIn(side, 0.98, 0.9))[0] ?? plain, plain), `light at ${String(line)}`).toBe(
         false,
       );
@@ -646,7 +711,6 @@ describe('the mark of the last jump', () => {
     expect(rowOf(120)?.getAttribute('aria-current')).toBe('location');
     const number = getComputedStyle(rowOf(120)?.querySelector('[data-nd-n]') ?? view());
     const other = getComputedStyle(rowOf(121)?.querySelector('[data-nd-n]') ?? view());
-    expect(number.color).toBe(getComputedStyle(view()).color);
     expect(number.color).not.toBe(other.color);
     expect(Number(number.fontWeight)).toBeGreaterThan(Number(other.fontWeight));
     expect(number.width).toBe(other.width);
@@ -655,7 +719,7 @@ describe('the mark of the last jump', () => {
     // It is still there after the reader was at a different place.
     view().scrollTop = view().scrollHeight / 2;
     await frames();
-    view().scrollTop = 110 * 21.25;
+    view().scrollTop = 110 * 20;
     await frames();
     expect(goals()).toEqual(['120 first']);
     // A range over two groups of lines, and only its start is the present line.
@@ -730,7 +794,7 @@ describe('the selected lines', () => {
     await render(<Selectable onChange={change} />);
     await userEvent.tab();
     await expect.poll(() => document.activeElement).toBe(view());
-    view().scrollTop = 100 * 21.25;
+    view().scrollTop = 100 * 20;
     await frames();
     await userEvent.keyboard('{Enter}');
     expect(change).toHaveBeenLastCalledWith([101, 101]);
@@ -825,10 +889,10 @@ describe('lines that are gone', () => {
     await expect.element(button).toHaveAttribute('aria-expanded', 'true');
     expect(oldBefore(12).slice(0, 3)).toEqual(['old 1', 'old 2', 'old 3']);
     // They are at the place of the line, all above it stays, and the button too.
-    expect(topOf(11)).toBe(top - 21.25);
-    expect(topOf(12)).toBeCloseTo(top + 4 * 21.25, 1);
+    expect(topOf(11)).toBe(top - 20);
+    expect(topOf(12)).toBeCloseTo(top + 4 * 20, 1);
     expect(buttonOf(12)?.getBoundingClientRect().top).toBe(own);
-    expect(view().scrollHeight).toBe(height + 85);
+    expect(view().scrollHeight).toBe(height + 80);
     const row = rowOf(12)?.previousElementSibling;
     expect(row?.querySelector('[data-nd-n]')).toBeNull();
     expect(row?.querySelector('.nd-code-view-sign')?.getAttribute('data-nd-word')).toBe('removed');
@@ -846,7 +910,7 @@ describe('lines that are gone', () => {
     const screen = await render(<Gone />);
     await pressGone(1);
     expect(oldBefore(1)).toEqual(['first 1']);
-    expect(topOf(1)).toBe(21.25);
+    expect(topOf(1)).toBe(20 + space);
     view().scrollTop = 1e6;
     await frames();
     // Two buttons at the end do not lie on each other.
@@ -903,7 +967,7 @@ describe('lines that are gone', () => {
     await frames();
     expect(firstLine()[0]).toBe(line);
     expect(Math.abs(firstLine()[1] - top)).toBeLessThan(1);
-    if (size === 'middle') expect(total - view().scrollHeight).toBeGreaterThanOrEqual(85);
+    if (size === 'middle') expect(total - view().scrollHeight).toBeGreaterThanOrEqual(80);
     // Up through all of them
     for (let part = 0; part < 30; part++) {
       const before = firstLine();
@@ -974,7 +1038,7 @@ describe('lines that are gone', () => {
     await userEvent.tab();
     expect(document.activeElement).toBe(view());
     // From the place of the reader
-    view().scrollTop = 100 * 21.25;
+    view().scrollTop = 100 * 20;
     await frames();
     await userEvent.tab();
     await expect.poll(() => document.activeElement).toBe(buttonOf(250));

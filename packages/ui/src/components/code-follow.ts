@@ -71,8 +71,8 @@ const indent = 4;
 /** The lines in the page start at a multiple of this, so not each small scroll draws. */
 const step = 10;
 
-/** Before the page starts, a line has this height. The CSS has the same: 1.328125rem. */
-export const lineHeight = 21.25;
+/** Before the page starts, a line has this height. The CSS has the same: 1.25rem. */
+export const lineHeight = 20;
 
 export const firstShown: Shown = { first: 1, last: 60, kept: [] };
 
@@ -91,13 +91,19 @@ export function followCode(host: CodeHost): CodeFollower {
   let heights: Heights = evenHeights(0, lineHeight);
   /** What the heights are for. */
   let base: { lines: readonly string[]; wrap: boolean; height: number; columns: number } | undefined;
+  /** The space above the first line. It scrolls with the lines. */
+  const readSpace = (): number => Number.parseFloat(getComputedStyle(view).paddingTop) || 0;
+  let space = readSpace();
+  /** The position in the lines. It is less than 0 in the space above them. */
+  const positionNow = (): number => view.scrollTop - space;
+
   /** The first line on the screen, and how far its start is above the edge. */
-  let anchor = { line: 1, offset: 0 };
+  let anchor = { line: 1, offset: -space };
   /** The height of the old lines that show above a line, and below the last one. It is a part of the height of the line. */
   let above = new Map<number, number>();
   let below = new Map<number, number>();
   let gone: Pick<CodeContent, 'gone' | 'open'> | undefined;
-  let position = 0;
+  let position = -space;
   let target: { first: number; last: number; light: boolean } | undefined;
 
   const count = (): number => content.lines.length;
@@ -148,6 +154,12 @@ export function followCode(host: CodeHost): CodeFollower {
 
   /** New heights, if the lines, the font or the width of a line that wraps are new. */
   const measure = (): void => {
+    // The styles can come later.
+    const now = readSpace();
+    if (now !== space) {
+      if (anchor.offset < 0) anchor.offset = -now;
+      space = now;
+    }
     const size = probe.getBoundingClientRect();
     // The styles can come later. Without a height, no line would have a place.
     const [width, height] = [size.width || lineHeight / 2, size.height || lineHeight];
@@ -195,7 +207,8 @@ export function followCode(host: CodeHost): CodeFollower {
     const long: number[] = [];
     for (const [at, text] of lines.entries()) {
       const cells = cellsOf(text);
-      if (cells > columns + indent || cells !== text.length) long.push(at + 1);
+      const isShort = content.gone.has(at + 1);
+      if (cells > columns + indent - (isShort ? 10 : 0) || cells !== text.length) long.push(at + 1);
     }
     const ruler = document.createElement('div');
     ruler.className = 'nd-code-view-ruler nd';
@@ -203,6 +216,9 @@ export function followCode(host: CodeHost): CodeFollower {
     for (const line of long) {
       const text = document.createElement('div');
       text.className = 'nd-code-view-text nd';
+      // The button of old lines takes room from its line.
+      if (content.gone.has(line) || (line === count() && content.gone.has(line + 1)))
+        text.dataset['ndShort'] = '';
       text.append(...[textParts(textOf(lines, line).slice(0, longestLine))].flat());
       ruler.append(text);
     }
@@ -231,8 +247,8 @@ export function followCode(host: CodeHost): CodeFollower {
 
   const scrollTo = (top: number): void => {
     // Not for a rounding of the browser: it would move a little each time.
-    if (Math.abs(view.scrollTop - top) >= 1) view.scrollTop = top;
-    position = view.scrollTop;
+    if (Math.abs(positionNow() - top) >= 1) view.scrollTop = top + space;
+    position = positionNow();
   };
   const read = (): void => {
     const line = heights.at(position);
@@ -304,9 +320,9 @@ export function followCode(host: CodeHost): CodeFollower {
   let away = false;
   /** Somebody else scrolled, for example the application, and the event did not come yet. */
   const readPosition = (): void => {
-    const now = view.scrollTop;
+    const now = positionNow();
     // While the heights are not right for a moment, the browser itself moves to the end.
-    const moved = now < position && now + view.clientHeight >= view.scrollHeight - 1;
+    const moved = now < position && view.scrollTop + view.clientHeight >= view.scrollHeight - 1;
     if (!away && !moved && Math.abs(now - position) >= 1) {
       position = now;
       target = undefined;
@@ -368,8 +384,8 @@ export function followCode(host: CodeHost): CodeFollower {
 
   const onScroll = (): void => {
     // A part that does not show has no position.
-    if (away || view.clientHeight === 0 || Math.abs(view.scrollTop - position) < 1) return;
-    position = view.scrollTop;
+    if (away || view.clientHeight === 0 || Math.abs(positionNow() - position) < 1) return;
+    position = positionNow();
     target = undefined;
     read();
     const wish = next();
@@ -396,9 +412,7 @@ export function followCode(host: CodeHost): CodeFollower {
   };
   const isShown = (first: number, last: number): boolean => {
     const height = base?.height ?? lineHeight;
-    return (
-      topOf(first) >= view.scrollTop - 1 && topOf(last) + height <= view.scrollTop + view.clientHeight + 1
-    );
+    return topOf(first) >= positionNow() - 1 && topOf(last) + height <= positionNow() + view.clientHeight + 1;
   };
 
   return {
@@ -426,8 +440,8 @@ export function followCode(host: CodeHost): CodeFollower {
       view.scrollLeft += part.left - (left + Math.max(0, (right - left - part.width) / 2));
     },
     firstLine: () => {
-      const line = heights.at(view.scrollTop);
-      return topOf(line) >= view.scrollTop - 1 ? line : Math.min(count(), line + 1);
+      const line = heights.at(positionNow());
+      return topOf(line) >= positionNow() - 1 ? line : Math.min(count(), line + 1);
     },
     keep: (line) => {
       if (content.whole || rowOf(line)) return;

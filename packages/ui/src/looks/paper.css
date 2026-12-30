@@ -221,11 +221,21 @@
     /* The light of a jump, below the text of a message, a row or a line of code. `flash.css` has its strongest moment. */
     --nd-light: light-dark(#f5c400, #664100);
 
-    /* The lines of a diff, and the words that changed in them. Their text is `ink`, and the numbers are `dim`. */
-    --nd-diff-added: light-dark(#d2f4e0, #1b442f);
-    --nd-diff-removed: light-dark(#fbd7d7, #6a1d25);
-    --nd-diff-added-word: light-dark(#a3e2be, #265640);
-    --nd-diff-removed-word: light-dark(#f5b9bb, #7c2e37);
+    /*
+     * A changed line of code: its quiet ground, its words, the words that changed in it, and the mark for a sign or a count.
+     * The mark is the nearest color to the one of its tone that a person can also read as a text.
+     */
+    --nd-diff-added: light-dark(#d9eadc, #1a3527);
+    --nd-diff-removed: light-dark(#f4dcd9, #45211f);
+    --nd-diff-added-text: light-dark(#006239, #8bdbab);
+    --nd-diff-removed-text: light-dark(#a80a1f, #f6a9ae);
+    --nd-diff-added-word: light-dark(#b4dec1, #28563c);
+    --nd-diff-removed-word: light-dark(#efbab8, #6e3134);
+    --nd-diff-added-mark: light-dark(#1c6f48, #51b381);
+    --nd-diff-removed-mark: light-dark(#c20d2e, #f17f8b);
+    --nd-line-number: light-dark(#5f5d58, #a8a296);
+    /* The handle of a quiet scroll bar */
+    --nd-scroll: light-dark(#34291a40, #f2eee538);
 
     /* A graph: cards with a dot, and thin curves with small ports. `curve` or `metro` is the visible line. */
     --nd-graph-curve: inline;
