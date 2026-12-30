@@ -8,6 +8,11 @@ import { useWords } from './words.tsx';
 /** The words on the soft edge. `true` is the normal text. */
 export type MoreBelow = boolean | string;
 
+/** With less than this below, the soft edge alone is there, so the words never cover the last row. */
+const least = 48;
+/** In a box that is lower than this, the words would take the place of the rows. */
+const lowest = 128;
+
 /**
  * Says at the lower edge of a box that there is more, and a press goes on by one view. It is the last child of the box. It is
  * only for the eye and the pointer: the keys and a screen reader scroll the box itself.
@@ -20,7 +25,8 @@ export function ScrollMore({ text }: { text: string | true }): ReactElement {
     const box = own?.parentElement;
     if (!own || !box) return undefined;
     const update = (): void => {
-      box.toggleAttribute('data-more', box.scrollTop < box.scrollHeight - box.clientHeight - 12);
+      const rest = box.scrollHeight - box.clientHeight - box.scrollTop;
+      box.toggleAttribute('data-more', rest > least && box.clientHeight > lowest);
     };
     const sizes = new ResizeObserver(update);
     const watch = (): void => {

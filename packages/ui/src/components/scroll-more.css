@@ -2,7 +2,9 @@
 @layer nodaic.parts {
   .nd-scroll-more {
     position: sticky;
-    inset-block-end: 0;
+    /* The box says how much space it has at its end. Without this, a strip of the rows shows below the words. */
+    inset-block-end: calc(-1 * var(--nd-more-space, 0px));
+    flex: none;
     z-index: 1;
     display: flex;
     align-items: flex-end;
@@ -59,5 +61,10 @@
       background: Canvas;
       color: LinkText;
     }
+  }
+
+  /* A row that gets the focus stands above the words. It is stronger than the space that a box has for its soft edge. */
+  [data-more]:not(#nd) {
+    scroll-padding-block-end: 2.75rem;
   }
 }

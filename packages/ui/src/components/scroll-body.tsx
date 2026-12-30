@@ -43,7 +43,7 @@ export function ScrollBody({
       room.toggleAttribute('data-above', part.scrollTop > 1);
       room.toggleAttribute('data-below', part.scrollTop < rest - 12);
       if (placed) return;
-      if (rest > 0 && !part.querySelector(controls)) part.tabIndex = 0;
+      if (rest > 0 && !inner.current?.querySelector(controls)) part.tabIndex = 0;
       // It can have the focus.
       else if (part.tabIndex === 0) part.tabIndex = -1;
     };
@@ -57,7 +57,7 @@ export function ScrollBody({
     };
   }, [placed]);
   return (
-    <div className={cx('nd-body-room', className)} data-marked={more ? '' : undefined}>
+    <div className={cx('nd-body-room', className)}>
       <div {...box} ref={joined} className={cx('nd-body', box?.className)}>
         <div ref={inner} className="nd-body-content nd">
           {children}

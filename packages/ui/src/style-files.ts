@@ -132,7 +132,7 @@ export const styleFiles = {
     veil: 'base spinner toast visually-hidden workspace',
     'visually-hidden': 'base',
     'window-head': 'base',
-    workspace: 'base button edge-bar icons resize-handle shell toast',
+    workspace: 'base button edge-bar icons resize-handle scroll-more shell toast',
   },
   chat: {
     composer: 'base ui/button ui/button-group ui/icons ui/kbd ui/menu ui/tone ui/tooltip ui/visually-hidden',

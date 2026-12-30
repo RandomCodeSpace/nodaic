@@ -156,7 +156,7 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ Workspace, RailButton }",
     "ignore": ["react", "react-dom"],
-    "limit": "11.8 kB"
+    "limit": "12.1 kB"
   },
   {
     "name": "Combobox",
