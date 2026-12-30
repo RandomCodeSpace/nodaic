@@ -488,6 +488,11 @@
     }
   }
 
+  /* The complete line opens a comment. A person can still select its text. */
+  .nd-diff-view[data-nd-comment] > .nd-diff-slice > .nd-diff-line {
+    cursor: pointer;
+  }
+
   /*
    * The plus of a comment takes the place of the sign, so it lies on no number, and nothing moves. A finger has no hover,
    * and there the complete line is the button.

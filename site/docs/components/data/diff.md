@@ -68,8 +68,9 @@ off and to say why.
 
 ## Add comments
 
-The application keeps the comments and the open boxes. With `drafts` and `onDraftsChange`, a press on the number of a
-line opens a box. On a touch screen, a press on the complete line does it.
+The application keeps the comments and the open boxes. With `drafts` and `onDraftsChange`, a press on a line or on its number
+opens a box. A press that selects a text opens nothing: a double click, or a drag with the mouse. The same is true for a
+click with Ctrl, Cmd, Shift or Alt.
 
 [Comments on lines](../../../examples/diff/comments.tsx)
 
