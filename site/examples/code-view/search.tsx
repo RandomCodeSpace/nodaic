@@ -2,7 +2,7 @@ import { Button, CodeView, SearchInput, Stack, Text, type CodeMark } from '@noda
 import { useMemo, useState, type ReactElement } from 'react';
 import './height.css';
 
-const lines = Array.from({ length: 2000 }, (_, at) =>
+const lines = Array.from({ length: 300 }, (_, at) =>
   at % 9 === 4 ? `  store.save(user${String(at)});` : `  step(${String(at)});`,
 );
 
@@ -30,13 +30,15 @@ export default function Search(): ReactElement {
             setCurrent(0);
           }}
         />
-        <Button disabled={marks.length === 0} onClick={() => go(-1)}>
-          Previous
-        </Button>
-        <Button disabled={marks.length === 0} onClick={() => go(1)}>
-          Next
-        </Button>
-        <Text>{marks.length === 0 ? 'No match' : `${String(current + 1)} of ${String(marks.length)}`}</Text>
+        <Stack direction="row" align="center" gap="s">
+          <Button disabled={marks.length === 0} onClick={() => go(-1)}>
+            Previous
+          </Button>
+          <Button disabled={marks.length === 0} onClick={() => go(1)}>
+            Next
+          </Button>
+          <Text>{marks.length === 0 ? 'No match' : `${String(current + 1)} of ${String(marks.length)}`}</Text>
+        </Stack>
       </Stack>
       <CodeView
         label="src/steps.ts"

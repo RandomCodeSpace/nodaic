@@ -339,6 +339,8 @@ describe('the keyboard of a phone', () => {
     expect(onView.mock.calls.map(([type]) => type)).toEqual(['resize']);
     expect(onWindow.mock.calls.filter(([type]) => type === 'scroll' || type === 'input')).toEqual([]);
     const style = vi.spyOn(CSSStyleDeclaration.prototype, 'setProperty');
+    // The frame knows that it is visible after the first picture.
+    await still();
     draws.mockClear();
     await screen.getByRole('textbox', { name: 'Answer' }).fill('Some text');
     for (const part of document.querySelectorAll('.nd-workspace-main')) part.scrollTop = 100;

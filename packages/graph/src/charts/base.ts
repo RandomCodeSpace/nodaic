@@ -1,5 +1,6 @@
 // The design of what all charts have: the axes, the tooltip and the texts.
-import type { Part } from './json.ts';
+import { isPart, part, valueOf, type Part } from './json.ts';
+import { rgbOf } from '../color.ts';
 import { numbersFor, widthOf, type Setting } from './setting.ts';
 import type { Theme } from './theme.ts';
 
@@ -27,7 +28,7 @@ export function axisStyle(theme: Theme, isBase: boolean): Part {
     axisLabel: { ...textStyle(theme), margin: 8, hideOverlap: true },
     nameTextStyle: textStyle(theme),
     nameLocation: 'middle',
-    nameGap: 10,
+    nameGap: 6,
     axisPointer: { label: none },
     triggerEvent: false,
   };
@@ -81,6 +82,108 @@ export function common(theme: Theme): Part {
   };
 }
 
+/** Few values have a point each. Many of them make a line restless, and the pointer shows the number. */
+const hasPoints = (visible: number, width: number): boolean =>
+  visible > 0 && visible <= 24 && visible * 11 < width;
+
+/** The ring around a point, in the color of the ground. */
+const rim = 1.5;
+
+const isHole = (entry: unknown): boolean => {
+  const value = valueOf(entry);
+  return Array.isArray(value)
+    ? value.slice(0, 2).some(isHole)
+    : value === null || value === undefined || value === '-' || value === '';
+};
+
+interface PointsOf {
+  theme: Theme;
+  color: unknown;
+  /** The number of values that a person sees. */
+  visible: number;
+  /** The width of the chart, in pixels. */
+  width: number;
+  /** The sign that an option wants. */
+  sign?: string | undefined;
+  /** The line goes over the holes. */
+  connected?: boolean;
+}
+
+/** The points of a line: one at each value of a short line, and always one at a value that has no line. */
+export function pointsOf(
+  data: readonly unknown[] | undefined,
+  { theme, color, visible, width, sign = 'circle', connected = false }: PointsOf,
+): Part {
+  const all = sign !== 'none' && hasPoints(visible, width);
+  // An empty sign has a white middle in each scheme.
+  const symbol =
+    sign === 'none' ? 'circle' : sign.replace(/^empty(.)/, (_, first: string) => first.toLowerCase());
+  return {
+    symbol: all ? symbol : 'none',
+    showSymbol: true,
+    showAllSymbol: true,
+    // The ring is on the edge of the sign, so half of it is inside.
+    symbolSize: theme.line + 3 + rim,
+    itemStyle: { color, borderColor: theme.canvas, borderWidth: rim },
+    data:
+      all || connected
+        ? data
+        : data?.map((entry, at) =>
+            isHole(entry) ||
+            (at > 0 && !isHole(data[at - 1])) ||
+            (at < data.length - 1 && !isHole(data[at + 1]))
+              ? entry
+              : { ...(isPart(entry) ? entry : { value: entry }), symbol },
+          ),
+  };
+}
+
+const clearOf = (color: string): string => {
+  const rgb = rgbOf(color);
+  return rgb ? `rgba(${rgb.map(Math.round).join(',')},0)` : 'transparent';
+};
+
+/** The ground below a line that is alone. It ends in nothing at the axis. */
+export const faint = (color: string): Part => ({
+  color: {
+    type: 'linear',
+    x: 0,
+    y: 0,
+    x2: 0,
+    y2: 1,
+    colorStops: [
+      { offset: 0, color },
+      // `transparent` is a black without strength, and between the two the color would become grey.
+      { offset: 1, color: clearOf(color) },
+    ],
+  },
+  opacity: 0.18,
+});
+
+/** Round corners only at the end of a bar. */
+export const endOf = (radius: number, end: 'top' | 'bottom' | 'right'): number[] =>
+  end === 'top' ? [radius, radius, 0, 0] : end === 'bottom' ? [0, 0, radius, radius] : [0, radius, radius, 0];
+
+/** The edge below a line that goes over bars: the same line, thicker, and in the color of the ground. */
+export const edgeOf = (line: Part, { canvas, line: width }: Theme): Part => ({
+  ...line,
+  id: `edge ${String(line['id'])}`,
+  name: undefined,
+  z: Number(line['z']) - 0.5,
+  silent: true,
+  tooltip: { show: false },
+  color: canvas,
+  // Also below a dashed line, the edge has no gaps.
+  lineStyle: { ...part(line['lineStyle']), type: 'solid', color: canvas, width: width + 4 },
+  symbolSize: width + 7,
+  itemStyle: { color: canvas, borderWidth: 0 },
+  label: { show: false },
+  areaStyle: undefined,
+  markLine: undefined,
+  markPoint: undefined,
+  markArea: undefined,
+});
+
 /** The space around a drawing. */
 export const space = 8;
 
@@ -89,12 +192,13 @@ export const space = 8;
  * over the end of its axis. ECharts shows different labels after it made room for them, so it can cut the last one.
  */
 export const plot = (bottom = space, beyond = 0): Part => ({
-  left: space,
-  right: space + 4 + beyond,
-  top: space + 2,
+  left: 0,
+  right: beyond,
+  top: space,
   bottom,
   outerBoundsMode: 'auto',
-  outerBounds: { left: space, right: 4, top: space - 6, bottom },
+  // The first number and the end of the lines are at the edges of the title.
+  outerBounds: { left: 0, right: 0, top: space - 6, bottom },
   outerBoundsContain: 'all',
   show: false,
 });

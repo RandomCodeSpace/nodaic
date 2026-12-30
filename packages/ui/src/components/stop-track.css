@@ -12,6 +12,11 @@
     gap: 0.5rem;
     flex-wrap: wrap;
     min-block-size: 1.75rem;
+
+    /* The track below must not cover the area of the button. */
+    @media (pointer: coarse) {
+      min-block-size: 2.75rem;
+    }
   }
 
   .nd-stop-track-title {
@@ -19,11 +24,41 @@
     padding-block-start: var(--nd-nudge);
     font-weight: var(--nd-weight-medium);
 
-    .nd-menu-content > .nd-stop-track-head > & {
+    /* With its value at the end, it is a row of the menu. */
+    .nd-menu-content[data-names='title'] > .nd-stop-track-head > & {
+      font-weight: inherit;
+    }
+
+    .nd-menu-content:not([data-names='title']) > .nd-stop-track-head > & {
       color: var(--nd-dim);
       font-size: var(--nd-text-xs);
       font-weight: var(--nd-weight-strong);
     }
+  }
+
+  .nd-stop-track-side {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    margin-inline-start: auto;
+
+    /* It can be alone in a second line. */
+    @media (pointer: coarse) {
+      min-block-size: 2.75rem;
+    }
+  }
+
+  .nd-stop-track-value {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    min-inline-size: 0;
+    line-height: var(--nd-text-m-line);
+    text-align: end;
+    overflow-wrap: anywhere;
   }
 
   .nd-stop-track-line {
@@ -151,7 +186,7 @@
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     min-block-size: 1.25rem;
-    line-height: 1.35;
+    line-height: var(--nd-text-m-line);
   }
 
   /* The words of the two ends, with the name of the stop between them */
@@ -190,13 +225,23 @@
     &[data-off] {
       color: var(--nd-dim);
     }
+
+    .nd-stop-track-value > & {
+      font-size: inherit;
+      font-weight: inherit;
+
+      /* The pointer looks at it, and it is not the value. */
+      &:not([data-chosen]) {
+        color: var(--nd-dim);
+      }
+    }
   }
 
   .nd-stop-track-reason {
-    display: block;
+    margin-block-start: 0.125rem;
     color: var(--nd-dim);
     font-size: var(--nd-text-xs);
-    font-weight: var(--nd-weight);
+    overflow-wrap: anywhere;
   }
 
   /* Seven stops for a finger need more than the normal width of a menu. */

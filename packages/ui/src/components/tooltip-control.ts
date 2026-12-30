@@ -163,13 +163,16 @@ function listen(page: Document): void {
     if (event.relatedTarget === null && event.pointerType !== 'touch') enter(null);
   });
 
-  // It is on the window, so it comes before a dialog. Escape closes only the tooltip, and the next one closes the dialog.
+  // It is on the window, so it comes before a dialog. Nobody asked for the tip of a normal button, so the key goes on, or a
+  // person presses two times to close the dialog. A tip with `openOnPress` explains something and is a layer of its own.
   page.defaultView?.addEventListener(
     'keydown',
     (event) => {
       if (event.key !== 'Escape' || !open) return;
-      event.preventDefault();
-      event.stopPropagation();
+      if (open.tip.press) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
       close(true);
     },
     true,

@@ -9,7 +9,15 @@ import {
   useMenu,
   type NativeProps,
 } from '@nodaic/ui';
-import { copyText, cx, useInProse, useJoinedRef, useTableBox, withRef } from '@nodaic/ui/internal';
+import {
+  areNumbers,
+  copyText,
+  cx,
+  useInProse,
+  useJoinedRef,
+  useTableBox,
+  withRef,
+} from '@nodaic/ui/internal';
 import {
   useDeferredValue,
   useId,
@@ -21,6 +29,7 @@ import {
   type ReactNode,
 } from 'react';
 import { useEvent, useStartEffect } from '../use-value.ts';
+import type { CellValue } from '../types.ts';
 import { extentOf } from '../values.ts';
 import { fieldColumns, textColumns } from './columns.ts';
 import { copyCells, toMarkdown, toSheet } from './copy.ts';
@@ -117,6 +126,16 @@ const TableView = withRef(function AnswerTable<Row>(
           fieldColumns(givenColumns as readonly AnswerColumn<Row>[]),
     // oxlint-disable-next-line react/exhaustive-deps -- `heads` has the content, and a key is always there or never
     [heads, cells],
+  );
+  // `ProseTable` finds the same columns in its cells.
+  const numbers = useMemo(
+    () =>
+      new Set(
+        columns
+          .filter(({ align, value }, index) => index > 0 && !align && areNumbers(textsOf(rows, value)))
+          .map(({ key }) => key),
+      ),
+    [columns, rows],
   );
   const lanes = useMemo(() => lanesOf(columns, rows, locale), [columns, rows, locale]);
   const bars = useMemo(() => {
@@ -324,89 +343,98 @@ const TableView = withRef(function AnswerTable<Row>(
 
   const content = (
     <div className={cx('nd-answer', className)}>
-      {/* Not a `caption`: also a hidden one moves the first row by half a pixel in Chromium. */}
-      <span id={`${id}name`} className="nd-hidden nd">
-        {caption}
-      </span>
-      <div className="nd-prose-table nd" data-many={lines.length > 12 ? '' : undefined}>
-        <table
-          {...rest}
-          ref={joined}
-          aria-labelledby={`${id}name`}
-          aria-rowcount={places === undefined ? undefined : found.length + 1}
-          onCopy={(event) => {
-            onCopy?.(event);
-            if (!event.defaultPrevented && copyCells(event.currentTarget, names, event.clipboardData))
-              event.preventDefault();
-          }}
-        >
-          <thead>
-            <tr>
-              {columns.map((column, index) => {
-                const { key, align } = column;
-                const name = column.name || number.format(index + 1);
-                const active = {
-                  sort: settled.sort?.key === key ? settled.sort.direction : undefined,
-                  filter: filtered.has(key),
-                  group: settled.group === key,
-                };
-                // The last column has no space after it, so its button is before the text, as in a column of numbers.
-                const mark = (
-                  <span className="nd-answer-spot nd">
-                    <HeadButton
-                      label={text.columnOptions(name)}
-                      active={active}
-                      button={menu.button(key)}
-                      stop={key === stopNow}
-                      onFocus={() => {
-                        setStop(key);
-                      }}
-                    />
-                  </span>
-                );
-                const before = align === 'end' || (index > 0 && index === columns.length - 1);
-                return (
-                  <th
-                    key={key}
-                    scope="col"
-                    // Without a name, a screen reader would say the button with each cell.
-                    aria-label={name}
-                    aria-sort={active.sort}
-                    data-align={align}
-                    data-before={before ? '' : undefined}
-                  >
-                    {before ? mark : null}
-                    {column.head}
-                    {before ? null : mark}
-                  </th>
-                );
-              })}
-            </tr>
-          </thead>
-          {bodies}
-          {found.length === 0 && rows.length > 0 ? (
-            <tbody>
+      <div className="nd-prose-card nd">
+        {/* Not a `caption`: also a hidden one moves the first row by half a pixel in Chromium. It is in the card, which has a
+            place of its own. Without one around it, a hidden text can make the page longer. */}
+        <span id={`${id}name`} className="nd-hidden nd">
+          {caption}
+        </span>
+        <div className="nd-prose-table nd" data-many={lines.length > 12 ? '' : undefined}>
+          <table
+            {...rest}
+            ref={joined}
+            aria-labelledby={`${id}name`}
+            aria-rowcount={places === undefined ? undefined : found.length + 1}
+            onCopy={(event) => {
+              onCopy?.(event);
+              if (!event.defaultPrevented && copyCells(event.currentTarget, names, event.clipboardData))
+                event.preventDefault();
+            }}
+          >
+            <thead>
               <tr>
-                <td colSpan={columns.length} className="nd-answer-none nd">
-                  {text.noMatch}
-                </td>
+                {columns.map((column, index) => {
+                  const { key, align } = column;
+                  const name = column.name || number.format(index + 1);
+                  const active = {
+                    sort: settled.sort?.key === key ? settled.sort.direction : undefined,
+                    filter: filtered.has(key),
+                    group: settled.group === key,
+                  };
+                  const mark = (
+                    <span className="nd-answer-spot nd">
+                      <HeadButton
+                        label={text.columnOptions(name)}
+                        active={active}
+                        button={menu.button(key)}
+                        stop={key === stopNow}
+                        onFocus={() => {
+                          setStop(key);
+                        }}
+                      />
+                    </span>
+                  );
+                  // Numbers stand at the end, and the button is on the other side of the words.
+                  const before = align === 'end' || numbers.has(key);
+                  return (
+                    <th
+                      key={key}
+                      scope="col"
+                      // Without a name, a screen reader would say the button with each cell.
+                      aria-label={name}
+                      aria-sort={active.sort}
+                      data-align={align}
+                      data-before={before ? '' : undefined}
+                    >
+                      {before ? mark : null}
+                      {column.head}
+                      {before ? null : mark}
+                    </th>
+                  );
+                })}
               </tr>
-            </tbody>
-          ) : null}
-        </table>
+            </thead>
+            {bodies}
+            {found.length === 0 && rows.length > 0 ? (
+              <tbody>
+                <tr>
+                  <td colSpan={columns.length} className="nd-answer-none nd">
+                    {text.noMatch}
+                  </td>
+                </tr>
+              </tbody>
+            ) : null}
+          </table>
+        </div>
+        {lines.length > 12 ? (
+          <MoreBar
+            table={table}
+            update={more}
+            action={(atEnd) => (atEnd ? text.goToStart : text.goToEnd)}
+            label={(count) =>
+              count === 0
+                ? text.rows(number.format(lines.length), number.format(lines.length))
+                : paged
+                  ? text.moreOnPage(number.format(count))
+                  : text.moreRows(number.format(count), number.format(found.length))
+            }
+          />
+        ) : null}
+        {/* A table with pages has it from the start, because a screen reader says only a change of its text. */}
+        {used || paged ? (
+          <output className="nd-hidden nd">{used ? status.filter(Boolean).join('. ') : null}</output>
+        ) : null}
       </div>
-      {lines.length > 12 ? (
-        <MoreBar
-          table={table}
-          update={more}
-          action={text.goToEnd}
-          label={(count) =>
-            paged
-              ? text.moreOnPage(number.format(count))
-              : text.moreRows(number.format(count), number.format(found.length))
-          }
-        />
-      ) : null}
       {filtered.size > 0 || paged ? (
         <div className="nd-answer-foot nd">
           {filtered.size > 0 ? (
@@ -481,10 +509,6 @@ const TableView = withRef(function AnswerTable<Row>(
           />
         )}
       </SharedMenu>
-      {/* A table with pages has it from the start, because a screen reader says only a change of its text. */}
-      {used || paged ? (
-        <output className="nd-hidden nd">{used ? status.filter(Boolean).join('. ') : null}</output>
-      ) : null}
     </div>
   );
   // The design of the cells comes from the text around them.
@@ -496,6 +520,10 @@ const TableView = withRef(function AnswerTable<Row>(
  * It has one signature for both forms of the rows, because `lazy` of React reads only one.
  */
 export const AnswerTable: <Row = never>(props: AnswerTableProps<Row>) => ReactElement | null = TableView;
+
+function* textsOf(rows: readonly unknown[], value: (row: unknown) => CellValue): Generator<string> {
+  for (const row of rows) yield String(value(row) ?? '');
+}
 
 function widest(rows: readonly unknown[], least: number): number {
   let count = least;
@@ -532,8 +560,7 @@ function reveal(row: Element | null | undefined): void {
   const box = table?.parentElement;
   if (!row || !table || !box) return;
   const top = topIn(row, box) - headHeight(table);
-  // The bar at the lower edge covers one row.
-  const end = topIn(row, box) + row.getBoundingClientRect().height + 28 - box.clientHeight;
+  const end = topIn(row, box) + row.getBoundingClientRect().height - box.clientHeight;
   if (top < 0) box.scrollTop += top;
   else if (end > 0 && box.scrollHeight > box.clientHeight) box.scrollTop += end;
 }

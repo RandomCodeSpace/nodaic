@@ -2,6 +2,7 @@ import { renderToString } from 'react-dom/server';
 import { describe, expect, test } from 'vitest';
 import { arrange } from '../src/mermaid/arrange.ts';
 import { draw } from '../src/mermaid/draw.ts';
+import { readForPicture } from '../src/mermaid/both.ts';
 import { DiagramError, faultOf, limitsOf } from '../src/mermaid/fault.ts';
 import { guessSize } from '../src/mermaid/guess.ts';
 import { toneFor, toneOfStyles } from '../src/color.ts';
@@ -21,6 +22,8 @@ const job = (count: number) => ({
     to: String((at * 7 + 1) % 20),
   })),
   groups: [],
+  gap: 36,
+  sideGap: 28,
   direction: 'down' as const,
 });
 
@@ -86,7 +89,7 @@ test('the guess for the height is good for most diagrams', () => {
   const off: string[] = [];
   for (const [kind, text] of Object.entries(samples)) {
     let size: { width: number; height: number };
-    if (kind === 'flowchart') size = boundsOf(readFlowchart(text).nodes.map(boxOf));
+    if (kind === 'flowchart') size = boundsOf(readForPicture(text).chart.nodes.map(boxOf));
     else size = draw(text, { parse, render });
     const [guess, height] = [shown(guessSize(text), 720), shown(size, 720)];
     // What is larger than its place shows only a part of it.

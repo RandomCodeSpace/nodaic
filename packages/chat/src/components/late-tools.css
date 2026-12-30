@@ -1,0 +1,109 @@
+/*
+ * Small buttons that show only with the pointer or the focus: of a message, of a turn and of a step.
+ *
+ * A long conversation has hundreds of these bars. With `opacity: 0`, the browser makes a group for each one and draws all of
+ * it, only to throw it away. So a hidden bar has no group and nothing to draw: no icon, no text, and no larger area. Its
+ * buttons stay there for the Tab key and for a screen reader. `late-tools.browser.test.tsx` counts the groups.
+ *
+ * Only the bar asks if it is hidden, because this question is long. Its parts get the answer by inheritance. If each button
+ * and each icon asked too, the style work of a scroll would be a quarter more.
+ */
+@layer nodaic.parts {
+  @media (hover: hover) and (forced-colors: none) {
+    .nd-message:not(:hover, :focus-within, [data-nd-held])
+      .nd-message-actions.nd-late:not(:has([aria-expanded='true'])),
+    .nd-turn-row:not(:hover) > .nd-turn-actions:not(:focus-within, :has([aria-expanded='true'])),
+    .nd-work:not(:hover) > .nd-work-actions:not(:focus-within, :has([aria-expanded='true'])) {
+      --nd-late: hidden;
+      --nd-late-part: visible;
+      --nd-late-place: static;
+      --nd-late-area: none;
+      --nd-late-ground: 0;
+      --nd-late-mark: transparent;
+      visibility: hidden;
+      -webkit-text-fill-color: transparent;
+    }
+  }
+
+  /* A touch leaves the focus on the button, so only the focus of a key counts. The two other bars always show there. */
+  @media (hover: none) and (forced-colors: none) {
+    .nd-message:not([data-nd-held])
+      .nd-message-actions.nd-late:not(:has(:focus-visible, [aria-expanded='true'])) {
+      --nd-late: hidden;
+      --nd-late-part: visible;
+      --nd-late-place: static;
+      --nd-late-area: none;
+      --nd-late-ground: 0;
+      --nd-late-mark: transparent;
+      visibility: hidden;
+      -webkit-text-fill-color: transparent;
+    }
+  }
+
+  /* The system gives a transparent text and border a color, so there a hidden bar is a group. */
+  @media (hover: hover) and (forced-colors: active) {
+    .nd-message:not(:hover, :focus-within, [data-nd-held])
+      .nd-message-actions.nd-late:not(:has([aria-expanded='true'])),
+    .nd-turn-row:not(:hover) > .nd-turn-actions:not(:focus-within, :has([aria-expanded='true'])),
+    .nd-work:not(:hover) > .nd-work-actions:not(:focus-within, :has([aria-expanded='true'])) {
+      opacity: 0;
+    }
+  }
+
+  @media (hover: none) and (forced-colors: active) {
+    .nd-message:not([data-nd-held])
+      .nd-message-actions.nd-late:not(:has(:focus-visible, [aria-expanded='true'])) {
+      opacity: 0;
+    }
+  }
+
+  .nd-late :is(.nd-message-tools, .nd-button, .nd-hidden),
+  .nd-late time {
+    visibility: var(--nd-late-part, inherit);
+  }
+
+  /* What an application can put there for the keyboard or as a text. All other things are hidden with the bar. */
+  .nd-late
+    > :is(a, button, div, input, label, p, select, span):not(.nd-message-tools, .nd-button, .nd-hidden),
+  .nd-late
+    > .nd-message-tools
+    > :is(a, button, div, input, label, p, select, span):not(.nd-button, .nd-hidden) {
+    visibility: var(--nd-late-part, inherit);
+    /* `revert-layer` gives the value back that the application has for it. */
+    opacity: var(--nd-late-ground, revert-layer) !important;
+  }
+
+  .nd-late .nd-button {
+    position: var(--nd-late-place, relative);
+
+    &::after {
+      display: var(--nd-late-area, revert-layer);
+    }
+
+    & > svg {
+      visibility: var(--nd-late, inherit);
+    }
+
+    /* A ground that comes from `transparent` would show with a movement, so only a group hides it. */
+    &:is(:not([data-variant='quiet']), [aria-pressed='true'], [aria-busy], [data-raised]) {
+      opacity: var(--nd-late-ground, 1);
+    }
+
+    /* It is quieter while it is off, see `button.css`. */
+    &[aria-pressed='true'][data-disabled]:not([aria-busy]) {
+      opacity: var(--nd-late-ground, 0.5);
+    }
+
+    /* A count or a key in a button has a ground of its own. */
+    &:not([aria-busy]) > :is(span, kbd, img):not(.nd-hidden) {
+      opacity: var(--nd-late-ground, 1);
+    }
+  }
+
+  /* A selection goes over a hidden bar too, and a copy has its text. But it would give the text a ground. */
+  .nd-late::selection,
+  .nd-late time::selection {
+    background: var(--nd-late-mark, revert-layer);
+    -webkit-text-fill-color: var(--nd-late-mark, revert-layer);
+  }
+}

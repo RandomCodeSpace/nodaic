@@ -1,0 +1,109 @@
+/* A menu at the bottom of a phone. The form is the one of all windows there: `dialog.css`. Only what a menu needs is here. */
+@layer nodaic.parts {
+  .nd-menu-shade {
+    animation: nd-shade-in var(--nd-fast) var(--nd-ease);
+  }
+
+  .nd-modal.nd-menu-sheet {
+    animation: nd-sheet-up var(--nd-fast) var(--nd-ease);
+
+    /* After a turn of the phone, it stays at the bottom and gets no wider than a menu needs. */
+    @media (width >= 40rem) {
+      inset: auto 0 0;
+      inline-size: auto;
+      max-inline-size: 32rem;
+      max-block-size: calc(100dvh - 2rem);
+      margin: 0 auto;
+      padding-block-end: max(var(--nd-modal-space), env(safe-area-inset-bottom));
+      border-radius: var(--nd-radius-window) var(--nd-radius-window) 0 0;
+      corner-shape: var(--nd-corner);
+    }
+  }
+
+  @keyframes nd-shade-in {
+    from {
+      opacity: 0;
+    }
+  }
+
+  @keyframes nd-sheet-up {
+    from {
+      opacity: 0;
+      transform: translateY(2rem);
+    }
+  }
+
+  .nd-menu-body {
+    --nd-body-side: var(--nd-modal-space);
+    --nd-body-least: 4rem;
+    /* The words of the items start below the first letter of the title. */
+    --nd-menu-side: calc(var(--nd-modal-space) - 0.5625rem);
+
+    & > .nd-body.nd-menu {
+      /* A class of the application can give the menu a width for a computer. The sheet always has its complete width. */
+      inline-size: auto !important;
+      min-inline-size: 0 !important;
+      max-inline-size: none !important;
+      max-block-size: none;
+      padding: 0.25rem var(--nd-menu-side);
+      animation: none;
+    }
+
+    & .nd-menu-foot {
+      margin-inline: calc(var(--nd-menu-side) * -1);
+      padding-inline: var(--nd-menu-side);
+    }
+
+    /* The title of the sheet says it already. A screen reader still has it as the name of the group. */
+    & .nd-menu-label[data-same] {
+      display: none;
+    }
+
+    & :is(.nd-menu-detail, .nd-menu-reason) {
+      max-inline-size: none;
+    }
+  }
+
+  .nd-menu-page {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    min-block-size: 0;
+  }
+
+  .nd-menu-head {
+    display: flex;
+    flex: none;
+    align-items: start;
+    gap: 0.25rem;
+    touch-action: none;
+
+    & > .nd-modal-title {
+      flex: 1;
+      min-inline-size: 0;
+    }
+  }
+
+  /* Level with the first line of the title and with the close button, and its mark starts with the content. */
+  .nd-button.nd-menu-back {
+    /* It is higher than its line, and the list below must not cover its area. */
+    z-index: 1;
+    margin-block: calc((1.5rem - var(--nd-control)) / 2);
+    margin-inline-start: calc((1rem - var(--nd-control)) / 2);
+
+    &:is([dir='rtl'] *) > .nd-icon {
+      scale: -1 1;
+    }
+  }
+
+  /* The list below a submenu keeps its size of the content, so it is at the same place when the user comes back. */
+  .nd-menu-sheet > :is(.nd-modal-title, .nd-menu-body, .nd-menu-page):has(~ .nd-menu-page) {
+    position: absolute;
+    block-size: 0;
+    min-block-size: 0;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    visibility: hidden;
+  }
+}

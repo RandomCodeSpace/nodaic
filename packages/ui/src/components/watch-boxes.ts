@@ -89,15 +89,19 @@ function watch(side: EdgeSide, box: Element, tell: () => void): Watch {
 const checks = new Set<(changes: readonly MutationRecord[]) => void>();
 let page: MutationObserver | undefined;
 
+/** In a function without an argument, or the observer would hold the first bar as long as there is another one. */
+function watchPage(): void {
+  if (page) return;
+  page = new MutationObserver((changes) => {
+    for (const each of checks) each(changes);
+  });
+  page.observe(document.body, { childList: true, subtree: true });
+}
+
 /** One observer for all bars. A box can come, change or go without a new picture of the bar. */
 function onPageChange(check: (changes: readonly MutationRecord[]) => void): () => void {
   checks.add(check);
-  if (!page) {
-    page = new MutationObserver((changes) => {
-      for (const each of checks) each(changes);
-    });
-    page.observe(document.body, { childList: true, subtree: true });
-  }
+  watchPage();
   return () => {
     checks.delete(check);
     if (checks.size > 0) return;

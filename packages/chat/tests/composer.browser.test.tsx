@@ -1,9 +1,17 @@
-import { createRef, useRef, useState, type ReactElement } from 'react';
-import { Button, IconButton, MenuItem, ScrollArea, SearchIcon, Text } from '@nodaic/ui';
-import { describe, expect, test, vi } from 'vitest';
+import { createRef, useRef, useState, type ComponentProps, type ReactElement } from 'react';
+import { Button, IconButton, MenuItem, ScrollArea, SearchIcon, Text, TextInput } from '@nodaic/ui';
+import { describe, expect, onTestFinished, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
-import { Composer, FileCard, Suggestions, type ComposerMark, type ComposerProps } from '../src/index.ts';
+import {
+  Composer,
+  Conversation,
+  FileCard,
+  Message,
+  Suggestions,
+  type ComposerMark,
+  type ComposerProps,
+} from '../src/index.ts';
 import { expectNoFaults, setLook } from './setup.ts';
 import './story.css';
 import { commands, people } from './story.tsx';
@@ -45,6 +53,11 @@ function edge(): string {
   return outlineStyle === 'none' ? '' : outlineWidth;
 }
 
+/** The field has the focus with its calm ring, and without the strong line. */
+function calm(): boolean {
+  return edge() === '' && /0px 0px 0px [2-9]px/.test(getComputedStyle(find('.nd-composer')).boxShadow);
+}
+
 function area(): HTMLTextAreaElement {
   const element = find('textarea');
   if (!(element instanceof HTMLTextAreaElement)) throw new Error('No text area');
@@ -66,6 +79,25 @@ function withFiles(type: string, text?: string): Event {
 }
 
 describe('sending', () => {
+  test('the main button is round and has the color of the look, also without a text', async () => {
+    await render(<Composer onSend={nothing} />);
+    const send = page.getByRole('button', { name: 'Send' });
+    const look = (): string[] => {
+      const { width, height } = send.element().getBoundingClientRect();
+      const { borderTopLeftRadius, backgroundColor } = getComputedStyle(send.element());
+      expect(width).toBe(height);
+      expect(Number.parseFloat(borderTopLeftRadius)).toBeGreaterThanOrEqual(width / 2);
+      return backgroundColor.match(/[\d.]+/g) ?? [];
+    };
+    const quiet = look();
+    await userEvent.fill(page.getByRole('textbox'), 'A question');
+    await expect.element(send).toBeEnabled();
+    for (const animation of send.element().getAnimations()) animation.finish();
+    const [red, green, blue] = look().map(Number);
+    // It is the same color with less strength. A mixed color has parts from 0 to 1.
+    expect(quiet.slice(0, 3).map((part) => Math.round(Number(part) * 255))).toEqual([red, green, blue]);
+  });
+
   test('stop and send stand side by side while an answer arrives', async () => {
     const send = vi.fn<Send>();
     const stop = vi.fn<() => void>();
@@ -434,16 +466,17 @@ describe('the line of the application', () => {
     const surface = (): string => getComputedStyle(find('.nd-composer')).backgroundColor;
     const height = find('.nd-composer').offsetHeight;
     const before = surface();
+    expect(calm()).toBe(false);
     await field.click();
     expect(surface()).toBe(before);
-    expect(edge()).toBe('1px');
+    expect(calm()).toBe(true);
     await screen.rerender(<Composer onSend={nothing} raised above={<Nothing />} attachments={<Nothing />} />);
     expect(find('.nd-composer').offsetHeight).toBe(height);
     await screen.rerender(<Composer onSend={nothing} raised above="A quoted line" />);
     expect(find('.nd-composer').offsetHeight).toBeGreaterThan(height + 10);
   });
 
-  test('a raised field has the strong line only after a key', async () => {
+  test('the strong line shows only after a key, and a press gives a calm ring', async () => {
     await render(<Raised />);
     const open = button('Open');
     const search = page.getByRole('textbox', { name: 'Search' });
@@ -451,7 +484,7 @@ describe('the line of the application', () => {
     // A press on a button that gives the focus
     await open.click();
     await expect.element(field).toHaveFocus();
-    expect(edge()).toBe('1px');
+    expect(calm()).toBe(true);
     // The Tab key, and back with it
     await userEvent.keyboard('{Shift>}{Tab}{/Shift}');
     expect(edge()).toBe('');
@@ -461,7 +494,7 @@ describe('the line of the application', () => {
     await userEvent.keyboard('A text');
     expect(edge()).toBe('2px');
     await userEvent.click(field);
-    expect(edge()).toBe('1px');
+    expect(calm()).toBe(true);
     // A key that opens the field
     open.element().focus();
     await userEvent.keyboard('/');
@@ -471,13 +504,13 @@ describe('the line of the application', () => {
     search.element().focus();
     await userEvent.keyboard('x');
     await expect.element(field).toHaveFocus();
-    expect(edge()).toBe('1px');
+    expect(calm()).toBe(true);
     // The application, a long time after a key
     open.element().focus();
     await userEvent.keyboard('{Shift>}{/Shift}{ArrowDown}');
     await new Promise((resolve) => setTimeout(resolve, 1100));
     area().focus();
-    expect(edge()).toBe('1px');
+    expect(calm()).toBe(true);
     await expectNoFaults(find('.nd-composer'));
   });
 
@@ -751,3 +784,260 @@ test.runIf(import.meta.env['VITE_SHOTS'])(
   },
   60_000,
 );
+
+const type = (part: string): string => {
+  const { fontSize, lineHeight, fontFamily, letterSpacing } = getComputedStyle(find(part));
+  return [fontSize, lineHeight, fontFamily, letterSpacing].join(' ');
+};
+const oneMark = (): ComposerMark[] => [{ from: 4, to: 8, tone: 'info' }];
+const sizeOf = (name: string): number[] => {
+  const { width, height } = button(name).element().getBoundingClientRect();
+  return [width, height];
+};
+
+describe('the draft', () => {
+  test.each(['medium', 'large'] as const)('has the letters of a message: %s', async (size) => {
+    await render(
+      <Conversation
+        size={size}
+        dock={
+          <Composer
+            raised
+            onSend={nothing}
+            defaultValue="A @name"
+            marks={() => [{ from: 2, to: 7, tone: 'info' }]}
+          />
+        }
+      >
+        <Message from="user">A text</Message>
+      </Conversation>,
+    );
+    expect(type('.nd-composer-text')).toBe(type('.nd-message-body'));
+    expect(type('.nd-composer-mirror')).toBe(type('.nd-message-body'));
+  });
+
+  test.each([
+    ['medium', '13px'],
+    ['large', '14px'],
+  ] as const)(
+    'the words of a small button below a %s draft have %s, and its height stays',
+    async (size, letters) => {
+      setLook('paper', 'light');
+      await render(
+        <Conversation
+          size={size}
+          dock={<Composer onSend={nothing} start={<Button size="small">Fast</Button>} />}
+        >
+          <Message from="user">A text</Message>
+        </Conversation>,
+      );
+      const element = page.getByRole('button', { name: 'Fast' }).element();
+      expect(getComputedStyle(element).fontSize).toBe(letters);
+      expect(element.getBoundingClientRect().height).toBe(28);
+    },
+  );
+
+  test('alone, it is large with `size`, and a suggestion is in italics', async () => {
+    await render(<Composer size="large" onSend={nothing} ghostText="Run the tests" />);
+    expect(getComputedStyle(find('.nd-composer-text')).fontSize).toBe('15px');
+    expect(type('.nd-composer-ghost')).toBe(type('.nd-composer-text'));
+    expect(getComputedStyle(find('.nd-composer-hint')).fontStyle).toBe('italic');
+    expect(getComputedStyle(find('.nd-composer-text')).fontStyle).toBe('normal');
+  });
+
+  test('a mark has room at its sides, and moves no letter', async () => {
+    const text = 'Ask @ada for it';
+    await render(<Composer onSend={nothing} defaultValue={text} marks={oneMark} />);
+    const line = document.createRange();
+    line.selectNodeContents(find('.nd-composer-line'));
+    const { width } = line.getBoundingClientRect();
+    find('.nd-composer-line').textContent = text;
+    line.selectNodeContents(find('.nd-composer-line'));
+    expect(line.getBoundingClientRect().width).toBeCloseTo(width, 1);
+  });
+});
+
+test('a file in the field is small and flat, and keeps its height with a bar', async () => {
+  await page.viewport(1024, 768);
+  await render(
+    <Composer
+      raised
+      onSend={nothing}
+      attachments={
+        <>
+          <FileCard name="a.csv" size={48_210} onRemove={nothing} />
+          <FileCard name="b.pdf" progress={0.4} onRemove={nothing} />
+          <FileCard name="notes" />
+          <FileCard name={`${'long'.repeat(20)}.zip`} size={10} />
+          <FileCard name="c.zip" variant="card" />
+        </>
+      }
+    />,
+  );
+  const cards = [...document.querySelectorAll('.nd-file-card')];
+  const flat = cards.slice(0, 4);
+  expect(flat.map((card) => card.getBoundingClientRect().height)).toEqual([44, 44, 44, 44]);
+  expect(flat.map((card) => getComputedStyle(card).boxShadow)).toEqual(['none', 'none', 'none', 'none']);
+  // As wide as its words, so no empty place is before the button.
+  for (const card of flat) {
+    const { width } = card.getBoundingClientRect();
+    expect(width).toBeGreaterThanOrEqual(128);
+    expect(width).toBeLessThanOrEqual(288);
+  }
+  // An icon stands in the tile, because the name already ends with the letters.
+  const tiles = flat.map((card) => card.querySelector('.nd-file-card-kind'));
+  expect(tiles.map((tile) => [tile?.textContent, tile?.querySelectorAll('svg').length])).toEqual(
+    flat.map(() => ['', 1]),
+  );
+  expect(new Set(tiles.map((tile) => tile?.getBoundingClientRect().width))).toEqual(new Set([36]));
+  expect(cards[4]?.getBoundingClientRect().height).toBeGreaterThan(50);
+  await expectNoFaults();
+});
+
+test('in a draft on a phone, a long name takes two lines, and its end always shows', async () => {
+  await page.viewport(390, 800);
+  onTestFinished(() => page.viewport(1024, 768));
+  const long = 'quarterly-report-of-the-payments-team-with-every-region-2026.txt';
+  await render(
+    <Composer
+      onSend={nothing}
+      attachments={
+        <>
+          <FileCard name={long} size="14 B" onRemove={nothing} />
+          <FileCard name={`very-${long.repeat(2)}`} size="14 B" onRemove={nothing} />
+          <FileCard name="a.md" size="14 B" onRemove={nothing} />
+        </>
+      }
+    />,
+  );
+  const heights = [...document.querySelectorAll<HTMLElement>('.nd-file-card')].map(
+    (card) => card.offsetHeight,
+  );
+  expect(heights).toEqual([60, 60, 44]);
+  await expectNoFaults();
+});
+
+test.each(['paper', 'transit'])(
+  'in a draft on a phone, all files start and end at the same places: %s',
+  async (look) => {
+    setLook(look, 'light');
+    await page.viewport(390, 800);
+    await render(
+      <Composer
+        disabled
+        onSend={nothing}
+        attachments={
+          <>
+            <FileCard name="error.txt" size="14 B · Text" onRemove={nothing} />
+            <FileCard name="a.md" progress={0.4} onRemove={nothing} />
+            <FileCard name="screen.PNG" error="Too large" onRemove={nothing} />
+          </>
+        }
+      />,
+    );
+    for (const part of ['.nd-file-card', '.nd-file-card-name', '.nd-file-card .nd-button']) {
+      const boxes = [...document.querySelectorAll(part)].map((each) => each.getBoundingClientRect());
+      expect(boxes).toHaveLength(3);
+      expect(new Set(boxes.map(({ left }) => left)).size, part).toBe(1);
+      expect(new Set(boxes.map(({ right }) => right)).size, part).toBe(1);
+      if (part === '.nd-file-card') expect(boxes.map(({ height }) => height)).toEqual([44, 44, 44]);
+    }
+    // No frame, also with a fault
+    for (const card of document.querySelectorAll('.nd-file-card')) {
+      const { borderTopColor, boxShadow } = getComputedStyle(card);
+      expect([borderTopColor, boxShadow]).toEqual(['rgba(0, 0, 0, 0)', 'none']);
+    }
+    await expectNoFaults();
+    await page.viewport(1024, 768);
+  },
+);
+
+test('stop has the size of the send button', async () => {
+  await render(<Composer onSend={nothing} running onStop={nothing} sendWhileRunning />);
+  expect(sizeOf('Stop')).toEqual([32, 32]);
+  expect(sizeOf('Send')).toEqual([32, 32]);
+  await expectNoFaults();
+});
+
+const draft = (more: Partial<ComponentProps<typeof Composer>>): ReactElement => (
+  <Composer onSend={nothing} onFiles={nothing} defaultValue="A draft" {...(more as object)} />
+);
+const looks = (): string[] =>
+  ['.nd-composer', '.nd-composer-text', '[aria-label="Add files"]'].flatMap((part) => {
+    const { color, backgroundColor, boxShadow } = getComputedStyle(find(part));
+    return [color, backgroundColor, boxShadow];
+  });
+
+describe('a field that is off', () => {
+  test.each([
+    ['paper', 'light'],
+    ['paper', 'dark'],
+    ['transit', 'light'],
+    ['transit', 'dark'],
+  ] as const)('looks as each other field that is off: %s %s', async (look, scheme) => {
+    setLook(look, scheme);
+    onTestFinished(() => setLook('paper', 'light'));
+    const screen = await render(
+      <>
+        <TextInput disabled aria-label="Other" placeholder="Off" />
+        <Composer disabled onSend={nothing} placeholder="Off" />
+      </>,
+    );
+    const [other, off] = [getComputedStyle(find('.nd-input')), getComputedStyle(find('.nd-composer'))];
+    expect(off.backgroundColor).toBe(other.backgroundColor);
+    expect(off.boxShadow).toBe(other.boxShadow);
+    const word = (selector: string): string => getComputedStyle(find(selector), '::placeholder').color;
+    expect(word('.nd-composer-text')).toBe(word('.nd-input'));
+    await expectNoFaults();
+    // Over a page, its words must not show through.
+    await screen.rerender(<Composer disabled raised onSend={nothing} />);
+    const raised = getComputedStyle(find('.nd-composer'));
+    expect(raised.backgroundColor).not.toMatch(/, 0(\.\d+)?\)$|\/ 0(\.\d+)?\)$/u);
+    // It is active again, and it is a card again.
+    await screen.rerender(<Composer onSend={nothing} />);
+    expect(getComputedStyle(find('.nd-composer')).boxShadow).not.toBe(other.boxShadow);
+  });
+
+  test('looks ready while the application sends, so that nothing flashes', async () => {
+    const screen = await render(draft({}));
+    const ready = looks();
+    await screen.rerender(draft({ busy: true, disabled: true }));
+    expect(looks()).toEqual(ready);
+    // It takes no letters, and a phone closes its keyboard.
+    await expect.element(page.getByRole('textbox', { name: 'Message' })).toBeDisabled();
+    await screen.rerender(draft({ disabled: true }));
+    await expect.poll(looks).not.toEqual(ready);
+  });
+
+  test('takes no words, no files and no focus, and its own buttons still work', async () => {
+    const [send, files, press] = [vi.fn<Send>(), vi.fn<(all: File[]) => void>(), vi.fn<() => void>()];
+    await render(
+      <Composer
+        disabled
+        reason="This conversation is in the archive."
+        defaultValue="A draft"
+        onSend={send}
+        onFiles={files}
+        start={<Button onClick={press}>Model</Button>}
+      />,
+    );
+    const textbox = page.getByRole('textbox', { name: 'Message' });
+    await expect.element(textbox).toBeDisabled();
+    textbox.element().focus();
+    expect(document.activeElement).not.toBe(textbox.element());
+    await page.getByRole('button', { name: 'Model' }).click();
+    expect(press).toHaveBeenCalledOnce();
+    await expect.element(page.getByRole('button', { name: 'Send' })).toHaveAttribute('aria-disabled', 'true');
+    const data = new DataTransfer();
+    data.items.add(new File(['a'], 'a.txt'));
+    for (const kind of ['dragover', 'drop'])
+      find('.nd-composer').dispatchEvent(
+        new DragEvent(kind, { dataTransfer: data, bubbles: true, cancelable: true }),
+      );
+    find('.nd-composer').dispatchEvent(new SubmitEvent('submit', { bubbles: true, cancelable: true }));
+    await frame();
+    expect(document.querySelector('.nd-composer-drop')).toBeNull();
+    expect([send.mock.calls.length, files.mock.calls.length]).toEqual([0, 0]);
+    await expect.element(textbox).toHaveValue('A draft');
+  });
+});

@@ -9,6 +9,7 @@
       outline: none;
     }
     &:focus-visible [data-active] {
+      corner-shape: var(--nd-corner);
       outline: 2px solid var(--nd-focus);
       outline-offset: -2px;
     }
@@ -23,15 +24,24 @@
     inline-size: 100%;
     block-size: var(--nd-row);
     padding-inline: var(--nd-indent, 0) 0.625rem;
-    border-radius: var(--nd-radius-m);
+    border-radius: var(--nd-radius-s);
     cursor: pointer;
     user-select: none;
+    /* The light of a jump has the corners of the row: `flash.css`. */
+    &[data-nd-flash] {
+      corner-shape: var(--nd-corner);
+    }
     @media (hover: hover) {
       &:hover {
         background: var(--nd-fill);
       }
     }
     &[aria-selected='true'] {
+      --nd-ink: var(--nd-on-selected);
+      --nd-text: var(--nd-on-selected);
+      --nd-dim: var(--nd-on-selected-dim);
+      --nd-neutral-text: var(--nd-on-selected-dim);
+      --nd-focus: var(--nd-on-selected);
       background: var(--nd-selected);
       color: var(--nd-on-selected);
       font-weight: var(--nd-weight-medium);

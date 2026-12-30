@@ -9,12 +9,19 @@
     border-radius: var(--nd-radius-xs);
     background: var(--nd-raised);
     color: var(--nd-ink);
-    font-family: var(--nd-font-mono);
+    font-family: var(--nd-font-key);
     font-size: var(--nd-text-xs);
-    line-height: 1.4;
     text-align: center;
     white-space: nowrap;
     overflow: clip;
     text-overflow: ellipsis;
+
+    &[data-quiet] {
+      padding: calc(var(--nd-nudge) / 2) 0.25rem 0;
+      border: 0;
+      background: var(--nd-fill);
+      color: var(--nd-dim);
+      line-height: 1rem;
+    }
   }
 }

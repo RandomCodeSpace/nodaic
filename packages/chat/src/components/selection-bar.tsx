@@ -48,6 +48,41 @@ interface Open extends SelectedText {
 /** The time in milliseconds that the selection must rest. A finger moves its two marks for some time. */
 const rest = 200;
 
+/** The button to the end stands at the foot of the box. A finger needs this room for it, in pixels. */
+const foot = 52;
+/** The two handles of a phone hang at the lines of the start and the end of the selection, one on some phones above it. */
+const handle = { above: 16, below: 28 };
+
+/** Above and below the bar, the same as in `moveBeside` */
+const space = 6;
+
+const isSame = (one: Range, other: Range): boolean =>
+  one.compareBoundaryPoints(Range.START_TO_START, other) === 0 &&
+  one.compareBoundaryPoints(Range.END_TO_END, other) === 0;
+
+/** Moves the bar to a place where a finger needs nothing else. */
+function moveForFinger(box: HTMLElement, view: DOMRect, free: number, range: Range): void {
+  const lines = [...range.getClientRects()].filter(({ height }) => height > 0);
+  const handles = [lines[0], lines.at(-1)]
+    .filter((line) => line !== undefined)
+    .map(({ top, bottom }) => ({ top: top - handle.above, bottom: bottom + handle.below }));
+  const start = Math.max(view.top, 0);
+  const height = box.offsetHeight + 2 * space;
+  // The menu of a phone is above or below the text, and nobody knows where. So the two edges of the box come first, and then
+  // the places beside the handles.
+  const tops = [
+    free - height,
+    start,
+    ...handles.map(({ top }) => top - height),
+    ...handles.map(({ bottom }) => bottom),
+  ].filter((top) => top >= start && top + height <= free);
+  const top =
+    tops.find((each) => handles.every((one) => each + height <= one.top || each >= one.bottom)) ??
+    tops[0] ??
+    start;
+  moveBeside(box, new DOMRect(view.left, top, view.width, 0), 'bottom', 'center', view);
+}
+
 function read(within: HTMLElement | null, touch: boolean): Open | null {
   const selection = document.getSelection();
   if (!within || !selection || selection.isCollapsed || selection.rangeCount === 0) return null;
@@ -160,12 +195,22 @@ export const SelectionBar = withRef(function SelectionBar(
     let timer: ReturnType<typeof setTimeout> | undefined;
     let touch = false;
     let pulls = false;
-    const look = (): void => setOpen(read(within.current, touch));
+    let shown: Range | undefined;
+    const look = (): void => {
+      const next = read(within.current, touch);
+      shown = next?.range;
+      setOpen(next);
+    };
     const change = (): void => {
       clearTimeout(timer);
       // Each letter in a field comes here too, so this must cost nothing.
       if (document.getSelection()?.isCollapsed !== false) setOpen(null);
-      else if (!pulls) timer = setTimeout(look, rest);
+      else if (!pulls) {
+        // A finger pulls a handle, and it can come below the bar.
+        const range = document.getSelection()?.getRangeAt(0);
+        if (touch && shown && range && !isSame(shown, range)) setOpen(null);
+        timer = setTimeout(look, rest);
+      }
     };
     const down = (event: PointerEvent): void => {
       if (event.target instanceof Node && bar.current?.contains(event.target)) return;
@@ -220,7 +265,9 @@ export const SelectionBar = withRef(function SelectionBar(
             {label}
           </Button>
         ))}
-        {copy ? <CopyButton text={open.text} label={words.copy} size="small" /> : null}
+        {copy ? (
+          <CopyButton text={open.text} label={words.copy} variant="quiet" size="small" showLabel />
+        ) : null}
       </div>
     </Place>,
     container ?? document.body,
@@ -262,13 +309,8 @@ function Place({
       const end = Math.min(bottom, view.bottom);
       box.current.toggleAttribute('data-away', end <= start || right <= view.left || left >= view.right);
       if (touch) {
-        // The menu of a phone is above or below the text, and nobody knows where. Only the lower edge of the box is
-        // always free. What the box keeps free for a scroll is behind something, for example a soft edge.
-        const covered = Number.parseFloat(getComputedStyle(within.current).scrollPaddingBottom) || 0;
-        const free = Math.min(view.bottom - covered, document.documentElement.clientHeight, keyboard);
-        const low = free - Math.max(view.top, 0) < 100;
-        const edge = new DOMRect(view.left, low ? view.top : free, view.width, 0);
-        moveBeside(box.current, edge, low ? 'bottom' : 'top', 'center', view);
+        const free = Math.min(view.bottom - foot, document.documentElement.clientHeight, keyboard);
+        moveForFinger(box.current, view, free, range);
         return;
       }
       const from = new DOMRect(left, start, width, Math.max(end - start, 0));

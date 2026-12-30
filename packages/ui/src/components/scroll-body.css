@@ -5,9 +5,14 @@
     display: flex;
     flex: 0 1 auto;
     flex-direction: column;
-    min-block-size: var(--nd-body-least, 0);
+    min-block-size: 0;
     /* Room for the focus outline of a control at the edge. */
     margin: -0.25rem calc(var(--nd-body-side, 0px) * -1);
+
+    /* Only a body that scrolls has a least height. A short one is as high as its content. */
+    &:is([data-above], [data-below]) {
+      min-block-size: var(--nd-body-least, 0);
+    }
 
     /* There is more above or below. It is a plain gradient, because a mask draws the complete text again. */
     &::before,
@@ -19,16 +24,28 @@
       pointer-events: none;
     }
 
+    /* Below a head, a clean cut at a thin line. With a soft edge, half of a control looks like a ghost. */
     &[data-above]::before {
       content: '';
       inset-block-start: 0;
-      background: linear-gradient(var(--nd-float), transparent);
+      block-size: 1px;
+      background: var(--nd-body-line, var(--nd-line));
     }
 
-    &[data-below]::after {
+    /* Without a head, there is nothing that the line could belong to. */
+    .nd-modal-bare > &[data-above]::before,
+    .nd-popover > &[data-above]:first-child::before,
+    .nd-hidden + &[data-above]::before {
+      block-size: 1.75rem;
+      background: linear-gradient(var(--nd-surface), transparent);
+    }
+
+    /* The words at the edge have a ground of their own. A foot has a line, and the edge would lie on its controls. */
+    &[data-below]:not(:has(> [data-more], .nd-menu-foot))::after {
       content: '';
       inset-block-end: 0;
-      background: linear-gradient(transparent, var(--nd-float));
+      border-block-end: var(--nd-edge-line);
+      background: linear-gradient(transparent, var(--nd-surface));
     }
   }
 
@@ -36,6 +53,9 @@
     flex: 0 1 auto;
     min-block-size: 0;
     padding: 0.25rem var(--nd-body-side, 0px);
+    --nd-more-space: 0.25rem;
+    /* With a closed ground, the browser moves the picture of the content and draws only the new part. */
+    background: var(--nd-surface);
     overflow: hidden auto;
     overscroll-behavior: contain;
 

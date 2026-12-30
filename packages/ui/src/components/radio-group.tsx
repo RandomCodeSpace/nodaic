@@ -68,6 +68,8 @@ interface OwnClasses<Value extends string> {
   options: readonly RadioOption<Value>[];
   optionClass: string;
   inputClass?: string;
+  /** Puts the options into an element of their own, for a grid that asks for the width of the group. */
+  listClass?: string | undefined;
   onConfirm?: ((value: Value) => void) | undefined;
 }
 
@@ -84,6 +86,7 @@ export const ChoiceGroup = withRef(function ChoiceGroup<Value extends string>(
     required = false,
     optionClass,
     inputClass,
+    listClass,
     onConfirm,
     ...rest
   }: Omit<ChoiceGroupBase<Value>, 'options'> & Valued<NoInfer<Value>> & OwnClasses<Value>,
@@ -102,6 +105,43 @@ export const ChoiceGroup = withRef(function ChoiceGroup<Value extends string>(
     },
     true,
   );
+  const choices = options.map((option, index) => (
+    // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- the radio button has the key for it
+    <label
+      key={option.value}
+      className={optionClass}
+      data-help={option.help ? '' : undefined}
+      onDoubleClick={onConfirm && !option.disabled && !disabled ? () => onConfirm(option.value) : undefined}
+    >
+      <input
+        {...namesOf(`${id}${option.value}`, option.help, {})}
+        ref={index === 0 ? first : undefined}
+        type="radio"
+        className={inputClass ?? 'nd-part nd'}
+        name={name ?? id}
+        value={option.value}
+        {...(value === undefined
+          ? { defaultChecked: option.value === defaultValue }
+          : { checked: option.value === value })}
+        disabled={disabled || option.disabled}
+        required={required}
+        onChange={() => onValueChange?.(option.value)}
+        onKeyDown={
+          onConfirm
+            ? (event) => {
+                if (event.key !== 'Enter') return;
+                event.preventDefault();
+                onConfirm(option.value);
+              }
+            : undefined
+        }
+      />
+      <ChoiceText id={`${id}${option.value}`} help={option.help}>
+        {option.label}
+      </ChoiceText>
+      {option.detail === undefined ? null : <span className="nd-choice-detail nd">{option.detail}</span>}
+    </label>
+  ));
   const group = (
     <div
       role="radiogroup"
@@ -111,45 +151,7 @@ export const ChoiceGroup = withRef(function ChoiceGroup<Value extends string>(
       aria-invalid={field.invalid}
       ref={ref}
     >
-      {options.map((option, index) => (
-        // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- the radio button has the key for it
-        <label
-          key={option.value}
-          className={optionClass}
-          data-help={option.help ? '' : undefined}
-          onDoubleClick={
-            onConfirm && !option.disabled && !disabled ? () => onConfirm(option.value) : undefined
-          }
-        >
-          <input
-            {...namesOf(`${id}${option.value}`, option.help, {})}
-            ref={index === 0 ? first : undefined}
-            type="radio"
-            className={inputClass ?? 'nd-part nd'}
-            name={name ?? id}
-            value={option.value}
-            {...(value === undefined
-              ? { defaultChecked: option.value === defaultValue }
-              : { checked: option.value === value })}
-            disabled={disabled || option.disabled}
-            required={required}
-            onChange={() => onValueChange?.(option.value)}
-            onKeyDown={
-              onConfirm
-                ? (event) => {
-                    if (event.key !== 'Enter') return;
-                    event.preventDefault();
-                    onConfirm(option.value);
-                  }
-                : undefined
-            }
-          />
-          <ChoiceText id={`${id}${option.value}`} help={option.help}>
-            {option.label}
-          </ChoiceText>
-          {option.detail === undefined ? null : <span className="nd-choice-detail nd">{option.detail}</span>}
-        </label>
-      ))}
+      {listClass === undefined ? choices : <div className={listClass}>{choices}</div>}
     </div>
   );
   if (!label) return group;

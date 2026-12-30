@@ -5,20 +5,25 @@ import { linksOf, type Links } from './data.ts';
 import {
   boundsOf,
   boxOf,
-  edgeShapes,
+  edgeInPicture,
   freeMiddle,
   isVertical,
   levelAt,
   panelsOf,
   reachOf,
+  windowOf,
+  fitsColumn,
+  complete,
   readable,
   type Box,
+  type EdgeShapes,
   type Panel,
+  type Room,
   type Way,
 } from './geometry.ts';
 import { GraphList } from './list.tsx';
 import { Paper } from './paper.tsx';
-import { EdgeView, LabelView, NodeView, PanelView, TitleView } from './parts.tsx';
+import { CardView, cardSpace, EdgeView, LabelView, NodeView, PanelView, TitleView } from './parts.tsx';
 import type { GraphDirection, GraphEdge, GraphGroup, GraphNode, GraphSize } from './types.ts';
 import { english, type GraphWords } from './words.ts';
 import type { NativeProps } from '@nodaic/ui';
@@ -46,6 +51,30 @@ function partsOf(nodes: readonly GraphNode[], groups: readonly GraphGroup[], lin
   return { boxes, panels, ways };
 }
 
+/** All that a drawing needs to know about its places. */
+export interface Measured extends Parts {
+  direction: GraphDirection;
+  shapes: readonly (Parts['ways'][number] & { shapes: EdgeShapes })[];
+  bounds: Box;
+}
+
+export function measure(
+  nodes: readonly GraphNode[],
+  links: Links,
+  groups: readonly GraphGroup[],
+  direction: GraphDirection,
+): Measured {
+  const parts = partsOf(nodes, groups, links);
+  const reach: Box[] = [];
+  const shapes = parts.ways.map(({ id, edge, line }) => {
+    const { shapes: both, reach: space } = edgeInPicture(direction, ...line, edge.label);
+    if (space) reach.push(space);
+    return { id, edge, line, shapes: both };
+  });
+  const bounds = boundsOf([...parts.boxes.filter((box) => box !== undefined), ...reach]);
+  return { ...parts, direction, shapes, bounds };
+}
+
 /** The size of the complete drawing, with the space around it. */
 export function graphSize(
   nodes: readonly GraphNode[],
@@ -62,15 +91,21 @@ export function graphSize(
 interface DrawingProps<Node extends GraphNode> {
   label: string;
   nodes: readonly Node[];
-  groups: readonly GraphGroup[];
-  links: Links;
-  direction: GraphDirection;
+  places: Measured;
   selected: ReadonlySet<string>;
   renderNode?: ((node: Node) => ReactNode) | undefined;
   /** Nodes with an address are links. */
   linked?: boolean;
   /** The complete drawing is in its place. It does not scroll. */
   fit?: boolean | undefined;
+  /** The place in a text. What has no space in it is outside of the window. */
+  room?: Room | undefined;
+  /** The form for a text to read. */
+  reading?: boolean | undefined;
+  /** The drawing for a narrow place. The CSS shows it there, and hides the other one. */
+  isTurned?: boolean;
+  /** The smallest size, if it is not the one of a picture that scrolls. */
+  least?: number | undefined;
 }
 
 /**
@@ -80,22 +115,16 @@ interface DrawingProps<Node extends GraphNode> {
 export function Drawing<Node extends GraphNode>({
   label,
   nodes,
-  groups,
-  links,
-  direction,
+  places: { direction, boxes, panels, ways, shapes, bounds },
   selected,
   renderNode,
   linked = false,
   fit = false,
+  room,
+  reading = false,
+  isTurned = false,
+  least = reading ? complete : readable,
 }: DrawingProps<Node>): ReactElement {
-  const { boxes, panels, ways } = partsOf(nodes, groups, links);
-  const reach: Box[] = [];
-  const shapes = ways.map(({ id, edge, line }) => {
-    const [source, target, way] = line;
-    const space = reachOf(direction, ...line, edge.label);
-    if (space) reach.push(space);
-    return { id, edge, line, shapes: edgeShapes(direction, source, target, way) };
-  });
   const labels = shapes.flatMap(({ id, edge, line, shapes: { curve, metro } }) => {
     if (!edge.label) return [];
     // A layout gives the label a place of its own.
@@ -123,15 +152,19 @@ export function Drawing<Node extends GraphNode>({
     ];
   });
   const levels = new Map(panels.map((panel) => [panel.id, panel.level]));
-  const { x, y, width, height } = boundsOf([...boxes.filter((box) => box !== undefined), ...reach]);
+  const { x, y, width, height } = bounds;
+  const [first] = boxes;
+  const shown =
+    room && windowOf(bounds, room, first && { x: first.x + first.width / 2, y: first.y + first.height / 2 });
   const isLinked = linked && nodes.some(({ href }) => href !== undefined);
   return (
-    <Paper width={width} label={label} fit={fit || !linked}>
+    <Paper width={width} label={label} fit={fit || !linked} isTurned={isTurned}>
       {/* It keeps the space for a picture that a person can read. */}
       <svg
         className="nd-graph-space nd"
-        width={Math.round(width * readable)}
-        height={Math.round(height * readable)}
+        width={Math.round(width * least)}
+        height={Math.round(height * least)}
+        data-small={fitsColumn(width) || undefined}
         aria-hidden="true"
       />
       <svg
@@ -139,9 +172,10 @@ export function Drawing<Node extends GraphNode>({
         // A link in a picture is not there for a screen reader, so a picture with links is a group.
         role={isLinked ? 'group' : 'img'}
         aria-label={label}
-        width={width}
-        height={height}
-        viewBox={[x, y, width, height].join(' ')}
+        width={shown?.width ?? width}
+        height={shown?.height ?? height}
+        viewBox={shown?.viewBox ?? [x, y, width, height].join(' ')}
+        data-cut={shown?.cut}
       >
         {panels.map((panel) => (
           <PanelView key={panel.id} panel={panel} />
@@ -160,6 +194,9 @@ export function Drawing<Node extends GraphNode>({
         </g>
         {nodes.map((node, at) => {
           const box = boxes[at];
+          const own = renderNode?.(node);
+          const hasOwn = own !== undefined && own !== null && typeof own !== 'boolean';
+          const space = reading ? cardSpace(node, direction) : 0;
           return (
             <g
               key={node.id}
@@ -167,34 +204,26 @@ export function Drawing<Node extends GraphNode>({
               // The list has the other nodes.
               aria-hidden={(isLinked && node.href === undefined) || undefined}
             >
+              {reading && box && !hasOwn && (
+                <foreignObject {...box} y={box.y + space} height={box.height - space * 2}>
+                  <CardView node={node} selected={selected.has(node.id)} />
+                </foreignObject>
+              )}
               <foreignObject {...box}>
                 <NodeView
                   node={node}
                   direction={direction}
                   selected={selected.has(node.id)}
                   link={linked}
+                  reading={reading}
                   level={levels.get(node.group ?? '') ?? 0}
                 >
-                  {renderNode?.(node)}
+                  {own}
                 </NodeView>
               </foreignObject>
             </g>
           );
         })}
-        {/* The ports are above the cards. */}
-        <g className="nd-graph-curve nd">
-          {shapes.map((shape) =>
-            shape.shapes.curve.ends.map((end, at) => (
-              <circle
-                key={`${shape.id} ${String(at)}`}
-                className="nd-graph-dot nd"
-                cx={end.x}
-                cy={end.y}
-                r="3.5"
-              />
-            )),
-          )}
-        </g>
       </svg>
     </Paper>
   );
@@ -231,6 +260,11 @@ export interface GraphPictureProps<
 
 const nothing: readonly GraphGroup[] = [];
 
+interface Turned<Node extends GraphNode> {
+  nodes: readonly Node[];
+  places: Measured;
+}
+
 /** What is in the figure: the picture, and the list for a screen reader. */
 export function GraphContent<Node extends GraphNode, Group extends GraphGroup>({
   label,
@@ -242,11 +276,20 @@ export function GraphContent<Node extends GraphNode, Group extends GraphGroup>({
   renderNode,
   words,
   fit,
+  room,
+  reading,
+  places,
+  turned,
 }: Pick<
   GraphPictureProps<Node, Group>,
   'label' | 'nodes' | 'edges' | 'groups' | 'direction' | 'selected' | 'renderNode' | 'words'
 > &
-  Pick<DrawingProps<Node>, 'fit'>): ReactElement {
+  Pick<DrawingProps<Node>, 'fit' | 'room' | 'reading'> & {
+    /** If they are known already. */
+    places?: Measured;
+    /** The same graph from top to bottom, for a page without a script. */
+    turned?: Turned<Node> | undefined;
+  }): ReactElement {
   const direction = directionOf(way);
   const groups: readonly GraphGroup[] = panels ?? nothing;
   const links = linksOf(nodes, edges, groups);
@@ -256,14 +299,26 @@ export function GraphContent<Node extends GraphNode, Group extends GraphGroup>({
       <Drawing
         label={label}
         nodes={nodes}
-        groups={groups}
-        links={links}
-        direction={direction}
+        places={places ?? measure(nodes, links, groups, direction)}
         selected={marked}
         renderNode={renderNode}
         linked
         fit={fit}
+        room={room}
+        reading={reading}
       />
+      {turned && (
+        <Drawing
+          label={label}
+          nodes={turned.nodes}
+          places={turned.places}
+          selected={marked}
+          renderNode={renderNode}
+          linked
+          reading={reading}
+          isTurned
+        />
+      )}
       <figcaption className="nd-hidden nd">
         <GraphList
           nodes={nodes}

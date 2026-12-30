@@ -5,7 +5,9 @@ import flowchart from 'pele/diagrams/flowchart';
 import { foreignHref } from '../foreign-href.ts';
 import { layoutGraph } from '../layout.ts';
 import type { GraphDirection, GraphEdge, GraphGroup, GraphItem, GraphKind, GraphNode } from '../types.ts';
-import type { Placed } from './arrange.ts';
+import { isVertical } from '../geometry.ts';
+import { readingSize } from '../text.ts';
+import type { LayoutJob, Placed } from './arrange.ts';
 import { most, type MermaidLimits } from './fault.ts';
 import { withRepairs } from './repair.ts';
 
@@ -122,6 +124,8 @@ export interface FlowItems {
   direction: GraphDirection;
   /** The edges that only change the places of the nodes. */
   hidden: ReadonlySet<string>;
+  /** For a narrow place: less space between the steps, and shorter lines in them. */
+  isTight?: boolean;
 }
 
 /**
@@ -215,6 +219,50 @@ export function parseFlowchart(text: string, limits: Required<MermaidLimits> = m
     hidden,
   };
 }
+
+/** Three or more connections start or end at one step, so three steps are beside each other. */
+function isBroad(edges: readonly GraphEdge[]): boolean {
+  const counts = new Map<string, number>();
+  for (const { from, to } of edges)
+    for (const end of [`from ${from}`, `to ${to}`]) counts.set(end, (counts.get(end) ?? 0) + 1);
+  return Math.max(0, ...counts.values()) >= 3;
+}
+
+/** Steps with a longer name do not make the others wide. */
+const widestStep = { normal: 150, tight: 120, wide: 96 } as const;
+
+/**
+ * What a layout needs for a flowchart in a text. Each step is as large as its name, so a flow has space in the direction
+ * of its author.
+ */
+export function readingJob({ nodes, edges, groups, direction, isTight = false }: FlowItems): LayoutJob {
+  const down = isVertical(direction);
+  const sizes = nodes.map((node) => readingSize(node, down, isTight));
+  // Below each other, steps of the same width are calmer, and the stations of a map are in one line.
+  // Many of them beside each other have no space for that on a phone.
+  const longestName = !isTight ? widestStep.normal : isBroad(edges) ? widestStep.wide : widestStep.tight;
+  const width = down
+    ? Math.max(0, ...sizes.map((size) => size.width).filter((size) => size <= longestName))
+    : 0;
+  return {
+    nodes: nodes.map((node, at) => {
+      const size = sizes[at] ?? readingSize(node, down, isTight);
+      return Object.assign({}, node, { size: { ...size, width: Math.max(size.width, width) } });
+    }),
+    edges,
+    groups,
+    direction,
+    // In a graph to the side, the card is less high than its node.
+    ...(down ? { gap: 36, sideGap: isTight ? 14 : 28 } : { gap: 40, sideGap: 12 }),
+  };
+}
+
+/** The same flowchart from top to bottom, for a narrow place. */
+export const turnedItems = (items: FlowItems): FlowItems => ({
+  ...items,
+  direction: 'down',
+  isTight: true,
+});
 
 /** Joins the parts of a flowchart with the places from a layout. */
 export function withPlaces(

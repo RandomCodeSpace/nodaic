@@ -42,7 +42,7 @@ The charts are in the package of the graph. They draw with ECharts, which you in
 charts does not need it.
 
 ```sh
-npm install @nodaic/ui@nightly @nodaic/graph@nightly echarts@6
+npm install @nodaic/ui @nodaic/graph echarts@6
 ```
 
 ```ts
@@ -52,13 +52,18 @@ import '@nodaic/graph/styles.css';
 ```
 
 Give `Chart` a `title`, the titles of the two axes, the `categories` and 1 to 4 `series`. A value of `null` is a gap.
-The vertical axis starts at zero, or below the smallest number, and ends at a round number.
+The vertical axis starts at zero, or below the smallest number, and ends at a round number. It has 4 to 6 parts, or 2 to 3
+in a low chart, with the step that leaves the least empty space.
 
-- `line` draws each series as a line.
+- `line` draws each series as a line. Up to 24 values have a small point each if there is space. A value between two gaps
+  always has its point.
 - `bar` draws the first series as bars and the others as lines.
 
 A press on a category calls `onSelectedChange` with its place. Your application keeps the place in `selected`, and the
 chart marks it. The arrow keys do the same, and a screen reader says the numbers of each category.
+
+The names of the series are beside the title, and the sign of each one is the same as in the drawing: a line for a line,
+and a square for bars. The name of the vertical axis is above its numbers, so it is easy to read. Keep it short.
 
 ## Show an option of ECharts
 
@@ -70,9 +75,12 @@ The option gives the data and the arrangement. The design comes from your look:
 
 - **Colors.** A color often has a meaning, so a chart does not remove it. Red becomes the red of the look, green its
   green, and grey its grey. The same color always becomes the same new color. A series without a color gets the next
-  color of the data. If a series is alone, its name gives the color, so it is the same in each chart.
+  color of the data: `--nd-data-1` to `--nd-data-8`, and the first four have clearly different hues. If a series is alone,
+  its name gives the color, so it is the same in each chart.
 - **Colors of a map.** A map from numbers to colors gets one hue, from light to dark. If its colors have different
   hues, for example from red to green, they stay as colors of the look.
+- **The scale of an axis** is the one of a simple chart, and two axes of one drawing have the same lines. An own `min`,
+  `max`, `interval` or `splitNumber` stays.
 - **Fonts, edges, shadows and movement** do nothing.
 - **Code** cannot come in. A function, HTML, a picture and a link do nothing. A name with HTML in it is text.
 
@@ -86,6 +94,14 @@ does not stop.
 [A chart with its zoom in a popover](../examples/charts/zoom.tsx)
 
 Hold Ctrl or Command and scroll to zoom. The plain wheel scrolls the page. Drag to move the visible part.
+
+| Kind | What becomes larger |
+| --- | --- |
+| A chart with axes, and `themeRiver` | The axis below the pointer |
+| `graph`, `tree`, `sankey`, `treemap` | The complete drawing. An own `roam: false` in the option stops it |
+| All others, for example `pie`, `sunburst` and `gauge` | Nothing. They always show complete |
+
+In a `treemap` with more than one level, a press on a part makes this part large. The row below the treemap goes back.
 
 `ChartControls` gives buttons, and a line with two ends for each axis. They also work from the keyboard. Make a view
 with `useChartView`, and give it to the chart and to its controls. The controls can be in a different place.
@@ -106,8 +122,8 @@ text, the number keeps its normal form.
 
 ## Know the size
 
-A simple chart is 204 pixels high, and 164 pixels on a phone. A free chart is 320 pixels high, and 260 pixels on a
-phone. If many categories are one below the other, the chart becomes higher, so that you see each name. The page
+The drawing has about two thirds of the height of a simple chart. Its place is 276 pixels high, and 320 pixels if the
+chart is narrow, because the names need more lines there. The place of a free chart is 320 pixels high. If many categories are one below the other, the chart becomes higher, so that you see each name. The page
 knows the height from the start, so nothing moves when the drawing comes. For a different height, set
 `min-block-size` for `.nd-chart-area` in your CSS.
 

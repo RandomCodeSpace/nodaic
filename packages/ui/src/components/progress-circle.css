@@ -6,6 +6,31 @@
     inline-size: 3rem;
     block-size: 3rem;
 
+    /*
+     * Beside a word. The line is 6 of 38 units, so it is 2.5 px: with the line of the larger ones, nobody sees the share. The
+     * free part is stronger, and the ends are straight, because a round end is as long as 3 %.
+     */
+    &[data-size='xs'] {
+      inline-size: 1rem;
+      block-size: 1rem;
+
+      & > .nd-progress-circle-ring {
+        stroke-width: 6;
+      }
+
+      & circle:not(.nd-progress-circle-value) {
+        stroke: var(--nd-circle-track);
+      }
+
+      & .nd-progress-circle-value {
+        stroke-linecap: butt;
+      }
+
+      & .nd-progress-circle-text {
+        display: none;
+      }
+    }
+
     &[data-size='s'] {
       inline-size: 1.5rem;
       block-size: 1.5rem;
@@ -37,13 +62,17 @@
     }
 
     & circle {
-      stroke: var(--nd-track);
+      stroke: var(--nd-meter-free);
     }
 
     & .nd-progress-circle-value {
       stroke: var(--nd-tone);
       stroke-linecap: var(--nd-circle-cap);
       transition: stroke-dasharray 240ms var(--nd-ease);
+
+      &[data-near] {
+        stroke-linecap: butt;
+      }
     }
 
     &[data-endless] > .nd-progress-circle-ring {
@@ -63,7 +92,7 @@
 
   .nd-progress-circle-text {
     padding-block-start: var(--nd-nudge);
-    font-size: var(--nd-text-xs);
+    font-size: var(--nd-circle-text);
     font-variant-numeric: tabular-nums;
     font-weight: var(--nd-weight-strong);
     line-height: 1;

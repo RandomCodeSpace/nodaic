@@ -2,13 +2,28 @@
   .nd-segmented {
     display: inline-flex;
     flex-wrap: wrap;
+    /* In a grid, the ground is not wider than the words. */
+    justify-self: start;
+    /* Beside a field that takes all the room, its words stay in one line. */
+    flex: none;
     max-inline-size: 100%;
     padding: 0.125rem;
     border-radius: var(--nd-radius-m);
-    background: var(--nd-segmented);
+    background: var(--nd-field-fill);
+
+    /* In two lines, the area of a segment must not cover the one above it. */
+    @media (pointer: coarse) {
+      row-gap: 0.25rem;
+    }
+
+    @media (forced-colors: active) {
+      outline: 1px solid ButtonBorder;
+      outline-offset: -1px;
+    }
 
     &[data-wide] {
       display: flex;
+      justify-self: stretch;
 
       & > .nd-segment {
         flex: 1 1 0;
@@ -21,20 +36,21 @@
     display: grid;
     place-items: center;
     max-inline-size: 100%;
-    min-block-size: calc(var(--nd-control-s) - 0.125rem);
+    /* With the space around it, it is as high as a field and a button. */
+    min-block-size: calc(var(--nd-control) - 0.25rem);
     padding-inline: 0.75rem;
     border: 1px solid transparent;
     border-radius: var(--nd-radius-s);
     color: var(--nd-dim);
     font-size: var(--nd-text-s);
     font-weight: var(--nd-weight-medium);
-    line-height: 1.2;
     white-space: nowrap;
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;
 
+    /* A short word, for example "1M" */
     @media (pointer: coarse) {
-      min-block-size: 2.875rem;
+      min-inline-size: 2.75rem;
     }
 
     & > .nd-choice-text {
@@ -46,7 +62,7 @@
     /* The input covers the segment, so a press and a screen reader find it. */
     & > input {
       position: absolute;
-      inset: 0;
+      inset: -0.1875rem -1px;
       appearance: none;
       margin: 0;
       cursor: inherit;
@@ -63,6 +79,10 @@
     }
 
     &:has(:checked) {
+      --nd-ink: var(--nd-on-thumb);
+      --nd-text: var(--nd-on-thumb);
+      --nd-dim: var(--nd-on-selected-dim);
+      --nd-neutral-text: var(--nd-on-selected-dim);
       background: var(--nd-thumb);
       box-shadow: var(--nd-edge-thumb);
       color: var(--nd-on-thumb);
@@ -74,13 +94,16 @@
     }
 
     &:has(:disabled) {
-      color: var(--nd-faint);
+      color: var(--nd-off);
       cursor: default;
     }
 
+    /* A thin line in a different color is not enough for a person who needs these colors. */
     @media (forced-colors: active) {
       &:has(:checked) {
-        border-color: Highlight;
+        background: Highlight;
+        color: HighlightText;
+        forced-color-adjust: none;
       }
     }
   }

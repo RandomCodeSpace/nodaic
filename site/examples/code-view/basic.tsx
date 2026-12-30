@@ -7,7 +7,7 @@ const lines = Array.from({ length: 50_000 }, (_, at) =>
   at % 6 === 5 ? '' : `const value${String(at + 1)} = read('part ${String((at * 7) % 1000)}');`,
 );
 
-/** A small highlighter. The view asks only for the lines that it shows. */
+/** A small highlighter. In a long file, the view asks only for the lines near the screen. */
 const color = (line: number): string =>
   (lines[line - 1] ?? '')
     .replaceAll(/'[^']*'/g, (text) => `<span class="hljs-string">${text}</span>`)

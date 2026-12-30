@@ -1,7 +1,6 @@
 /* The name of a file in a line of text. It stands on the line, and is never higher than the line. */
 @layer nodaic.parts {
   .nd-file-link {
-    position: relative;
     display: inline;
     /* A button is never a plain part of the line. It is a box in it. */
     max-inline-size: 100%;
@@ -33,9 +32,22 @@
       cursor: inherit;
     }
 
+    /* The box of the link or of the button that it can become, without a press */
+    &[data-waiting] {
+      color: inherit;
+      cursor: inherit;
+    }
+
+    &[data-waiting='button'] {
+      display: inline-block;
+    }
+
     /* A finger needs more room than the line has. The room is above and below, and moves nothing. */
     @media (pointer: coarse) {
-      &:not([data-plain])::after {
+      /* Only for this area. An answer can have many names, and each place of its own is a layer more. */
+      position: relative;
+
+      &:not([data-plain], [data-waiting])::after {
         content: '';
         position: absolute;
         inset-block: calc((100% - 2.75rem) / 2);
@@ -46,11 +58,15 @@
 
   .nd-file-link-short,
   .nd-file-link-box {
-    padding: 0 0.25em;
+    /* The letters, the space and the corners of `Code`, because the two stand beside each other in a text. */
+    border-block-start: 2px solid transparent;
+    padding: 0 0.3125em calc(0.25em - 2px);
+    /* The space above and below is for the eye, and does not make the line of the text higher. */
+    margin-block: -2px calc(2px - 0.25em);
     border-radius: var(--nd-radius-xs);
     background: var(--nd-fill);
     font-family: var(--nd-font-mono);
-    font-size: 0.875em;
+    font-size: var(--nd-code-size);
     /* Code is never right to left. */
     direction: ltr;
     unicode-bidi: isolate;
@@ -64,12 +80,14 @@
     }
 
     @media (hover: hover) {
-      .nd-file-link:hover > & {
+      .nd-file-link:not([data-waiting]):hover > & {
         background: var(--nd-fill-hover);
       }
     }
 
+    /* Without a ground, a space inside would stand in the text, for example before a point. */
     .nd-file-link[data-plain] > & {
+      padding-inline: 0;
       background: none;
       text-decoration: none;
     }
@@ -81,28 +99,38 @@
     }
 
     @media (forced-colors: active) {
+      border-color: Canvas;
       text-decoration: underline;
+
+      .nd-file-link[data-waiting] > & {
+        text-decoration: none;
+      }
     }
   }
 
-  /* The complete name for a copy. It has no size, so nobody sees it. */
+  /* The complete name for a copy. It has no size, so nobody sees it. With a line height, it would make its line higher. */
   .nd-file-link-text {
     font-size: 0;
+    line-height: 0;
   }
 
   .nd-file-link-box {
     display: inline-flex;
     align-items: baseline;
     max-inline-size: 100%;
+    /* A box of its own has the height of its line, and the ground of an inline text the one of its letters. */
+    line-height: normal;
     vertical-align: baseline;
     -webkit-user-select: none;
     user-select: none;
   }
 
+  /* It is cut at its start, as in `file-name.css`: the last folder says more than the first one. */
   .nd-file-link-folder {
     flex: 0 99999 auto;
     min-inline-size: 0;
     color: var(--nd-dim);
+    direction: rtl;
     overflow: hidden;
     text-overflow: ellipsis;
 
@@ -111,7 +139,7 @@
     }
 
     &::before {
-      content: attr(data-text);
+      content: '\200E' attr(data-text) '\200E';
     }
   }
 
@@ -143,8 +171,10 @@
   :is(td, th) .nd-file-link-folder,
   :is(td, th) .nd-file-link-name {
     display: inline;
+    direction: ltr;
     overflow: visible;
-    overflow-wrap: normal;
+    /* A column gets the room for a complete piece. Only a piece that is longer than its cell breaks. */
+    overflow-wrap: break-word;
     white-space: normal;
   }
 
@@ -152,12 +182,50 @@
     white-space: normal;
   }
 
+  /*
+   * A piece of a short path, the last one with the number of its line: a column gets the room for it. Only in a cell that is
+   * narrower does it break inside. The long form does the same with signs that forbid a break.
+   */
+  :is(td, th) .nd-file-link-piece {
+    display: inline-block;
+    inline-size: max-content;
+    /* The space of the ground stands around it. */
+    max-inline-size: calc(100% - 0.6em);
+    overflow-wrap: break-word;
+    vertical-align: baseline;
+    white-space: normal;
+  }
+
+  :is(td, th) .nd-file-missing {
+    overflow-wrap: break-word;
+  }
+
+  /* Here nothing is cut, and the marks for the direction would change where the line can break. */
+  :is(td, th) .nd-file-link-folder::before {
+    content: attr(data-text);
+  }
+
+  /* On more lines, the grounds of two lines must not lie on each other. */
+  :is(td, th) :is(.nd-file-link-box, .nd-file-link-short) {
+    border-block-start-width: 0;
+    padding-block: 0;
+    margin-block: 0;
+  }
+
   .nd-file-link-piece {
     white-space: nowrap;
   }
 
+  /* The folder, as in the long form. Its color is readable on the ground, also under the pointer. */
+  .nd-file-link:not([data-plain]) .nd-file-link-quiet {
+    color: var(--nd-dim);
+  }
+
   /* Words are a normal text, so they have the font of the text and can go to the next line. */
   .nd-file-link-short[data-label] {
+    /* Letters that need the small step down are also higher, so their ground needs less space. */
+    border-block-start-width: calc(2px - var(--nd-nudge) * 99);
+    padding-block: 0 calc(0.25em - 2px - var(--nd-nudge) * 99);
     font-family: inherit;
     font-size: inherit;
     white-space: normal;
@@ -167,6 +235,10 @@
   .nd-file-link-note {
     flex: none;
     white-space: pre;
+
+    &[data-text]::before {
+      content: attr(data-text);
+    }
   }
 
   .nd-file-link-note {
@@ -174,7 +246,6 @@
     font-family: var(--nd-font);
   }
 
-  /* The icon has the size of the letters, so it does not make the line higher. */
   .nd-file-link-icon {
     display: contents;
 
@@ -183,10 +254,15 @@
       display: inline-block;
       flex: none;
       align-self: center;
-      inline-size: 0.875em;
-      block-size: 0.875em;
+      /* One size in each text, or the mark of a kind of file is too small. It is lower than the letters with their space. */
+      inline-size: 0.875rem;
+      block-size: 0.875rem;
       margin-inline-end: 0.25em;
-      vertical-align: -0.08em;
+      /*
+       * Its middle is the middle of the ground, which is 0.235em and 2 px above the line of the letters. Letters that need the
+       * small step down have a lower ground.
+       */
+      vertical-align: calc(0.235em - 0.3125rem - var(--nd-nudge) * 0.65);
     }
 
     & > .nd-spinner {

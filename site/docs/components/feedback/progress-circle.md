@@ -13,6 +13,11 @@ Use it where there is little room, for example in a row or a card. Where there i
 
 [Three sizes](../../../examples/progress-circle/sizes.tsx)
 
+`xs` is a ring of 16 px beside a word. Its line is thicker, so that a person sees the share at a glance. If the words beside it do
+not say the value, give it as `valueText`.
+
+[A share beside a word](../../../examples/progress-circle/word.tsx)
+
 ## Show an end that is not known
 
 Leave out `value`.

@@ -13,7 +13,7 @@ import {
   type ReactNode,
   type RefObject,
 } from 'react';
-import { contentOf, given, type Filled, type Fold, type StepContent } from './step-content.ts';
+import { contentOf, given, lettersOf, type Filled, type Fold, type StepContent } from './step-content.ts';
 import { StepContext } from './step-context.ts';
 import { useChatWords, type ChatWords } from './words.tsx';
 import type { NativeProps, Tone } from '@nodaic/ui';
@@ -42,13 +42,15 @@ interface StepBase<Heading extends ReactNode> extends Omit<
   state?: StepState;
   /** The word for the state, if it is not the normal one, for example "Answered". */
   stateLabel?: string;
+  /** Who or what the step is about, for example a name. It stands before the title, and it is stronger. */
+  subject?: ReactNode;
   /** The kind of the step. Without it, a small mark shows the state. */
   icon?: ReactElement;
   /** The name of a file after the title, with or without its folder. */
   file?: string;
   /** The length of the step, for example a `Duration`. */
   time?: ReactNode;
-  /** The time of day at the start of the row, for example "09:14". */
+  /** The time of day at the start of the row, for example "09:14" or "10:26 AM". */
   clock?: ReactNode;
   /** A control after the title, for example a link. It is beside the button of the step, and not in it. */
   control?: ReactNode;
@@ -61,8 +63,10 @@ interface StepBase<Heading extends ReactNode> extends Omit<
 }
 
 interface Result {
-  /** What came out, for example "3 matches". */
+  /** What came out, for example "3 matches". It is directly after the title. A long result is cut before the title. */
   result?: ReactNode;
+  /** The result is a text to read, for example the answer to a question. Then it has the color of the title. */
+  strongResult?: boolean;
   /** The meaning of the result, or of the word for the state. */
   tone?: Tone;
 }
@@ -88,11 +92,13 @@ export type StepProps<Heading extends ReactNode = ReactNode> = StepBase<Heading>
 export const Step = withRef(function Step<Heading extends ReactNode>(
   {
     title,
+    subject,
     state: givenState = 'done',
     stateLabel,
     icon,
     file,
     result,
+    strongResult = false,
     tone,
     time,
     clock,
@@ -125,16 +131,24 @@ export const Step = withRef(function Step<Heading extends ReactNode>(
   const resultTone = toneOrNone(tone) ?? (plain && state === 'failed' ? 'danger' : undefined);
   const hasClock = list?.clocks === true || clock !== undefined;
 
+  const name = given(subject) ? (
+    <>
+      <span className="nd-work-subject nd">{subject}</span> {title}
+    </>
+  ) : (
+    title
+  );
+
   // The spaces are for a screen reader: without them, it reads two parts as one word.
   const start = (
     <>
       {hasClock ? <span className="nd-work-clock nd">{clock}</span> : null}{' '}
       <span className={icon ? 'nd-work-mark nd' : 'nd-work-mark nd-work-stop nd'}>{icon}</span>
       {file === undefined ? (
-        <span className="nd-work-title nd">{title}</span>
+        <span className="nd-work-title nd">{name}</span>
       ) : (
         <span className="nd-work-title nd" data-file="">
-          <span className="nd-work-words nd">{title}</span> <FileName path={file} />
+          <span className="nd-work-words nd">{name}</span> <FileName path={file} />
         </span>
       )}{' '}
       {plain ? null : <span className="nd-hidden nd">{word}</span>}
@@ -143,7 +157,12 @@ export const Step = withRef(function Step<Heading extends ReactNode>(
   const end = (
     <>
       {plain || running || given(result) ? (
-        <span className="nd-work-result nd" data-tone={resultTone}>
+        <span
+          className="nd-work-result nd"
+          data-tone={resultTone}
+          data-strong={strongResult ? '' : undefined}
+          data-long={lettersOf(plain ? word : result) > 12 ? '' : undefined}
+        >
           {running ? <Spinner kind="dots" tone="info" /> : null}
           {plain ? word : result}
         </span>
@@ -197,13 +216,7 @@ export const Step = withRef(function Step<Heading extends ReactNode>(
           </span>
         </div>
       ) : folds ? (
-        <button
-          type="button"
-          {...press}
-          className="nd-work-line nd"
-          data-folds=""
-          data-untimed={given(time) || given(actions) ? undefined : ''}
-        >
+        <button type="button" {...press} className="nd-work-line nd" data-folds="">
           {start}
           {end}
         </button>
@@ -213,7 +226,7 @@ export const Step = withRef(function Step<Heading extends ReactNode>(
           {end}
         </div>
       )}
-      {given(actions) ? <span className="nd-work-actions nd">{actions}</span> : null}
+      {given(actions) ? <span className="nd-work-actions nd-late nd">{actions}</span> : null}
       {given(below) ? <div className="nd-work-below nd-flow nd">{below}</div> : null}
       {shown && given(detail) ? (
         <StepContext.Provider value={null}>
@@ -234,7 +247,7 @@ export const Step = withRef(function Step<Heading extends ReactNode>(
   );
   const values = {
     'data-state': state,
-    'data-clock': hasClock ? '' : undefined,
+    'data-clock': hasClock ? (lettersOf(clock) > 5 ? 'long' : '') : undefined,
     'data-wrap': wrap ? '' : undefined,
     'data-actions': given(actions) ? '' : undefined,
     'aria-current': running ? 'step' : undefined,
@@ -257,13 +270,18 @@ type Ref = ForwardedRef<HTMLElement & HTMLLIElement & HTMLDivElement>;
 export interface StepListProps extends Omit<NativeProps<'ul'>, 'role'> {
   /** What the steps are, for a screen reader. */
   label?: string;
-  /** Keeps a column at the start for the `clock` of each step. `long` has room for "10:26 AM". */
+  /**
+   * Keeps a column at the start for the `clock` of each step. It is wide enough for "10:26 AM" when a step has such a
+   * text. For a component that writes the time, use `long`.
+   */
   clocks?: boolean | 'long';
+  /** A thin line joins the marks of steps that follow each other. A `StepPause` breaks it. */
+  joined?: boolean;
 }
 
 /** The steps of an agent, one line for each. Put `Step`, `EarlierSteps` and `StepPause` in it. */
 export const StepList = withRef(function StepList(
-  { label, clocks = false, className, children, ...rest }: StepListProps,
+  { label, clocks = false, joined = false, className, children, ...rest }: StepListProps,
   ref: ForwardedRef<HTMLUListElement>,
 ): ReactElement {
   const words = useChatWords();
@@ -276,6 +294,7 @@ export const StepList = withRef(function StepList(
       aria-label={label ?? words.steps}
       className={cx('nd-work-list nd-chat', className)}
       data-clocks={clocks === 'long' ? 'long' : undefined}
+      data-joined={joined ? '' : undefined}
     >
       <StepContext.Provider value={clocks ? withClocks : withoutClocks}>{children}</StepContext.Provider>
     </ul>

@@ -1,6 +1,6 @@
 'use client';
 
-import { cx, withRef } from '@nodaic/ui/internal';
+import { cx, useLayoutEffect, withRef } from '@nodaic/ui/internal';
 import {
   useCallback,
   useEffect,
@@ -12,12 +12,14 @@ import {
   type ReactElement,
   type ReactNode,
 } from 'react';
+import { flushSync } from 'react-dom';
 import { directionOf, type EdgesOf, type GroupsOf, type NodesOf } from './closed.ts';
 import { linksOf } from './data.ts';
 import type { Shown } from './engine.ts';
 import type { LiveProps } from './live.tsx';
 import { GraphList } from './list.tsx';
-import { Drawing } from './picture.tsx';
+import { measure } from './picture.tsx';
+import { noHand, Stage } from './stage.tsx';
 import { useGraphWords } from './translation.tsx';
 import type { GraphDirection, GraphEdge, GraphGroup, GraphNode, GraphPoint } from './types.ts';
 import type { NativeProps } from '@nodaic/ui';
@@ -25,6 +27,8 @@ import type { NativeProps } from '@nodaic/ui';
 /** With more nodes, the server HTML has no picture, and the list has only the nodes in the view. */
 const large = 300;
 const nothing: readonly string[] = [];
+/** A name, so it is the same in each language. */
+const library = 'React Flow';
 const noGroups: readonly GraphGroup[] = [];
 
 export interface GraphMove<Id extends string = string> {
@@ -112,6 +116,11 @@ export type GraphProps<Node extends GraphNode = GraphNode, Group extends GraphGr
 > &
   Selection<NoInfer<Node['id']>>;
 
+/** Loads the code before it is necessary, so that the live graph starts at once. */
+const preload = (): void => {
+  void import('./live.tsx').catch(() => undefined);
+};
+
 /** A graph that the user can move, zoom and change. The data stays in your application. */
 export const Graph = withRef(function Graph<
   const Node extends GraphNode,
@@ -156,13 +165,22 @@ export const Graph = withRef(function Graph<
   const open = useRef<((id: string) => void) | null>(null);
   const isLarge = nodes.length > large;
 
-  // The picture is there first. The script for the movement comes later, in a file of its own.
+  // The picture is there first. The live graph draws it a second time, in some steps, so it only starts when a person can use
+  // it: a graph that goes past while a person scrolls stays a picture. A large graph has no picture.
+  const [started, setStarted] = useState(isLarge);
+  const start = useCallback(() => setStarted(true), []);
+  const hand = useRef(noHand());
   useEffect(() => {
+    if (!started && !isLarge) return undefined;
     let here = true;
+    let frame = 0;
     const load = async (): Promise<void> => {
       try {
         const module = await import('./live.tsx');
-        if (here) setLive(() => module.Live);
+        // React Flow subscribes its observers in late effects. On a busy computer, React could run them inside the observer
+        // callback of a different graph, and the browser reports this as an error of the page. `flushSync` runs them at once,
+        // and the browser calls all observers after `requestAnimationFrame`.
+        if (here) frame = requestAnimationFrame(() => flushSync(() => setLive(() => module.Live)));
       } catch {
         // The picture stays if the file cannot load.
       }
@@ -170,8 +188,9 @@ export const Graph = withRef(function Graph<
     void load();
     return () => {
       here = false;
+      cancelAnimationFrame(frame);
     };
-  }, []);
+  }, [started, isLarge]);
 
   const latest = useRef({ ids, onSelectedChange, controlled: selected !== undefined });
   useEffect(() => {
@@ -184,7 +203,19 @@ export const Graph = withRef(function Graph<
     if (!controlled) setOwn(next);
     tell?.(next);
   }, []);
-  const onReady = useCallback(() => setReady(true), []);
+  const showing = useRef<Element | null>(null);
+  const pass = useRef<((live: Element) => void) | null>(null);
+  const onReady = useCallback((live: Element) => {
+    pass.current = hand.current.pass();
+    showing.current = live;
+    // At once: a press that comes before React draws would begin on the picture, and its click would have no element.
+    flushSync(() => setReady(true));
+  }, []);
+  // The picture is gone now, and the live graph takes what the person started on it.
+  useLayoutEffect(() => {
+    if (ready && showing.current) pass.current?.(showing.current);
+    pass.current = null;
+  }, [ready]);
 
   // The live part does not know the type of the node. It gives back the same objects.
   // oxlint-disable typescript/no-unsafe-type-assertion
@@ -201,17 +232,26 @@ export const Graph = withRef(function Graph<
       data-embedded={embedded || undefined}
     >
       {!ready && !isLarge && (
-        <div className="nd-graph-stage nd">
-          <Drawing
+        <>
+          <Stage
             label={label}
             nodes={nodes}
-            groups={groups}
-            links={links}
-            direction={direction}
+            places={measure(nodes, links, groups, direction)}
             selected={marked}
             renderNode={renderNode}
+            embedded={embedded}
+            controls={controls}
+            fitWord={words.fit}
+            onStart={start}
+            onNear={preload}
+            onSelect={select}
+            handRef={hand}
           />
-        </div>
+          {/* The name of the library is in the live graph too. There it is a link. */}
+          <div className="nd-graph-by nd" aria-hidden="true">
+            <span className="nd-part nd">{library}</span>
+          </div>
+        </>
       )}
       {Live && (
         <Live
@@ -236,6 +276,7 @@ export const Graph = withRef(function Graph<
           onDelete={readOnly ? undefined : remove}
           canConnect={canConnect}
           onReady={onReady}
+          handRef={hand}
           onShown={isLarge ? setShown : undefined}
           openRef={open}
         />

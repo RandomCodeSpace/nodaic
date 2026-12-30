@@ -1,0 +1,65 @@
+/* The mark of a limit on a bar, with its word below it. */
+@layer nodaic.parts {
+  /* A free width puts the mark at its place. At the end, it stays inside. */
+  .nd-meter-mark {
+    position: absolute;
+    inset-inline: 0;
+    inset-block: -0.1875rem;
+    display: flex;
+
+    & > svg {
+      flex: 0 1 auto;
+      block-size: 100%;
+    }
+  }
+
+  .nd-meter-pin {
+    position: relative;
+    flex: none;
+    inline-size: 0.125rem;
+    border-radius: 1px;
+    background: var(--nd-ink);
+    box-shadow: 0 0 0 1px var(--nd-surface);
+
+    @media (forced-colors: active) {
+      background: CanvasText;
+      forced-color-adjust: none;
+    }
+  }
+
+  /* Its middle is below the mark. Near an end, it starts or ends there, so it is never outside of the bar. */
+  .nd-meter-tip {
+    position: absolute;
+    inset-block-start: calc(100% + 0.125rem);
+    inset-inline-start: 50%;
+    padding-block-start: var(--nd-nudge);
+    color: var(--nd-dim);
+    font-size: var(--nd-text-xs);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    translate: -50%;
+
+    &:is([dir='rtl'] *) {
+      translate: 50%;
+    }
+
+    &[data-end] {
+      translate: none;
+    }
+
+    &[data-end='start'] {
+      inset-inline-start: 0;
+    }
+
+    &[data-end='end'] {
+      inset-inline: auto 0;
+    }
+  }
+
+  /* The room for the word */
+  :is(.nd-progress, .nd-share-meter, .nd-forecast-meter):has(
+    > .nd-meter-mark > .nd-meter-pin > .nd-meter-tip
+  ) {
+    margin-block-end: 1.375rem;
+  }
+}

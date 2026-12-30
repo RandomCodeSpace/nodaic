@@ -1,0 +1,76 @@
+/* Round marks that are radio buttons. The ring with its gap says what is chosen, also without a color. */
+@layer nodaic.parts {
+  .nd-mark-option {
+    position: relative;
+    display: grid;
+    flex: none;
+    place-items: center;
+    inline-size: var(--nd-mark-option);
+    block-size: var(--nd-mark-option);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+
+    @media (pointer: coarse) {
+      inline-size: 2.75rem;
+      block-size: 2.75rem;
+    }
+
+    &:has(:disabled) {
+      cursor: default;
+      opacity: 0.4;
+    }
+  }
+
+  /* It has the size of the option for a screen reader. The pointer goes to the mark, which shows the name. */
+  .nd-mark-radio {
+    position: absolute;
+    inset: 0;
+    appearance: none;
+    margin: 0;
+    outline: 0;
+    pointer-events: none;
+  }
+
+  .nd-mark {
+    position: relative;
+    display: block;
+    inline-size: var(--nd-mark-size);
+    block-size: var(--nd-mark-size);
+    border-radius: 50%;
+    outline: 2px solid transparent;
+    outline-offset: 2px;
+    transition: outline-color var(--nd-fast) var(--nd-ease);
+
+    /* The system gives a transparent line a color. */
+    @media (forced-colors: active) {
+      outline-style: none;
+    }
+
+    @media (hover: hover) {
+      .nd-mark-option:hover:not(:has(:disabled)) > .nd-choice-text > & {
+        outline-color: var(--nd-mark-hover, transparent);
+      }
+    }
+
+    .nd-mark-option:has(:checked) > .nd-choice-text > &.nd {
+      outline-color: var(--nd-ink);
+
+      @media (forced-colors: active) {
+        outline-style: solid;
+        outline-color: Highlight;
+      }
+    }
+
+    .nd-mark-option:has(:focus-visible) &::before {
+      content: '';
+      position: absolute;
+      inset: -0.4375rem;
+      border: 2px solid var(--nd-focus);
+      border-radius: 50%;
+
+      @media (forced-colors: active) {
+        border-color: CanvasText;
+      }
+    }
+  }
+}

@@ -43,7 +43,8 @@ export function followKeyboard(follow: Follow): () => void {
   if (followers.size === 0) view?.addEventListener('resize', look);
   followers.add(follow);
   if (now) follow(now);
-  else look();
+  // Without a focus, no keyboard is open. A look while the application starts would do the layout of the page one time more.
+  else if (document.activeElement && document.activeElement !== document.body) look();
   return () => {
     followers.delete(follow);
     if (followers.size > 0) return;

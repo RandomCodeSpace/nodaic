@@ -1,3 +1,5 @@
+import { countText } from '@nodaic/ui/internal';
+
 /** The texts that a chart has of its own. */
 export const chartEnglish = {
   axis: (name: string): string => `Range of ${name}`,
@@ -57,7 +59,7 @@ export const chartEnglish = {
   notLoaded: 'The code for the chart did not load. Load the page again.',
   /** The language of the numbers, for example `de`. Without it, the language of the page counts. */
   numbers: undefined as string | undefined,
-  points: (count: number): string => (count === 1 ? '1 point' : `${String(count)} points`),
+  points: (count: number): string => (count === 1 ? '1 point' : `${countText(count)} points`),
   reset: 'Show all',
   row: 'Chosen category',
   series: (place: number): string => `Series ${String(place)}`,

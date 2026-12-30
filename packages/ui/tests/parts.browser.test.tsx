@@ -1,5 +1,5 @@
 import './rooms.css';
-import { cloneElement, createRef } from 'react';
+import { cloneElement, createRef, type ReactElement, type ReactNode } from 'react';
 import { describe, expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
@@ -23,6 +23,7 @@ import {
   TextInput,
   Theme,
   Translation,
+  type Column,
 } from '../src/index.ts';
 import { beside, parts } from './parts.tsx';
 import { expectNoFaults, setLook } from './setup.ts';
@@ -312,6 +313,8 @@ describe('Choices', () => {
       <>
         <span id="row">Night builds</span>
         <Switch aria-labelledby="row" onCheckedChange={check} />
+        {/* The area of the switch is larger than the switch. */}
+        <hr />
         <Checkbox aria-label="All runs" onCheckedChange={check} />
       </>,
     );
@@ -325,7 +328,9 @@ describe('Choices', () => {
       expect(place.children).toHaveLength(1);
       const box = place.getBoundingClientRect();
       const own = control.element().getBoundingClientRect();
-      expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(24);
+      // A switch is only as high as its track in the layout, and its area goes over the edges.
+      const area = Number.parseFloat(getComputedStyle(place, '::after').height) || 0;
+      expect(Math.min(box.width, Math.max(box.height, area))).toBeGreaterThanOrEqual(24);
       expect(own.x + own.width / 2).toBeCloseTo(box.x + box.width / 2, 0);
       // The edge around the control works too.
       await userEvent.click(place, { position: { x: 1, y: 1 } });
@@ -397,6 +402,34 @@ describe('Progress', () => {
   });
 });
 
+function isFolded(): boolean {
+  return document.querySelector('.nd-table')?.hasAttribute('data-nd-fold') ?? false;
+}
+
+function wordsOf(element: Element): Range {
+  const words = document.createRange();
+  words.selectNodeContents(element);
+  return words;
+}
+
+/** The cells that end outside of the box of the table. */
+function cutCells(): string[] {
+  const box = document.querySelector('.nd-table')?.getBoundingClientRect();
+  return [...document.querySelectorAll('tbody :is(th, td)')]
+    .filter((cell) => {
+      const { left, right } = wordsOf(cell).getBoundingClientRect();
+      return !box || left < box.left || right > box.right;
+    })
+    .map((cell) => cell.textContent);
+}
+
+/** The number of lines that each head of the table has. */
+function headLines(): number[] {
+  return [...document.querySelectorAll('thead th')].map(
+    (head) => new Set([...wordsOf(head).getClientRects()].map(({ top }) => Math.round(top))).size,
+  );
+}
+
 describe('Table', () => {
   test('hides a column that has no room and never scrolls to the side', async () => {
     await page.viewport(320, 600);
@@ -415,6 +448,143 @@ describe('Table', () => {
     await expect.element(screen.getByText('Started by')).not.toBeVisible();
     await expect.element(screen.getByRole('rowheader', { name: '#1482' })).toBeVisible();
     expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(320);
+  });
+
+  interface Use {
+    model: string;
+    in: number;
+    out: number;
+  }
+  const number = (header: string, cell: (row: Use) => ReactNode): Column<Use> => ({
+    key: header,
+    header,
+    cell,
+    numeric: true,
+  });
+  const uses: readonly Column<Use>[] = [
+    { key: 'model', header: 'Model', cell: (row) => row.model },
+    number('In', (row) => row.in.toLocaleString('en')),
+    number('Out', (row) => row.out.toLocaleString('en')),
+    number('Cache read', () => '1,204,331'),
+    number('Cache write', () => '88,120'),
+    number('Reasoning', () => '12,004'),
+  ];
+  const models: readonly Use[] = [
+    { model: 'A model with a long name', in: 1204, out: 88 },
+    { model: 'Small', in: 7, out: 9 },
+  ];
+  const costs = (rows: readonly Use[] = models): ReactElement => (
+    <Table caption="Costs" size="small" columns={uses} rows={rows} rowKey={(row) => row.model} />
+  );
+
+  test('shows each row as a group if the columns have no room, and stays a table', async () => {
+    await page.viewport(330, 700);
+    const screen = await render(costs());
+    await expect.poll(isFolded).toBe(true);
+    expect(cutCells()).toEqual([]);
+    expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(330);
+    const cells = [...document.querySelectorAll('tbody tr:first-child > *')];
+    const [name, first, second, third] = cells.map((cell) => cell.getBoundingClientRect());
+    // The name of the row has the complete line, and two numbers are beside each other below it.
+    expect(first?.top).toBeGreaterThanOrEqual(name?.bottom ?? Infinity);
+    expect(second?.top).toBe(first?.top);
+    expect(third?.top).toBeGreaterThan(second?.top ?? Infinity);
+    expect(cells.map((cell) => cell.getAttribute('data-nd-name'))).toEqual([
+      null,
+      'In',
+      'Out',
+      'Cache read',
+      'Cache write',
+      'Reasoning',
+    ]);
+    await expect.element(screen.getByRole('table', { name: 'Costs' })).toBeVisible();
+    await expect.element(screen.getByRole('columnheader', { name: 'Cache read' })).toBeInTheDocument();
+    await expect.element(screen.getByRole('rowheader', { name: 'Small' })).toBeVisible();
+    expect(screen.getByRole('cell').elements()).toHaveLength(10);
+    await expectNoFaults();
+  });
+
+  test('is a normal table again when it has room, and with other rows', async () => {
+    await page.viewport(330, 700);
+    const screen = await render(costs());
+    await expect.poll(isFolded).toBe(true);
+    await page.viewport(900, 700);
+    await expect.poll(isFolded).toBe(false);
+    expect(document.querySelector('.nd-table [role]')).toBeNull();
+    await page.viewport(330, 700);
+    await expect.poll(isFolded).toBe(true);
+    // A new row has the names too.
+    await screen.rerender(costs([...models, { model: 'New', in: 1, out: 2 }]));
+    await expect
+      .poll(() => document.querySelector('tbody tr:last-child td:last-child')?.getAttribute('data-nd-name'))
+      .toBe('Reasoning');
+    expect(isFolded()).toBe(true);
+    await screen.rerender(costs([]));
+    await expect.element(screen.getByText('Nothing to show.')).toBeVisible();
+  });
+
+  test('the words of the head use two lines before that', async () => {
+    await page.viewport(460, 700);
+    await render(costs(models.slice(1)));
+    const seen: string[] = [];
+    for (let width = 460; width >= 300; width -= 10) {
+      await page.viewport(width, 700);
+      // The browser tells the new width with its next picture.
+      await new Promise((done) => {
+        requestAnimationFrame(() => requestAnimationFrame(done));
+      });
+      expect(cutCells()).toEqual([]);
+      seen.push(isFolded() ? 'groups' : Math.max(...headLines()) > 1 ? 'two lines' : 'one line');
+    }
+    expect(seen.filter((form, index) => form !== seen[index - 1])).toEqual([
+      'one line',
+      'two lines',
+      'groups',
+    ]);
+  });
+
+  test('a sentence in a very narrow column also makes groups', async () => {
+    await page.viewport(380, 700);
+    const sentence =
+      'The last run of this job stopped, because the computer had no memory for it. The next one is at noon.';
+    await render(
+      <Table
+        caption="Jobs"
+        columns={[
+          { key: 'a', header: 'Job', cell: (row: string) => row },
+          { key: 'b', header: 'Owner', cell: () => 'Amara Diallo' },
+          { key: 'c', header: 'State', cell: () => 'Stopped' },
+          { key: 'd', header: 'Why', cell: () => sentence },
+        ]}
+        rows={['build-the-pictures', 'test']}
+        rowKey={(row) => row}
+      />,
+    );
+    await expect.poll(isFolded).toBe(true);
+    expect(document.querySelector('.nd-table')?.getAttribute('data-nd-fold')).toBe('lines');
+    // It is not a table for a moment when the place gets wider.
+    await page.viewport(385, 700);
+    await expect.poll(cutCells).toEqual([]);
+    expect(isFolded()).toBe(true);
+    await page.viewport(800, 700);
+    await expect.poll(isFolded).toBe(false);
+  });
+
+  test('a table with two columns stays as it is, and a long word breaks', async () => {
+    await page.viewport(330, 700);
+    await render(
+      <Table
+        caption="Files"
+        columns={[
+          { key: 'a', header: 'File', cell: (row: string) => row },
+          { key: 'b', header: 'Path', cell: () => 'a'.repeat(200) },
+        ]}
+        rows={['one.ts']}
+        rowKey={(row) => row}
+      />,
+    );
+    expect(cutCells()).toEqual([]);
+    expect(isFolded()).toBe(false);
   });
 
   test('says that it has no rows', async () => {

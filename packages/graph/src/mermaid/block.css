@@ -1,7 +1,8 @@
 /* A diagram with a head, as a block of code has it, and its large view. */
 @layer nodaic.parts {
   .nd-diagram-block {
-    container: nd-diagram / inline-size;
+    /* As in a container, its width does not depend on what is in it. */
+    contain: inline-size style;
     min-inline-size: 0;
     margin: 0;
     overflow: hidden;
@@ -32,7 +33,7 @@
     flex: 1 1 8rem;
     min-inline-size: 0;
     padding-block-start: var(--nd-nudge);
-    line-height: 1.35;
+    line-height: var(--nd-text-m-line);
     overflow-wrap: anywhere;
   }
 
@@ -42,7 +43,16 @@
     gap: 0.125rem;
   }
 
-  /* In a narrow place, the title has a line of its own. */
+  /*
+   * In a narrow place, the title has a line of its own.
+   *
+   * A container makes the browser do the layout before the style, in each picture while a long page scrolls. So the block is
+   * one only until the script has measured it: HTML from a server is right on a phone too. Both have the same rules.
+   */
+  .nd-diagram-block:not([data-room]) {
+    container: nd-diagram / inline-size;
+  }
+
   @container nd-diagram (inline-size < 26rem) {
     .nd-diagram-title {
       flex-basis: 100%;
@@ -68,12 +78,38 @@
     }
   }
 
+  .nd-diagram-block[data-room='narrow'] > .nd-diagram-head {
+    & > .nd-diagram-title {
+      flex-basis: 100%;
+    }
+
+    & > .nd-diagram-buttons {
+      margin-inline-start: auto;
+    }
+
+    & > .nd-diagram-title[data-kind] {
+      flex-basis: 0;
+
+      &:has(~ .nd-segmented) {
+        position: absolute;
+        inline-size: 1px;
+        block-size: 1px;
+        padding: 0;
+        clip-path: inset(50%);
+        overflow: hidden;
+        white-space: nowrap;
+      }
+    }
+  }
+
   /* The space is a margin, so that the script reads the width without it. */
   .nd-diagram-body {
     min-inline-size: 0;
     margin: 0.75rem;
 
-    &[data-view='live'] {
+    /* A flowchart has its own space around it, and the live graph and the picture are the same. */
+    &[data-view='live'],
+    &[data-flow] {
       margin: 0;
     }
 
@@ -90,6 +126,11 @@
     & .nd-mermaid-fault {
       margin: 0.75rem 1rem 0;
     }
+  }
+
+  /* The block has the round corners. */
+  .nd-diagram-body > .nd-graph {
+    border-radius: 0;
   }
 
   .nd-diagram-press {
@@ -110,6 +151,11 @@
       max-inline-size: 100%;
       max-block-size: 480px;
       block-size: auto;
+    }
+
+    /* In a narrow place, a flowchart goes down. */
+    & > .nd-graph-drawing {
+      max-block-size: 560px;
     }
   }
 

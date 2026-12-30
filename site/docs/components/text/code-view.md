@@ -12,11 +12,16 @@ use a [Diff](../data/diff.md).
 The view scrolls by itself. Give it a height with `className`. Without one, it is as high as its content, and never higher
 than the window.
 
-## Know the limit
+Alone, the view is a well: it has the ground of all code and round corners. In a panel that has only the file, set
+`variant="plain"`. Then it has no ground, no corners and no edge, and the panel is its surface. The numbers stay over the code
+that scrolls to the side, so they need the color of the panel: a part of your own with a different ground sets the variable
+`--nd-surface`.
 
-Only the lines near the screen are in the page. Thus the find function of the browser does not see the others. Give the
-user a search of your own, as below. For a text up to about 5,000 lines where the find function matters, use a `Diff` or a
-`CodeBlock`.
+## Find a text
+
+The find function of the browser sees the complete file up to 5,000 lines or 400,000 letters. In a longer file, only the
+lines near the screen are in the page, so the find function does not see the others. Give the user a search of your own
+there, [as below](#show-the-places-of-a-search). The view decides by itself, and all other things are the same.
 
 A copy always has the complete text between its two ends, also of lines that are not in the page. Ctrl+A in the view
 selects the complete file.
@@ -30,9 +35,23 @@ the new place. To go to the same line again, give `jump` a new value.
 
 If the line is not there yet, for example while the file loads, the view waits for it.
 
+The light goes away after a moment, but the lines keep a mark until `line` has a new value or none: a strong number, and a
+thin edge at the start. A selected line has a wider bar and a color, so one line can be both. A screen reader says that the first line is the present
+one (`aria-current`).
+
+An added or a removed line keeps its clean color: without movement it has no light, only the mark.
+
+## Keep the place of the reader
+
+`scrollRef` is the box that scrolls. Keep its `scrollTop` in the `scroll` event, and set it in a layout effect. The view is
+at this place from the first moment, also in a file with very many lines.
+
+[Two files that keep their place](../../../examples/code-view/place.tsx)
+
 ## Color the code
 
-The view does not read a language. It asks your highlighter for each line that it shows, in one of two forms:
+The view does not read a language. It asks your highlighter for the lines, in one of two forms. In a long file, it asks
+only for the lines near the screen. Keep the function the same while the colors are the same, so that no line draws again.
 
 | Property | What you give for a line |
 | --- | --- |
@@ -47,11 +66,23 @@ the look.
 
 A line with more than 10,000 letters has no colors.
 
-## Mark changed lines
+## Show the changes
 
-`added` and `removed` are lists of lines and ranges. Each line has a sign and its color.
+[A changed file](../../../examples/code-view/changes.tsx)
 
-[Two changes](../../../examples/code-view/changes.tsx)
+| Property | What it is for |
+| --- | --- |
+| `added` | New lines, as numbers and ranges. Each one has a plus sign and its color |
+| `gone` | Lines that are not in the file any more, with their place |
+| `removed` | Lines that are still in `code`, but a change takes them away, for example all lines of a deleted file |
+
+Each entry of `gone` has the old `lines`, and `before`: the number of the line that is at this place now. For the end of the
+file, it is one more than the last line. A small button at the end of the line shows how many lines are gone, for example "−3". It stays in view when the code
+scrolls to the side. A press shows them
+at their place. `onGoneOpen` then gets the `before` of the place, for example to make this change the present one.
+
+The old lines have no numbers. They change nothing in the numbers of the file, in a jump and in the selected lines, and a
+copy of the code does not have them. The marks of a search are only for the lines of the file.
 
 ## Select lines
 
@@ -76,7 +107,8 @@ first line on the screen stays there.
 
 [Notes with a long line](../../../examples/code-view/wrap.tsx)
 
-With `wrap`, the view measures a line only when it shows. Until then, the scroll bar uses an estimate.
+In a file above the limit of the find function, the view measures a line only when it shows. Until then, the scroll bar
+uses an estimate.
 
 ## Show a state
 
@@ -94,7 +126,7 @@ With `wrap`, the view measures a line only when it shows. Until then, the scroll
 
 ## Use the keyboard
 
-The view is one stop for the Tab key.
+The view is one stop for the Tab key. With `gone`, its buttons together are one more stop.
 
 | Key | What it does |
 | --- | --- |
@@ -103,14 +135,17 @@ The view is one stop for the Tab key.
 | Enter | Selects the first line on the screen, or clears the selected lines |
 | Shift+Up, Shift+Down | Selects one line more or less |
 | Alt+Up, Alt+Down | Goes to the line above or below |
+| Up, Down on a button of old lines | Goes to the button above or below |
 
-The last three work with `onSelectedChange`. A screen reader hears which lines are selected.
+Enter, Shift and Alt work with `onSelectedChange`. A screen reader hears which lines are selected.
 
 ## Properties
 
 The view also accepts the attributes of a `section`.
 
 [CodeViewProps](../../../../packages/ui/src/components/code-view.tsx#CodeViewProps)
+
+[CodeGone](../../../../packages/ui/src/components/code-lines.ts#CodeGone)
 
 [CodeMark](../../../../packages/ui/src/components/code-lines.ts#CodeMark)
 

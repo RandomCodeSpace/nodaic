@@ -32,6 +32,24 @@ export function textParts(text: string): string | readonly string[] {
   return text.length > 5000 ? (text.match(/[^]{1,2000}/gu) ?? []) : text;
 }
 
+/** The lines in one group. The CSS has the height of a group. */
+export const groupSize = 50;
+
+/*
+ * Up to here, all lines are in the page, so the find function of the browser sees them. Measured in Chromium: 5,000 lines
+ * need 130 to 180 ms for the first display, and 17 MB. 10,000 lines need 280 ms and 32 MB, and with `wrap` 480 ms. With only the
+ * lines near the screen, it is always about 60 ms.
+ */
+const wholeLines = 5000;
+const wholeLetters = 400_000;
+
+export function isWhole(lines: readonly string[]): boolean {
+  if (lines.length > wholeLines) return false;
+  let letters = 0;
+  for (const line of lines) letters += line.length;
+  return letters <= wholeLetters;
+}
+
 /** The range in the order of the lines, inside the file. Without a line of the file in it, it is nothing. */
 export function rangeOf(range: CodeRange | null | undefined, count: number): [number, number] | undefined {
   if (range === null || range === undefined) return undefined;
@@ -75,6 +93,32 @@ export function cellsOf(text: string): number {
     else cells += code >= 0x1100 && (code < 0xd800 || code > 0xdfff) ? 2 : 1;
   }
   return cells;
+}
+
+/** Lines that a change took away. They are not in the code. */
+export interface CodeGone {
+  /** The number of the line that is there now. For the end of the file, it is one more than the last line. */
+  before: number;
+  lines: readonly string[];
+}
+
+/** The place in a file for a number. After the last line, it is one more. Not a number is also no place. */
+export function placeOf(before: number, count: number): number {
+  return Math.max(1, Math.min(count + 1, Math.floor(before)));
+}
+
+/** The old lines of each place, in the order of the places. Entries for the same place come after each other. */
+export function goneOf(
+  gone: readonly CodeGone[] | undefined,
+  count: number,
+): ReadonlyMap<number, readonly string[]> {
+  const places = new Map<number, readonly string[]>();
+  for (const { before, lines } of (gone ?? []).toSorted((a, b) => a.before - b.before)) {
+    const place = placeOf(before, count);
+    // Also false for what is no number
+    if (place >= 1 && lines.length > 0) places.set(place, [...(places.get(place) ?? []), ...lines]);
+  }
+  return places;
 }
 
 // --- Heights ---

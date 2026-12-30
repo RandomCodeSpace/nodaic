@@ -6,13 +6,14 @@ order: 212
 
 [The color of a project](../../../examples/color-choice/basic.tsx)
 
-Use it if the user takes one of a few colors that you give. For any color, use a [Color input](color-input.md).
+Use it if the user takes one of a few colors that you give. For any color, use a [Color input](color-input.md). To let the user take an
+icon too, put an [Icon choice](icon-choice.md) below it.
 
 ## Give the colors
 
 Each option has a `series` or a `color`. `series` is one of the 8 colors of data of the look, as a
 [Tile](../data/tile.md) and a chart have them. It is right in each look and in a dark scheme. `color` is a value of your own, for
-example `#1b51a5`, and it is always the same.
+example `#1b51a5`, and it is always the same. If it is nearly as light or as dark as the page, it gets a quiet edge.
 
 Give each color a name as `label`. A screen reader reads it, and it shows at the pointer. Use the name that people say, for
 example "Blue", and not the value.

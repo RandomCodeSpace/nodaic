@@ -13,7 +13,7 @@ export type AnswerText = string | AnswerElement;
 
 interface HeadBase {
   header: AnswerText;
-  /** Give the same side to the plain table. Without it, a text and a number start at the start. */
+  /** Without it, a column of numbers stands at the end, as in a `ProseTable`, and all others at the start. */
   align?: 'start' | 'center' | 'end';
 }
 
@@ -55,7 +55,7 @@ export interface Column {
   readonly key: string;
   readonly name: string;
   readonly head: ReactNode;
-  readonly align: 'center' | 'end' | undefined;
+  readonly align: 'start' | 'center' | 'end' | undefined;
   readonly kind: ColumnKind | undefined;
   readonly show: 'bar' | 'state' | 'path' | undefined;
   /** The value is one of our states and not a text of a person, so it gets its word from the language. */

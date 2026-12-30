@@ -19,6 +19,8 @@ export interface ZoomAxis {
 export type Range = readonly [from: number, to: number];
 export const full: Range = [0, 100];
 
+export type LegendMark = 'line' | 'dash' | 'dot';
+
 export interface Reading {
   title: string;
   subtitle: string;
@@ -32,12 +34,19 @@ export interface Reading {
   /** The largest number of rows of an axis whose labels are one below the other. */
   rows: number;
   axes: readonly ZoomAxis[];
+  /** The names of the value axes at the left and at the right. They are above the drawing, where they are easy to read. */
+  units: readonly [left: string, right: string];
+  /** What a name in the legend is in the drawing. Without one, it is an area. */
+  marks: ReadonlyMap<string, LegendMark>;
   /** It has no axes, but the user can make it larger and move it. */
   free: boolean;
 }
 
-const movable: ReadonlySet<unknown> = new Set(['graph', 'tree', 'sankey']);
+const movable: ReadonlySet<unknown> = new Set(['graph', 'tree', 'sankey', 'treemap']);
 export const isMovable = (type: unknown): boolean => movable.has(type);
+
+/** How large such a drawing can become. */
+export const largest = 12;
 
 /** An option with a timeline or with rules for some sizes has its content one level lower. */
 export const contentOf = (option: ChartOption): Part =>
@@ -159,6 +168,16 @@ export function rowsOf(dataset: Part | undefined): readonly unknown[] {
   return items(source).slice(dataset && Array.isArray(items(source)[0]) && hasHead(dataset) ? 1 : 0);
 }
 
+/** How many values a series has. */
+export function valuesIn(content: Part, series: Part): number {
+  if (Array.isArray(series['data'])) return series['data'].length;
+  const dataset = datasetOf(content, series);
+  // In this form, the first cell of each row is a name.
+  return series['seriesLayoutBy'] === 'row'
+    ? items(items(dataset?.['source'])[0]).length - 1
+    : rowsOf(dataset).length;
+}
+
 /** The two axes of a series in a grid. */
 export function axesOf(content: Part, series: Part): { x: number; y: number; xAxis: Part; yAxis: Part } {
   const x = numberOf(series['xAxisIndex']) ?? 0;
@@ -273,6 +292,38 @@ export function isHeading(title: Part, place: number): boolean {
   );
 }
 
+/** Several grids have their axes at several places, so their names stay at the axes. */
+export function unitsOf(content: Part): readonly [string, string] {
+  const series = seriesOf(content).filter(isInGrid);
+  if (series.length === 0 || parts(content['grid']).length > 1) return ['', ''];
+  const sides: [string, string] = ['', ''];
+  for (const [at, axis] of parts(content['yAxis']).entries()) {
+    if (axis['show'] === false || at > 1) continue;
+    const side = axis['position'] === 'right' || (at === 1 && axis['position'] !== 'left') ? 1 : 0;
+    sides[side] ||= textOf(axis['name']);
+  }
+  return sides;
+}
+
+function marksOf(content: Part, series: readonly Part[], words: ChartWords): Map<string, LegendMark> {
+  const marks = new Map<string, LegendMark>();
+  for (const [place, one] of series.entries()) {
+    const { type } = one;
+    const dash = part(one['lineStyle'])['type'];
+    if (type === 'graph') for (const name of parts(one['categories']).map(nameOf)) marks.set(name, 'dot');
+    const mark =
+      type === 'line'
+        ? dash === 'dashed' || dash === 'dotted'
+          ? 'dash'
+          : 'line'
+        : type === 'scatter' || type === 'effectScatter'
+          ? 'dot'
+          : undefined;
+    if (mark) marks.set(seriesName(content, one, place, words), mark);
+  }
+  return marks;
+}
+
 export const seriesOf = (content: Part): readonly Part[] => parts(content['series']);
 
 export function readOption(option: ChartOption, words: ChartWords): Reading {
@@ -298,7 +349,9 @@ export function readOption(option: ChartOption, words: ChartWords): Reading {
     hidden: legend.filter((name) => selected[name] === false),
     rows: Math.max(0, ...heights) * grids,
     axes: zoomAxes(content, series, words),
-    free: series.length > 0 && series.every((one) => isMovable(one['type'])),
+    units: unitsOf(content),
+    marks: marksOf(content, series, words),
+    free: series.length > 0 && series.every((one) => isMovable(one['type']) && one['roam'] !== false),
   };
 }
 
@@ -325,6 +378,12 @@ export function readChart(chart: ChartData, words: ChartWords): Reading {
             },
           ]
         : [],
+    units: [chart.yTitle, ''],
+    marks: new Map(
+      chart.series.flatMap(({ name }, place) =>
+        chart.kind === 'bar' && place === 0 ? [] : [[name, 'line'] as const],
+      ),
+    ),
     free: false,
   };
 }

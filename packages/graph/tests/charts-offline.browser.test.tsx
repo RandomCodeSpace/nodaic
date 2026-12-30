@@ -20,6 +20,6 @@ test('a chart says that its code did not load, and keeps its place', async () =>
     .element(screen.getByText('The code for the chart did not load.', { exact: false }))
     .toBeVisible();
   expect(faults).toHaveBeenCalledWith(expect.objectContaining({ kind: 'library' }));
-  expect(screen.container.querySelector('.nd-chart-area')?.getBoundingClientRect().height).toBe(204);
+  expect(screen.container.querySelector('.nd-chart-area')?.getBoundingClientRect().height).toBe(276);
   await expectNoFaults();
 });

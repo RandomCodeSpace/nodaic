@@ -24,6 +24,15 @@ const steps: Partial<Record<string, readonly [number, number]>> = {
   ArrowDown: [0, -80],
 };
 
+/**
+ * Half of the drawing stays in the window to each side, so a quarter of it is always there. If the drawing is larger than the
+ * window, it covers a half of the window to each side.
+ */
+const kept = (at: number, size: number, room: number): number => {
+  const half = Math.min(size, room) / 2;
+  return Math.min(room - half, Math.max(half - size, at));
+};
+
 interface ZoomViewProps {
   size: GraphSize;
   label: string;
@@ -40,13 +49,20 @@ export function ZoomView({ size, label, words, children }: ZoomViewProps): React
   const touched = useRef(false);
   const { width, height } = size;
 
-  const show = useCallback((next: View) => {
-    view.current = next;
-    const { x, y, k } = next;
-    if (paper.current)
-      paper.current.style.transform = `translate(${String(x)}px, ${String(y)}px) scale(${String(k)})`;
-    if (percent.current) percent.current.textContent = `${String(Math.round(k * 100))}%`;
-  }, []);
+  const show = useCallback(
+    (wanted: View) => {
+      const element = box.current;
+      if (!element) return;
+      const { k } = wanted;
+      const x = kept(wanted.x, width * k, element.clientWidth);
+      const y = kept(wanted.y, height * k, element.clientHeight);
+      view.current = { x, y, k };
+      if (paper.current)
+        paper.current.style.transform = `translate(${String(x)}px, ${String(y)}px) scale(${String(k)})`;
+      if (percent.current) percent.current.textContent = `${String(Math.round(k * 100))}%`;
+    },
+    [width, height],
+  );
   const fit = useCallback(() => {
     const element = box.current;
     if (!element) return;
@@ -80,11 +96,12 @@ export function ZoomView({ size, label, words, children }: ZoomViewProps): React
     if (!element) return undefined;
     fit();
     const observer = new ResizeObserver(() => {
-      if (!touched.current) fit();
+      if (touched.current) show(view.current);
+      else fit();
     });
     observer.observe(element);
     return () => observer.disconnect();
-  }, [fit]);
+  }, [fit, show]);
 
   useEffect(() => {
     const element = box.current;
@@ -93,13 +110,19 @@ export function ZoomView({ size, label, words, children }: ZoomViewProps): React
       const { left, top } = element.getBoundingClientRect();
       return { x: clientX - left, y: clientY - top };
     };
+    /** All of the drawing is visible, so a wheel has nothing to show. */
+    const isAll = (): boolean => {
+      const { x, y, k } = view.current;
+      const { clientWidth, clientHeight } = element;
+      return x >= -1 && y >= -1 && x + width * k <= clientWidth + 1 && y + height * k <= clientHeight + 1;
+    };
     /** The fingers, or the mouse with its button */
     const down = new Map<number, Point>();
     const wheel = (event: WheelEvent): void => {
       event.preventDefault();
       const unit = event.deltaMode === 1 ? 24 : 1;
       if (event.ctrlKey || event.metaKey) zoom(2 ** (-event.deltaY * unit * 0.004), placeOf(event));
-      else move(-event.deltaX * unit, -event.deltaY * unit);
+      else if (!isAll()) move(-event.deltaX * unit, -event.deltaY * unit);
     };
     const start = (event: PointerEvent): void => {
       if (event.button !== 0 || down.size >= 2) return;
@@ -134,7 +157,7 @@ export function ZoomView({ size, label, words, children }: ZoomViewProps): React
     element.addEventListener('pointerup', end, { signal });
     element.addEventListener('pointercancel', end, { signal });
     return () => controller.abort();
-  }, [zoom, move]);
+  }, [zoom, move, width, height]);
 
   const onKeyDown = (event: KeyboardEvent): void => {
     if (event.ctrlKey || event.metaKey || event.altKey || event.target !== box.current) return;

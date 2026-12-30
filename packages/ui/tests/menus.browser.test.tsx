@@ -1,9 +1,10 @@
 import { StrictMode, useEffect, useRef, useState, type ReactElement, type ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, onTestFinished, test, vi } from 'vitest';
-import { page, userEvent } from 'vitest/browser';
+import { cdp, page, server, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import {
   Button,
+  CloseIcon,
   ConfirmDialog,
   ContextMenu,
   CopyIcon,
@@ -180,6 +181,9 @@ function touch(element: Element, type: string, x: number, y: number): boolean {
       : new MouseEvent(type, { ...init, detail: 1 }),
   );
 }
+
+const under = (left: number, top: number): string | undefined =>
+  document.elementFromPoint(left, top)?.closest('[role=menuitem]')?.textContent;
 
 /** What the browser sends when a finger goes up. */
 function lift(element: Element, x: number, y: number): void {
@@ -1128,6 +1132,61 @@ describe('a context menu', () => {
     expect(opened).toHaveBeenCalledExactlyOnceWith('b');
   });
 
+  // Real touches, so the browser sends all of its own events too.
+  test.runIf(server.browser === 'chromium').each([
+    ['stays', 0, 0, 0],
+    ['shakes before the menu opens and after it', 7, 0, 9],
+    ['shakes to the side', 0, 14, 0],
+    ['goes far on the same item', 0, 40, 0],
+  ] as const)('a finger that opened the menu runs nothing if it %s', async (_, before, right, down) => {
+    onTestFinished(async () => {
+      await cdp().send('Emulation.setTouchEmulationEnabled', { enabled: false });
+      await page.viewport(1024, 768);
+    });
+    // So low that the menu lies over the finger
+    await page.viewport(390, 130);
+    await cdp().send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 });
+    await render(<Runs />);
+    const ran: string[] = [];
+    const listen = ({ target }: MouseEvent): void => {
+      const row = target instanceof Element ? target.closest('[role=menuitem]') : null;
+      if (row) ran.push(row.textContent);
+    };
+    document.addEventListener('click', listen);
+    onTestFinished(() => document.removeEventListener('click', listen));
+    const row = box(button('Run b').element());
+    const frame = window.frameElement?.getBoundingClientRect() ?? { left: 0, top: 0 };
+    const pointAt = (x: number, y: number) => ({ touchPoints: [{ x: frame.left + x, y: frame.top + y }] });
+    const send = (type: 'touchStart' | 'touchMove' | 'touchEnd', points: ReturnType<typeof pointAt>) =>
+      cdp().send('Input.dispatchTouchEvent', { type, ...points });
+    const [x, y] = [row.left + 280, row.top + row.height / 2];
+    await send('touchStart', pointAt(x, y));
+    if (before > 0) await send('touchMove', pointAt(x, y + before));
+    await expect.poll(() => lists().length, { timeout: 2000 }).toBe(1);
+    await wait(400);
+    expect(under(x, y)).toBe('Delete');
+    if (right || down) await send('touchMove', pointAt(x + right, y + down));
+    await send('touchEnd', { touchPoints: [] });
+    await wait(100);
+    expect(ran).toEqual([]);
+    expect(lists()).toHaveLength(1);
+  });
+
+  test('a finger that goes from the row to an item runs it', async () => {
+    const run = vi.fn<(what: string) => void>();
+    await render(<Runs onRun={run} />);
+    const row = button('Run b').element();
+    const { x, y } = box(row);
+    touch(row, 'pointerdown', x + 30, y + 10);
+    await expect.poll(() => lists().length).toBe(1);
+    await wait(350);
+    const copy = box(item('Copy b').element());
+    // Near the place of the press, it can be a finger that shakes.
+    touch(row, 'pointerup', copy.x + 30, copy.y + copy.height / 2);
+    expect(run).toHaveBeenCalledExactlyOnceWith('copy b');
+    expect(lists()).toHaveLength(0);
+  });
+
   test('a finger that moves does not open it', async () => {
     await render(<Runs />);
     const row = button('Run b').element();
@@ -1406,5 +1465,97 @@ describe('a closed menu', () => {
     await userEvent.keyboard('{Escape}');
     await button().click();
     await expect.element(item('Opened 2')).toBeVisible();
+  });
+});
+
+const boxes = (selector: string): DOMRect[] =>
+  [...document.querySelectorAll(selector)].map((part) => part.getBoundingClientRect());
+const one = (values: readonly number[]): number => Math.max(...values) - Math.min(...values);
+const middleOf = (part: Element | null): number => {
+  const { top = 0, height = 0 } = part?.getBoundingClientRect() ?? {};
+  return top + height / 2;
+};
+
+describe('a group with columns', () => {
+  const plans = [
+    {
+      value: 'a',
+      label: 'Small',
+      detail: 'About 0.34 credits for each request, input only',
+      cells: ['4', '20'],
+    },
+    { value: 'b', label: 'Medium', detail: 'For a team', cells: ['12.5', '62.5'] },
+    { value: 'c', label: 'Large', cells: ['0.8', null] },
+    { value: 'd', label: 'Your own' },
+  ] as const;
+  const Plans = ({ icons = false }: { icons?: boolean }): ReactElement => (
+    <Menu defaultOpen trigger={<Button>Plan</Button>}>
+      <MenuRadioGroup
+        label="Plan"
+        columns={['Input', 'Output']}
+        columnsNote="Credits per 1M tokens"
+        options={icons ? plans.map((plan) => ({ ...plan, icon: <CloseIcon /> })) : plans}
+        defaultValue="b"
+      />
+      <MenuSeparator />
+      <MenuRadioGroup label="Speed" options={[{ value: 'x', label: 'Normal' }]} defaultValue="x" />
+    </Menu>
+  );
+
+  test.each([
+    ['paper', 700, false],
+    ['paper', 700, true],
+    ['transit', 700, true],
+    ['paper', 360, true],
+  ] as const)(
+    'all values end below the name of their column: %s, %i px, icons: %s',
+    async (look, width, icons) => {
+      setLook(look, 'light');
+      await page.viewport(width, 700);
+      await render(<Plans icons={icons} />);
+      await document.fonts.ready;
+      for (const place of [1, 2]) {
+        // The name, and each row with two values
+        const ends = boxes(`.nd-menu-cell:nth-child(${String(place)}):not([data-all])`).map(
+          ({ right }) => right,
+        );
+        expect(ends).toHaveLength(4);
+        expect(one(ends), `column ${String(place)}`).toBeLessThan(0.6);
+      }
+      const items = [...document.querySelectorAll('.nd-menu-columns .nd-menu-item')];
+      expect(items).toHaveLength(4);
+      for (const plan of items) {
+        const text = plan.querySelector('.nd-menu-text');
+        // On the line of the label, and the mark too
+        expect(Math.abs(middleOf(plan.querySelector('.nd-menu-cell')) - middleOf(text))).toBeLessThan(2);
+        if (icons)
+          expect(Math.abs(middleOf(plan.querySelector('.nd-menu-icon')) - middleOf(text))).toBeLessThan(2.5);
+      }
+      // The marks of both groups stand at one place.
+      expect(one(boxes('.nd-check').map(({ right }) => right))).toBeLessThan(0.6);
+      // The detail goes below the values, so it has one line in a menu that has the room.
+      if (width === 700) expect(boxes('.nd-menu-detail')[0]?.height).toBeLessThan(20);
+      const [detail] = boxes('.nd-menu-detail');
+      const [value] = boxes('.nd-menu-item .nd-menu-cell');
+      expect(detail?.top).toBeGreaterThanOrEqual((value?.bottom ?? 0) - 3);
+      expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(width);
+      await expectNoFaults();
+    },
+  );
+
+  test('a screen reader hears the name of the column before each value, and one word for no value', async () => {
+    await render(<Plans />);
+    const names = page
+      .getByRole('menuitemradio')
+      .elements()
+
+      .map((plan) => plan.textContent.replaceAll(/\s+/g, ' '));
+    expect(names.slice(0, 4)).toEqual([
+      'Small About 0.34 credits for each request, input only, Input 4, Output 20, Credits per 1M tokens',
+      'Medium For a team, Input 12.5, Output 62.5, Credits per 1M tokens',
+      'Large, Input 0.8, Output Unknown, Credits per 1M tokens',
+      'Your own, Input, Output Unknown, Credits per 1M tokens',
+    ]);
+    await expect.element(page.getByRole('group', { name: 'Plan', exact: true })).toBeVisible();
   });
 });

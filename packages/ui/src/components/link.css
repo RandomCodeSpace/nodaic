@@ -1,6 +1,6 @@
 @layer nodaic.parts {
   .nd-link {
-    border-radius: var(--nd-radius-xs);
+    --nd-prose-ink: currentColor;
     color: var(--nd-link);
     text-decoration: underline;
     text-decoration-thickness: from-font;
@@ -13,9 +13,54 @@
       outline-offset: 1px;
     }
 
+    /* Only where a person sees the corners: with one, a long name that is cut would lose the ends of its line. */
+    &:is(:focus-visible, [data-nd-flash]) {
+      border-radius: var(--nd-radius-xs);
+      corner-shape: var(--nd-corner);
+    }
+
     @media (hover: hover) {
       &:hover {
         text-decoration-thickness: 2px;
+      }
+    }
+
+    /* Alone, it is the control of its place and needs the area for a finger. In a sentence it is a word among others. */
+    @media (pointer: coarse) {
+      &:is(:only-child, .nd-stack > *) {
+        position: relative;
+
+        &::after {
+          content: '';
+          position: absolute;
+          inset: min(0px, (100% - 2.75rem) / 2);
+        }
+      }
+
+      /* Below a different control, it takes nothing from it. */
+      &:is(.nd-stack:not([data-direction='row']) > :is(.nd-button, .nd-link) + *, li + li > *)::after {
+        inset-block-start: 0;
+      }
+    }
+
+    /* A name in a list has the color of the text. The place says that it is a link. */
+    &[data-quiet] {
+      color: inherit;
+      text-decoration: none;
+
+      &:focus-visible {
+        text-decoration: underline;
+      }
+
+      @media (hover: hover) {
+        &:hover {
+          text-decoration: underline;
+          text-decoration-thickness: from-font;
+        }
+      }
+
+      @media (forced-colors: active) {
+        color: LinkText;
       }
     }
 

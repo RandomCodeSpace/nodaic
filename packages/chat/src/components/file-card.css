@@ -11,8 +11,8 @@
     padding: 0.4375rem;
     border: 1px solid transparent;
     border-radius: var(--nd-radius-l);
-    background: var(--nd-raised);
-    box-shadow: var(--nd-edge-raised);
+    background: var(--nd-file-ground, var(--nd-raised));
+    box-shadow: var(--nd-file-edge, var(--nd-edge-raised));
     color: var(--nd-ink);
     text-align: start;
 
@@ -20,11 +20,46 @@
       gap: 0.375rem;
       inline-size: fit-content;
       min-block-size: 2rem;
-      padding: 0.1875rem 0.25rem 0.1875rem 0.3125rem;
+      padding-block: 0.1875rem;
+      /* The letters at the start have 0.125rem of their own. The words at the end have the same space from the edge. */
+      padding-inline: 0.3125rem 0.5rem;
       border-radius: var(--nd-radius-m);
+
+      /* A button has an empty space around its sign. */
+      &:has(> .nd-button) {
+        padding-inline-end: 0.25rem;
+      }
 
       @media (pointer: coarse) {
         min-block-size: 2.75rem;
+
+        /* In a message, it stays low for the eye, and only its area is large. The message has the room between them. */
+        .nd-message-files > & {
+          min-block-size: 2rem;
+
+          /* Two buttons have 44 px from middle to middle. */
+          & > .nd-button + .nd-button {
+            margin-inline-start: 0.875rem;
+          }
+        }
+      }
+    }
+
+    /* On a card, a second card would be too much. */
+    &[data-variant='compact'] {
+      /* As wide as its words. On a phone, the names and the buttons of some files stand below each other. */
+      inline-size: fit-content;
+      min-inline-size: min(8rem, 100%);
+      max-inline-size: min(18rem, 100%);
+      min-block-size: 2.75rem;
+      padding: 0.1875rem 0.5625rem 0.1875rem 0.1875rem;
+      --nd-file-over: var(--nd-fill);
+      background: var(--nd-fill);
+      box-shadow: none;
+
+      @media (width < 30rem) {
+        inline-size: 100%;
+        max-inline-size: none;
       }
     }
 
@@ -34,8 +69,10 @@
       z-index: 1;
     }
 
-    &[data-tone='danger'] {
-      box-shadow: inset 0 0 0 1.5px var(--nd-tone);
+    &[data-tone='danger']:not([data-variant='compact']) {
+      /* The border is a part of the line, so it is as large as the cards beside it. */
+      border-color: var(--nd-tone);
+      box-shadow: 0 0 0 0.5px var(--nd-tone);
     }
 
     @media (forced-colors: active) {
@@ -74,7 +111,7 @@
     gap: 0.125rem;
     min-inline-size: 0;
     padding-block-start: var(--nd-nudge);
-    line-height: 1.3;
+    line-height: var(--nd-text-s-line);
 
     & > .nd-progress {
       block-size: 0.25rem;
@@ -103,8 +140,13 @@
       &::after {
         content: '';
         position: absolute;
-        inset: 0;
+        /* On the border too, so a card of 44 px has 44 px for a finger */
+        inset: -1px;
         border-radius: inherit;
+
+        @media (pointer: coarse) {
+          inset-block: min(-1px, (100% - 2.75rem) / 2);
+        }
       }
     }
 
@@ -156,13 +198,75 @@
     overflow-wrap: anywhere;
   }
 
+  .nd-file-card[data-variant='compact'] {
+    & > .nd-file-card-kind {
+      inline-size: 2.25rem;
+      block-size: 2.25rem;
+      padding: 0;
+      background: var(--nd-raised);
+      color: var(--nd-dim);
+
+      & > img {
+        margin: 0;
+      }
+
+      & > svg {
+        inline-size: 1.125rem;
+        block-size: 1.125rem;
+      }
+    }
+
+    /* The icon and the words say the fault. A frame around it would be stronger than the text of the draft. */
+    &[data-tone='danger'] > .nd-file-card-kind {
+      background: var(--nd-danger-wash);
+      color: var(--nd-danger-text);
+    }
+
+    /* In a field that is off, a file is quiet too, but a person can still read which one it is. Its buttons still work. */
+    .nd-composer[data-off] & {
+      color: var(--nd-dim);
+
+      & > .nd-file-card-kind {
+        background: var(--nd-fill);
+        color: var(--nd-off);
+      }
+    }
+
+    /* The bar is beside the number, so the card keeps its height. */
+    & > .nd-file-card-text {
+      gap: 0 0.5rem;
+      /* Two lines have the height of the tile in each look. */
+      --nd-file-line: 1.125rem;
+      margin-block-end: calc(var(--nd-nudge) * -1);
+      line-height: 1.125rem;
+
+      &:has(> .nd-progress) {
+        grid-template-columns: auto minmax(3rem, 1fr);
+      }
+
+      & > :is(.nd-file-card-name, .nd-file-card-error) {
+        grid-column: 1 / -1;
+      }
+
+      & > .nd-progress {
+        align-self: center;
+        inline-size: 0;
+        min-inline-size: 100%;
+        margin: 0;
+        background: var(--nd-raised);
+      }
+    }
+  }
+
   .nd-file-card[data-variant='line'] {
+    /* The card is already a box, so the letters or the icon stand without one. */
     & > .nd-file-card-kind {
       inline-size: auto;
       min-inline-size: 1.375rem;
       block-size: 1.375rem;
-      padding-inline: 0.25rem;
-      font-size: 0.5625rem;
+      padding-inline: 0.125rem;
+      background: none;
+      color: var(--nd-dim);
 
       &:has(> img) {
         inline-size: 1.375rem;
@@ -189,6 +293,42 @@
         align-self: center;
         inline-size: 3rem;
         margin: 0;
+      }
+    }
+  }
+
+  /*
+   * On a narrow screen, a long name takes two lines. If this is not enough, its end lies on the end of the second line: the
+   * place of `::after` is far below while the name has one or two lines, and at the second line if it has more.
+   */
+  @media (width < 48rem) {
+    .nd-file-card:is([data-variant='line'], [data-variant='compact'])
+      > .nd-file-card-text
+      > .nd-file-card-name {
+      & > :is(.nd-cut-name, .nd-cut-name-only) {
+        flex-wrap: wrap;
+        --nd-file-height: var(--nd-file-line, var(--nd-text-s-line));
+        max-block-size: calc(var(--nd-file-height) * 2);
+        overflow: hidden;
+      }
+
+      & > .nd-cut-name-only,
+      & > .nd-cut-name > .nd-cut-name-own:first-child {
+        display: block;
+        position: relative;
+        overflow-wrap: anywhere;
+        white-space: normal;
+      }
+
+      & > .nd-cut-name > .nd-cut-name-own:first-child::after {
+        content: '…' attr(data-nd-end);
+        position: absolute;
+        inset-block-start: max(var(--nd-file-height), (var(--nd-file-height) * 2.5 - 100%) * 99);
+        inset-inline-end: 0;
+        background: var(--nd-file-ground, var(--nd-raised));
+        /* A card in a draft has a fill on the ground below it. */
+        box-shadow: inset 0 0 0 2rem var(--nd-file-over, transparent);
+        white-space: nowrap;
       }
     }
   }

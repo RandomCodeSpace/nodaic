@@ -6,24 +6,56 @@
     grid-template: minmax(0, 1fr) auto / minmax(0, 1fr);
     min-inline-size: 0;
     min-block-size: 0;
+    /*
+     * One line at each side for all: the text, the parts between the messages, the card of the user and the box of the field.
+     * It is fixed, so nothing moves when a column beside the conversation opens. The marks of a rail stand outside of it.
+     */
+    /*
+     * 1.5rem, and 1rem in a place below 36rem. This is no media query: with a new value of a padding, Chromium loses the
+     * place of the reader. The value of this formula stays the same, only its result changes.
+     */
+    --nd-conversation-side: clamp(1rem, (100% - 36rem) * 999, 1.5rem);
+    /* From the box of the field to its words. A `Welcome` starts at the words. */
+    --nd-conversation-inset: calc(0.875rem + 1px);
+    /* The width of the scroll bar of the list, and the same room at its other side. A script measures it: the field has none. */
+    --nd-conversation-bar: var(--nd-own-bar, 0px);
+
+    /* The draft in the dock has the letters of the messages. */
+    &[data-size='large'] {
+      --nd-draft-size: var(--nd-read-size);
+      --nd-draft-line: var(--nd-read-line);
+      --nd-draft-button: var(--nd-text-m);
+
+      @media (pointer: coarse) {
+        --nd-draft-size: var(--nd-read-size-touch);
+        --nd-draft-line: var(--nd-read-line-touch);
+      }
+    }
   }
 
   .nd-conversation-view {
     grid-area: 1 / 1;
     min-block-size: 0;
-    overflow: hidden auto;
+    /*
+     * With a closed background, the browser moves the picture of the text and draws only the new part.
+     *
+     * The bar is always there, so nothing moves when the conversation gets long. Its ground is transparent. The same room at
+     * the other side keeps the text in the middle above the field, which has no bar. TRAP: `scrollbar-gutter` would do both,
+     * but with it Chromium draws the complete page again in each picture of a scroll.
+     */
+    overflow: hidden scroll;
     overscroll-behavior: contain;
-    /* With a closed background, the browser moves the picture of the text and draws only the new part. */
+    padding-inline-start: var(--nd-conversation-bar);
     background: var(--nd-surface);
     /*
      * A word that comes in does not change a width outside, so the browser does not ask all messages for their widths.
-     * The height stays open: a conversation can be as high as its content.
+     * The height stays open: a conversation can be as high as its content. TRAP: a container does the same, but then each
+     * change of the style in a message waits for the layout of the complete list.
      */
-    container: nd-messages / inline-size;
+    contain: inline-size;
     contain-intrinsic-inline-size: 47rem;
-    /* The field below the box has no scroll bar, and the text stays in the middle above it. */
-    scrollbar-gutter: stable both-edges;
     scrollbar-width: thin;
+    scrollbar-color: var(--nd-line-strong) transparent;
 
     &:focus {
       outline: none;
@@ -46,17 +78,30 @@
     flex-direction: column;
     gap: 0.5rem;
     box-sizing: border-box;
-    max-inline-size: 47rem;
+    /* The room of the scroll bar is a part of the space at the side. */
+    --nd-own-side: max(
+      0px,
+      clamp(1rem, (100% + 2 * var(--nd-conversation-bar) - 36rem) * 999, 1.5rem) - var(--nd-conversation-bar)
+    );
+    /* A message goes over the line, so its own space puts the words back on it. In a small place, a scroll bar takes a part. */
+    --nd-conversation-over: clamp(
+      min(0.5rem, max(0px, 1rem - var(--nd-conversation-bar))),
+      (100% - 36rem) * 999,
+      0.5rem
+    );
+    max-inline-size: calc(45rem + 2 * var(--nd-own-side));
     min-block-size: 100%;
     margin-inline: auto;
-    padding: 0.75rem 0.5rem;
+    padding: 0.75rem var(--nd-own-side);
 
     /*
      * The browser does not draw a message that is not in the window. It keeps the height that the
      * message had, or uses this height before it drew the message one time.
      */
-    & > * {
-      content-visibility: auto;
+    & > :is(article, div, section, li) {
+      content-visibility: var(--nd-own-far, auto);
+      /* The browser cuts what is outside of such a message, also a line or the ring of the focus. */
+      overflow-clip-margin: 0.25rem;
       contain-intrinsic-size: auto 6rem;
     }
 
@@ -64,8 +109,8 @@
       content-visibility: visible;
     }
 
-    /* The menu of a message can be higher than the message. */
-    & > [data-nd-held] {
+    /* The menu of a message can be higher than the message, also of one in a part of the application. */
+    & > :is([data-nd-held], [data-nd-holds]) {
       position: relative;
       z-index: 1;
       content-visibility: visible;
@@ -82,6 +127,72 @@
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     justify-items: center;
+  }
+
+  /*
+   * A list that reads pages. It takes far messages out of the page, so the browser draws all that stay. Then each height is
+   * real from the start, and nothing moves later.
+   */
+  .nd-conversation[data-pages] {
+    --nd-own-far: visible;
+  }
+
+  .nd-conversation[data-pages='waits'] .nd-conversation-list {
+    visibility: hidden;
+  }
+
+  /* The room of messages that went out of the page. The browser must not take it as the place of the reader. */
+  .nd-conversation-room {
+    overflow-anchor: none;
+  }
+
+  /* The line at the end of what is in the page. It has the same height with and without a text. */
+  .nd-conversation-more {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.75rem;
+    min-block-size: 2.25rem;
+    color: var(--nd-dim);
+    font: var(--nd-text-m) / 1.25rem var(--nd-font);
+    overflow-anchor: none;
+  }
+
+  .nd-conversation-note {
+    grid-area: 1 / 1;
+    display: flex;
+    align-items: center;
+    align-self: start;
+    justify-self: center;
+    gap: 0.625rem;
+    z-index: 1;
+    margin: 0.75rem;
+    min-block-size: 2.5rem;
+    padding: 0.375rem 0.875rem;
+    border: 1px solid transparent;
+    border-radius: 1.375rem;
+    background: var(--nd-float);
+    box-shadow: var(--nd-edge-float);
+    color: var(--nd-ink);
+    font: var(--nd-text-m) / 1.25rem var(--nd-font);
+    font-variant-numeric: tabular-nums;
+    /* A short read shows nothing. */
+    animation: nd-conversation-note 0s 300ms both;
+
+    @media (forced-colors: active) {
+      border-color: CanvasText;
+    }
+  }
+
+  /* A button at the end is as near to the edge as to the top. */
+  .nd-conversation-note > .nd-button {
+    margin-inline-end: -0.375rem;
+  }
+
+  @keyframes nd-conversation-note {
+    from {
+      visibility: hidden;
+    }
   }
 
   /* The last pixel of the content. While it is below the box, the dock has a soft edge. */
@@ -110,43 +221,37 @@
     grid-area: 2 / 1;
     box-sizing: border-box;
     inline-size: 100%;
-    max-inline-size: 47rem;
+    max-inline-size: calc(45rem + 2 * var(--nd-conversation-side));
     margin-inline: auto;
-    padding: 0 0.5rem 0.75rem;
+    padding: 0 var(--nd-conversation-side) 0.75rem;
     /* The field in it already has a border. */
     --nd-edge-line: 0 solid transparent;
+    --nd-draft-lines: 1;
 
     & > .nd-conversation-jump {
-      inset-block-end: calc(100% + 0.5rem);
+      inset-block-end: calc(100% + 0.125rem);
     }
   }
 
-  /* Up to 56rem it is the same as the normal form. Above it, the space at the sides has room for the rail. */
-  .nd-conversation[data-width='full'] :is(.nd-conversation-list, .nd-conversation-dock) {
-    max-inline-size: none;
-    padding-inline: clamp(0.5rem, (100% - 46rem) / 2, 5rem);
+  .nd-conversation[data-width='full'] {
+    & :is(.nd-conversation-list, .nd-conversation-dock) {
+      max-inline-size: none;
+    }
+
+    & .nd-conversation-jump {
+      inset-inline-end: var(--nd-conversation-side);
+    }
   }
 
   /*
-   * In a narrower place, the text leaves a side free for the marks. This depends only on the width, so the text never moves
-   * in a scroll. A finger needs more room, so there is no rail for it here.
+   * At the end of the lines, because most of them are shorter there. A finger has 44 px, and the eye sees 32 px, because the
+   * button lies over words that a person reads. Its edge is on the edge of the field, and nothing of it is in the side,
+   * where the marks of a rail stand.
    */
-  @media (pointer: fine) {
-    @container nd-messages (34.5rem <= width < 56rem) {
-      .nd-conversation:has(> .nd-message-rail-place) .nd-conversation-list {
-        padding-inline-end: max(0.5rem, 1.5rem - max(0px, (100cqi - 47rem) / 2));
-      }
-
-      .nd-conversation[data-width='full']:has(> .nd-message-rail-place) .nd-conversation-list {
-        padding-inline-end: max(1.5rem, (100cqi - 46rem) / 2);
-      }
-    }
-  }
-
   .nd-conversation-jump {
     position: absolute;
-    inset-block-end: 0.75rem;
-    inset-inline: 0;
+    inset-block-end: 0.375rem;
+    inset-inline-end: max(var(--nd-conversation-side), (100% - 45rem) / 2);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -155,33 +260,54 @@
     inline-size: fit-content;
     min-inline-size: 2.75rem;
     block-size: 2.75rem;
-    margin: 0 auto;
+    margin: 0;
     padding: 0;
-    border: 1px solid transparent;
-    border-radius: 1.375rem;
-    background: var(--nd-float);
-    box-shadow: var(--nd-edge-float);
+    padding-inline-start: 0.75rem;
+    border: 0;
+    background: none;
     color: var(--nd-ink);
+    isolation: isolate;
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;
 
+    /* The color of the page around it is a soft light, so no word touches the edge. */
+    &::before {
+      content: '';
+      position: absolute;
+      inset: 0.375rem 0;
+      inset-inline-start: 0.75rem;
+      z-index: -1;
+      border: 1px solid transparent;
+      border-radius: 99rem;
+      background: var(--nd-float);
+      box-shadow:
+        var(--nd-edge-float),
+        0 0 0.75rem 0.5rem var(--nd-surface);
+    }
+
     &:focus-visible {
+      outline: none;
+    }
+
+    &:focus-visible::before {
       outline: 2px solid var(--nd-focus);
       outline-offset: 2px;
     }
 
     @media (hover: hover) {
-      &:hover {
+      &:hover::before {
         background: var(--nd-highlight);
       }
     }
 
     &:has(> .nd-conversation-new) {
-      padding-inline: 0.875rem 0.75rem;
+      padding-inline: 1.5rem 0.625rem;
     }
 
     @media (forced-colors: active) {
-      border-color: ButtonBorder;
+      &::before {
+        border-color: ButtonBorder;
+      }
     }
   }
 

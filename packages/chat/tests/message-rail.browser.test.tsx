@@ -1,9 +1,17 @@
 import { type ReactElement } from 'react';
-import { expect, test } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 import { cdp, page, server, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import { finger } from '../../ui/tests/finger.ts';
-import { Conversation, Message, MessageRail, type ConversationProps } from '../src/index.ts';
+import {
+  Composer,
+  Conversation,
+  Message,
+  MessageRail,
+  type ConversationProps,
+  type MessageRailProps,
+  type RailMessage,
+} from '../src/index.ts';
 import { expectNoFaults, setLook } from './setup.ts';
 import './story.css';
 
@@ -123,7 +131,7 @@ test('the keys choose a message, Enter goes to it, and Escape goes back', async 
   const top = view().scrollTop;
   view().focus();
   await userEvent.keyboard('{Tab}');
-  expect(document.activeElement).toBe(slider());
+  await expect.poll(() => document.activeElement).toBe(slider());
   await expect.poll(card).toBe(`30 of 30${textOf(29)}`);
   await userEvent.keyboard('{ArrowUp}{ArrowUp}');
   await expect.poll(value).toBe(`28 of 30: ${textOf(27)}`);
@@ -144,8 +152,15 @@ test('older and new messages keep the mark correct', async () => {
   await page.viewport(1000, 600);
   const screen = await render(<List />);
   await expect.poll(isShown).toBe(true);
-  await userEvent.wheel(view(), { delta: { y: -2500 } });
-  await frames();
+  // Known: WebKit on Linux moves the wheel in small steps. With the first one, the far messages get their real heights, and the
+  // list, which is still at its end, goes back there. So the first turn is lost, and the second one works.
+  for (let turn = 0; turn < 2 && value()?.includes(textOf(29)); turn += 1) {
+    await userEvent.wheel(view(), { delta: { y: -2500 } });
+    await new Promise((done) => setTimeout(done, 300));
+  }
+  // Firefox can scroll later than some pictures after the wheel.
+  await expect.poll(value).not.toContain(textOf(29));
+  await expect.poll(() => slider().getAttribute('aria-valuenow')).toBe(String(presentPlace()));
   const text = value()?.split(': ')[1];
   await screen.rerender(<List from={-20} />);
   expect(value()?.split(': ')[1]).toBe(text);
@@ -192,30 +207,52 @@ test('there is no rail in a narrow place, a low place or a short conversation', 
   expect(isShown()).toBe(false);
 });
 
+const answer = '[data-from="assistant"] > .nd-message-body';
+function edges(selector: string): number[] {
+  const { left, right } = find(selector).getBoundingClientRect();
+  return [left, right];
+}
+
 test.each([
+  [390, 'ltr', 'full'],
   [600, 'ltr', 'medium'],
+  [760, 'ltr', 'medium'],
   [800, 'rtl', 'full'],
   [840, 'ltr', 'full'],
+  [1100, 'rtl', 'medium'],
+  [1200, 'ltr', 'full'],
 ] as const)(
-  'in a narrow place, the text leaves a side free: %i px, %s, %s',
+  'the marks stand in the side, and the text and the field end at one line: %i px, %s, %s',
   async (width, direction, wide) => {
     await page.viewport(width, 600);
     document.documentElement.dir = direction;
-    const screen = await render(<List {...(wide === 'full' ? { width: 'full' as const } : {})} />);
-    await expect.poll(isShown).toBe(true);
-    const rail = find('.nd-message-rail-marks').getBoundingClientRect();
-    const texts = [...document.querySelectorAll('.nd-message')].map((message) =>
-      message.getBoundingClientRect(),
-    );
-    if (direction === 'ltr')
-      expect(rail.left).toBeGreaterThanOrEqual(Math.max(...texts.map(({ right }) => right)));
-    else expect(rail.right).toBeLessThanOrEqual(Math.min(...texts.map(({ left }) => left)));
-    // The side is the same without the marks, so a scroll moves no text.
-    const before = find('.nd-message').getBoundingClientRect().width;
-    view().scrollTop = 0;
+    const field = <Composer onSend={() => undefined} />;
+    const size = wide === 'full' ? { width: wide } : {};
+    const screen = await render(<List {...size} dock={field} rail={undefined} />);
+    find('.box').style.blockSize = '560px';
     await frames();
-    expect(find('.nd-message').getBoundingClientRect().width).toBe(before);
+    const text = edges(answer);
+    expect(edges('.nd-composer')).toEqual(text);
     await screen.unmount();
+    const other = await render(<List {...size} dock={field} />);
+    find('.box').style.blockSize = '560px';
+    await (width < 576 ? frames() : expect.poll(isShown).toBe(true));
+    expect(edges(answer)).toEqual(text);
+    expect(edges('.nd-composer')).toEqual(text);
+    if (isShown()) {
+      const [start = 0, end = 0] = text;
+      const [first = 0, last = 0] = edges('.nd-conversation');
+      const marks = edges('.nd-message-rail-marks');
+      expect(direction === 'ltr' ? (marks[0] ?? 0) - end : start - (marks[1] ?? 0)).toBeGreaterThan(2);
+      // The area of the press and the marks in it
+      for (const [left = 0, right = 0] of [edges('[role="slider"]'), marks]) {
+        if (direction === 'ltr') expect(left).toBeGreaterThanOrEqual(end);
+        else expect(right).toBeLessThanOrEqual(start);
+        expect(left).toBeGreaterThanOrEqual(first);
+        expect(right).toBeLessThanOrEqual(last);
+      }
+    }
+    await other.unmount();
     document.documentElement.dir = '';
   },
 );
@@ -316,3 +353,263 @@ test.runIf(server.browser === 'chromium')(
     }
   },
 );
+
+const many = (count: number, wordsOf: (number: number) => string = textOf): RailMessage[] =>
+  Array.from({ length: count }, (_, n) => ({
+    id: `own${String(n)}`,
+    text: wordsOf(n),
+    ...(n % 2 === 0 && { time: '16:42' }),
+  }));
+const over = async (index: number, count = 30): Promise<void> => {
+  const { height, width } = slider().getBoundingClientRect();
+  await userEvent.hover(slider(), { position: { x: width / 2, y: ((index + 0.5) * height) / count } });
+  await expect.poll(card).toContain(`${String(index + 1)} of ${String(count)}`);
+};
+const away = async (): Promise<void> => {
+  await userEvent.hover(view(), { position: { x: 20, y: 20 } });
+  await expect.poll(card).toBe(undefined);
+};
+const part = (name: string): HTMLElement | null => document.querySelector(`.nd-message-rail-${name}`);
+
+const start = async (preview: MessageRailProps['preview'], messages = many(30)): Promise<void> => {
+  await page.viewport(1000, 600);
+  await render(<List rail={<MessageRail messages={messages} preview={preview} />} />);
+  await expect.poll(isShown).toBe(true);
+  await away();
+};
+
+const place = (index: number): { x: number; y: number } => {
+  const { height, width } = slider().getBoundingClientRect();
+  return { x: width / 2, y: ((index + 0.5) * height) / 30 };
+};
+
+describe('the card after a press', () => {
+  test('closes until the pointer leaves the marks, because it would cover the message', async () => {
+    await start(undefined);
+    await over(4);
+    await userEvent.click(slider(), { position: place(12) });
+    await expect.poll(card).toBe(undefined);
+    await expect.poll(() => find('#own12').hasAttribute('data-nd-flash')).toBe(true);
+    for (const index of [12, 13, 20]) {
+      await userEvent.hover(slider(), { position: place(index) });
+      await frames();
+      expect(card()).toBe(undefined);
+    }
+    // A second press goes to a different message, and the card stays away.
+    await userEvent.click(slider(), { position: place(20) });
+    await expect.poll(() => find('#own20').hasAttribute('data-nd-flash')).toBe(true);
+    expect(card()).toBe(undefined);
+    await away();
+    await over(12);
+    await away();
+  });
+
+  test('closes also for a message that the application loads, and its mark waits', async () => {
+    let end: ((found: boolean) => void) | undefined;
+    const onGo = vi.fn<(id: string) => Promise<boolean>>(
+      () =>
+        new Promise((resolve) => {
+          end = resolve;
+        }),
+    );
+    await page.viewport(1000, 600);
+    await render(<List from={10} rail={<MessageRail messages={many(30)} onGo={onGo} />} />);
+    await expect.poll(isShown).toBe(true);
+    await away();
+    await over(3);
+    await userEvent.click(slider(), { position: place(3) });
+    await expect.poll(card).toBe(undefined);
+    expect(onGo.mock.calls.map(([id]) => id)).toEqual(['own3']);
+    expect(slider().dataset['waiting']).toBe('');
+    end?.(true);
+    await expect.poll(() => slider().dataset['waiting']).toBe(undefined);
+    await away();
+  });
+
+  test('the keys show it again without a move of the pointer', async () => {
+    await start(undefined);
+    // Firefox finds a new rail only after a picture.
+    await over(12);
+    await userEvent.click(slider(), { position: place(12) });
+    await expect.poll(card).toBe(undefined);
+    await userEvent.keyboard('{ArrowUp}');
+    await expect.poll(card).toBe(`12 of 30${textOf(11)}`);
+  });
+
+  test.runIf(server.browser === 'chromium')('a pull shows it, and its end closes it', async () => {
+    await start(undefined);
+    const box = slider().getBoundingClientRect();
+    const outer = window.frameElement?.getBoundingClientRect();
+    const mouse = (
+      type: 'mouseMoved' | 'mousePressed' | 'mouseReleased',
+      index: number,
+      buttons: number,
+    ): Promise<unknown> =>
+      cdp().send('Input.dispatchMouseEvent', {
+        type,
+        x: (outer?.left ?? 0) + box.left + place(index).x,
+        y: (outer?.top ?? 0) + box.top + place(index).y,
+        button: buttons || type === 'mouseReleased' ? 'left' : 'none',
+        buttons,
+        clickCount: 1,
+      });
+    await mouse('mouseMoved', 5, 0);
+    await mouse('mousePressed', 5, 1);
+    for (const index of [6, 9]) {
+      await mouse('mouseMoved', index, 1);
+      await expect
+        .poll(card)
+        .toBe(`${String(index + 1)} of 30${index % 2 === 0 ? '16:42' : ''}${textOf(index)}`);
+    }
+    await mouse('mouseReleased', 9, 0);
+    await expect.poll(card).toBe(undefined);
+    await mouse('mouseMoved', 11, 0);
+    await frames();
+    expect(card()).toBe(undefined);
+    expect(value()).toBe(`10 of 30: ${textOf(9)}`);
+    await away();
+  });
+});
+
+describe('the preview of a card', () => {
+  test('is asked one time for each card, and never for all marks or while an answer grows', async () => {
+    await page.viewport(1000, 600);
+    const messages = many(500);
+    const asked = vi.fn<(id: string) => void>();
+    // Each render has a new function and a new list, as in many applications.
+    const all = (lines: number): ReactElement => (
+      <div className="box">
+        <Conversation
+          rail={
+            <MessageRail
+              messages={[...messages]}
+              preview={(id) => {
+                asked(id);
+                return { reply: `The answer to ${id}` };
+              }}
+            />
+          }
+        >
+          {messages.slice(0, 40).map(({ id, text }) => (
+            <Message key={id} id={id} from="user">
+              {text}
+            </Message>
+          ))}
+          <Message from="assistant">
+            {Array.from({ length: lines }, (_, line) => (
+              <p key={line}>One line</p>
+            ))}
+          </Message>
+        </Conversation>
+      </div>
+    );
+    const screen = await render(all(1));
+    await expect.poll(isShown).toBe(true);
+    await away();
+    asked.mockClear();
+    for (let lines = 2; lines < 12; lines += 1) await screen.rerender(all(lines));
+    await userEvent.wheel(view(), { delta: { y: -300 } });
+    await frames();
+    expect(asked).not.toHaveBeenCalled();
+    view().focus();
+    await userEvent.keyboard('{Tab}');
+    await expect.poll(() => part('reply')?.textContent).toContain('The answer to own');
+    expect(asked).toHaveBeenCalledTimes(1);
+    for (let lines = 12; lines < 20; lines += 1) await screen.rerender(all(lines));
+    expect(asked).toHaveBeenCalledTimes(1);
+    await userEvent.keyboard('{Home}{ArrowDown}');
+    await expect.poll(() => part('reply')?.textContent).toBe('The answer to own1');
+    expect(asked.mock.calls.slice(1)).toEqual([['own0'], ['own1']]);
+    // The same card, a second time
+    await userEvent.keyboard('{Escape}');
+    await expect.poll(card).toBe(undefined);
+    expect(asked).toHaveBeenCalledTimes(3);
+  });
+
+  test.each(['paper', 'transit'])(
+    'has the message, its answer and the place, in one height: %s',
+    async (look) => {
+      setLook(look, 'light');
+      const replies = ['A short one.', 'A long answer about the build. '.repeat(20), 'x'.repeat(5000)];
+      const long = many(30, (n) => (n === 5 ? 'averylongword'.repeat(60) : textOf(n)));
+      await start((id) => ({ reply: replies[Number(id.slice(3)) % 3] }), long);
+      const heights = new Set<number>();
+      for (const index of [3, 4, 5]) {
+        await over(index);
+        const [box, text, reply, facts] = ['card', 'text', 'reply', 'facts'].map(
+          (name) => part(name)?.getBoundingClientRect() ?? new DOMRect(),
+        );
+        heights.add(Math.round(box?.height ?? 0));
+        expect(text?.bottom).toBeLessThanOrEqual(reply?.top ?? 0);
+        expect(reply?.bottom).toBeLessThanOrEqual(facts?.top ?? 0);
+        expect(facts?.bottom).toBeLessThanOrEqual((box?.bottom ?? 0) - 6);
+        for (const each of [text, reply]) {
+          // Two lines at most, and nothing goes out at the side.
+          expect(each?.height).toBeLessThanOrEqual(40);
+          expect(each?.right).toBeLessThanOrEqual((box?.right ?? 0) - 8);
+        }
+        expect(part('facts')?.textContent).toBe(
+          `${String(index + 1)} of 30${index % 2 === 0 ? '16:42' : ''}`,
+        );
+        expect(getComputedStyle(part('reply') ?? document.body).color).not.toBe(
+          getComputedStyle(part('text') ?? document.body).color,
+        );
+      }
+      expect(heights.size).toBe(1);
+      await expectNoFaults();
+      await away();
+    },
+  );
+
+  test('can give the text of a message with only a file, and a screen reader hears the answer', async () => {
+    await start(
+      (id) => (id === 'own4' ? { text: 'plan.pdf', reply: 'The plan  has\n four steps.' } : { text: '' }),
+      many(30, () => ''),
+    );
+    await over(4);
+    expect(part('text')?.textContent).toBe('plan.pdf');
+    expect(part('reply')?.textContent).toBe('The plan has four steps.');
+    expect(value()).toBe('5 of 30, 16:42: plan.pdf. Answer: The plan has four steps.');
+    await over(5);
+    expect(part('text')?.textContent).toBe('Your message');
+    expect(part('reply')).toBeNull();
+    expect(value()).toBe('6 of 30: Your message');
+    await away();
+    expect(value()).not.toContain('Answer');
+  });
+
+  test.each([
+    [
+      'throws',
+      (): never => {
+        throw new Error('No answer');
+      },
+    ],
+    ['gives nothing', (): undefined => undefined],
+    ['gives a wrong value', (): unknown => ({ text: 4, reply: { a: 1 } })],
+    ['gives a promise', (): unknown => Promise.resolve({ reply: 'Later' })],
+  ])('a function that %s leaves the message', async (_, wrong) => {
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- an application in JavaScript
+    await start(wrong as MessageRailProps['preview']);
+    await over(4);
+    expect(part('text')?.textContent).toBe(textOf(4));
+    expect(part('reply')).toBeNull();
+    await over(9);
+    expect(part('text')?.textContent).toBe(textOf(9));
+    await away();
+  });
+
+  test('from right to left, each text has its own direction', async () => {
+    document.documentElement.dir = 'rtl';
+    await start(() => ({ text: 'Why?', reply: 'كان القرص ممتلئا' }));
+    await over(4);
+    expect(getComputedStyle(part('text') ?? document.body).direction).toBe('ltr');
+    expect(getComputedStyle(part('reply') ?? document.body).direction).toBe('rtl');
+    expect(getComputedStyle(part('facts')?.firstElementChild ?? document.body).direction).toBe('ltr');
+    expect(part('card')?.getBoundingClientRect().left).toBeGreaterThanOrEqual(
+      slider().getBoundingClientRect().right,
+    );
+    await away();
+    document.documentElement.removeAttribute('dir');
+  });
+});

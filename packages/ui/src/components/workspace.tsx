@@ -16,6 +16,7 @@ import {
 } from 'react';
 import {
   focusIsNowhere,
+  isUsable,
   popupIsOpen,
   useAlone,
   useFocusBack,
@@ -24,11 +25,11 @@ import {
   useShown,
 } from './alone.ts';
 import { useBackButton } from './back-button.ts';
-import { IconButton } from './button.tsx';
+import { CloseButton } from './close-button.tsx';
 import type { Name } from './closed-types.ts';
 import { cx } from './cx.ts';
-import { CloseIcon } from './icons.tsx';
 import { lessMotion } from './less-motion.ts';
+import { useNativePopups } from './native-popup.ts';
 import type { NativeProps } from './native-props.ts';
 import { standInView, followKeyboard } from './keyboard.ts';
 import { oneOf } from './one-of.ts';
@@ -37,11 +38,11 @@ import { RailContext } from './rail-context.ts';
 import { ResizeHandle, type ResizeMode, type ResizeRange } from './resize-handle.tsx';
 import { useStoredSize } from './stored-size.ts';
 import { useEdge } from './use-edge.ts';
+import { ScrollMore, type MoreBelow } from './scroll-more.tsx';
 import { useJoinedRef } from './use-joined-ref.ts';
 import { useLayoutEffect } from './use-layout-effect.ts';
 import { useStarted } from './use-started.ts';
 import { withRef } from './with-ref.ts';
-import { useWords } from './words.tsx';
 import { WorkspaceContext } from './workspace-context.ts';
 
 /** Why a part opens or closes. `window` is a change of the width of the window, so do not store it as a choice. */
@@ -53,6 +54,8 @@ interface SidebarBase<Label extends string> {
   /** The name of the sidebar and of its line. */
   label: Name<Label>;
   content: ReactNode;
+  /** Says "More below" at the lower edge while something is there, or your words. A press goes on by one view. */
+  more?: MoreBelow;
   /** What stays at the start while the sidebar is closed, for example a `RailButton`. It is 48 px wide. */
   rail?: ReactNode;
   /** On a phone, the Back button of the browser closes the sidebar. `false` stops this. */
@@ -73,6 +76,8 @@ interface PanelBase<Label extends string> {
   /** The name of the panel and of its line. */
   label: Name<Label>;
   content: ReactNode;
+  /** Says "More below" at the lower edge while something is there, or your words. A press goes on by one view. */
+  more?: MoreBelow;
   open: boolean;
   onOpenChange: (open: boolean, change: WorkspaceChange) => void;
   /** Runs when the panel is out of view. Then the application can take its content away. */
@@ -106,6 +111,8 @@ export interface WorkspaceBottom<Label extends string = string> {
   /** The name of the panel and of its line. */
   label: Name<Label>;
   content: ReactNode;
+  /** Says "More below" at the lower edge while something is there, or your words. A press goes on by one view. */
+  more?: MoreBelow;
   /** It is open if you do not set this. */
   open?: boolean;
   /** The first height in pixels, for a user who did not choose one yet. */
@@ -253,8 +260,8 @@ export const Workspace = withRef(function Workspace<
   ref: ForwardedRef<HTMLDivElement>,
 ): ReactElement {
   const id = useId();
-  const words = useWords();
   const started = useStarted();
+  useNativePopups();
   const mode: ResizeMode = oneOf(resize, ['live', 'line'], 'live');
   const root = useRef<HTMLDivElement>(null);
   const joined = useJoinedRef(root, ref);
@@ -263,6 +270,7 @@ export const Workspace = withRef(function Workspace<
   const bar = useRef<HTMLElement>(null);
   const area = useRef<HTMLDivElement>(null);
   const column = useRef<HTMLDivElement>(null);
+  const main = useRef<HTMLDivElement>(null);
   const below = useRef<HTMLElement>(null);
   const place = useRef<HTMLDivElement>(null);
   const aside = useRef<HTMLElement>(null);
@@ -273,13 +281,15 @@ export const Workspace = withRef(function Workspace<
   const visible = useShown(root, Boolean(panel ?? sidebar));
   const shown = visible === true;
 
-  const key = (name: string): string | undefined => (storageKey ? `${storageKey}:${name}` : undefined);
-  const [sideSize, setSideSize] = useStoredSize(key('sidebar'), sidebar?.defaultSize);
-  const [panelSize, setPanelSize] = useStoredSize(key('panel'), panel?.defaultSize);
-  const [bottomSize, setBottomSize] = useStoredSize(key('bottom'), bottom?.defaultSize);
+  const key = (name: string, part: unknown): string | undefined =>
+    storageKey && part ? `${storageKey}:${name}` : undefined;
+  const [sideSize, setSideSize] = useStoredSize(key('sidebar', sidebar), sidebar?.defaultSize);
+  const [panelSize, setPanelSize] = useStoredSize(key('panel', panel), panel?.defaultSize);
+  const [bottomSize, setBottomSize] = useStoredSize(key('bottom', bottom), bottom?.defaultSize);
   const showSide = useSize(side, sideSize, Boolean(sidebar));
   const showPanel = useSize(place, panelSize, Boolean(panel));
   const showBottom = useSize(below, bottomSize, Boolean(bottom));
+  useLeastMain(main, Boolean(bottom) && bottom?.open !== false);
 
   const inside = outer !== null;
   useLayoutEffect(() => (inside || !root.current ? undefined : standInView(root.current)), [inside]);
@@ -439,7 +449,13 @@ export const Workspace = withRef(function Workspace<
       const now = latest.current;
       // A sheet is above the sidebar.
       if (now.sideOver && !now.sheet) now.changeSide(false, 'escape');
-      else if (now.open && (focusIsNowhere() || place.current?.contains(document.activeElement)))
+      // An application can hide the control with the focus. WebKit takes the focus away only some pictures later.
+      else if (
+        now.open &&
+        (focusIsNowhere() ||
+          !isUsable(document.activeElement) ||
+          place.current?.contains(document.activeElement))
+      )
         now.panel?.onOpenChange(false, { reason: 'escape' });
       else return;
       event.preventDefault();
@@ -521,7 +537,10 @@ export const Workspace = withRef(function Workspace<
                 aria-modal={sideModal || undefined}
                 aria-label={sidebar.label}
               >
-                <div className="nd-workspace-scroll nd">{sidebar.content}</div>
+                <div className="nd-workspace-scroll nd">
+                  {sidebar.content}
+                  {sidebar.more ? <ScrollMore text={sidebar.more} /> : null}
+                </div>
                 {sideOpen && !sideOver ? (
                   <ResizeHandle
                     label={sidebar.label}
@@ -545,7 +564,7 @@ export const Workspace = withRef(function Workspace<
             <RailContext.Provider value={sidebar ? (alone ? inner : null) : outerRail}>
               <WorkspaceContext.Provider value={around}>
                 {/* The focus can go here from a "Skip to the content" button, or from a window that closes. */}
-                <Content className="nd-workspace-main nd" tabIndex={outer ? undefined : -1}>
+                <Content ref={main} className="nd-workspace-main nd" tabIndex={outer ? undefined : -1}>
                   {children}
                 </Content>
               </WorkspaceContext.Provider>
@@ -564,13 +583,18 @@ export const Workspace = withRef(function Workspace<
                   edge="top"
                   mode={mode}
                   initial={{ size: 120, min: 120, max: 120 }}
-                  read={() => range(below.current, 'height', 120, roomIn(column.current) - 160)}
+                  read={() =>
+                    range(below.current, 'height', 120, roomIn(column.current) - leastOf(main.current))
+                  }
                   watch={() => [column.current, below.current]}
                   show={showBottom}
                   commit={(size) => setBottomSize(Math.round(size))}
                   reset={() => setBottomSize(undefined)}
                 />
-                <div className="nd-workspace-scroll nd">{bottom.content}</div>
+                <div className="nd-workspace-scroll nd">
+                  {bottom.content}
+                  {bottom.more ? <ScrollMore text={bottom.more} /> : null}
+                </div>
               </section>
             ) : null}
           </div>
@@ -630,12 +654,7 @@ export const Workspace = withRef(function Workspace<
                     {panel.header ?? (
                       <div className="nd-workspace-title nd">
                         <span className="nd-workspace-name nd">{panel.label}</span>
-                        <IconButton
-                          label={words.close}
-                          onClick={() => panel.onOpenChange(false, { reason: 'press' })}
-                        >
-                          <CloseIcon />
-                        </IconButton>
+                        <CloseButton onClick={() => panel.onOpenChange(false, { reason: 'press' })} />
                       </div>
                     )}
                   </div>
@@ -648,6 +667,7 @@ export const Workspace = withRef(function Workspace<
                   head={panel.header === false ? undefined : head}
                 >
                   {panel.content}
+                  {panel.more ? <ScrollMore text={panel.more} /> : null}
                 </PanelBody>
               </aside>
             </div>
@@ -667,6 +687,58 @@ function innerPanelIsOpen(root: Element, own: Element | null): boolean {
       !place.closest('[inert]') &&
       place.getClientRects().length > 0,
   );
+}
+
+/** Without a dock, the content keeps this height above the panel at the bottom. */
+const leastMain = 160;
+/** Some lines of a conversation above its dock */
+const leastLines = 120;
+
+/** How high the content must stay. The dock of a conversation, with the field for a message, must be complete. */
+function leastOf(main: HTMLElement | null): number {
+  const dock = main?.querySelector<HTMLElement>('[data-nd-dock]');
+  const talk = dock?.parentElement;
+  if (!main || !dock || !talk) return leastMain;
+  // For example a head above the conversation
+  const beside = Math.max(0, main.clientHeight - talk.clientHeight);
+  return Math.max(leastMain, Math.round(beside + dock.offsetHeight + leastLines));
+}
+
+/** The dock can come, go and grow, for example with the lines of a draft. */
+function useLeastMain(main: RefObject<HTMLElement | null>, active: boolean): void {
+  useEffect(() => {
+    const node = main.current;
+    const column = node?.parentElement;
+    if (!active || !node || !column) return undefined;
+    let frame = 0;
+    let dock: Element | null = null;
+    // Not in the message itself: with a new height of the panel, the browser would report an error of the page.
+    const plan = (): void => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() =>
+        column.style.setProperty('--nd-main-least', `${String(leastOf(node))}px`),
+      );
+    };
+    const sizes = new ResizeObserver(plan);
+    const find = (): void => {
+      if (dock && node.contains(dock)) return;
+      const next = node.querySelector('[data-nd-dock]');
+      if (next === dock) return;
+      if (dock) sizes.unobserve(dock);
+      dock = next;
+      if (dock) sizes.observe(dock);
+      plan();
+    };
+    const changes = new MutationObserver(find);
+    changes.observe(node, { childList: true, subtree: true });
+    find();
+    return () => {
+      cancelAnimationFrame(frame);
+      changes.disconnect();
+      sizes.disconnect();
+      column.style.removeProperty('--nd-main-least');
+    };
+  }, [main, active]);
 }
 
 /** The height without the padding. */

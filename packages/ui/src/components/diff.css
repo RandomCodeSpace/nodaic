@@ -7,25 +7,73 @@
     display: flex;
     flex-direction: column;
     min-inline-size: 0;
-    border-radius: var(--nd-radius-l);
-    background: var(--nd-raised);
-    box-shadow: var(--nd-edge-raised);
-    overflow: clip;
   }
 
+  /* All below the head. It is a well: the ground of all code, without a shadow. */
+  .nd-diff-card {
+    --nd-surface: var(--nd-code);
+    display: flex;
+    flex-direction: column;
+    min-inline-size: 0;
+    padding-block-end: 0.25rem;
+    /* A border, because the ground of a changed line would cover a line inside of the card. */
+    border: 1px solid var(--nd-line);
+    border-radius: var(--nd-radius-l);
+    background: var(--nd-surface);
+    overflow: clip;
+
+    /* A folded file is only its head. */
+    &:empty {
+      display: none;
+    }
+
+    .nd-diff[data-scroll='box'] > & {
+      flex: 0 1 auto;
+      min-block-size: 0;
+    }
+
+    /* The panel around it is its surface. */
+    .nd-diff[data-variant='plain'] > & {
+      --nd-surface: inherit;
+      border-width: 0;
+      border-radius: 0;
+      background: none;
+
+      @media (forced-colors: active) {
+        border-block-start-width: 1px;
+      }
+    }
+
+    /* A fault without lines: the note is a box itself. */
+    &:has(> .nd-diff-note:only-child) {
+      padding: 0;
+      border: 0;
+      background: none;
+    }
+
+    @media (forced-colors: active) {
+      border-color: CanvasText;
+    }
+  }
+
+  /* It is the heading of the card: no ground and no line of its own, and it starts and ends on the edges of the card. */
   .nd-diff-head {
     display: flex;
     flex: none;
     flex-wrap: wrap;
     align-items: center;
-    gap: 0.25rem 0.5rem;
-    min-block-size: 2.75rem;
-    padding: 0.375rem 0.75rem;
-    border-block-end: 1px solid var(--nd-line);
+    gap: 0.3125rem 0.625rem;
+    min-block-size: 2.5rem;
+    padding-block: 0.3125rem;
+
+    /* Here is no card, and the edge is the one of the panel. */
+    .nd-diff[data-variant='plain'] > & {
+      padding-inline: 0.75rem 0.5rem;
+    }
 
     .nd-diff[data-size='small'] > & {
       min-block-size: 2.25rem;
-      padding: 0.25rem 0.625rem;
+      padding-block: 0.25rem;
     }
   }
 
@@ -33,27 +81,101 @@
   .nd-diff-path {
     container-type: inline-size;
     display: flex;
-    flex: 1 1 5.25rem;
+    flex: 1 1 9rem;
+    align-items: baseline;
+    gap: 0.5rem;
     min-inline-size: 0;
     padding-block-start: var(--nd-nudge);
+    color: var(--nd-ink);
     font-family: var(--nd-font-mono);
     font-size: var(--nd-text-s);
     font-weight: 600;
     white-space: nowrap;
+
+    /* The name of the file is the strong one. */
+    & :is(.nd-cut-name-folder, .nd-full-name-folder) {
+      font-weight: 400;
+    }
+
+    /* It stands on the line of the name, also with letters of a different font. */
+    & .nd-diff-count {
+      padding: 0;
+    }
   }
 
-  /* The open file: a person must be able to read the complete path, also on a phone. */
+  /*
+   * The width of the name alone, with its counts, says if the head needs a second line. The path then takes all the room of its
+   * line, and without room, its folder gives way.
+   */
+  .nd-diff-path[data-nd-name] {
+    container-type: normal;
+    display: block;
+    flex-basis: auto;
+    line-height: 1.75rem;
+
+    &::before {
+      content: attr(data-nd-name);
+      display: block;
+      block-size: 0;
+      overflow: hidden;
+      visibility: hidden;
+    }
+
+    /* One or two letters of a folder say nothing. Then the folder goes to a line below, and nobody sees this line. */
+    & > .nd-diff-names {
+      container-type: inline-size;
+      flex-wrap: wrap-reverse;
+      align-content: flex-end;
+      gap: 0;
+      block-size: 1.75rem;
+    }
+
+    & > .nd-diff-names > .nd-cut-name-folder {
+      flex: 1 0 5ch;
+      max-inline-size: max-content;
+    }
+
+    /* A path is never from right to left, but it stands at the start of its line. */
+    [dir='rtl'] & > .nd-diff-names {
+      justify-content: flex-end;
+    }
+  }
+
+  .nd-diff-own {
+    display: flex;
+    flex: 0 1 auto;
+    align-items: baseline;
+    gap: 0.5rem;
+    min-inline-size: 0;
+    max-inline-size: 100%;
+  }
+
+  /* A copy takes the hidden name. */
+  .nd-diff-names > .nd-cut-name-folder,
+  .nd-diff-own > .nd-cut-name-own {
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  /* A file with a new name: a person must be able to read both paths completely, also on a phone. */
   .nd-diff-path[data-full] {
     container-type: normal;
     display: block;
-    flex-basis: 9rem;
-    line-height: 1.4;
+    /* The letters of the code stand a little higher than the ones of the counts. */
+    padding-block-start: max(var(--nd-nudge), 0.125rem);
+    flex-basis: 13rem;
+    line-height: var(--nd-text-s-line);
     overflow-wrap: anywhere;
     white-space: normal;
 
     & > .nd-diff-to {
       display: inline-block;
       vertical-align: -0.1875em;
+    }
+
+    /* A path is never from right to left, but it stands at the start of its line. */
+    [dir='rtl'] & {
+      text-align: end;
     }
   }
 
@@ -92,14 +214,14 @@
   }
 
   /* One letter of a folder says nothing. */
-  @container (width < 6rem) {
+  @container (width < 9.5rem) {
     .nd-diff-names > .nd-cut-name > .nd-cut-name-folder {
       display: none;
     }
   }
 
   /* With little room, only the new name shows. A screen reader still says both. */
-  @container (width < 12rem) {
+  @container (width < 15.5rem) {
     .nd-diff-names > .nd-diff-from,
     .nd-diff-names > .nd-diff-to {
       position: absolute;
@@ -117,12 +239,67 @@
     min-inline-size: 0;
     max-inline-size: 100%;
     margin-inline-start: auto;
+    /* The words beside a control are as quiet as the counts. The name of the file is the strong one. */
+    color: var(--nd-dim);
+
+    /* A button of 28 px has 44 px for a finger, also in a second line. */
+    @media (pointer: coarse) {
+      gap: 1rem;
+      min-block-size: 2.75rem;
+      margin-block: -0.3125rem;
+    }
+  }
+
+  /*
+   * A quiet button has no ground at rest, so its mark or its words end on the edge of the card, as with `flush`. The marks of
+   * this library end 2 px before the edge of their icon.
+   */
+  .nd-diff:not([data-variant='plain']) > .nd-diff-head > .nd-diff-aside {
+    & > .nd-button[data-variant='quiet']:last-child:not([data-flush]) {
+      --nd-diff-side: 0.8125rem;
+      margin-inline-end: calc(var(--nd-diff-side) * -1 - 1px);
+
+      &[data-size='small'] {
+        --nd-diff-side: 0.625rem;
+      }
+
+      &[data-size='tiny'] {
+        --nd-diff-side: 0.4375rem;
+      }
+
+      &.nd-icon-button {
+        --nd-diff-side: calc((var(--nd-control) - 1rem) / 2 + 1px);
+
+        &[data-size='small'] {
+          --nd-diff-side: calc(0.375rem + 1px);
+        }
+
+        &[data-size='tiny'] {
+          --nd-diff-side: calc(0.3125rem + 1px);
+        }
+      }
+
+      /* There, a button has an edge. */
+      @media (forced-colors: active) {
+        margin-inline-end: 0;
+      }
+    }
   }
 
   .nd-diff-note,
   .nd-diff-wait {
     flex: none;
     margin: 0.75rem;
+  }
+
+  .nd-diff:not([data-variant]) > .nd-diff-card > .nd-diff-note:only-child {
+    margin: 0;
+
+    /* The card cuts what is outside of it, also the area of a button for a finger. */
+    @media (pointer: coarse) {
+      align-content: center;
+      min-block-size: 3rem;
+    }
   }
 
   .nd-diff-empty {
@@ -140,13 +317,14 @@
 
   /* The comments without a line. In a box with a height, the lines need the room too. */
   .nd-diff-lost {
+    container-type: inline-size;
     display: grid;
     flex: none;
     gap: 0.5rem;
     padding: 0.75rem;
     border-block-end: 1px solid var(--nd-line);
 
-    .nd-diff[data-scroll='box'] > & {
+    .nd-diff[data-scroll='box'] > .nd-diff-card > & {
       max-block-size: 40%;
       overflow-y: auto;
       overflow-x: hidden;
@@ -155,34 +333,46 @@
 
   .nd-diff-view {
     --nd-diff-digits: 2;
-    --nd-diff-icon: 0rem;
-    /* The plus of a line stands between the two numbers. */
-    --nd-diff-plus: calc(var(--nd-diff-number) + 0.25rem);
-    /* The largest number, and room on both sides of it */
+    /* The largest number with the space before it, and the sign with a clear space at its two sides */
     --nd-diff-number: calc(var(--nd-diff-digits) * 1ch + 0.75rem);
-    --nd-diff-gutter: calc(var(--nd-diff-number) * 2 + var(--nd-diff-icon) + 2.5ch);
+    --nd-diff-signs: 1.75rem;
+    /* The second column stands clearly away from the first one, or two numbers look like one. */
+    --nd-diff-second: calc(var(--nd-diff-number) + 0.5rem);
+    --nd-diff-gutter: calc(var(--nd-diff-number) + var(--nd-diff-second) + var(--nd-diff-signs));
     position: relative;
     container-type: inline-size;
     /* The part holds the place of reading itself, because not each browser can do it. */
     overflow-anchor: none;
     padding: 0;
-    background: var(--nd-raised);
-    font: var(--nd-text-s) / 1.328125rem var(--nd-font-mono);
+    color: var(--nd-text);
+    --nd-diff-row: 1.3125rem;
+    font: var(--nd-text-s) / var(--nd-diff-row) var(--nd-font-mono);
     font-variant-ligatures: none;
     tab-size: 4;
     text-align: start;
+
+    /* A finger presses a complete line for a comment. */
+    &[data-nd-comment] {
+      @media (pointer: coarse) {
+        --nd-diff-row: 1.5rem;
+      }
+    }
 
     &:focus-visible {
       outline: 2px solid var(--nd-focus);
       outline-offset: -2px;
     }
 
-    .nd-diff[data-scroll='box'] > & {
-      flex: 1;
+    .nd-diff[data-scroll='box'] > .nd-diff-card > & {
+      flex: 1 1 auto;
       min-block-size: 0;
+      /* With a closed ground, the browser moves the picture of the lines and draws only the new part. */
+      background: var(--nd-surface);
       overflow-y: auto;
       overflow-x: hidden;
       overscroll-behavior: contain;
+      scrollbar-width: thin;
+      scrollbar-color: var(--nd-scroll) transparent;
     }
 
     &[data-nd-digits='3'] {
@@ -204,13 +394,6 @@
     &[data-nd-digits='7'] {
       --nd-diff-digits: 7;
     }
-
-    /* A finger has no hover, so the icon would never show. */
-    @media (hover: hover) {
-      &[data-nd-comment] {
-        --nd-diff-icon: 1.125rem;
-      }
-    }
   }
 
   /* Only for a screen reader */
@@ -231,7 +414,7 @@
   /* Without rows, it is far from the screen, and the browser can skip it. A script writes the height that it measured. */
   .nd-diff-slice[data-nd-far] {
     content-visibility: auto;
-    contain-intrinsic-block-size: 66.40625rem;
+    contain-intrinsic-block-size: 65.625rem;
   }
 
   .nd-diff-text,
@@ -250,40 +433,41 @@
   .nd-diff-line {
     position: relative;
     display: grid;
-    grid-template-columns:
-      var(--nd-diff-number) calc(var(--nd-diff-number) + var(--nd-diff-icon)) 2.5ch
-      minmax(0, 1fr);
-    min-block-size: 1.328125rem;
+    grid-template-columns: var(--nd-diff-number) var(--nd-diff-second) var(--nd-diff-signs) minmax(0, 1fr);
+    min-block-size: var(--nd-diff-row);
 
     &[data-nd-kind='added'] {
-      --nd-diff-sign: var(--nd-success-text);
+      --nd-diff-sign: var(--nd-added);
       --nd-diff-mark: var(--nd-diff-added-word);
       background: var(--nd-diff-added);
+      color: var(--nd-diff-added-text);
     }
 
     &[data-nd-kind='removed'] {
-      --nd-diff-sign: var(--nd-danger-text);
+      --nd-diff-sign: var(--nd-removed);
       --nd-diff-mark: var(--nd-diff-removed-word);
       background: var(--nd-diff-removed);
+      color: var(--nd-diff-removed-text);
     }
   }
 
   .nd-diff-old,
   .nd-diff-new {
-    color: var(--nd-dim);
+    /* A changed line has the color of its sign. */
+    color: var(--nd-diff-sign, var(--nd-line-number));
     text-align: end;
     user-select: none;
 
     &[data-nd-n]::before {
       content: attr(data-nd-n);
-      padding-inline-end: 0.375rem;
     }
   }
 
   .nd-diff-sign {
     color: var(--nd-diff-sign, var(--nd-dim));
-    font-weight: 700;
-    text-align: center;
+    padding-inline-start: 0.6875rem;
+    font-weight: 600;
+    text-align: start;
     user-select: none;
 
     .nd-diff-line[data-nd-kind='added'] > &::before {
@@ -311,10 +495,12 @@
     text-indent: -4ch;
   }
 
+  /* The step of its ground is small on a dim screen, and some persons do not see it. So it always has a line too. */
   .nd-diff-word {
+    border-radius: 0.1875rem;
     background: var(--nd-diff-mark);
     text-decoration: underline 1.5px var(--nd-diff-sign);
-    text-underline-offset: 0.2em;
+    text-underline-offset: 3px;
     text-decoration-skip-ink: none;
   }
 
@@ -338,7 +524,6 @@
 
     &::before {
       content: attr(data-nd-n);
-      padding-inline-end: 0.375rem;
     }
 
     &::after {
@@ -357,17 +542,32 @@
       outline: 2px solid var(--nd-focus);
       outline-offset: -2px;
     }
+  }
 
-    /* The one icon of all lines: a plus from two gradients, before the number. */
-    @media (hover: hover) {
-      &:focus-visible::after,
-      .nd-diff-line:hover > .nd-diff-new > &::after {
-        background:
-          linear-gradient(var(--nd-accent) 0 0) var(--nd-diff-plus) 0.59375rem / 0.75rem 0.125rem,
-          linear-gradient(var(--nd-accent) 0 0) calc(var(--nd-diff-plus) + 0.3125rem) 0.28125rem / 0.125rem
-            0.75rem;
-        background-repeat: no-repeat;
-      }
+  /* The complete line opens a comment. A person can still select its text. */
+  .nd-diff-view[data-nd-comment] > .nd-diff-slice > .nd-diff-line {
+    cursor: pointer;
+  }
+
+  /*
+   * The plus of a comment takes the place of the sign, so it lies on no number, and nothing moves. A finger has no hover,
+   * and there the complete line is the button.
+   */
+  @media (hover: hover) {
+    .nd-diff-view[data-nd-comment] > .nd-diff-slice > .nd-diff-line:hover > .nd-diff-sign::before,
+    .nd-diff-new:has(> .nd-diff-add:focus-visible) + .nd-diff-sign::before {
+      content: '+';
+      display: block;
+      inline-size: 1.125rem;
+      block-size: 1.125rem;
+      margin-block: calc((var(--nd-diff-row) - 1.125rem) / 2);
+      /* Its middle is the middle of the sign. */
+      margin-inline-start: -0.3125rem;
+      text-align: center;
+      border-radius: var(--nd-radius-xs);
+      background: var(--nd-accent-fill);
+      color: var(--nd-on-accent);
+      line-height: 1.125rem;
     }
   }
 
@@ -382,59 +582,75 @@
     font-style: italic;
   }
 
+  /* Where a hunk is. It starts on the line of the path and of the numbers. */
   .nd-diff-bar {
-    border-block: 1px solid var(--nd-line);
-    background: var(--nd-highlight);
+    background: color-mix(in srgb, var(--nd-fill) 60%, transparent);
     color: var(--nd-dim);
-    font-family: var(--nd-font);
-
-    & strong {
-      color: var(--nd-ink);
-      font-weight: var(--nd-weight-medium);
-    }
   }
 
   .nd-diff-hunk {
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
-    gap: 0 0.75rem;
-    min-block-size: 2rem;
-    padding: 0.1875rem 0.75rem;
+    gap: 0.75rem;
+    min-block-size: 1.75rem;
+    padding-inline: 0.75rem 0.5rem;
   }
 
   .nd-diff-range {
-    flex: 1 1 10rem;
+    flex: 1;
     min-inline-size: 0;
+    overflow: hidden;
     padding-block-start: var(--nd-nudge);
-    font-size: var(--nd-text-s);
+    font-family: var(--nd-font);
+    font-size: var(--nd-text-xs);
     font-variant-numeric: tabular-nums;
-    overflow-wrap: anywhere;
+    line-height: var(--nd-text-xs-line);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .nd-diff-title {
+    color: var(--nd-line-number);
+    font-family: var(--nd-font-mono);
+    font-size: 0.96em;
   }
 
   .nd-diff-actions {
     display: flex;
-    flex-wrap: wrap;
-    gap: 0.25rem;
-    margin-inline-end: -0.4375rem;
+    flex: none;
+    align-items: center;
+    gap: 0.125rem;
+    font-family: var(--nd-font);
     user-select: none;
+
+    @media (pointer: coarse) {
+      /* An icon alone has 44 px in both directions. */
+      gap: 1rem;
+      min-block-size: 2.75rem;
+      padding-inline-end: 0.25rem;
+    }
+
+    /* The row is at most 4 px higher than its buttons, and the browser cuts what is outside of a slice of lines. */
+    & .nd-button:focus-visible {
+      outline-offset: -2px;
+    }
   }
 
+  /* It stands below the code of its line. */
   .nd-diff-extra {
-    padding: 0.5rem 0.75rem;
-    border-block: 1px solid var(--nd-line);
-    background: var(--nd-panel);
+    padding: 0.375rem 0.75rem 0.5rem var(--nd-diff-gutter);
   }
 
   .nd-diff-comment {
     position: relative;
-    max-inline-size: 45rem;
+    --nd-surface: var(--nd-raised);
+    max-inline-size: 42rem;
     padding: 0.625rem 0.75rem;
     border-radius: var(--nd-radius-m);
     background: var(--nd-raised);
     box-shadow: var(--nd-edge-raised);
     color: var(--nd-ink);
-    font: var(--nd-weight) var(--nd-text-m) / 1.45 var(--nd-font);
+    font: var(--nd-weight) var(--nd-text-m) / var(--nd-text-m-line) var(--nd-font);
 
     /* The room of its buttons */
     &:has(> .nd-diff-tools) {
@@ -443,6 +659,10 @@
 
     &[data-nd-tools='2'] {
       padding-inline-end: 4.25rem;
+
+      @media (pointer: coarse) {
+        padding-inline-end: 5.25rem;
+      }
     }
   }
 
@@ -452,6 +672,11 @@
     inset-inline-end: 0.5rem;
     display: flex;
     gap: 0.25rem;
+
+    /* A button of 24 px has 44 px for a finger. */
+    @media (pointer: coarse) {
+      gap: 1.25rem;
+    }
   }
 
   .nd-diff-said,
@@ -474,6 +699,35 @@
     }
   }
 
+  /* Beside the buttons, on the first line of the comment. */
+  .nd-diff-comment:has(> .nd-diff-detail) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) fit-content(45%);
+    column-gap: 0.75rem;
+    align-items: baseline;
+
+    & > .nd-diff-said,
+    & > .nd-diff-reason {
+      grid-column: 1;
+    }
+  }
+
+  .nd-diff-detail {
+    grid-area: 1 / 2;
+    margin: 0;
+    color: var(--nd-dim);
+    font-size: var(--nd-text-xs);
+    overflow-wrap: anywhere;
+  }
+
+  /* With little room, it stands below the text, so the text keeps the complete width. */
+  @container (width < 26rem) {
+    .nd-diff-comment > .nd-diff-detail {
+      grid-area: auto / 1 / auto / -1;
+      margin-block-start: 0.25rem;
+    }
+  }
+
   .nd-diff-send {
     display: flex;
     flex-wrap: wrap;
@@ -482,12 +736,21 @@
     margin-block-start: 0.5rem;
   }
 
+  /* The words of an action with an icon. The text of the bar gives way before them. */
+  @container (width < 22rem) {
+    .nd-diff-act {
+      position: absolute;
+      inline-size: 1px;
+      block-size: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+  }
+
   /* On a phone, one column has the number: the old one of a removed line, and the new one of each other line. */
-  @container (width < 34rem) {
+  @container (width < 26rem) {
     .nd-diff-line {
-      /* There is one number, and the plus stands before it. */
-      --nd-diff-plus: 0.25rem;
-      grid-template-columns: calc(var(--nd-diff-number) + var(--nd-diff-icon)) 2ch minmax(0, 1fr);
+      grid-template-columns: var(--nd-diff-number) var(--nd-diff-signs) minmax(0, 1fr);
     }
 
     .nd-diff-old {
@@ -516,7 +779,11 @@
 
     .nd-diff-text,
     .nd-diff-end {
-      padding-inline: calc(var(--nd-diff-number) + var(--nd-diff-icon) + 2ch) 0.5rem;
+      padding-inline: calc(var(--nd-diff-number) + var(--nd-diff-signs)) 0.5rem;
+    }
+
+    .nd-diff-extra {
+      padding-inline: 0.5rem;
     }
 
     .nd-diff-text {
@@ -526,12 +793,16 @@
 
   @media (forced-colors: active) {
     .nd-diff-word {
-      text-decoration-color: currentColor;
+      text-decoration: underline;
     }
 
-    .nd-diff-bar,
-    .nd-diff-extra {
-      border-color: CanvasText;
+    .nd-diff-bar {
+      border-block: 1px solid CanvasText;
+    }
+
+    /* The card has a line there. */
+    .nd-diff-columns + .nd-diff-slice > .nd-diff-bar:first-child {
+      border-block-start: 0;
     }
 
     .nd-diff-add:focus-visible::after {

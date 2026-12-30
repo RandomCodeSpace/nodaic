@@ -40,8 +40,8 @@ export function cutName(path: string): { folder: string; start: string; end: str
   return { folder: path.slice(0, at), start: name.slice(0, cut), end: name.slice(cut) };
 }
 
-/** The complete name. It breaks after a "/" if there is not enough room. */
-export function FullName({ path }: FileNameProps): ReactElement {
+/** The complete name. It breaks after a "/" if there is not enough room. `children` stay beside a name that is not long. */
+export function FullName({ path, children }: FileNameProps & { children?: ReactElement }): ReactElement {
   const at = Math.max(path.lastIndexOf('/'), path.lastIndexOf('\\'), -1) + 1;
   return (
     <>
@@ -58,23 +58,63 @@ export function FullName({ path }: FileNameProps): ReactElement {
             </Fragment>
           ))}
       </span>
-      {path.slice(at)}
+      {children ? (
+        <span className="nd-full-name-end nd" data-short={path.length - at <= 24 ? '' : undefined}>
+          {path.slice(at)} {children}
+        </span>
+      ) : (
+        path.slice(at)
+      )}
     </>
   );
 }
 
+/** The folder of a name. Without room, its "…" stands exactly on the edge, and not beside it by a part of a letter. */
+export function EdgeFolder({ folder }: { folder: string }): ReactElement {
+  return (
+    <span className="nd-cut-name-folder nd" data-edge="" aria-hidden="true">
+      <span className="nd-cut-name-text nd">{folder}</span>
+      <span className="nd-cut-name-mark nd" data-text={folder} />
+    </span>
+  );
+}
+
 /** The name of a file in one line of a component. Without room, its folder goes away, and then the middle of the name. */
-export function FileName({ path }: FileNameProps): ReactElement {
+export function FileName({
+  path,
+  inOne = false,
+  onEdge = false,
+}: FileNameProps & {
+  /** The start of the name is the edge of a part, so a folder that is cut starts exactly there. */
+  onEdge?: boolean;
+  /** Puts the name in an element of its own, so that the folder can go to a different line. */
+  inOne?: boolean;
+}): ReactElement {
   const { folder, start, end } = cutName(path);
+  const name = (
+    <>
+      <span className="nd-cut-name-start nd">{start}</span>
+      {end === '' ? null : <span className="nd-cut-name-end nd">{end}</span>}
+    </>
+  );
   if (folder === '' && end === '') return <span className="nd-cut-name-only nd">{path}</span>;
   return (
     <>
       {/* A screen reader and a copy would take the parts as different words. */}
       <span className="nd-hidden nd">{path}</span>
       <span className="nd-cut-name nd" data-long={path.length > 12 ? '' : undefined} aria-hidden="true">
-        {folder === '' ? null : <span className="nd-cut-name-folder nd">{folder}</span>}
-        <span className="nd-cut-name-start nd">{start}</span>
-        {end === '' ? null : <span className="nd-cut-name-end nd">{end}</span>}
+        {folder === '' ? null : onEdge ? (
+          <EdgeFolder folder={folder} />
+        ) : (
+          <span className="nd-cut-name-folder nd">{folder}</span>
+        )}
+        {inOne ? (
+          <span className="nd-cut-name-own nd" data-nd-end={end}>
+            {name}
+          </span>
+        ) : (
+          name
+        )}
       </span>
     </>
   );

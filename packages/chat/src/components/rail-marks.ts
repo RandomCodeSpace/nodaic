@@ -162,6 +162,7 @@ export function railMarks(
       // Messages that are not in the page make it long, too.
       (content >= 2 * box.height || known.length < count);
     slider.toggleAttribute('data-ready', ready);
+    place.toggleAttribute('data-nd-wide', box.width >= room.width * rem);
     if (ready) {
       const free = box.height - 2 * edge;
       pitch = Math.min(Math.max(Math.floor(free / count), closest), widest);

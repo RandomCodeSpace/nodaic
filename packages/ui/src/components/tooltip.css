@@ -14,8 +14,16 @@
     max-inline-size: 16rem;
     padding: calc(0.3125rem + var(--nd-nudge) / 2) 0.5625rem 0.3125rem;
     border-radius: var(--nd-radius-m);
+    /* All in it has the color of its text, for example a key or a link. */
+    --nd-surface: var(--nd-tip);
+    --nd-ink: var(--nd-on-tip);
+    --nd-text: var(--nd-on-tip);
+    --nd-dim: color-mix(in srgb, var(--nd-on-tip) 78%, var(--nd-tip));
+    --nd-link: var(--nd-on-tip);
+    --nd-fill: color-mix(in srgb, var(--nd-on-tip) 16%, transparent);
+    background: var(--nd-tip);
+    color: var(--nd-on-tip);
     font-size: var(--nd-text-s);
-    line-height: 1.35;
     animation: nd-tooltip var(--nd-fast) var(--nd-ease);
   }
 

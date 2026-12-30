@@ -1,11 +1,12 @@
 import './setup.ts';
 import '../../ui/src/looks/paper-fonts.css';
 import '../../ui/src/looks/transit-fonts.css';
-import { Button, Duration, FileIcon } from '@nodaic/ui';
+import { Button, DiffCount, Duration, FileIcon, IconButton } from '@nodaic/ui';
 import { memo, useState, type ReactElement, type ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import { page, userEvent } from 'vitest/browser';
+import { page, server, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
+import { finger, small } from '../../ui/tests/finger.ts';
 import {
   EarlierSteps,
   Message,
@@ -437,4 +438,236 @@ test('a turn that waits says it with a tone, and nothing moves', async () => {
   await expect.element(page.getByText('Waits for you')).toHaveAttribute('data-tone', 'attention');
   await expect.element(page.getByText('Interrupted')).toHaveAttribute('data-tone', 'warning');
   expect(document.querySelector('.nd-spinner')).toBeNull();
+});
+
+const lineOf = (part: Element | null): number => {
+  // An element without a size on the line of the text gives the place of the line.
+  const mark = Object.assign(document.createElement('span'), { className: 'line-mark' });
+  mark.style.cssText = 'display: inline-block; width: 0; height: 0';
+  part?.append(mark);
+  const { bottom } = mark.getBoundingClientRect();
+  mark.remove();
+  return bottom;
+};
+
+test('all texts of a row stand on one line, and the mark is in its middle', async () => {
+  for (const look of ['paper', 'transit'] as const) {
+    setLook(look, 'light');
+    const screen = await render(
+      <StepList clocks>
+        <Step clock="09:14" title="Read" result="3 lines" time="2s" detail="Text" />
+      </StepList>,
+    );
+    const lines = ['clock', 'title', 'result', 'time'].map((name) =>
+      lineOf(document.querySelector(`.nd-work-${name}`)),
+    );
+    expect(Math.max(...lines) - Math.min(...lines)).toBeLessThan(0.75);
+    const mark = place('mark');
+    const row = document.querySelector('.nd-work-line')?.getBoundingClientRect() ?? new DOMRect();
+    expect((mark.top + mark.bottom) / 2).toBeCloseTo((row.top + row.bottom) / 2, 0);
+    await screen.unmount();
+  }
+});
+
+const cut = (name: string): boolean => {
+  const part = document.querySelector(`.nd-work-${name}`);
+  return (part?.scrollWidth ?? 0) > (part?.clientWidth ?? 0) + 1;
+};
+
+test('a long result is cut before the title, and a short one keeps all its letters', async () => {
+  const title = 'Compared the invoices of January and February';
+  const result = 'Two of the tests failed because the server was away for a long time';
+  const screen = await render(
+    <Room width={520}>
+      <Step title={title} result={result} time="2s" />
+    </Room>,
+  );
+  expect([cut('title'), cut('result')]).toEqual([false, true]);
+  await screen.rerender(
+    <Room width={520}>
+      <Step title={title.repeat(2)} result="2 failed" time="2s" />
+    </Room>,
+  );
+  expect([cut('title'), cut('result')]).toEqual([true, false]);
+});
+
+test('on a phone, a long result takes no room from the title', async () => {
+  await render(
+    <Room width={340}>
+      <Step title="Compared the invoices" result={'A long result. '.repeat(9)} time="2s" />
+    </Room>,
+  );
+  const title = document.querySelector('.nd-work-title');
+  expect(title?.scrollWidth).toBeLessThanOrEqual(title?.clientWidth ?? 0);
+  expect(place('time').right).toBeLessThanOrEqual(place('line').right + 1);
+});
+
+test('the parts below a step start at its title, also with a long clock', async () => {
+  await render(
+    <StepList clocks>
+      <Step clock="9:05 AM" title="Read" detail="Text" defaultOpen below="Text" />
+      <Step clock="10:00 AM" title="Read" />
+    </StepList>,
+  );
+  const titles = [...document.querySelectorAll('.nd-work-title')].map(
+    (title) => title.getBoundingClientRect().left,
+  );
+  expect(new Set(titles).size).toBe(1);
+  for (const name of ['detail', 'below']) {
+    const part = document.querySelector(`.nd-work-${name}`);
+    const start = Number.parseFloat(part ? getComputedStyle(part).paddingInlineStart : '0');
+    expect(place(name).left + start).toBeCloseTo(titles[0] ?? 0, 0);
+  }
+});
+
+const color = (name: string): string => {
+  const part = document.querySelector(`.nd-work-${name}`);
+  return part ? getComputedStyle(part).color : '';
+};
+
+test('says its subject first, and can have a strong result', async () => {
+  await render(<Step subject="Ada" title="asks for a month" result="March" strongResult detail="Text" />);
+  await expect
+    .element(page.getByRole('button', { name: 'Ada asks for a month Done March', exact: true }))
+    .toBeVisible();
+  // The pointer of an earlier test can be over the title.
+  expect(color('result')).toBe(color('subject'));
+});
+
+const middle = (mark: Element | undefined): number => {
+  const { top, bottom } = mark?.getBoundingClientRect() ?? new DOMRect();
+  return (top + bottom) / 2;
+};
+
+test('a line joins the steps, and stops at a pause and at the end', async () => {
+  await render(
+    <StepList joined>
+      <Step title="One" />
+      <Step title="Two" detail="Text" defaultOpen />
+      <Step title="Three" />
+      <StepPause>2h without work</StepPause>
+      <Step title="Four" />
+    </StepList>,
+  );
+  const steps = [...document.querySelectorAll('.nd-work')];
+  const lines = steps.map((step) => getComputedStyle(step, '::before'));
+  expect(lines.map(({ content }) => content !== 'none')).toEqual([true, true, false, false]);
+  // It ends in the middle of the next mark, also below a step that is open.
+  const marks = [...document.querySelectorAll('.nd-work-mark')];
+  const step = steps[1]?.getBoundingClientRect() ?? new DOMRect();
+  expect(step.bottom - Number.parseFloat(lines[1]?.bottom ?? '0')).toBeCloseTo(middle(marks[2]), 0);
+});
+
+test('a notice without an icon starts at the edge of the text', async () => {
+  await render(
+    <Notice detail="More" defaultOpen>
+      The connection was away.
+    </Notice>,
+  );
+  expect(document.querySelector('.nd-work-mark')).toBeNull();
+  expect(place('title').left).toBe(place('line').left);
+  const detail = document.querySelector('.nd-work-detail');
+  expect(detail ? getComputedStyle(detail).paddingInlineStart : '').toBe('0px');
+});
+
+test.each([
+  ['paper', 390],
+  ['transit', 390],
+  ['transit', 800],
+] as const)('the counts of lines in a result are complete in %s at %i px', async (look, width) => {
+  setLook(look, 'light');
+  await page.viewport(width, 600);
+  await render(<Step title="Changed a file" result={<DiffCount added={12} removed={3} />} />);
+  const [result, count] = ['.nd-work-result', '.nd-diff-plus'].map((part) =>
+    document.querySelector(part)?.getBoundingClientRect(),
+  );
+  expect(count?.bottom).toBeLessThanOrEqual((result?.bottom ?? 0) + 0.5);
+});
+
+const centre = ({ top, height }: DOMRect): number => top + height / 2;
+
+test.each([340, 390, 700])(
+  'a step alone holds its result, and its buttons are on the line of the title: %i px',
+  async (width) => {
+    const step = (
+      <Step
+        title="Compared the invoices"
+        result="12 files"
+        time="2s"
+        detail="Text"
+        actions={<Button size="small">More</Button>}
+      />
+    );
+    const screen = await render(<Room width={width}>{step}</Room>);
+    const row = place('line');
+    expect(place('result').bottom).toBeLessThanOrEqual(row.bottom);
+    expect(Math.abs(centre(place('actions')) - centre(place('title')))).toBeLessThanOrEqual(1);
+    const button = document.querySelector('.nd-work-actions .nd-button')?.getBoundingClientRect();
+    expect(Math.abs(centre(button ?? new DOMRect()) - centre(place('title')))).toBeLessThanOrEqual(1);
+    const { height } = row;
+    await screen.rerender(
+      <Room width={width}>
+        <StepList>{step}</StepList>
+      </Room>,
+    );
+    // Alone and in a list, a row has the same height.
+    expect(place('line').height).toBe(height);
+  },
+);
+
+test.runIf(server.browser === 'chromium')(
+  'the buttons of steps have 44 px for a finger, on the line of the title',
+  async () => {
+    await page.viewport(390, 700);
+    await finger(true);
+    try {
+      const actions = (
+        <IconButton label="Copy">
+          <FileIcon name="a.ts" />
+        </IconButton>
+      );
+      await render(
+        <StepList>
+          <Step title="Read" result="12 files" time="2s" detail="Text" actions={actions} />
+          <Step title="Compared" result="3 files" time="2s" detail="Text" actions={actions} />
+          <Step title="Wrote" time="2s" detail="Text" actions={actions} />
+        </StepList>,
+      );
+      expect(small()).toEqual([]);
+      for (const row of document.querySelectorAll('.nd-work')) {
+        const [title, button] = ['.nd-work-title', '.nd-work-actions .nd-icon-button'].map((name) =>
+          centre(row.querySelector(name)?.getBoundingClientRect() ?? new DOMRect()),
+        );
+        expect(Math.abs((title ?? 0) - (button ?? 99))).toBeLessThanOrEqual(1);
+      }
+    } finally {
+      await finger(false);
+    }
+  },
+);
+
+const widthOf = (part: string): number => document.querySelector(part)?.getBoundingClientRect().width ?? 0;
+
+test('a strong result is the answer to its title, so the title is cut first', async () => {
+  await page.viewport(560, 700);
+  const [title, answer] = [
+    'Which of the two forms do you want for the settings of a new project on a phone?',
+    'The one with the sheet at the bottom',
+  ];
+  const widths = async (strong: boolean): Promise<{ title: number; result: number; line: number }> => {
+    const screen = await render(<Step title={title} result={answer} strongResult={strong} detail="Text" />);
+    const found = {
+      title: widthOf('.nd-work-title'),
+      result: widthOf('.nd-work-result'),
+      line: widthOf('.nd-work-line'),
+    };
+    await screen.unmount();
+    return found;
+  };
+  const [normal, strong] = [await widths(false), await widths(true)];
+  expect(normal.result).toBeLessThan(80);
+  // Its words are complete, and it takes no more than 60 % of the line.
+  expect(strong.result).toBeGreaterThan(200);
+  expect(strong.result).toBeLessThanOrEqual(strong.line * 0.6 + 1);
+  expect(strong.title).toBeLessThan(normal.title);
 });

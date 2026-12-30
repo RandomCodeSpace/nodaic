@@ -51,14 +51,14 @@ Each part of `ShareMeter` is as wide as its share of the sum. The parts have the
 [Space on a disk](../../../examples/meters/shares.tsx)
 
 Give a part a `tone` if it says something, for example if the disk is full. `free` is for the part that nobody uses. `limit`
-draws a mark. `MeterKey` has the words for the colors.
+draws a mark, and `limitText` is the word below it. `MeterKey` has the words for the colors.
 
 [A disk with a limit](../../../examples/meters/disk.tsx)
 
 ## Show a budget
 
 `ForecastMeter` shows the used amount, the forecast behind it, and a mark at `expected`. A value above `max` draws as
-`max`. If the forecast is larger than `max`, the bar has a mark at its end. `ForecastKey` has
+`max`. `expectedText` is the word below the mark. If the forecast is larger than `max`, the bar has a mark at its end. `ForecastKey` has
 the words for the three marks, in the same colors.
 
 [A budget of a month](../../../examples/meters/forecast.tsx)

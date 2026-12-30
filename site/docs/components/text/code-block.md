@@ -54,8 +54,8 @@ blocks, name each button with `copyLabel`.
 
 ## Show a long text
 
-`height` is the largest height: `small` is about 8 lines, `medium` 16 and `large` 32. Then the block scrolls. To cut the
-text and open it with a button, put the block in a [ShowMore](../layout/show-more.md).
+`height` is the largest height: `small` is about 8 lines, `medium` 16 and `large` 32. Then the block scrolls. If less than
+6 lines had no room, the block shows all of them. To cut the text and open it with a button, put the block in a [ShowMore](../layout/show-more.md).
 
 [A log that scrolls](../../../examples/code-block/log.tsx)
 

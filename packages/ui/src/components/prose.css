@@ -6,20 +6,25 @@
   .nd-prose {
     /* The compact form has the space of a conversation. The next text in it can be a different one. */
     --nd-prose-space: 0.875em !important;
-    --nd-prose-item: 0.25em !important;
+    --nd-prose-item: var(--nd-prose-gap) !important;
     --nd-prose-head: 1.5em !important;
     --nd-prose-head-end: 0.5em !important;
     --nd-prose-h1: 1.7em !important;
     --nd-prose-h2: 1.4em !important;
     --nd-prose-h3: 1.2em !important;
     --nd-prose-ul: 1.5em !important;
+    /* A title and a strong word */
+    --nd-prose-ink: var(--nd-ink) !important;
+    /* A table: the space at each side of a cell, and at the edge of the table. A phone has less room. */
+    --nd-table-side: 0.75rem;
+    --nd-table-edge: 0rem;
     min-inline-size: 0;
-    line-height: 1.6;
+    color: var(--nd-text);
+    line-height: var(--nd-prose-line);
     overflow-wrap: anywhere;
 
     &[data-compact] {
       --nd-prose-space: 0.625rem !important;
-      --nd-prose-item: 0.125rem !important;
       --nd-prose-head: 1rem !important;
       --nd-prose-head-end: 0.25rem !important;
       --nd-prose-h1: 1em !important;
@@ -28,13 +33,18 @@
       --nd-prose-ul: 1rem !important;
     }
 
+    @media (width < 40rem) {
+      --nd-table-side: 0.5rem;
+    }
+
     &[data-size='large'] {
-      font-size: 0.9375rem;
-      line-height: 1.65;
+      font-size: var(--nd-read-size);
+      line-height: var(--nd-read-line);
 
       /* A phone is nearer to the eyes, but its text is read in motion. */
       @media (pointer: coarse) {
-        font-size: 1rem;
+        font-size: var(--nd-read-size-touch);
+        line-height: var(--nd-read-line-touch);
       }
     }
 
@@ -45,6 +55,7 @@
     }
 
     &[data-quiet] {
+      --nd-prose-ink: currentColor !important;
       color: var(--nd-dim);
       font-size: var(--nd-text-s);
 
@@ -63,6 +74,7 @@
 
     & :is(h1, h2, h3, h4, h5, h6):--text {
       margin-block: var(--nd-prose-head) var(--nd-prose-head-end);
+      color: var(--nd-prose-ink);
       font-size: 1em;
       font-weight: var(--nd-weight-title);
       line-height: 1.25;
@@ -94,6 +106,16 @@
       margin-block: var(--nd-prose-item);
     }
 
+    /* The mark is quieter than its text. */
+    & li:--text::marker {
+      color: var(--nd-dim);
+      font-variant-numeric: tabular-nums;
+    }
+
+    & ul > li:--text::marker {
+      font-size: 0.75em;
+    }
+
     & li > :is(ul, ol):--text {
       margin-block: var(--nd-prose-item);
     }
@@ -104,6 +126,7 @@
     }
 
     & dt:--text {
+      color: var(--nd-prose-ink);
       font-weight: var(--nd-weight-strong);
     }
 
@@ -111,7 +134,13 @@
       margin-inline-start: 1.5em;
     }
 
+    /* A strong word in it has its color. */
+    & :is(a, blockquote, mark):--text {
+      --nd-prose-ink: currentColor !important;
+    }
+
     & strong:--text {
+      color: var(--nd-prose-ink);
       font-weight: var(--nd-weight-strong);
     }
 
@@ -158,14 +187,20 @@
 
     & :is(code, kbd, samp):--text {
       font-family: var(--nd-font-mono);
-      font-size: 0.875em;
+      font-size: var(--nd-code-size);
     }
 
     /* In a block, the code has no surface of its own. */
     & code:--text:not(pre *) {
-      padding: 0.125em 0.3125em;
+      /* As in `code.css`: complete pixels above the letters */
+      border-block-start: 2px solid transparent;
+      padding: 0 0.3125em calc(0.25em - 2px);
       border-radius: var(--nd-radius-xs);
       background: var(--nd-fill);
+
+      @media (forced-colors: active) {
+        border-color: Canvas;
+      }
     }
 
     /* Long lines wrap. A box that scrolls would need a place in the tab order. Code is never right to left. */
@@ -174,7 +209,8 @@
       padding: 0.75rem 0.875rem;
       border: 1px solid transparent;
       border-radius: var(--nd-radius-l);
-      background: var(--nd-fill);
+      background: var(--nd-code);
+      box-shadow: var(--nd-edge-code);
       white-space: pre-wrap;
     }
 
@@ -191,34 +227,88 @@
       max-inline-size: 100%;
       overflow: auto hidden;
       overscroll-behavior-inline: contain;
+
+      /* This rule also makes layers, so it is there only together with the mask: `styles/fade.css`. */
+      @supports (animation-timeline: scroll()) {
+        overscroll-behavior-inline: var(--nd-fade-on) contain;
+      }
+
       scrollbar-width: thin;
-      border-collapse: collapse;
+      border-collapse: separate;
+      border-spacing: 0;
+      font-size: var(--nd-text-m);
       font-variant-numeric: tabular-nums;
     }
 
     /* A word stays in one piece, because the table can scroll. */
     & :is(th, td):--text {
-      padding: 0.375em 0.625em;
-      border-block-end: 1px solid var(--nd-line);
+      --nd-cell-start: var(--nd-table-side);
+      --nd-cell-end: var(--nd-table-side);
+      padding-block: var(--nd-cell-pad, var(--nd-table-pad));
+      padding-inline: var(--nd-cell-start) var(--nd-cell-end);
+      border-block-end: 1px solid var(--nd-line-row);
+      line-height: 1.25rem;
       overflow-wrap: normal;
       text-align: start;
       vertical-align: top;
     }
 
-    & th:--text {
-      font-weight: var(--nd-weight-strong);
+    /* After the words, there is a place for the button of an `AnswerTable`: 6 px and the button. */
+    & thead th:--text {
+      --nd-cell-end: 0.875rem;
+      border-block-end: var(--nd-rule) solid var(--nd-line-head);
+      color: var(--nd-dim);
+      font-size: var(--nd-column-size);
+      font-weight: var(--nd-column-weight);
+      line-height: 1.125rem;
     }
 
-    & thead th:--text {
-      border-block-end: var(--nd-rule) solid var(--nd-line-strong);
+    & tbody :is(th, td):--text:first-child {
+      color: var(--nd-prose-ink);
+      font-weight: var(--nd-weight-medium);
     }
 
     & :is(th, td):--text:first-child {
-      padding-inline-start: 0;
+      --nd-cell-start: var(--nd-table-edge);
     }
 
     & :is(th, td):--text:last-child {
-      padding-inline-end: 0;
+      --nd-cell-end: var(--nd-table-edge);
+    }
+
+    /* With room for the line of its focus */
+    & thead th:--text:last-child {
+      --nd-cell-end: max(1rem, var(--nd-table-edge) + 0.375rem);
+    }
+
+    /* Numbers stand at the end, and the place of the button is before the words. */
+    & :is(th, td):--text:is([data-nd-number]:not([data-align]), [data-align='end'], [style*='right']) {
+      text-align: end;
+    }
+
+    /* 6 px, and the button: the space of the column before it is on the other side. */
+    & thead th:--text:is([data-nd-number]:not([data-align]), [data-align='end'], [style*='right']) {
+      --nd-cell-start: 0.875rem;
+      --nd-cell-end: var(--nd-table-side);
+
+      &:first-child {
+        --nd-cell-start: calc(0.875rem + var(--nd-table-edge));
+      }
+
+      &:last-child {
+        --nd-cell-end: var(--nd-table-edge);
+      }
+    }
+
+    /* A number ends at the edge of its column, so the next words need 24 px to stand apart. */
+    & :is([data-nd-number]:not([data-align]), [data-align='end'], [style*='right']) + :is(th, td):--text {
+      --nd-cell-start: calc(1.5rem - var(--nd-table-side));
+    }
+
+    &
+      :is([data-nd-number]:not([data-align]), [data-align='end'], [style*='right'])
+      + th:--text:is([data-nd-number]:not([data-align]), [data-align='end'], [style*='right']) {
+      --nd-cell-start: max(0.875rem, 1.5rem - var(--nd-table-side));
     }
 
     /* A block formula of KaTeX, of MathJax or of the browser starts where the text starts, and scrolls alone. */
@@ -248,33 +338,41 @@
    * effect, but with 0 the movement is at its end from the start.
    */
   @supports (animation-timeline: scroll()) {
-    .nd-prose-table,
+    /*
+     * `ProseTable` has the tab stop only while it scrolls. A box that has a movement with its scroll position costs time in
+     * each picture, also if nothing in it scrolls, and a long answer has many of them.
+     */
+    .nd-prose-table[tabindex],
     :where(.nd-prose) table:--text {
-      mask-image: linear-gradient(
-        to right,
-        transparent,
-        #000 min(1.5rem, var(--nd-fade-start)),
-        #000 calc(100% - min(1.5rem, var(--nd-fade-end))),
-        transparent
-      );
+      mask-image: var(--nd-fade-on)
+        linear-gradient(
+          to right,
+          transparent,
+          #000 min(1.5rem, var(--nd-fade-start)),
+          #000 calc(100% - min(1.5rem, var(--nd-fade-end))),
+          transparent
+        );
       animation:
         nd-fade-start 1ms linear both,
-        nd-fade-end 1ms linear both;
+        nd-fade-end 1ms linear both,
+        nd-fade-on 1ms linear both;
       animation-timeline: scroll(self inline);
       animation-range:
         0 calc(100% + 1px),
-        0 100%;
+        0 100%,
+        0 calc(100% + 1px);
     }
 
-    [dir='rtl'] .nd-prose-table,
+    [dir='rtl'] .nd-prose-table[tabindex],
     :where([dir='rtl'] .nd-prose) table:--text {
-      mask-image: linear-gradient(
-        to left,
-        transparent,
-        #000 min(1.5rem, var(--nd-fade-start)),
-        #000 calc(100% - min(1.5rem, var(--nd-fade-end))),
-        transparent
-      );
+      mask-image: var(--nd-fade-on)
+        linear-gradient(
+          to left,
+          transparent,
+          #000 min(1.5rem, var(--nd-fade-start)),
+          #000 calc(100% - min(1.5rem, var(--nd-fade-end))),
+          transparent
+        );
     }
   }
 
@@ -301,10 +399,20 @@
 
   /* `ProseTable` is the box that scrolls, so the table stays a table. The soft edges say that there is more. */
   .nd-prose-table {
-    max-inline-size: 100%;
+    /* A ring in the first column is outside of its text. The text stays in line with the text above. */
+    color: var(--nd-text);
+    max-inline-size: calc(100% + 0.25rem);
     margin-block: var(--nd-prose-space, 0.875em);
+    margin-inline-start: -0.25rem;
+    padding-inline-start: 0.25rem;
     overflow: auto hidden;
     overscroll-behavior-inline: contain;
+
+    /* This rule also makes layers, so it is there only together with the mask: `styles/fade.css`. */
+    @supports (animation-timeline: scroll()) {
+      overscroll-behavior-inline: var(--nd-fade-on) contain;
+    }
+
     scrollbar-width: none;
     /* What gets the focus is not below a soft edge. */
     scroll-padding-inline: 1.5rem;
@@ -324,16 +432,20 @@
     white-space: nowrap;
   }
 
-  @media (width < 40rem) {
-    .nd-prose-table [data-nd-long] {
-      min-inline-size: 16ch;
-    }
+  /* Words in a narrow column make their row very high, so the table scrolls to the side before that. */
+  .nd-prose-table [data-nd-long] {
+    min-inline-size: 16ch;
+  }
+
+  .nd-prose-table [data-nd-long='text'] {
+    min-inline-size: 12rem;
   }
 
   /* Many rows: a box with a head that stays. With a finger, the page scrolls, and not a box in it. */
   @media not (pointer: coarse) {
     .nd-prose-table:is([data-many], [data-boxed]:has(> table > tbody > tr:nth-child(13))) {
-      max-block-size: 32rem;
+      /* 12 rows with one line, without the line below the last one: the edge of the box is there. */
+      max-block-size: 31.875rem;
       overflow: auto;
       scroll-padding-block: 2.25rem;
 
@@ -343,14 +455,9 @@
         inset-block-start: 0;
       }
 
+      /* The rows go below it, so it has the color of the surface that the table stands on. */
       &[data-scrolled] > table > thead {
-        background: var(--nd-raised);
-
-        /* The line of the head belongs to the first row, and goes away with it. */
-        & > tr > th {
-          background: linear-gradient(var(--nd-line-strong), var(--nd-line-strong)) bottom / 100%
-            var(--nd-rule) no-repeat;
-        }
+        background: var(--nd-surface, var(--nd-canvas));
       }
     }
   }
@@ -369,6 +476,92 @@
     overflow: visible;
     mask-image: none;
     animation: none;
+  }
+}
+
+@layer nodaic.parts {
+  /*
+   * The card of a table, for `ProseTable` with `boxed` and for `AnswerTable`. It has the ground, the edge and the corners of
+   * `Table`. The box that scrolls is in it, so its soft edges fade the text and not the card.
+   */
+  .nd-prose-card {
+    --nd-surface: var(--nd-raised);
+    --nd-table-edge: 0.875rem;
+    /* Closed, because the rows go below it. */
+    --nd-table-head: color-mix(in srgb, var(--nd-dim) 11%, var(--nd-raised));
+    --nd-head-pad: var(--nd-table-pad);
+    position: relative;
+    margin-block: var(--nd-prose-space, 0.875em);
+    border-radius: var(--nd-radius-table);
+    background: var(--nd-raised);
+    box-shadow: var(--nd-edge-table);
+    overflow: clip;
+
+    /* The button of a column in an `AnswerTable` has 44 px for a finger. Both tables have the same head. */
+    @media (pointer: coarse) {
+      --nd-head-pad: 0.8125rem;
+    }
+
+    /* The line of a look at the inner edge must be above the head. */
+    &::after {
+      content: '';
+      position: absolute;
+      z-index: 2;
+      inset: 0;
+      border-radius: inherit;
+      box-shadow: var(--nd-edge-table);
+      pointer-events: none;
+    }
+
+    & > .nd-prose-table {
+      max-inline-size: none;
+      margin: 0;
+      padding: 0;
+
+      /* The line of the focus follows the card, and no soft edge fades it. */
+      &:focus-visible {
+        outline: 0;
+      }
+
+      & > table > thead {
+        --nd-cell-pad: var(--nd-head-pad);
+        background: var(--nd-table-head);
+      }
+
+      /*
+       * A browser paints a row cell by cell. If the cells overlap by 1 px, there is no seam between two of them. The
+       * overlap ends above the line of the head.
+       */
+      & > table > thead th {
+        --nd-half: calc(var(--nd-rule) / 2);
+        box-shadow:
+          calc(1px + var(--nd-half)) calc(-1 * var(--nd-half)) 0 calc(-1 * var(--nd-half))
+            var(--nd-table-head),
+          calc(-1px - var(--nd-half)) calc(-1 * var(--nd-half)) 0 calc(-1 * var(--nd-half))
+            var(--nd-table-head);
+      }
+
+      & > table > tbody:last-child > tr:last-child > :is(th, td) {
+        border-block-end: 0;
+      }
+    }
+
+    /* The same band below a head with one line, so a soft edge fades its words and not its ground. */
+    &:has(> .nd-prose-table > table > thead) {
+      background:
+        linear-gradient(var(--nd-table-head) 0 0) 0 0 / 100%
+          calc(1.125rem + 2 * var(--nd-head-pad) + var(--nd-rule)) no-repeat,
+        var(--nd-raised);
+    }
+
+    &:has(> .nd-prose-table:focus-visible) {
+      outline: 2px solid var(--nd-focus);
+      outline-offset: 1px;
+    }
+
+    @media (forced-colors: active) {
+      border: 1px solid CanvasText;
+    }
   }
 }
 
@@ -467,7 +660,7 @@
 /* A table with 100 rows keeps the place of the line with the pages of an `AnswerTable`. */
 @layer nodaic.parts {
   @media not (pointer: coarse) {
-    .nd-prose-table[data-boxed]:has(> table > tbody > tr:nth-child(100)) {
+    .nd-prose-card:has(> .nd-prose-table[data-boxed] > table > tbody > tr:nth-child(100)) {
       margin-block-end: calc(var(--nd-prose-space, 0.875em) + 2.25rem);
 
       &:last-child {

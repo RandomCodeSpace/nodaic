@@ -9,6 +9,10 @@
     border: 1px solid transparent;
     border-radius: var(--nd-radius-l);
     --nd-surface: var(--nd-float);
+    --nd-step-one: var(--nd-nested);
+    --nd-step-two: var(--nd-raised);
+    /* What stands at the edge of the popup, with 4 px between them */
+    --nd-list-radius: calc(var(--nd-radius-l) - 0.25rem);
     background: var(--nd-float);
     box-shadow: var(--nd-edge-float);
     color: var(--nd-ink);
@@ -36,9 +40,9 @@
     gap: 0.5625rem;
     min-block-size: var(--nd-row);
     padding: calc(0.25rem + var(--nd-nudge) / 2) 0.5625rem 0.25rem;
-    border-radius: var(--nd-radius-m);
+    border-radius: var(--nd-list-radius, var(--nd-radius-m));
     outline: 0;
-    color: var(--nd-ink);
+    color: var(--nd-text);
     text-decoration: none;
     cursor: pointer;
     user-select: none;
@@ -48,13 +52,14 @@
       margin-block-start: calc(var(--nd-nudge) * -1);
     }
 
+    /* Only the active row has a ground. The check mark shows what is chosen. */
     &[data-highlighted],
     &[data-popup-open] {
       background: var(--nd-highlight);
     }
 
     &[data-disabled] {
-      color: var(--nd-faint);
+      color: var(--nd-off);
       cursor: default;
     }
 

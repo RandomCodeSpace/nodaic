@@ -22,3 +22,8 @@ allowBuilds:
 permissions:
   '@tanstack/react-table':
     skills: false
+
+# Overpass marks sixteen visible signs, for example the middle dot, as accents, so a browser draws them with no width.
+# Without them in its ranges, the next font draws them. The test of the fonts finds more of them.
+patchedDependencies:
+  '@fontsource-variable/overpass@6.0.1': patches/@fontsource-variable__overpass@6.0.1.patch

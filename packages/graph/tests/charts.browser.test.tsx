@@ -4,6 +4,7 @@ import { StrictMode, useState } from 'react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
+import { cutEdges } from '../../ui/tests/cut-edges.ts';
 import { expectNoFaults, setLook } from '../../ui/tests/setup.ts';
 import { hueOf, rgbOf } from '../src/color.ts';
 import {
@@ -54,7 +55,8 @@ function colorsOf(svg: SVGSVGElement): Set<string> {
   for (const element of svg.querySelectorAll('*'))
     for (const name of ['fill', 'stroke', 'stop-color']) {
       const value = element.getAttribute(name);
-      if (value && !/^(?:none|transparent|url\(.*\))$/.test(value)) found.add(value.toLowerCase());
+      // ECharts writes the word `source` for the edge of a band without a line. For a browser that is no color.
+      if (value && !/^(?:none|transparent|source|url\(.*\))$/.test(value)) found.add(value.toLowerCase());
     }
   return found;
 }
@@ -164,6 +166,7 @@ describe.each([
       </>,
     );
     await ready(screen.container);
+    expect(cutEdges()).toEqual([]);
     await expectNoFaults();
     for (const host of screen.container.querySelectorAll('.nd-chart-drawing')) {
       const frame = host.getBoundingClientRect();
@@ -188,10 +191,17 @@ const lineWidth = async (look: string): Promise<number> => {
   setLook(look, 'light');
   const screen = await render(<Chart {...simple.line} />);
   await ready(screen.container);
-  const areas = [...drawingOf(screen.container).querySelectorAll('path')].filter(
-    (path) => path.getAttribute('fill-opacity') === '0.1',
+  const areas = [...drawingOf(screen.container).querySelectorAll('path')].filter((path) =>
+    path.getAttribute('fill')?.startsWith('url('),
   );
   expect(areas).toHaveLength(1);
+  // It ends in nothing, and in the hue of the line: not in grey.
+  const stops = [...drawingOf(screen.container).querySelectorAll('stop')].map((stop) => [
+    rgbOf(stop.getAttribute('stop-color') ?? '')?.join(' '),
+    stop.getAttribute('stop-opacity'),
+  ]);
+  expect(stops[1]?.[0]).toBe(stops[0]?.[0]);
+  expect(stops[1]?.[1]).toBe('0');
   const widths = [...drawingOf(screen.container).querySelectorAll('path')].map((path) =>
     Number(path.getAttribute('stroke-width') ?? 0),
   );
@@ -220,7 +230,7 @@ test.each(['paper', 'transit'])('no text leaves its drawing at any width, in %s'
     for (const name of Object.keys(samples)) {
       const place = screen.container.querySelector(`[data-name="${name}"]`);
       if (!place) throw new Error(name);
-      const wanted = String(Math.max(160, Math.floor(areaOf(place).clientWidth / 40) * 40));
+      const wanted = String(Math.max(160, Math.floor(areaOf(place).clientWidth / 10) * 10));
       await expect
         .poll(() => areaOf(place).dataset['state'] === 'ready' && drawingOf(place).getAttribute('width'), {
           ...slow,
@@ -238,11 +248,60 @@ test.each(['paper', 'transit'])('no text leaves its drawing at any width, in %s'
   expect(faults).toEqual([]);
 });
 
+/** The points of the lines: circles with an edge. */
+const pointsIn = (chart: Element): Element[] => [
+  ...drawingOf(chart).querySelectorAll('path[d^="M1 0A1 1"][stroke]'),
+];
+const shortLine = (count: number, holes: readonly number[] = []): ChartData => ({
+  kind: 'line',
+  title: `${String(count)} values`,
+  xTitle: 'Day',
+  yTitle: 'Runs',
+  categories: Array.from({ length: count }, (_, at) => String(at)),
+  series: [1, 2].map((seed) => ({
+    name: `Line ${String(seed)}`,
+    values: Array.from({ length: count }, (_, at) => (holes.includes(at) ? null : 50 * seed + (at % 7))),
+  })),
+});
+
 describe('a simple chart', () => {
   test('draws a line of the look, with a faint area for one line alone', async () => {
     expect(await lineWidth('paper')).toBe(2);
     expect(await lineWidth('transit')).toBe(4);
   });
+
+  test.each([
+    ['paper', 'light', 5],
+    ['paper', 'dark', 5],
+    ['transit', 'light', 7],
+    ['transit', 'dark', 7],
+  ] as const)(
+    'a line with few values has a small point at each one, in %s %s',
+    async (look, scheme, size) => {
+      setLook(look, scheme);
+      const values = Array.from({ length: 9 }, (_, at) => at + 1);
+      const screen = await render(
+        <>
+          <Chart {...shortLine(24)} />
+          <Chart {...shortLine(25)} />
+          <Chart {...shortLine(60, [9, 11])} />
+          <FreeChart
+            option={{ xAxis: { data: values }, yAxis: {}, series: [{ type: 'line', data: values }] }}
+          />
+        </>,
+      );
+      const charts = [...screen.container.querySelectorAll('.nd-chart')];
+      for (const chart of charts) await expect.poll(() => areaOf(chart).dataset['state'], slow).toBe('ready');
+      expect(charts.map((chart) => pointsIn(chart).length)).toEqual([48, 0, 2, 9]);
+      const [first] = charts;
+      const [point] = first ? pointsIn(first) : [];
+      if (!first || !point) throw new Error('There is no point.');
+      // The drawing makes a circle with a radius of 1 larger. Half of the edge covers the color.
+      const radius = Number(/matrix\(([\d.]+)/.exec(point.getAttribute('transform') ?? '')?.[1]);
+      expect(radius * 2 - radius * Number(point.getAttribute('stroke-width'))).toBeCloseTo(size);
+      expect(point.getAttribute('stroke')).not.toBe(point.getAttribute('fill'));
+    },
+  );
 
   test('reports the row of a press, and marks the chosen one', async () => {
     const press = vi.fn<(row: number) => void>();
@@ -267,6 +326,9 @@ describe('a simple chart', () => {
     const { width = 0 } = host?.getBoundingClientRect() ?? {};
     await userEvent.click(host ?? document.body, { position: { x: width * 0.3, y: 70 } });
     expect(press).toHaveBeenLastCalledWith(1);
+    // While the values show, their ground is the one below the bar.
+    await expect.poll(marks, slow).toBe(1);
+    await userEvent.hover(document.body, { position: { x: 1, y: 890 } });
     await expect.poll(marks, slow).toBe(2);
 
     // The arrow keys do the same, and a screen reader says the numbers.
@@ -405,6 +467,17 @@ describe('long names of categories', () => {
       expect(text.getBoundingClientRect().right).toBeLessThanOrEqual(right + 1);
   });
 });
+
+/** The numbers of a color of the look. */
+const tokensOf = (names: readonly string[]): number[][] =>
+  names.map((name) => {
+    const probe = document.createElement('i');
+    probe.style.color = `var(${name})`;
+    document.body.append(probe);
+    const { color } = getComputedStyle(probe);
+    probe.remove();
+    return [...(rgbOf(color) ?? [])];
+  });
 
 const focused = (): string => document.activeElement?.textContent ?? '';
 
@@ -745,6 +818,147 @@ describe('a hostile option', () => {
 const pointerCalls = (calls: readonly (readonly unknown[])[]): number =>
   calls.filter(([type]) => /^(?:mouse|pointer|touch)/.test(String(type))).length;
 
+/** The height of the lines behind the data, as a share of the height of the complete figure. */
+const shareOf = (figure: Element): number => {
+  // Firefox gives a flat line no rectangle, so the numbers come from the line itself.
+  const lines = [...drawingOf(figure).querySelectorAll('path')].flatMap((path) => {
+    const [, x1, y1, x2, y2] =
+      /^M([\d.]+)[ ,]([\d.]+)L([\d.]+)[ ,]([\d.]+)$/.exec(path.getAttribute('d') ?? '')?.map(Number) ?? [];
+    return y1 !== undefined && y1 === y2 && (x2 ?? 0) - (x1 ?? 0) > 100 ? [y1] : [];
+  });
+  return (Math.max(...lines) - Math.min(...lines)) / figure.getBoundingClientRect().height;
+};
+
+const placeOf = (root: Element, selector: string): DOMRect => {
+  const found = root.querySelector(selector);
+  if (!found) throw new Error(selector);
+  return found.getBoundingClientRect();
+};
+
+describe('the form of a chart', () => {
+  test.each([1200, 390])('at %i px, the drawing has two thirds of the height', async (width) => {
+    await page.viewport(width, 3000);
+    const screen = await render(
+      <>
+        <Chart {...simple.line} />
+        <Chart {...simple.lines} />
+        <Chart {...simple.bar} />
+        <FreeChart option={free['line'] ?? {}} />
+      </>,
+    );
+    await ready(screen.container);
+    for (const figure of screen.container.querySelectorAll('.nd-chart'))
+      expect(shareOf(figure), figure.textContent).toBeGreaterThan(0.645);
+  });
+
+  test('the name of the value axis is horizontal, above its numbers, and starts below the title', async () => {
+    const screen = await render(
+      <>
+        <Chart {...simple.lines} />
+        <FreeChart
+          option={{
+            title: { text: 'Two axes' },
+            xAxis: { type: 'category', data: ['a', 'b'] },
+            yAxis: [{ name: 'Euro' }, { name: 'Pieces' }],
+            series: [
+              { type: 'bar', name: 'One', data: [1, 2] },
+              { type: 'line', name: 'Two', data: [30, 20], yAxisIndex: 1 },
+            ],
+          }}
+        />
+      </>,
+    );
+    await ready(screen.container);
+    const [first, second] = screen.container.querySelectorAll('.nd-chart');
+    if (!first || !second) throw new Error('A chart is missing.');
+    expect([...second.querySelectorAll('.nd-chart-unit')].map(({ textContent }) => textContent)).toEqual([
+      'Euro',
+      'Pieces',
+    ]);
+    expect(textsOf(second)).not.toContain('Euro');
+    const [title, unit] = [placeOf(first, '.nd-chart-title'), placeOf(first, '.nd-chart-unit')];
+    expect(Math.abs(title.left - unit.left)).toBeLessThan(1);
+    const numbers = [...drawingOf(first).querySelectorAll('text')]
+      .filter((text) => /^[\d,]+$/.test(text.textContent))
+      .map((text) => text.getBoundingClientRect());
+    expect(unit.bottom).toBeLessThanOrEqual(Math.min(...numbers.map(({ top }) => top)) + 1);
+    // The longest number starts where the title starts.
+    expect(Math.min(...numbers.map(({ left }) => left)) - title.left).toBeLessThan(6);
+  });
+
+  test('the sign in the legend is the one of the drawing', async () => {
+    const screen = await render(
+      <>
+        <Chart {...simple.bar} />
+        <FreeChart option={free['line'] ?? {}} />
+        <FreeChart option={free['scatter'] ?? {}} />
+      </>,
+    );
+    await ready(screen.container);
+    const marks = [...screen.container.querySelectorAll('.nd-chart')].map((figure) =>
+      [...figure.querySelectorAll<HTMLElement>('.nd-chart-swatch')].map(({ dataset }) => dataset['mark']),
+    );
+    expect(marks).toEqual([
+      [undefined, 'line'],
+      ['line', 'dash'],
+      ['dot', 'dot'],
+    ]);
+    const line = screen.container.querySelector('[data-mark="line"]');
+    const { width, height } = line?.getBoundingClientRect() ?? { width: 0, height: 0 };
+    expect(width).toBeGreaterThan(height * 3);
+  });
+});
+
+describe('a line in front of bars', () => {
+  const bars = [30, 42, 35];
+  const option = {
+    xAxis: { type: 'category', data: ['Mon', 'Tue', 'Wed'] },
+    yAxis: {},
+    series: [
+      { type: 'bar', name: 'Sales', data: bars },
+      { type: 'line', name: 'Costs', lineStyle: { type: 'dashed' }, data: [20, 25, 30] },
+    ],
+  };
+
+  test.each([
+    [
+      'a simple chart',
+      () => (
+        <Chart
+          {...simple.bar}
+          categories={['Mon', 'Tue', 'Wed']}
+          series={[
+            { name: 'Sales', values: bars },
+            { name: 'Costs', values: [20, 25, 30] },
+          ]}
+        />
+      ),
+    ],
+    ['a free chart', () => <FreeChart option={option} />],
+  ])('has an edge in the color of the ground, and only one name: %s', async (_, chart) => {
+    const screen = await render(chart());
+    await ready(screen.container);
+    const [canvas = [0, 0, 0]] = [tokensOf(['--nd-canvas'])[0]];
+    const edges = (): Element[] =>
+      [...drawingOf(screen.container).querySelectorAll('path')].filter(
+        (path) =>
+          path.getAttribute('stroke-width') === '6' &&
+          rgbOf(path.getAttribute('stroke') ?? '')?.join() === canvas.join(),
+      );
+    expect(edges()).toHaveLength(1);
+    // The edge of a dashed line has no gaps.
+    expect(edges()[0]?.getAttribute('stroke-dasharray')).toBeNull();
+    const host = screen.container.querySelector('.nd-chart-drawing');
+    await userEvent.hover(host ?? document.body, { position: { x: 200, y: 80 } });
+    await expect
+      .poll(() => textsOf(screen.container).filter((text) => text === 'Costs').length, slow)
+      .toBe(1);
+    // Its edge goes away together with the line.
+    await screen.getByRole('button', { name: 'Costs' }).click();
+    await expect.poll(() => edges().length, slow).toBe(0);
+  });
+});
+
 describe('the place of a chart', () => {
   test('has its height before the drawing is there, and follows the width in steps', async () => {
     const screen = await render(
@@ -755,18 +969,18 @@ describe('the place of a chart', () => {
     );
     const [small, tall] = screen.container.querySelectorAll('.nd-chart-area');
     if (!small || !tall) throw new Error('A chart is missing.');
-    expect([small, tall].map((area) => area.getBoundingClientRect().height)).toEqual([204, 400]);
+    expect([small, tall].map((area) => area.getBoundingClientRect().height)).toEqual([320, 400]);
     await ready(screen.container);
-    expect([small, tall].map((area) => area.getBoundingClientRect().height)).toEqual([204, 400]);
-    expect(drawingOf(screen.container).getAttribute('width')).toBe('440');
+    expect([small, tall].map((area) => area.getBoundingClientRect().height)).toEqual([320, 400]);
+    expect(drawingOf(screen.container).getAttribute('width')).toBe('450');
     const box = screen.container.firstElementChild;
     box?.classList.add('narrow');
-    await expect.poll(() => drawingOf(screen.container).getAttribute('width'), slow).toBe('240');
+    await expect.poll(() => drawingOf(screen.container).getAttribute('width'), slow).toBe('250');
     // All 16 names are there.
     expect(textsOf(tall).filter((text) => text.startsWith('Check')).length).toBe(15);
   });
 
-  test('is lower on a phone', async () => {
+  test('is higher in a narrow place, where its names need more lines', async () => {
     await page.viewport(390, 800);
     const screen = await render(
       <>
@@ -777,7 +991,7 @@ describe('the place of a chart', () => {
     const heights = [...screen.container.querySelectorAll('.nd-chart-area')].map(
       (area) => area.getBoundingClientRect().height,
     );
-    expect(heights).toEqual([164, 260]);
+    expect(heights).toEqual([320, 320]);
     await ready(screen.container);
     expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(390);
   });

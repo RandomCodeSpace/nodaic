@@ -1,13 +1,13 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Plugin } from 'vite';
-import { expect, test } from 'vitest';
+import { describe, expect, test } from 'vitest';
 import { styleFilesModule } from '../../../scripts/css-parts.ts';
-import { nodaicStyles } from '../src/vite.ts';
+import { nodaicStyles, readAhead } from '../src/vite.ts';
 
 // Vite takes it.
 nodaicStyles() satisfies Plugin;
-const { transform } = nodaicStyles();
+const { transform, generateBundle } = nodaicStyles();
 const folder = '/app/node_modules/@nodaic';
 
 test('the list of the style files is the one of the sources', () => {
@@ -48,4 +48,70 @@ test.each([
   `${folder}/table/dist/components/button.js`,
 ])('it leaves %s as it is', (id) => {
   expect(transform('export const a = 1;', id)).toBeUndefined();
+});
+
+const file = (moduleIds: string[], ...imports: string[]) => ({
+  type: 'chunk' as const,
+  moduleIds,
+  imports,
+});
+const stop = (bundle: Parameters<typeof generateBundle>[1]): string | undefined => {
+  let said: string | undefined;
+  const error = (message: string): never => {
+    said = message;
+    throw new Error(message);
+  };
+  try {
+    generateBundle.call({ error }, {}, bundle);
+  } catch {
+    return said;
+  }
+  return said;
+};
+
+describe('files that need each other', () => {
+  const [, late] = readAhead(['src/late.ts'], { root: '/app' });
+  // As in a build: `readAhead` takes this module.
+  late?.name('/app/src/late.ts', {
+    getModuleInfo: (id) =>
+      id === '/app/src/late.ts'
+        ? { code: 'a()', importedIds: [], importers: [], dynamicImporters: [], isEntry: false }
+        : null,
+  });
+  test.each([
+    [
+      'two files',
+      { 'late.js': file(['/app/src/late.ts'], 'b.js'), 'b.js': file([], 'late.js') },
+      'late.js -> b.js -> late.js',
+    ],
+    [
+      'a longer way',
+      {
+        'late.js': file(['/app/src/late.ts'], 'a.js', 'b.js'),
+        'a.js': file([]),
+        'b.js': file([], 'c.js'),
+        'c.js': file([], 'late.js'),
+      },
+      'late.js -> b.js -> c.js -> late.js',
+    ],
+  ])('stop the build with their names: %s', (_, bundle, way) => {
+    expect(stop(bundle)).toContain(`would not start: ${way}. `);
+  });
+
+  test.each([
+    [
+      'no circle',
+      {
+        'late.js': file(['/app/src/late.ts'], 'a.js'),
+        'a.js': file([]),
+        'a.css': { type: 'asset' as const },
+      },
+    ],
+    [
+      'a circle of other files, which can be right',
+      { 'late.js': file(['/app/src/late.ts'], 'a.js'), 'a.js': file([], 'b.js'), 'b.js': file([], 'a.js') },
+    ],
+  ])('do not stop it: %s', (_, bundle) => {
+    expect(stop(bundle)).toBeUndefined();
+  });
 });

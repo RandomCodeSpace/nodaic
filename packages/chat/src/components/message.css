@@ -7,9 +7,14 @@
     gap: 0.375rem;
     min-inline-size: 0;
     /* A shadow and a focus line need this room. The browser cuts what is outside a message. */
-    padding: 0.5rem;
-    /* For the light after a jump to it */
+    padding: 0.5rem var(--nd-conversation-over, 0.5rem);
+    margin-inline: calc(var(--nd-conversation-over, 0px) * -1);
+    /* For the light after a jump to it: `flash.css`. Without the light, nobody sees the corners. */
     border-radius: var(--nd-radius-m);
+
+    &[data-nd-flash] {
+      corner-shape: var(--nd-corner);
+    }
 
     &[data-avatar] {
       grid-template-columns: auto minmax(0, 1fr);
@@ -47,6 +52,43 @@
     }
   }
 
+  /* The light of a jump is on the card of the person, and not on the empty row behind it. The row says when it ends. */
+  .nd-message[data-from='user'][data-nd-flash] {
+    &::after {
+      background: none;
+    }
+
+    & > .nd-message-body {
+      position: relative;
+      isolation: isolate;
+
+      &::after {
+        content: '';
+        position: absolute;
+        inset: -1px;
+        z-index: -1;
+        border-radius: inherit;
+        background: var(--nd-light);
+        opacity: 0;
+        pointer-events: none;
+        animation: nd-flash 1400ms var(--nd-ease);
+      }
+    }
+
+    &[data-nd-flash='still'] > .nd-message-body::after {
+      opacity: 0.5;
+      animation: none;
+    }
+  }
+
+  /*
+   * Only what stands beside or over a message needs its place, and here all of it is in the card. A place of its own is a layer
+   * more for each message in each picture of a scroll.
+   */
+  .nd-message[data-only-card]:not([data-nd-held], [data-nd-flash]) {
+    position: static;
+  }
+
   .nd-message > .nd-message-avatar {
     grid-row: 1 / span 5;
     grid-column: 1;
@@ -63,7 +105,6 @@
     gap: 0.125rem 0.5rem;
     max-inline-size: 100%;
     font-size: var(--nd-text-s);
-    line-height: 1.3;
   }
 
   .nd-message-author {
@@ -78,9 +119,10 @@
   }
 
   .nd-message-body {
+    color: var(--nd-text);
     min-inline-size: 0;
     max-inline-size: 100%;
-    line-height: 1.55;
+    line-height: var(--nd-message-line);
     overflow-wrap: anywhere;
 
     & > :is(p, ul, ol, pre, blockquote),
@@ -93,6 +135,11 @@
       inline-size: 100%;
     }
 
+    /* A note between the messages is quieter than they are. */
+    [data-from='system'] > & {
+      color: inherit;
+    }
+
     /* A box that scrolls would need a place in the tab order. */
     & > pre {
       white-space: pre-wrap;
@@ -102,51 +149,50 @@
   /* The same letters and lines as in a large `Prose`. */
   .nd-message[data-size='large'] > .nd-message-body,
   .nd-conversation[data-size='large'] .nd-message:not([data-size='medium']) > .nd-message-body {
-    /* A log or code that the user put in needs longer lines. */
-    --nd-message-card: 45rem;
-    font-size: 0.9375rem;
-    line-height: 1.65;
+    font-size: var(--nd-read-size);
+    line-height: var(--nd-read-line);
 
     @media (pointer: coarse) {
-      font-size: 1rem;
+      font-size: var(--nd-read-size-touch);
+      line-height: var(--nd-read-line-touch);
     }
   }
 
   /* The words of the user are on a card. The answer is text on the page. */
   .nd-message[data-from='user'] > .nd-message-body {
-    /* On a phone, the room at its start shows who wrote. */
-    max-inline-size: min(100% - 2.5rem, var(--nd-message-card, 34rem));
-    padding: calc(0.5rem + var(--nd-nudge) / 2) 0.8125rem 0.5rem;
+    /* The room at its start shows who wrote. On a phone, 88 % would break each short sentence. */
+    --nd-message-wide: max(88%, min(100% - 2.5rem, 20rem));
+    max-inline-size: min(var(--nd-message-wide), 45rem);
+    /* The border is a part of the space. */
+    padding: calc(var(--nd-bubble-block) - 1px + var(--nd-nudge) / 2) calc(var(--nd-bubble-inline) - 1px)
+      calc(var(--nd-bubble-block) - 1px - var(--nd-nudge) / 2);
+    /* No word is alone in the last line. */
+    text-wrap: pretty;
     border: 1px solid transparent;
-    border-radius: var(--nd-radius-l);
-    background: var(--nd-thumb);
-    box-shadow: var(--nd-edge-tab);
-    color: var(--nd-on-thumb);
-
-    /* The color of a link is for the page, not for this card. */
-    & a {
-      color: inherit;
-    }
+    border-radius: var(--nd-radius-bubble);
+    /* The colors of the page are readable on it, so each part can be in it: code, a link, a quote, a tag. */
+    --nd-fill: var(--nd-bubble-fill);
+    /* A file has the same quiet ground in each of its forms. */
+    --nd-file-ground: var(--nd-fill);
+    --nd-file-edge: none;
+    /* A picture lies directly on the card. Its corners are the ones of a file. */
+    --nd-picture-ground: transparent;
+    background: var(--nd-bubble);
 
     @media (forced-colors: active) {
       border-color: CanvasText;
     }
 
-    /* The colors of a button are for the page, too. */
+    /* Its text starts below the text of the message. */
     & > .nd-more > .nd-button {
       margin-inline-start: -0.625rem;
-      background: none;
-      color: inherit;
-      text-decoration: underline;
-      text-underline-offset: 0.2em;
     }
 
     /* Only a line of small parts, until the server has the message. */
     [data-state='sending'] > & {
       border: 1px dashed var(--nd-line-strong);
+      --nd-fill: inherit;
       background: none;
-      box-shadow: none;
-      color: var(--nd-ink);
     }
   }
 
@@ -158,8 +204,18 @@
     gap: 0.5rem;
     max-inline-size: 100%;
 
-    [data-from='user'] > & {
-      justify-content: flex-end;
+    /* The area of a low card for a finger is 6 px larger above and below it, and no area lies on a different one. */
+    @media (pointer: coarse) {
+      row-gap: 0.75rem;
+    }
+  }
+
+  /* The files of the user are in the same card as the words. */
+  .nd-message-body > .nd-message-files {
+    margin-block: 0.25rem;
+
+    &[data-words] {
+      margin-block-end: 0.5rem;
     }
   }
 
@@ -189,8 +245,6 @@
 
   /* These take no room. They are there for the Tab key, also while nobody sees them. */
   .nd-message[data-actions='over'] {
-    container-type: inline-size;
-
     & .nd-message-actions {
       position: absolute;
       inset-block-start: 0.125rem;
@@ -202,7 +256,6 @@
       background: var(--nd-float);
       color: var(--nd-ink);
       line-height: 1.2;
-      opacity: 0;
       pointer-events: none;
       user-select: none;
 
@@ -210,87 +263,281 @@
         border-color: CanvasText;
       }
 
+      /* Many buttons take more lines. With one line, they would make the page wider, also while nobody sees them. */
       & > .nd-message-tools {
-        flex-wrap: nowrap;
         margin-inline-start: 0;
       }
     }
 
-    &:focus-within .nd-message-actions,
+    /* A long press on a link or a picture opens the menu of the message, and not the one of iOS. */
+    @media (pointer: coarse) {
+      -webkit-touch-callout: none;
+    }
+
     & .nd-message-actions:has([aria-expanded='true']) {
-      opacity: 1;
       pointer-events: auto;
     }
 
-    @media (hover: hover) {
-      &:hover .nd-message-actions {
-        opacity: 1;
+    /*
+     * A touch leaves the focus on the button, and then nobody needs the buttons longer. For a key, they get a row of their
+     * own, because there is no free place beside the words.
+     */
+    @media (hover: none) {
+      &:not([data-nd-held]) .nd-message-actions:has(:focus-visible) {
+        position: static;
         pointer-events: auto;
       }
     }
 
-    /* Beside the card. A card without room beside it has them over its lower corner. */
+    @media (hover: hover) {
+      &:focus-within .nd-message-actions,
+      &:hover .nd-message-actions {
+        pointer-events: auto;
+      }
+    }
+
+    /* Beside the card. Many buttons take more lines, so they are never over the words. */
     & > .nd-message-body > .nd-message-actions {
+      box-sizing: border-box;
       inset-block: auto 0;
-      inset-inline-end: min(100% + 0.375rem, 100cqi - 9rem);
+      inset-inline-end: calc(100% + 0.375rem);
+      inline-size: max-content;
+      /* `cqi` is the width of the message, see below. */
+      max-inline-size: calc(100cqi - 100% - 0.375rem);
     }
   }
 
   .nd-message[data-actions='over'][data-from='user'] > .nd-message-body {
     position: relative;
 
+    /* The buttons stand beside the card, so they never cover the words. */
+    @media (hover: hover) {
+      max-inline-size: min(var(--nd-message-wide), 45rem, 100% - 7rem);
+    }
+
     /* A long press opens the menu, which can also copy the text. */
     @media (pointer: coarse) {
       user-select: none;
       -webkit-user-select: none;
-      -webkit-touch-callout: none;
     }
   }
 
-  /* The menu after a long press: the same buttons below each other, with their names. */
+  /*
+   * The buttons beside a card take the room that the card leaves, so they need the width of the message. Only while they
+   * show: with a container in each message, the browser does the layout of the list before the style is ready, in each
+   * picture of a scroll.
+   */
+  .nd-message[data-actions='over'][data-from='user']:not([data-nd-held]):is(:hover, :focus-within),
+  .nd-message[data-actions='over']:not([data-nd-held]):has(
+      > .nd-message-body > .nd-message-actions [aria-expanded='true']
+    ) {
+    container-type: inline-size;
+  }
+
+  /*
+   * The menu after a long press: the same buttons below each other, with their names. It has the values of `Menu` on a touch
+   * screen, see `popup.css` and `menu.css`. `message-hold.ts` moves it into the view and gives it the room there.
+   */
   .nd-message[data-actions='over'][data-nd-held] {
     & .nd-message-actions {
       z-index: 1;
-      inset: 100% 0.5rem auto auto;
+      box-sizing: border-box;
+      /* Below the message and at its side. Without the script, it can go out of the view, but it is complete. */
+      inset-block: calc(100% - 0.25rem) auto;
+      inset-inline: 0.5rem auto;
+      inline-size: max-content;
+      min-inline-size: min(10rem, var(--nd-held-wide, 100vw - 2rem));
+      max-inline-size: min(20rem, var(--nd-held-wide, 100vw - 2rem));
+      max-block-size: var(--nd-held-high, none);
       padding: 0.25rem;
+      overflow: hidden auto;
+      overscroll-behavior: contain;
+      border-color: transparent;
       border-radius: var(--nd-radius-l);
       box-shadow: var(--nd-edge-float);
-      opacity: 1;
+      overflow-wrap: anywhere;
       pointer-events: auto;
+
+      @media (forced-colors: active) {
+        border-color: CanvasText;
+      }
     }
 
-    &:not([data-from='user']) .nd-message-actions {
-      inset: 100% auto auto 0.5rem;
+    &[data-from='user'] > .nd-message-actions {
+      inset-inline: auto 0.5rem;
     }
 
     & > .nd-message-body > .nd-message-actions {
-      inset: calc(100% + 0.25rem) 0 auto auto;
+      inset-block: calc(100% + 0.25rem) auto;
+      /* The edge of the card is 1 px outside of this place. */
+      inset-inline: auto -1px;
     }
 
-    &[data-nd-held='above'] .nd-message-actions {
-      inset-block: auto 100%;
+    &[data-nd-held='above'] {
+      & > .nd-message-actions {
+        inset-block: auto calc(100% - 0.25rem);
+      }
+
+      & > .nd-message-body > .nd-message-actions {
+        inset-block: auto calc(100% + 0.25rem);
+      }
     }
 
-    &[data-nd-held='above'] > .nd-message-body > .nd-message-actions {
-      inset-block: auto calc(100% + 0.25rem);
-    }
-
-    & .nd-message-tools {
-      flex-direction: column;
+    & .nd-message-actions > .nd-message-tools {
+      flex-flow: column nowrap;
       gap: 0;
-      color: inherit;
+      margin: 0;
+      color: var(--nd-text);
     }
 
-    & .nd-message-actions .nd-icon-button {
-      justify-content: flex-start;
-      inline-size: 100%;
-      min-inline-size: 10rem;
-      padding-inline: 0.625rem;
+    /* It is information and no action. So it is a low line at the end, wherever the application puts it. */
+    & .nd-message-tools > time {
+      order: 1;
+      padding: calc(0.25rem + var(--nd-nudge) / 2) 0.5625rem 0.375rem;
+      color: var(--nd-dim);
+      font-size: var(--nd-text-xs);
+    }
 
+    & .nd-message-actions .nd-button {
+      display: grid;
+      grid-template-columns: 1rem minmax(0, 1fr);
+      align-content: center;
+      align-items: center;
+      justify-content: start;
+      gap: 0 0.5625rem;
+      inline-size: 100%;
+      min-inline-size: 0;
+      max-inline-size: none;
+      min-block-size: 2.75rem;
+      margin: 0;
+      padding: calc(0.25rem + var(--nd-nudge) / 2) 0.5625rem 0.25rem;
+      overflow: visible;
+      border: 0;
+      border-radius: calc(var(--nd-radius-l) - 0.25rem);
+      /* Said here, or the build gives a form to the states of all other buttons too, for example of the one that sends. */
+      corner-shape: var(--nd-corner);
+      font-size: var(--nd-text-m);
+      font-weight: var(--nd-weight);
+      text-align: start;
+      white-space: normal;
+
+      & > svg {
+        grid-area: 1 / 1;
+        inline-size: 1rem;
+        block-size: 1rem;
+        margin-block-start: calc(var(--nd-nudge) * -1);
+      }
+
+      /* The name. For a small button, this is the larger area for a finger, but here the row is large enough. */
       &::after {
+        content: none;
+      }
+
+      &.nd-icon-button::after {
         content: attr(aria-label);
-        padding-block-start: var(--nd-nudge);
-        white-space: nowrap;
+        position: static;
+        grid-area: 1 / 2;
+        min-inline-size: 0;
+      }
+
+      /* Why it is off. As in `Menu`, the name keeps its complete row, and the reason stands close below it. */
+      &[data-nd-reason] {
+        grid-template-rows: minmax(2.75rem, auto) auto;
+        padding-block: 0;
+
+        &:not([aria-busy])::before {
+          content: attr(data-nd-reason);
+          grid-area: 2 / 2;
+          margin-block-start: -0.25rem;
+          padding-block-end: 0.375rem;
+          color: var(--nd-dim);
+          font-size: var(--nd-text-xs);
+        }
+      }
+
+      /* The words of a button without an icon start where the other names start. */
+      &:not(.nd-icon-button) {
+        display: flex;
+        justify-content: flex-start;
+        gap: 0.5625rem;
+
+        &:not(:has(> svg)) {
+          padding-inline-start: 2.125rem;
+        }
+      }
+
+      &:not([data-variant='primary']) {
+        background: transparent;
+        box-shadow: none;
+
+        &:is(:not([data-tone]), [data-tone='neutral']):not([data-variant='danger']) {
+          color: var(--nd-text);
+
+          & > svg {
+            color: var(--nd-dim);
+          }
+        }
+
+        &:is(:active, [aria-expanded='true']):not([data-disabled]) {
+          background: var(--nd-highlight);
+        }
+
+        &[data-disabled]:not([aria-busy]) {
+          color: var(--nd-off);
+
+          & > svg {
+            color: inherit;
+          }
+        }
+      }
+
+      /* What is chosen, for example an opinion: the check mark of a menu. Only the active row has a ground. */
+      &[aria-pressed='true'] {
+        forced-color-adjust: auto;
+
+        /* The colors of a pressed button are for its ground, and in a menu it has none. */
+        &:not([data-disabled]):not([data-variant='primary']) {
+          color: inherit;
+
+          & > svg {
+            color: inherit;
+          }
+        }
+
+        &.nd-icon-button {
+          grid-template-columns: 1rem minmax(0, 1fr) auto;
+        }
+
+        &:not([aria-busy], [data-nd-reason])::before {
+          content: '';
+          grid-area: 1 / 3;
+          flex: none;
+          order: 1;
+          inline-size: 0.3125rem;
+          block-size: 0.5625rem;
+          margin-inline: auto 0.1875rem;
+          margin-block-start: calc(-0.1875rem - var(--nd-nudge));
+          border: solid currentColor;
+          border-width: 0 1.75px 1.75px 0;
+          rotate: 45deg;
+        }
+      }
+
+      /* The ring stands in the place of the icon, and the name stays. */
+      &[aria-busy] {
+        color: var(--nd-dim);
+
+        &::before {
+          position: static;
+          grid-area: 1 / 1;
+          margin: 0;
+        }
+      }
+
+      @media (forced-colors: active) {
+        &[data-disabled] {
+          color: GrayText;
+        }
       }
     }
   }

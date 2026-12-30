@@ -150,8 +150,9 @@ export const ConversationList = withRef(function ConversationList<
                 const href = safeHref(item.href);
                 const content = (
                   <>
-                    {item.state ? <Dot tone={item.state.tone} label={item.state.label} /> : null}
                     <span className="nd-chats-title nd">{item.title}</span>
+                    {/* At the end, so that all titles start at one line and nothing moves when a state comes. */}
+                    {item.state ? <Dot tone={item.state.tone} label={item.state.label} /> : null}
                   </>
                 );
                 return (

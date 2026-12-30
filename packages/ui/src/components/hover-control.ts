@@ -1,7 +1,7 @@
 // One set of listeners for all parts that open while the pointer is on a control. A control has only an attribute and one
 // entry here, because a page can have hundreds of links with a card.
 
-import { useEffect, useRef, type RefObject } from 'react';
+import { useLayoutEffect, useRef, type RefObject } from 'react';
 
 interface Hover {
   openDelay: number;
@@ -112,12 +112,12 @@ export function useHover(
   { openDelay, closeDelay, shown, light, change, popup }: HoverPart,
 ): void {
   const latest = useRef<Hover['change']>(undefined);
-  useEffect(() => {
+  useLayoutEffect(() => {
     latest.current = (open) => {
       if (open ? !shown : light) change(open, 'hover');
     };
   });
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!on) return undefined;
     if (!pages.has(document)) listen(document);
     hovers.set(name, {

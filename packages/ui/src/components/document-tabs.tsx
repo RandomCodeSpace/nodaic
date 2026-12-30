@@ -9,11 +9,13 @@ import {
   type ReactElement,
   type ReactNode,
 } from 'react';
+import { lessMotion } from './less-motion.ts';
 import { useLayoutEffect } from './use-layout-effect.ts';
 import type { Name } from './closed-types.ts';
 import { cx } from './cx.ts';
 import { ChevronRightIcon, CloseIcon } from './icons.tsx';
 import type { NativeProps } from './native-props.ts';
+import { usePanelStop } from './panel-stop.ts';
 import { markMore, reveal } from './scroll-row.ts';
 import { Tooltip } from './tooltip.tsx';
 import { useJoinedRef } from './use-joined-ref.ts';
@@ -118,7 +120,7 @@ export const DocumentTabs = withRef(function DocumentTabs<
       reveal(row, tabAt(row, chosen));
       markMore(box, row);
     };
-    show();
+    // Its first message comes before the picture, and after the layout that the browser does for it.
     const sizes = new ResizeObserver((entries) => {
       if (entries.some((entry) => entry.target === row)) show();
       else markMore(box, row);
@@ -225,12 +227,28 @@ export const DocumentTabs = withRef(function DocumentTabs<
           />
         ))}
       </div>
-      <span className="nd-document-tabs-more nd" data-side="left" aria-hidden="true">
-        <ChevronRightIcon />
-      </span>
-      <span className="nd-document-tabs-more nd" data-side="right" aria-hidden="true">
-        <ChevronRightIcon />
-      </span>
+      {/* Only for a pointer: the arrow keys go to each tab, and a screen reader reads all of them. */}
+      {(['left', 'right'] as const).map((side) => (
+        <button
+          key={side}
+          type="button"
+          tabIndex={-1}
+          aria-hidden="true"
+          className="nd-document-tabs-more nd"
+          data-side={side}
+          // The focus stays at its tab.
+          onMouseDown={(event) => event.preventDefault()}
+          onClick={() => {
+            const row = list.current;
+            row?.scrollBy({
+              left: row.clientWidth * (side === 'left' ? -0.8 : 0.8),
+              behavior: lessMotion() ? 'instant' : 'smooth',
+            });
+          }}
+        >
+          <ChevronRightIcon />
+        </button>
+      ))}
       <span id={hint} className="nd-part nd" hidden>
         {words.closeTabHint}
       </span>
@@ -388,11 +406,13 @@ export const DocumentTabPanel = withRef(function DocumentTabPanel<Value extends 
   { tabs, value, className, ...rest }: DocumentTabPanelProps<Value>,
   ref: ForwardedRef<HTMLDivElement>,
 ): ReactElement {
+  const panel = useRef<HTMLDivElement>(null);
+  usePanelStop(panel);
   return (
     <div
       tabIndex={0}
       {...rest}
-      ref={ref}
+      ref={useJoinedRef(panel, ref)}
       id={`${tabs}-panel`}
       role="tabpanel"
       aria-labelledby={tabId(tabs, value)}

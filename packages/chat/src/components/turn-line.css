@@ -14,27 +14,85 @@
     min-block-size: 1.75rem;
   }
 
-  .nd-turn-line {
+  /* The words, the changes, and then the arrow. A press on each free place of it is for the button of the line. */
+  .nd-turn-lead {
+    position: relative;
     display: flex;
     flex: 0 1 auto;
     align-items: center;
-    gap: 0.5rem;
     min-inline-size: 0;
+    color: var(--nd-dim);
+    font-variant-numeric: tabular-nums;
+    line-height: var(--nd-text-s-line);
+
+    /* The button of a line can be only a short time, for example "9s". */
+    &[data-folds] {
+      @media (pointer: coarse) {
+        min-inline-size: 2.75rem;
+      }
+    }
+
+    /* The arrow is last. It keeps its place, so nothing moves when it shows. */
+    &[data-folds]::after {
+      content: '';
+      flex: none;
+      inline-size: 0.375rem;
+      block-size: 0.375rem;
+      margin-inline: 0.5rem 0.25rem;
+      border: 0 solid var(--nd-dim);
+      border-block-end-width: calc(var(--nd-icon-line) * 1px);
+      border-inline-end-width: calc(var(--nd-icon-line) * 1px);
+      rotate: -45deg;
+      pointer-events: none;
+    }
+
+    &:is([dir='rtl'] *)::after {
+      rotate: 45deg;
+    }
+
+    &[data-open]::after {
+      translate: 0 -0.09375rem;
+      rotate: 45deg;
+    }
+
+    &[data-open]:is([dir='rtl'] *)::after {
+      rotate: -45deg;
+    }
+
+    /* Always there, or the line looks like a text. It is quiet until the pointer or the focus comes. */
+    &:not(:has(:focus-visible))::after {
+      opacity: 0.6;
+    }
+
+    @media (hover: hover) {
+      &[data-folds]:hover {
+        color: var(--nd-ink);
+
+        &::after {
+          opacity: 1;
+        }
+      }
+    }
+
+    @media (forced-colors: active) {
+      &[data-folds]::after {
+        border-color: ButtonText;
+        opacity: 1;
+      }
+    }
+  }
+
+  .nd-turn-line,
+  .nd-turn-changes {
     min-block-size: 1.75rem;
     margin: 0;
     padding: 0;
     border: 0;
-    border-radius: var(--nd-radius-xs);
     background: none;
-    color: var(--nd-dim);
+    color: inherit;
     font: inherit;
-    font-variant-numeric: tabular-nums;
-    line-height: 1.35;
+    font-variant-numeric: inherit;
     text-align: start;
-
-    [data-state='running'] > .nd-turn-row > & {
-      color: var(--nd-ink);
-    }
 
     &:is(button) {
       cursor: pointer;
@@ -42,63 +100,98 @@
     }
 
     &:focus-visible {
-      outline: 2px solid var(--nd-focus);
-      outline-offset: 0;
-    }
-
-    &:is(button)::after {
-      content: '';
-      flex: none;
-      inline-size: 0.375rem;
-      block-size: 0.375rem;
-      margin-inline: 0.0625rem 0.25rem;
-      border: 0 solid var(--nd-faint);
-      border-block-end-width: 1.5px;
-      border-inline-end-width: 1.5px;
-      rotate: -45deg;
-    }
-
-    &:is([dir='rtl'] *)::after {
-      rotate: 45deg;
-    }
-
-    &[aria-expanded='true'] {
-      color: var(--nd-ink);
-    }
-
-    &[aria-expanded='true']::after {
-      margin-block-start: -0.1875rem;
-      rotate: 45deg;
-    }
-
-    &[aria-expanded='true']:is([dir='rtl'] *)::after {
-      rotate: -45deg;
-    }
-
-    @media (hover: hover) {
-      &:is(button):hover {
-        color: var(--nd-ink);
-      }
-
-      &:is(button):hover::after {
-        border-color: var(--nd-ink);
-      }
+      outline: none;
     }
 
     @media (pointer: coarse) {
       min-block-size: 2.75rem;
     }
+  }
 
-    @media (forced-colors: active) {
-      &:is(button)::after {
-        border-color: ButtonText;
+  .nd-turn-line {
+    display: flex;
+    flex: 0 1 auto;
+    align-items: center;
+    gap: 0.5rem;
+    min-inline-size: 0;
+
+    &:is(button)::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+    }
+
+    /* A short time, for example "4s", is less than 44 px wide before the changes start. The side of the line is free. */
+    &:is(button):not(:last-child) {
+      @media (pointer: coarse) {
+        min-inline-size: 1.375rem;
+
+        &::after {
+          inset-inline-start: -0.75rem;
+        }
+      }
+    }
+
+    &:focus-visible::after {
+      border-radius: var(--nd-radius-xs);
+      outline: 2px solid var(--nd-focus);
+    }
+  }
+
+  .nd-turn-point {
+    flex: none;
+    margin-inline: 0.3em;
+    padding-block-start: var(--nd-nudge);
+    pointer-events: none;
+  }
+
+  /* It lies over the button of the line. */
+  .nd-turn-changes {
+    position: relative;
+    z-index: 1;
+    flex: none;
+    padding-block-start: var(--nd-nudge);
+    border-radius: var(--nd-radius-xs);
+    white-space: nowrap;
+
+    /* A short count, for example "1 file", is less than 44 px wide. */
+    @media (pointer: coarse) {
+      &::after {
+        content: '';
+        position: absolute;
+        inset-block: 0;
+        /* Before it is the button of the line. */
+        inset-inline: 0 min(0px, 100% - 2.75rem);
+      }
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--nd-focus);
+    }
+
+    @media (hover: hover) {
+      &:hover {
+        color: var(--nd-ink);
+        text-decoration: underline;
+        text-underline-offset: 0.2em;
       }
     }
   }
 
-  /* Only for a screen reader. It has no size, so nobody sees it. */
+  /* The text around it has the space above already. */
+  .nd-turn-lead .nd-turn-count {
+    padding-block-start: 0;
+  }
+
+  /* What runs now. The time and the other facts stay quiet. */
+  .nd-turn-live {
+    color: var(--nd-live);
+  }
+
+  /* Only for a screen reader. It has no size, so nobody sees it. With a line height, it would move the words up. */
   .nd-turn-press {
     font-size: 0;
+    line-height: 0;
   }
 
   .nd-turn-text {
@@ -118,9 +211,18 @@
     color: var(--nd-dim);
   }
 
+  /* A turn that stopped has no color, but a person must see at once why the answer ends there. */
+  [data-state='stopped'] > .nd-turn-row .nd-turn-state:not([data-tone]) {
+    color: var(--nd-ink);
+  }
+
   .nd-turn-state[data-tone] {
     color: var(--nd-tone-text);
-    font-weight: var(--nd-weight-medium);
+
+    /* Only a turn that needs the user is stronger than the other lines. */
+    [data-state='waiting'] > .nd-turn-row & {
+      font-weight: var(--nd-weight-medium);
+    }
   }
 
   .nd-turn-main,
@@ -131,17 +233,22 @@
     gap: 0.125rem;
   }
 
-  /* They keep their place, so nothing moves when they show. */
-  @media (hover: hover) {
-    .nd-turn-row:not(:hover) > .nd-turn-actions:not(:focus-within, :has([aria-expanded='true'])) {
-      opacity: 0;
+  /* The line ends 8 px before the first icon, so the area for a finger grows to the outer side: 5 + 28 + 11 px.
+   * It starts in the border of 1 px. */
+  @media (pointer: coarse) {
+    .nd-turn-main > .nd-icon-button[data-size='small']:first-child::after {
+      inset-inline: -0.375rem -0.75rem;
+    }
+
+    .nd-turn-main + .nd-turn-actions {
+      margin-inline-start: 0.1875rem;
     }
   }
 
   .nd-turn-detail {
     min-inline-size: 0;
     padding-block: 0.25rem 0.5rem;
-    line-height: 1.5;
+    line-height: 1.25rem;
     overflow-wrap: anywhere;
   }
 }

@@ -122,8 +122,8 @@ function isDrawn(element: Element): boolean {
 }
 
 /**
- * Follows if the element is visible in the page. It is `undefined` in the first render. Only a change of an attribute
- * around the element or of its size starts a look, and both come before the next picture.
+ * Follows if the element is visible in the page. Only a change of an attribute around the element or of its size starts a
+ * look. It is `undefined` until the first picture, and for an element that never had a box.
  */
 export function useShown(element: RefObject<HTMLElement | null>, active: boolean): boolean | undefined {
   const [shown, setShown] = useState<boolean>();
@@ -137,10 +137,12 @@ export function useShown(element: RefObject<HTMLElement | null>, active: boolean
       last = next;
       setShown(next);
     };
-    look();
     const changes = new MutationObserver(look);
     for (let at: Element | null = node; at; at = at.parentElement)
       changes.observe(at, { attributeFilter: ['hidden', 'inert', 'class', 'style', 'open'] });
+    // Its first message is the first look. It comes after the layout that the browser does for its picture. A look right here
+    // would do all styles of the page one time more, while the application starts. React draws after the picture: with
+    // `flushSync`, a size can change in the message, and the browser reports this as an error of the page.
     const sizes = new ResizeObserver(look);
     sizes.observe(node);
     return () => {

@@ -4,8 +4,10 @@ import {
   changesOf,
   cutMarks,
   evenHeights,
+  goneOf,
   linesOf,
   ownHeights,
+  placeOf,
   rangeOf,
   readHtml,
   rowsOf,
@@ -69,7 +71,7 @@ describe('heights', () => {
   });
 
   test('of equal lines need no list', () => {
-    const heights = evenHeights(50_000, 21.25);
+    const heights = evenHeights(50_000, 20);
     expect(heights.top(50_001)).toBe(heights.total());
     expect(heights.at(heights.top(35_000))).toBe(35_000);
     expect([heights.at(-1), heights.at(1e9)]).toEqual([1, 50_000]);
@@ -124,6 +126,28 @@ describe('the HTML of a line', () => {
     for (const part of ['<', '&', '<span', '<span>', '</span>', '<span class="', '&#', '<span class="a">a'])
       expect(readHtml(part.repeat(100_000), 'a')).toBeUndefined();
   });
+});
+
+test('lines that are gone have a place in the file, also some at the same one', () => {
+  const places = goneOf(
+    [
+      { before: 900, lines: ['end'] },
+      { before: 3, lines: ['a', 'b'] },
+      { before: -2, lines: ['first'] },
+      { before: 3, lines: ['c'] },
+      { before: 4, lines: [] },
+      { before: Number.NaN, lines: ['x'] },
+    ],
+    10,
+  );
+  expect([...places]).toEqual([
+    [1, ['first']],
+    [3, ['a', 'b', 'c']],
+    [11, ['end']],
+  ]);
+  expect([...goneOf([{ before: 5, lines: ['a'] }], 0)]).toEqual([[1, ['a']]]);
+  expect(goneOf(undefined, 3).size).toBe(0);
+  expect([placeOf(-3, 10), placeOf(4.5, 10), placeOf(900, 10)]).toEqual([1, 4, 11]);
 });
 
 test('marks cut the tokens, also over the end of a token', () => {

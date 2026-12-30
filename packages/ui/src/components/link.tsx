@@ -4,7 +4,10 @@ import { ExternalIcon } from './icons.tsx';
 import { withRef } from './with-ref.ts';
 import type { NativeProps } from './native-props.ts';
 
-interface LinkBase extends Omit<NativeProps<'a'>, 'href' | 'onClick'> {}
+interface LinkBase extends Omit<NativeProps<'a'>, 'href' | 'onClick'> {
+  /** For a name in a list: the color of the text, with a line only at the pointer and the focus. Not for a sentence. */
+  quiet?: boolean;
+}
 
 type External =
   | { external?: false; externalLabel?: never }
@@ -29,7 +32,7 @@ type Goal =
 export type LinkProps = LinkBase & Goal;
 
 export const Link = withRef(function Link(
-  { external = false, externalLabel, href, onClick, className, children, ...rest }: LinkProps,
+  { external = false, externalLabel, href, onClick, quiet = false, className, children, ...rest }: LinkProps,
   ref: ForwardedRef<HTMLAnchorElement>,
 ): ReactElement {
   if (href === undefined)
@@ -42,6 +45,7 @@ export const Link = withRef(function Link(
         {...rest}
         ref={ref}
         className={cx('nd-link', className)}
+        data-quiet={quiet ? '' : undefined}
         onClick={onClick}
         onKeyDown={(event) => {
           rest.onKeyDown?.(event);
@@ -61,6 +65,7 @@ export const Link = withRef(function Link(
       onClick={onClick}
       ref={ref}
       className={cx('nd-link', className)}
+      data-quiet={quiet ? '' : undefined}
     >
       {children}
       {external ? (

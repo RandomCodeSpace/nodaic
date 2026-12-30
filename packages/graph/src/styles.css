@@ -1,4 +1,5 @@
 @layer nodaic.guard, nodaic.base, nodaic.look, nodaic.text, nodaic.parts;
+@import './reading.css';
 @import './mermaid/mermaid.css';
 @import './mermaid/block.css';
 @import './charts/charts.css';
@@ -129,8 +130,17 @@
 
   /* The project of React Flow asks for this link. */
   .nd-graph .react-flow__attribution {
-    position: absolute;
     z-index: 5;
+  }
+
+  /* It is the same text in the picture, before there is a live graph. */
+  .nd-graph-by {
+    direction: ltr;
+  }
+
+  .nd-graph .react-flow__attribution,
+  .nd-graph .nd-graph-by {
+    position: absolute;
     inset-block-end: 0;
     inset-inline-end: 0;
     padding: 0.125rem 0.375rem;
@@ -143,7 +153,7 @@
       inset-inline: 0 auto;
     }
 
-    & a {
+    & :is(a, span) {
       color: var(--nd-dim);
       text-decoration: none;
 
@@ -169,10 +179,12 @@
 
   .nd-graph {
     position: relative;
+    /* Its points stand below it, and its buttons and the map above it. All of them stay below a part of the page, such as a menu. */
     isolation: isolate;
     min-inline-size: 0;
     block-size: var(--nd-graph-height, 24rem);
     overflow: hidden;
+    border-radius: var(--nd-radius-l);
     background: var(--nd-graph-ground, var(--nd-canvas));
     font-size: var(--nd-text-m);
   }
@@ -188,7 +200,7 @@
     display: grid;
 
     /* The space for the zoom buttons. */
-    .nd-graph[data-controls] > & {
+    .nd-graph[data-controls]:not([data-embedded]) > &:not([data-placed]) {
       inset-block-end: 44px;
     }
   }
@@ -207,10 +219,33 @@
 
   .nd-graph-live:not([data-ready]) {
     visibility: hidden;
+
+    /* React Flow makes each node visible by itself. It would lie on the picture too early, and take the end of a press. */
+    & .react-flow__node {
+      visibility: hidden !important;
+    }
   }
 
   .nd-graph-live:focus {
     outline: 0;
+  }
+
+  /* The script gave the drawing the view of the live graph. */
+  .nd-graph-stage[data-placed] {
+    & .nd-graph-space {
+      display: none;
+    }
+
+    & .nd-graph-drawing {
+      margin: 0;
+      max-inline-size: none;
+      max-block-size: none;
+    }
+  }
+
+  .nd-graph-stage:focus-visible {
+    outline: 2px solid var(--nd-focus);
+    outline-offset: -2px;
   }
 
   .nd-graph-paper {
@@ -221,6 +256,17 @@
   .nd-graph-space {
     grid-area: 1 / 1;
     visibility: hidden;
+  }
+
+  figure.nd-graph-picture {
+    container: nd-picture / inline-size;
+  }
+
+  /* A picture that is a little too wide for a normal column shows complete. On a phone it scrolls. */
+  @container nd-picture (width >= 480px) {
+    .nd-graph-space[data-small] {
+      display: none;
+    }
   }
 
   .nd-graph-drawing {
@@ -289,37 +335,44 @@
     }
   }
 
-  /* A soft edge says that a wide picture goes on. See `fade.css` of `@nodaic/ui`. */
+  /*
+   * A soft edge says that a wide picture goes on. See `fade.css` of `@nodaic/ui`. `data-fits` comes from the script: a picture
+   * that is complete in its place has no animation. HTML without a script always has them.
+   */
   @supports (animation-timeline: scroll()) {
     .nd-graph-picture > .nd-graph-paper {
       scrollbar-width: none;
     }
 
-    .nd-graph-picture > .nd-graph-paper:not(:focus-visible) {
-      mask-image: linear-gradient(
-        to right,
-        transparent,
-        #000 min(1.5rem, var(--nd-fade-start)),
-        #000 calc(100% - min(1.5rem, var(--nd-fade-end))),
-        transparent
-      );
+    .nd-graph-picture > .nd-graph-paper:not(:focus-visible, [data-fits]) {
+      mask-image: var(--nd-fade-on)
+        linear-gradient(
+          to right,
+          transparent,
+          #000 min(1.5rem, var(--nd-fade-start)),
+          #000 calc(100% - min(1.5rem, var(--nd-fade-end))),
+          transparent
+        );
       animation:
         nd-fade-start 1ms linear both,
-        nd-fade-end 1ms linear both;
+        nd-fade-end 1ms linear both,
+        nd-fade-on 1ms linear both;
       animation-timeline: scroll(self inline);
       animation-range:
         0 calc(100% + 1px),
-        0 100%;
+        0 100%,
+        0 calc(100% + 1px);
     }
 
-    [dir='rtl'] .nd-graph-picture > .nd-graph-paper:not(:focus-visible) {
-      mask-image: linear-gradient(
-        to left,
-        transparent,
-        #000 min(1.5rem, var(--nd-fade-start)),
-        #000 calc(100% - min(1.5rem, var(--nd-fade-end))),
-        transparent
-      );
+    [dir='rtl'] .nd-graph-picture > .nd-graph-paper:not(:focus-visible, [data-fits]) {
+      mask-image: var(--nd-fade-on)
+        linear-gradient(
+          to left,
+          transparent,
+          #000 min(1.5rem, var(--nd-fade-start)),
+          #000 calc(100% - min(1.5rem, var(--nd-fade-end))),
+          transparent
+        );
     }
   }
 
@@ -372,16 +425,15 @@
     font-size: 13px;
     line-height: 15px;
     text-align: var(--nd-graph-align);
-    --nd-graph-glow: color-mix(
-      in srgb,
-      var(--nd-graph-ground, var(--nd-canvas)) var(--nd-graph-halo),
-      transparent
-    );
-    text-shadow:
+    --nd-graph-glow: var(--nd-graph-ground, var(--nd-canvas));
+    /* The look gives `none`, or nothing. A shadow without a color costs as much as one with a color. */
+    text-shadow: var(
+      --nd-graph-halo,
       0 0 2px var(--nd-graph-glow),
       0 0 2px var(--nd-graph-glow),
       0 0 3px var(--nd-graph-glow),
-      0 0 3px var(--nd-graph-glow);
+      0 0 3px var(--nd-graph-glow)
+    );
 
     &[data-alone] {
       grid-template: var(--nd-graph-form-alone);
@@ -459,6 +511,11 @@
     block-size: 100%;
   }
 
+  /* The card of a node in a text has a place of its own, and the words must be above it. No other node needs this layer. */
+  .nd-graph-card-box + .nd-graph-box {
+    position: relative;
+  }
+
   .nd-graph-mark {
     grid-area: mark;
     display: grid;
@@ -519,7 +576,13 @@
       background: var(--nd-graph-name-selected);
       color: var(--nd-graph-on-name-selected);
       padding: var(--nd-graph-name-space);
+      margin-block-end: var(--nd-graph-name-lift);
       text-shadow: none;
+    }
+
+    /* There, the name is beside its station. */
+    .nd-graph-node[data-selected][data-direction='down'] > & {
+      margin-block-end: 0;
     }
   }
 
@@ -656,44 +719,32 @@
     }
   }
 
-  .nd-graph-dot {
-    fill: var(--nd-raised);
-    stroke: var(--nd-graph-line);
-    stroke-width: 1.5;
-  }
-
   /* The area to press is larger than the port that you see. */
   .nd-graph-port {
     position: absolute;
-    z-index: 1;
     display: grid;
     place-items: center;
     inline-size: 24px;
     block-size: 24px;
     pointer-events: none;
 
-    &::before {
-      content: '';
-      --nd-graph-port-line: min(1.5px, var(--nd-graph-port));
-      inline-size: calc(var(--nd-graph-port) + var(--nd-graph-port-line));
-      block-size: calc(var(--nd-graph-port) + var(--nd-graph-port-line));
-      border: var(--nd-graph-port-line) solid var(--nd-graph-line);
-      border-radius: 50%;
-      background: var(--nd-raised);
+    /* Above the node. A graph to read has ports too, two for each node, and there nobody sees or needs them. */
+    &.connectable {
+      z-index: 1;
     }
 
-    &:not([data-used], .connectionindicator)::before {
-      display: none;
-    }
-
+    /* It shows only where a person can start a line. */
     &.connectionindicator {
       pointer-events: all;
       cursor: crosshair;
 
       &::before {
+        content: '';
         inline-size: 10px;
         block-size: 10px;
-        border-width: 1.5px;
+        border: 1.5px solid var(--nd-graph-line);
+        border-radius: 50%;
+        background: var(--nd-raised);
       }
 
       @media (hover: hover) {
@@ -761,9 +812,12 @@
     }
   }
 
-  /* One finger scrolls the page, also from a node. */
+  /*
+   * One finger scrolls the page, also from a node. On a device with a finger, the library writes `touch-action: none` on each
+   * node that can move.
+   */
   .nd-graph[data-embedded] :is(.react-flow__pane, .react-flow__node, .react-flow__renderer) {
-    touch-action: pan-x pan-y;
+    touch-action: pan-x pan-y !important;
   }
 
   /* The canvas reads its colors here: the line, the mark (fill and ring) and the dot. */
@@ -823,7 +877,7 @@
     display: inline-flex;
     padding: 0.125rem;
     border-radius: var(--nd-radius-m);
-    background: linear-gradient(var(--nd-segmented), var(--nd-segmented)) var(--nd-canvas);
+    background: linear-gradient(var(--nd-field-fill), var(--nd-field-fill)) var(--nd-canvas);
 
     & > button {
       display: grid;
@@ -839,7 +893,6 @@
       font-size: var(--nd-text-s);
       font-weight: var(--nd-weight-medium);
       font-variant-numeric: tabular-nums;
-      line-height: 1.2;
       cursor: pointer;
       -webkit-tap-highlight-color: transparent;
 

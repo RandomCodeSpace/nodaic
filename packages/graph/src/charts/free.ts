@@ -1,9 +1,32 @@
 /* oxlint-disable oxc/no-map-spread -- the foreign option must not change, and each entry gets new fields */
 // The option for a foreign option: its data and its arrangement, with our design.
-import { axisStyle, beyondEnd, common, halo, plot, space, textStyle, tooltipFor, zoomFor } from './base.ts';
+import {
+  axisStyle,
+  beyondEnd,
+  common,
+  edgeOf,
+  endOf as cornersAt,
+  halo,
+  plot,
+  space,
+  textStyle,
+  tooltipFor,
+  zoomFor,
+} from './base.ts';
 import { axisIn, labelIn, paint, pick, plain, seriesIn, tooltipIn, visualIn, type Recolor } from './clean.ts';
-import { colorFor, hash } from './colors.ts';
-import { isPart, isPlainName, items, nameOf, numberOf, part, parts, textOf, type Part } from './json.ts';
+import { colorAlone, colorFor } from './colors.ts';
+import {
+  isPart,
+  isPlainName,
+  items,
+  nameOf,
+  numberOf,
+  part,
+  parts,
+  textOf,
+  valueOf,
+  type Part,
+} from './json.ts';
 import { cellLabels, kinds } from './kinds.ts';
 import {
   axesOf,
@@ -15,6 +38,8 @@ import {
   labelsOf,
   seriesName,
   seriesOf,
+  unitsOf,
+  valuesIn,
 } from './read.ts';
 import {
   cut,
@@ -29,6 +54,8 @@ import {
   type Setting,
 } from './setting.ts';
 import type { ChartOption } from './types.ts';
+import { partsIn } from './scale.ts';
+import { roomKey, scaleAxes, type AxisRoom } from './value-axes.ts';
 import { isSeriesType, type SeriesType } from './words.ts';
 
 const byEntry: ReadonlySet<unknown> = new Set(['pie', 'funnel', 'radar', 'chord', 'graph', 'themeRiver']);
@@ -53,6 +80,7 @@ function known(series: readonly Part[]): SeriesType[] {
 }
 
 export function designFree(option: ChartOption, setting: Setting): Designed {
+  scaleAxes();
   const { theme, words, legend, hidden, ranges, language } = setting;
   const { full, whole } = numbersFor(language);
   const content = contentOf(option);
@@ -76,7 +104,7 @@ export function designFree(option: ChartOption, setting: Setting): Designed {
       .find(Boolean);
     const direct = own || (typeof one['color'] === 'string' ? one['color'] : '');
     if (direct) return direct;
-    if (named.length === 1 && !isClearList) return theme.series[hash(names[place] ?? '') % 8] ?? theme.accent;
+    if (named.length === 1 && !isClearList) return colorAlone(names[place] ?? '', theme);
     return paletteAt(place);
   };
 
@@ -104,11 +132,24 @@ export function designFree(option: ChartOption, setting: Setting): Designed {
       name,
       color: byEntry.has(type) ? list : color,
       // The entries have their colors in the order of the legend, and this order stays if one of them is hidden.
-      ...kinds[type](one, { setting, color, palette: list, alone, mapped, bottom }),
+      ...kinds[type](one, {
+        setting,
+        color,
+        palette: list,
+        alone,
+        mapped,
+        bottom,
+        count: valuesIn(content, one),
+      }),
       ...(isPart(one['tooltip'])
         ? { tooltip: { ...one['tooltip'], valueFormatter: undefined, ...withUnit(one['tooltip'], full) } }
         : {}),
     };
+    if (type === 'bar')
+      return {
+        ...designed,
+        itemStyle: { ...part(designed['itemStyle']), ...cornersOf(content, one, theme) },
+      };
     if (type === 'heatmap') {
       const map = visual.find((_, at) => covers(maps[at] ?? {}, place));
       return map
@@ -194,15 +235,46 @@ export function designFree(option: ChartOption, setting: Setting): Designed {
             yAxis: gridAxes(content, 'yAxis', setting),
           }
         : {}),
-      series: series.map((one, place) => ({
-        ...one,
-        markLine: undefined,
-        markPoint: undefined,
-        markArea: undefined,
-        ...marks[place],
-      })),
+      series: withEdges(
+        series.map((one, place) => ({
+          ...one,
+          markLine: undefined,
+          markPoint: undefined,
+          markArea: undefined,
+          ...marks[place],
+        })),
+        setting,
+        visual.length > 0,
+      ),
     },
   };
+}
+
+/** The round corners of a bar are at its end, and not at the line that it stands on. With a value below zero, all are round. */
+function cornersOf(content: Part, series: Part, { radius }: Setting['theme']): Part {
+  const values = items(series['data']).map((entry) => numberOf(valueOf(entry)));
+  if (series['stack'] !== undefined || !isInGrid(series) || values.length === 0) return {};
+  if (values.some((value) => value === null || value < 0)) return {};
+  const { xAxis, yAxis } = axesOf(content, series);
+  return { borderRadius: cornersAt(radius, !isCategory(xAxis) && isCategory(yAxis) ? 'right' : 'top') };
+}
+
+/**
+ * A line in front of bars gets a thin edge in the color of the ground. It is a series of its own at the end of the list,
+ * so the places of the others stay.
+ */
+function withEdges(series: Part[], { theme, hidden }: Setting, isMapped: boolean): Part[] {
+  if (isMapped || !series.some(({ type }) => type === 'bar')) return series;
+  const isLine = (one: Part): boolean =>
+    one['type'] === 'line' &&
+    one['stack'] === undefined &&
+    Array.isArray(one['data']) &&
+    !hidden.has(textOf(one['name'])) &&
+    part(one['lineStyle'])['opacity'] !== 0;
+  return [
+    ...series.map((one) => (isLine(one) ? { z: 4, ...one } : one)),
+    ...series.filter(isLine).map((one) => edgeOf({ z: 4, ...one }, theme)),
+  ];
 }
 
 /** `'{value} ms'` for the numbers of a tooltip. An option without code cannot have a function here. */
@@ -260,12 +332,29 @@ function endOf(content: Part, setting: Setting): number {
 }
 
 /** One axis of categories shows all labels if they are one below the other. In a row, only those that fit. */
+/** The bars stand on such an axis. */
+const isRow = (axis: Part): boolean => isCategory(axis) || axis['type'] === 'time';
+
+/** The author says nothing about the scale of this axis. */
+const hasNoScale = (axis: Part): boolean =>
+  (axis['type'] ?? 'value') === 'value' &&
+  ['min', 'max', 'interval', 'maxInterval', 'splitNumber', 'startValue', 'boundaryGap'].every(
+    (key) => axis[key] === undefined,
+  );
+
 function gridAxes(content: Part, key: 'xAxis' | 'yAxis', setting: Setting): Part[] {
   const { short, whole } = numbersFor(setting.language);
   const { theme, width, height, ranges } = setting;
   const isDown = key === 'yAxis';
   const others = parts(content[isDown ? 'xAxis' : 'yAxis']);
   const list = parts(content[key]);
+  // Between two axes of numbers, ECharts makes room for the first and the last bar.
+  const hasBars = seriesOf(content).some(({ type }) => type === 'bar');
+  // Some drawings can be below each other.
+  const rows =
+    new Set(parts(content['grid']).map(({ top, bottom }) => `${textOf(top)} ${textOf(bottom)}`)).size || 1;
+  // Its name is above the drawing.
+  const hasUnits = isDown && unitsOf(content).some(Boolean);
   return (list.length > 0 ? list : [{}]).map((axis, at): Part => {
     const isBase = isCategory(axis);
     const both = isBase && others.every(isCategory);
@@ -284,21 +373,29 @@ function gridAxes(content: Part, key: 'xAxis' | 'yAxis', setting: Setting): Part
         }
       : { ...namesIn(visible, width), lines: 2 };
     const line = part(style['splitLine']);
-    const grids = parts(content['grid']).length;
     return {
       ...style,
       ...own,
       type: own['type'] ?? (isBase ? 'category' : 'value'),
+      ...(hasUnits ? { name: undefined } : {}),
       nameLocation: 'middle',
       splitNumber:
         own['splitNumber'] ??
         (isBase || own['max'] !== undefined || own['min'] !== undefined
           ? undefined
           : isDown
-            ? height < 240 || grids > 1
-              ? 3
-              : 5
+            ? 5
             : Math.max(2, Math.round(width / 110))),
+      ...(isBase || range || !hasNoScale(own) || (hasBars && !others.some(isRow))
+        ? {}
+        : {
+            [roomKey]: {
+              parts: isDown ? partsIn((height - 50) / rows) : [4, 6],
+              free: own['scale'] === true,
+              whole: numberOf(own['minInterval']) ?? 0,
+              width: isDown ? undefined : width * 0.8,
+            } satisfies AxisRoom,
+          }),
       axisLine: { ...part(style['axisLine']), show: isBase && !both },
       splitLine: {
         ...line,

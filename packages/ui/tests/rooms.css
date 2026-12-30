@@ -70,3 +70,80 @@
 .test-pages > div {
   overflow: auto;
 }
+
+.test-line {
+  display: flex;
+  justify-content: space-between;
+}
+
+.test-side {
+  inline-size: 300px;
+}
+
+.test-side-end {
+  margin-inline-start: auto;
+}
+
+.test-bottom {
+  position: fixed;
+  inset: auto auto 0 0;
+}
+
+.test-mark {
+  display: inline-block;
+}
+
+.test-meter {
+  inline-size: 48px;
+}
+
+.test-tight {
+  inline-size: 260px;
+}
+
+.test-low {
+  max-block-size: 120px;
+}
+
+.test-small-cells > table {
+  table-layout: fixed;
+  width: 320px;
+  border-collapse: collapse;
+}
+
+.test-small-cells td {
+  padding: 0;
+}
+
+.test-small-cells td:first-child {
+  width: 120px;
+}
+
+.test-dim {
+  color: var(--nd-dim);
+}
+
+.test-page {
+  padding: 16px;
+}
+
+/* Widths that an application gives to a menu or a dialog for a computer */
+.test-narrow {
+  width: 16rem;
+}
+
+.test-narrow-strong {
+  width: 16rem !important;
+  max-width: 16rem !important;
+}
+
+.test-wide-strong {
+  min-width: 60rem !important;
+}
+
+@layer application {
+  .test-layer-strong {
+    inline-size: 16rem !important;
+    max-inline-size: 16rem !important;
+  }
+}

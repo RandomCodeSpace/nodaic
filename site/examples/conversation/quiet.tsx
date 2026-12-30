@@ -1,4 +1,5 @@
 import { Conversation, Message, MessageActions } from '@nodaic/chat';
+import { EditIcon, IconButton } from '@nodaic/ui';
 import type { ReactElement } from 'react';
 import './conversation.css';
 
@@ -12,7 +13,13 @@ export default function Quiet(): ReactElement {
           from="user"
           author="You"
           cut
-          actions={<MessageActions copy={letter.join('\n')} />}
+          actions={
+            <MessageActions copy={letter.join('\n')}>
+              <IconButton label="Edit the letter" disabled reason="The answer uses it now">
+                <EditIcon />
+              </IconButton>
+            </MessageActions>
+          }
           actionsPlace="over"
         >
           {letter.map((line) => (

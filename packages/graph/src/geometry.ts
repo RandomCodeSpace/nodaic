@@ -9,6 +9,7 @@ export const station = 26;
 export const padding = 24;
 /** The space for the zoom buttons below the graph. It is also in the CSS. */
 export const foot = 44;
+export const minZoom = 0.02;
 /** The first view is not smaller than this, so that the user can read it. */
 export const readable = 0.7;
 
@@ -48,16 +49,171 @@ export interface View {
   k: number;
 }
 
-/** Shows the complete graph. `least` is the smallest zoom. Then the graph starts at its first node. */
-export function fitView(bounds: Box, space: GraphSize, rtl: boolean, least: number): View {
-  const width = Math.max(space.width, bounds.width * least);
-  const height = Math.max(space.height, bounds.height * least);
-  const k = Math.min(1, width / bounds.width, height / bounds.height);
-  const start = (width - bounds.width * k) / 2;
+/**
+ * Shows the complete graph. `least` is the smallest zoom. Then the graph starts at its first node, and `first` is the
+ * middle of that node: it is in the view also if it is not at an edge.
+ */
+export function fitView(
+  bounds: Box,
+  space: GraphSize,
+  rtl: boolean,
+  least: number,
+  first?: GraphPoint,
+): View {
+  const fit = Math.min(space.width / bounds.width, space.height / bounds.height);
+  // A graph that is only a little too large shows complete. That is better than a last node that is cut.
+  const k = Math.min(1, fit >= least * nearly ? fit : least);
+  const place = (room: number, size: number, middle: number | undefined, end: boolean): number => {
+    const free = room - size * k;
+    if (free >= 0) return free / 2;
+    if (middle !== undefined) return Math.min(0, Math.max(free, room / 2 - middle * k));
+    return end ? free : 0;
+  };
   return {
     k,
-    x: (rtl ? space.width - start - bounds.width * k : start) - bounds.x * k,
-    y: (height - bounds.height * k) / 2 - bounds.y * k,
+    x: place(space.width, bounds.width, first && first.x - bounds.x, rtl) - bounds.x * k,
+    y: place(space.height, bounds.height, first && first.y - bounds.y, false) - bounds.y * k,
+  };
+}
+
+/** In the order in which the buttons take them. The title of a group is at the start, and the link of React Flow at the end. */
+const corners = ['bottom-start', 'top-end', 'top-start', 'bottom-end'] as const;
+/** A corner of the place of a graph. `start` is on the right in a text from right to left. */
+export type Corner = (typeof corners)[number];
+
+/** The size of some buttons in a corner, in pixels. */
+export interface Bar extends GraphSize {
+  /** The space to the edges of the graph. */
+  inset: number;
+  /** The place of the link of React Flow below it. */
+  link: number;
+  /** In a lower graph, the buttons get no space of their own. */
+  least: number;
+}
+
+/** The corner where buttons cover the least of the nodes, and how much they cover there. */
+export function cornerOf(
+  boxes: readonly Box[],
+  { x, y, k }: View,
+  { width, height }: GraphSize,
+  bar: Bar,
+  rtl: boolean,
+): { corner: Corner; covered: number } {
+  /** A button that touches a node looks wrong too. */
+  const free = 4;
+  let best: { corner: Corner; covered: number } = { corner: corners[0], covered: Infinity };
+  for (const corner of corners) {
+    const isLeft = corner.endsWith('start') !== rtl;
+    const left = (isLeft ? bar.inset : width - bar.inset - bar.width) - free;
+    const below = corner === 'bottom-end' ? bar.link : bar.inset;
+    const top = (corner.startsWith('top') ? bar.inset : height - below - bar.height) - free;
+    let covered = 0;
+    for (const box of boxes) {
+      const across =
+        Math.min(left + bar.width + 2 * free, (box.x + box.width) * k + x) - Math.max(left, box.x * k + x);
+      const down =
+        Math.min(top + bar.height + 2 * free, (box.y + box.height) * k + y) - Math.max(top, box.y * k + y);
+      if (across > 0 && down > 0) covered += across * down;
+    }
+    if (covered < best.covered) best = { corner, covered };
+  }
+  return best;
+}
+
+export interface Start {
+  view: View;
+  /** The buttons cover no node here. Without it, they come only after the person changed the view. */
+  corner: Corner | undefined;
+}
+
+/** The first view of a live graph in a box of this size. The picture before it has the same one. */
+export function firstView(
+  bounds: Box,
+  boxes: readonly Box[],
+  size: GraphSize,
+  {
+    rtl,
+    embedded,
+    controls,
+    bar,
+  }: { rtl: boolean; embedded: boolean; controls: boolean; bar: Bar | undefined },
+): Start {
+  const [first] = boxes;
+  const middle = first && { x: first.x + first.width / 2, y: first.y + first.height / 2 };
+  const viewIn = (less: number, least = embedded ? readableFlow : readable): View => {
+    const space = { width: size.width, height: Math.max(1, size.height - less) };
+    const view = fitView(bounds, space, rtl, least, middle);
+    return { ...view, k: Math.max(minZoom, view.k) };
+  };
+  const startIn = (less: number, least?: number): Start => {
+    const view = viewIn(less, least);
+    const place = bar && cornerOf(boxes, view, size, bar, rtl);
+    return { view, corner: place?.covered === 0 ? place.corner : undefined };
+  };
+  if (!embedded) return { view: viewIn(controls ? foot : 0), corner: undefined };
+  const all = startIn(0);
+  if (!bar || all.corner || size.height < bar.least || cutSides(bounds, all.view, size)) return all;
+  // No corner is free, so the bar gets a place below the graph, and the graph stays complete. A graph that is cut would go on
+  // there, so its bar comes when the person changes the view.
+  return startIn(bar.height + 2 * bar.inset, 0);
+}
+
+/** Down to this part of the smallest zoom, a graph shows complete. */
+export const nearly = 0.85;
+/**
+ * A flowchart in a text is complete down to this size: 10 px of its letters of 13 px. Nobody reads smaller ones on a phone,
+ * so a larger flowchart is cut or scrolls, and the large view shows it.
+ */
+export const complete = 10 / 13;
+/** The size of a flowchart in a text that is cut, as a picture and as a live graph. */
+export const readableFlow = complete / nearly;
+
+/**
+ * The smallest size of a picture that scrolls. In a column of normal width, a picture that is not much wider shows
+ * complete. The CSS has the same two numbers.
+ */
+export const fitsColumn = (width: number): boolean => width <= 930;
+export const leastIn = (width: number, column: number, least = readable): number =>
+  column >= 480 && fitsColumn(width) ? 0 : least;
+
+/** The place that a drawing gets. */
+export interface Room extends GraphSize {
+  /** The drawing is never smaller than this. What has no space then is outside of the window. */
+  least: number;
+}
+
+export interface Window extends GraphSize {
+  viewBox: string;
+  k: number;
+  /** The sides where the drawing goes on outside of the window, for `data-cut`. */
+  cut: string | undefined;
+}
+
+/** The sides where a graph goes on outside of its place. The CSS makes them soft. */
+export function cutSides(bounds: Box, { x, y, k }: View, { width, height }: GraphSize): string | undefined {
+  // The empty space around a graph can be outside.
+  const space = padding / 2;
+  const sides = [
+    (bounds.x + space) * k + x < 0 && 'left',
+    (bounds.x + bounds.width - space) * k + x > width && 'right',
+    (bounds.y + space) * k + y < 0 && 'top',
+    (bounds.y + bounds.height - space) * k + y > height && 'bottom',
+  ].filter(Boolean);
+  return sides.join(' ') || undefined;
+}
+
+/** The part of a drawing that shows in this room, and its size in the page. */
+export function windowOf(bounds: Box, room: Room, first?: GraphPoint): Window {
+  const { x, y, k } = fitView(bounds, room, false, room.least, first);
+  const width = Math.min(room.width, bounds.width * k);
+  const height = Math.min(room.height, bounds.height * k);
+  const [left, top] = [Math.max(bounds.x, -x / k), Math.max(bounds.y, -y / k)];
+  return {
+    width: short(width),
+    height: short(height),
+    viewBox: [left, top, width / k, height / k].map((value) => String(short(value))).join(' '),
+    k,
+    cut: cutSides(bounds, { x: -left * k, y: -top * k, k }, { width, height }),
   };
 }
 
@@ -170,7 +326,13 @@ function metro(
   if (across === 0 && room > 0) return [[u2, v2]];
   const size = Math.abs(across);
   let out = room > straight * 2 ? straight : 0;
-  let into = room > straight * 2 || (stops[1] && room > straight + 10) ? straight : 0;
+  // A name is beside its station, so the line must not come to it from the side.
+  let into =
+    room > straight * 2 || (stops[1] && room > straight + 10)
+      ? straight
+      : stops[1]
+        ? Math.max(0, Math.min(straight, room - 14))
+        : 0;
   // A small rest makes an ugly corner. A point of the layout needs no straight part, so it gives the space.
   let rest = size - (room - out - into);
   if (rest > 0 && rest <= 24) {
@@ -277,7 +439,8 @@ function lanes(a: End, b: End, points: readonly Place[], self: boolean, at: numb
     const beside = (end: End, [, v]: Place): number => {
       const before = v < end.middle;
       const space = clear + at * 6 + (before === end.stop[1] <= end.middle ? wide : 0);
-      return before ? end.near - space : end.far + space;
+      // If the layout is already far enough away, the line goes on straight.
+      return before ? Math.min(v, end.near - space) : Math.max(v, end.far + space);
     };
     const [out, back] = [beside(a, first), beside(b, last)];
     return [[a.end, out], [a.start, out], ...points, [b.end, back], [b.start, back]];
@@ -306,7 +469,7 @@ function flat(places: readonly Place[]): Place {
 }
 
 function curveBack(a: End, b: End, places: readonly Place[]): Part[] {
-  const turn = 44;
+  const turn = 34;
   const [, first] = places[0] ?? a.stop;
   const [, last] = places.at(-1) ?? b.stop;
   const parts: Part[] = [
@@ -410,9 +573,15 @@ function route(
   const self = source === target;
   const isCurve = form === 'curve';
   // A line of the metro map goes from station to station. A panel has no station.
-  const from: Place = isCurve || source.panel ? [a.end, a.middle] : a.stop;
-  const to: Place = isCurve || target.panel ? [b.start, b.middle] : b.stop;
-  const tip = ({ panel }: Box): number => (isCurve ? 4.5 : panel ? 2 : station / 2 + 2);
+  // A panel is large, so the line comes to it at the place where it is straight.
+  const side = (end: End, box: Box, other: End, beside: Box): number => {
+    if (!box.panel) return end.middle;
+    const wanted = isCurve || beside.panel ? other.middle : other.stop[1];
+    return Math.max(end.near + clear, Math.min(end.far - clear, wanted));
+  };
+  const from: Place = isCurve || source.panel ? [a.end, side(a, source, b, target)] : a.stop;
+  const to: Place = isCurve || target.panel ? [b.start, side(b, target, a, source)] : b.stop;
+  const tip = ({ panel }: Box): number => (isCurve ? 3 : panel ? 2 : station / 2 + 2);
   const tips = {
     from: [from[0] + tip(source), from[1]] as const,
     to: [to[0] - tip(target), to[1]] as const,
@@ -431,6 +600,8 @@ function route(
   }
 
   let points = between(a.end, b.start, stops);
+  // A point beside a card is only for the name of a station.
+  if (isCurve) points = points.filter(([u]) => u > a.end + 12 && u < b.start - 12);
   // A vertical station is not in the middle of its box, but the layout goes to the middle. A line that
   // comes to a box from the front goes to its station. Lines beside each other keep their space.
   if (!isCurve && of === 1)
@@ -521,8 +692,33 @@ function goesAhead(source: Box, target: Box, a: End, b: End): boolean {
   return source.panel || target.panel ? b.start > a.end : b.stop[0] > a.stop[0];
 }
 
+/** A dotted line ends at the back of its arrow. Else a piece of it shows between the arrow and the station. */
+function toArrow(parts: Part[], { arrow, head, line }: Way, from: Place, to: Place, size: number): Part[] {
+  if (line !== 'dotted' || !arrow || head) return parts;
+  const result = [...parts];
+  const last = result.at(-1);
+  const before = result.at(-2)?.at(-1);
+  if (last?.[0] === 'L' && Array.isArray(before) && Number(before[0]) < to[0] - size)
+    result.splice(-1, 1, ['L', [to[0] - size, to[1]]]);
+  const [first, second] = result;
+  const next = second?.[1];
+  if (arrow === 'both' && first?.[0] === 'M' && second?.[0] === 'L' && next && next[0] > from[0] + size)
+    result.splice(0, 1, ['M', [from[0] + size, from[1]]]);
+  return result;
+}
+
 export function edgeShape(form: EdgeForm, flow: Flow, source: Box, target: Box, way: Way = {}): Shape {
-  const { parts, middle, isReserved, from, to } = route(form, flow, source, target, way);
+  return shapeOf(form, flow, source, target, way, route(form, flow, source, target, way));
+}
+
+function shapeOf(
+  form: EdgeForm,
+  flow: Flow,
+  source: Box,
+  target: Box,
+  way: Way,
+  { parts, middle, isReserved, from, to }: Route,
+): Shape {
   const more = isReserved ? 0 : stagger(flow, way);
   const point = (place: Place): GraphPoint => {
     const [x, y] = screen[flow](place);
@@ -530,7 +726,7 @@ export function edgeShape(form: EdgeForm, flow: Flow, source: Box, target: Box, 
   };
   const [a, b] = [endOf(flow, source), endOf(flow, target)];
   return {
-    line: draw(flow, parts),
+    line: draw(flow, form === 'metro' ? toArrow(parts, way, from, to, 16) : parts),
     arrows: arrows(flow, way, from, to, form === 'curve' ? 8 : 16),
     head: way.head,
     middle: point(more === 0 ? middle : along(parts, middle, more)),
@@ -538,12 +734,27 @@ export function edgeShape(form: EdgeForm, flow: Flow, source: Box, target: Box, 
   };
 }
 
-/** Both forms of a connection. The CSS of the look shows one of them. */
-export function edgeShapes(flow: Flow, source: Box, target: Box, way?: Way): EdgeShapes {
-  return {
-    curve: edgeShape('curve', flow, source, target, way),
-    metro: edgeShape('metro', flow, source, target, way),
+/** Both forms of a connection, and the space that they need. The CSS of the look shows one of them. */
+export function edgeInPicture(
+  flow: Flow,
+  source: Box,
+  target: Box,
+  way: Way = {},
+  label?: string,
+): { shapes: EdgeShapes; reach: Box | undefined } {
+  const routes = {
+    curve: route('curve', flow, source, target, way),
+    metro: route('metro', flow, source, target, way),
   };
+  const shapes = {
+    curve: shapeOf('curve', flow, source, target, way, routes.curve),
+    metro: shapeOf('metro', flow, source, target, way, routes.metro),
+  };
+  const reach = reachWith(flow, source, target, way, label, {
+    route: (form) => routes[form],
+    shape: (form) => shapes[form],
+  });
+  return { shapes, reach };
 }
 
 /** True if a line from the first to the second node goes forward. This is for each edge of a large graph. */
@@ -559,17 +770,37 @@ export function isAhead(flow: Flow, a: Box, b: Box): boolean {
 
 /** The space of a line and its label that can go outside of its two nodes. Most lines stay between them. */
 export function reachOf(flow: Flow, source: Box, target: Box, way: Way, label?: string): Box | undefined {
-  const line = lineReach(flow, source, target, way);
+  return reachWith(flow, source, target, way, label, {
+    route: (form) => route(form, flow, source, target, way),
+    shape: (form) => edgeShape(form, flow, source, target, way),
+  });
+}
+
+/** What the space of a line needs, only if it needs it. */
+interface Known {
+  route: (form: EdgeForm) => Route;
+  shape: (form: EdgeForm) => Shape;
+}
+
+function reachWith(
+  flow: Flow,
+  source: Box,
+  target: Box,
+  way: Way,
+  label: string | undefined,
+  known: Known,
+): Box | undefined {
+  const line = lineReach(flow, source, target, way, known);
   if (!line || !label) return line;
   const { width, height } = labelSize(label);
   const boxes = (['curve', 'metro'] as const).map((form) => {
-    const { x, y } = edgeShape(form, flow, source, target, way).middle;
+    const { x, y } = known.shape(form).middle;
     return { x: x - width / 2, y: y - height / 2, width, height };
   });
   return boundsOf([line, ...boxes], 0);
 }
 
-function lineReach(flow: Flow, source: Box, target: Box, way: Way): Box | undefined {
+function lineReach(flow: Flow, source: Box, target: Box, way: Way, known: Known): Box | undefined {
   if (!way.via?.length && isAhead(flow, source, target)) {
     const { of = 1 } = way;
     if (of === 1) return undefined;
@@ -585,7 +816,7 @@ function lineReach(flow: Flow, source: Box, target: Box, way: Way): Box | undefi
     };
   }
   const places = (['curve', 'metro'] as const).flatMap((form) =>
-    route(form, flow, source, target, way).parts.flatMap(([, ...rest]) => rest.map(screen[flow])),
+    known.route(form).parts.flatMap(([, ...rest]) => rest.map(screen[flow])),
   );
   const [x, y] = [Math.min(...places.map(([left]) => left)), Math.min(...places.map(([, top]) => top))];
   return {

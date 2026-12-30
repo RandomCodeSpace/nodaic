@@ -12,6 +12,25 @@ properties of a `Diff`. You can also make `hunks` yourself.
 For one block of code without changes, use a [CodeBlock](../text/code-block.md), and for a
 complete file a [CodeView](../text/code-view.md).
 
+## Put it in a panel
+
+The head of a diff stands on the page, as a heading. The card with the lines starts below it: it has the ground of all code, a
+quiet line around it and round corners. The path starts on the edge of the card, and `aside` ends on it. The mark of a quiet
+button at the end is on the edge, so its ground needs some room beside the card: give a page 16 px or more at its sides.
+
+In a panel that has only the diff, set `variant="plain"`. Then the lines have no ground, no corners and no edge, and the panel is
+their surface. The head keeps its space to the edge of the panel.
+
+[A diff in a panel](../../../examples/diff/panel.tsx)
+
+For a file that a person folded, give `hunks={undefined}` with `added` and `removed`. Then only the head shows. Between some
+files below each other, keep more space than between a head and its card, for example 16 px or more.
+
+A tag shows the status of the file, but not for a normal change. `statusTag` shows it always, or never.
+
+The head is one line while the name of the file has room. The counts stand behind the name, and `aside` at the end. The path gives way in its folder, and only then `aside` goes to
+the next line. The words beside a control in `aside` are quiet, so the name of the file is the strong one.
+
 ## Read a text that can be wrong
 
 `parseDiff` never throws. If the text is wrong, the result has a `fault` with a `reason` and a `line`. The files have all
@@ -44,20 +63,23 @@ the next time.
 
 ## Add buttons to a hunk
 
-`hunkActions` gives the buttons for each hunk. Set `busy` while an action runs. Give an `offReason` to switch a button
+`hunkActions` gives the buttons for each hunk. With an `icon`, the label goes away in a narrow part. A screen reader still
+says it. Set `busy` while an action runs. Give an `offReason` to switch a button
 off and to say why.
 
 [Undo a part of a change](../../../examples/diff/hunks.tsx)
 
 ## Add comments
 
-The application keeps the comments and the open boxes. With `drafts` and `onDraftsChange`, a press on the number of a
-line opens a box. On a touch screen, a press on the complete line does it.
+The application keeps the comments and the open boxes. With `drafts` and `onDraftsChange`, a press on a line or on its number
+opens a box. A press that selects a text opens nothing: a double click, or a drag with the mouse. The same is true for a
+click with Ctrl, Cmd, Shift or Alt.
 
 [Comments on lines](../../../examples/diff/comments.tsx)
 
 A comment belongs to a `side` and a `line`: `old` for a removed line, and `new` for all others. If the line is not there,
-the comment shows above the lines. `lostReason` says why.
+the comment shows above the lines. `lostReason` says why. `detail` has quiet words beside the button that removes the
+comment, for example "Not sent yet" for one that only this person sees. In a narrow place, they stand below the text.
 
 A draft has the same properties, with a `text` and an `id` that `Diff` gives. A draft with a `lostReason` stands above the
 lines too. The user can read its text, edit it and remove it.

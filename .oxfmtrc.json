@@ -5,5 +5,5 @@
   "tabWidth": 2,
   "trailingComma": "all",
   "printWidth": 110,
-  "ignorePatterns": ["pnpm-lock.yaml", "**/dist/**", "**/*.md"]
+  "ignorePatterns": ["pnpm-lock.yaml", "**/dist/**", "**/*.md", "packages/ui/src/style-files.ts"]
 }

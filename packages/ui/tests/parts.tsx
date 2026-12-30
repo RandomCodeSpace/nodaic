@@ -107,6 +107,10 @@ export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<E
       code={'const minutes = 45;\nstart(minutes);\nend();\n'}
       added={[1]}
       removed={[[3, 3]]}
+      gone={[
+        { before: 2, lines: ['wait(minutes);'] },
+        { before: 4, lines: ['a', 'b'] },
+      ]}
       html={(line) => (line === 1 ? '<span class="hljs-keyword">const</span> minutes = 45;' : undefined)}
       line={2}
       selected={[1, 2]}
@@ -122,6 +126,13 @@ export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<E
       code={'const size = 12;\nprint(size);'}
       marked={[2]}
       lineNumbers
+    />
+  ),
+  ShellBlock: (
+    <ui.ShellBlock
+      label="The build"
+      running
+      entries={[{ command: 'pnpm install', output: 'Done in 4.1s' }, { command: 'pnpm build --mode "a"' }]}
     />
   ),
   ColorChoice: (
@@ -219,8 +230,13 @@ export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<E
       ]}
       aside={<ui.Button size="small">Open</ui.Button>}
       hunkActions={() => [
-        { label: 'Copy', onClick: () => undefined },
-        { label: 'Revert', onClick: () => undefined, offReason: 'A different part is being reverted' },
+        { label: 'Copy', icon: <ui.CopyIcon />, onClick: () => undefined },
+        {
+          label: 'Revert',
+          icon: <ui.ArrowLeftIcon />,
+          onClick: () => undefined,
+          offReason: 'A different part is being reverted',
+        },
       ]}
       comments={[
         { id: 'a', side: 'new', line: 13, text: 'Is this safe?' },
@@ -335,6 +351,18 @@ export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<E
       <ui.CloseIcon />
     </ui.IconButton>
   ),
+  IconChoice: (
+    <ui.IconChoice
+      label="Icon of the list"
+      defaultValue="file"
+      series={3}
+      options={[
+        { value: '', label: 'No icon' },
+        { value: 'file', label: 'File', icon: <ui.FileIcon /> },
+        { value: 'ab', label: 'The letters AB', text: 'AB', disabled: true },
+      ]}
+    />
+  ),
   ImageStrip: (
     <ui.ImageStrip
       label="Pictures of the run"
@@ -448,7 +476,7 @@ export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<E
       <pre>pnpm add @nodaic/ui</pre>
     </ui.Prose>
   ),
-  QrCode: <ui.QrCode value="https://example.com/runs/1482" label="Open the run on your phone" />,
+  QrCode: <ui.QrCode size="fill" value="https://example.com/runs/1482" label="Open the run" />,
   RadioGroup: (
     <ui.RadioGroup
       label="Size"
@@ -474,7 +502,11 @@ export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<E
       Text
     </ui.Reader>
   ),
-  ScrollArea: <ui.ScrollArea label="History">Recent changes</ui.ScrollArea>,
+  ScrollArea: (
+    <ui.ScrollArea label="History" more>
+      Recent changes
+    </ui.ScrollArea>
+  ),
   SearchDialog: (
     <ui.SearchDialog
       label="Search in all files"
@@ -492,6 +524,12 @@ export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<E
         { value: 'a', label: 'report.pdf', detail: 'Changed today', group: 'Files' },
         { value: 'b', label: 'release.md', group: 'Pages' },
       ]}
+    />
+  ),
+  SearchFilter: (
+    <ui.SearchInput
+      label="Search"
+      filter={<ui.SearchFilter label="Website" mark={<ui.Dot />} onRemove={() => undefined} />}
     />
   ),
   SearchInput: <ui.SearchInput label="Search" />,
@@ -655,6 +693,32 @@ export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<E
       </ui.RowList>
     </ui.RowArea>
   ),
+  RowGround: (
+    <ui.RowGround chosen>
+      <ui.RowPress href="#run">Run 1482</ui.RowPress> <ui.Switch aria-label="Keep it" />
+    </ui.RowGround>
+  ),
+  RowLinks: (
+    <ui.RowLinks
+      rows={['build', 'test', 'publish']}
+      links={[
+        { from: 'build', to: 'test' },
+        { from: 'build', to: 'publish', tone: 'warning' },
+      ]}
+    >
+      <ui.List>
+        <ui.ListItem data-row="build" title="Build">
+          Starts now
+        </ui.ListItem>
+        <ui.ListItem data-row="test" title="Test">
+          Waits for Build
+        </ui.ListItem>
+        <ui.ListItem data-row="publish" title="Publish">
+          Waits for Build
+        </ui.ListItem>
+      </ui.List>
+    </ui.RowLinks>
+  ),
   RowList: (
     <ui.RowList label="Files">
       <ui.RowGroup title="Today" end="2">
@@ -747,6 +811,12 @@ export const beside: Partial<Record<string, ReactElement>> = {
 
 /** Components that need another one around them. The second function gives this one. */
 export const inside: Record<string, readonly [ReactElement, (part: ReactElement) => ReactElement]> = {
+  RowPress: [
+    <ui.RowPress key="" onClick={() => undefined}>
+      Run 1482
+    </ui.RowPress>,
+    (part) => <ui.RowGround>{part}</ui.RowGround>,
+  ],
   Actions: [
     <ui.Actions key="">
       <ui.Button>Save</ui.Button>

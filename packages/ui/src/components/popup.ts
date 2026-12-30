@@ -12,6 +12,7 @@ import {
   type ReactElement,
   type RefObject,
 } from 'react';
+import { useNativePopups } from './native-popup.ts';
 
 /** Why a part opens or closes. */
 export type OpenReason =
@@ -59,7 +60,8 @@ export interface FinalFocus {
 
 export interface InitialFocus {
   /**
-   * What gets the focus after the opening. Normally it is the first control. `false` moves nothing.
+   * What gets the focus after the opening. Normally it is the first field. Without a field, it is the text of a window, so
+   * that the arrow keys scroll it, and the first control of a popover. `false` moves nothing.
    * @shown RefObject<HTMLElement> | false
    */
   initialFocus?: FocusTarget;
@@ -137,10 +139,10 @@ export interface Popup {
 }
 
 /**
- * Tells `BackProvider` about an open popup, and gives the function that ends this. It is null on a computer with a mouse,
- * where Back closes no popup.
+ * Tells `BackProvider` about an open popup, and gives the function that ends this. On a computer with a mouse, Back closes
+ * no popup, but with `everywhere` it closes this part.
  */
-export type Hold = (close: () => void) => (() => void) | null;
+export type Hold = (close: () => void, everywhere?: boolean) => () => void;
 
 export const BackContext = createContext<Hold | null>(null);
 
@@ -151,7 +153,7 @@ export function useBack(open: boolean, close: () => void): void {
   useEffect(() => {
     latest.current = close;
   });
-  useEffect(() => (hold && open ? (hold(() => latest.current()) ?? undefined) : undefined), [hold, open]);
+  useEffect(() => (open ? hold?.(() => latest.current()) : undefined), [hold, open]);
 }
 
 /**
@@ -163,6 +165,7 @@ export function usePopup(
   read?: (trigger: Element | undefined) => void,
   stays?: (change: BaseChange) => boolean,
 ): Popup {
+  useNativePopups();
   // What opened with the pointer or the focus alone closes in the same way, so it takes no part in Back.
   const [own, setOwn] = useState({ open: defaultOpen, light: false });
   const shown = open ?? own.open;

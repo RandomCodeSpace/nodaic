@@ -14,10 +14,15 @@ On a phone, a dialog is at the bottom of the window, above the keyboard. Its but
 
 ## Show a long text
 
-The body scrolls. The title and the actions stay in place, and a fade shows that there is more. Set `size` to change the
-width.
+The body scrolls. The title and the actions stay in place, and a fade shows that there is more.
 
 [A list of changes](../../../examples/dialog/long.tsx)
+
+## Choose the size
+
+A dialog is as high as its content. The normal width is `small`, for a question or a few fields. Use `medium` for more of
+them, and `large` for a page of its own, for example with cards. A large dialog has nearly the ground of the page, so that
+its cards are visible.
 
 ## Keep a part above the text
 
@@ -35,12 +40,15 @@ With the size `content`, the dialog is as wide as its picture. A picture that is
 With the size `full`, the dialog takes almost the complete window. Without a `title`, give it an `aria-label`. Then the
 picture has all the room.
 
+`shade="strong"` makes the page behind the dialog as dark as behind a [Lightbox](../data/lightbox.md), so that the picture has
+the attention.
+
 [A drawing in a large dialog](../../../examples/dialog/picture.tsx)
 
 ## Bring your own head
 
 With `header={false}`, the dialog has no title, no padding and no body that scrolls. Its content fills it, and each part of
-the content can scroll alone. Use it for settings with a list of pages, or for a search with its own rows.
+the content can scroll alone. Use it for settings with a list of pages.
 
 [Settings with a list of pages](../../../examples/dialog/settings.tsx)
 
@@ -51,10 +59,25 @@ title is there.
 The size is `full` or `large`, with a fixed height. On a phone, the dialog takes the complete window, and stays away from
 the camera and from the line at the bottom.
 
+## Search for something
+
+Give a [Search input](../forms/text-input.md) as `search`. It is the first line of the dialog and gets the focus. The
+field always has the same place near the top, and the dialog is as high as what it found. With more rows, they scroll.
+`Escape` and a press outside close the dialog, and a touch screen also shows a button for this. An `aria-label` is
+necessary here too.
+
 [All documents, with a search and actions](../../../examples/dialog/documents.tsx)
 
-Use a [Search dialog](search-dialog.md) if a row has only one action. Its rows are choices, and a screen reader cannot
-reach a button in a choice.
+Use it for rows with small actions, or for several kinds of things in one list. If a row has only one action, use a
+[Search dialog](search-dialog.md). Its rows are choices, and a screen reader cannot reach a button in a choice.
+
+### Add your own keys
+
+The keys of the field come from `onKeyDown` of the `SearchInput`. `results` is the box around the rows, which scrolls.
+It takes a `ref`, `onKeyDown`, `onClick` and the other attributes of a `div`. `hints` tells the user the keys, in a quiet
+line at the bottom.
+
+[A search over projects, documents and settings](../../../examples/dialog/search.tsx)
 
 ## Close it
 

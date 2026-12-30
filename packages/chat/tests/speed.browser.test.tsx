@@ -4,14 +4,31 @@ import { flushSync } from 'react-dom';
 import { expect, test } from 'vitest';
 import { cdp, page, server } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
-import { Composer, Conversation, Message, MessageActions, MessageRail } from '../src/index.ts';
+import {
+  Composer,
+  Conversation,
+  ConversationPages,
+  Message,
+  MessageActions,
+  MessageRail,
+} from '../src/index.ts';
+import { quiet, scroll as wheel, Server, type Item } from './history.tsx';
 import { setLook } from './setup.ts';
 import './story.css';
 
-const Row = memo(function Row({ index, more = '' }: { index: number; more?: string }): ReactElement {
+const Row = memo(function Row({
+  index,
+  more = '',
+  id,
+}: {
+  index: number;
+  more?: string;
+  id?: string;
+}): ReactElement {
   const own = index % 2 === 0;
   return (
     <Message
+      id={id}
       from={own ? 'user' : 'assistant'}
       author={own ? 'You' : 'Assistant'}
       actions={own ? undefined : <MessageActions copy="a" />}
@@ -202,4 +219,114 @@ test.runIf(import.meta.env['VITE_SPEED'])(
       );
   },
   110_000,
+);
+
+const history = (from: Server, more: string): ReactElement => (
+  <div className="shot-page story-main">
+    <ConversationPages<Item> read={from.read}>
+      {(all) =>
+        all.map(({ id, number }) => (
+          <Row key={id} index={number} id={id} {...(number === 4999 ? { more } : {})} />
+        ))
+      }
+    </ConversationPages>
+  </div>
+);
+const plain = (count: number, more: string): ReactElement => (
+  <div className="shot-page story-main">
+    <Conversation>
+      {rows.slice(0, count).map((index) => (
+        <Row key={index} index={index} {...(index === count - 1 ? { more } : {})} />
+      ))}
+    </Conversation>
+  </div>
+);
+
+/** All that Chromium counts for the page. */
+const metrics = async (): Promise<Record<string, number>> =>
+  Object.fromEntries(
+    (await cdp().send('Performance.getMetrics')).metrics.map(({ name, value }) => [name, value]),
+  );
+
+const memory = async (): Promise<string> => {
+  await cdp().send('HeapProfiler.collectGarbage');
+  const { JSHeapUsedSize = 0 } = await metrics();
+  return `${(JSHeapUsedSize / 1e6).toFixed(1)} MB, ${String(document.querySelectorAll('*').length)} elements`;
+};
+/** The work in milliseconds between two moments. */
+const during = async (run: () => Promise<void>, times = 1): Promise<string> => {
+  const before = await metrics();
+  await run();
+  const after = await metrics();
+  const of = (name: string): number => ((after[name] ?? 0) - (before[name] ?? 0)) / times;
+  return `task ${(of('TaskDuration') * 1000).toFixed(2)}, script ${(of('ScriptDuration') * 1000).toFixed(2)}, layout ${(of('LayoutDuration') * 1000).toFixed(2)} ms in ${of('LayoutCount').toFixed(1)} layouts`;
+};
+
+const words = async (show: (more: string) => Promise<void>): Promise<string> =>
+  during(async () => {
+    for (let word = 0; word < 60; word += 1) {
+      await show(' word'.repeat(word));
+      await frame();
+    }
+  }, 60);
+
+// Only Chromium tells the work of the page.
+test.runIf(import.meta.env['VITE_SPEED'] && server.browser === 'chromium')(
+  'a history of 5,000 messages in pages',
+  async () => {
+    setLook('paper', 'light');
+    await page.viewport(1000, 800);
+    await cdp().send('Performance.enable');
+    const said: string[] = [];
+    const from = new Server(5000);
+    from.time = 0;
+    for (const [name, element] of [
+      ['Conversation, 24 messages', plain(24, '')],
+      ['Conversation, 150 messages', plain(150, '')],
+      ['pages of 5,000 messages', history(from, '')],
+    ] as const) {
+      let screen = await render(element);
+      await screen.unmount();
+      said.push(
+        `${name}: open ${await during(async () => {
+          screen = await render(element);
+          for (let step = 0; step < 12; step += 1) await frame();
+        })}`,
+      );
+      const isPages = name.startsWith('pages');
+      said.push(
+        `${name}: a word ${await words((more) => screen.rerender(isPages ? history(from, more) : plain(name.includes('150') ? 150 : 24, more)))}`,
+        `${name}: ${await memory()}`,
+      );
+      if (isPages) {
+        await quiet(from);
+        // One page comes in, and later one goes out.
+        for (let step = 0; step < 4; step += 1) {
+          await wheel(-2500);
+          const count = document.querySelectorAll('.nd-message').length;
+          const work = await during(async () => {
+            await wheel(-2500);
+            await quiet(from);
+          });
+          said.push(
+            `  ${String(count)} -> ${String(document.querySelectorAll('.nd-message').length)} rows: ${work}`,
+          );
+        }
+        const view = document.querySelector<HTMLElement>('.nd-conversation-view');
+        if (!view) throw new Error('No view');
+        for (let step = 0; step < 1500 && !document.querySelector('#m0'); step += 1) {
+          view.scrollTop -= 1500;
+          await frame();
+        }
+        await quiet(from);
+        said.push(
+          `  after a scroll to the first one: ${await memory()}, ${String(document.querySelectorAll('.nd-message').length)} rows, ${String(from.asked.length)} reads`,
+        );
+      }
+      await screen.unmount();
+    }
+    console.info(said.map((line) => `SPEED ${line}`).join('\n'));
+    expect(from.asked.length).toBeGreaterThan(50);
+  },
+  90_000,
 );

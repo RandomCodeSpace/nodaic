@@ -3,6 +3,7 @@
 import { Popover as BasePopover } from '@base-ui/react/popover';
 import {
   useEffect,
+  useLayoutEffect,
   useId,
   useMemo,
   useRef,
@@ -31,23 +32,30 @@ import {
   type OpenDetails,
 } from './popup.ts';
 import { ScrollBody } from './scroll-body.tsx';
+import type { MoreBelow } from './scroll-more.tsx';
+import { controlOf, useOpenControl } from './open-control.ts';
 import { usePortalContainer } from './theme.tsx';
 import { useJoinedRef } from './use-joined-ref.ts';
+import { WindowHead } from './window-head.tsx';
 import { withRef } from './with-ref.ts';
 
 interface PopoverBase extends Omit<NativeProps<'div'>, 'title' | 'aria-label'> {
   /** One or two sentences below the title. */
   description?: ReactNode;
+  /** Says "More below" at the lower edge while something is there, or your words. A press goes on by one view. */
+  more?: MoreBelow;
   /** Where it opens. It goes to a different side if there is no room. */
   side?: 'top' | 'bottom' | 'left' | 'right';
   align?: 'start' | 'center' | 'end';
 }
 
 type PopoverName<Heading extends ReactNode, Label extends string> =
-  | { title?: never; hideTitle?: never; 'aria-label': Name<Label> }
+  | { title?: never; hideTitle?: never; aside?: never; 'aria-label': Name<Label> }
   | {
       /** The name of the popover, at its top. Without a title, `aria-label` is necessary. */
       title: Title<Heading>;
+      /** Something small at the end of the head, for example a count. Without room beside the title, it is below it. */
+      aside?: ReactNode;
       /** Keeps the title for a screen reader only. */
       hideTitle?: boolean;
       'aria-label'?: never;
@@ -91,8 +99,10 @@ export const Popover = withRef(function Popover<Heading extends ReactNode, Label
     trigger,
     anchor,
     title,
+    aside,
     hideTitle = false,
     description,
+    more,
     side = 'bottom',
     align = 'start',
     openOnHover = false,
@@ -138,6 +148,7 @@ export const Popover = withRef(function Popover<Heading extends ReactNode, Label
     if (shown && anchor) read(elementOf(anchor));
   }, [shown, anchor, read]);
   usePressOn(shown, anchor, () => change(false, 'press'));
+  useOpenControl(shown, anchor);
   const openOrKeep: typeof root.onOpenChange = (next, base) => {
     if (!light || base.reason !== 'trigger-press') {
       root.onOpenChange(next, base);
@@ -200,17 +211,26 @@ export const Popover = withRef(function Popover<Heading extends ReactNode, Label
             finalFocus={final || openOnHover ? giveBack : final}
             className={cx('nd-popup nd-popover', className)}
           >
-            {title ? (
-              <BasePopover.Title className={hideTitle ? 'nd-hidden nd' : 'nd-popover-title nd'}>
-                {title}
-              </BasePopover.Title>
-            ) : null}
+            <WindowHead
+              title={
+                title ? (
+                  <BasePopover.Title className={hideTitle ? 'nd-hidden nd' : 'nd-popover-title nd'}>
+                    {title}
+                  </BasePopover.Title>
+                ) : null
+              }
+              aside={aside}
+            />
             {description ? (
               <BasePopover.Description className="nd-popover-description nd">
                 {description}
               </BasePopover.Description>
             ) : null}
-            {children ? <ScrollBody className="nd-popover-body nd">{children}</ScrollBody> : null}
+            {children ? (
+              <ScrollBody className="nd-popover-body nd" more={more}>
+                {children}
+              </ScrollBody>
+            ) : null}
           </BasePopover.Popup>
         </BasePopover.Positioner>
       </BasePopover.Portal>
@@ -225,21 +245,16 @@ function goInto(popup: HTMLElement, target: FocusTarget | undefined): void {
   first.focus({ preventScroll: true });
 }
 
-/** An anchor that the user can press. A selected text is no control: a press on it is a press outside. */
-function controlOf(anchor: PopupAnchor | null | undefined): Element | null {
-  return anchor instanceof Range ? null : elementOf(anchor);
-}
-
 /**
  * While the popover is open, a press on its anchor closes it. The application does not get this press, because it would
  * open the popover again.
  */
 function usePressOn(shown: boolean, anchor: PopupAnchor | null | undefined, close: () => boolean): void {
   const latest = useRef(close);
-  useEffect(() => {
+  useLayoutEffect(() => {
     latest.current = close;
   });
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!shown || !anchor) return undefined;
     // The end of the press that opened it does not close it.
     let started = false;

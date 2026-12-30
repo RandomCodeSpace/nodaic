@@ -82,11 +82,15 @@ describe('a text that nobody checked', () => {
         to: String(next(nodes)),
       })),
       groups: [],
+      gap: 36,
+      sideGap: 28,
       direction: 'down' as const,
     });
     const start = performance.now();
     // On some computers, the memory of the worker comes to its end before the time.
-    await expect(arrange(job(300, 1000), 300)).rejects.toMatchObject({
+    await expect(
+      arrange(job(300, 1000), { time: 300, signal: new AbortController().signal }),
+    ).rejects.toMatchObject({
       kind: expect.stringMatching(/^(?:time|limit)$/),
     });
     expect(performance.now() - start).toBeLessThan(5000);
@@ -110,9 +114,9 @@ describe('a text that nobody checked', () => {
     const screen = await render(<Mermaid text={text} {...props} onFault={faults} />);
     await expect.poll(() => faults.mock.calls.length, slow).toBe(1);
     expect(faults.mock.calls[0]?.[0]).toMatchObject(expected);
-    expect(screen.container.querySelector('.nd-mermaid-fault')?.textContent).toMatch(
-      /^The diagram could not be drawn: .{5,}/,
-    );
+    await expect
+      .poll(() => screen.container.querySelector('.nd-mermaid-fault')?.textContent ?? '')
+      .toMatch(/^The diagram could not be drawn: .{5,}/);
     expect(screen.container.querySelector('code')?.textContent).toBe(text);
     expect(screen.container.querySelector('b')).toBeNull();
     await expectNoFaults();

@@ -1,4 +1,5 @@
 import type { ForwardedRef, ReactElement } from 'react';
+import { MeterMark } from './meter-mark.tsx';
 import type { Name } from './closed-types.ts';
 import { cx } from './cx.ts';
 import { oneOf } from './one-of.ts';
@@ -17,6 +18,10 @@ interface BarProps<Label extends string> extends Omit<NativeProps<'div'>, 'child
   tone?: Tone;
   /** The value in words, for example "18 of 24 parts". */
   valueText?: string;
+  /** A second amount, for example a goal or a limit. A line across the bar shows it. */
+  mark?: number;
+  /** The word below the line of the `mark`. A screen reader does not say it, so put it into `valueText` too. */
+  markText?: string;
 }
 
 export interface ProgressProps<Label extends string = string> extends BarProps<Label> {
@@ -53,6 +58,8 @@ const Track = withRef(function Track(
     max = 100,
     tone = 'info',
     valueText,
+    mark,
+    markText,
     kind,
     className,
     ...rest
@@ -60,6 +67,8 @@ const Track = withRef(function Track(
   ref: ForwardedRef<HTMLDivElement>,
 ): ReactElement {
   const now = value === undefined ? undefined : Math.min(max, Math.max(0, value));
+  // Without an end, a mark has no place.
+  const marked = mark !== undefined && now !== undefined && max > 0;
   return (
     <div
       {...rest}
@@ -73,6 +82,7 @@ const Track = withRef(function Track(
       className={cx('nd-progress', className)}
       data-tone={toneOf(tone, 'info')}
       data-endless={now === undefined || undefined}
+      data-marked={marked ? '' : undefined}
     >
       {/* The width is an SVG attribute. A strict content policy blocks a style attribute, but not this. */}
       <svg
@@ -82,6 +92,7 @@ const Track = withRef(function Track(
         width={now === undefined ? '30%' : `${String(max > 0 ? (now / max) * 100 : 0)}%`}
         height="100%"
       />
+      {marked ? <MeterMark place={mark / max} text={markText} /> : null}
     </div>
   );
 });

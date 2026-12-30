@@ -1,6 +1,6 @@
 'use client';
 
-import { cx, useStarted, withRef } from '@nodaic/ui/internal';
+import { cx, useStarted, withRef, useLayoutEffect } from '@nodaic/ui/internal';
 import {
   useCallback,
   useEffect,
@@ -110,7 +110,7 @@ type State = 'wait' | 'ready' | ChartFault;
 const noColors: ReadonlyMap<string, string> = new Map();
 
 /** The width follows its box in steps, so that a box that changes slowly does not draw the chart each time. */
-const stepped = (width: number): number => Math.max(160, Math.floor(width / 40) * 40);
+const stepped = (width: number): number => Math.max(160, Math.floor(width / 10) * 10);
 
 function Frame({
   figure,
@@ -138,7 +138,7 @@ function Frame({
   const [size, setSize] = useState({ width: 0, height: 0 });
   const [step, setStep] = useState<State>('wait');
   const [colors, setColors] = useState(noColors);
-  const { axes, free, legend, points, rows } = reading;
+  const { axes, free, legend, marks, points, rows, units } = reading;
   const empty = points === 0;
 
   const hidden = useMemo(
@@ -152,7 +152,7 @@ function Frame({
   useEffect(() => {
     store.describe(axes, free);
   }, [store, axes, free]);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const element = area.current;
     if (!element) return undefined;
     const stops = [
@@ -234,24 +234,39 @@ function Frame({
   const kind = reading.type ? words.kinds[reading.type] : words.chart;
   const started = useStarted();
   const chart = 'option' in source ? null : source;
+  const hasTitle = !hideTitle && reading.title !== '';
   return (
     <figure {...rest} ref={figure} className={cx('nd-chart', className)}>
-      {!hideTitle && reading.title ? (
-        <figcaption className="nd-chart-head nd">
-          <span className="nd-chart-title nd">{reading.title}</span>
-          {reading.subtitle ? <span className="nd-chart-subtitle nd">{reading.subtitle}</span> : null}
-        </figcaption>
+      {hasTitle || legend.length > 1 ? (
+        <div className="nd-chart-top nd">
+          {hasTitle ? (
+            <figcaption className="nd-chart-head nd">
+              <span className="nd-chart-title nd">{reading.title}</span>
+              {reading.subtitle ? <span className="nd-chart-subtitle nd">{reading.subtitle}</span> : null}
+            </figcaption>
+          ) : null}
+          {legend.length > 1 ? (
+            <ChartLegend
+              names={legend}
+              hidden={hidden}
+              colors={colors}
+              marks={marks}
+              label={words.legend}
+              onChange={(name, shown) => {
+                store.show(name, shown);
+              }}
+            />
+          ) : null}
+        </div>
       ) : null}
-      {legend.length > 1 ? (
-        <ChartLegend
-          names={legend}
-          hidden={hidden}
-          colors={colors}
-          label={words.legend}
-          onChange={(name, shown) => {
-            store.show(name, shown);
-          }}
-        />
+      {!empty && units.some(Boolean) ? (
+        <div className="nd-chart-units nd">
+          {units.map((unit, at) => (
+            <span key={at === 0 ? 'left' : 'right'} className="nd-chart-unit nd" title={unit || undefined}>
+              {unit}
+            </span>
+          ))}
+        </div>
       ) : null}
       <div
         ref={area}
@@ -280,7 +295,14 @@ function Frame({
           </p>
         ) : null}
         {chart && onPress && started && !empty ? (
-          <RowInput chart={chart} selected={selected} words={words} hidden={hidden} onChange={onPress} />
+          <RowInput
+            chart={chart}
+            selected={selected}
+            words={words}
+            hidden={hidden}
+            onChange={onPress}
+            onKeys={(focus) => drawing.current?.keys(focus)}
+          />
         ) : null}
       </div>
     </figure>

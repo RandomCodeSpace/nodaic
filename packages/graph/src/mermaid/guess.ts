@@ -54,7 +54,7 @@ function stepsOf(lines: readonly string[]): { long: number; wide: number } {
   return { long: long + Math.ceil((ids.size - seen) * 0.6), wide };
 }
 
-type Guess = (lines: readonly string[], count: number) => GraphSize;
+type Guess = (lines: readonly string[], count: number, down?: boolean) => GraphSize;
 
 const fixed =
   (width: number, height: number): Guess =>
@@ -85,14 +85,16 @@ const boxes =
 const guesses: readonly (readonly [RegExp, Guess])[] = [
   [
     /^(?:flowchart|graph)/i,
-    (lines) => {
+    (lines, _, down = false) => {
       const { long, wide } = stepsOf(lines);
-      const across = /\b(?:LR|RL)\b/.test(lines[0] ?? '');
+      const across = !down && /\b(?:LR|RL)\b/.test(lines[0] ?? '');
       const panels = having(lines, /^subgraph\b/);
+      const labels = having(lines, /\|[^|]+\||-- [^->]+ --/) > 0 ? 1 : 0;
+      // The size of a step comes from its name, so this takes a name of normal length.
       const [first, second] = across
-        ? [long * 178, wide * 88 + panels * 24]
-        : [wide * 174, long * 104 + panels * 24];
-      return { width: first + 24, height: second + 24 };
+        ? [long * (128 + labels * 16), wide * 68 - 12 + panels * 24]
+        : [wide * 138, long * (76 + labels * 14) - 36 + panels * 24];
+      return { width: first + 48, height: second + 48 };
     },
   ],
   [
@@ -156,10 +158,14 @@ function linesOf(text: string): string[] {
   );
 }
 
-export function guessSize(text: string): GraphSize {
+/** `down` is for a flowchart that the page turns from top to bottom. */
+export function guessSize(text: string, down = false): GraphSize {
   const lines = linesOf(text);
   const [head = ''] = lines;
   const found = guesses.find(([pattern]) => pattern.test(head));
-  const { width, height } = found?.[1](lines, Math.max(1, lines.length - 1)) ?? { width: 600, height: 300 };
+  const { width, height } = found?.[1](lines, Math.max(1, lines.length - 1), down) ?? {
+    width: 600,
+    height: 300,
+  };
   return { width: Math.ceil(width), height: Math.ceil(height) };
 }

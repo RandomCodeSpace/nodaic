@@ -63,29 +63,49 @@ export function splitPicture<Props extends PictureProps>(
 
 interface PictureButtonProps extends Omit<NativeProps<'button'>, 'children'> {
   picture: PictureProps;
-  small?: boolean;
+  /** `strip` is a thumbnail in a row, all with one height. `small` is the complete picture, but not large. */
+  size?: 'strip' | 'small' | undefined;
 }
 
 /** React 18 knows only the name in small letters. */
 const priority = Number.parseInt(version) >= 19 ? 'fetchPriority' : 'fetchpriority';
 
+/** The room of a small picture, in pixels. */
+const room = { width: 256, height: 120 };
+
+/**
+ * The size of a small picture in its own form. It never becomes larger than it is. The height is exact, or the place would
+ * change by a part of a pixel when the picture comes.
+ */
+function fit(width: number, height: number): { width: number; height: number } {
+  const wide = Math.max(1, Math.round(Math.min(width, room.width, (room.height * width) / height)));
+  return { width: wide, height: Number(((wide * height) / width).toFixed(3)) };
+}
+
 /** A picture that a press opens. Its place has its size before the picture is there. */
 export const PictureButton = withRef(function PictureButton(
-  { picture, small = false, className, ...rest }: PictureButtonProps,
+  { picture, size, className, ...rest }: PictureButtonProps,
   ref: ForwardedRef<HTMLButtonElement>,
 ): ReactElement {
-  const { src, alt, width, height, fetchPriority, onError, ...attributes } = picture;
+  const { src, alt, width, height, fetchPriority, onError, onLoad, ...attributes } = picture;
   const words = useWords();
   const image = useRef<HTMLImageElement>(null);
   const [failed, setFailed] = useState<string | null>(null);
+  /** The real size of a small picture that is there. The application can have none, or a wrong one. */
+  const [own, setOwn] = useState<{ src: string; width: number; height: number } | null>(null);
+  const sized = width !== undefined && height !== undefined && width > 0 && height > 0;
+  const asks = size === 'small';
   // A picture in server HTML can fail before the page starts.
   useEffect(() => {
     const { current } = image;
-    if (current?.complete && current.naturalWidth === 0) setFailed(src);
-  }, [src]);
+    if (!current?.complete) return;
+    if (current.naturalWidth === 0) setFailed(src);
+    else if (asks) setOwn({ src, width: current.naturalWidth, height: current.naturalHeight });
+  }, [src, asks]);
   const name = alt || words.image;
-  const sized = width !== undefined && height !== undefined && width > 0 && height > 0;
-  const size = small ? 'small' : undefined;
+  const there = asks && own?.src === src ? own : undefined;
+  const known = sized ? { width, height } : there;
+  const place = known && asks ? fit(known.width, known.height) : known;
 
   if (failed === src)
     return (
@@ -101,7 +121,8 @@ export const PictureButton = withRef(function PictureButton(
       ref={ref}
       className={cx('nd-prose-image', className)}
       data-size={size}
-      data-sized={sized ? '' : undefined}
+      data-sized={place ? '' : undefined}
+      data-there={there ? '' : undefined}
       aria-haspopup="dialog"
     >
       <img
@@ -114,8 +135,13 @@ export const PictureButton = withRef(function PictureButton(
         className="nd-part nd"
         src={src}
         alt={name}
-        width={sized ? width : undefined}
-        height={sized ? height : undefined}
+        width={place?.width}
+        height={place?.height}
+        onLoad={(event) => {
+          onLoad?.(event);
+          const { naturalWidth, naturalHeight } = event.currentTarget;
+          if (asks && naturalWidth > 0) setOwn({ src, width: naturalWidth, height: naturalHeight });
+        }}
         onError={(event) => {
           onError?.(event);
           setFailed(src);

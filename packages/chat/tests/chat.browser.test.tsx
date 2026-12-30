@@ -6,7 +6,7 @@ import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import '../../ui/src/looks/paper-fonts.css';
 import '../../ui/src/looks/transit-fonts.css';
-import { CopyIcon } from '@nodaic/ui';
+import { Code, CodeBlock, CopyIcon, Disclosure, FileLink, Link, Prose, Tag, Text } from '@nodaic/ui';
 import {
   Composer,
   Conversation,
@@ -647,7 +647,66 @@ describe('Suggestions', () => {
   });
 });
 
+/** The color behind the text of an element. */
+function back(element: Element | null | undefined): string | undefined {
+  return element ? getComputedStyle(element).backgroundColor : undefined;
+}
+
 describe('Message', () => {
+  test('the files of the user are in the card with the words, and the ones of an answer above them', async () => {
+    const files = <FileCard name="log.txt" size={2048} />;
+    await render(
+      <>
+        <Message from="user" attachments={files}>
+          Look at it.
+        </Message>
+        <Message from="user" attachments={files} />
+        <Message from="assistant" attachments={files}>
+          Here it is.
+        </Message>
+      </>,
+    );
+    const inCard = [...document.querySelectorAll('.nd-file-card')].map(
+      (file) => file.closest('.nd-message-body') !== null,
+    );
+    expect(inCard).toEqual([true, true, false]);
+    await expectNoFaults();
+  });
+
+  test.each(looks)('each part in an own message is readable in %s %s', async (look, scheme) => {
+    setLook(look, scheme);
+    const content = (
+      <>
+        <p>
+          Look at <Code>src/app.ts</Code> and <Link href="#plan">the plan</Link>.{' '}
+          <Text as="span" tone="neutral">
+            Later
+          </Text>{' '}
+          <Tag>Draft</Tag> <Tag tone="danger">Late</Tag> <FileLink path="src/a.ts" href="#a" />
+        </p>
+        <Prose>
+          <blockquote>A quote</blockquote>
+        </Prose>
+        <Disclosure summary="More">Text</Disclosure>
+        <CodeBlock code="const a = 1;" />
+      </>
+    );
+    await render(
+      <>
+        <Message from="user">{content}</Message>
+        <Message from="user" state="sending">
+          {content}
+        </Message>
+      </>,
+    );
+    await expectNoFaults();
+    // A piece of code has a color behind it that is not the color of the card.
+    const codes = [...document.querySelectorAll('.nd-message-body .nd-code')];
+    expect(codes).toHaveLength(2);
+    for (const code of codes) expect(back(code)).not.toBe(back(code.closest('.nd-message-body')));
+    expect(back(codes[1])).toBe(back((await render(<Code>x</Code>)).container.querySelector('.nd-code')));
+  });
+
   test('content of a different library keeps its styles', async () => {
     const theirs = document.createElement('style');
     theirs.textContent = `
@@ -826,6 +885,7 @@ describe('ConversationList', () => {
 });
 
 test('a file in one line opens with a press on it, and its buttons do only their own work', async () => {
+  await page.viewport(1024, 768);
   const run = { open: vi.fn<() => void>(), show: vi.fn<() => void>(), remove: vi.fn<() => void>() };
   await render(
     <FileCard
@@ -849,3 +909,36 @@ test('a file in one line opens with a press on it, and its buttons do only their
   expect(run.remove).toHaveBeenCalledOnce();
   await expectNoFaults();
 });
+
+const inCard = (part: string): DOMRect =>
+  document.querySelector(`.nd-file-card ${part}`)?.getBoundingClientRect() ?? new DOMRect();
+
+test.each([
+  ['notes.txt', 1, false],
+  ['report-of-the-costs-in-the-first-quarter.final.pdf', 2, false],
+  [`${'report-of-the-costs-'.repeat(6)}2026.final.pdf`, 2, true],
+  ['deploy/server/etc/nginx/conf.d/site-of-the-shop.conf', 2, false],
+])(
+  'on a phone, a long name in one line takes two, and its end always shows: %s',
+  async (name, lines, isCut) => {
+    await page.viewport(390, 700);
+    await render(<FileCard variant="line" name={name} size={482_000} onRemove={vi.fn<() => void>()} />);
+    const shown = document.querySelector('.nd-cut-name') ? '.nd-cut-name' : '.nd-cut-name-only';
+    expect(Math.round(inCard(shown).height / 20)).toBe(lines);
+    const own = document.querySelector('.nd-cut-name-own');
+    if (own) {
+      // Without room for the complete name, the end lies on the second line. Else it is far below, where nobody sees it.
+      const top = Number.parseFloat(getComputedStyle(own, '::after').top);
+      expect(top < inCard(shown).height - 1).toBe(isCut);
+      if (isCut) expect(top).toBeCloseTo(inCard(shown).height / 2, 0);
+      else {
+        expect(inCard('.nd-cut-name-end').bottom).toBeLessThanOrEqual(inCard(shown).bottom + 2);
+        expect(inCard('.nd-cut-name-end').right).toBeLessThanOrEqual(inCard(shown).right + 0.5);
+      }
+    }
+    expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(390);
+    await expectNoFaults();
+    await page.viewport(1024, 768);
+    expect(inCard('.nd-file-card-text').height).toBeLessThan(26);
+  },
+);

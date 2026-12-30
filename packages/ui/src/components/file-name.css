@@ -23,10 +23,67 @@
     text-overflow: ellipsis;
   }
 
+  /* It is cut at its start: the last folder says more than the first one, and the name follows it without a space. */
   .nd-cut-name-folder {
     flex: 0 99999 auto;
     min-inline-size: 0;
     color: var(--nd-dim);
+    direction: rtl;
+
+    /* A mark for "left to right" at each end, so that a "/" there stays at its place. */
+    &::before,
+    &::after {
+      content: '\200E';
+    }
+  }
+
+  /*
+   * The browser cuts complete letters, so its own "…" can stand some pixels away from the edge. Nobody sees that one. A second
+   * one is on the edge: the hidden folder and the mark float in a box one line higher. Only if the folder has no room does the
+   * mark go to the next line, which is the one that a person sees.
+   */
+  .nd-cut-name-folder[data-edge] {
+    position: relative;
+
+    @media not (forced-colors: active) {
+      color: transparent;
+    }
+  }
+
+  .nd-cut-name-text {
+    color: var(--nd-dim);
+  }
+
+  .nd-cut-name-mark {
+    position: absolute;
+    inset: -1lh 0 auto;
+    color: var(--nd-dim);
+    direction: ltr;
+
+    &::before {
+      content: attr(data-text);
+      float: left;
+      margin-inline-end: -2px;
+      visibility: hidden;
+    }
+
+    &::after {
+      content: '…';
+      float: left;
+      /* It takes 1 px. Some browsers put a mark without a width beside the folder in each case. */
+      margin-inline-end: calc(1px - 1ch);
+    }
+
+    @media (forced-colors: active) {
+      display: none;
+    }
+  }
+
+  .nd-cut-name-own {
+    display: flex;
+    flex: 0 1 auto;
+    min-inline-size: 0;
+    max-inline-size: 100%;
   }
 
   .nd-cut-name-start {
@@ -46,5 +103,9 @@
 
   .nd-full-name-folder {
     color: var(--nd-dim);
+  }
+
+  .nd-full-name-end[data-short] {
+    white-space: nowrap;
   }
 }

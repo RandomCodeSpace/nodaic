@@ -1,6 +1,6 @@
 // A workspace in the content of a different one, as in an application that keeps some documents in the page.
 import { Profiler, StrictMode, useRef, useState, type ReactElement } from 'react';
-import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, onTestFinished, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import {
@@ -161,6 +161,8 @@ const call = (name: string): void => {
   found?.click();
 };
 const settled = (): Promise<void> => new Promise((done) => setTimeout(done, 60));
+/** WebKit can need more than a second for a step in the history. */
+const slow = { timeout: 5000 };
 const hasEntry = (): boolean => history.state !== null && 'ndSheet' in history.state;
 
 beforeEach(() => {
@@ -375,16 +377,18 @@ function Layers({ expanded = false }: { expanded?: boolean }): ReactElement {
   );
 }
 
+/** Not at the edge itself: the corners are round, and what is behind the part shows there. */
+const placesOf = (size: number): number[] => [6, size / 4, size / 2, (size * 3) / 4, size - 6];
+
 /** The places in a part, in a grid, where something else is on top. */
 function covered(part: Element | null): string[] {
   if (!part) return ['no part'];
   const { left, top, width, height } = part.getBoundingClientRect();
-  const steps = [0.02, 0.25, 0.5, 0.75, 0.98];
   // Only here, a press finds the notices of the application.
   document.documentElement.dataset['probe'] = '';
-  const found = steps.flatMap((x) =>
-    steps.flatMap((y) => {
-      const at = document.elementFromPoint(left + width * x, top + height * y);
+  const found = placesOf(width).flatMap((x) =>
+    placesOf(height).flatMap((y) => {
+      const at = document.elementFromPoint(left + x, top + y);
       // At a round corner, the element around the part answers.
       return !at || part.contains(at) || (at !== document.body && at.contains(part)) ? [] : [at.className];
     }),
@@ -451,6 +455,23 @@ describe('a high z-index in the content', () => {
     if (size !== 700) await popups(screen, 'folders');
   });
 
+  // After each step of a scroll, Chromium looks what is below the pointer, from the highest layer down. With a sidebar above
+  // all, it looked at each of its rows first. This was a quarter of the time of a scroll in a long conversation.
+  test('beside the content, the sidebar has no layer of its own, and its handle is still above the content', async () => {
+    await page.viewport(1600, 800);
+    await render(<Layers />);
+    const side = document.querySelector('.nd-workspace-side');
+    expect(side?.getAttribute('data-place')).toBe('wide');
+    expect(side && getComputedStyle(side).zIndex).toBe('auto');
+    const seam = document.querySelector('.nd-workspace-sidebar > .nd-handle');
+    expect(seam).not.toBeNull();
+    // Its half that lies on the content
+    const { right, top, height } = seam?.getBoundingClientRect() ?? new DOMRect();
+    expect(right).toBeGreaterThan(side?.getBoundingClientRect().right ?? Infinity);
+    for (const part of [0.1, 0.5, 0.9])
+      expect(document.elementFromPoint(right - 1, top + height * part)).toBe(seam);
+  });
+
   test('a window is above the rest of the page', async () => {
     await page.viewport(420, 800);
     const screen = await render(
@@ -494,13 +515,95 @@ test('the application knows if a wide panel has more room', async () => {
   await expect.element(room).toHaveTextContent('false');
 });
 
+/** Writes down what the hook says in each drawing. */
+function Says({ to }: { to: boolean[] }): null {
+  to.push(usePanelRoom());
+  return null;
+}
+
+const panelWidth = (): number =>
+  document.querySelector('.nd-workspace-place')?.getBoundingClientRect().width ?? 0;
+
+describe('the room of a wide panel', () => {
+  const sizes = [undefined, 400, 700, 900];
+  test.each([1280, 1366, 1600].flatMap((width) => sizes.map((size) => [width, size] as const)))(
+    'is right in the first drawing and with each sidebar: window %i, panel %s',
+    async (width, size) => {
+      await page.viewport(width, 800);
+      if (size) localStorage.setItem('room:panel', String(size));
+      onTestFinished(() => localStorage.clear());
+      const says: boolean[] = [];
+      const app = (open: boolean, wider: boolean, rail: boolean): ReactElement => (
+        <Workspace
+          storageKey="room"
+          sidebar={{
+            label: 'Folders',
+            content: 'Inbox',
+            open,
+            onOpenChange: ignore,
+            ...(rail ? { rail: <RailButton /> } : {}),
+          }}
+          panel={{
+            id: 'room',
+            label: 'Notes',
+            open: true,
+            onOpenChange: ignore,
+            wide: wider,
+            onWideChange: ignore,
+            content: <Says to={says} />,
+          }}
+        />
+      );
+      for (const rail of [false, true]) {
+        says.length = 0;
+        const screen = await render(app(true, false, rail));
+        // No drawing before the right one
+        expect(new Set(says).size).toBe(1);
+        for (const open of [true, false, true]) {
+          await screen.rerender(app(open, false, rail));
+          await settled();
+          const before = panelWidth();
+          const said = says.at(-1);
+          await screen.rerender(app(open, true, rail));
+          await settled();
+          expect(said, `rail ${String(rail)}, sidebar ${String(open)}`).toBe(panelWidth() > before + 0.5);
+        }
+        await screen.unmount();
+      }
+    },
+  );
+
+  test('makes no drawing in a drag', async () => {
+    await page.viewport(1600, 800);
+    const says: boolean[] = [];
+    const screen = await render(
+      <Workspace
+        panel={{
+          id: 'room',
+          label: 'Notes',
+          open: true,
+          onOpenChange: ignore,
+          content: <Says to={says} />,
+        }}
+      />,
+    );
+    await settled();
+    says.length = 0;
+    const drag = hold(handle(screen, 'Notes'));
+    for (let by = -50; by >= -1000; by -= 50) drag.move(by);
+    expect(says).toEqual([]);
+    drag.end();
+    await expect.poll(() => says.at(-1)).toBe(false);
+  });
+});
+
 describe('Back on a phone', () => {
   test('closes the open sidebar, and leaves no entry', async () => {
     await page.viewport(420, 800);
     const change = vi.fn();
     const screen = await render(<Desk onSide={change} />);
     await press(screen, 'Folders from Report');
-    await expect.poll(hasEntry).toBe(true);
+    await expect.poll(hasEntry, slow).toBe(true);
     change.mockClear();
     history.back();
     await expect.poll(openWindows).toEqual([]);
@@ -508,9 +611,9 @@ describe('Back on a phone', () => {
     await expect.element(screen.getByRole('button', { name: 'Folders from Report' })).toHaveFocus();
     // Closed in a different way, its entry goes too.
     await press(screen, 'Folders from Report');
-    await expect.poll(hasEntry).toBe(true);
+    await expect.poll(hasEntry, slow).toBe(true);
     await userEvent.keyboard('{Escape}');
-    await expect.poll(hasEntry).toBe(false);
+    await expect.poll(hasEntry, slow).toBe(false);
   });
 
   test.each([false, true])('closes the newest first, with the panel in an inner one: %s', async (inner) => {
@@ -518,7 +621,7 @@ describe('Back on a phone', () => {
     const screen = await render(<Both inner={inner} />);
     const opener = screen.getByRole('button', { name: 'Open the notes' });
     await press(screen, 'Folders');
-    await expect.poll(hasEntry).toBe(true);
+    await expect.poll(hasEntry, slow).toBe(true);
     await opener.click();
     const sheet = screen.getByRole('dialog', { name: 'Notes' });
     await expect.poll(openWindows).toEqual(['Folders', 'Notes']);
@@ -530,7 +633,7 @@ describe('Back on a phone', () => {
     await expect.poll(openWindows).toEqual(['Folders']);
     await expect.element(opener).toHaveFocus();
     expect(screen.container.querySelector('main')?.closest('[inert]')).not.toBeNull();
-    await expect.poll(hasEntry).toBe(true);
+    await expect.poll(hasEntry, slow).toBe(true);
     // The Escape key has the same order.
     await opener.click();
     await expect.element(sheet).toHaveFocus();
@@ -590,9 +693,9 @@ describe.each(['hidden', 'inert', 'skipped'] as const)('a document that is away:
     const screen = await render(<Desk hiding={hiding} onChange={change} />);
     await press(screen, 'Open Report');
     await expect.element(screen.getByRole('dialog', { name: 'Details of Report' })).toHaveFocus();
-    await expect.poll(hasEntry).toBe(true);
+    await expect.poll(hasEntry, slow).toBe(true);
     call('Show Plan');
-    await expect.poll(hasEntry).toBe(false);
+    await expect.poll(hasEntry, slow).toBe(false);
     expect(document.querySelectorAll('[inert="nd"]:not(.nd-workspace *)')).toHaveLength(0);
     expect(element('Plan', '').parentElement?.closest('[inert]')).toBeNull();
     const text = screen.getByRole('textbox', { name: 'Text of Plan' });
@@ -604,7 +707,7 @@ describe.each(['hidden', 'inert', 'skipped'] as const)('a document that is away:
     const show = screen.getByRole('button', { name: 'Show Report' });
     await show.click();
     await expect.element(screen.getByRole('dialog', { name: 'Details of Report' })).toBeVisible();
-    await expect.poll(hasEntry).toBe(true);
+    await expect.poll(hasEntry, slow).toBe(true);
     const sheet = element('Report', 'place');
     expect(sheet.contains(document.activeElement)).toBe(false);
     expect(show.element().closest('[inert]')).not.toBeNull();
@@ -622,7 +725,7 @@ describe.each(['hidden', 'inert', 'skipped'] as const)('a document that is away:
     call('Show Plan');
     await settled();
     await press(screen, 'Open Plan');
-    await expect.poll(hasEntry).toBe(true);
+    await expect.poll(hasEntry, slow).toBe(true);
     history.back();
     await vi.waitFor(() => expect(change).toHaveBeenCalledExactlyOnceWith('Plan', false, { reason: 'back' }));
     await settled();
@@ -661,7 +764,26 @@ describe.each(['hidden', 'inert', 'skipped'] as const)('a document that is away:
   });
 });
 
-test.each([false, true])('20 changes leave no listener and no entry, strict: %s', async (strict) => {
+test('Escape closes the sheet while the focus is still on a control that the application hid', async () => {
+  await page.viewport(1000, 800);
+  const screen = await render(<Desk />);
+  await press(screen, 'Open Report');
+  await expect.poll(hasEntry, slow).toBe(true);
+  call('Show Plan');
+  await expect.poll(hasEntry, slow).toBe(false);
+  const plan = screen.getByRole('button', { name: 'Open Plan', exact: true }).element();
+  call('Show Report');
+  await expect.poll(hasEntry, slow).toBe(true);
+  // WebKit takes the focus away from a hidden control only after about 200 ms.
+  const focus = vi.spyOn(document, 'activeElement', 'get').mockReturnValue(plan);
+  onTestFinished(() => focus.mockRestore());
+  await userEvent.keyboard('{Escape}');
+  await expect.poll(hasEntry, slow).toBe(false);
+});
+
+/** A step in the history can need some seconds, so the test needs more time than one look. */
+const long = { timeout: 20_000 };
+test.each([false, true])('20 changes leave no listener and no entry, strict: %s', long, async (strict) => {
   await page.viewport(1000, 800);
   const add = vi.spyOn(window, 'addEventListener');
   const remove = vi.spyOn(window, 'removeEventListener');
@@ -699,7 +821,7 @@ test.each([false, true])('20 changes leave no listener and no entry, strict: %s'
   call('Show Report');
   await settled();
   await userEvent.keyboard('{Escape}');
-  await expect.poll(hasEntry).toBe(false);
+  await expect.poll(hasEntry, slow).toBe(false);
   await settled();
   expect(listeners()).toEqual(start);
   expect(document.querySelectorAll('.nd-workspace-column[inert], .nd-workspace-side[inert]')).toHaveLength(0);

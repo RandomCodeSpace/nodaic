@@ -30,7 +30,8 @@ export default function Folders(): ReactElement {
               onOpen: () => setRenaming(true),
               onDone: (value) => {
                 setRenaming(false);
-                if (value !== null) setName(value);
+                // A file needs a name, so an empty text changes nothing.
+                if (value) setName(value);
               },
             }}
           >

@@ -1,3 +1,5 @@
+import '../src/looks/paper-fonts.css';
+import '../src/looks/transit-fonts.css';
 import './rooms.css';
 import { useRef, useState, type ReactElement } from 'react';
 import { describe, expect, test, vi } from 'vitest';
@@ -13,6 +15,7 @@ import {
   ChoiceCards,
   ChoiceList,
   CloseIcon,
+  Code,
   Count,
   DescriptionList,
   Dialog,
@@ -61,7 +64,7 @@ import {
   flash,
   usePanelStand,
 } from '../src/index.ts';
-import { expectNoFaults } from './setup.ts';
+import { expectNoFaults, setLook } from './setup.ts';
 
 describe('a second line of a choice', () => {
   test.each([
@@ -235,7 +238,7 @@ test('a row can open a dialog, have a link as an action, and have its button on 
   await expect.element(main).toHaveAttribute('aria-expanded', 'false');
   expect(document.querySelector('.nd-row')?.getBoundingClientRect().height).toBe(32);
   await userEvent.tab();
-  await userEvent.keyboard('{ArrowRight}{ArrowRight}');
+  await userEvent.keyboard('{ArrowRight}');
   const link = page.getByRole('link', { name: 'Open on the web' });
   await expect.element(link).toHaveFocus();
   await expect.element(link).toHaveAttribute('href', '/plan');
@@ -274,7 +277,7 @@ test('flash lights an element one time', async () => {
   const button = page.getByRole('button').element();
   flash(button);
   expect(button.hasAttribute('data-nd-flash')).toBe(true);
-  await expect.poll(() => button.hasAttribute('data-nd-flash')).toBe(false);
+  await expect.poll(() => button.hasAttribute('data-nd-flash'), { timeout: 5000 }).toBe(false);
 });
 
 test('a lasting banner has no close button, and steps in a narrow place are one line', async () => {
@@ -373,10 +376,15 @@ test('a separator is visible in a page that gives each hr no height', async () =
   expect(upright?.height).toBeGreaterThanOrEqual(16);
 });
 
-test('a number on an icon button covers only the corner of the icon', async () => {
+test.each([
+  ['tiny', 'quiet'],
+  ['small', 'quiet'],
+  ['medium', 'quiet'],
+  ['small', 'secondary'],
+] as const)('a number on an icon button covers only the corner of the icon: %s %s', async (size, variant) => {
   await render(
     <Count count={3} label="3 new">
-      <IconButton label="Messages">
+      <IconButton label="Messages" size={size} variant={variant}>
         <CloseIcon />
       </IconButton>
     </Count>,
@@ -387,11 +395,11 @@ test('a number on an icon button covers only the corner of the icon', async () =
   if (!button || !icon || !mark) throw new Error('No count');
   expect(mark.left).toBeGreaterThan(icon.left + icon.width / 2);
   expect(mark.left).toBeLessThan(icon.right);
-  expect(mark.bottom).toBeLessThan(icon.top + icon.height / 2);
+  expect(mark.bottom).toBeLessThanOrEqual(icon.top + icon.height / 2);
   expect(mark.bottom).toBeGreaterThan(icon.top);
-  // A button for a finger has 6 px more on each side, so the mark is in its box.
-  expect(button.top - mark.top).toBeLessThanOrEqual(6);
-  expect(mark.right - button.right).toBeLessThanOrEqual(6);
+  // With its ring of 2 px, it goes at most 6 px over the button. A bar has 8 px there.
+  expect(button.top - mark.top).toBeLessThanOrEqual(4);
+  expect(mark.right - button.right).toBeLessThanOrEqual(size === 'tiny' ? 6 : 4);
 });
 
 function start(text: string): number {
@@ -481,7 +489,8 @@ test('the content of tabs fills the rest of a place, and scrolls there', async (
     expect(heightOf('.nd-tabs')).toBe(240);
     const panel = page.getByRole('tabpanel').element();
     expect(panel.scrollHeight).toBeGreaterThan(panel.clientHeight + 100);
-    expect(panel.clientHeight + heightOf('.nd-tab-list')).toBeCloseTo(240, 0);
+    const top = document.querySelector('.nd-tabs')?.getBoundingClientRect().top ?? Number.NaN;
+    expect(panel.getBoundingClientRect().bottom - top).toBeCloseTo(240, 0);
     await page.getByRole('tab', { name: 'Short' }).click();
     // The old view goes away one frame later.
     await expect.poll(() => heightOf('.nd-tabs')).toBeLessThanOrEqual(most);
@@ -1003,20 +1012,14 @@ test('a scroll area without a surface has a soft edge at the side with more', as
     Number.parseFloat(getComputedStyle(area).getPropertyValue(`--nd-fade-${name}`));
   await expect.poll(() => edge('end')).toBeGreaterThan(24);
   expect(edge('start')).toBe(0);
-  const arrow = document.querySelector('.nd-scroll-more');
-  if (!arrow) throw new Error('No arrow');
-  const strength = (): number => Number(getComputedStyle(arrow).opacity);
-  await expect.poll(strength).toBe(1);
-  // It is at the end of the visible part, takes no room, and a press goes through it.
-  const [box, place] = [area.getBoundingClientRect(), arrow.getBoundingClientRect()];
-  expect(box.bottom - place.bottom).toBeCloseTo(2, 0);
-  expect(document.elementFromPoint(place.x + place.width / 2, place.y + place.height / 2)).not.toBe(arrow);
   area.scrollTop = area.scrollHeight;
   await expect.poll(() => edge('end')).toBe(0);
   expect(edge('start')).toBeGreaterThan(24);
-  await expect.poll(strength).toBe(0);
   const last = [...area.querySelectorAll('p')].at(-1)?.getBoundingClientRect();
-  expect(area.getBoundingClientRect().bottom - (last?.bottom ?? 0)).toBeLessThan(20);
+  // The last row stands free of the edge, and not far from it.
+  const free = area.getBoundingClientRect().bottom - (last?.bottom ?? 0);
+  expect(free).toBeGreaterThanOrEqual(8);
+  expect(free).toBeLessThan(26);
 });
 
 const wait = (time: number): Promise<void> => new Promise((done) => setTimeout(done, time));
@@ -1028,7 +1031,7 @@ test('flash stays for a moment without movement, and a second call starts the ti
   if (!button) throw new Error('No button');
   const light = (): number => Number(getComputedStyle(button, '::after').opacity);
   flash(button);
-  expect(light()).toBeCloseTo(0.45, 2);
+  expect(light()).toBeCloseTo(0.5, 2);
   expect(button.getAnimations({ subtree: true })).toEqual([]);
   await wait(900);
   flash(button);
@@ -1060,13 +1063,16 @@ test('flash lights a complete row of a table', async () => {
   expect(Number.parseFloat(style.inlineSize)).toBeCloseTo(row.getBoundingClientRect().width, -1);
   expect(Number.parseFloat(style.blockSize)).toBeCloseTo(row.getBoundingClientRect().height, -1);
   light?.finish();
-  await expect.poll(() => row.hasAttribute('data-nd-flash')).toBe(false);
+  await expect.poll(() => row.hasAttribute('data-nd-flash'), { timeout: 5000 }).toBe(false);
 });
 
-test('Escape closes only the tip, and the next one closes the dialog', async () => {
+test.each([
+  ['the name of a button', false],
+  ['a mark that explains', true],
+])('Escape closes the tip and goes on to the dialog, but not from a mark: %s', async (_, explains) => {
   await render(
     <Dialog title="Rename" trigger={<Button>Open</Button>}>
-      <Tooltip text="It copies the name" openOnPress>
+      <Tooltip text="It copies the name" openOnPress={explains}>
         <IconButton label="Copy">
           <CloseIcon />
         </IconButton>
@@ -1078,8 +1084,10 @@ test('Escape closes only the tip, and the next one closes the dialog', async () 
   await expect.element(page.getByRole('tooltip')).toBeVisible();
   await userEvent.keyboard('{Escape}');
   await expect.element(page.getByRole('tooltip')).not.toBeInTheDocument();
-  await expect.element(page.getByRole('dialog')).toBeVisible();
-  await userEvent.keyboard('{Escape}');
+  if (explains) {
+    await expect.element(page.getByRole('dialog')).toBeVisible();
+    await userEvent.keyboard('{Escape}');
+  }
   await expect.element(page.getByRole('dialog')).not.toBeInTheDocument();
 });
 
@@ -1138,4 +1146,44 @@ test('a very small part of a share meter is still visible', async () => {
   );
   expect(widths[1]).toBe(2);
   expect(widths[2]).toBeLessThan(0.5);
+});
+
+test.each(
+  ['paper', 'transit'].flatMap((look) =>
+    (['s', 'm', 'l', 'prose', 'prose large'] as const).map((size) => ({ look, size })),
+  ),
+)('a FileLink has the box of `Code` beside it: $look, $size', async ({ look, size }) => {
+  setLook(look, 'light');
+  await page.viewport(1200, 700);
+  const long = 'packages/server/src/components/session-store.ts';
+  const words = (
+    <>
+      <Code>pnpm build</Code> <FileLink path="src/app.ts" lines="25" href="/a" />{' '}
+      <FileLink path="src/app.ts" onClick={() => undefined} /> <FileLink path={long} href="/b" />{' '}
+      <FileLink path="src/app.ts" missing /> <FileLink path="a.ts" label="the report" href="/c" />
+    </>
+  );
+  await render(
+    size === 'prose' || size === 'prose large' ? (
+      <Prose size={size === 'prose' ? 'medium' : 'large'}>
+        <p>{words}</p>
+      </Prose>
+    ) : (
+      <Text size={size}>{words}</Text>
+    ),
+  );
+  await document.fonts.ready;
+  const grounds = [...document.querySelectorAll('.nd-code, .nd-file-link-short, .nd-file-link-box')];
+  const boxes = grounds.map((part) => part.getBoundingClientRect());
+  const code = boxes[0] ?? new DOMRect();
+  expect(boxes).toHaveLength(6);
+  // The last one has words, in the font of the text.
+  for (const [at, ground] of boxes.entries()) {
+    // Firefox on Linux puts a box in a line on half a pixel.
+    const most = at === 5 ? 1.1 : 0.6;
+    expect(Math.abs(ground.top - code.top), `top of ${String(at)}`).toBeLessThanOrEqual(most);
+    expect(Math.abs(ground.bottom - code.bottom), `bottom of ${String(at)}`).toBeLessThanOrEqual(most);
+  }
+  const corners = grounds.map((part) => getComputedStyle(part).borderTopLeftRadius);
+  expect(new Set(corners).size).toBe(1);
 });

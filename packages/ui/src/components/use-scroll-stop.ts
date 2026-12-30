@@ -3,16 +3,21 @@ import { useEffect, type RefObject } from 'react';
 let sizes: ResizeObserver | undefined;
 const boxes = new WeakSet<Element>();
 
+/** In a function without an element, or the observer would hold the first one for the life of the page. */
+function watch(): ResizeObserver {
+  sizes ??= new ResizeObserver((entries) => {
+    for (const { target } of entries) update(boxes.has(target) ? target : target.parentElement);
+  });
+  return sizes;
+}
+
 /** Gives a box a stop for the Tab key only while its content scrolls. All boxes of a page share one observer. */
 export function useScrollStop(box: RefObject<HTMLElement | null>): void {
   useEffect(() => {
     const element = box.current;
     const content = element?.firstElementChild;
     if (!element || !content) return undefined;
-    sizes ??= new ResizeObserver((entries) => {
-      for (const { target } of entries) update(boxes.has(target) ? target : target.parentElement);
-    });
-    const observer = sizes;
+    const observer = watch();
     boxes.add(element);
     observer.observe(element);
     observer.observe(content);

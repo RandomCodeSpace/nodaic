@@ -1,17 +1,24 @@
 import { createRef, useState, type ReactElement } from 'react';
-import { describe, expect, test, vi } from 'vitest';
-import { page, userEvent } from 'vitest/browser';
+import { describe, expect, onTestFinished, test, vi } from 'vitest';
+import { page, server, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
-import { Button, Card } from '@nodaic/ui';
+import { Button, Card, flash, ScrollArea, Workspace } from '@nodaic/ui';
+import { cutEdges } from '../../ui/tests/cut-edges.ts';
+import { finger } from '../../ui/tests/finger.ts';
+import { hold } from '../../ui/tests/workspace-tools.ts';
 import {
   Composer,
   Conversation,
   Message,
   MessageRail,
+  Notice,
+  Prompts,
+  TurnLine,
+  Welcome,
   type ConversationControl,
   type ConversationProps,
 } from '../src/index.ts';
-import { expectNoFaults } from './setup.ts';
+import { expectNoFaults, setLook } from './setup.ts';
 import './dock.css';
 
 function find(selector: string): HTMLElement {
@@ -74,6 +81,15 @@ describe('the dock', () => {
       .toBe(false);
   });
 
+  test('an empty field in it has one line, and grows with the text', async () => {
+    await render(<Chat dock={<Composer onSend={nothing} />} />);
+    const sheet = find('.nd-composer-sheet');
+    const line = Number.parseFloat(getComputedStyle(sheet).lineHeight);
+    expect(sheet.offsetHeight).toBeLessThan(2 * line);
+    await userEvent.fill(page.getByRole('textbox'), 'One\nTwo\nThree');
+    expect(sheet.offsetHeight).toBeGreaterThan(3 * line);
+  });
+
   test('has the color of a card and of the page', async () => {
     const conversation = <Conversation dock="Answer">{many}</Conversation>;
     const screen = await render(<Card>{conversation}</Card>);
@@ -134,7 +150,7 @@ describe('the width', () => {
     />
   );
 
-  test('`full` gives the complete width, and the rail has its room', async () => {
+  test('`full` gives the complete width, and the text and the field have the same edges', async () => {
     await page.viewport(1500, 600);
     const parts = { rail, dock: <Composer onSend={nothing} />, toEndButton: true };
     const screen = await render(<Chat {...parts} />);
@@ -143,12 +159,136 @@ describe('the width', () => {
     await screen.rerender(<Chat {...parts} width="full" />);
     await expect.element(page.getByRole('slider')).toBeVisible();
     const place = size('.test-view');
-    expect(size('#m1').width).toBeGreaterThan(place.width - 2 * 80 - 40);
-    expect(size('#m1').right).toBeLessThanOrEqual(size('[role="slider"]').left);
-    expect(Math.abs(size('.nd-composer').left - size('#m1').left)).toBeLessThanOrEqual(16);
-    const { left, right } = size('.nd-conversation-jump');
-    expect(Math.abs((left + right) / 2 - (place.left + place.right) / 2)).toBeLessThan(1);
+    // The message has 8 px around its text.
+    expect(size('#m1').right - 8).toBeLessThanOrEqual(size('[role="slider"]').left);
+    expect(size('#m1').left + 8 - place.left).toBe(24);
+    expect(size('.nd-composer').left).toBe(size('#m1').left + 8);
+    expect(size('.nd-composer').right).toBe(size('#m1').right - 8);
     await expectNoFaults();
+  });
+
+  test.each([
+    [1280, 'medium', 'ltr'],
+    [1280, 'medium', 'rtl'],
+    [1280, 'full', 'ltr'],
+    [700, 'full', 'rtl'],
+    [390, 'medium', 'ltr'],
+    [390, 'full', 'rtl'],
+  ] as const)(
+    'the button to the end stands at the end of the lines: %i px, %s, %s',
+    async (width, form, direction) => {
+      await page.viewport(width, 600);
+      document.documentElement.dir = direction;
+      onTestFinished(() => {
+        document.documentElement.dir = '';
+      });
+      const props = { ...(form === 'full' ? { width: form } : {}), rail, toEndButton: true };
+      const screen = await render(<Chat {...props} dock={<Composer onSend={nothing} />} />);
+      const hasRail = width > 576;
+      await (hasRail ? expect.element(page.getByRole('slider')).toBeVisible() : wait(100));
+      const line = size('.nd-composer');
+      const [end, side] = direction === 'ltr' ? (['right', 1] as const) : (['left', -1] as const);
+      const isBeside = (newMessages?: number): void => {
+        const jump = size('.nd-conversation-jump');
+        expect(jump[end]).toBeCloseTo(line[end], 1);
+        expect(jump.width).toBeGreaterThanOrEqual(44);
+        if (newMessages === undefined) expect(jump.width).toBe(44);
+        if (!hasRail) return;
+        const marks = size('[role="slider"]');
+        expect(((direction === 'ltr' ? marks.left : marks.right) - jump[end]) * side).toBeGreaterThanOrEqual(
+          -0.1,
+        );
+      };
+      isBeside();
+      await screen.rerender(<Chat {...props} newMessages={12} dock={<Composer onSend={nothing} />} />);
+      isBeside(12);
+      // Without a field, it stands at the end of the text.
+      await screen.rerender(<Chat {...props} />);
+      const text = size('[data-from="assistant"] > .nd-message-body');
+      expect(size('.nd-conversation-jump')[end]).toBeCloseTo(text[end], 1);
+    },
+  );
+
+  test.each([
+    [1280, 'medium', 'ltr'],
+    [1280, 'full', 'ltr'],
+    [1280, 'full', 'rtl'],
+    [760, 'medium', 'ltr'],
+    [390, 'medium', 'ltr'],
+    [390, 'full', 'ltr'],
+  ] as const)('one line for all: %i px, %s, %s', async (width, form, direction) => {
+    await page.viewport(width, 700);
+    document.documentElement.dir = direction;
+    const bar = document.createElement('style');
+    onTestFinished(() => {
+      bar.remove();
+      document.documentElement.dir = '';
+    });
+    const start = (selector: string): number => {
+      const range = document.createRange();
+      range.selectNodeContents(find(selector));
+      const { left, right } = range.getBoundingClientRect();
+      return direction === 'ltr' ? left : right;
+    };
+    // A page with a classic scroll bar, and one where the bar lies over the content
+    for (const rule of ['', '.nd-conversation-view { scrollbar-width: none }']) {
+      bar.textContent = rule;
+      document.head.append(bar);
+      const screen = await render(
+        <Chat {...(form === 'full' ? { width: form } : {})} dock={<Composer onSend={nothing} />}>
+          <Welcome title="Hello" description="Ask a question.">
+            <Prompts title="Ideas" options={[{ value: 'a', label: 'Build' }]} onSelect={nothing} />
+          </Welcome>
+          <Message from="user">A question</Message>
+          <Message from="assistant">
+            <p>An answer</p>
+            <hr />
+          </Message>
+          <TurnLine time="28s" />
+          <Notice>A note</Notice>
+        </Chat>,
+      );
+      const field = find('.nd-composer-text');
+      const box = field.getBoundingClientRect();
+      const text = direction === 'ltr' ? box.left + 8 : box.right - 8;
+      for (const part of ['.nd-welcome-title', '.nd-welcome-text', '.nd-prompts-title', '.nd-prompt-text'])
+        expect(Math.abs(start(part) - text), part).toBeLessThan(0.1);
+      // The box of the field is the line for all other parts, at a fixed distance from the edge.
+      const [composer, place] = [size('.nd-composer'), size('.test-view')];
+      const side = width < 576 ? 16 : 24;
+      if (form === 'full' || width < 768) expect(composer.left - place.left).toBeCloseTo(side, 1);
+      const same = (part: string): void => {
+        expect(size(part).left, part).toBeCloseTo(composer.left, 1);
+        expect(size(part).right, part).toBeCloseTo(composer.right, 1);
+      };
+      same('.nd-prompts-list');
+      same('[data-from="assistant"] > .nd-message-body');
+      same('.nd-message hr');
+      same('.nd-turn');
+      same('.nd-notice');
+      const own = size('[data-from="user"] > .nd-message-body');
+      if (direction === 'ltr') expect(own.right).toBeCloseTo(composer.right, 1);
+      else expect(own.left).toBeCloseTo(composer.left, 1);
+      // The space around a message is there, and nothing goes out of the box.
+      expect(composer.left - size('.nd-message').left).toBeGreaterThan(0);
+      expect(view().scrollWidth).toBe(view().clientWidth);
+      expect(cutEdges('.test-view')).toEqual([]);
+      await screen.unmount();
+    }
+  });
+
+  test('in `full`, a column that opens beside it does not move the text to the side', async () => {
+    const lefts: number[] = [];
+    await page.viewport(1500, 600);
+    const screen = await render(<Chat width="full" />);
+    for (const width of [1500, 1200, 900]) {
+      await page.viewport(width, 600);
+      lefts.push(size('#m1 > .nd-message-body').left);
+    }
+    expect(new Set(lefts).size).toBe(1);
+    await page.viewport(500, 600);
+    expect(size('#m1 > .nd-message-body').left).toBe((lefts[0] ?? 0) - 8);
+    await screen.unmount();
   });
 
   test('in a small place, both forms are the same', async () => {
@@ -224,7 +364,12 @@ describe('a view over the messages', () => {
     await wait(100);
     view().scrollTop = 300;
     await wait(100);
-    const [{ scrollTop }, before] = [view(), view().getBoundingClientRect()];
+    const before = view().getBoundingClientRect();
+    // The heights of far messages can become known while the view covers them. So the text counts, and not the scroll.
+    const row = [...view().querySelectorAll('.nd-message')].find(
+      (message) => message.getBoundingClientRect().bottom > before.top,
+    );
+    const place = row?.getBoundingClientRect().top ?? Number.NaN;
     await screen.rerender(<Chat {...parts} over={files} />);
     expect(over().getBoundingClientRect()).toEqual(before);
     expect(color(over())).toBe(color(document.body));
@@ -241,7 +386,7 @@ describe('a view over the messages', () => {
     await expect.element(page.getByRole('textbox')).toHaveValue('A question');
     await expectNoFaults();
     await screen.rerender(<Chat {...parts} />);
-    expect(view().scrollTop).toBe(scrollTop);
+    await expect.poll(() => row?.getBoundingClientRect().top).toBeCloseTo(place, 0);
     expect(view().closest('[inert]')).toBeNull();
     await expect.element(page.getByRole('slider')).toBeVisible();
   });
@@ -275,4 +420,133 @@ describe('a view over the messages', () => {
     await wait(50);
     expect(now()).toBe(field.element());
   });
+});
+
+test.runIf(server.browser === 'chromium')(
+  'on a phone, the draft has the letters of the sent message',
+  async () => {
+    await page.viewport(390, 700);
+    await finger(true);
+    try {
+      for (const look of ['paper', 'transit'] as const) {
+        setLook(look, 'light');
+        const screen = await render(
+          <Chat size="large" dock={<Composer onSend={nothing} />}>
+            <Message from="user" size="large">
+              Hello
+            </Message>
+          </Chat>,
+        );
+        const letters = (selector: string): string[] => {
+          const { fontFamily, fontSize, fontWeight, lineHeight, letterSpacing } = getComputedStyle(
+            find(selector),
+          );
+          return [fontFamily, fontSize, fontWeight, lineHeight, letterSpacing];
+        };
+        expect(letters('.nd-composer-text')).toEqual(letters('.nd-message-body'));
+        expect(letters('.nd-composer-text').slice(1, 4)).toEqual(['16px', expect.any(String), '25px']);
+        // A field without a size too: a smaller text would make the browser zoom in.
+        await screen.rerender(<Chat dock={<Composer onSend={nothing} />} />);
+        expect(letters('.nd-composer-text').slice(1, 4)).toEqual(['16px', expect.any(String), '25px']);
+        await screen.unmount();
+      }
+    } finally {
+      await finger(false);
+      setLook('paper', 'light');
+    }
+  },
+);
+
+const Frame = ({ draft = 1 }: { draft?: number }): ReactElement => (
+  <div className="test-frame">
+    <Workspace storageKey="below" bottom={{ label: 'Output', content: 'Lines' }}>
+      <header className="test-head">Title</header>
+      <Conversation dock={<Composer onSend={nothing} key={draft} defaultValue={'Line\n'.repeat(draft)} />}>
+        {many}
+      </Conversation>
+    </Workspace>
+  </div>
+);
+/** The field for a message is complete, and some lines of the conversation are above it. */
+const isComplete = (): boolean => {
+  const main = find('.nd-workspace-main').getBoundingClientRect();
+  const field = find('.nd-composer').getBoundingClientRect();
+  const lines = field.top - view().getBoundingClientRect().top;
+  return field.bottom <= main.bottom + 0.5 && lines >= 110 && view().clientHeight >= 100;
+};
+
+describe('a panel below a conversation', () => {
+  // A person pulled the panel over the field, and could not send the message any more.
+  test('never covers the field for a message', async () => {
+    onTestFinished(() => localStorage.removeItem('below:bottom'));
+    await page.viewport(1100, 700);
+    const screen = await render(<Frame />);
+    await expect
+      .poll(() => find('.nd-workspace-column').style.getPropertyValue('--nd-main-least'))
+      .not.toBe('');
+    const line = find('.nd-workspace-bottom > .nd-handle');
+    // By the keys
+    line.focus();
+    await userEvent.keyboard('{End}');
+    await expect.poll(isComplete).toBe(true);
+    // By the pointer
+    const drag = hold(line);
+    drag.move(-400);
+    drag.end();
+    await expect.poll(isComplete).toBe(true);
+    // The window gets lower, and then the draft gets longer.
+    await page.viewport(1100, 520);
+    await expect.poll(isComplete).toBe(true);
+    await page.viewport(1100, 700);
+    await screen.rerender(<Frame draft={5} />);
+    await expect.poll(isComplete).toBe(true);
+    // A size of the last visit
+    localStorage.setItem('below:bottom', '2000');
+    await screen.unmount();
+    await render(<Frame />);
+    await expect.poll(isComplete).toBe(true);
+  });
+});
+
+test('"More below" in the card of the field has the color of the card', async () => {
+  await render(
+    <Chat
+      dock={
+        <Composer
+          onSend={nothing}
+          above={
+            <ScrollArea label="Questions" more="More below" className="test-low">
+              {Array.from({ length: 20 }, (_, line) => (
+                <p key={line}>Line {line}</p>
+              ))}
+            </ScrollArea>
+          }
+        />
+      }
+    />,
+  );
+  const card = find('.nd-composer');
+  const strip = document.querySelector('.nd-scroll-more') ?? find('.test-low');
+  const probe = document.createElement('i');
+  probe.style.outlineColor = 'var(--nd-surface)';
+  strip.append(probe);
+  expect(getComputedStyle(probe).outlineColor).toBe(color(card));
+});
+
+test('after a jump, the card of the person has the light, and not the row behind it', async () => {
+  document.documentElement.dataset['ndMotion'] = 'none';
+  onTestFinished(() => {
+    delete document.documentElement.dataset['ndMotion'];
+  });
+  await render(<Chat />);
+  const [own, answer] = [find('#m28'), find('#m29')];
+  flash(own);
+  flash(answer);
+  const card = getComputedStyle(find('#m28 > .nd-message-body'), '::after');
+  expect(getComputedStyle(own, '::after').backgroundColor).toBe('rgba(0, 0, 0, 0)');
+  expect(card.backgroundColor).toBe(getComputedStyle(answer, '::after').backgroundColor);
+  expect(card.opacity).toBe(getComputedStyle(answer, '::after').opacity);
+  expect(card.borderTopLeftRadius).toBe(
+    getComputedStyle(find('#m28 > .nd-message-body')).borderTopLeftRadius,
+  );
 });

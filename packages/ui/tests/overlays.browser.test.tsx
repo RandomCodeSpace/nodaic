@@ -868,6 +868,36 @@ describe('Toast', () => {
     await expect.element(page.getByText('File deleted')).not.toBeInTheDocument();
   });
 
+  test('waits while `paused` is on, and has its full time after it', async () => {
+    // The mouse of an earlier test can be on the place of a message, and hold it.
+    await userEvent.hover(document.documentElement, { position: { x: 5, y: 5 } });
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
+    onTestFinished(() => void vi.useRealTimers());
+    const screen = await render(<Toaster />);
+    toast({ title: 'Before', timeout: 5000 });
+    await expect.element(page.getByText('Before')).toBeVisible();
+    await vi.advanceTimersByTimeAsync(3000);
+    await screen.rerender(<Toaster paused />);
+    toast({ title: 'In it', timeout: 5000 });
+    await expect.element(page.getByText('In it')).toBeVisible();
+    const own = page.getByText('Before').element();
+    // A screen reader says each change of its place.
+    const changes = vi.fn<() => void>();
+    const watch = new MutationObserver(changes);
+    watch.observe(own.closest('.nd-toast') ?? own, { subtree: true, childList: true, characterData: true });
+    await vi.advanceTimersByTimeAsync(20_000);
+    await expect.element(page.getByText('In it')).toBeVisible();
+    await screen.rerender(<Toaster />);
+    await vi.advanceTimersByTimeAsync(4000);
+    expect(page.getByText('Before').element()).toBe(own);
+    expect(changes).not.toHaveBeenCalled();
+    watch.disconnect();
+    await expect.element(page.getByText('In it')).toBeVisible();
+    await vi.advanceTimersByTimeAsync(2000);
+    await expect.element(page.getByText('Before')).not.toBeInTheDocument();
+    await expect.element(page.getByText('In it')).not.toBeInTheDocument();
+  });
+
   test('a press on a message does not close the dialog below it', async () => {
     const undo = vi.fn<() => void>();
     await render(
@@ -1103,6 +1133,31 @@ describe('CopyButton', () => {
     await expect.element(screen.getByRole('status')).toHaveTextContent('Copy failed');
     write.mockRestore();
     old.mockRestore();
+  });
+
+  // A long conversation has some hundred copy buttons, and nearly nobody presses one.
+  test('has no element for a screen reader before a press, and then all buttons have one', async () => {
+    const write = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue();
+    document.querySelector('[role="status"]')?.remove();
+    const screen = await render(
+      <>
+        <CopyButton text="a" label="Copy A" />
+        <CopyButton text="b" label="Copy B" />
+      </>,
+    );
+    expect(document.querySelectorAll('output, [role="status"]')).toHaveLength(0);
+    expect(screen.container.childElementCount).toBe(2);
+    const said = new Set<Element | null>();
+    for (const name of ['Copy A', 'Copy B']) {
+      await screen.getByRole('button', { name }).click();
+      await expect.element(screen.getByRole('status')).toHaveTextContent('Copied');
+      said.add(screen.getByRole('status').element().firstElementChild);
+    }
+    // A new element for the second one, or a screen reader stays quiet.
+    expect(said.size).toBe(2);
+    // The words go away, and the place for them stays.
+    await expect.poll(() => screen.getByRole('status').element().textContent, { timeout: 4000 }).toBe('');
+    write.mockRestore();
   });
 
   test('copies in a modal dialog of a page without a secure address, and keeps the focus', async () => {

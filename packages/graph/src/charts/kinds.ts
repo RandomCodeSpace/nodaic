@@ -1,9 +1,10 @@
 /* oxlint-disable oxc/no-map-spread -- the foreign option must not change, and each entry gets new fields */
 // The design of each type of series in a foreign option. The option is clean here: it has only data and arrangement.
-import { halo, textStyle } from './base.ts';
+import { faint, halo, pointsOf, textStyle } from './base.ts';
 import { mix, onColor } from './colors.ts';
 import { isPart, items, nameOf, numberOf, part, parts, textOf, valueOf, type Part } from './json.ts';
 import { fitInto, ring, spread, type Point } from './places.ts';
+import { largest } from './read.ts';
 import { isNarrow, widthOf, type Setting } from './setting.ts';
 import type { SeriesType } from './words.ts';
 
@@ -17,6 +18,8 @@ export interface Place {
   alone: boolean;
   /** The option has a map from numbers to colors for this series. */
   mapped: boolean;
+  /** The number of its values, also if they are in a dataset. */
+  count: number;
   /** The space that is not for the drawing, for example for the scale of the colors. */
   bottom: number;
 }
@@ -66,20 +69,24 @@ const lineOf = (series: Part, color: string, width: number): Part => ({
   ...(own(series, 'lineStyle')['opacity'] === 0 ? { opacity: 0 } : {}),
 });
 
-const line: Design = (series, { setting, color }) => {
+const line: Design = (series, { setting, color, count }) => {
   const { theme } = setting;
-  const dots = items(series['data']).length * 14 < setting.width;
   return {
-    symbol: dots ? (series['symbol'] ?? 'circle') : 'none',
-    showAllSymbol: true,
-    symbolSize: theme.line * 1.5 + 3,
+    ...pointsOf(listOf(series), {
+      theme,
+      color,
+      visible: count,
+      width: setting.width,
+      sign: series['showSymbol'] === false ? 'none' : textOf(series['symbol']) || undefined,
+      connected: series['connectNulls'] === true,
+    }),
     lineStyle: lineOf(series, color, theme.line),
-    itemStyle: fill(color),
     label: labelFor(series, setting, theme.ink, { position: 'top' }),
     areaStyle: isPart(series['areaStyle'])
-      ? { color: textOf(own(series, 'areaStyle')['color']) || color, opacity: series['stack'] ? 0.4 : 0.12 }
+      ? series['stack']
+        ? { color: textOf(own(series, 'areaStyle')['color']) || color, opacity: 0.4 }
+        : faint(textOf(own(series, 'areaStyle')['color']) || color)
       : undefined,
-    data: series['data'],
     emphasis: off,
   };
 };
@@ -243,12 +250,18 @@ const tree: Design = (series, { setting, alone, bottom, color }) => {
     symbolSize: 9,
     itemStyle: fill(color),
     lineStyle: { color: theme.axis, width: 1.25, curveness: 0.5 },
-    label: label(before, after, between),
+    // The name of a branch is above its line, and it ends at its point.
+    label: across
+      ? { ...label(before, after, between), position: 'top', align: after, distance: 6 }
+      : label(before, after, between),
     leaves: { label: label(after, before, limit - 16), emphasis: off },
     nodeScaleRatio: 0.2,
     initialTreeDepth: series['initialTreeDepth'] ?? -1,
     // The name of the first level has the room outside of the drawing.
-    data: parts(series['data']).map((entry) => ({ ...entry, label: { width: limit - 16 } })),
+    data: parts(series['data']).map((entry) => ({
+      ...entry,
+      label: { width: limit - 16, ...(across ? { position: before, distance: 7 } : {}) },
+    })),
     emphasis: off,
   };
 };
@@ -284,8 +297,14 @@ const treemap: Design = (series, place) => {
     ...(alone ? box(path ? bottom + 28 : bottom, { width: undefined, height: undefined }) : {}),
     // The way back to all parts has this name.
     name: textOf(series['name']) || setting.words.reset,
+    // A treemap has its own value, so the one for all charts does nothing.
+    animation: false,
+    // The movement is in `treemap.ts`.
     roam: false,
+    scaleLimit: { min: 1, max: largest },
     nodeClick: deep ? 'zoomToNode' : false,
+    // After a press, the part has half of the place.
+    zoomToNodeRatio: 0.5,
     data: shades(series, place),
     label: { ...labelFor(series, setting, theme.ink), padding: [5, 6], overflow: 'truncate' },
     upperLabel: { ...text, show: deep, height: theme.size + 10, padding: [0, 6] },
@@ -301,7 +320,7 @@ const treemap: Design = (series, place) => {
       itemStyle: { color: theme.grid, borderWidth: 0, shadowBlur: 0, textStyle: textStyle(theme, theme.ink) },
       emphasis: { itemStyle: { color: theme.grid } },
     },
-    emphasis: { itemStyle: { color: 'inherit' }, upperLabel: { ...text, show: deep }, label: {} },
+    emphasis: off,
   };
 };
 
@@ -466,11 +485,11 @@ const graph: Design = (series, place) => {
     .map(({ source, target }): Point => [end(source), end(target)])
     .filter(([a, b]) => a !== b && a >= 0 && b >= 0);
   const frame = {
-    left: 24,
+    left: named ? 36 : 24,
     top: 18,
-    // A name is at the right side of its node.
-    width: Math.max(40, width - 48 - (named ? Math.min(110, width * 0.2) : 0)),
-    height: Math.max(40, height - bottom - 28),
+    width: Math.max(40, width - 48 - (named ? 24 : 0)),
+    // A name is below its node.
+    height: Math.max(40, height - bottom - (named ? 44 : 28)),
   };
   const all = given.every((one) => one !== null)
     ? given.filter((one) => one !== null)
@@ -515,7 +534,8 @@ const graph: Design = (series, place) => {
     },
     itemStyle: fill(color),
     label: {
-      ...labelFor(series, setting, theme.ink, { position: 'right', distance: 5 }),
+      // Below its node, a name lies on fewer lines than beside it.
+      ...labelFor(series, setting, theme.ink, { position: 'bottom', distance: 5 }),
       ...halo(theme),
       show: named,
       overflow: 'truncate',
@@ -610,25 +630,30 @@ const gauge: Design = (series, { setting, alone, bottom, color }) => {
     splitLine: { show: false },
     splitNumber: numberOf(series['splitNumber']) ?? (isNarrow(setting) ? 4 : 5),
     axisLabel: { ...own(series, 'axisLabel'), ...textStyle(theme), distance: 10 },
+    // The filled part of the ring says the same as a pointer. Between colored parts, the pointer is necessary.
     pointer: {
-      show: own(series, 'pointer')['show'] !== false,
+      show: hasBands && own(series, 'pointer')['show'] !== false,
       width: 4,
       length: '58%',
       itemStyle: { color: theme.ink },
     },
     anchor: {
-      show: true,
+      show: hasBands,
       showAbove: true,
       size: 10,
       itemStyle: { color: theme.ink, borderWidth: 0, borderColor: theme.ink },
     },
-    title: { ...textStyle(theme), offsetCenter: [0, '80%'], show: own(series, 'title')['show'] !== false },
+    title: {
+      ...textStyle(theme),
+      offsetCenter: [0, hasBands ? '80%' : '26%'],
+      show: own(series, 'title')['show'] !== false,
+    },
     detail: {
       ...own(series, 'detail'),
       ...textStyle(theme, theme.ink),
-      fontSize: theme.size * 1.7,
+      fontSize: theme.size * (hasBands ? 1.7 : 2.4),
       fontWeight: theme.strong,
-      offsetCenter: [0, '50%'],
+      offsetCenter: [0, hasBands ? '50%' : '-4%'],
       backgroundColor: 'transparent',
       borderWidth: 0,
     },
@@ -658,28 +683,19 @@ const themeRiver: Design = (series, { setting: { theme } }) => ({
 });
 
 const chord: Design = (series, place) => {
-  const { setting, palette, alone, bottom } = place;
+  const { setting, alone, bottom } = place;
   const { theme, width, height } = setting;
   const labels = !isNarrow(setting);
   const radius = Math.max(
     30,
     Math.min(width / 2 - (labels ? 110 : 8), (height - bottom) / 2 - (labels ? 22 : 8)),
   );
-  const nodes = parts(series['data'] ?? series['nodes']);
-  const colorAt = (end: unknown): string => {
-    const at = typeof end === 'number' ? end : nodes.findIndex((node) => nameOf(node) === textOf(end));
-    return (
-      textOf(own(nodes[at] ?? {}, 'itemStyle')['color']) || (palette[at % palette.length] ?? theme.accent)
-    );
-  };
   return {
     ...(alone ? { center: ['50%', (height - bottom) / 2 + 4], radius: [radius - 12, radius] } : {}),
     nodes: undefined,
     edges: undefined,
-    links: linksOf(series, theme).map((link) => ({
-      ...link,
-      lineStyle: { color: colorAt(link['source']) },
-    })),
+    // A band takes its color only from one of its ends. ECharts makes it black with a color of its own.
+    links: linksOf(series, theme).map((link) => ({ ...link, lineStyle: undefined })),
     data: entries({ ...series, data: series['data'] ?? series['nodes'] }, place, (color) => ({
       itemStyle: fill(color),
     })),

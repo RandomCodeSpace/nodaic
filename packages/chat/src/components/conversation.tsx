@@ -13,6 +13,7 @@ import {
 } from 'react';
 import { ConversationFrame, type ConversationLook } from './conversation-frame.tsx';
 import { OwnPlace, type OwnPlaceProps } from './conversation-own.tsx';
+import { exact, followsAfter, near, toGo } from './follow-end.ts';
 import { goInto, type Going, type GoToOptions } from './go-to.ts';
 import { readingPlace, type ReadingPlace } from './reading-place.ts';
 import type { NativeProps } from '@nodaic/ui';
@@ -39,9 +40,6 @@ interface FollowingProps extends NativeProps<'div'>, ConversationLook {
 }
 
 export type ConversationProps = FollowingProps | OwnPlaceProps;
-
-// The reader is at the end if less than this is below the window, in pixels.
-const near = 32;
 
 /**
  * The list of messages. It stays at the end while a text grows. If the reader scrolls up, it stays
@@ -90,6 +88,8 @@ function Following({
   const written = useRef(-1);
   /** The height of the box when the list last followed. */
   const height = useRef(0);
+  /** The last moment of a wheel, a finger, a key or a press in the list. */
+  const input = useRef(-Infinity);
   const place = useRef<ReadingPlace>(undefined);
   /** The list goes to a target, or just came to it. */
   const going = useRef<Going | null>(null);
@@ -100,13 +100,27 @@ function Following({
     change.current = onAtEndChange;
   });
   const told = useRef(true);
-  const setFollowing = (next: boolean): void => {
-    following.current = next;
-    setAway(!next);
-    if (told.current === next) return;
-    told.current = next;
-    change.current?.(next);
+  /** Following ends with the first pixels of a scroll up. The button and the application hear it a little later. */
+  const tell = (atEnd: boolean): void => {
+    setAway(!atEnd);
+    if (told.current === atEnd) return;
+    told.current = atEnd;
+    change.current?.(atEnd);
   };
+  const setFollowing = (next: boolean, atEnd = next): void => {
+    following.current = next;
+    tell(atEnd);
+  };
+  const toBottom = (scroller: HTMLElement): void => {
+    scroller.scrollTop = scroller.scrollHeight;
+    written.current = scroller.scrollTop;
+    // A scroll of the reader can come before the event of this one.
+    lastTop.current = written.current;
+  };
+  const own = useRef({ tell, toBottom });
+  useEffect(() => {
+    own.current = { tell, toBottom };
+  });
 
   useEffect(() => {
     const [scroller, content] = [view.current, list.current];
@@ -118,9 +132,12 @@ function Following({
       if (going.current) going.current.hold();
       else if (following.current) {
         reading.forget();
-        scroller.scrollTop = scroller.scrollHeight;
-        written.current = scroller.scrollTop;
-      } else reading.hold();
+        own.current.toBottom(scroller);
+      } else {
+        reading.hold();
+        // An answer grows below the reader, and nothing scrolls.
+        own.current.tell(toGo(scroller) < near);
+      }
     };
     // The content grows with each word, and the box changes when the composer below it grows.
     const observer = new ResizeObserver(follow);
@@ -146,12 +163,18 @@ function Following({
     const up = top < lastTop.current && top !== written.current;
     lastTop.current = top;
     if (going.current) return;
-    // Only a move up stops the following. New text below the window is not a move of the reader.
-    if (isAtEnd(scroller)) setFollowing(true);
-    // The field below grew, and the content got shorter in the same picture. Then the browser stops at the old end.
-    else if (up && !isAtEnd(scroller, height.current)) setFollowing(false);
+    // A row above can get lower, and then the browser stops at the end for a moment.
+    if (!following.current) place.current?.scrolled(toGo(scroller) >= near);
+    const left = toGo(scroller);
+    const followed = following.current;
+    following.current = followsAfter(scroller, followed, up, height.current, input.current);
+    if (followed && !following.current) place.current?.scrolled(left >= near);
+    tell(following.current || left < near);
     if (following.current) place.current?.forget();
-    else place.current?.scrolled();
+  };
+
+  const moves = (): void => {
+    input.current = performance.now();
   };
 
   const toEnd = (): void => {
@@ -159,7 +182,7 @@ function Following({
     if (!scroller) return;
     going.current?.stop();
     setFollowing(true);
-    scroller.scrollTop = scroller.scrollHeight;
+    toBottom(scroller);
   };
 
   const goTo = (target: Element | Range | null, options: GoToOptions = {}): void => {
@@ -175,8 +198,8 @@ function Following({
       onStop: () => {
         if (going.current !== now) return;
         going.current = null;
-        if (isAtEnd(scroller)) setFollowing(true);
-        else place.current?.mark();
+        setFollowing(toGo(scroller) < exact, toGo(scroller) < near);
+        if (!following.current) place.current?.mark();
       },
     });
     going.current = now;
@@ -224,7 +247,7 @@ function Following({
         outerRef,
       }}
       outer={outer}
-      box={{ onScroll: scroll }}
+      box={{ onScroll: scroll, onWheel: moves, onTouchMove: moves, onKeyDown: moves, onPointerDown: moves }}
       viewRef={joinedView}
       listRef={list}
       toEnd={toEnd}
@@ -233,10 +256,6 @@ function Following({
       {children}
     </ConversationFrame>
   );
-}
-
-function isAtEnd(scroller: HTMLElement, height = scroller.clientHeight): boolean {
-  return scroller.scrollHeight - scroller.scrollTop - height < near;
 }
 
 function parentOf(range: Range): Element | null {

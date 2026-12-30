@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState, type ForwardedRef, type MouseEvent, type ReactElement } from 'react';
+import { announce } from './announce.ts';
 import type { ButtonBase, IconButtonBase, IconToned, Toned } from './button-types.ts';
 import { Button, IconButton } from './button.tsx';
 import { copyLater, copyText } from './copy-text.ts';
@@ -28,8 +29,10 @@ type WithWords = Omit<ButtonBase, 'aria-label' | 'children' | 'variant' | 'tone'
     showLabel: true;
   };
 
+type Result = 'waiting' | 'copied' | 'failed';
+
 interface Last {
-  result: 'waiting' | 'copied' | 'failed' | null;
+  result: Result | null;
   /** The number of the copy */
   count: number;
 }
@@ -48,9 +51,11 @@ export const CopyButton = withRef(function CopyButton(
     const timer = setTimeout(() => setLast({ result: null, count }), 2000);
     return () => clearTimeout(timer);
   }, [result, count]);
-  const setResult = (next: Last['result']): void =>
-    setLast((last) => ({ result: next, count: last.count + 1 }));
   const copy = async (button: HTMLElement): Promise<void> => {
+    const setResult = (next: Result): void => {
+      setLast((last) => ({ result: next, count: last.count + 1 }));
+      announce(button, { waiting: words.copying, copied: words.copied, failed: words.copyFailed }[next]);
+    };
     try {
       const given = typeof text === 'string' ? text : text();
       if (typeof given !== 'string') setResult('waiting');
@@ -61,10 +66,6 @@ export const CopyButton = withRef(function CopyButton(
       setResult('failed');
     }
   };
-  let said = '';
-  if (result === 'waiting') said = words.copying;
-  if (result === 'copied') said = words.copied;
-  if (result === 'failed') said = words.copyFailed;
   const name = label || words.copy;
   const icon = result === 'copied' ? <CheckIcon /> : result === 'failed' ? <CloseIcon /> : <CopyIcon />;
   const common = {
@@ -76,39 +77,32 @@ export const CopyButton = withRef(function CopyButton(
     },
   };
   const { showLabel, ...more } = rest;
-  return (
-    <>
-      {showLabel ? (
-        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- `showLabel` decides which properties are there
-        <Button {...(more as Toned)} {...common}>
-          {icon}
-          {/* All words have the same place, so the button is always as wide as the longest one. */}
-          <span className="nd-copy-words nd">
-            {[name, words.copied, words.copyFailed].map((word, index) => (
-              <span
-                key={word}
-                className="nd-copy-word nd"
-                data-shown={index === (result === 'copied' ? 1 : result === 'failed' ? 2 : 0) || undefined}
-              >
-                {word}
-              </span>
-            ))}
-          </span>
-        </Button>
-      ) : (
-        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- see above
-        <IconButton {...(more as IconToned)} {...common} label={name}>
-          {icon}
-        </IconButton>
-      )}
-      <output className="nd-hidden nd">
-        {said ? (
-          // A new element, so that a screen reader says a second copy too.
-          <span key={count} className="nd-part nd">
-            {said}
-          </span>
-        ) : null}
-      </output>
-    </>
+  return showLabel ? (
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- `showLabel` decides which properties are there
+    <Button {...(more as Toned)} {...common}>
+      {icon}
+      {/* All words have the same place, so the button is always as wide as the longest one. */}
+      <span className="nd-copy-words nd">
+        {[name, words.copied, words.copyFailed].map((word, index) => {
+          const shown = index === (result === 'copied' ? 1 : result === 'failed' ? 2 : 0);
+          return (
+            <span
+              key={word}
+              className="nd-copy-word nd"
+              data-shown={shown || undefined}
+              // The name must be right without the CSS too.
+              aria-hidden={shown ? undefined : true}
+            >
+              {word}
+            </span>
+          );
+        })}
+      </span>
+    </Button>
+  ) : (
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- see above
+    <IconButton {...(more as IconToned)} {...common} label={name}>
+      {icon}
+    </IconButton>
   );
 });

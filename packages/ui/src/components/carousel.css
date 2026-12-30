@@ -32,10 +32,6 @@
     align-items: center;
     justify-content: center;
     margin-block-start: 0.5rem;
-    & [aria-disabled='true'] {
-      color: var(--nd-dim);
-      cursor: default;
-    }
   }
   .nd-slide-dots {
     display: flex;

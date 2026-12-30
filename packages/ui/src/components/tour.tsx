@@ -3,8 +3,9 @@ import { Popover } from '@base-ui/react/popover';
 import { useEffect, useState, type ForwardedRef, type ReactElement, type ReactNode } from 'react';
 import type { Name } from './closed-types.ts';
 import type { LaunchProps } from './action-dialog.tsx';
+import { Button } from './button.tsx';
 import { cx } from './cx.ts';
-import { CloseIcon } from './icons.tsx';
+import { CloseButton } from './close-button.tsx';
 import { ask, finalOf, openAs, ownKeys, rootOf, type OpenReason } from './popup.ts';
 import { usePortalContainer } from './theme.tsx';
 import { withRef } from './with-ref.ts';
@@ -87,37 +88,24 @@ export const Tour = withRef(function Tour<Label extends string, Heading extends 
               <Popover.Description render={<div className="nd-part nd" />} className="nd-tour-text nd">
                 {step?.description}
               </Popover.Description>
-              <span className="nd-part nd" dir="ltr">
+              <span className="nd-tour-count nd" dir="ltr">
                 {index + 1} / {steps.length}
               </span>
             </div>
-            <Popover.Close
-              className="nd-button nd-icon-button nd-tour-close nd"
-              data-variant="quiet"
-              aria-label={words.close}
-            >
-              <CloseIcon />
-            </Popover.Close>
+            <Popover.Close render={<CloseButton className="nd-tour-close nd" />} />
             <div className="nd-tour-actions nd">
-              <button
-                type="button"
-                className="nd-button nd"
-                aria-disabled={index === 0}
-                onClick={() => setIndex(Math.max(0, index - 1))}
-              >
+              <Button aria-disabled={index === 0} onClick={() => setIndex(Math.max(0, index - 1))}>
                 {words.back}
-              </button>
-              <button
-                type="button"
-                className="nd-button nd"
-                data-variant="primary"
+              </Button>
+              <Button
+                variant="primary"
                 onClick={() => {
                   if (index === steps.length - 1) toggle(false, 'done');
                   else setIndex(index + 1);
                 }}
               >
                 {index === steps.length - 1 ? words.finish : words.next}
-              </button>
+              </Button>
             </div>
           </Popover.Popup>
         </Popover.Positioner>

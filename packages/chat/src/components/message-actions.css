@@ -1,12 +1,30 @@
 @layer nodaic.parts {
   .nd-message-tools {
-    position: relative;
     display: flex;
     flex-wrap: wrap;
     gap: 0.125rem;
     /* The icon of the first button is in one line with the text above it. */
     margin-inline-start: -0.5rem;
     color: var(--nd-dim);
+
+    /* The message cuts what is left of its edge, so the line of the focus is in the button. */
+    & > .nd-button:focus-visible {
+      outline-offset: -2px;
+    }
+
+    /* A button of 28 px has 44 px for a finger, and no area lies on the next one. */
+    @media (pointer: coarse) {
+      gap: 1rem;
+
+      /* The message cuts what is left of its edge, so the area of the first button goes only to the right. */
+      & > .nd-button:first-child {
+        margin-inline-end: 0.5rem;
+
+        &::after {
+          inset-inline: 0 -1rem;
+        }
+      }
+    }
 
     & > .nd-button {
       color: inherit;

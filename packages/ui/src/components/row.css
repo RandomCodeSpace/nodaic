@@ -12,8 +12,9 @@
     /* One small action, and the space before it */
     --nd-row-tool: 1.625rem;
     /* The height of the first and of the second line */
-    --nd-row-first: calc(1.35em + var(--nd-nudge));
-    --nd-row-second: calc(1.35 * var(--nd-text-s) + 0.125rem);
+    --nd-row-text: var(--nd-text-m-line);
+    --nd-row-first: calc(var(--nd-row-text) + var(--nd-nudge));
+    --nd-row-second: calc(var(--nd-text-s-line) + 0.125rem);
     position: relative;
     display: flex;
     align-items: stretch;
@@ -24,6 +25,7 @@
     &[data-size='tiny'] {
       --nd-row-size: 1.5rem;
       --nd-row-side: 0.375rem;
+      --nd-row-text: var(--nd-text-s-line);
       border-radius: var(--nd-radius-s);
       font-size: var(--nd-text-s);
     }
@@ -100,11 +102,29 @@
         position: absolute;
         inset-block: 0.3125rem;
         inset-inline-start: 0.125rem;
-        inline-size: 0.1875rem;
+        inline-size: var(--nd-row-bar);
         border-radius: 99rem;
         background: var(--nd-accent);
         pointer-events: none;
       }
+
+      & .nd-row-title {
+        font-weight: var(--nd-row-chosen);
+      }
+    }
+
+    /* In a second list on the page. One strong choice is enough. */
+    &[data-chosen='quiet'] {
+      background: var(--nd-fill-hover);
+
+      &::before {
+        display: none;
+      }
+    }
+
+    /* The light of a jump has the corners of the row: `flash.css`. */
+    &[data-nd-flash] {
+      corner-shape: var(--nd-corner);
     }
 
     &[data-highlighted] {
@@ -113,6 +133,7 @@
 
     @media (forced-colors: active) {
       &[data-chosen]::before {
+        inline-size: 0.1875rem;
         background: Highlight;
         forced-color-adjust: none;
       }
@@ -163,7 +184,7 @@
 
     &:disabled,
     &[aria-disabled='true'] {
-      color: var(--nd-faint);
+      color: var(--nd-off);
       cursor: default;
     }
 
@@ -219,21 +240,21 @@
     block-size: 1rem;
   }
 
-  /* A mark as high as the row is in the middle. */
+  /* A mark as high as the text is in the middle of its lines. A bar below them is no text. */
   .nd-row-mark:has(> :is(.nd-avatar, .nd-tile)) {
-    grid-row: 1 / span 3;
+    grid-row: 1 / span 2;
     align-self: center;
     block-size: auto;
   }
 
   /* The arrow of a row that folds as a whole can stand at the end. */
   .nd-row-fold[data-place='end'] {
-    grid-area: 1 / 4;
+    grid-area: 1 / 5;
     margin-inline: 0.5rem 0;
   }
 
   .nd-row-arrow {
-    grid-area: 1 / 4 / span 3;
+    grid-area: 1 / 6 / span 2;
     display: grid;
     place-items: center;
     align-self: center;
@@ -253,14 +274,69 @@
   }
 
   .nd-row-main[aria-expanded='true'] > .nd-row-fold > .nd-icon,
+  .nd-row-main[aria-expanded='true'] ~ .nd-row-tail > .nd-row-fold > .nd-icon,
   .nd-row-toggle[aria-expanded='true'] > .nd-icon {
     rotate: 90deg;
   }
 
   [dir='rtl'] .nd-row-main:not([aria-expanded='true']) > .nd-row-fold > .nd-icon,
+  [dir='rtl'] .nd-row-main:not([aria-expanded='true']) ~ .nd-row-tail > .nd-row-fold > .nd-icon,
   [dir='rtl'] .nd-row-toggle:not([aria-expanded='true']) > .nd-icon,
   [dir='rtl'] .nd-row-arrow > .nd-icon {
     scale: -1 1;
+  }
+
+  /* The arrows after the small buttons. They belong to the button of the row, so a press on them is a press on the row. */
+  .nd-row-tail {
+    display: flex;
+    flex: none;
+    align-items: center;
+    padding-inline-end: var(--nd-row-side);
+    padding-block-end: var(--nd-row-under, 0rem);
+    pointer-events: none;
+
+    & > .nd-row-fold {
+      align-self: center;
+    }
+  }
+
+  /* What stands after the small buttons: the button of the fold, and the arrows. */
+  .nd-row[data-fold='end'] {
+    --nd-row-toggle: 1.75rem;
+
+    @media (pointer: coarse) {
+      --nd-row-toggle: 2.75rem;
+    }
+  }
+
+  .nd-row[data-tail] {
+    --nd-row-tail: 1.375rem;
+    /* With the space at the end of the row */
+    --nd-row-after: calc(var(--nd-row-tail) + var(--nd-row-side));
+
+    &[data-tail='fold'] {
+      --nd-row-tail: 1.5rem;
+    }
+
+    &[data-tail='both'] {
+      --nd-row-tail: 2.875rem;
+    }
+
+    & > .nd-row-main {
+      padding-inline-end: 0;
+
+      &:is(button, a)::after {
+        content: '';
+        position: absolute;
+        inset-block: 0;
+        inset-inline-end: var(--nd-row-toggle, 0rem);
+        inline-size: var(--nd-row-after);
+      }
+    }
+
+    &[data-show='always'] > .nd-row-actions {
+      margin-inline-start: 0.25rem;
+    }
   }
 
   /* The arrow as a button of its own */
@@ -297,6 +373,16 @@
     .nd-row[data-fold='start'] > & + .nd-row-main {
       padding-inline-start: 0;
     }
+
+    /* In the middle of the text. A finger keeps the complete height. */
+    .nd-row[data-below] > & {
+      margin-block-end: var(--nd-row-under);
+
+      @media (pointer: coarse) {
+        margin-block-end: 0;
+        padding-block-end: var(--nd-row-under);
+      }
+    }
   }
 
   .nd-row-line {
@@ -306,7 +392,7 @@
     column-gap: 0.5rem;
     min-inline-size: 0;
     padding-block-start: var(--nd-nudge);
-    line-height: 1.35;
+    line-height: var(--nd-row-text);
 
     /* The parts are in the order of a screen reader. The end of the first line stands between them. */
     .nd-row[data-two] & {
@@ -316,7 +402,6 @@
         content: '';
         flex: 0 0 100%;
         order: 1;
-        block-size: 0.125rem;
       }
 
       & > .nd-row-detail,
@@ -361,7 +446,7 @@
   }
 
   .nd-row[data-wrap] > .nd-row-main {
-    padding-block: 0.375rem;
+    padding-block: 0.25rem;
   }
 
   /* The details of all rows start at the same place, and go to their own line if there is not enough room. */
@@ -391,9 +476,64 @@
     color: inherit;
   }
 
+  /* From the start of the text to the end of the row, also below an arrow. */
   .nd-row-below {
-    grid-area: 3 / 3;
-    margin-block-start: 0.1875rem;
+    grid-row: 3;
+    grid-column: 3 / span 4;
+    margin-block: 0.25rem 0.375rem;
+
+    .nd-row[data-fold='end'] > .nd-row-main > & {
+      margin-inline-end: -1.75rem;
+
+      @media (pointer: coarse) {
+        margin-inline-end: -2.75rem;
+      }
+    }
+  }
+
+  /* The part below the text needs its own height, or it touches the edge of the row. */
+  .nd-row[data-below] {
+    --nd-row-least: calc(var(--nd-row-size) + 0.625rem);
+
+    @media (pointer: coarse) {
+      --nd-row-least: max(2.75rem, calc(var(--nd-row-size) + 0.625rem));
+    }
+
+    /* The bar and its space. What stands beside the text leaves it out. */
+    --nd-row-below-bar: var(--nd-bar-size);
+    --nd-row-under: calc(0.625rem + var(--nd-row-below-bar));
+
+    &:has(.nd-row-below > [data-size='small']) {
+      --nd-row-below-bar: 0.25rem;
+    }
+
+    &:has(.nd-row-below > [data-size='medium']) {
+      --nd-row-below-bar: 0.375rem;
+    }
+
+    &:has(.nd-row-below > [data-size='large']) {
+      --nd-row-below-bar: 0.5rem;
+    }
+  }
+
+  /* The mark, the end and the arrow stand in the middle of both lines. */
+  .nd-row[data-center] {
+    & .nd-row-mark {
+      grid-row: 1 / span 2;
+      align-self: center;
+      block-size: auto;
+    }
+
+    & .nd-row-aside {
+      grid-area: 1 / 4 / span 2;
+      align-self: center;
+      margin-inline-start: 0.75rem;
+    }
+
+    /* It has a column of its own, so it does not share the line with the title. */
+    & .nd-row-aside > .nd-row-end {
+      max-inline-size: none;
+    }
   }
 
   /* A higher part, such as a `Tag`, does not move the text. */
@@ -426,6 +566,10 @@
   @media (hover: hover) {
     .nd-row[data-actions] .nd-row-end:not(.nd-row-last) {
       min-inline-size: calc(var(--nd-row-tool) * var(--nd-row-tools) - 0.125rem);
+    }
+
+    .nd-row[data-two='text'][data-actions][data-fold='end']:not([data-center]) .nd-row-detail {
+      margin-inline-end: calc(var(--nd-row-tool) * var(--nd-row-tools) + 0.375rem);
     }
 
     .nd-row[data-actions]:hover .nd-row-end:not(.nd-row-last),
@@ -467,17 +611,23 @@
     @media (hover: hover) {
       position: absolute;
       inset-block: 0;
-      inset-inline-end: calc(var(--nd-row-side) - 0.25rem);
+      inset-inline-end: calc(
+        var(--nd-row-side) - 0.25rem + var(--nd-row-tail, 0rem) + var(--nd-row-toggle, 0rem)
+      );
       opacity: 0;
       pointer-events: none;
 
-      .nd-row[data-fold='end'] > & {
-        inset-inline-end: calc(var(--nd-row-side) + 1.5rem);
+      /*
+       * They stand on the first line. Beside the button of a fold they are in the middle, as this button, if the second line
+       * has nothing at its end.
+       */
+      .nd-row[data-below] > & {
+        padding-block-end: var(--nd-row-under);
       }
 
-      /* They stand on the first line. */
-      .nd-row[data-two] > & {
-        padding-block-end: var(--nd-row-second);
+      .nd-row[data-two]:not([data-fold='end']) > &,
+      .nd-row[data-two='end'][data-fold='end']:not(:where([data-show='always'], [data-center])) > & {
+        padding-block-end: calc(var(--nd-row-second) + var(--nd-row-under, 0rem));
       }
 
       .nd-row:hover > &,
@@ -506,28 +656,159 @@
   .nd-row-more {
     position: absolute;
     inset-block: 0;
-    inset-inline-end: calc(var(--nd-row-side) - 0.4375rem);
+    inset-inline-end: calc(
+      var(--nd-row-side) - 0.4375rem + var(--nd-row-tail, 0rem) + var(--nd-row-toggle, 0rem)
+    );
     display: flex;
     align-items: center;
     pointer-events: none;
 
-    .nd-row[data-two] > & {
+    .nd-row[data-two]:not([data-more='middle']) > & {
       padding-block-start: var(--nd-row-first);
     }
 
-    .nd-row[data-fold='end'] > & {
-      inset-inline-end: calc(var(--nd-row-side) + 1.3125rem);
+    .nd-row[data-below] > & {
+      padding-block-end: var(--nd-row-under);
     }
 
     & > .nd-button {
       min-block-size: 1.25rem;
       pointer-events: auto;
     }
+
+    /* On the second line, the area for a finger grows to the inside of the row. Below is the next row. */
+    @media (pointer: coarse) {
+      .nd-row[data-two]:not([data-more='middle'], [data-both], [data-below]) > & > .nd-button::after {
+        inset-block: calc(100% - 2.5rem) -0.25rem;
+      }
+    }
   }
 
   .nd-row-more-place {
     visibility: hidden;
     font-weight: var(--nd-weight-medium);
+  }
+
+  /* With a finger, a short text gets as much room as its area of 44 px needs beside the button of the fold. */
+  @media (pointer: coarse) {
+    .nd-row[data-fold='end']:not([data-both]) {
+      & > .nd-row-more {
+        justify-content: center;
+        min-inline-size: 2.375rem;
+      }
+
+      & .nd-row-more-place {
+        min-inline-size: 1.5rem;
+        text-align: center;
+      }
+    }
+  }
+
+  /*
+   * With `more` and actions, each has a place of its own: text, end, actions, `more`. With two lines and a mouse, the actions
+   * are on the first line and `more` is on the second one. In all other rows, `more` is a column at the end.
+   */
+  .nd-row[data-both] {
+    isolation: isolate;
+
+    /* Their larger areas meet between the two lines. There, a press goes to the action. */
+    & > .nd-row-actions > .nd-button {
+      z-index: 1;
+    }
+
+    &[data-two] > .nd-row-actions {
+      padding-block-end: calc(var(--nd-row-second) + var(--nd-row-under, 0rem));
+    }
+  }
+
+  /* While the user changes the name, `more` is away, but its place stays. */
+  .nd-row[data-both='name'] > .nd-row-more {
+    visibility: hidden;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .nd-row[data-both]:is(:not([data-two]), [data-center]) {
+      & > .nd-row-main {
+        padding-inline-end: 0.25rem;
+      }
+
+      & > .nd-row-actions {
+        padding-block-end: var(--nd-row-under, 0rem);
+      }
+
+      /* A box without a width: the actions go over the end of the text from here, where the place for them is. */
+      &:not([data-show='always']) > .nd-row-actions {
+        position: relative;
+        inset: auto;
+        justify-content: flex-end;
+        inline-size: 0;
+        padding-inline: 0;
+      }
+
+      & > .nd-row-more {
+        position: static;
+        padding-block-start: 0;
+        margin-inline-end: calc(var(--nd-row-side) - 0.4375rem);
+      }
+
+      &[data-tail] > .nd-row-more {
+        margin-inline-end: -0.4375rem;
+      }
+
+      & .nd-row-more-place {
+        display: none;
+      }
+    }
+  }
+
+  /*
+   * Two areas of 44 px do not fit above each other, so with a finger all of them stand side by side. In a narrow list, the
+   * actions take more lines, so that the text, each action and `more` stay.
+   */
+  @media not ((hover: hover) and (pointer: fine)) {
+    .nd-row[data-both]:not([data-touch='hidden']) {
+      /* In a deep level, one action and `more` still fit. */
+      & > .nd-row-main {
+        min-inline-size: min(6rem, 100% - 5.5rem - var(--nd-row-after, 0rem));
+        padding-inline-end: 0.25rem;
+      }
+
+      &[data-fold] > .nd-row-main {
+        min-inline-size: min(6rem, 100% - 8.25rem - var(--nd-row-after, 0rem));
+      }
+
+      /* The actions can take more lines, so the bar does not go below them. */
+      &:has(> .nd-row-actions > .nd-button + .nd-button) > .nd-row-main > .nd-row-below {
+        margin-inline-end: 0;
+      }
+
+      & > .nd-row-actions {
+        position: static;
+        flex: 0 1 auto;
+        flex-wrap: wrap;
+        align-content: center;
+        justify-content: flex-end;
+        gap: 1.25rem;
+        min-inline-size: 2.75rem;
+        padding: 0.625rem;
+      }
+
+      & .nd-row-end:not(.nd-row-last) {
+        min-inline-size: 0;
+        opacity: 1;
+      }
+
+      & > .nd-row-more {
+        position: static;
+        justify-content: center;
+        min-inline-size: 2.75rem;
+        padding-block: 0;
+      }
+
+      & .nd-row-more-place {
+        display: none;
+      }
+    }
   }
 
   .nd-row-rename {
@@ -552,7 +833,7 @@
     background: var(--nd-well-focus);
     color: var(--nd-ink);
     font: inherit;
-    line-height: 1.35;
+    line-height: var(--nd-row-text);
     outline: 2px solid var(--nd-focus);
     outline-offset: 0;
 
@@ -574,6 +855,12 @@
     box-shadow: var(--nd-edge-raised);
   }
 
+  :is(.nd-modal, .nd-popup, .nd-card) .nd-row-group[data-card=''] {
+    --nd-surface: var(--nd-step-one, var(--nd-nested));
+    background: var(--nd-surface);
+    box-shadow: none;
+  }
+
   .nd-row-group[data-card='quiet'] {
     --nd-surface: inherit;
     background: var(--nd-fill);
@@ -584,8 +871,22 @@
     font-weight: var(--nd-weight-strong);
   }
 
+  /* A small head is quieter than the rows below it. */
   .nd-row-group:not([data-card='']) > .nd-row[data-title] {
-    color: var(--nd-rail-title);
-    font-size: var(--nd-text-s);
+    color: var(--nd-dim);
+
+    & .nd-row-title {
+      font-size: var(--nd-head-size);
+      font-weight: var(--nd-head-weight);
+      letter-spacing: var(--nd-head-space);
+      text-transform: var(--nd-head-case);
+    }
+
+    /* A group that folds is often a thing with a name, for example a project. Capitals would change the name. */
+    &[data-title='name'] .nd-row-title {
+      font-size: var(--nd-text-xs);
+      letter-spacing: normal;
+      text-transform: none;
+    }
   }
 }

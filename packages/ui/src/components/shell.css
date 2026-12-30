@@ -25,7 +25,7 @@
       grid-template-columns: 14.5rem minmax(0, 1fr) 19.75rem;
     }
 
-    .nd-shell[data-bar] > :first-child {
+    .nd-shell[data-bar] > :is(header, div, nav):first-child {
       grid-column: 1 / -1;
     }
   }
@@ -65,6 +65,8 @@
     flex-direction: column;
     min-inline-size: 0;
     min-block-size: 0;
+    /* With a closed ground, the browser moves the picture of the content and draws only the new part. */
+    background: var(--nd-surface);
     overflow: hidden auto;
   }
 

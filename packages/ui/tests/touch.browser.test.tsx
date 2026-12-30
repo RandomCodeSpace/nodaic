@@ -1,11 +1,49 @@
-import type { ReactElement } from 'react';
+import type { ReactElement, ReactNode } from 'react';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 import { page, server } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
-import { Row, RowList } from '../src/index.ts';
-import { finger, small } from './finger.ts';
+import {
+  Banner,
+  Button,
+  Checkbox,
+  CommandPalette,
+  CopyIcon,
+  Dialog,
+  Diff,
+  IconButton,
+  MoreIcon,
+  Note,
+  Row,
+  RowList,
+  SearchInput,
+  ShellBlock,
+  Stack,
+} from '../src/index.ts';
+import { drawn, finger, small } from './finger.ts';
 import { inside, parts } from './parts.tsx';
 import './setup.ts';
+
+const commands = [
+  { id: 'save', label: 'Save', run: () => undefined },
+  { id: 'send', label: 'Send', run: () => undefined },
+];
+
+const link = (name: string): ReactElement => (
+  <Button key={name} variant="link" onClick={() => undefined}>
+    {name}
+  </Button>
+);
+/** The height of the area of a control, and the points of it that a different control takes. */
+const areaOf = (name: string): { height: number; taken: number } => {
+  const own = page.getByRole('button', { name }).element();
+  const { left, top, width, height } = own.getBoundingClientRect();
+  const at = (y: number): boolean => own.contains(document.elementFromPoint(left + width / 2, y));
+  let [first, last] = [top + height / 2, top + height / 2];
+  while (at(first - 1)) first -= 1;
+  while (at(last + 1)) last += 1;
+  const inner = Array.from({ length: Math.floor(height) - 1 }, (_, index) => top + index + 1);
+  return { height: last - first + 1, taken: inner.filter((y) => !at(y)).length };
+};
 
 describe.runIf(server.browser === 'chromium')('with a finger', () => {
   beforeAll(async () => {
@@ -15,6 +53,71 @@ describe.runIf(server.browser === 'chromium')('with a finger', () => {
   afterAll(async () => {
     await finger(false);
     await page.viewport(1024, 768);
+  });
+
+  describe('a link button', () => {
+    test.each<[string, ReactElement, number]>([
+      ['in a note', <Note key="">The file did not load. {link('Try again')}</Note>, 44],
+      ['alone in a paragraph', <p key="">The file did not load. {link('Try again')}</p>, 44],
+      [
+        'beside a different one',
+        <Stack key="" direction="row">
+          {[link('Try again'), link('Open the settings')]}
+        </Stack>,
+        44,
+      ],
+    ])('that is the only control of its place has 44 px: %s', async (_, part, height) => {
+      await render(part);
+      expect(areaOf('Try again').height).toBeGreaterThanOrEqual(height);
+      expect(small()).toEqual([]);
+    });
+
+    test.each<[string, ReactElement]>([
+      [
+        'a column',
+        <Stack key="" gap="xs">
+          {[link('Try again'), link('Open the settings'), link('Close it')]}
+        </Stack>,
+      ],
+      [
+        'a list',
+        <ul key="">
+          {['Try again', 'Open the settings'].map((name) => (
+            <li key={name}>{link(name)}</li>
+          ))}
+        </ul>,
+      ],
+      [
+        'a button above',
+        <Stack key="" gap="xs">
+          {[<Button key="">Open the settings</Button>, link('Try again')]}
+        </Stack>,
+      ],
+      [
+        'a row',
+        <Stack key="" direction="row">
+          {[<Button key="">Open the settings</Button>, link('Try again')]}
+        </Stack>,
+      ],
+    ])('takes nothing from the control beside it: %s', async (_, part) => {
+      await render(part);
+      expect(areaOf('Open the settings').taken).toBe(0);
+      expect(areaOf('Try again').taken).toBe(0);
+    });
+
+    test('in a sentence with others is a word, and the lines stay', async () => {
+      const text = (part: ReactNode): ReactElement => (
+        <p data-testid="text">
+          Look at {part} or at {link('the second one')} first.
+        </p>
+      );
+      const screen = await render(text(link('the first one')));
+      const height = (): number => screen.getByTestId('text').element().getBoundingClientRect().height;
+      expect(areaOf('the first one').height).toBeLessThan(30);
+      const before = height();
+      await screen.rerender(text('the first one'));
+      expect(height()).toBe(before);
+    });
   });
 
   test.each(['tiny', 'small', 'medium', 'large'] as const)(
@@ -34,13 +137,76 @@ describe.runIf(server.browser === 'chromium')('with a finger', () => {
     },
   );
 
+  test.each(['a.css', 'the-session-store-of-the-user.test.tsx'])(
+    'the controls in the head of a diff have 44 px in one line and in two: %s',
+    async (path) => {
+      const aside = (
+        <>
+          <Checkbox>Read</Checkbox>
+          <IconButton size="small" label="Copy">
+            <CopyIcon />
+          </IconButton>
+          <IconButton size="small" label="More">
+            <MoreIcon />
+          </IconButton>
+        </>
+      );
+      await render(<Diff path={path} hunks={[]} aside={aside} />);
+      expect(small()).toEqual([]);
+      const height = document.querySelector('.nd-diff-head')?.getBoundingClientRect().height ?? 0;
+      expect(height > 50).toBe(path !== 'a.css');
+    },
+  );
+
   const examples: [string, ReactElement][] = [
     ...Object.entries(parts),
     ...Object.entries(inside).map(([name, [part, around]]): [string, ReactElement] => [name, around(part)]),
   ];
   test.each(examples)('%s has areas of 44 px', async (_, part) => {
     await render(part);
-    // The button in each line of a change or of a file is as high as the line. A higher one would lie on the next line.
-    expect(small('.nd-diff-add, .nd-code-view-press')).toEqual([]);
+    await drawn();
+    // A button in a line of a change or of a file is as high as the line. A higher one would lie on the next line.
+    expect(small('.nd-diff-add, .nd-code-view-press, .nd-code-view-gone')).toEqual([]);
+  });
+
+  test('the first line of a command stands beside the middle of its button', async () => {
+    await render(
+      <ShellBlock entries={[{ command: 'git status' }, { command: 'word '.repeat(30), output: 'done' }]} />,
+    );
+    const buttons = [...document.querySelectorAll('.nd-shell-copy')];
+    const lines = [...document.querySelectorAll('.nd-shell-command')];
+    expect(lines).toHaveLength(2);
+    for (const [at, line] of lines.entries()) {
+      const height = Number.parseFloat(getComputedStyle(line).lineHeight);
+      const button = buttons[at]?.getBoundingClientRect() ?? new DOMRect();
+      expect(line.getBoundingClientRect().top + height / 2).toBeCloseTo(button.top + button.height / 2, 0);
+    }
+  });
+
+  test('a search window is as high as what it found, with and without own rows', async () => {
+    const screen = await render(
+      <Dialog aria-label="Search" defaultOpen search={<SearchInput label="Search" />}>
+        <RowList label="Found">
+          <Row onClick={() => undefined}>One</Row>
+          <Row onClick={() => undefined}>Two</Row>
+        </RowList>
+      </Dialog>,
+    );
+    const own = document.querySelector('.nd-search-window')?.getBoundingClientRect() ?? new DOMRect();
+    expect(own.height).toBeLessThan(220);
+    await screen.unmount();
+    await render(<CommandPalette label="Search" defaultOpen options={commands} />);
+    const list = document.querySelector('.nd-search-window')?.getBoundingClientRect() ?? new DOMRect();
+    expect([list.top, list.left, list.width]).toEqual([own.top, own.left, own.width]);
+  });
+
+  test('a banner with one line is at most 48 px high', async () => {
+    await render(
+      <Banner tone="info" onOpenChange={() => undefined}>
+        A new version is there
+      </Banner>,
+    );
+    expect(document.querySelector('.nd-banner')?.getBoundingClientRect().height).toBeLessThanOrEqual(48);
+    expect(small()).toEqual([]);
   });
 });

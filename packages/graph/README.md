@@ -8,7 +8,7 @@ long, large or wrong, and the page always answers.
 which you install too: `npm install echarts@6`. An application without charts does not need it.
 
 ```sh
-npm install @nodaic/ui@nightly @nodaic/graph@nightly
+npm install @nodaic/ui @nodaic/graph
 ```
 
 Load the styles after the styles of `@nodaic/ui`.

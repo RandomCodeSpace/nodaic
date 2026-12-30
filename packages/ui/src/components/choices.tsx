@@ -21,7 +21,7 @@ import { useLayoutEffect } from './use-layout-effect.ts';
 import type { Name } from './closed-types.ts';
 import { cx } from './cx.ts';
 import { ChevronRightIcon } from './icons.tsx';
-import { Kbd } from './kbd.tsx';
+import { KeyHints } from './key-hints.tsx';
 import type { NativeProps } from './native-props.ts';
 import { oneOf } from './one-of.ts';
 import { Spinner } from './spinner.tsx';
@@ -53,7 +53,7 @@ export type Choice<Value extends string = string, Label extends string = string>
   ({ disabled?: false | undefined; reason?: never } | { disabled: boolean; reason: string });
 
 export interface ChoiceHint {
-  /** The key, for example "Tab". */
+  /** The key, for example "Tab". A space is between two keys, for example "↑ ↓". */
   keys: string;
   /** What the key does. */
   label: string;
@@ -466,6 +466,11 @@ export function Choices({
       )}
       {naming ? <NewName {...newName} /> : null}
       <div className="nd-choices-room nd">
+        {title === undefined && loading && rows.length > 0 ? (
+          <span className="nd-choices-busy nd">
+            <Spinner />
+          </span>
+        ) : null}
         <div
           ref={list}
           id={id}
@@ -495,7 +500,7 @@ export function Choices({
                 key={option.value}
                 id={idOf(id, option.value)}
                 option={option}
-                state={option !== active ? undefined : own ? 'chosen' : 'highlighted'}
+                highlighted={option === active}
                 place={place}
                 own={own}
                 current={option.value === current}
@@ -532,11 +537,7 @@ export function Choices({
       ) : null}
       {hints?.length ? (
         <div className="nd-choices-hints nd">
-          {hints.map((hint) => (
-            <span key={hint.keys} className="nd-part nd">
-              <Kbd>{hint.keys}</Kbd> {hint.label}
-            </span>
-          ))}
+          <KeyHints hints={hints} />
         </div>
       ) : null}
     </div>
@@ -546,7 +547,7 @@ export function Choices({
 interface LineProps {
   id: string;
   option: Choice;
-  state: 'chosen' | 'highlighted' | undefined;
+  highlighted: boolean;
   place: 'beside' | 'below';
   own: boolean;
   current: boolean;
@@ -558,7 +559,7 @@ interface LineProps {
 const Line = memo(function Line({
   id,
   option,
-  state,
+  highlighted,
   place,
   own,
   current,
@@ -574,15 +575,14 @@ const Line = memo(function Line({
       role="option"
       // In a list with the focus, a press on a row must give the focus to the list.
       tabIndex={own ? undefined : -1}
-      aria-selected={state !== undefined}
+      aria-selected={highlighted}
       aria-disabled={disabled || undefined}
       aria-current={current || undefined}
       // The content of the application can have marks and numbers that make no name.
       aria-label={content === undefined ? undefined : label}
       aria-keyshortcuts={digit ? `Alt+${String(digit)}` : undefined}
       className="nd-row nd-pick nd"
-      data-chosen={state === 'chosen' ? '' : undefined}
-      data-highlighted={state === 'highlighted' ? '' : undefined}
+      data-highlighted={highlighted ? '' : undefined}
       data-two={two ? '' : undefined}
     >
       <div className="nd-row-main nd">

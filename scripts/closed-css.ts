@@ -3,13 +3,14 @@
 // properties of the design. The sources stay without it.
 import { readFileSync } from 'node:fs';
 import { list as parts, parse, Rule, type AtRule, type Container, type Plugin, type Root } from 'postcss';
+import { addCorners } from './corners.ts';
 
 /**
  * The design. An application can still set all other properties with `className`: the place, the size, the margin and
  * the order in a row or a grid.
  */
 export const design =
-  /^(?:-webkit-|-moz-)?(?:color|color-scheme|background(?:-.+)?|border(?!-spacing).*|box-shadow|outline(?:-.+)?|font(?:-.+)?|line-height|letter-spacing|word-spacing|text-(?!align|overflow|wrap|size-adjust).+|fill(?:-.+)?|stroke(?:-(?!dashoffset).+)?|padding(?:-.+)?|appearance|accent-color|caret-color|list-style(?:-.+)?|backdrop-filter|cursor|user-select|box-sizing|overflow-wrap)$/;
+  /^(?:-webkit-|-moz-)?(?:color|color-scheme|background(?:-.+)?|border(?!-spacing).*|box-shadow|outline(?:-.+)?|font(?:-.+)?|line-height|letter-spacing|word-spacing|text-(?!align|overflow|wrap|size-adjust).+|fill(?:-.+)?|stroke(?:-(?!dashoffset).+)?|padding(?:-.+)?|appearance|accent-color|caret-color|list-style(?:-.+)?|backdrop-filter|cursor|user-select|box-sizing|overflow-wrap|corner-shape)$/;
 
 /** With `!important`, an earlier layer is stronger. `prose` is the closed part of `text`. */
 export const order = ['base', 'look', 'text', 'parts', 'prose', 'guard']
@@ -58,7 +59,7 @@ const plain = ':not([class], svg)';
 const text =
   ':where(:not(.nd, pre[class])):where(' +
   `.nd-prose > *, .nd-prose > ${plain} > *, .nd-prose > ${plain} > ${plain} > *, ` +
-  ':not(svg *, pre[class] *, .nd-prose .nd:not(.nd-prose, .nd-prose-table, .nd-answer) :not(.nd-prose[data-inner] *)))';
+  ':not(svg *, pre[class] *, .nd-prose .nd:not(.nd-prose, .nd-prose-table, .nd-prose-card, .nd-answer) :not(.nd-prose[data-inner] *)))';
 
 /**
  * An element without a class has `all: revert` in the layer of the guard. It means the design only, as for an element
@@ -94,6 +95,24 @@ function addSizing(layer: AtRule): void {
   });
 }
 
+/**
+ * Each size of a look has a height of its line on whole pixels. As a factor, a line is 18.85 px high, and all below it stands
+ * between two pixels. A rule that sets a height itself keeps it.
+ */
+function addLines(layer: AtRule): void {
+  layer.walkDecls('font-size', (size) => {
+    const inherited = size.value === 'inherit';
+    const name = /^var\((--nd-(?:text|title)-[\w-]+|--nd-head-size)\)$/.exec(size.value)?.[1];
+    if (!(name || inherited) || !(size.parent instanceof Rule)) return;
+    const own = size.parent.nodes.some(
+      (node) => node.type === 'decl' && /^(?:line-height|font)$/.test(node.prop),
+    );
+    if (own) return;
+    const line = name ? `var(${name.replace(/-size$/, '')}-line)` : 'inherit';
+    size.cloneAfter({ prop: 'line-height', value: line });
+  });
+}
+
 /** Puts a condition at the element of a selector, and before its `::before`. */
 function onElement(selector: string, condition: string): string {
   const pseudo = /::?(?:before|after)$|::[\w-]+(?:\([^()]*\))?$/.exec(selector)?.[0] ?? '';
@@ -125,6 +144,24 @@ function addMotion(layer: AtRule): void {
         rule.selectors = rule.selectors.map((selector) =>
           onElement(selector, ":where(:not([data-nd-motion='full'], [data-nd-motion='full'] *))"),
         );
+  });
+  // A region can say that its marks are still. Then they have no animation at all, and not one that waits.
+  layer.walkDecls(/^animation(?:-name)?$/, (decl) => {
+    // Of the rules that change only the name, the ones for a motion are of a mark. The others are of a soft edge.
+    const { parent } = decl;
+    if (
+      decl.prop === 'animation-name' &&
+      !(parent instanceof Rule && parent.selector.includes('data-nd-motion'))
+    )
+      return;
+    decl.value = parts
+      .comma(decl.value)
+      .map((part) =>
+        decl.prop === 'animation-name' || /\binfinite\b/.test(part)
+          ? part.replace(/^nd-[\w-]+/, (name) => `var(--nd-marks-name, ${name})`)
+          : part,
+      )
+      .join(', ');
   });
   const marks = new Map<Rule, string>();
   layer.walkDecls('animation', ({ value, parent }) => {
@@ -160,11 +197,15 @@ function close(root: Root): void {
   root.walkAtRules('layer', (layer) => {
     if (layer.params === 'nodaic.parts') {
       addSizing(layer);
+      addCorners(layer);
+      addLines(layer);
       addMotion(layer);
     }
     if (layer.params === 'nodaic.parts' || layer.params === 'nodaic.guard') important(layer, design);
     if (layer.params === 'nodaic.look') important(layer, token);
     if (layer.params !== 'nodaic.text') return;
+    // Code and pictures in a text have the corners of the parts beside them.
+    addCorners(layer);
     // A component in a text must stay stronger than the text. So the closed part goes to a layer after `parts`.
     const prose = layer.clone({ params: 'nodaic.prose' });
     // A movement has one definition. An empty copy in a later layer would win.

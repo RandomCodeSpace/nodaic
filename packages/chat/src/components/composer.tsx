@@ -1,6 +1,14 @@
 'use client';
 
-import { cx, focusCameByKey, useJoinedRef, useScrollStop, watchInput, withRef } from '@nodaic/ui/internal';
+import {
+  cx,
+  focusCameByKey,
+  useCountText,
+  useJoinedRef,
+  useScrollStop,
+  watchInput,
+  withRef,
+} from '@nodaic/ui/internal';
 import {
   Button,
   ButtonGroup,
@@ -28,6 +36,7 @@ import {
 } from 'react';
 import { ComposerField, type ComposerMark, type ComposerTextArea } from './composer-field.tsx';
 import { ComposerTools, type ComposerTool } from './composer-tools.tsx';
+import { FilesContext } from './files-context.ts';
 import { SendIcon, StopIcon } from './icons.tsx';
 import { insertText } from './insert-text.ts';
 import { useChatWords } from './words.tsx';
@@ -77,14 +86,16 @@ interface ComposerBase extends Omit<NativeProps<'form'>, 'children' | 'defaultVa
    * left if it can become smaller, as a `ScrollArea` can.
    */
   aboveScroll?: boolean;
-  /**
-   * It lies over the page, for example over a conversation: the surface of a card, also while it has the focus. The strong
-   * line of the focus shows only after a key brought the focus here.
-   */
+  /** It lies over the page, for example over a conversation, so it has a larger shadow. */
   raised?: boolean;
+  /**
+   * The letters of the draft. In a `Conversation`, the draft has the size of the messages. `large` is for a field that is
+   * alone on a page.
+   */
+  size?: 'medium' | 'large';
   /** The text and the line below it share one row while there is room, for a short answer. */
   inline?: boolean;
-  /** The files that wait, for example `FileCard`. With a file, an empty text can be sent. */
+  /** The files that wait, for example `FileCard`, which is small and flat here. With a file, an empty text can be sent. */
   attachments?: ReactNode;
   /**
    * Leaves out the text area, or all below `above`, for example while a question waits. The draft stays. Without the
@@ -143,6 +154,11 @@ type Answer =
 
 type Permission =
   | {
+      /**
+       * The complete field is off, for example in a view that takes no messages. It takes no words and no files, and it
+       * cannot send. Your own buttons in it still work. If only the sending is off, use `canSend`. Together with `busy`, it
+       * looks ready, so that nothing flashes while a message goes out.
+       */
       disabled?: boolean | undefined;
       /** If the message can be sent. Without it, a text or a file is necessary. */
       canSend?: boolean | undefined;
@@ -198,6 +214,7 @@ export const Composer = withRef(function Composer(
     above,
     aboveScroll = true,
     raised = false,
+    size,
     inline = false,
     attachments,
     hide,
@@ -231,6 +248,8 @@ export const Composer = withRef(function Composer(
   const tooLong = maxLength !== undefined && text.length > maxLength;
   const written = !hidden && (text.trim() !== '' || Children.count(attachments) > 0);
   const stopped = running && !sendWhileRunning;
+  // While the application sends, the field can be off for a moment. The complete card must not go grey for that.
+  const looksOff = disabled && !busy;
   const ready = !disabled && !busy && !stopped && !tooLong && (canSend ?? written);
   const why = !disabled && (canSend ?? true) ? undefined : reason;
   const ghost = text === '' && ghostText && !disabled && !field.readOnly ? ghostText : undefined;
@@ -305,7 +324,8 @@ export const Composer = withRef(function Composer(
     // Without this, the browser would leave the page and open the file.
     event.preventDefault();
     if (filesOff || disabled) event.dataTransfer.dropEffect = 'none';
-    setDrop(true);
+    // The note must not ask for files if the field is off.
+    setDrop(!disabled || Boolean(filesOff));
   };
 
   const leave = (event: DragEvent): void => {
@@ -324,11 +344,26 @@ export const Composer = withRef(function Composer(
   const sendButton = useMemo(
     () =>
       sendLabel ? (
-        <Button variant="primary" type="submit" busy={busy} disabled={!ready} className="nd-composer-send nd">
+        <Button
+          variant="primary"
+          type="submit"
+          busy={busy}
+          disabled={!ready}
+          round
+          className="nd-composer-send nd-composer-go nd"
+        >
           {sendLabel}
         </Button>
       ) : (
-        <IconButton variant="primary" type="submit" label={words.send} busy={busy} disabled={!ready}>
+        <IconButton
+          variant="primary"
+          type="submit"
+          label={words.send}
+          busy={busy}
+          disabled={!ready}
+          round
+          className="nd-composer-go nd"
+        >
           <SendIcon />
         </IconButton>
       ),
@@ -341,17 +376,19 @@ export const Composer = withRef(function Composer(
   ) : (
     sendButton
   );
+  const numberText = useCountText();
   const said = tried === 'send' ? why : tried === 'files' ? filesOff : null;
   const count =
     maxLength !== undefined && text.length >= maxLength * 0.8 ? (
       <span className="nd-composer-count nd" aria-hidden="true" data-over={tooLong || undefined}>
-        {text.length} / {maxLength}
+        {numberText(text.length)} / {numberText(maxLength)}
       </span>
     ) : null;
   const filesButton = (
     <IconButton
       label={words.addFiles}
-      disabled={disabled || Boolean(filesOff)}
+      // The input behind it is off all the time.
+      disabled={looksOff || Boolean(filesOff)}
       onClick={() => picker.current?.click()}
     >
       <PlusIcon />
@@ -368,8 +405,10 @@ export const Composer = withRef(function Composer(
       data-invalid={tooLong || undefined}
       data-hide={hidden ? hide : undefined}
       data-raised={raised ? '' : undefined}
+      data-off={looksOff ? '' : undefined}
       data-by-key={byKey ? '' : undefined}
       data-inline={inline ? '' : undefined}
+      data-size={size === 'large' || size === 'medium' ? size : undefined}
       onSubmit={(event: FormEvent) => {
         event.preventDefault();
         send(onSend);
@@ -381,7 +420,11 @@ export const Composer = withRef(function Composer(
       {above || attachments ? (
         <Above scrolls={aboveScroll}>
           {above}
-          {attachments ? <div className="nd-composer-files nd">{attachments}</div> : null}
+          {attachments ? (
+            <FilesContext.Provider value="compact">
+              <div className="nd-composer-files nd">{attachments}</div>
+            </FilesContext.Provider>
+          ) : null}
         </Above>
       ) : null}
       <ComposerField
@@ -456,10 +499,13 @@ export const Composer = withRef(function Composer(
           {end}
           {running ? (
             <IconButton
-              variant={sendWhileRunning ? 'secondary' : 'primary'}
+              variant="secondary"
               label={words.stop}
               disabled={!onStop}
               onClick={onStop}
+              tone="danger"
+              round
+              className="nd-composer-stop nd"
             >
               <StopIcon />
             </IconButton>
@@ -474,7 +520,8 @@ export const Composer = withRef(function Composer(
                     variant="primary"
                     label={words.sendOptions}
                     disabled={!ready}
-                    className="nd-composer-options nd"
+                    round
+                    className="nd-composer-options nd-composer-go nd"
                   >
                     <ChevronDownIcon />
                   </IconButton>

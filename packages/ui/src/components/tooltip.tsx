@@ -4,7 +4,6 @@ import {
   cloneElement,
   createContext,
   useContext,
-  useEffect,
   useId,
   useRef,
   useState,
@@ -74,7 +73,8 @@ export const Tooltip = withRef(function Tooltip<Hint extends ReactNode>(
   const delay = useContext(DelayContext);
   const [open, setOpen] = useState<{ element: Element; by: Opener } | null>(null);
   const off = disabled || text === undefined || text === null || text === '' || text === false;
-  useEffect(() => {
+  // Before the first picture, so that the first press or hover counts
+  useLayoutEffect(() => {
     if (off) return undefined;
     const remove = addTip(id, {
       delay,
@@ -148,7 +148,8 @@ function Popup({ id, side, text, control, by }: PopupProps): ReactElement {
 /** Puts the box beside the control, on the other side if there is no room, and always in the window. */
 function place(box: HTMLElement, control: Element, side: Side): void {
   box.style.translate = 'none';
-  const from = control.getBoundingClientRect();
+  // The button of a row does not have the end of the row, and a tip over a switch there would be in the way.
+  const from = (control.closest('[data-nd-bounds]') ?? control).getBoundingClientRect();
   // A parent with a transform moves the zero of the box.
   const { x: zeroX, y: zeroY, width, height } = box.getBoundingClientRect();
   const { clientWidth, clientHeight } = document.documentElement;

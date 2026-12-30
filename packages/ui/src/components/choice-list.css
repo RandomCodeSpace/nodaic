@@ -4,7 +4,6 @@
     display: flex;
     flex-direction: column;
     min-inline-size: 0;
-    color: var(--nd-ink);
 
     /* The height is always the same, so that nothing around the list moves. */
     &[data-kind='own'] {
@@ -12,6 +11,7 @@
       padding: 0.25rem;
       border: 1px solid transparent;
       border-radius: var(--nd-radius-l);
+      --nd-list-radius: calc(var(--nd-radius-l) - 0.25rem);
       background: var(--nd-well-focus);
       box-shadow: 0 0 0 1px var(--nd-line);
 
@@ -59,7 +59,6 @@
     padding: calc(0.25rem + var(--nd-nudge)) 0.625rem 0.25rem;
     color: var(--nd-dim);
     font-size: var(--nd-text-s);
-    line-height: 1.35;
   }
 
   .nd-choices-title {
@@ -78,13 +77,39 @@
   .nd-choices-hints {
     flex-wrap: wrap;
     gap: 0.25rem 0.875rem;
+    margin-block-start: 0.25rem;
+    padding-block-start: calc(0.375rem + var(--nd-nudge));
+    background: var(--nd-line-soft) top / 100% 1px no-repeat;
 
     @media (pointer: coarse) {
       display: none;
     }
   }
 
+  /* It lies over the end of the first row, so nothing moves. A short read shows nothing. */
+  .nd-choices-busy {
+    position: absolute;
+    inset-block-start: 0.1875rem;
+    inset-inline-end: 0.375rem;
+    z-index: 1;
+    display: grid;
+    place-items: center;
+    inline-size: 1.5rem;
+    block-size: 1.5rem;
+    border-radius: 50%;
+    background: var(--nd-surface);
+    pointer-events: none;
+    animation: nd-choices-busy 1ms 300ms both;
+  }
+
+  @keyframes nd-choices-busy {
+    from {
+      opacity: 0;
+    }
+  }
+
   .nd-choices-room {
+    position: relative;
     display: flex;
     flex: 0 1 auto;
     flex-direction: column;
@@ -105,11 +130,12 @@
   }
 
   .nd-choices-list {
+    color: var(--nd-text);
     flex: 0 1 auto;
     min-block-size: 0;
     overflow: hidden auto;
     overscroll-behavior: contain;
-    border-radius: var(--nd-radius-m);
+    border-radius: var(--nd-list-radius, var(--nd-radius-m));
     outline: 0;
     scrollbar-width: thin;
 
@@ -132,9 +158,10 @@
   .nd-choices-group {
     padding: calc(0.5rem + var(--nd-nudge)) 0.625rem 0.25rem;
     color: var(--nd-dim);
-    font-size: var(--nd-text-s);
-    font-weight: var(--nd-weight-medium);
-    line-height: 1.35;
+    font-size: var(--nd-head-size);
+    font-weight: var(--nd-head-weight);
+    letter-spacing: var(--nd-head-space);
+    text-transform: var(--nd-head-case);
   }
 
   .nd-choices-empty:not(:empty) {
@@ -153,8 +180,9 @@
   }
 
   .nd-row.nd-pick {
-    --nd-row-size: 1.875rem;
+    --nd-row-size: var(--nd-choice-row, 1.875rem);
     --nd-row-side: 0.625rem;
+    border-radius: var(--nd-list-radius, var(--nd-radius-m));
     cursor: pointer;
     user-select: none;
     outline: 0;
@@ -162,7 +190,7 @@
     touch-action: manipulation;
 
     &[data-two] {
-      --nd-row-size: 3rem;
+      --nd-row-size: var(--nd-choice-two, 3rem);
     }
 
     @media (pointer: coarse) {
@@ -170,7 +198,7 @@
     }
 
     &[aria-disabled='true'] {
-      color: var(--nd-faint);
+      color: var(--nd-off);
       cursor: default;
 
       & .nd-row-detail,
@@ -191,7 +219,7 @@
   }
 
   @media (hover: hover) {
-    .nd-choices[data-kind='own'] .nd-pick:hover:not([data-chosen], [aria-disabled='true']) {
+    .nd-choices[data-kind='own'] .nd-pick:hover:not([data-highlighted], [aria-disabled='true']) {
       background: var(--nd-fill);
     }
   }
@@ -214,7 +242,7 @@
     gap: 0.125rem;
     min-inline-size: 0;
     padding-block-start: var(--nd-nudge);
-    line-height: 1.35;
+    line-height: var(--nd-row-text, var(--nd-text-m-line));
   }
 
   /* The name and its detail on one line. The name keeps its place as long as it can. */
@@ -225,7 +253,7 @@
     gap: 0.625rem;
     min-inline-size: 0;
     padding-block-start: var(--nd-nudge);
-    line-height: 1.35;
+    line-height: var(--nd-row-text, var(--nd-text-m-line));
 
     & > .nd-row-title {
       flex: 0 1 auto;
@@ -241,7 +269,7 @@
     flex: 1;
     min-inline-size: 0;
     padding-block: calc(0.3125rem + var(--nd-nudge)) 0.3125rem;
-    line-height: 1.35;
+    line-height: var(--nd-row-text, var(--nd-text-m-line));
   }
 
   .nd-pick-digit {
@@ -266,7 +294,7 @@
     place-items: center;
     inline-size: 2rem;
     margin-inline-end: calc(var(--nd-row-side) * -1);
-    border-radius: var(--nd-radius-m);
+    border-radius: var(--nd-radius-s);
     color: var(--nd-dim);
 
     @media (pointer: coarse) {

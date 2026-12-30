@@ -16,11 +16,10 @@
     padding: var(--nd-nudge) 0.8125rem 0;
     border: 1px solid transparent;
     border-radius: var(--nd-radius-m);
-    background: var(--nd-fill);
+    background: var(--nd-field-fill);
     background-clip: border-box;
-    box-shadow: var(--nd-edge-control);
     color: var(--nd-ink);
-    font: var(--nd-weight-medium) var(--nd-text-m) / 1.2 var(--nd-font);
+    font: var(--nd-weight-medium) var(--nd-text-m) / var(--nd-text-m-line) var(--nd-font);
     text-align: center;
     text-decoration: none;
     white-space: nowrap;
@@ -44,6 +43,12 @@
     &[data-size='tiny'] > svg {
       inline-size: 0.875rem;
       block-size: 0.875rem;
+
+      /* A person holds a phone farther away, and the finger covers the button. */
+      @media (pointer: coarse) {
+        inline-size: 1rem;
+        block-size: 1rem;
+      }
     }
 
     &[data-variant='link'] > svg {
@@ -60,17 +65,25 @@
 
     @media (hover: hover) {
       &:hover {
-        background: var(--nd-fill-hover);
+        background: var(--nd-field-fill-hover);
       }
     }
 
     &:active {
-      background: var(--nd-fill-press);
+      background: var(--nd-field-fill-press);
+    }
+
+    /* A short word, for example "No", also needs the width for a finger. */
+    &:is([data-size='medium'], [data-size='large']):not([data-variant='link']) {
+      @media (pointer: coarse) {
+        min-inline-size: var(--nd-control);
+      }
     }
 
     &[data-size='small'] {
       min-block-size: 1.75rem;
       padding-inline: 0.625rem;
+      border-radius: var(--nd-radius-s);
       font-size: var(--nd-text-s);
     }
 
@@ -91,6 +104,15 @@
         @media (pointer: coarse) {
           --nd-press: 2.75rem;
         }
+      }
+    }
+
+    /* In a row, two small buttons need the room for two areas. A narrow one is an icon, or a word such as "No". */
+    @media (pointer: coarse) {
+      .nd-stack[data-direction='row']
+        > .nd-button:is([data-size='small'], [data-size='tiny'])
+        + &:is([data-size='small'], [data-size='tiny']) {
+        margin-inline-start: max(0rem, 1.25rem - var(--nd-gap, 0rem));
       }
     }
 
@@ -118,6 +140,39 @@
       white-space: inherit;
       overflow: visible;
       user-select: auto;
+
+      /* Alone, it is the control of its place and needs the area for a finger. In a sentence it is a word among others. */
+      @media (pointer: coarse) {
+        &:is(:only-child, :not(:is(p, li, dd, label) > *))::after {
+          content: '';
+          position: absolute;
+          inset: min(0px, (100% - 2.75rem) / 2);
+        }
+
+        /* Below a different control, it takes nothing from it. */
+        &:is(.nd-stack:not([data-direction='row']) > .nd-button + *, li + li > *)::after {
+          inset-block-start: 0;
+        }
+      }
+    }
+
+    &[data-variant='link'][data-quiet] {
+      color: inherit;
+      text-decoration: none;
+
+      &:focus-visible {
+        text-decoration: underline;
+      }
+
+      @media (hover: hover) {
+        &:hover {
+          text-decoration: underline;
+        }
+      }
+
+      @media (forced-colors: active) {
+        color: LinkText;
+      }
     }
 
     &[data-variant='primary'] {
@@ -137,9 +192,45 @@
       }
     }
 
+    /* Its words start or end at the edge of the text around it, and its ground shows only below the pointer. */
+    &[data-flush] {
+      --nd-button-side: 0.8125rem;
+      max-inline-size: calc(100% + var(--nd-button-side) + 1px);
+      margin-inline-start: calc(var(--nd-button-side) * -1 - 1px);
+
+      &[data-size='small'] {
+        --nd-button-side: 0.625rem;
+      }
+
+      &[data-size='tiny'] {
+        --nd-button-side: 0.4375rem;
+      }
+    }
+
+    &[data-flush='end'] {
+      margin-inline: 0 calc(var(--nd-button-side) * -1 - 1px);
+    }
+
     &[data-variant='quiet'] {
       background: transparent;
       box-shadow: none;
+
+      /* At rest, nobody sees its corners. The form of a corner costs time in each picture: `scripts/corners.ts`. */
+      @media not (forced-colors: active) {
+        &:where(
+          :not(
+            [aria-pressed='true'],
+            [data-raised],
+            :focus-visible,
+            [data-nd-lifted],
+            [data-popup-open],
+            [aria-haspopup][aria-expanded='true'],
+            :hover
+          )
+        ) {
+          corner-shape: round;
+        }
+      }
 
       @media (hover: hover) {
         &:hover {
@@ -175,7 +266,10 @@
     }
 
     /* Grey until somebody needs it, so that a page with many small buttons is quiet */
-    &:is([data-variant='quiet'], [data-variant='link'])[data-tone='neutral'] {
+    &:is([data-variant='quiet'], [data-variant='link'])[data-tone='neutral']:not(
+        [aria-pressed='true'],
+        [data-disabled]
+      ) {
       &:is(:focus-visible, :active, [data-popup-open], [aria-haspopup][aria-expanded='true']) {
         color: var(--nd-ink);
       }
@@ -189,15 +283,30 @@
 
     /* It stays pressed until the next press */
     &:is([data-variant='quiet'], [data-variant='secondary'])[aria-pressed='true'] {
+      --nd-ink: var(--nd-on-selected);
+      --nd-text: var(--nd-on-selected);
+      --nd-dim: var(--nd-on-selected-dim);
+      --nd-neutral-text: var(--nd-on-selected-dim);
       background: var(--nd-selected);
       box-shadow: none;
       color: var(--nd-on-selected);
+
+      &[data-variant='quiet'] {
+        --nd-ink: var(--nd-on-pressed);
+        --nd-text: var(--nd-on-pressed);
+        --nd-dim: var(--nd-on-pressed-dim);
+        --nd-neutral-text: var(--nd-on-pressed-dim);
+        background: var(--nd-pressed);
+        color: var(--nd-on-pressed);
+      }
 
       &[data-disabled]:not([aria-busy]) {
         opacity: 0.5;
       }
 
       @media (forced-colors: active) {
+        --nd-pressed: Highlight;
+        --nd-on-pressed: HighlightText;
         background: Highlight;
         color: HighlightText;
         forced-color-adjust: none;
@@ -206,19 +315,40 @@
 
     /* A choice that permits more */
     &[data-variant='secondary'][data-tone='warning'] {
-      --nd-button-ink: var(--nd-warning-text);
-      background: color-mix(in srgb, var(--nd-warning) 16%, transparent);
-      color: var(--nd-warning-text);
+      --nd-button-ink: var(--nd-on-warning-soft);
+      background: var(--nd-warning-soft);
+      color: var(--nd-on-warning-soft);
 
       @media (hover: hover) {
         &:hover {
-          background: color-mix(in srgb, var(--nd-warning) 24%, transparent);
+          background: color-mix(in srgb, var(--nd-warning-soft), var(--nd-warning) 14%);
         }
       }
 
       &:active {
-        background: color-mix(in srgb, var(--nd-warning) 30%, transparent);
+        background: color-mix(in srgb, var(--nd-warning-soft), var(--nd-warning) 26%);
       }
+    }
+
+    /* For example to stop something that runs */
+    &[data-variant='secondary'][data-tone='danger'] {
+      --nd-button-ink: var(--nd-on-danger-tag);
+      background: var(--nd-danger-tag);
+      color: var(--nd-on-danger-tag);
+
+      @media (hover: hover) {
+        &:hover {
+          background: color-mix(in srgb, var(--nd-danger-tag), var(--nd-danger) 12%);
+        }
+      }
+
+      &:active {
+        background: color-mix(in srgb, var(--nd-danger-tag), var(--nd-danger) 22%);
+      }
+    }
+
+    &[data-round] {
+      border-radius: 99rem;
     }
 
     /* It lies over content that scrolls. */
@@ -236,11 +366,24 @@
     /* Its popup is open. A button that shows a part of the page has no `aria-haspopup`, and it can stay open all day. */
     &:is([data-popup-open], [aria-haspopup][aria-expanded='true']) {
       &[data-variant='secondary'] {
-        background: var(--nd-fill-hover);
+        background: var(--nd-field-fill-hover);
       }
 
       &[data-variant='quiet'] {
         background: var(--nd-fill);
+      }
+
+      &[data-variant='primary'] {
+        background: var(--nd-accent-fill-press);
+      }
+
+      &[data-variant='primary'][data-tone='danger'] {
+        background: var(--nd-danger-fill-hover);
+      }
+
+      /* Its words can be read on this ground: `looks.test.ts`. */
+      &[data-variant='danger'] {
+        background: color-mix(in srgb, var(--nd-danger) 18%, transparent);
       }
     }
 
@@ -266,13 +409,26 @@
     }
 
     &[data-disabled]:not([aria-busy]) {
-      background: var(--nd-fill);
+      background: color-mix(in srgb, var(--nd-field-fill) 60%, transparent);
       box-shadow: none;
-      color: var(--nd-faint);
+      color: var(--nd-off);
     }
 
-    &[data-variant='quiet'][data-disabled] {
+    /* The main action keeps its hue, so a person sees where it will be. */
+    &[data-variant='primary'][data-disabled]:not([aria-busy]) {
+      background: color-mix(in srgb, var(--nd-accent-fill) 20%, transparent);
+      color: var(--nd-off);
+    }
+
+    &[data-variant='primary'][data-tone='danger'][data-disabled]:not([aria-busy]) {
+      background: color-mix(in srgb, var(--nd-danger-fill) 20%, transparent);
+      color: var(--nd-off);
+    }
+
+    /* It has no ground, so its letters or its icon alone must say that it is off. */
+    &[data-variant='quiet'][data-disabled]:not([aria-busy]) {
       background: transparent;
+      color: var(--nd-off);
     }
 
     &[aria-busy] {
@@ -303,7 +459,8 @@
           margin: auto;
         }
 
-        & > * {
+        /* What has a color of its own. The words are transparent already. */
+        & > :is(svg, img, span, kbd) {
           opacity: 0;
         }
       }
@@ -317,11 +474,17 @@
 
     @media (forced-colors: active) {
       border-color: ButtonBorder;
+
+      &[data-disabled]:not([aria-busy]) {
+        border-color: GrayText;
+      }
     }
   }
 
   .nd-icon-button {
     inline-size: var(--nd-control);
+    /* A box as wide as its content can be narrower than the button, for example with a negative margin. */
+    max-inline-size: none;
     padding: 0;
 
     &[data-size='small'] {
@@ -332,10 +495,32 @@
     &[data-size='tiny'] {
       inline-size: 1.5rem;
       padding: 0;
+
+      /* It stands close to a word, and a ring outside of it would touch the letters. */
+      &:focus-visible {
+        outline-offset: -1px;
+      }
     }
 
     & > .nd-icon {
       margin: 0;
+    }
+
+    /* The space beside an icon, without the border */
+    &[data-flush] {
+      --nd-button-side: calc((var(--nd-control) - 1rem) / 2 - 1px);
+
+      &[data-size='small'] {
+        --nd-button-side: calc(0.375rem - 1px);
+      }
+
+      &[data-size='tiny'] {
+        --nd-button-side: calc(0.3125rem - 1px);
+
+        @media (pointer: coarse) {
+          --nd-button-side: calc(0.25rem - 1px);
+        }
+      }
     }
   }
 

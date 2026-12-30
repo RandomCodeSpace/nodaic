@@ -4,11 +4,13 @@ import { init, use, type EChartsType } from 'echarts/core';
 import { GridComponent, TooltipComponent } from 'echarts/components';
 import { SVGRenderer } from 'echarts/renderers';
 import { isPart, items, numberOf, part, parts, textOf, type Part } from './json.ts';
-import { loadFree, loadParts } from './load.ts';
+import { loadFree, loadParts, loadTreemaps } from './load.ts';
+import { Pointed, stillFinger } from './pointed.ts';
 import { isMovable, type Range, type ZoomAxis } from './read.ts';
 import { numbersFor, type Setting } from './setting.ts';
 import { designChart } from './simple.ts';
 import { readTheme, type Theme } from './theme.ts';
+import type { Treemaps } from './treemap.ts';
 import type { ChartData, ChartOption } from './types.ts';
 import type { Mover, ViewStore } from './view.ts';
 import type { ChartWords } from './words.ts';
@@ -107,10 +109,15 @@ export class Drawing implements Mover {
   private look = -1;
   /** The number of the parts of ECharts that `chart` knows. */
   private known = 0;
+  /** Only for a chart with a treemap */
+  private treemaps: Treemaps | null = null;
   private turn = 0;
   private job: Job | null = null;
   private frame = 0;
   private drag: { id: number; x: number; y: number; moved: boolean } | null = null;
+  private readonly pointed: Pointed;
+  /** The category with the values, below the pointer, the finger or by the keys */
+  private row: number | null = null;
 
   /**
    * The drawing is in a shadow root, so CSS of the application cannot reach it, and its many elements cost no time when
@@ -134,6 +141,7 @@ export class Drawing implements Mover {
     host.addEventListener('pointermove', this.pan, { signal });
     host.addEventListener('pointerup', this.up, { signal });
     host.addEventListener('pointercancel', this.up, { signal });
+    this.pointed = new Pointed(host, () => this.isMoved(), signal);
     store.mover = this;
   }
 
@@ -159,21 +167,40 @@ export class Drawing implements Mover {
       'option' in source ? (await loadFree())(source.option, setting) : designChart(source, setting);
     if (turn !== this.turn) return null;
     const known = await loadParts(needs);
+    const treemaps = needs.includes('chart/treemap') ? await loadTreemaps() : null;
     if (turn !== this.turn) return null;
 
     if (known !== this.known) this.close();
     else this.keepPlaces();
     this.known = known;
     this.job = job;
+    this.treemaps = treemaps;
     const { width, height } = job;
     this.host.style.setProperty('--nd-chart-width', `${String(width)}px`);
     if (!this.chart) {
       this.chart = init(this.root, null, { renderer: 'svg', width, height, locale: 'EN' });
       giveFont(this.chart, this.theme);
+      this.pointed.guard(this.chart);
+      this.row = null;
+      this.chart.on('updateAxisPointer', (event) => {
+        const axis = parts(part(event)['axesInfo']).find((one) => one['axisDim'] === 'x');
+        const row = numberOf(axis?.['value']);
+        if (row === this.row) return;
+        this.row = row;
+        this.mark();
+      });
+      treemaps?.watch(this.chart, (scale) => {
+        // A part that is almost as large as all of them has no larger form. ECharts only moves it to the side.
+        const isLarger = scale > 1.01;
+        if (!isLarger) this.showAll();
+        if (this.store.current().free) this.store.follow(isLarger ? scale : 1);
+      });
       const svg = this.root.querySelector('svg');
       if (svg) emptyWithoutHtml(svg);
-    } else if (this.chart.getWidth() !== width || this.chart.getHeight() !== height)
+    } else if (this.chart.getWidth() !== width || this.chart.getHeight() !== height) {
+      this.pointed.hide();
       this.chart.resize({ width, height, silent: true });
+    }
     try {
       this.chart.setOption(
         {
@@ -190,11 +217,14 @@ export class Drawing implements Mover {
         },
         { notMerge: true, silent: true },
       );
+      treemaps?.restore(this.chart, this.store.places);
     } catch (error) {
       this.close();
       throw error;
     }
     this.mark();
+    if (this.pointed.isKey) this.pointed.key(this.chosen());
+    else this.pointed.again();
     this.store.drawn();
     return colors;
   }
@@ -225,6 +255,7 @@ export class Drawing implements Mover {
     if (this.store.current().scale === 1) return;
     for (const { type, id, center, zoom } of parts(part(this.chart.getOption())['series']))
       if (isMovable(type)) this.store.places.set(textOf(id), { center, zoom });
+    for (const [id, place] of this.treemaps?.places(this.chart) ?? []) this.store.places.set(id, place);
   }
 
   private axisModel(target: ZoomAxis['target'], index: number): AxisModel | undefined {
@@ -246,6 +277,8 @@ export class Drawing implements Mover {
     const { job, theme } = this;
     this.back.replaceChildren();
     if (!job || !theme || job.selected === null || 'option' in job.source) return;
+    // Only one place has a mark, and the values are the stronger one.
+    if (this.row !== null && this.row !== job.selected) return;
     const model = this.axisModel('xAxisIndex', 0);
     const rect = this.rectOf(model);
     const axis = model?.axis;
@@ -259,8 +292,25 @@ export class Drawing implements Mover {
       for (const [name, value] of Object.entries(place)) box.setAttribute(name, String(value));
       this.back.append(box);
     };
-    add(rect.y, rect.height, theme.chosen);
+    // Below bars, the values have a ground of their own, and it is wider.
+    if (this.row === null || job.source.kind !== 'bar') add(rect.y, rect.height, theme.chosen);
     add(rect.y + rect.height, 3, theme.accent);
+  }
+
+  /** The keys choose a category: its values show. With `next`, the drawing with the new category comes in a moment. */
+  keys(state: 'here' | 'next' | 'gone'): void {
+    if (state === 'gone') this.pointed.endKey();
+    else this.pointed.key(state === 'here' ? this.chosen() : undefined);
+  }
+
+  /** The middle of the chosen category, near to the top of the drawing. */
+  private chosen(): [number, number] | null {
+    const row = this.job?.selected ?? null;
+    const model = this.axisModel('xAxisIndex', 0);
+    const rect = this.rectOf(model);
+    if (row === null || !model?.axis || !rect) return null;
+    const x = model.axis.toGlobalCoord(model.axis.dataToCoord(row));
+    return x >= rect.x && x <= rect.x + rect.width ? [x, rect.y + rect.height / 4] : null;
   }
 
   /** The place of the pointer in the drawing */
@@ -280,6 +330,12 @@ export class Drawing implements Mover {
         found.set(id, target === 'yAxisIndex' ? 1 - (y - rect.y) / rect.height : (x - rect.x) / rect.width);
       }
     return found;
+  }
+
+  /** The user made it larger. */
+  private isMoved(): boolean {
+    const { ranges, scale } = this.store.current();
+    return ranges.size > 0 || scale !== 1;
   }
 
   private readonly wheel = (event: WheelEvent): void => {
@@ -302,10 +358,9 @@ export class Drawing implements Mover {
     if (!drag || drag.id !== event.pointerId) return;
     const [dx, dy] = [event.clientX - drag.x, event.clientY - drag.y];
     if (!drag.moved) {
-      if (Math.hypot(dx, dy) < still) return;
+      if (Math.hypot(dx, dy) < (event.pointerType === 'touch' ? stillFinger : still)) return;
       drag.moved = true;
-      const { ranges, scale } = this.store.current();
-      if (ranges.size === 0 && scale === 1) return;
+      if (!this.isMoved()) return;
       this.host.setPointerCapture(event.pointerId);
       this.chart?.dispatchAction({ type: 'hideTip' });
     }
@@ -343,9 +398,11 @@ export class Drawing implements Mover {
 
   private move(change: Part): void {
     if (this.store.current().scale === 1 && !('zoom' in change)) return;
-    for (const one of parts(part(this.chart?.getOption())['series']))
-      if (isMovable(one['type']))
-        this.chart?.dispatchAction({ type: `${textOf(one['type'])}Roam`, seriesId: one['id'], ...change });
+    if (!this.chart) return;
+    this.treemaps?.move(this.chart, change);
+    for (const one of parts(part(this.chart.getOption())['series']))
+      if (isMovable(one['type']) && one['type'] !== 'treemap')
+        this.chart.dispatchAction({ type: `${textOf(one['type'])}Roam`, seriesId: one['id'], ...change });
   }
 
   scale(factor: number, x?: number, y?: number): void {
@@ -354,12 +411,17 @@ export class Drawing implements Mover {
   }
 
   reset(): void {
+    if (this.store.current().free) this.showAll();
+  }
+
+  private showAll(): void {
     const { chart } = this;
-    if (!chart || !this.store.current().free) return;
+    if (!chart) return;
     const moved = parts(part(chart.getOption())['series'])
       .filter((one) => isMovable(one['type']))
       .map(({ id }) => ({ id, zoom: 1, center: null }));
     if (moved.length > 0) chart.setOption({ series: moved });
+    this.treemaps?.restore(chart, new Map());
   }
 
   label(id: string, percent: number): string {

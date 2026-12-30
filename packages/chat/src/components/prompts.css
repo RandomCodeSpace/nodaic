@@ -26,7 +26,6 @@
     color: var(--nd-dim);
     font-size: var(--nd-text-s);
     font-weight: var(--nd-weight-strong);
-    line-height: 1.4;
     overflow-wrap: anywhere;
   }
 
@@ -36,18 +35,23 @@
     gap: 0.625rem;
     min-block-size: 2.75rem;
     margin: 0;
-    padding: calc(0.625rem + var(--nd-nudge) / 2) 0.75rem 0.625rem;
+    padding: calc(0.625rem + var(--nd-nudge) / 2) 0.875rem 0.625rem;
     border: 1px solid transparent;
     border-radius: var(--nd-radius-l);
     background: var(--nd-raised);
     box-shadow: var(--nd-edge-raised);
     color: var(--nd-ink);
     font: inherit;
-    line-height: 1.35;
+    line-height: var(--nd-text-m-line);
     text-align: start;
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;
     transition: background-color var(--nd-fast) var(--nd-ease);
+
+    /* Beside a higher card, one line is in the middle. */
+    &:not([data-detail]) {
+      align-items: center;
+    }
 
     & > svg {
       flex: none;
@@ -69,7 +73,7 @@
     }
 
     &:disabled {
-      color: var(--nd-faint);
+      color: var(--nd-off);
       cursor: default;
     }
 

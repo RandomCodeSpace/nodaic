@@ -1,7 +1,10 @@
 'use client';
 
-import { useCallback, useEffect, type ReactElement, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, type ReactElement, type ReactNode, type RefObject } from 'react';
+import { canGoBack, dropMark, keyOf, patience } from './own-entry.ts';
+import { closeNativePopup } from './native-popup.ts';
 import { BackContext, type Hold } from './popup.ts';
+import { useLayoutEffect } from './use-layout-effect.ts';
 
 /*
  * Each open popup has one entry in the history of the browser, with the same address. Back leaves this entry, and the
@@ -22,14 +25,26 @@ interface Mark {
   scroll: ScrollRestoration;
 }
 
-/** What closes the open popups. The newest is the last. */
-const open: (() => void)[] = [];
+interface Layer {
+  close: () => void;
+  /** The `always` of its provider, or null for a part that is always in the row. */
+  always: RefObject<boolean> | null;
+  /** It has an entry. The others keep their place in the row, because `always` can change while they are open. */
+  counts: boolean;
+}
+
+/** All open popups. The newest is the last. */
+const layers: Layer[] = [];
+/** Those with an entry */
+let open: Layer[] = [];
 let planned = false;
 /** How the page brings back its place, while an entry of ours turns this off. */
 let held: ScrollRestoration | undefined;
 /** The depth that a move of ours goes to. The event at its end is not for the application. */
 let goal: number | null = null;
 let steps = 0;
+/** Where a move of ours goes that did not come in time. If it comes later, it closes nothing. */
+let stray: string | undefined;
 let late: ReturnType<typeof setTimeout> | undefined;
 /** The page before the popups. */
 let page = { href: '', index: 0 };
@@ -52,8 +67,18 @@ function go(by: number, to: number): void {
   steps = by;
   clearTimeout(late);
   // A browser can refuse a move, and then it says nothing.
-  late = setTimeout(arrive, 1000);
+  late = setTimeout(giveUp, patience);
   history.go(by);
+}
+
+/** Never tries it again: if the first move is only late, two moves would leave the page. */
+function giveUp(): void {
+  goal = null;
+  if ((markOf()?.depth ?? 0) > open.length) {
+    stray = keyOf(steps);
+    dropMark(name);
+  }
+  settle();
 }
 
 function arrive(): void {
@@ -66,9 +91,14 @@ function arrive(): void {
 function settle(): void {
   planned = false;
   if (goal !== null) return;
-  const mark = markOf();
+  let mark = markOf();
+  const scroll = mark?.scroll ?? held ?? history.scrollRestoration;
+  if (mark && mark.depth > open.length && !canGoBack()) {
+    held = scroll;
+    dropMark(name);
+    mark = undefined;
+  }
   const have = mark?.depth ?? 0;
-  const scroll = mark?.scroll ?? history.scrollRestoration;
   page = { href: location.href, index: indexNow() };
   if (have > 0) held = scroll;
   if (open.length < have) go(open.length - have, open.length);
@@ -98,6 +128,13 @@ function plan(): void {
 function move(event: PopStateEvent): void {
   const mark = markOf();
   const have = mark?.depth ?? 0;
+  if (stray && stray === keyOf(0)) {
+    stray = undefined;
+    event.stopImmediatePropagation();
+    // A new popup lost its entry with this move.
+    plan();
+    return;
+  }
   if (goal !== null) {
     event.stopImmediatePropagation();
     // The application went to a new page in the same moment. Its entry is above ours, so go forward to it.
@@ -119,7 +156,8 @@ function move(event: PopStateEvent): void {
     // A link to a place in the same page also comes here.
     if (!same && event.state === null && withoutHash(location.href) === withoutHash(page.href)) return;
     if (same) event.stopImmediatePropagation();
-    for (const close of open.slice(have).toReversed()) close();
+    // A list of the browser is newer than all of them. It has no entry of its own.
+    if (!closeNativePopup()) for (const { close } of open.slice(have).toReversed()) close();
     // The application can refuse it. Then the popup needs its entry again.
     plan();
   }
@@ -143,17 +181,21 @@ function listen(): void {
   window.addEventListener('pagehide', leave);
 }
 
-function hold(close: () => void): () => void {
-  open.push(close);
+/** Finds the popups that have an entry now. */
+function count(): void {
+  open = layers.filter((layer) => layer.counts);
   plan();
-  return () => {
-    open.splice(open.indexOf(close), 1);
-    plan();
-  };
+}
+
+function needsEntry(always: boolean): boolean {
+  return always || matchMedia('(hover: none) and (pointer: coarse)').matches;
 }
 
 export interface BackProviderProps {
-  /** Also with a mouse. Normally, only a device without one has it, because a popup takes away the pages for Forward. */
+  /**
+   * Also with a mouse. Normally, only a device without one has it, because a popup takes away the pages for Forward. It can
+   * change at any time, also while a popup is open.
+   */
   always?: boolean;
   children: ReactNode;
 }
@@ -163,10 +205,28 @@ export interface BackProviderProps {
  * open popups, it closes the newest one first.
  */
 export function BackProvider({ always = false, children }: BackProviderProps): ReactElement {
-  const take: Hold = useCallback(
-    (close) => (always || matchMedia('(hover: none) and (pointer: coarse)').matches ? hold(close) : null),
-    [always],
-  );
+  const latest = useRef(always);
+  // Before the effects of the popups in it
+  useLayoutEffect(() => {
+    latest.current = always;
+  });
+  const take: Hold = useCallback((close, everywhere = false) => {
+    const layer: Layer = {
+      close,
+      always: everywhere ? null : latest,
+      counts: everywhere || needsEntry(latest.current),
+    };
+    layers.push(layer);
+    count();
+    return () => {
+      layers.splice(layers.indexOf(layer), 1);
+      count();
+    };
+  }, []);
+  useEffect(() => {
+    for (const layer of layers) if (layer.always === latest) layer.counts = needsEntry(always);
+    count();
+  }, [always]);
   useEffect(() => {
     listen();
     // The user loaded the page again while a popup was open.

@@ -12,7 +12,8 @@ is more. The page never becomes wider.
 A press shows a picture in a [Lightbox](lightbox.md), with the others before and after it. At the end, the focus goes to the
 picture that the person looked at last.
 
-For one picture in a text, use a [Prose image](../text/prose-image.md). To show one large part after the other, use a
+The sides of a very wide picture are cut. For pictures that must be complete, for example the ones that a person sent, use a
+[Prose image](../text/prose-image.md) with `size="small"`. For one picture in a text, use a Prose image too. To show one large part after the other, use a
 [Carousel](carousel.md).
 
 ## Reserve the form

@@ -1,5 +1,6 @@
 import { useId, type ForwardedRef, type ReactElement, type ReactNode } from 'react';
 import { cx } from './cx.ts';
+import { given } from './given.ts';
 import { withRef } from './with-ref.ts';
 import type { NativeProps } from './native-props.ts';
 import type { Tone } from './tone.ts';
@@ -8,7 +9,10 @@ interface Titled {
   title: ReactNode;
   /** A mark before the title, for example an icon. */
   mark?: ReactNode;
-  /** The color of the mark. The card itself stays quiet. */
+  /**
+   * The color of the mark. A card with `warning`, `attention` or `danger` also has an edge in this color, because it waits
+   * for the person. All others stay quiet.
+   */
   tone?: Tone;
   /** A screen reader says the title with the buttons in the card, for example for a question. */
   group?: boolean;
@@ -88,6 +92,7 @@ export const Card = withRef(function Card(
       className={cx('nd-card nd-flow', className)}
       data-padding={padding === 'none' ? 'none' : undefined}
       data-press={presses ? '' : undefined}
+      data-edge={tone && urgent.has(tone) ? tone : undefined}
     >
       {title ? (
         <div className="nd-card-head nd">
@@ -107,8 +112,7 @@ export const Card = withRef(function Card(
   );
 });
 
-const given = (part: ReactNode): boolean =>
-  part !== undefined && part !== null && part !== false && part !== '';
+const urgent: ReadonlySet<Tone> = new Set(['warning', 'attention', 'danger']);
 
 /** A link or a button whose area is the complete card. A card as a button could not have a button in it. */
 function Cover({ href, target, onClick, children }: Press & { children: ReactNode }): ReactElement {

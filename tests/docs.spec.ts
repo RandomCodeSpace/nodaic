@@ -1,6 +1,7 @@
 import { globSync } from 'node:fs';
 import { AxeBuilder } from '@axe-core/playwright';
 import { expect, test as base, type Page } from '@playwright/test';
+import { cutEdges } from '../packages/ui/tests/cut-edges.ts';
 
 const test = base.extend<{ quiet: undefined }>({
   quiet: [
@@ -82,7 +83,13 @@ async function check(page: Page, url: string, { look, scheme }: (typeof combinat
   // axe reads a wrong background for a row of a list that scrolls outside the visible part of the page.
   const example = page.locator('[data-example]').first();
   if (await example.count()) await example.scrollIntoViewIfNeeded();
-  const { violations } = await new AxeBuilder({ page }).disableRules([...(nested[url] ?? [])]).analyze();
+  if (page.context().browser()?.browserType().name() === 'chromium')
+    expect(await page.evaluate(cutEdges, 'main'), url).toEqual([]);
+  const { violations } = await new AxeBuilder({ page })
+    .disableRules([...(nested[url] ?? [])])
+    // A file has very many equal lines, and axe needs too much time for all of them.
+    .exclude('.nd-code-view-lines > :nth-child(n + 4)')
+    .analyze();
   expect(
     violations.map((v) => [v.id, v.nodes.map((n) => n.html)]),
     url,
@@ -192,8 +199,8 @@ test('a complete dialog stays away from the camera of a phone', async ({ page, b
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'Settings' });
   await expect(dialog).toBeVisible();
-  await expect(dialog).toHaveCSS('padding', '47px 0px 34px');
-  await expect.poll(() => dialog.boundingBox()).toEqual({ x: 0, y: 0, width: 390, height: 780 });
+  await expect(dialog).toHaveCSS('padding', '0px 0px 34px');
+  await expect.poll(() => dialog.boundingBox()).toEqual({ x: 0, y: 55, width: 390, height: 725 });
   expect((await dialog.getByRole('heading', { name: 'Settings' }).boundingBox())?.y).toBeGreaterThan(47);
 });
 
@@ -470,6 +477,8 @@ test('the charts obey the strictest policy, and load only their own kinds', asyn
   );
 
   const kind = page.getByRole('combobox', { name: 'Kind' });
+  // An example starts when it is near the view.
+  await page.locator('[data-example="charts/free"]').scrollIntoViewIfNeeded();
   await kind.scrollIntoViewIfNeeded();
   const free = page.locator('[data-example]', { has: kind }).locator('.nd-chart-area');
   await expect(free).toHaveAttribute('data-state', 'ready');
@@ -486,6 +495,7 @@ test('the charts obey the strictest policy, and load only their own kinds', asyn
   await expect(free).toContainText('The chart could not be drawn: The type of series "globe" is not known.');
 
   const lines = page.getByRole('img', { name: 'Line chart: Requests of each region, 90 points' });
+  await page.locator('[data-example="charts/zoom"]').scrollIntoViewIfNeeded();
   await lines.scrollIntoViewIfNeeded();
   await expect(lines.locator('text', { hasText: '2026-01-01' })).toBeVisible();
   await page.getByRole('button', { name: 'Zoom', exact: true }).click();

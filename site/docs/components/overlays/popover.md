@@ -12,7 +12,8 @@ a few words about a control, use a [Tooltip](tooltip.md).
 ## Name it
 
 A popover needs one name: a `title`, or an `aria-label` for a screen reader only. Set `hideTitle` to keep the title for a
-screen reader. `description` is a line below the title.
+screen reader. `description` is a line below the title, and `aside` is something small at the end of the head, for example
+a count.
 
 ## Choose the side
 

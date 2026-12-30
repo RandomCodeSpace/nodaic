@@ -9,7 +9,7 @@
     inline-size: min(34rem, 95vw);
     padding: min(1rem, 4vw);
     overflow: auto;
-    border-radius: var(--nd-radius-xl);
+    border-radius: var(--nd-radius-window);
   }
   .nd-action-head {
     display: flex;
@@ -17,19 +17,21 @@
     gap: 0.5rem;
     align-items: center;
     margin-block-end: 0.75rem;
-    & h2 {
-      margin: 0;
-      font-size: var(--nd-text-xl);
-      font-weight: var(--nd-weight-title);
-      padding-block-start: var(--nd-nudge);
-    }
+  }
+  .nd-action-title {
+    margin: 0;
+    font-size: var(--nd-title-m);
+    font-weight: var(--nd-weight-title);
+    line-height: var(--nd-title-m-line);
+    text-wrap: balance;
+    padding-block-start: var(--nd-nudge);
   }
   @container (inline-size < 15rem) {
     .nd-action-head {
       gap: 0.25rem;
       align-items: start;
     }
-    .nd-action-head h2 {
+    .nd-action-title {
       font-size: var(--nd-text-l);
     }
     .nd-action-head button {

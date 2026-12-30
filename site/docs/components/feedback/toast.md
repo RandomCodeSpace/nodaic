@@ -17,6 +17,9 @@ of the page. For a short result at one control, use [Say](say.md).
 A message closes after a few seconds. It waits while the pointer or the focus is on it. Set `timeout` to 0
 for a fault that the user must read. For a state that stays, use a [Banner](banner.md).
 
+If something lies over the messages, for example a list on a phone, set `paused` on the `Toaster` for this time. Then no
+message closes before the user saw it. After it, each message has its full time again.
+
 ## Choose the place
 
 The messages are in the lower corner. If a field or a button of the page is there, set `place="top"` on the `Toaster`. Then

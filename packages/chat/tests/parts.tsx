@@ -25,6 +25,20 @@ export const parts: Partial<Record<keyof typeof chat, ReactElement<RefAttributes
       <chat.Message from="system">The build log is open.</chat.Message>
     </chat.Conversation>
   ),
+  ConversationPages: (
+    <chat.ConversationPages
+      read={() => ({ items: [{ id: 'page' }], older: true, newer: false })}
+      dock={<chat.Composer onSend={() => undefined} />}
+    >
+      {(all) =>
+        all.map(({ id }) => (
+          <p key={id} id={id}>
+            Why did the build fail?
+          </p>
+        ))
+      }
+    </chat.ConversationPages>
+  ),
   MessageRail: (
     <chat.Conversation
       rail={
@@ -135,7 +149,7 @@ export const parts: Partial<Record<keyof typeof chat, ReactElement<RefAttributes
     />
   ),
   StepList: (
-    <chat.StepList clocks>
+    <chat.StepList clocks joined>
       <chat.EarlierSteps count={12} onShow={() => undefined} />
       <chat.Step
         clock="09:14"
@@ -161,7 +175,17 @@ export const parts: Partial<Record<keyof typeof chat, ReactElement<RefAttributes
       <chat.Step title="Publish" state="failed" />
     </chat.StepList>
   ),
-  Step: <chat.Step title="Thought about the numbers" time="4s" detail="The sum is wrong." defaultOpen />,
+  Step: (
+    <chat.Step
+      subject="Ada"
+      title="thought about the numbers"
+      result="March"
+      strongResult
+      time="4s"
+      detail="The sum is wrong."
+      defaultOpen
+    />
+  ),
   EarlierSteps: (
     <chat.StepList>
       <chat.EarlierSteps count={1} onShow={() => undefined} />
@@ -187,7 +211,7 @@ export const parts: Partial<Record<keyof typeof chat, ReactElement<RefAttributes
   TurnLine: (
     <chat.TurnLine
       time={<Duration value={1_680_000} short />}
-      changes={{ files: 2, added: 52, removed: 3 }}
+      changes={{ files: 2, added: 52, removed: 3, onOpen: () => undefined }}
       detail="The steps"
       defaultOpen
       actions={<Button size="tiny">Undo</Button>}

@@ -1,6 +1,6 @@
 // The design of the look as values, because the scales and the layout of a chart need numbers and colors.
 import type { Tone } from '@nodaic/ui';
-import { mix } from './colors.ts';
+import { isDark, mix } from './colors.ts';
 
 export interface Theme {
   /** Changes with each value. */
@@ -45,18 +45,30 @@ const colors = {
   onData: '--nd-on-series',
 } as const;
 const toneNames = ['neutral', 'info', 'success', 'warning', 'attention', 'danger'] as const;
-const seriesNames = Array.from({ length: 8 }, (_, at) => `--nd-series-${String(at + 1)}`);
+const seriesNames = Array.from({ length: 8 }, (_, at) => `--nd-data-${String(at + 1)}`);
 
 /** `probe` is an empty element with the class `nd-chart-probe`. The browser calculates each color for its scheme. */
 export function readTheme(probe: HTMLElement): Theme {
   const style = getComputedStyle(probe);
-  const color = (name: string): string => {
-    probe.style.setProperty('--nd-chart-probe', `var(${name})`);
+  const read = (value: string): string => {
+    probe.style.setProperty('--nd-chart-probe', value);
     return style.color;
   };
+  const color = (name: string): string => read(`var(${name})`);
+  // The system gives a page its own colors. The series keep the ones of the look, or nobody could tell two lines apart. They
+  // come from the scheme that fits the ground of the system, which can be black in a light look.
+  const isForced = matchMedia('(forced-colors: active)').matches;
+  if (isForced) probe.style.setProperty('--nd-chart-scheme', isDark(read('Canvas')) ? 'dark' : 'light');
+  else probe.style.removeProperty('--nd-chart-scheme');
   const number = (name: string): number => Number.parseFloat(style.getPropertyValue(name)) || 0;
   const found = Object.fromEntries(Object.entries(colors).map(([name, token]) => [name, color(token)]));
-  const read = (name: keyof typeof colors): string => found[name] ?? '#888888';
+  if (isForced) {
+    const [ground, text, mark] = ['Canvas', 'CanvasText', 'Highlight'].map(read);
+    Object.assign(found, { canvas: ground, float: ground, ink: text, dim: text, axis: text, accent: mark });
+    found['grid'] = mix(text ?? '', ground ?? '', 0.35);
+    found['chosen'] = mix(mark ?? '', ground ?? '', 0.3);
+  }
+  const of = (name: keyof typeof colors): string => found[name] ?? '#888888';
   const [neutral = '', info = '', success = '', warning = '', attention = '', danger = ''] = toneNames.map(
     (tone) => color(`--nd-${tone}`),
   );
@@ -70,19 +82,19 @@ export function readTheme(probe: HTMLElement): Theme {
     line: number('--nd-chart-line') || 2,
     radius: number('--nd-chart-radius'),
     popupRadius: Number.parseFloat(style.borderTopLeftRadius) || 0,
-    canvas: read('canvas'),
-    float: read('float'),
-    floatLine: mix(read('axis'), read('float'), 0.45),
-    ink: read('ink'),
-    dim: read('dim'),
-    grid: read('grid'),
-    axis: read('axis'),
-    chosen: read('chosen'),
-    accent: read('accent'),
-    onData: read('onData'),
+    canvas: of('canvas'),
+    float: of('float'),
+    floatLine: mix(of('axis'), of('float'), 0.45),
+    ink: of('ink'),
+    dim: of('dim'),
+    grid: of('grid'),
+    axis: of('axis'),
+    chosen: of('chosen'),
+    accent: of('accent'),
+    onData: of('onData'),
     tones: { neutral, info, success, warning, attention, danger },
     series,
-    ramp: [0.14, 0.32, 0.52, 0.74, 1].map((share) => mix(series[0] ?? info, read('canvas'), share)),
+    ramp: [0.14, 0.32, 0.52, 0.74, 1].map((share) => mix(series[0] ?? info, of('canvas'), share)),
   };
   return { ...theme, key: JSON.stringify(theme) };
 }

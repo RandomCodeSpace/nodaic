@@ -6,14 +6,14 @@
     max-inline-size: 100%;
     margin: 0;
     padding: 0;
-    border: 1px solid transparent;
+    border: 0;
     border-radius: var(--nd-radius-m);
-    background: var(--nd-fill);
+    background: none;
     color: var(--nd-dim);
     font-family: var(--nd-font);
     font-size: var(--nd-text-s);
     font-weight: var(--nd-weight);
-    line-height: 1.45;
+    line-height: var(--nd-text-m-line);
     text-align: start;
     overflow: hidden;
 
@@ -22,6 +22,7 @@
       -webkit-tap-highlight-color: transparent;
 
       @media (pointer: coarse) {
+        min-inline-size: 2.75rem;
         min-block-size: 2.75rem;
       }
     }
@@ -31,9 +32,16 @@
       outline-offset: 2px;
     }
 
+    /* Without colors of its own, a picture needs an edge. At all other times, it starts at the edge of the text. */
+    @media (forced-colors: active) {
+      border: 1px solid CanvasText;
+    }
+
     & > img {
       display: block;
       max-inline-size: 100%;
+      /* The ground of a picture that is not there yet. On the box, it would be a thin line around the picture. */
+      background: var(--nd-picture-ground, var(--nd-fill));
       block-size: auto;
       max-block-size: 30rem;
       object-fit: contain;
@@ -59,11 +67,12 @@
       aspect-ratio: 16 / 10;
       padding: 0.75rem;
       border: 1px dashed var(--nd-line-strong);
+      background: var(--nd-fill);
     }
   }
 
-  /* A thumbnail. All of them have the same height, so they stand in one line. */
-  .nd-prose-image[data-size='small'] {
+  /* A thumbnail of a strip. All of them have the same height, so they stand in one line. */
+  .nd-prose-image[data-size='strip'] {
     block-size: 5rem;
     font-size: var(--nd-text-xs);
 
@@ -94,10 +103,48 @@
       display: -webkit-box;
       max-inline-size: 100%;
       overflow: hidden;
-      line-height: 1.25;
+      line-height: var(--nd-text-xs-line);
       text-align: center;
       -webkit-box-orient: vertical;
       -webkit-line-clamp: 2;
+    }
+  }
+
+  /* The complete picture in its own form. The size comes from its attributes, so the place is there before it. */
+  .nd-prose-image[data-size='small'] {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    /* A very wide, high or small picture has room for a press, on a quiet ground. In a row, no box becomes higher. */
+    min-inline-size: 2.75rem;
+    min-block-size: 2.75rem;
+    block-size: fit-content;
+    background: var(--nd-fill);
+
+    & > img {
+      flex: 0 1 auto;
+      min-inline-size: 0;
+      max-block-size: none;
+      background: none;
+    }
+
+    /* Nobody knows the size before the picture is there. Then the place gets the form of the picture. */
+    &:not([data-sized]) {
+      inline-size: 10rem;
+      block-size: 7.5rem;
+      aspect-ratio: auto;
+    }
+
+    /* A person can also read dark letters on a transparent ground in the dark. */
+    &[data-there] > img {
+      background: var(--nd-picture-clear);
+    }
+
+    &[data-failed] {
+      flex-direction: column;
+      gap: 0.25rem;
+      padding: 0.5rem;
+      font-size: var(--nd-text-xs);
     }
   }
 

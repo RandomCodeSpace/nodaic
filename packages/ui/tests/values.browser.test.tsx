@@ -5,6 +5,7 @@ import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import { inside, parts } from './parts.tsx';
 import { expectNoFaults, setLook } from './setup.ts';
+import { drawn as afterPictures } from './finger.ts';
 
 const values = inject('values');
 
@@ -15,7 +16,9 @@ function draw(name: string, props: object): ReactElement {
     (given: ReactElement) => given,
   ];
   if (!part) throw new Error(`No example of ${name}`);
-  return around(cloneElement(part, props));
+  const drawn = cloneElement(part, props);
+  // A row of a list needs its list.
+  return around('as' in props && props.as === 'li' ? <ul>{drawn}</ul> : drawn);
 }
 
 const shown = [
@@ -45,6 +48,8 @@ function look(): string[] {
 
 /** Shows the end of each movement at once. */
 function settle(): void {
+  // A window gives the focus to its first button, and the line and the color of the focus depend on the last key.
+  if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
   for (const animation of document.getAnimations()) {
     if (animation.effect?.getTiming().iterations === Infinity) animation.cancel();
     else animation.finish();
@@ -94,10 +99,12 @@ test.each(Object.entries(values))(
     vi.spyOn(console, 'error').mockImplementation(() => undefined);
     for (const property of Object.keys(properties)) {
       const screen = await render(draw(component, { [property]: undefined }));
+      if (component === 'Workspace') await afterPictures(4);
       settle();
       const normal = look();
       await screen.unmount();
       const wrong = await render(draw(component, { [property]: 'wrong' }));
+      if (component === 'Workspace') await afterPictures(4);
       settle();
       expect(look(), property).toEqual(normal);
       await wrong.unmount();

@@ -599,7 +599,7 @@ describe('the list of a large graph', () => {
     expect(items().length).toBeLessThanOrEqual(100);
     expect(items()[0]).toBe('Task 1999, selected');
     expect(items()[1]).toBe('Task 0');
-    expect(find('.nd-graph > .nd-hidden > p').textContent).toContain('2000');
+    expect(find('.nd-graph > .nd-hidden > p').textContent).toContain('2,000');
     // Go to a different part of the graph, still on the canvas.
     find('.react-flow__node').focus();
     await userEvent.keyboard('{Alt>}{ArrowRight}{ArrowRight}{ArrowRight}{ArrowRight}{/Alt}');
@@ -799,4 +799,14 @@ test('no line covers the text of a connection', async () => {
   for (const line of document.querySelectorAll('.nd-graph-live .react-flow__edges > svg'))
     expect(above).toBeGreaterThan(layer(line));
   expect(above).toBeLessThan(layer(box('a')));
+});
+
+test('the pill of a selected node does not touch its station', async () => {
+  setLook('transit', 'light');
+  await render(<Graph label="Steps" nodes={nodes} edges={edges} defaultSelected={['test']} />);
+  await expect.poll(() => document.querySelector('.nd-graph-live[data-ready]')).not.toBeNull();
+  const [pill, ring] = ['.nd-graph-name', '.nd-graph-mark'].map((part) =>
+    find(`[data-id="test"] ${part}`).getBoundingClientRect(),
+  );
+  expect((ring?.top ?? 0) - (pill?.bottom ?? 0)).toBeGreaterThanOrEqual(2);
 });

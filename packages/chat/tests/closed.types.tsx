@@ -6,6 +6,7 @@ import {
   Conversation,
   FileCard,
   ConversationList,
+  ConversationPages,
   Message,
   MessageActions,
   MessageRail,
@@ -14,6 +15,7 @@ import {
   SourceMark,
   Notice,
   Step,
+  StepList,
   Suggestions,
   Thoughts,
   TurnLine,
@@ -80,6 +82,20 @@ export const correct: ReactElement[] = [
   <SelectionBar within={box} copy actions={[{ label: 'Quote', onSelect: ({ text }) => text.length }]} />,
   <Conversation rail={<MessageRail messages={[{ id: 'a', text: 'Why?', time: '14:20' }]} />} />,
   <Conversation width="full" size="large" over={running ? <p>Files</p> : null} />,
+  <ConversationPages
+    read={async ({ at, before, after, around, limit, signal }) =>
+      at === 'start' || around || signal.aborted
+        ? null
+        : { items: [{ id: before ?? after ?? 'a', key: 'k', text: 'A' }], older: limit > 1, newer: false }
+    }
+    live={[{ id: 'b', key: 'a', text: 'B' }]}
+    memory="a"
+    sizeOf={({ text }) => text.length}
+    width="full"
+    onAtEndChange={(atEnd) => !atEnd}
+  >
+    {(all, { newer }) => (newer ? null : all.map(({ id, text }) => <p key={id}>{text.toUpperCase()}</p>))}
+  </ConversationPages>,
   <Conversation
     place="own"
     width="full"
@@ -89,8 +105,25 @@ export const correct: ReactElement[] = [
     onScroll={nothing}
     dock="A"
   />,
+  <ConversationPages
+    read={async ({ limit, signal }) =>
+      signal.aborted ? null : { items: [{ id: 'a', size: limit }], older: true, newer: false }
+    }
+    live={[]}
+    memory="a"
+    sizeOf={({ size }) => size}
+    width="full"
+  >
+    {(rows, { newer }) => (newer ? null : rows.map(({ id }) => <p key={id} id={id} />))}
+  </ConversationPages>,
+  // @ts-expect-error -- without `read`, the list has nothing
+  <ConversationPages>{() => null}</ConversationPages>,
+  // @ts-expect-error -- the answer says if there is more
+  <ConversationPages read={async () => ({ items: [{ id: 'a' }] })}>{() => null}</ConversationPages>,
   <MessageRail messages={[]} present="a" onGo={async (id, { signal }) => id === 'a' && !signal.aborted} />,
   <MessageRail messages={[]} view={box} list={box} atEnd onGo={nothing} />,
+  <MessageRail messages={[]} preview={(id) => ({ text: id, reply: 'Because.' })} />,
+  <MessageRail messages={[]} preview={() => undefined} />,
   <MessageActions value="good" onValueChange={nothing} />,
   <MessageActions defaultValue={null} copy="a" />,
   <Prompts title="Ideas" options={[{ value: 'a', label: 'A' }]} onSelect={(value) => value === 'a'} />,
@@ -105,6 +138,11 @@ export const correct: ReactElement[] = [
   </Notice>,
   <TurnLine state="running" doing="Runs the tests" time="4s" detail="Text" />,
   <TurnLine changes={{ files: 2, added: 52 }} />,
+  <TurnLine changes={{ files: 2, added: 52, onOpen: nothing }} detail="Text" />,
+  <Step subject="Ada" title="asks" result="March" strongResult />,
+  <StepList joined clocks="long" />,
+  <Composer onSend={nothing} size="large" />,
+  <FileCard name="a.txt" variant="compact" />,
   // The application shows the details in a drawer.
   <TurnLine detailPlace="elsewhere" open={running} onOpenChange={nothing} />,
   <TurnLine state="waiting" stateLabel="Waits for a permission" tone="attention" />,
@@ -184,6 +222,16 @@ export const wrong: ReactElement[] = [
   <Conversation atEnd />,
   // @ts-expect-error -- the normal form goes to the end itself
   <Conversation onToEnd={nothing} />,
+  // @ts-expect-error -- without it, nothing can come into the page
+  <ConversationPages>{() => null}</ConversationPages>,
+  // @ts-expect-error -- the list needs a row for each item, so the messages are a function
+  <ConversationPages read={() => null}>A</ConversationPages>,
+  // @ts-expect-error -- the list needs to know if the history goes on
+  <ConversationPages read={() => ({ items: [] })}>{() => null}</ConversationPages>,
+  // @ts-expect-error -- an item needs an id
+  <ConversationPages read={() => null} live={[{ text: 'A' }]}>
+    {() => null}
+  </ConversationPages>,
   // @ts-expect-error -- this place does not exist
   <Conversation place="start" />,
   // @ts-expect-error -- a rail without a `Conversation` needs all three
@@ -196,6 +244,8 @@ export const wrong: ReactElement[] = [
   <MessageRail messages={[{ id: 'a' }]} />,
   // @ts-expect-error -- the rail has its own content
   <MessageRail messages={[]}>A</MessageRail>,
+  // @ts-expect-error -- the card is open now, so it cannot wait
+  <MessageRail messages={[]} preview={async () => ({ reply: 'Later' })} />,
   // @ts-expect-error -- an action must do something
   <SelectionBar within={area} actions={[{ label: 'Quote' }]} />,
   // @ts-expect-error -- a number, or nothing
@@ -241,6 +291,14 @@ export const wrong: ReactElement[] = [
   <TurnLine detail="Text" open />,
   // @ts-expect-error -- lines are in files
   <TurnLine changes={{ added: 2 }} />,
+  // @ts-expect-error -- a result has one of two colors, or a tone
+  <Step title="Asked" result="March" strongResult="blue" />,
+  // @ts-expect-error -- the look has the line
+  <StepList joined="dashed" />,
+  // @ts-expect-error -- this size does not exist
+  <Composer onSend={nothing} size="small" />,
+  // @ts-expect-error -- this form does not exist
+  <FileCard name="a.txt" variant="chip" />,
   // @ts-expect-error -- this level has no design
   <Welcome title="Hello" level={5} />,
   // @ts-expect-error -- a mark is a number

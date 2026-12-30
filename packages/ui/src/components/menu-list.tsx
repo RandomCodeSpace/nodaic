@@ -4,10 +4,12 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useId,
   useLayoutEffect,
   useRef,
   useState,
   type ForwardedRef,
+  type KeyboardEvent,
   type ReactElement,
   type ReactNode,
   type RefObject,
@@ -18,6 +20,7 @@ import { areaAttribute, buttonAttribute, openAttribute } from './menu-attributes
 import {
   actionMovesFocus,
   addLayer,
+  byPointer,
   goToStop,
   hasFocus,
   stopsOf,
@@ -27,8 +30,10 @@ import {
 } from './menu-control.ts';
 import { LayerContext } from './menu-layer.ts';
 import { place, type Wish } from './menu-place.ts';
+import { isPhone, MenuPage, MenuSheet } from './menu-sheet.tsx';
 import type { NativeProps } from './native-props.ts';
 import { oneOf } from './one-of.ts';
+import type { Title } from './closed-types.ts';
 import { popupTarget } from './place-beside.ts';
 import { ask, finalOf, useBack, type Closing, type FinalFocus, type OpenDetails } from './popup.ts';
 import { usePortalContainer } from './theme.tsx';
@@ -49,6 +54,19 @@ export interface MenuPlace {
   /** The edge of the button that the menu starts at. */
   align?: 'start' | 'end';
 }
+
+/** What a menu is on a phone. */
+export type MenuPhone<Heading extends ReactNode = ReactNode> =
+  | { phone?: undefined; title?: undefined }
+  | {
+      /**
+       * On a small screen with a finger, the menu is a sheet at the bottom, with a title and a close button. Use it for a menu
+       * with many items or with groups.
+       */
+      phone: 'sheet';
+      /** The name of the menu. Only the sheet shows it. */
+      title: Title<Heading>;
+    };
 
 /** The place for a value that can be wrong. */
 export function wishOf({ side = 'bottom', align = 'start' }: MenuPlace): Wish {
@@ -93,7 +111,7 @@ export function useMenuState({
   const last = useRef<Opening | null>(null);
   const latestRef = useRef<Change>(refuse);
   const opening = open === undefined ? own : open ? (own ?? (needsPress ? null : byCode)) : null;
-  // This is all that a closed menu does.
+  // After a close
   useEffect(() => {
     if (opening) last.current = opening;
     else if (last.current) {
@@ -102,6 +120,10 @@ export function useMenuState({
       if (lostRef.current) giveFocus(back ?? control, finalFocus);
       onClosed?.();
     }
+  });
+  // This is all that a closed menu does. A `useEffect` runs some time after the button is in the page, and a press before it
+  // would do nothing.
+  useLayoutEffect(() => {
     const change: Change = (next, reason) => {
       if (!ask(onOpenChange, next !== null, reason)) return false;
       if (next || open === undefined) setOwn(next);
@@ -148,7 +170,7 @@ function find(attribute: string, value: string): Element | null {
   return document.querySelector(`[${attribute}="${CSS.escape(value)}"]`);
 }
 
-interface MenuPopupProps extends Omit<NativeProps<'div'>, 'children'> {
+interface MenuPopupProps extends Omit<NativeProps<'div'>, 'children' | 'title'> {
   shown: Shown;
   opening: Opening;
   /** The value of the attribute of the button. */
@@ -156,6 +178,9 @@ interface MenuPopupProps extends Omit<NativeProps<'div'>, 'children'> {
   /** The row of a submenu. */
   row?: RefObject<Element | null>;
   wish: Wish;
+  phone?: 'sheet' | undefined;
+  /** The title of the sheet, or the name of the row of a submenu. */
+  title?: ReactNode;
   target: ForwardedRef<HTMLDivElement>;
   children: ReactNode;
 }
@@ -170,9 +195,11 @@ export function MenuPopup({ opening, name, row, ...rest }: MenuPopupProps): Reac
     if (!control) setFound(name === undefined ? (row?.current ?? null) : find(buttonAttribute, name));
   }, [control, name, row]);
   if (!control) return null;
+  // A submenu in a sheet is a page of the same sheet.
+  const sheet = rest.wish.side === 'beside' ? control.closest('.nd-menu-sheet') : null;
   return createPortal(
-    <List {...rest} opening={opening} control={control} />,
-    popupTarget(control, container),
+    <List {...rest} opening={opening} control={control} inSheet={sheet !== null} />,
+    sheet ?? popupTarget(control, container),
   );
 }
 
@@ -181,12 +208,19 @@ function List({
   opening,
   control,
   wish,
+  phone,
+  title,
+  inSheet,
   target,
   className,
   children,
   onKeyDown,
   ...rest
-}: Omit<MenuPopupProps, 'name' | 'row'> & { control: Element }): ReactElement {
+}: Omit<MenuPopupProps, 'name' | 'row'> & { control: Element; inSheet: boolean }): ReactElement {
+  const id = useId();
+  // It stays what it is while it is open, also if the user turns the phone. So nothing in it is lost.
+  const [asSheet] = useState(() => phone === 'sheet' && isPhone());
+  const free = !asSheet && !inSheet;
   const box = useRef<HTMLDivElement>(null);
   const list = useRef<HTMLDivElement>(null);
   const joined = useJoinedRef(list, target);
@@ -200,7 +234,7 @@ function List({
 
   const update = useCallback(
     (again: boolean): void => {
-      if (!box.current || !list.current || !control.isConnected) return;
+      if (!free || !box.current || !list.current || !control.isConnected) return;
       side.current = place(
         box.current,
         list.current,
@@ -210,12 +244,13 @@ function List({
         again ? side.current : undefined,
       );
     },
-    [control, point, wished, align],
+    [free, control, point, wished, align],
   );
 
   useLayoutEffect(() => {
     const element = list.current;
-    if (!element) return undefined;
+    const around = box.current;
+    if (!element || !around) return undefined;
     const own: Layer = {
       list: element,
       control,
@@ -234,7 +269,8 @@ function List({
       if (label) element.setAttribute('aria-label', label);
     }
     return () => {
-      lostRef.current = hasFocus(own) || nothingHasFocus();
+      // In a sheet, the buttons of the head are not in the list.
+      lostRef.current = hasFocus(own) || around.contains(document.activeElement) || nothingHasFocus();
       if (area) control.removeAttribute(openAttribute);
       else control.setAttribute('aria-expanded', 'false');
       remove();
@@ -244,6 +280,15 @@ function List({
 
   // The content can have a new size, and the button a new place.
   useLayoutEffect(() => update(true));
+
+  // Without dependencies, because the title and the items can change while the sheet is open.
+  useLayoutEffect(() => {
+    if (!free && box.current && list.current) hideSameLabel(box.current, list.current);
+  });
+
+  useLayoutEffect(() => {
+    if (asSheet && box.current) box.current.dir = getComputedStyle(control).direction;
+  }, [asSheet, control]);
 
   useLayoutEffect(() => {
     if (list.current) startFocus(list.current, start);
@@ -265,27 +310,50 @@ function List({
     };
   }, [update, control, point]);
 
+  const titleId = `${id}title`;
+  const attributes = {
+    ...rest,
+    ref: joined,
+    role: 'menu',
+    tabIndex: -1,
+    'data-nd-popup': 'menu',
+    // The keys of a control in the menu are not for the page. A combination, such as Ctrl K, can be.
+    onKeyDown: (event: KeyboardEvent<HTMLDivElement>): void => {
+      onKeyDown?.(event);
+      if (!event.ctrlKey && !event.metaKey && !event.altKey) event.stopPropagation();
+    },
+  };
+  const parts = {
+    box,
+    title,
+    titleId,
+    list: { 'aria-labelledby': titleId, ...attributes, className: cx('nd-menu', className) },
+  };
   return (
     <LayerContext.Provider value={layer}>
-      <div ref={box} className="nd-positioner nd-menu-place nd">
-        <div
-          {...rest}
-          ref={joined}
-          role="menu"
-          tabIndex={-1}
-          data-nd-popup="menu"
-          // The keys of a control in the menu are not for the page. A combination, such as Ctrl K, can be.
-          onKeyDown={(event) => {
-            onKeyDown?.(event);
-            if (!event.ctrlKey && !event.metaKey && !event.altKey) event.stopPropagation();
-          }}
-          className={cx('nd-popup nd-menu', className)}
-        >
+      {asSheet ? (
+        <MenuSheet {...parts}>{children}</MenuSheet>
+      ) : inSheet ? (
+        <MenuPage {...parts} onBack={() => void latestRef.current(null, 'press')}>
           {children}
+        </MenuPage>
+      ) : (
+        <div ref={box} className="nd-positioner nd-menu-place nd">
+          <div {...attributes} className={cx('nd-popup nd-menu', className)}>
+            {children}
+          </div>
         </div>
-      </div>
+      )}
     </LayerContext.Provider>
   );
+}
+
+/** The label of the first group is not in view if it says the same as the title. It stays the name of the group. */
+function hideSameLabel(box: HTMLElement, list: HTMLElement): void {
+  const title = box.querySelector('.nd-modal-title')?.textContent.trim();
+  const first = list.querySelector('.nd-menu-label, [role^=menuitem]');
+  for (const label of list.querySelectorAll('.nd-menu-label'))
+    label.toggleAttribute('data-same', label === first && label.textContent.trim() === title);
 }
 
 function nameOf(control: Element, area: boolean): string | undefined {
@@ -307,7 +375,7 @@ function startFocus(list: HTMLElement, start: Opening['start']): void {
             (!content || content.contains(stop)),
         )
       : undefined;
-  if (chosen && start !== 'last') goToStop(list, chosen);
-  else if (start === 'list') list.focus({ preventScroll: true });
+  if (chosen && start !== 'last') goToStop(list, chosen, start === 'list' ? byPointer : undefined);
+  else if (start === 'list') list.focus(byPointer);
   else goToStop(list, start === 'first' ? first : stops.at(-1));
 }

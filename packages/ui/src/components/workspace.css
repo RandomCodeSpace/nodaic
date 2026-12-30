@@ -81,8 +81,11 @@
 
   .nd-workspace-side {
     --nd-width: clamp(240px, var(--nd-size, 320px), min(560px, 100vw - var(--nd-taken, 0px) - 480px));
+    /*
+     * Beside the content, it has no `z-index`, because nothing lies on it. After each step of a scroll, Chromium looks what
+     * is below the pointer, from the highest layer down. A sidebar above all costs a look at all its rows each time.
+     */
     position: relative;
-    z-index: 1000002;
     flex: none;
     inline-size: 0;
     /* Its surface goes to the edge of the window. One shadow is as wide as the rail, and the edge can be wider. */
@@ -104,7 +107,10 @@
       inline-size: var(--nd-width);
     }
 
+    /* It lies over the content, so it takes no room from it. A small part of the page stays free for a press outside. */
     &[data-place='over'] {
+      --nd-width: clamp(240px, var(--nd-size, 320px), min(560px, 100vw - var(--nd-taken, 0px) - 48px));
+      z-index: 1000002;
       inline-size: 0;
 
       &[data-rail] {
@@ -142,6 +148,8 @@
 
   /* The number of a button must not go out of the rail, because the rail cuts it. */
   .nd-workspace .nd-workspace-rail .nd-count > .nd-count-place {
+    /* The rail also cuts what is above the first button. The mark has a ring of 2 px. */
+    inset-block-start: calc(50% - 1.375rem);
     inset-inline-end: calc((var(--nd-control) + 4px - 48px) / 2);
   }
 
@@ -213,6 +221,8 @@
     flex: 1 1 0;
     flex-direction: column;
     min-block-size: 0;
+    /* With a closed ground, the browser moves the picture of the content and draws only the new part. */
+    background: var(--nd-surface);
     overflow: hidden auto;
     outline: 0;
   }
@@ -223,7 +233,8 @@
     display: flex;
     flex: none;
     flex-direction: column;
-    block-size: clamp(120px, var(--nd-size, 40%), max(120px, 100% - 160px));
+    /* A script says how much the content needs: the field for a message must stay complete. */
+    block-size: clamp(120px, var(--nd-size, 40%), max(120px, 100% - var(--nd-main-least, 160px)));
     margin-block-end: calc(var(--nd-in-bottom) * -1);
     padding-block-end: var(--nd-in-bottom);
     --nd-surface: var(--nd-panel);
@@ -375,6 +386,7 @@
     flex: 1 1 0;
     flex-direction: column;
     min-block-size: 0;
+    background: var(--nd-surface);
     overflow: hidden auto;
     overscroll-behavior: contain;
 
@@ -392,7 +404,9 @@
     inline-size: 8px;
   }
 
+  /* A half of it lies on the content. */
   .nd-workspace-sidebar > .nd-handle {
+    z-index: 1000002;
     inset-inline: auto -4px;
   }
 

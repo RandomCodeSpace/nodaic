@@ -38,7 +38,7 @@
     border-inline-start: 0.1875rem solid var(--nd-danger);
     color: var(--nd-ink);
     font-size: var(--nd-text-s);
-    line-height: 1.45;
+    line-height: var(--nd-text-m-line);
     overflow-wrap: anywhere;
   }
 
@@ -52,7 +52,7 @@
     color: var(--nd-ink);
     font-family: var(--nd-font-mono);
     font-size: 0.8125rem;
-    line-height: 1.55;
+    line-height: 1.25rem;
     white-space: pre-wrap;
     overflow-wrap: anywhere;
 
@@ -69,7 +69,7 @@
     --_m: var(--nd-dim);
     --_l: var(--nd-graph-line);
     --_s: var(--nd-diagram-box);
-    --_a: var(--nd-panel);
+    --_a: var(--nd-graph-panel);
     --_b: var(--nd-line-strong);
     --_c: var(--nd-accent);
     --_r: var(--nd-radius-m);
@@ -81,14 +81,14 @@
     /* A text on a color of the author. That color is a light wash here. */
     --pele-fg-on-light: var(--nd-ink);
     --pele-fg-on-dark: var(--nd-ink);
-    --pele-series-1: var(--nd-series-1);
-    --pele-series-2: var(--nd-series-2);
-    --pele-series-3: var(--nd-series-3);
-    --pele-series-4: var(--nd-series-4);
-    --pele-series-5: var(--nd-series-5);
-    --pele-series-6: var(--nd-series-6);
-    --pele-series-7: var(--nd-series-7);
-    --pele-series-8: var(--nd-series-8);
+    --pele-series-1: var(--nd-data-1);
+    --pele-series-2: var(--nd-data-2);
+    --pele-series-3: var(--nd-data-3);
+    --pele-series-4: var(--nd-data-4);
+    --pele-series-5: var(--nd-data-5);
+    --pele-series-6: var(--nd-data-6);
+    --pele-series-7: var(--nd-data-7);
+    --pele-series-8: var(--nd-data-8);
 
     grid-area: 1 / 1;
     justify-self: center;
@@ -120,8 +120,10 @@
       stroke-width: var(--nd-diagram-width);
     }
 
+    /* A round end makes a thick dash longer, and then the spaces are gone. */
     & .pele-edge > path[stroke-dasharray] {
       stroke-dasharray: var(--nd-diagram-dash);
+      stroke-linecap: butt;
     }
 
     & .pele-marker {
@@ -146,6 +148,24 @@
 
     & .pele-node > :is(rect, circle, ellipse, polygon, path)[fill='var(--_s)'][stroke] {
       filter: var(--nd-diagram-shadow);
+    }
+
+    /* A person has one line, from the head to the feet. An attribute more makes it stronger than the edge of a box. */
+    & :is(.pele-actor-actor, .pele-actor-figure) > :is(circle, path)[fill][stroke][stroke='var(--_b)'] {
+      stroke: var(--nd-dim);
+      stroke-width: var(--nd-diagram-width-fine);
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      filter: none;
+    }
+
+    & :is(.pele-actor-actor, .pele-actor-figure) > circle {
+      fill: transparent;
+    }
+
+    /* The names in a treemap are on a color of the data. */
+    & .pele-leaves {
+      fill: var(--nd-on-series);
     }
 
     /* What the author gave a color has the tone of the look with the nearest hue. The

@@ -1,10 +1,11 @@
-import type { ReactElement } from 'react';
+import { useLayoutEffect, type ReactElement } from 'react';
 import { afterEach, beforeEach, describe, expect, onTestFinished, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import { ImageStrip, Lightbox, ProseImage } from '../src/index.ts';
 import { movement } from './popups.tsx';
 import { expectNoFaults, setLook } from './setup.ts';
+import './rooms.css';
 
 const drawing = (width: number, height: number): string =>
   `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${String(width)}" height="${String(height)}"><rect width="100%" height="100%" fill="#1b51a5"/></svg>`)}`;
@@ -103,6 +104,126 @@ describe('the attributes of a picture', () => {
     await expect.element(large).toBeVisible();
     expect(image('[role=dialog] img').referrerPolicy).toBe('no-referrer');
   });
+});
+
+const boxes = (): { all: DOMRect; img: DOMRect } => ({
+  all: document.querySelector('.nd-prose-image')?.getBoundingClientRect() ?? new DOMRect(),
+  img: document.querySelector('img')?.getBoundingClientRect() ?? new DOMRect(),
+});
+const isThere = (): Promise<unknown> =>
+  expect.poll(() => document.querySelector('[data-there]')).not.toBeNull();
+
+describe('a small picture', () => {
+  test.each([
+    ['a screenshot', 1600, 900, 213, 120],
+    ['a wide one', 1800, 420, 256, 60],
+    ['a high one', 780, 1690, 55, 120],
+    ['a small one', 24, 24, 24, 24],
+    ['a very wide one', 2400, 60, 256, 6],
+  ])(
+    'is complete, in its own form, and its place is there before it: %s',
+    async (_, width, height, ...form) => {
+      let before = boxes();
+      // React runs this before the browser can load the picture.
+      function First({ children }: { children: ReactElement }): ReactElement {
+        useLayoutEffect(() => {
+          before = boxes();
+        }, []);
+        return children;
+      }
+      // A row must not make the box higher.
+      await render(
+        <First>
+          <div className="test-inline">
+            <ProseImage
+              size="small"
+              src={drawing(width, height)}
+              alt="Sales"
+              width={width}
+              height={height}
+              loading="eager"
+            />
+            <div className="test-box" />
+          </div>
+        </First>,
+      );
+      await isThere();
+      const { all, img } = boxes();
+      expect(Math.abs(before.all.width - all.width)).toBeLessThan(0.1);
+      expect(Math.abs(before.all.height - all.height)).toBeLessThan(0.1);
+      expect(Math.abs(img.width - (form[0] ?? 0))).toBeLessThanOrEqual(1);
+      expect(Math.abs(img.height - (form[1] ?? 0))).toBeLessThanOrEqual(1);
+      // No bands, except for a picture that is too small for a press.
+      expect(all.width).toBeCloseTo(Math.max(img.width, 44), 0);
+      expect(all.height).toBeCloseTo(Math.max(img.height, 44), 0);
+      await page.getByRole('button', { name: 'Sales' }).click();
+      await expect.element(large).toBeVisible();
+      // The large view has the picture itself, without the small size.
+      expect(big().src).toBe(image('.nd-prose-image img').src);
+      expect(big().getAttribute('width')).toBeNull();
+    },
+  );
+
+  test('without a size, its place gets the form of the picture when it comes', async () => {
+    let first: number | undefined;
+    await render(
+      // React runs this before the browser can load the picture.
+      <div ref={(element) => void (first ??= element?.firstElementChild?.getBoundingClientRect().height)}>
+        <ProseImage size="small" src={drawing(1800, 420)} alt="Sales" loading="eager" />
+      </div>,
+    );
+    expect(first).toBe(120);
+    await isThere();
+    const { img, all } = boxes();
+    expect([Math.round(img.width), Math.round(img.height)]).toEqual([256, 60]);
+    // Only the border is around it.
+    expect([Math.round(all.width), Math.round(all.height)]).toEqual([256, 60]);
+    await expectNoFaults();
+  });
+
+  test('in a narrow place, it becomes smaller and keeps its form', async () => {
+    await page.viewport(200, 700);
+    await render(
+      <ProseImage
+        size="small"
+        src={drawing(1600, 900)}
+        alt="Sales"
+        width={1600}
+        height={900}
+        loading="eager"
+      />,
+    );
+    await isThere();
+    const { img } = boxes();
+    expect(img.width).toBeLessThanOrEqual(200);
+    expect(img.width / img.height).toBeCloseTo(16 / 9, 1);
+    expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(200);
+  });
+
+  test.each(['paper', 'transit'])(
+    'has a ground for dark and for white letters in the dark: %s',
+    async (look) => {
+      setLook(look, 'dark');
+      await render(
+        <ProseImage
+          size="small"
+          src={drawing(400, 200)}
+          alt="Sales"
+          width={400}
+          height={200}
+          loading="eager"
+        />,
+      );
+      await isThere();
+      const parts = (getComputedStyle(image()).backgroundColor.match(/[\d.]+/g) ?? []).map((part) => {
+        const value = Number(part) / 255;
+        return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+      });
+      const light = 0.2126 * (parts[0] ?? 0) + 0.7152 * (parts[1] ?? 0) + 0.0722 * (parts[2] ?? 0);
+      expect((light + 0.05) / 0.05).toBeGreaterThan(6);
+      expect(1.05 / (light + 0.05)).toBeGreaterThan(3);
+    },
+  );
 });
 
 const names = Array.from({ length: 12 }, (_, index) => `Picture ${String(index + 1)}`);

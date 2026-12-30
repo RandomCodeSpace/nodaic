@@ -21,3 +21,11 @@ export function tabStops(root: ParentNode, wanted: (element: HTMLElement) => boo
 export function nothingHasFocus(): boolean {
   return document.activeElement === null || document.activeElement === document.body;
 }
+
+/** A field with words or a list of its own, and not only a choice or a track. A person can lose something in it. */
+const written =
+  'select, textarea, [contenteditable], input:not([type=checkbox], [type=radio], [type=range], [type=button], [type=submit], [type=hidden])';
+
+export function hasField(root: Element): boolean {
+  return root.querySelector(written) !== null;
+}

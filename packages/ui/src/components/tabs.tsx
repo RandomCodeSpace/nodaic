@@ -7,6 +7,7 @@ import type { ReactElement, ReactNode } from 'react';
 import type { Name, Valued } from './closed-types.ts';
 import { cx } from './cx.ts';
 import { useDirectionOf } from './direction.ts';
+import { usePanelStop } from './panel-stop.ts';
 import { useScrollRow } from './scroll-row.ts';
 import { Tooltip } from './tooltip.tsx';
 import { useJoinedRef } from './use-joined-ref.ts';
@@ -17,6 +18,8 @@ export interface TabOption<Value extends string = string> {
   value: Value;
   /** A long one is cut, and a tooltip has the complete text. */
   label: ReactNode;
+  /** The words that a person sees, if `label` is not a text. The tooltip shows them, and a long name can get shorter. */
+  text?: string;
   /** A mark before the label, for example a `Dot` or an icon. */
   mark?: ReactNode;
   content: ReactNode;
@@ -46,6 +49,23 @@ interface TabsBase<Value extends string = string, Label extends string = string>
 
 export type TabsProps<Value extends string = string, Label extends string = string> = TabsBase<Value, Label> &
   Valued<NoInfer<Value>>;
+
+function TabPanel({ value, children }: { value: string; children: ReactNode }): ReactElement {
+  const panel = useRef<HTMLDivElement>(null);
+  usePanelStop(panel);
+  return (
+    <BaseTabs.Panel ref={panel} value={value} className="nd-tab-panel nd-flow nd">
+      {children}
+    </BaseTabs.Panel>
+  );
+}
+
+/**
+ * A name with more letters is wider than the smallest width of a tab, so it can get shorter. CSS has no smallest width that
+ * is "this, or the own width if that is less".
+ */
+const shortest = 15;
+const isLong = (name: ReactNode): boolean => typeof name === 'string' && name.length > shortest;
 
 /** Parts of one view, one at a time. The arrow keys move between them. */
 export const Tabs = withRef(function Tabs<Value extends string, Label extends string>(
@@ -77,8 +97,13 @@ export const Tabs = withRef(function Tabs<Value extends string, Label extends st
       data-scroll={scrolls ? '' : undefined}
     >
       {options.map((tab) => (
-        <Tooltip key={tab.value} text={tab.label} onlyIfCut>
-          <BaseTabs.Tab value={tab.value} disabled={tab.disabled} className="nd-tab nd">
+        <Tooltip key={tab.value} text={tab.text ?? tab.label} onlyIfCut>
+          <BaseTabs.Tab
+            value={tab.value}
+            disabled={tab.disabled}
+            className="nd-tab nd"
+            data-long={isLong(tab.text ?? tab.label) ? '' : undefined}
+          >
             {tab.mark}
             <span className="nd-tab-label nd">{tab.label}</span>
           </BaseTabs.Tab>
@@ -106,9 +131,9 @@ export const Tabs = withRef(function Tabs<Value extends string, Label extends st
           </div>
         )}
         {options.map((tab) => (
-          <BaseTabs.Panel key={tab.value} value={tab.value} className="nd-tab-panel nd-flow nd">
+          <TabPanel key={tab.value} value={tab.value}>
             {tab.content}
-          </BaseTabs.Panel>
+          </TabPanel>
         ))}
       </BaseTabs.Root>
     </DirectionProvider>

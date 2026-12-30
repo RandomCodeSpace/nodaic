@@ -14,15 +14,21 @@ application, set `value` and `onValueChange`.
 
 ## Put it over a conversation
 
-With `raised`, the composer has the surface of a card. It keeps its color while it has the focus. The strong line of the
-focus shows only if a key brought the focus here, for example Tab. After a press, or if your application gives the focus, the
-line is thin and grey. It still has a contrast of 3:1.
+With `raised`, the composer has a larger shadow, because it lies over the page.
+
+While a person writes, the composer has a thin ring in the main color with a soft light around it. The strong line of the
+focus shows only if a key brought the focus here, for example Tab. Nothing changes its size.
 
 [A field over the page](../../examples/composer/raised.tsx)
 
+## Choose the size of the draft
+
+The draft becomes a message, so it has the letters and the lines of a message. In the `dock` of a `Conversation`, it follows
+the `size` of the conversation. For a large field that is alone on a page, set `size="large"`.
+
 ## Stop an answer
 
-Set `running` while an answer arrives. The send button becomes a stop button, and `onStop` stops the answer.
+Set `running` while an answer arrives. The send button becomes a red stop button of the same size, and `onStop` stops the answer.
 
 [A button that stops](../../examples/composer/running.tsx)
 
@@ -42,10 +48,20 @@ Without `canSend`, a text or a file is necessary. Set `canSend` if your applicat
 
 [No connection, and no files](../../examples/composer/off.tsx)
 
+## Turn the complete field off
+
+Set `disabled` for a view that takes no messages, for example an old conversation. The field then has the quiet ground of
+each field that is off. It takes no words and no files, and a screen reader says that it is off. Your own buttons in it still
+work, for example a menu. Say in `placeholder` why it is off, and in `reason` for the send button.
+
+[A conversation that takes no messages](../../examples/composer/disabled.tsx)
+
+To turn off only the sending, use `canSend`: the person can then still write.
+
 ## Attach files
 
 Set `onFiles` to take files from a button, a drop or a paste. Show the files that wait with `FileCard` in
-`attachments`. Your application sends them.
+`attachments`. Your application sends them. There, a `FileCard` is lower, flat and as wide as its content.
 
 [Files that wait](../../examples/composer/files.tsx)
 
@@ -87,7 +103,7 @@ composer still says why a message cannot go out.
 ## Suggest the next text
 
 An empty field shows `ghostText`, in two lines or less. The right arrow key or End takes the complete text, and so does a
-press on the arrow. A screen reader says all of it.
+press on the arrow. The suggestion is in italics, so it differs from a `placeholder`. A screen reader says all of it.
 
 [A suggestion for the next step](../../examples/composer/ghost.tsx)
 
@@ -128,6 +144,10 @@ makes this part smaller.
 
 ## Show one file
 
+`variant` is the form of a file. `card` is for a message, and `compact` is for files that wait on a card. Without it, a file
+has the correct form for its place. In the `attachments` of a `Composer`, this is `compact`: a small tile with an icon, the
+name, and `size` below it. All files have one width there, so their names stand below each other.
+
 `FileCard` also shows the state of a file: a link, the part that is sent, or a fault. `progress` goes from
 0 to 1.
 
@@ -139,6 +159,7 @@ reader says that.
 ## Show files in one line
 
 With `variant="line"`, a file is one low line. Use it for some files above the field, or in a message that was sent.
+On a narrow screen, a long name takes two lines, and the end of the name always shows.
 `preview` is a small picture. `onOpen` runs with a press on the file, and `onRemove` adds a button.
 
 [Three files](../../examples/composer/file-line.tsx)

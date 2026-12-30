@@ -35,6 +35,14 @@ A closed menu keeps no state. So keep the values in your application, or an item
 
 [Settings of a view](../../../examples/menu/choices.tsx)
 
+## Compare the choices
+
+`columns` gives a `MenuRadioGroup` one to three columns, and `cells` the values of an option, for example a price. The values
+stand on the line of the label, and the detail has the complete width below them. A quiet word stands in the place of a value
+that is not known. `columnsNote` says the unit one time for all.
+
+[Computers with their prices](../../../examples/menu/columns.tsx)
+
 ## Put a control in a menu
 
 `MenuContent` has a title and a control, for example a small [Segmented](../forms/segmented.md) or a
@@ -53,9 +61,26 @@ Put the last items of a long menu in a `MenuFoot`. They stay in view while the o
 ## Group the items
 
 `MenuGroup` puts a title above its items. `MenuSubmenu` opens a second list. It opens when the mouse is over it, after a
-press, and with the arrow key to its side. On a phone it opens below its row. Use one level only.
+press, and with the arrow key to its side. On a phone it opens below its row, or in the sheet of
+the menu. Use one level only.
 
 [A submenu](../../../examples/menu/submenu.tsx)
+
+## Make a large menu a sheet on a phone
+
+A menu with many items or with groups covers a phone, and it is not clear how to close it. With `phone="sheet"` and a
+`title`, it is a sheet at the bottom there, with a close button. The sheet looks like a [Dialog](dialog.md) or a
+[Drawer](drawer.md) on a phone.
+
+[A menu with groups, a track and a submenu](../../../examples/menu/sheet.tsx)
+
+It is a sheet only on a screen that is less than 30 rem wide, and only if a finger is the main pointer. On all other
+screens it is the normal menu, without the title. A small menu needs no `phone`. If the first group has the same label
+as the title, the sheet shows it one time only.
+
+In the sheet, a submenu takes the place of the list, and has a button to go back. A press on the dark ground, a pull down
+on the handle, `Escape` and the Back button of the phone close the sheet. `SharedMenu` and `ContextMenu` have the same two
+properties.
 
 ## Run an action
 
@@ -72,7 +97,7 @@ the file.
 `side` puts the menu above or below the button, and `align` at its start or its end. Without room, the menu goes to the other
 side. If its content becomes longer, the menu scrolls and does not cover its button.
 
-To change the width, give a `className` with a layout class.
+To change the width, give a `className` with a layout class. As a sheet on a phone, the menu always has the complete width.
 
 ## Use many menus
 

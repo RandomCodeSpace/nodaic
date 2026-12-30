@@ -16,6 +16,10 @@ Use `SearchInput` for a search. It has an icon, and its `label` is its name.
 
 [A search that filters projects](../../../examples/text-input/search.tsx)
 
+If the search is only in a part of all things, give a `SearchFilter` as `filter`. It is a small button before the
+words, and a press removes it. To remove it with `Backspace` in the empty field, use `onKeyDown`. A long name is cut, so that the words
+have room. A [Dialog](../overlays/dialog.md) with a search has an example.
+
 ## Ask for a password
 
 Use `PasswordInput`. The user can show the text. For a new password, set `autoComplete="new-password"`.
@@ -46,5 +50,7 @@ inputs also accept the attributes of an `input`.
 [TextInputProps](../../../../packages/ui/src/components/input.tsx#TextInputProps)
 
 [SearchInputProps](../../../../packages/ui/src/components/input.tsx#SearchInputProps)
+
+[SearchFilterProps](../../../../packages/ui/src/components/search-filter.tsx#SearchFilterProps)
 
 [InputGroupProps](../../../../packages/ui/src/components/input-group.tsx#InputGroupProps)

@@ -149,7 +149,7 @@ test('a picture that scrolls has a name and a stop of the Tab key, and only whil
   await page.viewport(390, 700);
   setLook('paper', 'light');
   // Both are narrower than a normal column, and wider than a phone.
-  const flow = 'flowchart LR\n a[Read the files] --> b[Check them] --> c[Write the result]';
+  const flow = `flowchart TD\n a[Start] --> ${Array.from({ length: 7 }, (_, at) => `b${String(at)}[Step number ${String(at)}]`).join(' & ')}`;
   const messages = 'sequenceDiagram\n A->>B: One\n B->>C: Two\n C->>D: Three\n D->>E: Four\n E->>F: Five';
   const screen = await render(
     <>
@@ -180,4 +180,32 @@ test('a picture that scrolls has a name and a stop of the Tab key, and only whil
   await page.viewport(1200, 700);
   await expect.poll(() => stops().map(([stop]) => stop), slow).toEqual([0, -1, -1]);
   expect(document.activeElement).toBe(first);
+});
+
+test.each(['paper', 'transit'])(
+  'a person in a sequence has one line from the head to the feet, in %s',
+  async (look) => {
+    setLook(look, 'light');
+    const screen = await render(<MermaidPicture text={samples['sequence'] ?? ''} />);
+    const parts = [...screen.container.querySelectorAll('.pele-actor-actor > :is(circle, path)')];
+    expect(parts.length).toBeGreaterThanOrEqual(4);
+    const styles = new Set(
+      parts.map((part) => {
+        const { stroke, strokeWidth, filter } = getComputedStyle(part);
+        return [stroke, strokeWidth, filter].join(' ');
+      }),
+    );
+    expect(styles.size).toBe(1);
+  },
+);
+
+test('a picture that is a little too wide shows complete in a column, and scrolls on a phone', async () => {
+  setLook('paper', 'light');
+  await page.viewport(560, 900);
+  const screen = await render(<MermaidPicture text={samples['gantt'] ?? ''} />);
+  const box = screen.container.querySelector('.nd-graph-paper');
+  if (!box) throw new Error('There is no picture.');
+  expect(box.scrollWidth).toBeLessThanOrEqual(box.clientWidth + 1);
+  await page.viewport(390, 900);
+  expect(box.scrollWidth).toBeGreaterThan(box.clientWidth + 20);
 });

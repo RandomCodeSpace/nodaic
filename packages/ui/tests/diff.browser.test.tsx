@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import {
+  Button,
   Checkbox,
   CloseIcon,
   CopyIcon,
@@ -13,6 +14,9 @@ import {
   DiffCount,
   DiffMeter,
   IconButton,
+  Menu,
+  MenuItem,
+  MoreIcon,
   Translation,
   type DiffComment,
   type DiffDraft,
@@ -139,6 +143,14 @@ const nameOf = (row: HTMLElement | undefined): string =>
 const comment = (name: string) => page.getByRole('button', { name, exact: true });
 const box = (name: string) => page.getByRole('textbox', { name, exact: true });
 
+const tagOf = (): Element | null => document.querySelector('.nd-diff-head .nd-tag');
+
+const shownOf = (kind: string): string[] =>
+  rows().map((row) => getComputedStyle(row.querySelector(`.nd-diff-${kind}`) ?? row).visibility);
+
+const styleOfDiff = (): CSSStyleDeclaration =>
+  getComputedStyle(document.querySelector('.nd-diff-card') ?? document.body);
+
 beforeEach(async () => {
   await page.viewport(1000, 700);
   setLook('paper', 'light');
@@ -167,10 +179,7 @@ describe('the lines', () => {
       ['40', null, 'removed', null],
     ]);
     const bars = [...document.querySelectorAll('.nd-diff-bar')].map((bar) => bar.textContent);
-    expect(bars).toEqual([
-      'Lines 10–13, 9 unchanged lines before, create()',
-      'Removed line 40, 27 unchanged lines before',
-    ]);
+    expect(bars).toEqual(['9 unchanged lines · create()', '27 unchanged lines']);
     await expect.element(screen.getByText('No line end at the end of the file')).toBeVisible();
     await expect.element(screen.getByText('2 added, 2 removed')).toBeInTheDocument();
     expect(screen.getByRole('columnheader').all()).toHaveLength(4);
@@ -180,17 +189,20 @@ describe('the lines', () => {
     expect(sign && getComputedStyle(sign, '::before').content).toBe('"−"');
   });
 
-  test('mark the words that changed with a tint and an underline', async () => {
+  test('mark the words that changed with a stronger ground, and give each line the color of its kind', async () => {
     await render(<Diff path="a" hunks={small} />);
     const words = [...document.querySelectorAll('.nd-diff-word')];
     expect(words.map((word) => word.textContent)).toEqual(['memory', 'database']);
     for (const word of words) {
       const style = getComputedStyle(word);
-      expect(style.textDecorationLine).toBe('underline');
       expect(style.backgroundColor).not.toBe(
         getComputedStyle(word.closest('.nd-diff-line') ?? word).backgroundColor,
       );
     }
+    const colors = rows().map((row) => getComputedStyle(row.querySelector('.nd-diff-code') ?? row).color);
+    // Lines without a change, removed lines and added lines
+    expect([colors[0], colors[1], colors[2]]).toEqual([colors[4], colors[5], colors[3]]);
+    expect(new Set(colors).size).toBe(3);
   });
 
   test.each([320, 900])('wrap with a hanging indent and never scroll to the side, %s px', async (width) => {
@@ -219,7 +231,7 @@ describe('the lines', () => {
     const wrong = { path: 'a', hunks: undefined, state: 'wrong', status: 'wrong' };
     // @ts-expect-error -- the types do not permit this
     const screen = await render(<Diff {...wrong} />);
-    await expect.element(screen.getByText('Changed')).toBeVisible();
+    await expect.element(screen.getByRole('region', { name: 'a' })).toBeVisible();
   });
 });
 
@@ -230,7 +242,7 @@ const middleOf = (name: string): number => boxOf(name).top + boxOf(name).height 
 describe('the head', () => {
   const path = 'packages/server/src/components/session-store-of-the-user.test.tsx';
   const Head = ({ wide = false, oldPath = '', low = false }): ReactElement => {
-    const file = { path, oldPath, hunks: small, added: 120, removed: 34 };
+    const file = { path, oldPath, status: 'renamed' as const, hunks: small, added: 120, removed: 34 };
     const aside = (
       <>
         <Checkbox aria-label="Read" />
@@ -253,10 +265,10 @@ describe('the head', () => {
       await screen.rerender(<Head low oldPath={oldPath} />);
       expect(middleOf('aside')).toBeCloseTo(middleOf('count'), -1);
       expect(boxOf('head').right - boxOf('aside').right).toBeLessThan(14);
-      expect(boxOf('path').right).toBeLessThanOrEqual(boxOf('count').left);
+      expect(boxOf('count').right).toBeLessThanOrEqual(boxOf('aside').left);
       // The ending of the name stays.
       const end = document.querySelector('.nd-cut-name-end')?.getBoundingClientRect() ?? new DOMRect();
-      expect(boxOf('path').right).toBeGreaterThanOrEqual(end.right - 0.5);
+      expect(boxOf('count').left).toBeGreaterThanOrEqual(end.right + 7);
       expect(boxOf('path').width).toBeGreaterThan(80);
     }
     // Only the new name shows, but a screen reader hears both.
@@ -268,7 +280,128 @@ describe('the head', () => {
     await expectNoFaults();
   });
 
-  test('in the normal size, the complete path is there on a phone, and breaks after a folder', async () => {
+  test.each([
+    ['assets/theme.css', 366, 1],
+    ['packages/server/src/components/theme.css', 366, 1],
+    ['packages/server/src/components/theme.css', 1200, 1],
+    ['packages/server/src/session-store-user.css', 366, 2],
+    ['packages/server/src/session-store-of-the-user.test.tsx', 366, 2],
+  ])('is one line while the name has room: %s, %s px', async (name, width, lines) => {
+    await page.viewport(width, 700);
+    const aside = (
+      <>
+        <Checkbox>Read</Checkbox>
+        <IconButton size="small" label="Copy">
+          <CopyIcon />
+        </IconButton>
+        <IconButton size="small" label="Close">
+          <CloseIcon />
+        </IconButton>
+      </>
+    );
+    for (const dir of ['ltr', 'rtl']) {
+      document.documentElement.dir = dir;
+      const screen = await render(
+        <div className="test-page">
+          <Diff path={name} hunks={small} aside={aside} />
+        </div>,
+      );
+      expect(middleOf('count')).toBeCloseTo(middleOf('path'), -1);
+      if (lines === 1) expect(middleOf('aside')).toBeCloseTo(middleOf('count'), -1);
+      else expect(boxOf('aside').top).toBeGreaterThanOrEqual(boxOf('count').bottom - 1);
+      // The name is complete. Only the folder gives way.
+      for (const part of ['start', 'end']) {
+        const shown = document.querySelector<HTMLElement>(`.nd-cut-name-${part}`);
+        if (!shown) continue;
+        expect(shown.scrollWidth).toBeLessThanOrEqual(shown.clientWidth + 1);
+        const [own, all] = [shown.getBoundingClientRect(), boxOf('path')];
+        expect(own.left).toBeGreaterThanOrEqual(all.left - 0.5);
+        expect(own.right).toBeLessThanOrEqual(all.right + 0.5);
+      }
+      // One or two letters of a folder say nothing: it has room for more, or nobody sees it.
+      const folder = document.querySelector('.nd-cut-name-folder')?.getBoundingClientRect();
+      const isSeen = folder !== undefined && folder.top < boxOf('path').bottom - 1;
+      expect(!isSeen || folder.width > 35).toBe(true);
+      const { scrollWidth, clientWidth } = document.documentElement;
+      expect(scrollWidth).toBeLessThanOrEqual(clientWidth);
+      await expectNoFaults();
+      await screen.unmount();
+    }
+  });
+
+  const deep = 'packages/server/src/components/session-store.ts';
+  test.each(
+    [340, 390, 600, 1000].flatMap((width) =>
+      [
+        { path: 'a.css' },
+        { path: deep },
+        { path: deep, oldPath: 'src/old.ts' },
+        { path: deep, size: 'small' as const },
+      ].map((file) => ({ width, file, name: `${file.path} ${file.oldPath ?? ''} ${file.size ?? ''}` })),
+    ),
+  )(
+    'has its counts 8 px behind the name, and only `aside` at the end: $width px, $name',
+    async ({ width, file }) => {
+      await page.viewport(width, 700);
+      const aside = (
+        <>
+          <Checkbox>Read</Checkbox>
+          <IconButton size="small" label="Copy">
+            <CopyIcon />
+          </IconButton>
+        </>
+      );
+      for (const more of [{}, { aside }]) {
+        const screen = await render(<Diff {...file} hunks={small} added={1204} removed={35} {...more} />);
+        const [count, all] = [boxOf('count'), boxOf('head')];
+        expect(count.width).toBeGreaterThan(60);
+        expect(count.right).toBeLessThanOrEqual(all.right + 0.5);
+        const part = [
+          ...document.querySelectorAll('.nd-diff-path .nd-cut-name-end, .nd-diff-path .nd-cut-name-start'),
+        ].at(-1);
+        if (part) {
+          const name = part.getBoundingClientRect();
+          // The letters of the code have a small space of their own.
+          expect(count.left - name.right).toBeGreaterThanOrEqual(7);
+          expect(count.left - name.right).toBeLessThanOrEqual(10);
+          expect(name.left).toBeGreaterThanOrEqual(all.left - 0.5);
+        }
+        const last = document.querySelector('.nd-full-name-end')?.firstChild;
+        if (last) {
+          const text = document.createRange();
+          text.selectNode(last);
+          const { right, bottom } = text.getBoundingClientRect();
+          // The counts are on the line of the new name.
+          expect(Math.abs(bottom - count.bottom)).toBeLessThan(6);
+          expect(count.left - right).toBeLessThanOrEqual(10);
+        }
+        if ('aside' in more) {
+          expect(all.right - boxOf('aside').right).toBeCloseTo(0, 0);
+          const isBelow = boxOf('aside').top >= count.bottom - 2;
+          expect(isBelow || boxOf('aside').left >= count.right + 8).toBe(true);
+        }
+        await screen.unmount();
+      }
+    },
+  );
+
+  test.each(['paper', 'transit'])('has quiet words beside its controls: %s', async (look) => {
+    setLook(look, 'light');
+    const aside = <Checkbox>Read</Checkbox>;
+    await render(<Diff path="a.ts" hunks={small} aside={aside} />);
+    const words = document.querySelector('.nd-diff-aside .nd-choice-text');
+    const name = document.querySelector('.nd-diff-path');
+    if (!words || !name) throw new Error('No words');
+    const colors = [words, name].map((part) => getComputedStyle(part).color);
+    const probe = document.createElement('span');
+    probe.style.color = 'var(--nd-dim)';
+    document.body.append(probe);
+    expect(colors[0]).toBe(getComputedStyle(probe).color);
+    expect(colors[1]).not.toBe(colors[0]);
+    probe.remove();
+  });
+
+  test('of a file with a new name has both complete paths on a phone, and they break after a folder', async () => {
     await page.viewport(390, 700);
     await render(<Head oldPath="packages/server/src/old-name.ts" />);
     const shown = document.querySelector<HTMLElement>('.nd-diff-path');
@@ -281,16 +414,65 @@ describe('the head', () => {
     await expectNoFaults();
   });
 
-  test('puts `aside` on a line of its own only if there is no room, and at the end', async () => {
+  test('is one line on a phone for a changed file, because the tag is only for a different status', async () => {
+    await page.viewport(390, 700);
+    const own = { path: 'src/server/session.ts', hunks: small, aside: <Checkbox aria-label="Read" /> };
+    const screen = await render(<Diff {...own} status="changed" />);
+    expect(tagOf()).toBeNull();
+    expect(boxOf('head').height).toBeLessThanOrEqual(45);
+    await screen.rerender(<Diff {...own} status="changed" statusTag />);
+    expect(tagOf()?.textContent).toBe('Changed');
+    await screen.rerender(<Diff {...own} status="added" />);
+    expect(tagOf()?.textContent).toBe('Added');
+    await screen.rerender(<Diff {...own} status="added" statusTag={false} />);
+    expect(tagOf()).toBeNull();
+  });
+
+  test('of a hunk is one low line, and its action can have an icon', async () => {
+    const act = vi.fn();
+    const title =
+      'export function createSession(user: User, minutes: number, place: Place): Promise<Session> {';
+    const hunks = [{ ...small[0], title, oldStart: 10, newStart: 10, lines: small[0]?.lines ?? [] }];
+    const actions = (): readonly DiffHunkAction[] => [
+      { label: 'Comment', icon: <CloseIcon />, onClick: vi.fn() },
+      { label: 'Undo it', icon: <CopyIcon />, onClick: act },
+    ];
+    const screen = await render(<Diff path="a" hunks={hunks} hunkActions={actions} />);
+    const button = screen.getByRole('button', { name: 'Undo it' });
+    for (const width of [1000, 480, 390, 320]) {
+      await page.viewport(width, 700);
+      await frames(2);
+      expect(boxOf('bar').height, String(width)).toBe(28);
+      // The text of the bar gives way before the words of the actions. The name of an action is always there.
+      const words = button.element().querySelector('.nd-diff-act')?.getBoundingClientRect().width ?? 0;
+      expect(words > 1, String(width)).toBe(width > 352);
+      expect(button.element().getBoundingClientRect().right).toBeLessThanOrEqual(boxOf('bar').right);
+      expect(boxOf('range').width, String(width)).toBeGreaterThan(80);
+      await expect.element(button).toBeVisible();
+    }
+    await button.click();
+    expect(act).toHaveBeenCalledOnce();
+    await expectNoFaults();
+    // A new file starts with its first line, and nothing is above it.
+    const lines: DiffLine[] = [{ kind: 'added', text: 'a' }];
+    await screen.rerender(<Diff path="a" hunks={[{ oldStart: 1, newStart: 1, lines }]} />);
+    expect(document.querySelector('.nd-diff-bar')).toBeNull();
+    await screen.rerender(
+      <Diff path="a" hunks={[{ oldStart: 1, newStart: 1, lines }]} hunkActions={actions} />,
+    );
+    expect(document.querySelector('.nd-diff-bar')?.textContent).toContain('Line 1');
+  });
+
+  test('puts `aside` on the next line only if there is no room, and at the end', async () => {
     await page.viewport(390, 700);
     const screen = await render(<Head wide />);
     for (const dir of ['ltr', 'rtl'] as const) {
       document.documentElement.dir = dir;
       await screen.rerender(<Head wide />);
-      expect(boxOf('aside').top).toBeGreaterThanOrEqual(boxOf('count').bottom - 1);
+      expect(boxOf('aside').top).toBeGreaterThanOrEqual(boxOf('path').bottom - 1);
       const [head, aside] = [boxOf('head'), boxOf('aside')];
       const rest = dir === 'ltr' ? head.right - aside.right : aside.left - head.left;
-      expect(rest).toBeLessThan(14);
+      expect(rest).toBeLessThanOrEqual(14);
     }
   });
 });
@@ -309,21 +491,342 @@ test.each([360, 1000])('the plus is never on a number, and the hover moves nothi
   const before = places();
   await userEvent.hover(add);
   expect(places()).toEqual(before);
-  const mark = getComputedStyle(add, '::after');
-  expect(mark.backgroundImage).toContain('gradient');
-  const start = row.getBoundingClientRect().left + Number.parseFloat(mark.backgroundPositionX);
-  // The number stands at the end of its cell, with a space of 6 px after it.
-  const letter = document.createElement('span');
-  letter.textContent = '0';
-  row.querySelector('.nd-diff-code')?.append(letter);
-  const own = letter.getBoundingClientRect().width;
-  letter.remove();
-  const right = add.getBoundingClientRect().right - 6;
-  expect(start + 12).toBeLessThanOrEqual(right - 5 * own);
-  // On the other side, there is the old number, or the edge.
-  const old = row.querySelector('.nd-diff-old');
-  const edge = width === 1000 ? (old?.getBoundingClientRect().right ?? 0) - 6 : 0;
-  expect(start).toBeGreaterThanOrEqual(edge);
+  // It takes the place of the sign, and there is no number there.
+  const sign = row.querySelector('.nd-diff-sign');
+  const mark = getComputedStyle(sign ?? row, '::before');
+  expect(mark.content).toBe('"+"');
+  expect(mark.backgroundColor).toMatch(/^rgb\(/);
+  expect(add.getBoundingClientRect().right).toBeLessThanOrEqual(
+    (sign?.getBoundingClientRect().left ?? 0) + 0.5,
+  );
+  expect(Number.parseFloat(mark.width)).toBeLessThanOrEqual(sign?.getBoundingClientRect().width ?? 0);
+  expect(add.scrollWidth).toBeLessThanOrEqual(add.clientWidth);
+});
+
+/** Where the letters are, and not the cell. */
+const lettersOf = (cell: Element | null | undefined): number => {
+  const style = getComputedStyle(cell ?? document.body);
+  return (cell?.getBoundingClientRect().left ?? Number.NaN) + Number.parseFloat(style.paddingLeft);
+};
+
+test.each([340, 1000])(
+  'number, sign and code are three columns, and the bar starts with the numbers: %s px',
+  async (width) => {
+    await page.viewport(width, 700);
+    await render(<File hunks={small} />);
+    const row = rowOf("\tstore: 'memory'");
+    const number = row?.querySelector('.nd-diff-old')?.getBoundingClientRect() ?? new DOMRect();
+    const edge =
+      width === 340 ? number.right : (row?.querySelector('.nd-diff-new')?.getBoundingClientRect().right ?? 0);
+    const sign = row?.querySelector('.nd-diff-sign');
+    const letter = Number.parseFloat(getComputedStyle(row ?? document.body).fontSize) * 0.6;
+    const before = lettersOf(sign) - edge;
+    const after = (sign?.getBoundingClientRect().right ?? 0) - lettersOf(sign) - letter;
+    for (const space of [before, after]) {
+      expect(space).toBeGreaterThanOrEqual(9);
+      expect(space).toBeLessThanOrEqual(12);
+    }
+    // The path starts on the edge of the card. In the card, the bar and the first number start on one line.
+    const start = document.querySelector('.nd-diff')?.getBoundingClientRect().left ?? 0;
+    const text = document.createRange();
+    text.selectNodeContents(document.querySelector('.nd-diff-range') ?? document.body);
+    expect(text.getBoundingClientRect().left - start).toBeCloseTo(13, 0);
+    expect(boxOf('path').left - start).toBeCloseTo(0, 0);
+    expect(boxOf('card').left - start).toBeCloseTo(0, 0);
+    expect(number.right - 2 * letter - start).toBeCloseTo(13, 0);
+    // The two columns of numbers have a clear gap.
+    if (width === 1000) expect(edge - 2 * letter - number.right).toBeGreaterThanOrEqual(19);
+  },
+);
+
+test('the two numbers stay in a panel of 475 px, and a phone has one', async () => {
+  await render(<File hunks={small} />);
+  for (const [width, both] of [
+    [475, true],
+    [440, true],
+    [390, false],
+  ] as const) {
+    await page.viewport(width, 700);
+    expect(shownOf('old')[0], String(width)).toBe(both ? 'visible' : 'hidden');
+    // A removed line always has its old number.
+    expect(shownOf('old')[1]).toBe('visible');
+  }
+});
+
+test.each([
+  { box: true, after: 'a scroll' },
+  { box: true, after: 'a jump' },
+  { box: false, after: 'a scroll' },
+  { box: false, after: 'a jump' },
+])('each new width gives its form, and the line stays: $after, box $box', async ({ box: inBox, after }) => {
+  await page.viewport(390, 700);
+  await render(<File hunks={long(600)} box={inBox} />);
+  await frames();
+  const scroller = inBox ? view() : document.documentElement;
+  const edge = (): number => (inBox ? view().getBoundingClientRect().top : 0);
+  scroller.scrollTop = 9000;
+  await expect.poll(() => rows().some((row) => row.getBoundingClientRect().top > edge())).toBe(true);
+  await frames();
+  if (after === 'a scroll') scroller.scrollTop += 50;
+  await frames();
+  // After a jump, it is the line in the middle. The place is in a long line, and this line gets fewer rows.
+  const height = edge() + (after === 'a jump' ? scroller.clientHeight / 2 : 0);
+  const line = rows().find((row) => row.getBoundingClientRect().bottom > height + 1);
+  const place = (): number => {
+    const own = line?.getBoundingClientRect() ?? new DOMRect();
+    return (height - own.top) / own.height;
+  };
+  const start = place();
+  for (const [width, form] of [
+    [1200, 'visible'],
+    [390, 'hidden'],
+    [475, 'visible'],
+    [390, 'hidden'],
+  ] as const) {
+    await page.viewport(width, 700);
+    await frames();
+    expect(new Set(shownOf('old')), String(width)).toEqual(new Set([form]));
+    const way = (place() - start) * (line?.getBoundingClientRect().height ?? Number.NaN);
+    expect(Math.abs(way), `${String(width)}: ${nameOf(line)}`).toBeLessThan(2.01);
+    // CSS changes the form, so the line is still the same element.
+    expect(line?.isConnected).toBe(true);
+  }
+});
+
+test.each(['paper', 'transit'])(
+  'it is a well alone, and in a panel it has only its lines: %s',
+  async (look) => {
+    setLook(look, 'light');
+    const screen = await render(<Diff path="a" hunks={small} />);
+    expect(styleOfDiff().backgroundColor).toBe(
+      look === 'paper' ? 'rgb(234, 231, 224)' : 'rgb(243, 245, 243)',
+    );
+    expect(styleOfDiff().borderTopLeftRadius).not.toBe('0px');
+    await screen.rerender(<Diff path="a" hunks={small} variant="plain" />);
+    expect([
+      styleOfDiff().backgroundColor,
+      styleOfDiff().borderTopLeftRadius,
+      styleOfDiff().borderTopWidth,
+    ]).toEqual(['rgba(0, 0, 0, 0)', '0px', '0px']);
+    // There is no card, so the head keeps its space to the edge of the panel.
+    expect(boxOf('path').left - boxOf('card').left).toBeCloseTo(12, 0);
+    await expectNoFaults();
+  },
+);
+
+test.each([{}, { size: 'small' as const }])(
+  'the head is a heading on the page, and the card starts below it: %o',
+  async (own) => {
+    await page.viewport(800, 700);
+    const aside = <Checkbox>Read</Checkbox>;
+    const screen = await render(
+      <Diff path="a" {...own} hunks={small} aside={aside} hunkActions={longAction} />,
+    );
+    const head = getComputedStyle(document.querySelector('.nd-diff-head') ?? document.body);
+    expect([head.backgroundColor, head.borderBottomWidth]).toEqual(['rgba(0, 0, 0, 0)', '0px']);
+    expect(getComputedStyle(document.querySelector('.nd-diff') ?? document.body).backgroundColor).toBe(
+      'rgba(0, 0, 0, 0)',
+    );
+    expect(boxOf('card').top).toBe(boxOf('head').bottom);
+    // Between them is only the line of the card.
+    expect(boxOf('bar').top).toBe(boxOf('card').top + 1);
+    expect(boxOf('card').right - boxOf('aside').right).toBeCloseTo(0, 0);
+    // A folded file is only its head.
+    await screen.rerender(<Diff path="a" {...own} hunks={undefined} added={3} removed={1} aside={aside} />);
+    expect(boxOf('card').height).toBe(0);
+    expect(document.querySelector('.nd-diff')?.getBoundingClientRect().height).toBe(boxOf('head').height);
+    // A fault without lines is one box, and not a box in a box.
+    await screen.rerender(<Diff path="a" {...own} state="failed" />);
+    expect(styleOfDiff().backgroundColor).toBe('rgba(0, 0, 0, 0)');
+    expect(document.querySelector('.nd-diff-note')?.getBoundingClientRect().width).toBe(boxOf('card').width);
+    await screen.rerender(<Diff path="a" {...own} state="binary" />);
+    expect(boxOf('card').height).toBeGreaterThan(30);
+    await expectNoFaults();
+  },
+);
+
+describe('the last control of the head', () => {
+  const cases: [string, ReactElement][] = [
+    [
+      'an icon',
+      <IconButton key="" label="More">
+        <MoreIcon />
+      </IconButton>,
+    ],
+    [
+      'a small icon',
+      <IconButton key="" size="small" label="More">
+        <MoreIcon />
+      </IconButton>,
+    ],
+    [
+      'a tiny icon',
+      <IconButton key="" size="tiny" label="More">
+        <MoreIcon />
+      </IconButton>,
+    ],
+    [
+      'an icon with a menu',
+      <Menu
+        key=""
+        trigger={
+          <IconButton size="small" label="More">
+            <MoreIcon />
+          </IconButton>
+        }
+      >
+        <MenuItem>Copy</MenuItem>
+      </Menu>,
+    ],
+    [
+      'quiet words',
+      <Button key="" size="small" variant="quiet">
+        Open
+      </Button>,
+    ],
+    [
+      'a button with a ground',
+      <Button key="" size="small">
+        Open
+      </Button>,
+    ],
+    ['a checkbox', <Checkbox key="">Read</Checkbox>],
+  ];
+  test.each(cases)('ends on the edge of the card, as a person sees it: %s', async (_, control) => {
+    for (const dir of ['ltr', 'rtl']) {
+      document.documentElement.dir = dir;
+      const screen = await render(
+        <div className="test-page">
+          <Diff
+            path="a"
+            hunks={small}
+            aside={
+              <>
+                <Checkbox aria-label="All" />
+                {control}
+              </>
+            }
+          />
+        </div>,
+      );
+      const last = document.querySelector('.nd-diff-aside > :last-child');
+      const mark = last?.querySelector('path');
+      const words = document.createRange();
+      words.selectNodeContents(last?.querySelector('.nd-choice-text') ?? last ?? document.body);
+      const isQuiet = last?.getAttribute('data-variant') === 'quiet';
+      // The mark of the icon has a line of 1.3 px or more around its path.
+      const seen = mark
+        ? mark.getBoundingClientRect()
+        : (last?.matches('.nd-button') && !isQuiet ? last : words).getBoundingClientRect();
+      const card = boxOf('card');
+      const space = dir === 'ltr' ? card.right - seen.right : seen.left - card.left;
+      expect(space).toBeGreaterThanOrEqual(-0.5);
+      expect(space).toBeLessThanOrEqual(1.5);
+      await screen.unmount();
+    }
+  });
+});
+
+test.each(['paper', 'transit'])(
+  'the numbers of a changed line have the color of its sign: %s',
+  async (look) => {
+    setLook(look, 'dark');
+    await render(<Diff path="a" hunks={small} />);
+    for (const row of rows()) {
+      const kind = row.getAttribute('data-nd-kind');
+      const [number, sign] = ['new', 'sign'].map(
+        (name) => getComputedStyle(row.querySelector(`.nd-diff-${name}`) ?? row).color,
+      );
+      expect(number === sign, String(kind)).toBe(kind === 'added' || kind === 'removed');
+    }
+  },
+);
+
+const weightOf = (selector: string): string =>
+  getComputedStyle(document.querySelector(`.nd-diff-path ${selector}`) ?? document.body).fontWeight;
+
+test('the folder is light and the name is strong, in each form of the path', async () => {
+  const path = 'packages/server/src/components/session-store.ts';
+  for (const width of [1000, 340])
+    for (const own of [{}, { size: 'small' as const }, { oldPath: 'src/old.ts' }]) {
+      await page.viewport(width, 700);
+      const screen = await render(<Diff path={path} {...own} hunks={small} />);
+      expect(weightOf(':is(.nd-cut-name-folder, .nd-full-name-folder)')).toBe('400');
+      expect(weightOf(':is(.nd-cut-name-start, .nd-full-name-end, .nd-full-name-folder + *)')).toBe('600');
+      await screen.unmount();
+    }
+});
+
+/** The first column of pixels of the path that is not the ground. */
+async function firstPixel(): Promise<number> {
+  const element = document.querySelector('.nd-diff-names');
+  if (!element) throw new Error('No path');
+  const image = new Image();
+  image.src = `data:image/png;base64,${await page.screenshot({ element, save: false })}`;
+  await image.decode();
+  const canvas = document.createElement('canvas');
+  [canvas.width, canvas.height] = [image.width, image.height];
+  const context = canvas.getContext('2d');
+  if (!context) throw new Error('No canvas');
+  context.drawImage(image, 0, 0);
+  for (let column = 0; column < image.width; column++) {
+    const { data } = context.getImageData(column, 0, 1, image.height);
+    const reds = data.filter((_, at) => at % 4 === 0);
+    if (Math.max(...reds) - Math.min(...reds) > 60) return column;
+  }
+  return image.width;
+}
+
+test.each([{}, { size: 'small' as const }])(
+  'a path that is cut starts on the edge at each width, and a complete one has no mark: %o',
+  async (own) => {
+    const path = 'packages/server/src/components/session-store.ts';
+    await render(
+      <div className="test-page">
+        <Diff path={path} {...own} hunks={small} />
+      </div>,
+    );
+    await document.fonts.ready;
+    const mark = document.querySelector<HTMLElement>('.nd-cut-name-mark');
+    // The browser cuts complete letters of about 8 px, so these widths have different rests.
+    for (const width of [330, 333, 336]) {
+      await page.viewport(width, 300);
+      expect(await firstPixel(), String(width)).toBeLessThanOrEqual(2);
+    }
+    await page.viewport(1000, 300);
+    const element = document.querySelector('.nd-diff-names') ?? document.body;
+    const complete = await page.screenshot({ element, save: false });
+    mark?.remove();
+    expect(await page.screenshot({ element, save: false })).toBe(complete);
+  },
+  30_000,
+);
+
+test('the card has a quiet line around it, also beside a changed line', async () => {
+  await render(<Diff path="a" hunks={small} />);
+  const { borderLeftWidth, borderLeftColor } = styleOfDiff();
+  expect(borderLeftWidth).toBe('1px');
+  expect(borderLeftColor).not.toBe('rgba(0, 0, 0, 0)');
+  // The ground of the line starts beside it.
+  expect((rows()[1]?.getBoundingClientRect().left ?? 0) - boxOf('card').left).toBeCloseTo(1, 1);
+});
+
+test('while the lines scroll in a box, the head and the corners of the card stay', async () => {
+  await page.viewport(800, 700);
+  await render(<File box hunks={long(300)} />);
+  await frames();
+  const [head, card] = [boxOf('head'), boxOf('card')];
+  view().scrollTop = 1234;
+  await frames();
+  expect(boxOf('head').top).toBe(head.top);
+  expect(boxOf('card').top).toBe(card.top);
+  expect(boxOf('card').height).toBeCloseTo(card.height, 0);
+  expect(styleOfDiff().overflowY).toBe('clip');
+  expect(view().getBoundingClientRect().top).toBeGreaterThanOrEqual(card.top);
+  // The card cuts the lines at its round corners, and no line is above it.
+  expect(Number.parseFloat(styleOfDiff().borderTopLeftRadius)).toBeGreaterThan(3);
+  const above = document.elementFromPoint(card.left + 200, card.top - 1);
+  expect(above?.closest('.nd-diff-view') ?? null).toBeNull();
 });
 
 const longAction = (): readonly DiffHunkAction[] => [{ label: 'A long button', onClick: vi.fn() }];
@@ -408,7 +911,7 @@ describe('the states', () => {
     const screen = await render(<Diff path="a" state="cut" hunks={small} added={9000} removed={1} />);
     await expect.element(screen.getByText(/^This diff is too large/)).toBeVisible();
     await expect.element(screen.getByText(/^The diff continues/)).toBeVisible();
-    await expect.element(screen.getByText('+9000')).toBeVisible();
+    await expect.element(screen.getByText('+9,000')).toBeVisible();
   });
 });
 
@@ -638,15 +1141,143 @@ describe('a comment', () => {
   });
 });
 
+const codeOf = (text: string): HTMLElement => {
+  const code = rowOf(text)?.querySelector<HTMLElement>('.nd-diff-code');
+  if (!code) throw new Error('No line');
+  return code;
+};
+/** Longer than the time that a click waits for a second one. */
+const wait = (): Promise<void> => new Promise((done) => setTimeout(done, 450));
+
+test.each([
+  { width: 340, dir: 'ltr' },
+  { width: 1000, dir: 'ltr' },
+  { width: 340, dir: 'rtl' },
+  { width: 1000, dir: 'rtl' },
+])(
+  'a comment has quiet words beside its button, or below its text: $width px, $dir',
+  async ({ width, dir }) => {
+    await page.viewport(width, 700);
+    document.documentElement.dir = dir;
+    const comments: DiffComment[] = [
+      {
+        id: 'lost',
+        side: 'new',
+        line: 90,
+        text: 'The first one',
+        lostReason: 'It went away.',
+        detail: 'Not sent yet',
+      },
+      { id: 'long', side: 'new', line: 10, text: 'some words '.repeat(30), detail: 'Not sent yet' },
+      { id: 'none', side: 'new', line: 12, text: 'The last one', detail: '' },
+    ];
+    await render(<Diff path="a" hunks={small} comments={comments} onCommentRemove={vi.fn()} />);
+    const boxes = [...document.querySelectorAll<HTMLElement>('.nd-diff-comment')];
+    // A screen reader reads it after the comment and before the button.
+    expect(boxes.map((each) => each.innerText.replaceAll(/\s+/g, ' ').trim())).toEqual([
+      'Line 90: It went away. The first one Not sent yet',
+      `${'some words '.repeat(30)}Not sent yet`,
+      'The last one',
+    ]);
+    for (const each of boxes.slice(0, 2)) {
+      const boxIn = (name: string): DOMRect =>
+        each.querySelector(`.nd-diff-${name}`)?.getBoundingClientRect() ?? new DOMRect();
+      const [all, said, detail, tool] = [
+        each.getBoundingClientRect(),
+        boxIn('said'),
+        boxIn('detail'),
+        boxIn('tools'),
+      ] as const;
+      expect(detail.left).toBeGreaterThanOrEqual(all.left);
+      expect(detail.right).toBeLessThanOrEqual(all.right);
+      const isBeside = detail.right <= tool.left || detail.left >= tool.right;
+      if (width === 340) expect(detail.top).toBeGreaterThanOrEqual(said.bottom);
+      else {
+        expect(isBeside).toBe(true);
+        expect(Math.abs(detail.top + detail.height / 2 - tool.top - tool.height / 2)).toBeLessThan(4);
+        expect(detail.right <= said.left || detail.left >= said.right).toBe(true);
+      }
+    }
+    expect(boxes[2]?.querySelector('.nd-diff-detail')).toBeNull();
+    await expectNoFaults();
+  },
+);
+
 describe('a press', () => {
-  test('with a finger works on the complete line, and with a mouse only on the numbers', async () => {
+  const text = { position: { x: 45, y: 8 } };
+
+  test('with a finger opens the box at once, and with a mouse a moment later', async () => {
     await render(<File />);
-    const code = rowOf('};')?.querySelector('.nd-diff-code');
-    tap(code, 'mouse');
-    await frames(2);
-    expect(document.querySelector('textarea')).toBeNull();
-    tap(code, 'touch');
+    tap(codeOf('};'), 'touch');
     await expect.element(box('Comment on line 13')).toHaveFocus();
+    await userEvent.click(codeOf('const session'), text);
+    await expect.element(box('Comment on line 10')).toHaveFocus();
+    // A second click on the line goes to its box, as with the number.
+    await userEvent.click(codeOf('const session'), text);
+    await wait();
+    expect(document.querySelectorAll('textarea')).toHaveLength(2);
+    expect(getComputedStyle(rowOf('};') ?? document.body).cursor).toBe('pointer');
+  });
+
+  test('that selects a text opens nothing: a double click, and a drag in one line or over many', async () => {
+    await render(<File />);
+    await userEvent.dblClick(codeOf('const session'), text);
+    await wait();
+    expect(String(document.getSelection()).trim()).toMatch(/^(?:const|session)$/);
+    expect(document.querySelector('textarea')).toBeNull();
+    // This click takes the selection away.
+    await userEvent.click(codeOf('};'), { position: { x: 200, y: 8 } });
+    await wait();
+    expect(document.querySelector('textarea')).toBeNull();
+    for (const [from, to] of [
+      ['const session', 'const session'],
+      ['const session', '};'],
+    ] as const) {
+      document.getSelection()?.removeAllRanges();
+      await userEvent.dragAndDrop(codeOf(from), codeOf(to), {
+        sourcePosition: { x: 40, y: 8 },
+        targetPosition: { x: from === to ? 120 : 48, y: 8 },
+      });
+      await wait();
+      expect(String(document.getSelection()).length, to).toBeGreaterThan(3);
+      expect(document.querySelector('textarea')).toBeNull();
+    }
+  });
+
+  test('with a key, a different button, on a link or without comments opens nothing', async () => {
+    const screen = await render(<File />);
+    for (const modifier of ['Shift', 'Control', 'Alt', 'Meta'] as const) {
+      document.getSelection()?.removeAllRanges();
+      await userEvent.click(codeOf('};'), { ...text, modifiers: [modifier] });
+    }
+    document.getSelection()?.removeAllRanges();
+    await userEvent.click(codeOf('};'), { ...text, button: 'middle' });
+    // An extension of the browser can make a link of an address.
+    const link = Object.assign(document.createElement('a'), { textContent: 'link' });
+    codeOf('};').append(link);
+    await userEvent.click(link);
+    link.remove();
+    await wait();
+    expect(document.querySelector('textarea')).toBeNull();
+    await screen.rerender(<Diff path="a" hunks={small} />);
+    document.getSelection()?.removeAllRanges();
+    await userEvent.click(codeOf('};'), text);
+    await wait();
+    expect(document.querySelector('textarea')).toBeNull();
+    expect(getComputedStyle(rowOf('};') ?? document.body).cursor).not.toBe('pointer');
+  });
+
+  test('that waits keeps a draft that comes in the meantime', async () => {
+    const change = vi.fn<(drafts: readonly DiffDraft[]) => void>();
+    const file = (drafts: readonly DiffDraft[]): ReactElement => (
+      <Diff path="a" hunks={small} drafts={drafts} onDraftsChange={change} onCommentAdd={vi.fn()} />
+    );
+    const screen = await render(file([]));
+    await userEvent.click(codeOf('};'), text);
+    await screen.rerender(file([{ id: 'other', side: 'new', line: 10, text: 'A text' }]));
+    await wait();
+    expect(change).toHaveBeenCalledOnce();
+    expect(change.mock.calls[0]?.[0].map(({ line }) => line)).toEqual([10, 13]);
   });
 
   test('that ends a selection opens nothing', async () => {
@@ -688,13 +1319,13 @@ describe.each([true, false])('many lines, in a box: %s', (inBox) => {
     await frames();
     const [first] = slices();
     const height = first?.getBoundingClientRect().height ?? 0;
-    expect(height).toBeGreaterThan(51 * 21.25 + 100);
+    expect(height).toBeGreaterThan(51 * 21 + 100);
     scroller().scrollTop = 15_000;
     await expect.poll(() => first?.querySelector('.nd-diff-text')).not.toBeNull();
     await frames();
     expect(first?.getBoundingClientRect().height).toBeCloseTo(height, 0);
     await page.viewport(700, 700);
-    await expect.poll(() => first?.getBoundingClientRect().height).toBeCloseTo(50 * 21.25, 0);
+    await expect.poll(() => first?.getBoundingClientRect().height).toBeCloseTo(50 * 21, 0);
     // Many new widths, one after the other
     for (let width = 700; width > 600; width -= 10) {
       view().style.inlineSize = `${String(width)}px`;
@@ -768,10 +1399,43 @@ describe.each([true, false])('many lines, in a box: %s', (inBox) => {
     expect(top).toBeLessThan(700);
   });
 
+  test('the text that the browser finds is never drawn again while the window has no focus', async () => {
+    await render(<File hunks={long(2000)} box={inBox} />);
+    await frames();
+    // The keys that open the find function come before, and in some browsers after.
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'f', ctrlKey: true }));
+    window.dispatchEvent(new Event('blur'));
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'f', ctrlKey: true }));
+    // Two words, one after the other, and each one is far from the last one.
+    for (const name of ['line 1500 end', 'line 700 end']) {
+      const found = slices().find((slice) => slice.textContent.includes(name));
+      const text = found?.querySelector('.nd-diff-text')?.firstChild;
+      if (!found || !text) throw new Error(`${name} is not a text`);
+      const at = (text.textContent ?? '').indexOf(name);
+      const range = document.createRange();
+      range.setStart(text, at);
+      range.setEnd(text, at + name.length);
+      // The find function of the browser scrolls it to the middle. It makes no selection, so the page does not know the place.
+      const { top: start, height } = range.getBoundingClientRect();
+      const edge = inBox ? view().getBoundingClientRect().top : 0;
+      scroller().scrollTop += start + height / 2 - edge - scroller().clientHeight / 2;
+      await new Promise((done) => setTimeout(done, 1000));
+      expect(text.isConnected, name).toBe(true);
+      const { top, bottom } = range.getBoundingClientRect();
+      expect(top, name).toBeGreaterThan(0);
+      expect(bottom, name).toBeLessThan(700);
+      expect(String(range)).toBe(name);
+    }
+    // A scroll by hand is the person, so the lines come.
+    window.dispatchEvent(new WheelEvent('wheel'));
+    scroller().scrollTop += 30;
+    await expect.poll(() => rowOf('line 700 ')).toBeDefined();
+    window.dispatchEvent(new Event('focus'));
+  });
+
   test('while the find function has the focus, the text on the screen stays', async () => {
     await render(<File hunks={long(2000)} box={inBox} />);
     await frames();
-    await new Promise((done) => setTimeout(done, 1050));
     window.dispatchEvent(new Event('blur'));
     scroller().scrollTop = 20_000;
     await frames();
@@ -832,12 +1496,10 @@ describe.each([true, false])('many lines, in a box: %s', (inBox) => {
 });
 
 describe('the box', () => {
-  test('is opaque, is the only one that scrolls, and keeps its position for the application', async () => {
+  test('is the only one that scrolls, and keeps its position for the application', async () => {
     const tell = vi.fn<(position: DiffPosition) => void>();
     const first = await render(<File hunks={long(2000)} box onPosition={tell} />);
     await frames();
-    const style = getComputedStyle(view());
-    expect(style.backgroundColor).toMatch(/^rgb\(/);
     const scrolls = [...document.querySelectorAll('.nd-diff, .nd-diff *')].filter((element) =>
       /auto|scroll/.test(getComputedStyle(element).overflowY),
     );
@@ -873,6 +1535,7 @@ test('the numbers leave a side with zero out, and have the colors of the meter',
     [12, 3, '12 added, 3 removed', '+12−3'],
     [5, 0, '5 added', '+5'],
     [0, 7, '7 removed', '−7'],
+    [1944, 1_234_567, '1,944 added, 1,234,567 removed', '+1,944−1,234,567'],
     [0, 0, '', ''],
   ] as const;
   await render(
@@ -944,4 +1607,29 @@ test('the server HTML starts without a fault', async () => {
   root.unmount();
   host.remove();
   fault.mockRestore();
+});
+
+test('the browser takes the counts of the server without a change', async () => {
+  const { locale } = Intl.NumberFormat('de').resolvedOptions();
+  const counts = (
+    <Translation words={{ locale }}>
+      <DiffCount added={1944} removed={12_000} />
+    </Translation>
+  );
+  const host = document.createElement('div');
+  document.body.append(host);
+  host.append(...new DOMParser().parseFromString(renderToString(counts), 'text/html').body.children);
+  const faults: unknown[] = [];
+  const root = hydrateRoot(host, counts, {
+    onRecoverableError: (fault) => {
+      faults.push(fault);
+    },
+  });
+  await new Promise((done) => {
+    setTimeout(done, 100);
+  });
+  expect(faults).toEqual([]);
+  expect(host.textContent).toContain('+1.944−12.000');
+  root.unmount();
+  host.remove();
 });

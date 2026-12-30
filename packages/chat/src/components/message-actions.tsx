@@ -1,6 +1,6 @@
 'use client';
 
-import { copyText, cx, withRef } from '@nodaic/ui/internal';
+import { announce, copyText, cx, withRef } from '@nodaic/ui/internal';
 import { CheckIcon, CopyIcon, IconButton } from '@nodaic/ui';
 import { useEffect, useRef, useState, type ForwardedRef, type ReactElement } from 'react';
 import { AgainIcon, BadIcon, GoodIcon } from './icons.tsx';
@@ -50,6 +50,7 @@ export const MessageActions = withRef(function MessageActions(
     // If the browser refuses, the button keeps its icon, so the user sees that nothing was copied.
     if (!(await copyText(typeof copy === 'string' ? copy : copy(), button))) return;
     setCopied(true);
+    announce(button, words.copied);
     clearTimeout(timer.current);
     timer.current = setTimeout(setCopied, 2000, false);
   };
@@ -107,7 +108,6 @@ export const MessageActions = withRef(function MessageActions(
         </IconButton>
       ) : null}
       {children}
-      {copy === undefined ? null : <output className="nd-hidden nd">{copied ? words.copied : ''}</output>}
     </div>
   );
 });

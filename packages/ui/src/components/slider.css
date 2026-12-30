@@ -44,7 +44,7 @@
       inset-inline: -0.625rem;
       border: 1px solid transparent;
       border-radius: 99rem;
-      background: var(--nd-track);
+      background: var(--nd-meter-free);
     }
 
     .nd-slider-body:has(:disabled) > & {
@@ -198,12 +198,12 @@
     }
 
     &:disabled::-webkit-slider-thumb {
-      border-color: var(--nd-faint);
+      border-color: var(--nd-off);
       box-shadow: none;
     }
 
     &:disabled::-moz-range-thumb {
-      border-color: var(--nd-faint);
+      border-color: var(--nd-off);
       box-shadow: none;
     }
   }

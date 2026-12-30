@@ -17,13 +17,19 @@ A plain table also gets styles. For data that the application owns, use a [Table
 
 A wide table scrolls alone, with a fade at the end that has more. A word in a cell stays in one piece. If a library makes
 React elements from your Markdown, use `ProseTable` for the element `table`. Then the table also scrolls with the
-keyboard in each browser. A short number or a date in a cell stays in one line.
+keyboard in each browser. A short number or a date in a cell stays in one line, and a
+column of numbers stands at the end.
 
 While a `ProseTable` scrolls, its box has the name of the table for a screen reader: its `aria-label`, its `caption` or
 the texts of its heads.
 
-Set `boxed` on a `ProseTable` to keep a table with more than 12 rows in a box that scrolls, with a head that stays. To let
-the reader sort and filter the rows, use an [Answer table](../../table/answer-table.md).
+Set `boxed` on a `ProseTable` to put the table on a card. More than 12 rows then scroll in the card, below a head that
+stays. Without `boxed`, the table stands open in the text.
+
+[A table on a card](../../../examples/prose/boxed.tsx)
+
+A column with sentences keeps some width, and the table scrolls to the side for it. To let the reader sort and filter the
+rows, use an [Answer table](../../table/answer-table.md).
 
 [A table with ten columns](../../../examples/prose/wide.tsx)
 

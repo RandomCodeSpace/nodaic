@@ -6,8 +6,15 @@
     position: absolute;
     inset: 0;
     z-index: 1;
-    container: nd-rail / inline-size;
     pointer-events: none;
+    /* The marks stand in the space at the side of the text, and a press there never hits the text. */
+    --nd-rail-end: var(--nd-conversation-bar, 0px);
+    --nd-rail-width: calc(1.5rem - var(--nd-rail-end));
+    /* Also beside a scroll bar, the marks do not touch the card of the user. */
+    --nd-rail-mark: clamp(0.25rem, var(--nd-rail-width) - 0.375rem, 0.75rem);
+    --nd-rail-quiet: calc(var(--nd-rail-mark) * 0.67);
+    --nd-rail-chosen: calc(var(--nd-rail-mark) * 0.83);
+    --nd-rail-edge: calc((var(--nd-rail-width) - var(--nd-rail-mark)) / 2);
 
     [data-nd-over] ~ & {
       visibility: hidden;
@@ -17,9 +24,9 @@
   .nd-message-rail {
     position: absolute;
     inset-block-start: var(--nd-own-start, 0px);
-    inset-inline-end: 1.125rem;
+    inset-inline-end: var(--nd-rail-end);
     display: none;
-    inline-size: 2rem;
+    inline-size: var(--nd-rail-width);
     block-size: var(--nd-own-size, 0px);
     border-radius: var(--nd-radius-s);
     cursor: pointer;
@@ -34,13 +41,9 @@
       display: block;
     }
 
-    @media (pointer: coarse) {
-      inline-size: 2.75rem;
-    }
-
     &:focus-visible {
       outline: 2px solid var(--nd-focus);
-      outline-offset: 2px;
+      outline-offset: -2px;
     }
 
     /* The present message, and the one with the card. The script moves them. */
@@ -51,8 +54,8 @@
       inset-block-start: 0;
       /* Above the quiet marks */
       z-index: 1;
-      inset-inline-end: 0.375rem;
-      inline-size: 1.25rem;
+      inset-inline-end: var(--nd-rail-edge);
+      inline-size: var(--nd-rail-mark);
       block-size: 2px;
       translate: 0 var(--nd-own-at, 0);
       background: var(--nd-ink);
@@ -74,15 +77,15 @@
 
     &[data-chosen]::after {
       translate: 0 var(--nd-own-on, 0);
-      inline-size: 0.875rem;
+      inline-size: var(--nd-rail-chosen);
     }
   }
 
   .nd-message-rail-marks {
     position: absolute;
     inset-block: 0;
-    inset-inline-end: 0.375rem;
-    inline-size: 0.625rem;
+    inset-inline-end: var(--nd-rail-edge);
+    inline-size: var(--nd-rail-quiet);
     block-size: 100%;
   }
 
@@ -100,19 +103,14 @@
     position: absolute;
     /* Its middle is at the mark, but it does not go out of the conversation. */
     inset-block-start: clamp(3.5rem, var(--nd-own-card, 0px), 100% - 3.5rem);
-    inset-inline-end: 3.75rem;
+    inset-inline-end: calc(var(--nd-rail-end) + var(--nd-rail-width) + 0.5rem);
     display: grid;
     gap: 0.125rem;
     box-sizing: border-box;
     inline-size: 18rem;
     padding: 0.5rem 0.75rem 0.625rem;
     font-size: var(--nd-text-s);
-    line-height: 1.4;
     translate: 0 -50%;
-
-    @media (pointer: coarse) {
-      inset-inline-end: 4.5rem;
-    }
   }
 
   .nd-message-rail-facts {
@@ -131,30 +129,83 @@
     -webkit-line-clamp: 3;
   }
 
-  /* A narrow place, only with a pointer: the marks stand in the side of the text. */
-  @container nd-rail (width < 56rem) {
-    .nd-message-rail {
-      inset-inline-end: 0.625rem;
-      inline-size: 1.25rem;
+  /*
+   * With the start of the answer: the message first, then its answer, and the facts in the last line. All cards with an answer
+   * have one height, so they do not jump from mark to mark. A message without an answer has the height of its words.
+   */
+  .nd-message-rail-card[data-preview] {
+    --nd-rail-card: calc(var(--nd-text-s-line) * 4 + var(--nd-text-xs-line) + 2rem + 2px);
+    inset-block-start: clamp(
+      var(--nd-rail-card) / 2 + 0.5rem,
+      var(--nd-own-card, 0px),
+      100% - var(--nd-rail-card) / 2 - 0.5rem
+    );
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    inline-size: 20rem;
+    padding: 0.625rem 0.75rem;
+    line-height: var(--nd-text-s-line);
 
-      &::before,
-      &[data-chosen]::after {
-        inset-inline-end: 0.125rem;
-        inline-size: 0.75rem;
-      }
+    &:has(> .nd-message-rail-reply) {
+      block-size: var(--nd-rail-card);
+    }
 
-      &[data-chosen]::after {
-        inline-size: 0.625rem;
+    & > .nd-message-rail-text {
+      flex: none;
+      -webkit-line-clamp: 4;
+      font-weight: var(--nd-weight-medium);
+
+      &:has(+ .nd-message-rail-reply) {
+        -webkit-line-clamp: 2;
       }
     }
 
-    .nd-message-rail-marks {
-      inset-inline-end: 0.125rem;
-      inline-size: 0.5rem;
-    }
+    & > .nd-message-rail-facts {
+      order: 1;
+      justify-content: flex-start;
+      gap: 0;
+      margin-block-start: auto;
+      padding-block-start: 0.375rem;
+      line-height: var(--nd-text-xs-line);
 
-    .nd-message-rail-card {
-      inset-inline-end: 2.25rem;
+      & > .nd-message-rail-fact {
+        min-inline-size: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+
+        &::before {
+          content: '\00A0·\00A0';
+        }
+      }
+    }
+  }
+
+  .nd-message-rail-reply {
+    display: -webkit-box;
+    flex: none;
+    margin-block-start: 0.25rem;
+    overflow: hidden;
+    color: var(--nd-dim);
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+
+  /*
+   * Far from the text, the marks are longer and have more room for a press. The script knows the width, and it also decides
+   * if the marks show at all. A container would cost time in each picture of a scroll.
+   */
+  :not([data-width='full']) > .nd-message-rail-place[data-nd-wide] {
+    --nd-rail-end: 1.125rem;
+    --nd-rail-width: 2rem;
+    --nd-rail-mark: 1.25rem;
+    --nd-rail-quiet: 0.625rem;
+    --nd-rail-chosen: 0.875rem;
+    --nd-rail-edge: 0.375rem;
+
+    @media (pointer: coarse) {
+      --nd-rail-width: 2.75rem;
     }
   }
 

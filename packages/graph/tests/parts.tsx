@@ -40,6 +40,12 @@ const own = [
 
 const nothing = (): void => undefined;
 
+/** A live graph starts when a person sees it or wants to use it. This is the sign of a focus, without a focus. */
+export function wake(root: Element | Document = document): void {
+  for (const stage of root.querySelectorAll('.nd-graph-stage'))
+    stage.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
+}
+
 /** The live graph is there when its first view is. */
 export async function ready(root: Element): Promise<void> {
   const wait = (): boolean =>
@@ -48,8 +54,21 @@ export async function ready(root: Element): Promise<void> {
     ) &&
     !root.querySelector('.nd-mermaid-place') &&
     !root.querySelector('.nd-diagram-body[data-view="live"]:not(:has(.nd-graph-live[data-ready]))') &&
-    !root.querySelector('.nd-chart-area[data-state="wait"]');
-  for (let step = 0; step < 400 && !wait(); step++) await new Promise((done) => requestAnimationFrame(done));
+    !root.querySelector('.nd-chart-area[data-state="wait"]') &&
+    // A new block has the width of the last one until the observer tells its own. WebKit can need seconds for that. A drawing for
+    // a wider place is wider than its box, or it is hidden while it turns.
+    !root.querySelector('.nd-diagram-block:not([data-room]), .nd-diagram-body[style*="visibility"]') &&
+    [...root.querySelectorAll('.nd-diagram-press')].every((place) =>
+      [...place.querySelectorAll('.nd-graph-drawing')].every(
+        (drawing) => Number(drawing.getAttribute('width')) <= place.clientWidth + 1,
+      ),
+    );
+  // A new width comes one frame after the first picture.
+  for (let step = 0, good = 0; step < 400 && good < 3; step++) {
+    good = wait() ? good + 1 : 0;
+    wake(root);
+    await new Promise((done) => requestAnimationFrame(done));
+  }
   if (!wait()) throw new Error('A graph did not start.');
 }
 

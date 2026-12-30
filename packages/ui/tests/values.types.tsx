@@ -222,7 +222,15 @@ export const places = [
   // @ts-expect-error -- it has two names
   <ui.Popover key="" trigger={button} title="Filter" aria-label="Filter" />,
   <ui.Dialog key="" trigger={button} aria-label="A map" size="full" />,
-  <ui.Dialog key="" trigger={button} title="A map" size="content" before="Find" />,
+  <ui.Dialog key="" trigger={button} title="A map" size="content" shade="strong" before="Find" />,
+  // @ts-expect-error -- a search is no picture
+  <ui.Dialog
+    key=""
+    trigger={button}
+    aria-label="Search"
+    search={<ui.SearchInput label="Find" />}
+    shade="strong"
+  />,
   <ui.Dialog key="" trigger={button} header={false} aria-label="Settings" closeOnBack={false}>
     {(close) => close}
   </ui.Dialog>,
@@ -282,6 +290,65 @@ export const places = [
   // @ts-expect-error -- a question always has a visible title
   <ui.ConfirmDialog key="" trigger={button} aria-label="Stop?" confirmLabel="Stop" onConfirm={run} />,
   <ui.Reader key="" anchor={null} open={on} onOpenChange={run} title="report.pdf" />,
+  <ui.Reader
+    key=""
+    anchor={null}
+    open={on}
+    onOpenChange={run}
+    title="report.pdf"
+    aside="3 of 12"
+    hints={[{ keys: 'J', label: 'Next' }]}
+    showAnchor={false}
+  />,
+  <ui.Dialog key="" trigger={button} title="Files" aside="3" hints={[{ keys: 'J', label: 'Next' }]} />,
+  <ui.Dialog key="" trigger={button} aria-label="Files" search={<ui.SearchInput label="Search" />}>
+    Files
+  </ui.Dialog>,
+  <ui.Popover key="" trigger={button} title="Files" aside="3" />,
+  // @ts-expect-error -- without a title, there is no head with a place for it
+  <ui.Popover key="" trigger={button} aria-label="Files" aside="3" />,
+  <ui.Dialog
+    key=""
+    trigger={button}
+    aria-label="Files"
+    size="large"
+    search={
+      <ui.SearchInput
+        label="Search"
+        filter={<ui.SearchFilter label="Website" mark={<ui.Dot />} onRemove={run} />}
+      />
+    }
+    results={{ id: 'results', onKeyDown: (event) => event.preventDefault() }}
+    hints={[{ keys: 'Enter', label: 'Open' }]}
+  />,
+  // @ts-expect-error -- a filter must be removable
+  <ui.SearchFilter key="" label="Website" />,
+  // @ts-expect-error -- the height comes from the content, so it never fills the window
+  <ui.Dialog
+    key=""
+    trigger={button}
+    aria-label="Files"
+    size="full"
+    search={<ui.SearchInput label="Search" />}
+  />,
+  // @ts-expect-error -- only a dialog with a search has results
+  <ui.Dialog key="" trigger={button} title="Files" results={{ id: 'results' }} />,
+  <ui.Dialog
+    key=""
+    trigger={button}
+    aria-label="A"
+    search={<ui.SearchInput label="S" />}
+    // @ts-expect-error -- the design of the box is closed
+    results={{ style: {} }}
+  />,
+  // @ts-expect-error -- the search is the head, so there is no title
+  <ui.Dialog key="" trigger={button} title="Files" search={<ui.SearchInput label="Search" />} />,
+  // @ts-expect-error -- a screen reader needs the name of the window
+  <ui.Dialog key="" trigger={button} search={<ui.SearchInput label="Search" />} />,
+  // @ts-expect-error -- without a title, there is no head with a place for it
+  <ui.Dialog key="" trigger={button} aria-label="Files" aside="3" />,
+  // @ts-expect-error -- a key needs a text that says what it does
+  <ui.Dialog key="" trigger={button} title="Files" hints={[{ keys: 'J' }]} />,
   // @ts-expect-error -- the reader must know its row
   <ui.Reader key="" open={on} onOpenChange={run} title="report.pdf" />,
   // @ts-expect-error -- the application opens a reader
@@ -543,7 +610,30 @@ export const together = [
   // @ts-expect-error -- without `multiple`, it is always one file
   <ui.FileUpload key="" maxFiles={3} />,
   <ui.CodeView key="" label="a.ts" code={text} />,
+  <ui.CodeView key="" label="a.ts" code={text} variant="plain" />,
+  // @ts-expect-error -- a file is no card
+  <ui.CodeView key="" label="a.ts" code={text} variant="card" />,
   <ui.CodeView key="" label="a.ts" code={['a', 'b']} wrap added={[2, [3, 5]]} line={[120, 128]} jump={2} />,
+  <ui.CodeView
+    key=""
+    label="a.ts"
+    code={text}
+    gone={[{ before: 1, lines: [text] }]}
+    scrollRef={() => undefined}
+  />,
+  <ui.CodeView
+    key=""
+    label="a.ts"
+    code={text}
+    gone={undefined}
+    onGoneOpen={(before: number) => String(before)}
+  />,
+  // @ts-expect-error -- nothing can open without old lines
+  <ui.CodeView key="" label="a.ts" code={text} onGoneOpen={run} />,
+  // @ts-expect-error -- it gets a number
+  <ui.CodeView key="" label="a.ts" code={text} gone={[]} onGoneOpen={(before: string) => before} />,
+  // @ts-expect-error -- the old lines are a list
+  <ui.CodeView key="" label="a.ts" code={text} gone={[{ before: 1, lines: text }]} />,
   <ui.CodeView key="" label="a.ts" state="loading" line={120} />,
   <ui.CodeView key="" label="a.ts" state="failed" message="No connection" onRetry={run} />,
   <ui.CodeView key="" label="a.ts" state="binary" />,
@@ -572,8 +662,14 @@ export const together = [
   // @ts-expect-error -- a range has two ends
   <ui.CodeView key="" label="a.ts" code={text} line={[1, 2, 3]} />,
   <ui.Diff key="" path="a.ts" hunks={[]} />,
+  <ui.Diff key="" path="a.ts" hunks={[]} variant="plain" statusTag={false} />,
+  // @ts-expect-error -- a diff is no card
+  <ui.Diff key="" path="a.ts" hunks={[]} variant="card" />,
+  // @ts-expect-error -- an icon is an element
+  <ui.Diff key="" path="a.ts" hunks={[]} hunkActions={() => [{ label: 'a', icon: 'a', onClick: run }]} />,
   <ui.Diff key="" {...file} />,
   <ui.Diff key="" path="a.ts" state="loading" />,
+  <ui.Diff key="" path="a.ts" hunks={undefined} added={3} />,
   <ui.Diff key="" path="a.ts" state="loading" hunks={[]} />,
   <ui.Diff key="" path="a.ts" state="failed" message="No connection" onRetry={run} />,
   <ui.Diff key="" path="a.ts" state="binary" />,
@@ -596,6 +692,7 @@ export const together = [
     key=""
     path="a.ts"
     hunks={[]}
+    comments={[{ id: 'b', side: 'old', line: 2, text, detail: text }]}
     drafts={[{ id: 'a', side: 'new', line: 2, text, lostReason: text }]}
     onDraftsChange={run}
     onCommentAdd={run}
@@ -647,9 +744,22 @@ export const together = [
   <ui.Button key="" tone="warning">
     Allow all files
   </ui.Button>,
-  // @ts-expect-error -- use `variant="danger"`
-  <ui.Button key="" tone="danger">
+  <ui.Button key="" tone="danger" round>
     Stop
+  </ui.Button>,
+  <ui.Button key="" variant="quiet" flush tone="info">
+    Open
+  </ui.Button>,
+  <ui.Button key="" variant="quiet" flush="end">
+    Refresh
+  </ui.Button>,
+  // @ts-expect-error -- only `start` and `end`
+  <ui.Button key="" variant="quiet" flush="both">
+    Refresh
+  </ui.Button>,
+  // @ts-expect-error -- only a quiet button has no ground at rest
+  <ui.Button key="" variant="primary" flush>
+    Save
   </ui.Button>,
   // @ts-expect-error -- only a button with a text can stand in a sentence
   <ui.IconButton key="" label="Close" variant="link">
@@ -790,6 +900,28 @@ export const accessible = [
   <ui.Toolbar key="" label="" options={[]} />,
   // @ts-expect-error -- an empty text is no name
   <ui.Toolbar key="" label="Edit" options={[{ label: '', onClick: run }]} />,
+  <ui.RowLinks key="" rows={['a', 'b']} links={[{ from: 'a', to: 'b', tone: 'warning' }]}>
+    text
+  </ui.RowLinks>,
+  <ui.RowLinks key="" rows={[1, 2]} links={[{ from: 1, to: 2 }]}>
+    text
+  </ui.RowLinks>,
+  // @ts-expect-error -- there is no row with this key
+  <ui.RowLinks key="" rows={['a', 'b']} links={[{ from: 'a', to: 'c' }]}>
+    text
+  </ui.RowLinks>,
+  // @ts-expect-error -- a key of a different type is no key of a row
+  <ui.RowLinks key="" rows={[1, 2]} links={[{ from: '1', to: 2 }]}>
+    text
+  </ui.RowLinks>,
+  // @ts-expect-error -- a link has one of three tones
+  <ui.RowLinks key="" rows={['a', 'b']} links={[{ from: 'a', to: 'b', tone: 'danger' }]}>
+    text
+  </ui.RowLinks>,
+  // @ts-expect-error -- without the order of the rows, the server does not know the lanes
+  <ui.RowLinks key="" links={[]}>
+    text
+  </ui.RowLinks>,
   <ui.Row key="" onClick={run} expanded={false} onExpandedChange={run} foldLabel="The files in src" level={2}>
     src
   </ui.Row>,
@@ -1089,6 +1221,33 @@ export const menus = [
   />,
   // @ts-expect-error -- an option needs a text
   <ui.MenuRadioGroup key="" label="Size" options={[{ value: 's', label: '' }]} />,
+  <ui.MenuRadioGroup
+    key=""
+    label="Size"
+    columns={['Read', 'Write']}
+    columnsNote="Credits"
+    options={[
+      { value: 's', label: 'S', cells: ['1', <b key="">2</b>] },
+      { value: 'm', label: 'M', cells: ['1', null] },
+      { value: 'l', label: 'L' },
+    ]}
+    defaultValue="m"
+  />,
+  <ui.MenuRadioGroup
+    key=""
+    label="Size"
+    columns={['Read', 'Write']}
+    // @ts-expect-error -- there are two columns
+    options={[{ value: 's', label: 'S', cells: ['1'] }]}
+  />,
+  <ui.MenuRadioGroup
+    key=""
+    label="Size"
+    // @ts-expect-error -- the columns have no names
+    options={[{ value: 's', label: 'S', cells: ['1'] }]}
+  />,
+  // @ts-expect-error -- a note of no columns
+  <ui.MenuRadioGroup key="" label="Size" options={sizes} columnsNote="Credits" />,
   // @ts-expect-error -- the option is not off, so nobody sees the reason
   <ui.MenuRadioGroup key="" label="Size" options={[{ value: 's', label: 'S', reason: 'No room' }]} />,
   // @ts-expect-error -- a group needs a title
@@ -1226,6 +1385,23 @@ export const tracks = [
     onValueChange={(stop: 'low' | 'high') => stop}
     action={{ label: 'Default', onClick: run }}
   />,
+  <ui.StopTrack key="" label="Effort" options={stops} names="title" />,
+  <ui.StopTrack
+    key=""
+    label="Effort"
+    options={stops}
+    emptyText="Automatic"
+    action={{ label: 'Default', 'aria-label': 'Default effort', onClick: run }}
+  />,
+  <ui.StopTrack
+    key=""
+    label="Effort"
+    options={stops}
+    // @ts-expect-error -- a person says the words that they see
+    action={{ label: 'Default', 'aria-label': 'Normal effort', onClick: run }}
+  />,
+  // @ts-expect-error -- there is no such place
+  <ui.StopTrack key="" label="Effort" options={stops} names="head" />,
   // @ts-expect-error -- no stop has this value
   <ui.StopTrack key="" label="Effort" options={stops} defaultValue="medium" />,
   // @ts-expect-error -- nobody could change this value
@@ -1298,6 +1474,12 @@ export const pictures = [
 /** A name of a file without a press, and the name of a block of code. */
 export const quietNames = [
   <ui.FileLink key="" path="src/app.ts" lines="25" plain />,
+  <ui.FileLink key="" path="src/app.ts" lines="25" waiting />,
+  <ui.FileLink key="" path="src/app.ts" waiting href="/src/app.ts" />,
+  // @ts-expect-error -- nobody knows yet if there is a file to open
+  <ui.FileLink key="" path="src/app.ts" waiting onClick={run} />,
+  // @ts-expect-error -- it is one of the two
+  <ui.FileLink key="" path="src/app.ts" waiting plain />,
   // @ts-expect-error -- a link in a button does not work
   <ui.FileLink key="" path="src/app.ts" plain href="/src/app.ts" />,
   // @ts-expect-error -- there is nothing to press
@@ -1308,11 +1490,22 @@ export const quietNames = [
   <ui.CodeBlock key="" code="ls" title="Command" />,
   // @ts-expect-error -- the title is the name already
   <ui.CodeBlock key="" code="ls" title="Command" label="The command" />,
+  <ui.ShellBlock
+    key=""
+    entries={[{ command: 'ls' }, { command: 'pwd', output: '/home' }]}
+    height="small"
+    follow
+  />,
+  // @ts-expect-error -- an output has a command
+  <ui.ShellBlock key="" entries={[{ output: '/home' }]} />,
+  // @ts-expect-error -- the look has the prompt
+  <ui.ShellBlock key="" entries={[]} prompt=">" />,
 ];
 
 /** A code for the camera of a phone. */
 export const codes = [
   <ui.QrCode key="" value={text} label="Open this page" size="small" />,
+  <ui.QrCode key="" value={text} label="Open this page" size="fill" />,
   // @ts-expect-error -- an empty code says nothing
   <ui.QrCode key="" value="" label="Open this page" />,
   // @ts-expect-error -- a screen reader needs a name
@@ -1365,4 +1558,146 @@ export const veils = [
   <ui.Veil key="">{text}</ui.Veil>,
   // @ts-expect-error -- it lies over something
   <ui.Veil key="" loading />,
+];
+
+const free = [
+  { label: 'Used', value: 40 },
+  { label: 'Free', value: 60, free: true },
+] as const;
+
+/** The calm forms of controls and lists. */
+export const calm = [
+  <ui.Select key="" wide options={[{ value: 'a', label: 'One' }]} defaultValue="a" />,
+  <ui.Link key="" quiet href="/a">
+    {text}
+  </ui.Link>,
+  <ui.Button key="" variant="link" quiet tone="info" />,
+  // @ts-expect-error -- only a button that looks as a link has a line
+  <ui.Button key="" variant="primary" quiet />,
+  // @ts-expect-error -- the words of a link start at the edge already
+  <ui.Button key="" variant="link" quiet flush />,
+  <ui.ButtonLink key="" variant="link" quiet tone="info" href="/a" />,
+  // @ts-expect-error -- a button with a ground has no line
+  <ui.ButtonLink key="" quiet href="/a" />,
+  <ui.List key="" dense />,
+  // @ts-expect-error -- a list is dense or compact
+  <ui.List key="" dense compact />,
+  <ui.TimelineItem key="" title="Deployed" time="12:04" state={<ui.Tag>Done</ui.Tag>} />,
+  <ui.Meter key="" label="Space" value={40} mark={80} markText="Limit" />,
+  <ui.ShareMeter key="" label="Space" parts={free} limit={80} limitText="Limit" />,
+  <ui.QrCode key="" size="fill" value={[text, text]} columns={2} label="Two parts" />,
+  // @ts-expect-error -- some codes need the place, and not a size for one
+  <ui.QrCode key="" size="small" value={[text, text]} label="Two parts" />,
+  // @ts-expect-error -- one code has no columns
+  <ui.QrCode key="" size="fill" value={text} columns={2} label="One" />,
+];
+
+/** The ground of a row with columns of the application. */
+export const grounds = [
+  <ui.RowGround key="" as="li" chosen off className="columns">
+    <ui.RowPress onClick={run}>{text}</ui.RowPress>
+  </ui.RowGround>,
+  <ui.RowPress key="" href="/a" target="_blank">
+    {text}
+  </ui.RowPress>,
+  // @ts-expect-error -- a row is a part of a list or of the page
+  <ui.RowGround key="" as="tr" />,
+  // @ts-expect-error -- a link cannot be off
+  <ui.RowPress key="" href="/a" disabled>
+    {text}
+  </ui.RowPress>,
+  // @ts-expect-error -- the button needs a name
+  <ui.RowPress key="" onClick={run} />,
+  <ui.ProgressCircle key="" label="Copy" size="xs" value={40} />,
+];
+
+const marks = [
+  { value: '', label: 'No icon' },
+  { value: 'file', label: 'File', icon: <ui.FileIcon /> },
+  { value: 'ab', label: 'The letters AB', text: 'AB' },
+] as const;
+
+/** One icon from a few. */
+export const iconChoices = [
+  <ui.IconChoice key="" label="Icon" options={marks} defaultValue="" name="icon" series={3} required />,
+  <ui.IconChoice key="" options={marks} value="ab" onValueChange={(icon: '' | 'file' | 'ab') => icon} />,
+  // @ts-expect-error -- no option has this value
+  <ui.IconChoice key="" options={marks} defaultValue="folder" />,
+  // @ts-expect-error -- nobody could change this value
+  <ui.IconChoice key="" options={marks} value="ab" />,
+  // @ts-expect-error -- an icon needs a name
+  <ui.IconChoice key="" options={[{ value: 'a', label: '', text: 'A' }]} />,
+  // @ts-expect-error -- it is an icon or a text, not both
+  <ui.IconChoice key="" options={[{ value: 'a', label: 'A', text: 'A', icon: <ui.FileIcon /> }]} />,
+  // A list that is made while the program runs
+  <ui.IconChoice
+    key=""
+    options={[
+      { value: '', label: 'No icon' },
+      ...marks.slice(1).map(({ label }) => ({ value: label.toLowerCase(), label, text: 'A' })),
+    ]}
+  />,
+  // @ts-expect-error -- only the empty value has a mark of its own
+  <ui.IconChoice key="" options={[{ value: 'a', label: 'A' }]} />,
+  // @ts-expect-error -- the look has 8 colors of data
+  <ui.IconChoice key="" options={marks} series={9} />,
+];
+
+/** A menu that is a sheet on a phone. */
+export const sheets = [
+  <ui.Menu key="" phone="sheet" title="Model" trigger={<ui.Button />}>
+    {text}
+  </ui.Menu>,
+  // @ts-expect-error -- a sheet has a title
+  <ui.Menu key="" phone="sheet" trigger={<ui.Button />}>
+    {text}
+  </ui.Menu>,
+  // @ts-expect-error -- the title is not empty
+  <ui.Menu key="" phone="sheet" title="" trigger={<ui.Button />}>
+    {text}
+  </ui.Menu>,
+  // @ts-expect-error -- only the sheet shows a title
+  <ui.Menu key="" title="Model" trigger={<ui.Button />}>
+    {text}
+  </ui.Menu>,
+  <ui.ContextMenu key="" phone="sheet" title="Area" trigger={<p />}>
+    {text}
+  </ui.ContextMenu>,
+];
+
+/** The button that finds a name can be off, and only then it says why. */
+const name = { label: 'Name', value: 'a', open: true, onOpen: run, onDone: run };
+const find = { label: 'Find a name', icon: <ui.CloseIcon />, run: () => Promise.resolve(null) };
+export const suggestions = [
+  <ui.Row key="" rename={{ ...name, suggest: { ...find, disabled: true, reason: 'It is on its way' } }}>
+    {text}
+  </ui.Row>,
+  <ui.Row key="" rename={{ ...name, suggest: { ...find, disabled: on } }}>
+    {text}
+  </ui.Row>,
+  // @ts-expect-error -- a reason is for a button that is off
+  <ui.Row key="" rename={{ ...name, suggest: { ...find, reason: 'It is on its way' } }}>
+    {text}
+  </ui.Row>,
+];
+
+/** An icon button that is off can say why. */
+export const reasons = [
+  <ui.IconButton key="" label="Edit" disabled reason="The answer still grows">
+    <ui.CloseIcon />
+  </ui.IconButton>,
+  <ui.IconButton key="" label="Edit" disabled={on} reason={on ? 'The answer still grows' : undefined}>
+    <ui.CloseIcon />
+  </ui.IconButton>,
+  <ui.IconButton key="" label="Edit" variant={on ? 'danger' : 'quiet'} disabled={on}>
+    <ui.CloseIcon />
+  </ui.IconButton>,
+  // @ts-expect-error -- a reason is for a button that is off
+  <ui.IconButton key="" label="Edit" reason="The answer still grows">
+    <ui.CloseIcon />
+  </ui.IconButton>,
+  // @ts-expect-error -- a reason is a text
+  <ui.IconButton key="" label="Edit" disabled reason={3}>
+    <ui.CloseIcon />
+  </ui.IconButton>,
 ];

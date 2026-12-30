@@ -68,6 +68,38 @@
     }
   }
 
+  /* In a text, the values start at the same edge as the words of a `List` with marks. */
+  .nd-prose .nd-description-list[data-orientation='horizontal'] {
+    & > div {
+      column-gap: 0.75rem;
+    }
+
+    & > div + div {
+      border-block-start: 1px solid var(--nd-line-row);
+    }
+
+    & dt {
+      flex: none;
+      inline-size: var(--nd-first-column);
+      overflow-wrap: anywhere;
+    }
+
+    & dd {
+      flex-basis: 7rem;
+    }
+
+    /* The grid says how wide its names are. */
+    &[data-compact] dt {
+      inline-size: auto;
+    }
+  }
+
+  /* Alone in a text, the names take only the room of their words. */
+  .nd-prose:has(.nd-list[data-marks='word'], .nd-description-place ~ .nd-description-place)
+    .nd-description-list[data-compact][data-orientation='horizontal'] {
+    grid-template-columns: var(--nd-first-column) minmax(0, 1fr);
+  }
+
   .nd-description-place {
     container-type: inline-size;
   }

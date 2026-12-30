@@ -24,13 +24,12 @@
     font-family: var(--nd-font);
     font-size: var(--nd-text-m);
     font-weight: var(--nd-weight);
-    line-height: 1.45;
+    line-height: var(--nd-text-m-line);
     accent-color: var(--nd-accent);
     scrollbar-color: var(--nd-line-strong) transparent;
   }
 
   ::selection {
-    color: var(--nd-on-info-tag);
-    background: var(--nd-info-tag);
+    background: var(--nd-selection);
   }
 }

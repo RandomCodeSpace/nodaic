@@ -2,11 +2,12 @@
 
 import { Dialog } from '@base-ui/react/dialog';
 import { useRef, type ForwardedRef, type ReactElement, type ReactNode } from 'react';
-import { IconButton } from './button.tsx';
 import { ChoiceList, type Choice, type ChoiceHint } from './choice-list.tsx';
+import { CloseWord } from './close-button.tsx';
 import type { Name, OpenableWindow } from './closed-types.ts';
 import { cx } from './cx.ts';
-import { CloseIcon, SearchIcon } from './icons.tsx';
+import { SearchIcon } from './icons.tsx';
+import { KeyHints } from './key-hints.tsx';
 import type { NativeProps } from './native-props.ts';
 import type { Closing, FinalFocus, Part } from './popup.ts';
 import { ScrollBody } from './scroll-body.tsx';
@@ -135,29 +136,25 @@ export const SearchWindow = withRef(function SearchWindow(
       state={state}
       aria-label={label}
       initialFocus={input}
-      className={cx('nd-finder', className)}
+      className={cx('nd-search-window nd-finder', className)}
       data-wide={wide ? '' : undefined}
     >
-      <div className="nd-finder-head nd">
-        <SearchIcon />
-        <input
-          ref={input}
-          type="text"
-          aria-label={field}
-          placeholder={placeholder ?? words.search}
-          autoComplete="off"
-          spellCheck={false}
-          className="nd-finder-field nd"
-          value={query}
-          onChange={(event) => onQueryChange(event.target.value)}
-        />
-        <Dialog.Close
-          render={
-            <IconButton label={words.close}>
-              <CloseIcon />
-            </IconButton>
-          }
-        />
+      <div className="nd-dialog-search nd">
+        <span className="nd-search nd">
+          <SearchIcon />
+          <input
+            ref={input}
+            type="text"
+            aria-label={field}
+            placeholder={placeholder ?? words.search}
+            autoComplete="off"
+            spellCheck={false}
+            className="nd-input nd"
+            value={query}
+            onChange={(event) => onQueryChange(event.target.value)}
+          />
+        </span>
+        <Dialog.Close render={<CloseWord />} />
       </div>
       {tools ? <div className="nd-finder-tools nd">{tools}</div> : null}
       <div className="nd-finder-main nd">
@@ -173,7 +170,8 @@ export const SearchWindow = withRef(function SearchWindow(
           loading={loading ?? false}
           empty={empty}
           error={error}
-          hints={hints ?? []}
+          // With a foot, the keys are the last line of the window.
+          hints={foot ? [] : (hints ?? [])}
           onHighlight={onHighlight}
           onTake={(value) => {
             state.change(false, 'item');
@@ -187,6 +185,11 @@ export const SearchWindow = withRef(function SearchWindow(
         ) : null}
       </div>
       {foot ? <div className="nd-finder-foot nd">{foot}</div> : null}
+      {foot && hints?.length ? (
+        <div className="nd-finder-keys nd">
+          <KeyHints hints={hints} />
+        </div>
+      ) : null}
     </Window>
   );
 });

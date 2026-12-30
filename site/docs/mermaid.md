@@ -45,13 +45,23 @@ A flowchart with 60 steps or less has a switch with three views:
 
 - `live`: a person can move a step with the pointer, or with Shift and an arrow key. The lines follow. A press on a step
   shows its lines and makes the others quiet. "Reset layout" puts all steps back.
-- `picture`: a drawing. A press opens the large view. All other kinds are always a picture.
+- `picture`: a drawing. A short press opens the large view. All other kinds are always a picture.
 - `source`: the text.
 
 `defaultView` is the first view, and it is `picture` without your choice. The code that moves the steps loads only for
 `live`. Set `views` to leave a view out. With one view, there is no switch. `aside` puts your own things in the head.
 
-A plain wheel, the Space key and one finger always move the page, and not the diagram.
+A flowchart in a text is at most 320 pixels high. If it needs a little more space, it becomes smaller, but its
+letters keep 10 pixels or more. If it needs more space, it starts at its first step, its edge is soft where it goes on, and the large view shows the rest. All other kinds
+show complete. The buttons for the zoom come with the pointer or the focus.
+
+In a place of 560 pixels or less, for example on a phone, a person sees the complete flowchart. If it goes to the side and
+would become too small, it goes from top to bottom there. Then it can be 560 pixels high. Only a very large flowchart
+starts at its first step, as in a wide place. The width of the place decides this, not the width of the window. `Mermaid`
+and `MermaidPicture` do the same without a limit for the height. The large view keeps the direction of the text.
+
+A plain wheel, the Space key and one finger always move the page, and not the diagram. In the large view, a part of
+the drawing always stays in the window.
 
 ## Show a text that is not complete
 
@@ -70,7 +80,19 @@ text.
 
 - `onDrawn` gives the size of the drawing. If you keep it, give it back in `height` at the next visit. Then the place is
   correct from the start.
+- `ahead` finds the heights also while the diagrams are far away. Then a fast scroll to a diagram that nobody saw moves
+  nothing, and `onDrawn` runs early.
 - `fallback` is what the place shows until the drawing comes. Without it, the place is empty.
+
+With `ahead`, the page measures one diagram after the other, and the nearest one is first. It does this only while the
+page has nothing to do: it waits while a person scrolls, types or presses, while a diagram near the view draws, and while
+the page is hidden. It keeps only the height, so the drawings need no memory. For 50 diagrams, this takes about a second.
+A text with more than 6,000 characters waits until it is near, unless it is a flowchart. A diagram that has a `height`
+is not measured.
+
+```tsx
+<MermaidBlock text={text} height={saved?.height} onDrawn={save} ahead />
+```
 
 A page keeps its last 50 drawings, so a diagram that comes back is there at once.
 

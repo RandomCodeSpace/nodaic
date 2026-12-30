@@ -1,11 +1,11 @@
 import { detectType, parse, render } from 'pele';
 import type { ForwardedRef, ReactElement } from 'react';
-import { withRef } from '@nodaic/ui/internal';
-import { GraphPicture } from '../picture.tsx';
+import { cx, withRef } from '@nodaic/ui/internal';
+import { GraphContent } from '../picture.tsx';
 import { english, type GraphWords } from '../words.ts';
 import { draw } from './draw.ts';
 import { DrawingFigure } from './figure.tsx';
-import { readFlowchart } from './flowchart.ts';
+import { readForPicture } from './both.ts';
 import type { NativeProps } from '@nodaic/ui';
 
 export interface MermaidPictureProps extends Omit<NativeProps<'figure'>, 'children'> {
@@ -29,9 +29,24 @@ export const MermaidPicture = withRef(function MermaidPicture(
 ): ReactElement {
   const name = label ?? words?.diagram ?? english.diagram;
   if (detectType(text) === 'flowchart') {
-    const { label: title, description: _, ...graph } = readFlowchart(text);
+    const { chart, places, turned } = readForPicture(text);
+    const { label: title, description: _, ...graph } = chart;
     return (
-      <GraphPicture {...rest} ref={ref} {...graph} label={label ?? title ?? name} {...(words && { words })} />
+      <figure
+        {...rest}
+        ref={ref}
+        className={cx('nd-graph-picture nd-diagram', rest.className)}
+        data-turn={turned?.below}
+      >
+        <GraphContent
+          {...graph}
+          label={label ?? title ?? name}
+          words={words}
+          reading
+          places={places}
+          turned={turned && { nodes: turned.chart.nodes, places: turned.places }}
+        />
+      </figure>
     );
   }
   const drawing = draw(text, { parse, render });

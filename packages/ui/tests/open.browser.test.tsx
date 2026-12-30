@@ -41,9 +41,15 @@ const ends: readonly (readonly [string, OpenReason, () => Promise<unknown>])[] =
   ['ContextMenu', 'item', () => page.getByRole('menuitem').click()],
   ['Combobox', 'item', () => page.getByRole('option', { name: 'next' }).click()],
   ['CommandPalette', 'item', () => page.getByRole('option', { name: 'Copy' }).click()],
-  ...['Dialog', 'Drawer', 'CommandPalette', 'Lightbox', 'Tour'].map(
+  ...['Dialog', 'Drawer', 'Lightbox', 'Tour'].map(
     (name) => [name, 'close-button', () => page.getByRole('button', { name: 'Close' }).click()] as const,
   ),
+  // It shows only for a finger, so a mouse cannot press it here.
+  [
+    'CommandPalette',
+    'close-button',
+    () => Promise.resolve(document.querySelector<HTMLElement>('.nd-dialog-search > .nd-button')?.click()),
+  ],
   ['ConfirmDialog', 'close-button', () => page.getByRole('button', { name: 'Cancel' }).click()],
   ['ConfirmDialog', 'done', () => page.getByRole('button', { name: 'Stop' }).click()],
   ['Tour', 'done', () => page.getByRole('button', { name: 'Finish' }).click()],

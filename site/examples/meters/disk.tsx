@@ -1,4 +1,4 @@
-import { MeterKey, ShareMeter, Stack } from '@nodaic/ui';
+import { MeterKey, ShareMeter, Stack, Text } from '@nodaic/ui';
 import type { ReactElement } from 'react';
 
 const parts = [
@@ -10,8 +10,9 @@ const parts = [
 export default function Disk(): ReactElement {
   return (
     <Stack gap="s">
-      <ShareMeter label="Disk" parts={parts} limit={400} />
+      <ShareMeter label="Disk" parts={parts} limit={400} limitText="Limit" />
       <MeterKey parts={parts} />
+      <Text tone="neutral">The line is at 400 GB, where the oldest copies go away.</Text>
     </Stack>
   );
 }

@@ -37,7 +37,14 @@ react to a press in 32 pixels, or in 44 pixels with a finger. Only a `medium` bu
 
 [A button after a text](../../../examples/button/link.tsx)
 
+Outside of a sentence, `quiet` takes the line away until the pointer or the focus is on it. `ButtonLink` has the same with
+`variant="link"`. With a `tone`, the words have its color.
+
 ## Say why a button is off
+
+An `IconButton` with `disabled` can have a `reason`. It then stays reachable, its title shows the reason below the pointer, and a
+screen reader says it. The title comes only with a pointer. For the keyboard too, put a [Tooltip](../overlays/tooltip.md) around
+the button.
 
 A button with `disabled` gets no focus. If it must say why it is off, put a [Tooltip](../overlays/tooltip.md) around it: then it
 stays reachable. With `aria-disabled` it looks off, but your `onClick` runs, for example to show what is missing.
@@ -46,6 +53,9 @@ stays reachable. With `aria-disabled` it looks off, but your `onClick` runs, for
 
 A `quiet` button can have a `tone`. With `neutral`, it is grey until the pointer or the focus is on it. Use this for a page
 with many small buttons. With a different tone, only its text has the color.
+
+A `quiet` button has space around its words, but no ground. With `flush`, its words start at the edge of the text around it.
+Use `flush="end"` for the last button in the head of a page. It also works with `IconButton`.
 
 A `primary` button with `tone="danger"` is red. Use it only for the last step before a loss.
 

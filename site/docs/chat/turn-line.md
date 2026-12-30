@@ -9,12 +9,23 @@ order: 907
 Use it above or below an answer. It says how long the assistant worked and what it changed. A press opens the details,
 for example a [Step list](step-list.md). They have no elements before that.
 
+The line is quiet: the counts of lines are its only color. The arrow is last. It shows with the pointer or the focus, and
+always on a touch screen.
+
 With `pressLabel`, a screen reader hears what a press does after the facts, for example "28s. Show the details".
+
+## Open the changes with one press
+
+Set `onOpen` in `changes`. Then the number of files and the counts are a button of their own at the end of the line, before
+the arrow.
+
+[Two places to press](../../examples/turn-line/changes.tsx)
 
 ## Follow a turn that runs
 
 Set `state="running"`, and say in `doing` what runs. Give the time as [Duration](../components/data/duration.md) with
 `since`. When the turn ends, change the `state`. The line keeps its height and its focus.
+While it runs, its words have a color, and the time and the other facts stay grey.
 
 [Start and end a turn](../../examples/turn-line/live.tsx)
 

@@ -1,68 +1,99 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, test } from 'vitest';
+import { grounds } from '../src/components/color-edge.ts';
 import {
   apartWhenDim,
   color,
   contrast,
   hueOf,
   lightness,
+  luminance,
   over,
   readLook,
   strengthOf,
+  type Rgba,
   type Scheme,
 } from './look.ts';
 import { unknownVariables } from './variables.ts';
 
 const looks = ['paper', 'transit'] as const;
 const schemes: readonly Scheme[] = ['light', 'dark'];
-const pages = ['canvas', 'rail', 'panel', 'raised', 'float'] as const;
+const pages = [
+  'canvas',
+  'rail',
+  'panel',
+  'raised',
+  'float',
+  'window',
+  'window-card',
+  'reader',
+  'nested',
+] as const;
+/** The page, and the card of an own message, which can have each part in it. */
+const surfaces = [...pages, 'bubble', 'code'] as const;
 const tones = ['neutral', 'info', 'success', 'warning', 'attention', 'danger'] as const;
 
 // Text needs 4.5:1, and a mark or the limit of a control needs 3:1 (WCAG 2.2 AA).
 const text: readonly (readonly [string, readonly string[]])[] = [
-  ['ink', [...pages, 'well', 'well-focus', 'highlight', 'row-selected']],
-  ['dim', [...pages, 'well', 'segmented', 'highlight', 'row-selected']],
-  ['link', pages],
+  ['ink', [...surfaces, 'well', 'well-focus', 'highlight', 'row-selected']],
+  ['text', [...surfaces, 'well', 'well-focus', 'highlight', 'row-selected']],
+  ['dim', [...surfaces, 'well', 'highlight', 'row-selected']],
+  ['link', surfaces],
+  // The counts of lines also stand in rows.
+  ['added', [...surfaces, 'well', 'highlight', 'row-selected']],
+  ['removed', [...surfaces, 'well', 'highlight', 'row-selected']],
+  ['live', surfaces],
   ['on-accent', ['accent-fill', 'accent-fill-hover', 'accent-fill-press']],
   ['on-danger', ['danger-fill', 'danger-fill-hover']],
   ['on-selected', ['selected']],
-  ['on-selected-dim', ['selected']],
+  // In a part that is selected, they are `ink` and `dim`.
+  ['on-selected-dim', ['selected', 'thumb']],
   ['on-thumb', ['thumb']],
+  // A selected text keeps its color.
+  ...['ink', 'text', 'dim', 'link'].map((word) => [word, ['selection']] as const),
+  ['on-tip', ['tip']],
+  // What a person writes
+  ['ink', ['field-focus']],
+  ['dim', ['field-focus']],
+  ['on-warning-soft', ['warning-soft']],
   ['on-mark', ['mark']],
   ['on-mark-current', ['mark-current']],
   ['rail-title', ['rail', 'panel']],
-  // The lines of a diff: the text and its numbers, and the sign in the color of its tone
-  ['ink', ['diff-added', 'diff-removed', 'diff-added-word', 'diff-removed-word']],
-  ['dim', ['diff-added', 'diff-removed', 'diff-added-word', 'diff-removed-word']],
-  ['success-text', ['diff-added']],
-  ['danger-text', ['diff-removed']],
+  // A changed line of code: its words, the words that changed in it, its sign, and all other text of code
+  ['diff-added-text', ['diff-added', 'diff-added-word']],
+  ['diff-removed-text', ['diff-removed', 'diff-removed-word']],
+  ['text', ['diff-added', 'diff-removed']],
+  ['dim', ['diff-added', 'diff-removed']],
+  ['line-number', [...pages, 'code', 'diff-added', 'diff-removed', 'row-selected']],
+  ['added', ['diff-added']],
+  ['removed', ['diff-removed']],
   // The text in a panel of a graph
   ['ink', ['graph-panel']],
   ['dim', ['graph-panel']],
   ['danger-text', ['graph-panel']],
   ...tones.flatMap((tone) => [
-    [`${tone}-text`, [...pages, `${tone}-wash`]] as const,
+    [`${tone}-text`, [...surfaces, `${tone}-wash`]] as const,
     [`on-${tone}-tag`, [`${tone}-tag`]] as const,
+    [`on-${tone}-solid`, [`${tone}-solid`]] as const,
   ]),
   ...tones.map((tone) => ['ink', [`${tone}-wash`]] as const),
+  // The word of a state in the current row of a table
+  ...tones.map((tone) => [`${tone}-text`, ['row-selected']] as const),
 ];
 
 const marks: readonly (readonly [string, readonly string[]])[] = [
-  ['focus', pages],
-  ['stop-current', pages],
-  // The line below a changed word
-  ['success-text', ['diff-added-word']],
-  ['danger-text', ['diff-removed-word']],
+  ['focus', surfaces],
+  ['stop-current', surfaces],
   ['graph-line', ['canvas', 'raised', 'graph-panel']],
   ['graph-done', ['canvas', 'raised', 'graph-panel']],
-  ['accent', pages],
-  ['line-strong', pages],
-  ['switch-off', pages],
-  ['switch-on', [...pages, 'knob']],
+  ['accent', surfaces],
+  ['line-strong', surfaces],
+  ['switch-off', surfaces],
+  ['switch-on', [...surfaces, 'knob']],
   ['on-check', ['switch-on']],
   ['switch-thumb', ['switch-off']],
-  ...tones.map((tone) => [tone, [...pages, 'graph-panel']] as const),
+  ...tones.map((tone) => [tone, [...surfaces, 'graph-panel']] as const),
 ];
 
 const series = [1, 2, 3, 4, 5, 6, 7, 8].map((part) => `series-${String(part)}`);
@@ -80,6 +111,9 @@ describe.each(looks)('%s', (name) => {
   describe.each(schemes)('%s', (scheme) => {
     const ratio = (front: string, back: string): number =>
       contrast(color(look, front, scheme), color(look, back, scheme));
+    /** How different the lightness of two grounds is. */
+    const apart = (a: string, b: string): number =>
+      Math.abs(lightness(color(look, a, scheme)) - lightness(color(look, b, scheme)));
     const tooLow = (pairs: typeof text, limit: number): string[] =>
       pairs.flatMap(([front, backs]) =>
         backs
@@ -87,8 +121,50 @@ describe.each(looks)('%s', (name) => {
           .map((back) => `${front} on ${back}: ${ratio(front, back).toFixed(2)}`),
       );
 
+    test('a color of data has 3:1 on each ground, and the edge of a different color does too', () => {
+      expect(
+        tooLow(
+          series.map((one) => [one, pages] as const),
+          3,
+        ),
+      ).toEqual([]);
+      expect(tooLow([['line-strong', pages]], 3)).toEqual([]);
+      const light = pages.map((page) => luminance(color(look, page, scheme)));
+      if (scheme === 'light') expect(Math.min(...light)).toBeGreaterThanOrEqual(grounds.light);
+      else expect(Math.max(...light)).toBeLessThanOrEqual(grounds.dark);
+    });
+
     test('text has a contrast of 4.5:1 or more', () => {
       expect(tooLow(text, 4.5)).toEqual([]);
+    });
+
+    test('each color of code has a contrast of 4.5:1 or more, also in the light of a jump', () => {
+      const [flash = [], own = []] = ['flash', 'code-view'].map((file) =>
+        [
+          ...readFileSync(join(import.meta.dirname, `../src/components/${file}.css`), 'utf8').matchAll(
+            /opacity: ([\d.]+)/g,
+          ),
+        ].map(([, value]) => Number(value)),
+      );
+      const light = Math.max(...flash);
+      expect(Math.max(...own)).toBe(light);
+      expect(light).toBeGreaterThan(0.4);
+      const [red, green, blue] = color(look, 'light', scheme);
+      const lines = [...surfaces, 'diff-added', 'diff-removed', 'row-selected'];
+      const words = ['ink', 'dim', 'link', ...[...tones, ...series].map((each) => `${each}-text`)];
+      for (const strength of [0, light / 2, light])
+        expect(
+          lines.flatMap((line) => {
+            const seen = over([red, green, blue, strength], color(look, line, scheme));
+            // A person must see the light too.
+            const far = strength === light && apartWhenDim(seen, color(look, line, scheme), 1) < 0.028;
+            const low = words.filter((word) => contrast(color(look, word, scheme), seen) < 4.5);
+            return [...(far ? [`${line}: no light`] : []), ...low.map((word) => `${word} on ${line}`)];
+          }),
+          String(strength),
+        ).toEqual([]);
+      // The arrow of the line
+      expect(lines.filter((line) => ratio('accent', line) < 3)).toEqual([]);
     });
 
     test('text in the bar has a contrast of 4.5:1 or more', () => {
@@ -107,20 +183,84 @@ describe.each(looks)('%s', (name) => {
       expect(tooLow(marks, 3)).toEqual([]);
     });
 
-    test('a bar has a contrast of 3:1 or more on its track, and the track is quiet', () => {
-      expect(
-        tooLow(
-          [...tones, 'accent'].map((mark) => [mark, ['track']]),
-          3,
-        ),
-      ).toEqual([]);
-      expect(ratio('track', 'canvas')).toBeGreaterThanOrEqual(1.2);
-      expect(ratio('track', 'canvas')).toBeLessThan(1.6);
+    /** What a person sees of a translucent color on a surface. */
+    const on = (fill: string, surface: string): Rgba =>
+      over(color(look, fill, scheme), color(look, surface, scheme));
+
+    test('a bar has a contrast of 3:1 or more on its free part, and that part is quiet', () => {
+      const low = pages.flatMap((page) =>
+        [...tones.filter((tone) => tone !== 'neutral'), 'accent']
+          .filter((mark) => contrast(color(look, mark, scheme), on('meter-free', page)) < 3)
+          .map((mark) => `${mark} on ${page}`),
+      );
+      expect(low).toEqual([]);
+      for (const page of pages) {
+        const free = contrast(on('meter-free', page), color(look, page, scheme));
+        expect(free, page).toBeGreaterThanOrEqual(1.12);
+        expect(free, page).toBeLessThan(1.6);
+        // Grey is what is not special. It is quieter than a state, and still not the free part.
+        const grey = color(look, 'meter-neutral', scheme);
+        expect(contrast(grey, on('meter-free', page)), page).toBeGreaterThan(1.35);
+        expect(contrast(grey, color(look, page, scheme)), page).toBeLessThan(
+          contrast(color(look, 'info', scheme), color(look, page, scheme)),
+        );
+      }
+    });
+
+    test('the line of an empty box has a contrast of 3:1 or more to each surface', () => {
+      for (const surface of surfaces) {
+        const line = over(color(look, 'control-line', scheme), on('field-fill', surface));
+        const value = contrast(line, color(look, surface, scheme));
+        expect(value, surface).toBeGreaterThanOrEqual(3);
+        if (name === 'paper') expect(value, surface).toBeLessThan(5.5);
+      }
+    });
+
+    test('the ground of a control is visible, and in the dark it is lighter than its surface', () => {
+      for (const surface of surfaces) {
+        const [ground, below] = [on('field-fill', surface), color(look, surface, scheme)];
+        expect(contrast(ground, below), surface).toBeGreaterThan(1.1);
+        expect(lightness(ground) > lightness(below), surface).toBe(scheme === 'dark');
+      }
+    });
+
+    test('the words of a pressed button have a contrast of 4.5:1 or more, and its ground is visible', () => {
+      for (const surface of surfaces) {
+        const [ground, below] = [on('pressed', surface), color(look, surface, scheme)];
+        expect(contrast(ground, below), surface).toBeGreaterThan(1.1);
+        for (const word of ['on-pressed', 'on-pressed-dim'])
+          expect(contrast(color(look, word, scheme), ground), `${word} on ${surface}`).toBeGreaterThanOrEqual(
+            4.5,
+          );
+      }
+    });
+
+    test('the example text of a field that is off is much weaker than in a ready one, and still visible', () => {
+      for (const surface of pages) {
+        const off = contrast(color(look, 'off', scheme), on('field-fill', surface));
+        const ready = contrast(color(look, 'dim', scheme), on('field-fill', surface));
+        expect(ready / off, surface).toBeGreaterThan(1.6);
+        expect(off, surface).toBeGreaterThan(1.9);
+      }
+    });
+
+    test('a normal state in a tag has a contrast of 4.5:1 or more, and is quieter than the others', () => {
+      for (const surface of surfaces)
+        expect(
+          contrast(color(look, 'neutral-text', scheme), on('tag-fill', surface)),
+          surface,
+        ).toBeGreaterThanOrEqual(4.5);
+    });
+
+    test('an icon or two letters on a color of data have a contrast of 3:1 or more', () => {
+      expect(series.filter((ground) => ratio('on-series', ground) < 3)).toEqual([]);
     });
 
     test('a chosen row is visible on each surface', () => {
       expect(pages.filter((page) => ratio('row-selected', page) < 1.1)).toEqual([]);
-      expect(ratio('highlight', 'float')).toBeGreaterThanOrEqual(1.1);
+      // The row of the arrow keys: a person looks for it in a long list. In the dark, more would take the contrast away
+      // from the green and the red numbers in a row.
+      expect(ratio('highlight', 'float')).toBeGreaterThanOrEqual(name === 'paper' ? 1.22 : 1.1);
     });
 
     test('nothing is purple', () => {
@@ -152,6 +292,13 @@ describe.each(looks)('%s', (name) => {
       expect(contrast(dialog, shaded)).toBeGreaterThan(contrast(dialog, page));
     });
 
+    test('a card in a window is a visible step of the ground', () => {
+      for (const ground of ['window', 'float', 'raised'])
+        expect(apart(ground, 'nested'), ground).toBeGreaterThanOrEqual(0.006);
+      // Only an edge separates these in Transit.
+      if (name === 'paper') expect(apart('window', 'float')).toBeGreaterThanOrEqual(0.015);
+    });
+
     test('a way that nobody went yet is quiet, but visible', () => {
       // It has less than 3:1 by design. The dashes or the list of the graph say the same.
       expect(ratio('graph-open', 'canvas')).toBeGreaterThanOrEqual(1.8);
@@ -159,8 +306,8 @@ describe.each(looks)('%s', (name) => {
     });
 
     // What a row or a button can have behind its text: a surface, and a fill on it that can be translucent.
-    const lowOn = (front: string, surfaces: readonly string[], fills: readonly string[]): string[] =>
-      surfaces.flatMap((surface) =>
+    const lowOn = (front: string, backs: readonly string[], fills: readonly string[]): string[] =>
+      backs.flatMap((surface) =>
         fills.flatMap((fill) => {
           const value = contrast(
             color(look, front, scheme),
@@ -171,13 +318,31 @@ describe.each(looks)('%s', (name) => {
       );
 
     test('normal and quiet text have a contrast of 4.5:1 or more on each state of a control', () => {
-      const states = ['fill', 'fill-hover', 'fill-press'];
-      const low = ['ink', 'dim'].flatMap((front) => lowOn(front, [...pages, 'well'], states));
+      const states = [
+        'fill',
+        'fill-hover',
+        'fill-press',
+        'field-fill',
+        'field-fill-hover',
+        'field-fill-press',
+      ];
+      const low = ['ink', 'text', 'dim'].flatMap((front) => lowOn(front, [...pages, 'well'], states));
       expect(low).toEqual([]);
     });
 
+    test('each text has a contrast of 4.5:1 or more on a fill in the card of an own message', () => {
+      const words = ['ink', 'text', 'dim', 'link', ...tones.map((tone) => `${tone}-text`)];
+      expect(words.flatMap((front) => lowOn(front, ['bubble'], ['bubble-fill']))).toEqual([]);
+    });
+
     test('words in a tone or a color of data have a contrast of 4.5:1 or more in a row', () => {
-      const words = [...tones.map((tone) => `${tone}-text`), ...series.map((part) => `${part}-text`)];
+      const words = [
+        ...tones.map((tone) => `${tone}-text`),
+        ...series.map((part) => `${part}-text`),
+        // The counts of lines
+        'added',
+        'removed',
+      ];
       const rows = ['highlight', 'row-selected'];
       const low = words.flatMap((front) => lowOn(front, pages, ['fill', 'fill-hover']));
       expect([
@@ -187,6 +352,16 @@ describe.each(looks)('%s', (name) => {
           4.5,
         ),
       ]).toEqual([]);
+    });
+
+    test('the first four colors of data have clearly different hues', () => {
+      const hues = [1, 2, 3, 4].map((at) => hueOf(color(look, `data-${String(at)}`, scheme)).hue);
+      for (const [at, one] of hues.entries())
+        for (const other of hues.slice(at + 1))
+          expect(
+            Math.abs(((one - other + 540) % 360) - 180),
+            `${String(one)} ${String(other)}`,
+          ).toBeGreaterThan(40);
     });
 
     // A person sees two states side by side in a list, also on a screen that is old, dark or far away.
@@ -201,12 +376,14 @@ describe.each(looks)('%s', (name) => {
 
     test('the tones are apart on a dim screen', () => {
       expect(near(tones, 0.028)).toEqual([]);
-      expect(
-        near(
-          states.map((tone) => `${tone}-text`),
-          0.028,
-        ),
-      ).toEqual([]);
+      // Words are never alone: they have the mark of their tone, and they say the state. "Warning" and "attention" are two
+      // steps of one thing, so their words can be near, and their marks are apart.
+      const words = near(
+        states.map((tone) => `${tone}-text`),
+        0.023,
+      );
+      expect(words.filter((pair) => !pair.startsWith('warning-text and attention-text'))).toEqual([]);
+      expect(near(['warning-text', 'attention-text'], 0.0095)).toEqual([]);
       expect(near(['info-text', 'neutral-text'], 0.028)).toEqual([]);
       expect(near(['info-text', 'dim'], 0.028)).toEqual([]);
       // Grey is no state, so it can be a little nearer.
@@ -214,31 +391,43 @@ describe.each(looks)('%s', (name) => {
         near(
           tones.map((tone) => `${tone}-text`),
           0.0175,
-        ),
+        ).filter((pair) => !pair.startsWith('warning-text and attention-text')),
       ).toEqual([]);
     });
 
     test('the lines of a diff are apart on a dim screen, also from a line without a change', () => {
-      expect(near(['diff-added', 'diff-removed'], 0.024)).toEqual([]);
+      // The ground is quiet, because a line also has a sign and words in its color.
+      expect(near(['diff-added', 'diff-removed'], 0.009)).toEqual([]);
+      expect(near(['diff-added-text', 'diff-removed-text'], 0.04)).toEqual([]);
       expect(near(['diff-added-word', 'diff-removed-word'], 0.024)).toEqual([]);
       for (const kind of ['added', 'removed']) {
-        expect(near([`diff-${kind}`, 'raised'], 0.018)).toEqual([]);
-        // The underline says the same as this step.
-        expect(near([`diff-${kind}`, `diff-${kind}-word`], 0.018)).toEqual([]);
+        expect(near([`diff-${kind}`, 'code'], 0.005)).toEqual([]);
+        expect(near([`diff-${kind}`, 'raised'], 0.008)).toEqual([]);
+        expect(near([`diff-${kind}-text`, 'text'], 0.03)).toEqual([]);
+        // A changed word has no other sign, so its step is as large as the one between two states.
+        expect(near([`diff-${kind}`, `diff-${kind}-word`], 0.028)).toEqual([]);
       }
     });
 
     if (scheme === 'dark')
-      test('each state has its own lightness, so that nobody reads a running row as a failed row', () => {
-        const values = states
-          .map((tone) => lightness(color(look, `${tone}-text`, scheme)))
-          .toSorted((a, b) => a - b);
-        const steps = values.slice(1).map((value, at) => value - (values[at] ?? 0));
-        expect(Math.min(...steps)).toBeGreaterThanOrEqual(0.05);
+      test('states with near hues have their own lightness, so that nobody reads a running row as a failed row', () => {
+        const words = states.map((tone) => {
+          const shown = color(look, `${tone}-text`, scheme);
+          return { tone, light: lightness(shown), hue: hueOf(shown).hue };
+        });
+        const alike = words.flatMap((a, at) =>
+          words.slice(at + 1).flatMap((b) => {
+            const turn = Math.abs(a.hue - b.hue);
+            return Math.min(turn, 360 - turn) < 60 && Math.abs(a.light - b.light) < 0.045
+              ? [`${a.tone} and ${b.tone}`]
+              : [];
+          }),
+        );
+        expect(alike).toEqual([]);
         // A very light color can lose its hue: "done" must be green, and not white.
         expect(states.filter((tone) => strengthOf(color(look, `${tone}-text`, scheme)) < 0.06)).toEqual([]);
-        for (const suffix of ['', '-text'])
-          expect(near([`warning${suffix}`, `attention${suffix}`], 0.028, 0.15 / 4)).toEqual([]);
+        expect(near(['warning', 'attention'], 0.028, 0.15 / 4)).toEqual([]);
+        expect(near(['warning-text', 'attention-text'], 0.016, 0.15 / 4)).toEqual([]);
       });
   });
 });

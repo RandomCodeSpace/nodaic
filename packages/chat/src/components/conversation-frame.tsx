@@ -1,6 +1,6 @@
 'use client';
 
-import { cx, focusCameByKey, useEdge, watchInput } from '@nodaic/ui/internal';
+import { cx, focusCameByKey, useEdge, useLayoutEffect, watchInput } from '@nodaic/ui/internal';
 import type { NativeProps } from '@nodaic/ui';
 import {
   useEffect,
@@ -29,8 +29,8 @@ export interface ConversationLook {
   /** `large` is for texts that people read for a long time. A `Message` can have its own size. */
   size?: 'medium' | 'large';
   /**
-   * `full` takes the complete width of its place, for example for code and wide tables. In a wide place, there is more
-   * space at the sides.
+   * `full` takes the complete width of its place, for example for code and wide tables. The space at the sides does not
+   * change.
    */
   width?: 'full' | undefined;
   /** The box that scrolls. */
@@ -70,6 +70,10 @@ interface FrameProps extends Omit<ConversationLook, 'scrollRef'> {
   toEnd: () => void;
   /** With `false`, a message that comes in is not news, for example a page of a long history. */
   hasNews: () => boolean;
+  /** For a list that reads pages: the empty rooms of the pages that went out. */
+  pages?: { above: Ref<HTMLDivElement>; below: Ref<HTMLDivElement>; waits: boolean };
+  /** A line over the start of the box, for example while the list reads for a jump. */
+  note?: ReactNode;
   children: ReactNode;
 }
 
@@ -93,6 +97,8 @@ export function ConversationFrame({
   beside,
   toEnd,
   hasNews,
+  pages,
+  note,
   children,
 }: FrameProps): ReactElement {
   const words = useChatWords();
@@ -103,6 +109,14 @@ export function ConversationFrame({
     started.current = true;
     watchInput();
   }, []);
+
+  useLayoutEffect(() => {
+    const { current } = view;
+    // Both sides have the room of the scroll bar. It is 0 where the bar lies over the content. A later change would move the
+    // text of the reader, so this is the only look.
+    const bar = current ? current.offsetWidth - current.clientWidth : 0;
+    if (bar > 0) current?.parentElement?.style.setProperty('--nd-own-bar', `${String(bar)}px`);
+  }, [view]);
 
   const news = useRef(hasNews);
   useEffect(() => {
@@ -154,6 +168,7 @@ export function ConversationFrame({
       className={cx('nd-conversation nd-chat', outer?.className)}
       data-size={size === 'large' ? 'large' : undefined}
       data-width={width === 'full' ? 'full' : undefined}
+      data-pages={pages ? (pages.waits ? 'waits' : 'ready') : undefined}
     >
       {/* oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- it only looks at how the focus came */}
       <section
@@ -176,13 +191,20 @@ export function ConversationFrame({
             event.currentTarget.removeAttribute('data-by-key');
         }}
       >
+        {pages ? <div ref={pages.above} className="nd-conversation-room nd" /> : null}
         <div ref={listRef} className="nd-conversation-list nd">
           {start ? <div className="nd-conversation-slot nd">{start}</div> : null}
           <ConversationContext.Provider value={value}>{children}</ConversationContext.Provider>
           {end ? <div className="nd-conversation-slot nd">{end}</div> : null}
         </div>
+        {pages ? <div ref={pages.below} className="nd-conversation-room nd" /> : null}
         {docked ? <div ref={last} className="nd-conversation-last nd" /> : null}
       </section>
+      {note ? (
+        <div className="nd-conversation-note nd" data-nd-jump="">
+          {note}
+        </div>
+      ) : null}
       {covered ? <Over view={view}>{over}</Over> : null}
       {docked ? (
         <div ref={bottom} className="nd-edge nd-conversation-dock nd" data-side="bottom" data-nd-dock="">

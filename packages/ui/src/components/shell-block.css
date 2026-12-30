@@ -1,0 +1,178 @@
+/* A session in a shell: one well for all commands, with thin lines between them. */
+@layer nodaic.parts {
+  .nd-shell-block {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    min-inline-size: 0;
+    overflow: hidden;
+    border-radius: var(--nd-radius-l);
+    background: var(--nd-code);
+    box-shadow: var(--nd-edge-code);
+    color: var(--nd-ink);
+
+    &[data-fit] {
+      inline-size: fit-content;
+      max-inline-size: 100%;
+    }
+
+    @media (forced-colors: active) {
+      border: 1px solid CanvasText;
+    }
+  }
+
+  .nd-shell-scroll {
+    min-inline-size: 0;
+    overflow: hidden auto;
+    border-radius: inherit;
+    scrollbar-width: thin;
+
+    /* `useCut` decides. A text that wraps can be a little higher, until its real height is known. */
+    [data-height='small'][data-cut='maybe'] > & {
+      max-block-size: 21rem;
+    }
+
+    [data-height='small'][data-cut='sure'] > & {
+      max-block-size: 12rem;
+    }
+
+    [data-height='medium'][data-cut='maybe'] > & {
+      max-block-size: 33rem;
+    }
+
+    [data-height='medium'][data-cut='sure'] > & {
+      max-block-size: 24rem;
+    }
+
+    [data-height='large'][data-cut='maybe'] > & {
+      max-block-size: 54rem;
+    }
+
+    [data-height='large'][data-cut='sure'] > & {
+      max-block-size: 45rem;
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--nd-focus);
+      outline-offset: -2px;
+    }
+  }
+
+  /* It stays while the session scrolls. */
+  .nd-shell-foot {
+    display: flex;
+    justify-content: flex-end;
+    padding: 0.25rem 0.3125rem;
+    border-block-start: 1px solid var(--nd-code-rule);
+
+    /* The area of the button must not cover the one of the last command. */
+    @media (pointer: coarse) {
+      padding: 0.5rem;
+    }
+  }
+
+  .nd-shell-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font: var(--nd-text-s) / 1.3125rem var(--nd-font-mono);
+    /* A person must see each sign of a command. */
+    font-variant-ligatures: none;
+  }
+
+  .nd-shell-entry {
+    --nd-shell-space: 0.4375rem;
+    position: relative;
+    /* The command and its output start at one line, after the `$`. */
+    padding-block: var(--nd-shell-space);
+    padding-inline: calc(0.75rem + 2ch) 0.75rem;
+
+    & + & {
+      border-block-start: 1px solid var(--nd-code-rule);
+    }
+
+    /* The first line stands beside the middle of the button: 22 px from the top. */
+    @media (pointer: coarse) {
+      --nd-shell-space: calc((2.75rem - 1lh) / 2);
+    }
+
+    /* It is no text, so nobody copies it, and a screen reader does not say it. */
+    &:not([data-running])::before {
+      content: '$';
+      content: '$' / '';
+      position: absolute;
+      inset-inline-start: 0.75rem;
+      color: var(--nd-faint);
+    }
+  }
+
+  /* The points have the place of the `$`. */
+  .nd-spinner.nd-shell-dots {
+    position: absolute;
+    inset-block-start: calc(var(--nd-shell-space) + (1lh - 1em) / 2);
+    inset-inline-start: 0.75rem;
+    color: var(--nd-live);
+  }
+
+  .nd-shell-command,
+  .nd-shell-output {
+    margin: 0;
+    font: inherit;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+
+  /* The button has its room, so it never lies on a letter. */
+  .nd-shell-command {
+    padding-inline-end: 1.75rem;
+
+    @media (pointer: coarse) {
+      padding-inline-end: 2.5rem;
+    }
+
+    /* A long word breaks if it has no room. */
+    & .nd-code-word {
+      /* A word goes to the next line as one piece, because `--` alone at the end of a line says something else. */
+      display: inline-block;
+      max-inline-size: 100%;
+      white-space: pre-wrap;
+    }
+  }
+
+  .nd-shell-output {
+    color: var(--nd-dim);
+
+    & .nd-code-part {
+      padding-inline: 0;
+    }
+  }
+
+  .nd-shell-text {
+    font: inherit;
+  }
+
+  .nd-button.nd-shell-copy {
+    position: absolute;
+    /* The box of the first command would cut the ring. */
+    outline-offset: -2px;
+    inset-block-start: calc((0.875rem + 1lh - var(--nd-control-s)) / 2);
+    inset-inline-end: 0.3125rem;
+    /* Always there, or a person does not know that a command can be copied. It is quiet until the pointer is on its line. */
+    color: var(--nd-dim);
+
+    &:focus-visible {
+      color: var(--nd-ink);
+    }
+
+    /* The area for a finger is 8 px larger at each side, and the block cuts what is outside of it. */
+    @media (pointer: coarse) {
+      inset-block-start: 0.5rem;
+      inset-inline-end: 0.5rem;
+    }
+
+    @media (hover: hover) {
+      .nd-shell-entry:hover > & {
+        color: var(--nd-ink);
+      }
+    }
+  }
+}

@@ -10,7 +10,9 @@ import {
 } from 'react';
 import { useLayoutEffect } from './use-layout-effect.ts';
 import type { Name } from './closed-types.ts';
+import { countText } from './count-text.ts';
 import { cx } from './cx.ts';
+import { MeterMark } from './meter-mark.tsx';
 import type { NativeProps } from './native-props.ts';
 import { toneOf, tones, type Tone } from './tone.ts';
 import { useJoinedRef } from './use-joined-ref.ts';
@@ -106,7 +108,7 @@ function counted(
 }
 
 function words(states: readonly { state: MeterState; count: number }[]): string {
-  return states.map(({ state, count }) => `${String(count)} ${state.label}`).join(', ');
+  return states.map(({ state, count }) => `${countText(count)} ${state.label}`).join(', ');
 }
 
 function Part({
@@ -253,6 +255,8 @@ export type ShareMeterProps<
   tone?: Tone;
   /** A limit, in the unit of the parts. A mark shows it. */
   limit?: number;
+  /** The word below the mark of the `limit`, for example "Limit". */
+  limitText?: string;
 };
 
 /** How a whole divides into parts. */
@@ -260,7 +264,7 @@ export const ShareMeter = withRef(function ShareMeter<
   const Parts extends readonly SharePart[],
   Label extends string,
 >(
-  { parts, tone, limit, ...rest }: ShareMeterProps<Parts, Label>,
+  { parts, tone, limit, limitText, ...rest }: ShareMeterProps<Parts, Label>,
   ref: ForwardedRef<HTMLSpanElement>,
 ): ReactElement {
   const list: readonly SharePart[] = parts;
@@ -272,7 +276,10 @@ export const ShareMeter = withRef(function ShareMeter<
     { ...rest, ...(total > 0 ? undefined : { 'data-empty': true }) },
     useJoinedRef(glide, ref),
     'nd-share-meter',
-    list.map((part) => `${part.label} ${part.valueText ?? String(part.value)}`).join(', '),
+    [
+      ...list.map((part) => `${part.label} ${part.valueText ?? countText(part.value)}`),
+      ...(limitText && limit !== undefined ? [`${limitText} ${countText(limit)}`] : []),
+    ].join(', '),
     <>
       <span className="nd-share-track nd">
         {shares.map((share, at) => (
@@ -285,12 +292,7 @@ export const ShareMeter = withRef(function ShareMeter<
           />
         ))}
       </span>
-      {place === undefined ? null : (
-        <span className="nd-meter-mark nd">
-          <svg className="nd-part nd" aria-hidden="true" focusable="false" width={percent(place)} />
-          <span className="nd-meter-pin nd" />
-        </span>
-      )}
+      {place === undefined ? null : <MeterMark place={place} text={limitText} />}
     </>,
   );
 });
@@ -302,6 +304,8 @@ export type ForecastMeterProps<Label extends string = string> = FrameProps<Label
   forecast: number;
   /** What an even use would have by now. A mark shows it. */
   expected?: number;
+  /** The word below the mark, for example "Today". */
+  expectedText?: string;
   /** A value above it draws as this. */
   max?: number;
   tone?: Tone;
@@ -309,7 +313,7 @@ export type ForecastMeterProps<Label extends string = string> = FrameProps<Label
 
 /** An amount that is used, what it will be, and what was expected by now. */
 export const ForecastMeter = withRef(function ForecastMeter<Label extends string>(
-  { used, forecast, expected, max = 100, tone = 'info', ...rest }: ForecastMeterProps<Label>,
+  { used, forecast, expected, expectedText, max = 100, tone = 'info', ...rest }: ForecastMeterProps<Label>,
   ref: ForwardedRef<HTMLSpanElement>,
 ): ReactElement {
   const share = (value: number): number => (max > 0 ? Math.min(1, amount(value) / max) : 0);
@@ -322,19 +326,14 @@ export const ForecastMeter = withRef(function ForecastMeter<Label extends string
     rest,
     useJoinedRef(glide, ref),
     'nd-forecast-meter',
-    `${String(used)} of ${String(max)} used, forecast ${String(forecast)}` +
-      (expected === undefined ? '' : `, expected by now ${String(expected)}`),
+    `${countText(used)} of ${countText(max)} used, forecast ${countText(forecast)}` +
+      (expected === undefined ? '' : `, expected by now ${countText(expected)}`),
     <>
       <span className="nd-forecast-track nd" data-over={forecast > max || used > max ? '' : undefined}>
         <Part tone={paints} width={share(forecast)} data-forecast />
         <Part tone={paints} width={share(used)} data-used />
       </span>
-      {expected === undefined ? null : (
-        <span className="nd-meter-mark nd">
-          <svg className="nd-part nd" aria-hidden="true" focusable="false" width={percent(share(expected))} />
-          <span className="nd-meter-pin nd" />
-        </span>
-      )}
+      {expected === undefined ? null : <MeterMark place={share(expected)} text={expectedText} />}
     </>,
   );
 });
@@ -356,7 +355,7 @@ export const DiffMeter = withRef(function DiffMeter<Label extends string>(
     { ...rest, ...(total > 0 ? undefined : { 'data-empty': true }) },
     useJoinedRef(glide, ref),
     'nd-diff-meter',
-    `${String(added)} added, ${String(removed)} removed`,
+    `${countText(added)} added, ${countText(removed)} removed`,
     shares.map((share, at) => (
       <Part
         // oxlint-disable-next-line react/no-array-index-key -- a part is its place in the bar
@@ -441,7 +440,12 @@ export const MeterKey = withRef(function MeterKey(
         <li key={part.label} title={part.title} className="nd-meter-word nd">
           <span className="nd-meter-part nd-meter-color nd" {...colorOf(part, at, tone)} />
           {part.label}
-          {part.valueText === undefined ? null : <span className="nd-meter-value nd"> {part.valueText}</span>}
+          {part.valueText === undefined ? null : (
+            <span className="nd-meter-value nd" dir="auto">
+              {' '}
+              {part.valueText}
+            </span>
+          )}
         </li>
       ))}
     </ul>

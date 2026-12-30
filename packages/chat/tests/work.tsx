@@ -2,6 +2,7 @@
 import {
   Button,
   CodeBlock,
+  DiffCount,
   Duration,
   EditIcon,
   EyeIcon,
@@ -131,8 +132,7 @@ export function Work(): ReactElement {
           icon={<EditIcon />}
           title="Changed"
           file="src/reports/total.ts"
-          result="+12 −3"
-          tone="success"
+          result={<DiffCount added={12} removed={3} />}
           time={<Duration value={300} />}
           detail="…"
           actions={more}

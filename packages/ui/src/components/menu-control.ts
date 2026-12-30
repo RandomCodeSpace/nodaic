@@ -5,6 +5,9 @@
 import { flushSync } from 'react-dom';
 import { areaAttribute, buttonAttribute } from './menu-attributes.ts';
 import type { OpenReason } from './popup.ts';
+import { guardPress, isGuarded, swallow, watchPresses } from './press-guard.ts';
+import { nativePopupIsOpen } from './native-popup.ts';
+import { hasField } from './tab-stops.ts';
 
 export interface Point {
   x: number;
@@ -70,12 +73,15 @@ export function addLayer(layer: Layer): () => void {
 
 // What the user does
 
-/** After a press that closed or opened something, the rest of this press does nothing in the page. */
-let swallowed = false;
+/** A finger or a pen made the last press. Not each browser says it in its event for the menu. */
+let byFinger = false;
 /** The button that the mouse pressed. Its click is a part of the same press. */
 let pressed: Element | null = null;
-/** The press that opened a menu. The user can go to an item without letting go. */
-let drag: (Point & { time: number }) | null = null;
+/**
+ * The press that opened a menu. The user can go to an item without letting go. For a finger, `under` is the item that lay
+ * under it when the menu came, or null.
+ */
+let drag: (Point & { time: number; under?: Element | null }) | null = null;
 /** The key that the menu used last. The rest of this press of the key is not for the page. */
 let held: string | null = null;
 /** A key opened a context menu, and the browser also sends its own event. */
@@ -129,11 +135,16 @@ function close(layer: Layer, reason: OpenReason): void {
   flushSync(() => layer.change(null, reason));
 }
 
+/** Closes the complete menu, also from a submenu. */
+export function closeAll(layer: Layer | null, reason: OpenReason): void {
+  if (layer) close(firstOf(layer), reason);
+}
+
 /** Closes the complete menu, and then runs the action of an item. */
 export function leave(layer: Layer | null, action: (() => void) | undefined, movesFocus = false): void {
   focusMoves = movesFocus;
   try {
-    if (layer) close(firstOf(layer), 'item');
+    closeAll(layer, 'item');
   } finally {
     focusMoves = false;
   }
@@ -169,6 +180,7 @@ function openArea(area: Element, point: Point | undefined): void {
 
 function listen(page: Document): void {
   pages.add(page);
+  watchPresses(page);
   const view = page.defaultView ?? window;
   const on = <Type extends keyof WindowEventMap>(
     type: Type,
@@ -177,33 +189,31 @@ function listen(page: Document): void {
   ): void => view.addEventListener(type, run, { capture });
 
   on('pointerdown', (event) => {
-    swallowed = false;
     pressed = null;
     drag = null;
     clearTimeout(hold);
-    if (event.pointerType !== 'mouse') waitForHold(event);
+    byFinger = event.pointerType !== 'mouse';
+    if (byFinger) waitForHold(event);
   });
   // With `mousedown` and not with `click`, the menu is there while the button of the mouse is still down.
   on('mousedown', (event) => {
     if (swallow(event) || event.button !== 0 || event.ctrlKey) return;
     const control = controlOf(event.target, buttonAttribute);
-    if (!control) return;
+    if (!control) {
+      // The item has the focus from the pointer, so for the browser this press would change nothing, and the last key would
+      // still count. Then a button that gets the focus from the action would show the line for the keyboard.
+      if (itemOf(document.activeElement)) layerOf(event.target)?.list.focus(byPointer);
+      return;
+    }
     // The browser would take the focus out of the list.
     event.preventDefault();
     pressed = control;
     drag = { x: event.clientX, y: event.clientY, time: performance.now() };
     toggle(control, 'list');
   });
-  on('pointerup', (event) => {
-    clearTimeout(hold);
-    swallow(event);
-  });
-  on('mouseup', swallow);
+  on('pointerup', () => clearTimeout(hold));
   on('click', (event) => {
-    if (swallow(event)) {
-      swallowed = false;
-      return;
-    }
+    if (swallow(event)) return;
     const control = controlOf(event.target, buttonAttribute);
     // A press with a key or from a screen reader has no `mousedown`.
     if (control && control !== pressed) toggle(control, event.detail === 0 ? 'first' : 'list');
@@ -212,7 +222,7 @@ function listen(page: Document): void {
   on('contextmenu', (event) => {
     clearTimeout(hold);
     const byKey = performance.now() - keyed < 500;
-    if (byKey || layerOf(event.target) || swallowed) {
+    if (byKey || layerOf(event.target) || isGuarded()) {
       event.preventDefault();
       return;
     }
@@ -220,12 +230,13 @@ function listen(page: Document): void {
     // The menu of the browser can paste.
     if (!area || isField(event.target)) return;
     event.preventDefault();
-    swallowed = event instanceof PointerEvent && event.pointerType === 'touch';
-    drag = { x: event.clientX, y: event.clientY, time: performance.now() };
-    openArea(area, { x: event.clientX, y: event.clientY });
+    const point = { x: event.clientX, y: event.clientY };
+    guardPress(byFinger);
+    drag = { ...point, time: performance.now() };
+    openArea(area, point);
+    if (byFinger) startFinger(point);
   });
   on('keydown', () => {
-    swallowed = false;
     pressed = null;
   });
   // The last listener of the page, so a list that uses the arrow keys itself has them.
@@ -264,12 +275,12 @@ function isField(target: EventTarget | null): boolean {
   return (elementOf(target)?.closest(field) ?? null) !== null;
 }
 
-/** Stops the rest of a press that the menu used. */
-function swallow(event: Event): boolean {
-  if (!swallowed) return false;
-  event.preventDefault();
-  event.stopPropagation();
-  return true;
+/**
+ * The menu came while the finger is down. An item can lie under it, for example in a low window. This finger must not run
+ * that item when it goes up: only a clear way to a different one, or a new press, does.
+ */
+function startFinger(point: Point): void {
+  drag = { ...point, time: performance.now(), under: itemOf(document.elementFromPoint(point.x, point.y)) };
 }
 
 /** A finger or a pen that stays opens the context menu. */
@@ -277,6 +288,7 @@ function waitForHold(event: PointerEvent): void {
   const area = controlOf(event.target, areaAttribute);
   if (!area || isField(event.target)) return;
   const { clientX: x, clientY: y } = event;
+  let now = { x, y };
   const stop = new AbortController();
   const end = (): void => {
     clearTimeout(hold);
@@ -286,7 +298,8 @@ function waitForHold(event: PointerEvent): void {
   window.addEventListener(
     'pointermove',
     (next) => {
-      if (Math.hypot(next.clientX - x, next.clientY - y) > 10) end();
+      now = { x: next.clientX, y: next.clientY };
+      if (Math.hypot(now.x - x, now.y - y) > 10) end();
     },
     options,
   );
@@ -295,9 +308,9 @@ function waitForHold(event: PointerEvent): void {
   hold = setTimeout(() => {
     end();
     // The finger comes up over the row, and this is no press of the row.
-    swallowed = true;
-    drag = { x, y, time: performance.now() };
+    guardPress(true);
     openArea(area, { x, y });
+    startFinger(now);
   }, 500);
 }
 
@@ -356,7 +369,7 @@ function press(event: PointerEvent): void {
   if (above && first.control && !above.contains(first.control)) return;
   // A right click and the button of a different menu do their work at once. All other presses only close the menu.
   if (event.button === 0 && !button) {
-    swallowed = true;
+    guardPress(true);
     swallow(event);
   }
   close(first, 'outside');
@@ -367,12 +380,20 @@ function release(event: PointerEvent): void {
   const from = drag;
   drag = null;
   if (!from || performance.now() - from.time < 300) return;
-  if (Math.hypot(event.clientX - from.x, event.clientY - from.y) <= 8) return;
+  // A finger is never still, and it covers what is under it. So it must go as far as to a different item.
+  const isFinger = from.under !== undefined;
+  if (Math.hypot(event.clientX - from.x, event.clientY - from.y) <= (isFinger ? 24 : 8)) return;
   const target = document.elementFromPoint(event.clientX, event.clientY);
   const layer = layerOf(target) ?? layers.at(-1);
   if (!layer) return;
-  if (layerOf(target)) itemOf(target)?.click();
-  else if (!firstOf(layer).control?.contains(target)) close(firstOf(layer), 'outside');
+  const item = itemOf(target);
+  if (isFinger && item !== null && item === from.under) return;
+  if (layerOf(target)) {
+    // The rest of the press that opened the menu is for nobody, but this one is for the item.
+    guardPress(false);
+    item?.click();
+    guardPress(isFinger);
+  } else if (!firstOf(layer).control?.contains(target)) close(firstOf(layer), 'outside');
 }
 
 /** The page below does not scroll. */
@@ -414,6 +435,12 @@ function isOnTheWay(list: HTMLElement, now: Point): boolean {
   return now.y >= from.y + (top - from.y) * part - 4 && now.y <= from.y + (bottom - from.y) * part + 4;
 }
 
+/**
+ * The mouse moves the focus. The press on the button of a menu does not reach the browser, so after a letter in a text it
+ * would still show the line for the keyboard, here and at the next place that an application gives the focus to.
+ */
+export const byPointer: FocusOptions = { preventScroll: true, focusVisible: false };
+
 function goTo(layer: Layer | undefined, item: HTMLElement | null): void {
   const { activeElement } = document;
   const place = item ?? layer?.list ?? null;
@@ -424,14 +451,15 @@ function goTo(layer: Layer | undefined, item: HTMLElement | null): void {
   if (!layer) {
     // The highlight goes away with the pointer, but a submenu keeps its row.
     const last = layers.at(-1);
-    if (last && itemOf(activeElement)) last.list.focus({ preventScroll: true });
+    if (last && itemOf(activeElement)) last.list.focus(byPointer);
     return;
   }
   const submenu = submenuOf(layer);
   if (submenu && item && item !== submenu.control) close(submenu, 'hover');
-  if (item) item.focus({ preventScroll: true });
-  else if (itemOf(activeElement)) layer.list.focus({ preventScroll: true });
-  if (item && item !== submenu?.control && submenus.has(item))
+  if (item) item.focus(byPointer);
+  else if (itemOf(activeElement)) layer.list.focus(byPointer);
+  // In a sheet, a submenu takes the place of the list. It must not come below a pen or a mouse before the press.
+  if (item && item !== submenu?.control && submenus.has(item) && !item.closest('.nd-menu-sheet'))
     soon = setTimeout(() => openSubmenu(item, 'nothing', 'hover'), 100);
 }
 
@@ -478,9 +506,13 @@ export function stopsOf(list: HTMLElement): HTMLElement[] {
 }
 
 /** The highlight goes to a stop. */
-export function goToStop(list: HTMLElement, stop: HTMLElement | undefined): void {
+export function goToStop(
+  list: HTMLElement,
+  stop: HTMLElement | undefined,
+  how: FocusOptions = { preventScroll: true },
+): void {
   if (!stop) return;
-  stop.focus({ preventScroll: true });
+  stop.focus(how);
   // The title above the first item must show too.
   if (stop === stopsOf(list)[0]) list.scrollTop = 0;
   else stop.scrollIntoView({ block: 'nearest' });
@@ -490,9 +522,13 @@ let typed = '';
 let typedAt = -Infinity;
 
 function useKey(event: KeyboardEvent): void {
+  // The keys are for the open list of a `Select` in the menu.
+  if (nativePopupIsOpen(event.target)) return;
   const { activeElement } = document;
   const nowhere = activeElement === null || activeElement === document.body;
-  const layer = layerOf(activeElement) ?? (nowhere ? layers.at(-1) : undefined);
+  // The buttons in the head of a sheet keep their keys.
+  const inHead = event.key === 'Escape' && activeElement?.closest('.nd-menu-sheet');
+  const layer = layerOf(activeElement) ?? (nowhere || inHead ? layers.at(-1) : undefined);
   if (!layer || event.isComposing || event.ctrlKey || event.metaKey || event.altKey) return;
   if (!runKey(event, layer, itemOf(activeElement))) return;
   // `Tab` moves on from the button.
@@ -520,7 +556,12 @@ function runKey(event: KeyboardEvent, layer: Layer, item: HTMLElement | null): b
       close(layers.at(-1) ?? layer, 'escape');
       return true;
     case 'Tab':
-      closeByTab(firstOf(layer));
+      if (hasField(list)) {
+        // A person goes from one field to the next. With a closing, the filter of a table was away after its first field.
+        event.preventDefault();
+        const next = event.shiftKey ? (now <= 0 ? last : now - 1) : now >= last ? 0 : now + 1;
+        goToStop(list, stops[next]);
+      } else closeByTab(firstOf(layer));
       return true;
     case 'ArrowDown':
       goToStop(list, stops[now >= last ? 0 : now + 1]);

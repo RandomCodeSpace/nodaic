@@ -33,11 +33,15 @@
     padding: var(--nd-nudge) 0.625rem 0;
     border: 1px solid transparent;
     border-radius: var(--nd-radius-m);
-    background: var(--nd-well);
-    box-shadow: var(--nd-edge-field);
+    background: var(--nd-field-fill);
+    box-shadow: var(--nd-field-edge);
     color: var(--nd-ink);
-    font: var(--nd-weight) var(--nd-text-m) / 1.3 var(--nd-font);
+    font: var(--nd-weight) var(--nd-text-m) / var(--nd-text-m-line) var(--nd-font);
     text-overflow: ellipsis;
+
+    &[data-strong] {
+      font-weight: var(--nd-weight-strong);
+    }
 
     &::placeholder {
       color: var(--nd-dim);
@@ -47,16 +51,26 @@
     &:focus-visible {
       outline: 2px solid var(--nd-focus);
       outline-offset: -1px;
-      background: var(--nd-well-focus);
+
+      /* A select has no text cursor, and nobody writes in it. */
+      &:not(select) {
+        background: var(--nd-field-focus);
+      }
     }
 
     &:is([aria-invalid='true'], :user-invalid) {
       box-shadow: inset 0 0 0 1.5px var(--nd-danger);
     }
 
+    /* Weaker in all its parts, so that nobody takes the words in it for a value. */
     &:disabled {
+      background-color: color-mix(in srgb, var(--nd-field-fill) 50%, transparent);
       box-shadow: inset 0 0 0 1px var(--nd-line);
       color: var(--nd-faint);
+
+      &::placeholder {
+        color: var(--nd-off);
+      }
     }
 
     /* Safari on a phone zooms in on a field with a text below 16px. */
@@ -66,6 +80,10 @@
 
     @media (forced-colors: active) {
       border-color: ButtonBorder;
+
+      &:disabled {
+        border-color: GrayText;
+      }
     }
   }
 
@@ -77,7 +95,7 @@
   .nd-textarea {
     display: block;
     padding-block: calc(0.4375rem + var(--nd-nudge) / 2) 0.4375rem;
-    line-height: 1.45;
+    line-height: var(--nd-text-m-line);
     resize: vertical;
     field-sizing: content;
     min-block-size: calc(3lh + 1rem);
@@ -99,12 +117,54 @@
     }
 
     & > .nd-input {
-      min-block-size: var(--nd-control);
       padding-inline-start: 2.125rem;
     }
 
+    /*
+     * Above a list in a popup, and at the top of a dialog, the field is a line of the window, and not a box in it. The
+     * text cursor shows the focus: the window has only this field, and a ring in its edge would be a ring in a ring.
+     */
+    .nd-popup &:has(+ .nd-choices) {
+      margin: calc(var(--nd-popup-space, 0px) * -1) calc(var(--nd-popup-space, 0px) * -1) 0;
+      border-block-end: 1px solid var(--nd-line);
+    }
+
+    .nd-popup &:has(+ .nd-choices) > .nd-input,
+    .nd-dialog-search > & > .nd-input {
+      min-block-size: 2.5rem;
+      border-radius: 0;
+      background: none;
+      box-shadow: none;
+      outline: 0;
+    }
+
+    /* The head of a window. The icon and the text start 14 px from its edge. */
+    .nd-dialog-search > & {
+      & > .nd-icon {
+        inset-inline-start: 0.875rem;
+      }
+
+      & > .nd-input {
+        min-block-size: 3rem;
+        padding-inline: 2.5rem 0.875rem;
+        font-size: var(--nd-text-l);
+      }
+    }
+
+    &:has(> :disabled) {
+      color: var(--nd-off);
+    }
+
+    /* The browser draws its own blue cross. This one is quiet, as the other marks. */
     & > .nd-input::-webkit-search-cancel-button {
-      opacity: 0.7;
+      appearance: none;
+      inline-size: 0.6875rem;
+      block-size: 0.6875rem;
+      margin-inline-start: 0.5rem;
+      background:
+        linear-gradient(45deg, transparent 47%, var(--nd-dim) 47% 53%, transparent 53%),
+        linear-gradient(-45deg, transparent 47%, var(--nd-dim) 47% 53%, transparent 53%);
+      cursor: pointer;
     }
   }
 }

@@ -17,7 +17,7 @@ var Same = map[string]string{
 	"Autocomplete": "Combobox", "Badge": "Tag or Count", "Box": "Stack", "Breadcrumb": "Breadcrumbs", "Callout": "Note",
 	"Chip": "Tag", "CircularProgress": "ProgressCircle", "CodeEditor": "TextArea", "Collapse": "Disclosure",
 	"Divider": "Separator", "Dropdown": "Menu or Select", "DropdownMenu": "Menu", "Flex": "Stack or Group",
-	"FormControl": "Field", "FormField": "Field", "HStack": "Group", "Input": "TextInput", "InputNumber": "NumberInput",
+	"FormControl": "Field", "FormField": "Field", "HStack": "Group", "IconPicker": "IconChoice", "Input": "TextInput", "InputNumber": "NumberInput",
 	"Layout": "Shell", "LinearProgress": "Progress", "Loader": "Spinner", "Modal": "Dialog", "MultiSelect": "TagsInput or ChoiceCards",
 	"Navbar": "Bar", "OTPInput": "PinInput", "Paper": "Card", "PasswordField": "PasswordInput", "Radio": "RadioGroup",
 	"SegmentedControl": "Segmented", "Sheet": "Drawer", "Sidebar": "the rail of Shell, or the sidebar of Workspace", "SimpleGrid": "Grid",

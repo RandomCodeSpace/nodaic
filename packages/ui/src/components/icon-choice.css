@@ -1,0 +1,138 @@
+/* Ten marks in a line, or five in a narrow place, so that the lines are always complete. */
+@layer nodaic.parts {
+  .nd-icon-choice {
+    --nd-mark-option: 2.5rem;
+    --nd-mark-size: 2rem;
+    --nd-icon-ground: var(--nd-field-fill);
+    --nd-icon-ink: var(--nd-ink);
+    container-type: inline-size;
+    inline-size: 100%;
+    max-inline-size: 27.5rem;
+
+    &[data-series='1'] {
+      --nd-icon-ground: var(--nd-series-1);
+      --nd-icon-ink: var(--nd-on-series);
+    }
+
+    &[data-series='2'] {
+      --nd-icon-ground: var(--nd-series-2);
+      --nd-icon-ink: var(--nd-on-series);
+    }
+
+    &[data-series='3'] {
+      --nd-icon-ground: var(--nd-series-3);
+      --nd-icon-ink: var(--nd-on-series);
+    }
+
+    &[data-series='4'] {
+      --nd-icon-ground: var(--nd-series-4);
+      --nd-icon-ink: var(--nd-on-series);
+    }
+
+    &[data-series='5'] {
+      --nd-icon-ground: var(--nd-series-5);
+      --nd-icon-ink: var(--nd-on-series);
+    }
+
+    &[data-series='6'] {
+      --nd-icon-ground: var(--nd-series-6);
+      --nd-icon-ink: var(--nd-on-series);
+    }
+
+    &[data-series='7'] {
+      --nd-icon-ground: var(--nd-series-7);
+      --nd-icon-ink: var(--nd-on-series);
+    }
+
+    &[data-series='8'] {
+      --nd-icon-ground: var(--nd-series-8);
+      --nd-icon-ink: var(--nd-on-series);
+    }
+  }
+
+  .nd-icon-choice-list {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, 2.5rem);
+    /* The marks are as far apart as those of `ColorChoice`: 12 px, also between two lines. */
+    gap: 0.25rem;
+    /* The first mark starts where the text around it starts. The ring is in this space. */
+    margin-inline: -0.25rem;
+
+    @media (pointer: coarse) {
+      grid-template-columns: repeat(auto-fill, 2.75rem);
+      gap: 0;
+      margin-inline: -0.375rem;
+    }
+
+    @container (inline-size >= 13rem) {
+      grid-template-columns: repeat(5, 2.5rem);
+    }
+
+    /* If ten have nearly no room, the space between them gives way first. */
+    @container (inline-size >= 24.5rem) {
+      grid-template-columns: repeat(10, 2.5rem);
+      column-gap: min(0.25rem, (100% - 25rem) / 9);
+    }
+
+    @media (pointer: coarse) {
+      @container (inline-size >= 13rem) {
+        grid-template-columns: repeat(5, 2.75rem);
+      }
+
+      @container (inline-size >= 26.75rem) {
+        grid-template-columns: repeat(10, 2.75rem);
+        column-gap: 0;
+      }
+    }
+  }
+
+  .nd-icon-mark {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    color: var(--nd-dim);
+    line-height: 1;
+    user-select: none;
+    transition:
+      background-color var(--nd-fast) var(--nd-ease),
+      color var(--nd-fast) var(--nd-ease);
+
+    /* Drawings of different libraries get one size. */
+    & > svg {
+      display: block;
+      inline-size: 1.25rem;
+      block-size: 1.25rem;
+    }
+
+    /* At this size, the line of our icons would be heavier than beside a word. */
+    & > .nd-icon {
+      stroke-width: calc(var(--nd-icon-line) * 0.85);
+    }
+
+    &[data-text='letters'] {
+      padding-block-start: var(--nd-nudge);
+      font-size: var(--nd-text-s);
+      font-weight: var(--nd-weight-strong);
+    }
+
+    /* The picture of an emoji is a little larger than its letter. */
+    &[data-text='emoji'] {
+      color: var(--nd-ink);
+      font-size: 1.0625rem;
+    }
+
+    @media (hover: hover) {
+      .nd-mark-option:hover:not(:has(:disabled)) & {
+        background: var(--nd-fill-hover);
+        color: var(--nd-ink);
+      }
+    }
+
+    .nd-mark-option:has(:checked) > .nd-choice-text > .nd-mark > & {
+      background: var(--nd-icon-ground);
+      color: var(--nd-icon-ink);
+    }
+  }
+}

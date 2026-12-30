@@ -14,32 +14,45 @@ import {
 } from 'react';
 import type { Checked, Off, OpenablePopup, Title, Valued } from './closed-types.ts';
 import { cx } from './cx.ts';
+import { given } from './given.ts';
 import { ChevronRightIcon } from './icons.tsx';
 import { buttonProps } from './menu-attributes.ts';
 import { addMenu, addSubmenu, leave, toggleSubmenu, type Change } from './menu-control.ts';
 import { LayerContext } from './menu-layer.ts';
-import { MenuPopup, useMenuState, wishOf, type MenuItems, type MenuPlace } from './menu-list.tsx';
+import {
+  MenuPopup,
+  useMenuState,
+  wishOf,
+  type MenuItems,
+  type MenuPhone,
+  type MenuPlace,
+} from './menu-list.tsx';
 import type { NativeProps } from './native-props.ts';
 import { oneOf } from './one-of.ts';
 import type { Closing, FinalFocus } from './popup.ts';
 import { safeHref } from './safe-href.ts';
 import { useJoinedRef } from './use-joined-ref.ts';
 import { withRef } from './with-ref.ts';
+import { useWords } from './words.tsx';
 
-interface MenuBase extends Omit<NativeProps<'div'>, 'children'>, MenuPlace {
+interface MenuBase extends Omit<NativeProps<'div'>, 'children' | 'title'>, MenuPlace {
   /** The button that opens the menu, for example a `Button`. */
   trigger: ReactElement;
   /** The items. A function makes them only when the menu opens. */
   children: MenuItems;
 }
 
-export type MenuProps = MenuBase & OpenablePopup & Closing & FinalFocus;
+export type MenuProps<Heading extends ReactNode = ReactNode> = MenuBase &
+  MenuPhone<Heading> &
+  OpenablePopup &
+  Closing &
+  FinalFocus;
 
 /**
  * A list of actions that a button opens. A closed menu has nothing in the page, so a long list can have one in each
  * row. For the same items in each row, `SharedMenu` is lighter still.
  */
-export const Menu = withRef(function Menu(
+export const Menu = withRef(function Menu<Heading extends ReactNode>(
   {
     trigger,
     children,
@@ -51,7 +64,7 @@ export const Menu = withRef(function Menu(
     side,
     align,
     ...rest
-  }: MenuProps,
+  }: MenuProps<Heading>,
   ref: ForwardedRef<HTMLDivElement>,
 ): ReactElement {
   const id = useId();
@@ -97,6 +110,8 @@ interface AnyOff {
 interface ItemProps extends Omit<NativeProps<'div'>, 'role'>, ItemLook, AnyOff {
   role: 'menuitem' | 'menuitemcheckbox' | 'menuitemradio';
   tone?: MenuTone | undefined;
+  /** The numbers in the columns of a group. */
+  cells?: ReactNode;
   /** What the state or the submenu draws after all others. */
   mark?: ReactNode;
   target?: ForwardedRef<HTMLDivElement> | undefined;
@@ -118,6 +133,7 @@ function Item({
   disabled = false,
   reason,
   tone,
+  cells,
   mark,
   target,
   link,
@@ -157,8 +173,13 @@ function Item({
         {isNothing(icon) ? null : <span className="nd-menu-icon nd">{icon}</span>}
         <span className="nd-menu-words nd">
           <span className="nd-menu-text nd">{children}</span>
-          {isNothing(detail) ? null : <span className="nd-menu-detail nd">{detail}</span>}
+          {isNothing(detail) ? null : (
+            <>
+              {/* The space is for a screen reader. */} <span className="nd-menu-detail nd">{detail}</span>
+            </>
+          )}
         </span>
+        {cells}
         {isNothing(hint) ? null : <span className="nd-menu-hint nd">{hint}</span>}
         {isNothing(end) ? null : <span className="nd-menu-end nd">{end}</span>}
         {mark}
@@ -376,14 +397,45 @@ export type MenuRadioOption<Value extends string = string, Label extends ReactNo
   label: Title<Label>;
 } & Off;
 
-interface MenuRadioGroupBase<
-  Value extends string,
-  Heading extends ReactNode,
-  Label extends ReactNode,
-> extends Omit<NativeProps<'div'>, 'defaultValue' | 'onChange' | 'children' | 'role'> {
+/** The names of one to three columns. */
+export type MenuColumns = readonly [string] | readonly [string, string] | readonly [string, string, string];
+
+export type MenuColumnsOption<
+  Columns extends MenuColumns = MenuColumns,
+  Value extends string = string,
+  Label extends ReactNode = ReactNode,
+> = Omit<ItemLook, 'hint' | 'end'> & {
+  value: Value;
+  label: Title<Label>;
+  hint?: never;
+  end?: never;
+  /**
+   * One value for each column, for example a price. It stands on the line of the label. A quiet word stands in the place of a
+   * value that is `null` or `undefined`.
+   */
+  cells?: { readonly [Place in keyof Columns]: ReactNode } | undefined;
+} & Off;
+
+type Columned<Value extends string, Label extends ReactNode, Columns extends MenuColumns> =
+  | {
+      options: readonly (MenuRadioOption<Value, Label> & { cells?: never })[];
+      columns?: never;
+      columnsNote?: never;
+    }
+  | {
+      options: readonly MenuColumnsOption<Columns, Value, Label>[];
+      /** Columns with a value of each option, for example `['Input', 'Output']`. The menu can be wider with them. */
+      columns: Columns;
+      /** One line for all columns, for example their unit. A screen reader says it after the values. */
+      columnsNote?: string;
+    };
+
+interface MenuRadioGroupBase<Heading extends ReactNode> extends Omit<
+  NativeProps<'div'>,
+  'defaultValue' | 'onChange' | 'children' | 'role'
+> {
   /** The title above the items. */
   label: Title<Heading>;
-  options: readonly MenuRadioOption<Value, Label>[];
   /** A choice closes the menu. Use it for a menu that has only this choice. */
   closeOnChoice?: boolean;
 }
@@ -392,24 +444,60 @@ export type MenuRadioGroupProps<
   Value extends string = string,
   Heading extends ReactNode = ReactNode,
   Label extends ReactNode = ReactNode,
-> = MenuRadioGroupBase<Value, Heading, Label> & Valued<NoInfer<Value>>;
+  Columns extends MenuColumns = MenuColumns,
+> = MenuRadioGroupBase<Heading> & Columned<Value, Label, Columns> & Valued<NoInfer<Value>>;
+
+/** The values of one option. A screen reader reads the name of the column before each value. */
+function Cells({
+  columns,
+  cells,
+  note,
+}: {
+  columns: MenuColumns;
+  cells: readonly ReactNode[] | undefined;
+  note: string | undefined;
+}): ReactElement {
+  const words = useWords();
+  const unknown = <span className="nd-menu-unknown nd">{words.unknown}</span>;
+  return (
+    <span className="nd-menu-cells nd">
+      {!cells || cells.every((cell) => !given(cell)) ? (
+        <span className="nd-menu-cell nd" data-all="">
+          <span className="nd-hidden nd">, {columns.join(', ')} </span>
+          {unknown}
+        </span>
+      ) : (
+        columns.map((column, at) => (
+          <span key={column} className="nd-menu-cell nd">
+            <span className="nd-hidden nd">, {column} </span>
+            {given(cells[at]) ? cells[at] : unknown}
+          </span>
+        ))
+      )}
+      {note ? <span className="nd-hidden nd">, {note}</span> : null}
+    </span>
+  );
+}
 
 /** One choice from a few, as items of the menu. A menu that starts with it opens with the focus on the present choice. */
 export const MenuRadioGroup = withRef(function MenuRadioGroup<
   Value extends string,
   Heading extends ReactNode,
   Label extends ReactNode,
+  const Columns extends MenuColumns,
 >(
   {
     label,
     options,
+    columns,
+    columnsNote,
     value,
     defaultValue,
     onValueChange,
     closeOnChoice = false,
     className,
     ...rest
-  }: MenuRadioGroupProps<Value, Heading, Label>,
+  }: MenuRadioGroupProps<Value, Heading, Label, Columns>,
   ref: ForwardedRef<HTMLDivElement>,
 ): ReactElement {
   const layer = useContext(LayerContext);
@@ -426,15 +514,45 @@ export const MenuRadioGroup = withRef(function MenuRadioGroup<
     else tell();
   };
   return (
-    // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a `fieldset` is for form controls
-    <div role="group" aria-labelledby={id} {...rest} ref={ref} className={cx('nd-part', className)}>
-      <div id={id} className="nd-menu-label nd">
-        {label}
-      </div>
-      {options.map(({ value: name, label: text, ...option }) => (
+    <div
+      // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a `fieldset` is for form controls
+      role="group"
+      aria-labelledby={id}
+      {...rest}
+      ref={ref}
+      className={cx(columns ? 'nd-menu-columns' : 'nd-part', className)}
+      data-columns={columns?.length}
+      data-icons={columns && options.some(({ icon }) => !isNothing(icon)) ? '' : undefined}
+    >
+      {columns ? (
+        <div className="nd-menu-heads nd">
+          <div id={id} className="nd-menu-label nd">
+            {label}
+          </div>
+          {/* Each value says the name of its column itself. */}
+          <span className="nd-menu-cells nd" aria-hidden="true">
+            {columns.map((column) => (
+              <span key={column} className="nd-menu-cell nd">
+                {column}
+              </span>
+            ))}
+          </span>
+          {columnsNote ? (
+            <div className="nd-menu-note nd" aria-hidden="true">
+              {columnsNote}
+            </div>
+          ) : null}
+        </div>
+      ) : (
+        <div id={id} className="nd-menu-label nd">
+          {label}
+        </div>
+      )}
+      {options.map(({ value: name, label: text, cells, ...option }) => (
         <Item
           key={name}
           {...option}
+          cells={columns ? <Cells columns={columns} cells={cells} note={columnsNote} /> : undefined}
           role="menuitemradio"
           aria-checked={name === chosen}
           mark={<Check on={name === chosen} />}
@@ -447,7 +565,8 @@ export const MenuRadioGroup = withRef(function MenuRadioGroup<
   );
 });
 
-interface MenuSubmenuBase<Label extends ReactNode> extends Omit<NativeProps<'div'>, 'children'>, ItemLook {
+interface MenuSubmenuBase<Label extends ReactNode>
+  extends Omit<NativeProps<'div'>, 'children' | 'title'>, ItemLook {
   /** The text of the item that opens the list. */
   label: Title<Label>;
   /** The items. A function makes them only when the list opens. */
@@ -510,6 +629,7 @@ export const MenuSubmenu = withRef(function MenuSubmenu<Label extends ReactNode>
           shown={shown}
           opening={shown.opening}
           row={row}
+          title={label}
           wish={{ side: 'beside' }}
         >
           {typeof children === 'function' ? children() : children}

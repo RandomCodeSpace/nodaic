@@ -21,13 +21,17 @@
     }
   }
 
+  /* Without a caption and a search, the buttons are at the end too. */
+  .nd-data-tools > .nd-hidden + .nd-button {
+    margin-inline-start: auto;
+  }
+
   .nd-data-caption {
     flex: 1 1 auto;
     min-inline-size: 0;
     padding-block-start: var(--nd-nudge);
     font-size: var(--nd-text-l);
     font-weight: var(--nd-weight-title);
-    line-height: 1.3;
     overflow-wrap: anywhere;
   }
 
@@ -88,6 +92,7 @@
     & > .nd-select {
       gap: 0.5rem;
       inline-size: auto;
+      min-inline-size: 0;
       min-block-size: var(--nd-control);
     }
   }
@@ -153,6 +158,8 @@
     }
 
     & > .nd-data-progress {
+      /* It lies on the head, and a press goes through it. */
+      pointer-events: none;
       position: absolute;
       z-index: 4;
       /* Between the round corners. */
@@ -279,6 +286,12 @@
     justify-content: flex-end;
   }
 
+  /* The box of the table cuts the ring of a button at its edge. */
+  .nd-data-open:focus-visible,
+  .nd-data-actions .nd-button:focus-visible {
+    outline-offset: -2px;
+  }
+
   .nd-data-open {
     & > .nd-icon {
       transition: rotate var(--nd-fast) var(--nd-ease);
@@ -317,7 +330,7 @@
     border: 0;
     background: transparent;
     color: inherit;
-    font: var(--nd-weight-head) var(--nd-text-xs)/1.45 var(--nd-font);
+    font: var(--nd-weight-head) var(--nd-text-xs) / var(--nd-text-xs-line) var(--nd-font);
     text-align: start;
     white-space: nowrap;
     cursor: pointer;
@@ -577,7 +590,7 @@
     }
 
     &[data-disabled] {
-      color: var(--nd-faint);
+      color: var(--nd-off);
       cursor: default;
     }
 

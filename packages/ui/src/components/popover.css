@@ -12,8 +12,19 @@
     min-inline-size: min(12rem, var(--available-width));
     max-inline-size: 20rem;
     max-block-size: var(--available-height) !important;
-    padding: 0.75rem 0.875rem;
+    padding: 0.75rem;
     overflow: hidden;
+
+    /* A list has its own space in its rows. */
+    &:has(> .nd-popover-body .nd-search + .nd-choices) {
+      --nd-popup-space: 0.25rem;
+      min-inline-size: min(16rem, var(--available-width));
+      padding: 0.25rem;
+
+      & .nd-body-content {
+        gap: 0.125rem;
+      }
+    }
 
     &:focus-visible {
       outline: 2px solid var(--nd-focus);
@@ -22,27 +33,36 @@
 
     & p {
       margin: 0;
+      text-wrap: pretty;
+    }
+
+    /* A text needs lines of some length, or it is high and narrow. */
+    &:has(> .nd-popover-description) {
+      min-inline-size: min(20rem, var(--available-width));
     }
   }
 
   .nd-popover-title {
     margin: 0;
     padding-block-start: var(--nd-nudge);
-    font-size: var(--nd-text-m);
-    font-weight: var(--nd-weight-strong);
+    font-size: var(--nd-title-s);
+    font-weight: var(--nd-weight-title);
+    text-wrap: balance;
+    line-height: var(--nd-title-s-line);
   }
 
   .nd-popover-description {
     margin: 0;
+    text-wrap: pretty;
     color: var(--nd-dim);
 
-    .nd-popover-title + & {
-      margin-block-start: -0.375rem;
+    :is(.nd-popover-title, .nd-window-head) + & {
+      margin-block-start: -0.5rem;
     }
   }
 
   .nd-popover-body {
-    --nd-body-side: 0.875rem;
+    --nd-body-side: 0.75rem;
 
     & .nd-body-content {
       display: grid;

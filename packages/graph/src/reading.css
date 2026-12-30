@@ -1,0 +1,282 @@
+/* A graph in a text, for example in an answer. It is there to read: what only helps to arrange nodes does not show. */
+@layer nodaic.parts {
+  .nd-graph[data-embedded] {
+    /*
+     * Not a container: each one makes the browser do the layout before the style, in each picture while a long page scrolls.
+     * The script of the live graph says if the place is low. Its size still does not depend on what is in it.
+     */
+    contain: size style;
+
+    /*
+     * It has no points below it. Its buttons and the others come after it in the document, so they stand above it without a
+     * number. So nothing can stand over a part of the page, and a long text with many graphs has no layer for it.
+     */
+    isolation: auto;
+
+    & :is(.nd-graph-cover, .nd-graph-map, .nd-graph-controls, .nd-graph-hint) {
+      z-index: auto;
+    }
+
+    & .nd-graph-dots,
+    & > .nd-graph-stage::before {
+      display: none;
+    }
+
+    /* The buttons come with the pointer or the focus, and stay after the view changed. */
+    & .nd-graph-controls {
+      background: var(--nd-raised);
+      box-shadow: var(--nd-edge-raised);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity var(--nd-fast) var(--nd-ease);
+    }
+
+    /*
+     * `data-corner`: they cover no node there. Without a free corner they come when the person changed the view, or when one
+     * of them has the focus.
+     */
+    &:focus-within .nd-graph-controls[data-corner],
+    & [data-touched] > .nd-graph-controls,
+    & .nd-graph-controls:focus-within {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    /* In a low place all of the graph is visible, so they come only with a press. */
+    @media (hover: hover) {
+      &:hover .nd-graph-live:not([data-low]) > .nd-graph-controls[data-corner] {
+        opacity: 1;
+        pointer-events: auto;
+      }
+    }
+
+    /* `bar.ts` has these numbers too. */
+    & .nd-graph-controls[data-corner^='top'] {
+      inset-block: 0.5rem auto;
+    }
+
+    & .nd-graph-controls[data-corner$='end'] {
+      inset-inline: auto 0.5rem;
+    }
+
+    /* Above the link of React Flow. */
+    & .nd-graph-controls[data-corner='bottom-end'] {
+      inset-block-end: 1.25rem;
+    }
+
+    /* Two fingers zoom, so a finger needs only the way back. */
+    & [data-finger] > .nd-graph-controls,
+    & .nd-graph-live:not([data-finger]) > .nd-graph-back {
+      display: none;
+    }
+
+    & .nd-graph-back > button {
+      min-block-size: var(--nd-control-s);
+    }
+
+    & [data-finger][data-moved] > .nd-graph-back {
+      display: inline-flex;
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    & :is(.react-flow__attribution, .nd-graph-by) {
+      padding: 0 0.375rem 0.125rem;
+      background: transparent;
+      font-size: 0.625rem;
+      line-height: 1.4;
+    }
+  }
+
+  /* The graph goes on outside of its place. Only these sides are soft. */
+  :is(.nd-graph-live, .nd-graph-drawing)[data-cut] {
+    --nd-cut-left: 0px;
+    --nd-cut-right: 0px;
+    --nd-cut-top: 0px;
+    --nd-cut-bottom: 0px;
+
+    &[data-cut~='left'] {
+      --nd-cut-left: 1.5rem;
+    }
+
+    &[data-cut~='right'] {
+      --nd-cut-right: 1.5rem;
+    }
+
+    &[data-cut~='top'] {
+      --nd-cut-top: 1.5rem;
+    }
+
+    &[data-cut~='bottom'] {
+      --nd-cut-bottom: 1.5rem;
+    }
+  }
+
+  .nd-graph-live[data-cut] .react-flow__renderer,
+  .nd-graph-drawing[data-cut] {
+    mask-image:
+      linear-gradient(
+        to right,
+        transparent,
+        #000 var(--nd-cut-left) calc(100% - var(--nd-cut-right)),
+        transparent
+      ),
+      linear-gradient(transparent, #000 var(--nd-cut-top) calc(100% - var(--nd-cut-bottom)), transparent);
+    mask-composite: intersect;
+  }
+
+  /* The card of a step. It is below the name, and it is as large as the name needs. */
+  .nd-graph-card {
+    box-sizing: border-box;
+    display: var(--nd-graph-read-card);
+    inline-size: 100%;
+    block-size: 100%;
+    border-radius: var(--nd-radius-l);
+    background: var(--nd-graph-card);
+    box-shadow: var(--nd-graph-card-edge);
+
+    &[data-round] {
+      border-radius: 999px;
+    }
+
+    &[data-tone]:not([data-tone='neutral']) {
+      background: var(--nd-tone-wash);
+      box-shadow: 0 0 0 1px color-mix(in srgb, var(--nd-tone) 55%, transparent);
+    }
+
+    &[data-selected] {
+      box-shadow: var(--nd-graph-card-selected);
+    }
+
+    @media (forced-colors: active) {
+      border: 1px solid CanvasText;
+
+      &[data-selected] {
+        border: 3px solid Highlight;
+      }
+    }
+  }
+
+  .nd-graph-card-box {
+    position: absolute;
+  }
+
+  .nd-graph-node[data-reading] {
+    background: transparent;
+    box-shadow: none;
+
+    /* Only a chosen step and the focus draw something, so only then somebody sees its corners. */
+    &:not([data-selected], [data-own], :focus-visible) {
+      corner-shape: round;
+    }
+
+    &[data-alone] {
+      grid-template: var(--nd-graph-read);
+      justify-content: center;
+
+      &[data-direction='down'] {
+        grid-template: var(--nd-graph-read-down);
+      }
+
+      & > .nd-graph-name {
+        text-align: center;
+      }
+
+      &[data-direction='down'] > .nd-graph-name {
+        text-align: var(--nd-graph-read-align);
+      }
+
+      & > .nd-graph-mark {
+        margin-inline-end: var(--nd-graph-read-space);
+      }
+    }
+
+    /* Only the sign of a kind says something. A pill is its own sign. */
+    & > .nd-graph-mark:not([data-icon]),
+    &[data-round] > .nd-graph-mark {
+      display: var(--nd-graph-read-mark);
+    }
+
+    @media (forced-colors: active) {
+      border: 0;
+    }
+  }
+
+  /*
+   * A static flowchart to the side has a second drawing that goes down. The place selects one of them, so no script is
+   * necessary. The steps are the ones of `turnBelow`.
+   */
+  [data-turn] > .nd-graph-paper[data-turned] {
+    display: none;
+  }
+
+  @container nd-picture (width < 560px) {
+    [data-turn='560'] > .nd-graph-paper {
+      display: none;
+    }
+
+    [data-turn='560'] > .nd-graph-paper[data-turned] {
+      display: grid;
+    }
+  }
+
+  @container nd-picture (width < 520px) {
+    [data-turn='520'] > .nd-graph-paper {
+      display: none;
+    }
+
+    [data-turn='520'] > .nd-graph-paper[data-turned] {
+      display: grid;
+    }
+  }
+
+  @container nd-picture (width < 480px) {
+    [data-turn='480'] > .nd-graph-paper {
+      display: none;
+    }
+
+    [data-turn='480'] > .nd-graph-paper[data-turned] {
+      display: grid;
+    }
+  }
+
+  @container nd-picture (width < 440px) {
+    [data-turn='440'] > .nd-graph-paper {
+      display: none;
+    }
+
+    [data-turn='440'] > .nd-graph-paper[data-turned] {
+      display: grid;
+    }
+  }
+
+  @container nd-picture (width < 400px) {
+    [data-turn='400'] > .nd-graph-paper {
+      display: none;
+    }
+
+    [data-turn='400'] > .nd-graph-paper[data-turned] {
+      display: grid;
+    }
+  }
+
+  @container nd-picture (width < 360px) {
+    [data-turn='360'] > .nd-graph-paper {
+      display: none;
+    }
+
+    [data-turn='360'] > .nd-graph-paper[data-turned] {
+      display: grid;
+    }
+  }
+
+  @container nd-picture (width < 320px) {
+    [data-turn='320'] > .nd-graph-paper {
+      display: none;
+    }
+
+    [data-turn='320'] > .nd-graph-paper[data-turned] {
+      display: grid;
+    }
+  }
+}

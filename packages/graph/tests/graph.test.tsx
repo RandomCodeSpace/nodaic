@@ -4,7 +4,7 @@ import { StrictMode } from 'react';
 import { renderToStaticMarkup, renderToString } from 'react-dom/server';
 import { describe, expect, test } from 'vitest';
 import { linksOf } from '../src/data.ts';
-import { boundsOf, edgeShapes, fitView } from '../src/geometry.ts';
+import { boundsOf, edgeInPicture, fitView, type Way } from '../src/geometry.ts';
 import { Graph, GraphPicture, GraphTranslation, type GraphEdge, type GraphNode } from '../src/index.ts';
 import { layoutGraph } from '../src/layout.ts';
 
@@ -14,6 +14,8 @@ const nodes: readonly GraphNode[] = [
   { id: 'b', label: 'Build', detail: 'Waits', tone: 'neutral', position: { x: 178, y: 92 } },
 ];
 const edges: readonly GraphEdge[] = [{ from: 'a', to: 'b', open: true, label: 'later' }];
+
+const edgeShapes = (...edge: Parameters<typeof edgeInPicture>) => edgeInPicture(...edge).shapes;
 
 describe('the lines', () => {
   test('have the forms of the design', () => {
@@ -77,7 +79,18 @@ describe('the lines', () => {
   });
 });
 
+const lineOf = (way: Way): string => edgeShapes('right', box(0, 0), box(178, 0), way).metro.line;
+
+test('a dotted line of the metro map ends at the back of its arrow, so no piece of it shows behind it', () => {
+  expect(lineOf({ arrow: 'end' })).toBe('M71 28L249 28');
+  // The arrow is from 218 to 234, and the station starts at 236.
+  expect(lineOf({ arrow: 'end', line: 'dotted' })).toBe('M71 28L218 28');
+  expect(lineOf({ arrow: 'both', line: 'dotted' })).toBe('M102 28L218 28');
+});
+
 test('the first view shows the complete graph, and is not too small to read', () => {
+  // A little too large is still complete.
+  expect(fitView(boundsOf([box(0, 0)]), { width: 118, height: 500 }, false, 0.7).k).toBeCloseTo(0.62);
   const bounds = boundsOf([box(0, 0), box(858, 0)]);
   expect(fitView(bounds, { width: 2000, height: 500 }, false, 0.7).k).toBe(1);
   expect(fitView(bounds, { width: 200, height: 500 }, false, 0.7)).toMatchObject({ k: 0.7, x: 24 * 0.7 });

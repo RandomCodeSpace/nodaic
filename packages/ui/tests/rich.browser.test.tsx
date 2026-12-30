@@ -4,9 +4,11 @@ import { afterAll, beforeAll, beforeEach, describe, expect, inject, test, vi } f
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import '../src/looks/paper-fonts.css';
+import './rooms.css';
 import paper from '../src/looks/paper.css?inline';
 import * as ui from '../src/index.ts';
 import { beside, inside, parts } from './parts.tsx';
+import { drawn } from './finger.ts';
 
 const { DescriptionList, FileLink, List, ListItem, Prose, ProseImage, ProseTable, Row } = ui;
 const sheet = document.createElement('style');
@@ -85,7 +87,8 @@ const inText = new Set([
   'RelativeTime',
   'Text',
 ]);
-const own = new Set(['Prose', 'ProseTable', 'Translation', 'Theme', 'Shell', ...inText]);
+/** The facts in a text have their values at the same edge as the words of a list. */
+const own = new Set(['Prose', 'ProseTable', 'DescriptionList', 'Translation', 'Theme', 'Shell', ...inText]);
 const examples: [string, ReactElement][] = [
   ...Object.entries(parts),
   ...Object.entries(inside).map(([name, [part, around]]): [string, ReactElement] => [name, around(part)]),
@@ -105,6 +108,7 @@ test('a part of Nodaic has the same design in a text and outside of it', async (
     const outside = await render(<div data-box="">{all}</div>);
     // It measures its content first.
     if (name === 'ShowMore') await measured(outside.container);
+    if (name === 'Workspace') await drawn(4);
     const wanted = design(box(outside.container));
     await outside.unmount();
     for (const quiet of [false, true]) {
@@ -114,6 +118,7 @@ test('a part of Nodaic has the same design in a text and outside of it', async (
         </Prose>,
       );
       if (name === 'ShowMore') await measured(within.container);
+      if (name === 'Workspace') await drawn(4);
       const found = design(box(within.container));
       if (wanted.length !== found.length) faults.push(`${name}: a different number of elements`);
       faults.push(
@@ -126,10 +131,12 @@ test('a part of Nodaic has the same design in a text and outside of it', async (
     }
   }
   expect(faults.slice(0, 30).join('\n')).toBe('');
-});
+  // It draws each part three times, and WebKit needs more than 20 seconds for all of them.
+}, 60_000);
 
 /** The styles of libraries, as they are outside of each layer. */
 const library = `
+  .in-text { color: var(--nd-text) }
   .hljs { background: rgb(13, 17, 23); color: rgb(201, 209, 217); padding: 16px; display: block }
   .hljs-keyword { color: rgb(255, 123, 114); font-weight: 700 }
   .katex { font: normal 1.21em/1.2 KaTeX_Main, serif; text-indent: 0 }
@@ -197,7 +204,12 @@ test.each([
   theirs.textContent = library;
   document.head.append(theirs);
   try {
-    const outside = await render(<div data-box="">{foreign}</div>);
+    // It takes the color of the text around it, as it does in each page.
+    const outside = await render(
+      <div data-box="" className="in-text">
+        {foreign}
+      </div>,
+    );
     const wanted = design(box(outside.container), shown);
     await outside.unmount();
     const within = await render(<prose.type {...prose.props}>{foreign}</prose.type>);
@@ -317,7 +329,7 @@ describe('Prose', () => {
         </Prose>
       </>,
     );
-    const dim = 'rgb(83, 82, 81)';
+    const dim = 'rgb(85, 83, 79)';
     const color = (selector: string): string => {
       const element = screen.container.querySelector(selector);
       return element ? getComputedStyle(element).color : '';
@@ -342,6 +354,9 @@ describe('Prose', () => {
     range.selectNodeContents(cell ?? element);
     expect(range.getClientRects()).toHaveLength(1);
     if (CSS.supports('animation-timeline: scroll()')) {
+      // The browser tells the size of the box together with a picture. A page of WebKit that just started can need seconds for
+      // its first one, and before that nobody sees the table.
+      await drawn();
       await expect
         .poll(() => Number.parseFloat(getComputedStyle(element).getPropertyValue('--nd-fade-end')))
         .toBeGreaterThan(24);
@@ -431,13 +446,29 @@ describe('Prose', () => {
     }
   });
 
+  test('code in a text has the corners of the part `Code`', async () => {
+    const screen = await render(
+      <Prose>
+        <p>
+          <code>raw</code> <ui.Code>part</ui.Code>
+        </p>
+      </Prose>,
+    );
+    const [raw, part] = [...screen.container.querySelectorAll('code')].map((code) => {
+      const style = getComputedStyle(code);
+      return [style.borderTopLeftRadius, style.getPropertyValue('corner-shape')];
+    });
+    expect(raw).toEqual(part);
+  });
+
   test('a boxed ProseTable stays small only from 13 rows on', async () => {
     await page.viewport(900, 700);
     const screen = await render(boxedRows(12));
     const element = screen.container.querySelector('.nd-prose-table');
     expect(element?.scrollHeight).toBe(element?.clientHeight);
     await screen.rerender(boxedRows(40));
-    expect(element?.clientHeight).toBe(512);
+    // 12 complete rows, without a line at the edge of the box
+    expect(element?.clientHeight).toBe(510);
     await expect.poll(() => element?.getAttribute('tabindex')).toBe('0');
   });
 
@@ -499,6 +530,16 @@ const placeOf = (selector: string): number[] => {
 
 const linkWidth = (): number => document.querySelector('.nd-file-link')?.getBoundingClientRect().width ?? 0;
 
+/** The box of one letter. */
+const letterIn = (node: ChildNode | null | undefined, at: number): DOMRect => {
+  const range = document.createRange();
+  if (node) {
+    range.setStart(node, at);
+    range.setEnd(node, at + 1);
+  }
+  return range.getBoundingClientRect();
+};
+
 describe('FileLink', () => {
   test('a line keeps its height, also while the file opens, and the width stays', async () => {
     const screen = await render(line('total'));
@@ -525,34 +566,66 @@ describe('FileLink', () => {
   test.each([
     ['src/total.ts', undefined],
     ['src/components/invoices/monthly-credit-note-report.test.tsx', '25-30'],
-  ])('a plain name has the exact size of the link, and nothing to press: %s', async (path, lines) => {
+  ])(
+    'a plain name has the height of the link without its space, and nothing to press: %s',
+    async (path, lines) => {
+      await page.viewport(900, 600);
+      const both = { path, ...(lines === undefined ? {} : { lines }) };
+      const screen = await render(line(<FileLink {...both} plain />));
+      const link = document.querySelector('.nd-file-link');
+      if (!link) throw new Error('No name');
+      const paragraph = placeOf('p');
+      const inner = '.nd-file-link > :is(.nd-file-link-short, .nd-file-link-box)';
+      const before = placeOf(inner);
+      const { color } = getComputedStyle(document.querySelector('p') ?? document.body);
+      expect(getComputedStyle(link).color).toBe(color);
+      expect(getComputedStyle(document.querySelector(inner) ?? link).backgroundColor).toBe(
+        'rgba(0, 0, 0, 0)',
+      );
+      expect(link.matches('a, button, [tabindex], [role]')).toBe(false);
+      expect(document.querySelector('p')?.innerText.replaceAll(/\s+/g, ' ')).toContain(path);
+      for (const pressed of [
+        <FileLink key="" {...both} href="/a" />,
+        <FileLink key="" {...both} onClick={() => undefined} />,
+      ]) {
+        await screen.rerender(line(pressed));
+        // WebKit gives the place of a button in steps of 1/64 px.
+        const [left = 0, top = 0, width = 0, height = 0] = placeOf(inner);
+        const space = Number.parseFloat(getComputedStyle(document.querySelector(inner) ?? link).paddingLeft);
+        expect(space).toBeGreaterThan(2);
+        for (const [at, value] of [left, top, width - 2 * space, height].entries())
+          expect(Math.abs(value - (before[at] ?? 0))).toBeLessThan(0.1);
+        expect(placeOf('p')).toEqual(paragraph);
+      }
+      // In JavaScript, an application can give both. Then nothing can press it.
+      const wrong = { href: '/a', onClick: () => undefined, busy: true };
+      await screen.rerender(line(<FileLink {...both} plain {...(wrong as object)} />));
+      expect(screen.container.querySelector('a, button, [aria-busy]')).toBeNull();
+    },
+  );
+
+  test('a plain name stands in a text as a word, and in a row at the start of the other texts', async () => {
     await page.viewport(900, 600);
-    const both = { path, ...(lines === undefined ? {} : { lines }) };
-    const screen = await render(line(<FileLink {...both} plain />));
-    const link = document.querySelector('.nd-file-link');
-    if (!link) throw new Error('No name');
-    const paragraph = placeOf('p');
-    const inner = '.nd-file-link > :is(.nd-file-link-short, .nd-file-link-box)';
-    const before = placeOf(inner);
-    const { color } = getComputedStyle(document.querySelector('p') ?? document.body);
-    expect(getComputedStyle(link).color).toBe(color);
-    expect(getComputedStyle(document.querySelector(inner) ?? link).backgroundColor).toBe('rgba(0, 0, 0, 0)');
-    expect(link.matches('a, button, [tabindex], [role]')).toBe(false);
-    expect(document.querySelector('p')?.innerText.replaceAll(/\s+/g, ' ')).toContain(path);
-    for (const pressed of [
-      <FileLink key="" {...both} href="/a" />,
-      <FileLink key="" {...both} onClick={() => undefined} />,
-    ]) {
-      await screen.rerender(line(pressed));
-      // WebKit gives the place of a button in steps of 1/64 px.
-      for (const [at, value] of placeOf(inner).entries())
-        expect(Math.abs(value - (before[at] ?? 0))).toBeLessThan(0.1);
-      expect(placeOf('p')).toEqual(paragraph);
-    }
-    // In JavaScript, an application can give both. Then nothing can press it.
-    const wrong = { href: '/a', onClick: () => undefined, busy: true };
-    await screen.rerender(line(<FileLink {...both} plain {...(wrong as object)} />));
-    expect(screen.container.querySelector('a, button, [aria-busy]')).toBeNull();
+    await render(
+      <>
+        <p>
+          (<FileLink path="spec.md" plain />
+          ). The checklist
+        </p>
+        <Row onClick={() => undefined}>
+          <FileLink path="src/components/invoices/monthly-credit-note-report.test.tsx" plain />
+        </Row>
+        <Row onClick={() => undefined}>
+          <span id="other">A text</span>
+        </Row>
+      </>,
+    );
+    const words = document.querySelector('p');
+    const name = words?.querySelector('.nd-file-link-short')?.getBoundingClientRect() ?? new DOMRect();
+    expect(name.left - letterIn(words?.firstChild, 0).right).toBeLessThan(0.6);
+    expect(letterIn(words?.lastChild, 0).left - name.right).toBeLessThan(0.6);
+    const inRow = document.querySelector('.nd-file-link-box')?.getBoundingClientRect().left ?? 0;
+    expect(inRow).toBeCloseTo(document.querySelector('#other')?.getBoundingClientRect().left ?? -1, 0);
   });
 
   test('a plain name in a row does not take the press of the row', async () => {
@@ -615,6 +688,122 @@ describe('FileLink', () => {
     if (lines) expect(link?.textContent).toBe(lines.join(''));
     const cell = screen.container.querySelector('td');
     expect(cell?.scrollWidth).toBeLessThanOrEqual(cell?.clientWidth ?? 0);
+  });
+
+  describe.each([
+    'data-model.md',
+    'src/credit-notes/monthly-credit.ts',
+    'packages/server/src/the-session-store-of-the-user.ts',
+  ])('the number of a line stays with the end of the name: %s', (path) => {
+    const words = 'Some words that say what is wrong in this file, and what a person can do about it now.';
+    const links = [
+      <FileLink key="a" path={path} lines="124-130" href="/a" />,
+      <FileLink key="b" path={path} lines="124-130" onClick={() => undefined} />,
+      <FileLink key="c" path={path} lines="124-130" plain />,
+    ];
+    const table = (
+      <table>
+        <tbody>
+          {links.map((link) => (
+            <tr key={link.key}>
+              <td>{link}</td>
+              <td>{words}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    );
+    /** The number is one box, and it starts with the last letters of the name. */
+    const check = (): void => {
+      const numbers = [...document.querySelectorAll('.nd-file-link-lines')];
+      expect(numbers).toHaveLength(3);
+      for (const number of numbers) {
+        expect(number.getClientRects()).toHaveLength(1);
+        expect(number.textContent || number.getAttribute('data-text')).toBe(`${path.slice(-3)}:124-130`);
+        const cell = number.closest('td') ?? document.body;
+        expect(cell.scrollWidth).toBeLessThanOrEqual(cell.clientWidth + 1);
+      }
+    };
+    test.each([
+      ['Markdown', <Prose key="">{table}</Prose>],
+      [
+        'ProseTable',
+        <Prose key="">
+          <ui.ProseTable>{table}</ui.ProseTable>
+        </Prose>,
+      ],
+      [
+        'Table',
+        <ui.Table
+          key=""
+          caption="Faults"
+          columns={[
+            { key: 'file', header: 'File', cell: ({ link }: { link: ReactElement }) => link },
+            { key: 'fault', header: 'Fault', cell: () => words },
+          ]}
+          rows={links.map((link) => ({ link }))}
+          rowKey={({ link }) => String(link.key)}
+        />,
+      ],
+    ])('in a column with room, on the line of the name: %s', async (_, part) => {
+      for (const direction of ['ltr', 'rtl']) {
+        document.documentElement.dir = direction;
+        await page.viewport(900, 700);
+        const screen = await render(part);
+        check();
+        for (const link of document.querySelectorAll('.nd-file-link')) {
+          const number = link.querySelector('.nd-file-link-lines')?.getBoundingClientRect() ?? new DOMRect();
+          // More of the name stands before it in the same line.
+          const starts = [...link.querySelectorAll('svg, .nd-file-link-piece, .nd-file-link-name')]
+            .flatMap((each) => Array.from(each.getClientRects()))
+            .filter(({ top, bottom }) => top < number.bottom - 4 && bottom > number.top + 4)
+            .map(({ left }) => left);
+          expect(number.left - Math.min(...starts)).toBeGreaterThan(40);
+        }
+        await screen.unmount();
+      }
+      document.documentElement.removeAttribute('dir');
+    });
+
+    test('in a cell of 120 px, nothing goes out of the cell', async () => {
+      await page.viewport(900, 700);
+      await render(<div className="test-small-cells">{table}</div>);
+      for (const cell of document.querySelectorAll('td:first-child'))
+        expect(cell.getBoundingClientRect().width).toBeCloseTo(120, 0);
+      check();
+      for (const part of document.querySelectorAll('.nd-file-link *')) {
+        const cell = part.closest('td')?.getBoundingClientRect() ?? new DOMRect();
+        for (const { left, right } of part.getClientRects()) {
+          // The ground can go a little over the edge, but never the letters.
+          expect(left).toBeGreaterThanOrEqual(cell.left - 1.5);
+          expect(right).toBeLessThanOrEqual(cell.right + 1.5);
+        }
+      }
+    });
+
+    test('a copy has no more signs, in a text and in a cell', async () => {
+      const both = [`The file ${path}:124-130 has the total.`, `${path}:124-130`];
+      await render(
+        <>
+          {line(<FileLink path={path} lines="124-130" href="/a" />)}
+          <table>
+            <tbody>
+              <tr>
+                <td>
+                  <FileLink path={path} lines="124-130" href="/a" />
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </>,
+      );
+      for (const [at, name] of ['p', 'td'].entries()) {
+        const element = document.querySelector(name);
+        if (element) getSelection()?.selectAllChildren(element);
+        expect(getSelection()?.toString().trim()).toBe(both[at]);
+      }
+      getSelection()?.removeAllRanges();
+    });
   });
 
   test.each(['src/total.ts', 'src/components/a-long-name-of-a-file.test.tsx'])(
@@ -705,6 +894,93 @@ test('the names of a compact description list are as wide as the longest one, an
   await screen.rerender(facts('A very long name for a fact '.repeat(20)));
   const width = screen.container.querySelector('dl')?.getBoundingClientRect().width ?? 0;
   expect(starts()[0]).toBeLessThanOrEqual(width * 0.4 + 20);
+});
+
+/** How wide the first column is, and how wide the words of its longest name are. */
+const widths = (): { column: number; words: number }[] =>
+  [...document.querySelectorAll('dl')].map((list) => ({
+    column: Number.parseFloat(getComputedStyle(list).gridTemplateColumns),
+    words: Math.max(
+      ...[...list.querySelectorAll('dt')].map((name) => {
+        const range = document.createRange();
+        range.selectNodeContents(name);
+        return range.getBoundingClientRect().width;
+      }),
+    ),
+  }));
+
+describe('a compact description list in a text', () => {
+  const short = (
+    <DescriptionList
+      compact
+      items={[
+        { key: 'a', label: 'Checks', value: 'All passed' },
+        { key: 'b', label: 'Open', value: 'The date' },
+      ]}
+    />
+  );
+  test('that is alone gives the names only the room of their words', async () => {
+    await page.viewport(900, 600);
+    await render(<Prose>{short}</Prose>);
+    const [one] = widths();
+    expect(one?.words).toBeGreaterThan(20);
+    expect(one?.column).toBeLessThanOrEqual((one?.words ?? 0) + 1);
+  });
+
+  test('has the same start as a second one, and as a list with words as marks', async () => {
+    await page.viewport(900, 600);
+    const screen = await render(
+      <Prose>
+        {short}
+        <p>Text</p>
+        {facts('A longer name')}
+      </Prose>,
+    );
+    const [first, second] = widths();
+    expect(first?.column).toBe(112);
+    expect(second?.column).toBe(112);
+    await screen.rerender(
+      <Prose>
+        {short}
+        <List marks="word">
+          <ListItem mark="Build" title="One" />
+        </List>
+      </Prose>,
+    );
+    expect(widths()[0]?.column).toBe(112);
+  });
+
+  test('has the same start as each other block at each width of the text, and needs no container for it', async () => {
+    const screen = await render(
+      <div>
+        <Prose>
+          {short}
+          <DescriptionList items={[{ key: 'a', label: 'Host', value: 'One' }]} />
+          <List marks="word">
+            <ListItem mark="Build" title="One" />
+          </List>
+          <List compact marks="word">
+            <ListItem mark="Build" title="One" />
+          </List>
+        </Prose>
+      </div>,
+    );
+    const place = screen.container.firstElementChild;
+    if (!(place instanceof HTMLElement)) throw new Error('No place');
+    await page.viewport(900, 600);
+    // Below 30 rem, the column is narrow.
+    for (const [width, column] of [
+      [340, 72],
+      [478, 72],
+      [486, 112],
+      [700, 112],
+    ] as const) {
+      place.style.inlineSize = `${String(width)}px`;
+      const names = [...place.querySelectorAll('dl:not([data-compact]) dt, .nd-list-mark')];
+      expect(widths()[0]?.column).toBe(column);
+      expect(names.map((name) => name.getBoundingClientRect().width)).toEqual([column, column, column]);
+    }
+  });
 });
 
 const answer = (index: number): ReactElement => (
@@ -811,4 +1087,97 @@ test('a block of Nodaic between two texts has the space of a text, and a part of
     return `${marginBlockStart} ${marginBlockEnd}`;
   });
   expect(space).toEqual(['0px 10px', '10px 10px', '10px 10px', '10px 10px', '0px 0px', '10px 0px']);
+});
+
+describe('the blocks of a text', () => {
+  test('facts and a list with words start at one edge', async () => {
+    await page.viewport(700, 700);
+    const screen = await render(
+      <Prose>
+        <DescriptionList items={[{ key: 'a', label: 'Branch', value: 'main' }]} />
+        <DescriptionList compact items={[{ key: 'a', label: 'Branch', value: 'main' }]} />
+        <List compact lines marks="word">
+          <ListItem mark="High" title="First" />
+          <ListItem mark="Low" title="Second" />
+        </List>
+      </Prose>,
+    );
+    const edges = [...screen.container.querySelectorAll('dd, .nd-list-body')].map(
+      (part) => part.getBoundingClientRect().left,
+    );
+    expect(new Set(edges).size).toBe(1);
+    const second = screen.container.querySelectorAll('.nd-list-item')[1];
+    expect(second && getComputedStyle(second).borderTopWidth).toBe('1px');
+  });
+
+  test('a list of steps is an ordered list, and its text is 28 px after the number', async () => {
+    const screen = await render(
+      <List compact marks="number">
+        <ListItem title="Open the file" />
+        <ListItem title="Read it" />
+      </List>,
+    );
+    const list = screen.container.querySelector('ol');
+    const body = screen.container.querySelector('.nd-list-body');
+    expect((body?.getBoundingClientRect().left ?? 0) - (list?.getBoundingClientRect().left ?? 0)).toBe(28);
+  });
+
+  test('a column of numbers in a ProseTable stands at the end, and dates and the first column do not', async () => {
+    const screen = await render(
+      <Prose>
+        <ProseTable>
+          <thead>
+            <tr>
+              {['No', 'Size', 'Day', 'Version', 'Change'].map((head) => (
+                <th key={head}>{head}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {[
+              ['1', '12 KB', '2026-12-30', '1.2.3', '−3 %'],
+              ['2', '', '2026-12-31', '1.10.0', '+12 %'],
+              ['3', '1,200.5 MB', '2026-01-02', '2.0.0', 'n/a'],
+            ].map((cells) => (
+              <tr key={cells[0]}>
+                {cells.map((cell, index) => (
+                  // oxlint-disable-next-line react/no-array-index-key -- a cell has only its place
+                  <td key={index}>{cell}</td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </ProseTable>
+      </Prose>,
+    );
+    for (const row of screen.container.querySelectorAll('tr'))
+      expect([...row.children].map((cell) => getComputedStyle(cell).textAlign)).toEqual([
+        'start',
+        'end',
+        'start',
+        'start',
+        'end',
+      ]);
+  });
+
+  test('the icon of a file link with words stays at the first word', async () => {
+    await page.viewport(320, 600);
+    for (let words = 1; words < 12; words += 1) {
+      const screen = await render(
+        <Prose>
+          <p>
+            {'word '.repeat(words)}
+            <FileLink path="src/a.ts" label="the report of the month" />
+          </p>
+        </Prose>,
+      );
+      const icon = screen.container.querySelector('.nd-file-link svg')?.getBoundingClientRect();
+      const range = document.createRange();
+      const text = screen.container.querySelector('.nd-file-link-piece')?.lastChild;
+      if (!icon || !text) throw new Error('No link');
+      range.selectNodeContents(text);
+      expect(Math.abs(range.getBoundingClientRect().left - icon.right)).toBeLessThan(8);
+      await screen.unmount();
+    }
+  });
 });

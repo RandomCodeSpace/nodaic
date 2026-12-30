@@ -6,6 +6,15 @@ import { useLayoutEffect } from './use-layout-effect.ts';
 let observer: ResizeObserver | undefined;
 const boxes = new WeakMap<Element, () => void>();
 
+/** In a function without an element, or the observer would hold the first one for the life of the page. */
+function watch(): ResizeObserver {
+  observer ??= new ResizeObserver((entries) => {
+    const changed = new Set(entries.map(({ target }) => (boxes.has(target) ? target : target.parentElement)));
+    for (const one of changed) if (one) boxes.get(one)?.();
+  });
+  return observer;
+}
+
 /** Without this, a script marks the edges that have more. */
 let edgesMove: boolean | undefined;
 
@@ -41,24 +50,56 @@ function markStop(box: HTMLElement): void {
   } else if (document.activeElement !== box) for (const name of stopAttributes) box.removeAttribute(name);
 }
 
-/** A column with sentences needs room for some words. */
-const sentence = 16;
+/** A column with some words needs room for them, and one with sentences needs more. */
+const words = 16;
+const sentence = 28;
+/** The name of a row that is not longer stays in one line, for example "Step 12". */
+const name = 12;
+
+const nothing = /^(?:[-–—]|n\/a)?$/i;
+const number =
+  /^[~≈<>≤≥]?\s?[-−+]?\s?[$€£¥₹]?\s?(?:(?:\d{1,3}(?:[ ,.'’\u00A0\u202F]\d{3})+|\d+)(?:[.,]\d+)?\s?(?:[%€$£¥₹°]|\p{L}{1,5}(?:\/\p{L}{1,3})?)?\s?){1,3}$/u;
+
+/** A column of numbers, with or without units. Its cells stand at the end. Dates and versions are no numbers. */
+export function areNumbers(texts: Iterable<string>): boolean {
+  let some = false;
+  for (const text of texts) {
+    const short = text.length > 24 ? undefined : text.trim();
+    if (short === undefined) return false;
+    if (nothing.test(short)) continue;
+    if (!number.test(short)) return false;
+    some = true;
+  }
+  return some;
+}
 
 /**
- * Marks what the CSS cannot know: a short number with its unit, or a date, stays in one line, and a column with
- * sentences has a smallest width on a phone.
+ * Marks what the CSS cannot know: a column of numbers stands at the end, a short number with its unit, or a date, stays
+ * in one line, and a column with sentences has a smallest width.
  */
 function markCells(table: HTMLTableElement): void {
-  const long = new Set<number>();
-  for (const body of table.tBodies)
-    for (const row of body.rows)
-      for (const [index, cell] of [...row.cells].entries()) {
-        const text = cell.colSpan > 1 ? '' : (cell.textContent ?? '').trim();
-        cell.toggleAttribute('data-nd-line', text.length <= sentence && /^[^\p{L}\d]{0,2}\d/u.test(text));
-        if (text.length >= sentence && /\s/.test(text)) long.add(index);
-      }
-  for (const [index, cell] of [...(table.rows[0]?.cells ?? [])].entries())
-    cell.toggleAttribute('data-nd-long', long.has(index));
+  const long = new Map<number, number>();
+  const columns: string[][] = [];
+  for (const row of [...table.tBodies].flatMap((body) => Array.from(body.rows)))
+    for (const [index, cell] of [...row.cells].entries()) {
+      if (cell.colSpan > 1) continue;
+      const text = (cell.textContent ?? '').trim();
+      (columns[index] ??= []).push(text);
+      const short = text.length <= words && /^[^\p{L}\d]{0,2}\d/u.test(text);
+      cell.toggleAttribute('data-nd-line', short || (index === 0 && text.length <= name));
+      if (text.length >= words && /\s/.test(text))
+        long.set(index, Math.max(long.get(index) ?? 0, text.length));
+    }
+  // The first column starts at the edge of the text.
+  const numbers = columns.map((texts, index) => index > 0 && areNumbers(texts));
+  for (const row of table.rows)
+    for (const [index, cell] of [...row.cells].entries())
+      cell.toggleAttribute('data-nd-number', cell.colSpan === 1 && numbers[index] === true);
+  for (const [index, cell] of [...(table.rows[0]?.cells ?? [])].entries()) {
+    const length = long.get(index);
+    if (length === undefined) delete cell.dataset['ndLong'];
+    else cell.dataset['ndLong'] = length >= sentence ? 'text' : '';
+  }
 }
 
 /**
@@ -79,13 +120,7 @@ export function useTableBox(table: RefObject<HTMLTableElement | null>, onChange?
     const element = table.current;
     const box = element?.parentElement;
     if (!element || !box) return undefined;
-    observer ??= new ResizeObserver((entries) => {
-      const changed = new Set(
-        entries.map(({ target }) => (boxes.has(target) ? target : target.parentElement)),
-      );
-      for (const one of changed) if (one) boxes.get(one)?.();
-    });
-    const shared = observer;
+    const shared = watch();
     // The focus must not go away because the window became wider. So the box can keep its stop until here.
     const leave = (): void => {
       if (box.hasAttribute('tabindex')) markStop(box);

@@ -146,9 +146,17 @@ export const Message = withRef(function Message(
   const joinedRef = useJoinedRef(root, ref);
 
   const busy = state === 'waiting' || state === 'growing';
-  const buttons = actions ? <footer className="nd-message-actions nd">{actions}</footer> : null;
+  const buttons = actions ? (
+    <footer className={over ? 'nd-message-actions nd-late nd' : 'nd-message-actions nd'}>{actions}</footer>
+  ) : null;
   // On a card of the user, the buttons are beside the card.
-  const beside = over && from === 'user' && Boolean(children);
+  const own = from === 'user';
+  const beside = over && own && Boolean(children || attachments);
+  const files = attachments ? (
+    <div className="nd-message-files nd" data-words={own && children ? '' : undefined}>
+      {attachments}
+    </div>
+  ) : null;
   return (
     <article
       {...rest}
@@ -162,6 +170,7 @@ export const Message = withRef(function Message(
       data-size={size === 'large' || size === 'medium' ? size : undefined}
       data-avatar={avatar ? true : undefined}
       data-actions={over ? 'over' : undefined}
+      data-only-card={beside && !avatar && !author && !time && !state ? '' : undefined}
     >
       {avatar ? <div className="nd-message-avatar nd">{avatar}</div> : null}
       {author || time ? (
@@ -174,9 +183,10 @@ export const Message = withRef(function Message(
           {time ? <span className="nd-message-time nd">{time}</span> : null}
         </header>
       ) : null}
-      {attachments ? <div className="nd-message-files nd">{attachments}</div> : null}
-      {children ? (
+      {own ? null : files}
+      {children || (own && files) ? (
         <div ref={body} className="nd-message-body nd-flow nd">
+          {own ? files : null}
           {cut ? (
             <ShowMore label={words.showAll} lessLabel={words.showLess}>
               <div className="nd-message-cut nd-flow nd">{children}</div>

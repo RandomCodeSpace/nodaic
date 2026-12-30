@@ -9,6 +9,7 @@ import {
 } from 'react';
 import { cx } from './cx.ts';
 import { useLayoutEffect } from './use-layout-effect.ts';
+import { useWords } from './words.tsx';
 
 /** `live` changes the size in the drag. `line` moves only the line, and changes the size at the end. */
 export type ResizeMode = 'live' | 'line';
@@ -57,6 +58,7 @@ interface Drag {
 /** A line between two parts that the user can move. */
 export function ResizeHandle(props: ResizeHandleProps): ReactElement {
   const { label, controls, edge, steps = [16, 64], initial, valueText, className } = props;
+  const words = useWords();
   const element = useRef<HTMLDivElement>(null);
   const drag = useRef<Drag | null>(null);
   const latest = useRef(props);
@@ -189,6 +191,8 @@ export function ResizeHandle(props: ResizeHandleProps): ReactElement {
       // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- a window splitter takes keyboard input
       tabIndex={0}
       aria-label={label}
+      // Only a mouse shows it. A finger has the mark in the middle of the line.
+      title={words.resizeHint}
       aria-controls={controls}
       aria-orientation={across ? 'vertical' : 'horizontal'}
       aria-valuemin={initial.min}

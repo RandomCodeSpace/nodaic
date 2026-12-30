@@ -2,7 +2,9 @@ import { StrictMode, useState, type ReactElement } from 'react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { cdp, page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
-import { Prose } from '@nodaic/ui';
+import { Dialog, Prose, Table } from '@nodaic/ui';
+import { cutEdges } from '../../ui/tests/cut-edges.ts';
+import { FileLink } from '@nodaic/ui';
 import { AnswerTable, type AnswerText } from '../src/answer/index.ts';
 import { TableTranslation } from '../src/index.ts';
 import { answers, files, heads, inText, many, Plain, runColumns, runs } from './answer-examples.tsx';
@@ -41,9 +43,9 @@ async function choose(column: string, item: string, role: 'menuitem' | 'menuitem
 const Files = ({ rows = files }: { rows?: readonly (readonly AnswerText[])[] }): ReactElement =>
   inText(<AnswerTable caption="Files" columns={heads} rows={rows} />);
 
-/** The place and the size of each cell and of the text after the table. */
+/** The place and the size of each cell and of the text after the table, which also says how high the table is. */
 function boxes(): string[] {
-  return [...document.querySelectorAll('.nd-prose-table, th, td, p')].map((element) => {
+  return [...document.querySelectorAll('th, td, p')].map((element) => {
     const { x, y, width, height } = element.getBoundingClientRect();
     const { fontSize, fontWeight, color, fontFamily } = getComputedStyle(element);
     const range = document.createRange();
@@ -211,20 +213,197 @@ describe('at rest, it is the same as a plain table', () => {
   });
 });
 
+const scores = ['Page', 'Score', 'Result', 'Before', 'Change'];
+const pages = [
+  ['Home', '88', '✓ Pass', '71', '+17'],
+  ['Search', '64', '✗ Fail', '69', '−5'],
+];
+/** The place of the words, without the space around them. */
+function wordsOf(element: Element | null | undefined): DOMRect {
+  if (!element) throw new Error('No element');
+  const range = document.createRange();
+  range.selectNodeContents(element);
+  return range.getBoundingClientRect();
+}
+const card = (): HTMLElement => one('.nd-prose-card');
+
+describe('the card', () => {
+  const both = [
+    ['ProseTable', <Plain key="plain" boxed columns={scores} rows={pages} />],
+    ['AnswerTable', <AnswerTable key="answer" caption="Scores" columns={scores} rows={pages} />],
+  ] as const;
+
+  test.each(
+    both.flatMap(([name, part]) =>
+      (['paper light', 'paper dark', 'transit dark'] as const).map(
+        (palette) => [name, palette, part] as const,
+      ),
+    ),
+  )('%s has the ground, the edge and the corners of a Table: %s', async (_, palette, part) => {
+    const [look = '', scheme = ''] = palette.split(' ');
+    setLook(look, scheme);
+    await render(
+      <>
+        <Table
+          caption="Records"
+          columns={[{ key: 'a', header: 'A', cell: String }]}
+          rows={[1]}
+          rowKey={String}
+        />
+        <Prose>{part}</Prose>
+      </>,
+    );
+    const same = [...document.querySelectorAll('*')].find(
+      (element) =>
+        element !== card() &&
+        !card().contains(element) &&
+        element.querySelector('table') &&
+        getComputedStyle(element).boxShadow !== 'none',
+    );
+    if (!same) throw new Error('No Table');
+    const [ours, theirs] = [getComputedStyle(card()), getComputedStyle(same)];
+    for (const key of ['backgroundColor', 'boxShadow', 'borderRadius'] as const)
+      expect(ours[key]).toBe(theirs[key]);
+    expect(ours.backgroundColor).toMatch(/^rgb\(/);
+    expect(ours.getPropertyValue('corner-shape')).toBe(theirs.getPropertyValue('corner-shape'));
+    // The head and the band behind it have one closed color, so there is no seam between two cells.
+    const head = getComputedStyle(one('.nd-prose thead')).backgroundColor;
+    expect(head).toMatch(/^(?:rgb\(|color\(srgb [^/]+$)/);
+    expect(ours.backgroundImage).toContain(head);
+  });
+
+  test.each(both.flatMap(([name, part]) => [760, 390].map((width) => [name, width, part] as const)))(
+    '%s keeps its words 14 px in, and 24 px after a number: %i px',
+    async (_, width, part) => {
+      await page.viewport(width, 700);
+      await render(<Prose>{part}</Prose>);
+      await document.fonts.ready;
+      const edge = card().getBoundingClientRect();
+      await expect.poll(() => document.querySelectorAll('[data-nd-number]').length).toBe(9);
+      for (const row of document.querySelectorAll('tr')) {
+        const cells = [...row.children];
+        expect(wordsOf(cells[0]).left - edge.left).toBeCloseTo(14, 0);
+        const last = cells.at(-1);
+        if (!last) throw new Error('No cell');
+        expect(last.getBoundingClientRect().right).toBeCloseTo(edge.right, 0);
+        expect(getComputedStyle(last).paddingInlineEnd).toBe('14px');
+        for (const [index, cell] of cells.entries())
+          if (cell.hasAttribute('data-nd-number') && cells[index + 1])
+            expect(wordsOf(cells[index + 1]).left - wordsOf(cell).right).toBeGreaterThanOrEqual(23.5);
+      }
+      const row = one('tbody tr').getBoundingClientRect();
+      expect(row.height).toBeGreaterThanOrEqual(36);
+      expect(row.height).toBeLessThanOrEqual(40);
+      expect(getComputedStyle(one('tbody :is(th, td)')).fontWeight).toBe('500');
+      expect(box().scrollWidth).toBe(box().clientWidth);
+    },
+  );
+
+  test('a column of numbers and the end of the text stand apart in the text too', async () => {
+    await render(
+      <Prose>
+        <Plain columns={scores} rows={pages} />
+      </Prose>,
+    );
+    expect(document.querySelector('.nd-prose-card')).toBeNull();
+    const cells = one('tbody tr').children;
+    expect(wordsOf(cells[2]).left - wordsOf(cells[1]).right).toBeGreaterThanOrEqual(23.5);
+  });
+
+  test.each(['paper', 'transit'])(
+    'cuts no edge, no line of the focus and no current row: %s',
+    async (look) => {
+      setLook(look, 'light');
+      await page.viewport(390, 800);
+      await render(
+        <Dialog open onOpenChange={() => undefined} title="Files">
+          <Prose>
+            <Plain boxed rows={many(5)} />
+            <AnswerTable
+              caption="Files"
+              columns={heads}
+              rows={many(5)}
+              current={0}
+              onCurrentChange={() => undefined}
+            />
+          </Prose>
+        </Dialog>,
+      );
+      await expect.poll(() => box().tabIndex).toBe(0);
+      expect(cutEdges()).toEqual([]);
+      const row = one('tr[aria-current]');
+      const around = row.closest('.nd-prose-card')?.getBoundingClientRect();
+      expect(row.getBoundingClientRect().left).toBeCloseTo(around?.left ?? 0, 0);
+    },
+  );
+
+  test.each([420, 760])(
+    'a column with sentences has room, so a row has 3 lines at most: %i px',
+    async (width) => {
+      await page.viewport(width, 800);
+      const columns = [...heads, 'Owner', 'Lines', 'Branch'];
+      const rows = files.map((row) => [...row, 'Ada', '1204', 'feature/one']);
+      for (const part of [
+        <Plain key="plain" columns={columns} rows={rows} />,
+        <AnswerTable key="answer" caption="Files" columns={columns} rows={rows} />,
+      ]) {
+        const screen = await render(<Prose>{part}</Prose>);
+        const highest = Math.max(
+          ...[...document.querySelectorAll('tbody tr')].map((row) => row.getBoundingClientRect().height),
+        );
+        expect(highest).toBeLessThanOrEqual(3 * 20 + 17);
+        await screen.unmount();
+      }
+    },
+  );
+
+  test('a column with some words has room in a narrow place of a wide page too', async () => {
+    const rows = [['src/item-10.ts', '900 B', '900 ms', 'failed', 'Two tests are too slow.']];
+    for (const part of [
+      <Plain key="plain" boxed rows={rows} />,
+      <AnswerTable key="answer" caption="Files" columns={heads} rows={rows} />,
+    ]) {
+      const screen = await render(<Prose>{part}</Prose>);
+      screen.container.style.inlineSize = '380px';
+      expect(one('tbody tr').getBoundingClientRect().height).toBeLessThanOrEqual(2 * 20 + 17);
+      await screen.unmount();
+    }
+  });
+
+  test('the line of the focus is around the card, and a soft edge fades the words but not the card', async () => {
+    await page.viewport(390, 800);
+    await render(<Files rows={many(30)} />);
+    await expect.poll(() => box().tabIndex).toBe(0);
+    box().focus({ focusVisible: true });
+    expect(getComputedStyle(card()).outlineStyle).toBe('solid');
+    expect(getComputedStyle(box()).outlineStyle).toBe('none');
+    expect(getComputedStyle(card()).maskImage).toBe('none');
+    box().scrollLeft = 60;
+    await expect.poll(() => getComputedStyle(box()).maskImage).toMatch(/gradient/);
+    // The same band is behind the head, so its ground stays while its words fade.
+    const [size = ''] = getComputedStyle(card()).backgroundSize.split(', ');
+    expect(Number.parseFloat(size.split(' ')[1] ?? '')).toBeCloseTo(
+      one('thead').getBoundingClientRect().height,
+      0,
+    );
+  });
+});
+
 describe('the button in a head', () => {
   test('shows with the pointer, with the focus and while something is active, and never moves the head', async () => {
     await render(<Files />);
     const before = boxes();
-    const opacity = (): string => getComputedStyle(mark('Size').element()).opacity;
-    expect(opacity()).toBe('0');
+    const icon = (): string =>
+      getComputedStyle(mark('Size').element().querySelector('svg') ?? document.body).visibility;
+    expect(icon()).toBe('hidden');
     await page.getByRole('columnheader', { name: 'Size' }).hover();
-    await expect.poll(opacity).toBe('1');
+    await expect.poll(icon).toBe('visible');
     await userEvent.hover(document.querySelector('p') ?? document.body);
-    await expect.poll(opacity).toBe('0');
+    await expect.poll(icon).toBe('hidden');
     mark('File').element().focus();
     await userEvent.keyboard('{ArrowRight}');
     await expect.element(mark('Size')).toHaveFocus();
-    expect(opacity()).toBe('1');
+    expect(icon()).toBe('visible');
     await userEvent.keyboard('{Enter}');
     await userEvent.keyboard('{ArrowUp}');
     await userEvent.keyboard('{Escape}');
@@ -232,7 +411,7 @@ describe('the button in a head', () => {
     await choose('Size', 'Smallest first');
     mark('Size').element().blur();
     await userEvent.hover(document.querySelector('p') ?? document.body);
-    expect(opacity()).toBe('1');
+    expect(icon()).toBe('visible');
     // WebKit rounds a width that a script gives.
     expect(widthsIn(boxes())).toEqual(widthsIn(before));
   });
@@ -266,7 +445,7 @@ describe('the button in a head', () => {
         expect(Number.parseFloat(area.height)).toBeGreaterThanOrEqual(44);
         expect(Number.parseFloat(area.width)).toBeGreaterThanOrEqual(44);
         expect(box().scrollHeight).toBe(box().clientHeight);
-        expect(document.querySelector('.nd-answer-more')).toBeNull();
+        expect(getComputedStyle(one('.nd-answer-more')).display).toBe('none');
         const marks = [...document.querySelectorAll('.nd-answer-mark')].map((each) =>
           each.getBoundingClientRect(),
         );
@@ -291,8 +470,9 @@ describe('the sort', () => {
       .element(page.getByRole('columnheader', { name: 'Size' }))
       .toHaveAttribute('aria-sort', 'ascending');
     await choose('Size', 'Largest first');
-    await expect.poll(() => names().at(-1)).toBe('src/item-9.ts');
-    expect(names()[0]).toBe('src/lib/total.ts');
+    // A row without a size is the last one in both orders, so only the first one shows that the new order is there.
+    await expect.poll(() => names()[0]).toBe('src/lib/total.ts');
+    expect(names().at(-1)).toBe('src/item-9.ts');
     await expect.poll(() => one('output').textContent).toBe('5 rows. Sorted by Size, descending');
     await choose('Size', 'Original order');
     await expect.poll(names).toEqual(files.map(([name]) => name));
@@ -377,18 +557,17 @@ describe('the groups', () => {
 describe('many rows', () => {
   test('stay in a box with a head that stays, and the bar goes to the end', async () => {
     await render(<Files rows={many(26)} />);
-    expect(box().clientHeight).toBeLessThanOrEqual(32 * 16);
+    expect(one('.nd-answer').getBoundingClientRect().height).toBeLessThanOrEqual(32 * 16);
     const bar = page.getByRole('button', { name: /^\d+ more rows · 26 total ?\. Go to the last row$/ });
     await expect.element(bar).toBeVisible();
     const top = one('thead').getBoundingClientRect().top;
-    const background = (): string => getComputedStyle(one('thead')).backgroundColor;
-    expect(background()).toBe('rgba(0, 0, 0, 0)');
     await bar.click();
-    await expect.poll(() => document.querySelector('.nd-answer-more')).toBeNull();
+    const back = page.getByRole('button', { name: /^26 rows ?\. Go to the first row$/ });
+    await expect.element(back).toBeVisible();
     expect(box().scrollTop + box().clientHeight).toBeGreaterThanOrEqual(box().scrollHeight - 1);
-    expect(document.activeElement).toBe(box());
     expect(one('thead').getBoundingClientRect().top).toBeCloseTo(top, 0);
-    expect(background()).not.toBe('rgba(0, 0, 0, 0)');
+    // The rows go below it.
+    expect(getComputedStyle(one('thead')).backgroundColor).toMatch(/^(?:rgb\(|color\(srgb [^/]+$)/);
     const last = [...document.querySelectorAll('tr[data-row]')].at(-1)?.getBoundingClientRect();
     expect(last?.bottom).toBeLessThanOrEqual(box().getBoundingClientRect().bottom + 1);
   });
@@ -588,6 +767,36 @@ describe('a screen reader', () => {
   });
 });
 
+test('the mark of a head reacts around it, and its ring stands free of it', async () => {
+  await render(inText(<AnswerTable caption="Runs" columns={runColumns} rows={runs} rowKey="id" />));
+  const button = document.querySelector<HTMLElement>('.nd-answer-mark');
+  const icon = button?.querySelector('.nd-icon')?.getBoundingClientRect();
+  const head = button?.closest('th');
+  if (!button || !icon || !head) throw new Error('No mark');
+  // The pointer comes over the name, as the one of a person does.
+  await userEvent.hover(head);
+  const { left, top, width, height } = icon;
+  const [x, y] = [left + width / 2, top + height / 2];
+  const reach = (stepX: number, stepY: number): number => {
+    let far = 0;
+    while (
+      far < 60 &&
+      button.contains(document.elementFromPoint(x + stepX * (far + 1), y + stepY * (far + 1)))
+    )
+      far++;
+    return far;
+  };
+  expect(reach(-1, 0) + reach(1, 0)).toBeGreaterThanOrEqual(30);
+  expect(reach(0, -1) + reach(0, 1)).toBeGreaterThanOrEqual(24);
+  button.focus({ focusVisible: true });
+  const area = button.getBoundingClientRect();
+  const ring = getComputedStyle(button, '::before');
+  expect(ring.outlineStyle).toBe('solid');
+  // Its line of 2 px goes 1 px into the box.
+  expect(area.left + Number.parseFloat(ring.left) + 1).toBeLessThanOrEqual(left - 1);
+  expect(area.right - Number.parseFloat(ring.right) - 1).toBeGreaterThanOrEqual(left + width + 1);
+});
+
 test('from right to left, the button is on the other side, and the bars start there', async () => {
   document.documentElement.dir = 'rtl';
   await render(inText(<AnswerTable caption="Runs" columns={runColumns} rows={runs} rowKey="id" />));
@@ -688,7 +897,12 @@ const tabStops = (): string[] =>
 test.each(['ltr', 'rtl'])('the arrow keys go from head to head: %s', async (direction) => {
   document.documentElement.dir = direction;
   await page.viewport(390, 800);
-  await render(<Files />);
+  await render(
+    <>
+      <Files />
+      <button type="button">After the table</button>
+    </>,
+  );
   const [forward, backward] =
     direction === 'rtl' ? ['{ArrowLeft}', '{ArrowRight}'] : ['{ArrowRight}', '{ArrowLeft}'];
   expect(tabStops()).toEqual(['File']);
@@ -708,7 +922,7 @@ test.each(['ltr', 'rtl'])('the arrow keys go from head to head: %s', async (dire
   await expect.element(mark('File')).toHaveFocus();
   // One stop: the next one is after the heads.
   await userEvent.keyboard('{Tab}');
-  expect(document.activeElement?.closest('thead')).toBeNull();
+  await expect.element(page.getByRole('button', { name: 'After the table' })).toHaveFocus();
 });
 
 test('after a choice in the menu, the stop is at this column', async () => {
@@ -775,4 +989,27 @@ test('the box has a role and the name of the table only while it scrolls', async
       .getAttributeNames()
       .filter((name) => /^(?:aria-.+|tabindex)$/.test(name)),
   ).toEqual([]);
+});
+
+test('the number of a line stays with the name of its file', async () => {
+  const paths = ['data-model.md', 'src/credit-notes/monthly-credit.ts'];
+  const words = 'Some words that say what is wrong in this file, and what a person can do about it now.';
+  await render(
+    <Files
+      rows={paths.map((path) => [
+        { text: path, node: <FileLink path={path} lines="124" href="/a" /> },
+        '12 KB',
+        '1 s',
+        'failed',
+        words.repeat(2),
+      ])}
+    />,
+  );
+  const numbers = [...document.querySelectorAll('.nd-file-link-lines')];
+  expect(numbers).toHaveLength(2);
+  for (const number of numbers) {
+    const cell = number.closest('td')?.getBoundingClientRect() ?? new DOMRect();
+    expect(number.getClientRects()).toHaveLength(1);
+    expect(number.getBoundingClientRect().left - cell.left).toBeGreaterThan(60);
+  }
 });

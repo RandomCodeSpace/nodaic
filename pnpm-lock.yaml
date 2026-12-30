@@ -205,6 +205,9 @@ catalogs:
       specifier: 8.4.6
       version: 8.4.6
 
+patchedDependencies:
+  '@fontsource-variable/overpass@6.0.1': df63c05c64ccb830a15b9f817683a0a695cf5f382bf39579dfe9c95c8f1d4dc8
+
 importers:
 
   .:
@@ -263,6 +266,9 @@ importers:
       publint:
         specifier: 0.3.25
         version: 0.3.25
+      qr:
+        specifier: 0.7.2
+        version: 0.7.2
       react:
         specifier: 'catalog:'
         version: 19.3.1
@@ -482,7 +488,7 @@ importers:
         version: 6.0.1
       '@fontsource-variable/overpass':
         specifier: 6.0.1
-        version: 6.0.1
+        version: 6.0.1(patch_hash=df63c05c64ccb830a15b9f817683a0a695cf5f382bf39579dfe9c95c8f1d4dc8)
       '@fontsource-variable/overpass-mono':
         specifier: 6.0.1
         version: 6.0.1
@@ -2671,7 +2677,7 @@ snapshots:
 
   '@fontsource-variable/overpass-mono@6.0.1': {}
 
-  '@fontsource-variable/overpass@6.0.1': {}
+  '@fontsource-variable/overpass@6.0.1(patch_hash=df63c05c64ccb830a15b9f817683a0a695cf5f382bf39579dfe9c95c8f1d4dc8)': {}
 
   '@jridgewell/resolve-uri@3.1.3': {}
 
