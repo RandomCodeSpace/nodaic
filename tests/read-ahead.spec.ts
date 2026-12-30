@@ -1,7 +1,7 @@
 import { extname, join } from 'node:path';
 import { expect } from '@playwright/test';
 import { build, type Rolldown } from 'vite';
-import { nodaicStyles, readAhead } from '../packages/ui/src/vite.ts';
+import { nodaicStyles, readAhead, type ReadAheadOptions } from '../packages/ui/src/vite.ts';
 import { test } from './quiet.ts';
 
 // A small application with two parts that it reads ahead and one that it does not. A circle between two files shows no fault in
@@ -20,24 +20,27 @@ const aliasesOf = (name: string): { find: RegExp; replacement: string }[] => [
 
 let files: Map<string, Rolldown.OutputChunk | Rolldown.OutputAsset>;
 
-test.beforeAll(async () => {
-  const result = await build({
+const buildWith = (options?: ReadAheadOptions): ReturnType<typeof build> =>
+  build({
     root,
     configFile: false,
-    logLevel: 'error',
+    logLevel: 'silent',
     plugins: [nodaicStyles()],
     resolve: { alias: [...aliasesOf('ui'), ...aliasesOf('chat')] },
     build: {
       write: false,
       rolldownOptions: {
-        // The packages say `use client`.
-        onLog: (level, log, next) => {
-          if (log.code !== 'MODULE_LEVEL_DIRECTIVE') next(level, log);
+        output: {
+          codeSplitting: {
+            groups: readAhead(['src/settings.tsx', 'src/usage.tsx'], { root, ...options }),
+          },
         },
-        output: { codeSplitting: { groups: readAhead(['src/settings.tsx', 'src/usage.tsx'], { root }) } },
       },
     },
   });
+
+test.beforeAll(async () => {
+  const result = await buildWith();
   if (!('output' in result)) throw new Error('No result');
   files = new Map(result.output.map((file) => [file.fileName, file]));
 });
@@ -90,6 +93,13 @@ test('no file needs a file that needs it', () => {
     return seen;
   };
   for (const { fileName } of chunks) expect([...needs(fileName)], fileName).not.toContain(fileName);
+});
+
+test('the build stops with the names of the files if two of them need each other', async () => {
+  // One module that the parts use goes away from them, and it uses a module of the parts itself.
+  await expect(buildWith({ not: /components.tooltip\.js/ })).rejects.toThrow(
+    /readAhead: these files need each other.*assets\/(?:settings|usage)-[\w-]+\.js -> assets\/.*\.js -> assets/s,
+  );
 });
 
 for (const order of [

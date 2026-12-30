@@ -295,6 +295,43 @@ function firstOf(build: Build, id: string): Needs {
   return first;
 }
 
+/** The modules that `readAhead` put into its files in the present build. `nodaicStyles` looks at the finished files with it. */
+const joined = new Set<string>();
+
+/** One finished file. The part of the bundle of Rolldown that this file has. */
+export interface FinishedFile {
+  type: 'chunk' | 'asset';
+  /** The files that it loads before it starts */
+  imports?: string[];
+  moduleIds?: string[];
+}
+
+/**
+ * Files that need each other, if one of them is from `readAhead`: `a`, `b`, `a`. Then the code of one starts before the other one
+ * is ready, and the bundler says nothing. A circle of other files is not from here, and it can be right.
+ */
+export function circleIn(bundle: Readonly<Record<string, FinishedFile>>): string[] | undefined {
+  const start = Object.keys(bundle).filter((file) => bundle[file]?.moduleIds?.some((id) => joined.has(id)));
+  for (const file of start) {
+    /** From which file the way came to each one */
+    const before = new Map<string, string>();
+    const open = [file];
+    for (let next = open.shift(); next !== undefined; next = open.shift())
+      for (const needed of bundle[next]?.imports ?? []) {
+        if (needed === file) {
+          const way = [file];
+          for (let one: string | undefined = next; one !== undefined && one !== file; one = before.get(one))
+            way.unshift(one);
+          return [file, ...way];
+        }
+        if (before.has(needed)) continue;
+        before.set(needed, next);
+        open.push(needed);
+      }
+  }
+  return undefined;
+}
+
 /**
  * Joins what a page loads ahead, for `build.rolldownOptions.output.codeSplitting.groups` of Vite. Without it, each component is
  * a file of its own, and each file costs time while the person already uses the page.
@@ -325,10 +362,15 @@ export function readAhead(modules: readonly string[], options: ReadAheadOptions 
       late: starts.map((id) => new Needs(build, not).add(id)),
     };
     plans.set(build, plan);
+    joined.clear();
     return plan;
   };
   const group = (name: string, takes: (id: string, build: Build) => boolean): ReadAheadGroup => ({
-    name: (id, build) => (!planOf(build).first.found.has(id) && takes(id, build) ? name : null),
+    name: (id, build) => {
+      if (planOf(build).first.found.has(id) || !takes(id, build)) return null;
+      joined.add(id);
+      return name;
+    },
     debugName: name,
     // What the first page has must not come into these files.
     includeDependenciesRecursively: false,

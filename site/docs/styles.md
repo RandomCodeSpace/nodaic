@@ -54,8 +54,8 @@ export default defineConfig({
 - Put your own groups before these, for example for a test page that shares code with a part.
 - `not` leaves out modules, for example a library that a part only names. Use it only for modules that need nothing else.
 
-Start each part one time from the built files after a change of your groups. If two files need each other, the build shows no
-fault, but the part does not start.
+If a file from here and a different file need each other, their code would not start. A bundler says nothing about that, so
+`nodaicStyles` stops the build with the names of the files.
 
 ## Load one file for each component
 

@@ -1,3 +1,4 @@
+import { circleIn, type FinishedFile } from './read-ahead.ts';
 import { styleFiles } from './style-files.ts';
 
 export { readAhead, type ReadAheadGroup, type ReadAheadOptions } from './read-ahead.ts';
@@ -8,6 +9,11 @@ export interface NodaicStylesPlugin {
   enforce: 'pre';
   config: () => { optimizeDeps: { exclude: string[] } };
   transform: (code: string, id: string) => { code: string; map: null } | undefined;
+  generateBundle: (
+    this: { error: (message: string) => never },
+    options: unknown,
+    bundle: Record<string, FinishedFile>,
+  ) => void;
 }
 
 type Package = keyof typeof styleFiles;
@@ -42,6 +48,8 @@ function allOf(from: Package, name: string): string[] {
  * Loads the styles of each component together with its code, for `@nodaic/ui` and `@nodaic/chat`. A component that loads
  * later brings its styles later. Then the application needs only a look, for example `@nodaic/ui/paper.css`, and
  * `@nodaic/ui/css/page.css`.
+ *
+ * It stops the build if a file of `readAhead` and a different file need each other.
  */
 export function nodaicStyles(): NodaicStylesPlugin {
   return {
@@ -63,6 +71,14 @@ export function nodaicStyles(): NodaicStylesPlugin {
       // Each file is a module of its own now, so it must not bring the others again.
       if (style.test(path)) return { code: code.replaceAll(/@import '[^']+';\n?/g, ''), map: null };
       return undefined;
+    },
+    generateBundle(_, bundle) {
+      const circle = circleIn(bundle);
+      if (!circle) return;
+      this.error(
+        `readAhead: these files need each other, so their code would not start: ${circle.join(' -> ')}. ` +
+          'Look at your own groups before readAhead, and at its option "not": a module must not go away from what needs it.',
+      );
     },
   };
 }
