@@ -1,7 +1,7 @@
 'use client';
 
 import { CopyButton, IconButton, Segmented, type NativeProps } from '@nodaic/ui';
-import { cx, icon, withRef } from '@nodaic/ui/internal';
+import { cx, icon, useJoinedRef, withRef } from '@nodaic/ui/internal';
 import {
   lazy,
   Suspense,
@@ -19,7 +19,7 @@ import type { MermaidProps } from './mermaid.tsx';
 import { flowHeight, flowRoom, heightOf, mostLive, roomFor, sizeOf, stepped } from './plan.ts';
 import { Picture } from './shown.tsx';
 import { Place, Source } from './source.tsx';
-import { useDrawing, useFlow, useReserved, useWidth } from './use-drawing.ts';
+import { useDrawing, useFlow, useNarrow, useReserved, useWidth } from './use-drawing.ts';
 
 const LiveFlow = lazy(async () => ({ default: (await import('./live-flow.tsx')).LiveFlow }));
 const LargeView = lazy(async () => ({ default: (await import('./large-view.tsx')).LargeView }));
@@ -108,6 +108,9 @@ export const MermaidBlock = withRef(function MermaidBlock(
   const canDraw = !growing && !fault;
 
   const width = useWidth(body);
+  const figure = useRef<HTMLElement>(null);
+  const joined = useJoinedRef(figure, ref);
+  const isNarrow = useNarrow(figure);
   // The person moved a node or the view. Then a new width of the place does not turn the graph.
   const [isHeld, setHeld] = useState(false);
   const shown = useFlow(loaded, width, { isPage: false, isHeld });
@@ -137,8 +140,9 @@ export const MermaidBlock = withRef(function MermaidBlock(
   return (
     <figure
       {...rest}
-      ref={ref}
+      ref={joined}
       className={cx('nd-diagram-block', className)}
+      data-room={isNarrow === undefined ? undefined : isNarrow ? 'narrow' : 'wide'}
       aria-busy={(!loaded && !fault && !growing) || undefined}
     >
       <figcaption className="nd-diagram-head nd">
