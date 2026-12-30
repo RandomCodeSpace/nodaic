@@ -103,7 +103,10 @@ describe('what the reader reads never moves', () => {
     from.time = 60;
     await render(<App read={from.read} extra={late} />);
     await quiet(from);
-    /** In each picture, how far a row went that was also in the picture before. */
+    /**
+     * In each picture, how far the rows went that were also in the picture before. If a row in view gets lower, its start or
+     * the rows below it must move, so only a move of all of them is a jump.
+     */
     const steps: number[] = [];
     let last = new Map<string, number>();
     const stop = watchPictures(() => {
@@ -114,11 +117,11 @@ describe('what the reader reads never moves', () => {
       }
       const now = new Map(
         rows()
-          .filter((row) => topOf(row) > -50 && topOf(row) < 384)
+          .filter((row) => topOf(row) + row.offsetHeight > 0 && topOf(row) < 384)
           .map((row) => [row.id, topOf(row)]),
       );
-      const both = [...now].find(([id]) => last.has(id));
-      if (both) steps.push(both[1] - (last.get(both[0]) ?? 0));
+      const both = [...now].map(([id, top]) => top - (last.get(id) ?? Number.NaN)).filter(Number.isFinite);
+      if (both.length > 0) steps.push(Math.max(...both));
       last = now;
     });
     // In WebKit, a turn stops the smooth way of the turn before it, so fast turns move the box only by a quarter. It needs
