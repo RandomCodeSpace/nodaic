@@ -1179,7 +1179,8 @@ test.each(
   expect(boxes).toHaveLength(6);
   // The last one has words, in the font of the text.
   for (const [at, ground] of boxes.entries()) {
-    const most = at === 5 ? 1.1 : 0.1;
+    // Firefox on Linux puts a box in a line on half a pixel.
+    const most = at === 5 ? 1.1 : 0.6;
     expect(Math.abs(ground.top - code.top), `top of ${String(at)}`).toBeLessThanOrEqual(most);
     expect(Math.abs(ground.bottom - code.bottom), `bottom of ${String(at)}`).toBeLessThanOrEqual(most);
   }

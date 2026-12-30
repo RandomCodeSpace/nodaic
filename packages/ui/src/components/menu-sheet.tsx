@@ -45,6 +45,7 @@ export function MenuSheet({ box, title, titleId, list, children }: SheetProps): 
       {/* The title and the button stand beside the menu. A screen reader stays in the sheet, and knows what they belong to. */}
       <div
         ref={box}
+        // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a `dialog` element would go to the top layer, with a shade of its own
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}

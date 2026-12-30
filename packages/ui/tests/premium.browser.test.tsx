@@ -32,6 +32,8 @@ beforeEach(async () => {
   await page.viewport(700, 600);
 });
 
+const nothing = (): void => undefined;
+
 function boxOf(selector: string): DOMRect {
   const element = document.querySelector(selector);
   if (!element) throw new Error(`No ${selector}`);
@@ -143,6 +145,23 @@ test('the tip of a row stands above the complete row, and not over its end', asy
   expect(Math.abs(tip.left + tip.width / 2 - (row.left + row.width / 2))).toBeLessThan(2);
 });
 
+/** The head of a group: two lines, an arrow at the end, and a bar below. */
+const group = (bar: ReactElement | null, second: string | undefined): ReactElement => (
+  <Row
+    mark={<Tile text="W" />}
+    detail={second}
+    below={bar}
+    expanded
+    onExpandedChange={nothing}
+    foldLabel="The parts"
+    foldPlace="end"
+    onClick={nothing}
+    actions={[{ label: 'Pin', icon: <CopyIcon />, onClick: nothing }]}
+  >
+    Website
+  </Row>
+);
+
 describe('a row', () => {
   test('has room below a bar', async () => {
     await render(
@@ -153,22 +172,6 @@ describe('a row', () => {
     expect(boxOf('.nd-row').bottom - boxOf('.nd-progress').bottom).toBeGreaterThanOrEqual(6);
   });
 
-  const nothing = (): void => undefined;
-  const group = (bar: ReactElement | null, second: string | undefined): ReactElement => (
-    <Row
-      mark={<Tile text="W" />}
-      detail={second}
-      below={bar}
-      expanded
-      onExpandedChange={nothing}
-      foldLabel="The parts"
-      foldPlace="end"
-      onClick={nothing}
-      actions={[{ label: 'Pin', icon: <CopyIcon />, onClick: nothing }]}
-    >
-      Website
-    </Row>
-  );
   test.each([
     ['a small bar', <Meter key="" size="small" label="Done" value={40} />, '3 of 7 tasks'],
     ['a normal bar', <Progress key="" label="Done" value={40} />, '3 of 7 tasks'],
