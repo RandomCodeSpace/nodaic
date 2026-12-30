@@ -33,8 +33,9 @@ function checkStyles(folder: string): void {
   const later = styles.find((css) => css.includes('.nd-work-line'));
   if (!first || !later || first === later || first.includes('.nd-spinner '))
     throw new Error('The plugin does not divide the styles.');
-  const [rule] = /\.nd-button\s*\{/.exec(first) ?? [];
-  if (!rule || later.includes(rule) || later.includes('@import') || first.includes('@import'))
+  // The rule of the button itself, and not one for a button in a different part, for example `.nd-late .nd-button`
+  const own = /(?:^|[{}])\s*\.nd-button\s*\{/;
+  if (!own.test(first) || own.test(later) || later.includes('@import') || first.includes('@import'))
     throw new Error('The styles of the plugin are there two times.');
 }
 
