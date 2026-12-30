@@ -82,18 +82,23 @@ const shown = (): Promise<void> =>
     document.addEventListener('visibilitychange', tell, { once: true });
   });
 
+/** Some browsers never say that they have time, for example Chromium on a computer without a screen. */
+let saysIdle = typeof requestIdleCallback === 'function';
+
 /** The browser has some time. Safari does not say it, but a timer that comes late shows that the page works. */
 async function idle(): Promise<void> {
   const start = performance.now();
-  if (typeof requestIdleCallback === 'function') {
-    await new Promise<void>((done) => {
+  if (saysIdle && typeof requestIdleCallback === 'function') {
+    const said = await new Promise<boolean>((done) => {
       const ask = (deadline: IdleDeadline): void => {
-        if (deadline.timeRemaining() >= free || performance.now() - start > enough) done();
-        else requestIdleCallback(ask);
+        if (deadline.didTimeout) done(false);
+        else if (deadline.timeRemaining() >= free || performance.now() - start > enough) done(true);
+        else requestIdleCallback(ask, { timeout: enough });
       };
-      requestIdleCallback(ask);
+      requestIdleCallback(ask, { timeout: enough });
     });
-    return;
+    if (said) return;
+    saysIdle = false;
   }
   // The timers of a computer can be 16 ms late without any work.
   const [time, late] = [50, 30];

@@ -185,8 +185,14 @@ describe('ahead', () => {
     await expect.poll(() => drawn.mock.calls.length, slow).toBe(1);
   });
 
-  test('a browser that does not say when it has time draws ahead too', async () => {
-    vi.stubGlobal('requestIdleCallback', undefined);
+  const onlyLate: typeof requestIdleCallback = (run, { timeout = 0 } = {}) =>
+    window.setTimeout(() => run({ didTimeout: true, timeRemaining: () => 0 }), timeout);
+
+  test.each([
+    ['cannot say', undefined],
+    ['never says', onlyLate],
+  ])('a browser that %s when it has time draws ahead too', async (_, ask) => {
+    vi.stubGlobal('requestIdleCallback', ask);
     const drawn = vi.fn();
     await render(
       <>
@@ -209,7 +215,7 @@ describe('ahead', () => {
     );
     await expect.poll(() => faults.mock.calls.length, slow).toBe(1);
     expect(faults.mock.calls[0]?.[0]).toMatchObject({ kind: 'syntax', line: 2 });
-    expect(screen.container.querySelector('.nd-mermaid-fault')).not.toBeNull();
+    await expect.poll(() => screen.container.querySelector('.nd-mermaid-fault')).not.toBeNull();
     screen.container.querySelector('.nd-mermaid-fault')?.scrollIntoView();
     await expect.poll(() => drawn.mock.calls.length, slow).toBeGreaterThan(0);
     expect(drawn.mock.calls[0]?.[0]).not.toMatchObject({ height: 222 });

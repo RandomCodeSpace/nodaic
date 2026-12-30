@@ -75,20 +75,125 @@
     }
   }
 
+  /* It has the width of the place, and a script looks at it. */
+  .nd-table-fit {
+    display: block;
+  }
+
+  /* A word does not break here, so the script finds out that a column has no room. The words of the head use two lines. */
+  @container (inline-size < 40rem) {
+    .nd-table:not([data-fits]) > table > * > tr > :is(th, td) {
+      overflow-wrap: break-word;
+    }
+
+    .nd-table > table > thead > tr > th,
+    .nd-table > table > thead > tr > th[data-numeric] {
+      vertical-align: bottom;
+      white-space: normal;
+    }
+  }
+
+  /* The columns have no room: the name of the row, and below it the name and the value of each column */
+  .nd-table[data-nd-fold] {
+    --nd-table-pair: 6.5rem;
+
+    & > table,
+    & > table > tbody,
+    & > table > caption:not(.nd-hidden) {
+      display: block;
+    }
+
+    /* A screen reader still needs the heads. */
+    & > table > thead {
+      position: absolute;
+      inline-size: 1px;
+      block-size: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+
+    & > table > tbody > tr {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0.125rem 1rem;
+      padding: calc(0.5rem + var(--nd-nudge) / 2) 0.875rem 0.5rem;
+    }
+
+    & > table > tbody > tr > :is(th, td) {
+      display: flow-root;
+      block-size: auto;
+      min-inline-size: 0;
+      padding: 0;
+      overflow-wrap: anywhere;
+      text-align: start;
+      white-space: normal;
+    }
+
+    & > table > tbody > tr > th {
+      font-weight: var(--nd-weight-medium);
+    }
+
+    /* The name is beside the value, and a value with more lines stays in its own column. */
+    & > table > tbody > tr > td:not(.nd-table-empty) {
+      padding-inline-start: calc(var(--nd-table-pair) + 0.75rem);
+    }
+
+    & > table > tbody > tr > td:not(.nd-table-empty)::before {
+      /* The second one tells a screen reader that this is only for the eye. It reads the head of the column. */
+      content: attr(data-nd-name);
+      content: attr(data-nd-name) / '';
+      float: inline-start;
+      inline-size: var(--nd-table-pair);
+      margin-inline-start: calc(-0.75rem - var(--nd-table-pair));
+      color: var(--nd-dim);
+      font-weight: var(--nd-weight);
+      white-space: normal;
+    }
+  }
+
+  /* Numbers are short, so there is room for two beside each other. */
+  .nd-table[data-nd-fold='pairs'] {
+    & > table > tbody > tr {
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.25rem), 1fr));
+    }
+
+    & > table > tbody > tr > th,
+    & > table > tbody > tr > td:not([data-numeric]) {
+      grid-column: 1 / -1;
+    }
+
+    /* A number that is too long for the line goes below its name. */
+    & > table > tbody > tr > td[data-numeric] {
+      padding-inline-start: 0;
+      text-align: end;
+      white-space: nowrap;
+    }
+
+    & > table > tbody > tr > td[data-numeric]::before {
+      inline-size: auto;
+      margin-inline: 0 0.5rem;
+      text-align: start;
+    }
+  }
+
+  .nd-table[data-nd-fold][data-size='small'] > table > tbody > tr {
+    padding: calc(0.375rem + var(--nd-nudge) / 2) 0.5rem 0.375rem;
+  }
+
   @container (inline-size < 30rem) {
-    .nd-table [data-from='s'] {
+    .nd-table [data-from][data-from='s'] {
       display: none;
     }
   }
 
   @container (inline-size < 42rem) {
-    .nd-table [data-from='m'] {
+    .nd-table [data-from][data-from='m'] {
       display: none;
     }
   }
 
   @container (inline-size < 56rem) {
-    .nd-table [data-from='l'] {
+    .nd-table [data-from][data-from='l'] {
       display: none;
     }
   }

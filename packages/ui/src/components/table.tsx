@@ -3,6 +3,7 @@ import type { Title } from './closed-types.ts';
 import { cx } from './cx.ts';
 import { withRef } from './with-ref.ts';
 import type { NativeProps } from './native-props.ts';
+import { TableFit } from './table-fit.tsx';
 
 export interface Column<Row> {
   /** A unique name of the column. */
@@ -37,6 +38,10 @@ export interface TableProps<
   empty?: ReactNode;
 }
 
+/**
+ * Records with the same fields. If the columns have no room, each row becomes a group: its name, and below it the name and
+ * the value of each column.
+ */
 export const Table = withRef(function Table<Row, Caption extends ReactNode, Key extends string>(
   {
     caption,
@@ -52,8 +57,15 @@ export const Table = withRef(function Table<Row, Caption extends ReactNode, Key 
   }: TableProps<Row, Caption, Key>,
   ref: ForwardedRef<HTMLTableElement>,
 ): ReactElement {
+  // Two columns always have room, because a long word can break.
+  const fits = columns.length < 3;
   return (
-    <div className={cx('nd-table', className)} data-size={size === 'small' ? 'small' : undefined}>
+    <div
+      className={cx('nd-table', className)}
+      data-size={size === 'small' ? 'small' : undefined}
+      data-fits={fits || undefined}
+    >
+      {fits ? null : <TableFit rows={rows.length} columns={columns.length} />}
       <table {...rest} ref={ref}>
         <caption className={showCaption ? undefined : 'nd-hidden nd'}>{caption}</caption>
         <thead>
