@@ -12,6 +12,7 @@ import {
   type ReactElement,
   type ReactNode,
 } from 'react';
+import { flushSync } from 'react-dom';
 import { directionOf, type EdgesOf, type GroupsOf, type NodesOf } from './closed.ts';
 import { linksOf } from './data.ts';
 import type { Shown } from './engine.ts';
@@ -172,10 +173,14 @@ export const Graph = withRef(function Graph<
   useEffect(() => {
     if (!started && !isLarge) return undefined;
     let here = true;
+    let frame = 0;
     const load = async (): Promise<void> => {
       try {
         const module = await import('./live.tsx');
-        if (here) setLive(() => module.Live);
+        // React Flow subscribes its observers in late effects. On a busy computer, React could run them inside the observer
+        // callback of a different graph, and the browser reports this as an error of the page. `flushSync` runs them at once,
+        // and the browser calls all observers after `requestAnimationFrame`.
+        if (here) frame = requestAnimationFrame(() => flushSync(() => setLive(() => module.Live)));
       } catch {
         // The picture stays if the file cannot load.
       }
@@ -183,6 +188,7 @@ export const Graph = withRef(function Graph<
     void load();
     return () => {
       here = false;
+      cancelAnimationFrame(frame);
     };
   }, [started, isLarge]);
 
@@ -197,13 +203,14 @@ export const Graph = withRef(function Graph<
     if (!controlled) setOwn(next);
     tell?.(next);
   }, []);
+  const showing = useRef<Element | null>(null);
   const pass = useRef<((live: Element) => void) | null>(null);
   const onReady = useCallback((live: Element) => {
     pass.current = hand.current.pass();
-    setReady(true);
     showing.current = live;
+    // At once: a press that comes before React draws would begin on the picture, and its click would have no element.
+    flushSync(() => setReady(true));
   }, []);
-  const showing = useRef<Element | null>(null);
   // The picture is gone now, and the live graph takes what the person started on it.
   useLayoutEffect(() => {
     if (ready && showing.current) pass.current?.(showing.current);

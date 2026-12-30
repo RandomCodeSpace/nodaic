@@ -52,6 +52,35 @@
     }
   }
 
+  /* The light of a jump is on the card of the person, and not on the empty row behind it. The row says when it ends. */
+  .nd-message[data-from='user'][data-nd-flash] {
+    &::after {
+      background: none;
+    }
+
+    & > .nd-message-body {
+      position: relative;
+      isolation: isolate;
+
+      &::after {
+        content: '';
+        position: absolute;
+        inset: -1px;
+        z-index: -1;
+        border-radius: inherit;
+        background: var(--nd-light);
+        opacity: 0;
+        pointer-events: none;
+        animation: nd-flash 1400ms var(--nd-ease);
+      }
+    }
+
+    &[data-nd-flash='still'] > .nd-message-body::after {
+      opacity: 0.5;
+      animation: none;
+    }
+  }
+
   /*
    * Only what stands beside or over a message needs its place, and here all of it is in the card. A place of its own is a layer
    * more for each message in each picture of a scroll.

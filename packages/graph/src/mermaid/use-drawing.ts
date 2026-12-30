@@ -1,7 +1,7 @@
 import { useLayoutEffect, useStarted } from '@nodaic/ui/internal';
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { isVertical } from '../geometry.ts';
-import { remOfPage, watchNear, watchSize } from '../near.ts';
+import { lastWidth, remOfPage, watchNear, watchSize, watchStand } from '../near.ts';
 import type { GraphSize } from '../types.ts';
 import type { GraphWords } from '../words.ts';
 import { faultOf, limitsOf, type MermaidFault, type MermaidLimits } from './fault.ts';
@@ -21,6 +21,7 @@ const nameOf = (text: string, { text: most, edges }: Required<MermaidLimits>, ba
 
 export interface DrawingOptions {
   text: string;
+  where: Where;
   /** More of the text comes. */
   growing: boolean;
   limits: MermaidLimits | undefined;
@@ -43,7 +44,7 @@ export interface DrawingState {
 
 /** Draws the text when it is complete and near the view, one diagram of the page after the other. */
 export function useDrawing(area: RefObject<HTMLElement | null>, options: DrawingOptions): DrawingState {
-  const { text, growing, limits: own, words, bare = false, onFault } = options;
+  const { text, where, growing, limits: own, words, bare = false, onFault } = options;
   const limits = useMemo(() => limitsOf({ text: own?.text, edges: own?.edges }), [own?.text, own?.edges]);
   const name = nameOf(text, limits, bare);
   const started = useStarted();
@@ -81,7 +82,7 @@ export function useDrawing(area: RefObject<HTMLElement | null>, options: Drawing
           needsTurn(
             sizeOf(chart),
             isVertical(chart.direction),
-            stepped(area.current?.clientWidth || 640),
+            stepped(lastWidth(area.current) ?? widthOf(where)),
             !bare,
           );
         const loaded = drawings.get(name) ?? (await load(text, { limits, bare, needsTurn: isTooWide }));
@@ -97,7 +98,7 @@ export function useDrawing(area: RefObject<HTMLElement | null>, options: Drawing
       active = false;
       cancel();
     };
-  }, [area, text, name, growing, isKnown, limits, bare, near, fail]);
+  }, [area, where, text, name, growing, isKnown, limits, bare, near, fail]);
 
   // A text that grows is often wrong in its last line. The last good diagram stays then.
   const kept = !growing && last && text.startsWith(last.text) ? last.loaded : undefined;
@@ -105,33 +106,67 @@ export function useDrawing(area: RefObject<HTMLElement | null>, options: Drawing
   return { loaded, fault: loaded || wrong?.name !== name ? undefined : wrong.fault, near, limits, fail };
 }
 
-/** The width of the place, in steps, so that a change of some pixels does not move a graph. */
-export function useWidth(area: RefObject<HTMLElement | null>): number {
-  const [width, setWidth] = useState(640);
+/**
+ * The places of diagrams: in a block, a flowchart has no space at its sides. `page` is a `Mermaid`.
+ */
+export type Where = 'flow' | 'other' | 'page';
+
+/** The last width of each place. The blocks of a conversation have the same width. */
+const widths = new Map<Where, number>();
+
+/**
+ * The width before the browser says it. A question in the first render makes the browser do the complete layout, for each
+ * diagram of a page again. So the first render takes the width of the last diagram, and the observer says the right one in the
+ * next frame. The first diagram of a page knows only the screen, which costs no layout.
+ */
+const widthOf = (where: Where): number =>
+  widths.get(where) ?? Math.min(640, Math.max(160, screen.width - 32));
+
+function useFirstWidth(where: Where): number {
+  // The server does not know the width, and the first drawing of its HTML must be the same.
+  return useStarted() ? widthOf(where) : 640;
+}
+
+export interface PlaceWidth {
+  /** In steps, so that a change of some pixels does not move a graph. */
+  width: number;
+  /** The first width was the one of the last diagram, and the browser said a different one. */
+  isCorrected: boolean;
+}
+
+export function useWidth(area: RefObject<HTMLElement | null>, where: Where): PlaceWidth {
+  const [width, setWidth] = useState({ width: stepped(useFirstWidth(where)), isCorrected: false });
   useLayoutEffect(() => {
-    // The first width comes from the page, before it shows.
-    if (area.current) setWidth(stepped(area.current.clientWidth || 640));
-  }, [area]);
-  useEffect(
-    () => (area.current ? watchSize(area.current, (value) => setWidth(stepped(value))) : undefined),
-    [area],
-  );
+    if (!area.current) return undefined;
+    let isFirst = true;
+    return watchSize(area.current, (value) => {
+      if (value === 0) return;
+      widths.set(where, value);
+      const next = { width: stepped(value), isCorrected: isFirst };
+      isFirst = false;
+      setWidth((old) => (old.width === next.width ? old : next));
+    });
+  }, [area, where]);
   return width;
 }
 
 /** The head of a block has two lines below this width, in rem. The CSS has the same number. */
 const narrow = 26;
+let lastNarrow: boolean | undefined;
 
-/** `undefined` until it is measured, which is before the browser shows the part. */
+/** `undefined` until it is measured. The CSS asks the container then, so the head is always right. */
 export function useNarrow(block: RefObject<HTMLElement | null>): boolean | undefined {
-  const [isNarrow, setNarrow] = useState<boolean>();
-  useLayoutEffect(() => {
-    if (block.current) setNarrow(block.current.clientWidth < narrow * remOfPage());
-  }, [block]);
-  useEffect(
+  // HTML from a server does not know it, and the first drawing in the browser must be the same.
+  const started = useStarted();
+  const [isNarrow, setNarrow] = useState(started ? lastNarrow : undefined);
+  useLayoutEffect(
     () =>
       block.current
-        ? watchSize(block.current, (width) => setNarrow(width < narrow * remOfPage()))
+        ? watchSize(block.current, (width) => {
+            if (width === 0) return;
+            lastNarrow = width < narrow * remOfPage();
+            setNarrow(lastNarrow);
+          })
         : undefined,
     [block],
   );
@@ -148,19 +183,16 @@ export interface ShownFlow {
  * are there. A choice stays while the width changes only a little, and while the person has a view of their own.
  */
 export function useFlow(
+  area: RefObject<HTMLElement | null>,
   loaded: Loaded | undefined,
-  width: number,
+  { width, isCorrected }: PlaceWidth,
   { isPage, isHeld = false }: { isPage: boolean; isHeld?: boolean },
 ): ShownFlow | undefined {
   const flow = loaded && 'chart' in loaded ? loaded : undefined;
-  const [choice, setChoice] = useState<{ flow: LoadedFlow; width: number; isTurned: boolean } | null>(null);
+  const [choice, setChoice] = useState<Choice | null>(null);
   const [, setReady] = useState<LoadedFlow | null>(null);
   const own = useMemo(() => (flow ? sizeOf(flow.chart) : undefined), [flow]);
-  const isWaiting =
-    flow !== undefined &&
-    own !== undefined &&
-    flow.turned === undefined &&
-    needsTurn(own, isVertical(flow.chart.direction), width, isPage);
+  const isWaiting = flow !== undefined && own !== undefined && turnAt(flow, own, width, isPage) === undefined;
   useEffect(() => {
     if (!flow || !isWaiting) return undefined;
     let active = true;
@@ -174,17 +206,61 @@ export function useFlow(
     };
   }, [flow, isWaiting]);
 
-  if (!flow || !own) return undefined;
-  const last = choice?.flow === flow ? choice : undefined;
-  if (isWaiting && !last) return undefined;
-  const isNear = last !== undefined && Math.abs(last.width - width) <= 20;
+  // A choice for the width of a different diagram does not count when the right one is there.
+  const last = choice?.flow === flow && (choice?.isCorrected || !isCorrected) ? choice : undefined;
+  const isNear = last !== undefined && last !== null && Math.abs(last.width - width) <= 20;
   const isTurned =
     last && (isHeld || isNear || isWaiting)
       ? last.isTurned
-      : isTurnBetter(own, flow.turned && sizeOf(flow.turned), width, isPage);
+      : flow && own && (turnAt(flow, own, width, isPage) ?? false);
+  const isShown = flow !== undefined && own !== undefined && !(isWaiting && !last);
+
+  // A drawing from before is in the first picture of the page, with the width of the last diagram. If its place has a different
+  // width, and it goes in the other direction there, a person sees nothing for one frame, and not the wrong drawing.
+  const first = useRef<((width: number) => boolean) | undefined>(undefined);
+  useLayoutEffect(() => {
+    first.current =
+      isShown && !isCorrected ? (now) => turnAt(flow, own, stepped(now), isPage) === isTurned : undefined;
+  });
+  useLayoutEffect(() => {
+    const element = area.current;
+    if (!element || !first.current) return undefined;
+    let timer = 0;
+    const stop = watchStand(element, ({ width: now }) => {
+      stop();
+      if (now <= 0 || first.current?.(now) !== false) return;
+      element.style.setProperty('visibility', 'hidden');
+      // If the place has its first width again before the next frame, no correction comes.
+      timer = window.setTimeout(() => element.style.removeProperty('visibility'), 200);
+    });
+    return () => {
+      stop();
+      clearTimeout(timer);
+      element.style.removeProperty('visibility');
+    };
+  }, [area]);
+  useLayoutEffect(() => {
+    if (isCorrected) area.current?.style.removeProperty('visibility');
+  }, [area, isCorrected]);
+
+  if (!isShown) return undefined;
   if (!last || (!isHeld && !isNear && !isWaiting && last.width !== width))
-    setChoice({ flow, width, isTurned });
-  return { chart: (isTurned && flow.turned) || flow.chart, isTurned };
+    setChoice({ flow, width, isTurned: isTurned === true, isCorrected });
+  return { chart: (isTurned && flow.turned) || flow.chart, isTurned: isTurned === true };
+}
+
+interface Choice {
+  flow: LoadedFlow;
+  width: number;
+  isTurned: boolean;
+  isCorrected: boolean;
+}
+
+/** If a flowchart goes down in a place of this width. It is `undefined` while this drawing is not there. */
+function turnAt(flow: LoadedFlow, own: GraphSize, width: number, isPage: boolean): boolean | undefined {
+  if (!needsTurn(own, isVertical(flow.chart.direction), width, isPage)) return false;
+  if (flow.turned === undefined) return undefined;
+  return isTurnBetter(own, flow.turned && sizeOf(flow.turned), width, isPage);
 }
 
 /** The browser keeps the text in its place if something above the view gets a different height. Safari does not. */
@@ -195,6 +271,7 @@ const step = (width: number): number => Math.floor(width / 20);
 type AnyView = AheadView | 'source';
 
 export interface Reserve<View extends AnyView> {
+  where: Where;
   /**
    * How the part shows the drawing, and a flowchart with this number of steps. Each way has its own height. A `source`
    * has the height of its text.
@@ -224,23 +301,18 @@ export interface Reserved<View extends AnyView> {
  */
 export function useReserved<View extends AnyView>(
   area: RefObject<HTMLElement | null>,
-  { viewFor, text, isDrawn, first, guess, onDrawn, ahead }: Reserve<View>,
+  { viewFor, text, isDrawn, first, guess, onDrawn, ahead, where }: Reserve<View>,
 ): Reserved<View> {
   const key = useMemo(() => keyOf(text), [text]);
   const [last, setLast] = useState<{ name: string; key: string; found: Found } | null>(null);
   const found = last?.key === key ? last.found : undefined;
   const view = viewFor(found?.nodes);
-  // The server does not know the width.
-  const [width, setWidth] = useState(640);
+  const [width, setWidth] = useState(useFirstWidth(where));
   const tell = useRef(onDrawn);
   useEffect(() => {
     tell.current = onDrawn;
   });
   useLayoutEffect(() => {
-    // The first width comes from the page, before it shows.
-    if (area.current) setWidth(area.current.clientWidth || 640);
-  }, [area]);
-  useEffect(() => {
     if (!area.current) return undefined;
     return watchSize(area.current, (now, height) => {
       if (isDrawn && view !== 'source' && height > 0) {

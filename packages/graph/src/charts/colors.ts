@@ -20,6 +20,12 @@ function contrast(a: Rgb, b: Rgb): number {
   return (high + 0.05) / (low + 0.05);
 }
 
+/** White letters are easier to read on it than black ones. */
+export const isDark = (color: string): boolean => {
+  const rgb = rgbOf(color);
+  return rgb !== null && light(rgb) < 0.18;
+};
+
 /** A part of one color on another one. */
 export function mix(top: string, bottom: string, share: number): string {
   const [a, b] = [rgbOf(top), rgbOf(bottom)];

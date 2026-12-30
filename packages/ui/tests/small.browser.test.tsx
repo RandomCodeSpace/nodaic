@@ -277,7 +277,7 @@ test('flash lights an element one time', async () => {
   const button = page.getByRole('button').element();
   flash(button);
   expect(button.hasAttribute('data-nd-flash')).toBe(true);
-  await expect.poll(() => button.hasAttribute('data-nd-flash')).toBe(false);
+  await expect.poll(() => button.hasAttribute('data-nd-flash'), { timeout: 5000 }).toBe(false);
 });
 
 test('a lasting banner has no close button, and steps in a narrow place are one line', async () => {
@@ -1031,7 +1031,7 @@ test('flash stays for a moment without movement, and a second call starts the ti
   if (!button) throw new Error('No button');
   const light = (): number => Number(getComputedStyle(button, '::after').opacity);
   flash(button);
-  expect(light()).toBeCloseTo(0.45, 2);
+  expect(light()).toBeCloseTo(0.5, 2);
   expect(button.getAnimations({ subtree: true })).toEqual([]);
   await wait(900);
   flash(button);
@@ -1063,7 +1063,7 @@ test('flash lights a complete row of a table', async () => {
   expect(Number.parseFloat(style.inlineSize)).toBeCloseTo(row.getBoundingClientRect().width, -1);
   expect(Number.parseFloat(style.blockSize)).toBeCloseTo(row.getBoundingClientRect().height, -1);
   light?.finish();
-  await expect.poll(() => row.hasAttribute('data-nd-flash')).toBe(false);
+  await expect.poll(() => row.hasAttribute('data-nd-flash'), { timeout: 5000 }).toBe(false);
 });
 
 test.each([

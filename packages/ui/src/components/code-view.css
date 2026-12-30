@@ -124,10 +124,6 @@
     display: block;
   }
 
-  .nd-code-view-line[data-nd-flash='still']::after {
-    opacity: 0.12;
-  }
-
   /* A changed line keeps its clean green or red. The number and the edge of the goal say where the jump went. */
   .nd-code-view-line[data-nd-change][data-nd-flash='still']::after {
     content: none;
@@ -172,12 +168,12 @@
       background: var(--nd-light);
       opacity: 0;
       pointer-events: none;
-      animation: nd-code-light 600ms var(--nd-ease);
+      animation: nd-code-light 1400ms var(--nd-ease);
     }
 
     /* Without movement, it stays for a moment. */
     .nd-code-view-line[data-nd-flash='still'] > &::after {
-      opacity: 0.12;
+      opacity: 0.5;
       animation: none;
     }
 
@@ -199,8 +195,9 @@
 
   /* The same as `nd-flash` */
   @keyframes nd-code-light {
-    from {
-      opacity: 0.55;
+    from,
+    45% {
+      opacity: 0.5;
     }
   }
 
@@ -297,7 +294,7 @@
       background: linear-gradient(
         to right,
         transparent,
-        color-mix(in srgb, var(--nd-light) 12%, var(--nd-code-view-back, var(--nd-surface))) 1.25rem
+        color-mix(in srgb, var(--nd-light) 50%, var(--nd-code-view-back, var(--nd-surface))) 1.25rem
       );
     }
 

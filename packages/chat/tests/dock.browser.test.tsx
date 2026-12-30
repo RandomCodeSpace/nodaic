@@ -2,9 +2,10 @@ import { createRef, useState, type ReactElement } from 'react';
 import { describe, expect, onTestFinished, test, vi } from 'vitest';
 import { page, server, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
-import { Button, Card } from '@nodaic/ui';
+import { Button, Card, flash, ScrollArea, Workspace } from '@nodaic/ui';
 import { cutEdges } from '../../ui/tests/cut-edges.ts';
 import { finger } from '../../ui/tests/finger.ts';
+import { hold } from '../../ui/tests/workspace-tools.ts';
 import {
   Composer,
   Conversation,
@@ -455,3 +456,97 @@ test.runIf(server.browser === 'chromium')(
     }
   },
 );
+
+const Frame = ({ draft = 1 }: { draft?: number }): ReactElement => (
+  <div className="test-frame">
+    <Workspace storageKey="below" bottom={{ label: 'Output', content: 'Lines' }}>
+      <header className="test-head">Title</header>
+      <Conversation dock={<Composer onSend={nothing} key={draft} defaultValue={'Line\n'.repeat(draft)} />}>
+        {many}
+      </Conversation>
+    </Workspace>
+  </div>
+);
+/** The field for a message is complete, and some lines of the conversation are above it. */
+const isComplete = (): boolean => {
+  const main = find('.nd-workspace-main').getBoundingClientRect();
+  const field = find('.nd-composer').getBoundingClientRect();
+  const lines = field.top - view().getBoundingClientRect().top;
+  return field.bottom <= main.bottom + 0.5 && lines >= 110 && view().clientHeight >= 100;
+};
+
+describe('a panel below a conversation', () => {
+  // A person pulled the panel over the field, and could not send the message any more.
+  test('never covers the field for a message', async () => {
+    onTestFinished(() => localStorage.removeItem('below:bottom'));
+    await page.viewport(1100, 700);
+    const screen = await render(<Frame />);
+    await expect
+      .poll(() => find('.nd-workspace-column').style.getPropertyValue('--nd-main-least'))
+      .not.toBe('');
+    const line = find('.nd-workspace-bottom > .nd-handle');
+    // By the keys
+    line.focus();
+    await userEvent.keyboard('{End}');
+    await expect.poll(isComplete).toBe(true);
+    // By the pointer
+    const drag = hold(line);
+    drag.move(-400);
+    drag.end();
+    await expect.poll(isComplete).toBe(true);
+    // The window gets lower, and then the draft gets longer.
+    await page.viewport(1100, 520);
+    await expect.poll(isComplete).toBe(true);
+    await page.viewport(1100, 700);
+    await screen.rerender(<Frame draft={5} />);
+    await expect.poll(isComplete).toBe(true);
+    // A size of the last visit
+    localStorage.setItem('below:bottom', '2000');
+    await screen.unmount();
+    await render(<Frame />);
+    await expect.poll(isComplete).toBe(true);
+  });
+});
+
+test('"More below" in the card of the field has the color of the card', async () => {
+  await render(
+    <Chat
+      dock={
+        <Composer
+          onSend={nothing}
+          above={
+            <ScrollArea label="Questions" more="More below" className="test-low">
+              {Array.from({ length: 20 }, (_, line) => (
+                <p key={line}>Line {line}</p>
+              ))}
+            </ScrollArea>
+          }
+        />
+      }
+    />,
+  );
+  const card = find('.nd-composer');
+  const strip = document.querySelector('.nd-scroll-more') ?? find('.test-low');
+  const probe = document.createElement('i');
+  probe.style.outlineColor = 'var(--nd-surface)';
+  strip.append(probe);
+  expect(getComputedStyle(probe).outlineColor).toBe(color(card));
+});
+
+test('after a jump, the card of the person has the light, and not the row behind it', async () => {
+  document.documentElement.dataset['ndMotion'] = 'none';
+  onTestFinished(() => {
+    delete document.documentElement.dataset['ndMotion'];
+  });
+  await render(<Chat />);
+  const [own, answer] = [find('#m28'), find('#m29')];
+  flash(own);
+  flash(answer);
+  const card = getComputedStyle(find('#m28 > .nd-message-body'), '::after');
+  expect(getComputedStyle(own, '::after').backgroundColor).toBe('rgba(0, 0, 0, 0)');
+  expect(card.backgroundColor).toBe(getComputedStyle(answer, '::after').backgroundColor);
+  expect(card.opacity).toBe(getComputedStyle(answer, '::after').opacity);
+  expect(card.borderTopLeftRadius).toBe(
+    getComputedStyle(find('#m28 > .nd-message-body')).borderTopLeftRadius,
+  );
+});

@@ -1,6 +1,6 @@
 'use client';
 
-import { cx, useStarted, withRef } from '@nodaic/ui/internal';
+import { cx, useStarted, withRef, useLayoutEffect } from '@nodaic/ui/internal';
 import {
   useCallback,
   useEffect,
@@ -152,7 +152,7 @@ function Frame({
   useEffect(() => {
     store.describe(axes, free);
   }, [store, axes, free]);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const element = area.current;
     if (!element) return undefined;
     const stops = [
@@ -295,7 +295,14 @@ function Frame({
           </p>
         ) : null}
         {chart && onPress && started && !empty ? (
-          <RowInput chart={chart} selected={selected} words={words} hidden={hidden} onChange={onPress} />
+          <RowInput
+            chart={chart}
+            selected={selected}
+            words={words}
+            hidden={hidden}
+            onChange={onPress}
+            onKeys={(focus) => drawing.current?.keys(focus)}
+          />
         ) : null}
       </div>
     </figure>

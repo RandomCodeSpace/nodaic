@@ -8,6 +8,13 @@
     margin: 0;
     min-inline-size: 0;
     font-size: var(--nd-text-m);
+
+    /* The ring is around all of it, because around the drawing alone, it would cross the title of an axis. */
+    &:has(> .nd-chart-area > .nd-chart-row:focus-visible) {
+      border-radius: var(--nd-radius-s);
+      outline: 2px solid var(--nd-focus);
+      outline-offset: 4px;
+    }
   }
 
   /* The names of the series are beside the title, if there is space. */
@@ -171,11 +178,6 @@
       }
     }
 
-    &:has(> .nd-chart-row:focus-visible) {
-      outline: 2px solid var(--nd-focus);
-      outline-offset: 2px;
-    }
-
     &:is([data-state='wait'], [data-state='fault'], [data-state='empty']) {
       background: var(--nd-fill);
     }
@@ -197,6 +199,8 @@
     touch-action: pan-y;
     user-select: none;
     -webkit-user-select: none;
+    /* `theme.ts` gives it a ground and texts of the system, and lines with a color each. */
+    forced-color-adjust: none;
 
     [data-press] > & {
       cursor: pointer;
@@ -212,6 +216,9 @@
     border-radius: var(--nd-radius-m);
     corner-shape: initial;
     color: var(--nd-chart-probe);
+    /* It must give the real color, and not the one of the system. The script says which scheme fits the system. */
+    forced-color-adjust: none;
+    color-scheme: var(--nd-chart-scheme, inherit);
     font-family: var(--nd-font);
     font-size: var(--nd-text-xs);
   }
@@ -238,6 +245,12 @@
   .nd-chart-buttons {
     display: flex;
     gap: 0.125rem;
+    /* The first mark starts at the edge of the names and the lines below it. Its button has no ground at rest. */
+    margin-inline-start: -0.5625rem;
+
+    @media (forced-colors: active) {
+      margin-inline-start: 0;
+    }
   }
 
   .nd-chart-range {

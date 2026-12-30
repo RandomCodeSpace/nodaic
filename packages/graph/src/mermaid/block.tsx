@@ -85,14 +85,15 @@ export const MermaidBlock = withRef(function MermaidBlock(
   const body = useRef<HTMLDivElement>(null);
   const [chosen, setChosen] = useState<MermaidView>(defaultView);
   const [large, setLarge] = useState(false);
+  const kind = kindOf(text);
+  const where = kind === 'flowchart' ? 'flow' : 'other';
   const {
     loaded,
     fault,
     near: isNear,
     limits: allowed,
     fail,
-  } = useDrawing(body, { text, growing, limits, words, bare: true, onFault });
-  const kind = kindOf(text);
+  } = useDrawing(body, { text, where, growing, limits, words, bare: true, onFault });
 
   const wanted = view ?? chosen;
   const flow = loaded && 'chart' in loaded ? loaded : undefined;
@@ -106,19 +107,23 @@ export const MermaidBlock = withRef(function MermaidBlock(
     return possible.includes(wanted) ? wanted : (possible.find((one) => one !== 'live') ?? 'picture');
   };
   const canDraw = !growing && !fault;
+  // A press that waits for a drawing ends with a mistake. The view must not open later by itself.
+  if (large && fault) setLarge(false);
 
-  const width = useWidth(body);
+  const measured = useWidth(body, where);
+  const { width } = measured;
   const figure = useRef<HTMLElement>(null);
   const joined = useJoinedRef(figure, ref);
   const isNarrow = useNarrow(figure);
   // The person moved a node or the view. Then a new width of the place does not turn the graph.
   const [isHeld, setHeld] = useState(false);
-  const shown = useFlow(loaded, width, { isPage: false, isHeld });
+  const shown = useFlow(body, loaded, measured, { isPage: false, isHeld });
   const {
     height: reserved,
     view: now,
     found,
   } = useReserved(body, {
+    where,
     viewFor,
     text,
     isDrawn: canDraw && loaded !== undefined && (!flow || shown !== undefined),
@@ -165,7 +170,9 @@ export const MermaidBlock = withRef(function MermaidBlock(
           <IconButton
             size="small"
             label={words.largeView}
-            disabled={!loaded || growing}
+            // While the drawing is not there, a press waits for it. A button that changes after each drawing costs time while a
+            // person scrolls.
+            disabled={growing || fault !== undefined}
             onClick={() => {
               setLarge(true);
             }}
@@ -211,7 +218,7 @@ export const MermaidBlock = withRef(function MermaidBlock(
           </div>
         )}
       </div>
-      {large && loaded ? (
+      {large && loaded && !growing ? (
         <Suspense>
           <LargeView
             loaded={loaded}

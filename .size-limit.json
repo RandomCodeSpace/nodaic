@@ -8,7 +8,7 @@
   {
     "name": "Styles of all components",
     "path": "packages/ui/dist/styles.css",
-    "limit": "36.8 kB"
+    "limit": "36.9 kB"
   },
   {
     "name": "Styles of 16 components, with the tokens of Paper",
@@ -51,14 +51,14 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ ShellBlock }",
     "ignore": ["react", "react-dom"],
-    "limit": "5.5 kB"
+    "limit": "5.6 kB"
   },
   {
     "name": "Diff",
     "path": "packages/ui/dist/index.js",
     "import": "{ Diff, parseDiff }",
     "ignore": ["react", "react-dom"],
-    "limit": "19.4 kB"
+    "limit": "19.5 kB"
   },
   {
     "name": "Tree",
@@ -100,7 +100,7 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ FileUpload }",
     "ignore": ["react", "react-dom"],
-    "limit": "4.4 kB"
+    "limit": "4.5 kB"
   },
   {
     "name": "Menu",
@@ -114,7 +114,7 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ Menu, ContextMenu, SharedMenu, useMenu, MenuItem, MenuCheckboxItem, MenuContent, MenuGroup, MenuRadioGroup, MenuSeparator, MenuSubmenu }",
     "ignore": ["react", "react-dom"],
-    "limit": "12.3 kB"
+    "limit": "12.4 kB"
   },
   {
     "name": "Dialog",
@@ -156,7 +156,7 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ Workspace, RailButton }",
     "ignore": ["react", "react-dom"],
-    "limit": "12.5 kB"
+    "limit": "12.7 kB"
   },
   {
     "name": "Combobox",
@@ -170,12 +170,12 @@
     "path": "packages/ui/dist/index.js",
     "import": "*",
     "ignore": ["react", "react-dom"],
-    "limit": "164.8 kB"
+    "limit": "164.9 kB"
   },
   {
     "name": "Styles of the chat components",
     "path": "packages/chat/dist/styles.css",
-    "limit": "10.9 kB"
+    "limit": "11 kB"
   },
   {
     "name": "Chat: Message",
@@ -293,21 +293,21 @@
   {
     "name": "Styles of the graph, the diagrams and the charts",
     "path": "packages/graph/dist/styles.css",
-    "limit": "7.1 kB"
+    "limit": "7.2 kB"
   },
   {
     "name": "GraphPicture",
     "path": "packages/graph/dist/index.js",
     "import": "{ GraphPicture }",
     "ignore": ["react", "react-dom"],
-    "limit": "10.5 kB"
+    "limit": "10.7 kB"
   },
   {
     "name": "Graph, before it starts",
     "path": "packages/graph/dist/graph.js",
     "import": "{ Graph }",
     "ignore": ["react", "react-dom", "./live.js"],
-    "limit": "13 kB"
+    "limit": "13.5 kB"
   },
   {
     "name": "Graph, the part that moves",
@@ -321,7 +321,7 @@
     "path": "packages/graph/dist/mermaid/index.js",
     "import": "{ Mermaid }",
     "ignore": ["react", "react-dom", "./load.js", "./ahead.js"],
-    "limit": "16.2 kB"
+    "limit": "16.7 kB"
   },
   {
     "name": "Mermaid, the code of all kinds together. A page loads only its own kinds.",
@@ -344,7 +344,7 @@
       "./large-view.js",
       "./ahead.js"
     ],
-    "limit": "16.2 kB"
+    "limit": "16.7 kB"
   },
   {
     "name": "Mermaid, what finds the heights of far diagrams",
@@ -386,33 +386,33 @@
     "path": "packages/graph/dist/charts/index.js",
     "import": "*",
     "ignore": ["react", "react-dom", "@nodaic/ui", "echarts"],
-    "limit": "30.5 kB"
+    "limit": "31.8 kB"
   },
   {
     "name": "Charts, all that the first line chart loads, with ECharts",
     "path": "packages/graph/tests/first-line-chart.js",
     "ignore": ["react", "react-dom", "@nodaic/ui", "./free.js", "echarts/lib/*"],
-    "limit": "172.2 kB"
+    "limit": "173.4 kB"
   },
   {
     "name": "Charts, the code of all kinds together. A page loads only its own kinds.",
     "path": "packages/graph/dist/charts/index.js",
     "import": "*",
     "ignore": ["react", "react-dom", "@nodaic/ui"],
-    "limit": "295 kB"
+    "limit": "295.7 kB"
   },
   {
     "name": "CodeView",
     "path": "packages/ui/dist/index.js",
     "import": "{ CodeView }",
     "ignore": ["react", "react-dom"],
-    "limit": "12.6 kB"
+    "limit": "12623 B"
   },
   {
     "name": "QrCode",
     "path": "packages/ui/dist/index.js",
     "import": "{ QrCode }",
     "ignore": ["react", "react-dom"],
-    "limit": "5.8 kB"
+    "limit": "5.9 kB"
   }
 ]
