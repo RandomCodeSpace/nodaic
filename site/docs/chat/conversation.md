@@ -65,9 +65,9 @@ The example opens a window, because the text of this page leaves no room for the
 
 [The questions of a long report](../../examples/conversation/rail.tsx)
 
-The pointer on a mark shows a card with the start of the message. A press goes to the message. The rail is one stop for
-the Tab key: the arrow keys, Page Up, Page Down, Home and End choose a message, Enter goes to it, and Escape closes the
-card.
+The pointer on a mark shows a card with the start of the message. A press goes to the message and closes the card, so that
+it covers nothing. It comes back when the pointer has left the marks. The rail is one stop for the Tab key: the arrow keys,
+Page Up, Page Down, Home and End choose a message, Enter goes to it, and Escape closes the card.
 
 The rail shows only if all of these are true:
 

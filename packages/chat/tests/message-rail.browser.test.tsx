@@ -371,6 +371,97 @@ const start = async (preview: MessageRailProps['preview'], messages = many(30)):
   await away();
 };
 
+const place = (index: number): { x: number; y: number } => {
+  const { height, width } = slider().getBoundingClientRect();
+  return { x: width / 2, y: ((index + 0.5) * height) / 30 };
+};
+
+describe('the card after a press', () => {
+  test('closes until the pointer leaves the marks, because it would cover the message', async () => {
+    await start(undefined);
+    await over(4);
+    await userEvent.click(slider(), { position: place(12) });
+    await expect.poll(card).toBe(undefined);
+    await expect.poll(() => find('#own12').hasAttribute('data-nd-flash')).toBe(true);
+    for (const index of [12, 13, 20]) {
+      await userEvent.hover(slider(), { position: place(index) });
+      await frames();
+      expect(card()).toBe(undefined);
+    }
+    // A second press goes to a different message, and the card stays away.
+    await userEvent.click(slider(), { position: place(20) });
+    await expect.poll(() => find('#own20').hasAttribute('data-nd-flash')).toBe(true);
+    expect(card()).toBe(undefined);
+    await away();
+    await over(12);
+    await away();
+  });
+
+  test('closes also for a message that the application loads, and its mark waits', async () => {
+    let end: ((found: boolean) => void) | undefined;
+    const onGo = vi.fn<(id: string) => Promise<boolean>>(
+      () =>
+        new Promise((resolve) => {
+          end = resolve;
+        }),
+    );
+    await page.viewport(1000, 600);
+    await render(<List from={10} rail={<MessageRail messages={many(30)} onGo={onGo} />} />);
+    await expect.poll(isShown).toBe(true);
+    await away();
+    await over(3);
+    await userEvent.click(slider(), { position: place(3) });
+    await expect.poll(card).toBe(undefined);
+    expect(onGo.mock.calls.map(([id]) => id)).toEqual(['own3']);
+    expect(slider().dataset['waiting']).toBe('');
+    end?.(true);
+    await expect.poll(() => slider().dataset['waiting']).toBe(undefined);
+    await away();
+  });
+
+  test('the keys show it again without a move of the pointer', async () => {
+    await start(undefined);
+    await userEvent.click(slider(), { position: place(12) });
+    await expect.poll(card).toBe(undefined);
+    await userEvent.keyboard('{ArrowUp}');
+    await expect.poll(card).toBe(`12 of 30${textOf(11)}`);
+  });
+
+  test.runIf(server.browser === 'chromium')('a pull shows it, and its end closes it', async () => {
+    await start(undefined);
+    const box = slider().getBoundingClientRect();
+    const outer = window.frameElement?.getBoundingClientRect();
+    const mouse = (
+      type: 'mouseMoved' | 'mousePressed' | 'mouseReleased',
+      index: number,
+      buttons: number,
+    ): Promise<unknown> =>
+      cdp().send('Input.dispatchMouseEvent', {
+        type,
+        x: (outer?.left ?? 0) + box.left + place(index).x,
+        y: (outer?.top ?? 0) + box.top + place(index).y,
+        button: buttons || type === 'mouseReleased' ? 'left' : 'none',
+        buttons,
+        clickCount: 1,
+      });
+    await mouse('mouseMoved', 5, 0);
+    await mouse('mousePressed', 5, 1);
+    for (const index of [6, 9]) {
+      await mouse('mouseMoved', index, 1);
+      await expect
+        .poll(card)
+        .toBe(`${String(index + 1)} of 30${index % 2 === 0 ? '16:42' : ''}${textOf(index)}`);
+    }
+    await mouse('mouseReleased', 9, 0);
+    await expect.poll(card).toBe(undefined);
+    await mouse('mouseMoved', 11, 0);
+    await frames();
+    expect(card()).toBe(undefined);
+    expect(value()).toBe(`10 of 30: ${textOf(9)}`);
+    await away();
+  });
+});
+
 describe('the preview of a card', () => {
   test('is asked one time for each card, and never for all marks or while an answer grows', async () => {
     await page.viewport(1000, 600);
