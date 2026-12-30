@@ -521,8 +521,6 @@ const shown = (): (string | null)[] =>
 
 describe('data-nd-popup', () => {
   test.each(Object.entries(kinds))('a %s has it while it is open', async (name, kind) => {
-    // The attribute goes away when the closing starts, and not at its end.
-    movement('400ms');
     await render(
       <>
         <div className="place">{parts[name]?.({})}</div>
@@ -532,11 +530,14 @@ describe('data-nd-popup', () => {
     expect(shown()).toEqual([]);
     await open(name);
     expect(shown()).toEqual([kind]);
+    // The attribute goes away when the closing starts, and not at its end. On a slow computer, a key needs half a second.
+    movement('5000ms');
     await userEvent.keyboard('{Escape}');
     await wait(100);
     // These have a movement at the end.
     if (/^(?:Popover|Dialog|Drawer|ConfirmDialog)$/.test(name)) expect(popup(name)).not.toBeNull();
     expect(shown()).toEqual([]);
+    for (const animation of document.getAnimations()) animation.finish();
     await gone(name);
   });
 
