@@ -30,6 +30,16 @@ sides, and a `MessageRail` has its room there.
 
 [A report with a wide table](../../examples/conversation/full.tsx)
 
+## Show a different view over the messages
+
+`over` covers the messages, for example with the files of a conversation. The field in `dock` stays in use. The list keeps
+its place, and no key and no press reaches it. When you take the view away, the focus goes back to where it was.
+
+[The files of a conversation](../../examples/conversation/over.tsx)
+
+The view has the size of the box that scrolls. If its content is higher, the content scrolls. Give the view a name and a
+way to close it.
+
 ## Go to a message
 
 `control` gives two functions. `toEnd()` goes to the end, for example after the user sent a message. `goTo()` goes to a

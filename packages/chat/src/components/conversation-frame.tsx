@@ -18,6 +18,7 @@ import {
   type ConversationValue,
   type RailValue,
 } from './conversation-context.ts';
+import { Over } from './conversation-over.tsx';
 import { ArrowDownIcon } from './icons.tsx';
 import { useChatWords } from './words.tsx';
 
@@ -40,6 +41,11 @@ export interface ConversationLook {
   end?: ReactNode;
   /** What stands below the box that scrolls, for example a `Composer`. A key or a press in it is not one in the list. */
   dock?: ReactNode;
+  /**
+   * A different view over the messages, for example the files of a conversation. The `dock` below it stays in use. The list
+   * keeps its place, and it gets the focus back.
+   */
+  over?: ReactNode;
   /** Marks beside a long list, for the messages of the user: a `MessageRail`. */
   rail?: ReactNode;
   /** Shows or hides the button to the end. Without it, the button shows while the reader is not at the end. */
@@ -74,6 +80,7 @@ export function ConversationFrame({
   start,
   end,
   dock,
+  over,
   rail,
   toEndButton,
   newMessages = 0,
@@ -127,8 +134,9 @@ export function ConversationFrame({
     view.current?.focus({ preventScroll: true });
   };
   const name = newMessages > 0 ? `${words.toNewest}, ${words.newMessages(newMessages)}` : words.toNewest;
+  const covered = isThere(over);
   const button =
-    (toEndButton ?? !beside.atEnd) ? (
+    !covered && (toEndButton ?? !beside.atEnd) ? (
       <button type="button" className="nd-conversation-jump nd" aria-label={name} title={name} onClick={jump}>
         {newMessages > 0 ? <span className="nd-conversation-new nd">{newMessages}</span> : null}
         <ArrowDownIcon />
@@ -175,6 +183,7 @@ export function ConversationFrame({
         </div>
         {docked ? <div ref={last} className="nd-conversation-last nd" /> : null}
       </section>
+      {covered ? <Over view={view}>{over}</Over> : null}
       {docked ? (
         <div ref={bottom} className="nd-edge nd-conversation-dock nd" data-side="bottom" data-nd-dock="">
           {button}

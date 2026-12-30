@@ -37,6 +37,7 @@ export function OwnPlace({
   start,
   end,
   dock,
+  over,
   rail,
   toEndButton,
   newMessages,
@@ -50,7 +51,21 @@ export function OwnPlace({
   const beside = useMemo<RailValue>(() => ({ view, list, atEnd, own: true }), [atEnd]);
   return (
     <ConversationFrame
-      {...{ label, size, width, start, end, dock, rail, toEndButton, newMessages, view, beside, outerRef }}
+      {...{
+        label,
+        size,
+        width,
+        start,
+        end,
+        dock,
+        over,
+        rail,
+        toEndButton,
+        newMessages,
+        view,
+        beside,
+        outerRef,
+      }}
       outer={{ className }}
       box={box}
       viewRef={joinedView}
