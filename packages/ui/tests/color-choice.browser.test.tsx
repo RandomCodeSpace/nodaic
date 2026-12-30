@@ -66,7 +66,7 @@ test.each([
   // The plain button of this page has the colors of the browser.
   await expectNoFaults(document.querySelector('.nd-field') ?? undefined);
   const colors = [...document.querySelectorAll('.nd-color-mark')].map(
-    (mark) => mark.querySelector('circle')?.getAttribute('fill') ?? getComputedStyle(mark).backgroundColor,
+    (mark) => mark.querySelector('rect')?.getAttribute('fill') ?? getComputedStyle(mark).backgroundColor,
   );
   expect(new Set(colors).size).toBe(4);
   expect(colors[2]).toBe('#e8dcc0');

@@ -56,8 +56,8 @@ export const ColorChoice = withRef(function ColorChoice<Value extends string, La
           <span className="nd-color-mark nd" title={label} data-series={series}>
             {/* The color is an SVG attribute. A strict content policy blocks a style attribute. */}
             {color === undefined ? null : (
-              <svg className="nd-part nd" viewBox="0 0 2 2" aria-hidden="true" focusable="false">
-                <circle cx="1" cy="1" r="1" fill={color} />
+              <svg className="nd-part nd" width="100%" height="100%" aria-hidden="true" focusable="false">
+                <rect width="100%" height="100%" fill={color} />
               </svg>
             )}
             <span className="nd-hidden nd">{label}</span>

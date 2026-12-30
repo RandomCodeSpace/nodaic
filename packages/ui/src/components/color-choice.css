@@ -82,6 +82,7 @@
       display: block;
       inline-size: 100%;
       block-size: 100%;
+      border-radius: 50%;
     }
 
     &:has(> svg)::after {
