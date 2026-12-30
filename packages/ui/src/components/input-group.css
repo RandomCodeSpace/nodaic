@@ -39,6 +39,7 @@
     }
 
     &:has(> .nd-input:focus-visible) {
+      background: var(--nd-field-focus);
       outline: 2px solid var(--nd-focus);
       outline-offset: -1px;
     }

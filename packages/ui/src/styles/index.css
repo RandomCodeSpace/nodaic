@@ -26,6 +26,7 @@
 @import '../components/dialog.css';
 @import '../components/action-dialog.css';
 @import '../components/scroll-body.css';
+@import '../components/scroll-more.css';
 @import '../components/search-dialog.css';
 @import '../components/search-filter.css';
 @import '../components/diff.css';

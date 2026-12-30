@@ -30,7 +30,6 @@
   }
 
   ::selection {
-    color: var(--nd-on-info-tag);
-    background: var(--nd-info-tag);
+    background: var(--nd-selection);
   }
 }

@@ -68,10 +68,17 @@
     --nd-field-fill: light-dark(#15181a1c, #ffffff1f);
     --nd-field-fill-hover: light-dark(#15181a2a, #ffffff27);
     --nd-field-fill-press: light-dark(#15181a38, #ffffff2e);
+    /* A field that a person writes in: the brightest ground in the light, and the deepest one in the dark */
+    --nd-field-focus: light-dark(#ffffff, #0b0e10);
     --nd-field-line: var(--nd-line-strong);
     --nd-field-edge: inset 0 0 0 1.5px var(--nd-field-line);
     /* The line that is the only sign of a control, 3:1 or more: an empty box, a radio button, an empty meter */
     --nd-control-line: var(--nd-line-strong);
+    /* The ground of a text that a person selects. The text keeps its color, or it looks like a link. */
+    --nd-selection: light-dark(#c4e2f8, #163d60);
+    /* The ground of a tooltip. It must not look like the surface below it, and not like a menu. */
+    --nd-tip: light-dark(#15181a, #f4f6f5);
+    --nd-on-tip: light-dark(#ffffff, #15181a);
     /* A normal state in a tag, and the grey parts of a meter: what is free, and what has a neutral tone */
     --nd-tag-fill: light-dark(#e3e7e4, #32383b);
     --nd-meter-free: light-dark(#15181a14, #ffffff1f);
@@ -113,11 +120,11 @@
     --nd-edge-code: 0 0 0 1px light-dark(#dfe3e0, #343a3e);
     /* The thin line between two commands on that ground */
     --nd-code-rule: color-mix(in srgb, var(--nd-ink) 6%, transparent);
-    /* The chosen tab */
-    --nd-tab: var(--nd-thumb);
-    --nd-on-tab: var(--nd-on-thumb);
-    /* The line below an open document */
+    /* The line of the chosen tab, on the rule below all tabs */
+    --nd-tab-line: 3px;
     --nd-tab-mark: var(--nd-accent);
+    /* The line below an open document */
+    --nd-document-mark: var(--nd-accent);
     --nd-box-line: 2px;
     --nd-highlight: light-dark(#e4eff8, #21394c);
     --nd-row-selected: light-dark(#d3e5f4, #1d374b);

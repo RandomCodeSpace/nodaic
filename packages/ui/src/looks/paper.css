@@ -67,10 +67,17 @@
     --nd-field-fill: light-dark(#6e6e6e1f, #7878783d);
     --nd-field-fill-hover: light-dark(#6e6e6e30, #78787852);
     --nd-field-fill-press: light-dark(#6e6e6e40, #78787866);
+    /* A field that a person writes in: the brightest ground in the light, and the deepest one in the dark */
+    --nd-field-focus: light-dark(#fefdfb, #14120f);
     --nd-field-line: light-dark(#17150f1a, #f2eee51a);
     --nd-field-edge: inset 0 0 0 1px var(--nd-field-line);
     /* The line that is the only sign of a control, 3:1 or more: an empty box, a radio button, an empty meter */
-    --nd-control-line: light-dark(#17150f73, #f2eee554);
+    --nd-control-line: light-dark(#17150f8a, #f2eee57a);
+    /* The ground of a text that a person selects. The text keeps its color, or it looks like a link. */
+    --nd-selection: light-dark(#cbdaf0, #2a4166);
+    /* The ground of a tooltip. It must not look like the surface below it, and not like a menu. */
+    --nd-tip: light-dark(#2b2722, #4d483e);
+    --nd-on-tip: light-dark(#f8f5ef, #f8f5ef);
     /* A normal state in a tag, and the grey parts of a meter: what is free, and what has a neutral tone */
     --nd-tag-fill: light-dark(#6e6e6e1f, #7878783d);
     --nd-meter-free: light-dark(#6e6e6e1b, #78787847);
@@ -112,11 +119,11 @@
     --nd-edge-code: inset 0 0 0 1px light-dark(#34291a08, #f2eee50a);
     /* The thin line between two commands on that ground */
     --nd-code-rule: color-mix(in srgb, var(--nd-ink) 6%, transparent);
-    /* The chosen tab. It must also show on a raised surface. */
-    --nd-tab: var(--nd-fill);
-    --nd-on-tab: var(--nd-ink);
+    /* The line of the chosen tab, on the rule below all tabs */
+    --nd-tab-line: 2px;
+    --nd-tab-mark: var(--nd-ink);
     /* The line below an open document. Its ground shows it already. */
-    --nd-tab-mark: transparent;
+    --nd-document-mark: transparent;
     --nd-box-line: 1px;
     --nd-highlight: light-dark(#e5e2da, #3b3830);
     --nd-row-selected: light-dark(#d2deec, #2a3645);
@@ -226,7 +233,7 @@
     --nd-font-mono:
       'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, 'SF Mono', 'Cascadia Code', monospace;
     --nd-text-m: 0.875rem;
-    --nd-text-l: 1.0625rem;
+    --nd-text-l: 1.125rem;
     --nd-text-l-line: 1.5rem;
     --nd-text-xl: 1.375rem;
     --nd-text-xl-line: 1.75rem;
@@ -257,11 +264,12 @@
     --nd-dialog-m: 35rem;
     --nd-dialog-l: 48rem;
     /* The small head above a group, for example in a menu or beside a page */
-    --nd-head-size: var(--nd-text-xs);
+    --nd-head-size: 0.6875rem;
     --nd-head-line: var(--nd-text-xs-line);
     --nd-head-weight: 600;
-    --nd-head-case: none;
-    --nd-head-space: normal;
+    /* Capitals, or it looks as one more row. Only for a label of the application, and not for a name in its data. */
+    --nd-head-case: uppercase;
+    --nd-head-space: 0.04em;
     /* The letters of a key, and code in a text beside the letters around it */
     --nd-font-key: var(--nd-font);
     --nd-code-size: 0.9em;

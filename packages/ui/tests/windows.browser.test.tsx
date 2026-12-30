@@ -1687,10 +1687,10 @@ describe('the three windows with a search', () => {
       const screen = await render(windowWith(4));
       await ready();
       // The movement of the opening ends.
-      await expect.poll(() => edges('.nd-modal').slice(0, 3)).toEqual([280, 96, 920]);
+      await expect.poll(() => edges('.nd-modal').slice(0, 3)).toEqual([300, 96, 900]);
       const field = find('.nd-modal input').getBoundingClientRect();
       expect([field.top, field.height]).toEqual([97, 48]);
-      expect(edges('.nd-modal .nd-icon')[0]).toBe(295);
+      expect(edges('.nd-modal .nd-icon')[0]).toBe(315);
       const height = (): number => find('.nd-modal').getBoundingClientRect().height;
       expect(height()).toBeLessThan(230);
       for (const count of [0, 1, 80, 2]) {
@@ -1702,7 +1702,7 @@ describe('the three windows with a search', () => {
       // A low window leaves 80% of its height.
       await screen.rerender(windowWith(80));
       await page.viewport(1200, 600);
-      await expect.poll(() => edges('.nd-modal')).toEqual([280, 72, 920, 552]);
+      await expect.poll(() => edges('.nd-modal')).toEqual([300, 72, 900, 552]);
       await expectNoFaults();
     },
   );

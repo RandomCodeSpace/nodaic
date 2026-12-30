@@ -32,6 +32,7 @@
 
   /* It is as high as the list, and scrolls. With its own height, each step of the arrow keys would move the edge. */
   .nd-finder-preview {
+    --nd-body-line: transparent;
     --nd-body-side: 1rem;
     --nd-edge-line: 0 solid transparent;
     display: flex;

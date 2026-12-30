@@ -816,6 +816,27 @@ describe('the draft', () => {
     expect(type('.nd-composer-mirror')).toBe(type('.nd-message-body'));
   });
 
+  test.each([
+    ['medium', '13px'],
+    ['large', '14px'],
+  ] as const)(
+    'the words of a small button below a %s draft have %s, and its height stays',
+    async (size, letters) => {
+      setLook('paper', 'light');
+      await render(
+        <Conversation
+          size={size}
+          dock={<Composer onSend={nothing} start={<Button size="small">Fast</Button>} />}
+        >
+          <Message from="user">A text</Message>
+        </Conversation>,
+      );
+      const element = page.getByRole('button', { name: 'Fast' }).element();
+      expect(getComputedStyle(element).fontSize).toBe(letters);
+      expect(element.getBoundingClientRect().height).toBe(28);
+    },
+  );
+
   test('alone, it is large with `size`, and a suggestion is in italics', async () => {
     await render(<Composer size="large" onSend={nothing} ghostText="Run the tests" />);
     expect(getComputedStyle(find('.nd-composer-text')).fontSize).toBe('15px');

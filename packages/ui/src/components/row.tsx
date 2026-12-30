@@ -755,7 +755,11 @@ export const RowGroup = withRef(function RowGroup<Heading extends string>(
         // The group is the item of the list, and not its head.
         <ListContext.Provider value={false}>{head}</ListContext.Provider>
       ) : (
-        <div className="nd-row nd" data-size={card === true ? 'medium' : 'small'} data-title="">
+        <div
+          className="nd-row nd"
+          data-size={card === true ? 'medium' : 'small'}
+          data-title={fixed ? 'label' : 'name'}
+        >
           {fixed ? (
             <div className="nd-row-main nd">{content}</div>
           ) : (

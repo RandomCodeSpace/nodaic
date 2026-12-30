@@ -1,0 +1,63 @@
+/* "More below" at the lower edge of a box that scrolls. Its ground hides the rows below it, so no word lies on a word. */
+@layer nodaic.parts {
+  .nd-scroll-more {
+    position: sticky;
+    inset-block-end: 0;
+    z-index: 1;
+    display: flex;
+    align-items: flex-end;
+    justify-content: flex-end;
+    block-size: 3.25rem;
+    /* It takes no room, so nothing moves when it goes away. */
+    margin-block-start: -3.25rem;
+    background: linear-gradient(transparent, var(--nd-surface) 55%);
+    visibility: hidden;
+    pointer-events: none;
+
+    [data-more] > & {
+      visibility: visible;
+    }
+  }
+
+  .nd-scroll-more-button {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    min-block-size: 1.75rem;
+    margin: 0;
+    padding: var(--nd-nudge) 0.5rem 0;
+    border: 0;
+    border-radius: var(--nd-radius-s);
+    background: none;
+    color: var(--nd-dim);
+    font: var(--nd-weight-medium) var(--nd-text-xs) / var(--nd-text-xs-line) var(--nd-font);
+    white-space: nowrap;
+    cursor: pointer;
+    pointer-events: auto;
+    -webkit-tap-highlight-color: transparent;
+
+    & > .nd-icon {
+      flex: none;
+      inline-size: 0.875rem;
+      block-size: 0.875rem;
+    }
+
+    @media (hover: hover) {
+      &:hover {
+        background: var(--nd-fill);
+        color: var(--nd-ink);
+      }
+    }
+
+    /* A finger has 44 px, and nothing below it: the box ends there. */
+    @media (pointer: coarse) {
+      min-block-size: 2.75rem;
+    }
+
+    @media (forced-colors: active) {
+      background: Canvas;
+      color: LinkText;
+    }
+  }
+}

@@ -12,6 +12,7 @@ import { KeyHints } from './key-hints.tsx';
 import type { NativeProps } from './native-props.ts';
 import type { BackClosing, Closing, FinalFocus, InitialFocus, Part } from './popup.ts';
 import { ScrollBody } from './scroll-body.tsx';
+import type { MoreBelow } from './scroll-more.tsx';
 import { WindowHead } from './window-head.tsx';
 import { useWindow, Window, type Stand } from './window.tsx';
 import type { followPull } from './window-place.ts';
@@ -26,6 +27,8 @@ export interface FrameParts extends Omit<NativeProps<'div'>, 'title' | 'aria-lab
   actions?: ReactNode;
   /** The keys that work in the window, as a quiet line at the bottom. A touch screen does not show them. */
   hints?: readonly ChoiceHint[];
+  /** Says "More below" at the lower edge of the content while something is there, or your words. A press goes on. */
+  more?: MoreBelow;
 }
 
 /** The name of a window: a title, or `aria-label` for a screen reader only. Only a title has something beside it. */
@@ -73,6 +76,7 @@ export const DialogFrame = withRef(function DialogFrame(
     before,
     actions,
     hints,
+    more,
     open,
     defaultOpen,
     onOpenChange,
@@ -101,7 +105,11 @@ export const DialogFrame = withRef(function DialogFrame(
         <Dialog.Description className="nd-modal-description nd">{description}</Dialog.Description>
       ) : null}
       {before ? <div className="nd-modal-before nd">{before}</div> : null}
-      {children ? <ScrollBody className="nd-modal-body nd">{children}</ScrollBody> : null}
+      {children ? (
+        <ScrollBody className="nd-modal-body nd" more={more}>
+          {children}
+        </ScrollBody>
+      ) : null}
       {actions || hints?.length ? (
         <div className="nd-modal-actions nd" data-hints={actions ? undefined : ''}>
           {hints?.length ? <Hints hints={hints} /> : null}

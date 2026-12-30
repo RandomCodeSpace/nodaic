@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 import { page, server } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
-import { finger, small } from '../../ui/tests/finger.ts';
+import { drawn, finger, small } from '../../ui/tests/finger.ts';
 import { parts } from './examples.tsx';
 import './setup.ts';
 
@@ -17,6 +17,7 @@ describe.runIf(server.browser === 'chromium')('with a finger', () => {
 
   test.each(Object.entries(parts))('%s has areas of 44 px', async (_, part) => {
     await render(part);
+    await drawn();
     expect(small()).toEqual([]);
   });
 });

@@ -318,12 +318,26 @@
     }
   }
 
+  .nd-composer[data-size='medium'] {
+    --nd-draft-button: initial;
+  }
+
+  .nd-composer[data-size='large'] {
+    --nd-draft-button: var(--nd-text-m);
+  }
+
   /* One line. The start gives way, and the tools go into a menu. */
   .nd-composer-bar {
     display: flex;
     align-items: center;
     gap: 0.25rem;
     min-inline-size: 0;
+
+    /* Below a large draft, the words of a small button must not look like a footnote. The button keeps its height. */
+    & .nd-button[data-size='small']:not(.nd-icon-button) {
+      font-size: var(--nd-draft-button, var(--nd-text-s));
+      line-height: var(--nd-text-m-line);
+    }
   }
 
   .nd-composer-start {

@@ -42,6 +42,11 @@ function areaOf(element: HTMLElement): { width: number; height: number } | undef
 const controls =
   'button, a[href], input, select, textarea, summary, [role^="menuitem"], [role="option"], [role="tab"], [role="treeitem"], [role="slider"]';
 
+/** After the next picture. A part can measure its place first, and move a button into a menu. */
+export async function drawn(): Promise<void> {
+  for (let turn = 0; turn < 2; turn += 1) await new Promise(requestAnimationFrame);
+}
+
 /** Controls that are too low for a finger. `free` is for the ones with a reason. */
 export function small(free = '.nd-none'): string[] {
   const faults = new Set<string>();

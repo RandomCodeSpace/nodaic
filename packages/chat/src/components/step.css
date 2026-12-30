@@ -155,10 +155,10 @@
       color: var(--nd-ink);
     }
 
-    /* A quiet mark: with the pointer or the focus, and always for a finger */
+    /* Always there, or the line looks like a text. It is quiet until the pointer or the focus comes. */
     @media (hover: hover) {
       &:not(:hover, :focus-visible, :has(:focus-visible))::after {
-        opacity: 0;
+        opacity: 0.6;
       }
 
       &[data-folds]:hover {

@@ -134,7 +134,7 @@
     }
 
     &[aria-selected='true'] {
-      border-block-end-color: var(--nd-tab-mark);
+      border-block-end-color: var(--nd-document-mark);
       background: var(--nd-fill);
       color: var(--nd-ink);
     }

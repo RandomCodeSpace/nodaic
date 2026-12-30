@@ -24,6 +24,7 @@
     &[data-size='large'] {
       --nd-draft-size: var(--nd-read-size);
       --nd-draft-line: var(--nd-read-line);
+      --nd-draft-button: var(--nd-text-m);
 
       @media (pointer: coarse) {
         --nd-draft-size: var(--nd-read-size-touch);

@@ -224,7 +224,7 @@ test('a main button that is off keeps its hue, and a field that is off is weaker
     </>,
   );
   expect(style('.nd-button').backgroundColor).not.toBe(style('input').backgroundColor);
-  expect(style('.nd-button').backgroundColor).toMatch(/0\.45/);
+  expect(style('.nd-button').backgroundColor).toMatch(/0\.2\b/);
   const [on, off] = [...document.querySelectorAll('input')].map((input) => ({
     ground: getComputedStyle(input).backgroundColor,
     words: getComputedStyle(input, '::placeholder').color,
