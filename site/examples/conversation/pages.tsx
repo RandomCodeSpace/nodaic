@@ -55,7 +55,7 @@ export default function Pages(): ReactElement {
   return (
     <div className="example-conversation example-conversation-long">
       <ConversationPages
-        label="Reports of 1,000 days"
+        label="Messages about the days"
         memory="reports"
         read={read}
         live={sent}
