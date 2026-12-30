@@ -14,9 +14,13 @@ function usable(element: HTMLElement): boolean {
   return !element.matches(':disabled') && !element.closest('[inert]') && element.getClientRects().length > 0;
 }
 
-/** The same without a measurement, because that is slow while the page is new. The keys leave out what CSS hides. */
-function possible(element: HTMLElement): boolean {
-  return !element.matches(':disabled') && !element.closest('[hidden], [inert]');
+/**
+ * It can be the tab stop. There is no measurement, because that is slow while the page is new. The keys leave out what CSS
+ * hides. Only the inside of the list counts: a part around it can be closed now, and nothing tells the list when it opens.
+ */
+function possible(element: HTMLElement, list: HTMLElement): boolean {
+  const off = element.closest('[hidden], [inert]');
+  return !element.matches(':disabled') && (off === null || off.contains(list));
 }
 
 /** Keeps one tab stop, and the focus if the row with it goes away. */
@@ -36,11 +40,11 @@ export function followRows(list: HTMLElement): () => void {
   const choose = (): void => {
     const rows = rowsOf(list);
     const next =
-      stop && rows.includes(stop) && possible(stop)
+      stop && rows.includes(stop) && possible(stop, list)
         ? stop
         : (rows.find(
-            (element) => element.matches('[aria-current], [aria-pressed="true"]') && possible(element),
-          ) ?? rows.find(possible));
+            (element) => element.matches('[aria-current], [aria-pressed="true"]') && possible(element, list),
+          ) ?? rows.find((element) => possible(element, list)));
     set(next);
   };
   const enter = (event: FocusEvent): void => {
