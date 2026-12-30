@@ -75,7 +75,8 @@ click with Ctrl, Cmd, Shift or Alt.
 [Comments on lines](../../../examples/diff/comments.tsx)
 
 A comment belongs to a `side` and a `line`: `old` for a removed line, and `new` for all others. If the line is not there,
-the comment shows above the lines. `lostReason` says why.
+the comment shows above the lines. `lostReason` says why. `detail` has quiet words beside the button that removes the
+comment, for example "Not sent yet" for one that only this person sees. In a narrow place, they stand below the text.
 
 A draft has the same properties, with a `text` and an `id` that `Diff` gives. A draft with a `lostReason` stands above the
 lines too. The user can read its text, edit it and remove it.

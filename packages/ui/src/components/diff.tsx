@@ -77,6 +77,8 @@ export interface DiffComment extends DiffPlace {
   text: string;
   /** The line went away. The comment shows above the lines with this reason. */
   lostReason?: string;
+  /** Quiet words beside the button that removes it, for example "Not sent yet". An empty text shows nothing. */
+  detail?: string;
 }
 
 /** The text in an open box. */
@@ -1180,6 +1182,11 @@ function CommentBox({
       <p className="nd-diff-said nd" dir="auto" data-nd-text="">
         {comment.text}
       </p>
+      {comment.detail ? (
+        <p className="nd-diff-detail nd" dir="auto">
+          {comment.detail}
+        </p>
+      ) : null}
       {removable ? (
         <span className="nd-diff-tools nd">
           <IconButton

@@ -265,6 +265,7 @@
 
   /* The comments without a line. In a box with a height, the lines need the room too. */
   .nd-diff-lost {
+    container-type: inline-size;
     display: grid;
     flex: none;
     gap: 0.5rem;
@@ -640,6 +641,35 @@
 
     & strong {
       font-weight: var(--nd-weight-medium);
+    }
+  }
+
+  /* Beside the buttons, on the first line of the comment. */
+  .nd-diff-comment:has(> .nd-diff-detail) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) fit-content(45%);
+    column-gap: 0.75rem;
+    align-items: baseline;
+
+    & > .nd-diff-said,
+    & > .nd-diff-reason {
+      grid-column: 1;
+    }
+  }
+
+  .nd-diff-detail {
+    grid-area: 1 / 2;
+    margin: 0;
+    color: var(--nd-dim);
+    font-size: var(--nd-text-xs);
+    overflow-wrap: anywhere;
+  }
+
+  /* With little room, it stands below the text, so the text keeps the complete width. */
+  @container (width < 26rem) {
+    .nd-diff-comment > .nd-diff-detail {
+      grid-area: auto / 1 / auto / -1;
+      margin-block-start: 0.25rem;
     }
   }
 
