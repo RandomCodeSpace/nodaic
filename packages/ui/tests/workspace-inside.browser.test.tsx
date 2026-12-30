@@ -161,6 +161,8 @@ const call = (name: string): void => {
   found?.click();
 };
 const settled = (): Promise<void> => new Promise((done) => setTimeout(done, 60));
+/** WebKit can need more than a second for a step in the history. */
+const slow = { timeout: 5000 };
 const hasEntry = (): boolean => history.state !== null && 'ndSheet' in history.state;
 
 beforeEach(() => {
@@ -502,7 +504,7 @@ describe('Back on a phone', () => {
     const change = vi.fn();
     const screen = await render(<Desk onSide={change} />);
     await press(screen, 'Folders from Report');
-    await expect.poll(hasEntry).toBe(true);
+    await expect.poll(hasEntry, slow).toBe(true);
     change.mockClear();
     history.back();
     await expect.poll(openWindows).toEqual([]);
@@ -510,9 +512,9 @@ describe('Back on a phone', () => {
     await expect.element(screen.getByRole('button', { name: 'Folders from Report' })).toHaveFocus();
     // Closed in a different way, its entry goes too.
     await press(screen, 'Folders from Report');
-    await expect.poll(hasEntry).toBe(true);
+    await expect.poll(hasEntry, slow).toBe(true);
     await userEvent.keyboard('{Escape}');
-    await expect.poll(hasEntry).toBe(false);
+    await expect.poll(hasEntry, slow).toBe(false);
   });
 
   test.each([false, true])('closes the newest first, with the panel in an inner one: %s', async (inner) => {
@@ -520,7 +522,7 @@ describe('Back on a phone', () => {
     const screen = await render(<Both inner={inner} />);
     const opener = screen.getByRole('button', { name: 'Open the notes' });
     await press(screen, 'Folders');
-    await expect.poll(hasEntry).toBe(true);
+    await expect.poll(hasEntry, slow).toBe(true);
     await opener.click();
     const sheet = screen.getByRole('dialog', { name: 'Notes' });
     await expect.poll(openWindows).toEqual(['Folders', 'Notes']);
@@ -532,7 +534,7 @@ describe('Back on a phone', () => {
     await expect.poll(openWindows).toEqual(['Folders']);
     await expect.element(opener).toHaveFocus();
     expect(screen.container.querySelector('main')?.closest('[inert]')).not.toBeNull();
-    await expect.poll(hasEntry).toBe(true);
+    await expect.poll(hasEntry, slow).toBe(true);
     // The Escape key has the same order.
     await opener.click();
     await expect.element(sheet).toHaveFocus();
@@ -592,9 +594,9 @@ describe.each(['hidden', 'inert', 'skipped'] as const)('a document that is away:
     const screen = await render(<Desk hiding={hiding} onChange={change} />);
     await press(screen, 'Open Report');
     await expect.element(screen.getByRole('dialog', { name: 'Details of Report' })).toHaveFocus();
-    await expect.poll(hasEntry).toBe(true);
+    await expect.poll(hasEntry, slow).toBe(true);
     call('Show Plan');
-    await expect.poll(hasEntry).toBe(false);
+    await expect.poll(hasEntry, slow).toBe(false);
     expect(document.querySelectorAll('[inert="nd"]:not(.nd-workspace *)')).toHaveLength(0);
     expect(element('Plan', '').parentElement?.closest('[inert]')).toBeNull();
     const text = screen.getByRole('textbox', { name: 'Text of Plan' });
@@ -606,7 +608,7 @@ describe.each(['hidden', 'inert', 'skipped'] as const)('a document that is away:
     const show = screen.getByRole('button', { name: 'Show Report' });
     await show.click();
     await expect.element(screen.getByRole('dialog', { name: 'Details of Report' })).toBeVisible();
-    await expect.poll(hasEntry).toBe(true);
+    await expect.poll(hasEntry, slow).toBe(true);
     const sheet = element('Report', 'place');
     expect(sheet.contains(document.activeElement)).toBe(false);
     expect(show.element().closest('[inert]')).not.toBeNull();
@@ -624,7 +626,7 @@ describe.each(['hidden', 'inert', 'skipped'] as const)('a document that is away:
     call('Show Plan');
     await settled();
     await press(screen, 'Open Plan');
-    await expect.poll(hasEntry).toBe(true);
+    await expect.poll(hasEntry, slow).toBe(true);
     history.back();
     await vi.waitFor(() => expect(change).toHaveBeenCalledExactlyOnceWith('Plan', false, { reason: 'back' }));
     await settled();
@@ -701,7 +703,7 @@ test.each([false, true])('20 changes leave no listener and no entry, strict: %s'
   call('Show Report');
   await settled();
   await userEvent.keyboard('{Escape}');
-  await expect.poll(hasEntry).toBe(false);
+  await expect.poll(hasEntry, slow).toBe(false);
   await settled();
   expect(listeners()).toEqual(start);
   expect(document.querySelectorAll('.nd-workspace-column[inert], .nd-workspace-side[inert]')).toHaveLength(0);
