@@ -50,6 +50,11 @@
       padding-inline: var(--nd-menu-side);
     }
 
+    /* The title of the sheet says it already. A screen reader still has it as the name of the group. */
+    & .nd-menu-label[data-same] {
+      display: none;
+    }
+
     & .nd-menu-reason {
       max-inline-size: none;
     }

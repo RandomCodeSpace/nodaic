@@ -9,6 +9,7 @@ import {
   Dialog,
   Menu,
   MenuCheckboxItem,
+  MenuGroup,
   MenuItem,
   MenuRadioGroup,
   MenuSubmenu,
@@ -194,6 +195,55 @@ describe('the form', () => {
       .toHaveAttribute('aria-checked', 'true');
     await page.viewport(390, 700);
     expect(box('.nd-menu-sheet').right).toBe(390);
+  });
+});
+
+/** A menu whose first group has the name of the title, or not. */
+const groups = (title: string): ReactElement => (
+  <Menu phone="sheet" title={title} trigger={<Button>Open</Button>}>
+    <MenuRadioGroup label="Permissions" options={levels} defaultValue="low" />
+    <MenuGroup label="More">
+      <MenuItem>First</MenuItem>
+    </MenuGroup>
+    <MenuGroup label="Permissions">
+      <MenuItem>Second</MenuItem>
+    </MenuGroup>
+    <MenuSubmenu label="Older">
+      <MenuGroup label="Older">
+        <MenuItem>Third</MenuItem>
+      </MenuGroup>
+    </MenuSubmenu>
+  </Menu>
+);
+
+const seen = (): string[] =>
+  [...document.querySelectorAll<HTMLElement>('.nd-menu-label')]
+    .filter((label) => label.checkVisibility({ visibilityProperty: true }))
+    .map((label) => label.textContent);
+
+describe('a first group with the name of the title', () => {
+  test('shows it one time in the sheet, and keeps it for a screen reader', async () => {
+    const { rerender } = await render(groups('Permissions'));
+    await page.getByRole('button', { name: 'Open' }).click();
+    await expect.element(page.getByRole('menu', { name: 'Permissions' })).toBeVisible();
+    // The third group is not below the title, so its label says something.
+    expect(seen()).toEqual(['More', 'Permissions']);
+    expect(page.getByRole('group', { name: 'Permissions' }).elements()).toHaveLength(2);
+    await expectNoFaults();
+    await rerender(groups('Rights'));
+    expect(seen()).toEqual(['Permissions', 'More', 'Permissions']);
+    await rerender(groups('Permissions'));
+    await page.getByRole('menuitem', { name: 'Older' }).click();
+    await expect.element(page.getByRole('group', { name: 'Older' })).toBeInTheDocument();
+    expect(seen()).toEqual([]);
+  });
+
+  test('changes nothing in the normal menu', async () => {
+    await page.viewport(800, 700);
+    await render(groups('Permissions'));
+    await page.getByRole('button', { name: 'Open' }).click();
+    await expect.element(page.getByRole('menu')).toBeVisible();
+    expect(seen()).toEqual(['Permissions', 'More', 'Permissions']);
   });
 });
 

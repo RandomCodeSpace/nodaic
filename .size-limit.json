@@ -107,7 +107,7 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ Menu, MenuItem }",
     "ignore": ["react", "react-dom"],
-    "limit": "11.4 kB"
+    "limit": "11.5 kB"
   },
   {
     "name": "Menu, ContextMenu and SharedMenu with all kinds of items",
