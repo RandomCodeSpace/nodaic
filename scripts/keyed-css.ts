@@ -97,13 +97,26 @@ function eachRule(css: string, action: (rule: Rule, selectors: Selector[]) => vo
   return root.toString();
 }
 
-/** Writes `:is(.a, .b):hover` as `.a:hover, .b:hover`. The CSS must have no nesting. */
+/**
+ * A selector that not each browser of an application knows, for example Firefox before 121. In a list of selectors, the
+ * build of the application (Lightning CSS, as in Vite) then writes the complete list as one `:is()`, and that has no key.
+ */
+const isNew = (selector: Selector | string): boolean => String(selector).includes(':has(');
+
+/**
+ * Writes `:is(.a, .b):hover` as `.a:hover, .b:hover`, and each selector with `:has()` as a rule of its own. The CSS must have
+ * no nesting.
+ */
 export function keyCss(css: string): string {
   return eachRule(css, (rule, selectors) => {
-    if (selectors.every(hasKey)) return;
-    rule.selector = [...new Set(selectors.flatMap(split).map((selector) => String(selector).trim()))].join(
-      ',',
-    );
+    const list = selectors.every(hasKey)
+      ? selectors.map((selector) => String(selector).trim())
+      : [...new Set(selectors.flatMap(split).map((selector) => String(selector).trim()))];
+    const known = list.filter((selector) => !isNew(selector));
+    const rules = [...(known.length > 0 ? [known.join(',')] : []), ...list.filter(isNew)];
+    rule.selector = rules[0] ?? rule.selector;
+    // They have the same declarations, so their order means nothing.
+    for (const selector of rules.slice(1).toReversed()) rule.after(rule.clone({ selector }));
   });
 }
 

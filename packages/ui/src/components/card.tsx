@@ -1,5 +1,6 @@
 import { useId, type ForwardedRef, type ReactElement, type ReactNode } from 'react';
 import { cx } from './cx.ts';
+import { given } from './given.ts';
 import { withRef } from './with-ref.ts';
 import type { NativeProps } from './native-props.ts';
 import type { Tone } from './tone.ts';
@@ -112,9 +113,6 @@ export const Card = withRef(function Card(
 });
 
 const urgent: ReadonlySet<Tone> = new Set(['warning', 'attention', 'danger']);
-
-const given = (part: ReactNode): boolean =>
-  part !== undefined && part !== null && part !== false && part !== '';
 
 /** A link or a button whose area is the complete card. A card as a button could not have a button in it. */
 function Cover({ href, target, onClick, children }: Press & { children: ReactNode }): ReactElement {

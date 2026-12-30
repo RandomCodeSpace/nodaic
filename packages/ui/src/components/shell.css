@@ -25,7 +25,7 @@
       grid-template-columns: 14.5rem minmax(0, 1fr) 19.75rem;
     }
 
-    .nd-shell[data-bar] > :first-child {
+    .nd-shell[data-bar] > :is(header, div, nav):first-child {
       grid-column: 1 / -1;
     }
   }
