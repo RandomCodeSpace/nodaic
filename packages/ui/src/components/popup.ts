@@ -12,6 +12,7 @@ import {
   type ReactElement,
   type RefObject,
 } from 'react';
+import { useNativePopups } from './native-popup.ts';
 
 /** Why a part opens or closes. */
 export type OpenReason =
@@ -164,6 +165,7 @@ export function usePopup(
   read?: (trigger: Element | undefined) => void,
   stays?: (change: BaseChange) => boolean,
 ): Popup {
+  useNativePopups();
   // What opened with the pointer or the focus alone closes in the same way, so it takes no part in Back.
   const [own, setOwn] = useState({ open: defaultOpen, light: false });
   const shown = open ?? own.open;

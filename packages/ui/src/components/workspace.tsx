@@ -29,6 +29,7 @@ import { CloseButton } from './close-button.tsx';
 import type { Name } from './closed-types.ts';
 import { cx } from './cx.ts';
 import { lessMotion } from './less-motion.ts';
+import { useNativePopups } from './native-popup.ts';
 import type { NativeProps } from './native-props.ts';
 import { standInView, followKeyboard } from './keyboard.ts';
 import { oneOf } from './one-of.ts';
@@ -260,6 +261,7 @@ export const Workspace = withRef(function Workspace<
 ): ReactElement {
   const id = useId();
   const started = useStarted();
+  useNativePopups();
   const mode: ResizeMode = oneOf(resize, ['live', 'line'], 'live');
   const root = useRef<HTMLDivElement>(null);
   const joined = useJoinedRef(root, ref);
