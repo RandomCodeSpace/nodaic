@@ -3,8 +3,6 @@ import { expect, test, vi } from 'vitest';
 import { countText } from '../src/components/count-text.ts';
 import { Diff, DiffCount, DiffMeter, GroupMeter, Translation } from '../src/index.ts';
 
-const seen = (html: string): string => html.replaceAll(/<[^>]*>/g, '').replaceAll('\u00A0', ' ');
-
 test('a count has the sign for thousands of its language', () => {
   expect(countText(999)).toBe('999');
   expect(countText(1944)).toBe('1,944');
@@ -16,9 +14,10 @@ test('a count has the sign for thousands of its language', () => {
 
 test('the server writes the counts in the language of the translation', () => {
   const counts = <DiffCount added={1944} removed={12_000} />;
-  expect(seen(renderToString(counts))).toContain('+1,944−12,000');
-  expect(seen(renderToString(<Translation words={{ locale: 'de' }}>{counts}</Translation>))).toContain(
-    '+1.944−12.000',
+  // React writes a comment between two texts.
+  expect(renderToString(counts)).toMatch(/\+(?:<!-- -->)?1,944<.*−(?:<!-- -->)?12,000</);
+  expect(renderToString(<Translation words={{ locale: 'de' }}>{counts}</Translation>)).toMatch(
+    /\+(?:<!-- -->)?1\.944<.*−(?:<!-- -->)?12\.000</,
   );
 });
 
