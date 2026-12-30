@@ -7,6 +7,7 @@ import {
   CloseIcon,
   Menu,
   MenuItem,
+  Meter,
   Row,
   RowArea,
   RowGroup,
@@ -14,7 +15,7 @@ import {
   Tooltip,
   type RowProps,
 } from '../src/index.ts';
-import { expectNoFaults } from './setup.ts';
+import { expectNoFaults, setLook } from './setup.ts';
 
 const nothing = (): void => undefined;
 const row = (name: string) => page.getByRole('button', { name, exact: true });
@@ -552,3 +553,27 @@ describe('Row', () => {
     expect(press).not.toHaveBeenCalled();
   });
 });
+
+const chosenLine = (): string => {
+  const chosen = document.querySelector('.nd-row');
+  return chosen ? getComputedStyle(chosen, '::before').inlineSize : '';
+};
+const chosenRow = (below?: ReactElement): ReactElement => (
+  <Row chosen detail="3 of 7 tasks" below={below} onClick={nothing}>
+    Website
+  </Row>
+);
+
+test.each(['paper', 'transit'])(
+  'a bar below a chosen row does not change the line at its start: %s',
+  async (look) => {
+    setLook(look, 'light');
+    const screen = await render(chosenRow());
+    const alone = chosenLine();
+    expect(alone).toMatch(/px$/);
+    for (const size of ['small', 'medium', 'large'] as const) {
+      await screen.rerender(chosenRow(<Meter label="Done" value={40} size={size} />));
+      expect(chosenLine(), size).toBe(alone);
+    }
+  },
+);

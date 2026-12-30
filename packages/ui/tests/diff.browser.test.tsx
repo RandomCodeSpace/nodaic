@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import {
+  Button,
   Checkbox,
   CloseIcon,
   CopyIcon,
@@ -13,6 +14,9 @@ import {
   DiffCount,
   DiffMeter,
   IconButton,
+  Menu,
+  MenuItem,
+  MoreIcon,
   Translation,
   type DiffComment,
   type DiffDraft,
@@ -297,7 +301,11 @@ describe('the head', () => {
     );
     for (const dir of ['ltr', 'rtl']) {
       document.documentElement.dir = dir;
-      const screen = await render(<Diff path={name} hunks={small} aside={aside} />);
+      const screen = await render(
+        <div className="test-page">
+          <Diff path={name} hunks={small} aside={aside} />
+        </div>,
+      );
       expect(middleOf('count')).toBeCloseTo(middleOf('path'), -1);
       if (lines === 1) expect(middleOf('aside')).toBeCloseTo(middleOf('count'), -1);
       else expect(boxOf('aside').top).toBeGreaterThanOrEqual(boxOf('count').bottom - 1);
@@ -347,7 +355,7 @@ describe('the head', () => {
         const screen = await render(<Diff {...file} hunks={small} added={1204} removed={35} {...more} />);
         const [count, all] = [boxOf('count'), boxOf('head')];
         expect(count.width).toBeGreaterThan(60);
-        expect(count.right).toBeLessThanOrEqual(all.right - 5);
+        expect(count.right).toBeLessThanOrEqual(all.right + 0.5);
         const part = [
           ...document.querySelectorAll('.nd-diff-path .nd-cut-name-end, .nd-diff-path .nd-cut-name-start'),
         ].at(-1);
@@ -356,7 +364,7 @@ describe('the head', () => {
           // The letters of the code have a small space of their own.
           expect(count.left - name.right).toBeGreaterThanOrEqual(7);
           expect(count.left - name.right).toBeLessThanOrEqual(10);
-          expect(name.left).toBeGreaterThanOrEqual(all.left + 11);
+          expect(name.left).toBeGreaterThanOrEqual(all.left - 0.5);
         }
         const last = document.querySelector('.nd-full-name-end')?.firstChild;
         if (last) {
@@ -368,7 +376,7 @@ describe('the head', () => {
           expect(count.left - right).toBeLessThanOrEqual(10);
         }
         if ('aside' in more) {
-          expect(all.right - boxOf('aside').right).toBeLessThanOrEqual(9);
+          expect(all.right - boxOf('aside').right).toBeCloseTo(0, 0);
           const isBelow = boxOf('aside').top >= count.bottom - 2;
           expect(isBelow || boxOf('aside').left >= count.right + 8).toBe(true);
         }
@@ -518,13 +526,16 @@ test.each([340, 1000])(
       expect(space).toBeGreaterThanOrEqual(9);
       expect(space).toBeLessThanOrEqual(12);
     }
-    // The path, the bar and the first number start on one line.
+    // The path starts on the edge of the card. In the card, the bar and the first number start on one line.
     const start = document.querySelector('.nd-diff')?.getBoundingClientRect().left ?? 0;
     const text = document.createRange();
     text.selectNodeContents(document.querySelector('.nd-diff-range') ?? document.body);
-    expect(text.getBoundingClientRect().left - start).toBeCloseTo(12, 0);
-    expect(boxOf('path').left - start).toBeCloseTo(12, 0);
-    expect(number.right - 2 * letter - start).toBeCloseTo(12, 0);
+    expect(text.getBoundingClientRect().left - start).toBeCloseTo(13, 0);
+    expect(boxOf('path').left - start).toBeCloseTo(0, 0);
+    expect(boxOf('card').left - start).toBeCloseTo(0, 0);
+    expect(number.right - 2 * letter - start).toBeCloseTo(13, 0);
+    // The two columns of numbers have a clear gap.
+    if (width === 1000) expect(edge - 2 * letter - number.right).toBeGreaterThanOrEqual(19);
   },
 );
 
@@ -595,8 +606,10 @@ test.each(['paper', 'transit'])(
     expect([
       styleOfDiff().backgroundColor,
       styleOfDiff().borderTopLeftRadius,
-      styleOfDiff().boxShadow,
-    ]).toEqual(['rgba(0, 0, 0, 0)', '0px', 'none']);
+      styleOfDiff().borderTopWidth,
+    ]).toEqual(['rgba(0, 0, 0, 0)', '0px', '0px']);
+    // There is no card, so the head keeps its space to the edge of the panel.
+    expect(boxOf('path').left - boxOf('card').left).toBeCloseTo(12, 0);
     await expectNoFaults();
   },
 );
@@ -615,11 +628,9 @@ test.each([{}, { size: 'small' as const }])(
       'rgba(0, 0, 0, 0)',
     );
     expect(boxOf('card').top).toBe(boxOf('head').bottom);
-    expect(boxOf('bar').top).toBe(boxOf('card').top);
-    expect(boxOf('card').right - boxOf('aside').right).toBeCloseTo(
-      boxOf('card').right - boxOf('actions').right,
-      0,
-    );
+    // Between them is only the line of the card.
+    expect(boxOf('bar').top).toBe(boxOf('card').top + 1);
+    expect(boxOf('card').right - boxOf('aside').right).toBeCloseTo(0, 0);
     // A folded file is only its head.
     await screen.rerender(<Diff path="a" {...own} hunks={undefined} added={3} removed={1} aside={aside} />);
     expect(boxOf('card').height).toBe(0);
@@ -633,6 +644,172 @@ test.each([{}, { size: 'small' as const }])(
     await expectNoFaults();
   },
 );
+
+describe('the last control of the head', () => {
+  const cases: [string, ReactElement][] = [
+    [
+      'an icon',
+      <IconButton key="" label="More">
+        <MoreIcon />
+      </IconButton>,
+    ],
+    [
+      'a small icon',
+      <IconButton key="" size="small" label="More">
+        <MoreIcon />
+      </IconButton>,
+    ],
+    [
+      'a tiny icon',
+      <IconButton key="" size="tiny" label="More">
+        <MoreIcon />
+      </IconButton>,
+    ],
+    [
+      'an icon with a menu',
+      <Menu
+        key=""
+        trigger={
+          <IconButton size="small" label="More">
+            <MoreIcon />
+          </IconButton>
+        }
+      >
+        <MenuItem>Copy</MenuItem>
+      </Menu>,
+    ],
+    [
+      'quiet words',
+      <Button key="" size="small" variant="quiet">
+        Open
+      </Button>,
+    ],
+    [
+      'a button with a ground',
+      <Button key="" size="small">
+        Open
+      </Button>,
+    ],
+    ['a checkbox', <Checkbox key="">Read</Checkbox>],
+  ];
+  test.each(cases)('ends on the edge of the card, as a person sees it: %s', async (_, control) => {
+    for (const dir of ['ltr', 'rtl']) {
+      document.documentElement.dir = dir;
+      const screen = await render(
+        <div className="test-page">
+          <Diff
+            path="a"
+            hunks={small}
+            aside={
+              <>
+                <Checkbox aria-label="All" />
+                {control}
+              </>
+            }
+          />
+        </div>,
+      );
+      const last = document.querySelector('.nd-diff-aside > :last-child');
+      const mark = last?.querySelector('path');
+      const words = document.createRange();
+      words.selectNodeContents(last?.querySelector('.nd-choice-text') ?? last ?? document.body);
+      const isQuiet = last?.getAttribute('data-variant') === 'quiet';
+      // The mark of the icon has a line of 1.3 px or more around its path.
+      const seen = mark
+        ? mark.getBoundingClientRect()
+        : (last?.matches('.nd-button') && !isQuiet ? last : words).getBoundingClientRect();
+      const card = boxOf('card');
+      const space = dir === 'ltr' ? card.right - seen.right : seen.left - card.left;
+      expect(space).toBeGreaterThanOrEqual(-0.5);
+      expect(space).toBeLessThanOrEqual(1.5);
+      await screen.unmount();
+    }
+  });
+});
+
+test.each(['paper', 'transit'])(
+  'the numbers of a changed line have the color of its sign: %s',
+  async (look) => {
+    setLook(look, 'dark');
+    await render(<Diff path="a" hunks={small} />);
+    for (const row of rows()) {
+      const kind = row.getAttribute('data-nd-kind');
+      const [number, sign] = ['new', 'sign'].map(
+        (name) => getComputedStyle(row.querySelector(`.nd-diff-${name}`) ?? row).color,
+      );
+      expect(number === sign, String(kind)).toBe(kind === 'added' || kind === 'removed');
+    }
+  },
+);
+
+const weightOf = (selector: string): string =>
+  getComputedStyle(document.querySelector(`.nd-diff-path ${selector}`) ?? document.body).fontWeight;
+
+test('the folder is light and the name is strong, in each form of the path', async () => {
+  const path = 'packages/server/src/components/session-store.ts';
+  for (const width of [1000, 340])
+    for (const own of [{}, { size: 'small' as const }, { oldPath: 'src/old.ts' }]) {
+      await page.viewport(width, 700);
+      const screen = await render(<Diff path={path} {...own} hunks={small} />);
+      expect(weightOf(':is(.nd-cut-name-folder, .nd-full-name-folder)')).toBe('400');
+      expect(weightOf(':is(.nd-cut-name-start, .nd-full-name-end, .nd-full-name-folder + *)')).toBe('600');
+      await screen.unmount();
+    }
+});
+
+/** The first column of pixels of the path that is not the ground. */
+async function firstPixel(): Promise<number> {
+  const element = document.querySelector('.nd-diff-names');
+  if (!element) throw new Error('No path');
+  const image = new Image();
+  image.src = `data:image/png;base64,${await page.screenshot({ element, save: false })}`;
+  await image.decode();
+  const canvas = document.createElement('canvas');
+  [canvas.width, canvas.height] = [image.width, image.height];
+  const context = canvas.getContext('2d');
+  if (!context) throw new Error('No canvas');
+  context.drawImage(image, 0, 0);
+  for (let column = 0; column < image.width; column++) {
+    const { data } = context.getImageData(column, 0, 1, image.height);
+    const reds = data.filter((_, at) => at % 4 === 0);
+    if (Math.max(...reds) - Math.min(...reds) > 60) return column;
+  }
+  return image.width;
+}
+
+test.each([{}, { size: 'small' as const }])(
+  'a path that is cut starts on the edge at each width, and a complete one has no mark: %o',
+  async (own) => {
+    const path = 'packages/server/src/components/session-store.ts';
+    await render(
+      <div className="test-page">
+        <Diff path={path} {...own} hunks={small} />
+      </div>,
+    );
+    await document.fonts.ready;
+    const mark = document.querySelector<HTMLElement>('.nd-cut-name-mark');
+    // The browser cuts complete letters of about 8 px, so these widths have different rests.
+    for (const width of [330, 333, 336]) {
+      await page.viewport(width, 300);
+      expect(await firstPixel(), String(width)).toBeLessThanOrEqual(2);
+    }
+    await page.viewport(1000, 300);
+    const element = document.querySelector('.nd-diff-names') ?? document.body;
+    const complete = await page.screenshot({ element, save: false });
+    mark?.remove();
+    expect(await page.screenshot({ element, save: false })).toBe(complete);
+  },
+  30_000,
+);
+
+test('the card has a quiet line around it, also beside a changed line', async () => {
+  await render(<Diff path="a" hunks={small} />);
+  const { borderLeftWidth, borderLeftColor } = styleOfDiff();
+  expect(borderLeftWidth).toBe('1px');
+  expect(borderLeftColor).not.toBe('rgba(0, 0, 0, 0)');
+  // The ground of the line starts beside it.
+  expect((rows()[1]?.getBoundingClientRect().left ?? 0) - boxOf('card').left).toBeCloseTo(1, 1);
+});
 
 test('while the lines scroll in a box, the head and the corners of the card stay', async () => {
   await page.viewport(800, 700);

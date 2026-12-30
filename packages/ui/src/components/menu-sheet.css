@@ -39,7 +39,10 @@
     --nd-menu-side: calc(var(--nd-modal-space) - 0.5625rem);
 
     & > .nd-body.nd-menu {
-      max-inline-size: none;
+      /* A class of the application can give the menu a width for a computer. The sheet always has its complete width. */
+      inline-size: auto !important;
+      min-inline-size: 0 !important;
+      max-inline-size: none !important;
       max-block-size: none;
       padding: 0.25rem var(--nd-menu-side);
       animation: none;
@@ -55,7 +58,7 @@
       display: none;
     }
 
-    & .nd-menu-reason {
+    & :is(.nd-menu-detail, .nd-menu-reason) {
       max-inline-size: none;
     }
   }

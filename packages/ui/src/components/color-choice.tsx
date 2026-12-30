@@ -3,6 +3,7 @@
 import type { ForwardedRef, ReactElement } from 'react';
 import type { Name, Valued } from './closed-types.ts';
 import { cx } from './cx.ts';
+import { edgeOf } from './color-edge.ts';
 import { MarkChoice } from './mark-choice.tsx';
 import type { ChoiceGroupBase } from './radio-group.tsx';
 import { withRef } from './with-ref.ts';
@@ -53,7 +54,7 @@ export const ColorChoice = withRef(function ColorChoice<Value extends string, La
         label,
         disabled,
         face: (
-          <span className="nd-color-mark nd" data-series={series}>
+          <span className="nd-color-mark nd" data-series={series} data-edge={color && edgeOf(color)}>
             {/* The color is an SVG attribute. A strict content policy blocks a style attribute. */}
             {color === undefined ? null : (
               <svg className="nd-part nd" width="100%" height="100%" aria-hidden="true" focusable="false">

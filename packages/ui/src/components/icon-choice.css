@@ -2,7 +2,7 @@
 @layer nodaic.parts {
   .nd-icon-choice {
     --nd-mark-option: 2.5rem;
-    --nd-mark: 2rem;
+    --nd-mark-size: 2rem;
     --nd-icon-ground: var(--nd-field-fill);
     --nd-icon-ink: var(--nd-ink);
     container-type: inline-size;
@@ -92,7 +92,6 @@
     display: grid;
     place-items: center;
     border-radius: 50%;
-    background: var(--nd-field-fill);
     color: var(--nd-dim);
     line-height: 1;
     user-select: none;
@@ -126,6 +125,7 @@
 
     @media (hover: hover) {
       .nd-mark-option:hover:not(:has(:disabled)) & {
+        background: var(--nd-fill-hover);
         color: var(--nd-ink);
       }
     }
@@ -133,10 +133,6 @@
     .nd-mark-option:has(:checked) > .nd-choice-text > .nd-mark > & {
       background: var(--nd-icon-ground);
       color: var(--nd-icon-ink);
-    }
-
-    @media (forced-colors: active) {
-      border: 1px solid CanvasText;
     }
   }
 }

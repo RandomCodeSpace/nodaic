@@ -1,12 +1,14 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, test } from 'vitest';
+import { grounds } from '../src/components/color-edge.ts';
 import {
   apartWhenDim,
   color,
   contrast,
   hueOf,
   lightness,
+  luminance,
   over,
   readLook,
   strengthOf,
@@ -118,6 +120,19 @@ describe.each(looks)('%s', (name) => {
           .filter((back) => ratio(front, back) < limit)
           .map((back) => `${front} on ${back}: ${ratio(front, back).toFixed(2)}`),
       );
+
+    test('a color of data has 3:1 on each ground, and the edge of a different color does too', () => {
+      expect(
+        tooLow(
+          series.map((one) => [one, pages] as const),
+          3,
+        ),
+      ).toEqual([]);
+      expect(tooLow([['line-strong', pages]], 3)).toEqual([]);
+      const light = pages.map((page) => luminance(color(look, page, scheme)));
+      if (scheme === 'light') expect(Math.min(...light)).toBeGreaterThanOrEqual(grounds.light);
+      else expect(Math.max(...light)).toBeLessThanOrEqual(grounds.dark);
+    });
 
     test('text has a contrast of 4.5:1 or more', () => {
       expect(tooLow(text, 4.5)).toEqual([]);

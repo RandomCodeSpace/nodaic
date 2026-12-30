@@ -8,7 +8,7 @@
   {
     "name": "Styles of all components",
     "path": "packages/ui/dist/styles.css",
-    "limit": "36.3 kB"
+    "limit": "36.5 kB"
   },
   {
     "name": "Styles of 16 components, with the tokens of Paper",
@@ -18,7 +18,7 @@
   {
     "name": "Paper",
     "path": "packages/ui/dist/paper.css",
-    "limit": "3.3 kB"
+    "limit": "3.4 kB"
   },
   {
     "name": "Transit",
@@ -170,7 +170,7 @@
     "path": "packages/ui/dist/index.js",
     "import": "*",
     "ignore": ["react", "react-dom"],
-    "limit": "164 kB"
+    "limit": "164.3 kB"
   },
   {
     "name": "Styles of the chat components",
@@ -386,13 +386,13 @@
     "path": "packages/graph/dist/charts/index.js",
     "import": "*",
     "ignore": ["react", "react-dom", "@nodaic/ui", "echarts"],
-    "limit": "29.2 kB"
+    "limit": "30.5 kB"
   },
   {
     "name": "Charts, all that the first line chart loads, with ECharts",
     "path": "packages/graph/tests/first-line-chart.js",
     "ignore": ["react", "react-dom", "@nodaic/ui", "./free.js", "echarts/lib/*"],
-    "limit": "172 kB"
+    "limit": "172.2 kB"
   },
   {
     "name": "Charts, the code of all kinds together. A page loads only its own kinds.",

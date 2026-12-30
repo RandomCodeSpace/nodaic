@@ -273,8 +273,9 @@ export const StopTrack = withRef(function StopTrack<
             data-filled={index <= chosen || undefined}
             data-chosen={index === chosen || undefined}
             data-off={option.disabled || undefined}
-            onPointerEnter={(event) => {
-              if (event.pointerType !== 'touch') setPointed(option.value);
+            // Only a mouse that moves. A browser also says that the pointer comes in when a part comes below it, or after a tap.
+            onPointerMove={(event) => {
+              if (event.pointerType === 'mouse') setPointed(option.value);
             }}
           >
             <span className="nd-stop-track-mark nd" />

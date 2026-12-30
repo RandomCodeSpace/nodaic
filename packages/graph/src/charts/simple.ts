@@ -14,32 +14,19 @@ import {
 } from './base.ts';
 import { colorAlone } from './colors.ts';
 import { numberOf, part, type Part } from './json.ts';
+import { partsIn, scaleFor } from './scale.ts';
 import { fold, fullName, lineHeightOf, namesIn, numbersFor, type Designed, type Setting } from './setting.ts';
 import type { ChartData } from './types.ts';
 
-/** A scale from zero, or from below the smallest number, to a round number. */
-export function scaleFor(values: readonly number[]): { min: number; max: number; interval: number } {
-  const low = values.reduce((least, value) => Math.min(least, value), 0);
-  const high = values.reduce((most, value) => Math.max(most, value), 0);
-  if (low === high) return { min: 0, max: 1, interval: 0.25 };
-  const rough = (high - low) / 4;
-  const size = 10 ** Math.floor(Math.log10(rough));
-  const interval = ([1, 2, 2.5, 5].find((step) => step * size >= rough * 0.999) ?? 10) * size;
-  // 0.1 + 0.2 is not 0.3, so the ends are multiples again.
-  const round = (count: number): number => Number((count * interval).toPrecision(12));
-  return {
-    min: round(Math.floor(low / interval + 1e-9)),
-    max: round(Math.ceil(high / interval - 1e-9)),
-    interval,
-  };
-}
+/** The names below a drawing have about this height. */
+const names = 50;
 
 /** Each number that a chart can draw. */
 const drawable = (values: readonly unknown[], count: number): (number | null)[] =>
   Array.from({ length: count }, (_, row) => numberOf(values[row]));
 
 export function designChart(chart: ChartData, setting: Setting): Designed {
-  const { theme, width, hidden, ranges } = setting;
+  const { theme, width, height, hidden, ranges } = setting;
   const { categories, kind } = chart;
   const series = chart.series.slice(0, 4);
   const single = series.length === 1;
@@ -52,7 +39,10 @@ export function designChart(chart: ChartData, setting: Setting): Designed {
   const shown = series
     .map((one, place) => ({ ...one, place, data: drawable(one.values, categories.length) }))
     .filter(({ name }) => !hidden.has(name));
-  const scale = scaleFor(shown.flatMap(({ data }) => data.filter((value) => value !== null)));
+  const scale = scaleFor(
+    shown.flatMap(({ data }) => data.filter((value) => value !== null)),
+    partsIn(height - names),
+  );
   const { short } = numbersFor(setting.language);
   const [from, to] = ranges.get('x0') ?? [0, 100];
   const visible = Math.max(1, (categories.length * (to - from)) / 100);

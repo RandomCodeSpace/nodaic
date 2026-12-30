@@ -1158,8 +1158,45 @@ test.each(['paper', 'transit'] as const)('a picture lies directly on an own mess
     // No part of the picture has a color of its own, so nothing shows at its edge.
     for (const { backgroundColor, boxShadow } of [own, getComputedStyle(find('img', box))])
       expect([backgroundColor, boxShadow]).toEqual(['rgba(0, 0, 0, 0)', 'none']);
-    expect(own.borderTopColor).toBe('rgba(0, 0, 0, 0)');
+    expect(own.borderTopWidth).toBe('0px');
     expect(Number.parseFloat(own.borderRadius)).toBeLessThan(Number.parseFloat(card.borderRadius));
+  }
+});
+
+test.each([
+  ['paper', 'ltr'],
+  ['paper', 'rtl'],
+  ['transit', 'ltr'],
+] as const)('a low file has the same space at both ends: %s, %s', async (look, direction) => {
+  setLook(look, 'light');
+  document.documentElement.dir = direction;
+  onTestFinished(() => {
+    setLook('paper', 'light');
+    document.documentElement.removeAttribute('dir');
+  });
+  await render(
+    <>
+      <FileCard name="run.log" variant="line" size={1000} />
+      <FileCard name="run.log" variant="line" progress={0.4} />
+      <FileCard name="run.log" variant="line" size={1000} onRemove={nothing} />
+    </>,
+  );
+  for (const card of document.querySelectorAll('.nd-file-card')) {
+    const box = card.getBoundingClientRect();
+    const letters = document.createRange();
+    letters.selectNodeContents(find('.nd-file-card-kind', card));
+    const start = letters.getBoundingClientRect();
+    const end = find('.nd-button svg, .nd-progress, .nd-file-card-detail', card);
+    const last = (card.querySelector('.nd-button svg, .nd-progress') ?? end).getBoundingClientRect();
+    const sides = [
+      start.left - box.left,
+      box.right - start.right,
+      last.left - box.left,
+      box.right - last.right,
+    ];
+    const [first = 0, , , after = 0] = direction === 'ltr' ? sides : [sides[1], 0, 0, sides[2]];
+    expect(Math.abs(first - after), card.textContent).toBeLessThanOrEqual(2.1);
+    expect(after).toBeGreaterThan(7);
   }
 });
 

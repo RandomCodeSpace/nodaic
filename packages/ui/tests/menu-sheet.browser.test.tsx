@@ -487,6 +487,19 @@ describe('on a complete page, all is in a part that a screen reader can go to', 
   });
 });
 
+test('the second line of an item has the complete width of the sheet', async () => {
+  await render(
+    <Menu phone="sheet" title="Model" trigger={<Button>Select a model</Button>}>
+      <MenuItem detail="For long work with many files, and for a review of it">Atlas</MenuItem>
+    </Menu>,
+  );
+  await open();
+  const [detail, item] = [box('.nd-menu-detail'), box('.nd-menu-item')];
+  // One line, and the text is longer than the 256 px that it has in a normal menu.
+  expect(detail.height).toBeLessThan(22);
+  expect(detail.width).toBeGreaterThan(item.width - 24);
+});
+
 test.each(['paper', 'transit'])('nothing lies on the foot of a long sheet: %s', async (name) => {
   setLook(name, 'light');
   await render(

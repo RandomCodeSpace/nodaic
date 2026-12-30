@@ -97,7 +97,7 @@ the file.
 `side` puts the menu above or below the button, and `align` at its start or its end. Without room, the menu goes to the other
 side. If its content becomes longer, the menu scrolls and does not cover its button.
 
-To change the width, give a `className` with a layout class.
+To change the width, give a `className` with a layout class. As a sheet on a phone, the menu always has the complete width.
 
 ## Use many menus
 

@@ -34,8 +34,8 @@
   .nd-mark {
     position: relative;
     display: block;
-    inline-size: var(--nd-mark);
-    block-size: var(--nd-mark);
+    inline-size: var(--nd-mark-size);
+    block-size: var(--nd-mark-size);
     border-radius: 50%;
     outline: 2px solid transparent;
     outline-offset: 2px;
@@ -48,7 +48,7 @@
 
     @media (hover: hover) {
       .nd-mark-option:hover:not(:has(:disabled)) > .nd-choice-text > & {
-        outline-color: color-mix(in srgb, var(--nd-ink) 22%, transparent);
+        outline-color: var(--nd-mark-hover, transparent);
       }
     }
 

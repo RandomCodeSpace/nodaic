@@ -1,9 +1,9 @@
 import { useState, type ReactElement } from 'react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
-import { render } from 'vitest-browser-react';
+import { cleanup, render } from 'vitest-browser-react';
 import { Button, Menu, MenuItem, StopTrack, type StopTrackProps } from '../src/index.ts';
-import { movement } from './popups.tsx';
+import { movement, wait } from './popups.tsx';
 import { expectNoFaults, setLook } from './setup.ts';
 
 const reason = 'This computer is too slow for it.';
@@ -123,6 +123,26 @@ describe.each(Object.keys(places))('%s', (place) => {
     await expect.element(radio(place, /^Highest/)).toBeChecked();
     expect(change.mock.calls.map(([value]) => value)).toEqual(['low', 'medium', 'highest', 'low', 'highest']);
     if (place === 'in a menu') await expect.element(page.getByRole('menu')).toBeVisible();
+  });
+
+  test('a pointer that does not move names no stop, for example after a tap or below a new menu', async () => {
+    await show(place, <Effort />);
+    const target = radio(place, 'Low').element().getBoundingClientRect();
+    const at = { x: target.left + target.width / 2, y: target.top + target.height / 2 };
+    const chosen = shown();
+    await cleanup();
+    await userEvent.hover(document.documentElement, { position: at });
+    await show(place, <Effort />);
+    await wait(300);
+    expect(shown()).toEqual(chosen);
+    // What a browser says when a part comes below the pointer
+    radio(place, 'Low')
+      .element()
+      .dispatchEvent(new PointerEvent('pointerover', { bubbles: true, pointerType: 'mouse' }));
+    await wait(50);
+    expect(shown()).toEqual(chosen);
+    await userEvent.hover(radio(place, 'Low'), { position: { x: 3, y: 3 }, force: true });
+    await expect.poll(shown).toEqual(['Low']);
   });
 
   test('a press chooses, and the pointer shows the name of a stop', async () => {

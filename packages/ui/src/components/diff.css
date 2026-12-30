@@ -16,9 +16,10 @@
     flex-direction: column;
     min-inline-size: 0;
     padding-block-end: 0.25rem;
+    /* A border, because the ground of a changed line would cover a line inside of the card. */
+    border: 1px solid var(--nd-line);
     border-radius: var(--nd-radius-l);
     background: var(--nd-surface);
-    box-shadow: var(--nd-edge-code);
     overflow: clip;
 
     /* A folded file is only its head. */
@@ -34,29 +35,28 @@
     /* The panel around it is its surface. */
     .nd-diff[data-variant='plain'] > & {
       --nd-surface: inherit;
-      border-width: 1px 0 0;
+      border-width: 0;
       border-radius: 0;
       background: none;
-      box-shadow: none;
+
+      @media (forced-colors: active) {
+        border-block-start-width: 1px;
+      }
     }
 
     /* A fault without lines: the note is a box itself. */
     &:has(> .nd-diff-note:only-child) {
       padding: 0;
+      border: 0;
       background: none;
-      box-shadow: none;
     }
 
     @media (forced-colors: active) {
-      border: 1px solid CanvasText;
-
-      &:has(> .nd-diff-note:only-child) {
-        border: 0;
-      }
+      border-color: CanvasText;
     }
   }
 
-  /* It is the heading of the card, so it has no ground and no line of its own. */
+  /* It is the heading of the card: no ground and no line of its own, and it starts and ends on the edges of the card. */
   .nd-diff-head {
     display: flex;
     flex: none;
@@ -65,7 +65,11 @@
     gap: 0.3125rem 0.625rem;
     min-block-size: 2.5rem;
     padding-block: 0.3125rem;
-    padding-inline: 0.75rem 0.5rem;
+
+    /* Here is no card, and the edge is the one of the panel. */
+    .nd-diff[data-variant='plain'] > & {
+      padding-inline: 0.75rem 0.5rem;
+    }
 
     .nd-diff[data-size='small'] > & {
       min-block-size: 2.25rem;
@@ -82,10 +86,16 @@
     gap: 0.5rem;
     min-inline-size: 0;
     padding-block-start: var(--nd-nudge);
+    color: var(--nd-ink);
     font-family: var(--nd-font-mono);
     font-size: var(--nd-text-s);
     font-weight: 600;
     white-space: nowrap;
+
+    /* The name of the file is the strong one. */
+    & :is(.nd-cut-name-folder, .nd-full-name-folder) {
+      font-weight: 400;
+    }
 
     /* It stands on the line of the name, also with letters of a different font. */
     & .nd-diff-count {
@@ -240,6 +250,42 @@
     }
   }
 
+  /*
+   * A quiet button has no ground at rest, so its mark or its words end on the edge of the card, as with `flush`. The marks of
+   * this library end 2 px before the edge of their icon.
+   */
+  .nd-diff:not([data-variant='plain']) > .nd-diff-head > .nd-diff-aside {
+    & > .nd-button[data-variant='quiet']:last-child:not([data-flush]) {
+      --nd-diff-side: 0.8125rem;
+      margin-inline-end: calc(var(--nd-diff-side) * -1 - 1px);
+
+      &[data-size='small'] {
+        --nd-diff-side: 0.625rem;
+      }
+
+      &[data-size='tiny'] {
+        --nd-diff-side: 0.4375rem;
+      }
+
+      &.nd-icon-button {
+        --nd-diff-side: calc((var(--nd-control) - 1rem) / 2 + 1px);
+
+        &[data-size='small'] {
+          --nd-diff-side: calc(0.375rem + 1px);
+        }
+
+        &[data-size='tiny'] {
+          --nd-diff-side: calc(0.3125rem + 1px);
+        }
+      }
+
+      /* There, a button has an edge. */
+      @media (forced-colors: active) {
+        margin-inline-end: 0;
+      }
+    }
+  }
+
   .nd-diff-note,
   .nd-diff-wait {
     flex: none;
@@ -284,7 +330,9 @@
     /* The largest number with the space before it, and the sign with a clear space at its two sides */
     --nd-diff-number: calc(var(--nd-diff-digits) * 1ch + 0.75rem);
     --nd-diff-signs: 1.75rem;
-    --nd-diff-gutter: calc(var(--nd-diff-number) * 2 + var(--nd-diff-signs));
+    /* The second column stands clearly away from the first one, or two numbers look like one. */
+    --nd-diff-second: calc(var(--nd-diff-number) + 0.5rem);
+    --nd-diff-gutter: calc(var(--nd-diff-number) + var(--nd-diff-second) + var(--nd-diff-signs));
     position: relative;
     container-type: inline-size;
     /* The part holds the place of reading itself, because not each browser can do it. */
@@ -379,7 +427,7 @@
   .nd-diff-line {
     position: relative;
     display: grid;
-    grid-template-columns: var(--nd-diff-number) var(--nd-diff-number) var(--nd-diff-signs) minmax(0, 1fr);
+    grid-template-columns: var(--nd-diff-number) var(--nd-diff-second) var(--nd-diff-signs) minmax(0, 1fr);
     min-block-size: var(--nd-diff-row);
 
     &[data-nd-kind='added'] {
@@ -399,7 +447,8 @@
 
   .nd-diff-old,
   .nd-diff-new {
-    color: var(--nd-line-number);
+    /* A changed line has the color of its sign. */
+    color: var(--nd-diff-sign, var(--nd-line-number));
     text-align: end;
     user-select: none;
 
