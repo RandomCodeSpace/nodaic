@@ -15,6 +15,8 @@ const long = (count: number): string[] =>
     { length: count },
     (_, at) => `line ${String(at + 1)} end${at % 5 === 0 ? ' many words'.repeat(30) : ''}`,
   );
+/** The height of a line */
+const high = 22;
 const files = { small: long(20), short: long(400), middle: long(3000), large: long(50_000) };
 /** With all lines in the page, and with only the ones near the screen. */
 const both = ['middle', 'large'] as const;
@@ -219,8 +221,8 @@ describe('the lines', () => {
       await frames();
       const total = view().scrollHeight;
       // Without `wrap`, it is the exact height from the start.
-      if (!wrap) expect(total).toBe(50_000 * 20 + 2 * space);
-      else expect(total).toBeGreaterThan(60_000 * 20);
+      if (!wrap) expect(total).toBe(50_000 * high + 2 * space);
+      else expect(total).toBeGreaterThan(60_000 * high);
       expect(rows().length).toBeLessThanOrEqual(120);
       for (const part of [0.1, 0.5, 0.93, 1, 0.3, 0]) {
         view().scrollTop = view().scrollHeight * part;
@@ -249,7 +251,7 @@ describe('the lines', () => {
     expect(hit?.closest('.nd-code-view-side')).not.toBeNull();
     expect(getComputedStyle(side ?? view()).backgroundColor).toMatch(/^rgb\(/);
     // The room to the side does not change with the lines on the screen.
-    view().scrollTop = 20 * 20;
+    view().scrollTop = 20 * high;
     await frames();
     expect(view().scrollWidth).toBe(width);
     // Not wider than the longest line with its 12 px of space
@@ -367,7 +369,7 @@ describe('the find function of the browser', () => {
     await render(<File code={code} wrap />);
     await frames();
     const total = view().scrollHeight;
-    expect(total).toBeGreaterThan(3000 * 20);
+    expect(total).toBeGreaterThan(3000 * high);
     for (let part = 0; part <= 40; part++) {
       view().scrollTop = (total * part) / 40;
       await frames(2);
@@ -521,7 +523,7 @@ test.each(['small', 'middle', 'large'] as const)(
     expect(view().scrollTop).toBe(3210);
     await frames();
     const before = firstLine();
-    expect([before[0], view().scrollTop]).toEqual([Math.floor((3210 - space) / 20) + 1, 3210]);
+    expect([before[0], view().scrollTop]).toEqual([Math.floor((3210 - space) / high) + 1, 3210]);
     expect(isFull()).toBe(true);
     await screen.rerender(<Tabs code={code} tab="b" places={places} />);
     expect(view().scrollTop).toBe(0);
@@ -592,14 +594,14 @@ describe('a jump', () => {
   test('lights each line of a range, and shows its start if it is too high', async () => {
     const screen = await render(<Jump line={[120, 128]} />);
     expect(lit()).toEqual([120, 121, 122, 123, 124, 125, 126, 127, 128]);
-    expect(topOf(120)).toBeCloseTo(view().clientHeight - (topOf(128) + 20), -1);
+    expect(topOf(120)).toBeCloseTo(view().clientHeight - (topOf(128) + high), -1);
     await screen.rerender(<Jump line={[2000, 2300]} />);
     await frames();
-    expect(topOf(2000)).toBeCloseTo(2 * 20, 0);
+    expect(topOf(2000)).toBeCloseTo(2 * high, 0);
     // A wrong line does nothing.
     await screen.rerender(<Jump line={90_000} />);
     await frames();
-    expect(topOf(2000)).toBeCloseTo(2 * 20, 0);
+    expect(topOf(2000)).toBeCloseTo(2 * high, 0);
   });
 
   test('waits for its line', async () => {
@@ -622,7 +624,7 @@ describe('a jump', () => {
     expect(sent).not.toMatch(/\sstyle=/);
     host.append(...new DOMParser().parseFromString(sent, 'text/html').body.children);
     // The scroll bar is right before the script starts.
-    expect(view().scrollHeight).toBe(50_000 * 20 + 2 * space);
+    expect(view().scrollHeight).toBe(50_000 * high + 2 * space);
     const fault = vi.spyOn(console, 'error');
     const root = hydrateRoot(host, file);
     await frames(8);
@@ -740,7 +742,7 @@ describe('the mark of the last jump', () => {
       // It is still there after the reader was at a different place.
       view().scrollTop = view().scrollHeight / 2;
       await frames();
-      view().scrollTop = 110 * 20;
+      view().scrollTop = 110 * high;
       await frames();
       expect(goals()).toEqual(['120 first']);
       // A range over two groups of lines, and only its start is the present line.
@@ -818,7 +820,7 @@ describe('the selected lines', () => {
     await render(<Selectable onChange={change} />);
     await userEvent.tab();
     await expect.poll(() => document.activeElement).toBe(view());
-    view().scrollTop = 100 * 20;
+    view().scrollTop = 100 * high;
     await frames();
     await userEvent.keyboard('{Enter}');
     expect(change).toHaveBeenLastCalledWith([101, 101]);
@@ -913,10 +915,10 @@ describe('lines that are gone', () => {
     await expect.element(button).toHaveAttribute('aria-expanded', 'true');
     expect(oldBefore(12).slice(0, 3)).toEqual(['old 1', 'old 2', 'old 3']);
     // They are at the place of the line, all above it stays, and the button too.
-    expect(topOf(11)).toBe(top - 20);
-    expect(topOf(12)).toBeCloseTo(top + 4 * 20, 1);
+    expect(topOf(11)).toBe(top - high);
+    expect(topOf(12)).toBeCloseTo(top + 4 * high, 1);
     expect(buttonOf(12)?.getBoundingClientRect().top).toBe(own);
-    expect(view().scrollHeight).toBe(height + 80);
+    expect(view().scrollHeight).toBe(height + 4 * high);
     const row = rowOf(12)?.previousElementSibling;
     expect(row?.querySelector('[data-nd-n]')).toBeNull();
     expect(row?.querySelector('.nd-code-view-sign')?.getAttribute('data-nd-word')).toBe('removed');
@@ -934,7 +936,7 @@ describe('lines that are gone', () => {
     const screen = await render(<Gone />);
     await pressGone(1);
     expect(oldBefore(1)).toEqual(['first 1']);
-    expect(topOf(1)).toBe(20 + space);
+    expect(topOf(1)).toBe(high + space);
     view().scrollTop = 1e6;
     await frames();
     // Two buttons at the end do not lie on each other.
@@ -1062,7 +1064,7 @@ describe('lines that are gone', () => {
     await userEvent.tab();
     expect(document.activeElement).toBe(view());
     // From the place of the reader
-    view().scrollTop = 100 * 20;
+    view().scrollTop = 100 * high;
     await frames();
     await userEvent.tab();
     await expect.poll(() => document.activeElement).toBe(buttonOf(250));

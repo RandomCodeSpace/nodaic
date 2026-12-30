@@ -1,5 +1,5 @@
 /*
- * A complete file. Only the lines near the screen are in the page, so each line has the same height: 1.25rem. The
+ * A complete file. Only the lines near the screen are in the page, so each line has the same height: 1.375rem. The
  * colors of the lines are the ones of `Diff`.
  */
 @layer nodaic.parts {
@@ -55,7 +55,7 @@
     scrollbar-width: thin;
     scrollbar-color: var(--nd-scroll) transparent;
     color: var(--nd-text);
-    font: var(--nd-text-s) / 1.25rem var(--nd-font-mono);
+    font: var(--nd-text-s) / 1.375rem var(--nd-font-mono);
     font-variant-ligatures: none;
     tab-size: 4;
     text-align: start;
@@ -90,7 +90,7 @@
   .nd-code-view-probe {
     position: absolute;
     inline-size: 1ch;
-    block-size: 1.25rem;
+    block-size: 1.375rem;
     visibility: hidden;
     pointer-events: none;
   }
@@ -117,7 +117,7 @@
   /* 50 lines. The last one can have less, so the browser never skips it. */
   .nd-code-view-group:not(:last-child) {
     content-visibility: auto;
-    contain-intrinsic-block-size: 62.5rem;
+    contain-intrinsic-block-size: 68.75rem;
   }
 
   .nd-code-view-gap {
@@ -135,7 +135,7 @@
 
   .nd-code-view-line {
     display: flex;
-    min-block-size: 1.25rem;
+    min-block-size: 1.375rem;
     background: var(--nd-code-view-back);
 
     &[data-nd-change='added'] {
@@ -287,7 +287,7 @@
     user-select: none;
 
     & > .nd-code-view-end {
-      block-size: 1.25rem;
+      block-size: 1.375rem;
       padding-inline: 1.5rem 0.5rem;
       background: linear-gradient(to right, transparent, var(--nd-code-view-back, var(--nd-surface)) 1.25rem);
     }

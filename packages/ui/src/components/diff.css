@@ -234,10 +234,18 @@
     overflow-anchor: none;
     padding: 0;
     color: var(--nd-text);
-    font: var(--nd-text-s) / 1.25rem var(--nd-font-mono);
+    --nd-diff-row: 1.3125rem;
+    font: var(--nd-text-s) / var(--nd-diff-row) var(--nd-font-mono);
     font-variant-ligatures: none;
     tab-size: 4;
     text-align: start;
+
+    /* A finger presses a complete line for a comment. */
+    &[data-nd-comment] {
+      @media (pointer: coarse) {
+        --nd-diff-row: 1.5rem;
+      }
+    }
 
     &:focus-visible {
       outline: 2px solid var(--nd-focus);
@@ -295,7 +303,7 @@
   /* Without rows, it is far from the screen, and the browser can skip it. A script writes the height that it measured. */
   .nd-diff-slice[data-nd-far] {
     content-visibility: auto;
-    contain-intrinsic-block-size: 62.5rem;
+    contain-intrinsic-block-size: 65.625rem;
   }
 
   .nd-diff-text,
@@ -315,7 +323,7 @@
     position: relative;
     display: grid;
     grid-template-columns: var(--nd-diff-number) var(--nd-diff-number) var(--nd-diff-signs) minmax(0, 1fr);
-    min-block-size: 1.25rem;
+    min-block-size: var(--nd-diff-row);
 
     &[data-nd-kind='added'] {
       --nd-diff-sign: var(--nd-added);
@@ -434,7 +442,7 @@
       display: block;
       inline-size: 1.125rem;
       block-size: 1.125rem;
-      margin: 0.0625rem auto;
+      margin: calc((var(--nd-diff-row) - 1.125rem) / 2) auto;
       border-radius: var(--nd-radius-xs);
       background: var(--nd-accent-fill);
       color: var(--nd-on-accent);

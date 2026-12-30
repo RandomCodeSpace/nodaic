@@ -67,7 +67,11 @@ export const Window = withRef(function Window(
       {trigger ? <Dialog.Trigger ref={state.read} render={trigger} /> : null}
       <Dialog.Portal container={usePortalContainer()}>
         {/* The newest window is the last one in the page, so it dims each window below it. See `shades.ts`. */}
-        <Dialog.Backdrop forceRender className="nd-backdrop nd" />
+        <Dialog.Backdrop
+          forceRender
+          className="nd-backdrop nd"
+          data-picture={panel.kind === 'lightbox' ? '' : undefined}
+        />
         <Panel {...panel} state={state} ref={ref} />
       </Dialog.Portal>
     </Dialog.Root>

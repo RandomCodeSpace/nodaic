@@ -71,8 +71,8 @@ const indent = 4;
 /** The lines in the page start at a multiple of this, so not each small scroll draws. */
 const step = 10;
 
-/** Before the page starts, a line has this height. The CSS has the same: 1.25rem. */
-export const lineHeight = 20;
+/** Before the page starts, a line has this height. The CSS has the same: 1.375rem. */
+export const lineHeight = 22;
 
 export const firstShown: Shown = { first: 1, last: 60, kept: [] };
 

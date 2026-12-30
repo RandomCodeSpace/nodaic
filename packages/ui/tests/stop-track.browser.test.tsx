@@ -165,6 +165,23 @@ describe.each(Object.keys(places))('%s', (place) => {
     await expect.element(radio(place, name)).toHaveFocus();
   });
 
+  test('a long action and long names stay in the track', async () => {
+    const long = 'Uninterruptible'.repeat(8);
+    const options = [stops[0], { value: 'medium', label: long }] as const;
+    await show(
+      place,
+      <StopTrack
+        label="Effort"
+        names="title"
+        defaultValue="medium"
+        options={options}
+        action={{ label: long, onClick: vi.fn() }}
+      />,
+    );
+    const own = document.querySelector('.nd-stop-track');
+    expect(own?.scrollWidth).toBeLessThanOrEqual(own?.clientWidth ?? 0);
+  });
+
   test('can show the name of the chosen stop as the value at the end of the title line', async () => {
     await show(
       place,
@@ -217,11 +234,12 @@ describe.each(Object.keys(places))('%s', (place) => {
     await show(place, <Effort action={{ label: 'Default', onClick: run }} />);
     const action = page.getByRole(place === 'in a menu' ? 'menuitem' : 'button', { name: 'Default' });
     const track = document.querySelector('.nd-stop-track-line')?.getBoundingClientRect();
-    const { bottom } = action.element().getBoundingClientRect();
-    // The words end there, not the ground that shows at the pointer.
+    const { right, bottom } = action.element().getBoundingClientRect();
+    // In a menu, the words end there, and not the ground that shows at the pointer.
     const words = document.createRange();
     words.selectNodeContents(action.element());
-    expect(Math.abs(words.getBoundingClientRect().right - (track?.right ?? 0))).toBeLessThanOrEqual(1);
+    const end = place === 'in a menu' ? words.getBoundingClientRect().right : right;
+    expect(Math.abs(end - (track?.right ?? 0))).toBeLessThanOrEqual(1);
     expect(bottom).toBeLessThanOrEqual(track?.top ?? 0);
     await action.click();
     expect(run).toHaveBeenCalledOnce();

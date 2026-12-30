@@ -7,6 +7,11 @@
     background: var(--nd-scrim);
     transition: opacity var(--nd-fast) var(--nd-ease);
 
+    /* A picture is alone on its ground, and a bright page would take the eye. */
+    &[data-picture] {
+      background: var(--nd-picture-scrim);
+    }
+
     /* A newer window has the shade, or this window needs none: `shades.ts`. */
     &:is([data-starting-style], [data-ending-style], [data-below], [data-clear]) {
       opacity: 0;

@@ -215,7 +215,8 @@ export const StopTrack = withRef(function StopTrack<
                 variant="quiet"
                 tone={inTitle ? 'info' : 'neutral'}
                 size="tiny"
-                flush={inTitle ? false : 'end'}
+                // A menu has room for its ground beside the words. On a page, it could give a scroll bar.
+                flush={inMenu && !inTitle ? 'end' : false}
                 role={inMenu ? 'menuitem' : undefined}
                 disabled={action.disabled}
                 onClick={() => {

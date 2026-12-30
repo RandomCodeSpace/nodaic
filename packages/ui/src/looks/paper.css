@@ -28,6 +28,8 @@
     --nd-well-focus: light-dark(#fcfbf8, #36332c);
     /* Over the page while a dialog is open */
     --nd-scrim: light-dark(#201a1052, #00000099);
+    /* Behind a picture in full view */
+    --nd-picture-scrim: light-dark(#120e08a6, #000000cc);
 
     /* Text */
     --nd-ink: light-dark(#17212b, #f2eee5);

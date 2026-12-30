@@ -39,16 +39,21 @@
   .nd-stop-track-side {
     display: flex;
     align-items: center;
+    justify-content: flex-end;
+    flex-wrap: wrap;
     gap: 0.25rem;
     min-inline-size: 0;
+    max-inline-size: 100%;
     margin-inline-start: auto;
   }
 
   .nd-stop-track-value {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     min-inline-size: 0;
     line-height: var(--nd-text-m-line);
     text-align: end;
+    overflow-wrap: anywhere;
   }
 
   .nd-stop-track-line {

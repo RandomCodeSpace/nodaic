@@ -874,13 +874,13 @@ describe.each([true, false])('many lines, in a box: %s', (inBox) => {
     await frames();
     const [first] = slices();
     const height = first?.getBoundingClientRect().height ?? 0;
-    expect(height).toBeGreaterThan(51 * 20 + 100);
+    expect(height).toBeGreaterThan(51 * 21 + 100);
     scroller().scrollTop = 15_000;
     await expect.poll(() => first?.querySelector('.nd-diff-text')).not.toBeNull();
     await frames();
     expect(first?.getBoundingClientRect().height).toBeCloseTo(height, 0);
     await page.viewport(700, 700);
-    await expect.poll(() => first?.getBoundingClientRect().height).toBeCloseTo(50 * 20, 0);
+    await expect.poll(() => first?.getBoundingClientRect().height).toBeCloseTo(50 * 21, 0);
     // Many new widths, one after the other
     for (let width = 700; width > 600; width -= 10) {
       view().style.inlineSize = `${String(width)}px`;

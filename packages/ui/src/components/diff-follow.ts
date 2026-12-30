@@ -49,8 +49,8 @@ export interface Follower {
   end: () => void;
 }
 
-/** The height of one line in pixels, if a rem has 16. The CSS has the same number. */
-const lineHeight = 20;
+/** The height of one line in pixels, before the styles are there. */
+const lineHeight = 21;
 const lineButton = '.nd-diff-add';
 
 export function followDiff(host: Host): Follower {
@@ -243,9 +243,9 @@ export function followDiff(host: Host): Follower {
    * this would be the one of the text. It is not a fixed height, because the browser can look for a text there.
    */
   const setHeights = (): void => {
-    const rem = Number.parseFloat(getComputedStyle(document.documentElement).fontSize) / 16;
+    const line = Number.parseFloat(getComputedStyle(view).lineHeight) || lineHeight;
     for (const [at, { element, lines, content, rows }] of host.shown().entries()) {
-      const height = `${String(heights.get(content) ?? lines * lineHeight * rem)}px`;
+      const height = `${String(heights.get(content) ?? lines * line)}px`;
       const far = rows || near.has(at) ? '' : height;
       if (known.get(element) === height + far) continue;
       known.set(element, height + far);

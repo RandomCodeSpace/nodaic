@@ -280,8 +280,15 @@ describe('the live flowchart', () => {
     await expect.element(screen.getByRole('link', { name: 'React Flow attribution' })).toBeVisible();
     // The buttons come with the pointer or with the focus.
     expect(isShown('.nd-graph-controls')).toBe(false);
-    await userEvent.hover(find(screen.container, '.nd-graph'));
-    await expect.poll(() => isShown('.nd-graph-controls'), slow).toBe(true);
+    // Firefox can say that the mouse left, while it stands still.
+    let at = 20;
+    await expect
+      .poll(async () => {
+        at += 1;
+        await userEvent.hover(find(screen.container, '.nd-graph'), { position: { x: at, y: at } });
+        return isShown('.nd-graph-controls');
+      }, slow)
+      .toBe(true);
     await userEvent.unhover(find(screen.container, '.nd-graph'));
     await expect.poll(() => isShown('.nd-graph-controls'), slow).toBe(false);
     nodeOf(screen.container, 'Open the app').focus();
