@@ -139,7 +139,7 @@
   }
 
   .nd-graph .react-flow__attribution,
-  .nd-graph-by {
+  .nd-graph .nd-graph-by {
     position: absolute;
     inset-block-end: 0;
     inset-inline-end: 0;
@@ -153,7 +153,7 @@
       inset-inline: 0 auto;
     }
 
-    & :is(a, .nd-graph-by-name) {
+    & :is(a, span) {
       color: var(--nd-dim);
       text-decoration: none;
 

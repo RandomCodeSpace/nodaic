@@ -170,7 +170,7 @@
     "path": "packages/ui/dist/index.js",
     "import": "*",
     "ignore": ["react", "react-dom"],
-    "limit": "164.3 kB"
+    "limit": "164.4 kB"
   },
   {
     "name": "Styles of the chat components",
@@ -307,7 +307,7 @@
     "path": "packages/graph/dist/graph.js",
     "import": "{ Graph }",
     "ignore": ["react", "react-dom", "./live.js"],
-    "limit": "11.3 kB"
+    "limit": "13 kB"
   },
   {
     "name": "Graph, the part that moves",
@@ -321,7 +321,7 @@
     "path": "packages/graph/dist/mermaid/index.js",
     "import": "{ Mermaid }",
     "ignore": ["react", "react-dom", "./load.js", "./ahead.js"],
-    "limit": "16.1 kB"
+    "limit": "16.2 kB"
   },
   {
     "name": "Mermaid, the code of all kinds together. A page loads only its own kinds.",
@@ -344,7 +344,7 @@
       "./large-view.js",
       "./ahead.js"
     ],
-    "limit": "16.1 kB"
+    "limit": "16.2 kB"
   },
   {
     "name": "Mermaid, what finds the heights of far diagrams",

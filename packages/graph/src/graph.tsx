@@ -241,7 +241,7 @@ export const Graph = withRef(function Graph<
           />
           {/* The name of the library is in the live graph too. There it is a link. */}
           <div className="nd-graph-by nd" aria-hidden="true">
-            <span className="nd-graph-by-name nd">{library}</span>
+            <span className="nd-part nd">{library}</span>
           </div>
         </>
       )}
