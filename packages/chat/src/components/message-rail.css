@@ -56,6 +56,15 @@
       }
     }
 
+    /* The application loads this message. A short wait shows nothing. */
+    &[data-waiting]::before {
+      animation: nd-own-wait 1.2s linear 300ms infinite var(--nd-marks, running);
+    }
+
+    [inert] &::before {
+      animation-play-state: paused;
+    }
+
     &[data-chosen]::after {
       translate: 0 var(--nd-own-on, 0);
       inline-size: 0.875rem;
@@ -99,7 +108,10 @@
     }
   }
 
-  .nd-message-rail-count {
+  .nd-message-rail-facts {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.75rem;
     color: var(--nd-dim);
     font-size: var(--nd-text-xs);
     font-variant-numeric: tabular-nums;
@@ -110,5 +122,22 @@
     overflow: hidden;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 3;
+  }
+
+  @keyframes nd-own-wait {
+    50% {
+      opacity: 0.2;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .nd-message-rail[data-waiting]::before {
+      animation-duration: 3.6s;
+    }
+  }
+
+  [data-nd-motion='steps'] .nd-message-rail[data-waiting]::before {
+    animation-duration: 1.2s;
+    animation-timing-function: steps(4);
   }
 }

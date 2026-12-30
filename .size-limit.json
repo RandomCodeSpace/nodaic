@@ -196,14 +196,14 @@
     "path": "packages/chat/dist/index.js",
     "import": "{ MessageRail }",
     "ignore": ["react", "react-dom", "@nodaic/ui"],
-    "limit": "3.1 kB"
+    "limit": "4.2 kB"
   },
   {
     "name": "Chat: everything",
     "path": "packages/chat/dist/index.js",
     "import": "*",
     "ignore": ["react", "react-dom", "@nodaic/ui"],
-    "limit": "16.4 kB"
+    "limit": "17.4 kB"
   },
   {
     "name": "Styles of the data table",
