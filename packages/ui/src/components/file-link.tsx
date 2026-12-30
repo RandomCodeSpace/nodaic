@@ -76,7 +76,7 @@ function withNumber(name: string, lines: string | undefined): [rest: string, end
 
 /**
  * Each piece ends after a "/", where a cell of a table can start a new line. The number of the line is in the last one, because
- * alone it says nothing.
+ * alone it says nothing. The folder is quiet, because the name of the file leads.
  */
 function pieces(path: string, mark: ReactElement, lines: string | undefined): ReactElement[] {
   return path.split(/(?<=[/\\])(?=.)/).map((piece, index, all) => (
@@ -86,7 +86,11 @@ function pieces(path: string, mark: ReactElement, lines: string | undefined): Re
       {index === 0 ? null : <wbr className="nd-part nd" />}
       <span className="nd-file-link-piece nd">
         {index === 0 ? mark : null}
-        {withNumber(piece, index === all.length - 1 ? lines : undefined)}
+        {index === all.length - 1 ? (
+          withNumber(piece, lines)
+        ) : (
+          <span className="nd-file-link-quiet nd">{piece}</span>
+        )}
       </span>
     </Fragment>
   ));

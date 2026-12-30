@@ -118,3 +118,7 @@
 .test-small-cells td:first-child {
   width: 120px;
 }
+
+.test-dim {
+  color: var(--nd-dim);
+}

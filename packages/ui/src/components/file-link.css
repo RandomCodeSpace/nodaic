@@ -200,6 +200,11 @@
     white-space: nowrap;
   }
 
+  /* The folder, as in the long form. Its color is readable on the ground, also under the pointer. */
+  .nd-file-link:not([data-plain]) .nd-file-link-quiet {
+    color: var(--nd-dim);
+  }
+
   /* Words are a normal text, so they have the font of the text and can go to the next line. */
   .nd-file-link-short[data-label] {
     /* Letters that need the small step down are also higher, so their ground needs less space. */

@@ -1,5 +1,6 @@
 import '../src/looks/paper-fonts.css';
 import '../src/looks/transit-fonts.css';
+import './rooms.css';
 import type { ReactElement } from 'react';
 import { expect, test } from 'vitest';
 import { page } from 'vitest/browser';
@@ -95,6 +96,37 @@ test.each(['paper', 'transit'].flatMap((look) => ['light', 'dark'].map((scheme) 
     await document.fonts.ready;
     expect(document.querySelectorAll('.nd-file-link-piece').length).toBeGreaterThan(60);
     expect(await faultsOfLines()).toEqual([]);
+  },
+);
+
+test.each(['paper', 'transit'].flatMap((look) => ['light', 'dark'].map((scheme) => ({ look, scheme }))))(
+  'the folder is quiet in a short and in a long path, and the name and the icon lead: $look, $scheme',
+  async ({ look, scheme }) => {
+    setLook(look, scheme);
+    await page.viewport(900, 700);
+    const long = 'packages/server/src/components/session-store.ts';
+    await render(
+      <Prose>
+        <p id="links">
+          <FileLink path="src/lib/app.ts" lines="2" href="/a" /> <FileLink path={long} href="/a" />
+        </p>
+        <p id="names">
+          <FileLink path="src/lib/app.ts" plain /> <FileLink path={long} plain />
+        </p>
+        <span id="dim" className="test-dim" />
+      </Prose>,
+    );
+    const colorsOf = (selector: string): Set<string> =>
+      new Set([...document.querySelectorAll(selector)].map((part) => getComputedStyle(part).color));
+    const [quiet] = colorsOf('#dim');
+    expect(colorsOf('#links :is(.nd-file-link-quiet, .nd-file-link-folder)')).toEqual(new Set([quiet]));
+    const names = colorsOf('#links :is(.nd-file-link-name, .nd-file-link-lines, svg), #links .nd-file-link');
+    expect(names.size).toBe(1);
+    expect(names).not.toContain(quiet);
+    // Without a link, the complete name has the color of the text.
+    expect(
+      colorsOf('#names, #names :is(.nd-file-link-quiet, .nd-file-link-folder, .nd-file-link-name, svg)').size,
+    ).toBe(1);
   },
 );
 
