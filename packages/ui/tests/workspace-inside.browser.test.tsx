@@ -498,6 +498,88 @@ test('the application knows if a wide panel has more room', async () => {
   await expect.element(room).toHaveTextContent('false');
 });
 
+/** Writes down what the hook says in each drawing. */
+function Says({ to }: { to: boolean[] }): null {
+  to.push(usePanelRoom());
+  return null;
+}
+
+const panelWidth = (): number =>
+  document.querySelector('.nd-workspace-place')?.getBoundingClientRect().width ?? 0;
+
+describe('the room of a wide panel', () => {
+  const sizes = [undefined, 400, 700, 900];
+  test.each([1280, 1366, 1600].flatMap((width) => sizes.map((size) => [width, size] as const)))(
+    'is right in the first drawing and with each sidebar: window %i, panel %s',
+    async (width, size) => {
+      await page.viewport(width, 800);
+      if (size) localStorage.setItem('room:panel', String(size));
+      onTestFinished(() => localStorage.clear());
+      const says: boolean[] = [];
+      const app = (open: boolean, wider: boolean, rail: boolean): ReactElement => (
+        <Workspace
+          storageKey="room"
+          sidebar={{
+            label: 'Folders',
+            content: 'Inbox',
+            open,
+            onOpenChange: ignore,
+            ...(rail ? { rail: <RailButton /> } : {}),
+          }}
+          panel={{
+            id: 'room',
+            label: 'Notes',
+            open: true,
+            onOpenChange: ignore,
+            wide: wider,
+            onWideChange: ignore,
+            content: <Says to={says} />,
+          }}
+        />
+      );
+      for (const rail of [false, true]) {
+        says.length = 0;
+        const screen = await render(app(true, false, rail));
+        // No drawing before the right one
+        expect(new Set(says).size).toBe(1);
+        for (const open of [true, false, true]) {
+          await screen.rerender(app(open, false, rail));
+          await settled();
+          const before = panelWidth();
+          const said = says.at(-1);
+          await screen.rerender(app(open, true, rail));
+          await settled();
+          expect(said, `rail ${String(rail)}, sidebar ${String(open)}`).toBe(panelWidth() > before + 0.5);
+        }
+        await screen.unmount();
+      }
+    },
+  );
+
+  test('makes no drawing in a drag', async () => {
+    await page.viewport(1600, 800);
+    const says: boolean[] = [];
+    const screen = await render(
+      <Workspace
+        panel={{
+          id: 'room',
+          label: 'Notes',
+          open: true,
+          onOpenChange: ignore,
+          content: <Says to={says} />,
+        }}
+      />,
+    );
+    await settled();
+    says.length = 0;
+    const drag = hold(handle(screen, 'Notes'));
+    for (let by = -50; by >= -1000; by -= 50) drag.move(by);
+    expect(says).toEqual([]);
+    drag.end();
+    await expect.poll(() => says.at(-1)).toBe(false);
+  });
+});
+
 describe('Back on a phone', () => {
   test('closes the open sidebar, and leaves no entry', async () => {
     await page.viewport(420, 800);

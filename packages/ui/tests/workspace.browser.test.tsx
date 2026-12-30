@@ -439,6 +439,97 @@ describe('the storage', () => {
   });
 });
 
+/**
+ * The size of a part in each picture that the browser draws. A `ResizeObserver` runs after the layout and directly before
+ * the paint, and the other observer runs before the first picture with a new part.
+ */
+function pictures(): Record<string, number[]> {
+  const seen: Record<string, number[]> = { sidebar: [], place: [], bottom: [] };
+  const known = new Set<Element>();
+  const sizes = new ResizeObserver((entries) => {
+    for (const { target } of entries) {
+      const name = Object.keys(seen).find((each) => target.classList.contains(`nd-workspace-${each}`)) ?? '';
+      const { width: across, height } = target.getBoundingClientRect();
+      seen[name]?.push(Math.round(name === 'bottom' ? height : across));
+    }
+  });
+  const look = (): void => {
+    for (const part of document.querySelectorAll(
+      '.nd-workspace-sidebar, .nd-workspace-place, .nd-workspace-bottom',
+    ))
+      if (!known.has(part)) {
+        known.add(part);
+        sizes.observe(part);
+      }
+  };
+  const parts = new MutationObserver(look);
+  parts.observe(document.body, { subtree: true, childList: true });
+  onTestFinished(() => {
+    parts.disconnect();
+    sizes.disconnect();
+  });
+  return seen;
+}
+
+describe('no picture has a wrong size', () => {
+  beforeEach(async () => {
+    await page.viewport(1600, 800);
+    localStorage.setItem('app:sidebar', '300');
+    localStorage.setItem('app:panel', '500');
+    localStorage.setItem('app:bottom', '250');
+  });
+  const bottom = { label: 'Output', content: 'Lines' };
+
+  test('in the first drawing', async () => {
+    const seen = pictures();
+    await render(<App first="mail" storageKey="app" bottom={bottom} />);
+    await still();
+    expect(seen).toEqual({ sidebar: [300], place: [500], bottom: [250] });
+  });
+
+  test('of a part that comes or opens later', async () => {
+    const seen = pictures();
+    const screen = await render(<App storageKey="app" />);
+    await still();
+    await screen.rerender(<App storageKey="app" bottom={bottom} />);
+    await still();
+    expect(seen['bottom']).toEqual([250]);
+    await screen.getByRole('button', { name: 'Mail' }).click();
+    await still();
+    expect(seen['sidebar']).toEqual([300]);
+    expect(seen['place']?.filter((size) => size > 0)).toEqual([500]);
+  });
+
+  test('after the HTML of the server', async () => {
+    const app = <App first="mail" storageKey="app" bottom={bottom} />;
+    const quiet = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const html = renderToString(app);
+    quiet.mockRestore();
+    const container = document.createElement('div');
+    const seen = pictures();
+    document.body.append(container);
+    // oxlint-disable-next-line no-restricted-properties -- this is the HTML of the server
+    container.innerHTML = html;
+    await still();
+    // Before the script starts, nobody can read the storage.
+    const normal = structuredClone(seen);
+    expect(normal['sidebar']).toEqual([320]);
+    const root = hydrateRoot(container, app);
+    onTestFinished(() => {
+      root.unmount();
+      container.remove();
+    });
+    await still();
+    // Then there is one change, and no picture between the two sizes.
+    for (const [name, size] of [
+      ['sidebar', 300],
+      ['place', 500],
+      ['bottom', 250],
+    ] as const)
+      expect(seen[name]).toEqual([...(normal[name] ?? []), size]);
+  });
+});
+
 test('the server writes the normal sizes, and the page then has the size of the user', async () => {
   await page.viewport(1600, 800);
   localStorage.setItem('app:panel', '500');
