@@ -10,6 +10,8 @@ const chromium = navigator.userAgent.includes('Chrome');
 
 beforeEach(async () => {
   await page.viewport(600, 700);
+  // The mouse of an earlier test can be over a row.
+  await userEvent.hover(document.documentElement, { position: { x: 595, y: 695 } });
   setLook('paper', 'light');
 });
 afterEach(() => document.documentElement.removeAttribute('dir'));
