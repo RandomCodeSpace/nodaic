@@ -24,7 +24,7 @@ function listen(on: boolean): void {
   else document.removeEventListener('scroll', onScroll, options);
 }
 
-const pause = (time: number): Promise<void> =>
+export const pause = (time: number): Promise<void> =>
   new Promise((done) => {
     setTimeout(done, time);
   });
@@ -57,9 +57,19 @@ async function work(): Promise<void> {
   working = false;
 }
 
+/** A diagram near the view draws, or waits for it. */
+export const isWorking = (): boolean => working;
+
+let tellWork: (() => void) | undefined;
+/** Runs when a diagram near the view comes. */
+export function onWork(tell: () => void): void {
+  tellWork = tell;
+}
+
 /** Runs the job after the ones before it. The result takes it out of the queue, if it did not start. */
 export function enqueue(job: Job): () => void {
   waiting.add(job);
+  tellWork?.();
   void work();
   return () => {
     waiting.delete(job);

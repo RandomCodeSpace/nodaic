@@ -86,7 +86,9 @@ describe('a text that nobody checked', () => {
     });
     const start = performance.now();
     // On some computers, the memory of the worker comes to its end before the time.
-    await expect(arrange(job(300, 1000), 300)).rejects.toMatchObject({
+    await expect(
+      arrange(job(300, 1000), { time: 300, signal: new AbortController().signal }),
+    ).rejects.toMatchObject({
       kind: expect.stringMatching(/^(?:time|limit)$/),
     });
     expect(performance.now() - start).toBeLessThan(5000);

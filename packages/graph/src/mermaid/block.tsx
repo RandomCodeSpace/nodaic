@@ -18,7 +18,7 @@ import { useGraphWords } from '../translation.tsx';
 import { guessSize } from './guess.ts';
 import { kindOf, spokenName } from './kind.ts';
 import type { MermaidProps } from './mermaid.tsx';
-import { bestFor, heightOf, highest, mostLive } from './plan.ts';
+import { bestFor, heightOf, highest, mostLive, stepped } from './plan.ts';
 import type { Loaded } from './load.ts';
 import { Picture } from './shown.tsx';
 import { Place, Source } from './source.tsx';
@@ -70,6 +70,7 @@ export const MermaidBlock = withRef(function MermaidBlock(
     growing = false,
     limits,
     height,
+    ahead = false,
     fallback,
     onDrawn,
     onFault,
@@ -87,35 +88,53 @@ export const MermaidBlock = withRef(function MermaidBlock(
   const body = useRef<HTMLDivElement>(null);
   const [chosen, setChosen] = useState<MermaidView>(defaultView);
   const [large, setLarge] = useState(false);
-  const { loaded, fault } = useDrawing(body, { text, growing, limits, words, bare: true, onFault });
+  const {
+    loaded,
+    fault,
+    near: isNear,
+    limits: allowed,
+    fail,
+  } = useDrawing(body, { text, growing, limits, words, bare: true, onFault });
   const kind = kindOf(text);
 
-  const flow = loaded && 'chart' in loaded ? loaded : undefined;
-  // Until the text is read, only its kind says if it can be live.
-  const canLive = flow ? flow.chart.nodes.length <= mostLive : kind === 'flowchart' && !loaded;
-  const possible = allViews.filter((one) => views.includes(one) && (one !== 'live' || canLive));
   const wanted = view ?? chosen;
-  const now = possible.includes(wanted) ? wanted : (possible.find((one) => one !== 'live') ?? 'picture');
-  const isText = growing || fault !== undefined || now === 'source';
+  const flow = loaded && 'chart' in loaded ? loaded : undefined;
+  /** Until the text is read, only its kind says if it can be live. */
+  const viewsFor = (nodes = flow?.chart.nodes.length): MermaidView[] => {
+    const canLive = nodes === undefined ? kind === 'flowchart' && !loaded : nodes <= mostLive;
+    return allViews.filter((one) => views.includes(one) && (one !== 'live' || canLive));
+  };
+  const viewFor = (nodes?: number): MermaidView => {
+    const possible = viewsFor(nodes);
+    return possible.includes(wanted) ? wanted : (possible.find((one) => one !== 'live') ?? 'picture');
+  };
+  const canDraw = !growing && !fault;
 
   const width = useWidth(body);
-  const reserved = useReserved(body, {
-    kind: now,
+  const {
+    height: reserved,
+    view: now,
+    found,
+  } = useReserved(body, {
+    viewFor,
     text,
-    isDrawn: loaded !== undefined && !isText,
+    isDrawn: canDraw && loaded !== undefined,
     first: height,
     onDrawn,
-    guess: (room) => {
+    ahead: ahead && !isNear && canDraw && !loaded ? { limits: allowed, bare: true, fail } : undefined,
+    guess: (room, shown) => {
       const size = guessSize(text);
-      return now === 'live'
+      return shown === 'live'
         ? heightOf(size, room)
         : Math.min(highest.picture, size.height * Math.min(1, room / size.width));
     },
   });
 
+  const possible = viewsFor(found?.nodes);
+  const isText = !canDraw || now === 'source';
   const picture = usePicture(loaded, width);
   const name = spokenName(text, loaded, label, words);
-  const given = title ?? titleOf(loaded);
+  const given = title ?? titleOf(loaded) ?? found?.label;
   const heading = given ?? (kind ? words.diagrams[kind] : words.diagram);
   const place = <Place height={reserved}>{fallback}</Place>;
   return (
@@ -223,17 +242,14 @@ function titleOf(loaded: ReturnType<typeof useDrawing>['loaded']): string | unde
   return loaded && ('drawing' in loaded ? loaded.drawing.label : loaded.chart.label);
 }
 
-const step = (value: number): number => Math.max(160, Math.floor(value / 20) * 20);
-
-/** The width of the place, in steps, so that a change of some pixels does not move the graph. */
 function useWidth(area: { current: HTMLElement | null }): number {
   const [width, setWidth] = useState(640);
   useLayoutEffect(() => {
     // The first width comes from the page, before it shows.
-    if (area.current) setWidth(step(area.current.clientWidth || 640));
+    if (area.current) setWidth(stepped(area.current.clientWidth || 640));
   }, [area]);
   useEffect(
-    () => (area.current ? watchSize(area.current, (value) => setWidth(step(value))) : undefined),
+    () => (area.current ? watchSize(area.current, (value) => setWidth(stepped(value))) : undefined),
     [area],
   );
   return width;

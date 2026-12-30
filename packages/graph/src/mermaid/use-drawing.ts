@@ -1,10 +1,11 @@
 import { useLayoutEffect, useStarted } from '@nodaic/ui/internal';
-import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { watchNear, watchSize } from '../near.ts';
 import type { GraphSize } from '../types.ts';
 import type { GraphWords } from '../words.ts';
 import { faultOf, limitsOf, type MermaidFault, type MermaidLimits } from './fault.ts';
 import type { Loaded } from './load.ts';
+import type { AheadJob, AheadView, Found } from './ahead.ts';
 import { enqueue } from './queue.ts';
 import { keyOf, Recent } from './recent.ts';
 
@@ -32,6 +33,9 @@ export interface DrawingState {
   fault: MermaidFault | undefined;
   /** The part is near the view. */
   near: boolean;
+  limits: Required<MermaidLimits>;
+  /** Shows this fault, if the text is wrong. */
+  fail: (error: unknown) => void;
 }
 
 /** Draws the text when it is complete and near the view, one diagram of the page after the other. */
@@ -51,7 +55,18 @@ export function useDrawing(area: RefObject<HTMLElement | null>, options: Drawing
 
   useEffect(() => (area.current ? watchNear(area.current, setNear) : undefined), [area]);
 
-  const isKnown = known !== undefined;
+  const fail = useCallback(
+    (error: unknown): void => {
+      const fault = faultOf(error, latest.current.words);
+      setWrong({ name, fault });
+      latest.current.onFault?.(fault);
+    },
+    [name],
+  );
+
+  // A different try can only help if the code did not come.
+  const isWrong = wrong?.name === name && wrong.fault.kind !== 'code';
+  const isKnown = known !== undefined || isWrong;
   useEffect(() => {
     if (growing || isKnown || !near) return undefined;
     let active = true;
@@ -65,46 +80,64 @@ export function useDrawing(area: RefObject<HTMLElement | null>, options: Drawing
         setLast({ text, loaded });
         setWrong(null);
       } catch (error) {
-        if (!active) return;
-        const fault = faultOf(error, latest.current.words);
-        setWrong({ name, fault });
-        latest.current.onFault?.(fault);
+        if (active) fail(error);
       }
     });
     return () => {
       active = false;
       cancel();
     };
-  }, [text, name, growing, isKnown, limits, bare, near]);
+  }, [text, name, growing, isKnown, limits, bare, near, fail]);
 
   // A text that grows is often wrong in its last line. The last good diagram stays then.
   const kept = !growing && last && text.startsWith(last.text) ? last.loaded : undefined;
   const loaded = known ?? kept;
-  return { loaded, fault: loaded || wrong?.name !== name ? undefined : wrong.fault, near };
+  return { loaded, fault: loaded || wrong?.name !== name ? undefined : wrong.fault, near, limits, fail };
 }
+
+/** The browser keeps the text in its place if something above the view gets a different height. Safari does not. */
+const keepsPlace = (): boolean => CSS.supports('overflow-anchor', 'auto');
 
 const step = (width: number): number => Math.round(width / 40);
 
-export interface Reserve {
-  /** How the part shows the drawing. Each way has its own height. */
-  kind: string;
+type AnyView = AheadView | 'source';
+
+export interface Reserve<View extends AnyView> {
+  /**
+   * How the part shows the drawing, and a flowchart with this number of steps. Each way has its own height. A `source`
+   * has the height of its text.
+   */
+  viewFor: (nodes?: number) => View;
   text: string;
+  /** There is a drawing, or the place for one shows its text. */
   isDrawn: boolean;
   /** The height that the application knows. */
   first: number | undefined;
-  guess: (width: number) => number;
+  guess: (width: number, view: View) => number;
   onDrawn: ((size: GraphSize) => void) | undefined;
+  /** For a part that is far from the view and has no height yet: how to find it now. */
+  ahead: Pick<AheadJob, 'limits' | 'bare' | 'fail'> | undefined;
+}
+
+export interface Reserved<View extends AnyView> {
+  height: number;
+  view: View;
+  /** What the page knows about a diagram that is not drawn yet. */
+  found: Found | undefined;
 }
 
 /**
  * The height that the place of a drawing keeps free: the one from the application, the one from the last time with this
  * width, or a guess.
  */
-export function useReserved(
+export function useReserved<View extends AnyView>(
   area: RefObject<HTMLElement | null>,
-  { kind, text, isDrawn, first, guess, onDrawn }: Reserve,
-): number {
+  { viewFor, text, isDrawn, first, guess, onDrawn, ahead }: Reserve<View>,
+): Reserved<View> {
   const key = useMemo(() => keyOf(text), [text]);
+  const [last, setLast] = useState<{ name: string; key: string; found: Found } | null>(null);
+  const found = last?.key === key ? last.found : undefined;
+  const view = viewFor(found?.nodes);
   // The server does not know the width.
   const [width, setWidth] = useState(640);
   const tell = useRef(onDrawn);
@@ -118,13 +151,58 @@ export function useReserved(
   useEffect(() => {
     if (!area.current) return undefined;
     return watchSize(area.current, (now, height) => {
-      if (isDrawn && height > 0) {
-        heights.set(`${kind} ${String(step(now))} ${key}`, Math.round(height));
+      if (isDrawn && view !== 'source' && height > 0) {
+        heights.set(`${view} ${String(step(now))} ${key}`, Math.round(height));
         tell.current?.({ width: Math.round(now), height: Math.round(height) });
       }
       setWidth((old) => (step(old) === step(now) ? old : now));
     });
-  }, [area, isDrawn, kind, key]);
+  }, [area, isDrawn, view, key]);
   const known = first !== undefined && first > 0 ? first : undefined;
-  return Math.round(known ?? heights.get(`${kind} ${String(step(width))} ${key}`) ?? guess(width));
+  const name = `${view} ${String(step(width))} ${key}`;
+
+  const how = useRef({ ahead, viewFor });
+  useEffect(() => {
+    how.current = { ahead, viewFor };
+  });
+  const isWanted = ahead !== undefined && known === undefined && last?.name !== name;
+  useEffect(() => {
+    if (!isWanted || view === 'source') return undefined;
+    let active = true;
+    let stop: (() => void) | undefined;
+    const start = async (): Promise<void> => {
+      const { findAhead } = await import('./ahead.ts');
+      const { current: element } = area;
+      const { current } = how;
+      if (!active || !element || !current.ahead) return;
+      const done = (result: Found, now: number): void => {
+        const { height } = result;
+        if (height !== undefined) tell.current?.({ width: Math.round(now), height: Math.round(height) });
+        // Without the help of the browser, the text in the view would jump. So this place waits for its drawing.
+        if (element.getBoundingClientRect().top < 0 && !keepsPlace()) return;
+        if (height !== undefined) heights.set(name, Math.round(height));
+        setLast({ name: height === undefined ? '' : name, key, found: result });
+      };
+      stop = findAhead({
+        ...current.ahead,
+        element,
+        text,
+        view,
+        viewFor: (nodes) => how.current.viewFor(nodes),
+        done,
+      });
+    };
+    void start().catch(() => undefined);
+    return () => {
+      active = false;
+      stop?.();
+    };
+  }, [isWanted, area, view, text, name, key]);
+
+  const mine = last?.name === name ? last.found.height : undefined;
+  return {
+    height: Math.round(known ?? mine ?? heights.get(name) ?? guess(width, view)),
+    view,
+    found,
+  };
 }
