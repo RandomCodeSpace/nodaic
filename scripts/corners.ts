@@ -32,7 +32,7 @@ function read(rule: Rule, parents: readonly Subject[] | undefined, media: readon
             .slice(0, at + 1)
             .map((node) => String(node).trim())
             .join(' ')
-            .replace('&', above)
+            .replaceAll('&', () => above)
             .trim() || (isSame ? '' : above);
         const conditions = new Set([
           ...media,
