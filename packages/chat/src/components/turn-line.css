@@ -213,6 +213,11 @@
     color: var(--nd-dim);
   }
 
+  /* A turn that stopped has no color, but a person must see at once why the answer ends there. */
+  [data-state='stopped'] > .nd-turn-row .nd-turn-state:not([data-tone]) {
+    color: var(--nd-ink);
+  }
+
   .nd-turn-state[data-tone] {
     color: var(--nd-tone-text);
 

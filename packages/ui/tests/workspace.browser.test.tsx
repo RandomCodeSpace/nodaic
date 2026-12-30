@@ -413,9 +413,10 @@ describe('the storage', () => {
     expect(keys(read)).not.toContain('app:bottom');
     await screen.rerender(<App storageKey="app" bottom={{ label: 'Output', content: 'Lines' }} />);
     expect(keys(read).filter((key) => key === 'app:bottom')).toHaveLength(1);
-    expect(screen.getByRole('separator', { name: 'Output' }).element().getAttribute('aria-valuenow')).toBe(
-      '250',
-    );
+    // The room for it is measured after the first picture.
+    await expect
+      .element(screen.getByRole('separator', { name: 'Output' }))
+      .toHaveAttribute('aria-valuenow', '250');
   });
 
   test.each([null, 'app:sidebar'])('can change in a different tab: %s', async (key) => {
