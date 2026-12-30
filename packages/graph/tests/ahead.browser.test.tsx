@@ -50,6 +50,10 @@ const ways: Record<string, Shown> = {
 };
 const long = `flowchart TD\n${Array.from({ length: 70 }, (_, at) => `n${String(at)} --> n${String((at * 7 + 1) % 70)}`).join('\n')}`;
 
+/** As Chromium on a computer that is too busy: the page never has free time. */
+const onlyLate: typeof requestIdleCallback = (run, { timeout = 0 } = {}) =>
+  window.setTimeout(() => run({ didTimeout: true, timeRemaining: () => 0 }), timeout);
+
 describe('ahead', () => {
   test.each(
     Object.entries(ways).flatMap(([name, way]) =>
@@ -184,9 +188,6 @@ describe('ahead', () => {
     go?.();
     await expect.poll(() => drawn.mock.calls.length, slow).toBe(1);
   });
-
-  const onlyLate: typeof requestIdleCallback = (run, { timeout = 0 } = {}) =>
-    window.setTimeout(() => run({ didTimeout: true, timeRemaining: () => 0 }), timeout);
 
   test.each([
     ['cannot say', undefined],

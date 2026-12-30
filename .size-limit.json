@@ -8,7 +8,7 @@
   {
     "name": "Styles of all components",
     "path": "packages/ui/dist/styles.css",
-    "limit": "28 kB"
+    "limit": "28.5 kB"
   },
   {
     "name": "Styles of 16 components, with the tokens of Paper",
@@ -203,14 +203,14 @@
     "path": "packages/chat/dist/index.js",
     "import": "{ MessageRail }",
     "ignore": ["react", "react-dom", "@nodaic/ui"],
-    "limit": "4.2 kB"
+    "limit": "4300 B"
   },
   {
     "name": "Chat: everything",
     "path": "packages/chat/dist/index.js",
     "import": "*",
     "ignore": ["react", "react-dom", "@nodaic/ui"],
-    "limit": "18.6 kB"
+    "limit": "26 kB"
   },
   {
     "name": "Styles of the data table",

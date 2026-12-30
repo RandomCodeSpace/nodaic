@@ -6,6 +6,7 @@ import {
   Conversation,
   FileCard,
   ConversationList,
+  ConversationPages,
   Message,
   MessageActions,
   MessageRail,
@@ -89,6 +90,21 @@ export const correct: ReactElement[] = [
     onScroll={nothing}
     dock="A"
   />,
+  <ConversationPages
+    read={async ({ limit, signal }) =>
+      signal.aborted ? null : { items: [{ id: 'a', size: limit }], older: true, newer: false }
+    }
+    live={[]}
+    memory="a"
+    sizeOf={({ size }) => size}
+    width="full"
+  >
+    {(rows, { newer }) => (newer ? null : rows.map(({ id }) => <p key={id} id={id} />))}
+  </ConversationPages>,
+  // @ts-expect-error -- without `read`, the list has nothing
+  <ConversationPages>{() => null}</ConversationPages>,
+  // @ts-expect-error -- the answer says if there is more
+  <ConversationPages read={async () => ({ items: [{ id: 'a' }] })}>{() => null}</ConversationPages>,
   <MessageRail messages={[]} present="a" onGo={async (id, { signal }) => id === 'a' && !signal.aborted} />,
   <MessageRail messages={[]} view={box} list={box} atEnd onGo={nothing} />,
   <MessageActions value="good" onValueChange={nothing} />,

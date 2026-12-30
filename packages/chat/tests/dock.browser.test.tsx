@@ -224,7 +224,12 @@ describe('a view over the messages', () => {
     await wait(100);
     view().scrollTop = 300;
     await wait(100);
-    const [{ scrollTop }, before] = [view(), view().getBoundingClientRect()];
+    const before = view().getBoundingClientRect();
+    // The heights of far messages can become known while the view covers them. So the text counts, and not the scroll.
+    const row = [...view().querySelectorAll('.nd-message')].find(
+      (message) => message.getBoundingClientRect().bottom > before.top,
+    );
+    const place = row?.getBoundingClientRect().top ?? Number.NaN;
     await screen.rerender(<Chat {...parts} over={files} />);
     expect(over().getBoundingClientRect()).toEqual(before);
     expect(color(over())).toBe(color(document.body));
@@ -241,7 +246,7 @@ describe('a view over the messages', () => {
     await expect.element(page.getByRole('textbox')).toHaveValue('A question');
     await expectNoFaults();
     await screen.rerender(<Chat {...parts} />);
-    expect(view().scrollTop).toBe(scrollTop);
+    await expect.poll(() => row?.getBoundingClientRect().top).toBeCloseTo(place, 0);
     expect(view().closest('[inert]')).toBeNull();
     await expect.element(page.getByRole('slider')).toBeVisible();
   });

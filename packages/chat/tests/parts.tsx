@@ -25,6 +25,23 @@ export const parts: Partial<Record<keyof typeof chat, ReactElement<RefAttributes
       <chat.Message from="system">The build log is open.</chat.Message>
     </chat.Conversation>
   ),
+  ConversationPages: (
+    <chat.ConversationPages
+      label="Build"
+      read={({ after }) => Promise.resolve({ items: [{ id: 'old' }], older: !after, newer: Boolean(after) })}
+      live={[{ id: 'new' }]}
+      dock={<chat.Composer onSend={() => undefined} />}
+      toEndButton
+    >
+      {(items) =>
+        items.map(({ id }) => (
+          <chat.Message key={id} id={id} from="user">
+            Message {id}
+          </chat.Message>
+        ))
+      }
+    </chat.ConversationPages>
+  ),
   MessageRail: (
     <chat.Conversation
       rail={
