@@ -12,6 +12,12 @@ form, use a [Text area](../components/forms/text-input.md).
 `onSend` gets the text. The composer keeps the draft and removes it after that. To keep the draft in your
 application, set `value` and `onValueChange`.
 
+## Put it over a conversation
+
+With `raised`, the composer has the surface of a card. It keeps its color while it has the focus.
+
+[A field over the page](../../examples/composer/raised.tsx)
+
 ## Stop an answer
 
 Set `running` while an answer arrives. The send button becomes a stop button, and `onStop` stops the answer.

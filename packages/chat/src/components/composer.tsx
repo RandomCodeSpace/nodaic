@@ -75,6 +75,8 @@ interface ComposerBase extends Omit<NativeProps<'form'>, 'children' | 'defaultVa
    * left if it can become smaller, as a `ScrollArea` can.
    */
   aboveScroll?: boolean;
+  /** It lies over the page, for example over a conversation: the surface of a card, also while it has the focus. */
+  raised?: boolean;
   /** The text and the line below it share one row while there is room, for a short answer. */
   inline?: boolean;
   /** The files that wait, for example `FileCard`. With a file, an empty text can be sent. */
@@ -190,6 +192,7 @@ export const Composer = withRef(function Composer(
     filesOff,
     above,
     aboveScroll = true,
+    raised = false,
     inline = false,
     attachments,
     hide,
@@ -354,6 +357,7 @@ export const Composer = withRef(function Composer(
       data-drop={drop || undefined}
       data-invalid={tooLong || undefined}
       data-hide={hidden ? hide : undefined}
+      data-raised={raised ? '' : undefined}
       data-inline={inline ? '' : undefined}
       onSubmit={(event: FormEvent) => {
         event.preventDefault();

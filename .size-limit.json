@@ -258,7 +258,7 @@
   {
     "name": "Styles of the graph, the diagrams and the charts",
     "path": "packages/graph/dist/styles.css",
-    "limit": "6 kB"
+    "limit": "6.2 kB"
   },
   {
     "name": "GraphPicture",

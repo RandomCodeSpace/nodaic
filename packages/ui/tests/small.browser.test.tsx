@@ -1003,9 +1003,20 @@ test('a scroll area without a surface has a soft edge at the side with more', as
     Number.parseFloat(getComputedStyle(area).getPropertyValue(`--nd-fade-${name}`));
   await expect.poll(() => edge('end')).toBeGreaterThan(24);
   expect(edge('start')).toBe(0);
+  const arrow = document.querySelector('.nd-scroll-more');
+  if (!arrow) throw new Error('No arrow');
+  const strength = (): number => Number(getComputedStyle(arrow).opacity);
+  await expect.poll(strength).toBe(1);
+  // It is at the end of the visible part, takes no room, and a press goes through it.
+  const [box, place] = [area.getBoundingClientRect(), arrow.getBoundingClientRect()];
+  expect(box.bottom - place.bottom).toBeCloseTo(2, 0);
+  expect(document.elementFromPoint(place.x + place.width / 2, place.y + place.height / 2)).not.toBe(arrow);
   area.scrollTop = area.scrollHeight;
   await expect.poll(() => edge('end')).toBe(0);
   expect(edge('start')).toBeGreaterThan(24);
+  await expect.poll(strength).toBe(0);
+  const last = [...area.querySelectorAll('p')].at(-1)?.getBoundingClientRect();
+  expect(area.getBoundingClientRect().bottom - (last?.bottom ?? 0)).toBeLessThan(20);
 });
 
 test('flash lights a complete row of a table', async () => {

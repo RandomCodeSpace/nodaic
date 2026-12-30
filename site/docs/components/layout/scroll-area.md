@@ -23,7 +23,7 @@ A part that is wider than the area also scrolls.
 
 ## Put it on a different color
 
-The area has the surface of a card. With `fade`, it has no surface, and a soft edge says that there is more.
+The area has the surface of a card. With `fade`, it has no surface. A soft edge and a small arrow say that there is more.
 
 [Notes above a button](../../../examples/scroll-area/fade.tsx)
 

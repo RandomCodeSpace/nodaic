@@ -27,6 +27,26 @@
     }
   }
 
+  /* A large part of the page must not change its color with each press, so only the line shows the focus. */
+  .nd-composer[data-raised] {
+    background: var(--nd-raised);
+    box-shadow: var(--nd-edge-float);
+
+    &[data-invalid] {
+      box-shadow:
+        inset 0 0 0 1.5px var(--nd-danger),
+        var(--nd-edge-float);
+    }
+  }
+
+  /* The application can give parts that draw nothing now. */
+  .nd-composer-above:has(
+    > .nd-composer-over:empty,
+    > .nd-composer-over > .nd-composer-files:empty:only-child
+  ) {
+    display: none;
+  }
+
   /* A long question or many files scroll here, and the text below keeps its place. */
   .nd-composer-above {
     max-block-size: calc(var(--nd-composer-view, 100dvh) * 0.3);

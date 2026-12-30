@@ -333,6 +333,8 @@ describe('above the text', () => {
   });
 });
 
+const Nothing = (): null => null;
+
 describe('the line of the application', () => {
   test('takes the place of all buttons, and the composer still sends and says why', async () => {
     const send = vi.fn<Send>();
@@ -376,6 +378,20 @@ describe('the line of the application', () => {
     await screen.rerender(<Composer onSend={nothing} inline />);
     await page.viewport(600, 600);
     await expectNoFaults();
+  });
+
+  test('raised keeps its surface with the focus, and an empty part above takes no room', async () => {
+    const screen = await render(<Composer onSend={nothing} raised />);
+    const surface = (): string => getComputedStyle(find('.nd-composer')).backgroundColor;
+    const height = find('.nd-composer').offsetHeight;
+    const before = surface();
+    await field.click();
+    expect(surface()).toBe(before);
+    expect(getComputedStyle(find('.nd-composer')).outlineStyle).toBe('solid');
+    await screen.rerender(<Composer onSend={nothing} raised above={<Nothing />} attachments={<Nothing />} />);
+    expect(find('.nd-composer').offsetHeight).toBe(height);
+    await screen.rerender(<Composer onSend={nothing} raised above="A quoted line" />);
+    expect(find('.nd-composer').offsetHeight).toBeGreaterThan(height + 10);
   });
 
   test('a part above the text can scroll alone', async () => {

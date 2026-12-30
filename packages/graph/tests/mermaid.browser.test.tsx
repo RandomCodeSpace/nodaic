@@ -1,7 +1,7 @@
 import '../src/styles.css';
 import { StrictMode } from 'react';
 import { describe, expect, test, vi } from 'vitest';
-import { page, userEvent } from 'vitest/browser';
+import { page, server, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import { expectNoFaults, setLook } from '../../ui/tests/setup.ts';
 import { Mermaid, MermaidPicture } from '../src/mermaid/index.ts';
@@ -173,7 +173,9 @@ test('a picture that scrolls has a name and a stop of the Tab key, and only whil
   }
   first?.focus();
   await userEvent.keyboard('{ArrowRight}{ArrowRight}');
-  await expect.poll(() => first?.scrollLeft ?? 0, slow).toBeGreaterThan(0);
+  // WebKit without a window on a Mac scrolls nothing with a key, also not on a plain page.
+  if (!(navigator.platform.startsWith('Mac') && server.browser === 'webkit'))
+    await expect.poll(() => first?.scrollLeft ?? 0, slow).toBeGreaterThan(0);
   // On a wide page nothing scrolls. The box with the focus keeps it.
   await page.viewport(1200, 700);
   await expect.poll(() => stops().map(([stop]) => stop), slow).toEqual([0, -1, -1]);

@@ -1,5 +1,5 @@
 // A rich text with the CSS as the build makes it: parts of Nodaic and content of other libraries keep their design in it.
-import type { ReactElement } from 'react';
+import { useLayoutEffect, type ReactElement, type ReactNode } from 'react';
 import { afterAll, beforeAll, beforeEach, describe, expect, inject, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
@@ -522,10 +522,21 @@ const size = (): number[] => {
 describe('ProseImage', () => {
   const picture = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="400" height="200"/>')}`;
   test('has its size before the picture is there, and opens it large', async () => {
-    const screen = await render(<ProseImage src="data:," alt="Sales" width={400} height={200} />);
-    const before = size();
-    await screen.rerender(<ProseImage src={picture} alt="Sales" width={400} height={200} />);
+    let before: number[] = [];
+    // React runs this before the browser can load the picture.
+    function First({ children }: { children: ReactNode }): ReactNode {
+      useLayoutEffect(() => {
+        before = size();
+      }, []);
+      return children;
+    }
+    await render(
+      <First>
+        <ProseImage src={picture} alt="Sales" width={400} height={200} />
+      </First>,
+    );
     await expect.poll(() => document.querySelector('img')?.naturalWidth).toBe(400);
+    expect(before[1]).toBeGreaterThan(190);
     expect(size()).toEqual(before);
     await page.getByRole('button', { name: 'Sales' }).click();
     await expect.element(page.getByRole('dialog', { name: 'Sales' })).toBeVisible();

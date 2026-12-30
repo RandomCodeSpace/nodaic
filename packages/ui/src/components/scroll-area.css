@@ -27,15 +27,51 @@
     background: none;
   }
 
+  /*
+   * The arrow at the end while there is more below. A row can end exactly at the edge, and then a soft edge alone shows
+   * nothing. It takes no room and no press.
+   */
+  .nd-scroll-more {
+    position: sticky;
+    inset-block-end: 0.125rem;
+    z-index: 1;
+    display: grid;
+    place-items: center;
+    inline-size: 1.5rem;
+    block-size: 1.5rem;
+    margin: -1.5rem auto 0;
+    border: 1px solid var(--nd-line-strong);
+    border-radius: 50%;
+    background: var(--nd-float);
+    color: var(--nd-dim);
+    opacity: 0;
+    pointer-events: none;
+
+    & > .nd-icon {
+      inline-size: 0.875rem;
+      block-size: 0.875rem;
+    }
+  }
+
   @supports (animation-timeline: scroll()) {
     .nd-scroll-area[data-fade]:not(:focus-visible) {
-      mask-image: linear-gradient(
-        to bottom,
-        transparent,
-        #000 min(1.5rem, var(--nd-fade-start)),
-        #000 calc(100% - min(1.5rem, var(--nd-fade-end))),
-        transparent
-      );
+      /* The second part keeps the arrow out of the soft edge. */
+      mask-image:
+        linear-gradient(
+          to bottom,
+          transparent,
+          #000 min(1.5rem, var(--nd-fade-start)),
+          #000 calc(100% - min(1.5rem, var(--nd-fade-end))),
+          transparent
+        ),
+        radial-gradient(farthest-side, #000 96%, transparent);
+      mask-position:
+        0 0,
+        center calc(100% - 0.125rem);
+      mask-size:
+        100% 100%,
+        1.625rem 1.625rem;
+      mask-repeat: no-repeat;
       animation:
         nd-fade-start 1ms linear both,
         nd-fade-end 1ms linear both;
@@ -43,6 +79,23 @@
       animation-range:
         0 calc(100% + 1px),
         0 100%;
+    }
+
+    /* It ends invisible, so it is also gone when the content becomes short. */
+    .nd-scroll-more {
+      animation: nd-scroll-more 1ms linear both;
+      animation-timeline: scroll(nearest block);
+      animation-range: calc(100% - 0.75rem) 100%;
+    }
+  }
+
+  @keyframes nd-scroll-more {
+    from {
+      opacity: 1;
+    }
+
+    to {
+      opacity: 0;
     }
   }
 }
