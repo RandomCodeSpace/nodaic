@@ -18,7 +18,7 @@ import { plain, seriesIn, template, visualIn } from '../src/charts/clean.ts';
 import { colorFor, hash, hex, onColor } from '../src/charts/colors.ts';
 import { rgbOf } from '../src/color.ts';
 import { isHelper, readOption } from '../src/charts/read.ts';
-import { scaleFor } from '../src/charts/simple.ts';
+import { partsIn, scaleFor, scalesFor } from '../src/charts/scale.ts';
 import type { Theme } from '../src/charts/theme.ts';
 import { ViewStore } from '../src/charts/view.ts';
 import { chartEnglish as words } from '../src/charts/words.ts';
@@ -177,16 +177,82 @@ test('a name always has the same number', () => {
 });
 
 test.each([
-  [[3, 9, 97], { min: 0, max: 100, interval: 25 }],
-  [[120, 260], { min: 0, max: 300, interval: 100 }],
-  [[-120, 150], { min: -200, max: 200, interval: 100 }],
-  [[-3, -9], { min: -10, max: 0, interval: 2.5 }],
-  [[0.1, 0.3], { min: 0, max: 0.3, interval: 0.1 }],
+  [[4480], { min: 0, max: 5000, interval: 1000 }],
+  [[3, 9, 97], { min: 0, max: 100, interval: 20 }],
+  [[120, 260], { min: 0, max: 300, interval: 50 }],
+  [[-120, 150], { min: -150, max: 150, interval: 50 }],
+  [[-3, -9], { min: -10, max: 0, interval: 2 }],
+  [[0.1, 0.3], { min: 0, max: 0.3, interval: 0.05 }],
   [[], { min: 0, max: 1, interval: 0.25 }],
   [[0, 0], { min: 0, max: 1, interval: 0.25 }],
   [[8e199], { min: 0, max: 8e199, interval: 2e199 }],
 ])('the scale for %j has round ends', (values, scale) => {
   expect(scaleFor(values)).toEqual(scale);
+});
+
+/** How much of a scale is empty. */
+const emptyOf = (value: number, top: number): number => (top - value) / top;
+
+describe('a scale', () => {
+  const nice = [1, 2, 2.5, 5].flatMap((step) =>
+    [-5, -4, -3, -2, -1, 0, 1, 2, 3, 4].map((power) => step * 10 ** power),
+  );
+  const largest = [
+    ...Array.from({ length: 10_000 }, (_, at) => at + 1),
+    ...Array.from({ length: 999 }, (_, at) => (at + 1) / 1000),
+  ];
+
+  test.each([
+    ['normal', partsIn(200), [4, 6]],
+    ['low', partsIn(90), [2, 3]],
+  ] as const)(
+    'of a %s drawing has the parts with the least empty space, for each largest value',
+    (_, room, [few, many]) => {
+      expect(room).toEqual([few, many]);
+      const faults: string[] = [];
+      for (const value of largest) {
+        const { min, max, interval } = scaleFor([value], room);
+        const count = Math.round(max / interval);
+        const best = Math.min(
+          ...nice.flatMap((step) => {
+            const parts = Math.max(few, Math.ceil(value / step - 1e-9));
+            return parts <= many ? [emptyOf(value, parts * step)] : [];
+          }),
+        );
+        const own = emptyOf(value, max);
+        const isNice = nice.some((step) => Math.abs(step - interval) < step * 1e-9);
+        if (min !== 0 || count < few || count > many || max < value || !isNice || own > best + 1e-6)
+          faults.push(`${String(value)}: ${String(max)} in ${String(count)}`);
+        if (own > 0.2 && best < 0.2) faults.push(`${String(value)}: ${String(own)}`);
+        if (/\d{8}/.test(`${String(max)} ${String(interval)}`))
+          faults.push(`${String(value)}: ${String(interval)}`);
+      }
+      expect(faults).toEqual([]);
+    },
+  );
+
+  test('has zero as a line, and does not change at each new value', () => {
+    for (let low = -200; low <= 0; low += 7)
+      for (let high = 1; high <= 200; high += 9) {
+        const { min, max, interval } = scaleFor([low, high]);
+        expect(Math.abs((min / interval) % 1)).toBeLessThan(1e-9);
+        expect([min <= low, max >= high]).toEqual([true, true]);
+        const count = Math.round((max - min) / interval);
+        expect(count >= 4 && count <= 6).toBe(true);
+      }
+    const tops = new Set(Array.from({ length: 1000 }, (_, at) => scaleFor([1000 + at * 9]).max));
+    expect(tops.size).toBeLessThanOrEqual(12);
+  });
+
+  test('is one with the same lines for two axes, and has no part of a whole number', () => {
+    const [runs, cost] = scalesFor([
+      { min: 0, max: 4480 },
+      { min: 0, max: 52 },
+    ]);
+    expect([runs, cost].map((one) => one && (one.max - one.min) / one.interval)).toEqual([6, 6]);
+    expect(scalesFor([{ min: 0, max: 3, whole: 1 }])).toEqual([{ min: 0, max: 4, interval: 1 }]);
+    expect(scalesFor([{ min: 0, max: 9, whole: 1 }])).toEqual([{ min: 0, max: 10, interval: 2 }]);
+  });
 });
 
 const recolor = (foreign: string): string => `our ${foreign}`;
