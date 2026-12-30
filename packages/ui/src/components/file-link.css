@@ -72,7 +72,9 @@
       }
     }
 
+    /* Without a ground, a space inside would stand in the text, for example before a point. */
     .nd-file-link[data-plain] > & {
+      padding-inline: 0;
       background: none;
       text-decoration: none;
     }

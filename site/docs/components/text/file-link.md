@@ -24,10 +24,11 @@ to the component.
 
 ## Show only the name
 
-`plain` is a name with nothing to press. It takes the color of the text around it, and has the exact size of the link. Use it in
-two cases:
+`plain` is a name with nothing to press. It takes the color of the text around it, and the height of the link. It has no ground, so it
+stands in a sentence as a word. Use it in two cases:
 
-- Nobody checked yet if the file is there. When it becomes a link a moment later, nothing moves.
+- Nobody checked yet if the file is there. When it becomes a link a moment later, no line moves. Only the small space of the
+  ground comes at its two sides.
 - The name is in a [Row](../data/row.md) or in a card that is a button itself. A link in a button does not work, and it would be
   a second stop of the Tab key.
 
