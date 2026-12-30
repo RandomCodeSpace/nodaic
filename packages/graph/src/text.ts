@@ -66,10 +66,18 @@ export const isRound = (kind: GraphItem['kind']): boolean =>
 const besideName = (kind: GraphItem['kind'], down: boolean): number =>
   Math.max(reading.sides + (kind && !isRound(kind) ? reading.sign : 0), down ? reading.station : 0);
 
-/** The size of a step in a text to read. A station of a graph to the side has its name above it, so it is higher. */
-export function readingSize({ label, kind }: Pick<GraphItem, 'label' | 'kind'>, down: boolean): GraphSize {
+/**
+ * The size of a step in a text to read. A station of a graph to the side has its name above it, so it is higher.
+ * `isTight`: for a narrow place, a name gets its second line earlier.
+ */
+export function readingSize(
+  { label, kind }: Pick<GraphItem, 'label' | 'kind'>,
+  down: boolean,
+  isTight = false,
+): GraphSize {
   const full = Math.max(...label.split('\n').map((line) => textWidth(line, letter, true)));
-  const limit = full <= 160 ? full : Math.min(widest, Math.max(120, full / 2 + 24));
+  const [oneLine, least] = isTight ? [100, 80] : [160, 120];
+  const limit = full <= oneLine ? full : Math.min(widest, Math.max(least, full / 2 + 24));
   const lines = wrap(label, Math.ceil(limit), letter, true);
   const text = Math.max(...lines.map((line) => textWidth(line, letter, true)), 0);
   return {

@@ -153,4 +153,82 @@
       border: 0;
     }
   }
+
+  /*
+   * A static flowchart to the side has a second drawing that goes down. The place selects one of them, so no script is
+   * necessary. The steps are the ones of `turnBelow`.
+   */
+  [data-turn] > .nd-graph-paper[data-turned] {
+    display: none;
+  }
+
+  @container nd-picture (width < 560px) {
+    [data-turn='560'] > .nd-graph-paper {
+      display: none;
+    }
+
+    [data-turn='560'] > .nd-graph-paper[data-turned] {
+      display: grid;
+    }
+  }
+
+  @container nd-picture (width < 520px) {
+    [data-turn='520'] > .nd-graph-paper {
+      display: none;
+    }
+
+    [data-turn='520'] > .nd-graph-paper[data-turned] {
+      display: grid;
+    }
+  }
+
+  @container nd-picture (width < 480px) {
+    [data-turn='480'] > .nd-graph-paper {
+      display: none;
+    }
+
+    [data-turn='480'] > .nd-graph-paper[data-turned] {
+      display: grid;
+    }
+  }
+
+  @container nd-picture (width < 440px) {
+    [data-turn='440'] > .nd-graph-paper {
+      display: none;
+    }
+
+    [data-turn='440'] > .nd-graph-paper[data-turned] {
+      display: grid;
+    }
+  }
+
+  @container nd-picture (width < 400px) {
+    [data-turn='400'] > .nd-graph-paper {
+      display: none;
+    }
+
+    [data-turn='400'] > .nd-graph-paper[data-turned] {
+      display: grid;
+    }
+  }
+
+  @container nd-picture (width < 360px) {
+    [data-turn='360'] > .nd-graph-paper {
+      display: none;
+    }
+
+    [data-turn='360'] > .nd-graph-paper[data-turned] {
+      display: grid;
+    }
+  }
+
+  @container nd-picture (width < 320px) {
+    [data-turn='320'] > .nd-graph-paper {
+      display: none;
+    }
+
+    [data-turn='320'] > .nd-graph-paper[data-turned] {
+      display: grid;
+    }
+  }
 }

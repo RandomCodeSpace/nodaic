@@ -13,6 +13,7 @@ import {
   reachOf,
   windowOf,
   fitsColumn,
+  complete,
   readable,
   type Box,
   type Panel,
@@ -78,6 +79,8 @@ interface DrawingProps<Node extends GraphNode> {
   room?: Room | undefined;
   /** The form for a text to read. */
   reading?: boolean | undefined;
+  /** The drawing for a narrow place. The CSS shows it there, and hides the other one. */
+  isTurned?: boolean;
 }
 
 /**
@@ -96,6 +99,7 @@ export function Drawing<Node extends GraphNode>({
   fit = false,
   room,
   reading = false,
+  isTurned = false,
 }: DrawingProps<Node>): ReactElement {
   const { boxes, panels, ways } = partsOf(nodes, groups, links);
   const reach: Box[] = [];
@@ -137,14 +141,15 @@ export function Drawing<Node extends GraphNode>({
   const [first] = boxes;
   const shown =
     room && windowOf(bounds, room, first && { x: first.x + first.width / 2, y: first.y + first.height / 2 });
+  const least = reading ? complete : readable;
   const isLinked = linked && nodes.some(({ href }) => href !== undefined);
   return (
-    <Paper width={width} label={label} fit={fit || !linked}>
+    <Paper width={width} label={label} fit={fit || !linked} isTurned={isTurned}>
       {/* It keeps the space for a picture that a person can read. */}
       <svg
         className="nd-graph-space nd"
-        width={Math.round(width * readable)}
-        height={Math.round(height * readable)}
+        width={Math.round(width * least)}
+        height={Math.round(height * least)}
         data-small={fitsColumn(width) || undefined}
         aria-hidden="true"
       />
@@ -241,6 +246,12 @@ export interface GraphPictureProps<
 
 const nothing: readonly GraphGroup[] = [];
 
+interface Turned<Node extends GraphNode> {
+  nodes: readonly Node[];
+  edges: readonly GraphEdge[];
+  direction: GraphDirection;
+}
+
 /** What is in the figure: the picture, and the list for a screen reader. */
 export function GraphContent<Node extends GraphNode, Group extends GraphGroup>({
   label,
@@ -254,11 +265,15 @@ export function GraphContent<Node extends GraphNode, Group extends GraphGroup>({
   fit,
   room,
   reading,
+  turned,
 }: Pick<
   GraphPictureProps<Node, Group>,
   'label' | 'nodes' | 'edges' | 'groups' | 'direction' | 'selected' | 'renderNode' | 'words'
 > &
-  Pick<DrawingProps<Node>, 'fit' | 'room' | 'reading'>): ReactElement {
+  Pick<DrawingProps<Node>, 'fit' | 'room' | 'reading'> & {
+    /** The same graph from top to bottom, for a page without a script. */
+    turned?: Turned<Node> | undefined;
+  }): ReactElement {
   const direction = directionOf(way);
   const groups: readonly GraphGroup[] = panels ?? nothing;
   const links = linksOf(nodes, edges, groups);
@@ -278,6 +293,20 @@ export function GraphContent<Node extends GraphNode, Group extends GraphGroup>({
         room={room}
         reading={reading}
       />
+      {turned && (
+        <Drawing
+          label={label}
+          nodes={turned.nodes}
+          groups={groups}
+          links={linksOf(turned.nodes, turned.edges, groups)}
+          direction={turned.direction}
+          selected={marked}
+          renderNode={renderNode}
+          linked
+          reading={reading}
+          isTurned
+        />
+      )}
       <figcaption className="nd-hidden nd">
         <GraphList
           nodes={nodes}

@@ -89,7 +89,7 @@ test('the guess for the height is good for most diagrams', () => {
   const off: string[] = [];
   for (const [kind, text] of Object.entries(samples)) {
     let size: { width: number; height: number };
-    if (kind === 'flowchart') size = boundsOf(readForPicture(text).nodes.map(boxOf));
+    if (kind === 'flowchart') size = boundsOf(readForPicture(text).chart.nodes.map(boxOf));
     else size = draw(text, { parse, render });
     const [guess, height] = [shown(guessSize(text), 720), shown(size, 720)];
     // What is larger than its place shows only a part of it.

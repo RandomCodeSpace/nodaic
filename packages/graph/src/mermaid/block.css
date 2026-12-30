@@ -118,6 +118,11 @@
       max-block-size: 480px;
       block-size: auto;
     }
+
+    /* In a narrow place, a flowchart goes down. */
+    & > .nd-graph-drawing {
+      max-block-size: 560px;
+    }
   }
 
   .nd-zoom-view {

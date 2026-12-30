@@ -76,14 +76,16 @@ export function fitView(
 }
 
 const nearly = 0.85;
+/** A flowchart in a text is complete down to this size. Only a larger one is cut or scrolls. */
+export const complete = readable * nearly;
 
 /**
  * The smallest size of a picture that scrolls. In a column of normal width, a picture that is not much wider shows
  * complete. The CSS has the same two numbers.
  */
 export const fitsColumn = (width: number): boolean => width <= 930;
-export const leastIn = (width: number, column: number): number =>
-  column >= 480 && fitsColumn(width) ? 0 : readable;
+export const leastIn = (width: number, column: number, least = readable): number =>
+  column >= 480 && fitsColumn(width) ? 0 : least;
 
 /** The place that a drawing gets. */
 export interface Room extends GraphSize {
