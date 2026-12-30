@@ -8,6 +8,8 @@ import { clearShade, shadeOf } from './shades.ts';
 export interface Distances {
   gap: number;
   space: number;
+  /** Below, or above. Without it, the side with room. */
+  down?: boolean;
 }
 
 /** The same limit as in `dialog.css`. */
@@ -53,6 +55,7 @@ export function standBeside(
     mark(popup, box ? 'question' : null, box !== null);
     tell?.(box !== null);
     if (!box) return;
+    setPixels(popup, '--nd-beside-width', holder ? holder.getBoundingClientRect().width - 16 : null);
     const limits = limitsOf(holder, popup.offsetWidth, popup.offsetHeight);
     putAt(popup, control, box, limits, { gap: 6, space: 8 });
   });
@@ -64,12 +67,12 @@ export function putAt(
   control: Element | null,
   box: Box,
   limits: Box,
-  { gap, space }: Distances,
+  { gap, space, down: wanted }: Distances,
 ): void {
   // Without the movement of the opening.
   const { offsetWidth: width, offsetHeight: height } = popup;
   const below = limits.bottom - box.bottom - gap - space;
-  const down = below >= height || below >= box.top - limits.top - gap - space;
+  const down = wanted ?? (below >= height || below >= box.top - limits.top - gap - space);
   // In the end half, the ends are level, so the window never points away from the page or from its window.
   const from = (box.left + box.right - limits.left - limits.right) / 2;
   const left = from > 0.5 || (from > -0.5 && isRtl(control ?? popup)) ? box.right - width : box.left;

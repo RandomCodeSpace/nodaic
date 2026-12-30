@@ -317,6 +317,18 @@
       &[data-variant='quiet'] {
         background: var(--nd-fill);
       }
+
+      &[data-variant='primary'] {
+        background: var(--nd-accent-fill-press);
+      }
+
+      &[data-variant='primary'][data-tone='danger'] {
+        background: var(--nd-danger-fill-hover);
+      }
+
+      &[data-variant='danger'] {
+        background: color-mix(in srgb, var(--nd-danger) 26%, transparent);
+      }
     }
 
     &[data-variant='danger'] {

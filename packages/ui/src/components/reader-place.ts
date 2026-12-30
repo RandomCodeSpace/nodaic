@@ -7,14 +7,19 @@ import { follow, inside, isRtl, mark, onPhone, page, putAt, setPixels } from './
 
 /** A reader is never lower than this, also if there is less room above and below its anchor. */
 const leastReader = 352;
+/** With less room than this, a reader that is open goes to a different side. */
+const leastRoom = 200;
 /** Beside its anchor, a reader is never narrower than this. */
 const leastWidth = 480;
 /** Between a reader and its row or the column of its row. The frame of the row takes 4 px of it. */
 const gap = 12;
 
+type Place = 'beside' | 'below' | 'above';
+
 /**
- * Puts a reader beside the column that holds its row, so that the list stays readable. Without room at a side, and for a
- * button, it is above or below. With `lifted`, the row stands above the shade.
+ * Puts a reader beside the column that holds its row, so that the list stays readable. Without room at a side, it is below
+ * or above the row. For a button, it is first below or above, and beside the button if it does not fit there. The place
+ * stays while the content grows. With `lifted`, the row stands above the shade.
  */
 export function readBeside(
   popup: HTMLElement,
@@ -29,6 +34,8 @@ export function readBeside(
   const dim = shadeOf(popup);
   const up = lifted && dim && at instanceof HTMLElement ? lift(at, dim, holder ? null : dim) : undefined;
   let last: string | null = null;
+  let chosen: Place | null = null;
+  let least = 0;
   const update = (event?: Event): void => {
     if (event?.target instanceof Node && popup.contains(event.target)) return;
     const box = onPhone() ? null : seenBox(at);
@@ -38,15 +45,43 @@ export function readBeside(
     // The natural size
     setPixels(popup, '--nd-beside-room', null);
     setPixels(popup, '--nd-beside-width', null);
-    popup.removeAttribute('data-over');
-    if (!box) return;
-    if (column && putOutside(popup, column, box)) return;
-    // It lies on its window, and no shade is between them.
-    popup.toggleAttribute('data-over', Boolean(holder));
+    if (!box) {
+      chosen = null;
+      popup.removeAttribute('data-over');
+      return;
+    }
     const all = page();
-    const room = Math.max(all.bottom - box.bottom, box.top) - gap - 16;
-    setPixels(popup, '--nd-beside-room', Math.max(room, leastReader));
-    putAt(popup, target, box, all, { gap, space: 16 });
+    const { offsetWidth: wide, offsetHeight: high } = popup;
+    const side = sideOf(column ? column.getBoundingClientRect() : box, wide, target ?? popup);
+    const rooms = {
+      beside: side.room >= (column ? Math.min(leastWidth, wide) : wide),
+      below: all.bottom - box.bottom - gap - 16,
+      above: box.top - gap - 16,
+    };
+    const most = Math.max(rooms.below, rooms.above);
+    const stays =
+      chosen === 'beside' ? rooms.beside : chosen !== null && rooms[chosen] >= Math.min(high, leastRoom);
+    const place: Place =
+      chosen && stays
+        ? chosen
+        : rooms.beside && (column || most < high)
+          ? 'beside'
+          : rooms.below >= high || rooms.below === most
+            ? 'below'
+            : 'above';
+    // A content that is high from the start gets some height, and can then cover the anchor. One that grows never does.
+    if (place !== chosen || !stays) least = place !== 'beside' && high > rooms[place] ? leastReader : 0;
+    chosen = hasContent(popup) ? place : null;
+    // It lies on its window, and no shade is between them.
+    popup.toggleAttribute('data-over', Boolean(holder) && !(column && place === 'beside'));
+    if (place === 'beside') {
+      setPixels(popup, '--nd-beside-width', Math.floor(side.room));
+      setPixels(popup, '--nd-left', side.onRight ? side.end + gap : side.start - gap - popup.offsetWidth);
+      setPixels(popup, '--nd-top', inside(box.top, popup.offsetHeight, 16, all.bottom - 16));
+      return;
+    }
+    setPixels(popup, '--nd-beside-room', Math.max(rooms[place], least));
+    putAt(popup, target, box, all, { gap, space: 16, down: place === 'below' });
   };
   // A list can get a different order while a person reads, and no event says that.
   let frame = 0;
@@ -92,18 +127,19 @@ function columnOf(row: Element, holder: Element | null | undefined): Element {
   return row;
 }
 
-/** Outside of the column, with its top at the row. The result is false if no side has room. */
-function putOutside(popup: HTMLElement, column: Element, row: Box): boolean {
-  const { left, right } = column.getBoundingClientRect();
-  const { right: clientWidth, bottom: clientHeight } = page();
-  const [before, after] = [left - gap - 16, clientWidth - right - gap - 16];
-  const wide = popup.offsetWidth;
-  // The side of the end, or the one with more room
-  const onRight = isRtl(column) ? before < wide && after > before : after >= wide || after >= before;
-  const room = onRight ? after : before;
-  if (room < Math.min(leastWidth, wide)) return false;
-  setPixels(popup, '--nd-beside-width', Math.floor(room));
-  setPixels(popup, '--nd-left', onRight ? right + gap : left - gap - popup.offsetWidth);
-  setPixels(popup, '--nd-top', inside(row.top, popup.offsetHeight, 16, clientHeight - 16));
-  return true;
+/** The room beside a box: at the side of the end, or at the one with more room. */
+function sideOf(
+  { left: start, right: end }: Pick<Box, 'left' | 'right'>,
+  wide: number,
+  part: Element,
+): { start: number; end: number; onRight: boolean; room: number } {
+  const [before, after] = [start - gap - 16, page().right - end - gap - 16];
+  const onRight = isRtl(part) ? before < wide && after > before : after >= wide || after >= before;
+  return { start, end, onRight, room: onRight ? after : before };
+}
+
+/** Before its first words or its first picture, a reader is empty or shows only that it loads. */
+function hasContent(popup: HTMLElement): boolean {
+  const body = popup.querySelector('.nd-body-content');
+  return Boolean(body && (body.textContent.trim() || body.querySelector('img, video, canvas')));
 }

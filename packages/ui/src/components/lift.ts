@@ -4,8 +4,11 @@
 import type { Box } from './anchor.ts';
 import { copyLook } from './copy-look.ts';
 
-/** The space between the row and the edge of its frame, as in `lift.css`. */
-const space = 4;
+/**
+ * The space between the part and the edge of its frame. A small control needs less than a row, and a main button has a color
+ * of its own.
+ */
+const spaces = { row: 4, quiet: 2, strong: 1 };
 
 export interface Lift {
   /** Puts the frame and the opening at the visible part of the row, or takes them away. */
@@ -22,6 +25,9 @@ export function lift(row: HTMLElement, layer: HTMLElement, shade: HTMLElement | 
   const own = getComputedStyle(row);
   const kind = kindOf(row, own.backgroundColor);
   const radius = kind === 'row' ? 0 : Number.parseFloat(own.borderTopLeftRadius) || 0;
+  const space = spaces[kind];
+  if (kind !== 'row') frame.setAttribute('data-small', '');
+  frame.style.setProperty('--nd-lift-space', `${String(space)}px`);
   frame.style.setProperty('--nd-lift-radius', `${String(radius)}px`);
   return {
     place: (box) => {
@@ -38,7 +44,7 @@ export function lift(row: HTMLElement, layer: HTMLElement, shade: HTMLElement | 
       style.setProperty('--nd-lift-width', `${String(box.right - box.left)}px`);
       style.setProperty('--nd-lift-height', `${String(box.bottom - box.top)}px`);
       if (!frame.isConnected) layer.after(frame);
-      if (shade) shade.style.clipPath = opening(box, radius);
+      if (shade) shade.style.clipPath = opening(box, radius, space / 4);
     },
     end: () => {
       // The opening stays while the shade goes away.
@@ -52,16 +58,15 @@ export function lift(row: HTMLElement, layer: HTMLElement, shade: HTMLElement | 
  * A row and a quiet part get the ground of the frame, or their own state (below the pointer, pressed, chosen) would be a box
  * in the box. A strong ground stays, because the words on it need it: a main button, or a full color of the application.
  */
-function kindOf(row: HTMLElement, ground: string): 'row' | 'quiet' | 'strong' {
+function kindOf(row: HTMLElement, ground: string): keyof typeof spaces {
   if (row.matches(`.nd-row, tr`)) return 'row';
   if (row.classList.contains('nd')) return row.matches('[data-variant="primary"]') ? 'strong' : 'quiet';
   return /^rgb\(|^color\([^/]*\)$/.test(ground) ? 'strong' : 'quiet';
 }
 
 /** The complete window without the row, for a `clip-path`. Its edge is below the frame, so nobody sees it. */
-function opening({ left, top, right, bottom }: Box, radius: number): string {
+function opening({ left, top, right, bottom }: Box, radius: number, under: number): string {
   const { clientWidth, clientHeight } = document.documentElement;
-  const under = space / 4;
   const [x, y] = [left - under, top - under];
   const [width, height] = [right - left + 2 * under, bottom - top + 2 * under];
   // A squircle has more in its corner than an arc.

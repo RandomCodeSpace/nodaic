@@ -103,8 +103,9 @@
       --nd-modal-space: 0.75rem;
       inset: var(--nd-top, 0) auto auto var(--nd-left, 0);
       gap: 0.25rem;
-      min-inline-size: 16rem;
-      max-inline-size: min(26rem, 100vw - 1rem);
+      /* In a narrow dialog, it takes the width that is there. */
+      min-inline-size: min(20rem, 100vw - 1rem, var(--nd-beside-width, 100vw));
+      max-inline-size: min(26rem, 100vw - 1rem, var(--nd-beside-width, 100vw));
       max-block-size: calc(100dvh - 1rem);
       margin: 0;
       border-radius: var(--nd-radius-l);
@@ -220,6 +221,8 @@
 
   .nd-modal-description {
     margin: -0.5rem 0 0;
+    /* No word stands alone on the last line. */
+    text-wrap: pretty;
     color: var(--nd-dim);
   }
 

@@ -2,23 +2,29 @@
 @layer nodaic.parts {
   .nd-lift {
     position: fixed;
-    inset: calc(var(--nd-lift-y, 0px) - 4px) auto auto calc(var(--nd-lift-x, 0px) - 4px);
+    inset: calc(var(--nd-lift-y, 0px) - var(--nd-lift-space, 4px)) auto auto
+      calc(var(--nd-lift-x, 0px) - var(--nd-lift-space, 4px));
     z-index: var(--nd-layer);
     box-sizing: content-box;
     inline-size: var(--nd-lift-width, 0px);
     block-size: var(--nd-lift-height, 0px);
     /* The space around the row. Its inner corner is the corner of the row. */
-    border: 4px solid var(--nd-raised);
-    border-radius: max(var(--nd-radius-s), var(--nd-lift-radius, 0px) + 4px);
+    border: var(--nd-lift-space, 4px) solid var(--nd-raised);
+    border-radius: max(var(--nd-radius-s), var(--nd-lift-radius, 0px) + var(--nd-lift-space, 4px));
     pointer-events: none;
     animation: nd-lift var(--nd-fast) var(--nd-ease);
 
     &::before {
       content: '';
       position: absolute;
-      inset: -4px;
+      inset: calc(var(--nd-lift-space, 4px) * -1);
       border-radius: inherit;
       box-shadow: var(--nd-edge-raised);
+    }
+
+    /* A button is a small float, and not a card. */
+    &[data-small]::before {
+      box-shadow: var(--nd-edge-float);
     }
 
     @media (forced-colors: active) {

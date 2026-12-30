@@ -19,6 +19,7 @@ import {
   RowList,
   ScrollArea,
   SearchDialog,
+  Skeleton,
   SearchFilter,
   SearchInput,
   Tabs,
@@ -725,7 +726,7 @@ describe('ConfirmDialog', () => {
     );
     await ask();
     const [left = 0, , right = 0] = edges('.nd-confirm');
-    expect(right - left).toBeGreaterThan(256);
+    expect(right - left).toBeGreaterThanOrEqual(320);
     expect(right - left).toBeLessThanOrEqual(416);
     const buttons = [...document.querySelectorAll('.nd-confirm button')];
     expect(buttons).toHaveLength(3);
@@ -739,7 +740,7 @@ describe('ConfirmDialog', () => {
     await ask();
     const [left = 0, top, right = 0] = edges('.nd-confirm');
     expect([left, top]).toEqual([300, 236]);
-    expect(right - left).toBe(256);
+    expect(right - left).toBe(320);
     expect(shades()).toBe(0);
     const title = getComputedStyle(find('.nd-confirm .nd-modal-title'));
     expect([title.fontSize, title.lineHeight]).toEqual(['14px', '20px']);
@@ -754,6 +755,74 @@ describe('ConfirmDialog', () => {
       await userEvent.keyboard('{Tab}');
       expect(find('.nd-confirm').contains(document.activeElement)).toBe(true);
     }
+  });
+
+  test('its control has its open state, and gets its old one back', async () => {
+    await render(<Ask />);
+    const control = find('#control');
+    const attributes = (): string[] => [...control.attributes].map(({ name, value }) => `${name}=${value}`);
+    const before = attributes();
+    await ask();
+    expect(control.getAttribute('aria-expanded')).toBe('true');
+    expect(control.hasAttribute('data-popup-open')).toBe(true);
+    await userEvent.keyboard('{Escape}');
+    await closed();
+    expect(attributes()).toEqual(before);
+  });
+
+  test.each(['secondary', 'quiet', 'danger', 'primary'] as const)(
+    'a %s button has the ground of an open one, with a trigger and with an anchor',
+    async (variant) => {
+      const at = createRef<HTMLButtonElement>();
+      const parts = { title: 'Delete it?', confirmLabel: 'Delete', onConfirm: nothing };
+      const anchored = (open: boolean): ReactElement => (
+        <>
+          <Button ref={at} id="anchor" variant={variant}>
+            Delete
+          </Button>
+          <ConfirmDialog {...own} {...parts} open={open} anchor={at} />
+        </>
+      );
+      const screen = await render(anchored(false));
+      const rest = ground('#anchor');
+      await screen.rerender(anchored(true));
+      await expect.poll(() => ground('#anchor')).not.toBe(rest);
+      await ready('.nd-confirm');
+      await wait(200);
+      const open = ground('#anchor');
+      await screen.rerender(anchored(false));
+      await expect.poll(() => ground('#anchor')).toBe(rest);
+      await screen.unmount();
+      await render(
+        <ConfirmDialog
+          {...parts}
+          defaultOpen
+          trigger={
+            <Button id="trigger" variant={variant}>
+              Delete
+            </Button>
+          }
+        />,
+      );
+      await ready('.nd-confirm');
+      await expect.poll(() => ground('#trigger')).toBe(open);
+    },
+  );
+
+  test('in a narrow dialog, it takes the width that is there', async () => {
+    await render(
+      <Dialog {...own} aria-label="Small" className="test-tight">
+        <Button className="ask-one">Remove</Button>
+        <Question name="one" />
+      </Dialog>,
+    );
+    await ready();
+    await page.getByRole('button', { name: 'Ask one' }).click();
+    await ready('.nd-confirm');
+    const [from = 0, , to = 0] = edges('.test-tight');
+    expect(to - from).toBe(260);
+    await expect.poll(() => edges('.nd-confirm')[0]).toBe(from + 8);
+    expect(edges('.nd-confirm')[2]).toBe(to - 8);
   });
 
   test('goes above a control at the bottom, and stays in the window', async () => {
@@ -951,6 +1020,12 @@ const readerOf = (selector: string): ReactElement => (
     Short
   </Reader>
 );
+/** A reader for a small button in the content */
+const countOf = (content: ReactNode): ReactElement => (
+  <Reader {...own} anchor={{ x: 40, y: 316, width: 40, height: 28 }} title="Files">
+    {content}
+  </Reader>
+);
 
 describe('Reader', () => {
   test('is beside its row, completely in view, and the row is lifted above the shade', async () => {
@@ -1082,7 +1157,43 @@ describe('Reader', () => {
     expect(edges('.nd-reader')[3]).toBe(628);
   });
 
+  test('for a button, it is beside it if its height does not fit below or above', async () => {
+    // 288 px above, 312 below, and room for 576 at the right.
+    const first = await render(countOf('Short'));
+    await ready();
+    expect(edges('.nd-reader').slice(0, 2)).toEqual([40, 356]);
+    // It grows, and stays below: it scrolls there.
+    await first.rerender(countOf(many));
+    await expect.poll(() => edges('.nd-reader')[3]).toBe(684);
+    expect(edges('.nd-reader').slice(0, 2)).toEqual([40, 356]);
+    await first.unmount();
+    const second = await render(countOf(many));
+    await ready();
+    const [left, top = 0, right, bottom = 0] = edges('.nd-reader');
+    expect([left, right]).toEqual([92, 668]);
+    expect(bottom - top).toBe(560);
+    expect([top, bottom]).toEqual([124, 684]);
+    // It gets short, and stays beside the button.
+    await second.rerender(countOf('Short'));
+    await expect.poll(() => edges('.nd-reader').slice(0, 2)).toEqual([92, 316]);
+    await second.unmount();
+    // Without room for the full width, it is below, and has a height to read in.
+    await page.viewport(660, 700);
+    await render(countOf(many));
+    await ready();
+    expect([edges('.nd-reader')[1], edges('.nd-reader')[3]]).toEqual([332, 684]);
+  });
+
+  test('what only loads is not the content, so the place comes with the first words', async () => {
+    const screen = await render(countOf(<Skeleton />));
+    await ready();
+    expect(edges('.nd-reader')[1]).toBe(356);
+    await screen.rerender(countOf(many));
+    await expect.poll(() => edges('.nd-reader')[0]).toBe(92);
+  });
+
   test('without enough room at a side, it has a height to read in', async () => {
+    await page.viewport(800, 700);
     await render(
       <Reader {...own} anchor={{ x: 100, y: 330, width: 200, height: 40 }} title="File">
         {many}
@@ -1120,7 +1231,8 @@ describe('Reader', () => {
       const [quiet, main] = [looks('#quiet'), looks('#main')];
       const first = await render(readerOf('#quiet'));
       await ready();
-      const raised = getComputedStyle(find('.nd-lift')).borderTopColor;
+      const { borderTopColor: raised, borderTopWidth } = getComputedStyle(find('.nd-lift'));
+      expect(borderTopWidth).toBe('2px');
       await expect.poll(() => looks('#quiet').slice(0, 3)).toEqual([raised, 'none', 'none']);
       expect(looks('#quiet')[3]).toBe(getComputedStyle(document.body).color);
       await first.unmount();

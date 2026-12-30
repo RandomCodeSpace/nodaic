@@ -33,6 +33,12 @@
 
     & p {
       margin: 0;
+      text-wrap: pretty;
+    }
+
+    /* A text needs lines of some length, or it is high and narrow. */
+    &:has(> .nd-popover-description) {
+      min-inline-size: min(20rem, var(--available-width));
     }
   }
 
@@ -47,6 +53,7 @@
 
   .nd-popover-description {
     margin: 0;
+    text-wrap: pretty;
     color: var(--nd-dim);
 
     :is(.nd-popover-title, .nd-window-head) + & {
