@@ -130,10 +130,14 @@ test('a row without a place has no line, and the others stay', () => {
     { from: 'a', to: 'b' },
     { from: 'a', to: 'c' },
   ]);
-  const [drawing, ...others] = drawLinks(plan, plan.links, [10, 40], 1, false);
+  const [drawing, ...others] = drawLinks(plan, plan.links, [10, 40], 1, false, true);
   expect(others).toEqual([]);
   expect(drawing?.arrows.match(/M/g)).toHaveLength(1);
-  expect(drawLinks(plan, plan.links, [], 1, false)).toEqual([]);
+  expect(drawLinks(plan, plan.links, [], 1, false, true)).toEqual([]);
+  // Without rings, the line starts at the row.
+  const [plain] = drawLinks(plan, plan.links, [10, 40], 1, false, false);
+  expect(plain?.rings).toBe('');
+  expect(plain?.curve).not.toBe(drawing?.curve);
 });
 
 test('a wrong value from JavaScript gives the normal look', () => {

@@ -10,6 +10,8 @@ interface StatBase extends Omit<NativeProps<'dl'>, 'children'> {
   value: ReactNode;
   /** `large` is for the one number of a view, `medium` for some of them in a row, and `small` for a narrow panel. */
   size?: 'large' | 'medium' | 'small';
+  /** A quiet ground, for some numbers beside each other. */
+  tile?: boolean;
 }
 
 interface Change {
@@ -37,6 +39,7 @@ export const Stat = withRef(function Stat(
     label,
     value,
     size = 'large',
+    tile = false,
     change,
     direction,
     directionLabel,
@@ -53,6 +56,7 @@ export const Stat = withRef(function Stat(
       ref={ref}
       className={cx('nd-stat', className)}
       data-size={size === 'small' || size === 'medium' ? size : undefined}
+      data-tile={tile ? '' : undefined}
     >
       <dt className="nd-part nd">{label}</dt>
       <dd className="nd-stat-value nd">{value}</dd>

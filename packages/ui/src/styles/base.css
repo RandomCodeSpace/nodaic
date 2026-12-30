@@ -5,12 +5,20 @@
 
 @layer nodaic.base {
   :root {
+    /* The size of each text, and the height of its line on whole pixels */
     --nd-text-xs: 0.78125rem;
+    --nd-text-xs-line: 1.0625rem;
     --nd-text-s: 0.8125rem;
+    --nd-text-s-line: 1.125rem;
+    --nd-text-m-line: 1.25rem;
     --nd-text-l: 1rem;
+    --nd-text-l-line: 1.375rem;
     --nd-text-xl: 1.1875rem;
+    --nd-text-xl-line: 1.5rem;
     --nd-text-2xl: 1.5rem;
+    --nd-text-2xl-line: 1.875rem;
     --nd-text-3xl: 1.875rem;
+    --nd-text-3xl-line: 2.1875rem;
     /* The z-index of windows and popups. An application with fixed parts of its own can change it on `:root`. */
     --nd-layer: 10;
     --nd-control: 2rem;

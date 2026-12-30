@@ -84,6 +84,9 @@
     --nd-box: light-dark(#ffffff, #101315);
     --nd-highlight: light-dark(#e4eff8, #21394c);
     --nd-row-selected: light-dark(#d3e5f4, #1d374b);
+    /* The line at the start of the chosen row, and the weight of its name */
+    --nd-row-bar: 0.1875rem;
+    --nd-row-chosen: inherit;
     --nd-mark: light-dark(#ffd34d, #f7b500);
     --nd-on-mark: light-dark(#15181a, #0b0d0e);
     /* The found word that the user is at. In the dark, the accent has the color of the other words. */
@@ -111,9 +114,6 @@
     --nd-warning-wash: light-dark(#ffffff, #1b1f22);
     --nd-warning-tag: light-dark(#f7b500, #f7b500);
     --nd-on-warning-tag: light-dark(#15181a, #0b0d0e);
-    /* A button for a choice that permits more */
-    --nd-warning-soft: light-dark(#fdeebf, #463a12);
-    --nd-on-warning-soft: light-dark(#5c4200, #ffe08a);
     --nd-attention: light-dark(#d35906, #f78634);
     --nd-attention-text: light-dark(#a33e02, #feae6a);
     --nd-attention-wash: light-dark(#ffffff, #1b1f22);
@@ -128,9 +128,29 @@
     --nd-danger-fill-hover: light-dark(#b0171e, #ff7a74);
     --nd-on-danger: light-dark(#ffffff, #0b0d0e);
 
+    /* A button for a choice that permits more */
+    --nd-warning-soft: light-dark(#fdeebf, #463a12);
+    --nd-on-warning-soft: light-dark(#5c4200, #ffe08a);
+    --nd-on-solid: light-dark(#ffffff, #0b0d0e);
+    /* A strong ground in the color of a tone, for example of a count */
+    --nd-neutral-solid: var(--nd-neutral-tag);
+    --nd-on-neutral-solid: var(--nd-on-neutral-tag);
+    --nd-info-solid: var(--nd-info-tag);
+    --nd-on-info-solid: var(--nd-on-info-tag);
+    --nd-success-solid: var(--nd-success-tag);
+    --nd-on-success-solid: var(--nd-on-success-tag);
+    --nd-warning-solid: var(--nd-warning-tag);
+    --nd-on-warning-solid: var(--nd-on-warning-tag);
+    --nd-attention-solid: var(--nd-attention-tag);
+    --nd-on-attention-solid: var(--nd-on-attention-tag);
+    --nd-danger-solid: var(--nd-danger-tag);
+    --nd-on-danger-solid: var(--nd-on-danger-tag);
+
     /* Form */
     /* `round`, or `squircle` for a browser that knows it */
     --nd-corner: round;
+    /* The line of our icons, in their box of 16. Marks that CSS draws have the same line. */
+    --nd-icon-line: 1.5;
     --nd-radius-xs: 0.25rem;
     --nd-radius-s: 0.3125rem;
     --nd-radius-m: 0.375rem;
@@ -149,6 +169,7 @@
     --nd-edge-raised: 0 0 0 1.5px light-dark(#c3cac6, #41484c);
     --nd-edge-float:
       0 0 0 1.5px light-dark(#c3cac6, #4d555a), 0 10px 22px -6px light-dark(#00000047, #000000b3);
+    --nd-edge-window: var(--nd-edge-float);
     --nd-edge-thumb: 0 0 #0000;
     --nd-edge-knob: 0 0 #0000;
     --nd-note-line: 2px;
@@ -160,6 +181,12 @@
     --nd-font-mono:
       'Overpass Mono Variable', 'Overpass Mono', ui-monospace, 'SF Mono', 'Cascadia Code', monospace;
     --nd-text-m: 0.90625rem;
+    --nd-text-l: 1rem;
+    --nd-text-l-line: 1.375rem;
+    --nd-text-xl: 1.1875rem;
+    --nd-text-xl-line: 1.5rem;
+    --nd-text-xs: 0.78125rem;
+    --nd-text-xs-line: 1.0625rem;
     --nd-weight: 450;
     --nd-weight-medium: 650;
     --nd-weight-strong: 700;
@@ -170,9 +197,12 @@
 
     /* The titles of windows: of a small one, for example a popover, and of a dialog */
     --nd-title-s: 0.9375rem;
+    --nd-title-s-line: 1.25rem;
     --nd-title-m: 1.1875rem;
+    --nd-title-m-line: 1.5rem;
     /* The small head above a group, for example in a menu or beside a page */
     --nd-head-size: var(--nd-text-xs);
+    --nd-head-line: var(--nd-text-xs-line);
     --nd-head-weight: 700;
     --nd-head-case: none;
     --nd-head-space: normal;

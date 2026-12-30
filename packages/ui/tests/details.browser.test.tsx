@@ -1,5 +1,5 @@
 // Small things that a person with a keyboard, a phone or a slow server needs.
-import { useState, type ReactElement } from 'react';
+import { useRef, useState, type ReactElement } from 'react';
 import { afterEach, beforeEach, describe, expect, onTestFinished, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
@@ -48,6 +48,21 @@ function clipboard() {
 
 function noText(): string {
   throw new Error('no text');
+}
+
+function MainPart(): ReactElement {
+  const main = useRef<HTMLDivElement>(null);
+  return (
+    <>
+      <div ref={main} className="main-part" />
+      <Toaster place="top" area={main} />
+    </>
+  );
+}
+
+function middleOfToaster(): number {
+  const { left, right } = box('.nd-toaster');
+  return (left + right) / 2;
 }
 
 async function show(place: 'top' | undefined, className?: string): Promise<void> {
@@ -239,6 +254,24 @@ describe('Toaster at the top', () => {
     expect(messages()[0]?.getBoundingClientRect().right).toBeLessThanOrEqual(352);
     await expectNoFaults();
   });
+
+  test.each(['ltr', 'rtl'])(
+    'can stand in the middle of a part of the page, and follows it: %s',
+    async (direction) => {
+      await page.viewport(1000, 700);
+      document.documentElement.dir = direction;
+      onTestFinished(() => document.documentElement.removeAttribute('dir'));
+      style('.main-part { position: absolute; left: 300px; right: 0; height: 100px }');
+      await render(<MainPart />);
+      onTestFinished(toast({ title: 'A message', timeout: 0 }));
+      await expect.element(page.getByText('A message')).toBeVisible();
+      await expect.poll(middleOfToaster).toBeCloseTo(650, 0);
+      style('.main-part { left: 100px }');
+      await expect.poll(middleOfToaster).toBeCloseTo(550, 0);
+      await page.viewport(800, 700);
+      await expect.poll(middleOfToaster).toBeCloseTo(450, 0);
+    },
+  );
 
   test('is in the lower corner without `place`', async () => {
     await show(undefined);

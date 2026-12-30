@@ -439,7 +439,7 @@
     background: var(--nd-raised);
     box-shadow: var(--nd-edge-raised);
     color: var(--nd-ink);
-    font: var(--nd-weight) var(--nd-text-m) / 1.45 var(--nd-font);
+    font: var(--nd-weight) var(--nd-text-m) / var(--nd-text-m-line) var(--nd-font);
 
     /* The room of its buttons */
     &:has(> .nd-diff-tools) {

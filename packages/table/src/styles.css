@@ -328,7 +328,7 @@
     border: 0;
     background: transparent;
     color: inherit;
-    font: var(--nd-weight-head) var(--nd-text-xs)/1.45 var(--nd-font);
+    font: var(--nd-weight-head) var(--nd-text-xs) / var(--nd-text-xs-line) var(--nd-font);
     text-align: start;
     white-space: nowrap;
     cursor: pointer;
