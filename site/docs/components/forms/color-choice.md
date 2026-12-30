@@ -6,7 +6,8 @@ order: 212
 
 [The color of a project](../../../examples/color-choice/basic.tsx)
 
-Use it if the user takes one of a few colors that you give. For any color, use a [Color input](color-input.md).
+Use it if the user takes one of a few colors that you give. For any color, use a [Color input](color-input.md). To let the user take an
+icon too, put an [Icon choice](icon-choice.md) below it.
 
 ## Give the colors
 

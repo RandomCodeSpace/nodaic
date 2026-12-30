@@ -26,8 +26,8 @@ const radio = (name: string) => page.getByRole('radio', { name });
 const value = (): unknown => new FormData(document.querySelector('form') ?? undefined).get('color');
 /** The marks with a ring around them. */
 const ringed = (): (string | null)[] =>
-  [...document.querySelectorAll('.nd-color-mark')]
-    .filter((mark) => getComputedStyle(mark).outlineStyle === 'solid')
+  [...document.querySelectorAll('.nd-mark')]
+    .filter((mark) => getComputedStyle(mark).outlineColor === getComputedStyle(document.body).color)
     .map((mark) => mark.textContent);
 
 beforeEach(async () => {
@@ -42,7 +42,7 @@ test('a press on a mark and the keys choose a color, and a form has it', async (
   expect(ringed()).toEqual(['Blue']);
   await page.getByTitle('Sand').click();
   expect(value()).toBe('sand');
-  expect(ringed()).toEqual(['Sand']);
+  await expect.poll(ringed).toEqual(['Sand']);
   await expect.element(radio('Sand')).toBeChecked();
   radio('Sand').element().focus();
   await userEvent.keyboard('{ArrowLeft}');
@@ -52,7 +52,7 @@ test('a press on a mark and the keys choose a color, and a form has it', async (
   expect(change.mock.calls).toEqual([['sand'], ['green']]);
   await page.getByRole('button', { name: 'Reset' }).click();
   await expect.poll(value).toBe('blue');
-  expect(ringed()).toEqual(['Blue']);
+  await expect.poll(ringed).toEqual(['Blue']);
 });
 
 test.each([
@@ -78,7 +78,7 @@ test.runIf(navigator.userAgent.includes('Chrome'))('a finger has 44 px', async (
   onTestFinished(() => finger(false));
   await render(<ColorChoice label="Color" options={hues} />);
   expect(small()).toEqual([]);
-  for (const option of document.querySelectorAll('.nd-color-option')) {
+  for (const option of document.querySelectorAll('.nd-mark-option')) {
     const { width, height } = option.getBoundingClientRect();
     expect([width, height]).toEqual([44, 44]);
   }

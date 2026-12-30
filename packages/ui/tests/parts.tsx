@@ -351,6 +351,18 @@ export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<E
       <ui.CloseIcon />
     </ui.IconButton>
   ),
+  IconChoice: (
+    <ui.IconChoice
+      label="Icon of the list"
+      defaultValue="file"
+      series={3}
+      options={[
+        { value: '', label: 'No icon' },
+        { value: 'file', label: 'File', icon: <ui.FileIcon /> },
+        { value: 'ab', label: 'The letters AB', text: 'AB', disabled: true },
+      ]}
+    />
+  ),
   ImageStrip: (
     <ui.ImageStrip
       label="Pictures of the run"

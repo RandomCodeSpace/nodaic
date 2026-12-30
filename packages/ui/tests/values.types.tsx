@@ -1550,3 +1550,35 @@ export const grounds = [
   <ui.RowPress key="" onClick={run} />,
   <ui.ProgressCircle key="" label="Copy" size="xs" value={40} />,
 ];
+
+const marks = [
+  { value: '', label: 'No icon' },
+  { value: 'file', label: 'File', icon: <ui.FileIcon /> },
+  { value: 'ab', label: 'The letters AB', text: 'AB' },
+] as const;
+
+/** One icon from a few. */
+export const iconChoices = [
+  <ui.IconChoice key="" label="Icon" options={marks} defaultValue="" name="icon" series={3} required />,
+  <ui.IconChoice key="" options={marks} value="ab" onValueChange={(icon: '' | 'file' | 'ab') => icon} />,
+  // @ts-expect-error -- no option has this value
+  <ui.IconChoice key="" options={marks} defaultValue="folder" />,
+  // @ts-expect-error -- nobody could change this value
+  <ui.IconChoice key="" options={marks} value="ab" />,
+  // @ts-expect-error -- an icon needs a name
+  <ui.IconChoice key="" options={[{ value: 'a', label: '', text: 'A' }]} />,
+  // @ts-expect-error -- it is an icon or a text, not both
+  <ui.IconChoice key="" options={[{ value: 'a', label: 'A', text: 'A', icon: <ui.FileIcon /> }]} />,
+  // A list that is made while the program runs
+  <ui.IconChoice
+    key=""
+    options={[
+      { value: '', label: 'No icon' },
+      ...marks.slice(1).map(({ label }) => ({ value: label.toLowerCase(), label, text: 'A' })),
+    ]}
+  />,
+  // @ts-expect-error -- only the empty value has a mark of its own
+  <ui.IconChoice key="" options={[{ value: 'a', label: 'A' }]} />,
+  // @ts-expect-error -- the look has 8 colors of data
+  <ui.IconChoice key="" options={marks} series={9} />,
+];

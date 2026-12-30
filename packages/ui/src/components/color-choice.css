@@ -1,46 +1,21 @@
 @layer nodaic.parts {
   .nd-color-choice {
+    --nd-mark-option: 2.125rem;
+    --nd-mark: 1.375rem;
     display: flex;
     flex-wrap: wrap;
     /* The first mark starts where the text around it starts. */
     margin-inline-start: -0.375rem;
-  }
-
-  .nd-color-option {
-    position: relative;
-    display: grid;
-    place-items: center;
-    inline-size: 2.125rem;
-    block-size: 2.125rem;
-    cursor: pointer;
-    -webkit-tap-highlight-color: transparent;
 
     @media (pointer: coarse) {
-      inline-size: 2.75rem;
-      block-size: 2.75rem;
+      margin-inline-start: -0.6875rem;
     }
-
-    &:has(:disabled) {
-      cursor: default;
-      opacity: 0.4;
-    }
-  }
-
-  /* It has the size of the option for a screen reader. The pointer goes to the mark, which shows the name. */
-  .nd-color-radio {
-    position: absolute;
-    inset: 0;
-    appearance: none;
-    margin: 0;
-    outline: 0;
-    pointer-events: none;
   }
 
   .nd-color-mark {
-    position: relative;
+    position: absolute;
+    inset: 0;
     display: block;
-    inline-size: 1.375rem;
-    block-size: 1.375rem;
     border-radius: 50%;
     /* Without a line, a very light color is not there. */
     box-shadow: inset 0 0 0 1px var(--nd-line-strong);
@@ -91,28 +66,6 @@
       inset: 0;
       border-radius: 50%;
       box-shadow: inset 0 0 0 1px var(--nd-line-strong);
-    }
-
-    /* The ring with its gap says it without the color. */
-    .nd-color-option:has(:checked) & {
-      outline: 2px solid var(--nd-ink);
-      outline-offset: 2px;
-
-      @media (forced-colors: active) {
-        outline-color: Highlight;
-      }
-    }
-
-    .nd-color-option:has(:focus-visible) &::before {
-      content: '';
-      position: absolute;
-      inset: -0.4375rem;
-      border: 2px solid var(--nd-focus);
-      border-radius: 50%;
-
-      @media (forced-colors: active) {
-        border-color: CanvasText;
-      }
     }
   }
 }

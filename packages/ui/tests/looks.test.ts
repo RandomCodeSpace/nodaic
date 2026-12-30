@@ -237,6 +237,10 @@ describe.each(looks)('%s', (name) => {
         ).toBeGreaterThanOrEqual(4.5);
     });
 
+    test('an icon or two letters on a color of data have a contrast of 3:1 or more', () => {
+      expect(series.filter((ground) => ratio('on-series', ground) < 3)).toEqual([]);
+    });
+
     test('a chosen row is visible on each surface', () => {
       expect(pages.filter((page) => ratio('row-selected', page) < 1.1)).toEqual([]);
       // The row of the arrow keys: a person looks for it in a long list. In the dark, more would take the contrast away

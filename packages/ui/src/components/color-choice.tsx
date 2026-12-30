@@ -3,7 +3,8 @@
 import type { ForwardedRef, ReactElement } from 'react';
 import type { Name, Valued } from './closed-types.ts';
 import { cx } from './cx.ts';
-import { ChoiceGroup, type ChoiceGroupBase } from './radio-group.tsx';
+import { MarkChoice } from './mark-choice.tsx';
+import type { ChoiceGroupBase } from './radio-group.tsx';
 import { withRef } from './with-ref.ts';
 
 export type ColorChoiceOption<Value extends string = string, Label extends string = string> = {
@@ -43,24 +44,22 @@ export const ColorChoice = withRef(function ColorChoice<Value extends string, La
   ref: ForwardedRef<HTMLDivElement>,
 ): ReactElement {
   return (
-    <ChoiceGroup
+    <MarkChoice
       {...rest}
       ref={ref}
       className={cx('nd-color-choice', className)}
-      optionClass="nd-color-option nd"
-      inputClass="nd-color-radio nd"
       options={options.map(({ value, label, series, color, disabled }) => ({
         value,
+        label,
         disabled,
-        label: (
-          <span className="nd-color-mark nd" title={label} data-series={series}>
+        face: (
+          <span className="nd-color-mark nd" data-series={series}>
             {/* The color is an SVG attribute. A strict content policy blocks a style attribute. */}
             {color === undefined ? null : (
               <svg className="nd-part nd" width="100%" height="100%" aria-hidden="true" focusable="false">
                 <rect width="100%" height="100%" fill={color} />
               </svg>
             )}
-            <span className="nd-hidden nd">{label}</span>
           </span>
         ),
       }))}
