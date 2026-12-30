@@ -12,6 +12,11 @@ use a [Diff](../data/diff.md).
 The view scrolls by itself. Give it a height with `className`. Without one, it is as high as its content, and never higher
 than the window.
 
+Alone, the view is a well: it has the ground of all code and round corners. In a panel that has only the file, set
+`variant="plain"`. Then it has no ground, no corners and no edge, and the panel is its surface. The numbers stay over the code
+that scrolls to the side, so they need the color of the panel: a part of your own with a different ground sets the variable
+`--nd-surface`.
+
 ## Find a text
 
 The find function of the browser sees the complete file up to 5,000 lines or 400,000 letters. In a longer file, only the
@@ -71,7 +76,8 @@ A line with more than 10,000 letters has no colors.
 | `removed` | Lines that are still in `code`, but a change takes them away, for example all lines of a deleted file |
 
 Each entry of `gone` has the old `lines`, and `before`: the number of the line that is at this place now. For the end of the
-file, it is one more than the last line. A small button shows how many lines are gone, for example "−3". A press shows them
+file, it is one more than the last line. A small button at the end of the line shows how many lines are gone, for example "−3". It stays in view when the code
+scrolls to the side. A press shows them
 at their place. `onGoneOpen` then gets the `before` of the place, for example to make this change the present one.
 
 The old lines have no numbers. They change nothing in the numbers of the file, in a jump and in the selected lines, and a

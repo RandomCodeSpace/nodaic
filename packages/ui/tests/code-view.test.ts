@@ -71,7 +71,7 @@ describe('heights', () => {
   });
 
   test('of equal lines need no list', () => {
-    const heights = evenHeights(50_000, 21.25);
+    const heights = evenHeights(50_000, 20);
     expect(heights.top(50_001)).toBe(heights.total());
     expect(heights.at(heights.top(35_000))).toBe(35_000);
     expect([heights.at(-1), heights.at(1e9)]).toEqual([1, 50_000]);

@@ -50,7 +50,7 @@ export interface Follower {
 }
 
 /** The height of one line in pixels, if a rem has 16. The CSS has the same number. */
-const lineHeight = 21.25;
+const lineHeight = 20;
 const lineButton = '.nd-diff-add';
 
 export function followDiff(host: Host): Follower {
@@ -68,6 +68,8 @@ export function followDiff(host: Host): Follower {
 
   interface Anchor {
     place: DiffPlace | undefined;
+    /** Where in the line the edge is, from 0 to 1. A long line has more or fewer rows with a new width. */
+    into: number;
     /** The distance to the edge of the frame, and to the start of the diff. */
     top: number;
     depth: number;
@@ -87,11 +89,12 @@ export function followDiff(host: Host): Follower {
 
   const start = (): number => view.getBoundingClientRect().top - (host.box ? view.scrollTop : 0);
 
-  const topOf = (place: DiffPlace | undefined): number | undefined => {
+  const topOf = (place: DiffPlace | undefined, into = 0): number | undefined => {
     if (!place) return view.getBoundingClientRect().bottom;
     const found = host.find(place);
     const slice = found && host.shown()[found[0]];
-    return slice && topOfPart(slice, found[1]);
+    const top = slice && topOfPart(slice, found[1]);
+    return slice && top !== undefined && into ? top + into * (bottomOfPart(slice, found[1]) - top) : top;
   };
 
   const scrollTo = (top: number): void => {
@@ -185,17 +188,20 @@ export function followDiff(host: Host): Follower {
     const end = root.scrollHeight - root.clientHeight - root.scrollTop <= 1;
     if (!host.box && view.getBoundingClientRect().bottom <= edge) {
       const top = topOf(undefined) ?? 0;
-      anchor = { place: undefined, top: top - edge, depth: top - zero, end };
+      anchor = { place: undefined, into: 0, top: top - edge, depth: top - zero, end };
       return;
     }
     // First the marked text. In Firefox, a look at the letters of a skipped slice gives this slice its real height, and
     // then the marked text below it is not on the screen.
-    const found =
-      (jumped ? markedOnScreen() : undefined) ?? partAt(jumped ? (edge + frame().bottom) / 2 : edge);
+    const line = jumped ? (edge + frame().bottom) / 2 : edge;
+    const found = (jumped ? markedOnScreen() : undefined) ?? partAt(line);
     if (!found) return;
     const place = host.placeAt(found.slice, found.part);
-    const top = place && topOf(place);
-    if (top !== undefined) anchor = { place, top: top - edge, depth: top - zero, end };
+    const [first, last] = [topOf(place), topOf(place, 1)];
+    if (!place || first === undefined || last === undefined) return;
+    const into = Math.min(1, Math.max(0, (line - first) / (last - first || 1)));
+    const top = first + into * (last - first);
+    anchor = { place, into, top: top - edge, depth: top - zero, end };
   };
 
   /** Sees what the browser did since the last step: a scroll, or new heights. Each browser has its own order of events. */
@@ -212,7 +218,7 @@ export function followDiff(host: Host): Follower {
     if (goal === 'start' && anchor) scrollTo(0);
     else if (anchor && !fresh && (anchor.end || goal === 'end')) scrollTo(root.scrollHeight);
     else if (anchor) {
-      const top = topOf(anchor.place);
+      const top = topOf(anchor.place, anchor.into);
       const moved = top === undefined ? 0 : top - frame().top - anchor.top;
       const grown = top === undefined ? 0 : top - start() - anchor.depth;
       // Something above the diff can also move it, or the browser holds what is below it. Then this must do nothing.
@@ -545,6 +551,11 @@ function topOfPart(slice: Shown, part: number): number | undefined {
   // A letter is lower than its line.
   const line = Number.parseFloat(getComputedStyle(slice.element).lineHeight);
   return letter.top - (line - letter.height) / 2;
+}
+
+function bottomOfPart(slice: Shown, part: number): number {
+  const next = part + 1 < slice.texts.length ? topOfPart(slice, part + 1) : undefined;
+  return next ?? slice.element.getBoundingClientRect().bottom;
 }
 
 function pointAt(slices: readonly Shown[], node: Node, offset: number): Point | undefined {

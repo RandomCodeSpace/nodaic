@@ -63,6 +63,11 @@ export type { CodeGone, CodeMark, CodeRange } from './code-lines.ts';
 interface CodeViewBase<Label extends string> extends Omit<NativeProps<'section'>, 'children' | 'aria-label'> {
   /** The name for a screen reader, for example the path of the file. */
   label: Name<Label>;
+  /**
+   * `well` stands alone and has the ground of all code. `plain` has no ground, no corners and no edge: the panel around it is
+   * its surface.
+   */
+  variant?: 'well' | 'plain';
   /** Breaks long lines. Without it, the view scrolls to the side and the numbers stay. */
   wrap?: boolean;
   /**
@@ -159,6 +164,7 @@ const states = ['ready', 'loading', 'cut', 'binary', 'failed'] as const;
 export const CodeView = withRef(function CodeView<Label extends string>(
   {
     label,
+    variant = 'well',
     code,
     state = 'ready',
     message,
@@ -194,6 +200,7 @@ export const CodeView = withRef(function CodeView<Label extends string>(
       aria-label={label}
       aria-busy={now === 'loading' || undefined}
       className={cx('nd-code-view', className)}
+      data-variant={variant === 'plain' ? 'plain' : undefined}
     >
       {now === 'failed' ? (
         <Note tone="danger" role="alert" className="nd-code-view-note nd">
@@ -543,8 +550,6 @@ function View(props: ViewProps): ReactElement {
         translate="no"
         data-nd-wrap={wrap ? '' : undefined}
         data-nd-digits={Math.max(2, Math.min(String(count).length, 7))}
-        data-nd-signs={kinds || gone.size > 0 ? '' : undefined}
-        data-nd-places={gone.size > 0 ? '' : undefined}
         data-nd-marks={native && marksOf.size > 0 ? '' : undefined}
         onKeyDown={onKeyDown}
         onMouseDown={(event) => {
@@ -620,6 +625,7 @@ function drawLine(
   /** The range starts in this part of the file. */
   isStart = true,
 ): ReactElement {
+  const isChosen = selected !== undefined && line >= selected[0] && line <= selected[1];
   const isGoal = goal !== undefined && line >= goal[0] && line <= goal[1];
   const kind = kinds?.[line];
   const marks = marksOf?.get(line);
@@ -631,9 +637,9 @@ function drawLine(
       tokens={tokens?.(line)}
       html={html?.(line)}
       change={kind === 1 ? 'added' : kind === 2 ? 'removed' : undefined}
-      signs={kinds !== undefined || gone.size > 0}
+      short={gone.has(line) || (line === lines.length && gone.has(line + 1))}
       selectable={selectable}
-      selected={selected !== undefined && line >= selected[0] && line <= selected[1]}
+      selected={isChosen}
       goal={isGoal ? (isStart && line === goal[0] ? 'first' : 'next') : undefined}
       marks={marks}
       current={marks && current?.line === line ? current : undefined}
@@ -644,7 +650,14 @@ function drawLine(
   if (!before && !after) return row;
   return (
     <div key={line} role="none" className="nd-part nd" data-nd-item={line}>
-      {before ? <Gone place={line} texts={before} open={open.has(line)} /> : null}
+      {before ? (
+        <Gone
+          place={line}
+          texts={before}
+          open={open.has(line)}
+          ground={kind === 1 ? 'added' : kind === 2 ? 'removed' : isChosen ? 'chosen' : undefined}
+        />
+      ) : null}
       {row}
       {after ? <Gone place={line + 1} texts={after} open={open.has(line + 1)} last /> : null}
     </div>
@@ -659,19 +672,23 @@ const Gone = memo(function Gone({
   place,
   texts,
   open,
+  ground,
   last = false,
 }: {
   place: number;
   texts: readonly string[];
   open: boolean;
+  /** What the line below the button is, for its color. */
+  ground?: Change | 'chosen' | undefined;
   /** After the last line. The button needs a row there. */
   last?: boolean;
 }): ReactElement {
   const words = useCodeWords();
   return (
     <>
-      <div role="row" className="nd-code-view-place nd" data-nd-open={open ? '' : undefined}>
-        <span role="cell" className="nd-part nd">
+      <div role="none" className="nd-code-view-place nd" data-nd-open={open ? '' : undefined} />
+      <div role="row" className="nd-code-view-spot nd" data-nd-change={open ? 'removed' : ground}>
+        <span role="cell" className="nd-code-view-end nd">
           <button
             type="button"
             tabIndex={-1}
@@ -697,7 +714,7 @@ const Gone = memo(function Gone({
                 <span className="nd-code-view-number nd" />
                 <span className="nd-code-view-sign nd" data-nd-word={words.codeLineRemoved} />
               </span>
-              <span role="cell" className="nd-code-view-text nd">
+              <span role="cell" className="nd-code-view-text nd" data-nd-short={at === 0 ? '' : undefined}>
                 {textParts(text.slice(0, longestLine))}
               </span>
             </div>
@@ -707,7 +724,6 @@ const Gone = memo(function Gone({
         <div role="none" className="nd-code-view-line nd" data-nd-old="after">
           <span className="nd-code-view-side nd">
             <span className="nd-code-view-number nd" />
-            <span className="nd-code-view-sign nd" />
           </span>
         </div>
       ) : null}
@@ -794,7 +810,8 @@ interface LineProps {
   tokens: readonly CodeToken[] | undefined;
   html: string | undefined;
   change: Change | undefined;
-  signs: boolean;
+  /** The button of old lines needs room at the end of the line. */
+  short: boolean;
   selectable: boolean;
   selected: boolean;
   /** The line is one of the last jump. */
@@ -810,7 +827,7 @@ const Line = memo(function Line({
   tokens,
   html,
   change,
-  signs,
+  short,
   selectable,
   selected,
   goal,
@@ -850,14 +867,19 @@ const Line = memo(function Line({
         ) : (
           <span className="nd-code-view-number nd" data-nd-n={line} />
         )}
-        {signs ? (
+        {change ? (
           <span
             className="nd-code-view-sign nd"
-            data-nd-word={change && (change === 'added' ? words.codeLineAdded : words.codeLineRemoved)}
+            data-nd-word={change === 'added' ? words.codeLineAdded : words.codeLineRemoved}
           />
         ) : null}
       </span>
-      <span role="cell" className="nd-code-view-text nd" data-nd-text="">
+      <span
+        role="cell"
+        className="nd-code-view-text nd"
+        data-nd-text=""
+        data-nd-short={short ? '' : undefined}
+      >
         {marks
           ? cutMarks(colored ?? [{ text: seen }], marks, current).map(drawPiece)
           : (colored?.map(drawToken) ?? textParts(seen))}

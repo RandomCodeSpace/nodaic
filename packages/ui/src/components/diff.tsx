@@ -64,6 +64,8 @@ export * from './diff-parse.ts';
 export interface DiffHunkAction<Label extends string = string> {
   label: Name<Label>;
   onClick: () => void;
+  /** It stands before the label. In a narrow part, only the icon shows. */
+  icon?: ReactElement;
   /** The action runs on this hunk. */
   busy?: boolean;
   /** Why the button is off. Without a reason, it is on. */
@@ -94,6 +96,13 @@ interface DiffBase<Path extends string> extends Omit<NativeProps<'section'>, 'ch
   /** The path before, if the file has a new name. */
   oldPath?: string;
   status?: DiffStatus;
+  /** Shows the status as a tag. Without it, a tag shows for each status but `changed`, because that is the normal one. */
+  statusTag?: boolean;
+  /**
+   * `well` stands alone and has the ground of all code. `plain` has no ground, no corners and no edge: the panel around it is
+   * its surface.
+   */
+  variant?: 'well' | 'plain';
   /** The number of added lines. Without it, the part counts them in the hunks. */
   added?: number;
   /** The number of removed lines. */
@@ -185,6 +194,8 @@ export const Diff = withRef(function Diff<Path extends string>(
     path,
     oldPath,
     status = 'changed',
+    statusTag,
+    variant = 'well',
     added,
     removed,
     aside,
@@ -224,20 +235,23 @@ export const Diff = withRef(function Diff<Path extends string>(
       aria-label={path}
       aria-busy={now === 'loading' || undefined}
       className={cx('nd-diff', className)}
+      data-variant={variant === 'plain' ? 'plain' : undefined}
       data-size={small ? 'small' : undefined}
       data-scroll={scroll === 'box' && !small ? 'box' : undefined}
     >
       <div className="nd-diff-head nd">
-        <Tag tone={tones[kind]}>
-          {
+        {(statusTag ?? kind !== 'changed') ? (
+          <Tag tone={tones[kind]}>
             {
-              changed: words.diffChanged,
-              added: words.diffAdded,
-              removed: words.diffRemoved,
-              renamed: words.diffRenamed,
-            }[kind]
-          }
-        </Tag>
+              {
+                changed: words.diffChanged,
+                added: words.diffAdded,
+                removed: words.diffRemoved,
+                renamed: words.diffRenamed,
+              }[kind]
+            }
+          </Tag>
+        ) : null}
         {small ? (
           <span className="nd-diff-path nd" translate="no">
             <span className="nd-diff-names nd" dir="ltr">
@@ -415,17 +429,19 @@ function View(props: ViewProps): ReactElement {
   const canComment = onDraftsChange !== undefined;
 
   const [memory] = useState(createMemory);
+  // The bar of the first hunk can have nothing to say, for example in a new file.
+  const bars = hunkActions !== undefined;
   const short = useMemo(
-    () => (small && !all ? memory.cut(hunks, smallLimit) : undefined),
-    [hunks, small, all, memory],
+    () => (small && !all ? memory.cut(hunks, smallLimit, bars) : undefined),
+    [hunks, small, all, bars, memory],
   );
   // Nobody may lose an open box in the lines that do not show.
   const enough =
     short?.complete || drafts.every((draft) => draft.lostReason !== undefined || short?.find(draft));
   // A new letter in a box does not cut the lines again.
   const lines = useMemo(
-    () => (short && enough ? short : memory.cut(hunks, Infinity)),
-    [hunks, short, enough, memory],
+    () => (short && enough ? short : memory.cut(hunks, Infinity, bars)),
+    [hunks, short, enough, bars, memory],
   );
   const present = lines.slices.length > 0;
   const placed = useMemo(() => memory.place(lines, comments, drafts), [lines, comments, drafts, memory]);
@@ -698,7 +714,7 @@ function copied(
 // --- Comments and buttons find their slice ---
 
 interface Memory {
-  cut: (hunks: readonly DiffHunk[], limit: number) => Lines;
+  cut: (hunks: readonly DiffHunk[], limit: number, bars: boolean) => Lines;
   place: (lines: Lines, comments: readonly DiffComment[], drafts: readonly DiffDraft[]) => Placed;
   actions: (lines: Lines, hunks: readonly DiffHunk[], make: ViewProps['hunkActions']) => Actions;
 }
@@ -709,7 +725,7 @@ function createMemory(): Memory {
   let lastPlaced: Placed | undefined;
   let lastActions: Actions | undefined;
   return {
-    cut: (hunks, limit) => (lastLines = cutLines(hunks, limit, lastLines)),
+    cut: (hunks, limit, bars) => (lastLines = cutLines(hunks, limit, lastLines, bars)),
     place: (lines, comments, drafts) => (lastPlaced = placeAll(lines, comments, drafts, lastPlaced)),
     actions: (lines, hunks, make) => (lastActions = actionsOf(lines, hunks, make, lastActions)),
   };
@@ -795,7 +811,10 @@ function actionsOf(
           list.every((action, place) => {
             const old = before[at]?.[place];
             return (
-              old?.label === action.label && old.busy === action.busy && old.offReason === action.offReason
+              old?.label === action.label &&
+              old.icon?.type === action.icon?.type &&
+              old.busy === action.busy &&
+              old.offReason === action.offReason
             );
           }),
       );
@@ -823,22 +842,24 @@ function partsOf(slice: Slice, extras: readonly Extra[]): Part[] {
   return parts;
 }
 
+/** Between the facts in the bar of a hunk */
+const separator = ' · ';
+
 function textOf({ item, extra }: Part, words: Words): string {
   if (extra) return extra.comment?.text ?? '';
   if (!item) return '';
   if (item.kind === 'no-newline') return words.diffNoNewline;
-  return item.kind === 'bar' ? barTexts(item, words).join(', ') : item.text;
+  return item.kind === 'bar' ? barTexts(item, words).join(separator) : item.text;
 }
 
-/** Which lines the hunk covers, how many unchanged ones come before it, and where it is. */
+/** How many unchanged lines come before the hunk, and where it is. Without both, which lines it covers. */
 function barTexts(item: Item, words: Words): string[] {
   const { old, new: fresh, oldEnd, newEnd, before, text } = item;
-  const texts = [
+  const texts = [before > 0 ? words.diffBefore(before) : '', text].filter(Boolean);
+  if (texts.length > 0) return texts;
+  return [
     newEnd >= fresh || oldEnd < old ? words.diffLines(fresh, newEnd) : words.diffRemovedLines(old, oldEnd),
   ];
-  if (before > 0) texts.push(words.diffBefore(before));
-  if (text) texts.push(text);
-  return texts;
 }
 
 interface SliceProps {
@@ -1005,27 +1026,35 @@ function Bar({
   run: (label: string) => void;
 }): ReactElement {
   const words = useDiffWords();
-  const [range, ...facts] = barTexts(item, words);
+  const texts = barTexts(item, words);
+  const title = item.text ? texts.at(-1) : undefined;
   return (
     <div role="row" className="nd-diff-bar nd">
       <div role="cell" aria-colspan={4} className="nd-diff-hunk nd" translate="yes">
         <span className="nd-diff-range nd" data-nd-text="">
-          <strong className="nd-part nd">{range}</strong>
-          {facts.map((fact) => `, ${fact}`).join('')}
+          {title === undefined ? texts.join(separator) : texts.slice(0, -1).map((text) => text + separator)}
+          {title === undefined ? null : (
+            <span className="nd-diff-title nd" translate="no">
+              {title}
+            </span>
+          )}
         </span>
         {actions.length > 0 ? (
           <span className="nd-diff-actions nd">
-            {actions.map(({ label, busy = false, offReason }) => {
+            {actions.map(({ label, icon, busy = false, offReason }) => {
               const button = (
                 <Button
                   key={label}
                   size="tiny"
                   variant="quiet"
+                  tone="neutral"
+                  title={icon ? label : undefined}
                   busy={busy}
                   disabled={Boolean(offReason)}
                   onClick={() => run(label)}
                 >
-                  {label}
+                  {icon}
+                  {icon ? <span className="nd-diff-act nd">{label}</span> : label}
                 </Button>
               );
               return offReason ? (

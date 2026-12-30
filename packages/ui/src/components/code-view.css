@@ -1,18 +1,28 @@
 /*
- * A complete file. Only the lines near the screen are in the page, so each line has the same height: 1.328125rem. The
+ * A complete file. Only the lines near the screen are in the page, so each line has the same height: 1.25rem. The
  * colors of the lines are the ones of `Diff`.
  */
 @layer nodaic.parts {
+  /* Alone, it is a well: the ground of all code, without a shadow. */
   .nd-code-view {
+    --nd-surface: var(--nd-code);
     display: flex;
     flex-direction: column;
     min-inline-size: 0;
     /* Without a limit, all lines would be on the screen. */
     max-block-size: 100vh;
     border-radius: var(--nd-radius-l);
-    background: var(--nd-raised);
-    box-shadow: var(--nd-edge-raised);
+    background: var(--nd-surface);
+    box-shadow: var(--nd-edge-code);
     overflow: clip;
+
+    /* The panel around it is its surface. */
+    &[data-variant='plain'] {
+      --nd-surface: inherit;
+      border-radius: 0;
+      background: none;
+      box-shadow: none;
+    }
   }
 
   .nd-code-view-note {
@@ -29,8 +39,8 @@
 
   .nd-code-view-box {
     --nd-code-view-digits: 2;
-    --nd-code-view-signs: 0;
-    --nd-code-view-places: 0rem;
+    /* The numbers with the space around them. The sign of a changed line stands in the space behind its number. */
+    --nd-code-view-gutter: calc(var(--nd-code-view-digits) * 1ch + 1.625rem);
     position: relative;
     flex: 1;
     min-block-size: 0;
@@ -38,10 +48,12 @@
     /* The view holds the line that a person reads itself, because not each browser can do it. */
     overflow-anchor: none;
     overscroll-behavior: contain;
-    padding: 0;
-    background: var(--nd-raised);
-    color: var(--nd-ink);
-    font: var(--nd-text-s) / 1.328125rem var(--nd-font-mono);
+    /* It scrolls with the lines. A script reads it. */
+    padding: 0.375rem 0;
+    scrollbar-width: thin;
+    scrollbar-color: var(--nd-scroll) transparent;
+    color: var(--nd-text);
+    font: var(--nd-text-s) / 1.25rem var(--nd-font-mono);
     font-variant-ligatures: none;
     tab-size: 4;
     text-align: start;
@@ -49,14 +61,6 @@
     &:focus-visible {
       outline: 2px solid var(--nd-focus);
       outline-offset: -2px;
-    }
-
-    &[data-nd-places] {
-      --nd-code-view-places: 2.5rem;
-    }
-
-    &[data-nd-signs] {
-      --nd-code-view-signs: 2;
     }
 
     &[data-nd-digits='3'] {
@@ -84,7 +88,7 @@
   .nd-code-view-probe {
     position: absolute;
     inline-size: 1ch;
-    block-size: 1.328125rem;
+    block-size: 1.25rem;
     visibility: hidden;
     pointer-events: none;
   }
@@ -100,12 +104,7 @@
   /* As wide as the longest line, also while that line is not in the page. */
   .nd-code-view-lines {
     inline-size: max-content;
-    /* The code, the numbers, the signs, and the space of the two */
-    min-inline-size: max(
-      100%,
-      (var(--nd-code-view-cells, 0) + var(--nd-code-view-digits) + var(--nd-code-view-signs)) * 1ch + 2rem +
-        var(--nd-code-view-places)
-    );
+    min-inline-size: max(100%, var(--nd-code-view-cells, 0) * 1ch + var(--nd-code-view-gutter) + 0.75rem);
 
     .nd-code-view-box[data-nd-wrap] > & {
       inline-size: auto;
@@ -116,26 +115,30 @@
   /* 50 lines. The last one can have less, so the browser never skips it. */
   .nd-code-view-group:not(:last-child) {
     content-visibility: auto;
-    contain-intrinsic-block-size: 66.40625rem;
+    contain-intrinsic-block-size: 62.5rem;
   }
 
   .nd-code-view-gap {
     display: block;
   }
 
+  .nd-code-view-line[data-nd-flash='still']::after {
+    opacity: 0.12;
+  }
+
   .nd-code-view-line {
     display: flex;
-    min-block-size: 1.328125rem;
+    min-block-size: 1.25rem;
     background: var(--nd-code-view-back);
 
     &[data-nd-change='added'] {
       --nd-code-view-back: var(--nd-diff-added);
-      --nd-code-view-ink: var(--nd-success-text);
+      --nd-code-view-ink: var(--nd-added);
     }
 
     &[data-nd-change='removed'] {
       --nd-code-view-back: var(--nd-diff-removed);
-      --nd-code-view-ink: var(--nd-danger-text);
+      --nd-code-view-ink: var(--nd-removed);
     }
 
     &[data-nd-chosen]:not([data-nd-change]) {
@@ -150,9 +153,7 @@
     z-index: 1;
     display: flex;
     flex: none;
-    /* The buttons of the old lines have a column of their own. */
-    padding-inline-end: var(--nd-code-view-places);
-    background: linear-gradient(var(--nd-code-view-back, transparent) 0 0), var(--nd-raised);
+    background: linear-gradient(var(--nd-code-view-back, transparent) 0 0), var(--nd-surface);
     user-select: none;
 
     /* It has a solid color, so it needs the light too, below the number. */
@@ -167,8 +168,9 @@
       animation: nd-code-light 600ms var(--nd-ease);
     }
 
+    /* Without movement, it stays for a moment. So it is weak, and the color of a changed line comes through. */
     .nd-code-view-line[data-nd-flash='still'] > &::after {
-      opacity: 0.45;
+      opacity: 0.12;
       animation: none;
     }
 
@@ -194,9 +196,9 @@
   .nd-code-view-number,
   .nd-code-view-press {
     display: block;
-    inline-size: calc(var(--nd-code-view-digits) * 1ch + 1.25rem);
-    padding: 0 0.625rem 0 0;
-    color: var(--nd-dim);
+    inline-size: var(--nd-code-view-gutter);
+    padding: 0 1.125rem 0 0;
+    color: var(--nd-line-number);
     font: inherit;
     text-align: end;
 
@@ -242,8 +244,8 @@
       0 0,
       0.125rem 0,
       0.125rem 0.3125rem,
-      0.5rem 0.6640625rem,
-      0.125rem 1.015625rem,
+      0.4375rem 0.625rem,
+      0.125rem 0.9375rem,
       0.125rem 100%,
       0 100%
     );
@@ -274,43 +276,88 @@
     }
   }
 
-  /* It has no height, and stays at the left while the code scrolls. A thin line shows the place between two lines. */
+  /* The place between two lines. It has no height, and stays while the code scrolls. */
   .nd-code-view-place {
     position: sticky;
     inset-inline-start: 0;
     z-index: 2;
-    display: flex;
-    justify-content: flex-end;
-    inline-size: calc(
-      (var(--nd-code-view-digits) + var(--nd-code-view-signs)) * 1ch + 1.25rem + var(--nd-code-view-places) -
-        0.375rem
-    );
+    inline-size: var(--nd-code-view-gutter);
     block-size: 0;
-    user-select: none;
 
+    /* A small corner, as on a page that a person folded: something was here. */
     &:not([data-nd-open])::before {
       content: '';
       position: absolute;
       inset-block-start: 0;
-      inset-inline: 0;
-      block-size: 0.125rem;
-      background: var(--nd-danger-text);
+      inset-inline-start: 0;
+      inline-size: 0.5rem;
+      block-size: 0.5rem;
+      background: var(--nd-removed);
+      clip-path: polygon(0 0, 100% 0, 0 100%);
       pointer-events: none;
+
+      @media (forced-colors: active) {
+        background: CanvasText;
+        forced-color-adjust: none;
+      }
+    }
+  }
+
+  /*
+   * The button stands at the end of what a person sees, also while the code scrolls to the side. The code goes out softly
+   * before it, and its line has room at the end, so that each letter can come into view.
+   */
+  .nd-code-view-spot {
+    position: sticky;
+    inset-inline-end: 0;
+    z-index: 1;
+    display: flex;
+    inline-size: max-content;
+    block-size: 0;
+    margin-inline-start: auto;
+    user-select: none;
+
+    & > .nd-code-view-end {
+      block-size: 1.25rem;
+      padding-inline: 1.5rem 0.5rem;
+      background: linear-gradient(to right, transparent, var(--nd-code-view-back, var(--nd-surface)) 1.25rem);
+    }
+
+    /* The still light goes on behind the button. */
+    &:has(+ .nd-code-view-line[data-nd-flash='still']) > .nd-code-view-end {
+      background: linear-gradient(
+        to right,
+        transparent,
+        color-mix(in srgb, var(--nd-light) 12%, var(--nd-code-view-back, var(--nd-surface))) 1.25rem
+      );
+    }
+
+    &[data-nd-change='added'] {
+      --nd-code-view-back: var(--nd-diff-added);
+    }
+
+    &[data-nd-change='removed'] {
+      --nd-code-view-back: var(--nd-diff-removed);
+    }
+
+    &[data-nd-change='chosen'] {
+      --nd-code-view-back: var(--nd-row-selected);
     }
   }
 
   .nd-code-view-gone {
     position: relative;
     display: block;
-    min-inline-size: 1.875rem;
-    block-size: 1.078125rem;
-    margin: 0.1875rem 0 0;
-    padding: 0 0.1875rem;
+    min-inline-size: 1.625rem;
+    block-size: 1rem;
+    margin: 0.125rem 0;
+    padding: 0 0.3125rem;
     border: 0;
-    border-radius: var(--nd-radius-s);
-    background: var(--nd-diff-removed);
-    color: var(--nd-danger-text);
-    font: var(--nd-weight-medium) var(--nd-text-xs) / 1.078125rem var(--nd-font-mono);
+    border-radius: var(--nd-radius-xs);
+    background: var(--nd-diff-removed-word);
+    color: var(--nd-diff-removed-text);
+    font: var(--nd-weight-strong) 0.6875rem / 1rem var(--nd-font);
+    font-variant-numeric: tabular-nums;
     text-align: center;
     white-space: nowrap;
     cursor: pointer;
@@ -319,28 +366,30 @@
       content: attr(data-nd-count);
     }
 
-    /* A finger needs more than the small button. */
-    @media (pointer: coarse) {
-      &::after {
-        content: '';
-        position: absolute;
-        inset: -0.1875rem -0.375rem;
+    /* A press reaches farther than the small button. */
+    &::after {
+      content: '';
+      position: absolute;
+      inset: -0.125rem -0.375rem;
+
+      @media (pointer: coarse) {
+        inset: -0.625rem -0.5rem;
       }
     }
 
-    .nd-code-view-place[data-nd-open] & {
+    &[aria-expanded='true'] {
       background: var(--nd-raised);
     }
 
     &:focus-visible {
       outline: 2px solid var(--nd-focus);
-      /* The last line of the file is at the edge of the box. */
-      outline-offset: -2px;
+      outline-offset: 1px;
     }
 
     @media (hover: hover) {
       &:hover {
-        text-decoration: underline;
+        background: var(--nd-removed);
+        color: var(--nd-surface);
       }
     }
 
@@ -350,9 +399,13 @@
   }
 
   .nd-code-view-sign {
-    inline-size: 2ch;
+    position: absolute;
+    inset-inline-end: 0.4375rem;
+    inline-size: 1ch;
     color: var(--nd-code-view-ink);
-    font-weight: 700;
+    font-weight: 600;
+    text-align: center;
+    pointer-events: none;
 
     .nd-code-view-line[data-nd-change='added'] > .nd-code-view-side > &::before {
       content: '+';
@@ -386,6 +439,16 @@
       white-space: pre-wrap;
       overflow-wrap: anywhere;
     }
+  }
+
+  /* The room of the button of old lines */
+  .nd-code-view-text[data-nd-short] {
+    padding-inline-end: 4rem;
+  }
+
+  /* An old line is not code that a person works with. */
+  .nd-code-view-line[data-nd-old] > .nd-code-view-text {
+    color: var(--nd-diff-removed-text);
   }
 
   .nd-code-view-more {
