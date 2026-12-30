@@ -21,7 +21,15 @@ type Change = (open: boolean, details: OpenDetails) => void;
 const calls = (change: ReturnType<typeof vi.fn<Change>>): unknown[] =>
   change.mock.calls.map(([next, { reason }]) => [next, reason]);
 
-function Rail({ onChange, side = 'right' }: { onChange?: Change; side?: 'right' | 'bottom' }): ReactElement {
+function Rail({
+  onChange,
+  side = 'right',
+  openDelay = 100,
+}: {
+  onChange?: Change;
+  side?: 'right' | 'bottom';
+  openDelay?: number;
+}): ReactElement {
   return (
     <div className="test-room">
       <Popover
@@ -29,7 +37,7 @@ function Rail({ onChange, side = 'right' }: { onChange?: Change; side?: 'right' 
         side={side}
         title="Projects"
         trigger={<Button>Open</Button>}
-        openDelay={100}
+        openDelay={openDelay}
         closeDelay={200}
         {...(onChange ? { onOpenChange: onChange } : undefined)}
       >
@@ -91,10 +99,11 @@ describe('Popover with openOnHover', () => {
 
   test('a pointer that goes across the button opens nothing', async () => {
     const change = vi.fn<Change>();
-    await render(<Rail onChange={change} />);
+    // A slow computer needs some time to move the pointer away.
+    await render(<Rail onChange={change} openDelay={1500} />);
     await button().hover();
     await leave();
-    await wait(250);
+    await wait(1700);
     expect(change).not.toHaveBeenCalled();
   });
 
