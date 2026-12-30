@@ -1,0 +1,47 @@
+/* Always dark on light, also in a dark scheme: many cameras do not read the opposite. */
+@layer nodaic.parts {
+  .nd-qr-code {
+    flex: none;
+    inline-size: 14rem;
+    max-inline-size: 100%;
+    aspect-ratio: 1;
+    border-radius: var(--nd-radius-s);
+    overflow: hidden;
+
+    &[data-size='small'] {
+      inline-size: 10rem;
+    }
+
+    &[data-size='large'] {
+      inline-size: 20rem;
+    }
+
+    & > svg {
+      display: block;
+      inline-size: 100%;
+      block-size: 100%;
+      forced-color-adjust: none;
+    }
+  }
+
+  .nd-qr-light {
+    fill: #fff;
+  }
+
+  .nd-qr-dark {
+    fill: #000;
+  }
+
+  .nd-qr-fault {
+    display: grid;
+    place-items: center;
+    block-size: 100%;
+    margin: 0;
+    padding: 1rem;
+    border: 1px dashed var(--nd-line-strong);
+    border-radius: inherit;
+    color: var(--nd-dim);
+    font-size: var(--nd-text-s);
+    text-align: center;
+  }
+}

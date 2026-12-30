@@ -77,6 +77,7 @@ export const styleFiles = {
     'progress-circle': 'base tone',
     prose: 'base flow',
     'prose-image': 'base action-dialog button dialog icons lightbox',
+    'qr-code': 'base',
     'radio-group': 'base choice field',
     rating: 'base radio-group visually-hidden',
     reader: 'base button dialog icons scroll-body',

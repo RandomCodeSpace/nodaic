@@ -1275,3 +1275,14 @@ export const quietNames = [
   // @ts-expect-error -- the title is the name already
   <ui.CodeBlock key="" code="ls" title="Command" label="The command" />,
 ];
+
+/** A code for the camera of a phone. */
+export const codes = [
+  <ui.QrCode key="" value={text} label="Open this page" size="small" />,
+  // @ts-expect-error -- an empty code says nothing
+  <ui.QrCode key="" value="" label="Open this page" />,
+  // @ts-expect-error -- a screen reader needs a name
+  <ui.QrCode key="" value={text} />,
+  // @ts-expect-error -- there are three sizes
+  <ui.QrCode key="" value={text} label="Open this page" size={200} />,
+];
