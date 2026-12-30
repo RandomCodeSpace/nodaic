@@ -30,6 +30,7 @@ const text: readonly (readonly [string, readonly string[]])[] = [
   ['on-selected-dim', ['selected']],
   ['on-thumb', ['thumb']],
   ['on-mark', ['mark']],
+  ['on-mark-current', ['mark-current']],
   ['rail-title', ['rail', 'panel']],
   // The lines of a diff: the text and its numbers, and the sign in the color of its tone
   ['ink', ['diff-added', 'diff-removed', 'diff-added-word', 'diff-removed-word']],
@@ -96,6 +97,10 @@ describe.each(looks)('%s', (name) => {
       const bar = color(look, 'bar', scheme);
       expect(contrast(color(look, 'ink', inside), bar)).toBeGreaterThanOrEqual(4.5);
       expect(contrast(color(look, 'dim', inside), bar)).toBeGreaterThanOrEqual(4.5);
+    });
+
+    test('the found word that the user is at is different from the others', () => {
+      expect(ratio('mark-current', 'mark')).toBeGreaterThan(1.6);
     });
 
     test('marks and the limits of controls have a contrast of 3:1 or more', () => {

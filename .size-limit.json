@@ -8,7 +8,7 @@
   {
     "name": "Styles of all components",
     "path": "packages/ui/dist/styles.css",
-    "limit": "26.7 kB"
+    "limit": "27.4 kB"
   },
   {
     "name": "Styles of 16 components, with the tokens of Paper",
@@ -156,7 +156,7 @@
     "path": "packages/ui/dist/index.js",
     "import": "*",
     "ignore": ["react", "react-dom"],
-    "limit": "144 kB"
+    "limit": "146 kB"
   },
   {
     "name": "Styles of the chat components",

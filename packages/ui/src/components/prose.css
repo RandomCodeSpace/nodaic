@@ -459,8 +459,8 @@
       strong,
       summary
     )::highlight(nd-found-current) {
-    background: var(--nd-accent-fill);
-    color: var(--nd-on-accent);
+    background: var(--nd-mark-current);
+    color: var(--nd-on-mark-current);
   }
 }
 

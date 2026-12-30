@@ -21,7 +21,7 @@ export default function Search(): ReactElement {
   const go = (by: number): void => setCurrent((current + by + marks.length) % marks.length);
   return (
     <Stack>
-      <Stack direction="row">
+      <Stack direction="row" align="center" wrap>
         <SearchInput
           label="Find in the file"
           value={query}

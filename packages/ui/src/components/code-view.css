@@ -264,8 +264,8 @@
 
   .nd-code-view-box[data-nd-marks] .nd-code-view-text::highlight(nd-code-current),
   .nd-code-view-box[data-nd-marks] .nd-code-view-text > span::highlight(nd-code-current) {
-    background: var(--nd-accent-fill);
-    color: var(--nd-on-accent);
+    background: var(--nd-mark-current);
+    color: var(--nd-on-mark-current);
   }
 
   @media (forced-colors: active) {
