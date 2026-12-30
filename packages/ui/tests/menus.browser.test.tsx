@@ -1468,6 +1468,14 @@ describe('a closed menu', () => {
   });
 });
 
+const boxes = (selector: string): DOMRect[] =>
+  [...document.querySelectorAll(selector)].map((part) => part.getBoundingClientRect());
+const one = (values: readonly number[]): number => Math.max(...values) - Math.min(...values);
+const middleOf = (part: Element | null): number => {
+  const { top = 0, height = 0 } = part?.getBoundingClientRect() ?? {};
+  return top + height / 2;
+};
+
 describe('a group with columns', () => {
   const plans = [
     {
@@ -1493,9 +1501,6 @@ describe('a group with columns', () => {
       <MenuRadioGroup label="Speed" options={[{ value: 'x', label: 'Normal' }]} defaultValue="x" />
     </Menu>
   );
-  const boxes = (selector: string): DOMRect[] =>
-    [...document.querySelectorAll(selector)].map((part) => part.getBoundingClientRect());
-  const one = (values: readonly number[]): number => Math.max(...values) - Math.min(...values);
 
   test.each([
     ['paper', 700, false],
@@ -1519,16 +1524,12 @@ describe('a group with columns', () => {
       }
       const items = [...document.querySelectorAll('.nd-menu-columns .nd-menu-item')];
       expect(items).toHaveLength(4);
-      for (const item of items) {
-        const middleOf = (part: Element | null): number => {
-          const { top = 0, height = 0 } = part?.getBoundingClientRect() ?? {};
-          return top + height / 2;
-        };
-        const text = item.querySelector('.nd-menu-text');
+      for (const plan of items) {
+        const text = plan.querySelector('.nd-menu-text');
         // On the line of the label, and the mark too
-        expect(Math.abs(middleOf(item.querySelector('.nd-menu-cell')) - middleOf(text))).toBeLessThan(2);
+        expect(Math.abs(middleOf(plan.querySelector('.nd-menu-cell')) - middleOf(text))).toBeLessThan(2);
         if (icons)
-          expect(Math.abs(middleOf(item.querySelector('.nd-menu-icon')) - middleOf(text))).toBeLessThan(2.5);
+          expect(Math.abs(middleOf(plan.querySelector('.nd-menu-icon')) - middleOf(text))).toBeLessThan(2.5);
       }
       // The marks of both groups stand at one place.
       expect(one(boxes('.nd-check').map(({ right }) => right))).toBeLessThan(0.6);
@@ -1547,7 +1548,8 @@ describe('a group with columns', () => {
     const names = page
       .getByRole('menuitemradio')
       .elements()
-      .map((item) => item.textContent.replaceAll(/\s+/g, ' '));
+
+      .map((plan) => plan.textContent.replaceAll(/\s+/g, ' '));
     expect(names.slice(0, 4)).toEqual([
       'Small About 0.34 credits for each request, input only, Input 4, Output 20, Credits per 1M tokens',
       'Medium For a team, Input 12.5, Output 62.5, Credits per 1M tokens',

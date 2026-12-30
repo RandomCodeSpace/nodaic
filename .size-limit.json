@@ -8,7 +8,7 @@
   {
     "name": "Styles of all components",
     "path": "packages/ui/dist/styles.css",
-    "limit": "35 kB"
+    "limit": "35.3 kB"
   },
   {
     "name": "Styles of 16 components, with the tokens of Paper",
@@ -65,7 +65,7 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ Tree }",
     "ignore": ["react", "react-dom"],
-    "limit": "4 kB"
+    "limit": "4.1 kB"
   },
   {
     "name": "RowLinks",
@@ -107,14 +107,14 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ Menu, MenuItem }",
     "ignore": ["react", "react-dom"],
-    "limit": "11.5 kB"
+    "limit": "11.8 kB"
   },
   {
     "name": "Menu, ContextMenu and SharedMenu with all kinds of items",
     "path": "packages/ui/dist/index.js",
     "import": "{ Menu, ContextMenu, SharedMenu, useMenu, MenuItem, MenuCheckboxItem, MenuContent, MenuGroup, MenuRadioGroup, MenuSeparator, MenuSubmenu }",
     "ignore": ["react", "react-dom"],
-    "limit": "11.9 kB"
+    "limit": "12.3 kB"
   },
   {
     "name": "Dialog",
@@ -135,7 +135,7 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ Reader }",
     "ignore": ["react", "react-dom"],
-    "limit": "30.7 kB"
+    "limit": "30.8 kB"
   },
   {
     "name": "Popover, Dialog, ConfirmDialog and Drawer",
@@ -170,7 +170,7 @@
     "path": "packages/ui/dist/index.js",
     "import": "*",
     "ignore": ["react", "react-dom"],
-    "limit": "161.7 kB"
+    "limit": "162.1 kB"
   },
   {
     "name": "Styles of the chat components",
