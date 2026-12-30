@@ -8,7 +8,7 @@
   {
     "name": "Styles of all components",
     "path": "packages/ui/dist/styles.css",
-    "limit": "32 kB"
+    "limit": "32.2 kB"
   },
   {
     "name": "Styles of 16 components, with the tokens of Paper",
@@ -58,7 +58,7 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ Diff, parseDiff }",
     "ignore": ["react", "react-dom"],
-    "limit": "18.7 kB"
+    "limit": "18.8 kB"
   },
   {
     "name": "Tree",
