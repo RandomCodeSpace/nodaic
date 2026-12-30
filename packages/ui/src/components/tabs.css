@@ -26,8 +26,10 @@
       display: none;
     }
 
+    /* The names get shorter before the line scrolls. */
     & > .nd-tab {
-      flex: none;
+      flex: 0 1 auto;
+      min-inline-size: min(6.5rem, max-content);
 
       &:focus-visible {
         outline-offset: -2px;
@@ -104,13 +106,12 @@
     }
 
     &[data-active] {
-      --nd-ink: var(--nd-on-thumb);
-      --nd-text: var(--nd-on-thumb);
+      --nd-ink: var(--nd-on-tab);
+      --nd-text: var(--nd-on-tab);
       --nd-dim: var(--nd-on-selected-dim);
       --nd-neutral-text: var(--nd-on-selected-dim);
-      background: var(--nd-thumb);
-      box-shadow: var(--nd-edge-tab);
-      color: var(--nd-on-thumb);
+      background: var(--nd-tab);
+      color: var(--nd-on-tab);
     }
 
     &[data-disabled] {
@@ -150,6 +151,11 @@
       outline: 2px solid var(--nd-focus);
       outline-offset: 2px;
     }
+
+    /* The old panel waits for the end of all movements in it, and a soft edge that follows the scroll never ends. */
+    .nd-tabs > &:is([hidden], [data-ending-style]) {
+      display: none;
+    }
   }
 
   /* Safari takes 100% of a largest height as a height, so this part grows and has a largest size. */
@@ -168,10 +174,6 @@
       padding-block-end: 0.25rem;
       overflow: auto;
       overscroll-behavior: contain;
-
-      &[hidden] {
-        display: none;
-      }
 
       &:focus-visible {
         outline-offset: -2px;

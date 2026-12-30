@@ -34,6 +34,7 @@ const text: readonly (readonly [string, readonly string[]])[] = [
   // In a part that is selected, they are `ink` and `dim`.
   ['on-selected-dim', ['selected', 'thumb']],
   ['on-thumb', ['thumb']],
+  ['on-warning-soft', ['warning-soft']],
   ['on-mark', ['mark']],
   ['on-mark-current', ['mark-current']],
   ['rail-title', ['rail', 'panel']],

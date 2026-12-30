@@ -86,6 +86,9 @@
     /* The ground of code */
     --nd-code: light-dark(#f3f5f3, #0f1214);
     --nd-edge-code: 0 0 0 1px light-dark(#dfe3e0, #343a3e);
+    /* The chosen tab */
+    --nd-tab: var(--nd-thumb);
+    --nd-on-tab: var(--nd-on-thumb);
     --nd-box-line: 2px;
     --nd-highlight: light-dark(#e4eff8, #21394c);
     --nd-row-selected: light-dark(#d3e5f4, #1d374b);
@@ -116,6 +119,9 @@
     --nd-warning-wash: light-dark(#ffffff, #1b1f22);
     --nd-warning-tag: light-dark(#f7b500, #f7b500);
     --nd-on-warning-tag: light-dark(#15181a, #0b0d0e);
+    /* A button for a choice that permits more */
+    --nd-warning-soft: light-dark(#fdeebf, #463a12);
+    --nd-on-warning-soft: light-dark(#5c4200, #ffe08a);
     --nd-attention: light-dark(#d35906, #f78634);
     --nd-attention-text: light-dark(#a33e02, #feae6a);
     --nd-attention-wash: light-dark(#ffffff, #1b1f22);

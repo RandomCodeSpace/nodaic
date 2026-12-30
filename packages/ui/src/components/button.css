@@ -137,6 +137,20 @@
       }
     }
 
+    /* Its words start at the edge of the text around it, and its ground shows only below the pointer. */
+    &[data-flush] {
+      margin-inline-start: calc(-0.8125rem - 1px);
+      font-weight: inherit;
+
+      &[data-size='small'] {
+        margin-inline-start: calc(-0.625rem - 1px);
+      }
+
+      &[data-size='tiny'] {
+        margin-inline-start: calc(-0.4375rem - 1px);
+      }
+    }
+
     &[data-variant='quiet'] {
       background: transparent;
       box-shadow: none;
@@ -210,18 +224,18 @@
 
     /* A choice that permits more */
     &[data-variant='secondary'][data-tone='warning'] {
-      --nd-button-ink: var(--nd-warning-text);
-      background: color-mix(in srgb, var(--nd-warning) 16%, transparent);
-      color: var(--nd-warning-text);
+      --nd-button-ink: var(--nd-on-warning-soft);
+      background: var(--nd-warning-soft);
+      color: var(--nd-on-warning-soft);
 
       @media (hover: hover) {
         &:hover {
-          background: color-mix(in srgb, var(--nd-warning) 24%, transparent);
+          background: color-mix(in srgb, var(--nd-warning-soft), var(--nd-warning) 14%);
         }
       }
 
       &:active {
-        background: color-mix(in srgb, var(--nd-warning) 30%, transparent);
+        background: color-mix(in srgb, var(--nd-warning-soft), var(--nd-warning) 26%);
       }
     }
 

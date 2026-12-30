@@ -26,10 +26,16 @@ export interface ButtonLook {
 
 /** The variants that can have a tone. */
 export type Toned =
-  | { variant: 'primary'; tone?: 'danger' | undefined }
-  | { variant?: 'secondary' | undefined; tone?: 'warning' | undefined }
-  | { variant: 'danger'; tone?: never }
-  | { variant: 'quiet' | 'link'; tone?: Tone | undefined };
+  | { variant: 'primary'; tone?: 'danger' | undefined; flush?: never }
+  | { variant?: 'secondary' | undefined; tone?: 'warning' | undefined; flush?: never }
+  | { variant: 'danger'; tone?: never; flush?: never }
+  | { variant: 'link'; tone?: Tone | undefined; flush?: never }
+  | {
+      variant: 'quiet';
+      tone?: Tone | undefined;
+      /** The words start at the edge of the text around the button, for example in a list of such buttons. */
+      flush?: boolean;
+    };
 
 export interface ButtonBase extends Omit<NativeProps<'button'>, 'formAction'>, ButtonLook {
   /** An address. React writes an inline script for a function, and a strict content policy blocks that. */

@@ -77,6 +77,9 @@
     /* The ground of code: a little lower than the page, so that an answer with much code stays calm */
     --nd-code: light-dark(#eae7e0, #12110e);
     --nd-edge-code: 0 0 0 1px light-dark(#3c3c4314, #f2eee517);
+    /* The chosen tab. It must also show on a raised surface. */
+    --nd-tab: var(--nd-fill);
+    --nd-on-tab: var(--nd-ink);
     --nd-box-line: 1px;
     --nd-highlight: light-dark(#ebe8e1, #3b3830);
     --nd-row-selected: light-dark(#cfddf0, #2d3846);
@@ -107,6 +110,9 @@
     --nd-warning-wash: light-dark(#f7e8c4, #372b14);
     --nd-warning-tag: light-dark(#f5e2ab, #453615);
     --nd-on-warning-tag: light-dark(#5c3b00, #f2d594);
+    /* A button for a choice that permits more */
+    --nd-warning-soft: light-dark(#f5e2ab, #453615);
+    --nd-on-warning-soft: light-dark(#5c3b00, #f2d594);
     --nd-attention: light-dark(#cd5706, #ec8941);
     --nd-attention-text: light-dark(#a03302, #feae6c);
     --nd-attention-wash: light-dark(#fae3d3, #3b2616);
