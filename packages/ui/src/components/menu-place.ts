@@ -10,6 +10,9 @@ const edge = 8;
 /** The space to the button. */
 const gap = 4;
 
+/** Where each box is now. A value that stays the same is not written again, so the browser has nothing to do. */
+const places = new WeakMap<HTMLElement, { x: number; y: number; room: number; side: Side }>();
+
 /**
  * Puts a list beside its button, in the window. The side stays the same while the list is open: if the content becomes
  * higher, the list scrolls, and it does not cover its button.
@@ -22,16 +25,19 @@ export function place(
   wish: Wish,
   kept: Side | undefined,
 ): Side {
-  const rtl = control !== null && getComputedStyle(control).direction === 'rtl';
-  box.dir = rtl ? 'rtl' : 'ltr';
-  box.style.translate = 'none';
+  const last = places.get(box);
+  const direction = control ? getComputedStyle(control).direction : 'ltr';
+  const rtl = direction === 'rtl';
+  // A new direction makes the browser look at each item again, so it is only here if the page does not give it.
+  if (getComputedStyle(box).direction !== direction) box.dir = direction;
   const { clientWidth, clientHeight } = document.documentElement;
   const from = point
     ? new DOMRect(point.x, point.y, 0, 0)
     : (control?.getBoundingClientRect() ?? new DOMRect(edge, edge, 0, 0));
   // A parent with a transform moves the zero of the box.
-  const zero = list.getBoundingClientRect();
-  const { width } = zero;
+  const now = list.getBoundingClientRect();
+  const { width } = now;
+  const zero = { left: now.left - (last?.x ?? 0), top: now.top - (last?.y ?? 0) };
   const full = list.scrollHeight + list.offsetHeight - list.clientHeight;
   const space = point ? 0 : wish.side === 'beside' ? 2 : gap;
 
@@ -76,8 +82,11 @@ export function place(
     Math.max(edge, Math.min(value, all - size - edge));
   x = inside(x, width, clientWidth);
   y = inside(y, Math.min(full, room), clientHeight);
-  box.dataset['side'] = side;
-  box.style.setProperty('--nd-menu-room', `${String(room)}px`);
-  box.style.translate = `${String(Math.round(x - zero.left))}px ${String(Math.round(y - zero.top))}px`;
+  const next = { x: Math.round(x - zero.left), y: Math.round(y - zero.top), room, side };
+  if (last?.side !== side) box.dataset['side'] = side;
+  if (last?.room !== room) list.style.maxBlockSize = `${String(room)}px`;
+  if (last?.x !== next.x || last.y !== next.y)
+    box.style.translate = `${String(next.x)}px ${String(next.y)}px`;
+  places.set(box, next);
   return side;
 }
