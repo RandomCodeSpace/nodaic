@@ -28,6 +28,14 @@ export interface RailMessage {
   time?: string;
 }
 
+/** More words for the card of one message. */
+export interface RailPreview {
+  /** The start of the message, in the place of its `text`, for example the name of a file. */
+  text?: string | undefined;
+  /** The start of the answer. It tells two similar questions apart. */
+  reply?: string | undefined;
+}
+
 interface MessageRailBase extends Omit<NativeProps<'div'>, 'children'> {
   /** All messages of the user, in their order. With `onGo`, some of them can be not in the page. */
   messages: readonly RailMessage[];
@@ -37,6 +45,11 @@ interface MessageRailBase extends Omit<NativeProps<'div'>, 'children'> {
    * error, the old mark comes back. `signal` tells that the user chose a different message.
    */
   onGo?: (id: string, options: { signal: AbortSignal }) => void | Promise<boolean>;
+  /**
+   * Gives more words for the card of this message, as plain text. The rail calls it one time when a card opens, and never for
+   * all marks, so it can look for the answer then. Without a result, or with an error, the card has only the message.
+   */
+  preview?: (id: string) => RailPreview | undefined;
   /** The last message of the user above the visible part, if it is not in the page. */
   present?: string | undefined;
 }
@@ -60,11 +73,13 @@ const page = 10;
 const wheelUnits = [1, 20, 600];
 
 function startOf(text: string, length: number): string {
-  const line = text
+  // A long answer can be very long, so only its start is read.
+  const from = text.trimStart();
+  const line = from
     .slice(0, length + 1)
     .replaceAll(/\s+/g, ' ')
     .trim();
-  return text.length > length ? `${line.slice(0, length)}…` : line;
+  return from.length > length ? `${line.slice(0, length)}…` : line;
 }
 
 /**
@@ -85,6 +100,20 @@ export const MessageRail = withRef(function MessageRail(
     );
   return rest.messages.length < least ? null : <Rail {...rest} box={box} outerRef={ref} />;
 });
+
+/** An application without types can give anything. */
+const read = (value: unknown): string => (typeof value === 'string' ? value : '');
+
+/** The words of the application. A fault in its function must not take the rail away. */
+function askFor(preview: MessageRailBase['preview'], id: string): { text: string; reply: string } {
+  let given: RailPreview | undefined;
+  try {
+    given = preview?.(id);
+  } catch {
+    // The card has only the message.
+  }
+  return { text: read(given?.text), reply: read(given?.reply) };
+}
 
 interface Chosen {
   index: number;
@@ -107,6 +136,7 @@ function goAlone({ view, list }: RailValue, element: Element): Going | undefined
 function Rail({
   messages,
   onGo,
+  preview,
   present,
   box,
   outerRef,
@@ -126,6 +156,10 @@ function Rail({
   /** The message that the application loads. */
   const [waiting, setWaiting] = useState<string | null>(null);
   const count = messages.length;
+  const chosenId = chosen ? messages[chosen.index]?.id : undefined;
+  const ask = useRef(preview);
+  const [asked, setAsked] = useState<{ id: string; text: string; reply: string } | null>(null);
+  const more = asked && asked.id === chosenId ? asked : undefined;
   const now = (): number => chosen?.index ?? marks.current?.all.present() ?? count - 1;
 
   /** Writes the value without React, because it changes while the person scrolls. */
@@ -135,9 +169,11 @@ function Rail({
     const facts = [words.placeOf(index + 1, count), message?.time];
     if (waiting !== null && message?.id === waiting) facts.push(words.loading);
     slider.current?.setAttribute('aria-valuenow', String(index + 1));
+    const text = startOf(more?.text ?? '', 100) || startOf(message?.text ?? '', 100) || words.userMessage;
+    const reply = startOf(more?.reply ?? '', 100);
     slider.current?.setAttribute(
       'aria-valuetext',
-      `${facts.filter(Boolean).join(', ')}: ${startOf(message?.text ?? '', 100) || words.userMessage}`,
+      `${facts.filter(Boolean).join(', ')}: ${text}${reply ? `. ${words.answerIs(reply)}` : ''}`,
     );
   };
   const latest = useRef(say);
@@ -171,6 +207,14 @@ function Rail({
     say();
   };
   useLayoutEffect(update);
+  useLayoutEffect(() => {
+    ask.current = preview;
+  });
+  // Only a new card asks. A new render does not, for example while an answer grows.
+  useLayoutEffect(() => {
+    if (chosenId !== undefined && ask.current) setAsked({ id: chosenId, ...askFor(ask.current, chosenId) });
+    else setAsked(null);
+  }, [chosenId]);
   const first = useRef(update);
   useEffect(() => {
     // The box can come later in the page than the rail. Then it is not there before this moment.
@@ -289,6 +333,7 @@ function Rail({
   };
 
   const message = chosen ? messages[chosen.index] : undefined;
+  const reply = startOf(more?.reply ?? '', 300);
   const fact = message && message.id === waiting ? words.loading : message?.time;
   return (
     <div {...rest} ref={joined} className={cx('nd-message-rail-place nd-chat', className)}>
@@ -322,12 +367,25 @@ function Rail({
       </div>
       {chosen && message ? (
         // The slider says the same as its value.
-        <div className="nd-popup nd-message-rail-card nd" aria-hidden="true">
+        <div
+          className="nd-popup nd-message-rail-card nd"
+          data-preview={preview ? '' : undefined}
+          aria-hidden="true"
+        >
           <span className="nd-message-rail-facts nd">
-            <span className="nd-part nd">{words.placeOf(chosen.index + 1, count)}</span>
-            {fact ? <span className="nd-part nd">{fact}</span> : null}
+            <span className="nd-part nd" dir="auto">
+              {words.placeOf(chosen.index + 1, count)}
+            </span>
+            {fact ? <span className="nd-message-rail-fact nd">{fact}</span> : null}
           </span>
-          <span className="nd-message-rail-text nd">{startOf(message.text, 300) || words.userMessage}</span>
+          <span className="nd-message-rail-text nd" dir="auto">
+            {startOf(more?.text ?? '', 300) || startOf(message.text, 300) || words.userMessage}
+          </span>
+          {reply ? (
+            <span className="nd-message-rail-reply nd" dir="auto">
+              {reply}
+            </span>
+          ) : null}
         </div>
       ) : null}
     </div>

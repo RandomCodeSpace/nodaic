@@ -122,6 +122,8 @@ export const correct: ReactElement[] = [
   <ConversationPages read={async () => ({ items: [{ id: 'a' }] })}>{() => null}</ConversationPages>,
   <MessageRail messages={[]} present="a" onGo={async (id, { signal }) => id === 'a' && !signal.aborted} />,
   <MessageRail messages={[]} view={box} list={box} atEnd onGo={nothing} />,
+  <MessageRail messages={[]} preview={(id) => ({ text: id, reply: 'Because.' })} />,
+  <MessageRail messages={[]} preview={() => undefined} />,
   <MessageActions value="good" onValueChange={nothing} />,
   <MessageActions defaultValue={null} copy="a" />,
   <Prompts title="Ideas" options={[{ value: 'a', label: 'A' }]} onSelect={(value) => value === 'a'} />,
@@ -242,6 +244,8 @@ export const wrong: ReactElement[] = [
   <MessageRail messages={[{ id: 'a' }]} />,
   // @ts-expect-error -- the rail has its own content
   <MessageRail messages={[]}>A</MessageRail>,
+  // @ts-expect-error -- the card is open now, so it cannot wait
+  <MessageRail messages={[]} preview={async () => ({ reply: 'Later' })} />,
   // @ts-expect-error -- an action must do something
   <SelectionBar within={area} actions={[{ label: 'Quote' }]} />,
   // @ts-expect-error -- a number, or nothing
