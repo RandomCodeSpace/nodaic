@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { countText } from './count-text.ts';
 import { useWords, type BaseWords } from './words.tsx';
 
 /** The texts of a diff. They are not in `words.tsx`, because each component with a text loads that file. */
@@ -10,7 +11,7 @@ const english = {
   diffAdded: 'Added',
   diffAddedLine: 'added',
   diffBefore: (count: number): string =>
-    count === 1 ? '1 unchanged line' : `${count.toLocaleString('en')} unchanged lines`,
+    count === 1 ? '1 unchanged line' : `${countText(count)} unchanged lines`,
   diffBinary: 'This file is not a text, so there are no lines to show.',
   diffChange: 'Change',
   diffChanged: 'Changed',
@@ -19,8 +20,8 @@ const english = {
   diffFailed: 'The diff did not load.',
   diffLines: (from: number, to: number): string =>
     from === to ? `Line ${String(from)}` : `Lines ${String(from)}–${String(to)}`,
-  diffLinesAdded: (count: number): string => `${String(count)} added`,
-  diffLinesRemoved: (count: number): string => `${String(count)} removed`,
+  diffLinesAdded: (count: number): string => `${countText(count)} added`,
+  diffLinesRemoved: (count: number): string => `${countText(count)} removed`,
   diffNewLine: 'New line',
   diffNoNewline: 'No line end at the end of the file',
   diffOldLine: 'Old line',
@@ -36,7 +37,7 @@ const english = {
   done: 'Done',
   editComment: (line: string): string => `Edit the comment: ${line}`,
   removeComment: (line: string): string => `Remove the comment: ${line}`,
-  showAllLines: (count: number): string => `Show all ${String(count)} lines`,
+  showAllLines: (count: number): string => `Show all ${countText(count)} lines`,
 };
 
 export type DiffWords = typeof english;

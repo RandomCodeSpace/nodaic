@@ -20,6 +20,7 @@ import {
 import { flushSync } from 'react-dom';
 import { Button, IconButton } from './button.tsx';
 import type { Name } from './closed-types.ts';
+import { useCountText } from './count-text.ts';
 import { cx } from './cx.ts';
 import { DiffCount } from './diff-count.tsx';
 import {
@@ -361,7 +362,8 @@ function OneName({
   children: ReactElement;
 }): ReactElement {
   const { folder, start, end } = cutName(path);
-  const shortest = [start + end, added > 0 && `+${String(added)}`, removed > 0 && `−${String(removed)}`];
+  const text = useCountText();
+  const shortest = [start + end, added > 0 && `+${text(added)}`, removed > 0 && `−${text(removed)}`];
   return (
     <span
       className="nd-diff-path nd"

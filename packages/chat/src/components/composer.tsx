@@ -1,6 +1,14 @@
 'use client';
 
-import { cx, focusCameByKey, useJoinedRef, useScrollStop, watchInput, withRef } from '@nodaic/ui/internal';
+import {
+  cx,
+  focusCameByKey,
+  useCountText,
+  useJoinedRef,
+  useScrollStop,
+  watchInput,
+  withRef,
+} from '@nodaic/ui/internal';
 import {
   Button,
   ButtonGroup,
@@ -368,11 +376,12 @@ export const Composer = withRef(function Composer(
   ) : (
     sendButton
   );
+  const numberText = useCountText();
   const said = tried === 'send' ? why : tried === 'files' ? filesOff : null;
   const count =
     maxLength !== undefined && text.length >= maxLength * 0.8 ? (
       <span className="nd-composer-count nd" aria-hidden="true" data-over={tooLong || undefined}>
-        {text.length} / {maxLength}
+        {numberText(text.length)} / {numberText(maxLength)}
       </span>
     ) : null;
   const filesButton = (

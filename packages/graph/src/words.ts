@@ -1,3 +1,5 @@
+import { countText } from '@nodaic/ui/internal';
+
 /** The texts that the graph has of its own. */
 export const english = {
   actualSize: 'Zoom to 100%',
@@ -6,7 +8,8 @@ export const english = {
     `Go to the node that ${from} must connect to, and press Enter. Press Escape to stop.`,
   contents: 'Nodes and connections',
   controls: 'View',
-  deleted: (count: number): string => (count === 1 ? 'Deleted 1 item.' : `Deleted ${String(count)} items.`),
+  deleted: (count: number): string =>
+    count === 1 ? 'Deleted 1 item.' : `Deleted ${countText(count)} items.`,
   copySource: 'Copy the text of the diagram',
   diagram: 'Diagram',
   /** The name of each kind. The other kinds are only a diagram. */
@@ -72,7 +75,7 @@ export const english = {
   resetLayout: 'Reset layout',
   selected: 'selected',
   some: (shown: number, inView: number, all: number): string =>
-    `This list has ${String(shown)} nodes. ${String(inView)} of the ${String(all)} nodes of the graph are in the view.`,
+    `This list has ${countText(shown)} nodes. ${countText(inView)} of the ${countText(all)} nodes of the graph are in the view.`,
   source: 'Text of the diagram',
   tooLong: (most: number): string => `The text has more than ${String(most)} characters.`,
   tooSlow: (seconds: number): string => `It needs more than ${String(seconds)} seconds.`,

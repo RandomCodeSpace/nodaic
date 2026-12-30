@@ -1,6 +1,7 @@
 'use client';
 
 import type { ForwardedRef, ReactElement } from 'react';
+import { countText } from './count-text.ts';
 import { cx } from './cx.ts';
 import { useDiffWords } from './diff-words.ts';
 import type { NativeProps } from './native-props.ts';
@@ -31,12 +32,12 @@ export const DiffCount = withRef(function DiffCount(
       ) : null}
       {plus ? (
         <span className="nd-diff-plus nd" dir="ltr" aria-hidden="true">
-          +{added}
+          +{countText(added, words.locale)}
         </span>
       ) : null}
       {minus ? (
         <span className="nd-diff-minus nd" dir="ltr" aria-hidden="true">
-          −{removed}
+          −{countText(removed, words.locale)}
         </span>
       ) : null}
     </span>
