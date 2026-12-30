@@ -5,7 +5,7 @@ import type { ReactElement } from 'react';
 import { expect, test } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
-import { Code, FileLink, Prose, Row, RowList } from '../src/index.ts';
+import { Code, FileLink, Prose, Row, RowList, Text } from '../src/index.ts';
 import { setLook } from './setup.ts';
 
 /** The same letters in both pieces, so their lowest and their highest pixels must be in the same rows. */
@@ -99,6 +99,9 @@ test.each(['paper', 'transit'].flatMap((look) => ['light', 'dark'].map((scheme) 
   },
 );
 
+const colorsOf = (selector: string): Set<string> =>
+  new Set([...document.querySelectorAll(selector)].map((part) => getComputedStyle(part).color));
+
 test.each(['paper', 'transit'].flatMap((look) => ['light', 'dark'].map((scheme) => ({ look, scheme }))))(
   'the folder is quiet in a short and in a long path, and the name and the icon lead: $look, $scheme',
   async ({ look, scheme }) => {
@@ -116,8 +119,6 @@ test.each(['paper', 'transit'].flatMap((look) => ['light', 'dark'].map((scheme) 
         <span id="dim" className="test-dim" />
       </Prose>,
     );
-    const colorsOf = (selector: string): Set<string> =>
-      new Set([...document.querySelectorAll(selector)].map((part) => getComputedStyle(part).color));
     const [quiet] = colorsOf('#dim');
     expect(colorsOf('#links :is(.nd-file-link-quiet, .nd-file-link-folder)')).toEqual(new Set([quiet]));
     const names = colorsOf('#links :is(.nd-file-link-name, .nd-file-link-lines, svg), #links .nd-file-link');
@@ -137,3 +138,69 @@ test('the space above the letters is a border, because it has whole pixels at ea
     expect([borderTopWidth, paddingTop]).toEqual(['2px', '0px']);
   }
 });
+
+const lines = (part: ReactElement | string): ReactElement => (
+  <div data-testid="lines">
+    <Text size="s">{part}</Text>
+    <Text>{part}</Text>
+    <Text size="l">{part}</Text>
+    <Prose>
+      <p>{part}</p>
+    </Prose>
+    <Prose size="large">
+      <p>{part}</p>
+    </Prose>
+  </div>
+);
+const heights = (): number[] =>
+  [...document.querySelectorAll('[data-testid=lines] > :not(.nd-prose), [data-testid=lines] p')].map(
+    (each) => each.getBoundingClientRect().height,
+  );
+
+/** An icon of a different library, with a size and a color of its own */
+const foreign = (
+  <svg width="24" height="24" viewBox="0 0 24 24">
+    <rect width="24" height="24" fill="#c22" />
+  </svg>
+);
+
+test.each(['paper', 'transit'])(
+  'the icon has 14 px in the middle of the ground, and no line becomes higher: %s',
+  async (look) => {
+    setLook(look, 'light');
+    await page.viewport(1200, 900);
+    const long = 'packages/server/src/components/session-store.ts';
+    for (const icon of [undefined, foreign]) {
+      const links = (
+        <>
+          <FileLink path="src/app.ts" href="/a" icon={icon} /> <FileLink path={long} href="/a" icon={icon} />{' '}
+          <FileLink path="a.ts" label="the report" href="/a" icon={icon} />{' '}
+          <FileLink path="src/app.ts" plain icon={icon} /> <FileLink path="src/app.ts" busy icon={icon} />
+        </>
+      );
+      const screen = await render(lines('Just a text'));
+      await document.fonts.ready;
+      const before = heights();
+      await screen.rerender(lines(links));
+      // `Code` alone makes some lines half a pixel or one pixel higher, but never a link more than this.
+      for (const [at, height] of heights().entries())
+        expect(height - (before[at] ?? 0), String(at)).toBeLessThanOrEqual(0.51);
+      const marks = [...document.querySelectorAll('.nd-file-link-icon > *')];
+      expect(marks).toHaveLength(25);
+      for (const mark of marks) {
+        const box = mark.getBoundingClientRect();
+        const ground =
+          mark.closest('.nd-file-link-short, .nd-file-link-box')?.getBoundingClientRect() ?? new DOMRect();
+        expect([box.width, box.height]).toEqual([14, 14]);
+        const middle = box.top + box.height / 2 - ground.top - ground.height / 2;
+        // The points of a file that opens stand in the middle of the small letters.
+        expect(Math.abs(middle), mark.closest('[data-testid=lines] > *')?.className).toBeLessThanOrEqual(
+          mark.matches('svg') ? 0.75 : 2,
+        );
+        expect(box.top).toBeGreaterThanOrEqual(ground.top);
+        expect(box.bottom).toBeLessThanOrEqual(ground.bottom);
+      }
+      await screen.unmount();
+    }
+  },
+);

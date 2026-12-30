@@ -230,7 +230,6 @@
     font-family: var(--nd-font);
   }
 
-  /* The icon has the size of the letters, so it does not make the line higher. */
   .nd-file-link-icon {
     display: contents;
 
@@ -239,10 +238,15 @@
       display: inline-block;
       flex: none;
       align-self: center;
-      inline-size: 0.875em;
-      block-size: 0.875em;
+      /* One size in each text, or the mark of a kind of file is too small. It is lower than the letters with their space. */
+      inline-size: 0.875rem;
+      block-size: 0.875rem;
       margin-inline-end: 0.25em;
-      vertical-align: -0.08em;
+      /*
+       * Its middle is the middle of the ground, which is 0.235em and 2 px above the line of the letters. Letters that need the
+       * small step down have a lower ground.
+       */
+      vertical-align: calc(0.235em - 0.3125rem - var(--nd-nudge) * 0.65);
     }
 
     & > .nd-spinner {
