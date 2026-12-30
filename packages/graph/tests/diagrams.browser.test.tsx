@@ -114,9 +114,9 @@ describe('a text that nobody checked', () => {
     const screen = await render(<Mermaid text={text} {...props} onFault={faults} />);
     await expect.poll(() => faults.mock.calls.length, slow).toBe(1);
     expect(faults.mock.calls[0]?.[0]).toMatchObject(expected);
-    expect(screen.container.querySelector('.nd-mermaid-fault')?.textContent).toMatch(
-      /^The diagram could not be drawn: .{5,}/,
-    );
+    await expect
+      .poll(() => screen.container.querySelector('.nd-mermaid-fault')?.textContent ?? '')
+      .toMatch(/^The diagram could not be drawn: .{5,}/);
     expect(screen.container.querySelector('code')?.textContent).toBe(text);
     expect(screen.container.querySelector('b')).toBeNull();
     await expectNoFaults();

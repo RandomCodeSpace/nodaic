@@ -27,7 +27,9 @@ function Small(props: { embedded?: boolean; onConnect?: () => void }): ReactElem
   );
 }
 const live = (): Promise<void> =>
-  expect.poll(() => all('.nd-graph-live .nd-graph-port').length, { timeout: 15_000 }).toBeGreaterThan(3);
+  expect
+    .poll(() => all('.nd-graph-live[data-ready] .nd-graph-port').length, { timeout: 15_000 })
+    .toBeGreaterThan(3);
 
 beforeEach(async () => {
   await page.viewport(900, 700);

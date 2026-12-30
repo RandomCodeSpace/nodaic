@@ -322,7 +322,8 @@ describe('the live flowchart', () => {
       const [a, b] = ['s0', 's1'].map((name) => nodeOf(screen.container, name).getBoundingClientRect());
       return (b?.y ?? 0) > (a?.y ?? 0) + 20;
     };
-    expect(isDown()).toBe(true);
+    // The first frame can have the width of the last diagram.
+    await expect.poll(isDown, slow).toBe(true);
     screen.container.firstElementChild?.classList.remove('chart-box');
     await expect.poll(isDown, slow).toBe(false);
     expect(zoomOf(screen.container)).toBeGreaterThan(0.75);
