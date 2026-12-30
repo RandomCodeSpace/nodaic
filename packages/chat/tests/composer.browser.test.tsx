@@ -1,4 +1,4 @@
-import { createRef, useRef, useState, type ReactElement } from 'react';
+import { createRef, useRef, useState, type ComponentProps, type ReactElement } from 'react';
 import { Button, IconButton, MenuItem, ScrollArea, SearchIcon, Text, TextInput } from '@nodaic/ui';
 import { describe, expect, onTestFinished, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
@@ -890,6 +890,15 @@ test('stop has the size of the send button', async () => {
   await expectNoFaults();
 });
 
+const draft = (more: Partial<ComponentProps<typeof Composer>>): ReactElement => (
+  <Composer onSend={nothing} onFiles={nothing} defaultValue="A draft" {...(more as object)} />
+);
+const looks = (): string[] =>
+  ['.nd-composer', '.nd-composer-text', '[aria-label="Add files"]'].flatMap((part) => {
+    const { color, backgroundColor, boxShadow } = getComputedStyle(find(part));
+    return [color, backgroundColor, boxShadow];
+  });
+
 describe('a field that is off', () => {
   test.each([
     ['paper', 'light'],
@@ -918,6 +927,17 @@ describe('a field that is off', () => {
     // It is active again, and it is a card again.
     await screen.rerender(<Composer onSend={nothing} />);
     expect(getComputedStyle(find('.nd-composer')).boxShadow).not.toBe(other.boxShadow);
+  });
+
+  test('looks ready while the application sends, so that nothing flashes', async () => {
+    const screen = await render(draft({}));
+    const ready = looks();
+    await screen.rerender(draft({ busy: true, disabled: true }));
+    expect(looks()).toEqual(ready);
+    // It takes no letters, and a phone closes its keyboard.
+    await expect.element(page.getByRole('textbox', { name: 'Message' })).toBeDisabled();
+    await screen.rerender(draft({ disabled: true }));
+    await expect.poll(looks).not.toEqual(ready);
   });
 
   test('takes no words, no files and no focus, and its own buttons still work', async () => {

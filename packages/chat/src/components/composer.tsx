@@ -148,7 +148,8 @@ type Permission =
   | {
       /**
        * The complete field is off, for example in a view that takes no messages. It takes no words and no files, and it
-       * cannot send. Your own buttons in it still work. If only the sending is off, use `canSend`.
+       * cannot send. Your own buttons in it still work. If only the sending is off, use `canSend`. Together with `busy`, it
+       * looks ready, so that nothing flashes while a message goes out.
        */
       disabled?: boolean | undefined;
       /** If the message can be sent. Without it, a text or a file is necessary. */
@@ -239,6 +240,8 @@ export const Composer = withRef(function Composer(
   const tooLong = maxLength !== undefined && text.length > maxLength;
   const written = !hidden && (text.trim() !== '' || Children.count(attachments) > 0);
   const stopped = running && !sendWhileRunning;
+  // While the application sends, the field can be off for a moment. The complete card must not go grey for that.
+  const looksOff = disabled && !busy;
   const ready = !disabled && !busy && !stopped && !tooLong && (canSend ?? written);
   const why = !disabled && (canSend ?? true) ? undefined : reason;
   const ghost = text === '' && ghostText && !disabled && !field.readOnly ? ghostText : undefined;
@@ -375,7 +378,8 @@ export const Composer = withRef(function Composer(
   const filesButton = (
     <IconButton
       label={words.addFiles}
-      disabled={disabled || Boolean(filesOff)}
+      // The input behind it is off all the time.
+      disabled={looksOff || Boolean(filesOff)}
       onClick={() => picker.current?.click()}
     >
       <PlusIcon />
@@ -392,7 +396,7 @@ export const Composer = withRef(function Composer(
       data-invalid={tooLong || undefined}
       data-hide={hidden ? hide : undefined}
       data-raised={raised ? '' : undefined}
-      data-off={disabled ? '' : undefined}
+      data-off={looksOff ? '' : undefined}
       data-by-key={byKey ? '' : undefined}
       data-inline={inline ? '' : undefined}
       data-size={size === 'large' || size === 'medium' ? size : undefined}

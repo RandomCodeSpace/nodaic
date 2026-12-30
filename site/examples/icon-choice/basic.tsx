@@ -9,8 +9,7 @@ export default function ListIcon(): ReactElement {
       defaultValue="star"
       options={[
         { value: '', label: 'No icon' },
-        ...icons.slice(0, 7),
-        { value: 'party', label: 'Party', text: '🎉' },
+        ...icons.slice(0, 8),
         { value: 'letters', label: 'The letters AB', text: 'AB' },
       ]}
     />

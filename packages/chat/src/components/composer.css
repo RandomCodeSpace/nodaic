@@ -224,7 +224,7 @@
       opacity: 1;
     }
 
-    &:disabled {
+    .nd-composer[data-off] &:disabled {
       color: var(--nd-faint);
 
       &::placeholder {
