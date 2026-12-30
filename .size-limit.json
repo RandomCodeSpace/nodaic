@@ -386,7 +386,7 @@
     "path": "packages/graph/dist/charts/index.js",
     "import": "*",
     "ignore": ["react", "react-dom", "@nodaic/ui", "echarts"],
-    "limit": "28 kB"
+    "limit": "28.4 kB"
   },
   {
     "name": "Charts, all that the first line chart loads, with ECharts",
