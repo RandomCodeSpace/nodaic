@@ -1,3 +1,5 @@
+import '../src/looks/paper-fonts.css';
+import '../src/looks/transit-fonts.css';
 import './rooms.css';
 import { useRef, useState, type ReactElement } from 'react';
 import { describe, expect, test, vi } from 'vitest';
@@ -13,6 +15,7 @@ import {
   ChoiceCards,
   ChoiceList,
   CloseIcon,
+  Code,
   Count,
   DescriptionList,
   Dialog,
@@ -61,7 +64,7 @@ import {
   flash,
   usePanelStand,
 } from '../src/index.ts';
-import { expectNoFaults } from './setup.ts';
+import { expectNoFaults, setLook } from './setup.ts';
 
 describe('a second line of a choice', () => {
   test.each([
@@ -1143,4 +1146,43 @@ test('a very small part of a share meter is still visible', async () => {
   );
   expect(widths[1]).toBe(2);
   expect(widths[2]).toBeLessThan(0.5);
+});
+
+test.each(
+  ['paper', 'transit'].flatMap((look) =>
+    (['s', 'm', 'l', 'prose', 'prose large'] as const).map((size) => ({ look, size })),
+  ),
+)('a FileLink has the box of `Code` beside it: $look, $size', async ({ look, size }) => {
+  setLook(look, 'light');
+  await page.viewport(1200, 700);
+  const long = 'packages/server/src/components/session-store.ts';
+  const words = (
+    <>
+      <Code>pnpm build</Code> <FileLink path="src/app.ts" lines="25" href="/a" />{' '}
+      <FileLink path="src/app.ts" onClick={() => undefined} /> <FileLink path={long} href="/b" />{' '}
+      <FileLink path="src/app.ts" missing /> <FileLink path="a.ts" label="the report" href="/c" />
+    </>
+  );
+  await render(
+    size === 'prose' || size === 'prose large' ? (
+      <Prose size={size === 'prose' ? 'medium' : 'large'}>
+        <p>{words}</p>
+      </Prose>
+    ) : (
+      <Text size={size}>{words}</Text>
+    ),
+  );
+  await document.fonts.ready;
+  const grounds = [...document.querySelectorAll('.nd-code, .nd-file-link-short, .nd-file-link-box')];
+  const boxes = grounds.map((part) => part.getBoundingClientRect());
+  const code = boxes[0] ?? new DOMRect();
+  expect(boxes).toHaveLength(6);
+  // The last one has words, in the font of the text.
+  for (const [at, ground] of boxes.entries()) {
+    const most = at === 5 ? 1.1 : 0.1;
+    expect(Math.abs(ground.top - code.top), `top of ${String(at)}`).toBeLessThanOrEqual(most);
+    expect(Math.abs(ground.bottom - code.bottom), `bottom of ${String(at)}`).toBeLessThanOrEqual(most);
+  }
+  const corners = grounds.map((part) => getComputedStyle(part).borderTopLeftRadius);
+  expect(new Set(corners).size).toBe(1);
 });
