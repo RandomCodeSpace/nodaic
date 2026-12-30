@@ -227,6 +227,16 @@ describe.each(looks)('%s', (name) => {
       ]).toEqual([]);
     });
 
+    test('the first four colors of data have clearly different hues', () => {
+      const hues = [1, 2, 3, 4].map((at) => hueOf(color(look, `data-${String(at)}`, scheme)).hue);
+      for (const [at, one] of hues.entries())
+        for (const other of hues.slice(at + 1))
+          expect(
+            Math.abs(((one - other + 540) % 360) - 180),
+            `${String(one)} ${String(other)}`,
+          ).toBeGreaterThan(40);
+    });
+
     // A person sees two states side by side in a list, also on a screen that is old, dark or far away.
     const near = (names: readonly string[], limit: number, brightness = 0.15): string[] =>
       names.flatMap((a, at) =>

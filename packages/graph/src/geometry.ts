@@ -82,8 +82,21 @@ export interface Room extends GraphSize {
 export interface Window extends GraphSize {
   viewBox: string;
   k: number;
-  /** The drawing goes on outside of the window. */
-  isCut: boolean;
+  /** The sides where the drawing goes on outside of the window, for `data-cut`. */
+  cut: string | undefined;
+}
+
+/** The sides where a graph goes on outside of its place. The CSS makes them soft. */
+export function cutSides(bounds: Box, { x, y, k }: View, { width, height }: GraphSize): string | undefined {
+  // The empty space around a graph can be outside.
+  const space = padding / 2;
+  const sides = [
+    (bounds.x + space) * k + x < 0 && 'left',
+    (bounds.x + bounds.width - space) * k + x > width && 'right',
+    (bounds.y + space) * k + y < 0 && 'top',
+    (bounds.y + bounds.height - space) * k + y > height && 'bottom',
+  ].filter(Boolean);
+  return sides.join(' ') || undefined;
 }
 
 /** The part of a drawing that shows in this room, and its size in the page. */
@@ -97,7 +110,7 @@ export function windowOf(bounds: Box, room: Room, first?: GraphPoint): Window {
     height: short(height),
     viewBox: [left, top, width / k, height / k].map((value) => String(short(value))).join(' '),
     k,
-    isCut: width < bounds.width * k - 1 || height < bounds.height * k - 1,
+    cut: cutSides(bounds, { x: -left * k, y: -top * k, k }, { width, height }),
   };
 }
 

@@ -45,7 +45,7 @@ const colors = {
   onData: '--nd-on-series',
 } as const;
 const toneNames = ['neutral', 'info', 'success', 'warning', 'attention', 'danger'] as const;
-const seriesNames = Array.from({ length: 8 }, (_, at) => `--nd-series-${String(at + 1)}`);
+const seriesNames = Array.from({ length: 8 }, (_, at) => `--nd-data-${String(at + 1)}`);
 
 /** `probe` is an empty element with the class `nd-chart-probe`. The browser calculates each color for its scheme. */
 export function readTheme(probe: HTMLElement): Theme {

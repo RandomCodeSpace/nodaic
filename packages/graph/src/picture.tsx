@@ -154,7 +154,7 @@ export function Drawing<Node extends GraphNode>({
         width={shown?.width ?? width}
         height={shown?.height ?? height}
         viewBox={shown?.viewBox ?? [x, y, width, height].join(' ')}
-        data-cut={shown?.isCut || undefined}
+        data-cut={shown?.cut}
       >
         {panels.map((panel) => (
           <PanelView key={panel.id} panel={panel} />

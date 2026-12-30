@@ -47,7 +47,7 @@ import {
   type FlowPanel,
   type Shown,
 } from './engine.ts';
-import { edgeShape, foot, isVertical, type EdgeForm, type View } from './geometry.ts';
+import { cutSides, edgeShape, foot, isVertical, type EdgeForm, type View } from './geometry.ts';
 import { describe, groupNames } from './list.tsx';
 import { CardView, cardSpace, EdgeView, LabelView, NodeView, TitleView, spoken } from './parts.tsx';
 import type { GraphDirection, GraphEdge, GraphGroup, GraphNode, GraphPoint } from './types.ts';
@@ -330,6 +330,11 @@ function LiveGraph(props: LiveProps): ReactElement {
   const follow = useCallback(
     ({ x, y, k }: View) => {
       engine.update({ x, y, k });
+      if (box.current) {
+        const cut = embedded ? cutSides(engine.bounds, { x, y, k }, engine) : undefined;
+        if (cut === undefined) box.current.removeAttribute('data-cut');
+        else if (box.current.dataset['cut'] !== cut) box.current.dataset['cut'] = cut;
+      }
       if (onShown) {
         clearTimeout(listing.current);
         listing.current = setTimeout(tellShown, 300);
@@ -350,7 +355,7 @@ function LiveGraph(props: LiveProps): ReactElement {
       const text = `${String(Math.round(k * 100))}%`;
       if (percent.current && percent.current.textContent !== text) percent.current.textContent = text;
     },
-    [engine, tellShown, onShown],
+    [engine, embedded, tellShown, onShown],
   );
 
   // The first view, and the same view again if the box or the data changes before the user moves it.
@@ -371,11 +376,6 @@ function LiveGraph(props: LiveProps): ReactElement {
     const view = touched.current
       ? { ...engine.view, x: engine.width - engine.view.x }
       : engine.first(picture, fit);
-    const { bounds } = engine;
-    box.current?.toggleAttribute(
-      'data-cut',
-      bounds.width * view.k > engine.width + 1 || bounds.height * view.k > engine.height + 1,
-    );
     started.current = now;
     origin.current = view;
     follow(view);

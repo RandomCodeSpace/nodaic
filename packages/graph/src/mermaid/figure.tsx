@@ -44,7 +44,6 @@ export function DrawingContent({
           width={shown?.width ?? width}
           height={shown?.height ?? height}
           viewBox={shown?.viewBox ?? `0 0 ${String(width)} ${String(height)}`}
-          data-cut={shown?.isCut || undefined}
         >
           {content}
         </svg>

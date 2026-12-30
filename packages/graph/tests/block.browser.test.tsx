@@ -132,12 +132,12 @@ describe('the picture', () => {
       const drawing = find(body, '.nd-graph-drawing, .nd-mermaid-drawing').getBoundingClientRect();
       expect(drawing.width).toBeLessThanOrEqual(body.getBoundingClientRect().width + 1);
       expect(drawing.height).toBeLessThanOrEqual(body.querySelector('.nd-graph-drawing') ? 321 : 481);
-      // The smallest zoom gives letters of 9 px. The large view has the rest.
-      const { width } = find(body, 'svg[viewBox]').getBoundingClientRect();
-      const [, , inside = 0] = (find(body, 'svg[viewBox]').getAttribute('viewBox') ?? '')
-        .split(' ')
-        .map(Number);
-      expect(width / inside).toBeGreaterThan(0.64);
+      // The smallest zoom gives a flowchart letters of 9 px, and the large view has the rest. All else shows complete.
+      const svg = find(body, 'svg[viewBox]');
+      const [, , inside = 0] = (svg.getAttribute('viewBox') ?? '').split(' ').map(Number);
+      if (svg.matches('.nd-graph-drawing'))
+        expect(svg.getBoundingClientRect().width / inside).toBeGreaterThan(0.69);
+      else expect(svg.dataset['cut']).toBeUndefined();
       expect(find(body, '.nd-graph-paper').scrollWidth).toBeLessThanOrEqual(body.clientWidth + 1);
     }
   });
@@ -236,7 +236,7 @@ describe('the live flowchart', () => {
     if (!frame || !first) throw new Error('There is no first step.');
     expect(first.top).toBeGreaterThanOrEqual(frame.top);
     expect(first.left).toBeGreaterThanOrEqual(frame.left);
-    expect(large.querySelector('[data-cut]')).not.toBeNull();
+    expect(find(large, '.nd-graph-live').dataset['cut']).toBe('bottom');
     expect(small.querySelector('[data-cut]')).toBeNull();
   });
 

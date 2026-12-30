@@ -41,6 +41,11 @@ export function hash(name: string): number {
   return value >>> 0;
 }
 
+/** The places of blue, green and teal. One series alone gets no color that looks like a warning or that is dull. */
+const clear = [0, 1, 4] as const;
+export const colorAlone = (name: string, { series, accent }: Pick<Theme, 'series' | 'accent'>): string =>
+  series[clear[hash(name) % clear.length] ?? 0] ?? accent;
+
 const apart = (a: number, b: number): number => Math.abs(((a - b + 540) % 360) - 180);
 
 /** The color of the look for a foreign color. A hue without a meaning gets the nearest color of the data. The same color gives the same result, in each chart. */

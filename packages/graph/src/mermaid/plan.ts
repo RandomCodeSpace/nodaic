@@ -10,8 +10,11 @@ export const mostLive = 60;
 
 /** The most room in a text, in pixels. The large view shows the rest. */
 const highest = { flowchart: 320, other: 480 } as const;
-/** The letters of a flowchart have 13 px and the other ones 14 px. So none of them has less than 9 px. */
-const least = { flowchart: 0.7, other: 0.65 } as const;
+/**
+ * The letters of a flowchart have 13 px, so none of them has less than 9 px. The other kinds always show complete: a
+ * chart or a timeline without its end says something wrong.
+ */
+const least = { flowchart: 0.7, other: 0 } as const;
 
 export const roomFor = (width: number, isFlowchart: boolean): Room => {
   const kind = isFlowchart ? 'flowchart' : 'other';
