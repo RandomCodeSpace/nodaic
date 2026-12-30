@@ -59,6 +59,7 @@ export const english = {
   recent: 'Recent',
   remove: (name: string): string => `Remove ${name}`,
   removeFilter: (name: string): string => `Remove filter: ${name}`,
+  resizeHint: 'Drag to resize · Double-click to reset',
   search: 'Search',
   searchCommands: 'Search commands',
   selectFile: 'Select a file',

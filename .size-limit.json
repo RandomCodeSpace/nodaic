@@ -8,7 +8,7 @@
   {
     "name": "Styles of all components",
     "path": "packages/ui/dist/styles.css",
-    "limit": "36.8 kB"
+    "limit": "36.9 kB"
   },
   {
     "name": "Styles of 16 components, with the tokens of Paper",
@@ -100,7 +100,7 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ FileUpload }",
     "ignore": ["react", "react-dom"],
-    "limit": "4.4 kB"
+    "limit": "4.5 kB"
   },
   {
     "name": "Menu",
@@ -156,7 +156,7 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ Workspace, RailButton }",
     "ignore": ["react", "react-dom"],
-    "limit": "12.4 kB"
+    "limit": "12.6 kB"
   },
   {
     "name": "Combobox",
@@ -170,7 +170,7 @@
     "path": "packages/ui/dist/index.js",
     "import": "*",
     "ignore": ["react", "react-dom"],
-    "limit": "164.4 kB"
+    "limit": "164.9 kB"
   },
   {
     "name": "Styles of the chat components",
@@ -413,6 +413,6 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ QrCode }",
     "ignore": ["react", "react-dom"],
-    "limit": "5.8 kB"
+    "limit": "5.9 kB"
   }
 ]

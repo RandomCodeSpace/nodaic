@@ -99,8 +99,15 @@ export function ComposerField({
             <span id={hint} hidden className="nd-part nd">
               {words.ghostText(ghost)}
             </span>
-            {/* The keyboard has the arrow key. */}
-            <IconButton size="tiny" tone="neutral" label={words.takeGhostText} tabIndex={-1} onClick={onTake}>
+            <IconButton
+              size="tiny"
+              tone="neutral"
+              label={words.takeGhostText}
+              // The arrow key in the field does the same, and is faster.
+              title={`${words.takeGhostText} (→)`}
+              aria-keyshortcuts="ArrowRight"
+              onClick={onTake}
+            >
               <ArrowRightIcon />
             </IconButton>
           </div>

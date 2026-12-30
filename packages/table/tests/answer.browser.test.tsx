@@ -767,6 +767,36 @@ describe('a screen reader', () => {
   });
 });
 
+test('the mark of a head reacts around it, and its ring stands free of it', async () => {
+  await render(inText(<AnswerTable caption="Runs" columns={runColumns} rows={runs} rowKey="id" />));
+  const button = document.querySelector<HTMLElement>('.nd-answer-mark');
+  const icon = button?.querySelector('.nd-icon')?.getBoundingClientRect();
+  const head = button?.closest('th');
+  if (!button || !icon || !head) throw new Error('No mark');
+  // The pointer comes over the name, as the one of a person does.
+  await userEvent.hover(head);
+  const { left, top, width, height } = icon;
+  const [x, y] = [left + width / 2, top + height / 2];
+  const reach = (stepX: number, stepY: number): number => {
+    let far = 0;
+    while (
+      far < 60 &&
+      button.contains(document.elementFromPoint(x + stepX * (far + 1), y + stepY * (far + 1)))
+    )
+      far++;
+    return far;
+  };
+  expect(reach(-1, 0) + reach(1, 0)).toBeGreaterThanOrEqual(30);
+  expect(reach(0, -1) + reach(0, 1)).toBeGreaterThanOrEqual(24);
+  button.focus({ focusVisible: true });
+  const area = button.getBoundingClientRect();
+  const ring = getComputedStyle(button, '::before');
+  expect(ring.outlineStyle).toBe('solid');
+  // Its line of 2 px goes 1 px into the box.
+  expect(area.left + Number.parseFloat(ring.left) + 1).toBeLessThanOrEqual(left - 1);
+  expect(area.right - Number.parseFloat(ring.right) - 1).toBeGreaterThanOrEqual(left + width + 1);
+});
+
 test('from right to left, the button is on the other side, and the bars start there', async () => {
   document.documentElement.dir = 'rtl';
   await render(inText(<AnswerTable caption="Runs" columns={runColumns} rows={runs} rowKey="id" />));

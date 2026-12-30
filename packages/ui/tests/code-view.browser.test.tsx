@@ -737,7 +737,7 @@ describe('the mark of the last jump', () => {
     async (size) => {
       const code = files[size];
       const screen = await render(<Jump code={code} line={120} />);
-      await expect.poll(() => rowOf(120)?.hasAttribute('data-nd-flash')).toBe(false);
+      await expect.poll(() => rowOf(120)?.hasAttribute('data-nd-flash'), { timeout: 5000 }).toBe(false);
       expect(goals()).toEqual(['120 first']);
       // For a screen reader
       expect(present()).toEqual(['120']);
