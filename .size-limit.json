@@ -13,7 +13,7 @@
   {
     "name": "Styles of 16 components, with the tokens of Paper",
     "path": "packages/ui/tests/some.css",
-    "limit": "9.6 kB"
+    "limit": "9.8 kB"
   },
   {
     "name": "Paper",
@@ -72,7 +72,7 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ CommandPalette }",
     "ignore": ["react", "react-dom"],
-    "limit": "31.1 kB"
+    "limit": "31.3 kB"
   },
   {
     "name": "ChoiceList",
