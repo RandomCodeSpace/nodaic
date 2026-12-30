@@ -81,6 +81,20 @@ export const correct: ReactElement[] = [
   <SelectionBar within={box} copy actions={[{ label: 'Quote', onSelect: ({ text }) => text.length }]} />,
   <Conversation rail={<MessageRail messages={[{ id: 'a', text: 'Why?', time: '14:20' }]} />} />,
   <Conversation width="full" size="large" over={running ? <p>Files</p> : null} />,
+  <ConversationPages
+    read={async ({ at, before, after, around, limit, signal }) =>
+      at === 'start' || around || signal.aborted
+        ? null
+        : { items: [{ id: before ?? after ?? 'a', key: 'k', text: 'A' }], older: limit > 1, newer: false }
+    }
+    live={[{ id: 'b', key: 'a', text: 'B' }]}
+    memory="a"
+    sizeOf={({ text }) => text.length}
+    width="full"
+    onAtEndChange={(atEnd) => !atEnd}
+  >
+    {(all, { newer }) => (newer ? null : all.map(({ id, text }) => <p key={id}>{text.toUpperCase()}</p>))}
+  </ConversationPages>,
   <Conversation
     place="own"
     width="full"
@@ -200,6 +214,16 @@ export const wrong: ReactElement[] = [
   <Conversation atEnd />,
   // @ts-expect-error -- the normal form goes to the end itself
   <Conversation onToEnd={nothing} />,
+  // @ts-expect-error -- without it, nothing can come into the page
+  <ConversationPages>{() => null}</ConversationPages>,
+  // @ts-expect-error -- the list needs a row for each item, so the messages are a function
+  <ConversationPages read={() => null}>A</ConversationPages>,
+  // @ts-expect-error -- the list needs to know if the history goes on
+  <ConversationPages read={() => ({ items: [] })}>{() => null}</ConversationPages>,
+  // @ts-expect-error -- an item needs an id
+  <ConversationPages read={() => null} live={[{ text: 'A' }]}>
+    {() => null}
+  </ConversationPages>,
   // @ts-expect-error -- this place does not exist
   <Conversation place="start" />,
   // @ts-expect-error -- a rail without a `Conversation` needs all three

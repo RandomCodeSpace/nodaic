@@ -27,17 +27,14 @@ export const parts: Partial<Record<keyof typeof chat, ReactElement<RefAttributes
   ),
   ConversationPages: (
     <chat.ConversationPages
-      label="Build"
-      read={({ after }) => Promise.resolve({ items: [{ id: 'old' }], older: !after, newer: Boolean(after) })}
-      live={[{ id: 'new' }]}
+      read={() => ({ items: [{ id: 'page' }], older: true, newer: false })}
       dock={<chat.Composer onSend={() => undefined} />}
-      toEndButton
     >
-      {(items) =>
-        items.map(({ id }) => (
-          <chat.Message key={id} id={id} from="user">
-            Message {id}
-          </chat.Message>
+      {(all) =>
+        all.map(({ id }) => (
+          <p key={id} id={id}>
+            Why did the build fail?
+          </p>
         ))
       }
     </chat.ConversationPages>

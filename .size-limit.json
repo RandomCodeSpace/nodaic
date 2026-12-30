@@ -178,6 +178,13 @@
     "limit": "4.3 kB"
   },
   {
+    "name": "Chat: ConversationPages",
+    "path": "packages/chat/dist/index.js",
+    "import": "{ ConversationPages }",
+    "ignore": ["react", "react-dom", "@nodaic/ui"],
+    "limit": "10.2 kB"
+  },
+  {
     "name": "Chat: Composer",
     "path": "packages/chat/dist/index.js",
     "import": "{ Composer }",
@@ -204,13 +211,6 @@
     "import": "{ MessageRail }",
     "ignore": ["react", "react-dom", "@nodaic/ui"],
     "limit": "4300 B"
-  },
-  {
-    "name": "Chat: ConversationPages",
-    "path": "packages/chat/dist/index.js",
-    "import": "{ ConversationPages }",
-    "ignore": ["react", "react-dom", "@nodaic/ui"],
-    "limit": "10.2 kB"
   },
   {
     "name": "Chat: everything",
