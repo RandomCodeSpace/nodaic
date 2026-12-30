@@ -91,7 +91,7 @@ Tab goes to the chosen row. After the user was in the list, it goes to the row t
 | Key | What it does |
 | --- | --- |
 | Up, Down, Home, End | Go to a different row |
-| Right | Opens the row, or goes to its actions |
+| Right | Opens the row, or goes to its actions and then to `more` |
 | Left | Closes the row, goes back from an action, or goes to the row above in the tree |
 | Enter, Space | Press the row |
 | F2 | Changes the name, if the row has `rename` |

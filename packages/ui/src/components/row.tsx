@@ -419,7 +419,6 @@ export const Row = withRef(function Row<Action extends string>(
   ) : null;
   const tools = (
     <>
-      {more && !renaming ? <More {...more} tabIndex={stopIn} /> : null}
       {actions?.length ? (
         <span className="nd-row-actions nd">
           {actions.map((action) => (
@@ -427,6 +426,7 @@ export const Row = withRef(function Row<Action extends string>(
           ))}
         </span>
       ) : null}
+      {more && !renaming ? <More {...more} tabIndex={stopIn} /> : null}
     </>
   );
   // The tooltip around the row says something about the row, so each button in it still shows its own name.

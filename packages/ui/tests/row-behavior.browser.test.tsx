@@ -4,6 +4,7 @@ import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import {
   ChoiceList,
+  CloseIcon,
   DocumentTabs,
   Row,
   RowArea,
@@ -135,4 +136,35 @@ describe('the first tab stop', () => {
     expect(stops()).toEqual(['a']);
     await expect.element(row('a')).toHaveFocus();
   });
+});
+
+test('Right goes to the actions and then to `more`, in the order of the page', async () => {
+  await render(
+    <RowList label="Runs">
+      <Row
+        onClick={nothing}
+        detail="Ada, Grace"
+        more={{ text: '+3', label: '+3 people' }}
+        actions={[{ label: 'Remove', icon: <CloseIcon />, onClick: nothing }]}
+      >
+        Review
+      </Row>
+    </RowList>,
+  );
+  const names = [...document.querySelectorAll('.nd-row button')].map((button) =>
+    button.getAttribute('aria-label'),
+  );
+  expect(names.slice(1)).toEqual(['Remove', '+3 people']);
+  await userEvent.tab();
+  await userEvent.keyboard('{ArrowRight}');
+  await expect.element(row('Remove')).toHaveFocus();
+  await userEvent.keyboard('{ArrowRight}');
+  await expect.element(row('+3 people')).toHaveFocus();
+  // With the mouse over the row, the room below the actions does not cover it.
+  await userEvent.hover(row('Review Ada, Grace'));
+  const { left, right, top, bottom } = row('+3 people').element().getBoundingClientRect();
+  const hit = document.elementFromPoint((left + right) / 2, (top + bottom) / 2);
+  expect(hit?.closest('button')).toBe(row('+3 people').element());
+  await userEvent.keyboard('{ArrowLeft}{ArrowLeft}');
+  expect(document.activeElement?.className).toContain('nd-row-main');
 });
