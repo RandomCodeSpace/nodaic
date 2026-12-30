@@ -16,8 +16,10 @@ export interface RailValue {
   /** The box that scrolls. */
   view: RefObject<HTMLElement | null>;
   list: RefObject<HTMLElement | null>;
-  goTo: (target: Element | Range | null, options?: GoToOptions) => void;
+  goTo?: (target: Element | Range | null, options?: GoToOptions) => void;
   atEnd: boolean;
+  /** The application controls the place of the reader. So it goes to each message, also to one that is in the page. */
+  own?: true;
 }
 
 export const RailContext = createContext<RailValue | null>(null);

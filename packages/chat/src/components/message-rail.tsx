@@ -32,7 +32,8 @@ interface MessageRailBase extends Omit<NativeProps<'div'>, 'children'> {
   /** All messages of the user, in their order. With `onGo`, some of them can be not in the page. */
   messages: readonly RailMessage[];
   /**
-   * Loads a message that is not in the page, and scrolls to it. While the promise runs, its mark waits. With `false` or an
+   * Loads a message that is not in the page, and scrolls to it. In a `Conversation` with `place="own"`, it goes to each
+   * message. While the promise runs, its mark waits. With `false` or an
    * error, the old mark comes back. `signal` tells that the user chose a different message.
    */
   onGo?: (id: string, options: { signal: AbortSignal }) => void | Promise<boolean>;
@@ -77,7 +78,7 @@ export const MessageRail = withRef(function MessageRail(
   ref: ForwardedRef<HTMLDivElement>,
 ): ReactElement | null {
   const conversation = useContext(RailContext);
-  const box = view && list ? { view, list, atEnd: atEnd ?? false } : conversation;
+  const box: RailValue | null = view && list ? { view, list, atEnd: atEnd ?? false } : conversation;
   if (!box)
     throw new Error(
       'A MessageRail needs a box that scrolls. Set it as `rail` of a Conversation, or give it `view`, `list` and `atEnd`.',
@@ -90,10 +91,8 @@ interface Chosen {
   by: 'key' | 'pointer';
 }
 
-type Box = Pick<RailValue, 'view' | 'list' | 'atEnd'> & Partial<Pick<RailValue, 'goTo'>>;
-
 /** Goes to a message without a `Conversation`. */
-function goAlone({ view, list }: Box, element: Element): Going | undefined {
+function goAlone({ view, list }: RailValue, element: Element): Going | undefined {
   if (!view.current || !list.current) return undefined;
   const sizes = new ResizeObserver(() => going.hold());
   const going = goInto(view.current, element, {
@@ -113,7 +112,7 @@ function Rail({
   outerRef,
   className,
   ...rest
-}: MessageRailBase & { box: Box; outerRef: ForwardedRef<HTMLDivElement> }): ReactElement {
+}: MessageRailBase & { box: RailValue; outerRef: ForwardedRef<HTMLDivElement> }): ReactElement {
   const words = useChatWords();
   const { view, list, atEnd } = box;
   const place = useRef<HTMLDivElement>(null);
@@ -182,7 +181,9 @@ function Rail({
   const choose = (index: number, by: Chosen['by']): void => {
     if (chosen?.index !== index || chosen.by !== by) setChosen({ index, by });
   };
-  const isFar = (index: number): boolean => Boolean(onGo) && !marks.current?.all.element(index);
+  /** The application goes to this message. If it controls the place of the reader, it goes to each message. */
+  const isFar = (index: number): boolean =>
+    Boolean(onGo) && (box.own === true || !marks.current?.all.element(index));
   const load = (index: number, id: string): void => {
     const own = new AbortController();
     const end = (found: boolean): void => {
