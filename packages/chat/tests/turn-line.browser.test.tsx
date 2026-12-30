@@ -141,6 +141,8 @@ test.each(['paper', 'transit'] as const)(
         doing="Reads the files"
         time={<Duration since={Date.now()} />}
         detail="Text"
+        // Hidden words must not move the others.
+        pressLabel="Show the steps"
       />,
     );
     const [words = 0, time = 1] = ['.nd-turn-text', '.nd-turn-time'].map((name) => {

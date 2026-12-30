@@ -85,9 +85,10 @@
     }
   }
 
-  /* The complete name for a copy. It has no size, so nobody sees it. */
+  /* The complete name for a copy. It has no size, so nobody sees it. With a line height, it would make its line higher. */
   .nd-file-link-text {
     font-size: 0;
+    line-height: 0;
   }
 
   .nd-file-link-box {
