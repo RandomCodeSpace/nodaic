@@ -7,6 +7,7 @@ import { areaAttribute, buttonAttribute } from './menu-attributes.ts';
 import type { OpenReason } from './popup.ts';
 import { guardPress, isGuarded, swallow, watchPresses } from './press-guard.ts';
 import { nativePopupIsOpen } from './native-popup.ts';
+import { hasField } from './tab-stops.ts';
 
 export interface Point {
   x: number;
@@ -555,7 +556,12 @@ function runKey(event: KeyboardEvent, layer: Layer, item: HTMLElement | null): b
       close(layers.at(-1) ?? layer, 'escape');
       return true;
     case 'Tab':
-      closeByTab(firstOf(layer));
+      if (hasField(list)) {
+        // A person goes from one field to the next. With a closing, the filter of a table was away after its first field.
+        event.preventDefault();
+        const next = event.shiftKey ? (now <= 0 ? last : now - 1) : now >= last ? 0 : now + 1;
+        goToStop(list, stops[next]);
+      } else closeByTab(firstOf(layer));
       return true;
     case 'ArrowDown':
       goToStop(list, stops[now >= last ? 0 : now + 1]);

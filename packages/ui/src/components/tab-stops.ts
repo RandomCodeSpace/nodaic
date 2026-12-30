@@ -21,3 +21,27 @@ export function tabStops(root: ParentNode, wanted: (element: HTMLElement) => boo
 export function nothingHasFocus(): boolean {
   return document.activeElement === null || document.activeElement === document.body;
 }
+
+/** A field with words or a list of its own, and not only a choice or a track. A person can lose something in it. */
+const written =
+  'select, textarea, [contenteditable], input:not([type=checkbox], [type=radio], [type=range], [type=button], [type=submit], [type=hidden])';
+
+export function hasField(root: Element): boolean {
+  return root.querySelector(written) !== null;
+}
+
+/** Tab goes from the last control to the first one, and with Shift back, so a part with a field stays open. */
+export function stayInside(root: HTMLElement, back: boolean): boolean {
+  const stops = tabStops(root, () => true);
+  const [from, to] = back ? [stops[0], stops.at(-1)] : [stops.at(-1), stops[0]];
+  if (
+    !to ||
+    (document.activeElement !== from &&
+      root.contains(document.activeElement) &&
+      document.activeElement !== root)
+  )
+    return false;
+  if (document.activeElement === root && !back) return false;
+  to.focus();
+  return true;
+}
