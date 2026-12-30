@@ -1585,3 +1585,25 @@ export const iconChoices = [
   // @ts-expect-error -- the look has 8 colors of data
   <ui.IconChoice key="" options={marks} series={9} />,
 ];
+
+/** A menu that is a sheet on a phone. */
+export const sheets = [
+  <ui.Menu key="" phone="sheet" title="Model" trigger={<ui.Button />}>
+    {text}
+  </ui.Menu>,
+  // @ts-expect-error -- a sheet has a title
+  <ui.Menu key="" phone="sheet" trigger={<ui.Button />}>
+    {text}
+  </ui.Menu>,
+  // @ts-expect-error -- the title is not empty
+  <ui.Menu key="" phone="sheet" title="" trigger={<ui.Button />}>
+    {text}
+  </ui.Menu>,
+  // @ts-expect-error -- only the sheet shows a title
+  <ui.Menu key="" title="Model" trigger={<ui.Button />}>
+    {text}
+  </ui.Menu>,
+  <ui.ContextMenu key="" phone="sheet" title="Area" trigger={<p />}>
+    {text}
+  </ui.ContextMenu>,
+];

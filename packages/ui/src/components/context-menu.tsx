@@ -1,16 +1,23 @@
 'use client';
 
-import { cloneElement, useId, type ForwardedRef, type ReactElement } from 'react';
+import { cloneElement, useId, type ForwardedRef, type ReactElement, type ReactNode } from 'react';
 import { Control } from './control.tsx';
 import { cx } from './cx.ts';
 import { areaAttribute } from './menu-attributes.ts';
 import { addMenu } from './menu-control.ts';
-import { MenuPopup, useMenuState, wishOf, type Closable, type MenuItems } from './menu-list.tsx';
+import {
+  MenuPopup,
+  useMenuState,
+  wishOf,
+  type Closable,
+  type MenuItems,
+  type MenuPhone,
+} from './menu-list.tsx';
 import type { NativeProps } from './native-props.ts';
 import type { Closing, FinalFocus } from './popup.ts';
 import { withRef } from './with-ref.ts';
 
-interface ContextMenuBase extends Omit<NativeProps<'div'>, 'children'> {
+interface ContextMenuBase extends Omit<NativeProps<'div'>, 'children' | 'title'> {
   /**
    * The area that opens the menu with a right click or a long press. Give it `tabIndex={0}`, so that
    * the menu key of a keyboard opens it too.
@@ -21,10 +28,14 @@ interface ContextMenuBase extends Omit<NativeProps<'div'>, 'children'> {
 }
 
 /** The `ref` gives the area. The other props go to the list. */
-export type ContextMenuProps = ContextMenuBase & Closable & Closing & FinalFocus;
+export type ContextMenuProps<Heading extends ReactNode = ReactNode> = ContextMenuBase &
+  MenuPhone<Heading> &
+  Closable &
+  Closing &
+  FinalFocus;
 
-export const ContextMenu = withRef(function ContextMenu(
-  { trigger, children, open, onOpenChange, onClosed, finalFocus, ...rest }: ContextMenuProps,
+export const ContextMenu = withRef(function ContextMenu<Heading extends ReactNode>(
+  { trigger, children, open, onOpenChange, onClosed, finalFocus, ...rest }: ContextMenuProps<Heading>,
   ref: ForwardedRef<HTMLDivElement>,
 ): ReactElement {
   const id = useId();

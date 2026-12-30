@@ -8,7 +8,7 @@
   {
     "name": "Styles of all components",
     "path": "packages/ui/dist/styles.css",
-    "limit": "34 kB"
+    "limit": "34.2 kB"
   },
   {
     "name": "Styles of 16 components, with the tokens of Paper",
@@ -107,14 +107,14 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ Menu, MenuItem }",
     "ignore": ["react", "react-dom"],
-    "limit": "8.4 kB"
+    "limit": "11.4 kB"
   },
   {
     "name": "Menu, ContextMenu and SharedMenu with all kinds of items",
     "path": "packages/ui/dist/index.js",
     "import": "{ Menu, ContextMenu, SharedMenu, useMenu, MenuItem, MenuCheckboxItem, MenuContent, MenuGroup, MenuRadioGroup, MenuSeparator, MenuSubmenu }",
     "ignore": ["react", "react-dom"],
-    "limit": "8.9 kB"
+    "limit": "11.9 kB"
   },
   {
     "name": "Dialog",
@@ -170,7 +170,7 @@
     "path": "packages/ui/dist/index.js",
     "import": "*",
     "ignore": ["react", "react-dom"],
-    "limit": "160.8 kB"
+    "limit": "161.1 kB"
   },
   {
     "name": "Styles of the chat components",

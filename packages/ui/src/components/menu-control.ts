@@ -134,11 +134,16 @@ function close(layer: Layer, reason: OpenReason): void {
   flushSync(() => layer.change(null, reason));
 }
 
+/** Closes the complete menu, also from a submenu. */
+export function closeAll(layer: Layer | null, reason: OpenReason): void {
+  if (layer) close(firstOf(layer), reason);
+}
+
 /** Closes the complete menu, and then runs the action of an item. */
 export function leave(layer: Layer | null, action: (() => void) | undefined, movesFocus = false): void {
   focusMoves = movesFocus;
   try {
-    if (layer) close(firstOf(layer), 'item');
+    closeAll(layer, 'item');
   } finally {
     focusMoves = false;
   }
@@ -533,7 +538,9 @@ let typedAt = -Infinity;
 function useKey(event: KeyboardEvent): void {
   const { activeElement } = document;
   const nowhere = activeElement === null || activeElement === document.body;
-  const layer = layerOf(activeElement) ?? (nowhere ? layers.at(-1) : undefined);
+  // The buttons in the head of a sheet keep their keys.
+  const inHead = event.key === 'Escape' && activeElement?.closest('.nd-menu-sheet');
+  const layer = layerOf(activeElement) ?? (nowhere || inHead ? layers.at(-1) : undefined);
   if (!layer || event.isComposing || event.ctrlKey || event.metaKey || event.altKey) return;
   if (!runKey(event, layer, itemOf(activeElement))) return;
   // `Tab` moves on from the button.

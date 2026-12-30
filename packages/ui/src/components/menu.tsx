@@ -18,7 +18,14 @@ import { ChevronRightIcon } from './icons.tsx';
 import { buttonProps } from './menu-attributes.ts';
 import { addMenu, addSubmenu, leave, toggleSubmenu, type Change } from './menu-control.ts';
 import { LayerContext } from './menu-layer.ts';
-import { MenuPopup, useMenuState, wishOf, type MenuItems, type MenuPlace } from './menu-list.tsx';
+import {
+  MenuPopup,
+  useMenuState,
+  wishOf,
+  type MenuItems,
+  type MenuPhone,
+  type MenuPlace,
+} from './menu-list.tsx';
 import type { NativeProps } from './native-props.ts';
 import { oneOf } from './one-of.ts';
 import type { Closing, FinalFocus } from './popup.ts';
@@ -26,20 +33,24 @@ import { safeHref } from './safe-href.ts';
 import { useJoinedRef } from './use-joined-ref.ts';
 import { withRef } from './with-ref.ts';
 
-interface MenuBase extends Omit<NativeProps<'div'>, 'children'>, MenuPlace {
+interface MenuBase extends Omit<NativeProps<'div'>, 'children' | 'title'>, MenuPlace {
   /** The button that opens the menu, for example a `Button`. */
   trigger: ReactElement;
   /** The items. A function makes them only when the menu opens. */
   children: MenuItems;
 }
 
-export type MenuProps = MenuBase & OpenablePopup & Closing & FinalFocus;
+export type MenuProps<Heading extends ReactNode = ReactNode> = MenuBase &
+  MenuPhone<Heading> &
+  OpenablePopup &
+  Closing &
+  FinalFocus;
 
 /**
  * A list of actions that a button opens. A closed menu has nothing in the page, so a long list can have one in each
  * row. For the same items in each row, `SharedMenu` is lighter still.
  */
-export const Menu = withRef(function Menu(
+export const Menu = withRef(function Menu<Heading extends ReactNode>(
   {
     trigger,
     children,
@@ -51,7 +62,7 @@ export const Menu = withRef(function Menu(
     side,
     align,
     ...rest
-  }: MenuProps,
+  }: MenuProps<Heading>,
   ref: ForwardedRef<HTMLDivElement>,
 ): ReactElement {
   const id = useId();
@@ -447,7 +458,8 @@ export const MenuRadioGroup = withRef(function MenuRadioGroup<
   );
 });
 
-interface MenuSubmenuBase<Label extends ReactNode> extends Omit<NativeProps<'div'>, 'children'>, ItemLook {
+interface MenuSubmenuBase<Label extends ReactNode>
+  extends Omit<NativeProps<'div'>, 'children' | 'title'>, ItemLook {
   /** The text of the item that opens the list. */
   label: Title<Label>;
   /** The items. A function makes them only when the list opens. */
@@ -510,6 +522,7 @@ export const MenuSubmenu = withRef(function MenuSubmenu<Label extends ReactNode>
           shown={shown}
           opening={shown.opening}
           row={row}
+          title={label}
           wish={{ side: 'beside' }}
         >
           {typeof children === 'function' ? children() : children}
