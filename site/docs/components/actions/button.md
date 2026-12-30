@@ -42,6 +42,10 @@ Outside of a sentence, `quiet` takes the line away until the pointer or the focu
 
 ## Say why a button is off
 
+An `IconButton` with `disabled` can have a `reason`. It then stays reachable, its title shows the reason below the pointer, and a
+screen reader says it. The title comes only with a pointer. For the keyboard too, put a [Tooltip](../overlays/tooltip.md) around
+the button.
+
 A button with `disabled` gets no focus. If it must say why it is off, put a [Tooltip](../overlays/tooltip.md) around it: then it
 stays reachable. With `aria-disabled` it looks off, but your `onClick` runs, for example to show what is missing.
 

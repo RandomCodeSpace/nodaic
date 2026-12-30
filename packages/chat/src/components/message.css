@@ -263,10 +263,15 @@
         border-color: CanvasText;
       }
 
+      /* Many buttons take more lines. With one line, they would make the page wider, also while nobody sees them. */
       & > .nd-message-tools {
-        flex-wrap: nowrap;
         margin-inline-start: 0;
       }
+    }
+
+    /* A long press on a link or a picture opens the menu of the message, and not the one of iOS. */
+    @media (pointer: coarse) {
+      -webkit-touch-callout: none;
     }
 
     & .nd-message-actions:has([aria-expanded='true']) {
@@ -299,10 +304,6 @@
       inline-size: max-content;
       /* `cqi` is the width of the message, see below. */
       max-inline-size: calc(100cqi - 100% - 0.375rem);
-
-      & > .nd-message-tools {
-        flex-wrap: wrap;
-      }
     }
   }
 
@@ -318,7 +319,6 @@
     @media (pointer: coarse) {
       user-select: none;
       -webkit-user-select: none;
-      -webkit-touch-callout: none;
     }
   }
 
@@ -327,55 +327,189 @@
    * show: with a container in each message, the browser does the layout of the list before the style is ready, in each
    * picture of a scroll.
    */
-  .nd-message[data-actions='over'][data-from='user']:hover,
-  .nd-message[data-actions='over'][data-from='user']:focus-within,
-  .nd-message[data-actions='over']:has(> .nd-message-body > .nd-message-actions [aria-expanded='true']) {
+  .nd-message[data-actions='over'][data-from='user']:not([data-nd-held]):is(:hover, :focus-within),
+  .nd-message[data-actions='over']:not([data-nd-held]):has(
+      > .nd-message-body > .nd-message-actions [aria-expanded='true']
+    ) {
     container-type: inline-size;
   }
 
-  /* The menu after a long press: the same buttons below each other, with their names. */
+  /*
+   * The menu after a long press: the same buttons below each other, with their names. It has the values of `Menu` on a touch
+   * screen, see `popup.css` and `menu.css`. `message-hold.ts` moves it into the view and gives it the room there.
+   */
   .nd-message[data-actions='over'][data-nd-held] {
     & .nd-message-actions {
       z-index: 1;
-      inset: 100% 0.5rem auto auto;
+      box-sizing: border-box;
+      /* Below the message and at its side. Without the script, it can go out of the view, but it is complete. */
+      inset-block: calc(100% - 0.25rem) auto;
+      inset-inline: 0.5rem auto;
+      inline-size: max-content;
+      min-inline-size: min(10rem, var(--nd-held-wide, 100vw - 2rem));
+      max-inline-size: min(20rem, var(--nd-held-wide, 100vw - 2rem));
+      max-block-size: var(--nd-held-high, none);
       padding: 0.25rem;
+      overflow: hidden auto;
+      overscroll-behavior: contain;
+      border-color: transparent;
       border-radius: var(--nd-radius-l);
       box-shadow: var(--nd-edge-float);
+      overflow-wrap: anywhere;
       pointer-events: auto;
+
+      @media (forced-colors: active) {
+        border-color: CanvasText;
+      }
     }
 
-    &:not([data-from='user']) .nd-message-actions {
-      inset: 100% auto auto 0.5rem;
+    &[data-from='user'] > .nd-message-actions {
+      inset-inline: auto 0.5rem;
     }
 
     & > .nd-message-body > .nd-message-actions {
-      inset: calc(100% + 0.25rem) 0 auto auto;
+      inset-block: calc(100% + 0.25rem) auto;
+      /* The edge of the card is 1 px outside of this place. */
+      inset-inline: auto -1px;
     }
 
-    &[data-nd-held='above'] .nd-message-actions {
-      inset-block: auto 100%;
+    &[data-nd-held='above'] {
+      & > .nd-message-actions {
+        inset-block: auto calc(100% - 0.25rem);
+      }
+
+      & > .nd-message-body > .nd-message-actions {
+        inset-block: auto calc(100% + 0.25rem);
+      }
     }
 
-    &[data-nd-held='above'] > .nd-message-body > .nd-message-actions {
-      inset-block: auto calc(100% + 0.25rem);
-    }
-
-    & .nd-message-tools {
-      flex-direction: column;
+    & .nd-message-actions > .nd-message-tools {
+      flex-flow: column nowrap;
       gap: 0;
-      color: inherit;
+      margin: 0;
+      color: var(--nd-text);
     }
 
-    & .nd-message-actions .nd-icon-button {
-      justify-content: flex-start;
-      inline-size: 100%;
-      min-inline-size: 10rem;
-      padding-inline: 0.625rem;
+    /* It is information and no action. So it is a low line at the end, wherever the application puts it. */
+    & .nd-message-tools > time {
+      order: 1;
+      padding: calc(0.25rem + var(--nd-nudge) / 2) 0.5625rem 0.375rem;
+      color: var(--nd-dim);
+      font-size: var(--nd-text-xs);
+    }
 
+    & .nd-message-actions .nd-button {
+      display: grid;
+      grid-template-columns: 1rem minmax(0, 1fr);
+      align-content: center;
+      align-items: center;
+      justify-content: start;
+      gap: 0 0.5625rem;
+      inline-size: 100%;
+      min-inline-size: 0;
+      max-inline-size: none;
+      min-block-size: 2.75rem;
+      margin: 0;
+      padding: calc(0.25rem + var(--nd-nudge) / 2) 0.5625rem 0.25rem;
+      overflow: visible;
+      border: 0;
+      border-radius: calc(var(--nd-radius-l) - 0.25rem);
+      /* Said here, or the build gives a form to the states of all other buttons too, for example of the one that sends. */
+      corner-shape: var(--nd-corner);
+      font-size: var(--nd-text-m);
+      font-weight: var(--nd-weight);
+      text-align: start;
+      white-space: normal;
+
+      & > svg {
+        grid-area: 1 / 1;
+        inline-size: 1rem;
+        block-size: 1rem;
+        margin-block-start: calc(var(--nd-nudge) * -1);
+      }
+
+      /* The name. For a small button, this is the larger area for a finger, but here the row is large enough. */
       &::after {
+        content: none;
+      }
+
+      &.nd-icon-button::after {
         content: attr(aria-label);
-        padding-block-start: var(--nd-nudge);
-        white-space: nowrap;
+        position: static;
+        grid-area: 1 / 2;
+        min-inline-size: 0;
+      }
+
+      /* Why it is off. As in `Menu`, the name keeps its complete row, and the reason stands close below it. */
+      &[data-nd-reason] {
+        grid-template-rows: minmax(2.75rem, auto) auto;
+        padding-block: 0;
+
+        &:not([aria-busy])::before {
+          content: attr(data-nd-reason);
+          grid-area: 2 / 2;
+          margin-block-start: -0.25rem;
+          padding-block-end: 0.375rem;
+          color: var(--nd-dim);
+          font-size: var(--nd-text-xs);
+        }
+      }
+
+      /* The words of a button without an icon start where the other names start. */
+      &:not(.nd-icon-button) {
+        display: flex;
+        justify-content: flex-start;
+        gap: 0.5625rem;
+
+        &:not(:has(> svg)) {
+          padding-inline-start: 2.125rem;
+        }
+      }
+
+      &:not([data-variant='primary']) {
+        background: transparent;
+        box-shadow: none;
+
+        &:is(:not([data-tone]), [data-tone='neutral']):not([data-variant='danger']) {
+          color: var(--nd-text);
+
+          & > svg {
+            color: var(--nd-dim);
+          }
+        }
+
+        &[aria-pressed='true'] {
+          background: var(--nd-fill);
+        }
+
+        &:is(:active, [aria-expanded='true']):not([data-disabled]) {
+          background: var(--nd-highlight);
+        }
+
+        &[data-disabled]:not([aria-busy]) {
+          color: var(--nd-off);
+
+          & > svg {
+            color: inherit;
+          }
+        }
+      }
+
+      /* The ring stands in the place of the icon, and the name stays. */
+      &[aria-busy] {
+        color: var(--nd-dim);
+
+        &::before {
+          position: static;
+          grid-area: 1 / 1;
+          margin: 0;
+        }
+      }
+
+      @media (forced-colors: active) {
+        &[data-disabled] {
+          color: GrayText;
+        }
       }
     }
   }

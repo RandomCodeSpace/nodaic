@@ -75,6 +75,18 @@
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;
 
+    /* A finger can press the complete height of the row. */
+    @media (pointer: coarse) {
+      position: relative;
+
+      &::after {
+        content: '';
+        position: absolute;
+        inset-block: calc(var(--nd-table-pad, 0.5rem) * -1);
+        inset-inline: min(0px, (100% - 2.75rem) / 2);
+      }
+    }
+
     @media (hover: hover) {
       &:hover {
         text-decoration: underline;

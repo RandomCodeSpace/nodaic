@@ -11,6 +11,11 @@
     border-radius: var(--nd-radius-m);
     background: var(--nd-field-fill);
 
+    /* In two lines, the area of a segment must not cover the one above it. */
+    @media (pointer: coarse) {
+      row-gap: 0.25rem;
+    }
+
     @media (forced-colors: active) {
       outline: 1px solid ButtonBorder;
       outline-offset: -1px;
@@ -42,6 +47,11 @@
     white-space: nowrap;
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;
+
+    /* A short word, for example "1M" */
+    @media (pointer: coarse) {
+      min-inline-size: 2.75rem;
+    }
 
     & > .nd-choice-text {
       max-inline-size: 100%;

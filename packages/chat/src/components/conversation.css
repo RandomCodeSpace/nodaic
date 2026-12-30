@@ -109,8 +109,8 @@
       content-visibility: visible;
     }
 
-    /* The menu of a message can be higher than the message. */
-    & > [data-nd-held] {
+    /* The menu of a message can be higher than the message, also of one in a part of the application. */
+    & > :is([data-nd-held], [data-nd-holds]) {
       position: relative;
       z-index: 1;
       content-visibility: visible;

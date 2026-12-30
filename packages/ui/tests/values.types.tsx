@@ -1680,3 +1680,24 @@ export const suggestions = [
     {text}
   </ui.Row>,
 ];
+
+/** An icon button that is off can say why. */
+export const reasons = [
+  <ui.IconButton key="" label="Edit" disabled reason="The answer still grows">
+    <ui.CloseIcon />
+  </ui.IconButton>,
+  <ui.IconButton key="" label="Edit" disabled={on} reason={on ? 'The answer still grows' : undefined}>
+    <ui.CloseIcon />
+  </ui.IconButton>,
+  <ui.IconButton key="" label="Edit" variant={on ? 'danger' : 'quiet'} disabled={on}>
+    <ui.CloseIcon />
+  </ui.IconButton>,
+  // @ts-expect-error -- a reason is for a button that is off
+  <ui.IconButton key="" label="Edit" reason="The answer still grows">
+    <ui.CloseIcon />
+  </ui.IconButton>,
+  // @ts-expect-error -- a reason is a text
+  <ui.IconButton key="" label="Edit" disabled reason={3}>
+    <ui.CloseIcon />
+  </ui.IconButton>,
+];

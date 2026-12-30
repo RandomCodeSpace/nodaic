@@ -16,6 +16,8 @@ export { areNumbers, useTableBox } from './components/table-box.ts';
 export { toneOrNone } from './components/tone.ts';
 export { useJoinedRef } from './components/use-joined-ref.ts';
 export { followKeyboard } from './components/keyboard.ts';
+export { areaAttribute } from './components/menu-attributes.ts';
+export { guardPress, isGuarded, watchPresses } from './components/press-guard.ts';
 export { moveBeside, roomBeside } from './components/place-beside.ts';
 export { useEdge } from './components/use-edge.ts';
 export { useLayoutEffect } from './components/use-layout-effect.ts';

@@ -1,0 +1,11 @@
+.test-at-the-end {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: flex-end;
+  min-block-size: 40rem;
+}
+
+.test-area {
+  block-size: 7.5rem;
+}

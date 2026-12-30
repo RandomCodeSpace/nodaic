@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import type { Name } from './closed-types.ts';
+import type { Name, ReasonOf } from './closed-types.ts';
 import type { NativeProps } from './native-props.ts';
 import type { Tone } from './tone.ts';
 
@@ -62,13 +62,19 @@ export interface ButtonBase extends Omit<NativeProps<'button'>, 'formAction'>, B
   busy?: boolean;
 }
 
-export interface IconButtonBase<Label extends string> extends Omit<
-  ButtonBase,
-  'aria-label' | 'children' | 'variant'
-> {
+export interface IconButtonBase<
+  Label extends string,
+  Disabled extends boolean | undefined = boolean | undefined,
+> extends Omit<ButtonBase, 'aria-label' | 'children' | 'variant' | 'disabled'> {
   variant?: Exclude<ButtonVariant, 'link'>;
   /** The name of the action. A screen reader says it, and it is the title of the button. */
   label: Name<Label>;
+  disabled?: Disabled;
+  /**
+   * Why it is off. The title of the button and the menu of a held `Message` show it, and a screen reader says it. A reason
+   * without `disabled` does not compile. This is no `Off`, because then a `variant` that can have two values would not fit.
+   */
+  reason?: ReasonOf<Disabled>;
   children: ReactNode;
 }
 

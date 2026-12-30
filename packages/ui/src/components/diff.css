@@ -294,6 +294,12 @@
 
   .nd-diff:not([data-variant]) > .nd-diff-card > .nd-diff-note:only-child {
     margin: 0;
+
+    /* The card cuts what is outside of it, also the area of a button for a finger. */
+    @media (pointer: coarse) {
+      align-content: center;
+      min-block-size: 3rem;
+    }
   }
 
   .nd-diff-empty {

@@ -91,6 +91,14 @@ export type Off =
       reason: string | undefined;
     };
 
+/**
+ * The same rule for a part whose other properties are a union already. With `Off`, a value such as `on ? 'danger' : 'quiet'`
+ * would not fit into it. `Disabled` is the type of `disabled`: without it, there is no reason.
+ */
+export type ReasonOf<Disabled extends boolean | undefined> = Disabled extends boolean
+  ? string | undefined
+  : undefined;
+
 /** The application controls it, because nothing of the part itself opens it. */
 export interface Controlled {
   open: boolean | undefined;
