@@ -13,8 +13,9 @@
     --nd-panel: light-dark(#eeebe5, #191814);
     --nd-raised: light-dark(#fcfbf8, #282620);
     --nd-float: light-dark(#fcfbf8, #2b2822);
-    --nd-well: light-dark(#e7e4dc, #100f0d);
-    --nd-well-focus: light-dark(#fcfbf8, #100f0d);
+    /* The ground of a field. In the dark it is lighter than the page and than a window, so that a field does not look like a hole. */
+    --nd-well: light-dark(#e7e4dc, #33302a);
+    --nd-well-focus: light-dark(#fcfbf8, #36332c);
     /* Over the page while a dialog is open */
     --nd-scrim: light-dark(#201a1052, #00000099);
 
@@ -33,8 +34,8 @@
 
     /* Neutral fills. They are translucent, so they work on each surface. */
     --nd-fill: light-dark(#34291a14, #f2eee516);
-    --nd-fill-hover: light-dark(#34291a1e, #f2eee51f);
-    --nd-fill-press: light-dark(#34291a28, #f2eee52b);
+    --nd-fill-hover: light-dark(#34291a1e, #f2eee51d);
+    --nd-fill-press: light-dark(#34291a28, #f2eee526);
     --nd-track: light-dark(#dedbd2, #3b3831);
 
     /* The main action */
@@ -64,7 +65,7 @@
     /* The ground of code: a little lower than the page, so that an answer with much code stays calm */
     --nd-code: light-dark(#eae7e0, #12110e);
     --nd-edge-code: inset 0 0 0 1px light-dark(#34291a08, #f2eee50a);
-    --nd-segmented: light-dark(#e4e0d7, #11100e);
+    --nd-segmented: light-dark(#e4e0d7, #1f1d19);
     /* The chosen tab. It must also show on a raised surface. */
     --nd-tab: var(--nd-fill);
     --nd-on-tab: var(--nd-ink);
