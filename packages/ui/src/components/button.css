@@ -156,18 +156,23 @@
       }
     }
 
-    /* Its words start at the edge of the text around it, and its ground shows only below the pointer. */
+    /* Its words start or end at the edge of the text around it, and its ground shows only below the pointer. */
     &[data-flush] {
-      margin-inline-start: calc(-0.8125rem - 1px);
+      --nd-button-side: 0.8125rem;
+      margin-inline-start: calc(var(--nd-button-side) * -1 - 1px);
       font-weight: inherit;
 
       &[data-size='small'] {
-        margin-inline-start: calc(-0.625rem - 1px);
+        --nd-button-side: 0.625rem;
       }
 
       &[data-size='tiny'] {
-        margin-inline-start: calc(-0.4375rem - 1px);
+        --nd-button-side: 0.4375rem;
       }
+    }
+
+    &[data-flush='end'] {
+      margin-inline: 0 calc(var(--nd-button-side) * -1 - 1px);
     }
 
     &[data-variant='quiet'] {
@@ -405,6 +410,19 @@
 
     & > .nd-icon {
       margin: 0;
+    }
+
+    /* The space beside an icon, without the border */
+    &[data-flush] {
+      --nd-button-side: calc((var(--nd-control) - 1rem) / 2 - 1px);
+
+      &[data-size='small'] {
+        --nd-button-side: calc(0.375rem - 1px);
+      }
+
+      &[data-size='tiny'] {
+        --nd-button-side: calc(0.3125rem - 1px);
+      }
     }
   }
 

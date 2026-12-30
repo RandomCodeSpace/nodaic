@@ -48,8 +48,11 @@ export type Toned =
       quiet?: never;
       variant: 'quiet';
       tone?: Tone | undefined;
-      /** The words start at the edge of the text around the button, for example in a list of such buttons. */
-      flush?: boolean;
+      /**
+       * The words start at the edge of the text around the button, for example in a list of such buttons. With `end`, they
+       * end there, for example in the head of a page.
+       */
+      flush?: boolean | 'start' | 'end';
     };
 
 export interface ButtonBase extends Omit<NativeProps<'button'>, 'formAction'>, ButtonLook {
@@ -71,7 +74,12 @@ export interface IconButtonBase<Label extends string> extends Omit<
 
 /** The variants of an `IconButton` that can have a tone. */
 export type IconToned =
-  | { variant: 'primary'; tone?: 'danger' | undefined }
-  | { variant: 'secondary'; tone?: 'warning' | 'danger' | undefined }
-  | { variant: 'danger'; tone?: never }
-  | { variant?: 'quiet' | undefined; tone?: Tone | undefined };
+  | { variant: 'primary'; tone?: 'danger' | undefined; flush?: never }
+  | { variant: 'secondary'; tone?: 'warning' | 'danger' | undefined; flush?: never }
+  | { variant: 'danger'; tone?: never; flush?: never }
+  | {
+      variant?: 'quiet' | undefined;
+      tone?: Tone | undefined;
+      /** The icon starts at the edge of the text around the button. With `end`, it ends there. */
+      flush?: boolean | 'start' | 'end';
+    };

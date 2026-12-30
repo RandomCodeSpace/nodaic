@@ -50,6 +50,9 @@ stays reachable. With `aria-disabled` it looks off, but your `onClick` runs, for
 A `quiet` button can have a `tone`. With `neutral`, it is grey until the pointer or the focus is on it. Use this for a page
 with many small buttons. With a different tone, only its text has the color.
 
+A `quiet` button has space around its words, but no ground. With `flush`, its words start at the edge of the text around it.
+Use `flush="end"` for the last button in the head of a page. It also works with `IconButton`.
+
 A `primary` button with `tone="danger"` is red. Use it only for the last step before a loss.
 
 [Grey, colored and red buttons](../../../examples/button/tone.tsx)

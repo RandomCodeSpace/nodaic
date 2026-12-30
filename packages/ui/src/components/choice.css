@@ -96,7 +96,22 @@
 
     @media (forced-colors: active) {
       border-color: ButtonBorder;
+      /* The system does not change a mark that is a background, so the colors of the system stand here. */
+      --nd-field-fill: Field;
+      --nd-field-line: transparent;
+      --nd-switch-off: ButtonFace;
+      --nd-switch-thumb: ButtonText;
+      --nd-switch-on: Highlight;
+      --nd-on-check: HighlightText;
       forced-color-adjust: none;
+
+      &:disabled {
+        --nd-switch-on: GrayText;
+        --nd-switch-thumb: GrayText;
+        --nd-on-check: Canvas;
+        border-color: GrayText;
+        opacity: 1;
+      }
     }
   }
 

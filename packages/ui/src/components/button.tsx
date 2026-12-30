@@ -97,7 +97,7 @@ export const Button = withRef(function Button(
       data-tone={toneFor(variant, tone)}
       data-raised={raised ? '' : undefined}
       data-round={round ? '' : undefined}
-      data-flush={flush && variant === 'quiet' ? '' : undefined}
+      data-flush={flush && variant === 'quiet' ? (flush === 'end' ? 'end' : 'start') : undefined}
       data-quiet={quiet && variant === 'link' ? '' : undefined}
       data-size={size}
     />
@@ -106,14 +106,14 @@ export const Button = withRef(function Button(
 
 export type IconButtonProps<Label extends string = string> = IconButtonBase<Label> & IconToned;
 
-/** `Button` looks again if the tone fits. */
-function lookOf(variant: ButtonVariant, tone: Tone | undefined): Toned {
+/** `Button` looks again if the tone and `flush` fit. */
+function lookOf(variant: ButtonVariant, tone: Tone | undefined, flush: IconToned['flush']): Toned {
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the types of `IconButton` permit the same pairs
-  return { variant, tone } as Toned;
+  return { variant, tone, flush } as Toned;
 }
 
 export const IconButton = withRef(function IconButton<Label extends string>(
-  { label, variant = 'quiet', tone, className, ...rest }: IconButtonProps<Label>,
+  { label, variant = 'quiet', tone, flush = false, className, ...rest }: IconButtonProps<Label>,
   ref: ForwardedRef<HTMLButtonElement>,
 ): ReactElement {
   // A `Tooltip` shows the name, so the title of the browser would show it a second time.
@@ -122,7 +122,7 @@ export const IconButton = withRef(function IconButton<Label extends string>(
     <Button
       title={tooltip ? undefined : label}
       {...rest}
-      {...lookOf(oneOf(variant, ['quiet', 'primary', 'secondary', 'danger'], 'quiet'), tone)}
+      {...lookOf(oneOf(variant, ['quiet', 'primary', 'secondary', 'danger'], 'quiet'), tone, flush)}
       ref={ref}
       aria-label={label}
       className={cx('nd-icon-button', className)}

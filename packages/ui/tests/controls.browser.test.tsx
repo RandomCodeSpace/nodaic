@@ -1,7 +1,7 @@
 import { decodeQR } from 'qr/decode.js';
 import type { ReactElement } from 'react';
 import { afterEach, beforeEach, describe, expect, onTestFinished, test } from 'vitest';
-import { page, userEvent } from 'vitest/browser';
+import { cdp, page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import * as ui from '../src/index.ts';
 import { finger, small } from './finger.ts';
@@ -400,3 +400,32 @@ test('some codes stand on one ground with one empty space, and each is readable'
   await screen.rerender(view(170));
   await expect.poll(() => box('.nd-qr-code').height / box('.nd-qr-code').width).toBeGreaterThan(3);
 });
+
+test.runIf(chromium)(
+  'with the colors of the system, a control that is on has the color of a choice',
+  async () => {
+    await cdp().send('Emulation.setEmulatedMedia', {
+      features: [{ name: 'forced-colors', value: 'active' }],
+    });
+    onTestFinished(async () => {
+      await cdp().send('Emulation.setEmulatedMedia', { features: [] });
+    });
+    const { container } = await render(
+      <>
+        <mark ref={(mark) => mark?.style.setProperty('background', 'Highlight')} />
+        <ui.Switch aria-label="On" defaultChecked />
+        <ui.Checkbox aria-label="Also" defaultChecked />
+        <ui.RadioGroup label="One" defaultValue="a" options={days} />
+        <ui.Switch aria-label="Off" />
+        <ui.Switch aria-label="Fixed" defaultChecked disabled />
+      </>,
+    );
+    const highlight = style('mark').backgroundColor;
+    const grounds = [...container.querySelectorAll('input')].map(
+      (input) => getComputedStyle(input).backgroundColor === highlight,
+    );
+    // The switch, the box, the first of two radio buttons
+    expect(grounds).toEqual([true, true, true, false, false, false]);
+    await expectNoFaults();
+  },
+);

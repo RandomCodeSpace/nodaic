@@ -688,6 +688,13 @@ export const together = [
   <ui.Button key="" variant="quiet" flush tone="info">
     Open
   </ui.Button>,
+  <ui.Button key="" variant="quiet" flush="end">
+    Refresh
+  </ui.Button>,
+  // @ts-expect-error -- only `start` and `end`
+  <ui.Button key="" variant="quiet" flush="both">
+    Refresh
+  </ui.Button>,
   // @ts-expect-error -- only a quiet button has no ground at rest
   <ui.Button key="" variant="primary" flush>
     Save
