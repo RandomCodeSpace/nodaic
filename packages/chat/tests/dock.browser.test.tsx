@@ -143,12 +143,28 @@ describe('the width', () => {
     await screen.rerender(<Chat {...parts} width="full" />);
     await expect.element(page.getByRole('slider')).toBeVisible();
     const place = size('.test-view');
-    expect(size('#m1').width).toBeGreaterThan(place.width - 2 * 80 - 40);
-    expect(size('#m1').right).toBeLessThanOrEqual(size('[role="slider"]').left);
-    expect(Math.abs(size('.nd-composer').left - size('#m1').left)).toBeLessThanOrEqual(16);
+    // The message has 8 px around its text.
+    expect(size('#m1').right - 8).toBeLessThanOrEqual(size('[role="slider"]').left);
+    const gutter = (view().offsetWidth - view().clientWidth) / 2;
+    expect(size('#m1').left + 8 - place.left - gutter).toBe(24);
+    expect(size('.nd-composer').left - place.left).toBe(24);
     const { left, right } = size('.nd-conversation-jump');
     expect(Math.abs((left + right) / 2 - (place.left + place.right) / 2)).toBeLessThan(1);
     await expectNoFaults();
+  });
+
+  test('in `full`, a column that opens beside it does not move the text to the side', async () => {
+    const lefts: number[] = [];
+    await page.viewport(1500, 600);
+    const screen = await render(<Chat width="full" />);
+    for (const width of [1500, 1200, 900]) {
+      await page.viewport(width, 600);
+      lefts.push(size('#m1').left);
+    }
+    expect(new Set(lefts).size).toBe(1);
+    await page.viewport(500, 600);
+    expect(size('#m1').left).toBe((lefts[0] ?? 0) - 8);
+    await screen.unmount();
   });
 
   test('in a small place, both forms are the same', async () => {

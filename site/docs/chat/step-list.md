@@ -9,6 +9,23 @@ order: 906
 Use it for a log of the work: each step has its kind, its words, a file, a result and a time. For a few steps as stops
 on a path, use [Thoughts](thoughts.md).
 
+## Say who, and what came out
+
+`subject` is a name before the title, for example of a person or of an agent. `result` is directly after the title. A long
+result is cut first, so the title stays. With `strongResult`, the result has the color of the title, for example the answer to
+a question. For a number of lines, use [Diff count](../components/data/diff.md).
+
+## Join the steps with a line
+
+Set `joined`, and a thin line goes from mark to mark. A `StepPause` breaks it.
+
+[Three people, one after the other](../../examples/step-list/joined.tsx)
+
+## Show the time of day
+
+Set `clocks` on the list and `clock` on each step. The column is wide enough for "10:26 AM" when a step has such a text. If
+the clock is a component that writes the time, set `clocks="long"`.
+
 ## Show the state
 
 Set `state`: `waiting`, `running`, `done`, `failed` or `lost`. A `lost` step ended without a result. A screen reader

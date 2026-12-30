@@ -47,7 +47,10 @@ export default defineConfig({
             enabled: true,
             headless: true,
             screenshotFailures: false,
-            provider: playwright(),
+            // Pictures for the eye have two pixels for each one of the page.
+            provider: playwright(
+              process.env['VITE_SHOTS'] ? { contextOptions: { deviceScaleFactor: 2 } } : {},
+            ),
             instances: [{ browser: 'chromium' }, { browser: 'firefox' }, { browser: 'webkit' }],
           },
         },

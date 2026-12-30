@@ -1,5 +1,5 @@
 import { EarlierSteps, Step, StepList, StepPause } from '@nodaic/chat';
-import { Duration, EditIcon, FileIcon, SearchIcon, SystemIcon } from '@nodaic/ui';
+import { DiffCount, Duration, EditIcon, FileIcon, SearchIcon, SystemIcon } from '@nodaic/ui';
 import { useState, type ReactElement } from 'react';
 
 export default function Report(): ReactElement {
@@ -24,8 +24,7 @@ export default function Report(): ReactElement {
         icon={<EditIcon />}
         title="Changed"
         file="src/reports/total.ts"
-        result="+12 −3"
-        tone="success"
+        result={<DiffCount added={12} removed={3} />}
         time={<Duration value={300} />}
       />
       <StepPause>2 hours without work</StepPause>

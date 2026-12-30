@@ -100,9 +100,10 @@ function addSizing(layer: AtRule): void {
  */
 function addCorners(layer: AtRule): void {
   layer.walkDecls('border-radius', (radius) => {
-    if (radius.value === 'inherit') radius.cloneAfter({ prop: 'corner-shape', value: 'inherit' });
-    else if (/var\(--nd-radius-(?!tag)/.test(radius.value))
-      radius.cloneAfter({ prop: 'corner-shape', value: 'var(--nd-corner)' });
+    if (/^(?:0|revert)$/.test(radius.value)) return;
+    const own = /var\(--nd-radius-(?!tag)/.test(radius.value) ? 'var(--nd-corner)' : 'round';
+    // A later rule can make a button round, so it also says the form.
+    radius.cloneAfter({ prop: 'corner-shape', value: radius.value === 'inherit' ? 'inherit' : own });
   });
 }
 
@@ -112,12 +113,15 @@ function addCorners(layer: AtRule): void {
  */
 function addLines(layer: AtRule): void {
   layer.walkDecls('font-size', (size) => {
+    const inherited = size.value === 'inherit';
     const name = /^var\((--nd-(?:text|title)-[\w-]+|--nd-head-size)\)$/.exec(size.value)?.[1];
-    if (!name || !(size.parent instanceof Rule)) return;
+    if (!(name || inherited) || !(size.parent instanceof Rule)) return;
     const own = size.parent.nodes.some(
       (node) => node.type === 'decl' && /^(?:line-height|font)$/.test(node.prop),
     );
-    if (!own) size.cloneAfter({ prop: 'line-height', value: `var(${name.replace(/-size$/, '')}-line)` });
+    if (own) return;
+    const line = name ? `var(${name.replace(/-size$/, '')}-line)` : 'inherit';
+    size.cloneAfter({ prop: 'line-height', value: line });
   });
 }
 

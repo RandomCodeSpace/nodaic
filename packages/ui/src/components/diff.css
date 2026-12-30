@@ -260,14 +260,14 @@
     min-block-size: 1.25rem;
 
     &[data-nd-kind='added'] {
-      --nd-diff-sign: var(--nd-diff-added-mark);
+      --nd-diff-sign: var(--nd-added);
       --nd-diff-mark: var(--nd-diff-added-word);
       background: var(--nd-diff-added);
       color: var(--nd-diff-added-text);
     }
 
     &[data-nd-kind='removed'] {
-      --nd-diff-sign: var(--nd-diff-removed-mark);
+      --nd-diff-sign: var(--nd-removed);
       --nd-diff-mark: var(--nd-diff-removed-word);
       background: var(--nd-diff-removed);
       color: var(--nd-diff-removed-text);

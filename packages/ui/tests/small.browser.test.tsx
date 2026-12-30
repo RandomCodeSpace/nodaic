@@ -1008,7 +1008,10 @@ test('a scroll area without a surface has a soft edge at the side with more', as
   await expect.poll(() => edge('end')).toBe(0);
   expect(edge('start')).toBeGreaterThan(24);
   const last = [...area.querySelectorAll('p')].at(-1)?.getBoundingClientRect();
-  expect(area.getBoundingClientRect().bottom - (last?.bottom ?? 0)).toBeLessThan(20);
+  // The last row stands free of the edge, and not far from it.
+  const free = area.getBoundingClientRect().bottom - (last?.bottom ?? 0);
+  expect(free).toBeGreaterThanOrEqual(8);
+  expect(free).toBeLessThan(26);
 });
 
 const wait = (time: number): Promise<void> => new Promise((done) => setTimeout(done, time));

@@ -5,6 +5,7 @@
     container: nd-work-list / inline-size;
     --nd-work-in: 0rem;
     --nd-work-height: 1.5rem;
+    --nd-work-clock: 2.875rem;
     inline-size: 100%;
     /* Something that takes its width from its content must not become empty. */
     contain-intrinsic-inline-size: 40rem;
@@ -13,6 +14,13 @@
     padding: 0;
     list-style: none;
     font-size: var(--nd-text-s);
+
+    /* One width for "9:05 AM" and "10:26 AM", in all rows of the list */
+    &[data-clocks='long'],
+    &[data-clock='long'],
+    &:has([data-clock='long']) {
+      --nd-work-clock: 4.25rem;
+    }
 
     @media (pointer: coarse) {
       --nd-work-height: 2.75rem;
@@ -41,35 +49,53 @@
     --nd-work-column: 0rem;
 
     &[data-clock] {
-      --nd-work-column: 2.875rem;
-
-      .nd-work-list[data-clocks='long'] & {
-        --nd-work-column: 4.25rem;
-      }
+      --nd-work-column: var(--nd-work-clock);
     }
   }
 
   .nd-work {
+    position: relative;
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
     min-inline-size: 0;
+    /* The height of the first line. The mark and the arrow stand in its middle. */
+    --nd-work-first: var(--nd-work-height);
+    --nd-work-top: 0rem;
+
+    /* The mark and the time belong to the first line of a long title. */
+    &[data-wrap] {
+      --nd-work-first: 1.5rem;
+      --nd-work-top: calc((var(--nd-work-height) - 1.5rem) / 2);
+    }
+  }
+
+  /* The line goes from the middle of a mark to the middle of the next one. Without a step after it, there is no line. */
+  .nd-work-list[data-joined] .nd-work:has(+ .nd-work)::before {
+    content: '';
+    position: absolute;
+    inset-block: calc(var(--nd-work-top) + var(--nd-work-first) / 2)
+      calc(0px - var(--nd-work-top) - var(--nd-work-first) / 2);
+    inset-inline-start: calc(var(--nd-work-column) + var(--nd-work-in) + 0.5rem - 0.5px);
+    border-inline-start: 1px solid var(--nd-line);
   }
 
   .nd-work-line {
     position: relative;
     display: flex;
-    align-items: center;
+    /* The small text of the result and of the time stands on the line of the title. */
+    align-items: baseline;
     grid-row: 1;
     grid-column: 1;
     inline-size: 100%;
     min-inline-size: 0;
-    min-block-size: var(--nd-work-height);
+    /* Not a smallest height: a browser rounds the line of a small text, and half a pixel would move all below. */
+    block-size: var(--nd-work-height);
     margin: 0;
-    padding: 0;
+    padding: var(--nd-work-top) 0;
     border: 0;
     border-radius: var(--nd-radius-xs);
     background: none;
-    color: var(--nd-dim);
+    color: var(--nd-text);
     font: inherit;
     line-height: 1.35;
     text-align: start;
@@ -84,27 +110,20 @@
       outline-offset: 0;
     }
 
-    /* The arrow. A plain line keeps its place, so that all times end at one place. */
-    &::after {
+    /* The arrow is after the words. It keeps its place, so nothing moves when it shows. */
+    &[data-folds]::after {
       content: '';
       flex: none;
-      order: 9;
+      align-self: flex-start;
+      order: 1;
       inline-size: 0.375rem;
       block-size: 0.375rem;
-      margin-inline: 0.625rem 0.25rem;
-      border: 0 solid transparent;
-      border-block-end-width: 1.5px;
-      border-inline-end-width: 1.5px;
+      margin-block-start: calc((var(--nd-work-first) - 0.375rem) / 2);
+      margin-inline: 0.5rem 0.25rem;
+      border: 0 solid var(--nd-dim);
+      border-block-end-width: calc(var(--nd-icon-line) * 1px);
+      border-inline-end-width: calc(var(--nd-icon-line) * 1px);
       rotate: -45deg;
-    }
-
-    &[data-folds]::after {
-      border-color: var(--nd-faint);
-    }
-
-    /* Without a time, the arrow goes to the end itself. */
-    &[data-untimed]::after {
-      margin-inline-start: auto;
     }
 
     &[data-folds]:is([dir='rtl'] *)::after {
@@ -113,7 +132,7 @@
 
     &[aria-expanded='true']::after,
     &[data-open]::after {
-      margin-block-start: -0.1875rem;
+      translate: 0 -0.09375rem;
       rotate: 45deg;
     }
 
@@ -122,36 +141,35 @@
       rotate: -45deg;
     }
 
-    &[aria-expanded='true'],
-    &[data-open],
-    [data-state='running'] > &,
-    [data-state='failed'] > & {
+    [data-wrap] > & {
+      block-size: auto;
+      min-block-size: var(--nd-work-height);
+    }
+
+    [data-state='waiting'] > &,
+    [data-state='lost'] > & {
+      color: var(--nd-dim);
+    }
+
+    [data-state='running'] > & {
       color: var(--nd-ink);
     }
 
+    /* A quiet mark: with the pointer or the focus, and always for a finger */
     @media (hover: hover) {
+      &:not(:hover, :focus-visible, :has(:focus-visible))::after {
+        opacity: 0;
+      }
+
       &[data-folds]:hover {
         color: var(--nd-ink);
       }
-
-      &[data-folds]:hover::after {
-        border-color: var(--nd-ink);
-      }
-    }
-
-    /* The mark and the time belong to the first line of a long title. */
-    [data-wrap] > & {
-      align-items: flex-start;
-      padding-block: calc((var(--nd-work-height) - 1.5rem) / 2);
-    }
-
-    [data-wrap] > &::after {
-      margin-block-start: 0.5rem;
     }
 
     @media (forced-colors: active) {
       &[data-folds]::after {
         border-color: ButtonText;
+        opacity: 1;
       }
     }
   }
@@ -160,7 +178,7 @@
   .nd-work-press {
     display: flex;
     flex: 0 1 auto;
-    align-items: center;
+    align-items: baseline;
     min-inline-size: 0;
     margin: 0;
     padding: 0;
@@ -200,10 +218,7 @@
   }
 
   .nd-work-rest {
-    display: flex;
-    flex: 1 0 auto;
-    align-items: center;
-    max-inline-size: 60%;
+    display: contents;
   }
 
   .nd-work-clock {
@@ -222,9 +237,10 @@
     display: flex;
     flex: none;
     align-items: center;
+    align-self: flex-start;
     justify-content: center;
     inline-size: 1rem;
-    block-size: 1rem;
+    block-size: var(--nd-work-first);
     margin-inline: var(--nd-work-in) 0.5rem;
     color: var(--nd-dim);
 
@@ -235,7 +251,7 @@
     }
 
     [data-state='running'] > .nd-work-line & {
-      color: var(--nd-info);
+      color: var(--nd-live);
     }
 
     [data-state='failed'] > .nd-work-line & {
@@ -266,10 +282,29 @@
     background: none;
   }
 
+  /* The line stops at a mark, which has the page behind it. */
+  .nd-work-list[data-joined] .nd-work-mark > svg {
+    background: var(--nd-surface);
+    box-shadow: 0 0 0 1px var(--nd-surface);
+  }
+
+  .nd-work-list[data-joined] .nd-work-stop::before {
+    outline: 3px solid var(--nd-surface);
+  }
+
+  .nd-work-list[data-joined]
+    :is([data-state='waiting'], [data-state='lost'])
+    > .nd-work-line
+    .nd-work-stop::before {
+    background: var(--nd-surface);
+  }
+
   .nd-work-title {
     flex: 0 1 auto;
     min-inline-size: 0;
     padding-block-start: var(--nd-nudge);
+    /* It gives the line its height, and all other texts stand on its line. */
+    line-height: calc(var(--nd-work-first) - var(--nd-nudge));
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -281,21 +316,18 @@
     }
 
     [data-wrap] > .nd-work-line & {
-      padding-block: calc(0.1875rem + var(--nd-nudge)) 0.1875rem;
+      padding-block: calc(0.1875rem + var(--nd-nudge) / 2) calc(0.1875rem - var(--nd-nudge) / 2);
+      line-height: 1.125rem;
       overflow: visible;
       overflow-wrap: anywhere;
       white-space: normal;
     }
   }
 
-  .nd-work-clock,
-  .nd-work-mark,
-  .nd-work-time {
-    [data-wrap] > .nd-work-line & {
-      display: flex;
-      align-items: center;
-      min-block-size: 1.5rem;
-    }
+  /* Who or what the step is about */
+  .nd-work-subject {
+    color: var(--nd-text);
+    font-weight: var(--nd-weight-medium);
   }
 
   /* The name of the file gives way first, until only its ending is there. Then the title does. */
@@ -320,9 +352,10 @@
   }
 
   .nd-work-result {
-    flex: 0 0 auto;
-    max-inline-size: 50%;
-    margin-inline-start: 0.75rem;
+    order: 0;
+    flex: none;
+    max-inline-size: 60%;
+    margin-inline-start: 0.625rem;
     padding-block-start: var(--nd-nudge);
     color: var(--nd-dim);
     font-size: var(--nd-text-xs);
@@ -331,12 +364,20 @@
     text-overflow: ellipsis;
     white-space: nowrap;
 
+    /* The title says what happened, so a long result is cut first, until only its first word is there. */
+    &[data-long] {
+      flex: 0 9999 auto;
+      min-inline-size: 4rem;
+      max-inline-size: none;
+    }
+
     & > .nd-spinner {
       margin-inline-end: 0.375rem;
     }
 
-    [data-wrap] > .nd-work-line & {
-      line-height: 1.5rem;
+    &[data-strong] {
+      color: var(--nd-text);
+      font-size: inherit;
     }
 
     &[data-tone] {
@@ -345,7 +386,16 @@
     }
   }
 
+  /* The counts have the line of the result, or it would cut them. */
+  .nd-work-result > .nd-diff-count {
+    padding-block-start: 0;
+    font-size: inherit;
+    line-height: inherit;
+    vertical-align: top;
+  }
+
   .nd-work-time {
+    order: 2;
     flex: none;
     margin-inline-start: auto;
     padding-block-start: var(--nd-nudge);
@@ -387,7 +437,6 @@
     .nd-work-actions {
       grid-column: 1;
       justify-self: end;
-      margin-inline-end: 1.25rem;
       opacity: 0;
       pointer-events: none;
     }
@@ -418,6 +467,11 @@
     padding-inline-start: calc(var(--nd-work-column) + var(--nd-work-in) + 1.5rem);
     line-height: 1.5;
     overflow-wrap: anywhere;
+
+    /* A notice without an icon starts at the edge of the text. */
+    [data-plain] > & {
+      padding-inline-start: 0;
+    }
   }
 
   .nd-work-pause {
@@ -450,6 +504,11 @@
     overflow-wrap: anywhere;
   }
 
+  /* It is quieter than the answer. Only a tone gives it a color. */
+  .nd-notice > .nd-work-line {
+    color: var(--nd-dim);
+  }
+
   .nd-notice[data-tone] > .nd-work-line {
     color: var(--nd-tone-text);
   }
@@ -459,11 +518,28 @@
    * moves when the result comes.
    */
   @container nd-work-list (inline-size < 30rem) {
+    .nd-work:not(.nd-notice) {
+      --nd-work-first: 1.25rem;
+      --nd-work-top: 0.25rem;
+    }
+
     .nd-work:not(.nd-notice) > .nd-work-line {
       display: grid;
-      grid-template-columns: auto auto auto minmax(0, 1fr) auto auto;
-      align-content: center;
+      /* The clock, the mark, the words, the arrow, and the time at the end */
+      grid-template-columns: auto auto minmax(0, max-content) auto minmax(max-content, 1fr);
+      /* All titles have one distance, also beside a step without a result, and no title moves when a result comes. */
+      align-content: start;
       min-block-size: 2.75rem;
+
+      &:not([data-wrap] > *) {
+        block-size: 2.75rem;
+      }
+    }
+
+    /* This row never has a second line. */
+    .nd-work > .nd-work-line:has(> .nd-work-all) {
+      align-content: center;
+      padding-block: 0;
     }
 
     .nd-work-line > .nd-work-clock {
@@ -475,58 +551,51 @@
     }
 
     .nd-work-line > .nd-work-title {
-      grid-area: 1 / 3 / auto / span 2;
+      grid-area: 1 / 3;
+    }
+
+    .nd-work:not(.nd-notice) > .nd-work-line::after {
+      grid-area: 1 / 4;
     }
 
     .nd-work-line > .nd-work-time {
       grid-area: 1 / 5;
-    }
-
-    /* One line is enough for the button that shows more. */
-    .nd-work-line > .nd-work-title:has(+ .nd-work-all) {
-      grid-area: 1 / 3;
+      justify-self: end;
     }
 
     .nd-work-line > .nd-work-all {
-      grid-area: 1 / 4;
+      grid-area: 1 / 5;
       justify-self: start;
     }
 
     .nd-work-line > .nd-work-result {
-      grid-area: 2 / 3 / auto / span 3;
+      grid-area: 2 / 3 / auto / -1;
+      /* A long result does not make the columns of the first line wider. */
+      contain: inline-size;
       max-inline-size: 100%;
       margin-inline-start: 0;
-      min-block-size: 1rem;
+      block-size: 1rem;
+      line-height: calc(1rem - var(--nd-nudge));
     }
 
-    .nd-work:not(.nd-notice) > .nd-work-line::after {
-      grid-area: 1 / 6 / span 2;
-      align-self: center;
-    }
-
-    /* With a control, the button is only the title. */
+    /* With a control, the button is only the title. The two share the room, and a short one takes only what it needs. */
     .nd-work > .nd-work-line[data-control] {
-      /* The title takes the room that it needs, and the control keeps a small part. */
-      grid-template-columns: minmax(0, max-content) minmax(4rem, 1fr) auto auto;
+      grid-template-columns: minmax(0, max-content) minmax(0, max-content) auto minmax(max-content, 1fr);
     }
 
     .nd-work > .nd-work-line[data-control]::after {
-      grid-column: 4;
-    }
-
-    .nd-work-line > .nd-work-rest {
-      display: contents;
+      grid-column: 3;
     }
 
     .nd-work-rest > .nd-work-result {
-      grid-area: 2 / 1 / auto / span 3;
+      grid-area: 2 / 1 / auto / -1;
       max-inline-size: none;
-      min-block-size: 1rem;
       margin-inline-start: calc(var(--nd-work-column) + var(--nd-work-in) + 1.5rem);
     }
 
     .nd-work-rest > .nd-work-time {
-      grid-area: 1 / 3;
+      grid-area: 1 / 4;
+      justify-self: end;
     }
   }
 }

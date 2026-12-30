@@ -15,6 +15,7 @@ import {
   SourceMark,
   Notice,
   Step,
+  StepList,
   Suggestions,
   Thoughts,
   TurnLine,
@@ -135,6 +136,11 @@ export const correct: ReactElement[] = [
   </Notice>,
   <TurnLine state="running" doing="Runs the tests" time="4s" detail="Text" />,
   <TurnLine changes={{ files: 2, added: 52 }} />,
+  <TurnLine changes={{ files: 2, added: 52, onOpen: nothing }} detail="Text" />,
+  <Step subject="Ada" title="asks" result="March" strongResult />,
+  <StepList joined clocks="long" />,
+  <Composer onSend={nothing} size="large" />,
+  <FileCard name="a.txt" variant="compact" />,
   // The application shows the details in a drawer.
   <TurnLine detailPlace="elsewhere" open={running} onOpenChange={nothing} />,
   <TurnLine state="waiting" stateLabel="Waits for a permission" tone="attention" />,
@@ -281,6 +287,14 @@ export const wrong: ReactElement[] = [
   <TurnLine detail="Text" open />,
   // @ts-expect-error -- lines are in files
   <TurnLine changes={{ added: 2 }} />,
+  // @ts-expect-error -- a result has one of two colors, or a tone
+  <Step title="Asked" result="March" strongResult="blue" />,
+  // @ts-expect-error -- the look has the line
+  <StepList joined="dashed" />,
+  // @ts-expect-error -- this size does not exist
+  <Composer onSend={nothing} size="small" />,
+  // @ts-expect-error -- this form does not exist
+  <FileCard name="a.txt" variant="chip" />,
   // @ts-expect-error -- this level has no design
   <Welcome title="Hello" level={5} />,
   // @ts-expect-error -- a mark is a number

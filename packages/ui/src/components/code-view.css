@@ -133,12 +133,12 @@
 
     &[data-nd-change='added'] {
       --nd-code-view-back: var(--nd-diff-added);
-      --nd-code-view-ink: var(--nd-diff-added-mark);
+      --nd-code-view-ink: var(--nd-added);
     }
 
     &[data-nd-change='removed'] {
       --nd-code-view-back: var(--nd-diff-removed);
-      --nd-code-view-ink: var(--nd-diff-removed-mark);
+      --nd-code-view-ink: var(--nd-removed);
     }
 
     &[data-nd-chosen]:not([data-nd-change]) {
@@ -292,7 +292,7 @@
       inset-inline-start: 0;
       inline-size: 0.5rem;
       block-size: 0.5rem;
-      background: var(--nd-diff-removed-mark);
+      background: var(--nd-removed);
       clip-path: polygon(0 0, 100% 0, 0 100%);
       pointer-events: none;
 
@@ -388,7 +388,7 @@
 
     @media (hover: hover) {
       &:hover {
-        background: var(--nd-diff-removed-mark);
+        background: var(--nd-removed);
         color: var(--nd-surface);
       }
     }

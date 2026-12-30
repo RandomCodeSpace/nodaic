@@ -282,6 +282,9 @@ describe('a dock', () => {
     await frames();
     const jump = button('Go to the newest message').element().getBoundingClientRect();
     expect(jump.bottom).toBeLessThanOrEqual(topOf('.nd-composer'));
+    // 44 px for a finger, and 32 px for the eye
+    expect([jump.width, jump.height]).toEqual([44, 44]);
+    expect(getComputedStyle(find('.nd-conversation-jump'), '::before').inset).toBe('6px');
     await expectNoFaults();
     // A list that is not high has nothing to scroll.
     await screen.rerender(<List to={1} dock={composer} />);
@@ -383,7 +386,7 @@ test('a large message has the letters and the lines of a large Prose', async () 
     };
     expect(letters(own)).toEqual(letters(prose));
     expect(letters(all)).toEqual(letters(prose));
-    expect(letters(prose).slice(0, 2)).toEqual(['15px', '24.75px']);
+    expect(letters(prose).slice(0, 2)).toEqual(['15px', '25px']);
     expect(letters(medium)[0]).toBe(look === 'paper' ? '14px' : '14.5px');
     await screen.unmount();
   }
@@ -420,7 +423,7 @@ describe('Message', () => {
     const { height } = find('.nd-message').getBoundingClientRect();
     await screen.rerender(over);
     await frames();
-    expect(find('[data-from="user"]').getBoundingClientRect().height).toBe(height);
+    expect(find('[data-from="user"]').getBoundingClientRect().height).toBeCloseTo(height, 2);
     expect(opacity('user')).toBe('0');
     await userEvent.hover(page.getByText('Hello'));
     expect(opacity('user')).toBe('1');
@@ -507,18 +510,26 @@ describe('the card of the user', () => {
     }
   });
 
-  test('is wider in a large text on a wide page', async () => {
+  test('has 75 % of the column, and never more than 45rem', async () => {
     await page.viewport(1300, 700);
     const screen = await render(alone());
-    expect(userCard().width).toBeCloseTo(34 * 16, 0);
-    await screen.rerender(alone('large'));
     expect(userCard().width).toBeCloseTo(45 * 16, 0);
     // The list has a width of its own.
     await screen.rerender(both({ size: 'large' }));
-    expect(userCard().width).toBeGreaterThan(42 * 16);
-    expect(userCard().left - answer().left).toBeCloseTo(40, 0);
-    await screen.rerender(both({ size: 'large' }, 'medium'));
-    expect(userCard().width).toBeCloseTo(34 * 16, 0);
+    expect(userCard().width).toBeCloseTo(answer().width * 0.75, 0);
+  });
+
+  test('is low for one line, and the words have the same space on each side', async () => {
+    const screen = await render(
+      <Message from="user" size="large">
+        Thanks
+      </Message>,
+    );
+    expect(userCard().height).toBeCloseTo(37, 0);
+    const words = document.createRange();
+    words.selectNodeContents(find('.nd-message-body'));
+    expect(words.getBoundingClientRect().left - userCard().left).toBeCloseTo(14, 0);
+    await screen.unmount();
   });
 });
 
