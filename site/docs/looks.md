@@ -73,7 +73,8 @@ export function Preview() {
 ## Color your own box
 
 The colors of a look are properties of CSS: use `var(--nd-panel)` for a quiet box. For a control of your own, use
-`var(--nd-field-fill)`, which is right on each surface, with `box-shadow: var(--nd-field-edge)` if a person writes in it.
+`var(--nd-field-fill)`, which is right on each surface, with `box-shadow: var(--nd-field-edge)` if a person writes in it. This line is quiet in Paper, so give the field a label.
+For a control that only its line shows, for example an empty box, use the color `var(--nd-control-line)`.
 
 ## Use a font in a picture
 

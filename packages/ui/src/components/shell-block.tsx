@@ -71,6 +71,12 @@ interface EntryProps {
   running: boolean;
 }
 
+/** The first words of a command, for the name of its button. */
+function nameOf(command: string): string {
+  const line = command.trim().split('\n', 1)[0] ?? '';
+  return line.length > 60 ? `${line.slice(0, 59).trimEnd()}…` : line;
+}
+
 /** While the last output grows, the entries before it do not draw again. */
 const Entry = memo(function Entry({ command, output, running }: EntryProps): ReactElement {
   const words = useWords();
@@ -80,7 +86,12 @@ const Entry = memo(function Entry({ command, output, running }: EntryProps): Rea
       <pre className="nd-shell-command nd">
         <code className="nd-shell-text nd">{whole([{ text: command }])}</code>
       </pre>
-      <CopyButton size="small" label={words.copyCommand} text={command} className="nd-shell-copy nd" />
+      <CopyButton
+        size="small"
+        label={words.copyCommand(nameOf(command))}
+        text={command}
+        className="nd-shell-copy nd"
+      />
       {output ? (
         <pre className="nd-shell-output nd">
           <samp className="nd-shell-text nd">

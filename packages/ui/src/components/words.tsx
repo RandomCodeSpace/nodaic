@@ -19,7 +19,7 @@ export const english = {
   commandsLoading: 'Loading commands…',
   copied: 'Copied',
   copy: 'Copy',
-  copyCommand: 'Copy the command',
+  copyCommand: (command: string): string => `Copy the command ${command}`,
   copyFailed: 'Copy failed',
   copying: 'Copying…',
   correctFaults: 'Correct these faults',
