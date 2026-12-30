@@ -428,22 +428,27 @@ test.each(['paper', 'transit'])(
 );
 
 describe('the place of reading', () => {
-  test.each(both)('stays when the width changes with `wrap`: %s', async (size) => {
-    await render(<File code={files[size]} wrap />);
-    await frames();
-    view().scrollTop = view().scrollHeight * 0.6;
-    await frames();
-    const [line, top] = firstLine();
-    expect(line).toBeGreaterThan(1000);
-    for (const width of [600, 380, 900]) {
-      await page.viewport(width, 700);
-      await frames(6);
-      expect(firstLine()[0], String(width)).toBe(line);
-      // A line of other rows can start a little higher.
-      expect(Math.abs(topOf(line) - top)).toBeLessThan(22);
-      expect(isFull()).toBe(true);
-    }
-  });
+  test.each(both)(
+    'stays when the width changes with `wrap`: %s',
+    async (size) => {
+      await render(<File code={files[size]} wrap />);
+      await frames();
+      view().scrollTop = view().scrollHeight * 0.6;
+      await frames();
+      const [line, top] = firstLine();
+      expect(line).toBeGreaterThan(1000);
+      for (const width of [600, 380, 900]) {
+        await page.viewport(width, 700);
+        await frames(6);
+        expect(firstLine()[0], String(width)).toBe(line);
+        // A line of other rows can start a little higher.
+        expect(Math.abs(topOf(line) - top)).toBeLessThan(22);
+        expect(isFull()).toBe(true);
+      }
+      // Safari needs some seconds for the middle file.
+    },
+    20_000,
+  );
 
   test.each([3000, 6000])('stays when a person scrolls up in new lines that wrap: %s', async (count) => {
     const mixed = Array.from(
