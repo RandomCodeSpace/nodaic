@@ -910,6 +910,9 @@ test('a file in one line opens with a press on it, and its buttons do only their
   await expectNoFaults();
 });
 
+const inCard = (part: string): DOMRect =>
+  document.querySelector(`.nd-file-card ${part}`)?.getBoundingClientRect() ?? new DOMRect();
+
 test.each([
   ['notes.txt', 1, false],
   ['report-of-the-costs-in-the-first-quarter.final.pdf', 2, false],
@@ -920,24 +923,22 @@ test.each([
   async (name, lines, isCut) => {
     await page.viewport(390, 700);
     await render(<FileCard variant="line" name={name} size={482_000} onRemove={vi.fn<() => void>()} />);
-    const boxOf = (part: string): DOMRect =>
-      document.querySelector(`.nd-file-card ${part}`)?.getBoundingClientRect() ?? new DOMRect();
     const shown = document.querySelector('.nd-cut-name') ? '.nd-cut-name' : '.nd-cut-name-only';
-    expect(Math.round(boxOf(shown).height / 20)).toBe(lines);
+    expect(Math.round(inCard(shown).height / 20)).toBe(lines);
     const own = document.querySelector('.nd-cut-name-own');
     if (own) {
       // Without room for the complete name, the end lies on the second line. Else it is far below, where nobody sees it.
       const top = Number.parseFloat(getComputedStyle(own, '::after').top);
-      expect(top < boxOf(shown).height - 1).toBe(isCut);
-      if (isCut) expect(top).toBeCloseTo(boxOf(shown).height / 2, 0);
+      expect(top < inCard(shown).height - 1).toBe(isCut);
+      if (isCut) expect(top).toBeCloseTo(inCard(shown).height / 2, 0);
       else {
-        expect(boxOf('.nd-cut-name-end').bottom).toBeLessThanOrEqual(boxOf(shown).bottom + 2);
-        expect(boxOf('.nd-cut-name-end').right).toBeLessThanOrEqual(boxOf(shown).right + 0.5);
+        expect(inCard('.nd-cut-name-end').bottom).toBeLessThanOrEqual(inCard(shown).bottom + 2);
+        expect(inCard('.nd-cut-name-end').right).toBeLessThanOrEqual(inCard(shown).right + 0.5);
       }
     }
     expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(390);
     await expectNoFaults();
     await page.viewport(1024, 768);
-    expect(boxOf('.nd-file-card-text').height).toBeLessThan(26);
+    expect(inCard('.nd-file-card-text').height).toBeLessThan(26);
   },
 );

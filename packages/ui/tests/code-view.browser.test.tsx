@@ -711,7 +711,7 @@ const goals = (): string[] =>
   );
 const present = (): (string | undefined)[] =>
   [...document.querySelectorAll<HTMLElement>('[aria-current]')].map((row) => row.dataset['ndLine']);
-const arrowOf = (line: number): CSSStyleDeclaration =>
+const edgeOf = (line: number): CSSStyleDeclaration =>
   getComputedStyle(rowOf(line)?.querySelector('[data-nd-n]') ?? view(), '::after');
 
 describe('the mark of the last jump', () => {
@@ -730,8 +730,8 @@ describe('the mark of the last jump', () => {
       expect(number.color).not.toBe(other.color);
       expect(Number(number.fontWeight)).toBeGreaterThan(Number(other.fontWeight));
       expect(number.width).toBe(other.width);
-      expect(arrowOf(120).clipPath).toContain('polygon');
-      expect(arrowOf(121).content).toBe('none');
+      expect([edgeOf(120).width, edgeOf(120).clipPath]).toEqual(['2px', 'none']);
+      expect(edgeOf(121).content).toBe('none');
       // It is still there after the reader was at a different place.
       view().scrollTop = view().scrollHeight / 2;
       await frames();
@@ -742,7 +742,7 @@ describe('the mark of the last jump', () => {
       await screen.rerender(<Jump code={code} line={[148, 152]} />);
       expect(goals()).toEqual(['148 first', '149 next', '150 next', '151 next', '152 next']);
       expect(present()).toEqual(['148']);
-      expect(arrowOf(149).clipPath).not.toBe(arrowOf(148).clipPath);
+      expect([edgeOf(148).width, edgeOf(149).width]).toEqual(['2px', '2px']);
       await expectNoFaults();
       await screen.rerender(<Jump code={code} />);
       expect([...goals(), ...present()]).toEqual([]);
@@ -766,7 +766,7 @@ describe('the mark of the last jump', () => {
     );
     const bar = (line: number): string =>
       getComputedStyle(rowOf(line)?.querySelector('.nd-code-view-side') ?? view(), '::before').content;
-    expect([3, 4, 5].map((line) => [bar(line) !== 'none', arrowOf(line).content !== 'none'])).toEqual([
+    expect([3, 4, 5].map((line) => [bar(line) !== 'none', edgeOf(line).content !== 'none'])).toEqual([
       [false, true],
       [true, true],
       [true, false],

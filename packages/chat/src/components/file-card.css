@@ -202,11 +202,14 @@
   }
 
   .nd-file-card[data-variant='line'] {
+    /* The card is already a box, so the letters or the icon stand without one. */
     & > .nd-file-card-kind {
       inline-size: auto;
       min-inline-size: 1.375rem;
       block-size: 1.375rem;
-      padding-inline: 0.25rem;
+      padding-inline: 0.125rem;
+      background: none;
+      color: var(--nd-dim);
 
       &:has(> img) {
         inline-size: 1.375rem;
@@ -262,8 +265,7 @@
         position: absolute;
         inset-block-start: max(var(--nd-text-s-line), (var(--nd-text-s-line) * 2.5 - 100%) * 99);
         inset-inline-end: 0;
-        padding-inline-start: 0.5rem;
-        background: linear-gradient(to right, transparent, var(--nd-file-ground, var(--nd-raised)) 0.5rem);
+        background: var(--nd-file-ground, var(--nd-raised));
         white-space: nowrap;
       }
     }
