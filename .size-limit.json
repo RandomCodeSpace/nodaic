@@ -300,14 +300,14 @@
     "path": "packages/graph/dist/index.js",
     "import": "{ GraphPicture }",
     "ignore": ["react", "react-dom"],
-    "limit": "10.3 kB"
+    "limit": "10.4 kB"
   },
   {
     "name": "Graph, before it starts",
     "path": "packages/graph/dist/graph.js",
     "import": "{ Graph }",
     "ignore": ["react", "react-dom", "./live.js"],
-    "limit": "11 kB"
+    "limit": "11.1 kB"
   },
   {
     "name": "Graph, the part that moves",
@@ -360,7 +360,7 @@
       "../layout.js",
       "./draw.js"
     ],
-    "limit": "12.4 kB"
+    "limit": "12.5 kB"
   },
   {
     "name": "Mermaid, the worker that gives places to a large flowchart",

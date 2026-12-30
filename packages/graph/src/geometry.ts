@@ -625,7 +625,17 @@ function toArrow(parts: Part[], { arrow, head, line }: Way, from: Place, to: Pla
 }
 
 export function edgeShape(form: EdgeForm, flow: Flow, source: Box, target: Box, way: Way = {}): Shape {
-  const { parts, middle, isReserved, from, to } = route(form, flow, source, target, way);
+  return shapeOf(form, flow, source, target, way, route(form, flow, source, target, way));
+}
+
+function shapeOf(
+  form: EdgeForm,
+  flow: Flow,
+  source: Box,
+  target: Box,
+  way: Way,
+  { parts, middle, isReserved, from, to }: Route,
+): Shape {
   const more = isReserved ? 0 : stagger(flow, way);
   const point = (place: Place): GraphPoint => {
     const [x, y] = screen[flow](place);
@@ -641,12 +651,27 @@ export function edgeShape(form: EdgeForm, flow: Flow, source: Box, target: Box, 
   };
 }
 
-/** Both forms of a connection. The CSS of the look shows one of them. */
-export function edgeShapes(flow: Flow, source: Box, target: Box, way?: Way): EdgeShapes {
-  return {
-    curve: edgeShape('curve', flow, source, target, way),
-    metro: edgeShape('metro', flow, source, target, way),
+/** Both forms of a connection, and the space that they need. The CSS of the look shows one of them. */
+export function edgeInPicture(
+  flow: Flow,
+  source: Box,
+  target: Box,
+  way: Way = {},
+  label?: string,
+): { shapes: EdgeShapes; reach: Box | undefined } {
+  const routes = {
+    curve: route('curve', flow, source, target, way),
+    metro: route('metro', flow, source, target, way),
   };
+  const shapes = {
+    curve: shapeOf('curve', flow, source, target, way, routes.curve),
+    metro: shapeOf('metro', flow, source, target, way, routes.metro),
+  };
+  const reach = reachWith(flow, source, target, way, label, {
+    route: (form) => routes[form],
+    shape: (form) => shapes[form],
+  });
+  return { shapes, reach };
 }
 
 /** True if a line from the first to the second node goes forward. This is for each edge of a large graph. */
@@ -662,17 +687,37 @@ export function isAhead(flow: Flow, a: Box, b: Box): boolean {
 
 /** The space of a line and its label that can go outside of its two nodes. Most lines stay between them. */
 export function reachOf(flow: Flow, source: Box, target: Box, way: Way, label?: string): Box | undefined {
-  const line = lineReach(flow, source, target, way);
+  return reachWith(flow, source, target, way, label, {
+    route: (form) => route(form, flow, source, target, way),
+    shape: (form) => edgeShape(form, flow, source, target, way),
+  });
+}
+
+/** What the space of a line needs, only if it needs it. */
+interface Known {
+  route: (form: EdgeForm) => Route;
+  shape: (form: EdgeForm) => Shape;
+}
+
+function reachWith(
+  flow: Flow,
+  source: Box,
+  target: Box,
+  way: Way,
+  label: string | undefined,
+  known: Known,
+): Box | undefined {
+  const line = lineReach(flow, source, target, way, known);
   if (!line || !label) return line;
   const { width, height } = labelSize(label);
   const boxes = (['curve', 'metro'] as const).map((form) => {
-    const { x, y } = edgeShape(form, flow, source, target, way).middle;
+    const { x, y } = known.shape(form).middle;
     return { x: x - width / 2, y: y - height / 2, width, height };
   });
   return boundsOf([line, ...boxes], 0);
 }
 
-function lineReach(flow: Flow, source: Box, target: Box, way: Way): Box | undefined {
+function lineReach(flow: Flow, source: Box, target: Box, way: Way, known: Known): Box | undefined {
   if (!way.via?.length && isAhead(flow, source, target)) {
     const { of = 1 } = way;
     if (of === 1) return undefined;
@@ -688,7 +733,7 @@ function lineReach(flow: Flow, source: Box, target: Box, way: Way): Box | undefi
     };
   }
   const places = (['curve', 'metro'] as const).flatMap((form) =>
-    route(form, flow, source, target, way).parts.flatMap(([, ...rest]) => rest.map(screen[flow])),
+    known.route(form).parts.flatMap(([, ...rest]) => rest.map(screen[flow])),
   );
   const [x, y] = [Math.min(...places.map(([left]) => left)), Math.min(...places.map(([, top]) => top))];
   return {

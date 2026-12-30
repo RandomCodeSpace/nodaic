@@ -5,7 +5,7 @@ import { linksOf, type Links } from './data.ts';
 import {
   boundsOf,
   boxOf,
-  edgeShapes,
+  edgeInPicture,
   freeMiddle,
   isVertical,
   levelAt,
@@ -16,6 +16,7 @@ import {
   complete,
   readable,
   type Box,
+  type EdgeShapes,
   type Panel,
   type Room,
   type Way,
@@ -50,6 +51,30 @@ function partsOf(nodes: readonly GraphNode[], groups: readonly GraphGroup[], lin
   return { boxes, panels, ways };
 }
 
+/** All that a drawing needs to know about its places. */
+export interface Measured extends Parts {
+  direction: GraphDirection;
+  shapes: readonly (Parts['ways'][number] & { shapes: EdgeShapes })[];
+  bounds: Box;
+}
+
+export function measure(
+  nodes: readonly GraphNode[],
+  links: Links,
+  groups: readonly GraphGroup[],
+  direction: GraphDirection,
+): Measured {
+  const parts = partsOf(nodes, groups, links);
+  const reach: Box[] = [];
+  const shapes = parts.ways.map(({ id, edge, line }) => {
+    const { shapes: both, reach: space } = edgeInPicture(direction, ...line, edge.label);
+    if (space) reach.push(space);
+    return { id, edge, line, shapes: both };
+  });
+  const bounds = boundsOf([...parts.boxes.filter((box) => box !== undefined), ...reach]);
+  return { ...parts, direction, shapes, bounds };
+}
+
 /** The size of the complete drawing, with the space around it. */
 export function graphSize(
   nodes: readonly GraphNode[],
@@ -66,9 +91,7 @@ export function graphSize(
 interface DrawingProps<Node extends GraphNode> {
   label: string;
   nodes: readonly Node[];
-  groups: readonly GraphGroup[];
-  links: Links;
-  direction: GraphDirection;
+  places: Measured;
   selected: ReadonlySet<string>;
   renderNode?: ((node: Node) => ReactNode) | undefined;
   /** Nodes with an address are links. */
@@ -90,9 +113,7 @@ interface DrawingProps<Node extends GraphNode> {
 export function Drawing<Node extends GraphNode>({
   label,
   nodes,
-  groups,
-  links,
-  direction,
+  places: { direction, boxes, panels, ways, shapes, bounds },
   selected,
   renderNode,
   linked = false,
@@ -101,14 +122,6 @@ export function Drawing<Node extends GraphNode>({
   reading = false,
   isTurned = false,
 }: DrawingProps<Node>): ReactElement {
-  const { boxes, panels, ways } = partsOf(nodes, groups, links);
-  const reach: Box[] = [];
-  const shapes = ways.map(({ id, edge, line }) => {
-    const [source, target, way] = line;
-    const space = reachOf(direction, ...line, edge.label);
-    if (space) reach.push(space);
-    return { id, edge, line, shapes: edgeShapes(direction, source, target, way) };
-  });
   const labels = shapes.flatMap(({ id, edge, line, shapes: { curve, metro } }) => {
     if (!edge.label) return [];
     // A layout gives the label a place of its own.
@@ -136,7 +149,6 @@ export function Drawing<Node extends GraphNode>({
     ];
   });
   const levels = new Map(panels.map((panel) => [panel.id, panel.level]));
-  const bounds = boundsOf([...boxes.filter((box) => box !== undefined), ...reach]);
   const { x, y, width, height } = bounds;
   const [first] = boxes;
   const shown =
@@ -248,8 +260,7 @@ const nothing: readonly GraphGroup[] = [];
 
 interface Turned<Node extends GraphNode> {
   nodes: readonly Node[];
-  edges: readonly GraphEdge[];
-  direction: GraphDirection;
+  places: Measured;
 }
 
 /** What is in the figure: the picture, and the list for a screen reader. */
@@ -265,12 +276,15 @@ export function GraphContent<Node extends GraphNode, Group extends GraphGroup>({
   fit,
   room,
   reading,
+  places,
   turned,
 }: Pick<
   GraphPictureProps<Node, Group>,
   'label' | 'nodes' | 'edges' | 'groups' | 'direction' | 'selected' | 'renderNode' | 'words'
 > &
   Pick<DrawingProps<Node>, 'fit' | 'room' | 'reading'> & {
+    /** If they are known already. */
+    places?: Measured;
     /** The same graph from top to bottom, for a page without a script. */
     turned?: Turned<Node> | undefined;
   }): ReactElement {
@@ -283,9 +297,7 @@ export function GraphContent<Node extends GraphNode, Group extends GraphGroup>({
       <Drawing
         label={label}
         nodes={nodes}
-        groups={groups}
-        links={links}
-        direction={direction}
+        places={places ?? measure(nodes, links, groups, direction)}
         selected={marked}
         renderNode={renderNode}
         linked
@@ -297,9 +309,7 @@ export function GraphContent<Node extends GraphNode, Group extends GraphGroup>({
         <Drawing
           label={label}
           nodes={turned.nodes}
-          groups={groups}
-          links={linksOf(turned.nodes, turned.edges, groups)}
-          direction={turned.direction}
+          places={turned.places}
           selected={marked}
           renderNode={renderNode}
           linked

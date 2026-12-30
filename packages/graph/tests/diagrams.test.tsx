@@ -2,7 +2,7 @@ import { renderToString } from 'react-dom/server';
 import { describe, expect, test } from 'vitest';
 import { arrange } from '../src/mermaid/arrange.ts';
 import { draw } from '../src/mermaid/draw.ts';
-import { readForPicture } from '../src/mermaid/flowchart.ts';
+import { readForPicture } from '../src/mermaid/both.ts';
 import { DiagramError, faultOf, limitsOf } from '../src/mermaid/fault.ts';
 import { guessSize } from '../src/mermaid/guess.ts';
 import { toneFor, toneOfStyles } from '../src/color.ts';

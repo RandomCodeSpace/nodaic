@@ -264,26 +264,6 @@ export const turnedItems = (items: FlowItems): FlowItems => ({
   isTight: true,
 });
 
-export interface FlowPictures {
-  chart: Flowchart;
-  /** Only for a flowchart to the side: the one that goes down. */
-  turned: Flowchart | undefined;
-}
-
-function place(items: FlowItems): Flowchart {
-  const { nodes, edges, ...options } = readingJob(items);
-  return withPlaces(items, items.direction, layoutGraph(nodes, edges, options));
-}
-
-/** The same as `readFlowchart`, for a picture in a text. */
-export function readForPicture(text: string): FlowPictures {
-  const items = parseFlowchart(text);
-  return {
-    chart: place(items),
-    turned: isVertical(items.direction) ? undefined : place(turnedItems(items)),
-  };
-}
-
 /** Joins the parts of a flowchart with the places from a layout. */
 export function withPlaces(
   { label, description, groups, hidden }: FlowItems,
