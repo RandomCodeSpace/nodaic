@@ -52,6 +52,7 @@ import { describe, groupNames } from './list.tsx';
 import { CardView, cardSpace, EdgeView, LabelView, NodeView, TitleView, spoken } from './parts.tsx';
 import type { GraphDirection, GraphEdge, GraphGroup, GraphNode, GraphPoint } from './types.ts';
 import type { GraphWords } from './words.ts';
+import { remOfPage } from './near.ts';
 
 export interface LiveProps {
   label: string;
@@ -389,7 +390,11 @@ function LiveGraph(props: LiveProps): ReactElement {
   // a different ResizeObserver. A new subscription there is too late for the frame, and the browser reports an
   // error to the page.
   useLayoutEffect(() => {
-    const observer = new ResizeObserver(() => latestReset.current());
+    const observer = new ResizeObserver(([entry]) => {
+      // In a low place, the buttons would cover a step. See `reading.css`.
+      if (entry) entry.target.toggleAttribute('data-low', entry.contentRect.height < 11 * remOfPage());
+      latestReset.current();
+    });
     if (box.current) observer.observe(box.current);
     return () => observer.disconnect();
   }, []);

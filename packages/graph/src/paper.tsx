@@ -27,11 +27,15 @@ interface PaperProps {
 export function Paper({ width, label, fit = false, isTurned = false, children }: PaperProps): ReactElement {
   const box = useRef<HTMLDivElement>(null);
   const [scrolls, setScrolls] = useState(width * readable > phone);
+  /** Measured: nothing is outside. A box without a soft edge needs no animation, and each one costs time while a page scrolls. */
+  const [fits, setFits] = useState(false);
   useEffect(() => {
     const element = box.current;
     if (fit || !element) return undefined;
     return watchSize(element, () => {
       const now = element.scrollWidth > element.clientWidth + 1;
+      // The drawing for the other direction has no size while it does not show.
+      setFits(element.clientWidth > 0 && element.scrollWidth <= element.clientWidth);
       // The focus must not go away because the window became wider.
       setScrolls((before) => now || (before && document.activeElement === element));
     });
@@ -42,6 +46,7 @@ export function Paper({ width, label, fit = false, isTurned = false, children }:
       ref={box}
       className="nd-graph-paper nd"
       data-turned={isTurned || undefined}
+      data-fits={fit || fits || undefined}
       {...(scrolls && !fit ? { tabIndex: 0, role: 'group', 'aria-label': label } : {})}
     >
       {children}
