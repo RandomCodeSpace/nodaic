@@ -810,6 +810,28 @@ export const accessible = [
   <ui.Toolbar key="" label="" options={[]} />,
   // @ts-expect-error -- an empty text is no name
   <ui.Toolbar key="" label="Edit" options={[{ label: '', onClick: run }]} />,
+  <ui.RowLinks key="" rows={['a', 'b']} links={[{ from: 'a', to: 'b', tone: 'warning' }]}>
+    text
+  </ui.RowLinks>,
+  <ui.RowLinks key="" rows={[1, 2]} links={[{ from: 1, to: 2 }]}>
+    text
+  </ui.RowLinks>,
+  // @ts-expect-error -- there is no row with this key
+  <ui.RowLinks key="" rows={['a', 'b']} links={[{ from: 'a', to: 'c' }]}>
+    text
+  </ui.RowLinks>,
+  // @ts-expect-error -- a key of a different type is no key of a row
+  <ui.RowLinks key="" rows={[1, 2]} links={[{ from: '1', to: 2 }]}>
+    text
+  </ui.RowLinks>,
+  // @ts-expect-error -- a link has one of three tones
+  <ui.RowLinks key="" rows={['a', 'b']} links={[{ from: 'a', to: 'b', tone: 'danger' }]}>
+    text
+  </ui.RowLinks>,
+  // @ts-expect-error -- without the order of the rows, the server does not know the lanes
+  <ui.RowLinks key="" links={[]}>
+    text
+  </ui.RowLinks>,
   <ui.Row key="" onClick={run} expanded={false} onExpandedChange={run} foldLabel="The files in src" level={2}>
     src
   </ui.Row>,

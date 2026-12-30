@@ -61,6 +61,13 @@
     "limit": "3.9 kB"
   },
   {
+    "name": "RowLinks",
+    "path": "packages/ui/dist/index.js",
+    "import": "{ RowLinks }",
+    "ignore": ["react", "react-dom"],
+    "limit": "2.8 kB"
+  },
+  {
     "name": "CommandPalette",
     "path": "packages/ui/dist/index.js",
     "import": "{ CommandPalette }",
