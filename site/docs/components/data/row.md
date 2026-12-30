@@ -47,7 +47,12 @@ If a menu has the same actions on a touch screen, set `actionsOnTouch="hidden"`.
 ## Show a tree
 
 `level` moves a row to the right. With `rename`, F2 or a double press puts a field into the place of the name. Enter
-keeps the new name, and Escape does not. `suggest` puts a button into the field that finds a name.
+keeps the new name, and so does a press outside. Escape does not.
+
+`onDone` gets the new name. It gets `null` if the user pressed Escape or changed nothing, and `''` if they took the name away.
+So your application can go back to a name of its own for `''`, or keep the old one.
+
+`suggest` puts a button into the field that finds a name. If it cannot do this now, set `disabled` and say why with `reason`.
 
 [Folders and files](../../../examples/row/tree.tsx)
 

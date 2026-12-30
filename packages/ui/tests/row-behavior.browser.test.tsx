@@ -1,5 +1,5 @@
-import { type ReactElement, type ReactNode } from 'react';
-import { describe, expect, test } from 'vitest';
+import { useState, type ReactElement, type ReactNode } from 'react';
+import { describe, expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import {
@@ -13,7 +13,9 @@ import {
   Segmented,
   Tabs,
   Tree,
+  type RowRename,
 } from '../src/index.ts';
+import { expectNoFaults } from './setup.ts';
 
 const nothing = (): void => undefined;
 const row = (name: string) => page.getByRole('button', { name, exact: true });
@@ -167,4 +169,136 @@ test('Right goes to the actions and then to `more`, in the order of the page', a
   expect(hit?.closest('button')).toBe(row('+3 people').element());
   await userEvent.keyboard('{ArrowLeft}{ArrowLeft}');
   expect(document.activeElement?.className).toContain('nd-row-main');
+});
+
+const field = page.getByRole('textbox', { name: 'Name' });
+
+const goals = (): Promise<string | null> => Promise.resolve('goals.md');
+const on = { disabled: false, reason: undefined };
+
+function File({
+  done,
+  run = goals,
+  value = 'plan.md',
+  off = on,
+  act = nothing,
+}: {
+  done: (value: string | null) => void;
+  run?: () => Promise<string | null>;
+  value?: string;
+  off?: { disabled: boolean; reason: string | undefined };
+  act?: () => void;
+}): ReactElement {
+  const [open, setOpen] = useState(true);
+  const rename: RowRename = {
+    label: 'Name',
+    value,
+    open,
+    onOpen: () => setOpen(true),
+    onDone: (name) => {
+      done(name);
+      setOpen(false);
+    },
+    suggest: { label: 'Find a name', icon: <CloseIcon />, run, ...off },
+  };
+  return (
+    <RowList label="Files">
+      <Row onClick={nothing} rename={rename} actions={[{ label: 'Copy', icon: <CloseIcon />, onClick: act }]}>
+        {value}
+      </Row>
+    </RowList>
+  );
+}
+
+/** Safari on a phone takes the focus out of the field and gives it to nothing. */
+const tap = (target: Element, end: 'click' | 'cancel' | 'nothing' = 'click'): void => {
+  const own = { bubbles: true, cancelable: true, pointerType: 'touch' };
+  target.dispatchEvent(new PointerEvent('pointerdown', own));
+  target.dispatchEvent(new PointerEvent(end === 'cancel' ? 'pointercancel' : 'pointerup', own));
+  if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+  if (end === 'click') target.dispatchEvent(new MouseEvent('click', own));
+};
+
+describe('the field for a name', () => {
+  test.each([
+    ['', '{Enter}', ''],
+    ['   ', '{Enter}', ''],
+    ['', '{Escape}', null],
+    ['plan.md', '{Enter}', null],
+    [' new.md ', '{Enter}', 'new.md'],
+  ])('with the text "%s" and %s, it gives %j', async (text, key, result) => {
+    const done = vi.fn<(value: string | null) => void>();
+    await render(<File done={done} />);
+    await userEvent.fill(field, text);
+    await userEvent.keyboard(key);
+    expect(done).toHaveBeenCalledExactlyOnceWith(result);
+  });
+
+  test('without a name before, an empty text is no change', async () => {
+    const done = vi.fn<(value: string | null) => void>();
+    await render(<File done={done} value="" />);
+    await userEvent.keyboard('{Enter}');
+    expect(done).toHaveBeenCalledExactlyOnceWith(null);
+  });
+
+  test('a tap on the suggestion that takes the focus away keeps the field', async () => {
+    const done = vi.fn<(value: string | null) => void>();
+    await render(<File done={done} />);
+    await userEvent.fill(field, 'draft');
+    tap(row('Find a name').element());
+    await expect.element(field).toHaveValue('goals.md');
+    expect(done).not.toHaveBeenCalled();
+    await expect.element(field).toHaveFocus();
+    await userEvent.keyboard('{Enter}');
+    expect(done).toHaveBeenCalledExactlyOnceWith('goals.md');
+  });
+
+  test.each(['cancel', 'nothing'] as const)('a tap that ends with %s ends the edit', async (end) => {
+    const done = vi.fn<(value: string | null) => void>();
+    await render(<File done={done} />);
+    await userEvent.fill(field, 'draft');
+    tap(row('Find a name').element(), end);
+    await expect.poll(() => done.mock.calls).toEqual([['draft']]);
+  });
+
+  test('a tap outside ends the edit at once, and one on an action of the row before the action runs', async () => {
+    const calls: string[] = [];
+    const done = (value: string | null): void => void calls.push(String(value));
+    const { unmount } = await render(<File done={done} />);
+    await userEvent.fill(field, 'draft');
+    tap(document.body);
+    expect(calls).toEqual(['draft']);
+    await unmount();
+    await render(<File done={done} act={() => calls.push('act')} />);
+    await userEvent.fill(field, 'second');
+    tap(row('Copy').element());
+    expect(calls).toEqual(['draft', 'second', 'act']);
+  });
+
+  test('Escape saves nothing, also for a name with a space at its end', async () => {
+    const done = vi.fn<(value: string | null) => void>();
+    const { unmount } = await render(<File done={done} value="plan " />);
+    await userEvent.keyboard('{Escape}');
+    expect(done).toHaveBeenLastCalledWith(null);
+    await unmount();
+    await render(<File done={done} value="plan " />);
+    await userEvent.keyboard('{Enter}');
+    expect(done).toHaveBeenLastCalledWith(null);
+  });
+
+  test('a suggestion that is off now says why, and the field stays', async () => {
+    const done = vi.fn<(value: string | null) => void>();
+    const run = vi.fn<() => Promise<string | null>>();
+    await render(<File done={done} run={run} off={{ disabled: true, reason: 'A name is on its way' }} />);
+    const button = row('Find a name');
+    await expect.element(button).toHaveAttribute('aria-disabled', 'true');
+    await userEvent.tab();
+    await expect.element(button).toHaveFocus();
+    await expect.element(page.getByRole('tooltip')).toHaveTextContent('A name is on its way');
+    await userEvent.keyboard('{Enter}');
+    await button.click({ force: true });
+    expect(run).not.toHaveBeenCalled();
+    expect(done).not.toHaveBeenCalled();
+    await expectNoFaults();
+  });
 });
