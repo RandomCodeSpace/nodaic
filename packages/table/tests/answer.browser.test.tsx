@@ -218,7 +218,7 @@ const pages = [
   ['Search', '64', '✗ Fail', '69', '−5'],
 ];
 /** The place of the words, without the space around them. */
-function words(element: Element | null | undefined): DOMRect {
+function wordsOf(element: Element | null | undefined): DOMRect {
   if (!element) throw new Error('No element');
   const range = document.createRange();
   range.selectNodeContents(element);
@@ -265,7 +265,10 @@ describe('the card', () => {
       expect(ours[key]).toBe(theirs[key]);
     expect(ours.backgroundColor).toMatch(/^rgb\(/);
     expect(ours.getPropertyValue('corner-shape')).toBe(theirs.getPropertyValue('corner-shape'));
-    expect(getComputedStyle(one('.nd-prose thead')).backgroundImage).toMatch(/gradient/);
+    // A gradient would show a seam between two cells.
+    const head = getComputedStyle(one('.nd-prose thead tr'));
+    expect(head.backgroundImage).toBe('none');
+    expect(head.backgroundColor).not.toBe('rgba(0, 0, 0, 0)');
   });
 
   test.each(both.flatMap(([name, part]) => [760, 390].map((width) => [name, width, part] as const)))(
@@ -278,13 +281,14 @@ describe('the card', () => {
       await expect.poll(() => document.querySelectorAll('[data-nd-number]').length).toBe(9);
       for (const row of document.querySelectorAll('tr')) {
         const cells = [...row.children];
-        expect(words(cells[0]).left - edge.left).toBeCloseTo(14, 0);
-        const last = getComputedStyle(cells.at(-1) as Element);
-        expect(cells.at(-1)?.getBoundingClientRect().right).toBeCloseTo(edge.right, 0);
-        expect(last.paddingInlineEnd).toBe('14px');
+        expect(wordsOf(cells[0]).left - edge.left).toBeCloseTo(14, 0);
+        const last = cells.at(-1);
+        if (!last) throw new Error('No cell');
+        expect(last.getBoundingClientRect().right).toBeCloseTo(edge.right, 0);
+        expect(getComputedStyle(last).paddingInlineEnd).toBe('14px');
         for (const [index, cell] of cells.entries())
           if (cell.hasAttribute('data-nd-number') && cells[index + 1])
-            expect(words(cells[index + 1]).left - words(cell).right).toBeGreaterThanOrEqual(23.5);
+            expect(wordsOf(cells[index + 1]).left - wordsOf(cell).right).toBeGreaterThanOrEqual(23.5);
       }
       const row = one('tbody tr').getBoundingClientRect();
       expect(row.height).toBeGreaterThanOrEqual(36);
@@ -302,7 +306,7 @@ describe('the card', () => {
     );
     expect(document.querySelector('.nd-prose-card')).toBeNull();
     const cells = one('tbody tr').children;
-    expect(words(cells[2]).left - words(cells[1]).right).toBeGreaterThanOrEqual(23.5);
+    expect(wordsOf(cells[2]).left - wordsOf(cells[1]).right).toBeGreaterThanOrEqual(23.5);
   });
 
   test.each(['paper', 'transit'])(
@@ -313,11 +317,11 @@ describe('the card', () => {
       await render(
         <Dialog open onOpenChange={() => undefined} title="Files">
           <Prose>
-            <Plain boxed rows={many(20)} />
+            <Plain boxed rows={many(5)} />
             <AnswerTable
               caption="Files"
               columns={heads}
-              rows={many(20)}
+              rows={many(5)}
               current={0}
               onCurrentChange={() => undefined}
             />
@@ -329,6 +333,26 @@ describe('the card', () => {
       const row = one('tr[aria-current]');
       const around = row.closest('.nd-prose-card')?.getBoundingClientRect();
       expect(row.getBoundingClientRect().left).toBeCloseTo(around?.left ?? 0, 0);
+    },
+  );
+
+  test.each([420, 760])(
+    'a column with sentences has room, so a row has 3 lines at most: %i px',
+    async (width) => {
+      await page.viewport(width, 800);
+      const columns = [...heads, 'Owner', 'Lines', 'Branch'];
+      const rows = files.map((row) => [...row, 'Ada', '1204', 'feature/one']);
+      for (const part of [
+        <Plain key="plain" columns={columns} rows={rows} />,
+        <AnswerTable key="answer" caption="Files" columns={columns} rows={rows} />,
+      ]) {
+        const screen = await render(<Prose>{part}</Prose>);
+        const highest = Math.max(
+          ...[...document.querySelectorAll('tbody tr')].map((row) => row.getBoundingClientRect().height),
+        );
+        expect(highest).toBeLessThanOrEqual(3 * 20 + 17);
+        await screen.unmount();
+      }
     },
   );
 

@@ -412,6 +412,11 @@
     }
   }
 
+  /* A sentence in a narrow column makes its row very high, so the table scrolls to the side before that. */
+  .nd-prose-table [data-nd-long='text'] {
+    min-inline-size: 12rem;
+  }
+
   /* Many rows: a box with a head that stays. With a finger, the page scrolls, and not a box in it. */
   @media not (pointer: coarse) {
     .nd-prose-table:is([data-many], [data-boxed]:has(> table > tbody > tr:nth-child(13))) {
@@ -428,7 +433,7 @@
 
       /* The rows go below it, so it has the color of the surface that the table stands on. */
       &[data-scrolled] > table > thead {
-        background: var(--nd-table-head, var(--nd-surface, var(--nd-canvas)));
+        background: var(--nd-surface, var(--nd-canvas));
       }
     }
   }
@@ -458,8 +463,6 @@
   .nd-prose-card {
     --nd-surface: var(--nd-raised);
     --nd-table-edge: 0.875rem;
-    /* Closed, because the rows go below it. */
-    --nd-table-head: linear-gradient(var(--nd-fill) 0 0), var(--nd-raised);
     position: relative;
     margin-block: var(--nd-prose-space, 0.875em);
     border-radius: var(--nd-radius-table);
@@ -488,8 +491,13 @@
         outline: 0;
       }
 
+      /* Two plain colors: a browser puts them on whole pixels, so there is no seam between two cells as with a gradient. */
       & > table > thead {
-        background: var(--nd-table-head);
+        background: var(--nd-raised);
+
+        & > tr {
+          background: var(--nd-fill);
+        }
       }
 
       & > table > tbody:last-child > tr:last-child > :is(th, td) {
