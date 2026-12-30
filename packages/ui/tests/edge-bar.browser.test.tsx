@@ -107,9 +107,9 @@ describe('EdgeBar', () => {
     expect(head().getBoundingClientRect().height).toBe(44);
     box.scrollTop = 2;
     await expect.poll(edges).toEqual(['head', 'foot']);
-    // It stays at the edge of its box. The one pixel is how the browser tells that it does.
-    expect(head().getBoundingClientRect().top).toBe(box.getBoundingClientRect().top - 1);
-    expect(foot().getBoundingClientRect().bottom).toBe(box.getBoundingClientRect().bottom + 1);
+    // It stays at the edge of its box. The two pixels are how the browser tells that it does.
+    expect(head().getBoundingClientRect().top).toBe(box.getBoundingClientRect().top - 2);
+    expect(foot().getBoundingClientRect().bottom).toBe(box.getBoundingClientRect().bottom + 2);
     expect(getComputedStyle(head(), '::after').backgroundImage).toContain('gradient');
     box.scrollTop = box.scrollHeight;
     await expect.poll(edges).toEqual(['head']);

@@ -19,7 +19,7 @@
      * A word that comes in does not change a width outside, so the browser does not ask all messages for their widths.
      * The height stays open: a conversation can be as high as its content.
      */
-    contain: inline-size;
+    container: nd-messages / inline-size;
     contain-intrinsic-inline-size: 47rem;
     /* The field below the box has no scroll bar, and the text stays in the middle above it. */
     scrollbar-gutter: stable both-edges;
@@ -125,6 +125,22 @@
   .nd-conversation[data-width='full'] :is(.nd-conversation-list, .nd-conversation-dock) {
     max-inline-size: none;
     padding-inline: clamp(0.5rem, (100% - 46rem) / 2, 5rem);
+  }
+
+  /*
+   * In a narrower place, the text leaves a side free for the marks. This depends only on the width, so the text never moves
+   * in a scroll. A finger needs more room, so there is no rail for it here.
+   */
+  @media (pointer: fine) {
+    @container nd-messages (34.5rem <= width < 56rem) {
+      .nd-conversation:has(> .nd-message-rail-place) .nd-conversation-list {
+        padding-inline-end: max(0.5rem, 1.5rem - max(0px, (100cqi - 47rem) / 2));
+      }
+
+      .nd-conversation[data-width='full']:has(> .nd-message-rail-place) .nd-conversation-list {
+        padding-inline-end: max(1.5rem, (100cqi - 46rem) / 2);
+      }
+    }
   }
 
   .nd-conversation-jump {

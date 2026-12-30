@@ -40,15 +40,15 @@
     }
   }
 
-  /* It goes 1 px over the edge of the box when it sticks. So the browser can tell when that is. */
+  /* It goes 2 px over the edge of the box when it sticks. So the browser can tell when that is. */
   .nd-edge.nd-edge-stick {
     position: sticky;
-    inset-block-start: -1px;
+    inset-block-start: -2px;
     z-index: 2;
     background: var(--nd-surface);
 
     &[data-side='bottom'] {
-      inset-block: auto -1px;
+      inset-block: auto -2px;
     }
   }
 

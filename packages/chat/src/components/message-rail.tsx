@@ -152,8 +152,14 @@ function Rail({
           ? {
               view: view.current,
               list: list.current,
-              all: railMarks(place.current, slider.current, line.current, view.current, list.current, () =>
-                latest.current(),
+              all: railMarks(
+                place.current,
+                slider.current,
+                line.current,
+                view.current,
+                list.current,
+                () => latest.current(),
+                box.sides ?? false,
               ),
             }
           : undefined;

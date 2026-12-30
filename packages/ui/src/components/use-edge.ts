@@ -28,6 +28,8 @@ interface Edge {
    * some time, and its box can change. Without `of`, the bar is in its box and has the class `nd-edge-stick`.
    */
   of?: EdgeBoxes | undefined;
+  /** In place of `of`: the first or the last pixel of the content, if a component draws it in the box itself. */
+  mark?: Box | undefined;
   on?: boolean;
   /** The browser scrolls a control with the focus beside the bar, and not behind it. Only for a bar in its box. */
   room?: boolean;
@@ -36,10 +38,12 @@ interface Edge {
 /**
  * Gives `bar` the attribute `data-edge` while content is behind it. The browser tells it one time for each change, so a
  * scroll runs no script. The class `nd-edge` draws the edge, and `data-side="bottom"` is for a foot.
+ *
+ * A sticky bar of the class `nd-edge-stick` goes 2 px over the edge of the box as soon as it sticks.
  */
 export function useEdge(
   bar: RefObject<HTMLElement | null>,
-  { side, of, on = true, room = false }: Edge,
+  { side, of, mark, on = true, room = false }: Edge,
 ): void {
   const beside = of !== undefined;
   const latest = useRef(of);
@@ -60,12 +64,12 @@ export function useEdge(
 
   useEffect(() => {
     const element = bar.current;
-    if (!on || beside || !element) return undefined;
-    const around = boxAround(element);
+    const seen = (mark ?? bar).current;
+    if (!on || beside || !element || !seen) return undefined;
+    const around = boxAround(seen);
     const scroller = around instanceof HTMLElement ? around : document.documentElement;
     const padding = side === 'top' ? 'scroll-padding-block-start' : 'scroll-padding-block-end';
     const makesRoom = room && !scroller.style.getPropertyValue(padding);
-    // A sticky bar goes 1 px over the edge of the box as soon as it sticks.
     const observer = new IntersectionObserver(
       (entries) => {
         const last = entries.at(-1);
@@ -76,14 +80,14 @@ export function useEdge(
         // A part that is not displayed has no size.
         element.toggleAttribute('data-edge', over && box.height > 0);
       },
-      // The end of a scroll can be a part of a pixel before the end of the content.
-      { root: around, rootMargin: '0.5px', threshold: 1 },
+      // Safari on a Mac scrolls by complete pixels, so the end of a scroll can be almost 1 px before the end of the content.
+      { root: around, rootMargin: '1.5px', threshold: 1 },
     );
-    observer.observe(element);
+    observer.observe(seen);
     return () => {
       observer.disconnect();
       element.removeAttribute('data-edge');
       if (makesRoom) scroller.style.removeProperty(padding);
     };
-  }, [bar, side, on, room, beside]);
+  }, [bar, mark, side, on, room, beside]);
 }

@@ -48,7 +48,7 @@ export function OwnPlace({
   const joinedView = useJoinedRef(view, typeof scrollRef === 'string' ? null : scrollRef);
   const joinedList = useJoinedRef(list, typeof listRef === 'string' ? null : listRef);
 
-  const beside = useMemo<RailValue>(() => ({ view, list, atEnd, own: true }), [atEnd]);
+  const beside = useMemo<RailValue>(() => ({ view, list, atEnd, sides: true, own: true }), [atEnd]);
   return (
     <ConversationFrame
       {...{

@@ -201,6 +201,7 @@ function Following({
       list,
       goTo: (...to: Parameters<ConversationControl['goTo']>) => latest.current.goTo(...to),
       atEnd: !away,
+      sides: true as const,
     }),
     [away],
   );
