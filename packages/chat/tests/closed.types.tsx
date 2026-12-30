@@ -43,6 +43,9 @@ declare const state: MessageState | undefined;
 export const correct: ReactElement[] = [
   <Composer onSend={nothing} />,
   <Composer onSend={nothing} value="a" onValueChange={nothing} />,
+  <Composer onSend={nothing} bar="Send" inline aboveScroll={false} />,
+  // @ts-expect-error -- the own line has all buttons
+  <Composer onSend={nothing} bar="Send" sendLabel="Answer" />,
   <Composer onSend={nothing} defaultValue="a" onFiles={nothing} accept="image/*" />,
   <Composer onSend={nothing} running={running} onStop={nothing} />,
   <Composer onSend={nothing} running onStop={nothing} sendWhileRunning sendLabel="Answer" busy />,

@@ -5,15 +5,61 @@
     font-size: var(--nd-text-m);
   }
 
+  .nd-mermaid-source {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.5rem;
+    min-inline-size: 0;
+  }
+
+  /* The place of the drawing is free from the start, so nothing moves when it comes. */
+  .nd-mermaid-place {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    min-inline-size: 0;
+  }
+
+  .nd-mermaid-fallback {
+    grid-area: 1 / 1;
+    block-size: 0;
+    min-block-size: 100%;
+    min-inline-size: 0;
+    overflow: clip;
+  }
+
+  .nd-mermaid-space {
+    grid-area: 1 / 1;
+    visibility: hidden;
+  }
+
+  .nd-mermaid-fault {
+    margin: 0;
+    padding-inline-start: 0.625rem;
+    border-inline-start: 0.1875rem solid var(--nd-danger);
+    color: var(--nd-ink);
+    font-size: var(--nd-text-s);
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+  }
+
   .nd-mermaid-text {
     margin: 0;
+    max-block-size: 30rem;
+    overflow: auto;
     padding: 0.75rem 1rem;
     border-radius: var(--nd-radius-l);
     background: var(--nd-well);
+    color: var(--nd-ink);
     font-family: var(--nd-font-mono);
     font-size: 0.8125rem;
+    line-height: 1.55;
     white-space: pre-wrap;
     overflow-wrap: anywhere;
+
+    &:focus-visible {
+      outline: 2px solid var(--nd-focus);
+      outline-offset: -2px;
+    }
   }
 
   .nd-mermaid-drawing {
@@ -32,8 +78,9 @@
     --_hw: var(--nd-weight-strong);
     --_fm: var(--nd-font-mono);
     --pele-critical: var(--nd-danger);
-    --pele-fg-on-light: var(--nd-on-series);
-    --pele-fg-on-dark: var(--nd-on-series);
+    /* A text on a color of the author. That color is a light wash here. */
+    --pele-fg-on-light: var(--nd-ink);
+    --pele-fg-on-dark: var(--nd-ink);
     --pele-series-1: var(--nd-series-1);
     --pele-series-2: var(--nd-series-2);
     --pele-series-3: var(--nd-series-3);
@@ -99,6 +146,25 @@
 
     & .pele-node > :is(rect, circle, ellipse, polygon, path)[fill='var(--_s)'][stroke] {
       filter: var(--nd-diagram-shadow);
+    }
+
+    /* What the author gave a color has the tone of the look with the nearest hue. The
+       attribute is there two times, so that it is stronger than the edge of a box. */
+    & [data-tone][data-tint][data-tint='shape'] {
+      fill: var(--nd-tone-wash);
+      stroke: var(--nd-tone);
+    }
+
+    & [data-tone][data-tint][data-tint='line'] {
+      stroke: var(--nd-tone);
+    }
+
+    & [data-tone][data-tint][data-tint='point'] {
+      fill: var(--nd-tone);
+    }
+
+    & [data-tone][data-tint][data-tint='text'] {
+      fill: var(--nd-tone-text);
     }
 
     & a {

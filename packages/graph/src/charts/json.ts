@@ -22,8 +22,28 @@ export function numberOf(value: unknown): number | null {
   return typeof number === 'number' && Math.abs(number) < largest ? number : null;
 }
 
+/**
+ * Whole numbers below such a name count nothing: they are a year, an id or a code. So they get no sign for thousands,
+ * and 2026 stays 2026.
+ */
+export const isPlainName = (name: string): boolean =>
+  /(?:^|[^a-z])(?:years?|ids?|pid|codes?|zip|ports?|jahr|année|año)(?:$|[^a-z])/i.test(name) ||
+  /[a-z]I[Dd]s?$/.test(name);
+
 export const textOf = (value: unknown): string =>
   typeof value === 'string' ? value : typeof value === 'number' ? String(value) : '';
+
+/** Also a value that has others in it, for a place that shows only text. */
+export function allText(value: unknown, depth = 0): string {
+  if (typeof value === 'boolean') return String(value);
+  if (typeof value !== 'object' || value === null) return textOf(value);
+  if (depth > 3) return '…';
+  return (
+    Array.isArray(value)
+      ? value.map((one: unknown) => allText(one, depth + 1))
+      : Object.entries(value).map(([name, one]) => `${name}: ${allText(one, depth + 1)}`)
+  ).join(', ');
+}
 
 /** The value of one entry of `data`, which can be the value itself or an object with it. */
 export const valueOf = (entry: unknown): unknown => (isPart(entry) ? entry['value'] : entry);

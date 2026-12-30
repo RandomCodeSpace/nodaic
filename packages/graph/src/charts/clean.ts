@@ -34,7 +34,8 @@ export function pick(from: Part, names: string): Part {
 export function template(value: unknown): string | undefined {
   if (typeof value !== 'string' || value.length > 2000 || /=>|\bfunction\b|\breturn\b/.test(value))
     return undefined;
-  let text = value.replaceAll(/<br\s*\/?>/gi, '\n');
+  // An option in JSON often has a line end as the two characters `\` and `n`. ECharts makes a new line of them too.
+  let text = value.replaceAll(/<br\s*\/?>|\\n/gi, '\n');
   let before: string;
   // Without a tag, two halves around it can make a new one.
   do {
@@ -181,6 +182,7 @@ export function tooltipIn(value: unknown): Part | undefined {
     ['show', typeof value['show'] === 'boolean' ? value['show'] : undefined],
     ['trigger', trigger === 'axis' || trigger === 'item' || trigger === 'none' ? trigger : undefined],
     ['formatter', template(value['formatter'])],
+    ['valueFormatter', template(value['valueFormatter'])],
   ]);
 }
 

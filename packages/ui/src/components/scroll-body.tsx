@@ -22,8 +22,9 @@ export function ScrollBody({
     if (!part || !inner.current || !room) return undefined;
     const update = (): void => {
       const more = part.scrollHeight - part.clientHeight;
+      // The area of a small button for a finger is larger than the button. At the end, it is not more content.
       room.toggleAttribute('data-above', part.scrollTop > 1);
-      room.toggleAttribute('data-below', part.scrollTop < more - 1);
+      room.toggleAttribute('data-below', part.scrollTop < more - 12);
       if (more > 0 && !part.querySelector(controls)) part.tabIndex = 0;
       else part.removeAttribute('tabindex');
     };

@@ -81,7 +81,7 @@ export const styleFiles = {
     'relative-time': 'base time tooltip',
     'resize-handle': 'base',
     row: 'base button icons tooltip',
-    'scroll-area': 'base',
+    'scroll-area': 'base icons',
     'scroll-body': 'base',
     'search-dialog': 'base button choice-list dialog icons scroll-body',
     segmented: 'base radio-group',

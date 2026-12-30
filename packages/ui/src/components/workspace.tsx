@@ -29,8 +29,9 @@ import type { Name } from './closed-types.ts';
 import { cx } from './cx.ts';
 import { CloseIcon } from './icons.tsx';
 import type { NativeProps } from './native-props.ts';
+import { standInView, followKeyboard } from './keyboard.ts';
 import { oneOf } from './one-of.ts';
-import { PanelStandContext } from './panel-place.ts';
+import { PanelContext } from './panel-place.ts';
 import { RailContext } from './rail-context.ts';
 import { ResizeHandle, type ResizeMode, type ResizeRange } from './resize-handle.tsx';
 import { useStoredSize } from './stored-size.ts';
@@ -52,6 +53,10 @@ interface SidebarBase<Label extends string> {
   content: ReactNode;
   /** What stays at the start while the sidebar is closed, for example a `RailButton`. It is 48 px wide. */
   rail?: ReactNode;
+  /** On a phone, the Back button of the browser closes the sidebar. `false` stops this. */
+  closeOnBack?: boolean;
+  /** The first width in pixels, for a user who did not choose one yet. */
+  defaultSize?: number;
 }
 
 export type WorkspaceSidebar<Label extends string = string> = SidebarBase<Label> &
@@ -86,6 +91,8 @@ interface PanelBase<Label extends string> {
   focusFallback?: RefObject<HTMLElement | null>;
   /** In a narrow window, the Back button of the browser closes the panel. `false` stops this. */
   closeOnBack?: boolean;
+  /** The first width in pixels, for a user who did not choose one yet. */
+  defaultSize?: number;
 }
 
 /** A panel that is wider for some time. That ends when the user moves the line, or when the panel closes. */
@@ -99,6 +106,8 @@ export interface WorkspaceBottom<Label extends string = string> {
   content: ReactNode;
   /** It is open if you do not set this. */
   open?: boolean;
+  /** The first height in pixels, for a user who did not choose one yet. */
+  defaultSize?: number;
 }
 
 export interface WorkspaceProps<
@@ -112,7 +121,10 @@ export interface WorkspaceProps<
   panel?: WorkspacePanel<PanelLabel>;
   /** A panel below the content, for example an output. */
   bottom?: WorkspaceBottom<BottomLabel>;
-  /** The browser keeps the sizes of the user below this name. Without it, they are gone with the page. */
+  /**
+   * The browser keeps the sizes of the user below this name: `<storageKey>:sidebar`, `<storageKey>:panel` and
+   * `<storageKey>:bottom`, in pixels. Without it, they are gone with the page.
+   */
   storageKey?: string;
   /** `line` moves only the line in a drag, and changes the size at the end. Use it for content that is slow to draw. */
   resize?: ResizeMode;
@@ -206,7 +218,9 @@ function useCover(
     sizes.observe(around);
     window.addEventListener('resize', follow);
     window.addEventListener('scroll', scroll, { capture: true, passive: true });
+    const keyboard = followKeyboard(follow);
     return () => {
+      keyboard();
       sizes.disconnect();
       window.removeEventListener('resize', follow);
       window.removeEventListener('scroll', scroll, true);
@@ -257,12 +271,15 @@ export const Workspace = withRef(function Workspace<
   const shown = visible === true;
 
   const key = (name: string): string | undefined => (storageKey ? `${storageKey}:${name}` : undefined);
-  const [sideSize, setSideSize] = useStoredSize(key('sidebar'));
-  const [panelSize, setPanelSize] = useStoredSize(key('panel'));
-  const [bottomSize, setBottomSize] = useStoredSize(key('bottom'));
+  const [sideSize, setSideSize] = useStoredSize(key('sidebar'), sidebar?.defaultSize);
+  const [panelSize, setPanelSize] = useStoredSize(key('panel'), panel?.defaultSize);
+  const [bottomSize, setBottomSize] = useStoredSize(key('bottom'), bottom?.defaultSize);
   const showSide = useSize(side, sideSize, Boolean(sidebar));
   const showPanel = useSize(place, panelSize, Boolean(panel));
   const showBottom = useSize(below, bottomSize, Boolean(bottom));
+
+  const inside = outer !== null;
+  useLayoutEffect(() => (inside || !root.current ? undefined : standInView(root.current)), [inside]);
 
   // The sidebar
   const [ownOpen, setOwnOpen] = useState(sidebar?.defaultOpen ?? true);
@@ -327,10 +344,11 @@ export const Workspace = withRef(function Workspace<
   const expanded = open && Boolean(panel?.expanded);
   // The panel of an inner workspace covers all of the outer one.
   const covering = Boolean(outer && panel?.expanded) && panelAt === 'beside';
-  const latest = useRef({ panel, open, shown, sideOver, changeSide });
+  const latest = useRef({ panel, open, sheet, shown, sideOver, changeSide });
   useLayoutEffect(() => {
-    latest.current = { panel, open, shown, sideOver, changeSide };
+    latest.current = { panel, open, sheet, shown, sideOver, changeSide };
   });
+  useBackButton(sideModal && (sidebar?.closeOnBack ?? true), () => latest.current.changeSide(false, 'back'));
   useBackButton(sheet && (panel?.closeOnBack ?? true), () =>
     latest.current.panel?.onOpenChange(false, { reason: 'back' }),
   );
@@ -416,7 +434,8 @@ export const Workspace = withRef(function Workspace<
     const last = (event: KeyboardEvent): void => {
       if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing || popup) return;
       const now = latest.current;
-      if (now.sideOver) now.changeSide(false, 'escape');
+      // A sheet is above the sidebar.
+      if (now.sideOver && !now.sheet) now.changeSide(false, 'escape');
       else if (now.open && (focusIsNowhere() || place.current?.contains(document.activeElement)))
         now.panel?.onOpenChange(false, { reason: 'escape' });
       else return;
@@ -447,15 +466,28 @@ export const Workspace = withRef(function Workspace<
   const [positions] = useState(() => new Map<string, number>());
 
   const outerRail = useContext(RailContext);
-  const outerStand = useContext(PanelStandContext);
-  const ownStand = panelAt === 'beside' ? 'beside' : 'sheet';
+  const outerPanel = useContext(PanelContext);
+  const beside = panelAt === 'beside';
+  // The CSS has the same limits. The number of the window is sufficient, so nothing is measured.
+  const hasRoom = useSyncExternalStore(
+    onResize,
+    () => {
+      const room = innerWidth - sidebars;
+      return (panelSize ?? room * 0.52) < room - 380;
+    },
+    () => true,
+  );
+  const ownPanel = useMemo(
+    () => ({ stand: beside ? ('beside' as const) : ('sheet' as const), room: beside && hasRoom }),
+    [beside, hasRoom],
+  );
   // These belong to the nearest workspace that has the part.
-  const stand = panel ? ownStand : (outerStand ?? ownStand);
+  const panelState = panel ? ownPanel : (outerPanel ?? ownPanel);
   // A page has only one `main`.
   const Content = outer ? 'div' : 'main';
 
   return (
-    <PanelStandContext.Provider value={stand}>
+    <PanelContext.Provider value={panelState}>
       <div
         {...rest}
         ref={joined}
@@ -509,7 +541,10 @@ export const Workspace = withRef(function Workspace<
           <div ref={column} className="nd-workspace-column nd">
             <RailContext.Provider value={sidebar ? (alone ? inner : null) : outerRail}>
               <WorkspaceContext.Provider value={around}>
-                <Content className="nd-workspace-main nd">{children}</Content>
+                {/* The focus can go here from a "Skip to the content" button, or from a window that closes. */}
+                <Content className="nd-workspace-main nd" tabIndex={outer ? undefined : -1}>
+                  {children}
+                </Content>
               </WorkspaceContext.Provider>
             </RailContext.Provider>
             {bottom ? (
@@ -526,7 +561,7 @@ export const Workspace = withRef(function Workspace<
                   edge="top"
                   mode={mode}
                   initial={{ size: 120, min: 120, max: 120 }}
-                  read={() => range(below.current, 'height', 120, (column.current?.clientHeight ?? 0) - 160)}
+                  read={() => range(below.current, 'height', 120, roomIn(column.current) - 160)}
                   watch={() => [column.current, below.current]}
                   show={showBottom}
                   commit={(size) => setBottomSize(Math.round(size))}
@@ -610,7 +645,7 @@ export const Workspace = withRef(function Workspace<
           ) : null}
         </div>
       </div>
-    </PanelStandContext.Provider>
+    </PanelContext.Provider>
   );
 });
 
@@ -623,6 +658,13 @@ function innerPanelIsOpen(root: Element, own: Element | null): boolean {
       !place.closest('[inert]') &&
       place.getClientRects().length > 0,
   );
+}
+
+/** The height without the padding. */
+function roomIn(element: HTMLElement | null): number {
+  if (!element) return 0;
+  const { paddingTop, paddingBottom } = getComputedStyle(element);
+  return element.clientHeight - Number.parseFloat(paddingTop) - Number.parseFloat(paddingBottom);
 }
 
 function range(

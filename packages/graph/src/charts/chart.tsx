@@ -13,7 +13,7 @@ import {
 } from 'react';
 import type * as Engine from './engine.ts';
 import { ChartLegend } from './legend.tsx';
-import { lookOfPage, watchNear, watchSize } from './near.ts';
+import { lookOfPage, watchNear, watchSize } from '../near.ts';
 import { readChart, readOption, type Reading } from './read.ts';
 import { RowInput } from './row-input.tsx';
 import { useChartWords } from './translation.tsx';
@@ -158,6 +158,8 @@ function Frame({
     const stops = [
       watchNear(element, setNear),
       watchSize(element, (width, height) => {
+        // Some programs make the window very small for a moment before they take a picture of the complete page.
+        if (width < 1 && height > 0) return;
         const next = { width: stepped(width), height: Math.round(height) };
         setSize((old) => (old.width === next.width && old.height === next.height ? old : next));
       }),

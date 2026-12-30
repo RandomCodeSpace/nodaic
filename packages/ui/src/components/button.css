@@ -47,6 +47,7 @@
     }
 
     &[data-variant='link'] > svg {
+      display: inline-block;
       inline-size: 0.875em;
       block-size: 0.875em;
       vertical-align: -0.0625em;

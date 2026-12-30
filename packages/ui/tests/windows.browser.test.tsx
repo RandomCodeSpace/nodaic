@@ -9,6 +9,7 @@ import {
   Dialog,
   DialogClose,
   Drawer,
+  IconButton,
   Reader,
   Row,
   RowList,
@@ -197,6 +198,25 @@ describe('Dialog', () => {
     expect(body.scrollWidth).toBe(body.clientWidth);
   });
 
+  test('the larger area of a small button at the end is not more content', async () => {
+    await render(
+      <Dialog {...own} title="Notes">
+        {many}
+        <IconButton size="tiny" label="Copy" className="test-area">
+          <CloseIcon />
+        </IconButton>
+      </Dialog>,
+    );
+    await ready();
+    const [body, modal] = [find('.nd-body'), find('.nd-body-room')];
+    // The focus went to the button.
+    body.scrollTop = 0;
+    await expect.poll(() => modal.hasAttribute('data-below')).toBe(true);
+    // The button is the last thing that a person sees.
+    body.scrollTop += find('.test-area').getBoundingClientRect().bottom - body.getBoundingClientRect().bottom;
+    await expect.poll(() => modal.hasAttribute('data-below')).toBe(false);
+  });
+
   test('a part above the content stays while the content scrolls', async () => {
     await render(
       <Dialog {...own} title="Files" before={<TextInput aria-label="Find a file" />}>
@@ -363,6 +383,29 @@ const closed = () => expect.poll(() => document.querySelector('.nd-confirm')).to
 const shade = (): string => getComputedStyle(find('.nd-backdrop')).backgroundColor;
 
 describe('ConfirmDialog', () => {
+  test('a safe question can start on its action, and one with a loss cannot', async () => {
+    const done = vi.fn<() => void>();
+    const screen = await render(
+      <ConfirmDialog
+        {...own}
+        title="Restart now?"
+        confirmLabel="Restart"
+        initialFocus="confirm"
+        onConfirm={done}
+      />,
+    );
+    await expect.element(page.getByRole('button', { name: 'Restart' })).toHaveFocus();
+    await userEvent.keyboard('{Enter}');
+    await expect.poll(() => done.mock.calls.length).toBe(1);
+    await screen.unmount();
+    const wrong = { variant: 'danger', initialFocus: 'confirm' };
+    await render(
+      // @ts-expect-error -- the types do not permit this
+      <ConfirmDialog {...own} {...wrong} title="Delete it?" confirmLabel="Delete" onConfirm={done} />,
+    );
+    await expect.element(page.getByRole('button', { name: 'Cancel' })).toHaveFocus();
+  });
+
   test('beside its control, three buttons have one line, and a long text does not make it wider', async () => {
     await render(
       <Ask extraAction={{ label: 'Archive both', icon: <CloseIcon />, onClick: nothing }}>
@@ -595,7 +638,7 @@ describe('SearchDialog', () => {
       );
     }
     await render(<Search />);
-    const field = page.getByRole('textbox', { name: 'Search' });
+    const field = page.getByRole('combobox', { name: 'Search' });
     await expect.element(field).toHaveFocus();
     expect(find('.nd-finder').getBoundingClientRect().top).toBeLessThanOrEqual(96);
     expect(find('#preview').textContent).toBe('a');

@@ -91,6 +91,25 @@
     margin-inline-start: -0.375rem;
   }
 
+  /* A picture of the application has the size of an icon, or a larger one. */
+  .nd-rail-button > img {
+    flex: none;
+    inline-size: 1rem;
+    block-size: 1rem;
+    object-fit: contain;
+  }
+
+  .nd-rail-button[data-size='tiny'] > img {
+    inline-size: 0.875rem;
+    block-size: 0.875rem;
+  }
+
+  .nd-rail-button[data-picture] > img,
+  .nd-button.nd-rail-button[data-picture] > svg {
+    inline-size: 1.5rem;
+    block-size: 1.5rem;
+  }
+
   .nd-bar-brand {
     display: flex;
     flex: none;

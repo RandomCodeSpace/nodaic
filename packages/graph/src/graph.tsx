@@ -80,6 +80,15 @@ interface GraphBase<Node extends GraphNode, Group extends GraphGroup> extends Om
   /** The buttons for the zoom. */
   controls?: boolean;
   minimap?: boolean;
+  /**
+   * For a graph in a text or in a conversation. One finger and the Space key belong to the page, a finger selects a node
+   * but does not move it, and a selected node fades what is not connected with it.
+   */
+  embedded?: boolean;
+  /** Runs when the user moves the view or a node for the first time. */
+  onTouch?: () => void;
+  /** Shows the button "Reset layout" with the zoom buttons. Give it after the user moved a node. */
+  onReset?: (() => void) | undefined;
   /** Own content for a node. Return nothing to keep the label. Give the node a `size`. */
   renderNode?: (node: Node) => ReactNode;
 }
@@ -125,6 +134,9 @@ export const Graph = withRef(function Graph<
     fit = true,
     controls = true,
     minimap = false,
+    embedded = false,
+    onTouch,
+    onReset,
     renderNode,
     className,
     ...rest
@@ -186,6 +198,7 @@ export const Graph = withRef(function Graph<
       ref={ref}
       className={cx('nd-graph nd-diagram', className)}
       data-controls={controls || undefined}
+      data-embedded={embedded || undefined}
     >
       {!ready && !isLarge && (
         <div className="nd-graph-stage nd">
@@ -213,6 +226,9 @@ export const Graph = withRef(function Graph<
           picture={!isLarge}
           controls={controls}
           minimap={minimap}
+          embedded={embedded}
+          onTouch={onTouch}
+          onReset={onReset}
           renderNode={render}
           onSelect={select}
           onMove={readOnly ? undefined : onMove}

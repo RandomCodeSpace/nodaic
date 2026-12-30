@@ -20,7 +20,8 @@ import {
 } from './popup.ts';
 import { usePortalContainer } from './theme.tsx';
 import { useJoinedRef } from './use-joined-ref.ts';
-import { standOnKeyboard, type followPull, type standBeside } from './window-place.ts';
+import { standOnKeyboard } from './keyboard.ts';
+import type { followPull, standBeside } from './window-place.ts';
 import { withRef } from './with-ref.ts';
 
 export interface WindowState extends Popup {

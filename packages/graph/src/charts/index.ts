@@ -1,6 +1,13 @@
 export { Chart, FreeChart, type ChartProps, type FreeChartProps } from './chart.tsx';
 export { ChartControls, type ChartControlsProps } from './controls.tsx';
-export { chartTable, type ChartCell, type ChartColumn, type ChartRow, type ChartTable } from './table.ts';
+export {
+  chartTable,
+  type ChartCell,
+  type ChartFormat,
+  type ChartColumn,
+  type ChartRow,
+  type ChartTable,
+} from './table.ts';
 export { ChartTranslation, useChartWords, type ChartTranslationProps } from './translation.tsx';
 export type {
   ChartChoice,

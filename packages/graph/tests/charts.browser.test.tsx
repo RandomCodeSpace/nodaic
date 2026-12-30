@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import { expectNoFaults, setLook } from '../../ui/tests/setup.ts';
-import { hueOf, rgbOf } from '../src/charts/colors.ts';
+import { hueOf, rgbOf } from '../src/color.ts';
 import {
   Chart,
   ChartControls,
@@ -336,6 +336,110 @@ describe('a simple chart', () => {
     for (const text of drawingOf(screen.container).querySelectorAll('text'))
       if (text.textContent.trim()) expect(getComputedStyle(text).fontFamily).toContain('Figtree');
   });
+});
+
+test('a tooltip shows the unit of a template, and two characters for a new line make one', async () => {
+  const screen = await render(
+    <FreeChart
+      option={{
+        tooltip: { trigger: 'axis', valueFormatter: '{value} ms' },
+        xAxis: { type: 'category', data: ['Load', 'Draw'] },
+        yAxis: { type: 'value' },
+        series: [
+          { type: 'bar', name: 'Time', data: [1234, 20], label: { show: true, formatter: '{b}\\n{c}' } },
+          { type: 'bar', name: 'Memory', data: [77, 80], tooltip: { valueFormatter: '{value} MB' } },
+        ],
+      }}
+    />,
+  );
+  await ready(screen.container);
+  const texts = (): string => textsOf(screen.container).join('|');
+  // Each line is a text of its own.
+  expect(texts()).toMatch(/(?:^|\|)Load\|1234/);
+  const host = screen.container.querySelector('.nd-chart-drawing');
+  await userEvent.hover(host ?? document.body, { position: { x: 160, y: 80 } });
+  await expect.poll(texts, slow).toContain('1,234 ms');
+  expect(texts()).toContain('77 MB');
+});
+
+describe('long names of categories', () => {
+  const names = ['Requests from the public network', 'Requests from our own services', 'Everything else'];
+  const option = {
+    xAxis: { type: 'category', data: names },
+    yAxis: { type: 'value' },
+    series: { type: 'bar', data: [3, 2, 1] },
+  };
+  const long =
+    'A name that is so long that it needs much more room than two lines have in this chart at any width';
+
+  test.each([
+    ['a free chart', () => <FreeChart option={option} />],
+    [
+      'a simple chart',
+      () => <Chart {...simple.bar} categories={names} series={[{ name: 'Count', values: [3, 2, 1] }]} />,
+    ],
+  ])('few of them are in two lines, and not cut: %s', async (_, chart) => {
+    const screen = await render(<div className="chart-box">{chart()}</div>);
+    await ready(screen.container);
+    const texts = textsOf(screen.container);
+    expect(texts.join(' ')).not.toContain('…');
+    for (const word of names.join(' ').split(' ')) expect(texts.join(' ')).toContain(word);
+  });
+
+  test('a cut name is complete in the tooltip', async () => {
+    const screen = await render(
+      <div className="chart-box">
+        <FreeChart option={{ ...option, xAxis: { type: 'category', data: [long, 'b', 'c'] } }} />
+      </div>,
+    );
+    await ready(screen.container);
+    expect(textsOf(screen.container).join(' ')).toContain('…');
+    const host = screen.container.querySelector('.nd-chart-drawing');
+    await userEvent.hover(host ?? document.body, { position: { x: 90, y: 80 } });
+    await expect
+      .poll(() => textsOf(screen.container).join(' ').replaceAll(/\s+/g, ' '), slow)
+      .toContain(long);
+    // Also on a small screen, all of it is in the drawing.
+    const { right } = drawingOf(screen.container).getBoundingClientRect();
+    for (const text of drawingOf(screen.container).querySelectorAll('text'))
+      expect(text.getBoundingClientRect().right).toBeLessThanOrEqual(right + 1);
+  });
+});
+
+const focused = (): string => document.activeElement?.textContent ?? '';
+
+test('the legend is one stop of the Tab key, and the arrow keys go through it', async () => {
+  const option = {
+    xAxis: { type: 'category', data: ['a', 'b'] },
+    yAxis: { type: 'value' },
+    series: ['One', 'Two', 'Three'].map((name) => ({ type: 'line', name, data: [1, 2] })),
+  };
+  const screen = await render(
+    <>
+      <button type="button">Before</button>
+      <FreeChart option={option} />
+      <button type="button">After</button>
+    </>,
+  );
+  await ready(screen.container);
+  const stops = screen.container.querySelectorAll('.nd-chart-legend button[tabindex="0"]');
+  expect([...stops].map((stop) => stop.textContent)).toEqual(['One']);
+  screen.getByRole('button', { name: 'One' }).element().focus();
+  const seen: string[] = [];
+  for (const key of ['ArrowRight', 'ArrowDown', 'ArrowRight', 'ArrowLeft', 'Home', 'End']) {
+    await userEvent.keyboard(`{${key}}`);
+    seen.push(focused());
+  }
+  expect(seen).toEqual(['Two', 'Three', 'Three', 'Two', 'One', 'Three']);
+  // The last place stays the stop, and a press still hides the series.
+  await userEvent.keyboard(' ');
+  const third = screen.getByRole('button', { name: 'Three' });
+  await expect.element(third).toHaveAttribute('aria-pressed', 'false');
+  expect(third.element().tabIndex).toBe(0);
+  screen.container.dir = 'rtl';
+  await userEvent.keyboard('{ArrowRight}');
+  expect(focused()).toBe('Two');
+  await expectNoFaults();
 });
 
 /** A chart with its controls */

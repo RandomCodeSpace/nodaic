@@ -184,8 +184,10 @@ function useVisibleHeight(box: RefObject<HTMLElement | null>): void {
       // With two fingers, the user also makes this part smaller. That is no keyboard.
       const height = Math.round(view.height * view.scale);
       const full = document.documentElement.clientHeight;
-      if (height < full - 1) box.current?.style.setProperty('--nd-composer-view', `${String(height)}px`);
-      else box.current?.style.removeProperty('--nd-composer-view');
+      // The part above the text has a largest height too.
+      const composer = box.current?.parentElement;
+      if (height < full - 1) composer?.style.setProperty('--nd-composer-view', `${String(height)}px`);
+      else composer?.style.removeProperty('--nd-composer-view');
     };
     update();
     view.addEventListener('resize', update);

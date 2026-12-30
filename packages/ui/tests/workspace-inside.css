@@ -17,3 +17,57 @@
   pointer-events: none;
   content-visibility: hidden;
 }
+
+.test-head {
+  display: flex;
+  flex: none;
+}
+
+/* A bar above the frame of an application. */
+.test-below-bar {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+
+  & > header {
+    flex: none;
+    block-size: 50px;
+  }
+}
+
+/* A frame that is only a part of a page. */
+.test-small-frame {
+  display: flex;
+  flex-direction: column;
+  block-size: 300px;
+  margin-block: 400px;
+}
+
+/* A part that stays above the text of an application. */
+.test-above {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  pointer-events: none;
+
+  &[data-place='outer'] {
+    z-index: 9999;
+  }
+
+  [data-probe] & {
+    pointer-events: auto;
+  }
+}
+
+.test-beside-frame {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 5;
+  block-size: 40px;
+}
+
+/* A tooltip lets the pointer through, and the test must find it. */
+[data-probe] .nd-positioner {
+  pointer-events: auto;
+}

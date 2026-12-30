@@ -1,6 +1,18 @@
 /* oxlint-disable oxc/no-map-spread -- the foreign option must not change, and each entry gets new fields */
 // The rows of a chart, for a table that says the same as the drawing.
-import { isPart, items, nameOf, numberOf, part, parts, textOf, valueOf, type Part } from './json.ts';
+import {
+  allText,
+  isPart,
+  isPlainName,
+  items,
+  nameOf,
+  numberOf,
+  part,
+  parts,
+  textOf,
+  valueOf,
+  type Part,
+} from './json.ts';
 import {
   axesOf,
   contentOf,
@@ -41,22 +53,48 @@ export interface ChartTable {
 
 type Cells = readonly (readonly ChartCell[])[];
 
-function table(headers: readonly string[], cells: Cells, language: string | undefined): ChartTable | null {
+/** Gives a number its text. Without a result, the number gets the form of the language. */
+export type ChartFormat = (value: number, column: { header: string; place: number }) => string | undefined;
+
+interface TableForm {
+  language: string | undefined;
+  format: ChartFormat | undefined;
+  /** The first column has the names of the categories. */
+  category?: boolean;
+}
+
+function table(
+  headers: readonly string[],
+  cells: Cells,
+  { language, format, category = false }: TableForm,
+): ChartTable | null {
   if (cells.length === 0) return null;
-  // Only when a cell shows a number, because the program that builds the documentation has no `Intl`.
-  let format: Intl.NumberFormat | undefined;
-  const say = (cell: number): string =>
-    (format ??= new Intl.NumberFormat(language, { maximumFractionDigits: 6 })).format(cell);
-  const show = (cell: ChartCell | undefined): string =>
-    typeof cell === 'number' ? say(cell) : (cell ?? '–');
+  // Only when a cell shows a number, because the program that builds the documentation has no `Intl`. A number has at most
+  // 17 digits, so a table shows exactly what the data say.
+  const make = (useGrouping: boolean): ((cell: number) => string) => {
+    let own: Intl.NumberFormat | undefined;
+    return (cell) =>
+      (own ??= new Intl.NumberFormat(language, { maximumSignificantDigits: 17, useGrouping })).format(cell);
+  };
+  const [grouped, plain] = [make(true), make(false)];
   return {
-    columns: headers.map((header, at) => ({
-      key: String(at),
-      header,
-      numeric: cells.some((row) => typeof row[at] === 'number'),
-      cell: (row) => show(row.cells[at]),
-      value: (row) => row.cells[at] ?? null,
-    })),
+    columns: headers.map((header, at) => {
+      const isPlain = (category && at === 0) || isPlainName(header);
+      const show = (cell: ChartCell | undefined): string => {
+        if (typeof cell !== 'number') return cell ?? '–';
+        return (
+          format?.(cell, { header, place: at }) ??
+          (isPlain && Number.isInteger(cell) ? plain(cell) : grouped(cell))
+        );
+      };
+      return {
+        key: String(at),
+        header,
+        numeric: cells.some((row) => typeof row[at] === 'number'),
+        cell: (row) => show(row.cells[at]),
+        value: (row) => row.cells[at] ?? null,
+      };
+    }),
     rows: cells.map((row, at) => ({
       id: String(at),
       cells: headers.map((_, column) => row[column] ?? null),
@@ -64,7 +102,13 @@ function table(headers: readonly string[], cells: Cells, language: string | unde
   };
 }
 
-const cellOf = (value: unknown): ChartCell => numberOf(value) ?? (textOf(value) || null);
+/** A text such as "12" is a number, but "007" is the name of something. */
+const cellOf = (value: unknown): ChartCell => {
+  const number = numberOf(value);
+  return number !== null && (typeof value === 'number' || String(number) === textOf(value).trim())
+    ? number
+    : allText(value) || null;
+};
 
 /** All rows in one table, with the name of the series in the first column if there are several. */
 type Long = (one: Part, name: string) => (readonly ChartCell[])[];
@@ -72,18 +116,21 @@ type Long = (one: Part, name: string) => (readonly ChartCell[])[];
 /**
  * The rows of a chart as a table. It has the same input as `Chart` or `FreeChart`. The result is `null` if the chart has
  * no form that a table can show, for example several types of series together. Then describe the chart in a text.
+ * `format` gives a number of a column a text of your own.
  */
 export function chartTable(
   chart: ChartData | { option: ChartOption },
   own?: Partial<ChartWords>,
+  format?: ChartFormat,
 ): ChartTable | null {
   const words = { ...chartEnglish, ...own };
+  const form: TableForm = { language: words.numbers, format };
   if (!('option' in chart)) {
     const { categories, series, xTitle } = chart;
     return table(
       [xTitle || words.category, ...series.map(({ name }) => name)],
       categories.map((label, row) => [label, ...series.map(({ values }) => numberOf(values[row]))]),
-      words.numbers,
+      { ...form, category: true },
     );
   }
   const content = contentOf(chart.option);
@@ -100,19 +147,19 @@ export function chartTable(
         const name = seriesName(content, one, place, words);
         return rows(one, name).map((row) => (many ? [name, ...row] : row));
       }),
-      words.numbers,
+      form,
     );
   };
 
   const dataset = series.every((one) => !Array.isArray(one['data'])) ? datasetOf(content, first) : undefined;
-  if (dataset) return datasetTable(dataset, words);
+  if (dataset) return datasetTable(dataset, words, form);
   if (series.some((one) => !Array.isArray(one['data'] ?? one['links'] ?? one['nodes']))) return null;
   if (
     series.every((one) =>
       ['line', 'bar', 'pictorialBar', 'scatter', 'effectScatter'].includes(textOf(one['type'])),
     )
   ) {
-    const wide = categoryTable(content, series, words);
+    const wide = categoryTable(content, series, words, form);
     if (wide) return wide;
   }
   if (!same) return null;
@@ -138,7 +185,13 @@ export function chartTable(
       );
     }
     case 'heatmap':
-      return heatTable(content, first, long, words);
+      return heatTable(
+        content,
+        first,
+        long,
+        words,
+        (series.length === 1 && textOf(first['name'])) || columns.value,
+      );
     case 'boxplot':
     case 'candlestick': {
       if (!isInGrid(first)) return null;
@@ -156,11 +209,11 @@ export function chartTable(
       );
     }
     case 'radar':
-      return radarTable(content, series, words);
+      return radarTable(content, series, words, form);
     case 'sankey':
     case 'chord':
     case 'graph':
-      return linkTable(first, words, series.length);
+      return linkTable(first, words, series.length, form);
     case 'tree':
     case 'treemap':
     case 'sunburst':
@@ -184,7 +237,7 @@ export function chartTable(
   }
 }
 
-function datasetTable(dataset: Part, words: ChartWords): ChartTable | null {
+function datasetTable(dataset: Part, words: ChartWords, form: TableForm): ChartTable | null {
   const keys = dimensionsOf(dataset);
   const rows = rowsOf(dataset);
   const [first] = rows;
@@ -192,7 +245,7 @@ function datasetTable(dataset: Part, words: ChartWords): ChartTable | null {
     return table(
       keys,
       rows.map((row) => keys.map((key) => cellOf(part(row)[key]))),
-      words.numbers,
+      { ...form, category: true },
     );
   const width = Math.max(0, ...rows.map((row) => items(row).length));
   const headers = Array.from(
@@ -202,7 +255,7 @@ function datasetTable(dataset: Part, words: ChartWords): ChartTable | null {
   return table(
     headers,
     rows.map((row) => items(row).map(cellOf)),
-    words.numbers,
+    { ...form, category: true },
   );
 }
 
@@ -220,7 +273,12 @@ function baseOf(content: Part, series: Part): { axis: Part; flat: boolean } | nu
 }
 
 /** One row for each category, or for each point in time, and one column for each series. */
-function categoryTable(content: Part, series: readonly Part[], words: ChartWords): ChartTable | null {
+function categoryTable(
+  content: Part,
+  series: readonly Part[],
+  words: ChartWords,
+  form: TableForm,
+): ChartTable | null {
   const bases = series.map((one) => baseOf(content, one));
   const [first] = bases;
   if (!first) return null;
@@ -259,7 +317,7 @@ function categoryTable(content: Part, series: readonly Part[], words: ChartWords
       ...series.map((one, place) => seriesName(content, one, place, words)),
     ],
     rows,
-    words.numbers,
+    { ...form, category: true },
   );
 }
 
@@ -272,9 +330,11 @@ function heatTable(
   first: Part,
   long: (headers: readonly string[], rows: Long) => ChartTable | null,
   { columns }: ChartWords,
+  /** What the values are. */
+  name: string,
 ): ChartTable | null {
   if (first['coordinateSystem'] === 'calendar')
-    return long([columns.date, columns.value], (one) =>
+    return long([columns.date, name], (one) =>
       items(one['data']).map((entry) => items(valueOf(entry)).slice(0, 2).map(cellOf)),
     );
   const matrix = part(parts(content['matrix'])[0]);
@@ -284,17 +344,20 @@ function heatTable(
     ? { xAxis: part(matrix['x']), yAxis: part(matrix['y']) }
     : axesOf(content, first);
   const [across, down] = [labelsOf(xAxis), labelsOf(yAxis)];
-  return long(
-    [textOf(xAxis['name']) || columns.x, textOf(yAxis['name']) || columns.y, columns.value],
-    (one) =>
-      items(one['data']).map((entry) => {
-        const [x, y, value] = items(valueOf(entry));
-        return [categoryAt(across, x), categoryAt(down, y), cellOf(value)];
-      }),
+  return long([textOf(xAxis['name']) || columns.x, textOf(yAxis['name']) || columns.y, name], (one) =>
+    items(one['data']).map((entry) => {
+      const [x, y, value] = items(valueOf(entry));
+      return [categoryAt(across, x), categoryAt(down, y), cellOf(value)];
+    }),
   );
 }
 
-function radarTable(content: Part, series: readonly Part[], words: ChartWords): ChartTable | null {
+function radarTable(
+  content: Part,
+  series: readonly Part[],
+  words: ChartWords,
+  form: TableForm,
+): ChartTable | null {
   const shapes = series.flatMap((one) => parts(one['data']));
   const indicators = parts(part(parts(content['radar'])[0])['indicator']);
   if (indicators.length === 0) return null;
@@ -304,11 +367,11 @@ function radarTable(content: Part, series: readonly Part[], words: ChartWords): 
       nameOf(indicator) || textOf(indicator['text']) || null,
       ...shapes.map((shape) => cellOf(items(shape['value'])[at])),
     ]),
-    words.numbers,
+    { ...form, category: true },
   );
 }
 
-function linkTable(first: Part, { columns, numbers }: ChartWords, count: number): ChartTable | null {
+function linkTable(first: Part, { columns }: ChartWords, count: number, form: TableForm): ChartTable | null {
   if (count > 1) return null;
   const nodes = parts(first['data'] ?? first['nodes']);
   const names = new Map(nodes.map((node) => [textOf(node['id']) || nameOf(node), nameOf(node)]));
@@ -319,13 +382,13 @@ function linkTable(first: Part, { columns, numbers }: ChartWords, count: number)
     return table(
       [columns.name],
       nodes.map((node) => [nameOf(node)]),
-      numbers,
+      form,
     );
   const weighted = links.some((link) => link['value'] !== undefined);
   return table(
     [columns.from, columns.to, ...(weighted ? [columns.value] : [])],
     links.map((link) => [nameFor(link['source']), nameFor(link['target']), cellOf(link['value'])]),
-    numbers,
+    form,
   );
 }
 

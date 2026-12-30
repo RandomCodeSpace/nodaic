@@ -10,7 +10,7 @@ import {
   type ReactElement,
   type ReactNode,
 } from 'react';
-import type { IconButtonBase, IconToned } from './button-types.ts';
+import type { ButtonSize, IconButtonBase, IconToned } from './button-types.ts';
 import { IconButton } from './button.tsx';
 import { cx } from './cx.ts';
 import { MenuIcon } from './icons.tsx';
@@ -106,14 +106,21 @@ export const Shell = withRef(function Shell(
   );
 });
 
-export type RailButtonProps = Partial<Omit<IconButtonBase<string>, 'children'>> & IconToned;
+interface RailButtonBase extends Partial<Omit<IconButtonBase<string>, 'children' | 'size'>> {
+  /** A picture in place of the menu icon, for example the mark of the product. The name of the button is its `label`. */
+  children?: ReactElement;
+  /** `large` shows the picture larger, for example a mark with details. The button itself stays as `medium`. */
+  size?: ButtonSize | 'large';
+}
+
+export type RailButtonProps = RailButtonBase & IconToned;
 
 /**
  * Opens the rail of the `Shell` around it. It is visible only on a narrow screen. In a `Workspace`, it opens and closes
  * the sidebar, and in the content it is visible only if nothing of the sidebar is.
  */
 export const RailButton = withRef(function RailButton(
-  { label, className, onClick, ...rest }: RailButtonProps,
+  { label, size = 'medium', className, onClick, children, ...rest }: RailButtonProps,
   ref: ForwardedRef<HTMLButtonElement>,
 ): ReactElement | null {
   const words = useWords();
@@ -123,6 +130,8 @@ export const RailButton = withRef(function RailButton(
     <IconButton
       {...rest}
       ref={ref}
+      size={size === 'large' ? 'medium' : size}
+      data-picture={size === 'large' ? 'large' : undefined}
       label={label ?? (rail.open ? words.closeNavigation : words.openNavigation)}
       {...(rail.toggle
         ? { 'aria-expanded': rail.open, 'aria-controls': rail.id }
@@ -133,7 +142,7 @@ export const RailButton = withRef(function RailButton(
       }}
       className={cx('nd-rail-button', className)}
     >
-      <MenuIcon />
+      {children ?? <MenuIcon />}
     </IconButton>
   );
 });

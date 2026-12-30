@@ -390,6 +390,12 @@ export const together = [
   // @ts-expect-error -- the word needs a direction
   <ui.Stat key="" label="Runs" value={3} change="2 more" directionLabel="More" />,
   <ui.Card key="" title="Release" aside="New" />,
+  <ui.Card key="" title="Release" href="/release" />,
+  <ui.Card key="" title="Release" onClick={() => undefined} />,
+  // @ts-expect-error -- without a title, a screen reader has no name for the press
+  <ui.Card key="" onClick={() => undefined} />,
+  // @ts-expect-error -- a block has no lines
+  <ui.Skeleton key="" size="block" lines={2} />,
   // @ts-expect-error -- `aside` is in the line of the title
   <ui.Card key="" aside="New" />,
   <ui.Link key="" href="/" external={on} externalLabel="(other site)" />,
@@ -434,6 +440,20 @@ export const together = [
     key=""
     panel={{ id: 'a', label: 'Mail', content: button, header: false, open: on, onOpenChange: run }}
   />,
+  <ui.Workspace
+    key=""
+    sidebar={{ label: 'Folders', content: 'Inbox', defaultSize: 400, closeOnBack: false }}
+    bottom={{ label: 'Output', content: 'Lines', defaultSize: 200 }}
+  />,
+  // @ts-expect-error -- a size is a number of pixels
+  <ui.Workspace key="" sidebar={{ label: 'Folders', content: 'Inbox', defaultSize: '25rem' }} />,
+  <ui.RailButton key="" size="large" label="Harbor" tone="neutral">
+    <ui.MoonIcon />
+  </ui.RailButton>,
+  // @ts-expect-error -- a button for the sidebar has a picture, and its text is the label
+  <ui.RailButton key="">Menu</ui.RailButton>,
+  // @ts-expect-error -- there is no such size
+  <ui.RailButton key="" size="huge" />,
   // @ts-expect-error -- the sidebar could not close
   <ui.Workspace key="" sidebar={{ label: 'Folders', content: 'Inbox', open: on }} />,
   <ui.Workspace
