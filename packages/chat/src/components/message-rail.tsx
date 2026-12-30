@@ -373,7 +373,9 @@ function Rail({
           aria-hidden="true"
         >
           <span className="nd-message-rail-facts nd">
-            <span className="nd-part nd">{words.placeOf(chosen.index + 1, count)}</span>
+            <span className="nd-part nd" dir="auto">
+              {words.placeOf(chosen.index + 1, count)}
+            </span>
             {fact ? <span className="nd-message-rail-fact nd">{fact}</span> : null}
           </span>
           <span className="nd-message-rail-text nd" dir="auto">

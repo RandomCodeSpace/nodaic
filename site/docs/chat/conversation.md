@@ -82,6 +82,16 @@ pointer still find each message. A long rail does not make the scroll slower.
 
 `time` of a message is a short text for the card, for example "14:20".
 
+### Show the start of the answer
+
+Two questions can be nearly the same, and the answer tells them apart. `preview` gets the `id` of a message and gives the
+words for its card, as plain text. `reply` is the start of the answer. `text` takes the place of the text of the message, for
+example the name of a file if the message has no words.
+
+The rail calls `preview` one time when a card opens. It never calls it for all marks, and not while an answer grows, so the
+function can look for the answer at that moment. A long text is cut after two lines. Without a `reply`, the card has only the
+message. A screen reader says the start of the answer after the message.
+
 ### Load a message that is not in the page
 
 If only a part of a long history is in the page, give the rail all messages of the user, and set `onGo`. The rail calls it

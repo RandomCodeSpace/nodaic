@@ -364,14 +364,14 @@ const away = async (): Promise<void> => {
 };
 const part = (name: string): HTMLElement | null => document.querySelector(`.nd-message-rail-${name}`);
 
-describe('the preview of a card', () => {
-  const start = async (preview: MessageRailProps['preview'], messages = many(30)): Promise<void> => {
-    await page.viewport(1000, 600);
-    await render(<List rail={<MessageRail messages={messages} preview={preview} />} />);
-    await expect.poll(isShown).toBe(true);
-    await away();
-  };
+const start = async (preview: MessageRailProps['preview'], messages = many(30)): Promise<void> => {
+  await page.viewport(1000, 600);
+  await render(<List rail={<MessageRail messages={messages} preview={preview} />} />);
+  await expect.poll(isShown).toBe(true);
+  await away();
+};
 
+describe('the preview of a card', () => {
   test('is asked one time for each card, and never for all marks or while an answer grows', async () => {
     await page.viewport(1000, 600);
     const messages = many(500);
@@ -505,6 +505,7 @@ describe('the preview of a card', () => {
     await over(4);
     expect(getComputedStyle(part('text') ?? document.body).direction).toBe('ltr');
     expect(getComputedStyle(part('reply') ?? document.body).direction).toBe('rtl');
+    expect(getComputedStyle(part('facts')?.firstElementChild ?? document.body).direction).toBe('ltr');
     expect(part('card')?.getBoundingClientRect().left).toBeGreaterThanOrEqual(
       slider().getBoundingClientRect().right,
     );
