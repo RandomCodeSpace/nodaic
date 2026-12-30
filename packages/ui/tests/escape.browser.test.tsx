@@ -232,8 +232,8 @@ describe.each(Object.entries(windows))('in a %s', (_, [Window, width, selector])
         await expect.poll(has('[role=menu]')).toBe(true);
         document.querySelector<HTMLElement>('[role=menu] select')?.focus();
       }
-      // Only Chromium makes a menu from this key.
-      if (name === 'ContextMenu' && server.browser !== 'chromium')
+      // Only Chromium makes a menu from this key, and not on a Mac.
+      if (name === 'ContextMenu' && (server.browser !== 'chromium' || server.platform === 'darwin'))
         await userEvent.click(field(), { button: 'right' });
       else await userEvent.keyboard(keys);
       // The calendar loads at its first opening.
