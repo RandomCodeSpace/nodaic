@@ -1158,7 +1158,7 @@ test.each(['paper', 'transit'] as const)('a picture lies directly on an own mess
     // No part of the picture has a color of its own, so nothing shows at its edge.
     for (const { backgroundColor, boxShadow } of [own, getComputedStyle(find('img', box))])
       expect([backgroundColor, boxShadow]).toEqual(['rgba(0, 0, 0, 0)', 'none']);
-    expect(own.borderTopColor).toBe('rgba(0, 0, 0, 0)');
+    expect(own.borderTopWidth).toBe('0px');
     expect(Number.parseFloat(own.borderRadius)).toBeLessThan(Number.parseFloat(card.borderRadius));
   }
 });

@@ -134,9 +134,8 @@
     /* A file has the same quiet ground in each of its forms. */
     --nd-file-ground: var(--nd-fill);
     --nd-file-edge: none;
-    /* A picture lies directly on the card, and its corners follow the ones of the card. */
+    /* A picture lies directly on the card. Its corners are the ones of a file. */
     --nd-picture-ground: transparent;
-    --nd-picture-radius: max(var(--nd-radius-xs), calc(var(--nd-radius-bubble) - 0.625rem));
     background: var(--nd-bubble);
 
     @media (forced-colors: active) {
@@ -163,6 +162,11 @@
     align-items: flex-end;
     gap: 0.5rem;
     max-inline-size: 100%;
+
+    /* The area of a low card for a finger is 6 px larger above and below it, and no area lies on a different one. */
+    @media (pointer: coarse) {
+      row-gap: 0.75rem;
+    }
   }
 
   /* The files of the user are in the same card as the words. */

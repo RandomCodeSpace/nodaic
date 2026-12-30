@@ -154,8 +154,8 @@ describe('a small picture', () => {
       expect(Math.abs(img.width - (form[0] ?? 0))).toBeLessThanOrEqual(1);
       expect(Math.abs(img.height - (form[1] ?? 0))).toBeLessThanOrEqual(1);
       // No bands, except for a picture that is too small for a press.
-      expect(all.width).toBeCloseTo(Math.max(img.width + 2, 44), 0);
-      expect(all.height).toBeCloseTo(Math.max(img.height + 2, 44), 0);
+      expect(all.width).toBeCloseTo(Math.max(img.width, 44), 0);
+      expect(all.height).toBeCloseTo(Math.max(img.height, 44), 0);
       await page.getByRole('button', { name: 'Sales' }).click();
       await expect.element(large).toBeVisible();
       // The large view has the picture itself, without the small size.
@@ -177,7 +177,7 @@ describe('a small picture', () => {
     const { img, all } = boxes();
     expect([Math.round(img.width), Math.round(img.height)]).toEqual([256, 60]);
     // Only the border is around it.
-    expect([Math.round(all.width), Math.round(all.height)]).toEqual([258, 62]);
+    expect([Math.round(all.width), Math.round(all.height)]).toEqual([256, 60]);
     await expectNoFaults();
   });
 
