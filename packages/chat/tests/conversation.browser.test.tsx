@@ -3,7 +3,7 @@ import { afterEach, describe, expect, test, vi, onTestFinished } from 'vitest';
 import { cdp, page, server, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import { Button, IconButton, ImageStrip, Prose, ProseImage } from '@nodaic/ui';
-import { finger } from '../../ui/tests/finger.ts';
+import { finger, small } from '../../ui/tests/finger.ts';
 import { AgainIcon } from '../src/components/icons.tsx';
 import {
   Composer,
@@ -965,8 +965,9 @@ describe('SelectionBar', () => {
       );
       await pressText();
       const dock = find('.nd-conversation-dock').getBoundingClientRect();
-      expect(dock.top - barBox().bottom).toBeGreaterThanOrEqual(0);
-      expect(dock.top - barBox().bottom).toBeLessThan(32);
+      // The button to the end has its room below it.
+      expect(dock.top - barBox().bottom).toBeGreaterThanOrEqual(50);
+      expect(dock.top - barBox().bottom).toBeLessThan(64);
       const { left, right } = view().getBoundingClientRect();
       expect(Math.abs(barBox().left - left - (right - barBox().right))).toBeLessThanOrEqual(2);
       // The keyboard covers the dock.
@@ -981,6 +982,61 @@ describe('SelectionBar', () => {
       expect(barBox().bottom).toBeLessThanOrEqual(200);
       expect(barBox().bottom).toBeGreaterThan(185);
     });
+
+    test('never covers a handle of the selection or the button at the foot', async () => {
+      const chromium = server.browser === 'chromium';
+      await page.viewport(390, 700);
+      if (chromium) await finger(true);
+      onTestFinished(async () => {
+        if (chromium) await finger(false);
+      });
+      await render(
+        <div ref={(element) => element?.style.setProperty('height', '560px')} className="box">
+          <Conversation scrollRef={box} toEndButton dock={<Composer onSend={nothing} />}>
+            <Message id="a" from="assistant">
+              {Array.from({ length: 40 }, (_, line) => (
+                <p key={line}>Line {line} of a long answer</p>
+              ))}
+            </Message>
+          </Conversation>
+          <SelectionBar within={box} copy actions={[{ label: 'Quote', onSelect: nothing }]} />
+        </div>,
+      );
+      await frames();
+      const lines = [...document.querySelectorAll('#a p')];
+      const inView = lines.filter((line) => {
+        const { top, bottom } = line.getBoundingClientRect();
+        const edges = view().getBoundingClientRect();
+        return top >= edges.top && bottom <= edges.bottom;
+      });
+      expect(inView.length).toBeGreaterThan(8);
+      find('#a p').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType: 'touch' }));
+      const starts = [lines[2], inView[0], inView[4], inView.at(-1)];
+      for (const first of starts)
+        for (const last of inView.filter((_, at) => at % 3 === 0 || at === inView.length - 1)) {
+          const [from, to] = [first?.firstChild, last.lastChild];
+          if (
+            !from ||
+            !to ||
+            (first && first.compareDocumentPosition(last) & Node.DOCUMENT_POSITION_PRECEDING)
+          )
+            continue;
+          document.getSelection()?.setBaseAndExtent(from, 1, to, 3);
+          // While the finger pulls, the bar is away.
+          await expect.element(toolbar).not.toBeInTheDocument();
+          await expect.element(toolbar).toBeVisible();
+          const name = `${first?.textContent ?? ''} to ${last.textContent}`;
+          const range = document.getSelection()?.getRangeAt(0);
+          const texts = [...(range?.getClientRects() ?? [])];
+          for (const text of [texts[0], texts.at(-1)]) {
+            const { top = 0, bottom = 0 } = text ?? {};
+            expect(barBox().bottom <= top - 16 || barBox().top >= bottom + 28, name).toBe(true);
+          }
+          expect(barBox().top).toBeGreaterThanOrEqual(view().getBoundingClientRect().top);
+          expect(barBox().bottom).toBeLessThan(find('.nd-conversation-jump').getBoundingClientRect().top);
+        }
+      if (chromium) expect(small()).toEqual([]);
+    }, 40_000);
 
     test('stands at the upper edge of a low box', async () => {
       await page.viewport(390, 700);
