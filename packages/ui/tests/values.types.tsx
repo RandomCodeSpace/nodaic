@@ -568,6 +568,9 @@ export const together = [
   // @ts-expect-error -- without `multiple`, it is always one file
   <ui.FileUpload key="" maxFiles={3} />,
   <ui.CodeView key="" label="a.ts" code={text} />,
+  <ui.CodeView key="" label="a.ts" code={text} variant="plain" />,
+  // @ts-expect-error -- a file is no card
+  <ui.CodeView key="" label="a.ts" code={text} variant="card" />,
   <ui.CodeView key="" label="a.ts" code={['a', 'b']} wrap added={[2, [3, 5]]} line={[120, 128]} jump={2} />,
   <ui.CodeView
     key=""
@@ -617,6 +620,11 @@ export const together = [
   // @ts-expect-error -- a range has two ends
   <ui.CodeView key="" label="a.ts" code={text} line={[1, 2, 3]} />,
   <ui.Diff key="" path="a.ts" hunks={[]} />,
+  <ui.Diff key="" path="a.ts" hunks={[]} variant="plain" statusTag={false} />,
+  // @ts-expect-error -- a diff is no card
+  <ui.Diff key="" path="a.ts" hunks={[]} variant="card" />,
+  // @ts-expect-error -- an icon is an element
+  <ui.Diff key="" path="a.ts" hunks={[]} hunkActions={() => [{ label: 'a', icon: 'a', onClick: run }]} />,
   <ui.Diff key="" {...file} />,
   <ui.Diff key="" path="a.ts" state="loading" />,
   <ui.Diff key="" path="a.ts" state="loading" hunks={[]} />,

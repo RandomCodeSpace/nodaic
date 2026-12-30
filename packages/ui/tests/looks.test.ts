@@ -42,11 +42,14 @@ const text: readonly (readonly [string, readonly string[]])[] = [
   ['on-mark', ['mark']],
   ['on-mark-current', ['mark-current']],
   ['rail-title', ['rail', 'panel']],
-  // The lines of a diff: the text and its numbers, and the sign in the color of its tone
-  ['ink', ['diff-added', 'diff-removed', 'diff-added-word', 'diff-removed-word']],
-  ['dim', ['diff-added', 'diff-removed', 'diff-added-word', 'diff-removed-word']],
-  ['success-text', ['diff-added']],
-  ['danger-text', ['diff-removed']],
+  // A changed line of code: its words, the words that changed in it, its sign, and all other text of code
+  ['diff-added-text', ['diff-added', 'diff-added-word']],
+  ['diff-removed-text', ['diff-removed', 'diff-removed-word']],
+  ['text', ['diff-added', 'diff-removed']],
+  ['dim', ['diff-added', 'diff-removed']],
+  ['line-number', [...pages, 'code', 'diff-added', 'diff-removed', 'row-selected']],
+  ['added', ['diff-added']],
+  ['removed', ['diff-removed']],
   // The text in a panel of a graph
   ['ink', ['graph-panel']],
   ['dim', ['graph-panel']],
@@ -64,9 +67,6 @@ const text: readonly (readonly [string, readonly string[]])[] = [
 const marks: readonly (readonly [string, readonly string[]])[] = [
   ['focus', surfaces],
   ['stop-current', surfaces],
-  // The line below a changed word
-  ['success-text', ['diff-added-word']],
-  ['danger-text', ['diff-removed-word']],
   ['graph-line', ['canvas', 'raised', 'graph-panel']],
   ['graph-done', ['canvas', 'raised', 'graph-panel']],
   ['accent', surfaces],
@@ -344,12 +344,16 @@ describe.each(looks)('%s', (name) => {
     });
 
     test('the lines of a diff are apart on a dim screen, also from a line without a change', () => {
-      expect(near(['diff-added', 'diff-removed'], 0.024)).toEqual([]);
+      // The ground is quiet, because a line also has a sign and words in its color.
+      expect(near(['diff-added', 'diff-removed'], 0.009)).toEqual([]);
+      expect(near(['diff-added-text', 'diff-removed-text'], 0.04)).toEqual([]);
       expect(near(['diff-added-word', 'diff-removed-word'], 0.024)).toEqual([]);
       for (const kind of ['added', 'removed']) {
-        expect(near([`diff-${kind}`, 'raised'], 0.018)).toEqual([]);
-        // The underline says the same as this step.
-        expect(near([`diff-${kind}`, `diff-${kind}-word`], 0.018)).toEqual([]);
+        expect(near([`diff-${kind}`, 'code'], 0.005)).toEqual([]);
+        expect(near([`diff-${kind}`, 'raised'], 0.008)).toEqual([]);
+        expect(near([`diff-${kind}-text`, 'text'], 0.03)).toEqual([]);
+        // A changed word has no other sign, so its step is as large as the one between two states.
+        expect(near([`diff-${kind}`, `diff-${kind}-word`], 0.028)).toEqual([]);
       }
     });
 

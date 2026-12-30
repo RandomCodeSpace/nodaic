@@ -47,7 +47,13 @@ const longRun = 40;
 const longHunk = 2000;
 
 /** Cuts the hunks into slices, with `limit` lines at most. A slice that is equal to the one from before is the same object. */
-export function cutLines(hunks: readonly DiffHunk[], limit: number, last: Lines | undefined): Lines {
+export function cutLines(
+  hunks: readonly DiffHunk[],
+  limit: number,
+  last: Lines | undefined,
+  /** Without it, the first hunk has a bar only if there is something to say. */
+  allBars = true,
+): Lines {
   const items: Item[] = [];
   let total = 0;
   let largest = 1;
@@ -61,7 +67,7 @@ export function cutLines(hunks: readonly DiffHunk[], limit: number, last: Lines 
     const bar = make('bar', hunk.title ?? '', old, fresh);
     bar.hunk = index;
     bar.before = Math.max(0, old - oldEnd - 1);
-    items.push(bar);
+    if (allBars || index > 0 || bar.before > 0 || bar.text) items.push(bar);
     const first = items.length;
     for (const line of hunk.lines) {
       if (line.kind === 'added') items.push(make('added', line.text, 0, fresh++));

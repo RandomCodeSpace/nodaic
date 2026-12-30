@@ -266,8 +266,11 @@
     --nd-column-size: 0.8125rem;
     --nd-column-weight: 600;
     --nd-table-pad: 0.5rem;
-    /* The first column of the facts and of the marks with words in a text, so that all blocks have one edge */
-    --nd-first-column: 7rem;
+    /*
+     * The first column of the facts and of the marks with words in a text, so that all blocks have one edge. It has two
+     * widths and nothing between them, because two blocks can stand in boxes that are not equally wide.
+     */
+    --nd-first-column: clamp(4.5rem, (100cqi - 30rem) * 99, 7rem);
     --nd-text-brand: 1.0625rem;
     --nd-nudge: 0em;
 
@@ -296,11 +299,19 @@
     /* The words and the points of a line that runs */
     --nd-live: var(--nd-info);
 
-    /* The lines of a diff, and the words that changed in them. Their text is `ink`, and the numbers are `dim`. */
-    --nd-diff-added: light-dark(#d2f4e0, #1b442f);
-    --nd-diff-removed: light-dark(#fbd7d7, #6a1d25);
-    --nd-diff-added-word: light-dark(#a3e2be, #265640);
-    --nd-diff-removed-word: light-dark(#f5b9bb, #7c2e37);
+    /*
+     * A changed line of code: its quiet ground, its words, and the words that changed in it.
+     * The sign has the color of the counts.
+     */
+    --nd-diff-added: light-dark(#d9eadc, #1a3527);
+    --nd-diff-removed: light-dark(#f4dcd9, #45211f);
+    --nd-diff-added-text: light-dark(#006239, #8bdbab);
+    --nd-diff-removed-text: light-dark(#a80a1f, #f6a9ae);
+    --nd-diff-added-word: light-dark(#b4dec1, #28563c);
+    --nd-diff-removed-word: light-dark(#efbab8, #6e3134);
+    --nd-line-number: light-dark(#5f5d58, #a8a296);
+    /* The handle of a quiet scroll bar */
+    --nd-scroll: light-dark(#34291a40, #f2eee538);
 
     /* A graph: cards with a dot, and thin curves with small ports. `curve` or `metro` is the visible line. */
     --nd-graph-curve: inline;

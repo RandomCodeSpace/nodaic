@@ -8,22 +8,22 @@
   {
     "name": "Styles of all components",
     "path": "packages/ui/dist/styles.css",
-    "limit": "31.8 kB"
+    "limit": "32 kB"
   },
   {
     "name": "Styles of 16 components, with the tokens of Paper",
     "path": "packages/ui/tests/some.css",
-    "limit": "10.6 kB"
+    "limit": "10.7 kB"
   },
   {
     "name": "Paper",
     "path": "packages/ui/dist/paper.css",
-    "limit": "3.1 kB"
+    "limit": "3.2 kB"
   },
   {
     "name": "Transit",
     "path": "packages/ui/dist/transit.css",
-    "limit": "2.8 kB"
+    "limit": "2.9 kB"
   },
   {
     "name": "One component without Base UI",
@@ -58,7 +58,7 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ Diff, parseDiff }",
     "ignore": ["react", "react-dom"],
-    "limit": "18.6 kB"
+    "limit": "18.7 kB"
   },
   {
     "name": "Tree",
@@ -406,7 +406,7 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ CodeView }",
     "ignore": ["react", "react-dom"],
-    "limit": "12.3 kB"
+    "limit": "12.5 kB"
   },
   {
     "name": "QrCode",

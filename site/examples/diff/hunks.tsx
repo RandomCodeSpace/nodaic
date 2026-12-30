@@ -1,4 +1,4 @@
-import { Diff, type DiffHunk } from '@nodaic/ui';
+import { ArrowLeftIcon, Diff, type DiffHunk } from '@nodaic/ui';
 import { useState, type ReactElement } from 'react';
 
 const first: DiffHunk[] = [
@@ -31,6 +31,7 @@ export default function Hunks(): ReactElement {
       hunkActions={(hunk) => [
         {
           label: 'Undo',
+          icon: <ArrowLeftIcon />,
           onClick: () => setHunks(hunks.filter((other) => other !== hunk)),
           ...(hunk.oldStart === 30 && { offReason: 'The license is necessary.' }),
         },

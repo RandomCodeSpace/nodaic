@@ -469,3 +469,26 @@ test('an icon button keeps its width in a box that is as wide as its content', a
   const { width, height } = box('.nd-icon-button');
   expect(width).toBe(height);
 });
+
+test.each([
+  [900, 112],
+  [390, 72],
+])('in a text %i px wide, facts and marks with words have one edge at %i px', async (size, edge) => {
+  onTestFinished(() => page.viewport(1024, 768));
+  await page.viewport(size, 700);
+  await render(
+    <ui.Prose>
+      <List compact marks="word">
+        <ListItem mark={<Tag tone="danger">High</Tag>} title="The total has a wrong sign" />
+        <ListItem mark={<Tag tone="warning">Medium</Tag>} title="A title is too long" />
+      </List>
+      <ui.DescriptionList compact items={[{ key: 'owner', label: 'Owner', value: 'The platform team' }]} />
+    </ui.Prose>,
+  );
+  expect(box('.nd-list-mark').width).toBe(edge);
+  const [words, value] = [box('.nd-list-body').left, box('dd').left];
+  expect(words).toBeCloseTo(value, 0);
+  // No word of a mark is cut.
+  for (const tag of document.querySelectorAll('.nd-tag'))
+    expect(tag.scrollWidth).toBeLessThanOrEqual(tag.clientWidth);
+});

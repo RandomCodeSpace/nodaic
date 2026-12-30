@@ -1,0 +1,11 @@
+.diff-panel {
+  --nd-surface: var(--nd-raised);
+  border: 1px solid var(--nd-line);
+  border-radius: var(--nd-radius-l);
+  background: var(--nd-surface);
+  overflow: hidden;
+}
+
+.diff-panel-head {
+  padding: 0.75rem 0.875rem 0.25rem;
+}

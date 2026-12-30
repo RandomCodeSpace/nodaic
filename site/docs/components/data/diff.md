@@ -12,6 +12,15 @@ properties of a `Diff`. You can also make `hunks` yourself.
 For one block of code without changes, use a [CodeBlock](../text/code-block.md), and for a
 complete file a [CodeView](../text/code-view.md).
 
+## Put it in a panel
+
+Alone, a diff is a well: it has the ground of all code and round corners. In a panel that has only the diff, set
+`variant="plain"`. Then it has no ground, no corners and no edge, and the panel is its surface.
+
+[A diff in a panel](../../../examples/diff/panel.tsx)
+
+A tag shows the status of the file, but not for a normal change. `statusTag` shows it always, or never.
+
 ## Read a text that can be wrong
 
 `parseDiff` never throws. If the text is wrong, the result has a `fault` with a `reason` and a `line`. The files have all
@@ -44,7 +53,8 @@ the next time.
 
 ## Add buttons to a hunk
 
-`hunkActions` gives the buttons for each hunk. Set `busy` while an action runs. Give an `offReason` to switch a button
+`hunkActions` gives the buttons for each hunk. With an `icon`, the label goes away in a narrow part. A screen reader still
+says it. Set `busy` while an action runs. Give an `offReason` to switch a button
 off and to say why.
 
 [Undo a part of a change](../../../examples/diff/hunks.tsx)
