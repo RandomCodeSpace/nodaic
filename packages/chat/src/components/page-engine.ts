@@ -247,8 +247,21 @@ export function pageEngine<Item extends PageItem>(
     wrote();
   };
 
-  /** The text moved down by this distance. It goes back, and the reader sees nothing of it. */
-  const shift = (away: number): void => {
+  /**
+   * The text moved after a change of the page. It goes back, and the reader sees nothing of it. Then the new place counts. If the
+   * browser cannot scroll so far yet, the old place stays, and the next look goes on.
+   */
+  const shift = (scrolled: boolean): void => {
+    let done = correct(place.away(scrolled), scrolled);
+    // WebKit can cut the scroll position after the first look, so the correction is wrong by one pixel.
+    for (let turn = 0; done && turn < 2; turn += 1) {
+      const away = place.away(true);
+      if (Math.abs(away) < 0.01) break;
+      done = correct(away, true);
+    }
+    if (done) place.mark();
+  };
+  const correct = (away: number, scrolled: boolean): boolean => {
     let left = away;
     if (!anchored && window.above.length > 0) {
       // The empty room above takes it, so nothing scrolls.
@@ -258,12 +271,13 @@ export function pageEngine<Item extends PageItem>(
     }
     if (Math.abs(left) < 0.01) {
       drawRooms();
-      return;
+      place.corrected(view.scrollTop, scrolled);
+      return true;
     }
     if (!isQuiet()) {
       drawRooms();
       later();
-      return;
+      return false;
     }
     // Only complete pixels for the scroll, and the room above has the rest.
     const steps = Math.ceil(left - part - 0.001);
@@ -272,9 +286,18 @@ export function pageEngine<Item extends PageItem>(
     if (anchored) view.style.setProperty('overflow-anchor', 'none');
     drawRooms();
     // Relative, so that a scroll with the wheel or a finger goes on.
+    const from = view.scrollTop;
     if (steps !== 0) view.scrollBy({ top: steps, behavior: 'instant' });
     wrote();
     if (anchored) view.style.removeProperty('overflow-anchor');
+    const now = view.scrollTop;
+    place.corrected(from, scrolled);
+    // At its two ends, the list cannot go on. But WebKit can stop earlier, because it learns the new height of the content
+    // only in the next picture.
+    return (
+      Math.abs(now - from - steps) < 1 ||
+      (steps < 0 ? now <= 0 : view.scrollHeight - view.clientHeight - now < 1)
+    );
   };
 
   /** Holds the text after something in the page has a new height. */
@@ -283,7 +306,7 @@ export function pageEngine<Item extends PageItem>(
       going.hold();
       wrote();
     } else if (following && hasEnd()) toBottom();
-    else if (!anchored || view.scrollTop < 1) shift(place.away(true));
+    else if (!anchored || view.scrollTop < 1) shift(true);
   };
 
   /** Reads one time. `done` runs at once if the application has the page. */
@@ -912,10 +935,9 @@ export function pageEngine<Item extends PageItem>(
     run?.();
     if (going) hold();
     else if (following && hasEnd()) toBottom();
-    else if (!inRoom && !run) shift(place.away(false));
-    else if (run && window.start !== old.start && !inRoom) shift(place.away(false));
+    else if (inRoom) place.mark();
+    else shift(false);
     lastTop = view.scrollTop;
-    if (!going) place.mark();
 
     if (hadFocus && (document.activeElement === null || document.activeElement === document.body))
       view.focus({ preventScroll: true });
@@ -946,6 +968,8 @@ export function pageEngine<Item extends PageItem>(
     const top = view.scrollTop;
     const moved = top - lastTop;
     const own = top === written;
+    // While the list follows its end, it knows no place.
+    const placed = !following;
     lastTop = top;
     scrolledAt = performance.now();
     later();
@@ -956,8 +980,8 @@ export function pageEngine<Item extends PageItem>(
     // The field below grew, and the content got shorter in the same picture. Then the browser stops at the old end.
     else if (moved < 0 && !own && !isNearEnd(height)) follow(false);
     if (!following && !journey) {
-      if (!anchored && items.length > 0 && !own) shift(place.away(true));
-      place.mark();
+      if (!anchored && placed && items.length > 0 && !own) shift(true);
+      else place.mark();
     }
     consider();
   };
@@ -984,7 +1008,7 @@ export function pageEngine<Item extends PageItem>(
     hold();
     height = view.clientHeight;
     lastTop = view.scrollTop;
-    if (!following && !going && (anchored || isQuiet())) place.mark();
+    if (!following && !going && anchored) place.mark();
     consider();
   });
   sizes.observe(list);

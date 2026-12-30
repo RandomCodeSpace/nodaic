@@ -38,6 +38,10 @@ export interface PagePlace {
    * How far it moved down since then. With `scrolled`, a scroll since then does not count, because the reader did it.
    */
   away: (scrolled: boolean) => number;
+  /**
+   * A script scrolled from here to where the box is now. The wished place stays, and a scroll of the reader before it counts.
+   */
+  corrected: (from: number, scrolled: boolean) => void;
   /** The first row in view, for a later visit. */
   row: () => { id: string; top: number } | null;
   /** All rows that the reader sees, the first one first. */
@@ -98,6 +102,10 @@ export function pagePlace(view: HTMLElement, list: HTMLElement): PagePlace {
           return element.getBoundingClientRect().top - edge - point.top;
       }
       return 0;
+    },
+    corrected: (from, scrolled) => {
+      if (scrolled) for (const point of points) point.top -= from - position;
+      position = view.scrollTop;
     },
     row: () => {
       const row = rows.find(({ element }) => idOf(element) !== '');

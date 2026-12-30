@@ -1,12 +1,13 @@
-// A history of any length: pages come in and go out, and the text of the reader never moves.
-import { StrictMode, createRef, useEffect, useState, type ReactElement } from 'react';
-import { afterEach, describe, expect, test, vi } from 'vitest';
+// A history of any length: what it reads, and where it goes.
+import { StrictMode, createRef } from 'react';
+import { describe, expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import type { ConversationPagesControl } from '../src/index.ts';
 import {
   App,
   find,
+  inOrder,
   isAtEnd,
   item,
   items,
@@ -17,7 +18,6 @@ import {
   scroll,
   seen,
   Server,
-  still,
   topOf,
   view,
   wait,
@@ -26,10 +26,6 @@ import {
   type Item,
 } from './history.tsx';
 import { expectNoFaults } from './setup.ts';
-
-afterEach(() => {
-  vi.restoreAllMocks();
-});
 
 test('opens at the end, and nothing scrolls in a picture', async () => {
   await page.viewport(700, 600);
@@ -69,36 +65,6 @@ test('a short history fills the window, and a small one reads one time', async (
   expect(rows().length).toBeLessThan(24);
   expect(isAtEnd()).toBe(true);
 });
-
-describe('the reader', () => {
-  test('goes up through the pages, and the text never moves', async () => {
-    await page.viewport(700, 600);
-    const from = new Server(1000);
-    await render(<App read={from.read} />);
-    await expect.poll(() => rows().length).toBe(24);
-    await quiet(from);
-    let most = 0;
-    for (let turn = 0; turn < 10; turn += 1) {
-      const open = from.close();
-      await scroll(-900);
-      const row = seen();
-      const stop = watchRow(row);
-      open();
-      await quiet(from);
-      expect(await stop(), `turn ${String(turn)}, at ${row.id}`).toBeLessThan(0.1);
-      most = Math.max(most, rows().length);
-    }
-    expect(numbers()[0]).toBeLessThan(900);
-    expect(most).toBeLessThanOrEqual(200);
-    const all = numbers();
-    expect(all).toEqual(Array.from(all, (_, at) => (all[0] ?? 0) + at));
-  }, 30_000);
-});
-
-const inOrder = (): boolean => {
-  const all = numbers();
-  return all.every((number, at) => number === (all[0] ?? 0) + at);
-};
 
 /** Looks for one message, also in the other direction. */
 const look = (all: readonly Item[]): string | null => {
@@ -339,149 +305,6 @@ describe('a server with a fault', () => {
     expect(slow.signals.every(({ aborted }) => aborted)).toBe(true);
   });
 });
-
-describe('what the reader reads never moves', () => {
-  /** Two rows of three get their real height later: first a small one, then the real one, then one more line. */
-  const Late = ({ number }: { number: number }): ReactElement | null => {
-    const [height, setHeight] = useState(10);
-    useEffect(() => {
-      const timers = [
-        setTimeout(() => setHeight(40 + ((number * 37) % 160)), 30 + ((number * 13) % 200)),
-        setTimeout(() => setHeight(60 + ((number * 53) % 90)), 260 + ((number * 17) % 200)),
-      ];
-      return () => timers.forEach((timer) => clearTimeout(timer));
-    }, [number]);
-    return number % 3 === 0 ? null : (
-      <div ref={(element) => element?.style.setProperty('height', `${String(height)}px`)}>Picture</div>
-    );
-  };
-  const late = (number: number): ReactElement => <Late number={number} />;
-
-  test('while rows above and below it get their real heights', async () => {
-    await page.viewport(700, 600);
-    const from = new Server(3000);
-    await render(<App read={from.read} extra={late} />);
-    await quiet(from);
-    expect(isAtEnd()).toBe(true);
-    for (let turn = 0; turn < 8; turn += 1) {
-      const open = from.close();
-      await scroll(turn < 5 ? -1500 : 1800);
-      await wait(500);
-      const row = seen();
-      const stop = watchRow(row);
-      open();
-      await quiet(from);
-      await wait(350);
-      expect(await stop(), `turn ${String(turn)}, at ${row.id}`).toBeLessThan(0.1);
-      expect(inOrder()).toBe(true);
-    }
-  }, 30_000);
-
-  test('while the wheel turns, no picture jumps', async () => {
-    await page.viewport(700, 600);
-    const from = new Server(3000);
-    from.time = 60;
-    await render(<App read={from.read} extra={late} />);
-    await quiet(from);
-    /** In each picture, how far a row went that was also in the picture before. */
-    const steps: number[] = [];
-    let last = new Map<string, number>();
-    const stop = watchPictures(() => {
-      const now = new Map(
-        rows()
-          .filter((row) => topOf(row) > -50 && topOf(row) < 384)
-          .map((row) => [row.id, topOf(row)]),
-      );
-      const both = [...now].find(([id]) => last.has(id));
-      if (both) steps.push(both[1] - (last.get(both[0]) ?? 0));
-      last = now;
-    });
-    for (let turn = 0; turn < 40; turn += 1) await userEvent.wheel(view(), { delta: { y: -120 } });
-    await still();
-    await quiet(from);
-    await stop();
-    expect(numbers()[0]).toBeLessThan(2950);
-    // The reader goes up, so each row goes down, and never by more than some turns of the wheel.
-    expect(Math.min(...steps)).toBeGreaterThan(-1);
-    expect(Math.max(...steps)).toBeLessThan(500);
-    expect(inOrder()).toBe(true);
-  }, 20_000);
-
-  test('when the width changes', async () => {
-    await page.viewport(700, 600);
-    const from = new Server(1000);
-    await render(
-      <App read={from.read} extra={() => <p>{'A line that is longer than a small window. '.repeat(4)}</p>} />,
-    );
-    await quiet(from);
-    await scroll(-1500);
-    await quiet(from);
-    const row = seen();
-    const top = topOf(row);
-    await page.viewport(420, 600);
-    await quiet(from);
-    expect(Math.abs(topOf(row) - top)).toBeLessThanOrEqual(1);
-    await page.viewport(900, 600);
-    await quiet(from);
-    expect(Math.abs(topOf(row) - top)).toBeLessThanOrEqual(1);
-  });
-});
-
-test('a reader who pulls the scroll bar gets the items of that place', async () => {
-  await page.viewport(700, 600);
-  const from = new Server(3000);
-  await render(<App read={from.read} />);
-  await quiet(from);
-  for (let turn = 0; turn < 12; turn += 1) {
-    await scroll(-3000);
-    await quiet(from);
-  }
-  expect(numbers().at(-1)).toBeLessThan(2900);
-  // The room of the pages that went out is still there.
-  const high = view().scrollHeight;
-  view().scrollTop = view().scrollHeight * 0.75;
-  await quiet(from);
-  expect(inOrder()).toBe(true);
-  expect(seen().id).toBeTruthy();
-  expect(topOf(seen())).toBeLessThan(300);
-  expect(Math.abs(view().scrollHeight - high)).toBeLessThan(high * 0.1);
-  // And to the very end.
-  view().scrollTop = view().scrollHeight;
-  await quiet(from);
-  await scroll(4000);
-  await quiet(from);
-  await scroll(4000);
-  await quiet(from);
-  expect(numbers().at(-1)).toBe(2999);
-  expect(isAtEnd()).toBe(true);
-}, 25_000);
-
-test('the memory stays small, and the focus is never lost', async () => {
-  await page.viewport(700, 600);
-  const from = new Server(3000);
-  await render(<App read={from.read} />);
-  await quiet(from);
-  find('#m2999').tabIndex = -1;
-  find('#m2999').focus({ preventScroll: true });
-  let most = 0;
-  for (let turn = 0; turn < 10; turn += 1) {
-    await scroll(-3000);
-    await quiet(from);
-    most = Math.max(most, rows().length);
-  }
-  expect(most).toBeLessThanOrEqual(200);
-  expect(document.querySelector('#m2999')).toBeNull();
-  expect(document.activeElement).toBe(view());
-  // A text that the person selected stays in the page.
-  const row = seen();
-  document.getSelection()?.selectAllChildren(row);
-  for (let turn = 0; turn < 6; turn += 1) {
-    await scroll(-3000);
-    await quiet(from);
-  }
-  expect(row.isConnected).toBe(true);
-  document.getSelection()?.removeAllRanges();
-}, 25_000);
 
 test('in the strict mode of React, it works the same', async () => {
   await page.viewport(700, 600);

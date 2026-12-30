@@ -189,3 +189,9 @@ export async function scroll(by: number): Promise<void> {
   await userEvent.wheel(view(), { delta: { y: by } });
   await still();
 }
+
+/** No item is missing, and none is there two times. */
+export const inOrder = (): boolean => {
+  const all = numbers();
+  return all.every((number, at) => number === (all[0] ?? 0) + at);
+};
