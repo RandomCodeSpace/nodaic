@@ -590,15 +590,6 @@
     }
   }
 
-  /* `more` comes after the actions, as on the screen. If there is no room for both, a press still goes to the actions. */
-  .nd-row:has(> .nd-row-actions + .nd-row-more) {
-    isolation: isolate;
-
-    & > .nd-row-actions > .nd-button {
-      z-index: 1;
-    }
-  }
-
   /* The button lies over its copy in the second line. */
   .nd-row-more {
     position: absolute;
@@ -629,6 +620,109 @@
   .nd-row-more-place {
     visibility: hidden;
     font-weight: var(--nd-weight-medium);
+  }
+
+  /*
+   * With `more` and actions, each has a place of its own: text, end, actions, `more`. With two lines and a mouse, the actions
+   * are on the first line and `more` is on the second one. In all other rows, `more` is a column at the end.
+   */
+  .nd-row[data-both] {
+    isolation: isolate;
+
+    /* Their larger areas meet between the two lines. There, a press goes to the action. */
+    & > .nd-row-actions > .nd-button {
+      z-index: 1;
+    }
+
+    &[data-two] > .nd-row-actions {
+      padding-block-end: calc(var(--nd-row-second) + var(--nd-row-under, 0rem));
+    }
+  }
+
+  /* While the user changes the name, `more` is away, but its place stays. */
+  .nd-row[data-both='name'] > .nd-row-more {
+    visibility: hidden;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .nd-row[data-both]:is(:not([data-two]), [data-center]) {
+      & > .nd-row-main {
+        padding-inline-end: 0.25rem;
+      }
+
+      & > .nd-row-actions {
+        padding-block-end: var(--nd-row-under, 0rem);
+      }
+
+      /* A box without a width: the actions go over the end of the text from here, where the place for them is. */
+      &:not([data-show='always']) > .nd-row-actions {
+        position: relative;
+        inset: auto;
+        justify-content: flex-end;
+        inline-size: 0;
+        padding-inline: 0;
+      }
+
+      /* The arrow at the end is a part of the text. */
+      &:has(> .nd-row-main > .nd-row-arrow) > .nd-row-actions {
+        inset-inline-end: 1.5rem;
+      }
+
+      & > .nd-row-more {
+        position: static;
+        padding-block-start: 0;
+        margin-inline-end: calc(var(--nd-row-side) - 0.4375rem);
+      }
+
+      & .nd-row-more-place {
+        display: none;
+      }
+    }
+  }
+
+  /*
+   * Two areas of 44 px do not fit above each other, so with a finger all of them stand side by side. In a narrow list, the
+   * actions take more lines, so that the text, each action and `more` stay.
+   */
+  @media not ((hover: hover) and (pointer: fine)) {
+    .nd-row[data-both]:not([data-touch='hidden']) {
+      /* In a deep level, one action and `more` still fit. */
+      & > .nd-row-main {
+        min-inline-size: min(6rem, 100% - 5.5rem);
+        padding-inline-end: 0.25rem;
+      }
+
+      &[data-fold] > .nd-row-main {
+        min-inline-size: min(6rem, 100% - 8.25rem);
+      }
+
+      & > .nd-row-actions {
+        position: static;
+        flex: 0 1 auto;
+        flex-wrap: wrap;
+        align-content: center;
+        justify-content: flex-end;
+        gap: 1.25rem;
+        min-inline-size: 2.75rem;
+        padding: 0.625rem;
+      }
+
+      & .nd-row-end:not(.nd-row-last) {
+        min-inline-size: 0;
+        opacity: 1;
+      }
+
+      & > .nd-row-more {
+        position: static;
+        justify-content: center;
+        min-inline-size: 2.75rem;
+        padding-block: 0;
+      }
+
+      & .nd-row-more-place {
+        display: none;
+      }
+    }
   }
 
   .nd-row-rename {

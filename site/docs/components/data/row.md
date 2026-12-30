@@ -42,6 +42,9 @@ finger sees them always. An action that is off can have a `reason`.
 An action can also open a menu, and the complete row can have a context menu. Use one
 [Shared menu](../overlays/shared-menu.md) for all rows.
 
+With `more` too, the actions stand before it. With a finger, all of them stand side by side. In a very narrow list, the actions
+then take more than one line, and the row becomes higher. So use a menu for more than two actions there.
+
 If a menu has the same actions on a touch screen, set `actionsOnTouch="hidden"`.
 
 ## Show a tree

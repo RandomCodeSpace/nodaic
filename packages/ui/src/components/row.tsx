@@ -384,6 +384,7 @@ export const Row = withRef(function Row<Action extends string>(
   }
 
   const stopIn = inKeys ? -1 : 0;
+  const both = more !== undefined && Boolean(actions?.length);
   const line = {
     className: cx('nd-row', className),
     [areaAttribute]: area,
@@ -401,6 +402,8 @@ export const Row = withRef(function Row<Action extends string>(
     'data-highlighted': highlighted ? '' : undefined,
     // Buttons that are always there need no hidden place.
     'data-actions': actions?.length && actionsShow !== 'always' ? Math.min(actions.length, 4) : undefined,
+    // Each has a place of its own. While the name changes, this place stays.
+    'data-both': both ? (renaming ? 'name' : '') : undefined,
     'data-touch': actionsOnTouch === 'hidden' ? 'hidden' : undefined,
     'data-show': actionsShow === 'always' ? 'always' : undefined,
     'data-fold': ownFold ? oneOf(foldPlace, ['start', 'end'], 'start') : undefined,
@@ -426,7 +429,7 @@ export const Row = withRef(function Row<Action extends string>(
           ))}
         </span>
       ) : null}
-      {more && !renaming ? <More {...more} tabIndex={stopIn} /> : null}
+      {more && (!renaming || both) ? <More {...more} tabIndex={stopIn} /> : null}
     </>
   );
   // The tooltip around the row says something about the row, so each button in it still shows its own name.
