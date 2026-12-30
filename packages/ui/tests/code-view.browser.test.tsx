@@ -327,6 +327,25 @@ describe('the find function of the browser', () => {
     },
   );
 
+  test.each([4000, 9000])('a line that it finds is never drawn again, %s lines', async (count) => {
+    await render(<File code={long(count)} />);
+    await frames();
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'f', ctrlKey: true }));
+    window.dispatchEvent(new Event('blur'));
+    // In a file with more than 5,000 lines, only the near ones are in the page.
+    for (const line of count > 5000 ? [30, 55] : [3000, 700]) {
+      const text = textOf(line)?.firstChild;
+      if (!text) throw new Error('No line');
+      const top = text.parentElement?.getBoundingClientRect().top ?? 0;
+      view().scrollTop += top - view().getBoundingClientRect().top - 100;
+      await new Promise((done) => setTimeout(done, 1000));
+      expect(text.isConnected).toBe(true);
+      expect(textOf(line)?.firstChild).toBe(text);
+      expect(topOf(line)).toBeGreaterThan(0);
+    }
+    window.dispatchEvent(new Event('focus'));
+  });
+
   test('with `wrap`, the scroll bar is right from the start and never changes', async () => {
     const words = [
       'one',
@@ -409,22 +428,27 @@ test.each(['paper', 'transit'])(
 );
 
 describe('the place of reading', () => {
-  test.each(both)('stays when the width changes with `wrap`: %s', async (size) => {
-    await render(<File code={files[size]} wrap />);
-    await frames();
-    view().scrollTop = view().scrollHeight * 0.6;
-    await frames();
-    const [line, top] = firstLine();
-    expect(line).toBeGreaterThan(1000);
-    for (const width of [600, 380, 900]) {
-      await page.viewport(width, 700);
-      await frames(6);
-      expect(firstLine()[0], String(width)).toBe(line);
-      // A line of other rows can start a little higher.
-      expect(Math.abs(topOf(line) - top)).toBeLessThan(22);
-      expect(isFull()).toBe(true);
-    }
-  });
+  test.each(both)(
+    'stays when the width changes with `wrap`: %s',
+    async (size) => {
+      await render(<File code={files[size]} wrap />);
+      await frames();
+      view().scrollTop = view().scrollHeight * 0.6;
+      await frames();
+      const [line, top] = firstLine();
+      expect(line).toBeGreaterThan(1000);
+      for (const width of [600, 380, 900]) {
+        await page.viewport(width, 700);
+        await frames(6);
+        expect(firstLine()[0], String(width)).toBe(line);
+        // A line of other rows can start a little higher.
+        expect(Math.abs(topOf(line) - top)).toBeLessThan(22);
+        expect(isFull()).toBe(true);
+      }
+      // Safari needs some seconds for the middle file.
+    },
+    20_000,
+  );
 
   test.each([3000, 6000])('stays when a person scrolls up in new lines that wrap: %s', async (count) => {
     const mixed = Array.from(
@@ -692,7 +716,7 @@ const goals = (): string[] =>
   );
 const present = (): (string | undefined)[] =>
   [...document.querySelectorAll<HTMLElement>('[aria-current]')].map((row) => row.dataset['ndLine']);
-const arrowOf = (line: number): CSSStyleDeclaration =>
+const edgeOf = (line: number): CSSStyleDeclaration =>
   getComputedStyle(rowOf(line)?.querySelector('[data-nd-n]') ?? view(), '::after');
 
 describe('the mark of the last jump', () => {
@@ -711,8 +735,8 @@ describe('the mark of the last jump', () => {
       expect(number.color).not.toBe(other.color);
       expect(Number(number.fontWeight)).toBeGreaterThan(Number(other.fontWeight));
       expect(number.width).toBe(other.width);
-      expect(arrowOf(120).clipPath).toContain('polygon');
-      expect(arrowOf(121).content).toBe('none');
+      expect([edgeOf(120).width, edgeOf(120).clipPath]).toEqual(['2px', 'none']);
+      expect(edgeOf(121).content).toBe('none');
       // It is still there after the reader was at a different place.
       view().scrollTop = view().scrollHeight / 2;
       await frames();
@@ -723,7 +747,7 @@ describe('the mark of the last jump', () => {
       await screen.rerender(<Jump code={code} line={[148, 152]} />);
       expect(goals()).toEqual(['148 first', '149 next', '150 next', '151 next', '152 next']);
       expect(present()).toEqual(['148']);
-      expect(arrowOf(149).clipPath).not.toBe(arrowOf(148).clipPath);
+      expect([edgeOf(148).width, edgeOf(149).width]).toEqual(['2px', '2px']);
       await expectNoFaults();
       await screen.rerender(<Jump code={code} />);
       expect([...goals(), ...present()]).toEqual([]);
@@ -747,7 +771,7 @@ describe('the mark of the last jump', () => {
     );
     const bar = (line: number): string =>
       getComputedStyle(rowOf(line)?.querySelector('.nd-code-view-side') ?? view(), '::before').content;
-    expect([3, 4, 5].map((line) => [bar(line) !== 'none', arrowOf(line).content !== 'none'])).toEqual([
+    expect([3, 4, 5].map((line) => [bar(line) !== 'none', edgeOf(line).content !== 'none'])).toEqual([
       [false, true],
       [true, true],
       [true, false],

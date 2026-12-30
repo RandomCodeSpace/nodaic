@@ -686,7 +686,6 @@ const Gone = memo(function Gone({
   const words = useCodeWords();
   return (
     <>
-      <div role="none" className="nd-code-view-place nd" data-nd-open={open ? '' : undefined} />
       <div role="row" className="nd-code-view-spot nd" data-nd-change={open ? 'removed' : ground}>
         <span role="cell" className="nd-code-view-end nd">
           <button

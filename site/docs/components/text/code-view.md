@@ -35,9 +35,8 @@ the new place. To go to the same line again, give `jump` a new value.
 
 If the line is not there yet, for example while the file loads, the view waits for it.
 
-The light goes away after a moment, but the lines keep a mark until `line` has a new value or none: a strong number, and an
-arrow at the start that points to it. In a range, the arrow is at the first line, and the others have a thin line. A
-selected line has a wide bar and a color, so one line can be both. A screen reader says that the first line is the present
+The light goes away after a moment, but the lines keep a mark until `line` has a new value or none: a strong number, and a
+thin edge at the start. A selected line has a wider bar and a color, so one line can be both. A screen reader says that the first line is the present
 one (`aria-current`).
 
 An added or a removed line keeps its clean color: without movement it has no light, only the mark.

@@ -128,7 +128,7 @@
     opacity: 0.12;
   }
 
-  /* A changed line keeps its clean green or red. The number and the arrow of the goal say where the jump went. */
+  /* A changed line keeps its clean green or red. The number and the edge of the goal say where the jump went. */
   .nd-code-view-line[data-nd-change][data-nd-flash='still']::after {
     content: none;
   }
@@ -223,8 +223,8 @@
   }
 
   /*
-   * The line of a jump, until the next jump: a strong number, and an arrow at the start that points to it. The other lines
-   * of a range have only the thin line. A chosen line has a wide bar and a color, so a line can also be both.
+   * The lines of a jump, until the next jump: a strong number, and a thin straight edge at the start. A chosen line has a wider
+   * bar and a color, so a line can also be both.
    */
   .nd-code-view-line[data-nd-goal] > .nd-code-view-side > .nd-code-view-number,
   .nd-code-view-line[data-nd-goal] > .nd-code-view-side > .nd-code-view-press {
@@ -236,9 +236,8 @@
       position: absolute;
       inset-block: 0;
       inset-inline-start: 0;
-      inline-size: 0.5rem;
+      inline-size: 0.125rem;
       background: var(--nd-accent);
-      clip-path: polygon(0 0, 0.125rem 0, 0.125rem 100%, 0 100%);
       pointer-events: none;
 
       @media (forced-colors: active) {
@@ -246,20 +245,6 @@
         forced-color-adjust: none;
       }
     }
-  }
-
-  /* The arrow stands at the first row of a line that wraps. */
-  .nd-code-view-line[data-nd-goal='first'] > .nd-code-view-side > .nd-code-view-number::after,
-  .nd-code-view-line[data-nd-goal='first'] > .nd-code-view-side > .nd-code-view-press::after {
-    clip-path: polygon(
-      0 0,
-      0.125rem 0,
-      0.125rem 0.3125rem,
-      0.4375rem 0.625rem,
-      0.125rem 0.9375rem,
-      0.125rem 100%,
-      0 100%
-    );
   }
 
   .nd-code-view-press {
@@ -283,33 +268,6 @@
       &:hover {
         color: var(--nd-ink);
         text-decoration: underline;
-      }
-    }
-  }
-
-  /* The place between two lines. It has no height, and stays while the code scrolls. */
-  .nd-code-view-place {
-    position: sticky;
-    inset-inline-start: 0;
-    z-index: 2;
-    inline-size: var(--nd-code-view-gutter);
-    block-size: 0;
-
-    /* A small corner, as on a page that a person folded: something was here. */
-    &:not([data-nd-open])::before {
-      content: '';
-      position: absolute;
-      inset-block-start: 0;
-      inset-inline-start: 0;
-      inline-size: 0.5rem;
-      block-size: 0.5rem;
-      background: var(--nd-removed);
-      clip-path: polygon(0 0, 100% 0, 0 100%);
-      pointer-events: none;
-
-      @media (forced-colors: active) {
-        background: CanvasText;
-        forced-color-adjust: none;
       }
     }
   }

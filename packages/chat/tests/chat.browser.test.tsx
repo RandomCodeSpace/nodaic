@@ -885,6 +885,7 @@ describe('ConversationList', () => {
 });
 
 test('a file in one line opens with a press on it, and its buttons do only their own work', async () => {
+  await page.viewport(1024, 768);
   const run = { open: vi.fn<() => void>(), show: vi.fn<() => void>(), remove: vi.fn<() => void>() };
   await render(
     <FileCard
@@ -908,3 +909,36 @@ test('a file in one line opens with a press on it, and its buttons do only their
   expect(run.remove).toHaveBeenCalledOnce();
   await expectNoFaults();
 });
+
+const inCard = (part: string): DOMRect =>
+  document.querySelector(`.nd-file-card ${part}`)?.getBoundingClientRect() ?? new DOMRect();
+
+test.each([
+  ['notes.txt', 1, false],
+  ['report-of-the-costs-in-the-first-quarter.final.pdf', 2, false],
+  [`${'report-of-the-costs-'.repeat(6)}2026.final.pdf`, 2, true],
+  ['deploy/server/etc/nginx/conf.d/site-of-the-shop.conf', 2, false],
+])(
+  'on a phone, a long name in one line takes two, and its end always shows: %s',
+  async (name, lines, isCut) => {
+    await page.viewport(390, 700);
+    await render(<FileCard variant="line" name={name} size={482_000} onRemove={vi.fn<() => void>()} />);
+    const shown = document.querySelector('.nd-cut-name') ? '.nd-cut-name' : '.nd-cut-name-only';
+    expect(Math.round(inCard(shown).height / 20)).toBe(lines);
+    const own = document.querySelector('.nd-cut-name-own');
+    if (own) {
+      // Without room for the complete name, the end lies on the second line. Else it is far below, where nobody sees it.
+      const top = Number.parseFloat(getComputedStyle(own, '::after').top);
+      expect(top < inCard(shown).height - 1).toBe(isCut);
+      if (isCut) expect(top).toBeCloseTo(inCard(shown).height / 2, 0);
+      else {
+        expect(inCard('.nd-cut-name-end').bottom).toBeLessThanOrEqual(inCard(shown).bottom + 2);
+        expect(inCard('.nd-cut-name-end').right).toBeLessThanOrEqual(inCard(shown).right + 0.5);
+      }
+    }
+    expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(390);
+    await expectNoFaults();
+    await page.viewport(1024, 768);
+    expect(inCard('.nd-file-card-text').height).toBeLessThan(26);
+  },
+);

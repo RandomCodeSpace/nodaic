@@ -158,6 +158,7 @@ reader says that.
 ## Show files in one line
 
 With `variant="line"`, a file is one low line. Use it for some files above the field, or in a message that was sent.
+On a narrow screen, a long name takes two lines, and the end of the name always shows.
 `preview` is a small picture. `onOpen` runs with a press on the file, and `onRemove` adds a button.
 
 [Three files](../../examples/composer/file-line.tsx)
