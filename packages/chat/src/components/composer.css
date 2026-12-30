@@ -50,6 +50,25 @@
         outline-offset: -1px;
       }
     }
+
+    /* The quiet ground of each field that is off, and no card. Its buttons still work, so they stay as they are. */
+    &[data-off] {
+      --nd-composer-edge: inset 0 0 0 1px var(--nd-line);
+      --nd-composer-off: color-mix(in srgb, var(--nd-field-fill) 50%, transparent);
+      background: var(--nd-composer-off);
+
+      /* It lies over the page, so the words of the page must not show through. */
+      &[data-raised] {
+        background: var(--nd-surface);
+        box-shadow:
+          var(--nd-composer-edge),
+          inset 0 0 0 100vmax var(--nd-composer-off);
+      }
+
+      @media (forced-colors: active) {
+        border-color: GrayText;
+      }
+    }
   }
 
   /* The application can give parts that draw nothing now. */
@@ -202,6 +221,10 @@
 
     &:disabled {
       color: var(--nd-faint);
+
+      &::placeholder {
+        color: var(--nd-off);
+      }
     }
   }
 
