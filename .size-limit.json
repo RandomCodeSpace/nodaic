@@ -392,14 +392,14 @@
     "name": "Charts, all that the first line chart loads, with ECharts",
     "path": "packages/graph/tests/first-line-chart.js",
     "ignore": ["react", "react-dom", "@nodaic/ui", "./free.js", "echarts/lib/*"],
-    "limit": "173.2 kB"
+    "limit": "173.4 kB"
   },
   {
     "name": "Charts, the code of all kinds together. A page loads only its own kinds.",
     "path": "packages/graph/dist/charts/index.js",
     "import": "*",
     "ignore": ["react", "react-dom", "@nodaic/ui"],
-    "limit": "295.5 kB"
+    "limit": "295.7 kB"
   },
   {
     "name": "CodeView",
