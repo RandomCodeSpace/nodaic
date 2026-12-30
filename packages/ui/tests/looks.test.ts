@@ -321,7 +321,13 @@ describe.each(looks)('%s', (name) => {
     });
 
     test('words in a tone or a color of data have a contrast of 4.5:1 or more in a row', () => {
-      const words = [...tones.map((tone) => `${tone}-text`), ...series.map((part) => `${part}-text`)];
+      const words = [
+        ...tones.map((tone) => `${tone}-text`),
+        ...series.map((part) => `${part}-text`),
+        // The counts of lines
+        'added',
+        'removed',
+      ];
       const rows = ['highlight', 'row-selected'];
       const low = words.flatMap((front) => lowOn(front, pages, ['fill', 'fill-hover']));
       expect([

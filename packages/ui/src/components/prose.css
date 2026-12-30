@@ -406,13 +406,11 @@
     white-space: nowrap;
   }
 
-  @media (width < 40rem) {
-    .nd-prose-table [data-nd-long] {
-      min-inline-size: 16ch;
-    }
+  /* Words in a narrow column make their row very high, so the table scrolls to the side before that. */
+  .nd-prose-table [data-nd-long] {
+    min-inline-size: 16ch;
   }
 
-  /* A sentence in a narrow column makes its row very high, so the table scrolls to the side before that. */
   .nd-prose-table [data-nd-long='text'] {
     min-inline-size: 12rem;
   }
@@ -493,9 +491,21 @@
         outline: 0;
       }
 
-      /* A browser paints it cell by cell. One closed color on the same band shows no seam between two cells. */
       & > table > thead {
         background: var(--nd-table-head);
+      }
+
+      /*
+       * A browser paints a row cell by cell. If the cells overlap by 1 px, there is no seam between two of them. The
+       * overlap ends above the line of the head.
+       */
+      & > table > thead th {
+        --nd-half: calc(var(--nd-rule) / 2);
+        box-shadow:
+          calc(1px + var(--nd-half)) calc(-1 * var(--nd-half)) 0 calc(-1 * var(--nd-half))
+            var(--nd-table-head),
+          calc(-1px - var(--nd-half)) calc(-1 * var(--nd-half)) 0 calc(-1 * var(--nd-half))
+            var(--nd-table-head);
       }
 
       & > table > tbody:last-child > tr:last-child > :is(th, td) {

@@ -25,7 +25,7 @@ runs.
 
 `onHighlight` tells the row that the user is on. Show its content in `preview`. A narrow window has no preview, so
 the preview must not be the only place for something important. `foot` is a line at the bottom, for example a link to a page with all
-results. `tools` are below the field, for example a filter.
+results. The `hints` with the keys are below it, as the last line. `tools` are below the field, for example a filter.
 
 ## Close it
 

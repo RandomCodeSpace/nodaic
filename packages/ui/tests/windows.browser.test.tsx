@@ -1804,7 +1804,65 @@ describe('Dialog with a search and its own keys', () => {
   });
 });
 
+/** How dark the page behind a window is, from 0 to 1. */
+const dark = async (dialog: ReactElement): Promise<number> => {
+  const screen = await render(dialog);
+  await ready();
+  const { backgroundColor } = getComputedStyle(find('.nd-backdrop'));
+  await screen.unmount();
+  return Number.parseFloat(/[\d.]+(?=\)$)/.exec(backgroundColor)?.[0] ?? '1');
+};
+
+test('a picture has a darker page behind it than a form, also in a `Dialog`', async () => {
+  const normal = await dark(<Dialog {...own} title="Plan" />);
+  expect(await dark(<Dialog {...own} title="Plan" shade="strong" />)).toBeGreaterThan(normal * 1.5);
+  expect(
+    await dark(
+      <Dialog {...own} header={false} aria-label="Plan" shade="strong">
+        {(close) => close}
+      </Dialog>,
+    ),
+  ).toBeGreaterThan(normal * 1.5);
+});
+
+test('words without a space of their own are lifted with 4 px around them', async () => {
+  await render(
+    <button
+      id="words"
+      type="button"
+      ref={(element) => element?.setAttribute('style', 'padding: 0; border: 0; background: none')}
+    >
+      2 files
+    </button>,
+  );
+  const { left, top, right, bottom } = find('#words').getBoundingClientRect();
+  await render(readerOf('#words'));
+  await ready();
+  expect(edges('.nd-lift')).toEqual([left - 4, top - 4, right + 4, bottom + 4].map(Math.round));
+});
+
 describe('SearchDialog', () => {
+  test('the keys are the last line, below the foot', async () => {
+    await render(
+      <SearchDialog
+        {...own}
+        label="Search"
+        query=""
+        onQueryChange={nothing}
+        options={[{ value: 'a', label: 'One' }]}
+        onTake={nothing}
+        hints={[{ keys: 'Enter', label: 'Open' }]}
+        foot="All results"
+      />,
+    );
+    await ready();
+    const [foot, keys] = [page.getByText('All results'), page.getByText('Enter Open')].map((line) =>
+      line.element().getBoundingClientRect(),
+    );
+    expect(keys?.top).toBeGreaterThanOrEqual(foot?.bottom ?? Number.NaN);
+    await expectNoFaults();
+  });
+
   const options = [
     { value: 'a', label: 'report.pdf', group: 'Files' },
     { value: 'b', label: 'release.md', group: 'Files' },

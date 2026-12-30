@@ -6,7 +6,8 @@ const docsPort = Number(process.env['DOCS_PORT'] ?? 4181);
 
 export default defineConfig({
   testDir: 'tests',
-  timeout: 15_000,
+  // A computer of GitHub needs five times longer for the largest pages, most in WebKit.
+  timeout: process.env['CI'] ? 45_000 : 15_000,
   forbidOnly: Boolean(process.env['CI']),
   reporter: process.env['CI'] ? [['github'], ['list']] : 'list',
   use: { baseURL: `http://localhost:${String(port)}`, trace: 'retain-on-failure' },

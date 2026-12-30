@@ -37,6 +37,10 @@
 
     & tr[aria-current='true'] > :is(th, td) {
       background: var(--nd-row-selected);
+      /* The cells overlap by 1 px above their line, so there is no seam between two of them. */
+      box-shadow:
+        1.5px -0.5px 0 -0.5px var(--nd-row-selected),
+        -1.5px -0.5px 0 -0.5px var(--nd-row-selected);
 
       @media (forced-colors: active) {
         background: Highlight;

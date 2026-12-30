@@ -50,6 +50,11 @@
       padding-inline: var(--nd-menu-side);
     }
 
+    /* The title of the sheet says it already. A screen reader still has it as the name of the group. */
+    & .nd-menu-label[data-same] {
+      display: none;
+    }
+
     & .nd-menu-reason {
       max-inline-size: none;
     }
@@ -65,7 +70,7 @@
   .nd-menu-head {
     display: flex;
     flex: none;
-    align-items: center;
+    align-items: start;
     gap: 0.25rem;
     touch-action: none;
 
@@ -75,7 +80,7 @@
     }
   }
 
-  /* As high as the first line of the title, and its mark starts with the content. */
+  /* Level with the first line of the title and with the close button, and its mark starts with the content. */
   .nd-button.nd-menu-back {
     margin-block: calc((1.5rem - var(--nd-control)) / 2);
     margin-inline-start: calc((1rem - var(--nd-control)) / 2);

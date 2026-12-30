@@ -8,7 +8,7 @@
   {
     "name": "Styles of all components",
     "path": "packages/ui/dist/styles.css",
-    "limit": "34.5 kB"
+    "limit": "34.6 kB"
   },
   {
     "name": "Styles of 16 components, with the tokens of Paper",
@@ -58,7 +58,7 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ Diff, parseDiff }",
     "ignore": ["react", "react-dom"],
-    "limit": "18.9 kB"
+    "limit": "19.1 kB"
   },
   {
     "name": "Tree",
@@ -107,7 +107,7 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ Menu, MenuItem }",
     "ignore": ["react", "react-dom"],
-    "limit": "11.4 kB"
+    "limit": "11.5 kB"
   },
   {
     "name": "Menu, ContextMenu and SharedMenu with all kinds of items",
@@ -170,7 +170,7 @@
     "path": "packages/ui/dist/index.js",
     "import": "*",
     "ignore": ["react", "react-dom"],
-    "limit": "161.3 kB"
+    "limit": "161.5 kB"
   },
   {
     "name": "Styles of the chat components",

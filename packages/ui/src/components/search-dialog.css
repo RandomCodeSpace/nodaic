@@ -48,16 +48,26 @@
     }
   }
 
-  /* One line is sufficient above two lines of text. */
-  .nd-finder-main:not(:last-child) > .nd-finder-list > .nd-choices-hints {
-    background: none;
-  }
-
   .nd-finder-foot {
     flex: none;
     padding: 0.5rem 0.875rem;
     background: var(--nd-line-soft) top / 100% 1px no-repeat;
     color: var(--nd-dim);
     font-size: var(--nd-text-s);
+  }
+
+  /* The last line. One line is sufficient above two lines of text. */
+  .nd-finder-keys {
+    display: flex;
+    flex: none;
+    flex-wrap: wrap;
+    gap: 0.25rem 0.875rem;
+    padding: 0 0.875rem 0.5rem;
+    color: var(--nd-dim);
+    font-size: var(--nd-text-s);
+
+    @media (pointer: coarse) {
+      display: none;
+    }
   }
 }

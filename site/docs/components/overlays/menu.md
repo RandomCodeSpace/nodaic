@@ -67,7 +67,8 @@ A menu with many items or with groups covers a phone, and it is not clear how to
 [A menu with groups, a track and a submenu](../../../examples/menu/sheet.tsx)
 
 It is a sheet only on a screen that is less than 30 rem wide, and only if a finger is the main pointer. On all other
-screens it is the normal menu, without the title. A small menu needs no `phone`.
+screens it is the normal menu, without the title. A small menu needs no `phone`. If the first group has the same label
+as the title, the sheet shows it one time only.
 
 In the sheet, a submenu takes the place of the list, and has a button to go back. A press on the dark ground, a pull down
 on the handle, `Escape` and the Back button of the phone close the sheet. `SharedMenu` and `ContextMenu` have the same two

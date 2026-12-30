@@ -41,7 +41,7 @@ function markStop(box: HTMLElement): void {
   } else if (document.activeElement !== box) for (const name of stopAttributes) box.removeAttribute(name);
 }
 
-/** A column with some words needs room for them on a phone, and one with sentences needs more room everywhere. */
+/** A column with some words needs room for them, and one with sentences needs more. */
 const words = 16;
 const sentence = 28;
 /** The name of a row that is not longer stays in one line, for example "Step 12". */

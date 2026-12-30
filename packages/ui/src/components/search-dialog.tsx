@@ -7,6 +7,7 @@ import { CloseWord } from './close-button.tsx';
 import type { Name, OpenableWindow } from './closed-types.ts';
 import { cx } from './cx.ts';
 import { SearchIcon } from './icons.tsx';
+import { KeyHints } from './key-hints.tsx';
 import type { NativeProps } from './native-props.ts';
 import type { Closing, FinalFocus, Part } from './popup.ts';
 import { ScrollBody } from './scroll-body.tsx';
@@ -169,7 +170,8 @@ export const SearchWindow = withRef(function SearchWindow(
           loading={loading ?? false}
           empty={empty}
           error={error}
-          hints={hints ?? []}
+          // With a foot, the keys are the last line of the window.
+          hints={foot ? [] : (hints ?? [])}
           onHighlight={onHighlight}
           onTake={(value) => {
             state.change(false, 'item');
@@ -183,6 +185,11 @@ export const SearchWindow = withRef(function SearchWindow(
         ) : null}
       </div>
       {foot ? <div className="nd-finder-foot nd">{foot}</div> : null}
+      {foot && hints?.length ? (
+        <div className="nd-finder-keys nd">
+          <KeyHints hints={hints} />
+        </div>
+      ) : null}
     </Window>
   );
 });

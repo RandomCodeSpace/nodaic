@@ -356,6 +356,19 @@ describe('the card', () => {
     },
   );
 
+  test('a column with some words has room in a narrow place of a wide page too', async () => {
+    const rows = [['src/item-10.ts', '900 B', '900 ms', 'failed', 'Two tests are too slow.']];
+    for (const part of [
+      <Plain key="plain" boxed rows={rows} />,
+      <AnswerTable key="answer" caption="Files" columns={heads} rows={rows} />,
+    ]) {
+      const screen = await render(<Prose>{part}</Prose>);
+      screen.container.style.inlineSize = '380px';
+      expect(one('tbody tr').getBoundingClientRect().height).toBeLessThanOrEqual(2 * 20 + 17);
+      await screen.unmount();
+    }
+  });
+
   test('the line of the focus is around the card, and a soft edge fades the words but not the card', async () => {
     await page.viewport(390, 800);
     await render(<Files rows={many(30)} />);
