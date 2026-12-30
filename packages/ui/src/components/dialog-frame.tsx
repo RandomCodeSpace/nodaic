@@ -14,7 +14,7 @@ import type { BackClosing, Closing, FinalFocus, InitialFocus, Part } from './pop
 import { ScrollBody } from './scroll-body.tsx';
 import type { MoreBelow } from './scroll-more.tsx';
 import { WindowHead } from './window-head.tsx';
-import { useWindow, Window, type Stand } from './window.tsx';
+import { useWindow, Window, type Stand, type Shade } from './window.tsx';
 import type { followPull } from './window-place.ts';
 import { withRef } from './with-ref.ts';
 
@@ -64,6 +64,7 @@ interface FrameProps extends FrameParts, Omit<Part, 'closeOnBack'>, InitialFocus
   anchor?: PopupAnchor | null | undefined;
   stand?: Stand;
   pull?: typeof followPull;
+  shade?: Shade | undefined;
 }
 
 /** What a dialog, a drawer and a reader share. On a phone, all of them stand at the bottom. */

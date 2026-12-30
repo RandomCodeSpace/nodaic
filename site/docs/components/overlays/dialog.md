@@ -40,6 +40,9 @@ With the size `content`, the dialog is as wide as its picture. A picture that is
 With the size `full`, the dialog takes almost the complete window. Without a `title`, give it an `aria-label`. Then the
 picture has all the room.
 
+`shade="strong"` makes the page behind the dialog as dark as behind a [Lightbox](../data/lightbox.md), so that the picture has
+the attention.
+
 [A drawing in a large dialog](../../../examples/dialog/picture.tsx)
 
 ## Bring your own head

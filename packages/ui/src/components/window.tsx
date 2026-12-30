@@ -53,13 +53,17 @@ interface PanelProps extends Omit<NativeProps<'div'>, 'title'>, InitialFocus, Fi
   pull?: typeof followPull;
 }
 
+/** How dark the page behind a window is. `strong` is for a picture or a drawing, so that a bright page does not take the eye. */
+export type Shade = 'normal' | 'strong';
+
 interface WindowProps extends PanelProps {
   trigger?: ReactElement | undefined;
+  shade?: Shade | undefined;
 }
 
 /** All windows above the page: a dialog, a question, a drawer, a reader and a search. */
 export const Window = withRef(function Window(
-  { trigger, state, ...panel }: WindowProps,
+  { trigger, state, shade, ...panel }: WindowProps,
   ref: ForwardedRef<HTMLDivElement>,
 ): ReactElement {
   return (
@@ -70,7 +74,7 @@ export const Window = withRef(function Window(
         <Dialog.Backdrop
           forceRender
           className="nd-backdrop nd"
-          data-picture={panel.kind === 'lightbox' ? '' : undefined}
+          data-picture={shade === 'strong' || panel.kind === 'lightbox' ? '' : undefined}
         />
         <Panel {...panel} state={state} ref={ref} />
       </Dialog.Portal>

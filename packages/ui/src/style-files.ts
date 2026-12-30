@@ -98,7 +98,7 @@ export const styleFiles = {
     'scroll-area': 'base icons scroll-more',
     'scroll-body': 'base',
     'scroll-more': 'base',
-    'search-dialog': 'base button choice-list dialog field icons scroll-body scroll-more',
+    'search-dialog': 'base button choice-list dialog field icons kbd scroll-body scroll-more',
     'search-filter': 'base icons',
     segmented: 'base radio-group',
     select: 'base field',

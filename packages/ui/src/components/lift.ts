@@ -6,9 +6,10 @@ import { copyLook } from './copy-look.ts';
 
 /**
  * The space between the part and the edge of its frame. A small control needs less than a row, and a main button has a color
- * of its own.
+ * of its own. Words without a space of their own need as much as a row, or the frame ends at the letters.
  */
 const spaces = { row: 4, quiet: 2, strong: 1 };
+const words = 4;
 
 export interface Lift {
   /** Puts the frame and the opening at the visible part of the row, or takes them away. */
@@ -25,7 +26,8 @@ export function lift(row: HTMLElement, layer: HTMLElement, shade: HTMLElement | 
   const own = getComputedStyle(row);
   const kind = kindOf(row, own.backgroundColor);
   const radius = kind === 'row' ? 0 : Number.parseFloat(own.borderTopLeftRadius) || 0;
-  const space = spaces[kind];
+  const isTight = kind === 'quiet' && Number.parseFloat(own.paddingInlineStart) < words;
+  const space = isTight ? words : spaces[kind];
   if (kind !== 'row') frame.setAttribute('data-small', '');
   frame.style.setProperty('--nd-lift-space', `${String(space)}px`);
   frame.style.setProperty('--nd-lift-radius', `${String(radius)}px`);

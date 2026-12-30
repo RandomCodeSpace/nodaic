@@ -27,7 +27,7 @@ import type { BackClosing, Closing, FinalFocus, InitialFocus, Part } from './pop
 import { ScrollBody, type BoxProps } from './scroll-body.tsx';
 import type { MoreBelow } from './scroll-more.tsx';
 import { useLayoutEffect } from './use-layout-effect.ts';
-import { useWindow, Window } from './window.tsx';
+import { useWindow, Window, type Shade } from './window.tsx';
 import { withRef } from './with-ref.ts';
 
 interface DialogSize {
@@ -37,6 +37,8 @@ interface DialogSize {
    * of its own.
    */
   size?: 'small' | 'medium' | 'large' | 'full' | 'content';
+  /** `strong` is for a picture or a drawing: the page behind it is as dark as behind a `Lightbox`. */
+  shade?: Shade;
   header?: never;
   search?: never;
   results?: never;
@@ -50,6 +52,8 @@ interface PlainDialogBase<Label extends string>
   'aria-label': Name<Label>;
   /** The height is fixed. On a phone, the dialog always takes the complete window. */
   size?: 'large' | 'full';
+  /** `strong` is for a picture or a drawing: the page behind it is as dark as behind a `Lightbox`. */
+  shade?: Shade;
   /**
    * The content. It gets the button that closes the dialog, and must have a place for it. If it is not there, the dialog
    * shows this button over the content.
@@ -88,6 +92,7 @@ interface SearchedDialogBase<Label extends string>
   more?: MoreBelow;
   /** The width. `large` is for rows with much text. The height comes from the content. */
   size?: 'medium' | 'large';
+  shade?: never;
   header?: never;
   title?: never;
   description?: never;

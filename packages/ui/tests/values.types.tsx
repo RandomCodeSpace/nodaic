@@ -222,7 +222,15 @@ export const places = [
   // @ts-expect-error -- it has two names
   <ui.Popover key="" trigger={button} title="Filter" aria-label="Filter" />,
   <ui.Dialog key="" trigger={button} aria-label="A map" size="full" />,
-  <ui.Dialog key="" trigger={button} title="A map" size="content" before="Find" />,
+  <ui.Dialog key="" trigger={button} title="A map" size="content" shade="strong" before="Find" />,
+  // @ts-expect-error -- a search is no picture
+  <ui.Dialog
+    key=""
+    trigger={button}
+    aria-label="Search"
+    search={<ui.SearchInput label="Find" />}
+    shade="strong"
+  />,
   <ui.Dialog key="" trigger={button} header={false} aria-label="Settings" closeOnBack={false}>
     {(close) => close}
   </ui.Dialog>,
