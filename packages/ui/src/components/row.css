@@ -244,12 +244,12 @@
 
   /* The arrow of a row that folds as a whole can stand at the end. */
   .nd-row-fold[data-place='end'] {
-    grid-area: 1 / 4;
+    grid-area: 1 / 5;
     margin-inline: 0.5rem 0;
   }
 
   .nd-row-arrow {
-    grid-area: 1 / 4 / span 2;
+    grid-area: 1 / 6 / span 2;
     display: grid;
     place-items: center;
     align-self: center;
@@ -269,14 +269,69 @@
   }
 
   .nd-row-main[aria-expanded='true'] > .nd-row-fold > .nd-icon,
+  .nd-row-main[aria-expanded='true'] ~ .nd-row-tail > .nd-row-fold > .nd-icon,
   .nd-row-toggle[aria-expanded='true'] > .nd-icon {
     rotate: 90deg;
   }
 
   [dir='rtl'] .nd-row-main:not([aria-expanded='true']) > .nd-row-fold > .nd-icon,
+  [dir='rtl'] .nd-row-main:not([aria-expanded='true']) ~ .nd-row-tail > .nd-row-fold > .nd-icon,
   [dir='rtl'] .nd-row-toggle:not([aria-expanded='true']) > .nd-icon,
   [dir='rtl'] .nd-row-arrow > .nd-icon {
     scale: -1 1;
+  }
+
+  /* The arrows after the small buttons. They belong to the button of the row, so a press on them is a press on the row. */
+  .nd-row-tail {
+    display: flex;
+    flex: none;
+    align-items: center;
+    padding-inline-end: var(--nd-row-side);
+    padding-block-end: var(--nd-row-under, 0rem);
+    pointer-events: none;
+
+    & > .nd-row-fold {
+      align-self: center;
+    }
+  }
+
+  /* What stands after the small buttons: the button of the fold, and the arrows. */
+  .nd-row[data-fold='end'] {
+    --nd-row-toggle: 1.75rem;
+
+    @media (pointer: coarse) {
+      --nd-row-toggle: 2.75rem;
+    }
+  }
+
+  .nd-row[data-tail] {
+    --nd-row-tail: 1.375rem;
+    /* With the space at the end of the row */
+    --nd-row-after: calc(var(--nd-row-tail) + var(--nd-row-side));
+
+    &[data-tail='fold'] {
+      --nd-row-tail: 1.5rem;
+    }
+
+    &[data-tail='both'] {
+      --nd-row-tail: 2.875rem;
+    }
+
+    & > .nd-row-main {
+      padding-inline-end: 0;
+
+      &:is(button, a)::after {
+        content: '';
+        position: absolute;
+        inset-block: 0;
+        inset-inline-end: var(--nd-row-toggle, 0rem);
+        inline-size: var(--nd-row-after);
+      }
+    }
+
+    &[data-show='always'] > .nd-row-actions {
+      margin-inline-start: 0.25rem;
+    }
   }
 
   /* The arrow as a button of its own */
@@ -419,7 +474,7 @@
   /* From the start of the text to the end of the row, also below an arrow. */
   .nd-row-below {
     grid-row: 3;
-    grid-column: 3 / span 3;
+    grid-column: 3 / span 4;
     margin-block: 0.25rem 0.375rem;
 
     .nd-row[data-fold='end'] > .nd-row-main > & {
@@ -474,10 +529,6 @@
     & .nd-row-aside > .nd-row-end {
       max-inline-size: none;
     }
-
-    & .nd-row-arrow {
-      grid-column: 5;
-    }
   }
 
   /* A higher part, such as a `Tag`, does not move the text. */
@@ -510,6 +561,10 @@
   @media (hover: hover) {
     .nd-row[data-actions] .nd-row-end:not(.nd-row-last) {
       min-inline-size: calc(var(--nd-row-tool) * var(--nd-row-tools) - 0.125rem);
+    }
+
+    .nd-row[data-two='text'][data-actions][data-fold='end']:not([data-center]) .nd-row-detail {
+      margin-inline-end: calc(var(--nd-row-tool) * var(--nd-row-tools) + 0.375rem);
     }
 
     .nd-row[data-actions]:hover .nd-row-end:not(.nd-row-last),
@@ -551,20 +606,22 @@
     @media (hover: hover) {
       position: absolute;
       inset-block: 0;
-      inset-inline-end: calc(var(--nd-row-side) - 0.25rem);
+      inset-inline-end: calc(
+        var(--nd-row-side) - 0.25rem + var(--nd-row-tail, 0rem) + var(--nd-row-toggle, 0rem)
+      );
       opacity: 0;
       pointer-events: none;
 
-      .nd-row[data-fold='end'] > & {
-        inset-inline-end: calc(var(--nd-row-side) + 1.5rem);
-      }
-
-      /* They stand on the first line, and beside an arrow in the middle of both lines, as the arrow. */
+      /*
+       * They stand on the first line. Beside the button of a fold they are in the middle, as this button, if the second line
+       * has nothing at its end.
+       */
       .nd-row[data-below] > & {
         padding-block-end: var(--nd-row-under);
       }
 
-      .nd-row[data-two]:not([data-fold='end']) > & {
+      .nd-row[data-two]:not([data-fold='end']) > &,
+      .nd-row[data-two='end'][data-fold='end']:not(:where([data-show='always'], [data-center])) > & {
         padding-block-end: calc(var(--nd-row-second) + var(--nd-row-under, 0rem));
       }
 
@@ -594,21 +651,19 @@
   .nd-row-more {
     position: absolute;
     inset-block: 0;
-    inset-inline-end: calc(var(--nd-row-side) - 0.4375rem);
+    inset-inline-end: calc(
+      var(--nd-row-side) - 0.4375rem + var(--nd-row-tail, 0rem) + var(--nd-row-toggle, 0rem)
+    );
     display: flex;
     align-items: center;
     pointer-events: none;
 
-    .nd-row[data-two] > & {
+    .nd-row[data-two]:not([data-more='middle']) > & {
       padding-block-start: var(--nd-row-first);
     }
 
     .nd-row[data-below] > & {
       padding-block-end: var(--nd-row-under);
-    }
-
-    .nd-row[data-fold='end'] > & {
-      inset-inline-end: calc(var(--nd-row-side) + 1.3125rem);
     }
 
     & > .nd-button {
@@ -620,6 +675,21 @@
   .nd-row-more-place {
     visibility: hidden;
     font-weight: var(--nd-weight-medium);
+  }
+
+  /* With a finger, a short text gets as much room as its area of 44 px needs beside the button of the fold. */
+  @media (pointer: coarse) {
+    .nd-row[data-fold='end']:not([data-both]) {
+      & > .nd-row-more {
+        justify-content: center;
+        min-inline-size: 2.375rem;
+      }
+
+      & .nd-row-more-place {
+        min-inline-size: 1.5rem;
+        text-align: center;
+      }
+    }
   }
 
   /*
@@ -663,15 +733,14 @@
         padding-inline: 0;
       }
 
-      /* The arrow at the end is a part of the text. */
-      &:has(> .nd-row-main > .nd-row-arrow) > .nd-row-actions {
-        inset-inline-end: 1.5rem;
-      }
-
       & > .nd-row-more {
         position: static;
         padding-block-start: 0;
         margin-inline-end: calc(var(--nd-row-side) - 0.4375rem);
+      }
+
+      &[data-tail] > .nd-row-more {
+        margin-inline-end: -0.4375rem;
       }
 
       & .nd-row-more-place {
@@ -688,12 +757,17 @@
     .nd-row[data-both]:not([data-touch='hidden']) {
       /* In a deep level, one action and `more` still fit. */
       & > .nd-row-main {
-        min-inline-size: min(6rem, 100% - 5.5rem);
+        min-inline-size: min(6rem, 100% - 5.5rem - var(--nd-row-after, 0rem));
         padding-inline-end: 0.25rem;
       }
 
       &[data-fold] > .nd-row-main {
-        min-inline-size: min(6rem, 100% - 8.25rem);
+        min-inline-size: min(6rem, 100% - 8.25rem - var(--nd-row-after, 0rem));
+      }
+
+      /* The actions can take more lines, so the bar does not go below them. */
+      &:has(> .nd-row-actions > .nd-button + .nd-button) > .nd-row-main > .nd-row-below {
+        margin-inline-end: 0;
       }
 
       & > .nd-row-actions {

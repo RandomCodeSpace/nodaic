@@ -1,10 +1,11 @@
 import type { ReactElement } from 'react';
-import { afterEach, beforeEach, describe, expect, onTestFinished, test } from 'vitest';
+import { afterEach, beforeEach, describe, expect, onTestFinished, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import { CloseIcon, Dot, Progress, Row, RowList, type RowProps } from '../src/index.ts';
 import { finger, small } from './finger.ts';
 import { movement } from './popups.tsx';
+import { crossed, crossedAreas, kinds as all, Rows, seen, type Kind } from './row-kinds.tsx';
 import { expectNoFaults, setLook } from './setup.ts';
 
 const chromium = navigator.userAgent.includes('Chrome');
@@ -46,53 +47,11 @@ function One(props: Record<string, unknown>): ReactElement {
   );
 }
 
-interface Part {
-  name: string;
-  box: DOMRect;
-}
-
 const row = (): HTMLElement => {
   const element = document.querySelector<HTMLElement>('.nd-row');
   if (!element) throw new Error('No row');
   return element;
 };
-/** What a person sees in the row. The small space of a button around its mark is not in it. */
-function seen(): Part[] {
-  const all = row().querySelectorAll(
-    '.nd-row-title, .nd-row-detail, .nd-row-end, .nd-row-arrow svg, .nd-row-toggle svg, .nd-row-actions svg, .nd-row-more > button',
-  );
-  const parts: Part[] = [];
-  for (const element of all) {
-    const holder = element.closest('.nd-row-end') ?? element.closest('.nd-row-actions') ?? element;
-    if (getComputedStyle(holder).opacity === '0') continue;
-    let box = element.getBoundingClientRect();
-    // The words alone, without the place that an end keeps for the actions, and without the space in a button
-    if (element.matches('.nd-row-end, button')) {
-      const text = [...element.childNodes].find((node) => node instanceof Text);
-      if (!text) continue;
-      const range = document.createRange();
-      range.selectNodeContents(text);
-      box = range.getBoundingClientRect();
-    }
-    const place = element.closest('.nd-row-arrow, .nd-row-toggle, .nd-row-actions, .nd-row-more') ?? element;
-    parts.push({ name: place.className, box });
-  }
-  return parts;
-}
-
-function crossed(parts: Part[]): string[] {
-  return parts.flatMap(({ name, box }, at) =>
-    parts
-      .slice(at + 1)
-      .filter(
-        ({ box: other }) =>
-          Math.min(box.right, other.right) - Math.max(box.left, other.left) > 0.5 &&
-          Math.min(box.bottom, other.bottom) - Math.max(box.top, other.top) > 4,
-      )
-      .map((other) => `${name} / ${other.name}`),
-  );
-}
-
 const buttons = (): DOMRect[] =>
   [...row().querySelectorAll('.nd-row-actions > *, .nd-row-more > button')].map((button) =>
     button.getBoundingClientRect(),
@@ -117,13 +76,13 @@ describe('a row with `more` and actions, with a mouse', () => {
 
   test.each(cases)('%s: each part has its place, and nothing moves', async (_, props) => {
     await render(<One {...props} />);
-    const rest = seen();
+    const rest = seen(row());
     expect(crossed(rest)).toEqual([]);
     await userEvent.hover(row(), { position: { x: 60, y: 8 } });
     await expect
       .poll(() => getComputedStyle(row().querySelector('.nd-row-actions') ?? row()).opacity)
       .toBe('1');
-    const after = seen();
+    const after = seen(row());
     expect(crossed(after)).toEqual([]);
     for (const { name, box } of after) {
       const before = rest.find((part) => part.name === name && part.box.left === box.left);
@@ -145,10 +104,10 @@ describe('a row with `more` and actions, with a mouse', () => {
       for (const kind of [{ end: '2 h' }, { end: '2 h', detail: 'Ada', detailEnd: 'Done' }]) {
         const { unmount } = await render(<One size={size} actions={actions(count)} {...kind} />);
         const { height } = row().getBoundingClientRect();
-        expect(crossed(seen())).toEqual([]);
+        expect(crossed(seen(row()))).toEqual([]);
         await userEvent.hover(row(), { position: { x: 40, y: 8 } });
         await expect.poll(() => row().querySelectorAll('.nd-row-actions > *').length).toBe(count);
-        expect(crossed(seen())).toEqual([]);
+        expect(crossed(seen(row()))).toEqual([]);
         expect(row().getBoundingClientRect().height).toBe(height);
         await unmount();
       }
@@ -162,7 +121,7 @@ describe('a row with `more` and actions, with a mouse', () => {
     if (!first || !second || !more) throw new Error('No buttons');
     expect(more.right).toBeLessThanOrEqual(second.left + 0.5);
     expect(second.right).toBeLessThanOrEqual(first.left + 0.5);
-    expect(crossed(seen())).toEqual([]);
+    expect(crossed(seen(row()))).toEqual([]);
     await expectNoFaults();
   });
 
@@ -195,7 +154,7 @@ describe.runIf(chromium)('a row with `more` and actions, with a finger', () => {
     onTestFinished(() => finger(false));
     await render(<One {...props} actions={actions(count)} actionsShow="always" />);
     expect(small()).toEqual([]);
-    expect(crossed(seen())).toEqual([]);
+    expect(crossed(seen(row()))).toEqual([]);
     // The middles are 44 px away from each other, so no area lies over a different one.
     const middles = buttons().map(({ left, top, width, height }) => [left + width / 2, top + height / 2]);
     for (const [at, [x = 0, y = 0]] of middles.entries())
@@ -209,4 +168,75 @@ describe.runIf(chromium)('a row with `more` and actions, with a finger', () => {
     }
     expect(row().querySelector('.nd-row-title')?.getBoundingClientRect().width).toBeGreaterThan(12);
   });
+});
+
+const folds = ['', 'fold start', 'fold end', 'whole fold start', 'whole fold end'];
+const foldOf = ({ name }: Kind): string => name.split(', ').find((part) => folds.includes(part)) ?? '';
+const groups = folds.map((one) => [one || 'no fold', all.filter((kind) => foldOf(kind) === one)] as const);
+const rows = (): HTMLElement[] => [...document.querySelectorAll<HTMLElement>('.nd-row')];
+
+const faults = (of: readonly Kind[], look: (row: HTMLElement) => string[]): string[] =>
+  rows().flatMap((element, at) => look(element).map((fault) => `${of[at]?.name ?? ''}: ${fault}`));
+const draw = async (of: readonly Kind[], width: string, always = false): Promise<void> => {
+  await render(
+    <div ref={(element) => element?.style.setProperty('width', width)}>
+      <Rows of={of} {...(always ? { actionsShow: 'always' } : {})} />
+    </div>,
+  );
+  expect(rows()).toHaveLength(384);
+};
+
+describe('all combinations of the parts of a row', () => {
+  test.each(groups)('%s, with a mouse: nothing lies on something else', async (_, of) => {
+    await draw(of, '240px');
+    expect(faults(of, (element) => crossed(seen(element)))).toEqual([]);
+    // After a key, the focus shows the actions as the mouse does.
+    await userEvent.keyboard('{Shift}');
+    let shown = 0;
+    expect(
+      faults(of, (element) => {
+        element.querySelector<HTMLElement>('.nd-row-main')?.focus();
+        const parts = seen(element);
+        if (parts.some(({ name }) => name === 'nd-row-actions')) shown += 1;
+        return crossed(parts);
+      }),
+    ).toEqual([]);
+    // Two of three rows have actions.
+    expect(shown).toBe(256);
+  });
+
+  test.each(groups)('%s, with actions that always show', async (_, of) => {
+    await draw(of, '240px', true);
+    expect(faults(of, (element) => crossed(seen(element)))).toEqual([]);
+  });
+
+  test.runIf(chromium).each(groups)('%s, with a finger', async (_, of) => {
+    await finger(true);
+    onTestFinished(() => finger(false));
+    await draw(of, '240px');
+    expect(faults(of, (element) => [...crossed(seen(element)), ...crossedAreas(element)])).toEqual([]);
+    // All parts are in the row.
+    expect(
+      faults(of, (element) => {
+        const { left, right } = element.getBoundingClientRect();
+        const boxes = [...element.children].map((part) => part.getBoundingClientRect());
+        return boxes
+          .filter((box) => box.left < left - 1 || box.right > right + 1)
+          .map(({ right: at }) => String(at));
+      }),
+    ).toEqual([]);
+  });
+});
+
+test('a press on the arrow after the buttons is a press on the row', async () => {
+  const press = vi.fn<() => void>();
+  await render(<One arrow onClick={press} />);
+  const arrow = row().querySelector('.nd-row-arrow')?.getBoundingClientRect();
+  const main = row().querySelector('.nd-row-main');
+  if (!arrow || !main) throw new Error('No arrow');
+  expect(arrow.left).toBeGreaterThan(buttons().at(-1)?.right ?? Infinity);
+  expect(document.elementFromPoint(arrow.left + 5, arrow.top + 5)).toBe(main);
+  const { left, top } = row().getBoundingClientRect();
+  await userEvent.click(row(), { position: { x: arrow.left + 5 - left, y: arrow.top + 5 - top } });
+  expect(press).toHaveBeenCalledOnce();
 });

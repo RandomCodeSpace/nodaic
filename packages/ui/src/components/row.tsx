@@ -251,21 +251,41 @@ export const Row = withRef(function Row<Action extends string>(
   const title =
     renaming && rename ? <RowInput {...rename} /> : <span className="nd-row-title nd">{children}</span>;
   const two = second && !beside;
+  const middle = center && two;
+  const both = more !== undefined && Boolean(actions?.length);
+  // In the middle of both lines, `more` stands beside the end, as it does on one line.
+  const moreInMiddle = middle && given(end) && more !== undefined && !both;
   const first =
     given(end) || actions?.length || (more && !two) ? (
       <span className="nd-row-end nd">
         {end}
-        {more && !two ? <MorePlace text={more.text} /> : null}
+        {more && (!two || moreInMiddle) ? <MorePlace text={more.text} /> : null}
       </span>
     ) : null;
-  const middle = center && two;
+  const wholeFold = folds && !ownFold && foldPlace !== 'none';
+  const foldMark = wholeFold ? (
+    <span className="nd-row-fold nd" data-place={foldPlace === 'end' ? 'end' : undefined}>
+      <ChevronRightIcon />
+    </span>
+  ) : null;
+  const arrowMark = arrow ? (
+    <span className="nd-row-arrow nd">
+      <ChevronRightIcon />
+    </span>
+  ) : null;
+  // With small buttons at the end, the arrows stand after them, and so not in the button of the row.
+  const foldAtEnd = wholeFold && foldPlace === 'end';
+  const tail =
+    (arrow || foldAtEnd) && (more || actions?.length)
+      ? arrow && foldAtEnd
+        ? 'both'
+        : arrow
+          ? 'arrow'
+          : 'fold'
+      : undefined;
   const content = (
     <>
-      {folds && !ownFold && foldPlace !== 'none' ? (
-        <span className="nd-row-fold nd" data-place={foldPlace === 'end' ? 'end' : undefined}>
-          <ChevronRightIcon />
-        </span>
-      ) : null}
+      {tail && foldAtEnd ? null : foldMark}
       {given(mark) ? <span className="nd-row-mark nd">{mark}</span> : null}
       {/* A screen reader says the detail before the facts. The CSS puts the first fact in the line of the title. */}
       <span className="nd-row-line nd">
@@ -277,20 +297,16 @@ export const Row = withRef(function Row<Action extends string>(
           title
         )}{' '}
         {two ? <span className="nd-row-detail nd">{detail}</span> : null} {middle ? null : first}{' '}
-        {two && (given(detailEnd) || more) ? (
+        {two && (given(detailEnd) || (more && !moreInMiddle)) ? (
           <span className="nd-row-end nd-row-last nd">
             {detailEnd}
-            {more ? <MorePlace text={more.text} /> : null}
+            {more && !moreInMiddle ? <MorePlace text={more.text} /> : null}
           </span>
         ) : null}
       </span>{' '}
-      {middle ? <span className="nd-row-aside nd">{first}</span> : null}
+      {middle && (first || !foldAtEnd) ? <span className="nd-row-aside nd">{first}</span> : null}
       {given(below) ? <span className="nd-row-below nd">{below}</span> : null}
-      {arrow ? (
-        <span className="nd-row-arrow nd">
-          <ChevronRightIcon />
-        </span>
-      ) : null}
+      {tail ? null : arrowMark}
     </>
   );
 
@@ -384,13 +400,13 @@ export const Row = withRef(function Row<Action extends string>(
   }
 
   const stopIn = inKeys ? -1 : 0;
-  const both = more !== undefined && Boolean(actions?.length);
   const line = {
     className: cx('nd-row', className),
     [areaAttribute]: area,
     'data-size': oneOf(size, sizes, 'medium'),
     'data-level': level || undefined,
-    'data-two': two ? '' : undefined,
+    // The second line has something at its end, or only a text.
+    'data-two': two ? (given(detailEnd) || (more && !moreInMiddle) ? 'end' : 'text') : undefined,
     'data-center': middle ? '' : undefined,
     // The tooltip of the row stands beside all of it.
     'data-nd-bounds': tooltip ? '' : undefined,
@@ -404,6 +420,8 @@ export const Row = withRef(function Row<Action extends string>(
     'data-actions': actions?.length && actionsShow !== 'always' ? Math.min(actions.length, 4) : undefined,
     // Each has a place of its own. While the name changes, this place stays.
     'data-both': both ? (renaming ? 'name' : '') : undefined,
+    'data-more': moreInMiddle ? 'middle' : undefined,
+    'data-tail': tail,
     'data-touch': actionsOnTouch === 'hidden' ? 'hidden' : undefined,
     'data-show': actionsShow === 'always' ? 'always' : undefined,
     'data-fold': ownFold ? oneOf(foldPlace, ['start', 'end'], 'start') : undefined,
@@ -442,6 +460,12 @@ export const Row = withRef(function Row<Action extends string>(
       ) : (
         tools
       )}
+      {tail ? (
+        <span className="nd-row-tail nd" aria-hidden="true">
+          {foldAtEnd ? foldMark : null}
+          {arrowMark}
+        </span>
+      ) : null}
       {foldPlace === 'end' ? toggle : null}
     </>
   );
