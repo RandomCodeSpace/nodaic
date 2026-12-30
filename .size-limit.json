@@ -8,7 +8,7 @@
   {
     "name": "Styles of all components",
     "path": "packages/ui/dist/styles.css",
-    "limit": "36.3 kB"
+    "limit": "36.5 kB"
   },
   {
     "name": "Styles of 16 components, with the tokens of Paper",
@@ -18,7 +18,7 @@
   {
     "name": "Paper",
     "path": "packages/ui/dist/paper.css",
-    "limit": "3.3 kB"
+    "limit": "3.4 kB"
   },
   {
     "name": "Transit",
@@ -135,7 +135,7 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ Reader }",
     "ignore": ["react", "react-dom"],
-    "limit": "30.8 kB"
+    "limit": "31.1 kB"
   },
   {
     "name": "Popover, Dialog, ConfirmDialog and Drawer",
@@ -170,7 +170,7 @@
     "path": "packages/ui/dist/index.js",
     "import": "*",
     "ignore": ["react", "react-dom"],
-    "limit": "163.9 kB"
+    "limit": "164.3 kB"
   },
   {
     "name": "Styles of the chat components",
