@@ -423,6 +423,8 @@ describe('the card after a press', () => {
 
   test('the keys show it again without a move of the pointer', async () => {
     await start(undefined);
+    // Firefox finds a new rail only after a picture.
+    await over(12);
     await userEvent.click(slider(), { position: place(12) });
     await expect.poll(card).toBe(undefined);
     await userEvent.keyboard('{ArrowUp}');
