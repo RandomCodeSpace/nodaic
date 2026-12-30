@@ -80,7 +80,7 @@
     color: var(--nd-text);
     min-inline-size: 0;
     max-inline-size: 100%;
-    line-height: calc(22 / 14);
+    line-height: var(--nd-message-line);
     overflow-wrap: anywhere;
 
     & > :is(p, ul, ol, pre, blockquote),

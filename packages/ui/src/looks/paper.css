@@ -222,6 +222,8 @@
     /* A text that people read for a long time: a large message, a large `Prose`, and the draft of such a message */
     --nd-read-size: 0.9375rem;
     --nd-read-line: calc(25 / 15);
+    /* The words of a message with the normal size, and of its draft: 22 px */
+    --nd-message-line: calc(22 / 14);
     --nd-read-size-touch: 1.0625rem;
     --nd-read-line-touch: calc(27 / 17);
     --nd-weight: 400;
