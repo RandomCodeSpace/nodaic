@@ -1313,6 +1313,7 @@ export const quietNames = [
 /** A code for the camera of a phone. */
 export const codes = [
   <ui.QrCode key="" value={text} label="Open this page" size="small" />,
+  <ui.QrCode key="" value={text} label="Open this page" size="fill" />,
   // @ts-expect-error -- an empty code says nothing
   <ui.QrCode key="" value="" label="Open this page" />,
   // @ts-expect-error -- a screen reader needs a name

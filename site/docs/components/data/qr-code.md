@@ -18,11 +18,44 @@ that the standard asks for. It also works in server HTML.
 | `small` | 160 px | 180 |
 | `medium` | 224 px | 450 |
 | `large` | 320 px | 997 |
+| `fill` | Its place | 2,953 |
 
 The numbers are for simple letters. Other letters, for example "ü", need more room. If the text is too long for the size, the
 place says so. A short address is easier to read for each camera.
 
-If you make the code smaller with a `className`, test it with a phone. A camera needs about 2 pixels for each square.
+## Show much text for a photo
+
+`fill` is for a program that reads a photo of the screen, for example a file in some codes. The three other sizes are for a
+phone in the hand.
+
+[Four codes for one photo](../../../examples/qr-code/fill.tsx)
+
+With only capital letters, numbers, spaces and the signs `$%*+-./:`, a code has room for up to 4,296 letters. The code repairs
+less than the other sizes (level L), because larger squares help a photo more.
+
+Each square has a whole number of pixels of the screen, so its edges are sharp. The rest of the place is empty space around the
+code. So the code grows in steps when its place becomes wider. In server HTML, nobody
+knows the place yet, so the edges become sharp when your application starts.
+
+A square is never smaller than 2 px. A program needs about 3 pixels of the photo for each square. In a photo with 12 megapixels
+of a complete screen that is 1920 px wide, a square of 2 px gets a little more than 3. For a wider screen, give each code more
+room, or take the photo from a shorter distance.
+
+If the place is too narrow, a text says so, because a person cannot see that a camera will fail. This is the room that a code
+needs:
+
+| Letters of this set | Width, at least |
+| --- | --- |
+| 1,000 | 194 px |
+| 2,000 | 266 px |
+| 3,000 | 314 px |
+| 4,296 | 370 px |
+
+The code is as high as it is wide. If all codes must be in view, limit the width of the element around them.
+
+## Test a smaller code
+
+If you make the code smaller with a `className`, test it with a phone.
 
 ## Do not show a secret
 

@@ -65,7 +65,7 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ CommandPalette }",
     "ignore": ["react", "react-dom"],
-    "limit": "31 kB"
+    "limit": "31.1 kB"
   },
   {
     "name": "ChoiceList",
@@ -86,7 +86,7 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ FileUpload }",
     "ignore": ["react", "react-dom"],
-    "limit": "4.1 kB"
+    "limit": "4.2 kB"
   },
   {
     "name": "Menu",
@@ -392,6 +392,6 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ QrCode }",
     "ignore": ["react", "react-dom"],
-    "limit": "5 kB"
+    "limit": "5.5 kB"
   }
 ]
