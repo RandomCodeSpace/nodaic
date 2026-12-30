@@ -173,10 +173,12 @@ test.each([
   await render(<p>{part}</p>);
   const link = find('p > *');
   const line = (): string => getComputedStyle(link).textDecorationLine;
+  // The pointer can stand here from the test before.
+  await userEvent.hover(document.documentElement, { position: { x: 5, y: 600 } });
   expect(getComputedStyle(link).color).toBe(style('p').color);
   expect(line()).toBe('none');
   // Firefox shows the focus of a script only with this option, and the others after a key.
-  link.focus({ focusVisible: true } as FocusOptions);
+  link.focus({ focusVisible: true });
   await userEvent.keyboard('{Shift}');
   await expect.poll(line).toBe('underline');
   link.blur();
