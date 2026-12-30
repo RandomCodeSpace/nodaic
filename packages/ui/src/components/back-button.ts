@@ -31,7 +31,7 @@ function settle(): void {
     // The sheet closed in a different way, so its entry must go too.
     leaving = true;
     history.back();
-  } else {
+  } else if (listening) {
     window.removeEventListener('popstate', back);
     listening = false;
   }
