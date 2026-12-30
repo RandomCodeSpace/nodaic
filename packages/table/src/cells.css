@@ -84,6 +84,27 @@
       outline: 2px solid var(--nd-focus);
       outline-offset: 1px;
     }
+
+    &[data-nd-blank] {
+      position: absolute;
+      inset: 0;
+      inline-size: 100%;
+
+      @media (hover: hover) {
+        &:hover {
+          background: var(--nd-fill);
+        }
+      }
+
+      &:focus-visible {
+        outline-offset: -2px;
+      }
+    }
+  }
+
+  /* The cell of such a button */
+  [data-nd-press] {
+    position: relative;
   }
 
   @media (forced-colors: active) {

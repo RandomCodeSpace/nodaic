@@ -1010,6 +1010,8 @@ const sorted = (direction: 'ascending' | 'descending') => (
   />
 );
 
+const head = (name: string) => page.getByRole('button', { name, exact: true });
+
 describe('what it shares with AnswerTable', () => {
   test('a unit counts in the sort, and an empty cell is last', async () => {
     const screen = await render(sorted('ascending'));
@@ -1040,5 +1042,90 @@ describe('what it shares with AnswerTable', () => {
       .toHaveAttribute('aria-pressed', 'true');
     await page.getByRole('button', { name: 'item 9', exact: true }).click();
     expect(change.mock.calls).toEqual([['b'], [null]]);
+  });
+
+  test('a currency in only some cells, and a "—", do not change the order', async () => {
+    const rows = ['$1,200', '900', '—', '$30'].map((size, index) => ({
+      id: String(index),
+      name: `item ${String(index)}`,
+      size,
+      change: 0,
+    }));
+    const show = (direction: 'ascending' | 'descending') => (
+      <DataTable
+        caption="Prices"
+        columns={sizeColumns}
+        rows={rows}
+        rowKey={(row) => row.id}
+        defaultPageSize={9}
+        sort={[{ key: 'size', direction }]}
+      />
+    );
+    const screen = await render(show('ascending'));
+    expect(keys()).toEqual(['3', '1', '0', '2']);
+    await screen.rerender(show('descending'));
+    expect(keys()).toEqual(['0', '1', '3', '2']);
+  });
+
+  test('a row with an empty first cell can be the current one', async () => {
+    const change = vi.fn<(key: string | null) => void>();
+    await render(
+      <DataTable
+        caption="Sizes"
+        columns={sizeColumns}
+        rows={[{ id: 'x', name: '', size: '2 MB', change: 1 }]}
+        rowKey={(row) => row.id}
+        defaultPageSize={9}
+        onCurrentChange={change}
+      />,
+    );
+    await page.getByRole('button', { name: '2 MB', exact: true }).click();
+    expect(change.mock.calls).toEqual([['x']]);
+  });
+
+  test.each(['ltr', 'rtl'])('the arrow keys go from head to head: %s', async (direction) => {
+    document.documentElement.dir = direction;
+    try {
+      await render(
+        <DataTable
+          caption="Sizes"
+          columns={sizeColumns}
+          rows={sizes}
+          rowKey={(row) => row.id}
+          defaultPageSize={9}
+        />,
+      );
+      const [forward, backward] =
+        direction === 'rtl' ? ['{ArrowLeft}', '{ArrowRight}'] : ['{ArrowRight}', '{ArrowLeft}'];
+      head('Name').element().focus();
+      await userEvent.keyboard(forward);
+      await expect.element(head('Size')).toHaveFocus();
+      await userEvent.keyboard('{End}');
+      await expect.element(head('Change')).toHaveFocus();
+      await userEvent.keyboard(backward);
+      await expect.element(head('Size')).toHaveFocus();
+      const stops = [...document.querySelectorAll('thead [tabindex="0"]')].map(
+        (stop) => stop.getAttribute('aria-label') ?? stop.textContent,
+      );
+      expect(stops).toEqual(['Size', 'Width of Size']);
+      await userEvent.keyboard('{Home}');
+      await expect.element(head('Name')).toHaveFocus();
+    } finally {
+      document.documentElement.removeAttribute('dir');
+    }
+  });
+
+  test('a screen reader hears the new page', async () => {
+    await render(
+      <DataTable
+        caption="Sizes"
+        columns={sizeColumns}
+        rows={sizes}
+        rowKey={(row) => row.id}
+        defaultPageSize={2}
+      />,
+    );
+    await page.getByRole('button', { name: 'Next page' }).click();
+    await expect.poll(() => document.querySelector('output')?.textContent).toBe('3 rows. 3–3 of 3');
   });
 });

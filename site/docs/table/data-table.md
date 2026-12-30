@@ -27,7 +27,9 @@ a column for a filter of its own.
 
 [A table with a search and filters](../../examples/data-table/filter.tsx)
 
-A sort puts "item 9" before "item 10", and "900 B" before "12 KB". A row without a value is last.
+A sort puts "item 9" before "item 10", and "900 B" before "12 KB". A row without a value is last, and "—" and "n/a" are no value.
+
+The heads are one stop for the Tab key. The left and right arrow keys, Home and End go to the other heads.
 
 Set `show: 'bar'` on a column of numbers to show the share of the largest one below each number. For a state or a path in
 a cell, use `StateCell` and `PathCell` of `@nodaic/table/cells`.

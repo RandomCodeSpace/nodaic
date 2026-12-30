@@ -222,14 +222,14 @@
     "path": "packages/table/dist/index.js",
     "import": "{ DataTable }",
     "ignore": ["react", "react-dom", "@nodaic/ui"],
-    "limit": "91.5 kB"
+    "limit": "91.9 kB"
   },
   {
     "name": "Data table without the parts of ui and Base UI",
     "path": "packages/table/dist/index.js",
     "import": "{ DataTable }",
     "ignore": ["react", "react-dom", "@nodaic/ui", "@base-ui/react"],
-    "limit": "37.3 kB"
+    "limit": "37.8 kB"
   },
   {
     "name": "Styles of the answer table",
@@ -241,7 +241,7 @@
     "path": "packages/table/dist/answer/index.js",
     "import": "{ AnswerTable }",
     "ignore": ["react", "react-dom", "@nodaic/ui"],
-    "limit": "9.7 kB"
+    "limit": "10.1 kB"
   },
   {
     "name": "The cells of a table",

@@ -26,6 +26,8 @@ const english = {
   grouped: (column: string): string => `Grouped by ${column}`,
   moreRows: (more: string, total: string): string =>
     `${more} more ${more === '1' ? 'row' : 'rows'} · ${total} total`,
+  goToEnd: 'Go to the last row',
+  rowOf: (row: string): string => `Row ${row}`,
   pageOf: (page: string, pages: string): string => `Page ${page} of ${pages}`,
   statePassed: 'Passed',
   stateFailed: 'Failed',

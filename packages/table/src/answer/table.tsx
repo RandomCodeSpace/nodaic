@@ -136,6 +136,8 @@ const TableView = withRef(function AnswerTable<Row>(
   /** A screen reader says the changes only of a table that somebody used. */
   const [used, setUsed] = useState(false);
   const [copied, setCopied] = useState('');
+  /** The column whose button is the stop for the Tab key. */
+  const [stop, setStop] = useState<string>();
   // A field in the panel stays fast while the rows follow.
   const settled = useDeferredValue(state);
   const view = useMemo(
@@ -210,6 +212,8 @@ const TableView = withRef(function AnswerTable<Row>(
   });
 
   const change = (next: Partial<ViewState>): void => {
+    setUsed(true);
+    setCopied('');
     // A new order or a new filter starts at the first page.
     setState((old) => ({ ...old, page: 1, ...next }));
   };
@@ -220,6 +224,7 @@ const TableView = withRef(function AnswerTable<Row>(
     setMenuOpen(open);
   };
   const names = columns.map((column) => column.name);
+  const stopNow = (columns.find((column) => column.key === stop) ?? columns[0])?.key;
   const copyAll = async (form: 'markdown' | 'sheet'): Promise<void> => {
     // The menu gave the focus back to the button in the head.
     const button = document.activeElement;
@@ -313,6 +318,7 @@ const TableView = withRef(function AnswerTable<Row>(
       .filter((column) => column.key === settled.sort?.key)
       .map((column) => text.sorted(`${column.name}, ${text[settled.sort?.direction ?? 'ascending']}`)),
     ...columns.filter((column) => column.key === settled.group).map((column) => text.grouped(column.name)),
+    paged ? text.pageOf(number.format(view.page), number.format(pages)) : '',
     copied,
   ];
 
@@ -347,7 +353,15 @@ const TableView = withRef(function AnswerTable<Row>(
                 // The last column has no space after it, so its button is before the text, as in a column of numbers.
                 const mark = (
                   <span className="nd-answer-spot nd">
-                    <HeadButton label={text.columnOptions(name)} active={active} {...menu.button(key)} />
+                    <HeadButton
+                      label={text.columnOptions(name)}
+                      active={active}
+                      button={menu.button(key)}
+                      stop={key === stopNow}
+                      onFocus={() => {
+                        setStop(key);
+                      }}
+                    />
                   </span>
                 );
                 const before = align === 'end' || (index > 0 && index === columns.length - 1);
@@ -385,6 +399,7 @@ const TableView = withRef(function AnswerTable<Row>(
         <MoreBar
           table={table}
           update={more}
+          action={text.goToEnd}
           label={(count) =>
             paged
               ? text.moreOnPage(number.format(count))
@@ -466,7 +481,10 @@ const TableView = withRef(function AnswerTable<Row>(
           />
         )}
       </SharedMenu>
-      {used ? <output className="nd-hidden nd">{status.filter(Boolean).join('. ')}</output> : null}
+      {/* A table with pages has it from the start, because a screen reader says only a change of its text. */}
+      {used || paged ? (
+        <output className="nd-hidden nd">{used ? status.filter(Boolean).join('. ') : null}</output>
+      ) : null}
     </div>
   );
   // The design of the cells comes from the text around them.

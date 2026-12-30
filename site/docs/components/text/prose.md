@@ -19,6 +19,9 @@ A wide table scrolls alone, with a fade at the end that has more. A word in a ce
 React elements from your Markdown, use `ProseTable` for the element `table`. Then the table also scrolls with the
 keyboard in each browser. A short number or a date in a cell stays in one line.
 
+While a `ProseTable` scrolls, its box has the name of the table for a screen reader: its `aria-label`, its `caption` or
+the texts of its heads.
+
 Set `boxed` on a `ProseTable` to keep a table with more than 12 rows in a box that scrolls, with a head that stays. To let
 the reader sort and filter the rows, use an [Answer table](../../table/answer-table.md).
 

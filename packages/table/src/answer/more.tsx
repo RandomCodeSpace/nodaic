@@ -25,11 +25,14 @@ export function MoreBar({
   table,
   update,
   label,
+  action,
 }: {
   table: RefObject<HTMLTableElement | null>;
   /** Gets a function that counts again. */
   update: Ref<() => void>;
   label: (count: number) => string;
+  /** What a press does. */
+  action: string;
 }): ReactElement | null {
   const [below, setBelow] = useState(0);
   useImperativeHandle(
@@ -44,6 +47,7 @@ export function MoreBar({
     <button
       type="button"
       className="nd-answer-more nd"
+      title={action}
       onClick={() => {
         const box = table.current?.parentElement;
         // The bar goes away at the end, and the focus must not.
@@ -52,6 +56,7 @@ export function MoreBar({
       }}
     >
       {label(below)}
+      <span className="nd-hidden nd">. {action}</span>
       <ArrowDownIcon />
     </button>
   );

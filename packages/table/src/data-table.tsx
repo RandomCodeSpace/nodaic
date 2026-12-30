@@ -247,6 +247,8 @@ const TableView = withRef(function DataTable<Row>(
   const size = Number.isSafeInteger(requestedSize) && requestedSize > 0 ? requestedSize : 25;
   const [menu, setMenu] = useState<OpenMenu | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
+  /** The column whose button is the stop for the Tab key. */
+  const [stop, setStop] = useState<string>();
 
   const server = total !== undefined;
   // The field stays fast while the table with many rows follows.
@@ -295,6 +297,12 @@ const TableView = withRef(function DataTable<Row>(
   const openable = detail !== undefined || firstFold !== undefined || folded.size > 0;
   const openRows = detail || away.size > 0 ? open : noneOpen;
   const span = shown.length + Number(selectable) + Number(openable) + Number(actions !== undefined);
+
+  const canSort = (column: DataColumn<Row>): boolean =>
+    column.value || server ? (column.sortable ?? column.value !== undefined) : false;
+  // The one stop for the Tab key must be in a column that is visible now.
+  const stops = shown.filter((column) => canSort(column) && !away.has(column.key));
+  const stopNow = (stops.find((column) => column.key === stop) ?? stops[0])?.key;
 
   const restart = (): void => {
     if (page !== 1) setPage(1);
@@ -401,6 +409,11 @@ const TableView = withRef(function DataTable<Row>(
       filter &&
       ['text', 'choice', 'number', 'date'].includes(filter) &&
       (server ? filter !== 'choice' || options : value),
+  );
+  const range = text.range(
+    number.format(Math.min(start + 1, count)),
+    number.format(Math.min(start + size, count)),
+    number.format(count),
   );
   const narrowed = search.trim() !== '' || filters.length > 0;
   const sortText = sort
@@ -529,9 +542,11 @@ const TableView = withRef(function DataTable<Row>(
                     key={column.key}
                     column={column}
                     sort={sort}
-                    sortable={
-                      column.value || server ? (column.sortable ?? column.value !== undefined) : false
-                    }
+                    sortable={canSort(column)}
+                    stop={column.key === stopNow}
+                    onStop={() => {
+                      setStop(column.key);
+                    }}
                     folded={folded.has(column.key)}
                     onSort={(next) => {
                       setSort(next);
@@ -589,6 +604,8 @@ const TableView = withRef(function DataTable<Row>(
             </span>
           ) : null}
           {sortText ? <span className="nd-hidden nd">. {text.sorted(sortText)}</span> : null}
+          {/* A screen reader says the new page. */}
+          {pageCount > 1 ? <span className="nd-hidden nd">. {range}</span> : null}
         </output>
         {narrowed ? (
           <Button
@@ -621,11 +638,7 @@ const TableView = withRef(function DataTable<Row>(
             pageCount={pageCount}
             size={size}
             sizes={pageSizes}
-            range={text.range(
-              number.format(Math.min(start + 1, count)),
-              number.format(Math.min(start + size, count)),
-              number.format(count),
-            )}
+            range={range}
             onPage={setPage}
             onSize={(next) => {
               setSize(next);

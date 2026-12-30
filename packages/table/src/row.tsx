@@ -3,8 +3,8 @@ import { memo, useRef, type ReactElement, type ReactNode } from 'react';
 import { MoreIcon } from './icons.tsx';
 import type { Place } from './long-body.tsx';
 import type { OpenMenu } from './row-menu.tsx';
-import { Bar, CurrentButton } from './cell-parts.tsx';
-import type { Extent } from './values.ts';
+import { Bar, CurrentButton, isBlank } from './cell-parts.tsx';
+import { isEmpty, type Extent } from './values.ts';
 import type { TableWords } from './words.tsx';
 import { nameOf, type DataColumn, type RowAction } from './types.ts';
 
@@ -52,16 +52,26 @@ function DataRowView<Row>(props: DataRowProps<Row>): ReactElement {
   const { parts, row, id, number, current, selected, open, index: line, measure } = props;
   const { columns, selectable, openable, folded, fold, away, actions, text } = parts;
   const [first] = columns;
-  const name = String(first?.value?.(row) ?? id);
+  // An empty first cell cannot name its row, so the next text does it.
+  const named = first?.value === undefined || !isEmpty(first.value(row));
+  const name = String(
+    (named ? first : columns.find((one) => !isEmpty(one.value?.(row))))?.value?.(row) ?? id,
+  );
   const contentOf = (column: DataColumn<Row>): ReactNode => {
     // Only in one place: a form must not send a control two times, and an id is unique.
     if (open && away.has(column.key)) return null;
-    if (column === first && parts.onCurrent)
+    if (column === first && parts.onCurrent) {
+      const content = column.cell(row);
       return (
-        <CurrentButton current={current} onPress={() => parts.onCurrent?.(id)}>
-          {column.cell(row)}
+        <CurrentButton
+          current={current}
+          name={named && !isBlank(content) ? undefined : name}
+          onPress={() => parts.onCurrent?.(id)}
+        >
+          {content}
         </CurrentButton>
       );
+    }
     const extent = parts.bars.get(column.key);
     const value = extent && column.value?.(row);
     if (!extent || typeof value !== 'number') return column.cell(row);
@@ -117,6 +127,7 @@ function DataRowView<Row>(props: DataRowProps<Row>): ReactElement {
             data-from={column.from}
             data-folded={folded.has(column.key) || undefined}
             data-bar={parts.bars.has(column.key) ? '' : undefined}
+            data-nd-press={index === 0 && parts.onCurrent ? '' : undefined}
           >
             {contentOf(column)}
           </Cell>

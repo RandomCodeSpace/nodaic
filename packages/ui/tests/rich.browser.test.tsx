@@ -335,6 +335,43 @@ describe('Prose', () => {
     await expect.poll(() => element?.getAttribute('tabindex')).toBeNull();
   });
 
+  test.each([
+    ['its own name', { 'aria-label': 'Files' }, undefined, 'Files'],
+    ['a caption', {}, 'All files', 'All files'],
+    ['its heads', {}, undefined, 'File, Size'],
+  ])('the box of a ProseTable that scrolls has a role and %s', async (_, props, caption, name) => {
+    await page.viewport(390, 700);
+    const show = (word: string): ReactElement => (
+      <Prose>
+        <ProseTable {...props}>
+          {caption ? <caption>{caption}</caption> : null}
+          <thead>
+            <tr>
+              <th>File</th>
+              <th>Size</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>{word}</td>
+              <td>12 KB</td>
+            </tr>
+          </tbody>
+        </ProseTable>
+      </Prose>
+    );
+    const screen = await render(show('internationalization'.repeat(5)));
+    await expect.element(page.getByRole('group', { name, exact: true })).toBeInTheDocument();
+    const around = screen.container.querySelector<HTMLElement>('.nd-prose-table');
+    around?.focus();
+    await screen.rerender(show('short'));
+    // The focus stays, and the stop goes away with it.
+    await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+    expect(document.activeElement).toBe(around);
+    around?.blur();
+    await expect.poll(() => around?.getAttributeNames().toSorted()).toEqual(['class']);
+  });
+
   test('ProseTable has soft edges and no scroll bar, and a short number stays in one line', async () => {
     await page.viewport(390, 700);
     const screen = await render(

@@ -60,9 +60,14 @@ export function isEmpty(value: CellValue): value is null | undefined | '' {
   );
 }
 
+type Units = Readonly<Record<string, number>>;
+
+/** Short forms of large numbers. A number without one is the number itself. */
+const counts: Units = { '': 1, k: 1e3, M: 1e6, m: 1e6, b: 1e9, bn: 1e9, t: 1e12 };
+
 /** Units that can be in one column. The first group that has all units of a column gives the factors. */
-const groups: readonly Readonly<Record<string, number>>[] = [
-  { '': 1, k: 1e3, m: 1e6, b: 1e9, bn: 1e9, t: 1e12 },
+const groups: readonly Units[] = [
+  counts,
   {
     b: 1,
     byte: 1,
@@ -103,15 +108,17 @@ const groups: readonly Readonly<Record<string, number>>[] = [
 
 interface Piece {
   amount: number;
-  /** In small letters, without an "s" for more than one */
+  /** In small letters, without an "s" for more than one. Only "M" for a million stays large. */
   unit: string;
 }
 
 interface Measure {
   sign: number;
   pieces: Piece[];
-  /** What must be equal in the complete column: a currency before the number, and "/s" after the unit */
-  frame: string;
+  /** The sign before or after the number */
+  currency: string;
+  /** What comes after "/" in the unit, for example "s" in "MB/s" */
+  per: string;
   /** The unit as it is in the text */
   shown: string;
 }
@@ -135,7 +142,8 @@ function measures(locale: string): (text: string) => Measure | undefined {
   return (text) => {
     // A long text is no number, and a program wrote it. So it costs nothing.
     if (text.length > 40) return undefined;
-    const [head = '', minus = '', currency = ''] = start.exec(text) ?? [];
+    const [head = '', minus = '', sign = ''] = start.exec(text) ?? [];
+    let currency = sign;
     const pieces: Piece[] = [];
     let shown = '';
     let per = '';
@@ -143,7 +151,10 @@ function measures(locale: string): (text: string) => Measure | undefined {
     while (piece.lastIndex < text.length) {
       const [, digits, unit = ''] = piece.exec(text) ?? [];
       if (digits === undefined) return undefined;
-      const [name = '', rate = ''] = unit.toLowerCase().split('/');
+      const [name = '', rate = ''] = unit === 'M' ? [unit] : unit.toLowerCase().split('/');
+      const isCurrency = /^[€$£¥₹]$/.test(name);
+      if (isCurrency && currency !== '') return undefined;
+      if (isCurrency) currency = name;
       pieces.push({
         amount: Number(
           digits
@@ -151,19 +162,35 @@ function measures(locale: string): (text: string) => Measure | undefined {
             .replaceAll(/[^\d_e+-]/g, '')
             .replace('_', '.'),
         ),
-        unit: name.length > 3 ? name.replace(/s$/, '') : name,
+        unit: isCurrency ? '' : name.length > 3 ? name.replace(/s$/, '') : name,
       });
-      shown ||= unit;
+      if (!isCurrency) shown ||= unit;
       per = rate;
     }
     // More numbers are one value only if each one has its unit, as in "1m 30s".
     if (pieces.length === 0 || (pieces.length > 1 && pieces.some(({ unit }) => unit === '')))
       return undefined;
-    return { sign: /[-−]/.test(minus) ? -1 : 1, pieces, frame: `${currency}/${per}`, shown };
+    return { sign: /[-−]/.test(minus) ? -1 : 1, pieces, currency, per, shown };
   };
 }
 
-/** Reads a column in which all cells are numbers with units that fit together. With `loose`, other texts are empty. */
+const isBare = ({ shown }: Measure): boolean => shown === '';
+
+/**
+ * The factors for the units of a column, or undefined if they do not fit together. One unit alone needs no factor, and a
+ * cell without it counts as the others. But "k" and "M" change a number: "900" is less than "15k".
+ */
+function factorsOf(units: readonly string[], some: boolean, money: boolean): Units | undefined {
+  const [first = ''] = units;
+  if (money) return units.every((unit) => Object.hasOwn(counts, unit)) ? counts : undefined;
+  if (units.length === 1 && !(some && ['k', 'M', 'bn'].includes(first))) return { [first]: 1 };
+  return groups.find((group) => units.every((unit) => Object.hasOwn(group, unit)));
+}
+
+/**
+ * Reads a column in which all cells are numbers with units that fit together. Some cells can have no unit or no currency:
+ * then they have the one of the others. With `loose`, other texts are empty.
+ */
 function readMeasures(texts: readonly string[], locale: string, loose: boolean): ColumnReader | undefined {
   const parse = measures(locale);
   const found = new Map<string, Measure>();
@@ -173,39 +200,34 @@ function readMeasures(texts: readonly string[], locale: string, loose: boolean):
     if (!measure && !loose) return undefined;
     if (!measure) continue;
     found.set(text, measure);
-    shown.set(measure.shown, (shown.get(measure.shown) ?? 0) + 1);
+    if (!isBare(measure)) shown.set(measure.shown, (shown.get(measure.shown) ?? 0) + 1);
   }
   const all = [...found.values()];
-  const [first] = all;
-  if (!first) return undefined;
-  const isZero = ({ pieces }: Measure): boolean => pieces.every(({ amount }) => amount === 0);
-  // "0" needs no unit.
-  const used = new Set(
-    all.flatMap((measure) =>
-      measure.pieces.map(({ unit }) => unit).filter((unit) => unit !== '' || !isZero(measure)),
-    ),
-  );
-  const frame = (all.find((measure) => !isZero(measure)) ?? first).frame;
-  if (all.some((measure) => measure.frame !== frame && !isZero(measure))) return undefined;
-  const factors =
-    used.size < 2 && all.every(({ pieces }) => pieces.length === 1)
-      ? undefined
-      : groups.find((group) => [...used].every((unit) => Object.hasOwn(group, unit)));
-  if (!factors && (used.size > 1 || all.some(({ pieces }) => pieces.length > 1))) return undefined;
+  if (all.length === 0) return undefined;
+  const currencies = new Set(all.map(({ currency }) => currency).filter(Boolean));
+  const rates = new Set(all.filter((measure) => !isBare(measure)).map(({ per }) => per));
+  if (currencies.size > 1 || rates.size > 1) return undefined;
+  const units = [...new Set(all.flatMap(({ pieces }) => pieces.map(({ unit }) => unit)))].filter(Boolean);
+  // "0" is the same in each unit.
+  const some = all.some((measure) => isBare(measure) && measure.pieces.some(({ amount }) => amount !== 0));
+  const factors = factorsOf(units, some, currencies.size > 0);
+  if (!factors) return undefined;
+  const [usual = ''] = [...shown].toSorted((a, b) => b[1] - a[1]).map(([name]) => name);
+  // A number without a unit means the unit of most cells.
+  const bare = factors[''] ?? factors[parse(`1 ${usual}`)?.pieces[0]?.unit ?? ''] ?? 1;
   const valueOf = ({ sign, pieces }: Measure): number =>
-    sign * pieces.reduce((sum, { amount, unit }) => sum + amount * (factors?.[unit] ?? 1), 0);
+    sign *
+    pieces.reduce((sum, { amount, unit }) => sum + amount * (unit === '' ? bare : (factors[unit] ?? 1)), 0);
   const values = new Map([...found].map(([text, measure]) => [text, valueOf(measure)]));
-  const [unit = ''] = [...shown].toSorted((a, b) => b[1] - a[1]).map(([name]) => name);
+  const [currency = ''] = currencies;
+  const unit = factors === counts ? currency : usual;
   return {
-    kind: used.has('%') ? 'percent' : unit === '' && frame === '/' ? 'number' : 'unit',
+    kind: units.includes('%') ? 'percent' : units.length === 0 && currency === '' ? 'number' : 'unit',
     unit,
-    read: (value) => (typeof value === 'string' ? values.get(value.trim()) : Number(value)),
+    read: (value) => (typeof value === 'string' ? values.get(value.trim()) : Number(value) * bare),
     bound: (typed) => {
       const measure = parse(typed.trim());
-      if (!measure) return undefined;
-      const plain = measure.pieces.length === 1 && measure.shown === '';
-      const usual = parse(`1 ${unit}`)?.pieces[0]?.unit ?? '';
-      return plain ? valueOf(measure) * (factors?.[usual] ?? 1) : valueOf(measure);
+      return measure && valueOf(measure);
     },
   };
 }

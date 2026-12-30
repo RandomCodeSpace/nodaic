@@ -300,6 +300,8 @@
     overflow: auto hidden;
     overscroll-behavior-inline: contain;
     scrollbar-width: none;
+    /* What gets the focus is not below a soft edge. */
+    scroll-padding-inline: 1.5rem;
 
     &::-webkit-scrollbar {
       display: none;
