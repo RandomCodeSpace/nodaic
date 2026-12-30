@@ -25,6 +25,16 @@
 
       @media (pointer: coarse) {
         min-block-size: 2.75rem;
+
+        /* In a message, it stays low for the eye, and only its area is large. The message has the room between them. */
+        .nd-message-files > & {
+          min-block-size: 2rem;
+
+          /* Two buttons have 44 px from middle to middle. */
+          & > .nd-button + .nd-button {
+            margin-inline-start: 0.875rem;
+          }
+        }
       }
     }
 
@@ -126,6 +136,10 @@
         /* On the border too, so a card of 44 px has 44 px for a finger */
         inset: -1px;
         border-radius: inherit;
+
+        @media (pointer: coarse) {
+          inset-block: min(-1px, (100% - 2.75rem) / 2);
+        }
       }
     }
 

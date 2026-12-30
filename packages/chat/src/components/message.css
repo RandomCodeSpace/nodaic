@@ -162,6 +162,11 @@
     align-items: flex-end;
     gap: 0.5rem;
     max-inline-size: 100%;
+
+    /* The area of a low card for a finger is 6 px larger above and below it, and no area lies on a different one. */
+    @media (pointer: coarse) {
+      row-gap: 0.75rem;
+    }
   }
 
   /* The files of the user are in the same card as the words. */
