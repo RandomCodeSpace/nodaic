@@ -234,8 +234,8 @@
         border-color: CanvasText;
       }
 
+      /* Many buttons take more lines. With one line, they would make the page wider, also while nobody sees them. */
       & > .nd-message-tools {
-        flex-wrap: nowrap;
         margin-inline-start: 0;
       }
     }
@@ -275,10 +275,6 @@
       inline-size: max-content;
       /* `cqi` is the width of the message, see below. */
       max-inline-size: calc(100cqi - 100% - 0.375rem);
-
-      & > .nd-message-tools {
-        flex-wrap: wrap;
-      }
     }
   }
 

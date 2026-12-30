@@ -346,3 +346,68 @@ test.runIf(server.browser === 'chromium')('nothing of it is in a message that no
   expect(getComputedStyle(find('#held [data-nd-reason]'), '::before').content).toBe('none');
   expect(menu().getAttribute('style')).toBeNull();
 });
+
+test('closes after a copy without the clipboard of the browser, and nothing of its frame stays', async () => {
+  // A page without a secure address has none. The icon changes in the same press, so it is not in the page any more.
+  const spy = vi.spyOn(navigator.clipboard, 'writeText').mockRejectedValue(new Error('No clipboard'));
+  onTestFinished(() => spy.mockRestore());
+  await show(<Talk />);
+  await press();
+  await page.getByRole('button', { name: 'Copy' }).click();
+  await expect.poll(isHeld).toBe(false);
+  await userEvent.hover(document.documentElement, { position: { x: 5, y: 735 } });
+  if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+  expect(getComputedStyle(menu()).visibility).toBe('hidden');
+});
+
+const wider = (): number => document.documentElement.scrollWidth - innerWidth;
+
+describe.each(['ltr', 'rtl'])('many buttons never make the page wider, %s', (direction) => {
+  test.each([
+    ['user', 5],
+    ['user', 12],
+    ['assistant', 5],
+    ['assistant', 12],
+  ] as const)('a message of the %s with %i', async (from, count) => {
+    document.documentElement.dir = direction;
+    await render(
+      <div ref={(element) => element?.setAttribute('style', 'padding: 16px 16px 600px')}>
+        <Message
+          id="held"
+          from={from}
+          actionsPlace="over"
+          actions={
+            <MessageActions copy="a">
+              {Array.from({ length: count - 1 }, (_, at) => (
+                <IconButton key={at} label={`Action ${String(at)}`}>
+                  <EditIcon />
+                </IconButton>
+              ))}
+            </MessageActions>
+          }
+        >
+          Yes
+        </Message>
+      </div>,
+    );
+    expect(wider()).toBeLessThanOrEqual(0);
+    const card = find('#held .nd-message-body');
+    const { left, top } = box(card);
+    card.dispatchEvent(
+      new PointerEvent('pointerdown', {
+        pointerType: 'touch',
+        bubbles: true,
+        clientX: left + 9,
+        clientY: top + 9,
+      }),
+    );
+    await expect.poll(isHeld).toBe(true);
+    expect(wider()).toBeLessThanOrEqual(0);
+    const own = box(menu());
+    expect(own.left).toBeGreaterThanOrEqual(15.5);
+    expect(own.right).toBeLessThanOrEqual(374.5);
+    await userEvent.keyboard('{Escape}');
+    expect(isHeld()).toBe(false);
+    expect(wider()).toBeLessThanOrEqual(0);
+  });
+});

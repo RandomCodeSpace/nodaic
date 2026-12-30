@@ -169,16 +169,19 @@ export function listenToHolds(): void {
     if (held && hasSelection()) release();
   });
   // An action ran. The listeners of React are below the document, so they came first.
-  document.addEventListener('click', ({ target }) => {
-    if (!held || !(target instanceof Element)) return;
-    const button = target.closest('.nd-message-actions :is(button, a)');
-    if (!button || !held.contains(button)) {
+  document.addEventListener('click', (event) => {
+    if (!held) return;
+    // The path is from the start of the press. After a copy, the pressed icon is not in the page any more.
+    const path = event.composedPath().filter((one) => one instanceof Element);
+    const menu = menuOf(held);
+    if (!menu || !path.includes(menu)) {
       // An item in the menu of a button ran, and this menu is closed now.
-      if (!menuOf(held)?.contains(target) && !hasPopup()) release();
+      if (!hasPopup()) release();
       return;
     }
+    const button = path.find((one) => one.matches('button, a'));
     // A button with a menu of its own needs the actions for longer, and one that is off does nothing.
-    if (!button.matches('[aria-haspopup], [aria-disabled="true"]')) release();
+    if (button && !button.matches('[aria-haspopup], [aria-disabled="true"]')) release();
   });
   document.addEventListener('keydown', ({ key }) => {
     if (key === 'Escape') release();
