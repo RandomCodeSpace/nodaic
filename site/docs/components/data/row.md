@@ -86,6 +86,7 @@ With `fixed`, its title is only a text. With `head`, a `Row` with its own press 
 ## Use the keyboard
 
 A `RowList` is one tab stop. Put a `RowArea` around some lists and single rows, and all of them together are one tab stop.
+Tab goes to the chosen row. After the user was in the list, it goes to the row that had the focus last.
 
 | Key | What it does |
 | --- | --- |

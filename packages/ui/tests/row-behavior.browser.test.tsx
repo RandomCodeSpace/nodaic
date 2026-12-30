@@ -111,3 +111,28 @@ describe('a list in a part that is off', () => {
     expect(stops()).toEqual(['b']);
   });
 });
+
+describe('the first tab stop', () => {
+  test('is the chosen row, also if it comes later or changes', async () => {
+    const { rerender } = await render(<Files names={['a', 'b', 'c']} />);
+    expect(stops()).toEqual(['a']);
+    await rerender(<Files names={['a', 'b', 'c']} chosen="b" />);
+    await expect.poll(stops).toEqual(['b']);
+    await rerender(<Files names={['a', 'b', 'c']} chosen="c" />);
+    await expect.poll(stops).toEqual(['c']);
+    await rerender(<Files names={['a', 'b', 'c', 'd']} chosen="d" />);
+    await expect.poll(stops).toEqual(['d']);
+  });
+
+  test('stays the row that had the focus', async () => {
+    const { rerender } = await render(<Files names={['a', 'b', 'c']} chosen="b" />);
+    await userEvent.tab();
+    await userEvent.keyboard('{ArrowUp}');
+    await expect.element(row('a')).toHaveFocus();
+    await rerender(<Files names={['a', 'b', 'c']} chosen="c" />);
+    await expect.element(row('c')).toHaveAttribute('aria-current');
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(stops()).toEqual(['a']);
+    await expect.element(row('a')).toHaveFocus();
+  });
+});
