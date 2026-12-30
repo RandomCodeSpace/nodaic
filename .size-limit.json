@@ -1,13 +1,8 @@
 [
   {
     "name": "Initial documentation scripts",
-    "disablePlugins": [
-      "@size-limit/esbuild"
-    ],
-    "path": [
-      "cli/internal/assets/files/site/boot.js",
-      "cli/internal/assets/files/site/client.js"
-    ],
+    "disablePlugins": ["@size-limit/esbuild"],
+    "path": ["cli/internal/assets/files/site/boot.js", "cli/internal/assets/files/site/client.js"],
     "limit": "15 kB"
   },
   {
@@ -34,200 +29,140 @@
     "name": "One component without Base UI",
     "path": "packages/ui/dist/index.js",
     "import": "{ Tag }",
-    "ignore": [
-      "react",
-      "react-dom"
-    ],
+    "ignore": ["react", "react-dom"],
     "limit": "340 B"
   },
   {
     "name": "All form controls",
     "path": "packages/ui/dist/index.js",
     "import": "{ Field, TextInput, TextArea, Select, Checkbox, Switch, RadioGroup, Segmented }",
-    "ignore": [
-      "react",
-      "react-dom"
-    ],
+    "ignore": ["react", "react-dom"],
     "limit": "3.2 kB"
   },
   {
     "name": "Button",
     "path": "packages/ui/dist/index.js",
     "import": "{ Button }",
-    "ignore": [
-      "react",
-      "react-dom"
-    ],
+    "ignore": ["react", "react-dom"],
     "limit": "5 kB"
   },
   {
     "name": "Diff",
     "path": "packages/ui/dist/index.js",
     "import": "{ Diff, parseDiff }",
-    "ignore": [
-      "react",
-      "react-dom"
-    ],
+    "ignore": ["react", "react-dom"],
     "limit": "18.4 kB"
   },
   {
     "name": "Tree",
     "path": "packages/ui/dist/index.js",
     "import": "{ Tree }",
-    "ignore": [
-      "react",
-      "react-dom"
-    ],
+    "ignore": ["react", "react-dom"],
     "limit": "3.9 kB"
   },
   {
     "name": "RowLinks",
     "path": "packages/ui/dist/index.js",
     "import": "{ RowLinks }",
-    "ignore": [
-      "react",
-      "react-dom"
-    ],
+    "ignore": ["react", "react-dom"],
     "limit": "2.8 kB"
   },
   {
     "name": "CommandPalette",
     "path": "packages/ui/dist/index.js",
     "import": "{ CommandPalette }",
-    "ignore": [
-      "react",
-      "react-dom"
-    ],
+    "ignore": ["react", "react-dom"],
     "limit": "31.3 kB"
   },
   {
     "name": "ChoiceList",
     "path": "packages/ui/dist/index.js",
     "import": "{ ChoiceList }",
-    "ignore": [
-      "react",
-      "react-dom"
-    ],
+    "ignore": ["react", "react-dom"],
     "limit": "5.6 kB"
   },
   {
     "name": "ChoicePopup",
     "path": "packages/ui/dist/index.js",
     "import": "{ ChoicePopup }",
-    "ignore": [
-      "react",
-      "react-dom"
-    ],
+    "ignore": ["react", "react-dom"],
     "limit": "6.8 kB"
   },
   {
     "name": "FileUpload",
     "path": "packages/ui/dist/index.js",
     "import": "{ FileUpload }",
-    "ignore": [
-      "react",
-      "react-dom"
-    ],
+    "ignore": ["react", "react-dom"],
     "limit": "4.2 kB"
   },
   {
     "name": "Menu",
     "path": "packages/ui/dist/index.js",
     "import": "{ Menu, MenuItem }",
-    "ignore": [
-      "react",
-      "react-dom"
-    ],
+    "ignore": ["react", "react-dom"],
     "limit": "8.4 kB"
   },
   {
     "name": "Menu, ContextMenu and SharedMenu with all kinds of items",
     "path": "packages/ui/dist/index.js",
     "import": "{ Menu, ContextMenu, SharedMenu, useMenu, MenuItem, MenuCheckboxItem, MenuContent, MenuGroup, MenuRadioGroup, MenuSeparator, MenuSubmenu }",
-    "ignore": [
-      "react",
-      "react-dom"
-    ],
+    "ignore": ["react", "react-dom"],
     "limit": "8.7 kB"
   },
   {
     "name": "Dialog",
     "path": "packages/ui/dist/index.js",
     "import": "{ Dialog, DialogClose }",
-    "ignore": [
-      "react",
-      "react-dom"
-    ],
+    "ignore": ["react", "react-dom"],
     "limit": "27.6 kB"
   },
   {
     "name": "HoverCard",
     "path": "packages/ui/dist/index.js",
     "import": "{ HoverCard }",
-    "ignore": [
-      "react",
-      "react-dom"
-    ],
+    "ignore": ["react", "react-dom"],
     "limit": "3.1 kB"
   },
   {
     "name": "Reader",
     "path": "packages/ui/dist/index.js",
     "import": "{ Reader }",
-    "ignore": [
-      "react",
-      "react-dom"
-    ],
+    "ignore": ["react", "react-dom"],
     "limit": "28.7 kB"
   },
   {
     "name": "Popover, Dialog, ConfirmDialog and Drawer",
     "path": "packages/ui/dist/index.js",
     "import": "{ Popover, Dialog, ConfirmDialog, Drawer }",
-    "ignore": [
-      "react",
-      "react-dom"
-    ],
+    "ignore": ["react", "react-dom"],
     "limit": "47.5 kB"
   },
   {
     "name": "Tooltip",
     "path": "packages/ui/dist/index.js",
     "import": "{ Tooltip, TooltipProvider }",
-    "ignore": [
-      "react",
-      "react-dom"
-    ],
+    "ignore": ["react", "react-dom"],
     "limit": "3.3 kB"
   },
   {
     "name": "Workspace",
     "path": "packages/ui/dist/index.js",
     "import": "{ Workspace, RailButton }",
-    "ignore": [
-      "react",
-      "react-dom"
-    ],
+    "ignore": ["react", "react-dom"],
     "limit": "11.5 kB"
   },
   {
     "name": "Combobox",
     "path": "packages/ui/dist/index.js",
     "import": "{ Combobox }",
-    "ignore": [
-      "react",
-      "react-dom"
-    ],
+    "ignore": ["react", "react-dom"],
     "limit": "53.2 kB"
   },
   {
     "name": "Everything",
     "path": "packages/ui/dist/index.js",
     "import": "*",
-    "ignore": [
-      "react",
-      "react-dom"
-    ],
+    "ignore": ["react", "react-dom"],
     "limit": "160 kB"
   },
   {
@@ -239,88 +174,56 @@
     "name": "Chat: Message",
     "path": "packages/chat/dist/index.js",
     "import": "{ Message }",
-    "ignore": [
-      "react",
-      "react-dom",
-      "@nodaic/ui"
-    ],
+    "ignore": ["react", "react-dom", "@nodaic/ui"],
     "limit": "2350 B"
   },
   {
     "name": "Chat: Conversation",
     "path": "packages/chat/dist/index.js",
     "import": "{ Conversation }",
-    "ignore": [
-      "react",
-      "react-dom",
-      "@nodaic/ui"
-    ],
+    "ignore": ["react", "react-dom", "@nodaic/ui"],
     "limit": "4.4 kB"
   },
   {
     "name": "Chat: ConversationPages",
     "path": "packages/chat/dist/index.js",
     "import": "{ ConversationPages }",
-    "ignore": [
-      "react",
-      "react-dom",
-      "@nodaic/ui"
-    ],
+    "ignore": ["react", "react-dom", "@nodaic/ui"],
     "limit": "10.2 kB"
   },
   {
     "name": "Chat: Composer",
     "path": "packages/chat/dist/index.js",
     "import": "{ Composer }",
-    "ignore": [
-      "react",
-      "react-dom",
-      "@nodaic/ui"
-    ],
+    "ignore": ["react", "react-dom", "@nodaic/ui"],
     "limit": "4.5 kB"
   },
   {
     "name": "Chat: Suggestions",
     "path": "packages/chat/dist/index.js",
     "import": "{ Suggestions }",
-    "ignore": [
-      "react",
-      "react-dom",
-      "@nodaic/ui"
-    ],
+    "ignore": ["react", "react-dom", "@nodaic/ui"],
     "limit": "1.4 kB"
   },
   {
     "name": "Chat: ConversationList",
     "path": "packages/chat/dist/index.js",
     "import": "{ ConversationList }",
-    "ignore": [
-      "react",
-      "react-dom",
-      "@nodaic/ui"
-    ],
+    "ignore": ["react", "react-dom", "@nodaic/ui"],
     "limit": "2.3 kB"
   },
   {
     "name": "Chat: MessageRail",
     "path": "packages/chat/dist/index.js",
     "import": "{ MessageRail }",
-    "ignore": [
-      "react",
-      "react-dom",
-      "@nodaic/ui"
-    ],
+    "ignore": ["react", "react-dom", "@nodaic/ui"],
     "limit": "4300 B"
   },
   {
     "name": "Chat: everything",
     "path": "packages/chat/dist/index.js",
     "import": "*",
-    "ignore": [
-      "react",
-      "react-dom",
-      "@nodaic/ui"
-    ],
+    "ignore": ["react", "react-dom", "@nodaic/ui"],
     "limit": "26 kB"
   },
   {
@@ -332,23 +235,14 @@
     "name": "Data table without the parts of ui",
     "path": "packages/table/dist/index.js",
     "import": "{ DataTable }",
-    "ignore": [
-      "react",
-      "react-dom",
-      "@nodaic/ui"
-    ],
+    "ignore": ["react", "react-dom", "@nodaic/ui"],
     "limit": "91.9 kB"
   },
   {
     "name": "Data table without the parts of ui and Base UI",
     "path": "packages/table/dist/index.js",
     "import": "{ DataTable }",
-    "ignore": [
-      "react",
-      "react-dom",
-      "@nodaic/ui",
-      "@base-ui/react"
-    ],
+    "ignore": ["react", "react-dom", "@nodaic/ui", "@base-ui/react"],
     "limit": "37.8 kB"
   },
   {
@@ -360,22 +254,14 @@
     "name": "AnswerTable without the parts of ui",
     "path": "packages/table/dist/answer/index.js",
     "import": "{ AnswerTable }",
-    "ignore": [
-      "react",
-      "react-dom",
-      "@nodaic/ui"
-    ],
+    "ignore": ["react", "react-dom", "@nodaic/ui"],
     "limit": "10.1 kB"
   },
   {
     "name": "The cells of a table",
     "path": "packages/table/dist/cells.js",
     "import": "*",
-    "ignore": [
-      "react",
-      "react-dom",
-      "@nodaic/ui"
-    ],
+    "ignore": ["react", "react-dom", "@nodaic/ui"],
     "limit": "0.45 kB"
   },
   {
@@ -387,22 +273,14 @@
     "name": "Calendar without the parts of ui",
     "path": "packages/dates/dist/index.js",
     "import": "{ Calendar }",
-    "ignore": [
-      "react",
-      "react-dom",
-      "@nodaic/ui"
-    ],
+    "ignore": ["react", "react-dom", "@nodaic/ui"],
     "limit": "21 kB"
   },
   {
     "name": "All date controls without the parts of ui",
     "path": "packages/dates/dist/index.js",
     "import": "*",
-    "ignore": [
-      "react",
-      "react-dom",
-      "@nodaic/ui"
-    ],
+    "ignore": ["react", "react-dom", "@nodaic/ui"],
     "limit": "61 kB"
   },
   {
@@ -414,54 +292,35 @@
     "name": "GraphPicture",
     "path": "packages/graph/dist/index.js",
     "import": "{ GraphPicture }",
-    "ignore": [
-      "react",
-      "react-dom"
-    ],
+    "ignore": ["react", "react-dom"],
     "limit": "9.5 kB"
   },
   {
     "name": "Graph, before it starts",
     "path": "packages/graph/dist/graph.js",
     "import": "{ Graph }",
-    "ignore": [
-      "react",
-      "react-dom",
-      "./live.js"
-    ],
+    "ignore": ["react", "react-dom", "./live.js"],
     "limit": "10.3 kB"
   },
   {
     "name": "Graph, the part that moves",
     "path": "packages/graph/dist/live.js",
     "import": "{ Live }",
-    "ignore": [
-      "react",
-      "react-dom"
-    ],
+    "ignore": ["react", "react-dom"],
     "limit": "89 kB"
   },
   {
     "name": "Mermaid, before it starts",
     "path": "packages/graph/dist/mermaid/index.js",
     "import": "{ Mermaid }",
-    "ignore": [
-      "react",
-      "react-dom",
-      "./load.js",
-      "./ahead.js"
-    ],
+    "ignore": ["react", "react-dom", "./load.js", "./ahead.js"],
     "limit": "14.4 kB"
   },
   {
     "name": "Mermaid, the code of all kinds together. A page loads only its own kinds.",
     "path": "packages/graph/dist/mermaid/load.js",
     "import": "*",
-    "ignore": [
-      "react",
-      "react-dom",
-      "./flowchart.js"
-    ],
+    "ignore": ["react", "react-dom", "./flowchart.js"],
     "limit": "246 kB"
   },
   {
@@ -505,77 +364,48 @@
     "name": "layoutGraph",
     "path": "packages/graph/dist/layout.js",
     "import": "{ layoutGraph }",
-    "ignore": [
-      "react",
-      "react-dom"
-    ],
+    "ignore": ["react", "react-dom"],
     "limit": "20 kB"
   },
   {
     "name": "Charts, before they start",
     "path": "packages/graph/dist/charts/index.js",
     "import": "{ Chart, FreeChart, ChartControls, useChartView }",
-    "ignore": [
-      "react",
-      "react-dom",
-      "@nodaic/ui",
-      "./engine.js"
-    ],
+    "ignore": ["react", "react-dom", "@nodaic/ui", "./engine.js"],
     "limit": "7 kB"
   },
   {
     "name": "Charts, own code without ECharts",
     "path": "packages/graph/dist/charts/index.js",
     "import": "*",
-    "ignore": [
-      "react",
-      "react-dom",
-      "@nodaic/ui",
-      "echarts"
-    ],
+    "ignore": ["react", "react-dom", "@nodaic/ui", "echarts"],
     "limit": "27.6 kB"
   },
   {
     "name": "Charts, all that the first line chart loads, with ECharts",
     "path": "packages/graph/tests/first-line-chart.js",
-    "ignore": [
-      "react",
-      "react-dom",
-      "@nodaic/ui",
-      "./free.js",
-      "echarts/lib/*"
-    ],
+    "ignore": ["react", "react-dom", "@nodaic/ui", "./free.js", "echarts/lib/*"],
     "limit": "172 kB"
   },
   {
     "name": "Charts, the code of all kinds together. A page loads only its own kinds.",
     "path": "packages/graph/dist/charts/index.js",
     "import": "*",
-    "ignore": [
-      "react",
-      "react-dom",
-      "@nodaic/ui"
-    ],
+    "ignore": ["react", "react-dom", "@nodaic/ui"],
     "limit": "295 kB"
   },
   {
     "name": "CodeView",
     "path": "packages/ui/dist/index.js",
     "import": "{ CodeView }",
-    "ignore": [
-      "react",
-      "react-dom"
-    ],
+    "ignore": ["react", "react-dom"],
     "limit": "12.2 kB"
   },
   {
     "name": "QrCode",
     "path": "packages/ui/dist/index.js",
     "import": "{ QrCode }",
-    "ignore": [
-      "react",
-      "react-dom"
-    ],
+    "ignore": ["react", "react-dom"],
     "limit": "5.5 kB"
   }
 ]
