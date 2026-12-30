@@ -114,8 +114,8 @@ export function planLinks(rows: readonly (string | number)[], given: readonly Gi
 // The drawing. All numbers are for a letter size of 16 px, from the end of the gutter to its start.
 
 const lane = 7;
-/** The space between a row and the point of an arrow */
-const space = 7;
+/** The space between a row and the point of an arrow. A row with a mark of its own has the line directly beside the mark. */
+const space = { rings: 7, own: 1.5 };
 const arrow = 6;
 const ring = 3;
 /** The room for the arrows and the rings */
@@ -153,6 +153,7 @@ export function drawLinks(
 ): readonly Drawing[] {
   const end = gutterOf(plan.lanes);
   const x = (from: number): string => text((end - from) * unit);
+  const near = withRings ? space.rings : space.own;
   return linkTones.flatMap((tone) => {
     let curve = '';
     let metro = '';
@@ -164,14 +165,14 @@ export function drawLinks(
       if (link.tone !== tone || start === undefined || goal === undefined) continue;
       const y1 = start + (plan.both.has(link.from) ? shift * unit : 0);
       const y2 = goal - (plan.both.has(link.to) ? shift * unit : 0);
-      const tip = x(space);
-      const base = x(space + arrow);
+      const tip = x(near);
+      const base = x(near + arrow);
       arrows.add(`M${tip} ${text(y2)}L${base} ${text(y2 - 4 * unit)}V${text(y2 + 4 * unit)}Z`);
       const size = text(ring * unit);
       const width = text(ring * unit * 2);
       if (withRings)
         rings.add(
-          `M${x(space)} ${text(y1)}a${size} ${size} 0 1 1 -${width} 0a${size} ${size} 0 1 1 ${width} 0Z`,
+          `M${x(near)} ${text(y1)}a${size} ${size} 0 1 1 -${width} 0a${size} ${size} 0 1 1 ${width} 0Z`,
         );
       if (link.lane === undefined && !complete) continue;
       const at = ends + lane / 2 + (link.lane ?? plan.lanes - 1) * lane;
@@ -181,7 +182,7 @@ export function drawLinks(
       const inner = text((end - at) * unit + bend);
       const leave = text(y1 + way * bend);
       const reach = text(y2 - way * bend);
-      const first = `M${x(withRings ? space + ring * 2 : space)} ${text(y1)}H${inner}`;
+      const first = `M${x(withRings ? near + ring * 2 : near)} ${text(y1)}H${inner}`;
       const last = `H${base}`;
       curve += `${first}Q${side} ${text(y1)} ${side} ${leave}V${reach}Q${side} ${text(y2)} ${inner} ${text(y2)}${last}`;
       metro += `${first}L${side} ${leave}V${reach}L${inner} ${text(y2)}${last}`;

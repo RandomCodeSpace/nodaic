@@ -1,6 +1,6 @@
 import { createRef, type ReactElement } from 'react';
 import { afterEach, describe, expect, test, vi, onTestFinished } from 'vitest';
-import { page, server, userEvent } from 'vitest/browser';
+import { cdp, page, server, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import { Button, IconButton, ImageStrip, Prose, ProseImage } from '@nodaic/ui';
 import { finger } from '../../ui/tests/finger.ts';
@@ -267,6 +267,185 @@ test('goes to a found word, and a turn of the wheel is stronger', async () => {
   expect(find('#m40').hasAttribute('data-nd-flash')).toBe(false);
   control.current?.goTo(null);
   control.current?.goTo(document.body);
+});
+
+/** An answer that grows below some messages, in a page with a zoom. */
+function Growing({
+  lines,
+  more = 0,
+  ...rest
+}: { lines: number; more?: number | undefined } & ConversationProps): ReactElement {
+  return (
+    <div className="box">
+      <Conversation {...rest}>
+        {messages(0, 12)}
+        <Message id="answer" from="assistant">
+          {Array.from({ length: lines }, (_, line) => (
+            <p key={line}>Line {line} of the answer</p>
+          ))}
+        </Message>
+        {Array.from({ length: more }, (_, index) => (
+          <Message key={`own${String(index)}`} from="user">
+            One more question
+          </Message>
+        ))}
+      </Conversation>
+    </div>
+  );
+}
+const toGo = (): number => view().scrollHeight - view().scrollTop - view().clientHeight;
+
+/** The zoom of the browser itself also gives other pixels of the screen. Only Chromium lets a test do it. */
+const screenOf = (deviceScaleFactor: number): Promise<unknown> =>
+  cdp().send('Emulation.setDeviceMetricsOverride', { width: 0, height: 0, deviceScaleFactor, mobile: false });
+
+/** A turn of the wheel by a person, without its smooth way. */
+function turnUp(up: number): void {
+  view().dispatchEvent(new WheelEvent('wheel', { deltaY: -up, bubbles: true }));
+  view().scrollTop -= up;
+}
+
+describe.each(['as it is', 'without scroll anchoring'])('a reader near the end, the browser %s', (kind) => {
+  const start = async (
+    props: ConversationProps = {},
+  ): Promise<{ grow: (lines: number, more?: number) => Promise<void> }> => {
+    if (kind !== 'as it is') document.head.append(style);
+    await page.viewport(700, 600);
+    const screen = await render(<Growing lines={6} {...props} />);
+    await frames();
+    expect(toGo()).toBeLessThan(2);
+    return {
+      grow: async (lines, more) => {
+        await screen.rerender(<Growing lines={lines} more={more} {...props} />);
+        await frames();
+      },
+    };
+  };
+
+  test.each([5, 12, 28, 100])('%i px above it keeps the place', async (up) => {
+    const { grow } = await start();
+    const row = '#answer';
+    const before = topOf(row);
+    turnUp(up);
+    await frames(14);
+    expect(topOf(row) - before).toBeCloseTo(up, 0);
+    const stays = topOf(row);
+    // A row above the window gets a new height, and gets lower again.
+    for (const height of ['300px', '']) {
+      find('#m1').style.minBlockSize = height;
+      for (let step = 0; step < 6; step += 1) {
+        await frame();
+        expect(Math.abs(topOf(row) - stays), `m1 ${height}`).toBeLessThanOrEqual(1);
+      }
+    }
+    // The answer below the edge of the window grows.
+    for (const lines of [7, 8, 14]) {
+      await grow(lines);
+      expect(Math.abs(topOf(row) - stays), `${String(lines)} lines`).toBeLessThanOrEqual(1);
+    }
+    await expect.element(button('Go to the newest message')).toBeVisible();
+    // At the end again, the list follows.
+    view().scrollTop = view().scrollHeight;
+    await frames();
+    await grow(16);
+    expect(toGo()).toBeLessThan(2);
+    await expect.element(button('Go to the newest message')).not.toBeInTheDocument();
+  });
+
+  test('a scroll up is stronger than an answer that grows in each picture', async () => {
+    await start();
+    const body = find('#answer .nd-message-body');
+    for (let step = 0; step < 12; step += 1) {
+      body.append(Object.assign(document.createElement('p'), { textContent: 'One more line' }));
+      await frame();
+      if (step === 6) {
+        turnUp(6);
+      }
+    }
+    expect(toGo()).toBeGreaterThan(60);
+  });
+
+  test('the button, a new message and `toEnd` go to the end, and the list follows again', async () => {
+    const control = createRef<ConversationControl>();
+    const change = vi.fn<(atEnd: boolean) => void>();
+    const { grow } = await start({ control, onAtEndChange: change });
+    await grow(6, 1);
+    expect(toGo()).toBeLessThan(2);
+    turnUp(10);
+    await frames();
+    expect(change).not.toHaveBeenCalled();
+    await grow(12, 1);
+    expect(change).toHaveBeenLastCalledWith(false);
+    await button('Go to the newest message').click();
+    await frames();
+    expect(change).toHaveBeenLastCalledWith(true);
+    expect(toGo()).toBeLessThan(2);
+    await grow(14, 1);
+    expect(toGo()).toBeLessThan(2);
+    turnUp(10);
+    await frames();
+    control.current?.toEnd();
+    await grow(14, 2);
+    expect(toGo()).toBeLessThan(2);
+  });
+
+  test.each(['1', '1.1', '0.9', '1.25'])(
+    'follows an answer at the end, with a zoom of %s and parts of a pixel',
+    async (zoom) => {
+      const root = document.documentElement;
+      root.style.setProperty('zoom', zoom);
+      onTestFinished(() => {
+        root.style.removeProperty('zoom');
+      });
+      if (server.browser === 'chromium') {
+        await screenOf(Number(zoom));
+        onTestFinished(async () => {
+          await cdp().send('Emulation.clearDeviceMetricsOverride');
+        });
+      }
+      await start();
+      const body = find('#answer .nd-message-body');
+      for (let step = 0; step < 30; step += 1) {
+        const line = Object.assign(document.createElement('p'), { textContent: 'One more line' });
+        line.style.blockSize = `${String(7 + step * 0.37)}px`;
+        body.append(line);
+        await frame();
+        if (step % 5 === 0) await frames(2);
+      }
+      await frames();
+      expect(toGo()).toBeLessThan(2);
+    },
+  );
+
+  test('a row that goes away in the same picture is no scroll of the reader', async () => {
+    await start();
+    const body = find('#answer .nd-message-body');
+    for (let step = 0; step < 6; step += 1) {
+      const last = body.lastElementChild;
+      last?.remove();
+      // Someone reads the layout, so the browser cuts the place to the lower content.
+      expect(view().scrollTop).toBeGreaterThan(0);
+      body.append(Object.assign(document.createElement('p'), { textContent: 'One' }));
+      await frames(2);
+    }
+    body.append(Object.assign(document.createElement('p'), { textContent: 'One' }));
+    await frames();
+    expect(toGo()).toBeLessThan(2);
+  });
+
+  test('a real turn of the wheel ends the following', async () => {
+    const { grow } = await start();
+    // WebKit loses some of these events.
+    for (let step = 0; step < 20 && toGo() < 4; step += 1) {
+      await userEvent.wheel(view(), { delta: { y: -12 } });
+      await frames(12);
+    }
+    const [left, before] = [toGo(), topOf('#answer')];
+    expect(left).toBeGreaterThan(4);
+    expect(left).toBeLessThan(32);
+    await grow(9);
+    expect(Math.abs(topOf('#answer') - before)).toBeLessThanOrEqual(1);
+  });
 });
 
 test('says when the reader leaves the end, and gives the box that scrolls', async () => {
