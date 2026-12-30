@@ -533,7 +533,9 @@
     .nd-modal-handle {
       display: block;
       flex: none;
-      margin: calc(var(--nd-modal-space) * -1) calc(var(--nd-modal-space) * -1) -0.5rem;
+      /* The title starts at the same place as without it, so it stays level with the close button. */
+      margin: calc(var(--nd-modal-space) * -1) calc(var(--nd-modal-space) * -1)
+        calc(var(--nd-modal-space) - 2rem);
       padding-block: 0.5rem;
       touch-action: none;
 

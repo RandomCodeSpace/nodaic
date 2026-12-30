@@ -325,6 +325,9 @@ describe('a submenu', () => {
     await expect.element(menu).not.toBeInTheDocument();
     expect(document.querySelectorAll('.nd-menu-sheet, .nd-backdrop')).toHaveLength(2);
     expect(box('.nd-menu-sheet').bottom).toBe(700);
+    const middle = (selector: string): number => (box(selector).top + box(selector).bottom) / 2;
+    expect(middle('.nd-menu-back')).toBeCloseTo(middle('.nd-modal-close'), 0);
+    expect(middle('.nd-menu-page .nd-modal-title')).toBeCloseTo(middle('.nd-modal-close'), 0);
     await expectNoFaults();
     await page.getByRole('menuitem', { name: 'Very old' }).click();
     await expect.element(page.getByRole('menuitem', { name: 'Oak' })).toBeVisible();
