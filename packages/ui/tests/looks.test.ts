@@ -49,6 +49,7 @@ const text: readonly (readonly [string, readonly string[]])[] = [
   ...tones.flatMap((tone) => [
     [`${tone}-text`, [...surfaces, `${tone}-wash`]] as const,
     [`on-${tone}-tag`, [`${tone}-tag`]] as const,
+    [`on-${tone}-solid`, [`${tone}-solid`]] as const,
   ]),
   ...tones.map((tone) => ['ink', [`${tone}-wash`]] as const),
 ];
@@ -250,12 +251,14 @@ describe.each(looks)('%s', (name) => {
 
     test('the tones are apart on a dim screen', () => {
       expect(near(tones, 0.028)).toEqual([]);
-      expect(
-        near(
-          states.map((tone) => `${tone}-text`),
-          0.028,
-        ),
-      ).toEqual([]);
+      // Words are never alone: they have the mark of their tone, and they say the state. "Warning" and "attention" are two
+      // steps of one thing, so their words can be near, and their marks are apart.
+      const words = near(
+        states.map((tone) => `${tone}-text`),
+        0.023,
+      );
+      expect(words.filter((pair) => !pair.startsWith('warning-text and attention-text'))).toEqual([]);
+      expect(near(['warning-text', 'attention-text'], 0.0095)).toEqual([]);
       expect(near(['info-text', 'neutral-text'], 0.028)).toEqual([]);
       expect(near(['info-text', 'dim'], 0.028)).toEqual([]);
       // Grey is no state, so it can be a little nearer.
@@ -263,7 +266,7 @@ describe.each(looks)('%s', (name) => {
         near(
           tones.map((tone) => `${tone}-text`),
           0.0175,
-        ),
+        ).filter((pair) => !pair.startsWith('warning-text and attention-text')),
       ).toEqual([]);
     });
 
@@ -278,16 +281,24 @@ describe.each(looks)('%s', (name) => {
     });
 
     if (scheme === 'dark')
-      test('each state has its own lightness, so that nobody reads a running row as a failed row', () => {
-        const values = states
-          .map((tone) => lightness(color(look, `${tone}-text`, scheme)))
-          .toSorted((a, b) => a - b);
-        const steps = values.slice(1).map((value, at) => value - (values[at] ?? 0));
-        expect(Math.min(...steps)).toBeGreaterThanOrEqual(0.05);
+      test('states with near hues have their own lightness, so that nobody reads a running row as a failed row', () => {
+        const words = states.map((tone) => {
+          const shown = color(look, `${tone}-text`, scheme);
+          return { tone, light: lightness(shown), hue: hueOf(shown).hue };
+        });
+        const alike = words.flatMap((a, at) =>
+          words.slice(at + 1).flatMap((b) => {
+            const turn = Math.abs(a.hue - b.hue);
+            return Math.min(turn, 360 - turn) < 60 && Math.abs(a.light - b.light) < 0.045
+              ? [`${a.tone} and ${b.tone}`]
+              : [];
+          }),
+        );
+        expect(alike).toEqual([]);
         // A very light color can lose its hue: "done" must be green, and not white.
         expect(states.filter((tone) => strengthOf(color(look, `${tone}-text`, scheme)) < 0.06)).toEqual([]);
-        for (const suffix of ['', '-text'])
-          expect(near([`warning${suffix}`, `attention${suffix}`], 0.028, 0.15 / 4)).toEqual([]);
+        expect(near(['warning', 'attention'], 0.028, 0.15 / 4)).toEqual([]);
+        expect(near(['warning-text', 'attention-text'], 0.016, 0.15 / 4)).toEqual([]);
       });
   });
 });

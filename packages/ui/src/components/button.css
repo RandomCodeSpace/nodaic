@@ -239,6 +239,27 @@
       }
     }
 
+    /* For example to stop something that runs */
+    &[data-variant='secondary'][data-tone='danger'] {
+      --nd-button-ink: var(--nd-on-danger-tag);
+      background: var(--nd-danger-tag);
+      color: var(--nd-on-danger-tag);
+
+      @media (hover: hover) {
+        &:hover {
+          background: color-mix(in srgb, var(--nd-danger-tag), var(--nd-danger) 12%);
+        }
+      }
+
+      &:active {
+        background: color-mix(in srgb, var(--nd-danger-tag), var(--nd-danger) 22%);
+      }
+    }
+
+    &[data-round] {
+      border-radius: 99rem;
+    }
+
     /* It lies over content that scrolls. */
     &[data-raised] {
       background: var(--nd-float);
@@ -336,11 +357,6 @@
     @media (forced-colors: active) {
       border-color: ButtonBorder;
     }
-  }
-
-  /* The mark that closes a window is thinner than the other icons. */
-  .nd-close > .nd-icon {
-    stroke-width: var(--nd-close-line);
   }
 
   .nd-icon-button {

@@ -140,7 +140,7 @@ function Messages({ closeLabel, top }: { closeLabel: string; top: boolean }): Re
       </div>
       <BaseToast.Close
         render={
-          <IconButton label={closeLabel} tone="neutral" className="nd-close nd">
+          <IconButton label={closeLabel} tone="neutral">
             <CloseIcon />
           </IconButton>
         }

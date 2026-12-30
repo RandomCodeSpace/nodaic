@@ -100,10 +100,23 @@
         position: absolute;
         inset-block: 0.3125rem;
         inset-inline-start: 0.125rem;
-        inline-size: 0.1875rem;
+        inline-size: var(--nd-row-bar);
         border-radius: 99rem;
         background: var(--nd-accent);
         pointer-events: none;
+      }
+
+      & .nd-row-title {
+        font-weight: var(--nd-row-chosen);
+      }
+    }
+
+    /* In a second list on the page. One strong choice is enough. */
+    &[data-chosen='quiet'] {
+      background: var(--nd-fill-hover);
+
+      &::before {
+        display: none;
       }
     }
 
@@ -113,6 +126,7 @@
 
     @media (forced-colors: active) {
       &[data-chosen]::before {
+        inline-size: 0.1875rem;
         background: Highlight;
         forced-color-adjust: none;
       }
@@ -316,7 +330,6 @@
         content: '';
         flex: 0 0 100%;
         order: 1;
-        block-size: 0.125rem;
       }
 
       & > .nd-row-detail,
@@ -361,7 +374,7 @@
   }
 
   .nd-row[data-wrap] > .nd-row-main {
-    padding-block: 0.375rem;
+    padding-block: 0.25rem;
   }
 
   /* The details of all rows start at the same place, and go to their own line if there is not enough room. */
@@ -413,6 +426,11 @@
       grid-area: 1 / 4 / span 3;
       align-self: center;
       margin-inline-start: 0.75rem;
+    }
+
+    /* It has a column of its own, so it does not share the line with the title. */
+    & .nd-row-aside > .nd-row-end {
+      max-inline-size: none;
     }
 
     & .nd-row-arrow {

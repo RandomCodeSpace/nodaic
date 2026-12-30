@@ -186,12 +186,15 @@
     padding-inline-end: calc(var(--nd-control) - 0.25rem);
     font-size: var(--nd-title-m);
     font-weight: var(--nd-weight-title);
-    line-height: 1.5rem;
+    /* No word stands alone on the last line. */
+    text-wrap: balance;
+    line-height: var(--nd-title-m-line);
 
     /* A look into a file or a row beside the list: a small window */
     .nd-reader > &,
     .nd-reader > .nd-modal-head > & {
       font-size: var(--nd-title-s);
+      line-height: var(--nd-title-s-line);
     }
   }
 

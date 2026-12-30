@@ -38,7 +38,7 @@
         block-size: 0.4375rem;
         margin-block-start: calc(-0.25rem - var(--nd-nudge));
         border: solid currentColor;
-        border-width: 0 1.5px 1.5px 0;
+        border-width: 0 calc(var(--nd-icon-line) * 1px) calc(var(--nd-icon-line) * 1px) 0;
         rotate: 45deg;
       }
 

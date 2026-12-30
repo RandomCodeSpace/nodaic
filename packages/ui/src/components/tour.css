@@ -39,7 +39,7 @@
     padding-block-start: var(--nd-nudge);
     font-size: var(--nd-title-s);
     font-weight: var(--nd-weight-title);
-    line-height: 1.5rem;
+    line-height: var(--nd-title-s-line);
   }
   .nd-tour-text {
     margin-block: 0.25rem 1rem;

@@ -90,8 +90,8 @@
     min-inline-size: 0;
     margin: 0;
     /* The first line is in the middle of the button at the end. */
-    padding-block: calc((var(--nd-control) - 1.45em) / 2 + var(--nd-nudge) / 2)
-      calc((var(--nd-control) - 1.45em) / 2 - var(--nd-nudge) / 2);
+    padding-block: calc((var(--nd-control) - 1lh) / 2 + var(--nd-nudge) / 2)
+      calc((var(--nd-control) - 1lh) / 2 - var(--nd-nudge) / 2);
     font-size: var(--nd-text-m);
     font-weight: var(--nd-weight-strong);
   }
