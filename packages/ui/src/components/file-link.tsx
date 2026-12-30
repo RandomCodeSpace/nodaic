@@ -1,4 +1,4 @@
-import { Fragment, type ForwardedRef, type ReactElement } from 'react';
+import { Fragment, type ForwardedRef, type ReactElement, type ReactNode } from 'react';
 import type { Name } from './closed-types.ts';
 import { cx } from './cx.ts';
 import { cutName } from './file-name.tsx';
@@ -60,32 +60,56 @@ export type FileLinkProps<Path extends string = string> = FileLinkBase<Path> & F
 
 const short = 32;
 
-/** Each piece ends after a "/", where a cell of a table can start a new line. */
-function pieces(path: string, mark: ReactElement): ReactElement[] {
-  return path.split(/(?<=[/\\])(?=.)/).map((piece, index) => (
+/** They go to the next line with the number, because a number alone says nothing. */
+const lastLetters = (name: string): string => /.{1,3}$/u.exec(name)?.[0] ?? '';
+
+function withNumber(name: string, lines: string | undefined): [rest: string, end: ReactNode] {
+  if (!lines) return [name, null];
+  const last = lastLetters(name);
+  return [
+    name.slice(0, name.length - last.length),
+    <span key="" className="nd-file-link-lines nd">
+      {`${last}:${lines}`}
+    </span>,
+  ];
+}
+
+/**
+ * Each piece ends after a "/", where a cell of a table can start a new line. The number of the line is in the last one, because
+ * alone it says nothing.
+ */
+function pieces(path: string, mark: ReactElement, lines: string | undefined): ReactElement[] {
+  return path.split(/(?<=[/\\])(?=.)/).map((piece, index, all) => (
     // The pieces of one path never change their order.
     // oxlint-disable-next-line react/no-array-index-key
     <Fragment key={index}>
       {index === 0 ? null : <wbr className="nd-part nd" />}
       <span className="nd-file-link-piece nd">
         {index === 0 ? mark : null}
-        {piece}
+        {withNumber(piece, index === all.length - 1 ? lines : undefined)}
       </span>
     </Fragment>
   ));
 }
 
-/** Words can go to the next line, but the icon stays at the first word. */
-function wordsOf(label: string, mark: ReactElement): ReactElement {
+/** Words can go to the next line, but the icon stays at the first word, and the number of the line at the last one. */
+function wordsOf(label: string, mark: ReactElement, lines: string | undefined): ReactElement {
   // A very long word must break, so it does not keep the icon.
   const first = /^\S{1,24}(?!\S)/.exec(label)?.[0] ?? '';
+  const [rest, end] = withNumber(label.slice(first.length), lines);
+  const alone = rest === '' && end !== null;
   return (
     <>
       <span className="nd-file-link-piece nd">
         {mark}
-        {first}
+        {alone ? withNumber(first, lines) : first}
       </span>
-      {label.slice(first.length)}
+      {alone ? null : (
+        <>
+          {rest}
+          {end}
+        </>
+      )}
     </>
   );
 }
@@ -93,30 +117,43 @@ function wordsOf(label: string, mark: ReactElement): ReactElement {
 /** The parts of a long name are boxes, so that CSS can cut them. A copy, and "Find", take the complete name before them. */
 function Long({
   path,
-  end: more,
-  children,
+  lines,
+  note,
+  mark,
 }: {
   path: string;
-  end: ReactElement;
-  children: ReactElement;
+  lines: string | undefined;
+  note: string | undefined;
+  mark: ReactElement;
 }): ReactElement {
-  const { folder, start, end } = cutName(path.replace(/:[\d-]+$/, ''));
+  const { folder, start, end } = cutName(path);
+  const last = lines ? lastLetters(end || start) : '';
+  const rest = (end || start).slice(0, (end || start).length - last.length);
   return (
     <>
-      <span className="nd-file-link-text nd">{path}</span>
+      <span className="nd-file-link-text nd">{lines ? `${path}:${lines}` : path}</span>
       <span className="nd-file-link-box nd" aria-hidden="true">
-        {children}
+        {mark}
         {folder === '' ? null : <span className="nd-file-link-folder nd" data-text={inCell(folder)} />}
-        <span className="nd-file-link-name nd" data-start={inCell(start)} data-end={inCell(end)} />
-        {more}
+        <span
+          className="nd-file-link-name nd"
+          data-start={inCell(end ? start : rest)}
+          data-end={inCell(end ? rest : '')}
+        />
+        {/* With a text in them, a copy would have one more line. */}
+        {lines ? <span className="nd-file-link-lines nd" data-text={`${last}:${lines}`} /> : null}
+        {note ? <span className="nd-file-link-note nd" data-text={` ${note}`} /> : null}
       </span>
     </>
   );
 }
 
-/** A line can break only after a "/", and not at a hyphen or a space. Only the screen gets these signs. */
+/** A line can break only after a "/", and not at a hyphen, a space or the icon. Only the screen gets these signs. */
 function inCell(text: string): string {
-  return text.replaceAll('-', '-\u2060').replaceAll(' ', '\u00A0').replaceAll(/[/\\]/g, '$&\u200B');
+  return `\u2060${text}`
+    .replaceAll('-', '-\u2060')
+    .replaceAll(' ', '\u00A0')
+    .replaceAll(/[/\\]/g, '$&\u200B');
 }
 
 /**
@@ -149,12 +186,7 @@ export const FileLink = withRef(function FileLink<Path extends string>(
       </code>
     );
   const said = name ?? [label ?? path, lines, note].filter(Boolean).join(' ');
-  const end = (
-    <>
-      {lines ? <span className="nd-file-link-lines nd">:{lines}</span> : null}
-      {note ? <span className="nd-file-link-note nd"> {note}</span> : null}
-    </>
-  );
+  const quiet = note ? <span className="nd-file-link-note nd"> {note}</span> : null;
   const mark = (
     <span className="nd-file-link-icon nd" aria-hidden="true">
       {busy ? <Spinner kind="dots" /> : (icon ?? <FileIcon />)}
@@ -164,13 +196,11 @@ export const FileLink = withRef(function FileLink<Path extends string>(
   const content =
     label !== undefined || path.length <= short ? (
       <span className="nd-file-link-short nd" data-label={label === undefined ? undefined : ''}>
-        {label === undefined ? pieces(path, mark) : wordsOf(label, mark)}
-        {end}
+        {label === undefined ? pieces(path, mark, lines) : wordsOf(label, mark, lines)}
+        {quiet}
       </span>
     ) : (
-      <Long path={lines ? `${path}:${lines}` : path} end={end}>
-        {mark}
-      </Long>
+      <Long path={path} lines={lines} note={note} mark={mark} />
     );
   if (plain) {
     // An application in JavaScript can give a handler too.

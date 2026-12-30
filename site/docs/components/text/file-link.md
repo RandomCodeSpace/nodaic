@@ -9,8 +9,9 @@ order: 409
 Give the name as `path`, with or without its folder. With `href`, it is a link. Without `href`, it is a button.
 
 The line keeps its height. If there is no room for a long name, the folder goes away first, and then the middle of the
-name. The ending always stays. In a cell of a table, the name goes to the next line only after a "/". A copy of the text
-always has the complete name.
+name. The ending always stays. In a cell of a table, the name goes to the next line only after a "/", and the
+column gets the room for the name with the number of its line. The number never stands alone. A copy of the text always has
+the complete name.
 
 ## Show that the file opens
 

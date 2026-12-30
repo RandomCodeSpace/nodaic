@@ -155,12 +155,31 @@
     display: inline;
     direction: ltr;
     overflow: visible;
-    overflow-wrap: normal;
+    /* A column gets the room for a complete piece. Only a piece that is longer than its cell breaks. */
+    overflow-wrap: break-word;
     white-space: normal;
   }
 
   :is(td, th) .nd-file-link-short {
     white-space: normal;
+  }
+
+  /*
+   * A piece of a short path, the last one with the number of its line: a column gets the room for it. Only in a cell that is
+   * narrower does it break inside. The long form does the same with signs that forbid a break.
+   */
+  :is(td, th) .nd-file-link-piece {
+    display: inline-block;
+    inline-size: max-content;
+    /* The space of the ground stands around it. */
+    max-inline-size: calc(100% - 0.6em);
+    overflow-wrap: break-word;
+    vertical-align: baseline;
+    white-space: normal;
+  }
+
+  :is(td, th) .nd-file-missing {
+    overflow-wrap: break-word;
   }
 
   /* Here nothing is cut, and the marks for the direction would change where the line can break. */
@@ -191,6 +210,10 @@
   .nd-file-link-note {
     flex: none;
     white-space: pre;
+
+    &[data-text]::before {
+      content: attr(data-text);
+    }
   }
 
   .nd-file-link-note {

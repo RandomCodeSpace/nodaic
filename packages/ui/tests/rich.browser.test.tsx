@@ -4,6 +4,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, inject, test, vi } f
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import '../src/looks/paper-fonts.css';
+import './rooms.css';
 import paper from '../src/looks/paper.css?inline';
 import * as ui from '../src/index.ts';
 import { beside, inside, parts } from './parts.tsx';
@@ -681,6 +682,122 @@ describe('FileLink', () => {
     if (lines) expect(link?.textContent).toBe(lines.join(''));
     const cell = screen.container.querySelector('td');
     expect(cell?.scrollWidth).toBeLessThanOrEqual(cell?.clientWidth ?? 0);
+  });
+
+  describe.each([
+    'data-model.md',
+    'src/credit-notes/monthly-credit.ts',
+    'packages/server/src/the-session-store-of-the-user.ts',
+  ])('the number of a line stays with the end of the name: %s', (path) => {
+    const words = 'Some words that say what is wrong in this file, and what a person can do about it now.';
+    const links = [
+      <FileLink key="a" path={path} lines="124-130" href="/a" />,
+      <FileLink key="b" path={path} lines="124-130" onClick={() => undefined} />,
+      <FileLink key="c" path={path} lines="124-130" plain />,
+    ];
+    const table = (
+      <table>
+        <tbody>
+          {links.map((link) => (
+            <tr key={link.key}>
+              <td>{link}</td>
+              <td>{words}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    );
+    /** The number is one box, and it starts with the last letters of the name. */
+    const check = (): void => {
+      const numbers = [...document.querySelectorAll('.nd-file-link-lines')];
+      expect(numbers).toHaveLength(3);
+      for (const number of numbers) {
+        expect(number.getClientRects()).toHaveLength(1);
+        expect(number.textContent || number.getAttribute('data-text')).toBe(`${path.slice(-3)}:124-130`);
+        const cell = number.closest('td') ?? document.body;
+        expect(cell.scrollWidth).toBeLessThanOrEqual(cell.clientWidth + 1);
+      }
+    };
+    test.each([
+      ['Markdown', <Prose key="">{table}</Prose>],
+      [
+        'ProseTable',
+        <Prose key="">
+          <ui.ProseTable>{table}</ui.ProseTable>
+        </Prose>,
+      ],
+      [
+        'Table',
+        <ui.Table
+          key=""
+          caption="Faults"
+          columns={[
+            { key: 'file', header: 'File', cell: ({ link }: { link: ReactElement }) => link },
+            { key: 'fault', header: 'Fault', cell: () => words },
+          ]}
+          rows={links.map((link) => ({ link }))}
+          rowKey={({ link }) => String(link.key)}
+        />,
+      ],
+    ])('in a column with room, on the line of the name: %s', async (_, part) => {
+      for (const direction of ['ltr', 'rtl']) {
+        document.documentElement.dir = direction;
+        await page.viewport(900, 700);
+        const screen = await render(part);
+        check();
+        for (const link of document.querySelectorAll('.nd-file-link')) {
+          const number = link.querySelector('.nd-file-link-lines')?.getBoundingClientRect() ?? new DOMRect();
+          // More of the name stands before it in the same line.
+          const starts = [...link.querySelectorAll('svg, .nd-file-link-piece, .nd-file-link-name')]
+            .flatMap((each) => Array.from(each.getClientRects()))
+            .filter(({ top, bottom }) => top < number.bottom - 4 && bottom > number.top + 4)
+            .map(({ left }) => left);
+          expect(number.left - Math.min(...starts)).toBeGreaterThan(40);
+        }
+        await screen.unmount();
+      }
+      document.documentElement.removeAttribute('dir');
+    });
+
+    test('in a cell of 120 px, nothing goes out of the cell', async () => {
+      await page.viewport(900, 700);
+      await render(<div className="test-small-cells">{table}</div>);
+      for (const cell of document.querySelectorAll('td:first-child'))
+        expect(cell.getBoundingClientRect().width).toBeCloseTo(120, 0);
+      check();
+      for (const part of document.querySelectorAll('.nd-file-link *')) {
+        const cell = part.closest('td')?.getBoundingClientRect() ?? new DOMRect();
+        for (const { left, right } of part.getClientRects()) {
+          // The ground can go a little over the edge, but never the letters.
+          expect(left).toBeGreaterThanOrEqual(cell.left - 1.5);
+          expect(right).toBeLessThanOrEqual(cell.right + 1.5);
+        }
+      }
+    });
+
+    test('a copy has no more signs, in a text and in a cell', async () => {
+      const both = [`The file ${path}:124-130 has the total.`, `${path}:124-130`];
+      await render(
+        <>
+          {line(<FileLink path={path} lines="124-130" href="/a" />)}
+          <table>
+            <tbody>
+              <tr>
+                <td>
+                  <FileLink path={path} lines="124-130" href="/a" />
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </>,
+      );
+      for (const [at, name] of ['p', 'td'].entries()) {
+        const element = document.querySelector(name);
+        if (element) getSelection()?.selectAllChildren(element);
+        expect(getSelection()?.toString().trim()).toBe(both[at]);
+      }
+      getSelection()?.removeAllRanges();
+    });
   });
 
   test.each(['src/total.ts', 'src/components/a-long-name-of-a-file.test.tsx'])(

@@ -1,4 +1,4 @@
-import { BackProvider } from '@nodaic/ui';
+import { BackProvider, FileLink } from '@nodaic/ui';
 import { createRef, useMemo, useState, cloneElement, type ReactElement } from 'react';
 import { afterEach, describe, expect, onTestFinished, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
@@ -1128,4 +1128,45 @@ describe('what it shares with AnswerTable', () => {
     await page.getByRole('button', { name: 'Next page' }).click();
     await expect.poll(() => document.querySelector('output')?.textContent).toBe('3 rows. 3–3 of 3');
   });
+});
+
+test('the number of a line stays with the name of its file, also in a narrow column', async () => {
+  const paths = [
+    'data-model.md',
+    'src/credit-notes/monthly-credit.ts',
+    'packages/server/src/the-session-store.ts',
+  ];
+  const words = 'Some words that say what is wrong in this file, and what a person can do about it now.';
+  for (const width of [undefined, 9]) {
+    const screen = await render(
+      <DataTable
+        caption="Faults"
+        columns={[
+          {
+            key: 'file',
+            header: 'File',
+            value: ({ path }) => path,
+            cell: ({ path }) => <FileLink path={path} lines="124" href="/a" />,
+            ...(width === undefined ? {} : { width }),
+          },
+          { key: 'fault', header: 'Fault', cell: () => words },
+        ]}
+        rows={paths.map((path) => ({ path }))}
+        rowKey={({ path }) => path}
+      />,
+    );
+    const numbers = [...document.querySelectorAll('.nd-file-link-lines')];
+    expect(numbers).toHaveLength(3);
+    for (const [at, number] of numbers.entries()) {
+      const cell = number.closest('td') ?? document.body;
+      expect(number.getClientRects()).toHaveLength(1);
+      expect(number.textContent || number.getAttribute('data-text')).toBe(
+        `${paths[at]?.slice(-3) ?? ''}:124`,
+      );
+      expect(number.getBoundingClientRect().right).toBeLessThanOrEqual(
+        cell.getBoundingClientRect().right + 1,
+      );
+    }
+    await screen.unmount();
+  }
 });
