@@ -68,6 +68,17 @@ function place(
   else drawing.dataset['cut'] = sides;
 }
 
+/** The last thing at a point lies above the others. */
+const at = <Found extends Element>(all: Iterable<Found>, { clientX: x, clientY: y }: MousePoint) =>
+  [...all].findLast((one) => {
+    const { left, right, top, bottom } = one.getBoundingClientRect();
+    return x >= left && x <= right && y >= top && y <= bottom;
+  });
+type MousePoint = Pick<MouseEvent, 'clientX' | 'clientY'>;
+
+/** The click of a finger comes later than the end of its press, in milliseconds. */
+const late = 300;
+
 const focusable = 'a[href], button, input, select, textarea, [tabindex]:not([tabindex="-1"])';
 
 export function Stage<Node extends GraphNode>({
@@ -110,6 +121,10 @@ export function Stage<Node extends GraphNode>({
     if (!stage || !graph) return undefined;
     const start = (): void => latest.current.onStart();
     const stopQuiet = watchQuiet(graph, () => latest.current.onNear(), start);
+    let end: ReturnType<typeof setTimeout> | undefined;
+    const free = (): void => {
+      handRef.current.isHeld = false;
+    };
     let down: { x: number; y: number; isMouse: boolean } | undefined;
     let isDrag = false;
     let last: { x: number; y: number } | undefined;
@@ -130,16 +145,16 @@ export function Stage<Node extends GraphNode>({
     const onDown = (event: PointerEvent): void => {
       if (event.button === 0 && event.isPrimary) {
         down = { x: event.clientX, y: event.clientY, isMouse: event.pointerType === 'mouse' };
+        clearTimeout(end);
         handRef.current.isHeld = true;
       }
       start();
     };
     // The click comes after the end of the press, and it still needs the picture.
-    const onEnd = (): void => {
+    const onEnd = ({ type }: Event): void => {
       down = undefined;
-      setTimeout(() => {
-        handRef.current.isHeld = false;
-      });
+      clearTimeout(end);
+      end = setTimeout(free, type === 'pointerup' ? late : 0);
     };
     const signal = new AbortController();
     const options = { signal: signal.signal };
@@ -148,16 +163,17 @@ export function Stage<Node extends GraphNode>({
     stage.addEventListener('focusin', start, options);
     window.addEventListener('pointerup', onEnd, options);
     window.addEventListener('pointercancel', onEnd, options);
+    window.addEventListener('click', onEnd, options);
     const own = handRef.current;
     own.pass = () => {
       const active = stage.contains(document.activeElement) ? document.activeElement : null;
       const item = active?.closest('.nd-graph-item');
-      const at = item ? [...stage.querySelectorAll('.nd-graph-item')].indexOf(item) : -1;
+      const index = item ? [...stage.querySelectorAll('.nd-graph-item')].indexOf(item) : -1;
       const inside = item && active ? [...item.querySelectorAll(focusable)].indexOf(active) : -1;
       const grab = isDrag ? down : undefined;
       return (live) => {
         if (active) {
-          const id = latest.current.nodes[at]?.id;
+          const id = latest.current.nodes[index]?.id;
           const node = [...live.querySelectorAll<HTMLElement>('.react-flow__node')].find((one) =>
             id === undefined ? one.tabIndex === 0 : one.dataset['id'] === id,
           );
@@ -179,6 +195,7 @@ export function Stage<Node extends GraphNode>({
     };
     return () => {
       signal.abort();
+      clearTimeout(end);
       stopQuiet();
       own.isHeld = false;
       own.pass = noHand().pass;
@@ -192,9 +209,27 @@ export function Stage<Node extends GraphNode>({
       {...(isThere ? { tabIndex: 0, role: 'group', 'aria-label': label } : {})}
       onClick={(event) => {
         // The same as in the live graph.
-        const item = event.target instanceof Element ? event.target.closest('.nd-graph-item') : null;
-        const at = item ? [...event.currentTarget.querySelectorAll('.nd-graph-item')].indexOf(item) : -1;
-        const id = nodes[at]?.id;
+        const items = [...event.currentTarget.querySelectorAll('.nd-graph-item')];
+        const target = event.target instanceof Element ? event.target.closest('.nd-graph-item') : null;
+        // Some WebKit browsers do not find the HTML in a drawing, and give the click to the drawing.
+        const item = target ?? at(items, event);
+        const inside = target ? undefined : at(item?.querySelectorAll(focusable) ?? [], event);
+        if (inside) {
+          const { clientX, clientY, ctrlKey, metaKey, shiftKey, altKey } = event;
+          const keys = { ctrlKey, metaKey, shiftKey, altKey };
+          inside.dispatchEvent(
+            new MouseEvent('click', {
+              bubbles: true,
+              cancelable: true,
+              view: window,
+              clientX,
+              clientY,
+              ...keys,
+            }),
+          );
+          return;
+        }
+        const id = item ? nodes[items.indexOf(item)]?.id : undefined;
         if (id === undefined) onSelect([]);
         else if (event.ctrlKey || event.metaKey || event.shiftKey)
           onSelect(selected.has(id) ? [...selected].filter((one) => one !== id) : [...selected, id]);

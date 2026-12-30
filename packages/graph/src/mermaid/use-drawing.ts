@@ -136,7 +136,7 @@ export interface PlaceWidth {
 
 export function useWidth(area: RefObject<HTMLElement | null>, where: Where): PlaceWidth {
   const [width, setWidth] = useState({ width: stepped(useFirstWidth(where)), isCorrected: false });
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!area.current) return undefined;
     let isFirst = true;
     return watchSize(area.current, (value) => {
@@ -159,7 +159,7 @@ export function useNarrow(block: RefObject<HTMLElement | null>): boolean | undef
   // HTML from a server does not know it, and the first drawing in the browser must be the same.
   const started = useStarted();
   const [isNarrow, setNarrow] = useState(started ? lastNarrow : undefined);
-  useEffect(
+  useLayoutEffect(
     () =>
       block.current
         ? watchSize(block.current, (width) => {
@@ -312,7 +312,7 @@ export function useReserved<View extends AnyView>(
   useEffect(() => {
     tell.current = onDrawn;
   });
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!area.current) return undefined;
     return watchSize(area.current, (now, height) => {
       if (isDrawn && view !== 'source' && height > 0) {

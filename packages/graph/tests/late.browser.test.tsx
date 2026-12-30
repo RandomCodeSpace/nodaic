@@ -74,6 +74,21 @@ const scrolling = (): (() => void) => {
   return () => clearInterval(timer);
 };
 
+/** The page says that it scrolls, but nothing moves: a program that presses waits for an element that stands still. */
+const saying = (): (() => void) => {
+  const timer = setInterval(() => document.dispatchEvent(new Event('scroll')), 40);
+  return () => clearInterval(timer);
+};
+/** A press at the place of an element. The picture or the live graph gets it, as with a person. */
+const pressAt = async (element: Element): Promise<void> => {
+  const graph = document.querySelector('.nd-graph');
+  if (!graph) throw new Error('There is no graph.');
+  const { left, top } = graph.getBoundingClientRect();
+  const place = element.getBoundingClientRect();
+  const position = { x: place.left + place.width / 2 - left, y: place.top + place.height / 2 - top };
+  await userEvent.click(graph, { position });
+};
+
 const scrolls = (calls: readonly (readonly unknown[])[]): number =>
   calls.filter(([type]) => type === 'scroll').length;
 const Moving = ({ children }: { children: ReactNode }): ReactElement => (
@@ -239,14 +254,14 @@ describe('a person who wants to use the graph does not wait, also while the page
         <Simple onSelectedChange={change} />
       </Moving>,
     );
-    const stop = scrolling();
+    const stop = saying();
     await wait(200);
     expect(live()).toBe(0);
     const name = [...stage().querySelectorAll<HTMLElement>('.nd-graph-name')].find(
       ({ textContent }) => textContent.trim() === 'Step 1',
     );
     if (!name) throw new Error('There is no step.');
-    await userEvent.click(name);
+    await pressAt(name);
     await isLive();
     stop();
     expect(change.mock.calls).toEqual([[['n1']]]);
@@ -268,12 +283,80 @@ describe('a person who wants to use the graph does not wait, also while the page
         />
       </Moving>,
     );
-    const stop = scrolling();
+    const stop = saying();
     await wait(200);
-    await userEvent.click(page.getByRole('button', { name: 'Open' }).first());
+    await pressAt(page.getByRole('button', { name: 'Open' }).first().element());
     await isLive();
     stop();
     expect(press).toHaveBeenCalledTimes(1);
+  });
+
+  test('a press that the browser gives to the drawing still finds the button and the node below it', async () => {
+    const press = vi.fn<() => void>();
+    const change = vi.fn<(ids: readonly string[]) => void>();
+    await render(
+      <Moving>
+        <Simple
+          onSelectedChange={change}
+          renderNode={({ id }) =>
+            id === 'n1' && (
+              <button type="button" onClick={press}>
+                Open
+              </button>
+            )
+          }
+        />
+      </Moving>,
+    );
+    const stop = saying();
+    const drawing = stage().querySelector('.nd-graph-drawing');
+    const click = (element: Element): void => {
+      const { left, top, width, height } = element.getBoundingClientRect();
+      const place = { clientX: left + width / 2, clientY: top + height / 2 };
+      drawing?.dispatchEvent(new MouseEvent('click', { bubbles: true, ...place }));
+    };
+    click(page.getByRole('button', { name: 'Open' }).first().element());
+    expect(press).toHaveBeenCalledTimes(1);
+    const last = [...stage().querySelectorAll('.nd-graph-item')].at(-1);
+    if (last) click(last);
+    await expect.poll(() => change.mock.calls).toEqual([[['n1']], [['n2']]]);
+    stop();
+  });
+
+  // A press that begins on the picture needs the picture for its click.
+  test('the picture goes away in the same moment in which the live graph is ready', async () => {
+    let pictures = -1;
+    await render(<Simple />);
+    const watch = new MutationObserver(() => {
+      if (pictures < 0 && document.querySelector('.nd-graph-live[data-ready]'))
+        pictures = document.querySelectorAll('.nd-graph-stage').length;
+    });
+    watch.observe(document.body, { subtree: true, attributeFilter: ['data-ready'] });
+    await isLive();
+    watch.disconnect();
+    expect(pictures).toBe(0);
+  });
+
+  test('the picture waits for the late click of a finger', async () => {
+    await render(
+      <Moving>
+        <Simple />
+      </Moving>,
+    );
+    const finger = { bubbles: true, isPrimary: true, button: 0, pointerType: 'touch' };
+    const target = stage();
+    target.dispatchEvent(new PointerEvent('pointerdown', finger));
+    await expect.poll(live, slow).toBe(3);
+    await wait(200);
+    // React Flow makes its nodes visible by itself. Here they would take the end of the press, and no node gets a click.
+    const node = [...document.querySelectorAll('.react-flow__node')][1];
+    const { left = 0, top = 0, width = 0, height = 0 } = node?.getBoundingClientRect() ?? {};
+    expect(target.contains(document.elementFromPoint(left + width / 2, top + height / 2))).toBe(true);
+    target.dispatchEvent(new PointerEvent('pointerup', finger));
+    await wait(120);
+    expect(document.contains(target)).toBe(true);
+    target.click();
+    await isLive();
   });
 
   test('a drag that starts on the picture moves the node of the live graph', async () => {

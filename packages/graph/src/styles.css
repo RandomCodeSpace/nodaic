@@ -219,6 +219,11 @@
 
   .nd-graph-live:not([data-ready]) {
     visibility: hidden;
+
+    /* React Flow makes each node visible by itself. It would lie on the picture too early, and take the end of a press. */
+    & .react-flow__node {
+      visibility: hidden !important;
+    }
   }
 
   .nd-graph-live:focus {

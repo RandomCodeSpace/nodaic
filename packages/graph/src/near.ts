@@ -54,6 +54,10 @@ function makeSizes(): ResizeObserver {
   });
 }
 
+/**
+ * Call it in a layout effect. React can run a late effect inside the callback of a different observer. The new element is too
+ * late for the frame there, and the browser reports an error to the page.
+ */
 export function watchSize(element: Element, tell: TellSize): Tell {
   sizes ??= makeSizes();
   const all = sized.get(element) ?? new Set();
@@ -103,6 +107,7 @@ function makeStands(): ResizeObserver {
  *
  * `tell` may only change what gives no other size to an element, for example the attributes of a drawing. A change of a size
  * or of a React state here makes the browser report "ResizeObserver loop" to the page. For these, there is `watchSize`.
+ * Call it in a layout effect too.
  */
 export function watchStand(element: Element, tell: TellStand): Tell {
   stands ??= makeStands();
