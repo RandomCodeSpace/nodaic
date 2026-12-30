@@ -1,15 +1,15 @@
 @layer nodaic.parts {
   .nd-conversation {
     position: relative;
-    display: flex;
+    display: grid;
     flex: 1;
-    flex-direction: column;
+    grid-template: minmax(0, 1fr) auto / minmax(0, 1fr);
     min-inline-size: 0;
     min-block-size: 0;
   }
 
   .nd-conversation-view {
-    flex: 1;
+    grid-area: 1 / 1;
     min-block-size: 0;
     overflow: hidden auto;
     overscroll-behavior: contain;
@@ -90,8 +90,24 @@
     margin-block-start: -1px;
   }
 
+  /* It has the size of the box, and not of its content. The rail and the soft edge are below it. */
+  .nd-conversation-over {
+    grid-area: 1 / 1;
+    display: grid;
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+    z-index: 2;
+    overflow: hidden auto;
+    overscroll-behavior: contain;
+    background: var(--nd-surface);
+    contain: size;
+
+    &:focus {
+      outline: none;
+    }
+  }
+
   .nd-conversation-dock {
-    flex: none;
+    grid-area: 2 / 1;
     box-sizing: border-box;
     inline-size: 100%;
     max-inline-size: 47rem;

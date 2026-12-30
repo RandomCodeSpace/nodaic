@@ -175,7 +175,7 @@
     "path": "packages/chat/dist/index.js",
     "import": "{ Conversation }",
     "ignore": ["react", "react-dom", "@nodaic/ui"],
-    "limit": "4.1 kB"
+    "limit": "4.3 kB"
   },
   {
     "name": "Chat: Composer",

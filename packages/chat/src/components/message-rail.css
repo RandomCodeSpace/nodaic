@@ -5,6 +5,10 @@
     inset: 0;
     z-index: 1;
     pointer-events: none;
+
+    [data-nd-over] ~ & {
+      visibility: hidden;
+    }
   }
 
   .nd-message-rail {
