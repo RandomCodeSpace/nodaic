@@ -730,7 +730,8 @@ describe('the mark of the last jump', () => {
     await expectNoFaults();
     await screen.rerender(<Jump code={code} />);
     expect([...goals(), ...present()]).toEqual([]);
-  });
+    // `axe` needs some seconds for the many lines of the middle file.
+  }, 20_000);
 
   test('is different from a selected line, and both can be on one line', async () => {
     const change = vi.fn();
