@@ -119,8 +119,8 @@
 
   /* The words of the user are on a card. The answer is text on the page. */
   .nd-message[data-from='user'] > .nd-message-body {
-    /* The room at its start shows who wrote. On a phone, 75 % would break each short sentence. */
-    --nd-message-wide: max(75%, min(100% - 2.5rem, 20rem));
+    /* The room at its start shows who wrote. On a phone, 88 % would break each short sentence. */
+    --nd-message-wide: max(88%, min(100% - 2.5rem, 20rem));
     max-inline-size: min(var(--nd-message-wide), 45rem);
     /* The border is a part of the space. */
     padding: calc(var(--nd-bubble-block) - 1px + var(--nd-nudge) / 2) calc(var(--nd-bubble-inline) - 1px)

@@ -383,6 +383,63 @@ describe('the sizes', () => {
   });
 });
 
+/** The keys of our application that something read. */
+const keys = (read: { mock: { calls: string[][] } }): string[] =>
+  read.mock.calls.map(([key = '']) => key).filter((key) => key.startsWith('app:'));
+
+const withText = (count: number): ReactElement => (
+  <App storageKey="app">
+    <p>Text {count}</p>
+  </App>
+);
+
+describe('the storage', () => {
+  test('is read one time for each part that is there, and not again in each render', async () => {
+    await page.viewport(1600, 800);
+    localStorage.setItem('app:sidebar', '300');
+    const read = vi.spyOn(Storage.prototype, 'getItem');
+    const screen = await render(withText(0));
+    for (let count = 1; count <= 20; count++) await screen.rerender(withText(count));
+    expect(width(screen, 'side')).toBe(300);
+    // There is nothing at the bottom.
+    expect(keys(read).toSorted()).toEqual(['app:panel', 'app:sidebar']);
+  });
+
+  test('of a part that comes later is read when it comes', async () => {
+    await page.viewport(1600, 800);
+    localStorage.setItem('app:bottom', '250');
+    const read = vi.spyOn(Storage.prototype, 'getItem');
+    const screen = await render(<App storageKey="app" />);
+    expect(keys(read)).not.toContain('app:bottom');
+    await screen.rerender(<App storageKey="app" bottom={{ label: 'Output', content: 'Lines' }} />);
+    expect(keys(read).filter((key) => key === 'app:bottom')).toHaveLength(1);
+    // The room for it is measured after the first picture.
+    await expect
+      .element(screen.getByRole('separator', { name: 'Output' }))
+      .toHaveAttribute('aria-valuenow', '250');
+  });
+
+  test.each([null, 'app:sidebar'])('can change in a different tab: %s', async (key) => {
+    await page.viewport(1600, 800);
+    localStorage.setItem('app:sidebar', '300');
+    const screen = await render(<App storageKey="app" />);
+    expect(width(screen, 'side')).toBe(300);
+    localStorage.setItem('app:sidebar', '400');
+    window.dispatchEvent(new StorageEvent('storage', { key, storageArea: localStorage }));
+    await expect.poll(() => width(screen, 'side')).toBe(400);
+  });
+
+  test('can change while no workspace is there', async () => {
+    await page.viewport(1600, 800);
+    localStorage.setItem('app:sidebar', '300');
+    const first = await render(<App storageKey="app" />);
+    await first.unmount();
+    localStorage.setItem('app:sidebar', '400');
+    const screen = await render(<App storageKey="app" />);
+    expect(width(screen, 'side')).toBe(400);
+  });
+});
+
 test('the server writes the normal sizes, and the page then has the size of the user', async () => {
   await page.viewport(1600, 800);
   localStorage.setItem('app:panel', '500');

@@ -87,10 +87,12 @@
     & dd {
       flex-basis: 7rem;
     }
+  }
 
-    &[data-compact] {
-      grid-template-columns: var(--nd-first-column) minmax(0, 1fr);
-    }
+  /* Alone in a text, the names take only the room of their words. */
+  .nd-prose:has(.nd-list[data-marks='word'], .nd-description-place ~ .nd-description-place)
+    .nd-description-list[data-compact][data-orientation='horizontal'] {
+    grid-template-columns: var(--nd-first-column) minmax(0, 1fr);
   }
 
   .nd-description-place {

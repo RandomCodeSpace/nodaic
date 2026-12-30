@@ -297,3 +297,12 @@ test.runIf(server.browser === 'chromium')(
     expect(lead && getComputedStyle(lead, '::after').opacity).toBe('0.6');
   },
 );
+
+test('the word of a turn that stopped has the color of a text, and its facts are quiet', async () => {
+  await render(<TurnLine state="stopped" time="4s" detail="Text" />);
+  const [state, line] = ['.nd-turn-state', '.nd-turn-text'].map((part) =>
+    color(document.querySelector(part)),
+  );
+  expect(state).not.toBe(line);
+  expect(state).toBe(getComputedStyle(document.body).color);
+});

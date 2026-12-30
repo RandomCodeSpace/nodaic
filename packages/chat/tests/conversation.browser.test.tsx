@@ -765,13 +765,13 @@ describe('the card of the user', () => {
     }
   });
 
-  test('has 75 % of the column, and never more than 45rem', async () => {
+  test('has 88 % of the column, and never more than 45rem', async () => {
     await page.viewport(1300, 700);
     const screen = await render(alone());
     expect(userCard().width).toBeCloseTo(45 * 16, 0);
     // The list has a width of its own.
     await screen.rerender(both({ size: 'large' }));
-    expect(userCard().width).toBeCloseTo(answer().width * 0.75, 0);
+    expect(userCard().width).toBeCloseTo(answer().width * 0.88, 0);
   });
 
   test('is low for one line, and the words have the same space on each side', async () => {

@@ -21,7 +21,8 @@
       --nd-more-height: 3.25rem;
     }
 
-    [data-more] > & {
+    /* A foot stays in view and has a line, so it shows the end of the list itself. */
+    [data-more]:not(:has(.nd-menu-foot)) > & {
       visibility: visible;
     }
   }

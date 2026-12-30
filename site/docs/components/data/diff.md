@@ -68,13 +68,15 @@ off and to say why.
 
 ## Add comments
 
-The application keeps the comments and the open boxes. With `drafts` and `onDraftsChange`, a press on the number of a
-line opens a box. On a touch screen, a press on the complete line does it.
+The application keeps the comments and the open boxes. With `drafts` and `onDraftsChange`, a press on a line or on its number
+opens a box. A press that selects a text opens nothing: a double click, or a drag with the mouse. The same is true for a
+click with Ctrl, Cmd, Shift or Alt.
 
 [Comments on lines](../../../examples/diff/comments.tsx)
 
 A comment belongs to a `side` and a `line`: `old` for a removed line, and `new` for all others. If the line is not there,
-the comment shows above the lines. `lostReason` says why.
+the comment shows above the lines. `lostReason` says why. `detail` has quiet words beside the button that removes the
+comment, for example "Not sent yet" for one that only this person sees. In a narrow place, they stand below the text.
 
 A draft has the same properties, with a `text` and an `id` that `Diff` gives. A draft with a `lostReason` stands above the
 lines too. The user can read its text, edit it and remove it.

@@ -130,6 +130,69 @@
     -webkit-line-clamp: 3;
   }
 
+  /*
+   * With the start of the answer: the message first, then its answer, and the facts in the last line. All cards with an answer
+   * have one height, so they do not jump from mark to mark. A message without an answer has the height of its words.
+   */
+  .nd-message-rail-card[data-preview] {
+    --nd-rail-card: calc(var(--nd-text-s-line) * 4 + var(--nd-text-xs-line) + 2rem + 2px);
+    inset-block-start: clamp(
+      var(--nd-rail-card) / 2 + 0.5rem,
+      var(--nd-own-card, 0px),
+      100% - var(--nd-rail-card) / 2 - 0.5rem
+    );
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    inline-size: 20rem;
+    padding: 0.625rem 0.75rem;
+    line-height: var(--nd-text-s-line);
+
+    &:has(> .nd-message-rail-reply) {
+      block-size: var(--nd-rail-card);
+    }
+
+    & > .nd-message-rail-text {
+      flex: none;
+      -webkit-line-clamp: 4;
+      font-weight: var(--nd-weight-medium);
+
+      &:has(+ .nd-message-rail-reply) {
+        -webkit-line-clamp: 2;
+      }
+    }
+
+    & > .nd-message-rail-facts {
+      order: 1;
+      justify-content: flex-start;
+      gap: 0;
+      margin-block-start: auto;
+      padding-block-start: 0.375rem;
+      line-height: var(--nd-text-xs-line);
+
+      & > .nd-message-rail-fact {
+        min-inline-size: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+
+        &::before {
+          content: '\00A0·\00A0';
+        }
+      }
+    }
+  }
+
+  .nd-message-rail-reply {
+    display: -webkit-box;
+    flex: none;
+    margin-block-start: 0.25rem;
+    overflow: hidden;
+    color: var(--nd-dim);
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+
   /* Far from the text, the marks are longer and have more room for a press. */
   @container nd-rail (width >= 56rem) {
     :not([data-width='full']) > .nd-message-rail-place > :is(.nd-message-rail, .nd-message-rail-card) {

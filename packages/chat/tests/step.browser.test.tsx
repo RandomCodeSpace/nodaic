@@ -645,3 +645,29 @@ test.runIf(server.browser === 'chromium')(
     }
   },
 );
+
+const widthOf = (part: string): number => document.querySelector(part)?.getBoundingClientRect().width ?? 0;
+
+test('a strong result is the answer to its title, so the title is cut first', async () => {
+  await page.viewport(560, 700);
+  const [title, answer] = [
+    'Which of the two forms do you want for the settings of a new project on a phone?',
+    'The one with the sheet at the bottom',
+  ];
+  const widths = async (strong: boolean): Promise<{ title: number; result: number; line: number }> => {
+    const screen = await render(<Step title={title} result={answer} strongResult={strong} detail="Text" />);
+    const found = {
+      title: widthOf('.nd-work-title'),
+      result: widthOf('.nd-work-result'),
+      line: widthOf('.nd-work-line'),
+    };
+    await screen.unmount();
+    return found;
+  };
+  const [normal, strong] = [await widths(false), await widths(true)];
+  expect(normal.result).toBeLessThan(80);
+  // Its words are complete, and it takes no more than 60 % of the line.
+  expect(strong.result).toBeGreaterThan(200);
+  expect(strong.result).toBeLessThanOrEqual(strong.line * 0.6 + 1);
+  expect(strong.title).toBeLessThan(normal.title);
+});

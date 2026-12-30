@@ -2,6 +2,7 @@
 // different one would leave the entry of the first one behind.
 
 import { useContext, useEffect, useRef } from 'react';
+import { canGoBack, dropMark, keyOf, patience } from './own-entry.ts';
 import { BackContext } from './popup.ts';
 import { useLayoutEffect } from './use-layout-effect.ts';
 
@@ -13,6 +14,9 @@ const sheets: Close[] = [];
 let waiting = false;
 /** The entry goes away, but the browser needs a moment. */
 let leaving = false;
+/** Where a move goes that did not come in time. If it comes later, it closes nothing. */
+let stray: string | undefined;
+let late: ReturnType<typeof setTimeout> | undefined;
 let listening = false;
 
 function hasEntry(): boolean {
@@ -23,6 +27,8 @@ function hasEntry(): boolean {
 function settle(): void {
   waiting = false;
   if (leaving) return;
+  // A restored tab has only this entry. With its mark, a new sheet would get none, and Back would leave the page.
+  if ((listening || sheets.length > 0) && hasEntry() && !canGoBack()) dropMark(mark);
   if (sheets.length > 0) {
     if (!listening) window.addEventListener('popstate', back);
     listening = true;
@@ -30,8 +36,9 @@ function settle(): void {
   } else if (listening && hasEntry()) {
     // The sheet closed in a different way, so its entry must go too.
     leaving = true;
+    late = setTimeout(giveUp, patience);
     history.back();
-  } else if (listening) {
+  } else if (listening && !stray) {
     window.removeEventListener('popstate', back);
     listening = false;
   }
@@ -44,8 +51,20 @@ function plan(): void {
   setTimeout(settle);
 }
 
+/** Never tries it again: if the first move is only late, two moves would leave the page. */
+function giveUp(): void {
+  leaving = false;
+  if (hasEntry()) {
+    stray = keyOf(-1);
+    dropMark(mark);
+  }
+  settle();
+}
+
 function back(): void {
+  clearTimeout(late);
   if (leaving) leaving = false;
+  else if (stray && stray === keyOf(0)) stray = undefined;
   else if (!hasEntry()) sheets.at(-1)?.current();
   plan();
 }
@@ -63,8 +82,7 @@ export function useBackButton(active: boolean, close: () => void): void {
   });
   useEffect(() => {
     if (!active) return undefined;
-    const release = hold?.(() => latest.current());
-    if (release) return release;
+    if (hold) return hold(() => latest.current(), true);
     sheets.push(latest);
     plan();
     return () => {

@@ -368,8 +368,11 @@
     text-overflow: ellipsis;
     white-space: nowrap;
 
-    /* The title says what happened, so a long result is cut first, until only its first word is there. */
-    &[data-long] {
+    /*
+     * The title says what happened, so a long result is cut first, until only its first word is there. A strong one is the
+     * answer to the title, so there the title is cut first.
+     */
+    &[data-long]:not([data-strong]) {
       flex: 0 9999 auto;
       min-inline-size: 4rem;
       max-inline-size: none;

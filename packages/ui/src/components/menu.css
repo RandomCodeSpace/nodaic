@@ -249,7 +249,7 @@
       --nd-menu-value: minmax(3.75rem, max-content);
     }
 
-    & > * {
+    & > :is(.nd-menu-heads, .nd-menu-item, .nd-menu-reason) {
       grid-column: 1 / -1;
     }
 

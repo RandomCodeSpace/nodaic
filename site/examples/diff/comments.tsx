@@ -32,7 +32,7 @@ export default function Comments(): ReactElement {
       drafts={drafts}
       onDraftsChange={setDrafts}
       onCommentAdd={({ id, side, line, text }) => {
-        setComments([...comments, { id: `${id} ${text}`, side, line, text }]);
+        setComments([...comments, { id: `${id} ${text}`, side, line, text, detail: 'Not sent yet' }]);
         setDrafts(drafts.filter((draft) => draft.id !== id));
       }}
       commentPlaceholder="What do you think?"

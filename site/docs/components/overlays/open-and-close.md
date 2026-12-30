@@ -95,7 +95,8 @@ A `Dialog`, a `Drawer` or a `Reader` can have an address of its own, for example
 Set `closeOnBack={false}`, so that it takes no part here. A menu in it still does.
 
 It works together with the router of your application, which gets no event from it. With a mouse it does nothing, because
-an open part would take away the pages for Forward. Set `always` to have it there too. A part that opened with the pointer
+an open part would take away the pages for Forward. Set `always` to have it there too. You can change it at any time,
+for example with a media query, also while a part is open. A part that opened with the pointer
 alone takes no part.
 
 ## Find what is open
