@@ -47,9 +47,10 @@
   .nd-file-link-short,
   .nd-file-link-box {
     /* The letters, the space and the corners of `Code`, because the two stand beside each other in a text. */
-    padding: 0.125em 0.3125em;
+    border-block-start: 2px solid transparent;
+    padding: 0 0.3125em calc(0.25em - 2px);
     /* The space above and below is for the eye, and does not make the line of the text higher. */
-    margin-block: -0.125em;
+    margin-block: -2px calc(2px - 0.25em);
     border-radius: var(--nd-radius-xs);
     background: var(--nd-fill);
     font-family: var(--nd-font-mono);
@@ -86,6 +87,7 @@
     }
 
     @media (forced-colors: active) {
+      border-color: Canvas;
       text-decoration: underline;
     }
   }
@@ -189,6 +191,7 @@
 
   /* On more lines, the grounds of two lines must not lie on each other. */
   :is(td, th) :is(.nd-file-link-box, .nd-file-link-short) {
+    border-block-start-width: 0;
     padding-block: 0;
     margin-block: 0;
   }
@@ -197,10 +200,16 @@
     white-space: nowrap;
   }
 
+  /* The folder, as in the long form. Its color is readable on the ground, also under the pointer. */
+  .nd-file-link:not([data-plain]) .nd-file-link-quiet {
+    color: var(--nd-dim);
+  }
+
   /* Words are a normal text, so they have the font of the text and can go to the next line. */
   .nd-file-link-short[data-label] {
     /* Letters that need the small step down are also higher, so their ground needs less space. */
-    padding-block: calc(0.125em - var(--nd-nudge));
+    border-block-start-width: calc(2px - var(--nd-nudge) * 99);
+    padding-block: 0 calc(0.25em - 2px - var(--nd-nudge) * 99);
     font-family: inherit;
     font-size: inherit;
     white-space: normal;
@@ -221,7 +230,6 @@
     font-family: var(--nd-font);
   }
 
-  /* The icon has the size of the letters, so it does not make the line higher. */
   .nd-file-link-icon {
     display: contents;
 
@@ -230,10 +238,15 @@
       display: inline-block;
       flex: none;
       align-self: center;
-      inline-size: 0.875em;
-      block-size: 0.875em;
+      /* One size in each text, or the mark of a kind of file is too small. It is lower than the letters with their space. */
+      inline-size: 0.875rem;
+      block-size: 0.875rem;
       margin-inline-end: 0.25em;
-      vertical-align: -0.08em;
+      /*
+       * Its middle is the middle of the ground, which is 0.235em and 2 px above the line of the letters. Letters that need the
+       * small step down have a lower ground.
+       */
+      vertical-align: calc(0.235em - 0.3125rem - var(--nd-nudge) * 0.65);
     }
 
     & > .nd-spinner {

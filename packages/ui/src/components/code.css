@@ -1,6 +1,11 @@
 @layer nodaic.parts {
   .nd-code {
-    padding: 0.125em 0.3125em;
+    /*
+     * The space above the letters is a border, because a browser gives a border complete pixels of the screen. With a part of a
+     * pixel, Chromium paints the letters one pixel below the ones of the sentence. The rest of the space is below.
+     */
+    border-block-start: 2px solid transparent;
+    padding: 0 0.3125em calc(0.25em - 2px);
     border-radius: var(--nd-radius-xs);
     background: var(--nd-fill);
     font-family: var(--nd-font-mono);
@@ -8,5 +13,9 @@
     overflow-wrap: anywhere;
     -webkit-box-decoration-break: clone;
     box-decoration-break: clone;
+
+    @media (forced-colors: active) {
+      border-color: Canvas;
+    }
   }
 }

@@ -192,9 +192,15 @@
 
     /* In a block, the code has no surface of its own. */
     & code:--text:not(pre *) {
-      padding: 0.125em 0.3125em;
+      /* As in `code.css`: complete pixels above the letters */
+      border-block-start: 2px solid transparent;
+      padding: 0 0.3125em calc(0.25em - 2px);
       border-radius: var(--nd-radius-xs);
       background: var(--nd-fill);
+
+      @media (forced-colors: active) {
+        border-color: Canvas;
+      }
     }
 
     /* Long lines wrap. A box that scrolls would need a place in the tab order. Code is never right to left. */
