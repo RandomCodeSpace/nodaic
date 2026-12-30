@@ -268,7 +268,7 @@ test('says when the reader leaves the end, and gives the box that scrolls', asyn
 describe('a dock', () => {
   const composer = <Composer onSend={nothing} />;
 
-  test('the last message ends above it, also when it grows', async () => {
+  test('the last message ends above it, also when the field grows', async () => {
     await page.viewport(700, 600);
     const screen = await render(<List dock={composer} />);
     await frames();
@@ -691,7 +691,7 @@ describe('SelectionBar', () => {
       await pressText();
       const dock = find('.nd-conversation-dock').getBoundingClientRect();
       expect(dock.top - barBox().bottom).toBeGreaterThanOrEqual(0);
-      expect(dock.top - barBox().bottom).toBeLessThan(12);
+      expect(dock.top - barBox().bottom).toBeLessThan(32);
       const { left, right } = view().getBoundingClientRect();
       expect(Math.abs(barBox().left - left - (right - barBox().right))).toBeLessThanOrEqual(2);
       // The keyboard covers the dock.

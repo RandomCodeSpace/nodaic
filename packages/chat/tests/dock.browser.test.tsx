@@ -1,53 +1,195 @@
-import { describe, expect, test } from 'vitest';
-import { page } from 'vitest/browser';
+import { createRef, useState, type ReactElement } from 'react';
+import { describe, expect, test, vi } from 'vitest';
+import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
-import { Card } from '@nodaic/ui';
-import { Conversation, Message } from '../src/index.ts';
-import './setup.ts';
+import { Button, Card } from '@nodaic/ui';
+import {
+  Composer,
+  Conversation,
+  Message,
+  MessageRail,
+  type ConversationControl,
+  type ConversationProps,
+} from '../src/index.ts';
+import { expectNoFaults } from './setup.ts';
 import './dock.css';
 
-function dock(): HTMLElement {
-  const element = document.querySelector<HTMLElement>('.nd-conversation-dock');
-  if (!element) throw new Error('no dock');
+function find(selector: string): HTMLElement {
+  const element = document.querySelector<HTMLElement>(selector);
+  if (!element) throw new Error(`No ${selector}`);
   return element;
 }
+const dock = (): HTMLElement => find('.nd-conversation-dock');
+const view = (): HTMLElement => find('.nd-conversation-view');
+const wait = (time: number): Promise<void> => new Promise((done) => setTimeout(done, time));
+const last = (): number => find('#m29').getBoundingClientRect().bottom;
+const nothing = (): void => undefined;
+const many = Array.from({ length: 30 }, (_, index) => (
+  <Message key={index} id={`m${String(index)}`} from={index % 2 ? 'assistant' : 'user'}>
+    <p>Message {index}</p>
+  </Message>
+));
+const Chat = (props: Extract<ConversationProps, { place?: undefined }>): ReactElement => (
+  <div className="test-view">
+    <Conversation {...props}>{props.children ?? many}</Conversation>
+  </div>
+);
+const color = (element: Element): string => getComputedStyle(element).backgroundColor;
+const size = (selector: string): { left: number; right: number; width: number } => {
+  const { left, right, width } = find(selector).getBoundingClientRect();
+  return { left, right, width };
+};
+const Grows = (): ReactElement => {
+  const [count, setCount] = useState(2);
+  return (
+    <div className="test-fit">
+      <Button onClick={() => setCount(12)}>More</Button>
+      <Conversation dock="Answer">{many.slice(0, count)}</Conversation>
+    </div>
+  );
+};
 
 describe('the dock', () => {
-  const many = Array.from({ length: 30 }, (_, index) => (
-    <Message key={index} from="assistant">
-      <p>Message {index}</p>
-    </Message>
-  ));
-
-  test('stays at the end of the view, and has a soft edge only while messages are behind it', async () => {
+  test('stands below the box, and has a soft edge only while messages are behind it', async () => {
     await page.viewport(900, 600);
-    await render(
-      <div className="test-view">
-        <Conversation dock={<button type="button">Answer</button>}>{many}</Conversation>
-      </div>,
-    );
-    const view = document.querySelector('.nd-conversation-view');
-    if (!view) throw new Error('no view');
-    await expect.poll(() => view.scrollTop).toBeGreaterThan(0);
+    await render(<Chat dock={<button type="button">Answer</button>} />);
+    await expect.poll(() => view().scrollTop).toBeGreaterThan(0);
     await expect.poll(() => dock().hasAttribute('data-edge')).toBe(false);
     // The list tells the first scroll to its end in the next pictures.
-    await new Promise((done) => setTimeout(done, 100));
-    view.scrollTop = 100;
+    await wait(100);
+    view().scrollTop = 100;
     await expect.poll(() => dock().hasAttribute('data-edge')).toBe(true);
-    expect(
-      Math.abs(dock().getBoundingClientRect().bottom - view.getBoundingClientRect().bottom),
-    ).toBeLessThan(2);
-    view.scrollTop = view.scrollHeight;
+    expect(view().contains(dock())).toBe(false);
+    expect(Math.abs(dock().getBoundingClientRect().top - view().getBoundingClientRect().bottom)).toBeLessThan(
+      1,
+    );
+    view().scrollTop = view().scrollHeight;
     await expect.poll(() => dock().hasAttribute('data-edge')).toBe(false);
   });
 
   test('has the color of a card and of the page', async () => {
     const conversation = <Conversation dock="Answer">{many}</Conversation>;
     const screen = await render(<Card>{conversation}</Card>);
-    const card = document.querySelector('.nd-card');
-    expect(getComputedStyle(dock()).backgroundColor).toBe(card && getComputedStyle(card).backgroundColor);
+    expect(color(view())).toBe(color(find('.nd-card')));
     await screen.unmount();
     await render(conversation);
-    expect(getComputedStyle(dock()).backgroundColor).toBe(getComputedStyle(document.body).backgroundColor);
+    expect(color(view())).toBe(color(document.body));
   });
+
+  test('a key and a press in it do nothing in the list', async () => {
+    await page.viewport(900, 600);
+    const control = createRef<ConversationControl>();
+    await render(<Chat control={control} dock={<Composer onSend={nothing} />} />);
+    await expect.poll(() => view().scrollTop).toBeGreaterThan(0);
+    await wait(100);
+    control.current?.goTo(find('#m9'), { light: false });
+    const place = (): number =>
+      Math.round(find('#m9').getBoundingClientRect().top - view().getBoundingClientRect().top);
+    await expect.poll(() => Math.abs(place() - 12)).toBeLessThanOrEqual(1);
+    const before = place();
+    // The person writes. A message above gets its real height, and the target keeps its place.
+    await userEvent.click(page.getByRole('textbox'));
+    await userEvent.keyboard('A');
+    find('#m2').append(Object.assign(document.createElement('p'), { textContent: 'More' }));
+    await wait(50);
+    // WebKit scrolls by complete pixels.
+    expect(Math.abs(place() - before)).toBeLessThanOrEqual(1);
+    const { scrollTop } = view();
+    await userEvent.keyboard('{PageUp}{Home}');
+    await wait(100);
+    expect(view().scrollTop).toBe(scrollTop);
+  });
+
+  test('the text at the end stays above a field that grows, and other text does not move', async () => {
+    await page.viewport(900, 600);
+    await render(<Chat dock={<Composer onSend={nothing} />} />);
+    await expect.poll(() => view().scrollTop).toBeGreaterThan(0);
+    await userEvent.fill(page.getByRole('textbox'), 'One\n'.repeat(5));
+    await wait(100);
+    expect(last()).toBeLessThanOrEqual(dock().getBoundingClientRect().top);
+    expect(last()).toBeGreaterThan(dock().getBoundingClientRect().top - 24);
+    view().scrollTop = 200;
+    await wait(100);
+    const seen = [...document.querySelectorAll('.nd-message')].find(
+      (message) => message.getBoundingClientRect().top > view().getBoundingClientRect().top,
+    );
+    const top = seen?.getBoundingClientRect().top ?? 0;
+    await userEvent.fill(page.getByRole('textbox'), '');
+    await wait(100);
+    expect(Math.abs((seen?.getBoundingClientRect().top ?? 0) - top)).toBeLessThanOrEqual(1);
+  });
+});
+
+describe('the width', () => {
+  const rail = (
+    <MessageRail
+      messages={Array.from({ length: 15 }, (_, index) => ({ id: `m${String(index * 2)}`, text: 'Why?' }))}
+    />
+  );
+
+  test('`full` gives the complete width, and the rail has its room', async () => {
+    await page.viewport(1500, 600);
+    const parts = { rail, dock: <Composer onSend={nothing} />, toEndButton: true };
+    const screen = await render(<Chat {...parts} />);
+    await expect.element(page.getByRole('slider')).toBeVisible();
+    expect(size('#m1').width).toBe(46 * 16);
+    await screen.rerender(<Chat {...parts} width="full" />);
+    await expect.element(page.getByRole('slider')).toBeVisible();
+    const place = size('.test-view');
+    expect(size('#m1').width).toBeGreaterThan(place.width - 2 * 80 - 40);
+    expect(size('#m1').right).toBeLessThanOrEqual(size('[role="slider"]').left);
+    expect(Math.abs(size('.nd-composer').left - size('#m1').left)).toBeLessThanOrEqual(16);
+    const { left, right } = size('.nd-conversation-jump');
+    expect(Math.abs((left + right) / 2 - (place.left + place.right) / 2)).toBeLessThan(1);
+    await expectNoFaults();
+  });
+
+  test('in a small place, both forms are the same', async () => {
+    await page.viewport(500, 600);
+    const screen = await render(<Chat rail={rail} dock={<Composer onSend={nothing} />} />);
+    const [text, field] = [size('#m1'), size('.nd-composer')];
+    await screen.rerender(<Chat width="full" rail={rail} dock={<Composer onSend={nothing} />} />);
+    expect(size('#m1')).toEqual(text);
+    expect(size('.nd-composer')).toEqual(field);
+    await wait(100);
+    await expect.element(page.getByRole('slider')).not.toBeInTheDocument();
+  });
+
+  test('a place without a height or a width of its own takes the ones of the content', async () => {
+    await page.viewport(1000, 600);
+    await render(<Grows />);
+    const before = view().getBoundingClientRect();
+    expect(before.height).toBeGreaterThan(50);
+    expect(before.width).toBeGreaterThan(400);
+    await userEvent.click(page.getByRole('button', { name: 'More' }));
+    await expect.poll(() => view().getBoundingClientRect().height).toBeGreaterThan(before.height * 2);
+    expect(view().scrollHeight).toBe(view().clientHeight);
+  });
+});
+
+test('the line for the focus shows only after a key', async () => {
+  await page.viewport(900, 600);
+  const focus = vi.fn<() => void>();
+  await render(
+    <div className="test-view">
+      <Conversation place="own" atEnd onToEnd={nothing} onFocus={focus}>
+        {many}
+      </Conversation>
+    </div>,
+  );
+  const line = (): string => getComputedStyle(view()).outlineStyle;
+  await userEvent.click(view());
+  expect(document.activeElement).toBe(view());
+  await userEvent.keyboard('{PageDown}{PageUp}');
+  expect(line()).toBe('none');
+  view().blur();
+  await userEvent.click(document.body, { position: { x: 1, y: 1 } });
+  await userEvent.keyboard('{Tab}');
+  if (document.activeElement !== view()) view().focus();
+  expect(line()).toBe('solid');
+  expect(getComputedStyle(view()).outlineWidth).toBe('1px');
+  view().blur();
+  view().focus();
+  expect(focus.mock.calls.length).toBeGreaterThan(1);
+  await expectNoFaults();
 });

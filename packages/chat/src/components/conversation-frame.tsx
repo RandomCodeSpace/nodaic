@@ -1,6 +1,6 @@
 'use client';
 
-import { cx, useEdge } from '@nodaic/ui/internal';
+import { cx, focusCameByKey, useEdge, watchInput } from '@nodaic/ui/internal';
 import type { NativeProps } from '@nodaic/ui';
 import {
   useEffect,
@@ -27,13 +27,18 @@ export interface ConversationLook {
   label?: string;
   /** `large` is for texts that people read for a long time. A `Message` can have its own size. */
   size?: 'medium' | 'large';
+  /**
+   * `full` takes the complete width of its place, for example for code and wide tables. In a wide place, there is more
+   * space at the sides.
+   */
+  width?: 'full' | undefined;
   /** The box that scrolls. */
   scrollRef?: Ref<HTMLElement> | undefined;
   /** Before the first message, for example a button that loads older messages. */
   start?: ReactNode;
   /** After the last message. */
   end?: ReactNode;
-  /** What stands over the lower edge of the list, for example a `Composer`. The last message ends above it. */
+  /** What stands below the box that scrolls, for example a `Composer`. A key or a press in it is not one in the list. */
   dock?: ReactNode;
   /** Marks beside a long list, for the messages of the user: a `MessageRail`. */
   rail?: ReactNode;
@@ -43,7 +48,7 @@ export interface ConversationLook {
   newMessages?: number | undefined;
 }
 
-export function isThere(part: ReactNode): boolean {
+function isThere(part: ReactNode): boolean {
   return part !== undefined && part !== null && part !== false;
 }
 
@@ -55,7 +60,6 @@ interface FrameProps extends Omit<ConversationLook, 'scrollRef'> {
   view: RefObject<HTMLElement | null>;
   viewRef: Ref<HTMLElement>;
   listRef: Ref<HTMLDivElement>;
-  bottom: RefObject<HTMLDivElement | null>;
   beside: RailValue;
   toEnd: () => void;
   /** With `false`, a message that comes in is not news, for example a page of a long history. */
@@ -66,6 +70,7 @@ interface FrameProps extends Omit<ConversationLook, 'scrollRef'> {
 export function ConversationFrame({
   label,
   size,
+  width,
   start,
   end,
   dock,
@@ -78,7 +83,6 @@ export function ConversationFrame({
   view,
   viewRef,
   listRef,
-  bottom,
   beside,
   toEnd,
   hasNews,
@@ -90,6 +94,7 @@ export function ConversationFrame({
   const started = useRef(false);
   useEffect(() => {
     started.current = true;
+    watchInput();
   }, []);
 
   const news = useRef(hasNews);
@@ -130,7 +135,9 @@ export function ConversationFrame({
       </button>
     ) : null;
   const docked = isThere(dock);
-  useEdge(bottom, { side: 'bottom', on: docked });
+  const bottom = useRef<HTMLDivElement>(null);
+  const last = useRef<HTMLDivElement>(null);
+  useEdge(bottom, { side: 'bottom', mark: last, on: docked });
 
   return (
     <div
@@ -138,7 +145,9 @@ export function ConversationFrame({
       ref={outerRef}
       className={cx('nd-conversation nd-chat', outer?.className)}
       data-size={size === 'large' ? 'large' : undefined}
+      data-width={width === 'full' ? 'full' : undefined}
     >
+      {/* oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- it only looks at how the focus came */}
       <section
         // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- the keyboard must be able to scroll the list
         tabIndex={0}
@@ -146,19 +155,32 @@ export function ConversationFrame({
         ref={viewRef}
         className="nd-conversation-view nd"
         aria-label={label ?? words.conversation}
+        // After a press, a key such as Page Up makes the browser show its line for the focus. So the list has its own.
+        onFocus={(event) => {
+          box.onFocus?.(event);
+          if (event.target === event.currentTarget && focusCameByKey())
+            event.currentTarget.setAttribute('data-by-key', '');
+        }}
+        onBlur={(event) => {
+          box.onBlur?.(event);
+          // It is still the active element if the window lost the focus.
+          if (document.activeElement !== event.currentTarget)
+            event.currentTarget.removeAttribute('data-by-key');
+        }}
       >
         <div ref={listRef} className="nd-conversation-list nd">
           {start ? <div className="nd-conversation-slot nd">{start}</div> : null}
           <ConversationContext.Provider value={value}>{children}</ConversationContext.Provider>
           {end ? <div className="nd-conversation-slot nd">{end}</div> : null}
         </div>
-        {docked ? (
-          <div ref={bottom} className="nd-edge nd-edge-stick nd-conversation-dock nd" data-side="bottom">
-            {button}
-            {dock}
-          </div>
-        ) : null}
+        {docked ? <div ref={last} className="nd-conversation-last nd" /> : null}
       </section>
+      {docked ? (
+        <div ref={bottom} className="nd-edge nd-conversation-dock nd" data-side="bottom" data-nd-dock="">
+          {button}
+          {dock}
+        </div>
+      ) : null}
       {rail ? <RailContext.Provider value={beside}>{rail}</RailContext.Provider> : null}
       {/* A message writes here when it is complete. Then a screen reader says it one time. */}
       <output ref={status} className="nd-hidden nd" />
