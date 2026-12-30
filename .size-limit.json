@@ -175,7 +175,7 @@
     "path": "packages/chat/dist/index.js",
     "import": "{ Message }",
     "ignore": ["react", "react-dom", "@nodaic/ui"],
-    "limit": "2.3 kB"
+    "limit": "2350 B"
   },
   {
     "name": "Chat: Conversation",

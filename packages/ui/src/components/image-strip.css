@@ -4,8 +4,9 @@
     gap: 0.5rem;
     min-inline-size: 0;
     max-inline-size: 100%;
+    /* The line of the focus needs this room. The first picture stays in line with the text. */
     margin: 0;
-    /* The line of the focus needs this room. */
+    margin-inline-start: -0.25rem;
     padding: 0.25rem;
     list-style: none;
     overflow: auto hidden;

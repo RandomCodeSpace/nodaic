@@ -653,6 +653,26 @@ function back(element: Element | null | undefined): string | undefined {
 }
 
 describe('Message', () => {
+  test('the files of the user are in the card with the words, and the ones of an answer above them', async () => {
+    const files = <FileCard name="log.txt" size={2048} />;
+    await render(
+      <>
+        <Message from="user" attachments={files}>
+          Look at it.
+        </Message>
+        <Message from="user" attachments={files} />
+        <Message from="assistant" attachments={files}>
+          Here it is.
+        </Message>
+      </>,
+    );
+    const inCard = [...document.querySelectorAll('.nd-file-card')].map(
+      (file) => file.closest('.nd-message-body') !== null,
+    );
+    expect(inCard).toEqual([true, true, false]);
+    await expectNoFaults();
+  });
+
   test.each(looks)('each part in an own message is readable in %s %s', async (look, scheme) => {
     setLook(look, scheme);
     const content = (

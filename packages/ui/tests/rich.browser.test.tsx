@@ -119,6 +119,8 @@ test('a part of Nodaic has the same design in a text and outside of it', async (
       faults.push(
         ...found
           .filter((value, index) => value !== wanted[index])
+          // In a text, a block of code is as wide as its content.
+          .filter((value) => name !== 'CodeBlock' || !/ (?:\w+-)*(?:inline-size|width):/.test(value))
           .slice(0, 3)
           .map((value) => `${name}: ${value}, and not ${String(wanted[found.indexOf(value)])}`),
       );

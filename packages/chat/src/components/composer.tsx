@@ -324,11 +324,24 @@ export const Composer = withRef(function Composer(
   const sendButton = useMemo(
     () =>
       sendLabel ? (
-        <Button variant="primary" type="submit" busy={busy} disabled={!ready} className="nd-composer-send nd">
+        <Button
+          variant="primary"
+          type="submit"
+          busy={busy}
+          disabled={!ready}
+          className="nd-composer-send nd-composer-go nd"
+        >
           {sendLabel}
         </Button>
       ) : (
-        <IconButton variant="primary" type="submit" label={words.send} busy={busy} disabled={!ready}>
+        <IconButton
+          variant="primary"
+          type="submit"
+          label={words.send}
+          busy={busy}
+          disabled={!ready}
+          className="nd-composer-go nd"
+        >
           <SendIcon />
         </IconButton>
       ),
@@ -460,6 +473,7 @@ export const Composer = withRef(function Composer(
               label={words.stop}
               disabled={!onStop}
               onClick={onStop}
+              className="nd-composer-go nd"
             >
               <StopIcon />
             </IconButton>
@@ -474,7 +488,7 @@ export const Composer = withRef(function Composer(
                     variant="primary"
                     label={words.sendOptions}
                     disabled={!ready}
-                    className="nd-composer-options nd"
+                    className="nd-composer-options nd-composer-go nd"
                   >
                     <ChevronDownIcon />
                   </IconButton>

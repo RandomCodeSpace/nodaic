@@ -118,11 +118,10 @@
     max-inline-size: min(100% - 2.5rem, var(--nd-message-card, 34rem));
     padding: calc(0.5rem + var(--nd-nudge) / 2) 0.8125rem 0.5rem;
     border: 1px solid transparent;
-    border-radius: var(--nd-radius-l);
+    border-radius: var(--nd-radius-bubble);
     /* The colors of the page are readable on it, so each part can be in it: code, a link, a quote, a tag. */
     --nd-fill: var(--nd-bubble-fill);
     background: var(--nd-bubble);
-    box-shadow: var(--nd-edge-tab);
 
     @media (forced-colors: active) {
       border-color: CanvasText;
@@ -138,7 +137,6 @@
       border: 1px dashed var(--nd-line-strong);
       --nd-fill: inherit;
       background: none;
-      box-shadow: none;
     }
   }
 
@@ -149,10 +147,11 @@
     align-items: flex-end;
     gap: 0.5rem;
     max-inline-size: 100%;
+  }
 
-    [data-from='user'] > & {
-      justify-content: flex-end;
-    }
+  /* The files of the user are in the same card as the words. */
+  .nd-message-body > .nd-message-files:not(:last-child) {
+    margin-block: 0.25rem 0.5rem;
   }
 
   .nd-message-state {

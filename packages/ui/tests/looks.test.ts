@@ -18,7 +18,7 @@ const looks = ['paper', 'transit'] as const;
 const schemes: readonly Scheme[] = ['light', 'dark'];
 const pages = ['canvas', 'rail', 'panel', 'raised', 'float'] as const;
 /** The page, and the card of an own message, which can have each part in it. */
-const surfaces = [...pages, 'bubble'] as const;
+const surfaces = [...pages, 'bubble', 'code'] as const;
 const tones = ['neutral', 'info', 'success', 'warning', 'attention', 'danger'] as const;
 
 // Text needs 4.5:1, and a mark or the limit of a control needs 3:1 (WCAG 2.2 AA).

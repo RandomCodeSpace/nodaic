@@ -66,6 +66,25 @@ function withFiles(type: string, text?: string): Event {
 }
 
 describe('sending', () => {
+  test('the main button is round and has the color of the look, also without a text', async () => {
+    await render(<Composer onSend={nothing} />);
+    const send = page.getByRole('button', { name: 'Send' });
+    const look = (): string[] => {
+      const { width, height } = send.element().getBoundingClientRect();
+      const { borderTopLeftRadius, backgroundColor } = getComputedStyle(send.element());
+      expect(width).toBe(height);
+      expect(Number.parseFloat(borderTopLeftRadius)).toBeGreaterThanOrEqual(width / 2);
+      return backgroundColor.match(/[\d.]+/g) ?? [];
+    };
+    const quiet = look();
+    await userEvent.fill(page.getByRole('textbox'), 'A question');
+    await expect.element(send).toBeEnabled();
+    for (const animation of send.element().getAnimations()) animation.finish();
+    const [red, green, blue] = look().map(Number);
+    // It is the same color with less strength. A mixed color has parts from 0 to 1.
+    expect(quiet.slice(0, 3).map((part) => Math.round(Number(part) * 255))).toEqual([red, green, blue]);
+  });
+
   test('stop and send stand side by side while an answer arrives', async () => {
     const send = vi.fn<Send>();
     const stop = vi.fn<() => void>();

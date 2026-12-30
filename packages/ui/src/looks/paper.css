@@ -56,8 +56,12 @@
     --nd-knob: light-dark(#ffffff, #f2eee5);
     --nd-knob-ring: 0.1875rem;
     /* The card with the words of the user, and the fill in it, for example of code */
-    --nd-bubble: light-dark(#fcfbf8, #322f28);
+    --nd-bubble: light-dark(#e1e7ee, #232c38);
     --nd-bubble-fill: var(--nd-fill);
+    --nd-radius-bubble: 1rem;
+    /* The ground of code: a little lower than the page, so that an answer with much code stays calm */
+    --nd-code: light-dark(#eae7e0, #12110e);
+    --nd-edge-code: 0 0 0 1px light-dark(#3c3c4314, #f2eee517);
     --nd-segmented: light-dark(#e4e0d7, #11100e);
     --nd-box-line: 1px;
     --nd-box: light-dark(#dcd8ce, #3b3831);

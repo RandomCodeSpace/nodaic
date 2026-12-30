@@ -235,8 +235,8 @@ describe('a phone of Apple', () => {
     finger('touchend', 500);
     await wait(60);
     expect(rows().length).toBe(count);
+    await expect.poll(() => rows().length).toBeGreaterThan(count);
     await quiet(from);
-    expect(rows().length).toBeGreaterThan(count);
     expect(await stop()).toBeLessThan(0.1);
   });
 });

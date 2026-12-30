@@ -180,7 +180,8 @@
     inline-size: 100%;
     max-inline-size: 47rem;
     margin-inline: auto;
-    padding: 0 0.5rem 0.75rem;
+    /* The edge of the field is on the line of the text: the list and the message have 0.5rem each. */
+    padding: 0 1rem 0.75rem;
     /* The field in it already has a border. */
     --nd-edge-line: 0 solid transparent;
 
@@ -193,6 +194,10 @@
   .nd-conversation[data-width='full'] :is(.nd-conversation-list, .nd-conversation-dock) {
     max-inline-size: none;
     padding-inline: clamp(0.5rem, (100% - 46rem) / 2, 5rem);
+  }
+
+  .nd-conversation[data-width='full'] .nd-conversation-dock {
+    padding-inline: calc(clamp(0.5rem, (100% - 46rem) / 2, 5rem) + 0.5rem);
   }
 
   /*

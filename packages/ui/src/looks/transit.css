@@ -67,6 +67,10 @@
     /* The card with the words of the user, and the fill in it, for example of code */
     --nd-bubble: light-dark(#e4eff8, #262f36);
     --nd-bubble-fill: light-dark(#ffffff, #36424b);
+    --nd-radius-bubble: 0.5rem;
+    /* The ground of code */
+    --nd-code: light-dark(#f3f5f3, #0f1214);
+    --nd-edge-code: 0 0 0 1px light-dark(#dfe3e0, #343a3e);
     --nd-segmented: light-dark(#e3e7e4, #2c3236);
     --nd-box-line: 2px;
     --nd-box: light-dark(#ffffff, #101315);
