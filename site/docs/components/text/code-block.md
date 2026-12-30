@@ -7,7 +7,7 @@ order: 404
 [A script](../../../examples/code-block/basic.tsx)
 
 Use it for code, commands and logs of more than one line. For a short name in a sentence, use
-[Code](code.md).
+[Code](code.md). For a complete file, use a [CodeView](code-view.md).
 
 ## Point to lines
 
@@ -75,4 +75,4 @@ The block also accepts the attributes of a `figure`.
 
 [CodeBlockProps](../../../../packages/ui/src/components/code-block.tsx#CodeBlockProps)
 
-[CodeToken](../../../../packages/ui/src/components/code-block.tsx#CodeToken)
+[CodeToken](../../../../packages/ui/src/components/code-token.tsx#CodeToken)
