@@ -20,6 +20,7 @@ export const english = {
   copied: 'Copied',
   copy: 'Copy',
   copyCommand: (command: string): string => `Copy the command ${command}`,
+  copyCommands: 'Copy all commands',
   copyFailed: 'Copy failed',
   copying: 'Copying…',
   correctFaults: 'Correct these faults',
@@ -75,6 +76,7 @@ export const english = {
   stepOpen: 'open',
   to: 'To',
   tryAgain: 'Try again',
+  unknown: 'Unknown',
   zoomIn: 'Zoom in',
   zoomOut: 'Zoom out',
 };

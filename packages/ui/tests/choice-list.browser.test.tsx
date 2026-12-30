@@ -456,6 +456,25 @@ describe('ChoicePopup', () => {
 
 type ListProps = Partial<Extract<ChoiceListProps, { field?: never }>>;
 
+const readsAgain = (loading: boolean): ReactElement => (
+  <ChoiceList label="Names" options={choices(['One', 'Two'])} loading={loading} onTake={() => undefined} />
+);
+const tops = (): number[] =>
+  [...document.querySelectorAll('[role="option"]')].map((row) => row.getBoundingClientRect().top);
+
+test('without a title, a list that reads again says so over its first row, and nothing moves', async () => {
+  const screen = await render(readsAgain(false));
+  const before = tops();
+  await screen.rerender(readsAgain(true));
+  const sign = document.querySelector('.nd-choices-busy');
+  expect(tops()).toEqual(before);
+  // Not for a short read
+  await expect.poll(() => sign && getComputedStyle(sign).opacity).toBe('1');
+  await expectNoFaults();
+  await screen.rerender(readsAgain(false));
+  expect(document.querySelector('.nd-choices-busy')).toBeNull();
+});
+
 function folders(props: ListProps = {}): ReactElement {
   const rest = { options: choices(names), onTake: take, ...props };
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a part of the properties

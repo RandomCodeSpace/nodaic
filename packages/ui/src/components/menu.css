@@ -9,6 +9,11 @@
     inline-size: max-content;
     min-inline-size: min(12rem, 100vw - 1rem);
     max-inline-size: min(20rem, 100vw - 1rem);
+
+    &:has(.nd-menu-columns) {
+      min-inline-size: min(20rem, 100vw - 1rem);
+      max-inline-size: min(32rem, 100vw - 1rem);
+    }
   }
 
   .nd-menu {
@@ -76,6 +81,13 @@
     .nd-menu-item:is([data-tone='danger'], [data-tone='attention'], [data-disabled]) > & {
       color: inherit;
     }
+  }
+
+  /* A small icon belongs to the first line. */
+  .nd-menu-item:has(> .nd-menu-words > .nd-menu-detail) > .nd-menu-icon {
+    align-self: start;
+    block-size: var(--nd-text-m-line);
+    margin-block-start: 0;
   }
 
   .nd-menu-words {
@@ -204,6 +216,150 @@
     font-weight: var(--nd-head-weight);
     letter-spacing: var(--nd-head-space);
     text-transform: var(--nd-head-case);
+  }
+
+  /*
+   * One grid for the complete group, so all values of a column and its name end on one line. The label, the values and the
+   * mark are on the first line, and the detail has the complete width below them.
+   */
+  .nd-menu-columns {
+    /* The first and the last one are `auto`: in a subgrid, they hold the space at the side of a row too. */
+    --nd-menu-value: max-content;
+    --nd-menu-values: [cell] var(--nd-menu-value);
+    --nd-menu-grid: [text] minmax(0, 1fr) var(--nd-menu-values) [mark] minmax(0.6875rem, auto) [end];
+    display: grid;
+    grid-template-columns: var(--nd-menu-grid);
+    column-gap: 0.5625rem;
+
+    &[data-icons] {
+      --nd-menu-grid: [icon] minmax(1rem, auto) [text] minmax(0, 1fr) var(--nd-menu-values) [mark]
+        minmax(0.6875rem, auto) [end];
+    }
+
+    &[data-columns='2'] {
+      --nd-menu-values: [cell] var(--nd-menu-value) [cell] var(--nd-menu-value);
+    }
+
+    &[data-columns='3'] {
+      --nd-menu-values: [cell] var(--nd-menu-value) [cell] var(--nd-menu-value) [cell] var(--nd-menu-value);
+    }
+
+    /* Chrome before 117: each row has columns of its own, and they are wide enough for a price. */
+    @supports not (grid-template-columns: subgrid) {
+      --nd-menu-value: minmax(3.75rem, max-content);
+    }
+
+    & > :is(.nd-menu-heads, .nd-menu-item, .nd-menu-reason) {
+      grid-column: 1 / -1;
+    }
+
+    & > :is(.nd-menu-heads, .nd-menu-item) {
+      display: grid;
+      grid-template-columns: var(--nd-menu-grid);
+      align-items: baseline;
+      gap: 0 0.5625rem;
+
+      @supports (grid-template-columns: subgrid) {
+        grid-template-columns: subgrid;
+      }
+    }
+
+    & > .nd-menu-item {
+      padding-inline-start: 0.5625rem;
+
+      & > .nd-menu-icon {
+        grid-column: icon;
+        align-self: start;
+        block-size: var(--nd-text-m-line);
+        margin-block-start: 0;
+      }
+
+      & > .nd-menu-words {
+        display: contents;
+      }
+
+      & > .nd-check {
+        grid-column: mark;
+        align-self: start;
+        margin-block-start: 0.21875rem;
+      }
+    }
+
+    & .nd-menu-text {
+      grid-column: text;
+    }
+
+    & .nd-menu-detail {
+      grid-row: 2;
+      grid-column: text / mark;
+      max-inline-size: none;
+    }
+
+    & > .nd-menu-reason {
+      max-inline-size: none;
+    }
+  }
+
+  .nd-menu-heads {
+    padding-inline: 0.5625rem;
+
+    & > .nd-menu-label {
+      grid-column: 1 / cell;
+      padding-inline: 0;
+    }
+  }
+
+  .nd-menu-cells {
+    display: contents;
+  }
+
+  .nd-menu-cell {
+    grid-row: 1;
+    grid-column: cell;
+    justify-self: end;
+    padding-inline-start: 0.5rem;
+    color: var(--nd-ink);
+    font-variant-numeric: tabular-nums;
+    text-align: end;
+    white-space: nowrap;
+
+    &:nth-child(2) {
+      grid-column: cell 2;
+    }
+
+    &:nth-child(3) {
+      grid-column: cell 3;
+    }
+
+    &[data-all] {
+      grid-column: cell / mark;
+    }
+
+    .nd-menu-item[data-disabled] & {
+      color: inherit;
+    }
+
+    .nd-menu-heads & {
+      color: var(--nd-dim);
+      font-size: var(--nd-text-xs);
+    }
+  }
+
+  .nd-menu-unknown,
+  .nd-menu-note {
+    color: var(--nd-dim);
+    font-size: var(--nd-text-xs);
+  }
+
+  .nd-menu-note {
+    grid-column: 1 / -1;
+    padding-block-end: 0.25rem;
+
+    /* In a sheet with the same title, the group has no title of its own. Then the line starts beside the names. */
+    .nd-menu-label[data-same] ~ & {
+      grid-row: 1;
+      grid-column: 1 / cell;
+    }
   }
 
   .nd-menu-content {

@@ -590,6 +590,15 @@
     }
   }
 
+  /* `more` comes after the actions, as on the screen. If there is no room for both, a press still goes to the actions. */
+  .nd-row:has(> .nd-row-actions + .nd-row-more) {
+    isolation: isolate;
+
+    & > .nd-row-actions > .nd-button {
+      z-index: 1;
+    }
+  }
+
   /* The button lies over its copy in the second line. */
   .nd-row-more {
     position: absolute;

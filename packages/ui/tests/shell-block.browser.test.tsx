@@ -74,6 +74,18 @@ test('a button copies its command without the `$` and without the output', async
   write.mockRestore();
 });
 
+test('one button copies all commands, without the output and without the sign before them', async () => {
+  const write = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue();
+  const screen = await render(<ShellBlock copyAll entries={entries} />);
+  await page.getByRole('button', { name: 'Copy all commands' }).click();
+  expect(write).toHaveBeenCalledExactlyOnceWith('git status --short\ncd src &&\n  ls -la\ngit add src');
+  write.mockRestore();
+  await expectNoFaults();
+  // One command has its own button.
+  await screen.rerender(<ShellBlock copyAll entries={entries.slice(0, 1)} />);
+  expect(find('.nd-shell-block').querySelector('.nd-shell-foot')).toBeNull();
+});
+
 test('the button is always there, is quiet without the pointer, and never lies on a letter', async () => {
   movement('0s');
   onTestFinished(() => movement(''));

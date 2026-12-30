@@ -27,6 +27,8 @@ export interface ShellBlockProps extends Omit<NativeProps<'div'>, 'children'> {
   running?: boolean;
   /** The largest height, about 8, 16 or 32 lines. Then the block scrolls. */
   height?: 'small' | 'medium' | 'large';
+  /** A button below the session copies all commands, each one on its own line. It shows from two commands on. */
+  copyAll?: boolean;
   /** As wide as its content, and never wider than its place. */
   fit?: boolean;
   /** Keeps the newest line in view while the output grows. If a person scrolls up, the block stays there. */
@@ -40,6 +42,7 @@ export const ShellBlock = withRef(function ShellBlock(
     label,
     running = false,
     height,
+    copyAll = false,
     fit = false,
     follow = false,
     className,
@@ -73,6 +76,18 @@ export const ShellBlock = withRef(function ShellBlock(
           ))}
         </ul>
       </div>
+      {copyAll && entries.length > 1 ? (
+        <div className="nd-shell-foot nd">
+          <CopyButton
+            showLabel
+            variant="quiet"
+            tone="neutral"
+            size="small"
+            label={words.copyCommands}
+            text={() => entries.map(({ command }) => command).join('\n')}
+          />
+        </div>
+      ) : null}
     </div>
   );
 });

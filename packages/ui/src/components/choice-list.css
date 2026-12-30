@@ -86,7 +86,30 @@
     }
   }
 
+  /* It lies over the end of the first row, so nothing moves. A short read shows nothing. */
+  .nd-choices-busy {
+    position: absolute;
+    inset-block-start: 0.1875rem;
+    inset-inline-end: 0.375rem;
+    z-index: 1;
+    display: grid;
+    place-items: center;
+    inline-size: 1.5rem;
+    block-size: 1.5rem;
+    border-radius: 50%;
+    background: var(--nd-surface);
+    pointer-events: none;
+    animation: nd-choices-busy 1ms 300ms both;
+  }
+
+  @keyframes nd-choices-busy {
+    from {
+      opacity: 0;
+    }
+  }
+
   .nd-choices-room {
+    position: relative;
     display: flex;
     flex: 0 1 auto;
     flex-direction: column;

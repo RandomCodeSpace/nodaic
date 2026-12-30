@@ -692,6 +692,7 @@ export const together = [
     key=""
     path="a.ts"
     hunks={[]}
+    comments={[{ id: 'b', side: 'old', line: 2, text, detail: text }]}
     drafts={[{ id: 'a', side: 'new', line: 2, text, lostReason: text }]}
     onDraftsChange={run}
     onCommentAdd={run}
@@ -1220,6 +1221,33 @@ export const menus = [
   />,
   // @ts-expect-error -- an option needs a text
   <ui.MenuRadioGroup key="" label="Size" options={[{ value: 's', label: '' }]} />,
+  <ui.MenuRadioGroup
+    key=""
+    label="Size"
+    columns={['Read', 'Write']}
+    columnsNote="Credits"
+    options={[
+      { value: 's', label: 'S', cells: ['1', <b key="">2</b>] },
+      { value: 'm', label: 'M', cells: ['1', null] },
+      { value: 'l', label: 'L' },
+    ]}
+    defaultValue="m"
+  />,
+  <ui.MenuRadioGroup
+    key=""
+    label="Size"
+    columns={['Read', 'Write']}
+    // @ts-expect-error -- there are two columns
+    options={[{ value: 's', label: 'S', cells: ['1'] }]}
+  />,
+  <ui.MenuRadioGroup
+    key=""
+    label="Size"
+    // @ts-expect-error -- the columns have no names
+    options={[{ value: 's', label: 'S', cells: ['1'] }]}
+  />,
+  // @ts-expect-error -- a note of no columns
+  <ui.MenuRadioGroup key="" label="Size" options={sizes} columnsNote="Credits" />,
   // @ts-expect-error -- the option is not off, so nobody sees the reason
   <ui.MenuRadioGroup key="" label="Size" options={[{ value: 's', label: 'S', reason: 'No room' }]} />,
   // @ts-expect-error -- a group needs a title
@@ -1358,6 +1386,20 @@ export const tracks = [
     action={{ label: 'Default', onClick: run }}
   />,
   <ui.StopTrack key="" label="Effort" options={stops} names="title" />,
+  <ui.StopTrack
+    key=""
+    label="Effort"
+    options={stops}
+    emptyText="Automatic"
+    action={{ label: 'Default', 'aria-label': 'Default effort', onClick: run }}
+  />,
+  <ui.StopTrack
+    key=""
+    label="Effort"
+    options={stops}
+    // @ts-expect-error -- a person says the words that they see
+    action={{ label: 'Default', 'aria-label': 'Normal effort', onClick: run }}
+  />,
   // @ts-expect-error -- there is no such place
   <ui.StopTrack key="" label="Effort" options={stops} names="head" />,
   // @ts-expect-error -- no stop has this value
@@ -1615,4 +1657,20 @@ export const sheets = [
   <ui.ContextMenu key="" phone="sheet" title="Area" trigger={<p />}>
     {text}
   </ui.ContextMenu>,
+];
+
+/** The button that finds a name can be off, and only then it says why. */
+const name = { label: 'Name', value: 'a', open: true, onOpen: run, onDone: run };
+const find = { label: 'Find a name', icon: <ui.CloseIcon />, run: () => Promise.resolve(null) };
+export const suggestions = [
+  <ui.Row key="" rename={{ ...name, suggest: { ...find, disabled: true, reason: 'It is on its way' } }}>
+    {text}
+  </ui.Row>,
+  <ui.Row key="" rename={{ ...name, suggest: { ...find, disabled: on } }}>
+    {text}
+  </ui.Row>,
+  // @ts-expect-error -- a reason is for a button that is off
+  <ui.Row key="" rename={{ ...name, suggest: { ...find, reason: 'It is on its way' } }}>
+    {text}
+  </ui.Row>,
 ];

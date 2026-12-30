@@ -3,6 +3,7 @@
 import type { KeyboardEvent } from 'react';
 
 const row = '.nd-row-main:is(button, a)';
+const chosen = `${row}:is([aria-current], [aria-pressed="true"])`;
 /** The small buttons of a row, in the order of the page */
 const action = '.nd-row-toggle, .nd-row-more > button, .nd-row-actions > :is(button, a)';
 
@@ -14,14 +15,32 @@ function usable(element: HTMLElement): boolean {
   return !element.matches(':disabled') && !element.closest('[inert]') && element.getClientRects().length > 0;
 }
 
-/** The same without a measurement, because that is slow while the page is new. The keys leave out what CSS hides. */
-function possible(element: HTMLElement): boolean {
-  return !element.matches(':disabled') && !element.closest('[hidden], [inert]');
+/**
+ * It can be the tab stop. There is no measurement, because that is slow while the page is new. The keys leave out what CSS
+ * hides. Only the inside of the list counts: a part around it can be closed now, and nothing tells the list when it opens.
+ */
+function possible(element: HTMLElement, list: HTMLElement): boolean {
+  const off = element.closest('[hidden], [inert]');
+  return !element.matches(':disabled') && (off === null || off.contains(list));
+}
+
+function chosenOf(list: HTMLElement): HTMLElement | undefined {
+  return [...list.querySelectorAll<HTMLElement>(chosen)].find((element) => possible(element, list));
+}
+
+function isChoice(attribute: string | null): boolean {
+  return attribute === 'aria-current' || attribute === 'aria-pressed';
+}
+
+function isRow(target: Node): boolean {
+  return target instanceof Element && target.matches(row);
 }
 
 /** Keeps one tab stop, and the focus if the row with it goes away. */
 export function followRows(list: HTMLElement): () => void {
   let stop: HTMLElement | undefined;
+  /** The stop had the focus. Before that, the chosen row is the stop, also if it comes later. */
+  let used = false;
   /** The row with the focus, and its place in the list. */
   let focused: HTMLElement | undefined;
   let place = 0;
@@ -35,13 +54,22 @@ export function followRows(list: HTMLElement): () => void {
   };
   const choose = (): void => {
     const rows = rowsOf(list);
-    const next =
-      stop && rows.includes(stop) && possible(stop)
-        ? stop
-        : (rows.find(
-            (element) => element.matches('[aria-current], [aria-pressed="true"]') && possible(element),
-          ) ?? rows.find(possible));
-    set(next);
+    if (used && stop && rows.includes(stop) && possible(stop, list)) {
+      set(stop);
+      return;
+    }
+    used = false;
+    set(chosenOf(list) ?? rows.find((element) => possible(element, list)));
+  };
+  /** The application chose a different row. In a long list, this changes only two rows. */
+  const follow = (): void => {
+    const next = chosenOf(list);
+    if (!next || !stop) choose();
+    else if (next !== stop) {
+      stop.tabIndex = -1;
+      next.tabIndex = 0;
+      stop = next;
+    }
   };
   const enter = (event: FocusEvent): void => {
     if (!(event.target instanceof Element)) return;
@@ -49,6 +77,7 @@ export function followRows(list: HTMLElement): () => void {
     const main = line?.querySelector<HTMLElement>(row);
     if (!main) return;
     if (main !== stop) set(main);
+    used = true;
     focused = main;
     place = rowsOf(list).indexOf(main);
   };
@@ -66,14 +95,17 @@ export function followRows(list: HTMLElement): () => void {
   };
   const watch = new MutationObserver((changes) => {
     const about = changes.some(
-      ({ type, addedNodes, removedNodes }) =>
-        type === 'attributes' ||
+      ({ type, attributeName, addedNodes, removedNodes }) =>
+        (type === 'attributes' && !isChoice(attributeName)) ||
         [...addedNodes, ...removedNodes].some(
           (node) =>
             node instanceof Element && (node.matches('.nd-row, .nd-row *') || node.querySelector('.nd-row')),
         ),
     );
-    if (!about) return;
+    if (!about) {
+      if (!used && changes.some(({ type, target }) => type === 'attributes' && isRow(target))) follow();
+      return;
+    }
     choose();
     // The browser gives the focus to the page if its element goes away.
     if (!focused || !lost()) return;
@@ -87,7 +119,11 @@ export function followRows(list: HTMLElement): () => void {
   choose();
   list.addEventListener('focusin', enter);
   list.addEventListener('focusout', leave);
-  watch.observe(list, { childList: true, subtree: true, attributeFilter: ['hidden', 'inert', 'disabled'] });
+  watch.observe(list, {
+    childList: true,
+    subtree: true,
+    attributeFilter: ['hidden', 'inert', 'disabled', 'aria-current', 'aria-pressed'],
+  });
   return () => {
     list.removeEventListener('focusin', enter);
     list.removeEventListener('focusout', leave);

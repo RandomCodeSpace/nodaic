@@ -1,5 +1,6 @@
 import { globSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { transform } from 'lightningcss';
 import { parseSync } from 'oxc-parser';
 import { parse } from 'postcss';
 import { describe, expect, test } from 'vitest';
@@ -18,10 +19,6 @@ const exceptions: Record<string, string> = {
   ':before': 'the page',
   ':after': 'the page',
   '::selection': 'the page',
-  '.nd-button[aria-busy]>*': 'the application gives the content of a button',
-  '.nd-group-head>:not(:first-child)': 'the application gives what is beside the title',
-  '.nd-shell[data-bar]>:first-child': 'the application can give its own bar',
-  '.nd-conversation-list>*': 'the application gives the messages',
 };
 
 const complete = Object.fromEntries(
@@ -50,6 +47,15 @@ test('each selector has a key, or a reason', () => {
   expect([...found].toSorted()).toEqual(Object.keys(exceptions).toSorted());
 });
 
+test('each selector keeps its key in the build of an application', () => {
+  // The targets of Vite. Firefox 114 does not know `:has()`.
+  const targets = { chrome: 111 << 16, edge: 111 << 16, firefox: 114 << 16, safari: (16 << 16) | (4 << 8) };
+  const small = (css: string): string =>
+    transform({ filename: 'app.css', code: Buffer.from(css), minify: true, targets }).code.toString();
+  const found = new Set(Object.values(complete).map(small).flatMap(keyless));
+  expect([...found].toSorted()).toEqual(Object.keys(exceptions).toSorted());
+});
+
 test.each([...Object.entries(complete), ...files, ...chatFiles])(
   '%s has the order of the layers first',
   (_, css) => {
@@ -74,6 +80,7 @@ describe('a selector with a key', () => {
     ['.a:is(:hover,.b:focus)', '.a:is(:hover,.b:focus)'],
     ['.x>p', '.x>p'],
     [':where(.a)', ':where(.a)'],
+    ['.a:has(.b)', '.a:has(.b)'],
   ])('%s', (selector, result) => {
     if (result === undefined) {
       expect(() => keyCss(`${selector}{color:red}`)).toThrow('different specificity');
@@ -82,6 +89,11 @@ describe('a selector with a key', () => {
     expect(keyCss(`${selector}{color:red}`)).toBe(`${result}{color:red}`);
     // The specificity is the same for each one.
     expect(new Set(weights(result))).toEqual(new Set(weights(selector)));
+  });
+
+  test('stands alone if not each browser knows it', () => {
+    expect(keyCss('.a,.b:has(.c),.d{color:red}')).toBe('.a,.d{color:red}.b:has(.c){color:red}');
+    expect(keyCss(':is(.a,.b):has(.c){color:red}')).toBe('.a:has(.c){color:red}.b:has(.c){color:red}');
   });
 
   test('knows the specificity', () => {

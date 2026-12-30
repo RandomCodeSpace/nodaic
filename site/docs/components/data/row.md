@@ -47,7 +47,12 @@ If a menu has the same actions on a touch screen, set `actionsOnTouch="hidden"`.
 ## Show a tree
 
 `level` moves a row to the right. With `rename`, F2 or a double press puts a field into the place of the name. Enter
-keeps the new name, and Escape does not. `suggest` puts a button into the field that finds a name.
+keeps the new name, and so does a press outside. Escape does not.
+
+`onDone` gets the new name. It gets `null` if the user pressed Escape or changed nothing, and `''` if they took the name away.
+So your application can go back to a name of its own for `''`, or keep the old one.
+
+`suggest` puts a button into the field that finds a name. If it cannot do this now, set `disabled` and say why with `reason`.
 
 [Folders and files](../../../examples/row/tree.tsx)
 
@@ -86,11 +91,12 @@ With `fixed`, its title is only a text. With `head`, a `Row` with its own press 
 ## Use the keyboard
 
 A `RowList` is one tab stop. Put a `RowArea` around some lists and single rows, and all of them together are one tab stop.
+Tab goes to the chosen row. After the user was in the list, it goes to the row that had the focus last.
 
 | Key | What it does |
 | --- | --- |
 | Up, Down, Home, End | Go to a different row |
-| Right | Opens the row, or goes to its actions |
+| Right | Opens the row, or goes to its actions and then to `more` |
 | Left | Closes the row, goes back from an action, or goes to the row above in the tree |
 | Enter, Space | Press the row |
 | F2 | Changes the name, if the row has `rename` |

@@ -3,6 +3,7 @@
 import { useId, type ForwardedRef, type ReactElement, type ReactNode } from 'react';
 import type { Name } from './closed-types.ts';
 import { cx } from './cx.ts';
+import { given } from './given.ts';
 import { oneOf } from './one-of.ts';
 import { withRef } from './with-ref.ts';
 import type { NativeProps } from './native-props.ts';
@@ -56,7 +57,7 @@ export const Group = withRef(function Group<Heading extends string>(
           </Level>
           {detail === undefined ? null : <span className="nd-group-detail nd">{detail}</span>}
         </div>
-        {aside}
+        {given(aside) ? <div className="nd-group-aside nd">{aside}</div> : null}
       </div>
       {children}
     </div>

@@ -15,8 +15,9 @@ import {
 } from 'react';
 import { useLayoutEffect } from './use-layout-effect.ts';
 import { Button, IconButton, IconLink } from './button.tsx';
-import type { Name, Openable } from './closed-types.ts';
+import type { Name, Off, Openable } from './closed-types.ts';
 import { cx } from './cx.ts';
+import { given } from './given.ts';
 import { ChevronRightIcon } from './icons.tsx';
 import { areaAttribute, buttonAttribute, type MenuButton } from './menu-attributes.ts';
 import type { NativeProps } from './native-props.ts';
@@ -86,10 +87,13 @@ export interface RowRename {
   open: boolean;
   /** The user pressed F2, or pressed the row two times. */
   onOpen: () => void;
-  /** The new name, or `null` if the user pressed Escape or changed nothing. */
+  /**
+   * The new name. It is `''` if the user took the name away, and `null` if they pressed Escape or changed nothing. So an
+   * application that needs a name must keep the old one for `''`.
+   */
   onDone: (value: string | null) => void;
-  /** A button in the field that finds a name. With `null`, the text stays. */
-  suggest?: { label: string; icon: ReactElement; run: () => Promise<string | null> };
+  /** A button in the field that finds a name. With `null`, the text stays. It can be off for now, and say why. */
+  suggest?: { label: string; icon: ReactElement; run: () => Promise<string | null> } & Off;
 }
 
 interface RowBase<Action extends string> {
@@ -180,10 +184,6 @@ type RowPress =
 export type RowProps<Action extends string = string> = RowBase<Action> & RowPress;
 
 /** `cond && <X />` gives `false`, and React draws nothing for it. */
-function given(part: ReactNode): boolean {
-  return part !== undefined && part !== null && part !== false && part !== '';
-}
-
 const sizes = ['tiny', 'small', 'medium', 'large'] as const;
 const currentAs = { current: 'true', page: 'page', location: 'location', pressed: undefined } as const;
 
@@ -419,7 +419,6 @@ export const Row = withRef(function Row<Action extends string>(
   ) : null;
   const tools = (
     <>
-      {more && !renaming ? <More {...more} tabIndex={stopIn} /> : null}
       {actions?.length ? (
         <span className="nd-row-actions nd">
           {actions.map((action) => (
@@ -427,6 +426,7 @@ export const Row = withRef(function Row<Action extends string>(
           ))}
         </span>
       ) : null}
+      {more && !renaming ? <More {...more} tabIndex={stopIn} /> : null}
     </>
   );
   // The tooltip around the row says something about the row, so each button in it still shows its own name.
@@ -537,22 +537,81 @@ function backward(event: KeyboardEvent<HTMLElement>): string {
   return forward(event) === 'ArrowRight' ? 'ArrowLeft' : 'ArrowRight';
 }
 
+/**
+ * On a phone, a tap takes the focus out of the field before its click, and Safari does not say where it goes. So a press in
+ * the row waits for its click: on the button in the field, the edit goes on. All others call `leave`.
+ */
+function followPress(input: HTMLElement, leave: () => void): { waits: () => boolean; stop: () => void } {
+  const field = input.parentElement;
+  const row = input.closest('.nd-row');
+  let press: AbortController | undefined;
+  let late: ReturnType<typeof setTimeout> | undefined;
+  const stop = (): void => {
+    clearTimeout(late);
+    press?.abort();
+    press = undefined;
+  };
+  const settle = (event?: Event): void => {
+    stop();
+    if (field?.contains(document.activeElement)) return;
+    if (event?.target instanceof Node && field?.contains(event.target)) input.focus();
+    else leave();
+  };
+  const start = (): void => {
+    stop();
+    press = new AbortController();
+    const options = { capture: true, signal: press.signal };
+    // In the capture phase, the name is there before an action of the row runs.
+    window.addEventListener('click', settle, options);
+    window.addEventListener('pointercancel', () => settle(), options);
+    window.addEventListener(
+      'pointerup',
+      () => {
+        // Not each press becomes a click.
+        late = setTimeout(settle, 500);
+      },
+      options,
+    );
+  };
+  row?.addEventListener('pointerdown', start, true);
+  return {
+    waits: () => press !== undefined,
+    stop: () => {
+      stop();
+      row?.removeEventListener('pointerdown', start, true);
+    },
+  };
+}
+
 function RowInput({ label, value, onDone, suggest }: RowRename): ReactElement {
   const [text, setText] = useState(value);
   const [busy, setBusy] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const ended = useRef(false);
-  useLayoutEffect(() => {
-    ended.current = false;
-    input.current?.focus();
-    input.current?.select();
-  }, []);
-  const done = (result: string): void => {
+  const end = (name: string | null): void => {
     if (ended.current) return;
     ended.current = true;
-    const name = result.trim();
-    onDone(name === '' || name === value ? null : name);
+    onDone(name);
   };
+  const save = (): void => {
+    const name = text.trim();
+    end(name === value.trim() ? null : name);
+  };
+  const latest = useRef(save);
+  const waits = useRef<() => boolean>(null);
+  useLayoutEffect(() => {
+    latest.current = save;
+  });
+  useLayoutEffect(() => {
+    ended.current = false;
+    const field = input.current;
+    field?.focus();
+    field?.select();
+    if (!field) return undefined;
+    const press = followPress(field, () => latest.current());
+    waits.current = press.waits;
+    return press.stop;
+  }, []);
   const find = async (): Promise<void> => {
     setBusy(true);
     const name = await suggest?.run().catch(() => null);
@@ -566,7 +625,8 @@ function RowInput({ label, value, onDone, suggest }: RowRename): ReactElement {
       className="nd-row-rename nd"
       onBlur={(event) => {
         // The button in the field is a part of it.
-        if (!event.currentTarget.contains(event.relatedTarget)) done(text);
+        if (event.currentTarget.contains(event.relatedTarget)) return;
+        if (event.relatedTarget !== null || !waits.current?.()) save();
       }}
     >
       <input
@@ -580,16 +640,25 @@ function RowInput({ label, value, onDone, suggest }: RowRename): ReactElement {
           // The keys of the list are not for a text.
           event.stopPropagation();
           if (event.nativeEvent.isComposing) return;
-          if (event.key === 'Enter') done(text);
-          else if (event.key === 'Escape') done(value);
+          if (event.key === 'Enter') save();
+          else if (event.key === 'Escape') end(null);
           else return;
           event.preventDefault();
         }}
       />
       {suggest ? (
-        <IconButton label={suggest.label} size="tiny" tone="neutral" busy={busy} onClick={() => void find()}>
-          {suggest.icon}
-        </IconButton>
+        <Tooltip text={suggest.reason} disabled={!suggest.disabled}>
+          <IconButton
+            label={suggest.label}
+            size="tiny"
+            tone="neutral"
+            busy={busy}
+            disabled={suggest.disabled}
+            onClick={() => void find()}
+          >
+            {suggest.icon}
+          </IconButton>
+        </Tooltip>
       ) : null}
     </span>
   );

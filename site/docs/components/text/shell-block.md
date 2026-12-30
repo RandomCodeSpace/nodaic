@@ -14,7 +14,8 @@ person who copies the text does not get it. Long lines break, so nothing scrolls
 
 ## Copy a command
 
-Each command has a button that copies it without its output.
+Each command has a button that copies it without its output. With `copyAll`, a button below the session copies all commands,
+each one on its own line.
 
 ## Follow a run
 

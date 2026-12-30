@@ -12,6 +12,11 @@ without an order, use a [Segmented](segmented.md). For a number, use a [Slider](
 The name of the chosen stop is below the line. While the pointer or the focus is on a different stop, the name of that stop shows.
 The place for the longest name is always there, so nothing moves.
 
+## Say that no stop is chosen
+
+Without a `value` that is one of the stops, nothing is filled. `emptyText` stands in the place of the name then, for example
+"Automatic".
+
 ## Say why a stop is off
 
 Give the stop `disabled` and a `reason`. The track shows the reason all the time, for example "Highest: This computer has

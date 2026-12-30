@@ -8,7 +8,7 @@
   {
     "name": "Styles of all components",
     "path": "packages/ui/dist/styles.css",
-    "limit": "34.8 kB"
+    "limit": "35.5 kB"
   },
   {
     "name": "Styles of 16 components, with the tokens of Paper",
@@ -58,14 +58,14 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ Diff, parseDiff }",
     "ignore": ["react", "react-dom"],
-    "limit": "19.1 kB"
+    "limit": "19.3 kB"
   },
   {
     "name": "Tree",
     "path": "packages/ui/dist/index.js",
     "import": "{ Tree }",
     "ignore": ["react", "react-dom"],
-    "limit": "4 kB"
+    "limit": "4.1 kB"
   },
   {
     "name": "RowLinks",
@@ -86,7 +86,7 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ ChoiceList }",
     "ignore": ["react", "react-dom"],
-    "limit": "5.7 kB"
+    "limit": "5.8 kB"
   },
   {
     "name": "ChoicePopup",
@@ -107,14 +107,14 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ Menu, MenuItem }",
     "ignore": ["react", "react-dom"],
-    "limit": "11.5 kB"
+    "limit": "11.8 kB"
   },
   {
     "name": "Menu, ContextMenu and SharedMenu with all kinds of items",
     "path": "packages/ui/dist/index.js",
     "import": "{ Menu, ContextMenu, SharedMenu, useMenu, MenuItem, MenuCheckboxItem, MenuContent, MenuGroup, MenuRadioGroup, MenuSeparator, MenuSubmenu }",
     "ignore": ["react", "react-dom"],
-    "limit": "11.9 kB"
+    "limit": "12.3 kB"
   },
   {
     "name": "Dialog",
@@ -135,7 +135,7 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ Reader }",
     "ignore": ["react", "react-dom"],
-    "limit": "30.7 kB"
+    "limit": "30.8 kB"
   },
   {
     "name": "Popover, Dialog, ConfirmDialog and Drawer",
@@ -156,7 +156,7 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ Workspace, RailButton }",
     "ignore": ["react", "react-dom"],
-    "limit": "12.1 kB"
+    "limit": "12.4 kB"
   },
   {
     "name": "Combobox",
@@ -170,12 +170,12 @@
     "path": "packages/ui/dist/index.js",
     "import": "*",
     "ignore": ["react", "react-dom"],
-    "limit": "161.7 kB"
+    "limit": "162.9 kB"
   },
   {
     "name": "Styles of the chat components",
     "path": "packages/chat/dist/styles.css",
-    "limit": "9.9 kB"
+    "limit": "10.1 kB"
   },
   {
     "name": "Chat: Message",
@@ -196,7 +196,7 @@
     "path": "packages/chat/dist/index.js",
     "import": "{ ConversationPages }",
     "ignore": ["react", "react-dom", "@nodaic/ui"],
-    "limit": "10.2 kB"
+    "limit": "10.3 kB"
   },
   {
     "name": "Chat: Composer",
@@ -217,21 +217,21 @@
     "path": "packages/chat/dist/index.js",
     "import": "{ ConversationList }",
     "ignore": ["react", "react-dom", "@nodaic/ui"],
-    "limit": "2.3 kB"
+    "limit": "2.4 kB"
   },
   {
     "name": "Chat: MessageRail",
     "path": "packages/chat/dist/index.js",
     "import": "{ MessageRail }",
     "ignore": ["react", "react-dom", "@nodaic/ui"],
-    "limit": "4300 B"
+    "limit": "4500 B"
   },
   {
     "name": "Chat: everything",
     "path": "packages/chat/dist/index.js",
     "import": "*",
     "ignore": ["react", "react-dom", "@nodaic/ui"],
-    "limit": "26.7 kB"
+    "limit": "27 kB"
   },
   {
     "name": "Styles of the data table",
@@ -386,7 +386,7 @@
     "path": "packages/graph/dist/charts/index.js",
     "import": "*",
     "ignore": ["react", "react-dom", "@nodaic/ui", "echarts"],
-    "limit": "28.4 kB"
+    "limit": "29.2 kB"
   },
   {
     "name": "Charts, all that the first line chart loads, with ECharts",
@@ -413,6 +413,6 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ QrCode }",
     "ignore": ["react", "react-dom"],
-    "limit": "5.7 kB"
+    "limit": "5.8 kB"
   }
 ]

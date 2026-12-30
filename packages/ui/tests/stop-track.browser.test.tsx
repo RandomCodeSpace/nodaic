@@ -165,6 +165,37 @@ describe.each(Object.keys(places))('%s', (place) => {
     await expect.element(radio(place, name)).toHaveFocus();
   });
 
+  test.each(['title', 'always'] as const)(
+    'says with `emptyText` that no stop is chosen, with names: %s',
+    async (names) => {
+      const action = { label: 'Default', 'aria-label': 'Default effort', onClick: vi.fn() };
+      const track = (value: 'low' | undefined): ReactElement => (
+        <StopTrack
+          label="Effort"
+          names={names}
+          emptyText="Automatic"
+          options={[stops[0], stops[1]]}
+          value={value}
+          onValueChange={vi.fn()}
+          action={action}
+        />
+      );
+      const screen = await render(places[place]?.(track(undefined)) ?? null);
+      if (place === 'in a menu') await page.getByRole('button', { name: 'Open' }).click();
+      expect(shown()).toEqual(['Automatic']);
+      const group = page.getByRole(place === 'in a menu' ? 'group' : 'radiogroup', { name: 'Effort' });
+      await expect.element(group).toHaveAccessibleDescription('Automatic');
+      await expect
+        .element(page.getByRole(place === 'in a menu' ? 'menuitem' : 'button', { name: 'Default effort' }))
+        .toHaveTextContent('Default');
+      const before = height();
+      await screen.rerender(places[place]?.(track('low')) ?? null);
+      expect(shown()).toEqual(['Low']);
+      expect(height()).toBe(before);
+      await expectNoFaults();
+    },
+  );
+
   test('a long action and long names stay in the track', async () => {
     const long = 'Uninterruptible'.repeat(8);
     const options = [stops[0], { value: 'medium', label: long }] as const;

@@ -77,6 +77,8 @@ export interface DiffComment extends DiffPlace {
   text: string;
   /** The line went away. The comment shows above the lines with this reason. */
   lostReason?: string;
+  /** Quiet words beside the button that removes it, for example "Not sent yet". An empty text shows nothing. */
+  detail?: string;
 }
 
 /** The text in an open box. */
@@ -591,7 +593,10 @@ function View(props: ViewProps): ReactElement {
     ({ draft, comment }) => !props.waiting || (draft ?? comment).lostReason !== undefined,
   );
 
-  const press = useRef({ finger: false, selected: false });
+  const press = useRef({ finger: false, selected: false, x: 0, y: 0 });
+  /** A click with the mouse waits for a second one, because a double click selects a word. */
+  const later = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(() => () => clearTimeout(later.current), []);
   function open(target: Element): void {
     const found = partOf(live.shown, target);
     const slice = found && lines.slices[found[0]];
@@ -604,6 +609,11 @@ function View(props: ViewProps): ReactElement {
     if (there?.draft) focusDraft(there.draft.id);
     else onDraftsChange?.([...drafts, { id: newId(spot, drafts), ...spot, text: '' }]);
   }
+  // The late click must see the drafts that came in the meantime.
+  const latest = useRef(open);
+  useLayoutEffect(() => {
+    latest.current = open;
+  });
 
   return (
     <>
@@ -645,18 +655,36 @@ function View(props: ViewProps): ReactElement {
           data-nd-digits={Math.max(2, Math.min(lines.digits, 7))}
           data-nd-comment={canComment ? '' : undefined}
           onPointerDown={(event: PointerEvent) => {
-            press.current = { finger: event.pointerType === 'touch', selected: hasSelection() };
+            clearTimeout(later.current);
+            press.current = {
+              finger: event.pointerType === 'touch',
+              selected: hasSelection(),
+              x: event.clientX,
+              y: event.clientY,
+            };
           }}
           onClick={(event: MouseEvent) => {
+            clearTimeout(later.current);
             if (!canComment || !(event.target instanceof Element)) return;
             const button = event.target.closest('.nd-diff-add');
-            const { finger, selected } = press.current;
-            if (button) open(button);
-            // A press that selects a text, or takes a selection away, is not for the line.
-            else if (finger && !selected && !hasSelection()) {
-              const row = event.target.closest('.nd-diff-line');
-              if (row) open(row);
+            if (button) {
+              open(button);
+              return;
             }
+            const { finger, selected, x, y } = press.current;
+            const row = event.target.closest('.nd-diff-line');
+            // A press that selects a text, or takes a selection away, is not for the line.
+            if (!row || selected || hasSelection() || event.target.closest('a, button')) return;
+            if (finger) {
+              open(row);
+              return;
+            }
+            const isPlain = !(event.ctrlKey || event.metaKey || event.shiftKey || event.altKey);
+            const isStill = Math.hypot(event.clientX - x, event.clientY - y) < 5;
+            if (event.button === 0 && event.detail < 2 && isPlain && isStill)
+              later.current = setTimeout(() => {
+                if (!hasSelection()) latest.current(row);
+              }, doubleClick);
           }}
           onKeyDown={(event: KeyboardEvent) => {
             if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
@@ -729,6 +757,9 @@ function newId(place: DiffPlace, drafts: readonly DiffDraft[]): string {
   for (let next = 2; drafts.some((draft) => draft.id === id); next++) id = `${key} ${String(next)}`;
   return id;
 }
+
+/** How long a click on a text waits for a second one, in milliseconds. */
+const doubleClick = 300;
 
 function hasSelection(): boolean {
   return document.getSelection()?.isCollapsed === false;
@@ -1151,6 +1182,11 @@ function CommentBox({
       <p className="nd-diff-said nd" dir="auto" data-nd-text="">
         {comment.text}
       </p>
+      {comment.detail ? (
+        <p className="nd-diff-detail nd" dir="auto">
+          {comment.detail}
+        </p>
+      ) : null}
       {removable ? (
         <span className="nd-diff-tools nd">
           <IconButton
