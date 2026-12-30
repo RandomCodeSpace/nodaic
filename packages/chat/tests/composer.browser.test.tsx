@@ -478,7 +478,7 @@ describe('the line of the application', () => {
     await new Promise((resolve) => setTimeout(resolve, 1100));
     area().focus();
     expect(edge()).toBe('1px');
-    await expectNoFaults();
+    await expectNoFaults(find('.nd-composer'));
   });
 
   test('a part above the text can scroll alone', async () => {
