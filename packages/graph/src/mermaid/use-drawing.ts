@@ -1,10 +1,13 @@
 import { useLayoutEffect, useStarted } from '@nodaic/ui/internal';
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
+import { isVertical } from '../geometry.ts';
 import { watchNear, watchSize } from '../near.ts';
 import type { GraphSize } from '../types.ts';
 import type { GraphWords } from '../words.ts';
 import { faultOf, limitsOf, type MermaidFault, type MermaidLimits } from './fault.ts';
-import type { Loaded } from './load.ts';
+import type { Flowchart } from './flowchart.ts';
+import type { Loaded, LoadedFlow } from './load.ts';
+import { isTurnBetter, needsTurn, sizeOf, stepped } from './plan.ts';
 import type { AheadJob, AheadView, Found } from './ahead.ts';
 import { enqueue } from './queue.ts';
 import { keyOf, Recent } from './recent.ts';
@@ -74,7 +77,14 @@ export function useDrawing(area: RefObject<HTMLElement | null>, options: Drawing
       try {
         const { load } = await import('./load.ts');
         if (!active) return;
-        const loaded = drawings.get(name) ?? (await load(text, limits, bare));
+        const isTooWide = (chart: Flowchart): boolean =>
+          needsTurn(
+            sizeOf(chart),
+            isVertical(chart.direction),
+            stepped(area.current?.clientWidth || 640),
+            !bare,
+          );
+        const loaded = drawings.get(name) ?? (await load(text, { limits, bare, needsTurn: isTooWide }));
         drawings.set(name, loaded);
         if (!active) return;
         setLast({ text, loaded });
@@ -87,7 +97,7 @@ export function useDrawing(area: RefObject<HTMLElement | null>, options: Drawing
       active = false;
       cancel();
     };
-  }, [text, name, growing, isKnown, limits, bare, near, fail]);
+  }, [area, text, name, growing, isKnown, limits, bare, near, fail]);
 
   // A text that grows is often wrong in its last line. The last good diagram stays then.
   const kept = !growing && last && text.startsWith(last.text) ? last.loaded : undefined;
@@ -95,10 +105,73 @@ export function useDrawing(area: RefObject<HTMLElement | null>, options: Drawing
   return { loaded, fault: loaded || wrong?.name !== name ? undefined : wrong.fault, near, limits, fail };
 }
 
+/** The width of the place, in steps, so that a change of some pixels does not move a graph. */
+export function useWidth(area: RefObject<HTMLElement | null>): number {
+  const [width, setWidth] = useState(640);
+  useLayoutEffect(() => {
+    // The first width comes from the page, before it shows.
+    if (area.current) setWidth(stepped(area.current.clientWidth || 640));
+  }, [area]);
+  useEffect(
+    () => (area.current ? watchSize(area.current, (value) => setWidth(stepped(value))) : undefined),
+    [area],
+  );
+  return width;
+}
+
+export interface ShownFlow {
+  chart: Flowchart;
+  isTurned: boolean;
+}
+
+/**
+ * The flowchart for a place of this width: the one of the author, or the one that goes down. It is `undefined` until both
+ * are there. A choice stays while the width changes only a little, and while the person has a view of their own.
+ */
+export function useFlow(
+  loaded: Loaded | undefined,
+  width: number,
+  { isPage, isHeld = false }: { isPage: boolean; isHeld?: boolean },
+): ShownFlow | undefined {
+  const flow = loaded && 'chart' in loaded ? loaded : undefined;
+  const [choice, setChoice] = useState<{ flow: LoadedFlow; width: number; isTurned: boolean } | null>(null);
+  const [, setReady] = useState<LoadedFlow | null>(null);
+  const own = useMemo(() => (flow ? sizeOf(flow.chart) : undefined), [flow]);
+  const isWaiting =
+    flow !== undefined &&
+    own !== undefined &&
+    flow.turned === undefined &&
+    needsTurn(own, isVertical(flow.chart.direction), width, isPage);
+  useEffect(() => {
+    if (!flow || !isWaiting) return undefined;
+    let active = true;
+    const turn = async (): Promise<void> => {
+      await flow.turn();
+      if (active) setReady(flow);
+    };
+    void turn();
+    return () => {
+      active = false;
+    };
+  }, [flow, isWaiting]);
+
+  if (!flow || !own) return undefined;
+  const last = choice?.flow === flow ? choice : undefined;
+  if (isWaiting && !last) return undefined;
+  const isNear = last !== undefined && Math.abs(last.width - width) <= 20;
+  const isTurned =
+    last && (isHeld || isNear || isWaiting)
+      ? last.isTurned
+      : isTurnBetter(own, flow.turned && sizeOf(flow.turned), width, isPage);
+  if (!last || (!isHeld && !isNear && !isWaiting && last.width !== width))
+    setChoice({ flow, width, isTurned });
+  return { chart: (isTurned && flow.turned) || flow.chart, isTurned };
+}
+
 /** The browser keeps the text in its place if something above the view gets a different height. Safari does not. */
 const keepsPlace = (): boolean => CSS.supports('overflow-anchor', 'auto');
 
-const step = (width: number): number => Math.round(width / 40);
+const step = (width: number): number => Math.floor(width / 20);
 
 type AnyView = AheadView | 'source';
 

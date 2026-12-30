@@ -1,5 +1,5 @@
 // The design of what all charts have: the axes, the tooltip and the texts.
-import type { Part } from './json.ts';
+import { part, type Part } from './json.ts';
 import { rgbOf } from '../color.ts';
 import { numbersFor, widthOf, type Setting } from './setting.ts';
 import type { Theme } from './theme.ts';
@@ -110,6 +110,26 @@ export const faint = (color: string): Part => ({
 /** Round corners only at the end of a bar. */
 export const endOf = (radius: number, end: 'top' | 'bottom' | 'right'): number[] =>
   end === 'top' ? [radius, radius, 0, 0] : end === 'bottom' ? [0, 0, radius, radius] : [0, radius, radius, 0];
+
+/** The edge below a line that goes over bars: the same line, thicker, and in the color of the ground. */
+export const edgeOf = (line: Part, { canvas, line: width }: Theme): Part => ({
+  ...line,
+  id: `edge ${String(line['id'])}`,
+  name: undefined,
+  z: Number(line['z']) - 0.5,
+  silent: true,
+  tooltip: { show: false },
+  color: canvas,
+  // Also below a dashed line, the edge has no gaps.
+  lineStyle: { ...part(line['lineStyle']), type: 'solid', color: canvas, width: width + 4 },
+  symbolSize: width * 1.5 + 7,
+  itemStyle: { color: canvas, borderWidth: 0 },
+  label: { show: false },
+  areaStyle: undefined,
+  markLine: undefined,
+  markPoint: undefined,
+  markArea: undefined,
+});
 
 /** The space around a drawing. */
 export const space = 8;

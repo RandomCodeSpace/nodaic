@@ -1,11 +1,10 @@
 'use client';
 
 import { CopyButton, IconButton, Segmented, type NativeProps } from '@nodaic/ui';
-import { cx, icon, useLayoutEffect, withRef } from '@nodaic/ui/internal';
+import { cx, icon, withRef } from '@nodaic/ui/internal';
 import {
   lazy,
   Suspense,
-  useEffect,
   useMemo,
   useRef,
   useState,
@@ -13,15 +12,14 @@ import {
   type ReactElement,
   type ReactNode,
 } from 'react';
-import { watchSize } from '../near.ts';
 import { useGraphWords } from '../translation.tsx';
 import { guessSize } from './guess.ts';
 import { kindOf, spokenName } from './kind.ts';
 import type { MermaidProps } from './mermaid.tsx';
-import { heightOf, mostLive, roomFor, stepped } from './plan.ts';
+import { flowHeight, flowRoom, heightOf, mostLive, roomFor, sizeOf, stepped } from './plan.ts';
 import { Picture } from './shown.tsx';
 import { Place, Source } from './source.tsx';
-import { useDrawing, useReserved } from './use-drawing.ts';
+import { useDrawing, useFlow, useReserved, useWidth } from './use-drawing.ts';
 
 const LiveFlow = lazy(async () => ({ default: (await import('./live-flow.tsx')).LiveFlow }));
 const LargeView = lazy(async () => ({ default: (await import('./large-view.tsx')).LargeView }));
@@ -110,6 +108,9 @@ export const MermaidBlock = withRef(function MermaidBlock(
   const canDraw = !growing && !fault;
 
   const width = useWidth(body);
+  // The person moved a node or the view. Then a new width of the place does not turn the graph.
+  const [isHeld, setHeld] = useState(false);
+  const shown = useFlow(loaded, width, { isPage: false, isHeld });
   const {
     height: reserved,
     view: now,
@@ -117,11 +118,14 @@ export const MermaidBlock = withRef(function MermaidBlock(
   } = useReserved(body, {
     viewFor,
     text,
-    isDrawn: canDraw && loaded !== undefined,
+    isDrawn: canDraw && loaded !== undefined && (!flow || shown !== undefined),
     first: height,
     onDrawn,
     ahead: ahead && !isNear && canDraw && !loaded ? { limits: allowed, bare: true, fail } : undefined,
-    guess: (room) => heightOf(guessSize(text), room, kind === 'flowchart'),
+    guess: (room) =>
+      kind === 'flowchart'
+        ? flowHeight(guessSize(text), guessSize(text, true), stepped(room), false)
+        : heightOf(guessSize(text), stepped(room)),
   });
 
   const possible = viewsFor(found?.nodes);
@@ -175,11 +179,11 @@ export const MermaidBlock = withRef(function MermaidBlock(
       >
         {isText ? (
           <Source text={text} fault={fault} words={words} />
-        ) : !loaded ? (
+        ) : !loaded || (flow && !shown) ? (
           place
-        ) : now === 'live' && flow ? (
+        ) : now === 'live' && shown ? (
           <Suspense fallback={place}>
-            <LiveFlow {...flow} label={name} words={words} width={width} />
+            <LiveFlow {...shown} label={name} words={words} width={width} onHold={setHeld} />
           </Suspense>
         ) : (
           // A press on the picture is only a short way. The button in the head does the same, also from the keyboard.
@@ -196,8 +200,9 @@ export const MermaidBlock = withRef(function MermaidBlock(
               text={text}
               label={name}
               words={words}
+              flow={shown?.chart}
               fit
-              room={roomFor(width, flow !== undefined)}
+              room={shown ? flowRoom(sizeOf(shown.chart), shown.isTurned, width) : roomFor(width, false)}
             />
           </div>
         )}
@@ -222,17 +227,4 @@ export const MermaidBlock = withRef(function MermaidBlock(
 
 function titleOf(loaded: ReturnType<typeof useDrawing>['loaded']): string | undefined {
   return loaded && ('drawing' in loaded ? loaded.drawing.label : loaded.chart.label);
-}
-
-function useWidth(area: { current: HTMLElement | null }): number {
-  const [width, setWidth] = useState(640);
-  useLayoutEffect(() => {
-    // The first width comes from the page, before it shows.
-    if (area.current) setWidth(stepped(area.current.clientWidth || 640));
-  }, [area]);
-  useEffect(
-    () => (area.current ? watchSize(area.current, (value) => setWidth(stepped(value))) : undefined),
-    [area],
-  );
-  return width;
 }

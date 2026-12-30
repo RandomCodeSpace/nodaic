@@ -416,6 +416,17 @@ describe('long names of categories', () => {
   });
 });
 
+/** The numbers of a color of the look. */
+const tokensOf = (names: readonly string[]): number[][] =>
+  names.map((name) => {
+    const probe = document.createElement('i');
+    probe.style.color = `var(${name})`;
+    document.body.append(probe);
+    const { color } = getComputedStyle(probe);
+    probe.remove();
+    return [...(rgbOf(color) ?? [])];
+  });
+
 const focused = (): string => document.activeElement?.textContent ?? '';
 
 test('the legend is one stop of the Tab key, and the arrow keys go through it', async () => {
@@ -843,6 +854,56 @@ describe('the form of a chart', () => {
     const line = screen.container.querySelector('[data-mark="line"]');
     const { width, height } = line?.getBoundingClientRect() ?? { width: 0, height: 0 };
     expect(width).toBeGreaterThan(height * 3);
+  });
+});
+
+describe('a line in front of bars', () => {
+  const bars = [30, 42, 35];
+  const option = {
+    xAxis: { type: 'category', data: ['Mon', 'Tue', 'Wed'] },
+    yAxis: {},
+    series: [
+      { type: 'bar', name: 'Sales', data: bars },
+      { type: 'line', name: 'Costs', lineStyle: { type: 'dashed' }, data: [20, 25, 30] },
+    ],
+  };
+
+  test.each([
+    [
+      'a simple chart',
+      () => (
+        <Chart
+          {...simple.bar}
+          categories={['Mon', 'Tue', 'Wed']}
+          series={[
+            { name: 'Sales', values: bars },
+            { name: 'Costs', values: [20, 25, 30] },
+          ]}
+        />
+      ),
+    ],
+    ['a free chart', () => <FreeChart option={option} />],
+  ])('has an edge in the color of the ground, and only one name: %s', async (_, chart) => {
+    const screen = await render(chart());
+    await ready(screen.container);
+    const [canvas = [0, 0, 0]] = [tokensOf(['--nd-canvas'])[0]];
+    const edges = (): Element[] =>
+      [...drawingOf(screen.container).querySelectorAll('path')].filter(
+        (path) =>
+          path.getAttribute('stroke-width') === '6' &&
+          rgbOf(path.getAttribute('stroke') ?? '')?.join() === canvas.join(),
+      );
+    expect(edges()).toHaveLength(1);
+    // The edge of a dashed line has no gaps.
+    expect(edges()[0]?.getAttribute('stroke-dasharray')).toBeNull();
+    const host = screen.container.querySelector('.nd-chart-drawing');
+    await userEvent.hover(host ?? document.body, { position: { x: 200, y: 80 } });
+    await expect
+      .poll(() => textsOf(screen.container).filter((text) => text === 'Costs').length, slow)
+      .toBe(1);
+    // Its edge goes away together with the line.
+    await screen.getByRole('button', { name: 'Costs' }).click();
+    await expect.poll(() => edges().length, slow).toBe(0);
   });
 });
 
