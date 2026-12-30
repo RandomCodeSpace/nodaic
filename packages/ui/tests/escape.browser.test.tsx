@@ -140,6 +140,12 @@ interface Inner {
   /** Is it open? */
   shown: () => boolean;
 }
+/**
+ * Firefox on Linux opens a list or a picker of the system only in the window that is in front, and the pages of the tests run
+ * side by side. So there these tests would show the luck of the page. They run in Firefox on other systems.
+ */
+const opensLists = !(server.browser === 'firefox' && server.platform === 'linux');
+
 /** What can be open in a window. The first ones belong to the browser. */
 const inner: Record<string, Inner> = {
   Select: { part: <Select aria-label="Inner" options={options} />, keys: ' ', shown: isOpen },
@@ -211,7 +217,7 @@ const isFar = server.browser === 'firefox';
 describe.each(Object.entries(windows))('in a %s', (_, [Window, width, selector]) => {
   const isInside = (): boolean => document.querySelector(selector)?.contains(document.activeElement) === true;
 
-  test.each(Object.entries(inner))(
+  test.each(Object.entries(inner).filter(([name]) => opensLists || !name.includes('Select')))(
     'Escape closes only the newest: %s',
     async (name, { part, keys, shown }) => {
       const inMenu = name === 'Select in a Menu';
@@ -263,7 +269,7 @@ describe.each(Object.entries(windows))('in a %s', (_, [Window, width, selector])
 
 // WebKit shows no picker in a test.
 const all: Record<string, string[]> = { chromium: ['date', 'time', 'color'], firefox: ['date'] };
-const pickers = all[server.browser] ?? [];
+const pickers = opensLists ? (all[server.browser] ?? []) : [];
 
 describe.runIf(pickers.length > 0)('a field of the browser with a picker', () => {
   test.each(pickers.length > 0 ? pickers : ['none'])('%s: Escape closes only the picker', async (type) => {
@@ -286,23 +292,26 @@ describe.runIf(pickers.length > 0)('a field of the browser with a picker', () =>
   });
 });
 
-test('the Back button closes only an open list, and the next one closes the window', async () => {
-  await render(
-    <BackProvider always>
-      <Dialog defaultOpen title="Edit">
-        <TextInput aria-label="Written" />
-        <Select aria-label="Inner" options={options} />
-      </Dialog>
-    </BackProvider>,
-  );
-  await page.getByRole('textbox', { name: 'Written' }).fill('A long text');
-  field().focus();
-  await userEvent.keyboard(' ');
-  await expect.poll(isOpen).toBe(true);
-  history.back();
-  await expect.poll(isOpen).toBe(false);
-  await wait(200);
-  expect(document.querySelector<HTMLInputElement>('[aria-label="Written"]')?.value).toBe('A long text');
-  history.back();
-  await expect.poll(has('.nd-dialog')).toBe(false);
-});
+test.runIf(opensLists)(
+  'the Back button closes only an open list, and the next one closes the window',
+  async () => {
+    await render(
+      <BackProvider always>
+        <Dialog defaultOpen title="Edit">
+          <TextInput aria-label="Written" />
+          <Select aria-label="Inner" options={options} />
+        </Dialog>
+      </BackProvider>,
+    );
+    await page.getByRole('textbox', { name: 'Written' }).fill('A long text');
+    field().focus();
+    await userEvent.keyboard(' ');
+    await expect.poll(isOpen).toBe(true);
+    history.back();
+    await expect.poll(isOpen).toBe(false);
+    await wait(200);
+    expect(document.querySelector<HTMLInputElement>('[aria-label="Written"]')?.value).toBe('A long text');
+    history.back();
+    await expect.poll(has('.nd-dialog')).toBe(false);
+  },
+);
