@@ -1,7 +1,7 @@
 import '../src/styles.css';
 import { StrictMode } from 'react';
 import { describe, expect, test, vi } from 'vitest';
-import { page } from 'vitest/browser';
+import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import { expectNoFaults, setLook } from '../../ui/tests/setup.ts';
 import { Mermaid, MermaidPicture } from '../src/mermaid/index.ts';
@@ -106,13 +106,13 @@ describe.each([
 });
 
 describe('Mermaid', () => {
-  test('shows the text, and then the diagram', async () => {
+  test('keeps the place empty, and then shows the diagram', async () => {
     const screen = await render(
       <StrictMode>
         <Mermaid text={samples['sequence'] ?? ''} label="A run" />
       </StrictMode>,
     );
-    expect(screen.container.querySelector('pre')?.textContent).toBe(samples['sequence']);
+    expect(screen.container.textContent).toBe('');
     await expect.element(screen.getByRole('img', { name: 'A run' }), slow).toBeVisible();
     expect(screen.container.querySelector('pre')).toBeNull();
   });
@@ -143,4 +143,39 @@ describe('Mermaid', () => {
     const screen = await render(<Mermaid text={samples['flowchart'] ?? ''} />);
     await expect.poll(() => screen.container.querySelectorAll('.nd-graph-node').length, slow).toBe(5);
   });
+});
+
+test('a picture that scrolls has a name and a stop of the Tab key, and only while it scrolls', async () => {
+  await page.viewport(390, 700);
+  setLook('paper', 'light');
+  // Both are narrower than a normal column, and wider than a phone.
+  const flow = 'flowchart LR\n a[Read the files] --> b[Check them] --> c[Write the result]';
+  const messages = 'sequenceDiagram\n A->>B: One\n B->>C: Two\n C->>D: Three\n D->>E: Four\n E->>F: Five';
+  const screen = await render(
+    <>
+      <MermaidPicture text={flow} label="Steps" />
+      <MermaidPicture text={messages} label="Messages" />
+      <MermaidPicture text={'flowchart LR\n a --> b'} label="Small" />
+    </>,
+  );
+  const boxes = [...screen.container.querySelectorAll<HTMLElement>('.nd-graph-paper')];
+  const stops = () => boxes.map((box) => [box.tabIndex, box.getAttribute('role'), box.ariaLabel]);
+  await expect.poll(stops, slow).toEqual([
+    [0, 'group', 'Steps'],
+    [0, 'group', 'Messages'],
+    [-1, null, null],
+  ]);
+  await expectNoFaults();
+  const [first] = boxes;
+  if (first && CSS.supports('animation-timeline: scroll()')) {
+    const edge = (): number => Number.parseFloat(getComputedStyle(first).getPropertyValue('--nd-fade-end'));
+    await expect.poll(edge, slow).toBeGreaterThan(24);
+  }
+  first?.focus();
+  await userEvent.keyboard('{ArrowRight}{ArrowRight}');
+  await expect.poll(() => first?.scrollLeft ?? 0, slow).toBeGreaterThan(0);
+  // On a wide page nothing scrolls. The box with the focus keeps it.
+  await page.viewport(1200, 700);
+  await expect.poll(() => stops().map(([stop]) => stop), slow).toEqual([0, -1, -1]);
+  expect(document.activeElement).toBe(first);
 });

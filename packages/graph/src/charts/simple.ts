@@ -3,7 +3,7 @@
 import { axisStyle, beyondEnd, common, plot, tooltipFor, zoomFor } from './base.ts';
 import { hash } from './colors.ts';
 import { numberOf, part } from './json.ts';
-import { cut, numbersFor, type Designed, type Setting } from './setting.ts';
+import { fold, fullName, lineHeightOf, namesIn, numbersFor, type Designed, type Setting } from './setting.ts';
 import type { ChartData } from './types.ts';
 
 /** A scale from zero, or from below the smallest number, to a round number. */
@@ -45,7 +45,7 @@ export function designChart(chart: ChartData, setting: Setting): Designed {
   const { short } = numbersFor(setting.language);
   const [from, to] = ranges.get('x0') ?? [0, 100];
   const visible = Math.max(1, (categories.length * (to - from)) / 100);
-  const label = Math.max(96, (width - 60) / visible - 8);
+  const { room, interval } = namesIn(visible, width);
   const style = axisStyle(theme, true);
   const values = axisStyle(theme, false);
   const isBar = (place: number): boolean => kind === 'bar' && place === 0;
@@ -59,7 +59,7 @@ export function designChart(chart: ChartData, setting: Setting): Designed {
     ],
     option: {
       ...common(theme),
-      grid: plot(undefined, beyondEnd(categories, label, visible, setting)),
+      grid: plot(undefined, beyondEnd(categories, room, visible, setting)),
       tooltip: tooltipFor(setting, 'axis', kind === 'bar'),
       dataZoom: zoomFor(setting),
       xAxis: {
@@ -67,9 +67,12 @@ export function designChart(chart: ChartData, setting: Setting): Designed {
         type: 'category',
         data: categories,
         name: chart.xTitle,
+        axisPointer: fullName(setting),
         axisLabel: {
           ...part(style['axisLabel']),
-          formatter: (value: string) => cut(value, label, theme),
+          interval,
+          lineHeight: lineHeightOf(theme),
+          formatter: (value: string) => fold(value, room, theme, 2),
         },
       },
       yAxis: {

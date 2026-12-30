@@ -1,3 +1,5 @@
+import type { Tone } from '@nodaic/ui';
+import { toneOf } from './closed.ts';
 import { labelSize, lineHeight, nodeSize, wrap } from './text.ts';
 import type { GraphDirection, GraphGroup, GraphNode, GraphPoint, GraphSize } from './types.ts';
 
@@ -654,6 +656,7 @@ export const titleSize = 11.5;
 
 export interface Panel extends Box {
   panel: true;
+  tone: Tone | undefined;
   id: string;
   title: readonly string[];
   /** 1 for a group that is in no other group. */
@@ -698,6 +701,7 @@ export function panelsOf(
     const panel = {
       id: group.id,
       panel: true,
+      tone: toneOf(group.tone),
       x,
       y: y - top,
       width,

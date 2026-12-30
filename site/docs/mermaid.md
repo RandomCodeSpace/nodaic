@@ -5,7 +5,7 @@ order: 6
 ---
 
 [Mermaid](https://mermaid.js.org) is a short text for a diagram. Write a diagram as such a text first. For steps
-that a person moves or connects, or for thousands of steps, use a [Graph](graph.md).
+that a person connects or deletes, or for thousands of steps, use a [Graph](graph.md).
 
 ```mermaid
 flowchart LR
@@ -30,8 +30,61 @@ import '@nodaic/graph/styles.css';
 
 [A diagram that follows your text](../examples/mermaid/edit.tsx)
 
-While a text grows, for example in the answer of an assistant, the last correct diagram stays. If the text is not
-a diagram, the part shows the text, and `onFault` gives the line.
+## Show the answer of an assistant
+
+`MermaidBlock` is a diagram with a head, as a code block has one. The head has a title, a button that copies the text,
+and a button for a view that fills the window. In that view, a person zooms with Ctrl or Command and the wheel, with two
+fingers or with the keys `+`, `-` and `0`.
+
+[A diagram that can move](../examples/mermaid/answer.tsx)
+
+A flowchart with 60 steps or less has a switch with three views:
+
+- `live`: a person can move a step with the pointer, or with Shift and an arrow key. The lines follow. A press on a step
+  shows its lines and makes the others quiet. "Reset layout" puts all steps back.
+- `picture`: a drawing. A press opens the large view. All other kinds are always a picture.
+- `source`: the text.
+
+`defaultView` is the first view, and it is `picture` without your choice. The code that moves the steps loads only for
+`live`. Set `views` to leave a view out. With one view, there is no switch. `aside` puts your own things in the head.
+
+A plain wheel, the Space key and one finger always move the page, and not the diagram.
+
+## Show a text that is not complete
+
+Set `growing` while more of the text comes. The text shows as it is, and the drawing comes when the text is complete. A
+text that is not complete is often wrong, and a drawing for each new word would move the page.
+
+```tsx
+<MermaidBlock text={part.text} growing={!part.isComplete} />
+```
+
+## Keep the page in its place
+
+A page can have many diagrams. Each one draws when it comes near the view, one after the other, and waits while the page
+scrolls. Before that, its place is free, so nothing moves. The height comes from the last time, or it is a guess from the
+text.
+
+- `onDrawn` gives the size of the drawing. If you keep it, give it back in `height` at the next visit. Then the place is
+  correct from the start.
+- `fallback` is what the place shows until the drawing comes. Without it, the place is empty.
+
+A page keeps its last 50 drawings, so a diagram that comes back is there at once.
+
+## Show a text that nobody checked
+
+An assistant makes small mistakes. The diagram repairs the usual ones: brackets in a name without quotes, round quotes, a
+wrong arrow and the marks of a code block. A wrong line for a color never stops a diagram.
+
+If a text has a different mistake, the reason and the text show in the place of the diagram, and `onFault` gives you the
+`kind`, the `message` and the `line`. If you change the text and it is wrong for a moment, the last correct diagram stays.
+
+A text can also be too large. The most is 100,000 characters, 1,000 connections and 10 seconds. `limits` makes the first
+two smaller, for example `limits={{ text: 20_000, edges: 300 }}`. A large flowchart gets its layout in a worker, so the
+page always answers.
+
+> If your content policy has `worker-src`, it must permit `'self'`. Without the worker, a flowchart with more than 150
+> connections shows its text.
 
 ## Show a diagram without a script
 
@@ -46,53 +99,8 @@ import { MermaidPicture } from '@nodaic/graph/mermaid';
 
 ## See the kinds
 
-All kinds of Mermaid 12.1 work. Here are some of them.
-
-```mermaid
-sequenceDiagram
-  accTitle: A user starts a run
-  autonumber
-  actor U as User
-  participant S as Server
-  participant D as Store
-  U->>S: Start run 1482
-  S->>D: Save
-  D-->>S: Saved
-  S-->>U: Run started
-```
-
-```mermaid
-stateDiagram-v2
-  accTitle: The states of a run
-  direction LR
-  [*] --> Queued
-  Queued --> Running
-  Running --> Passed
-  Running --> Failed
-  Failed --> Queued: try again
-  Passed --> [*]
-```
-
-```mermaid
-erDiagram
-  accTitle: The data of a run
-  USER ||--o{ RUN : starts
-  RUN {
-    string id PK
-    date begin
-    string user_id FK
-  }
-```
-
-```mermaid
-pie showData
-  accTitle: The results of 100 runs
-  "Passed" : 72
-  "Failed" : 16
-  "Stopped" : 12
-```
-
-The [Mermaid documentation](https://mermaid.js.org/intro/syntax-reference.html) has the words for each kind.
+All 33 kinds of Mermaid 12.1 work. [Kinds of diagrams](mermaid-kinds.md) has one example of each, and says what is
+different from the official pictures.
 
 ## Open a flowchart as a graph
 
@@ -108,15 +116,25 @@ diagram shows. Without it, a screen reader can read the text of the diagram.
 
 ## Know what does not come in
 
-- **Colors.** The look gives the colors, because a color from the text is correct on only one background. `style`,
-  `classDef` and `linkStyle` do nothing.
-- **Code.** A text cannot bring a script, HTML, a picture or a font. A link can go to `http`, `https` and
-  `mailto`. The diagram has no `style` attribute, so it works with the strictest [content policy](policy.md).
-  Thus you can show a text from a user or an assistant.
+- **Colors.** A color of the text becomes the nearest tone of the look, because the color itself is correct on only one
+  background. Red in `style`, `classDef` or `linkStyle` becomes the red of the look, green its green, and grey is neutral.
+  The names `info`, `success`, `warning`, `attention` and `danger` of a class are tones too.
+- **Themes.** A theme, a font and a width of a line do nothing.
+- **Links into your application.** Only a complete address with `https`, `http` or `mailto` is a link, and it opens in a
+  new tab. An address such as `/logout` is not a link.
+- **Code.** A text cannot bring a script, HTML, a picture or a font. The diagram has no `style` attribute, so it works
+  with the strictest [content policy](policy.md). Thus you can show a text from a user or an assistant.
 
 The library [Pele](https://pele.run) reads the texts and draws the kinds that are not a flowchart.
 
+## Translate the texts
+
+Put `GraphTranslation` around your application, or give `words` to one diagram. The names of the kinds, the views and the
+faults are there too.
+
 ## Properties
+
+[MermaidBlockProps](../../packages/graph/src/mermaid/block.tsx#MermaidBlockProps)
 
 [MermaidProps](../../packages/graph/src/mermaid/mermaid.tsx#MermaidProps)
 

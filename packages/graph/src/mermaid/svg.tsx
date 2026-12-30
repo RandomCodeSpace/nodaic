@@ -1,5 +1,7 @@
-import { cx, safeHref } from '@nodaic/ui/internal';
+import { cx } from '@nodaic/ui/internal';
 import { createElement, type ReactNode } from 'react';
+import { rgbOf, toneOfStyles } from '../color.ts';
+import { foreignHref } from '../foreign-href.ts';
 
 // Makes React elements from the SVG text of the library. Only what is in these two lists goes into the page,
 // so a text from a user or from an assistant can never add a script, an event, a style or a foreign address.
@@ -56,19 +58,41 @@ function propsOf(tag: string, source: string): Props {
     const value = decode(raw);
     if (name === 'style') style = value;
     else if (name === 'href') {
-      const href = tag === 'a' ? safeHref(value) : undefined;
-      if (href !== undefined) Object.assign(props, { href, rel: 'noreferrer' });
+      const href = tag === 'a' ? foreignHref(value) : undefined;
+      // The application stays open.
+      if (href !== undefined) Object.assign(props, { href, target: '_blank', rel: 'noopener noreferrer' });
     } else if (attributes.has(name) && isLocal(value)) props[nameOf(name)] = value;
   }
-  // A strict content policy refuses `style`, but the same names work as attributes of an SVG.
+  // The library writes only the radius of a corner and what the author wants as a `style`.
+  const own: string[] = [];
   for (const part of style.split(';')) {
-    const at = part.indexOf(':');
-    const [name, value] = [part.slice(0, at).trim(), part.slice(at + 1).trim()];
-    // The radius of a corner belongs to the look, and not all browsers read `var()` in this attribute.
+    const name = part.slice(0, part.indexOf(':')).trim();
+    // The radius belongs to the look, and not all browsers read `var()` in this attribute.
     if (name === 'rx') props['className'] = cx('nd-mermaid-round', props['className']);
-    else if (attributes.has(name) && isLocal(value)) props[nameOf(name)] = value;
+    else if (name === 'fill' || name === 'stroke') own.push(part);
   }
+  for (const name of ['fill', 'stroke']) {
+    const value = props[name];
+    if (value === undefined || rgbOf(value) === null) continue;
+    own.push(`${name}:${value}`);
+    Reflect.deleteProperty(props, name);
+  }
+  tint(tag, props, own);
   return props;
+}
+
+/** A color of the author becomes a tone of the look. The CSS gives the tone its colors. */
+function tint(tag: string, props: Props, styles: readonly string[]): void {
+  const tone = toneOfStyles(styles);
+  if (tone === undefined) return;
+  // White on red is correct only on the red of the author. So a grey text keeps the color of the look.
+  if ((tag === 'text' || tag === 'tspan') && tone === 'neutral') return;
+  const isPoint =
+    tag === 'circle' && (/\bpele-point\b/.test(props['className'] ?? '') || Number(props['r'] ?? 99) <= 8);
+  const isLine = props['fill'] === 'none' || !styles.some((style) => style.trim().startsWith('fill'));
+  props['data-tone'] = tone;
+  props['data-tint'] =
+    tag === 'text' || tag === 'tspan' ? 'text' : isPoint ? 'point' : isLine ? 'line' : 'shape';
 }
 
 /** What is in the first element, the `svg`. */

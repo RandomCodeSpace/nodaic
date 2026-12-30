@@ -1,32 +1,25 @@
 import { cx } from '@nodaic/ui/internal';
 import type { ForwardedRef, ReactElement } from 'react';
 import { readable } from '../geometry.ts';
-import { scrollable } from '../picture.tsx';
+import { Paper } from '../paper.tsx';
 import type { Drawing } from './draw.ts';
 import type { NativeProps } from '@nodaic/ui';
 
-interface DrawingFigureProps extends Omit<NativeProps<'figure'>, 'children' | 'ref'> {
-  /** The ref of the application. */
-  figure: ForwardedRef<HTMLElement>;
+interface DrawingContentProps {
   drawing: Drawing;
   /** What a screen reader reads if the diagram has no description: its text. */
   text: string;
   label: string;
+  /** The complete drawing is in its place. It does not scroll. */
+  fit?: boolean;
 }
 
-/** The frame of a diagram. A person can always read it, so a wide one moves with a finger or a wheel. */
-export function DrawingFigure({
-  figure,
-  drawing,
-  text,
-  label,
-  className,
-  ...rest
-}: DrawingFigureProps): ReactElement {
+/** What is in the figure. A person can always read it, so a wide one moves with a finger or a wheel. */
+export function DrawingContent({ drawing, text, label, fit = false }: DrawingContentProps): ReactElement {
   const { kind, width, height, content, hasLinks, description } = drawing;
   return (
-    <figure {...rest} ref={figure} className={cx('nd-graph-picture nd-mermaid nd-diagram', className)}>
-      <div className="nd-graph-paper nd" {...scrollable(width, label)}>
+    <>
+      <Paper width={width} label={label} fit={fit}>
         <svg
           className="nd-graph-space nd"
           width={Math.round(width * readable)}
@@ -45,8 +38,28 @@ export function DrawingFigure({
         >
           {content}
         </svg>
-      </div>
+      </Paper>
       <figcaption className="nd-hidden nd">{description ?? text}</figcaption>
+    </>
+  );
+}
+
+interface DrawingFigureProps extends DrawingContentProps, Omit<NativeProps<'figure'>, 'children' | 'ref'> {
+  /** The ref of the application. */
+  figure: ForwardedRef<HTMLElement>;
+}
+
+export function DrawingFigure({
+  figure,
+  drawing,
+  text,
+  label,
+  className,
+  ...rest
+}: DrawingFigureProps): ReactElement {
+  return (
+    <figure {...rest} ref={figure} className={cx('nd-graph-picture nd-mermaid nd-diagram', className)}>
+      <DrawingContent drawing={drawing} text={text} label={label} />
     </figure>
   );
 }

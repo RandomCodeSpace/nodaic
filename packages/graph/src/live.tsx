@@ -36,6 +36,7 @@ import {
 } from 'react';
 import type { Links } from './data.ts';
 import {
+  embeddedZoom,
   GraphEngine,
   maxZoom,
   minZoom,
@@ -65,6 +66,9 @@ export interface LiveProps {
   picture: boolean;
   controls: boolean;
   minimap: boolean;
+  embedded: boolean;
+  onTouch?: (() => void) | undefined;
+  onReset?: (() => void) | undefined;
   renderNode?: ((node: GraphNode) => ReactNode) | undefined;
   onSelect: (ids: readonly string[]) => void;
   onMove?: ((moves: { id: string; position: GraphPoint }[]) => void) | undefined;
@@ -120,7 +124,11 @@ const PanelBox = memo(function PanelBox({ data }: NodeProps<FlowPanel>): ReactEl
         className="nd-graph-port nd"
         data-used={used[0] || undefined}
       />
-      <div className="nd-graph-panel nd" data-ground={panel.level % 2 === 1 ? 'panel' : undefined} />
+      <div
+        className="nd-graph-panel nd"
+        data-ground={panel.level % 2 === 1 ? 'panel' : undefined}
+        data-tone={panel.tone}
+      />
       <Handle
         type="source"
         position={positions[end]}
@@ -187,11 +195,17 @@ const EdgeLine = memo(function EdgeLine({
   const shape = edgeShape(form, engine.flow, data.source, data.target, data.way);
   return (
     <>
-      <EdgeView edge={edge} shapes={{ [form]: shape }} selected={selected} />
+      <EdgeView edge={edge} shapes={{ [form]: shape }} selected={selected} far={data.far} />
       {press && <path className="nd-graph-hit nd" d={shape.line} />}
       {edge.label && data.label && (
         <EdgeLabelRenderer>
-          <svg className="nd-graph-labels nd" width="1" height="1" aria-hidden="true">
+          <svg
+            className="nd-graph-labels nd"
+            width="1"
+            height="1"
+            aria-hidden="true"
+            data-far={data.far || undefined}
+          >
             <LabelView text={edge.label} line={edge.line} places={{ [form]: data.label }} />
           </svg>
         </EdgeLabelRenderer>
@@ -250,7 +264,8 @@ function LiveGraph(props: LiveProps): ReactElement {
     onReady,
     onShown,
   } = props;
-  const { onMove, onConnect, onDelete, canConnect, controls } = props;
+  const { onMove, onConnect, onDelete, canConnect, controls, embedded, onTouch, onReset } = props;
+  const [least, most] = embedded ? [embeddedZoom.min, embeddedZoom.max] : [minZoom, maxZoom];
   const box = useRef<HTMLDivElement>(null);
   const cover = useRef<HTMLCanvasElement>(null);
   const map = useRef<HTMLCanvasElement>(null);
@@ -268,6 +283,16 @@ function LiveGraph(props: LiveProps): ReactElement {
   const [source, setSource] = useState<string | null>(null);
   const [drops, setDrops] = useState(0);
   const touched = useRef(false);
+  const latestTouch = useRef(onTouch);
+  useEffect(() => {
+    latestTouch.current = onTouch;
+  });
+  const touch = useCallback((): void => {
+    if (touched.current) return;
+    touched.current = true;
+    latestTouch.current?.();
+  }, []);
+  const limits = useMemo(() => ({ min: least, max: most }), [least, most]);
   /** The direction of the text in the first view. */
   const started = useRef<boolean | null>(null);
   /** The view at the start. The dots of the picture and of the live graph are the same there. */
@@ -348,12 +373,12 @@ function LiveGraph(props: LiveProps): ReactElement {
     // If the direction of the text changes, the same part stays in the view.
     const view = touched.current
       ? { ...engine.view, x: engine.width - engine.view.x }
-      : engine.first(picture, fit);
+      : engine.first(picture && !embedded, fit);
     started.current = now;
     origin.current = view;
     follow(view);
     go(view, false);
-  }, [engine, fit, picture, flow, follow, go]);
+  }, [engine, fit, picture, embedded, flow, follow, go]);
   const latestReset = useRef(reset);
   useLayoutEffect(() => {
     latestReset.current = reset;
@@ -468,7 +493,7 @@ function LiveGraph(props: LiveProps): ReactElement {
   // --- changes
 
   const move = (list: readonly number[]): void => {
-    touched.current = true;
+    touch();
     onMove?.(
       list.flatMap((at) => {
         const node = nodes[at];
@@ -483,7 +508,7 @@ function LiveGraph(props: LiveProps): ReactElement {
   const connect = (from: string, to: string): void => {
     const [a, b] = [links.index.get(from), links.index.get(to)];
     if (a === undefined || b === undefined || !allowed(from, to)) return;
-    touched.current = true;
+    touch();
     onConnect?.({ from, to });
     setMessage(words.connected(nameOf(from), nameOf(to)));
   };
@@ -507,7 +532,7 @@ function LiveGraph(props: LiveProps): ReactElement {
       const next = near ?? nodes.findIndex(({ id }) => !selected.has(id));
       if (next >= 0) go(engine.focus(next));
     }
-    touched.current = true;
+    touch();
     onDelete({ nodes: gone, edges });
     onSelect([]);
     setChosen(new Set());
@@ -539,11 +564,11 @@ function LiveGraph(props: LiveProps): ReactElement {
     const arrow = arrows[event.key];
     const { view } = engine;
     const zoom = (factor: number): void => {
-      touched.current = true;
-      go(around(engine, factor));
+      touch();
+      go(around(engine, limits, factor));
     };
     if (arrow && event.altKey) {
-      touched.current = true;
+      touch();
       go({ ...view, x: view.x - arrow[0] * 100, y: view.y - arrow[1] * 100 });
     } else if (arrow && event.shiftKey && isNode && node) {
       if (!onMove) return;
@@ -558,10 +583,10 @@ function LiveGraph(props: LiveProps): ReactElement {
     } else if (arrow && !event.ctrlKey && !event.metaKey) {
       const next = isNode ? engine.next(at, arrow[0], arrow[1]) : at;
       if (next >= 0) {
-        touched.current = true;
+        touch();
         focus(next);
       }
-    } else if ((event.key === 'Enter' || event.key === ' ') && isNode && node) {
+    } else if ((event.key === 'Enter' || (event.key === ' ' && !embedded)) && isNode && node) {
       if (source !== null) finish(node.id);
       else if (event.ctrlKey || event.metaKey) {
         onSelect(
@@ -601,19 +626,19 @@ function LiveGraph(props: LiveProps): ReactElement {
 
   // --- the pointer
 
-  usePinch(box, flow, touched);
+  usePinch(box, flow, touch, limits, embedded);
   useWheel(box, hint, (event) => {
     const space = box.current?.getBoundingClientRect();
     if (!space) return;
-    touched.current = true;
+    touch();
     const factor = 2 ** (-event.deltaY * (event.deltaMode === 1 ? 0.05 : 0.002));
-    go(around(engine, factor, event.clientX - space.left, event.clientY - space.top), false);
+    go(around(engine, limits, factor, event.clientX - space.left, event.clientY - space.top), false);
   });
 
   const press = (event: PointerEvent<HTMLCanvasElement>): void => {
     if (event.type === 'pointermove' && event.buttons === 0) return;
     const place = event.currentTarget.getBoundingClientRect();
-    touched.current = true;
+    touch();
     if (event.type === 'pointerdown') event.currentTarget.setPointerCapture(event.pointerId);
     go(
       engine.jump({ x: event.clientX - place.left, y: event.clientY - place.top }, place.width, place.height),
@@ -639,15 +664,40 @@ function LiveGraph(props: LiveProps): ReactElement {
   );
 
   // React Flow gives these attributes to the element that gets the focus.
+  const near = useMemo(() => {
+    if (!embedded || selected.size === 0) return null;
+    const ids = new Set(selected);
+    for (const { edge } of links.links) {
+      if (selected.has(edge.from)) ids.add(edge.to);
+      if (selected.has(edge.to)) ids.add(edge.from);
+    }
+    return ids;
+  }, [embedded, selected, links]);
   const shownNodes = useMemo(() => {
     const names = groupNames(groups);
     return [
       ...part.panels,
-      ...part.nodes.map((node) =>
-        attributes(node, describe(node.data.node, names, words, node.selected ?? false), words.node),
-      ),
+      ...part.nodes.map((node) => {
+        const next = attributes(
+          node,
+          describe(node.data.node, names, words, node.selected ?? false),
+          words.node,
+        );
+        return near && !near.has(node.id) ? { ...next, className: 'nd-graph-far' } : next;
+      }),
     ];
-  }, [part.panels, part.nodes, groups, words]);
+  }, [part.panels, part.nodes, groups, words, near]);
+  const shownEdges = useMemo(
+    () =>
+      near
+        ? part.edges.map((edge) =>
+            edge.data && !selected.has(edge.source) && !selected.has(edge.target)
+              ? { ...edge, data: { ...edge.data, far: true } }
+              : edge,
+          )
+        : part.edges,
+    [part.edges, near, selected],
+  );
 
   return (
     <SharedContext.Provider value={shared}>
@@ -670,12 +720,12 @@ function LiveGraph(props: LiveProps): ReactElement {
           aria-label={label}
           aria-describedby={help}
           nodes={shownNodes}
-          edges={part.edges}
+          edges={shownEdges}
           nodeTypes={nodeTypes}
           edgeTypes={edgeTypes}
           connectionLineComponent={NewLine}
-          minZoom={minZoom}
-          maxZoom={maxZoom}
+          minZoom={least}
+          maxZoom={most}
           zoomOnScroll={false}
           preventScrolling={false}
           autoPanOnNodeFocus={false}
@@ -751,7 +801,7 @@ function LiveGraph(props: LiveProps): ReactElement {
           }}
           onInit={() => go(engine.view, false)}
           onMove={(event, { x: left, y: top, zoom }: Viewport) => {
-            if (event) touched.current = true;
+            if (event) touch();
             follow({ x: left, y: top, k: zoom });
           }}
           attributionPosition="bottom-right"
@@ -778,8 +828,8 @@ function LiveGraph(props: LiveProps): ReactElement {
               aria-label={words.zoomOut}
               title={words.zoomOut}
               onClick={() => {
-                touched.current = true;
-                go(around(engine, 0.8));
+                touch();
+                go(around(engine, limits, 0.8));
               }}
             >
               <MinusIcon />
@@ -790,8 +840,8 @@ function LiveGraph(props: LiveProps): ReactElement {
               className="nd-graph-percent nd"
               title={words.actualSize}
               onClick={() => {
-                touched.current = true;
-                go(around(engine, 1 / engine.view.k));
+                touch();
+                go(around(engine, limits, 1 / engine.view.k));
               }}
             >
               100%
@@ -801,8 +851,8 @@ function LiveGraph(props: LiveProps): ReactElement {
               aria-label={words.zoomIn}
               title={words.zoomIn}
               onClick={() => {
-                touched.current = true;
-                go(around(engine, 1.25));
+                touch();
+                go(around(engine, limits, 1.25));
               }}
             >
               <PlusIcon />
@@ -810,6 +860,17 @@ function LiveGraph(props: LiveProps): ReactElement {
             <button type="button" onClick={() => go(engine.fit())}>
               {words.fit}
             </button>
+            {onReset && (
+              <button
+                type="button"
+                onClick={() => {
+                  touched.current = false;
+                  onReset();
+                }}
+              >
+                {words.resetLayout}
+              </button>
+            )}
           </div>
         )}
         <div ref={hint} className="nd-graph-hint nd" aria-hidden="true">
@@ -857,10 +918,21 @@ function attributes(node: FlowNode, text: string, role: string): FlowNode {
   return next;
 }
 
+interface Zoom {
+  min: number;
+  max: number;
+}
+
 /** A different zoom. This point stays in its place. */
-function around(engine: GraphEngine, factor: number, left = engine.width / 2, top = engine.height / 2): View {
+function around(
+  engine: GraphEngine,
+  { min, max }: Zoom,
+  factor: number,
+  left = engine.width / 2,
+  top = engine.height / 2,
+): View {
   const { x, y, k } = engine.view;
-  const next = Math.min(maxZoom, Math.max(minZoom, k * factor));
+  const next = Math.min(max, Math.max(min, k * factor));
   return { k: next, x: left - ((left - x) * next) / k, y: top - ((top - y) * next) / k };
 }
 
@@ -868,7 +940,9 @@ function around(engine: GraphEngine, factor: number, left = engine.width / 2, to
 function usePinch(
   box: { current: HTMLDivElement | null },
   flow: ReturnType<typeof useReactFlow<FlowNode | FlowPanel, FlowEdge>>,
-  touched: { current: boolean },
+  touch: () => void,
+  { min, max }: Zoom,
+  embedded: boolean,
 ): void {
   useEffect(() => {
     const element = box.current;
@@ -885,12 +959,17 @@ function usePinch(
     };
     const start = (event: TouchEvent): void => {
       const touches = [...event.touches];
+      // One finger scrolls the page. The browser still makes a click of a short touch, so it selects.
+      if (embedded && touches.length === 1) {
+        event.stopPropagation();
+        return;
+      }
       const onNode = touches.some(
         ({ target }) => target instanceof Element && target.closest('.react-flow__node'),
       );
-      if (touches.length !== 2 || !onNode) return;
+      if (touches.length !== 2 || !(onNode || embedded)) return;
       last = read(touches);
-      touched.current = true;
+      touch();
       event.stopPropagation();
     };
     const move = (event: TouchEvent): void => {
@@ -900,7 +979,7 @@ function usePinch(
       const now = read([...event.touches]);
       if (!now) return;
       const view = flow.getViewport();
-      const zoom = Math.min(maxZoom, Math.max(minZoom, (view.zoom * now.size) / last.size));
+      const zoom = Math.min(max, Math.max(min, (view.zoom * now.size) / last.size));
       const factor = zoom / view.zoom;
       void flow.setViewport({
         zoom,
@@ -923,7 +1002,7 @@ function usePinch(
       element.removeEventListener('touchend', end, options);
       element.removeEventListener('touchcancel', end, options);
     };
-  }, [box, flow, touched]);
+  }, [box, flow, touch, min, max, embedded]);
 }
 
 /**

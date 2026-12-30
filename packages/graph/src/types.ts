@@ -44,6 +44,8 @@ export interface GraphItem<Id extends string = string, Group extends string = st
   group?: Group | undefined;
   /** An address. The node is a link in `GraphPicture`. In `Graph`, a press selects the node. */
   href?: string | undefined;
+  /** The link opens in a new tab. `readFlowchart` gives it to each link, because the text can be from a different author. */
+  target?: '_blank' | undefined;
   /** `layoutGraph` gives a long name a larger size. Give it for own content. The normal size is 142 x 56. */
   size?: GraphSize | undefined;
 }
@@ -62,6 +64,8 @@ export interface GraphGroup<Id extends string = string> {
   label: string;
   /** The id of the group that has this group. */
   parent?: Id | undefined;
+  /** The state of the complete group. The line and the title of the panel show it. */
+  tone?: Tone | undefined;
 }
 
 export interface GraphEdge<End extends string = string> {

@@ -1,6 +1,6 @@
-// One observer for all charts of a page: which ones are near the view, how large they are, and the look.
+// One observer for all charts and diagrams of a page: which ones are near the view, how large they are, and the look.
 
-/** Charts closer than this to the view are ready before the user comes to them. */
+/** Drawings closer than this to the view are ready before the user comes to them. */
 const margin = '600px';
 
 type Tell = () => void;
@@ -25,18 +25,27 @@ export function watchNear(element: Element, tell: (isNear: boolean) => void): Te
   };
 }
 
+type TellSize = (width: number, height: number) => void;
 let sizes: ResizeObserver | undefined;
-const sized = new WeakMap<Element, (width: number, height: number) => void>();
+const sized = new WeakMap<Element, Set<TellSize>>();
 
-export function watchSize(element: Element, tell: (width: number, height: number) => void): Tell {
+export function watchSize(element: Element, tell: TellSize): Tell {
   sizes ??= new ResizeObserver((entries) => {
-    for (const { target, contentRect } of entries) sized.get(target)?.(contentRect.width, contentRect.height);
+    // React can run waiting effects inside this callback, and an effect that watches a new element is then too late for
+    // the frame: the browser reports an error to the page. So the parts hear it in the next frame.
+    requestAnimationFrame(() => {
+      for (const { target, contentRect } of entries)
+        for (const each of sized.get(target) ?? []) each(contentRect.width, contentRect.height);
+    });
   });
-  sized.set(element, tell);
+  const all = sized.get(element) ?? new Set();
+  sized.set(element, all.add(tell));
+  // It also tells the size to somebody who comes later.
+  sizes.unobserve(element);
   sizes.observe(element);
   return () => {
-    sized.delete(element);
-    sizes?.unobserve(element);
+    all.delete(tell);
+    if (all.size === 0) sizes?.unobserve(element);
   };
 }
 
