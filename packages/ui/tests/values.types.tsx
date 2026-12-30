@@ -1657,3 +1657,19 @@ export const sheets = [
     {text}
   </ui.ContextMenu>,
 ];
+
+/** The button that finds a name can be off, and only then it says why. */
+const name = { label: 'Name', value: 'a', open: true, onOpen: run, onDone: run };
+const find = { label: 'Find a name', icon: <ui.CloseIcon />, run: () => Promise.resolve(null) };
+export const suggestions = [
+  <ui.Row key="" rename={{ ...name, suggest: { ...find, disabled: true, reason: 'It is on its way' } }}>
+    {text}
+  </ui.Row>,
+  <ui.Row key="" rename={{ ...name, suggest: { ...find, disabled: on } }}>
+    {text}
+  </ui.Row>,
+  // @ts-expect-error -- a reason is for a button that is off
+  <ui.Row key="" rename={{ ...name, suggest: { ...find, reason: 'It is on its way' } }}>
+    {text}
+  </ui.Row>,
+];
