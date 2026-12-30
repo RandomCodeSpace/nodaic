@@ -24,8 +24,8 @@ the output again while it grows: only its last part draws again.
 
 [An output that grows](../../../examples/shell-block/live.tsx)
 
-`height` is the largest height: `small` is about 8 lines, `medium` 16 and `large` 32. Then the block scrolls. With `follow`,
-it shows the newest line. If the reader scrolls up, the block stays there. At the end, it follows again.
+`height` is the largest height: `small` is about 8 lines, `medium` 16 and `large` 32. Then the block scrolls. If less than
+6 lines had no room, it shows all of them. With `follow`, it shows the newest line. If the reader scrolls up, the block stays there. At the end, it follows again.
 
 ## Help a screen reader
 

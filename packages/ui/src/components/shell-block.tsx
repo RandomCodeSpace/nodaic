@@ -1,11 +1,11 @@
 'use client';
 
 import { memo, useRef, type ForwardedRef, type ReactElement } from 'react';
+import { heightOf, linesIn, useCut } from './code-cut.ts';
 import { Part, parts, useFollow, whole } from './code-text.tsx';
 import { CopyButton } from './copy-button.tsx';
 import { cx } from './cx.ts';
 import type { NativeProps } from './native-props.ts';
-import { oneOf } from './one-of.ts';
 import { Spinner } from './spinner.tsx';
 import { useScrollStop } from './use-scroll-stop.ts';
 import { withRef } from './with-ref.ts';
@@ -25,7 +25,10 @@ export interface ShellBlockProps extends Omit<NativeProps<'div'>, 'children'> {
   label?: string;
   /** The last command still runs. Moving points stand in the place of its `$`, so nothing moves when it ends. */
   running?: boolean;
-  /** The largest height, about 8, 16 or 32 lines. Then the block scrolls. */
+  /**
+   * The largest height, about 8, 16 or 32 lines. Then the block scrolls. If only some more lines had no room, it shows all of
+   * them.
+   */
   height?: 'small' | 'medium' | 'large';
   /** A button below the session copies all commands, each one on its own line. It shows from two commands on. */
   copyAll?: boolean;
@@ -52,6 +55,15 @@ export const ShellBlock = withRef(function ShellBlock(
 ): ReactElement {
   const words = useWords();
   const scroll = useRef<HTMLDivElement>(null);
+  const most = heightOf(height);
+  let [lines, letters] = [0, 0];
+  if (most)
+    for (const { command, output } of entries) {
+      // The space above and below an entry is 0.875rem.
+      lines += linesIn(command) + (output ? linesIn(output) : 0) + 0.66;
+      letters += command.length + (output?.length ?? 0);
+    }
+  const cut = useCut(scroll, most, { lines, letters });
   useScrollStop(scroll);
   useFollow(scroll, follow);
   return (
@@ -60,7 +72,8 @@ export const ShellBlock = withRef(function ShellBlock(
       ref={ref}
       className={cx('nd-shell-block', className)}
       data-fit={fit ? '' : undefined}
-      data-height={height && oneOf(height, ['small', 'medium', 'large'], 'medium')}
+      data-height={most}
+      data-cut={cut}
     >
       <div ref={scroll} className="nd-shell-scroll nd">
         {/* oxlint-disable-next-line jsx-a11y/no-redundant-roles -- Safari says it only with a role if there are no points */}

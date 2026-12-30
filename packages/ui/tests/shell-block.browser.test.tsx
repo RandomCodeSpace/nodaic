@@ -38,6 +38,8 @@ const grows = (count: number, running = true): ReactElement => (
     entries={[{ command: 'ls' }, { command: 'copy', output: lines(count) }]}
   />
 );
+/** The lines that have no room. */
+const hidden = (): number => (scroll().scrollHeight - scroll().clientHeight) / 21;
 const isAtEnd = (): boolean => scroll().scrollTop + scroll().clientHeight >= scroll().scrollHeight - 1;
 
 beforeEach(async () => {
@@ -151,6 +153,21 @@ describe('a run', () => {
     await screen.rerender(grows(95, false));
     expect(isAtEnd()).toBe(true);
     await expect.poll(() => scroll().tabIndex).toBe(0);
+  });
+
+  test('a session that is a little too high shows complete', async () => {
+    let [complete, cut] = [0, 0];
+    const screen = await render(grows(2));
+    for (let count = 3; count <= 24; count++) {
+      await screen.rerender(grows(count));
+      if (hidden() < 0.1) complete++;
+      else {
+        cut++;
+        expect(hidden()).toBeGreaterThan(5.5);
+        expect(isAtEnd()).toBe(true);
+      }
+    }
+    expect(Math.min(complete, cut)).toBeGreaterThan(5);
   });
 
   test('only the last part of an output draws again', async () => {

@@ -1,4 +1,5 @@
 import type { ReactElement, ReactNode } from 'react';
+import { renderToString } from 'react-dom/server';
 import { expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
@@ -173,6 +174,122 @@ test('an output that grows stays at its end until the reader goes up', async () 
   box().scrollTop = box().scrollHeight;
   await screen.rerender(<CodeBlock follow height="small" code={log(160)} />);
   expect(rest()).toBeLessThan(2);
+});
+
+/** How many lines a person cannot see. */
+const hiddenLines = (element = box()): number =>
+  Math.max(0, element.scrollHeight - element.clientHeight) /
+  Number.parseFloat(getComputedStyle(element).lineHeight);
+
+test.each([
+  ['small', 14],
+  ['medium', 23],
+  ['large', 39],
+] as const)('a text that is a little higher than %s shows complete', async (height, most) => {
+  const screen = await render(<CodeBlock height={height} code={log(most)} />);
+  expect(hiddenLines()).toBe(0);
+  // A line break at the end is no line, and a long line needs a scroll bar.
+  await screen.rerender(<CodeBlock height={height} code={`${log(most - 1)}${'x'.repeat(4000)}\n`} />);
+  expect(hiddenLines()).toBe(0);
+  await screen.rerender(<CodeBlock height={height} lineNumbers title="A log" code={log(most)} />);
+  expect(hiddenLines()).toBe(0);
+  for (const more of [1, 2, 20]) {
+    await screen.rerender(<CodeBlock height={height} code={log(most + more)} />);
+    expect(hiddenLines()).toBeGreaterThan(5.5);
+  }
+});
+
+test('the server decides the same as the browser', () => {
+  expect(renderToString(<CodeBlock height="medium" code={log(23)} />)).not.toContain('data-cut');
+  expect(renderToString(<CodeBlock height="medium" code={log(24)} />)).toContain('data-cut="sure"');
+  // Few letters cannot be too high, also if they wrap in a narrow place.
+  expect(renderToString(<CodeBlock height="medium" wrap code={'short\n'.repeat(5)} />)).not.toContain(
+    'data-cut',
+  );
+});
+
+test.each(['anywhere', true] as const)(
+  'a text that wraps (%s) has its real height before it shows',
+  async (wrap) => {
+    const screen = await render(
+      <Room width={300}>
+        <CodeBlock height="small" wrap={wrap} code={'word '.repeat(80)} />
+      </Room>,
+    );
+    let [complete, cut] = [0, 0];
+    for (let count = 40; count <= 160; count += 4) {
+      await screen.rerender(
+        <Room width={300}>
+          <CodeBlock height="small" wrap={wrap} code={'word '.repeat(count)} />
+        </Room>,
+      );
+      if (hiddenLines() === 0) complete++;
+      else {
+        cut++;
+        expect(hiddenLines()).toBeGreaterThan(5);
+      }
+    }
+    expect(Math.min(complete, cut)).toBeGreaterThan(3);
+  },
+);
+
+const placeOf = (line: number): DOMRect => {
+  const text = document.querySelector('.nd-code-part')?.firstChild;
+  if (!text) throw new Error('There is no text.');
+  const range = document.createRange();
+  const start = log(line).length + 1;
+  range.setStart(text, start);
+  range.setEnd(text, start + 4);
+  return range.getBoundingClientRect();
+};
+const high = (size: number) => (element: HTMLElement | null) => {
+  if (element) element.style.blockSize = `${String(size)}px`;
+};
+const inLongPage = (count: number, after = 0): ReactElement => {
+  return (
+    <>
+      <div ref={high(2000)} />
+      <CodeBlock height="medium" code={log(count)} />
+      <div ref={high(after)} />
+    </>
+  );
+};
+
+test('a text that grows over the limit changes its height one time', async () => {
+  const screen = await render(inLongPage(10));
+  const heights: number[] = [];
+  for (let count = 11; count <= 40; count++) {
+    await screen.rerender(inLongPage(count));
+    heights.push(box().clientHeight);
+  }
+  expect(heights.filter((height, at) => height < (heights[at - 1] ?? 0))).toHaveLength(1);
+  // The person is at the start of the page, so nothing scrolled.
+  expect(box().scrollTop).toBe(0);
+});
+
+test.each([
+  ['at the end of the page', 0],
+  ['with more below it', 900],
+])('the last lines stay in view when the text becomes too high, %s', async (_, after) => {
+  await page.viewport(700, 400);
+  const screen = await render(inLongPage(23, after));
+  window.scrollBy(0, box().getBoundingClientRect().bottom - innerHeight + 10);
+  const before = placeOf(20).top;
+  expect(box().getBoundingClientRect().top).toBeLessThan(0);
+  await screen.rerender(inLongPage(24, after));
+  const [line, edge] = [placeOf(20), box().getBoundingClientRect()];
+  expect(line.top).toBeGreaterThanOrEqual(Math.max(0, edge.top));
+  expect(line.bottom).toBeLessThanOrEqual(edge.bottom);
+  // The browser moves the page only at its end.
+  if (after === 0) expect(Math.abs(line.top - before)).toBeLessThan(24);
+});
+
+test('an output that follows goes on to its end when it becomes too high', async () => {
+  const screen = await render(<CodeBlock follow height="medium" code={log(20)} />);
+  for (const count of [23, 24, 30, 60]) {
+    await screen.rerender(<CodeBlock follow height="medium" code={log(count)} />);
+    expect(box().scrollHeight - box().scrollTop - box().clientHeight).toBeLessThan(2);
+  }
 });
 
 test('a soft edge shows that there is more', async () => {
