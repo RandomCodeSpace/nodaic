@@ -91,6 +91,7 @@ export * from './components/row.tsx';
 export * from './components/row-links.tsx';
 export * from './components/say.ts';
 export * from './components/scroll-area.tsx';
+export * from './components/search-filter.tsx';
 export { SearchDialog, type SearchDialogProps } from './components/search-dialog.tsx';
 export * from './components/segmented.tsx';
 export * from './components/select.tsx';

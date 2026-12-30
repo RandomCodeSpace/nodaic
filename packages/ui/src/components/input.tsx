@@ -1,10 +1,11 @@
 'use client';
 
-import type { ReactElement, ForwardedRef } from 'react';
+import type { ForwardedRef, ReactElement } from 'react';
 import type { Name, Typed } from './closed-types.ts';
 import { cx } from './cx.ts';
 import { useFieldControl } from './field.tsx';
 import { SearchIcon } from './icons.tsx';
+import type { SearchFilterProps } from './search-filter.tsx';
 import { withRef } from './with-ref.ts';
 import type { NativeProps } from './native-props.ts';
 
@@ -61,18 +62,23 @@ export const TextArea = withRef(function TextArea(
 interface SearchInputBase<Label extends string = string> extends Omit<NativeProps<'input'>, 'type'> {
   /** The name of the search. A placeholder is not a name, because it goes away. */
   label: Name<Label>;
+  /** A `SearchFilter`, a small button before the words: only a part of all things is searched. */
+  filter?: ReactElement<SearchFilterProps> | undefined;
 }
 
 export type SearchInputProps<Label extends string = string> = SearchInputBase<Label> &
   Typed<HTMLInputElement>;
 
 export const SearchInput = withRef(function SearchInput<Label extends string>(
-  { label, className, ...rest }: SearchInputProps<Label>,
+  { label, filter, className, ...rest }: SearchInputProps<Label>,
   ref: ForwardedRef<HTMLInputElement>,
 ): ReactElement {
   return (
-    <span className={cx('nd-search', className)}>
+    // It is a template text, because only a search with a filter needs these styles, and the build looks for the names in
+    // the normal texts.
+    <span className={cx(filter ? `nd-search nd-search-filtered` : 'nd-search', className)}>
       <SearchIcon />
+      {filter}
       <input {...rest} ref={ref} type="search" aria-label={label} className="nd-input nd" />
     </span>
   );

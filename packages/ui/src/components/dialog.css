@@ -265,6 +265,35 @@
     }
   }
 
+  /*
+   * `SearchDialog`, `CommandPalette` and a dialog with a `search`. The field always has the same place near the top, and
+   * the window is as high as what it found.
+   */
+  .nd-modal.nd-search-window {
+    --nd-search-top: min(6rem, 12dvh);
+    /* A row and the words of the search start at the same place. */
+    --nd-list-radius: var(--nd-radius-m);
+    inset: var(--nd-search-top) 0 auto;
+    gap: 0;
+    inline-size: min(40rem, 100vw - 2rem);
+    block-size: auto;
+    max-block-size: min(40rem, 80dvh, var(--nd-room, 100dvh) - var(--nd-search-top) - 1rem);
+    margin: 0 auto;
+    padding: 0;
+    border-radius: var(--nd-radius-window);
+    overflow: hidden;
+
+    &[data-wide] {
+      inline-size: min(56rem, 100vw - 2rem);
+    }
+
+    &[data-starting-style],
+    &[data-ending-style] {
+      opacity: 0;
+      transform: translateY(-0.5rem);
+    }
+  }
+
   /* The field of a search is the first line of the window: the field, one line below it, and no box in the box. */
   .nd-dialog-search {
     display: flex;
@@ -290,8 +319,25 @@
   .nd-dialog-plain > .nd-dialog-found {
     /* The text of a row starts below the icon of the search. */
     --nd-body-side: 0.25rem;
-    flex: 1;
+    /* The search and the keys have a line of their own. */
+    --nd-edge-line: 0 solid transparent;
     margin: 0;
+
+    /* A row that the keys reach comes out of the soft edge. */
+    & > .nd-body {
+      scroll-padding-block: 1.75rem;
+    }
+  }
+
+  .nd-dialog-foot {
+    flex: none;
+    margin-block-start: auto;
+    padding: 0.375rem 0.875rem 0.5rem;
+    background: var(--nd-line-soft) top / 100% 1px no-repeat;
+
+    @media (pointer: coarse), (width < 40rem) {
+      display: none;
+    }
   }
 
   /* The names of the elements, and no `*`, because the browser compares that with each element of a page. */

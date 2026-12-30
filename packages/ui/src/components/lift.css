@@ -33,14 +33,25 @@
     }
   }
 
-  [data-nd-lifted] {
-    background: linear-gradient(var(--nd-lift-own, transparent) 0 0), var(--nd-raised);
+  /* The part has the ground of its frame. It is stronger than each state of the part, for example than a pressed button. */
+  [data-nd-lifted='row']:not(#nd),
+  [data-nd-lifted='quiet']:not(#nd) {
+    --nd-row-back: transparent;
+    background: var(--nd-raised);
+    box-shadow: none;
   }
 
-  /* The frame has the corners. It is stronger than each state of a row, for example than the ground of a chosen one. */
+  /* The frame has the corners. */
   [data-nd-lifted='row']:not(#nd) {
-    background: var(--nd-raised);
-    --nd-row-back: transparent;
     border-radius: 0;
+  }
+
+  /* The words of a pressed button are for its own ground. */
+  [data-nd-lifted='quiet'][aria-pressed='true']:not(#nd) {
+    --nd-ink: inherit;
+    --nd-text: inherit;
+    --nd-dim: inherit;
+    --nd-neutral-text: inherit;
+    color: var(--nd-ink);
   }
 }
