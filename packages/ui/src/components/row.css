@@ -675,6 +675,13 @@
       min-block-size: 1.25rem;
       pointer-events: auto;
     }
+
+    /* On the second line, the area for a finger grows to the inside of the row. Below is the next row. */
+    @media (pointer: coarse) {
+      .nd-row[data-two]:not([data-more='middle'], [data-both], [data-below]) > & > .nd-button::after {
+        inset-block: calc(100% - 2.5rem) -0.25rem;
+      }
+    }
   }
 
   .nd-row-more-place {

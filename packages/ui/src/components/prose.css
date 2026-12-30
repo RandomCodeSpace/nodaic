@@ -244,7 +244,7 @@
     & :is(th, td):--text {
       --nd-cell-start: var(--nd-table-side);
       --nd-cell-end: var(--nd-table-side);
-      padding-block: var(--nd-table-pad);
+      padding-block: var(--nd-cell-pad, var(--nd-table-pad));
       padding-inline: var(--nd-cell-start) var(--nd-cell-end);
       border-block-end: 1px solid var(--nd-line-row);
       line-height: 1.25rem;
@@ -489,12 +489,18 @@
     --nd-table-edge: 0.875rem;
     /* Closed, because the rows go below it. */
     --nd-table-head: color-mix(in srgb, var(--nd-dim) 11%, var(--nd-raised));
+    --nd-head-pad: var(--nd-table-pad);
     position: relative;
     margin-block: var(--nd-prose-space, 0.875em);
     border-radius: var(--nd-radius-table);
     background: var(--nd-raised);
     box-shadow: var(--nd-edge-table);
     overflow: clip;
+
+    /* The button of a column in an `AnswerTable` has 44 px for a finger. Both tables have the same head. */
+    @media (pointer: coarse) {
+      --nd-head-pad: 0.8125rem;
+    }
 
     /* The line of a look at the inner edge must be above the head. */
     &::after {
@@ -518,6 +524,7 @@
       }
 
       & > table > thead {
+        --nd-cell-pad: var(--nd-head-pad);
         background: var(--nd-table-head);
       }
 
@@ -543,7 +550,7 @@
     &:has(> .nd-prose-table > table > thead) {
       background:
         linear-gradient(var(--nd-table-head) 0 0) 0 0 / 100%
-          calc(1.125rem + 2 * var(--nd-table-pad) + var(--nd-rule)) no-repeat,
+          calc(1.125rem + 2 * var(--nd-head-pad) + var(--nd-rule)) no-repeat,
         var(--nd-raised);
     }
 

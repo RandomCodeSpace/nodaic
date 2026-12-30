@@ -131,6 +131,7 @@
 
     /* The block cuts what is outside of it, also the area of the button for a finger. */
     @media (pointer: coarse) {
+      gap: 1rem;
       min-block-size: 2.75rem;
       padding-block: 0;
       padding-inline-end: 0.5rem;

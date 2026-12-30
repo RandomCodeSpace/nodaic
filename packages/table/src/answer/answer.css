@@ -230,6 +230,11 @@
     gap: 0.25rem;
     margin-inline-start: auto;
 
+    /* An icon of 24 px has 44 px for a finger. */
+    @media (pointer: coarse) {
+      gap: 1.25rem;
+    }
+
     & > .nd-answer-count {
       margin-inline-end: 0.25rem;
     }

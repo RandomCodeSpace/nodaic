@@ -64,26 +64,27 @@
   }
 
   :is(.nd-stack, .nd-grid) {
-    gap: 0.75rem;
+    --nd-gap: 0.75rem;
+    gap: var(--nd-gap);
 
     &[data-gap='none'] {
-      gap: 0;
+      --nd-gap: 0rem;
     }
 
     &[data-gap='xs'] {
-      gap: 0.25rem;
+      --nd-gap: 0.25rem;
     }
 
     &[data-gap='s'] {
-      gap: 0.5rem;
+      --nd-gap: 0.5rem;
     }
 
     &[data-gap='l'] {
-      gap: 1.25rem;
+      --nd-gap: 1.25rem;
     }
 
     &[data-gap='xl'] {
-      gap: 2rem;
+      --nd-gap: 2rem;
     }
 
     &[data-padding='xs'] {

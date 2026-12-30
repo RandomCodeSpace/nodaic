@@ -45,6 +45,11 @@
     min-inline-size: 0;
     max-inline-size: 100%;
     margin-inline-start: auto;
+
+    /* It can be alone in a second line. */
+    @media (pointer: coarse) {
+      min-block-size: 2.75rem;
+    }
   }
 
   .nd-stop-track-value {

@@ -60,5 +60,10 @@
     min-inline-size: 0;
     min-block-size: 2.75rem;
     padding-inline: 1rem;
+
+    /* It goes 2 px over the edge of its box, and the box cuts that from the area for a finger. */
+    @media (pointer: coarse) {
+      min-block-size: 3rem;
+    }
   }
 }

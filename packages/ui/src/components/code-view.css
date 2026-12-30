@@ -342,7 +342,7 @@
       inset: -0.125rem -0.375rem;
 
       @media (pointer: coarse) {
-        inset: -0.625rem -0.5rem;
+        inset: -0.875rem -0.625rem;
       }
     }
 

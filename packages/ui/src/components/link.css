@@ -25,6 +25,24 @@
       }
     }
 
+    /* Alone, it is the control of its place and needs the area for a finger. In a sentence it is a word among others. */
+    @media (pointer: coarse) {
+      &:is(:only-child, .nd-stack > *) {
+        position: relative;
+
+        &::after {
+          content: '';
+          position: absolute;
+          inset: min(0px, (100% - 2.75rem) / 2);
+        }
+      }
+
+      /* Below a different control, it takes nothing from it. */
+      &:is(.nd-stack:not([data-direction='row']) > :is(.nd-button, .nd-link) + *, li + li > *)::after {
+        inset-block-start: 0;
+      }
+    }
+
     /* A name in a list has the color of the text. The place says that it is a link. */
     &[data-quiet] {
       color: inherit;
