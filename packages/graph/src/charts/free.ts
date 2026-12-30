@@ -39,6 +39,7 @@ import {
   seriesName,
   seriesOf,
   unitsOf,
+  valuesIn,
 } from './read.ts';
 import {
   cut,
@@ -128,7 +129,15 @@ export function designFree(option: ChartOption, setting: Setting): Designed {
       name,
       color: byEntry.has(type) ? list : color,
       // The entries have their colors in the order of the legend, and this order stays if one of them is hidden.
-      ...kinds[type](one, { setting, color, palette: list, alone, mapped, bottom }),
+      ...kinds[type](one, {
+        setting,
+        color,
+        palette: list,
+        alone,
+        mapped,
+        bottom,
+        count: valuesIn(content, one),
+      }),
       ...(isPart(one['tooltip'])
         ? { tooltip: { ...one['tooltip'], valueFormatter: undefined, ...withUnit(one['tooltip'], full) } }
         : {}),

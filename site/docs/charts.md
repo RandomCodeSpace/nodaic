@@ -54,7 +54,8 @@ import '@nodaic/graph/styles.css';
 Give `Chart` a `title`, the titles of the two axes, the `categories` and 1 to 4 `series`. A value of `null` is a gap.
 The vertical axis starts at zero, or below the smallest number, and ends at a round number.
 
-- `line` draws each series as a line.
+- `line` draws each series as a line. Up to 24 values have a small point each if there is space. A value between two gaps
+  always has its point.
 - `bar` draws the first series as bars and the others as lines.
 
 A press on a category calls `onSelectedChange` with its place. Your application keeps the place in `selected`, and the

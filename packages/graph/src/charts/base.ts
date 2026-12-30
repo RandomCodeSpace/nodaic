@@ -1,5 +1,5 @@
 // The design of what all charts have: the axes, the tooltip and the texts.
-import { part, type Part } from './json.ts';
+import { isPart, part, valueOf, type Part } from './json.ts';
 import { rgbOf } from '../color.ts';
 import { numbersFor, widthOf, type Setting } from './setting.ts';
 import type { Theme } from './theme.ts';
@@ -82,8 +82,61 @@ export function common(theme: Theme): Part {
   };
 }
 
-/** Few points have a dot each. Many of them make a line restless, and the pointer shows the number. */
-export const hasDots = (visible: number, width: number): boolean => visible <= 8 && visible * 40 < width;
+/** Few values have a point each. Many of them make a line restless, and the pointer shows the number. */
+const hasPoints = (visible: number, width: number): boolean =>
+  visible > 0 && visible <= 24 && visible * 11 < width;
+
+/** The ring around a point, in the color of the ground. */
+const rim = 1.5;
+
+const isHole = (entry: unknown): boolean => {
+  const value = valueOf(entry);
+  return Array.isArray(value)
+    ? value.slice(0, 2).some(isHole)
+    : value === null || value === undefined || value === '-' || value === '';
+};
+
+interface PointsOf {
+  theme: Theme;
+  color: unknown;
+  /** The number of values that a person sees. */
+  visible: number;
+  /** The width of the chart, in pixels. */
+  width: number;
+  /** The sign that an option wants. */
+  sign?: string | undefined;
+  /** The line goes over the holes. */
+  connected?: boolean;
+}
+
+/** The points of a line: one at each value of a short line, and always one at a value that has no line. */
+export function pointsOf(
+  data: readonly unknown[] | undefined,
+  { theme, color, visible, width, sign = 'circle', connected = false }: PointsOf,
+): Part {
+  const all = sign !== 'none' && hasPoints(visible, width);
+  // An empty sign has a white middle in each scheme.
+  const symbol =
+    sign === 'none' ? 'circle' : sign.replace(/^empty(.)/, (_, first: string) => first.toLowerCase());
+  return {
+    symbol: all ? symbol : 'none',
+    showSymbol: true,
+    showAllSymbol: true,
+    // The ring is on the edge of the sign, so half of it is inside.
+    symbolSize: theme.line + 3 + rim,
+    itemStyle: { color, borderColor: theme.canvas, borderWidth: rim },
+    data:
+      all || connected
+        ? data
+        : data?.map((entry, at) =>
+            isHole(entry) ||
+            (at > 0 && !isHole(data[at - 1])) ||
+            (at < data.length - 1 && !isHole(data[at + 1]))
+              ? entry
+              : { ...(isPart(entry) ? entry : { value: entry }), symbol },
+          ),
+  };
+}
 
 const clearOf = (color: string): string => {
   const rgb = rgbOf(color);
@@ -122,7 +175,7 @@ export const edgeOf = (line: Part, { canvas, line: width }: Theme): Part => ({
   color: canvas,
   // Also below a dashed line, the edge has no gaps.
   lineStyle: { ...part(line['lineStyle']), type: 'solid', color: canvas, width: width + 4 },
-  symbolSize: width * 1.5 + 7,
+  symbolSize: width + 7,
   itemStyle: { color: canvas, borderWidth: 0 },
   label: { show: false },
   areaStyle: undefined,
