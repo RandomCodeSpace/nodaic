@@ -34,6 +34,7 @@ import {
   groupSize,
   isWhole,
   linesOf,
+  placeOf,
   longestLine,
   rangeOf,
   readHtml,
@@ -73,8 +74,6 @@ interface CodeViewBase<Label extends string> extends Omit<NativeProps<'section'>
   added?: readonly CodeRange[];
   /** Lines of `code` with a minus sign and the color of a removed line, for example in a file that a change deletes. */
   removed?: readonly CodeRange[];
-  /** Lines that are not in `code` any more. A small button stands at their place, and a press shows them there. */
-  gone?: readonly CodeGone[];
 }
 
 /** What there is to show. With code, `loading` and `failed` keep the lines on the screen. */
@@ -111,9 +110,18 @@ type CodeColors =
       html?: (line: number) => string | undefined;
     };
 
+type CodeOld =
+  | {
+      /** Lines that are not in `code` any more. A small button stands at their place, and a press shows them there. */
+      gone: readonly CodeGone[] | undefined;
+      /** A person opened the old lines of a place. It does not run when they close. */
+      onGoneOpen?: (before: number) => void;
+    }
+  | { gone?: never; onGoneOpen?: never };
+
 type CodeGoal =
   | {
-      /** Goes to this line, or to these lines, and lights them. */
+      /** Goes to this line, or to these lines, and lights them. They keep a mark until the next goal. */
       line: CodeRange | undefined;
       /** A new value goes there again, also if the line is the same. */
       jump?: string | number;
@@ -140,6 +148,7 @@ type CodeSearch =
 export type CodeViewProps<Label extends string = string> = CodeViewBase<Label> &
   CodeContent &
   CodeColors &
+  CodeOld &
   CodeGoal &
   CodeSelection &
   CodeSearch;
@@ -158,6 +167,7 @@ export const CodeView = withRef(function CodeView<Label extends string>(
     added,
     removed,
     gone,
+    onGoneOpen,
     tokens,
     html,
     line,
@@ -205,6 +215,11 @@ export const CodeView = withRef(function CodeView<Label extends string>(
         <View
           lines={lines}
           gone={places}
+          onGoneOpen={(place) => {
+            // The number of the application, also if it is outside of the file
+            const own = gone?.find(({ before }) => placeOf(before, lines.length) === place);
+            onGoneOpen?.(own?.before ?? place);
+          }}
           wrap={wrap}
           added={added}
           removed={removed}
@@ -234,6 +249,7 @@ export const CodeView = withRef(function CodeView<Label extends string>(
 interface ViewProps {
   lines: readonly string[];
   gone: ReadonlyMap<number, readonly string[]>;
+  onGoneOpen: (place: number) => void;
   wrap: boolean;
   added: readonly CodeRange[] | undefined;
   removed: readonly CodeRange[] | undefined;
@@ -250,6 +266,12 @@ interface ViewProps {
 
 const none: readonly never[] = [];
 const noPlace: ReadonlySet<number> = new Set();
+
+/** The part of a range in a group, or zeros. */
+const cut = (range: readonly [number, number] | undefined, at: number, to: number): [number, number] => {
+  const [a, b] = range ? [Math.max(at, range[0]), Math.min(to, range[1])] : [0, 0];
+  return b > 0 && a <= b ? [a, b] : [0, 0];
+};
 
 /** The line of the number that a person presses. */
 const numberOf = (event: MouseEvent): number | undefined => {
@@ -472,8 +494,8 @@ function View(props: ViewProps): ReactElement {
   else if (whole)
     for (let at = 1; at <= count; at += groupSize) {
       const to = Math.min(count, at + groupSize - 1);
-      const [a, b] = selected ? [Math.max(at, selected[0]), Math.min(to, selected[1])] : [0, 0];
-      const chosen = b > 0 && a <= b;
+      const [chosenFrom, chosenTo] = cut(selected, at, to);
+      const [marked, markedTo] = cut(goal, at, to);
       rows.push(
         <Group
           key={at}
@@ -481,8 +503,11 @@ function View(props: ViewProps): ReactElement {
           first={at}
           last={to}
           open={hasPlace(at, to === count ? to + 1 : to) ? open : noPlace}
-          from={chosen ? a : 0}
-          to={chosen ? b : 0}
+          from={chosenFrom}
+          to={chosenTo}
+          goalFrom={marked}
+          goalTo={markedTo}
+          goalStart={goal?.[0] === marked}
           current={drawn && current && current.line >= at && current.line <= to ? current : undefined}
         />,
       );
@@ -494,7 +519,7 @@ function View(props: ViewProps): ReactElement {
     const add = (at: number): void => {
       if (at > end + 1) rows.push(gap(rows.length, at - end - 1));
       end = at;
-      rows.push(drawLine(at, { ...common, open, current: drawn ? current : undefined }, selected));
+      rows.push(drawLine(at, { ...common, open, current: drawn ? current : undefined }, selected, goal));
     };
     for (const at of kept.filter((each) => each < shown.first)) add(at);
     for (let at = shown.first; at <= lastShown; at++) add(at);
@@ -537,8 +562,10 @@ function View(props: ViewProps): ReactElement {
           if (button) {
             const next = new Set(open);
             const place = Number(button.getAttribute('data-nd-gone'));
-            if (!next.delete(place)) next.add(place);
+            const isNew = !next.delete(place);
+            if (isNew) next.add(place);
             setOpen(next);
+            if (isNew) props.onGoneOpen(place);
             return;
           }
           const at = numberOf(event);
@@ -589,7 +616,11 @@ function drawLine(
   line: number,
   { lines, gone, open, kinds, tokens, html, selectable, marksOf, current }: FileProps,
   selected: readonly [number, number] | undefined,
+  goal: readonly [number, number] | undefined,
+  /** The range starts in this part of the file. */
+  isStart = true,
 ): ReactElement {
+  const isGoal = goal !== undefined && line >= goal[0] && line <= goal[1];
   const kind = kinds?.[line];
   const marks = marksOf?.get(line);
   const row = (
@@ -603,6 +634,7 @@ function drawLine(
       signs={kinds !== undefined || gone.size > 0}
       selectable={selectable}
       selected={selected !== undefined && line >= selected[0] && line <= selected[1]}
+      goal={isGoal ? (isStart && line === goal[0] ? 'first' : 'next') : undefined}
       marks={marks}
       current={marks && current?.line === line ? current : undefined}
     />
@@ -689,6 +721,9 @@ const Group = memo(function Group({
   last,
   from,
   to,
+  goalFrom,
+  goalTo,
+  goalStart,
   ...file
 }: FileProps & {
   first: number;
@@ -696,9 +731,17 @@ const Group = memo(function Group({
   /** The selected lines in this group, or 0. */
   from: number;
   to: number;
+  /** The lines of the last jump in this group, or 0, and if their first one is here. */
+  goalFrom: number;
+  goalTo: number;
+  goalStart: boolean;
 }): ReactElement {
   const rows: ReactElement[] = [];
-  for (let line = first; line <= last; line++) rows.push(drawLine(line, file, from ? [from, to] : undefined));
+  const [selected, goal] = [
+    from ? ([from, to] as const) : undefined,
+    goalFrom ? ([goalFrom, goalTo] as const) : undefined,
+  ];
+  for (let line = first; line <= last; line++) rows.push(drawLine(line, file, selected, goal, goalStart));
   return (
     <div role="rowgroup" className="nd-code-view-group nd">
       {rows}
@@ -754,6 +797,8 @@ interface LineProps {
   signs: boolean;
   selectable: boolean;
   selected: boolean;
+  /** The line is one of the last jump. */
+  goal: 'first' | 'next' | undefined;
   /** Only for a browser that needs elements for them */
   marks: readonly CodeMark[] | undefined;
   current: CodeMark | undefined;
@@ -768,6 +813,7 @@ const Line = memo(function Line({
   signs,
   selectable,
   selected,
+  goal,
   marks,
   current,
 }: LineProps): ReactElement {
@@ -783,8 +829,11 @@ const Line = memo(function Line({
     <div
       role="row"
       aria-rowindex={line}
+      // Only one line can be the present one, so it is the first line of a range.
+      aria-current={goal === 'first' ? 'location' : undefined}
       className="nd-code-view-line nd"
       data-nd-line={line}
+      data-nd-goal={goal}
       data-nd-change={change}
       data-nd-chosen={selected ? '' : undefined}
     >

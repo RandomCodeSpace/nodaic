@@ -128,9 +128,14 @@
     min-block-size: 1.328125rem;
     background: var(--nd-code-view-back);
 
-    /* The light of a jump also covers the number. */
-    &[data-nd-flash]::after {
-      z-index: 2;
+    /* The light of a jump lies below the text, so that a person can read the line at once. */
+    &[data-nd-flash] {
+      isolation: isolate;
+
+      &::after {
+        z-index: -1;
+        background: var(--nd-code-light);
+      }
     }
 
     &[data-nd-change='added'] {
@@ -160,6 +165,23 @@
     background: linear-gradient(var(--nd-code-view-back, transparent) 0 0), var(--nd-raised);
     user-select: none;
 
+    /* It has a solid color, so it needs the light too, below the number. */
+    .nd-code-view-line[data-nd-flash] > &::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      background: var(--nd-code-light);
+      opacity: 0;
+      pointer-events: none;
+      animation: nd-code-light 600ms var(--nd-ease);
+    }
+
+    .nd-code-view-line[data-nd-flash='still'] > &::after {
+      opacity: 0.45;
+      animation: none;
+    }
+
     /* A chosen line is clear also without its color. */
     .nd-code-view-line[data-nd-chosen] > &::before {
       content: '';
@@ -169,6 +191,13 @@
       inline-size: 0.1875rem;
       background: var(--nd-accent);
       pointer-events: none;
+    }
+  }
+
+  /* The same as `nd-flash` */
+  @keyframes nd-code-light {
+    from {
+      opacity: 0.55;
     }
   }
 
@@ -188,6 +217,46 @@
     .nd-code-view-line[data-nd-chosen] > .nd-code-view-side > & {
       color: var(--nd-ink);
     }
+  }
+
+  /*
+   * The line of a jump, until the next jump: a strong number, and an arrow at the start that points to it. The other lines
+   * of a range have only the thin line. A chosen line has a wide bar and a color, so a line can also be both.
+   */
+  .nd-code-view-line[data-nd-goal] > .nd-code-view-side > .nd-code-view-number,
+  .nd-code-view-line[data-nd-goal] > .nd-code-view-side > .nd-code-view-press {
+    color: var(--nd-ink);
+    font-weight: var(--nd-weight-strong);
+
+    &::after {
+      content: '';
+      position: absolute;
+      inset-block: 0;
+      inset-inline-start: 0;
+      inline-size: 0.5rem;
+      background: var(--nd-accent);
+      clip-path: polygon(0 0, 0.125rem 0, 0.125rem 100%, 0 100%);
+      pointer-events: none;
+
+      @media (forced-colors: active) {
+        background: CanvasText;
+        forced-color-adjust: none;
+      }
+    }
+  }
+
+  /* The arrow stands at the first row of a line that wraps. */
+  .nd-code-view-line[data-nd-goal='first'] > .nd-code-view-side > .nd-code-view-number::after,
+  .nd-code-view-line[data-nd-goal='first'] > .nd-code-view-side > .nd-code-view-press::after {
+    clip-path: polygon(
+      0 0,
+      0.125rem 0,
+      0.125rem 0.3125rem,
+      0.5rem 0.6640625rem,
+      0.125rem 1.015625rem,
+      0.125rem 100%,
+      0 100%
+    );
   }
 
   .nd-code-view-press {

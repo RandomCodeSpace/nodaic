@@ -159,6 +159,8 @@
     --nd-stop-fill: var(--nd-accent);
 
     /* The lines of a diff, and the words that changed in them. Their text is `ink`, and the numbers are `dim`. */
+    /* The light of a jump, below the text of a line of code. Its strongest moment is in `flash.css`. */
+    --nd-code-light: light-dark(#f5c400, #664100);
     --nd-diff-added: light-dark(#d2f4e0, #1b442f);
     --nd-diff-removed: light-dark(#fbd7d7, #6b1c25);
     --nd-diff-added-word: light-dark(#a3e2be, #265640);
