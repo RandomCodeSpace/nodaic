@@ -54,6 +54,8 @@ import {
   type Setting,
 } from './setting.ts';
 import type { ChartOption } from './types.ts';
+import { partsIn } from './scale.ts';
+import { roomKey, scaleAxes, type AxisRoom } from './value-axes.ts';
 import { isSeriesType, type SeriesType } from './words.ts';
 
 const byEntry: ReadonlySet<unknown> = new Set(['pie', 'funnel', 'radar', 'chord', 'graph', 'themeRiver']);
@@ -78,6 +80,7 @@ function known(series: readonly Part[]): SeriesType[] {
 }
 
 export function designFree(option: ChartOption, setting: Setting): Designed {
+  scaleAxes();
   const { theme, words, legend, hidden, ranges, language } = setting;
   const { full, whole } = numbersFor(language);
   const content = contentOf(option);
@@ -329,12 +332,27 @@ function endOf(content: Part, setting: Setting): number {
 }
 
 /** One axis of categories shows all labels if they are one below the other. In a row, only those that fit. */
+/** The bars stand on such an axis. */
+const isRow = (axis: Part): boolean => isCategory(axis) || axis['type'] === 'time';
+
+/** The author says nothing about the scale of this axis. */
+const hasNoScale = (axis: Part): boolean =>
+  (axis['type'] ?? 'value') === 'value' &&
+  ['min', 'max', 'interval', 'maxInterval', 'splitNumber', 'startValue', 'boundaryGap'].every(
+    (key) => axis[key] === undefined,
+  );
+
 function gridAxes(content: Part, key: 'xAxis' | 'yAxis', setting: Setting): Part[] {
   const { short, whole } = numbersFor(setting.language);
   const { theme, width, height, ranges } = setting;
   const isDown = key === 'yAxis';
   const others = parts(content[isDown ? 'xAxis' : 'yAxis']);
   const list = parts(content[key]);
+  // Between two axes of numbers, ECharts makes room for the first and the last bar.
+  const hasBars = seriesOf(content).some(({ type }) => type === 'bar');
+  // Some drawings can be below each other.
+  const rows =
+    new Set(parts(content['grid']).map(({ top, bottom }) => `${textOf(top)} ${textOf(bottom)}`)).size || 1;
   // Its name is above the drawing.
   const hasUnits = isDown && unitsOf(content).some(Boolean);
   return (list.length > 0 ? list : [{}]).map((axis, at): Part => {
@@ -355,7 +373,6 @@ function gridAxes(content: Part, key: 'xAxis' | 'yAxis', setting: Setting): Part
         }
       : { ...namesIn(visible, width), lines: 2 };
     const line = part(style['splitLine']);
-    const grids = parts(content['grid']).length;
     return {
       ...style,
       ...own,
@@ -367,10 +384,18 @@ function gridAxes(content: Part, key: 'xAxis' | 'yAxis', setting: Setting): Part
         (isBase || own['max'] !== undefined || own['min'] !== undefined
           ? undefined
           : isDown
-            ? height < 240 || grids > 1
-              ? 3
-              : 5
+            ? 5
             : Math.max(2, Math.round(width / 110))),
+      ...(isBase || range || !hasNoScale(own) || (hasBars && !others.some(isRow))
+        ? {}
+        : {
+            [roomKey]: {
+              parts: isDown ? partsIn((height - 50) / rows) : [4, 6],
+              free: own['scale'] === true,
+              whole: numberOf(own['minInterval']) ?? 0,
+              width: isDown ? undefined : width * 0.8,
+            } satisfies AxisRoom,
+          }),
       axisLine: { ...part(style['axisLine']), show: isBase && !both },
       splitLine: {
         ...line,
