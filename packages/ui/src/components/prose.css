@@ -463,6 +463,8 @@
   .nd-prose-card {
     --nd-surface: var(--nd-raised);
     --nd-table-edge: 0.875rem;
+    /* Closed, because the rows go below it. */
+    --nd-table-head: color-mix(in srgb, var(--nd-dim) 11%, var(--nd-raised));
     position: relative;
     margin-block: var(--nd-prose-space, 0.875em);
     border-radius: var(--nd-radius-table);
@@ -491,13 +493,9 @@
         outline: 0;
       }
 
-      /* Two plain colors: a browser puts them on whole pixels, so there is no seam between two cells as with a gradient. */
+      /* A browser paints it cell by cell. One closed color on the same band shows no seam between two cells. */
       & > table > thead {
-        background: var(--nd-raised);
-
-        & > tr {
-          background: var(--nd-fill);
-        }
+        background: var(--nd-table-head);
       }
 
       & > table > tbody:last-child > tr:last-child > :is(th, td) {
@@ -508,7 +506,7 @@
     /* The same band below a head with one line, so a soft edge fades its words and not its ground. */
     &:has(> .nd-prose-table > table > thead) {
       background:
-        linear-gradient(var(--nd-fill) 0 0) 0 0 / 100%
+        linear-gradient(var(--nd-table-head) 0 0) 0 0 / 100%
           calc(1.125rem + 2 * var(--nd-table-pad) + var(--nd-rule)) no-repeat,
         var(--nd-raised);
     }
