@@ -225,18 +225,27 @@ describe.each(['as it is', 'without scroll anchoring'])('the browser %s', (kind)
     const control = createRef<ConversationControl>();
     await render(<List control={control} />);
     await frames();
+    // The light is short, and on a slow computer it is over before a look at the page. So this remembers it.
+    const lit = new Set<Node>();
+    const lights = new MutationObserver((changes) => {
+      for (const { target: part } of changes)
+        if (part instanceof Element && part.hasAttribute('data-nd-flash')) lit.add(part);
+    });
+    lights.observe(view(), { subtree: true, attributeFilter: ['data-nd-flash'] });
+    onTestFinished(() => lights.disconnect());
     control.current?.goTo(document.querySelector(target));
-    await expect.poll(() => find(target).hasAttribute('data-nd-flash')).toBe(true);
+    await expect.poll(() => lit.has(find(target))).toBe(true);
     await frames();
     const box = find(target).getBoundingClientRect();
     const edge = view().getBoundingClientRect();
     if (target === '#m59') expect(box.bottom).toBeLessThanOrEqual(edge.bottom);
     else expect(Math.abs(box.top - edge.top - 12)).toBeLessThanOrEqual(1);
+    lit.clear();
     control.current?.goTo(find('#m31'), { place: 'center', light: false });
     await frames(8);
     const middle = find('#m31').getBoundingClientRect();
     expect(Math.abs((middle.top + middle.bottom) / 2 - (edge.top + edge.bottom) / 2)).toBeLessThanOrEqual(1);
-    expect(find('#m31').hasAttribute('data-nd-flash')).toBe(target === '#m31');
+    expect(lit.size).toBe(0);
     control.current?.toEnd();
     await frames();
     expect(view().scrollHeight - view().scrollTop - view().clientHeight).toBeLessThanOrEqual(1);

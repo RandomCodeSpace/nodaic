@@ -165,6 +165,11 @@ export function pageEngine<Item extends PageItem>(
   let { window, items, tail } = started;
   const place = pagePlace(view, list);
   let following = true;
+  /**
+   * How far above the end the reader stands while the list follows its end. This place stays, until something new comes in
+   * below it.
+   */
+  let apart = 0;
   /** Where the reader moves. A page never reads in the other direction. */
   let direction: Side | null = null;
   /** The heights of the two rooms. */
@@ -198,7 +203,8 @@ export function pageEngine<Item extends PageItem>(
   const isQuiet = (): boolean => !phone || (!finger && performance.now() - scrolledAt >= rest);
 
   const hasEnd = (): boolean => !hasMore(window, 'newer');
-  const isNearEnd = (box = view.clientHeight): boolean => view.scrollHeight - view.scrollTop - box < near;
+  const toGo = (box = view.clientHeight): number => view.scrollHeight - view.scrollTop - box;
+  const isNearEnd = (box?: number): boolean => toGo(box) < near;
   const reach = (): number => Math.min(Math.max(view.clientHeight * 3, 200), 1600);
   /** How much is above and below the window. It is below 0 if the reader is in an empty room. */
   const room = (): { older: number; newer: number } => {
@@ -238,13 +244,15 @@ export function pageEngine<Item extends PageItem>(
     lastTop = written;
   };
   const toBottom = (): void => {
-    if (view.scrollHeight - view.clientHeight - view.scrollTop < 1) return;
-    if (!isQuiet()) {
-      later();
-      return;
+    if (toGo() >= 1) {
+      if (!isQuiet()) {
+        later();
+        return;
+      }
+      view.scrollTop = view.scrollHeight;
+      wrote();
     }
-    view.scrollTop = view.scrollHeight;
-    wrote();
+    apart = 0;
   };
 
   /**
@@ -306,13 +314,22 @@ export function pageEngine<Item extends PageItem>(
     );
   };
 
+  /** The list follows its end, but a reader a little above it moves only for something new. */
+  const toNew = (): void => {
+    // The browser rounds the heights, so one pixel more is nothing new.
+    if (apart < 1 || toGo() >= apart + 2) toBottom();
+  };
+
   /** Holds the text after something in the page has a new height. */
   const hold = (): void => {
     if (going) {
       going.hold();
       wrote();
-    } else if (following && hasEnd()) toBottom();
-    else if (!anchored || view.scrollTop < 1) shift(true);
+      return;
+    }
+    const follows = following && hasEnd();
+    if ((!follows || apart >= 1) && (!anchored || view.scrollTop < 1)) shift(true);
+    if (follows) toNew();
   };
 
   /** Reads one time. `done` runs at once if the application has the page. */
@@ -589,6 +606,7 @@ export function pageEngine<Item extends PageItem>(
         if (ended) return;
         wrote();
         if (hasEnd() && isNearEnd()) follow(true);
+        apart = toGo();
         place.mark();
         trim();
       },
@@ -945,7 +963,8 @@ export function pageEngine<Item extends PageItem>(
     if (going) hold();
     else if (following && hasEnd()) {
       if (holds && !run) shift(false);
-      toBottom();
+      else apart = 0;
+      toNew();
     } else if (inRoom) place.mark();
     else shift(false);
     lastTop = view.scrollTop;
@@ -994,6 +1013,10 @@ export function pageEngine<Item extends PageItem>(
     if (!following && !journey) {
       if (!anchored && placed && items.length > 0 && !own) shift(true);
       else place.mark();
+    } else if (following && moved !== 0 && !own) {
+      // With the old height of the box, because the field below can have grown since then.
+      apart = toGo(height);
+      place.mark();
     }
     consider();
   };
