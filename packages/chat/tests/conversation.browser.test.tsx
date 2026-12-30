@@ -2,7 +2,7 @@ import { createRef, type ReactElement } from 'react';
 import { afterEach, describe, expect, test, vi, onTestFinished } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
-import { Button, Prose } from '@nodaic/ui';
+import { Button, ImageStrip, Prose, ProseImage } from '@nodaic/ui';
 import {
   Composer,
   Conversation,
@@ -37,6 +37,8 @@ function find(selector: string, root: ParentNode = document): HTMLElement {
 const view = (): HTMLElement => find('.nd-conversation-view');
 const button = (name: string): ReturnType<typeof page.getByRole> => page.getByRole('button', { name });
 const topOf = (selector: string): number => find(selector).getBoundingClientRect().top;
+
+const drawing = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="80" height="60"><rect width="100%" height="100%" fill="#1b51a5"/></svg>')}`;
 
 const longText = 'at run (src/build/steps/copy.ts:120:14) '.repeat(30);
 
@@ -564,6 +566,10 @@ describe('SelectionBar', () => {
     const apart = Math.max((text?.top ?? 0) - bar.bottom, bar.top - (text?.bottom ?? 0));
     expect(apart).toBeGreaterThanOrEqual(0);
     expect(apart).toBeLessThan(12);
+    // Each button has its word.
+    expect(
+      [...document.querySelectorAll<HTMLElement>('.nd-selection-bar button')].map((one) => one.innerText),
+    ).toEqual(['Quote', 'Copy']);
     await button('Quote').click();
     expect(quote.mock.calls[0]?.[0].text).toBe('first ');
     expect(quote.mock.calls[0]?.[0].message?.id).toBe('a');
@@ -814,3 +820,28 @@ test.runIf(import.meta.env['VITE_SHOTS'])(
   },
   60_000,
 );
+
+test.each(['paper', 'transit'] as const)('a picture lies directly on an own message: %s', async (look) => {
+  setLook(look, 'light');
+  onTestFinished(() => setLook('paper', 'light'));
+  const picture = { src: drawing, alt: 'Sales', width: 80, height: 60 };
+  await render(
+    <Message
+      from="user"
+      attachments={<ImageStrip label="Pictures" images={[picture, { ...picture, alt: 'Costs' }]} />}
+    >
+      <ProseImage {...picture} />
+    </Message>,
+  );
+  const card = getComputedStyle(find('.nd-message-body'));
+  const pictures = [...document.querySelectorAll<HTMLElement>('.nd-prose-image')];
+  expect(pictures).toHaveLength(3);
+  for (const box of pictures) {
+    const style = getComputedStyle(box);
+    // No part of the picture has a color of its own, so nothing shows at its edge.
+    for (const { backgroundColor, boxShadow } of [style, getComputedStyle(find('img', box))])
+      expect([backgroundColor, boxShadow]).toEqual(['rgba(0, 0, 0, 0)', 'none']);
+    expect(style.borderTopColor).toBe('rgba(0, 0, 0, 0)');
+    expect(Number.parseFloat(style.borderRadius)).toBeLessThan(Number.parseFloat(card.borderRadius));
+  }
+});

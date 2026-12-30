@@ -1,6 +1,6 @@
 'use client';
 
-import { cx, focusCameByKey, useEdge, watchInput } from '@nodaic/ui/internal';
+import { cx, focusCameByKey, useEdge, useLayoutEffect, watchInput } from '@nodaic/ui/internal';
 import type { NativeProps } from '@nodaic/ui';
 import {
   useEffect,
@@ -29,8 +29,8 @@ export interface ConversationLook {
   /** `large` is for texts that people read for a long time. A `Message` can have its own size. */
   size?: 'medium' | 'large';
   /**
-   * `full` takes the complete width of its place, for example for code and wide tables. In a wide place, there is more
-   * space at the sides.
+   * `full` takes the complete width of its place, for example for code and wide tables. The space at the sides does not
+   * change.
    */
   width?: 'full' | undefined;
   /** The box that scrolls. */
@@ -109,6 +109,13 @@ export function ConversationFrame({
     started.current = true;
     watchInput();
   }, []);
+
+  useLayoutEffect(() => {
+    const { current } = view;
+    // Both sides have the room of a scroll bar. It is 0 where the bar lies over the content.
+    const bar = current ? (current.offsetWidth - current.clientWidth) / 2 : 0;
+    if (bar > 0) current?.parentElement?.style.setProperty('--nd-own-bar', `${String(bar)}px`);
+  }, [view]);
 
   const news = useRef(hasNews);
   useEffect(() => {

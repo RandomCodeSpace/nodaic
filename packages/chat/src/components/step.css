@@ -432,6 +432,15 @@
     margin-inline-start: 0.25rem;
   }
 
+  /* The middle of the buttons is on the line of the title. A button for a finger is higher than this line. */
+  .nd-work-actions {
+    /* The area of a button can go over the end of the row above. */
+    position: relative;
+    align-self: start;
+    block-size: var(--nd-work-first);
+    margin-block-start: var(--nd-work-top);
+  }
+
   /* With a pointer, the buttons take the place of the time, so all times end at one place and nothing moves. */
   @media (hover: hover) {
     .nd-work-actions {
@@ -518,9 +527,16 @@
    * moves when the result comes.
    */
   @container nd-work-list (inline-size < 30rem) {
-    .nd-work:not(.nd-notice) {
+    /* A step alone is the container itself, so the sizes must also be on its parts. */
+    .nd-work:not(.nd-notice),
+    .nd-work:not(.nd-notice) > :is(.nd-work-line, .nd-work-actions) {
       --nd-work-first: 1.25rem;
       --nd-work-top: 0.25rem;
+    }
+
+    .nd-work[data-wrap]:not(.nd-notice),
+    .nd-work[data-wrap]:not(.nd-notice) > :is(.nd-work-line, .nd-work-actions) {
+      --nd-work-first: 1.5rem;
     }
 
     .nd-work:not(.nd-notice) > .nd-work-line {

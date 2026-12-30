@@ -134,7 +134,7 @@ describe('the width', () => {
     />
   );
 
-  test('`full` gives the complete width, and the rail has its room', async () => {
+  test('`full` gives the complete width, and the text and the field have the same edges', async () => {
     await page.viewport(1500, 600);
     const parts = { rail, dock: <Composer onSend={nothing} />, toEndButton: true };
     const screen = await render(<Chat {...parts} />);
@@ -147,7 +147,8 @@ describe('the width', () => {
     expect(size('#m1').right - 8).toBeLessThanOrEqual(size('[role="slider"]').left);
     const gutter = (view().offsetWidth - view().clientWidth) / 2;
     expect(size('#m1').left + 8 - place.left - gutter).toBe(24);
-    expect(size('.nd-composer').left - place.left).toBe(24);
+    expect(size('.nd-composer').left).toBe(size('#m1').left + 8);
+    expect(size('.nd-composer').right).toBe(size('#m1').right - 8);
     const { left, right } = size('.nd-conversation-jump');
     expect(Math.abs((left + right) / 2 - (place.left + place.right) / 2)).toBeLessThan(1);
     await expectNoFaults();

@@ -7,8 +7,8 @@
     margin: 0;
     padding: 0;
     border: 1px solid transparent;
-    border-radius: var(--nd-radius-m);
-    background: var(--nd-fill);
+    border-radius: var(--nd-picture-radius, var(--nd-radius-m));
+    background: none;
     color: var(--nd-dim);
     font-family: var(--nd-font);
     font-size: var(--nd-text-s);
@@ -34,6 +34,8 @@
     & > img {
       display: block;
       max-inline-size: 100%;
+      /* The ground of a picture that is not there yet. On the box, it would be a thin line around the picture. */
+      background: var(--nd-picture-ground, var(--nd-fill));
       block-size: auto;
       max-block-size: 30rem;
       object-fit: contain;
@@ -59,6 +61,7 @@
       aspect-ratio: 16 / 10;
       padding: 0.75rem;
       border: 1px dashed var(--nd-line-strong);
+      background: var(--nd-fill);
     }
   }
 

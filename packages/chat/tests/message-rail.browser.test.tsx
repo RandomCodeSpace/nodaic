@@ -3,7 +3,7 @@ import { expect, test } from 'vitest';
 import { cdp, page, server, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import { finger } from '../../ui/tests/finger.ts';
-import { Conversation, Message, MessageRail, type ConversationProps } from '../src/index.ts';
+import { Composer, Conversation, Message, MessageRail, type ConversationProps } from '../src/index.ts';
 import { expectNoFaults, setLook } from './setup.ts';
 import './story.css';
 
@@ -192,30 +192,54 @@ test('there is no rail in a narrow place, a low place or a short conversation', 
   expect(isShown()).toBe(false);
 });
 
+/** The left and right edge of the text of the messages, without the space of a message around it. */
+function textEdges(): number[] {
+  const { left, right } = find('.nd-message').getBoundingClientRect();
+  return [left + 8, right - 8];
+}
+function edges(selector: string): number[] {
+  const { left, right } = find(selector).getBoundingClientRect();
+  return [left, right];
+}
+
 test.each([
+  [390, 'ltr', 'full'],
   [600, 'ltr', 'medium'],
+  [760, 'ltr', 'medium'],
   [800, 'rtl', 'full'],
   [840, 'ltr', 'full'],
+  [1100, 'rtl', 'medium'],
+  [1200, 'ltr', 'full'],
 ] as const)(
-  'in a narrow place, the text leaves a side free: %i px, %s, %s',
+  'the marks stand in the side, and the text and the field end at one line: %i px, %s, %s',
   async (width, direction, wide) => {
     await page.viewport(width, 600);
     document.documentElement.dir = direction;
-    const screen = await render(<List {...(wide === 'full' ? { width: 'full' as const } : {})} />);
-    await expect.poll(isShown).toBe(true);
-    const rail = find('.nd-message-rail-marks').getBoundingClientRect();
-    const texts = [...document.querySelectorAll('.nd-message')].map((message) =>
-      message.getBoundingClientRect(),
-    );
-    if (direction === 'ltr')
-      expect(rail.left).toBeGreaterThanOrEqual(Math.max(...texts.map(({ right }) => right)));
-    else expect(rail.right).toBeLessThanOrEqual(Math.min(...texts.map(({ left }) => left)));
-    // The side is the same without the marks, so a scroll moves no text.
-    const before = find('.nd-message').getBoundingClientRect().width;
-    view().scrollTop = 0;
+    const field = <Composer onSend={() => undefined} />;
+    const size = wide === 'full' ? { width: wide } : {};
+    const screen = await render(<List {...size} dock={field} rail={undefined} />);
+    find('.box').style.blockSize = '560px';
     await frames();
-    expect(find('.nd-message').getBoundingClientRect().width).toBe(before);
+    const text = textEdges();
+    expect(edges('.nd-composer')).toEqual(text);
     await screen.unmount();
+    const other = await render(<List {...size} dock={field} />);
+    find('.box').style.blockSize = '560px';
+    await (width < 576 ? frames() : expect.poll(isShown).toBe(true));
+    expect(textEdges()).toEqual(text);
+    expect(edges('.nd-composer')).toEqual(text);
+    if (isShown()) {
+      const [start = 0, end = 0] = text;
+      const [first = 0, last = 0] = edges('.nd-conversation');
+      // The area of the press and the marks in it
+      for (const [left = 0, right = 0] of [edges('[role="slider"]'), edges('.nd-message-rail-marks')]) {
+        if (direction === 'ltr') expect(left).toBeGreaterThanOrEqual(end);
+        else expect(right).toBeLessThanOrEqual(start);
+        expect(left).toBeGreaterThanOrEqual(first);
+        expect(right).toBeLessThanOrEqual(last);
+      }
+    }
+    await other.unmount();
     document.documentElement.dir = '';
   },
 );

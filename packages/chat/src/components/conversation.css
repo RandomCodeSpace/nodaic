@@ -6,10 +6,20 @@
     grid-template: minmax(0, 1fr) auto / minmax(0, 1fr);
     min-inline-size: 0;
     min-block-size: 0;
-    --nd-conversation-side: 1.5rem;
+    /*
+     * The space at the sides of the text is fixed, so the text does not move when a column beside the conversation opens. The
+     * marks of a rail stand in it, so the text and the field below it end at one line, with and without a rail.
+     */
+    --nd-conversation-side: 1rem;
+    /* The room of the scroll bar at each side of the list. A script measures it, because the field has none. */
+    --nd-conversation-bar: var(--nd-own-bar, 0px);
 
-    @media (width < 48rem) {
-      --nd-conversation-side: 1rem;
+    &[data-width='full'] {
+      --nd-conversation-side: 1.5rem;
+
+      @media (width < 48rem) {
+        --nd-conversation-side: 1rem;
+      }
     }
 
     /* The draft in the dock has the letters of the messages. */
@@ -65,7 +75,8 @@
     max-inline-size: 47rem;
     min-block-size: 100%;
     margin-inline: auto;
-    padding: 0.75rem 0.5rem;
+    /* A message has 0.5rem of the space at the side. */
+    padding: 0.75rem calc(var(--nd-conversation-side) - 0.5rem);
 
     /*
      * The browser does not draw a message that is not in the window. It keeps the height that the
@@ -194,10 +205,10 @@
     grid-area: 2 / 1;
     box-sizing: border-box;
     inline-size: 100%;
-    max-inline-size: 47rem;
+    max-inline-size: calc(47rem + 2 * var(--nd-conversation-bar));
     margin-inline: auto;
-    /* The edge of the field is on the line of the text: the list and the message have 0.5rem each. */
-    padding: 0 1rem 0.75rem;
+    /* The edge of the field is on the line of the text. */
+    padding: 0 calc(var(--nd-conversation-side) + var(--nd-conversation-bar)) 0.75rem;
     /* The field in it already has a border. */
     --nd-edge-line: 0 solid transparent;
 
@@ -206,45 +217,8 @@
     }
   }
 
-  /*
-   * The space at the sides is fixed: the text is 1.5rem from the edge, and 1rem on a small page. So it does not move to the
-   * side when a column beside the conversation opens. A message has 0.5rem of it.
-   */
   .nd-conversation[data-width='full'] :is(.nd-conversation-list, .nd-conversation-dock) {
     max-inline-size: none;
-    padding-inline: calc(var(--nd-conversation-side) - 0.5rem);
-  }
-
-  .nd-conversation[data-width='full'] .nd-conversation-dock {
-    padding-inline: var(--nd-conversation-side);
-  }
-
-  /*
-   * In a narrower place, the text leaves a side free for the marks. This depends only on the width, so the text never moves
-   * in a scroll. A finger needs more room, so there is no rail for it here.
-   */
-  @media (pointer: fine) {
-    @container nd-messages (34.5rem <= width < 56rem) {
-      .nd-conversation:has(> .nd-message-rail-place) .nd-conversation-list {
-        padding-inline-end: max(0.5rem, 1.5rem - max(0px, (100cqi - 47rem) / 2));
-      }
-    }
-
-    @container nd-messages (width >= 34.5rem) {
-      .nd-conversation[data-width='full']:has(> .nd-message-rail-place) .nd-conversation-list {
-        /* The rail with its room for a press ends 3.125rem from the edge. */
-        padding-inline-end: 2.75rem;
-      }
-    }
-  }
-
-  /* The rail for a finger is wider. */
-  @media (pointer: coarse) {
-    @container nd-messages (width >= 56rem) {
-      .nd-conversation[data-width='full']:has(> .nd-message-rail-place) .nd-conversation-list {
-        padding-inline-end: 3.5rem;
-      }
-    }
   }
 
   /* A finger has 44 px, and the eye sees 32 px, because the button lies over words that a person reads. */

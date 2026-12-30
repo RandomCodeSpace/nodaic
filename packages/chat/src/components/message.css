@@ -130,6 +130,9 @@
     border-radius: var(--nd-radius-bubble);
     /* The colors of the page are readable on it, so each part can be in it: code, a link, a quote, a tag. */
     --nd-fill: var(--nd-bubble-fill);
+    /* A picture lies directly on the card, and its corners follow the ones of the card. */
+    --nd-picture-ground: transparent;
+    --nd-picture-radius: max(var(--nd-radius-xs), calc(var(--nd-radius-bubble) - 0.625rem));
     background: var(--nd-bubble);
 
     @media (forced-colors: active) {
