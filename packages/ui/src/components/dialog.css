@@ -506,10 +506,12 @@
     /* At the bottom, on the keyboard if there is one. */
     .nd-sheet.nd-modal {
       inset: auto 0 var(--nd-keyboard, 0px);
-      inline-size: auto;
+      /* From side to side, also if a class of the application gives it a width for a computer. */
+      inline-size: auto !important;
+      min-inline-size: 0 !important;
       /* The page above it stays visible, also below the camera of a phone. */
       max-block-size: calc(var(--nd-room, 100dvh) - max(2rem, env(safe-area-inset-top) + 0.5rem));
-      max-inline-size: none;
+      max-inline-size: none !important;
       margin: 0;
       padding-block-end: max(var(--nd-modal-space), env(safe-area-inset-bottom) - var(--nd-keyboard, 0px));
       border-radius: var(--nd-radius-window) var(--nd-radius-window) 0 0;
@@ -577,7 +579,9 @@
   @media (width < 40rem), (height < 30rem) {
     .nd-dialog-plain.nd-sheet.nd-modal:not(.nd-search-window) {
       inset: auto 0 var(--nd-keyboard, 0px);
-      inline-size: auto;
+      inline-size: auto !important;
+      min-inline-size: 0 !important;
+      max-inline-size: none !important;
       block-size: calc(var(--nd-room, 100dvh) - env(safe-area-inset-top) - 0.5rem);
       max-block-size: none;
       margin: 0;
@@ -597,7 +601,9 @@
     .nd-modal.nd-search-window:is(.nd-sheet, .nd-finder) {
       --nd-search-top: max(0.5rem, env(safe-area-inset-top));
       inset: var(--nd-search-top) 0 auto;
-      inline-size: calc(100vw - 1rem);
+      inline-size: calc(100vw - 1rem) !important;
+      min-inline-size: 0 !important;
+      max-inline-size: none !important;
       max-block-size: calc(var(--nd-room, 100dvh) - var(--nd-search-top) - 0.5rem);
       margin: 0 auto;
       padding: 0;
