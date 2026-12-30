@@ -37,7 +37,7 @@
 
         /* On a phone, two of them and a fact at the end must have room. The mark and the first letters stay. */
         @media (pointer: coarse) {
-          min-inline-size: 4.5rem;
+          min-inline-size: 3.75rem;
         }
       }
 
