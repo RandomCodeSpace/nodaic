@@ -46,7 +46,7 @@ export function Popup(props: PopupProps): ReactElement {
           anchor={anchor}
           align="start"
           sideOffset={6}
-          collisionPadding={0}
+          collisionPadding={8}
         >
           <Popover.Popup
             ref={popup}

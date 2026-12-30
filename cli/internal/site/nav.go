@@ -196,16 +196,20 @@ func (s *Site) lines(page *Page) []Line {
 		from = page.Path
 	}
 	all := len(s.Pages) <= complete
-	var lines func(items []*Group) []Line
-	lines = func(items []*Group) []Line {
+	var lines func(title string, items []*Group) []Line
+	lines = func(title string, items []*Group) []Line {
 		result := make([]Line, 0, len(items))
 		for _, item := range items {
 			line := Line{Title: item.Title, URL: item.URL}
 			switch {
 			case item.Page != nil:
+				// "Chat" below "Chat" says nothing.
+				if item.Title == title {
+					line.Title = "Overview"
+				}
 				line.URL, line.Here = relative(from, item.Page.Path), item.Page == page
 			case item.Items != nil && (all || way[item]):
-				line.Open, line.Items = way[item], lines(item.Items)
+				line.Open, line.Items = way[item], lines(item.Title, item.Items)
 			case item.Items != nil:
 				first := item.first()
 				if first == nil {
@@ -220,7 +224,7 @@ func (s *Site) lines(page *Page) []Line {
 	// The pages at the top have no group of their own.
 	guide := Line{Title: "Guide"}
 	var result []Line
-	for _, line := range lines(s.Nav) {
+	for _, line := range lines("", s.Nav) {
 		if line.Items == nil {
 			guide.Items = append(guide.Items, line)
 			continue

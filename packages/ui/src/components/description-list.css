@@ -68,6 +68,31 @@
     }
   }
 
+  /* In a text, the values start at the same edge as the words of a `List` with marks. */
+  .nd-prose .nd-description-list[data-orientation='horizontal'] {
+    & > div {
+      column-gap: 0.75rem;
+    }
+
+    & > div + div {
+      border-block-start: 1px solid var(--nd-line-row);
+    }
+
+    & dt {
+      flex: none;
+      inline-size: var(--nd-first-column);
+      overflow-wrap: anywhere;
+    }
+
+    & dd {
+      flex-basis: 7rem;
+    }
+
+    &[data-compact] {
+      grid-template-columns: var(--nd-first-column) minmax(0, 1fr);
+    }
+  }
+
   .nd-description-place {
     container-type: inline-size;
   }

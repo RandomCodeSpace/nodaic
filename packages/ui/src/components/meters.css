@@ -280,6 +280,7 @@
   }
 
   .nd-meter-value {
+    unicode-bidi: isolate;
     color: var(--nd-ink);
     font-variant-numeric: tabular-nums;
   }

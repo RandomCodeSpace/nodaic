@@ -439,7 +439,12 @@ export const MeterKey = withRef(function MeterKey(
         <li key={part.label} title={part.title} className="nd-meter-word nd">
           <span className="nd-meter-part nd-meter-color nd" {...colorOf(part, at, tone)} />
           {part.label}
-          {part.valueText === undefined ? null : <span className="nd-meter-value nd"> {part.valueText}</span>}
+          {part.valueText === undefined ? null : (
+            <span className="nd-meter-value nd" dir="auto">
+              {' '}
+              {part.valueText}
+            </span>
+          )}
         </li>
       ))}
     </ul>

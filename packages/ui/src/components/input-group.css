@@ -90,6 +90,8 @@
 
   .nd-frame-part {
     display: flex;
+    /* `https://` keeps its order in a page from right to left. */
+    unicode-bidi: plaintext;
     flex: none;
     align-items: center;
     max-inline-size: 60%;

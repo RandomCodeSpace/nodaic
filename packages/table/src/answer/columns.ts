@@ -10,6 +10,7 @@ function nodeOf(text: AnswerText | undefined): ReactNode {
   return typeof text === 'object' ? text.node : text;
 }
 
+const sides = ['start', 'center', 'end'] as const;
 const shows = ['bar', 'state', 'path'] as const;
 
 /** A value that the types do not permit gives the normal look. */
@@ -18,10 +19,15 @@ function lookOf(
 ): Pick<Column, 'align' | 'kind' | 'show'> {
   const { align, kind, show } = column;
   return {
-    align: align === 'end' || align === 'center' ? align : undefined,
+    align: sides.find((side) => side === align),
     kind,
     show: shows.find((one) => one === show),
   };
+}
+
+/** A number below zero has the real minus sign, which is as wide as a digit. */
+function shown(value: CellValue): CellValue {
+  return typeof value === 'number' && value < 0 ? `−${String(-value)}` : value;
 }
 
 /** The columns of rows with fields. */
@@ -37,7 +43,7 @@ export function fieldColumns<Row>(columns: readonly AnswerColumn<Row>[]): readon
       named: column.show === 'state',
       value,
       // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the same
-      cell: (row) => (column.cell ? column.cell(row as Row) : value(row)),
+      cell: (row) => (column.cell ? column.cell(row as Row) : shown(value(row))),
     };
   });
 }

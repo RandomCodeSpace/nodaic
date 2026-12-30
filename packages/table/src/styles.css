@@ -21,6 +21,11 @@
     }
   }
 
+  /* Without a caption and a search, the buttons are at the end too. */
+  .nd-data-tools > .nd-hidden + .nd-button {
+    margin-inline-start: auto;
+  }
+
   .nd-data-caption {
     flex: 1 1 auto;
     min-inline-size: 0;

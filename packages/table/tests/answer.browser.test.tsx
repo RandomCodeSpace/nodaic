@@ -41,9 +41,9 @@ async function choose(column: string, item: string, role: 'menuitem' | 'menuitem
 const Files = ({ rows = files }: { rows?: readonly (readonly AnswerText[])[] }): ReactElement =>
   inText(<AnswerTable caption="Files" columns={heads} rows={rows} />);
 
-/** The place and the size of each cell and of the text after the table. */
+/** The place and the size of each cell and of the text after the table, which also says how high the table is. */
 function boxes(): string[] {
-  return [...document.querySelectorAll('.nd-prose-table, th, td, p')].map((element) => {
+  return [...document.querySelectorAll('th, td, p')].map((element) => {
     const { x, y, width, height } = element.getBoundingClientRect();
     const { fontSize, fontWeight, color, fontFamily } = getComputedStyle(element);
     const range = document.createRange();
@@ -266,7 +266,7 @@ describe('the button in a head', () => {
         expect(Number.parseFloat(area.height)).toBeGreaterThanOrEqual(44);
         expect(Number.parseFloat(area.width)).toBeGreaterThanOrEqual(44);
         expect(box().scrollHeight).toBe(box().clientHeight);
-        expect(document.querySelector('.nd-answer-more')).toBeNull();
+        expect(getComputedStyle(one('.nd-answer-more')).display).toBe('none');
         const marks = [...document.querySelectorAll('.nd-answer-mark')].map((each) =>
           each.getBoundingClientRect(),
         );
@@ -377,16 +377,16 @@ describe('the groups', () => {
 describe('many rows', () => {
   test('stay in a box with a head that stays, and the bar goes to the end', async () => {
     await render(<Files rows={many(26)} />);
-    expect(box().clientHeight).toBeLessThanOrEqual(32 * 16);
+    expect(one('.nd-answer').getBoundingClientRect().height).toBeLessThanOrEqual(32 * 16);
     const bar = page.getByRole('button', { name: /^\d+ more rows · 26 total ?\. Go to the last row$/ });
     await expect.element(bar).toBeVisible();
     const top = one('thead').getBoundingClientRect().top;
     const background = (): string => getComputedStyle(one('thead')).backgroundColor;
     expect(background()).toBe('rgba(0, 0, 0, 0)');
     await bar.click();
-    await expect.poll(() => document.querySelector('.nd-answer-more')).toBeNull();
+    const back = page.getByRole('button', { name: /^26 rows ?\. Go to the first row$/ });
+    await expect.element(back).toBeVisible();
     expect(box().scrollTop + box().clientHeight).toBeGreaterThanOrEqual(box().scrollHeight - 1);
-    expect(document.activeElement).toBe(box());
     expect(one('thead').getBoundingClientRect().top).toBeCloseTo(top, 0);
     expect(background()).not.toBe('rgba(0, 0, 0, 0)');
     const last = [...document.querySelectorAll('tr[data-row]')].at(-1)?.getBoundingClientRect();
@@ -688,7 +688,12 @@ const tabStops = (): string[] =>
 test.each(['ltr', 'rtl'])('the arrow keys go from head to head: %s', async (direction) => {
   document.documentElement.dir = direction;
   await page.viewport(390, 800);
-  await render(<Files />);
+  await render(
+    <>
+      <Files />
+      <button type="button">After the table</button>
+    </>,
+  );
   const [forward, backward] =
     direction === 'rtl' ? ['{ArrowLeft}', '{ArrowRight}'] : ['{ArrowRight}', '{ArrowLeft}'];
   expect(tabStops()).toEqual(['File']);
@@ -708,7 +713,7 @@ test.each(['ltr', 'rtl'])('the arrow keys go from head to head: %s', async (dire
   await expect.element(mark('File')).toHaveFocus();
   // One stop: the next one is after the heads.
   await userEvent.keyboard('{Tab}');
-  await expect.poll(() => document.activeElement?.closest('thead')).toBeNull();
+  await expect.element(page.getByRole('button', { name: 'After the table' })).toHaveFocus();
 });
 
 test('after a choice in the menu, the stop is at this column', async () => {

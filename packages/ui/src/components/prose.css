@@ -6,7 +6,7 @@
   .nd-prose {
     /* The compact form has the space of a conversation. The next text in it can be a different one. */
     --nd-prose-space: 0.875em !important;
-    --nd-prose-item: 0.25em !important;
+    --nd-prose-item: var(--nd-prose-gap) !important;
     --nd-prose-head: 1.5em !important;
     --nd-prose-head-end: 0.5em !important;
     --nd-prose-h1: 1.7em !important;
@@ -17,12 +17,11 @@
     --nd-prose-ink: var(--nd-ink) !important;
     min-inline-size: 0;
     color: var(--nd-text);
-    line-height: 1.6;
+    line-height: var(--nd-prose-line);
     overflow-wrap: anywhere;
 
     &[data-compact] {
       --nd-prose-space: 0.625rem !important;
-      --nd-prose-item: 0.125rem !important;
       --nd-prose-head: 1rem !important;
       --nd-prose-head-end: 0.25rem !important;
       --nd-prose-h1: 1em !important;
@@ -98,6 +97,16 @@
 
     & li:--text {
       margin-block: var(--nd-prose-item);
+    }
+
+    /* The mark is quieter than its text. */
+    & li:--text::marker {
+      color: var(--nd-dim);
+      font-variant-numeric: tabular-nums;
+    }
+
+    & ul > li:--text::marker {
+      font-size: 0.75em;
     }
 
     & li > :is(ul, ol):--text {
@@ -206,26 +215,35 @@
       overflow: auto hidden;
       overscroll-behavior-inline: contain;
       scrollbar-width: thin;
-      border-collapse: collapse;
+      border-collapse: separate;
+      border-spacing: 0;
+      font-size: var(--nd-text-m);
       font-variant-numeric: tabular-nums;
     }
 
-    /* A word stays in one piece, because the table can scroll. */
+    /* It stands open on the page. A word stays in one piece, because the table can scroll. */
     & :is(th, td):--text {
-      padding: 0.375em 0.625em;
-      border-block-end: 1px solid var(--nd-line);
+      padding: var(--nd-table-pad) 0.375rem;
+      border-block-end: 1px solid var(--nd-line-row);
+      line-height: 1.25rem;
       overflow-wrap: normal;
       text-align: start;
       vertical-align: top;
     }
 
-    & th:--text {
-      color: var(--nd-prose-ink);
-      font-weight: var(--nd-weight-strong);
+    /* After the words, there is a place for the button of an `AnswerTable`: 6 px, the button, and 6 px to the next word. */
+    & thead th:--text {
+      padding-inline-end: 0.875rem;
+      border-block-end: var(--nd-rule) solid var(--nd-line-head);
+      color: var(--nd-dim);
+      font-size: var(--nd-column-size);
+      font-weight: var(--nd-column-weight);
+      line-height: 1.125rem;
     }
 
-    & thead th:--text {
-      border-block-end: var(--nd-rule) solid var(--nd-line-strong);
+    & tbody :is(th, td):--text:first-child {
+      color: var(--nd-prose-ink);
+      font-weight: var(--nd-weight-medium);
     }
 
     & :is(th, td):--text:first-child {
@@ -234,6 +252,28 @@
 
     & :is(th, td):--text:last-child {
       padding-inline-end: 0;
+    }
+
+    /* With room for the line of its focus */
+    & thead th:--text:last-child {
+      padding-inline-end: 1rem;
+    }
+
+    /* Numbers stand at the end, and the place of the button is before the words. */
+    & :is(th, td):--text:is([data-nd-number]:not([data-align]), [data-align='end'], [style*='right']) {
+      text-align: end;
+    }
+
+    & thead th:--text:is([data-nd-number]:not([data-align]), [data-align='end'], [style*='right']) {
+      padding-inline: 1.25rem 0.375rem;
+
+      &:first-child {
+        padding-inline-start: 0.875rem;
+      }
+
+      &:last-child {
+        padding-inline-end: 0;
+      }
     }
 
     /* A block formula of KaTeX, of MathJax or of the browser starts where the text starts, and scrolls alone. */
@@ -317,6 +357,7 @@
   /* `ProseTable` is the box that scrolls, so the table stays a table. The soft edges say that there is more. */
   .nd-prose-table {
     /* A ring in the first column is outside of its text. The text stays in line with the text above. */
+    color: var(--nd-text);
     max-inline-size: calc(100% + 0.25rem);
     margin-block: var(--nd-prose-space, 0.875em);
     margin-inline-start: -0.25rem;
@@ -361,14 +402,9 @@
         inset-block-start: 0;
       }
 
+      /* The rows go below it, so it has the color of the surface that the table stands on. */
       &[data-scrolled] > table > thead {
-        background: var(--nd-raised);
-
-        /* The line of the head belongs to the first row, and goes away with it. */
-        & > tr > th {
-          background: linear-gradient(var(--nd-line-strong), var(--nd-line-strong)) bottom / 100%
-            var(--nd-rule) no-repeat;
-        }
+        background: var(--nd-surface, var(--nd-canvas));
       }
     }
   }

@@ -10,7 +10,7 @@ export default function Swatches(): ReactElement {
           { value: '#1b51a5', label: 'Blue' },
           { value: '#2f7d4f', label: 'Green' },
           { value: '#a5421b', label: 'Orange' },
-          { value: '#6b3fa0', label: 'Violet' },
+          { value: '#8a6a00', label: 'Yellow' },
         ]}
       />
     </Field>

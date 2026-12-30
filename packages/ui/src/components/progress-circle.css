@@ -44,6 +44,10 @@
       stroke: var(--nd-tone);
       stroke-linecap: var(--nd-circle-cap);
       transition: stroke-dasharray 240ms var(--nd-ease);
+
+      &[data-near] {
+        stroke-linecap: butt;
+      }
     }
 
     &[data-endless] > .nd-progress-circle-ring {
@@ -63,7 +67,7 @@
 
   .nd-progress-circle-text {
     padding-block-start: var(--nd-nudge);
-    font-size: var(--nd-text-xs);
+    font-size: var(--nd-circle-text);
     font-variant-numeric: tabular-nums;
     font-weight: var(--nd-weight-strong);
     line-height: 1;

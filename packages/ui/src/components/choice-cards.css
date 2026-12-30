@@ -39,7 +39,7 @@
     }
 
     @media (hover: hover) {
-      &:hover:not(:has(:disabled)) {
+      &:hover:not(:has(:disabled, :checked)) {
         background: var(--nd-highlight);
       }
     }

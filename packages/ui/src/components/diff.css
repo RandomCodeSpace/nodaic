@@ -55,6 +55,11 @@
       display: inline-block;
       vertical-align: -0.1875em;
     }
+
+    /* A path is never from right to left, but it stands at the start of its line. */
+    [dir='rtl'] & {
+      text-align: end;
+    }
   }
 
   .nd-diff-names {

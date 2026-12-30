@@ -26,9 +26,15 @@
   .nd-stat-value {
     padding-block-start: var(--nd-nudge);
     font-size: var(--nd-text-3xl);
+    /* "4 min" keeps its order in a page from right to left, and stands below its name. */
+    unicode-bidi: plaintext;
     font-variant-numeric: tabular-nums;
     font-weight: var(--nd-weight-title);
     line-height: 1.15;
+
+    [dir='rtl'] & {
+      text-align: right;
+    }
   }
 
   .nd-stat[data-size='medium'] > .nd-stat-value {
@@ -56,6 +62,7 @@
     }
 
     & > span:last-child {
+      unicode-bidi: plaintext;
       padding-block-start: var(--nd-nudge);
     }
   }

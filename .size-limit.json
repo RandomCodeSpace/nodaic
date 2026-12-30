@@ -262,7 +262,7 @@
     "path": "packages/table/dist/answer/index.js",
     "import": "{ AnswerTable }",
     "ignore": ["react", "react-dom", "@nodaic/ui"],
-    "limit": "10.1 kB"
+    "limit": "10.3 kB"
   },
   {
     "name": "The cells of a table",

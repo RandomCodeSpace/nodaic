@@ -9,7 +9,15 @@ import {
   useMenu,
   type NativeProps,
 } from '@nodaic/ui';
-import { copyText, cx, useInProse, useJoinedRef, useTableBox, withRef } from '@nodaic/ui/internal';
+import {
+  areNumbers,
+  copyText,
+  cx,
+  useInProse,
+  useJoinedRef,
+  useTableBox,
+  withRef,
+} from '@nodaic/ui/internal';
 import {
   useDeferredValue,
   useId,
@@ -21,6 +29,7 @@ import {
   type ReactNode,
 } from 'react';
 import { useEvent, useStartEffect } from '../use-value.ts';
+import type { CellValue } from '../types.ts';
 import { extentOf } from '../values.ts';
 import { fieldColumns, textColumns } from './columns.ts';
 import { copyCells, toMarkdown, toSheet } from './copy.ts';
@@ -117,6 +126,16 @@ const TableView = withRef(function AnswerTable<Row>(
           fieldColumns(givenColumns as readonly AnswerColumn<Row>[]),
     // oxlint-disable-next-line react/exhaustive-deps -- `heads` has the content, and a key is always there or never
     [heads, cells],
+  );
+  // `ProseTable` finds the same columns in its cells.
+  const numbers = useMemo(
+    () =>
+      new Set(
+        columns
+          .filter(({ align, value }, index) => index > 0 && !align && areNumbers(textsOf(rows, value)))
+          .map(({ key }) => key),
+      ),
+    [columns, rows],
   );
   const lanes = useMemo(() => lanesOf(columns, rows, locale), [columns, rows, locale]);
   const bars = useMemo(() => {
@@ -350,7 +369,6 @@ const TableView = withRef(function AnswerTable<Row>(
                   filter: filtered.has(key),
                   group: settled.group === key,
                 };
-                // The last column has no space after it, so its button is before the text, as in a column of numbers.
                 const mark = (
                   <span className="nd-answer-spot nd">
                     <HeadButton
@@ -364,7 +382,8 @@ const TableView = withRef(function AnswerTable<Row>(
                     />
                   </span>
                 );
-                const before = align === 'end' || (index > 0 && index === columns.length - 1);
+                // Numbers stand at the end, and the button is on the other side of the words.
+                const before = align === 'end' || numbers.has(key);
                 return (
                   <th
                     key={key}
@@ -399,11 +418,13 @@ const TableView = withRef(function AnswerTable<Row>(
         <MoreBar
           table={table}
           update={more}
-          action={text.goToEnd}
+          action={(atEnd) => (atEnd ? text.goToStart : text.goToEnd)}
           label={(count) =>
-            paged
-              ? text.moreOnPage(number.format(count))
-              : text.moreRows(number.format(count), number.format(found.length))
+            count === 0
+              ? text.rows(number.format(lines.length), number.format(lines.length))
+              : paged
+                ? text.moreOnPage(number.format(count))
+                : text.moreRows(number.format(count), number.format(found.length))
           }
         />
       ) : null}
@@ -497,6 +518,10 @@ const TableView = withRef(function AnswerTable<Row>(
  */
 export const AnswerTable: <Row = never>(props: AnswerTableProps<Row>) => ReactElement | null = TableView;
 
+function* textsOf(rows: readonly unknown[], value: (row: unknown) => CellValue): Generator<string> {
+  for (const row of rows) yield String(value(row) ?? '');
+}
+
 function widest(rows: readonly unknown[], least: number): number {
   let count = least;
   for (const row of rows) if (Array.isArray(row)) count = Math.max(count, row.length);
@@ -532,8 +557,7 @@ function reveal(row: Element | null | undefined): void {
   const box = table?.parentElement;
   if (!row || !table || !box) return;
   const top = topIn(row, box) - headHeight(table);
-  // The bar at the lower edge covers one row.
-  const end = topIn(row, box) + row.getBoundingClientRect().height + 28 - box.clientHeight;
+  const end = topIn(row, box) + row.getBoundingClientRect().height - box.clientHeight;
   if (top < 0) box.scrollTop += top;
   else if (end > 0 && box.scrollHeight > box.clientHeight) box.scrollTop += end;
 }
