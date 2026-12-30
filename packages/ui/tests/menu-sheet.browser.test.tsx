@@ -5,14 +5,17 @@ import { render } from 'vitest-browser-react';
 import {
   BackProvider,
   Button,
+  ConfirmDialog,
   ContextMenu,
   Dialog,
+  Drawer,
   Menu,
   MenuCheckboxItem,
   MenuGroup,
   MenuItem,
   MenuRadioGroup,
   MenuSubmenu,
+  Reader,
   SharedMenu,
   StopTrack,
   useMenu,
@@ -434,6 +437,41 @@ function Rows(): ReactElement {
     </>
   );
 }
+
+describe('on a complete page, all is in a part that a screen reader can go to', () => {
+  /** The rule needs a page, and the other tests show one part alone. */
+  const complete = { region: { enabled: true } };
+  const own = { open: true, onOpenChange: vi.fn<() => void>() };
+  const sheets: Record<string, [ReactElement, (() => Promise<void>)?]> = {
+    Menu: [<Models key="" />, open],
+    SharedMenu: [<Rows key="" />, () => page.getByRole('button', { name: 'More' }).click()],
+    ContextMenu: [<Rows key="" />, () => page.getByText('Place').click({ button: 'right' })],
+    Dialog: [
+      <Dialog key="" {...own} title="Model" description="One">
+        Text
+      </Dialog>,
+    ],
+    Drawer: [
+      <Drawer key="" {...own} title="Model">
+        Text
+      </Drawer>,
+    ],
+    Reader: [
+      <Reader key="" {...own} anchor={null} title="Model">
+        Text
+      </Reader>,
+    ],
+    ConfirmDialog: [
+      <ConfirmDialog key="" {...own} title="Delete it?" confirmLabel="Delete" onConfirm={vi.fn()} />,
+    ],
+  };
+  test.each(Object.entries(sheets))('%s', async (_, [part, show]) => {
+    await render(<main>{part}</main>);
+    await show?.();
+    await expect.poll(() => document.querySelector('.nd-sheet')).not.toBeNull();
+    await expectNoFaults(document.body, complete);
+  });
+});
 
 test('SharedMenu and ContextMenu can be a sheet too', async () => {
   await render(<Rows />);

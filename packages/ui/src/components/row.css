@@ -235,9 +235,9 @@
     block-size: 1rem;
   }
 
-  /* A mark as high as the row is in the middle. */
+  /* A mark as high as the text is in the middle of its lines. A bar below them is no text. */
   .nd-row-mark:has(> :is(.nd-avatar, .nd-tile)) {
-    grid-row: 1 / span 3;
+    grid-row: 1 / span 2;
     align-self: center;
     block-size: auto;
   }
@@ -249,7 +249,7 @@
   }
 
   .nd-row-arrow {
-    grid-area: 1 / 4 / span 3;
+    grid-area: 1 / 4 / span 2;
     display: grid;
     place-items: center;
     align-self: center;
@@ -312,6 +312,16 @@
 
     .nd-row[data-fold='start'] > & + .nd-row-main {
       padding-inline-start: 0;
+    }
+
+    /* In the middle of the text. A finger keeps the complete height. */
+    .nd-row[data-below] > & {
+      margin-block-end: var(--nd-row-under);
+
+      @media (pointer: coarse) {
+        margin-block-end: 0;
+        padding-block-end: var(--nd-row-under);
+      }
     }
   }
 
@@ -406,26 +416,56 @@
     color: inherit;
   }
 
+  /* From the start of the text to the end of the row, also below an arrow. */
   .nd-row-below {
-    grid-area: 3 / 3;
+    grid-row: 3;
+    grid-column: 3 / span 3;
     margin-block: 0.25rem 0.375rem;
+
+    .nd-row[data-fold='end'] > .nd-row-main > & {
+      margin-inline-end: -1.75rem;
+
+      @media (pointer: coarse) {
+        margin-inline-end: -2.75rem;
+      }
+    }
   }
 
   /* The part below the text needs its own height, or it touches the edge of the row. */
   .nd-row[data-below] {
     --nd-row-least: calc(var(--nd-row-size) + 0.625rem);
+
+    @media (pointer: coarse) {
+      --nd-row-least: max(2.75rem, calc(var(--nd-row-size) + 0.625rem));
+    }
+
+    /* The bar and its space. What stands beside the text leaves it out. */
+    --nd-row-bar: var(--nd-bar-size);
+    --nd-row-under: calc(0.625rem + var(--nd-row-bar));
+
+    &:has(.nd-row-below > [data-size='small']) {
+      --nd-row-bar: 0.25rem;
+    }
+
+    &:has(.nd-row-below > [data-size='medium']) {
+      --nd-row-bar: 0.375rem;
+    }
+
+    &:has(.nd-row-below > [data-size='large']) {
+      --nd-row-bar: 0.5rem;
+    }
   }
 
   /* The mark, the end and the arrow stand in the middle of both lines. */
   .nd-row[data-center] {
     & .nd-row-mark {
-      grid-row: 1 / span 3;
+      grid-row: 1 / span 2;
       align-self: center;
       block-size: auto;
     }
 
     & .nd-row-aside {
-      grid-area: 1 / 4 / span 3;
+      grid-area: 1 / 4 / span 2;
       align-self: center;
       margin-inline-start: 0.75rem;
     }
@@ -519,9 +559,13 @@
         inset-inline-end: calc(var(--nd-row-side) + 1.5rem);
       }
 
-      /* They stand on the first line. */
-      .nd-row[data-two] > & {
-        padding-block-end: var(--nd-row-second);
+      /* They stand on the first line, and beside an arrow in the middle of both lines, as the arrow. */
+      .nd-row[data-below] > & {
+        padding-block-end: var(--nd-row-under);
+      }
+
+      .nd-row[data-two]:not([data-fold='end']) > & {
+        padding-block-end: calc(var(--nd-row-second) + var(--nd-row-under, 0rem));
       }
 
       .nd-row:hover > &,
@@ -557,6 +601,10 @@
 
     .nd-row[data-two] > & {
       padding-block-start: var(--nd-row-first);
+    }
+
+    .nd-row[data-below] > & {
+      padding-block-end: var(--nd-row-under);
     }
 
     .nd-row[data-fold='end'] > & {

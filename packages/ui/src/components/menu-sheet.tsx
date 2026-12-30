@@ -42,7 +42,14 @@ export function MenuSheet({ box, title, titleId, list, children }: SheetProps): 
   return (
     <>
       <div ref={shade} className="nd-backdrop nd-menu-shade nd" />
-      <div ref={box} className="nd-positioner nd-modal nd-sheet nd-menu-sheet nd">
+      {/* The title and the button stand beside the menu. A screen reader stays in the sheet, and knows what they belong to. */}
+      <div
+        ref={box}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        className="nd-positioner nd-modal nd-sheet nd-menu-sheet nd"
+      >
         <div className="nd-modal-handle nd" aria-hidden="true" />
         <h2 id={titleId} className="nd-modal-title nd">
           {title}

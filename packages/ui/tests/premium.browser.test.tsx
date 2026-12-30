@@ -1,15 +1,18 @@
+import type { ReactElement } from 'react';
 import { beforeEach, describe, expect, onTestFinished, test } from 'vitest';
-import { page, userEvent } from 'vitest/browser';
+import { page, server, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import {
   Button,
   Card,
   CloseIcon,
   Code,
+  CopyIcon,
   IconButton,
   Menu,
   MenuItem,
   MenuSubmenu,
+  Meter,
   Note,
   Progress,
   Prose,
@@ -18,8 +21,10 @@ import {
   Stack,
   Tabs,
   Tag,
+  Tile,
   Tooltip,
 } from '../src/index.ts';
+import { finger, small } from './finger.ts';
 import { expectNoFaults, setLook } from './setup.ts';
 
 beforeEach(async () => {
@@ -146,6 +151,50 @@ describe('a row', () => {
       </Row>,
     );
     expect(boxOf('.nd-row').bottom - boxOf('.nd-progress').bottom).toBeGreaterThanOrEqual(6);
+  });
+
+  const nothing = (): void => undefined;
+  const group = (bar: ReactElement | null, second: string | undefined): ReactElement => (
+    <Row
+      mark={<Tile text="W" />}
+      detail={second}
+      below={bar}
+      expanded
+      onExpandedChange={nothing}
+      foldLabel="The parts"
+      foldPlace="end"
+      onClick={nothing}
+      actions={[{ label: 'Pin', icon: <CopyIcon />, onClick: nothing }]}
+    >
+      Website
+    </Row>
+  );
+  test.each([
+    ['a small bar', <Meter key="" size="small" label="Done" value={40} />, '3 of 7 tasks'],
+    ['a normal bar', <Progress key="" label="Done" value={40} />, '3 of 7 tasks'],
+    ['no bar', null, '3 of 7 tasks'],
+    ['one line and a bar', <Meter key="" size="small" label="Done" value={40} />, undefined],
+  ])('with an arrow at its end, all stand beside the middle of the text: %s', async (_, bar, second) => {
+    await render(group(bar, second));
+    await userEvent.hover(document.querySelector('.nd-row') ?? document.body);
+    const parts = ['.nd-row-line', '.nd-row-mark', '.nd-row-toggle svg', '.nd-row-actions button'];
+    const middles = parts.map((part) => middle(boxOf(part)));
+    expect(Math.max(...middles) - Math.min(...middles), middles.join(' ')).toBeLessThanOrEqual(1.5);
+    if (bar) {
+      // From the start of the text to the end of the words in the other rows, below the arrow
+      const [line, own, all] = ['.nd-row-line', '.nd-progress', '.nd-row'].map(boxOf);
+      expect(own?.left).toBeCloseTo(line?.left ?? 0, 0);
+      expect((all?.right ?? 0) - (own?.right ?? 0)).toBeCloseTo(10, 0);
+      expect(boxOf('.nd-row-toggle').bottom).toBeLessThanOrEqual((own?.top ?? 0) + 1);
+    }
+    await expectNoFaults();
+  });
+
+  test.runIf(server.browser === 'chromium')('its arrow has 44 px for a finger, also with a bar', async () => {
+    await finger(true);
+    onTestFinished(() => finger(false));
+    await render(group(<Meter size="small" label="Done" value={40} />, undefined));
+    expect(small()).toEqual([]);
   });
 
   test('with `center` has its mark, its end and its arrow on one line', async () => {

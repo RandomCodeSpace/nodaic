@@ -29,7 +29,7 @@
     /* Over the page while a dialog is open */
     --nd-scrim: light-dark(#201a1052, #00000099);
     /* Behind a picture in full view */
-    --nd-picture-scrim: light-dark(#120e08a6, #000000cc);
+    --nd-picture-scrim: light-dark(#000000c3, #000000db);
 
     /* Text */
     --nd-ink: light-dark(#17212b, #f2eee5);
