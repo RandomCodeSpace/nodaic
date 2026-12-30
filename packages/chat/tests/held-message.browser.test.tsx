@@ -89,13 +89,6 @@ const find = (selector: string): HTMLElement => {
 const message = (): HTMLElement => find('#held');
 const menu = (): HTMLElement => find('#held .nd-message-actions');
 const rows = (): HTMLElement[] => [...menu().querySelectorAll<HTMLElement>('.nd-button')];
-/** How a row of the menu looks. */
-const lookOf = (name: string): { backgroundColor: string; color: string; mark: boolean } => {
-  const button = page.getByRole('button', { name }).element();
-  const { backgroundColor, color } = getComputedStyle(button);
-  const mark = getComputedStyle(button, '::before');
-  return { backgroundColor, color, mark: mark.content !== 'none' && mark.borderBottomWidth !== '0px' };
-};
 const box = (element: Element): DOMRect => element.getBoundingClientRect();
 
 /** A conversation opens at its end. The person scrolls to the message. */
@@ -289,11 +282,14 @@ test.each([
       </Message>,
     );
     find('#held').setAttribute('data-nd-held', 'below');
-    // The ground and the color change in a short movement.
-    await expect
-      .poll(() => lookOf('Bad answer'))
-      .toMatchObject({ backgroundColor: 'rgba(0, 0, 0, 0)', mark: false });
-    await expect.poll(() => lookOf('Good answer')).toEqual({ ...lookOf('Bad answer'), mark: true });
+    const [good, bad] = ['Good answer', 'Bad answer'].map((name) => {
+      const row = page.getByRole('button', { name }).element();
+      const { backgroundColor, color } = getComputedStyle(row);
+      const mark = getComputedStyle(row, '::before');
+      return { backgroundColor, color, mark: mark.content !== 'none' && mark.borderBottomWidth !== '0px' };
+    });
+    expect(bad).toMatchObject({ backgroundColor: 'rgba(0, 0, 0, 0)', mark: false });
+    expect(good).toEqual({ ...bad, mark: true });
     await expectNoFaults();
   },
 );
