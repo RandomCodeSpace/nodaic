@@ -25,9 +25,11 @@ smaller and the last message stays above it. Keys and presses in the field do no
 ## Use the complete width
 
 The text is 46 rem wide at most, because long lines are difficult to read. With `width="full"`, the messages and the `dock`
-take the complete width of their place, for example for code and wide tables. The text is 24 px from the edge, and 16 px on a
-small page. This space does not change, so the text does not move to the side when a column beside it opens. A `MessageRail`
-has its room at the end.
+take the complete width of their place, for example for code and wide tables. The space at the sides is 24 px, and 16 px on a
+small page. It does not change, so the text does not move to the side when a column beside it opens.
+
+In both forms, the messages and the field in `dock` have the same edges. The text of an answer and of a `Welcome` starts at
+the line where the text in a `Composer` starts. A scroll bar and a `MessageRail` change nothing of this.
 
 [A report with a wide table](../../examples/conversation/full.tsx)
 
@@ -66,8 +68,8 @@ The rail shows only if all of these are true:
 
 - There are four or more messages of the user.
 - The conversation is two times as high as its window, or higher.
-- The place of the conversation is 36 rem (576 px) wide or more, and for a finger 56 rem (896 px). The text leaves a side free
-  for the marks, so they are never over it. A phone has no rail.
+- The place of the conversation is 36 rem (576 px) wide or more, and for a finger 56 rem (896 px). The marks
+  stand in the space at the side of the text, so they are never over it. A phone has no rail.
 - The place is 20 rem (320 px) high or more.
 
 The marks are 6 to 12 px apart. If there are too many for this, one mark stands for more messages. The keys and the

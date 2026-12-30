@@ -11,6 +11,8 @@
      * marks of a rail stand in it, so the text and the field below it end at one line, with and without a rail.
      */
     --nd-conversation-side: 1rem;
+    /* The text of an answer and of a `Welcome` starts where the text in the field starts: its line and its two spaces. */
+    --nd-conversation-inset: calc(0.875rem + 1px);
     /* The room of the scroll bar at each side of the list. A script measures it, because the field has none. */
     --nd-conversation-bar: var(--nd-own-bar, 0px);
 

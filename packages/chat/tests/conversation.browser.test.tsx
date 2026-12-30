@@ -1,11 +1,14 @@
 import { createRef, type ReactElement } from 'react';
 import { afterEach, describe, expect, test, vi, onTestFinished } from 'vitest';
-import { page, userEvent } from 'vitest/browser';
+import { page, server, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
-import { Button, ImageStrip, Prose, ProseImage } from '@nodaic/ui';
+import { Button, IconButton, ImageStrip, Prose, ProseImage } from '@nodaic/ui';
+import { finger } from '../../ui/tests/finger.ts';
+import { AgainIcon } from '../src/components/icons.tsx';
 import {
   Composer,
   Conversation,
+  FileCard,
   Message,
   MessageActions,
   SelectionBar,
@@ -44,14 +47,36 @@ const longText = 'at run (src/build/steps/copy.ts:120:14) '.repeat(30);
 
 const userCard = (): DOMRect =>
   find('.nd-message[data-from=user] > .nd-message-body').getBoundingClientRect();
-const answer = (): DOMRect =>
-  find('.nd-message[data-from=assistant] > .nd-message-body').getBoundingClientRect();
+/** The place of the messages without the space around them. The field below has the same edges. */
+const column = (): DOMRect => {
+  const { left, top, width, height } = find('.nd-message[data-from=user]').getBoundingClientRect();
+  return new DOMRect(left + 8, top, width - 16, height);
+};
 
 const alone = (size?: 'large'): ReactElement => (
   <Message from="user" size={size}>
     {longText}
   </Message>
 );
+
+const withActions = (count: number): ReactElement => (
+  <Message
+    from="user"
+    actionsPlace="over"
+    actions={
+      <MessageActions copy="A">
+        {Array.from({ length: count - 1 }, (_, index) => (
+          <IconButton key={index} label={`Action ${String(index)}`}>
+            <AgainIcon />
+          </IconButton>
+        ))}
+      </MessageActions>
+    }
+  >
+    {longText}
+  </Message>
+);
+const toolBar = (): DOMRect => find('.nd-message-actions').getBoundingClientRect();
 
 const selected = (): string => document.getSelection()?.toString() ?? '';
 
@@ -440,6 +465,46 @@ describe('Message', () => {
     await expectNoFaults();
   });
 
+  test.each([390, 800])('the actions never lie on the words of an own message: %i px', async (width) => {
+    await page.viewport(width, 600);
+    for (const count of [1, 2, 3, 4, 6]) {
+      const screen = await render(<Conversation>{withActions(count)}</Conversation>);
+      await userEvent.hover(find('.nd-message-body'));
+      expect(opacity('user')).toBe('1');
+      expect(toolBar().right).toBeLessThan(userCard().left);
+      expect(toolBar().left).toBeGreaterThanOrEqual(find('.nd-message').getBoundingClientRect().left);
+      expect(find('.nd-message-actions').scrollWidth).toBeLessThanOrEqual(toolBar().width);
+      // Up to three buttons are in one line.
+      if (count < 4) expect(toolBar().height).toBeLessThan(40);
+      await screen.unmount();
+    }
+  });
+
+  test.runIf(server.browser === 'chromium')(
+    'on a phone, the actions go away after a touch, and get a row for a key',
+    async () => {
+      await page.viewport(390, 600);
+      await finger(true);
+      try {
+        await render(<Conversation>{withActions(2)}</Conversation>);
+        expect(matchMedia('(hover: none)').matches).toBe(true);
+        const first = find('.nd-message-actions button');
+        first.focus({ focusVisible: false });
+        expect(opacity('user')).toBe('0');
+        first.blur();
+        await userEvent.keyboard('{Tab}');
+        while (document.activeElement !== first) await userEvent.keyboard('{Tab}');
+        expect(opacity('user')).toBe('1');
+        const words = document.createRange();
+        words.selectNode(find('.nd-message-body').firstChild ?? document.body);
+        expect(toolBar().top).toBeGreaterThanOrEqual(words.getBoundingClientRect().bottom - 1);
+        expect(toolBar().bottom).toBeLessThanOrEqual(userCard().bottom);
+      } finally {
+        await finger(false);
+      }
+    },
+  );
+
   test('a long press with a finger opens them as a menu', async () => {
     await page.viewport(390, 600);
     await render(over);
@@ -503,8 +568,8 @@ describe('the card of the user', () => {
     try {
       await page.viewport(390, 700);
       await render(both({}));
-      const start = direction === 'ltr' ? userCard().left - answer().left : answer().right - userCard().right;
-      const end = direction === 'ltr' ? answer().right - userCard().right : userCard().left - answer().left;
+      const start = direction === 'ltr' ? userCard().left - column().left : column().right - userCard().right;
+      const end = direction === 'ltr' ? column().right - userCard().right : userCard().left - column().left;
       expect(start).toBeCloseTo(40, 0);
       expect(end).toBeCloseTo(0, 0);
     } finally {
@@ -518,7 +583,7 @@ describe('the card of the user', () => {
     expect(userCard().width).toBeCloseTo(45 * 16, 0);
     // The list has a width of its own.
     await screen.rerender(both({ size: 'large' }));
-    expect(userCard().width).toBeCloseTo(answer().width * 0.75, 0);
+    expect(userCard().width).toBeCloseTo(column().width * 0.75, 0);
   });
 
   test('is low for one line, and the words have the same space on each side', async () => {
@@ -570,6 +635,14 @@ describe('SelectionBar', () => {
     expect(
       [...document.querySelectorAll<HTMLElement>('.nd-selection-bar button')].map((one) => one.innerText),
     ).toEqual(['Quote', 'Copy']);
+    const [bars, last] = ['.nd-selection-bar', '.nd-selection-bar button:last-of-type'].map(
+      (name) => find(name).getBoundingClientRect().right,
+    );
+    expect((bars ?? 99) - (last ?? 0)).toBeLessThan(6);
+    expect(find('.nd-copy-words').getBoundingClientRect().width).toBeCloseTo(
+      find('.nd-copy-word[data-shown]').getBoundingClientRect().width,
+      0,
+    );
     await button('Quote').click();
     expect(quote.mock.calls[0]?.[0].text).toBe('first ');
     expect(quote.mock.calls[0]?.[0].message?.id).toBe('a');
@@ -837,11 +910,33 @@ test.each(['paper', 'transit'] as const)('a picture lies directly on an own mess
   const pictures = [...document.querySelectorAll<HTMLElement>('.nd-prose-image')];
   expect(pictures).toHaveLength(3);
   for (const box of pictures) {
-    const style = getComputedStyle(box);
+    const own = getComputedStyle(box);
     // No part of the picture has a color of its own, so nothing shows at its edge.
-    for (const { backgroundColor, boxShadow } of [style, getComputedStyle(find('img', box))])
+    for (const { backgroundColor, boxShadow } of [own, getComputedStyle(find('img', box))])
       expect([backgroundColor, boxShadow]).toEqual(['rgba(0, 0, 0, 0)', 'none']);
-    expect(style.borderTopColor).toBe('rgba(0, 0, 0, 0)');
-    expect(Number.parseFloat(style.borderRadius)).toBeLessThan(Number.parseFloat(card.borderRadius));
+    expect(own.borderTopColor).toBe('rgba(0, 0, 0, 0)');
+    expect(Number.parseFloat(own.borderRadius)).toBeLessThan(Number.parseFloat(card.borderRadius));
   }
 });
+
+test.each(['paper', 'transit'] as const)(
+  'each form of a file has the quiet ground of an own message: %s',
+  async (look) => {
+    setLook(look, 'dark');
+    onTestFinished(() => setLook('paper', 'light'));
+    const files = (
+      <>
+        <FileCard name="a.pdf" />
+        <FileCard name="b.pdf" variant="line" />
+        <FileCard name="c.pdf" variant="compact" />
+      </>
+    );
+    await render(<Message from="user" attachments={files} />);
+    const styles = [...document.querySelectorAll('.nd-file-card')].map((file) => {
+      const { backgroundColor, boxShadow } = getComputedStyle(file);
+      return `${backgroundColor} ${boxShadow}`;
+    });
+    expect(styles).toHaveLength(3);
+    expect(new Set(styles).size).toBe(1);
+  },
+);

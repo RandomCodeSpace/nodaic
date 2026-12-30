@@ -130,6 +130,31 @@ test('the arrow shows with the pointer and with the focus, and moves nothing', a
   expect(document.querySelector('.nd-turn-lead')?.getBoundingClientRect().width).toBe(width);
 });
 
+test.each(['paper', 'transit'] as const)(
+  'the words and the time of a line that runs stand on one line: %s',
+  async (look) => {
+    setLook(look, 'light');
+    await page.viewport(1280, 700);
+    await render(
+      <TurnLine
+        state="running"
+        doing="Reads the files"
+        time={<Duration since={Date.now()} />}
+        detail="Text"
+      />,
+    );
+    const [words = 0, time = 1] = ['.nd-turn-text', '.nd-turn-time'].map((name) => {
+      const mark = document.createElement('span');
+      mark.style.cssText = 'display: inline-block; width: 0; height: 0';
+      document.querySelector(name)?.append(mark);
+      const { bottom } = mark.getBoundingClientRect();
+      mark.remove();
+      return bottom;
+    });
+    expect(Math.abs(words - time)).toBeLessThan(0.1);
+  },
+);
+
 test('only the words and the points of a line that runs have a color', async () => {
   await render(
     <TurnLine state="running" doing="Reads" time="4s" detail="Text">

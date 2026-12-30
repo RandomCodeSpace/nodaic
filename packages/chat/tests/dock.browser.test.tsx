@@ -1,5 +1,5 @@
 import { createRef, useState, type ReactElement } from 'react';
-import { describe, expect, test, vi } from 'vitest';
+import { describe, expect, onTestFinished, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import { Button, Card } from '@nodaic/ui';
@@ -8,6 +8,8 @@ import {
   Conversation,
   Message,
   MessageRail,
+  Prompts,
+  Welcome,
   type ConversationControl,
   type ConversationProps,
 } from '../src/index.ts';
@@ -153,6 +155,68 @@ describe('the width', () => {
     expect(Math.abs((left + right) / 2 - (place.left + place.right) / 2)).toBeLessThan(1);
     await expectNoFaults();
   });
+
+  test.each([
+    [1280, 'medium', 'ltr'],
+    [1280, 'full', 'ltr'],
+    [1280, 'full', 'rtl'],
+    [760, 'medium', 'ltr'],
+    [390, 'medium', 'ltr'],
+    [390, 'full', 'ltr'],
+  ] as const)(
+    'a heading, an answer and the text in the field start at one line: %i px, %s, %s',
+    async (width, form, direction) => {
+      await page.viewport(width, 700);
+      document.documentElement.dir = direction;
+      const bar = document.createElement('style');
+      onTestFinished(() => {
+        bar.remove();
+        document.documentElement.dir = '';
+      });
+      const start = (selector: string): number => {
+        const range = document.createRange();
+        range.selectNodeContents(find(selector));
+        const { left, right } = range.getBoundingClientRect();
+        return direction === 'ltr' ? left : right;
+      };
+      // A page with a classic scroll bar, and one where the bar lies over the content
+      for (const rule of ['', '.nd-conversation-view { scrollbar-width: none }']) {
+        bar.textContent = rule;
+        document.head.append(bar);
+        const screen = await render(
+          <Chat {...(form === 'full' ? { width: form } : {})} dock={<Composer onSend={nothing} />}>
+            <Welcome title="Hello" description="Ask a question.">
+              <Prompts title="Ideas" options={[{ value: 'a', label: 'Build' }]} onSelect={nothing} />
+            </Welcome>
+            <Message from="user">A question</Message>
+            <Message from="assistant">
+              <p>An answer</p>
+            </Message>
+          </Chat>,
+        );
+        const field = find('.nd-composer-text');
+        const box = field.getBoundingClientRect();
+        const text = direction === 'ltr' ? box.left + 8 : box.right - 8;
+        for (const part of [
+          '.nd-welcome-title',
+          '.nd-welcome-text',
+          '.nd-prompts-title',
+          '.nd-prompt-text',
+          '.nd-message-body p',
+        ])
+          expect(Math.abs(start(part) - text), part).toBeLessThan(0.1);
+        // The cards are in line with the field.
+        const [card, composer] = [size('.nd-prompts-list'), size('.nd-composer')];
+        expect(Math.abs(card.left - composer.left)).toBeLessThan(0.1);
+        expect(Math.abs(card.right - composer.right)).toBeLessThan(0.1);
+        const own = size('[data-from="user"] > .nd-message-body');
+        expect(
+          Math.abs(direction === 'ltr' ? own.right - composer.right : own.left - composer.left),
+        ).toBeLessThan(0.1);
+        await screen.unmount();
+      }
+    },
+  );
 
   test('in `full`, a column that opens beside it does not move the text to the side', async () => {
     const lefts: number[] = [];
