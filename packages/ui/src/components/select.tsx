@@ -1,6 +1,7 @@
 'use client';
 
 import {
+  useEffect,
   useRef,
   useSyncExternalStore,
   type ChangeEvent,
@@ -60,6 +61,22 @@ export const Select = withRef(function Select<Value extends string = string>(
   const joinedRef = useJoinedRef(select, ref);
   useFormReset(select);
   useNativePopups();
+  // When the list closes, the focus goes from an option back to the field. A window around it hears that the focus left
+  // something that is gone, and takes it to itself. But a move in this element is no matter for the window. React hears it too
+  // late.
+  useEffect(() => {
+    const element = select.current;
+    const keep = (event: FocusEvent): void => {
+      if (
+        event.target !== element &&
+        event.relatedTarget instanceof Node &&
+        element?.contains(event.relatedTarget)
+      )
+        event.stopPropagation();
+    };
+    element?.addEventListener('focusout', keep);
+    return () => element?.removeEventListener('focusout', keep);
+  }, []);
   /** The browser shows the line of the focus also after a press, because the focus goes through the list. */
   const press = (pressed: boolean): void => {
     select.current?.toggleAttribute('data-pressed', pressed);
