@@ -23,6 +23,7 @@
     gap: 0.75rem;
     padding: var(--nd-modal-space);
     border: 1px solid transparent;
+    --nd-surface: var(--nd-float);
     background: var(--nd-float);
     box-shadow: var(--nd-edge-float);
     color: var(--nd-ink);

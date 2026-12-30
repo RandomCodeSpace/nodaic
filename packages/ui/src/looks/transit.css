@@ -14,6 +14,8 @@
   [data-nd-look='transit'] {
     /* Surfaces */
     --nd-canvas: light-dark(#ffffff, #15181a);
+    --nd-surface: var(--nd-canvas);
+    --nd-edge-line: 0 solid transparent;
     --nd-rail: light-dark(#eef0ee, #1e2225);
     --nd-bar: #0b0d0e;
     --nd-panel: light-dark(#eef0ee, #1e2225);

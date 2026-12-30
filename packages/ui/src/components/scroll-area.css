@@ -4,6 +4,7 @@
     max-block-size: 16rem;
     scrollbar-width: thin;
     overscroll-behavior: contain;
+    --nd-surface: var(--nd-raised);
     background:
       linear-gradient(var(--nd-raised) 40%, transparent) center top/100% 2rem local,
       linear-gradient(transparent, var(--nd-raised) 60%) center bottom/100% 2rem local,
@@ -24,6 +25,7 @@
   }
 
   .nd-scroll-area[data-fade] {
+    --nd-surface: inherit;
     background: none;
   }
 

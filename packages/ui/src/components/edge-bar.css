@@ -1,0 +1,75 @@
+@layer nodaic.parts {
+  /*
+   * The soft edge of a head or a foot. The script sets `data-edge` while content is behind it. It is a gradient in the
+   * color of the surface and not a mask: a mask on the box would also hide what is sticky in it.
+   */
+  .nd-edge {
+    position: relative;
+    z-index: 1;
+
+    &::after {
+      content: '';
+      position: absolute;
+      inset-inline: 0;
+      inset-block-start: 100%;
+      z-index: -1;
+      block-size: 1.25rem;
+      border-block-start: var(--nd-edge-line);
+      background: linear-gradient(var(--nd-surface), transparent);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity var(--nd-fast) var(--nd-ease);
+    }
+
+    &[data-side='bottom']::after {
+      inset-block: auto 100%;
+      border-block: 0 solid transparent;
+      border-block-end: var(--nd-edge-line);
+      background: linear-gradient(transparent, var(--nd-surface));
+    }
+
+    &[data-edge]::after {
+      opacity: 1;
+    }
+
+    @media (forced-colors: active) {
+      &::after,
+      &[data-side='bottom']::after {
+        border-color: CanvasText;
+        background: none;
+      }
+    }
+  }
+
+  /* It goes 1 px over the edge of the box when it sticks. So the browser can tell when that is. */
+  .nd-edge.nd-edge-stick {
+    position: sticky;
+    inset-block-start: -1px;
+    z-index: 2;
+    background: var(--nd-surface);
+
+    &[data-side='bottom'] {
+      inset-block: auto -1px;
+    }
+  }
+
+  .nd-edge-bar {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 0.5rem;
+    min-inline-size: 0;
+    min-block-size: 2.75rem;
+    padding-inline: 1rem;
+  }
+
+  /* The first pixel of the content, for a head that is outside the box. */
+  .nd-edge-mark {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-start: 0;
+    inline-size: 1px;
+    block-size: 1px;
+    pointer-events: none;
+  }
+}

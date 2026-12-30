@@ -4,6 +4,7 @@
     grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
     block-size: 100vh;
     block-size: 100dvh;
+    --nd-surface: var(--nd-canvas);
     background: var(--nd-canvas);
 
     &:not([data-bar]) {
@@ -47,6 +48,7 @@
     block-size: auto;
     margin: 0;
     border: 0;
+    --nd-surface: var(--nd-rail);
     background: var(--nd-rail);
     color: inherit;
   }
@@ -69,6 +71,7 @@
   .nd-shell-panel {
     position: relative;
     padding-inline: 1.125rem;
+    --nd-surface: var(--nd-panel);
     background: var(--nd-panel);
 
     & > .nd-actions:last-child {

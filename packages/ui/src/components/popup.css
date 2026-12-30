@@ -8,6 +8,7 @@
   .nd-popup {
     border: 1px solid transparent;
     border-radius: var(--nd-radius-l);
+    --nd-surface: var(--nd-float);
     background: var(--nd-float);
     box-shadow: var(--nd-edge-float);
     color: var(--nd-ink);

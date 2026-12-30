@@ -19,6 +19,7 @@
     border: 1px solid transparent;
     border-radius: var(--nd-radius-l);
     box-shadow: var(--nd-edge-float);
+    --nd-surface: var(--nd-float);
     background: var(--nd-float);
     overflow-wrap: anywhere;
   }

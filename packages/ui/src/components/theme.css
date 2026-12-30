@@ -7,6 +7,7 @@
   .nd-theme,
   .nd-theme-popups {
     margin: 0;
+    --nd-surface: var(--nd-canvas);
     background: var(--nd-canvas);
     color: var(--nd-ink);
     font-family: var(--nd-font);

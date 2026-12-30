@@ -569,6 +569,7 @@
   .nd-row-group[data-card] {
     padding: 0.25rem;
     border-radius: var(--nd-radius-l);
+    --nd-surface: var(--nd-raised);
     background: var(--nd-raised);
     box-shadow: var(--nd-edge-raised);
   }

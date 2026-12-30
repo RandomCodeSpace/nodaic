@@ -1,6 +1,6 @@
 'use client';
 
-import { cx, useJoinedRef, useLayoutEffect, withRef } from '@nodaic/ui/internal';
+import { cx, useEdge, useJoinedRef, useLayoutEffect, withRef } from '@nodaic/ui/internal';
 import { flash } from '@nodaic/ui';
 import {
   useEffect,
@@ -125,6 +125,7 @@ export const Conversation = withRef(function Conversation(
   };
 
   const docked = dock !== undefined && dock !== null && dock !== false;
+  useEdge(bottom, { side: 'bottom', on: docked });
   useEffect(() => {
     const [scroller, content, below] = [view.current, list.current, bottom.current];
     if (!scroller || !content) return undefined;
@@ -320,7 +321,7 @@ export const Conversation = withRef(function Conversation(
           {end ? <div className="nd-conversation-slot nd">{end}</div> : null}
         </div>
         {docked ? (
-          <div ref={bottom} className="nd-conversation-dock nd">
+          <div ref={bottom} className="nd-edge nd-edge-stick nd-conversation-dock nd" data-side="bottom">
             {button}
             {dock}
           </div>
