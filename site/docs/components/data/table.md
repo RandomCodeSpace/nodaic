@@ -11,7 +11,13 @@ Use a table to compare records with the same fields. For one record, use a
 
 ## Fit a narrow screen
 
-A table never scrolls to the side. Set `from` on a column to hide it in a narrow table.
+A table never scrolls to the side, and no column is cut. If the columns have no room, each row becomes a group: its name, and
+below it the name and the value of each column. Two numbers are beside each other. You do not set anything for this, and a
+screen reader still reads a table.
+
+[Costs with five numbers](../../../examples/table/numbers.tsx)
+
+If a column is not important in a narrow table, set `from` to hide it there.
 
 [Columns that hide](../../../examples/table/narrow.tsx)
 
