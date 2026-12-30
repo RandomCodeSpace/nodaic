@@ -1058,10 +1058,13 @@ test('flash lights a complete row of a table', async () => {
   await expect.poll(() => row.hasAttribute('data-nd-flash')).toBe(false);
 });
 
-test('one Escape closes the tip that the pointer opened, and the dialog', async () => {
+test.each([
+  ['the name of a button', false],
+  ['a mark that explains', true],
+])('Escape closes the tip and goes on to the dialog, but not from a mark: %s', async (_, explains) => {
   await render(
     <Dialog title="Rename" trigger={<Button>Open</Button>}>
-      <Tooltip text="It copies the name" openOnPress>
+      <Tooltip text="It copies the name" openOnPress={explains}>
         <IconButton label="Copy">
           <CloseIcon />
         </IconButton>
@@ -1073,6 +1076,10 @@ test('one Escape closes the tip that the pointer opened, and the dialog', async 
   await expect.element(page.getByRole('tooltip')).toBeVisible();
   await userEvent.keyboard('{Escape}');
   await expect.element(page.getByRole('tooltip')).not.toBeInTheDocument();
+  if (explains) {
+    await expect.element(page.getByRole('dialog')).toBeVisible();
+    await userEvent.keyboard('{Escape}');
+  }
   await expect.element(page.getByRole('dialog')).not.toBeInTheDocument();
 });
 

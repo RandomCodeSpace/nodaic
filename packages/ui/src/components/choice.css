@@ -18,6 +18,16 @@
     inline-size: fit-content;
     min-inline-size: 1.5rem;
     justify-content: center;
+
+    @media (pointer: coarse) {
+      position: relative;
+
+      &::after {
+        content: '';
+        position: absolute;
+        inset: 0 min(0px, (100% - 2.75rem) / 2);
+      }
+    }
   }
 
   /* It stands beside a title in a row, so it is only as high as its track. The area for a press goes over its edges. */

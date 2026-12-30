@@ -163,13 +163,13 @@ function listen(page: Document): void {
     if (event.relatedTarget === null && event.pointerType !== 'touch') enter(null);
   });
 
-  // It is on the window, so it comes before a dialog. The pointer or the focus alone opened most tips, so the key goes on, or
-  // a person presses two times to close the dialog. A tip that a press opened is a layer of its own.
+  // It is on the window, so it comes before a dialog. Nobody asked for the tip of a normal button, so the key goes on, or a
+  // person presses two times to close the dialog. A tip with `openOnPress` explains something and is a layer of its own.
   page.defaultView?.addEventListener(
     'keydown',
     (event) => {
       if (event.key !== 'Escape' || !open) return;
-      if (open.by === 'press') {
+      if (open.tip.press) {
         event.preventDefault();
         event.stopPropagation();
       }
