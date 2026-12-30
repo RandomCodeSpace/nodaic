@@ -62,6 +62,45 @@
     }
   }
 
+  /* A thumbnail. All of them have the same height, so they stand in one line. */
+  .nd-prose-image[data-size='small'] {
+    block-size: 5rem;
+    font-size: var(--nd-text-xs);
+
+    & > img {
+      inline-size: auto;
+      min-inline-size: 2.75rem;
+      max-inline-size: 10rem;
+      block-size: 100%;
+      object-fit: cover;
+    }
+
+    &:not([data-sized]) {
+      inline-size: 8rem;
+      aspect-ratio: auto;
+
+      & > img {
+        inline-size: 100%;
+      }
+    }
+
+    &[data-failed] {
+      flex-direction: column;
+      gap: 0.25rem;
+      padding: 0.375rem;
+    }
+
+    & > .nd-prose-image-name {
+      display: -webkit-box;
+      max-inline-size: 100%;
+      overflow: hidden;
+      line-height: 1.25;
+      text-align: center;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 2;
+    }
+  }
+
   .nd-prose-image-name {
     min-inline-size: 0;
     overflow-wrap: anywhere;

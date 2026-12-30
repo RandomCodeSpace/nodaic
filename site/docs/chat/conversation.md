@@ -13,14 +13,32 @@ up, it stays there, and a button goes to the newest message. For events that are
 ## Load older messages and keep the field in view
 
 Put a button for older messages in `start`. The text that the user reads keeps its place while messages come in above
-it. `dock` stands over the lower edge, for example a [Composer](composer.md). The last message ends above it, and an
-element that gets the focus does not go behind it.
+it. `dock` stands below the box that scrolls, for example a [Composer](composer.md). When the field grows, the box gets
+smaller and the last message stays above it. Keys and presses in the field do nothing in the list.
 
 [Older messages and a field](../../examples/conversation/dock.tsx)
 
 - `newMessages` is a number in the button to the end. `toEndButton` shows or hides this button.
 - `onAtEndChange` says if the reader is at the end.
 - `scrollRef` gives the box that scrolls.
+
+## Use the complete width
+
+The text is 46 rem wide at most, because long lines are difficult to read. With `width="full"`, the messages and the `dock`
+take the complete width of their place, for example for code and wide tables. In a wide place, there is more space at the
+sides, and a `MessageRail` has its room there.
+
+[A report with a wide table](../../examples/conversation/full.tsx)
+
+## Show a different view over the messages
+
+`over` covers the messages, for example with the files of a conversation. The field in `dock` stays in use. The list keeps
+its place, and no key and no press reaches it. When you take the view away, the focus goes back to where it was.
+
+[The files of a conversation](../../examples/conversation/over.tsx)
+
+The view has the size of the box that scrolls. If its content is higher, the content scrolls. Give the view a name and a
+way to close it.
 
 ## Go to a message
 
@@ -47,8 +65,8 @@ The rail shows only if all of these are true:
 
 - There are four or more messages of the user.
 - The conversation is two times as high as its window, or higher.
-- The place of the conversation is 56 rem (896 px) wide or more. So the rail is beside the text, and never over it. A
-  phone has no rail.
+- The place of the conversation is 36 rem (576 px) wide or more, and for a finger 56 rem (896 px). The text leaves a side free
+  for the marks, so they are never over it. A phone has no rail.
 - The place is 20 rem (320 px) high or more.
 
 The marks are 6 to 12 px apart. If there are too many for this, one mark stands for more messages. The keys and the
@@ -122,7 +140,7 @@ and its message. The text stays selected.
 With the keyboard, `Tab` goes from the text to the first button. After the last button, it goes on behind the text. `Escape`
 closes only the bar and gives the focus back. The page gets the next `Escape`.
 
-With a finger, the bar stands at the lower edge of the box, above the `dock` and the keyboard. The menu of the phone is at the
+With a finger, the bar stands at the lower edge of the box, above the keyboard. The menu of the phone is at the
 text. If your own box has something over its lower edge, set `scroll-padding-block-end` on it.
 
 [Quote a part in the next message](../../examples/conversation/quote.tsx)
@@ -146,6 +164,8 @@ not hold the text while messages come in above it.
 - All attributes except `className` are on the box that scrolls, for example `onScroll`, `onWheel` or `aria-busy`.
 - `scrollRef` gives this box, and `listRef` gives the element with the messages.
 - A `MessageRail` with `onGo` asks for each message, also for one that is in the page.
+- The box gets smaller when the field in `dock` grows. To stay at the end, look at the size of the box also, for example
+  with a `ResizeObserver`.
 
 `control` and `onAtEndChange` are only for the normal form. A screen reader says a new message only while `atEnd` is true,
 so that it does not say the pages of an old history.
@@ -154,6 +174,9 @@ so that it does not say the pages of an old history.
 
 Give each message an `author`. Without one, its name is "Your message" or "Message of the assistant". A screen reader says the state when an answer starts, and the complete text
 when it ends. It does not say each word. Set `label` if a page has more than one conversation.
+
+The list has the focus after a press in it, so that the keys scroll it. A line around it shows only if the focus came with
+a key.
 
 ## Keep a long conversation fast
 

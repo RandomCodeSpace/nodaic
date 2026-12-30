@@ -15,11 +15,30 @@ function update(box: HTMLElement): void {
   if (!edgesMove) markMore(box, box);
 }
 
+/** The attributes of a box that scrolls. A box with a tab stop needs a role and a name for a screen reader. */
+const stopAttributes = ['tabindex', 'role', 'aria-labelledby', 'aria-label'];
+
+/** The box has the name of its table. A table in Markdown has none, and then its heads say what it is. */
+function nameBox(box: HTMLElement, table: HTMLTableElement): void {
+  const by = table.getAttribute('aria-labelledby');
+  const heads = [...(table.tHead?.rows[0]?.cells ?? [])].map((cell) => cell.textContent.trim());
+  const name =
+    table.getAttribute('aria-label') ?? table.caption?.textContent ?? heads.filter(Boolean).join(', ');
+  // Not a `region`: a long page would have a landmark for each table.
+  box.setAttribute('role', 'group');
+  if (by) box.setAttribute('aria-labelledby', by);
+  else box.removeAttribute('aria-labelledby');
+  if (!by && name) box.setAttribute('aria-label', name.slice(0, 200));
+  else box.removeAttribute('aria-label');
+}
+
 /** The keyboard needs a tab stop to scroll. A table that has room has none. */
 function markStop(box: HTMLElement): void {
-  if (box.scrollWidth > box.clientWidth + 1 || box.scrollHeight > box.clientHeight + 1) box.tabIndex = 0;
-  // The focus must not go away because the window became wider.
-  else if (document.activeElement !== box) box.removeAttribute('tabindex');
+  const table = box.querySelector('table');
+  if (box.scrollWidth > box.clientWidth + 1 || box.scrollHeight > box.clientHeight + 1) {
+    box.tabIndex = 0;
+    if (table) nameBox(box, table);
+  } else if (document.activeElement !== box) for (const name of stopAttributes) box.removeAttribute(name);
 }
 
 /** A column with sentences needs room for some words. */
@@ -50,7 +69,11 @@ export function useTableBox(table: RefObject<HTMLTableElement | null>, onChange?
   const newest = useRef(onChange);
   useLayoutEffect(() => {
     newest.current = onChange;
-    if (table.current) markCells(table.current);
+    if (!table.current) return;
+    markCells(table.current);
+    const box = table.current.parentElement;
+    // The name can change with the table.
+    if (box?.hasAttribute('tabindex')) nameBox(box, table.current);
   });
   useEffect(() => {
     const element = table.current;
@@ -63,6 +86,10 @@ export function useTableBox(table: RefObject<HTMLTableElement | null>, onChange?
       for (const one of changed) if (one) boxes.get(one)?.();
     });
     const shared = observer;
+    // The focus must not go away because the window became wider. So the box can keep its stop until here.
+    const leave = (): void => {
+      if (box.hasAttribute('tabindex')) markStop(box);
+    };
     const scroll = (): void => {
       update(box);
       newest.current?.();
@@ -74,11 +101,13 @@ export function useTableBox(table: RefObject<HTMLTableElement | null>, onChange?
     shared.observe(box);
     shared.observe(element);
     box.addEventListener('scroll', scroll, { passive: true });
+    box.addEventListener('blur', leave);
     return () => {
       boxes.delete(box);
       shared.unobserve(box);
       shared.unobserve(element);
       box.removeEventListener('scroll', scroll);
+      box.removeEventListener('blur', leave);
     };
   }, [table]);
 }

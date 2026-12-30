@@ -1,6 +1,12 @@
-import { useEffect, type RefObject } from 'react';
+import { useEffect, useRef, type RefObject } from 'react';
+import { watchBoxes } from './watch-boxes.ts';
 
 export type EdgeSide = 'top' | 'bottom';
+
+type Box = RefObject<Element | null>;
+
+/** A box that scrolls, or more than one. */
+export type EdgeBoxes = Box | readonly Box[];
 
 /** The box that a sticky element sticks to: also one that only cuts, because the browser takes it too. */
 function boxAround(element: Element): Element | Document {
@@ -9,74 +15,57 @@ function boxAround(element: Element): Element | Document {
   return document;
 }
 
-/** The box in the content that scrolls in place of the box around it, for example a long list that fills a panel. */
-function boxIn(content: Element): HTMLElement | null {
-  let box = content;
-  for (let depth = 0; depth < 6; depth++) {
-    const first = [...box.children].find((part) => part.getBoundingClientRect().height > 1);
-    if (!(first instanceof HTMLElement)) return null;
-    if (/^(auto|scroll)$/.test(getComputedStyle(first).overflowY)) return first;
-    box = first;
-  }
-  return null;
+function elementsOf(of: EdgeBoxes | undefined): Element[] {
+  if (!of) return [];
+  const refs = 'current' in of ? [of] : of;
+  return refs.flatMap(({ current }) => (current instanceof Element ? [current] : []));
 }
 
-/**
- * The same as `useEdge` for a box in the content of a panel. This box has no mark, so the observer looks at a line of 1 px
- * above it: the start of its content comes into this line with the first step of a scroll. Call `look` after each change
- * of the content.
- */
-export function watchInside(bar: Element, content: Element): { look: () => void; stop: () => void } {
-  let watched: Element | null = null;
-  let observer: IntersectionObserver | undefined;
-  const stop = (): void => {
-    observer?.disconnect();
-    bar.removeAttribute('data-edge-inside');
-  };
-  const look = (): void => {
-    const box = boxIn(content);
-    const start = [...(box?.children ?? [])].find((part) => part.getBoundingClientRect().height > 1) ?? null;
-    if (start === watched) return;
-    watched = start;
-    stop();
-    if (!start) return;
-    observer = new IntersectionObserver(
-      (entries) =>
-        bar.toggleAttribute('data-edge-inside', (entries.at(-1)?.intersectionRect.height ?? 0) > 0.5),
-      { root: box, rootMargin: '1px 0px -100% 0px', threshold: [0, 1e-7] },
-    );
-    observer.observe(start);
-  };
-  look();
-  return { look, stop };
+interface Edge {
+  side: EdgeSide;
+  /**
+   * The boxes that the bar stands beside. The edge comes if one of them has content behind the bar. A ref can be empty for
+   * some time, and its box can change. Without `of`, the bar is in its box and has the class `nd-edge-stick`.
+   */
+  of?: EdgeBoxes | undefined;
+  /** In place of `of`: the first or the last pixel of the content, if a component draws it in the box itself. */
+  mark?: Box | undefined;
+  on?: boolean;
+  /** The browser scrolls a control with the focus beside the bar, and not behind it. Only for a bar in its box. */
+  room?: boolean;
 }
 
 /**
  * Gives `bar` the attribute `data-edge` while content is behind it. The browser tells it one time for each change, so a
- * scroll runs no script.
+ * scroll runs no script. The class `nd-edge` draws the edge, and `data-side="bottom"` is for a foot.
  *
- * A sticky bar of the class `nd-edge-stick` goes 1 px over the edge of the box as soon as it sticks. With `mark`, the bar
- * is outside the box, and `mark` is the first pixel of the content.
+ * A sticky bar of the class `nd-edge-stick` goes 2 px over the edge of the box as soon as it sticks.
  */
 export function useEdge(
-  bar: RefObject<Element | null>,
-  {
-    side,
-    mark = bar,
-    on = true,
-    room = false,
-  }: {
-    side: EdgeSide;
-    mark?: RefObject<Element | null>;
-    on?: boolean;
-    /** The browser scrolls a control with the focus beside the bar, and not behind it. */
-    room?: boolean;
-  },
+  bar: RefObject<HTMLElement | null>,
+  { side, of, mark, on = true, room = false }: Edge,
 ): void {
+  const beside = of !== undefined;
+  const latest = useRef(of);
+  const watcher = useRef<ReturnType<typeof watchBoxes>>(undefined);
+  useEffect(() => {
+    latest.current = of;
+    watcher.current?.check();
+  });
+  useEffect(() => {
+    if (!on || !beside || !bar.current) return undefined;
+    const own = watchBoxes(bar.current, side, () => elementsOf(latest.current));
+    watcher.current = own;
+    return () => {
+      watcher.current = undefined;
+      own.stop();
+    };
+  }, [bar, side, on, beside]);
+
   useEffect(() => {
     const element = bar.current;
-    const seen = mark.current;
-    if (!on || !element || !seen) return undefined;
+    const seen = (mark ?? bar).current;
+    if (!on || beside || !element || !seen) return undefined;
     const around = boxAround(seen);
     const scroller = around instanceof HTMLElement ? around : document.documentElement;
     const padding = side === 'top' ? 'scroll-padding-block-start' : 'scroll-padding-block-end';
@@ -91,8 +80,8 @@ export function useEdge(
         // A part that is not displayed has no size.
         element.toggleAttribute('data-edge', over && box.height > 0);
       },
-      // The end of a scroll can be a part of a pixel before the end of the content.
-      { root: around, rootMargin: '0.5px', threshold: 1 },
+      // Safari on a Mac scrolls by complete pixels, so the end of a scroll can be almost 1 px before the end of the content.
+      { root: around, rootMargin: '1.5px', threshold: 1 },
     );
     observer.observe(seen);
     return () => {
@@ -100,5 +89,5 @@ export function useEdge(
       element.removeAttribute('data-edge');
       if (makesRoom) scroller.style.removeProperty(padding);
     };
-  }, [bar, mark, side, on, room]);
+  }, [bar, mark, side, on, room, beside]);
 }

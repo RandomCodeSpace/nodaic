@@ -4,6 +4,7 @@ import type { ReactElement, RefObject } from 'react';
 import {
   Composer,
   Conversation,
+  FileCard,
   ConversationList,
   Message,
   MessageActions,
@@ -78,7 +79,16 @@ export const correct: ReactElement[] = [
   <Conversation control={control} scrollRef={box} dock="A" newMessages={3} toEndButton={running} />,
   <SelectionBar within={box} copy actions={[{ label: 'Quote', onSelect: ({ text }) => text.length }]} />,
   <Conversation rail={<MessageRail messages={[{ id: 'a', text: 'Why?', time: '14:20' }]} />} />,
-  <Conversation place="own" atEnd={running} onToEnd={nothing} listRef={box} onScroll={nothing} dock="A" />,
+  <Conversation width="full" size="large" over={running ? <p>Files</p> : null} />,
+  <Conversation
+    place="own"
+    width="full"
+    atEnd={running}
+    onToEnd={nothing}
+    listRef={box}
+    onScroll={nothing}
+    dock="A"
+  />,
   <MessageRail messages={[]} present="a" onGo={async (id, { signal }) => id === 'a' && !signal.aborted} />,
   <MessageRail messages={[]} view={box} list={box} atEnd onGo={nothing} />,
   <MessageActions value="good" onValueChange={nothing} />,
@@ -237,4 +247,11 @@ export const wrong: ReactElement[] = [
   <SourceMark href="#a" />,
   // @ts-expect-error -- the look has the design
   <Message from="user" style={{ color: 'red' }} />,
+  <FileCard name="a.txt" href={words} target="_blank" />,
+  // @ts-expect-error -- without an address, there is nothing to open
+  <FileCard name="a.txt" target="_blank" />,
+  // @ts-expect-error -- the application opens it, so there is no tab
+  <FileCard name="a.txt" onOpen={nothing} target="_blank" />,
+  // @ts-expect-error -- a file opens here or in a new tab
+  <FileCard name="a.txt" href="/a.txt" target="files" />,
 ];

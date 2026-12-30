@@ -1,5 +1,5 @@
 import { memo, type ReactElement, type ReactNode } from 'react';
-import { Bar, CurrentButton, PathCell, StateCell } from '../cell-parts.tsx';
+import { Bar, CurrentButton, isBlank, PathCell, StateCell } from '../cell-parts.tsx';
 import type { CellValue } from '../types.ts';
 import { stateOf, type Extent, type RowState, type SortValue } from '../values.ts';
 import { sameRow } from './columns.ts';
@@ -53,6 +53,12 @@ function contentOf(column: Column, { row, bars, text }: RowProps, value: CellVal
   );
 }
 
+/** The name of a row whose first cell is empty: its next text, or its place. */
+function nameOf({ row, id, columns, text }: RowProps): string {
+  const other = columns.map((column) => textOf(column.value(row))).find((value) => value !== '');
+  return other ?? text.rowOf(String(typeof id === 'number' ? id + 1 : id));
+}
+
 function RowView(props: RowProps): ReactElement {
   const { row, id, columns, place, current, onCurrent } = props;
   return (
@@ -63,18 +69,21 @@ function RowView(props: RowProps): ReactElement {
         // An empty cell cannot name its row.
         const names = index === 0 && textOf(value) !== '';
         const Cell = names ? 'th' : 'td';
+        const button = index === 0 && onCurrent;
         return (
           <Cell
             key={column.key}
             scope={names ? 'row' : undefined}
             data-align={column.align}
             data-bar={column.show === 'bar' ? '' : undefined}
+            data-nd-press={button && isBlank(content) ? '' : undefined}
           >
-            {names && onCurrent ? (
+            {button ? (
               <CurrentButton
                 current={current}
+                name={names ? undefined : nameOf(props)}
                 onPress={() => {
-                  onCurrent(id);
+                  button(id);
                 }}
               >
                 {content}

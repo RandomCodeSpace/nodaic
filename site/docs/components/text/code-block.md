@@ -7,7 +7,7 @@ order: 404
 [A script](../../../examples/code-block/basic.tsx)
 
 Use it for code, commands and logs of more than one line. For a short name in a sentence, use
-[Code](code.md).
+[Code](code.md). For a complete file, use a [CodeView](code-view.md).
 
 ## Point to lines
 
@@ -46,6 +46,9 @@ code. With `copy="hover"`, the button shows at the pointer or the focus. A touch
 `wrap` breaks a long line only at spaces, so that `rm -f` stays together. A longer word scrolls. For an output, set
 `wrap="anywhere"`: a longer word breaks too, and nothing scrolls to the side.
 
+Give the code a name with `label` if there is no visible title, for example "The command for the release". A screen reader
+reads it. Without both, the name is "Code".
+
 With `copyText`, the button copies a different text, for example the command without its `$`. If a page has some
 blocks, name each button with `copyLabel`.
 
@@ -75,4 +78,4 @@ The block also accepts the attributes of a `figure`.
 
 [CodeBlockProps](../../../../packages/ui/src/components/code-block.tsx#CodeBlockProps)
 
-[CodeToken](../../../../packages/ui/src/components/code-block.tsx#CodeToken)
+[CodeToken](../../../../packages/ui/src/components/code-token.tsx#CodeToken)

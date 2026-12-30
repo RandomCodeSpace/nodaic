@@ -1,35 +1,19 @@
 'use client';
 
 import { memo, useRef, type ForwardedRef, type ReactElement, type ReactNode, type RefObject } from 'react';
+import { drawToken as draw, type CodeToken } from './code-token.tsx';
 import { CopyButton } from './copy-button.tsx';
 import { cx } from './cx.ts';
 import type { NativeProps } from './native-props.ts';
 import { oneOf } from './one-of.ts';
-import type { Tone } from './tone.ts';
 import { useLayoutEffect } from './use-layout-effect.ts';
 import { useScrollStop } from './use-scroll-stop.ts';
 import { withRef } from './with-ref.ts';
 import { useWords } from './words.tsx';
 
-/** What a part of the code is. The look has a color for each. */
-export type CodeKind =
-  | 'comment'
-  | 'keyword'
-  | 'string'
-  | 'number'
-  /** A type or a function */
-  | 'name'
-  | 'heading'
-  | 'added'
-  | 'removed';
+export type { CodeKind, CodeToken } from './code-token.tsx';
 
-export type CodeToken = { text: string } & (
-  | { tone?: Tone; kind?: never }
-  /** What your highlighter found. */
-  | { kind?: CodeKind; tone?: never }
-);
-
-export interface CodeBlockProps extends Omit<NativeProps<'figure'>, 'children'> {
+interface CodeBlockBase extends Omit<NativeProps<'figure'>, 'children' | 'title'> {
   /** One text, or lines of tokens with a tone or a kind each. A line that keeps its array does not draw again. */
   code: string | readonly (readonly CodeToken[])[];
   /** Things at the end of the title line, for example a `Tag`. */
@@ -58,11 +42,27 @@ export interface CodeBlockProps extends Omit<NativeProps<'figure'>, 'children'> 
   fit?: boolean;
 }
 
+/** The code has a name for a screen reader: the visible title, or a `label`. */
+type CodeName =
+  | {
+      /** Above the code. It is also the name of the code. */
+      title?: string | undefined;
+      label?: never;
+    }
+  | {
+      title?: undefined;
+      /** The name of the code for a screen reader, if there is no visible title. Without both, it is "Code". */
+      label: string | undefined;
+    };
+
+export type CodeBlockProps = CodeBlockBase & CodeName;
+
 /** Lines of code or of a log. */
 export const CodeBlock = withRef(function CodeBlock(
   {
     code,
     title,
+    label,
     aside,
     lineNumbers = false,
     marked,
@@ -112,9 +112,9 @@ export const CodeBlock = withRef(function CodeBlock(
         dir="ltr"
         // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- only `pre` keeps the spaces, and a name needs a role
         role="group"
-        aria-label={title || words.codeBlock}
+        aria-label={title || label || words.codeBlock}
       >
-        <code className="nd-part nd">
+        <code className="nd-code-tokens nd">
           {typeof code === 'string' && !lineNumbers && !marked?.length
             ? parts(code).map((text, at) => (
                 // oxlint-disable-next-line react/no-array-index-key -- a part is identified by its place
@@ -201,14 +201,11 @@ const Line = memo(function Line({ line, number, marked, last, wrap }: LineProps)
   );
 });
 
-function draw({ text, tone, kind }: CodeToken, key: number): ReactNode {
-  if (tone === undefined && kind === undefined) return text;
-  return (
-    <span key={key} data-tone={tone} data-kind={kind}>
-      {text}
-    </span>
-  );
-}
+const addTo = (list: CodeToken[], token: CodeToken, text: string): void => {
+  const last = list.at(-1);
+  if (last && last.tone === token.tone && last.kind === token.kind) last.text += text;
+  else list.push({ ...token, text });
+};
 
 /**
  * A browser breaks a line also after the hyphen of `-f`. So each word with such a sign goes into an element that does
@@ -218,11 +215,6 @@ function whole(tokens: readonly CodeToken[]): ReactNode[] {
   const result: ReactNode[] = [];
   let word: CodeToken[] = [];
   let free: CodeToken[] = [];
-  const add = (list: CodeToken[], token: CodeToken, text: string): void => {
-    const last = list.at(-1);
-    if (last && last.tone === token.tone && last.kind === token.kind) last.text += text;
-    else list.push({ ...token, text });
-  };
   const end = (): void => {
     if (word.some(({ text }) => /\W/.test(text))) {
       result.push(...free.map((token, at) => draw(token, result.length + at)));
@@ -232,15 +224,15 @@ function whole(tokens: readonly CodeToken[]): ReactNode[] {
           {word.map(draw)}
         </span>,
       );
-    } else for (const token of word) add(free, token, token.text);
+    } else for (const token of word) addTo(free, token, token.text);
     word = [];
   };
   for (const token of tokens)
     for (const [text] of token.text.matchAll(/\s+|\S+/g)) {
-      if (/\S/.test(text)) add(word, token, text);
+      if (/\S/.test(text)) addTo(word, token, text);
       else {
         end();
-        add(free, token, text);
+        addTo(free, token, text);
       }
     }
   end();

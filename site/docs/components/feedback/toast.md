@@ -10,7 +10,7 @@ Put one `Toaster` in the application. Then call `toast()` from any code. It retu
 the message.
 
 A message is one line if there is room for its title, its text and its button. Write short texts, so that it covers little
-of the page.
+of the page. For a short result at one control, use [Say](say.md).
 
 ## Choose the time
 

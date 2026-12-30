@@ -263,7 +263,7 @@ function Place({
       box.current.toggleAttribute('data-away', end <= start || right <= view.left || left >= view.right);
       if (touch) {
         // The menu of a phone is above or below the text, and nobody knows where. Only the lower edge of the box is
-        // always free. What the box keeps free for a scroll is behind something, for example the dock.
+        // always free. What the box keeps free for a scroll is behind something, for example a soft edge.
         const covered = Number.parseFloat(getComputedStyle(within.current).scrollPaddingBottom) || 0;
         const free = Math.min(view.bottom - covered, document.documentElement.clientHeight, keyboard);
         const low = free - Math.max(view.top, 0) < 100;

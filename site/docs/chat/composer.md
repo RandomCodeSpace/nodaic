@@ -131,6 +131,9 @@ makes this part smaller.
 `FileCard` also shows the state of a file: a link, the part that is sent, or a fault. `progress` goes from
 0 to 1.
 
+With `href`, a press opens the file. Set `target="_blank"` to open it in a new tab, and not over your application. A screen
+reader says that.
+
 [Three states of a file](../../examples/composer/file-card.tsx)
 
 ## Show files in one line

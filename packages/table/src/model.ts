@@ -9,7 +9,7 @@ import {
 } from '@tanstack/react-table';
 import { useMemo } from 'react';
 import type { CellValue, ColumnFilter, DataColumn, FilterValue, SortedColumn } from './types.ts';
-import { comparer, fold, readColumn, type SortValue } from './values.ts';
+import { comparer, fold, isEmpty, readColumn, type SortValue } from './values.ts';
 
 const features = tableFeatures({
   columnFilteringFeature,
@@ -153,9 +153,9 @@ function passes(value: CellValue, filter: FilterValue): boolean {
   return (from === undefined || value >= from) && (to === undefined || end <= to);
 }
 
-/** An empty text is the same as no value, for the sort, the filters and their choices. */
+/** An empty text and a sign for it, such as "—", are the same as no value, for the sort, the filters and their choices. */
 export function present(value: CellValue): Exclude<CellValue, null> {
-  return value === null || value === '' ? undefined : value;
+  return isEmpty(value) ? undefined : value;
 }
 
 export function isList(filter: FilterValue): filter is readonly CellValue[] {

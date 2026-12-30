@@ -11,13 +11,32 @@ function endOf(name: string): number {
   return Math.max(8, ending + 3);
 }
 
+/** Hebrew, Arabic and the other letters from right to left. The two parts of such a name would change their places. */
+const leftward = /[\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFC]/;
+let letters: Intl.Segmenter | undefined;
+
+/** The last edge between two letters at or before this place. One emoji can be many signs. */
+function edgeBefore(name: string, place: number): number {
+  // Without this function, the name stays in one piece.
+  if (typeof Intl.Segmenter !== 'function') return name.length;
+  letters ??= new Intl.Segmenter(undefined, { granularity: 'grapheme' });
+  let edge = 0;
+  for (const { index } of letters.segment(name)) {
+    if (index > place) break;
+    edge = index;
+  }
+  return edge;
+}
+
 /** The folder, the start of the name and its end. Without room, they go away in this order, and the end stays. */
 export function cutName(path: string): { folder: string; start: string; end: string } {
   const at = Math.max(path.lastIndexOf('/'), path.lastIndexOf('\\'), -1) + 1;
   const name = path.slice(at);
   const keep = endOf(name);
   // A name that is not long needs no cut in the middle.
-  const cut = name.length > keep + 6 ? name.length - keep : name.length;
+  let cut = name.length > keep + 6 ? name.length - keep : name.length;
+  if (leftward.test(name)) cut = name.length;
+  else if (cut < name.length && /[^ -~]/.test(name)) cut = edgeBefore(name, cut);
   return { folder: path.slice(0, at), start: name.slice(0, cut), end: name.slice(cut) };
 }
 

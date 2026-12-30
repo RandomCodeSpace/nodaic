@@ -20,6 +20,16 @@ that scrolls. The bar finds this box by itself. Without such a box, it stays wit
 The bar is 44 px high, and higher if its content is. If a control gets the focus, the browser scrolls it beside the bar
 and not behind it.
 
+## Put it beside the box
+
+If the bar must stay outside of the box, give the box in `of`. One head can also stand above more than one box. Then the
+edge comes above each box that has content behind the bar.
+
+[Two columns below one head](../../../examples/edge-bar/columns.tsx)
+
+`of` takes a ref, or a list of refs. The ref can be empty at the start, and its box can change or go away. If a list in the
+box scrolls in place of the box, the bar sees that too.
+
 ## Use a color of your own
 
 The bar has the color of the surface that it stands on: the page, a panel, a card, a window or a popup. If your own box has

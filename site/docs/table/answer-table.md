@@ -26,6 +26,9 @@ data from a server. For a few records of your application, use a [Table](../comp
 number, a number with a unit, a percentage, a date, a state, a path or a text. So "900 B" comes before "12 KB", and
 "item 9" before "item 10". An empty cell, "—" and "n/a" are always last.
 
+Some cells can have no unit or no currency sign. Such a cell has the unit of most other cells, so "900" comes before
+"$1,200". A column with two currencies is a text.
+
 The texts can come from a program that you do not trust. They are never HTML. A row can have more or fewer cells than the
 head.
 
@@ -71,16 +74,22 @@ Give `rowKey`, and columns with a `value`. `show` draws more than the text:
 [Runs with bars and states](../../examples/answer-table/fields.tsx)
 
 `current` marks one row, for example the one that a chart shows. With `onCurrentChange`, the first cell of each row is a
-button. Do not put a link in this cell. For rows of texts, the key of a row is its place, and the first one is 0.
+button, also if the cell is empty. Do not put a link in this cell. For rows of texts, the key of a row is its place, and the first one is 0.
 
 ## Copy
 
 The copy of a few selected cells keeps the columns, in a spreadsheet and in a text. The menu copies all rows that pass the
 filters. In the copy for a spreadsheet, a cell that starts as a formula gets an apostrophe before it.
 
+## Use the keyboard
+
+The heads are one stop for the Tab key. The left and right arrow keys, Home and End go to the other heads, and Enter or the
+down arrow key opens the menu. A box that scrolls is a stop too.
+
 ## Name the table
 
-`caption` is the name for a screen reader. The first cell names its row.
+`caption` is the name for a screen reader, also of the box that scrolls. The first cell names its row. A screen reader also
+says a new sort, a new filter and a new page.
 
 ## Properties
 

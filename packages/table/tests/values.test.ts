@@ -14,6 +14,17 @@ const kinds: readonly (readonly [ColumnKind, readonly string[]])[] = [
   ['date', ['2026-12-30', '2026-01-02 14:05', '']],
   ['state', ['Passed', '✅ passed', 'failed', '⚠️ warning', 'Skipped', '❌']],
   ['path', ['src/app.ts', 'packages/ui/src/index.ts', '/etc/hosts']],
+  ['unit', ['$1,200', '900', '—', '']],
+  ['unit', ['900', '1,200 €', 'n/a', '€5']],
+  ['unit', ['12 KB', '900', '3 MB']],
+  ['unit', ['800', '', '12 ms']],
+  ['percent', ['41 %', '12', '-']],
+  ['unit', ['$1.2M', '900k', '15']],
+  ['text', ['$12', '900', '€12']],
+  ['text', ['$12', '900', '12 €']],
+  ['text', ['$12', '3 KB']],
+  ['text', ['12 %', '3 KB', '5']],
+  ['text', ['12 KB/s', '3 KB', '5']],
   ['text', ['12 KB', '3 apples']],
   ['text', ['12 KB', '3 s']],
   ['text', ['$12', '€12']],
@@ -57,6 +68,12 @@ describe('the order', () => {
     ['times', ['2 min', '1.2 s', '900 ms', '1m 30s', '1h'], ['900 ms', '1.2 s', '1m 30s', '2 min', '1h']],
     ['a minus sign', ['3', '−10', '-2', '0'], ['−10', '-2', '0', '3']],
     ['short counts', ['1.2M', '900', '15k'], ['900', '15k', '1.2M']],
+    ['a currency in some cells', ['$1,200', '900', '$30', '1,000'], ['$30', '900', '1,000', '$1,200']],
+    ['a percentage in some cells', ['100', '41 %', '9'], ['9', '41 %', '100']],
+    ['one unit in some cells', ['900', '12 ms', '100'], ['12 ms', '100', '900']],
+    ['minutes in some cells', ['90', '5 m', '7'], ['5 m', '7', '90']],
+    ['more units and a cell without one', ['3 MB', '900', '12 KB', '2 KB'], ['2 KB', '12 KB', '900', '3 MB']],
+    ['a short count in some cells', ['15k', '900', '$1M'], ['900', '15k', '$1M']],
     ['versions', ['1.10.0', '1.9.2', '1.2.30'], ['1.2.30', '1.9.2', '1.10.0']],
     ['letters with marks', ['Zoe', 'Éva', 'Ada'], ['Ada', 'Éva', 'Zoe']],
   ])('%s', (_, texts, sorted) => {
@@ -84,6 +101,9 @@ test('a limit of a filter without a unit has the unit of most cells', () => {
     undefined,
   ]);
   expect(readColumn([1, 2, 3], 'en').bound('2')).toBe(2);
+  const money = readColumn(['$1,200', '900'], 'en');
+  expect([money.unit, money.bound('1000'), money.bound('$50')]).toEqual(['$', 1000, 50]);
+  expect(readColumn(['12 KB', '3 MB', 4], 'en').read(4)).toBe(4000);
 });
 
 test('zero is always between the smallest and the largest value of the bars', () => {

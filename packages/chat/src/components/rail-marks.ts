@@ -5,8 +5,11 @@ import { moves } from './go-to.ts';
 
 /** A conversation with fewer messages of the user has no rail. */
 export const least = 4;
-/** The rail needs this room, in rem. Beside the text, which is 47 rem wide at most, there is then room for a finger. */
-const room = { width: 56, height: 20 };
+/**
+ * The rail needs this room, in rem. Beside the text, which is 47 rem wide at most, there is then room for a finger. In a
+ * `Conversation`, the text makes room for a pointer from `narrow` on.
+ */
+const room = { width: 56, narrow: 36, height: 20 };
 /** The distance of two marks, in pixels. If this is not enough room, one mark stands for more messages. */
 const closest = 6;
 const widest = 12;
@@ -49,6 +52,8 @@ export function railMarks(
   view: HTMLElement,
   list: HTMLElement,
   onPresent: () => void,
+  /** The text of a `Conversation` makes room for the marks. */
+  madeRoom: boolean,
 ): RailMarks {
   let messages: readonly Own[] = [];
   let numbers = new Map<string, number>();
@@ -149,9 +154,10 @@ export function railMarks(
     const count = messages.length;
     const rem = Number.parseFloat(getComputedStyle(document.documentElement).fontSize);
     const was = ready;
+    const width = madeRoom && matchMedia('(pointer: fine)').matches ? room.narrow : room.width;
     ready =
       count >= least &&
-      box.width >= room.width * rem &&
+      box.width >= width * rem &&
       box.height >= room.height * rem &&
       // Messages that are not in the page make it long, too.
       (content >= 2 * box.height || known.length < count);

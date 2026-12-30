@@ -1,0 +1,195 @@
+import type { ReactElement } from 'react';
+import { afterEach, beforeEach, describe, expect, onTestFinished, test, vi } from 'vitest';
+import { page, userEvent } from 'vitest/browser';
+import { render } from 'vitest-browser-react';
+import { ImageStrip, Lightbox, ProseImage } from '../src/index.ts';
+import { movement } from './popups.tsx';
+import { expectNoFaults, setLook } from './setup.ts';
+
+const drawing = (width: number, height: number): string =>
+  `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${String(width)}" height="${String(height)}"><rect width="100%" height="100%" fill="#1b51a5"/></svg>`)}`;
+
+const image = (selector = 'img'): HTMLImageElement => {
+  const element = document.querySelector<HTMLImageElement>(selector);
+  if (!element) throw new Error(`No ${selector}`);
+  return element;
+};
+const strip = (): HTMLElement => {
+  const element = document.querySelector<HTMLElement>('.nd-image-strip');
+  if (!element) throw new Error('No strip');
+  return element;
+};
+const large = page.getByRole('dialog');
+
+const big = (): HTMLImageElement => image('[role=dialog] img');
+const size = (): number[] =>
+  [...document.querySelectorAll('.nd-prose-image')].flatMap((part) => {
+    const { width, height } = part.getBoundingClientRect();
+    return [width, height];
+  });
+
+beforeEach(async () => {
+  setLook('paper', 'light');
+  movement('0s');
+  await page.viewport(800, 700);
+});
+afterEach(() => {
+  movement('');
+  vi.restoreAllMocks();
+});
+
+describe('the attributes of a picture', () => {
+  test('go to the picture, also in the large view, and not to the button', async () => {
+    const fault = vi.spyOn(console, 'error');
+    const load = vi.fn<() => void>();
+    const src = drawing(40, 20);
+    await render(
+      <ProseImage
+        src={src}
+        alt="Sales"
+        id="sales"
+        referrerPolicy="no-referrer"
+        crossOrigin="anonymous"
+        loading="eager"
+        decoding="sync"
+        fetchPriority="high"
+        sizes="50vw"
+        srcSet={`${src} 40w`}
+        onLoad={load}
+      />,
+    );
+    const small = image();
+    expect(small.referrerPolicy).toBe('no-referrer');
+    expect(small.crossOrigin).toBe('anonymous');
+    expect(small.loading).toBe('eager');
+    expect(small.decoding).toBe('sync');
+    expect(small.getAttribute('fetchpriority')).toBe('high');
+    expect(small.sizes).toBe('50vw');
+    expect(small.srcset).toBe(`${src} 40w`);
+    await expect.poll(() => load.mock.calls.length).toBe(1);
+    const button = page.getByRole('button', { name: 'Sales' });
+    expect(button.element().id).toBe('sales');
+    expect(button.element().getAttributeNames().join(' ')).not.toMatch(
+      /referrer|cross|load|decod|fetch|size[^d]*s|srcset/i,
+    );
+    await button.click();
+    await expect.element(large).toBeVisible();
+    const opened = image('[role=dialog] img');
+    expect(opened.referrerPolicy).toBe('no-referrer');
+    expect(opened.crossOrigin).toBe('anonymous');
+    // React 18 warns about a name that it does not know.
+    expect(fault).not.toHaveBeenCalled();
+  });
+
+  test('have the normal values, and a fault still shows the text', async () => {
+    const fault = vi.fn<() => void>();
+    const screen = await render(<ProseImage src={drawing(40, 20)} alt="Sales" loading={undefined} />);
+    expect(image().loading).toBe('lazy');
+    expect(image().decoding).toBe('async');
+    expect(image().getAttributeNames().join(' ')).not.toMatch(/referrer|cross|fetch|sizes|srcset/i);
+    await screen.rerender(<ProseImage src="/no-such-picture.png" alt="Sales" onError={fault} />);
+    await expect.element(page.getByText('Sales')).toBeVisible();
+    expect(fault).toHaveBeenCalledOnce();
+  });
+
+  test('work in a Lightbox too', async () => {
+    await render(
+      <Lightbox
+        label="Open"
+        images={[{ src: drawing(40, 20), alt: 'Sales', referrerPolicy: 'no-referrer' }]}
+      />,
+    );
+    await page.getByRole('button', { name: 'Open' }).click();
+    await expect.element(large).toBeVisible();
+    expect(image('[role=dialog] img').referrerPolicy).toBe('no-referrer');
+  });
+});
+
+const names = Array.from({ length: 12 }, (_, index) => `Picture ${String(index + 1)}`);
+
+function Strip({ count = 12 }: { count?: number }): ReactElement {
+  return (
+    <ImageStrip
+      label="Pictures of the run"
+      images={names.slice(0, count).map((alt, index) => ({
+        src: drawing(index % 2 ? 100 : 200, 100),
+        alt,
+        width: index % 2 ? 100 : 200,
+        height: 100,
+        referrerPolicy: 'no-referrer',
+      }))}
+    />
+  );
+}
+
+describe('ImageStrip', () => {
+  test.each([
+    [320, 'ltr'],
+    [800, 'rtl'],
+  ])('scrolls to the side and does not break the page: %s px, %s', async (width, direction) => {
+    document.documentElement.dir = direction;
+    onTestFinished(() => document.documentElement.removeAttribute('dir'));
+    await page.viewport(width, 700);
+    await render(<Strip />);
+    expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(width);
+    expect(strip().scrollWidth).toBeGreaterThan(strip().clientWidth + 100);
+    const heights = [...document.querySelectorAll('.nd-prose-image')].map(
+      (part) => part.getBoundingClientRect().height,
+    );
+    expect(new Set(heights)).toEqual(new Set([80]));
+    // The form of the picture is there before it comes.
+    const [first, second] = [...document.querySelectorAll('img')].map(
+      (part) => part.getBoundingClientRect().width,
+    );
+    expect((first ?? 0) / (second ?? 1)).toBeCloseTo(2, 0);
+    await expect.poll(() => getComputedStyle(strip()).maskImage).toContain('gradient');
+    await expectNoFaults();
+  });
+
+  test('the Tab key brings each picture into view, with its line', async () => {
+    await page.viewport(320, 700);
+    await render(<Strip />);
+    page.getByRole('button', { name: 'Picture 1', exact: true }).element().focus();
+    for (let step = 0; step < 5; step += 1) await userEvent.tab();
+    const sixth = page.getByRole('button', { name: 'Picture 6' });
+    await expect.element(sixth).toHaveFocus();
+    await expect
+      .poll(() => {
+        const part = sixth.element().getBoundingClientRect();
+        const room = strip().getBoundingClientRect();
+        return part.left >= room.left && part.right <= room.right;
+      })
+      .toBe(true);
+  });
+
+  test('a press shows the picture large, with the others beside it, and the focus comes back', async () => {
+    await render(<Strip count={4} />);
+    await page.getByRole('button', { name: 'Picture 2' }).click();
+    await expect.element(page.getByRole('dialog', { name: 'Pictures of the run' })).toBeVisible();
+    expect(big().alt).toBe('Picture 2');
+    expect(big().referrerPolicy).toBe('no-referrer');
+    await page.getByRole('button', { name: 'Next' }).click();
+    await expect.poll(() => big().alt).toBe('Picture 3');
+    await userEvent.keyboard('{Escape}');
+    await expect.element(large).not.toBeInTheDocument();
+    // The person looked at this one last.
+    await expect.element(page.getByRole('button', { name: 'Picture 3' })).toHaveFocus();
+  });
+
+  test('a few pictures have no soft edge, and one that cannot load keeps its place', async () => {
+    await render(
+      <ImageStrip
+        label="Pictures"
+        images={[
+          { src: drawing(200, 100), alt: 'One' },
+          { src: '/no-such-picture.png', alt: 'A picture with a very long name that is not there today' },
+        ]}
+      />,
+    );
+    await expect.poll(() => document.querySelector('[data-failed]')).not.toBeNull();
+    expect(size()).toEqual([128, 80, 128, 80]);
+    expect(strip().scrollWidth).toBeLessThanOrEqual(strip().clientWidth);
+    expect(getComputedStyle(strip()).getPropertyValue('--nd-fade-end')).toBe('0px');
+    await expectNoFaults();
+  });
+});

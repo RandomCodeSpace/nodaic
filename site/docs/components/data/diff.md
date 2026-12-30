@@ -9,7 +9,8 @@ order: 513
 `parseDiff` reads a unified diff, for example the output of `git diff`. It gives the files, and each file has the
 properties of a `Diff`. You can also make `hunks` yourself.
 
-For one block of code without changes, use a [CodeBlock](../text/code-block.md).
+For one block of code without changes, use a [CodeBlock](../text/code-block.md), and for a
+complete file a [CodeView](../text/code-view.md).
 
 ## Read a text that can be wrong
 

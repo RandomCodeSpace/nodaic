@@ -11,7 +11,7 @@ import {
   type ReactElement,
   type Ref,
 } from 'react';
-import { ConversationFrame, isThere, type ConversationLook } from './conversation-frame.tsx';
+import { ConversationFrame, type ConversationLook } from './conversation-frame.tsx';
 import { OwnPlace, type OwnPlaceProps } from './conversation-own.tsx';
 import { goInto, type Going, type GoToOptions } from './go-to.ts';
 import { readingPlace, type ReadingPlace } from './reading-place.ts';
@@ -66,12 +66,14 @@ function Following({
   place: _place,
   label,
   size,
+  width,
   scrollRef = null,
   control,
   onAtEndChange,
   start,
   end,
   dock,
+  over,
   rail,
   toEndButton,
   newMessages,
@@ -82,11 +84,12 @@ function Following({
   const view = useRef<HTMLElement>(null);
   const joinedView = useJoinedRef(view, typeof scrollRef === 'string' ? null : scrollRef);
   const list = useRef<HTMLDivElement>(null);
-  const bottom = useRef<HTMLDivElement>(null);
   const following = useRef(true);
   const lastTop = useRef(0);
   /** Where the script scrolled to. */
   const written = useRef(-1);
+  /** The height of the box when the list last followed. */
+  const height = useRef(0);
   const place = useRef<ReadingPlace>(undefined);
   /** The list goes to a target, or just came to it. */
   const going = useRef<Going | null>(null);
@@ -105,17 +108,13 @@ function Following({
     change.current?.(next);
   };
 
-  const docked = isThere(dock);
   useEffect(() => {
-    const [scroller, content, below] = [view.current, list.current, docked ? bottom.current : null];
+    const [scroller, content] = [view.current, list.current];
     if (!scroller || !content) return undefined;
     const reading = readingPlace(scroller, content);
     place.current = reading;
-    let height = 0;
     const follow = (): void => {
-      const next = below?.offsetHeight ?? 0;
-      if (next !== height) scroller.style.setProperty('--nd-conversation-dock', `${String(next)}px`);
-      height = next;
+      height.current = scroller.clientHeight;
       if (going.current) going.current.hold();
       else if (following.current) {
         reading.forget();
@@ -123,17 +122,16 @@ function Following({
         written.current = scroller.scrollTop;
       } else reading.hold();
     };
-    // The content grows with each word, and the window changes when the composer grows.
+    // The content grows with each word, and the box changes when the composer below it grows.
     const observer = new ResizeObserver(follow);
     observer.observe(content);
     observer.observe(scroller);
-    if (below) observer.observe(below);
     follow();
     return () => {
       observer.disconnect();
       going.current?.stop();
     };
-  }, [docked]);
+  }, []);
 
   // Older messages came in above, or a message has a new content.
   useLayoutEffect(() => {
@@ -150,7 +148,8 @@ function Following({
     if (going.current) return;
     // Only a move up stops the following. New text below the window is not a move of the reader.
     if (isAtEnd(scroller)) setFollowing(true);
-    else if (up) setFollowing(false);
+    // The field below grew, and the content got shorter in the same picture. Then the browser stops at the old end.
+    else if (up && !isAtEnd(scroller, height.current)) setFollowing(false);
     if (following.current) place.current?.forget();
     else place.current?.scrolled();
   };
@@ -173,7 +172,6 @@ function Following({
       ...options,
       element,
       message: element.closest('.nd-conversation-list > *') ?? element,
-      covered: () => bottom.current?.offsetHeight ?? 0,
       onStop: () => {
         if (going.current !== now) return;
         going.current = null;
@@ -203,29 +201,30 @@ function Following({
       list,
       goTo: (...to: Parameters<ConversationControl['goTo']>) => latest.current.goTo(...to),
       atEnd: !away,
+      sides: true as const,
     }),
     [away],
   );
 
-  /** Not each browser knows that something stands over the lower edge. */
-  const show = (target: EventTarget): void => {
-    requestAnimationFrame(() => {
-      const [scroller, cover] = [view.current, bottom.current];
-      if (!scroller || !cover || !(target instanceof Element) || cover.contains(target)) return;
-      if (target === scroller || document.activeElement !== target) return;
-      const box = target.getBoundingClientRect();
-      const behind = box.bottom + 4 - cover.getBoundingClientRect().top;
-      // The start of a high element is more important than its end.
-      const free = box.top - scroller.getBoundingClientRect().top - 4;
-      if (behind > 0 && free > 0) scroller.scrollTop += Math.min(behind, free);
-    });
-  };
-
   return (
     <ConversationFrame
-      {...{ label, size, start, end, dock, rail, toEndButton, newMessages, view, bottom, beside, outerRef }}
+      {...{
+        label,
+        size,
+        width,
+        start,
+        end,
+        dock,
+        over,
+        rail,
+        toEndButton,
+        newMessages,
+        view,
+        beside,
+        outerRef,
+      }}
       outer={outer}
-      box={{ onScroll: scroll, onFocus: docked ? (event) => show(event.target) : undefined }}
+      box={{ onScroll: scroll }}
       viewRef={joinedView}
       listRef={list}
       toEnd={toEnd}
@@ -236,8 +235,8 @@ function Following({
   );
 }
 
-function isAtEnd(scroller: HTMLElement): boolean {
-  return scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight < near;
+function isAtEnd(scroller: HTMLElement, height = scroller.clientHeight): boolean {
+  return scroller.scrollHeight - scroller.scrollTop - height < near;
 }
 
 function parentOf(range: Range): Element | null {

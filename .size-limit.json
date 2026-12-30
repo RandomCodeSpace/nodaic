@@ -8,7 +8,7 @@
   {
     "name": "Styles of all components",
     "path": "packages/ui/dist/styles.css",
-    "limit": "26.6 kB"
+    "limit": "28 kB"
   },
   {
     "name": "Styles of 16 components, with the tokens of Paper",
@@ -51,7 +51,7 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ Diff, parseDiff }",
     "ignore": ["react", "react-dom"],
-    "limit": "18.1 kB"
+    "limit": "18.4 kB"
   },
   {
     "name": "Tree",
@@ -79,7 +79,7 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ ChoicePopup }",
     "ignore": ["react", "react-dom"],
-    "limit": "6.7 kB"
+    "limit": "6.8 kB"
   },
   {
     "name": "FileUpload",
@@ -142,7 +142,7 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ Workspace, RailButton }",
     "ignore": ["react", "react-dom"],
-    "limit": "10.9 kB"
+    "limit": "11.5 kB"
   },
   {
     "name": "Combobox",
@@ -156,7 +156,7 @@
     "path": "packages/ui/dist/index.js",
     "import": "*",
     "ignore": ["react", "react-dom"],
-    "limit": "141 kB"
+    "limit": "150 kB"
   },
   {
     "name": "Styles of the chat components",
@@ -175,7 +175,7 @@
     "path": "packages/chat/dist/index.js",
     "import": "{ Conversation }",
     "ignore": ["react", "react-dom", "@nodaic/ui"],
-    "limit": "4.1 kB"
+    "limit": "4.3 kB"
   },
   {
     "name": "Chat: Composer",
@@ -222,14 +222,14 @@
     "path": "packages/table/dist/index.js",
     "import": "{ DataTable }",
     "ignore": ["react", "react-dom", "@nodaic/ui"],
-    "limit": "91.5 kB"
+    "limit": "91.9 kB"
   },
   {
     "name": "Data table without the parts of ui and Base UI",
     "path": "packages/table/dist/index.js",
     "import": "{ DataTable }",
     "ignore": ["react", "react-dom", "@nodaic/ui", "@base-ui/react"],
-    "limit": "37.3 kB"
+    "limit": "37.8 kB"
   },
   {
     "name": "Styles of the answer table",
@@ -241,7 +241,7 @@
     "path": "packages/table/dist/answer/index.js",
     "import": "{ AnswerTable }",
     "ignore": ["react", "react-dom", "@nodaic/ui"],
-    "limit": "9.7 kB"
+    "limit": "10.1 kB"
   },
   {
     "name": "The cells of a table",
@@ -362,5 +362,19 @@
     "import": "*",
     "ignore": ["react", "react-dom", "@nodaic/ui"],
     "limit": "295 kB"
+  },
+  {
+    "name": "CodeView",
+    "path": "packages/ui/dist/index.js",
+    "import": "{ CodeView }",
+    "ignore": ["react", "react-dom"],
+    "limit": "9.8 kB"
+  },
+  {
+    "name": "QrCode",
+    "path": "packages/ui/dist/index.js",
+    "import": "{ QrCode }",
+    "ignore": ["react", "react-dom"],
+    "limit": "5 kB"
   }
 ]

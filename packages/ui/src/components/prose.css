@@ -306,6 +306,8 @@
     overflow: auto hidden;
     overscroll-behavior-inline: contain;
     scrollbar-width: none;
+    /* What gets the focus is not below a soft edge. */
+    scroll-padding-inline: 1.5rem;
 
     &::-webkit-scrollbar {
       display: none;
@@ -457,8 +459,8 @@
       strong,
       summary
     )::highlight(nd-found-current) {
-    background: var(--nd-accent-fill);
-    color: var(--nd-on-accent);
+    background: var(--nd-mark-current);
+    color: var(--nd-on-mark-current);
   }
 }
 

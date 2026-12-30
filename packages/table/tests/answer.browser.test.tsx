@@ -222,7 +222,7 @@ describe('the button in a head', () => {
     await userEvent.hover(document.querySelector('p') ?? document.body);
     await expect.poll(opacity).toBe('0');
     mark('File').element().focus();
-    await userEvent.tab();
+    await userEvent.keyboard('{ArrowRight}');
     await expect.element(mark('Size')).toHaveFocus();
     expect(opacity()).toBe('1');
     await userEvent.keyboard('{Enter}');
@@ -378,7 +378,7 @@ describe('many rows', () => {
   test('stay in a box with a head that stays, and the bar goes to the end', async () => {
     await render(<Files rows={many(26)} />);
     expect(box().clientHeight).toBeLessThanOrEqual(32 * 16);
-    const bar = page.getByRole('button', { name: /^\d+ more rows · 26 total$/ });
+    const bar = page.getByRole('button', { name: /^\d+ more rows · 26 total ?\. Go to the last row$/ });
     await expect.element(bar).toBeVisible();
     const top = one('thead').getBoundingClientRect().top;
     const background = (): string => getComputedStyle(one('thead')).backgroundColor;
@@ -677,4 +677,102 @@ test('50 tables have one observer, no timer, and only one menu entry each', asyn
   expect(timer).not.toHaveBeenCalled();
   observe.mockRestore();
   timer.mockRestore();
+});
+
+/** The names of the buttons that the Tab key goes to. */
+const tabStops = (): string[] =>
+  [...document.querySelectorAll('.nd-answer-mark[tabindex="0"]')].map(
+    (button) => button.getAttribute('aria-label')?.split(': ')[1] ?? '',
+  );
+
+test.each(['ltr', 'rtl'])('the arrow keys go from head to head: %s', async (direction) => {
+  document.documentElement.dir = direction;
+  await page.viewport(390, 800);
+  await render(<Files />);
+  const [forward, backward] =
+    direction === 'rtl' ? ['{ArrowLeft}', '{ArrowRight}'] : ['{ArrowRight}', '{ArrowLeft}'];
+  expect(tabStops()).toEqual(['File']);
+  mark('File').element().focus();
+  await userEvent.keyboard(forward);
+  await expect.element(mark('Size')).toHaveFocus();
+  await expect.poll(tabStops).toEqual(['Size']);
+  await userEvent.keyboard('{End}');
+  await expect.element(mark('Note')).toHaveFocus();
+  await userEvent.keyboard(forward);
+  await expect.element(mark('Note')).toHaveFocus();
+  await userEvent.keyboard(backward);
+  await expect.element(mark('Result')).toHaveFocus();
+  await userEvent.keyboard('{Home}');
+  await expect.element(mark('File')).toHaveFocus();
+  await userEvent.keyboard(backward);
+  await expect.element(mark('File')).toHaveFocus();
+  // One stop: the next one is after the heads.
+  await userEvent.keyboard('{Tab}');
+  expect(document.activeElement?.closest('thead')).toBeNull();
+});
+
+test('after a choice in the menu, the stop is at this column', async () => {
+  await render(<Files />);
+  await choose('Size', 'Smallest first');
+  await expect.element(mark('Size')).toHaveFocus();
+  expect(tabStops()).toEqual(['Size']);
+});
+
+test.each(['ltr', 'rtl'])('a short last head does not make the table scroll: %s', async (direction) => {
+  document.documentElement.dir = direction;
+  for (const last of ['i', '#', 'No', { header: 'i', align: 'end' } as const]) {
+    const screen = await render(
+      inText(<AnswerTable caption="Table" columns={['Name', last]} rows={[['A long name', '1']]} />),
+    );
+    const { scrollWidth, clientWidth } = box();
+    expect(scrollWidth, JSON.stringify(last)).toBe(clientWidth);
+    await screen.unmount();
+  }
+});
+
+test('a row with an empty first cell can be the current one, and keeps its size', async () => {
+  const rows = [
+    ['', 'second'],
+    ['—', 'dash'],
+    ['', ''],
+  ];
+  const change = vi.fn<(row: number | null) => void>();
+  const plain = await render(<Plain columns={['A', 'B']} rows={rows} />);
+  await plain.unmount();
+  const show = (press: boolean): ReactElement =>
+    press ? (
+      <AnswerTable caption="Table" columns={['A', 'B']} rows={rows} current={null} onCurrentChange={change} />
+    ) : (
+      <AnswerTable caption="Table" columns={['A', 'B']} rows={rows} />
+    );
+  const screen = await render(show(false));
+  const before = boxes();
+  await screen.rerender(show(true));
+  expect(boxes()).toEqual(before);
+  for (const name of ['second', 'dash', 'Row 3'])
+    await page.getByRole('button', { name, exact: true }).click();
+  expect(change.mock.calls).toEqual([[0], [1], [2]]);
+  await expectNoFaults();
+});
+
+test('a screen reader hears the new page, and nothing at the start', async () => {
+  await render(<Files rows={many(120)} />);
+  const status = one('output');
+  expect(status.textContent).toBe('');
+  await page.getByRole('button', { name: 'Next page' }).click();
+  await expect.poll(() => status.textContent).toBe('120 rows. Page 2 of 3');
+  expect(one('output')).toBe(status);
+});
+
+test('the box has a role and the name of the table only while it scrolls', async () => {
+  const screen = await render(<Files rows={many(40)} />);
+  await expect.element(page.getByRole('group', { name: 'Files' })).toBeInTheDocument();
+  await expectNoFaults();
+  await screen.rerender(<Files rows={many(3)} />);
+  await expect.poll(() => box().getAttribute('role')).toBeNull();
+  expect(
+    box()
+      .getAttributeNames()
+      .filter((name) => /^(?:aria-.+|tabindex)$/.test(name)),
+  ).toEqual([]);
 });

@@ -1,0 +1,48 @@
+@layer nodaic.parts {
+  .nd-veil {
+    position: relative;
+    min-inline-size: 0;
+    /* It has the focus only for a short time, and nobody can use it then. */
+    outline: 0;
+
+    &[data-loading] {
+      cursor: progress;
+    }
+  }
+
+  .nd-veil-content {
+    block-size: 100%;
+    min-inline-size: 0;
+    transition: opacity var(--nd-fast) var(--nd-ease);
+
+    .nd-veil[data-late] > & {
+      opacity: 0.45;
+    }
+  }
+
+  /* It takes no room, so nothing jumps. */
+  .nd-veil-cover {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+  }
+
+  /* In the middle of the part. If the middle is not in view, it stays at the edge. */
+  .nd-veil-mark {
+    position: sticky;
+    inset-block: 1rem;
+    display: grid;
+    flex: none;
+    place-items: center;
+    inline-size: 2.5rem;
+    block-size: 2.5rem;
+    border-radius: 50%;
+    background: var(--nd-float);
+    box-shadow: var(--nd-edge-float);
+    color: var(--nd-ink);
+  }
+}

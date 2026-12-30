@@ -1,6 +1,6 @@
 // The compiler checks this file with `pnpm types`. Nothing runs here. Each rule has a correct use and a wrong one, and
 // `@ts-expect-error` is a fault itself if the wrong use compiles.
-import type { ReactNode } from 'react';
+import type { ReactNode, RefObject } from 'react';
 import * as ui from '../src/index.ts';
 
 type Props<Component> = Component extends (props: infer P) => ReactNode ? P : never;
@@ -72,6 +72,7 @@ const tabs = [
 const files = [{ value: 'src', label: 'Source', children: [{ value: 'main', label: 'Main' }] }] as const;
 const button = <ui.Button>Open</ui.Button>;
 declare const text: string;
+declare const box: RefObject<HTMLDivElement | null>;
 declare const file: ui.DiffFile;
 declare const maybe: 's' | undefined;
 declare const on: boolean;
@@ -530,6 +531,10 @@ export const together = [
   // @ts-expect-error -- there are two ways to drag
   <ui.Splitter key="" panes={[{ label: 'A', content: 'A' }]} resize="slow" />,
   <ui.EdgeBar key="" side="bottom" aria-label="Actions" />,
+  <ui.EdgeBar key="" side="top" of={box} />,
+  <ui.EdgeBar key="" side="top" of={[box, box]} />,
+  // @ts-expect-error -- a box is a ref, because an element can come later
+  <ui.EdgeBar key="" side="top" of="list" />,
   // @ts-expect-error -- it is a head or a foot
   <ui.EdgeBar key="" />,
   // @ts-expect-error -- it is a head or a foot
@@ -537,6 +542,35 @@ export const together = [
   <ui.FileUpload key="" multiple maxFiles={3} />,
   // @ts-expect-error -- without `multiple`, it is always one file
   <ui.FileUpload key="" maxFiles={3} />,
+  <ui.CodeView key="" label="a.ts" code={text} />,
+  <ui.CodeView key="" label="a.ts" code={['a', 'b']} wrap added={[2, [3, 5]]} line={[120, 128]} jump={2} />,
+  <ui.CodeView key="" label="a.ts" state="loading" line={120} />,
+  <ui.CodeView key="" label="a.ts" state="failed" message="No connection" onRetry={run} />,
+  <ui.CodeView key="" label="a.ts" state="binary" />,
+  <ui.CodeView key="" label="a.ts" code={text} selected={null} onSelectedChange={run} />,
+  <ui.CodeView key="" label="a.ts" code={text} marks={[{ line: 1, from: 0, to: 2 }]} currentMark={0} />,
+  <ui.CodeView key="" label="a.ts" code={text} tokens={() => [{ text, kind: 'keyword' }]} />,
+  <ui.CodeView key="" label="a.ts" code={text} html={() => undefined} />,
+  // @ts-expect-error -- it needs a name
+  <ui.CodeView key="" code={text} />,
+  // @ts-expect-error -- it needs the code
+  <ui.CodeView key="" label="a.ts" />,
+  // @ts-expect-error -- a part of a file needs the part
+  <ui.CodeView key="" label="a.ts" state="cut" />,
+  // @ts-expect-error -- a file that is no text has no lines
+  <ui.CodeView key="" label="a.ts" state="binary" code={text} />,
+  // @ts-expect-error -- only a failed load has a second try
+  <ui.CodeView key="" label="a.ts" code={text} onRetry={run} />,
+  // @ts-expect-error -- the colors have one source
+  <ui.CodeView key="" label="a.ts" code={text} tokens={() => undefined} html={() => undefined} />,
+  // @ts-expect-error -- a jump needs a line
+  <ui.CodeView key="" label="a.ts" code={text} jump={1} />,
+  // @ts-expect-error -- nobody would know the change
+  <ui.CodeView key="" label="a.ts" code={text} selected={3} />,
+  // @ts-expect-error -- there is no present mark without marks
+  <ui.CodeView key="" label="a.ts" code={text} currentMark={1} />,
+  // @ts-expect-error -- a range has two ends
+  <ui.CodeView key="" label="a.ts" code={text} line={[1, 2, 3]} />,
   <ui.Diff key="" path="a.ts" hunks={[]} />,
   <ui.Diff key="" {...file} />,
   <ui.Diff key="" path="a.ts" state="loading" />,
@@ -1231,4 +1265,104 @@ export const details = [
   <ui.SkipLink key="" />,
   // @ts-expect-error -- the content is in this page
   <ui.SkipLink key="" href="/content" />,
+];
+
+const chart = { src: '/a.png', alt: 'A chart' };
+
+/** The attributes of a picture go to the picture. */
+export const pictures = [
+  <ui.ProseImage
+    key=""
+    {...chart}
+    size="small"
+    referrerPolicy="no-referrer"
+    crossOrigin="anonymous"
+    loading="eager"
+    decoding="sync"
+    fetchPriority="high"
+    srcSet="/a.png 1x, /b.png 2x"
+    sizes="100vw"
+  />,
+  // @ts-expect-error -- this policy does not exist
+  <ui.ProseImage key="" {...chart} referrerPolicy="none" />,
+  // @ts-expect-error -- there are two sizes
+  <ui.ProseImage key="" {...chart} size="large" />,
+  <ui.ImageStrip key="" label="Pictures" images={[{ ...chart, referrerPolicy: 'no-referrer' }]} />,
+  // @ts-expect-error -- a picture needs a text
+  <ui.ImageStrip key="" label="Pictures" images={[{ src: '/a.png', alt: '' }]} />,
+  // @ts-expect-error -- the list needs a name
+  <ui.ImageStrip key="" images={[chart]} />,
+  <ui.Lightbox key="" label="Pictures" images={[{ ...chart, referrerPolicy: 'no-referrer' }]} />,
+];
+
+/** A name of a file without a press, and the name of a block of code. */
+export const quietNames = [
+  <ui.FileLink key="" path="src/app.ts" lines="25" plain />,
+  // @ts-expect-error -- a link in a button does not work
+  <ui.FileLink key="" path="src/app.ts" plain href="/src/app.ts" />,
+  // @ts-expect-error -- there is nothing to press
+  <ui.FileLink key="" path="src/app.ts" plain onClick={run} />,
+  // @ts-expect-error -- it cannot open
+  <ui.FileLink key="" path="src/app.ts" plain busy />,
+  <ui.CodeBlock key="" code="ls" label="The command" />,
+  <ui.CodeBlock key="" code="ls" title="Command" />,
+  // @ts-expect-error -- the title is the name already
+  <ui.CodeBlock key="" code="ls" title="Command" label="The command" />,
+];
+
+/** A code for the camera of a phone. */
+export const codes = [
+  <ui.QrCode key="" value={text} label="Open this page" size="small" />,
+  // @ts-expect-error -- an empty code says nothing
+  <ui.QrCode key="" value="" label="Open this page" />,
+  // @ts-expect-error -- a screen reader needs a name
+  <ui.QrCode key="" value={text} />,
+  // @ts-expect-error -- there are three sizes
+  <ui.QrCode key="" value={text} label="Open this page" size={200} />,
+];
+
+const hues = [
+  { value: 'blue', label: 'Blue', series: 1 },
+  { value: 'sand', label: 'Sand', color: '#e8dcc0' },
+] as const;
+
+/** One color from a few. */
+export const hueChoices = [
+  <ui.ColorChoice key="" label="Color" options={hues} defaultValue="sand" name="color" />,
+  <ui.ColorChoice key="" options={hues} value="blue" onValueChange={(hue: 'blue' | 'sand') => hue} />,
+  // @ts-expect-error -- no option has this value
+  <ui.ColorChoice key="" options={hues} defaultValue="red" />,
+  // @ts-expect-error -- nobody could change this value
+  <ui.ColorChoice key="" options={hues} value="blue" />,
+  // @ts-expect-error -- a color needs a name
+  <ui.ColorChoice key="" options={[{ value: 'a', label: '', series: 1 }]} />,
+  // @ts-expect-error -- the look has 8 colors of data
+  <ui.ColorChoice key="" options={[{ value: 'a', label: 'A', series: 9 }]} />,
+  // @ts-expect-error -- it is one color, not two
+  <ui.ColorChoice key="" options={[{ value: 'a', label: 'A', series: 1, color: '#000000' }]} />,
+  // @ts-expect-error -- a mark needs a color
+  <ui.ColorChoice key="" options={[{ value: 'a', label: 'A' }]} />,
+];
+
+/** A result at a control. */
+export function results(control: Element | null): (() => void)[] {
+  return [
+    ui.say(control, 'Nothing to do'),
+    ui.say(control, text),
+    // @ts-expect-error -- it says nothing
+    ui.say(control, ''),
+    // @ts-expect-error -- it is an element, and not its name
+    ui.say('#save', 'Saved'),
+  ];
+}
+
+/** Old content that loads again. */
+export const veils = [
+  <ui.Veil key="" loading={on} label="Loading the runs">
+    {text}
+  </ui.Veil>,
+  // @ts-expect-error -- it must know if something loads
+  <ui.Veil key="">{text}</ui.Veil>,
+  // @ts-expect-error -- it lies over something
+  <ui.Veil key="" loading />,
 ];

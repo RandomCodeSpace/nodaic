@@ -85,18 +85,35 @@ export function Bar({ value, extent }: { value: number; extent: Extent }): React
   );
 }
 
+/** The cell shows nothing. */
+export function isBlank(content: ReactNode): boolean {
+  if (content === null || content === undefined || typeof content === 'boolean') return true;
+  return typeof content === 'string' && content.trim() === '';
+}
+
 /** The content of the first cell, as a button that makes its row the current one. A second press takes it back. */
 export function CurrentButton({
   current,
+  name,
   onPress,
   children,
 }: {
   current: boolean;
+  /** For a cell without a text. */
+  name?: string | undefined;
   onPress: () => void;
   children: ReactNode;
 }): ReactElement {
   return (
-    <button type="button" className="nd-cell-current nd" aria-pressed={current} onClick={onPress}>
+    <button
+      type="button"
+      className="nd-cell-current nd"
+      aria-label={name}
+      // Without a content, it fills the cell, and does not change its size.
+      data-nd-blank={isBlank(children) ? '' : undefined}
+      aria-pressed={current}
+      onClick={onPress}
+    >
       {children}
     </button>
   );

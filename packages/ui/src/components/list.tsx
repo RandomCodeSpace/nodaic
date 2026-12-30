@@ -36,15 +36,23 @@ export interface ListItemProps<Heading extends ReactNode = ReactNode> extends Om
   mark?: ReactNode;
   /** Buttons or a state at the end of the row. */
   actions?: ReactNode;
+  /** This is the present or the new one. It has a line at its start, so it is clear also without its color. */
+  chosen?: boolean;
 }
 
 /** One row. Its children are the text below the title. */
 export const ListItem = withRef(function ListItem<Heading extends ReactNode>(
-  { title, mark, actions, className, children, ...rest }: ListItemProps<Heading>,
+  { title, mark, actions, chosen = false, className, children, ...rest }: ListItemProps<Heading>,
   ref: ForwardedRef<HTMLLIElement>,
 ): ReactElement {
   return (
-    <li {...rest} ref={ref} className={cx('nd-list-item', className)}>
+    <li
+      {...rest}
+      ref={ref}
+      aria-current={chosen || undefined}
+      className={cx('nd-list-item', className)}
+      data-chosen={chosen ? '' : undefined}
+    >
       {mark === undefined ? null : <div className="nd-list-mark nd">{mark}</div>}
       <div className="nd-list-body nd">
         <div className="nd-list-title nd">{title}</div>

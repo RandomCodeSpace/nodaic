@@ -154,6 +154,11 @@
   /* The share and the forecast are full bars, so their ends are round. */
   .nd-share-track > .nd-meter-part {
     border-radius: 0;
+
+    /* One fault in 2,000 runs is still something that a person must see. */
+    &:not([data-empty]) {
+      min-inline-size: 2px;
+    }
   }
 
   .nd-forecast-meter {

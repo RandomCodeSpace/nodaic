@@ -1,5 +1,6 @@
 import { useId, useRef, type ReactElement } from 'react';
 import { DownIcon, UpIcon } from './icons.tsx';
+import { headButton, moveInHeads } from './head-keys.ts';
 import type { TableWords } from './words.tsx';
 import { nameOf, type DataColumn, type SortedColumn } from './types.ts';
 
@@ -12,13 +13,16 @@ interface ColumnHeadProps<Row> {
   onSort: (sort: readonly SortedColumn[]) => void;
   /** Without it, the width cannot change. */
   onResize: ((key: string, change: number) => void) | undefined;
+  /** Its button is the one stop of all heads for the Tab key. The handle beside it is then a stop too. */
+  stop: boolean;
+  onStop: () => void;
   text: TableWords;
   locale: string;
 }
 
 /** The head of a column. A press sorts, and a press with Shift adds the column to the sort. */
 export function ColumnHead<Row>(props: ColumnHeadProps<Row>): ReactElement {
-  const { column, sort, sortable, folded, onSort, onResize, text, locale } = props;
+  const { column, sort, sortable, folded, onSort, onResize, stop, onStop, text, locale } = props;
   const id = useId();
   const shift = useRef(false);
   const { key, numeric, from } = column;
@@ -52,8 +56,12 @@ export function ColumnHead<Row>(props: ColumnHeadProps<Row>): ReactElement {
           type="button"
           className="nd-data-sort nd"
           aria-label={column.name}
+          {...headButton}
+          tabIndex={stop ? 0 : -1}
+          onFocus={onStop}
           onKeyDown={(event) => {
             shift.current = event.shiftKey;
+            moveInHeads(event);
           }}
           onClick={(event) => {
             // Firefox does not tell about Shift when the press comes from the keyboard.
@@ -75,7 +83,9 @@ export function ColumnHead<Row>(props: ColumnHeadProps<Row>): ReactElement {
           {column.header}
         </span>
       )}
-      {onResize ? <Handle label={text.resize(nameOf(column))} name={key} onResize={onResize} /> : null}
+      {onResize ? (
+        <Handle label={text.resize(nameOf(column))} name={key} stop={stop || !sortable} onResize={onResize} />
+      ) : null}
     </th>
   );
 }
@@ -83,10 +93,12 @@ export function ColumnHead<Row>(props: ColumnHeadProps<Row>): ReactElement {
 interface HandleProps {
   label: string;
   name: string;
+  /** The Tab key goes to it. */
+  stop: boolean;
   onResize: (key: string, change: number) => void;
 }
 
-function Handle({ label, name, onResize }: HandleProps): ReactElement {
+function Handle({ label, name, stop, onResize }: HandleProps): ReactElement {
   const last = useRef<number | null>(null);
   /** A move to the end makes the column wider, also from right to left. */
   const resize = (element: Element, change: number): void => {
@@ -97,7 +109,7 @@ function Handle({ label, name, onResize }: HandleProps): ReactElement {
       // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- with a value it is a control, and `hr` is not
       role="separator"
       // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex
-      tabIndex={0}
+      tabIndex={stop ? 0 : -1}
       aria-orientation="vertical"
       aria-label={label}
       aria-valuenow={0}

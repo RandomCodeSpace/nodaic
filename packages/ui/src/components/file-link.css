@@ -27,9 +27,15 @@
       cursor: default;
     }
 
+    /* Only the name. It keeps the letters and the space of the link, and takes the color of the text. */
+    &[data-plain] {
+      color: inherit;
+      cursor: inherit;
+    }
+
     /* A finger needs more room than the line has. The room is above and below, and moves nothing. */
     @media (pointer: coarse) {
-      &::after {
+      &:not([data-plain])::after {
         content: '';
         position: absolute;
         inset-block: calc((100% - 2.75rem) / 2);
@@ -63,6 +69,11 @@
       }
     }
 
+    .nd-file-link[data-plain] > & {
+      background: none;
+      text-decoration: none;
+    }
+
     /* Its menu or its card is open. */
     .nd-file-link[aria-expanded='true'] > &,
     .nd-file-link[data-popup-open] > & {
@@ -94,6 +105,10 @@
     color: var(--nd-dim);
     overflow: hidden;
     text-overflow: ellipsis;
+
+    .nd-file-link[data-plain] & {
+      color: inherit;
+    }
 
     &::before {
       content: attr(data-text);
