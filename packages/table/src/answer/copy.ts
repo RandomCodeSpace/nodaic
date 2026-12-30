@@ -43,6 +43,11 @@ function toHtml([head = [], ...rows]: Texts): string {
   return `<table>${htmlLine(head, 'th')}${rows.map((row) => htmlLine(row, 'td')).join('')}</table>`;
 }
 
+/** A spreadsheet reads a number only with the short sign. */
+function plainMinus(text: string): string {
+  return text.replace(/^−(?=[\d.])/, '-');
+}
+
 /** The part of a cell that a person selected. */
 function touches(range: Range, cell: Element): boolean {
   if (!range.intersectsNode(cell)) return false;
@@ -73,7 +78,7 @@ export function copyCells(table: HTMLTableElement, names: readonly string[], dat
     if (!ranges.some((range) => range.intersectsNode(row))) continue;
     const cells = new Map<number, string>();
     for (const [index, cell] of [...row.cells].entries())
-      if (ranges.some((range) => touches(range, cell))) cells.set(index, cell.textContent ?? '');
+      if (ranges.some((range) => touches(range, cell))) cells.set(index, plainMinus(cell.textContent ?? ''));
     if (isHead) head = cells.size > 0;
     else if ([...cells.values()].some((text) => text !== '')) chosen.push(cells);
   }

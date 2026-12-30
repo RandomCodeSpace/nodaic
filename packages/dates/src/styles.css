@@ -5,6 +5,38 @@
     font: var(--nd-weight) var(--nd-text-m)/1.3 var(--nd-font);
   }
 
+  /*
+   * The browser draws a heavy icon of its own. It stays as the button, but nobody sees it, and the icon above it looks as
+   * the one of a date.
+   */
+  .nd-time-box {
+    position: relative;
+    display: grid;
+    min-inline-size: 0;
+
+    & > .nd-input::-webkit-calendar-picker-indicator {
+      opacity: 0;
+      cursor: pointer;
+    }
+  }
+
+  .nd-time-icon {
+    display: none;
+    position: absolute;
+    inset-block-start: calc((100% - 1rem) / 2);
+    inset-inline-end: 0.6875rem;
+    color: var(--nd-dim);
+    pointer-events: none;
+
+    @supports selector(::-webkit-calendar-picker-indicator) {
+      display: block;
+    }
+
+    :disabled ~ & {
+      color: var(--nd-faint);
+    }
+  }
+
   /* The field */
   .nd-date {
     overflow-wrap: anywhere;
@@ -92,7 +124,8 @@
     flex-wrap: wrap;
     gap: 0.125rem;
     margin: 0;
-    padding: 0;
+    padding: 0 0 0.375rem;
+    border-block-end: 1px solid var(--nd-line);
     list-style: none;
   }
 
@@ -149,7 +182,9 @@
     .nd-date-shortcuts {
       flex-direction: column;
       flex-wrap: nowrap;
+      padding-block-end: 0;
       padding-inline-end: 0.5rem;
+      border-block-end: 0;
       border-inline-end: 1px solid var(--nd-line);
     }
   }
@@ -183,7 +218,7 @@
   /* The popup has no width of its own, so the days give it. */
   .nd-date-popup .nd-calendar-month {
     flex: none;
-    inline-size: min(var(--nd-control) * 7, 100vw - 0.75rem);
+    inline-size: min(var(--nd-control) * 7, 100vw - 1.75rem);
   }
 
   .nd-calendar-caption {

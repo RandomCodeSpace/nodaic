@@ -5,7 +5,7 @@ import './edge-bar.css';
 const runs = Array.from({ length: 12 }, (_, index) => `Run ${String(1482 - index)}`);
 const lines = Array.from(
   { length: 16 },
-  (_, index) => `Step ${String(index + 1)} passed in ${String(index + 2)} s.`,
+  (_, index) => `Step ${String(index + 1)} passed in ${String(index + 2)}\u00A0s.`,
 );
 
 export default function Runs(): ReactElement {

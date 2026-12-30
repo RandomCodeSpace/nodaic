@@ -217,7 +217,7 @@ func TestTable(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, part := range []string{`<div class="nd-table nd">`, "<caption>ViewProps</caption>", "text (required)", "Array&lt;T&gt;", "&lt;i&gt;", "Use <code>one</code> &lt;b&gt;"} {
+	for _, part := range []string{`<div class="nd-table nd">`, "<caption>ViewProps</caption>", `<code>text</code> <span class="docs-required">required</span>`, "Array&lt;T&gt;", "&lt;i&gt;", "Use <code>one</code> &lt;b&gt;"} {
 		if !strings.Contains(out, part) {
 			t.Errorf("missing %q in %s", part, out)
 		}

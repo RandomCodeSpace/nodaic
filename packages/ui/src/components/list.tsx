@@ -7,22 +7,31 @@ import type { NativeProps } from './native-props.ts';
 export interface ListProps extends NativeProps<'ul'> {
   /** Low rows without lines, with a title of normal weight. */
   compact?: boolean;
-  /** The width of the column for the marks. `word` has room for a word such as "High", so that all titles start at one place. */
-  marks?: 'icon' | 'word';
+  /** Thin lines between the rows, for a compact list in a text. A list that is not compact has them always. */
+  lines?: boolean;
+  /**
+   * The width of the column for the marks. `word` has room for a word such as "High", so that all titles start at one
+   * place. `number` shows the number of each row, for example for steps, and makes an ordered list.
+   */
+  marks?: 'icon' | 'word' | 'number';
 }
 
 /** Rows of the same kind. Put `ListItem` in it. */
 export const List = withRef(function List(
-  { compact = false, marks = 'icon', className, ...rest }: ListProps,
+  { compact = false, lines = false, marks = 'icon', className, ...rest }: ListProps,
   ref: ForwardedRef<HTMLUListElement>,
 ): ReactElement {
+  // Both elements have the same attributes here.
+  const Tag = marks === 'number' ? 'ol' : 'ul';
   return (
-    <ul
+    <Tag
       {...rest}
-      ref={ref}
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a list with an order has the type of the other one
+      ref={ref as ForwardedRef<HTMLUListElement & HTMLOListElement>}
       className={cx('nd-list', className)}
       data-compact={compact ? '' : undefined}
-      data-marks={marks === 'word' ? 'word' : undefined}
+      data-lines={lines ? '' : undefined}
+      data-marks={marks === 'word' || marks === 'number' ? marks : undefined}
     />
   );
 });

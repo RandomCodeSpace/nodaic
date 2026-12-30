@@ -28,9 +28,17 @@
   }
 
   .nd-note > .nd-note-close {
-    margin-block: calc((1.45em - var(--nd-control-s)) / 2);
+    /* A finger needs more room, but the icon stays at the first line, and the line of the focus in the note. */
+    --nd-control-s: 1.75rem;
+    margin-block: calc((1.45em - 1.75rem) / 2);
     margin-inline-end: -0.25rem;
+    min-block-size: 1.75rem;
+    inline-size: 1.75rem;
     color: inherit;
+
+    &:focus-visible {
+      outline-offset: 0;
+    }
 
     @media (hover: hover) {
       &:hover {

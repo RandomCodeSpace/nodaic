@@ -24,11 +24,11 @@
 
   /* The sides are where a script finds more, so they are not logical. */
   .nd-document-tabs[data-more-left] > .nd-document-tab-list {
-    mask-image: linear-gradient(to right, #0000 1rem, #000 2.5rem);
+    mask-image: linear-gradient(to right, #0000 1rem, #000 2.75rem);
   }
 
   .nd-document-tabs[data-more-right] > .nd-document-tab-list {
-    mask-image: linear-gradient(to left, #0000 1rem, #000 2.5rem);
+    mask-image: linear-gradient(to left, #0000 1rem, #000 2.75rem);
   }
 
   .nd-document-tabs[data-more-left][data-more-right] > .nd-document-tab-list {
@@ -41,13 +41,32 @@
     );
   }
 
+  /* It lies over the soft edge and takes each press there, so that none goes to the tab below it. */
   .nd-document-tabs-more {
     display: none;
     position: absolute;
-    inset-block: 0;
+    inset-block: 0 1px;
     align-content: center;
-    pointer-events: none;
-    color: var(--nd-ink);
+    justify-items: start;
+    inline-size: 1.75rem;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: var(--nd-radius-s);
+    background: none;
+    color: var(--nd-dim);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+
+    @media (pointer: coarse) {
+      inline-size: 2.75rem;
+    }
+
+    @media (hover: hover) {
+      &:hover {
+        color: var(--nd-ink);
+      }
+    }
 
     &[data-side='left'] {
       left: 0;
@@ -59,6 +78,7 @@
 
     &[data-side='right'] {
       right: 0;
+      justify-items: end;
     }
   }
 

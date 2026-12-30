@@ -30,6 +30,9 @@
     /* Lines. `line-strong` marks the limit of a control, 3:1 or more. */
     --nd-line: light-dark(#e2dfd7, #38352e);
     --nd-line-strong: light-dark(#827f75, #857f72);
+    /* The line below the head of a table in a text, and the one between two rows of a table or a list in a text */
+    --nd-line-head: light-dark(#17212b4d, #f2eee54d);
+    --nd-line-row: light-dark(#17212b1a, #f2eee51a);
 
     /* Neutral fills. They are translucent, so they work on each surface. */
     --nd-fill: light-dark(#6e6e6e24, #f2eee515);
@@ -162,6 +165,15 @@
     /* The letters of a key, and code in a text beside the letters around it */
     --nd-font-key: var(--nd-font-mono);
     --nd-code-size: 0.875em;
+    /* A long text: the height of its lines, and the space between two points of a list */
+    --nd-prose-line: 1.7;
+    --nd-prose-gap: 0.1875rem;
+    /* A table in a text: the head of a column, and the space above and below a row */
+    --nd-column-size: 0.8125rem;
+    --nd-column-weight: 600;
+    --nd-table-pad: 0.5rem;
+    /* The first column of the facts and of the marks with words in a text, so that all blocks have one edge */
+    --nd-first-column: 7rem;
     --nd-text-brand: 1.0625rem;
     --nd-nudge: 0em;
 
@@ -266,5 +278,7 @@
     --nd-rule: 1px;
     --nd-circle-line: 3;
     --nd-circle-cap: round;
+    /* The words in a ring of the size `m`. `100%` must not touch the line. */
+    --nd-circle-text: var(--nd-text-xs);
   }
 }

@@ -552,7 +552,12 @@ const TableView = withRef(function DataTable<Row>(
                       setSort(next);
                       restart();
                     }}
-                    onResize={resizable && index < shown.length - 1 ? resize : undefined}
+                    onResize={
+                      resizable &&
+                      shown.slice(index + 1).some((next) => !away.has(next.key) && !folded.has(next.key))
+                        ? resize
+                        : undefined
+                    }
                     text={text}
                     locale={locale}
                   />
