@@ -477,6 +477,8 @@ test('the charts obey the strictest policy, and load only their own kinds', asyn
   );
 
   const kind = page.getByRole('combobox', { name: 'Kind' });
+  // An example starts when it is near the view.
+  await page.locator('[data-example="charts/free"]').scrollIntoViewIfNeeded();
   await kind.scrollIntoViewIfNeeded();
   const free = page.locator('[data-example]', { has: kind }).locator('.nd-chart-area');
   await expect(free).toHaveAttribute('data-state', 'ready');
@@ -493,6 +495,7 @@ test('the charts obey the strictest policy, and load only their own kinds', asyn
   await expect(free).toContainText('The chart could not be drawn: The type of series "globe" is not known.');
 
   const lines = page.getByRole('img', { name: 'Line chart: Requests of each region, 90 points' });
+  await page.locator('[data-example="charts/zoom"]').scrollIntoViewIfNeeded();
   await lines.scrollIntoViewIfNeeded();
   await expect(lines.locator('text', { hasText: '2026-01-01' })).toBeVisible();
   await page.getByRole('button', { name: 'Zoom', exact: true }).click();
