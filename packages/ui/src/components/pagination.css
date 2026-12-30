@@ -17,8 +17,10 @@
     padding-inline: 0.5rem;
     font-variant-numeric: tabular-nums;
   }
-  .nd-page:disabled {
-    color: var(--nd-dim);
+  /* It has no `data-disabled`, so the button would still have a ground below the pointer. */
+  .nd-button.nd-page:disabled {
+    background: transparent;
+    color: var(--nd-faint);
     cursor: default;
   }
   .nd-page-count {

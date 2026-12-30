@@ -82,6 +82,8 @@ describe('a text that nobody checked', () => {
         to: String(next(nodes)),
       })),
       groups: [],
+      gap: 36,
+      sideGap: 28,
       direction: 'down' as const,
     });
     const start = performance.now();

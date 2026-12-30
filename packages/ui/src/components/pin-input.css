@@ -25,7 +25,8 @@
     }
 
     & > :disabled ~ .nd-pin-box {
-      box-shadow: none;
+      background: color-mix(in srgb, var(--nd-field-fill) 50%, transparent);
+      box-shadow: inset 0 0 0 1px var(--nd-line);
       color: var(--nd-faint);
     }
   }
@@ -40,8 +41,8 @@
     padding-block-start: var(--nd-nudge);
     border: 1px solid transparent;
     border-radius: var(--nd-radius-m);
-    background: var(--nd-well);
-    box-shadow: var(--nd-edge-field);
+    background: var(--nd-field-fill);
+    box-shadow: var(--nd-field-edge);
     color: var(--nd-ink);
     font-size: var(--nd-text-xl);
     font-weight: var(--nd-weight-medium);
@@ -51,7 +52,6 @@
     &[data-active] {
       outline: 2px solid var(--nd-focus);
       outline-offset: -1px;
-      background: var(--nd-well-focus);
     }
   }
 }

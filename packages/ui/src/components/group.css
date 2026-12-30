@@ -55,6 +55,7 @@
     overflow: hidden;
     color: var(--nd-dim);
     font-size: var(--nd-text-s);
+    font-variant-numeric: tabular-nums;
     text-overflow: ellipsis;
     white-space: nowrap;
   }

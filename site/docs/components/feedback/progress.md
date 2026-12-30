@@ -21,6 +21,9 @@ Use `Meter`. Set `tone` when the amount gets near the limit.
 
 [Used storage](../../../examples/progress/meter.tsx)
 
+`mark` draws a line across the bar, for example for a limit, and `markText` is the word below it. The word is always inside of the
+bar. A screen reader does not say it, so put it into `valueText` too.
+
 ## Change the height
 
 `Meter` has `size`: `small` is 4 px, `medium` 6 px and `large` 8 px. Without it, the look sets the height. For a

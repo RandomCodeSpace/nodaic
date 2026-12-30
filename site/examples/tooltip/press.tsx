@@ -1,4 +1,4 @@
-import { IconButton, Stack, Text, Tooltip } from '@nodaic/ui';
+import { IconButton, InfoIcon, Stack, Text, Tooltip } from '@nodaic/ui';
 import type { ReactElement } from 'react';
 
 export default function Explain(): ReactElement {
@@ -6,8 +6,8 @@ export default function Explain(): ReactElement {
     <Stack direction="row" gap="xs">
       <Text as="span">Keep the log</Text>
       <Tooltip openOnPress text="A log that is older is deleted each night.">
-        <IconButton size="tiny" label="About the log">
-          <b aria-hidden="true">?</b>
+        <IconButton size="tiny" tone="neutral" label="About the log">
+          <InfoIcon />
         </IconButton>
       </Tooltip>
     </Stack>

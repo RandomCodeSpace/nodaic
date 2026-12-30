@@ -3,9 +3,9 @@ import { arrange } from './arrange.ts';
 import { draw, type Drawing } from './draw.ts';
 import { DiagramError, type MermaidLimits } from './fault.ts';
 import { withRepairs } from './repair.ts';
-import type { Flowchart, FlowItems } from './flowchart.ts';
+import type { Flowchart } from './flowchart.ts';
 
-export type Loaded = { chart: Flowchart; items: FlowItems } | { drawing: Drawing };
+export type Loaded = { chart: Flowchart } | { drawing: Drawing };
 
 /** The code of this kind did not come. It is not a mistake in the text. */
 async function code<Result>(work: Promise<Result>): Promise<Result> {
@@ -29,10 +29,9 @@ export async function load(text: string, limits: Required<MermaidLimits>, bare =
   if (text.length > limits.text) throw new DiagramError('limit', (words) => words.tooLong(limits.text));
   const kind = kindIn(text);
   if (kind === 'flowchart') {
-    const { parseFlowchart, withPlaces } = await code(import('./flowchart.ts'));
+    const { parseFlowchart, readingJob, withPlaces } = await code(import('./flowchart.ts'));
     const items = parseFlowchart(text, limits);
-    const { nodes, edges, groups, direction } = items;
-    return { items, chart: withPlaces(items, direction, await arrange({ nodes, edges, groups, direction })) };
+    return { chart: withPlaces(items, items.direction, await arrange(readingJob(items))) };
   }
   await code(loadKind(kind));
   return { drawing: draw(text, { parse, render }, { limits, bare }) };

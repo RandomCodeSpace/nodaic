@@ -2,7 +2,17 @@ import { cx, safeHref } from '@nodaic/ui/internal';
 import type { ReactElement, ReactNode } from 'react';
 import { kindOf, lineOf, toneOf } from './closed.ts';
 import { isVertical, type EdgeShapes, type Panel, type Shape } from './geometry.ts';
-import { labelLetter, labelLines, lineHeight, nameLines, textWidth } from './text.ts';
+import {
+  cardInset,
+  isRound,
+  labelLetter,
+  labelLines,
+  lineHeight,
+  nameLines,
+  nodeSize,
+  readingLines,
+  textWidth,
+} from './text.ts';
 import type { GraphDirection, GraphEdge, GraphKind, GraphNode, GraphPoint } from './types.ts';
 
 const kinds: Record<GraphKind, string> = {
@@ -40,6 +50,8 @@ export interface NodeViewProps {
   selected: boolean;
   /** The node is a link, if it has an address. Only the picture has links. */
   link?: boolean;
+  /** The form for a text to read: the size comes from the name, and nothing is there that says nothing. */
+  reading?: boolean;
   /** The number of panels around the node. Panels in panels change between two colors. */
   level?: number;
   /** Own content in place of the label. */
@@ -52,10 +64,12 @@ export function NodeView({
   direction,
   selected,
   link = false,
+  reading = false,
   level = 0,
   children,
 }: NodeViewProps): ReactElement {
   const { label, detail, size } = node;
+  const down = isVertical(direction);
   const [tone, kind] = [toneOf(node.tone), kindOf(node.kind)];
   // `node.id === 'a' && …` gives `false` for all other nodes. They keep their label.
   const own = children !== undefined && children !== null && typeof children !== 'boolean';
@@ -69,7 +83,10 @@ export function NodeView({
         {icon}
       </span>
       <span className="nd-graph-name nd" title={spoken(label)}>
-        {nameLines(label, detail !== undefined, size).map((line, at) => (
+        {(reading
+          ? readingLines(label, node.kind, down, (size ?? nodeSize).width)
+          : nameLines(label, detail !== undefined, size)
+        ).map((line, at) => (
           // oxlint-disable-next-line react/no-array-index-key -- a line has no other name
           <span key={at}>{line} </span>
         ))}
@@ -80,7 +97,9 @@ export function NodeView({
   const attributes = {
     className: 'nd-graph-node nd',
     'data-tone': tone,
-    'data-direction': isVertical(direction) ? 'down' : undefined,
+    'data-direction': down ? 'down' : undefined,
+    'data-reading': (reading && !own) || undefined,
+    'data-round': (reading && kind && isRound(kind) && !node.icon) || undefined,
     'data-selected': selected || undefined,
     'data-own': own || undefined,
     'data-alone': detail === undefined || undefined,
@@ -99,6 +118,26 @@ export function NodeView({
     </a>
   );
 }
+
+/**
+ * The card of a node for reading. In a graph to the side, a station needs the space above and below it for its name, so
+ * the card is less high than the node. It is not in the node: Safari puts such a part at a wrong place in an SVG.
+ */
+export function CardView({ node, selected }: { node: GraphNode; selected: boolean }): ReactElement {
+  const kind = kindOf(node.kind);
+  return (
+    <div
+      className="nd-graph-card nd"
+      data-tone={toneOf(node.tone)}
+      data-round={(kind && isRound(kind)) || undefined}
+      data-selected={selected || undefined}
+    />
+  );
+}
+
+/** The space above and below the card, in pixels. */
+export const cardSpace = (node: GraphNode, direction: GraphDirection): number =>
+  isVertical(direction) ? 0 : cardInset(node);
 
 /** A panel in a panel has the color of the canvas again. */
 function ground(level: number): 'panel' | undefined {

@@ -1,9 +1,11 @@
+import type { LegendMark } from './read.ts';
 import { useState, type KeyboardEvent, type ReactElement } from 'react';
 
 export interface ChartLegendProps {
   names: readonly string[];
   hidden: ReadonlySet<string>;
   colors: ReadonlyMap<string, string>;
+  marks: ReadonlyMap<string, LegendMark>;
   label: string;
   onChange: (name: string, shown: boolean) => void;
 }
@@ -29,7 +31,14 @@ function onKeyDown(event: KeyboardEvent<HTMLDivElement>): void {
 }
 
 /** The names of the series. A press hides one of them. All of them are one stop of the Tab key. */
-export function ChartLegend({ names, hidden, colors, label, onChange }: ChartLegendProps): ReactElement {
+export function ChartLegend({
+  names,
+  hidden,
+  colors,
+  marks,
+  label,
+  onChange,
+}: ChartLegendProps): ReactElement {
   const [last, setLast] = useState('');
   const stop = names.includes(last) ? last : names[0];
   return (
@@ -60,6 +69,7 @@ export function ChartLegend({ names, hidden, colors, label, onChange }: ChartLeg
           >
             <span
               className="nd-chart-swatch nd"
+              data-mark={marks.get(name)}
               ref={(element) => {
                 element?.style.setProperty('--nd-chart-color', colors.get(name) ?? 'transparent');
               }}

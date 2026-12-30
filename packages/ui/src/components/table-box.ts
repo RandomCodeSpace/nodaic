@@ -44,19 +44,43 @@ function markStop(box: HTMLElement): void {
 /** A column with sentences needs room for some words. */
 const sentence = 16;
 
+const nothing = /^(?:[-–—]|n\/a)?$/i;
+const number =
+  /^[~≈<>≤≥]?\s?[-−+]?\s?[$€£¥₹]?\s?(?:(?:\d{1,3}(?:[ ,.'’\u00A0\u202F]\d{3})+|\d+)(?:[.,]\d+)?\s?(?:[%€$£¥₹°]|\p{L}{1,5}(?:\/\p{L}{1,3})?)?\s?){1,3}$/u;
+
+/** A column of numbers, with or without units. Its cells stand at the end. Dates and versions are no numbers. */
+export function areNumbers(texts: Iterable<string>): boolean {
+  let some = false;
+  for (const text of texts) {
+    const short = text.length > 24 ? undefined : text.trim();
+    if (short === undefined) return false;
+    if (nothing.test(short)) continue;
+    if (!number.test(short)) return false;
+    some = true;
+  }
+  return some;
+}
+
 /**
- * Marks what the CSS cannot know: a short number with its unit, or a date, stays in one line, and a column with
- * sentences has a smallest width on a phone.
+ * Marks what the CSS cannot know: a column of numbers stands at the end, a short number with its unit, or a date, stays
+ * in one line, and a column with sentences has a smallest width on a phone.
  */
 function markCells(table: HTMLTableElement): void {
   const long = new Set<number>();
-  for (const body of table.tBodies)
-    for (const row of body.rows)
-      for (const [index, cell] of [...row.cells].entries()) {
-        const text = cell.colSpan > 1 ? '' : (cell.textContent ?? '').trim();
-        cell.toggleAttribute('data-nd-line', text.length <= sentence && /^[^\p{L}\d]{0,2}\d/u.test(text));
-        if (text.length >= sentence && /\s/.test(text)) long.add(index);
-      }
+  const columns: string[][] = [];
+  for (const row of [...table.tBodies].flatMap((body) => Array.from(body.rows)))
+    for (const [index, cell] of [...row.cells].entries()) {
+      if (cell.colSpan > 1) continue;
+      const text = (cell.textContent ?? '').trim();
+      (columns[index] ??= []).push(text);
+      cell.toggleAttribute('data-nd-line', text.length <= sentence && /^[^\p{L}\d]{0,2}\d/u.test(text));
+      if (text.length >= sentence && /\s/.test(text)) long.add(index);
+    }
+  // The first column starts at the edge of the text.
+  const numbers = columns.map((texts, index) => index > 0 && areNumbers(texts));
+  for (const row of table.rows)
+    for (const [index, cell] of [...row.cells].entries())
+      cell.toggleAttribute('data-nd-number', cell.colSpan === 1 && numbers[index] === true);
   for (const [index, cell] of [...(table.rows[0]?.cells ?? [])].entries())
     cell.toggleAttribute('data-nd-long', long.has(index));
 }

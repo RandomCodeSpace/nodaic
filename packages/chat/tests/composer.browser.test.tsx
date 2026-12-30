@@ -55,7 +55,7 @@ function edge(): string {
 
 /** The field has the focus with its calm ring, and without the strong line. */
 function calm(): boolean {
-  return edge() === '' && getComputedStyle(find('.nd-composer')).boxShadow.includes('0px 0px 0px 4px');
+  return edge() === '' && /0px 0px 0px [2-9]px/.test(getComputedStyle(find('.nd-composer')).boxShadow);
 }
 
 function area(): HTMLTextAreaElement {

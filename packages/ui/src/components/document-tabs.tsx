@@ -9,6 +9,7 @@ import {
   type ReactElement,
   type ReactNode,
 } from 'react';
+import { lessMotion } from './less-motion.ts';
 import { useLayoutEffect } from './use-layout-effect.ts';
 import type { Name } from './closed-types.ts';
 import { cx } from './cx.ts';
@@ -225,12 +226,28 @@ export const DocumentTabs = withRef(function DocumentTabs<
           />
         ))}
       </div>
-      <span className="nd-document-tabs-more nd" data-side="left" aria-hidden="true">
-        <ChevronRightIcon />
-      </span>
-      <span className="nd-document-tabs-more nd" data-side="right" aria-hidden="true">
-        <ChevronRightIcon />
-      </span>
+      {/* Only for a pointer: the arrow keys go to each tab, and a screen reader reads all of them. */}
+      {(['left', 'right'] as const).map((side) => (
+        <button
+          key={side}
+          type="button"
+          tabIndex={-1}
+          aria-hidden="true"
+          className="nd-document-tabs-more nd"
+          data-side={side}
+          // The focus stays at its tab.
+          onMouseDown={(event) => event.preventDefault()}
+          onClick={() => {
+            const row = list.current;
+            row?.scrollBy({
+              left: row.clientWidth * (side === 'left' ? -0.8 : 0.8),
+              behavior: lessMotion() ? 'instant' : 'smooth',
+            });
+          }}
+        >
+          <ChevronRightIcon />
+        </button>
+      ))}
       <span id={hint} className="nd-part nd" hidden>
         {words.closeTabHint}
       </span>

@@ -6,7 +6,9 @@ export default function Permission(): ReactElement {
     <Card group title="Delete 214 old copies?" tone="attention" mark={<AlertIcon />}>
       <Text>They are older than one year.</Text>
       <Actions>
-        <Button variant="primary">Delete</Button>
+        <Button variant="primary" tone="danger">
+          Delete
+        </Button>
         <Button>Keep them</Button>
       </Actions>
     </Card>

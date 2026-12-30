@@ -4,7 +4,9 @@ import { render } from 'vitest-browser-react';
 import {
   Button,
   Card,
+  CloseIcon,
   Code,
+  IconButton,
   Menu,
   MenuItem,
   MenuSubmenu,
@@ -13,6 +15,7 @@ import {
   Prose,
   Row,
   RowList,
+  Stack,
   Tabs,
   Tag,
   Tooltip,
@@ -148,6 +151,35 @@ test('the words of a `flush` button start at the edge of the text around it', as
   );
   const edge = startOf(document.querySelector('p') ?? document.body);
   for (const button of document.querySelectorAll('button')) expect(startOf(button)).toBeCloseTo(edge, 0);
+});
+
+test('the words of a button with `flush="end"` end at the edge of the text around it', async () => {
+  await render(
+    <div className="room">
+      {(['medium', 'small', 'tiny'] as const).map((size) => (
+        <Stack key={size} direction="row" justify="end">
+          <Button variant="quiet" flush="end" size={size}>
+            Refresh
+          </Button>
+        </Stack>
+      ))}
+      {(['medium', 'small', 'tiny'] as const).map((size) => (
+        <Stack key={size} direction="row" justify="end">
+          <IconButton label={`Close ${size}`} flush="end" size={size}>
+            <CloseIcon />
+          </IconButton>
+        </Stack>
+      ))}
+    </div>,
+  );
+  const room = document.querySelector('.room') ?? document.body;
+  const edge = room.getBoundingClientRect().right - Number.parseFloat(getComputedStyle(room).paddingRight);
+  const ends = [...document.querySelectorAll('button')].map((button) => {
+    const words = document.createRange();
+    words.selectNodeContents(button);
+    return Math.round(words.getBoundingClientRect().right - edge);
+  });
+  expect(ends).toEqual([0, 0, 0, 0, 0, 0]);
 });
 
 test('a note in a text is only a line, and outside of it a box', async () => {

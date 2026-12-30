@@ -16,6 +16,10 @@
       color: var(--nd-dim);
       pointer-events: none;
     }
+
+    & > :disabled ~ .nd-icon {
+      color: var(--nd-faint);
+    }
   }
 
   .nd-combobox-popup {

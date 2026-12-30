@@ -1,8 +1,9 @@
 import { Graph, layout, type EdgeLabel, type GraphLabel, type NodeLabel } from '@dagrejs/dagre';
 import { directionOf, type EndOf, type GroupsOf, type NodesOf } from './closed.ts';
 import { linksOf, type Link } from './data.ts';
-import { isVertical, panelsOf, type Box } from './geometry.ts';
-import { labelSize, nodeSize, sizeOf } from './text.ts';
+import { isVertical, panelsOf, titleSize, type Box } from './geometry.ts';
+import { alignNodes, straighten, type LongWay } from './straighten.ts';
+import { labelSize, lineHeight, nodeSize, sizeOf, textWidth } from './text.ts';
 import type { GraphDirection, GraphEdge, GraphGroup, GraphItem, GraphPoint, GraphSize } from './types.ts';
 
 export interface LayoutOptions<Group extends GraphGroup = GraphGroup> {
@@ -81,8 +82,14 @@ export function layoutGraph<
     const { x = 0, y = 0 } = graph.node(id);
     return { x, y };
   });
+  alignNodes(middles, sizes, links, direction);
+  const isBackward = (a: GraphPoint | undefined, b: GraphPoint | undefined): boolean => {
+    if (!a || !b) return false;
+    const more = isVertical(direction) ? b.y - a.y : b.x - a.x;
+    return direction === 'up' || direction === 'left' ? more > 0 : more < 0;
+  };
   const routes = new Map<GraphEdge, Route | null>(
-    links.map(({ id, edge }) => {
+    links.map(({ id, edge, from, to }) => {
       // An edge to its own node always goes around the card, and an edge to a panel ends at the panel.
       if (edge.from === edge.to || ends?.has(edge.from) || ends?.has(edge.to)) return [edge, null] as const;
       const { points = [], x, y } = graph.edge(edge.from, edge.to, id);
@@ -90,15 +97,18 @@ export function layoutGraph<
       const via = points.slice(1, -1).map((point) => ({ x: point.x, y: point.y }));
       // The same object as in `via`, so that both move together.
       const labelAt = edge.label ? via.find((point) => point.x === x && point.y === y) : undefined;
-      // Dagre gives one point also to a short edge. It is useful only between two other nodes, or for a label.
-      return [edge, via.length > 1 || labelAt ? { via, labelAt } : null] as const;
+      // Dagre gives one point also to a short edge. It is useful only between two other nodes, for a label, or for a way
+      // back: it goes beside its two nodes.
+      const isBack = isBackward(middles[from], middles[to]) && via.length > 0;
+      return [edge, via.length > 1 || labelAt || isBack ? { via, labelAt } : null] as const;
     }),
   );
-  if (!isVertical(direction)) aroundNames(direction, links, middles, sizes, routes);
   if (groups.length > 0) {
     const points = [...routes.values()].flatMap((route) => route?.via ?? []);
     makeSpace(nodes, sizes, groups, middles, points);
   }
+  straightenRoutes(direction, { nodes, groups, links, middles, sizes, routes });
+  if (!isVertical(direction)) aroundNames(direction, links, middles, sizes, routes);
 
   return {
     nodes: nodes.map((node, at) => {
@@ -124,8 +134,59 @@ export function layoutGraph<
   };
 }
 
+/** What `straighten` needs from a layout. */
+function straightenRoutes(
+  direction: GraphDirection,
+  {
+    nodes,
+    groups,
+    links,
+    middles,
+    sizes,
+    routes,
+  }: {
+    nodes: readonly GraphItem[];
+    groups: readonly GraphGroup[];
+    links: readonly Link[];
+    middles: readonly GraphPoint[];
+    sizes: readonly GraphSize[];
+    routes: ReadonlyMap<GraphEdge, Route | null>;
+  },
+): void {
+  const boxes = middles.map(({ x, y }, at): Box => {
+    const { width, height } = sizes[at] ?? { width: 0, height: 0 };
+    return { x: x - width / 2, y: y - height / 2, width, height };
+  });
+  const ways = links.flatMap(({ edge, from, to }): LongWay[] => {
+    const [route, start, end] = [routes.get(edge), boxes[from], boxes[to]];
+    if (!route || !start || !end || route.via.length === 0) return [];
+    const { via, labelAt } = route;
+    return [
+      {
+        from: start,
+        to: end,
+        via,
+        label: edge.label && labelAt ? { at: labelAt, ...labelSize(edge.label) } : undefined,
+      },
+    ];
+  });
+  if (ways.length === 0) return;
+  // No line goes through the title of a panel. The other long lines have their own space.
+  const titles = panelsOf(groups, nodes, boxes).map(({ x, y, title }): Box => ({
+    x,
+    y,
+    width: 24 + Math.max(...title.map((line) => textWidth(line, titleSize, true))),
+    height: title.length * lineHeight + 6,
+  }));
+  const all = links.flatMap(({ from, to }): [Box, Box][] => {
+    const [start, end] = [boxes[from], boxes[to]];
+    return start && end && start !== end ? [[start, end]] : [];
+  });
+  straighten(ways, [...boxes, ...titles], all, direction);
+}
+
 interface Route {
-  via: GraphPoint[];
+  via: { x: number; y: number }[];
   labelAt?: GraphPoint | undefined;
 }
 

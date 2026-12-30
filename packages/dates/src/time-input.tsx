@@ -1,7 +1,7 @@
 'use client';
 
 import { TextInput } from '@nodaic/ui';
-import { useFieldControl, withRef } from '@nodaic/ui/internal';
+import { cx, useFieldControl, withRef } from '@nodaic/ui/internal';
 import type { ForwardedRef, ReactElement } from 'react';
 import type { ValueProps } from './value.ts';
 import type { NativeProps } from '@nodaic/ui';
@@ -31,28 +31,40 @@ export type TimeInputProps = ValueProps<Time> &
  * system, and a phone shows its own picker.
  */
 export const TimeInput = withRef(function TimeInput(
-  { value, defaultValue, min, max, step = 1, onChange, onValueChange, ...rest }: TimeInputProps,
+  { value, defaultValue, min, max, step = 1, onChange, onValueChange, className, ...rest }: TimeInputProps,
   ref: ForwardedRef<HTMLInputElement>,
 ): ReactElement {
   const text = useDatesWords();
   const field = useFieldControl({});
   return (
-    <TextInput
-      aria-label={field.id || rest['aria-labelledby'] ? undefined : text.time}
-      {...rest}
-      ref={ref}
-      type="time"
-      step={step > 0 ? step * 60 : 60}
-      min={isTime(min) ? min : undefined}
-      max={isTime(max) ? max : undefined}
-      {...(value === undefined
-        ? { defaultValue: isTime(defaultValue) ? defaultValue : undefined }
-        : { value: isTime(value) ? value : '' })}
-      onChange={(event) => {
-        onChange?.(event);
-        const next = event.currentTarget.value;
-        onValueChange?.(isTime(next) ? next : null);
-      }}
-    />
+    <span className={cx('nd-time-box', className)}>
+      <TextInput
+        aria-label={field.id || rest['aria-labelledby'] ? undefined : text.time}
+        {...rest}
+        ref={ref}
+        type="time"
+        step={step > 0 ? step * 60 : 60}
+        min={isTime(min) ? min : undefined}
+        max={isTime(max) ? max : undefined}
+        {...(value === undefined
+          ? { defaultValue: isTime(defaultValue) ? defaultValue : undefined }
+          : { value: isTime(value) ? value : '' })}
+        onChange={(event) => {
+          onChange?.(event);
+          const next = event.currentTarget.value;
+          onValueChange?.(isTime(next) ? next : null);
+        }}
+      />
+      <svg
+        viewBox="0 0 16 16"
+        width="16"
+        height="16"
+        aria-hidden="true"
+        focusable="false"
+        className="nd-icon nd-time-icon nd"
+      >
+        <path d="M13.5 8a5.5 5.5 0 1 1-11 0 5.5 5.5 0 0 1 11 0zM8 4.75V8l2.25 1.5" />
+      </svg>
+    </span>
   );
 });

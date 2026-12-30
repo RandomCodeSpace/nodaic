@@ -51,6 +51,10 @@ A flowchart with 60 steps or less has a switch with three views:
 `defaultView` is the first view, and it is `picture` without your choice. The code that moves the steps loads only for
 `live`. Set `views` to leave a view out. With one view, there is no switch. `aside` puts your own things in the head.
 
+A flowchart keeps the direction of its text, and in a text it is at most 320 pixels high. Its letters never have less than
+9 pixels. If it needs more space, it starts at its first step, its edge is soft where it goes on, and the large view shows
+the rest. All other kinds show complete. The buttons for the zoom come with the pointer or the focus.
+
 A plain wheel, the Space key and one finger always move the page, and not the diagram.
 
 ## Show a text that is not complete

@@ -89,10 +89,12 @@ const guesses: readonly (readonly [RegExp, Guess])[] = [
       const { long, wide } = stepsOf(lines);
       const across = /\b(?:LR|RL)\b/.test(lines[0] ?? '');
       const panels = having(lines, /^subgraph\b/);
+      const labels = having(lines, /\|[^|]+\||-- [^->]+ --/) > 0 ? 1 : 0;
+      // The size of a step comes from its name, so this takes a name of normal length.
       const [first, second] = across
-        ? [long * 178, wide * 88 + panels * 24]
-        : [wide * 174, long * 104 + panels * 24];
-      return { width: first + 24, height: second + 24 };
+        ? [long * (128 + labels * 16), wide * 68 - 12 + panels * 24]
+        : [wide * 138, long * (76 + labels * 14) - 36 + panels * 24];
+      return { width: first + 48, height: second + 48 };
     },
   ],
   [

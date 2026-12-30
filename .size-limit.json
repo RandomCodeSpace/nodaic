@@ -8,17 +8,17 @@
   {
     "name": "Styles of all components",
     "path": "packages/ui/dist/styles.css",
-    "limit": "30.2 kB"
+    "limit": "31.7 kB"
   },
   {
     "name": "Styles of 16 components, with the tokens of Paper",
     "path": "packages/ui/tests/some.css",
-    "limit": "9.9 kB"
+    "limit": "10.4 kB"
   },
   {
     "name": "Paper",
     "path": "packages/ui/dist/paper.css",
-    "limit": "2.9 kB"
+    "limit": "3.1 kB"
   },
   {
     "name": "Transit",
@@ -37,7 +37,7 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ Field, TextInput, TextArea, Select, Checkbox, Switch, RadioGroup, Segmented }",
     "ignore": ["react", "react-dom"],
-    "limit": "3.2 kB"
+    "limit": "3.3 kB"
   },
   {
     "name": "Button",
@@ -86,21 +86,21 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ ChoiceList }",
     "ignore": ["react", "react-dom"],
-    "limit": "5.6 kB"
+    "limit": "5.7 kB"
   },
   {
     "name": "ChoicePopup",
     "path": "packages/ui/dist/index.js",
     "import": "{ ChoicePopup }",
     "ignore": ["react", "react-dom"],
-    "limit": "6.8 kB"
+    "limit": "6.9 kB"
   },
   {
     "name": "FileUpload",
     "path": "packages/ui/dist/index.js",
     "import": "{ FileUpload }",
     "ignore": ["react", "react-dom"],
-    "limit": "4.2 kB"
+    "limit": "4.4 kB"
   },
   {
     "name": "Menu",
@@ -114,7 +114,7 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ Menu, ContextMenu, SharedMenu, useMenu, MenuItem, MenuCheckboxItem, MenuContent, MenuGroup, MenuRadioGroup, MenuSeparator, MenuSubmenu }",
     "ignore": ["react", "react-dom"],
-    "limit": "8.7 kB"
+    "limit": "8.8 kB"
   },
   {
     "name": "Dialog",
@@ -156,7 +156,7 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ Workspace, RailButton }",
     "ignore": ["react", "react-dom"],
-    "limit": "11.6 kB"
+    "limit": "11.8 kB"
   },
   {
     "name": "Combobox",
@@ -262,7 +262,7 @@
     "path": "packages/table/dist/answer/index.js",
     "import": "{ AnswerTable }",
     "ignore": ["react", "react-dom", "@nodaic/ui"],
-    "limit": "10.1 kB"
+    "limit": "10.3 kB"
   },
   {
     "name": "The cells of a table",
@@ -293,42 +293,42 @@
   {
     "name": "Styles of the graph, the diagrams and the charts",
     "path": "packages/graph/dist/styles.css",
-    "limit": "6.2 kB"
+    "limit": "6.8 kB"
   },
   {
     "name": "GraphPicture",
     "path": "packages/graph/dist/index.js",
     "import": "{ GraphPicture }",
     "ignore": ["react", "react-dom"],
-    "limit": "9.5 kB"
+    "limit": "10.3 kB"
   },
   {
     "name": "Graph, before it starts",
     "path": "packages/graph/dist/graph.js",
     "import": "{ Graph }",
     "ignore": ["react", "react-dom", "./live.js"],
-    "limit": "10.3 kB"
+    "limit": "11 kB"
   },
   {
     "name": "Graph, the part that moves",
     "path": "packages/graph/dist/live.js",
     "import": "{ Live }",
     "ignore": ["react", "react-dom"],
-    "limit": "89 kB"
+    "limit": "89.6 kB"
   },
   {
     "name": "Mermaid, before it starts",
     "path": "packages/graph/dist/mermaid/index.js",
     "import": "{ Mermaid }",
     "ignore": ["react", "react-dom", "./load.js", "./ahead.js"],
-    "limit": "14.4 kB"
+    "limit": "15.1 kB"
   },
   {
     "name": "Mermaid, the code of all kinds together. A page loads only its own kinds.",
     "path": "packages/graph/dist/mermaid/load.js",
     "import": "*",
     "ignore": ["react", "react-dom", "./flowchart.js"],
-    "limit": "246 kB"
+    "limit": "247 kB"
   },
   {
     "name": "MermaidBlock, before it draws",
@@ -360,7 +360,7 @@
       "../layout.js",
       "./draw.js"
     ],
-    "limit": "11.6 kB"
+    "limit": "12 kB"
   },
   {
     "name": "Mermaid, the worker that gives places to a large flowchart",
@@ -379,14 +379,14 @@
     "path": "packages/graph/dist/charts/index.js",
     "import": "{ Chart, FreeChart, ChartControls, useChartView }",
     "ignore": ["react", "react-dom", "@nodaic/ui", "./engine.js"],
-    "limit": "7 kB"
+    "limit": "7.4 kB"
   },
   {
     "name": "Charts, own code without ECharts",
     "path": "packages/graph/dist/charts/index.js",
     "import": "*",
     "ignore": ["react", "react-dom", "@nodaic/ui", "echarts"],
-    "limit": "27.6 kB"
+    "limit": "28 kB"
   },
   {
     "name": "Charts, all that the first line chart loads, with ECharts",
@@ -406,13 +406,13 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ CodeView }",
     "ignore": ["react", "react-dom"],
-    "limit": "12.3 kB"
+    "limit": "12.5 kB"
   },
   {
     "name": "QrCode",
     "path": "packages/ui/dist/index.js",
     "import": "{ QrCode }",
     "ignore": ["react", "react-dom"],
-    "limit": "5.5 kB"
+    "limit": "5.7 kB"
   }
 ]

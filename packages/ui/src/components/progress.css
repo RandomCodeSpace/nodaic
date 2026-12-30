@@ -2,7 +2,7 @@
   .nd-progress {
     block-size: var(--nd-bar-size);
     border-radius: 99rem;
-    background: var(--nd-track);
+    background: var(--nd-meter-free);
     overflow: hidden;
 
     &[data-size='small'] {
@@ -28,6 +28,22 @@
       animation: nd-pass 1.4s ease-in-out infinite var(--nd-marks, running);
     }
 
+    /* It starts at the right there, and goes to the left. */
+    [dir='rtl'] &[data-endless] > .nd-progress-bar {
+      animation-name: nd-pass-left;
+    }
+
+    /* The mark and its word go over the edge, so the bar has its own round ends. */
+    &[data-marked] {
+      position: relative;
+      overflow: visible;
+
+      & > .nd-progress-bar {
+        border-start-start-radius: 99rem;
+        border-end-start-radius: 99rem;
+      }
+    }
+
     @media (forced-colors: active) {
       border: 1px solid CanvasText;
 
@@ -44,6 +60,16 @@
 
     to {
       transform: translateX(335%);
+    }
+  }
+
+  @keyframes nd-pass-left {
+    from {
+      transform: translateX(100%);
+    }
+
+    to {
+      transform: translateX(-335%);
     }
   }
 
@@ -64,6 +90,10 @@
       width: 30%;
       opacity: 1;
       animation: nd-pass 1.4s steps(11) infinite var(--nd-marks, running);
+
+      &:is([dir='rtl'] *) {
+        animation-name: nd-pass-left;
+      }
     }
   }
 }

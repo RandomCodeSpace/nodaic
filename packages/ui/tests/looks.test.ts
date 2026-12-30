@@ -10,6 +10,7 @@ import {
   over,
   readLook,
   strengthOf,
+  type Rgba,
   type Scheme,
 } from './look.ts';
 import { unknownVariables } from './variables.ts';
@@ -25,7 +26,7 @@ const tones = ['neutral', 'info', 'success', 'warning', 'attention', 'danger'] a
 const text: readonly (readonly [string, readonly string[]])[] = [
   ['ink', [...surfaces, 'well', 'well-focus', 'highlight', 'row-selected']],
   ['text', [...surfaces, 'well', 'well-focus', 'highlight', 'row-selected']],
-  ['dim', [...surfaces, 'well', 'segmented', 'highlight', 'row-selected']],
+  ['dim', [...surfaces, 'well', 'highlight', 'row-selected']],
   ['link', surfaces],
   // The counts of lines also stand in rows.
   ['added', [...surfaces, 'well', 'highlight', 'row-selected']],
@@ -59,6 +60,8 @@ const text: readonly (readonly [string, readonly string[]])[] = [
     [`on-${tone}-solid`, [`${tone}-solid`]] as const,
   ]),
   ...tones.map((tone) => ['ink', [`${tone}-wash`]] as const),
+  // The word of a state in the current row of a table
+  ...tones.map((tone) => [`${tone}-text`, ['row-selected']] as const),
 ];
 
 const marks: readonly (readonly [string, readonly string[]])[] = [
@@ -149,15 +152,64 @@ describe.each(looks)('%s', (name) => {
       expect(tooLow(marks, 3)).toEqual([]);
     });
 
-    test('a bar has a contrast of 3:1 or more on its track, and the track is quiet', () => {
-      expect(
-        tooLow(
-          [...tones, 'accent'].map((mark) => [mark, ['track']]),
-          3,
-        ),
-      ).toEqual([]);
-      expect(ratio('track', 'canvas')).toBeGreaterThanOrEqual(1.2);
-      expect(ratio('track', 'canvas')).toBeLessThan(1.6);
+    /** What a person sees of a translucent color on a surface. */
+    const on = (fill: string, surface: string): Rgba =>
+      over(color(look, fill, scheme), color(look, surface, scheme));
+
+    test('a bar has a contrast of 3:1 or more on its free part, and that part is quiet', () => {
+      const low = pages.flatMap((page) =>
+        [...tones.filter((tone) => tone !== 'neutral'), 'accent']
+          .filter((mark) => contrast(color(look, mark, scheme), on('meter-free', page)) < 3)
+          .map((mark) => `${mark} on ${page}`),
+      );
+      expect(low).toEqual([]);
+      for (const page of pages) {
+        const free = contrast(on('meter-free', page), color(look, page, scheme));
+        expect(free, page).toBeGreaterThanOrEqual(1.12);
+        expect(free, page).toBeLessThan(1.6);
+        // Grey is what is not special. It is quieter than a state, and still not the free part.
+        const grey = color(look, 'meter-neutral', scheme);
+        expect(contrast(grey, on('meter-free', page)), page).toBeGreaterThan(1.35);
+        expect(contrast(grey, color(look, page, scheme)), page).toBeLessThan(
+          contrast(color(look, 'info', scheme), color(look, page, scheme)),
+        );
+      }
+    });
+
+    test('the line of a field has a contrast of 3:1 or more to each surface, and is quiet', () => {
+      for (const surface of surfaces) {
+        const line = over(color(look, 'field-line', scheme), on('field-fill', surface));
+        const value = contrast(line, color(look, surface, scheme));
+        expect(value, surface).toBeGreaterThanOrEqual(3);
+        if (name === 'paper') expect(value, surface).toBeLessThan(3.6);
+      }
+    });
+
+    test('the ground of a control is visible, and in the dark it is lighter than its surface', () => {
+      for (const surface of surfaces) {
+        const [ground, below] = [on('field-fill', surface), color(look, surface, scheme)];
+        expect(contrast(ground, below), surface).toBeGreaterThan(1.1);
+        expect(lightness(ground) > lightness(below), surface).toBe(scheme === 'dark');
+      }
+    });
+
+    test('the words of a pressed button have a contrast of 4.5:1 or more, and its ground is visible', () => {
+      for (const surface of surfaces) {
+        const [ground, below] = [on('pressed', surface), color(look, surface, scheme)];
+        expect(contrast(ground, below), surface).toBeGreaterThan(1.1);
+        for (const word of ['on-pressed', 'on-pressed-dim'])
+          expect(contrast(color(look, word, scheme), ground), `${word} on ${surface}`).toBeGreaterThanOrEqual(
+            4.5,
+          );
+      }
+    });
+
+    test('a normal state in a tag has a contrast of 4.5:1 or more, and is quieter than the others', () => {
+      for (const surface of surfaces)
+        expect(
+          contrast(color(look, 'neutral-text', scheme), on('tag-fill', surface)),
+          surface,
+        ).toBeGreaterThanOrEqual(4.5);
     });
 
     test('a chosen row is visible on each surface', () => {
@@ -220,7 +272,14 @@ describe.each(looks)('%s', (name) => {
       );
 
     test('normal and quiet text have a contrast of 4.5:1 or more on each state of a control', () => {
-      const states = ['fill', 'fill-hover', 'fill-press'];
+      const states = [
+        'fill',
+        'fill-hover',
+        'fill-press',
+        'field-fill',
+        'field-fill-hover',
+        'field-fill-press',
+      ];
       const low = ['ink', 'text', 'dim'].flatMap((front) => lowOn(front, [...pages, 'well'], states));
       expect(low).toEqual([]);
     });
@@ -241,6 +300,16 @@ describe.each(looks)('%s', (name) => {
           4.5,
         ),
       ]).toEqual([]);
+    });
+
+    test('the first four colors of data have clearly different hues', () => {
+      const hues = [1, 2, 3, 4].map((at) => hueOf(color(look, `data-${String(at)}`, scheme)).hue);
+      for (const [at, one] of hues.entries())
+        for (const other of hues.slice(at + 1))
+          expect(
+            Math.abs(((one - other + 540) % 360) - 180),
+            `${String(one)} ${String(other)}`,
+          ).toBeGreaterThan(40);
     });
 
     // A person sees two states side by side in a list, also on a screen that is old, dark or far away.

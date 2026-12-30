@@ -9,6 +9,12 @@
       min-block-size: calc(var(--nd-field) - 0.5rem - 2px);
       margin-block: 0;
       padding-inline: 0.375rem;
+
+      /* A finger can also hit the space of the field above and below it. */
+      @media (pointer: coarse) {
+        min-block-size: var(--nd-field);
+        margin-block: calc(-0.25rem - 1px);
+      }
     }
   }
 
@@ -23,7 +29,7 @@
     align-items: center;
     min-inline-size: 0;
     min-block-size: calc(var(--nd-field) - 0.5rem - 2px);
-    border-radius: calc(var(--nd-radius-m) - 0.1875rem);
+    border-radius: calc(var(--nd-radius-m) - 0.25rem);
     --nd-focus: var(--nd-on-thumb);
     background: var(--nd-thumb);
     box-shadow: var(--nd-edge-thumb);
@@ -47,7 +53,7 @@
     overflow-wrap: anywhere;
 
     &:not(:last-child) {
-      padding-inline-end: 0;
+      padding-inline-end: 0.25rem;
     }
   }
 
@@ -87,9 +93,17 @@
       cursor: default;
     }
 
+    /* The field stays as high as the others, and the area for a finger goes over the edge of the tag. */
     @media (pointer: coarse) {
+      position: relative;
       inline-size: 2.75rem;
-      block-size: 2.75rem;
+
+      &::after {
+        content: '';
+        position: absolute;
+        inset-block: calc((100% - 2.75rem) / 2);
+        inset-inline: 0;
+      }
     }
   }
 }

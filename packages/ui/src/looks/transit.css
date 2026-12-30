@@ -45,12 +45,28 @@
     --nd-line-strong: light-dark(#7d8588, #7f888c);
     /* A line in a menu or at the foot of a list, as a picture. */
     --nd-line-soft: linear-gradient(var(--nd-line), var(--nd-line));
+    /* The line below the head of a table in a text, and the one between two rows of a table or a list in a text */
+    --nd-line-head: var(--nd-line-strong);
+    --nd-line-row: var(--nd-line);
 
     /* Neutral fills */
     --nd-fill: light-dark(#e3e7e4, #32383b);
     --nd-fill-hover: light-dark(#d7dcd9, #3b4246);
     --nd-fill-press: light-dark(#cad0cd, #4a5256);
-    --nd-track: light-dark(#dce0de, #353b3f);
+
+    /*
+     * The ground of a control: a field, a select, a segmented control and a second button. It is translucent, so it is right
+     * on each surface. A field also has a line, 3:1 or more.
+     */
+    --nd-field-fill: light-dark(#15181a1c, #ffffff1f);
+    --nd-field-fill-hover: light-dark(#15181a2a, #ffffff27);
+    --nd-field-fill-press: light-dark(#15181a38, #ffffff2e);
+    --nd-field-line: var(--nd-line-strong);
+    --nd-field-edge: inset 0 0 0 1.5px var(--nd-field-line);
+    /* A normal state in a tag, and the grey parts of a meter: what is free, and what has a neutral tone */
+    --nd-tag-fill: light-dark(#e3e7e4, #32383b);
+    --nd-meter-free: light-dark(#15181a14, #ffffff1f);
+    --nd-meter-neutral: light-dark(#a7afb2, #5f686c);
 
     /* The main action: blue by day, signal yellow by night */
     --nd-accent: light-dark(#0060a9, #4ba3e3);
@@ -64,6 +80,10 @@
     --nd-selected: light-dark(#15181a, #ffffff);
     --nd-on-selected: light-dark(#ffffff, #15181a);
     --nd-on-selected-dim: light-dark(#c5cbcd, #565d60);
+    /* A quiet button that stays pressed */
+    --nd-pressed: var(--nd-selected);
+    --nd-on-pressed: var(--nd-on-selected);
+    --nd-on-pressed-dim: var(--nd-on-selected-dim);
     --nd-thumb: light-dark(#15181a, #ffffff);
     --nd-on-thumb: light-dark(#ffffff, #15181a);
     --nd-switch-on: light-dark(#15181a, #ffffff);
@@ -84,12 +104,10 @@
     --nd-edge-code: 0 0 0 1px light-dark(#dfe3e0, #343a3e);
     /* The thin line between two commands on that ground */
     --nd-code-rule: color-mix(in srgb, var(--nd-ink) 6%, transparent);
-    --nd-segmented: light-dark(#e3e7e4, #2c3236);
     /* The chosen tab */
     --nd-tab: var(--nd-thumb);
     --nd-on-tab: var(--nd-on-thumb);
     --nd-box-line: 2px;
-    --nd-box: light-dark(#ffffff, #101315);
     --nd-highlight: light-dark(#e4eff8, #21394c);
     --nd-row-selected: light-dark(#d3e5f4, #1d374b);
     /* The line at the start of the chosen row, and the weight of its name */
@@ -171,7 +189,6 @@
     /* Edges and depth */
     --nd-edge-control: 0 0 #0000;
     --nd-edge-accent: 0 0 #0000;
-    --nd-edge-field: inset 0 0 0 1.5px var(--nd-line-strong);
     /* How far the line of a raised part is outside of it. A box that cuts its content has this room inside. */
     --nd-edge-room: 1.5px;
     --nd-edge-raised: 0 0 0 1.5px light-dark(#c3cac6, #41484c);
@@ -231,6 +248,15 @@
     /* The letters of a key, and code in a text beside the letters around it */
     --nd-font-key: var(--nd-font-mono);
     --nd-code-size: 0.875em;
+    /* A long text: the height of its lines, and the space between two points of a list */
+    --nd-prose-line: 1.7;
+    --nd-prose-gap: 0.1875rem;
+    /* A table in a text: the head of a column, and the space above and below a row */
+    --nd-column-size: 0.8125rem;
+    --nd-column-weight: 700;
+    --nd-table-pad: 0.5rem;
+    /* The first column of the facts and of the marks with words in a text, so that all blocks have one edge */
+    --nd-first-column: 7rem;
     --nd-text-brand: 1.1875rem;
     --nd-nudge: 0.2em;
 
@@ -291,6 +317,13 @@
     --nd-graph-form-alone: 'name' minmax(0, 1fr) 'mark' auto '.' minmax(0, 1fr) / minmax(0, 1fr);
     --nd-graph-form-down: 'mark . name' 1fr 'mark . detail' 1fr / auto 0.5rem minmax(0, 1fr);
     --nd-graph-form-down-alone: 'mark . name' 1fr / auto 0.5rem minmax(0, 1fr);
+    /* A graph in a text has the same stations, and no cards. */
+    --nd-graph-read: var(--nd-graph-form-alone);
+    --nd-graph-read-down: var(--nd-graph-form-down-alone);
+    --nd-graph-read-align: start;
+    --nd-graph-read-mark: grid;
+    --nd-graph-read-space: 0px;
+    --nd-graph-read-card: none;
     --nd-graph-card: #00000000;
     --nd-graph-card-edge: 0 0 #0000;
     --nd-graph-card-selected: 0 0 #0000;
@@ -300,7 +333,6 @@
     --nd-graph-mark-fill: var(--nd-canvas);
     --nd-graph-mark-fault: var(--nd-ink);
     --nd-graph-mark-active: var(--nd-stop-fill);
-    --nd-graph-port: 0px;
     --nd-graph-port-place: calc(50% - 26px);
     --nd-graph-port-side: 13px;
     --nd-graph-halo: 100%;
@@ -328,6 +360,16 @@
     --nd-series-8-text: light-dark(#036f39, #51c099);
     --nd-on-series: light-dark(#ffffff, #0b0d0e);
 
+    /* The order of these colors in a chart and in a diagram: the first four have clearly different hues. */
+    --nd-data-1: var(--nd-series-1);
+    --nd-data-2: var(--nd-series-8);
+    --nd-data-3: var(--nd-series-7);
+    --nd-data-4: var(--nd-series-6);
+    --nd-data-5: var(--nd-series-3);
+    --nd-data-6: var(--nd-series-2);
+    --nd-data-7: var(--nd-series-5);
+    --nd-data-8: var(--nd-series-4);
+
     /* A chart: its lines and its bars */
     --nd-chart-line: 4px;
     --nd-chart-radius: 0px;
@@ -347,5 +389,7 @@
     --nd-rule: 2px;
     --nd-circle-line: 5;
     --nd-circle-cap: butt;
+    /* The words in a ring of the size `m`. `100%` must not touch the line. */
+    --nd-circle-text: 0.6875rem;
   }
 }

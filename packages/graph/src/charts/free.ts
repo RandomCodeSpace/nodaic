@@ -2,7 +2,7 @@
 // The option for a foreign option: its data and its arrangement, with our design.
 import { axisStyle, beyondEnd, common, halo, plot, space, textStyle, tooltipFor, zoomFor } from './base.ts';
 import { axisIn, labelIn, paint, pick, plain, seriesIn, tooltipIn, visualIn, type Recolor } from './clean.ts';
-import { colorFor, hash } from './colors.ts';
+import { colorAlone, colorFor } from './colors.ts';
 import { isPart, isPlainName, items, nameOf, numberOf, part, parts, textOf, type Part } from './json.ts';
 import { cellLabels, kinds } from './kinds.ts';
 import {
@@ -15,6 +15,7 @@ import {
   labelsOf,
   seriesName,
   seriesOf,
+  unitsOf,
 } from './read.ts';
 import {
   cut,
@@ -76,7 +77,7 @@ export function designFree(option: ChartOption, setting: Setting): Designed {
       .find(Boolean);
     const direct = own || (typeof one['color'] === 'string' ? one['color'] : '');
     if (direct) return direct;
-    if (named.length === 1 && !isClearList) return theme.series[hash(names[place] ?? '') % 8] ?? theme.accent;
+    if (named.length === 1 && !isClearList) return colorAlone(names[place] ?? '', theme);
     return paletteAt(place);
   };
 
@@ -266,6 +267,8 @@ function gridAxes(content: Part, key: 'xAxis' | 'yAxis', setting: Setting): Part
   const isDown = key === 'yAxis';
   const others = parts(content[isDown ? 'xAxis' : 'yAxis']);
   const list = parts(content[key]);
+  // Its name is above the drawing.
+  const hasUnits = isDown && unitsOf(content).some(Boolean);
   return (list.length > 0 ? list : [{}]).map((axis, at): Part => {
     const isBase = isCategory(axis);
     const both = isBase && others.every(isCategory);
@@ -289,6 +292,7 @@ function gridAxes(content: Part, key: 'xAxis' | 'yAxis', setting: Setting): Part
       ...style,
       ...own,
       type: own['type'] ?? (isBase ? 'category' : 'value'),
+      ...(hasUnits ? { name: undefined } : {}),
       nameLocation: 'middle',
       splitNumber:
         own['splitNumber'] ??
