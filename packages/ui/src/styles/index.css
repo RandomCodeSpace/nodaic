@@ -14,6 +14,7 @@
 @import '../components/choice-list.css';
 @import '../components/code.css';
 @import '../components/code-block.css';
+@import '../components/color-choice.css';
 @import '../components/color-input.css';
 @import '../components/combobox.css';
 @import '../components/copy-button.css';
@@ -69,6 +70,7 @@
 @import '../components/rating.css';
 @import '../components/resize-handle.css';
 @import '../components/row.css';
+@import '../components/say.css';
 @import '../components/scroll-area.css';
 @import '../components/segmented.css';
 @import '../components/select.css';

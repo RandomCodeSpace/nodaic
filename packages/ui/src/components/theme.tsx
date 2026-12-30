@@ -10,6 +10,7 @@ import {
   type ReactElement,
   type ForwardedRef,
 } from 'react';
+import { copyLook } from './copy-look.ts';
 import { cx } from './cx.ts';
 import { PortalContext } from './portal-context.ts';
 import { withRef } from './with-ref.ts';
@@ -103,17 +104,7 @@ function addContainer(
 ): () => void {
   const container = document.createElement('div');
   container.className = 'nd-theme-popups nd';
-  const copy = (): void => {
-    const { colorScheme, direction } = getComputedStyle(part);
-    const dark = colorScheme.includes('dark');
-    set(container, 'data-nd-look', part.dataset['ndLook']);
-    // The scheme can come from an outer theme, from the bar of Transit or from the page.
-    set(container, 'data-nd-scheme', dark ? (colorScheme.includes('light') ? 'system' : 'dark') : 'light');
-    const motion = part.closest<HTMLElement>('[data-nd-motion]');
-    set(container, 'data-nd-motion', motion?.dataset['ndMotion']);
-    set(container, 'dir', direction);
-    set(container, 'lang', part.closest<HTMLElement>('[lang]')?.lang);
-  };
+  const copy = (): void => copyLook(part, container);
   copy();
   // A modal dialog around the theme hides the rest of the page from a screen reader. Base UI keeps only
   // what has this attribute and is beside its dialog.
@@ -131,10 +122,4 @@ function addContainer(
     container.remove();
     tell(null);
   };
-}
-
-function set(element: HTMLElement, name: string, value: string | undefined): void {
-  if (value === undefined) element.removeAttribute(name);
-  // The same value again would tell each observer.
-  else if (element.getAttribute(name) !== value) element.setAttribute(name, value);
 }

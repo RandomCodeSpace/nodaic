@@ -1286,3 +1286,38 @@ export const codes = [
   // @ts-expect-error -- there are three sizes
   <ui.QrCode key="" value={text} label="Open this page" size={200} />,
 ];
+
+const hues = [
+  { value: 'blue', label: 'Blue', series: 1 },
+  { value: 'sand', label: 'Sand', color: '#e8dcc0' },
+] as const;
+
+/** One color from a few. */
+export const hueChoices = [
+  <ui.ColorChoice key="" label="Color" options={hues} defaultValue="sand" name="color" />,
+  <ui.ColorChoice key="" options={hues} value="blue" onValueChange={(hue: 'blue' | 'sand') => hue} />,
+  // @ts-expect-error -- no option has this value
+  <ui.ColorChoice key="" options={hues} defaultValue="red" />,
+  // @ts-expect-error -- nobody could change this value
+  <ui.ColorChoice key="" options={hues} value="blue" />,
+  // @ts-expect-error -- a color needs a name
+  <ui.ColorChoice key="" options={[{ value: 'a', label: '', series: 1 }]} />,
+  // @ts-expect-error -- the look has 8 colors of data
+  <ui.ColorChoice key="" options={[{ value: 'a', label: 'A', series: 9 }]} />,
+  // @ts-expect-error -- it is one color, not two
+  <ui.ColorChoice key="" options={[{ value: 'a', label: 'A', series: 1, color: '#000000' }]} />,
+  // @ts-expect-error -- a mark needs a color
+  <ui.ColorChoice key="" options={[{ value: 'a', label: 'A' }]} />,
+];
+
+/** A result at a control. */
+export function results(control: Element | null): (() => void)[] {
+  return [
+    ui.say(control, 'Nothing to do'),
+    ui.say(control, text),
+    // @ts-expect-error -- it says nothing
+    ui.say(control, ''),
+    // @ts-expect-error -- it is an element, and not its name
+    ui.say('#save', 'Saved'),
+  ];
+}
