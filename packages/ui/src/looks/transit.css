@@ -146,6 +146,7 @@
     --nd-edge-raised: 0 0 0 1.5px light-dark(#c3cac6, #41484c);
     --nd-edge-float:
       0 0 0 1.5px light-dark(#c3cac6, #4d555a), 0 10px 22px -6px light-dark(#00000047, #000000b3);
+    --nd-edge-window: var(--nd-edge-float);
     --nd-edge-thumb: 0 0 #0000;
     --nd-edge-knob: 0 0 #0000;
     --nd-note-line: 2px;
@@ -157,6 +158,8 @@
     --nd-font-mono:
       'Overpass Mono Variable', 'Overpass Mono', ui-monospace, 'SF Mono', 'Cascadia Code', monospace;
     --nd-text-m: 0.90625rem;
+    --nd-text-xl: 1.1875rem;
+    --nd-text-xs: 0.78125rem;
     --nd-weight: 450;
     --nd-weight-medium: 650;
     --nd-weight-strong: 700;

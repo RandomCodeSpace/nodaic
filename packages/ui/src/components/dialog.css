@@ -25,7 +25,7 @@
     border: 1px solid transparent;
     --nd-surface: var(--nd-float);
     background: var(--nd-float);
-    box-shadow: var(--nd-edge-float);
+    box-shadow: var(--nd-edge-window);
     color: var(--nd-ink);
     outline: 0;
     overflow: hidden auto;
