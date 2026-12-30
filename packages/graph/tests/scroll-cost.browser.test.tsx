@@ -1,12 +1,16 @@
 // What a graph and a diagram cost while a person scrolls a long page, for example a conversation with many of them.
 import '../src/styles.css';
 import './tall.css';
+import type { ReactElement } from 'react';
 import { renderToString } from 'react-dom/server';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import { setLook } from '../../ui/tests/setup.ts';
-import { MermaidBlock } from '../src/mermaid/index.ts';
+import { GraphPicture } from '../src/index.ts';
+import { layoutGraph } from '../src/layout.ts';
+import { MermaidBlock, MermaidPicture } from '../src/mermaid/index.ts';
+import type { GraphEdge, GraphItem } from '../src/types.ts';
 import { ready } from './parts.tsx';
 
 vi.setConfig({ testTimeout: 30_000 });
@@ -116,3 +120,65 @@ describe('a diagram in a text is no container, because each one costs a pass of 
     }
   });
 });
+
+const chain = (count: number): ReactElement => {
+  const nodes = Array.from({ length: count }, (_, at) => ({
+    id: `n${String(at)}`,
+    label: `Step ${String(at)}`,
+  }));
+  const edges = nodes.slice(1).map(({ id }, at) => ({ from: `n${String(at)}`, to: id }));
+  return (
+    <GraphPicture label={`${String(count)} steps`} {...layoutGraph<GraphItem, GraphEdge>(nodes, edges)} />
+  );
+};
+const animationsOf = (root: Element): number[] =>
+  [...root.querySelectorAll('.nd-graph-paper')]
+    .filter(({ clientWidth }) => clientWidth > 0)
+    .map((paper) => paper.getAnimations().length);
+
+/**
+ * The soft edge needs three animations on the scroll position of its box. The browser counts them in each picture, also if
+ * the box has nothing to scroll and they do nothing. So a picture that fits has none.
+ */
+describe.runIf(CSS.supports('animation-timeline: scroll()'))(
+  'a picture that is complete has no animation for its soft edge, because each one costs time while the page scrolls',
+  () => {
+    test('a picture of a graph, of a flowchart, of a different diagram, and in a block', async () => {
+      const screen = await render(
+        <>
+          {chain(2)}
+          <MermaidPicture text={low} />
+          <MermaidPicture text={'pie\n "a" : 1\n "b" : 2'} />
+          <MermaidBlock text={high} />
+        </>,
+      );
+      await ready(screen.container);
+      await expect.poll(() => animationsOf(screen.container), slow).toEqual([0, 0, 0, 0]);
+    });
+
+    test('it comes back when the place is too narrow, with its soft edge', async () => {
+      const box = document.createElement('div');
+      document.body.append(box);
+      const screen = await render(chain(6), { container: box });
+      const masks = (): string => getComputedStyle(find(box, '.nd-graph-paper')).maskImage;
+      await expect.poll(() => animationsOf(box), slow).toEqual([0]);
+      expect(masks()).toBe('none');
+      box.style.inlineSize = '300px';
+      await expect.poll(() => animationsOf(box), slow).toEqual([3]);
+      await expect.poll(masks, slow).toMatch(/gradient/);
+      box.style.inlineSize = '';
+      await expect.poll(() => animationsOf(box), slow).toEqual([0]);
+      await screen.unmount();
+      box.remove();
+    });
+
+    test('HTML without a script always has them, because nobody measures it there', () => {
+      const box = document.createElement('div');
+      box.append(...new DOMParser().parseFromString(renderToString(chain(6)), 'text/html').body.children);
+      box.style.inlineSize = '300px';
+      document.body.append(box);
+      expect(animationsOf(box)).toEqual([3]);
+      box.remove();
+    });
+  },
+);
