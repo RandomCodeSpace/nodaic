@@ -12,8 +12,8 @@
       background: var(--nd-picture-scrim);
     }
 
-    /* A newer window has the shade, or this window needs none: `shades.ts`. */
-    &:is([data-starting-style], [data-ending-style], [data-below], [data-clear]) {
+    /* A window beside its control needs none: `shades.ts`. */
+    &:is([data-starting-style], [data-ending-style], [data-clear]) {
       opacity: 0;
     }
   }
@@ -166,13 +166,6 @@
       inline-size: min(36rem, 100vw - 1rem, var(--nd-beside-width, 100vw));
       max-block-size: min(80dvh, var(--nd-beside-room, 80dvh));
       margin: 0;
-    }
-
-    /* On the window of its anchor, it needs a ground that is different from the one below it. */
-    &[data-over] {
-      --nd-surface: var(--nd-float);
-      --nd-step-one: var(--nd-nested);
-      --nd-step-two: var(--nd-raised);
     }
 
     &[data-starting-style],

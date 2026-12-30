@@ -516,7 +516,7 @@ test('SharedMenu and ContextMenu can be a sheet too', async () => {
   expect(box('.nd-menu-sheet').bottom).toBe(700);
 });
 
-test('over a dialog, only one ground is dim', async () => {
+test('over a dialog, both have a shade, and the one of the dialog does not change', async () => {
   await render(
     <Dialog defaultOpen title="Settings">
       <Models />
@@ -527,7 +527,7 @@ test('over a dialog, only one ground is dim', async () => {
   const dim = [...document.querySelectorAll('.nd-backdrop')].filter(
     (ground) => getComputedStyle(ground).opacity === '1',
   );
-  expect(dim).toHaveLength(1);
+  expect(dim).toHaveLength(2);
   await page.getByRole('button', { name: 'Close' }).last().click();
   await expect.poll(sheet).toBeNull();
   await expect.element(page.getByRole('dialog')).toBeVisible();
