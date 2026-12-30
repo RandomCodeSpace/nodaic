@@ -44,7 +44,7 @@ import {
 import type { DiffHunk, DiffStatus } from './diff-parse.ts';
 import { useDiffWords, type DiffWords as Words } from './diff-words.ts';
 import { useLayoutEffect } from './use-layout-effect.ts';
-import { cutName, FileName, FullName } from './file-name.tsx';
+import { cutName, EdgeFolder, FileName, FullName } from './file-name.tsx';
 import { ArrowRightIcon, CloseIcon, EditIcon } from './icons.tsx';
 import { TextArea } from './input.tsx';
 import type { NativeProps } from './native-props.ts';
@@ -276,7 +276,7 @@ export const Diff = withRef(function Diff<Path extends string>(
                   </span>
                 </>
               ) : null}
-              <FileName path={path} />
+              <FileName path={path} onEdge />
             </span>
             {counts}
           </span>
@@ -376,11 +376,7 @@ function OneName({
       <span className="nd-diff-names nd" dir="ltr">
         {/* A screen reader and a copy would take the parts as different words. */}
         <span className="nd-hidden nd">{path}</span>
-        {folder === '' ? null : (
-          <span className="nd-cut-name-folder nd" aria-hidden="true">
-            {folder}
-          </span>
-        )}
+        {folder === '' ? null : <EdgeFolder folder={folder} />}
         <span className="nd-diff-own nd">
           <span className="nd-cut-name-own nd" aria-hidden="true">
             <span className="nd-cut-name-start nd">{start}</span>

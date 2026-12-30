@@ -14,9 +14,12 @@ complete file a [CodeView](../text/code-view.md).
 
 ## Put it in a panel
 
-The head of a diff stands on the page, as a heading. The card with the lines starts below it: it has the ground of all code
-and round corners. In a panel that has only the diff, set `variant="plain"`. Then the lines have no ground, no corners and no
-edge, and the panel is their surface.
+The head of a diff stands on the page, as a heading. The card with the lines starts below it: it has the ground of all code, a
+quiet line around it and round corners. The path starts on the edge of the card, and `aside` ends on it. The mark of a quiet
+button at the end is on the edge, so its ground needs some room beside the card: give a page 16 px or more at its sides.
+
+In a panel that has only the diff, set `variant="plain"`. Then the lines have no ground, no corners and no edge, and the panel is
+their surface. The head keeps its space to the edge of the panel.
 
 [A diff in a panel](../../../examples/diff/panel.tsx)
 
