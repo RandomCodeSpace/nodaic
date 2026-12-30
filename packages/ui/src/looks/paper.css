@@ -71,7 +71,7 @@
     --nd-knob-ring: 0.1875rem;
     /* The card with the words of the user, and the fill in it, for example of code */
     --nd-bubble: light-dark(#e1e7ee, #27323f);
-    --nd-bubble-fill: var(--nd-fill);
+    --nd-bubble-fill: light-dark(#fcfbf8, #17202a);
     --nd-radius-bubble: 1rem;
     /* The space around the words in that card */
     --nd-bubble-block: 0.375rem;
@@ -184,8 +184,8 @@
       0 28px 64px -12px light-dark(#342c1e42, #000000b3), inset 0 1px 0 light-dark(#ffffff00, #ffffff0d);
     /* Around the field of a message while a person writes in it. For the keyboard, there is the line in `focus`. */
     --nd-edge-focus:
-      0 0 0 1px color-mix(in srgb, var(--nd-accent) 60%, transparent),
-      0 0 0 4px color-mix(in srgb, var(--nd-accent) 14%, transparent);
+      0 0 0 1px color-mix(in srgb, var(--nd-accent) 38%, transparent),
+      0 0 0 3px color-mix(in srgb, var(--nd-accent) 7%, transparent);
     --nd-edge-thumb: 0 0 0 0.5px light-dark(#00000014, #0000004d), 0 1px 2px light-dark(#00000029, #00000066);
     --nd-edge-knob: 0 1px 3px light-dark(#00000040, #00000080);
     --nd-note-line: 0px;
