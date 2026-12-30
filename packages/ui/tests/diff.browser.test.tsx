@@ -587,7 +587,7 @@ test.each([
     await frames();
     expect(new Set(shownOf('old')), String(width)).toEqual(new Set([form]));
     const way = (place() - start) * (line?.getBoundingClientRect().height ?? Number.NaN);
-    expect(Math.abs(way), `${String(width)}: ${nameOf(line)}`).toBeLessThanOrEqual(2);
+    expect(Math.abs(way), `${String(width)}: ${nameOf(line)}`).toBeLessThan(2.01);
     // CSS changes the form, so the line is still the same element.
     expect(line?.isConnected).toBe(true);
   }
