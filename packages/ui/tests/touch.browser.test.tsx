@@ -40,7 +40,7 @@ describe.runIf(server.browser === 'chromium')('with a finger', () => {
   ];
   test.each(examples)('%s has areas of 44 px', async (_, part) => {
     await render(part);
-    // The button in each line of a change or of a file is as high as the line. A higher one would lie on the next line.
-    expect(small('.nd-diff-add, .nd-code-view-press')).toEqual([]);
+    // A button in a line of a change or of a file is as high as the line. A higher one would lie on the next line.
+    expect(small('.nd-diff-add, .nd-code-view-press, .nd-code-view-gone')).toEqual([]);
   });
 });

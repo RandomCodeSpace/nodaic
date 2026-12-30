@@ -105,9 +105,9 @@ describe.each(looks)('%s', (name) => {
       const light = Math.max(...flash);
       expect(Math.max(...own)).toBe(light);
       expect(light).toBeGreaterThan(0.4);
-      const [red, green, blue] = color(look, 'code-light', scheme);
-      const lines = ['raised', 'diff-added', 'diff-removed', 'row-selected'];
-      const words = ['ink', 'dim', ...[...tones, ...series].map((each) => `${each}-text`)];
+      const [red, green, blue] = color(look, 'light', scheme);
+      const lines = [...surfaces, 'diff-added', 'diff-removed', 'row-selected'];
+      const words = ['ink', 'dim', 'link', ...[...tones, ...series].map((each) => `${each}-text`)];
       for (const strength of [0, light / 2, light])
         expect(
           lines.flatMap((line) => {

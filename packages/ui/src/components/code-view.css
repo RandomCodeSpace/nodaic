@@ -128,16 +128,6 @@
     min-block-size: 1.328125rem;
     background: var(--nd-code-view-back);
 
-    /* The light of a jump lies below the text, so that a person can read the line at once. */
-    &[data-nd-flash] {
-      isolation: isolate;
-
-      &::after {
-        z-index: -1;
-        background: var(--nd-code-light);
-      }
-    }
-
     &[data-nd-change='added'] {
       --nd-code-view-back: var(--nd-diff-added);
       --nd-code-view-ink: var(--nd-success-text);
@@ -171,7 +161,7 @@
       position: absolute;
       inset: 0;
       z-index: -1;
-      background: var(--nd-code-light);
+      background: var(--nd-light);
       opacity: 0;
       pointer-events: none;
       animation: nd-code-light 600ms var(--nd-ease);
