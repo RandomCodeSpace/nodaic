@@ -107,6 +107,8 @@ export const MermaidBlock = withRef(function MermaidBlock(
     return possible.includes(wanted) ? wanted : (possible.find((one) => one !== 'live') ?? 'picture');
   };
   const canDraw = !growing && !fault;
+  // A press that waits for a drawing ends with a mistake. The view must not open later by itself.
+  if (large && fault) setLarge(false);
 
   const measured = useWidth(body, where);
   const { width } = measured;
@@ -168,7 +170,9 @@ export const MermaidBlock = withRef(function MermaidBlock(
           <IconButton
             size="small"
             label={words.largeView}
-            disabled={!loaded || growing}
+            // While the drawing is not there, a press waits for it. A button that changes after each drawing costs time while a
+            // person scrolls.
+            disabled={growing || fault !== undefined}
             onClick={() => {
               setLarge(true);
             }}
@@ -214,7 +218,7 @@ export const MermaidBlock = withRef(function MermaidBlock(
           </div>
         )}
       </div>
-      {large && loaded ? (
+      {large && loaded && !growing ? (
         <Suspense>
           <LargeView
             loaded={loaded}

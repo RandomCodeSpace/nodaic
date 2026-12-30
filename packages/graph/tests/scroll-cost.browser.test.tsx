@@ -101,6 +101,64 @@ describe('a diagram in a text is no container, because each one costs a pass of 
     box.remove();
   });
 
+  test('the head does not change after its first drawing: each change is one more pass of the style', async () => {
+    // The first block of a page measures. The next ones have mostly the same width.
+    const first = await render(<MermaidBlock text={high} />);
+    await ready(first.container);
+    await expect.poll(() => first.container.querySelector('[data-room="wide"]'), slow).not.toBeNull();
+    const changes: string[] = [];
+    const watch = new MutationObserver((records) => {
+      // React takes the name of an input away and writes it again, so only the first value and the last one count.
+      const seen = new Map<Node, Set<string>>();
+      for (const { attributeName, oldValue, target } of records) {
+        const names = seen.get(target) ?? new Set();
+        const name = attributeName ?? '';
+        if (!(target instanceof Element) || target.closest('.nd-diagram-body') || names.has(name)) continue;
+        seen.set(target, names.add(name));
+        if (target.getAttribute(name) !== oldValue)
+          changes.push(`${target.getAttribute('class') ?? target.tagName} ${name}`);
+      }
+    });
+    const box = document.createElement('div');
+    document.body.append(box);
+    const screen = await render(<MermaidBlock text={high.replace('Read', 'Look')} />, { container: box });
+    // React itself sets some attributes of an input while it puts it into the page.
+    watch.observe(box, { attributes: true, attributeOldValue: true, subtree: true });
+    await ready(box);
+    await new Promise((done) => {
+      setTimeout(done, 100);
+    });
+    watch.disconnect();
+    expect(box.querySelector('[data-room="wide"]')).not.toBeNull();
+    // The figure says when it is busy. A screen reader needs that.
+    expect(changes.filter((name) => !name.endsWith('aria-busy'))).toEqual([]);
+    await screen.unmount();
+    box.remove();
+  });
+
+  test('a press on the button for the large view waits for the drawing', async () => {
+    const screen = await render(<MermaidBlock text={high.replace('Read', 'Wait')} />);
+    const button = screen.getByRole('button', { name: 'Large view' });
+    expect(screen.container.querySelector('.nd-graph-drawing')).toBeNull();
+    await expect.element(button).toBeEnabled();
+    await button.click();
+    await expect.element(screen.getByRole('dialog', { name: 'Flowchart' })).toBeVisible();
+    await userEvent.keyboard('{Escape}');
+    // A text with a mistake has no large view.
+    await screen.rerender(<MermaidBlock text={'flowchart LR\n a --> ['} />);
+    await expect.element(button).toBeDisabled();
+    // A press before the mistake is known does not open the view after the next correct text.
+    await screen.rerender(<MermaidBlock text={high.replace('Read', 'Late')} />);
+    await expect.element(button).toBeEnabled();
+    await button.click();
+    await screen.rerender(<MermaidBlock text={'flowchart LR\n b --> ['} />);
+    await expect.element(button).toBeDisabled();
+    await screen.rerender(<MermaidBlock text={high.replace('Read', 'Later')} />);
+    await ready(screen.container);
+    await expect.element(button).toBeEnabled();
+    expect(document.querySelector('dialog[open], [role="dialog"]')).toBeNull();
+  });
+
   test('the buttons of a live graph come with the pointer, but not in a low place', async () => {
     for (const [text, opacity] of [
       [high, '1'],
