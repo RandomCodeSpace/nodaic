@@ -1,5 +1,6 @@
 // Everything that a long history does without React: it reads pages, it follows the end, and it holds the text of the
 // reader while pages come in and go out.
+import { exact, followsAfter, near, toGo } from './follow-end.ts';
 import { goInto, moves, type Going, type GoToOptions } from './go-to.ts';
 import { pagePlace, rowOf } from './page-place.ts';
 import {
@@ -78,7 +79,8 @@ export interface PageHost<Item extends PageItem> {
   /** With `soft`, React can do more important work first. */
   change: (action: PageAction<Item>, soft: boolean) => void;
   status: (next: Partial<PageStatus>) => void;
-  following: (next: boolean) => void;
+  /** The reader sees the end of the items in the page, or not any more. */
+  atEnd: (next: boolean) => void;
 }
 
 export interface PagePlaceParts {
@@ -107,14 +109,14 @@ export interface JumpOptions extends GoToOptions {
   signal?: AbortSignal;
 }
 
-/** The reader is at the end if less than this is below the window, in pixels. */
-const near = 32;
 /** A read that needs longer than this failed. */
 const patience = 10_000;
 /** The reader rests, or a phone does not scroll on its own any more. */
 const rest = 150;
 /** A function can ask for so many pages. */
 const mostPages = 40;
+/** With these, a person scrolls. */
+const inputs = ['wheel', 'touchmove', 'keydown', 'pointerdown'] as const;
 
 type Place = { end: true } | { end?: never; id: string; top: number };
 const places = new Map<string, Place>();
@@ -164,12 +166,13 @@ export function pageEngine<Item extends PageItem>(
 ): PageEngine<Item> {
   let { window, items, tail } = started;
   const place = pagePlace(view, list);
+  /** The list stays at its end. A reader who is only near it reads something, so the text stays. */
   let following = true;
-  /**
-   * How far above the end the reader stands while the list follows its end. This place stays, until something new comes in
-   * below it.
-   */
-  let apart = 0;
+  /** The list must still go to its end, because the browser could not scroll yet. */
+  let owes = false;
+  let told = true;
+  /** The last moment of a wheel, a finger, a key or a press in the list. */
+  let input = -Infinity;
   /** Where the reader moves. A page never reads in the other direction. */
   let direction: Side | null = null;
   /** The heights of the two rooms. */
@@ -203,8 +206,7 @@ export function pageEngine<Item extends PageItem>(
   const isQuiet = (): boolean => !phone || (!finger && performance.now() - scrolledAt >= rest);
 
   const hasEnd = (): boolean => !hasMore(window, 'newer');
-  const toGo = (box = view.clientHeight): number => view.scrollHeight - view.scrollTop - box;
-  const isNearEnd = (box?: number): boolean => toGo(box) < near;
+  const isNearEnd = (): boolean => hasEnd() && toGo(view) < near;
   const reach = (): number => Math.min(Math.max(view.clientHeight * 3, 200), 1600);
   /** How much is above and below the window. It is below 0 if the reader is in an empty room. */
   const room = (): { older: number; newer: number } => {
@@ -216,10 +218,14 @@ export function pageEngine<Item extends PageItem>(
     return items.length > 0 && Math.min(older, newer) < -view.clientHeight + 1;
   };
 
-  const follow = (next: boolean): void => {
-    if (following === next) return;
+  const tell = (next: boolean): void => {
+    if (told === next) return;
+    told = next;
+    host().atEnd(next);
+  };
+  const follow = (next: boolean, atEnd = next): void => {
     following = next;
-    host().following(next);
+    tell(atEnd);
   };
 
   const later = (): void => {
@@ -244,15 +250,17 @@ export function pageEngine<Item extends PageItem>(
     lastTop = written;
   };
   const toBottom = (): void => {
-    if (toGo() >= 1) {
+    if (toGo(view) >= 1) {
       if (!isQuiet()) {
+        owes = true;
         later();
         return;
       }
       view.scrollTop = view.scrollHeight;
       wrote();
     }
-    apart = 0;
+    // WebKit can refuse a scroll into new height until the next picture.
+    owes = toGo(view) >= exact;
   };
 
   /**
@@ -314,12 +322,6 @@ export function pageEngine<Item extends PageItem>(
     );
   };
 
-  /** The list follows its end, but a reader a little above it moves only for something new. */
-  const toNew = (): void => {
-    // The browser rounds the heights, so one pixel more is nothing new.
-    if (apart < 1 || toGo() >= apart + 2) toBottom();
-  };
-
   /** Holds the text after something in the page has a new height. */
   const hold = (): void => {
     if (going) {
@@ -327,9 +329,13 @@ export function pageEngine<Item extends PageItem>(
       wrote();
       return;
     }
-    const follows = following && hasEnd();
-    if ((!follows || apart >= 1) && (!anchored || view.scrollTop < 1)) shift(true);
-    if (follows) toNew();
+    if (following && hasEnd()) {
+      toBottom();
+      return;
+    }
+    if (!anchored || view.scrollTop < 1) shift(true);
+    // An answer grows below the reader, and nothing scrolls.
+    tell(isNearEnd());
   };
 
   /** Reads one time. `done` runs at once if the application has the page. */
@@ -605,8 +611,7 @@ export function pageEngine<Item extends PageItem>(
         going = null;
         if (ended) return;
         wrote();
-        if (hasEnd() && isNearEnd()) follow(true);
-        apart = toGo();
+        follow(hasEnd() && toGo(view) < exact, isNearEnd());
         place.mark();
         trim();
       },
@@ -802,11 +807,12 @@ export function pageEngine<Item extends PageItem>(
       arrive({ type: 'start', page }, () => {
         const row = rowOf(list, id);
         host().status({ first: undefined });
-        host().following(false);
+        tell(false);
         if (!row) return;
         view.scrollTop += row.getBoundingClientRect().top - view.getBoundingClientRect().top - top;
         wrote();
         place.mark();
+        tell(isNearEnd());
       });
     } catch {
       // The item is not there any more.
@@ -963,8 +969,7 @@ export function pageEngine<Item extends PageItem>(
     if (going) hold();
     else if (following && hasEnd()) {
       if (holds && !run) shift(false);
-      else apart = 0;
-      toNew();
+      toBottom();
     } else if (inRoom) place.mark();
     else shift(false);
     lastTop = view.scrollTop;
@@ -1006,17 +1011,11 @@ export function pageEngine<Item extends PageItem>(
     later();
     if (going || (journey && following)) return;
     if (moved !== 0 && !own) direction = moved < 0 ? 'older' : 'newer';
-    if (!hasEnd()) follow(false);
-    else if (isNearEnd()) follow(true);
-    // The field below grew, and the content got shorter in the same picture. Then the browser stops at the old end.
-    else if (moved < 0 && !own && !isNearEnd(height)) follow(false);
+    following = hasEnd() && followsAfter(view, following, moved < 0 && !own, height, input);
+    tell(following || isNearEnd());
     if (!following && !journey) {
       if (!anchored && placed && items.length > 0 && !own) shift(true);
       else place.mark();
-    } else if (following && moved !== 0 && !own) {
-      // With the old height of the box, because the field below can have grown since then.
-      apart = toGo(height);
-      place.mark();
     }
     consider();
   };
@@ -1027,7 +1026,8 @@ export function pageEngine<Item extends PageItem>(
       later();
       return;
     }
-    hold();
+    // A reader who follows the end moves only for something new, and the observer of the sizes sees that.
+    if (!following || !hasEnd() || owes || going) hold();
     take('older');
     take('newer');
     if (journey || going) return;
@@ -1086,8 +1086,13 @@ export function pageEngine<Item extends PageItem>(
     if (event.type === 'touchmove' && Math.abs(y - touched) > 4) want(y > touched ? 'older' : 'newer');
     touched = y;
   };
+  const person = (): void => {
+    input = performance.now();
+  };
   const passive = { passive: true };
   const touches = ['touchstart', 'touchmove', 'touchend', 'touchcancel'] as const;
+  // First, because the reader can move the box in the same event.
+  for (const name of inputs) view.addEventListener(name, person, passive);
   view.addEventListener('scroll', scrolled, passive);
   view.addEventListener('wheel', wheel, passive);
   view.addEventListener('keydown', key);
@@ -1124,6 +1129,7 @@ export function pageEngine<Item extends PageItem>(
       clearTimeout(timer);
       cancelAnimationFrame(frame);
       sizes.disconnect();
+      for (const name of inputs) view.removeEventListener(name, person);
       view.removeEventListener('scroll', scrolled);
       view.removeEventListener('wheel', wheel);
       view.removeEventListener('keydown', key);

@@ -18,6 +18,7 @@ import {
   scroll,
   seen,
   Server,
+  still,
   topOf,
   view,
   wait,
@@ -264,6 +265,16 @@ test('coming back shows the same row at the same place', async () => {
   screen = await render(<App read={from.read} memory="one" />);
   await quiet(from);
   expect(isAtEnd()).toBe(true);
+  // Near the end is a place too.
+  await userEvent.wheel(view(), { delta: { y: -20 } });
+  await still();
+  await quiet(from);
+  const near = topOf(find('#m2999'));
+  expect(isAtEnd()).toBe(false);
+  await screen.unmount();
+  await render(<App read={from.read} memory="one" />);
+  await quiet(from);
+  expect(Math.abs(topOf(find('#m2999')) - near)).toBeLessThan(1);
 });
 
 describe('a server with a fault', () => {
