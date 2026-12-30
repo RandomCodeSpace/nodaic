@@ -99,7 +99,7 @@ export const FileCard = withRef(function FileCard(
   // In a draft, the letters are already at the end of the name, so the icon says only a picture or a different file.
   const icon = error ? <AlertIcon /> : pictures.test(name) ? <ImageIcon /> : <FileIcon />;
   const address = safeHref(href);
-  const shown = <FileName path={name} inOne={variant === 'line'} />;
+  const shown = <FileName path={name} inOne={variant !== 'card'} />;
   // An empty file has 0 of 0 bytes, and that is not a number.
   const sent = progress === undefined ? undefined : Math.min(1, Math.max(0, progress || 0));
   return (

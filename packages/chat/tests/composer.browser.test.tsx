@@ -878,8 +878,12 @@ test('a file in the field is small and flat, and keeps its height with a bar', a
   const flat = cards.slice(0, 4);
   expect(flat.map((card) => card.getBoundingClientRect().height)).toEqual([44, 44, 44, 44]);
   expect(flat.map((card) => getComputedStyle(card).boxShadow)).toEqual(['none', 'none', 'none', 'none']);
-  // One width, so the names and the buttons stand below each other.
-  expect(flat.map((card) => card.getBoundingClientRect().width)).toEqual([240, 240, 240, 240]);
+  // As wide as its words, so no empty place is before the button.
+  for (const card of flat) {
+    const { width } = card.getBoundingClientRect();
+    expect(width).toBeGreaterThanOrEqual(128);
+    expect(width).toBeLessThanOrEqual(288);
+  }
   // An icon stands in the tile, because the name already ends with the letters.
   const tiles = flat.map((card) => card.querySelector('.nd-file-card-kind'));
   expect(tiles.map((tile) => [tile?.textContent, tile?.querySelectorAll('svg').length])).toEqual(
@@ -887,6 +891,29 @@ test('a file in the field is small and flat, and keeps its height with a bar', a
   );
   expect(new Set(tiles.map((tile) => tile?.getBoundingClientRect().width))).toEqual(new Set([36]));
   expect(cards[4]?.getBoundingClientRect().height).toBeGreaterThan(50);
+  await expectNoFaults();
+});
+
+test('in a draft on a phone, a long name takes two lines, and its end always shows', async () => {
+  await page.viewport(390, 800);
+  onTestFinished(() => page.viewport(1024, 768));
+  const long = 'quarterly-report-of-the-payments-team-with-every-region-2026.txt';
+  await render(
+    <Composer
+      onSend={nothing}
+      attachments={
+        <>
+          <FileCard name={long} size="14 B" onRemove={nothing} />
+          <FileCard name={`very-${long.repeat(2)}`} size="14 B" onRemove={nothing} />
+          <FileCard name="a.md" size="14 B" onRemove={nothing} />
+        </>
+      }
+    />,
+  );
+  const heights = [...document.querySelectorAll<HTMLElement>('.nd-file-card')].map(
+    (card) => card.offsetHeight,
+  );
+  expect(heights).toEqual([60, 60, 44]);
   await expectNoFaults();
 });
 

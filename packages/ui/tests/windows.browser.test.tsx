@@ -898,6 +898,13 @@ describe('ConfirmDialog', () => {
     expect(attributes()).toEqual(before);
   });
 
+  test('on a phone, the question stands at the bottom, and its control looks as before', async () => {
+    await page.viewport(390, 700);
+    await render(<Ask />);
+    await ask();
+    expect(find('#control').hasAttribute('data-popup-open')).toBe(false);
+  });
+
   test.each(['secondary', 'quiet', 'danger', 'primary'] as const)(
     'a %s button has the ground of an open one, with a trigger and with an anchor',
     async (variant) => {

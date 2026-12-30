@@ -139,7 +139,8 @@ export const ConfirmDialog = withRef(function ConfirmDialog<
     isOnDim,
   );
   const { shown, change } = state;
-  useOpenControl(shown, rest.anchor);
+  // On a phone, the question stands at the bottom, and the control would look forgotten under the shade.
+  useOpenControl(shown && small, rest.anchor);
   // Each opening has its own number, because the parts of the last one stay until they are out of view.
   const [opening, setOpening] = useState({ shown, count: 0 });
   if (opening.shown !== shown) setOpening({ shown, count: opening.count + (shown ? 1 : 0) });
