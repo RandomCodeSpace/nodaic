@@ -55,7 +55,7 @@
       display: none;
     }
 
-    & .nd-menu-reason {
+    & :is(.nd-menu-detail, .nd-menu-reason) {
       max-inline-size: none;
     }
   }
