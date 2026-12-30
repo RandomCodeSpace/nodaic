@@ -28,6 +28,8 @@ export type Stop<Value extends string = string, Label extends string = string> =
 /** A small button in the title line. */
 export interface StopTrackAction<Label extends string = string> {
   label: Name<Label>;
+  /** A longer name for a screen reader, for example "Default effort" for "Default". The visible words must be in it. */
+  'aria-label'?: NoInfer<`${string}${Label}${string}`> | undefined;
   /** A small icon before the words. */
   icon?: ReactNode;
   onClick: () => void;
@@ -52,6 +54,8 @@ interface StopTrackBase<
    * says the chosen one, for example the button that opens the menu. Use it with `ends`, or the line below is empty.
    */
   names?: 'always' | 'title' | 'pointed';
+  /** Stands in the place of the name while no stop is chosen, for example "Automatic". */
+  emptyText?: string;
   /** For example "Default", which goes back to the normal stop. */
   action?: StopTrackAction<Own>;
   /** The name of the value in a form. */
@@ -97,6 +101,7 @@ export const StopTrack = withRef(function StopTrack<
     action,
     ends,
     names = 'always',
+    emptyText,
     name,
     value,
     defaultValue,
@@ -134,6 +139,8 @@ export const StopTrack = withRef(function StopTrack<
   const chosen = options.findIndex((option) => option.value === held);
   const has = (wanted: Value | null): boolean => options.some((option) => option.value === wanted);
   const shown = has(pointed) ? pointed : has(focused) ? focused : names === 'pointed' ? null : held;
+  const isEmpty = chosen < 0 && Boolean(emptyText);
+  const emptyId = `${id}empty`;
 
   /** Why a stop is off. The person sees it all the time, because a finger does not point. */
   const reasons = new Map<string, { at: number; labels: string[] }>();
@@ -196,6 +203,18 @@ export const StopTrack = withRef(function StopTrack<
       {option.label}
     </span>
   ));
+  if (emptyText)
+    all.push(
+      <span
+        key="empty text"
+        id={emptyId}
+        className="nd-stop-track-name nd"
+        data-shown={(isEmpty && names !== 'pointed' && !has(shown ?? null)) || undefined}
+        data-chosen={isEmpty || undefined}
+      >
+        {emptyText}
+      </span>,
+    );
 
   return (
     <div
@@ -219,6 +238,7 @@ export const StopTrack = withRef(function StopTrack<
                 flush={inMenu && !inTitle ? 'end' : false}
                 role={inMenu ? 'menuitem' : undefined}
                 disabled={action.disabled}
+                aria-label={action['aria-label']}
                 onClick={() => {
                   acted.current = true;
                   action.onClick();
@@ -241,6 +261,7 @@ export const StopTrack = withRef(function StopTrack<
         // A menu has groups, and its choices have a role of their own.
         role={inMenu ? 'group' : 'radiogroup'}
         aria-labelledby={`${id}title`}
+        aria-describedby={isEmpty ? emptyId : undefined}
         className="nd-stop-track-line nd"
         onKeyDown={keys}
         onPointerLeave={() => setPointed(null)}

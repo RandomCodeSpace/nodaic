@@ -44,6 +44,14 @@
     }
   }
 
+  /* It stays while the session scrolls. */
+  .nd-shell-foot {
+    display: flex;
+    justify-content: flex-end;
+    padding: 0.25rem 0.3125rem;
+    border-block-start: 1px solid var(--nd-code-rule);
+  }
+
   .nd-shell-list {
     margin: 0;
     padding: 0;

@@ -416,7 +416,8 @@
           margin: auto;
         }
 
-        & > * {
+        /* What has a color of its own. The words are transparent already. */
+        & > :is(svg, img, span, kbd) {
           opacity: 0;
         }
       }

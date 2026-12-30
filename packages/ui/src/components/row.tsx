@@ -17,6 +17,7 @@ import { useLayoutEffect } from './use-layout-effect.ts';
 import { Button, IconButton, IconLink } from './button.tsx';
 import type { Name, Off, Openable } from './closed-types.ts';
 import { cx } from './cx.ts';
+import { given } from './given.ts';
 import { ChevronRightIcon } from './icons.tsx';
 import { areaAttribute, buttonAttribute, type MenuButton } from './menu-attributes.ts';
 import type { NativeProps } from './native-props.ts';
@@ -183,10 +184,6 @@ type RowPress =
 export type RowProps<Action extends string = string> = RowBase<Action> & RowPress;
 
 /** `cond && <X />` gives `false`, and React draws nothing for it. */
-function given(part: ReactNode): boolean {
-  return part !== undefined && part !== null && part !== false && part !== '';
-}
-
 const sizes = ['tiny', 'small', 'medium', 'large'] as const;
 const currentAs = { current: 'true', page: 'page', location: 'location', pressed: undefined } as const;
 

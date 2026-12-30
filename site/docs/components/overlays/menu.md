@@ -35,6 +35,14 @@ A closed menu keeps no state. So keep the values in your application, or an item
 
 [Settings of a view](../../../examples/menu/choices.tsx)
 
+## Compare the choices
+
+`columns` gives a `MenuRadioGroup` one to three columns, and `cells` the values of an option, for example a price. The values
+stand on the line of the label, and the detail has the complete width below them. A quiet word stands in the place of a value
+that is not known. `columnsNote` says the unit one time for all.
+
+[Computers with their prices](../../../examples/menu/columns.tsx)
+
 ## Put a control in a menu
 
 `MenuContent` has a title and a control, for example a small [Segmented](../forms/segmented.md) or a

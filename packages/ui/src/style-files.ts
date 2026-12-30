@@ -69,7 +69,7 @@ export const styleFiles = {
     link: 'base icons visually-hidden',
     list: 'base',
     'mark-choice': 'base',
-    menu: 'base button dialog icons menu-sheet popup scroll-body scroll-more tone',
+    menu: 'base button dialog icons menu-sheet popup scroll-body scroll-more tone visually-hidden',
     'menu-sheet': 'base',
     'meter-mark': 'base',
     meters: 'base meter-mark tone',

@@ -28,7 +28,9 @@
     justify-content: space-between;
     gap: 0.75rem;
 
-    & > :not(:first-child) {
+    & > .nd-group-aside {
+      display: flex;
+      align-items: center;
       max-inline-size: 50%;
     }
   }

@@ -92,6 +92,14 @@ does not stop.
 
 Hold Ctrl or Command and scroll to zoom. The plain wheel scrolls the page. Drag to move the visible part.
 
+| Kind | What becomes larger |
+| --- | --- |
+| A chart with axes, and `themeRiver` | The axis below the pointer |
+| `graph`, `tree`, `sankey`, `treemap` | The complete drawing. An own `roam: false` in the option stops it |
+| All others, for example `pie`, `sunburst` and `gauge` | Nothing. They always show complete |
+
+In a `treemap` with more than one level, a press on a part makes this part large. The row below the treemap goes back.
+
 `ChartControls` gives buttons, and a line with two ends for each axis. They also work from the keyboard. Make a view
 with `useChartView`, and give it to the chart and to its controls. The controls can be in a different place.
 

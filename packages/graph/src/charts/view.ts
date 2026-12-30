@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { full, type Range, type ZoomAxis } from './read.ts';
+import { full, largest, type Range, type ZoomAxis } from './read.ts';
 
 /** What the controls show. A new object comes with each change. */
 export interface ViewState {
@@ -26,8 +26,6 @@ export interface Mover {
   /** What is at this part of an axis, in words. */
   label: (axis: string, percent: number) => string;
 }
-
-const largest = 12;
 
 /** The smallest part of an axis that stays visible: two categories, or 1%. */
 function smallest({ labels }: ZoomAxis): number {
@@ -122,6 +120,11 @@ export class ViewStore {
     const [from, to] = this.rangeOf(id);
     const by = Math.min(100 - to, Math.max(-from, percent));
     this.setRange(id, [from + by, to + by]);
+  }
+
+  /** A press in the drawing changed its size. */
+  follow(scale: number): void {
+    this.set({ scale });
   }
 
   reset(): void {

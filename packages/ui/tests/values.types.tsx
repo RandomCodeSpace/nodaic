@@ -1220,6 +1220,33 @@ export const menus = [
   />,
   // @ts-expect-error -- an option needs a text
   <ui.MenuRadioGroup key="" label="Size" options={[{ value: 's', label: '' }]} />,
+  <ui.MenuRadioGroup
+    key=""
+    label="Size"
+    columns={['Read', 'Write']}
+    columnsNote="Credits"
+    options={[
+      { value: 's', label: 'S', cells: ['1', <b key="">2</b>] },
+      { value: 'm', label: 'M', cells: ['1', null] },
+      { value: 'l', label: 'L' },
+    ]}
+    defaultValue="m"
+  />,
+  <ui.MenuRadioGroup
+    key=""
+    label="Size"
+    columns={['Read', 'Write']}
+    // @ts-expect-error -- there are two columns
+    options={[{ value: 's', label: 'S', cells: ['1'] }]}
+  />,
+  <ui.MenuRadioGroup
+    key=""
+    label="Size"
+    // @ts-expect-error -- the columns have no names
+    options={[{ value: 's', label: 'S', cells: ['1'] }]}
+  />,
+  // @ts-expect-error -- a note of no columns
+  <ui.MenuRadioGroup key="" label="Size" options={sizes} columnsNote="Credits" />,
   // @ts-expect-error -- the option is not off, so nobody sees the reason
   <ui.MenuRadioGroup key="" label="Size" options={[{ value: 's', label: 'S', reason: 'No room' }]} />,
   // @ts-expect-error -- a group needs a title
@@ -1358,6 +1385,20 @@ export const tracks = [
     action={{ label: 'Default', onClick: run }}
   />,
   <ui.StopTrack key="" label="Effort" options={stops} names="title" />,
+  <ui.StopTrack
+    key=""
+    label="Effort"
+    options={stops}
+    emptyText="Automatic"
+    action={{ label: 'Default', 'aria-label': 'Default effort', onClick: run }}
+  />,
+  <ui.StopTrack
+    key=""
+    label="Effort"
+    options={stops}
+    // @ts-expect-error -- a person says the words that they see
+    action={{ label: 'Default', 'aria-label': 'Normal effort', onClick: run }}
+  />,
   // @ts-expect-error -- there is no such place
   <ui.StopTrack key="" label="Effort" options={stops} names="head" />,
   // @ts-expect-error -- no stop has this value

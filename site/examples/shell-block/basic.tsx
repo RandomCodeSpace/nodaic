@@ -11,6 +11,7 @@ export default function Session(): ReactElement {
   return (
     <ShellBlock
       label="The check of the report"
+      copyAll
       entries={[
         { command: 'git status --short', output: status },
         { command: 'pnpm vitest run src/reports --reporter dot --max-workers 2', output: tests },

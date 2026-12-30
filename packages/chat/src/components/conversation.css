@@ -91,7 +91,7 @@
      * The browser does not draw a message that is not in the window. It keeps the height that the
      * message had, or uses this height before it drew the message one time.
      */
-    & > * {
+    & > :is(article, div, section, li) {
       content-visibility: var(--nd-own-far, auto);
       /* The browser cuts what is outside of such a message, also a line or the ring of the focus. */
       overflow-clip-margin: 0.25rem;
