@@ -193,10 +193,11 @@
   }
 
   .nd-stop-track-reason {
-    display: block;
+    margin-block-start: 0.125rem;
     color: var(--nd-dim);
     font-size: var(--nd-text-xs);
-    font-weight: var(--nd-weight);
+    line-height: 1.35;
+    overflow-wrap: anywhere;
   }
 
   /* Seven stops for a finger need more than the normal width of a menu. */

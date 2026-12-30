@@ -187,7 +187,12 @@ function listen(page: Document): void {
   on('mousedown', (event) => {
     if (swallow(event) || event.button !== 0 || event.ctrlKey) return;
     const control = controlOf(event.target, buttonAttribute);
-    if (!control) return;
+    if (!control) {
+      // The item has the focus from the pointer, so for the browser this press would change nothing, and the last key would
+      // still count. Then a button that gets the focus from the action would show the line for the keyboard.
+      if (itemOf(document.activeElement)) layerOf(event.target)?.list.focus(byPointer);
+      return;
+    }
     // The browser would take the focus out of the list.
     event.preventDefault();
     pressed = control;
@@ -414,6 +419,12 @@ function isOnTheWay(list: HTMLElement, now: Point): boolean {
   return now.y >= from.y + (top - from.y) * part - 4 && now.y <= from.y + (bottom - from.y) * part + 4;
 }
 
+/**
+ * The mouse moves the focus. The press on the button of a menu does not reach the browser, so after a letter in a text it
+ * would still show the line for the keyboard, here and at the next place that an application gives the focus to.
+ */
+export const byPointer: FocusOptions = { preventScroll: true, focusVisible: false };
+
 function goTo(layer: Layer | undefined, item: HTMLElement | null): void {
   const { activeElement } = document;
   const place = item ?? layer?.list ?? null;
@@ -424,13 +435,13 @@ function goTo(layer: Layer | undefined, item: HTMLElement | null): void {
   if (!layer) {
     // The highlight goes away with the pointer, but a submenu keeps its row.
     const last = layers.at(-1);
-    if (last && itemOf(activeElement)) last.list.focus({ preventScroll: true });
+    if (last && itemOf(activeElement)) last.list.focus(byPointer);
     return;
   }
   const submenu = submenuOf(layer);
   if (submenu && item && item !== submenu.control) close(submenu, 'hover');
-  if (item) item.focus({ preventScroll: true });
-  else if (itemOf(activeElement)) layer.list.focus({ preventScroll: true });
+  if (item) item.focus(byPointer);
+  else if (itemOf(activeElement)) layer.list.focus(byPointer);
   if (item && item !== submenu?.control && submenus.has(item))
     soon = setTimeout(() => openSubmenu(item, 'nothing', 'hover'), 100);
 }
@@ -478,9 +489,13 @@ export function stopsOf(list: HTMLElement): HTMLElement[] {
 }
 
 /** The highlight goes to a stop. */
-export function goToStop(list: HTMLElement, stop: HTMLElement | undefined): void {
+export function goToStop(
+  list: HTMLElement,
+  stop: HTMLElement | undefined,
+  how: FocusOptions = { preventScroll: true },
+): void {
   if (!stop) return;
-  stop.focus({ preventScroll: true });
+  stop.focus(how);
   // The title above the first item must show too.
   if (stop === stopsOf(list)[0]) list.scrollTop = 0;
   else stop.scrollIntoView({ block: 'nearest' });

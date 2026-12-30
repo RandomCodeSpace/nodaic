@@ -14,7 +14,8 @@ The place for the longest name is always there, so nothing moves.
 
 ## Say why a stop is off
 
-Give the stop `disabled` and a `reason`. The keys reach it, and the reason shows below its name. Nobody can choose it.
+Give the stop `disabled` and a `reason`. The track shows the reason all the time, for example "Highest: This computer has
+too little memory." Stops with the same reason have one line together. The keys reach such a stop, and nobody can choose it.
 
 ## Use it in a menu
 

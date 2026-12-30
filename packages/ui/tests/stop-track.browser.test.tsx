@@ -51,6 +51,11 @@ function shown(): string[] {
     .map((name) => name.textContent);
 }
 
+/** Why stops are off. */
+function lines(): (string | null)[] {
+  return [...document.querySelectorAll('.nd-stop-track-reason')].map((line) => line.textContent);
+}
+
 const inForm = (): unknown => new FormData(document.querySelector('form') ?? undefined).get('effort');
 
 const height = (): number =>
@@ -87,7 +92,7 @@ describe.each(Object.keys(places))('%s', (place) => {
     await expect.element(radio(place, 'High')).toHaveFocus();
     await expect.element(radio(place, 'High')).toHaveAccessibleDescription(reason);
     await expect.element(radio(place, 'High')).not.toBeChecked();
-    expect(shown()).toEqual([`High${reason}`]);
+    expect(shown()).toEqual(['High']);
     await userEvent.keyboard(' ');
     await expect.element(radio(place, 'Medium')).toBeChecked();
     await expectNoFaults();
@@ -109,7 +114,7 @@ describe.each(Object.keys(places))('%s', (place) => {
     expect(shown()).toEqual([stops[3].label]);
     expect(height()).toBe(before);
     await userEvent.hover(radio(place, 'High'));
-    expect(shown()).toEqual([`High${reason}`]);
+    expect(shown()).toEqual(['High']);
     expect(height()).toBe(before);
     await radio(place, 'High').click({ force: true });
     await expect.element(radio(place, 'Medium')).toBeChecked();
@@ -120,6 +125,32 @@ describe.each(Object.keys(places))('%s', (place) => {
     await expect.poll(shown).toEqual(['Low']);
     expect(height()).toBe(before);
     if (place === 'in a menu') await expect.element(page.getByRole('menu')).toBeVisible();
+  });
+
+  test('says all the time why a stop is off, and one time for the same reason', async () => {
+    const [low, medium, high] = stops;
+    await show(
+      place,
+      <StopTrack
+        label="Effort"
+        defaultValue="medium"
+        options={[
+          low,
+          medium,
+          high,
+          { value: 'highest', label: 'Highest', disabled: true, reason },
+          { value: 'all', label: 'All', disabled: true, reason: 'It is not in this plan.' },
+          { value: 'none', label: 'None', disabled: true },
+        ]}
+      />,
+    );
+    expect(shown()).toEqual(['Medium']);
+    expect(lines()).toEqual([`High, Highest: ${reason}`, 'All: It is not in this plan.']);
+    for (const name of ['High', 'Highest'])
+      await expect.element(radio(place, name)).toHaveAccessibleDescription(reason);
+    await expect.element(radio(place, 'All')).toHaveAccessibleDescription('It is not in this plan.');
+    await expect.element(radio(place, 'None')).not.toHaveAccessibleDescription();
+    await expectNoFaults();
   });
 
   test('the action is at the end of the title', async () => {

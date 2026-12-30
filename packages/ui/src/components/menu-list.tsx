@@ -18,6 +18,7 @@ import { areaAttribute, buttonAttribute, openAttribute } from './menu-attributes
 import {
   actionMovesFocus,
   addLayer,
+  byPointer,
   goToStop,
   hasFocus,
   stopsOf,
@@ -307,7 +308,7 @@ function startFocus(list: HTMLElement, start: Opening['start']): void {
             (!content || content.contains(stop)),
         )
       : undefined;
-  if (chosen && start !== 'last') goToStop(list, chosen);
-  else if (start === 'list') list.focus({ preventScroll: true });
+  if (chosen && start !== 'last') goToStop(list, chosen, start === 'list' ? byPointer : undefined);
+  else if (start === 'list') list.focus(byPointer);
   else goToStop(list, start === 'first' ? first : stops.at(-1));
 }

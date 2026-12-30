@@ -125,10 +125,19 @@ export const StopTrack = withRef(function StopTrack<
   const has = (wanted: Value | null): boolean => options.some((option) => option.value === wanted);
   const shown = has(pointed) ? pointed : has(focused) ? focused : held;
 
+  /** Why a stop is off. The person sees it all the time, because a finger does not point. */
+  const reasons = new Map<string, { at: number; labels: string[] }>();
+  for (const [at, { label: own, disabled, reason }] of options.entries()) {
+    if (!disabled || !reason) continue;
+    const same = reasons.get(reason);
+    if (same) same.labels.push(own);
+    else reasons.set(reason, { at, labels: [own] });
+  }
+
   const choose = (option: Stop<Value, Label>): void => {
     if (option.disabled !== true && option.value !== held) change(option.value);
   };
-  // The browser jumps over a radio button that is off, and then nobody can read why. It also does not know the
+  // The browser jumps over a radio button that is off, and then a screen reader does not say why. It also does not know the
   // direction of the text everywhere.
   const keys = (event: KeyboardEvent<HTMLDivElement>): void => {
     if (event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
@@ -205,9 +214,13 @@ export const StopTrack = withRef(function StopTrack<
               value={option.value}
               checked={index === chosen}
               aria-label={option.label}
-              // It keeps the focus, so that a person can read why it is off.
+              // It keeps the focus, so that a screen reader says why it is off.
               aria-disabled={option.disabled || undefined}
-              aria-describedby={option.disabled && option.reason ? `${id}${String(index)}` : undefined}
+              aria-describedby={
+                option.disabled && option.reason
+                  ? `${id}${String(reasons.get(option.reason)?.at ?? index)}`
+                  : undefined
+              }
               onClick={(event) => {
                 // Safari gives no focus to a radio button after a press.
                 setFocused(option.value);
@@ -223,7 +236,7 @@ export const StopTrack = withRef(function StopTrack<
       {/* All names have the same place, so the height is always the height of the longest one. */}
       <div className="nd-stop-track-names nd" data-ends={ends ? '' : undefined} aria-hidden="true">
         {ends ? <span className="nd-stop-track-end nd">{ends[0]}</span> : null}
-        {options.map((option, index) => (
+        {options.map((option) => (
           <span
             key={option.value}
             className="nd-stop-track-name nd"
@@ -231,15 +244,15 @@ export const StopTrack = withRef(function StopTrack<
             data-off={option.disabled || undefined}
           >
             {option.label}
-            {option.disabled && option.reason ? (
-              <span id={`${id}${String(index)}`} className="nd-stop-track-reason nd">
-                {option.reason}
-              </span>
-            ) : null}
           </span>
         ))}
         {ends ? <span className="nd-stop-track-end nd">{ends[1]}</span> : null}
       </div>
+      {[...reasons].map(([reason, { at, labels }]) => (
+        <div key={reason} className="nd-stop-track-reason nd" aria-hidden="true">
+          {labels.join(', ')}: <span id={`${id}${String(at)}`}>{reason}</span>
+        </div>
+      ))}
     </div>
   );
 });
