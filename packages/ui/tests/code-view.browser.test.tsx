@@ -701,37 +701,41 @@ const arrowOf = (line: number): CSSStyleDeclaration =>
   getComputedStyle(rowOf(line)?.querySelector('[data-nd-n]') ?? view(), '::after');
 
 describe('the mark of the last jump', () => {
-  test.each(both)('stays after the light until the next one: %s', async (size) => {
-    const code = files[size];
-    const screen = await render(<Jump code={code} line={120} />);
-    await expect.poll(() => rowOf(120)?.hasAttribute('data-nd-flash')).toBe(false);
-    expect(goals()).toEqual(['120 first']);
-    // For a screen reader
-    expect(present()).toEqual(['120']);
-    expect(rowOf(120)?.getAttribute('aria-current')).toBe('location');
-    const number = getComputedStyle(rowOf(120)?.querySelector('[data-nd-n]') ?? view());
-    const other = getComputedStyle(rowOf(121)?.querySelector('[data-nd-n]') ?? view());
-    expect(number.color).not.toBe(other.color);
-    expect(Number(number.fontWeight)).toBeGreaterThan(Number(other.fontWeight));
-    expect(number.width).toBe(other.width);
-    expect(arrowOf(120).clipPath).toContain('polygon');
-    expect(arrowOf(121).content).toBe('none');
-    // It is still there after the reader was at a different place.
-    view().scrollTop = view().scrollHeight / 2;
-    await frames();
-    view().scrollTop = 110 * 20;
-    await frames();
-    expect(goals()).toEqual(['120 first']);
-    // A range over two groups of lines, and only its start is the present line.
-    await screen.rerender(<Jump code={code} line={[148, 152]} />);
-    expect(goals()).toEqual(['148 first', '149 next', '150 next', '151 next', '152 next']);
-    expect(present()).toEqual(['148']);
-    expect(arrowOf(149).clipPath).not.toBe(arrowOf(148).clipPath);
-    await expectNoFaults();
-    await screen.rerender(<Jump code={code} />);
-    expect([...goals(), ...present()]).toEqual([]);
-    // `axe` needs some seconds for the many lines of the middle file.
-  }, 20_000);
+  test.each(both)(
+    'stays after the light until the next one: %s',
+    async (size) => {
+      const code = files[size];
+      const screen = await render(<Jump code={code} line={120} />);
+      await expect.poll(() => rowOf(120)?.hasAttribute('data-nd-flash')).toBe(false);
+      expect(goals()).toEqual(['120 first']);
+      // For a screen reader
+      expect(present()).toEqual(['120']);
+      expect(rowOf(120)?.getAttribute('aria-current')).toBe('location');
+      const number = getComputedStyle(rowOf(120)?.querySelector('[data-nd-n]') ?? view());
+      const other = getComputedStyle(rowOf(121)?.querySelector('[data-nd-n]') ?? view());
+      expect(number.color).not.toBe(other.color);
+      expect(Number(number.fontWeight)).toBeGreaterThan(Number(other.fontWeight));
+      expect(number.width).toBe(other.width);
+      expect(arrowOf(120).clipPath).toContain('polygon');
+      expect(arrowOf(121).content).toBe('none');
+      // It is still there after the reader was at a different place.
+      view().scrollTop = view().scrollHeight / 2;
+      await frames();
+      view().scrollTop = 110 * 20;
+      await frames();
+      expect(goals()).toEqual(['120 first']);
+      // A range over two groups of lines, and only its start is the present line.
+      await screen.rerender(<Jump code={code} line={[148, 152]} />);
+      expect(goals()).toEqual(['148 first', '149 next', '150 next', '151 next', '152 next']);
+      expect(present()).toEqual(['148']);
+      expect(arrowOf(149).clipPath).not.toBe(arrowOf(148).clipPath);
+      await expectNoFaults();
+      await screen.rerender(<Jump code={code} />);
+      expect([...goals(), ...present()]).toEqual([]);
+      // `axe` needs some seconds for the many lines of the middle file.
+    },
+    20_000,
+  );
 
   test('is different from a selected line, and both can be on one line', async () => {
     const change = vi.fn();

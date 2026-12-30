@@ -23,7 +23,7 @@ export default function Panel(): ReactElement {
       <div className="diff-panel-head">
         <Heading level={3}>The present change</Heading>
       </div>
-      <Diff path="config.yml" hunks={hunks} variant="plain" />
+      <Diff path="server.yml" hunks={hunks} variant="plain" />
     </section>
   );
 }
