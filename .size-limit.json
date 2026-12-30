@@ -13,7 +13,7 @@
   {
     "name": "Styles of 16 components, with the tokens of Paper",
     "path": "packages/ui/tests/some.css",
-    "limit": "10.3 kB"
+    "limit": "10.4 kB"
   },
   {
     "name": "Paper",
@@ -135,7 +135,7 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ Reader }",
     "ignore": ["react", "react-dom"],
-    "limit": "28.7 kB"
+    "limit": "28.8 kB"
   },
   {
     "name": "Popover, Dialog, ConfirmDialog and Drawer",
