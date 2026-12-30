@@ -50,13 +50,14 @@ work in server HTML for this.
 Set `boxed` on the `ProseTable`. A table with more than 12 rows then has the same height from the start. On a touch
 screen, a table with 100 rows or more becomes shorter, because it then has pages.
 
-If you use `align` or `show` in a column, give the cells of the plain table the same alignment and the same content.
+A column of numbers stands at the end in both tables. If you use `align` or `show` in a column, give the cells of the
+plain table the same alignment and the same content.
 `StateCell` and `PathCell` are in `@nodaic/table/cells`, which is small. Its styles are in `@nodaic/table/cells.css`.
 
 ## Show many rows
 
 All columns stay, and a wide table scrolls to the side in its box. More than 12 rows are in a box with a head that stays,
-and the bar at its lower edge goes to the end. From 100 rows on, the table has pages. On a touch screen, the page scrolls
+and the bar below it goes to the last row and back. From 100 rows on, the table has pages. On a touch screen, the page scrolls
 and not the box.
 
 [Invoices with pages](../../examples/answer-table/many.tsx)

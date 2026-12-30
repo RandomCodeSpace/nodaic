@@ -1,7 +1,13 @@
 @layer nodaic.parts {
   .nd-document-tabs {
+    /* Nothing shows below an arrow, because a press there goes to the arrow. */
+    --nd-tabs-more: 1.25rem;
     position: relative;
     min-inline-size: 0;
+
+    @media (pointer: coarse) {
+      --nd-tabs-more: 2.25rem;
+    }
   }
 
   /* It scrolls without a scroll bar. A sign at the edge says that there is more. */
@@ -24,20 +30,24 @@
 
   /* The sides are where a script finds more, so they are not logical. */
   .nd-document-tabs[data-more-left] > .nd-document-tab-list {
-    mask-image: linear-gradient(to right, #0000 1rem, #000 2.75rem);
+    mask-image: linear-gradient(
+      to right,
+      #0000 var(--nd-tabs-more),
+      #000 calc(var(--nd-tabs-more) + 1.25rem)
+    );
   }
 
   .nd-document-tabs[data-more-right] > .nd-document-tab-list {
-    mask-image: linear-gradient(to left, #0000 1rem, #000 2.75rem);
+    mask-image: linear-gradient(to left, #0000 var(--nd-tabs-more), #000 calc(var(--nd-tabs-more) + 1.25rem));
   }
 
   .nd-document-tabs[data-more-left][data-more-right] > .nd-document-tab-list {
     mask-image: linear-gradient(
       to right,
-      #0000 1rem,
-      #000 2.5rem,
-      #000 calc(100% - 2.5rem),
-      #0000 calc(100% - 1rem)
+      #0000 var(--nd-tabs-more),
+      #000 calc(var(--nd-tabs-more) + 1.25rem),
+      #000 calc(100% - var(--nd-tabs-more) - 1.25rem),
+      #0000 calc(100% - var(--nd-tabs-more))
     );
   }
 
@@ -48,7 +58,7 @@
     inset-block: 0 1px;
     align-content: center;
     justify-items: start;
-    inline-size: 1.75rem;
+    inline-size: calc(var(--nd-tabs-more) + 0.5rem);
     margin: 0;
     padding: 0;
     border: 0;
@@ -57,10 +67,6 @@
     color: var(--nd-dim);
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;
-
-    @media (pointer: coarse) {
-      inline-size: 2.75rem;
-    }
 
     @media (hover: hover) {
       &:hover {

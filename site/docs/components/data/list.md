@@ -31,6 +31,15 @@ one place.
 
 [Findings with a word as a mark](../../../examples/list/compact.tsx)
 
+`lines` puts a thin line between the rows of a compact list. In a [Prose](../text/prose.md), the marks with words and the
+names of a [Description list](description-list.md) have one width, so all blocks of a text start at the same edges.
+
+## Show steps
+
+`marks="number"` shows the number of each row and makes an ordered list.
+
+[Steps with numbers](../../../examples/list/steps.tsx)
+
 ## Name buttons that repeat
 
 Each button in a row needs a name of its own, for example "Remove Jon Bell". A screen reader user can hear

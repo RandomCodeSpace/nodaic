@@ -383,7 +383,7 @@ test('a large message has the letters and the lines of a large Prose', async () 
     };
     expect(letters(own)).toEqual(letters(prose));
     expect(letters(all)).toEqual(letters(prose));
-    expect(letters(prose).slice(0, 2)).toEqual(['15px', '24.75px']);
+    expect(letters(prose).slice(0, 2)).toEqual(['15px', '25.5px']);
     expect(letters(medium)[0]).toBe(look === 'paper' ? '14px' : '14.5px');
     await screen.unmount();
   }

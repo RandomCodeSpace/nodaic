@@ -148,6 +148,11 @@
     }
   }
 
+  /* The number has its own space. */
+  .nd-list[data-compact][data-marks='number'] > .nd-list-item {
+    column-gap: 0;
+  }
+
   .nd-list[data-compact][data-lines] > .nd-list-item {
     padding-block: 0.375rem;
 

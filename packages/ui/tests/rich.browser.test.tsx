@@ -85,7 +85,8 @@ const inText = new Set([
   'RelativeTime',
   'Text',
 ]);
-const own = new Set(['Prose', 'ProseTable', 'Translation', 'Theme', 'Shell', ...inText]);
+/** The facts in a text have their values at the same edge as the words of a list. */
+const own = new Set(['Prose', 'ProseTable', 'DescriptionList', 'Translation', 'Theme', 'Shell', ...inText]);
 const examples: [string, ReactElement][] = [
   ...Object.entries(parts),
   ...Object.entries(inside).map(([name, [part, around]]): [string, ReactElement] => [name, around(part)]),
@@ -811,4 +812,97 @@ test('a block of Nodaic between two texts has the space of a text, and a part of
     return `${marginBlockStart} ${marginBlockEnd}`;
   });
   expect(space).toEqual(['0px 10px', '10px 10px', '10px 10px', '10px 10px', '0px 0px', '10px 0px']);
+});
+
+describe('the blocks of a text', () => {
+  test('facts and a list with words start at one edge', async () => {
+    await page.viewport(700, 700);
+    const screen = await render(
+      <Prose>
+        <DescriptionList items={[{ key: 'a', label: 'Branch', value: 'main' }]} />
+        <DescriptionList compact items={[{ key: 'a', label: 'Branch', value: 'main' }]} />
+        <List compact lines marks="word">
+          <ListItem mark="High" title="First" />
+          <ListItem mark="Low" title="Second" />
+        </List>
+      </Prose>,
+    );
+    const edges = [...screen.container.querySelectorAll('dd, .nd-list-body')].map(
+      (part) => part.getBoundingClientRect().left,
+    );
+    expect(new Set(edges).size).toBe(1);
+    const second = screen.container.querySelectorAll('.nd-list-item')[1];
+    expect(second && getComputedStyle(second).borderTopWidth).toBe('1px');
+  });
+
+  test('a list of steps is an ordered list, and its text is 28 px after the number', async () => {
+    const screen = await render(
+      <List compact marks="number">
+        <ListItem title="Open the file" />
+        <ListItem title="Read it" />
+      </List>,
+    );
+    const list = screen.container.querySelector('ol');
+    const body = screen.container.querySelector('.nd-list-body');
+    expect((body?.getBoundingClientRect().left ?? 0) - (list?.getBoundingClientRect().left ?? 0)).toBe(28);
+  });
+
+  test('a column of numbers in a ProseTable stands at the end, and dates and the first column do not', async () => {
+    const screen = await render(
+      <Prose>
+        <ProseTable>
+          <thead>
+            <tr>
+              {['No', 'Size', 'Day', 'Version', 'Change'].map((head) => (
+                <th key={head}>{head}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {[
+              ['1', '12 KB', '2026-12-30', '1.2.3', '−3 %'],
+              ['2', '', '2026-12-31', '1.10.0', '+12 %'],
+              ['3', '1,200.5 MB', '2026-01-02', '2.0.0', 'n/a'],
+            ].map((cells) => (
+              <tr key={cells[0]}>
+                {cells.map((cell, index) => (
+                  // oxlint-disable-next-line react/no-array-index-key -- a cell has only its place
+                  <td key={index}>{cell}</td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </ProseTable>
+      </Prose>,
+    );
+    for (const row of screen.container.querySelectorAll('tr'))
+      expect([...row.children].map((cell) => getComputedStyle(cell).textAlign)).toEqual([
+        'start',
+        'end',
+        'start',
+        'start',
+        'end',
+      ]);
+  });
+
+  test('the icon of a file link with words stays at the first word', async () => {
+    await page.viewport(320, 600);
+    for (let words = 1; words < 12; words += 1) {
+      const screen = await render(
+        <Prose>
+          <p>
+            {'word '.repeat(words)}
+            <FileLink path="src/a.ts" label="the report of the month" />
+          </p>
+        </Prose>,
+      );
+      const icon = screen.container.querySelector('.nd-file-link svg')?.getBoundingClientRect();
+      const range = document.createRange();
+      const text = screen.container.querySelector('.nd-file-link-piece')?.lastChild;
+      if (!icon || !text) throw new Error('No link');
+      range.selectNodeContents(text);
+      expect(Math.abs(range.getBoundingClientRect().left - icon.right)).toBeLessThan(8);
+      await screen.unmount();
+    }
+  });
 });

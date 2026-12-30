@@ -106,7 +106,7 @@
     /* A log or code that the user put in needs longer lines. */
     --nd-message-card: 45rem;
     font-size: 0.9375rem;
-    line-height: 1.65;
+    line-height: var(--nd-prose-line);
 
     @media (pointer: coarse) {
       font-size: 1rem;

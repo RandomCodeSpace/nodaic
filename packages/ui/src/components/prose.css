@@ -251,8 +251,9 @@
       padding-inline-end: 0;
     }
 
+    /* With room for the line of its focus */
     & thead th:--text:last-child {
-      padding-inline-end: 0.875rem;
+      padding-inline-end: 1rem;
     }
 
     /* Numbers stand at the end, and the place of the button is before the words. */

@@ -51,6 +51,8 @@ const text: readonly (readonly [string, readonly string[]])[] = [
     [`on-${tone}-tag`, [`${tone}-tag`]] as const,
   ]),
   ...tones.map((tone) => ['ink', [`${tone}-wash`]] as const),
+  // The word of a state in the current row of a table
+  ...tones.map((tone) => [`${tone}-text`, ['row-selected']] as const),
 ];
 
 const marks: readonly (readonly [string, readonly string[]])[] = [

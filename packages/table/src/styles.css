@@ -14,13 +14,16 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    /* Without a caption and a search, the buttons are at the end too. */
-    justify-content: flex-end;
     gap: 0.5rem;
 
     &:not(:has(> :not(.nd-hidden))) {
       display: contents;
     }
+  }
+
+  /* Without a caption and a search, the buttons are at the end too. */
+  .nd-data-tools > .nd-hidden + .nd-button {
+    margin-inline-start: auto;
   }
 
   .nd-data-caption {

@@ -61,6 +61,11 @@
     }
   }
 
+  /* The area for the press of the last button can be wider than a short head. It must not make the box scroll. */
+  .nd-answer thead th:last-child {
+    overflow-x: clip;
+  }
+
   /* The place of the button: beside the text and without a size, so the head is the same with and without it. */
   .nd-answer-spot {
     position: relative;
