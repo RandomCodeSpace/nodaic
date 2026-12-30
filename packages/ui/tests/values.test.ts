@@ -13,6 +13,7 @@ const texts = [
   'lessLabel',
   'directionLabel',
   'errorText',
+  'fieldLabel',
   'externalLabel',
   'formAction',
   'highLabel',

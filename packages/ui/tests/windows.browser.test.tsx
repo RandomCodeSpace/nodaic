@@ -737,6 +737,37 @@ describe('SearchDialog', () => {
     { value: 'c', label: 'Reading list', group: 'Pages' },
   ];
 
+  test('starts at the present choice, and its field can have a name of its own', async () => {
+    const projects = Array.from({ length: 80 }, (_, at) => ({
+      value: `p${String(at)}`,
+      label: `Project ${String(at)}`,
+    }));
+    await render(
+      <SearchDialog
+        {...own}
+        label="New note"
+        fieldLabel="Search in projects"
+        query=""
+        onQueryChange={nothing}
+        options={projects}
+        start="p60"
+        current="p60"
+        onTake={nothing}
+      />,
+    );
+    await expect.element(page.getByRole('dialog', { name: 'New note' })).toBeVisible();
+    await expect.element(page.getByRole('combobox', { name: 'Search in projects' })).toHaveFocus();
+    const row = page.getByRole('option', { name: 'Project 60' });
+    await expect.element(row).toHaveAttribute('aria-selected', 'true');
+    await expect.element(row).toHaveAttribute('aria-current', 'true');
+    const [box, place] = [
+      find('.nd-choices-list').getBoundingClientRect(),
+      row.element().getBoundingClientRect(),
+    ];
+    expect(place.top).toBeGreaterThanOrEqual(box.top);
+    expect(place.bottom).toBeLessThanOrEqual(box.bottom);
+  });
+
   test('moves in the rows from the field, and the preview shows the highlighted one', async () => {
     const take = vi.fn<(value: string) => void>();
     const change = vi.fn<Change>();

@@ -305,6 +305,17 @@ export const places = [
   />,
   // @ts-expect-error -- the application must know the text of the field
   <ui.SearchDialog key="" trigger={button} label="Search" options={[]} onTake={run} />,
+  <ui.SearchDialog
+    key=""
+    trigger={button}
+    label="Search"
+    query=""
+    onQueryChange={run}
+    options={[{ value: 'a', label: 'One' }]}
+    // @ts-expect-error -- no option has this value
+    start="c"
+    onTake={run}
+  />,
 ];
 
 /** Why a part opens or closes, and what happens then. */
