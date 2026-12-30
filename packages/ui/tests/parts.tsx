@@ -508,6 +508,7 @@ export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<E
       <ui.Text>{'A long text. '.repeat(80)}</ui.Text>
     </ui.ShowMore>
   ),
+  SkipLink: <ui.SkipLink href="#content" />,
   Skeleton: <ui.Skeleton lines={3} />,
   Slider: (
     <ui.Slider
@@ -600,7 +601,7 @@ export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<E
       </ui.TimelineItem>
     </ui.Timeline>
   ),
-  Toaster: <ui.Toaster />,
+  Toaster: <ui.Toaster place="top" />,
   ToggleButton: <ui.ToggleButton defaultPressed>Bold</ui.ToggleButton>,
   RowArea: (
     <ui.RowArea>

@@ -40,6 +40,8 @@ const topOf = (selector: string): number => find(selector).getBoundingClientRect
 
 const longText = 'at run (src/build/steps/copy.ts:120:14) '.repeat(30);
 
+const userCard = (): DOMRect =>
+  find('.nd-message[data-from=user] > .nd-message-body').getBoundingClientRect();
 const answer = (): DOMRect =>
   find('.nd-message[data-from=assistant] > .nd-message-body').getBoundingClientRect();
 
@@ -474,15 +476,13 @@ const select = (from: string, to = from): void => {
 };
 
 describe('the card of the user', () => {
-  const card = (): DOMRect => find('.nd-message[data-from=user] > .nd-message-body').getBoundingClientRect();
-
   test.each(['ltr', 'rtl'])('leaves room at its start on a phone, %s', async (direction) => {
     document.documentElement.dir = direction;
     try {
       await page.viewport(390, 700);
       await render(both({}));
-      const start = direction === 'ltr' ? card().left - answer().left : answer().right - card().right;
-      const end = direction === 'ltr' ? answer().right - card().right : card().left - answer().left;
+      const start = direction === 'ltr' ? userCard().left - answer().left : answer().right - userCard().right;
+      const end = direction === 'ltr' ? answer().right - userCard().right : userCard().left - answer().left;
       expect(start).toBeCloseTo(40, 0);
       expect(end).toBeCloseTo(0, 0);
     } finally {
@@ -493,15 +493,15 @@ describe('the card of the user', () => {
   test('is wider in a large text on a wide page', async () => {
     await page.viewport(1300, 700);
     const screen = await render(alone());
-    expect(card().width).toBeCloseTo(34 * 16, 0);
+    expect(userCard().width).toBeCloseTo(34 * 16, 0);
     await screen.rerender(alone('large'));
-    expect(card().width).toBeCloseTo(45 * 16, 0);
+    expect(userCard().width).toBeCloseTo(45 * 16, 0);
     // The list has a width of its own.
     await screen.rerender(both({ size: 'large' }));
-    expect(card().width).toBeGreaterThan(42 * 16);
-    expect(card().left - answer().left).toBeCloseTo(40, 0);
+    expect(userCard().width).toBeGreaterThan(42 * 16);
+    expect(userCard().left - answer().left).toBeCloseTo(40, 0);
     await screen.rerender(both({ size: 'large' }, 'medium'));
-    expect(card().width).toBeCloseTo(34 * 16, 0);
+    expect(userCard().width).toBeCloseTo(34 * 16, 0);
   });
 });
 

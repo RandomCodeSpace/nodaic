@@ -86,6 +86,7 @@ export * from './components/shared-menu.tsx';
 export * from './components/shell.tsx';
 export * from './components/show-more.tsx';
 export * from './components/skeleton.tsx';
+export * from './components/skip-link.tsx';
 export * from './components/slider.tsx';
 export * from './components/spinner.tsx';
 export * from './components/splitter.tsx';
