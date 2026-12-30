@@ -425,6 +425,9 @@ describe('the grounds', () => {
         <Drawer key="" {...own} title="Files">
           {card}
         </Drawer>,
+        <Reader key="" {...own} anchor={null} title="Files">
+          {card}
+        </Reader>,
       ]) {
         const screen = await render(around);
         await ready();
@@ -443,6 +446,132 @@ describe('the grounds', () => {
       setLook('paper', 'light');
     },
   );
+});
+
+type Opening = Pick<typeof own, 'open' | 'onOpenChange'>;
+
+/** Opens from a button, as an application does it. */
+function Opened({ windowWith }: { windowWith: (parts: Opening) => ReactElement }): ReactElement {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <Button id="open" onClick={() => setOpen(true)}>
+        Open it
+      </Button>
+      {windowWith({ open, onOpenChange: () => setOpen(false) })}
+    </>
+  );
+}
+
+const renameWith = (parts: Opening): ReactElement => (
+  <Dialog {...parts} title="Rename">
+    <Button>Before</Button>
+    <TextInput aria-label="Name" />
+  </Dialog>
+);
+
+describe('the first focus', () => {
+  const ways = [
+    ['a key', async (): Promise<void> => userEvent.keyboard('{Enter}')],
+    ['the pointer', async (): Promise<void> => userEvent.click(find('#open'))],
+  ] as const;
+  const inside = (
+    <>
+      {many}
+      <Button id="first">First</Button>
+    </>
+  );
+  const windowsWithText: [string, (parts: Opening) => ReactElement][] = [
+    [
+      'Dialog',
+      (parts) => (
+        <Dialog {...parts} title="Terms" actions={<Button>Accept</Button>}>
+          {inside}
+        </Dialog>
+      ),
+    ],
+    [
+      'Drawer',
+      (parts) => (
+        <Drawer {...parts} title="Terms">
+          {inside}
+        </Drawer>
+      ),
+    ],
+    [
+      'Reader',
+      (parts) => (
+        <Reader {...parts} anchor={null} title="Terms">
+          {inside}
+        </Reader>
+      ),
+    ],
+  ];
+
+  describe.each(ways)('with %s', (_, press) => {
+    test.each(windowsWithText)(
+      '%s: it is on the text without a ring, the arrow keys scroll, and Tab goes on',
+      async (name, windowWith) => {
+        await render(<Opened windowWith={windowWith} />);
+        find('#open').focus();
+        await press();
+        await ready();
+        const body = find('.nd-modal .nd-body');
+        await expect.poll(() => document.activeElement).toBe(body);
+        expect(getComputedStyle(body).outlineStyle, name).toBe('none');
+        // A screen reader says the name of the window that gets the focus.
+        await expect.element(page.getByRole('dialog', { name: 'Terms' })).toBeVisible();
+        await expectNoFaults();
+        await userEvent.keyboard('{ArrowDown}');
+        await expect.poll(() => body.scrollTop).toBeGreaterThan(0);
+        await userEvent.keyboard('{Tab}');
+        await expect.poll(() => document.activeElement).toBe(find('#first'));
+        expect(body.hasAttribute('data-nd-start')).toBe(false);
+      },
+    );
+
+    test('the first field and `initialFocus` are stronger', async () => {
+      const first = await render(<Opened windowWith={renameWith} />);
+      find('#open').focus();
+      await press();
+      await expect.element(page.getByRole('textbox', { name: 'Name' })).toHaveFocus();
+      await first.unmount();
+      const mine = createRef<HTMLButtonElement>();
+      await render(
+        <Opened
+          windowWith={(parts) => (
+            <Reader {...parts} anchor={null} title="Terms" initialFocus={mine}>
+              {many}
+              <Button ref={mine}>Mine</Button>
+            </Reader>
+          )}
+        />,
+      );
+      find('#open').focus();
+      await press();
+      await expect.element(page.getByRole('button', { name: 'Mine' })).toHaveFocus();
+    });
+  });
+
+  test('a window with its own head has the focus itself, without a ring', async () => {
+    await render(
+      <Opened
+        windowWith={(parts) => (
+          <Dialog {...parts} header={false} aria-label="Settings">
+            {(close) => close}
+          </Dialog>
+        )}
+      />,
+    );
+    find('#open').focus();
+    await userEvent.keyboard('{Enter}');
+    const popup = (): HTMLElement => find('.nd-modal');
+    await ready();
+    expect(document.activeElement).toBe(popup());
+    expect(getComputedStyle(popup()).outlineStyle).toBe('none');
+    await userEvent.keyboard('{Tab}');
+    await expect.element(page.getByRole('button', { name: 'Close' })).toHaveFocus();
+  });
 });
 
 describe('the sizes of a dialog', () => {

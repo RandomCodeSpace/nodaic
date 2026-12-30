@@ -17,7 +17,17 @@ import { unknownVariables } from './variables.ts';
 
 const looks = ['paper', 'transit'] as const;
 const schemes: readonly Scheme[] = ['light', 'dark'];
-const pages = ['canvas', 'rail', 'panel', 'raised', 'float', 'window', 'nested'] as const;
+const pages = [
+  'canvas',
+  'rail',
+  'panel',
+  'raised',
+  'float',
+  'window',
+  'window-card',
+  'reader',
+  'nested',
+] as const;
 /** The page, and the card of an own message, which can have each part in it. */
 const surfaces = [...pages, 'bubble', 'code'] as const;
 const tones = ['neutral', 'info', 'success', 'warning', 'attention', 'danger'] as const;

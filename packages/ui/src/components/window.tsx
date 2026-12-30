@@ -5,6 +5,7 @@ import { useLayoutEffect, useRef, type ForwardedRef, type ReactElement } from 'r
 import type { PopupAnchor } from './anchor.ts';
 import { cx } from './cx.ts';
 import { useDirectionOf } from './direction.ts';
+import { firstFocus } from './first-focus.ts';
 import type { NativeProps } from './native-props.ts';
 import {
   finalOf,
@@ -71,6 +72,9 @@ export const Window = withRef(function Window(
   );
 });
 
+/** The windows with content of the application. The others always have a field or a button for the first focus. */
+const reads: ReadonlySet<PopupKind> = new Set<PopupKind>(['dialog', 'drawer', 'reader']);
+
 /** It is in the page only while the window is there, so a closed window follows nothing. */
 const Panel = withRef(function Panel(
   { kind, state, anchor, stand, pull, initialFocus, finalFocus, className, onKeyDown, ...rest }: PanelProps,
@@ -100,6 +104,8 @@ const Panel = withRef(function Panel(
     () => (anchor && stand && popup.current ? stand(popup.current, anchor) : undefined),
     [anchor, stand],
   );
+  const start = (by: string): HTMLElement | null =>
+    popup.current && firstFocus(popup.current, by === 'touch');
   return (
     <Dialog.Popup
       dir={state.direction}
@@ -107,7 +113,7 @@ const Panel = withRef(function Panel(
       ref={joined}
       render={openAs(kind)}
       onKeyDown={ownKeys(onKeyDown)}
-      initialFocus={focusOf(initialFocus)}
+      initialFocus={focusOf(initialFocus) ?? (reads.has(kind) ? start : undefined)}
       finalFocus={finalOf(finalFocus)}
       className={cx('nd-modal', className)}
     />

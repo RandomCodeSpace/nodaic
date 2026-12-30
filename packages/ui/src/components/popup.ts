@@ -59,7 +59,8 @@ export interface FinalFocus {
 
 export interface InitialFocus {
   /**
-   * What gets the focus after the opening. Normally it is the first control. `false` moves nothing.
+   * What gets the focus after the opening. Normally it is the first field. Without a field, it is the text of a window, so
+   * that the arrow keys scroll it, and the first control of a popover. `false` moves nothing.
    * @shown RefObject<HTMLElement> | false
    */
   initialFocus?: FocusTarget;

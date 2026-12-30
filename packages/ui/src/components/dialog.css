@@ -50,11 +50,23 @@
 
   /* A large window has nearly the ground of the page, so that a card in it is a step of its own. */
   .nd-drawer,
-  .nd-reader,
   .nd-dialog:is([data-size='large'], [data-size='full']) {
     --nd-surface: var(--nd-window);
     --nd-step-one: var(--nd-window-card);
     --nd-step-two: var(--nd-window);
+  }
+
+  /* A window to read in is bright. */
+  .nd-reader {
+    --nd-surface: var(--nd-reader);
+    --nd-step-one: var(--nd-reader-card);
+    --nd-step-two: var(--nd-reader);
+  }
+
+  /* The first focus of a window is on its text or on itself: `first-focus.ts`. */
+  .nd-modal[data-nd-start]:focus-visible,
+  .nd-modal .nd-body[data-nd-start]:focus-visible {
+    outline: 0;
   }
 
   .nd-dialog {

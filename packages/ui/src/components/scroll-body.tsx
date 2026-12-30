@@ -40,7 +40,8 @@ export function ScrollBody({
       room.toggleAttribute('data-below', part.scrollTop < more - 12);
       if (placed) return;
       if (more > 0 && !part.querySelector(controls)) part.tabIndex = 0;
-      else part.removeAttribute('tabindex');
+      // It can have the focus.
+      else if (part.tabIndex === 0) part.tabIndex = -1;
     };
     const observer = new ResizeObserver(update);
     observer.observe(part);

@@ -48,7 +48,7 @@ const ends: readonly (readonly [string, OpenReason, () => Promise<unknown>])[] =
   [
     'CommandPalette',
     'close-button',
-    () => Promise.resolve(document.querySelector<HTMLElement>('.nd-finder-head > .nd-button')?.click()),
+    () => Promise.resolve(document.querySelector<HTMLElement>('.nd-dialog-search > .nd-button')?.click()),
   ],
   ['ConfirmDialog', 'close-button', () => page.getByRole('button', { name: 'Cancel' }).click()],
   ['ConfirmDialog', 'done', () => page.getByRole('button', { name: 'Stop' }).click()],
