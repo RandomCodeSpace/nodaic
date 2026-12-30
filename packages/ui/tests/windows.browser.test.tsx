@@ -1804,14 +1804,16 @@ describe('Dialog with a search and its own keys', () => {
   });
 });
 
+/** How dark the page behind a window is, from 0 to 1. */
+const dark = async (dialog: ReactElement): Promise<number> => {
+  const screen = await render(dialog);
+  await ready();
+  const { backgroundColor } = getComputedStyle(find('.nd-backdrop'));
+  await screen.unmount();
+  return Number.parseFloat(/[\d.]+(?=\)$)/.exec(backgroundColor)?.[0] ?? '1');
+};
+
 test('a picture has a darker page behind it than a form, also in a `Dialog`', async () => {
-  const dark = async (dialog: ReactElement): Promise<number> => {
-    const screen = await render(dialog);
-    await ready();
-    const { backgroundColor } = getComputedStyle(find('.nd-backdrop'));
-    await screen.unmount();
-    return Number.parseFloat(/[\d.]+(?=\)$)/.exec(backgroundColor)?.[0] ?? '1');
-  };
   const normal = await dark(<Dialog {...own} title="Plan" />);
   expect(await dark(<Dialog {...own} title="Plan" shade="strong" />)).toBeGreaterThan(normal * 1.5);
   expect(

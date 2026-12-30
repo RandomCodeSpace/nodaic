@@ -445,8 +445,8 @@ describe('Prose', () => {
     const element = screen.container.querySelector('.nd-prose-table');
     expect(element?.scrollHeight).toBe(element?.clientHeight);
     await screen.rerender(boxedRows(40));
-    // With its line
-    expect(element?.getBoundingClientRect().height).toBe(512);
+    // 12 complete rows, without a line at the edge of the box
+    expect(element?.clientHeight).toBe(510);
     await expect.poll(() => element?.getAttribute('tabindex')).toBe('0');
   });
 
