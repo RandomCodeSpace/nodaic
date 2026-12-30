@@ -23,3 +23,9 @@
 .far {
   block-size: 6000px;
 }
+
+/* A list that scrolls, as in a conversation. */
+.finger-list {
+  block-size: 500px;
+  overflow-y: auto;
+}

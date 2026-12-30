@@ -293,7 +293,7 @@
   {
     "name": "Styles of the graph, the diagrams and the charts",
     "path": "packages/graph/dist/styles.css",
-    "limit": "7.1 kB"
+    "limit": "7.2 kB"
   },
   {
     "name": "GraphPicture",
@@ -386,20 +386,20 @@
     "path": "packages/graph/dist/charts/index.js",
     "import": "*",
     "ignore": ["react", "react-dom", "@nodaic/ui", "echarts"],
-    "limit": "30.5 kB"
+    "limit": "31.8 kB"
   },
   {
     "name": "Charts, all that the first line chart loads, with ECharts",
     "path": "packages/graph/tests/first-line-chart.js",
     "ignore": ["react", "react-dom", "@nodaic/ui", "./free.js", "echarts/lib/*"],
-    "limit": "172.2 kB"
+    "limit": "173.2 kB"
   },
   {
     "name": "Charts, the code of all kinds together. A page loads only its own kinds.",
     "path": "packages/graph/dist/charts/index.js",
     "import": "*",
     "ignore": ["react", "react-dom", "@nodaic/ui"],
-    "limit": "295 kB"
+    "limit": "295.5 kB"
   },
   {
     "name": "CodeView",

@@ -295,7 +295,14 @@ function Frame({
           </p>
         ) : null}
         {chart && onPress && started && !empty ? (
-          <RowInput chart={chart} selected={selected} words={words} hidden={hidden} onChange={onPress} />
+          <RowInput
+            chart={chart}
+            selected={selected}
+            words={words}
+            hidden={hidden}
+            onChange={onPress}
+            onKeys={(focus) => drawing.current?.keys(focus)}
+          />
         ) : null}
       </div>
     </figure>

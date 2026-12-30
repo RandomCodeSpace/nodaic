@@ -326,6 +326,9 @@ describe('a simple chart', () => {
     const { width = 0 } = host?.getBoundingClientRect() ?? {};
     await userEvent.click(host ?? document.body, { position: { x: width * 0.3, y: 70 } });
     expect(press).toHaveBeenLastCalledWith(1);
+    // While the values show, their ground is the one below the bar.
+    await expect.poll(marks, slow).toBe(1);
+    await userEvent.hover(document.body, { position: { x: 1, y: 890 } });
     await expect.poll(marks, slow).toBe(2);
 
     // The arrow keys do the same, and a screen reader says the numbers.
