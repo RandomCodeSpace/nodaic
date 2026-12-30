@@ -119,34 +119,26 @@
     padding: calc(0.5rem + var(--nd-nudge) / 2) 0.8125rem 0.5rem;
     border: 1px solid transparent;
     border-radius: var(--nd-radius-l);
-    background: var(--nd-thumb);
+    /* The colors of the page are readable on it, so each part can be in it: code, a link, a quote, a tag. */
+    --nd-fill: var(--nd-bubble-fill);
+    background: var(--nd-bubble);
     box-shadow: var(--nd-edge-tab);
-    color: var(--nd-on-thumb);
-
-    /* The color of a link is for the page, not for this card. */
-    & a {
-      color: inherit;
-    }
 
     @media (forced-colors: active) {
       border-color: CanvasText;
     }
 
-    /* The colors of a button are for the page, too. */
+    /* Its text starts below the text of the message. */
     & > .nd-more > .nd-button {
       margin-inline-start: -0.625rem;
-      background: none;
-      color: inherit;
-      text-decoration: underline;
-      text-underline-offset: 0.2em;
     }
 
     /* Only a line of small parts, until the server has the message. */
     [data-state='sending'] > & {
       border: 1px dashed var(--nd-line-strong);
+      --nd-fill: inherit;
       background: none;
       box-shadow: none;
-      color: var(--nd-ink);
     }
   }
 

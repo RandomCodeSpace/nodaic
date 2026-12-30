@@ -24,6 +24,7 @@
     min-inline-size: 0;
     min-block-size: calc(var(--nd-field) - 0.5rem - 2px);
     border-radius: calc(var(--nd-radius-m) - 0.1875rem);
+    --nd-focus: var(--nd-on-thumb);
     background: var(--nd-thumb);
     box-shadow: var(--nd-edge-thumb);
     color: var(--nd-on-thumb);

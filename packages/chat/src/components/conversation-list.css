@@ -33,6 +33,15 @@
       background: var(--nd-selected);
       color: var(--nd-on-selected);
       font-weight: var(--nd-weight-strong);
+
+      /* Not the row, because its menu is in it and has the colors of the page. */
+      & > .nd-chats-item,
+      & > .nd-chats-more {
+        --nd-ink: var(--nd-on-selected);
+        --nd-dim: var(--nd-on-selected-dim);
+        --nd-neutral-text: var(--nd-on-selected-dim);
+        --nd-focus: var(--nd-on-selected);
+      }
     }
 
     @media (forced-colors: active) {

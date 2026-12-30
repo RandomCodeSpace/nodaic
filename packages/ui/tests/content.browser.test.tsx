@@ -1,7 +1,7 @@
 import { hydrateRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import { describe, expect, test, vi } from 'vitest';
-import { page } from 'vitest/browser';
+import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import {
   Avatar,
@@ -10,22 +10,26 @@ import {
   Button,
   ButtonGroup,
   Code,
+  CopyIcon,
   Count,
   DescriptionList,
   Grid,
   Heading,
   Highlight,
+  IconButton,
   Link,
   List,
   ListItem,
   ProgressCircle,
   Prose,
+  Segmented,
   Stack,
   Stat,
+  Tabs,
   Text,
   ToggleButton,
 } from '../src/index.ts';
-import { setLook } from './setup.ts';
+import { expectNoFaults, setLook } from './setup.ts';
 
 describe('Avatar', () => {
   test('shows the initials if the image fails', async () => {
@@ -126,6 +130,73 @@ describe('ToggleButton', () => {
     const button = screen.getByRole('button', { name: 'Bold' });
     await button.click();
     await expect.element(button).toHaveAttribute('aria-pressed', 'false');
+  });
+});
+
+/** The color of the text, and the color behind it. */
+function colors(element: Element): readonly string[] {
+  const { color, backgroundColor } = getComputedStyle(element);
+  return [color, backgroundColor];
+}
+
+describe.each([
+  ['paper', 'light'],
+  ['paper', 'dark'],
+  ['transit', 'light'],
+  ['transit', 'dark'],
+] as const)('a selected part in %s %s', (look, scheme) => {
+  test('shows its icon also below the pointer', async () => {
+    setLook(look, scheme);
+    const screen = await render(
+      <>
+        <IconButton label="Pin" aria-pressed="true">
+          <CopyIcon />
+        </IconButton>
+        <ToggleButton defaultPressed>Bold</ToggleButton>
+      </>,
+    );
+    for (const button of screen.getByRole('button').elements()) {
+      const [ink, back] = colors(button);
+      expect(ink).not.toBe(back);
+      await userEvent.hover(button);
+      expect(colors(button)).toEqual([ink, back]);
+    }
+  });
+
+  test('has readable quiet text in it', async () => {
+    setLook(look, scheme);
+    const label = (
+      <>
+        Open{' '}
+        <Text as="span" tone="neutral">
+          12
+        </Text>{' '}
+        <Text as="span" caption>
+          3
+        </Text>
+      </>
+    );
+    await render(
+      <Stack>
+        <Segmented
+          label="Kind"
+          defaultValue="a"
+          options={[
+            { value: 'a', label },
+            { value: 'b', label: 'All' },
+          ]}
+        />
+        <Tabs
+          label="Parts"
+          options={[
+            { value: 'a', label, content: 'One' },
+            { value: 'b', label: 'Two', content: 'Two' },
+          ]}
+        />
+        <ToggleButton defaultPressed>{label}</ToggleButton>
+      </Stack>,
+    );
+    await expectNoFaults();
   });
 });
 

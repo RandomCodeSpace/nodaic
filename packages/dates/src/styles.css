@@ -122,6 +122,7 @@
     }
 
     &[aria-pressed='true'] {
+      --nd-focus: var(--nd-on-selected);
       background: var(--nd-selected);
       color: var(--nd-on-selected);
     }

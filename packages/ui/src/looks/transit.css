@@ -64,6 +64,9 @@
     --nd-on-check: light-dark(#ffffff, #15181a);
     --nd-knob: var(--nd-canvas);
     --nd-knob-ring: 0.25rem;
+    /* The card with the words of the user, and the fill in it, for example of code */
+    --nd-bubble: light-dark(#e4eff8, #262f36);
+    --nd-bubble-fill: light-dark(#ffffff, #36424b);
     --nd-segmented: light-dark(#e3e7e4, #2c3236);
     --nd-box-line: 2px;
     --nd-box: light-dark(#ffffff, #101315);

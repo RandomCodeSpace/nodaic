@@ -32,6 +32,9 @@
       }
 
       &[aria-current] {
+        --nd-ink: var(--nd-on-thumb);
+        --nd-dim: var(--nd-on-selected-dim);
+        --nd-neutral-text: var(--nd-on-selected-dim);
         background: var(--nd-thumb);
         box-shadow: var(--nd-edge-tab);
         color: var(--nd-on-thumb);
@@ -85,13 +88,13 @@
     }
 
     &[aria-current] {
+      --nd-ink: var(--nd-on-selected);
+      --nd-dim: var(--nd-on-selected-dim);
+      --nd-neutral-text: var(--nd-on-selected-dim);
+      --nd-focus: var(--nd-on-selected);
       background: var(--nd-selected);
       color: var(--nd-on-selected);
       font-weight: var(--nd-weight-strong);
-
-      & .nd-nav-detail {
-        color: var(--nd-on-selected-dim);
-      }
     }
 
     @media (forced-colors: active) {

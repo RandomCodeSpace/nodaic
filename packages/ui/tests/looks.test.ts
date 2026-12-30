@@ -17,17 +17,20 @@ import { unknownVariables } from './variables.ts';
 const looks = ['paper', 'transit'] as const;
 const schemes: readonly Scheme[] = ['light', 'dark'];
 const pages = ['canvas', 'rail', 'panel', 'raised', 'float'] as const;
+/** The page, and the card of an own message, which can have each part in it. */
+const surfaces = [...pages, 'bubble'] as const;
 const tones = ['neutral', 'info', 'success', 'warning', 'attention', 'danger'] as const;
 
 // Text needs 4.5:1, and a mark or the limit of a control needs 3:1 (WCAG 2.2 AA).
 const text: readonly (readonly [string, readonly string[]])[] = [
-  ['ink', [...pages, 'well', 'well-focus', 'highlight', 'row-selected']],
-  ['dim', [...pages, 'well', 'segmented', 'highlight', 'row-selected']],
-  ['link', pages],
+  ['ink', [...surfaces, 'well', 'well-focus', 'highlight', 'row-selected']],
+  ['dim', [...surfaces, 'well', 'segmented', 'highlight', 'row-selected']],
+  ['link', surfaces],
   ['on-accent', ['accent-fill', 'accent-fill-hover', 'accent-fill-press']],
   ['on-danger', ['danger-fill', 'danger-fill-hover']],
   ['on-selected', ['selected']],
-  ['on-selected-dim', ['selected']],
+  // In a part that is selected, they are `ink` and `dim`.
+  ['on-selected-dim', ['selected', 'thumb']],
   ['on-thumb', ['thumb']],
   ['on-mark', ['mark']],
   ['on-mark-current', ['mark-current']],
@@ -42,27 +45,27 @@ const text: readonly (readonly [string, readonly string[]])[] = [
   ['dim', ['graph-panel']],
   ['danger-text', ['graph-panel']],
   ...tones.flatMap((tone) => [
-    [`${tone}-text`, [...pages, `${tone}-wash`]] as const,
+    [`${tone}-text`, [...surfaces, `${tone}-wash`]] as const,
     [`on-${tone}-tag`, [`${tone}-tag`]] as const,
   ]),
   ...tones.map((tone) => ['ink', [`${tone}-wash`]] as const),
 ];
 
 const marks: readonly (readonly [string, readonly string[]])[] = [
-  ['focus', pages],
-  ['stop-current', pages],
+  ['focus', surfaces],
+  ['stop-current', surfaces],
   // The line below a changed word
   ['success-text', ['diff-added-word']],
   ['danger-text', ['diff-removed-word']],
   ['graph-line', ['canvas', 'raised', 'graph-panel']],
   ['graph-done', ['canvas', 'raised', 'graph-panel']],
-  ['accent', pages],
-  ['line-strong', pages],
-  ['switch-off', pages],
-  ['switch-on', [...pages, 'knob']],
+  ['accent', surfaces],
+  ['line-strong', surfaces],
+  ['switch-off', surfaces],
+  ['switch-on', [...surfaces, 'knob']],
   ['on-check', ['switch-on']],
   ['switch-thumb', ['switch-off']],
-  ...tones.map((tone) => [tone, [...pages, 'graph-panel']] as const),
+  ...tones.map((tone) => [tone, [...surfaces, 'graph-panel']] as const),
 ];
 
 const series = [1, 2, 3, 4, 5, 6, 7, 8].map((part) => `series-${String(part)}`);
@@ -159,8 +162,8 @@ describe.each(looks)('%s', (name) => {
     });
 
     // What a row or a button can have behind its text: a surface, and a fill on it that can be translucent.
-    const lowOn = (front: string, surfaces: readonly string[], fills: readonly string[]): string[] =>
-      surfaces.flatMap((surface) =>
+    const lowOn = (front: string, backs: readonly string[], fills: readonly string[]): string[] =>
+      backs.flatMap((surface) =>
         fills.flatMap((fill) => {
           const value = contrast(
             color(look, front, scheme),
@@ -174,6 +177,11 @@ describe.each(looks)('%s', (name) => {
       const states = ['fill', 'fill-hover', 'fill-press'];
       const low = ['ink', 'dim'].flatMap((front) => lowOn(front, [...pages, 'well'], states));
       expect(low).toEqual([]);
+    });
+
+    test('each text has a contrast of 4.5:1 or more on a fill in the card of an own message', () => {
+      const words = ['ink', 'dim', 'link', ...tones.map((tone) => `${tone}-text`)];
+      expect(words.flatMap((front) => lowOn(front, ['bubble'], ['bubble-fill']))).toEqual([]);
     });
 
     test('words in a tone or a color of data have a contrast of 4.5:1 or more in a row', () => {

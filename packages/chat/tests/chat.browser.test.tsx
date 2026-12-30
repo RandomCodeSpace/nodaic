@@ -6,7 +6,7 @@ import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import '../../ui/src/looks/paper-fonts.css';
 import '../../ui/src/looks/transit-fonts.css';
-import { CopyIcon } from '@nodaic/ui';
+import { Code, CodeBlock, CopyIcon, Disclosure, FileLink, Link, Prose, Tag, Text } from '@nodaic/ui';
 import {
   Composer,
   Conversation,
@@ -647,7 +647,46 @@ describe('Suggestions', () => {
   });
 });
 
+/** The color behind the text of an element. */
+function back(element: Element | null | undefined): string | undefined {
+  return element ? getComputedStyle(element).backgroundColor : undefined;
+}
+
 describe('Message', () => {
+  test.each(looks)('each part in an own message is readable in %s %s', async (look, scheme) => {
+    setLook(look, scheme);
+    const content = (
+      <>
+        <p>
+          Look at <Code>src/app.ts</Code> and <Link href="#plan">the plan</Link>.{' '}
+          <Text as="span" tone="neutral">
+            Later
+          </Text>{' '}
+          <Tag>Draft</Tag> <Tag tone="danger">Late</Tag> <FileLink path="src/a.ts" href="#a" />
+        </p>
+        <Prose>
+          <blockquote>A quote</blockquote>
+        </Prose>
+        <Disclosure summary="More">Text</Disclosure>
+        <CodeBlock code="const a = 1;" />
+      </>
+    );
+    await render(
+      <>
+        <Message from="user">{content}</Message>
+        <Message from="user" state="sending">
+          {content}
+        </Message>
+      </>,
+    );
+    await expectNoFaults();
+    // A piece of code has a color behind it that is not the color of the card.
+    const codes = [...document.querySelectorAll('.nd-message-body .nd-code')];
+    expect(codes).toHaveLength(2);
+    for (const code of codes) expect(back(code)).not.toBe(back(code.closest('.nd-message-body')));
+    expect(back(codes[1])).toBe(back((await render(<Code>x</Code>)).container.querySelector('.nd-code')));
+  });
+
   test('content of a different library keeps its styles', async () => {
     const theirs = document.createElement('style');
     theirs.textContent = `
