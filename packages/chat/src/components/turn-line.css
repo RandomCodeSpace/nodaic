@@ -26,6 +26,11 @@
     font-variant-numeric: tabular-nums;
     line-height: var(--nd-text-s-line);
 
+    /* A line can be only a short time, for example "9s". */
+    @media (pointer: coarse) {
+      min-inline-size: 2.75rem;
+    }
+
     /* The arrow is last. It keeps its place, so nothing moves when it shows. */
     &[data-folds]::after {
       content: '';
@@ -133,6 +138,15 @@
     padding-block-start: var(--nd-nudge);
     border-radius: var(--nd-radius-xs);
     white-space: nowrap;
+
+    /* A short count, for example "1 file", is less than 44 px wide. */
+    @media (pointer: coarse) {
+      &::after {
+        content: '';
+        position: absolute;
+        inset: 0 min(0px, (100% - 2.75rem) / 2);
+      }
+    }
 
     &:focus-visible {
       outline: 2px solid var(--nd-focus);

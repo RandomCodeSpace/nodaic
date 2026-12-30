@@ -17,6 +17,8 @@ export interface TabOption<Value extends string = string> {
   value: Value;
   /** A long one is cut, and a tooltip has the complete text. */
   label: ReactNode;
+  /** The words that a person sees, if `label` is not a text. The tooltip shows them, and a long name can get shorter. */
+  text?: string;
   /** A mark before the label, for example a `Dot` or an icon. */
   mark?: ReactNode;
   content: ReactNode;
@@ -52,6 +54,7 @@ export type TabsProps<Value extends string = string, Label extends string = stri
  * is "this, or the own width if that is less".
  */
 const shortest = 15;
+const isLong = (name: ReactNode): boolean => typeof name === 'string' && name.length > shortest;
 
 /** Parts of one view, one at a time. The arrow keys move between them. */
 export const Tabs = withRef(function Tabs<Value extends string, Label extends string>(
@@ -83,12 +86,12 @@ export const Tabs = withRef(function Tabs<Value extends string, Label extends st
       data-scroll={scrolls ? '' : undefined}
     >
       {options.map((tab) => (
-        <Tooltip key={tab.value} text={tab.label} onlyIfCut>
+        <Tooltip key={tab.value} text={tab.text ?? tab.label} onlyIfCut>
           <BaseTabs.Tab
             value={tab.value}
             disabled={tab.disabled}
             className="nd-tab nd"
-            data-long={typeof tab.label === 'string' && tab.label.length > shortest ? '' : undefined}
+            data-long={isLong(tab.text ?? tab.label) ? '' : undefined}
           >
             {tab.mark}
             <span className="nd-tab-label nd">{tab.label}</span>

@@ -67,6 +67,13 @@
       background: var(--nd-field-fill-press);
     }
 
+    /* A short word, for example "No", also needs the width for a finger. */
+    &:is([data-size='medium'], [data-size='large']):not([data-variant='link']) {
+      @media (pointer: coarse) {
+        min-inline-size: var(--nd-control);
+      }
+    }
+
     &[data-size='small'] {
       min-block-size: 1.75rem;
       padding-inline: 0.625rem;

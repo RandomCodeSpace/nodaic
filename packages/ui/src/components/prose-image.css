@@ -22,6 +22,7 @@
       -webkit-tap-highlight-color: transparent;
 
       @media (pointer: coarse) {
+        min-inline-size: 2.75rem;
         min-block-size: 2.75rem;
       }
     }

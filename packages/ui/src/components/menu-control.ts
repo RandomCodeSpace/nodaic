@@ -72,10 +72,15 @@ export function addLayer(layer: Layer): () => void {
 
 /** After a press that closed or opened something, the rest of this press does nothing in the page. */
 let swallowed = false;
+/** A finger or a pen made the last press. Not each browser says it in its event for the menu. */
+let byFinger = false;
 /** The button that the mouse pressed. Its click is a part of the same press. */
 let pressed: Element | null = null;
-/** The press that opened a menu. The user can go to an item without letting go. */
-let drag: (Point & { time: number }) | null = null;
+/**
+ * The press that opened a menu. The user can go to an item without letting go. For a finger, `under` is the item that lay
+ * under it when the menu came, or null.
+ */
+let drag: (Point & { time: number; under?: Element | null }) | null = null;
 /** The key that the menu used last. The rest of this press of the key is not for the page. */
 let held: string | null = null;
 /** A key opened a context menu, and the browser also sends its own event. */
@@ -181,7 +186,8 @@ function listen(page: Document): void {
     pressed = null;
     drag = null;
     clearTimeout(hold);
-    if (event.pointerType !== 'mouse') waitForHold(event);
+    byFinger = event.pointerType !== 'mouse';
+    if (byFinger) waitForHold(event);
   });
   // With `mousedown` and not with `click`, the menu is there while the button of the mouse is still down.
   on('mousedown', (event) => {
@@ -225,9 +231,11 @@ function listen(page: Document): void {
     // The menu of the browser can paste.
     if (!area || isField(event.target)) return;
     event.preventDefault();
-    swallowed = event instanceof PointerEvent && event.pointerType === 'touch';
-    drag = { x: event.clientX, y: event.clientY, time: performance.now() };
-    openArea(area, { x: event.clientX, y: event.clientY });
+    const point = { x: event.clientX, y: event.clientY };
+    swallowed = byFinger;
+    drag = { ...point, time: performance.now() };
+    openArea(area, point);
+    if (swallowed) startFinger(point);
   });
   on('keydown', () => {
     swallowed = false;
@@ -277,11 +285,20 @@ function swallow(event: Event): boolean {
   return true;
 }
 
+/**
+ * The menu came while the finger is down. An item can lie under it, for example in a low window. This finger must not run
+ * that item when it goes up: only a clear way to a different one, or a new press, does.
+ */
+function startFinger(point: Point): void {
+  drag = { ...point, time: performance.now(), under: itemOf(document.elementFromPoint(point.x, point.y)) };
+}
+
 /** A finger or a pen that stays opens the context menu. */
 function waitForHold(event: PointerEvent): void {
   const area = controlOf(event.target, areaAttribute);
   if (!area || isField(event.target)) return;
   const { clientX: x, clientY: y } = event;
+  let now = { x, y };
   const stop = new AbortController();
   const end = (): void => {
     clearTimeout(hold);
@@ -291,7 +308,8 @@ function waitForHold(event: PointerEvent): void {
   window.addEventListener(
     'pointermove',
     (next) => {
-      if (Math.hypot(next.clientX - x, next.clientY - y) > 10) end();
+      now = { x: next.clientX, y: next.clientY };
+      if (Math.hypot(now.x - x, now.y - y) > 10) end();
     },
     options,
   );
@@ -301,8 +319,8 @@ function waitForHold(event: PointerEvent): void {
     end();
     // The finger comes up over the row, and this is no press of the row.
     swallowed = true;
-    drag = { x, y, time: performance.now() };
     openArea(area, { x, y });
+    startFinger(now);
   }, 500);
 }
 
@@ -372,12 +390,20 @@ function release(event: PointerEvent): void {
   const from = drag;
   drag = null;
   if (!from || performance.now() - from.time < 300) return;
-  if (Math.hypot(event.clientX - from.x, event.clientY - from.y) <= 8) return;
+  // A finger is never still, and it covers what is under it. So it must go as far as to a different item.
+  const isFinger = from.under !== undefined;
+  if (Math.hypot(event.clientX - from.x, event.clientY - from.y) <= (isFinger ? 24 : 8)) return;
   const target = document.elementFromPoint(event.clientX, event.clientY);
   const layer = layerOf(target) ?? layers.at(-1);
   if (!layer) return;
-  if (layerOf(target)) itemOf(target)?.click();
-  else if (!firstOf(layer).control?.contains(target)) close(firstOf(layer), 'outside');
+  const item = itemOf(target);
+  if (isFinger && item !== null && item === from.under) return;
+  if (layerOf(target)) {
+    // The rest of the press that opened the menu is for nobody, but this one is for the item.
+    swallowed = false;
+    item?.click();
+    swallowed = isFinger;
+  } else if (!firstOf(layer).control?.contains(target)) close(firstOf(layer), 'outside');
 }
 
 /** The page below does not scroll. */

@@ -1,6 +1,6 @@
 import { StrictMode, useEffect, useRef, useState, type ReactElement, type ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, onTestFinished, test, vi } from 'vitest';
-import { page, userEvent } from 'vitest/browser';
+import { cdp, page, server, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import {
   Button,
@@ -180,6 +180,9 @@ function touch(element: Element, type: string, x: number, y: number): boolean {
       : new MouseEvent(type, { ...init, detail: 1 }),
   );
 }
+
+const under = (left: number, top: number): string | undefined =>
+  document.elementFromPoint(left, top)?.closest('[role=menuitem]')?.textContent;
 
 /** What the browser sends when a finger goes up. */
 function lift(element: Element, x: number, y: number): void {
@@ -1126,6 +1129,61 @@ describe('a context menu', () => {
     touch(row, 'pointerdown', x + 30, y + 10);
     lift(row, x + 30, y + 10);
     expect(opened).toHaveBeenCalledExactlyOnceWith('b');
+  });
+
+  // Real touches, so the browser sends all of its own events too.
+  test.runIf(server.browser === 'chromium').each([
+    ['stays', 0, 0, 0],
+    ['shakes before the menu opens and after it', 7, 0, 9],
+    ['shakes to the side', 0, 14, 0],
+    ['goes far on the same item', 0, 40, 0],
+  ] as const)('a finger that opened the menu runs nothing if it %s', async (_, before, right, down) => {
+    onTestFinished(async () => {
+      await cdp().send('Emulation.setTouchEmulationEnabled', { enabled: false });
+      await page.viewport(1024, 768);
+    });
+    // So low that the menu lies over the finger
+    await page.viewport(390, 130);
+    await cdp().send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 });
+    await render(<Runs />);
+    const ran: string[] = [];
+    const listen = ({ target }: MouseEvent): void => {
+      const row = target instanceof Element ? target.closest('[role=menuitem]') : null;
+      if (row) ran.push(row.textContent);
+    };
+    document.addEventListener('click', listen);
+    onTestFinished(() => document.removeEventListener('click', listen));
+    const row = box(button('Run b').element());
+    const frame = window.frameElement?.getBoundingClientRect() ?? { left: 0, top: 0 };
+    const pointAt = (x: number, y: number) => ({ touchPoints: [{ x: frame.left + x, y: frame.top + y }] });
+    const send = (type: 'touchStart' | 'touchMove' | 'touchEnd', points: ReturnType<typeof pointAt>) =>
+      cdp().send('Input.dispatchTouchEvent', { type, ...points });
+    const [x, y] = [row.left + 280, row.top + row.height / 2];
+    await send('touchStart', pointAt(x, y));
+    if (before > 0) await send('touchMove', pointAt(x, y + before));
+    await expect.poll(() => lists().length, { timeout: 2000 }).toBe(1);
+    await wait(400);
+    expect(under(x, y)).toBe('Delete');
+    if (right || down) await send('touchMove', pointAt(x + right, y + down));
+    await send('touchEnd', { touchPoints: [] });
+    await wait(100);
+    expect(ran).toEqual([]);
+    expect(lists()).toHaveLength(1);
+  });
+
+  test('a finger that goes from the row to an item runs it', async () => {
+    const run = vi.fn<(what: string) => void>();
+    await render(<Runs onRun={run} />);
+    const row = button('Run b').element();
+    const { x, y } = box(row);
+    touch(row, 'pointerdown', x + 30, y + 10);
+    await expect.poll(() => lists().length).toBe(1);
+    await wait(350);
+    const copy = box(item('Copy b').element());
+    // Near the place of the press, it can be a finger that shakes.
+    touch(row, 'pointerup', copy.x + 30, copy.y + copy.height / 2);
+    expect(run).toHaveBeenCalledExactlyOnceWith('copy b');
+    expect(lists()).toHaveLength(0);
   });
 
   test('a finger that moves does not open it', async () => {

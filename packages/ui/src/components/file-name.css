@@ -23,10 +23,18 @@
     text-overflow: ellipsis;
   }
 
+  /* It is cut at its start: the last folder says more than the first one, and the name follows it without a space. */
   .nd-cut-name-folder {
     flex: 0 99999 auto;
     min-inline-size: 0;
     color: var(--nd-dim);
+    direction: rtl;
+
+    /* A mark for "left to right" at each end, so that a "/" there stays at its place. */
+    &::before,
+    &::after {
+      content: '\200E';
+    }
   }
 
   .nd-cut-name-own {
