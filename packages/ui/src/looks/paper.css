@@ -173,6 +173,8 @@
     --nd-font-mono:
       'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, 'SF Mono', 'Cascadia Code', monospace;
     --nd-text-m: 0.875rem;
+    --nd-text-l: 1.0625rem;
+    --nd-text-l-line: 1.5rem;
     --nd-text-xl: 1.375rem;
     --nd-text-xl-line: 1.75rem;
     --nd-text-xs: 0.75rem;

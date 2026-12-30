@@ -176,6 +176,8 @@
     --nd-font-mono:
       'Overpass Mono Variable', 'Overpass Mono', ui-monospace, 'SF Mono', 'Cascadia Code', monospace;
     --nd-text-m: 0.90625rem;
+    --nd-text-l: 1rem;
+    --nd-text-l-line: 1.375rem;
     --nd-text-xl: 1.1875rem;
     --nd-text-xl-line: 1.5rem;
     --nd-text-xs: 0.78125rem;
