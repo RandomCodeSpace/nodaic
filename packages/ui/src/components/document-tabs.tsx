@@ -15,6 +15,7 @@ import type { Name } from './closed-types.ts';
 import { cx } from './cx.ts';
 import { ChevronRightIcon, CloseIcon } from './icons.tsx';
 import type { NativeProps } from './native-props.ts';
+import { usePanelStop } from './panel-stop.ts';
 import { markMore, reveal } from './scroll-row.ts';
 import { Tooltip } from './tooltip.tsx';
 import { useJoinedRef } from './use-joined-ref.ts';
@@ -405,11 +406,13 @@ export const DocumentTabPanel = withRef(function DocumentTabPanel<Value extends 
   { tabs, value, className, ...rest }: DocumentTabPanelProps<Value>,
   ref: ForwardedRef<HTMLDivElement>,
 ): ReactElement {
+  const panel = useRef<HTMLDivElement>(null);
+  usePanelStop(panel);
   return (
     <div
       tabIndex={0}
       {...rest}
-      ref={ref}
+      ref={useJoinedRef(panel, ref)}
       id={`${tabs}-panel`}
       role="tabpanel"
       aria-labelledby={tabId(tabs, value)}

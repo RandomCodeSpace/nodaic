@@ -1,6 +1,6 @@
 'use client';
 
-import { cx, useStarted, withRef } from '@nodaic/ui/internal';
+import { cx, useStarted, withRef, useLayoutEffect } from '@nodaic/ui/internal';
 import {
   useCallback,
   useEffect,
@@ -152,7 +152,7 @@ function Frame({
   useEffect(() => {
     store.describe(axes, free);
   }, [store, axes, free]);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const element = area.current;
     if (!element) return undefined;
     const stops = [

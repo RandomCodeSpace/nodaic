@@ -6,3 +6,15 @@
 .test-fit {
   inline-size: fit-content;
 }
+
+.test-frame > .nd-workspace {
+  block-size: 100dvh;
+}
+
+.test-head {
+  block-size: 40px;
+}
+
+.test-low {
+  max-block-size: 120px;
+}

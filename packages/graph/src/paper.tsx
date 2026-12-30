@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useRef, useState, type ReactElement, type ReactNode } from 'react';
+import { useRef, useState, type ReactElement, type ReactNode } from 'react';
+import { useLayoutEffect } from '@nodaic/ui/internal';
 import { readable } from './geometry.ts';
 import { watchSize } from './near.ts';
 
@@ -29,7 +30,7 @@ export function Paper({ width, label, fit = false, isTurned = false, children }:
   const [scrolls, setScrolls] = useState(width * readable > phone);
   /** Measured: nothing is outside. A box without a soft edge needs no animation, and each one costs time while a page scrolls. */
   const [fits, setFits] = useState(false);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const element = box.current;
     if (fit || !element) return undefined;
     return watchSize(element, () => {
@@ -39,7 +40,7 @@ export function Paper({ width, label, fit = false, isTurned = false, children }:
       // The focus must not go away because the window became wider.
       setScrolls((before) => now || (before && document.activeElement === element));
     });
-    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- a wider drawing can scroll in the same box
+    // A wider drawing can scroll in the same box.
   }, [fit, width]);
   return (
     <div

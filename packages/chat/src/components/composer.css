@@ -10,6 +10,7 @@
     border: 1px solid transparent;
     border-radius: var(--nd-radius-window);
     /* The surface of a card, because its buttons are grey: on a dark ground they would not stand out. */
+    --nd-surface: var(--nd-raised);
     background: var(--nd-raised);
     --nd-composer-edge: var(--nd-edge-raised);
     box-shadow: var(--nd-composer-edge);
@@ -53,6 +54,7 @@
 
     /* The quiet ground of each field that is off, and no card. Its buttons still work, so they stay as they are. */
     &[data-off] {
+      --nd-surface: inherit;
       --nd-composer-edge: inset 0 0 0 1px var(--nd-line);
       --nd-composer-off: color-mix(in srgb, var(--nd-field-fill) 50%, transparent);
       background: var(--nd-composer-off);

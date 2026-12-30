@@ -308,7 +308,7 @@
     --nd-picture-clear: light-dark(#e9ecea, #8d9599);
 
     /* The light of a jump, below the text of a message, a row or a line of code. `flash.css` has its strongest moment. */
-    --nd-light: light-dark(#ffdd00, #664400);
+    --nd-light: light-dark(#9edbfa, #2f4b6f);
 
     /* The counts of lines, for example "+12 −3". You see a green and a red, and each one is a text of 4.5:1. */
     --nd-added: light-dark(#006e43, #34c487);

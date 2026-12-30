@@ -233,7 +233,8 @@
     display: flex;
     flex: none;
     flex-direction: column;
-    block-size: clamp(120px, var(--nd-size, 40%), max(120px, 100% - 160px));
+    /* A script says how much the content needs: the field for a message must stay complete. */
+    block-size: clamp(120px, var(--nd-size, 40%), max(120px, 100% - var(--nd-main-least, 160px)));
     margin-block-end: calc(var(--nd-in-bottom) * -1);
     padding-block-end: var(--nd-in-bottom);
     --nd-surface: var(--nd-panel);

@@ -7,6 +7,7 @@ import type { ReactElement, ReactNode } from 'react';
 import type { Name, Valued } from './closed-types.ts';
 import { cx } from './cx.ts';
 import { useDirectionOf } from './direction.ts';
+import { usePanelStop } from './panel-stop.ts';
 import { useScrollRow } from './scroll-row.ts';
 import { Tooltip } from './tooltip.tsx';
 import { useJoinedRef } from './use-joined-ref.ts';
@@ -48,6 +49,16 @@ interface TabsBase<Value extends string = string, Label extends string = string>
 
 export type TabsProps<Value extends string = string, Label extends string = string> = TabsBase<Value, Label> &
   Valued<NoInfer<Value>>;
+
+function TabPanel({ value, children }: { value: string; children: ReactNode }): ReactElement {
+  const panel = useRef<HTMLDivElement>(null);
+  usePanelStop(panel);
+  return (
+    <BaseTabs.Panel ref={panel} value={value} className="nd-tab-panel nd-flow nd">
+      {children}
+    </BaseTabs.Panel>
+  );
+}
 
 /**
  * A name with more letters is wider than the smallest width of a tab, so it can get shorter. CSS has no smallest width that
@@ -120,9 +131,9 @@ export const Tabs = withRef(function Tabs<Value extends string, Label extends st
           </div>
         )}
         {options.map((tab) => (
-          <BaseTabs.Panel key={tab.value} value={tab.value} className="nd-tab-panel nd-flow nd">
+          <TabPanel key={tab.value} value={tab.value}>
             {tab.content}
-          </BaseTabs.Panel>
+          </TabPanel>
         ))}
       </BaseTabs.Root>
     </DirectionProvider>

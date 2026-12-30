@@ -63,7 +63,8 @@ const nodesOf = (root: Element): DOMRect[] =>
 /** The way from the first step to the second one. */
 const wayOf = (root: Element): string => {
   const [a, b] = nodesOf(root);
-  if (!a || !b) return '';
+  // For one frame, a drawing from a place of a different width is hidden.
+  if (!a || !b || root.querySelector('[style*="visibility: hidden"]')) return '';
   return b.top >= a.bottom - 1 ? 'down' : b.left >= a.right - 1 ? 'right' : 'other';
 };
 /** The names of the steps that are not complete in the place, and the number of the steps. */
@@ -86,7 +87,7 @@ describe.each(Object.entries(ways))('%s in a narrow place', (kind, way) => {
     const screen = await inPlace(330, way(little));
     await ready(screen.container);
     await expect.poll(() => outside(screen.container), slow).toEqual([0, 3]);
-    expect(wayOf(screen.container)).toBe('right');
+    await expect.poll(() => wayOf(screen.container), slow).toBe('right');
   });
 
   test.each([
@@ -99,7 +100,8 @@ describe.each(Object.entries(ways))('%s in a narrow place', (kind, way) => {
     await ready(screen.container);
     await expect.poll(() => outside(screen.container), slow).toEqual([0, count]);
     // Without a script, a drawing turns only if it then also fits on a phone.
-    if (width === 356 || kind !== 'the picture of a server') expect(wayOf(screen.container)).toBe('down');
+    if (width === 356 || kind !== 'the picture of a server')
+      await expect.poll(() => wayOf(screen.container), slow).toBe('down');
     const paper = [...screen.container.querySelectorAll('.nd-graph-paper')].filter(
       (one) => one.clientWidth > 0,
     );
@@ -111,7 +113,7 @@ describe.each(Object.entries(ways))('%s in a narrow place', (kind, way) => {
     const screen = await inPlace(760, way(five));
     await ready(screen.container);
     await expect.poll(() => outside(screen.container), slow).toEqual([0, 5]);
-    expect(wayOf(screen.container)).toBe('right');
+    await expect.poll(() => wayOf(screen.container), slow).toBe('right');
   });
 });
 
@@ -139,6 +141,43 @@ describe.each(Object.entries(limited))('%s', (_, way) => {
     await ready(screen.container);
     await settled(600);
     active = false;
+    expect([...seen].filter(Boolean)).toEqual(['down']);
+  });
+
+  // The first render does not ask for the width, so it takes the one of the last diagram.
+  test('a drawing that comes back in a narrower place is never there in the wrong direction', async () => {
+    const text = five.replace('Question', 'It comes back');
+    const wide = await inPlace(760, way(text));
+    await expect.poll(() => wayOf(wide.container), slow).toBe('right');
+    const narrow = await inPlace(356, way(text));
+    await expect.poll(() => wayOf(narrow.container), slow).toBe('down');
+    await narrow.unmount();
+    // The drawing is ready in both directions now, and the last width is a large one.
+    await wide.unmount();
+    const last = await inPlace(760, way(five));
+    await expect.poll(() => wayOf(last.container), slow).toBe('right');
+    const seen = new Set<string>();
+    let active = true;
+    // The newest observer comes last before the browser draws the frame, so this is what a person sees.
+    const frame = new ResizeObserver(() => {
+      const place = document.querySelector('[data-again]');
+      if (place) seen.add(wayOf(place));
+    });
+    const look = (): void => {
+      frame.disconnect();
+      frame.observe(document.body);
+      if (active) requestAnimationFrame(look);
+    };
+    look();
+    const place = document.createElement('div');
+    place.dataset.again = '';
+    place.style.width = '356px';
+    document.body.append(place);
+    const again = await render(way(text), { container: place });
+    await expect.poll(() => wayOf(again.container), slow).toBe('down');
+    await settled();
+    active = false;
+    frame.disconnect();
     expect([...seen].filter(Boolean)).toEqual(['down']);
   });
 

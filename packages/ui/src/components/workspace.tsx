@@ -268,6 +268,7 @@ export const Workspace = withRef(function Workspace<
   const bar = useRef<HTMLElement>(null);
   const area = useRef<HTMLDivElement>(null);
   const column = useRef<HTMLDivElement>(null);
+  const main = useRef<HTMLDivElement>(null);
   const below = useRef<HTMLElement>(null);
   const place = useRef<HTMLDivElement>(null);
   const aside = useRef<HTMLElement>(null);
@@ -286,6 +287,7 @@ export const Workspace = withRef(function Workspace<
   const showSide = useSize(side, sideSize, Boolean(sidebar));
   const showPanel = useSize(place, panelSize, Boolean(panel));
   const showBottom = useSize(below, bottomSize, Boolean(bottom));
+  useLeastMain(main, Boolean(bottom) && bottom?.open !== false);
 
   const inside = outer !== null;
   useLayoutEffect(() => (inside || !root.current ? undefined : standInView(root.current)), [inside]);
@@ -560,7 +562,7 @@ export const Workspace = withRef(function Workspace<
             <RailContext.Provider value={sidebar ? (alone ? inner : null) : outerRail}>
               <WorkspaceContext.Provider value={around}>
                 {/* The focus can go here from a "Skip to the content" button, or from a window that closes. */}
-                <Content className="nd-workspace-main nd" tabIndex={outer ? undefined : -1}>
+                <Content ref={main} className="nd-workspace-main nd" tabIndex={outer ? undefined : -1}>
                   {children}
                 </Content>
               </WorkspaceContext.Provider>
@@ -579,7 +581,9 @@ export const Workspace = withRef(function Workspace<
                   edge="top"
                   mode={mode}
                   initial={{ size: 120, min: 120, max: 120 }}
-                  read={() => range(below.current, 'height', 120, roomIn(column.current) - 160)}
+                  read={() =>
+                    range(below.current, 'height', 120, roomIn(column.current) - leastOf(main.current))
+                  }
                   watch={() => [column.current, below.current]}
                   show={showBottom}
                   commit={(size) => setBottomSize(Math.round(size))}
@@ -681,6 +685,58 @@ function innerPanelIsOpen(root: Element, own: Element | null): boolean {
       !place.closest('[inert]') &&
       place.getClientRects().length > 0,
   );
+}
+
+/** Without a dock, the content keeps this height above the panel at the bottom. */
+const leastMain = 160;
+/** Some lines of a conversation above its dock */
+const leastLines = 120;
+
+/** How high the content must stay. The dock of a conversation, with the field for a message, must be complete. */
+function leastOf(main: HTMLElement | null): number {
+  const dock = main?.querySelector<HTMLElement>('[data-nd-dock]');
+  const talk = dock?.parentElement;
+  if (!main || !dock || !talk) return leastMain;
+  // For example a head above the conversation
+  const beside = Math.max(0, main.clientHeight - talk.clientHeight);
+  return Math.max(leastMain, Math.round(beside + dock.offsetHeight + leastLines));
+}
+
+/** The dock can come, go and grow, for example with the lines of a draft. */
+function useLeastMain(main: RefObject<HTMLElement | null>, active: boolean): void {
+  useEffect(() => {
+    const node = main.current;
+    const column = node?.parentElement;
+    if (!active || !node || !column) return undefined;
+    let frame = 0;
+    let dock: Element | null = null;
+    // Not in the message itself: with a new height of the panel, the browser would report an error of the page.
+    const plan = (): void => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() =>
+        column.style.setProperty('--nd-main-least', `${String(leastOf(node))}px`),
+      );
+    };
+    const sizes = new ResizeObserver(plan);
+    const find = (): void => {
+      if (dock && node.contains(dock)) return;
+      const next = node.querySelector('[data-nd-dock]');
+      if (next === dock) return;
+      if (dock) sizes.unobserve(dock);
+      dock = next;
+      if (dock) sizes.observe(dock);
+      plan();
+    };
+    const changes = new MutationObserver(find);
+    changes.observe(node, { childList: true, subtree: true });
+    find();
+    return () => {
+      cancelAnimationFrame(frame);
+      changes.disconnect();
+      sizes.disconnect();
+      column.style.removeProperty('--nd-main-least');
+    };
+  }, [main, active]);
 }
 
 /** The height without the padding. */

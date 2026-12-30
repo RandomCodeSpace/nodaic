@@ -45,6 +45,15 @@
       &:last-child::after {
         inset-inline-end: 0;
       }
+
+      /* The line cuts what is outside of it. */
+      &:first-child::before {
+        inset-inline-start: 0;
+      }
+
+      &:last-child::before {
+        inset-inline-end: 0;
+      }
     }
 
     /* A script finds these sides, so they are not logical. */
@@ -115,10 +124,20 @@
       inset-inline: min(-0.625rem, (100% - 2.875rem) / 2);
     }
 
+    /* The name has no space at its sides, so the ring stands a little outside of it, and not on its letters. */
     &:focus-visible {
-      border-radius: var(--nd-radius-xs);
-      outline: 2px solid var(--nd-focus);
-      outline-offset: -2px;
+      outline: 0;
+
+      &::before {
+        content: '';
+        position: absolute;
+        inset-block: 0.125rem;
+        inset-inline: -0.375rem;
+        border-radius: var(--nd-radius-xs);
+        outline: 2px solid var(--nd-focus);
+        outline-offset: -2px;
+        pointer-events: none;
+      }
     }
 
     @media (hover: hover) {

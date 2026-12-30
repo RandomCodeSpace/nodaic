@@ -68,16 +68,18 @@ export const Mermaid = withRef(function Mermaid(
     limits: allowed,
     fail,
   } = useDrawing(area, {
+    where: 'page',
     text,
     growing,
     limits,
     words,
     onFault,
   });
-  const width = useWidth(area);
-  const shown = useFlow(loaded, width, { isPage: true });
+  const width = useWidth(area, 'page');
+  const shown = useFlow(area, loaded, width, { isPage: true });
   const isReady = loaded !== undefined && ('drawing' in loaded || shown !== undefined);
   const reserved = useReserved(area, {
+    where: 'page',
     viewFor: () => 'page',
     text,
     isDrawn: isReady,
