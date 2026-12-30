@@ -100,6 +100,11 @@ describe('what the reader reads never moves', () => {
     const steps: number[] = [];
     let last = new Map<string, number>();
     const stop = watchPictures(() => {
+      // Up to here, the list follows its end, and a row in view that grows moves the ones above it.
+      if (view().scrollHeight - view().scrollTop - view().clientHeight < 34) {
+        last.clear();
+        return;
+      }
       const now = new Map(
         rows()
           .filter((row) => topOf(row) > -50 && topOf(row) < 384)
@@ -126,6 +131,54 @@ describe('what the reader reads never moves', () => {
     expect(Math.max(...steps)).toBeLessThan(500);
     expect(inOrder()).toBe(true);
   }, 20_000);
+
+  test('a little above the end too, until something new comes in below it', async () => {
+    await page.viewport(700, 600);
+    const from = new Server(3000);
+    from.time = 200;
+    const screen = await render(<App read={from.read} rest={<p>Working</p>} />);
+    await expect.poll(() => rows().length).toBe(24);
+    // The page before this one comes later. The rows are low, so the start of the list is near.
+    const open = from.close();
+    for (const each of rows().slice(0, -3)) each.style.setProperty('zoom', '0.2');
+    await wait(400);
+    expect(isAtEnd()).toBe(true);
+    const [row] = rows().slice(-1);
+    if (!row) throw new Error('No row');
+    let stop = watchRow(row);
+    // Nothing changes, and a short move does not go back.
+    const start = topOf(row);
+    view().scrollTop -= 20;
+    await wait(400);
+    expect(topOf(row) - start).toBe(20);
+    await stop();
+    // A row above the window gets a new height.
+    stop = watchRow(row);
+    const [above] = rows();
+    above?.style.setProperty('zoom', '1');
+    await wait(300);
+    // A page comes in above it.
+    const count = rows().length;
+    view().dispatchEvent(new WheelEvent('wheel', { deltaY: -1 }));
+    open();
+    await expect.poll(() => rows().length).toBeGreaterThan(count);
+    await quiet(from);
+    // Chromium holds the text alone, and only by complete pixels.
+    expect(await stop()).toBeLessThan(1);
+    // The answer grows, and the list follows it.
+    await screen.rerender(
+      <App
+        read={from.read}
+        rest={
+          <>
+            <p>Working</p>
+            <p>One more line</p>
+          </>
+        }
+      />,
+    );
+    await expect.poll(isAtEnd).toBe(true);
+  });
 
   test('when the width changes', async () => {
     await page.viewport(700, 600);
