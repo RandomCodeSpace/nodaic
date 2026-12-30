@@ -473,7 +473,8 @@ function goTo(layer: Layer | undefined, item: HTMLElement | null): void {
   if (submenu && item && item !== submenu.control) close(submenu, 'hover');
   if (item) item.focus(byPointer);
   else if (itemOf(activeElement)) layer.list.focus(byPointer);
-  if (item && item !== submenu?.control && submenus.has(item))
+  // In a sheet, a submenu takes the place of the list. It must not come below a pen or a mouse before the press.
+  if (item && item !== submenu?.control && submenus.has(item) && !item.closest('.nd-menu-sheet'))
     soon = setTimeout(() => openSubmenu(item, 'nothing', 'hover'), 100);
 }
 

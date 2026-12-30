@@ -411,6 +411,18 @@ describe('a submenu', () => {
     await expect.element(trigger).toHaveFocus();
   });
 
+  test('opens only with a press, so a pen over its row does not change the list below it', async () => {
+    await render(<Models />);
+    await open();
+    const row = page.getByRole('menuitem', { name: 'Older models' });
+    await row.hover();
+    // In a normal menu, it opens after 100 ms.
+    await wait(300);
+    expect(document.querySelector('.nd-menu-page')).toBeNull();
+    await row.click();
+    expect(document.querySelector('.nd-menu-page')).not.toBeNull();
+  });
+
   test('from right to left, the arrow and the button change their sides', async () => {
     document.documentElement.dir = 'rtl';
     await render(<Models />);
