@@ -1,13 +1,21 @@
 'use client';
 
 import { Toast as BaseToast } from '@base-ui/react/toast';
-import type { ForwardedRef, ReactElement, ReactNode } from 'react';
+import {
+  useEffect,
+  useRef,
+  type ForwardedRef,
+  type ReactElement,
+  type ReactNode,
+  type RefObject,
+} from 'react';
 import { Button, IconButton } from './button.tsx';
 import { cx } from './cx.ts';
 import { CloseIcon } from './icons.tsx';
 import { Dot } from './dot.tsx';
 import { usePortalContainer } from './theme.tsx';
 import { tones, type Tone } from './tone.ts';
+import { useJoinedRef } from './use-joined-ref.ts';
 import { withRef } from './with-ref.ts';
 import { useWords } from './words.tsx';
 import type { NativeProps } from './native-props.ts';
@@ -58,13 +66,18 @@ export interface ToasterProps extends Omit<NativeProps<'div'>, 'children'> {
    * or a button in that corner. To change the distance to the edge, give a class with a `margin-block`.
    */
   place?: 'corner' | 'top';
+  /** With `top`, the messages stand in the middle of this part of the page, for example beside a list at the side. */
+  area?: RefObject<HTMLElement | null>;
 }
 
 /** The place of the messages. Put one in the application, inside the `Theme` if there is one. */
 export const Toaster = withRef(function Toaster(
-  { place = 'corner', className, ...rest }: ToasterProps,
+  { place = 'corner', area, className, ...rest }: ToasterProps,
   ref: ForwardedRef<HTMLDivElement>,
 ): ReactElement {
+  const box = useRef<HTMLDivElement>(null);
+  const joined = useJoinedRef(box, ref);
+  useMiddleOf(area, box);
   const words = useWords();
   const top = place === 'top';
   return (
@@ -73,7 +86,7 @@ export const Toaster = withRef(function Toaster(
         <BaseToast.Viewport
           aria-label={words.notifications}
           {...rest}
-          ref={ref}
+          ref={joined}
           className={cx('nd-toaster', className)}
           data-place={top ? 'top' : undefined}
         >
@@ -83,6 +96,30 @@ export const Toaster = withRef(function Toaster(
     </BaseToast.Provider>
   );
 });
+
+/** Follows the middle and the width of a part of the page. */
+function useMiddleOf(
+  area: RefObject<HTMLElement | null> | undefined,
+  box: RefObject<HTMLElement | null>,
+): void {
+  useEffect(() => {
+    const element = area?.current;
+    if (!element) return undefined;
+    const update = (): void => {
+      const { left, width } = element.getBoundingClientRect();
+      // A strict content policy blocks a style attribute, but not this.
+      box.current?.style.setProperty('--nd-toaster-middle', `${String(left + width / 2)}px`);
+      box.current?.style.setProperty('--nd-toaster-room', `${String(width)}px`);
+    };
+    const size = new ResizeObserver(update);
+    size.observe(element);
+    window.addEventListener('resize', update);
+    return () => {
+      size.disconnect();
+      window.removeEventListener('resize', update);
+    };
+  }, [area, box]);
+}
 
 function Messages({ closeLabel, top }: { closeLabel: string; top: boolean }): ReactElement[] {
   return BaseToast.useToastManager().toasts.map((message) => (

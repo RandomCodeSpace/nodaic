@@ -61,6 +61,7 @@ export const Button = withRef(function Button(
     size = 'medium',
     tone,
     raised = false,
+    flush = false,
     busy = false,
     disabled = false,
     className,
@@ -93,6 +94,7 @@ export const Button = withRef(function Button(
       data-variant={variant}
       data-tone={toneFor(variant, tone)}
       data-raised={raised ? '' : undefined}
+      data-flush={flush && variant === 'quiet' ? '' : undefined}
       data-size={size}
     />
   );

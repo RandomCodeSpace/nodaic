@@ -85,7 +85,11 @@ async function check(page: Page, url: string, { look, scheme }: (typeof combinat
   if (await example.count()) await example.scrollIntoViewIfNeeded();
   if (page.context().browser()?.browserType().name() === 'chromium')
     expect(await page.evaluate(cutEdges, 'main'), url).toEqual([]);
-  const { violations } = await new AxeBuilder({ page }).disableRules([...(nested[url] ?? [])]).analyze();
+  const { violations } = await new AxeBuilder({ page })
+    .disableRules([...(nested[url] ?? [])])
+    // A file has very many equal lines, and axe needs too much time for all of them.
+    .exclude('.nd-code-view-lines > :nth-child(n + 4)')
+    .analyze();
   expect(
     violations.map((v) => [v.id, v.nodes.map((n) => n.html)]),
     url,

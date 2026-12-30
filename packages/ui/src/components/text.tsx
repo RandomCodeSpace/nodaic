@@ -18,7 +18,8 @@ type TextForm =
       size?: 'xs' | 's' | 'm' | 'l';
       /** The meaning. `neutral` is the quiet text, for something that has no meaning as a state. */
       tone?: Tone;
-      strong?: boolean;
+      /** `medium` is one step below `strong`, for example for a name in a row. */
+      strong?: boolean | 'medium';
       caption?: false;
     }
   | {
@@ -54,7 +55,7 @@ export const Text = withRef(function Text(
       className={cx('nd-text', className)}
       data-size={size}
       data-tone={tone}
-      data-strong={strong || undefined}
+      data-strong={strong === 'medium' ? 'medium' : strong || undefined}
       data-numeric={numeric || undefined}
       data-lines={lines}
       data-caption={caption ? '' : undefined}

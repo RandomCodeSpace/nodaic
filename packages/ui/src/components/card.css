@@ -19,6 +19,18 @@
       }
     }
 
+    &[data-edge='warning'] {
+      box-shadow: 0 0 0 1px var(--nd-warning);
+    }
+
+    &[data-edge='attention'] {
+      box-shadow: 0 0 0 1px var(--nd-attention);
+    }
+
+    &[data-edge='danger'] {
+      box-shadow: 0 0 0 1px var(--nd-danger);
+    }
+
     @media (forced-colors: active) {
       border-color: CanvasText;
     }
