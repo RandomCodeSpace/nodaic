@@ -85,14 +85,15 @@ export const MermaidBlock = withRef(function MermaidBlock(
   const body = useRef<HTMLDivElement>(null);
   const [chosen, setChosen] = useState<MermaidView>(defaultView);
   const [large, setLarge] = useState(false);
+  const kind = kindOf(text);
+  const where = kind === 'flowchart' ? 'flow' : 'other';
   const {
     loaded,
     fault,
     near: isNear,
     limits: allowed,
     fail,
-  } = useDrawing(body, { text, growing, limits, words, bare: true, onFault });
-  const kind = kindOf(text);
+  } = useDrawing(body, { text, where, growing, limits, words, bare: true, onFault });
 
   const wanted = view ?? chosen;
   const flow = loaded && 'chart' in loaded ? loaded : undefined;
@@ -107,18 +108,20 @@ export const MermaidBlock = withRef(function MermaidBlock(
   };
   const canDraw = !growing && !fault;
 
-  const width = useWidth(body);
+  const measured = useWidth(body, where);
+  const { width } = measured;
   const figure = useRef<HTMLElement>(null);
   const joined = useJoinedRef(figure, ref);
   const isNarrow = useNarrow(figure);
   // The person moved a node or the view. Then a new width of the place does not turn the graph.
   const [isHeld, setHeld] = useState(false);
-  const shown = useFlow(loaded, width, { isPage: false, isHeld });
+  const shown = useFlow(body, loaded, measured, { isPage: false, isHeld });
   const {
     height: reserved,
     view: now,
     found,
   } = useReserved(body, {
+    where,
     viewFor,
     text,
     isDrawn: canDraw && loaded !== undefined && (!flow || shown !== undefined),

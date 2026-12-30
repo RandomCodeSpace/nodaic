@@ -450,7 +450,7 @@ test('on a phone, the head has one line if its title is only the kind', async ()
   await ready(screen.container);
   const part = (id: string, name: string): DOMRect =>
     find(screen.container, `#${id} .nd-diagram-${name}`).getBoundingClientRect();
-  expect(part('kind', 'head').height).toBeLessThan(48);
+  await expect.poll(() => part('kind', 'head').height).toBeLessThan(48);
   // A screen reader still reads it.
   expect(part('kind', 'title').width).toBeLessThanOrEqual(1);
   await expect.element(page.getByText('Flowchart').first()).toBeInTheDocument();

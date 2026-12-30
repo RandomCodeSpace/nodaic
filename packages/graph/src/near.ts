@@ -40,6 +40,7 @@ function makeSizes(): ResizeObserver {
   return new ResizeObserver((entries) => {
     // React can run waiting effects inside this callback, and an effect that watches a new element is then too late for
     // the frame: the browser reports an error to the page. So the parts hear it in the next frame.
+    for (const { target, contentRect } of entries) lastSizes.set(target, contentRect.width);
     const now = entries.map(({ target, contentRect }) => ({
       contentRect,
       all: sized.get(target),
@@ -63,6 +64,53 @@ export function watchSize(element: Element, tell: TellSize): Tell {
   return () => {
     all.delete(tell);
     if (all.size === 0) sizes?.unobserve(element);
+  };
+}
+
+/** The last size that the observer told, without a question to the browser. */
+const lastSizes = new WeakMap<Element, number>();
+export const lastWidth = (element: Element | null): number | undefined =>
+  element ? lastSizes.get(element) : undefined;
+
+/** What a drawing needs to know about its place. */
+export interface Stand {
+  width: number;
+  height: number;
+  rtl: boolean;
+}
+type TellStand = (stand: Stand) => void;
+let stands: ResizeObserver | undefined;
+const standing = new WeakMap<Element, TellStand>();
+
+function makeStands(): ResizeObserver {
+  return new ResizeObserver((entries) => {
+    // All questions come before the first change, so that they cost no second layout.
+    const now = entries.map(({ target, contentRect: { width, height } }) => ({
+      tell: standing.get(target),
+      stand: {
+        width: Math.round(width),
+        height: Math.round(height),
+        rtl: getComputedStyle(target).direction === 'rtl',
+      },
+    }));
+    for (const { tell, stand } of now) tell?.(stand);
+  });
+}
+
+/**
+ * Tells the size in the same frame: the first message comes after the layout of the first picture, and before a person sees
+ * it. So nobody has to ask, and a question in the first render makes the browser do the complete layout for each part.
+ *
+ * `tell` may only change what gives no other size to an element, for example the attributes of a drawing. A change of a size
+ * or of a React state here makes the browser report "ResizeObserver loop" to the page. For these, there is `watchSize`.
+ */
+export function watchStand(element: Element, tell: TellStand): Tell {
+  stands ??= makeStands();
+  standing.set(element, tell);
+  stands.observe(element);
+  return () => {
+    standing.delete(element);
+    stands?.unobserve(element);
   };
 }
 

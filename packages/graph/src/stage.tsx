@@ -2,10 +2,10 @@
 
 // The picture of a graph before its live part starts. It has the same view as the live graph, so nothing moves when they
 // change places.
-import { useLayoutEffect } from '@nodaic/ui/internal';
-import { useEffect, useRef, useState, type ReactElement, type ReactNode, type RefObject } from 'react';
+import { useLayoutEffect, useStarted } from '@nodaic/ui/internal';
+import { useEffect, useRef, type ReactElement, type ReactNode, type RefObject } from 'react';
 import { cutSides, firstView, nearly, readable, type Box } from './geometry.ts';
-import { watchQuiet, watchSize } from './near.ts';
+import { watchQuiet, watchStand, type Stand } from './near.ts';
 import { Drawing, type Measured } from './picture.tsx';
 import type { GraphNode } from './types.ts';
 
@@ -39,13 +39,19 @@ export const noHand = (): Hand => ({ isHeld: false, pass: () => () => undefined 
 
 const turned = ({ x, width, ...rest }: Box): Box => ({ ...rest, x: -x - width, width });
 
-/** Gives the drawing the view of the live graph. Before that, the CSS places it, because a server knows no size. */
-function place(stage: HTMLElement, { bounds, boxes }: Measured, embedded: boolean, controls: boolean): void {
-  const graph = stage.parentElement;
+/**
+ * Gives the drawing the view of the live graph. Until the size is known, the CSS places it. It asks the browser nothing: some
+ * graphs of a page draw together, and each question after a change would be a complete layout.
+ */
+function place(
+  stage: HTMLElement,
+  { bounds, boxes }: Measured,
+  { rtl, ...size }: Stand,
+  embedded: boolean,
+  controls: boolean,
+): void {
   const drawing = stage.querySelector<SVGSVGElement>('.nd-graph-drawing');
-  if (!graph || !drawing || graph.clientWidth === 0) return;
-  const size = { width: graph.clientWidth, height: graph.clientHeight };
-  const rtl = getComputedStyle(graph).direction === 'rtl';
+  if (!drawing || size.width === 0) return;
   const [first] = boxes;
   // The live graph has all places turned around. The picture turns at the end, with the CSS.
   const all = rtl ? turned(bounds) : bounds;
@@ -79,24 +85,31 @@ export function Stage<Node extends GraphNode>({
 }: StageProps<Node>): ReactElement {
   const box = useRef<HTMLDivElement>(null);
   // HTML without a script has nothing to start, so it has no stop of the Tab key.
-  const [isThere, setThere] = useState(false);
+  const isThere = useStarted();
+  const stand = useRef<Stand | null>(null);
   const latest = useRef({ nodes, places, embedded, controls, onStart, onNear });
   useLayoutEffect(() => {
     latest.current = { nodes, places, embedded, controls, onStart, onNear };
-    if (box.current) place(box.current, places, embedded, controls);
+    if (box.current && stand.current) place(box.current, places, stand.current, embedded, controls);
   });
+  // Before the first picture, so this is no `useEffect`.
+  useLayoutEffect(() => {
+    const stage = box.current;
+    const graph = stage?.parentElement;
+    if (!stage || !graph) return undefined;
+    return watchStand(graph, (now) => {
+      stand.current = now;
+      const { current } = latest;
+      place(stage, current.places, now, current.embedded, current.controls);
+    });
+  }, []);
 
   useEffect(() => {
     const stage = box.current;
     const graph = stage?.parentElement;
     if (!stage || !graph) return undefined;
-    setThere(true);
     const start = (): void => latest.current.onStart();
     const stopQuiet = watchQuiet(graph, () => latest.current.onNear(), start);
-    const stopSize = watchSize(graph, () => {
-      const { current } = latest;
-      place(stage, current.places, current.embedded, current.controls);
-    });
     let down: { x: number; y: number; isMouse: boolean } | undefined;
     let isDrag = false;
     let last: { x: number; y: number } | undefined;
@@ -167,7 +180,6 @@ export function Stage<Node extends GraphNode>({
     return () => {
       signal.abort();
       stopQuiet();
-      stopSize();
       own.isHeld = false;
       own.pass = noHand().pass;
     };
