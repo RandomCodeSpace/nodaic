@@ -104,6 +104,8 @@ interface DrawingProps<Node extends GraphNode> {
   reading?: boolean | undefined;
   /** The drawing for a narrow place. The CSS shows it there, and hides the other one. */
   isTurned?: boolean;
+  /** The smallest size, if it is not the one of a picture that scrolls. */
+  least?: number | undefined;
 }
 
 /**
@@ -121,6 +123,7 @@ export function Drawing<Node extends GraphNode>({
   room,
   reading = false,
   isTurned = false,
+  least = reading ? complete : readable,
 }: DrawingProps<Node>): ReactElement {
   const labels = shapes.flatMap(({ id, edge, line, shapes: { curve, metro } }) => {
     if (!edge.label) return [];
@@ -153,7 +156,6 @@ export function Drawing<Node extends GraphNode>({
   const [first] = boxes;
   const shown =
     room && windowOf(bounds, room, first && { x: first.x + first.width / 2, y: first.y + first.height / 2 });
-  const least = reading ? complete : readable;
   const isLinked = linked && nodes.some(({ href }) => href !== undefined);
   return (
     <Paper width={width} label={label} fit={fit || !linked} isTurned={isTurned}>

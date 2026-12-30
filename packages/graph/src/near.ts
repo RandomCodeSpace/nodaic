@@ -3,20 +3,27 @@
 /** Drawings closer than this to the view are ready before the user comes to them. */
 const margin = '600px';
 
+// Each shared observer comes from a function that has no element: the browser keeps all values of the function in which a
+// callback stands. An observer made in `watchNear` would hold its first element, and the page around it, for ever.
+
 type Tell = () => void;
 
 let near: IntersectionObserver | undefined;
 const watched = new WeakMap<Element, (isNear: boolean) => void>();
 
-export function watchNear(element: Element, tell: (isNear: boolean) => void): Tell {
+function makeNear(): IntersectionObserver {
   // Newer browsers use `scrollMargin` for a part of the page that scrolls.
   const options: IntersectionObserverInit & { scrollMargin: string } = {
     rootMargin: margin,
     scrollMargin: margin,
   };
-  near ??= new IntersectionObserver((entries) => {
+  return new IntersectionObserver((entries) => {
     for (const { target, isIntersecting } of entries) watched.get(target)?.(isIntersecting);
   }, options);
+}
+
+export function watchNear(element: Element, tell: (isNear: boolean) => void): Tell {
+  near ??= makeNear();
   watched.set(element, tell);
   near.observe(element);
   return () => {
@@ -29,8 +36,8 @@ type TellSize = (width: number, height: number) => void;
 let sizes: ResizeObserver | undefined;
 const sized = new WeakMap<Element, Set<TellSize>>();
 
-export function watchSize(element: Element, tell: TellSize): Tell {
-  sizes ??= new ResizeObserver((entries) => {
+function makeSizes(): ResizeObserver {
+  return new ResizeObserver((entries) => {
     // React can run waiting effects inside this callback, and an effect that watches a new element is then too late for
     // the frame: the browser reports an error to the page. So the parts hear it in the next frame.
     const now = entries.map(({ target, contentRect }) => ({
@@ -44,6 +51,10 @@ export function watchSize(element: Element, tell: TellSize): Tell {
         for (const each of tells) if (all?.has(each)) each(contentRect.width, contentRect.height);
     });
   });
+}
+
+export function watchSize(element: Element, tell: TellSize): Tell {
+  sizes ??= makeSizes();
   const all = sized.get(element) ?? new Set();
   sized.set(element, all.add(tell));
   // It also tells the size to somebody who comes later.
@@ -52,6 +63,85 @@ export function watchSize(element: Element, tell: TellSize): Tell {
   return () => {
     all.delete(tell);
     if (all.size === 0) sizes?.unobserve(element);
+  };
+}
+
+/** Nothing scrolls for this time, in milliseconds: then the person reads. */
+const quiet = 150;
+
+interface Waiting {
+  /** The part comes near the view, for example to load its code. */
+  onNear: Tell;
+  start: Tell;
+  isNear: boolean;
+  /** When something around it scrolled the last time. */
+  scrolled: number;
+}
+const waiting = new Map<Element, Waiting>();
+let soon: IntersectionObserver | undefined;
+let timer: ReturnType<typeof setTimeout> | undefined;
+
+function startQuiet(): void {
+  clearTimeout(timer);
+  timer = undefined;
+  const now = performance.now();
+  let next = Infinity;
+  for (const [element, one] of waiting) {
+    if (!one.isNear) continue;
+    const rest = one.scrolled + quiet - now;
+    if (rest > 0) next = Math.min(next, rest);
+    else {
+      forget(element);
+      one.start();
+    }
+  }
+  if (next < Infinity) timer = setTimeout(startQuiet, next);
+}
+
+const onScroll = ({ target }: Event): void => {
+  const now = performance.now();
+  // A list that scrolls beside the part does not count.
+  if (target instanceof Node)
+    for (const [element, one] of waiting) if (target.contains(element)) one.scrolled = now;
+};
+
+function forget(element: Element): void {
+  waiting.delete(element);
+  soon?.unobserve(element);
+  if (waiting.size > 0) return;
+  window.removeEventListener('scroll', onScroll, { capture: true });
+  clearTimeout(timer);
+  timer = undefined;
+}
+
+function makeSoon(): IntersectionObserver {
+  // Newer browsers use `scrollMargin` for a part of the page that scrolls.
+  const options: IntersectionObserverInit & { scrollMargin: string } = {
+    rootMargin: '200px',
+    scrollMargin: '200px',
+  };
+  return new IntersectionObserver((entries) => {
+    for (const { target, isIntersecting } of entries) {
+      const one = waiting.get(target);
+      if (!one) continue;
+      one.isNear = isIntersecting;
+      if (isIntersecting) one.onNear();
+    }
+    timer ??= setTimeout(startQuiet, quiet);
+  }, options);
+}
+
+/**
+ * Starts a part when a person can see it and nothing around it scrolls. What only goes past is never started. All parts of
+ * the page share one listener and one observer, and there are none while no part waits.
+ */
+export function watchQuiet(element: Element, onNear: Tell, start: Tell): Tell {
+  soon ??= makeSoon();
+  if (waiting.size === 0) window.addEventListener('scroll', onScroll, { capture: true, passive: true });
+  waiting.set(element, { onNear, start, isNear: false, scrolled: performance.now() });
+  soon.observe(element);
+  return () => {
+    if (waiting.has(element)) forget(element);
   };
 }
 

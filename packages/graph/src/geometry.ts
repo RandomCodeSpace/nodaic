@@ -9,6 +9,7 @@ export const station = 26;
 export const padding = 24;
 /** The space for the zoom buttons below the graph. It is also in the CSS. */
 export const foot = 44;
+export const minZoom = 0.02;
 /** The first view is not smaller than this, so that the user can read it. */
 export const readable = 0.7;
 
@@ -75,8 +76,21 @@ export function fitView(
   };
 }
 
+/** The first view of a live graph in a box of this size. The picture before it has the same one. */
+export function firstView(
+  bounds: Box,
+  first: Box | undefined,
+  { width, height }: GraphSize,
+  { rtl, embedded, controls }: { rtl: boolean; embedded: boolean; controls: boolean },
+): View {
+  const space = { width, height: Math.max(1, height - (controls && !embedded ? foot : 0)) };
+  const middle = first && { x: first.x + first.width / 2, y: first.y + first.height / 2 };
+  const view = fitView(bounds, space, rtl, embedded ? readableFlow : readable, middle);
+  return { ...view, k: Math.max(minZoom, view.k) };
+}
+
 /** Down to this part of the smallest zoom, a graph shows complete. */
-const nearly = 0.85;
+export const nearly = 0.85;
 /**
  * A flowchart in a text is complete down to this size: 10 px of its letters of 13 px. Nobody reads smaller ones on a phone,
  * so a larger flowchart is cut or scrolls, and the large view shows it.

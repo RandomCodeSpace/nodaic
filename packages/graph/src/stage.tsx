@@ -1,0 +1,203 @@
+'use client';
+
+// The picture of a graph before its live part starts. It has the same view as the live graph, so nothing moves when they
+// change places.
+import { useLayoutEffect } from '@nodaic/ui/internal';
+import { useEffect, useRef, useState, type ReactElement, type ReactNode, type RefObject } from 'react';
+import { cutSides, firstView, nearly, readable, type Box } from './geometry.ts';
+import { watchQuiet, watchSize } from './near.ts';
+import { Drawing, type Measured } from './picture.tsx';
+import type { GraphNode } from './types.ts';
+
+/** A press that moves more than this is a drag. */
+const still = 4;
+
+export interface StageProps<Node extends GraphNode> {
+  label: string;
+  nodes: readonly Node[];
+  places: Measured;
+  selected: ReadonlySet<string>;
+  renderNode?: ((node: Node) => ReactNode) | undefined;
+  embedded: boolean;
+  controls: boolean;
+  /** The person can see the graph, or wants to use it. */
+  onStart: () => void;
+  /** Loads the code for the live graph. */
+  onNear: () => void;
+  onSelect: (ids: readonly string[]) => void;
+  handRef: RefObject<Hand>;
+}
+
+/** What the person does on the picture. The live graph goes on with it. */
+export interface Hand {
+  /** The picture stays until a press ends, or its click would be lost. */
+  isHeld: boolean;
+  /** Runs before the picture goes away, and gives what to do when the live graph shows. */
+  pass: () => (live: Element) => void;
+}
+export const noHand = (): Hand => ({ isHeld: false, pass: () => () => undefined });
+
+const turned = ({ x, width, ...rest }: Box): Box => ({ ...rest, x: -x - width, width });
+
+/** Gives the drawing the view of the live graph. Before that, the CSS places it, because a server knows no size. */
+function place(stage: HTMLElement, { bounds, boxes }: Measured, embedded: boolean, controls: boolean): void {
+  const graph = stage.parentElement;
+  const drawing = stage.querySelector<SVGSVGElement>('.nd-graph-drawing');
+  if (!graph || !drawing || graph.clientWidth === 0) return;
+  const size = { width: graph.clientWidth, height: graph.clientHeight };
+  const rtl = getComputedStyle(graph).direction === 'rtl';
+  const [first] = boxes;
+  // The live graph has all places turned around. The picture turns at the end, with the CSS.
+  const all = rtl ? turned(bounds) : bounds;
+  const view = firstView(all, first && rtl ? turned(first) : first, size, { rtl, embedded, controls });
+  const { x, y, k } = view;
+  const left = rtl ? (x - size.width) / k : -x / k;
+  stage.toggleAttribute('data-placed', true);
+  drawing.setAttribute('width', String(size.width));
+  drawing.setAttribute('height', String(size.height));
+  drawing.setAttribute('viewBox', [left, -y / k, size.width / k, size.height / k].join(' '));
+  const cut = embedded ? cutSides(all, view, size) : undefined;
+  const sides = rtl ? cut?.replace(/left|right/g, (side) => (side === 'left' ? 'right' : 'left')) : cut;
+  if (sides === undefined) drawing.removeAttribute('data-cut');
+  else drawing.dataset['cut'] = sides;
+}
+
+const focusable = 'a[href], button, input, select, textarea, [tabindex]:not([tabindex="-1"])';
+
+export function Stage<Node extends GraphNode>({
+  label,
+  nodes,
+  places,
+  selected,
+  renderNode,
+  embedded,
+  controls,
+  onStart,
+  onNear,
+  onSelect,
+  handRef,
+}: StageProps<Node>): ReactElement {
+  const box = useRef<HTMLDivElement>(null);
+  // HTML without a script has nothing to start, so it has no stop of the Tab key.
+  const [isThere, setThere] = useState(false);
+  const latest = useRef({ nodes, places, embedded, controls, onStart, onNear });
+  useLayoutEffect(() => {
+    latest.current = { nodes, places, embedded, controls, onStart, onNear };
+    if (box.current) place(box.current, places, embedded, controls);
+  });
+
+  useEffect(() => {
+    const stage = box.current;
+    const graph = stage?.parentElement;
+    if (!stage || !graph) return undefined;
+    setThere(true);
+    const start = (): void => latest.current.onStart();
+    const stopQuiet = watchQuiet(graph, () => latest.current.onNear(), start);
+    const stopSize = watchSize(graph, () => {
+      const { current } = latest;
+      place(stage, current.places, current.embedded, current.controls);
+    });
+    let down: { x: number; y: number; isMouse: boolean } | undefined;
+    let isDrag = false;
+    let last: { x: number; y: number } | undefined;
+
+    const onMove = (event: PointerEvent): void => {
+      const { clientX: x, clientY: y, screenX, screenY } = event;
+      // While the page moves below a pointer that is still, a browser can send this too.
+      const moved =
+        event.movementX !== 0 ||
+        event.movementY !== 0 ||
+        (last !== undefined && (last.x !== screenX || last.y !== screenY));
+      last = { x: screenX, y: screenY };
+      if (moved) start();
+      if (!down?.isMouse || Math.hypot(x - down.x, y - down.y) <= still) return;
+      isDrag = true;
+      handRef.current.isHeld = false;
+    };
+    const onDown = (event: PointerEvent): void => {
+      if (event.button === 0 && event.isPrimary) {
+        down = { x: event.clientX, y: event.clientY, isMouse: event.pointerType === 'mouse' };
+        handRef.current.isHeld = true;
+      }
+      start();
+    };
+    // The click comes after the end of the press, and it still needs the picture.
+    const onEnd = (): void => {
+      down = undefined;
+      setTimeout(() => {
+        handRef.current.isHeld = false;
+      });
+    };
+    const signal = new AbortController();
+    const options = { signal: signal.signal };
+    stage.addEventListener('pointermove', onMove, options);
+    stage.addEventListener('pointerdown', onDown, options);
+    stage.addEventListener('focusin', start, options);
+    window.addEventListener('pointerup', onEnd, options);
+    window.addEventListener('pointercancel', onEnd, options);
+    const own = handRef.current;
+    own.pass = () => {
+      const active = stage.contains(document.activeElement) ? document.activeElement : null;
+      const item = active?.closest('.nd-graph-item');
+      const at = item ? [...stage.querySelectorAll('.nd-graph-item')].indexOf(item) : -1;
+      const inside = item && active ? [...item.querySelectorAll(focusable)].indexOf(active) : -1;
+      const grab = isDrag ? down : undefined;
+      return (live) => {
+        if (active) {
+          const id = latest.current.nodes[at]?.id;
+          const node = [...live.querySelectorAll<HTMLElement>('.react-flow__node')].find((one) =>
+            id === undefined ? one.tabIndex === 0 : one.dataset['id'] === id,
+          );
+          const target = inside >= 0 ? node?.querySelectorAll<HTMLElement>(focusable)[inside] : node;
+          target?.focus({ preventScroll: true });
+        }
+        // The browser sent the start of this drag to the picture. The next movements go to the live graph.
+        if (grab)
+          document.elementFromPoint(grab.x, grab.y)?.dispatchEvent(
+            new MouseEvent('mousedown', {
+              bubbles: true,
+              cancelable: true,
+              clientX: grab.x,
+              clientY: grab.y,
+              view: window,
+            }),
+          );
+      };
+    };
+    return () => {
+      signal.abort();
+      stopQuiet();
+      stopSize();
+      own.isHeld = false;
+      own.pass = noHand().pass;
+    };
+  }, [handRef]);
+  return (
+    // oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- with the focus, the live graph starts, and it has the keys
+    <div
+      ref={box}
+      className="nd-graph-stage nd"
+      {...(isThere ? { tabIndex: 0, role: 'group', 'aria-label': label } : {})}
+      onClick={(event) => {
+        // The same as in the live graph.
+        const item = event.target instanceof Element ? event.target.closest('.nd-graph-item') : null;
+        const at = item ? [...event.currentTarget.querySelectorAll('.nd-graph-item')].indexOf(item) : -1;
+        const id = nodes[at]?.id;
+        if (id === undefined) onSelect([]);
+        else if (event.ctrlKey || event.metaKey || event.shiftKey)
+          onSelect(selected.has(id) ? [...selected].filter((one) => one !== id) : [...selected, id]);
+        else onSelect([id]);
+      }}
+    >
+      <Drawing
+        label={label}
+        nodes={nodes}
+        places={places}
+        selected={selected}
+        renderNode={renderNode}
+        reading={embedded}
+        least={embedded ? undefined : readable * nearly}
+      />
+    </div>
+  );
+}
