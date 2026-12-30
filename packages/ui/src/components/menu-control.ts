@@ -5,6 +5,7 @@
 import { flushSync } from 'react-dom';
 import { areaAttribute, buttonAttribute } from './menu-attributes.ts';
 import type { OpenReason } from './popup.ts';
+import { nativePopupIsOpen } from './native-popup.ts';
 
 export interface Point {
   x: number;
@@ -537,6 +538,8 @@ let typed = '';
 let typedAt = -Infinity;
 
 function useKey(event: KeyboardEvent): void {
+  // The keys are for the open list of a `Select` in the menu.
+  if (nativePopupIsOpen(event.target)) return;
   const { activeElement } = document;
   const nowhere = activeElement === null || activeElement === document.body;
   // The buttons in the head of a sheet keep their keys.

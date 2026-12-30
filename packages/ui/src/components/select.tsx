@@ -11,6 +11,7 @@ import {
 import type { Valued } from './closed-types.ts';
 import { cx } from './cx.ts';
 import { useFieldControl } from './field.tsx';
+import { useNativePopups } from './native-popup.ts';
 import { useFormReset } from './use-form-reset.ts';
 import { useJoinedRef } from './use-joined-ref.ts';
 import { useStarted } from './use-started.ts';
@@ -58,6 +59,7 @@ export const Select = withRef(function Select<Value extends string = string>(
   const select = useRef<HTMLSelectElement>(null);
   const joinedRef = useJoinedRef(select, ref);
   useFormReset(select);
+  useNativePopups();
   /** The browser shows the line of the focus also after a press, because the focus goes through the list. */
   const press = (pressed: boolean): void => {
     select.current?.toggleAttribute('data-pressed', pressed);

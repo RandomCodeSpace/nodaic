@@ -3,6 +3,7 @@
 
 import { useContext, useEffect, useRef } from 'react';
 import { canGoBack, dropMark, keyOf, patience } from './own-entry.ts';
+import { closeNativePopup } from './native-popup.ts';
 import { BackContext } from './popup.ts';
 import { useLayoutEffect } from './use-layout-effect.ts';
 
@@ -65,7 +66,7 @@ function back(): void {
   clearTimeout(late);
   if (leaving) leaving = false;
   else if (stray && stray === keyOf(0)) stray = undefined;
-  else if (!hasEntry()) sheets.at(-1)?.current();
+  else if (!hasEntry() && !closeNativePopup()) sheets.at(-1)?.current();
   plan();
 }
 
