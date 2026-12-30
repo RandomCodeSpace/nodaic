@@ -27,6 +27,16 @@
       border-end-end-radius: var(--nd-radius-m);
     }
 
+    & > .nd-button[data-round]:first-child {
+      border-start-start-radius: 99rem;
+      border-end-start-radius: 99rem;
+    }
+
+    & > .nd-button[data-round]:last-child {
+      border-start-end-radius: 99rem;
+      border-end-end-radius: 99rem;
+    }
+
     & > .nd-button:focus-visible {
       position: relative;
       z-index: 1;

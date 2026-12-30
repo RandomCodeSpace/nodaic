@@ -127,7 +127,7 @@ export const CommandPalette = withRef(function CommandPalette<Label extends stri
       value: item.id,
       label: item.label,
       group,
-      ...(item.shortcut ? { end: <Kbd>{item.shortcut}</Kbd> } : undefined),
+      ...(item.shortcut ? { end: <Kbd quiet>{item.shortcut}</Kbd> } : undefined),
     });
     return [
       ...last.map((item) => choice(item, words.recent)),
