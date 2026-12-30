@@ -258,6 +258,38 @@ test.each(['paper', 'transit'])('is as a Menu on a touch screen: %s', async (loo
   ]).toEqual(wanted);
 });
 
+test.each([
+  ['paper', 'light'],
+  ['paper', 'dark'],
+  ['transit', 'light'],
+  ['transit', 'dark'],
+])(
+  'a chosen opinion has a check mark, no ground, and the color of the other names: %s %s',
+  async (look, scheme) => {
+    setLook(look, scheme);
+    await render(
+      <Message
+        id="held"
+        from="assistant"
+        actionsPlace="over"
+        actions={<MessageActions copy="a" value="good" onValueChange={nothing} />}
+      >
+        {words}
+      </Message>,
+    );
+    find('#held').setAttribute('data-nd-held', 'below');
+    const [good, bad] = ['Good answer', 'Bad answer'].map((name) => {
+      const row = page.getByRole('button', { name }).element();
+      const { backgroundColor, color } = getComputedStyle(row);
+      const mark = getComputedStyle(row, '::before');
+      return { backgroundColor, color, mark: mark.content !== 'none' && mark.borderBottomWidth !== '0px' };
+    });
+    expect(bad).toMatchObject({ backgroundColor: 'rgba(0, 0, 0, 0)', mark: false });
+    expect(good).toEqual({ ...bad, mark: true });
+    await expectNoFaults();
+  },
+);
+
 test('a long name takes more lines, a reason stands below its name, and the time is a low line at the end', async () => {
   await show(<Talk />);
   await press();

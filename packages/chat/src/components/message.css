@@ -478,10 +478,6 @@
           }
         }
 
-        &[aria-pressed='true'] {
-          background: var(--nd-fill);
-        }
-
         &:is(:active, [aria-expanded='true']):not([data-disabled]) {
           background: var(--nd-highlight);
         }
@@ -492,6 +488,38 @@
           & > svg {
             color: inherit;
           }
+        }
+      }
+
+      /* What is chosen, for example an opinion: the check mark of a menu. Only the active row has a ground. */
+      &[aria-pressed='true'] {
+        forced-color-adjust: auto;
+
+        /* The colors of a pressed button are for its ground, and in a menu it has none. */
+        &:not([data-disabled]):not([data-variant='primary']) {
+          color: inherit;
+
+          & > svg {
+            color: inherit;
+          }
+        }
+
+        &.nd-icon-button {
+          grid-template-columns: 1rem minmax(0, 1fr) auto;
+        }
+
+        &:not([aria-busy], [data-nd-reason])::before {
+          content: '';
+          grid-area: 1 / 3;
+          flex: none;
+          order: 1;
+          inline-size: 0.3125rem;
+          block-size: 0.5625rem;
+          margin-inline: auto 0.1875rem;
+          margin-block-start: calc(-0.1875rem - var(--nd-nudge));
+          border: solid currentColor;
+          border-width: 0 1.75px 1.75px 0;
+          rotate: 45deg;
         }
       }
 
