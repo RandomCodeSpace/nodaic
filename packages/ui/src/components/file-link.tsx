@@ -43,7 +43,8 @@ type FileLinkForm =
       'aria-label'?: never;
       /**
        * Only the name, with nothing to press: for a path that nobody checked yet, and in a row or a card that is a button
-       * itself. It looks as the text around it and has the size of the link, so nothing moves when it becomes one.
+       * itself. It looks as the text around it and has the height of the link, so no line moves when it becomes one. Only the
+       * small space of the ground comes at its two sides.
        */
       plain: true;
     })

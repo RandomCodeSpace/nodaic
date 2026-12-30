@@ -523,6 +523,16 @@ const placeOf = (selector: string): number[] => {
 
 const linkWidth = (): number => document.querySelector('.nd-file-link')?.getBoundingClientRect().width ?? 0;
 
+/** The box of one letter. */
+const letterIn = (node: ChildNode | null | undefined, at: number): DOMRect => {
+  const range = document.createRange();
+  if (node) {
+    range.setStart(node, at);
+    range.setEnd(node, at + 1);
+  }
+  return range.getBoundingClientRect();
+};
+
 describe('FileLink', () => {
   test('a line keeps its height, also while the file opens, and the width stays', async () => {
     const screen = await render(line('total'));
@@ -549,34 +559,66 @@ describe('FileLink', () => {
   test.each([
     ['src/total.ts', undefined],
     ['src/components/invoices/monthly-credit-note-report.test.tsx', '25-30'],
-  ])('a plain name has the exact size of the link, and nothing to press: %s', async (path, lines) => {
+  ])(
+    'a plain name has the height of the link without its space, and nothing to press: %s',
+    async (path, lines) => {
+      await page.viewport(900, 600);
+      const both = { path, ...(lines === undefined ? {} : { lines }) };
+      const screen = await render(line(<FileLink {...both} plain />));
+      const link = document.querySelector('.nd-file-link');
+      if (!link) throw new Error('No name');
+      const paragraph = placeOf('p');
+      const inner = '.nd-file-link > :is(.nd-file-link-short, .nd-file-link-box)';
+      const before = placeOf(inner);
+      const { color } = getComputedStyle(document.querySelector('p') ?? document.body);
+      expect(getComputedStyle(link).color).toBe(color);
+      expect(getComputedStyle(document.querySelector(inner) ?? link).backgroundColor).toBe(
+        'rgba(0, 0, 0, 0)',
+      );
+      expect(link.matches('a, button, [tabindex], [role]')).toBe(false);
+      expect(document.querySelector('p')?.innerText.replaceAll(/\s+/g, ' ')).toContain(path);
+      for (const pressed of [
+        <FileLink key="" {...both} href="/a" />,
+        <FileLink key="" {...both} onClick={() => undefined} />,
+      ]) {
+        await screen.rerender(line(pressed));
+        // WebKit gives the place of a button in steps of 1/64 px.
+        const [left = 0, top = 0, width = 0, height = 0] = placeOf(inner);
+        const space = Number.parseFloat(getComputedStyle(document.querySelector(inner) ?? link).paddingLeft);
+        expect(space).toBeGreaterThan(2);
+        for (const [at, value] of [left, top, width - 2 * space, height].entries())
+          expect(Math.abs(value - (before[at] ?? 0))).toBeLessThan(0.1);
+        expect(placeOf('p')).toEqual(paragraph);
+      }
+      // In JavaScript, an application can give both. Then nothing can press it.
+      const wrong = { href: '/a', onClick: () => undefined, busy: true };
+      await screen.rerender(line(<FileLink {...both} plain {...(wrong as object)} />));
+      expect(screen.container.querySelector('a, button, [aria-busy]')).toBeNull();
+    },
+  );
+
+  test('a plain name stands in a text as a word, and in a row at the start of the other texts', async () => {
     await page.viewport(900, 600);
-    const both = { path, ...(lines === undefined ? {} : { lines }) };
-    const screen = await render(line(<FileLink {...both} plain />));
-    const link = document.querySelector('.nd-file-link');
-    if (!link) throw new Error('No name');
-    const paragraph = placeOf('p');
-    const inner = '.nd-file-link > :is(.nd-file-link-short, .nd-file-link-box)';
-    const before = placeOf(inner);
-    const { color } = getComputedStyle(document.querySelector('p') ?? document.body);
-    expect(getComputedStyle(link).color).toBe(color);
-    expect(getComputedStyle(document.querySelector(inner) ?? link).backgroundColor).toBe('rgba(0, 0, 0, 0)');
-    expect(link.matches('a, button, [tabindex], [role]')).toBe(false);
-    expect(document.querySelector('p')?.innerText.replaceAll(/\s+/g, ' ')).toContain(path);
-    for (const pressed of [
-      <FileLink key="" {...both} href="/a" />,
-      <FileLink key="" {...both} onClick={() => undefined} />,
-    ]) {
-      await screen.rerender(line(pressed));
-      // WebKit gives the place of a button in steps of 1/64 px.
-      for (const [at, value] of placeOf(inner).entries())
-        expect(Math.abs(value - (before[at] ?? 0))).toBeLessThan(0.1);
-      expect(placeOf('p')).toEqual(paragraph);
-    }
-    // In JavaScript, an application can give both. Then nothing can press it.
-    const wrong = { href: '/a', onClick: () => undefined, busy: true };
-    await screen.rerender(line(<FileLink {...both} plain {...(wrong as object)} />));
-    expect(screen.container.querySelector('a, button, [aria-busy]')).toBeNull();
+    await render(
+      <>
+        <p>
+          (<FileLink path="spec.md" plain />
+          ). The checklist
+        </p>
+        <Row onClick={() => undefined}>
+          <FileLink path="src/components/invoices/monthly-credit-note-report.test.tsx" plain />
+        </Row>
+        <Row onClick={() => undefined}>
+          <span id="other">A text</span>
+        </Row>
+      </>,
+    );
+    const words = document.querySelector('p');
+    const name = words?.querySelector('.nd-file-link-short')?.getBoundingClientRect() ?? new DOMRect();
+    expect(name.left - letterIn(words?.firstChild, 0).right).toBeLessThan(0.6);
+    expect(letterIn(words?.lastChild, 0).left - name.right).toBeLessThan(0.6);
+    const inRow = document.querySelector('.nd-file-link-box')?.getBoundingClientRect().left ?? 0;
+    expect(inRow).toBeCloseTo(document.querySelector('#other')?.getBoundingClientRect().left ?? -1, 0);
   });
 
   test('a plain name in a row does not take the press of the row', async () => {
