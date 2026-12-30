@@ -50,6 +50,10 @@ const ways: Record<string, Shown> = {
 };
 const long = `flowchart TD\n${Array.from({ length: 70 }, (_, at) => `n${String(at)} --> n${String((at * 7 + 1) % 70)}`).join('\n')}`;
 
+/** As Chromium on a computer that is too busy: the page never has free time. */
+const onlyLate: typeof requestIdleCallback = (run, { timeout = 0 } = {}) =>
+  window.setTimeout(() => run({ didTimeout: true, timeRemaining: () => 0 }), timeout);
+
 describe('ahead', () => {
   test.each(
     Object.entries(ways).flatMap(([name, way]) =>
@@ -185,8 +189,11 @@ describe('ahead', () => {
     await expect.poll(() => drawn.mock.calls.length, slow).toBe(1);
   });
 
-  test('a browser that does not say when it has time draws ahead too', async () => {
-    vi.stubGlobal('requestIdleCallback', undefined);
+  test.each([
+    ['cannot say', undefined],
+    ['never says', onlyLate],
+  ])('a browser that %s when it has time draws ahead too', async (_, ask) => {
+    vi.stubGlobal('requestIdleCallback', ask);
     const drawn = vi.fn();
     await render(
       <>
@@ -209,7 +216,7 @@ describe('ahead', () => {
     );
     await expect.poll(() => faults.mock.calls.length, slow).toBe(1);
     expect(faults.mock.calls[0]?.[0]).toMatchObject({ kind: 'syntax', line: 2 });
-    expect(screen.container.querySelector('.nd-mermaid-fault')).not.toBeNull();
+    await expect.poll(() => screen.container.querySelector('.nd-mermaid-fault')).not.toBeNull();
     screen.container.querySelector('.nd-mermaid-fault')?.scrollIntoView();
     await expect.poll(() => drawn.mock.calls.length, slow).toBeGreaterThan(0);
     expect(drawn.mock.calls[0]?.[0]).not.toMatchObject({ height: 222 });

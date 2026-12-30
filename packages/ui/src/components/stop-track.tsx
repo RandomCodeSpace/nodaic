@@ -250,7 +250,10 @@ export const StopTrack = withRef(function StopTrack<
       </div>
       {[...reasons].map(([reason, { at, labels }]) => (
         <div key={reason} className="nd-stop-track-reason nd" aria-hidden="true">
-          {labels.join(', ')}: <span id={`${id}${String(at)}`}>{reason}</span>
+          {labels.join(', ')}:{' '}
+          <span id={`${id}${String(at)}`} className="nd-part nd">
+            {reason}
+          </span>
         </div>
       ))}
     </div>

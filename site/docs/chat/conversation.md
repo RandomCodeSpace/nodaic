@@ -151,6 +151,58 @@ Put [File cards](composer.md) in `attachments`. A system message has no author.
 
 [A message with a file](../../examples/conversation/files.tsx)
 
+## Show a history of any length
+
+`ConversationPages` is a `Conversation` that reads its messages in pages. It keeps about 150 of them in the page, reads more
+when the reader comes near to an edge, and takes far ones away. The text that the reader sees does not move. Use it for
+hundreds of messages or more. For a small conversation, `Conversation` is simpler and lighter.
+
+[Reports of 1,000 days](../../examples/conversation/pages.tsx)
+
+`read` gives one part of the history. It gets `limit`, `signal`, and one of these:
+
+- `at: 'end'` asks for the newest items, and `at: 'start'` for the oldest ones.
+- `before: id` and `after: id` ask for the items beside this one, without it. The item itself can be not in the page.
+- `around: id` asks for this item with items at both sides.
+
+The answer has `items` with the oldest first. `older` and `newer` say if the history goes on at this side. `limit` is only a
+wish: give fewer items if they are large. If your server has no direct answer for `at: 'start'` or `around`, return `null`.
+The list then reads page after page, shows how far it is, and the reader can stop it.
+
+`children` is a function that gets the items and gives the rows. These rules keep the place of the reader:
+
+- The row of an item has the same `id` as the item. If one element shows more items, for example a closed group of steps,
+  write all ids in `data-nd-items`, with a space between them.
+- Give each row a `key` that stays the same. If a message gets a new `id` from the server, give the item a `key` too, and
+  use this one for the row.
+- What comes after the messages, for example a line "Working", stands behind the rows. Show it only if `newer` is false.
+
+### Show new messages
+
+Give the newest messages in `live`, as your application has them now. They replace the same items of the history, and new ones
+go to the end. Older ones can leave `live`: the list keeps them. If some items are missing after a lost connection, the list
+sees it and reads the end again.
+
+If items go away, call `reload()` of `control`. The list reads its page again, and the reader stays at the same place.
+
+### Go to a message that is not in the page
+
+`goTo()` of `control` takes the `id` of a message, reads it if necessary, lights it and gives it the focus. Its promise is
+`false` if the message does not exist, or if the reader did something else in the meantime.
+
+If you do not know the `id`, give a function. It gets the items of a page and returns the `id`, or `'older'` or `'newer'` to go
+on at this side, or `null` if there is no such message. It looks at 40 pages at most.
+
+A `MessageRail` in this list needs no `onGo`: the list reads the message.
+
+### Come back to the same place
+
+Set `memory` to the name of the conversation, for example its `id`. The reader who comes back sees the same message at the same
+place, as long as the page of the browser is open. A different name starts a different conversation.
+
+Home goes to the first message, and End to the newest one. Set `sizeOf` if some items are very large: the list then keeps
+at most 4 MB.
+
 ## Control the place of the reader yourself
 
 Most applications do not need this. If your application already has its own rules for the scroll position, set
@@ -185,10 +237,20 @@ high, set the attribute `data-nd-skip` on each of its large parts, and the brows
 
 ## Properties
 
-`Conversation` also accepts the attributes of a `div`, `Message` those of an `article`, and
+`Conversation` and `ConversationPages` also accept the attributes of a `div`, `Message` those of an `article`, and
 `MessageActions` and `MessageRail` those of a `div`.
 
 [ConversationProps](../../../packages/chat/src/components/conversation.tsx#ConversationProps)
+
+[ConversationPagesProps](../../../packages/chat/src/components/conversation-pages.tsx#ConversationPagesProps)
+
+[ConversationPagesControl](../../../packages/chat/src/components/conversation-pages.tsx#ConversationPagesControl)
+
+[PageRequest](../../../packages/chat/src/components/page-engine.ts#PageRequest)
+
+[Page](../../../packages/chat/src/components/page-window.ts#Page)
+
+[PageItem](../../../packages/chat/src/components/page-window.ts#PageItem)
 
 [MessageProps](../../../packages/chat/src/components/message.tsx#MessageProps)
 

@@ -25,6 +25,20 @@ export const parts: Partial<Record<keyof typeof chat, ReactElement<RefAttributes
       <chat.Message from="system">The build log is open.</chat.Message>
     </chat.Conversation>
   ),
+  ConversationPages: (
+    <chat.ConversationPages
+      read={() => ({ items: [{ id: 'page' }], older: true, newer: false })}
+      dock={<chat.Composer onSend={() => undefined} />}
+    >
+      {(all) =>
+        all.map(({ id }) => (
+          <p key={id} id={id}>
+            Why did the build fail?
+          </p>
+        ))
+      }
+    </chat.ConversationPages>
+  ),
   MessageRail: (
     <chat.Conversation
       rail={

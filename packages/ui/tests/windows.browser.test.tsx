@@ -692,7 +692,7 @@ describe('Reader', () => {
     await render(<Files onChange={change} />);
     await page.getByRole('button', { name: 'two.txt' }).click();
     await ready();
-    expect(edges('.nd-reader')).toEqual([0, 105, 390, 700]);
+    await expect.poll(() => edges('.nd-reader')).toEqual([0, 105, 390, 700]);
     expect(find('.nd-backdrop').style.clipPath).toBe('');
     await pull('.nd-modal-handle', 90);
     await expect.poll(() => document.querySelector('.nd-reader')).toBeNull();
