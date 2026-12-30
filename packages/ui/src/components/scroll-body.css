@@ -40,8 +40,8 @@
       background: linear-gradient(var(--nd-surface), transparent);
     }
 
-    /* The words at the edge have a ground of their own. */
-    &[data-below]:not(:has(> [data-more]))::after {
+    /* The words at the edge have a ground of their own. A foot has a line, and the edge would lie on its controls. */
+    &[data-below]:not(:has(> [data-more], .nd-menu-foot))::after {
       content: '';
       inset-block-end: 0;
       border-block-end: var(--nd-edge-line);

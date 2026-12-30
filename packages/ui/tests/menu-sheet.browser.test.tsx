@@ -11,6 +11,7 @@ import {
   Drawer,
   Menu,
   MenuCheckboxItem,
+  MenuFoot,
   MenuGroup,
   MenuItem,
   MenuRadioGroup,
@@ -30,6 +31,7 @@ const models = Array.from({ length: 12 }, (_, at) => ({
   label: `Model ${String(at + 1)}`,
   detail: 'For long work',
 }));
+const others = models.map(({ value, label }) => ({ value: `${value}x`, label: `${label} x` }));
 const levels = [
   { value: 'low', label: 'Low' },
   { value: 'high', label: 'High' },
@@ -471,6 +473,23 @@ describe('on a complete page, all is in a part that a screen reader can go to', 
     await expect.poll(() => document.querySelector('.nd-sheet')).not.toBeNull();
     await expectNoFaults(document.body, complete);
   });
+});
+
+test.each(['paper', 'transit'])('nothing lies on the foot of a long sheet: %s', async (name) => {
+  setLook(name, 'light');
+  await render(
+    <Menu phone="sheet" title="Model" trigger={<Button>Select a model</Button>}>
+      <MenuRadioGroup label="Large" options={[...models, ...others]} defaultValue="m0" />
+      <MenuFoot>
+        <StopTrack label="Effort" options={levels} defaultValue="low" />
+      </MenuFoot>
+    </Menu>,
+  );
+  await open();
+  // There is more below, and without a foot a soft edge says it.
+  await expect.poll(() => find('.nd-menu-body').hasAttribute('data-below')).toBe(true);
+  expect(getComputedStyle(find('.nd-menu-body'), '::after').content).toBe('none');
+  expect(box('.nd-menu-foot').bottom).toBeLessThanOrEqual(box('.nd-menu-sheet').bottom);
 });
 
 test('SharedMenu and ContextMenu can be a sheet too', async () => {
