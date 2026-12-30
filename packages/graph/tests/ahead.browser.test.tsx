@@ -2,7 +2,7 @@ import '../src/styles.css';
 import './tall.css';
 import type { ReactElement } from 'react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import { page, userEvent } from 'vitest/browser';
+import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import { setLook } from '../../ui/tests/setup.ts';
 import { Mermaid, MermaidBlock, type MermaidFault } from '../src/mermaid/index.ts';
@@ -140,13 +140,17 @@ describe('ahead', () => {
     screen.getByRole('textbox').element().focus();
     Object.defineProperty(document, 'hidden', { configurable: true, value: false });
     document.dispatchEvent(new Event('visibilitychange'));
-    for (let at = 0; at < 12; at++) {
-      if (at < 4) await userEvent.keyboard('a');
+    // The clock of the page gives the actions, so a slow computer has no long time between two of them.
+    let at = 0;
+    const clock = setInterval(() => {
+      if (at < 4) document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'a', bubbles: true }));
       else if (at < 8) window.scrollTo(0, at * 10);
       else document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
-      await wait(100);
-      expect(drawn).not.toHaveBeenCalled();
-    }
+      at += 1;
+    }, 100);
+    await wait(1200);
+    clearInterval(clock);
+    expect(drawn).not.toHaveBeenCalled();
     await expect.poll(() => drawn.mock.calls.length, slow).toBe(1);
   });
 
