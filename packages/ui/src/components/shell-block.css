@@ -130,6 +130,12 @@
     outline-offset: -2px;
     inset-block-start: calc((0.875rem + 1lh - var(--nd-control-s)) / 2);
     inset-inline-end: 0.3125rem;
+    /* Always there, or a person does not know that a command can be copied. It is quiet until the pointer is on its line. */
+    color: var(--nd-dim);
+
+    &:focus-visible {
+      color: var(--nd-ink);
+    }
 
     /* The area for a finger is 8 px larger at each side, and the block cuts what is outside of it. */
     @media (pointer: coarse) {
@@ -137,10 +143,9 @@
       inset-inline-end: 0.5rem;
     }
 
-    /* A quiet mark: with the pointer or the focus, and always for a finger */
     @media (hover: hover) {
-      .nd-shell-entry:not(:hover, :focus-within) > & {
-        opacity: 0;
+      .nd-shell-entry:hover > & {
+        color: var(--nd-ink);
       }
     }
   }

@@ -858,6 +858,7 @@ describe('the draft', () => {
 });
 
 test('a file in the field is small and flat, and keeps its height with a bar', async () => {
+  await page.viewport(1024, 768);
   await render(
     <Composer
       raised
@@ -877,11 +878,52 @@ test('a file in the field is small and flat, and keeps its height with a bar', a
   const flat = cards.slice(0, 4);
   expect(flat.map((card) => card.getBoundingClientRect().height)).toEqual([44, 44, 44, 44]);
   expect(flat.map((card) => getComputedStyle(card).boxShadow)).toEqual(['none', 'none', 'none', 'none']);
-  expect(cards[0]?.getBoundingClientRect().width).toBeLessThan(180);
-  expect(cards[3]?.getBoundingClientRect().width).toBe(256);
+  // One width, so the names and the buttons stand below each other.
+  expect(flat.map((card) => card.getBoundingClientRect().width)).toEqual([240, 240, 240, 240]);
+  // An icon stands in the tile, because the name already ends with the letters.
+  const tiles = flat.map((card) => card.querySelector('.nd-file-card-kind'));
+  expect(tiles.map((tile) => [tile?.textContent, tile?.querySelectorAll('svg').length])).toEqual(
+    flat.map(() => ['', 1]),
+  );
+  expect(new Set(tiles.map((tile) => tile?.getBoundingClientRect().width))).toEqual(new Set([36]));
   expect(cards[4]?.getBoundingClientRect().height).toBeGreaterThan(50);
   await expectNoFaults();
 });
+
+test.each(['paper', 'transit'])(
+  'in a draft on a phone, all files start and end at the same places: %s',
+  async (look) => {
+    setLook(look, 'light');
+    await page.viewport(390, 800);
+    await render(
+      <Composer
+        disabled
+        onSend={nothing}
+        attachments={
+          <>
+            <FileCard name="error.txt" size="14 B · Text" onRemove={nothing} />
+            <FileCard name="a.md" progress={0.4} onRemove={nothing} />
+            <FileCard name="screen.PNG" error="Too large" onRemove={nothing} />
+          </>
+        }
+      />,
+    );
+    for (const part of ['.nd-file-card', '.nd-file-card-name', '.nd-file-card .nd-button']) {
+      const boxes = [...document.querySelectorAll(part)].map((each) => each.getBoundingClientRect());
+      expect(boxes).toHaveLength(3);
+      expect(new Set(boxes.map(({ left }) => left)).size, part).toBe(1);
+      expect(new Set(boxes.map(({ right }) => right)).size, part).toBe(1);
+      if (part === '.nd-file-card') expect(boxes.map(({ height }) => height)).toEqual([44, 44, 44]);
+    }
+    // No frame, also with a fault
+    for (const card of document.querySelectorAll('.nd-file-card')) {
+      const { borderTopColor, boxShadow } = getComputedStyle(card);
+      expect([borderTopColor, boxShadow]).toEqual(['rgba(0, 0, 0, 0)', 'none']);
+    }
+    await expectNoFaults();
+    await page.viewport(1024, 768);
+  },
+);
 
 test('stop has the size of the send button', async () => {
   await render(<Composer onSend={nothing} running onStop={nothing} sendWhileRunning />);

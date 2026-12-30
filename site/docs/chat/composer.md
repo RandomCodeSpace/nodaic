@@ -145,7 +145,8 @@ makes this part smaller.
 ## Show one file
 
 `variant` is the form of a file. `card` is for a message, and `compact` is for files that wait on a card. Without it, a file
-has the correct form for its place.
+has the correct form for its place. In the `attachments` of a `Composer`, this is `compact`: a small tile with an icon, the
+name, and `size` below it. All files have one width there, so their names stand below each other.
 
 `FileCard` also shows the state of a file: a link, the part that is sent, or a fault. `progress` goes from
 0 to 1.
