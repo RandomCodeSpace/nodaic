@@ -81,7 +81,7 @@ const settled = (time = 300): Promise<void> =>
     setTimeout(done, time);
   });
 
-describe.each(Object.entries(ways))('%s in a narrow place', (_, way) => {
+describe.each(Object.entries(ways))('%s in a narrow place', (kind, way) => {
   test('a flow that is a little too wide becomes smaller', async () => {
     const screen = await inPlace(330, way(little));
     await ready(screen.container);
@@ -90,14 +90,16 @@ describe.each(Object.entries(ways))('%s in a narrow place', (_, way) => {
   });
 
   test.each([
-    ['five steps', five, 5],
-    ['many steps beside each other', broad, 7],
-    ['groups', groups, 5],
-  ])('%s go down, and all of them are there', async (_name, text, count) => {
-    const screen = await inPlace(356, way(text));
+    ['five steps', five, 5, 356],
+    // On a phone, their letters would have less than 10 px, so there they are cut.
+    ['many steps beside each other', broad, 7, 480],
+    ['groups', groups, 5, 480],
+  ])('%s go down, and all of them are there', async (_name, text, count, width) => {
+    const screen = await inPlace(width, way(text));
     await ready(screen.container);
     await expect.poll(() => outside(screen.container), slow).toEqual([0, count]);
-    expect(wayOf(screen.container)).toBe('down');
+    // Without a script, a drawing turns only if it then also fits on a phone.
+    if (width === 356 || kind !== 'the picture of a server') expect(wayOf(screen.container)).toBe('down');
     const paper = [...screen.container.querySelectorAll('.nd-graph-paper')].filter(
       (one) => one.clientWidth > 0,
     );

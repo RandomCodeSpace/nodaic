@@ -52,6 +52,11 @@
       margin-block-start: calc(var(--nd-nudge) * -1);
     }
 
+    /* What is chosen now, in a menu or in a combobox */
+    &:where([role='menuitemradio'][aria-checked='true'], [role='option'][aria-selected='true']) {
+      background: var(--nd-fill);
+    }
+
     &[data-highlighted],
     &[data-popup-open] {
       background: var(--nd-highlight);

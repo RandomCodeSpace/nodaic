@@ -44,6 +44,9 @@ its place, and no key and no press reaches it. When you take the view away, the 
 The view has the size of the box that scrolls. If its content is higher, the content scrolls. Give the view a name and a
 way to close it.
 
+If the code of the view loads late, load it first and then give `over`, for example in `startTransition`. With a `Suspense`
+around the view, the messages are covered by an empty box until the code is there.
+
 ## Go to a message
 
 `control` gives two functions. `toEnd()` goes to the end, for example after the user sent a message. `goTo()` goes to a

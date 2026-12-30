@@ -233,7 +233,8 @@ describe('the live flowchart', () => {
     expect(small.getBoundingClientRect().height).toBeLessThan(110);
     expect(zoomOf(small)).toBe(1);
     expect(large.getBoundingClientRect().height).toBe(320);
-    expect(zoomOf(large)).toBeCloseTo(0.7);
+    // It is cut, so its letters are larger than the smallest ones of 10 px.
+    expect(zoomOf(large)).toBeCloseTo(10 / 13 / 0.85);
     // It starts at its first step, and shows that it goes on.
     const [frame, first] = [large, nodeOf(large, 'Open the app')].map((part) => part.getBoundingClientRect());
     if (!frame || !first) throw new Error('There is no first step.');

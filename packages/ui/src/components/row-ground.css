@@ -1,0 +1,97 @@
+/* Only the ground of a row. The application has the layout in it. */
+@layer nodaic.parts {
+  .nd-row-ground {
+    /* The area of the button in it ends here, also for the order of what lies over it. */
+    isolation: isolate;
+    position: relative;
+    box-sizing: border-box;
+    min-inline-size: 0;
+    min-block-size: var(--nd-control);
+    margin: 0;
+    padding: 0.25rem 0.625rem;
+    border-radius: var(--nd-list-radius, var(--nd-radius-m));
+    color: var(--nd-ink);
+    list-style: none;
+
+    /* It also shows which switch at the end belongs to which name. */
+    @media (hover: hover) {
+      &:hover {
+        background: var(--nd-fill);
+      }
+    }
+
+    /* The menu of a button in it is open. */
+    &:has([data-popup-open], [aria-haspopup][aria-expanded='true']) {
+      background: var(--nd-fill);
+    }
+
+    &:has(> .nd-row-press:active, > * .nd-row-press:active) {
+      background: var(--nd-fill-press);
+    }
+
+    &[data-chosen] {
+      background: var(--nd-row-selected);
+    }
+
+    &[data-off] {
+      background: none;
+      color: var(--nd-faint);
+    }
+
+    @media (forced-colors: active) {
+      &[data-chosen] {
+        outline: 2px solid Highlight;
+        outline-offset: -2px;
+      }
+
+      &[data-off] {
+        color: GrayText;
+      }
+    }
+  }
+
+  /*
+   * What a person can use lies over the area of the button, and a press on a text goes to the button. The rule is weak, so a
+   * part with a place of its own keeps it.
+   */
+  :where(.nd-row-ground)
+    :where(a, button, input, select, textarea, summary, label, [tabindex]):where(:not(.nd-row-press)) {
+    position: relative;
+    z-index: 1;
+  }
+
+  .nd-row-press {
+    display: inline;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: start;
+    text-decoration: none;
+    overflow-wrap: anywhere;
+    cursor: pointer;
+    outline: 0;
+    -webkit-tap-highlight-color: transparent;
+
+    /* The complete row is its area. */
+    &::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: var(--nd-list-radius, var(--nd-radius-m));
+    }
+
+    /* A box that scrolls must not cut the ring. */
+    &:focus-visible::after {
+      outline: 2px solid var(--nd-focus);
+      outline-offset: -2px;
+    }
+
+    &:disabled {
+      color: var(--nd-faint);
+      cursor: default;
+    }
+  }
+}

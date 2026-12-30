@@ -171,9 +171,10 @@
     color: var(--nd-live);
   }
 
-  /* Only for a screen reader. It has no size, so nobody sees it. */
+  /* Only for a screen reader. It has no size, so nobody sees it. With a line height, it would move the words up. */
   .nd-turn-press {
     font-size: 0;
+    line-height: 0;
   }
 
   .nd-turn-text {

@@ -17,6 +17,20 @@
       cursor: default;
     }
 
+    /* An option that is not in the list is no value: "Select a plan" looks as the example text of a field. */
+    &:has(> option[hidden]:checked) {
+      color: var(--nd-dim);
+
+      &:disabled {
+        color: var(--nd-off);
+      }
+    }
+
+    /* After a press, the open list shows where the person is. The line is for the keyboard. */
+    &[data-pressed]:focus-visible {
+      outline: 0;
+    }
+
     /* As wide as its longest option. In a column of fields and on a phone, it is as wide as the others. */
     &:not([data-wide], .nd-field > *, .nd-frame-part > *) {
       flex: none;
@@ -57,8 +71,12 @@
       }
 
       &:open {
-        outline: 2px solid var(--nd-focus);
-        outline-offset: -1px;
+        background: var(--nd-field-fill-hover);
+
+        &:not([data-pressed]) {
+          outline: 2px solid var(--nd-focus);
+          outline-offset: -1px;
+        }
       }
 
       /* The browser makes it as wide as the present option. The words of the longest ones lie below it, without a height. */
@@ -84,7 +102,7 @@
       }
 
       &:disabled::picker-icon {
-        border-color: currentColor;
+        border-color: var(--nd-off);
       }
 
       &::picker(select) {
@@ -110,6 +128,11 @@
         background: transparent;
         color: var(--nd-ink);
         cursor: pointer;
+
+        /* What is chosen now */
+        &:checked {
+          background: var(--nd-fill);
+        }
 
         &:is(:hover, :focus-visible) {
           outline: 0;
