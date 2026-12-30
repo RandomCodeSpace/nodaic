@@ -1,4 +1,5 @@
 @layer nodaic.guard, nodaic.base, nodaic.look, nodaic.text, nodaic.parts;
+@import './reading.css';
 @import './mermaid/mermaid.css';
 @import './mermaid/block.css';
 @import './charts/charts.css';
@@ -455,6 +456,7 @@
   }
 
   .nd-graph-box {
+    position: relative;
     inline-size: 100%;
     block-size: 100%;
   }
@@ -656,12 +658,6 @@
     }
   }
 
-  .nd-graph-dot {
-    fill: var(--nd-raised);
-    stroke: var(--nd-graph-line);
-    stroke-width: 1.5;
-  }
-
   /* The area to press is larger than the port that you see. */
   .nd-graph-port {
     position: absolute;
@@ -672,28 +668,18 @@
     block-size: 24px;
     pointer-events: none;
 
-    &::before {
-      content: '';
-      --nd-graph-port-line: min(1.5px, var(--nd-graph-port));
-      inline-size: calc(var(--nd-graph-port) + var(--nd-graph-port-line));
-      block-size: calc(var(--nd-graph-port) + var(--nd-graph-port-line));
-      border: var(--nd-graph-port-line) solid var(--nd-graph-line);
-      border-radius: 50%;
-      background: var(--nd-raised);
-    }
-
-    &:not([data-used], .connectionindicator)::before {
-      display: none;
-    }
-
+    /* It shows only where a person can start a line. */
     &.connectionindicator {
       pointer-events: all;
       cursor: crosshair;
 
       &::before {
+        content: '';
         inline-size: 10px;
         block-size: 10px;
-        border-width: 1.5px;
+        border: 1.5px solid var(--nd-graph-line);
+        border-radius: 50%;
+        background: var(--nd-raised);
       }
 
       @media (hover: hover) {

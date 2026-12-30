@@ -73,7 +73,9 @@
     min-inline-size: 0;
     margin: 0.75rem;
 
-    &[data-view='live'] {
+    /* A flowchart has its own space around it, and the live graph and the picture are the same. */
+    &[data-view='live'],
+    &[data-flow] {
       margin: 0;
     }
 

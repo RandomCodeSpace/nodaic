@@ -297,6 +297,13 @@
       minmax(0, 1fr) 0.5rem;
     --nd-graph-form-down: var(--nd-graph-form);
     --nd-graph-form-down-alone: var(--nd-graph-form-alone);
+    /* A graph in a text: a card that is as large as its name. A form such as a pill needs no sign. */
+    --nd-graph-read: '. .' 1fr 'mark name' auto '. .' 1fr / auto auto;
+    --nd-graph-read-down: var(--nd-graph-read);
+    --nd-graph-read-align: center;
+    --nd-graph-read-mark: none;
+    --nd-graph-read-space: 6px;
+    --nd-graph-read-card: block;
     --nd-graph-card: var(--nd-raised);
     --nd-graph-card-edge: var(--nd-edge-raised);
     --nd-graph-card-selected: 0 0 0 2px var(--nd-accent);
@@ -306,7 +313,6 @@
     --nd-graph-mark-fault: var(--nd-danger);
     --nd-graph-mark-fill: initial;
     --nd-graph-mark-active: var(--nd-info);
-    --nd-graph-port: 7px;
     --nd-graph-port-place: 0px;
     --nd-graph-port-side: 50%;
     --nd-graph-halo: 0%;
@@ -333,6 +339,16 @@
     --nd-series-7-text: light-dark(#535e02, #a9b54d);
     --nd-series-8-text: light-dark(#8d3029, #ef968d);
     --nd-on-series: light-dark(#ffffff, #1c1a17);
+
+    /* The order of these colors in a chart and in a diagram: the first four have clearly different hues. */
+    --nd-data-1: var(--nd-series-1);
+    --nd-data-2: var(--nd-series-3);
+    --nd-data-3: var(--nd-series-4);
+    --nd-data-4: var(--nd-series-6);
+    --nd-data-5: var(--nd-series-5);
+    --nd-data-6: var(--nd-series-2);
+    --nd-data-7: var(--nd-series-7);
+    --nd-data-8: var(--nd-series-8);
 
     /* A chart: its lines and its bars */
     --nd-chart-line: 2px;

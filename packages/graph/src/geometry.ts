@@ -48,16 +48,69 @@ export interface View {
   k: number;
 }
 
-/** Shows the complete graph. `least` is the smallest zoom. Then the graph starts at its first node. */
-export function fitView(bounds: Box, space: GraphSize, rtl: boolean, least: number): View {
-  const width = Math.max(space.width, bounds.width * least);
-  const height = Math.max(space.height, bounds.height * least);
-  const k = Math.min(1, width / bounds.width, height / bounds.height);
-  const start = (width - bounds.width * k) / 2;
+/**
+ * Shows the complete graph. `least` is the smallest zoom. Then the graph starts at its first node, and `first` is the
+ * middle of that node: it is in the view also if it is not at an edge.
+ */
+export function fitView(
+  bounds: Box,
+  space: GraphSize,
+  rtl: boolean,
+  least: number,
+  first?: GraphPoint,
+): View {
+  const k = Math.min(1, Math.max(least, Math.min(space.width / bounds.width, space.height / bounds.height)));
+  const place = (room: number, size: number, middle: number | undefined, end: boolean): number => {
+    const free = room - size * k;
+    if (free >= 0) return free / 2;
+    if (middle !== undefined) return Math.min(0, Math.max(free, room / 2 - middle * k));
+    return end ? free : 0;
+  };
   return {
     k,
-    x: (rtl ? space.width - start - bounds.width * k : start) - bounds.x * k,
-    y: (height - bounds.height * k) / 2 - bounds.y * k,
+    x: place(space.width, bounds.width, first && first.x - bounds.x, rtl) - bounds.x * k,
+    y: place(space.height, bounds.height, first && first.y - bounds.y, false) - bounds.y * k,
+  };
+}
+
+/** The place that a drawing gets. */
+export interface Room extends GraphSize {
+  /** The drawing is never smaller than this. What has no space then is outside of the window. */
+  least: number;
+}
+
+export interface Window extends GraphSize {
+  viewBox: string;
+  k: number;
+  /** The sides where the drawing goes on outside of the window, for `data-cut`. */
+  cut: string | undefined;
+}
+
+/** The sides where a graph goes on outside of its place. The CSS makes them soft. */
+export function cutSides(bounds: Box, { x, y, k }: View, { width, height }: GraphSize): string | undefined {
+  // The empty space around a graph can be outside.
+  const space = padding / 2;
+  const sides = [
+    (bounds.x + space) * k + x < 0 && 'left',
+    (bounds.x + bounds.width - space) * k + x > width && 'right',
+    (bounds.y + space) * k + y < 0 && 'top',
+    (bounds.y + bounds.height - space) * k + y > height && 'bottom',
+  ].filter(Boolean);
+  return sides.join(' ') || undefined;
+}
+
+/** The part of a drawing that shows in this room, and its size in the page. */
+export function windowOf(bounds: Box, room: Room, first?: GraphPoint): Window {
+  const { x, y, k } = fitView(bounds, room, false, room.least, first);
+  const width = Math.min(room.width, bounds.width * k);
+  const height = Math.min(room.height, bounds.height * k);
+  const [left, top] = [Math.max(bounds.x, -x / k), Math.max(bounds.y, -y / k)];
+  return {
+    width: short(width),
+    height: short(height),
+    viewBox: [left, top, width / k, height / k].map((value) => String(short(value))).join(' '),
+    k,
+    cut: cutSides(bounds, { x: -left * k, y: -top * k, k }, { width, height }),
   };
 }
 
@@ -170,7 +223,13 @@ function metro(
   if (across === 0 && room > 0) return [[u2, v2]];
   const size = Math.abs(across);
   let out = room > straight * 2 ? straight : 0;
-  let into = room > straight * 2 || (stops[1] && room > straight + 10) ? straight : 0;
+  // A name is beside its station, so the line must not come to it from the side.
+  let into =
+    room > straight * 2 || (stops[1] && room > straight + 10)
+      ? straight
+      : stops[1]
+        ? Math.max(0, Math.min(straight, room - 14))
+        : 0;
   // A small rest makes an ugly corner. A point of the layout needs no straight part, so it gives the space.
   let rest = size - (room - out - into);
   if (rest > 0 && rest <= 24) {
@@ -277,7 +336,8 @@ function lanes(a: End, b: End, points: readonly Place[], self: boolean, at: numb
     const beside = (end: End, [, v]: Place): number => {
       const before = v < end.middle;
       const space = clear + at * 6 + (before === end.stop[1] <= end.middle ? wide : 0);
-      return before ? end.near - space : end.far + space;
+      // If the layout is already far enough away, the line goes on straight.
+      return before ? Math.min(v, end.near - space) : Math.max(v, end.far + space);
     };
     const [out, back] = [beside(a, first), beside(b, last)];
     return [[a.end, out], [a.start, out], ...points, [b.end, back], [b.start, back]];
@@ -306,7 +366,7 @@ function flat(places: readonly Place[]): Place {
 }
 
 function curveBack(a: End, b: End, places: readonly Place[]): Part[] {
-  const turn = 44;
+  const turn = 34;
   const [, first] = places[0] ?? a.stop;
   const [, last] = places.at(-1) ?? b.stop;
   const parts: Part[] = [
@@ -410,9 +470,15 @@ function route(
   const self = source === target;
   const isCurve = form === 'curve';
   // A line of the metro map goes from station to station. A panel has no station.
-  const from: Place = isCurve || source.panel ? [a.end, a.middle] : a.stop;
-  const to: Place = isCurve || target.panel ? [b.start, b.middle] : b.stop;
-  const tip = ({ panel }: Box): number => (isCurve ? 4.5 : panel ? 2 : station / 2 + 2);
+  // A panel is large, so the line comes to it at the place where it is straight.
+  const side = (end: End, box: Box, other: End, beside: Box): number => {
+    if (!box.panel) return end.middle;
+    const wanted = isCurve || beside.panel ? other.middle : other.stop[1];
+    return Math.max(end.near + clear, Math.min(end.far - clear, wanted));
+  };
+  const from: Place = isCurve || source.panel ? [a.end, side(a, source, b, target)] : a.stop;
+  const to: Place = isCurve || target.panel ? [b.start, side(b, target, a, source)] : b.stop;
+  const tip = ({ panel }: Box): number => (isCurve ? 3 : panel ? 2 : station / 2 + 2);
   const tips = {
     from: [from[0] + tip(source), from[1]] as const,
     to: [to[0] - tip(target), to[1]] as const,
@@ -431,6 +497,8 @@ function route(
   }
 
   let points = between(a.end, b.start, stops);
+  // A point beside a card is only for the name of a station.
+  if (isCurve) points = points.filter(([u]) => u > a.end + 12 && u < b.start - 12);
   // A vertical station is not in the middle of its box, but the layout goes to the middle. A line that
   // comes to a box from the front goes to its station. Lines beside each other keep their space.
   if (!isCurve && of === 1)

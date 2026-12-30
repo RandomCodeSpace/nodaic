@@ -293,6 +293,13 @@
     --nd-graph-form-alone: 'name' minmax(0, 1fr) 'mark' auto '.' minmax(0, 1fr) / minmax(0, 1fr);
     --nd-graph-form-down: 'mark . name' 1fr 'mark . detail' 1fr / auto 0.5rem minmax(0, 1fr);
     --nd-graph-form-down-alone: 'mark . name' 1fr / auto 0.5rem minmax(0, 1fr);
+    /* A graph in a text has the same stations, and no cards. */
+    --nd-graph-read: var(--nd-graph-form-alone);
+    --nd-graph-read-down: var(--nd-graph-form-down-alone);
+    --nd-graph-read-align: start;
+    --nd-graph-read-mark: grid;
+    --nd-graph-read-space: 0px;
+    --nd-graph-read-card: none;
     --nd-graph-card: #00000000;
     --nd-graph-card-edge: 0 0 #0000;
     --nd-graph-card-selected: 0 0 #0000;
@@ -302,7 +309,6 @@
     --nd-graph-mark-fill: var(--nd-canvas);
     --nd-graph-mark-fault: var(--nd-ink);
     --nd-graph-mark-active: var(--nd-stop-fill);
-    --nd-graph-port: 0px;
     --nd-graph-port-place: calc(50% - 26px);
     --nd-graph-port-side: 13px;
     --nd-graph-halo: 100%;
@@ -329,6 +335,16 @@
     --nd-series-7-text: light-dark(#7c4702, #dfa23a);
     --nd-series-8-text: light-dark(#036f39, #51c099);
     --nd-on-series: light-dark(#ffffff, #0b0d0e);
+
+    /* The order of these colors in a chart and in a diagram: the first four have clearly different hues. */
+    --nd-data-1: var(--nd-series-1);
+    --nd-data-2: var(--nd-series-8);
+    --nd-data-3: var(--nd-series-7);
+    --nd-data-4: var(--nd-series-6);
+    --nd-data-5: var(--nd-series-3);
+    --nd-data-6: var(--nd-series-2);
+    --nd-data-7: var(--nd-series-5);
+    --nd-data-8: var(--nd-series-4);
 
     /* A chart: its lines and its bars */
     --nd-chart-line: 4px;

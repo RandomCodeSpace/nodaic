@@ -55,8 +55,10 @@ nodes lists the selected nodes and the first nodes in the view, up to 100.
 
 ### Put a graph in a text
 
-A graph in an article or in an answer must not take the keys and the fingers of the page. Set `embedded`: then the graph
-fits its place and is never larger than its normal size, Space and one finger move the page, and two fingers move the
+A graph in an article or in an answer is there to read, and it must not take the keys and the fingers of the page. Set
+`embedded`: then the ground has no dots, a node shows its state with the color of its card, and the buttons come with the
+pointer or the focus. The graph is never larger than its normal size. If it has too little space, it starts at its first
+node, and its edge is soft where it goes on. Space and one finger move the page, and two fingers move the
 graph. A press on a node makes the lines of all other nodes quiet, and Escape ends this. `onTouch` runs when a person
 moves or zooms the graph, and `onReset` adds a "Reset layout" button. For a Mermaid text, [MermaidBlock](mermaid.md) does
 all of this.
@@ -68,7 +70,7 @@ The graph does not change your data. It calls you, and you decide.
 [A graph that you can change](../examples/graph/edit.tsx)
 
 - `onMove` gets the new positions at the end of a movement.
-- `onConnect` gets the two ids. To connect, drag from a port to a node, or press one port and then the other.
+- `onConnect` gets the two ids. Only with it, a node shows its ports. To connect, drag from a port to a node, or press one port and then the other.
 - `onDelete` gets the nodes and the edges. Keep the old data, so that the user can go back.
 
 An action without its function is not possible, and `readOnly` stops all of them. `canConnect` can refuse a
