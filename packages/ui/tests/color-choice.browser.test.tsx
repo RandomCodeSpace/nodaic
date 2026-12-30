@@ -73,6 +73,25 @@ test.each([
   expect(colors).not.toContain('rgba(0, 0, 0, 0)');
 });
 
+/** The marks with an edge of their own. */
+const edges = (): (string | null)[] =>
+  [...document.querySelectorAll('.nd-color-mark')]
+    .filter((mark) => !/rgba\(0, 0, 0, 0\)|transparent/.test(getComputedStyle(mark, '::after').boxShadow))
+    .map((mark) => mark.closest('.nd-mark')?.textContent ?? null);
+
+test('only a color that is nearly the one of the page has an edge, in its scheme', async () => {
+  const options = [
+    { value: 'a', label: 'Blue', series: 1 },
+    { value: 'b', label: 'White', color: '#ffffff' },
+    { value: 'c', label: 'Black', color: '#101010' },
+    { value: 'd', label: 'Grey', color: '#777777' },
+  ] as const;
+  await render(<ColorChoice label="Color" options={options} />);
+  expect(edges()).toEqual(['White']);
+  setLook('paper', 'dark');
+  expect(edges()).toEqual(['Black']);
+});
+
 test.runIf(navigator.userAgent.includes('Chrome'))('a finger has 44 px', async () => {
   await finger(true);
   onTestFinished(() => finger(false));

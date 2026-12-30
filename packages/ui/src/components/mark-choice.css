@@ -48,7 +48,7 @@
 
     @media (hover: hover) {
       .nd-mark-option:hover:not(:has(:disabled)) > .nd-choice-text > & {
-        outline-color: color-mix(in srgb, var(--nd-ink) 22%, transparent);
+        outline-color: var(--nd-mark-hover, transparent);
       }
     }
 
