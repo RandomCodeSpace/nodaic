@@ -124,6 +124,7 @@ export const styleFiles = {
     'file-card': 'base ui/button ui/file-name ui/icons ui/progress ui/tone',
     message: 'base conversation path ui/button ui/flow ui/show-more ui/tone ui/visually-hidden',
     'message-actions': 'base ui/button ui/icons ui/visually-hidden',
+    'message-rail': 'base ui/popup',
     notice: 'base step ui/flow ui/tone',
     path: 'base',
     prompts: 'base',

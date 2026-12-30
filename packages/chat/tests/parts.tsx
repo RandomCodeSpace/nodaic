@@ -25,6 +25,19 @@ export const parts: Partial<Record<keyof typeof chat, ReactElement<RefAttributes
       <chat.Message from="system">The build log is open.</chat.Message>
     </chat.Conversation>
   ),
+  MessageRail: (
+    <chat.Conversation
+      rail={
+        <chat.MessageRail
+          messages={['a', 'b', 'c', 'd'].map((id) => ({ id, text: `Question ${id} about the build` }))}
+        />
+      }
+    >
+      <chat.Message from="user" id="a">
+        Question a about the build
+      </chat.Message>
+    </chat.Conversation>
+  ),
   Message: (
     <chat.Message
       from="assistant"

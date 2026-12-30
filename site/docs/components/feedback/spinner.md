@@ -16,6 +16,13 @@ changes, so they cost little on a slow or remote screen.
 
 [Points in a line of text](../../../examples/spinner/dots.tsx)
 
+## Show it only for a long wait
+
+With `late`, the spinner shows after 0.3 seconds, so a short wait has no flash. It keeps its place, and a screen reader
+has its `label` from the start. A [Skeleton](skeleton.md) has the same property.
+
+[A fast and a slow list](../../../examples/spinner/late.tsx)
+
 ## Properties
 
 The spinner also accepts the attributes of a `span`.
