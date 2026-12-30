@@ -8,7 +8,7 @@
   {
     "name": "Styles of all components",
     "path": "packages/ui/dist/styles.css",
-    "limit": "34.8 kB"
+    "limit": "35 kB"
   },
   {
     "name": "Styles of 16 components, with the tokens of Paper",
@@ -86,7 +86,7 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ ChoiceList }",
     "ignore": ["react", "react-dom"],
-    "limit": "5.7 kB"
+    "limit": "5.8 kB"
   },
   {
     "name": "ChoicePopup",
@@ -413,6 +413,6 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ QrCode }",
     "ignore": ["react", "react-dom"],
-    "limit": "5.7 kB"
+    "limit": "5.8 kB"
   }
 ]

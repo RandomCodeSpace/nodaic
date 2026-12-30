@@ -456,25 +456,22 @@ describe('ChoicePopup', () => {
 
 type ListProps = Partial<Extract<ChoiceListProps, { field?: never }>>;
 
+const readsAgain = (loading: boolean): ReactElement => (
+  <ChoiceList label="Names" options={choices(['One', 'Two'])} loading={loading} onTake={() => undefined} />
+);
+const tops = (): number[] =>
+  [...document.querySelectorAll('[role="option"]')].map((row) => row.getBoundingClientRect().top);
+
 test('without a title, a list that reads again says so over its first row, and nothing moves', async () => {
-  const options = [
-    { value: 'a', label: 'One' },
-    { value: 'b', label: 'Two' },
-  ];
-  const list = (loading: boolean): ReactElement => (
-    <ChoiceList label="Names" options={options} loading={loading} onTake={() => undefined} />
-  );
-  const screen = await render(list(false));
-  const tops = (): number[] =>
-    [...document.querySelectorAll('[role="option"]')].map((row) => row.getBoundingClientRect().top);
+  const screen = await render(readsAgain(false));
   const before = tops();
-  await screen.rerender(list(true));
+  await screen.rerender(readsAgain(true));
   const sign = document.querySelector('.nd-choices-busy');
   expect(tops()).toEqual(before);
   // Not for a short read
   await expect.poll(() => sign && getComputedStyle(sign).opacity).toBe('1');
   await expectNoFaults();
-  await screen.rerender(list(false));
+  await screen.rerender(readsAgain(false));
   expect(document.querySelector('.nd-choices-busy')).toBeNull();
 });
 
