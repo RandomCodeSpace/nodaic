@@ -1,6 +1,7 @@
 export * from './components/composer.tsx';
 export * from './components/conversation-list.tsx';
 export * from './components/conversation.tsx';
+export * from './components/conversation-pages.tsx';
 export * from './components/file-card.tsx';
 export * from './components/message-actions.tsx';
 export * from './components/message-rail.tsx';

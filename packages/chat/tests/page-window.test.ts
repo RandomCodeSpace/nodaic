@@ -7,6 +7,7 @@ import {
   isConnected,
   joinEnd,
   keepLive,
+  readFor,
   startAtChunk,
   startWith,
   surplus,
@@ -65,14 +66,31 @@ describe('pages', () => {
     expect(window.older).toBe(true);
   });
 
-  test('the server lost items: the next chunk keeps its own', () => {
+  test('a page can fill only a part of a room, or more than one', () => {
+    let window = startWith(last, page(0, 200));
+    for (let turn = 0; turn < 3; turn += 1) window = dropItems(window, 'older', 50);
+    // The rooms have the items 0 to 49, 50 to 99 and 100 to 149.
+    let next = addPage(window, page(126, 150), 'older', 'i150');
+    expect(range(next)).toBe('i126-i199 (74)');
+    expect(next.above).toHaveLength(3);
+    expect(next.above[2]).toEqual({ first: 'i100', count: 26 });
+    next = addPage(next, page(76, 126), 'older', 'i126');
+    expect(next.above).toEqual([
+      { first: 'i0', last: 'i49', count: 50 },
+      { first: 'i50', count: 49 },
+    ]);
+    next = addPage(next, page(0, 76), 'older', 'i76');
+    expect(range(next)).toBe('i0-i199 (200)');
+    expect(hasMore(next, 'older')).toBe(false);
+  });
+
+  test('the server lost items: a room goes away with the last of them', () => {
     let window = startWith(last, page(0, 150, 150));
     window = dropItems(dropItems(window, 'older', 50), 'older', 50);
-    // Items 90 to 99 are gone, so the 50 items before 100 begin at 40.
-    const answer = { items: [...items(40, 90)], older: true, newer: true };
-    window = addPage(window, answer, 'older', 'i100');
-    expect(range(window)).toBe('i50-i149 (90)');
-    expect(window.above).toHaveLength(1);
+    // Items 50 to 99 are gone.
+    window = addPage(window, page(0, 50), 'older', 'i100');
+    expect(range(window)).toBe('i0-i149 (100)');
+    expect(hasMore(window, 'older')).toBe(false);
   });
 
   test('a quick reader gets the page of a room, and all other rooms stay', () => {
@@ -80,13 +98,27 @@ describe('pages', () => {
     for (let turn = 0; turn < 3; turn += 1) window = dropItems(window, 'older', 50);
     const [, chunk] = window.above;
     if (!chunk) throw new Error('No chunk');
-    window = startAtChunk(window, page(50, 100), chunk);
-    expect(range(window)).toBe('i50-i99 (50)');
-    expect(window.above.map(({ first }) => first)).toEqual(['i0']);
-    expect(window.below.map(({ first }) => first)).toEqual(['i100', 'i150']);
-    expect(hasMore(window, 'older')).toBe(true);
-    // This chunk is not there any more.
-    expect(startAtChunk(startWith(window, page(0, 50)), page(50, 100), chunk).items).toHaveLength(50);
+    expect(readFor(window, chunk)).toEqual({ before: 'i100' });
+    const all = startAtChunk(window, page(50, 100), chunk, 'before');
+    expect(range(all)).toBe('i50-i99 (50)');
+    expect(all.above.map(({ first }) => first)).toEqual(['i0']);
+    expect(all.below.map(({ first }) => first)).toEqual(['i100', 'i150']);
+    expect(hasMore(all, 'older')).toBe(true);
+    // The server gives fewer items than the room had.
+    const some = startAtChunk(window, page(70, 100), chunk, 'before');
+    expect(some.above.at(-1)).toEqual({ first: 'i50', count: 20 });
+    const part = some.above.at(-1);
+    expect(part && readFor(some, part)).toEqual({ before: 'i70' });
+    const other = startAtChunk(window, page(50, 80), chunk, 'after');
+    expect(other.above).toHaveLength(1);
+    expect(other.below[0]).toEqual({ last: 'i99', count: 20 });
+    // A room without a known neighbor after it, and one that is not there any more.
+    const [, , newest] = all.below.length > 1 ? [0, 0, all.below[1]] : [];
+    expect(newest && readFor(all, newest)).toEqual({ after: 'i149' });
+    expect(startAtChunk(startWith(window, page(0, 50)), page(50, 100), chunk, 'before').items).toHaveLength(
+      50,
+    );
+    expect(readFor(last, chunk)).toBeNull();
   });
 });
 

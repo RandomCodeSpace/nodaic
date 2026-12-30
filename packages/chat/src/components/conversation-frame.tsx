@@ -70,6 +70,10 @@ interface FrameProps extends Omit<ConversationLook, 'scrollRef'> {
   toEnd: () => void;
   /** With `false`, a message that comes in is not news, for example a page of a long history. */
   hasNews: () => boolean;
+  /** For a list that reads pages: the empty rooms of the pages that went out. */
+  pages?: { above: Ref<HTMLDivElement>; below: Ref<HTMLDivElement>; waits: boolean };
+  /** A line over the start of the box, for example while the list reads for a jump. */
+  note?: ReactNode;
   children: ReactNode;
 }
 
@@ -93,6 +97,8 @@ export function ConversationFrame({
   beside,
   toEnd,
   hasNews,
+  pages,
+  note,
   children,
 }: FrameProps): ReactElement {
   const words = useChatWords();
@@ -154,6 +160,7 @@ export function ConversationFrame({
       className={cx('nd-conversation nd-chat', outer?.className)}
       data-size={size === 'large' ? 'large' : undefined}
       data-width={width === 'full' ? 'full' : undefined}
+      data-pages={pages ? (pages.waits ? 'waits' : 'ready') : undefined}
     >
       {/* oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- it only looks at how the focus came */}
       <section
@@ -176,13 +183,20 @@ export function ConversationFrame({
             event.currentTarget.removeAttribute('data-by-key');
         }}
       >
+        {pages ? <div ref={pages.above} className="nd-conversation-room nd" /> : null}
         <div ref={listRef} className="nd-conversation-list nd">
           {start ? <div className="nd-conversation-slot nd">{start}</div> : null}
           <ConversationContext.Provider value={value}>{children}</ConversationContext.Provider>
           {end ? <div className="nd-conversation-slot nd">{end}</div> : null}
         </div>
+        {pages ? <div ref={pages.below} className="nd-conversation-room nd" /> : null}
         {docked ? <div ref={last} className="nd-conversation-last nd" /> : null}
       </section>
+      {note ? (
+        <div className="nd-conversation-note nd" data-nd-jump="">
+          {note}
+        </div>
+      ) : null}
       {covered ? <Over view={view}>{over}</Over> : null}
       {docked ? (
         <div ref={bottom} className="nd-edge nd-conversation-dock nd" data-side="bottom" data-nd-dock="">

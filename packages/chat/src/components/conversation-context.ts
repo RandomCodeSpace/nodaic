@@ -17,6 +17,8 @@ export interface RailValue {
   view: RefObject<HTMLElement | null>;
   list: RefObject<HTMLElement | null>;
   goTo?: (target: Element | Range | null, options?: GoToOptions) => void;
+  /** Reads a message that is not in the page, and goes to it. */
+  find?: (id: string, options: { signal: AbortSignal }) => Promise<boolean>;
   atEnd: boolean;
   /** The application controls the place of the reader. So it goes to each message, also to one that is in the page. */
   own?: true;

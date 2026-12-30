@@ -183,7 +183,7 @@ function Rail({
   };
   /** The application goes to this message. If it controls the place of the reader, it goes to each message. */
   const isFar = (index: number): boolean =>
-    Boolean(onGo) && (box.own === true || !marks.current?.all.element(index));
+    Boolean(onGo ?? box.find) && (box.own === true || !marks.current?.all.element(index));
   const load = (index: number, id: string): void => {
     const own = new AbortController();
     const end = (found: boolean): void => {
@@ -196,7 +196,7 @@ function Rail({
     loads.current = own;
     marks.current?.all.wait(index);
     try {
-      const result = onGo?.(id, { signal: own.signal });
+      const result = (onGo ?? box.find)?.(id, { signal: own.signal });
       if (!result) {
         end(true);
         return;

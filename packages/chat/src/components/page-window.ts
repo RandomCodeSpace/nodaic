@@ -20,10 +20,10 @@ export interface Page<Item extends PageItem> {
   newer: boolean;
 }
 
-/** Items that were in the page. They left an empty room of their height. */
+/** Items that were in the page. They left an empty room. If the server gave only a part of them again, one end is not known. */
 export interface Chunk {
-  first: string;
-  last: string;
+  first?: string | undefined;
+  last?: string | undefined;
   count: number;
 }
 
@@ -64,25 +64,60 @@ export function startWith<Item extends PageItem>(
   return { ...page, above: [], below: [], start: window.start + 1 };
 }
 
-/** The page of a chunk came back, and the others keep their room. */
+/**
+ * The rooms that stay after this page came into them. The first one is the farthest. A server can give fewer or more items
+ * than the room had, and some of them can be gone.
+ */
+function fill(rooms: readonly Chunk[], page: readonly PageItem[], side: Side): readonly Chunk[] {
+  const ids = new Set(page.map(({ id }) => id));
+  const [far, near] = side === 'older' ? (['first', 'last'] as const) : (['last', 'first'] as const);
+  const full = rooms.findIndex((chunk) => chunk[far] !== undefined && ids.has(chunk[far]));
+  const rest = full === -1 ? rooms : rooms.slice(0, full);
+  const next = rest.at(-1);
+  if (!next || (full !== -1 && !(next[near] !== undefined && ids.has(next[near])))) return rest;
+  const count = next.count - (full === -1 ? page.length : 1);
+  const others = rest.slice(0, -1);
+  return count > 0 ? [...others, { [far]: next[far], count }] : others;
+}
+
+/** All rooms, with the items in the page as one of them. */
+function allChunks({ items, above, below }: PageWindow<PageItem>): readonly Chunk[] {
+  return [...above, { first: items[0]?.id, last: items.at(-1)?.id, count: items.length }, ...below];
+}
+
+/** What to read for a room, or null if no item beside it is known. */
+export function readFor(
+  window: PageWindow<PageItem>,
+  chunk: Chunk,
+): { before: string } | { after: string } | null {
+  const all = allChunks(window);
+  const at = all.indexOf(chunk);
+  const [next, last] = [all[at + 1]?.first, all[at - 1]?.last];
+  if (at === -1) return null;
+  if (next !== undefined) return { before: next };
+  return last === undefined ? null : { after: last };
+}
+
+/** The page of a room came back, and the others stay. `from` says where the page touches the room beside it. */
 export function startAtChunk<Item extends PageItem>(
   window: PageWindow<Item>,
   page: Page<Item>,
   chunk: Chunk,
+  from: 'before' | 'after',
 ): PageWindow<Item> {
-  const { items, above, below } = window;
-  const [first, last] = [items[0], items.at(-1)];
-  if (!first || !last) return startWith(window, page);
-  const own: Chunk = { first: first.id, last: last.id, count: items.length };
-  const all = [...above, own, ...below];
+  const all = allChunks(window);
   const at = all.indexOf(chunk);
-  if (at === -1) return window;
+  if (at === -1 || page.items.length === 0) return window;
+  const [above, below] =
+    from === 'before'
+      ? [fill(all.slice(0, at + 1), page.items, 'older'), all.slice(at + 1)]
+      : [all.slice(0, at), fill(all.slice(at).toReversed(), page.items, 'newer').toReversed()];
   return {
     items: page.items,
-    older: window.older,
-    newer: window.newer,
-    above: all.slice(0, at),
-    below: all.slice(at + 1),
+    older: above.length > 0 ? window.older : page.older,
+    newer: below.length > 0 ? window.newer : page.newer,
+    above,
+    below,
     start: window.start + 1,
   };
 }
@@ -94,31 +129,21 @@ export function addPage<Item extends PageItem>(
   side: Side,
   next: string,
 ): PageWindow<Item> {
-  const { items, above, below } = window;
+  const { items } = window;
   const older = side === 'older';
   const edge = older ? items[0] : items.at(-1);
   // Something else happened since then, for example the reader went to the end.
   if (!edge || edge.id !== next) return window;
   const known = new Set(items.map(keyOf));
-  let added = page.items.filter((item) => !known.has(keyOf(item)));
-  // The page can go over the end of its chunk, if the server lost some items since then.
-  const beyond = older ? above.at(-2) : below[1];
-  const cut = beyond ? added.findIndex(({ id }) => id === (older ? beyond.last : beyond.first)) : -1;
-  if (cut !== -1) added = older ? added.slice(cut + 1) : added.slice(0, cut);
+  const added = page.items.filter((item) => !known.has(keyOf(item)));
+  // A server that says "more" and gives nothing would be asked again and again.
+  const more = page[side] && added.length > 0;
+  const rooms = older ? window.above : window.below.toReversed();
+  const rest = more ? fill(rooms, added, side) : [];
+  const goesOn = rest.length > 0 ? window[side] : more;
   return older
-    ? {
-        ...window,
-        items: [...added, ...items],
-        above: above.slice(0, -1),
-        // A server that says "more" and gives nothing would be asked again and again.
-        older: above.length > 1 ? window.older : page.older && added.length > 0,
-      }
-    : {
-        ...window,
-        items: [...items, ...added],
-        below: below.slice(1),
-        newer: below.length > 1 ? window.newer : page.newer && added.length > 0,
-      };
+    ? { ...window, items: [...added, ...items], above: rest, older: goesOn }
+    : { ...window, items: [...items, ...added], below: rest.toReversed(), newer: goesOn };
 }
 
 /** Takes the farthest items away. Their room stays. */

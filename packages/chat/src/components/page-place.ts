@@ -2,8 +2,6 @@
 
 interface Point {
   element: Element;
-  /** The ids of its item, if it has one. */
-  id: string;
   /** How far it is below the edge of the box. */
   top: number;
 }
@@ -27,84 +25,84 @@ function firstBelow(all: ArrayLike<Element>, edge: number): number {
   return low;
 }
 
+/** The id of the item, or of the first item in a group. */
+const idOf = (row: Element): string =>
+  (row.getAttribute('data-nd-items') ?? '').trim().split(/\s+/)[0] || row.id;
+
 const isSlot = (element: Element): boolean => element.classList.contains('nd-conversation-slot');
 
 export interface PagePlace {
   /** Remembers the first thing that the reader sees, down to the line in it. */
   mark: () => void;
-  /** How far it moved down since then. A scroll of the reader does not count. */
-  away: () => number;
+  /**
+   * How far it moved down since then. With `scrolled`, a scroll since then does not count, because the reader did it.
+   */
+  away: (scrolled: boolean) => number;
   /** The first row in view, for a later visit. */
   row: () => { id: string; top: number } | null;
-  /** The reader sees no row, only the empty room of pages that went out. */
-  isLost: () => boolean;
+  /** All rows that the reader sees, the first one first. */
+  ids: () => string[];
 }
 
 export function pagePlace(view: HTMLElement, list: HTMLElement): PagePlace {
   let points: Point[] = [];
+  let rows: Point[] = [];
   let position = 0;
-  let lost = false;
 
   const mark = (): void => {
-    points = [];
     position = view.scrollTop;
+    points = [];
+    rows = [];
     const edge = view.getBoundingClientRect().top;
-    const rows = list.children;
-    let at = firstBelow(rows, edge);
-    while (rows[at] && isSlot(rows[at] ?? list)) at += 1;
-    const end = edge + view.clientHeight;
-    const box = list.getBoundingClientRect();
-    lost = box.bottom <= edge || box.top >= end;
-    const take = (element: Element): number => {
+    const all = [...list.children].filter((element) => !isSlot(element));
+    const first = firstBelow(all, edge);
+    // The next rows are there for the case that the first one goes away.
+    for (const element of all.slice(first, first + 6)) {
       const { top } = element.getBoundingClientRect();
-      points.push({ element, id: element.id, top: top - edge });
-      return top;
-    };
-    let element: Element | undefined = rows[at];
-    const inside: Point[] = [];
+      rows.push({ element, top: top - edge });
+      if (top > edge + view.clientHeight) break;
+    }
+    // The reader pulled the scroll bar below all rows.
+    const last = all.at(-1);
+    if (rows.length === 0 && last) rows.push({ element: last, top: last.getBoundingClientRect().top - edge });
     // In a high row, the place is the paragraph or the line in it.
+    const [row] = rows;
+    let element: Element | undefined = row && row.top < 0 ? row.element : undefined;
     while (element) {
-      const { top } = element.getBoundingClientRect();
-      inside.unshift({ element, id: element.id, top: top - edge });
-      if (top >= edge) break;
       element = [...element.children].slice(0, 500).find((part) => {
-        const inner = part.getBoundingClientRect();
-        return inner.height > 0 && inner.bottom > edge + 1;
+        const box = part.getBoundingClientRect();
+        return box.height > 0 && box.bottom > edge + 1;
       });
+      if (!element) break;
+      const { top } = element.getBoundingClientRect();
+      points.unshift({ element, top: top - edge });
+      if (top >= edge) break;
     }
-    points = inside;
-    // If the row goes away, the next ones in view can still be there.
-    for (let next = at + 1; next < at + 5; next += 1) {
-      const row = rows[next];
-      if (!row || isSlot(row) || take(row) > end) break;
-    }
+    points.push(...rows);
   };
-
-  const topOf = (element: Element): number =>
-    element.getBoundingClientRect().top - view.getBoundingClientRect().top;
 
   return {
     mark,
-    away: () => {
-      const moved = view.scrollTop - position;
+    away: (scrolled) => {
+      const edge = view.getBoundingClientRect().top - (scrolled ? view.scrollTop - position : 0);
       for (const point of points) {
         let { element } = point;
         if (!element.isConnected || !list.contains(element)) {
-          // A row can be in a closed group now. An old group with it is one of the next points.
-          const group = point.id === '' ? null : rowOf(list, point.id);
+          // A row can be in a closed group now.
+          const group = element.id === '' ? null : rowOf(list, element.id);
           if (!group) continue;
           element = group;
         }
-        return topOf(element) + moved - point.top;
+        // A part of a block that is closed now has no place.
+        if (element.getClientRects().length > 0)
+          return element.getBoundingClientRect().top - edge - point.top;
       }
       return 0;
     },
     row: () => {
-      // The outer row has an id, and a part of it can have one too.
-      const row = points.findLast(({ id, element }) => id !== '' && element.parentElement === list);
-      const point = row ?? points.find(({ id }) => id !== '');
-      return point ? { id: point.id, top: point.top } : null;
+      const row = rows.find(({ element }) => idOf(element) !== '');
+      return row ? { id: idOf(row.element), top: row.top } : null;
     },
-    isLost: () => lost,
+    ids: () => rows.map(({ element }) => idOf(element)).filter((id) => id !== ''),
   };
 }
