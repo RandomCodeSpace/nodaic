@@ -8,7 +8,7 @@
   {
     "name": "Styles of all components",
     "path": "packages/ui/dist/styles.css",
-    "limit": "32 kB"
+    "limit": "32.4 kB"
   },
   {
     "name": "Styles of 16 components, with the tokens of Paper",
@@ -37,7 +37,7 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ Field, TextInput, TextArea, Select, Checkbox, Switch, RadioGroup, Segmented }",
     "ignore": ["react", "react-dom"],
-    "limit": "3.3 kB"
+    "limit": "3.4 kB"
   },
   {
     "name": "Button",

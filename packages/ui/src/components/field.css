@@ -60,7 +60,7 @@
       color: var(--nd-faint);
 
       &::placeholder {
-        color: var(--nd-faint);
+        color: var(--nd-off);
       }
     }
 
@@ -139,7 +139,7 @@
     }
 
     &:has(> :disabled) {
-      color: var(--nd-faint);
+      color: var(--nd-off);
     }
 
     & > .nd-input::-webkit-search-cancel-button {

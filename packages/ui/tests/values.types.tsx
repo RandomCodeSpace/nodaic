@@ -1497,3 +1497,22 @@ export const calm = [
   // @ts-expect-error -- one code has no columns
   <ui.QrCode key="" size="fill" value={text} columns={2} label="One" />,
 ];
+
+/** The ground of a row with columns of the application. */
+export const grounds = [
+  <ui.RowGround key="" as="li" chosen off className="columns">
+    <ui.RowPress onClick={run}>{text}</ui.RowPress>
+  </ui.RowGround>,
+  <ui.RowPress key="" href="/a" target="_blank">
+    {text}
+  </ui.RowPress>,
+  // @ts-expect-error -- a row is a part of a list or of the page
+  <ui.RowGround key="" as="tr" />,
+  // @ts-expect-error -- a link cannot be off
+  <ui.RowPress key="" href="/a" disabled>
+    {text}
+  </ui.RowPress>,
+  // @ts-expect-error -- the button needs a name
+  <ui.RowPress key="" onClick={run} />,
+  <ui.ProgressCircle key="" label="Copy" size="xs" value={40} />,
+];
