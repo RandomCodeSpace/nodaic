@@ -234,17 +234,13 @@ export function useFlow(
   useLayoutEffect(() => {
     const element = area.current;
     if (!element) return undefined;
-    let timer = 0;
-    const stop = watchStand(element, ({ width: now }) => {
+    const stop = watchStand(element, ({ exact }) => {
       stop();
-      if (now <= 0 || isRight.current?.(now) !== false) return;
-      element.style.setProperty('visibility', 'hidden');
-      // If the place has its first width again before the next frame, no correction comes.
-      timer = window.setTimeout(() => element.style.removeProperty('visibility'), 200);
+      // `useWidth` hears the same width in the next frame, and its correction shows the drawing again.
+      if (exact > 0 && isRight.current?.(exact) === false) element.style.setProperty('visibility', 'hidden');
     });
     return () => {
       stop();
-      clearTimeout(timer);
       element.style.removeProperty('visibility');
     };
   }, [area]);

@@ -10,6 +10,7 @@ import { setLook } from '../../ui/tests/setup.ts';
 import { GraphPicture } from '../src/index.ts';
 import { layoutGraph } from '../src/layout.ts';
 import { MermaidBlock, MermaidPicture } from '../src/mermaid/index.ts';
+import { enqueue } from '../src/mermaid/queue.ts';
 import type { GraphEdge, GraphItem } from '../src/types.ts';
 import { ready } from './parts.tsx';
 
@@ -141,11 +142,21 @@ describe('a diagram in a text is no container, because each one costs a pass of 
   });
 
   test('a press on the button for the large view waits for the drawing', async () => {
+    // The diagrams of a page draw one after the other. This one holds the next one back until the test opens it.
+    const gate: { open?: () => void } = {};
+    enqueue(
+      () =>
+        new Promise<void>((done) => {
+          gate.open = done;
+        }),
+    );
     const screen = await render(<MermaidBlock text={high.replace('Read', 'Wait')} />);
     const button = screen.getByRole('button', { name: 'Large view' });
-    expect(screen.container.querySelector('.nd-graph-drawing')).toBeNull();
     await expect.element(button).toBeEnabled();
     await button.click();
+    expect(screen.container.querySelector('.nd-graph-drawing')).toBeNull();
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
+    gate.open?.();
     await expect.element(screen.getByRole('dialog', { name: 'Flowchart' })).toBeVisible();
     await userEvent.keyboard('{Escape}');
     // A text with a mistake has no large view.

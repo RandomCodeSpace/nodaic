@@ -55,8 +55,14 @@ export async function ready(root: Element): Promise<void> {
     !root.querySelector('.nd-mermaid-place') &&
     !root.querySelector('.nd-diagram-body[data-view="live"]:not(:has(.nd-graph-live[data-ready]))') &&
     !root.querySelector('.nd-chart-area[data-state="wait"]') &&
-    // The observer did not tell the width of a block yet, or its drawing turns.
-    !root.querySelector('.nd-diagram-block:not([data-room]), .nd-diagram-body[style*="visibility"]');
+    // A new block has the width of the last one until the observer tells its own. WebKit can need seconds for that. A drawing for
+    // a wider place is wider than its box, or it is hidden while it turns.
+    !root.querySelector('.nd-diagram-block:not([data-room]), .nd-diagram-body[style*="visibility"]') &&
+    [...root.querySelectorAll('.nd-diagram-press')].every((place) =>
+      [...place.querySelectorAll('.nd-graph-drawing')].every(
+        (drawing) => Number(drawing.getAttribute('width')) <= place.clientWidth + 1,
+      ),
+    );
   // A new width comes one frame after the first picture.
   for (let step = 0, good = 0; step < 400 && good < 3; step++) {
     good = wait() ? good + 1 : 0;
