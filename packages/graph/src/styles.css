@@ -825,7 +825,6 @@
       font-size: var(--nd-text-s);
       font-weight: var(--nd-weight-medium);
       font-variant-numeric: tabular-nums;
-      line-height: 1.2;
       cursor: pointer;
       -webkit-tap-highlight-color: transparent;
 

@@ -176,9 +176,9 @@ describe.each(looks)('%s', (name) => {
       }
     });
 
-    test('the line of a field has a contrast of 3:1 or more to each surface, and is quiet', () => {
+    test('the line of an empty box has a contrast of 3:1 or more to each surface', () => {
       for (const surface of surfaces) {
-        const line = over(color(look, 'field-line', scheme), on('field-fill', surface));
+        const line = over(color(look, 'control-line', scheme), on('field-fill', surface));
         const value = contrast(line, color(look, surface, scheme));
         expect(value, surface).toBeGreaterThanOrEqual(3);
         if (name === 'paper') expect(value, surface).toBeLessThan(3.6);

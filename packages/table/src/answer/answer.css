@@ -177,7 +177,7 @@
     border-radius: 0;
     background: none;
     color: var(--nd-dim);
-    font: var(--nd-weight-medium) var(--nd-text-s) / 1.2 var(--nd-font);
+    font: var(--nd-weight-medium) var(--nd-text-s) / var(--nd-text-s-line) var(--nd-font);
     font-variant-numeric: tabular-nums;
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;

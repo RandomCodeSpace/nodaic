@@ -36,7 +36,6 @@
     color: var(--nd-on-thumb);
     font-size: var(--nd-text-s);
     font-weight: var(--nd-weight-medium);
-    line-height: 1.2;
 
     .nd-frame:has(> :disabled) & {
       opacity: 0.5;

@@ -117,7 +117,7 @@
     overscroll-behavior: contain;
     /* The draft becomes a message, so it has the letters and the lines of one. A large conversation says its size. */
     font-size: var(--nd-draft-size, var(--nd-text-m));
-    line-height: var(--nd-draft-line, 1.55);
+    line-height: var(--nd-draft-line, var(--nd-message-line));
     scrollbar-width: thin;
 
     /* Safari on a phone zooms in on a field with a text below 16px. */
@@ -372,7 +372,6 @@
     padding: var(--nd-nudge) 0.25rem 0;
     color: var(--nd-attention-text);
     font-size: var(--nd-text-xs);
-    line-height: 1.25;
     text-align: end;
     overflow: hidden;
     -webkit-box-orient: vertical;

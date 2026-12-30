@@ -26,7 +26,6 @@
     background: var(--nd-fill);
     color: var(--nd-ink);
     font-size: var(--nd-text-s);
-    line-height: 1.2;
     text-decoration: none;
     -webkit-tap-highlight-color: transparent;
 

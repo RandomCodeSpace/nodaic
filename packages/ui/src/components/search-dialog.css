@@ -58,7 +58,7 @@
     border: 0;
     background: none;
     color: var(--nd-ink);
-    font: var(--nd-weight) var(--nd-text-l) / 1.3 var(--nd-font);
+    font: var(--nd-weight) var(--nd-text-l) / var(--nd-text-l-line) var(--nd-font);
     text-overflow: ellipsis;
     /* The window has only this one field, and the text cursor is in it. */
     outline: 0;

@@ -36,7 +36,6 @@
     color: var(--nd-dim);
     font-size: var(--nd-text-xs);
     font-variant-numeric: tabular-nums;
-    line-height: 1.3;
     white-space: nowrap;
     translate: -50%;
 

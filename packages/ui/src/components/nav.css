@@ -55,7 +55,6 @@
     color: var(--nd-rail-title);
     font-size: var(--nd-head-size);
     font-weight: var(--nd-head-weight);
-    line-height: 1.4;
     letter-spacing: var(--nd-head-space);
     text-transform: var(--nd-head-case);
   }

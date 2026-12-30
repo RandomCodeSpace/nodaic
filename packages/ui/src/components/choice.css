@@ -48,7 +48,6 @@
     margin-block-start: 0.125rem;
     color: var(--nd-dim);
     font-size: var(--nd-text-s);
-    line-height: 1.4;
   }
 
   /* The box stands at the first line. */
@@ -98,7 +97,7 @@
       border-color: ButtonBorder;
       /* The system does not change a mark that is a background, so the colors of the system stand here. */
       --nd-field-fill: Field;
-      --nd-field-line: transparent;
+      --nd-control-line: transparent;
       --nd-switch-off: ButtonFace;
       --nd-switch-thumb: ButtonText;
       --nd-switch-on: Highlight;
@@ -122,7 +121,7 @@
     block-size: 1.0625rem;
     /* Empty, it is a small field. */
     background: var(--nd-field-fill);
-    box-shadow: inset 0 0 0 var(--nd-box-line, 1px) var(--nd-field-line);
+    box-shadow: inset 0 0 0 var(--nd-box-line, 1px) var(--nd-control-line);
 
     /* A radio button without a choice in its group is also `:indeterminate`. */
     &:is(:checked, .nd-box:indeterminate) {

@@ -79,7 +79,7 @@
     min-block-size: var(--nd-thought-row);
     padding-block-start: var(--nd-nudge);
     border-radius: var(--nd-radius-s);
-    line-height: 1.3;
+    line-height: var(--nd-text-s-line);
 
     [data-state='waiting'] > & {
       color: var(--nd-dim);
@@ -146,7 +146,7 @@
   .nd-thought-detail {
     padding-block: 0.125rem 0.625rem;
     color: var(--nd-dim);
-    line-height: 1.5;
+    line-height: 1.25rem;
     overflow-wrap: anywhere;
   }
 
