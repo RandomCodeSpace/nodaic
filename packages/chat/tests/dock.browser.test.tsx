@@ -23,6 +23,8 @@ const dock = (): HTMLElement => find('.nd-conversation-dock');
 const view = (): HTMLElement => find('.nd-conversation-view');
 const wait = (time: number): Promise<void> => new Promise((done) => setTimeout(done, time));
 const last = (): number => find('#m29').getBoundingClientRect().bottom;
+const over = (): HTMLElement => find('.nd-conversation-over');
+const now = (): Element | null => document.activeElement;
 const nothing = (): void => undefined;
 const many = Array.from({ length: 30 }, (_, index) => (
   <Message key={index} id={`m${String(index)}`} from={index % 2 ? 'assistant' : 'user'}>
@@ -192,4 +194,80 @@ test('the line for the focus shows only after a key', async () => {
   view().focus();
   expect(focus.mock.calls.length).toBeGreaterThan(1);
   await expectNoFaults();
+});
+
+describe('a view over the messages', () => {
+  const rail = (
+    <MessageRail
+      messages={Array.from({ length: 15 }, (_, index) => ({ id: `m${String(index * 2)}`, text: 'Why?' }))}
+    />
+  );
+  const parts = { rail, toEndButton: true, dock: <Composer onSend={nothing} /> };
+  const files = (
+    <section aria-label="Files">
+      <button type="button">First file</button>
+      {Array.from({ length: 40 }, (_, index) => (
+        <p key={index}>File {index}</p>
+      ))}
+    </section>
+  );
+
+  test('covers the box, the rail and the button to the end, and not the field', async () => {
+    await page.viewport(1000, 600);
+    const screen = await render(<Chat {...parts} />);
+    await expect.element(page.getByRole('slider')).toBeVisible();
+    await wait(100);
+    view().scrollTop = 300;
+    await wait(100);
+    const [{ scrollTop }, before] = [view(), view().getBoundingClientRect()];
+    await screen.rerender(<Chat {...parts} over={files} />);
+    expect(over().getBoundingClientRect()).toEqual(before);
+    expect(color(over())).toBe(color(document.body));
+    expect(view().closest('[inert]')).not.toBeNull();
+    await expect.element(page.getByRole('slider')).not.toBeInTheDocument();
+    await expect
+      .element(page.getByRole('button', { name: 'Go to the newest message' }))
+      .not.toBeInTheDocument();
+    for (const x of [before.left + 30, before.left + before.width / 2, before.right - 35])
+      expect(over().contains(document.elementFromPoint(x, before.bottom - 10))).toBe(true);
+    // The high content of the view scrolls in it.
+    expect(over().scrollHeight).toBeGreaterThan(over().clientHeight + 100);
+    await userEvent.fill(page.getByRole('textbox'), 'A question');
+    await expect.element(page.getByRole('textbox')).toHaveValue('A question');
+    await expectNoFaults();
+    await screen.rerender(<Chat {...parts} />);
+    expect(view().scrollTop).toBe(scrollTop);
+    expect(view().closest('[inert]')).toBeNull();
+    await expect.element(page.getByRole('slider')).toBeVisible();
+  });
+
+  test('gives the focus back to where it was', async () => {
+    await page.viewport(1000, 600);
+    const field = page.getByRole('textbox');
+    const screen = await render(<Chat {...parts} />);
+    await expect.element(page.getByRole('slider')).toBeVisible();
+    // From the list, and from the rail that is hidden in the meantime.
+    for (const start of [view(), find('[role="slider"]')]) {
+      start.focus();
+      await screen.rerender(<Chat {...parts} over={files} />);
+      expect(now()).toBe(over());
+      await userEvent.click(page.getByRole('button', { name: 'First file' }));
+      await screen.rerender(<Chat {...parts} />);
+      await expect.poll(now).toBe(start);
+    }
+    // The person writes, and the view does not take the focus.
+    await userEvent.click(field);
+    await screen.rerender(<Chat {...parts} over={files} />);
+    expect(now()).toBe(field.element());
+    find('.nd-conversation-over button').focus();
+    await screen.rerender(<Chat {...parts} />);
+    await expect.poll(now).toBe(field.element());
+    // The person left the view, for example with a press on the field.
+    view().focus();
+    await screen.rerender(<Chat {...parts} over={files} />);
+    await userEvent.click(field);
+    await screen.rerender(<Chat {...parts} />);
+    await wait(50);
+    expect(now()).toBe(field.element());
+  });
 });

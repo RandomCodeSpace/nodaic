@@ -73,6 +73,7 @@ function Following({
   start,
   end,
   dock,
+  over,
   rail,
   toEndButton,
   newMessages,
@@ -206,7 +207,21 @@ function Following({
 
   return (
     <ConversationFrame
-      {...{ label, size, width, start, end, dock, rail, toEndButton, newMessages, view, beside, outerRef }}
+      {...{
+        label,
+        size,
+        width,
+        start,
+        end,
+        dock,
+        over,
+        rail,
+        toEndButton,
+        newMessages,
+        view,
+        beside,
+        outerRef,
+      }}
       outer={outer}
       box={{ onScroll: scroll }}
       viewRef={joinedView}

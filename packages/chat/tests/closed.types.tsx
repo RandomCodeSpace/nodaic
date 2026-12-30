@@ -78,7 +78,7 @@ export const correct: ReactElement[] = [
   <Conversation control={control} scrollRef={box} dock="A" newMessages={3} toEndButton={running} />,
   <SelectionBar within={box} copy actions={[{ label: 'Quote', onSelect: ({ text }) => text.length }]} />,
   <Conversation rail={<MessageRail messages={[{ id: 'a', text: 'Why?', time: '14:20' }]} />} />,
-  <Conversation width="full" size="large" />,
+  <Conversation width="full" size="large" over={running ? <p>Files</p> : null} />,
   <Conversation
     place="own"
     width="full"
