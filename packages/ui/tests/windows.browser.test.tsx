@@ -801,6 +801,7 @@ async function ask(): Promise<void> {
 }
 const closed = () => expect.poll(() => document.querySelector('.nd-confirm')).toBeNull();
 /** How many shades a person sees. */
+/** The shades that a person sees. A new one starts clear, also without a movement, so ask again until it is there. */
 const shades = (): number =>
   [...document.querySelectorAll('.nd-backdrop')].filter((dim) => getComputedStyle(dim).opacity !== '0')
     .length;
@@ -1016,7 +1017,7 @@ describe('ConfirmDialog', () => {
     window.dispatchEvent(new Event('scroll'));
     const [left = 0, , right = 0] = edges('.nd-confirm');
     expect((left + right) / 2).toBe(500);
-    expect(shades()).toBe(1);
+    await expect.poll(shades).toBe(1);
   });
 
   test('is in the middle without a control, and a sheet at the bottom on a phone', async () => {
@@ -1503,7 +1504,7 @@ describe.each([
     await expect.poll(() => edges('.nd-reader')[0]).toBe((edges('.test-holder')[2] ?? 0) + 12);
     expect(edges('.nd-reader')[1]).toBe(Math.round(rowOf('two.txt').getBoundingClientRect().top));
     expect(edges('.nd-reader')[2]).toBeLessThanOrEqual(1904);
-    expect(shades()).toBe(2);
+    await expect.poll(shades).toBe(2);
     expect(find('.nd-lift')).toBeInstanceOf(HTMLElement);
     // The shade of the reader is open at the row.
     const { left, top } = rowOf('two.txt').getBoundingClientRect();
@@ -1516,7 +1517,7 @@ describe.each([
     const screen = await render(<InWindow inside={inside} drawer />);
     await read();
     await expect.poll(() => edges('.nd-reader')[2]).toBe((edges('.test-holder')[0] ?? 0) - 12);
-    expect(shades()).toBe(2);
+    await expect.poll(shades).toBe(2);
     await screen.unmount();
     await render(<InWindow inside={inside} />);
     await read();
