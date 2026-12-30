@@ -3,6 +3,8 @@ import { allProperties, nameOf, valuesOf } from './values.setup.ts';
 
 /** A text of the application, an address, or a name for the program. No list has all of them. */
 const texts = [
+  'columnsNote',
+  'emptyText',
   'aria-label',
   'alt',
   'aria-labelledby',
