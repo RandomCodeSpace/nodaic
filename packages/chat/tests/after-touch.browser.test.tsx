@@ -5,7 +5,7 @@ import { finger } from '../../ui/tests/finger.ts';
 import { movement } from '../../ui/tests/popups.tsx';
 import './dock.css';
 import './setup.ts';
-import { scenes, selectText } from './touch-scenes.tsx';
+import { held, scenes, selectText } from './touch-scenes.tsx';
 
 // See the same file of ui.
 describe.runIf(server.browser === 'chromium')(
@@ -26,6 +26,11 @@ describe.runIf(server.browser === 'chromium')(
 
     test.each(Object.entries(scenes))('%s', { timeout: 15_000 }, async (_, part) => {
       expect((await search(part, 'tap', 1, selectText)).join('\n')).toBe('');
+    });
+
+    test.each(Object.entries(held))('%s, after a hold', { timeout: 15_000 }, async (_, part) => {
+      expect((await search(part, 'hold')).join('\n')).toBe('');
+      expect(document.querySelector('[data-nd-held]')).toBeNull();
     });
   },
 );

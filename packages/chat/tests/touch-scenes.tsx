@@ -215,3 +215,47 @@ export async function selectText(): Promise<void> {
   getSelection()?.setBaseAndExtent(part.firstChild, 4, part.firstChild, 40);
   while (!document.querySelector('.nd-selection-bar')) await new Promise(requestAnimationFrame);
 }
+
+/** A finger holds these, and their menu opens. */
+export const held: Record<string, ReactElement> = {
+  'a message of the person': (
+    <chat.Conversation label="Talk">
+      <chat.Message
+        from="user"
+        actionsPlace="over"
+        actions={
+          <chat.MessageActions copy="a" value={null} onAgain={nothing}>
+            <ui.IconButton label="Edit" size="small">
+              <ui.EditIcon />
+            </ui.IconButton>
+            <ui.IconButton label="Go back to here" size="small" disabled reason="The answer still grows.">
+              <ui.CloseIcon />
+            </ui.IconButton>
+          </chat.MessageActions>
+        }
+      >
+        Yes
+      </chat.Message>
+    </chat.Conversation>
+  ),
+  'a message of the assistant': (
+    <chat.Conversation label="Talk">
+      <chat.Message
+        from="assistant"
+        actionsPlace="over"
+        actions={
+          <chat.MessageActions copy="a" value={null} onAgain={nothing}>
+            <ui.IconButton label="Edit" size="small">
+              <ui.EditIcon />
+            </ui.IconButton>
+            <ui.IconButton label="Go back to here" size="small" disabled reason="The answer still grows.">
+              <ui.CloseIcon />
+            </ui.IconButton>
+          </chat.MessageActions>
+        }
+      >
+        The build passed on both computers, and all of its tests are green.
+      </chat.Message>
+    </chat.Conversation>
+  ),
+};
