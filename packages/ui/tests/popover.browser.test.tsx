@@ -1,9 +1,17 @@
 // The place, the size and the anchor of a Popover.
-import { useRef, useState, type ReactElement } from 'react';
+import { createRef, useRef, useState, type ReactElement } from 'react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
-import { Button, Popover, TextInput, type OpenDetails, type PopupAnchor } from '../src/index.ts';
+import {
+  Button,
+  ChoiceList,
+  Popover,
+  SearchInput,
+  TextInput,
+  type OpenDetails,
+  type PopupAnchor,
+} from '../src/index.ts';
 import { corner, gone, movement, popup, settle, wait } from './popups.tsx';
 import './rooms.css';
 
@@ -71,6 +79,26 @@ test('the description belongs to the popover', async () => {
   await expect
     .element(page.getByRole('dialog', { name: 'Filter' }))
     .toHaveAccessibleDescription('For this list');
+});
+
+test('a search field above a list is a line of the popover, and not a box in it', async () => {
+  const field = createRef<HTMLInputElement>();
+  await render(
+    <Popover open onOpenChange={() => {}} anchor={{ x: 50, y: 50 }} aria-label="Files">
+      <SearchInput ref={field} label="Search" />
+      <ChoiceList field={field} label="Files" options={[{ value: 'a', label: 'One' }]} onTake={() => {}} />
+    </Popover>,
+  );
+  await settle('Popover');
+  const input = field.current;
+  if (!input) throw new Error('no field');
+  expect(document.activeElement).toBe(input);
+  const { backgroundColor, boxShadow, outlineStyle } = getComputedStyle(input);
+  expect([backgroundColor, boxShadow, outlineStyle]).toEqual(['rgba(0, 0, 0, 0)', 'none', 'none']);
+  // It goes from edge to edge.
+  const line = input.parentElement?.getBoundingClientRect();
+  expect(line?.left).toBeCloseTo(box().left + 1, 0);
+  expect(line?.right).toBeCloseTo(box().right - 1, 0);
 });
 
 describe('the size', () => {

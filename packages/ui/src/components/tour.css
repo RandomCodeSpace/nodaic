@@ -19,34 +19,49 @@
     rotate: 45deg;
     &[data-side='bottom'] {
       top: -0.4375rem;
-      border-block-start: 1px solid var(--nd-line-strong);
-      border-left: 1px solid var(--nd-line-strong);
+      border-block-start: 1px solid var(--nd-line);
+      border-left: 1px solid var(--nd-line);
     }
     &[data-side='top'] {
       bottom: -0.4375rem;
-      border-block-end: 1px solid var(--nd-line-strong);
-      border-right: 1px solid var(--nd-line-strong);
+      border-block-end: 1px solid var(--nd-line);
+      border-right: 1px solid var(--nd-line);
     }
   }
   .nd-tour-close {
     position: absolute;
-    inset-block-start: 0.5rem;
-    inset-inline-end: 0.5rem;
+    inset-block-start: calc(1.75rem - var(--nd-control) / 2);
+    inset-inline-end: calc(1rem - (var(--nd-control) - 0.75rem) / 2);
   }
   .nd-tour-title {
     margin: 0;
     padding-inline-end: var(--nd-control);
-    font-size: var(--nd-text-l);
+    padding-block-start: var(--nd-nudge);
+    font-size: var(--nd-title-s);
+    font-weight: var(--nd-weight-title);
+    line-height: var(--nd-title-s-line);
   }
   .nd-tour-text {
-    margin-block: 0.75rem;
+    margin-block: 0.25rem 1rem;
+    color: var(--nd-dim);
+  }
+  /* It stands in the line of the buttons. */
+  .nd-tour-count {
+    position: absolute;
+    inset-block-end: 1rem;
+    inset-inline-start: 1rem;
+    padding-block-start: var(--nd-nudge);
+    color: var(--nd-dim);
+    font-size: var(--nd-text-s);
+    font-variant-numeric: tabular-nums;
+    line-height: var(--nd-control);
   }
   .nd-tour-actions {
     display: flex;
     flex-wrap: wrap;
     justify-content: end;
     gap: 0.5rem;
-    margin-block-start: 0.5rem;
+    padding-inline-start: 3rem;
     & [aria-disabled='true'] {
       color: var(--nd-dim);
       cursor: default;

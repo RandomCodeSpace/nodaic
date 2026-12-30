@@ -24,10 +24,9 @@ import {
   useShown,
 } from './alone.ts';
 import { useBackButton } from './back-button.ts';
-import { IconButton } from './button.tsx';
+import { CloseButton } from './close-button.tsx';
 import type { Name } from './closed-types.ts';
 import { cx } from './cx.ts';
-import { CloseIcon } from './icons.tsx';
 import { lessMotion } from './less-motion.ts';
 import type { NativeProps } from './native-props.ts';
 import { standInView, followKeyboard } from './keyboard.ts';
@@ -41,7 +40,6 @@ import { useJoinedRef } from './use-joined-ref.ts';
 import { useLayoutEffect } from './use-layout-effect.ts';
 import { useStarted } from './use-started.ts';
 import { withRef } from './with-ref.ts';
-import { useWords } from './words.tsx';
 import { WorkspaceContext } from './workspace-context.ts';
 
 /** Why a part opens or closes. `window` is a change of the width of the window, so do not store it as a choice. */
@@ -253,7 +251,6 @@ export const Workspace = withRef(function Workspace<
   ref: ForwardedRef<HTMLDivElement>,
 ): ReactElement {
   const id = useId();
-  const words = useWords();
   const started = useStarted();
   const mode: ResizeMode = oneOf(resize, ['live', 'line'], 'live');
   const root = useRef<HTMLDivElement>(null);
@@ -630,12 +627,7 @@ export const Workspace = withRef(function Workspace<
                     {panel.header ?? (
                       <div className="nd-workspace-title nd">
                         <span className="nd-workspace-name nd">{panel.label}</span>
-                        <IconButton
-                          label={words.close}
-                          onClick={() => panel.onOpenChange(false, { reason: 'press' })}
-                        >
-                          <CloseIcon />
-                        </IconButton>
+                        <CloseButton onClick={() => panel.onOpenChange(false, { reason: 'press' })} />
                       </div>
                     )}
                   </div>

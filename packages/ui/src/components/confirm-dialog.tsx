@@ -2,6 +2,7 @@
 
 import { Dialog } from '@base-ui/react/dialog';
 import {
+  useCallback,
   useEffect,
   useRef,
   useState,
@@ -120,6 +121,12 @@ export const ConfirmDialog = withRef(function ConfirmDialog<
   const action = useRef<HTMLButtonElement>(null);
   const safe = initialFocus === 'confirm' && variant !== 'danger' && !disabled;
   const words = useWords();
+  // Only the page knows if the user can see the control.
+  const [small, setSmall] = useState(false);
+  const stand = useCallback<typeof standBeside>(
+    (popup, at, as) => standBeside(popup, at, as, { tell: setSmall }),
+    [],
+  );
   const state = useWindow(
     {
       open,
@@ -142,13 +149,13 @@ export const ConfirmDialog = withRef(function ConfirmDialog<
       {...rest}
       ref={ref}
       kind="confirm"
-      stand={standBeside}
+      stand={stand}
       state={state}
       role="alertdialog"
       initialFocus={
         safe ? action : ((initialFocus === 'confirm' ? undefined : focusOf(initialFocus)) ?? cancel)
       }
-      className={cx('nd-dialog nd-confirm', className)}
+      className={cx('nd-sheet nd-dialog nd-confirm', className)}
     >
       <Dialog.Title className="nd-modal-title nd">{title}</Dialog.Title>
       {description ? (
@@ -158,6 +165,7 @@ export const ConfirmDialog = withRef(function ConfirmDialog<
       <Answer
         key={opening.count}
         open={shown}
+        size={small ? 'small' : 'medium'}
         busyRef={busyRef}
         cancelRef={cancel}
         actionRef={action}
@@ -187,6 +195,7 @@ interface AnswerProps extends Required<
 > {
   extraAction: ExtraAction | undefined;
   open: boolean;
+  size: 'small' | 'medium';
   busyRef: RefObject<boolean>;
   cancelRef: RefObject<HTMLButtonElement | null>;
   actionRef: RefObject<HTMLButtonElement | null>;
@@ -196,6 +205,7 @@ interface AnswerProps extends Required<
 /** The buttons. Their state is here, so each opening starts with a new one. */
 function Answer({
   open,
+  size,
   busyRef,
   cancelRef,
   actionRef,
@@ -245,6 +255,7 @@ function Answer({
         {extraAction ? (
           <Button
             variant="quiet"
+            size={size}
             disabled={busy}
             className="nd-modal-extra nd"
             onClick={() => {
@@ -258,13 +269,14 @@ function Answer({
         ) : null}
         <Dialog.Close
           render={
-            <Button ref={cancelRef} disabled={busy}>
+            <Button ref={cancelRef} size={size} disabled={busy}>
               {cancelLabel}
             </Button>
           }
         />
         <Button
           ref={actionRef}
+          size={size}
           variant={variant}
           busy={busy}
           disabled={disabled}

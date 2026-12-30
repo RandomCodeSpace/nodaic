@@ -22,6 +22,10 @@
     --nd-panel: light-dark(#eef0ee, #1e2225);
     --nd-raised: light-dark(#ffffff, #1b1f22);
     --nd-float: light-dark(#ffffff, #262b2f);
+    /* A large window: a dialog that is large or complete, a drawer and a reader. A card in it is `nested`. */
+    --nd-window: light-dark(#ffffff, #1b1f22);
+    /* A card in a window, in a popup or in a card. It has no edge, so this step is all that shows it. */
+    --nd-nested: light-dark(#f1f4f2, #212629);
     --nd-well: light-dark(#ffffff, #101315);
     --nd-well-focus: light-dark(#ffffff, #101315);
     /* Over the page while a dialog is open */
@@ -39,6 +43,8 @@
     /* Lines. `line-strong` marks the limit of a control, 3:1 or more. */
     --nd-line: light-dark(#dfe3e0, #343a3e);
     --nd-line-strong: light-dark(#7d8588, #7f888c);
+    /* A line in a menu or at the foot of a list, as a picture. */
+    --nd-line-soft: linear-gradient(var(--nd-line), var(--nd-line));
 
     /* Neutral fills */
     --nd-fill: light-dark(#e3e7e4, #32383b);
@@ -76,6 +82,8 @@
     /* The ground of code */
     --nd-code: light-dark(#f3f5f3, #0f1214);
     --nd-edge-code: 0 0 0 1px light-dark(#dfe3e0, #343a3e);
+    /* The thin line between two commands on that ground */
+    --nd-code-rule: color-mix(in srgb, var(--nd-ink) 6%, transparent);
     --nd-segmented: light-dark(#e3e7e4, #2c3236);
     /* The chosen tab */
     --nd-tab: var(--nd-thumb);
@@ -167,6 +175,7 @@
     /* How far the line of a raised part is outside of it. A box that cuts its content has this room inside. */
     --nd-edge-room: 1.5px;
     --nd-edge-raised: 0 0 0 1.5px light-dark(#c3cac6, #41484c);
+    /* Three depths: a card is `raised`, a menu or a popover is `float`, and a window is above all of them. */
     --nd-edge-float:
       0 0 0 1.5px light-dark(#c3cac6, #4d555a), 0 10px 22px -6px light-dark(#00000047, #000000b3);
     --nd-edge-window: var(--nd-edge-float);
@@ -209,6 +218,10 @@
     --nd-title-s-line: 1.25rem;
     --nd-title-m: 1.1875rem;
     --nd-title-m-line: 1.5rem;
+    /* The widths of a dialog */
+    --nd-dialog-s: 27.5rem;
+    --nd-dialog-m: 35rem;
+    --nd-dialog-l: 48rem;
     /* The small head above a group, for example in a menu or beside a page */
     --nd-head-size: var(--nd-text-xs);
     --nd-head-line: var(--nd-text-xs-line);

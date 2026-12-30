@@ -1,0 +1,97 @@
+'use client';
+
+import { memo, useRef, type ForwardedRef, type ReactElement } from 'react';
+import { Part, parts, useFollow, whole } from './code-text.tsx';
+import { CopyButton } from './copy-button.tsx';
+import { cx } from './cx.ts';
+import type { NativeProps } from './native-props.ts';
+import { oneOf } from './one-of.ts';
+import { Spinner } from './spinner.tsx';
+import { useScrollStop } from './use-scroll-stop.ts';
+import { withRef } from './with-ref.ts';
+import { useWords } from './words.tsx';
+
+export interface ShellEntry {
+  /** What a person types, without the `$`. It can have some lines. */
+  command: string;
+  /** What the command wrote. It can grow. */
+  output?: string | undefined;
+}
+
+export interface ShellBlockProps extends Omit<NativeProps<'div'>, 'children'> {
+  /** The commands in their order. A new command comes at the end. */
+  entries: readonly ShellEntry[];
+  /** What the session is, for a screen reader, for example "The build". */
+  label?: string;
+  /** The last command still runs. Moving points stand in the place of its `$`, so nothing moves when it ends. */
+  running?: boolean;
+  /** The largest height, about 8, 16 or 32 lines. Then the block scrolls. */
+  height?: 'small' | 'medium' | 'large';
+  /** Keeps the newest line in view while the output grows. If a person scrolls up, the block stays there. */
+  follow?: boolean;
+}
+
+/** A session in a shell: commands with their output in one block. Each command has a button that copies it. */
+export const ShellBlock = withRef(function ShellBlock(
+  { entries, label, running = false, height, follow = false, className, ...rest }: ShellBlockProps,
+  ref: ForwardedRef<HTMLDivElement>,
+): ReactElement {
+  const words = useWords();
+  const scroll = useRef<HTMLDivElement>(null);
+  useScrollStop(scroll);
+  useFollow(scroll, follow);
+  return (
+    <div
+      {...rest}
+      ref={ref}
+      className={cx('nd-shell-block', className)}
+      data-height={height && oneOf(height, ['small', 'medium', 'large'], 'medium')}
+    >
+      <div ref={scroll} className="nd-shell-scroll nd">
+        {/* oxlint-disable-next-line jsx-a11y/no-redundant-roles -- Safari says it only with a role if there are no points */}
+        <ul role="list" className="nd-shell-list nd" dir="ltr" aria-label={label || words.shellBlock}>
+          {entries.map(({ command, output }, at) => (
+            <Entry
+              // oxlint-disable-next-line react/no-array-index-key -- a command is identified by its place
+              key={at}
+              command={command}
+              output={output}
+              running={running && at === entries.length - 1}
+            />
+          ))}
+        </ul>
+      </div>
+    </div>
+  );
+});
+
+interface EntryProps {
+  command: string;
+  output: string | undefined;
+  running: boolean;
+}
+
+/** While the last output grows, the entries before it do not draw again. */
+const Entry = memo(function Entry({ command, output, running }: EntryProps): ReactElement {
+  const words = useWords();
+  return (
+    <li className="nd-shell-entry nd" data-running={running ? '' : undefined}>
+      {running ? <Spinner kind="dots" label={words.commandRuns} className="nd-shell-dots nd" /> : null}
+      <pre className="nd-shell-command nd">
+        <code className="nd-shell-text nd">{whole([{ text: command }])}</code>
+      </pre>
+      <CopyButton size="small" label={words.copyCommand} text={command} className="nd-shell-copy nd" />
+      {output ? (
+        <pre className="nd-shell-output nd">
+          <samp className="nd-shell-text nd">
+            {/* A line break at the end is no line. */}
+            {parts(output.replace(/\n$/, '')).map((text, at) => (
+              // oxlint-disable-next-line react/no-array-index-key -- a part is identified by its place
+              <Part key={at} text={text} wrap={false} />
+            ))}
+          </samp>
+        </pre>
+      ) : null}
+    </li>
+  );
+});

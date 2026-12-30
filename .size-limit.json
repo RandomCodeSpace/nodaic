@@ -8,17 +8,17 @@
   {
     "name": "Styles of all components",
     "path": "packages/ui/dist/styles.css",
-    "limit": "30 kB"
+    "limit": "30.2 kB"
   },
   {
     "name": "Styles of 16 components, with the tokens of Paper",
     "path": "packages/ui/tests/some.css",
-    "limit": "9.6 kB"
+    "limit": "9.9 kB"
   },
   {
     "name": "Paper",
     "path": "packages/ui/dist/paper.css",
-    "limit": "2.8 kB"
+    "limit": "2.9 kB"
   },
   {
     "name": "Transit",
@@ -47,6 +47,13 @@
     "limit": "5 kB"
   },
   {
+    "name": "ShellBlock",
+    "path": "packages/ui/dist/index.js",
+    "import": "{ ShellBlock }",
+    "ignore": ["react", "react-dom"],
+    "limit": "4.6 kB"
+  },
+  {
     "name": "Diff",
     "path": "packages/ui/dist/index.js",
     "import": "{ Diff, parseDiff }",
@@ -58,7 +65,7 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ Tree }",
     "ignore": ["react", "react-dom"],
-    "limit": "3.9 kB"
+    "limit": "4 kB"
   },
   {
     "name": "RowLinks",
@@ -72,7 +79,7 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ CommandPalette }",
     "ignore": ["react", "react-dom"],
-    "limit": "31.1 kB"
+    "limit": "31.3 kB"
   },
   {
     "name": "ChoiceList",
@@ -114,7 +121,7 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ Dialog, DialogClose }",
     "ignore": ["react", "react-dom"],
-    "limit": "27.3 kB"
+    "limit": "27.6 kB"
   },
   {
     "name": "HoverCard",
@@ -128,14 +135,14 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ Reader }",
     "ignore": ["react", "react-dom"],
-    "limit": "28500 B"
+    "limit": "28.7 kB"
   },
   {
     "name": "Popover, Dialog, ConfirmDialog and Drawer",
     "path": "packages/ui/dist/index.js",
     "import": "{ Popover, Dialog, ConfirmDialog, Drawer }",
     "ignore": ["react", "react-dom"],
-    "limit": "47 kB"
+    "limit": "47.5 kB"
   },
   {
     "name": "Tooltip",
@@ -149,7 +156,7 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ Workspace, RailButton }",
     "ignore": ["react", "react-dom"],
-    "limit": "11.5 kB"
+    "limit": "11.6 kB"
   },
   {
     "name": "Combobox",

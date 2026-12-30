@@ -95,6 +95,7 @@ export { SearchDialog, type SearchDialogProps } from './components/search-dialog
 export * from './components/segmented.tsx';
 export * from './components/select.tsx';
 export * from './components/separator.tsx';
+export * from './components/shell-block.tsx';
 export * from './components/shared-menu.tsx';
 export * from './components/shell.tsx';
 export * from './components/show-more.tsx';

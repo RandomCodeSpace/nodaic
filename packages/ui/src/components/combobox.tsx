@@ -171,7 +171,7 @@ export const Combobox = withRef(function Combobox<Value extends string = string>
           className="nd-positioner nd"
           positionMethod="fixed"
           dir={direction}
-          sideOffset={4}
+          sideOffset={6}
           collisionPadding={8}
         >
           <BaseCombobox.Popup

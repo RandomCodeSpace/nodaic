@@ -467,6 +467,10 @@
 
     &[data-nd-tools='2'] {
       padding-inline-end: 4.25rem;
+
+      @media (pointer: coarse) {
+        padding-inline-end: 5.25rem;
+      }
     }
   }
 
@@ -476,6 +480,11 @@
     inset-inline-end: 0.5rem;
     display: flex;
     gap: 0.25rem;
+
+    /* A button of 24 px has 44 px for a finger. */
+    @media (pointer: coarse) {
+      gap: 1.25rem;
+    }
   }
 
   .nd-diff-said,

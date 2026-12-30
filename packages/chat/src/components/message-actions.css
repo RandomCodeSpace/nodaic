@@ -8,6 +8,11 @@
     margin-inline-start: -0.5rem;
     color: var(--nd-dim);
 
+    /* A button of 28 px has 44 px for a finger, and no area lies on the next one. */
+    @media (pointer: coarse) {
+      gap: 1rem;
+    }
+
     & > .nd-button {
       color: inherit;
     }
