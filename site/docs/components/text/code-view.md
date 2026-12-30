@@ -55,11 +55,22 @@ the look.
 
 A line with more than 10,000 letters has no colors.
 
-## Mark changed lines
+## Show the changes
 
-`added` and `removed` are lists of lines and ranges. Each line has a sign and its color.
+[A changed file](../../../examples/code-view/changes.tsx)
 
-[Two changes](../../../examples/code-view/changes.tsx)
+| Property | What it is for |
+| --- | --- |
+| `added` | New lines, as numbers and ranges. Each one has a plus sign and its color |
+| `gone` | Lines that are not in the file any more, with their place |
+| `removed` | Lines that are still in `code`, but a change takes them away, for example all lines of a deleted file |
+
+Each entry of `gone` has the old `lines`, and `before`: the number of the line that is at this place now. For the end of the
+file, it is one more than the last line. A small button shows how many lines are gone, for example "−3". A press shows them
+at their place.
+
+The old lines have no numbers. They change nothing in the numbers of the file, in a jump and in the selected lines, and a
+copy of the code does not have them. The marks of a search are only for the lines of the file.
 
 ## Select lines
 
@@ -103,7 +114,7 @@ uses an estimate.
 
 ## Use the keyboard
 
-The view is one stop for the Tab key.
+The view is one stop for the Tab key. With `gone`, its buttons together are one more stop.
 
 | Key | What it does |
 | --- | --- |
@@ -112,14 +123,17 @@ The view is one stop for the Tab key.
 | Enter | Selects the first line on the screen, or clears the selected lines |
 | Shift+Up, Shift+Down | Selects one line more or less |
 | Alt+Up, Alt+Down | Goes to the line above or below |
+| Up, Down on a button of old lines | Goes to the button above or below |
 
-The last three work with `onSelectedChange`. A screen reader hears which lines are selected.
+Enter, Shift and Alt work with `onSelectedChange`. A screen reader hears which lines are selected.
 
 ## Properties
 
 The view also accepts the attributes of a `section`.
 
 [CodeViewProps](../../../../packages/ui/src/components/code-view.tsx#CodeViewProps)
+
+[CodeGone](../../../../packages/ui/src/components/code-lines.ts#CodeGone)
 
 [CodeMark](../../../../packages/ui/src/components/code-lines.ts#CodeMark)
 

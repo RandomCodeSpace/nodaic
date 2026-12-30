@@ -27,6 +27,10 @@ export interface CodeContent {
   wrap: boolean;
   /** All lines are in the page, in groups that the browser skips while they are far away. */
   whole: boolean;
+  /** The old lines before each line. After the last line, the place is one more. */
+  gone: ReadonlyMap<number, readonly string[]>;
+  /** The places whose old lines show. */
+  open: ReadonlySet<number>;
 }
 
 export interface CodeHost {
@@ -56,6 +60,8 @@ export interface CodeFollower {
   isShown: (first: number, last: number) => boolean;
   /** The first and the last line near the screen. */
   near: () => readonly [first: number, last: number];
+  /** Draws this line, wherever the reader is. */
+  keep: (line: number) => void;
   selectAll: () => void;
   end: () => void;
 }
@@ -70,23 +76,75 @@ export const lineHeight = 21.25;
 
 export const firstShown: Shown = { first: 1, last: 60, kept: [] };
 
+/** The number of a line, also if it is in one element with its old lines. An empty place has none. */
+const numberOf = (element: Element | null): number | undefined => {
+  const line = element?.getAttribute('data-nd-line') ?? element?.getAttribute('data-nd-item');
+  return line ? Number(line) : undefined;
+};
+
 const partOf = (row: Element | null): Element | null => row?.querySelector('[data-nd-text]') ?? null;
 
 export function followCode(host: CodeHost): CodeFollower {
   const { view, list, probe } = host;
-  let content: CodeContent = { lines: [], wrap: false, whole: false };
+  let content: CodeContent = { lines: [], wrap: false, whole: false, gone: new Map(), open: new Set() };
   let shown = firstShown;
   let heights: Heights = evenHeights(0, lineHeight);
   /** What the heights are for. */
   let base: { lines: readonly string[]; wrap: boolean; height: number; columns: number } | undefined;
   /** The first line on the screen, and how far its start is above the edge. */
   let anchor = { line: 1, offset: 0 };
+  /** The height of the old lines that show above a line, and below the last one. It is a part of the height of the line. */
+  let above = new Map<number, number>();
+  let below = new Map<number, number>();
+  let gone: Pick<CodeContent, 'gone' | 'open'> | undefined;
   let position = 0;
   let target: { first: number; last: number; light: boolean } | undefined;
 
   const count = (): number => content.lines.length;
   const rowOf = (line: number): HTMLElement | null =>
     list.querySelector<HTMLElement>(`[data-nd-line="${String(line)}"]`);
+
+  const heightOf = (line: number): number => heights.top(line + 1) - heights.top(line);
+  /** Where the line itself starts, below its old lines. */
+  const topOf = (line: number): number => heights.top(line) + (above.get(line) ?? 0);
+  const bottomOf = (line: number): number => heights.top(line + 1) - (below.get(line) ?? 0);
+
+  /** Adds the heights of the old lines that show. `fresh`: the heights do not have any now. */
+  const addGone = (height: number, columns: number, fresh: boolean): void => {
+    if (!fresh)
+      for (const part of [above, below])
+        for (const [line, more] of part) heights.set(line, heightOf(line) - more);
+    above = new Map();
+    below = new Map();
+    gone = { gone: content.gone, open: content.open };
+    const roomOf = (texts: readonly string[]): number => {
+      if (columns === 0) return texts.length * height;
+      let rows = 0;
+      for (const text of texts) rows += rowsOf(Math.min(longestLine, cellsOf(text)), columns, indent);
+      return rows * height;
+    };
+    for (const [place, texts] of content.gone) {
+      const isOpen = content.open.has(place);
+      // After the last line, the button has a row of its own.
+      if (place > count()) below.set(count(), isOpen ? roomOf(texts) : height);
+      else if (isOpen) above.set(place, roomOf(texts));
+    }
+    if (above.size + below.size === 0) return;
+    if (columns === 0 && fresh) heights = ownHeights(count(), () => height);
+    for (const part of [above, below])
+      for (const [line, more] of part) heights.set(line, heightOf(line) + more);
+  };
+  /** Takes the real height of a line. True if it was different. */
+  const measureLine = (line: number, element: Element): boolean => {
+    const box = element.getBoundingClientRect();
+    const row = above.has(line) || below.has(line) ? element.querySelector('[data-nd-line]') : null;
+    if (row) {
+      const own = row.getBoundingClientRect();
+      if (above.has(line)) above.set(line, own.top - box.top);
+      if (below.has(line)) below.set(line, box.bottom - own.bottom);
+    }
+    return heights.set(line, box.height);
+  };
 
   /** New heights, if the lines, the font or the width of a line that wraps are new. */
   const measure = (): void => {
@@ -101,18 +159,30 @@ export function followCode(host: CodeHost): CodeFollower {
       const room = text.clientWidth - Number.parseFloat(paddingLeft) - Number.parseFloat(paddingRight);
       columns = Math.max(1, Math.floor(room / width + 0.01));
     }
-    if (base?.lines === lines && base.wrap === wrap && base.height === height && base.columns === columns)
+    const isNewGone = gone?.gone !== content.gone;
+    if (base?.lines === lines && base.wrap === wrap && base.height === height && base.columns === columns) {
+      // Without open lines before, all heights can be equal and without a list.
+      const fresh = above.size + below.size === 0 && columns === 0;
+      if (isNewGone || gone?.open !== content.open) addGone(height, columns, fresh);
+      if (isNewGone) setWidth();
       return;
+    }
     base = { lines, wrap, height, columns };
     if (!text) heights = evenHeights(lines.length, height);
     else if (content.whole) heights = realHeights(text.getBoundingClientRect().width, columns, height);
     else heights = estimate(columns, height);
-    // The longest line gives the room to the side, also while it is not in the page.
+    addGone(height, columns, true);
+    setWidth();
+  };
+
+  /** The longest line gives the room to the side, also while it is not in the page. */
+  const setWidth = (): void => {
     let widest = 0;
-    if (!wrap)
-      for (const line of lines)
-        // Only a line that can be the longest one needs a look at its letters.
-        if (line.length * 4 > widest) widest = Math.max(widest, Math.min(longestLine, cellsOf(line)));
+    if (!content.wrap)
+      for (const texts of [content.lines, ...content.gone.values()])
+        for (const text of texts)
+          // Only a line that can be the longest one needs a look at its letters.
+          if (text.length * 4 > widest) widest = Math.max(widest, Math.min(longestLine, cellsOf(text)));
     list.style.setProperty('--nd-code-view-cells', String(widest));
   };
 
@@ -152,8 +222,8 @@ export function followCode(host: CodeHost): CodeFollower {
   /** Where the view must be: at the lines that it goes to, or at the line that was there. */
   const wanted = (): number => {
     if (!target) return heights.top(anchor.line) + anchor.offset;
-    const top = heights.top(target.first);
-    const height = heights.top(target.last + 1) - top;
+    const top = topOf(target.first);
+    const height = bottomOf(target.last) - top;
     const room = view.clientHeight - height;
     // In the middle, or with two lines above them
     return top - (room > 0 ? room / 2 : (base?.height ?? lineHeight) * 2);
@@ -182,12 +252,14 @@ export function followCode(host: CodeHost): CodeFollower {
     };
   };
   let near: readonly [number, number] = [1, 0];
+  let fitted = false;
   /**
    * The browser skips a group that is far away, and would give it the height that it had before a new width. So a far group
    * has the height of the data, and a near one its own height. If that is different, the data is wrong. True if it was.
    */
   const fitGroups = (): boolean => {
     let wrong = false;
+    fitted = true;
     for (const [at, group] of [...list.children].entries()) {
       if (!(group instanceof HTMLElement)) continue;
       const first = at * groupSize + 1;
@@ -200,7 +272,7 @@ export function followCode(host: CodeHost): CodeFollower {
       group.style.setProperty('content-visibility', isNear ? 'visible' : '');
       if (!isNear || Math.abs(group.getBoundingClientRect().height - height) < 0.5) continue;
       for (const [place, row] of [...group.children].entries())
-        if (heights.set(first + place, row.getBoundingClientRect().height)) wrong = true;
+        if (measureLine(first + place, row)) wrong = true;
     }
     return wrong;
   };
@@ -210,21 +282,22 @@ export function followCode(host: CodeHost): CodeFollower {
     const same = near[0] === wish.first && near[1] === wish.last;
     near = [wish.first, wish.last];
     if (!same) host.onNear();
-    // Without `wrap`, each line has the same height, and the CSS knows it.
-    if (content.wrap && fitGroups()) scrollTo(wanted());
+    // Without `wrap` and old lines, each line has the same height, and the CSS knows it.
+    if ((content.wrap || above.size + below.size > 0 || fitted) && fitGroups()) scrollTo(wanted());
     return false;
   };
   const withKept = (wish: Shown): Shown => {
     const selection = document.getSelection();
-    if (!selection || selection.isCollapsed) return wish;
-    const ends = [selection.anchorNode, selection.focusNode].flatMap((node) => lineOf(node) ?? []);
+    const nodes = [document.activeElement];
+    const texts = selection?.isCollapsed === false ? [selection.anchorNode, selection.focusNode] : [];
+    const ends = [...nodes, ...texts].flatMap((node) => lineOf(node) ?? []);
     const kept = [...new Set(ends)].filter((line) => line < wish.first || line > wish.last);
     return { ...wish, kept: kept.toSorted((a, b) => a - b) };
   };
   const lineOf = (node: Node | null): number | undefined => {
     if (!node || !list.contains(node)) return undefined;
-    const row = (node instanceof Element ? node : node.parentElement)?.closest('[data-nd-line]');
-    return row ? Number(row.getAttribute('data-nd-line')) : undefined;
+    const element = node instanceof Element ? node : node.parentElement;
+    return numberOf(element?.closest('[data-nd-line]') ?? element?.closest('[data-nd-item]') ?? null);
   };
 
   /** While the view does not show, a browser can forget its position. Then the last one is right. */
@@ -252,20 +325,22 @@ export function followCode(host: CodeHost): CodeFollower {
     readPosition();
     measure();
     if (content.wrap && !content.whole)
-      for (const row of list.children) {
-        const line = row.getAttribute('data-nd-line');
-        if (line) heights.set(Number(line), row.getBoundingClientRect().height);
+      for (const element of list.children) {
+        const line = numberOf(element);
+        if (line !== undefined) measureLine(line, element);
       }
     let start = 1;
     for (const element of content.whole ? [] : list.children) {
-      const line = element.getAttribute('data-nd-line');
-      if (line) start = Number(line) + 1;
+      const line = numberOf(element);
+      if (line !== undefined) start = line + 1;
       else {
-        const after = element.nextElementSibling?.getAttribute('data-nd-line');
-        const height = heights.top(after ? Number(after) : count() + 1) - heights.top(start);
+        const after = numberOf(element.nextElementSibling) ?? count() + 1;
+        const height = heights.top(after) - heights.top(start);
         element.setAttribute('height', String(height));
       }
     }
+    // The old lines at the edge can be closed now, or the line has fewer rows.
+    if (anchor.offset >= heightOf(anchor.line)) anchor.offset = above.get(anchor.line) ?? 0;
     scrollTo(wanted());
     const wish = next();
     if (isNew(wish)) {
@@ -278,7 +353,7 @@ export function followCode(host: CodeHost): CodeFollower {
       const row = rowOf(first);
       if (row) {
         const top = row.getBoundingClientRect().top - view.getBoundingClientRect().top - view.clientTop;
-        const by = top - (heights.top(first) - position);
+        const by = top - (topOf(first) - position);
         if (Math.abs(by) >= 1) scrollTo(position + by);
       }
       target = undefined;
@@ -322,8 +397,7 @@ export function followCode(host: CodeHost): CodeFollower {
   const isShown = (first: number, last: number): boolean => {
     const height = base?.height ?? lineHeight;
     return (
-      heights.top(first) >= view.scrollTop - 1 &&
-      heights.top(last) + height <= view.scrollTop + view.clientHeight + 1
+      topOf(first) >= view.scrollTop - 1 && topOf(last) + height <= view.scrollTop + view.clientHeight + 1
     );
   };
 
@@ -353,7 +427,11 @@ export function followCode(host: CodeHost): CodeFollower {
     },
     firstLine: () => {
       const line = heights.at(view.scrollTop);
-      return heights.top(line) >= view.scrollTop - 1 ? line : Math.min(count(), line + 1);
+      return topOf(line) >= view.scrollTop - 1 ? line : Math.min(count(), line + 1);
+    },
+    keep: (line) => {
+      if (content.whole || rowOf(line)) return;
+      host.show({ ...shown, kept: [...shown.kept, line].toSorted((a, b) => a - b) });
     },
     selectAll: () => {
       const last = count();
@@ -378,6 +456,13 @@ export interface CodePoint {
 
 function pointAt(list: Element, node: Node, offset: number): CodePoint | undefined {
   const element = node instanceof Element ? node : node.parentElement;
+  // An old line is not a part of the text: the end is at the line below it, or at the end of the file.
+  const old = element?.closest('[data-nd-old]');
+  if (old && list.contains(old)) {
+    const line = numberOf(old.closest('[data-nd-item]'));
+    if (line === undefined) return undefined;
+    return { line, letter: old.getAttribute('data-nd-old') === 'after' ? Infinity : 0 };
+  }
   const row = element?.closest('[data-nd-line]');
   const text = row?.querySelector('[data-nd-text]');
   if (!row || !text || !list.contains(row)) return undefined;
@@ -396,6 +481,13 @@ function pointAt(list: Element, node: Node, offset: number): CodePoint | undefin
 export function selectedText(list: Element, lines: readonly string[]): string | undefined {
   const selection = document.getSelection();
   if (!selection?.anchorNode || !selection.focusNode || selection.isCollapsed) return undefined;
+  // Somebody wants only the old lines.
+  const old = [selection.anchorNode, selection.focusNode].map((node) =>
+    (node instanceof Element ? node : node.parentElement)
+      ?.closest('[data-nd-old]')
+      ?.closest('[data-nd-item]'),
+  );
+  if (old[0] && old[0] === old[1]) return undefined;
   const a = pointAt(list, selection.anchorNode, selection.anchorOffset);
   const b = pointAt(list, selection.focusNode, selection.focusOffset);
   if (!a || !b) return undefined;

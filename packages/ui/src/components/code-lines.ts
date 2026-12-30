@@ -95,6 +95,27 @@ export function cellsOf(text: string): number {
   return cells;
 }
 
+/** Lines that a change took away. They are not in the code. */
+export interface CodeGone {
+  /** The number of the line that is there now. For the end of the file, it is one more than the last line. */
+  before: number;
+  lines: readonly string[];
+}
+
+/** The old lines of each place, in the order of the places. Entries for the same place come after each other. */
+export function goneOf(
+  gone: readonly CodeGone[] | undefined,
+  count: number,
+): ReadonlyMap<number, readonly string[]> {
+  const places = new Map<number, readonly string[]>();
+  for (const { before, lines } of (gone ?? []).toSorted((a, b) => a.before - b.before)) {
+    const place = Math.max(1, Math.min(count + 1, Math.floor(before)));
+    // Also false for what is no number
+    if (place >= 1 && lines.length > 0) places.set(place, [...(places.get(place) ?? []), ...lines]);
+  }
+  return places;
+}
+
 // --- Heights ---
 
 export interface Heights {

@@ -1,4 +1,4 @@
-import { CodeView } from '@nodaic/ui';
+import { CodeView, type CodeGone } from '@nodaic/ui';
 import type { ReactElement } from 'react';
 
 const code = `export function total(items: Item[]): number {
@@ -11,6 +11,12 @@ const code = `export function total(items: Item[]): number {
 }
 `;
 
+const gone: CodeGone[] = [
+  { before: 4, lines: ['    sum += item.price;'] },
+  { before: 6, lines: ['  if (sum < 0) {', '    sum = 0;', '  }'] },
+  { before: 9, lines: ['', 'export default total;'] },
+];
+
 export default function Changes(): ReactElement {
-  return <CodeView label="src/cart.ts" code={code} added={[4, [6, 7]]} />;
+  return <CodeView label="src/cart.ts" code={code} added={[4, [6, 7]]} gone={gone} />;
 }

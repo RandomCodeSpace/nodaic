@@ -156,7 +156,7 @@
     "path": "packages/ui/dist/index.js",
     "import": "*",
     "ignore": ["react", "react-dom"],
-    "limit": "146 kB"
+    "limit": "147.5 kB"
   },
   {
     "name": "Styles of the chat components",
@@ -368,6 +368,6 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ CodeView }",
     "ignore": ["react", "react-dom"],
-    "limit": "9.8 kB"
+    "limit": "12 kB"
   }
 ]

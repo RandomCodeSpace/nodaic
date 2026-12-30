@@ -24,7 +24,9 @@ const view = (): HTMLElement => {
   if (!element) throw new Error('No lines');
   return element;
 };
-const rows = (): HTMLElement[] => [...document.querySelectorAll<HTMLElement>('.nd-code-view-line')];
+const rows = (): HTMLElement[] => [
+  ...document.querySelectorAll<HTMLElement>('.nd-code-view-line[data-nd-line]'),
+];
 const rowOf = (line: number): HTMLElement | null =>
   document.querySelector<HTMLElement>(`.nd-code-view-line[data-nd-line="${String(line)}"]`);
 const textOf = (line: number): Element | null => rowOf(line)?.querySelector('[data-nd-text]') ?? null;
@@ -55,6 +57,14 @@ const lit = (): number[] =>
     .filter((row) => 'ndFlash' in row.dataset)
     .map((row) => Number(row.dataset['ndLine']))
     .filter((line) => topOf(line) > -30 && topOf(line) < view().clientHeight);
+
+type GoneProps = Partial<
+  Pick<CodeViewProps, 'wrap' | 'added'> & { size: keyof typeof files; line: CodeRange }
+> &
+  (
+    | { selected: null; onSelectedChange: (next: readonly [number, number] | null) => void }
+    | { selected?: never; onSelectedChange?: never }
+  );
 
 type Own = Partial<Pick<CodeViewProps, 'wrap' | 'added' | 'removed'>> & { code?: string | readonly string[] };
 
@@ -110,7 +120,7 @@ const press = (line: number, options = {}): void => {
   button?.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, ...options }));
 };
 
-const copy = (): string | undefined => {
+const copyOf = (): string | undefined => {
   const data = new DataTransfer();
   const event = new ClipboardEvent('copy', { bubbles: true, cancelable: true });
   // Firefox ignores the data of an event that a script makes.
@@ -124,6 +134,40 @@ const html = (line: number): string =>
 
 const texts = (name: string): string[] =>
   [...(CSS.highlights.get(name) ?? [])].map(String).toSorted((a, b) => Number(a) - Number(b));
+
+const old = (count: number, name = 'old'): string[] =>
+  Array.from({ length: count }, (_, at) => `${name} ${String(at + 1)}`);
+const buttonOf = (place: number): HTMLButtonElement | null =>
+  document.querySelector(`[data-nd-gone="${String(place)}"]`);
+const pressGone = async (place: number): Promise<void> => {
+  buttonOf(place)?.click();
+  await frames(3);
+};
+const Gone = ({ size = 'short', wrap = false, line, ...rest }: GoneProps): ReactElement => {
+  const code = files[size];
+  const gone = [
+    { before: 12, lines: old(3) },
+    { before: 1, lines: old(1, 'first') },
+    { before: 12, lines: ['one more, and so long that it needs some rows with a wrap '.repeat(6)] },
+    { before: 250, lines: old(40, 'many') },
+    { before: code.length, lines: old(2, 'near the end') },
+    { before: code.length + 1, lines: old(2, 'end') },
+  ];
+  return (
+    <CodeView label="a" className="test-box" code={code} gone={gone} wrap={wrap} line={line} {...rest} />
+  );
+};
+/** The texts of the old lines that come directly before a line. */
+const oldBefore = (line: number): string[] => {
+  const found: string[] = [];
+  for (
+    let row = rowOf(line)?.previousElementSibling;
+    row?.matches('[data-nd-old]');
+    row = row.previousElementSibling
+  )
+    found.unshift(row.querySelector('.nd-code-view-text')?.textContent ?? '');
+  return found;
+};
 
 beforeEach(async () => {
   await page.viewport(1000, 700);
@@ -600,7 +644,7 @@ describe('a selected text', () => {
     const end = textOf(line)?.firstChild;
     if (!end) throw new Error('No text');
     document.getSelection()?.extend(end, 4);
-    const copied = copy()?.split('\n') ?? [];
+    const copied = copyOf()?.split('\n') ?? [];
     expect(copied).toHaveLength(line - 2);
     expect(copied[0]).toBe('3 end');
     expect(copied[1]).toBe('line 4 end');
@@ -617,7 +661,167 @@ describe('a selected text', () => {
     await render(<File code={files.middle} />);
     await userEvent.tab();
     await userEvent.keyboard('{ControlOrMeta>}a{/ControlOrMeta}');
-    expect(copy()).toBe(files.middle.join('\n'));
+    expect(copyOf()).toBe(files.middle.join('\n'));
+  });
+});
+
+describe('lines that are gone', () => {
+  test('have a button with a name at their place, and a press shows them there', async () => {
+    const screen = await render(<Gone added={[12]} />);
+    const button = screen.getByRole('button', { name: '4 lines removed here' });
+    await expect.element(button).toHaveAttribute('aria-expanded', 'false');
+    expect(getComputedStyle(buttonOf(12) ?? view(), '::before').content).toBe('"−4"');
+    expect(document.querySelector('[data-nd-change="removed"]')).toBeNull();
+    const [top, own, height] = [topOf(12), buttonOf(12)?.getBoundingClientRect().top, view().scrollHeight];
+    await expectNoFaults();
+    await button.click();
+    await expect.element(button).toHaveAttribute('aria-expanded', 'true');
+    expect(oldBefore(12).slice(0, 3)).toEqual(['old 1', 'old 2', 'old 3']);
+    // They are at the place of the line, all above it stays, and the button too.
+    expect(topOf(11)).toBe(top - 21.25);
+    expect(topOf(12)).toBeCloseTo(top + 4 * 21.25, 1);
+    expect(buttonOf(12)?.getBoundingClientRect().top).toBe(own);
+    expect(view().scrollHeight).toBe(height + 85);
+    const row = rowOf(12)?.previousElementSibling;
+    expect(row?.querySelector('[data-nd-n]')).toBeNull();
+    expect(row?.querySelector('.nd-code-view-sign')?.getAttribute('data-nd-word')).toBe('removed');
+    // The numbers of the file stay.
+    expect(rowOf(12)?.querySelector('[data-nd-n]')?.getAttribute('data-nd-n')).toBe('12');
+    expect(rowOf(13)?.getAttribute('aria-rowindex')).toBe('13');
+    await expectNoFaults();
+    await button.click();
+    expect(oldBefore(12)).toEqual([]);
+    expect(topOf(12)).toBe(top);
+    expect(view().scrollHeight).toBe(height);
+  });
+
+  test('are also at the start and at the end, and in a file without lines', async () => {
+    const screen = await render(<Gone />);
+    await pressGone(1);
+    expect(oldBefore(1)).toEqual(['first 1']);
+    expect(topOf(1)).toBe(21.25);
+    view().scrollTop = 1e6;
+    await frames();
+    // Two buttons at the end do not lie on each other.
+    const [near, end] = [buttonOf(400), buttonOf(401)].map((each) => each?.getBoundingClientRect());
+    expect((end?.top ?? 0) - (near?.bottom ?? 0)).toBeGreaterThanOrEqual(0);
+    await pressGone(400);
+    await pressGone(401);
+    view().scrollTop = 1e6;
+    await frames();
+    const all = [...document.querySelectorAll('.nd-code-view-line')].slice(-5);
+    expect(all.map((row) => row.querySelector('.nd-code-view-text')?.textContent?.slice(0, 14))).toEqual([
+      'near the end 1',
+      'near the end 2',
+      'line 400 end',
+      'end 1',
+      'end 2',
+    ]);
+    const box = view().getBoundingClientRect();
+    expect(all.at(-1)?.getBoundingClientRect().bottom).toBeLessThanOrEqual(box.top + view().clientHeight + 1);
+    await screen.rerender(<CodeView label="a" code="" gone={[{ before: 1, lines: old(2) }]} />);
+    await expect.element(screen.getByText('This file is empty.')).toBeInTheDocument();
+    await screen.getByRole('button', { name: '2 lines removed here' }).click();
+    expect(document.querySelectorAll('[data-nd-old]')).toHaveLength(2);
+    await expectNoFaults();
+  });
+
+  test.each([
+    ['middle', false],
+    ['middle', true],
+    ['large', false],
+    ['large', true],
+  ] as const)('keep the place of the reader and the jump: %s, with wrap: %s', async (size, wrap) => {
+    const own = { size, wrap };
+    const screen = await render(<Gone {...own} />);
+    await frames();
+    await pressGone(12);
+    await pressGone(250);
+    // Far below, nothing moved.
+    for (const line of [2000, 12, 250, files[size].length]) {
+      await screen.rerender(<Gone {...own} line={line} />);
+      await frames();
+      expect(topOf(line), String(line)).toBeGreaterThanOrEqual(-1);
+      expect(topOf(line) + 21).toBeLessThanOrEqual(view().clientHeight + 1);
+      if (line === 2000) expect(Math.abs(topOf(line) + 10 - view().clientHeight / 2)).toBeLessThan(2);
+      expect(isFull()).toBe(true);
+    }
+    // The reader is below the open lines, and a different place closes.
+    await screen.rerender(<Gone {...own} line={300} />);
+    await frames();
+    const [line, top] = firstLine();
+    const total = view().scrollHeight;
+    buttonOf(12)?.click();
+    if (size === 'large') expect(buttonOf(12)).toBeNull();
+    await frames();
+    expect(firstLine()[0]).toBe(line);
+    expect(Math.abs(firstLine()[1] - top)).toBeLessThan(1);
+    if (size === 'middle') expect(total - view().scrollHeight).toBeGreaterThanOrEqual(85);
+    // Up through all of them
+    for (let part = 0; part < 30; part++) {
+      const before = firstLine();
+      const row = topOf(before[0]);
+      if (view().scrollTop < 300) break;
+      view().scrollTop -= 240;
+      await frames(2);
+      expect(topOf(before[0]) - row, String(before[0])).toBeCloseTo(240, -1);
+      expect(isFull()).toBe(true);
+    }
+  });
+
+  test('are not in a copy and not in the selection of lines', async () => {
+    const change = vi.fn();
+    const screen = await render(<Gone selected={null} onSelectedChange={change} />);
+    await pressGone(12);
+    const [start, end] = [textOf(11)?.firstChild, textOf(13)?.firstChild];
+    if (!start || !end) throw new Error('No text');
+    document.getSelection()?.setBaseAndExtent(start, 0, end, 7);
+    expect(copyOf()).toBe([files.short[10], files.short[11], 'line 13'].join('\n'));
+    // With an end in the old lines
+    const inside = rowOf(12)?.previousElementSibling?.querySelector('.nd-code-view-text')?.firstChild;
+    if (!inside) throw new Error('No old line');
+    document.getSelection()?.setBaseAndExtent(start, 5, inside, 3);
+    expect(copyOf()).toBe(`${files.short[10]?.slice(5) ?? ''}\n`);
+    // Only from the old lines: the browser copies what a person selected.
+    document.getSelection()?.setBaseAndExtent(inside, 0, inside, 3);
+    expect(copyOf()).toBeUndefined();
+    document.getSelection()?.removeAllRanges();
+    await screen.getByRole('button', { name: 'Line 12', exact: true }).click();
+    expect(change).toHaveBeenLastCalledWith([12, 12]);
+  });
+
+  test.each(['short', 'large'] as const)('work with the keyboard, as one more stop: %s', async (size) => {
+    const screen = await render(
+      <>
+        <Gone size={size} />
+        <button type="button">After</button>
+      </>,
+    );
+    await frames();
+    await userEvent.tab();
+    expect(document.activeElement).toBe(view());
+    // From the place of the reader
+    view().scrollTop = 100 * 21.25;
+    await frames();
+    await userEvent.tab();
+    await expect.poll(() => document.activeElement).toBe(buttonOf(250));
+    await userEvent.keyboard('{Enter}');
+    await frames();
+    expect(oldBefore(250)).toHaveLength(40);
+    expect(document.activeElement).toBe(buttonOf(250));
+    await userEvent.keyboard('{ArrowUp}');
+    await expect.poll(() => document.activeElement).toBe(buttonOf(12));
+    await expect.poll(() => topOf(12)).toBeGreaterThanOrEqual(0);
+    expect(topOf(12)).toBeLessThan(view().clientHeight);
+    await userEvent.keyboard(' ');
+    await expect.poll(() => oldBefore(12)).toHaveLength(4);
+    // The focus stays, also if its line is far away.
+    view().scrollTop = 1e7;
+    await frames();
+    expect(document.activeElement).toBe(buttonOf(12));
+    expect(isFull()).toBe(true);
+    await userEvent.tab();
+    await expect.element(screen.getByRole('button', { name: 'After' })).toHaveFocus();
   });
 });
 

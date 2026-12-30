@@ -4,6 +4,7 @@ import {
   changesOf,
   cutMarks,
   evenHeights,
+  goneOf,
   linesOf,
   ownHeights,
   rangeOf,
@@ -124,6 +125,27 @@ describe('the HTML of a line', () => {
     for (const part of ['<', '&', '<span', '<span>', '</span>', '<span class="', '&#', '<span class="a">a'])
       expect(readHtml(part.repeat(100_000), 'a')).toBeUndefined();
   });
+});
+
+test('lines that are gone have a place in the file, also some at the same one', () => {
+  const places = goneOf(
+    [
+      { before: 900, lines: ['end'] },
+      { before: 3, lines: ['a', 'b'] },
+      { before: -2, lines: ['first'] },
+      { before: 3, lines: ['c'] },
+      { before: 4, lines: [] },
+      { before: Number.NaN, lines: ['x'] },
+    ],
+    10,
+  );
+  expect([...places]).toEqual([
+    [1, ['first']],
+    [3, ['a', 'b', 'c']],
+    [11, ['end']],
+  ]);
+  expect([...goneOf([{ before: 5, lines: ['a'] }], 0)]).toEqual([[1, ['a']]]);
+  expect(goneOf(undefined, 3).size).toBe(0);
 });
 
 test('marks cut the tokens, also over the end of a token', () => {

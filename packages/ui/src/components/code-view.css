@@ -30,6 +30,7 @@
   .nd-code-view-box {
     --nd-code-view-digits: 2;
     --nd-code-view-signs: 0;
+    --nd-code-view-places: 0rem;
     position: relative;
     flex: 1;
     min-block-size: 0;
@@ -48,6 +49,10 @@
     &:focus-visible {
       outline: 2px solid var(--nd-focus);
       outline-offset: -2px;
+    }
+
+    &[data-nd-places] {
+      --nd-code-view-places: 2.5rem;
     }
 
     &[data-nd-signs] {
@@ -98,7 +103,8 @@
     /* The code, the numbers, the signs, and the space of the two */
     min-inline-size: max(
       100%,
-      (var(--nd-code-view-cells, 0) + var(--nd-code-view-digits) + var(--nd-code-view-signs)) * 1ch + 2rem
+      (var(--nd-code-view-cells, 0) + var(--nd-code-view-digits) + var(--nd-code-view-signs)) * 1ch + 2rem +
+        var(--nd-code-view-places)
     );
 
     .nd-code-view-box[data-nd-wrap] > & {
@@ -149,6 +155,8 @@
     z-index: 1;
     display: flex;
     flex: none;
+    /* The buttons of the old lines have a column of their own. */
+    padding-inline-end: var(--nd-code-view-places);
     background: linear-gradient(var(--nd-code-view-back, transparent) 0 0), var(--nd-raised);
     user-select: none;
 
@@ -204,6 +212,80 @@
         color: var(--nd-ink);
         text-decoration: underline;
       }
+    }
+  }
+
+  /* It has no height, and stays at the left while the code scrolls. A thin line shows the place between two lines. */
+  .nd-code-view-place {
+    position: sticky;
+    inset-inline-start: 0;
+    z-index: 2;
+    display: flex;
+    justify-content: flex-end;
+    inline-size: calc(
+      (var(--nd-code-view-digits) + var(--nd-code-view-signs)) * 1ch + 1.25rem + var(--nd-code-view-places) -
+        0.375rem
+    );
+    block-size: 0;
+    user-select: none;
+
+    &:not([data-nd-open])::before {
+      content: '';
+      position: absolute;
+      inset-block-start: 0;
+      inset-inline: 0;
+      block-size: 0.125rem;
+      background: var(--nd-danger-text);
+      pointer-events: none;
+    }
+  }
+
+  .nd-code-view-gone {
+    position: relative;
+    display: block;
+    min-inline-size: 1.875rem;
+    block-size: 1.078125rem;
+    margin: 0.1875rem 0 0;
+    padding: 0 0.1875rem;
+    border: 0;
+    border-radius: var(--nd-radius-s);
+    background: var(--nd-diff-removed);
+    color: var(--nd-danger-text);
+    font: var(--nd-weight-medium) var(--nd-text-xs) / 1.078125rem var(--nd-font-mono);
+    text-align: center;
+    white-space: nowrap;
+    cursor: pointer;
+
+    &::before {
+      content: attr(data-nd-count);
+    }
+
+    /* A finger needs more than the small button. */
+    @media (pointer: coarse) {
+      &::after {
+        content: '';
+        position: absolute;
+        inset: -0.1875rem -0.375rem;
+      }
+    }
+
+    .nd-code-view-place[data-nd-open] & {
+      background: var(--nd-raised);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--nd-focus);
+      outline-offset: 0;
+    }
+
+    @media (hover: hover) {
+      &:hover {
+        text-decoration: underline;
+      }
+    }
+
+    @media (forced-colors: active) {
+      border: 1px solid ButtonText;
     }
   }
 
