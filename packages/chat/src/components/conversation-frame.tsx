@@ -106,11 +106,12 @@ export function ConversationFrame({
   const status = useRef<HTMLOutputElement>(null);
   const newest = useRef<Element | null>(null);
   const started = useRef(false);
+  const { list } = beside;
   useEffect(() => {
     started.current = true;
     watchInput();
-    return view.current ? showTurnTools(view.current) : undefined;
-  }, [view]);
+    return view.current && list.current ? showTurnTools(view.current, list.current) : undefined;
+  }, [view, list]);
 
   useLayoutEffect(() => {
     const { current } = view;

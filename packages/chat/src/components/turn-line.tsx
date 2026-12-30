@@ -55,8 +55,8 @@ interface TurnLineBase extends Omit<NativeProps<'div'>, 'children'> {
   /** A button after the line that is always there, for example "Undo". It is beside the button of the line. */
   mainAction?: ReactNode;
   /**
-   * More buttons. With a pointer, they show when it is on the line, when it rests on the answer above the line in a
-   * `Conversation`, or when one of them has the focus.
+   * More buttons. With a pointer, they show when it is on the line, when it rests on the answer or the steps above the line
+   * in a `Conversation`, or when one of them has the focus.
    */
   actions?: ReactNode;
 }

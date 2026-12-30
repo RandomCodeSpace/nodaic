@@ -172,6 +172,7 @@ const tool = (label: string): ReactElement => (
   </IconButton>
 );
 
+const both = (): boolean[] => [shows('First'), shows('Second')];
 const openTurns = async (): Promise<void> => {
   await render(
     <div className="box">
@@ -196,18 +197,58 @@ describe('the buttons of a turn', () => {
 
   test.runIf(pointer)('show while the pointer rests on the answer above it', async () => {
     await openTurns();
-    expect([shows('First'), shows('Second')]).toEqual([false, false]);
+    expect(both()).toEqual([false, false]);
     await userEvent.hover(page.getByText('Answer one'));
-    await expect.poll(() => [shows('First'), shows('Second')]).toEqual([true, false]);
+    await expect.poll(both).toEqual([true, false]);
     await userEvent.hover(page.getByText('Answer two'));
-    await expect.poll(() => [shows('First'), shows('Second')]).toEqual([false, true]);
+    await expect.poll(both).toEqual([false, true]);
     // The question is not a part of the answer.
     await userEvent.hover(page.getByText('Question two'));
-    await expect.poll(() => [shows('First'), shows('Second')]).toEqual([false, false]);
+    await expect.poll(both).toEqual([false, false]);
     await userEvent.hover(page.getByText('Answer two'));
     await expect.poll(() => shows('Second')).toBe(true);
     await userEvent.hover(document.documentElement, { position: { x: 890, y: 490 } });
     await expect.poll(() => shows('Second')).toBe(false);
+  });
+
+  test.runIf(pointer)('find their answer in the boxes of an application', async () => {
+    await render(
+      <div className="box">
+        <Conversation place="own" atEnd onToEnd={nothing} start={<p>Older messages</p>}>
+          <div>
+            <Message from="user">Question one</Message>
+          </div>
+          <div>
+            <div>
+              <p>Text one</p>
+            </div>
+            <div>
+              <div>
+                <TurnLine time="4s" actions={tool('First')} />
+              </div>
+            </div>
+          </div>
+          <div>
+            <p>Text without a line</p>
+          </div>
+          <Message from="user">Question two</Message>
+          <div>
+            <p>Text two</p>
+            <TurnLine time="5s" actions={tool('Second')} />
+          </div>
+        </Conversation>
+      </div>,
+    );
+    await userEvent.hover(page.getByText('Text one'));
+    await expect.poll(both).toEqual([true, false]);
+    await userEvent.hover(page.getByText('Text two'));
+    await expect.poll(both).toEqual([false, true]);
+    for (const words of ['Question one', 'Text without a line', 'Older messages']) {
+      await userEvent.hover(page.getByText('Text two'));
+      await expect.poll(both).toEqual([false, true]);
+      await userEvent.hover(page.getByText(words));
+      await expect.poll(both, { message: words }).toEqual([false, false]);
+    }
   });
 
   test.runIf(pointer)('do not change while the pointer only crosses the answers', async () => {
