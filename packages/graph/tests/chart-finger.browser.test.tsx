@@ -328,3 +328,38 @@ test.runIf(server.browser === 'chromium')(
     await expect.poll(() => textsOf()).not.toContain('Response time');
   },
 );
+
+/** An event of a finger, for a browser that has no real one here. */
+const send = (type: string, [clientX, clientY]: Place, buttons = 1): void => {
+  const own = {
+    bubbles: true,
+    composed: true,
+    clientX,
+    clientY,
+    pointerType: 'touch',
+    pointerId: 7,
+    isPrimary: true,
+    buttons,
+  };
+  svgOf().dispatchEvent(type === 'click' ? new MouseEvent(type, own) : new PointerEvent(type, own));
+};
+
+// WHY: only Chromium can act as a phone here. The order of the events is the same in each browser, and `pointercancel` too.
+test('in each browser, the events of a finger show the values, and a scroll takes them away', async () => {
+  setLook('paper', 'light');
+  await page.viewport(390, 700);
+  await start(<Chart {...simple.line} />);
+  const place = placeIn(0, 0.5, 0.5);
+  for (const type of ['pointerover', 'pointerdown', 'pointerup', 'pointerout', 'click']) send(type, place);
+  await wait(settled);
+  expect(textsOf()).toContain('Response time');
+  send('pointerdown', place);
+  send('pointercancel', place, 0);
+  await expect.poll(() => textsOf()).not.toContain('Response time');
+  // A scroll that starts on the chart shows nothing.
+  send('pointerdown', place);
+  expect(textsOf()).not.toContain('Response time');
+  send('pointercancel', place, 0);
+  await wait(settled);
+  expect(textsOf()).not.toContain('Response time');
+});
