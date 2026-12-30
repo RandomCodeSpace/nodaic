@@ -259,3 +259,14 @@ test('1,000 messages with a line use one clock and are fast', async () => {
 function color(part: Element | null): string {
   return part ? getComputedStyle(part).color : '';
 }
+
+const nothing = (): void => undefined;
+test('the changes say that they open a dialog only if the application says so', async () => {
+  const screen = await render(
+    <TurnLine time="4s" changes={{ files: 2, onOpen: nothing, opens: 'dialog' }} />,
+  );
+  const button = page.getByRole('button', { name: '2 files' });
+  await expect.element(button).toHaveAttribute('aria-haspopup', 'dialog');
+  await screen.rerender(<TurnLine time="4s" changes={{ files: 2, onOpen: nothing }} />);
+  await expect.element(button).not.toHaveAttribute('aria-haspopup');
+});

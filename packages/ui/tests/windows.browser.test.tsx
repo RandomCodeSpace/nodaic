@@ -1758,6 +1758,26 @@ describe('Dialog with a search and its own keys', () => {
     await expect.poll(() => edges('.nd-modal')).toEqual([0, 8, 390, 700]);
   });
 
+  test('on a phone, a long filter leaves enough of the line for the words', async () => {
+    await page.viewport(390, 700);
+    await render(
+      <Dialog
+        {...own}
+        aria-label="Search"
+        search={
+          <SearchInput
+            label="Search"
+            filter={<SearchFilter label={'A long name of a project '.repeat(4)} onRemove={nothing} />}
+          />
+        }
+      />,
+    );
+    await ready();
+    const { width } = find('.nd-search').getBoundingClientRect();
+    expect(find('.nd-search input').getBoundingClientRect().width).toBeGreaterThan(width * 0.45);
+    expect(find('.nd-search').scrollWidth).toBeLessThanOrEqual(find('.nd-search').clientWidth);
+  });
+
   test('with a filter, the words still get the focus first', async () => {
     const remove = vi.fn<() => void>();
     await render(

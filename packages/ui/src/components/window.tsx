@@ -76,7 +76,19 @@ export const Window = withRef(function Window(
 
 /** It is in the page only while the window is there, so a closed window follows nothing. */
 const Panel = withRef(function Panel(
-  { kind, state, anchor, stand, first, pull, initialFocus, finalFocus, className, onKeyDown, ...rest }: PanelProps,
+  {
+    kind,
+    state,
+    anchor,
+    stand,
+    first,
+    pull,
+    initialFocus,
+    finalFocus,
+    className,
+    onKeyDown,
+    ...rest
+  }: PanelProps,
   ref: ForwardedRef<HTMLDivElement>,
 ): ReactElement {
   const popup = useRef<HTMLDivElement>(null);

@@ -67,6 +67,13 @@
       background: var(--nd-field-fill-press);
     }
 
+    /* A short word, for example "No", also needs the width for a finger. */
+    &:is([data-size='medium'], [data-size='large']):not([data-variant='link']) {
+      @media (pointer: coarse) {
+        min-inline-size: var(--nd-control);
+      }
+    }
+
     &[data-size='small'] {
       min-block-size: 1.75rem;
       padding-inline: 0.625rem;
@@ -325,8 +332,9 @@
         background: var(--nd-danger-fill-hover);
       }
 
+      /* Its words can be read on this ground: `looks.test.ts`. */
       &[data-variant='danger'] {
-        background: color-mix(in srgb, var(--nd-danger) 26%, transparent);
+        background: color-mix(in srgb, var(--nd-danger) 18%, transparent);
       }
     }
 

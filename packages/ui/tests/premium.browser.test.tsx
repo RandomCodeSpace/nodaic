@@ -58,7 +58,11 @@ test('two long names of tabs get shorter beside each other, and a short one stay
     <Tabs
       label="Questions"
       overflow="scroll"
-      options={names.map((label) => ({ value: label, label, content: label }))}
+      options={[
+        ...names.slice(0, 2).map((label) => ({ value: label, label, content: label })),
+        // A label with hidden words is no text, so the application says what a person sees.
+        { value: 'last', label: <b>{names[2]}</b>, text: names[2] ?? '', content: 'Last' },
+      ]}
     />,
   );
   const row = document.querySelector('.nd-tab-list');

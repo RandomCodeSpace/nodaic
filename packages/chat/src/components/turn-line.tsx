@@ -32,6 +32,8 @@ export interface TurnChanges {
    * press opens them.
    */
   onOpen?: () => void;
+  /** What `onOpen` opens. With `dialog`, a screen reader says that a window comes. Without it, it is a page or a panel. */
+  opens?: 'dialog';
 }
 
 interface TurnLineBase extends Omit<NativeProps<'div'>, 'children'> {
@@ -182,7 +184,12 @@ export const TurnLine = withRef(function TurnLine(
               <span className="nd-turn-point nd" aria-hidden="true">
                 ·
               </span>
-              <button type="button" className="nd-turn-changes nd" onClick={press}>
+              <button
+                type="button"
+                className="nd-turn-changes nd"
+                aria-haspopup={changes?.opens === 'dialog' ? 'dialog' : undefined}
+                onClick={press}
+              >
                 {counts}
               </button>
             </>
