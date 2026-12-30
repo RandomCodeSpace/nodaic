@@ -102,6 +102,7 @@ func Load(c *config.Config, parts Parts) (*Site, error) {
 	if err := s.find(); err != nil {
 		return nil, err
 	}
+	saveMemory(len(s.Pages))
 	reader := markdown.New(markdown.Options{Extensions: c.Extensions, Annotate: c.Annotate})
 	for _, name := range reader.Unknown() {
 		s.Notes = append(s.Notes, filepath.Base(c.File)+": markdown_extensions: "+name+" has no effect.")
