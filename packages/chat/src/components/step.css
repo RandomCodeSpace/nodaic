@@ -386,6 +386,14 @@
     }
   }
 
+  /* The counts have the line of the result, or it would cut them. */
+  .nd-work-result > .nd-diff-count {
+    padding-block-start: 0;
+    font-size: inherit;
+    line-height: inherit;
+    vertical-align: top;
+  }
+
   .nd-work-time {
     order: 2;
     flex: none;

@@ -1,7 +1,7 @@
 import './setup.ts';
 import '../../ui/src/looks/paper-fonts.css';
 import '../../ui/src/looks/transit-fonts.css';
-import { Button, Duration, FileIcon } from '@nodaic/ui';
+import { Button, DiffCount, Duration, FileIcon } from '@nodaic/ui';
 import { memo, useState, type ReactElement, type ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
@@ -567,4 +567,18 @@ test('a notice without an icon starts at the edge of the text', async () => {
   expect(place('title').left).toBe(place('line').left);
   const detail = document.querySelector('.nd-work-detail');
   expect(detail ? getComputedStyle(detail).paddingInlineStart : '').toBe('0px');
+});
+
+test.each([
+  ['paper', 390],
+  ['transit', 390],
+  ['transit', 800],
+] as const)('the counts of lines in a result are complete in %s at %i px', async (look, width) => {
+  setLook(look, 'light');
+  await page.viewport(width, 600);
+  await render(<Step title="Changed a file" result={<DiffCount added={12} removed={3} />} />);
+  const [result, count] = ['.nd-work-result', '.nd-diff-plus'].map((part) =>
+    document.querySelector(part)?.getBoundingClientRect(),
+  );
+  expect(count?.bottom).toBeLessThanOrEqual((result?.bottom ?? 0) + 0.5);
 });
