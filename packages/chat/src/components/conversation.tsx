@@ -129,7 +129,7 @@ function Following({
   useEffect(() => {
     const [scroller, content] = [view.current, list.current];
     if (!scroller || !content) return undefined;
-    const reading = readingPlace(scroller, content);
+    const reading = readingPlace(scroller, content, () => follow());
     place.current = reading;
     const up = riseFrom(
       scroller,

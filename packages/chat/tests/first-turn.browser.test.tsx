@@ -1,7 +1,7 @@
 // The first wish of a reader to go up from the end. A browser can start with a step of less than a pixel, and a write of the
 // place in this moment stops its scroll.
 import { StrictMode, type ReactElement } from 'react';
-import { describe, expect, test, vi } from 'vitest';
+import { describe, expect, onTestFinished, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import { Conversation, Message } from '../src/index.ts';
@@ -114,6 +114,33 @@ describe.each(parts)('%s', (_name, { open }) => {
     await wait(50);
     expect(Math.abs(topOf(row) - before - 61)).toBeLessThanOrEqual(1);
     expect(change).toHaveBeenLastCalledWith(false);
+  });
+
+  test('a turn in the moment when the list draws the messages above moves the text only by its way', async () => {
+    await page.viewport(700, 600);
+    // Chromium holds the text alone, so there the list draws nothing.
+    let turned = false;
+    let before = 0;
+    let after = 0;
+    const watch = new MutationObserver(() => {
+      if (turned || !document.querySelector('.nd-message[style*="content-visibility"]')) return;
+      turned = true;
+      const row = last();
+      before = topOf(row);
+      const goal = view().scrollTop - 12;
+      view().dispatchEvent(new WheelEvent('wheel', { deltaY: -12, bubbles: true }));
+      view().scrollTop = goal;
+      after = topOf(row);
+    });
+    watch.observe(document.documentElement, { subtree: true, attributeFilter: ['style'] });
+    onTestFinished(() => watch.disconnect());
+    await open();
+    await wait(500);
+    if (!turned) return;
+    expect(after - before).toBeCloseTo(12, 0);
+    expect(toGo()).toBeGreaterThan(8);
+    expect(toGo()).toBeLessThan(16);
+    expect(Math.abs(topOf(last()) - before - 12)).toBeLessThanOrEqual(1);
   });
 
   test('if nothing moved, the list follows again', async () => {

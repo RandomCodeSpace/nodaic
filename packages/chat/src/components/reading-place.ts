@@ -2,6 +2,8 @@
 // start of the list, where older messages come in. The others do not: Safari 16 has no scroll anchoring, a newer WebKit
 // says that it has it and does nothing, and Firefox does nothing when a skipped message gets its real height.
 
+import { exact, toGo } from './follow-end.ts';
+
 interface Point {
   element: Element;
   /** How far it is below the edge of the box. */
@@ -28,6 +30,8 @@ export interface ReadingPlace {
 
 /** The list rests if nothing scrolled for so long, in milliseconds. */
 const rests = 150;
+/** The first time, it is directly after the first picture, before a person can scroll. */
+const firstRest = 30;
 
 /** The first of these that ends below the edge. Each one is below the one before it. */
 function firstBelow(all: ArrayLike<Element>, edge: number, from: number, to: number): number {
@@ -50,7 +54,8 @@ function slot(element: Element | null): number {
   return element?.classList.contains('nd-conversation-slot') ? 1 : 0;
 }
 
-export function readingPlace(view: HTMLElement, list: HTMLElement): ReadingPlace {
+/** `follow` brings the list to its end or to its target, if it is there. */
+export function readingPlace(view: HTMLElement, list: HTMLElement, follow: () => void): ReadingPlace {
   let points: Point[] = [];
   /** The scroll position of the points, and the height of the content. */
   let position = 0;
@@ -71,6 +76,7 @@ export function readingPlace(view: HTMLElement, list: HTMLElement): ReadingPlace
   };
 
   let timer: ReturnType<typeof setTimeout> | undefined;
+  let delay = firstRest;
   /** The last moment of a scroll. */
   let moved = -Infinity;
 
@@ -182,6 +188,19 @@ export function readingPlace(view: HTMLElement, list: HTMLElement): ReadingPlace
     if (anchored && position >= 1) points = [];
   };
 
+  let frame = 0;
+  /**
+   * Follows the end for some more pictures. TRAP: with a zoom in Firefox, a scroll changes the height of the list for one
+   * picture. Then it has the height again that the observer of the sizes knows already, and the observer says nothing.
+   */
+  const again = (pictures: number): void => {
+    cancelAnimationFrame(frame);
+    frame = requestAnimationFrame(() => {
+      if (points.length > 0) return;
+      follow();
+      if (pictures > 1) again(pictures - 1);
+    });
+  };
   /**
    * Draws the messages above before the reader comes to them. A correction in a scroll costs time, and WebKit on Linux stops
    * the turn of the wheel with it.
@@ -192,15 +211,27 @@ export function readingPlace(view: HTMLElement, list: HTMLElement): ReadingPlace
       later();
       return;
     }
-    const follows = points.length === 0;
-    if (follows) mark();
-    const drew = points[0] !== undefined && drawAbove(points[0], 1.5);
-    // The end counts, and not the place. The observer of the sizes goes there.
-    if (follows) points = [];
-    else if (drew) hold(true);
+    delay = rests;
+    if (points.length > 0) {
+      if (points[0] && drawAbove(points[0], 1.5)) hold(true);
+      return;
+    }
+    // Something scrolled, and its event comes next.
+    if (toGo(view) >= exact) return;
+    // The end counts, and not the place. TRAP: at once, and not with the observer of the sizes. A turn of the wheel can come
+    // before it, and then the list would remember a wrong place. New heights can bring more messages into the room above.
+    mark();
+    const [point] = points;
+    points = [];
+    if (!point) return;
+    for (let turn = 0; turn < 5; turn += 1) {
+      if (!drawAbove(point, 1.5)) break;
+      follow();
+      again(6);
+    }
   };
   const later = (): void => {
-    if (!anchored) timer ??= setTimeout(rest, rests);
+    if (!anchored) timer ??= setTimeout(rest, delay);
   };
 
   return {
@@ -227,6 +258,9 @@ export function readingPlace(view: HTMLElement, list: HTMLElement): ReadingPlace
       points = [];
       later();
     },
-    end: () => clearTimeout(timer),
+    end: () => {
+      clearTimeout(timer);
+      cancelAnimationFrame(frame);
+    },
   };
 }
