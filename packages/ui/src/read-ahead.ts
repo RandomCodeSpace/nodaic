@@ -9,6 +9,8 @@ interface ModuleFacts {
   dynamicImporters: readonly string[];
   exports?: readonly string[];
   isEntry: boolean;
+  /** False if the build may leave the module out when nobody takes something from it, see `sideEffects` of a package. */
+  moduleSideEffects?: unknown;
 }
 
 interface Build {
@@ -72,7 +74,7 @@ function linksOf(code: string): Link[] {
   });
 }
 
-/** An index has only imports and exports, so it brings only what somebody takes from it. */
+/** An index has only imports and exports. */
 function isIndex(code: string): boolean {
   const rest = code
     .replace(/^\s*(?:(['"])use [\w ]+\1;?\s*)+/, '')
@@ -109,7 +111,7 @@ interface Facts {
   others: string[];
 }
 
-/** If this is the module of a path in the code. A package that is only linked can have a different name there. */
+/** If this is the module of a path in the code. */
 function isAt(place: string, path: string, from: string): boolean {
   if (path === place) return true;
   const wanted = path.startsWith('.') ? join(from.replace(/[^/]*$/, ''), path) : `/node_modules/${path}`;
@@ -118,23 +120,44 @@ function isAt(place: string, path: string, from: string): boolean {
 }
 
 /**
- * The module of each path. Rolldown gives the modules in the order of the imports, but two paths can be one module, and Vite adds
- * helpers that are not in the code. So the names come first, and then the order for the rest.
+ * The module of each path. Rolldown gives the modules in the order of the imports, each one time. Vite adds helpers that are not in
+ * the code. If the two lists do not fit, for example because two paths are one module, the names help: `has` says if a module
+ * has the names that the code takes from a path, and with `isSure` only if it says them.
  */
-function idsOf(id: string, links: readonly Link[], imported: readonly string[]): Map<string, string> {
+function idsOf(
+  id: string,
+  links: readonly Link[],
+  imported: readonly string[],
+  has: (id: string, path: string, isSure?: boolean) => boolean,
+): Map<string, string> {
+  const paths = [...new Set(links.map(({ from }) => from))];
+  const real = imported.filter((next) => !next.startsWith('\0') || paths.includes(next));
+  const isRight = (path: string, next: string): boolean =>
+    path.startsWith('.') ? isAt(slashes(next), path, slashes(id)) : has(next, path);
+  if (paths.length === real.length && paths.every((path, at) => isRight(path, real[at] ?? '')))
+    return new Map(paths.map((path, at) => [path, real[at] ?? '']));
+
   const found = new Map<string, string>();
   const taken = new Set<string>();
-  const paths = [...new Set(links.map(({ from }) => from))];
   // `react/jsx-runtime` before `react`: the longer name says more.
   for (const path of paths.toSorted((a, b) => b.length - a.length)) {
-    const all = imported.filter((next) => isAt(slashes(next), path, slashes(id)));
+    const all = real.filter((next) => isAt(slashes(next), path, slashes(id)) && has(next, path));
     const own = all.find((next) => !taken.has(next)) ?? all[0];
     if (own === undefined) continue;
     found.set(path, own);
     taken.add(own);
   }
+  // The names say it if only one module has all of them.
+  for (const path of paths) {
+    if (found.has(path)) continue;
+    const sure = real.filter((next) => !taken.has(next) && has(next, path, true));
+    const [own] = sure;
+    if (own === undefined || sure.length > 1) continue;
+    found.set(path, own);
+    taken.add(own);
+  }
   const unknown = paths.filter((path) => !found.has(path));
-  const rest = imported.filter((next) => !taken.has(next) && !next.startsWith('\0'));
+  const rest = real.filter((next) => !taken.has(next));
   if (rest.length === unknown.length)
     for (const [at, path] of unknown.entries()) found.set(path, rest[at] ?? '');
   return found;
@@ -231,7 +254,17 @@ class Needs {
     if (!info?.code) return undefined;
     const code = withoutComments(info.code);
     const links = linksOf(code);
-    const ids = idsOf(id, links, info.importedIds);
+    const ids = idsOf(id, links, info.importedIds, (next, path, isSure = false) => {
+      const names = links
+        .filter(({ from }) => from === path)
+        .flatMap((link) => link.names)
+        .filter(({ there }) => there !== '*');
+      const exports = this.#build.getModuleInfo(next)?.exports ?? [];
+      // A module with `require` does not say its exports, and a star says that there are more.
+      const isOpen = exports.length === 0 || exports.some((one) => one.startsWith('*'));
+      if (isSure ? names.length === 0 : isOpen) return !isSure;
+      return names.every(({ there }) => exports.includes(there));
+    });
     const named = new Set(ids.values());
     const others = info.importedIds.filter((next) => !named.has(next));
     const locals = new Map(
@@ -239,7 +272,9 @@ class Needs {
         .flatMap(([, list = '']) => namesOf(list))
         .map(({ there, here }) => [here, there]),
     );
-    const facts = { links, index: others.length === 0 && isIndex(code), ids, locals, others };
+    // The build keeps each other index, and starts all modules behind it.
+    const index = info.moduleSideEffects === false && others.length === 0 && isIndex(code);
+    const facts = { links, index, ids, locals, others };
     this.#facts.set(id, facts);
     return facts;
   }

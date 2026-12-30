@@ -72,6 +72,9 @@ test('all styles of the parts are one file, and the code of each part is one fil
 test('what only a different part uses is not in these files', () => {
   expect(all('files', '.js')).toContain('nd-code-view');
   for (const name of ['settings', 'usage', 'index']) expect(all(name, '.js')).not.toContain('nd-code-view');
+  // Nobody uses these. They come in if a name is looked up in the wrong index.
+  for (const part of ['nd-carousel', 'nd-tree', 'nd-calendar', 'nd-diff'])
+    expect(all('settings', '.js') + all('usage', '.js') + all('read-ahead', '.css')).not.toContain(part);
   expect(all('read-ahead', '.css')).not.toContain('.nd-code-view{');
 });
 

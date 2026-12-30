@@ -11,6 +11,8 @@ interface Fake {
   /** Loaded with `import()` */
   later?: string[];
   exports?: string[];
+  /** The package does not say `sideEffects: false`, so the build keeps an index and starts all behind it. */
+  isKept?: boolean;
 }
 
 /** The graph of a build, as Rolldown gives it to the function `name`. */
@@ -27,6 +29,7 @@ function buildOf(modules: Record<string, Fake>, entry: string) {
         dynamicImporters: all.filter(([, { later }]) => later?.includes(id)).map(([name]) => name),
         exports: own.exports ?? [],
         isEntry: id === entry,
+        moduleSideEffects: own.isKept === true,
       };
     },
   };
@@ -67,6 +70,8 @@ const index: Fake = {
   imports: [`${lib}/first.js`, `${lib}/second.js`, `${lib}/third.js`],
 };
 const late = (code: string, imports = [`${lib}/index.js`]): Fake => ({ code, imports });
+
+const part = (name: string): Fake => ({ code: `export const ${name} = 1;`, exports: [name] });
 
 describe('the code of a part', () => {
   test.each([
@@ -149,6 +154,93 @@ describe('the code of a part', () => {
       ['src/late.ts'],
     );
     expect(found['late']).toEqual(['/app/src/late.ts', '/other/dist/second.js']);
+  });
+
+  test('takes all behind an index that the build must keep, and the index too', () => {
+    const own = '/app/src/common';
+    const found = groupsOf(
+      {
+        '/app/src/main.ts': {
+          code: "import('./late.ts');\nimport('./next.ts');",
+          later: ['/app/src/late.ts', '/app/src/next.ts'],
+        },
+        '/app/src/late.ts': late("import { price } from './common';", [`${own}/index.ts`]),
+        '/app/src/next.ts': late("import { size } from './common/index.ts';", [`${own}/index.ts`]),
+        [`${own}/index.ts`]: {
+          code: "export { price } from './price.ts';\nexport { size } from './size.ts';\nexport { third } from 'lib';",
+          imports: [`${own}/price.ts`, `${own}/size.ts`, `${lib}/index.js`],
+          isKept: true,
+        },
+        [`${own}/price.ts`]: { code: 'export const price = 1;', exports: ['price'], isKept: true },
+        [`${own}/size.ts`]: { code: 'export const size = 1;', exports: ['size'], isKept: true },
+        [`${lib}/index.js`]: index,
+        ...parts,
+      },
+      ['src/late.ts', 'src/next.ts'],
+    );
+    expect(found['late']?.toSorted()).toEqual(
+      [
+        '/app/src/late.ts',
+        `${own}/index.ts`,
+        `${own}/price.ts`,
+        `${own}/size.ts`,
+        `${lib}/third.js`,
+      ].toSorted(),
+    );
+    expect(found['next']).toEqual(['/app/src/next.ts']);
+  });
+
+  // `@nodaic/chat` does this. The file has `dist` in its path, so the name of the path says nothing about it.
+  test.each([
+    [
+      'in its order',
+      "import { deep } from 'two/internal';\nimport { wide } from 'two';",
+      ['internal', 'index'],
+    ],
+    [
+      'in the other order',
+      "import { wide } from 'two';\nimport { deep } from 'two/internal';",
+      ['index', 'internal'],
+    ],
+    [
+      'with a helper of a plugin',
+      "import { wide } from 'two';\nimport { deep } from 'two/internal';",
+      ['index', 'internal', 'helper'],
+    ],
+    [
+      'with a helper at the start',
+      "import { deep } from 'two/internal';\nimport { wide } from 'two';",
+      ['helper', 'internal', 'index'],
+    ],
+  ])('knows two paths of one package apart: %s', (_, code, imports) => {
+    const two = '/app/node_modules/two/dist';
+    const found = groupsOf(
+      {
+        '/app/src/main.ts': { code: "import('./late.ts');", later: ['/app/src/late.ts'] },
+        '/app/src/late.ts': late(
+          code,
+          imports.map((name) => `${two}/${name}.js`),
+        ),
+        [`${two}/index.js`]: {
+          code: "export { wide } from './wide.js';\nexport { extra } from './extra.js';",
+          imports: [`${two}/wide.js`, `${two}/extra.js`],
+          exports: ['wide', 'extra'],
+        },
+        [`${two}/internal.js`]: {
+          code: "export { deep } from './deep.js';\nexport { extra } from './extra.js';",
+          imports: [`${two}/deep.js`, `${two}/extra.js`],
+          exports: ['deep', 'extra'],
+        },
+        [`${two}/helper.js`]: part('helper'),
+        [`${two}/wide.js`]: part('wide'),
+        [`${two}/deep.js`]: part('deep'),
+        [`${two}/extra.js`]: part('extra'),
+      },
+      ['src/late.ts'],
+    );
+    expect(found['late']).toContain(`${two}/wide.js`);
+    expect(found['late']).toContain(`${two}/deep.js`);
+    expect(found['late']).not.toContain(`${two}/extra.js`);
   });
 
   test('two parts: what both need is in the first one', () => {
