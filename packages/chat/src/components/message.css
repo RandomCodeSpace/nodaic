@@ -153,6 +153,8 @@
   .nd-message-files {
     display: flex;
     flex-wrap: wrap;
+    /* A low file beside a high picture keeps its height. */
+    align-items: flex-end;
     gap: 0.5rem;
     max-inline-size: 100%;
 
