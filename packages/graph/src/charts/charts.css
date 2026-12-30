@@ -244,6 +244,12 @@
   .nd-chart-buttons {
     display: flex;
     gap: 0.125rem;
+    /* The first mark starts at the edge of the names and the lines below it. Its button has no ground at rest. */
+    margin-inline-start: -0.5625rem;
+
+    @media (forced-colors: active) {
+      margin-inline-start: 0;
+    }
   }
 
   .nd-chart-range {
