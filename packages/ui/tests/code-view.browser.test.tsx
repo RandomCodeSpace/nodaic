@@ -559,6 +559,16 @@ test('a view that does not show for some time keeps its place', async () => {
 });
 
 describe('a jump', () => {
+  // The light goes away after 600 ms, and a slow computer needs longer than that for a drawing.
+  const slow = new CSSStyleSheet();
+  slow.replaceSync('.nd-code-view-line, .nd-code-view-line * { &, &::after { animation-duration: 60s } }');
+  beforeEach(() => {
+    document.adoptedStyleSheets.push(slow);
+  });
+  afterEach(() => {
+    document.adoptedStyleSheets = document.adoptedStyleSheets.filter((sheet) => sheet !== slow);
+  });
+
   test.each([
     ['middle', false],
     ['middle', true],
