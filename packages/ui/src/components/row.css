@@ -95,15 +95,9 @@
     &[data-chosen] {
       background: var(--nd-row-selected);
 
-      &::before {
-        content: '';
-        position: absolute;
-        inset-block: 0.3125rem;
-        inset-inline-start: 0.125rem;
-        inline-size: 0.1875rem;
-        border-radius: 99rem;
-        background: var(--nd-accent);
-        pointer-events: none;
+      /* The weight says it also without the color. */
+      & .nd-row-title {
+        font-weight: var(--nd-weight-strong);
       }
     }
 
@@ -112,9 +106,9 @@
     }
 
     @media (forced-colors: active) {
-      &[data-chosen]::before {
-        background: Highlight;
-        forced-color-adjust: none;
+      &[data-chosen] {
+        outline: 1px solid Highlight;
+        outline-offset: -1px;
       }
 
       &[data-highlighted] {
@@ -584,8 +578,15 @@
     font-weight: var(--nd-weight-strong);
   }
 
+  /* A small head is quieter than the rows below it. */
   .nd-row-group:not([data-card='']) > .nd-row[data-title] {
-    color: var(--nd-rail-title);
-    font-size: var(--nd-text-s);
+    color: var(--nd-dim);
+
+    & .nd-row-title {
+      font-size: var(--nd-head-size);
+      font-weight: var(--nd-head-weight);
+      letter-spacing: var(--nd-head-space);
+      text-transform: var(--nd-head-case);
+    }
   }
 }

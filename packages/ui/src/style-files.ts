@@ -89,7 +89,7 @@ export const styleFiles = {
     row: 'base button icons tooltip',
     'row-links': 'base list tone',
     say: 'base',
-    'scroll-area': 'base icons',
+    'scroll-area': 'base',
     'scroll-body': 'base',
     'search-dialog': 'base button choice-list dialog icons scroll-body',
     segmented: 'base radio-group',
