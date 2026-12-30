@@ -24,9 +24,16 @@ The attributes of an `img` go to the picture: `referrerPolicy`, `crossOrigin`, `
 `srcSet`, `sizes`, `onLoad` and `onError`. For a foreign address, `referrerPolicy="no-referrer"` does not tell it which page
 shows the picture. Without the property, the picture loads only when it comes near the window.
 
-## Show a thumbnail
+## Show a small picture
 
-`size="small"` is a picture with a fixed height. For some of them in one line, use an [Image strip](../data/image-strip.md).
+With `size="small"`, the picture is complete and in its own form, at most 7.5 rem high and 16 rem wide. It never becomes larger
+than it is. Use it for a picture that a person sent, for example a screenshot: a person can still see what it is.
+
+- Give `width` and `height`. Then its place has the correct form from the start. Without them, the place keeps its height.
+- For some thumbnails in one line, use an [Image strip](../data/image-strip.md). They all have one height, so the sides of a
+  very wide picture are cut.
+
+[Small pictures of a message](../../../examples/prose-image/small.tsx)
 
 ## Properties
 

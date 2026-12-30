@@ -301,6 +301,9 @@
     --nd-stop-current: var(--nd-ink);
     --nd-stop-fill: #f7b500;
 
+    /* Below a transparent picture. Dark letters are readable on it, and white ones too. */
+    --nd-picture-clear: light-dark(#e9ecea, #8d9599);
+
     /* The light of a jump, below the text of a message, a row or a line of code. `flash.css` has its strongest moment. */
     --nd-light: light-dark(#ffdd00, #664400);
 

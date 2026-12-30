@@ -15,7 +15,10 @@ interface ProseImageBase extends Omit<NativeProps<'button'>, 'children' | 'value
   /** The size of the picture in pixels. Without both, the picture gets a box with a fixed form. */
   width?: number;
   height?: number;
-  /** `small` is a thumbnail with a fixed height. For some of them in one line, use `ImageStrip`. */
+  /**
+   * `small` is the complete picture, at most 7.5 rem high and 16 rem wide, for example a picture that a person sent. For some
+   * thumbnails in one line, use `ImageStrip`.
+   */
   size?: 'medium' | 'small';
 }
 
@@ -42,7 +45,7 @@ export const ProseImage = withRef(function ProseImage(
         {...rest}
         ref={joined}
         picture={picture}
-        small={size === 'small'}
+        size={size === 'small' ? 'small' : undefined}
         onClick={(event) => {
           onClick?.(event);
           if (event.defaultPrevented) return;

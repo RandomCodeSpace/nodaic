@@ -104,3 +104,17 @@
 .test-low {
   max-block-size: 120px;
 }
+
+.test-small-cells > table {
+  table-layout: fixed;
+  width: 320px;
+  border-collapse: collapse;
+}
+
+.test-small-cells td {
+  padding: 0;
+}
+
+.test-small-cells td:first-child {
+  width: 120px;
+}

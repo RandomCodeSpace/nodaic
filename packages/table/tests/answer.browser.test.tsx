@@ -4,6 +4,7 @@ import { cdp, page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import { Dialog, Prose, Table } from '@nodaic/ui';
 import { cutEdges } from '../../ui/tests/cut-edges.ts';
+import { FileLink } from '@nodaic/ui';
 import { AnswerTable, type AnswerText } from '../src/answer/index.ts';
 import { TableTranslation } from '../src/index.ts';
 import { answers, files, heads, inText, many, Plain, runColumns, runs } from './answer-examples.tsx';
@@ -956,4 +957,27 @@ test('the box has a role and the name of the table only while it scrolls', async
       .getAttributeNames()
       .filter((name) => /^(?:aria-.+|tabindex)$/.test(name)),
   ).toEqual([]);
+});
+
+test('the number of a line stays with the name of its file', async () => {
+  const paths = ['data-model.md', 'src/credit-notes/monthly-credit.ts'];
+  const words = 'Some words that say what is wrong in this file, and what a person can do about it now.';
+  await render(
+    <Files
+      rows={paths.map((path) => [
+        { text: path, node: <FileLink path={path} lines="124" href="/a" /> },
+        '12 KB',
+        '1 s',
+        'failed',
+        words.repeat(2),
+      ])}
+    />,
+  );
+  const numbers = [...document.querySelectorAll('.nd-file-link-lines')];
+  expect(numbers).toHaveLength(2);
+  for (const number of numbers) {
+    const cell = number.closest('td')?.getBoundingClientRect() ?? new DOMRect();
+    expect(number.getClientRects()).toHaveLength(1);
+    expect(number.getBoundingClientRect().left - cell.left).toBeGreaterThan(60);
+  }
 });
