@@ -65,7 +65,7 @@
   .nd-menu-head {
     display: flex;
     flex: none;
-    align-items: center;
+    align-items: start;
     gap: 0.25rem;
     touch-action: none;
 
@@ -75,7 +75,7 @@
     }
   }
 
-  /* As high as the first line of the title, and its mark starts with the content. */
+  /* Level with the first line of the title and with the close button, and its mark starts with the content. */
   .nd-button.nd-menu-back {
     margin-block: calc((1.5rem - var(--nd-control)) / 2);
     margin-inline-start: calc((1rem - var(--nd-control)) / 2);
