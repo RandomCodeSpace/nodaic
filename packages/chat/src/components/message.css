@@ -9,8 +9,12 @@
     /* A shadow and a focus line need this room. The browser cuts what is outside a message. */
     padding: 0.5rem var(--nd-conversation-over, 0.5rem);
     margin-inline: calc(var(--nd-conversation-over, 0px) * -1);
-    /* For the light after a jump to it */
+    /* For the light after a jump to it: `flash.css`. Without the light, nobody sees the corners. */
     border-radius: var(--nd-radius-m);
+
+    &[data-nd-flash] {
+      corner-shape: var(--nd-corner);
+    }
 
     &[data-avatar] {
       grid-template-columns: auto minmax(0, 1fr);

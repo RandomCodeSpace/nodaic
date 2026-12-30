@@ -9,6 +9,7 @@
       outline: none;
     }
     &:focus-visible [data-active] {
+      corner-shape: var(--nd-corner);
       outline: 2px solid var(--nd-focus);
       outline-offset: -2px;
     }
@@ -26,6 +27,10 @@
     border-radius: var(--nd-radius-s);
     cursor: pointer;
     user-select: none;
+    /* The light of a jump has the corners of the row: `flash.css`. */
+    &[data-nd-flash] {
+      corner-shape: var(--nd-corner);
+    }
     @media (hover: hover) {
       &:hover {
         background: var(--nd-fill);

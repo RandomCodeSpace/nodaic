@@ -21,7 +21,6 @@
     flex: 0 1 auto;
     align-items: center;
     min-inline-size: 0;
-    border-radius: var(--nd-radius-xs);
     color: var(--nd-dim);
     font-variant-numeric: tabular-nums;
     line-height: var(--nd-text-s-line);
@@ -120,7 +119,6 @@
       content: '';
       position: absolute;
       inset: 0;
-      border-radius: inherit;
     }
 
     /* A short time, for example "4s", is less than 44 px wide before the changes start. The side of the line is free. */

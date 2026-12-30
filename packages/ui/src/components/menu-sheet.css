@@ -16,6 +16,7 @@
       margin: 0 auto;
       padding-block-end: max(var(--nd-modal-space), env(safe-area-inset-bottom));
       border-radius: var(--nd-radius-window) var(--nd-radius-window) 0 0;
+      corner-shape: var(--nd-corner);
     }
   }
 

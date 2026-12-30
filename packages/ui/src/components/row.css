@@ -122,6 +122,11 @@
       }
     }
 
+    /* The light of a jump has the corners of the row: `flash.css`. */
+    &[data-nd-flash] {
+      corner-shape: var(--nd-corner);
+    }
+
     &[data-highlighted] {
       background: var(--nd-highlight);
     }

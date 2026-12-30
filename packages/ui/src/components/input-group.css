@@ -60,6 +60,8 @@
       min-block-size: var(--nd-field);
       border-width: 0.25rem;
       border-radius: var(--nd-radius-m);
+      /* A field can have its buttons without `button.css`, so it says the form itself, also at rest. */
+      corner-shape: var(--nd-corner);
       background-clip: padding-box;
       color: var(--nd-dim);
 

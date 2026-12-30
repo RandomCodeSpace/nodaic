@@ -81,6 +81,8 @@
     max-block-size: calc(var(--nd-room, 100dvh) - 2rem);
     margin: auto;
     border-radius: var(--nd-radius-window);
+    /* The look of a window draws it: `.nd-modal`. */
+    corner-shape: var(--nd-corner);
 
     &[data-size='medium'] {
       inline-size: min(var(--nd-dialog-m), 100vw - min(2rem, 5vw));
@@ -159,6 +161,8 @@
     max-block-size: 80dvh;
     margin: auto;
     border-radius: var(--nd-radius-window);
+    /* The look of a window draws it: `.nd-modal`. */
+    corner-shape: var(--nd-corner);
 
     /* Beside the list with its row, or below or above it. Its size is the room there. */
     &[data-beside] {
