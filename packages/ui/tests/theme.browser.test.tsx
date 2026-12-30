@@ -321,7 +321,16 @@ describe('less movement', () => {
     };
     time('steps');
     const times = Array.from({ length: 10 }, (_, at) => time(at % 2 === 0 ? 'none' : 'steps'));
-    expect(Math.min(...times)).toBeLessThan(5);
+    // A variable that each element gets costs time for the complete page, so it is the measure on each computer.
+    const all = Array.from({ length: 5 }, (_, at) => {
+      document.documentElement.style.setProperty('--test', String(at));
+      const start = performance.now();
+      expect(getComputedStyle(document.querySelector('.nd-spinner') ?? document.body).color).not.toBe('');
+      return performance.now() - start;
+    });
+    document.documentElement.style.removeProperty('--test');
+    // Firefox gives only complete milliseconds.
+    expect(Math.min(...times)).toBeLessThan(Math.max(2, Math.min(...all) / 2));
   });
 
   test.each([undefined, 'less', 'steps', 'none'])(
