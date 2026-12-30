@@ -29,6 +29,13 @@
     color: var(--nd-dim);
   }
 
+  .nd-cut-name-own {
+    display: flex;
+    flex: 0 1 auto;
+    min-inline-size: 0;
+    max-inline-size: 100%;
+  }
+
   .nd-cut-name-start {
     flex: 0 1 auto;
     min-inline-size: 0;

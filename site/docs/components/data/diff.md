@@ -21,6 +21,9 @@ Alone, a diff is a well: it has the ground of all code and round corners. In a p
 
 A tag shows the status of the file, but not for a normal change. `statusTag` shows it always, or never.
 
+The head is one line while the name of the file has room. The path gives way in its folder, and only then `aside` goes to
+the next line. The words beside a control in `aside` are quiet, so the name of the file is the strong one.
+
 ## Read a text that can be wrong
 
 `parseDiff` never throws. If the text is wrong, the result has a `fault` with a `reason` and a `line`. The files have all

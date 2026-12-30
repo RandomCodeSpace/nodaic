@@ -40,6 +40,8 @@ arrow at the start that points to it. In a range, the arrow is at the first line
 selected line has a wide bar and a color, so one line can be both. A screen reader says that the first line is the present
 one (`aria-current`).
 
+An added or a removed line keeps its clean color: without movement it has no light, only the mark.
+
 ## Keep the place of the reader
 
 `scrollRef` is the box that scrolls. Keep its `scrollTop` in the `scroll` event, and set it in a layout effect. The view is

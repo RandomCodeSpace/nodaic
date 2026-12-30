@@ -224,6 +224,7 @@ export const Diff = withRef(function Diff<Path extends string>(
   const kind = oneOf<DiffStatus>(status, ['changed', 'added', 'removed', 'renamed'], 'changed');
   const now = oneOf(state, states, 'ready');
   const small = size === 'small';
+  const moved = oldPath !== undefined && oldPath !== '' && oldPath !== path;
   const textless = now === 'binary' || now === 'unchanged' || now === 'whitespace';
   const given = textless ? undefined : hunks;
   const [sum, minus] = useMemo(() => [count(given, 'added'), count(given, 'removed')], [given]);
@@ -252,10 +253,15 @@ export const Diff = withRef(function Diff<Path extends string>(
             }
           </Tag>
         ) : null}
-        {small ? (
-          <span className="nd-diff-path nd" translate="no">
+        {small || !moved ? (
+          <span
+            className="nd-diff-path nd"
+            data-nd-name={small ? undefined : path.slice(path.search(/[^/\\]*$/))}
+            title={path}
+            translate="no"
+          >
             <span className="nd-diff-names nd" dir="ltr">
-              {oldPath && oldPath !== path ? (
+              {moved ? (
                 <>
                   <span className="nd-diff-from nd">{oldPath}</span>
                   {/* An icon, because `→` is in a font file of its own, and the line would move when it comes. */}
@@ -264,21 +270,17 @@ export const Diff = withRef(function Diff<Path extends string>(
                   </span>
                 </>
               ) : null}
-              <FileName path={path} />
+              <FileName path={path} inOne={!small} />
             </span>
           </span>
         ) : (
           <span className="nd-diff-path nd" data-full="" dir="ltr" translate="no">
-            {oldPath && oldPath !== path ? (
-              <>
-                <span className="nd-diff-from nd">
-                  <FullName path={oldPath} />
-                </span>{' '}
-                <span className="nd-diff-to nd">
-                  <ArrowRightIcon />
-                </span>{' '}
-              </>
-            ) : null}
+            <span className="nd-diff-from nd">
+              <FullName path={oldPath} />
+            </span>{' '}
+            <span className="nd-diff-to nd">
+              <ArrowRightIcon />
+            </span>{' '}
             <FullName path={path} />
           </span>
         )}
