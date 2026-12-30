@@ -2,6 +2,7 @@
 import {
   useCallback,
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -91,7 +92,7 @@ export const CommandPalette = withRef(function CommandPalette<Label extends stri
     },
     [onOpenChange],
   );
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!shortcut) return undefined;
     function press(event: KeyboardEvent): void {
       if (

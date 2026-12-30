@@ -4,7 +4,6 @@ import {
   cloneElement,
   createContext,
   useContext,
-  useEffect,
   useId,
   useRef,
   useState,
@@ -74,7 +73,8 @@ export const Tooltip = withRef(function Tooltip<Hint extends ReactNode>(
   const delay = useContext(DelayContext);
   const [open, setOpen] = useState<{ element: Element; by: Opener } | null>(null);
   const off = disabled || text === undefined || text === null || text === '' || text === false;
-  useEffect(() => {
+  // Before the first picture, so that the first press or hover counts
+  useLayoutEffect(() => {
     if (off) return undefined;
     const remove = addTip(id, {
       delay,

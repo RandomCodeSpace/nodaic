@@ -3,6 +3,7 @@
 import { Popover as BasePopover } from '@base-ui/react/popover';
 import {
   useEffect,
+  useLayoutEffect,
   useId,
   useMemo,
   useRef,
@@ -250,10 +251,10 @@ function goInto(popup: HTMLElement, target: FocusTarget | undefined): void {
  */
 function usePressOn(shown: boolean, anchor: PopupAnchor | null | undefined, close: () => boolean): void {
   const latest = useRef(close);
-  useEffect(() => {
+  useLayoutEffect(() => {
     latest.current = close;
   });
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!shown || !anchor) return undefined;
     // The end of the press that opened it does not close it.
     let started = false;

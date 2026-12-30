@@ -111,7 +111,7 @@ export function useMenuState({
   const last = useRef<Opening | null>(null);
   const latestRef = useRef<Change>(refuse);
   const opening = open === undefined ? own : open ? (own ?? (needsPress ? null : byCode)) : null;
-  // This is all that a closed menu does.
+  // After a close
   useEffect(() => {
     if (opening) last.current = opening;
     else if (last.current) {
@@ -120,6 +120,10 @@ export function useMenuState({
       if (lostRef.current) giveFocus(back ?? control, finalFocus);
       onClosed?.();
     }
+  });
+  // This is all that a closed menu does. A `useEffect` runs some time after the button is in the page, and a press before it
+  // would do nothing.
+  useLayoutEffect(() => {
     const change: Change = (next, reason) => {
       if (!ask(onOpenChange, next !== null, reason)) return false;
       if (next || open === undefined) setOwn(next);
