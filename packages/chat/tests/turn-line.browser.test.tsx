@@ -300,6 +300,8 @@ test.runIf(server.browser === 'chromium')(
 
 test('the word of a turn that stopped has the color of a text, and its facts are quiet', async () => {
   await render(<TurnLine state="stopped" time="4s" detail="Text" />);
+  // The pointer of an earlier test can be over the line, and then all of it is in the color of a text.
+  await userEvent.hover(document.documentElement, { position: { x: 790, y: 890 } });
   const [state, line] = ['.nd-turn-state', '.nd-turn-text'].map((part) =>
     color(document.querySelector(part)),
   );
