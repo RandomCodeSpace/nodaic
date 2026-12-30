@@ -28,6 +28,35 @@ import '@nodaic/ui/css/page.css';
 
 It works for `@nodaic/ui` and `@nodaic/chat`. For the other packages, import their `styles.css`.
 
+## Join the parts that load ahead
+
+An application can load its next parts with `import()` while a person looks at the first page. Then each component is a file of
+its own, and each file costs time. `readAhead` joins them: all styles of these parts are one file, and the code of each part is
+one file. The other styles of Nodaic that come later are one file too.
+
+```ts
+import { nodaicStyles, readAhead } from '@nodaic/ui/vite';
+import { defineConfig } from 'vite';
+
+export default defineConfig({
+  plugins: [nodaicStyles()],
+  build: {
+    rolldownOptions: {
+      output: { codeSplitting: { groups: readAhead(['src/settings.tsx', 'src/usage.tsx']) } },
+    },
+  },
+});
+```
+
+- Give the modules in the order in which the application loads them. The paths start from the folder where the build runs, or
+  from `root`.
+- What the first page needs stays in its files. The rest has only the components that the parts really use.
+- Put your own groups before these, for example for a test page that shares code with a part.
+- `not` leaves out modules, for example a library that a part only names. Use it only for modules that need nothing else.
+
+Start each part one time from the built files after a change of your groups. If two files need each other, the build shows no
+fault, but the part does not start.
+
 ## Load one file for each component
 
 `@nodaic/ui/styles.css` has the styles of all components. A smaller page is possible: each component also has a

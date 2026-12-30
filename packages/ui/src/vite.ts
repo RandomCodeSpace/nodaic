@@ -1,5 +1,7 @@
 import { styleFiles } from './style-files.ts';
 
+export { readAhead, type ReadAheadGroup, type ReadAheadOptions } from './read-ahead.ts';
+
 /** The part of a Vite plugin that this one has. So the types need no Vite. */
 export interface NodaicStylesPlugin {
   name: string;
@@ -10,9 +12,11 @@ export interface NodaicStylesPlugin {
 
 type Package = keyof typeof styleFiles;
 
+// From npm, or linked to the folder of the repository, which can be a worktree
 const component =
-  /[/\\](?:@nodaic|nodaic[/\\]packages)[/\\](ui|chat)[/\\]dist[/\\]components[/\\]([\w-]+)\.js$/;
-const style = /[/\\](?:@nodaic|nodaic[/\\]packages)[/\\](?:ui|chat)[/\\]dist[/\\]css[/\\][\w-]+\.css$/;
+  /[/\\](?:@nodaic|nodaic[/\\](?:[\w.-]+[/\\])?packages)[/\\](ui|chat)[/\\]dist[/\\]components[/\\]([\w-]+)\.js$/;
+const style =
+  /[/\\](?:@nodaic|nodaic[/\\](?:[\w.-]+[/\\])?packages)[/\\](?:ui|chat)[/\\]dist[/\\]css[/\\][\w-]+\.css$/;
 
 function needsOf(from: Package, name: string): string | undefined {
   const files: Readonly<Record<string, string>> = styleFiles[from];
