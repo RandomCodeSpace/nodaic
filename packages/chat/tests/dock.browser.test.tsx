@@ -80,6 +80,15 @@ describe('the dock', () => {
       .toBe(false);
   });
 
+  test('an empty field in it has one line, and grows with the text', async () => {
+    await render(<Chat dock={<Composer onSend={nothing} />} />);
+    const sheet = find('.nd-composer-sheet');
+    const line = Number.parseFloat(getComputedStyle(sheet).lineHeight);
+    expect(sheet.offsetHeight).toBeLessThan(2 * line);
+    await userEvent.fill(page.getByRole('textbox'), 'One\nTwo\nThree');
+    expect(sheet.offsetHeight).toBeGreaterThan(3 * line);
+  });
+
   test('has the color of a card and of the page', async () => {
     const conversation = <Conversation dock="Answer">{many}</Conversation>;
     const screen = await render(<Card>{conversation}</Card>);
@@ -154,10 +163,50 @@ describe('the width', () => {
     expect(size('#m1').left + 8 - place.left).toBe(24);
     expect(size('.nd-composer').left).toBe(size('#m1').left + 8);
     expect(size('.nd-composer').right).toBe(size('#m1').right - 8);
-    const { left, right } = size('.nd-conversation-jump');
-    expect(Math.abs((left + right) / 2 - (place.left + place.right) / 2)).toBeLessThan(1);
     await expectNoFaults();
   });
+
+  test.each([
+    [1280, 'medium', 'ltr'],
+    [1280, 'medium', 'rtl'],
+    [1280, 'full', 'ltr'],
+    [700, 'full', 'rtl'],
+    [390, 'medium', 'ltr'],
+    [390, 'full', 'rtl'],
+  ] as const)(
+    'the button to the end stands at the end of the lines: %i px, %s, %s',
+    async (width, form, direction) => {
+      await page.viewport(width, 600);
+      document.documentElement.dir = direction;
+      onTestFinished(() => {
+        document.documentElement.dir = '';
+      });
+      const props = { ...(form === 'full' ? { width: form } : {}), rail, toEndButton: true };
+      const screen = await render(<Chat {...props} dock={<Composer onSend={nothing} />} />);
+      const hasRail = width > 576;
+      await (hasRail ? expect.element(page.getByRole('slider')).toBeVisible() : wait(100));
+      const line = size('.nd-composer');
+      const [end, side] = direction === 'ltr' ? (['right', 1] as const) : (['left', -1] as const);
+      const isBeside = (newMessages?: number): void => {
+        const jump = size('.nd-conversation-jump');
+        expect(jump[end]).toBeCloseTo(line[end], 1);
+        expect(jump.width).toBeGreaterThanOrEqual(44);
+        if (newMessages === undefined) expect(jump.width).toBe(44);
+        if (!hasRail) return;
+        const marks = size('[role="slider"]');
+        expect(((direction === 'ltr' ? marks.left : marks.right) - jump[end]) * side).toBeGreaterThanOrEqual(
+          -0.1,
+        );
+      };
+      isBeside();
+      await screen.rerender(<Chat {...props} newMessages={12} dock={<Composer onSend={nothing} />} />);
+      isBeside(12);
+      // Without a field, it stands at the end of the text.
+      await screen.rerender(<Chat {...props} />);
+      const text = size('[data-from="assistant"] > .nd-message-body');
+      expect(size('.nd-conversation-jump')[end]).toBeCloseTo(text[end], 1);
+    },
+  );
 
   test.each([
     [1280, 'medium', 'ltr'],

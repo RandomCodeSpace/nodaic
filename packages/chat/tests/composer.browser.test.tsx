@@ -1,6 +1,6 @@
 import { createRef, useRef, useState, type ReactElement } from 'react';
-import { Button, IconButton, MenuItem, ScrollArea, SearchIcon, Text } from '@nodaic/ui';
-import { describe, expect, test, vi } from 'vitest';
+import { Button, IconButton, MenuItem, ScrollArea, SearchIcon, Text, TextInput } from '@nodaic/ui';
+import { describe, expect, onTestFinished, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import {
@@ -888,4 +888,67 @@ test('stop has the size of the send button', async () => {
   expect(sizeOf('Stop')).toEqual([32, 32]);
   expect(sizeOf('Send')).toEqual([32, 32]);
   await expectNoFaults();
+});
+
+describe('a field that is off', () => {
+  test.each([
+    ['paper', 'light'],
+    ['paper', 'dark'],
+    ['transit', 'light'],
+    ['transit', 'dark'],
+  ] as const)('looks as each other field that is off: %s %s', async (look, scheme) => {
+    setLook(look, scheme);
+    onTestFinished(() => setLook('paper', 'light'));
+    const screen = await render(
+      <>
+        <TextInput disabled aria-label="Other" placeholder="Off" />
+        <Composer disabled onSend={nothing} placeholder="Off" />
+      </>,
+    );
+    const [other, off] = [getComputedStyle(find('.nd-input')), getComputedStyle(find('.nd-composer'))];
+    expect(off.backgroundColor).toBe(other.backgroundColor);
+    expect(off.boxShadow).toBe(other.boxShadow);
+    const word = (selector: string): string => getComputedStyle(find(selector), '::placeholder').color;
+    expect(word('.nd-composer-text')).toBe(word('.nd-input'));
+    await expectNoFaults();
+    // Over a page, its words must not show through.
+    await screen.rerender(<Composer disabled raised onSend={nothing} />);
+    const raised = getComputedStyle(find('.nd-composer'));
+    expect(raised.backgroundColor).not.toMatch(/, 0(\.\d+)?\)$|\/ 0(\.\d+)?\)$/u);
+    // It is active again, and it is a card again.
+    await screen.rerender(<Composer onSend={nothing} />);
+    expect(getComputedStyle(find('.nd-composer')).boxShadow).not.toBe(other.boxShadow);
+  });
+
+  test('takes no words, no files and no focus, and its own buttons still work', async () => {
+    const [send, files, press] = [vi.fn<Send>(), vi.fn<(all: File[]) => void>(), vi.fn<() => void>()];
+    await render(
+      <Composer
+        disabled
+        reason="This conversation is in the archive."
+        defaultValue="A draft"
+        onSend={send}
+        onFiles={files}
+        start={<Button onClick={press}>Model</Button>}
+      />,
+    );
+    const textbox = page.getByRole('textbox', { name: 'Message' });
+    await expect.element(textbox).toBeDisabled();
+    textbox.element().focus();
+    expect(document.activeElement).not.toBe(textbox.element());
+    await page.getByRole('button', { name: 'Model' }).click();
+    expect(press).toHaveBeenCalledOnce();
+    await expect.element(page.getByRole('button', { name: 'Send' })).toHaveAttribute('aria-disabled', 'true');
+    const data = new DataTransfer();
+    data.items.add(new File(['a'], 'a.txt'));
+    for (const kind of ['dragover', 'drop'])
+      find('.nd-composer').dispatchEvent(
+        new DragEvent(kind, { dataTransfer: data, bubbles: true, cancelable: true }),
+      );
+    find('.nd-composer').dispatchEvent(new SubmitEvent('submit', { bubbles: true, cancelable: true }));
+    await frame();
+    expect(document.querySelector('.nd-composer-drop')).toBeNull();
+    expect([send.mock.calls.length, files.mock.calls.length]).toEqual([0, 0]);
+    await expect.element(textbox).toHaveValue('A draft');
+  });
 });

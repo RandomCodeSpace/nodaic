@@ -110,8 +110,15 @@ describe('CopyButton with words', () => {
     const worded = screen.getByRole('button');
     await expect.element(worded).toHaveAccessibleName('Copy code');
     const { width } = worded.element().getBoundingClientRect();
+    // A test of an application has no CSS, and the name must be right there too.
+    const read = (): string[] =>
+      [...worded.element().querySelectorAll('.nd-copy-word:not([aria-hidden])')].map(
+        (word) => word.textContent,
+      );
+    expect(read()).toEqual(['Copy code']);
     await worded.click();
     await expect.element(worded).toHaveAccessibleName('Copied');
+    expect(read()).toEqual(['Copied']);
     expect(write).toHaveBeenCalledWith('abc');
     expect(worded.element().getBoundingClientRect().width).toBe(width);
     await screen.rerender(<CopyButton showLabel label="Copy code" text={noWords} />);

@@ -50,6 +50,25 @@
         outline-offset: -1px;
       }
     }
+
+    /* The quiet ground of each field that is off, and no card. Its buttons still work, so they stay as they are. */
+    &[data-off] {
+      --nd-composer-edge: inset 0 0 0 1px var(--nd-line);
+      --nd-composer-off: color-mix(in srgb, var(--nd-field-fill) 50%, transparent);
+      background: var(--nd-composer-off);
+
+      /* It lies over the page, so the words of the page must not show through. */
+      &[data-raised] {
+        background: var(--nd-surface);
+        box-shadow:
+          var(--nd-composer-edge),
+          inset 0 0 0 100vmax var(--nd-composer-off);
+      }
+
+      @media (forced-colors: active) {
+        border-color: GrayText;
+      }
+    }
   }
 
   /* The application can give parts that draw nothing now. */
@@ -150,7 +169,12 @@
     position: relative;
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    min-block-size: calc(2lh + 0.75rem);
+    /* Alone on a page, it says that a longer text is welcome. A dock takes its room from the conversation. */
+    min-block-size: calc(var(--nd-draft-lines, 2) * 1lh + 0.75rem);
+
+    @media (pointer: coarse) {
+      min-block-size: max(2.75rem, calc(var(--nd-draft-lines, 2) * 1lh + 0.75rem));
+    }
   }
 
   /* The two have the same text in the same place, so each value that moves a letter is here. */
@@ -202,6 +226,10 @@
 
     &:disabled {
       color: var(--nd-faint);
+
+      &::placeholder {
+        color: var(--nd-off);
+      }
     }
   }
 

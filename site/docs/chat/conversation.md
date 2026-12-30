@@ -147,7 +147,8 @@ and its message. The text stays selected.
 With the keyboard, `Tab` goes from the text to the first button. After the last button, it goes on behind the text. `Escape`
 closes only the bar and gives the focus back. The page gets the next `Escape`.
 
-With a finger, the bar stands at the lower edge of the box, above the keyboard. The menu of the phone is at the
+With a finger, the bar stands near the lower edge of the box, above the keyboard and the button to the end. If a handle of
+the selection is there, the bar stands at the upper edge. The menu of the phone is at the
 text. If your own box has something over its lower edge, set `scroll-padding-block-end` on it.
 
 [Quote a part in the next message](../../examples/conversation/quote.tsx)

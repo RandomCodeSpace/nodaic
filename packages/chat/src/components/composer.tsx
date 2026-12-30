@@ -146,6 +146,10 @@ type Answer =
 
 type Permission =
   | {
+      /**
+       * The complete field is off, for example in a view that takes no messages. It takes no words and no files, and it
+       * cannot send. Your own buttons in it still work. If only the sending is off, use `canSend`.
+       */
       disabled?: boolean | undefined;
       /** If the message can be sent. Without it, a text or a file is necessary. */
       canSend?: boolean | undefined;
@@ -309,7 +313,8 @@ export const Composer = withRef(function Composer(
     // Without this, the browser would leave the page and open the file.
     event.preventDefault();
     if (filesOff || disabled) event.dataTransfer.dropEffect = 'none';
-    setDrop(true);
+    // The note must not ask for files if the field is off.
+    setDrop(!disabled || Boolean(filesOff));
   };
 
   const leave = (event: DragEvent): void => {
@@ -387,6 +392,7 @@ export const Composer = withRef(function Composer(
       data-invalid={tooLong || undefined}
       data-hide={hidden ? hide : undefined}
       data-raised={raised ? '' : undefined}
+      data-off={disabled ? '' : undefined}
       data-by-key={byKey ? '' : undefined}
       data-inline={inline ? '' : undefined}
       data-size={size === 'large' || size === 'medium' ? size : undefined}

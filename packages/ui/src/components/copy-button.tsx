@@ -84,15 +84,20 @@ export const CopyButton = withRef(function CopyButton(
           {icon}
           {/* All words have the same place, so the button is always as wide as the longest one. */}
           <span className="nd-copy-words nd">
-            {[name, words.copied, words.copyFailed].map((word, index) => (
-              <span
-                key={word}
-                className="nd-copy-word nd"
-                data-shown={index === (result === 'copied' ? 1 : result === 'failed' ? 2 : 0) || undefined}
-              >
-                {word}
-              </span>
-            ))}
+            {[name, words.copied, words.copyFailed].map((word, index) => {
+              const shown = index === (result === 'copied' ? 1 : result === 'failed' ? 2 : 0);
+              return (
+                <span
+                  key={word}
+                  className="nd-copy-word nd"
+                  data-shown={shown || undefined}
+                  // The name must be right without the CSS too.
+                  aria-hidden={shown ? undefined : true}
+                >
+                  {word}
+                </span>
+              );
+            })}
           </span>
         </Button>
       ) : (
