@@ -10,7 +10,12 @@ export default defineConfig({
   timeout: process.env['CI'] ? 45_000 : 15_000,
   forbidOnly: Boolean(process.env['CI']),
   reporter: process.env['CI'] ? [['github'], ['list']] : 'list',
-  use: { baseURL: `http://localhost:${String(port)}`, trace: 'retain-on-failure' },
+  // A page that hangs says its name early, and not only that the time is over.
+  use: {
+    baseURL: `http://localhost:${String(port)}`,
+    navigationTimeout: 30_000,
+    trace: 'retain-on-failure',
+  },
   webServer: [
     {
       command: `pnpm --filter example-pipeline exec vite preview --port ${String(port)} --strictPort`,
