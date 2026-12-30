@@ -135,7 +135,7 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ Reader }",
     "ignore": ["react", "react-dom"],
-    "limit": "29.4 kB"
+    "limit": "29.5 kB"
   },
   {
     "name": "Popover, Dialog, ConfirmDialog and Drawer",

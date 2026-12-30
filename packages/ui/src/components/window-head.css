@@ -1,0 +1,37 @@
+@layer nodaic.parts {
+  /* The title at the start, and the state of the window at the end. Without room for both, the state has its own line. */
+  .nd-window-head {
+    display: flex;
+    flex: none;
+    flex-wrap: wrap;
+    /* The words of both stand on one line. */
+    align-items: baseline;
+    column-gap: 0.75rem;
+    min-inline-size: 0;
+
+    /* The title. It takes all the room before the state. */
+    & > :is(.nd-modal-title, .nd-popover-title) {
+      flex: 1 1 auto;
+      min-inline-size: 0;
+      max-inline-size: 100%;
+      padding-inline-end: 0;
+    }
+  }
+
+  .nd-window-aside {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    color: var(--nd-dim);
+    font-size: var(--nd-text-s);
+    line-height: var(--nd-text-s-line);
+
+    /* The line of its words, also if a meter or a tag is the first part. */
+    &::before {
+      content: '\200b';
+      margin-inline-end: -0.5rem;
+    }
+  }
+}

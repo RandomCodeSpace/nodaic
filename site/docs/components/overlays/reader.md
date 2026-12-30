@@ -31,9 +31,9 @@ window stays bright. `Escape` and a press on the window close only the reader. T
 
 ## Fill the head and the foot
 
-`aside` is something small beside the title, for example a count or a [Tag](../data/tag.md). The head then stays on one
-line, and a long title is cut. `hints` are the keys that work in the reader. They stand in a quiet line at the bottom, or
-beside the `actions`. A phone does not show them. A [Dialog](dialog.md) and a [Drawer](drawer.md) have the same places.
+`aside` is something small at the end of the head, before the close button, for example a count or a
+[Tag](../data/tag.md). If the title is too long, it is below the title. `hints` are the keys that work in the reader. They stand in a quiet line at the bottom, or
+beside the `actions`. A phone does not show them. A [Dialog](dialog.md) and a [Drawer](drawer.md) have the same places, and a [Popover](popover.md) has an `aside`.
 
 ## Close it
 

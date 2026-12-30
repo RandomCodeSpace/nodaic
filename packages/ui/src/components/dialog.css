@@ -201,7 +201,7 @@
 
     /* A look into a file or a row beside the list: a small window */
     .nd-reader > &,
-    .nd-reader > .nd-modal-head > & {
+    .nd-reader > .nd-window-head > & {
       font-size: var(--nd-title-s);
       line-height: var(--nd-title-s-line);
     }
@@ -213,34 +213,9 @@
     contain: inline-size;
   }
 
-  /* The title and something beside it, on one line. A long title is cut. */
-  .nd-modal-head {
-    display: flex;
-    flex: none;
-    align-items: center;
-    gap: 0.75rem;
-    min-inline-size: 0;
-    padding-inline-end: calc(var(--nd-control) - 0.25rem);
-
-    & > .nd-modal-title {
-      flex: 0 1 auto;
-      min-inline-size: 0;
-      padding-inline-end: 0;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-  }
-
-  .nd-modal-aside {
-    display: flex;
-    flex: none;
-    max-inline-size: 70%;
-    align-items: center;
-    gap: 0.5rem;
-    min-inline-size: 0;
-    color: var(--nd-dim);
-    font-size: var(--nd-text-s);
+  /* The room for the button at the corner. The state of the window ends before it. */
+  .nd-modal > .nd-window-head {
+    padding-inline-end: var(--nd-control);
   }
 
   .nd-modal-description {
@@ -500,7 +475,7 @@
       }
     }
 
-    .nd-modal-handle + :is(.nd-modal-title, .nd-modal-head) {
+    .nd-modal-handle + :is(.nd-modal-title, .nd-window-head) {
       touch-action: none;
     }
 

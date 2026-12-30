@@ -147,7 +147,7 @@ export function followPull(popup: HTMLElement, close: () => void): () => void {
     const { target } = event;
     if (!event.isPrimary || event.button !== 0 || !(target instanceof Element) || !onPhone()) return;
     if (
-      !target.closest('.nd-modal-handle, .nd-modal-title, .nd-modal-head') ||
+      !target.closest(`.nd-modal-handle, .nd-modal-title, .nd-window-head`) ||
       target.closest('a, button, input')
     )
       return;

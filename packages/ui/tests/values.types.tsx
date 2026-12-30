@@ -296,6 +296,9 @@ export const places = [
   <ui.Dialog key="" trigger={button} aria-label="Files" search={<ui.SearchInput label="Search" />}>
     Files
   </ui.Dialog>,
+  <ui.Popover key="" trigger={button} title="Files" aside="3" />,
+  // @ts-expect-error -- without a title, there is no head with a place for it
+  <ui.Popover key="" trigger={button} aria-label="Files" aside="3" />,
   // @ts-expect-error -- the search is the head, so there is no title
   <ui.Dialog key="" trigger={button} title="Files" search={<ui.SearchInput label="Search" />} />,
   // @ts-expect-error -- a screen reader needs the name of the window

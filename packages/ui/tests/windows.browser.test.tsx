@@ -11,6 +11,7 @@ import {
   DialogClose,
   Drawer,
   Popover,
+  Progress,
   IconButton,
   Reader,
   Row,
@@ -294,32 +295,69 @@ async function openPlain(): Promise<void> {
   await ready();
 }
 
+/** The line below the letters of an element, from the place of an empty part in the same line. */
+const baseOf = (element: Element): number => {
+  const mark = document.createElement('span');
+  mark.className = 'test-mark';
+  element.append(mark);
+  const { bottom } = mark.getBoundingClientRect();
+  mark.remove();
+  return bottom;
+};
+
+/** The distances of the closing button from the top and the end of its window. A higher window starts higher. */
+const cornerOf = (): number[] => {
+  const [button, window] = [edges('.nd-modal-close'), edges('.nd-modal')];
+  return [(button[1] ?? 0) - (window[1] ?? 0), (window[2] ?? 0) - (button[2] ?? 0)];
+};
+
 describe('the head and the foot', () => {
   const hints = [{ keys: 'J', label: 'Next' }];
 
-  test('something beside the title keeps the head on one line, and a long title is cut', async () => {
-    const screen = await render(
-      <Dialog {...own} title="Name" aside={<span id="aside">3 of 12</span>}>
-        Text
-      </Dialog>,
-    );
+  const meter = (
+    <>
+      <Progress label="Done" value={3} max={8} className="test-meter" />
+      <span id="aside">3 done of 8</span>
+    </>
+  );
+
+  test.each([
+    ['Dialog', (title: string) => <Dialog {...own} title={title} aside={meter} />],
+    ['Drawer', (title: string) => <Drawer {...own} title={title} aside={meter} />],
+    ['Reader', (title: string) => <Reader {...own} anchor={null} title={title} aside={meter} />],
+  ])('%s: the aside is at the end of the head, before the close button', async (_, windowWith) => {
+    const screen = await render(windowWith('Todos'));
     await ready();
     const middle = (selector: string): number => {
       const { top, height } = find(selector).getBoundingClientRect();
       return top + height / 2;
     };
-    expect(middle('#aside')).toBeCloseTo(middle('.nd-modal-title'), 0);
+    const close = edges('.nd-modal-close');
+    const corner = cornerOf();
+    expect((close[0] ?? 0) - (edges('#aside')[2] ?? 0)).toBeGreaterThanOrEqual(0);
+    expect((close[0] ?? 0) - (edges('#aside')[2] ?? 0)).toBeLessThanOrEqual(12);
     expect(middle('.nd-modal-close')).toBeCloseTo(middle('.nd-modal-title'), 0);
-    await screen.rerender(
-      <Dialog {...own} title={'A long name of a file '.repeat(8)} aside={<span id="aside">3 of 12</span>}>
-        Text
-      </Dialog>,
-    );
-    expect(find('.nd-modal-title').getBoundingClientRect().height).toBe(24);
-    expect(find('#aside').getBoundingClientRect().right).toBeLessThanOrEqual(
-      find('.nd-modal-close').getBoundingClientRect().left,
-    );
+    expect(Math.abs(baseOf(find('#aside')) - baseOf(find('.nd-modal-title')))).toBeLessThanOrEqual(0.75);
     await expectNoFaults();
+    // Without room for both, it has a line of its own, and nothing is cut.
+    await screen.rerender(
+      windowWith('A long name of a file with many words in it for a window that is not so wide'),
+    );
+    expect(edges('#aside')[1]).toBeGreaterThanOrEqual(edges('.nd-modal-title')[3] ?? 0);
+    expect(edges('.nd-window-aside')[0]).toBe(edges('.nd-modal-title')[0]);
+    expect(cornerOf()).toEqual(corner);
+    expect(find('.nd-modal-title').scrollWidth).toBeLessThanOrEqual(find('.nd-modal-title').clientWidth);
+  });
+
+  test('in a popover, the aside ends at the edge of the content', async () => {
+    await render(
+      <Popover {...own} anchor={{ x: 50, y: 50 }} title="Usage" aside={<span id="aside">96% left</span>}>
+        <p id="content">A text that makes the popover a little wider</p>
+      </Popover>,
+    );
+    await expect.poll(() => document.querySelector('.nd-popover')).not.toBeNull();
+    await expect.poll(() => (edges('.nd-popover')[2] ?? 0) - (edges('#aside')[2] ?? 0)).toBe(13);
+    expect(Math.abs(baseOf(find('#aside')) - baseOf(find('.nd-popover-title')))).toBeLessThanOrEqual(0.75);
   });
 
   test('the keys stand in a quiet foot, beside the buttons, and not on a phone', async () => {

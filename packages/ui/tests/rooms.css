@@ -88,3 +88,11 @@
   position: fixed;
   inset: auto auto 0 0;
 }
+
+.test-mark {
+  display: inline-block;
+}
+
+.test-meter {
+  inline-size: 48px;
+}
