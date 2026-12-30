@@ -12,6 +12,8 @@ import {
   type ReactElement,
   type RefObject,
 } from 'react';
+import { useNativePopups } from './native-popup.ts';
+import { hasField, stayInside } from './tab-stops.ts';
 
 /** Why a part opens or closes. */
 export type OpenReason =
@@ -164,6 +166,7 @@ export function usePopup(
   read?: (trigger: Element | undefined) => void,
   stays?: (change: BaseChange) => boolean,
 ): Popup {
+  useNativePopups();
   // What opened with the pointer or the focus alone closes in the same way, so it takes no part in Back.
   const [own, setOwn] = useState({ open: defaultOpen, light: false });
   const shown = open ?? own.open;
@@ -233,6 +236,18 @@ type KeyHandler = ((event: KeyboardEvent<HTMLDivElement>) => void) | undefined;
 export function ownKeys(more?: KeyHandler): (event: KeyboardEvent<HTMLDivElement>) => void {
   return (event) => {
     more?.(event);
+    const { currentTarget: popup, target } = event;
+    // A window keeps the focus itself. A popover does it only if a person can lose something in it.
+    if (
+      event.key === 'Tab' &&
+      !event.defaultPrevented &&
+      popup.getAttribute('data-nd-popup') === 'popover' &&
+      target instanceof Node &&
+      popup.contains(target) &&
+      hasField(popup) &&
+      stayInside(popup, event.shiftKey)
+    )
+      event.preventDefault();
     if (!event.ctrlKey && !event.metaKey && !event.altKey) event.stopPropagation();
   };
 }

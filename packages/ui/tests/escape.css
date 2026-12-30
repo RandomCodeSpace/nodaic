@@ -1,0 +1,5 @@
+/* The browser draws the list itself, as an older one does. */
+.test-system-list,
+.test-system-list::picker(select) {
+  appearance: auto !important;
+}

@@ -37,7 +37,7 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ Field, TextInput, TextArea, Select, Checkbox, Switch, RadioGroup, Segmented }",
     "ignore": ["react", "react-dom"],
-    "limit": "3.4 kB"
+    "limit": "3.7 kB"
   },
   {
     "name": "Button",
@@ -79,7 +79,7 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ CommandPalette }",
     "ignore": ["react", "react-dom"],
-    "limit": "32 kB"
+    "limit": "32.6 kB"
   },
   {
     "name": "ChoiceList",
@@ -107,21 +107,21 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ Menu, MenuItem }",
     "ignore": ["react", "react-dom"],
-    "limit": "11.9 kB"
+    "limit": "12 kB"
   },
   {
     "name": "Menu, ContextMenu and SharedMenu with all kinds of items",
     "path": "packages/ui/dist/index.js",
     "import": "{ Menu, ContextMenu, SharedMenu, useMenu, MenuItem, MenuCheckboxItem, MenuContent, MenuGroup, MenuRadioGroup, MenuSeparator, MenuSubmenu }",
     "ignore": ["react", "react-dom"],
-    "limit": "12.4 kB"
+    "limit": "12.6 kB"
   },
   {
     "name": "Dialog",
     "path": "packages/ui/dist/index.js",
     "import": "{ Dialog, DialogClose }",
     "ignore": ["react", "react-dom"],
-    "limit": "28.9 kB"
+    "limit": "29.4 kB"
   },
   {
     "name": "HoverCard",
@@ -135,14 +135,14 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ Reader }",
     "ignore": ["react", "react-dom"],
-    "limit": "31.2 kB"
+    "limit": "31.8 kB"
   },
   {
     "name": "Popover, Dialog, ConfirmDialog and Drawer",
     "path": "packages/ui/dist/index.js",
     "import": "{ Popover, Dialog, ConfirmDialog, Drawer }",
     "ignore": ["react", "react-dom"],
-    "limit": "48.9 kB"
+    "limit": "49.3 kB"
   },
   {
     "name": "Tooltip",
@@ -156,7 +156,7 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ Workspace, RailButton }",
     "ignore": ["react", "react-dom"],
-    "limit": "12.7 kB"
+    "limit": "13 kB"
   },
   {
     "name": "Combobox",
@@ -170,7 +170,7 @@
     "path": "packages/ui/dist/index.js",
     "import": "*",
     "ignore": ["react", "react-dom"],
-    "limit": "164.9 kB"
+    "limit": "165.5 kB"
   },
   {
     "name": "Styles of the chat components",
@@ -293,7 +293,7 @@
   {
     "name": "Styles of the graph, the diagrams and the charts",
     "path": "packages/graph/dist/styles.css",
-    "limit": "7.2 kB"
+    "limit": "7.4 kB"
   },
   {
     "name": "GraphPicture",
@@ -307,14 +307,14 @@
     "path": "packages/graph/dist/graph.js",
     "import": "{ Graph }",
     "ignore": ["react", "react-dom", "./live.js"],
-    "limit": "13.5 kB"
+    "limit": "14 kB"
   },
   {
     "name": "Graph, the part that moves",
     "path": "packages/graph/dist/live.js",
     "import": "{ Live }",
     "ignore": ["react", "react-dom"],
-    "limit": "89.8 kB"
+    "limit": "91 kB"
   },
   {
     "name": "Mermaid, before it starts",
@@ -344,7 +344,7 @@
       "./large-view.js",
       "./ahead.js"
     ],
-    "limit": "16.7 kB"
+    "limit": "16.9 kB"
   },
   {
     "name": "Mermaid, what finds the heights of far diagrams",
@@ -360,7 +360,7 @@
       "../layout.js",
       "./draw.js"
     ],
-    "limit": "12.5 kB"
+    "limit": "12.6 kB"
   },
   {
     "name": "Mermaid, the worker that gives places to a large flowchart",

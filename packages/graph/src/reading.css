@@ -31,18 +31,53 @@
       transition: opacity var(--nd-fast) var(--nd-ease);
     }
 
-    &:focus-within .nd-graph-controls,
-    & [data-touched] > .nd-graph-controls {
+    /*
+     * `data-corner`: they cover no node there. Without a free corner they come when the person changed the view, or when one
+     * of them has the focus.
+     */
+    &:focus-within .nd-graph-controls[data-corner],
+    & [data-touched] > .nd-graph-controls,
+    & .nd-graph-controls:focus-within {
       opacity: 1;
       pointer-events: auto;
     }
 
-    /* In a low place they would cover a step, and there all of the graph is visible. */
+    /* In a low place all of the graph is visible, so they come only with a press. */
     @media (hover: hover) {
-      &:hover .nd-graph-live:not([data-low]) > .nd-graph-controls {
+      &:hover .nd-graph-live:not([data-low]) > .nd-graph-controls[data-corner] {
         opacity: 1;
         pointer-events: auto;
       }
+    }
+
+    /* `bar.ts` has these numbers too. */
+    & .nd-graph-controls[data-corner^='top'] {
+      inset-block: 0.5rem auto;
+    }
+
+    & .nd-graph-controls[data-corner$='end'] {
+      inset-inline: auto 0.5rem;
+    }
+
+    /* Above the link of React Flow. */
+    & .nd-graph-controls[data-corner='bottom-end'] {
+      inset-block-end: 1.25rem;
+    }
+
+    /* Two fingers zoom, so a finger needs only the way back. */
+    & [data-finger] > .nd-graph-controls,
+    & .nd-graph-live:not([data-finger]) > .nd-graph-back {
+      display: none;
+    }
+
+    & .nd-graph-back > button {
+      min-block-size: var(--nd-control-s);
+    }
+
+    & [data-finger][data-moved] > .nd-graph-back {
+      display: inline-flex;
+      opacity: 1;
+      pointer-events: auto;
     }
 
     & :is(.react-flow__attribution, .nd-graph-by) {

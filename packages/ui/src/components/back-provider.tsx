@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, type ReactElement, type ReactNode, type RefObject } from 'react';
 import { canGoBack, dropMark, keyOf, patience } from './own-entry.ts';
+import { closeNativePopup } from './native-popup.ts';
 import { BackContext, type Hold } from './popup.ts';
 import { useLayoutEffect } from './use-layout-effect.ts';
 
@@ -155,7 +156,8 @@ function move(event: PopStateEvent): void {
     // A link to a place in the same page also comes here.
     if (!same && event.state === null && withoutHash(location.href) === withoutHash(page.href)) return;
     if (same) event.stopImmediatePropagation();
-    for (const { close } of open.slice(have).toReversed()) close();
+    // A list of the browser is newer than all of them. It has no entry of its own.
+    if (!closeNativePopup()) for (const { close } of open.slice(have).toReversed()) close();
     // The application can refuse it. Then the popup needs its entry again.
     plan();
   }

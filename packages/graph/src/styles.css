@@ -812,9 +812,12 @@
     }
   }
 
-  /* One finger scrolls the page, also from a node. */
+  /*
+   * One finger scrolls the page, also from a node. On a device with a finger, the library writes `touch-action: none` on each
+   * node that can move.
+   */
   .nd-graph[data-embedded] :is(.react-flow__pane, .react-flow__node, .react-flow__renderer) {
-    touch-action: pan-x pan-y;
+    touch-action: pan-x pan-y !important;
   }
 
   /* The canvas reads its colors here: the line, the mark (fill and ring) and the dot. */

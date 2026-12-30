@@ -17,12 +17,15 @@ import {
   panelsOf,
   placeOf,
   reachOf,
-  readable,
   station,
+  cornerOf,
+  firstView,
+  type Bar,
   type Box,
   type EdgeForm,
   type Flow,
   type Panel,
+  type Start,
   type View,
   type Way,
 } from './geometry.ts';
@@ -294,10 +297,14 @@ export class GraphEngine {
   }
 
   /** The first view. With a picture from the server, it is the same as the one of the picture. */
-  first(picture: boolean, fit: boolean, least = readable): View {
-    if (picture || fit) return this.fit(picture ? least : 0);
+  first(picture: boolean, fit: boolean, embedded: boolean, bar: Bar | undefined): Start {
+    const { rtl } = this.input;
+    if (picture)
+      return firstView(this.bounds, this.boxes, this, { rtl, embedded, controls: this.input.foot > 0, bar });
     const { x, y, width } = this.bounds;
-    return { k: 1, x: this.input.rtl ? this.width - x - width : -x, y: -y };
+    const view = fit ? this.fit() : { k: 1, x: rtl ? this.width - x - width : -x, y: -y };
+    const place = bar && cornerOf(this.boxes, view, this, bar, rtl);
+    return { view, corner: place?.covered === 0 ? place.corner : undefined };
   }
 
   edgeOf(id: string): GraphEdge | undefined {

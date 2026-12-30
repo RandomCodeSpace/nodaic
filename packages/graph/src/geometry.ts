@@ -76,17 +76,86 @@ export function fitView(
   };
 }
 
+/** In the order in which the buttons take them. The title of a group is at the start, and the link of React Flow at the end. */
+const corners = ['bottom-start', 'top-end', 'top-start', 'bottom-end'] as const;
+/** A corner of the place of a graph. `start` is on the right in a text from right to left. */
+export type Corner = (typeof corners)[number];
+
+/** The size of some buttons in a corner, in pixels. */
+export interface Bar extends GraphSize {
+  /** The space to the edges of the graph. */
+  inset: number;
+  /** The place of the link of React Flow below it. */
+  link: number;
+  /** In a lower graph, the buttons get no space of their own. */
+  least: number;
+}
+
+/** The corner where buttons cover the least of the nodes, and how much they cover there. */
+export function cornerOf(
+  boxes: readonly Box[],
+  { x, y, k }: View,
+  { width, height }: GraphSize,
+  bar: Bar,
+  rtl: boolean,
+): { corner: Corner; covered: number } {
+  /** A button that touches a node looks wrong too. */
+  const free = 4;
+  let best: { corner: Corner; covered: number } = { corner: corners[0], covered: Infinity };
+  for (const corner of corners) {
+    const isLeft = corner.endsWith('start') !== rtl;
+    const left = (isLeft ? bar.inset : width - bar.inset - bar.width) - free;
+    const below = corner === 'bottom-end' ? bar.link : bar.inset;
+    const top = (corner.startsWith('top') ? bar.inset : height - below - bar.height) - free;
+    let covered = 0;
+    for (const box of boxes) {
+      const across =
+        Math.min(left + bar.width + 2 * free, (box.x + box.width) * k + x) - Math.max(left, box.x * k + x);
+      const down =
+        Math.min(top + bar.height + 2 * free, (box.y + box.height) * k + y) - Math.max(top, box.y * k + y);
+      if (across > 0 && down > 0) covered += across * down;
+    }
+    if (covered < best.covered) best = { corner, covered };
+  }
+  return best;
+}
+
+export interface Start {
+  view: View;
+  /** The buttons cover no node here. Without it, they come only after the person changed the view. */
+  corner: Corner | undefined;
+}
+
 /** The first view of a live graph in a box of this size. The picture before it has the same one. */
 export function firstView(
   bounds: Box,
-  first: Box | undefined,
-  { width, height }: GraphSize,
-  { rtl, embedded, controls }: { rtl: boolean; embedded: boolean; controls: boolean },
-): View {
-  const space = { width, height: Math.max(1, height - (controls && !embedded ? foot : 0)) };
+  boxes: readonly Box[],
+  size: GraphSize,
+  {
+    rtl,
+    embedded,
+    controls,
+    bar,
+  }: { rtl: boolean; embedded: boolean; controls: boolean; bar: Bar | undefined },
+): Start {
+  const [first] = boxes;
   const middle = first && { x: first.x + first.width / 2, y: first.y + first.height / 2 };
-  const view = fitView(bounds, space, rtl, embedded ? readableFlow : readable, middle);
-  return { ...view, k: Math.max(minZoom, view.k) };
+  const viewIn = (less: number, least = embedded ? readableFlow : readable): View => {
+    const space = { width: size.width, height: Math.max(1, size.height - less) };
+    const view = fitView(bounds, space, rtl, least, middle);
+    return { ...view, k: Math.max(minZoom, view.k) };
+  };
+  const startIn = (less: number, least?: number): Start => {
+    const view = viewIn(less, least);
+    const place = bar && cornerOf(boxes, view, size, bar, rtl);
+    return { view, corner: place?.covered === 0 ? place.corner : undefined };
+  };
+  if (!embedded) return { view: viewIn(controls ? foot : 0), corner: undefined };
+  const all = startIn(0);
+  if (!bar || all.corner || size.height < bar.least || cutSides(bounds, all.view, size)) return all;
+  // No corner is free, so the bar gets a place below the graph, and the graph stays complete. A graph that is cut would go on
+  // there, so its bar comes when the person changes the view.
+  return startIn(bar.height + 2 * bar.inset, 0);
 }
 
 /** Down to this part of the smallest zoom, a graph shows complete. */

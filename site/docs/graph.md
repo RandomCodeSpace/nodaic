@@ -57,9 +57,10 @@ nodes lists the selected nodes and the first nodes in the view, up to 100.
 
 A graph in an article or in an answer is there to read, and it must not take the keys and the fingers of the page. Set
 `embedded`: then the ground has no dots, a node shows its state with the color of its card, and the buttons come with the
-pointer or the focus. The graph is never larger than its normal size. If it has too little space, it starts at its first
+pointer or the focus, in a corner without a node. The graph is never larger than its normal size. If it has too little space, it starts at its first
 node, and its edge is soft where it goes on. Space and one finger move the page, and two fingers move the
-graph. A press on a node makes the lines of all other nodes quiet, and Escape ends this. `onTouch` runs when a person
+graph. With a finger, there is only one button, after a zoom: it brings the first view back. A press on a node makes the
+lines of all other nodes quiet, and Escape ends this. `onTouch` runs when a person
 moves or zooms the graph, and `onReset` adds a "Reset layout" button. For a Mermaid text, [MermaidBlock](mermaid.md) does
 all of this.
 
