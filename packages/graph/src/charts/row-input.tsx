@@ -9,10 +9,12 @@ interface RowInputProps {
   hidden: ReadonlySet<string>;
   words: ChartWords;
   onChange: (row: number) => void;
+  /** The focus came, a key chooses a category now, or the focus went away. */
+  onKeys: (state: 'here' | 'next' | 'gone') => void;
 }
 
-/** The arrow keys go from category to category, and a screen reader says the numbers. The mouse uses the drawing. */
-export function RowInput({ chart, selected, hidden, words, onChange }: RowInputProps): ReactElement {
+/** The arrow keys go from category to category. The drawing shows the numbers, and a screen reader says them. */
+export function RowInput({ chart, selected, hidden, words, onChange, onKeys }: RowInputProps): ReactElement {
   const { categories, series } = chart;
   const row = Math.min(selected ?? 0, categories.length - 1);
   const format = new Intl.NumberFormat(words.numbers, { maximumSignificantDigits: 17 });
@@ -36,9 +38,13 @@ export function RowInput({ chart, selected, hidden, words, onChange }: RowInputP
         // Without a chosen category, the first key goes to the first one and not to the second one.
         if (selected !== null || !event.key.startsWith('Arrow')) return;
         event.preventDefault();
+        onKeys('next');
         onChange(0);
       }}
+      onFocus={() => onKeys('here')}
+      onBlur={() => onKeys('gone')}
       onChange={(event) => {
+        onKeys('next');
         onChange(event.currentTarget.valueAsNumber);
       }}
     />

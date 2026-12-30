@@ -1,6 +1,6 @@
-// What a finger sees of the values of a chart. ECharts knows only a mouse: it hides its box when the finger goes up, and it
-// does not hear that the page took the movement for a scroll. So it does not see a finger at all, and this file tells it
-// what to show.
+// The place of a chart whose values show. ECharts knows only a mouse. It hides its box when a finger goes up, it does not hear
+// that the page took the movement for a scroll, and it has no keys. So it hears only the mouse, and this file tells it what
+// to show for a finger and for the keys. The last input wins, so there is never more than one place.
 import type { EChartsType } from 'echarts/core';
 
 /** A finger that moves less than this is still, in pixels. */
@@ -24,12 +24,15 @@ interface Touch {
   does: 'wait' | 'read' | 'other';
 }
 
-export class Finger {
+export class Pointed {
   private readonly host: HTMLElement;
   /** The user made the chart larger, so a movement moves it. */
   private readonly moves: () => boolean;
   private hands: Hands | null = null;
-  private isFinger = false;
+  /** Who showed the last values */
+  private by: 'mouse' | 'finger' | 'key' = 'mouse';
+  /** The last place of the mouse in the window */
+  private mouse: readonly [x: number, y: number] = [-1, -1];
   private touch: Touch | null = null;
   private timer = 0;
   /** The place in the drawing with the values */
@@ -51,19 +54,44 @@ export class Finger {
     signal.addEventListener('abort', () => this.forget());
   }
 
-  /** ECharts hears nothing of a finger from now on. */
+  /** ECharts hears only the mouse from now on. */
   guard(chart: EChartsType): void {
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- its types do not have the proxy
     const hands = chart.getZr().handler as unknown as Hands;
     const { proxy } = hands;
     const trigger = proxy.trigger.bind(proxy);
-    proxy.trigger = (name, event) => (this.isFinger ? proxy : trigger(name, event));
+    proxy.trigger = (name, event) => (this.by === 'mouse' ? trigger(name, event) : proxy);
     this.hands = hands;
   }
 
   /** After a new drawing, the values are there again. */
   again(): void {
     if (this.place) this.tell('mousemove', this.place);
+  }
+
+  get isKey(): boolean {
+    return this.by === 'key';
+  }
+
+  /** From now on, the keys say the place. Without a place, nothing shows. */
+  key(place?: readonly [x: number, y: number] | null): void {
+    this.by = 'key';
+    if (place === undefined) return;
+    if (!place) {
+      this.hide();
+      return;
+    }
+    this.forget();
+    this.watch();
+    this.place = place;
+    this.tell('mousemove', place);
+  }
+
+  /** The focus went away. */
+  endKey(): void {
+    if (!this.isKey) return;
+    this.hide();
+    this.by = 'mouse';
   }
 
   hide(): void {
@@ -86,16 +114,25 @@ export class Finger {
 
   private show(x: number, y: number): void {
     const { left, top } = this.host.getBoundingClientRect();
-    if (!this.place) this.watch(left, top);
+    if (!this.place || this.stop.signal.aborted) this.watch([left, top]);
     this.place = [x - left, y - top];
     this.tell('mousemove', this.place);
   }
 
   /** The values stay until the user does something else. */
-  private watch(left: number, top: number): void {
+  private watch(start?: readonly [left: number, top: number]): void {
     this.stop = new AbortController();
     const options = { capture: true, passive: true, signal: this.stop.signal };
     const { ownerDocument: page } = this.host;
+    page.addEventListener(
+      'keydown',
+      ({ key }) => {
+        if (key === 'Escape') this.hide();
+      },
+      options,
+    );
+    // The keys stay with their focus.
+    if (!start) return;
     page.addEventListener(
       'pointerdown',
       (event) => {
@@ -104,27 +141,27 @@ export class Finger {
       options,
     );
     page.addEventListener(
-      'keydown',
-      ({ key }) => {
-        if (key === 'Escape') this.hide();
-      },
-      options,
-    );
-    page.addEventListener(
       'scroll',
       () => {
         // A list at a different place of the page can scroll too.
         const now = this.host.getBoundingClientRect();
-        if (Math.abs(now.left - left) > 1 || Math.abs(now.top - top) > 1) this.hide();
+        if (Math.abs(now.left - start[0]) > 1 || Math.abs(now.top - start[1]) > 1) this.hide();
       },
       options,
     );
   }
 
-  private readonly look = ({ pointerType }: PointerEvent): void => {
-    this.isFinger = pointerType === 'touch';
-    // The mouse shows its own values now.
-    if (!this.isFinger && this.place) this.forget();
+  private readonly look = ({ clientX, clientY, pointerType, type }: PointerEvent): void => {
+    if (pointerType === 'touch') {
+      if (type === 'pointerdown') this.by = 'finger';
+      return;
+    }
+    // After a new drawing, a browser tells the place of a mouse that did not move. The keys are still the last input.
+    const isStill = type !== 'pointerdown' && clientX === this.mouse[0] && clientY === this.mouse[1];
+    if (type !== 'pointerover') this.mouse = [clientX, clientY];
+    if (this.by === 'mouse' || isStill || type === 'pointerover') return;
+    this.by = 'mouse';
+    this.forget();
   };
 
   private readonly down = ({

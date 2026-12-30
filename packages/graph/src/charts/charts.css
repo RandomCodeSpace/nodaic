@@ -8,6 +8,13 @@
     margin: 0;
     min-inline-size: 0;
     font-size: var(--nd-text-m);
+
+    /* The ring is around all of it, because around the drawing alone, it would cross the title of an axis. */
+    &:has(> .nd-chart-area > .nd-chart-row:focus-visible) {
+      border-radius: var(--nd-radius-s);
+      outline: 2px solid var(--nd-focus);
+      outline-offset: 4px;
+    }
   }
 
   /* The names of the series are beside the title, if there is space. */
@@ -169,11 +176,6 @@
       &[data-size='free'] {
         min-block-size: 20rem;
       }
-    }
-
-    &:has(> .nd-chart-row:focus-visible) {
-      outline: 2px solid var(--nd-focus);
-      outline-offset: 2px;
     }
 
     &:is([data-state='wait'], [data-state='fault'], [data-state='empty']) {

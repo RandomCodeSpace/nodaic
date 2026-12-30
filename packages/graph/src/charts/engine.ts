@@ -3,9 +3,9 @@
 import { init, use, type EChartsType } from 'echarts/core';
 import { GridComponent, TooltipComponent } from 'echarts/components';
 import { SVGRenderer } from 'echarts/renderers';
-import { Finger, stillFinger } from './finger.ts';
 import { isPart, items, numberOf, part, parts, textOf, type Part } from './json.ts';
 import { loadFree, loadParts, loadTreemaps } from './load.ts';
+import { Pointed, stillFinger } from './pointed.ts';
 import { isMovable, type Range, type ZoomAxis } from './read.ts';
 import { numbersFor, type Setting } from './setting.ts';
 import { designChart } from './simple.ts';
@@ -115,7 +115,9 @@ export class Drawing implements Mover {
   private job: Job | null = null;
   private frame = 0;
   private drag: { id: number; x: number; y: number; moved: boolean } | null = null;
-  private readonly finger: Finger;
+  private readonly pointed: Pointed;
+  /** The category with the values, below the pointer, the finger or by the keys */
+  private row: number | null = null;
 
   /**
    * The drawing is in a shadow root, so CSS of the application cannot reach it, and its many elements cost no time when
@@ -139,7 +141,7 @@ export class Drawing implements Mover {
     host.addEventListener('pointermove', this.pan, { signal });
     host.addEventListener('pointerup', this.up, { signal });
     host.addEventListener('pointercancel', this.up, { signal });
-    this.finger = new Finger(host, () => this.isMoved(), signal);
+    this.pointed = new Pointed(host, () => this.isMoved(), signal);
     store.mover = this;
   }
 
@@ -178,7 +180,15 @@ export class Drawing implements Mover {
     if (!this.chart) {
       this.chart = init(this.root, null, { renderer: 'svg', width, height, locale: 'EN' });
       giveFont(this.chart, this.theme);
-      this.finger.guard(this.chart);
+      this.pointed.guard(this.chart);
+      this.row = null;
+      this.chart.on('updateAxisPointer', (event) => {
+        const axis = parts(part(event)['axesInfo']).find((one) => one['axisDim'] === 'x');
+        const row = numberOf(axis?.['value']);
+        if (row === this.row) return;
+        this.row = row;
+        this.mark();
+      });
       treemaps?.watch(this.chart, (scale) => {
         // A part that is almost as large as all of them has no larger form. ECharts only moves it to the side.
         const isLarger = scale > 1.01;
@@ -188,7 +198,7 @@ export class Drawing implements Mover {
       const svg = this.root.querySelector('svg');
       if (svg) emptyWithoutHtml(svg);
     } else if (this.chart.getWidth() !== width || this.chart.getHeight() !== height) {
-      this.finger.hide();
+      this.pointed.hide();
       this.chart.resize({ width, height, silent: true });
     }
     try {
@@ -213,7 +223,8 @@ export class Drawing implements Mover {
       throw error;
     }
     this.mark();
-    this.finger.again();
+    if (this.pointed.isKey) this.pointed.key(this.chosen());
+    else this.pointed.again();
     this.store.drawn();
     return colors;
   }
@@ -266,6 +277,8 @@ export class Drawing implements Mover {
     const { job, theme } = this;
     this.back.replaceChildren();
     if (!job || !theme || job.selected === null || 'option' in job.source) return;
+    // Only one place has a mark, and the values are the stronger one.
+    if (this.row !== null && this.row !== job.selected) return;
     const model = this.axisModel('xAxisIndex', 0);
     const rect = this.rectOf(model);
     const axis = model?.axis;
@@ -279,8 +292,25 @@ export class Drawing implements Mover {
       for (const [name, value] of Object.entries(place)) box.setAttribute(name, String(value));
       this.back.append(box);
     };
-    add(rect.y, rect.height, theme.chosen);
+    // Below bars, the values have a ground of their own, and it is wider.
+    if (this.row === null || job.source.kind !== 'bar') add(rect.y, rect.height, theme.chosen);
     add(rect.y + rect.height, 3, theme.accent);
+  }
+
+  /** The keys choose a category: its values show. With `next`, the drawing with the new category comes in a moment. */
+  keys(state: 'here' | 'next' | 'gone'): void {
+    if (state === 'gone') this.pointed.endKey();
+    else this.pointed.key(state === 'here' ? this.chosen() : undefined);
+  }
+
+  /** The middle of the chosen category, near to the top of the drawing. */
+  private chosen(): [number, number] | null {
+    const row = this.job?.selected ?? null;
+    const model = this.axisModel('xAxisIndex', 0);
+    const rect = this.rectOf(model);
+    if (row === null || !model?.axis || !rect) return null;
+    const x = model.axis.toGlobalCoord(model.axis.dataToCoord(row));
+    return x >= rect.x && x <= rect.x + rect.width ? [x, rect.y + rect.height / 4] : null;
   }
 
   /** The place of the pointer in the drawing */
