@@ -6,7 +6,9 @@ export type Scheme = 'light' | 'dark';
 
 /** Reads the `--nd-*` values from the CSS of a look. The CSS is the only source of the values. */
 export function readLook(look: string): Map<string, string> {
-  const css = readFileSync(join(import.meta.dirname, '../src/looks', `${look}.css`), 'utf8');
+  const css = readFileSync(join(import.meta.dirname, '../src/looks', `${look}.css`), 'utf8')
+    // There, the system gives the colors.
+    .replaceAll(/^  @media \(forced-colors: active\) \{.*?^  \}$/gms, '');
   return new Map(
     [...css.matchAll(/^\s*--nd-([\w-]+):\s*([^;]+);/gm)].map(([, name = '', value = '']) => [
       name,
