@@ -202,6 +202,17 @@
     }
   }
 
+  /* The content brings its own head and padding. The height is fixed, so that each part of the content can scroll alone. */
+  .nd-dialog-plain {
+    gap: 0;
+    padding: 0;
+    overflow: hidden;
+
+    &[data-size='large'] {
+      block-size: min(44rem, var(--nd-room, 100dvh) - 2rem);
+    }
+  }
+
   /* The names of the elements, and no `*`, because the browser compares that with each element of a page. */
   .nd-modal-body .nd-body-content {
     & > p,
@@ -363,6 +374,26 @@
       order: 1;
       flex-basis: 100%;
       margin-inline: 0;
+    }
+  }
+
+  /* The complete window, above the keyboard and beside the camera of a phone. A phone on its side has little height. */
+  @media (width < 40rem), (height < 30rem) {
+    .nd-dialog-plain.nd-sheet.nd-modal {
+      inset: auto 0 var(--nd-keyboard, 0px);
+      inline-size: auto;
+      block-size: var(--nd-room, 100dvh);
+      max-block-size: none;
+      margin: 0;
+      padding: env(safe-area-inset-top) env(safe-area-inset-right)
+        max(0px, env(safe-area-inset-bottom) - var(--nd-keyboard, 0px)) env(safe-area-inset-left);
+      border: 0;
+      border-radius: 0;
+
+      & > .nd-modal-close {
+        inset-block-start: calc(0.5rem + env(safe-area-inset-top));
+        inset-inline-end: calc(0.5rem + max(env(safe-area-inset-left), env(safe-area-inset-right)));
+      }
     }
   }
 }

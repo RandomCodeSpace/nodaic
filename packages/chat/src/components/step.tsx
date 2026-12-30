@@ -158,6 +158,10 @@ export const Step = withRef(function Step<Heading extends ReactNode>(
   );
   const press = {
     'aria-expanded': shown,
+    // Closed, the details and the steps have no element.
+    'aria-controls':
+      [shown && given(detail) && `${id}c`, shown && given(steps) && `${id}d`].filter(Boolean).join(' ') ||
+      undefined,
     onClick: (): void => {
       setOwn(!shown);
       onOpenChange?.(!shown);
@@ -213,13 +217,15 @@ export const Step = withRef(function Step<Heading extends ReactNode>(
       {given(below) ? <div className="nd-work-below nd-flow nd">{below}</div> : null}
       {shown && given(detail) ? (
         <StepContext.Provider value={null}>
-          <div className="nd-work-detail nd-flow nd">{contentOf(detail)}</div>
+          <div id={`${id}c`} className="nd-work-detail nd-flow nd">
+            {contentOf(detail)}
+          </div>
         </StepContext.Provider>
       ) : null}
       {shown && given(steps) ? (
         <StepContext.Provider value={list ?? withoutClocks}>
           {/* oxlint-disable-next-line jsx-a11y/no-redundant-roles -- Safari says it only with a role */}
-          <ul role="list" className="nd-work-inner nd">
+          <ul id={`${id}d`} role="list" className="nd-work-inner nd">
             {contentOf(steps)}
           </ul>
         </StepContext.Provider>

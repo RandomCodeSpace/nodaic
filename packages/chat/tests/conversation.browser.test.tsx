@@ -649,21 +649,23 @@ describe('SelectionBar', () => {
     }
   });
 
-  const pageAt = (left: number, width: number): ReactElement => (
-    <div ref={besideAt(left, width)}>
-      <Page />
-    </div>
-  );
-
   test('stays in the box of the text, and not over a part beside it', async () => {
     await page.viewport(900, 600);
-    const screen = await render(pageAt(250, 400));
+    const screen = await render(
+      <div ref={besideAt(250, 400)}>
+        <Page />
+      </div>,
+    );
     const start = find('#a p a').firstChild;
     document.getSelection()?.setBaseAndExtent(start ?? document.body, 0, start ?? document.body, 2);
     await expect.element(toolbar).toBeVisible();
     expect(barBox().left).toBeCloseTo(view().getBoundingClientRect().left, 0);
     // The box is narrower than the bar, so only the window counts.
-    await screen.rerender(pageAt(850, 50));
+    await screen.rerender(
+      <div ref={besideAt(850, 50)}>
+        <Page />
+      </div>,
+    );
     window.dispatchEvent(new Event('resize'));
     await expect.poll(() => Math.round(barBox().right)).toBe(892);
   });

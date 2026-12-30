@@ -24,12 +24,12 @@
       }
     }
 
-    & > svg,
+    & > .nd-progress-circle-ring,
     & > .nd-progress-circle-text {
       grid-area: 1 / 1;
     }
 
-    & > svg {
+    & > .nd-progress-circle-ring {
       inline-size: 100%;
       block-size: 100%;
       fill: none;
@@ -40,13 +40,13 @@
       stroke: var(--nd-track);
     }
 
-    & circle + circle {
+    & .nd-progress-circle-value {
       stroke: var(--nd-tone);
       stroke-linecap: var(--nd-circle-cap);
       transition: stroke-dasharray 240ms var(--nd-ease);
     }
 
-    &[data-endless] > svg {
+    &[data-endless] > .nd-progress-circle-ring {
       animation: nd-circle-turn 900ms linear infinite var(--nd-marks, running);
     }
 
@@ -55,7 +55,7 @@
         stroke: GrayText;
       }
 
-      & circle + circle {
+      & .nd-progress-circle-value {
         stroke: Highlight;
       }
     }
@@ -76,16 +76,16 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .nd-progress-circle circle + circle {
+    .nd-progress-circle .nd-progress-circle-value {
       transition: none;
     }
 
-    .nd-progress-circle[data-endless] > svg {
+    .nd-progress-circle[data-endless] > .nd-progress-circle-ring {
       animation-duration: 4s;
     }
   }
 
-  [data-nd-motion='steps'] .nd-progress-circle[data-endless] > svg {
+  [data-nd-motion='steps'] .nd-progress-circle[data-endless] > .nd-progress-circle-ring {
     animation-timing-function: steps(32);
   }
 }

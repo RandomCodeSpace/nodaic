@@ -522,10 +522,11 @@ describe('a closed popup', () => {
       await wait(20);
       const before = count.all().toSorted();
       const nodes = document.querySelectorAll('body *').length;
-      // BackProvider listens, one time for the page. The trigger of a HoverCard is of Base UI, which also listens.
-      // In Safari on a Mac, it also listens for the kind of the last press.
+      // BackProvider listens, one time for the page, and so do all hover cards together.
       const known =
-        name === 'HoverCard' ? /popstate|pagehide|window (?:blur|keydown|pointerdown)/ : /popstate|pagehide/;
+        name === 'HoverCard'
+          ? /popstate|pagehide|document (?:pointerover|pointerout|pointerdown|wheel) /
+          : /popstate|pagehide/;
       expect(before.filter((each) => !known.test(each))).toEqual([]);
       expect(document.querySelector('.nd-positioner, .nd-modal, .nd-backdrop')).toBeNull();
       await open(name);

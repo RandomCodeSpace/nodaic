@@ -11,7 +11,7 @@ import {
   type ReactNode,
 } from 'react';
 import { Button } from './button.tsx';
-import type { Name, Off, Title, Valued } from './closed-types.ts';
+import type { Name, Off, Title } from './closed-types.ts';
 import { cx } from './cx.ts';
 import { LayerContext } from './menu-layer.ts';
 import type { NativeProps } from './native-props.ts';
@@ -54,7 +54,23 @@ export type StopTrackProps<
   Label extends string = string,
   Heading extends ReactNode = ReactNode,
   Own extends string = string,
-> = StopTrackBase<Value, Label, Heading, Own> & Valued<NoInfer<Value>>;
+> = StopTrackBase<Value, Label, Heading, Own> &
+  (
+    | {
+        value?: never;
+        defaultValue?: NoInfer<Value> | undefined;
+        onValueChange?: (value: NoInfer<Value>) => void;
+      }
+    | {
+        value: NoInfer<Value> | undefined;
+        defaultValue?: never;
+        /**
+         * It can return a promise, for example while a server keeps the value. Until the last promise ends, the track shows
+         * what the user chose, and then `value` again.
+         */
+        onValueChange: (value: NoInfer<Value>) => unknown;
+      }
+  );
 
 /**
  * One choice from a few that have an order, for example from "Low" to "Highest". In a menu, the up and down keys leave
@@ -83,9 +99,26 @@ export const StopTrack = withRef(function StopTrack<
   const id = useId();
   const inMenu = useContext(LayerContext) !== null;
   const first = useRef<HTMLInputElement>(null);
-  const [held, change] = useFormValue<Value | undefined>(first, value, defaultValue, (next) => {
-    if (next !== undefined) onValueChange?.(next);
+  // The choice of the user while the application keeps it.
+  const [kept, setKept] = useState<{ value: Value } | null>(null);
+  const last = useRef(0);
+  const [given, change] = useFormValue<Value | undefined>(first, value, defaultValue, (next) => {
+    if (next === undefined) return;
+    last.current += 1;
+    const own = last.current;
+    const answer = onValueChange?.(next);
+    if (!(answer instanceof Promise)) {
+      setKept(null);
+      return;
+    }
+    setKept({ value: next });
+    const end = (): void => {
+      if (own === last.current) setKept(null);
+    };
+    // The application must tell the user about a fault. Here, the value goes back.
+    answer.then(end, end);
   });
+  const held = kept === null ? given : kept.value;
   const [pointed, setPointed] = useState<Value | null>(null);
   const [focused, setFocused] = useState<Value | null>(null);
   const chosen = options.findIndex((option) => option.value === held);

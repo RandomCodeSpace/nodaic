@@ -163,15 +163,13 @@ function listen(page: Document): void {
     if (event.relatedTarget === null && event.pointerType !== 'touch') enter(null);
   });
 
-  // It is on the window, so it comes before a dialog. A person who opened the tooltip closes only the tooltip.
+  // It is on the window, so it comes before a dialog. Escape closes only the tooltip, and the next one closes the dialog.
   page.defaultView?.addEventListener(
     'keydown',
     (event) => {
       if (event.key !== 'Escape' || !open) return;
-      if (open.by === 'press') {
-        event.preventDefault();
-        event.stopPropagation();
-      }
+      event.preventDefault();
+      event.stopPropagation();
       close(true);
     },
     true,

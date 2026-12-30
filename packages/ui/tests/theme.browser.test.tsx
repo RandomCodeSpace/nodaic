@@ -6,6 +6,7 @@ import { render } from 'vitest-browser-react';
 import {
   Bar,
   Button,
+  Dot,
   Dialog,
   Menu,
   MenuItem,
@@ -213,9 +214,9 @@ const marks = (): Record<string, string> => ({
   spinner: movement('.nd-spinner:not([data-kind])'),
   dots: movement('.nd-spinner-dot'),
   button: movement('[aria-busy]', '::before'),
-  circle: movement('.nd-progress-circle > svg'),
-  bar: movement('.nd-progress > svg'),
-  skeleton: movement('.nd-skeleton > span'),
+  circle: movement('.nd-progress-circle-ring'),
+  bar: movement('.nd-progress-bar'),
+  skeleton: movement('.nd-skeleton-line'),
 });
 
 describe('less movement', () => {
@@ -274,7 +275,56 @@ describe('less movement', () => {
     expect(getComputedStyle(document.documentElement).getPropertyValue('--nd-fast')).toMatch(/^0m?s$/);
   });
 
-  test.each([undefined, 'less', 'steps'])(
+  test('with "none", nothing moves, and each mark is still visible', async () => {
+    document.documentElement.dataset['ndMotion'] = 'none';
+    await render(
+      <>
+        {running}
+        <Dot busy label="Works" />
+      </>,
+    );
+    const moving = document.getAnimations().map((one) => one instanceof CSSAnimation && one.animationName);
+    expect(moving).toEqual([]);
+    for (const mark of [
+      '.nd-spinner',
+      '.nd-spinner-dot',
+      '.nd-dot',
+      '.nd-progress-bar',
+      '.nd-progress-circle-ring',
+    ]) {
+      const element = document.querySelector(mark);
+      const style = element ? getComputedStyle(element) : undefined;
+      expect(Number(style?.opacity), mark).toBeGreaterThan(0.3);
+      expect(element?.getBoundingClientRect().width, mark).toBeGreaterThan(1);
+    }
+    expect(lessMotion()).toBe(true);
+  });
+
+  test('a change to "none" is cheap on a large page', async () => {
+    await render(
+      <>
+        {running}
+        <div>
+          {Array.from({ length: 10_000 }, (_, at) => (
+            <span key={at} className="nd-text nd" />
+          ))}
+        </div>
+      </>,
+    );
+    const { dataset } = document.documentElement;
+    const time = (value: string): number => {
+      dataset['ndMotion'] = value;
+      const start = performance.now();
+      const { animationName } = getComputedStyle(document.querySelector('.nd-spinner') ?? document.body);
+      expect(animationName).toBe(value === 'none' ? 'none' : 'nd-turn');
+      return performance.now() - start;
+    };
+    time('steps');
+    const times = Array.from({ length: 10 }, (_, at) => time(at % 2 === 0 ? 'none' : 'steps'));
+    expect(Math.min(...times)).toBeLessThan(5);
+  });
+
+  test.each([undefined, 'less', 'steps', 'none'])(
     'a late mark shows after a short time (motion: %s)',
     async (motion) => {
       if (motion) document.documentElement.dataset['ndMotion'] = motion;

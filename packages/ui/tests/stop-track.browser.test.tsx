@@ -181,6 +181,30 @@ describe('in a menu', () => {
   });
 });
 
+test('the choice stays while the application keeps it, also after quick presses', async () => {
+  const ends: (() => void)[] = [];
+  const change = vi.fn<(value: string) => Promise<void>>(
+    () =>
+      new Promise((end) => {
+        ends.push(end);
+      }),
+  );
+  const screen = await render(<Effort defaultValue={undefined} value="low" onValueChange={change} />);
+  await userEvent.tab();
+  await userEvent.keyboard('{ArrowRight}');
+  await expect.element(radio('in a page', 'Medium')).toBeChecked();
+  await userEvent.keyboard('{End}');
+  await expect.element(radio('in a page', /^Highest/)).toBeChecked();
+  expect(change.mock.calls.map(([value]) => value)).toEqual(['medium', 'highest']);
+  // The answer to the first press changes nothing.
+  ends[0]?.();
+  await screen.rerender(<Effort defaultValue={undefined} value="medium" onValueChange={change} />);
+  await expect.element(radio('in a page', /^Highest/)).toBeChecked();
+  // The application did not take the second one.
+  ends[1]?.();
+  await expect.element(radio('in a page', 'Medium')).toBeChecked();
+});
+
 test('a form gets the value, and a reset gives back the first one', async () => {
   await render(
     <form>

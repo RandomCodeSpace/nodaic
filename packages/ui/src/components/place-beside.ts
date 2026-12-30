@@ -1,10 +1,19 @@
-// The place of a popup above or below something: a list of choices, or the actions of a selected text.
+// The place of a popup above or below something: a list of choices, a card, or the actions of a selected text.
 
 type Side = 'top' | 'bottom';
 
 /** The space between the popup and what it belongs to, and between the popup and the edge of the window. */
 const gap = 6;
 const edge = 8;
+
+/**
+ * Where a popup goes in the page. A dialog hides what is outside of it from a screen reader, and takes the focus back
+ * from there.
+ */
+export function popupTarget(control: Element, container: HTMLElement | undefined): Element {
+  const around = control.closest('dialog, [data-base-ui-portal]');
+  return around && !(container && around.contains(container)) ? around : (container ?? document.body);
+}
 
 /** The side with room for this height, and its room. It is the other side only if that has more room. */
 export function roomBeside(from: DOMRect, side: Side, height: number): { side: Side; room: number } {
