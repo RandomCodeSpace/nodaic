@@ -89,10 +89,16 @@ export const pageHeight = (size: GraphSize, width: number, smallest = readable):
 /** The space that a phone has for a text. */
 const phone = 340;
 
+/** The places where the CSS can change the direction. */
+const steps = [560, 520, 480, 440, 400, 360, 320] as const;
+
+const stepOf = (own: GraphSize): number | undefined => steps.find((width) => width <= own.width * good + 1);
+
+/** `turned`: how wide the drawing that goes down is, or its least width before there is one. */
+export const canTurn = (own: GraphSize, turned: number): boolean =>
+  stepOf(own) !== undefined && turned < own.width && turned * complete <= phone;
+
 /** For HTML without a script: below this width of its place, the drawing that goes down shows. The CSS knows these steps. */
 export function turnBelow(own: GraphSize, turned: GraphSize): number | undefined {
-  const steps = [560, 520, 480, 440, 400, 360, 320];
-  return turned.width < own.width && turned.width * complete <= phone
-    ? steps.find((width) => width <= own.width * good + 1)
-    : undefined;
+  return canTurn(own, turned.width) ? stepOf(own) : undefined;
 }

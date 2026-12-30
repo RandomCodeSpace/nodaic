@@ -17,7 +17,7 @@ import { linksOf } from './data.ts';
 import type { Shown } from './engine.ts';
 import type { LiveProps } from './live.tsx';
 import { GraphList } from './list.tsx';
-import { Drawing } from './picture.tsx';
+import { Drawing, measure } from './picture.tsx';
 import { useGraphWords } from './translation.tsx';
 import type { GraphDirection, GraphEdge, GraphGroup, GraphNode, GraphPoint } from './types.ts';
 import type { NativeProps } from '@nodaic/ui';
@@ -205,9 +205,7 @@ export const Graph = withRef(function Graph<
           <Drawing
             label={label}
             nodes={nodes}
-            groups={groups}
-            links={links}
-            direction={direction}
+            places={measure(nodes, links, groups, direction)}
             selected={marked}
             renderNode={renderNode}
             reading={embedded}

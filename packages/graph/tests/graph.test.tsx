@@ -4,7 +4,7 @@ import { StrictMode } from 'react';
 import { renderToStaticMarkup, renderToString } from 'react-dom/server';
 import { describe, expect, test } from 'vitest';
 import { linksOf } from '../src/data.ts';
-import { boundsOf, edgeShapes, fitView, type Way } from '../src/geometry.ts';
+import { boundsOf, edgeInPicture, fitView, type Way } from '../src/geometry.ts';
 import { Graph, GraphPicture, GraphTranslation, type GraphEdge, type GraphNode } from '../src/index.ts';
 import { layoutGraph } from '../src/layout.ts';
 
@@ -14,6 +14,8 @@ const nodes: readonly GraphNode[] = [
   { id: 'b', label: 'Build', detail: 'Waits', tone: 'neutral', position: { x: 178, y: 92 } },
 ];
 const edges: readonly GraphEdge[] = [{ from: 'a', to: 'b', open: true, label: 'later' }];
+
+const edgeShapes = (...edge: Parameters<typeof edgeInPicture>) => edgeInPicture(...edge).shapes;
 
 describe('the lines', () => {
   test('have the forms of the design', () => {
