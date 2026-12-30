@@ -84,8 +84,12 @@ test('the button is always there, is quiet without the pointer, and never lies o
     </div>,
   );
   const [ink, dim] = ['ink', 'dim'].map((name) => {
-    find('.nd-shell-list').style.color = `var(--nd-${name})`;
-    return getComputedStyle(find('.nd-shell-list')).color;
+    const probe = document.createElement('i');
+    probe.style.color = `var(--nd-${name})`;
+    document.body.append(probe);
+    const { color } = getComputedStyle(probe);
+    probe.remove();
+    return color;
   });
   const colors = (): string[] => all('.nd-shell-copy').map((one) => getComputedStyle(one).color);
   await userEvent.hover(page.getByRole('button', { name: 'Before' }));
