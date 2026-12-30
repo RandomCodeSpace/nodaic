@@ -310,8 +310,8 @@
     --nd-light: light-dark(#f5c400, #664100);
 
     /* The counts of lines, for example "+12 −3". You see a green and a red, and each one is a text of 4.5:1. */
-    --nd-added: light-dark(#1b6e47, #51b381);
-    --nd-removed: light-dark(#c10c2f, #f77b86);
+    --nd-added: light-dark(#0f6640, #5bbc8a);
+    --nd-removed: light-dark(#b60026, #ff858f);
     /* The words and the points of a line that runs */
     --nd-live: var(--nd-info);
 
