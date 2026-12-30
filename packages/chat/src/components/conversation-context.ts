@@ -1,5 +1,5 @@
 import { createContext, type RefObject } from 'react';
-import type { GoToOptions } from './conversation.tsx';
+import type { GoToOptions } from './go-to.ts';
 
 export interface ConversationValue {
   /** Says a text one time, through the live region of the conversation. */

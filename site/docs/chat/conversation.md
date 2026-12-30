@@ -32,7 +32,7 @@ message, to an element in it or to a `Range`, and lights it.
 ## Show the messages of the user at the side
 
 Set a `MessageRail` as `rail`. It has one thin mark for each message of the user, and the mark of the present one is
-longer. Give it the `id` and the text of each message that is in the list, in the same order. The `Message` has the same
+longer. Give it the `id` and the text of each of these messages, in the same order. The `Message` has the same
 `id`.
 
 The example opens a window, because the text of this page leaves no room for the rail.
@@ -53,6 +53,37 @@ The rail shows only if all of these are true:
 
 The marks are 6 to 12 px apart. If there are too many for this, one mark stands for more messages. The keys and the
 pointer still find each message. A long rail does not make the scroll slower.
+
+`time` of a message is a short text for the card, for example "14:20".
+
+### Load a message that is not in the page
+
+If only a part of a long history is in the page, give the rail all messages of the user, and set `onGo`. The rail calls it
+for a message that is not in the page. Load the messages around it, scroll to it, and return a promise.
+
+[A report of 400 days](../../examples/conversation/rail-far.tsx)
+
+- While the promise runs, the mark of this message waits, and a screen reader says it.
+- With `true`, the message is there. With `false` or an error, the old mark comes back.
+- If the user chooses a different message, `signal` of the first one is aborted. Then do not scroll for it.
+
+The present mark is the last message of the user above the visible part. If no message of the user is in the page, say it
+with `present`.
+
+### Use the rail without a Conversation
+
+For a box of your own, put the rail beside it, in an element with `position: relative`. `view` is the ref of the box that
+scrolls, `list` is the ref of the element with the messages, and `atEnd` says that the reader is at the end of the newest
+message.
+
+```tsx
+<div className="history">
+  <div ref={view} className="history-view" onScroll={readPlace}>
+    <div ref={list}>{messages}</div>
+  </div>
+  <MessageRail messages={questions} view={view} list={list} atEnd={atEnd} onGo={load} />
+</div>
+```
 
 ## Show that an answer arrives
 

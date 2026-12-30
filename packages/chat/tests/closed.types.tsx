@@ -77,7 +77,9 @@ export const correct: ReactElement[] = [
   <Message from="user" state="sending" actions="A" actionsPlace="over" cut />,
   <Conversation control={control} scrollRef={box} dock="A" newMessages={3} toEndButton={running} />,
   <SelectionBar within={box} copy actions={[{ label: 'Quote', onSelect: ({ text }) => text.length }]} />,
-  <Conversation rail={<MessageRail messages={[{ id: 'a', text: 'Why?' }]} />} />,
+  <Conversation rail={<MessageRail messages={[{ id: 'a', text: 'Why?', time: '14:20' }]} />} />,
+  <MessageRail messages={[]} present="a" onGo={async (id, { signal }) => id === 'a' && !signal.aborted} />,
+  <MessageRail messages={[]} view={box} list={box} atEnd onGo={nothing} />,
   <MessageActions value="good" onValueChange={nothing} />,
   <MessageActions defaultValue={null} copy="a" />,
   <Prompts title="Ideas" options={[{ value: 'a', label: 'A' }]} onSelect={(value) => value === 'a'} />,
@@ -159,6 +161,12 @@ export const wrong: ReactElement[] = [
   <Message from="user" actions="A" actionsPlace="beside" />,
   // @ts-expect-error -- the bar needs to know where the text is
   <SelectionBar actions={[]} />,
+  // @ts-expect-error -- a rail without a `Conversation` needs all three
+  <MessageRail messages={[]} view={box} />,
+  // @ts-expect-error -- in a `Conversation`, the rail knows it
+  <MessageRail messages={[]} atEnd />,
+  // @ts-expect-error -- the promise says if the message is there
+  <MessageRail messages={[]} onGo={async () => 'yes'} />,
   // @ts-expect-error -- the card needs the text of each message
   <MessageRail messages={[{ id: 'a' }]} />,
   // @ts-expect-error -- the rail has its own content

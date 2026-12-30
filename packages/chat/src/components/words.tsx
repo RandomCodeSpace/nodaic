@@ -22,6 +22,7 @@ export const chatEnglish = {
   good: 'Good answer',
   last30Days: 'Last 30 days',
   last7Days: 'Last 7 days',
+  loading: 'Loading',
   message: 'Message',
   messageActions: 'Message actions',
   messageFailed: 'This message failed.',

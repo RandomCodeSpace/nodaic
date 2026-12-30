@@ -3,15 +3,18 @@
 import { cx, useJoinedRef, useLayoutEffect, withRef } from '@nodaic/ui/internal';
 import {
   useContext,
+  useEffect,
   useRef,
   useState,
   type ForwardedRef,
   type KeyboardEvent,
   type PointerEvent,
   type ReactElement,
+  type RefObject,
   type WheelEvent,
 } from 'react';
 import { RailContext, type RailValue } from './conversation-context.ts';
+import { goInto, type Going } from './go-to.ts';
 import { least, railMarks, type RailMarks } from './rail-marks.ts';
 import { useChatWords } from './words.tsx';
 import type { NativeProps } from '@nodaic/ui';
@@ -21,12 +24,34 @@ export interface RailMessage {
   id: string;
   /** What the user wrote, as text. The card shows its start. */
   text: string;
+  /** When the user wrote it, as the application writes it. The card shows it. */
+  time?: string;
 }
 
-export interface MessageRailProps extends Omit<NativeProps<'div'>, 'children'> {
-  /** The messages of the user that are in the list, in the same order. */
+interface MessageRailBase extends Omit<NativeProps<'div'>, 'children'> {
+  /** All messages of the user, in their order. With `onGo`, some of them can be not in the page. */
   messages: readonly RailMessage[];
+  /**
+   * Loads a message that is not in the page, and scrolls to it. While the promise runs, its mark waits. With `false` or an
+   * error, the old mark comes back. `signal` tells that the user chose a different message.
+   */
+  onGo?: (id: string, options: { signal: AbortSignal }) => void | Promise<boolean>;
+  /** The last message of the user above the visible part, if it is not in the page. */
+  present?: string | undefined;
 }
+
+type RailPlace =
+  | { view?: never; list?: never; atEnd?: never }
+  | {
+      /** The box that scrolls. Only a rail that is not the `rail` of a `Conversation` needs it. */
+      view: RefObject<HTMLElement | null>;
+      /** The element with all messages in this box. */
+      list: RefObject<HTMLElement | null>;
+      /** The reader is at the end of the newest message. */
+      atEnd: boolean;
+    };
+
+export type MessageRailProps = MessageRailBase & RailPlace;
 
 /** A step of the keys Page Up and Page Down. */
 const page = 10;
@@ -48,12 +73,16 @@ function startOf(text: string, length: number): string {
  * It shows only if there is room beside the text, and if the conversation is long.
  */
 export const MessageRail = withRef(function MessageRail(
-  props: MessageRailProps,
+  { view, list, atEnd, ...rest }: MessageRailProps,
   ref: ForwardedRef<HTMLDivElement>,
 ): ReactElement | null {
   const conversation = useContext(RailContext);
-  if (!conversation || props.messages.length < least) return null;
-  return <Rail {...props} conversation={conversation} outerRef={ref} />;
+  const box = view && list ? { view, list, atEnd: atEnd ?? false } : conversation;
+  if (!box)
+    throw new Error(
+      'A MessageRail needs a box that scrolls. Set it as `rail` of a Conversation, or give it `view`, `list` and `atEnd`.',
+    );
+  return rest.messages.length < least ? null : <Rail {...rest} box={box} outerRef={ref} />;
 });
 
 interface Chosen {
@@ -61,75 +90,158 @@ interface Chosen {
   by: 'key' | 'pointer';
 }
 
+type Box = Pick<RailValue, 'view' | 'list' | 'atEnd'> & Partial<Pick<RailValue, 'goTo'>>;
+
+/** Goes to a message without a `Conversation`. */
+function goAlone({ view, list }: Box, element: Element): Going | undefined {
+  if (!view.current || !list.current) return undefined;
+  const sizes = new ResizeObserver(() => going.hold());
+  const going = goInto(view.current, element, {
+    element,
+    message: element,
+    onStop: () => sizes.disconnect(),
+  });
+  sizes.observe(list.current);
+  return going;
+}
+
 function Rail({
   messages,
-  conversation,
+  onGo,
+  present,
+  box,
   outerRef,
   className,
   ...rest
-}: MessageRailProps & { conversation: RailValue; outerRef: ForwardedRef<HTMLDivElement> }): ReactElement {
+}: MessageRailBase & { box: Box; outerRef: ForwardedRef<HTMLDivElement> }): ReactElement {
   const words = useChatWords();
-  const { view, list, goTo, atEnd } = conversation;
+  const { view, list, atEnd } = box;
   const place = useRef<HTMLDivElement>(null);
   const joined = useJoinedRef(place, outerRef);
   const slider = useRef<HTMLDivElement>(null);
   const line = useRef<SVGLineElement>(null);
-  const marks = useRef<RailMarks>(undefined);
+  const marks = useRef<{ view: HTMLElement; list: HTMLElement; all: RailMarks }>(undefined);
+  const alone = useRef<Going>(undefined);
+  const loads = useRef<AbortController>(undefined);
   const [chosen, setChosen] = useState<Chosen | null>(null);
+  /** The message that the application loads. */
+  const [waiting, setWaiting] = useState<string | null>(null);
   const count = messages.length;
+  const now = (): number => chosen?.index ?? marks.current?.all.present() ?? count - 1;
 
   /** Writes the value without React, because it changes while the person scrolls. */
   const say = (): void => {
-    const index = chosen?.index ?? marks.current?.present() ?? count - 1;
-    const text = messages[index]?.text ?? '';
+    const index = now();
+    const message = messages[index];
+    const facts = [words.placeOf(index + 1, count), message?.time];
+    if (waiting !== null && message?.id === waiting) facts.push(words.loading);
     slider.current?.setAttribute('aria-valuenow', String(index + 1));
     slider.current?.setAttribute(
       'aria-valuetext',
-      `${words.placeOf(index + 1, count)}: ${startOf(text, 100) || words.userMessage}`,
+      `${facts.filter(Boolean).join(', ')}: ${startOf(message?.text ?? '', 100) || words.userMessage}`,
     );
   };
   const latest = useRef(say);
 
-  useLayoutEffect(() => {
-    if (!place.current || !slider.current || !line.current || !view.current || !list.current)
-      return undefined;
-    const next = railMarks(place.current, slider.current, line.current, view.current, list.current, () =>
-      latest.current(),
-    );
-    marks.current = next;
-    return () => next.stop();
-  }, [view, list]);
-
-  useLayoutEffect(() => {
+  const update = (): void => {
     latest.current = say;
-    marks.current?.end(atEnd);
-    marks.current?.update(messages.map(({ id }) => id));
-    marks.current?.choose(chosen?.index ?? null);
+    const last = marks.current;
+    if (last?.view !== view.current || last?.list !== list.current) {
+      last?.all.stop();
+      marks.current =
+        place.current && slider.current && line.current && view.current && list.current
+          ? {
+              view: view.current,
+              list: list.current,
+              all: railMarks(place.current, slider.current, line.current, view.current, list.current, () =>
+                latest.current(),
+              ),
+            }
+          : undefined;
+    }
+    const all = marks.current?.all;
+    all?.end(atEnd);
+    all?.update(messages, present);
+    all?.choose(chosen?.index ?? null);
     say();
-  });
+  };
+  useLayoutEffect(update);
+  const first = useRef(update);
+  useEffect(() => {
+    // The box can come later in the page than the rail. Then it is not there before this moment.
+    first.current();
+    return () => {
+      marks.current?.all.stop();
+      marks.current = undefined;
+      alone.current?.stop();
+      loads.current?.abort();
+      loads.current = undefined;
+    };
+  }, []);
 
   const choose = (index: number, by: Chosen['by']): void => {
     if (chosen?.index !== index || chosen.by !== by) setChosen({ index, by });
   };
+  const isFar = (index: number): boolean => Boolean(onGo) && !marks.current?.all.element(index);
+  const load = (index: number, id: string): void => {
+    const own = new AbortController();
+    const end = (found: boolean): void => {
+      // A newer press is stronger.
+      if (loads.current !== own) return;
+      loads.current = undefined;
+      setWaiting(null);
+      marks.current?.all.settle(found);
+    };
+    loads.current = own;
+    marks.current?.all.wait(index);
+    try {
+      const result = onGo?.(id, { signal: own.signal });
+      if (!result) {
+        end(true);
+        return;
+      }
+      setWaiting(id);
+      result.then(
+        (found) => end(found),
+        () => end(false),
+      );
+    } catch {
+      end(false);
+    }
+  };
   const go = (index: number): void => {
-    marks.current?.hold(index);
-    goTo(marks.current?.element(index) ?? null);
+    const id = messages[index]?.id;
+    alone.current?.stop();
+    loads.current?.abort();
+    loads.current = undefined;
+    if (id === undefined) return;
+    if (isFar(index)) {
+      load(index, id);
+      return;
+    }
+    setWaiting(null);
+    marks.current?.all.hold(index);
+    const element = marks.current?.all.element(index) ?? null;
+    if (box.goTo) box.goTo(element);
+    else if (element) alone.current = goAlone(box, element);
   };
 
   const key = (event: KeyboardEvent<HTMLDivElement>): void => {
     if (event.ctrlKey || event.metaKey || event.altKey) return;
-    const now = chosen?.index ?? marks.current?.present() ?? 0;
+    const from = now();
     const to = {
-      ArrowUp: now - 1,
-      ArrowDown: now + 1,
-      PageUp: now - page,
-      PageDown: now + page,
+      ArrowUp: from - 1,
+      ArrowDown: from + 1,
+      PageUp: from - page,
+      PageDown: from + page,
       Home: 0,
       End: count - 1,
     }[event.key];
     if (to !== undefined) choose(Math.max(0, Math.min(to, count - 1)), 'key');
-    else if (event.key === 'Enter' || event.key === ' ') go(now);
-    else if (event.key === 'Escape' && chosen) setChosen(null);
+    else if (event.key === 'Enter' || event.key === ' ') {
+      // A key that stays down must not load again and again.
+      if (!event.repeat) go(from);
+    } else if (event.key === 'Escape' && chosen) setChosen(null);
     else return;
     event.preventDefault();
     // For example, Escape closes only the card, and not a window around the conversation.
@@ -137,8 +249,8 @@ function Rail({
   };
 
   const at = (event: PointerEvent<HTMLDivElement>): number => {
-    const box = event.currentTarget.getBoundingClientRect();
-    const part = (event.clientY - box.top) / box.height;
+    const area = event.currentTarget.getBoundingClientRect();
+    const part = (event.clientY - area.top) / area.height;
     return Math.max(0, Math.min(Math.floor(part * count), count - 1));
   };
   const press = (event: PointerEvent<HTMLDivElement>): void => {
@@ -146,13 +258,18 @@ function Rail({
     event.currentTarget.setPointerCapture(event.pointerId);
     const index = at(event);
     choose(index, 'pointer');
-    go(index);
+    if (!isFar(index)) go(index);
   };
   const move = (event: PointerEvent<HTMLDivElement>): void => {
     const index = at(event);
     if (chosen?.by === 'pointer' && chosen.index === index) return;
     choose(index, 'pointer');
-    if (event.currentTarget.hasPointerCapture(event.pointerId)) go(index);
+    if (event.currentTarget.hasPointerCapture(event.pointerId) && !isFar(index)) go(index);
+  };
+  /** A pull goes over many messages. The application loads only the one at its end. */
+  const lift = (event: PointerEvent<HTMLDivElement>): void => {
+    const index = at(event);
+    if (event.currentTarget.hasPointerCapture(event.pointerId) && isFar(index)) go(index);
   };
   const leave = (): void => {
     if (chosen?.by === 'pointer') setChosen(null);
@@ -160,10 +277,12 @@ function Rail({
   /** The rail is not in the box that scrolls. */
   const wheel = (event: WheelEvent): void => {
     if (event.ctrlKey) return;
+    alone.current?.stop();
     view.current?.scrollBy({ top: event.deltaY * (wheelUnits[event.deltaMode] ?? 1), behavior: 'instant' });
   };
 
   const message = chosen ? messages[chosen.index] : undefined;
+  const fact = message && message.id === waiting ? words.loading : message?.time;
   return (
     <div {...rest} ref={joined} className={cx('nd-message-rail-place nd-chat', className)}>
       <div
@@ -177,13 +296,15 @@ function Rail({
         aria-valuemin={1}
         aria-valuemax={count}
         aria-valuenow={count}
+        data-waiting={waiting === null ? undefined : ''}
         onKeyDown={key}
         onFocus={(event) => {
-          if (event.currentTarget.matches(':focus-visible')) choose(marks.current?.present() ?? 0, 'key');
+          if (event.currentTarget.matches(':focus-visible')) choose(now(), 'key');
         }}
         onBlur={() => setChosen(null)}
         onPointerDown={press}
         onPointerMove={move}
+        onPointerUp={lift}
         onPointerLeave={leave}
         onPointerCancel={leave}
         onWheel={wheel}
@@ -195,7 +316,10 @@ function Rail({
       {chosen && message ? (
         // The slider says the same as its value.
         <div className="nd-popup nd-message-rail-card nd" aria-hidden="true">
-          <span className="nd-message-rail-count nd">{words.placeOf(chosen.index + 1, count)}</span>
+          <span className="nd-message-rail-facts nd">
+            <span className="nd-part nd">{words.placeOf(chosen.index + 1, count)}</span>
+            {fact ? <span className="nd-part nd">{fact}</span> : null}
+          </span>
           <span className="nd-message-rail-text nd">{startOf(message.text, 300) || words.userMessage}</span>
         </div>
       ) : null}

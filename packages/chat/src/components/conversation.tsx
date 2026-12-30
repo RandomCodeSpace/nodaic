@@ -1,7 +1,6 @@
 'use client';
 
 import { cx, useJoinedRef, useLayoutEffect, withRef } from '@nodaic/ui/internal';
-import { flash } from '@nodaic/ui';
 import {
   useEffect,
   useImperativeHandle,
@@ -14,17 +13,13 @@ import {
   type Ref,
 } from 'react';
 import { ConversationContext, RailContext, type ConversationValue } from './conversation-context.ts';
+import { goInto, type Going, type GoToOptions } from './go-to.ts';
 import { ArrowDownIcon } from './icons.tsx';
 import { readingPlace, type ReadingPlace } from './reading-place.ts';
 import { useChatWords } from './words.tsx';
 import type { NativeProps } from '@nodaic/ui';
 
-export interface GoToOptions {
-  /** Where the target stands in the visible part. */
-  place?: 'start' | 'center';
-  /** With `false`, the target does not light up. */
-  light?: boolean;
-}
+export type { GoToOptions } from './go-to.ts';
 
 /** What an application can do with the list. */
 export interface ConversationControl {
@@ -64,8 +59,6 @@ export interface ConversationProps extends NativeProps<'div'> {
 
 // The reader is at the end if less than this is below the window, in pixels.
 const near = 32;
-/** The space above a target, in pixels. */
-const above = 12;
 
 /**
  * The list of messages. It stays at the end while a text grows. If the reader scrolls up, it stays
@@ -108,7 +101,7 @@ export const Conversation = withRef(function Conversation(
   const newest = useRef<Element | null>(null);
   const place = useRef<ReadingPlace>(undefined);
   /** The list goes to a target, or just came to it. */
-  const going = useRef<{ stop: () => void; hold: () => void } | null>(null);
+  const going = useRef<Going | null>(null);
   const [away, setAway] = useState(false);
 
   const change = useRef(onAtEndChange);
@@ -189,40 +182,19 @@ export const Conversation = withRef(function Conversation(
     if (!scroller || !target || !element || !list.current?.contains(element)) return;
     going.current?.stop();
     setFollowing(false);
-    const message = element.closest('.nd-conversation-list > *') ?? element;
-    let frame = 0;
-    let steady = 0;
-    // A turn of the wheel over the rail is a move of the reader, too.
-    const around = scroller.parentElement ?? scroller;
-    const events = ['wheel', 'touchstart', 'pointerdown', 'keydown'] as const;
-    const stop = (): void => {
-      cancelAnimationFrame(frame);
-      clearTimeout(timer);
-      going.current = null;
-      for (const name of events) around.removeEventListener(name, stop, { capture: true });
-      if (isAtEnd(scroller)) setFollowing(true);
-      else place.current?.mark();
-    };
-    const stand = (box: DOMRect): boolean => {
-      const room = scroller.clientHeight - (bottom.current?.offsetHeight ?? 0) - 2 * above;
-      const space = options.place === 'center' ? Math.max((room - box.height) / 2, 0) : 0;
-      const before = scroller.scrollTop;
-      scroller.scrollTop += box.top - scroller.getBoundingClientRect().top - above - space;
-      return Math.abs(scroller.scrollTop - before) < 1;
-    };
-    const step = (): void => {
-      steady = stand(target.getBoundingClientRect()) ? steady + 1 : 0;
-      if (steady < 2) frame = requestAnimationFrame(step);
-      else if (options.light !== false) flash(element);
-    };
-    // The messages around the target get their real heights in the next pictures. It keeps its place for this time.
-    going.current = { stop, hold: () => stand(target.getBoundingClientRect()) };
-    const timer = setTimeout(() => stop(), 1000);
-    // The reader is stronger.
-    for (const name of events) around.addEventListener(name, stop, { capture: true, passive: true });
-    // A part of a message that the browser did not draw has no correct place. So the message comes first.
-    stand(message.getBoundingClientRect());
-    frame = requestAnimationFrame(step);
+    const now = goInto(scroller, target, {
+      ...options,
+      element,
+      message: element.closest('.nd-conversation-list > *') ?? element,
+      covered: () => bottom.current?.offsetHeight ?? 0,
+      onStop: () => {
+        if (going.current !== now) return;
+        going.current = null;
+        if (isAtEnd(scroller)) setFollowing(true);
+        else place.current?.mark();
+      },
+    });
+    going.current = now;
   };
 
   const latest = useRef({ toEnd, goTo });
