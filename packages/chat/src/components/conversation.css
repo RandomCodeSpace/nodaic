@@ -13,13 +13,31 @@
     min-block-size: 0;
     overflow: hidden auto;
     overscroll-behavior: contain;
-    /* The browser scrolls an element with the focus above the dock. */
-    scroll-padding-block-end: var(--nd-conversation-dock, 0);
+    /* With a closed background, the browser moves the picture of the text and draws only the new part. */
+    background: var(--nd-surface);
+    /*
+     * A word that comes in does not change a width outside, so the browser does not ask all messages for their widths.
+     * The height stays open: a conversation can be as high as its content.
+     */
+    contain: inline-size;
+    contain-intrinsic-inline-size: 47rem;
+    /* The field below the box has no scroll bar, and the text stays in the middle above it. */
+    scrollbar-gutter: stable both-edges;
     scrollbar-width: thin;
 
-    &:focus-visible {
-      outline: 2px solid var(--nd-focus);
-      outline-offset: -2px;
+    &:focus {
+      outline: none;
+    }
+
+    /* The focus came with a key. The line is quiet, because it is around the complete list. */
+    &[data-by-key]:focus {
+      outline: 1px solid var(--nd-line-strong);
+      outline-offset: -1px;
+    }
+
+    /* An element with the focus does not stand behind the soft edge. */
+    &:has(> .nd-conversation-last) {
+      scroll-padding-block-end: 1.25rem;
     }
   }
 
@@ -29,7 +47,7 @@
     gap: 0.5rem;
     box-sizing: border-box;
     max-inline-size: 47rem;
-    min-block-size: calc(100% - var(--nd-conversation-dock, 0px));
+    min-block-size: 100%;
     margin-inline: auto;
     padding: 0.75rem 0.5rem;
 
@@ -66,9 +84,16 @@
     justify-items: center;
   }
 
-  /* It is in the flow, so the last message ends above it. */
+  /* The last pixel of the content. While it is below the box, the dock has a soft edge. */
+  .nd-conversation-last {
+    block-size: 1px;
+    margin-block-start: -1px;
+  }
+
   .nd-conversation-dock {
+    flex: none;
     box-sizing: border-box;
+    inline-size: 100%;
     max-inline-size: 47rem;
     margin-inline: auto;
     padding: 0 0.5rem 0.75rem;
@@ -78,6 +103,12 @@
     & > .nd-conversation-jump {
       inset-block-end: calc(100% + 0.5rem);
     }
+  }
+
+  /* Up to 56rem it is the same as the normal form. Above it, the space at the sides has room for the rail. */
+  .nd-conversation[data-width='full'] :is(.nd-conversation-list, .nd-conversation-dock) {
+    max-inline-size: none;
+    padding-inline: clamp(0.5rem, (100% - 46rem) / 2, 5rem);
   }
 
   .nd-conversation-jump {
