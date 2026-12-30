@@ -257,7 +257,8 @@
 
   .nd-submenu-mark {
     flex: none;
-    margin-inline-start: auto;
+    /* The arrow ends where the check marks and the hints end. */
+    margin-inline: auto -0.25rem;
     color: var(--nd-dim);
   }
 

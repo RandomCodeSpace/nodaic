@@ -742,9 +742,10 @@ describe('ConfirmDialog', () => {
       const [, , end] = edges(`.ask-${name}`);
       await page.getByRole('button', { name: `Ask ${name}` }).click();
       await ready('.nd-confirm');
+      // It grows a little while it opens.
+      await expect.poll(() => edges('.nd-confirm')[2]).toBe(end);
       const [left = 0, top = 0, right = 0, bottom = 0] = edges('.nd-confirm');
       const [from = 0, over = 0, to = 0, under = 0] = edges('.nd-dialog:not(.nd-confirm)');
-      expect(right).toBe(end);
       expect(left).toBeGreaterThanOrEqual(from + 8);
       expect(right).toBeLessThanOrEqual(to - 8);
       expect(top).toBeGreaterThanOrEqual(over + 8);

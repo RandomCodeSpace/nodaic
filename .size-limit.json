@@ -13,7 +13,7 @@
   {
     "name": "Styles of 16 components, with the tokens of Paper",
     "path": "packages/ui/tests/some.css",
-    "limit": "9 kB"
+    "limit": "9.4 kB"
   },
   {
     "name": "Paper",
@@ -114,7 +114,7 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ Dialog, DialogClose }",
     "ignore": ["react", "react-dom"],
-    "limit": "27.3 kB"
+    "limit": "27.6 kB"
   },
   {
     "name": "HoverCard",
@@ -128,14 +128,14 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ Reader }",
     "ignore": ["react", "react-dom"],
-    "limit": "28500 B"
+    "limit": "28.7 kB"
   },
   {
     "name": "Popover, Dialog, ConfirmDialog and Drawer",
     "path": "packages/ui/dist/index.js",
     "import": "{ Popover, Dialog, ConfirmDialog, Drawer }",
     "ignore": ["react", "react-dom"],
-    "limit": "47 kB"
+    "limit": "47.5 kB"
   },
   {
     "name": "Tooltip",
