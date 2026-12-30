@@ -41,6 +41,17 @@
         outline-offset: -2px;
       }
 
+      /* The first word starts where the text around it starts. */
+      li:first-child > & {
+        min-inline-size: 0;
+        padding-inline-start: 0;
+
+        &:focus-visible {
+          border-radius: var(--nd-radius-xs);
+          outline-offset: 1px;
+        }
+      }
+
       &[aria-current] {
         color: var(--nd-ink);
         font-weight: var(--nd-weight-strong);

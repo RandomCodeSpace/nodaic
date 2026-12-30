@@ -5,8 +5,8 @@
     min-block-size: var(--nd-field);
     border: 1px solid transparent;
     border-radius: var(--nd-radius-m);
-    background: var(--nd-well);
-    box-shadow: var(--nd-edge-field);
+    background: var(--nd-field-fill);
+    box-shadow: var(--nd-field-edge);
     cursor: text;
 
     /* Two long texts leave some room for the input. */
@@ -41,7 +41,6 @@
     &:has(> .nd-input:focus-visible) {
       outline: 2px solid var(--nd-focus);
       outline-offset: -1px;
-      background: var(--nd-well-focus);
     }
 
     &:has(> .nd-input:is([aria-invalid='true'], :user-invalid)) {
@@ -49,6 +48,7 @@
     }
 
     &:has(> .nd-input:disabled) {
+      background: color-mix(in srgb, var(--nd-field-fill) 50%, transparent);
       box-shadow: inset 0 0 0 1px var(--nd-line);
       color: var(--nd-faint);
       cursor: default;
@@ -60,6 +60,13 @@
       border-width: 0.25rem;
       border-radius: var(--nd-radius-m);
       background-clip: padding-box;
+      color: var(--nd-dim);
+
+      @media (hover: hover) {
+        &:hover {
+          color: var(--nd-ink);
+        }
+      }
 
       &:focus-visible {
         outline-offset: -3px;

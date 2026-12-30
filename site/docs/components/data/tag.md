@@ -26,7 +26,8 @@ The tone is a meaning, not a color. Each look selects its own color.
 
 ## Use it in a list
 
-In a list with a state in each row, a fill is too loud. `variant="plain"` has only the color of the word. Put an icon before
+Without a `tone`, a tag is quieter than the name beside it. Use it for a normal state. If each row of a list has a state with a color,
+a fill is too loud. `variant="plain"` has only the color of the word. Put an icon before
 it.
 
 ## Say the state in words

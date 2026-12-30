@@ -72,8 +72,8 @@ export function Preview() {
 
 ## Color your own box
 
-The colors of a look are properties of CSS: use `var(--nd-panel)` for a quiet box, and `var(--nd-well)` only for a field
-that a person fills in.
+The colors of a look are properties of CSS: use `var(--nd-panel)` for a quiet box. For a control of your own, use
+`var(--nd-field-fill)`, which is right on each surface, with `box-shadow: var(--nd-field-edge)` if a person writes in it.
 
 ## Use a font in a picture
 

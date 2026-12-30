@@ -63,6 +63,7 @@ export const Button = withRef(function Button(
     raised = false,
     round = false,
     flush = false,
+    quiet = false,
     busy = false,
     disabled = false,
     className,
@@ -97,6 +98,7 @@ export const Button = withRef(function Button(
       data-raised={raised ? '' : undefined}
       data-round={round ? '' : undefined}
       data-flush={flush && variant === 'quiet' ? '' : undefined}
+      data-quiet={quiet && variant === 'link' ? '' : undefined}
       data-size={size}
     />
   );
@@ -128,10 +130,21 @@ export const IconButton = withRef(function IconButton<Label extends string>(
   );
 });
 
-export interface ButtonLinkProps extends NativeProps<'a'>, Omit<ButtonLook, 'variant' | 'tone'> {
-  variant?: Exclude<ButtonVariant, 'link'>;
+interface ButtonLinkBase extends NativeProps<'a'>, Omit<ButtonLook, 'variant' | 'tone'> {
   href: string;
 }
+
+type ButtonLinkForm =
+  | { variant?: Exclude<ButtonVariant, 'link'>; tone?: never; quiet?: never }
+  | {
+      /** A link beside buttons that also look as links. In a sentence, use `Link`. */
+      variant: 'link';
+      tone?: Tone | undefined;
+      /** The color of the text or of the `tone`, with a line only at the pointer and the focus. */
+      quiet?: boolean;
+    };
+
+export type ButtonLinkProps = ButtonLinkBase & ButtonLinkForm;
 
 /** A link that looks as a button. Use it when the press goes to a different page. */
 export const ButtonLink = withRef(function ButtonLink(
@@ -139,6 +152,8 @@ export const ButtonLink = withRef(function ButtonLink(
     variant = 'secondary',
     size = 'medium',
     raised = false,
+    tone,
+    quiet = false,
     round = false,
     className,
     children,
@@ -153,6 +168,8 @@ export const ButtonLink = withRef(function ButtonLink(
       ref={ref}
       className={cx('nd-button', className)}
       data-variant={variant}
+      data-tone={variant === 'link' ? toneFor(variant, tone) : undefined}
+      data-quiet={quiet && variant === 'link' ? '' : undefined}
       data-size={size}
       data-round={round ? '' : undefined}
       data-raised={raised ? '' : undefined}
@@ -163,9 +180,10 @@ export const ButtonLink = withRef(function ButtonLink(
 });
 
 export interface IconLinkProps<Label extends string = string> extends Omit<
-  ButtonLinkProps,
+  ButtonLinkBase,
   'aria-label' | 'children'
 > {
+  variant?: Exclude<ButtonVariant, 'link'>;
   /** The name of the page. A screen reader says it, and it is the title of the link. */
   label: Name<Label>;
   children: ReactNode;

@@ -24,6 +24,13 @@ Set `mark` to an icon or a [Dot](dot.md) before the text.
 With `chosen`, a row has a surface and a line at its start: it is the present or the new one. If a press on the row chooses
 it, use a [Row](row.md).
 
+## Show a long list
+
+`dense` has less space in each row. All rows have one height, also a row with a button. For a name that opens a page, use a
+[Link](../text/link.md) with `quiet`: a list of blue lines is loud.
+
+[Files that open](../../../examples/list/dense.tsx)
+
 ## Show many short rows
 
 `compact` makes low rows without lines. With `marks="word"`, the marks have a column of one width, so all titles start at

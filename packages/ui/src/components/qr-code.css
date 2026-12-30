@@ -51,6 +51,21 @@
     }
   }
 
+  /* Its height comes from the number of lines. The width of the drawing says nothing to the place around it. */
+  .nd-qr-code[data-several] {
+    contain: inline-size;
+    aspect-ratio: auto;
+
+    & > svg {
+      position: static;
+      aspect-ratio: auto;
+    }
+
+    & > .nd-qr-fault {
+      min-block-size: 12rem;
+    }
+  }
+
   .nd-qr-light {
     fill: #fff;
   }

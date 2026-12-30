@@ -37,6 +37,9 @@ react to a press in 32 pixels, or in 44 pixels with a finger. Only a `medium` bu
 
 [A button after a text](../../../examples/button/link.tsx)
 
+Outside of a sentence, `quiet` takes the line away until the pointer or the focus is on it. `ButtonLink` has the same with
+`variant="link"`. With a `tone`, the words have its color.
+
 ## Say why a button is off
 
 A button with `disabled` gets no focus. If it must say why it is off, put a [Tooltip](../overlays/tooltip.md) around it: then it

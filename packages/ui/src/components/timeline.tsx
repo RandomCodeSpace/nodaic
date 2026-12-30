@@ -20,12 +20,14 @@ export interface TimelineItemProps<Heading extends ReactNode = ReactNode> extend
   title: Title<Heading>;
   /** When it was, for example a `time` element. */
   time?: ReactNode;
+  /** What happened in one word, for example a `Tag`. */
+  state?: ReactNode;
   /** The color of the stop. Say the state in the text too. */
   tone?: Tone;
 }
 
 export const TimelineItem = withRef(function TimelineItem<Heading extends ReactNode>(
-  { title, time, tone = 'neutral', className, children, ...rest }: TimelineItemProps<Heading>,
+  { title, time, state, tone = 'neutral', className, children, ...rest }: TimelineItemProps<Heading>,
   ref: ForwardedRef<HTMLLIElement>,
 ): ReactElement {
   return (
@@ -35,9 +37,12 @@ export const TimelineItem = withRef(function TimelineItem<Heading extends ReactN
         data-tone={toneOf(tone, 'neutral') === 'neutral' ? undefined : tone}
         aria-hidden="true"
       />
-      <div className="nd-timeline-title nd">{title}</div>
       {time === undefined ? null : <div className="nd-timeline-time nd">{time}</div>}
-      {children === undefined ? null : <div className="nd-timeline-text nd">{children}</div>}
+      {state === undefined ? null : <div className="nd-timeline-state nd">{state}</div>}
+      <div className="nd-timeline-main nd">
+        <div className="nd-timeline-title nd">{title}</div>
+        {children === undefined ? null : <div className="nd-timeline-text nd">{children}</div>}
+      </div>
     </li>
   );
 });

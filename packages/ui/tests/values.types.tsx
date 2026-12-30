@@ -1440,3 +1440,35 @@ export const veils = [
   // @ts-expect-error -- it lies over something
   <ui.Veil key="" loading />,
 ];
+
+const free = [
+  { label: 'Used', value: 40 },
+  { label: 'Free', value: 60, free: true },
+] as const;
+
+/** The calm forms of controls and lists. */
+export const calm = [
+  <ui.Select key="" wide options={[{ value: 'a', label: 'One' }]} defaultValue="a" />,
+  <ui.Link key="" quiet href="/a">
+    {text}
+  </ui.Link>,
+  <ui.Button key="" variant="link" quiet tone="info" />,
+  // @ts-expect-error -- only a button that looks as a link has a line
+  <ui.Button key="" variant="primary" quiet />,
+  // @ts-expect-error -- the words of a link start at the edge already
+  <ui.Button key="" variant="link" quiet flush />,
+  <ui.ButtonLink key="" variant="link" quiet tone="info" href="/a" />,
+  // @ts-expect-error -- a button with a ground has no line
+  <ui.ButtonLink key="" quiet href="/a" />,
+  <ui.List key="" dense />,
+  // @ts-expect-error -- a list is dense or compact
+  <ui.List key="" dense compact />,
+  <ui.TimelineItem key="" title="Deployed" time="12:04" state={<ui.Tag>Done</ui.Tag>} />,
+  <ui.Meter key="" label="Space" value={40} mark={80} markText="Limit" />,
+  <ui.ShareMeter key="" label="Space" parts={free} limit={80} limitText="Limit" />,
+  <ui.QrCode key="" size="fill" value={[text, text]} columns={2} label="Two parts" />,
+  // @ts-expect-error -- some codes need the place, and not a size for one
+  <ui.QrCode key="" size="small" value={[text, text]} label="Two parts" />,
+  // @ts-expect-error -- one code has no columns
+  <ui.QrCode key="" size="fill" value={text} columns={2} label="One" />,
+];

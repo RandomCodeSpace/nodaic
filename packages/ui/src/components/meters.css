@@ -24,6 +24,11 @@
     &[data-equal] > .nd-meter-part {
       flex: 1 1 0;
     }
+
+    /* One fault in 2,000 runs is still something that a person must see. */
+    & > .nd-meter-part {
+      min-inline-size: 2px;
+    }
   }
 
   .nd-share-meter {
@@ -59,7 +64,7 @@
   .nd-group-meter[data-empty],
   .nd-share-meter[data-empty],
   .nd-diff-meter[data-empty] {
-    background: var(--nd-track);
+    background: var(--nd-meter-free);
   }
 
   .nd-meter-part {
@@ -74,6 +79,11 @@
 
     &[data-tone] {
       background: var(--nd-tone);
+    }
+
+    /* Grey is only what is not special, so it is quieter than the other states. */
+    &[data-tone='neutral'] {
+      background: var(--nd-meter-neutral);
     }
 
     /* The colors of `DiffCount`, because the two stand beside each other. */
@@ -119,7 +129,7 @@
 
     /* The part that nobody uses */
     &[data-free] {
-      background: var(--nd-track);
+      background: var(--nd-meter-free);
     }
 
     /* Shades of one color */
@@ -175,7 +185,7 @@
     display: grid;
     block-size: 100%;
     border-radius: 99rem;
-    background: var(--nd-track);
+    background: var(--nd-meter-free);
     overflow: clip;
 
     /* The used part lies on the forecast. */
@@ -195,28 +205,7 @@
   }
 
   .nd-meter-part[data-forecast] {
-    background: color-mix(in srgb, var(--nd-tone) 35%, var(--nd-track));
-  }
-
-  /* A free width puts the mark at its place. At the end, it stays inside. */
-  .nd-meter-mark {
-    position: absolute;
-    inset-inline: 0;
-    inset-block: -0.1875rem;
-    display: flex;
-
-    & > svg {
-      flex: 0 1 auto;
-      block-size: 100%;
-    }
-  }
-
-  .nd-meter-pin {
-    flex: none;
-    inline-size: 0.125rem;
-    border-radius: 1px;
-    background: var(--nd-ink);
-    box-shadow: 0 0 0 1px var(--nd-canvas);
+    background: color-mix(in srgb, var(--nd-tone) 35%, var(--nd-meter-free));
   }
 
   @media (forced-colors: active) {
@@ -253,11 +242,6 @@
     .nd-diff-meter[data-empty] {
       border: 1px solid CanvasText;
     }
-
-    .nd-meter-pin {
-      forced-color-adjust: none;
-      background: CanvasText;
-    }
   }
 
   .nd-meter-key {
@@ -288,6 +272,11 @@
     inline-size: 0.625rem;
     block-size: 0.625rem;
     border-radius: 0.1875rem;
+
+    /* A quiet color needs a line to be a mark. */
+    &:is([data-free], [data-forecast]) {
+      box-shadow: inset 0 0 0 1px var(--nd-field-line);
+    }
   }
 
   .nd-meter-value {

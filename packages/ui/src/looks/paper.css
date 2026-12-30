@@ -47,7 +47,20 @@
     --nd-fill: light-dark(#34291a14, #f2eee516);
     --nd-fill-hover: light-dark(#34291a1e, #f2eee51d);
     --nd-fill-press: light-dark(#34291a28, #f2eee526);
-    --nd-track: light-dark(#dedbd2, #3b3831);
+
+    /*
+     * The ground of a control: a field, a select, a segmented control and a second button. It is translucent, so it is right
+     * on each surface. A field also has a line, 3:1 or more.
+     */
+    --nd-field-fill: light-dark(#6e6e6e1f, #7878783d);
+    --nd-field-fill-hover: light-dark(#6e6e6e30, #78787852);
+    --nd-field-fill-press: light-dark(#6e6e6e40, #78787866);
+    --nd-field-line: light-dark(#17150f73, #f2eee554);
+    --nd-field-edge: inset 0 0 0 1px var(--nd-field-line);
+    /* A normal state in a tag, and the grey parts of a meter: what is free, and what has a neutral tone */
+    --nd-tag-fill: light-dark(#6e6e6e1f, #7878783d);
+    --nd-meter-free: light-dark(#6e6e6e1b, #78787847);
+    --nd-meter-neutral: light-dark(#aaa69b, #716c60);
 
     /* The main action */
     --nd-accent: light-dark(#1b51a5, #86b1f2);
@@ -81,12 +94,10 @@
     --nd-edge-code: inset 0 0 0 1px light-dark(#34291a08, #f2eee50a);
     /* The thin line between two commands on that ground */
     --nd-code-rule: color-mix(in srgb, var(--nd-ink) 6%, transparent);
-    --nd-segmented: light-dark(#e4e0d7, #1f1d19);
     /* The chosen tab. It must also show on a raised surface. */
     --nd-tab: var(--nd-fill);
     --nd-on-tab: var(--nd-ink);
     --nd-box-line: 1px;
-    --nd-box: light-dark(#fcfbf8, #211f1b);
     --nd-highlight: light-dark(#ebe8e1, #3b3830);
     --nd-row-selected: light-dark(#d2deec, #2a3645);
     /* The line at the start of the chosen row, and the weight of its name */
@@ -168,8 +179,6 @@
     /* Edges and depth */
     --nd-edge-control: inset 0 1px 0 light-dark(#ffffffb3, #ffffff0f);
     --nd-edge-accent: inset 0 1px 0 #ffffff42, inset 0 -1px 0 #0000001a;
-    --nd-edge-field:
-      inset 0 1px 1px light-dark(#0000000f, #00000080), inset 0 0 0 1px light-dark(#0000000a, #f2eee51f);
     /* How far the line of a raised part is outside of it. A box that cuts its content has this room inside. */
     --nd-edge-room: 1px;
     --nd-edge-raised:

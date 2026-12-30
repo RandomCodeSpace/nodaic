@@ -88,6 +88,7 @@
     & > .nd-select {
       gap: 0.5rem;
       inline-size: auto;
+      min-inline-size: 0;
       min-block-size: var(--nd-control);
     }
   }
