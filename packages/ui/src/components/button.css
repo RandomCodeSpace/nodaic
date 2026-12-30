@@ -159,6 +159,7 @@
     /* Its words start or end at the edge of the text around it, and its ground shows only below the pointer. */
     &[data-flush] {
       --nd-button-side: 0.8125rem;
+      max-inline-size: calc(100% + var(--nd-button-side) + 1px);
       margin-inline-start: calc(var(--nd-button-side) * -1 - 1px);
       font-weight: inherit;
 
@@ -407,6 +408,8 @@
 
   .nd-icon-button {
     inline-size: var(--nd-control);
+    /* A box as wide as its content can be narrower than the button, for example with a negative margin. */
+    max-inline-size: none;
     padding: 0;
 
     &[data-size='small'] {

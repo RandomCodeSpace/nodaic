@@ -56,13 +56,15 @@
 
     /*
      * The ground of a control: a field, a select, a segmented control and a second button. It is translucent, so it is right
-     * on each surface. A field also has a line, 3:1 or more.
+     * on each surface. A field also has a line.
      */
     --nd-field-fill: light-dark(#15181a1c, #ffffff1f);
     --nd-field-fill-hover: light-dark(#15181a2a, #ffffff27);
     --nd-field-fill-press: light-dark(#15181a38, #ffffff2e);
     --nd-field-line: var(--nd-line-strong);
     --nd-field-edge: inset 0 0 0 1.5px var(--nd-field-line);
+    /* The line that is the only sign of a control, 3:1 or more: an empty box, a radio button, an empty meter */
+    --nd-control-line: var(--nd-line-strong);
     /* A normal state in a tag, and the grey parts of a meter: what is free, and what has a neutral tone */
     --nd-tag-fill: light-dark(#e3e7e4, #32383b);
     --nd-meter-free: light-dark(#15181a14, #ffffff1f);
@@ -107,6 +109,8 @@
     /* The chosen tab */
     --nd-tab: var(--nd-thumb);
     --nd-on-tab: var(--nd-on-thumb);
+    /* The line below an open document */
+    --nd-tab-mark: var(--nd-accent);
     --nd-box-line: 2px;
     --nd-highlight: light-dark(#e4eff8, #21394c);
     --nd-row-selected: light-dark(#d3e5f4, #1d374b);

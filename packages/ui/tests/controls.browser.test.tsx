@@ -27,6 +27,8 @@ const all = (selector: string): DOMRect[] =>
   [...document.querySelectorAll(selector)].map((element) => element.getBoundingClientRect());
 const box = (selector: string): DOMRect => find(selector).getBoundingClientRect();
 const style = (selector: string): CSSStyleDeclaration => getComputedStyle(find(selector));
+/** The color of the line that a shadow draws. */
+const colorOf = (selector: string): string => /rgba?\([^)]*\)/.exec(style(selector).boxShadow)?.[0] ?? '';
 /** An element with this width. */
 const wide = (width: number) => (element: HTMLElement | null) => {
   if (element) element.style.width = `${String(width)}px`;
@@ -429,3 +431,41 @@ test.runIf(chromium)(
     await expectNoFaults();
   },
 );
+
+test.runIf(chromium)(
+  'a field in Paper has a quiet line, and a strong one for a person who wants more contrast',
+  async () => {
+    setLook('paper', 'light');
+    await render(
+      <>
+        <TextInput aria-label="Name" />
+        <ui.Checkbox aria-label="On" />
+      </>,
+    );
+    expect(colorOf('.nd-input')).not.toBe(colorOf('.nd-box'));
+    await cdp().send('Emulation.setEmulatedMedia', {
+      features: [{ name: 'prefers-contrast', value: 'more' }],
+    });
+    onTestFinished(async () => {
+      await cdp().send('Emulation.setEmulatedMedia', { features: [] });
+    });
+    expect(colorOf('.nd-input')).toBe(colorOf('.nd-box'));
+  },
+);
+
+test('an icon button keeps its width in a box that is as wide as its content', async () => {
+  await render(
+    <ui.Stack direction="row" align="start">
+      <span ref={(around) => around?.style.setProperty('display', 'flex')}>
+        <ui.IconButton
+          label="Close"
+          ref={(button) => button?.style.setProperty('margin-inline-start', '-8px')}
+        >
+          <ui.CloseIcon />
+        </ui.IconButton>
+      </span>
+    </ui.Stack>,
+  );
+  const { width, height } = box('.nd-icon-button');
+  expect(width).toBe(height);
+});

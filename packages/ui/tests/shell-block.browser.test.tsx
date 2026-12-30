@@ -65,7 +65,10 @@ test('is a list of commands, and the output starts at the line of the command', 
 test('a button copies its command without the `$` and without the output', async () => {
   const write = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue();
   await render(<ShellBlock entries={entries} />);
-  await page.getByRole('button', { name: 'Copy the command' }).nth(1).click();
+  await page
+    .getByRole('button', { name: /^Copy the command / })
+    .nth(1)
+    .click();
   expect(write).toHaveBeenCalledExactlyOnceWith('cd src &&\n  ls -la');
   write.mockRestore();
 });
