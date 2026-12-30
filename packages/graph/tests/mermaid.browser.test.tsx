@@ -181,3 +181,31 @@ test('a picture that scrolls has a name and a stop of the Tab key, and only whil
   await expect.poll(() => stops().map(([stop]) => stop), slow).toEqual([0, -1, -1]);
   expect(document.activeElement).toBe(first);
 });
+
+test.each(['paper', 'transit'])(
+  'a person in a sequence has one line from the head to the feet, in %s',
+  async (look) => {
+    setLook(look, 'light');
+    const screen = await render(<MermaidPicture text={samples['sequence'] ?? ''} />);
+    const parts = [...screen.container.querySelectorAll('.pele-actor-actor > :is(circle, path)')];
+    expect(parts.length).toBeGreaterThanOrEqual(4);
+    const styles = new Set(
+      parts.map((part) => {
+        const { stroke, strokeWidth, filter } = getComputedStyle(part);
+        return [stroke, strokeWidth, filter].join(' ');
+      }),
+    );
+    expect(styles.size).toBe(1);
+  },
+);
+
+test('a picture that is a little too wide shows complete in a column, and scrolls on a phone', async () => {
+  setLook('paper', 'light');
+  await page.viewport(560, 900);
+  const screen = await render(<MermaidPicture text={samples['gantt'] ?? ''} />);
+  const box = screen.container.querySelector('.nd-graph-paper');
+  if (!box) throw new Error('There is no picture.');
+  expect(box.scrollWidth).toBeLessThanOrEqual(box.clientWidth + 1);
+  await page.viewport(390, 900);
+  expect(box.scrollWidth).toBeGreaterThan(box.clientWidth + 20);
+});

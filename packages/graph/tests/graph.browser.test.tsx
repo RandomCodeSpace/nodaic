@@ -800,3 +800,13 @@ test('no line covers the text of a connection', async () => {
     expect(above).toBeGreaterThan(layer(line));
   expect(above).toBeLessThan(layer(box('a')));
 });
+
+test('the pill of a selected node does not touch its station', async () => {
+  setLook('transit', 'light');
+  await render(<Graph label="Steps" nodes={nodes} edges={edges} defaultSelected={['test']} />);
+  await expect.poll(() => document.querySelector('.nd-graph-live[data-ready]')).not.toBeNull();
+  const [pill, ring] = ['.nd-graph-name', '.nd-graph-mark'].map((part) =>
+    find(`[data-id="test"] ${part}`).getBoundingClientRect(),
+  );
+  expect((ring?.top ?? 0) - (pill?.bottom ?? 0)).toBeGreaterThanOrEqual(2);
+});

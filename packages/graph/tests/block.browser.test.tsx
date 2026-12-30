@@ -22,6 +22,8 @@ const login = `flowchart TD
   E -->|No| F[Error]
   F --> D
   C --> G([Done])`;
+/** Longer than its place in a text. */
+const long = `${login}\n  G --> H[Send a mail] --> I[Archive]`;
 const chain = `flowchart LR\n ${Array.from({ length: 9 }, (_, at) => `s${String(at)}`).join(' --> ')}`;
 
 beforeEach(async () => {
@@ -133,11 +135,11 @@ describe('the picture', () => {
       const drawing = find(body, '.nd-graph-drawing, .nd-mermaid-drawing').getBoundingClientRect();
       expect(drawing.width).toBeLessThanOrEqual(body.getBoundingClientRect().width + 1);
       expect(drawing.height).toBeLessThanOrEqual(body.querySelector('.nd-graph-drawing') ? 321 : 481);
-      // The smallest zoom gives a flowchart letters of 9 px, and the large view has the rest. All else shows complete.
+      // The smallest zoom gives a flowchart letters of 8 px, and the large view has the rest. All else shows complete.
       const svg = find(body, 'svg[viewBox]');
       const [, , inside = 0] = (svg.getAttribute('viewBox') ?? '').split(' ').map(Number);
       if (svg.matches('.nd-graph-drawing'))
-        expect(svg.getBoundingClientRect().width / inside).toBeGreaterThan(0.69);
+        expect(svg.getBoundingClientRect().width / inside).toBeGreaterThan(0.59);
       else expect(svg.dataset['cut']).toBeUndefined();
       expect(find(body, '.nd-graph-paper').scrollWidth).toBeLessThanOrEqual(body.clientWidth + 1);
     }
@@ -222,7 +224,7 @@ describe('the live flowchart', () => {
     const screen = await render(
       <>
         <MermaidBlock text={'flowchart LR\n a --> b'} defaultView="live" />
-        <MermaidBlock text={login} defaultView="live" />
+        <MermaidBlock text={long} defaultView="live" />
       </>,
     );
     await ready(screen.container);

@@ -94,6 +94,11 @@
     }
   }
 
+  /* The block has the round corners. */
+  .nd-diagram-body > .nd-graph {
+    border-radius: 0;
+  }
+
   .nd-diagram-press {
     cursor: zoom-in;
   }

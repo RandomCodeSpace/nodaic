@@ -59,7 +59,9 @@ export function fitView(
   least: number,
   first?: GraphPoint,
 ): View {
-  const k = Math.min(1, Math.max(least, Math.min(space.width / bounds.width, space.height / bounds.height)));
+  const fit = Math.min(space.width / bounds.width, space.height / bounds.height);
+  // A graph that is only a little too large shows complete. That is better than a last node that is cut.
+  const k = Math.min(1, fit >= least * nearly ? fit : least);
   const place = (room: number, size: number, middle: number | undefined, end: boolean): number => {
     const free = room - size * k;
     if (free >= 0) return free / 2;
@@ -72,6 +74,16 @@ export function fitView(
     y: place(space.height, bounds.height, first && first.y - bounds.y, false) - bounds.y * k,
   };
 }
+
+const nearly = 0.85;
+
+/**
+ * The smallest size of a picture that scrolls. In a column of normal width, a picture that is not much wider shows
+ * complete. The CSS has the same two numbers.
+ */
+export const fitsColumn = (width: number): boolean => width <= 930;
+export const leastIn = (width: number, column: number): number =>
+  column >= 480 && fitsColumn(width) ? 0 : readable;
 
 /** The place that a drawing gets. */
 export interface Room extends GraphSize {
@@ -589,6 +601,21 @@ function goesAhead(source: Box, target: Box, a: End, b: End): boolean {
   return source.panel || target.panel ? b.start > a.end : b.stop[0] > a.stop[0];
 }
 
+/** A dotted line ends at the back of its arrow. Else a piece of it shows between the arrow and the station. */
+function toArrow(parts: Part[], { arrow, head, line }: Way, from: Place, to: Place, size: number): Part[] {
+  if (line !== 'dotted' || !arrow || head) return parts;
+  const result = [...parts];
+  const last = result.at(-1);
+  const before = result.at(-2)?.at(-1);
+  if (last?.[0] === 'L' && Array.isArray(before) && Number(before[0]) < to[0] - size)
+    result.splice(-1, 1, ['L', [to[0] - size, to[1]]]);
+  const [first, second] = result;
+  const next = second?.[1];
+  if (arrow === 'both' && first?.[0] === 'M' && second?.[0] === 'L' && next && next[0] > from[0] + size)
+    result.splice(0, 1, ['M', [from[0] + size, from[1]]]);
+  return result;
+}
+
 export function edgeShape(form: EdgeForm, flow: Flow, source: Box, target: Box, way: Way = {}): Shape {
   const { parts, middle, isReserved, from, to } = route(form, flow, source, target, way);
   const more = isReserved ? 0 : stagger(flow, way);
@@ -598,7 +625,7 @@ export function edgeShape(form: EdgeForm, flow: Flow, source: Box, target: Box, 
   };
   const [a, b] = [endOf(flow, source), endOf(flow, target)];
   return {
-    line: draw(flow, parts),
+    line: draw(flow, form === 'metro' ? toArrow(parts, way, from, to, 16) : parts),
     arrows: arrows(flow, way, from, to, form === 'curve' ? 8 : 16),
     head: way.head,
     middle: point(more === 0 ? middle : along(parts, middle, more)),

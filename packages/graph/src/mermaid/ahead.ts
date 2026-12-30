@@ -2,7 +2,7 @@
 // A far diagram is only measured: its drawing is not in the page and not in the memory. The code of this file comes only
 // with the property `ahead`.
 import { load as loadKind, parse, render } from 'pele/lazy';
-import { readable } from '../geometry.ts';
+import { leastIn } from '../geometry.ts';
 import type { GraphSize } from '../types.ts';
 import { arrange } from './arrange.ts';
 import { renderText } from './draw.ts';
@@ -195,7 +195,7 @@ async function measure(job: AheadJob, signal: AbortSignal): Promise<Found | type
 /** The same height as the drawing has in the page. */
 function heightIn(size: GraphSize, width: number, view: AheadView, isFlowchart: boolean): number {
   return view === 'page'
-    ? size.height * Math.max(readable, Math.min(1, width / size.width))
+    ? size.height * Math.max(leastIn(size.width, width), Math.min(1, width / size.width))
     : heightOf(size, stepped(width), isFlowchart);
 }
 

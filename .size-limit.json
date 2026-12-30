@@ -293,7 +293,7 @@
   {
     "name": "Styles of the graph, the diagrams and the charts",
     "path": "packages/graph/dist/styles.css",
-    "limit": "6.8 kB"
+    "limit": "7 kB"
   },
   {
     "name": "GraphPicture",
@@ -321,7 +321,7 @@
     "path": "packages/graph/dist/mermaid/index.js",
     "import": "{ Mermaid }",
     "ignore": ["react", "react-dom", "./load.js", "./ahead.js"],
-    "limit": "15.1 kB"
+    "limit": "15.3 kB"
   },
   {
     "name": "Mermaid, the code of all kinds together. A page loads only its own kinds.",

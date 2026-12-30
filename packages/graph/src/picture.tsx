@@ -12,6 +12,7 @@ import {
   panelsOf,
   reachOf,
   windowOf,
+  fitsColumn,
   readable,
   type Box,
   type Panel,
@@ -144,6 +145,7 @@ export function Drawing<Node extends GraphNode>({
         className="nd-graph-space nd"
         width={Math.round(width * readable)}
         height={Math.round(height * readable)}
+        data-small={fitsColumn(width) || undefined}
         aria-hidden="true"
       />
       <svg

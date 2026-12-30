@@ -2,7 +2,7 @@
 
 import { cx, useJoinedRef, withRef } from '@nodaic/ui/internal';
 import { useMemo, useRef, type ForwardedRef, type ReactElement, type ReactNode } from 'react';
-import { readable } from '../geometry.ts';
+import { leastIn } from '../geometry.ts';
 import { useGraphWords } from '../translation.tsx';
 import type { GraphSize } from '../types.ts';
 import type { MermaidFault, MermaidLimits } from './fault.ts';
@@ -83,7 +83,7 @@ export const Mermaid = withRef(function Mermaid(
       ahead && !isNear && !growing && !loaded && !fault ? { limits: allowed, bare: false, fail } : undefined,
     guess: (width) => {
       const size = guessSize(text);
-      return size.height * Math.max(readable, Math.min(1, width / size.width));
+      return size.height * Math.max(leastIn(size.width, width), Math.min(1, width / size.width));
     },
   });
 

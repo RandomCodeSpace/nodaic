@@ -351,6 +351,7 @@
     --nd-graph-port-side: 50%;
     --nd-graph-halo: 0%;
     --nd-graph-name-space: 0;
+    --nd-graph-name-lift: 0px;
     --nd-graph-name-selected: #00000000;
     --nd-graph-on-name-selected: var(--nd-ink);
 
