@@ -94,7 +94,8 @@ describe('Select', () => {
     async () => {
       await render(<Select aria-label="Mode" options={modes} defaultValue="b" />);
       find('.nd-select').focus();
-      await userEvent.keyboard('{Enter}');
+      // On a Mac, Enter does not open a select.
+      await userEvent.keyboard(' ');
       await expect.poll(() => find('.nd-select').matches(':open')).toBe(true);
       await userEvent.keyboard('{ArrowDown}');
       await expect.poll(() => optionGround(3)).not.toBe(nothing);
