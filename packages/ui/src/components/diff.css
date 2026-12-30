@@ -439,8 +439,10 @@
     user-select: none;
 
     @media (pointer: coarse) {
-      gap: 0.75rem;
+      /* An icon alone has 44 px in both directions. */
+      gap: 1rem;
       min-block-size: 2.75rem;
+      padding-inline-end: 0.25rem;
     }
   }
 

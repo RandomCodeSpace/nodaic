@@ -58,7 +58,7 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ Diff, parseDiff }",
     "ignore": ["react", "react-dom"],
-    "limit": "18.4 kB"
+    "limit": "18.7 kB"
   },
   {
     "name": "Tree",
@@ -406,7 +406,7 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ CodeView }",
     "ignore": ["react", "react-dom"],
-    "limit": "12.2 kB"
+    "limit": "12.3 kB"
   },
   {
     "name": "QrCode",

@@ -42,6 +42,9 @@ function areaOf(element: HTMLElement): { width: number; height: number } | undef
 const controls =
   'button, a[href], input, select, textarea, summary, [role^="menuitem"], [role="option"], [role="tab"], [role="treeitem"], [role="slider"]';
 
+/** Controls that show only an icon, so no word makes them wide. */
+const icons = '.nd-icon-button, .nd-diff-actions > .nd-button';
+
 /** Controls that are too low for a finger. `free` is for the ones with a reason. */
 export function small(free = '.nd-none'): string[] {
   const faults = new Set<string>();
@@ -52,7 +55,7 @@ export function small(free = '.nd-none'): string[] {
     // A link in a sentence has the height of its line. A part that is cut away is only for the keyboard, until it has the focus.
     if (style.display === 'inline' || style.clipPath === 'inset(50%)') continue;
     const area = areaOf(element);
-    if (area && (area.height < least || (element.matches('.nd-icon-button') && area.width < least)))
+    if (area && (area.height < least || (element.matches(icons) && area.width < least)))
       faults.add(
         `${element.tagName.toLowerCase()}.${element.className || String(element.getAttribute('type'))}: ${String(area.width)} x ${String(area.height)}`,
       );

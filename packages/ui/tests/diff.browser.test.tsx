@@ -387,6 +387,46 @@ test('the two numbers stay in a panel of 475 px, and a phone has one', async () 
   }
 });
 
+test.each([
+  { box: true, after: 'a scroll' },
+  { box: true, after: 'a jump' },
+  { box: false, after: 'a scroll' },
+  { box: false, after: 'a jump' },
+])('each new width gives its form, and the line stays: $after, box $box', async ({ box: inBox, after }) => {
+  await page.viewport(390, 700);
+  await render(<File hunks={long(600)} box={inBox} />);
+  await frames();
+  const scroller = inBox ? view() : document.documentElement;
+  const edge = (): number => (inBox ? view().getBoundingClientRect().top : 0);
+  scroller.scrollTop = 9000;
+  await expect.poll(() => rows().some((row) => row.getBoundingClientRect().top > edge())).toBe(true);
+  await frames();
+  if (after === 'a scroll') scroller.scrollTop += 50;
+  await frames();
+  // After a jump, it is the line in the middle. The place is in a long line, and this line gets fewer rows.
+  const height = edge() + (after === 'a jump' ? scroller.clientHeight / 2 : 0);
+  const line = rows().find((row) => row.getBoundingClientRect().bottom > height + 1);
+  const place = (): number => {
+    const own = line?.getBoundingClientRect() ?? new DOMRect();
+    return (height - own.top) / own.height;
+  };
+  const start = place();
+  for (const [width, form] of [
+    [1200, 'visible'],
+    [390, 'hidden'],
+    [475, 'visible'],
+    [390, 'hidden'],
+  ] as const) {
+    await page.viewport(width, 700);
+    await frames();
+    expect(new Set(shownOf('old')), String(width)).toEqual(new Set([form]));
+    const way = (place() - start) * (line?.getBoundingClientRect().height ?? Number.NaN);
+    expect(Math.abs(way), `${String(width)}: ${nameOf(line)}`).toBeLessThanOrEqual(2);
+    // CSS changes the form, so the line is still the same element.
+    expect(line?.isConnected).toBe(true);
+  }
+});
+
 test.each(['paper', 'transit'])(
   'it is a well alone, and in a panel it has only its lines: %s',
   async (look) => {

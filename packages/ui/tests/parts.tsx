@@ -230,8 +230,13 @@ export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<E
       ]}
       aside={<ui.Button size="small">Open</ui.Button>}
       hunkActions={() => [
-        { label: 'Copy', onClick: () => undefined },
-        { label: 'Revert', onClick: () => undefined, offReason: 'A different part is being reverted' },
+        { label: 'Copy', icon: <ui.CopyIcon />, onClick: () => undefined },
+        {
+          label: 'Revert',
+          icon: <ui.ArrowLeftIcon />,
+          onClick: () => undefined,
+          offReason: 'A different part is being reverted',
+        },
       ]}
       comments={[
         { id: 'a', side: 'new', line: 13, text: 'Is this safe?' },
