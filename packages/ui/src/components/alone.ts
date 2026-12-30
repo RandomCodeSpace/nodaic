@@ -51,6 +51,46 @@ function holdOthers(element: HTMLElement, end: Element): () => void {
   };
 }
 
+interface Alone {
+  element: HTMLElement;
+  end: Element;
+  /** The outermost workspace around the window. It is a layer of its own, so it goes up with the window. */
+  frame: Element | null;
+  release: () => void;
+}
+
+/** The windows that are open. Only the newest one makes the rest inert, or two of them would lock each other. */
+const windows: Alone[] = [];
+
+function holdNewest(): void {
+  const newest = windows.at(-1);
+  if (newest) newest.release = holdOthers(newest.element, newest.end);
+}
+
+function raiseFrames(frame: Element | null): void {
+  frame?.toggleAttribute(
+    'data-window',
+    windows.some((one) => one.frame === frame),
+  );
+}
+
+function standAlone(element: HTMLElement, end: Element): () => void {
+  const frame = end === document.body ? element.closest('.nd-workspace:not([data-inside])') : null;
+  const own: Alone = { element, end, frame, release: () => undefined };
+  windows.at(-1)?.release();
+  windows.push(own);
+  holdNewest();
+  raiseFrames(frame);
+  return () => {
+    const newest = windows.at(-1) === own;
+    windows.splice(windows.indexOf(own), 1);
+    raiseFrames(frame);
+    if (!newest) return;
+    own.release();
+    holdNewest();
+  };
+}
+
 /** Takes an element out of the use of the pointer, the keys and a screen reader. */
 export function useInert(element: RefObject<HTMLElement | null>, active: boolean): void {
   useLayoutEffect(() => (active && element.current ? hold(element.current) : undefined), [element, active]);
@@ -64,7 +104,7 @@ export function useAlone(
 ): void {
   useLayoutEffect(
     () =>
-      active && element.current ? holdOthers(element.current, within?.current ?? document.body) : undefined,
+      active && element.current ? standAlone(element.current, within?.current ?? document.body) : undefined,
     [element, active, within],
   );
 }
@@ -123,9 +163,13 @@ export function isUsable(element: Element | null | undefined): element is HTMLEl
   );
 }
 
+/** The page itself, or the content of a workspace: it gets the focus from a press between its controls. */
+function isNowhere(element: Element | null): boolean {
+  return element === null || element === document.body || element.matches('main.nd-workspace-main');
+}
+
 export function focusIsNowhere(): boolean {
-  const { activeElement: active, body } = document;
-  return active === null || active === body;
+  return isNowhere(document.activeElement);
 }
 
 const popups = '[role="menu"], [role="dialog"], [role="listbox"]';
@@ -159,22 +203,18 @@ export function useFocusBack(
   { before, fallback, always = false, shown }: FocusBack,
 ): void {
   const was = useRef(open);
-  const opener = useRef<Element | null>(null);
+  const opener = useRef<readonly Element[]>([]);
   // A menu forgets its button with the same change, so this looks now.
   const openers = openersOf(before);
   useLayoutEffect(() => {
     if (was.current === open) return;
     was.current = open;
-    if (open)
-      opener.current =
-        openers.find((element) => {
-          const around = element.closest(popups);
-          return !around || around.contains(part.current);
-        }) ?? before;
+    // An item of a menu is gone at the end, and then its button is the next choice.
+    if (open) opener.current = openers;
     else if (shown && (part.current?.contains(document.activeElement) || (always && focusIsNowhere())))
-      [opener.current, ...fallback()]
+      [...opener.current, ...fallback()]
         .filter(isUsable)
-        .find((element) => !part.current?.contains(element))
+        .find((element) => !isNowhere(element) && !part.current?.contains(element))
         ?.focus({ preventScroll: true });
   });
 }
@@ -218,11 +258,10 @@ export function useFocusInto(
     if (was.current === now) return;
     was.current = now;
     if (again) return;
-    const { activeElement: active, body } = document;
+    const { activeElement: active } = document;
     if (!open || part.current?.contains(active)) return;
-    const had = before !== null && before !== body;
     // A menu gives the focus back by itself.
-    if (!modal && (!had || isUsable(active) || before.closest(popups))) return;
+    if (!modal && (!before || isNowhere(before) || isUsable(active) || before.closest(popups))) return;
     const element = target();
     if (!element) return;
     if (!element.matches('button, [tabindex]')) {

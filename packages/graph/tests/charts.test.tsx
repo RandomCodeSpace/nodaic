@@ -2,9 +2,20 @@ import { StrictMode } from 'react';
 import { renderToString } from 'react-dom/server';
 import { describe, expect, test } from 'vitest';
 import { color, contrast, hueOf as hueInHsl, readLook, type Rgba } from '../../ui/tests/look.ts';
-import { Chart, ChartControls, chartTable, FreeChart, useChartView } from '../src/charts/index.ts';
+import {
+  Chart,
+  ChartControls,
+  chartTable,
+  type ChartOption,
+  FreeChart,
+  useChartView,
+  type ChartFormat,
+} from '../src/charts/index.ts';
+import { isPlainName } from '../src/charts/json.ts';
+import { numbersFor } from '../src/charts/setting.ts';
 import { plain, seriesIn, template, visualIn } from '../src/charts/clean.ts';
-import { colorFor, hash, hex, onColor, rgbOf } from '../src/charts/colors.ts';
+import { colorFor, hash, hex, onColor } from '../src/charts/colors.ts';
+import { rgbOf } from '../src/color.ts';
 import { isHelper, readOption } from '../src/charts/read.ts';
 import { scaleFor } from '../src/charts/simple.ts';
 import type { Theme } from '../src/charts/theme.ts';
@@ -189,6 +200,8 @@ describe('a foreign option', () => {
 
   test('a template stays, and a function or HTML does not', () => {
     expect(template('{b}: {c} ms')).toBe('{b}: {c} ms');
+    // Two characters, as in an option in JSON that was made a text two times
+    expect(template('{b}\\n{c}')).toBe('{b}\n{c}');
     expect(template('(p) => p.name')).toBeUndefined();
     expect(template('function(p){}')).toBeUndefined();
     expect(template('a < b and b > c')).toBe('a < b and b > c');
@@ -265,6 +278,13 @@ describe('what is in an option', () => {
 const rowsOf = (option: object): unknown =>
   chartTable({ option: { ...option } })?.rows.map(({ cells }) => cells);
 
+const shownBy = (option: object, format?: ChartFormat): unknown => {
+  const table = chartTable({ option: { ...option } }, { numbers: 'en' }, format);
+  return table?.rows.map((row) => table.columns.map(({ cell }) => cell(row)));
+};
+
+const headersOf = (option: ChartOption) => chartTable({ option })?.columns.map(({ header }) => header);
+
 describe('chartTable', () => {
   const none = new Set(['lines']);
   test.each(Object.entries(free))('%s', (name, option) => {
@@ -300,6 +320,72 @@ describe('chartTable', () => {
     ).toEqual([
       ['a', null, 5],
       ['b', 2, 6],
+    ]);
+  });
+
+  test('a number has all of its digits, and a year or an id has no sign for thousands', () => {
+    const source = [
+      ['Year', 'User ID', 'Sum'],
+      [2026, 104_512, 1_234_567.891],
+      ['2027', '007', 0.000_123_456_7],
+    ];
+    expect(shownBy({ dataset: { source }, series: [{ type: 'bar' }] })).toEqual([
+      ['2026', '104512', '1,234,567.891'],
+      ['2027', '007', '0.0001234567'],
+    ]);
+    const points = {
+      xAxis: { name: 'Year' },
+      yAxis: { name: 'Sum' },
+      series: { type: 'scatter', data: [[2026, 5000]] },
+    };
+    expect(shownBy(points)).toEqual([['2026', '5,000']]);
+    expect(
+      shownBy(points, (value, { header }) => (header === 'Sum' ? `${String(value)} EUR` : undefined)),
+    ).toEqual([['2026', '5000 EUR']]);
+    expect(['Year', 'id', 'userId', 'Order ID', 'Zip code'].every(isPlainName)).toBe(true);
+    expect(['Yearly sum', 'Idle time', 'Width', 'Paid'].some(isPlainName)).toBe(false);
+  });
+
+  test('a small number never shows as 0', () => {
+    const { full, short, whole } = numbersFor('en');
+    expect([full(0.000_123_456_7), short(0.000_123_456_7), full(1e-9), full(0), full(0.25)]).toEqual([
+      '0.0001235',
+      '0.0001235',
+      '1E-9',
+      '0',
+      '0.25',
+    ]);
+    expect([whole(2026), whole(2026.5), short(2026)]).toEqual(['2026', '2,026.5', '2,026']);
+  });
+
+  test('the values of a heat map and of a calendar have the name of the series', () => {
+    const grid = { xAxis: { type: 'category', data: ['Mon'] }, yAxis: { type: 'category', data: ['AM'] } };
+    const heat = { type: 'heatmap', data: [[0, 0, 5]] };
+    expect(headersOf({ ...grid, series: { ...heat, name: 'Commits' } })).toEqual(['X', 'Y', 'Commits']);
+    expect(headersOf({ ...grid, series: heat })).toEqual(['X', 'Y', 'Value']);
+    expect(
+      headersOf({
+        calendar: { range: '2026' },
+        series: { type: 'heatmap', name: 'Commits', coordinateSystem: 'calendar', data: [['2026-01-01', 5]] },
+      }),
+    ).toEqual(['Date', 'Commits']);
+  });
+
+  test('a value with others in it is a text, and never an empty cell', () => {
+    const made = chartTable({
+      option: {
+        dataset: {
+          source: [
+            { day: 'Mon', range: [1, 5], more: { low: 1, high: { at: 2 } }, open: false },
+            { day: 'Tue', range: [], more: null, open: true },
+          ],
+        },
+        series: { type: 'bar' },
+      },
+    });
+    expect(made?.rows.map(({ cells }) => cells)).toEqual([
+      ['Mon', '1, 5', 'low: 1, high: at: 2', 'false'],
+      ['Tue', null, null, 'true'],
     ]);
   });
 

@@ -53,10 +53,48 @@ export function cut(text: string, width: number, theme: Theme): string {
   return `${start.slice(0, low).trimEnd()}…`;
 }
 
+/**
+ * A text in several lines, each one not wider than this. The last one is cut if there is more. A word that is too long for
+ * a line goes on in the next one.
+ */
+export function fold(text: string, width: number, theme: Theme, lines: number): string {
+  let rest = text.trim();
+  const done: string[] = [];
+  while (done.length < lines - 1 && widthOf(rest, theme) > width) {
+    const part = cut(rest, width, theme).slice(0, -1);
+    const space =
+      part.length < rest.length && rest[part.length] === ' ' ? part.length : part.lastIndexOf(' ');
+    const end = space > 0 ? space : Math.max(1, part.length);
+    done.push(rest.slice(0, end).trimEnd());
+    rest = rest.slice(end).trimStart();
+  }
+  return [...done, cut(rest, width, theme)].join('\n');
+}
+
+/** The room for the name of a category in a row. A name can have two lines. */
+export function namesIn(visible: number, width: number): { room: number; interval: number | 'auto' } {
+  const share = (width - 60) / visible - 8;
+  // Each name fits its part of the row, so none of them has to go away.
+  return share >= 64 ? { room: share, interval: 0 } : { room: 96, interval: 'auto' };
+}
+
+export const lineHeightOf = ({ size }: Theme): number => Math.round(size * 1.25);
+
+/** The tooltip has the complete name of a category, in as many lines as it needs. It cannot be wider than the drawing. */
+export const fullName = ({ width, theme }: Setting): Part => ({
+  label: {
+    show: false,
+    formatter: ({ value }: { value: unknown }): string =>
+      fold(String(value), Math.min(320, width - 48), theme, 6),
+  },
+});
+
 /** Shows numbers in the language of the page. Large ones are short on an axis. */
 export function numbersFor(language: string | undefined): {
   full: (value: unknown) => string;
   short: (value: unknown) => string;
+  /** For an axis with a name such as year or id: a whole number gets no sign for thousands. */
+  whole: (value: unknown) => string;
 } {
   const make = (options: Intl.NumberFormatOptions): Intl.NumberFormat => {
     try {
@@ -66,6 +104,8 @@ export function numbersFor(language: string | undefined): {
     }
   };
   const all = make({ maximumFractionDigits: 6 });
+  // A small number keeps some digits, so it never shows as 0.
+  const small = make({ maximumSignificantDigits: 4 });
   const compact = make({ notation: 'compact', maximumFractionDigits: 2 });
   const tiny = make({ notation: 'scientific', maximumFractionDigits: 2 });
   const show =
@@ -75,7 +115,12 @@ export function numbersFor(language: string | undefined): {
       if (!Number.isFinite(value)) return '–';
       const size = Math.abs(value);
       if (size >= 1e15 || (size > 0 && size < 1e-6)) return tiny.format(value);
+      if (size > 0 && size < 0.01) return small.format(value);
       return (size >= 10_000 ? format : all).format(value);
     };
-  return { full: show(all), short: show(compact) };
+  const [full, short] = [show(all), show(compact)];
+  const ungrouped = make({ useGrouping: false, maximumFractionDigits: 0 });
+  const whole = (value: unknown): string =>
+    Number.isSafeInteger(value) && typeof value === 'number' ? ungrouped.format(value) : full(value);
+  return { full, short, whole };
 }

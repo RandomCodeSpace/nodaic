@@ -1,5 +1,7 @@
 @layer nodaic.parts {
   .nd-icon {
+    /* A page can make each drawing a block, and then it has a line of its own in a text. */
+    display: inline-block;
     flex: none;
     inline-size: 1rem;
     block-size: 1rem;

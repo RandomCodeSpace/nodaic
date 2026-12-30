@@ -9,6 +9,7 @@ import {
 } from '@tanstack/react-table';
 import { useMemo } from 'react';
 import type { CellValue, ColumnFilter, DataColumn, FilterValue, SortedColumn } from './types.ts';
+import { comparer, fold, readColumn, type SortValue } from './values.ts';
 
 const features = tableFeatures({
   columnFilteringFeature,
@@ -24,7 +25,13 @@ export interface ModelRow<Row> {
   readonly original: Row;
 }
 
+interface SortRow<Row> extends ModelRow<Row> {
+  /** What a value of a column means for the sort: a number, also with a unit, or a text. All rows share it. */
+  readonly meaning: (column: string, value: CellValue) => SortValue;
+}
+
 interface Reader {
+  original: Pick<SortRow<unknown>, 'meaning'>;
   getValue: (id: string) => unknown;
 }
 
@@ -54,20 +61,17 @@ export function useRows<Row>({
   sort,
 }: ModelOptions<Row>): readonly ModelRow<Row>[] {
   const definitions = useMemo(() => {
-    const { compare } = new Intl.Collator(locale, { numeric: true });
+    const compare = comparer(locale);
     const order = (first: Reader, second: Reader, id: string): number => {
-      const a = read(first, id);
-      const b = read(second, id);
-      return typeof a === 'string' || typeof b === 'string'
-        ? compare(String(a), String(b))
-        : Number(a) - Number(b);
+      const { meaning } = first.original;
+      return compare(meaning(id, read(first, id)) ?? '', meaning(id, read(second, id)) ?? '');
     };
     return columns
       .filter((column) => column.value)
       .map((column) => ({
         id: column.key,
         // A row without a value is last in each direction. TanStack does this only for `undefined`.
-        accessorFn: ({ original }: ModelRow<Row>) => present(column.value?.(original)),
+        accessorFn: ({ original }: SortRow<Row>) => present(column.value?.(original)),
         sortFn: order,
         sortUndefined: 'last' as const,
         filterFn: (row: Reader, id: string, value: FilterValue) => passes(read(row, id), value),
@@ -75,12 +79,15 @@ export function useRows<Row>({
   }, [columns, locale]);
   const field = typeof rowKey === 'string' ? rowKey : undefined;
   const data = useMemo(
-    () =>
-      rows.map((original, index): ModelRow<Row> => ({
-        // oxlint-disable-next-line react/memo-dependencies -- see below
+    () => {
+      // oxlint-disable-next-line react/memo-dependencies -- see below
+      const meaning = meaningOf(columns, rows, locale);
+      return rows.map((original, index): SortRow<Row> => ({
         id: typeof rowKey === 'function' ? rowKey(original) : String(original[rowKey] ?? index),
         original,
-      })),
+        meaning,
+      }));
+    },
     // A new function in each render must not make new rows. The key of a row never changes. But TanStack
     // keeps the values and the order of a row, so new columns or a new locale need new rows.
     // oxlint-disable-next-line react/exhaustive-deps
@@ -115,12 +122,25 @@ export function useRows<Row>({
   return useMemo(() => found.map((row) => row.original), [found]);
 }
 
-/** Makes "Café" and "cafe" equal. */
-function fold(text: string): string {
-  const lower = text.toLowerCase();
-  // Most values have only simple letters, and then the slow part is not necessary.
-  // oxlint-disable-next-line no-control-regex -- the range is ASCII
-  return /^[\u0000-\u007F]*$/.test(lower) ? lower : lower.normalize('NFD').replaceAll(/\p{M}/gu, '');
+/** Reads a complete column at its first use, because one text can make a column of numbers a column of texts. */
+function meaningOf<Row>(
+  columns: readonly DataColumn<Row>[],
+  rows: readonly Row[],
+  locale: string,
+): SortRow<Row>['meaning'] {
+  const readers = new Map<string, (value: CellValue) => SortValue>();
+  return (key, value) => {
+    let reader = readers.get(key);
+    if (!reader) {
+      const column = columns.find((one) => one.key === key);
+      reader = readColumn(
+        rows.map((row) => column?.value?.(row)),
+        locale,
+      ).read;
+      readers.set(key, reader);
+    }
+    return reader(value);
+  };
 }
 
 function passes(value: CellValue, filter: FilterValue): boolean {

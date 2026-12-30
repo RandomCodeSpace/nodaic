@@ -1,5 +1,6 @@
 export type { AnchorRect, PopupAnchor } from './components/anchor.ts';
 export * from './components/avatar.tsx';
+export { useBackButton } from './components/back-button.ts';
 export * from './components/back-provider.tsx';
 export * from './components/banner.tsx';
 export * from './components/breadcrumbs.tsx';
@@ -62,7 +63,7 @@ export * from './components/nav.tsx';
 export * from './components/note.tsx';
 export * from './components/number-input.tsx';
 export * from './components/pagination.tsx';
-export { usePanelStand, type PanelStand } from './components/panel-place.ts';
+export { usePanelRoom, usePanelStand, type PanelStand } from './components/panel-place.ts';
 export * from './components/password-input.tsx';
 export * from './components/pin-input.tsx';
 export * from './components/popover.tsx';

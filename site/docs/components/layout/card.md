@@ -17,6 +17,13 @@ it a color. The card itself stays quiet.
 
 [A question with two answers](../../../examples/card/mark.tsx)
 
+## Open something with the complete card
+
+With `href`, the title is a link, and with `onClick`, it is a button. The complete card presses it. A button in the card
+still works alone, and a screen reader hears a short name.
+
+[Projects with a small action](../../../examples/card/press.tsx)
+
 For a list or a picture that goes to the edge, set `padding="none"`.
 
 ## Properties

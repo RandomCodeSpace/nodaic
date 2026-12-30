@@ -1,5 +1,5 @@
 import { cx, withRef } from '@nodaic/ui/internal';
-import type { ForwardedRef, HTMLAttributes, ReactElement, ReactNode } from 'react';
+import type { ForwardedRef, ReactElement, ReactNode } from 'react';
 import { arrowOf, directionOf, headOf, lineOf, type EdgesOf, type GroupsOf, type NodesOf } from './closed.ts';
 import { linksOf, type Links } from './data.ts';
 import {
@@ -13,20 +13,50 @@ import {
   reachOf,
   readable,
   type Box,
+  type Panel,
   type Way,
 } from './geometry.ts';
 import { GraphList } from './list.tsx';
+import { Paper } from './paper.tsx';
 import { EdgeView, LabelView, NodeView, PanelView, TitleView } from './parts.tsx';
-import type { GraphDirection, GraphGroup, GraphNode } from './types.ts';
+import type { GraphDirection, GraphEdge, GraphGroup, GraphNode, GraphSize } from './types.ts';
 import { english, type GraphWords } from './words.ts';
 import type { NativeProps } from '@nodaic/ui';
 
-/**
- * A picture that is wider than a normal column scrolls to the side, so the keyboard must be able to come to it. The
- * server does not know the width of the page. A smaller picture gets no stop of the Tab key.
- */
-export function scrollable(width: number, label: string): HTMLAttributes<HTMLElement> {
-  return width * readable > 640 ? { tabIndex: 0, role: 'group', 'aria-label': label } : {};
+interface Parts {
+  /** The boxes of the nodes, and after them the panels of the groups */
+  boxes: readonly (Box | undefined)[];
+  panels: readonly Panel[];
+  ways: readonly { id: string; edge: GraphEdge; line: readonly [Box, Box, Way] }[];
+}
+
+function partsOf(nodes: readonly GraphNode[], groups: readonly GraphGroup[], links: Links): Parts {
+  const boxes: (Box | undefined)[] = nodes.map(boxOf);
+  const panels = panelsOf(groups, nodes, nodes.map(boxOf));
+  const byId = new Map(panels.map((panel) => [panel.id, panel]));
+  for (const { id } of groups) boxes.push(byId.get(id));
+  const ways = links.links.flatMap(({ id, edge, from, to, at, of, loops }) => {
+    const [source, target] = [boxes[from], boxes[to]];
+    if (!source || !target) return [];
+    const { via, labelAt } = edge;
+    const [arrow, head, line] = [arrowOf(edge.arrow), headOf(edge.head), lineOf(edge.line)];
+    const way: Way = { arrow, head, line, via, labelAt, at, of, loops };
+    return [{ id, edge, line: [source, target, way] as const }];
+  });
+  return { boxes, panels, ways };
+}
+
+/** The size of the complete drawing, with the space around it. */
+export function graphSize(
+  nodes: readonly GraphNode[],
+  edges: readonly GraphEdge[],
+  groups: readonly GraphGroup[],
+  direction: GraphDirection,
+): GraphSize {
+  const { boxes, ways } = partsOf(nodes, groups, linksOf(nodes, edges, groups));
+  const reach = ways.flatMap(({ edge, line }) => reachOf(direction, ...line, edge.label) ?? []);
+  const { width, height } = boundsOf([...boxes.filter((box) => box !== undefined), ...reach]);
+  return { width, height };
 }
 
 interface DrawingProps<Node extends GraphNode> {
@@ -39,6 +69,8 @@ interface DrawingProps<Node extends GraphNode> {
   renderNode?: ((node: Node) => ReactNode) | undefined;
   /** Nodes with an address are links. */
   linked?: boolean;
+  /** The complete drawing is in its place. It does not scroll. */
+  fit?: boolean | undefined;
 }
 
 /**
@@ -54,19 +86,9 @@ export function Drawing<Node extends GraphNode>({
   selected,
   renderNode,
   linked = false,
+  fit = false,
 }: DrawingProps<Node>): ReactElement {
-  const boxes: (Box | undefined)[] = nodes.map(boxOf);
-  const panels = panelsOf(groups, nodes, nodes.map(boxOf));
-  const byId = new Map(panels.map((panel) => [panel.id, panel]));
-  for (const { id } of groups) boxes.push(byId.get(id));
-  const ways = links.links.flatMap(({ id, edge, from, to, at, of, loops }) => {
-    const [source, target] = [boxes[from], boxes[to]];
-    if (!source || !target) return [];
-    const { via, labelAt } = edge;
-    const [arrow, head, line] = [arrowOf(edge.arrow), headOf(edge.head), lineOf(edge.line)];
-    const way: Way = { arrow, head, line, via, labelAt, at, of, loops };
-    return [{ id, edge, line: [source, target, way] as const }];
-  });
+  const { boxes, panels, ways } = partsOf(nodes, groups, links);
   const reach: Box[] = [];
   const shapes = ways.map(({ id, edge, line }) => {
     const [source, target, way] = line;
@@ -104,7 +126,7 @@ export function Drawing<Node extends GraphNode>({
   const { x, y, width, height } = boundsOf([...boxes.filter((box) => box !== undefined), ...reach]);
   const isLinked = linked && nodes.some(({ href }) => href !== undefined);
   return (
-    <div className="nd-graph-paper nd" {...(linked && scrollable(width, label))}>
+    <Paper width={width} label={label} fit={fit || !linked}>
       {/* It keeps the space for a picture that a person can read. */}
       <svg
         className="nd-graph-space nd"
@@ -174,7 +196,7 @@ export function Drawing<Node extends GraphNode>({
           )}
         </g>
       </svg>
-    </div>
+    </Paper>
   );
 }
 
@@ -209,31 +231,28 @@ export interface GraphPictureProps<
 
 const nothing: readonly GraphGroup[] = [];
 
-/** A graph that does not move. It needs no script and works in server components. */
-export const GraphPicture = withRef(function GraphPicture<
-  const Node extends GraphNode,
-  const Group extends GraphGroup = never,
->(
-  {
-    label,
-    nodes,
-    edges,
-    groups: panels,
-    direction: way,
-    selected,
-    renderNode,
-    words,
-    className,
-    ...rest
-  }: GraphPictureProps<Node, Group>,
-  ref: ForwardedRef<HTMLElement>,
-): ReactElement {
+/** What is in the figure: the picture, and the list for a screen reader. */
+export function GraphContent<Node extends GraphNode, Group extends GraphGroup>({
+  label,
+  nodes,
+  edges,
+  groups: panels,
+  direction: way,
+  selected,
+  renderNode,
+  words,
+  fit,
+}: Pick<
+  GraphPictureProps<Node, Group>,
+  'label' | 'nodes' | 'edges' | 'groups' | 'direction' | 'selected' | 'renderNode' | 'words'
+> &
+  Pick<DrawingProps<Node>, 'fit'>): ReactElement {
   const direction = directionOf(way);
   const groups: readonly GraphGroup[] = panels ?? nothing;
   const links = linksOf(nodes, edges, groups);
   const marked = new Set<string>(selected);
   return (
-    <figure {...rest} ref={ref} className={cx('nd-graph-picture nd-diagram', className)}>
+    <>
       <Drawing
         label={label}
         nodes={nodes}
@@ -243,6 +262,7 @@ export const GraphPicture = withRef(function GraphPicture<
         selected={marked}
         renderNode={renderNode}
         linked
+        fit={fit}
       />
       <figcaption className="nd-hidden nd">
         <GraphList
@@ -253,6 +273,33 @@ export const GraphPicture = withRef(function GraphPicture<
           selected={marked}
         />
       </figcaption>
+    </>
+  );
+}
+
+/** A graph that does not move. It needs no script and works in server components. */
+export const GraphPicture = withRef(function GraphPicture<
+  const Node extends GraphNode,
+  const Group extends GraphGroup = never,
+>(
+  {
+    label,
+    nodes,
+    edges,
+    groups,
+    direction,
+    selected,
+    renderNode,
+    words,
+    className,
+    ...rest
+  }: GraphPictureProps<Node, Group>,
+  ref: ForwardedRef<HTMLElement>,
+): ReactElement {
+  const content = { label, nodes, edges, groups, direction, selected, renderNode, words };
+  return (
+    <figure {...rest} ref={ref} className={cx('nd-graph-picture nd-diagram', className)}>
+      <GraphContent {...content} />
     </figure>
   );
 });

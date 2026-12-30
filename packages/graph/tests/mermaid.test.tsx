@@ -68,9 +68,32 @@ describe('a text from a person that wants to do harm', () => {
   test('a good link stays, and does not say where the user was', () => {
     const page = drawn('classDiagram\n class A\n link A "https://example.org/a?b=1&c=2" "Read"');
     expect(page).toContain('href="https://example.org/a?b=1&amp;c=2"');
-    expect(page).toContain('rel="noreferrer"');
+    expect(page).toContain('target="_blank" rel="noopener noreferrer"');
     // A picture hides its links from a screen reader.
     expect(page).toContain('role="group"');
+  });
+
+  test.each([
+    ['class', (href: string) => `classDiagram\n class A\n click A href "${href}"`],
+    ['state', (href: string) => `stateDiagram-v2\n [*] --> A\n click A href "${href}"`],
+    ['sequence', (href: string) => `sequenceDiagram\n participant A\n link A: Read @ ${href}\n A->>A: x`],
+    ['gantt', (href: string) => `gantt\n section S\n A :a1, 2024-01-01, 3d\n click a1 href "${href}"`],
+    ['er', (href: string) => `erDiagram\n A ||--o{ B : "[x](${href})"`],
+  ])('an address in the application is never a link: %s', (_, textWith) => {
+    const pages = ['/api/logout', '//example.org/x', '?a=b', '#top', 'https://a@example.org'].map((href) => {
+      try {
+        return drawn(textWith(href));
+      } catch {
+        return '';
+      }
+    });
+    for (const page of pages) expect(page).not.toMatch(/<a |href=/);
+    expect(pages.some((page) => page !== '')).toBe(true);
+  });
+
+  test('the parser completes an address with one slash, so it is not in the application', () => {
+    const page = drawn('classDiagram\n class A\n click A href "https:/x"');
+    expect(page).toContain('href="https://x/" target="_blank"');
   });
 
   test('the colors of an author do not come in, because they fit only one background', () => {
@@ -101,7 +124,7 @@ describe('svgToReact', () => {
       </svg>,
     );
     expect(page).toBe(
-      '<svg><g class="a" stroke="url(#ok) var(--a)"><text x="1" font-weight="bold">a &lt; b &amp; c</text></g></svg>',
+      '<svg><g class="a" stroke="url(#ok) var(--a)"><text x="1">a &lt; b &amp; c</text></g></svg>',
     );
   });
 });

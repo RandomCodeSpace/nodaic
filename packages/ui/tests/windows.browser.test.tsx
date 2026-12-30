@@ -9,14 +9,17 @@ import {
   Dialog,
   DialogClose,
   Drawer,
+  IconButton,
   Reader,
   Row,
   RowList,
   SearchDialog,
+  Tabs,
   TextInput,
   type OpenDetails,
   type OpenReason,
 } from '../src/index.ts';
+import { CloseIcon } from '../src/components/icons.tsx';
 import { movement, wait } from './popups.tsx';
 import './rooms.css';
 import { expectNoFaults } from './setup.ts';
@@ -25,6 +28,25 @@ type Change = (open: boolean, details: OpenDetails) => void;
 const nothing = (): void => undefined;
 const own = { open: true, onOpenChange: nothing };
 const many = Array.from({ length: 80 }, (_, line) => <p key={line}>Line {line} of the report</p>);
+
+const drawing = (width: number, height: number): string =>
+  `data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="${String(width)}" height="${String(height)}"/>`;
+const plan = (width: number, height: number): ReactElement => (
+  <Dialog
+    {...own}
+    size="content"
+    title="The plan of the house"
+    description={'A long text about the picture. '.repeat(20)}
+    actions={<Button>Save it</Button>}
+  >
+    <img src={drawing(width, height)} alt="A plan" />
+  </Dialog>
+);
+const usage = (content: ReactNode): ReactElement => (
+  <Dialog {...own} size="full" title="Usage">
+    <Tabs fill label="Usage" options={[{ value: 'all', label: 'All', content }]} />
+  </Dialog>
+);
 
 function find(selector: string): HTMLElement {
   const element = document.querySelector<HTMLElement>(selector);
@@ -159,6 +181,72 @@ describe('Dialog', () => {
     expect(body.scrollHeight).toBe(body.clientHeight);
     expect(find('img').getBoundingClientRect().height).toBeGreaterThan(600);
   });
+
+  test('with `content`, it is as wide as the picture, and a large one is complete', async () => {
+    const screen = await render(plan(500, 100));
+    await ready();
+    const wide = (): number => find('.nd-modal').getBoundingClientRect().width;
+    await expect.poll(wide).toBeGreaterThan(500);
+    expect(wide()).toBeLessThan(560);
+    await screen.rerender(plan(40, 40));
+    await expect.poll(wide).toBe(320);
+    await screen.rerender(plan(3000, 2000));
+    await expect.poll(() => find('img').getBoundingClientRect().height).toBeGreaterThan(200);
+    expect(wide()).toBeLessThanOrEqual(1000);
+    expect(find('img').getBoundingClientRect().height).toBeLessThan(500);
+    const body = find('.nd-body');
+    expect(body.scrollWidth).toBe(body.clientWidth);
+  });
+
+  test('the larger area of a small button at the end is not more content', async () => {
+    await render(
+      <Dialog {...own} title="Notes">
+        {many}
+        <IconButton size="tiny" label="Copy" className="test-area">
+          <CloseIcon />
+        </IconButton>
+      </Dialog>,
+    );
+    await ready();
+    const [body, modal] = [find('.nd-body'), find('.nd-body-room')];
+    // The focus went to the button.
+    body.scrollTop = 0;
+    await expect.poll(() => modal.hasAttribute('data-below')).toBe(true);
+    // The button is the last thing that a person sees.
+    body.scrollTop += find('.test-area').getBoundingClientRect().bottom - body.getBoundingClientRect().bottom;
+    await expect.poll(() => modal.hasAttribute('data-below')).toBe(false);
+  });
+
+  test('a part above the content stays while the content scrolls', async () => {
+    await render(
+      <Dialog {...own} title="Files" before={<TextInput aria-label="Find a file" />}>
+        {many}
+      </Dialog>,
+    );
+    await ready();
+    await expect.element(page.getByRole('textbox', { name: 'Find a file' })).toHaveFocus();
+    const top = find('input').getBoundingClientRect().top;
+    find('.nd-body').scrollTop = 400;
+    await wait(50);
+    expect(find('.nd-body').scrollTop).toBe(400);
+    expect(find('input').getBoundingClientRect().top).toBe(top);
+  });
+
+  test('the tabs that fill a window have a soft edge while there is more below', async () => {
+    const screen = await render(usage(many));
+    await ready();
+    const panel = find('.nd-tab-panel');
+    expect(panel.scrollHeight).toBeGreaterThan(panel.clientHeight);
+    if (!CSS.supports('animation-timeline: scroll()')) return;
+    const edge = (): number => Number.parseFloat(getComputedStyle(panel).getPropertyValue('--nd-fade-end'));
+    await expect.poll(edge).toBeGreaterThan(24);
+    panel.scrollTop = panel.scrollHeight;
+    await expect.poll(edge).toBe(0);
+    panel.scrollTop = 100;
+    await expect.poll(edge).toBeGreaterThan(24);
+    await screen.rerender(usage('One line'));
+    await expect.poll(edge).toBe(0);
+  });
 });
 
 /** Pulls the element down with a finger. */
@@ -257,7 +345,7 @@ function Ask({
   disabled?: boolean;
   cancelLabel?: string;
   onConfirm?: () => unknown;
-  extraAction?: { label: string; onClick: () => void };
+  extraAction?: { label: string; icon?: ReactElement; onClick: () => void };
 }): ReactElement {
   const [open, setOpen] = useState(false);
   return (
@@ -295,6 +383,45 @@ const closed = () => expect.poll(() => document.querySelector('.nd-confirm')).to
 const shade = (): string => getComputedStyle(find('.nd-backdrop')).backgroundColor;
 
 describe('ConfirmDialog', () => {
+  test('a safe question can start on its action, and one with a loss cannot', async () => {
+    const done = vi.fn<() => void>();
+    const screen = await render(
+      <ConfirmDialog
+        {...own}
+        title="Restart now?"
+        confirmLabel="Restart"
+        initialFocus="confirm"
+        onConfirm={done}
+      />,
+    );
+    await expect.element(page.getByRole('button', { name: 'Restart' })).toHaveFocus();
+    await userEvent.keyboard('{Enter}');
+    await expect.poll(() => done.mock.calls.length).toBe(1);
+    await screen.unmount();
+    const wrong = { variant: 'danger', initialFocus: 'confirm' };
+    await render(
+      // @ts-expect-error -- the types do not permit this
+      <ConfirmDialog {...own} {...wrong} title="Delete it?" confirmLabel="Delete" onConfirm={done} />,
+    );
+    await expect.element(page.getByRole('button', { name: 'Cancel' })).toHaveFocus();
+  });
+
+  test('beside its control, three buttons have one line, and a long text does not make it wider', async () => {
+    await render(
+      <Ask extraAction={{ label: 'Archive both', icon: <CloseIcon />, onClick: nothing }}>
+        {'A long text about these files. '.repeat(10)}
+      </Ask>,
+    );
+    await ask();
+    const [left = 0, , right = 0] = edges('.nd-confirm');
+    expect(right - left).toBeGreaterThan(320);
+    expect(right - left).toBeLessThanOrEqual(416);
+    const buttons = [...document.querySelectorAll('.nd-confirm button')];
+    expect(buttons).toHaveLength(3);
+    expect(new Set(buttons.map((button) => Math.round(button.getBoundingClientRect().top))).size).toBe(1);
+    expect(find('.nd-modal-extra svg').getBoundingClientRect().width).toBe(16);
+  });
+
   test('stands below its control, at most 320 wide, without a dim, and is modal', async () => {
     await render(<Ask />);
     await ask();
@@ -511,7 +638,7 @@ describe('SearchDialog', () => {
       );
     }
     await render(<Search />);
-    const field = page.getByRole('textbox', { name: 'Search' });
+    const field = page.getByRole('combobox', { name: 'Search' });
     await expect.element(field).toHaveFocus();
     expect(find('.nd-finder').getBoundingClientRect().top).toBeLessThanOrEqual(96);
     expect(find('#preview').textContent).toBe('a');

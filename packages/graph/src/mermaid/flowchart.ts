@@ -1,9 +1,13 @@
 import type { Tone } from '@nodaic/ui';
-import { safeHref } from '@nodaic/ui/internal';
+import { toneOfStyles } from '../color.ts';
 import { detectType, parse, register } from 'pele/core';
 import flowchart from 'pele/diagrams/flowchart';
+import { foreignHref } from '../foreign-href.ts';
 import { layoutGraph } from '../layout.ts';
 import type { GraphDirection, GraphEdge, GraphGroup, GraphItem, GraphKind, GraphNode } from '../types.ts';
+import type { Placed } from './arrange.ts';
+import { most, type MermaidLimits } from './fault.ts';
+import { withRepairs } from './repair.ts';
 
 register(flowchart);
 
@@ -108,37 +112,72 @@ function plain(text: string, markdown: boolean): string {
   );
 }
 
+/** A flowchart whose nodes have no places yet. */
+export interface FlowItems {
+  label: string | undefined;
+  description: string | undefined;
+  nodes: GraphItem[];
+  edges: GraphEdge[];
+  groups: readonly GraphGroup[];
+  direction: GraphDirection;
+  /** The edges that only change the places of the nodes. */
+  hidden: ReadonlySet<string>;
+}
+
 /**
- * Reads a Mermaid flowchart, and gives each node a place. Give the result to `Graph` or `GraphPicture`.
- * It throws an error with the line if the text is wrong.
+ * `style A,B fill:red` is for two nodes. The parser takes it for one node with this name. The new lines are at the end, so
+ * that a fault still says the correct line.
  */
-export function readFlowchart(text: string): Flowchart {
-  if (detectType(text) !== 'flowchart') throw new Error('Use a Mermaid flowchart.');
-  const model = parse(text, { maxEdges: 2000 });
+function withOneStyleEach(text: string): string {
+  const more: string[] = [];
+  const first = text.replaceAll(
+    /^[ \t]*style[ \t]+([\w.-]{1,80}(?:,[\w.-]{1,80}){1,50})[ \t]+(\S.{0,300})$/gm,
+    (_, ids: string, styles: string) => {
+      const [line = '', ...others] = ids.split(',').map((id) => `style ${id} ${styles}`);
+      more.push(...others);
+      return line;
+    },
+  );
+  return more.length > 0 ? `${first}\n${more.join('\n')}` : text;
+}
+
+export function parseFlowchart(text: string, limits: Required<MermaidLimits> = most): FlowItems {
+  const model = withRepairs(withOneStyleEach(text), (source) => {
+    if (detectType(source) !== 'flowchart') throw new Error('Use a Mermaid flowchart.');
+    return parse(source, { limit: limits.text, maxEdges: limits.edges });
+  });
   if (model.type !== 'flowchart') throw new Error('Use a Mermaid flowchart.');
   const direction = directions[model.direction ?? ''] ?? 'down';
 
   // The parser also makes a node for a group that has a connection.
   const groupIds = new Set(model.subgraphs.map(({ id }) => id));
   const parents = new Map(model.subgraphs.flatMap(({ id, nodes }) => nodes.map((node) => [node, id])));
-  const groups = model.subgraphs.map(({ id, title, labelType }): GraphGroup => {
+  /** What the author wants to say: a class with the name of a tone, or else the color of a class or of the part. */
+  const toneIn = (classes: readonly string[], styles: readonly string[]): Tone | undefined => {
+    const names = classes.flatMap((list) => list.split(/[\s,]+/));
+    // `default` is for all nodes, so it says nothing about one of them.
+    const own = names.flatMap((name) => (name === 'default' ? [] : (model.classes.get(name)?.styles ?? [])));
+    return names.findLast(isTone) ?? toneOfStyles([...own, ...styles]);
+  };
+  const groups = model.subgraphs.map(({ id, title, labelType, classes }): GraphGroup => {
+    const tone = toneIn(classes, model.nodes.get(id)?.styles ?? []);
     const parent = parents.get(id);
     const label = plain(title, labelType === 'markdown') || id;
-    return parent === undefined ? { id, label } : { id, label, parent };
+    return { id, label, ...(parent !== undefined && { parent }), ...(tone && { tone }) };
   });
 
   const nodes = [...model.nodes.values()]
     .filter(({ id }) => !groupIds.has(id))
-    .map(({ id, text: name = id, labelType, type, classes, link }): GraphItem => {
-      const tone = classes.flatMap((names) => names.split(/[\s,]+/)).findLast(isTone);
+    .map(({ id, text: name = id, labelType, type, classes, styles, link }): GraphItem => {
+      const tone = toneIn(classes, styles);
       const kind = kinds.get(type ?? '');
       const group = parents.get(id);
-      const href = safeHref(link);
+      const href = foreignHref(link);
       const node: GraphItem = { id, label: plain(name, labelType === 'markdown') || id };
       if (tone) node.tone = tone;
       if (kind) node.kind = kind;
       if (group !== undefined) node.group = group;
-      if (href) node.href = href;
+      if (href) [node.href, node.target] = [href, '_blank'];
       return node;
     });
 
@@ -152,7 +191,7 @@ export function readFlowchart(text: string): Flowchart {
     const label = plain(edge.text, edge.labelType === 'markdown');
     const line = edge.stroke === 'dotted' || edge.stroke === 'thick' ? edge.stroke : undefined;
     const length = edge.length ?? 1;
-    const tone = edge.classes.flatMap((names) => names.split(/[\s,]+/)).findLast(isTone);
+    const tone = toneIn(edge.classes, edge.style ?? []);
     return {
       id,
       from: edge.start,
@@ -166,13 +205,39 @@ export function readFlowchart(text: string): Flowchart {
     };
   });
 
-  const graph = layoutGraph(nodes, edges, { direction, groups });
   return {
-    nodes: graph.nodes,
-    edges: graph.edges.filter(({ id = '' }) => !hidden.has(id)),
+    nodes,
+    edges,
     groups,
     label: model.accTitle ?? model.title,
     description: model.accDescr,
     direction,
+    hidden,
   };
+}
+
+/** Joins the parts of a flowchart with the places from a layout. */
+export function withPlaces(
+  { label, description, groups, hidden }: FlowItems,
+  direction: GraphDirection,
+  { nodes, edges }: Placed,
+): Flowchart {
+  return {
+    label,
+    description,
+    groups,
+    direction,
+    nodes,
+    edges: edges.filter(({ id = '' }) => !hidden.has(id)),
+  };
+}
+
+/**
+ * Reads a Mermaid flowchart, and gives each node a place. Give the result to `Graph` or `GraphPicture`.
+ * It throws an error with the line if the text is wrong.
+ */
+export function readFlowchart(text: string): Flowchart {
+  const items = parseFlowchart(text);
+  const { nodes, edges, groups, direction } = items;
+  return withPlaces(items, direction, layoutGraph(nodes, edges, { direction, groups }));
 }

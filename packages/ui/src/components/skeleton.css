@@ -24,6 +24,16 @@
       }
     }
 
+    &[data-size='block'] {
+      block-size: 100%;
+      min-block-size: 4rem;
+
+      & > span {
+        block-size: auto;
+        border-radius: var(--nd-radius-l);
+      }
+    }
+
     &[data-late] {
       animation: nd-late 0s 300ms both;
     }

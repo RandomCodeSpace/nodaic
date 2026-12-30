@@ -12,6 +12,12 @@ form, use a [Text area](../components/forms/text-input.md).
 `onSend` gets the text. The composer keeps the draft and removes it after that. To keep the draft in your
 application, set `value` and `onValueChange`.
 
+## Put it over a conversation
+
+With `raised`, the composer has the surface of a card. It keeps its color while it has the focus.
+
+[A field over the page](../../examples/composer/raised.tsx)
+
 ## Stop an answer
 
 Set `running` while an answer arrives. The send button becomes a stop button, and `onStop` stops the answer.
@@ -51,6 +57,12 @@ question and the buttons are there, and with `hide="all"` only the question. The
 
 [A question that waits for an answer](../../examples/composer/question.tsx)
 
+If only a part of it must scroll, for example the options below the question, set `aboveScroll={false}`. A
+[Scroll area](../components/layout/scroll-area.md) in it then gets the room that is left. With `inline`, a short answer and
+the buttons share one row while there is room.
+
+[A question with many options](../../examples/composer/inline.tsx)
+
 ## Add tools below the text
 
 The buttons are always in one line. You decide what happens if there is no room:
@@ -61,6 +73,14 @@ The buttons are always in one line. You decide what happens if there is no room:
 - `end` and the send button keep their place.
 
 [A model and three tools](../../examples/composer/tools.tsx)
+
+## Make your own line
+
+`bar` takes the place of the complete line, with all buttons of the composer. Use it if the send button changes its name or
+has a menu of its own. A button with `type="submit"` in it sends. Enter, a drop and a paste work as before, and the
+composer still says why a message cannot go out.
+
+[A line with its own buttons](../../examples/composer/bar.tsx)
 
 ## Suggest the next text
 

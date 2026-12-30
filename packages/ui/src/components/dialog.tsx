@@ -9,8 +9,11 @@ import { DialogFrame, type DialogFrameProps } from './dialog-frame.tsx';
 import { withRef } from './with-ref.ts';
 
 interface DialogSize {
-  /** The width. `full` takes almost the complete window, for a picture or a drawing. */
-  size?: 'small' | 'medium' | 'large' | 'full';
+  /**
+   * The width. `full` takes almost the complete window, for a drawing. `content` is as wide as the content, for a picture
+   * with a size of its own.
+   */
+  size?: 'small' | 'medium' | 'large' | 'full' | 'content';
 }
 
 export type DialogProps<

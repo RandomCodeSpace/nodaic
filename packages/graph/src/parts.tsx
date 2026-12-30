@@ -89,7 +89,12 @@ export function NodeView({
   return href === undefined ? (
     <div {...attributes}>{content}</div>
   ) : (
-    <a {...attributes} href={href}>
+    <a
+      {...attributes}
+      href={href}
+      target={node.target}
+      rel={node.target === '_blank' ? 'noopener noreferrer' : undefined}
+    >
       {content}
     </a>
   );
@@ -110,6 +115,7 @@ export function PanelView({ panel }: { panel: Panel }): ReactElement {
     <rect
       className="nd-graph-panel nd"
       data-ground={ground(panel.level)}
+      data-tone={panel.tone}
       x={panel.x}
       y={panel.y}
       width={panel.width}
@@ -130,6 +136,7 @@ export function TitleView({ panel, end }: { panel: Panel; end: boolean }): React
         className="nd-graph-title nd"
         data-ground={ground(panel.level)}
         data-end={end || undefined}
+        data-tone={panel.tone}
         y={panel.y + 6}
       >
         {panel.title.map((line, at) => (
@@ -148,6 +155,8 @@ interface EdgeViewProps {
   /** The picture has both forms. The live graph knows the look, and has one. */
   shapes: Partial<EdgeShapes>;
   selected?: boolean;
+  /** A different node is selected, and this edge does not touch it. */
+  far?: boolean | undefined;
 }
 
 function Form({ name, shape }: { name: string; shape: Shape }): ReactElement {
@@ -212,7 +221,7 @@ export function LabelView({ text, line, places }: LabelViewProps): ReactElement 
 }
 
 /** The look shows one of the forms, so server HTML is correct in each look. */
-export function EdgeView({ edge, shapes, selected = false }: EdgeViewProps): ReactElement {
+export function EdgeView({ edge, shapes, selected = false, far = false }: EdgeViewProps): ReactElement {
   return (
     <g
       className="nd-graph-edge nd"
@@ -220,6 +229,7 @@ export function EdgeView({ edge, shapes, selected = false }: EdgeViewProps): Rea
       data-open={edge.open || undefined}
       data-line={lineOf(edge.line)}
       data-selected={selected || undefined}
+      data-far={far || undefined}
     >
       {shapes.curve && <Form name="nd-graph-curve" shape={shapes.curve} />}
       {shapes.metro && <Form name="nd-graph-metro" shape={shapes.metro} />}

@@ -41,8 +41,13 @@ export default function Documents(): ReactElement {
         label: 'Documents',
         rail: <RailButton />,
         content: (
-          <Stack padding="s" gap="s" align="end">
-            <RailButton />
+          <Stack padding="s" gap="s">
+            <Stack direction="row" align="center" justify="between">
+              <Text as="span" strong>
+                Documents
+              </Text>
+              <RailButton />
+            </Stack>
             <RowList label="Documents">
               {documents.map(({ id, name }) => (
                 <Row key={id} chosen={id === shown} onClick={() => setShown(id)}>

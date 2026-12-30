@@ -35,7 +35,14 @@ export type FlowNode = Node<
 /** The panel of a group. It is a node of React Flow, so that a line can end at it. */
 export type FlowPanel = Node<{ panel: Panel; used: readonly [boolean, boolean] }, 'panel'>;
 export type FlowEdge = Edge<
-  { source: Box; target: Box; way: Way; label: (GraphPoint & { level: number }) | undefined },
+  {
+    source: Box;
+    target: Box;
+    way: Way;
+    label: (GraphPoint & { level: number }) | undefined;
+    /** A different node is selected. */
+    far?: boolean;
+  },
   'edge'
 >;
 
@@ -67,6 +74,8 @@ export interface Shown {
 
 export const minZoom = 0.02;
 export const maxZoom = 2.5;
+/** In a text, a graph does not get so small that it looks empty, or so large that it is lost. */
+export const embeddedZoom = { min: 0.1, max: 2 } as const;
 /** Below this zoom, nobody can read a node. */
 const small = 0.4;
 /** The part of the view that is ready on each side. */
@@ -223,7 +232,9 @@ export class GraphEngine {
       const same =
         old &&
         next &&
-        ['x', 'y', 'width', 'height'].every((key) => Reflect.get(old, key) === Reflect.get(next, key));
+        ['x', 'y', 'width', 'height', 'tone'].every(
+          (key) => Reflect.get(old, key) === Reflect.get(next, key),
+        );
       return same ? old : next;
     });
     this.levels = new Map(this.shownPanels().map(({ id, level }) => [id, level]));

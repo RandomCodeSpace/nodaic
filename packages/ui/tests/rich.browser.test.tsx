@@ -1,5 +1,5 @@
 // A rich text with the CSS as the build makes it: parts of Nodaic and content of other libraries keep their design in it.
-import type { ReactElement } from 'react';
+import { useLayoutEffect, type ReactElement, type ReactNode } from 'react';
 import { afterAll, beforeAll, beforeEach, describe, expect, inject, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
@@ -242,6 +242,20 @@ const scrolling = (cells: number): ReactElement => (
   </Prose>
 );
 
+const boxedRows = (count: number): ReactElement => (
+  <Prose>
+    <ProseTable boxed>
+      <tbody>
+        {Array.from({ length: count }, (_, index) => (
+          <tr key={index}>
+            <td>{'line '.repeat(3)}</td>
+          </tr>
+        ))}
+      </tbody>
+    </ProseTable>
+  </Prose>
+);
+
 describe('Prose', () => {
   test('the compact form has less space, and titles at the size of the text', async () => {
     const screen = await render(
@@ -305,7 +319,9 @@ describe('Prose', () => {
     range.selectNodeContents(cell ?? element);
     expect(range.getClientRects()).toHaveLength(1);
     if (CSS.supports('animation-timeline: scroll()')) {
-      await expect.poll(() => getComputedStyle(element).getPropertyValue('--nd-fade-end')).toBe('24px');
+      await expect
+        .poll(() => Number.parseFloat(getComputedStyle(element).getPropertyValue('--nd-fade-end')))
+        .toBeGreaterThan(24);
       expect(getComputedStyle(element).getPropertyValue('--nd-fade-start')).toBe('0px');
     }
   });
@@ -317,6 +333,52 @@ describe('Prose', () => {
     await expect.poll(() => element?.getAttribute('tabindex')).toBe('0');
     await screen.rerender(scrolling(1));
     await expect.poll(() => element?.getAttribute('tabindex')).toBeNull();
+  });
+
+  test('ProseTable has soft edges and no scroll bar, and a short number stays in one line', async () => {
+    await page.viewport(390, 700);
+    const screen = await render(
+      <Prose>
+        <ProseTable>
+          <tbody>
+            <tr>
+              <td>2026-12-30</td>
+              <td>12 KB</td>
+              <td>{'Many words that need room. '.repeat(9)}</td>
+              <td>{'internationalization '.repeat(4)}</td>
+              <td>{'internationalization '.repeat(4)}</td>
+            </tr>
+          </tbody>
+        </ProseTable>
+      </Prose>,
+    );
+    const element = screen.container.querySelector<HTMLElement>('.nd-prose-table');
+    if (!element) throw new Error('No table');
+    expect(element.offsetHeight - element.clientHeight).toBe(0);
+    const mask = (): string => getComputedStyle(element).maskImage;
+    await expect.poll(mask).toContain('linear-gradient');
+    if (!CSS.supports('animation-timeline: scroll()')) {
+      expect([element.dataset['moreLeft'], element.dataset['moreRight']]).toEqual([undefined, '']);
+      element.scrollLeft = element.scrollWidth;
+      await expect
+        .poll(() => [element.dataset['moreLeft'], element.dataset['moreRight']])
+        .toEqual(['', undefined]);
+    }
+    for (const cell of [...screen.container.querySelectorAll('td')].slice(0, 2)) {
+      const range = document.createRange();
+      range.selectNodeContents(cell);
+      expect(range.getClientRects()).toHaveLength(1);
+    }
+  });
+
+  test('a boxed ProseTable stays small only from 13 rows on', async () => {
+    await page.viewport(900, 700);
+    const screen = await render(boxedRows(12));
+    const element = screen.container.querySelector('.nd-prose-table');
+    expect(element?.scrollHeight).toBe(element?.clientHeight);
+    await screen.rerender(boxedRows(40));
+    expect(element?.clientHeight).toBe(512);
+    await expect.poll(() => element?.getAttribute('tabindex')).toBe('0');
   });
 
   test('a block formula starts at the start and scrolls alone', async () => {
@@ -460,10 +522,21 @@ const size = (): number[] => {
 describe('ProseImage', () => {
   const picture = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="400" height="200"/>')}`;
   test('has its size before the picture is there, and opens it large', async () => {
-    const screen = await render(<ProseImage src="data:," alt="Sales" width={400} height={200} />);
-    const before = size();
-    await screen.rerender(<ProseImage src={picture} alt="Sales" width={400} height={200} />);
+    let before: number[] = [];
+    // React runs this before the browser can load the picture.
+    function First({ children }: { children: ReactNode }): ReactNode {
+      useLayoutEffect(() => {
+        before = size();
+      }, []);
+      return children;
+    }
+    await render(
+      <First>
+        <ProseImage src={picture} alt="Sales" width={400} height={200} />
+      </First>,
+    );
     await expect.poll(() => document.querySelector('img')?.naturalWidth).toBe(400);
+    expect(before[1]).toBeGreaterThan(190);
     expect(size()).toEqual(before);
     await page.getByRole('button', { name: 'Sales' }).click();
     await expect.element(page.getByRole('dialog', { name: 'Sales' })).toBeVisible();

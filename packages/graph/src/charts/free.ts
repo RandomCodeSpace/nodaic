@@ -3,7 +3,7 @@
 import { axisStyle, beyondEnd, common, halo, plot, space, textStyle, tooltipFor, zoomFor } from './base.ts';
 import { axisIn, labelIn, paint, pick, plain, seriesIn, tooltipIn, visualIn, type Recolor } from './clean.ts';
 import { colorFor, hash } from './colors.ts';
-import { isPart, items, nameOf, numberOf, part, parts, textOf, type Part } from './json.ts';
+import { isPart, isPlainName, items, nameOf, numberOf, part, parts, textOf, type Part } from './json.ts';
 import { cellLabels, kinds } from './kinds.ts';
 import {
   axesOf,
@@ -16,7 +16,18 @@ import {
   seriesName,
   seriesOf,
 } from './read.ts';
-import { cut, isNarrow, numbersFor, widthOf, type Designed, type Setting } from './setting.ts';
+import {
+  cut,
+  fold,
+  fullName,
+  isNarrow,
+  lineHeightOf,
+  namesIn,
+  numbersFor,
+  widthOf,
+  type Designed,
+  type Setting,
+} from './setting.ts';
 import type { ChartOption } from './types.ts';
 import { isSeriesType, type SeriesType } from './words.ts';
 
@@ -43,6 +54,7 @@ function known(series: readonly Part[]): SeriesType[] {
 
 export function designFree(option: ChartOption, setting: Setting): Designed {
   const { theme, words, legend, hidden, ranges, language } = setting;
+  const { full, whole } = numbersFor(language);
   const content = contentOf(option);
   const raw = seriesOf(content);
   const types = known(raw);
@@ -93,6 +105,9 @@ export function designFree(option: ChartOption, setting: Setting): Designed {
       color: byEntry.has(type) ? list : color,
       // The entries have their colors in the order of the legend, and this order stays if one of them is hidden.
       ...kinds[type](one, { setting, color, palette: list, alone, mapped, bottom }),
+      ...(isPart(one['tooltip'])
+        ? { tooltip: { ...one['tooltip'], valueFormatter: undefined, ...withUnit(one['tooltip'], full) } }
+        : {}),
     };
     if (type === 'heatmap') {
       const map = visual.find((_, at) => covers(maps[at] ?? {}, place));
@@ -138,8 +153,9 @@ export function designFree(option: ChartOption, setting: Setting): Designed {
         [xAxis, yAxis].some((axis) => isCategory(axis) || axis['type'] === 'time')
       );
     });
+  const [point] = used.map((one) => axesOf(content, one));
+  const isPlain = [point?.xAxis, point?.yAxis].map((axis) => isPlainName(textOf(axis?.['name'])));
   const trigger = tip?.['show'] === false ? 'none' : base ? (tip?.['trigger'] ?? 'axis') : 'item';
-  const { short } = numbersFor(language);
 
   return {
     colors,
@@ -151,6 +167,12 @@ export function designFree(option: ChartOption, setting: Setting): Designed {
       title: titles,
       tooltip: {
         ...tooltipFor(setting, trigger, types.includes('bar')),
+        // The two numbers of a point have the names of their axes.
+        valueFormatter: (value: unknown): string =>
+          Array.isArray(value)
+            ? value.map((one: unknown, at) => (isPlain[at] ? whole(one) : full(one))).join('  ')
+            : full(value),
+        ...withUnit(tip, full),
         ...(tip?.['formatter'] ? { formatter: tip['formatter'] } : {}),
       },
       legend:
@@ -168,8 +190,8 @@ export function designFree(option: ChartOption, setting: Setting): Designed {
       ...(used.length > 0
         ? {
             grid: grids.length > 1 ? gridsIn(grids, setting, bottom) : plot(bottom, endOf(content, setting)),
-            xAxis: gridAxes(content, 'xAxis', setting, short),
-            yAxis: gridAxes(content, 'yAxis', setting, short),
+            xAxis: gridAxes(content, 'xAxis', setting),
+            yAxis: gridAxes(content, 'yAxis', setting),
           }
         : {}),
       series: series.map((one, place) => ({
@@ -180,6 +202,18 @@ export function designFree(option: ChartOption, setting: Setting): Designed {
         ...marks[place],
       })),
     },
+  };
+}
+
+/** `'{value} ms'` for the numbers of a tooltip. An option without code cannot have a function here. */
+function withUnit(tip: Part | undefined, full: (value: unknown) => string): Part {
+  const unit = textOf(tip?.['valueFormatter']);
+  if (!unit.includes('{value}')) return {};
+  const show = (value: unknown): string =>
+    numberOf(value) === null ? full(value) : unit.replaceAll('{value}', () => full(value));
+  return {
+    valueFormatter: (value: unknown): string =>
+      Array.isArray(value) ? value.map(show).join('  ') : show(value),
   };
 }
 
@@ -212,7 +246,7 @@ function roomIn(axis: Part, at: number, { width, ranges }: Setting): { visible: 
   const range = ranges.get(`x${String(at)}`);
   const count = labelsOf(axis).length;
   const visible = Math.max(1, range ? (count * (range[1] - range[0])) / 100 : count);
-  return { visible, room: Math.max(96, (width - 60) / visible - 8) };
+  return { visible, ...namesIn(visible, width) };
 }
 
 /** The room that the last label of a row needs. */
@@ -226,12 +260,8 @@ function endOf(content: Part, setting: Setting): number {
 }
 
 /** One axis of categories shows all labels if they are one below the other. In a row, only those that fit. */
-function gridAxes(
-  content: Part,
-  key: 'xAxis' | 'yAxis',
-  setting: Setting,
-  short: (value: unknown) => string,
-): Part[] {
+function gridAxes(content: Part, key: 'xAxis' | 'yAxis', setting: Setting): Part[] {
+  const { short, whole } = numbersFor(setting.language);
   const { theme, width, height, ranges } = setting;
   const isDown = key === 'yAxis';
   const others = parts(content[isDown ? 'xAxis' : 'yAxis']);
@@ -246,7 +276,13 @@ function gridAxes(
     const count = labelsOf(axis).length;
     const range = ranges.get(`${key === 'xAxis' ? 'x' : 'y'}${String(at)}`);
     const visible = Math.max(1, range ? (count * (range[1] - range[0])) / 100 : count);
-    const room = isDown ? Math.min(180, width * 0.38) : Math.max(96, (width - 60) / visible - 8);
+    const { room, lines, interval } = isDown
+      ? {
+          room: Math.min(180, width * 0.38),
+          lines: (height - 50) / visible >= 2.6 * theme.size ? 2 : 1,
+          interval: (height - 80) / visible >= 14 ? 0 : (label['interval'] ?? 'auto'),
+        }
+      : { ...namesIn(visible, width), lines: 2 };
     const line = part(style['splitLine']);
     const grids = parts(content['grid']).length;
     return {
@@ -275,14 +311,17 @@ function gridAxes(
         ...(range && !isBase ? { showMinLabel: false, showMaxLabel: false } : {}),
         ...(isBase
           ? {
-              interval: isDown && (height - 80) / visible >= 14 ? 0 : (label['interval'] ?? 'auto'),
-              ...(label['formatter'] ? {} : { formatter: (value: string) => cut(value, room, theme) }),
+              interval: isDown ? interval : (label['interval'] ?? interval),
+              lineHeight: lineHeightOf(theme),
+              ...(label['formatter']
+                ? {}
+                : { formatter: (value: string) => fold(value, room, theme, lines) }),
             }
           : label['formatter'] || own['type'] === 'time'
             ? {}
-            : { formatter: short }),
+            : { formatter: isPlainName(textOf(axis['name'])) ? whole : short }),
       },
-      axisPointer: { label: { show: false } },
+      ...(isBase ? { axisPointer: fullName(setting) } : {}),
     };
   });
 }

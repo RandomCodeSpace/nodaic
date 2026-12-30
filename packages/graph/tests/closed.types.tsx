@@ -3,7 +3,7 @@
 import type { ReactElement } from 'react';
 import { Graph, GraphPicture, type GraphEdge, type GraphNode, type GraphProps } from '../src/index.ts';
 import { layoutGraph } from '../src/layout.ts';
-import { MermaidPicture, readFlowchart } from '../src/mermaid/index.ts';
+import { Mermaid, MermaidBlock, MermaidPicture, readFlowchart } from '../src/mermaid/index.ts';
 
 const at = { x: 0, y: 0 };
 const known = [
@@ -44,6 +44,21 @@ export const correct: ReactElement[] = [
     )}
   />,
   <MermaidPicture text="pie" />,
+  <Mermaid
+    text="pie"
+    growing
+    limits={{ edges: 50 }}
+    height={200}
+    onDrawn={({ height }) => height}
+    fallback="Wait"
+  />,
+  <MermaidBlock
+    text="pie"
+    views={['live', 'source']}
+    defaultView="live"
+    onFault={({ kind }) => kind === 'time'}
+  />,
+  <MermaidBlock text="pie" view="picture" onViewChange={(view) => view === 'live'} title={<b>x</b>} />,
 ];
 
 const { label: _, description: __, ...flowchart } = readFlowchart('flowchart LR\n a --> b');
@@ -84,6 +99,16 @@ export const wrong: ReactElement[] = [
   <Graph label="x" nodes={known} groups={groups} edges={[]} style={{ color: 'red' }} />,
   // @ts-expect-error -- a diagram needs its text
   <MermaidPicture label="x" />,
+  // @ts-expect-error -- this view does not exist
+  <MermaidBlock text="pie" defaultView="code" />,
+  // @ts-expect-error -- a view of the application needs a function that changes it
+  <MermaidBlock text="pie" view="live" />,
+  // @ts-expect-error -- the application or the block has the view, not both
+  <MermaidBlock text="pie" view="live" defaultView="live" onViewChange={() => undefined} />,
+  // @ts-expect-error -- this limit does not exist
+  <Mermaid text="pie" limits={{ nodes: 5 }} />,
+  // @ts-expect-error -- the look has the design
+  <MermaidBlock text="pie" style={{ color: 'red' }} />,
 ];
 
 layoutGraph([{ id: 'a', label: 'A' }], [{ from: 'a', to: 'a' }], { direction: 'left' });

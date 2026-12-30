@@ -18,6 +18,8 @@ import { useWords } from './words.tsx';
 export interface FrameParts extends Omit<NativeProps<'div'>, 'title' | 'aria-label'> {
   /** One or two sentences below the title. */
   description?: ReactNode;
+  /** Stays above the content that scrolls, for example a search field for the list below it. */
+  before?: ReactNode;
   /** The buttons at the bottom. `DialogClose` is a button that closes. */
   actions?: ReactNode;
 }
@@ -43,6 +45,7 @@ export const DialogFrame = withRef(function DialogFrame(
     kind,
     title,
     description,
+    before,
     actions,
     open,
     defaultOpen,
@@ -69,6 +72,7 @@ export const DialogFrame = withRef(function DialogFrame(
       {description ? (
         <Dialog.Description className="nd-modal-description nd">{description}</Dialog.Description>
       ) : null}
+      {before ? <div className="nd-modal-before nd">{before}</div> : null}
       {children ? <ScrollBody className="nd-modal-body nd">{children}</ScrollBody> : null}
       {actions ? <div className="nd-modal-actions nd">{actions}</div> : null}
       {/* It is last, so that the focus starts in the content. */}

@@ -1,6 +1,7 @@
 'use client';
 
 import { createWords } from '@nodaic/ui/internal';
+import type { AnswerWords } from './answer/words.ts';
 
 /** All words of the table. The numbers come in the form of the locale. */
 export interface TableWords {
@@ -78,4 +79,6 @@ export const tableEnglish: TableWords = {
 };
 
 /** Gives the tables below it their texts in a different language. */
-export const { Translation: TableTranslation, useWords: useTableWords } = createWords(tableEnglish);
+export const { Translation: TableTranslation, useWords: useTableWords } = createWords<
+  TableWords & Partial<AnswerWords>
+>(tableEnglish);

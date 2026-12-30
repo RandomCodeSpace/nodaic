@@ -4,11 +4,15 @@ import { useCallback, useState, useSyncExternalStore } from 'react';
 const memory = new Map<string, number | undefined>();
 const listeners = new Set<() => void>();
 
+function correct(size: number | undefined): number | undefined {
+  return size !== undefined && size >= 0 && Number.isFinite(size) ? size : undefined;
+}
+
 function read(key: string): number | undefined {
   if (memory.has(key)) return memory.get(key);
   try {
-    const size = Number(localStorage.getItem(key));
-    return size > 0 && Number.isFinite(size) ? size : undefined;
+    const text = localStorage.getItem(key);
+    return text ? correct(Number(text)) : undefined;
   } catch {
     return undefined;
   }
@@ -37,10 +41,12 @@ function subscribe(listener: () => void): () => void {
 
 /**
  * The size that the user chose, in pixels, or nothing for the normal one. With a key, the browser keeps it, and all tabs
- * have the same one.
+ * have the same one. `first` is for a user who did not choose yet. After it, 0 in the storage says that the user wants the
+ * normal size.
  */
 export function useStoredSize(
   key: string | undefined,
+  first?: number,
 ): readonly [number | undefined, (size: number | undefined) => void] {
   const [own, setOwn] = useState<number>();
   const kept = useSyncExternalStore(
@@ -48,12 +54,15 @@ export function useStoredSize(
     () => (key === undefined ? undefined : read(key)),
     () => undefined,
   );
+  const start = correct(first);
   const set = useCallback(
     (size: number | undefined) => {
-      if (key === undefined) setOwn(size);
-      else write(key, size);
+      const next = size ?? (start === undefined ? undefined : 0);
+      if (key === undefined) setOwn(next);
+      else write(key, next);
     },
-    [key],
+    [key, start],
   );
-  return [key === undefined ? own : kept, set];
+  // 0 is no size.
+  return [((key === undefined ? own : kept) ?? start) || undefined, set];
 }

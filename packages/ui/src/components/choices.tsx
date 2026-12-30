@@ -126,19 +126,29 @@ const nothing: readonly never[] = [];
 const many = 100;
 const fieldSelector = 'input, textarea, [contenteditable]';
 
-/** The element of a ref. An effect reads it, because the field can come after the list in the page. */
+/**
+ * The element of a ref. A list for a field that is in the page already must hear the next key, so it reads the ref before
+ * the browser draws. The second effect is for a field that comes after the list in the page.
+ */
 export function useElementOf<Target extends object = HTMLElement>(
   field: RefObject<Target | null> | undefined,
 ): Target | null {
   const [element, setElement] = useState<Target | null>(null);
-  // oxlint-disable-next-line react/exhaustive-deps, react/set-state-in-effect -- React does not say when a ref changes, and the same element again draws nothing
-  useEffect(() => setElement(field?.current ?? null));
+  // oxlint-disable-next-line react/set-state-in-effect -- React does not say when a ref changes, and the same element again draws nothing
+  const look = (): void => setElement(field?.current ?? null);
+  useLayoutEffect(look);
+  useEffect(look);
   return element;
 }
 
 export function fieldIn(element: HTMLElement | null | undefined): HTMLElement | null {
   if (!element || element.matches(fieldSelector)) return element ?? null;
   return element.querySelector<HTMLElement>(fieldSelector);
+}
+
+/** The text of a field, or `null` for one that has no value of its own. */
+function textIn(field: HTMLElement | null): string | null {
+  return field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement ? field.value : null;
 }
 
 /** True while an input method makes a character. Safari ends it before the key, and only the code 229 shows it. */
@@ -170,6 +180,13 @@ function reveal(list: HTMLElement, row: HTMLElement): void {
   const { top, bottom } = row.getBoundingClientRect();
   if (top < box.top) list.scrollTop -= box.top - top;
   else if (bottom > box.bottom) list.scrollTop += bottom - box.bottom;
+}
+
+/** Puts a row in the middle of the box of the list. The page around it does not move. */
+function center(list: HTMLElement, row: HTMLElement): void {
+  const box = list.getBoundingClientRect();
+  const { top, height } = row.getBoundingClientRect();
+  list.scrollTop += top + height / 2 - (box.top + box.height / 2);
 }
 
 export function Choices({
@@ -230,7 +247,9 @@ export function Choices({
 
   // A field always has a highlighted row: the first one, until the user moves.
   const [moved, setMoved] = useState<string | null>(own ? defaultValue : null);
-  const wanted = own && value !== undefined ? value : (moved ?? start ?? null);
+  // `start` is for the complete list. For a text, the first result is the best one.
+  const [typed, setTyped] = useState(false);
+  const wanted = own && value !== undefined ? value : (moved ?? (typed ? null : start) ?? null);
   const found = wanted === null ? -1 : rows.findIndex((option) => option.value === wanted);
   const at = found < 0 && !own ? 0 : found;
   const active = rows[at];
@@ -255,8 +274,9 @@ export function Choices({
   const take = (option: Choice | undefined): void => {
     if (option && !option.disabled) onTake(option.value);
   };
-  const reset = (): void => {
+  const reset = (hasText: boolean): void => {
     setMoved(null);
+    setTyped(hasText);
     // Also if the first row is highlighted: the user can have turned the wheel.
     if (list.current) list.current.scrollTop = 0;
   };
@@ -270,7 +290,9 @@ export function Choices({
     if (at === 0 && (key || !own)) list.current.scrollTop = 0;
     if (key) row.scrollIntoView({ block: 'nearest' });
     else if (own) reveal(list.current, row);
-  }, [activeId, at, own]);
+    // The user must see the row that is highlighted from the start.
+    else if (at > 0 && moved === null) center(list.current, row);
+  }, [activeId, at, own, moved]);
 
   const letters = useRef({ text: '', time: 0 });
   /** The next row that starts with what the user types. */
@@ -328,11 +350,10 @@ export function Choices({
       return true;
     }
     if (!plain) return false;
-    const text =
-      field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement ? field.value : null;
+    const text = textIn(field);
     if (key === 'Escape' && kind === 'popup') onClose?.();
     else if (key === 'Escape' && onClear && text) {
-      reset();
+      reset(false);
       onClear();
     } else if (key === 'Backspace' && onBack && text === '') onBack();
     else if (!active) return false;
@@ -350,14 +371,14 @@ export function Choices({
     latest.current = { press, reset, onClose };
   });
   // The listeners are on the field itself. So the list gets a key before the application, and before a dialog.
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!field) return undefined;
     const down = (event: globalThis.KeyboardEvent): void => {
       if (event.defaultPrevented || !latest.current.press(event)) return;
       event.preventDefault();
       event.stopPropagation();
     };
-    const input = (): void => latest.current.reset();
+    const input = (): void => latest.current.reset(textIn(field) !== '');
     const leave = ({ relatedTarget }: FocusEvent): void => {
       // A different window has the focus, and the field gets it back.
       if (document.activeElement === field) return;
@@ -375,10 +396,10 @@ export function Choices({
   }, [field]);
 
   const popup = kind === 'popup' || undefined;
-  useAttribute(field, 'role', popup && 'combobox');
-  useAttribute(field, 'aria-expanded', popup && 'true');
+  useAttribute(field, 'role', own ? undefined : 'combobox');
+  useAttribute(field, 'aria-expanded', own ? undefined : String(popup ?? active !== undefined));
   useAttribute(field, 'aria-haspopup', popup && 'listbox');
-  useAttribute(field, 'aria-autocomplete', popup && 'list');
+  useAttribute(field, 'aria-autocomplete', own ? undefined : 'list');
   useAttribute(field, 'aria-controls', popup || active ? id : undefined);
   useAttribute(field, 'aria-activedescendant', activeId);
 

@@ -200,7 +200,7 @@ test('the public types do not name React Flow', () => {
 test('each variable that the styles read has a value in both looks', () => {
   const css = readFileSync(join(source, 'styles.css'), 'utf8');
   const ui = join(import.meta.dirname, '../../ui/src');
-  const base = ['base', 'tone']
+  const base = ['base', 'fade', 'tone']
     .map((name) => readFileSync(join(ui, 'styles', `${name}.css`), 'utf8'))
     .join('');
   for (const look of ['paper', 'transit']) {

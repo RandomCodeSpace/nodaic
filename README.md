@@ -43,8 +43,8 @@ More packages have larger parts. Load `styles.css` of each one that you use, aft
 
 | Package | Content |
 | --- | --- |
-| `@nodaic/graph` | `Mermaid`: a diagram from a short text, of all 33 kinds. `Graph`: steps that a person moves and connects, with 10,000 nodes. Both look as cards in Paper, and as a metro map in Transit. `Chart` and `FreeChart`: numbers as lines, bars and 19 more kinds |
-| `@nodaic/table` | `DataTable`: 50,000 rows with sort, filters, selection, details and CSV export |
+| `@nodaic/graph` | `Mermaid`: a diagram from a short text, of all 33 kinds. `MermaidBlock`: the same for an answer of an assistant, with a flowchart that a person can move. `Graph`: steps that a person moves and connects, with 10,000 nodes. Both look as cards in Paper, and as a metro map in Transit. `Chart` and `FreeChart`: numbers as lines, bars and 19 more kinds |
+| `@nodaic/table` | `DataTable`: 50,000 rows with sort, filters, selection, details and CSV export. `AnswerTable`: a table in a text that sorts, filters and groups |
 | `@nodaic/chat` | A conversation with an assistant: messages, a composer, suggestions, thoughts and sources |
 | `@nodaic/dates` | `Calendar`, `DatePicker`, `DateRangePicker` and `TimeInput`. A date is an ISO text such as `2026-12-29` |
 | `@nodaic/cli` | The program `nodaic`: a static site from your MkDocs project, and answers for coding agents |

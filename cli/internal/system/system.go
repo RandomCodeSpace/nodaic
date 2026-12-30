@@ -67,6 +67,8 @@ func Read(folder string, pages []site.Text) (*System, error) {
 		{"@nodaic/graph/mermaid", "graph/src/mermaid/index.ts", "@nodaic/graph/styles.css"},
 		{"@nodaic/graph/charts", "graph/src/charts/index.ts", "@nodaic/graph/styles.css"},
 		{"@nodaic/table", "table/src/index.ts", "@nodaic/table/styles.css"},
+		{"@nodaic/table/answer", "table/src/answer/index.ts", "@nodaic/table/answer.css"},
+		{"@nodaic/table/cells", "table/src/cells.ts", "@nodaic/table/cells.css"},
 		{"@nodaic/dates", "dates/src/index.ts", "@nodaic/dates/styles.css"},
 		{"@nodaic/chat", "chat/src/index.ts", "@nodaic/chat/styles.css"},
 	} {

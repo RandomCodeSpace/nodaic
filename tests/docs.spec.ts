@@ -226,12 +226,13 @@ test('a diagram is text for a screen reader, and has the form of the look', asyn
   await expect(curve).toBeHidden();
 });
 
-// Four parts, so that they run at the same time.
-for (const part of [0, 1, 2, 3])
+// Eight parts, so that they run at the same time and each one is short.
+const parts = 8;
+for (const part of Array.from({ length: parts }, (_, index) => index))
   test(`each page fits at 320 px, part ${String(part + 1)}`, async ({ page }) => {
     test.setTimeout(120_000);
     await page.setViewportSize({ width: 320, height: 680 });
-    for (const path of built.filter((_, index) => index % 4 === part)) {
+    for (const path of built.filter((_, index) => index % parts === part)) {
       await page.goto(basePath + path);
       await start(page);
       expect
@@ -405,6 +406,30 @@ test('a Mermaid text becomes a diagram, and loads only its own kind', async ({ p
   expect(scripts.length - before).toBeLessThan(8);
   await field.fill('pie\n "Good" : 3\n "Bad" : ');
   await expect(page.getByText('Line 3 is not correct.')).toBeVisible();
+});
+
+test('the diagram of an answer moves, opens large and obeys the strictest policy', async ({ page }) => {
+  await page.goto(basePath + '/mermaid/');
+  const block = page.locator('.nd-diagram-block');
+  await block.scrollIntoViewIfNeeded();
+  const step = block.locator('.react-flow__node', { hasText: 'Pack the order' });
+  await expect(step).toBeVisible();
+  const before = await step.boundingBox();
+  if (!before) throw new Error('The step has no place.');
+  const [x, y] = [before.x + before.width / 2, before.y + before.height / 2];
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x + 60, y + 10, { steps: 5 });
+  await page.mouse.up();
+  await expect
+    .poll(async () => Math.round(((await step.boundingBox())?.x ?? 0) - before.x))
+    .toBeGreaterThan(40);
+  await block.getByRole('button', { name: 'Reset layout' }).click();
+  await expect.poll(async () => Math.round((await step.boundingBox())?.x ?? 0)).toBe(Math.round(before.x));
+  await block.getByRole('radio', { name: 'Picture' }).check({ force: true });
+  await expect(block.getByRole('img')).toContainText('Pack the order');
+  await block.getByRole('button', { name: 'Large view' }).click();
+  await expect(page.getByRole('dialog', { name: 'What happens to an order' })).toBeVisible();
 });
 
 test('the charts obey the strictest policy, and load only their own kinds', async ({ page }) => {
