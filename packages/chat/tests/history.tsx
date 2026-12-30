@@ -171,8 +171,10 @@ export function watchPictures(look: () => void): () => Promise<void> {
 export async function still(): Promise<void> {
   let [last, same] = [-1, 0];
   while (same < 5) {
-    same = view().scrollTop === last ? same + 1 : 0;
-    last = view().scrollTop;
+    // WebKit scrolls by parts of a pixel, and `scrollTop` does not say it.
+    const place = find('.nd-conversation-list').getBoundingClientRect().top;
+    same = place === last ? same + 1 : 0;
+    last = place;
     await picture();
   }
 }

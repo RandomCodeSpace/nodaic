@@ -252,7 +252,13 @@ export function pageEngine<Item extends PageItem>(
    * browser cannot scroll so far yet, the old place stays, and the next look goes on.
    */
   const shift = (scrolled: boolean): void => {
-    let done = correct(place.away(scrolled), scrolled);
+    const moved = place.away(scrolled);
+    // The smooth scroll of WebKit stops between two pixels, and `scrollTop` does not say it. That is no move of the text.
+    if (scrolled && Math.abs(moved) < 1) {
+      place.mark();
+      return;
+    }
+    let done = correct(moved, scrolled);
     // WebKit can cut the scroll position after the first look, so the correction is wrong by one pixel.
     for (let turn = 0; done && turn < 2; turn += 1) {
       const away = place.away(true);
@@ -841,6 +847,7 @@ export function pageEngine<Item extends PageItem>(
     hasMore(next.window, 'newer') === hasMore(window, 'newer') &&
     isSame(next.items, items);
   let hadFocus = false;
+  let holds = false;
   /** What `before` saw: the height of the list, the start of the first row, and the height of what goes away. */
   let last: { list: number; top: number; room: number; side: Side | null } = {
     list: 0,
@@ -858,7 +865,9 @@ export function pageEngine<Item extends PageItem>(
     const root = view.getRootNode();
     const active = root instanceof ShadowRoot ? root.activeElement : document.activeElement;
     hadFocus = active !== null && active !== view && list.contains(active);
-    if (!following || !hasEnd() || !hasMore(next.window, 'newer')) place.mark();
+    // At the end, only the end counts. But a page that comes in above must not move it by a part of a pixel.
+    holds = !following || !hasEnd() || next.items.at(-1) === items.at(-1);
+    if (holds) place.mark();
     last = { list: list.offsetHeight, top: depth(window.items[0]), room: 0, side: null };
     if (next.window.start !== window.start) return;
     // The height of what goes away, because its room must be there before the browser looks at the page again.
@@ -934,8 +943,10 @@ export function pageEngine<Item extends PageItem>(
     arrival = null;
     run?.();
     if (going) hold();
-    else if (following && hasEnd()) toBottom();
-    else if (inRoom) place.mark();
+    else if (following && hasEnd()) {
+      if (holds && !run) shift(false);
+      toBottom();
+    } else if (inRoom) place.mark();
     else shift(false);
     lastTop = view.scrollTop;
 
@@ -971,7 +982,8 @@ export function pageEngine<Item extends PageItem>(
     // While the list follows its end, it knows no place.
     const placed = !following;
     lastTop = top;
-    scrolledAt = performance.now();
+    // A scroll of the script is no scroll of the finger.
+    if (!own) scrolledAt = performance.now();
     later();
     if (going || (journey && following)) return;
     if (moved !== 0 && !own) direction = moved < 0 ? 'older' : 'newer';
@@ -1028,6 +1040,7 @@ export function pageEngine<Item extends PageItem>(
       event.preventDefault();
       void toStart();
     } else if (name === 'End' || (metaKey && name === 'ArrowDown')) {
+      if (hasEnd()) return;
       event.preventDefault();
       toEnd();
     } else if (metaKey) return;
