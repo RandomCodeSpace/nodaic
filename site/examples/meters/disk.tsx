@@ -10,7 +10,7 @@ const parts = [
 export default function Disk(): ReactElement {
   return (
     <Stack gap="s">
-      <ShareMeter label="Disk" parts={parts} limit={400} />
+      <ShareMeter label="Disk" parts={parts} limit={400} limitText="Limit" />
       <MeterKey parts={parts} />
     </Stack>
   );

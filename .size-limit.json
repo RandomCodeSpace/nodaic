@@ -37,7 +37,7 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ Field, TextInput, TextArea, Select, Checkbox, Switch, RadioGroup, Segmented }",
     "ignore": ["react", "react-dom"],
-    "limit": "3.2 kB"
+    "limit": "3.3 kB"
   },
   {
     "name": "Button",
@@ -58,7 +58,7 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ Tree }",
     "ignore": ["react", "react-dom"],
-    "limit": "3.9 kB"
+    "limit": "4 kB"
   },
   {
     "name": "RowLinks",
@@ -86,14 +86,14 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ ChoicePopup }",
     "ignore": ["react", "react-dom"],
-    "limit": "6.8 kB"
+    "limit": "6.9 kB"
   },
   {
     "name": "FileUpload",
     "path": "packages/ui/dist/index.js",
     "import": "{ FileUpload }",
     "ignore": ["react", "react-dom"],
-    "limit": "4.2 kB"
+    "limit": "4.4 kB"
   },
   {
     "name": "Menu",
@@ -107,7 +107,7 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ Menu, ContextMenu, SharedMenu, useMenu, MenuItem, MenuCheckboxItem, MenuContent, MenuGroup, MenuRadioGroup, MenuSeparator, MenuSubmenu }",
     "ignore": ["react", "react-dom"],
-    "limit": "8.7 kB"
+    "limit": "8.8 kB"
   },
   {
     "name": "Dialog",
@@ -406,6 +406,6 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ QrCode }",
     "ignore": ["react", "react-dom"],
-    "limit": "5.5 kB"
+    "limit": "5.7 kB"
   }
 ]

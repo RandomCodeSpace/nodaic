@@ -4,6 +4,8 @@
     flex-wrap: wrap;
     /* In a grid, the ground is not wider than the words. */
     justify-self: start;
+    /* Beside a field that takes all the room, its words stay in one line. */
+    flex: none;
     max-inline-size: 100%;
     padding: 0.125rem;
     border-radius: var(--nd-radius-m);

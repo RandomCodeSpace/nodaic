@@ -11,7 +11,8 @@ Use it for events that happened, with their time. For the steps of a task that t
 
 ## Show the state of an event
 
-Set `tone`. Say the state in the title or the text too.
+Give the state as `state`, for example a [Tag](tag.md), and set `tone` for the color of the stop. The times and the states of all
+events are two columns. In a narrow place, for example on a phone, they stand above the text.
 
 [Events with a state](../../../examples/timeline/tones.tsx)
 

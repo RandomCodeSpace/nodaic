@@ -19,6 +19,7 @@
 
     /* As wide as its longest option. A phone gives it the line. */
     &[data-fit] {
+      flex: none;
       inline-size: fit-content;
       min-inline-size: 10rem;
       max-inline-size: min(100%, 20rem);

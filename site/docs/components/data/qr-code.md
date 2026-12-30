@@ -30,6 +30,9 @@ phone in the hand.
 
 [Four codes for one photo](../../../examples/qr-code/fill.tsx)
 
+With a list as `value`, the codes stand on one white ground and share the empty space between them. `columns` is the number of
+codes in one line. Without it, they make nearly a square. A narrow place has fewer in one line.
+
 With only capital letters, numbers, spaces and the signs `$%*+-./:`, a code has room for up to 4,296 letters. The code repairs
 less than the other sizes (level L), because larger squares help a photo more.
 
@@ -41,7 +44,7 @@ A square is never smaller than 2 px. A program needs about 3 pixels of the photo
 of a complete screen that is 1920 px wide, a square of 2 px gets a little more than 3. For a wider screen, give each code more
 room, or take the photo from a shorter distance.
 
-If the place is too narrow, a text says so, because a person cannot see that a camera will fail. This is the room that a code
+If the place is too narrow, a text says so, because a person cannot see that a camera will fail. This is the room that one code
 needs:
 
 | Letters of this set | Width, at least |
@@ -51,7 +54,7 @@ needs:
 | 3,000 | 314 px |
 | 4,296 | 370 px |
 
-The code is as high as it is wide. If all codes must be in view, limit the width of the element around them.
+One code is as high as it is wide. If all codes must be in view, limit the width of the element around them.
 
 ## Test a smaller code
 

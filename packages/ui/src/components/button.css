@@ -120,6 +120,25 @@
       user-select: auto;
     }
 
+    &[data-variant='link'][data-quiet] {
+      color: inherit;
+      text-decoration: none;
+
+      &:focus-visible {
+        text-decoration: underline;
+      }
+
+      @media (hover: hover) {
+        &:hover {
+          text-decoration: underline;
+        }
+      }
+
+      @media (forced-colors: active) {
+        color: LinkText;
+      }
+    }
+
     &[data-variant='primary'] {
       background: var(--nd-accent-fill);
       --nd-button-ink: var(--nd-on-accent);
