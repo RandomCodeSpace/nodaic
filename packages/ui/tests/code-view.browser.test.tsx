@@ -187,6 +187,12 @@ describe('the lines', () => {
     view().scrollTop = 20 * 21.25;
     await frames();
     expect(view().scrollWidth).toBe(width);
+    // Not wider than the longest line with its 12 px of space
+    const text = document.createRange();
+    text.selectNodeContents(textOf(16) ?? view());
+    const end = text.getBoundingClientRect().right - box.left + view().scrollLeft;
+    expect(width - end).toBeGreaterThan(8);
+    expect(width - end).toBeLessThan(32);
     // The color of a line goes to the end.
     expect(rowOf(20)?.getBoundingClientRect().width).toBeGreaterThanOrEqual(width - 1);
   });

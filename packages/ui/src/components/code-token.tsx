@@ -1,17 +1,8 @@
 import type { ReactNode } from 'react';
 import type { Tone } from './tone.ts';
 
-/** What a part of the code is. The look has a color for each. */
-export type CodeKind =
-  | 'comment'
-  | 'keyword'
-  | 'string'
-  | 'number'
-  /** A type or a function */
-  | 'name'
-  | 'heading'
-  | 'added'
-  | 'removed';
+/** What a part of the code is. The look has a color for each. `name` is a type or a function. */
+export type CodeKind = 'comment' | 'keyword' | 'string' | 'number' | 'name' | 'heading' | 'added' | 'removed';
 
 export type CodeToken = { text: string } & (
   | { tone?: Tone; kind?: never }

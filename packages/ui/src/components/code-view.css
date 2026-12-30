@@ -29,6 +29,7 @@
 
   .nd-code-view-box {
     --nd-code-view-digits: 2;
+    --nd-code-view-signs: 0;
     position: relative;
     flex: 1;
     min-block-size: 0;
@@ -47,6 +48,10 @@
     &:focus-visible {
       outline: 2px solid var(--nd-focus);
       outline-offset: -2px;
+    }
+
+    &[data-nd-signs] {
+      --nd-code-view-signs: 2;
     }
 
     &[data-nd-digits='3'] {
@@ -82,7 +87,11 @@
   /* As wide as the longest line, also while that line is not in the page. */
   .nd-code-view-lines {
     inline-size: max-content;
-    min-inline-size: max(100%, var(--nd-code-view-cells, 0) * 1ch + var(--nd-code-view-digits) * 1ch + 4rem);
+    /* The code, the numbers, the signs, and the space of the two */
+    min-inline-size: max(
+      100%,
+      (var(--nd-code-view-cells, 0) + var(--nd-code-view-digits) + var(--nd-code-view-signs)) * 1ch + 2rem
+    );
 
     .nd-code-view-box[data-nd-wrap] > & {
       inline-size: auto;
@@ -98,6 +107,11 @@
     display: flex;
     min-block-size: 1.328125rem;
     background: var(--nd-code-view-back);
+
+    /* The light of a jump also covers the number. */
+    &[data-nd-flash]::after {
+      z-index: 2;
+    }
 
     &[data-nd-change='added'] {
       --nd-code-view-back: var(--nd-diff-added);
