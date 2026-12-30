@@ -46,13 +46,14 @@
 
   .nd-file-link-short,
   .nd-file-link-box {
-    padding: 0.1875rem 0.25em;
+    /* The letters, the space and the corners of `Code`, because the two stand beside each other in a text. */
+    padding: 0.125em 0.3125em;
     /* The space above and below is for the eye, and does not make the line of the text higher. */
-    margin-block: -0.1875rem;
+    margin-block: -0.125em;
     border-radius: var(--nd-radius-xs);
     background: var(--nd-fill);
     font-family: var(--nd-font-mono);
-    font-size: 0.875em;
+    font-size: var(--nd-code-size);
     /* Code is never right to left. */
     direction: ltr;
     unicode-bidi: isolate;
@@ -97,6 +98,8 @@
     display: inline-flex;
     align-items: baseline;
     max-inline-size: 100%;
+    /* A box of its own has the height of its line, and the ground of an inline text the one of its letters. */
+    line-height: normal;
     vertical-align: baseline;
     -webkit-user-select: none;
     user-select: none;
@@ -175,6 +178,8 @@
 
   /* Words are a normal text, so they have the font of the text and can go to the next line. */
   .nd-file-link-short[data-label] {
+    /* Letters that need the small step down are also higher, so their ground needs less space. */
+    padding-block: calc(0.125em - var(--nd-nudge));
     font-family: inherit;
     font-size: inherit;
     white-space: normal;
