@@ -12,4 +12,4 @@ export const GoodIcon = icon(
 );
 export const MoreIcon = icon('MoreIcon', 'M3.5 8h.01M8 8h.01M12.5 8h.01');
 export const SendIcon = icon('SendIcon', 'M8 13V3M4 7l4-4 4 4');
-export const StopIcon = icon('StopIcon', 'M4.5 4.5h7v7h-7z');
+export const StopIcon = icon('StopIcon', 'M3.75 3.75h8.5v8.5h-8.5z');

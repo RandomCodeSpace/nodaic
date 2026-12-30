@@ -44,6 +44,8 @@ test.each([
   ],
   ['the state of a step in a list', <Step title="A" state={wrong} />, <Step title="A" />],
   ['the tone of a result', <Step title="A" result="B" tone={wrong} />, <Step title="A" result="B" />],
+  ['the form of a file', <FileCard name="a" variant={wrong} />, <FileCard name="a" />],
+  ['the size of a draft', <Composer onSend={nothing} size={wrong} />, <Composer onSend={nothing} />],
   ['the state of a turn', <TurnLine state={wrong} time="4s" />, <TurnLine time="4s" />],
   ['the tone of a notice', <Notice tone={wrong}>A</Notice>, <Notice>A</Notice>],
   ['the level of a title', <Welcome title="A" level={wrong} />, <Welcome title="A" />],

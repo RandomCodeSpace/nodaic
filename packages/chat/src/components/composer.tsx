@@ -28,6 +28,7 @@ import {
 } from 'react';
 import { ComposerField, type ComposerMark, type ComposerTextArea } from './composer-field.tsx';
 import { ComposerTools, type ComposerTool } from './composer-tools.tsx';
+import { FilesContext } from './files-context.ts';
 import { SendIcon, StopIcon } from './icons.tsx';
 import { insertText } from './insert-text.ts';
 import { useChatWords } from './words.tsx';
@@ -77,14 +78,16 @@ interface ComposerBase extends Omit<NativeProps<'form'>, 'children' | 'defaultVa
    * left if it can become smaller, as a `ScrollArea` can.
    */
   aboveScroll?: boolean;
-  /**
-   * It lies over the page, for example over a conversation: the surface of a card, also while it has the focus. The strong
-   * line of the focus shows only after a key brought the focus here.
-   */
+  /** It lies over the page, for example over a conversation, so it has a larger shadow. */
   raised?: boolean;
+  /**
+   * The letters of the draft. In a `Conversation`, the draft has the size of the messages. `large` is for a field that is
+   * alone on a page.
+   */
+  size?: 'medium' | 'large';
   /** The text and the line below it share one row while there is room, for a short answer. */
   inline?: boolean;
-  /** The files that wait, for example `FileCard`. With a file, an empty text can be sent. */
+  /** The files that wait, for example `FileCard`, which is small and flat here. With a file, an empty text can be sent. */
   attachments?: ReactNode;
   /**
    * Leaves out the text area, or all below `above`, for example while a question waits. The draft stays. Without the
@@ -198,6 +201,7 @@ export const Composer = withRef(function Composer(
     above,
     aboveScroll = true,
     raised = false,
+    size,
     inline = false,
     attachments,
     hide,
@@ -383,6 +387,7 @@ export const Composer = withRef(function Composer(
       data-raised={raised ? '' : undefined}
       data-by-key={byKey ? '' : undefined}
       data-inline={inline ? '' : undefined}
+      data-size={size === 'large' || size === 'medium' ? size : undefined}
       onSubmit={(event: FormEvent) => {
         event.preventDefault();
         send(onSend);
@@ -394,7 +399,11 @@ export const Composer = withRef(function Composer(
       {above || attachments ? (
         <Above scrolls={aboveScroll}>
           {above}
-          {attachments ? <div className="nd-composer-files nd">{attachments}</div> : null}
+          {attachments ? (
+            <FilesContext.Provider value="compact">
+              <div className="nd-composer-files nd">{attachments}</div>
+            </FilesContext.Provider>
+          ) : null}
         </Above>
       ) : null}
       <ComposerField
@@ -469,11 +478,11 @@ export const Composer = withRef(function Composer(
           {end}
           {running ? (
             <IconButton
-              variant={sendWhileRunning ? 'secondary' : 'primary'}
+              variant="secondary"
               label={words.stop}
               disabled={!onStop}
               onClick={onStop}
-              className="nd-composer-go nd"
+              className="nd-composer-go nd-composer-stop nd"
             >
               <StopIcon />
             </IconButton>

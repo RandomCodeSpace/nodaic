@@ -2,7 +2,7 @@
   .nd-diff-count {
     display: inline-flex;
     flex: none;
-    gap: 0.5rem;
+    gap: 0.25rem;
     padding-block-start: var(--nd-nudge);
     font-size: var(--nd-text-s);
     font-weight: var(--nd-weight-medium);
@@ -16,10 +16,10 @@
   }
 
   .nd-diff-plus {
-    color: var(--nd-success-text);
+    color: var(--nd-added);
   }
 
   .nd-diff-minus {
-    color: var(--nd-danger-text);
+    color: var(--nd-removed);
   }
 }
