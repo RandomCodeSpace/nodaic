@@ -33,6 +33,8 @@ interface SelectBase<Value extends string = string> extends Omit<
 > {
   /** The choices. `'line'` draws a line between two groups. */
   options: readonly (SelectOption<Value> | 'line')[];
+  /** As wide as its longest option, from 10 to 20 rem. On a phone, it has the complete width. */
+  fit?: boolean;
 }
 
 export type SelectProps<Value extends string = string> = SelectBase<Value> & Valued<NoInfer<Value>>;
@@ -43,7 +45,7 @@ export type SelectProps<Value extends string = string> = SelectBase<Value> & Val
  * browsers draw the list of the system.
  */
 export const Select = withRef(function Select<Value extends string = string>(
-  { options, onChange, onValueChange, className, ...rest }: SelectProps<Value>,
+  { options, fit = false, onChange, onValueChange, className, ...rest }: SelectProps<Value>,
   ref: ForwardedRef<HTMLSelectElement>,
 ): ReactElement {
   // The list of the system has no second line, so the detail goes behind the label.
@@ -65,6 +67,7 @@ export const Select = withRef(function Select<Value extends string = string>(
       {...useFieldControl(rest)}
       onChange={change}
       className={cx('nd-input nd-select', className)}
+      data-fit={fit ? longestOf(options) : undefined}
     >
       {options.map((option, index) =>
         option === 'line' && !started ? null : renderOption(option, index, plain),
@@ -72,6 +75,15 @@ export const Select = withRef(function Select<Value extends string = string>(
     </select>
   );
 });
+
+/** The labels that can be the widest one, each in a line. The number of letters says it only nearly. */
+function longestOf(options: SelectBase['options']): string {
+  return options
+    .flatMap((option) => (option === 'line' ? [] : [option.label]))
+    .toSorted((first, second) => second.length - first.length)
+    .slice(0, 4)
+    .join('\n');
+}
 
 const never = (): (() => void) => () => undefined;
 

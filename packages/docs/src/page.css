@@ -44,8 +44,8 @@
     padding: 0 0.4375rem 0 0.625rem;
     border: 1px solid transparent;
     border-radius: var(--nd-radius-m);
-    background: var(--nd-well);
-    box-shadow: var(--nd-edge-field);
+    background: var(--nd-field-fill);
+    box-shadow: var(--nd-field-edge);
     color: var(--nd-dim);
     font: inherit;
     text-align: start;

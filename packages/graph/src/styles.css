@@ -823,7 +823,7 @@
     display: inline-flex;
     padding: 0.125rem;
     border-radius: var(--nd-radius-m);
-    background: linear-gradient(var(--nd-segmented), var(--nd-segmented)) var(--nd-canvas);
+    background: linear-gradient(var(--nd-field-fill), var(--nd-field-fill)) var(--nd-canvas);
 
     & > button {
       display: grid;

@@ -35,7 +35,20 @@
     --nd-fill: light-dark(#6e6e6e24, #f2eee515);
     --nd-fill-hover: light-dark(#6e6e6e33, #f2eee520);
     --nd-fill-press: light-dark(#6e6e6e42, #f2eee52e);
-    --nd-track: light-dark(#dedbd2, #3b3831);
+
+    /*
+     * The ground of a control: a field, a select, a segmented control and a second button. It is translucent, so it is right
+     * on each surface. A field also has a line, 3:1 or more.
+     */
+    --nd-field-fill: light-dark(#6e6e6e1f, #7878783d);
+    --nd-field-fill-hover: light-dark(#6e6e6e30, #78787852);
+    --nd-field-fill-press: light-dark(#6e6e6e40, #78787866);
+    --nd-field-line: light-dark(#17150f70, #f2eee551);
+    --nd-field-edge: inset 0 0 0 1px var(--nd-field-line);
+    /* A normal state in a tag, and the grey parts of a meter: what is free, and what has a neutral tone */
+    --nd-tag-fill: light-dark(#6e6e6e1f, #7878783d);
+    --nd-meter-free: light-dark(#6e6e6e1b, #78787847);
+    --nd-meter-neutral: light-dark(#aaa69b, #716c60);
 
     /* The main action */
     --nd-accent: light-dark(#1b51a5, #86b1f2);
@@ -64,9 +77,7 @@
     /* The ground of code: a little lower than the page, so that an answer with much code stays calm */
     --nd-code: light-dark(#eae7e0, #12110e);
     --nd-edge-code: 0 0 0 1px light-dark(#3c3c4314, #f2eee517);
-    --nd-segmented: light-dark(#e4e0d7, #11100e);
     --nd-box-line: 1px;
-    --nd-box: light-dark(#dcd8ce, #3b3831);
     --nd-highlight: light-dark(#ebe8e1, #3b3830);
     --nd-row-selected: light-dark(#cfddf0, #2d3846);
     --nd-mark: light-dark(#f7e3a1, #5c4a12);
@@ -125,8 +136,6 @@
     /* Edges and depth */
     --nd-edge-control: inset 0 1px 0 light-dark(#ffffffb3, #ffffff0f);
     --nd-edge-accent: inset 0 1px 0 #ffffff42, inset 0 -1px 0 #0000001a;
-    --nd-edge-field:
-      inset 0 1px 1px light-dark(#0000000f, #00000080), inset 0 0 0 1px light-dark(#0000000a, #f2eee51f);
     /* How far the line of a raised part is outside of it. A box that cuts its content has this room inside. */
     --nd-edge-room: 1px;
     --nd-edge-raised: 0 0 0 1px light-dark(#3c3c431f, #f2eee51a), 0 2px 5px light-dark(#00000012, #00000059);

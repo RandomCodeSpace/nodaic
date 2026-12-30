@@ -11,4 +11,9 @@
     stroke-linecap: round;
     stroke-linejoin: round;
   }
+
+  /* Beside a word, a mark that only explains is lighter than the word. */
+  .nd-icon[data-thin] {
+    stroke-width: 1.25;
+  }
 }

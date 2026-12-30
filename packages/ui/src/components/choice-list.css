@@ -109,7 +109,7 @@
     min-block-size: 0;
     overflow: hidden auto;
     overscroll-behavior: contain;
-    border-radius: var(--nd-radius-m);
+    border-radius: var(--nd-radius-s);
     outline: 0;
     scrollbar-width: thin;
 
@@ -268,7 +268,7 @@
     place-items: center;
     inline-size: 2rem;
     margin-inline-end: calc(var(--nd-row-side) * -1);
-    border-radius: var(--nd-radius-m);
+    border-radius: var(--nd-radius-s);
     color: var(--nd-dim);
 
     @media (pointer: coarse) {

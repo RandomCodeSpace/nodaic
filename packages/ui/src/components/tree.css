@@ -23,7 +23,7 @@
     inline-size: 100%;
     block-size: var(--nd-row);
     padding-inline: var(--nd-indent, 0) 0.625rem;
-    border-radius: var(--nd-radius-m);
+    border-radius: var(--nd-radius-s);
     cursor: pointer;
     user-select: none;
     @media (hover: hover) {

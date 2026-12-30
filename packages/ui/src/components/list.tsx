@@ -4,16 +4,28 @@ import { cx } from './cx.ts';
 import { withRef } from './with-ref.ts';
 import type { NativeProps } from './native-props.ts';
 
-export interface ListProps extends NativeProps<'ul'> {
-  /** Low rows without lines, with a title of normal weight. */
-  compact?: boolean;
+interface ListBase extends NativeProps<'ul'> {
   /** The width of the column for the marks. `word` has room for a word such as "High", so that all titles start at one place. */
   marks?: 'icon' | 'word';
 }
 
+type ListForm =
+  | {
+      /** Low rows without lines, with a title of normal weight. */
+      compact?: boolean | undefined;
+      dense?: false | undefined;
+    }
+  | {
+      compact?: false | undefined;
+      /** Rows with a line between them and little space, for a long list that a person looks through. */
+      dense?: boolean | undefined;
+    };
+
+export type ListProps = ListBase & ListForm;
+
 /** Rows of the same kind. Put `ListItem` in it. */
 export const List = withRef(function List(
-  { compact = false, marks = 'icon', className, ...rest }: ListProps,
+  { compact = false, dense = false, marks = 'icon', className, ...rest }: ListProps,
   ref: ForwardedRef<HTMLUListElement>,
 ): ReactElement {
   return (
@@ -22,6 +34,7 @@ export const List = withRef(function List(
       ref={ref}
       className={cx('nd-list', className)}
       data-compact={compact ? '' : undefined}
+      data-dense={dense && !compact ? '' : undefined}
       data-marks={marks === 'word' ? 'word' : undefined}
     />
   );

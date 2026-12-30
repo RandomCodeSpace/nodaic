@@ -37,7 +37,7 @@
     }
 
     & circle {
-      stroke: var(--nd-track);
+      stroke: var(--nd-meter-free);
     }
 
     & .nd-progress-circle-value {

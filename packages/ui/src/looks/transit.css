@@ -44,7 +44,20 @@
     --nd-fill: light-dark(#e3e7e4, #32383b);
     --nd-fill-hover: light-dark(#d7dcd9, #3b4246);
     --nd-fill-press: light-dark(#cad0cd, #4a5256);
-    --nd-track: light-dark(#dce0de, #353b3f);
+
+    /*
+     * The ground of a control: a field, a select, a segmented control and a second button. It is translucent, so it is right
+     * on each surface. A field also has a line, 3:1 or more.
+     */
+    --nd-field-fill: light-dark(#15181a1c, #ffffff1f);
+    --nd-field-fill-hover: light-dark(#15181a2a, #ffffff27);
+    --nd-field-fill-press: light-dark(#15181a38, #ffffff2e);
+    --nd-field-line: var(--nd-line-strong);
+    --nd-field-edge: inset 0 0 0 1.5px var(--nd-field-line);
+    /* A normal state in a tag, and the grey parts of a meter: what is free, and what has a neutral tone */
+    --nd-tag-fill: light-dark(#e3e7e4, #32383b);
+    --nd-meter-free: light-dark(#15181a14, #ffffff1f);
+    --nd-meter-neutral: light-dark(#a7afb2, #5f686c);
 
     /* The main action: blue by day, signal yellow by night */
     --nd-accent: light-dark(#0060a9, #4ba3e3);
@@ -73,9 +86,7 @@
     /* The ground of code */
     --nd-code: light-dark(#f3f5f3, #0f1214);
     --nd-edge-code: 0 0 0 1px light-dark(#dfe3e0, #343a3e);
-    --nd-segmented: light-dark(#e3e7e4, #2c3236);
     --nd-box-line: 2px;
-    --nd-box: light-dark(#ffffff, #101315);
     --nd-highlight: light-dark(#e4eff8, #21394c);
     --nd-row-selected: light-dark(#d3e5f4, #1d374b);
     --nd-mark: light-dark(#ffd34d, #f7b500);
@@ -134,7 +145,6 @@
     /* Edges and depth */
     --nd-edge-control: 0 0 #0000;
     --nd-edge-accent: 0 0 #0000;
-    --nd-edge-field: inset 0 0 0 1.5px var(--nd-line-strong);
     /* How far the line of a raised part is outside of it. A box that cuts its content has this room inside. */
     --nd-edge-room: 1.5px;
     --nd-edge-raised: 0 0 0 1.5px light-dark(#c3cac6, #41484c);
