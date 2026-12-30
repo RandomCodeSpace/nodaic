@@ -22,6 +22,17 @@ code.
 An address that can run code, for example `javascript:`, also gives plain code. So you can give an address from a model
 to the component.
 
+## Show only the name
+
+`plain` is a name with nothing to press. It takes the color of the text around it, and has the exact size of the link. Use it in
+two cases:
+
+- Nobody checked yet if the file is there. When it becomes a link a moment later, nothing moves.
+- The name is in a [Row](../data/row.md) or in a card that is a button itself. A link in a button does not work, and it would be
+  a second stop of the Tab key.
+
+[A name that becomes a link, and names in rows](../../../examples/file-link/plain.tsx)
+
 ## Open a menu or a card
 
 `FileLink` can be the trigger of a [Menu](../overlays/menu.md) or a [Hover card](../navigation/hover-card.md). It then

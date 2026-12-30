@@ -8,7 +8,7 @@ import paper from '../src/looks/paper.css?inline';
 import * as ui from '../src/index.ts';
 import { beside, inside, parts } from './parts.tsx';
 
-const { DescriptionList, FileLink, List, ListItem, Prose, ProseImage, ProseTable } = ui;
+const { DescriptionList, FileLink, List, ListItem, Prose, ProseImage, ProseTable, Row } = ui;
 const sheet = document.createElement('style');
 sheet.textContent = `${inject('css')['styles.css'] ?? ''}${paper}`;
 
@@ -454,6 +454,12 @@ const line = (part: ReactElement | string): ReactElement => (
 
 const lineHeight = (): number => document.querySelector('p')?.getBoundingClientRect().height ?? 0;
 
+const placeOf = (selector: string): number[] => {
+  const { left, top, width, height } =
+    document.querySelector(selector)?.getBoundingClientRect() ?? new DOMRect();
+  return [left, top, width, height];
+};
+
 const linkWidth = (): number => document.querySelector('.nd-file-link')?.getBoundingClientRect().width ?? 0;
 
 describe('FileLink', () => {
@@ -477,6 +483,54 @@ describe('FileLink', () => {
     await screen.rerender(<FileLink path="src/total.ts" onClick={press} busy />);
     await page.getByRole('button', { name: 'src/total.ts' }).click({ force: true });
     expect(press).toHaveBeenCalledOnce();
+  });
+
+  test.each([
+    ['src/total.ts', undefined],
+    ['src/components/invoices/monthly-credit-note-report.test.tsx', '25-30'],
+  ])('a plain name has the exact size of the link, and nothing to press: %s', async (path, lines) => {
+    await page.viewport(900, 600);
+    const both = { path, ...(lines === undefined ? {} : { lines }) };
+    const screen = await render(line(<FileLink {...both} plain />));
+    const link = document.querySelector('.nd-file-link');
+    if (!link) throw new Error('No name');
+    const paragraph = placeOf('p');
+    const inner = '.nd-file-link > :is(.nd-file-link-short, .nd-file-link-box)';
+    const before = placeOf(inner);
+    const { color } = getComputedStyle(document.querySelector('p') ?? document.body);
+    expect(getComputedStyle(link).color).toBe(color);
+    expect(getComputedStyle(document.querySelector(inner) ?? link).backgroundColor).toBe('rgba(0, 0, 0, 0)');
+    expect(link.matches('a, button, [tabindex], [role]')).toBe(false);
+    expect(document.querySelector('p')?.innerText.replaceAll(/\s+/g, ' ')).toContain(path);
+    for (const pressed of [
+      <FileLink key="" {...both} href="/a" />,
+      <FileLink key="" {...both} onClick={() => undefined} />,
+    ]) {
+      await screen.rerender(line(pressed));
+      // WebKit rounds the place of a button to a complete pixel.
+      for (const [at, value] of placeOf(inner).entries())
+        expect(Math.abs(value - (before[at] ?? 0))).toBeLessThan(1);
+      expect(placeOf('p')).toEqual(paragraph);
+    }
+    // In JavaScript, an application can give both. Then nothing can press it.
+    const wrong = { href: '/a', onClick: () => undefined, busy: true };
+    await screen.rerender(line(<FileLink {...both} plain {...(wrong as object)} />));
+    expect(screen.container.querySelector('a, button, [aria-busy]')).toBeNull();
+  });
+
+  test('a plain name in a row does not take the press of the row', async () => {
+    const press = vi.fn<() => void>();
+    await render(
+      <Row onClick={press}>
+        <FileLink path="src/components/invoices/monthly-credit-note-report.test.tsx" plain />
+      </Row>,
+    );
+    const row = page.getByRole('button', {
+      name: 'src/components/invoices/monthly-credit-note-report.test.tsx',
+    });
+    await row.click();
+    expect(press).toHaveBeenCalledOnce();
+    expect(getComputedStyle(document.querySelector('.nd-file-link') ?? document.body).cursor).toBe('pointer');
   });
 
   test('an address that can run code is plain code', async () => {
