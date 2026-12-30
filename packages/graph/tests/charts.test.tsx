@@ -70,13 +70,13 @@ const solid = (value: string): Rgba => {
   return [red, green, blue, 1];
 };
 
-const row = (count: number): number[] => Array.from({ length: count }, (_, at) => at);
+const numbersTo = (count: number): number[] => Array.from({ length: count }, (_, at) => at);
 
 describe('the points of a line', () => {
   const theme = themeOf('paper', 'light');
   const place = { theme, color: '#123456', visible: 24, width: 400 };
   test('each value of a short line has one, with a ring in the color of the ground', () => {
-    const data = row(24);
+    const data = numbersTo(24);
     const points = pointsOf(data, place);
     expect(points).toMatchObject({
       symbol: 'circle',
@@ -86,8 +86,11 @@ describe('the points of a line', () => {
   });
 
   test('a long line and a narrow chart have none', () => {
-    expect(pointsOf(row(25), { ...place, visible: 25 })).toMatchObject({ symbol: 'none', data: row(25) });
-    expect(pointsOf(row(24), { ...place, width: 200 })).toMatchObject({ symbol: 'none' });
+    expect(pointsOf(numbersTo(25), { ...place, visible: 25 })).toMatchObject({
+      symbol: 'none',
+      data: numbersTo(25),
+    });
+    expect(pointsOf(numbersTo(24), { ...place, width: 200 })).toMatchObject({ symbol: 'none' });
   });
 
   test('a value with a hole at both sides always has one', () => {
@@ -109,10 +112,10 @@ describe('the points of a line', () => {
   });
 
   test('the sign of an option stays, and its empty form is full', () => {
-    expect(pointsOf(row(3), { ...place, visible: 3, sign: 'emptyDiamond' })).toMatchObject({
+    expect(pointsOf(numbersTo(3), { ...place, visible: 3, sign: 'emptyDiamond' })).toMatchObject({
       symbol: 'diamond',
     });
-    expect(pointsOf(row(3), { ...place, visible: 3, sign: 'none' })).toMatchObject({ symbol: 'none' });
+    expect(pointsOf(numbersTo(3), { ...place, visible: 3, sign: 'none' })).toMatchObject({ symbol: 'none' });
   });
 });
 

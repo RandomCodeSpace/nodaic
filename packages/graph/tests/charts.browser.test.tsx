@@ -248,9 +248,9 @@ test.each(['paper', 'transit'])('no text leaves its drawing at any width, in %s'
   expect(faults).toEqual([]);
 });
 
-// A point is the only thing with an edge of 1.5 px.
+/** The points of the lines: circles with an edge. */
 const pointsIn = (chart: Element): Element[] => [
-  ...drawingOf(chart).querySelectorAll('[stroke-width="1.5"]'),
+  ...drawingOf(chart).querySelectorAll('path[d^="M1 0A1 1"][stroke]'),
 ];
 const shortLine = (count: number, holes: readonly number[] = []): ChartData => ({
   kind: 'line',
@@ -296,8 +296,9 @@ describe('a simple chart', () => {
       const [first] = charts;
       const [point] = first ? pointsIn(first) : [];
       if (!first || !point) throw new Error('There is no point.');
-      // The edge is on the end of the form, so half of it covers the color.
-      expect(point.getBoundingClientRect().width - 1.5).toBeCloseTo(size, 0);
+      // The drawing makes a circle with a radius of 1 larger. Half of the edge covers the color.
+      const radius = Number(/matrix\(([\d.]+)/.exec(point.getAttribute('transform') ?? '')?.[1]);
+      expect(radius * 2 - radius * Number(point.getAttribute('stroke-width'))).toBeCloseTo(size);
       expect(point.getAttribute('stroke')).not.toBe(point.getAttribute('fill'));
     },
   );
