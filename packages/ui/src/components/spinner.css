@@ -107,10 +107,13 @@
       animation-duration: 4s, 0s;
     }
 
-    /* Without motion, the three points are full. */
-    .nd-spinner-dot:not(:is([data-nd-motion='full'], [data-nd-motion='steps']) *) {
+    /*
+     * Without motion, the three points are full. A `:not(… *)` here would be shorter, but with it the browser looks at each
+     * element of the page again when the motion changes.
+     */
+    .nd-spinner-dot {
       opacity: 1;
-      animation: none;
+      animation-name: none;
     }
   }
 
@@ -126,6 +129,11 @@
   :is([data-nd-motion='less'], [data-nd-motion='none']) .nd-spinner-dot {
     opacity: 1;
     animation: none;
+  }
+
+  :is([data-nd-motion='full'], [data-nd-motion='steps']) .nd-spinner-dot {
+    opacity: 0.55;
+    animation-name: nd-dots;
   }
 
   [data-nd-motion='steps'] .nd-spinner-dot {

@@ -14,15 +14,13 @@
       margin-block: 0;
       /* The table keeps the reading place itself, because not all browsers do. */
       overflow-anchor: none;
-    }
 
-    /* The first cell names its row for a screen reader, but it looks as the others. */
-    & tbody th {
-      font-weight: inherit;
-    }
-
-    & [data-align='end'] {
-      text-align: end;
+      /* The bar below it has a place of its own, and both together are as high as a `ProseTable`. */
+      @media not (pointer: coarse) {
+        &[data-many] {
+          max-block-size: 30rem;
+        }
+      }
     }
 
     & [data-align='center'] {
@@ -64,7 +62,7 @@
   }
 
   /* The area for the press of the last button can be wider than a short head. It must not make the box scroll. */
-  .nd-answer > .nd-prose-table > table {
+  .nd-answer thead th:last-child {
     overflow-x: clip;
   }
 
@@ -77,14 +75,14 @@
     font-weight: inherit;
   }
 
-  /* It has only its half of the space between two texts, because the other half can have the button of the last column. */
+  /* There are 6 px between it and the words on both sides. The head keeps this place, see prose.css. */
   .nd-answer-mark {
     position: absolute;
     inset-block-start: calc(-0.35em - 0.6875rem);
-    inset-inline-start: 0.0625rem;
+    inset-inline-start: 0.375rem;
     display: grid;
     place-items: center;
-    inline-size: 0.5625rem;
+    inline-size: 0.5rem;
     block-size: 1.375rem;
     margin: 0;
     padding: 0;
@@ -103,20 +101,20 @@
     }
 
     [data-before] > .nd-answer-spot > & {
-      inset-inline: auto 0.0625rem;
+      inset-inline: auto 0.375rem;
     }
 
     /* The area for the press goes over the text of its own head. */
     &::after {
-      --nd-press: -1rem;
+      --nd-press: -1.5rem;
       content: '';
       position: absolute;
       inset-block: -0.1875rem;
-      inset-inline: var(--nd-press) 0;
+      inset-inline: var(--nd-press) -0.1875rem;
     }
 
     [data-before] > .nd-answer-spot > &::after {
-      inset-inline: 0 var(--nd-press);
+      inset-inline: -0.1875rem var(--nd-press);
     }
 
     &:is([data-active], [aria-expanded='true'], :focus-visible) {
@@ -151,7 +149,7 @@
       opacity: 1;
 
       &::after {
-        --nd-press: -2.25rem;
+        --nd-press: -2.5rem;
         inset-block: -0.6875rem;
       }
     }
@@ -165,24 +163,21 @@
     }
   }
 
-  /* The bar at the lower edge of a box with many rows */
+  /* The bar below a box with many rows. With a finger, there is no box. */
   .nd-answer-more {
-    grid-area: 1 / 1;
-    z-index: 1;
     display: flex;
     align-items: center;
-    align-self: end;
     justify-content: center;
     gap: 0.375rem;
-    block-size: 1.75rem;
+    block-size: 2rem;
     margin: 0;
     padding: var(--nd-nudge) 0.5rem 0;
     border: 0;
-    border-block-start: 1px solid var(--nd-line);
-    border-radius: 0 0 var(--nd-radius-s) var(--nd-radius-s);
-    background: var(--nd-raised);
+    border-block-start: 1px solid var(--nd-line-head);
+    border-radius: 0;
+    background: none;
     color: var(--nd-dim);
-    font: var(--nd-weight-medium) var(--nd-text-s) / 1.2 var(--nd-font);
+    font: var(--nd-weight-medium) var(--nd-text-s) / var(--nd-text-s-line) var(--nd-font);
     font-variant-numeric: tabular-nums;
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;
@@ -205,6 +200,10 @@
     }
 
     @media print {
+      display: none;
+    }
+
+    @media (pointer: coarse) {
       display: none;
     }
   }
@@ -248,7 +247,7 @@
 
   .nd-answer-none {
     padding: 1.25em 0;
-    border-block-end: 1px solid var(--nd-line);
+    border-block-end: 1px solid var(--nd-line-row);
     color: var(--nd-dim);
     text-align: center;
   }

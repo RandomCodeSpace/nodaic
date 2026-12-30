@@ -11,7 +11,7 @@
       min-block-size: max(2.125rem, var(--nd-control));
       padding: var(--nd-nudge) 0.75rem 0;
       border: 1px solid transparent;
-      border-radius: var(--nd-radius-m);
+      border-radius: var(--nd-radius-s);
       color: var(--nd-dim);
       font-weight: var(--nd-weight-medium);
       text-decoration: none;
@@ -55,7 +55,6 @@
     color: var(--nd-rail-title);
     font-size: var(--nd-head-size);
     font-weight: var(--nd-head-weight);
-    line-height: 1.4;
     letter-spacing: var(--nd-head-space);
     text-transform: var(--nd-head-case);
   }
@@ -74,7 +73,7 @@
     /* With the border, the text starts at the same place as in a row. */
     padding-inline: 0.5625rem;
     border: 1px solid transparent;
-    border-radius: var(--nd-radius-m);
+    border-radius: var(--nd-radius-s);
     color: var(--nd-text);
     text-decoration: none;
     -webkit-tap-highlight-color: transparent;

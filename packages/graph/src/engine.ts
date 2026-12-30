@@ -28,12 +28,9 @@ import {
 import { labelLetter, lineHeight, nameLines } from './text.ts';
 import type { GraphDirection, GraphEdge, GraphGroup, GraphNode, GraphPoint } from './types.ts';
 
-export type FlowNode = Node<
-  { node: GraphNode; tab: boolean; used: readonly [boolean, boolean]; level: number },
-  'node'
->;
+export type FlowNode = Node<{ node: GraphNode; tab: boolean; level: number }, 'node'>;
 /** The panel of a group. It is a node of React Flow, so that a line can end at it. */
-export type FlowPanel = Node<{ panel: Panel; used: readonly [boolean, boolean] }, 'panel'>;
+export type FlowPanel = Node<{ panel: Panel }, 'panel'>;
 export type FlowEdge = Edge<
   {
     source: Box;
@@ -289,7 +286,10 @@ export class GraphEngine {
 
   fit(least = 0): View {
     const space = { width: this.width, height: Math.max(1, this.height - this.input.foot) };
-    const view = fitView(this.bounds, space, this.input.rtl, least);
+    // The first node is in the view, also if the graph is larger than it.
+    const [first] = this.boxes;
+    const middle = first && { x: first.x + first.width / 2, y: first.y + first.height / 2 };
+    const view = fitView(this.bounds, space, this.input.rtl, least, middle);
     return { ...view, k: Math.max(minZoom, view.k) };
   }
 
@@ -381,7 +381,7 @@ export class GraphEngine {
     const panels: FlowPanel[] = [];
     for (const [at, panel] of this.panels.entries()) {
       const isEnd = need.delete(length + at);
-      if (panel && (isEnd || this.inside(panel))) panels.push(this.panel(panel, length + at));
+      if (panel && (isEnd || this.inside(panel))) panels.push(this.panel(panel));
     }
     // A group is above the group around it.
     panels.sort((a, b) => a.data.panel.level - b.data.panel.level);
@@ -476,7 +476,6 @@ export class GraphEngine {
       data: {
         node,
         tab,
-        used: this.used(at),
         level: this.levels.get(node.group ?? '') ?? 0,
       },
       handles: this.ports(box),
@@ -499,14 +498,9 @@ export class GraphEngine {
     return [port(start, 'target'), port(end, 'source')] as unknown as NonNullable<FlowNode['handles']>;
   }
 
-  /** A line comes in, and a line goes out. */
-  private used(at: number): readonly [boolean, boolean] {
-    return [(this.into[at]?.length ?? 0) > 0, (this.out[at]?.length ?? 0) > 0];
-  }
-
   private panelCache = new WeakMap<Panel, FlowPanel>();
 
-  private panel(panel: Panel, at: number): FlowPanel {
+  private panel(panel: Panel): FlowPanel {
     const old = this.panelCache.get(panel);
     if (old) return old;
     const { x, y, width, height } = panel;
@@ -523,7 +517,7 @@ export class GraphEngine {
       // A press goes through it to the empty space.
       style: { pointerEvents: 'none' },
       domAttributes: { 'aria-hidden': true },
-      data: { panel, used: this.used(at) },
+      data: { panel },
       handles: this.ports(panel),
     };
     this.panelCache.set(panel, next);
@@ -631,12 +625,12 @@ export class GraphEngine {
   }
 
   private followPanels(): FlowPanel[] {
-    const { nodes, groups } = this.input;
+    const { groups } = this.input;
     const places = new Map(groups.map(({ id }, at) => [panelId(id), at]));
     return this.part.panels.flatMap(({ id }) => {
       const at = places.get(id) ?? -1;
       const panel = this.panels[at];
-      return panel ? [this.panel(panel, nodes.length + at)] : [];
+      return panel ? [this.panel(panel)] : [];
     });
   }
 

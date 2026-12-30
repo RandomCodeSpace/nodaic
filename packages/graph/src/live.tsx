@@ -47,9 +47,9 @@ import {
   type FlowPanel,
   type Shown,
 } from './engine.ts';
-import { edgeShape, foot, isVertical, type EdgeForm, type View } from './geometry.ts';
+import { cutSides, edgeShape, foot, isVertical, type EdgeForm, type View } from './geometry.ts';
 import { describe, groupNames } from './list.tsx';
-import { EdgeView, LabelView, NodeView, TitleView, spoken } from './parts.tsx';
+import { CardView, cardSpace, EdgeView, LabelView, NodeView, TitleView, spoken } from './parts.tsx';
 import type { GraphDirection, GraphEdge, GraphGroup, GraphNode, GraphPoint } from './types.ts';
 import type { GraphWords } from './words.ts';
 
@@ -90,6 +90,8 @@ interface Shared {
   renderNode: ((node: GraphNode) => ReactNode) | undefined;
   connect: boolean;
   form: EdgeForm;
+  /** The form for a text to read. */
+  reading: boolean;
   /** The user can press an edge, to delete it. */
   press: boolean;
   ready: () => void;
@@ -114,28 +116,16 @@ const positions = {
 const PanelBox = memo(function PanelBox({ data }: NodeProps<FlowPanel>): ReactElement {
   const { engine, direction, rtl } = useShared();
   const [start, end] = sides[engine.flow];
-  const { panel, used } = data;
+  const { panel } = data;
   return (
     <>
-      <Handle
-        type="target"
-        position={positions[start]}
-        isConnectable={false}
-        className="nd-graph-port nd"
-        data-used={used[0] || undefined}
-      />
+      <Handle type="target" position={positions[start]} isConnectable={false} className="nd-graph-port nd" />
       <div
         className="nd-graph-panel nd"
         data-ground={panel.level % 2 === 1 ? 'panel' : undefined}
         data-tone={panel.tone}
       />
-      <Handle
-        type="source"
-        position={positions[end]}
-        isConnectable={false}
-        className="nd-graph-port nd"
-        data-used={used[1] || undefined}
-      />
+      <Handle type="source" position={positions[end]} isConnectable={false} className="nd-graph-port nd" />
       <EdgeLabelRenderer>
         <svg className="nd-graph-labels nd" width="1" height="1" aria-hidden="true">
           <TitleView panel={panel} end={rtl !== isVertical(direction)} />
@@ -146,15 +136,17 @@ const PanelBox = memo(function PanelBox({ data }: NodeProps<FlowPanel>): ReactEl
 });
 
 const NodeBox = memo(function NodeBox({ data, selected }: NodeProps<FlowNode>): ReactElement {
-  const { engine, direction, rtl, renderNode, connect, ready } = useShared();
+  const { engine, direction, rtl, renderNode, connect, ready, reading } = useShared();
   const box = useRef<HTMLDivElement>(null);
-  const { node, tab, used, level } = data;
+  const { node, tab, level } = data;
   useEffect(ready, [ready]);
   useEffect(() => {
     if (!tab || !engine.arrive(node.id)) return;
     box.current?.closest<HTMLElement>('.react-flow__node')?.focus({ preventScroll: true });
   });
   const [start, end] = sides[engine.flow];
+  const own = renderNode?.(node);
+  const hasOwn = own !== undefined && own !== null && typeof own !== 'boolean';
   return (
     <>
       <Handle
@@ -162,13 +154,18 @@ const NodeBox = memo(function NodeBox({ data, selected }: NodeProps<FlowNode>): 
         position={positions[start]}
         isConnectable={connect}
         className="nd-graph-port nd"
-        data-used={used[0] || undefined}
         data-rtl={rtl || undefined}
         aria-hidden="true"
       />
+      {reading && !hasOwn && (
+        // oxlint-disable-next-line react/forbid-dom-props -- this part is never in the HTML of a server
+        <div className="nd-graph-card-box nd" style={{ inset: `${String(cardSpace(node, direction))}px 0` }}>
+          <CardView node={node} selected={selected} />
+        </div>
+      )}
       <div ref={box} className="nd-graph-box nd" dir={rtl ? 'rtl' : undefined}>
-        <NodeView node={node} direction={direction} selected={selected} level={level}>
-          {renderNode?.(node)}
+        <NodeView node={node} direction={direction} selected={selected} level={level} reading={reading}>
+          {own}
         </NodeView>
       </div>
       <Handle
@@ -176,7 +173,6 @@ const NodeBox = memo(function NodeBox({ data, selected }: NodeProps<FlowNode>): 
         position={positions[end]}
         isConnectable={connect}
         className="nd-graph-port nd"
-        data-used={used[1] || undefined}
         data-rtl={rtl || undefined}
         aria-hidden="true"
       />
@@ -290,6 +286,7 @@ function LiveGraph(props: LiveProps): ReactElement {
   const touch = useCallback((): void => {
     if (touched.current) return;
     touched.current = true;
+    box.current?.toggleAttribute('data-touched', true);
     latestTouch.current?.();
   }, []);
   const limits = useMemo(() => ({ min: least, max: most }), [least, most]);
@@ -333,6 +330,11 @@ function LiveGraph(props: LiveProps): ReactElement {
   const follow = useCallback(
     ({ x, y, k }: View) => {
       engine.update({ x, y, k });
+      if (box.current) {
+        const cut = embedded ? cutSides(engine.bounds, { x, y, k }, engine) : undefined;
+        if (cut === undefined) box.current.removeAttribute('data-cut');
+        else if (box.current.dataset['cut'] !== cut) box.current.dataset['cut'] = cut;
+      }
       if (onShown) {
         clearTimeout(listing.current);
         listing.current = setTimeout(tellShown, 300);
@@ -353,7 +355,7 @@ function LiveGraph(props: LiveProps): ReactElement {
       const text = `${String(Math.round(k * 100))}%`;
       if (percent.current && percent.current.textContent !== text) percent.current.textContent = text;
     },
-    [engine, tellShown, onShown],
+    [engine, embedded, tellShown, onShown],
   );
 
   // The first view, and the same view again if the box or the data changes before the user moves it.
@@ -373,12 +375,12 @@ function LiveGraph(props: LiveProps): ReactElement {
     // If the direction of the text changes, the same part stays in the view.
     const view = touched.current
       ? { ...engine.view, x: engine.width - engine.view.x }
-      : engine.first(picture && !embedded, fit);
+      : engine.first(picture, fit);
     started.current = now;
     origin.current = view;
     follow(view);
     go(view, false);
-  }, [engine, fit, picture, embedded, flow, follow, go]);
+  }, [engine, fit, picture, flow, follow, go]);
   const latestReset = useRef(reset);
   useLayoutEffect(() => {
     latestReset.current = reset;
@@ -406,7 +408,7 @@ function LiveGraph(props: LiveProps): ReactElement {
       links,
       direction,
       rtl,
-      foot: controls ? foot : 0,
+      foot: controls && !embedded ? foot : 0,
       selected: selection.current.selected,
       selectedEdges: selection.current.chosen,
     });
@@ -418,7 +420,7 @@ function LiveGraph(props: LiveProps): ReactElement {
       else box.current?.focus({ preventScroll: true });
     }
     // oxlint-disable-next-line react/exhaustive-effect-dependencies -- the end of a drag changes `drops`
-  }, [engine, nodes, groups, links, direction, rtl, controls, drops, reset, tellShown, go]);
+  }, [engine, nodes, groups, links, direction, rtl, controls, embedded, drops, reset, tellShown, go]);
   useLayoutEffect(() => engine.setForm(form), [engine, form]);
   useLayoutEffect(() => {
     if (selection.current.selected === selected && selection.current.chosen === chosen) return;
@@ -658,9 +660,10 @@ function LiveGraph(props: LiveProps): ReactElement {
       connect: canEdge,
       form,
       press: canDelete,
+      reading: embedded,
       ready,
     }),
-    [engine, direction, rtl, words, renderNode, canEdge, canDelete, form, ready],
+    [engine, direction, rtl, words, renderNode, canEdge, canDelete, form, ready, embedded],
   );
 
   // React Flow gives these attributes to the element that gets the focus.
@@ -865,6 +868,7 @@ function LiveGraph(props: LiveProps): ReactElement {
                 type="button"
                 onClick={() => {
                   touched.current = false;
+                  box.current?.removeAttribute('data-touched');
                   onReset();
                 }}
               >

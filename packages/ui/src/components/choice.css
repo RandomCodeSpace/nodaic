@@ -20,6 +20,24 @@
     justify-content: center;
   }
 
+  /* It stands beside a title in a row, so it is only as high as its track. The area for a press goes over its edges. */
+  .nd-choice-switch:not(:has(> .nd-choice-text)) {
+    position: relative;
+    min-block-size: 0;
+
+    &::after {
+      --nd-press: 2rem;
+      content: '';
+      position: absolute;
+      inset-block: min(0px, (100% - var(--nd-press)) / 2);
+      inset-inline: min(0px, (100% - var(--nd-press)) / 2);
+
+      @media (pointer: coarse) {
+        --nd-press: 2.75rem;
+      }
+    }
+  }
+
   .nd-choice-text {
     min-inline-size: 0;
     padding-block-start: var(--nd-nudge);
@@ -30,7 +48,6 @@
     margin-block-start: 0.125rem;
     color: var(--nd-dim);
     font-size: var(--nd-text-s);
-    line-height: 1.4;
   }
 
   /* The box stands at the first line. */
@@ -57,7 +74,7 @@
   }
 
   .nd-choice-switch {
-    min-block-size: max(2.25rem, var(--nd-control));
+    min-block-size: var(--nd-control);
     justify-content: space-between;
   }
 
@@ -78,7 +95,22 @@
 
     @media (forced-colors: active) {
       border-color: ButtonBorder;
+      /* The system does not change a mark that is a background, so the colors of the system stand here. */
+      --nd-field-fill: Field;
+      --nd-control-line: transparent;
+      --nd-switch-off: ButtonFace;
+      --nd-switch-thumb: ButtonText;
+      --nd-switch-on: Highlight;
+      --nd-on-check: HighlightText;
       forced-color-adjust: none;
+
+      &:disabled {
+        --nd-switch-on: GrayText;
+        --nd-switch-thumb: GrayText;
+        --nd-on-check: Canvas;
+        border-color: GrayText;
+        opacity: 1;
+      }
     }
   }
 
@@ -87,8 +119,9 @@
     place-items: center;
     inline-size: 1.0625rem;
     block-size: 1.0625rem;
-    background: var(--nd-box);
-    box-shadow: inset 0 0 0 var(--nd-box-line, 1px) var(--nd-line-strong);
+    /* Empty, it is a small field. */
+    background: var(--nd-field-fill);
+    box-shadow: inset 0 0 0 var(--nd-box-line, 1px) var(--nd-control-line);
 
     /* A radio button without a choice in its group is also `:indeterminate`. */
     &:is(:checked, .nd-box:indeterminate) {
@@ -141,9 +174,9 @@
       justify-items: stretch;
 
       & > .nd-choice {
-        min-block-size: 1.875rem;
+        min-block-size: 2rem;
         padding: 0.25rem 0.625rem;
-        border-radius: var(--nd-radius-m);
+        border-radius: var(--nd-radius-s);
 
         @media (pointer: coarse) {
           min-block-size: 2.75rem;
@@ -151,12 +184,13 @@
 
         @media (hover: hover) {
           &:hover:not(:has(:disabled)) {
-            background: var(--nd-fill);
+            background: color-mix(in srgb, var(--nd-field-fill) 60%, transparent);
           }
         }
 
-        &:has(:checked) {
-          background: var(--nd-row-selected);
+        /* The mark says it, so the row is quiet. */
+        &:has(:checked):not(:has(:disabled)) {
+          background: var(--nd-field-fill);
         }
       }
     }

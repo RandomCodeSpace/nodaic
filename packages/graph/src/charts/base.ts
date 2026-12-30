@@ -1,5 +1,6 @@
 // The design of what all charts have: the axes, the tooltip and the texts.
 import type { Part } from './json.ts';
+import { rgbOf } from '../color.ts';
 import { numbersFor, widthOf, type Setting } from './setting.ts';
 import type { Theme } from './theme.ts';
 
@@ -27,7 +28,7 @@ export function axisStyle(theme: Theme, isBase: boolean): Part {
     axisLabel: { ...textStyle(theme), margin: 8, hideOverlap: true },
     nameTextStyle: textStyle(theme),
     nameLocation: 'middle',
-    nameGap: 10,
+    nameGap: 6,
     axisPointer: { label: none },
     triggerEvent: false,
   };
@@ -81,6 +82,35 @@ export function common(theme: Theme): Part {
   };
 }
 
+/** Few points have a dot each. Many of them make a line restless, and the pointer shows the number. */
+export const hasDots = (visible: number, width: number): boolean => visible <= 8 && visible * 40 < width;
+
+const clearOf = (color: string): string => {
+  const rgb = rgbOf(color);
+  return rgb ? `rgba(${rgb.map(Math.round).join(',')},0)` : 'transparent';
+};
+
+/** The ground below a line that is alone. It ends in nothing at the axis. */
+export const faint = (color: string): Part => ({
+  color: {
+    type: 'linear',
+    x: 0,
+    y: 0,
+    x2: 0,
+    y2: 1,
+    colorStops: [
+      { offset: 0, color },
+      // `transparent` is a black without strength, and between the two the color would become grey.
+      { offset: 1, color: clearOf(color) },
+    ],
+  },
+  opacity: 0.18,
+});
+
+/** Round corners only at the end of a bar. */
+export const endOf = (radius: number, end: 'top' | 'bottom' | 'right'): number[] =>
+  end === 'top' ? [radius, radius, 0, 0] : end === 'bottom' ? [0, 0, radius, radius] : [0, radius, radius, 0];
+
 /** The space around a drawing. */
 export const space = 8;
 
@@ -89,12 +119,13 @@ export const space = 8;
  * over the end of its axis. ECharts shows different labels after it made room for them, so it can cut the last one.
  */
 export const plot = (bottom = space, beyond = 0): Part => ({
-  left: space,
-  right: space + 4 + beyond,
-  top: space + 2,
+  left: 0,
+  right: beyond,
+  top: space,
   bottom,
   outerBoundsMode: 'auto',
-  outerBounds: { left: space, right: 4, top: space - 6, bottom },
+  // The first number and the end of the lines are at the edges of the title.
+  outerBounds: { left: 0, right: 0, top: space - 6, bottom },
   outerBoundsContain: 'all',
   show: false,
 });

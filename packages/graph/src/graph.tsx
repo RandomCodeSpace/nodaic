@@ -210,6 +210,7 @@ export const Graph = withRef(function Graph<
             direction={direction}
             selected={marked}
             renderNode={renderNode}
+            reading={embedded}
           />
         </div>
       )}

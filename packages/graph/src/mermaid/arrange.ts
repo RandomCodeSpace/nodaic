@@ -9,6 +9,9 @@ export interface LayoutJob {
   edges: readonly GraphEdge[];
   groups: readonly GraphGroup[];
   direction: GraphDirection;
+  /** The space between two steps, and between nodes of the same step. */
+  gap: number;
+  sideGap: number;
 }
 export type Placed = GraphLayout<GraphItem, GraphEdge>;
 
@@ -35,9 +38,9 @@ function sizeOf({ nodes, edges, groups }: LayoutJob): number {
   return Math.max(edges.length + wide * 7, nodes.length / 3);
 }
 
-async function inPage({ nodes, edges, groups, direction }: LayoutJob): Promise<Placed> {
+async function inPage({ nodes, edges, ...options }: LayoutJob): Promise<Placed> {
   const { layoutGraph } = await import('../layout.ts');
-  return layoutGraph(nodes, edges, { groups, direction });
+  return layoutGraph(nodes, edges, options);
 }
 
 let worker: Promise<Worker> | null = null;

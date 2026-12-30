@@ -83,7 +83,7 @@
     flex: 1 1 auto;
     grid-template-columns: minmax(0, 1fr);
     min-inline-size: 0;
-    line-height: 1.35;
+    line-height: var(--nd-text-m-line);
   }
 
   .nd-menu-text {
@@ -138,7 +138,6 @@
     padding: 0 0.5625rem 0.375rem;
     color: var(--nd-dim);
     font-size: var(--nd-text-xs);
-    line-height: 1.35;
 
     &[data-repeated] {
       display: none;

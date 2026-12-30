@@ -11,6 +11,13 @@ its own picker. For two to five choices that must be visible, use [Segmented](se
 [Radio group](radio-group.md). For a choice that needs an explanation, use
 [Choice cards](choice-cards.md).
 
+## Make it as wide as its words
+
+A select is as wide as its longest option, from 10 to 20 rem. In a [Field](field.md), it is as wide as the other fields, and on a
+phone it has the complete width. To fill a different place, set `wide`.
+
+[A setting in a row](../../../examples/select/row.tsx)
+
 ## Group the choices
 
 Put `'line'` between two groups of choices.

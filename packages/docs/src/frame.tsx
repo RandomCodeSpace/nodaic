@@ -19,6 +19,7 @@ import {
   EyeIcon,
   EyeOffIcon,
   FileIcon,
+  IconButton,
   MenuIcon,
   MinusIcon,
   MoonIcon,
@@ -143,7 +144,21 @@ const page = (
             />
           </Bar>
         }
-        rail={<Go>{navigation}</Go>}
+        rail={
+          <>
+            {/* The browser closes the drawer. `frame` writes the id of the rail. */}
+            <IconButton
+              label="Close navigation"
+              size="small"
+              className="docs-close"
+              popoverTarget="docs:rail"
+              popoverTargetAction="hide"
+            >
+              <CloseIcon />
+            </IconButton>
+            <Go>{navigation}</Go>
+          </>
+        }
         panel={
           <Go>
             {`{{if .Contents}}${draw(
@@ -212,7 +227,12 @@ const page = (
 
 /** The text of `cli/internal/site/frame.gohtml`. */
 export function frame(): string {
-  const html = fill(draw(page))
+  const drawn = fill(draw(page));
+  const rail = /<section id="([^"]+)" popover=/.exec(drawn)?.[1];
+  if (rail === undefined) throw new Error('The page has no navigation.');
+  const html = drawn
+    .replace('popoverTarget="docs:rail"', `popovertarget="${rail}"`)
+    .replace('popovertarget="docs:rail"', `popovertarget="${rail}"`)
     // Each list of the navigation has its own number.
     .replaceAll(
       /(<nav aria-labelledby=")[^"]+(" class="nd-nav-list nd"><h2 id=")[^"]+"/g,

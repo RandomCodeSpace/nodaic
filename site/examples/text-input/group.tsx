@@ -4,8 +4,8 @@ import type { ReactElement } from 'react';
 export default function Addresses(): ReactElement {
   return (
     <Stack>
-      <Field label="Site address after https://">
-        <InputGroup start="https://" end={<Button variant="quiet">Check</Button>}>
+      <Field label="Address of the site after https">
+        <InputGroup dir="ltr" start="https://" end={<Button variant="quiet">Check</Button>}>
           <TextInput defaultValue="status.example.org" />
         </InputGroup>
       </Field>

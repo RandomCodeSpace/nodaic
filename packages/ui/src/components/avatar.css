@@ -52,7 +52,12 @@
       box-shadow: 0 0 0 0.125rem var(--nd-canvas);
     }
 
+    /* The next one covers only the edge of a circle, and never its letters. */
     & > .nd-avatar:not(:first-child) {
+      margin-inline-start: -0.125rem;
+    }
+
+    & > .nd-avatar:has(> img) + .nd-avatar {
       margin-inline-start: -0.375rem;
     }
 

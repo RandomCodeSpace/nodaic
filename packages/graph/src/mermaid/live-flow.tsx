@@ -1,14 +1,13 @@
 import { useLayoutEffect } from '@nodaic/ui/internal';
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactElement } from 'react';
+import { useMemo, useRef, useState, type ReactElement } from 'react';
 import { Graph, type GraphMove } from '../graph.tsx';
 import { GraphTranslation } from '../translation.tsx';
 import type { GraphEdge, GraphNode } from '../types.ts';
 import type { GraphWords } from '../words.ts';
-import type { Flowchart, FlowItems } from './flowchart.ts';
-import { bestFor, heightOf, sizeOf } from './plan.ts';
+import type { Flowchart } from './flowchart.ts';
+import { heightOf, sizeOf } from './plan.ts';
 
 interface LiveFlowProps {
-  items: FlowItems;
   chart: Flowchart;
   label: string;
   words: GraphWords;
@@ -26,28 +25,12 @@ function freeEdges(edges: readonly GraphEdge[], moved: ReadonlySet<string>): Gra
 }
 
 /** A Mermaid flowchart as a live graph, in a part of a page. */
-export function LiveFlow({ items, chart, label, words, width }: LiveFlowProps): ReactElement {
-  const [best, setBest] = useState({ chart, width });
+export function LiveFlow({ chart, label, words, width }: LiveFlowProps): ReactElement {
   const [places, setPlaces] = useState<ReadonlyMap<string, GraphNode['position']>>(new Map());
-  const touched = useRef(false);
   const box = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    // What the user arranged stays as it is.
-    if (touched.current) return undefined;
-    let active = true;
-    const choose = async (): Promise<void> => {
-      const found = await bestFor(items, chart, width, 'live');
-      if (active && !touched.current) setBest({ chart: found, width });
-    };
-    void choose();
-    return () => {
-      active = false;
-    };
-  }, [items, chart, width]);
-
-  const { nodes, edges, groups, direction } = best.chart;
-  const height = useMemo(() => heightOf(sizeOf(best.chart), best.width), [best]);
+  const { nodes, edges, groups, direction } = chart;
+  const height = useMemo(() => heightOf(sizeOf(chart), width, true), [chart, width]);
   useLayoutEffect(() => {
     box.current?.style.setProperty('--nd-graph-height', `${String(height)}px`);
   }, [height]);
@@ -70,9 +53,6 @@ export function LiveFlow({ items, chart, label, words, width }: LiveFlowProps): 
         groups={groups}
         direction={direction}
         embedded
-        onTouch={useCallback(() => {
-          touched.current = true;
-        }, [])}
         onMove={(moves: GraphMove[]) => {
           setPlaces((old) => {
             const next = new Map(old);
@@ -83,7 +63,6 @@ export function LiveFlow({ items, chart, label, words, width }: LiveFlowProps): 
         onReset={
           places.size > 0
             ? () => {
-                touched.current = false;
                 setPlaces(new Map());
               }
             : undefined

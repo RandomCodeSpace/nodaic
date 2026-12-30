@@ -149,7 +149,7 @@ test('a picture that scrolls has a name and a stop of the Tab key, and only whil
   await page.viewport(390, 700);
   setLook('paper', 'light');
   // Both are narrower than a normal column, and wider than a phone.
-  const flow = 'flowchart LR\n a[Read the files] --> b[Check them] --> c[Write the result]';
+  const flow = 'flowchart LR\n a[Read the files] --> b[Check them] --> c[Write the result] --> d[Send it]';
   const messages = 'sequenceDiagram\n A->>B: One\n B->>C: Two\n C->>D: Three\n D->>E: Four\n E->>F: Five';
   const screen = await render(
     <>

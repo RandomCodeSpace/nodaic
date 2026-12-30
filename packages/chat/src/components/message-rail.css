@@ -107,7 +107,6 @@
     inline-size: 18rem;
     padding: 0.5rem 0.75rem 0.625rem;
     font-size: var(--nd-text-s);
-    line-height: 1.4;
     translate: 0 -50%;
 
     @media (pointer: coarse) {

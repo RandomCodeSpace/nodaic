@@ -461,3 +461,31 @@ test('a change of one tab draws only this tab', async () => {
   read();
   expect(drawn).toEqual(['file 7']);
 });
+
+test('an arrow at an edge takes the press, moves the row and never closes the tab below it', async () => {
+  await page.viewport(390, 600);
+  const close = vi.fn<(value: string) => void>();
+  const choose = vi.fn<(value: string) => void>();
+  const many = Array.from({ length: 9 }, (_, index) => ({
+    value: String(index),
+    label: `f${String(index)}.ts`,
+  }));
+  await render(<Files tabs={many} start="0" close={close} choose={choose} />);
+  const list = page.getByRole('tablist').element();
+  const arrow = document.querySelector<HTMLElement>('.nd-document-tabs-more[data-side="right"]');
+  if (!arrow) throw new Error('No arrow');
+  await expect.poll(() => arrow.checkVisibility()).toBe(true);
+  const { left, right, top, bottom } = arrow.getBoundingClientRect();
+  // At each place of the arrow, the press goes to it.
+  for (let x = left + 1; x < right; x += 4)
+    expect(document.elementFromPoint(x, (top + bottom) / 2)?.closest('.nd-document-tabs-more')).toBe(arrow);
+  // The first look at the sizes moves the row to the chosen tab.
+  await new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+  arrow.click();
+  await expect
+    .poll(() => list.scrollLeft)
+    .toBeGreaterThan(Math.min(list.clientWidth * 0.7, list.scrollWidth - list.clientWidth - 2));
+  expect(close).not.toHaveBeenCalled();
+  expect(choose).not.toHaveBeenCalled();
+  await expectNoFaults();
+});

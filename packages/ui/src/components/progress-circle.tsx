@@ -17,6 +17,9 @@ export interface ProgressCircleProps<Label extends string = string> extends Omit
   size?: 's' | 'm' | 'l';
 }
 
+/** The longest part of a ring that is not complete. The gap is then two pixels wide or more. */
+const mostOf: Partial<Record<string, number>> = { s: 96, m: 98, l: 98.8 };
+
 /** How much of a task is done, as a ring. Its children are a short text in the middle. */
 export const ProgressCircle = withRef(function ProgressCircle<Label extends string>(
   {
@@ -33,7 +36,10 @@ export const ProgressCircle = withRef(function ProgressCircle<Label extends stri
   ref: ForwardedRef<HTMLDivElement>,
 ): ReactElement {
   const now = value === undefined ? undefined : Math.min(max, Math.max(0, value));
-  const part = now === undefined ? 25 : max > 0 ? (now / max) * 100 : 0;
+  const share = now === undefined ? 25 : max > 0 ? (now / max) * 100 : 0;
+  // Round ends are longer than their part, so a ring that is nearly complete has straight ones and an open gap.
+  const near = share > 90 && share < 100;
+  const part = near ? Math.min(mostOf[size] ?? 98, share) : share;
   return (
     <div
       {...rest}
@@ -56,6 +62,7 @@ export const ProgressCircle = withRef(function ProgressCircle<Label extends stri
         {part > 0 ? (
           <circle
             className="nd-progress-circle-value nd"
+            data-near={near ? '' : undefined}
             cx="19"
             cy="19"
             r="15.9155"

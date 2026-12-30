@@ -60,15 +60,33 @@ export type FileLinkProps<Path extends string = string> = FileLinkBase<Path> & F
 const short = 32;
 
 /** Each piece ends after a "/", where a cell of a table can start a new line. */
-function pieces(path: string): ReactElement[] {
+function pieces(path: string, mark: ReactElement): ReactElement[] {
   return path.split(/(?<=[/\\])(?=.)/).map((piece, index) => (
     // The pieces of one path never change their order.
     // oxlint-disable-next-line react/no-array-index-key
     <Fragment key={index}>
       {index === 0 ? null : <wbr className="nd-part nd" />}
-      <span className="nd-file-link-piece nd">{piece}</span>
+      <span className="nd-file-link-piece nd">
+        {index === 0 ? mark : null}
+        {piece}
+      </span>
     </Fragment>
   ));
+}
+
+/** Words can go to the next line, but the icon stays at the first word. */
+function wordsOf(label: string, mark: ReactElement): ReactElement {
+  // A very long word must break, so it does not keep the icon.
+  const first = /^\S{1,24}(?!\S)/.exec(label)?.[0] ?? '';
+  return (
+    <>
+      <span className="nd-file-link-piece nd">
+        {mark}
+        {first}
+      </span>
+      {label.slice(first.length)}
+    </>
+  );
 }
 
 /** The parts of a long name are boxes, so that CSS can cut them. A copy, and "Find", take the complete name before them. */
@@ -145,8 +163,7 @@ export const FileLink = withRef(function FileLink<Path extends string>(
   const content =
     label !== undefined || path.length <= short ? (
       <span className="nd-file-link-short nd" data-label={label === undefined ? undefined : ''}>
-        {mark}
-        {label ?? pieces(path)}
+        {label === undefined ? pieces(path, mark) : wordsOf(label, mark)}
         {end}
       </span>
     ) : (

@@ -17,7 +17,8 @@ A plain table also gets styles. For data that the application owns, use a [Table
 
 A wide table scrolls alone, with a fade at the end that has more. A word in a cell stays in one piece. If a library makes
 React elements from your Markdown, use `ProseTable` for the element `table`. Then the table also scrolls with the
-keyboard in each browser. A short number or a date in a cell stays in one line.
+keyboard in each browser. A short number or a date in a cell stays in one line, and a
+column of numbers stands at the end.
 
 While a `ProseTable` scrolls, its box has the name of the table for a screen reader: its `aria-label`, its `caption` or
 the texts of its heads.

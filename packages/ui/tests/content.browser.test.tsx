@@ -28,6 +28,9 @@ import {
   Tabs,
   Text,
   ToggleButton,
+  Pagination,
+  ChoiceCards,
+  Note,
 } from '../src/index.ts';
 import { expectNoFaults, setLook } from './setup.ts';
 
@@ -301,5 +304,114 @@ describe.each(['paper', 'transit'])('at 320 px, %s', (look) => {
       </div>,
     );
     expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(320);
+  });
+});
+
+describe('points of a design review', () => {
+  test.each(['s', 'm', 'l'] as const)('a ring of 99 % is not complete: %s', async (size) => {
+    const screen = await render(<ProgressCircle label="Upload" value={99} size={size} />);
+    const line = screen.container.querySelector('.nd-progress-circle-value');
+    const [part = 0] = (line?.getAttribute('stroke-dasharray') ?? '').split(' ').map(Number);
+    const width = screen.container.querySelector('svg')?.getBoundingClientRect().width ?? 0;
+    // A complete ring has 100 units, and the drawing has 38 units from side to side.
+    expect(((100 - part) * width) / 38).toBeGreaterThan(1.2);
+    expect(line && getComputedStyle(line).strokeLinecap).toBe('butt');
+  });
+
+  test.each(['paper', 'transit'])('%s: 100%% has room in the ring', async (look) => {
+    setLook(look, 'light');
+    const screen = await render(
+      <ProgressCircle label="Upload" value={100}>
+        100%
+      </ProgressCircle>,
+    );
+    const text =
+      screen.container.querySelector('.nd-progress-circle-text')?.getBoundingClientRect().width ?? 0;
+    const line = Number.parseFloat(
+      getComputedStyle(screen.container.querySelector('svg') ?? document.body).strokeWidth,
+    );
+    expect(text).toBeLessThan((48 / 38) * (2 * 15.9155 - line) - 1);
+    setLook('paper', 'light');
+  });
+
+  test('in a group of people, a circle never covers the letters of the one before it', async () => {
+    const screen = await render(
+      <AvatarGroup label="Team">
+        <Avatar name="Mia Wang" />
+        <Avatar name="Will Moss" />
+      </AvatarGroup>,
+    );
+    const [first, second] = screen.container.querySelectorAll('.nd-avatar');
+    const range = document.createRange();
+    range.selectNodeContents(first ?? document.body);
+    // The ring around the next one is 2 px wide.
+    expect(range.getBoundingClientRect().right).toBeLessThanOrEqual(
+      (second?.getBoundingClientRect().left ?? 0) - 2,
+    );
+  });
+
+  test('the line of the focus in a banner has the color of its text', async () => {
+    const screen = await render(<Banner title="Maintenance">On Sunday.</Banner>);
+    const close = screen.container.querySelector<HTMLElement>('.nd-banner-close');
+    close?.focus({ focusVisible: true });
+    const banner = screen.container.querySelector('.nd-banner');
+    expect(close && getComputedStyle(close).outlineColor).toBe(banner && getComputedStyle(banner).color);
+  });
+
+  test('a button that is off does not react to the pointer', async () => {
+    await render(<Pagination label="Pages" count={9} defaultValue={1} />);
+    const previous = page.getByRole('button', { name: 'Previous' });
+    const ground = (): string => getComputedStyle(previous.element()).backgroundColor;
+    const before = ground();
+    await previous.hover({ force: true });
+    await new Promise((done) => setTimeout(done, 200));
+    expect(ground()).toBe(before);
+  });
+
+  test('a chosen card keeps its color below the pointer', async () => {
+    const screen = await render(
+      <ChoiceCards
+        label="Services"
+        multiple
+        defaultValue={['a']}
+        options={[{ value: 'a', label: 'Database' }]}
+      />,
+    );
+    const card = screen.container.querySelector('.nd-card-option');
+    const ground = (): string => getComputedStyle(card ?? document.body).backgroundColor;
+    const before = ground();
+    await page.getByText('Database').hover();
+    expect(ground()).toBe(before);
+  });
+
+  test('the close button of a note stays in the note, also with its line of the focus', async () => {
+    const screen = await render(
+      <Note title="Reports are faster" onOpenChange={() => undefined}>
+        Two seconds.
+      </Note>,
+    );
+    const note = screen.container.querySelector('.nd-note')?.getBoundingClientRect();
+    const close = screen.container.querySelector('.nd-note-close')?.getBoundingClientRect();
+    expect((close?.top ?? 0) - 2).toBeGreaterThanOrEqual(note?.top ?? Infinity);
+    expect((close?.right ?? Infinity) + 2).toBeLessThanOrEqual(note?.right ?? 0);
+  });
+
+  test('from right to left, a value with a unit keeps its order and stands at the right', async () => {
+    const screen = await render(
+      <div dir="rtl">
+        <Stat label="Median time" value="4 min" />
+      </div>,
+    );
+    const value = screen.container.querySelector('.nd-stat-value');
+    const text = value?.firstChild;
+    if (!text) throw new Error('No value');
+    const place = (from: number, to: number): DOMRect => {
+      const range = document.createRange();
+      range.setStart(text, from);
+      range.setEnd(text, to);
+      return range.getBoundingClientRect();
+    };
+    expect(place(0, 1).left).toBeLessThan(place(2, 5).left);
+    expect(place(2, 5).right).toBeCloseTo(value?.getBoundingClientRect().right ?? 0, 0);
   });
 });

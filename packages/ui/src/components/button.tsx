@@ -63,6 +63,7 @@ export const Button = withRef(function Button(
     raised = false,
     round = false,
     flush = false,
+    quiet = false,
     busy = false,
     disabled = false,
     className,
@@ -96,7 +97,8 @@ export const Button = withRef(function Button(
       data-tone={toneFor(variant, tone)}
       data-raised={raised ? '' : undefined}
       data-round={round ? '' : undefined}
-      data-flush={flush && variant === 'quiet' ? '' : undefined}
+      data-flush={flush && variant === 'quiet' ? (flush === 'end' ? 'end' : 'start') : undefined}
+      data-quiet={quiet && variant === 'link' ? '' : undefined}
       data-size={size}
     />
   );
@@ -104,14 +106,14 @@ export const Button = withRef(function Button(
 
 export type IconButtonProps<Label extends string = string> = IconButtonBase<Label> & IconToned;
 
-/** `Button` looks again if the tone fits. */
-function lookOf(variant: ButtonVariant, tone: Tone | undefined): Toned {
+/** `Button` looks again if the tone and `flush` fit. */
+function lookOf(variant: ButtonVariant, tone: Tone | undefined, flush: IconToned['flush']): Toned {
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the types of `IconButton` permit the same pairs
-  return { variant, tone } as Toned;
+  return { variant, tone, flush } as Toned;
 }
 
 export const IconButton = withRef(function IconButton<Label extends string>(
-  { label, variant = 'quiet', tone, className, ...rest }: IconButtonProps<Label>,
+  { label, variant = 'quiet', tone, flush = false, className, ...rest }: IconButtonProps<Label>,
   ref: ForwardedRef<HTMLButtonElement>,
 ): ReactElement {
   // A `Tooltip` shows the name, so the title of the browser would show it a second time.
@@ -120,7 +122,7 @@ export const IconButton = withRef(function IconButton<Label extends string>(
     <Button
       title={tooltip ? undefined : label}
       {...rest}
-      {...lookOf(oneOf(variant, ['quiet', 'primary', 'secondary', 'danger'], 'quiet'), tone)}
+      {...lookOf(oneOf(variant, ['quiet', 'primary', 'secondary', 'danger'], 'quiet'), tone, flush)}
       ref={ref}
       aria-label={label}
       className={cx('nd-icon-button', className)}
@@ -128,10 +130,21 @@ export const IconButton = withRef(function IconButton<Label extends string>(
   );
 });
 
-export interface ButtonLinkProps extends NativeProps<'a'>, Omit<ButtonLook, 'variant' | 'tone'> {
-  variant?: Exclude<ButtonVariant, 'link'>;
+interface ButtonLinkBase extends NativeProps<'a'>, Omit<ButtonLook, 'variant' | 'tone'> {
   href: string;
 }
+
+type ButtonLinkForm =
+  | { variant?: Exclude<ButtonVariant, 'link'>; tone?: never; quiet?: never }
+  | {
+      /** A link beside buttons that also look as links. In a sentence, use `Link`. */
+      variant: 'link';
+      tone?: Tone | undefined;
+      /** The color of the text or of the `tone`, with a line only at the pointer and the focus. */
+      quiet?: boolean;
+    };
+
+export type ButtonLinkProps = ButtonLinkBase & ButtonLinkForm;
 
 /** A link that looks as a button. Use it when the press goes to a different page. */
 export const ButtonLink = withRef(function ButtonLink(
@@ -139,6 +152,8 @@ export const ButtonLink = withRef(function ButtonLink(
     variant = 'secondary',
     size = 'medium',
     raised = false,
+    tone,
+    quiet = false,
     round = false,
     className,
     children,
@@ -153,6 +168,8 @@ export const ButtonLink = withRef(function ButtonLink(
       ref={ref}
       className={cx('nd-button', className)}
       data-variant={variant}
+      data-tone={variant === 'link' ? toneFor(variant, tone) : undefined}
+      data-quiet={quiet && variant === 'link' ? '' : undefined}
       data-size={size}
       data-round={round ? '' : undefined}
       data-raised={raised ? '' : undefined}
@@ -163,9 +180,10 @@ export const ButtonLink = withRef(function ButtonLink(
 });
 
 export interface IconLinkProps<Label extends string = string> extends Omit<
-  ButtonLinkProps,
+  ButtonLinkBase,
   'aria-label' | 'children'
 > {
+  variant?: Exclude<ButtonVariant, 'link'>;
   /** The name of the page. A screen reader says it, and it is the title of the link. */
   label: Name<Label>;
   children: ReactNode;

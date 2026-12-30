@@ -26,20 +26,24 @@
   .nd-stat-value {
     padding-block-start: var(--nd-nudge);
     font-size: var(--nd-text-3xl);
+    /* "4 min" keeps its order in a page from right to left, and stands below its name. */
+    unicode-bidi: plaintext;
     font-variant-numeric: tabular-nums;
     font-weight: var(--nd-weight-title);
-    line-height: 1.15;
+
+    [dir='rtl'] & {
+      text-align: right;
+    }
   }
 
   .nd-stat[data-size='medium'] > .nd-stat-value {
     font-size: 1.375rem;
-    line-height: 1.25;
+    line-height: 1.75rem;
   }
 
   .nd-stat[data-size='small'] > .nd-stat-value {
     font-size: var(--nd-text-l);
     font-weight: var(--nd-weight-strong);
-    line-height: 1.3;
   }
 
   .nd-stat-change {
@@ -56,6 +60,7 @@
     }
 
     & > span:last-child {
+      unicode-bidi: plaintext;
       padding-block-start: var(--nd-nudge);
     }
   }

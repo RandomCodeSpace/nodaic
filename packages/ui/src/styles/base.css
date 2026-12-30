@@ -23,8 +23,9 @@
     --nd-layer: 10;
     --nd-control: 2rem;
     --nd-control-s: 1.75rem;
-    --nd-field: 2.125rem;
-    --nd-row: 2.125rem;
+    /* The same as a button, because the two stand in one row. */
+    --nd-field: 2rem;
+    --nd-row: 2rem;
     --nd-fast: 120ms;
     --nd-ease: cubic-bezier(0.2, 0, 0, 1);
     /* What the clock and the round corners of a phone cover, if the page has `viewport-fit=cover`. */

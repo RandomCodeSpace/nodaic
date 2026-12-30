@@ -13,7 +13,6 @@
     border-radius: var(--nd-radius-m);
     font-size: var(--nd-text-s);
     font-weight: var(--nd-weight-medium);
-    line-height: 1.35;
     text-align: center;
     animation: nd-say var(--nd-fast) var(--nd-ease);
   }

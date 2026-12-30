@@ -27,6 +27,7 @@ const english = {
   moreRows: (more: string, total: string): string =>
     `${more} more ${more === '1' ? 'row' : 'rows'} · ${total} total`,
   goToEnd: 'Go to the last row',
+  goToStart: 'Go to the first row',
   rowOf: (row: string): string => `Row ${row}`,
   pageOf: (page: string, pages: string): string => `Page ${page} of ${pages}`,
   statePassed: 'Passed',

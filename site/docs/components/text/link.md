@@ -16,6 +16,15 @@ breaks with the text.
 
 [A sentence with an action](../../../examples/link/action.tsx)
 
+## Show a name in a list
+
+`quiet` has the color of the text, and a line only at the pointer and the focus. Use it for names in a list or a table, where each
+name is a link. In a sentence, the line must stay, or nobody finds the link.
+
+```tsx
+<Link quiet href="/files/contract">Contract.pdf</Link>
+```
+
 ## Mark another site
 
 Set `external`. The link gets an icon, and a screen reader says that the page is on another site.

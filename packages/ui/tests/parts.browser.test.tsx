@@ -313,6 +313,8 @@ describe('Choices', () => {
       <>
         <span id="row">Night builds</span>
         <Switch aria-labelledby="row" onCheckedChange={check} />
+        {/* The area of the switch is larger than the switch. */}
+        <hr />
         <Checkbox aria-label="All runs" onCheckedChange={check} />
       </>,
     );
@@ -326,7 +328,9 @@ describe('Choices', () => {
       expect(place.children).toHaveLength(1);
       const box = place.getBoundingClientRect();
       const own = control.element().getBoundingClientRect();
-      expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(24);
+      // A switch is only as high as its track in the layout, and its area goes over the edges.
+      const area = Number.parseFloat(getComputedStyle(place, '::after').height) || 0;
+      expect(Math.min(box.width, Math.max(box.height, area))).toBeGreaterThanOrEqual(24);
       expect(own.x + own.width / 2).toBeCloseTo(box.x + box.width / 2, 0);
       // The edge around the control works too.
       await userEvent.click(place, { position: { x: 1, y: 1 } });

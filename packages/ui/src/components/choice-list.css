@@ -59,7 +59,6 @@
     padding: calc(0.25rem + var(--nd-nudge)) 0.625rem 0.25rem;
     color: var(--nd-dim);
     font-size: var(--nd-text-s);
-    line-height: 1.35;
   }
 
   .nd-choices-title {
@@ -138,7 +137,6 @@
     color: var(--nd-dim);
     font-size: var(--nd-head-size);
     font-weight: var(--nd-head-weight);
-    line-height: 1.35;
     letter-spacing: var(--nd-head-space);
     text-transform: var(--nd-head-case);
   }
@@ -221,7 +219,7 @@
     gap: 0.125rem;
     min-inline-size: 0;
     padding-block-start: var(--nd-nudge);
-    line-height: 1.35;
+    line-height: var(--nd-row-text, var(--nd-text-m-line));
   }
 
   /* The name and its detail on one line. The name keeps its place as long as it can. */
@@ -232,7 +230,7 @@
     gap: 0.625rem;
     min-inline-size: 0;
     padding-block-start: var(--nd-nudge);
-    line-height: 1.35;
+    line-height: var(--nd-row-text, var(--nd-text-m-line));
 
     & > .nd-row-title {
       flex: 0 1 auto;
@@ -248,7 +246,7 @@
     flex: 1;
     min-inline-size: 0;
     padding-block: calc(0.3125rem + var(--nd-nudge)) 0.3125rem;
-    line-height: 1.35;
+    line-height: var(--nd-row-text, var(--nd-text-m-line));
   }
 
   .nd-pick-digit {
@@ -273,7 +271,7 @@
     place-items: center;
     inline-size: 2rem;
     margin-inline-end: calc(var(--nd-row-side) * -1);
-    border-radius: var(--nd-radius-m);
+    border-radius: var(--nd-radius-s);
     color: var(--nd-dim);
 
     @media (pointer: coarse) {

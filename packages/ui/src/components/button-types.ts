@@ -29,15 +29,30 @@ export interface ButtonLook {
 
 /** The variants that can have a tone. */
 export type Toned =
-  | { variant: 'primary'; tone?: 'danger' | undefined; flush?: never }
-  | { variant?: 'secondary' | undefined; tone?: 'warning' | 'danger' | undefined; flush?: never }
-  | { variant: 'danger'; tone?: never; flush?: never }
-  | { variant: 'link'; tone?: Tone | undefined; flush?: never }
+  | { variant: 'primary'; tone?: 'danger' | undefined; flush?: never; quiet?: never }
   | {
+      variant?: 'secondary' | undefined;
+      tone?: 'warning' | 'danger' | undefined;
+      flush?: never;
+      quiet?: never;
+    }
+  | { variant: 'danger'; tone?: never; flush?: never; quiet?: never }
+  | {
+      variant: 'link';
+      tone?: Tone | undefined;
+      /** The color of the text or of the `tone`, with a line only at the pointer and the focus. Not for a sentence. */
+      quiet?: boolean;
+      flush?: never;
+    }
+  | {
+      quiet?: never;
       variant: 'quiet';
       tone?: Tone | undefined;
-      /** The words start at the edge of the text around the button, for example in a list of such buttons. */
-      flush?: boolean;
+      /**
+       * The words start at the edge of the text around the button, for example in a list of such buttons. With `end`, they
+       * end there, for example in the head of a page.
+       */
+      flush?: boolean | 'start' | 'end';
     };
 
 export interface ButtonBase extends Omit<NativeProps<'button'>, 'formAction'>, ButtonLook {
@@ -59,7 +74,12 @@ export interface IconButtonBase<Label extends string> extends Omit<
 
 /** The variants of an `IconButton` that can have a tone. */
 export type IconToned =
-  | { variant: 'primary'; tone?: 'danger' | undefined }
-  | { variant: 'secondary'; tone?: 'warning' | 'danger' | undefined }
-  | { variant: 'danger'; tone?: never }
-  | { variant?: 'quiet' | undefined; tone?: Tone | undefined };
+  | { variant: 'primary'; tone?: 'danger' | undefined; flush?: never }
+  | { variant: 'secondary'; tone?: 'warning' | 'danger' | undefined; flush?: never }
+  | { variant: 'danger'; tone?: never; flush?: never }
+  | {
+      variant?: 'quiet' | undefined;
+      tone?: Tone | undefined;
+      /** The icon starts at the edge of the text around the button. With `end`, it ends there. */
+      flush?: boolean | 'start' | 'end';
+    };

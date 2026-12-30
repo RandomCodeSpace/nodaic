@@ -1,7 +1,13 @@
 @layer nodaic.parts {
   .nd-document-tabs {
+    /* Nothing shows below an arrow, because a press there goes to the arrow. */
+    --nd-tabs-more: 1.25rem;
     position: relative;
     min-inline-size: 0;
+
+    @media (pointer: coarse) {
+      --nd-tabs-more: 2.25rem;
+    }
   }
 
   /* It scrolls without a scroll bar. A sign at the edge says that there is more. */
@@ -24,30 +30,49 @@
 
   /* The sides are where a script finds more, so they are not logical. */
   .nd-document-tabs[data-more-left] > .nd-document-tab-list {
-    mask-image: linear-gradient(to right, #0000 1rem, #000 2.5rem);
+    mask-image: linear-gradient(
+      to right,
+      #0000 var(--nd-tabs-more),
+      #000 calc(var(--nd-tabs-more) + 1.25rem)
+    );
   }
 
   .nd-document-tabs[data-more-right] > .nd-document-tab-list {
-    mask-image: linear-gradient(to left, #0000 1rem, #000 2.5rem);
+    mask-image: linear-gradient(to left, #0000 var(--nd-tabs-more), #000 calc(var(--nd-tabs-more) + 1.25rem));
   }
 
   .nd-document-tabs[data-more-left][data-more-right] > .nd-document-tab-list {
     mask-image: linear-gradient(
       to right,
-      #0000 1rem,
-      #000 2.5rem,
-      #000 calc(100% - 2.5rem),
-      #0000 calc(100% - 1rem)
+      #0000 var(--nd-tabs-more),
+      #000 calc(var(--nd-tabs-more) + 1.25rem),
+      #000 calc(100% - var(--nd-tabs-more) - 1.25rem),
+      #0000 calc(100% - var(--nd-tabs-more))
     );
   }
 
+  /* It lies over the soft edge and takes each press there, so that none goes to the tab below it. */
   .nd-document-tabs-more {
     display: none;
     position: absolute;
-    inset-block: 0;
+    inset-block: 0 1px;
     align-content: center;
-    pointer-events: none;
-    color: var(--nd-ink);
+    justify-items: start;
+    inline-size: calc(var(--nd-tabs-more) + 0.5rem);
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: var(--nd-radius-s);
+    background: none;
+    color: var(--nd-dim);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+
+    @media (hover: hover) {
+      &:hover {
+        color: var(--nd-ink);
+      }
+    }
 
     &[data-side='left'] {
       left: 0;
@@ -59,6 +84,7 @@
 
     &[data-side='right'] {
       right: 0;
+      justify-items: end;
     }
   }
 
@@ -82,7 +108,7 @@
     border-radius: var(--nd-radius-s) var(--nd-radius-s) 0 0;
     background: transparent;
     color: var(--nd-dim);
-    font: var(--nd-weight-medium) var(--nd-text-s) / 1.2 var(--nd-font);
+    font: var(--nd-weight-medium) var(--nd-text-s) / var(--nd-text-s-line) var(--nd-font);
     cursor: pointer;
     user-select: none;
     -webkit-tap-highlight-color: transparent;
@@ -108,7 +134,7 @@
     }
 
     &[aria-selected='true'] {
-      border-block-end-color: var(--nd-accent);
+      border-block-end-color: var(--nd-tab-mark);
       background: var(--nd-fill);
       color: var(--nd-ink);
     }

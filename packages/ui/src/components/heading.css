@@ -5,7 +5,6 @@
     padding-block-start: var(--nd-nudge);
     font-size: var(--nd-text-m);
     font-weight: var(--nd-weight-title);
-    line-height: 1.25;
     overflow-wrap: anywhere;
     text-wrap: balance;
 
@@ -31,7 +30,6 @@
 
     &[data-size='2xl'] {
       font-size: var(--nd-text-3xl);
-      line-height: 1.15;
     }
   }
 }

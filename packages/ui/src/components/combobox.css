@@ -16,6 +16,10 @@
       color: var(--nd-dim);
       pointer-events: none;
     }
+
+    & > :disabled ~ .nd-icon {
+      color: var(--nd-faint);
+    }
   }
 
   .nd-combobox-popup {
@@ -42,7 +46,7 @@
     /* Two lines need more air than the one line of a row. */
     &:has(> .nd-option-detail) {
       padding-block: 0.125rem;
-      line-height: 1.35;
+      line-height: var(--nd-text-m-line);
     }
   }
 
