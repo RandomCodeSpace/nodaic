@@ -265,10 +265,10 @@ describe('the card', () => {
       expect(ours[key]).toBe(theirs[key]);
     expect(ours.backgroundColor).toMatch(/^rgb\(/);
     expect(ours.getPropertyValue('corner-shape')).toBe(theirs.getPropertyValue('corner-shape'));
-    // A gradient would show a seam between two cells.
-    const head = getComputedStyle(one('.nd-prose thead tr'));
-    expect(head.backgroundImage).toBe('none');
-    expect(head.backgroundColor).not.toBe('rgba(0, 0, 0, 0)');
+    // The head and the band behind it have one closed color, so there is no seam between two cells.
+    const head = getComputedStyle(one('.nd-prose thead')).backgroundColor;
+    expect(head).toMatch(/^(?:rgb\(|color\(srgb [^/]+$)/);
+    expect(ours.backgroundImage).toContain(head);
   });
 
   test.each(both.flatMap(([name, part]) => [760, 390].map((width) => [name, width, part] as const)))(
@@ -355,6 +355,19 @@ describe('the card', () => {
       }
     },
   );
+
+  test('a column with some words has room in a narrow place of a wide page too', async () => {
+    const rows = [['src/item-10.ts', '900 B', '900 ms', 'failed', 'Two tests are too slow.']];
+    for (const part of [
+      <Plain key="plain" boxed rows={rows} />,
+      <AnswerTable key="answer" caption="Files" columns={heads} rows={rows} />,
+    ]) {
+      const screen = await render(<Prose>{part}</Prose>);
+      screen.container.style.inlineSize = '380px';
+      expect(one('tbody tr').getBoundingClientRect().height).toBeLessThanOrEqual(2 * 20 + 17);
+      await screen.unmount();
+    }
+  });
 
   test('the line of the focus is around the card, and a soft edge fades the words but not the card', async () => {
     await page.viewport(390, 800);
@@ -551,7 +564,7 @@ describe('many rows', () => {
     expect(box().scrollTop + box().clientHeight).toBeGreaterThanOrEqual(box().scrollHeight - 1);
     expect(one('thead').getBoundingClientRect().top).toBeCloseTo(top, 0);
     // The rows go below it.
-    expect(getComputedStyle(one('thead')).backgroundColor).toMatch(/^rgb\(/);
+    expect(getComputedStyle(one('thead')).backgroundColor).toMatch(/^(?:rgb\(|color\(srgb [^/]+$)/);
     const last = [...document.querySelectorAll('tr[data-row]')].at(-1)?.getBoundingClientRect();
     expect(last?.bottom).toBeLessThanOrEqual(box().getBoundingClientRect().bottom + 1);
   });

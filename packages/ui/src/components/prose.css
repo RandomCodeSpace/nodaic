@@ -406,13 +406,11 @@
     white-space: nowrap;
   }
 
-  @media (width < 40rem) {
-    .nd-prose-table [data-nd-long] {
-      min-inline-size: 16ch;
-    }
+  /* Words in a narrow column make their row very high, so the table scrolls to the side before that. */
+  .nd-prose-table [data-nd-long] {
+    min-inline-size: 16ch;
   }
 
-  /* A sentence in a narrow column makes its row very high, so the table scrolls to the side before that. */
   .nd-prose-table [data-nd-long='text'] {
     min-inline-size: 12rem;
   }
@@ -463,6 +461,8 @@
   .nd-prose-card {
     --nd-surface: var(--nd-raised);
     --nd-table-edge: 0.875rem;
+    /* Closed, because the rows go below it. */
+    --nd-table-head: color-mix(in srgb, var(--nd-dim) 11%, var(--nd-raised));
     position: relative;
     margin-block: var(--nd-prose-space, 0.875em);
     border-radius: var(--nd-radius-table);
@@ -491,13 +491,21 @@
         outline: 0;
       }
 
-      /* Two plain colors: a browser puts them on whole pixels, so there is no seam between two cells as with a gradient. */
       & > table > thead {
-        background: var(--nd-raised);
+        background: var(--nd-table-head);
+      }
 
-        & > tr {
-          background: var(--nd-fill);
-        }
+      /*
+       * A browser paints a row cell by cell. If the cells overlap by 1 px, there is no seam between two of them. The
+       * overlap ends above the line of the head.
+       */
+      & > table > thead th {
+        --nd-half: calc(var(--nd-rule) / 2);
+        box-shadow:
+          calc(1px + var(--nd-half)) calc(-1 * var(--nd-half)) 0 calc(-1 * var(--nd-half))
+            var(--nd-table-head),
+          calc(-1px - var(--nd-half)) calc(-1 * var(--nd-half)) 0 calc(-1 * var(--nd-half))
+            var(--nd-table-head);
       }
 
       & > table > tbody:last-child > tr:last-child > :is(th, td) {
@@ -508,7 +516,7 @@
     /* The same band below a head with one line, so a soft edge fades its words and not its ground. */
     &:has(> .nd-prose-table > table > thead) {
       background:
-        linear-gradient(var(--nd-fill) 0 0) 0 0 / 100%
+        linear-gradient(var(--nd-table-head) 0 0) 0 0 / 100%
           calc(1.125rem + 2 * var(--nd-table-pad) + var(--nd-rule)) no-repeat,
         var(--nd-raised);
     }
