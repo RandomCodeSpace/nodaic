@@ -45,7 +45,7 @@ A flowchart with 60 steps or less has a switch with three views:
 
 - `live`: a person can move a step with the pointer, or with Shift and an arrow key. The lines follow. A press on a step
   shows its lines and makes the others quiet. "Reset layout" puts all steps back.
-- `picture`: a drawing. A press opens the large view. All other kinds are always a picture.
+- `picture`: a drawing. A short press opens the large view. All other kinds are always a picture.
 - `source`: the text.
 
 `defaultView` is the first view, and it is `picture` without your choice. The code that moves the steps loads only for
@@ -60,7 +60,8 @@ would become too small, it goes from top to bottom there. Then it can be 560 pix
 starts at its first step, as in a wide place. The width of the place decides this, not the width of the window. `Mermaid`
 and `MermaidPicture` do the same without a limit for the height. The large view keeps the direction of the text.
 
-A plain wheel, the Space key and one finger always move the page, and not the diagram.
+A plain wheel, the Space key and one finger always move the page, and not the diagram. In the large view, a part of
+the drawing always stays in the window.
 
 ## Show a text that is not complete
 

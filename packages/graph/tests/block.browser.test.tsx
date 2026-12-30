@@ -188,6 +188,80 @@ describe('the picture', () => {
     await expect.poll(() => document.activeElement === button.element(), slow).toBe(true);
   });
 
+  // A drawing that is gone looks like a fault, and only "Fit" brings it back.
+  test.each([
+    ['a small drawing', 'flowchart LR\n a --> b'],
+    ['a flowchart', login],
+    ['a wide drawing', chain],
+    ['a drawing that is no flowchart', samples['timeline'] ?? ''],
+  ])('%s never leaves the large view', async (_, text) => {
+    const screen = await render(<MermaidBlock text={text} defaultView="live" />);
+    await ready(screen.container);
+    await screen.getByRole('button', { name: 'Large view' }).click();
+    await expect.poll(() => document.querySelector('.nd-zoom-box'), slow).not.toBeNull();
+    const box = find(document.body, '.nd-zoom-box');
+    const paper = find(document.body, '.nd-zoom-paper');
+    // The dialog can still grow.
+    await new Promise((done) => {
+      setTimeout(done, 400);
+    });
+    const { left, top, width, height } = box.getBoundingClientRect();
+    /** The part of the drawing, or of the window if this one is smaller, that a person sees. */
+    const part = (): number => {
+      const one = paper.getBoundingClientRect();
+      const across = Math.min(one.right, left + width) - Math.max(one.left, left);
+      const down = Math.min(one.bottom, top + height) - Math.max(one.top, top);
+      if (across <= 0 || down <= 0) return 0;
+      return (across * down) / (Math.min(one.width, width) * Math.min(one.height, height));
+    };
+    const at = (): string => paper.style.transform;
+    const wheel = (init: WheelEventInit): void => {
+      box.dispatchEvent(
+        new WheelEvent('wheel', { clientX: left + 90, clientY: top + 90, cancelable: true, ...init }),
+      );
+    };
+    const first = at();
+    wheel({ deltaY: 300 });
+    wheel({ deltaX: -300 });
+    expect(at()).toBe(first);
+
+    box.setPointerCapture = () => undefined;
+    const point = (type: string, pointerId: number, x: number, y: number): void => {
+      box.dispatchEvent(
+        new PointerEvent(type, { pointerId, button: 0, clientX: left + 200 + x, clientY: top + 200 + y }),
+      );
+    };
+    const far = 5000;
+    for (const [x, y] of [
+      [far, far],
+      [-far, far],
+      [far, -far],
+      [-far, -far],
+    ] as const) {
+      point('pointerdown', 1, 0, 0);
+      point('pointermove', 1, x, y);
+      point('pointerup', 1, x, y);
+      expect(part()).toBeGreaterThan(0.249);
+      point('pointerdown', 1, 0, 0);
+      point('pointerdown', 2, 100, 0);
+      point('pointermove', 1, x, y);
+      point('pointermove', 2, x + 100, y);
+      point('pointerup', 1, x, y);
+      point('pointerup', 2, x + 100, y);
+      expect(part()).toBeGreaterThan(0.249);
+      wheel({ deltaX: x, deltaY: y });
+      expect(part()).toBeGreaterThan(0.249);
+      wheel({ deltaY: y / 20, ctrlKey: true });
+      wheel({ deltaX: -x, deltaY: y });
+      expect(part()).toBeGreaterThan(0.249);
+    }
+    box.focus();
+    await userEvent.keyboard('{ArrowRight>40/}{ArrowDown>40/}');
+    expect(part()).toBeGreaterThan(0.249);
+    await userEvent.keyboard('0');
+    expect(at()).toBe(first);
+  });
+
   test('two fingers make the large view larger', async () => {
     const screen = await render(<MermaidBlock text={login} />);
     await ready(screen.container);
@@ -328,7 +402,11 @@ describe('the live flowchart', () => {
     await expect.poll(isDown, slow).toBe(false);
     expect(zoomOf(screen.container)).toBeGreaterThan(0.75);
     nodeOf(screen.container, 's0').focus();
-    await screen.getByRole('button', { name: 'Zoom out' }).click();
+    // Each corner of this low place has a step, so the buttons come only after a change of the view.
+    const bar = find(screen.container, '.nd-graph-controls');
+    await expect.poll(() => getComputedStyle(bar).opacity, slow).toBe('0');
+    await userEvent.keyboard('-');
+    await expect.poll(() => getComputedStyle(bar).opacity, slow).toBe('1');
     await new Promise((done) => {
       setTimeout(done, 400);
     });
