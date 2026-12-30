@@ -373,10 +373,15 @@ test('a separator is visible in a page that gives each hr no height', async () =
   expect(upright?.height).toBeGreaterThanOrEqual(16);
 });
 
-test('a number on an icon button covers only the corner of the icon', async () => {
+test.each([
+  ['tiny', 'quiet'],
+  ['small', 'quiet'],
+  ['medium', 'quiet'],
+  ['small', 'secondary'],
+] as const)('a number on an icon button covers only the corner of the icon: %s %s', async (size, variant) => {
   await render(
     <Count count={3} label="3 new">
-      <IconButton label="Messages">
+      <IconButton label="Messages" size={size} variant={variant}>
         <CloseIcon />
       </IconButton>
     </Count>,
@@ -387,11 +392,11 @@ test('a number on an icon button covers only the corner of the icon', async () =
   if (!button || !icon || !mark) throw new Error('No count');
   expect(mark.left).toBeGreaterThan(icon.left + icon.width / 2);
   expect(mark.left).toBeLessThan(icon.right);
-  expect(mark.bottom).toBeLessThan(icon.top + icon.height / 2);
+  expect(mark.bottom).toBeLessThanOrEqual(icon.top + icon.height / 2);
   expect(mark.bottom).toBeGreaterThan(icon.top);
-  // A button for a finger has 6 px more on each side, so the mark is in its box.
-  expect(button.top - mark.top).toBeLessThanOrEqual(8);
-  expect(mark.right - button.right).toBeLessThanOrEqual(8);
+  // With its ring of 2 px, it goes at most 6 px over the button. A bar has 8 px there.
+  expect(button.top - mark.top).toBeLessThanOrEqual(4);
+  expect(mark.right - button.right).toBeLessThanOrEqual(size === 'tiny' ? 6 : 4);
 });
 
 function start(text: string): number {

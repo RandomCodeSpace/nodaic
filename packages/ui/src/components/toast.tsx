@@ -30,21 +30,28 @@ export interface ToastOptions {
   timeout?: number;
 }
 
-const manager = /* @__PURE__ */ BaseToast.createToastManager();
+/** The time that a message has. While the messages wait, its present time is 0. */
+interface Kept {
+  timeout: number;
+}
+
+const manager = /* @__PURE__ */ BaseToast.createToastManager<Kept>();
 
 /**
  * Shows a short message, from any code. A `Toaster` must be in the page. It gives a function that
  * closes the message.
  */
 export function toast({ title, description, tone = 'neutral', action, timeout }: ToastOptions): () => void {
+  // A message with a button needs more time.
+  const time = timeout ?? (action ? 10_000 : 5000);
   const id: string = manager.add({
     title,
     description,
     type: tone,
     // A screen reader says a fault at once.
     priority: tone === 'danger' ? 'high' : 'low',
-    // A message with a button needs more time.
-    timeout: timeout ?? (action ? 10_000 : 5000),
+    timeout: time,
+    data: { timeout: time },
     ...(action
       ? {
           actionProps: {
@@ -68,11 +75,16 @@ export interface ToasterProps extends Omit<NativeProps<'div'>, 'children'> {
   place?: 'corner' | 'top';
   /** With `top`, the messages stand in the middle of this part of the page, for example beside a list at the side. */
   area?: RefObject<HTMLElement | null>;
+  /**
+   * The messages wait, for example while a list lies over them on a phone. After it, each one has its full time again, also
+   * one that came in the meantime.
+   */
+  paused?: boolean;
 }
 
 /** The place of the messages. Put one in the application, inside the `Theme` if there is one. */
 export const Toaster = withRef(function Toaster(
-  { place = 'corner', area, className, ...rest }: ToasterProps,
+  { place = 'corner', area, paused = false, className, ...rest }: ToasterProps,
   ref: ForwardedRef<HTMLDivElement>,
 ): ReactElement {
   const box = useRef<HTMLDivElement>(null);
@@ -90,7 +102,7 @@ export const Toaster = withRef(function Toaster(
           className={cx('nd-toaster', className)}
           data-place={top ? 'top' : undefined}
         >
-          <Messages closeLabel={words.close} top={top} />
+          <Messages closeLabel={words.close} top={top} paused={paused} />
         </BaseToast.Viewport>
       </BaseToast.Portal>
     </BaseToast.Provider>
@@ -121,8 +133,22 @@ function useMiddleOf(
   }, [area, box]);
 }
 
-function Messages({ closeLabel, top }: { closeLabel: string; top: boolean }): ReactElement[] {
-  return BaseToast.useToastManager().toasts.map((message) => (
+interface MessagesProps {
+  closeLabel: string;
+  top: boolean;
+  paused: boolean;
+}
+
+function Messages({ closeLabel, top, paused }: MessagesProps): ReactElement[] {
+  const { toasts, update } = BaseToast.useToastManager<Kept>();
+  useEffect(() => {
+    for (const { id, timeout, data } of toasts) {
+      const time = paused ? 0 : data?.timeout;
+      // Its element does not change, so nothing moves and a screen reader says nothing.
+      if (time !== undefined && time !== timeout) update(id, { timeout: time });
+    }
+  }, [paused, toasts, update]);
+  return toasts.map((message) => (
     <BaseToast.Root
       key={message.id}
       toast={message}

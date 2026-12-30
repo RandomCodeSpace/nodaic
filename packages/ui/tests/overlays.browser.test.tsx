@@ -868,6 +868,36 @@ describe('Toast', () => {
     await expect.element(page.getByText('File deleted')).not.toBeInTheDocument();
   });
 
+  test('waits while `paused` is on, and has its full time after it', async () => {
+    // The mouse of an earlier test can be on the place of a message, and hold it.
+    await userEvent.hover(document.documentElement, { position: { x: 5, y: 5 } });
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
+    onTestFinished(() => void vi.useRealTimers());
+    const screen = await render(<Toaster />);
+    toast({ title: 'Before', timeout: 5000 });
+    await expect.element(page.getByText('Before')).toBeVisible();
+    await vi.advanceTimersByTimeAsync(3000);
+    await screen.rerender(<Toaster paused />);
+    toast({ title: 'In it', timeout: 5000 });
+    await expect.element(page.getByText('In it')).toBeVisible();
+    const own = page.getByText('Before').element();
+    // A screen reader says each change of its place.
+    const changes = vi.fn<() => void>();
+    const watch = new MutationObserver(changes);
+    watch.observe(own.closest('.nd-toast') ?? own, { subtree: true, childList: true, characterData: true });
+    await vi.advanceTimersByTimeAsync(20_000);
+    await expect.element(page.getByText('In it')).toBeVisible();
+    await screen.rerender(<Toaster />);
+    await vi.advanceTimersByTimeAsync(4000);
+    expect(page.getByText('Before').element()).toBe(own);
+    expect(changes).not.toHaveBeenCalled();
+    watch.disconnect();
+    await expect.element(page.getByText('In it')).toBeVisible();
+    await vi.advanceTimersByTimeAsync(2000);
+    await expect.element(page.getByText('Before')).not.toBeInTheDocument();
+    await expect.element(page.getByText('In it')).not.toBeInTheDocument();
+  });
+
   test('a press on a message does not close the dialog below it', async () => {
     const undo = vi.fn<() => void>();
     await render(
