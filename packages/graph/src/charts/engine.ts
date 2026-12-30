@@ -4,11 +4,12 @@ import { init, use, type EChartsType } from 'echarts/core';
 import { GridComponent, TooltipComponent } from 'echarts/components';
 import { SVGRenderer } from 'echarts/renderers';
 import { isPart, items, numberOf, part, parts, textOf, type Part } from './json.ts';
-import { loadFree, loadParts } from './load.ts';
+import { loadFree, loadParts, loadTreemaps } from './load.ts';
 import { isMovable, type Range, type ZoomAxis } from './read.ts';
 import { numbersFor, type Setting } from './setting.ts';
 import { designChart } from './simple.ts';
 import { readTheme, type Theme } from './theme.ts';
+import type { Treemaps } from './treemap.ts';
 import type { ChartData, ChartOption } from './types.ts';
 import type { Mover, ViewStore } from './view.ts';
 import type { ChartWords } from './words.ts';
@@ -107,6 +108,8 @@ export class Drawing implements Mover {
   private look = -1;
   /** The number of the parts of ECharts that `chart` knows. */
   private known = 0;
+  /** Only for a chart with a treemap */
+  private treemaps: Treemaps | null = null;
   private turn = 0;
   private job: Job | null = null;
   private frame = 0;
@@ -159,17 +162,25 @@ export class Drawing implements Mover {
       'option' in source ? (await loadFree())(source.option, setting) : designChart(source, setting);
     if (turn !== this.turn) return null;
     const known = await loadParts(needs);
+    const treemaps = needs.includes('chart/treemap') ? await loadTreemaps() : null;
     if (turn !== this.turn) return null;
 
     if (known !== this.known) this.close();
     else this.keepPlaces();
     this.known = known;
     this.job = job;
+    this.treemaps = treemaps;
     const { width, height } = job;
     this.host.style.setProperty('--nd-chart-width', `${String(width)}px`);
     if (!this.chart) {
       this.chart = init(this.root, null, { renderer: 'svg', width, height, locale: 'EN' });
       giveFont(this.chart, this.theme);
+      treemaps?.watch(this.chart, (scale) => {
+        // A part that is almost as large as all of them has no larger form. ECharts only moves it to the side.
+        const isLarger = scale > 1.01;
+        if (!isLarger) this.showAll();
+        if (this.store.current().free) this.store.follow(isLarger ? scale : 1);
+      });
       const svg = this.root.querySelector('svg');
       if (svg) emptyWithoutHtml(svg);
     } else if (this.chart.getWidth() !== width || this.chart.getHeight() !== height)
@@ -190,6 +201,7 @@ export class Drawing implements Mover {
         },
         { notMerge: true, silent: true },
       );
+      treemaps?.restore(this.chart, this.store.places);
     } catch (error) {
       this.close();
       throw error;
@@ -225,6 +237,7 @@ export class Drawing implements Mover {
     if (this.store.current().scale === 1) return;
     for (const { type, id, center, zoom } of parts(part(this.chart.getOption())['series']))
       if (isMovable(type)) this.store.places.set(textOf(id), { center, zoom });
+    for (const [id, place] of this.treemaps?.places(this.chart) ?? []) this.store.places.set(id, place);
   }
 
   private axisModel(target: ZoomAxis['target'], index: number): AxisModel | undefined {
@@ -343,9 +356,11 @@ export class Drawing implements Mover {
 
   private move(change: Part): void {
     if (this.store.current().scale === 1 && !('zoom' in change)) return;
-    for (const one of parts(part(this.chart?.getOption())['series']))
-      if (isMovable(one['type']))
-        this.chart?.dispatchAction({ type: `${textOf(one['type'])}Roam`, seriesId: one['id'], ...change });
+    if (!this.chart) return;
+    this.treemaps?.move(this.chart, change);
+    for (const one of parts(part(this.chart.getOption())['series']))
+      if (isMovable(one['type']) && one['type'] !== 'treemap')
+        this.chart.dispatchAction({ type: `${textOf(one['type'])}Roam`, seriesId: one['id'], ...change });
   }
 
   scale(factor: number, x?: number, y?: number): void {
@@ -354,12 +369,17 @@ export class Drawing implements Mover {
   }
 
   reset(): void {
+    if (this.store.current().free) this.showAll();
+  }
+
+  private showAll(): void {
     const { chart } = this;
-    if (!chart || !this.store.current().free) return;
+    if (!chart) return;
     const moved = parts(part(chart.getOption())['series'])
       .filter((one) => isMovable(one['type']))
       .map(({ id }) => ({ id, zoom: 1, center: null }));
     if (moved.length > 0) chart.setOption({ series: moved });
+    this.treemaps?.restore(chart, new Map());
   }
 
   label(id: string, percent: number): string {
