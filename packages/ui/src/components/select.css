@@ -129,11 +129,7 @@
         color: var(--nd-ink);
         cursor: pointer;
 
-        /* What is chosen now */
-        &:checked {
-          background: var(--nd-fill);
-        }
-
+        /* Only the active row has a ground. The check mark shows what is chosen. */
         &:is(:hover, :focus-visible) {
           outline: 0;
           background: var(--nd-highlight);

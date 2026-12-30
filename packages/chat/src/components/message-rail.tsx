@@ -153,6 +153,8 @@ function Rail({
   const alone = useRef<Going>(undefined);
   const loads = useRef<AbortController>(undefined);
   const [chosen, setChosen] = useState<Chosen | null>(null);
+  /** After a press, the card would cover the message that the person went to. So it waits until the pointer comes again. */
+  const isQuiet = useRef(false);
   /** The message that the application loads. */
   const [waiting, setWaiting] = useState<string | null>(null);
   const count = messages.length;
@@ -307,11 +309,13 @@ function Rail({
   const press = (event: PointerEvent<HTMLDivElement>): void => {
     if (event.button !== 0) return;
     event.currentTarget.setPointerCapture(event.pointerId);
+    isQuiet.current = false;
     const index = at(event);
     choose(index, 'pointer');
     if (!isFar(index)) go(index);
   };
   const move = (event: PointerEvent<HTMLDivElement>): void => {
+    if (isQuiet.current) return;
     const index = at(event);
     if (chosen?.by === 'pointer' && chosen.index === index) return;
     choose(index, 'pointer');
@@ -319,10 +323,14 @@ function Rail({
   };
   /** A pull goes over many messages. The application loads only the one at its end. */
   const lift = (event: PointerEvent<HTMLDivElement>): void => {
+    if (!event.currentTarget.hasPointerCapture(event.pointerId)) return;
     const index = at(event);
-    if (event.currentTarget.hasPointerCapture(event.pointerId) && isFar(index)) go(index);
+    if (isFar(index)) go(index);
+    isQuiet.current = true;
+    setChosen(null);
   };
   const leave = (): void => {
+    isQuiet.current = false;
     if (chosen?.by === 'pointer') setChosen(null);
   };
   /** The rail is not in the box that scrolls. */

@@ -48,6 +48,12 @@ const ring = (): { width: number; part: number } => {
     part: Number.parseFloat(value?.getAttribute('stroke-dasharray') ?? '0'),
   };
 };
+/** Which rows with this role have a ground. */
+const grounds = (role: string): boolean[] =>
+  [...document.querySelectorAll(`[role="${role}"]`)].map(
+    (row) => getComputedStyle(row).backgroundColor !== nothing,
+  );
+const activeOption = (): number => grounds('option').indexOf(true);
 const rowGround = (): string => style('.nd-row-ground').backgroundColor;
 /** A square of a code in pixels of CSS. */
 const squareSize = (): number => {
@@ -90,7 +96,7 @@ describe('Select', () => {
   });
 
   test.runIf(drawsList)(
-    'the chosen option has a quiet ground, and the one of the keys a stronger one',
+    'the chosen option has only the check mark, and the one of the keys a ground',
     async () => {
       await render(<Select aria-label="Mode" options={modes} defaultValue="b" />);
       find('.nd-select').focus();
@@ -100,24 +106,43 @@ describe('Select', () => {
       await userEvent.keyboard('{ArrowDown}');
       await expect.poll(() => optionGround(3)).not.toBe(nothing);
       expect(optionGround(1)).toBe(nothing);
-      expect(optionGround(2)).not.toBe(nothing);
-      expect(optionGround(2)).not.toBe(optionGround(3));
+      expect(optionGround(2)).toBe(nothing);
       await userEvent.keyboard('{Escape}');
     },
   );
 
-  test('a menu and a combobox show what is chosen in the same way', async () => {
+  test('a menu and a combobox show what is chosen with the check mark, and only the active row has a ground', async () => {
     await render(
-      <ui.Menu trigger={<ui.Button>Open</ui.Button>}>
-        <ui.MenuRadioGroup label="Mode" defaultValue="b" options={modes} />
-      </ui.Menu>,
+      <>
+        <ui.Menu trigger={<ui.Button>Open</ui.Button>}>
+          <ui.MenuRadioGroup label="Mode" defaultValue="b" options={modes} />
+        </ui.Menu>
+        <ui.Combobox aria-label="Search" options={modes} defaultValue="b" />
+      </>,
     );
-    await page.getByRole('button', { name: 'Open' }).click();
-    const item = page.getByRole('menuitemradio', { name: 'Ask each time' });
-    await expect.element(item).toBeVisible();
-    expect(getComputedStyle(item.element()).backgroundColor).not.toBe(nothing);
-    const other = page.getByRole('menuitemradio', { name: 'Safe' });
-    expect(getComputedStyle(other.element()).backgroundColor).toBe(nothing);
+    find('.nd-button').focus();
+    await userEvent.keyboard('{Enter}');
+    await expect.poll(() => grounds('menuitemradio').filter(Boolean).length).toBe(1);
+    await userEvent.keyboard('{Home}');
+    await expect.poll(() => grounds('menuitemradio')).toEqual([true, false, false]);
+    const mark = page
+      .getByRole('menuitemradio', { name: 'Ask each time' })
+      .element()
+      .querySelector('.nd-check');
+    expect(mark?.hasAttribute('data-off')).toBe(false);
+    await userEvent.keyboard('{Escape}');
+    await expect.poll(() => grounds('menuitemradio')).toEqual([]);
+
+    await page.getByRole('combobox', { name: 'Search' }).click();
+    await expect.poll(() => grounds('option').length).toBe(3);
+    await userEvent.keyboard('{Home}{ArrowDown}');
+    for (let step = 0; step < 3 && activeOption() !== 2; step += 1) {
+      const before = activeOption();
+      await userEvent.keyboard('{ArrowDown}');
+      await expect.poll(activeOption).not.toBe(before);
+    }
+    await expect.poll(() => grounds('option')).toEqual([false, false, true]);
+    expect(document.querySelectorAll('[role="option"][aria-selected="true"] .nd-check')).toHaveLength(1);
   });
 
   test('an option that is not in the list looks as the example text of a field', async () => {
