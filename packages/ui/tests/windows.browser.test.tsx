@@ -630,9 +630,8 @@ describe('Dialog without a head', () => {
     await render(<Plain />);
     await openPlain();
     const close = keyboard(380);
-    const over = edges('.nd-modal');
+    await expect.poll(() => edges('.nd-modal')).toEqual([0, 8, 390, 380]);
     close();
-    expect(over).toEqual([0, 8, 390, 380]);
     expect(edges('.nd-modal')).toEqual([0, 8, 390, 700]);
     const { borderTopLeftRadius, borderBottomLeftRadius } = getComputedStyle(find('.nd-modal'));
     expect(Number.parseFloat(borderTopLeftRadius)).toBeGreaterThan(8);
@@ -1169,7 +1168,7 @@ describe('Reader', () => {
     expect([left, top, right, bottom]).toEqual([before.left, before.top, before.right, before.bottom]);
     expect(edges('.nd-reader').slice(0, 2)).toEqual([right + 12, Math.max(16, top)].map(Math.round));
     expect(edges('.nd-reader')[3]).toBeLessThanOrEqual(684);
-    expect(shades()).toBe(1);
+    await expect.poll(shades).toBe(1);
     expect(edges('.nd-lift')).toEqual([left - 4, top - 4, right + 4, bottom + 4].map(Math.round));
     expect(getComputedStyle(row).backgroundColor).toBe(getComputedStyle(find('.nd-lift')).borderTopColor);
     // The shade is open at the row, and only there.
@@ -1627,7 +1626,10 @@ describe('Dialog with a search', () => {
     const mouse = matchMedia('(hover: hover) and (pointer: fine)').matches;
     expect(getComputedStyle(button).display === 'none').toBe(mouse);
     // The dialog does not show a second one.
-    expect(document.querySelectorAll('.nd-modal [aria-label="Close"]')).toHaveLength(1);
+    expect(document.querySelectorAll('.nd-dialog-search > .nd-button, .nd-modal-close')).toHaveLength(1);
+    // The field can have a cross that clears it, so this one is a word.
+    expect(button.textContent).toBe('Close');
+    expect(button.querySelector('svg')).toBeNull();
   });
 });
 
@@ -1722,7 +1724,10 @@ describe('Dialog with a search and its own keys', () => {
           onKeyDown: (event) => key(event.key),
           onClick: click,
         }}
-        hints={[{ keys: 'Enter', label: 'Open' }]}
+        hints={[
+          { keys: '↑ ↓', label: 'Move' },
+          { keys: 'Enter', label: 'Open' },
+        ]}
       >
         {rowsOf(60)}
       </Dialog>,
@@ -1739,6 +1744,12 @@ describe('Dialog with a search and its own keys', () => {
     expect(key).toHaveBeenCalledExactlyOnceWith('ArrowDown');
     await userEvent.click(rows[40] ?? document.body);
     expect(click).toHaveBeenCalledOnce();
+    expect([...document.querySelectorAll('.nd-dialog-foot kbd')].map((one) => one.textContent)).toEqual([
+      '↑',
+      '↓',
+      'Enter',
+    ]);
+    expect(find('.nd-dialog-foot').textContent).toBe('↑ ↓ MoveEnter Open');
     // The keys stand at the bottom, but not on a phone.
     expect(edges('.nd-dialog-foot')[3]).toBe((edges('.nd-modal')[3] ?? 0) - 1);
     await expectNoFaults();
@@ -1763,7 +1774,7 @@ describe('Dialog with a search and its own keys', () => {
     expect(getComputedStyle(find('.nd-search')).outlineStyle).toBe('none');
     expect(field.getBoundingClientRect().height).toBe(48);
     await expectNoFaults();
-    await page.getByRole('button', { name: 'Remove Website' }).click();
+    await page.getByRole('button', { name: 'Remove filter: Website' }).click();
     expect(remove).toHaveBeenCalledOnce();
     expect(document.activeElement).toBe(field);
   });

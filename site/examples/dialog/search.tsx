@@ -128,7 +128,7 @@ export default function SearchAll(): ReactElement {
         }
         results={{ ref: results, onKeyDown: move }}
         hints={[
-          { keys: '↑↓', label: 'Move' },
+          { keys: '↑ ↓', label: 'Move' },
           { keys: 'Enter', label: 'Open' },
           { keys: 'Esc', label: 'Close' },
         ]}

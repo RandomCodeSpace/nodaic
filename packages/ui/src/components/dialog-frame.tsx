@@ -7,7 +7,8 @@ import { CloseButton } from './close-button.tsx';
 import type { ChoiceHint } from './choices.tsx';
 import type { Name, OpenableWindow, Title } from './closed-types.ts';
 import { cx } from './cx.ts';
-import { Kbd } from './kbd.tsx';
+import { firstFocus } from './first-focus.ts';
+import { KeyHints } from './key-hints.tsx';
 import type { NativeProps } from './native-props.ts';
 import type { BackClosing, Closing, FinalFocus, InitialFocus, Part } from './popup.ts';
 import { ScrollBody } from './scroll-body.tsx';
@@ -90,6 +91,7 @@ export const DialogFrame = withRef(function DialogFrame(
       {...rest}
       ref={ref}
       kind={kind}
+      first={firstFocus}
       state={state}
       className={cx(title ? 'nd-sheet' : 'nd-sheet nd-modal-bare', className)}
     >
@@ -116,11 +118,7 @@ export const DialogFrame = withRef(function DialogFrame(
 export function Hints({ hints }: { hints: readonly ChoiceHint[] }): ReactElement {
   return (
     <div className="nd-modal-hints nd">
-      {hints.map(({ keys, label }) => (
-        <span key={keys} className="nd-part nd">
-          <Kbd quiet>{keys}</Kbd> {label}
-        </span>
-      ))}
+      <KeyHints hints={hints} />
     </div>
   );
 }

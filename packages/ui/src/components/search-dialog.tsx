@@ -3,7 +3,7 @@
 import { Dialog } from '@base-ui/react/dialog';
 import { useRef, type ForwardedRef, type ReactElement, type ReactNode } from 'react';
 import { ChoiceList, type Choice, type ChoiceHint } from './choice-list.tsx';
-import { CloseButton } from './close-button.tsx';
+import { CloseWord } from './close-button.tsx';
 import type { Name, OpenableWindow } from './closed-types.ts';
 import { cx } from './cx.ts';
 import { SearchIcon } from './icons.tsx';
@@ -153,7 +153,7 @@ export const SearchWindow = withRef(function SearchWindow(
             onChange={(event) => onQueryChange(event.target.value)}
           />
         </span>
-        <Dialog.Close render={<CloseButton />} />
+        <Dialog.Close render={<CloseWord />} />
       </div>
       {tools ? <div className="nd-finder-tools nd">{tools}</div> : null}
       <div className="nd-finder-main nd">

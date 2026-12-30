@@ -5,7 +5,7 @@ import { useLayoutEffect, useRef, type ForwardedRef, type ReactElement } from 'r
 import type { PopupAnchor } from './anchor.ts';
 import { cx } from './cx.ts';
 import { useDirectionOf } from './direction.ts';
-import { firstFocus } from './first-focus.ts';
+import type { firstFocus } from './first-focus.ts';
 import type { NativeProps } from './native-props.ts';
 import {
   finalOf,
@@ -47,6 +47,8 @@ interface PanelProps extends Omit<NativeProps<'div'>, 'title'>, InitialFocus, Fi
   anchor?: PopupAnchor | null | undefined;
   /** Only the windows with an anchor load it. */
   stand?: Stand;
+  /** `firstFocus`, for a window with content of the application. The others have a field or a button for the first focus. */
+  first?: typeof firstFocus;
   /** `followPull`. On a phone, a pull down closes the window. */
   pull?: typeof followPull;
 }
@@ -72,12 +74,9 @@ export const Window = withRef(function Window(
   );
 });
 
-/** The windows with content of the application. The others always have a field or a button for the first focus. */
-const reads: ReadonlySet<PopupKind> = new Set<PopupKind>(['dialog', 'drawer', 'reader']);
-
 /** It is in the page only while the window is there, so a closed window follows nothing. */
 const Panel = withRef(function Panel(
-  { kind, state, anchor, stand, pull, initialFocus, finalFocus, className, onKeyDown, ...rest }: PanelProps,
+  { kind, state, anchor, stand, first, pull, initialFocus, finalFocus, className, onKeyDown, ...rest }: PanelProps,
   ref: ForwardedRef<HTMLDivElement>,
 ): ReactElement {
   const popup = useRef<HTMLDivElement>(null);
@@ -105,7 +104,7 @@ const Panel = withRef(function Panel(
     [anchor, stand],
   );
   const start = (by: string): HTMLElement | null =>
-    popup.current && firstFocus(popup.current, by === 'touch');
+    popup.current && (first?.(popup.current, by === 'touch') ?? null);
   return (
     <Dialog.Popup
       dir={state.direction}
@@ -113,7 +112,7 @@ const Panel = withRef(function Panel(
       ref={joined}
       render={openAs(kind)}
       onKeyDown={ownKeys(onKeyDown)}
-      initialFocus={focusOf(initialFocus) ?? (reads.has(kind) ? start : undefined)}
+      initialFocus={focusOf(initialFocus) ?? (first ? start : undefined)}
       finalFocus={finalOf(finalFocus)}
       className={cx('nd-modal', className)}
     />
