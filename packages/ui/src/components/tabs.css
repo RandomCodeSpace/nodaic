@@ -34,6 +34,11 @@
       /* A short name is always complete. */
       &[data-long] {
         min-inline-size: 6.5rem;
+
+        /* On a phone, two of them and a fact at the end must have room. The mark and the first letters stay. */
+        @media (pointer: coarse) {
+          min-inline-size: 3.75rem;
+        }
       }
 
       /* Its larger area would make the line scroll. */
@@ -116,7 +121,7 @@
       content: '';
       position: absolute;
       inset-block: calc(var(--nd-tab-line) * -1);
-      inset-inline: min(-0.625rem, (100% - 2.75rem) / 2);
+      inset-inline: min(-0.625rem, (100% - 2.875rem) / 2);
     }
 
     /* The name has no space at its sides, so the ring stands a little outside of it, and not on its letters. */

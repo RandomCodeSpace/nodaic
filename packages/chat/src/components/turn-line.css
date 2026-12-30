@@ -233,6 +233,18 @@
     gap: 0.125rem;
   }
 
+  /* The line ends 8 px before the first icon, so the area for a finger grows to the outer side: 5 + 28 + 11 px.
+   * It starts in the border of 1 px. */
+  @media (pointer: coarse) {
+    .nd-turn-main > .nd-icon-button[data-size='small']:first-child::after {
+      inset-inline: -0.375rem -0.75rem;
+    }
+
+    .nd-turn-main + .nd-turn-actions {
+      margin-inline-start: 0.1875rem;
+    }
+  }
+
   .nd-turn-detail {
     min-inline-size: 0;
     padding-block: 0.25rem 0.5rem;

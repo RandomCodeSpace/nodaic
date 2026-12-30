@@ -113,6 +113,12 @@
       margin-block-start: calc(var(--nd-nudge) * -1);
     }
 
+    /* A long name beside a second button goes to more lines, and not out of the field. */
+    & > .nd-button:not(.nd-icon-button) {
+      flex-shrink: 1;
+      min-inline-size: 0;
+    }
+
     &:has(> :is(.nd-button, .nd-select)) {
       padding: 0;
     }

@@ -363,6 +363,14 @@
     gap: 0.25rem;
     min-inline-size: 0;
 
+    /* Six buttons for a finger do not fit beside each other in the smallest phone. `tools` go into a menu instead. */
+    @media (width < 22rem) {
+      &:not(:has(> .nd-composer-tools)) {
+        flex-wrap: wrap;
+        justify-content: flex-end;
+      }
+    }
+
     /* Below a large draft, the words of a small button must not look like a footnote. The button keeps its height. */
     & .nd-button[data-size='small']:not(.nd-icon-button) {
       font-size: var(--nd-draft-button, var(--nd-text-s));

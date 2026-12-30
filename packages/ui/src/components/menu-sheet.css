@@ -86,6 +86,8 @@
 
   /* Level with the first line of the title and with the close button, and its mark starts with the content. */
   .nd-button.nd-menu-back {
+    /* It is higher than its line, and the list below must not cover its area. */
+    z-index: 1;
     margin-block: calc((1.5rem - var(--nd-control)) / 2);
     margin-inline-start: calc((1rem - var(--nd-control)) / 2);
 

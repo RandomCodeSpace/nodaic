@@ -107,6 +107,15 @@
       }
     }
 
+    /* In a row, two small buttons need the room for two areas. A narrow one is an icon, or a word such as "No". */
+    @media (pointer: coarse) {
+      .nd-stack[data-direction='row']
+        > .nd-button:is([data-size='small'], [data-size='tiny'])
+        + &:is([data-size='small'], [data-size='tiny']) {
+        margin-inline-start: max(0rem, 1.25rem - var(--nd-gap, 0rem));
+      }
+    }
+
     &[data-size='tiny'] {
       min-block-size: 1.5rem;
       padding: calc(0.0625rem + var(--nd-nudge)) 0.4375rem 0.0625rem;

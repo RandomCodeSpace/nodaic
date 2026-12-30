@@ -2,6 +2,7 @@
   .nd-selection-place {
     position: fixed;
     inset: 0 auto auto 0;
+    max-inline-size: calc(100vw - 1rem);
 
     /* The text is out of view, and it comes back. */
     &[data-away] {
@@ -11,6 +12,8 @@
 
   .nd-selection-bar {
     display: flex;
+    /* On a phone, some actions need a second line. */
+    flex-wrap: wrap;
     align-items: center;
     gap: 0.125rem;
     padding: 0.1875rem;
@@ -20,7 +23,7 @@
     -webkit-user-select: none;
 
     @media (pointer: coarse) {
-      gap: 0.5rem;
+      gap: 1rem 0.5rem;
       padding: 0.4375rem;
     }
 

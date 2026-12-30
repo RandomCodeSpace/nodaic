@@ -8,12 +8,12 @@
   {
     "name": "Styles of all components",
     "path": "packages/ui/dist/styles.css",
-    "limit": "36.9 kB"
+    "limit": "37.1 kB"
   },
   {
     "name": "Styles of 16 components, with the tokens of Paper",
     "path": "packages/ui/tests/some.css",
-    "limit": "11.7 kB"
+    "limit": "11.8 kB"
   },
   {
     "name": "Paper",
@@ -255,7 +255,7 @@
   {
     "name": "Styles of the answer table",
     "path": "packages/table/dist/answer.css",
-    "limit": "1.7 kB"
+    "limit": "1.8 kB"
   },
   {
     "name": "AnswerTable without the parts of ui",
