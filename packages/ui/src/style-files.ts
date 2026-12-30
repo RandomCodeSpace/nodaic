@@ -122,7 +122,7 @@ export const styleFiles = {
     composer: 'base ui/button ui/button-group ui/icons ui/kbd ui/menu ui/tone ui/tooltip ui/visually-hidden',
     conversation: 'base ui/icons ui/visually-hidden',
     'conversation-list': 'base ui/dot ui/icons ui/nav ui/tone',
-    'file-card': 'base ui/button ui/file-name ui/icons ui/progress ui/tone',
+    'file-card': 'base ui/button ui/file-name ui/icons ui/progress ui/tone ui/visually-hidden',
     message: 'base conversation path ui/button ui/flow ui/show-more ui/tone ui/visually-hidden',
     'message-actions': 'base ui/button ui/icons ui/visually-hidden',
     'message-rail': 'base ui/popup',
