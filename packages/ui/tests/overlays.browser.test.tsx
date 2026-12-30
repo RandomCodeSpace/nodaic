@@ -859,6 +859,17 @@ describe('Tabs', () => {
 });
 
 describe('Toast', () => {
+  test('an empty place costs no listeners of its own', async () => {
+    // React adds about 140 listeners to each container of a portal, and this one is there from the start of each page.
+    const add = vi.spyOn(EventTarget.prototype, 'addEventListener');
+    onTestFinished(() => add.mockRestore());
+    await render(<Toaster />);
+    const place = document.querySelector('.nd-toaster');
+    expect(place?.parentElement?.parentElement).toBe(document.body);
+    const on = add.mock.contexts.filter((target) => target === place || target === place?.parentElement);
+    expect(on).toEqual([]);
+  });
+
   test('a call from anywhere shows a message with an action', async () => {
     const undo = vi.fn<() => void>();
     await render(<Toaster />);
