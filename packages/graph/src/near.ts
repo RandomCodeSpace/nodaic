@@ -55,6 +55,10 @@ export function watchSize(element: Element, tell: TellSize): Tell {
   };
 }
 
+/** The size of the letters of the page, for a limit that the CSS has in rem. */
+export const remOfPage = (): number =>
+  Number.parseFloat(getComputedStyle(document.documentElement).fontSize) || 16;
+
 const looks = new Set<Tell>();
 let look = 0;
 let stopLook: Tell | undefined;

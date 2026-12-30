@@ -1,7 +1,11 @@
 /* A graph in a text, for example in an answer. It is there to read: what only helps to arrange nodes does not show. */
 @layer nodaic.parts {
   .nd-graph[data-embedded] {
-    container: nd-graph / size;
+    /*
+     * Not a container: each one makes the browser do the layout before the style, in each picture while a long page scrolls.
+     * The script of the live graph says if the place is low. Its size still does not depend on what is in it.
+     */
+    contain: size style;
 
     & .nd-graph-dots,
     & > .nd-graph-stage::before {
@@ -29,11 +33,9 @@
 
     /* In a low place they would cover a step, and there all of the graph is visible. */
     @media (hover: hover) {
-      @container nd-graph (height >= 11rem) {
-        &:hover .nd-graph-controls {
-          opacity: 1;
-          pointer-events: auto;
-        }
+      &:hover .nd-graph-live:not([data-low]) > .nd-graph-controls {
+        opacity: 1;
+        pointer-events: auto;
       }
     }
 

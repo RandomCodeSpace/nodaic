@@ -302,13 +302,16 @@
     }
   }
 
-  /* A soft edge says that a wide picture goes on. See `fade.css` of `@nodaic/ui`. */
+  /*
+   * A soft edge says that a wide picture goes on. See `fade.css` of `@nodaic/ui`. `data-fits` comes from the script: a picture
+   * that is complete in its place has no animation. HTML without a script always has them.
+   */
   @supports (animation-timeline: scroll()) {
     .nd-graph-picture > .nd-graph-paper {
       scrollbar-width: none;
     }
 
-    .nd-graph-picture > .nd-graph-paper:not(:focus-visible) {
+    .nd-graph-picture > .nd-graph-paper:not(:focus-visible, [data-fits]) {
       mask-image: var(--nd-fade-on)
         linear-gradient(
           to right,
@@ -328,7 +331,7 @@
         0 calc(100% + 1px);
     }
 
-    [dir='rtl'] .nd-graph-picture > .nd-graph-paper:not(:focus-visible) {
+    [dir='rtl'] .nd-graph-picture > .nd-graph-paper:not(:focus-visible, [data-fits]) {
       mask-image: var(--nd-fade-on)
         linear-gradient(
           to left,

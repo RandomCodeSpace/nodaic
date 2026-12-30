@@ -1,7 +1,7 @@
 import { useLayoutEffect, useStarted } from '@nodaic/ui/internal';
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { isVertical } from '../geometry.ts';
-import { watchNear, watchSize } from '../near.ts';
+import { remOfPage, watchNear, watchSize } from '../near.ts';
 import type { GraphSize } from '../types.ts';
 import type { GraphWords } from '../words.ts';
 import { faultOf, limitsOf, type MermaidFault, type MermaidLimits } from './fault.ts';
@@ -117,6 +117,25 @@ export function useWidth(area: RefObject<HTMLElement | null>): number {
     [area],
   );
   return width;
+}
+
+/** The head of a block has two lines below this width, in rem. The CSS has the same number. */
+const narrow = 26;
+
+/** `undefined` until it is measured, which is before the browser shows the part. */
+export function useNarrow(block: RefObject<HTMLElement | null>): boolean | undefined {
+  const [isNarrow, setNarrow] = useState<boolean>();
+  useLayoutEffect(() => {
+    if (block.current) setNarrow(block.current.clientWidth < narrow * remOfPage());
+  }, [block]);
+  useEffect(
+    () =>
+      block.current
+        ? watchSize(block.current, (width) => setNarrow(width < narrow * remOfPage()))
+        : undefined,
+    [block],
+  );
+  return isNarrow;
 }
 
 export interface ShownFlow {
