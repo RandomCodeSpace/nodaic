@@ -40,8 +40,8 @@ export function cutName(path: string): { folder: string; start: string; end: str
   return { folder: path.slice(0, at), start: name.slice(0, cut), end: name.slice(cut) };
 }
 
-/** The complete name. It breaks after a "/" if there is not enough room. */
-export function FullName({ path }: FileNameProps): ReactElement {
+/** The complete name. It breaks after a "/" if there is not enough room. `children` stay beside a name that is not long. */
+export function FullName({ path, children }: FileNameProps & { children?: ReactElement }): ReactElement {
   const at = Math.max(path.lastIndexOf('/'), path.lastIndexOf('\\'), -1) + 1;
   return (
     <>
@@ -58,7 +58,13 @@ export function FullName({ path }: FileNameProps): ReactElement {
             </Fragment>
           ))}
       </span>
-      {path.slice(at)}
+      {children ? (
+        <span className="nd-full-name-end nd" data-short={path.length - at <= 24 ? '' : undefined}>
+          {path.slice(at)} {children}
+        </span>
+      ) : (
+        path.slice(at)
+      )}
     </>
   );
 }

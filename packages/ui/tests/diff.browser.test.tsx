@@ -261,10 +261,10 @@ describe('the head', () => {
       await screen.rerender(<Head low oldPath={oldPath} />);
       expect(middleOf('aside')).toBeCloseTo(middleOf('count'), -1);
       expect(boxOf('head').right - boxOf('aside').right).toBeLessThan(14);
-      expect(boxOf('path').right).toBeLessThanOrEqual(boxOf('count').left);
+      expect(boxOf('count').right).toBeLessThanOrEqual(boxOf('aside').left);
       // The ending of the name stays.
       const end = document.querySelector('.nd-cut-name-end')?.getBoundingClientRect() ?? new DOMRect();
-      expect(boxOf('path').right).toBeGreaterThanOrEqual(end.right - 0.5);
+      expect(boxOf('count').left).toBeGreaterThanOrEqual(end.right + 7);
       expect(boxOf('path').width).toBeGreaterThan(80);
     }
     // Only the new name shows, but a screen reader hears both.
@@ -320,6 +320,62 @@ describe('the head', () => {
       await screen.unmount();
     }
   });
+
+  const deep = 'packages/server/src/components/session-store.ts';
+  test.each(
+    [340, 390, 600, 1000].flatMap((width) =>
+      [
+        { path: 'a.css' },
+        { path: deep },
+        { path: deep, oldPath: 'src/old.ts' },
+        { path: deep, size: 'small' as const },
+      ].map((file) => ({ width, file, name: `${file.path} ${file.oldPath ?? ''} ${file.size ?? ''}` })),
+    ),
+  )(
+    'has its counts 8 px behind the name, and only `aside` at the end: $width px, $name',
+    async ({ width, file }) => {
+      await page.viewport(width, 700);
+      const aside = (
+        <>
+          <Checkbox>Read</Checkbox>
+          <IconButton size="small" label="Copy">
+            <CopyIcon />
+          </IconButton>
+        </>
+      );
+      for (const more of [{}, { aside }]) {
+        const screen = await render(<Diff {...file} hunks={small} added={1204} removed={35} {...more} />);
+        const [count, all] = [boxOf('count'), boxOf('head')];
+        expect(count.width).toBeGreaterThan(60);
+        expect(count.right).toBeLessThanOrEqual(all.right - 5);
+        const part = [
+          ...document.querySelectorAll('.nd-diff-path .nd-cut-name-end, .nd-diff-path .nd-cut-name-start'),
+        ].at(-1);
+        if (part) {
+          const name = part.getBoundingClientRect();
+          // The letters of the code have a small space of their own.
+          expect(count.left - name.right).toBeGreaterThanOrEqual(7);
+          expect(count.left - name.right).toBeLessThanOrEqual(10);
+          expect(name.left).toBeGreaterThanOrEqual(all.left + 11);
+        }
+        const last = document.querySelector('.nd-full-name-end')?.firstChild;
+        if (last) {
+          const text = document.createRange();
+          text.selectNode(last);
+          const { right, bottom } = text.getBoundingClientRect();
+          // The counts are on the line of the new name.
+          expect(Math.abs(bottom - count.bottom)).toBeLessThan(6);
+          expect(count.left - right).toBeLessThanOrEqual(10);
+        }
+        if ('aside' in more) {
+          expect(all.right - boxOf('aside').right).toBeLessThanOrEqual(9);
+          const isBelow = boxOf('aside').top >= count.bottom - 2;
+          expect(isBelow || boxOf('aside').left >= count.right + 8).toBe(true);
+        }
+        await screen.unmount();
+      }
+    },
+  );
 
   test.each(['paper', 'transit'])('has quiet words beside its controls: %s', async (look) => {
     setLook(look, 'light');
@@ -438,6 +494,39 @@ test.each([360, 1000])('the plus is never on a number, and the hover moves nothi
   expect(Number.parseFloat(mark.width)).toBeLessThanOrEqual(sign?.getBoundingClientRect().width ?? 0);
   expect(add.scrollWidth).toBeLessThanOrEqual(add.clientWidth);
 });
+
+/** Where the letters are, and not the cell. */
+const lettersOf = (cell: Element | null | undefined): number => {
+  const style = getComputedStyle(cell ?? document.body);
+  return (cell?.getBoundingClientRect().left ?? Number.NaN) + Number.parseFloat(style.paddingLeft);
+};
+
+test.each([340, 1000])(
+  'number, sign and code are three columns, and the bar starts with the numbers: %s px',
+  async (width) => {
+    await page.viewport(width, 700);
+    await render(<File hunks={small} />);
+    const row = rowOf("\tstore: 'memory'");
+    const number = row?.querySelector('.nd-diff-old')?.getBoundingClientRect() ?? new DOMRect();
+    const edge =
+      width === 340 ? number.right : (row?.querySelector('.nd-diff-new')?.getBoundingClientRect().right ?? 0);
+    const sign = row?.querySelector('.nd-diff-sign');
+    const letter = Number.parseFloat(getComputedStyle(row ?? document.body).fontSize) * 0.6;
+    const before = lettersOf(sign) - edge;
+    const after = (sign?.getBoundingClientRect().right ?? 0) - lettersOf(sign) - letter;
+    for (const space of [before, after]) {
+      expect(space).toBeGreaterThanOrEqual(9);
+      expect(space).toBeLessThanOrEqual(12);
+    }
+    // The path, the bar and the first number start on one line.
+    const start = document.querySelector('.nd-diff')?.getBoundingClientRect().left ?? 0;
+    const text = document.createRange();
+    text.selectNodeContents(document.querySelector('.nd-diff-range') ?? document.body);
+    expect(text.getBoundingClientRect().left - start).toBeCloseTo(12, 0);
+    expect(boxOf('path').left - start).toBeCloseTo(12, 0);
+    expect(number.right - 2 * letter - start).toBeCloseTo(12, 0);
+  },
+);
 
 test('the two numbers stay in a panel of 475 px, and a phone has one', async () => {
   await render(<File hunks={small} />);

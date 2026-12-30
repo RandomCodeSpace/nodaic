@@ -43,7 +43,7 @@ import {
 import type { DiffHunk, DiffStatus } from './diff-parse.ts';
 import { useDiffWords, type DiffWords as Words } from './diff-words.ts';
 import { useLayoutEffect } from './use-layout-effect.ts';
-import { FileName, FullName } from './file-name.tsx';
+import { cutName, FileName, FullName } from './file-name.tsx';
 import { ArrowRightIcon, CloseIcon, EditIcon } from './icons.tsx';
 import { TextArea } from './input.tsx';
 import type { NativeProps } from './native-props.ts';
@@ -228,7 +228,9 @@ export const Diff = withRef(function Diff<Path extends string>(
   const textless = now === 'binary' || now === 'unchanged' || now === 'whitespace';
   const given = textless ? undefined : hunks;
   const [sum, minus] = useMemo(() => [count(given, 'added'), count(given, 'removed')], [given]);
-  const counted = given !== undefined || added !== undefined || removed !== undefined;
+  const [plus, less] = [added ?? sum, removed ?? minus];
+  // They stand directly behind the name, because they are about this file. `aside` is alone at the end.
+  const counts = <DiffCount added={plus} removed={less} />;
   return (
     <section
       {...rest}
@@ -253,13 +255,8 @@ export const Diff = withRef(function Diff<Path extends string>(
             }
           </Tag>
         ) : null}
-        {small || !moved ? (
-          <span
-            className="nd-diff-path nd"
-            data-nd-name={small ? undefined : path.slice(path.search(/[^/\\]*$/))}
-            title={path}
-            translate="no"
-          >
+        {small ? (
+          <span className="nd-diff-path nd" title={path} translate="no">
             <span className="nd-diff-names nd" dir="ltr">
               {moved ? (
                 <>
@@ -270,10 +267,11 @@ export const Diff = withRef(function Diff<Path extends string>(
                   </span>
                 </>
               ) : null}
-              <FileName path={path} inOne={!small} />
+              <FileName path={path} />
             </span>
+            {counts}
           </span>
-        ) : (
+        ) : moved ? (
           <span className="nd-diff-path nd" data-full="" dir="ltr" translate="no">
             <span className="nd-diff-from nd">
               <FullName path={oldPath} />
@@ -281,10 +279,13 @@ export const Diff = withRef(function Diff<Path extends string>(
             <span className="nd-diff-to nd">
               <ArrowRightIcon />
             </span>{' '}
-            <FullName path={path} />
+            <FullName path={path}>{counts}</FullName>
           </span>
+        ) : (
+          <OneName path={path} added={plus} removed={less}>
+            {counts}
+          </OneName>
         )}
-        {counted ? <DiffCount added={added ?? sum} removed={removed ?? minus} /> : null}
         {now === 'loading' ? <Spinner label={words.loading} /> : null}
         {aside ? <span className="nd-diff-aside nd">{aside}</span> : null}
       </div>
@@ -334,6 +335,50 @@ export const Diff = withRef(function Diff<Path extends string>(
     </section>
   );
 });
+
+/**
+ * The path and its counts in one line. The attribute has the shortest form that a person can use: the name without its folder,
+ * and the counts. CSS takes its width to know if the head needs a second line.
+ */
+function OneName({
+  path,
+  added,
+  removed,
+  children,
+}: {
+  path: string;
+  added: number;
+  removed: number;
+  children: ReactElement;
+}): ReactElement {
+  const { folder, start, end } = cutName(path);
+  const shortest = [start + end, added > 0 && `+${String(added)}`, removed > 0 && `−${String(removed)}`];
+  return (
+    <span
+      className="nd-diff-path nd"
+      data-nd-name={shortest.filter(Boolean).join(' ')}
+      title={path}
+      translate="no"
+    >
+      <span className="nd-diff-names nd" dir="ltr">
+        {/* A screen reader and a copy would take the parts as different words. */}
+        <span className="nd-hidden nd">{path}</span>
+        {folder === '' ? null : (
+          <span className="nd-cut-name-folder nd" aria-hidden="true">
+            {folder}
+          </span>
+        )}
+        <span className="nd-diff-own nd">
+          <span className="nd-cut-name-own nd" aria-hidden="true">
+            <span className="nd-cut-name-start nd">{start}</span>
+            {end === '' ? null : <span className="nd-cut-name-end nd">{end}</span>}
+          </span>
+          {children}
+        </span>
+      </span>
+    </span>
+  );
+}
 
 const none: readonly never[] = [];
 
