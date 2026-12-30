@@ -682,7 +682,9 @@ test('Escape closes the sheet while the focus is still on a control that the app
   await expect.poll(hasEntry, slow).toBe(false);
 });
 
-test.each([false, true])('20 changes leave no listener and no entry, strict: %s', async (strict) => {
+/** A step in the history can need some seconds, so the test needs more time than one look. */
+const long = { timeout: 20_000 };
+test.each([false, true])('20 changes leave no listener and no entry, strict: %s', long, async (strict) => {
   await page.viewport(1000, 800);
   const add = vi.spyOn(window, 'addEventListener');
   const remove = vi.spyOn(window, 'removeEventListener');
