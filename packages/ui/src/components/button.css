@@ -213,6 +213,7 @@
             [aria-pressed='true'],
             [data-raised],
             :focus-visible,
+            [data-nd-lifted],
             [data-popup-open],
             [aria-haspopup][aria-expanded='true'],
             :hover

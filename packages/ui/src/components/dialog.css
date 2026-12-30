@@ -512,6 +512,8 @@
       margin: 0;
       padding-block-end: max(var(--nd-modal-space), env(safe-area-inset-bottom) - var(--nd-keyboard, 0px));
       border-radius: var(--nd-radius-window) var(--nd-radius-window) 0 0;
+      /* A drawer and the sheet of a menu have their ground from a different rule. */
+      corner-shape: var(--nd-corner);
       transform: translateY(var(--nd-pull, 0px));
 
       &[data-starting-style],

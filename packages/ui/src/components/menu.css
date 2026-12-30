@@ -37,6 +37,8 @@
 
     &:focus,
     &[aria-expanded='true'] {
+      /* The radius is in `popup.css`. */
+      corner-shape: var(--nd-corner);
       background: var(--nd-menu-tint);
     }
 

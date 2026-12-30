@@ -1,7 +1,6 @@
 @layer nodaic.parts {
   .nd-link {
     --nd-prose-ink: currentColor;
-    border-radius: var(--nd-radius-xs);
     color: var(--nd-link);
     text-decoration: underline;
     text-decoration-thickness: from-font;
@@ -12,6 +11,12 @@
     &:focus-visible {
       outline: 2px solid var(--nd-focus);
       outline-offset: 1px;
+    }
+
+    /* Only where a person sees the corners: with one, a long name that is cut would lose the ends of its line. */
+    &:is(:focus-visible, [data-nd-flash]) {
+      border-radius: var(--nd-radius-xs);
+      corner-shape: var(--nd-corner);
     }
 
     @media (hover: hover) {
