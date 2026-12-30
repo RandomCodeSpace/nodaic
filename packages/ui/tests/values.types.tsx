@@ -282,6 +282,21 @@ export const places = [
   // @ts-expect-error -- a question always has a visible title
   <ui.ConfirmDialog key="" trigger={button} aria-label="Stop?" confirmLabel="Stop" onConfirm={run} />,
   <ui.Reader key="" anchor={null} open={on} onOpenChange={run} title="report.pdf" />,
+  <ui.Reader
+    key=""
+    anchor={null}
+    open={on}
+    onOpenChange={run}
+    title="report.pdf"
+    aside="3 of 12"
+    hints={[{ keys: 'J', label: 'Next' }]}
+    showAnchor
+  />,
+  <ui.Dialog key="" trigger={button} title="Files" aside="3" hints={[{ keys: 'J', label: 'Next' }]} />,
+  // @ts-expect-error -- without a title, there is no head with a place for it
+  <ui.Dialog key="" trigger={button} aria-label="Files" aside="3" />,
+  // @ts-expect-error -- a key needs a text that says what it does
+  <ui.Dialog key="" trigger={button} title="Files" hints={[{ keys: 'J' }]} />,
   // @ts-expect-error -- the reader must know its row
   <ui.Reader key="" open={on} onOpenChange={run} title="report.pdf" />,
   // @ts-expect-error -- the application opens a reader
@@ -1356,6 +1371,16 @@ export const quietNames = [
   <ui.CodeBlock key="" code="ls" title="Command" />,
   // @ts-expect-error -- the title is the name already
   <ui.CodeBlock key="" code="ls" title="Command" label="The command" />,
+  <ui.ShellBlock
+    key=""
+    entries={[{ command: 'ls' }, { command: 'pwd', output: '/home' }]}
+    height="small"
+    follow
+  />,
+  // @ts-expect-error -- an output has a command
+  <ui.ShellBlock key="" entries={[{ output: '/home' }]} />,
+  // @ts-expect-error -- the look has the prompt
+  <ui.ShellBlock key="" entries={[]} prompt=">" />,
 ];
 
 /** A code for the camera of a phone. */

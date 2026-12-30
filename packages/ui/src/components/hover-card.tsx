@@ -132,12 +132,18 @@ function Card({ link, card, close, children }: CardProps): ReactElement | null {
   useLayoutEffect(() => {
     if (!control || !box.current) return undefined;
     const place = box.current;
+    const { direction } = getComputedStyle(control);
     const update = (): void => {
       const from = control.getBoundingClientRect();
-      moveBeside(place, from, roomBeside(from, 'bottom', place.offsetHeight).side, 'center');
+      moveBeside(
+        place,
+        from,
+        roomBeside(from, 'bottom', place.offsetHeight).side,
+        direction === 'rtl' ? 'right' : 'left',
+      );
     };
     update();
-    place.dir = getComputedStyle(control).direction;
+    place.dir = direction;
     const size = new ResizeObserver(update);
     size.observe(place);
     window.addEventListener('scroll', update, { capture: true, passive: true });

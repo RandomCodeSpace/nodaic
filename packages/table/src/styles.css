@@ -153,6 +153,8 @@
     }
 
     & > .nd-data-progress {
+      /* It lies on the head, and a press goes through it. */
+      pointer-events: none;
       position: absolute;
       z-index: 4;
       /* Between the round corners. */

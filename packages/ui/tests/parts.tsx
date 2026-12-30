@@ -128,6 +128,13 @@ export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<E
       lineNumbers
     />
   ),
+  ShellBlock: (
+    <ui.ShellBlock
+      label="The build"
+      running
+      entries={[{ command: 'pnpm install', output: 'Done in 4.1s' }, { command: 'pnpm build --mode "a"' }]}
+    />
+  ),
   ColorChoice: (
     <ui.ColorChoice
       label="Color of the label"

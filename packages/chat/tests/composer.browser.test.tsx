@@ -3,7 +3,15 @@ import { Button, IconButton, MenuItem, ScrollArea, SearchIcon, Text } from '@nod
 import { describe, expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
-import { Composer, FileCard, Suggestions, type ComposerMark, type ComposerProps } from '../src/index.ts';
+import {
+  Composer,
+  Conversation,
+  FileCard,
+  Message,
+  Suggestions,
+  type ComposerMark,
+  type ComposerProps,
+} from '../src/index.ts';
 import { expectNoFaults, setLook } from './setup.ts';
 import './story.css';
 import { commands, people } from './story.tsx';
@@ -43,6 +51,11 @@ function Raised(): ReactElement {
 function edge(): string {
   const { outlineStyle, outlineWidth } = getComputedStyle(find('.nd-composer'));
   return outlineStyle === 'none' ? '' : outlineWidth;
+}
+
+/** The field has the focus with its calm ring, and without the strong line. */
+function calm(): boolean {
+  return edge() === '' && getComputedStyle(find('.nd-composer')).boxShadow.includes('0px 0px 0px 4px');
 }
 
 function area(): HTMLTextAreaElement {
@@ -453,16 +466,17 @@ describe('the line of the application', () => {
     const surface = (): string => getComputedStyle(find('.nd-composer')).backgroundColor;
     const height = find('.nd-composer').offsetHeight;
     const before = surface();
+    expect(calm()).toBe(false);
     await field.click();
     expect(surface()).toBe(before);
-    expect(edge()).toBe('1px');
+    expect(calm()).toBe(true);
     await screen.rerender(<Composer onSend={nothing} raised above={<Nothing />} attachments={<Nothing />} />);
     expect(find('.nd-composer').offsetHeight).toBe(height);
     await screen.rerender(<Composer onSend={nothing} raised above="A quoted line" />);
     expect(find('.nd-composer').offsetHeight).toBeGreaterThan(height + 10);
   });
 
-  test('a raised field has the strong line only after a key', async () => {
+  test('the strong line shows only after a key, and a press gives a calm ring', async () => {
     await render(<Raised />);
     const open = button('Open');
     const search = page.getByRole('textbox', { name: 'Search' });
@@ -470,7 +484,7 @@ describe('the line of the application', () => {
     // A press on a button that gives the focus
     await open.click();
     await expect.element(field).toHaveFocus();
-    expect(edge()).toBe('1px');
+    expect(calm()).toBe(true);
     // The Tab key, and back with it
     await userEvent.keyboard('{Shift>}{Tab}{/Shift}');
     expect(edge()).toBe('');
@@ -480,7 +494,7 @@ describe('the line of the application', () => {
     await userEvent.keyboard('A text');
     expect(edge()).toBe('2px');
     await userEvent.click(field);
-    expect(edge()).toBe('1px');
+    expect(calm()).toBe(true);
     // A key that opens the field
     open.element().focus();
     await userEvent.keyboard('/');
@@ -490,13 +504,13 @@ describe('the line of the application', () => {
     search.element().focus();
     await userEvent.keyboard('x');
     await expect.element(field).toHaveFocus();
-    expect(edge()).toBe('1px');
+    expect(calm()).toBe(true);
     // The application, a long time after a key
     open.element().focus();
     await userEvent.keyboard('{Shift>}{/Shift}{ArrowDown}');
     await new Promise((resolve) => setTimeout(resolve, 1100));
     area().focus();
-    expect(edge()).toBe('1px');
+    expect(calm()).toBe(true);
     await expectNoFaults(find('.nd-composer'));
   });
 
@@ -770,3 +784,87 @@ test.runIf(import.meta.env['VITE_SHOTS'])(
   },
   60_000,
 );
+
+const type = (part: string): string => {
+  const { fontSize, lineHeight, fontFamily, letterSpacing } = getComputedStyle(find(part));
+  return [fontSize, lineHeight, fontFamily, letterSpacing].join(' ');
+};
+const oneMark = (): ComposerMark[] => [{ from: 4, to: 8, tone: 'info' }];
+const sizeOf = (name: string): number[] => {
+  const { width, height } = button(name).element().getBoundingClientRect();
+  return [width, height];
+};
+
+describe('the draft', () => {
+  test.each(['medium', 'large'] as const)('has the letters of a message: %s', async (size) => {
+    await render(
+      <Conversation
+        size={size}
+        dock={
+          <Composer
+            raised
+            onSend={nothing}
+            defaultValue="A @name"
+            marks={() => [{ from: 2, to: 7, tone: 'info' }]}
+          />
+        }
+      >
+        <Message from="user">A text</Message>
+      </Conversation>,
+    );
+    expect(type('.nd-composer-text')).toBe(type('.nd-message-body'));
+    expect(type('.nd-composer-mirror')).toBe(type('.nd-message-body'));
+  });
+
+  test('alone, it is large with `size`, and a suggestion is in italics', async () => {
+    await render(<Composer size="large" onSend={nothing} ghostText="Run the tests" />);
+    expect(getComputedStyle(find('.nd-composer-text')).fontSize).toBe('15px');
+    expect(type('.nd-composer-ghost')).toBe(type('.nd-composer-text'));
+    expect(getComputedStyle(find('.nd-composer-hint')).fontStyle).toBe('italic');
+    expect(getComputedStyle(find('.nd-composer-text')).fontStyle).toBe('normal');
+  });
+
+  test('a mark has room at its sides, and moves no letter', async () => {
+    const text = 'Ask @ada for it';
+    await render(<Composer onSend={nothing} defaultValue={text} marks={oneMark} />);
+    const line = document.createRange();
+    line.selectNodeContents(find('.nd-composer-line'));
+    const { width } = line.getBoundingClientRect();
+    find('.nd-composer-line').textContent = text;
+    line.selectNodeContents(find('.nd-composer-line'));
+    expect(line.getBoundingClientRect().width).toBeCloseTo(width, 1);
+  });
+});
+
+test('a file in the field is small and flat, and keeps its height with a bar', async () => {
+  await render(
+    <Composer
+      raised
+      onSend={nothing}
+      attachments={
+        <>
+          <FileCard name="a.csv" size={48_210} onRemove={nothing} />
+          <FileCard name="b.pdf" progress={0.4} onRemove={nothing} />
+          <FileCard name="notes" />
+          <FileCard name={`${'long'.repeat(20)}.zip`} size={10} />
+          <FileCard name="c.zip" variant="card" />
+        </>
+      }
+    />,
+  );
+  const cards = [...document.querySelectorAll('.nd-file-card')];
+  const flat = cards.slice(0, 4);
+  expect(flat.map((card) => card.getBoundingClientRect().height)).toEqual([44, 44, 44, 44]);
+  expect(flat.map((card) => getComputedStyle(card).boxShadow)).toEqual(['none', 'none', 'none', 'none']);
+  expect(cards[0]?.getBoundingClientRect().width).toBeLessThan(180);
+  expect(cards[3]?.getBoundingClientRect().width).toBe(256);
+  expect(cards[4]?.getBoundingClientRect().height).toBeGreaterThan(50);
+  await expectNoFaults();
+});
+
+test('stop has the size of the send button', async () => {
+  await render(<Composer onSend={nothing} running onStop={nothing} sendWhileRunning />);
+  expect(sizeOf('Stop')).toEqual([32, 32]);
+  expect(sizeOf('Send')).toEqual([32, 32]);
+  await expectNoFaults();
+});

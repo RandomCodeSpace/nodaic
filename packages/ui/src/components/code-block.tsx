@@ -1,12 +1,12 @@
 'use client';
 
-import { memo, useRef, type ForwardedRef, type ReactElement, type ReactNode, type RefObject } from 'react';
+import { memo, useRef, type ForwardedRef, type ReactElement, type ReactNode } from 'react';
+import { Part, parts, useFollow, whole } from './code-text.tsx';
 import { drawToken as draw, type CodeToken } from './code-token.tsx';
 import { CopyButton } from './copy-button.tsx';
 import { cx } from './cx.ts';
 import type { NativeProps } from './native-props.ts';
 import { oneOf } from './one-of.ts';
-import { useLayoutEffect } from './use-layout-effect.ts';
 import { useScrollStop } from './use-scroll-stop.ts';
 import { withRef } from './with-ref.ts';
 import { useWords } from './words.tsx';
@@ -138,21 +138,6 @@ export const CodeBlock = withRef(function CodeBlock(
   );
 });
 
-/**
- * Holds the end of the box while its content grows. It compares the position with the height before the change, so it
- * needs no scroll event, and a scroll up counts at once.
- */
-function useFollow(box: RefObject<HTMLElement | null>, active: boolean): void {
-  const before = useRef(0);
-  useLayoutEffect(() => {
-    const element = box.current;
-    if (!active || !element) return;
-    if (element.scrollTop + element.clientHeight >= before.current - 8)
-      element.scrollTo({ top: element.scrollHeight, behavior: 'instant' });
-    before.current = element.scrollHeight;
-  });
-}
-
 type CodeLine = string | readonly CodeToken[];
 
 function linesOf(code: CodeBlockProps['code']): readonly CodeLine[] {
@@ -163,20 +148,6 @@ function textOf(code: CodeBlockProps['code']): string {
   if (typeof code === 'string') return code;
   return code.map((line) => line.map((token) => token.text).join('')).join('\n');
 }
-
-const size = 100;
-
-/** A long text in parts of 100 lines. While a log grows, only its last part draws again. */
-function parts(code: string): string[] {
-  const lines = code.split('\n');
-  const result: string[] = [];
-  for (let at = 0; at < lines.length; at += size) result.push(lines.slice(at, at + size).join('\n'));
-  return result;
-}
-
-const Part = memo(function Part({ text, wrap }: { text: string; wrap: boolean }): ReactElement {
-  return <span className="nd-code-part nd">{wrap ? whole([{ text }]) : text}</span>;
-});
 
 interface LineProps {
   line: CodeLine;
@@ -200,42 +171,3 @@ const Line = memo(function Line({ line, number, marked, last, wrap }: LineProps)
     </span>
   );
 });
-
-const addTo = (list: CodeToken[], token: CodeToken, text: string): void => {
-  const last = list.at(-1);
-  if (last && last.tone === token.tone && last.kind === token.kind) last.text += text;
-  else list.push({ ...token, text });
-};
-
-/**
- * A browser breaks a line also after the hyphen of `-f`. So each word with such a sign goes into an element that does
- * not break. A word can have some tokens.
- */
-function whole(tokens: readonly CodeToken[]): ReactNode[] {
-  const result: ReactNode[] = [];
-  let word: CodeToken[] = [];
-  let free: CodeToken[] = [];
-  const end = (): void => {
-    if (word.some(({ text }) => /\W/.test(text))) {
-      result.push(...free.map((token, at) => draw(token, result.length + at)));
-      free = [];
-      result.push(
-        <span key={result.length} className="nd-code-word nd">
-          {word.map(draw)}
-        </span>,
-      );
-    } else for (const token of word) addTo(free, token, token.text);
-    word = [];
-  };
-  for (const token of tokens)
-    for (const [text] of token.text.matchAll(/\s+|\S+/g)) {
-      if (/\S/.test(text)) addTo(word, token, text);
-      else {
-        end();
-        addTo(free, token, text);
-      }
-    }
-  end();
-  result.push(...free.map((token, at) => draw(token, result.length + at)));
-  return result;
-}

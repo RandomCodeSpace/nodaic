@@ -199,8 +199,8 @@ test('a complete dialog stays away from the camera of a phone', async ({ page, b
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
   const dialog = page.getByRole('dialog', { name: 'Settings' });
   await expect(dialog).toBeVisible();
-  await expect(dialog).toHaveCSS('padding', '47px 0px 34px');
-  await expect.poll(() => dialog.boundingBox()).toEqual({ x: 0, y: 0, width: 390, height: 780 });
+  await expect(dialog).toHaveCSS('padding', '0px 0px 34px');
+  await expect.poll(() => dialog.boundingBox()).toEqual({ x: 0, y: 55, width: 390, height: 725 });
   expect((await dialog.getByRole('heading', { name: 'Settings' }).boundingBox())?.y).toBeGreaterThan(47);
 });
 

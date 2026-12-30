@@ -49,6 +49,11 @@
     -webkit-tap-highlight-color: transparent;
     transition: background-color var(--nd-fast) var(--nd-ease);
 
+    /* Beside a higher card, one line is in the middle. */
+    &:not([data-detail]) {
+      align-items: center;
+    }
+
     & > svg {
       flex: none;
       inline-size: 1rem;

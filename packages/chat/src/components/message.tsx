@@ -150,7 +150,11 @@ export const Message = withRef(function Message(
   // On a card of the user, the buttons are beside the card.
   const own = from === 'user';
   const beside = over && own && Boolean(children || attachments);
-  const files = attachments ? <div className="nd-message-files nd">{attachments}</div> : null;
+  const files = attachments ? (
+    <div className="nd-message-files nd" data-words={own && children ? '' : undefined}>
+      {attachments}
+    </div>
+  ) : null;
   return (
     <article
       {...rest}

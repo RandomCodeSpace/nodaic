@@ -5,9 +5,14 @@
     display: flex;
     flex: 0 1 auto;
     flex-direction: column;
-    min-block-size: var(--nd-body-least, 0);
+    min-block-size: 0;
     /* Room for the focus outline of a control at the edge. */
     margin: -0.25rem calc(var(--nd-body-side, 0px) * -1);
+
+    /* Only a body that scrolls has a least height. A short one is as high as its content. */
+    &:is([data-above], [data-below]) {
+      min-block-size: var(--nd-body-least, 0);
+    }
 
     /* There is more above or below. It is a plain gradient, because a mask draws the complete text again. */
     &::before,
@@ -22,13 +27,15 @@
     &[data-above]::before {
       content: '';
       inset-block-start: 0;
-      background: linear-gradient(var(--nd-float), transparent);
+      border-block-start: var(--nd-edge-line);
+      background: linear-gradient(var(--nd-surface), transparent);
     }
 
     &[data-below]::after {
       content: '';
       inset-block-end: 0;
-      background: linear-gradient(transparent, var(--nd-float));
+      border-block-end: var(--nd-edge-line);
+      background: linear-gradient(transparent, var(--nd-surface));
     }
   }
 

@@ -9,6 +9,8 @@
     border: 1px solid transparent;
     border-radius: var(--nd-radius-l);
     --nd-surface: var(--nd-float);
+    /* What stands at the edge of the popup, with 4 px between them */
+    --nd-list-radius: calc(var(--nd-radius-l) - 0.25rem);
     background: var(--nd-float);
     box-shadow: var(--nd-edge-float);
     color: var(--nd-ink);
@@ -36,7 +38,7 @@
     gap: 0.5625rem;
     min-block-size: var(--nd-row);
     padding: calc(0.25rem + var(--nd-nudge) / 2) 0.5625rem 0.25rem;
-    border-radius: var(--nd-radius-m);
+    border-radius: var(--nd-list-radius, var(--nd-radius-m));
     outline: 0;
     color: var(--nd-text);
     text-decoration: none;

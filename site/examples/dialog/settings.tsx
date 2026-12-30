@@ -1,4 +1,4 @@
-import { Button, Dialog, Heading, Row, RowList, Spacer, Stack, Switch } from '@nodaic/ui';
+import { Button, Card, Dialog, Heading, Row, RowList, Spacer, Stack, Switch } from '@nodaic/ui';
 import { useState, type ReactElement } from 'react';
 import './plain.css';
 
@@ -16,8 +16,10 @@ export default function Settings(): ReactElement {
       <Dialog trigger={<Button>Settings</Button>} header={false} size="large" aria-label="Settings">
         {(close) => (
           <>
-            <Stack direction="row" align="center" padding="s">
-              <Heading level={2}>Settings</Heading>
+            <Stack direction="row" align="center" padding="l">
+              <Heading level={2} size="m">
+                Settings
+              </Heading>
               <Spacer />
               {close}
             </Stack>
@@ -31,10 +33,14 @@ export default function Settings(): ReactElement {
                   ))}
                 </RowList>
               </Stack>
-              <Stack key={page} gap="s" padding="m">
-                {pages[page].map((label) => (
-                  <Switch key={label}>{label}</Switch>
-                ))}
+              <Stack key={page} padding="l">
+                <Card title={page}>
+                  <Stack gap="s">
+                    {pages[page].map((label) => (
+                      <Switch key={label}>{label}</Switch>
+                    ))}
+                  </Stack>
+                </Card>
               </Stack>
             </div>
           </>

@@ -1,4 +1,4 @@
-import { Reader, Row, RowList, Text } from '@nodaic/ui';
+import { Reader, Row, RowList, Tag, Text } from '@nodaic/ui';
 import { useState, type ReactElement } from 'react';
 
 const notes = [
@@ -31,7 +31,8 @@ export default function Notes(): ReactElement {
         open={row !== null}
         onOpenChange={() => setRow(null)}
         title={note?.title}
-        description={`Written by ${note?.author ?? 'nobody'}`}
+        aside={<Tag>{note?.author}</Tag>}
+        hints={[{ keys: 'Esc', label: 'Close' }]}
       >
         <Text>{note?.text}</Text>
       </Reader>

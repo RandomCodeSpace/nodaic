@@ -16,7 +16,7 @@ import { unknownVariables } from './variables.ts';
 
 const looks = ['paper', 'transit'] as const;
 const schemes: readonly Scheme[] = ['light', 'dark'];
-const pages = ['canvas', 'rail', 'panel', 'raised', 'float'] as const;
+const pages = ['canvas', 'rail', 'panel', 'raised', 'float', 'window', 'nested'] as const;
 /** The page, and the card of an own message, which can have each part in it. */
 const surfaces = [...pages, 'bubble', 'code'] as const;
 const tones = ['neutral', 'info', 'success', 'warning', 'attention', 'danger'] as const;
@@ -27,6 +27,10 @@ const text: readonly (readonly [string, readonly string[]])[] = [
   ['text', [...surfaces, 'well', 'well-focus', 'highlight', 'row-selected']],
   ['dim', [...surfaces, 'well', 'segmented', 'highlight', 'row-selected']],
   ['link', surfaces],
+  // The counts of lines also stand in rows.
+  ['added', [...surfaces, 'well', 'highlight', 'row-selected']],
+  ['removed', [...surfaces, 'well', 'highlight', 'row-selected']],
+  ['live', surfaces],
   ['on-accent', ['accent-fill', 'accent-fill-hover', 'accent-fill-press']],
   ['on-danger', ['danger-fill', 'danger-fill-hover']],
   ['on-selected', ['selected']],
@@ -86,6 +90,9 @@ describe.each(looks)('%s', (name) => {
   describe.each(schemes)('%s', (scheme) => {
     const ratio = (front: string, back: string): number =>
       contrast(color(look, front, scheme), color(look, back, scheme));
+    /** How different the lightness of two grounds is. */
+    const apart = (a: string, b: string): number =>
+      Math.abs(lightness(color(look, a, scheme)) - lightness(color(look, b, scheme)));
     const tooLow = (pairs: typeof text, limit: number): string[] =>
       pairs.flatMap(([front, backs]) =>
         backs
@@ -185,6 +192,13 @@ describe.each(looks)('%s', (name) => {
       const dialog = color(look, 'float', scheme);
       const shaded = over(color(look, 'scrim', scheme), page);
       expect(contrast(dialog, shaded)).toBeGreaterThan(contrast(dialog, page));
+    });
+
+    test('a card in a window is a visible step of the ground', () => {
+      for (const ground of ['window', 'float', 'raised'])
+        expect(apart(ground, 'nested'), ground).toBeGreaterThanOrEqual(0.006);
+      // Only an edge separates these in Transit.
+      if (name === 'paper') expect(apart('window', 'float')).toBeGreaterThanOrEqual(0.015);
     });
 
     test('a way that nobody went yet is quiet, but visible', () => {

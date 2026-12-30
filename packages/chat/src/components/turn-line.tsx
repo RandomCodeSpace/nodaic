@@ -27,6 +27,11 @@ export interface TurnChanges {
   added?: number;
   /** Lines that are away. */
   removed?: number;
+  /**
+   * Shows the changes. With it, the number of files and the counts are a button of their own at the end of the line, so one
+   * press opens them.
+   */
+  onOpen?: () => void;
 }
 
 interface TurnLineBase extends Omit<NativeProps<'div'>, 'children'> {
@@ -119,14 +124,21 @@ export const TurnLine = withRef(function TurnLine(
         {stateLabel ?? words[word]}
       </span>,
     );
-  if (running) add(given(doing) ? doing : words.running);
+  if (running)
+    add(
+      <span key="doing" className="nd-turn-live nd">
+        {given(doing) ? doing : words.running}
+      </span>,
+    );
   else add(time);
-  if (changes) add(<Changes key="changes" {...changes} />);
+  const press = changes?.onOpen;
+  const counts = changes ? <Changes key="changes" {...changes} /> : null;
+  if (!press) add(counts);
   add(children);
 
   const line = (
     <>
-      {running ? <Spinner kind="dots" tone="info" /> : null}
+      {running ? <Spinner kind="dots" className="nd-turn-live nd" /> : null}
       <span className="nd-turn-text nd">
         {facts}
         {/* A hidden box would add a space before the point. */}
@@ -143,23 +155,39 @@ export const TurnLine = withRef(function TurnLine(
   return (
     <div {...rest} ref={ref} className={cx('nd-turn nd-chat', className)} data-state={state}>
       <div className="nd-turn-row nd">
-        {folds ? (
-          <button
-            type="button"
-            className="nd-turn-line nd"
-            aria-expanded={shown}
-            // Closed, the details have no element.
-            aria-controls={shown && given(detail) ? id : undefined}
-            onClick={() => {
-              setOwn(!shown);
-              onOpenChange?.(!shown);
-            }}
-          >
-            {line}
-          </button>
-        ) : (
-          <span className="nd-turn-line nd">{line}</span>
-        )}
+        <div
+          className="nd-turn-lead nd"
+          data-folds={folds ? '' : undefined}
+          data-open={shown ? '' : undefined}
+        >
+          {folds ? (
+            <button
+              type="button"
+              className="nd-turn-line nd"
+              aria-expanded={shown}
+              // Closed, the details have no element.
+              aria-controls={shown && given(detail) ? id : undefined}
+              onClick={() => {
+                setOwn(!shown);
+                onOpenChange?.(!shown);
+              }}
+            >
+              {line}
+            </button>
+          ) : (
+            <span className="nd-turn-line nd">{line}</span>
+          )}
+          {press ? (
+            <>
+              <span className="nd-turn-point nd" aria-hidden="true">
+                ·
+              </span>
+              <button type="button" className="nd-turn-changes nd" onClick={press}>
+                {counts}
+              </button>
+            </>
+          ) : null}
+        </div>
         {given(mainAction) ? <span className="nd-turn-main nd">{mainAction}</span> : null}
         {given(actions) ? <span className="nd-turn-actions nd">{actions}</span> : null}
       </div>
@@ -183,7 +211,7 @@ function Changes({ files, added = 0, removed = 0 }: TurnChanges): ReactElement {
       {added > 0 || removed > 0 ? (
         <>
           {' '}
-          <DiffCount added={added} removed={removed} />
+          <DiffCount added={added} removed={removed} className="nd-turn-count nd" />
         </>
       ) : null}
     </>

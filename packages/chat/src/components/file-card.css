@@ -28,6 +28,18 @@
       }
     }
 
+    /* On a card, a second card would be too much. */
+    &[data-variant='compact'] {
+      gap: 0.5rem;
+      inline-size: fit-content;
+      max-inline-size: min(100%, 16rem);
+      min-block-size: 2.75rem;
+      padding: 0.125rem 0.375rem 0.125rem 0.3125rem;
+      border-radius: var(--nd-radius-m);
+      background: var(--nd-fill);
+      box-shadow: none;
+    }
+
     /* The buttons are above the name, which takes a press on each place of the card. */
     & > .nd-button {
       position: relative;
@@ -35,7 +47,9 @@
     }
 
     &[data-tone='danger'] {
-      box-shadow: inset 0 0 0 1.5px var(--nd-tone);
+      /* The border is a part of the line, so it is as large as the cards beside it. */
+      border-color: var(--nd-tone);
+      box-shadow: 0 0 0 0.5px var(--nd-tone);
     }
 
     @media (forced-colors: active) {
@@ -103,7 +117,8 @@
       &::after {
         content: '';
         position: absolute;
-        inset: 0;
+        /* On the border too, so a card of 44 px has 44 px for a finger */
+        inset: -1px;
         border-radius: inherit;
       }
     }
@@ -156,13 +171,42 @@
     overflow-wrap: anywhere;
   }
 
+  .nd-file-card[data-variant='compact'] {
+    & > .nd-file-card-kind {
+      inline-size: 2rem;
+      block-size: 2rem;
+      background: var(--nd-raised);
+      color: var(--nd-dim);
+    }
+
+    /* The bar is beside the number, so the card keeps its height. */
+    & > .nd-file-card-text {
+      gap: 0 0.5rem;
+
+      &:has(> .nd-progress) {
+        grid-template-columns: auto minmax(3rem, 1fr);
+      }
+
+      & > :is(.nd-file-card-name, .nd-file-card-error) {
+        grid-column: 1 / -1;
+      }
+
+      & > .nd-progress {
+        align-self: center;
+        inline-size: 0;
+        min-inline-size: 100%;
+        margin: 0;
+        background: var(--nd-raised);
+      }
+    }
+  }
+
   .nd-file-card[data-variant='line'] {
     & > .nd-file-card-kind {
       inline-size: auto;
       min-inline-size: 1.375rem;
       block-size: 1.375rem;
       padding-inline: 0.25rem;
-      font-size: 0.5625rem;
 
       &:has(> img) {
         inline-size: 1.375rem;

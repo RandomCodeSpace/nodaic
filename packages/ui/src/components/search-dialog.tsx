@@ -2,11 +2,11 @@
 
 import { Dialog } from '@base-ui/react/dialog';
 import { useRef, type ForwardedRef, type ReactElement, type ReactNode } from 'react';
-import { IconButton } from './button.tsx';
 import { ChoiceList, type Choice, type ChoiceHint } from './choice-list.tsx';
+import { CloseButton } from './close-button.tsx';
 import type { Name, OpenableWindow } from './closed-types.ts';
 import { cx } from './cx.ts';
-import { CloseIcon, SearchIcon } from './icons.tsx';
+import { SearchIcon } from './icons.tsx';
 import type { NativeProps } from './native-props.ts';
 import type { Closing, FinalFocus, Part } from './popup.ts';
 import { ScrollBody } from './scroll-body.tsx';
@@ -151,13 +151,7 @@ export const SearchWindow = withRef(function SearchWindow(
           value={query}
           onChange={(event) => onQueryChange(event.target.value)}
         />
-        <Dialog.Close
-          render={
-            <IconButton label={words.close}>
-              <CloseIcon />
-            </IconButton>
-          }
-        />
+        <Dialog.Close render={<CloseButton />} />
       </div>
       {tools ? <div className="nd-finder-tools nd">{tools}</div> : null}
       <div className="nd-finder-main nd">

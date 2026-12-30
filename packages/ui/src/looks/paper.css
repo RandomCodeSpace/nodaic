@@ -13,8 +13,13 @@
     --nd-panel: light-dark(#eeebe5, #191814);
     --nd-raised: light-dark(#fcfbf8, #282620);
     --nd-float: light-dark(#fcfbf8, #2b2822);
-    --nd-well: light-dark(#e7e4dc, #100f0d);
-    --nd-well-focus: light-dark(#fcfbf8, #100f0d);
+    /* A large window: a dialog that is large or complete, a drawer and a reader. A card in it is `nested`. */
+    --nd-window: light-dark(#f3f1ec, #201e1a);
+    /* A card in a window, in a popup or in a card. It has no edge, so this step is all that shows it. */
+    --nd-nested: light-dark(#f7f5f1, #25231e);
+    /* The ground of a field. In the dark it is lighter than the page and than a window, so that a field does not look like a hole. */
+    --nd-well: light-dark(#e7e4dc, #33302a);
+    --nd-well-focus: light-dark(#fcfbf8, #36332c);
     /* Over the page while a dialog is open */
     --nd-scrim: light-dark(#201a1052, #00000099);
 
@@ -30,11 +35,18 @@
     /* Lines. `line-strong` marks the limit of a control, 3:1 or more. */
     --nd-line: light-dark(#dad7cf, #38352e);
     --nd-line-strong: light-dark(#827f75, #857f72);
+    /* A line in a menu or at the foot of a list, as a picture. */
+    --nd-line-soft: linear-gradient(
+      to right,
+      transparent,
+      var(--nd-line) 1.5rem calc(100% - 1.5rem),
+      transparent
+    );
 
     /* Neutral fills. They are translucent, so they work on each surface. */
     --nd-fill: light-dark(#34291a14, #f2eee516);
-    --nd-fill-hover: light-dark(#34291a1e, #f2eee51f);
-    --nd-fill-press: light-dark(#34291a28, #f2eee52b);
+    --nd-fill-hover: light-dark(#34291a1e, #f2eee51d);
+    --nd-fill-press: light-dark(#34291a28, #f2eee526);
     --nd-track: light-dark(#dedbd2, #3b3831);
 
     /* The main action */
@@ -59,12 +71,17 @@
     --nd-knob-ring: 0.1875rem;
     /* The card with the words of the user, and the fill in it, for example of code */
     --nd-bubble: light-dark(#e1e7ee, #27323f);
-    --nd-bubble-fill: var(--nd-fill);
+    --nd-bubble-fill: light-dark(#fcfbf8, #17202a);
     --nd-radius-bubble: 1rem;
+    /* The space around the words in that card */
+    --nd-bubble-block: 0.375rem;
+    --nd-bubble-inline: 0.875rem;
     /* The ground of code: a little lower than the page, so that an answer with much code stays calm */
     --nd-code: light-dark(#eae7e0, #12110e);
     --nd-edge-code: inset 0 0 0 1px light-dark(#34291a08, #f2eee50a);
-    --nd-segmented: light-dark(#e4e0d7, #11100e);
+    /* The thin line between two commands on that ground */
+    --nd-code-rule: color-mix(in srgb, var(--nd-ink) 6%, transparent);
+    --nd-segmented: light-dark(#e4e0d7, #1f1d19);
     /* The chosen tab. It must also show on a raised surface. */
     --nd-tab: var(--nd-fill);
     --nd-on-tab: var(--nd-ink);
@@ -158,12 +175,17 @@
     --nd-edge-raised:
       0 0 0 1px light-dark(#342c1e17, #f2eee514), 0 1px 2px light-dark(#342c1e0f, #00000000),
       inset 0 1px 0 light-dark(#ffffff00, #ffffff0a);
+    /* Three depths: a card is `raised`, a menu or a popover is `float`, and a window is above all of them. */
     --nd-edge-float:
       0 0 0 1px light-dark(#342c1e14, #f2eee51c), 0 2px 6px -1px light-dark(#342c1e14, #00000000),
       0 12px 28px -6px light-dark(#342c1e29, #00000099), inset 0 1px 0 light-dark(#ffffff00, #ffffff0d);
     --nd-edge-window:
       0 0 0 1px light-dark(#342c1e14, #f2eee51f), 0 8px 16px -4px light-dark(#342c1e1a, #00000000),
       0 28px 64px -12px light-dark(#342c1e42, #000000b3), inset 0 1px 0 light-dark(#ffffff00, #ffffff0d);
+    /* Around the field of a message while a person writes in it. For the keyboard, there is the line in `focus`. */
+    --nd-edge-focus:
+      0 0 0 1px color-mix(in srgb, var(--nd-accent) 38%, transparent),
+      0 0 0 3px color-mix(in srgb, var(--nd-accent) 7%, transparent);
     --nd-edge-thumb: 0 0 0 0.5px light-dark(#00000014, #0000004d), 0 1px 2px light-dark(#00000029, #00000066);
     --nd-edge-knob: 0 1px 3px light-dark(#00000040, #00000080);
     --nd-note-line: 0px;
@@ -181,6 +203,11 @@
     --nd-text-xl-line: 1.75rem;
     --nd-text-xs: 0.75rem;
     --nd-text-xs-line: 1rem;
+    /* A text that people read for a long time: a large message, a large `Prose`, and the draft of such a message */
+    --nd-read-size: 0.9375rem;
+    --nd-read-line: calc(25 / 15);
+    --nd-read-size-touch: 1.0625rem;
+    --nd-read-line-touch: calc(27 / 17);
     --nd-weight: 400;
     --nd-weight-medium: 500;
     --nd-weight-strong: 600;
@@ -194,6 +221,10 @@
     --nd-title-s-line: 1.5rem;
     --nd-title-m: 1.0625rem;
     --nd-title-m-line: 1.5rem;
+    /* The widths of a dialog */
+    --nd-dialog-s: 27.5rem;
+    --nd-dialog-m: 35rem;
+    --nd-dialog-l: 48rem;
     /* The small head above a group, for example in a menu or beside a page */
     --nd-head-size: var(--nd-text-xs);
     --nd-head-line: var(--nd-text-xs-line);
@@ -224,6 +255,12 @@
 
     /* The light of a jump, below the text of a message, a row or a line of code. `flash.css` has its strongest moment. */
     --nd-light: light-dark(#f5c400, #664100);
+
+    /* The counts of lines, for example "+12 −3". You see a green and a red, and each one is a text of 4.5:1. */
+    --nd-added: light-dark(#1b6e47, #51b381);
+    --nd-removed: light-dark(#c10c2f, #f77b86);
+    /* The words and the points of a line that runs */
+    --nd-live: var(--nd-info);
 
     /* The lines of a diff, and the words that changed in them. Their text is `ink`, and the numbers are `dim`. */
     --nd-diff-added: light-dark(#d2f4e0, #1b442f);
