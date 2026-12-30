@@ -165,6 +165,16 @@ export function rowsOf(dataset: Part | undefined): readonly unknown[] {
   return items(source).slice(dataset && Array.isArray(items(source)[0]) && hasHead(dataset) ? 1 : 0);
 }
 
+/** How many values a series has. */
+export function valuesIn(content: Part, series: Part): number {
+  if (Array.isArray(series['data'])) return series['data'].length;
+  const dataset = datasetOf(content, series);
+  // In this form, the first cell of each row is a name.
+  return series['seriesLayoutBy'] === 'row'
+    ? items(items(dataset?.['source'])[0]).length - 1
+    : rowsOf(dataset).length;
+}
+
 /** The two axes of a series in a grid. */
 export function axesOf(content: Part, series: Part): { x: number; y: number; xAxis: Part; yAxis: Part } {
   const x = numberOf(series['xAxisIndex']) ?? 0;

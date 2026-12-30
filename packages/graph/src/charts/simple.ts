@@ -7,8 +7,8 @@ import {
   edgeOf,
   endOf,
   faint,
-  hasDots,
   plot,
+  pointsOf,
   tooltipFor,
   zoomFor,
 } from './base.ts';
@@ -117,22 +117,11 @@ export function designChart(chart: ChartData, setting: Setting): Designed {
               ),
             },
           ];
-        const dots = hasDots(visible, width);
-        // A number between two gaps has no line, so it always has its dot.
-        const points = data.map((value, row) =>
-          dots || value === null || [row - 1, row + 1].some((at) => typeof data[at] === 'number')
-            ? value
-            : { value, symbol: 'circle' },
-        );
         const line: Part = {
           ...all,
           type: 'line',
-          data: points,
-          symbol: dots ? 'circle' : 'none',
-          showAllSymbol: true,
-          symbolSize: theme.line * 1.5 + 3,
+          ...pointsOf(data, { theme, color, visible, width }),
           lineStyle: { color, width: theme.line, cap: 'round', join: 'round' },
-          itemStyle: { color, borderWidth: 0 },
           areaStyle: single ? faint(color ?? theme.accent) : undefined,
         };
         if (kind !== 'bar') return [line];

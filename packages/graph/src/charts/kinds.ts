@@ -1,6 +1,6 @@
 /* oxlint-disable oxc/no-map-spread -- the foreign option must not change, and each entry gets new fields */
 // The design of each type of series in a foreign option. The option is clean here: it has only data and arrangement.
-import { faint, halo, hasDots, textStyle } from './base.ts';
+import { faint, halo, pointsOf, textStyle } from './base.ts';
 import { mix, onColor } from './colors.ts';
 import { isPart, items, nameOf, numberOf, part, parts, textOf, valueOf, type Part } from './json.ts';
 import { fitInto, ring, spread, type Point } from './places.ts';
@@ -17,6 +17,8 @@ export interface Place {
   alone: boolean;
   /** The option has a map from numbers to colors for this series. */
   mapped: boolean;
+  /** The number of its values, also if they are in a dataset. */
+  count: number;
   /** The space that is not for the drawing, for example for the scale of the colors. */
   bottom: number;
 }
@@ -66,22 +68,24 @@ const lineOf = (series: Part, color: string, width: number): Part => ({
   ...(own(series, 'lineStyle')['opacity'] === 0 ? { opacity: 0 } : {}),
 });
 
-const line: Design = (series, { setting, color }) => {
+const line: Design = (series, { setting, color, count }) => {
   const { theme } = setting;
-  const dots = hasDots(items(series['data']).length, setting.width);
   return {
-    symbol: dots ? (series['symbol'] ?? 'circle') : 'none',
-    showAllSymbol: true,
-    symbolSize: theme.line * 1.5 + 3,
+    ...pointsOf(listOf(series), {
+      theme,
+      color,
+      visible: count,
+      width: setting.width,
+      sign: series['showSymbol'] === false ? 'none' : textOf(series['symbol']) || undefined,
+      connected: series['connectNulls'] === true,
+    }),
     lineStyle: lineOf(series, color, theme.line),
-    itemStyle: fill(color),
     label: labelFor(series, setting, theme.ink, { position: 'top' }),
     areaStyle: isPart(series['areaStyle'])
       ? series['stack']
         ? { color: textOf(own(series, 'areaStyle')['color']) || color, opacity: 0.4 }
         : faint(textOf(own(series, 'areaStyle')['color']) || color)
       : undefined,
-    data: series['data'],
     emphasis: off,
   };
 };
