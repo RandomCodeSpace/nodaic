@@ -23,7 +23,7 @@ interface CodeBlockBase extends Omit<NativeProps<'figure'>, 'children' | 'title'
   marked?: readonly number[];
   /** `quiet` has no edge and no shadow, for example for a command in a card. */
   variant?: 'panel' | 'quiet';
-  /** `hover` shows the copy button only at the pointer or the focus. A touch screen always shows it. */
+  /** Without it, the copy button shows only at the pointer or the focus. A touch screen always shows it. */
   copy?: 'always' | 'hover' | 'none';
   /** The name of the copy button, for example "Copy the command pnpm build". Use it if a page has some blocks. */
   copyLabel?: string;
@@ -67,7 +67,7 @@ export const CodeBlock = withRef(function CodeBlock(
     lineNumbers = false,
     marked,
     variant = 'panel',
-    copy = 'always',
+    copy = 'hover',
     copyLabel,
     copyText,
     wrap = false,

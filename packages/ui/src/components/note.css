@@ -47,8 +47,16 @@
     }
   }
 
-  /* A warning in a text is never smaller than the text. */
+  /* In a text, a note is a part of the text: only a line in its color, and never smaller letters. */
   .nd-prose .nd-note {
+    padding-block: 0.125rem;
+    padding-inline: 0.75rem 0;
+    border: 0;
+    border-inline-start: 2px solid var(--nd-tone);
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+    color: inherit;
     font-size: inherit;
   }
 

@@ -41,6 +41,10 @@
       font-weight: var(--nd-weight-strong);
     }
 
+    &[data-strong='medium'] {
+      font-weight: var(--nd-weight-medium);
+    }
+
     &[data-numeric] {
       font-variant-numeric: tabular-nums;
     }

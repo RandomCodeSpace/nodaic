@@ -16,5 +16,13 @@
     white-space: nowrap;
     overflow: clip;
     text-overflow: ellipsis;
+
+    &[data-quiet] {
+      padding: calc(var(--nd-nudge) / 2) 0.25rem 0;
+      border: 0;
+      background: var(--nd-fill);
+      color: var(--nd-dim);
+      line-height: 1rem;
+    }
   }
 }

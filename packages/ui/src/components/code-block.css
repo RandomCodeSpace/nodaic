@@ -74,13 +74,6 @@
     }
   }
 
-  /* A short piece of code is not wider than it must be, so the text stays the strongest part of an answer. */
-  .nd-prose .nd-code-block {
-    inline-size: fit-content;
-    min-inline-size: min(18rem, 100%);
-    max-inline-size: 100%;
-  }
-
   /*
    * A soft edge says that there is more above or below. The browser moves it with the scroll position, without a script.
    * A browser without this shows its scroll bar.
@@ -112,7 +105,8 @@
     min-block-size: 2rem;
     padding: 0.25rem 0.25rem 0 0.75rem;
     color: var(--nd-dim);
-    font-size: var(--nd-text-s);
+    font-size: var(--nd-text-xs);
+    font-weight: var(--nd-weight-medium);
     overflow-wrap: anywhere;
 
     & + pre {
