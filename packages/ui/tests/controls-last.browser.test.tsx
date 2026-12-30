@@ -48,6 +48,12 @@ const ring = (): { width: number; part: number } => {
     part: Number.parseFloat(value?.getAttribute('stroke-dasharray') ?? '0'),
   };
 };
+/** Which rows with this role have a ground. */
+const grounds = (role: string): boolean[] =>
+  [...document.querySelectorAll(`[role="${role}"]`)].map(
+    (row) => getComputedStyle(row).backgroundColor !== nothing,
+  );
+const activeOption = (): number => grounds('option').indexOf(true);
 const rowGround = (): string => style('.nd-row-ground').backgroundColor;
 /** A square of a code in pixels of CSS. */
 const squareSize = (): number => {
@@ -114,10 +120,6 @@ describe('Select', () => {
         <ui.Combobox aria-label="Search" options={modes} defaultValue="b" />
       </>,
     );
-    const grounds = (role: string): boolean[] =>
-      [...document.querySelectorAll(`[role="${role}"]`)].map(
-        (row) => getComputedStyle(row).backgroundColor !== nothing,
-      );
     find('.nd-button').focus();
     await userEvent.keyboard('{Enter}');
     await expect.poll(() => grounds('menuitemradio').filter(Boolean).length).toBe(1);
@@ -134,11 +136,10 @@ describe('Select', () => {
     await page.getByRole('combobox', { name: 'Search' }).click();
     await expect.poll(() => grounds('option').length).toBe(3);
     await userEvent.keyboard('{Home}{ArrowDown}');
-    const active = (): number => grounds('option').indexOf(true);
-    for (let step = 0; step < 3 && active() !== 2; step += 1) {
-      const before = active();
+    for (let step = 0; step < 3 && activeOption() !== 2; step += 1) {
+      const before = activeOption();
       await userEvent.keyboard('{ArrowDown}');
-      await expect.poll(active).not.toBe(before);
+      await expect.poll(activeOption).not.toBe(before);
     }
     await expect.poll(() => grounds('option')).toEqual([false, false, true]);
     expect(document.querySelectorAll('[role="option"][aria-selected="true"] .nd-check')).toHaveLength(1);
