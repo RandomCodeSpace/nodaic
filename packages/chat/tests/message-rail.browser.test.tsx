@@ -152,12 +152,7 @@ test('older and new messages keep the mark correct', async () => {
   await page.viewport(1000, 600);
   const screen = await render(<List />);
   await expect.poll(isShown).toBe(true);
-  // Known: WebKit on Linux moves the wheel in small steps. With the first one, the far messages get their real heights, and the
-  // list, which is still at its end, goes back there. So the first turn is lost, and the second one works.
-  for (let turn = 0; turn < 2 && value()?.includes(textOf(29)); turn += 1) {
-    await userEvent.wheel(view(), { delta: { y: -2500 } });
-    await new Promise((done) => setTimeout(done, 300));
-  }
+  await userEvent.wheel(view(), { delta: { y: -2500 } });
   // Firefox can scroll later than some pictures after the wheel.
   await expect.poll(value).not.toContain(textOf(29));
   await expect.poll(() => slider().getAttribute('aria-valuenow')).toBe(String(presentPlace()));

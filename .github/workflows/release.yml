@@ -1,6 +1,6 @@
 name: Release
 
-# Each change of a package in `main` publishes a test version such as 0.1.0-nightly.12. npm installs it only with
+# Each change of a package in `main` publishes a test version such as 0.2.0-nightly.12. npm installs it only with
 # `@nightly`. A tag such as v0.1.0 publishes a version for everybody. npm knows this workflow as the only publisher, so
 # there is no token. The environment `npm` permits only `main` and these tags.
 on:
@@ -26,7 +26,7 @@ concurrency:
 
 env:
   # The version of the tag, or the next test version. After a release, raise the first part.
-  VERSION: ${{ github.ref_type == 'tag' && github.ref_name || format('v0.1.0-nightly.{0}', github.run_number) }}
+  VERSION: ${{ github.ref_type == 'tag' && github.ref_name || format('v0.2.0-nightly.{0}', github.run_number) }}
 
 jobs:
   build:

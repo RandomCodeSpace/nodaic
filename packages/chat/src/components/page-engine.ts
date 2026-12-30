@@ -1,6 +1,6 @@
 // Everything that a long history does without React: it reads pages, it follows the end, and it holds the text of the
 // reader while pages come in and go out.
-import { exact, followsAfter, near, toGo } from './follow-end.ts';
+import { exact, followsAfter, goesUp, near, pause, toGo } from './follow-end.ts';
 import { goInto, moves, type Going, type GoToOptions } from './go-to.ts';
 import { pagePlace, rowOf } from './page-place.ts';
 import {
@@ -168,6 +168,8 @@ export function pageEngine<Item extends PageItem>(
   const place = pagePlace(view, list);
   /** The list stays at its end. A reader who is only near it reads something, so the text stays. */
   let following = true;
+  /** The reader wants to go up, and the list waits for the first complete step. */
+  let rising: ReturnType<typeof setTimeout> | undefined;
   /** The list must still go to its end, because the browser could not scroll yet. */
   let owes = false;
   let told = true;
@@ -223,7 +225,12 @@ export function pageEngine<Item extends PageItem>(
     told = next;
     host().atEnd(next);
   };
+  const still = (): void => {
+    clearTimeout(rising);
+    rising = undefined;
+  };
   const follow = (next: boolean, atEnd = next): void => {
+    still();
     following = next;
     tell(atEnd);
   };
@@ -335,7 +342,7 @@ export function pageEngine<Item extends PageItem>(
     }
     if (!anchored || view.scrollTop < 1) shift(true);
     // An answer grows below the reader, and nothing scrolls.
-    tell(isNearEnd());
+    if (rising === undefined) tell(isNearEnd());
   };
 
   /** Reads one time. `done` runs at once if the application has the page. */
@@ -1011,6 +1018,10 @@ export function pageEngine<Item extends PageItem>(
     later();
     if (going || (journey && following)) return;
     if (moved !== 0 && !own) direction = moved < 0 ? 'older' : 'newer';
+    if (rising !== undefined) {
+      if (moved >= 0 || own || toGo(view) < exact) return;
+      still();
+    }
     following = hasEnd() && followsAfter(view, following, moved < 0 && !own, height, input);
     tell(following || isNearEnd());
     if (!following && !journey) {
@@ -1086,8 +1097,22 @@ export function pageEngine<Item extends PageItem>(
     if (event.type === 'touchmove' && Math.abs(y - touched) > 4) want(y > touched ? 'older' : 'newer');
     touched = y;
   };
-  const person = (): void => {
+  const person = (event: Event): void => {
     input = performance.now();
+    if (!(event instanceof WheelEvent || event instanceof KeyboardEvent) || !goesUp(event)) return;
+    if (rising === undefined) {
+      if (!following || !hasEnd() || going || journey) return;
+      following = false;
+      place.mark();
+    }
+    clearTimeout(rising);
+    rising = setTimeout(() => {
+      rising = undefined;
+      // The event of a step can still come.
+      if (view.scrollTop < lastTop && toGo(view) >= exact) return;
+      following = hasEnd();
+      if (!journey) hold();
+    }, pause);
   };
   const passive = { passive: true };
   const touches = ['touchstart', 'touchmove', 'touchend', 'touchcancel'] as const;
@@ -1121,12 +1146,13 @@ export function pageEngine<Item extends PageItem>(
       if (memory !== undefined && window.items.length > 0) {
         place.mark();
         const row = place.row();
-        if ((following && hasEnd()) || !row) remember(memory, { end: true });
+        if (((following || rising !== undefined) && hasEnd()) || !row) remember(memory, { end: true });
         else remember(memory, row);
       }
       leave();
       ended = true;
       clearTimeout(timer);
+      clearTimeout(rising);
       cancelAnimationFrame(frame);
       sizes.disconnect();
       for (const name of inputs) view.removeEventListener(name, person);

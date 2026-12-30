@@ -129,13 +129,13 @@ request becomes the commit on `main`.
 
 ## Releases
 
-Each change of a package in `main` publishes a test version to npm, for example `0.1.0-nightly.12`.
+Each change of a package in `main` publishes a test version to npm, for example `0.2.0-nightly.12`.
 `npm install @nodaic/ui@nightly` gives the newest one. A normal `npm install` never gives a test version.
 
 A signed tag publishes a version for everybody. After it, raise the number in `VERSION` of `release.yml`.
 
 ```sh
-git tag -s v0.1.0 -m v0.1.0 && git push origin v0.1.0
+git tag -s v0.2.0 -m v0.2.0 && git push origin v0.2.0
 ```
 
 Only the workflow `release.yml` can publish to npm. It has no token: npm trusts exactly this workflow of this repository.

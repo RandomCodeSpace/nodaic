@@ -37,3 +37,23 @@ export function followsAfter(
   // a person. If the field below grew, the browser stops at the old end.
   return toGo(view, height) < (performance.now() - input < recent ? exact : near);
 }
+
+/**
+ * After a wish to go up, the list does not follow for so long, in milliseconds. A browser can start with a step of less than
+ * a pixel, and a write of the place in this moment stops its scroll. If nothing moved then, for example because a box in a
+ * message took the wheel, the list follows again.
+ */
+export const pause = 200;
+
+/** Does this turn of the wheel, or this key, go up? */
+export function goesUp(event: {
+  type: string;
+  deltaY?: number;
+  key?: string;
+  shiftKey: boolean;
+  ctrlKey: boolean;
+}): boolean {
+  if (event.type === 'wheel') return !event.ctrlKey && (event.deltaY ?? 0) < 0;
+  const { key } = event;
+  return key === 'ArrowUp' || key === 'PageUp' || key === 'Home' || (key === ' ' && event.shiftKey);
+}
