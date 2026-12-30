@@ -1,13 +1,5 @@
 /* The parts of `SearchDialog`. Its place, its size and its first line are in `dialog.css`. */
 @layer nodaic.parts {
-  @media (width < 40rem) {
-    .nd-modal.nd-finder {
-      --nd-search-top: 0.5rem;
-      inline-size: calc(100vw - 1rem);
-      max-block-size: calc(var(--nd-room, 100dvh) - 1rem);
-    }
-  }
-
   .nd-finder-tools {
     flex: none;
     padding: 0.5rem 0.875rem 0;

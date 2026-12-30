@@ -15,10 +15,11 @@ import {
 } from 'react';
 import { Button, type ButtonProps } from './button.tsx';
 import type { ChoiceHint } from './choices.tsx';
-import { CloseButton } from './close-button.tsx';
+import { CloseButton, CloseWord } from './close-button.tsx';
 import type { Name, OpenableWindow } from './closed-types.ts';
 import { cx } from './cx.ts';
 import { DialogFrame, Hints, type DialogFrameProps } from './dialog-frame.tsx';
+import { firstFocus } from './first-focus.ts';
 import type { SearchInputProps } from './input.tsx';
 import type { NativeProps } from './native-props.ts';
 import { oneOf } from './one-of.ts';
@@ -157,11 +158,11 @@ const SearchedDialog = withRef(function SearchedDialog(
       className={cx('nd-search-window', className)}
       data-wide={size === 'large' ? '' : undefined}
     >
-      {(close) => (
+      {() => (
         <>
           <div ref={head} className="nd-dialog-search nd">
             {search}
-            {close}
+            <OwnClose word />
           </div>
           <ScrollBody className="nd-dialog-found nd" box={results}>
             {children}
@@ -218,6 +219,7 @@ const PlainDialog = withRef(function PlainDialog(
       {...rest}
       ref={ref}
       kind="dialog"
+      first={firstFocus}
       state={state}
       className={cx('nd-sheet nd-dialog nd-modal-bare nd-dialog-plain', className)}
     >
@@ -229,9 +231,9 @@ const PlainDialog = withRef(function PlainDialog(
   );
 });
 
-function OwnClose({ className }: { className?: string }): ReactElement {
+function OwnClose({ word = false, className }: { word?: boolean; className?: string }): ReactElement {
   useCloser();
-  return <BaseDialog.Close render={<CloseButton className={className} />} />;
+  return <BaseDialog.Close render={word ? <CloseWord /> : <CloseButton className={className} />} />;
 }
 
 /** A button that closes the `Dialog`, the `Drawer` or the `Reader` around it. */

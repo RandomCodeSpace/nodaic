@@ -157,44 +157,46 @@ export const TurnLine = withRef(function TurnLine(
   return (
     <div {...rest} ref={ref} className={cx('nd-turn nd-chat', className)} data-state={state}>
       <div className="nd-turn-row nd">
-        <div
-          className="nd-turn-lead nd"
-          data-folds={folds ? '' : undefined}
-          data-open={shown ? '' : undefined}
-        >
-          {folds ? (
-            <button
-              type="button"
-              className="nd-turn-line nd"
-              aria-expanded={shown}
-              // Closed, the details have no element.
-              aria-controls={shown && given(detail) ? id : undefined}
-              onClick={() => {
-                setOwn(!shown);
-                onOpenChange?.(!shown);
-              }}
-            >
-              {line}
-            </button>
-          ) : (
-            <span className="nd-turn-line nd">{line}</span>
-          )}
-          {press ? (
-            <>
-              <span className="nd-turn-point nd" aria-hidden="true">
-                ·
-              </span>
+        {running || folds || facts.length > 0 || press ? (
+          <div
+            className="nd-turn-lead nd"
+            data-folds={folds ? '' : undefined}
+            data-open={shown ? '' : undefined}
+          >
+            {folds ? (
               <button
                 type="button"
-                className="nd-turn-changes nd"
-                aria-haspopup={changes?.opens === 'dialog' ? 'dialog' : undefined}
-                onClick={press}
+                className="nd-turn-line nd"
+                aria-expanded={shown}
+                // Closed, the details have no element.
+                aria-controls={shown && given(detail) ? id : undefined}
+                onClick={() => {
+                  setOwn(!shown);
+                  onOpenChange?.(!shown);
+                }}
               >
-                {counts}
+                {line}
               </button>
-            </>
-          ) : null}
-        </div>
+            ) : (
+              <span className="nd-turn-line nd">{line}</span>
+            )}
+            {press ? (
+              <>
+                <span className="nd-turn-point nd" aria-hidden="true">
+                  ·
+                </span>
+                <button
+                  type="button"
+                  className="nd-turn-changes nd"
+                  aria-haspopup={changes?.opens === 'dialog' ? 'dialog' : undefined}
+                  onClick={press}
+                >
+                  {counts}
+                </button>
+              </>
+            ) : null}
+          </div>
+        ) : null}
         {given(mainAction) ? <span className="nd-turn-main nd">{mainAction}</span> : null}
         {given(actions) ? <span className="nd-turn-actions nd">{actions}</span> : null}
       </div>

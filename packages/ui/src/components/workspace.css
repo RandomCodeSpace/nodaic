@@ -104,7 +104,9 @@
       inline-size: var(--nd-width);
     }
 
+    /* It lies over the content, so it takes no room from it. A small part of the page stays free for a press outside. */
     &[data-place='over'] {
+      --nd-width: clamp(240px, var(--nd-size, 320px), min(560px, 100vw - var(--nd-taken, 0px) - 48px));
       inline-size: 0;
 
       &[data-rail] {

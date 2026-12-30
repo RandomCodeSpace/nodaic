@@ -323,6 +323,19 @@
       &[data-variant='quiet'] {
         background: var(--nd-fill);
       }
+
+      &[data-variant='primary'] {
+        background: var(--nd-accent-fill-press);
+      }
+
+      &[data-variant='primary'][data-tone='danger'] {
+        background: var(--nd-danger-fill-hover);
+      }
+
+      /* Its words can be read on this ground: `looks.test.ts`. */
+      &[data-variant='danger'] {
+        background: color-mix(in srgb, var(--nd-danger) 18%, transparent);
+      }
     }
 
     &[data-variant='danger'] {
@@ -349,7 +362,7 @@
     &[data-disabled]:not([aria-busy]) {
       background: color-mix(in srgb, var(--nd-field-fill) 60%, transparent);
       box-shadow: none;
-      color: var(--nd-faint);
+      color: var(--nd-off);
     }
 
     /* The main action keeps its hue, so a person sees where it will be. */
@@ -366,7 +379,7 @@
     /* It has no ground, so its letters or its icon alone must say that it is off. */
     &[data-variant='quiet'][data-disabled]:not([aria-busy]) {
       background: transparent;
-      color: color-mix(in srgb, var(--nd-ink) 45%, transparent);
+      color: var(--nd-off);
     }
 
     &[aria-busy] {

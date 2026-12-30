@@ -16,7 +16,10 @@ filters and settings, use a [Drawer](drawer.md).
 
 The reader stands beside the list, with its top at the row. So the user can still read the list. The list is the sidebar,
 the panel, the window or the box that scrolls around the row. Without room at a side, the reader is below or above the
-row. For a button that is not in a list, for example in a bar at the bottom, it is below or above the button.
+row.
+
+For a button that is not in a list, for example a count in a text, the reader is below or above the button. If its height
+does not fit there, it is beside the button. The place stays while the content grows.
 
 The page is dim, but the row stands above the shade, so the user knows where they are. A press on it closes the reader.
 Set `showAnchor={false}` if the shade must cover the row too.

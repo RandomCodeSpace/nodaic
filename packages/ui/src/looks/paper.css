@@ -14,10 +14,13 @@
     --nd-panel: light-dark(#f3f1ec, #1c1a17);
     --nd-raised: light-dark(#fcfbf8, #282620);
     --nd-float: light-dark(#fcfbf8, #2b2822);
-    /* A large window: a dialog that is large or complete, a drawer and a reader */
+    /* A large window: a dialog that is large or complete, and a drawer */
     --nd-window: light-dark(#f3f1ec, #201e1a);
     /* A card in a large window. A card in this card has the ground of the window again. */
     --nd-window-card: light-dark(#fcfbf8, #282620);
+    /* A reader is a window for a text, and a card in it */
+    --nd-reader: light-dark(#fcfbf8, #201e1a);
+    --nd-reader-card: light-dark(#f7f5f1, #282620);
     /* A card in a small dialog, in a popup or in a card. It has no edge, so this step is all that shows it. */
     --nd-nested: light-dark(#f7f5f1, #25231e);
     /* The ground of a field. In the dark it is lighter than the page and than a window, so that a field does not look like a hole. */
@@ -32,6 +35,8 @@
     --nd-text: light-dark(#30373f, #dcd7cc);
     --nd-dim: light-dark(#55534f, #c3bdb1);
     --nd-faint: light-dark(#65635d, #a39d91);
+    /* The example text and the marks of a field that is off. Nobody must read them. */
+    --nd-off: light-dark(#8c897f, #7d776b);
     --nd-link: light-dark(#1b51a5, #8fb8f5);
     --nd-rail-title: var(--nd-dim);
 
@@ -113,7 +118,7 @@
     /* The line below an open document. Its ground shows it already. */
     --nd-tab-mark: transparent;
     --nd-box-line: 1px;
-    --nd-highlight: light-dark(#ebe8e1, #3b3830);
+    --nd-highlight: light-dark(#e5e2da, #3b3830);
     --nd-row-selected: light-dark(#d2deec, #2a3645);
     /* The line at the start of the chosen row, and the weight of its name */
     --nd-row-bar: 0rem;
@@ -407,6 +412,8 @@
     --nd-rule: 1px;
     --nd-circle-line: 3;
     --nd-circle-cap: round;
+    /* The free part of a ring of 16 px */
+    --nd-circle-track: light-dark(#17150f33, #f2eee53d);
     /* The words in a ring of the size `m`. `100%` must not touch the line. */
     --nd-circle-text: var(--nd-text-xs);
   }

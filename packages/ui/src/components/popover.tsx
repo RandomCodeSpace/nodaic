@@ -31,6 +31,7 @@ import {
   type OpenDetails,
 } from './popup.ts';
 import { ScrollBody } from './scroll-body.tsx';
+import { controlOf, useOpenControl } from './open-control.ts';
 import { usePortalContainer } from './theme.tsx';
 import { useJoinedRef } from './use-joined-ref.ts';
 import { WindowHead } from './window-head.tsx';
@@ -142,6 +143,7 @@ export const Popover = withRef(function Popover<Heading extends ReactNode, Label
     if (shown && anchor) read(elementOf(anchor));
   }, [shown, anchor, read]);
   usePressOn(shown, anchor, () => change(false, 'press'));
+  useOpenControl(shown, anchor);
   const openOrKeep: typeof root.onOpenChange = (next, base) => {
     if (!light || base.reason !== 'trigger-press') {
       root.onOpenChange(next, base);
@@ -232,11 +234,6 @@ function goInto(popup: HTMLElement, target: FocusTarget | undefined): void {
   if (target === false) return;
   const first = target?.current ?? popup.querySelector<HTMLElement>(controls) ?? popup;
   first.focus({ preventScroll: true });
-}
-
-/** An anchor that the user can press. A selected text is no control: a press on it is a press outside. */
-function controlOf(anchor: PopupAnchor | null | undefined): Element | null {
-  return anchor instanceof Range ? null : elementOf(anchor);
 }
 
 /**

@@ -26,9 +26,11 @@
     font-variant-numeric: tabular-nums;
     line-height: var(--nd-text-s-line);
 
-    /* A line can be only a short time, for example "9s". */
-    @media (pointer: coarse) {
-      min-inline-size: 2.75rem;
+    /* The button of a line can be only a short time, for example "9s". */
+    &[data-folds] {
+      @media (pointer: coarse) {
+        min-inline-size: 2.75rem;
+      }
     }
 
     /* The arrow is last. It keeps its place, so nothing moves when it shows. */

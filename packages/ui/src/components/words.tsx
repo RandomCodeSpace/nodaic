@@ -56,6 +56,7 @@ export const english = {
   qrTooLong: 'This text is too long for the code.',
   recent: 'Recent',
   remove: (name: string): string => `Remove ${name}`,
+  removeFilter: (name: string): string => `Remove filter: ${name}`,
   search: 'Search',
   searchCommands: 'Search commands',
   selectFile: 'Select a file',

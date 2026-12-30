@@ -1,7 +1,7 @@
 'use client';
 
 import type { ForwardedRef, ReactElement } from 'react';
-import { IconButton } from './button.tsx';
+import { Button, IconButton } from './button.tsx';
 import { CloseIcon } from './icons.tsx';
 import type { NativeProps } from './native-props.ts';
 import { withRef } from './with-ref.ts';
@@ -16,5 +16,17 @@ export const CloseButton = withRef(function CloseButton(
     <IconButton {...rest} ref={ref} label={useWords().close} tone="neutral" className={className}>
       <CloseIcon />
     </IconButton>
+  );
+});
+
+/** The same as a word, beside a field that has a cross of its own. */
+export const CloseWord = withRef(function CloseWord(
+  props: Omit<NativeProps<'button'>, 'children' | 'formAction'>,
+  ref: ForwardedRef<HTMLButtonElement>,
+): ReactElement {
+  return (
+    <Button {...props} ref={ref} variant="quiet">
+      {useWords().close}
+    </Button>
   );
 });

@@ -11,6 +11,11 @@
     border-radius: var(--nd-radius-m);
     background: var(--nd-field-fill);
 
+    @media (forced-colors: active) {
+      outline: 1px solid ButtonBorder;
+      outline-offset: -1px;
+    }
+
     &[data-wide] {
       display: flex;
       justify-self: stretch;
@@ -79,13 +84,16 @@
     }
 
     &:has(:disabled) {
-      color: var(--nd-faint);
+      color: var(--nd-off);
       cursor: default;
     }
 
+    /* A thin line in a different color is not enough for a person who needs these colors. */
     @media (forced-colors: active) {
       &:has(:checked) {
-        border-color: Highlight;
+        background: Highlight;
+        color: HighlightText;
+        forced-color-adjust: none;
       }
     }
   }

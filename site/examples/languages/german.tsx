@@ -5,6 +5,7 @@ const german: Partial<Words> = {
   decrease: 'Weniger',
   increase: 'Mehr',
   remove: (name) => `${name} entfernen`,
+  removeFilter: (name) => `Filter entfernen: ${name}`,
   selectFile: 'Datei auswählen',
   showPassword: 'Passwort anzeigen',
 };

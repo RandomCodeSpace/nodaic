@@ -22,7 +22,7 @@ buttons work again.
 
 Give `anchor`, the control that asked. The question is then a small panel at this control, and the page stays bright. Your
 code opens it with `open`. If the control is in a dialog, the question stays inside of this dialog. If the user cannot see
-the control, the question is in the middle of the window. On a phone, it is always at the bottom, near the thumb.
+the control, the question is in the middle of the window. While the question is open, the control looks pressed. On a phone, it is always at the bottom, near the thumb.
 
 [A question beside its button](../../../examples/confirm-dialog/beside.tsx)
 

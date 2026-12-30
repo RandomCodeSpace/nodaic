@@ -34,7 +34,7 @@ export const SearchFilter = withRef(function SearchFilter<Label extends string>(
       ref={ref}
       type="button"
       className={cx('nd-search-filter', className)}
-      aria-label={words.remove(label)}
+      aria-label={words.removeFilter(label)}
       title={label}
       onClick={(event) => {
         onClick?.(event);

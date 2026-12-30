@@ -15,7 +15,9 @@ function draw(name: string, props: object): ReactElement {
     (given: ReactElement) => given,
   ];
   if (!part) throw new Error(`No example of ${name}`);
-  return around(cloneElement(part, props));
+  const drawn = cloneElement(part, props);
+  // A row of a list needs its list.
+  return around('as' in props && props.as === 'li' ? <ul>{drawn}</ul> : drawn);
 }
 
 const shown = [

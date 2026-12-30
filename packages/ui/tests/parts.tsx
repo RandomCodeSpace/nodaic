@@ -677,6 +677,11 @@ export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<E
       </ui.RowList>
     </ui.RowArea>
   ),
+  RowGround: (
+    <ui.RowGround chosen>
+      <ui.RowPress href="#run">Run 1482</ui.RowPress> <ui.Switch aria-label="Keep it" />
+    </ui.RowGround>
+  ),
   RowLinks: (
     <ui.RowLinks
       rows={['build', 'test', 'publish']}
@@ -790,6 +795,12 @@ export const beside: Partial<Record<string, ReactElement>> = {
 
 /** Components that need another one around them. The second function gives this one. */
 export const inside: Record<string, readonly [ReactElement, (part: ReactElement) => ReactElement]> = {
+  RowPress: [
+    <ui.RowPress key="" onClick={() => undefined}>
+      Run 1482
+    </ui.RowPress>,
+    (part) => <ui.RowGround>{part}</ui.RowGround>,
+  ],
   Actions: [
     <ui.Actions key="">
       <ui.Button>Save</ui.Button>

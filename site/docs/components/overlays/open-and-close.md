@@ -55,9 +55,11 @@ Here, the details stay in view until the drawer is out of view.
 
 ## Move the focus
 
-The normal focus is safe: it starts at the first control, and goes back to the button that opened the part. Set
-`initialFocus` to the ref of a different control. Set `finalFocus` if the user goes on at a different place.
-With `false`, the focus does not move. Then your code must move it.
+The normal focus starts at the first field. A dialog, a drawer or a reader without a field starts at its text: the arrow
+keys scroll it, and `Tab` goes to the first control. After the closing, the focus goes back to the button that opened the
+part.
+
+Set `initialFocus` to the ref of a different control. Set `finalFocus` if the user goes on at a different place. With `false`, the focus does not move. Then your code must move it.
 
 [A dialog that starts at its second field](../../../examples/open-and-close/focus.tsx)
 

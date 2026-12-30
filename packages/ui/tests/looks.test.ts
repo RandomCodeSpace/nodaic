@@ -17,7 +17,17 @@ import { unknownVariables } from './variables.ts';
 
 const looks = ['paper', 'transit'] as const;
 const schemes: readonly Scheme[] = ['light', 'dark'];
-const pages = ['canvas', 'rail', 'panel', 'raised', 'float', 'window', 'nested'] as const;
+const pages = [
+  'canvas',
+  'rail',
+  'panel',
+  'raised',
+  'float',
+  'window',
+  'window-card',
+  'reader',
+  'nested',
+] as const;
 /** The page, and the card of an own message, which can have each part in it. */
 const surfaces = [...pages, 'bubble', 'code'] as const;
 const tones = ['neutral', 'info', 'success', 'warning', 'attention', 'danger'] as const;
@@ -204,6 +214,15 @@ describe.each(looks)('%s', (name) => {
       }
     });
 
+    test('the example text of a field that is off is much weaker than in a ready one, and still visible', () => {
+      for (const surface of pages) {
+        const off = contrast(color(look, 'off', scheme), on('field-fill', surface));
+        const ready = contrast(color(look, 'dim', scheme), on('field-fill', surface));
+        expect(ready / off, surface).toBeGreaterThan(1.6);
+        expect(off, surface).toBeGreaterThan(1.9);
+      }
+    });
+
     test('a normal state in a tag has a contrast of 4.5:1 or more, and is quieter than the others', () => {
       for (const surface of surfaces)
         expect(
@@ -214,7 +233,9 @@ describe.each(looks)('%s', (name) => {
 
     test('a chosen row is visible on each surface', () => {
       expect(pages.filter((page) => ratio('row-selected', page) < 1.1)).toEqual([]);
-      expect(ratio('highlight', 'float')).toBeGreaterThanOrEqual(1.1);
+      // The row of the arrow keys: a person looks for it in a long list. In the dark, more would take the contrast away
+      // from the green and the red numbers in a row.
+      expect(ratio('highlight', 'float')).toBeGreaterThanOrEqual(name === 'paper' ? 1.22 : 1.1);
     });
 
     test('nothing is purple', () => {

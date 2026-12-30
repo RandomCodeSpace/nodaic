@@ -33,7 +33,7 @@
     }
 
     :disabled ~ & {
-      color: var(--nd-faint);
+      color: var(--nd-off);
     }
   }
 
@@ -70,7 +70,7 @@
 
       &[data-disabled]:not([aria-busy]) {
         background: transparent;
-        color: var(--nd-faint);
+        color: var(--nd-off);
       }
     }
   }
@@ -162,7 +162,7 @@
 
     &:disabled {
       background: transparent;
-      color: var(--nd-faint);
+      color: var(--nd-off);
       cursor: default;
     }
 
@@ -238,7 +238,7 @@
 
   .nd-calendar-month > [aria-disabled='true'] {
     background: transparent;
-    color: var(--nd-faint);
+    color: var(--nd-off);
     cursor: default;
   }
 
@@ -374,7 +374,7 @@
 
   .nd-day-off > .nd-day-button {
     background: transparent;
-    color: var(--nd-faint);
+    color: var(--nd-off);
     text-decoration: line-through;
     cursor: default;
   }

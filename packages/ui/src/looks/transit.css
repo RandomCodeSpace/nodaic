@@ -22,10 +22,13 @@
     --nd-panel: light-dark(#eef0ee, #1e2225);
     --nd-raised: light-dark(#ffffff, #1b1f22);
     --nd-float: light-dark(#ffffff, #262b2f);
-    /* A large window: a dialog that is large or complete, a drawer and a reader */
+    /* A large window: a dialog that is large or complete, and a drawer */
     --nd-window: light-dark(#ffffff, #1b1f22);
     /* A card in a large window. A card in this card has the ground of the window again. */
     --nd-window-card: var(--nd-nested);
+    /* A reader is a window for a text, and a card in it */
+    --nd-reader: var(--nd-window);
+    --nd-reader-card: var(--nd-window-card);
     /* A card in a small dialog, in a popup or in a card. It has no edge, so this step is all that shows it. */
     --nd-nested: light-dark(#f1f4f2, #212629);
     --nd-well: light-dark(#ffffff, #101315);
@@ -39,6 +42,8 @@
     --nd-text: var(--nd-ink);
     --nd-dim: light-dark(#485053, #c1c6c8);
     --nd-faint: light-dark(#80888b, #858d91);
+    /* The example text and the marks of a field that is off. Nobody must read them. */
+    --nd-off: light-dark(#80888b, #858d91);
     --nd-link: light-dark(#0060a9, #66b5ee);
     --nd-rail-title: var(--nd-ink);
 
@@ -401,6 +406,8 @@
     --nd-rule: 2px;
     --nd-circle-line: 5;
     --nd-circle-cap: butt;
+    /* The free part of a ring of 16 px */
+    --nd-circle-track: light-dark(#15181a38, #ffffff40);
     /* The words in a ring of the size `m`. `100%` must not touch the line. */
     --nd-circle-text: 0.6875rem;
   }

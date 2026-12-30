@@ -25,6 +25,7 @@ import {
   type FocusTarget,
   type InitialFocus,
 } from './popup.ts';
+import { useOpenControl } from './open-control.ts';
 import { ScrollBody } from './scroll-body.tsx';
 import { standBeside } from './window-place.ts';
 import { useWindow, Window, type Stand } from './window.tsx';
@@ -138,6 +139,7 @@ export const ConfirmDialog = withRef(function ConfirmDialog<
     isOnDim,
   );
   const { shown, change } = state;
+  useOpenControl(shown, rest.anchor);
   // Each opening has its own number, because the parts of the last one stay until they are out of view.
   const [opening, setOpening] = useState({ shown, count: 0 });
   if (opening.shown !== shown) setOpening({ shown, count: opening.count + (shown ? 1 : 0) });

@@ -8,12 +8,12 @@
   {
     "name": "Styles of all components",
     "path": "packages/ui/dist/styles.css",
-    "limit": "32.5 kB"
+    "limit": "33.1 kB"
   },
   {
     "name": "Styles of 16 components, with the tokens of Paper",
     "path": "packages/ui/tests/some.css",
-    "limit": "10.9 kB"
+    "limit": "11.1 kB"
   },
   {
     "name": "Paper",
@@ -37,7 +37,7 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ Field, TextInput, TextArea, Select, Checkbox, Switch, RadioGroup, Segmented }",
     "ignore": ["react", "react-dom"],
-    "limit": "3.3 kB"
+    "limit": "3.4 kB"
   },
   {
     "name": "Button",
@@ -79,7 +79,7 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ CommandPalette }",
     "ignore": ["react", "react-dom"],
-    "limit": "31.5 kB"
+    "limit": "31.6 kB"
   },
   {
     "name": "ChoiceList",
@@ -93,7 +93,7 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ ChoicePopup }",
     "ignore": ["react", "react-dom"],
-    "limit": "6.9 kB"
+    "limit": "7 kB"
   },
   {
     "name": "FileUpload",
@@ -121,7 +121,7 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ Dialog, DialogClose }",
     "ignore": ["react", "react-dom"],
-    "limit": "28 kB"
+    "limit": "28.5 kB"
   },
   {
     "name": "HoverCard",
@@ -135,14 +135,14 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ Reader }",
     "ignore": ["react", "react-dom"],
-    "limit": "29.7 kB"
+    "limit": "30.4 kB"
   },
   {
     "name": "Popover, Dialog, ConfirmDialog and Drawer",
     "path": "packages/ui/dist/index.js",
     "import": "{ Popover, Dialog, ConfirmDialog, Drawer }",
     "ignore": ["react", "react-dom"],
-    "limit": "47.9 kB"
+    "limit": "48.5 kB"
   },
   {
     "name": "Tooltip",

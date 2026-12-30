@@ -21,7 +21,7 @@ import { useLayoutEffect } from './use-layout-effect.ts';
 import type { Name } from './closed-types.ts';
 import { cx } from './cx.ts';
 import { ChevronRightIcon } from './icons.tsx';
-import { Kbd } from './kbd.tsx';
+import { KeyHints } from './key-hints.tsx';
 import type { NativeProps } from './native-props.ts';
 import { oneOf } from './one-of.ts';
 import { Spinner } from './spinner.tsx';
@@ -53,7 +53,7 @@ export type Choice<Value extends string = string, Label extends string = string>
   ({ disabled?: false | undefined; reason?: never } | { disabled: boolean; reason: string });
 
 export interface ChoiceHint {
-  /** The key, for example "Tab". */
+  /** The key, for example "Tab". A space is between two keys, for example "↑ ↓". */
   keys: string;
   /** What the key does. */
   label: string;
@@ -532,11 +532,7 @@ export function Choices({
       ) : null}
       {hints?.length ? (
         <div className="nd-choices-hints nd">
-          {hints.map((hint) => (
-            <span key={hint.keys} className="nd-part nd">
-              <Kbd quiet>{hint.keys}</Kbd> {hint.label}
-            </span>
-          ))}
+          <KeyHints hints={hints} />
         </div>
       ) : null}
     </div>

@@ -50,11 +50,23 @@
 
   /* A large window has nearly the ground of the page, so that a card in it is a step of its own. */
   .nd-drawer,
-  .nd-reader,
   .nd-dialog:is([data-size='large'], [data-size='full']) {
     --nd-surface: var(--nd-window);
     --nd-step-one: var(--nd-window-card);
     --nd-step-two: var(--nd-window);
+  }
+
+  /* A window to read in is bright. */
+  .nd-reader {
+    --nd-surface: var(--nd-reader);
+    --nd-step-one: var(--nd-reader-card);
+    --nd-step-two: var(--nd-reader);
+  }
+
+  /* The first focus of a window is on its text or on itself: `first-focus.ts`. */
+  .nd-modal[data-nd-start]:focus-visible,
+  .nd-modal .nd-body[data-nd-start]:focus-visible {
+    outline: 0;
   }
 
   .nd-dialog {
@@ -103,8 +115,9 @@
       --nd-modal-space: 0.75rem;
       inset: var(--nd-top, 0) auto auto var(--nd-left, 0);
       gap: 0.25rem;
-      min-inline-size: 16rem;
-      max-inline-size: min(26rem, 100vw - 1rem);
+      /* In a narrow dialog, it takes the width that is there. */
+      min-inline-size: min(20rem, 100vw - 1rem, var(--nd-beside-width, 100vw));
+      max-inline-size: min(26rem, 100vw - 1rem, var(--nd-beside-width, 100vw));
       max-block-size: calc(100dvh - 1rem);
       margin: 0;
       border-radius: var(--nd-radius-l);
@@ -220,6 +233,8 @@
 
   .nd-modal-description {
     margin: -0.5rem 0 0;
+    /* No word stands alone on the last line. */
+    text-wrap: pretty;
     color: var(--nd-dim);
   }
 
@@ -543,7 +558,7 @@
    * and beside the camera of a phone. A phone on its side has little height.
    */
   @media (width < 40rem), (height < 30rem) {
-    .nd-dialog-plain.nd-sheet.nd-modal {
+    .nd-dialog-plain.nd-sheet.nd-modal:not(.nd-search-window) {
       inset: auto 0 var(--nd-keyboard, 0px);
       inline-size: auto;
       block-size: calc(var(--nd-room, 100dvh) - env(safe-area-inset-top) - 0.5rem);
@@ -557,6 +572,19 @@
       & > .nd-modal-close {
         inset-inline-end: calc(0.5rem + max(env(safe-area-inset-left), env(safe-area-inset-right)));
       }
+    }
+  }
+
+  /* On a phone, a search stands at the top and not on the keyboard, and it is as high as what it found. */
+  @media (width < 40rem) {
+    .nd-modal.nd-search-window:is(.nd-sheet, .nd-finder) {
+      --nd-search-top: max(0.5rem, env(safe-area-inset-top));
+      inset: var(--nd-search-top) 0 auto;
+      inline-size: calc(100vw - 1rem);
+      max-block-size: calc(var(--nd-room, 100dvh) - var(--nd-search-top) - 0.5rem);
+      margin: 0 auto;
+      padding: 0;
+      border-radius: var(--nd-radius-window);
     }
   }
 }

@@ -19,6 +19,7 @@ import {
   RowList,
   ScrollArea,
   SearchDialog,
+  Skeleton,
   SearchFilter,
   SearchInput,
   Tabs,
@@ -424,6 +425,9 @@ describe('the grounds', () => {
         <Drawer key="" {...own} title="Files">
           {card}
         </Drawer>,
+        <Reader key="" {...own} anchor={null} title="Files">
+          {card}
+        </Reader>,
       ]) {
         const screen = await render(around);
         await ready();
@@ -442,6 +446,132 @@ describe('the grounds', () => {
       setLook('paper', 'light');
     },
   );
+});
+
+type Opening = Pick<typeof own, 'open' | 'onOpenChange'>;
+
+/** Opens from a button, as an application does it. */
+function Opened({ windowWith }: { windowWith: (parts: Opening) => ReactElement }): ReactElement {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <Button id="open" onClick={() => setOpen(true)}>
+        Open it
+      </Button>
+      {windowWith({ open, onOpenChange: () => setOpen(false) })}
+    </>
+  );
+}
+
+const renameWith = (parts: Opening): ReactElement => (
+  <Dialog {...parts} title="Rename">
+    <Button>Before</Button>
+    <TextInput aria-label="Name" />
+  </Dialog>
+);
+
+describe('the first focus', () => {
+  const ways = [
+    ['a key', async (): Promise<void> => userEvent.keyboard('{Enter}')],
+    ['the pointer', async (): Promise<void> => userEvent.click(find('#open'))],
+  ] as const;
+  const inside = (
+    <>
+      {many}
+      <Button id="first">First</Button>
+    </>
+  );
+  const windowsWithText: [string, (parts: Opening) => ReactElement][] = [
+    [
+      'Dialog',
+      (parts) => (
+        <Dialog {...parts} title="Terms" actions={<Button>Accept</Button>}>
+          {inside}
+        </Dialog>
+      ),
+    ],
+    [
+      'Drawer',
+      (parts) => (
+        <Drawer {...parts} title="Terms">
+          {inside}
+        </Drawer>
+      ),
+    ],
+    [
+      'Reader',
+      (parts) => (
+        <Reader {...parts} anchor={null} title="Terms">
+          {inside}
+        </Reader>
+      ),
+    ],
+  ];
+
+  describe.each(ways)('with %s', (_, press) => {
+    test.each(windowsWithText)(
+      '%s: it is on the text without a ring, the arrow keys scroll, and Tab goes on',
+      async (name, windowWith) => {
+        await render(<Opened windowWith={windowWith} />);
+        find('#open').focus();
+        await press();
+        await ready();
+        const body = find('.nd-modal .nd-body');
+        await expect.poll(() => document.activeElement).toBe(body);
+        expect(getComputedStyle(body).outlineStyle, name).toBe('none');
+        // A screen reader says the name of the window that gets the focus.
+        await expect.element(page.getByRole('dialog', { name: 'Terms' })).toBeVisible();
+        await expectNoFaults();
+        await userEvent.keyboard('{ArrowDown}');
+        await expect.poll(() => body.scrollTop).toBeGreaterThan(0);
+        await userEvent.keyboard('{Tab}');
+        await expect.poll(() => document.activeElement).toBe(find('#first'));
+        expect(body.hasAttribute('data-nd-start')).toBe(false);
+      },
+    );
+
+    test('the first field and `initialFocus` are stronger', async () => {
+      const first = await render(<Opened windowWith={renameWith} />);
+      find('#open').focus();
+      await press();
+      await expect.element(page.getByRole('textbox', { name: 'Name' })).toHaveFocus();
+      await first.unmount();
+      const mine = createRef<HTMLButtonElement>();
+      await render(
+        <Opened
+          windowWith={(parts) => (
+            <Reader {...parts} anchor={null} title="Terms" initialFocus={mine}>
+              {many}
+              <Button ref={mine}>Mine</Button>
+            </Reader>
+          )}
+        />,
+      );
+      find('#open').focus();
+      await press();
+      await expect.element(page.getByRole('button', { name: 'Mine' })).toHaveFocus();
+    });
+  });
+
+  test('a window with its own head has the focus itself, without a ring', async () => {
+    await render(
+      <Opened
+        windowWith={(parts) => (
+          <Dialog {...parts} header={false} aria-label="Settings">
+            {(close) => close}
+          </Dialog>
+        )}
+      />,
+    );
+    find('#open').focus();
+    await userEvent.keyboard('{Enter}');
+    const popup = (): HTMLElement => find('.nd-modal');
+    await ready();
+    expect(document.activeElement).toBe(popup());
+    expect(getComputedStyle(popup()).outlineStyle).toBe('none');
+    await userEvent.keyboard('{Tab}');
+    await expect.element(page.getByRole('button', { name: 'Close' })).toHaveFocus();
+  });
 });
 
 describe('the sizes of a dialog', () => {
@@ -500,9 +630,8 @@ describe('Dialog without a head', () => {
     await render(<Plain />);
     await openPlain();
     const close = keyboard(380);
-    const over = edges('.nd-modal');
+    await expect.poll(() => edges('.nd-modal')).toEqual([0, 8, 390, 380]);
     close();
-    expect(over).toEqual([0, 8, 390, 380]);
     expect(edges('.nd-modal')).toEqual([0, 8, 390, 700]);
     const { borderTopLeftRadius, borderBottomLeftRadius } = getComputedStyle(find('.nd-modal'));
     expect(Number.parseFloat(borderTopLeftRadius)).toBeGreaterThan(8);
@@ -725,7 +854,7 @@ describe('ConfirmDialog', () => {
     );
     await ask();
     const [left = 0, , right = 0] = edges('.nd-confirm');
-    expect(right - left).toBeGreaterThan(256);
+    expect(right - left).toBeGreaterThanOrEqual(320);
     expect(right - left).toBeLessThanOrEqual(416);
     const buttons = [...document.querySelectorAll('.nd-confirm button')];
     expect(buttons).toHaveLength(3);
@@ -739,7 +868,7 @@ describe('ConfirmDialog', () => {
     await ask();
     const [left = 0, top, right = 0] = edges('.nd-confirm');
     expect([left, top]).toEqual([300, 236]);
-    expect(right - left).toBe(256);
+    expect(right - left).toBe(320);
     expect(shades()).toBe(0);
     const title = getComputedStyle(find('.nd-confirm .nd-modal-title'));
     expect([title.fontSize, title.lineHeight]).toEqual(['14px', '20px']);
@@ -754,6 +883,74 @@ describe('ConfirmDialog', () => {
       await userEvent.keyboard('{Tab}');
       expect(find('.nd-confirm').contains(document.activeElement)).toBe(true);
     }
+  });
+
+  test('its control has its open state, and gets its old one back', async () => {
+    await render(<Ask />);
+    const control = find('#control');
+    const attributes = (): string[] => [...control.attributes].map(({ name, value }) => `${name}=${value}`);
+    const before = attributes();
+    await ask();
+    expect(control.getAttribute('aria-expanded')).toBe('true');
+    expect(control.hasAttribute('data-popup-open')).toBe(true);
+    await userEvent.keyboard('{Escape}');
+    await closed();
+    expect(attributes()).toEqual(before);
+  });
+
+  test.each(['secondary', 'quiet', 'danger', 'primary'] as const)(
+    'a %s button has the ground of an open one, with a trigger and with an anchor',
+    async (variant) => {
+      const at = createRef<HTMLButtonElement>();
+      const parts = { title: 'Delete it?', confirmLabel: 'Delete', onConfirm: nothing };
+      const anchored = (open: boolean): ReactElement => (
+        <>
+          <Button ref={at} id="anchor" variant={variant}>
+            Delete
+          </Button>
+          <ConfirmDialog {...own} {...parts} open={open} anchor={at} />
+        </>
+      );
+      const screen = await render(anchored(false));
+      const rest = ground('#anchor');
+      await screen.rerender(anchored(true));
+      await expect.poll(() => ground('#anchor')).not.toBe(rest);
+      await ready('.nd-confirm');
+      await wait(200);
+      const open = ground('#anchor');
+      await screen.rerender(anchored(false));
+      await expect.poll(() => ground('#anchor')).toBe(rest);
+      await screen.unmount();
+      await render(
+        <ConfirmDialog
+          {...parts}
+          defaultOpen
+          trigger={
+            <Button id="trigger" variant={variant}>
+              Delete
+            </Button>
+          }
+        />,
+      );
+      await ready('.nd-confirm');
+      await expect.poll(() => ground('#trigger')).toBe(open);
+    },
+  );
+
+  test('in a narrow dialog, it takes the width that is there', async () => {
+    await render(
+      <Dialog {...own} aria-label="Small" className="test-tight">
+        <Button className="ask-one">Remove</Button>
+        <Question name="one" />
+      </Dialog>,
+    );
+    await ready();
+    await page.getByRole('button', { name: 'Ask one' }).click();
+    await ready('.nd-confirm');
+    const [from = 0, , to = 0] = edges('.test-tight');
+    expect(to - from).toBe(260);
+    await expect.poll(() => edges('.nd-confirm')[0]).toBe(from + 8);
+    expect(edges('.nd-confirm')[2]).toBe(to - 8);
   });
 
   test('goes above a control at the bottom, and stays in the window', async () => {
@@ -951,6 +1148,13 @@ const readerOf = (selector: string): ReactElement => (
     Short
   </Reader>
 );
+/** A reader for a small button in the content */
+const countPlace = { x: 40, y: 316, width: 40, height: 28 };
+const countOf = (content: ReactNode): ReactElement => (
+  <Reader {...own} anchor={countPlace} title="Files">
+    {content}
+  </Reader>
+);
 
 describe('Reader', () => {
   test('is beside its row, completely in view, and the row is lifted above the shade', async () => {
@@ -964,7 +1168,7 @@ describe('Reader', () => {
     expect([left, top, right, bottom]).toEqual([before.left, before.top, before.right, before.bottom]);
     expect(edges('.nd-reader').slice(0, 2)).toEqual([right + 12, Math.max(16, top)].map(Math.round));
     expect(edges('.nd-reader')[3]).toBeLessThanOrEqual(684);
-    expect(shades()).toBe(1);
+    await expect.poll(shades).toBe(1);
     expect(edges('.nd-lift')).toEqual([left - 4, top - 4, right + 4, bottom + 4].map(Math.round));
     expect(getComputedStyle(row).backgroundColor).toBe(getComputedStyle(find('.nd-lift')).borderTopColor);
     // The shade is open at the row, and only there.
@@ -1082,7 +1286,43 @@ describe('Reader', () => {
     expect(edges('.nd-reader')[3]).toBe(628);
   });
 
+  test('for a button, it is beside it if its height does not fit below or above', async () => {
+    // 288 px above, 312 below, and room for 576 at the right.
+    const first = await render(countOf('Short'));
+    await ready();
+    expect(edges('.nd-reader').slice(0, 2)).toEqual([40, 356]);
+    // It grows, and stays below: it scrolls there.
+    await first.rerender(countOf(many));
+    await expect.poll(() => edges('.nd-reader')[3]).toBe(684);
+    expect(edges('.nd-reader').slice(0, 2)).toEqual([40, 356]);
+    await first.unmount();
+    const second = await render(countOf(many));
+    await ready();
+    const [left, top = 0, right, bottom = 0] = edges('.nd-reader');
+    expect([left, right]).toEqual([92, 668]);
+    expect(bottom - top).toBe(560);
+    expect([top, bottom]).toEqual([124, 684]);
+    // It gets short, and stays beside the button.
+    await second.rerender(countOf('Short'));
+    await expect.poll(() => edges('.nd-reader').slice(0, 2)).toEqual([92, 316]);
+    await second.unmount();
+    // Without room for the full width, it is below, and has a height to read in.
+    await page.viewport(660, 700);
+    await render(countOf(many));
+    await ready();
+    expect([edges('.nd-reader')[1], edges('.nd-reader')[3]]).toEqual([332, 684]);
+  });
+
+  test('what only loads is not the content, so the place comes with the first words', async () => {
+    const screen = await render(countOf(<Skeleton />));
+    await ready();
+    expect(edges('.nd-reader')[1]).toBe(356);
+    await screen.rerender(countOf(many));
+    await expect.poll(() => edges('.nd-reader')[0]).toBe(92);
+  });
+
   test('without enough room at a side, it has a height to read in', async () => {
+    await page.viewport(800, 700);
     await render(
       <Reader {...own} anchor={{ x: 100, y: 330, width: 200, height: 40 }} title="File">
         {many}
@@ -1120,7 +1360,8 @@ describe('Reader', () => {
       const [quiet, main] = [looks('#quiet'), looks('#main')];
       const first = await render(readerOf('#quiet'));
       await ready();
-      const raised = getComputedStyle(find('.nd-lift')).borderTopColor;
+      const { borderTopColor: raised, borderTopWidth } = getComputedStyle(find('.nd-lift'));
+      expect(borderTopWidth).toBe('2px');
       await expect.poll(() => looks('#quiet').slice(0, 3)).toEqual([raised, 'none', 'none']);
       expect(looks('#quiet')[3]).toBe(getComputedStyle(document.body).color);
       await first.unmount();
@@ -1385,7 +1626,10 @@ describe('Dialog with a search', () => {
     const mouse = matchMedia('(hover: hover) and (pointer: fine)').matches;
     expect(getComputedStyle(button).display === 'none').toBe(mouse);
     // The dialog does not show a second one.
-    expect(document.querySelectorAll('.nd-modal [aria-label="Close"]')).toHaveLength(1);
+    expect(document.querySelectorAll('.nd-dialog-search > .nd-button, .nd-modal-close')).toHaveLength(1);
+    // The field can have a cross that clears it, so this one is a word.
+    expect(button.textContent).toBe('Close');
+    expect(button.querySelector('svg')).toBeNull();
   });
 });
 
@@ -1480,7 +1724,10 @@ describe('Dialog with a search and its own keys', () => {
           onKeyDown: (event) => key(event.key),
           onClick: click,
         }}
-        hints={[{ keys: 'Enter', label: 'Open' }]}
+        hints={[
+          { keys: '↑ ↓', label: 'Move' },
+          { keys: 'Enter', label: 'Open' },
+        ]}
       >
         {rowsOf(60)}
       </Dialog>,
@@ -1497,12 +1744,42 @@ describe('Dialog with a search and its own keys', () => {
     expect(key).toHaveBeenCalledExactlyOnceWith('ArrowDown');
     await userEvent.click(rows[40] ?? document.body);
     expect(click).toHaveBeenCalledOnce();
+    expect([...document.querySelectorAll('.nd-dialog-foot kbd')].map((one) => one.textContent)).toEqual([
+      '↑',
+      '↓',
+      'Enter',
+    ]);
+    expect(find('.nd-dialog-foot').textContent).toBe('↑ ↓ MoveEnter Open');
     // The keys stand at the bottom, but not on a phone.
     expect(edges('.nd-dialog-foot')[3]).toBe((edges('.nd-modal')[3] ?? 0) - 1);
     await expectNoFaults();
     await page.viewport(390, 700);
     await expect.poll(() => getComputedStyle(find('.nd-dialog-foot')).display).toBe('none');
-    await expect.poll(() => edges('.nd-modal')).toEqual([0, 8, 390, 700]);
+    // On a phone, it stands at the top and not on the keyboard, and it takes only the room that it needs.
+    await expect.poll(() => edges('.nd-modal')).toEqual([8, 8, 382, 692]);
+    const close = keyboard(380);
+    await expect.poll(() => edges('.nd-modal')).toEqual([8, 8, 382, 372]);
+    close();
+  });
+
+  test('on a phone, a long filter leaves enough of the line for the words', async () => {
+    await page.viewport(390, 700);
+    await render(
+      <Dialog
+        {...own}
+        aria-label="Search"
+        search={
+          <SearchInput
+            label="Search"
+            filter={<SearchFilter label={'A long name of a project '.repeat(4)} onRemove={nothing} />}
+          />
+        }
+      />,
+    );
+    await ready();
+    const { width } = find('.nd-search').getBoundingClientRect();
+    expect(find('.nd-search input').getBoundingClientRect().width).toBeGreaterThan(width * 0.45);
+    expect(find('.nd-search').scrollWidth).toBeLessThanOrEqual(find('.nd-search').clientWidth);
   });
 
   test('with a filter, the words still get the focus first', async () => {
@@ -1521,7 +1798,7 @@ describe('Dialog with a search and its own keys', () => {
     expect(getComputedStyle(find('.nd-search')).outlineStyle).toBe('none');
     expect(field.getBoundingClientRect().height).toBe(48);
     await expectNoFaults();
-    await page.getByRole('button', { name: 'Remove Website' }).click();
+    await page.getByRole('button', { name: 'Remove filter: Website' }).click();
     expect(remove).toHaveBeenCalledOnce();
     expect(document.activeElement).toBe(field);
   });

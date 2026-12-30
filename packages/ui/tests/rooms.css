@@ -96,3 +96,7 @@
 .test-meter {
   inline-size: 48px;
 }
+
+.test-tight {
+  inline-size: 260px;
+}

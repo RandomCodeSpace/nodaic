@@ -33,6 +33,7 @@ func Run(options Options) (*site.Site, error) {
 	if err != nil {
 		return nil, err
 	}
+	defer site.UseMemory()()
 	files, err := assets.Site()
 	if err != nil {
 		return nil, err
