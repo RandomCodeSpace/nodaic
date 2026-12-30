@@ -27,7 +27,7 @@ import {
 } from './popup.ts';
 import { ScrollBody } from './scroll-body.tsx';
 import { standBeside } from './window-place.ts';
-import { useWindow, Window } from './window.tsx';
+import { useWindow, Window, type Stand } from './window.tsx';
 import { withRef } from './with-ref.ts';
 import { useWords } from './words.tsx';
 
@@ -123,10 +123,7 @@ export const ConfirmDialog = withRef(function ConfirmDialog<
   const words = useWords();
   // Only the page knows if the user can see the control.
   const [small, setSmall] = useState(false);
-  const stand = useCallback<typeof standBeside>(
-    (popup, at, as) => standBeside(popup, at, as, { tell: setSmall }),
-    [],
-  );
+  const stand = useCallback<Stand>((popup, at) => standBeside(popup, at, setSmall), []);
   const state = useWindow(
     {
       open,

@@ -33,6 +33,7 @@ import {
 import { ScrollBody } from './scroll-body.tsx';
 import { usePortalContainer } from './theme.tsx';
 import { useJoinedRef } from './use-joined-ref.ts';
+import { WindowHead } from './window-head.tsx';
 import { withRef } from './with-ref.ts';
 
 interface PopoverBase extends Omit<NativeProps<'div'>, 'title' | 'aria-label'> {
@@ -44,10 +45,12 @@ interface PopoverBase extends Omit<NativeProps<'div'>, 'title' | 'aria-label'> {
 }
 
 type PopoverName<Heading extends ReactNode, Label extends string> =
-  | { title?: never; hideTitle?: never; 'aria-label': Name<Label> }
+  | { title?: never; hideTitle?: never; aside?: never; 'aria-label': Name<Label> }
   | {
       /** The name of the popover, at its top. Without a title, `aria-label` is necessary. */
       title: Title<Heading>;
+      /** Something small at the end of the head, for example a count. Without room beside the title, it is below it. */
+      aside?: ReactNode;
       /** Keeps the title for a screen reader only. */
       hideTitle?: boolean;
       'aria-label'?: never;
@@ -91,6 +94,7 @@ export const Popover = withRef(function Popover<Heading extends ReactNode, Label
     trigger,
     anchor,
     title,
+    aside,
     hideTitle = false,
     description,
     side = 'bottom',
@@ -200,11 +204,16 @@ export const Popover = withRef(function Popover<Heading extends ReactNode, Label
             finalFocus={final || openOnHover ? giveBack : final}
             className={cx('nd-popup nd-popover', className)}
           >
-            {title ? (
-              <BasePopover.Title className={hideTitle ? 'nd-hidden nd' : 'nd-popover-title nd'}>
-                {title}
-              </BasePopover.Title>
-            ) : null}
+            <WindowHead
+              title={
+                title ? (
+                  <BasePopover.Title className={hideTitle ? 'nd-hidden nd' : 'nd-popover-title nd'}>
+                    {title}
+                  </BasePopover.Title>
+                ) : null
+              }
+              aside={aside}
+            />
             {description ? (
               <BasePopover.Description className="nd-popover-description nd">
                 {description}

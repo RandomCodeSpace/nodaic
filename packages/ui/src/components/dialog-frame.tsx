@@ -11,8 +11,9 @@ import { Kbd } from './kbd.tsx';
 import type { NativeProps } from './native-props.ts';
 import type { BackClosing, Closing, FinalFocus, InitialFocus, Part } from './popup.ts';
 import { ScrollBody } from './scroll-body.tsx';
-import { useWindow, Window } from './window.tsx';
-import type { followPull, standBeside } from './window-place.ts';
+import { WindowHead } from './window-head.tsx';
+import { useWindow, Window, type Stand } from './window.tsx';
+import type { followPull } from './window-place.ts';
 import { withRef } from './with-ref.ts';
 
 export interface FrameParts extends Omit<NativeProps<'div'>, 'title' | 'aria-label'>, BackClosing {
@@ -32,7 +33,10 @@ export type FrameName<Heading extends ReactNode, Label extends string> =
   | {
       /** The name, at the top. Without a title, `aria-label` is necessary. */
       title: Title<Heading>;
-      /** Something small beside the title, for example a count or a meter. The title then stays on one line. */
+      /**
+       * Something small at the end of the head, before the close button, for example a count or a meter. Without room beside
+       * the title, it is below the title.
+       */
       aside?: ReactNode;
       'aria-label'?: never;
     };
@@ -54,7 +58,7 @@ interface FrameProps extends FrameParts, Omit<Part, 'closeOnBack'>, InitialFocus
   'aria-label'?: string | undefined;
   trigger?: ReactElement | undefined;
   anchor?: PopupAnchor | null | undefined;
-  stand?: typeof standBeside;
+  stand?: Stand;
   pull?: typeof followPull;
 }
 
@@ -90,14 +94,7 @@ export const DialogFrame = withRef(function DialogFrame(
       className={cx(title ? 'nd-sheet' : 'nd-sheet nd-modal-bare', className)}
     >
       {kind === 'dialog' ? null : <div className="nd-modal-handle nd" aria-hidden="true" />}
-      {title && aside ? (
-        <div className="nd-modal-head nd">
-          {heading}
-          <div className="nd-modal-aside nd">{aside}</div>
-        </div>
-      ) : (
-        heading
-      )}
+      <WindowHead title={heading} aside={aside} />
       {description ? (
         <Dialog.Description className="nd-modal-description nd">{description}</Dialog.Description>
       ) : null}

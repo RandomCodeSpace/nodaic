@@ -357,8 +357,10 @@
       color: color-mix(in srgb, var(--nd-on-danger) 80%, transparent);
     }
 
-    &[data-variant='quiet'][data-disabled] {
+    /* It has no ground, so its letters or its icon alone must say that it is off. */
+    &[data-variant='quiet'][data-disabled]:not([aria-busy]) {
       background: transparent;
+      color: color-mix(in srgb, var(--nd-ink) 45%, transparent);
     }
 
     &[aria-busy] {

@@ -7,8 +7,8 @@
     background: var(--nd-scrim);
     transition: opacity var(--nd-fast) var(--nd-ease);
 
-    &[data-starting-style],
-    &[data-ending-style] {
+    /* A newer window has the shade, or this window needs none: `shades.ts`. */
+    &:is([data-starting-style], [data-ending-style], [data-below], [data-clear]) {
       opacity: 0;
     }
   }
@@ -24,6 +24,9 @@
     padding: var(--nd-modal-space);
     border: 1px solid transparent;
     --nd-surface: var(--nd-float);
+    /* The ground of a card in it, and of a card in this card */
+    --nd-step-one: var(--nd-nested);
+    --nd-step-two: var(--nd-raised);
     background: var(--nd-surface);
     box-shadow: var(--nd-edge-window);
     color: var(--nd-ink);
@@ -50,6 +53,8 @@
   .nd-reader,
   .nd-dialog:is([data-size='large'], [data-size='full']) {
     --nd-surface: var(--nd-window);
+    --nd-step-one: var(--nd-window-card);
+    --nd-step-two: var(--nd-window);
   }
 
   .nd-dialog {
@@ -129,10 +134,6 @@
     }
   }
 
-  .nd-backdrop[data-beside='question'] {
-    background: none;
-  }
-
   .nd-reader {
     inset: 0;
     inline-size: min(36rem, 100vw - 1rem);
@@ -141,11 +142,19 @@
     margin: auto;
     border-radius: var(--nd-radius-window);
 
-    /* Below or above its anchor. Its height is the room there. */
+    /* Beside the list with its row, or below or above it. Its size is the room there. */
     &[data-beside] {
       inset: var(--nd-top, 0) auto auto var(--nd-left, 0);
+      inline-size: min(36rem, 100vw - 1rem, var(--nd-beside-width, 100vw));
       max-block-size: min(80dvh, var(--nd-beside-room, 80dvh));
       margin: 0;
+    }
+
+    /* On the window of its anchor, it needs a ground that is different from the one below it. */
+    &[data-over] {
+      --nd-surface: var(--nd-float);
+      --nd-step-one: var(--nd-nested);
+      --nd-step-two: var(--nd-raised);
     }
 
     &[data-starting-style],
@@ -192,7 +201,7 @@
 
     /* A look into a file or a row beside the list: a small window */
     .nd-reader > &,
-    .nd-reader > .nd-modal-head > & {
+    .nd-reader > .nd-window-head > & {
       font-size: var(--nd-title-s);
       line-height: var(--nd-title-s-line);
     }
@@ -204,34 +213,9 @@
     contain: inline-size;
   }
 
-  /* The title and something beside it, on one line. A long title is cut. */
-  .nd-modal-head {
-    display: flex;
-    flex: none;
-    align-items: center;
-    gap: 0.75rem;
-    min-inline-size: 0;
-    padding-inline-end: calc(var(--nd-control) - 0.25rem);
-
-    & > .nd-modal-title {
-      flex: 0 1 auto;
-      min-inline-size: 0;
-      padding-inline-end: 0;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-  }
-
-  .nd-modal-aside {
-    display: flex;
-    flex: none;
-    max-inline-size: 70%;
-    align-items: center;
-    gap: 0.5rem;
-    min-inline-size: 0;
-    color: var(--nd-dim);
-    font-size: var(--nd-text-s);
+  /* The room for the button at the corner. The state of the window ends before it. */
+  .nd-modal > .nd-window-head {
+    padding-inline-end: var(--nd-control);
   }
 
   .nd-modal-description {
@@ -279,6 +263,35 @@
     &[data-size='large'] {
       block-size: min(44rem, var(--nd-room, 100dvh) - 2rem);
     }
+  }
+
+  /* The field of a search is the first line of the window: the field, one line below it, and no box in the box. */
+  .nd-dialog-search {
+    display: flex;
+    flex: none;
+    align-items: center;
+    border-block-end: 1px solid var(--nd-line);
+
+    & > .nd-search {
+      flex: 1;
+      min-inline-size: 0;
+    }
+
+    /* On a computer, Escape and a press outside are there. */
+    & > .nd-button {
+      margin-inline-end: 0.25rem;
+
+      @media (hover: hover) and (pointer: fine) {
+        display: none;
+      }
+    }
+  }
+
+  .nd-dialog-plain > .nd-dialog-found {
+    /* The text of a row starts below the icon of the search. */
+    --nd-body-side: 0.25rem;
+    flex: 1;
+    margin: 0;
   }
 
   /* The names of the elements, and no `*`, because the browser compares that with each element of a page. */
@@ -462,7 +475,7 @@
       }
     }
 
-    .nd-modal-handle + :is(.nd-modal-title, .nd-modal-head) {
+    .nd-modal-handle + :is(.nd-modal-title, .nd-window-head) {
       touch-action: none;
     }
 

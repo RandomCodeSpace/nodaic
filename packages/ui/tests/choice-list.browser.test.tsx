@@ -463,6 +463,21 @@ function folders(props: ListProps = {}): ReactElement {
 }
 
 describe('ChoiceList with the focus', () => {
+  test('in Paper, the mark that the arrow keys move is grey, and not the blue of an open page', async () => {
+    setLook('paper', 'light');
+    await render(folders());
+    await userEvent.tab();
+    await userEvent.keyboard('{ArrowDown}');
+    const mark = document.querySelector('.nd-pick[aria-selected="true"]');
+    if (!mark) throw new Error('no mark');
+    const [red = 0, green = 0, blue = 0] = (
+      getComputedStyle(mark).backgroundColor.match(/[\d.]+/g) ?? []
+    ).map(Number);
+    expect(blue).toBeLessThanOrEqual(red);
+    expect(red - blue).toBeLessThan(16);
+    expect(green).toBeGreaterThan(200);
+  });
+
   test('Up, Down, Home and End stop at the ends', async () => {
     const change = vi.fn<(value: string | null) => void>();
     await render(folders({ onValueChange: change }));

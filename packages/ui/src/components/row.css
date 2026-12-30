@@ -619,8 +619,8 @@
   }
 
   :is(.nd-modal, .nd-popup, .nd-card) .nd-row-group[data-card=''] {
-    --nd-surface: var(--nd-nested);
-    background: var(--nd-nested);
+    --nd-surface: var(--nd-step-one, var(--nd-nested));
+    background: var(--nd-surface);
     box-shadow: none;
   }
 

@@ -196,7 +196,7 @@
   }
 
   @media (hover: hover) {
-    .nd-choices[data-kind='own'] .nd-pick:hover:not([data-chosen], [aria-disabled='true']) {
+    .nd-choices[data-kind='own'] .nd-pick:hover:not([data-highlighted], [aria-disabled='true']) {
       background: var(--nd-fill);
     }
   }

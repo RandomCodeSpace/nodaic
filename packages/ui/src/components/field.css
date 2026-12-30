@@ -108,19 +108,33 @@
     }
 
     /*
-     * Above a list in a popup, the field is a line of the popup, and not a box in it. The text cursor shows the focus: the
+     * Above a list in a popup, and at the top of a dialog, the field is a line of the popup, and not a box in it. The text cursor shows the focus: the
      * popup has only this field, and a ring in the edge of the popup would be a ring in a ring.
      */
     .nd-popup &:has(+ .nd-choices) {
       margin: calc(var(--nd-popup-space, 0px) * -1) calc(var(--nd-popup-space, 0px) * -1) 0;
       border-block-end: 1px solid var(--nd-line);
+    }
+
+    .nd-popup &:has(+ .nd-choices) > .nd-input,
+    .nd-dialog-search > & > .nd-input {
+      min-block-size: 2.5rem;
+      border-radius: 0;
+      background: none;
+      box-shadow: none;
+      outline: 0;
+    }
+
+    /* The head of a window. The icon and the text start 14 px from its edge. */
+    .nd-dialog-search > & {
+      & > .nd-icon {
+        inset-inline-start: 0.875rem;
+      }
 
       & > .nd-input {
-        min-block-size: 2.5rem;
-        border-radius: 0;
-        background: none;
-        box-shadow: none;
-        outline: 0;
+        min-block-size: 3rem;
+        padding-inline: 2.5rem 0.875rem;
+        font-size: var(--nd-text-l);
       }
     }
 

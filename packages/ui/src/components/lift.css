@@ -1,0 +1,46 @@
+/* The row of an open reader, above the shade: `lift.ts`. */
+@layer nodaic.parts {
+  .nd-lift {
+    position: fixed;
+    inset: calc(var(--nd-lift-y, 0px) - 4px) auto auto calc(var(--nd-lift-x, 0px) - 4px);
+    z-index: var(--nd-layer);
+    box-sizing: content-box;
+    inline-size: var(--nd-lift-width, 0px);
+    block-size: var(--nd-lift-height, 0px);
+    /* The space around the row. Its inner corner is the corner of the row. */
+    border: 4px solid var(--nd-raised);
+    border-radius: max(var(--nd-radius-s), var(--nd-lift-radius, 0px) + 4px);
+    pointer-events: none;
+    animation: nd-lift var(--nd-fast) var(--nd-ease);
+
+    &::before {
+      content: '';
+      position: absolute;
+      inset: -4px;
+      border-radius: inherit;
+      box-shadow: var(--nd-edge-raised);
+    }
+
+    @media (forced-colors: active) {
+      border-color: Canvas;
+      outline: 1px solid CanvasText;
+    }
+  }
+
+  @keyframes nd-lift {
+    from {
+      opacity: 0;
+    }
+  }
+
+  [data-nd-lifted] {
+    background: linear-gradient(var(--nd-lift-own, transparent) 0 0), var(--nd-raised);
+  }
+
+  /* The frame has the corners. It is stronger than each state of a row, for example than the ground of a chosen one. */
+  [data-nd-lifted='row']:not(#nd) {
+    background: var(--nd-raised);
+    --nd-row-back: transparent;
+    border-radius: 0;
+  }
+}

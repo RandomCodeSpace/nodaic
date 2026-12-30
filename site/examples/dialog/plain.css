@@ -10,16 +10,6 @@
   }
 }
 
-.example-documents {
-  flex: 1;
-  min-block-size: 0;
-  overflow: auto;
-}
-
-.example-search {
-  flex: 1;
-}
-
 @media (width < 40rem) {
   .example-settings {
     grid-template-rows: auto 1fr;
