@@ -224,7 +224,7 @@
     --nd-edge-knob: 0 0 #0000;
     --nd-note-line: 2px;
     --nd-edge-tab: 0 0 #0000;
-    --nd-edge-table: inset 0 4px 0 light-dark(#15181a, #ffffff);
+    --nd-edge-table: inset 0 4px 0 light-dark(#15181a, #ffffff), inset 0 -1px 0 var(--nd-line-strong);
 
     /* Type. Overpass sits high in its line box, so each control moves it down. */
     --nd-font: 'Overpass Variable', 'Overpass', ui-sans-serif, system-ui, sans-serif;
