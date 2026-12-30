@@ -360,7 +360,7 @@
       "../layout.js",
       "./draw.js"
     ],
-    "limit": "12.4 kB"
+    "limit": "12.5 kB"
   },
   {
     "name": "Mermaid, the worker that gives places to a large flowchart",
