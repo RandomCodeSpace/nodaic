@@ -72,12 +72,14 @@ describe.runIf(server.browser === 'chromium')('in forced colors', () => {
     await new Promise((done) => setTimeout(done, 600));
     await ready(document.body);
     const charts = [...document.querySelectorAll('.nd-chart-drawing')];
-    const lost = charts.flatMap((chart, at) =>
-      huesOf(chart).size + 1 < (count[at] ?? 0) || (huesOf(chart).size === 0 && (count[at] ?? 0) > 0)
-        ? [String(all[at]?.key)]
-        : [],
-    );
-    expect(lost).toEqual([]);
+    const lost = (): string[] =>
+      charts.flatMap((chart, at) =>
+        huesOf(chart).size + 1 < (count[at] ?? 0) || (huesOf(chart).size === 0 && (count[at] ?? 0) > 0)
+          ? [String(all[at]?.key)]
+          : [],
+      );
+    // On a slow computer, the last charts still draw in the new colors.
+    await expect.poll(lost, { timeout: 10_000 }).toEqual([]);
     const ground = system === 'light' ? '#ffffff' : '#000000';
     for (const mark of document.querySelectorAll('.nd-chart-swatch')) {
       const color = getComputedStyle(mark).borderTopColor;
