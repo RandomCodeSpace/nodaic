@@ -229,6 +229,12 @@ export function pageEngine<Item extends PageItem>(
     clearTimeout(rising);
     rising = undefined;
   };
+  /** Is this the first complete step of a reader who wants to go up? The browser can make it before its event. */
+  const rose = (): boolean => {
+    if (rising === undefined || view.scrollTop >= lastTop || toGo(view) < exact) return false;
+    still();
+    return true;
+  };
   const follow = (next: boolean, atEnd = next): void => {
     still();
     following = next;
@@ -893,6 +899,7 @@ export function pageEngine<Item extends PageItem>(
   };
   const before = (next: Shown<Item>): void => {
     if (isQuietChange(next)) return;
+    rose();
     const root = view.getRootNode();
     const active = root instanceof ShadowRoot ? root.activeElement : document.activeElement;
     hadFocus = active !== null && active !== view && list.contains(active);
@@ -1007,6 +1014,7 @@ export function pageEngine<Item extends PageItem>(
   // ——— The browser
 
   const scrolled = (): void => {
+    rose();
     const top = view.scrollTop;
     const moved = top - lastTop;
     const own = top === written;
@@ -1018,10 +1026,7 @@ export function pageEngine<Item extends PageItem>(
     later();
     if (going || (journey && following)) return;
     if (moved !== 0 && !own) direction = moved < 0 ? 'older' : 'newer';
-    if (rising !== undefined) {
-      if (moved >= 0 || own || toGo(view) < exact) return;
-      still();
-    }
+    if (rising !== undefined) return;
     following = hasEnd() && followsAfter(view, following, moved < 0 && !own, height, input);
     tell(following || isNearEnd());
     if (!following && !journey) {
@@ -1051,6 +1056,7 @@ export function pageEngine<Item extends PageItem>(
 
   const sizes = new ResizeObserver(() => {
     if (ended) return;
+    rose();
     hold();
     height = view.clientHeight;
     lastTop = view.scrollTop;
@@ -1107,9 +1113,8 @@ export function pageEngine<Item extends PageItem>(
     }
     clearTimeout(rising);
     rising = setTimeout(() => {
+      if (rose()) return;
       rising = undefined;
-      // The event of a step can still come.
-      if (view.scrollTop < lastTop && toGo(view) >= exact) return;
       following = hasEnd();
       if (!journey) hold();
     }, pause);

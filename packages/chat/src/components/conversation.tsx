@@ -121,9 +121,20 @@ function Following({
     // A scroll of the reader can come before the event of this one.
     lastTop.current = written.current;
   };
-  const own = useRef({ tell, toBottom });
+  const still = (): void => {
+    clearTimeout(rising.current);
+    rising.current = undefined;
+  };
+  /** Is this the first complete step of a reader who wants to go up? The browser can make it before its event. */
+  const rose = (scroller: HTMLElement): boolean => {
+    if (rising.current === undefined || scroller.scrollTop >= lastTop.current || toGo(scroller) < exact)
+      return false;
+    still();
+    return true;
+  };
+  const own = useRef({ tell, toBottom, rose });
   useEffect(() => {
-    own.current = { tell, toBottom };
+    own.current = { tell, toBottom, rose };
   });
 
   useEffect(() => {
@@ -133,6 +144,7 @@ function Following({
     place.current = reading;
     const follow = (): void => {
       height.current = scroller.clientHeight;
+      own.current.rose(scroller);
       if (going.current) going.current.hold();
       else if (following.current) {
         reading.forget();
@@ -166,15 +178,13 @@ function Following({
   const scroll = (): void => {
     const scroller = view.current;
     if (!scroller) return;
+    rose(scroller);
     const top = scroller.scrollTop;
     // A message can become higher between the scroll to the end and its event. That is no move of the reader.
     const up = top < lastTop.current && top !== written.current;
     lastTop.current = top;
     if (going.current) return;
-    if (rising.current !== undefined) {
-      if (!up || toGo(scroller) < exact) return;
-      still();
-    }
+    if (rising.current !== undefined) return;
     // A row above can get lower, and then the browser stops at the end for a moment.
     if (!following.current) place.current?.scrolled(toGo(scroller) >= near);
     const left = toGo(scroller);
@@ -188,10 +198,6 @@ function Following({
   const moves = (): void => {
     input.current = performance.now();
   };
-  const still = (): void => {
-    clearTimeout(rising.current);
-    rising.current = undefined;
-  };
   const rises = (event: WheelEvent<HTMLElement> | KeyboardEvent<HTMLElement>): void => {
     moves();
     if (!goesUp(event) || going.current || !(following.current || rising.current !== undefined)) return;
@@ -201,10 +207,9 @@ function Following({
     }
     clearTimeout(rising.current);
     rising.current = setTimeout(() => {
-      rising.current = undefined;
       const scroller = view.current;
-      // The event of a step can still come.
-      if (!scroller || (scroller.scrollTop < lastTop.current && toGo(scroller) >= exact)) return;
+      if (!scroller || rose(scroller)) return;
+      rising.current = undefined;
       following.current = true;
       place.current?.forget();
       toBottom(scroller);
