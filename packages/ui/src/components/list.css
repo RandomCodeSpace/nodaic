@@ -134,7 +134,7 @@
 
     & > .nd-list-body {
       padding-block: calc(0.125rem + var(--nd-nudge)) 0.125rem;
-      line-height: 1.45;
+      line-height: var(--nd-text-m-line);
     }
 
     & > .nd-list-body > .nd-list-title {

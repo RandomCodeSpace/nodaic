@@ -46,7 +46,7 @@
     & .nd-icon {
       vertical-align: middle;
       margin-inline-end: 0.25rem;
-      stroke-width: 2.5;
+      stroke-width: calc(var(--nd-icon-line) * 1.5);
     }
   }
   .nd-step-line {

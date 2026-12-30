@@ -30,6 +30,7 @@
     padding-block-start: var(--nd-nudge);
     font-size: var(--nd-title-s);
     font-weight: var(--nd-weight-title);
+    text-wrap: balance;
     line-height: 1.35;
   }
 

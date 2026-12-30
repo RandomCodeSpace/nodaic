@@ -667,9 +667,15 @@ export const together = [
   <ui.Button key="" tone="warning">
     Allow all files
   </ui.Button>,
-  // @ts-expect-error -- use `variant="danger"`
-  <ui.Button key="" tone="danger">
+  <ui.Button key="" tone="danger" round>
     Stop
+  </ui.Button>,
+  <ui.Button key="" variant="quiet" flush tone="info">
+    Open
+  </ui.Button>,
+  // @ts-expect-error -- only a quiet button has no ground at rest
+  <ui.Button key="" variant="primary" flush>
+    Save
   </ui.Button>,
   // @ts-expect-error -- only a button with a text can stand in a sentence
   <ui.IconButton key="" label="Close" variant="link">

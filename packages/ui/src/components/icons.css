@@ -7,7 +7,8 @@
     block-size: 1rem;
     fill: none;
     stroke: currentColor;
-    stroke-width: 1.5;
+    /* In the box of 16. An icon of 14 px has a thinner line, as the icons of other libraries. */
+    stroke-width: var(--nd-icon-line);
     stroke-linecap: round;
     stroke-linejoin: round;
   }

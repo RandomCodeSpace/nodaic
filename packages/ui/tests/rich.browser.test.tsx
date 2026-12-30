@@ -130,6 +130,7 @@ test('a part of Nodaic has the same design in a text and outside of it', async (
 
 /** The styles of libraries, as they are outside of each layer. */
 const library = `
+  .in-text { color: var(--nd-text) }
   .hljs { background: rgb(13, 17, 23); color: rgb(201, 209, 217); padding: 16px; display: block }
   .hljs-keyword { color: rgb(255, 123, 114); font-weight: 700 }
   .katex { font: normal 1.21em/1.2 KaTeX_Main, serif; text-indent: 0 }
@@ -197,7 +198,12 @@ test.each([
   theirs.textContent = library;
   document.head.append(theirs);
   try {
-    const outside = await render(<div data-box="">{foreign}</div>);
+    // It takes the color of the text around it, as it does in each page.
+    const outside = await render(
+      <div data-box="" className="in-text">
+        {foreign}
+      </div>,
+    );
     const wanted = design(box(outside.container), shown);
     await outside.unmount();
     const within = await render(<prose.type {...prose.props}>{foreign}</prose.type>);
@@ -317,7 +323,7 @@ describe('Prose', () => {
         </Prose>
       </>,
     );
-    const dim = 'rgb(83, 82, 81)';
+    const dim = 'rgb(85, 83, 79)';
     const color = (selector: string): string => {
       const element = screen.container.querySelector(selector);
       return element ? getComputedStyle(element).color : '';

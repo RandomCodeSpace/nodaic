@@ -13,17 +13,17 @@
   {
     "name": "Styles of 16 components, with the tokens of Paper",
     "path": "packages/ui/tests/some.css",
-    "limit": "9 kB"
+    "limit": "9.6 kB"
   },
   {
     "name": "Paper",
     "path": "packages/ui/dist/paper.css",
-    "limit": "2.5 kB"
+    "limit": "2.8 kB"
   },
   {
     "name": "Transit",
     "path": "packages/ui/dist/transit.css",
-    "limit": "2.5 kB"
+    "limit": "2.8 kB"
   },
   {
     "name": "One component without Base UI",

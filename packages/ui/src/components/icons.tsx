@@ -34,7 +34,7 @@ export const MoonIcon = icon('MoonIcon', 'M13 9.6A5.5 5.5 0 0 1 6.4 3a5.5 5.5 0 
 /** The mark of a menu with more actions */
 export const MoreIcon = icon(
   'MoreIcon',
-  'M4 8a.5.5 0 1 1-1 0 .5.5 0 0 1 1 0zM8.5 8a.5.5 0 1 1-1 0 .5.5 0 0 1 1 0zM13 8a.5.5 0 1 1-1 0 .5.5 0 0 1 1 0z',
+  'M4.15 8a.65.65 0 1 1-1.3 0 .65.65 0 0 1 1.3 0zM8.65 8a.65.65 0 1 1-1.3 0 .65.65 0 0 1 1.3 0zM13.15 8a.65.65 0 1 1-1.3 0 .65.65 0 0 1 1.3 0z',
 );
 export const MinusIcon = icon('MinusIcon', 'M3.5 8h9');
 export const PlusIcon = icon('PlusIcon', 'M3.5 8h9M8 3.5v9');

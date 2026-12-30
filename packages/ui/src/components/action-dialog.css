@@ -21,6 +21,7 @@
       margin: 0;
       font-size: var(--nd-title-m);
       font-weight: var(--nd-weight-title);
+      text-wrap: balance;
       padding-block-start: var(--nd-nudge);
     }
   }

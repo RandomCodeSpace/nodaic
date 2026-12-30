@@ -21,20 +21,20 @@
     /* Text */
     --nd-ink: light-dark(#17212b, #f2eee5);
     /* Longer text, and what a person chooses from. Titles and strong words have `ink`. */
-    --nd-text: var(--nd-ink);
-    --nd-dim: light-dark(#535251, #c3bdb1);
-    --nd-faint: light-dark(#8c897f, #7d776b);
+    --nd-text: light-dark(#30373f, #dcd7cc);
+    --nd-dim: light-dark(#55534f, #c3bdb1);
+    --nd-faint: light-dark(#65635d, #a39d91);
     --nd-link: light-dark(#1b51a5, #8fb8f5);
     --nd-rail-title: var(--nd-dim);
 
     /* Lines. `line-strong` marks the limit of a control, 3:1 or more. */
-    --nd-line: light-dark(#e2dfd7, #38352e);
+    --nd-line: light-dark(#dad7cf, #38352e);
     --nd-line-strong: light-dark(#827f75, #857f72);
 
     /* Neutral fills. They are translucent, so they work on each surface. */
-    --nd-fill: light-dark(#6e6e6e24, #f2eee515);
-    --nd-fill-hover: light-dark(#6e6e6e33, #f2eee520);
-    --nd-fill-press: light-dark(#6e6e6e42, #f2eee52e);
+    --nd-fill: light-dark(#34291a14, #f2eee516);
+    --nd-fill-hover: light-dark(#34291a1e, #f2eee51f);
+    --nd-fill-press: light-dark(#34291a28, #f2eee52b);
 
     /*
      * The ground of a control: a field, a select, a segmented control and a second button. It is translucent, so it is right
@@ -59,30 +59,33 @@
     --nd-focus: light-dark(#1b51a5, #86b1f2);
 
     /* What is selected */
-    --nd-selected: light-dark(#d9e1ea, #2a3442);
+    --nd-selected: light-dark(#d9e1ea, #2a3645);
     --nd-on-selected: light-dark(#17212b, #f2eee5);
     --nd-on-selected-dim: light-dark(#4f5257, #b9bfc8);
     --nd-thumb: light-dark(#fcfbf8, #48443b);
     --nd-on-thumb: light-dark(#17212b, #f2eee5);
     --nd-switch-on: light-dark(#1b51a5, #4479cd);
-    --nd-switch-off: light-dark(#827f75, #7d776b);
+    --nd-switch-off: light-dark(#827f75, #837d71);
     --nd-switch-thumb: #ffffff;
     --nd-on-check: #ffffff;
     --nd-knob: light-dark(#ffffff, #f2eee5);
     --nd-knob-ring: 0.1875rem;
     /* The card with the words of the user, and the fill in it, for example of code */
-    --nd-bubble: light-dark(#e1e7ee, #232c38);
+    --nd-bubble: light-dark(#e1e7ee, #27323f);
     --nd-bubble-fill: var(--nd-fill);
     --nd-radius-bubble: 1rem;
     /* The ground of code: a little lower than the page, so that an answer with much code stays calm */
     --nd-code: light-dark(#eae7e0, #12110e);
-    --nd-edge-code: 0 0 0 1px light-dark(#3c3c4314, #f2eee517);
+    --nd-edge-code: inset 0 0 0 1px light-dark(#34291a08, #f2eee50a);
     /* The chosen tab. It must also show on a raised surface. */
     --nd-tab: var(--nd-fill);
     --nd-on-tab: var(--nd-ink);
     --nd-box-line: 1px;
     --nd-highlight: light-dark(#ebe8e1, #3b3830);
-    --nd-row-selected: light-dark(#cfddf0, #2d3846);
+    --nd-row-selected: light-dark(#d2deec, #2a3645);
+    /* The line at the start of the chosen row, and the weight of its name */
+    --nd-row-bar: 0rem;
+    --nd-row-chosen: var(--nd-weight-medium);
     --nd-mark: light-dark(#f7e3a1, #5c4a12);
     --nd-on-mark: light-dark(#17212b, #fdf6e0);
     /* The found word that the user is at */
@@ -95,58 +98,81 @@
     --nd-neutral-wash: light-dark(#e7e4dc, #35322b);
     --nd-neutral-tag: light-dark(#dcd8ce, #48443a);
     --nd-on-neutral-tag: light-dark(#585856, #cdc7ba);
-    --nd-info: light-dark(#1551a8, #6da3f0);
-    --nd-info-text: light-dark(#0f4ca6, #b3d7fe);
+    --nd-info: light-dark(#1b51a5, #6da3f0);
+    --nd-info-text: light-dark(#1b51a5, #93bef9);
     --nd-info-wash: light-dark(#dfe7f2, #212c3b);
     --nd-info-tag: light-dark(#d8e2ef, #26374f);
     --nd-on-info-tag: light-dark(#1b51a5, #b0cdf8);
     --nd-success: light-dark(#1c6f48, #51b381);
-    --nd-success-text: light-dark(#024526, #98fec0);
+    --nd-success-text: light-dark(#176341, #8ad4ac);
     --nd-success-wash: light-dark(#dcefe4, #1d3026);
     --nd-success-tag: light-dark(#ceeadb, #213e2e);
     --nd-on-success-tag: light-dark(#162f21, #a8e0c0);
     --nd-warning: light-dark(#8b6504, #efc34d);
-    --nd-warning-text: light-dark(#664b17, #fffc96);
+    --nd-warning-text: light-dark(#6c4600, #f0cf85);
     --nd-warning-wash: light-dark(#f7e8c4, #372b14);
     --nd-warning-tag: light-dark(#f5e2ab, #453615);
     --nd-on-warning-tag: light-dark(#5c3b00, #f2d594);
-    /* A button for a choice that permits more */
-    --nd-warning-soft: light-dark(#f5e2ab, #453615);
-    --nd-on-warning-soft: light-dark(#5c3b00, #f2d594);
-    --nd-attention: light-dark(#cd5706, #ec8941);
-    --nd-attention-text: light-dark(#a03302, #feae6c);
+    --nd-attention: light-dark(#c45506, #ec8941);
+    --nd-attention-text: light-dark(#7a3400, #f6ae80);
     --nd-attention-wash: light-dark(#fae3d3, #3b2616);
-    --nd-attention-tag: light-dark(#f8d9c4, #4a2d18);
-    --nd-on-attention-tag: light-dark(#7a2a00, #fdc79b);
-    --nd-danger: light-dark(#cb0e32, #ee5469);
-    --nd-danger-text: light-dark(#7c011e, #fb8d93);
+    --nd-attention-tag: light-dark(#f8dcc3, #4a2d18);
+    --nd-on-attention-tag: light-dark(#7a3400, #f6ae80);
+    --nd-danger: light-dark(#c80e31, #ee5469);
+    --nd-danger-text: light-dark(#aa0b21, #f2919a);
     --nd-danger-wash: light-dark(#f5d7dc, #40201f);
     --nd-danger-tag: light-dark(#f5d7dc, #4d2325);
-    --nd-on-danger-tag: light-dark(#ab0c22, #fbb8bf);
+    --nd-on-danger-tag: light-dark(#ab0c22, #f8b4ba);
     --nd-danger-fill: light-dark(#cb1331, #c9304a);
     --nd-danger-fill-hover: light-dark(#b30f2a, #b82740);
     --nd-on-danger: light-dark(#ffffff, #ffffff);
 
+    /* A button for a choice that permits more */
+    --nd-warning-soft: light-dark(#f5e2ab, #453615);
+    --nd-on-warning-soft: light-dark(#5c3b00, #f2d594);
+    --nd-on-solid: light-dark(#ffffff, #191814);
+    /* A strong ground in the color of a tone, for example of a count */
+    --nd-neutral-solid: var(--nd-neutral-text);
+    --nd-on-neutral-solid: var(--nd-on-solid);
+    --nd-info-solid: var(--nd-info);
+    --nd-on-info-solid: var(--nd-on-solid);
+    --nd-success-solid: var(--nd-success);
+    --nd-on-success-solid: var(--nd-on-solid);
+    --nd-warning-solid: var(--nd-warning);
+    --nd-on-warning-solid: var(--nd-on-solid);
+    --nd-attention-solid: var(--nd-attention);
+    --nd-on-attention-solid: var(--nd-on-solid);
+    --nd-danger-solid: var(--nd-danger);
+    --nd-on-danger-solid: var(--nd-on-solid);
+
     /* Form */
     /* `round`, or `squircle` for a browser that knows it */
     --nd-corner: round;
-    --nd-radius-xs: 0.3125rem;
-    --nd-radius-s: 0.4375rem;
-    --nd-radius-m: 0.5625rem;
+    /* The line of our icons, in their box of 16. Marks that CSS draws have the same line. */
+    --nd-icon-line: 1;
+    --nd-radius-xs: 0.375rem;
+    --nd-radius-s: 0.5rem;
+    --nd-radius-m: 0.625rem;
     --nd-radius-l: 0.75rem;
-    --nd-radius-xl: 0.875rem;
-    --nd-radius-window: 0.875rem;
+    --nd-radius-xl: 0.75rem;
+    --nd-radius-window: 1rem;
     --nd-radius-tag: 99rem;
-    --nd-radius-table: 0.875rem;
+    --nd-radius-table: 0.75rem;
 
     /* Edges and depth */
     --nd-edge-control: inset 0 1px 0 light-dark(#ffffffb3, #ffffff0f);
     --nd-edge-accent: inset 0 1px 0 #ffffff42, inset 0 -1px 0 #0000001a;
     /* How far the line of a raised part is outside of it. A box that cuts its content has this room inside. */
     --nd-edge-room: 1px;
-    --nd-edge-raised: 0 0 0 1px light-dark(#3c3c431f, #f2eee51a), 0 2px 5px light-dark(#00000012, #00000059);
+    --nd-edge-raised:
+      0 0 0 1px light-dark(#342c1e17, #f2eee514), 0 1px 2px light-dark(#342c1e0f, #00000000),
+      inset 0 1px 0 light-dark(#ffffff00, #ffffff0a);
     --nd-edge-float:
-      0 0 0 1px light-dark(#0000000f, #f2eee521), 0 8px 24px -4px light-dark(#00000033, #000000a6);
+      0 0 0 1px light-dark(#342c1e14, #f2eee51c), 0 2px 6px -1px light-dark(#342c1e14, #00000000),
+      0 12px 28px -6px light-dark(#342c1e29, #00000099), inset 0 1px 0 light-dark(#ffffff00, #ffffff0d);
+    --nd-edge-window:
+      0 0 0 1px light-dark(#342c1e14, #f2eee51f), 0 8px 16px -4px light-dark(#342c1e1a, #00000000),
+      0 28px 64px -12px light-dark(#342c1e42, #000000b3), inset 0 1px 0 light-dark(#ffffff00, #ffffff0d);
     --nd-edge-thumb: 0 0 0 0.5px light-dark(#00000014, #0000004d), 0 1px 2px light-dark(#00000029, #00000066);
     --nd-edge-knob: 0 1px 3px light-dark(#00000040, #00000080);
     --nd-note-line: 0px;
@@ -158,25 +184,34 @@
     --nd-font-mono:
       'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, 'SF Mono', 'Cascadia Code', monospace;
     --nd-text-m: 0.875rem;
+    --nd-text-l: 1.0625rem;
+    --nd-text-l-line: 1.5rem;
+    --nd-text-xl: 1.375rem;
+    --nd-text-xl-line: 1.75rem;
+    --nd-text-xs: 0.75rem;
+    --nd-text-xs-line: 1rem;
     --nd-weight: 400;
-    --nd-weight-medium: 550;
-    --nd-weight-strong: 650;
-    --nd-weight-title: 650;
-    --nd-weight-tag: 600;
+    --nd-weight-medium: 500;
+    --nd-weight-strong: 600;
+    --nd-weight-title: 600;
+    --nd-weight-tag: 500;
     --nd-weight-head: 400;
     --nd-weight-row: 400;
 
     /* The titles of windows: of a small one, for example a popover, and of a dialog */
     --nd-title-s: 0.9375rem;
-    --nd-title-m: 1.1875rem;
+    --nd-title-s-line: 1.5rem;
+    --nd-title-m: 1.0625rem;
+    --nd-title-m-line: 1.5rem;
     /* The small head above a group, for example in a menu or beside a page */
     --nd-head-size: var(--nd-text-xs);
-    --nd-head-weight: 650;
+    --nd-head-line: var(--nd-text-xs-line);
+    --nd-head-weight: 600;
     --nd-head-case: none;
     --nd-head-space: normal;
     /* The letters of a key, and code in a text beside the letters around it */
-    --nd-font-key: var(--nd-font-mono);
-    --nd-code-size: 0.875em;
+    --nd-font-key: var(--nd-font);
+    --nd-code-size: 0.9em;
     --nd-text-brand: 1.0625rem;
     --nd-nudge: 0em;
 
@@ -201,9 +236,9 @@
 
     /* The lines of a diff, and the words that changed in them. Their text is `ink`, and the numbers are `dim`. */
     --nd-diff-added: light-dark(#d2f4e0, #1b442f);
-    --nd-diff-removed: light-dark(#fbd7d7, #6b1c25);
+    --nd-diff-removed: light-dark(#fbd7d7, #6a1d25);
     --nd-diff-added-word: light-dark(#a3e2be, #265640);
-    --nd-diff-removed-word: light-dark(#f5b9bb, #82303a);
+    --nd-diff-removed-word: light-dark(#f5b9bb, #7c2e37);
 
     /* A graph: cards with a dot, and thin curves with small ports. `curve` or `metro` is the visible line. */
     --nd-graph-curve: inline;
@@ -281,5 +316,21 @@
     --nd-rule: 1px;
     --nd-circle-line: 3;
     --nd-circle-cap: round;
+  }
+
+  /* A squircle looks tighter than an arc, so each radius is 1.3 times as large. */
+  @supports (corner-shape: squircle) {
+    :where(:root),
+    [data-nd-look='paper'] {
+      --nd-corner: squircle;
+      --nd-radius-xs: 0.4875rem;
+      --nd-radius-s: 0.65rem;
+      --nd-radius-m: 0.8125rem;
+      --nd-radius-l: 0.975rem;
+      --nd-radius-xl: 0.975rem;
+      --nd-radius-window: 1.3rem;
+      --nd-radius-bubble: 1.3rem;
+      --nd-radius-table: 0.975rem;
+    }
   }
 }

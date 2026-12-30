@@ -36,7 +36,7 @@ function ignore(event: SyntheticEvent): void {
 /** The types permit no other tone, but an application can be in JavaScript. */
 function toneFor(variant: ButtonVariant, tone: Tone | undefined): Tone | undefined {
   if (variant === 'primary') return tone === 'danger' ? tone : undefined;
-  if (variant === 'secondary') return tone === 'warning' ? tone : undefined;
+  if (variant === 'secondary') return tone === 'warning' || tone === 'danger' ? tone : undefined;
   return variant === 'quiet' || variant === 'link' ? tones.find((one) => one === tone) : undefined;
 }
 
@@ -61,6 +61,7 @@ export const Button = withRef(function Button(
     size = 'medium',
     tone,
     raised = false,
+    round = false,
     flush = false,
     quiet = false,
     busy = false,
@@ -95,6 +96,7 @@ export const Button = withRef(function Button(
       data-variant={variant}
       data-tone={toneFor(variant, tone)}
       data-raised={raised ? '' : undefined}
+      data-round={round ? '' : undefined}
       data-flush={flush && variant === 'quiet' ? '' : undefined}
       data-quiet={quiet && variant === 'link' ? '' : undefined}
       data-size={size}
@@ -152,6 +154,7 @@ export const ButtonLink = withRef(function ButtonLink(
     raised = false,
     tone,
     quiet = false,
+    round = false,
     className,
     children,
     ...rest
@@ -168,6 +171,7 @@ export const ButtonLink = withRef(function ButtonLink(
       data-tone={variant === 'link' ? toneFor(variant, tone) : undefined}
       data-quiet={quiet && variant === 'link' ? '' : undefined}
       data-size={size}
+      data-round={round ? '' : undefined}
       data-raised={raised ? '' : undefined}
     >
       {children}

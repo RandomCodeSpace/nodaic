@@ -118,8 +118,8 @@ interface RowBase<Action extends string> {
   look?: 'plain' | 'strong' | 'quiet';
   /** A long text goes to a second line, and is cut there. With `all`, it is never cut. */
   wrap?: boolean | 'all';
-  /** This row is the chosen one. */
-  chosen?: boolean;
+  /** This row is the chosen one. `quiet` is for a second list on a page, where one strong choice is enough. */
+  chosen?: boolean | 'quiet';
   /** What a screen reader says for a chosen row: this one, this page, this place, or pressed. */
   chosenAs?: 'current' | 'page' | 'location' | 'pressed';
   /** The keys of a different field are on this row. */
@@ -301,7 +301,7 @@ export const Row = withRef(function Row<Action extends string>(
   const main = {
     className: 'nd-row-main nd',
     'aria-current': chosen ? currentAs[as] : outside['aria-current'],
-    'aria-pressed': as === 'pressed' ? chosen : undefined,
+    'aria-pressed': as === 'pressed' ? Boolean(chosen) : undefined,
     'aria-expanded': expanded !== undefined && !ownFold ? expanded : outside['aria-expanded'],
     ...(opens === 'dialog' || opens === 'menu' ? { 'aria-haspopup': opens } : undefined),
   };
@@ -397,7 +397,7 @@ export const Row = withRef(function Row<Action extends string>(
     'data-beside': beside ? '' : undefined,
     'data-wrap': wrap === 'all' ? 'all' : wrap ? '' : undefined,
     'data-look': look === 'strong' || look === 'quiet' ? look : undefined,
-    'data-chosen': chosen ? '' : undefined,
+    'data-chosen': chosen === 'quiet' ? 'quiet' : chosen ? '' : undefined,
     'data-highlighted': highlighted ? '' : undefined,
     // Buttons that are always there need no hidden place.
     'data-actions': actions?.length && actionsShow !== 'always' ? Math.min(actions.length, 4) : undefined,

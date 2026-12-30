@@ -4,7 +4,6 @@
     display: flex;
     flex-direction: column;
     min-inline-size: 0;
-    color: var(--nd-text);
 
     /* The height is always the same, so that nothing around the list moves. */
     &[data-kind='own'] {
@@ -105,6 +104,7 @@
   }
 
   .nd-choices-list {
+    color: var(--nd-text);
     flex: 0 1 auto;
     min-block-size: 0;
     overflow: hidden auto;

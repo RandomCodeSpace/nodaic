@@ -104,7 +104,7 @@
 
     /* Three points need more weight than a line. */
     & > .nd-icon {
-      stroke-width: 2.25;
+      stroke-width: calc(var(--nd-icon-line) * 1.5);
     }
 
     &:focus-visible {
