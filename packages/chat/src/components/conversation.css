@@ -56,7 +56,7 @@
      * message had, or uses this height before it drew the message one time.
      */
     & > * {
-      content-visibility: auto;
+      content-visibility: var(--nd-own-far, auto);
       contain-intrinsic-size: auto 6rem;
     }
 
@@ -88,8 +88,8 @@
    * A list that reads pages. It takes far messages out of the page, so the browser draws all that stay. Then each height is
    * real from the start, and nothing moves later.
    */
-  .nd-conversation[data-pages] .nd-conversation-list > * {
-    content-visibility: visible;
+  .nd-conversation[data-pages] {
+    --nd-own-far: visible;
   }
 
   .nd-conversation[data-pages='waits'] .nd-conversation-list {
@@ -108,7 +108,7 @@
     justify-content: center;
     gap: 0.75rem;
     min-block-size: 2.25rem;
-    color: var(--nd-muted);
+    color: var(--nd-dim);
     font: var(--nd-text-m) / 1.25rem var(--nd-font);
     overflow-anchor: none;
   }

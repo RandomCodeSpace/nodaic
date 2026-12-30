@@ -539,7 +539,9 @@ export function pageEngine<Item extends PageItem>(
         limits.page,
         own,
       );
-      if (!next || next.items.length === 0) return null;
+      // A server that repeats a page would be asked without an end.
+      if (!next || (to === 'older' ? next.items[0] : next.items.at(-1))?.id === edge.id) return null;
+      if (next.items.length === 0) return null;
       page = next;
       read += next.items.length;
       host().status({ jump: { count: read } });
@@ -604,7 +606,7 @@ export function pageEngine<Item extends PageItem>(
   };
 
   const goTo = async (target: PageTarget<Item>, options: JumpOptions): Promise<boolean> => {
-    if (target === null || ended) return false;
+    if (target === null || ended || options.signal?.aborted) return false;
     if (typeof target === 'object') {
       leave();
       return land(target, options);
@@ -614,7 +616,6 @@ export function pageEngine<Item extends PageItem>(
     options.signal?.addEventListener('abort', () => {
       if (journey === own) stop();
     });
-    follow(false);
     try {
       let found: { page: Page<Item>; id: string } | null;
       const first = typeof target === 'string' ? target : null;
@@ -674,26 +675,25 @@ export function pageEngine<Item extends PageItem>(
   function failed(which: typeof again): void {
     leave();
     again = which;
-    follow(false);
+    if (which === 'end') follow(false);
     host().status({ jump: { count: 0, failed: true } });
   }
 
+  const toTop = (): void => {
+    follow(false);
+    direction = null;
+    view.scrollTop = 0;
+    wrote();
+    place.mark();
+    later();
+  };
   const toStart = async (): Promise<void> => {
-    const top = (): void => {
-      follow(false);
-      direction = null;
-      view.scrollTop = 0;
-      wrote();
-      place.mark();
-      later();
-    };
     if (!hasMore(window, 'older')) {
       leave();
-      top();
+      toTop();
       return;
     }
     const own = travel(0);
-    follow(false);
     try {
       let page = await askLater({ at: 'start' }, limits.page, own);
       if (!page) {
@@ -709,7 +709,7 @@ export function pageEngine<Item extends PageItem>(
         );
         page = oldest;
       }
-      if (page && !own.signal.aborted) arrive({ type: 'start', page }, top);
+      if (page && !own.signal.aborted) arrive({ type: 'start', page }, toTop);
     } catch {
       if (journey === own) failed('start');
     }

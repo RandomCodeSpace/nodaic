@@ -294,6 +294,49 @@ describe('a server with a fault', () => {
     await expectNoFaults();
   });
 
+  test('a read that never ends fails, and the person can try again', async () => {
+    await page.viewport(700, 600);
+    // The limit is ten seconds. A test must not wait so long.
+    const real = window.setTimeout.bind(window);
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the type also has the one of Node
+    vi.spyOn(window, 'setTimeout').mockImplementation(((run: () => void, time?: number) =>
+      real(run, time === 10_000 ? 100 : time)) as typeof window.setTimeout);
+    const from = new Server(300);
+    from.close();
+    await render(<App read={from.read} />);
+    const again = page.getByRole('button', { name: 'Try again' });
+    await expect.element(again).toBeVisible();
+    expect(from.signals[0]?.aborted).toBe(true);
+    from.gate = Promise.resolve();
+    await again.click();
+    await expect.poll(() => rows().length).toBe(24);
+    vi.restoreAllMocks();
+  });
+
+  test('a jump that finds nothing leaves the reader at the end, and no read is without an end', async () => {
+    await page.viewport(700, 600);
+    const from = new Server(300);
+    from.around = false;
+    const control = createRef<ConversationPagesControl<Item>>();
+    const same: Item[] = items(270, 290);
+    let stuck = false;
+    await render(
+      <App
+        read={async (request) =>
+          stuck && request.before ? { items: same, older: true, newer: true } : from.read(request)
+        }
+        control={control}
+      />,
+    );
+    await quiet(from);
+    stuck = true;
+    expect(await control.current?.goTo('nowhere')).toBe(false);
+    expect(isAtEnd()).toBe(true);
+    await expect
+      .element(page.getByRole('button', { name: 'Go to the newest message' }))
+      .not.toBeInTheDocument();
+  });
+
   test('an old answer after a change of the conversation has no effect', async () => {
     await page.viewport(700, 600);
     const [slow, quick] = [new Server(900), new Server(50)];

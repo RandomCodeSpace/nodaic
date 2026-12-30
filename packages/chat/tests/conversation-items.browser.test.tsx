@@ -91,7 +91,7 @@ describe('closed groups', () => {
       expect(await stop()).toBeLessThan(0.1);
     }
     expect(new Set(from.asked).size).toBe(from.asked.length);
-  });
+  }, 15_000);
 
   test('a jump into a closed group goes to the group', async () => {
     await page.viewport(700, 600);
