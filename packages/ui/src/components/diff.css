@@ -60,7 +60,7 @@
     /* The letters of the code stand a little higher than the ones of the counts. */
     padding-block-start: max(var(--nd-nudge), 0.125rem);
     flex-basis: 9rem;
-    line-height: 1.4;
+    line-height: var(--nd-text-s-line);
     overflow-wrap: anywhere;
     white-space: normal;
 
@@ -448,6 +448,11 @@
       gap: 1rem;
       min-block-size: 2.75rem;
       padding-inline-end: 0.25rem;
+    }
+
+    /* The row is only 4 px higher than its buttons, and the browser cuts what is outside of a slice of lines. */
+    & .nd-button:focus-visible {
+      outline-offset: 0;
     }
   }
 
