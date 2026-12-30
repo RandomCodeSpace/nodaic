@@ -20,7 +20,6 @@ import {
   type Popup,
   type PopupKind,
 } from './popup.ts';
-import { addShade, shadeOf } from './shades.ts';
 import { usePortalContainer } from './theme.tsx';
 import { useJoinedRef } from './use-joined-ref.ts';
 import { standOnKeyboard } from './keyboard.ts';
@@ -70,7 +69,7 @@ export const Window = withRef(function Window(
     <Dialog.Root {...state.root}>
       {trigger ? <Dialog.Trigger ref={state.read} render={trigger} /> : null}
       <Dialog.Portal container={usePortalContainer()}>
-        {/* The newest window is the last one in the page, so it dims each window below it. See `shades.ts`. */}
+        {/* The newest window is the last one in the page, so its shade is above each window below it. See `shades.ts`. */}
         <Dialog.Backdrop
           forceRender
           className="nd-backdrop nd"
@@ -105,11 +104,6 @@ const Panel = withRef(function Panel(
   useLayoutEffect(() => {
     latest.current = state;
   });
-  const { shown } = state;
-  useLayoutEffect(() => {
-    const shade = shown && popup.current ? shadeOf(popup.current) : null;
-    return shade ? addShade(shade) : undefined;
-  }, [shown]);
   useLayoutEffect(() => (popup.current ? standOnKeyboard(popup.current) : undefined), []);
   useLayoutEffect(
     () =>

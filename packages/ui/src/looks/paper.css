@@ -28,6 +28,8 @@
     --nd-well-focus: light-dark(#fcfbf8, #36332c);
     /* Over the page while a dialog is open */
     --nd-scrim: light-dark(#201a1052, #00000099);
+    /* On a lifted part: half of the shade in the light, and a third in the dark, because red words on it need the contrast. */
+    --nd-lift-shade: light-dark(#201a1029, #00000036);
     /* Behind a picture in full view */
     --nd-picture-scrim: light-dark(#000000c3, #000000db);
 

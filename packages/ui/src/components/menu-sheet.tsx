@@ -1,18 +1,10 @@
-import {
-  useContext,
-  useLayoutEffect,
-  useRef,
-  type ReactElement,
-  type ReactNode,
-  type RefObject,
-} from 'react';
+import { useContext, useLayoutEffect, type ReactElement, type ReactNode, type RefObject } from 'react';
 import { IconButton } from './button.tsx';
 import { CloseButton } from './close-button.tsx';
 import { ArrowLeftIcon } from './icons.tsx';
 import { closeAll } from './menu-control.ts';
 import { LayerContext } from './menu-layer.ts';
 import { ScrollBody, type BoxProps } from './scroll-body.tsx';
-import { addShade } from './shades.ts';
 import { followPull } from './window-place.ts';
 import { useWords } from './words.tsx';
 
@@ -33,15 +25,13 @@ interface SheetProps {
 /** A menu at the bottom of a phone, in the form of all windows there. See `dialog.css`. */
 export function MenuSheet({ box, title, titleId, list, children }: SheetProps): ReactElement {
   const layer = useContext(LayerContext);
-  const shade = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => (shade.current ? addShade(shade.current) : undefined), []);
   useLayoutEffect(
     () => (box.current ? followPull(box.current, () => closeAll(layer?.current ?? null, 'pull')) : undefined),
     [box, layer],
   );
   return (
     <>
-      <div ref={shade} className="nd-backdrop nd-menu-shade nd" />
+      <div className="nd-backdrop nd-menu-shade nd" />
       {/* The title and the button stand beside the menu. A screen reader stays in the sheet, and knows what they belong to. */}
       <div
         ref={box}
