@@ -51,6 +51,7 @@ export class Pointed {
     host.addEventListener('pointermove', this.move, { signal });
     host.addEventListener('pointerup', this.up, { signal });
     host.addEventListener('pointercancel', this.cancel, { signal });
+    host.addEventListener('pointerleave', this.leave, { signal });
     signal.addEventListener('abort', () => this.forget());
   }
 
@@ -150,6 +151,11 @@ export class Pointed {
       options,
     );
   }
+
+  /** A press can make a new drawing below the mouse. Safari then tells only the element around it that the mouse left. */
+  private readonly leave = (): void => {
+    if (this.by === 'mouse') this.tell('mouseout', [-1, -1]);
+  };
 
   private readonly look = ({ clientX, clientY, pointerType, type }: PointerEvent): void => {
     if (pointerType === 'touch') {

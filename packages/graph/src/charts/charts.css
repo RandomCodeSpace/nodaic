@@ -216,8 +216,9 @@
     border-radius: var(--nd-radius-m);
     corner-shape: initial;
     color: var(--nd-chart-probe);
-    /* It must give the real color, and not the one of the system. */
+    /* It must give the real color, and not the one of the system. The script says which scheme fits the system. */
     forced-color-adjust: none;
+    color-scheme: var(--nd-chart-scheme, inherit);
     font-family: var(--nd-font);
     font-size: var(--nd-text-xs);
   }

@@ -58,7 +58,8 @@ export function readTheme(probe: HTMLElement): Theme {
   // The system gives a page its own colors. The series keep the ones of the look, or nobody could tell two lines apart. They
   // come from the scheme that fits the ground of the system, which can be black in a light look.
   const isForced = matchMedia('(forced-colors: active)').matches;
-  probe.style.colorScheme = isForced ? (isDark(read('Canvas')) ? 'dark' : 'light') : '';
+  if (isForced) probe.style.setProperty('--nd-chart-scheme', isDark(read('Canvas')) ? 'dark' : 'light');
+  else probe.style.removeProperty('--nd-chart-scheme');
   const number = (name: string): number => Number.parseFloat(style.getPropertyValue(name)) || 0;
   const found = Object.fromEntries(Object.entries(colors).map(([name, token]) => [name, color(token)]));
   if (isForced) {
