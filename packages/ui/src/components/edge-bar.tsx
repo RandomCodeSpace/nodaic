@@ -24,7 +24,7 @@ export const EdgeBar = withRef(function EdgeBar(
   const joined = useJoinedRef(bar, ref);
   // A value that does not exist, from JavaScript, gives a head.
   const at: EdgeSide = side === 'bottom' ? 'bottom' : 'top';
-  useEdge(bar, { side: at });
+  useEdge(bar, { side: at, room: true });
   return (
     <div
       {...rest}

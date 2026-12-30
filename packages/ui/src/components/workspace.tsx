@@ -35,7 +35,7 @@ import { PanelContext } from './panel-place.ts';
 import { RailContext } from './rail-context.ts';
 import { ResizeHandle, type ResizeMode, type ResizeRange } from './resize-handle.tsx';
 import { useStoredSize } from './stored-size.ts';
-import { useEdge } from './use-edge.ts';
+import { useEdge, watchInside } from './use-edge.ts';
 import { useJoinedRef } from './use-joined-ref.ts';
 import { useLayoutEffect } from './use-layout-effect.ts';
 import { useStarted } from './use-started.ts';
@@ -715,8 +715,10 @@ function PanelBody({ id, tab, shown, positions, head, children }: PanelBodyProps
     };
     wanted.current = positions.get(id) ?? 0;
     go();
+    const inside = head?.current ? watchInside(head.current, node) : undefined;
     const sizes = new ResizeObserver(() => {
       go();
+      inside?.look();
       // A part that scrolls needs a place in the order of the Tab key, so that the arrow keys scroll it.
       if (node.scrollHeight > node.clientHeight) node.tabIndex = 0;
       else node.removeAttribute('tabindex');
@@ -737,9 +739,10 @@ function PanelBody({ id, tab, shown, positions, head, children }: PanelBodyProps
     return () => {
       sizes.disconnect();
       parts.disconnect();
+      inside?.stop();
       for (const kind of kinds) node.removeEventListener(kind, user);
     };
-  }, [id, shown, positions]);
+  }, [id, shown, positions, head]);
 
   return (
     <div

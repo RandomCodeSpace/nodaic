@@ -474,6 +474,11 @@ export const together = [
   <ui.Workspace key="" resize="slow" />,
   // @ts-expect-error -- there are two ways to drag
   <ui.Splitter key="" panes={[{ label: 'A', content: 'A' }]} resize="slow" />,
+  <ui.EdgeBar key="" side="bottom" aria-label="Actions" />,
+  // @ts-expect-error -- it is a head or a foot
+  <ui.EdgeBar key="" />,
+  // @ts-expect-error -- it is a head or a foot
+  <ui.EdgeBar key="" side="start" />,
   <ui.FileUpload key="" multiple maxFiles={3} />,
   // @ts-expect-error -- without `multiple`, it is always one file
   <ui.FileUpload key="" maxFiles={3} />,

@@ -575,6 +575,7 @@
   }
 
   .nd-row-group[data-card='quiet'] {
+    --nd-surface: inherit;
     background: var(--nd-fill);
     box-shadow: none;
   }

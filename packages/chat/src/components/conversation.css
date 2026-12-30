@@ -72,6 +72,8 @@
     max-inline-size: 47rem;
     margin-inline: auto;
     padding: 0 0.5rem 0.75rem;
+    /* The field in it already has a border. */
+    --nd-edge-line: 0 solid transparent;
 
     & > .nd-conversation-jump {
       inset-block-end: calc(100% + 0.5rem);

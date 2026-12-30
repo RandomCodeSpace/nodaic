@@ -1,0 +1,24 @@
+.test-box {
+  block-size: 200px;
+  overflow: auto;
+}
+
+.test-tall {
+  flex: none;
+  block-size: 600px;
+}
+
+.test-short {
+  block-size: 40px;
+}
+
+/* A box with a color of the application. */
+.test-colored {
+  --nd-surface: rgb(200 220 255);
+  background: rgb(200 220 255);
+}
+
+.test-fill {
+  block-size: 100%;
+  overflow: auto;
+}
