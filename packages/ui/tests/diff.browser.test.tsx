@@ -972,6 +972,60 @@ const codeOf = (text: string): HTMLElement => {
 /** Longer than the time that a click waits for a second one. */
 const wait = (): Promise<void> => new Promise((done) => setTimeout(done, 450));
 
+test.each([
+  { width: 340, dir: 'ltr' },
+  { width: 1000, dir: 'ltr' },
+  { width: 340, dir: 'rtl' },
+  { width: 1000, dir: 'rtl' },
+])(
+  'a comment has quiet words beside its button, or below its text: $width px, $dir',
+  async ({ width, dir }) => {
+    await page.viewport(width, 700);
+    document.documentElement.dir = dir;
+    const comments: DiffComment[] = [
+      {
+        id: 'lost',
+        side: 'new',
+        line: 90,
+        text: 'The first one',
+        lostReason: 'It went away.',
+        detail: 'Not sent yet',
+      },
+      { id: 'long', side: 'new', line: 10, text: 'some words '.repeat(30), detail: 'Not sent yet' },
+      { id: 'none', side: 'new', line: 12, text: 'The last one', detail: '' },
+    ];
+    await render(<Diff path="a" hunks={small} comments={comments} onCommentRemove={vi.fn()} />);
+    const boxes = [...document.querySelectorAll<HTMLElement>('.nd-diff-comment')];
+    // A screen reader reads it after the comment and before the button.
+    expect(boxes.map((each) => each.innerText.replaceAll(/\s+/g, ' ').trim())).toEqual([
+      'Line 90: It went away. The first one Not sent yet',
+      `${'some words '.repeat(30)}Not sent yet`,
+      'The last one',
+    ]);
+    for (const each of boxes.slice(0, 2)) {
+      const boxIn = (name: string): DOMRect =>
+        each.querySelector(`.nd-diff-${name}`)?.getBoundingClientRect() ?? new DOMRect();
+      const [all, said, detail, tool] = [
+        each.getBoundingClientRect(),
+        boxIn('said'),
+        boxIn('detail'),
+        boxIn('tools'),
+      ] as const;
+      expect(detail.left).toBeGreaterThanOrEqual(all.left);
+      expect(detail.right).toBeLessThanOrEqual(all.right);
+      const isBeside = detail.right <= tool.left || detail.left >= tool.right;
+      if (width === 340) expect(detail.top).toBeGreaterThanOrEqual(said.bottom);
+      else {
+        expect(isBeside).toBe(true);
+        expect(Math.abs(detail.top + detail.height / 2 - tool.top - tool.height / 2)).toBeLessThan(4);
+        expect(detail.right <= said.left || detail.left >= said.right).toBe(true);
+      }
+    }
+    expect(boxes[2]?.querySelector('.nd-diff-detail')).toBeNull();
+    await expectNoFaults();
+  },
+);
+
 describe('a press', () => {
   const text = { position: { x: 45, y: 8 } };
 

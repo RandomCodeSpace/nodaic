@@ -692,6 +692,7 @@ export const together = [
     key=""
     path="a.ts"
     hunks={[]}
+    comments={[{ id: 'b', side: 'old', line: 2, text, detail: text }]}
     drafts={[{ id: 'a', side: 'new', line: 2, text, lostReason: text }]}
     onDraftsChange={run}
     onCommentAdd={run}
