@@ -30,6 +30,13 @@ the new place. To go to the same line again, give `jump` a new value.
 
 If the line is not there yet, for example while the file loads, the view waits for it.
 
+## Keep the place of the reader
+
+`scrollRef` is the box that scrolls. Keep its `scrollTop` in the `scroll` event, and set it in a layout effect. The view is
+at this place from the first moment, also in a file with very many lines.
+
+[Two files that keep their place](../../../examples/code-view/place.tsx)
+
 ## Color the code
 
 The view does not read a language. It asks your highlighter for each line that it shows, in one of two forms:

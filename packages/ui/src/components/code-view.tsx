@@ -13,6 +13,7 @@ import {
   type MouseEvent,
   type ReactElement,
   type ReactNode,
+  type Ref,
 } from 'react';
 import { flushSync } from 'react-dom';
 import { Button } from './button.tsx';
@@ -47,6 +48,7 @@ import type { NativeProps } from './native-props.ts';
 import { Note } from './note.tsx';
 import { oneOf } from './one-of.ts';
 import { Skeleton } from './skeleton.tsx';
+import { useJoinedRef } from './use-joined-ref.ts';
 import { useLayoutEffect } from './use-layout-effect.ts';
 import { useStarted } from './use-started.ts';
 import { withRef } from './with-ref.ts';
@@ -58,6 +60,11 @@ interface CodeViewBase<Label extends string> extends Omit<NativeProps<'section'>
   label: Name<Label>;
   /** Breaks long lines. Without it, the view scrolls to the side and the numbers stay. */
   wrap?: boolean;
+  /**
+   * The box that scrolls, for example to keep its `scrollTop` for each tab. Read it in the `scroll` event, and set it in a
+   * layout effect.
+   */
+  scrollRef?: Ref<HTMLDivElement> | undefined;
   /** Lines with a plus sign and the color of an added line. */
   added?: readonly CodeRange[];
   /** Lines with a minus sign and the color of a removed line. */
@@ -152,6 +159,7 @@ export const CodeView = withRef(function CodeView<Label extends string>(
     onSelectedChange,
     marks,
     currentMark,
+    scrollRef = null,
     className,
     ...rest
   }: CodeViewProps<Label>,
@@ -198,6 +206,7 @@ export const CodeView = withRef(function CodeView<Label extends string>(
           onSelectedChange={onSelectedChange}
           marks={marks}
           current={marks?.[currentMark ?? -1]}
+          scrollRef={scrollRef}
         />
       ) : now === 'loading' ? (
         <Skeleton lines={8} className="nd-code-view-note nd" />
@@ -225,6 +234,7 @@ interface ViewProps {
   onSelectedChange: ((selected: readonly [number, number] | null) => void) | undefined;
   marks: readonly CodeMark[] | undefined;
   current: CodeMark | undefined;
+  scrollRef: Ref<HTMLDivElement>;
 }
 
 const none: readonly never[] = [];
@@ -239,6 +249,7 @@ function View(props: ViewProps): ReactElement {
   const { lines, wrap, added, removed, tokens, html, line, jump, onSelectedChange, marks, current } = props;
   const words = useCodeWords();
   const view = useRef<HTMLDivElement>(null);
+  const joined = useJoinedRef(view, props.scrollRef);
   const list = useRef<HTMLDivElement>(null);
   const probe = useRef<HTMLSpanElement>(null);
   const follower = useRef<CodeFollower>(null);
@@ -409,7 +420,7 @@ function View(props: ViewProps): ReactElement {
     <>
       {/* oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- the press comes from the button of a line */}
       <div
-        ref={view}
+        ref={joined}
         className="nd-code-view-box nd"
         role="table"
         aria-label={words.codeLines}

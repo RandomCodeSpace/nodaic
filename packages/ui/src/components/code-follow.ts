@@ -149,9 +149,29 @@ export function followCode(host: CodeHost): CodeFollower {
     return row ? Number(row.getAttribute('data-nd-line')) : undefined;
   };
 
+  /** While the view does not show, a browser can forget its position. Then the last one is right. */
+  let away = false;
+  /** Somebody else scrolled, for example the application, and the event did not come yet. */
+  const readPosition = (): void => {
+    const now = view.scrollTop;
+    // While the heights are not right for a moment, the browser itself moves to the end.
+    const moved = now < position && now + view.clientHeight >= view.scrollHeight - 1;
+    if (!away && !moved && Math.abs(now - position) >= 1) {
+      position = now;
+      target = undefined;
+      read();
+    }
+    away = false;
+  };
+
   /** Brings the page and the data together. A step can draw other lines, and then `update` calls it again. */
   const arrange = (): void => {
-    if (view.clientHeight === 0 || count() === 0) return;
+    if (view.clientHeight === 0) {
+      away = true;
+      return;
+    }
+    if (count() === 0) return;
+    readPosition();
     measure();
     if (content.wrap)
       for (const row of list.children) {
@@ -195,7 +215,7 @@ export function followCode(host: CodeHost): CodeFollower {
 
   const onScroll = (): void => {
     // A part that does not show has no position.
-    if (view.clientHeight === 0 || Math.abs(view.scrollTop - position) < 1) return;
+    if (away || view.clientHeight === 0 || Math.abs(view.scrollTop - position) < 1) return;
     position = view.scrollTop;
     target = undefined;
     read();
@@ -217,6 +237,7 @@ export function followCode(host: CodeHost): CodeFollower {
   watch.observe(probe);
 
   const goTo = (first: number, last: number, light: boolean): void => {
+    readPosition();
     target = { first, last, light };
     arrange();
   };

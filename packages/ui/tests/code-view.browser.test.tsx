@@ -1,6 +1,6 @@
 import './focus.ts';
 import './rooms.css';
-import { StrictMode, useState, type ReactElement } from 'react';
+import { StrictMode, useLayoutEffect, useRef, useState, type ReactElement } from 'react';
 import { hydrateRoot } from 'react-dom/client';
 import { renderToString } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
@@ -15,7 +15,7 @@ const long = (count: number): string[] =>
     { length: count },
     (_, at) => `line ${String(at + 1)} end${at % 5 === 0 ? ' many words'.repeat(30) : ''}`,
   );
-const files = { small: long(20), middle: long(3000), large: long(50_000) };
+const files = { small: long(20), short: long(400), middle: long(3000), large: long(50_000) };
 
 const view = (): HTMLElement => {
   const element = document.querySelector<HTMLElement>('.nd-code-view-box');
@@ -274,6 +274,73 @@ describe('the place of reading', () => {
     expect(rows()).toHaveLength(20);
     expect(isFull()).toBe(true);
   });
+});
+
+/** An application that keeps the place of each tab. */
+function Tabs({
+  code,
+  tab,
+  places,
+}: {
+  code: readonly string[];
+  tab: string;
+  places: Map<string, number>;
+}): ReactElement {
+  const box = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const element = box.current;
+    if (!element) return undefined;
+    element.scrollTop = places.get(tab) ?? 0;
+    const keep = (): void => void places.set(tab, element.scrollTop);
+    element.addEventListener('scroll', keep);
+    return () => element.removeEventListener('scroll', keep);
+  }, [tab, places]);
+  return <CodeView key={tab} label={tab} className="test-box" code={code} scrollRef={box} />;
+}
+
+test.each(['small', 'middle', 'large'] as const)(
+  'the application keeps the place of a tab: %s',
+  async (size) => {
+    const code = files[size === 'small' ? 'short' : size];
+    const places = new Map([['a', 3210]]);
+    const screen = await render(<Tabs code={code} tab="a" places={places} />);
+    // Before the first picture
+    expect(view().scrollTop).toBe(3210);
+    await frames();
+    const before = firstLine();
+    expect([before[0], view().scrollTop]).toEqual([Math.floor(3210 / 21.25) + 1, 3210]);
+    expect(isFull()).toBe(true);
+    await screen.rerender(<Tabs code={code} tab="b" places={places} />);
+    expect(view().scrollTop).toBe(0);
+    view().scrollTop = 1234;
+    await frames();
+    await screen.rerender(<Tabs code={code} tab="a" places={places} />);
+    expect(places.get('b')).toBe(1234);
+    await new Promise((done) => requestAnimationFrame(done));
+    expect(firstLine()).toEqual(before);
+    await frames();
+    expect(firstLine()).toEqual(before);
+    expect(isFull()).toBe(true);
+  },
+);
+
+test('a view that does not show for some time keeps its place', async () => {
+  const screen = await render(
+    <div>
+      <File code={files.large} />
+    </div>,
+  );
+  await frames();
+  view().scrollTop = 200_000;
+  await frames();
+  const before = firstLine();
+  const around = screen.container.firstElementChild;
+  if (!(around instanceof HTMLElement)) throw new Error('No element');
+  around.style.display = 'none';
+  await frames();
+  around.style.display = '';
+  await frames();
+  expect(firstLine()).toEqual(before);
 });
 
 describe('a jump', () => {
