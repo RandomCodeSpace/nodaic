@@ -1,6 +1,8 @@
 @layer nodaic.parts {
-  /* It has the size of the conversation, and a press goes through it. */
+  /* It has the size of the box that scrolls, and not of the field below it. A press goes through it. */
   .nd-message-rail-place {
+    /* Without its end, the area of such an element goes to the end of the grid. */
+    grid-area: 1 / 1 / 2 / 2;
     position: absolute;
     inset: 0;
     z-index: 1;

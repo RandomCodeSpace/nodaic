@@ -25,6 +25,7 @@ const texts = [
   'name',
   'oldPath',
   'panelLabel',
+  'pressLabel',
   'path',
   'commentAddLabel',
   'commentPlaceholder',

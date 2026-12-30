@@ -96,6 +96,11 @@
     }
   }
 
+  /* Only for a screen reader. It has no size, so nobody sees it. */
+  .nd-turn-press {
+    font-size: 0;
+  }
+
   .nd-turn-text {
     flex: 0 1 auto;
     /* Overpass takes the space after the middle dot away. */

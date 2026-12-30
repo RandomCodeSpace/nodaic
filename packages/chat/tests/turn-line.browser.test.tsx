@@ -36,6 +36,13 @@ test('says the facts of a turn, and a press opens the details', async () => {
   await expect.element(page.getByRole('listitem')).toBeVisible();
 });
 
+test('says what a press does after the facts, and nobody sees it', async () => {
+  const screen = await render(<TurnLine time="28s" pressLabel="Show the details" detail="Text" />);
+  const button = screen.getByRole('button');
+  await expect.element(button).toHaveAccessibleName('28s. Show the details');
+  expect(document.querySelector('.nd-turn-press')?.getBoundingClientRect().width).toBe(0);
+});
+
 test('the application can show the details at a different place', async () => {
   const open = vi.fn<(open: boolean) => void>();
   await render(<TurnLine time="4s" detailPlace="elsewhere" open={false} onOpenChange={open} />);

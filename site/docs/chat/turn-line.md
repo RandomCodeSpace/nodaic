@@ -9,6 +9,8 @@ order: 907
 Use it above or below an answer. It says how long the assistant worked and what it changed. A press opens the details,
 for example a [Step list](step-list.md). They have no elements before that.
 
+With `pressLabel`, a screen reader hears what a press does after the facts, for example "28s. Show the details".
+
 ## Follow a turn that runs
 
 Set `state="running"`, and say in `doing` what runs. Give the time as [Duration](../components/data/duration.md) with

@@ -220,6 +220,36 @@ test.each([
   },
 );
 
+const draft = (lines: number): ReactElement => (
+  <div>
+    {Array.from({ length: lines }, (_, line) => (
+      <p key={line}>Line {line} of the draft</p>
+    ))}
+  </div>
+);
+const ends = (): number[] => [
+  slider().getBoundingClientRect().bottom,
+  find('.nd-conversation-dock').getBoundingClientRect().top,
+];
+
+test('stands beside the messages and never over the field below them', async () => {
+  await page.viewport(640, 900);
+  const screen = await render(<List to={100} width="full" dock={draft(2)} />);
+  find('.box').style.blockSize = '800px';
+  await expect.poll(isShown).toBe(true);
+  const [first = 0, top = 0] = ends();
+  expect(first).toBeLessThanOrEqual(top);
+  await screen.rerender(<List to={100} width="full" dock={draft(10)} />);
+  await expect.poll(() => ends()[1]).toBeLessThan(top - 100);
+  await expect
+    .poll(() => {
+      const [rail = 0, dock = 0] = ends();
+      return rail <= dock;
+    })
+    .toBe(true);
+  expect(isShown()).toBe(true);
+});
+
 test('is beside the text, also from right to left, and hundreds of marks are one element', async () => {
   await page.viewport(900, 600);
   for (const direction of ['ltr', 'rtl']) {
