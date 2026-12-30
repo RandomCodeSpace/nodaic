@@ -79,7 +79,16 @@ export const correct: ReactElement[] = [
   <Conversation control={control} scrollRef={box} dock="A" newMessages={3} toEndButton={running} />,
   <SelectionBar within={box} copy actions={[{ label: 'Quote', onSelect: ({ text }) => text.length }]} />,
   <Conversation rail={<MessageRail messages={[{ id: 'a', text: 'Why?', time: '14:20' }]} />} />,
-  <Conversation place="own" atEnd={running} onToEnd={nothing} listRef={box} onScroll={nothing} dock="A" />,
+  <Conversation width="full" size="large" over={running ? <p>Files</p> : null} />,
+  <Conversation
+    place="own"
+    width="full"
+    atEnd={running}
+    onToEnd={nothing}
+    listRef={box}
+    onScroll={nothing}
+    dock="A"
+  />,
   <MessageRail messages={[]} present="a" onGo={async (id, { signal }) => id === 'a' && !signal.aborted} />,
   <MessageRail messages={[]} view={box} list={box} atEnd onGo={nothing} />,
   <MessageActions value="good" onValueChange={nothing} />,

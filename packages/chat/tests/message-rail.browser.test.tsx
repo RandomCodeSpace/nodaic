@@ -172,7 +172,7 @@ test('a scroll over a long way finds the message, also if some messages are not 
 }, 20_000);
 
 test('there is no rail in a narrow place, a low place or a short conversation', async () => {
-  await page.viewport(890, 600);
+  await page.viewport(570, 600);
   const screen = await render(<List />);
   await frames();
   expect(isShown()).toBe(false);
@@ -190,6 +190,64 @@ test('there is no rail in a narrow place, a low place or a short conversation', 
   await screen.rerender(<List to={4} />);
   await frames();
   expect(isShown()).toBe(false);
+});
+
+test.each([
+  [600, 'ltr', 'medium'],
+  [800, 'rtl', 'full'],
+  [840, 'ltr', 'full'],
+] as const)(
+  'in a narrow place, the text leaves a side free: %i px, %s, %s',
+  async (width, direction, wide) => {
+    await page.viewport(width, 600);
+    document.documentElement.dir = direction;
+    const screen = await render(<List {...(wide === 'full' ? { width: 'full' as const } : {})} />);
+    await expect.poll(isShown).toBe(true);
+    const rail = find('.nd-message-rail-marks').getBoundingClientRect();
+    const texts = [...document.querySelectorAll('.nd-message')].map((message) =>
+      message.getBoundingClientRect(),
+    );
+    if (direction === 'ltr')
+      expect(rail.left).toBeGreaterThanOrEqual(Math.max(...texts.map(({ right }) => right)));
+    else expect(rail.right).toBeLessThanOrEqual(Math.min(...texts.map(({ left }) => left)));
+    // The side is the same without the marks, so a scroll moves no text.
+    const before = find('.nd-message').getBoundingClientRect().width;
+    view().scrollTop = 0;
+    await frames();
+    expect(find('.nd-message').getBoundingClientRect().width).toBe(before);
+    await screen.unmount();
+    document.documentElement.dir = '';
+  },
+);
+
+const draft = (lines: number): ReactElement => (
+  <div>
+    {Array.from({ length: lines }, (_, line) => (
+      <p key={line}>Line {line} of the draft</p>
+    ))}
+  </div>
+);
+const ends = (): number[] => [
+  slider().getBoundingClientRect().bottom,
+  find('.nd-conversation-dock').getBoundingClientRect().top,
+];
+
+test('stands beside the messages and never over the field below them', async () => {
+  await page.viewport(640, 900);
+  const screen = await render(<List to={100} width="full" dock={draft(2)} />);
+  find('.box').style.blockSize = '800px';
+  await expect.poll(isShown).toBe(true);
+  const [first = 0, top = 0] = ends();
+  expect(first).toBeLessThanOrEqual(top);
+  await screen.rerender(<List to={100} width="full" dock={draft(10)} />);
+  await expect.poll(() => ends()[1]).toBeLessThan(top - 100);
+  await expect
+    .poll(() => {
+      const [rail = 0, dock = 0] = ends();
+      return rail <= dock;
+    })
+    .toBe(true);
+  expect(isShown()).toBe(true);
 });
 
 test('is beside the text, also from right to left, and hundreds of marks are one element', async () => {

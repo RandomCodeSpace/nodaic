@@ -62,6 +62,9 @@
     --nd-row-selected: light-dark(#cfddf0, #2d3846);
     --nd-mark: light-dark(#f7e3a1, #5c4a12);
     --nd-on-mark: light-dark(#17212b, #fdf6e0);
+    /* The found word that the user is at */
+    --nd-mark-current: light-dark(#1b51a5, #3a6fc4);
+    --nd-on-mark-current: light-dark(#ffffff, #ffffff);
 
     /* Tones: the mark, the text, a quiet wash and the tag */
     --nd-neutral: light-dark(#7d7b75, #8f8a7e);

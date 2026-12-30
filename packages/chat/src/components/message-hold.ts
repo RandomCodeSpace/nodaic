@@ -23,9 +23,8 @@ function hold(message: HTMLElement): void {
   held = message;
   message.setAttribute('data-nd-held', 'below');
   const menu = message.querySelector('.nd-message-actions')?.getBoundingClientRect();
-  const dock = document.querySelector('.nd-conversation-dock')?.getBoundingClientRect().top;
   const view = message.closest('.nd-conversation-view')?.getBoundingClientRect();
-  const end = Math.min(dock ?? Infinity, view?.bottom ?? Infinity, window.innerHeight);
+  const end = Math.min(view?.bottom ?? Infinity, window.innerHeight);
   const start = Math.max(view?.top ?? 0, 0);
   const { top } = message.getBoundingClientRect();
   heldTop = top;

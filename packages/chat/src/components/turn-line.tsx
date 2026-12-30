@@ -43,6 +43,8 @@ interface TurnLineBase extends Omit<NativeProps<'div'>, 'children'> {
   changes?: TurnChanges;
   /** More facts at the end. They are cut first if there is no room. */
   children?: ReactNode;
+  /** What a press does, for a screen reader, for example "Show the details". It comes after the facts. */
+  pressLabel?: string;
   /** A button after the line that is always there, for example "Undo". It is beside the button of the line. */
   mainAction?: ReactNode;
   /** More buttons. With a pointer, they show when it is on the line, or when one of them has the focus. */
@@ -82,6 +84,7 @@ export const TurnLine = withRef(function TurnLine(
     time,
     changes,
     children,
+    pressLabel,
     mainAction,
     actions,
     detail,
@@ -124,7 +127,11 @@ export const TurnLine = withRef(function TurnLine(
   const line = (
     <>
       {running ? <Spinner kind="dots" tone="info" /> : null}
-      <span className="nd-turn-text nd">{facts}</span>
+      <span className="nd-turn-text nd">
+        {facts}
+        {/* A hidden box would add a space before the point. */}
+        {folds && pressLabel ? <span className="nd-turn-press nd">. {pressLabel}</span> : null}
+      </span>
       {running && given(time) ? (
         // A screen reader can say each change of a name, so a time that counts is not in it.
         <span className="nd-turn-time nd" aria-hidden="true">

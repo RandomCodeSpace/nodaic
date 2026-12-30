@@ -1100,3 +1100,42 @@ test('a skeleton fills its place, and a busy dot moves only if the user permits 
   );
   expect(document.querySelector('.nd-dot')?.getAnimations()).toHaveLength(0);
 });
+
+const invitations = (chosen: boolean): ReactElement => (
+  <List>
+    <ListItem title="One" />
+    <ListItem title="Two" chosen={chosen} />
+  </List>
+);
+
+test('a chosen item of a list has a surface and a line, and its text keeps its place', async () => {
+  const screen = await render(invitations(false));
+  const place = (): number => screen.getByText('Two').element().getBoundingClientRect().left;
+  const before = place();
+  await screen.rerender(invitations(true));
+  expect(place()).toBe(before);
+  const item = document.querySelector('[aria-current="true"]');
+  if (!item) throw new Error('No item');
+  expect(getComputedStyle(item).backgroundColor).not.toBe('rgba(0, 0, 0, 0)');
+  expect(getComputedStyle(item, '::before').inlineSize).toBe('3px');
+  expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(innerWidth);
+  await expectNoFaults();
+});
+
+test('a very small part of a share meter is still visible', async () => {
+  await render(
+    <ShareMeter
+      label="Calls"
+      parts={[
+        { label: 'Passed', value: 1999, tone: 'success' },
+        { label: 'Failed', value: 1, tone: 'danger' },
+        { label: 'Skipped', value: 0 },
+      ]}
+    />,
+  );
+  const widths = [...document.querySelectorAll('.nd-share-track > .nd-meter-part')].map(
+    (part) => part.getBoundingClientRect().width,
+  );
+  expect(widths[1]).toBe(2);
+  expect(widths[2]).toBeLessThan(0.5);
+});

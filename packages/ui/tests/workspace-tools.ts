@@ -21,11 +21,15 @@ export const body = (id: string): HTMLElement => {
   if (!element) throw new Error('No content');
   return element;
 };
-export const still = (): Promise<void> =>
-  vi.waitFor(() => {
-    if (document.getAnimations().some((animation) => animation.playState === 'running'))
-      throw new Error('Something moves');
-  });
+/** Waits for the end of all movements. On a slow computer, a movement starts some pictures after the press. */
+export async function still(): Promise<void> {
+  const end = performance.now() + 5000;
+  for (let calm = 0; calm < 5; calm += 1) {
+    await new Promise((done) => requestAnimationFrame(done));
+    if (document.getAnimations().some((animation) => animation.playState === 'running')) calm = -1;
+    if (performance.now() > end) throw new Error('Something moves');
+  }
+}
 
 function point(node: Element, type: string, x: number, y = 300): void {
   node.dispatchEvent(

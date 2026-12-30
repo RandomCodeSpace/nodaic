@@ -1,0 +1,38 @@
+/* The colors of the tokens, for each part with code. The tokens have no class, because a long code has very many. */
+@layer nodaic.parts {
+  .nd-code-tokens [data-tone] {
+    color: var(--nd-tone-text);
+  }
+
+  .nd-code-tokens [data-kind='comment'] {
+    color: var(--nd-dim);
+  }
+
+  .nd-code-tokens [data-kind='keyword'] {
+    color: var(--nd-series-1-text);
+  }
+
+  .nd-code-tokens [data-kind='string'] {
+    color: var(--nd-series-3-text);
+  }
+
+  .nd-code-tokens [data-kind='number'] {
+    color: var(--nd-series-2-text);
+  }
+
+  .nd-code-tokens [data-kind='name'] {
+    color: var(--nd-series-5-text);
+  }
+
+  .nd-code-tokens [data-kind='heading'] {
+    font-weight: var(--nd-weight-strong);
+  }
+
+  .nd-code-tokens [data-kind='added'] {
+    color: var(--nd-success-text);
+  }
+
+  .nd-code-tokens [data-kind='removed'] {
+    color: var(--nd-danger-text);
+  }
+}

@@ -29,7 +29,6 @@ export function goInto(
   {
     element,
     message,
-    covered = () => 0,
     onStop,
     place,
     light,
@@ -38,8 +37,6 @@ export function goInto(
     element: Element;
     /** The message around the target. */
     message: Element;
-    /** The height of what stands over the lower edge. */
-    covered?: () => number;
     onStop?: () => void;
   },
 ): Going {
@@ -50,11 +47,15 @@ export function goInto(
   const stop = (): void => {
     cancelAnimationFrame(frame);
     clearTimeout(timer);
-    for (const name of moves) around.removeEventListener(name, stop, { capture: true });
+    for (const name of moves) around.removeEventListener(name, leave, { capture: true });
     onStop?.();
   };
+  // The person writes in the field below the list, and still reads the target.
+  const leave = ({ target: pressed }: Event): void => {
+    if (!(pressed instanceof Element && pressed.closest('[data-nd-dock]'))) stop();
+  };
   const stand = (box: DOMRect): boolean => {
-    const room = scroller.clientHeight - covered() - 2 * above;
+    const room = scroller.clientHeight - 2 * above;
     const space = place === 'center' ? Math.max((room - box.height) / 2, 0) : 0;
     const before = scroller.scrollTop;
     scroller.scrollTop += box.top - scroller.getBoundingClientRect().top - above - space;
@@ -66,7 +67,7 @@ export function goInto(
     else if (light !== false) flash(element);
   };
   const timer = setTimeout(stop, 1000);
-  for (const name of moves) around.addEventListener(name, stop, { capture: true, passive: true });
+  for (const name of moves) around.addEventListener(name, leave, { capture: true, passive: true });
   // A part of a message that the browser did not draw has no correct place. So the message comes first.
   stand(message.getBoundingClientRect());
   frame = requestAnimationFrame(step);

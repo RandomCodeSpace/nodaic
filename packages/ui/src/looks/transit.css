@@ -71,6 +71,9 @@
     --nd-row-selected: light-dark(#d3e5f4, #1d374b);
     --nd-mark: light-dark(#ffd34d, #f7b500);
     --nd-on-mark: light-dark(#15181a, #0b0d0e);
+    /* The found word that the user is at. In the dark, the accent has the color of the other words. */
+    --nd-mark-current: light-dark(#0060a9, #ffffff);
+    --nd-on-mark-current: light-dark(#ffffff, #0b0d0e);
 
     /* Tones */
     --nd-neutral: light-dark(#787f83, #8d9598);

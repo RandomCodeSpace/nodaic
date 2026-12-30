@@ -64,6 +64,8 @@ function readModule(place: Place, file: string): Module {
       for (const { importName } of used)
         // `icon` makes a component.
         if (importName.name === 'icon') below.add('CheckIcon');
+        // A function with rules of its own
+        else if (importName.name === 'flash') below.add('flash');
         else if (importName.name !== null && isComponent(importName.name)) below.add(importName.name);
     if (!from.startsWith('./') || (used.length === 0 && entries.length > 0)) continue;
     imports.set(
@@ -211,6 +213,9 @@ export function cssParts(place: Place = ui): CssPart[] {
       const module = modules.get(file);
       if (!module || seen.has(file)) return;
       seen.add(file);
+      // `flash.ts` works with an attribute, so no class leads to its rules in `flash.css`.
+      const own = basename(file, '.ts');
+      if (sheets.includes(own) && ![...owners.values()].includes(own)) needs.add(own);
       if (module.tone) (place.below ? needsBelow : needs).add('tone');
       for (const name of module.below) needsBelow.add(lower.component(name));
       for (const name of module.classes) {

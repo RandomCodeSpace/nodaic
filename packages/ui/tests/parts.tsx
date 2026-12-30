@@ -101,6 +101,20 @@ export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<E
     />
   ),
   Code: <ui.Code>pnpm build</ui.Code>,
+  CodeView: (
+    <ui.CodeView
+      label="src/session.ts"
+      code={'const minutes = 45;\nstart(minutes);\nend();\n'}
+      added={[1]}
+      removed={[[3, 3]]}
+      html={(line) => (line === 1 ? '<span class="hljs-keyword">const</span> minutes = 45;' : undefined)}
+      line={2}
+      selected={[1, 2]}
+      onSelectedChange={() => undefined}
+      marks={[{ line: 2, from: 0, to: 5 }]}
+      currentMark={0}
+    />
+  ),
   CodeBlock: (
     <ui.CodeBlock
       title="example.ts"
@@ -108,6 +122,17 @@ export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<E
       code={'const size = 12;\nprint(size);'}
       marked={[2]}
       lineNumbers
+    />
+  ),
+  ColorChoice: (
+    <ui.ColorChoice
+      label="Color of the label"
+      defaultValue="blue"
+      options={[
+        { value: 'blue', label: 'Blue', series: 1 },
+        { value: 'sand', label: 'Sand', color: '#e8dcc0' },
+        { value: 'red', label: 'Red', series: 8, disabled: true },
+      ]}
     />
   ),
   ColorInput: (
@@ -423,6 +448,7 @@ export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<E
       <pre>pnpm add @nodaic/ui</pre>
     </ui.Prose>
   ),
+  QrCode: <ui.QrCode value="https://example.com/runs/1482" label="Open the run on your phone" />,
   RadioGroup: (
     <ui.RadioGroup
       label="Size"
@@ -678,6 +704,11 @@ export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<E
       options={[{ value: 'src', label: 'Source', children: [{ value: 'main', label: 'Main' }] }]}
       defaultExpanded={['src']}
     />
+  ),
+  Veil: (
+    <ui.Veil loading label="Loading the runs">
+      <p data-own-content>Run 1482</p>
+    </ui.Veil>
   ),
   VisuallyHidden: <ui.VisuallyHidden>Only for a screen reader</ui.VisuallyHidden>,
   Workspace: (
