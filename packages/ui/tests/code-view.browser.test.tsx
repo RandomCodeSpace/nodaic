@@ -1,0 +1,569 @@
+import './focus.ts';
+import './rooms.css';
+import { StrictMode, useState, type ReactElement } from 'react';
+import { hydrateRoot } from 'react-dom/client';
+import { renderToString } from 'react-dom/server';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { page, userEvent } from 'vitest/browser';
+import { render } from 'vitest-browser-react';
+import { CodeView, type CodeMark, type CodeRange, type CodeViewProps } from '../src/index.ts';
+import { expectNoFaults, setLook } from './setup.ts';
+
+/** Each fifth line is long, so it wraps. */
+const long = (count: number): string[] =>
+  Array.from(
+    { length: count },
+    (_, at) => `line ${String(at + 1)} end${at % 5 === 0 ? ' many words'.repeat(30) : ''}`,
+  );
+const files = { small: long(20), middle: long(3000), large: long(50_000) };
+
+const view = (): HTMLElement => {
+  const element = document.querySelector<HTMLElement>('.nd-code-view-box');
+  if (!element) throw new Error('No lines');
+  return element;
+};
+const rows = (): HTMLElement[] => [...document.querySelectorAll<HTMLElement>('.nd-code-view-line')];
+const rowOf = (line: number): HTMLElement | null =>
+  document.querySelector<HTMLElement>(`.nd-code-view-line[data-nd-line="${String(line)}"]`);
+const textOf = (line: number): Element | null => rowOf(line)?.querySelector('[data-nd-text]') ?? null;
+/** Where a line starts, from the upper edge of the box. */
+const topOf = (line: number): number =>
+  (rowOf(line)?.getBoundingClientRect().top ?? Number.NaN) - view().getBoundingClientRect().top;
+const frames = async (count = 4): Promise<void> => {
+  for (let at = 0; at < count; at++) await new Promise((done) => requestAnimationFrame(done));
+};
+/** The first line on the screen, and where it starts. */
+const firstLine = (): [number, number] => {
+  const edge = view().getBoundingClientRect().top;
+  const row = rows().find((each) => each.getBoundingClientRect().bottom > edge + 1);
+  const line = Number(row?.dataset['ndLine']);
+  return [line, topOf(line)];
+};
+/** No empty place is on the screen. */
+const isFull = (): boolean => {
+  const box = view().getBoundingClientRect();
+  return [...document.querySelectorAll('.nd-code-view-gap')].every((gap) => {
+    const { top, bottom } = gap.getBoundingClientRect();
+    return bottom <= box.top + 1 || top >= box.top + view().clientHeight - 1;
+  });
+};
+const lit = (): number[] =>
+  rows()
+    .filter((row) => 'ndFlash' in row.dataset)
+    .map((row) => Number(row.dataset['ndLine']));
+
+type Own = Partial<Pick<CodeViewProps, 'wrap' | 'added' | 'removed'>> & { code?: string | readonly string[] };
+
+function File({ code = files.small, ...rest }: Own): ReactElement {
+  return <CodeView label="src/a.ts" className="test-box" code={code} {...rest} />;
+}
+
+/** An application that keeps the selected lines. */
+function Selectable({
+  code = files.middle,
+  onChange,
+}: {
+  code?: readonly string[];
+  onChange?: (selected: readonly [number, number] | null) => void;
+}): ReactElement {
+  const [selected, setSelected] = useState<CodeRange | null>(null);
+  return (
+    <CodeView
+      label="src/a.ts"
+      className="test-box"
+      code={code}
+      selected={selected}
+      onSelectedChange={(next) => {
+        setSelected(next);
+        onChange?.(next);
+      }}
+    />
+  );
+}
+
+const Jump = ({ line, jump = 0, wrap = false }: { line?: CodeRange; jump?: number; wrap?: boolean }) => (
+  <CodeView label="a" className="test-box" code={files.large} line={line} jump={jump} wrap={wrap} />
+);
+
+/** How far the middle of a line is from the middle of the box. */
+const fromMiddle = (line: number): number => {
+  const row = rowOf(line)?.getBoundingClientRect() ?? new DOMRect(0, 1e6);
+  const box = view().getBoundingClientRect();
+  return Math.abs(row.top + row.height / 2 - (box.top + view().clientHeight / 2));
+};
+
+const press = (line: number, options = {}): void => {
+  const button = rowOf(line)?.querySelector('button');
+  button?.dispatchEvent(new MouseEvent('mousedown', { bubbles: true, cancelable: true, ...options }));
+  button?.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, ...options }));
+};
+
+const copy = (): string | undefined => {
+  const data = new DataTransfer();
+  const event = new ClipboardEvent('copy', { bubbles: true, cancelable: true });
+  // Firefox ignores the data of an event that a script makes.
+  Object.defineProperty(event, 'clipboardData', { value: data });
+  view().dispatchEvent(event);
+  return event.defaultPrevented ? data.getData('text/plain') : undefined;
+};
+
+const html = (line: number): string =>
+  ['<span class="hljs-keyword">const</span> a = 1;', 'b &lt; c', '<b>plain</b>'][line - 1] ?? '';
+
+const texts = (name: string): string[] =>
+  [...(CSS.highlights.get(name) ?? [])].map(String).toSorted((a, b) => Number(a) - Number(b));
+
+beforeEach(async () => {
+  await page.viewport(1000, 700);
+  setLook('paper', 'light');
+});
+afterEach(() => {
+  document.documentElement.removeAttribute('dir');
+  document.getSelection()?.removeAllRanges();
+  vi.restoreAllMocks();
+});
+
+describe('the lines', () => {
+  test('have numbers, a sign for a change and its word', async () => {
+    const screen = await render(<File added={[[2, 3]]} removed={[5]} />);
+    await expect.element(screen.getByRole('region', { name: 'src/a.ts' })).toBeInTheDocument();
+    const signs = rows()
+      .slice(0, 5)
+      .map((row) => row.querySelector('.nd-code-view-sign'));
+    expect(signs.map((sign) => sign?.getAttribute('data-nd-word') ?? '')).toEqual([
+      '',
+      'added',
+      'added',
+      '',
+      'removed',
+    ]);
+    const drawn = signs.map((sign) => sign && getComputedStyle(sign, '::before').content);
+    expect(drawn).toEqual(['none', '"+"', '"+"', 'none', '"−"']);
+    expect(rows().map((row) => row.querySelector('[data-nd-n]')?.getAttribute('data-nd-n'))).toEqual(
+      files.small.map((_, at) => String(at + 1)),
+    );
+    // No line has a number or a sign in its text.
+    expect(textOf(2)?.textContent).toBe('line 2 end');
+    await expectNoFaults();
+  });
+
+  test.each([false, true])(
+    'of a large file are in the page only near the screen, with wrap: %s',
+    async (wrap) => {
+      await render(<File code={files.large} wrap={wrap} />);
+      await frames();
+      const total = view().scrollHeight;
+      // Without `wrap`, it is the exact height from the start.
+      if (!wrap) expect(total).toBe(50_000 * 21.25);
+      else expect(total).toBeGreaterThan(60_000 * 21.25);
+      expect(rows().length).toBeLessThanOrEqual(120);
+      for (const part of [0.1, 0.5, 0.93, 1, 0.3, 0]) {
+        view().scrollTop = view().scrollHeight * part;
+        await frames();
+        expect(isFull(), String(part)).toBe(true);
+        expect(rows().length).toBeLessThanOrEqual(120);
+        expect(view().getAttribute('aria-rowcount')).toBe('50000');
+      }
+      expect(firstLine()).toEqual([1, 0]);
+    },
+  );
+
+  test('keep their numbers at the left while the code scrolls to the side', async () => {
+    await render(<File code={files.middle} added={[1]} />);
+    await frames();
+    const width = view().scrollWidth;
+    expect(width).toBeGreaterThan(1500);
+    view().scrollLeft = 600;
+    await frames();
+    const side = rowOf(1)?.querySelector('.nd-code-view-side');
+    const box = view().getBoundingClientRect();
+    expect(side?.getBoundingClientRect().left).toBeCloseTo(box.left, 0);
+    // The code goes below the numbers, and does not shine through.
+    const number = rowOf(2)?.querySelector('.nd-code-view-side')?.getBoundingClientRect();
+    const hit = document.elementFromPoint((number?.left ?? 0) + 10, (number?.top ?? 0) + 10);
+    expect(hit?.closest('.nd-code-view-side')).not.toBeNull();
+    expect(getComputedStyle(side ?? view()).backgroundColor).toMatch(/^rgb\(/);
+    // The room to the side does not change with the lines on the screen.
+    view().scrollTop = 20 * 21.25;
+    await frames();
+    expect(view().scrollWidth).toBe(width);
+    // The color of a line goes to the end.
+    expect(rowOf(20)?.getBoundingClientRect().width).toBeGreaterThanOrEqual(width - 1);
+  });
+
+  test('with `wrap`, nothing scrolls to the side', async () => {
+    await render(<File code={files.middle} wrap />);
+    await frames();
+    expect(view().scrollWidth).toBe(view().clientWidth);
+    expect(rowOf(1)?.getBoundingClientRect().height).toBeGreaterThan(60);
+    // The number stands at the first row.
+    const number = rowOf(1)?.querySelector('[data-nd-n]')?.getBoundingClientRect();
+    expect(number?.top).toBeCloseTo(rowOf(1)?.getBoundingClientRect().top ?? 0, 0);
+  });
+
+  test('of many letters do not stop the page', async () => {
+    const letters = 'abcdefghi '.repeat(10_000);
+    for (const wrap of [false, true]) {
+      const start = performance.now();
+      const screen = await render(<File code={['a', letters, `${letters}${letters}`, 'b']} wrap={wrap} />);
+      expect(view().scrollHeight).toBeGreaterThan(80);
+      await frames();
+      expect(performance.now() - start).toBeLessThan(3000);
+      expect(textOf(2)?.textContent).toHaveLength(100_000);
+      expect(textOf(3)?.textContent).toHaveLength(100_000);
+      expect(rowOf(3)?.textContent).toContain('100,000 more letters');
+      await screen.unmount();
+    }
+  });
+});
+
+describe('the place of reading', () => {
+  test('stays when the width changes with `wrap`', async () => {
+    await render(<File code={files.large} wrap />);
+    await frames();
+    view().scrollTop = 500_000;
+    await frames();
+    const [line, top] = firstLine();
+    expect(line).toBeGreaterThan(1000);
+    for (const width of [600, 380, 900]) {
+      await page.viewport(width, 700);
+      await frames(6);
+      expect(firstLine()[0], String(width)).toBe(line);
+      // A line of other rows can start a little higher.
+      expect(Math.abs(topOf(line) - top)).toBeLessThan(22);
+      expect(isFull()).toBe(true);
+    }
+  });
+
+  test('stays when a person scrolls up and the heights were only estimates', async () => {
+    const mixed = Array.from(
+      { length: 3000 },
+      (_, at) => `line ${String(at + 1)} ${'averylongword '.repeat(at % 23)}`,
+    );
+    await render(<File code={mixed} wrap />);
+    await frames();
+    view().scrollTop = 30_000;
+    await frames();
+    for (let step = 0; step < 25; step++) {
+      const [line] = firstLine();
+      const before = topOf(line);
+      view().scrollTop -= 130;
+      await frames(2);
+      expect(topOf(line) - before, String(line)).toBeCloseTo(130, -1);
+    }
+  });
+
+  test('stays when lines come at the end', async () => {
+    const screen = await render(<File code={files.middle.slice(0, 1000)} />);
+    await frames();
+    view().scrollTop = 10_000;
+    await frames();
+    const before = firstLine();
+    await screen.rerender(<File code={files.middle} />);
+    await frames();
+    expect(firstLine()).toEqual(before);
+    // A shorter file cannot keep it.
+    await screen.rerender(<File code={files.small} />);
+    await frames();
+    expect(rows()).toHaveLength(20);
+    expect(isFull()).toBe(true);
+  });
+});
+
+describe('a jump', () => {
+  test.each([false, true])('is exact, also far away and again, with wrap: %s', async (wrap) => {
+    const screen = await render(<Jump line={35_001} wrap={wrap} />);
+    // Before the first picture
+    expect(fromMiddle(35_001)).toBeLessThan(2);
+    expect(lit()).toEqual([35_001]);
+    for (const line of [120, 49_995, 7]) {
+      await screen.rerender(<Jump line={line} wrap={wrap} />);
+      expect(lit()).toEqual([line]);
+      await frames();
+      expect(topOf(line)).toBeGreaterThanOrEqual(-1);
+      expect(topOf(line) + 21).toBeLessThanOrEqual(view().clientHeight + 1);
+      if (line === 120) expect(fromMiddle(line)).toBeLessThan(2);
+      expect(isFull()).toBe(true);
+    }
+    // The same line does nothing, until `jump` is new.
+    view().scrollTop = 500_000;
+    await frames();
+    await screen.rerender(<Jump line={7} wrap={wrap} />);
+    await frames();
+    expect(rowOf(7)).toBeNull();
+    await screen.rerender(<Jump line={7} jump={1} wrap={wrap} />);
+    expect(lit()).toEqual([7]);
+    expect(topOf(7)).toBeGreaterThanOrEqual(0);
+  });
+
+  test('lights each line of a range, and shows its start if it is too high', async () => {
+    const screen = await render(<Jump line={[120, 128]} />);
+    expect(lit()).toEqual([120, 121, 122, 123, 124, 125, 126, 127, 128]);
+    expect(topOf(120)).toBeCloseTo(view().clientHeight - (topOf(128) + 21.25), -1);
+    await screen.rerender(<Jump line={[2000, 2300]} />);
+    await frames();
+    expect(topOf(2000)).toBeCloseTo(2 * 21.25, 0);
+    // A wrong line does nothing.
+    await screen.rerender(<Jump line={90_000} />);
+    await frames();
+    expect(topOf(2000)).toBeCloseTo(2 * 21.25, 0);
+  });
+
+  test('waits for its line', async () => {
+    const own = { label: 'a', className: 'test-box', line: 2500 };
+    const screen = await render(<CodeView {...own} state="loading" />);
+    await screen.rerender(<CodeView {...own} state="cut" code={files.middle.slice(0, 100)} />);
+    expect(lit()).toEqual([]);
+    await screen.rerender(<CodeView {...own} code={files.middle} />);
+    expect(lit()).toEqual([2500]);
+  });
+
+  test('works in the strict mode of React and after the HTML of a server', async () => {
+    const file = (
+      <StrictMode>
+        <Jump line={30_000} />
+      </StrictMode>
+    );
+    const host = document.body.appendChild(document.createElement('div'));
+    const sent = renderToString(file);
+    expect(sent).not.toMatch(/\sstyle=/);
+    host.append(...new DOMParser().parseFromString(sent, 'text/html').body.children);
+    // The scroll bar is right before the script starts.
+    expect(view().scrollHeight).toBe(50_000 * 21.25);
+    const fault = vi.spyOn(console, 'error');
+    const root = hydrateRoot(host, file);
+    await frames(8);
+    expect(topOf(30_000)).toBeGreaterThan(0);
+    expect(fault).not.toHaveBeenCalled();
+    root.unmount();
+    host.remove();
+  });
+});
+
+describe('the selected lines', () => {
+  test('come from a press on the numbers, with Shift for a range', async () => {
+    const change = vi.fn();
+    const screen = await render(<Selectable onChange={change} />);
+    await screen.getByRole('button', { name: 'Line 5', exact: true }).click();
+    expect(change).toHaveBeenLastCalledWith([5, 5]);
+    await expect.element(screen.getByRole('status')).toHaveTextContent('Line 5 is selected');
+    await vi.waitFor(() => press(9, { shiftKey: true }));
+    expect(change).toHaveBeenLastCalledWith([5, 9]);
+    await expect
+      .element(screen.getByRole('button', { name: 'Line 7', exact: true }))
+      .toHaveAttribute('aria-pressed', 'true');
+    // The first line stays, also in the other direction.
+    press(2, { shiftKey: true });
+    await expect.poll(() => change.mock.lastCall).toEqual([[2, 5]]);
+    await frames(2);
+    press(4, { shiftKey: true });
+    await expect.poll(() => change.mock.lastCall).toEqual([[4, 5]]);
+    await frames(2);
+    expect(document.getSelection()?.isCollapsed ?? true).toBe(true);
+    press(8);
+    await frames(2);
+    press(8);
+    await expect.poll(() => change.mock.lastCall).toEqual([null]);
+    // The focus is on the box, because a button can leave the page.
+    expect(document.activeElement).toBe(view());
+    await expectNoFaults();
+  });
+
+  test('come from the keyboard, and the view follows', async () => {
+    const change = vi.fn();
+    await render(<Selectable onChange={change} />);
+    await userEvent.tab();
+    expect(document.activeElement).toBe(view());
+    view().scrollTop = 100 * 21.25;
+    await frames();
+    await userEvent.keyboard('{Enter}');
+    expect(change).toHaveBeenLastCalledWith([101, 101]);
+    await userEvent.keyboard('{Shift>}{ArrowDown}{ArrowDown}{/Shift}');
+    expect(change).toHaveBeenLastCalledWith([101, 103]);
+    await userEvent.keyboard('{Shift>}{ArrowUp}{ArrowUp}{ArrowUp}{/Shift}');
+    expect(change).toHaveBeenLastCalledWith([100, 101]);
+    await frames();
+    expect(topOf(100)).toBeGreaterThanOrEqual(0);
+    await userEvent.keyboard('{Alt>}{ArrowDown}{/Alt}');
+    expect(change).toHaveBeenLastCalledWith([101, 101]);
+    await userEvent.keyboard('{Enter}');
+    expect(change).toHaveBeenLastCalledWith(null);
+  });
+
+  test('without `onSelectedChange`, a number is no button', async () => {
+    await render(<File />);
+    expect(document.querySelector('.nd-code-view button')).toBeNull();
+  });
+});
+
+test('the keyboard scrolls, there is one stop for Tab, and no trap', async () => {
+  const screen = await render(
+    <>
+      <Selectable code={files.middle} />
+      <button type="button">After</button>
+    </>,
+  );
+  await userEvent.tab();
+  expect(document.activeElement).toBe(view());
+  await userEvent.keyboard('{End}');
+  await expect.poll(() => rowOf(3000) !== null && topOf(3000) < view().clientHeight).toBe(true);
+  await userEvent.keyboard('{Home}');
+  await expect.poll(() => view().scrollTop).toBe(0);
+  await userEvent.keyboard('{PageDown}');
+  await expect.poll(() => view().scrollTop).toBeGreaterThan(300);
+  const before = view().scrollTop;
+  await userEvent.keyboard('{ArrowDown}');
+  await expect.poll(() => view().scrollTop).toBeGreaterThan(before);
+  await expect.poll(isFull).toBe(true);
+  await userEvent.tab();
+  await expect.element(screen.getByRole('button', { name: 'After' })).toHaveFocus();
+});
+
+describe('a selected text', () => {
+  test('stays when its lines leave the page, and a copy has all lines', async () => {
+    const code = files.middle.map((line) => `${line}\r`).join('\n');
+    await render(<File code={code} />);
+    await frames();
+    const start = textOf(3)?.firstChild;
+    if (!start) throw new Error('No text');
+    document.getSelection()?.setBaseAndExtent(start, 5, start, 6);
+    view().scrollTop = 40_000;
+    await frames();
+    // The start is far away, but it is still in the page.
+    expect(document.getSelection()?.anchorNode).toBe(start);
+    const [line] = firstLine();
+    const end = textOf(line)?.firstChild;
+    if (!end) throw new Error('No text');
+    document.getSelection()?.extend(end, 4);
+    const copied = copy()?.split('\n') ?? [];
+    expect(copied).toHaveLength(line - 2);
+    expect(copied[0]).toBe('3 end');
+    expect(copied[1]).toBe('line 4 end');
+    expect(copied.at(-1)).toBe('line');
+    expect(isFull()).toBe(true);
+    // Back again, nothing is there two times.
+    view().scrollTop = 0;
+    await frames();
+    expect(rows().filter((row) => row.dataset['ndLine'] === '3')).toHaveLength(1);
+    expect(document.getSelection()?.anchorNode).toBe(start);
+  });
+
+  test('can be the complete file', async () => {
+    await render(<File code={files.middle} />);
+    await userEvent.tab();
+    await userEvent.keyboard('{ControlOrMeta>}a{/ControlOrMeta}');
+    expect(copy()).toBe(files.middle.join('\n'));
+  });
+});
+
+describe('the colors', () => {
+  const code = ['const a = 1;', 'b < c', 'plain'];
+
+  test('come from tokens or from the HTML of a line, and only for the lines on the screen', async () => {
+    const tokens = vi.fn((line: number) =>
+      line === 1 ? [{ text: 'const', kind: 'keyword' as const }, { text: ' a = 1;' }] : undefined,
+    );
+    const screen = await render(<CodeView label="a" code={code} tokens={tokens} />);
+    expect(rowOf(1)?.querySelector('[data-kind="keyword"]')?.textContent).toBe('const');
+    const color = getComputedStyle(rowOf(1)?.querySelector('span[data-kind]') ?? view()).color;
+    expect(color).not.toBe(getComputedStyle(view()).color);
+    await screen.rerender(<CodeView label="a" code={code} html={html} />);
+    expect(rowOf(1)?.querySelector('[data-kind="keyword"]')?.textContent).toBe('const');
+    expect([1, 2, 3].map((line) => textOf(line)?.textContent)).toEqual(code);
+    expect(document.querySelector('.nd-code-view b')).toBeNull();
+    const many = vi.fn(() => undefined);
+    await screen.rerender(<CodeView label="a" className="test-box" code={files.large} tokens={many} />);
+    expect(new Set(many.mock.calls.flat()).size).toBeLessThanOrEqual(120);
+  });
+
+  test('with a different text do not change the line', async () => {
+    await render(<CodeView label="a" code={code} tokens={() => [{ text: 'other', kind: 'keyword' }]} />);
+    expect([1, 2, 3].map((line) => textOf(line)?.textContent)).toEqual(code);
+  });
+});
+
+describe('the marks of a search', () => {
+  const marks: CodeMark[] = files.middle.map((_, at) => ({
+    line: at + 1,
+    from: 5,
+    to: 5 + String(at + 1).length,
+  }));
+  marks.push({ line: 2996, from: 300, to: 305 });
+  const Search = ({ at, own = marks }: { at?: number; own?: readonly CodeMark[] }): ReactElement => (
+    <CodeView
+      label="a"
+      className="test-box"
+      code={files.middle}
+      tokens={(line) => [
+        { text: 'line ', kind: 'keyword' },
+        { text: (files.middle[line - 1] ?? '').slice(5) },
+      ]}
+      marks={own}
+      {...(at !== undefined && { currentMark: at })}
+    />
+  );
+
+  test('are highlights of the browser, and the view goes to the present one', async () => {
+    const screen = await render(<Search at={0} />);
+    expect(texts('nd-code-current')).toEqual(['1']);
+    expect(texts('nd-code-found').slice(0, 3)).toEqual(['2', '3', '4']);
+    expect(document.querySelector('mark')).toBeNull();
+    expect(getComputedStyle(textOf(2) ?? view(), '::highlight(nd-code-found)').backgroundColor).not.toBe(
+      'rgba(0, 0, 0, 0)',
+    );
+    await screen.rerender(<Search at={1500} />);
+    await frames();
+    expect(texts('nd-code-current')).toEqual(['1501']);
+    expect(topOf(1501)).toBeGreaterThan(0);
+    // A place on the screen does not scroll, and a place at the side does.
+    const top = view().scrollTop;
+    await screen.rerender(<Search at={1503} />);
+    await frames();
+    expect(view().scrollTop).toBe(top);
+    expect(view().scrollLeft).toBe(0);
+    await screen.rerender(<Search at={3000} />);
+    await frames();
+    const [part] = [...(CSS.highlights.get('nd-code-current') ?? [])];
+    expect(texts('nd-code-current')).toEqual([files.middle[2995]?.slice(300, 305)]);
+    expect(view().scrollLeft).toBeGreaterThan(500);
+    const { left, right } = part instanceof Range ? part.getBoundingClientRect() : new DOMRect();
+    expect(left).toBeGreaterThan(view().getBoundingClientRect().left + 40);
+    expect(right).toBeLessThan(view().getBoundingClientRect().right);
+    await screen.rerender(<Search own={[]} />);
+    expect([...texts('nd-code-current'), ...texts('nd-code-found')]).toEqual([]);
+    await screen.unmount();
+  });
+
+  test('are elements in a browser without highlights', async () => {
+    vi.stubGlobal('Highlight', undefined);
+    await render(<Search at={2} />);
+    await frames();
+    expect(document.querySelector('mark[data-nd-current]')?.textContent).toBe('3');
+    expect(textOf(4)?.querySelector('mark')?.textContent).toBe('4');
+    expect(textOf(4)?.textContent).toBe('line 4 end');
+    await expectNoFaults();
+    vi.unstubAllGlobals();
+  });
+});
+
+test('each state says what happens', async () => {
+  const again = vi.fn();
+  const own = { label: 'a.ts' };
+  const screen = await render(<CodeView {...own} state="loading" />);
+  await expect.element(screen.getByRole('region')).toHaveAttribute('aria-busy', 'true');
+  await screen.rerender(<CodeView {...own} code="" />);
+  await expect.element(screen.getByText('This file is empty.')).toBeInTheDocument();
+  await screen.rerender(<CodeView {...own} state="binary" />);
+  await expect
+    .element(screen.getByText('This file is not a text, so there are no lines to show.'))
+    .toBeInTheDocument();
+  await screen.rerender(<CodeView {...own} state="failed" onRetry={again} />);
+  await screen.getByRole('button', { name: 'Try again' }).click();
+  expect(again).toHaveBeenCalledOnce();
+  await screen.rerender(<CodeView {...own} state="cut" code={long(5000)} className="test-box" />);
+  await expect.element(screen.getByText('Only the first 5,000 lines are here.')).toBeInTheDocument();
+  // A new load keeps the last lines.
+  await screen.rerender(<CodeView {...own} state="loading" code={files.small} />);
+  expect(rows()).toHaveLength(20);
+  await expectNoFaults();
+});

@@ -1,0 +1,274 @@
+/*
+ * A complete file. Only the lines near the screen are in the page, so each line has the same height: 1.328125rem. The
+ * colors of the lines are the ones of `Diff`.
+ */
+@layer nodaic.parts {
+  .nd-code-view {
+    display: flex;
+    flex-direction: column;
+    min-inline-size: 0;
+    /* Without a limit, all lines would be on the screen. */
+    max-block-size: 100vh;
+    border-radius: var(--nd-radius-l);
+    background: var(--nd-raised);
+    box-shadow: var(--nd-edge-raised);
+    overflow: clip;
+  }
+
+  .nd-code-view-note {
+    flex: none;
+    margin: 0.75rem;
+  }
+
+  .nd-code-view-empty {
+    margin: 0;
+    padding: 0.75rem;
+    color: var(--nd-dim);
+    font-size: var(--nd-text-s);
+  }
+
+  .nd-code-view-box {
+    --nd-code-view-digits: 2;
+    position: relative;
+    flex: 1;
+    min-block-size: 0;
+    overflow: auto;
+    /* The view holds the line that a person reads itself, because not each browser can do it. */
+    overflow-anchor: none;
+    overscroll-behavior: contain;
+    padding: 0;
+    background: var(--nd-raised);
+    color: var(--nd-ink);
+    font: var(--nd-text-s) / 1.328125rem var(--nd-font-mono);
+    font-variant-ligatures: none;
+    tab-size: 4;
+    text-align: start;
+
+    &:focus-visible {
+      outline: 2px solid var(--nd-focus);
+      outline-offset: -2px;
+    }
+
+    &[data-nd-digits='3'] {
+      --nd-code-view-digits: 3;
+    }
+
+    &[data-nd-digits='4'] {
+      --nd-code-view-digits: 4;
+    }
+
+    &[data-nd-digits='5'] {
+      --nd-code-view-digits: 5;
+    }
+
+    &[data-nd-digits='6'] {
+      --nd-code-view-digits: 6;
+    }
+
+    &[data-nd-digits='7'] {
+      --nd-code-view-digits: 7;
+    }
+  }
+
+  /* It measures a letter and a line. */
+  .nd-code-view-probe {
+    position: absolute;
+    inline-size: 1ch;
+    block-size: 1.328125rem;
+    visibility: hidden;
+    pointer-events: none;
+  }
+
+  /* As wide as the longest line, also while that line is not in the page. */
+  .nd-code-view-lines {
+    inline-size: max-content;
+    min-inline-size: max(100%, var(--nd-code-view-cells, 0) * 1ch + var(--nd-code-view-digits) * 1ch + 4rem);
+
+    .nd-code-view-box[data-nd-wrap] > & {
+      inline-size: auto;
+      min-inline-size: 0;
+    }
+  }
+
+  .nd-code-view-gap {
+    display: block;
+  }
+
+  .nd-code-view-line {
+    display: flex;
+    min-block-size: 1.328125rem;
+    background: var(--nd-code-view-back);
+
+    &[data-nd-change='added'] {
+      --nd-code-view-back: var(--nd-diff-added);
+      --nd-code-view-ink: var(--nd-success-text);
+    }
+
+    &[data-nd-change='removed'] {
+      --nd-code-view-back: var(--nd-diff-removed);
+      --nd-code-view-ink: var(--nd-danger-text);
+    }
+
+    &[data-nd-chosen]:not([data-nd-change]) {
+      --nd-code-view-back: var(--nd-row-selected);
+    }
+  }
+
+  /* It stays while the code scrolls below it, so it needs the solid color of its line. */
+  .nd-code-view-side {
+    position: sticky;
+    inset-inline-start: 0;
+    z-index: 1;
+    display: flex;
+    flex: none;
+    background: linear-gradient(var(--nd-code-view-back, transparent) 0 0), var(--nd-raised);
+    user-select: none;
+
+    /* A chosen line is clear also without its color. */
+    .nd-code-view-line[data-nd-chosen] > &::before {
+      content: '';
+      position: absolute;
+      inset-block: 0;
+      inset-inline-start: 0;
+      inline-size: 0.1875rem;
+      background: var(--nd-accent);
+      pointer-events: none;
+    }
+  }
+
+  .nd-code-view-number,
+  .nd-code-view-press {
+    display: block;
+    inline-size: calc(var(--nd-code-view-digits) * 1ch + 1.25rem);
+    padding: 0 0.625rem 0 0;
+    color: var(--nd-dim);
+    font: inherit;
+    text-align: end;
+
+    &::before {
+      content: attr(data-nd-n);
+    }
+
+    .nd-code-view-line[data-nd-chosen] > .nd-code-view-side > & {
+      color: var(--nd-ink);
+    }
+  }
+
+  .nd-code-view-press {
+    display: flex;
+    justify-content: flex-end;
+    /* The number stands at the first row of a line that wraps. */
+    align-items: flex-start;
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+
+    &:focus-visible {
+      outline: 2px solid var(--nd-focus);
+      outline-offset: -2px;
+    }
+
+    @media (hover: hover) {
+      &:hover {
+        color: var(--nd-ink);
+        text-decoration: underline;
+      }
+    }
+  }
+
+  .nd-code-view-sign {
+    inline-size: 2ch;
+    color: var(--nd-code-view-ink);
+    font-weight: 700;
+
+    .nd-code-view-line[data-nd-change='added'] > .nd-code-view-side > &::before {
+      content: '+';
+    }
+
+    .nd-code-view-line[data-nd-change='removed'] > .nd-code-view-side > &::before {
+      content: '−';
+    }
+
+    /* The word for a screen reader */
+    &[data-nd-word]::after {
+      content: attr(data-nd-word);
+      position: absolute;
+      inline-size: 1px;
+      block-size: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+  }
+
+  .nd-code-view-text {
+    flex: 1;
+    min-inline-size: 0;
+    padding-inline: 0 0.75rem;
+    white-space: pre;
+
+    /* The next rows of a line start four letters farther in. One tab is as wide, so the tabs keep their places. */
+    .nd-code-view-box[data-nd-wrap] & {
+      padding-inline-start: 4ch;
+      text-indent: -4ch;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+  }
+
+  .nd-code-view-more {
+    flex: none;
+    align-self: end;
+    padding-inline: 0 0.75rem;
+    color: var(--nd-dim);
+    font-style: italic;
+    user-select: none;
+  }
+
+  .nd-code-view-mark {
+    background: var(--nd-mark);
+    color: var(--nd-on-mark);
+
+    &[data-nd-current] {
+      background: var(--nd-accent-fill);
+      color: var(--nd-on-accent);
+    }
+
+    & > span {
+      color: inherit;
+    }
+  }
+
+  /* A browser makes one more style for each element that such a rule names. So it works only while there are marks. */
+  .nd-code-view-box[data-nd-marks] .nd-code-view-text::highlight(nd-code-found),
+  .nd-code-view-box[data-nd-marks] .nd-code-view-text > span::highlight(nd-code-found) {
+    background: var(--nd-mark);
+    color: var(--nd-on-mark);
+  }
+
+  .nd-code-view-box[data-nd-marks] .nd-code-view-text::highlight(nd-code-current),
+  .nd-code-view-box[data-nd-marks] .nd-code-view-text > span::highlight(nd-code-current) {
+    background: var(--nd-accent-fill);
+    color: var(--nd-on-accent);
+  }
+
+  @media (forced-colors: active) {
+    .nd-code-view {
+      border: 1px solid CanvasText;
+    }
+
+    .nd-code-view-line[data-nd-chosen] > .nd-code-view-side::before {
+      background: Highlight;
+      forced-color-adjust: none;
+    }
+  }
+}
+
+/* The tokens have no class, because a file has very many. */
+@layer nodaic.guard {
+  .nd-code-view-text > span {
+    all: revert;
+  }
+}
