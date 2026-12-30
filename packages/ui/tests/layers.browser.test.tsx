@@ -2,7 +2,15 @@ import type { ReactElement } from 'react';
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
 import { cdp, page, server } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
-import { CodeBlock, ImageStrip, Prose, ProseTable, ScrollArea, Spinner } from '../src/index.ts';
+import {
+  CodeBlock,
+  ImageStrip,
+  Prose,
+  ProseTable,
+  ScrollArea,
+  Spinner,
+  VisuallyHidden,
+} from '../src/index.ts';
 import './rooms.css';
 import { setLook } from './setup.ts';
 
@@ -65,6 +73,7 @@ const fits: [string, () => ReactElement][] = [
 const scrolls: [string, string, () => ReactElement][] = [
   ['ProseTable', '.nd-prose-table', () => table(20)],
   ['CodeBlock', 'pre', () => <CodeBlock code={'const a = 1;\n'.repeat(90)} height="small" />],
+  ['CodeBlock with lines that wrap', 'pre', () => <CodeBlock code={'a '.repeat(9000)} height="small" wrap />],
 ];
 
 // A long text in a part that scrolls, as an answer in a conversation
@@ -79,7 +88,35 @@ const long = (part: ReactElement | null): ReactElement => (
   </ScrollArea>
 );
 
+/** The movements with the scroll position of a box */
+const edges = (): number =>
+  document
+    .getAnimations()
+    .filter((one) => one instanceof CSSAnimation && one.animationName.startsWith('nd-fade')).length;
+
 describe.runIf(server.browser === 'chromium')('a part that can scroll', () => {
+  // The browser works on each of them in each picture of a scroll, also if the box around the text is the one that scrolls.
+  test('has no movement for its soft edges while all of it fits', async () => {
+    const wide = 'a word and '.repeat(60);
+    const screen = await render(
+      <Prose>
+        {table(3)}
+        <CodeBlock code="const a = 1;" height="small" />
+        {/* So many letters could need more lines than the block has, but here they do not. */}
+        <CodeBlock code={wide} height="small" wrap />
+      </Prose>,
+    );
+    await next();
+    expect(edges()).toBe(0);
+    await screen.rerender(
+      <Prose>
+        {table(30)}
+        <CodeBlock code={'const a = 1;\n'.repeat(90)} height="small" />
+      </Prose>,
+    );
+    await expect.poll(edges).toBe(6);
+  });
+
   test('adds no layer and no mask to a long page while all of it fits', async () => {
     const screen = await render(long(null));
     const before = await layers();
@@ -115,6 +152,16 @@ describe.runIf(server.browser === 'chromium')('a part that can scroll', () => {
     box.replaceChildren();
     await expect.poll(mask).toBe('none');
   });
+});
+
+// `clip-path` and `overflow: hidden` are a layer for each text, and a long conversation has hundreds of them.
+test('a hidden text is cut with nothing that makes a layer', async () => {
+  await render(<VisuallyHidden>Only for a screen reader</VisuallyHidden>);
+  const text = page.getByText('Only for a screen reader').element();
+  const { clipPath, overflow, position } = getComputedStyle(text);
+  expect([clipPath, overflow, position]).toEqual(['none', 'clip', 'absolute']);
+  const { left, top } = text.getBoundingClientRect();
+  expect(document.elementFromPoint(left, top)).not.toBe(text);
 });
 
 const Ring = ({ still }: { still: boolean }): ReactElement => (

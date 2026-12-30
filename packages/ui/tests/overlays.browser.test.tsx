@@ -1135,6 +1135,31 @@ describe('CopyButton', () => {
     old.mockRestore();
   });
 
+  // A long conversation has some hundred copy buttons, and nearly nobody presses one.
+  test('has no element for a screen reader before a press, and then all buttons have one', async () => {
+    const write = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue();
+    document.querySelector('[role="status"]')?.remove();
+    const screen = await render(
+      <>
+        <CopyButton text="a" label="Copy A" />
+        <CopyButton text="b" label="Copy B" />
+      </>,
+    );
+    expect(document.querySelectorAll('output, [role="status"]')).toHaveLength(0);
+    expect(screen.container.childElementCount).toBe(2);
+    const said = new Set<Element | null>();
+    for (const name of ['Copy A', 'Copy B']) {
+      await screen.getByRole('button', { name }).click();
+      await expect.element(screen.getByRole('status')).toHaveTextContent('Copied');
+      said.add(screen.getByRole('status').element().firstElementChild);
+    }
+    // A new element for the second one, or a screen reader stays quiet.
+    expect(said.size).toBe(2);
+    // The words go away, and the place for them stays.
+    await expect.poll(() => screen.getByRole('status').element().textContent, { timeout: 4000 }).toBe('');
+    write.mockRestore();
+  });
+
   test('copies in a modal dialog of a page without a secure address, and keeps the focus', async () => {
     Object.defineProperty(navigator, 'clipboard', { value: undefined, configurable: true });
     try {

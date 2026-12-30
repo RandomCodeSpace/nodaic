@@ -455,6 +455,23 @@ describe('a high z-index in the content', () => {
     if (size !== 700) await popups(screen, 'folders');
   });
 
+  // After each step of a scroll, Chromium looks what is below the pointer, from the highest layer down. With a sidebar above
+  // all, it looked at each of its rows first. This was a quarter of the time of a scroll in a long conversation.
+  test('beside the content, the sidebar has no layer of its own, and its handle is still above the content', async () => {
+    await page.viewport(1600, 800);
+    await render(<Layers />);
+    const side = document.querySelector('.nd-workspace-side');
+    expect(side?.getAttribute('data-place')).toBe('wide');
+    expect(side && getComputedStyle(side).zIndex).toBe('auto');
+    const seam = document.querySelector('.nd-workspace-sidebar > .nd-handle');
+    expect(seam).not.toBeNull();
+    // Its half that lies on the content
+    const { right, top, height } = seam?.getBoundingClientRect() ?? new DOMRect();
+    expect(right).toBeGreaterThan(side?.getBoundingClientRect().right ?? Infinity);
+    for (const part of [0.1, 0.5, 0.9])
+      expect(document.elementFromPoint(right - 1, top + height * part)).toBe(seam);
+  });
+
   test('a window is above the rest of the page', async () => {
     await page.viewport(420, 800);
     const screen = await render(

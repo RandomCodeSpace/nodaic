@@ -338,7 +338,11 @@
    * effect, but with 0 the movement is at its end from the start.
    */
   @supports (animation-timeline: scroll()) {
-    .nd-prose-table,
+    /*
+     * `ProseTable` has the tab stop only while it scrolls. A box that has a movement with its scroll position costs time in
+     * each picture, also if nothing in it scrolls, and a long answer has many of them.
+     */
+    .nd-prose-table[tabindex],
     :where(.nd-prose) table:--text {
       mask-image: var(--nd-fade-on)
         linear-gradient(
@@ -359,7 +363,7 @@
         0 calc(100% + 1px);
     }
 
-    [dir='rtl'] .nd-prose-table,
+    [dir='rtl'] .nd-prose-table[tabindex],
     :where([dir='rtl'] .nd-prose) table:--text {
       mask-image: var(--nd-fade-on)
         linear-gradient(

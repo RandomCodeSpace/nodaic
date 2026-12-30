@@ -144,7 +144,7 @@ export const styleFiles = {
     'conversation-pages': 'base conversation ui/button ui/edge-bar ui/flash ui/icons ui/spinner ui/visually-hidden',
     'file-card': 'base ui/button ui/file-name ui/icons ui/progress ui/tone ui/visually-hidden',
     message: 'base conversation path ui/button ui/flow ui/show-more ui/tone ui/visually-hidden',
-    'message-actions': 'base ui/button ui/icons ui/visually-hidden',
+    'message-actions': 'base ui/button ui/icons',
     'message-rail': 'base ui/flash ui/popup',
     notice: 'base step ui/flow ui/tone',
     path: 'base',

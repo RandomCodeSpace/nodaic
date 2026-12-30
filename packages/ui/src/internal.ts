@@ -1,4 +1,5 @@
 // For the other packages of Nodaic. An application must not use it: a small version can change it.
+export { announce } from './components/announce.ts';
 export { createWords } from './components/create-words.tsx';
 export { countText, useCountText } from './components/count-text.ts';
 export { copyText } from './components/copy-text.ts';

@@ -1,27 +1,12 @@
 import type { Name } from './closed-types.ts';
 import { copyLook } from './copy-look.ts';
+import { beforeFirst, liveRegion } from './live-region.ts';
 import { moveBeside, roomBeside } from './place-beside.ts';
 
-/** The place of the bubble. It stays in the page, because a screen reader hears only a change in a region that it knows. */
-let region: HTMLElement | null = null;
+/** The bubble is in a region that stays, because a screen reader hears only a change in a region that it knows. */
+const regionFor = liveRegion('nd-positioner nd-say-place nd');
 /** Takes the bubble away that shows now. */
 let endLast: (() => void) | null = null;
-
-/** A dialog and a popover hide what is outside of them from a screen reader, or stand above it. */
-function regionFor(element: Element): { region: HTMLElement; fresh: boolean } {
-  const parent = element.closest('dialog, [popover], [data-base-ui-portal]') ?? document.body;
-  const fresh = !region?.isConnected || region.parentElement !== parent;
-  if (fresh) {
-    region?.remove();
-    region = document.createElement('div');
-    region.className = 'nd-positioner nd-say-place nd';
-    region.setAttribute('role', 'status');
-    // A modal dialog that opens later leaves an element with this attribute alone.
-    region.setAttribute('data-base-ui-portal', '');
-    parent.append(region);
-  }
-  return { region: region ?? document.body, fresh };
-}
 
 /**
  * Says a short result at a control for some seconds, for example "Nothing to do". It takes no focus and no press. The
@@ -72,8 +57,7 @@ export function say<Text extends string>(element: Element | null, text: Name<Tex
     window.addEventListener('resize', update, options);
     window.addEventListener('pointermove', move, options);
   };
-  // A screen reader must see the empty region first.
-  if (fresh) timer = setTimeout(show, 100);
+  if (fresh) timer = setTimeout(show, beforeFirst);
   else show();
   return end;
 }

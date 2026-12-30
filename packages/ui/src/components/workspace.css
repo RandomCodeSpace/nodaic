@@ -81,8 +81,11 @@
 
   .nd-workspace-side {
     --nd-width: clamp(240px, var(--nd-size, 320px), min(560px, 100vw - var(--nd-taken, 0px) - 480px));
+    /*
+     * Beside the content, it has no `z-index`, because nothing lies on it. After each step of a scroll, Chromium looks what
+     * is below the pointer, from the highest layer down. A sidebar above all costs a look at all its rows each time.
+     */
     position: relative;
-    z-index: 1000002;
     flex: none;
     inline-size: 0;
     /* Its surface goes to the edge of the window. One shadow is as wide as the rail, and the edge can be wider. */
@@ -107,6 +110,7 @@
     /* It lies over the content, so it takes no room from it. A small part of the page stays free for a press outside. */
     &[data-place='over'] {
       --nd-width: clamp(240px, var(--nd-size, 320px), min(560px, 100vw - var(--nd-taken, 0px) - 48px));
+      z-index: 1000002;
       inline-size: 0;
 
       &[data-rail] {
@@ -399,7 +403,9 @@
     inline-size: 8px;
   }
 
+  /* A half of it lies on the content. */
   .nd-workspace-sidebar > .nd-handle {
+    z-index: 1000002;
     inset-inline: auto -4px;
   }
 

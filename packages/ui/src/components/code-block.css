@@ -90,9 +90,13 @@
   /*
    * A soft edge says that there is more above or below. The browser moves it with the scroll position, without a script.
    * A browser without this shows its scroll bar.
+   *
+   * Only for a block that scrolls: such a movement costs time in each picture, also if nothing in the box scrolls. A block
+   * whose lines wrap has the tab stop then.
    */
   @supports (animation-timeline: scroll()) {
-    .nd-code-block[data-height] pre:not(:focus-visible) {
+    .nd-code-block[data-cut='sure'] pre:not(:focus-visible),
+    .nd-code-block[data-cut='maybe'] pre[tabindex]:not(:focus-visible) {
       mask-image: var(--nd-fade-on)
         linear-gradient(
           to bottom,

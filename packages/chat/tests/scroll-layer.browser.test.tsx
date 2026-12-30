@@ -1,8 +1,8 @@
 import type { ReactElement } from 'react';
 import { expect, test } from 'vitest';
-import { cdp, page, server } from 'vitest/browser';
+import { cdp, page, server, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
-import { Composer, Conversation, Message } from '../src/index.ts';
+import { Composer, Conversation, Message, MessageActions, MessageRail } from '../src/index.ts';
 import { setLook } from './setup.ts';
 import './story.css';
 
@@ -78,4 +78,52 @@ test.runIf(server.browser === 'chromium')('a long talk has a layer of its own th
     .toContain('OverflowScrolling');
   await session.send('LayerTree.disable');
   session.off('LayerTree.layerTreeDidChange', hear);
+});
+
+const containers = (): string[] =>
+  [...document.querySelectorAll('.nd-conversation, .nd-conversation *')]
+    .filter((one) => getComputedStyle(one).containerType !== 'normal')
+    .map((one) => one.className);
+
+// The style of what is in a container can depend on its size. So for each change in it, the browser does the layout first,
+// and then the style again. In a long conversation, this was a third of the style passes of a scroll.
+test('a conversation has no container around its messages', async () => {
+  await page.viewport(1200, 700);
+  const own = Array.from({ length: 20 }, (_, at) => ({
+    id: `own${String(at)}`,
+    text: `Question ${String(at)}`,
+  }));
+  await render(
+    <div className="box">
+      <Conversation label="Talk" rail={<MessageRail messages={own} />}>
+        {own.flatMap(({ id, text }) => [
+          <Message key={id} id={id} from="user" actions={<MessageActions copy="A" />} actionsPlace="over">
+            {text}
+          </Message>,
+          <Message
+            key={`${id}-answer`}
+            from="assistant"
+            actions={<MessageActions copy="B" />}
+            actionsPlace="over"
+          >
+            {'Some words. '.repeat(200)}
+          </Message>,
+        ])}
+      </Conversation>
+    </div>,
+  );
+  await userEvent.unhover(document.body);
+  const place = document.querySelector('.nd-message-rail-place');
+  // The rail has its larger marks here, also without a container.
+  await expect.element(page.getByRole('slider')).toBeVisible();
+  expect(place?.hasAttribute('data-nd-wide')).toBe(true);
+  expect(containers()).toEqual([]);
+  const view = document.querySelector('.nd-conversation-view');
+  // A word that comes in still does not change a width outside.
+  expect(view && getComputedStyle(view).contain).toBe('inline-size');
+  // The buttons beside a card need the width of their message, and only while they show.
+  await userEvent.hover(page.getByText('Question 19'));
+  await expect.poll(containers).toEqual(['nd-message nd-chat nd']);
+  await page.viewport(800, 700);
+  await expect.poll(() => place?.hasAttribute('data-nd-wide')).toBe(false);
 });

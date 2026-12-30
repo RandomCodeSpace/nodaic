@@ -281,9 +281,10 @@
     --nd-table-pad: 0.5rem;
     /*
      * The first column of the facts and of the marks with words in a text, so that all blocks have one edge. It has two
-     * widths and nothing between them, because two blocks can stand in boxes that are not equally wide.
+     * widths and nothing between them, because two blocks can stand in boxes that are not equally wide. `100%` is the width of
+     * the row. A `cqi` would need a container, and each one makes the browser do the layout before the style is ready.
      */
-    --nd-first-column: clamp(4.5rem, (100cqi - 30rem) * 99, 7rem);
+    --nd-first-column: clamp(4.5rem, (100% - 30rem) * 99, 7rem);
     --nd-text-brand: 1.1875rem;
     --nd-nudge: 0.2em;
 

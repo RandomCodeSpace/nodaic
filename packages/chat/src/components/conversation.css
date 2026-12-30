@@ -49,9 +49,10 @@
     background: var(--nd-surface);
     /*
      * A word that comes in does not change a width outside, so the browser does not ask all messages for their widths.
-     * The height stays open: a conversation can be as high as its content.
+     * The height stays open: a conversation can be as high as its content. TRAP: a container does the same, but then each
+     * change of the style in a message waits for the layout of the complete list.
      */
-    container: nd-messages / inline-size;
+    contain: inline-size;
     contain-intrinsic-inline-size: 47rem;
     scrollbar-width: thin;
     scrollbar-color: var(--nd-line-strong) transparent;

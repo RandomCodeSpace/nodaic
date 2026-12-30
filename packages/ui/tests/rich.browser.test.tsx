@@ -943,6 +943,38 @@ describe('a compact description list in a text', () => {
     );
     expect(widths()[0]?.column).toBe(112);
   });
+
+  test('has the same start as each other block at each width of the text, and needs no container for it', async () => {
+    const screen = await render(
+      <div>
+        <Prose>
+          {short}
+          <DescriptionList items={[{ key: 'a', label: 'Host', value: 'One' }]} />
+          <List marks="word">
+            <ListItem mark="Build" title="One" />
+          </List>
+          <List compact marks="word">
+            <ListItem mark="Build" title="One" />
+          </List>
+        </Prose>
+      </div>,
+    );
+    const place = screen.container.firstElementChild;
+    if (!(place instanceof HTMLElement)) throw new Error('No place');
+    await page.viewport(900, 600);
+    // Below 30 rem, the column is narrow.
+    for (const [width, column] of [
+      [340, 72],
+      [478, 72],
+      [486, 112],
+      [700, 112],
+    ] as const) {
+      place.style.inlineSize = `${String(width)}px`;
+      const names = [...place.querySelectorAll('dl:not([data-compact]) dt, .nd-list-mark')];
+      expect(widths()[0]?.column).toBe(column);
+      expect(names.map((name) => name.getBoundingClientRect().width)).toEqual([column, column, column]);
+    }
+  });
 });
 
 const answer = (index: number): ReactElement => (

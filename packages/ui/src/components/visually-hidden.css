@@ -6,8 +6,12 @@
     margin: -1px;
     padding: 0;
     border: 0;
-    clip-path: inset(50%);
-    overflow: hidden;
+    /*
+     * The old `clip`, because `clip-path` and `overflow: hidden` are a layer for each of these in Chromium, and a long
+     * conversation has hundreds. `clip` makes nothing.
+     */
+    clip: rect(0 0 0 0);
+    overflow: clip;
     white-space: nowrap;
   }
 }
