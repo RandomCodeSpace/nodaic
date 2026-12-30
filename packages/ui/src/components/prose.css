@@ -165,7 +165,7 @@
     }
 
     & img:--text {
-      border-radius: var(--nd-radius-m);
+      border-radius: var(--nd-picture-radius, var(--nd-radius-m));
     }
 
     & figcaption:--text {

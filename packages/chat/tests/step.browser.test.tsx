@@ -1,11 +1,12 @@
 import './setup.ts';
 import '../../ui/src/looks/paper-fonts.css';
 import '../../ui/src/looks/transit-fonts.css';
-import { Button, DiffCount, Duration, FileIcon } from '@nodaic/ui';
+import { Button, DiffCount, Duration, FileIcon, IconButton } from '@nodaic/ui';
 import { memo, useState, type ReactElement, type ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import { page, userEvent } from 'vitest/browser';
+import { page, server, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
+import { finger, small } from '../../ui/tests/finger.ts';
 import {
   EarlierSteps,
   Message,
@@ -582,3 +583,65 @@ test.each([
   );
   expect(count?.bottom).toBeLessThanOrEqual((result?.bottom ?? 0) + 0.5);
 });
+
+const centre = ({ top, height }: DOMRect): number => top + height / 2;
+
+test.each([340, 390, 700])(
+  'a step alone holds its result, and its buttons are on the line of the title: %i px',
+  async (width) => {
+    const step = (
+      <Step
+        title="Compared the invoices"
+        result="12 files"
+        time="2s"
+        detail="Text"
+        actions={<Button size="small">More</Button>}
+      />
+    );
+    const screen = await render(<Room width={width}>{step}</Room>);
+    const row = place('line');
+    expect(place('result').bottom).toBeLessThanOrEqual(row.bottom);
+    expect(Math.abs(centre(place('actions')) - centre(place('title')))).toBeLessThanOrEqual(1);
+    const button = document.querySelector('.nd-work-actions .nd-button')?.getBoundingClientRect();
+    expect(Math.abs(centre(button ?? new DOMRect()) - centre(place('title')))).toBeLessThanOrEqual(1);
+    const { height } = row;
+    await screen.rerender(
+      <Room width={width}>
+        <StepList>{step}</StepList>
+      </Room>,
+    );
+    // Alone and in a list, a row has the same height.
+    expect(place('line').height).toBe(height);
+  },
+);
+
+test.runIf(server.browser === 'chromium')(
+  'the buttons of steps have 44 px for a finger, on the line of the title',
+  async () => {
+    await page.viewport(390, 700);
+    await finger(true);
+    try {
+      const actions = (
+        <IconButton label="Copy">
+          <FileIcon name="a.ts" />
+        </IconButton>
+      );
+      await render(
+        <StepList>
+          <Step title="Read" result="12 files" time="2s" detail="Text" actions={actions} />
+          <Step title="Compared" result="3 files" time="2s" detail="Text" actions={actions} />
+          <Step title="Wrote" time="2s" detail="Text" actions={actions} />
+        </StepList>,
+      );
+      expect(small()).toEqual([]);
+      for (const row of document.querySelectorAll('.nd-work')) {
+        const [title, button] = ['.nd-work-title', '.nd-work-actions .nd-icon-button'].map((name) =>
+          centre(row.querySelector(name)?.getBoundingClientRect() ?? new DOMRect()),
+        );
+        expect(Math.abs((title ?? 0) - (button ?? 99))).toBeLessThanOrEqual(1);
+      }
+    } finally {
+      await finger(false);
+    }
+  },
+);

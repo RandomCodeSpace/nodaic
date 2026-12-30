@@ -220,7 +220,9 @@ export const SelectionBar = withRef(function SelectionBar(
             {label}
           </Button>
         ))}
-        {copy ? <CopyButton text={open.text} label={words.copy} size="small" /> : null}
+        {copy ? (
+          <CopyButton text={open.text} label={words.copy} variant="quiet" size="small" showLabel />
+        ) : null}
       </div>
     </Place>,
     container ?? document.body,
