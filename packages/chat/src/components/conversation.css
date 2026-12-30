@@ -7,22 +7,18 @@
     min-inline-size: 0;
     min-block-size: 0;
     /*
-     * The space at the sides of the text is fixed, so the text does not move when a column beside the conversation opens. The
-     * marks of a rail stand in it, so the text and the field below it end at one line, with and without a rail.
+     * One line at each side for all: the text, the parts between the messages, the card of the user and the box of the field.
+     * It is fixed, so nothing moves when a column beside the conversation opens. The marks of a rail stand outside of it.
      */
-    --nd-conversation-side: 1rem;
-    /* The text of an answer and of a `Welcome` starts where the text in the field starts: its line and its two spaces. */
+    /*
+     * 1.5rem, and 1rem in a place below 36rem. This is no media query: with a new value of a padding, Chromium loses the
+     * place of the reader. The value of this formula stays the same, only its result changes.
+     */
+    --nd-conversation-side: clamp(1rem, (100% - 36rem) * 999, 1.5rem);
+    /* From the box of the field to its words. A `Welcome` starts at the words. */
     --nd-conversation-inset: calc(0.875rem + 1px);
-    /* The room of the scroll bar at each side of the list. A script measures it, because the field has none. */
+    /* The room of a scroll bar at each side of the list. A script measures it, because the field has none. */
     --nd-conversation-bar: var(--nd-own-bar, 0px);
-
-    &[data-width='full'] {
-      --nd-conversation-side: 1.5rem;
-
-      @media (width < 48rem) {
-        --nd-conversation-side: 1rem;
-      }
-    }
 
     /* The draft in the dock has the letters of the messages. */
     &[data-size='large'] {
@@ -74,11 +70,21 @@
     flex-direction: column;
     gap: 0.5rem;
     box-sizing: border-box;
-    max-inline-size: 47rem;
+    /* The room of the scroll bar is a part of the space at the side. */
+    --nd-own-side: max(
+      0px,
+      clamp(1rem, (100% + 2 * var(--nd-conversation-bar) - 36rem) * 999, 1.5rem) - var(--nd-conversation-bar)
+    );
+    /* A message goes over the line, so its own space puts the words back on it. In a small place, a scroll bar takes a part. */
+    --nd-conversation-over: clamp(
+      min(0.5rem, max(0px, 1rem - var(--nd-conversation-bar))),
+      (100% - 36rem) * 999,
+      0.5rem
+    );
+    max-inline-size: calc(45rem + 2 * var(--nd-own-side));
     min-block-size: 100%;
     margin-inline: auto;
-    /* A message has 0.5rem of the space at the side. */
-    padding: 0.75rem calc(var(--nd-conversation-side) - 0.5rem);
+    padding: 0.75rem var(--nd-own-side);
 
     /*
      * The browser does not draw a message that is not in the window. It keeps the height that the
@@ -207,10 +213,9 @@
     grid-area: 2 / 1;
     box-sizing: border-box;
     inline-size: 100%;
-    max-inline-size: calc(47rem + 2 * var(--nd-conversation-bar));
+    max-inline-size: calc(45rem + 2 * var(--nd-conversation-side));
     margin-inline: auto;
-    /* The edge of the field is on the line of the text. */
-    padding: 0 calc(var(--nd-conversation-side) + var(--nd-conversation-bar)) 0.75rem;
+    padding: 0 var(--nd-conversation-side) 0.75rem;
     /* The field in it already has a border. */
     --nd-edge-line: 0 solid transparent;
 

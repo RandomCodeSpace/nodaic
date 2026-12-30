@@ -24,12 +24,13 @@ smaller and the last message stays above it. Keys and presses in the field do no
 
 ## Use the complete width
 
-The text is 46 rem wide at most, because long lines are difficult to read. With `width="full"`, the messages and the `dock`
-take the complete width of their place, for example for code and wide tables. The space at the sides is 24 px, and 16 px on a
-small page. It does not change, so the text does not move to the side when a column beside it opens.
+The text is 45 rem wide at most, because long lines are difficult to read. With `width="full"`, the messages and the `dock`
+take the complete width of their place, for example for code and wide tables. The space at the sides does
+not change, so the text does not move to the side when a column beside it opens.
 
-In both forms, the messages and the field in `dock` have the same edges. The text of an answer and of a `Welcome` starts at
-the line where the text in a `Composer` starts. A scroll bar and a `MessageRail` change nothing of this.
+In both forms, the text, the parts between the messages, the cards of the user and the box of the field in `dock` start and
+end at one line. It is 24 px from the edge or more, and 16 px on a phone. A scroll bar and a `MessageRail` change nothing of
+this. Only the words of a `Welcome` start where the words in the field start.
 
 [A report with a wide table](../../examples/conversation/full.tsx)
 

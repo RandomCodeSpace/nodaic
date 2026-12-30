@@ -7,7 +7,8 @@
     gap: 0.375rem;
     min-inline-size: 0;
     /* A shadow and a focus line need this room. The browser cuts what is outside a message. */
-    padding: 0.5rem;
+    padding: 0.5rem var(--nd-conversation-over, 0.5rem);
+    margin-inline: calc(var(--nd-conversation-over, 0px) * -1);
     /* For the light after a jump to it */
     border-radius: var(--nd-radius-m);
 
@@ -37,10 +38,6 @@
           grid-column: 1;
         }
       }
-    }
-
-    &[data-from='assistant'] {
-      padding-inline-start: calc(0.5rem + var(--nd-conversation-inset, 0px));
     }
 
     &[data-from='system'] {

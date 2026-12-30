@@ -47,11 +47,8 @@ const longText = 'at run (src/build/steps/copy.ts:120:14) '.repeat(30);
 
 const userCard = (): DOMRect =>
   find('.nd-message[data-from=user] > .nd-message-body').getBoundingClientRect();
-/** The place of the messages without the space around them. The field below has the same edges. */
-const column = (): DOMRect => {
-  const { left, top, width, height } = find('.nd-message[data-from=user]').getBoundingClientRect();
-  return new DOMRect(left + 8, top, width - 16, height);
-};
+const answer = (): DOMRect =>
+  find('.nd-message[data-from=assistant] > .nd-message-body').getBoundingClientRect();
 
 const alone = (size?: 'large'): ReactElement => (
   <Message from="user" size={size}>
@@ -568,8 +565,8 @@ describe('the card of the user', () => {
     try {
       await page.viewport(390, 700);
       await render(both({}));
-      const start = direction === 'ltr' ? userCard().left - column().left : column().right - userCard().right;
-      const end = direction === 'ltr' ? column().right - userCard().right : userCard().left - column().left;
+      const start = direction === 'ltr' ? userCard().left - answer().left : answer().right - userCard().right;
+      const end = direction === 'ltr' ? answer().right - userCard().right : userCard().left - answer().left;
       expect(start).toBeCloseTo(40, 0);
       expect(end).toBeCloseTo(0, 0);
     } finally {
@@ -583,7 +580,7 @@ describe('the card of the user', () => {
     expect(userCard().width).toBeCloseTo(45 * 16, 0);
     // The list has a width of its own.
     await screen.rerender(both({ size: 'large' }));
-    expect(userCard().width).toBeCloseTo(column().width * 0.75, 0);
+    expect(userCard().width).toBeCloseTo(answer().width * 0.75, 0);
   });
 
   test('is low for one line, and the words have the same space on each side', async () => {

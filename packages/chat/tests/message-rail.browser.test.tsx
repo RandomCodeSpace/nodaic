@@ -192,11 +192,7 @@ test('there is no rail in a narrow place, a low place or a short conversation', 
   expect(isShown()).toBe(false);
 });
 
-/** The left and right edge of the text of the messages, without the space of a message around it. */
-function textEdges(): number[] {
-  const { left, right } = find('.nd-message').getBoundingClientRect();
-  return [left + 8, right - 8];
-}
+const answer = '[data-from="assistant"] > .nd-message-body';
 function edges(selector: string): number[] {
   const { left, right } = find(selector).getBoundingClientRect();
   return [left, right];
@@ -220,19 +216,21 @@ test.each([
     const screen = await render(<List {...size} dock={field} rail={undefined} />);
     find('.box').style.blockSize = '560px';
     await frames();
-    const text = textEdges();
+    const text = edges(answer);
     expect(edges('.nd-composer')).toEqual(text);
     await screen.unmount();
     const other = await render(<List {...size} dock={field} />);
     find('.box').style.blockSize = '560px';
     await (width < 576 ? frames() : expect.poll(isShown).toBe(true));
-    expect(textEdges()).toEqual(text);
+    expect(edges(answer)).toEqual(text);
     expect(edges('.nd-composer')).toEqual(text);
     if (isShown()) {
       const [start = 0, end = 0] = text;
       const [first = 0, last = 0] = edges('.nd-conversation');
+      const marks = edges('.nd-message-rail-marks');
+      expect(direction === 'ltr' ? (marks[0] ?? 0) - end : start - (marks[1] ?? 0)).toBeGreaterThan(2);
       // The area of the press and the marks in it
-      for (const [left = 0, right = 0] of [edges('[role="slider"]'), edges('.nd-message-rail-marks')]) {
+      for (const [left = 0, right = 0] of [edges('[role="slider"]'), marks]) {
         if (direction === 'ltr') expect(left).toBeGreaterThanOrEqual(end);
         else expect(right).toBeLessThanOrEqual(start);
         expect(left).toBeGreaterThanOrEqual(first);

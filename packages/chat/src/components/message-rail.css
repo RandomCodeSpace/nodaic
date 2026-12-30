@@ -10,19 +10,12 @@
     pointer-events: none;
     /* The marks stand in the space at the side of the text, and a press there never hits the text. */
     --nd-rail-end: var(--nd-conversation-bar, 0px);
-    --nd-rail-width: var(--nd-conversation-side, 1.5rem);
-    --nd-rail-mark: 0.75rem;
-    --nd-rail-quiet: 0.5rem;
-    --nd-rail-chosen: 0.625rem;
+    --nd-rail-width: calc(1.5rem - var(--nd-rail-end));
+    /* Also beside a scroll bar, the marks do not touch the card of the user. */
+    --nd-rail-mark: clamp(0.25rem, var(--nd-rail-width) - 0.375rem, 0.75rem);
+    --nd-rail-quiet: calc(var(--nd-rail-mark) * 0.67);
+    --nd-rail-chosen: calc(var(--nd-rail-mark) * 0.83);
     --nd-rail-edge: calc((var(--nd-rail-width) - var(--nd-rail-mark)) / 2);
-
-    /* In a place that is wider than the text, a part of the free room is for the press. */
-    :not([data-width='full']) > & {
-      --nd-rail-width: max(
-        var(--nd-conversation-side, 1.5rem),
-        min(1.5rem, (100cqi - 45rem) / 2 - var(--nd-rail-end))
-      );
-    }
 
     [data-nd-over] ~ & {
       visibility: hidden;
@@ -150,10 +143,6 @@
       @media (pointer: coarse) {
         --nd-rail-width: 2.75rem;
       }
-    }
-
-    :not([data-width='full']) > .nd-message-rail-place > .nd-message-rail:focus-visible {
-      outline-offset: 2px;
     }
   }
 

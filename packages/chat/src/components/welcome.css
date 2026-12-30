@@ -7,8 +7,10 @@
     min-inline-size: 0;
     /* In a conversation, it is in the middle of the free height. */
     margin-block: auto;
-    padding: 1.5rem 0.5rem;
-    padding-inline-start: calc(0.5rem + var(--nd-conversation-inset, 0px));
+    margin-inline: calc(var(--nd-conversation-over, 0px) * -1);
+    padding: 1.5rem var(--nd-conversation-over, 0.5rem);
+    /* Its words are above the words in the field. */
+    padding-inline-start: calc(var(--nd-conversation-over, 0.5rem) + var(--nd-conversation-inset, 0px));
 
     & > .nd-chat-path {
       inline-size: 3.5rem;
