@@ -127,7 +127,8 @@ test('a part of Nodaic has the same design in a text and outside of it', async (
     }
   }
   expect(faults.slice(0, 30).join('\n')).toBe('');
-}, 15_000);
+  // It draws each part three times, and WebKit needs more than 20 seconds for all of them.
+}, 60_000);
 
 /** The styles of libraries, as they are outside of each layer. */
 const library = `
