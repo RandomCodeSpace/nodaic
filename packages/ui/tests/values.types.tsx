@@ -1348,6 +1348,9 @@ export const tracks = [
     onValueChange={(stop: 'low' | 'high') => stop}
     action={{ label: 'Default', onClick: run }}
   />,
+  <ui.StopTrack key="" label="Effort" options={stops} names="title" />,
+  // @ts-expect-error -- there is no such place
+  <ui.StopTrack key="" label="Effort" options={stops} names="head" />,
   // @ts-expect-error -- no stop has this value
   <ui.StopTrack key="" label="Effort" options={stops} defaultValue="medium" />,
   // @ts-expect-error -- nobody could change this value

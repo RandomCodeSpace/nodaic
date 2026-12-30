@@ -219,6 +219,7 @@
     padding: 0 var(--nd-conversation-side) 0.75rem;
     /* The field in it already has a border. */
     --nd-edge-line: 0 solid transparent;
+    --nd-draft-lines: 1;
 
     & > .nd-conversation-jump {
       inset-block-end: calc(100% + 0.125rem);

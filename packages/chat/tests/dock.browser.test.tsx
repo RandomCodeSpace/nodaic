@@ -80,6 +80,15 @@ describe('the dock', () => {
       .toBe(false);
   });
 
+  test('an empty field in it has one line, and grows with the text', async () => {
+    await render(<Chat dock={<Composer onSend={nothing} />} />);
+    const sheet = find('.nd-composer-sheet');
+    const line = Number.parseFloat(getComputedStyle(sheet).lineHeight);
+    expect(sheet.offsetHeight).toBeLessThan(2 * line);
+    await userEvent.fill(page.getByRole('textbox'), 'One\nTwo\nThree');
+    expect(sheet.offsetHeight).toBeGreaterThan(3 * line);
+  });
+
   test('has the color of a card and of the page', async () => {
     const conversation = <Conversation dock="Answer">{many}</Conversation>;
     const screen = await render(<Card>{conversation}</Card>);

@@ -169,7 +169,12 @@
     position: relative;
     display: grid;
     grid-template-columns: minmax(0, 1fr);
-    min-block-size: calc(2lh + 0.75rem);
+    /* Alone on a page, it says that a longer text is welcome. A dock takes its room from the conversation. */
+    min-block-size: calc(var(--nd-draft-lines, 2) * 1lh + 0.75rem);
+
+    @media (pointer: coarse) {
+      min-block-size: max(2.75rem, calc(var(--nd-draft-lines, 2) * 1lh + 0.75rem));
+    }
   }
 
   /* The two have the same text in the same place, so each value that moves a letter is here. */
