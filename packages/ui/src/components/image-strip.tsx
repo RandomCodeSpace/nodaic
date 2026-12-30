@@ -66,7 +66,7 @@ export const ImageStrip = withRef(function ImageStrip<Label extends string, Alt 
           >
             <PictureButton
               picture={picture}
-              small
+              size="strip"
               onClick={() => {
                 go(index);
                 setOpen(true);
