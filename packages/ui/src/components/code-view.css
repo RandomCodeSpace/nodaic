@@ -126,6 +126,11 @@
     opacity: 0.12;
   }
 
+  /* A changed line keeps its clean green or red. The number and the arrow of the goal say where the jump went. */
+  .nd-code-view-line[data-nd-change][data-nd-flash='still']::after {
+    content: none;
+  }
+
   .nd-code-view-line {
     display: flex;
     min-block-size: 1.25rem;
@@ -168,10 +173,14 @@
       animation: nd-code-light 600ms var(--nd-ease);
     }
 
-    /* Without movement, it stays for a moment. So it is weak, and the color of a changed line comes through. */
+    /* Without movement, it stays for a moment. */
     .nd-code-view-line[data-nd-flash='still'] > &::after {
       opacity: 0.12;
       animation: none;
+    }
+
+    .nd-code-view-line[data-nd-change][data-nd-flash='still'] > &::after {
+      content: none;
     }
 
     /* A chosen line is clear also without its color. */
@@ -324,7 +333,7 @@
     }
 
     /* The still light goes on behind the button. */
-    &:has(+ .nd-code-view-line[data-nd-flash='still']) > .nd-code-view-end {
+    &:has(+ .nd-code-view-line[data-nd-flash='still']:not([data-nd-change])) > .nd-code-view-end {
       background: linear-gradient(
         to right,
         transparent,

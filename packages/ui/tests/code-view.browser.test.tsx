@@ -667,19 +667,14 @@ describe('the light of a jump', () => {
         colors.some((each) => isNear(each, ink)),
         `text of ${String(line)}`,
       ).toBe(true);
-      // The light is there: behind the code, and below the number.
+      // The light is there: behind the code, and below the number. A changed line keeps its clean color.
       const back = colorOf(getComputedStyle(row).backgroundColor);
       const plain = line === 4 ? colorOf(getComputedStyle(view()).backgroundColor) : back;
       expect(isNear((await seenIn(text, 0.8, 0.5))[0] ?? plain, plain), `light of ${String(line)}`).toBe(
-        false,
+        line !== 4,
       );
-      // Without movement it stays, so the color of the change must come through.
-      if (line === 2 && scheme === 'light') {
-        const [red = 0, green = 0, blue = 0] = (await seenIn(text, 0.8, 0.5))[0] ?? [];
-        expect(green - Math.max(red, blue)).toBeGreaterThan(5);
-      }
       expect(isNear((await seenIn(side, 0.98, 0.9))[0] ?? plain, plain), `light at ${String(line)}`).toBe(
-        false,
+        line !== 4,
       );
     }
     // The button of the old lines keeps its color.

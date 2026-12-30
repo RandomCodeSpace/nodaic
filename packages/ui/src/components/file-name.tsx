@@ -64,8 +64,20 @@ export function FullName({ path }: FileNameProps): ReactElement {
 }
 
 /** The name of a file in one line of a component. Without room, its folder goes away, and then the middle of the name. */
-export function FileName({ path }: FileNameProps): ReactElement {
+export function FileName({
+  path,
+  inOne = false,
+}: FileNameProps & {
+  /** Puts the name in an element of its own, so that the folder can go to a different line. */
+  inOne?: boolean;
+}): ReactElement {
   const { folder, start, end } = cutName(path);
+  const name = (
+    <>
+      <span className="nd-cut-name-start nd">{start}</span>
+      {end === '' ? null : <span className="nd-cut-name-end nd">{end}</span>}
+    </>
+  );
   if (folder === '' && end === '') return <span className="nd-cut-name-only nd">{path}</span>;
   return (
     <>
@@ -73,8 +85,7 @@ export function FileName({ path }: FileNameProps): ReactElement {
       <span className="nd-hidden nd">{path}</span>
       <span className="nd-cut-name nd" data-long={path.length > 12 ? '' : undefined} aria-hidden="true">
         {folder === '' ? null : <span className="nd-cut-name-folder nd">{folder}</span>}
-        <span className="nd-cut-name-start nd">{start}</span>
-        {end === '' ? null : <span className="nd-cut-name-end nd">{end}</span>}
+        {inOne ? <span className="nd-cut-name-own nd">{name}</span> : name}
       </span>
     </>
   );

@@ -276,7 +276,68 @@ describe('the head', () => {
     await expectNoFaults();
   });
 
-  test('in the normal size, the complete path is there on a phone, and breaks after a folder', async () => {
+  test.each([
+    ['assets/theme.css', 366, 1],
+    ['packages/server/src/components/theme.css', 366, 1],
+    ['packages/server/src/components/theme.css', 1200, 1],
+    ['packages/server/src/session-store-user.css', 366, 2],
+    ['packages/server/src/session-store-of-the-user.test.tsx', 366, 2],
+  ])('is one line while the name has room: %s, %s px', async (name, width, lines) => {
+    await page.viewport(width, 700);
+    const aside = (
+      <>
+        <Checkbox>Read</Checkbox>
+        <IconButton size="small" label="Copy">
+          <CopyIcon />
+        </IconButton>
+        <IconButton size="small" label="Close">
+          <CloseIcon />
+        </IconButton>
+      </>
+    );
+    for (const dir of ['ltr', 'rtl']) {
+      document.documentElement.dir = dir;
+      const screen = await render(<Diff path={name} hunks={small} aside={aside} />);
+      expect(middleOf('count')).toBeCloseTo(middleOf('path'), -1);
+      if (lines === 1) expect(middleOf('aside')).toBeCloseTo(middleOf('count'), -1);
+      else expect(boxOf('aside').top).toBeGreaterThanOrEqual(boxOf('count').bottom - 1);
+      // The name is complete. Only the folder gives way.
+      for (const part of ['start', 'end']) {
+        const shown = document.querySelector<HTMLElement>(`.nd-cut-name-${part}`);
+        if (!shown) continue;
+        expect(shown.scrollWidth).toBeLessThanOrEqual(shown.clientWidth + 1);
+        const [own, all] = [shown.getBoundingClientRect(), boxOf('path')];
+        expect(own.left).toBeGreaterThanOrEqual(all.left - 0.5);
+        expect(own.right).toBeLessThanOrEqual(all.right + 0.5);
+      }
+      // One or two letters of a folder say nothing: it has room for more, or nobody sees it.
+      const folder = document.querySelector('.nd-cut-name-folder')?.getBoundingClientRect();
+      const isSeen = folder !== undefined && folder.top < boxOf('path').bottom - 1;
+      expect(!isSeen || folder.width > 35).toBe(true);
+      const { scrollWidth, clientWidth } = document.documentElement;
+      expect(scrollWidth).toBeLessThanOrEqual(clientWidth);
+      await expectNoFaults();
+      await screen.unmount();
+    }
+  });
+
+  test.each(['paper', 'transit'])('has quiet words beside its controls: %s', async (look) => {
+    setLook(look, 'light');
+    const aside = <Checkbox>Read</Checkbox>;
+    await render(<Diff path="a.ts" hunks={small} aside={aside} />);
+    const words = document.querySelector('.nd-diff-aside .nd-choice-text');
+    const name = document.querySelector('.nd-diff-path');
+    if (!words || !name) throw new Error('No words');
+    const colors = [words, name].map((part) => getComputedStyle(part).color);
+    const probe = document.createElement('span');
+    probe.style.color = 'var(--nd-dim)';
+    document.body.append(probe);
+    expect(colors[0]).toBe(getComputedStyle(probe).color);
+    expect(colors[1]).not.toBe(colors[0]);
+    probe.remove();
+  });
+
+  test('of a file with a new name has both complete paths on a phone, and they break after a folder', async () => {
     await page.viewport(390, 700);
     await render(<Head oldPath="packages/server/src/old-name.ts" />);
     const shown = document.querySelector<HTMLElement>('.nd-diff-path');
@@ -333,13 +394,13 @@ describe('the head', () => {
     expect(document.querySelector('.nd-diff-bar')?.textContent).toContain('Line 1');
   });
 
-  test('puts `aside` on a line of its own only if there is no room, and at the end', async () => {
+  test('puts `aside` on the next line only if there is no room, and at the end', async () => {
     await page.viewport(390, 700);
     const screen = await render(<Head wide />);
     for (const dir of ['ltr', 'rtl'] as const) {
       document.documentElement.dir = dir;
       await screen.rerender(<Head wide />);
-      expect(boxOf('aside').top).toBeGreaterThanOrEqual(boxOf('count').bottom - 1);
+      expect(boxOf('aside').top).toBeGreaterThanOrEqual(boxOf('path').bottom - 1);
       const [head, aside] = [boxOf('head'), boxOf('aside')];
       const rest = dir === 'ltr' ? head.right - aside.right : aside.left - head.left;
       expect(rest).toBeLessThanOrEqual(14);
