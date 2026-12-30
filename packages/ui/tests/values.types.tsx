@@ -551,6 +551,17 @@ export const together = [
     gone={[{ before: 1, lines: [text] }]}
     scrollRef={() => undefined}
   />,
+  <ui.CodeView
+    key=""
+    label="a.ts"
+    code={text}
+    gone={undefined}
+    onGoneOpen={(before: number) => String(before)}
+  />,
+  // @ts-expect-error -- nothing can open without old lines
+  <ui.CodeView key="" label="a.ts" code={text} onGoneOpen={run} />,
+  // @ts-expect-error -- it gets a number
+  <ui.CodeView key="" label="a.ts" code={text} gone={[]} onGoneOpen={(before: string) => before} />,
   // @ts-expect-error -- the old lines are a list
   <ui.CodeView key="" label="a.ts" code={text} gone={[{ before: 1, lines: text }]} />,
   <ui.CodeView key="" label="a.ts" state="loading" line={120} />,

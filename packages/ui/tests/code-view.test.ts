@@ -7,6 +7,7 @@ import {
   goneOf,
   linesOf,
   ownHeights,
+  placeOf,
   rangeOf,
   readHtml,
   rowsOf,
@@ -146,6 +147,7 @@ test('lines that are gone have a place in the file, also some at the same one', 
   ]);
   expect([...goneOf([{ before: 5, lines: ['a'] }], 0)]).toEqual([[1, ['a']]]);
   expect(goneOf(undefined, 3).size).toBe(0);
+  expect([placeOf(-3, 10), placeOf(4.5, 10), placeOf(900, 10)]).toEqual([1, 4, 11]);
 });
 
 test('marks cut the tokens, also over the end of a token', () => {

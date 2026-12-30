@@ -102,6 +102,11 @@ export interface CodeGone {
   lines: readonly string[];
 }
 
+/** The place in a file for a number. After the last line, it is one more. Not a number is also no place. */
+export function placeOf(before: number, count: number): number {
+  return Math.max(1, Math.min(count + 1, Math.floor(before)));
+}
+
 /** The old lines of each place, in the order of the places. Entries for the same place come after each other. */
 export function goneOf(
   gone: readonly CodeGone[] | undefined,
@@ -109,7 +114,7 @@ export function goneOf(
 ): ReadonlyMap<number, readonly string[]> {
   const places = new Map<number, readonly string[]>();
   for (const { before, lines } of (gone ?? []).toSorted((a, b) => a.before - b.before)) {
-    const place = Math.max(1, Math.min(count + 1, Math.floor(before)));
+    const place = placeOf(before, count);
     // Also false for what is no number
     if (place >= 1 && lines.length > 0) places.set(place, [...(places.get(place) ?? []), ...lines]);
   }

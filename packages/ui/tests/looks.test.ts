@@ -94,6 +94,35 @@ describe.each(looks)('%s', (name) => {
       expect(tooLow(text, 4.5)).toEqual([]);
     });
 
+    test('each color of code has a contrast of 4.5:1 or more, also in the light of a jump', () => {
+      const [flash = [], own = []] = ['flash', 'code-view'].map((file) =>
+        [
+          ...readFileSync(join(import.meta.dirname, `../src/components/${file}.css`), 'utf8').matchAll(
+            /opacity: ([\d.]+)/g,
+          ),
+        ].map(([, value]) => Number(value)),
+      );
+      const light = Math.max(...flash);
+      expect(Math.max(...own)).toBe(light);
+      expect(light).toBeGreaterThan(0.4);
+      const [red, green, blue] = color(look, 'code-light', scheme);
+      const lines = ['raised', 'diff-added', 'diff-removed', 'row-selected'];
+      const words = ['ink', 'dim', ...[...tones, ...series].map((each) => `${each}-text`)];
+      for (const strength of [0, light / 2, light])
+        expect(
+          lines.flatMap((line) => {
+            const seen = over([red, green, blue, strength], color(look, line, scheme));
+            // A person must see the light too.
+            const far = strength === light && apartWhenDim(seen, color(look, line, scheme), 1) < 0.028;
+            const low = words.filter((word) => contrast(color(look, word, scheme), seen) < 4.5);
+            return [...(far ? [`${line}: no light`] : []), ...low.map((word) => `${word} on ${line}`)];
+          }),
+          String(strength),
+        ).toEqual([]);
+      // The arrow of the line
+      expect(lines.filter((line) => ratio('accent', line) < 3)).toEqual([]);
+    });
+
     test('text in the bar has a contrast of 4.5:1 or more', () => {
       // The bar of Transit is black in each scheme.
       const inside = name === 'transit' ? 'dark' : scheme;

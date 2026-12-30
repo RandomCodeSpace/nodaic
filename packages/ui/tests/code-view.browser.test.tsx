@@ -549,6 +549,153 @@ describe('a jump', () => {
   });
 });
 
+/** The colors of a part, as a person sees them: of the complete part, or at one place of it. */
+async function seenIn(element: Element, x?: number, y?: number): Promise<(readonly number[])[]> {
+  const picture = await page.screenshot({ element, save: false });
+  const image = new Image();
+  image.src = `data:image/png;base64,${picture}`;
+  await image.decode();
+  const canvas = document.createElement('canvas');
+  canvas.width = image.width;
+  canvas.height = image.height;
+  const context = canvas.getContext('2d');
+  if (!context) throw new Error('No canvas');
+  context.drawImage(image, 0, 0);
+  const { data } =
+    x === undefined || y === undefined
+      ? context.getImageData(0, 0, image.width, image.height)
+      : context.getImageData(image.width * x, image.height * y, 1, 1);
+  return Array.from({ length: data.length / 4 }, (_, at) => Array.from(data.slice(at * 4, at * 4 + 3)));
+}
+const colorOf = (value: string): number[] => (value.match(/[\d.]+/g) ?? []).slice(0, 3).map(Number);
+const isNear = (a: readonly number[], b: readonly number[]): boolean =>
+  a.length === 3 && a.every((part, at) => Math.abs(part - (b[at] ?? 1000)) <= 3);
+
+describe('the light of a jump', () => {
+  // Letters with a wide stem
+  const code = [
+    'a',
+    'MMM \u2588\u2588\u2588 ---',
+    'MMM \u2588\u2588\u2588 ---',
+    'MMM \u2588\u2588\u2588 ---',
+    'b',
+  ];
+  const looks = ['paper', 'transit'].flatMap((look) => ['light', 'dark'].map((scheme) => [look, scheme]));
+
+  test.each(looks)('lies below the text, also on a changed line: %s %s', async (look = '', scheme = '') => {
+    setLook(look, scheme);
+    document.documentElement.dataset['ndMotion'] = 'less';
+    await render(
+      <CodeView
+        label="a"
+        code={code}
+        added={[2]}
+        removed={[3]}
+        gone={[{ before: 2, lines: ['old'] }]}
+        line={[2, 4]}
+      />,
+    );
+    const ink = colorOf(getComputedStyle(view()).color);
+    for (const line of [2, 3, 4]) {
+      const row = rowOf(line);
+      const [text, side] = [textOf(line), row?.querySelector('.nd-code-view-side')];
+      if (!row || !text || !side) throw new Error('No line');
+      expect(row.dataset['ndFlash']).toBe('still');
+      // With a light above it, no letter would have the complete color of the text.
+      const colors = await seenIn(text);
+      expect(
+        colors.some((each) => isNear(each, ink)),
+        `text of ${String(line)}`,
+      ).toBe(true);
+      // The light is there: at the end of the line, and below the number.
+      const back = colorOf(getComputedStyle(row).backgroundColor);
+      const plain = line === 4 ? colorOf(getComputedStyle(view()).backgroundColor) : back;
+      expect(isNear((await seenIn(text, 0.98, 0.5))[0] ?? plain, plain), `light of ${String(line)}`).toBe(
+        false,
+      );
+      expect(isNear((await seenIn(side, 0.98, 0.9))[0] ?? plain, plain), `light at ${String(line)}`).toBe(
+        false,
+      );
+    }
+    // The button of the old lines keeps its color.
+    const button = document.querySelector('[data-nd-gone]');
+    if (!button) throw new Error('No button');
+    const chip = colorOf(getComputedStyle(button).backgroundColor);
+    expect(isNear((await seenIn(button, 0.5, 0.12))[0] ?? [], chip)).toBe(true);
+    delete document.documentElement.dataset['ndMotion'];
+  });
+});
+
+const goals = (): string[] =>
+  [...document.querySelectorAll<HTMLElement>('[data-nd-goal]')].map(
+    (row) => `${row.dataset['ndLine'] ?? ''} ${row.dataset['ndGoal'] ?? ''}`,
+  );
+const present = (): (string | undefined)[] =>
+  [...document.querySelectorAll<HTMLElement>('[aria-current]')].map((row) => row.dataset['ndLine']);
+const arrowOf = (line: number): CSSStyleDeclaration =>
+  getComputedStyle(rowOf(line)?.querySelector('[data-nd-n]') ?? view(), '::after');
+
+describe('the mark of the last jump', () => {
+  test.each(both)('stays after the light until the next one: %s', async (size) => {
+    const code = files[size];
+    const screen = await render(<Jump code={code} line={120} />);
+    await expect.poll(() => rowOf(120)?.hasAttribute('data-nd-flash')).toBe(false);
+    expect(goals()).toEqual(['120 first']);
+    // For a screen reader
+    expect(present()).toEqual(['120']);
+    expect(rowOf(120)?.getAttribute('aria-current')).toBe('location');
+    const number = getComputedStyle(rowOf(120)?.querySelector('[data-nd-n]') ?? view());
+    const other = getComputedStyle(rowOf(121)?.querySelector('[data-nd-n]') ?? view());
+    expect(number.color).toBe(getComputedStyle(view()).color);
+    expect(number.color).not.toBe(other.color);
+    expect(Number(number.fontWeight)).toBeGreaterThan(Number(other.fontWeight));
+    expect(number.width).toBe(other.width);
+    expect(arrowOf(120).clipPath).toContain('polygon');
+    expect(arrowOf(121).content).toBe('none');
+    // It is still there after the reader was at a different place.
+    view().scrollTop = view().scrollHeight / 2;
+    await frames();
+    view().scrollTop = 110 * 21.25;
+    await frames();
+    expect(goals()).toEqual(['120 first']);
+    // A range over two groups of lines, and only its start is the present line.
+    await screen.rerender(<Jump code={code} line={[148, 152]} />);
+    expect(goals()).toEqual(['148 first', '149 next', '150 next', '151 next', '152 next']);
+    expect(present()).toEqual(['148']);
+    expect(arrowOf(149).clipPath).not.toBe(arrowOf(148).clipPath);
+    await expectNoFaults();
+    await screen.rerender(<Jump code={code} />);
+    expect([...goals(), ...present()]).toEqual([]);
+  });
+
+  test('is different from a selected line, and both can be on one line', async () => {
+    const change = vi.fn();
+    await render(
+      <CodeView
+        label="a"
+        code={files.small}
+        line={[3, 4]}
+        selected={[4, 5]}
+        onSelectedChange={change}
+        added={[3]}
+        removed={[4]}
+      />,
+    );
+    const bar = (line: number): string =>
+      getComputedStyle(rowOf(line)?.querySelector('.nd-code-view-side') ?? view(), '::before').content;
+    expect([3, 4, 5].map((line) => [bar(line) !== 'none', arrowOf(line).content !== 'none'])).toEqual([
+      [false, true],
+      [true, true],
+      [true, false],
+    ]);
+    // A press selects, and the goal stays.
+    rowOf(8)?.querySelector('button')?.click();
+    expect(change).toHaveBeenLastCalledWith([8, 8]);
+    expect(goals()).toEqual(['3 first', '4 next']);
+    await expectNoFaults();
+  });
+});
+
 describe('the selected lines', () => {
   test('come from a press on the numbers, with Shift for a range', async () => {
     const change = vi.fn();
@@ -767,6 +914,32 @@ describe('lines that are gone', () => {
       expect(topOf(before[0]) - row, String(before[0])).toBeCloseTo(240, -1);
       expect(isFull()).toBe(true);
     }
+  });
+
+  test('tell the application when a person opens them, and only then', async () => {
+    const opened = vi.fn<(before: number) => void>();
+    const own = { label: 'a', className: 'test-box', code: files.short, onGoneOpen: opened };
+    const gone = [
+      { before: 3, lines: old(2) },
+      { before: 900, lines: old(1) },
+    ];
+    const screen = await render(<CodeView {...own} gone={gone} />);
+    await screen.getByRole('button', { name: '2 lines removed here' }).click();
+    expect(opened.mock.calls).toEqual([[3]]);
+    await screen.getByRole('button', { name: '2 lines removed here' }).click();
+    expect(opened).toHaveBeenCalledOnce();
+    await userEvent.keyboard('{Enter}');
+    // Safari does not give the focus to a button after a press.
+    if (buttonOf(3)?.getAttribute('aria-expanded') === 'false') buttonOf(3)?.click();
+    expect(opened.mock.calls).toEqual([[3], [3]]);
+    // The application gets its own number, also for a place after the end.
+    await pressGone(401);
+    expect(opened.mock.lastCall).toEqual([900]);
+    // A new list and a new render are not a press.
+    await screen.rerender(<CodeView {...own} gone={[{ before: 3, lines: old(5) }]} />);
+    await screen.rerender(<CodeView {...own} gone={undefined} />);
+    await screen.rerender(<CodeView {...own} gone={gone} />);
+    expect(opened).toHaveBeenCalledTimes(3);
   });
 
   test('are not in a copy and not in the selection of lines', async () => {

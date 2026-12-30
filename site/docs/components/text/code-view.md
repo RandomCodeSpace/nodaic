@@ -30,6 +30,11 @@ the new place. To go to the same line again, give `jump` a new value.
 
 If the line is not there yet, for example while the file loads, the view waits for it.
 
+The light goes away after a moment, but the lines keep a mark until `line` has a new value or none: a strong number, and an
+arrow at the start that points to it. In a range, the arrow is at the first line, and the others have a thin line. A
+selected line has a wide bar and a color, so one line can be both. A screen reader says that the first line is the present
+one (`aria-current`).
+
 ## Keep the place of the reader
 
 `scrollRef` is the box that scrolls. Keep its `scrollTop` in the `scroll` event, and set it in a layout effect. The view is
@@ -67,7 +72,7 @@ A line with more than 10,000 letters has no colors.
 
 Each entry of `gone` has the old `lines`, and `before`: the number of the line that is at this place now. For the end of the
 file, it is one more than the last line. A small button shows how many lines are gone, for example "−3". A press shows them
-at their place.
+at their place. `onGoneOpen` then gets the `before` of the place, for example to make this change the present one.
 
 The old lines have no numbers. They change nothing in the numbers of the file, in a jump and in the selected lines, and a
 copy of the code does not have them. The marks of a search are only for the lines of the file.

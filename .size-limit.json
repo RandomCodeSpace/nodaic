@@ -13,7 +13,7 @@
   {
     "name": "Styles of 16 components, with the tokens of Paper",
     "path": "packages/ui/tests/some.css",
-    "limit": "8.5 kB"
+    "limit": "8.6 kB"
   },
   {
     "name": "Paper",
@@ -392,7 +392,7 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ CodeView }",
     "ignore": ["react", "react-dom"],
-    "limit": "12 kB"
+    "limit": "12.2 kB"
   },
   {
     "name": "QrCode",
