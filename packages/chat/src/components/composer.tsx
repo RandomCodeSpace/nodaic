@@ -1,6 +1,6 @@
 'use client';
 
-import { cx, useJoinedRef, useScrollStop, withRef } from '@nodaic/ui/internal';
+import { cx, focusCameByKey, useJoinedRef, useScrollStop, watchInput, withRef } from '@nodaic/ui/internal';
 import {
   Button,
   ButtonGroup,
@@ -14,6 +14,7 @@ import {
 } from '@nodaic/ui';
 import {
   Children,
+  useEffect,
   useMemo,
   useRef,
   useState,
@@ -58,7 +59,8 @@ interface ComposerBase extends Omit<NativeProps<'form'>, 'children' | 'defaultVa
   /** Enter sends and Shift+Enter starts a line. With `false`, only the button and Ctrl+Enter send. */
   sendOnEnter?: boolean;
   /**
-   * A suggestion that an empty field shows. The right arrow key or End takes it.
+   * A suggestion that an empty field shows, in two lines or less. The right arrow key or End takes the complete text, and
+   * a screen reader says all of it.
    */
   ghostText?: string | undefined;
   /** The parts of the text with a color behind them. Keep the same function between two renders. */
@@ -75,7 +77,10 @@ interface ComposerBase extends Omit<NativeProps<'form'>, 'children' | 'defaultVa
    * left if it can become smaller, as a `ScrollArea` can.
    */
   aboveScroll?: boolean;
-  /** It lies over the page, for example over a conversation: the surface of a card, also while it has the focus. */
+  /**
+   * It lies over the page, for example over a conversation: the surface of a card, also while it has the focus. The strong
+   * line of the focus shows only after a key brought the focus here.
+   */
   raised?: boolean;
   /** The text and the line below it share one row while there is room, for a short answer. */
   inline?: boolean;
@@ -216,6 +221,11 @@ export const Composer = withRef(function Composer(
   const picker = useRef<HTMLInputElement>(null);
   const cover = useRef<HTMLDivElement>(null);
   const text = value ?? own;
+
+  useEffect(() => watchInput(), []);
+  const [byKey, setByKey] = useState(false);
+  /** The person went to a different window, and comes back to the same field. */
+  const away = useRef(false);
 
   const hidden = hide === 'text' || hide === 'all';
   const tooLong = maxLength !== undefined && text.length > maxLength;
@@ -358,6 +368,7 @@ export const Composer = withRef(function Composer(
       data-invalid={tooLong || undefined}
       data-hide={hidden ? hide : undefined}
       data-raised={raised ? '' : undefined}
+      data-by-key={byKey ? '' : undefined}
       data-inline={inline ? '' : undefined}
       onSubmit={(event: FormEvent) => {
         event.preventDefault();
@@ -386,6 +397,19 @@ export const Composer = withRef(function Composer(
         disabled={disabled}
         onChange={(event) => {
           change(event.currentTarget.value);
+        }}
+        onFocus={(event) => {
+          field.onFocus?.(event);
+          if (!away.current) setByKey(focusCameByKey());
+          away.current = false;
+        }}
+        onBlur={(event) => {
+          field.onBlur?.(event);
+          away.current = document.activeElement === event.currentTarget;
+        }}
+        onPointerDown={(event) => {
+          field.onPointerDown?.(event);
+          setByKey(false);
         }}
         onKeyDown={key}
         onPaste={paste}
