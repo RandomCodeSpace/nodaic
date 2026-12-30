@@ -277,6 +277,11 @@ function List({
   // The content can have a new size, and the button a new place.
   useLayoutEffect(() => update(true));
 
+  // Without dependencies, because the title and the items can change while the sheet is open.
+  useLayoutEffect(() => {
+    if (!free && box.current && list.current) hideSameLabel(box.current, list.current);
+  });
+
   useLayoutEffect(() => {
     if (asSheet && box.current) box.current.dir = getComputedStyle(control).direction;
   }, [asSheet, control]);
@@ -337,6 +342,14 @@ function List({
       )}
     </LayerContext.Provider>
   );
+}
+
+/** The label of the first group is not in view if it says the same as the title. It stays the name of the group. */
+function hideSameLabel(box: HTMLElement, list: HTMLElement): void {
+  const title = box.querySelector('.nd-modal-title')?.textContent.trim();
+  const first = list.querySelector('.nd-menu-label, [role^=menuitem]');
+  for (const label of list.querySelectorAll('.nd-menu-label'))
+    label.toggleAttribute('data-same', label === first && label.textContent.trim() === title);
 }
 
 function nameOf(control: Element, area: boolean): string | undefined {
