@@ -36,6 +36,9 @@ import '@nodaic/graph/styles.css';
 and a button for a view that fills the window. In that view, a person zooms with Ctrl or Command and the wheel, with two
 fingers or with the keys `+`, `-` and `0`.
 
+Without a title, the head says the kind, for example "Flowchart". In a narrow place, only a screen reader reads this name, so
+that the head keeps one line. A title of your own always shows.
+
 [A diagram that can move](../examples/mermaid/answer.tsx)
 
 A flowchart with 60 steps or less has a switch with three views:

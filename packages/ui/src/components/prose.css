@@ -38,6 +38,12 @@
       }
     }
 
+    /* A link keeps its color and its line, and code keeps its surface. */
+    &[data-strong] {
+      font-weight: var(--nd-weight-title);
+      line-height: 1.4;
+    }
+
     &[data-quiet] {
       color: var(--nd-dim);
       font-size: var(--nd-text-s);

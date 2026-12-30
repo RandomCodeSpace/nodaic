@@ -8,18 +8,30 @@ import { useTableBox } from './table-box.ts';
 import { useJoinedRef } from './use-joined-ref.ts';
 import { withRef } from './with-ref.ts';
 
-export interface ProseProps extends NativeProps<'div'> {
+interface ProseBase extends NativeProps<'div'> {
   /** `large` is for texts that people read for a long time, for example the answers of an assistant. */
   size?: 'medium' | 'large';
   /** Less space, and titles at the size of the text, for example for an answer in a conversation. */
   compact?: boolean;
-  /** Smaller and dim, also the titles, for example for the thoughts of an assistant. */
-  quiet?: boolean;
 }
+
+type ProseTone =
+  | {
+      /** Smaller and dim, also the titles, for example for the thoughts of an assistant. */
+      quiet?: boolean | undefined;
+      strong?: false | undefined;
+    }
+  | {
+      quiet?: false | undefined;
+      /** The text is a title: a short text with the weight and the lines of a title, for example a question. */
+      strong?: boolean | undefined;
+    };
+
+export type ProseProps = ProseBase & ProseTone;
 
 /** Gives a long text its styles: plain HTML, for example from Markdown. */
 export const Prose = withRef(function Prose(
-  { size = 'medium', compact = false, quiet = false, className, ...rest }: ProseProps,
+  { size = 'medium', compact = false, quiet = false, strong = false, className, ...rest }: ProseProps,
   ref: ForwardedRef<HTMLDivElement>,
 ): ReactElement {
   const inner = useInProse();
@@ -32,6 +44,7 @@ export const Prose = withRef(function Prose(
         data-size={size === 'large' ? 'large' : undefined}
         data-compact={compact ? '' : undefined}
         data-quiet={quiet ? '' : undefined}
+        data-strong={strong ? '' : undefined}
         data-inner={inner ? '' : undefined}
       />
     </InProse.Provider>

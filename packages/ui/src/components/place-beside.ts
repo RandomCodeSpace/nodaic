@@ -27,12 +27,16 @@ export function roomBeside(from: DOMRect, side: Side, height: number): { side: S
   return { side: to, room: room[to] };
 }
 
-/** Moves a fixed box beside a place in the window. It starts at the same edge, or it has the same middle. */
+/**
+ * Moves a fixed box beside a place in the window. It starts at the same edge, or it has the same middle. It stays in the
+ * width of `inside` too, if it has room there.
+ */
 export function moveBeside(
   box: HTMLElement,
   from: DOMRect,
   side: Side,
   align: 'left' | 'center' | 'right',
+  inside?: DOMRect,
 ): void {
   box.dataset['side'] = side;
   box.style.translate = 'none';
@@ -44,7 +48,10 @@ export function moveBeside(
     right: from.right - zero.width,
   }[align];
   const last = document.documentElement.clientWidth - zero.width - edge;
-  const x = Math.max(edge, Math.min(wished, last)) - zero.left;
+  const within = inside !== undefined && inside.width >= zero.width;
+  const start = within ? Math.max(edge, inside.left) : edge;
+  const end = within ? Math.min(last, inside.right - zero.width) : last;
+  const x = Math.max(start, Math.min(wished, end)) - zero.left;
   const y = side === 'top' ? from.top - gap - zero.bottom : from.bottom + gap - zero.top;
   box.style.translate = `${String(Math.round(x))}px ${String(Math.round(y))}px`;
 }

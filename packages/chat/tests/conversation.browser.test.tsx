@@ -69,6 +69,20 @@ const both = (props: Partial<ConversationProps>, size?: 'medium' | 'large'): Rea
   </div>
 );
 
+const barBox = (): DOMRect => find('.nd-selection-bar').getBoundingClientRect();
+
+const besideAt = (left: number, width: number) => (element: HTMLElement | null) => {
+  if (element)
+    element.style.cssText = `position: fixed; inset: 0 auto auto ${String(left)}px; width: ${String(width)}px`;
+};
+
+/** A finger selects the text. */
+async function pressText(): Promise<void> {
+  find('#a p').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType: 'touch' }));
+  selectWords();
+  await expect.element(page.getByRole('toolbar')).toBeVisible();
+}
+
 /** Messages with very different heights, so a wrong guess of the browser shows. */
 function messages(from: number, to: number): ReactElement[] {
   return Array.from({ length: to - from }, (_, index) => {
@@ -633,6 +647,81 @@ describe('SelectionBar', () => {
       await userEvent.keyboard('{Escape}');
       expect(keys).toEqual(['Escape']);
     }
+  });
+
+  test('stays in the box of the text, and not over a part beside it', async () => {
+    await page.viewport(900, 600);
+    const screen = await render(
+      <div ref={besideAt(250, 400)}>
+        <Page />
+      </div>,
+    );
+    const start = find('#a p a').firstChild;
+    document.getSelection()?.setBaseAndExtent(start ?? document.body, 0, start ?? document.body, 2);
+    await expect.element(toolbar).toBeVisible();
+    expect(barBox().left).toBeCloseTo(view().getBoundingClientRect().left, 0);
+    // The box is narrower than the bar, so only the window counts.
+    await screen.rerender(
+      <div ref={besideAt(850, 50)}>
+        <Page />
+      </div>,
+    );
+    window.dispatchEvent(new Event('resize'));
+    await expect.poll(() => Math.round(barBox().right)).toBe(892);
+  });
+
+  describe('with a finger', () => {
+    test('stands at the lower edge of the box, above the dock and the keyboard', async () => {
+      await page.viewport(390, 700);
+      await render(
+        <div className="box">
+          <Conversation scrollRef={box} dock={<Composer onSend={nothing} />}>
+            <Message id="a" from="assistant">
+              <p>
+                <b>One</b> The first answer
+              </p>
+            </Message>
+          </Conversation>
+          <SelectionBar within={box} copy actions={[{ label: 'Quote', onSelect: nothing }]} />
+        </div>,
+      );
+      await pressText();
+      const dock = find('.nd-conversation-dock').getBoundingClientRect();
+      expect(dock.top - barBox().bottom).toBeGreaterThanOrEqual(0);
+      expect(dock.top - barBox().bottom).toBeLessThan(12);
+      const { left, right } = view().getBoundingClientRect();
+      expect(Math.abs(barBox().left - left - (right - barBox().right))).toBeLessThanOrEqual(2);
+      // The keyboard covers the dock.
+      const visual = window.visualViewport;
+      if (!visual) throw new Error('No visual viewport');
+      Object.defineProperty(visual, 'height', { value: 200, configurable: true });
+      onTestFinished(() => {
+        Reflect.deleteProperty(visual, 'height');
+        visual.dispatchEvent(new Event('resize'));
+      });
+      visual.dispatchEvent(new Event('resize'));
+      expect(barBox().bottom).toBeLessThanOrEqual(200);
+      expect(barBox().bottom).toBeGreaterThan(185);
+    });
+
+    test('stands at the upper edge of a low box', async () => {
+      await page.viewport(390, 700);
+      await render(
+        <div ref={(element) => element?.style.setProperty('height', '90px')} className="box">
+          <Conversation scrollRef={box}>
+            <Message id="a" from="assistant">
+              <p>
+                <b>One</b> The first answer
+              </p>
+            </Message>
+          </Conversation>
+          <SelectionBar within={box} actions={[{ label: 'Quote', onSelect: nothing }]} />
+        </div>,
+      );
+      await pressText();
+      expect(barBox().top - view().getBoundingClientRect().top).toBeGreaterThanOrEqual(0);
+      expect(barBox().top - view().getBoundingClientRect().top).toBeLessThan(12);
+    });
   });
 
   test('is not for a text outside, and goes away with the selection', async () => {
