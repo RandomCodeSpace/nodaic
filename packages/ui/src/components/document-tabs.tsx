@@ -119,7 +119,7 @@ export const DocumentTabs = withRef(function DocumentTabs<
       reveal(row, tabAt(row, chosen));
       markMore(box, row);
     };
-    show();
+    // Its first message comes before the picture, and after the layout that the browser does for it.
     const sizes = new ResizeObserver((entries) => {
       if (entries.some((entry) => entry.target === row)) show();
       else markMore(box, row);

@@ -598,6 +598,7 @@ describe('the panel', () => {
   test('takes the focus only if the focus would be lost', async () => {
     await page.viewport(1600, 800);
     const screen = await render(<Once />);
+    await still();
     const show = screen.getByRole('button', { name: 'Show' }).element();
     if (show instanceof HTMLElement) show.focus();
     await userEvent.keyboard('{Enter}');
@@ -633,6 +634,7 @@ describe('the panel', () => {
     await page.viewport(1600, 800);
     const change = vi.fn();
     await render(<App first="mail" onChange={change} />);
+    await still();
     if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
     await userEvent.keyboard('{Escape}');
     expect(change).toHaveBeenCalledExactlyOnceWith('panel', false, { reason: 'escape' });
