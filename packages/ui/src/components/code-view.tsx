@@ -170,7 +170,7 @@ export const CodeView = withRef(function CodeView<Label extends string>(
       className={cx('nd-code-view', className)}
     >
       {now === 'failed' ? (
-        <Note tone="danger" role="alert" className="nd-code-view-note">
+        <Note tone="danger" role="alert" className="nd-code-view-note nd">
           {message || words.codeFailed}{' '}
           {onRetry ? (
             <Button variant="link" onClick={onRetry}>
@@ -180,7 +180,7 @@ export const CodeView = withRef(function CodeView<Label extends string>(
         </Note>
       ) : null}
       {now === 'cut' ? (
-        <Note tone="warning" className="nd-code-view-note">
+        <Note tone="warning" className="nd-code-view-note nd">
           {message || words.codeCut(lines.length)}
         </Note>
       ) : null}
@@ -200,7 +200,7 @@ export const CodeView = withRef(function CodeView<Label extends string>(
           current={marks?.[currentMark ?? -1]}
         />
       ) : now === 'loading' ? (
-        <Skeleton lines={8} className="nd-code-view-note" />
+        <Skeleton lines={8} className="nd-code-view-note nd" />
       ) : now === 'failed' ? null : (
         <p className="nd-code-view-empty nd">
           {now === 'binary' ? message || words.codeBinary : words.codeEmpty}

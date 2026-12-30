@@ -74,7 +74,9 @@ export function followCode(host: CodeHost): CodeFollower {
 
   /** New heights, if the lines, the font or the width of a line that wraps are new. */
   const measure = (): void => {
-    const { width, height } = probe.getBoundingClientRect();
+    const size = probe.getBoundingClientRect();
+    // The styles can come later. Without a height, no line would have a place.
+    const [width, height] = [size.width || lineHeight / 2, size.height || lineHeight];
     const { lines, wrap } = content;
     let columns = 0;
     const text = wrap ? partOf(list.querySelector(':scope > [data-nd-line]')) : null;
