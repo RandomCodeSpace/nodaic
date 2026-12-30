@@ -1,7 +1,7 @@
 // Pages of a long history come in and go out, and the text of the reader never moves.
 import { useEffect, useRef, type ReactElement } from 'react';
 import { describe, expect, test } from 'vitest';
-import { page, userEvent } from 'vitest/browser';
+import { page, server, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import {
   App,
@@ -114,13 +114,24 @@ describe('what the reader reads never moves', () => {
       if (both) steps.push(both[1] - (last.get(both[0]) ?? 0));
       last = now;
     });
-    // WebKit loses some of these events.
-    for (let turn = 0; turn < 160 && (turn < 40 || (numbers()[0] ?? 0) > 2930); turn += 1)
-      await userEvent.wheel(view(), { delta: { y: -120 } });
+    // In WebKit, a turn stops the smooth way of the turn before it, so fast turns move the box only by a quarter. It needs
+    // longer turns, and nobody knows how many. So the place is the end, and not a number of turns.
+    const delta = { y: server.browser === 'webkit' ? -360 : -120 };
+    const limit = performance.now() + 15_000;
+    let heard = 0;
+    view().addEventListener('wheel', () => (heard += 1), { passive: true });
+    let turns = 0;
+    while (turns < 40 || ((numbers()[0] ?? 0) > 2930 && performance.now() < limit)) {
+      await userEvent.wheel(view(), { delta });
+      turns += 1;
+    }
     await still();
     await quiet(from);
     await stop();
-    expect(numbers()[0]).toBeLessThan(2950);
+    expect(
+      numbers()[0],
+      `${String(turns)} turns, ${String(turns - heard)} of them lost, now at ${seen().id}`,
+    ).toBeLessThan(2950);
     // The reader goes up, so each row goes down, and never by more than some turns of the wheel.
     const least = Math.min(...steps);
     const at = steps.indexOf(least);
@@ -130,7 +141,7 @@ describe('what the reader reads never moves', () => {
     ).toBeGreaterThan(-1);
     expect(Math.max(...steps)).toBeLessThan(500);
     expect(inOrder()).toBe(true);
-  }, 20_000);
+  }, 40_000);
 
   test('a little above the end too, until something new comes in below it', async () => {
     await page.viewport(700, 600);
