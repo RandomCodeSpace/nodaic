@@ -708,7 +708,7 @@ test.each(['ltr', 'rtl'])('the arrow keys go from head to head: %s', async (dire
   await expect.element(mark('File')).toHaveFocus();
   // One stop: the next one is after the heads.
   await userEvent.keyboard('{Tab}');
-  expect(document.activeElement?.closest('thead')).toBeNull();
+  await expect.poll(() => document.activeElement?.closest('thead')).toBeNull();
 });
 
 test('after a choice in the menu, the stop is at this column', async () => {
