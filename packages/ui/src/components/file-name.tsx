@@ -69,11 +69,24 @@ export function FullName({ path, children }: FileNameProps & { children?: ReactE
   );
 }
 
+/** The folder of a name. Without room, its "…" stands exactly on the edge, and not beside it by a part of a letter. */
+export function EdgeFolder({ folder }: { folder: string }): ReactElement {
+  return (
+    <span className="nd-cut-name-folder nd" data-edge="" aria-hidden="true">
+      <span className="nd-cut-name-text nd">{folder}</span>
+      <span className="nd-cut-name-mark nd" data-text={folder} />
+    </span>
+  );
+}
+
 /** The name of a file in one line of a component. Without room, its folder goes away, and then the middle of the name. */
 export function FileName({
   path,
   inOne = false,
+  onEdge = false,
 }: FileNameProps & {
+  /** The start of the name is the edge of a part, so a folder that is cut starts exactly there. */
+  onEdge?: boolean;
   /** Puts the name in an element of its own, so that the folder can go to a different line. */
   inOne?: boolean;
 }): ReactElement {
@@ -90,7 +103,11 @@ export function FileName({
       {/* A screen reader and a copy would take the parts as different words. */}
       <span className="nd-hidden nd">{path}</span>
       <span className="nd-cut-name nd" data-long={path.length > 12 ? '' : undefined} aria-hidden="true">
-        {folder === '' ? null : <span className="nd-cut-name-folder nd">{folder}</span>}
+        {folder === '' ? null : onEdge ? (
+          <EdgeFolder folder={folder} />
+        ) : (
+          <span className="nd-cut-name-folder nd">{folder}</span>
+        )}
         {inOne ? (
           <span className="nd-cut-name-own nd" data-nd-end={end}>
             {name}

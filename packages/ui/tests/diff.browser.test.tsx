@@ -757,6 +757,51 @@ test('the folder is light and the name is strong, in each form of the path', asy
     }
 });
 
+/** The first column of pixels of the path that is not the ground. */
+async function firstPixel(): Promise<number> {
+  const element = document.querySelector('.nd-diff-names');
+  if (!element) throw new Error('No path');
+  const image = new Image();
+  image.src = `data:image/png;base64,${await page.screenshot({ element, save: false })}`;
+  await image.decode();
+  const canvas = document.createElement('canvas');
+  [canvas.width, canvas.height] = [image.width, image.height];
+  const context = canvas.getContext('2d');
+  if (!context) throw new Error('No canvas');
+  context.drawImage(image, 0, 0);
+  for (let column = 0; column < image.width; column++) {
+    const { data } = context.getImageData(column, 0, 1, image.height);
+    const reds = data.filter((_, at) => at % 4 === 0);
+    if (Math.max(...reds) - Math.min(...reds) > 60) return column;
+  }
+  return image.width;
+}
+
+test.each([{}, { size: 'small' as const }])(
+  'a path that is cut starts on the edge at each width, and a complete one has no mark: %o',
+  async (own) => {
+    const path = 'packages/server/src/components/session-store.ts';
+    await render(
+      <div className="test-page">
+        <Diff path={path} {...own} hunks={small} />
+      </div>,
+    );
+    await document.fonts.ready;
+    const mark = document.querySelector<HTMLElement>('.nd-cut-name-mark');
+    // The browser cuts complete letters of about 8 px, so these widths have different rests.
+    for (const width of [330, 333, 336]) {
+      await page.viewport(width, 300);
+      expect(await firstPixel(), String(width)).toBeLessThanOrEqual(2);
+    }
+    await page.viewport(1000, 300);
+    const element = document.querySelector('.nd-diff-names') ?? document.body;
+    const complete = await page.screenshot({ element, save: false });
+    mark?.remove();
+    expect(await page.screenshot({ element, save: false })).toBe(complete);
+  },
+  30_000,
+);
+
 test('the card has a quiet line around it, also beside a changed line', async () => {
   await render(<Diff path="a" hunks={small} />);
   const { borderLeftWidth, borderLeftColor } = styleOfDiff();

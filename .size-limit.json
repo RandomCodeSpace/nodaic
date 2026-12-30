@@ -8,7 +8,7 @@
   {
     "name": "Styles of all components",
     "path": "packages/ui/dist/styles.css",
-    "limit": "36.1 kB"
+    "limit": "36.4 kB"
   },
   {
     "name": "Styles of 16 components, with the tokens of Paper",
