@@ -53,7 +53,7 @@ export const Prose = withRef(function Prose(
 
 export interface ProseTableProps extends NativeProps<'table'> {
   /**
-   * More than 12 rows stay in a box that scrolls, with a head that stays. It has the size of `AnswerTable` of
+   * The table is a card, and more than 12 rows scroll in it below a head that stays. It has the form of `AnswerTable` of
    * `@nodaic/table`, so nothing moves when one takes the place of this table.
    */
   boxed?: boolean;
@@ -70,9 +70,10 @@ export const ProseTable = withRef(function ProseTable(
   const table = useRef<HTMLTableElement>(null);
   const joined = useJoinedRef(table, ref);
   useTableBox(table);
-  return (
+  const box = (
     <div className="nd-prose-table nd" data-boxed={boxed ? '' : undefined}>
       <table {...rest} ref={joined} className={className} />
     </div>
   );
+  return boxed ? <div className="nd-prose-card nd">{box}</div> : box;
 });

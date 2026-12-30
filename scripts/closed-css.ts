@@ -58,7 +58,7 @@ const plain = ':not([class], svg)';
 const text =
   ':where(:not(.nd, pre[class])):where(' +
   `.nd-prose > *, .nd-prose > ${plain} > *, .nd-prose > ${plain} > ${plain} > *, ` +
-  ':not(svg *, pre[class] *, .nd-prose .nd:not(.nd-prose, .nd-prose-table, .nd-answer) :not(.nd-prose[data-inner] *)))';
+  ':not(svg *, pre[class] *, .nd-prose .nd:not(.nd-prose, .nd-prose-table, .nd-prose-card, .nd-answer) :not(.nd-prose[data-inner] *)))';
 
 /**
  * An element without a class has `all: revert` in the layer of the guard. It means the design only, as for an element
