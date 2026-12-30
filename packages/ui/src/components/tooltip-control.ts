@@ -1,6 +1,8 @@
 // One set of listeners for all tooltips of a page. A control has only an attribute and one entry here, because a long
 // list can have thousands of them.
 
+import { lastInput, watchInput } from './last-input.ts';
+
 /** What opened it: the pointer over the control, the focus, or a press. */
 export type Opener = 'pointer' | 'focus' | 'press';
 
@@ -32,8 +34,6 @@ let closed = -Infinity;
 let inside = false;
 /** The place of the last press or turn of the wheel. A page that moves below a still pointer opens nothing. */
 let still: { x: number; y: number } | null = null;
-let lastInput = -Infinity;
-let moving = false;
 
 export function addTip(name: string, tip: Tip): () => void {
   tips.set(name, tip);
@@ -122,7 +122,6 @@ function enter(target: EventTarget | null): void {
 }
 
 function stop(event: MouseEvent): void {
-  lastInput = performance.now();
   still = { x: event.clientX, y: event.clientY };
   over = null;
   close(true);
@@ -130,6 +129,8 @@ function stop(event: MouseEvent): void {
 
 function listen(page: Document): void {
   pages.add(page);
+  // It must hear each event before the listeners here.
+  watchInput(page);
   const on = <Type extends keyof DocumentEventMap>(
     type: Type,
     run: (event: DocumentEventMap[Type]) => void,
@@ -162,15 +163,13 @@ function listen(page: Document): void {
     if (event.relatedTarget === null && event.pointerType !== 'touch') enter(null);
   });
 
-  // It is on the window, so it comes before a dialog. A person who opened the tooltip closes only the tooltip.
+  // It is on the window, so it comes before a dialog. Escape closes only the tooltip, and the next one closes the dialog.
   page.defaultView?.addEventListener(
     'keydown',
     (event) => {
       if (event.key !== 'Escape' || !open) return;
-      if (open.by === 'press') {
-        event.preventDefault();
-        event.stopPropagation();
-      }
+      event.preventDefault();
+      event.stopPropagation();
       close(true);
     },
     true,
@@ -194,14 +193,6 @@ function listen(page: Document): void {
     if (tipOf(control)?.press) show(control, 'press');
   });
 
-  on('keydown', (event) => {
-    lastInput = performance.now();
-    // These keys move the focus. A different one can close or hide a part that gives the focus back.
-    moving = !event.ctrlKey && !event.metaKey && /^(?:Tab|Arrow.+|Home|End|Page.+|F6)$/.test(event.key);
-    setTimeout(() => {
-      moving = false;
-    });
-  });
   on('focusin', (event) => {
     const { target } = event;
     if (
@@ -211,7 +202,7 @@ function listen(page: Document): void {
     )
       return;
     // A screen reader moves the focus without a key in the page. Code does it directly after a press or a key.
-    if (!moving && performance.now() - lastInput < 1000) return;
+    if (!lastInput.moving && performance.now() - lastInput.time < 1000) return;
     clearTimeout(waiting);
     show(target, 'focus');
   });

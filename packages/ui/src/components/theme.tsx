@@ -17,7 +17,7 @@ import type { NativeProps } from './native-props.ts';
 
 export type Look = 'paper' | 'transit';
 export type Scheme = 'light' | 'dark' | 'system';
-export type Motion = 'less' | 'steps';
+export type Motion = 'full' | 'less' | 'steps' | 'none';
 
 interface ThemeValue {
   look: Look;
@@ -44,7 +44,10 @@ export interface ThemeProps extends NativeProps<'div'> {
   look: Look;
   /** Leave it out to keep the scheme of the page. */
   scheme?: Scheme;
-  /** Leave it out to follow the setting of the system. */
+  /**
+   * Leave it out to follow the setting of the system. `full` moves also if the system wants less, and with `none`, the marks
+   * of running work stand still too.
+   */
   motion?: Motion;
 }
 
@@ -106,7 +109,7 @@ function addContainer(
     set(container, 'data-nd-look', part.dataset['ndLook']);
     // The scheme can come from an outer theme, from the bar of Transit or from the page.
     set(container, 'data-nd-scheme', dark ? (colorScheme.includes('light') ? 'system' : 'dark') : 'light');
-    const motion = part.closest<HTMLElement>('[data-nd-motion="less"], [data-nd-motion="steps"]');
+    const motion = part.closest<HTMLElement>('[data-nd-motion]');
     set(container, 'data-nd-motion', motion?.dataset['ndMotion']);
     set(container, 'dir', direction);
     set(container, 'lang', part.closest<HTMLElement>('[lang]')?.lang);

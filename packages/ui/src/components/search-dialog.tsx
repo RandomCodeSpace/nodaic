@@ -18,14 +18,20 @@ interface SearchDialogBase<Value extends string, Label extends string, Own exten
   NativeProps<'div'>,
   'title' | 'children' | 'aria-label'
 > {
-  /** The name of the window and of its field, for a screen reader. */
+  /** The name of the window, for a screen reader. Without `fieldLabel`, the field has it too. */
   label: Name<Own>;
+  /** The name of the field, if it is not the one of the window, for example "Search in projects". */
+  fieldLabel?: string;
   placeholder?: string;
   /** The text in the field. The application looks for it and gives new `options`. */
   query: string;
   onQueryChange: (query: string) => void;
   /** The rows. `group` puts them below a title. */
   options: readonly Choice<Value, Label>[];
+  /** The row that is highlighted and in view before the user moves or writes. Without it, this is the first row. */
+  start?: NoInfer<Value> | undefined;
+  /** The present choice. It has a check mark. */
+  current?: NoInfer<Value> | undefined;
   /** The user takes a row. The window closes first. */
   onTake: (value: Value) => void;
   /** The highlighted row changed. It is `null` without rows. */
@@ -61,7 +67,7 @@ export const SearchDialog = withRef(function SearchDialog<
   Label extends string,
   Own extends string,
 >(
-  { label, onTake, ...rest }: SearchDialogProps<Value, Label, Own>,
+  { label, fieldLabel, onTake, ...rest }: SearchDialogProps<Value, Label, Own>,
   ref: ForwardedRef<HTMLDivElement>,
 ): ReactElement {
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- inside, a value is only a text
@@ -71,7 +77,7 @@ export const SearchDialog = withRef(function SearchDialog<
       {...all}
       ref={ref}
       label={label}
-      field={label}
+      field={fieldLabel || label}
       // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- it is one of the options
       onTake={(value) => onTake(value as Value)}
     />
@@ -79,7 +85,7 @@ export const SearchDialog = withRef(function SearchDialog<
 });
 
 interface SearchWindowProps
-  extends Omit<SearchDialogBase<string, string, string>, 'label'>, Part, FinalFocus {
+  extends Omit<SearchDialogBase<string, string, string>, 'label' | 'fieldLabel'>, Part, FinalFocus {
   label: string;
   /** The name of the field. */
   field: string;
@@ -95,6 +101,8 @@ export const SearchWindow = withRef(function SearchWindow(
     query,
     onQueryChange,
     options,
+    start,
+    current,
     onTake,
     onHighlight,
     tools,
@@ -158,6 +166,8 @@ export const SearchWindow = withRef(function SearchWindow(
           label={label}
           className="nd-finder-list nd"
           options={options}
+          start={start}
+          current={current}
           title={title}
           detailPlace={detailPlace ?? 'beside'}
           loading={loading ?? false}

@@ -115,7 +115,8 @@ export const MermaidBlock = withRef(function MermaidBlock(
 
   const picture = usePicture(loaded, width);
   const name = spokenName(text, loaded, label, words);
-  const heading = title ?? titleOf(loaded) ?? (kind ? words.diagrams[kind] : words.diagram);
+  const given = title ?? titleOf(loaded);
+  const heading = given ?? (kind ? words.diagrams[kind] : words.diagram);
   const place = <Place height={reserved}>{fallback}</Place>;
   return (
     <figure
@@ -125,7 +126,9 @@ export const MermaidBlock = withRef(function MermaidBlock(
       aria-busy={(!loaded && !fault && !growing) || undefined}
     >
       <figcaption className="nd-diagram-head nd">
-        <span className="nd-diagram-title nd">{heading}</span>
+        <span className="nd-diagram-title nd" data-kind={given === undefined ? '' : undefined}>
+          {heading}
+        </span>
         {aside}
         {possible.length > 1 && !growing && !fault ? (
           <Segmented

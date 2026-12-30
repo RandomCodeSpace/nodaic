@@ -75,3 +75,19 @@
 .story-high {
   max-block-size: none;
 }
+
+/* A box that scrolls, as an application makes it without a `Conversation`. */
+.own-box {
+  position: relative;
+}
+
+.own-view {
+  flex: 1;
+  min-block-size: 0;
+  overflow: hidden auto;
+}
+
+.own-list {
+  max-inline-size: 40rem;
+  margin-inline: auto;
+}

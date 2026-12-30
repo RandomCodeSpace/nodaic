@@ -11,3 +11,8 @@
 .example-conversation-long {
   block-size: 24rem;
 }
+
+.example-conversation-window {
+  block-size: 100%;
+  min-block-size: 20rem;
+}

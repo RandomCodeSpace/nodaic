@@ -241,6 +241,15 @@ export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<E
     </ui.Drawer>
   ),
   Duration: <ui.Duration value={72_000} />,
+  EdgeBar: (
+    <ui.EdgeBar side="top">
+      <ui.Text as="span" strong>
+        Notes
+      </ui.Text>
+      <ui.Spacer />
+      <ui.Button size="small">Save</ui.Button>
+    </ui.EdgeBar>
+  ),
   Editable: <ui.Editable aria-label="Title" defaultValue="Release 12" />,
   EmptyState: (
     <ui.EmptyState title="No runs yet" action={<ui.Button variant="primary">Run</ui.Button>}>
@@ -508,6 +517,7 @@ export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<E
       <ui.Text>{'A long text. '.repeat(80)}</ui.Text>
     </ui.ShowMore>
   ),
+  SkipLink: <ui.SkipLink href="#content" />,
   Skeleton: <ui.Skeleton lines={3} />,
   Slider: (
     <ui.Slider
@@ -600,7 +610,7 @@ export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<E
       </ui.TimelineItem>
     </ui.Timeline>
   ),
-  Toaster: <ui.Toaster />,
+  Toaster: <ui.Toaster place="top" />,
   ToggleButton: <ui.ToggleButton defaultPressed>Bold</ui.ToggleButton>,
   RowArea: (
     <ui.RowArea>

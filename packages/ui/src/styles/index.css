@@ -16,6 +16,7 @@
 @import '../components/code-block.css';
 @import '../components/color-input.css';
 @import '../components/combobox.css';
+@import '../components/copy-button.css';
 @import '../components/corner-notice.css';
 @import '../components/count.css';
 @import '../components/description-list.css';
@@ -29,6 +30,7 @@
 @import '../components/document-tabs.css';
 @import '../components/dot.css';
 @import '../components/editable.css';
+@import '../components/edge-bar.css';
 @import '../components/empty-state.css';
 @import '../components/field.css';
 @import '../components/fieldset.css';
@@ -72,6 +74,7 @@
 @import '../components/shell.css';
 @import '../components/show-more.css';
 @import '../components/skeleton.css';
+@import '../components/skip-link.css';
 @import '../components/slider.css';
 @import '../components/spinner.css';
 @import '../components/splitter.css';

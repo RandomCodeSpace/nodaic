@@ -1,5 +1,5 @@
 import { createRef, type ReactElement } from 'react';
-import { afterEach, describe, expect, test, vi } from 'vitest';
+import { afterEach, describe, expect, test, vi, onTestFinished } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import { Button, Prose } from '@nodaic/ui';
@@ -37,6 +37,54 @@ function find(selector: string, root: ParentNode = document): HTMLElement {
 const view = (): HTMLElement => find('.nd-conversation-view');
 const button = (name: string): ReturnType<typeof page.getByRole> => page.getByRole('button', { name });
 const topOf = (selector: string): number => find(selector).getBoundingClientRect().top;
+
+const longText = 'at run (src/build/steps/copy.ts:120:14) '.repeat(30);
+
+const userCard = (): DOMRect =>
+  find('.nd-message[data-from=user] > .nd-message-body').getBoundingClientRect();
+const answer = (): DOMRect =>
+  find('.nd-message[data-from=assistant] > .nd-message-body').getBoundingClientRect();
+
+const alone = (size?: 'large'): ReactElement => (
+  <Message from="user" size={size}>
+    {longText}
+  </Message>
+);
+
+const selected = (): string => document.getSelection()?.toString() ?? '';
+
+function selectWords(): void {
+  const text = find('#a p').childNodes[1];
+  if (text) document.getSelection()?.setBaseAndExtent(text, 1, text, 10);
+}
+
+const both = (
+  props: Partial<Extract<ConversationProps, { place?: undefined }>>,
+  size?: 'medium' | 'large',
+): ReactElement => (
+  <div className="box">
+    <Conversation {...props}>
+      <Message from="user" size={size}>
+        {longText}
+      </Message>
+      <Message from="assistant">{longText}</Message>
+    </Conversation>
+  </div>
+);
+
+const barBox = (): DOMRect => find('.nd-selection-bar').getBoundingClientRect();
+
+const besideAt = (left: number, width: number) => (element: HTMLElement | null) => {
+  if (element)
+    element.style.cssText = `position: fixed; inset: 0 auto auto ${String(left)}px; width: ${String(width)}px`;
+};
+
+/** A finger selects the text. */
+async function pressText(): Promise<void> {
+  find('#a p').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType: 'touch' }));
+  selectWords();
+  await expect.element(page.getByRole('toolbar')).toBeVisible();
+}
 
 /** Messages with very different heights, so a wrong guess of the browser shows. */
 function messages(from: number, to: number): ReactElement[] {
@@ -444,6 +492,36 @@ const select = (from: string, to = from): void => {
   selection?.addRange(range);
 };
 
+describe('the card of the user', () => {
+  test.each(['ltr', 'rtl'])('leaves room at its start on a phone, %s', async (direction) => {
+    document.documentElement.dir = direction;
+    try {
+      await page.viewport(390, 700);
+      await render(both({}));
+      const start = direction === 'ltr' ? userCard().left - answer().left : answer().right - userCard().right;
+      const end = direction === 'ltr' ? answer().right - userCard().right : userCard().left - answer().left;
+      expect(start).toBeCloseTo(40, 0);
+      expect(end).toBeCloseTo(0, 0);
+    } finally {
+      document.documentElement.removeAttribute('dir');
+    }
+  });
+
+  test('is wider in a large text on a wide page', async () => {
+    await page.viewport(1300, 700);
+    const screen = await render(alone());
+    expect(userCard().width).toBeCloseTo(34 * 16, 0);
+    await screen.rerender(alone('large'));
+    expect(userCard().width).toBeCloseTo(45 * 16, 0);
+    // The list has a width of its own.
+    await screen.rerender(both({ size: 'large' }));
+    expect(userCard().width).toBeGreaterThan(42 * 16);
+    expect(userCard().left - answer().left).toBeCloseTo(40, 0);
+    await screen.rerender(both({ size: 'large' }, 'medium'));
+    expect(userCard().width).toBeCloseTo(34 * 16, 0);
+  });
+});
+
 describe('SelectionBar', () => {
   const box = createRef<HTMLElement>();
   function Quotes({ quote }: { quote: (selected: SelectedText) => void }): ReactElement {
@@ -485,6 +563,168 @@ describe('SelectionBar', () => {
     await expect.element(button('Quote')).toBeVisible();
     await button('Quote').click();
     expect(quote.mock.calls[1]?.[0].message).toBeNull();
+  });
+
+  const toolbar = page.getByRole('toolbar', { name: 'Actions for the selected text' });
+  /** The page has a control before the text, in the text, behind it and after the list. */
+  function Page(): ReactElement {
+    return (
+      <div className="box">
+        <Button>Before</Button>
+        <Conversation scrollRef={box}>
+          <Message id="a" from="assistant">
+            <p>
+              <a href="#one">One</a> The first answer <a href="#two">Two</a>
+            </p>
+          </Message>
+        </Conversation>
+        <Button>After</Button>
+        <SelectionBar within={box} copy actions={[{ label: 'Quote', onSelect: nothing }]} />
+      </div>
+    );
+  }
+
+  test('is the next stop of the Tab key after the text, and then the page goes on', async () => {
+    await render(<Page />);
+    selectWords();
+    await expect.element(toolbar).toBeVisible();
+    expect(document.activeElement).toBe(document.body);
+    await userEvent.keyboard('{Tab}');
+    await expect.element(button('Quote')).toHaveFocus();
+    expect(selected()).toBe('The first');
+    await userEvent.keyboard('{Tab}');
+    await expect.element(button('Copy')).toHaveFocus();
+    await userEvent.keyboard('{Shift>}{Tab}{/Shift}');
+    await expect.element(button('Quote')).toHaveFocus();
+    await userEvent.keyboard('{Tab}{Tab}');
+    await expect.element(page.getByRole('link', { name: 'Two' })).toHaveFocus();
+    expect(selected()).toBe('The first');
+    // The user left the bar, so it takes no more keys.
+    await userEvent.keyboard('{Tab}');
+    await expect.element(button('After')).toHaveFocus();
+    await expect.element(toolbar).toBeVisible();
+  });
+
+  test('gives the focus back, and the text stays selected', async () => {
+    await render(<Page />);
+    const one = page.getByRole('link', { name: 'One' });
+    one.element().focus();
+    selectWords();
+    await expect.element(toolbar).toBeVisible();
+    await expect.element(one).toHaveFocus();
+    await userEvent.keyboard('{Tab}');
+    await expect.element(button('Quote')).toHaveFocus();
+    await userEvent.keyboard('{Shift>}{Tab}{/Shift}');
+    await expect.element(one).toHaveFocus();
+    // From outside of the text, the keys are for the page.
+    button('Before').element().focus();
+    await userEvent.keyboard('{Shift>}{Tab}{/Shift}');
+    expect(document.activeElement?.closest('.nd-selection-bar') ?? null).toBeNull();
+    one.element().focus();
+    selectWords();
+    await expect.element(toolbar).toBeVisible();
+  });
+
+  test('takes one Escape for itself, and the page gets the next one', async () => {
+    const keys: string[] = [];
+    const listen = (event: KeyboardEvent): void => {
+      if (event.key === 'Escape') keys.push(event.key);
+    };
+    document.addEventListener('keydown', listen);
+    onTestFinished(() => document.removeEventListener('keydown', listen));
+    await render(<Page />);
+    const one = page.getByRole('link', { name: 'One' });
+    for (const steps of ['', '{Tab}', '{Tab}{Tab}']) {
+      one.element().focus();
+      document.getSelection()?.removeAllRanges();
+      await expect.element(toolbar).not.toBeInTheDocument();
+      selectWords();
+      await expect.element(toolbar).toBeVisible();
+      if (steps) await userEvent.keyboard(steps);
+      keys.length = 0;
+      await userEvent.keyboard('{Escape}');
+      await expect.element(toolbar).not.toBeInTheDocument();
+      expect(keys).toEqual([]);
+      expect(selected()).toBe('The first');
+      await expect.element(one).toHaveFocus();
+      await userEvent.keyboard('{Escape}');
+      expect(keys).toEqual(['Escape']);
+    }
+  });
+
+  test('stays in the box of the text, and not over a part beside it', async () => {
+    await page.viewport(900, 600);
+    const screen = await render(
+      <div ref={besideAt(250, 400)}>
+        <Page />
+      </div>,
+    );
+    const start = find('#a p a').firstChild;
+    document.getSelection()?.setBaseAndExtent(start ?? document.body, 0, start ?? document.body, 2);
+    await expect.element(toolbar).toBeVisible();
+    expect(barBox().left).toBeCloseTo(view().getBoundingClientRect().left, 0);
+    // The box is narrower than the bar, so only the window counts.
+    await screen.rerender(
+      <div ref={besideAt(850, 50)}>
+        <Page />
+      </div>,
+    );
+    window.dispatchEvent(new Event('resize'));
+    await expect.poll(() => Math.round(barBox().right)).toBe(892);
+  });
+
+  describe('with a finger', () => {
+    test('stands at the lower edge of the box, above the dock and the keyboard', async () => {
+      await page.viewport(390, 700);
+      await render(
+        <div className="box">
+          <Conversation scrollRef={box} dock={<Composer onSend={nothing} />}>
+            <Message id="a" from="assistant">
+              <p>
+                <b>One</b> The first answer
+              </p>
+            </Message>
+          </Conversation>
+          <SelectionBar within={box} copy actions={[{ label: 'Quote', onSelect: nothing }]} />
+        </div>,
+      );
+      await pressText();
+      const dock = find('.nd-conversation-dock').getBoundingClientRect();
+      expect(dock.top - barBox().bottom).toBeGreaterThanOrEqual(0);
+      expect(dock.top - barBox().bottom).toBeLessThan(12);
+      const { left, right } = view().getBoundingClientRect();
+      expect(Math.abs(barBox().left - left - (right - barBox().right))).toBeLessThanOrEqual(2);
+      // The keyboard covers the dock.
+      const visual = window.visualViewport;
+      if (!visual) throw new Error('No visual viewport');
+      Object.defineProperty(visual, 'height', { value: 200, configurable: true });
+      onTestFinished(() => {
+        Reflect.deleteProperty(visual, 'height');
+        visual.dispatchEvent(new Event('resize'));
+      });
+      visual.dispatchEvent(new Event('resize'));
+      expect(barBox().bottom).toBeLessThanOrEqual(200);
+      expect(barBox().bottom).toBeGreaterThan(185);
+    });
+
+    test('stands at the upper edge of a low box', async () => {
+      await page.viewport(390, 700);
+      await render(
+        <div ref={(element) => element?.style.setProperty('height', '90px')} className="box">
+          <Conversation scrollRef={box}>
+            <Message id="a" from="assistant">
+              <p>
+                <b>One</b> The first answer
+              </p>
+            </Message>
+          </Conversation>
+          <SelectionBar within={box} actions={[{ label: 'Quote', onSelect: nothing }]} />
+        </div>,
+      );
+      await pressText();
+      expect(barBox().top - view().getBoundingClientRect().top).toBeGreaterThanOrEqual(0);
+      expect(barBox().top - view().getBoundingClientRect().top).toBeLessThan(12);
+    });
   });
 
   test('is not for a text outside, and goes away with the selection', async () => {

@@ -36,8 +36,9 @@ export function small(free = '.nd-none'): string[] {
   for (const element of document.querySelectorAll<HTMLElement>(controls)) {
     if (!element.checkVisibility({ visibilityProperty: true, opacityProperty: true })) continue;
     if (element.closest('.nd-hidden, [inert], [aria-hidden="true"]') || element.matches(free)) continue;
-    // A link in a sentence has the height of its line.
-    if (getComputedStyle(element).display === 'inline') continue;
+    const style = getComputedStyle(element);
+    // A link in a sentence has the height of its line. A part that is cut away is only for the keyboard, until it has the focus.
+    if (style.display === 'inline' || style.clipPath === 'inset(50%)') continue;
     const height = areaOf(element);
     if (height > 0 && height < least)
       faults.add(

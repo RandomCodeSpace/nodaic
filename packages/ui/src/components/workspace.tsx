@@ -28,6 +28,7 @@ import { IconButton } from './button.tsx';
 import type { Name } from './closed-types.ts';
 import { cx } from './cx.ts';
 import { CloseIcon } from './icons.tsx';
+import { lessMotion } from './less-motion.ts';
 import type { NativeProps } from './native-props.ts';
 import { standInView, followKeyboard } from './keyboard.ts';
 import { oneOf } from './one-of.ts';
@@ -35,6 +36,7 @@ import { PanelContext } from './panel-place.ts';
 import { RailContext } from './rail-context.ts';
 import { ResizeHandle, type ResizeMode, type ResizeRange } from './resize-handle.tsx';
 import { useStoredSize } from './stored-size.ts';
+import { useEdge, watchInside } from './use-edge.ts';
 import { useJoinedRef } from './use-joined-ref.ts';
 import { useLayoutEffect } from './use-layout-effect.ts';
 import { useStarted } from './use-started.ts';
@@ -179,7 +181,7 @@ function slide(
   still: boolean,
   done?: () => void,
 ): Animation | undefined {
-  if (still || document.hidden || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  if (still || document.hidden || lessMotion(element)) {
     done?.();
     return undefined;
   }
@@ -264,6 +266,7 @@ export const Workspace = withRef(function Workspace<
   const below = useRef<HTMLElement>(null);
   const place = useRef<HTMLDivElement>(null);
   const aside = useRef<HTMLElement>(null);
+  const head = useRef<HTMLDivElement>(null);
   const outer = useContext(WorkspaceContext);
   const taken = outer?.taken ?? 0;
   // A hidden document keeps its panel open, but it uses no key, no focus and no history.
@@ -623,7 +626,7 @@ export const Workspace = withRef(function Workspace<
                   />
                 ) : null}
                 {panel.header === false ? null : (
-                  <div className="nd-workspace-head nd">
+                  <div ref={head} className="nd-edge nd-workspace-head nd">
                     {panel.header ?? (
                       <div className="nd-workspace-title nd">
                         <span className="nd-workspace-name nd">{panel.label}</span>
@@ -637,7 +640,13 @@ export const Workspace = withRef(function Workspace<
                     )}
                   </div>
                 )}
-                <PanelBody id={panel.id} tab={panel.tab} shown={!gone || open} positions={positions}>
+                <PanelBody
+                  id={panel.id}
+                  tab={panel.tab}
+                  shown={!gone || open}
+                  positions={positions}
+                  head={panel.header === false ? undefined : head}
+                >
                   {panel.content}
                 </PanelBody>
               </aside>
@@ -683,14 +692,19 @@ interface PanelBodyProps {
   shown: boolean;
   /** The place of reading of each panel. */
   positions: Map<string, number>;
+  /** The line above it, which gets a soft edge while content is behind it. */
+  head: RefObject<HTMLElement | null> | undefined;
   children: ReactNode;
 }
 
 /** The part of the panel that scrolls. */
-function PanelBody({ id, tab, shown, positions, children }: PanelBodyProps): ReactElement {
+function PanelBody({ id, tab, shown, positions, head, children }: PanelBodyProps): ReactElement {
   const element = useRef<HTMLDivElement>(null);
   /** The content can come later than the panel. Then this place waits for it. */
   const wanted = useRef<number>(undefined);
+  const mark = useRef<HTMLSpanElement>(null);
+  const none = useRef<HTMLElement>(null);
+  useEdge(head ?? none, { side: 'top', mark, on: Boolean(head) });
 
   useLayoutEffect(() => {
     const node = element.current;
@@ -702,8 +716,10 @@ function PanelBody({ id, tab, shown, positions, children }: PanelBodyProps): Rea
     };
     wanted.current = positions.get(id) ?? 0;
     go();
+    const inside = head?.current ? watchInside(head.current, node) : undefined;
     const sizes = new ResizeObserver(() => {
       go();
+      inside?.look();
       // A part that scrolls needs a place in the order of the Tab key, so that the arrow keys scroll it.
       if (node.scrollHeight > node.clientHeight) node.tabIndex = 0;
       else node.removeAttribute('tabindex');
@@ -724,9 +740,10 @@ function PanelBody({ id, tab, shown, positions, children }: PanelBodyProps): Rea
     return () => {
       sizes.disconnect();
       parts.disconnect();
+      inside?.stop();
       for (const kind of kinds) node.removeEventListener(kind, user);
     };
-  }, [id, shown, positions]);
+  }, [id, shown, positions, head]);
 
   return (
     <div
@@ -741,6 +758,7 @@ function PanelBody({ id, tab, shown, positions, children }: PanelBodyProps): Rea
         positions.set(id, event.currentTarget.scrollTop);
       }}
     >
+      {head ? <span ref={mark} className="nd-edge-mark nd" aria-hidden="true" /> : null}
       {children}
     </div>
   );

@@ -16,6 +16,13 @@
       color: var(--nd-tone);
     }
 
+    /* With the opacity, a screen reader has the label from the start. */
+    &[data-late] {
+      animation:
+        nd-turn 800ms linear infinite var(--nd-marks, running),
+        nd-spinner-late 0s 300ms both;
+    }
+
     /* In a part that is closed or covered, nobody sees it. */
     [inert] & {
       animation-play-state: paused;
@@ -35,6 +42,10 @@
       border: 0;
       border-radius: 0;
       animation: none;
+
+      &[data-late] {
+        animation: nd-spinner-late 0s 300ms both;
+      }
     }
   }
 
@@ -66,6 +77,12 @@
     }
   }
 
+  @keyframes nd-spinner-late {
+    from {
+      opacity: 0;
+    }
+  }
+
   @keyframes nd-dots {
     0%,
     66.67%,
@@ -81,6 +98,10 @@
   @media (prefers-reduced-motion: reduce) {
     .nd-spinner {
       animation-duration: 4s;
+    }
+
+    .nd-spinner[data-late] {
+      animation-duration: 4s, 0s;
     }
 
     .nd-spinner[data-kind='dots'] {

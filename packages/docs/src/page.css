@@ -242,6 +242,7 @@
 
   /* An example: the live part on the canvas, and its code in the same frame */
   .docs-example {
+    --nd-surface: var(--nd-raised);
     margin-block: 1.5rem;
     border-radius: var(--nd-radius-xl);
     background: var(--nd-raised);
@@ -547,6 +548,7 @@
     background: var(--nd-raised);
     box-shadow: var(--nd-edge-raised);
     --nd-graph-ground: var(--nd-raised);
+    --nd-surface: var(--nd-raised);
   }
 
   @media (width < 60rem) {

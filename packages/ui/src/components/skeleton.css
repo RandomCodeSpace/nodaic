@@ -3,7 +3,7 @@
     display: grid;
     gap: 0.5rem;
 
-    & > span {
+    & > .nd-skeleton-line {
       block-size: 0.875rem;
       border: 1px solid transparent;
       border-radius: var(--nd-radius-s);
@@ -11,14 +11,14 @@
       animation: nd-wait 1.4s ease-in-out infinite var(--nd-marks, running);
     }
 
-    & > span:last-child:not(:first-child) {
+    & > .nd-skeleton-line:last-child:not(:first-child) {
       inline-size: 60%;
     }
 
     &[data-size='row'] {
       gap: 0.25rem;
 
-      & > span {
+      & > .nd-skeleton-line {
         block-size: 1.75rem;
         border-radius: var(--nd-radius-m);
       }
@@ -28,7 +28,7 @@
       block-size: 100%;
       min-block-size: 4rem;
 
-      & > span {
+      & > .nd-skeleton-line {
         block-size: auto;
         border-radius: var(--nd-radius-l);
       }
@@ -39,7 +39,7 @@
     }
 
     @media (forced-colors: active) {
-      & > span {
+      & > .nd-skeleton-line {
         border-color: CanvasText;
       }
     }
@@ -58,7 +58,7 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .nd-skeleton > span {
+    .nd-skeleton > .nd-skeleton-line {
       animation: none;
     }
   }

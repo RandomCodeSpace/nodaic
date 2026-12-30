@@ -14,6 +14,12 @@
     }
   }
 
+  /* Without movement, it is information and not decoration, so it stays for a moment. */
+  [data-nd-flash='still']::after {
+    opacity: 0.45;
+    animation: none;
+  }
+
   @keyframes nd-flash {
     from {
       opacity: 0.55;

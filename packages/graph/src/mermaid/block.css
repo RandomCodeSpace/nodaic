@@ -51,6 +51,21 @@
     .nd-diagram-buttons {
       margin-inline-start: auto;
     }
+
+    /* The name of the kind says little beside the drawing. It goes away before it takes a line of its own. */
+    .nd-diagram-title[data-kind] {
+      flex-basis: 0;
+
+      &:has(~ .nd-segmented) {
+        position: absolute;
+        inline-size: 1px;
+        block-size: 1px;
+        padding: 0;
+        clip-path: inset(50%);
+        overflow: hidden;
+        white-space: nowrap;
+      }
+    }
   }
 
   /* The space is a margin, so that the script reads the width without it. */

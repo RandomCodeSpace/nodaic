@@ -4,6 +4,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { expect, test } from 'vitest';
 import {
   Composer,
+  Conversation,
   ConversationList,
   FileCard,
   Message,
@@ -21,6 +22,7 @@ const nothing = (): void => undefined;
 
 test.each([
   ['the writer of a message', <Message from={wrong}>A</Message>, <Message from="assistant">A</Message>],
+  ['the place of the reader', <Conversation place={wrong}>A</Conversation>, <Conversation>A</Conversation>],
   ['the state of a message', <Message from="user" state={wrong} />, <Message from="user" />],
   ['what a composer leaves out', <Composer onSend={nothing} hide={wrong} />, <Composer onSend={nothing} />],
   [

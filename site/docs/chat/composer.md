@@ -14,7 +14,9 @@ application, set `value` and `onValueChange`.
 
 ## Put it over a conversation
 
-With `raised`, the composer has the surface of a card. It keeps its color while it has the focus.
+With `raised`, the composer has the surface of a card. It keeps its color while it has the focus. The strong line of the
+focus shows only if a key brought the focus here, for example Tab. After a press, or if your application gives the focus, the
+line is thin and grey. It still has a contrast of 3:1.
 
 [A field over the page](../../examples/composer/raised.tsx)
 
@@ -84,7 +86,8 @@ composer still says why a message cannot go out.
 
 ## Suggest the next text
 
-An empty field shows `ghostText`. The right arrow key or End takes it, and so does a press on the arrow.
+An empty field shows `ghostText`, in two lines or less. The right arrow key or End takes the complete text, and so does a
+press on the arrow. A screen reader says all of it.
 
 [A suggestion for the next step](../../examples/composer/ghost.tsx)
 

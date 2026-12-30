@@ -32,6 +32,24 @@
     background: var(--nd-raised);
     box-shadow: var(--nd-edge-float);
 
+    &:has(.nd-composer-text:focus-visible) {
+      background: var(--nd-raised);
+    }
+
+    /*
+     * This field has the focus nearly all the time, so the strong line shows only for a person who came with a key
+     * (WCAG 2.4.7, and 2.4.13 with 2 px and 3:1). After a press or from the application, the line is thin and grey. It has
+     * 3:1 to the surface and to the line at rest (`line-strong` in looks.test.ts), and the caret stands in the field.
+     */
+    &:has(.nd-composer-text:focus):not([data-by-key]) {
+      outline: 1px solid var(--nd-line-strong);
+      outline-offset: 0;
+
+      @media (forced-colors: active) {
+        outline-color: Highlight;
+      }
+    }
+
     &[data-invalid] {
       box-shadow:
         inset 0 0 0 1.5px var(--nd-danger),
@@ -125,6 +143,7 @@
 
   /* The two have the same text in the same place, so each value that moves a letter is here. */
   .nd-composer-text,
+  .nd-composer-ghost,
   .nd-composer-mirror {
     grid-area: 1 / 1;
     box-sizing: border-box;
@@ -169,6 +188,20 @@
     &:disabled {
       color: var(--nd-faint);
     }
+  }
+
+  /* The field does not grow for a text that nobody asked for. */
+  .nd-composer-ghost {
+    color: var(--nd-dim);
+    pointer-events: none;
+    user-select: none;
+  }
+
+  .nd-composer-hint {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
   }
 
   .nd-composer-mirror {
@@ -236,6 +269,7 @@
       }
 
       & .nd-composer-text,
+      & .nd-composer-ghost,
       & .nd-composer-mirror {
         padding-block: calc((var(--nd-control) - 1lh + var(--nd-nudge)) / 2)
           calc((var(--nd-control) - 1lh - var(--nd-nudge)) / 2);

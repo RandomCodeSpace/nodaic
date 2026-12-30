@@ -4,6 +4,7 @@
     padding: 0.875rem 1rem;
     border: 1px solid transparent;
     border-radius: var(--nd-radius-xl);
+    --nd-surface: var(--nd-raised);
     background: var(--nd-raised);
     box-shadow: var(--nd-edge-raised);
     overflow-wrap: anywhere;

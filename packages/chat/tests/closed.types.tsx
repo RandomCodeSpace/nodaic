@@ -7,6 +7,7 @@ import {
   ConversationList,
   Message,
   MessageActions,
+  MessageRail,
   Prompts,
   SelectionBar,
   SourceMark,
@@ -76,6 +77,10 @@ export const correct: ReactElement[] = [
   <Message from="user" state="sending" actions="A" actionsPlace="over" cut />,
   <Conversation control={control} scrollRef={box} dock="A" newMessages={3} toEndButton={running} />,
   <SelectionBar within={box} copy actions={[{ label: 'Quote', onSelect: ({ text }) => text.length }]} />,
+  <Conversation rail={<MessageRail messages={[{ id: 'a', text: 'Why?', time: '14:20' }]} />} />,
+  <Conversation place="own" atEnd={running} onToEnd={nothing} listRef={box} onScroll={nothing} dock="A" />,
+  <MessageRail messages={[]} present="a" onGo={async (id, { signal }) => id === 'a' && !signal.aborted} />,
+  <MessageRail messages={[]} view={box} list={box} atEnd onGo={nothing} />,
   <MessageActions value="good" onValueChange={nothing} />,
   <MessageActions defaultValue={null} copy="a" />,
   <Prompts title="Ideas" options={[{ value: 'a', label: 'A' }]} onSelect={(value) => value === 'a'} />,
@@ -157,6 +162,30 @@ export const wrong: ReactElement[] = [
   <Message from="user" actions="A" actionsPlace="beside" />,
   // @ts-expect-error -- the bar needs to know where the text is
   <SelectionBar actions={[]} />,
+  // @ts-expect-error -- the application says if the reader is at the end
+  <Conversation place="own" onToEnd={nothing} />,
+  // @ts-expect-error -- the button to the end must do something
+  <Conversation place="own" atEnd />,
+  // @ts-expect-error -- the application scrolls, so there is nothing to control
+  <Conversation place="own" atEnd onToEnd={nothing} control={control} />,
+  // @ts-expect-error -- the application knows it
+  <Conversation place="own" atEnd onToEnd={nothing} onAtEndChange={nothing} />,
+  // @ts-expect-error -- the normal form finds the end itself
+  <Conversation atEnd />,
+  // @ts-expect-error -- the normal form goes to the end itself
+  <Conversation onToEnd={nothing} />,
+  // @ts-expect-error -- this place does not exist
+  <Conversation place="start" />,
+  // @ts-expect-error -- a rail without a `Conversation` needs all three
+  <MessageRail messages={[]} view={box} />,
+  // @ts-expect-error -- in a `Conversation`, the rail knows it
+  <MessageRail messages={[]} atEnd />,
+  // @ts-expect-error -- the promise says if the message is there
+  <MessageRail messages={[]} onGo={async () => 'yes'} />,
+  // @ts-expect-error -- the card needs the text of each message
+  <MessageRail messages={[{ id: 'a' }]} />,
+  // @ts-expect-error -- the rail has its own content
+  <MessageRail messages={[]}>A</MessageRail>,
   // @ts-expect-error -- an action must do something
   <SelectionBar within={area} actions={[{ label: 'Quote' }]} />,
   // @ts-expect-error -- a number, or nothing

@@ -1,11 +1,12 @@
 import { createRef, type ReactElement, type ReactNode } from 'react';
 import { renderToString } from 'react-dom/server';
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
-import { page, userEvent } from 'vitest/browser';
+import { page, server, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import {
   Bar,
   Button,
+  Dot,
   Dialog,
   Menu,
   MenuItem,
@@ -213,9 +214,9 @@ const marks = (): Record<string, string> => ({
   spinner: movement('.nd-spinner:not([data-kind])'),
   dots: movement('.nd-spinner-dot'),
   button: movement('[aria-busy]', '::before'),
-  circle: movement('.nd-progress-circle > svg'),
-  bar: movement('.nd-progress > svg'),
-  skeleton: movement('.nd-skeleton > span'),
+  circle: movement('.nd-progress-circle-ring'),
+  bar: movement('.nd-progress-bar'),
+  skeleton: movement('.nd-skeleton-line'),
 });
 
 describe('less movement', () => {
@@ -273,6 +274,95 @@ describe('less movement', () => {
     expect(lessMotion()).toBe(true);
     expect(getComputedStyle(document.documentElement).getPropertyValue('--nd-fast')).toMatch(/^0m?s$/);
   });
+
+  test('with "none", nothing moves, and each mark is still visible', async () => {
+    document.documentElement.dataset['ndMotion'] = 'none';
+    await render(
+      <>
+        {running}
+        <Dot busy label="Works" />
+      </>,
+    );
+    const moving = document.getAnimations().map((one) => one instanceof CSSAnimation && one.animationName);
+    expect(moving).toEqual([]);
+    for (const mark of [
+      '.nd-spinner',
+      '.nd-spinner-dot',
+      '.nd-dot',
+      '.nd-progress-bar',
+      '.nd-progress-circle-ring',
+    ]) {
+      const element = document.querySelector(mark);
+      const style = element ? getComputedStyle(element) : undefined;
+      expect(Number(style?.opacity), mark).toBeGreaterThan(0.3);
+      expect(element?.getBoundingClientRect().width, mark).toBeGreaterThan(1);
+    }
+    expect(lessMotion()).toBe(true);
+  });
+
+  // The other browsers give only complete milliseconds.
+  test.skipIf(server.browser !== 'chromium')('a change to "none" is cheap on a large page', async () => {
+    await render(
+      <>
+        {running}
+        <div>
+          {Array.from({ length: 10_000 }, (_, at) => (
+            <span key={at} className="nd-text nd" />
+          ))}
+        </div>
+      </>,
+    );
+    const { dataset } = document.documentElement;
+    const time = (value: string): number => {
+      dataset['ndMotion'] = value;
+      const start = performance.now();
+      const { animationName } = getComputedStyle(document.querySelector('.nd-spinner') ?? document.body);
+      expect(animationName).toBe(value === 'none' ? 'none' : 'nd-turn');
+      return performance.now() - start;
+    };
+    time('steps');
+    const times = Array.from({ length: 10 }, (_, at) => time(at % 2 === 0 ? 'none' : 'steps'));
+    // A variable that each element gets costs time for the complete page, so it is the measure on each computer.
+    const all = Array.from({ length: 5 }, (_, at) => {
+      document.documentElement.style.setProperty('--test', String(at));
+      const start = performance.now();
+      expect(getComputedStyle(document.querySelector('.nd-spinner') ?? document.body).color).not.toBe('');
+      return performance.now() - start;
+    });
+    document.documentElement.style.removeProperty('--test');
+    expect(Math.min(...times)).toBeLessThan(Math.max(2, Math.min(...all) / 2));
+  });
+
+  test.each([undefined, 'less', 'steps', 'none'])(
+    'a late mark shows after a short time (motion: %s)',
+    async (motion) => {
+      if (motion) document.documentElement.dataset['ndMotion'] = motion;
+      await render(
+        <>
+          <Spinner late label="Loads the list" />
+          <Spinner late kind="dots" />
+        </>,
+      );
+      // A screen reader has the words from the start.
+      await expect.element(page.getByRole('img', { name: 'Loads the list' })).toBeInTheDocument();
+      const late = [...document.querySelectorAll('[data-late]')].map((mark) => {
+        const found = mark
+          .getAnimations()
+          .find((one) => one instanceof CSSAnimation && one.animationName === 'nd-spinner-late');
+        if (!found) throw new Error('It shows immediately');
+        found.pause();
+        const at = (time: number): string => {
+          found.currentTime = time;
+          return getComputedStyle(mark).opacity;
+        };
+        return [at(0), at(299), at(301)];
+      });
+      expect(late).toEqual([
+        ['0', '0', '1'],
+        ['0', '0', '1'],
+      ]);
+    },
+  );
 
   test('an endless mark stops in an inert part', async () => {
     const part = createRef<HTMLDivElement>();

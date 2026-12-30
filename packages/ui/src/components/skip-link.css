@@ -1,0 +1,43 @@
+@layer nodaic.parts {
+  .nd-skip-link {
+    position: fixed;
+    inset-block-start: calc(env(safe-area-inset-top, 0px) + 0.5rem);
+    inset-inline-start: calc(max(env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px)) + 0.5rem);
+    /* Above all other parts, also above a toast */
+    z-index: calc(var(--nd-layer) + 20);
+    display: inline-flex;
+    align-items: center;
+    max-inline-size: calc(100vw - 1rem);
+    min-block-size: var(--nd-control);
+    padding: calc(0.25rem + var(--nd-nudge)) 0.875rem 0.25rem;
+    border: 1px solid transparent;
+    border-radius: var(--nd-radius-m);
+    background: var(--nd-float);
+    box-shadow: var(--nd-edge-float);
+    color: var(--nd-link);
+    font-weight: var(--nd-weight-medium);
+    text-decoration: none;
+    cursor: pointer;
+
+    &:focus {
+      outline: 2px solid var(--nd-focus);
+      outline-offset: 2px;
+    }
+
+    /* It must stay in the page: the Tab key does not go to something with `display: none`. */
+    &:not(:focus) {
+      inline-size: 1px;
+      block-size: 1px;
+      min-block-size: 0;
+      padding: 0;
+      border: 0;
+      clip-path: inset(50%);
+      overflow: hidden;
+      white-space: nowrap;
+    }
+
+    @media (forced-colors: active) {
+      border-color: LinkText;
+    }
+  }
+}

@@ -1,4 +1,4 @@
-import { createRef, useState, type ReactElement } from 'react';
+import { createRef, useRef, useState, type ReactElement } from 'react';
 import { Button, IconButton, MenuItem, ScrollArea, SearchIcon, Text } from '@nodaic/ui';
 import { describe, expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
@@ -24,6 +24,27 @@ function find(selector: string): HTMLElement {
   if (!element) throw new Error(`No ${selector}`);
   return element;
 }
+/** A page with other controls, which gives the focus to its composer. */
+function Raised(): ReactElement {
+  const ref = useRef<HTMLTextAreaElement>(null);
+  const focus = (): void => ref.current?.focus();
+  return (
+    <div>
+      <button type="button" onClick={focus} onKeyDown={(event) => event.key === '/' && focus()}>
+        Open
+      </button>
+      <input aria-label="Search" onKeyDown={(event) => event.key === 'x' && focus()} />
+      <Composer onSend={nothing} raised textArea={{ ref }} />
+    </div>
+  );
+}
+
+/** The width of the line that shows the focus. */
+function edge(): string {
+  const { outlineStyle, outlineWidth } = getComputedStyle(find('.nd-composer'));
+  return outlineStyle === 'none' ? '' : outlineWidth;
+}
+
 function area(): HTMLTextAreaElement {
   const element = find('textarea');
   if (!(element instanceof HTMLTextAreaElement)) throw new Error('No text area');
@@ -173,6 +194,32 @@ describe('the text area', () => {
     await expect.element(field).toHaveValue('Run the tests again.');
     // It is in the text, so nothing shows it a second time.
     await expect.element(button('Take the suggestion')).not.toBeInTheDocument();
+  });
+
+  test.each([false, true])('a long suggestion takes two lines or less, inline: %s', async (inline) => {
+    await page.viewport(420, 700);
+    const long = 'Run all tests again and write a report about each one that failed. '.repeat(5).trim();
+    const screen = await render(<Composer onSend={nothing} inline={inline} />);
+    const box = find('.nd-composer-field');
+    const line = Number.parseFloat(getComputedStyle(area()).lineHeight);
+    const empty = box.offsetHeight;
+    await screen.rerender(<Composer onSend={nothing} inline={inline} ghostText={long} />);
+    expect(box.offsetHeight).toBeLessThanOrEqual(inline ? Math.ceil(empty + line) : empty);
+    const hint = find('.nd-composer-hint');
+    expect(hint.offsetHeight).toBeLessThanOrEqual(Math.ceil(2 * line));
+    expect(hint.scrollHeight).toBeGreaterThan(hint.clientHeight);
+    // It starts where the text starts.
+    const text =
+      area().getBoundingClientRect().left + Number.parseFloat(getComputedStyle(area()).paddingLeft);
+    expect(hint.getBoundingClientRect().left).toBeCloseTo(text, 0);
+    await expect
+      .element(field)
+      .toHaveAccessibleDescription(`Suggestion: ${long} Press the right arrow key to take it.`);
+    await expectNoFaults();
+    await userEvent.click(field);
+    await userEvent.keyboard('{ArrowRight}');
+    await expect.element(field).toHaveValue(long);
+    expect(box.offsetHeight).toBeGreaterThan(empty + 2 * line);
   });
 
   test('starts with two lines, and is not higher than a part of the window', async () => {
@@ -381,17 +428,57 @@ describe('the line of the application', () => {
   });
 
   test('raised keeps its surface with the focus, and an empty part above takes no room', async () => {
+    // In light Paper, the two surfaces have the same color.
+    setLook('paper', 'dark');
     const screen = await render(<Composer onSend={nothing} raised />);
     const surface = (): string => getComputedStyle(find('.nd-composer')).backgroundColor;
     const height = find('.nd-composer').offsetHeight;
     const before = surface();
     await field.click();
     expect(surface()).toBe(before);
-    expect(getComputedStyle(find('.nd-composer')).outlineStyle).toBe('solid');
+    expect(edge()).toBe('1px');
     await screen.rerender(<Composer onSend={nothing} raised above={<Nothing />} attachments={<Nothing />} />);
     expect(find('.nd-composer').offsetHeight).toBe(height);
     await screen.rerender(<Composer onSend={nothing} raised above="A quoted line" />);
     expect(find('.nd-composer').offsetHeight).toBeGreaterThan(height + 10);
+  });
+
+  test('a raised field has the strong line only after a key', async () => {
+    await render(<Raised />);
+    const open = button('Open');
+    const search = page.getByRole('textbox', { name: 'Search' });
+    expect(edge()).toBe('');
+    // A press on a button that gives the focus
+    await open.click();
+    await expect.element(field).toHaveFocus();
+    expect(edge()).toBe('1px');
+    // The Tab key, and back with it
+    await userEvent.keyboard('{Shift>}{Tab}{/Shift}');
+    expect(edge()).toBe('');
+    await userEvent.keyboard('{Tab}');
+    await expect.element(field).toHaveFocus();
+    expect(edge()).toBe('2px');
+    await userEvent.keyboard('A text');
+    expect(edge()).toBe('2px');
+    await userEvent.click(field);
+    expect(edge()).toBe('1px');
+    // A key that opens the field
+    open.element().focus();
+    await userEvent.keyboard('/');
+    await expect.element(field).toHaveFocus();
+    expect(edge()).toBe('2px');
+    // A letter in a text is no way through the page.
+    search.element().focus();
+    await userEvent.keyboard('x');
+    await expect.element(field).toHaveFocus();
+    expect(edge()).toBe('1px');
+    // The application, a long time after a key
+    open.element().focus();
+    await userEvent.keyboard('{Shift>}{/Shift}{ArrowDown}');
+    await new Promise((resolve) => setTimeout(resolve, 1100));
+    area().focus();
+    expect(edge()).toBe('1px');
+    await expectNoFaults(find('.nd-composer'));
   });
 
   test('a part above the text can scroll alone', async () => {
