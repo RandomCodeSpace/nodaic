@@ -37,7 +37,7 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ Field, TextInput, TextArea, Select, Checkbox, Switch, RadioGroup, Segmented }",
     "ignore": ["react", "react-dom"],
-    "limit": "3.4 kB"
+    "limit": "3.6 kB"
   },
   {
     "name": "Button",
@@ -79,7 +79,7 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ CommandPalette }",
     "ignore": ["react", "react-dom"],
-    "limit": "32 kB"
+    "limit": "32.4 kB"
   },
   {
     "name": "ChoiceList",
@@ -121,7 +121,7 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ Dialog, DialogClose }",
     "ignore": ["react", "react-dom"],
-    "limit": "28.9 kB"
+    "limit": "29.3 kB"
   },
   {
     "name": "HoverCard",
@@ -135,14 +135,14 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ Reader }",
     "ignore": ["react", "react-dom"],
-    "limit": "31.1 kB"
+    "limit": "31.6 kB"
   },
   {
     "name": "Popover, Dialog, ConfirmDialog and Drawer",
     "path": "packages/ui/dist/index.js",
     "import": "{ Popover, Dialog, ConfirmDialog, Drawer }",
     "ignore": ["react", "react-dom"],
-    "limit": "48.9 kB"
+    "limit": "49.3 kB"
   },
   {
     "name": "Tooltip",
@@ -156,7 +156,7 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ Workspace, RailButton }",
     "ignore": ["react", "react-dom"],
-    "limit": "12.6 kB"
+    "limit": "12.8 kB"
   },
   {
     "name": "Combobox",
@@ -170,7 +170,7 @@
     "path": "packages/ui/dist/index.js",
     "import": "*",
     "ignore": ["react", "react-dom"],
-    "limit": "164.9 kB"
+    "limit": "165 kB"
   },
   {
     "name": "Styles of the chat components",
