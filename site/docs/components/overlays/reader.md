@@ -21,7 +21,7 @@ row.
 For a button that is not in a list, for example a count in a text, the reader is below or above the button. If its height
 does not fit there, it is beside the button. The place stays while the content grows.
 
-The page is dim, but the row stands above the shade, so the user knows where they are. A press on it closes the reader.
+The page is dim, but the row is less dim than the page, so the user knows where they are. A press on it closes the reader.
 Set `showAnchor={false}` if the shade must cover the row too.
 
 On a phone, the reader is at the bottom, and a pull down closes it. If the user cannot see the row, it is in the middle of
