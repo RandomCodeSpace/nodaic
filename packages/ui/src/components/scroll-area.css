@@ -32,6 +32,8 @@
     padding-inline-start: 0.25rem;
     /* A row that gets the focus or the choice comes out of the soft edge. */
     scroll-padding-block: 1.75rem;
+    /* The last row stands free at the end. */
+    padding-block-end: 0.5rem;
     background: none;
   }
 

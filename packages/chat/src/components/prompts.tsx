@@ -62,6 +62,7 @@ export const Prompts = withRef(function Prompts<Value extends string = string>(
               type="button"
               className="nd-prompt nd"
               disabled={disabled}
+              data-detail={option.detail ? '' : undefined}
               onClick={() => onSelect?.(option.value)}
             >
               {option.icon}

@@ -37,6 +37,8 @@
     &[data-kind='dots'] {
       --nd-dots-time: 1.2s;
       display: inline-flex;
+      /* Its line of text is below the points. This puts them at the middle of small letters. */
+      vertical-align: 0.15em;
       align-items: center;
       justify-content: space-between;
       border: 0;
@@ -56,7 +58,8 @@
     block-size: 0.25em;
     border-radius: 50%;
     background: currentColor;
-    opacity: 0.35;
+    /* Also at its lowest, a point is easy to see on a dark page. */
+    opacity: 0.55;
     animation: nd-dots var(--nd-dots-time) linear infinite var(--nd-marks, running);
 
     &:nth-child(2) {
@@ -87,7 +90,7 @@
     0%,
     66.67%,
     100% {
-      opacity: 0.35;
+      opacity: 0.55;
     }
 
     33.33% {
@@ -104,8 +107,10 @@
       animation-duration: 4s, 0s;
     }
 
-    .nd-spinner[data-kind='dots'] {
-      --nd-dots-time: 3.6s;
+    /* Without motion, the three points are full. */
+    .nd-spinner-dot:not(:is([data-nd-motion='full'], [data-nd-motion='steps']) *) {
+      opacity: 1;
+      animation: none;
     }
   }
 
@@ -116,6 +121,11 @@
   /* The three points change together, five times in each second. */
   [data-nd-motion='steps'] .nd-spinner[data-kind='dots'] {
     --nd-dots-time: 1.2s;
+  }
+
+  :is([data-nd-motion='less'], [data-nd-motion='none']) .nd-spinner-dot {
+    opacity: 1;
+    animation: none;
   }
 
   [data-nd-motion='steps'] .nd-spinner-dot {

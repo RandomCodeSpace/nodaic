@@ -14,27 +14,75 @@
     min-block-size: 1.75rem;
   }
 
-  .nd-turn-line {
+  /* The words, the changes, and then the arrow. A press on each free place of it is for the button of the line. */
+  .nd-turn-lead {
+    position: relative;
     display: flex;
     flex: 0 1 auto;
     align-items: center;
-    gap: 0.5rem;
     min-inline-size: 0;
+    border-radius: var(--nd-radius-xs);
+    color: var(--nd-dim);
+    font-variant-numeric: tabular-nums;
+    line-height: 1.35;
+
+    /* The arrow is last. It keeps its place, so nothing moves when it shows. */
+    &[data-folds]::after {
+      content: '';
+      flex: none;
+      inline-size: 0.375rem;
+      block-size: 0.375rem;
+      margin-inline: 0.5rem 0.25rem;
+      border: 0 solid var(--nd-dim);
+      border-block-end-width: calc(var(--nd-icon-line) * 1px);
+      border-inline-end-width: calc(var(--nd-icon-line) * 1px);
+      rotate: -45deg;
+      pointer-events: none;
+    }
+
+    &:is([dir='rtl'] *)::after {
+      rotate: 45deg;
+    }
+
+    &[data-open]::after {
+      translate: 0 -0.09375rem;
+      rotate: 45deg;
+    }
+
+    &[data-open]:is([dir='rtl'] *)::after {
+      rotate: -45deg;
+    }
+
+    /* A quiet mark: with the pointer or the focus, and always for a finger */
+    @media (hover: hover) {
+      &:not(:hover, :has(:focus-visible))::after {
+        opacity: 0;
+      }
+
+      &[data-folds]:hover {
+        color: var(--nd-ink);
+      }
+    }
+
+    @media (forced-colors: active) {
+      &[data-folds]::after {
+        border-color: ButtonText;
+        opacity: 1;
+      }
+    }
+  }
+
+  .nd-turn-line,
+  .nd-turn-changes {
     min-block-size: 1.75rem;
     margin: 0;
     padding: 0;
     border: 0;
-    border-radius: var(--nd-radius-xs);
     background: none;
-    color: var(--nd-dim);
+    color: inherit;
     font: inherit;
-    font-variant-numeric: tabular-nums;
-    line-height: 1.35;
+    font-variant-numeric: inherit;
     text-align: start;
-
-    [data-state='running'] > .nd-turn-row > & {
-      color: var(--nd-ink);
-    }
 
     &:is(button) {
       cursor: pointer;
@@ -42,58 +90,71 @@
     }
 
     &:focus-visible {
-      outline: 2px solid var(--nd-focus);
-      outline-offset: 0;
-    }
-
-    &:is(button)::after {
-      content: '';
-      flex: none;
-      inline-size: 0.375rem;
-      block-size: 0.375rem;
-      margin-inline: 0.0625rem 0.25rem;
-      border: 0 solid var(--nd-faint);
-      border-block-end-width: calc(var(--nd-icon-line) * 1px);
-      border-inline-end-width: calc(var(--nd-icon-line) * 1px);
-      rotate: -45deg;
-    }
-
-    &:is([dir='rtl'] *)::after {
-      rotate: 45deg;
-    }
-
-    &[aria-expanded='true'] {
-      color: var(--nd-ink);
-    }
-
-    &[aria-expanded='true']::after {
-      margin-block-start: -0.1875rem;
-      rotate: 45deg;
-    }
-
-    &[aria-expanded='true']:is([dir='rtl'] *)::after {
-      rotate: -45deg;
-    }
-
-    @media (hover: hover) {
-      &:is(button):hover {
-        color: var(--nd-ink);
-      }
-
-      &:is(button):hover::after {
-        border-color: var(--nd-ink);
-      }
+      outline: none;
     }
 
     @media (pointer: coarse) {
       min-block-size: 2.75rem;
     }
+  }
 
-    @media (forced-colors: active) {
-      &:is(button)::after {
-        border-color: ButtonText;
+  .nd-turn-line {
+    display: flex;
+    flex: 0 1 auto;
+    align-items: center;
+    gap: 0.5rem;
+    min-inline-size: 0;
+
+    &:is(button)::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+    }
+
+    &:focus-visible::after {
+      border-radius: var(--nd-radius-xs);
+      outline: 2px solid var(--nd-focus);
+    }
+  }
+
+  .nd-turn-point {
+    flex: none;
+    margin-inline: 0.3em;
+    padding-block-start: var(--nd-nudge);
+    pointer-events: none;
+  }
+
+  /* It lies over the button of the line. */
+  .nd-turn-changes {
+    position: relative;
+    z-index: 1;
+    flex: none;
+    padding-block-start: var(--nd-nudge);
+    border-radius: var(--nd-radius-xs);
+    white-space: nowrap;
+
+    &:focus-visible {
+      outline: 2px solid var(--nd-focus);
+    }
+
+    @media (hover: hover) {
+      &:hover {
+        color: var(--nd-ink);
+        text-decoration: underline;
+        text-underline-offset: 0.2em;
       }
     }
+  }
+
+  /* The text around it has the space above already. */
+  .nd-turn-lead .nd-turn-count {
+    padding-block-start: 0;
+  }
+
+  /* What runs now. The time and the other facts stay quiet. */
+  .nd-turn-live {
+    color: var(--nd-live);
   }
 
   /* Only for a screen reader. It has no size, so nobody sees it. */
@@ -120,7 +181,11 @@
 
   .nd-turn-state[data-tone] {
     color: var(--nd-tone-text);
-    font-weight: var(--nd-weight-medium);
+
+    /* Only a turn that needs the user is stronger than the other lines. */
+    [data-state='waiting'] > .nd-turn-row & {
+      font-weight: var(--nd-weight-medium);
+    }
   }
 
   .nd-turn-main,

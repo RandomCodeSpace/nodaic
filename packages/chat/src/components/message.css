@@ -94,6 +94,11 @@
       inline-size: 100%;
     }
 
+    /* A note between the messages is quieter than they are. */
+    [data-from='system'] > & {
+      color: inherit;
+    }
+
     /* A box that scrolls would need a place in the tab order. */
     & > pre {
       white-space: pre-wrap;
@@ -103,21 +108,25 @@
   /* The same letters and lines as in a large `Prose`. */
   .nd-message[data-size='large'] > .nd-message-body,
   .nd-conversation[data-size='large'] .nd-message:not([data-size='medium']) > .nd-message-body {
-    /* A log or code that the user put in needs longer lines. */
-    --nd-message-card: 45rem;
-    font-size: 0.9375rem;
-    line-height: var(--nd-prose-line);
+    font-size: var(--nd-read-size);
+    line-height: var(--nd-read-line);
 
     @media (pointer: coarse) {
-      font-size: 1rem;
+      font-size: var(--nd-read-size-touch);
+      line-height: var(--nd-read-line-touch);
     }
   }
 
   /* The words of the user are on a card. The answer is text on the page. */
   .nd-message[data-from='user'] > .nd-message-body {
-    /* On a phone, the room at its start shows who wrote. */
-    max-inline-size: min(100% - 2.5rem, var(--nd-message-card, 34rem));
-    padding: calc(0.5rem + var(--nd-nudge) / 2) 0.8125rem 0.5rem;
+    /* The room at its start shows who wrote. On a phone, 75 % would break each short sentence. */
+    --nd-message-wide: max(75%, min(100% - 2.5rem, 20rem));
+    max-inline-size: min(var(--nd-message-wide), 45rem);
+    /* The border is a part of the space. */
+    padding: calc(var(--nd-bubble-block) - 1px + var(--nd-nudge) / 2) calc(var(--nd-bubble-inline) - 1px)
+      calc(var(--nd-bubble-block) - 1px - var(--nd-nudge) / 2);
+    /* No word is alone in the last line. */
+    text-wrap: pretty;
     border: 1px solid transparent;
     border-radius: var(--nd-radius-bubble);
     /* The colors of the page are readable on it, so each part can be in it: code, a link, a quote, a tag. */
@@ -151,8 +160,12 @@
   }
 
   /* The files of the user are in the same card as the words. */
-  .nd-message-body > .nd-message-files:not(:last-child) {
-    margin-block: 0.25rem 0.5rem;
+  .nd-message-body > .nd-message-files {
+    margin-block: 0.25rem;
+
+    &[data-words] {
+      margin-block-end: 0.5rem;
+    }
   }
 
   .nd-message-state {
@@ -233,7 +246,7 @@
 
     /* The buttons stand beside the card, so they never cover the words. */
     @media (hover: hover) {
-      max-inline-size: min(100% - 7rem, var(--nd-message-card, 34rem));
+      max-inline-size: min(var(--nd-message-wide), 45rem, 100% - 7rem);
     }
 
     /* A long press opens the menu, which can also copy the text. */

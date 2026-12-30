@@ -6,6 +6,22 @@
     grid-template: minmax(0, 1fr) auto / minmax(0, 1fr);
     min-inline-size: 0;
     min-block-size: 0;
+    --nd-conversation-side: 1.5rem;
+
+    @media (width < 48rem) {
+      --nd-conversation-side: 1rem;
+    }
+
+    /* The draft in the dock has the letters of the messages. */
+    &[data-size='large'] {
+      --nd-draft-size: var(--nd-read-size);
+      --nd-draft-line: var(--nd-read-line);
+
+      @media (pointer: coarse) {
+        --nd-draft-size: var(--nd-read-size-touch);
+        --nd-draft-line: var(--nd-read-line-touch);
+      }
+    }
   }
 
   .nd-conversation-view {
@@ -186,18 +202,21 @@
     --nd-edge-line: 0 solid transparent;
 
     & > .nd-conversation-jump {
-      inset-block-end: calc(100% + 0.5rem);
+      inset-block-end: calc(100% + 0.125rem);
     }
   }
 
-  /* Up to 56rem it is the same as the normal form. Above it, the space at the sides has room for the rail. */
+  /*
+   * The space at the sides is fixed: the text is 1.5rem from the edge, and 1rem on a small page. So it does not move to the
+   * side when a column beside the conversation opens. A message has 0.5rem of it.
+   */
   .nd-conversation[data-width='full'] :is(.nd-conversation-list, .nd-conversation-dock) {
     max-inline-size: none;
-    padding-inline: clamp(0.5rem, (100% - 46rem) / 2, 5rem);
+    padding-inline: calc(var(--nd-conversation-side) - 0.5rem);
   }
 
   .nd-conversation[data-width='full'] .nd-conversation-dock {
-    padding-inline: calc(clamp(0.5rem, (100% - 46rem) / 2, 5rem) + 0.5rem);
+    padding-inline: var(--nd-conversation-side);
   }
 
   /*
@@ -209,16 +228,29 @@
       .nd-conversation:has(> .nd-message-rail-place) .nd-conversation-list {
         padding-inline-end: max(0.5rem, 1.5rem - max(0px, (100cqi - 47rem) / 2));
       }
+    }
 
+    @container nd-messages (width >= 34.5rem) {
       .nd-conversation[data-width='full']:has(> .nd-message-rail-place) .nd-conversation-list {
-        padding-inline-end: max(1.5rem, (100cqi - 46rem) / 2);
+        /* The rail with its room for a press ends 3.125rem from the edge. */
+        padding-inline-end: 2.75rem;
       }
     }
   }
 
+  /* The rail for a finger is wider. */
+  @media (pointer: coarse) {
+    @container nd-messages (width >= 56rem) {
+      .nd-conversation[data-width='full']:has(> .nd-message-rail-place) .nd-conversation-list {
+        padding-inline-end: 3.5rem;
+      }
+    }
+  }
+
+  /* A finger has 44 px, and the eye sees 32 px, because the button lies over words that a person reads. */
   .nd-conversation-jump {
     position: absolute;
-    inset-block-end: 0.75rem;
+    inset-block-end: 0.375rem;
     inset-inline: 0;
     display: flex;
     align-items: center;
@@ -230,31 +262,50 @@
     block-size: 2.75rem;
     margin: 0 auto;
     padding: 0;
-    border: 1px solid transparent;
-    border-radius: 1.375rem;
-    background: var(--nd-float);
-    box-shadow: var(--nd-edge-float);
+    border: 0;
+    background: none;
     color: var(--nd-ink);
+    isolation: isolate;
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;
 
+    /* The color of the page around it is a soft light, so no word touches the edge. */
+    &::before {
+      content: '';
+      position: absolute;
+      inset: 0.375rem;
+      z-index: -1;
+      border: 1px solid transparent;
+      border-radius: 99rem;
+      background: var(--nd-float);
+      box-shadow:
+        var(--nd-edge-float),
+        0 0 0.75rem 0.5rem var(--nd-surface);
+    }
+
     &:focus-visible {
+      outline: none;
+    }
+
+    &:focus-visible::before {
       outline: 2px solid var(--nd-focus);
       outline-offset: 2px;
     }
 
     @media (hover: hover) {
-      &:hover {
+      &:hover::before {
         background: var(--nd-highlight);
       }
     }
 
     &:has(> .nd-conversation-new) {
-      padding-inline: 0.875rem 0.75rem;
+      padding-inline: 1.125rem 1rem;
     }
 
     @media (forced-colors: active) {
-      border-color: ButtonBorder;
+      &::before {
+        border-color: ButtonBorder;
+      }
     }
   }
 
