@@ -21,17 +21,31 @@ function lineOf(target: Element): Element | null {
 export function showTurnTools(view: HTMLElement): () => void {
   let timer: ReturnType<typeof setTimeout> | undefined;
   let shown: Element | null = null;
-  const show = (line: Element | null): void => {
+  /** Where the pointer came last, and when. */
+  let over: EventTarget | null = null;
+  let since = 0;
+  const show = (): void => {
+    timer = undefined;
+    const target = over instanceof Element ? over : null;
+    const least = target?.closest('.nd-message, .nd-turn') ? rest : between;
+    const left = least - (performance.now() - since);
+    if (left > 1) {
+      timer = setTimeout(show, left);
+      return;
+    }
+    over = null;
+    const line = target && lineOf(target);
     if (line === shown) return;
     shown?.removeAttribute('data-nd-near');
     line?.setAttribute('data-nd-near', '');
     shown = line;
   };
-  const look = ({ target, pointerType }: PointerEvent): void => {
-    if (pointerType === 'touch' || !(target instanceof Element)) return;
-    clearTimeout(timer);
-    const free = !target.closest('.nd-message, .nd-turn');
-    timer = setTimeout(() => show(lineOf(target)), free ? between : rest);
+  // In a scroll, it comes some times in each picture. So it does nearly nothing.
+  const look = (event: PointerEvent): void => {
+    if (event.pointerType === 'touch') return;
+    over = event.target;
+    since = event.timeStamp;
+    timer ??= setTimeout(show, rest);
   };
   const passive = { passive: true };
   view.addEventListener('pointerover', look, passive);

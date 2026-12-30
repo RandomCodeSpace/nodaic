@@ -281,12 +281,15 @@ describe('Conversation', () => {
     const screen = await render(<Growing />);
     await frame();
     expect(below()).toBe(0);
-    const before = view().scrollHeight;
+    // The complete height can also get less, because the messages above get their real heights.
+    const answer = (): number =>
+      document.querySelector('.nd-message[data-from="assistant"]')?.getBoundingClientRect().height ?? 0;
+    const before = answer();
     for (let step = 0; step < 3; step += 1) {
       await screen.getByRole('button', { name: 'More' }).click();
       await frame();
     }
-    expect(view().scrollHeight).toBeGreaterThan(before);
+    expect(answer()).toBeGreaterThan(before);
     expect(below()).toBe(0);
     await expect
       .element(screen.getByRole('button', { name: 'Go to the newest message' }))

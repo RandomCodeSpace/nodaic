@@ -26,6 +26,8 @@
     }
 
     &[data-from='user'] {
+      /* A question is mostly short. This is its guess in a `Conversation`. */
+      --nd-far-height: 3rem;
       justify-items: end;
 
       &[data-avatar] {

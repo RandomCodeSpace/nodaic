@@ -172,29 +172,30 @@ const tool = (label: string): ReactElement => (
   </IconButton>
 );
 
+const openTurns = async (): Promise<void> => {
+  await render(
+    <div className="box">
+      <Conversation>
+        <Message from="user">Question one</Message>
+        <Message from="assistant">Answer one</Message>
+        <StepList label="Work">
+          <Step title="Searched" />
+        </StepList>
+        <TurnLine time="4s" actions={tool('First')} />
+        <Message from="user">Question two</Message>
+        <Message from="assistant">Answer two</Message>
+        <TurnLine time="5s" actions={tool('Second')} />
+      </Conversation>
+    </div>,
+  );
+};
+
 describe('the buttons of a turn', () => {
-  const open = async (): Promise<void> => {
-    await render(
-      <div className="box">
-        <Conversation>
-          <Message from="user">Question one</Message>
-          <Message from="assistant">Answer one</Message>
-          <StepList label="Work">
-            <Step title="Searched" />
-          </StepList>
-          <TurnLine time="4s" actions={tool('First')} />
-          <Message from="user">Question two</Message>
-          <Message from="assistant">Answer two</Message>
-          <TurnLine time="5s" actions={tool('Second')} />
-        </Conversation>
-      </div>,
-    );
-  };
   // Without a pointer that can rest, the buttons are always there.
   const pointer = matchMedia('(hover: hover)').matches;
 
   test.runIf(pointer)('show while the pointer rests on the answer above it', async () => {
-    await open();
+    await openTurns();
     expect([shows('First'), shows('Second')]).toEqual([false, false]);
     await userEvent.hover(page.getByText('Answer one'));
     await expect.poll(() => [shows('First'), shows('Second')]).toEqual([true, false]);
@@ -210,7 +211,7 @@ describe('the buttons of a turn', () => {
   });
 
   test.runIf(pointer)('do not change while the pointer only crosses the answers', async () => {
-    await open();
+    await openTurns();
     const seen: string[] = [];
     const watch = new MutationObserver((changes) => seen.push(...changes.map(({ type }) => type)));
     watch.observe(all('.nd-conversation-list')[0] ?? document.body, { subtree: true, attributes: true });

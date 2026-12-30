@@ -1,6 +1,8 @@
 /* One line for a turn. Its height is the same while it runs and after it. */
 @layer nodaic.parts {
   .nd-turn {
+    /* Its guess in a `Conversation` */
+    --nd-far-height: 1.75rem;
     min-inline-size: 0;
     max-inline-size: 100%;
     font-size: var(--nd-text-s);

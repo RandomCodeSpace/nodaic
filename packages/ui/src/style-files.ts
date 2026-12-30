@@ -139,9 +139,9 @@ export const styleFiles = {
   },
   chat: {
     composer: 'base ui/button ui/button-group ui/icons ui/kbd ui/menu ui/tone ui/tooltip ui/visually-hidden',
-    conversation: 'base ui/edge-bar ui/flash ui/icons ui/visually-hidden',
+    conversation: 'base message turn-line ui/edge-bar ui/flash ui/icons ui/visually-hidden',
     'conversation-list': 'base ui/dot ui/icons ui/nav ui/tone',
-    'conversation-pages': 'base conversation ui/button ui/edge-bar ui/flash ui/icons ui/spinner ui/visually-hidden',
+    'conversation-pages': 'base conversation message turn-line ui/button ui/edge-bar ui/flash ui/icons ui/spinner ui/visually-hidden',
     'file-card': 'base ui/button ui/file-name ui/icons ui/progress ui/tone ui/visually-hidden',
     'late-tools': 'base',
     message: 'base conversation late-tools path ui/button ui/flow ui/popup ui/show-more ui/tone ui/visually-hidden',
