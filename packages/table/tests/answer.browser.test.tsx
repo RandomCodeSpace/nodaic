@@ -688,7 +688,12 @@ const tabStops = (): string[] =>
 test.each(['ltr', 'rtl'])('the arrow keys go from head to head: %s', async (direction) => {
   document.documentElement.dir = direction;
   await page.viewport(390, 800);
-  await render(<Files />);
+  await render(
+    <>
+      <Files />
+      <button type="button">After the table</button>
+    </>,
+  );
   const [forward, backward] =
     direction === 'rtl' ? ['{ArrowLeft}', '{ArrowRight}'] : ['{ArrowRight}', '{ArrowLeft}'];
   expect(tabStops()).toEqual(['File']);
@@ -708,7 +713,7 @@ test.each(['ltr', 'rtl'])('the arrow keys go from head to head: %s', async (dire
   await expect.element(mark('File')).toHaveFocus();
   // One stop: the next one is after the heads.
   await userEvent.keyboard('{Tab}');
-  await expect.poll(() => document.activeElement?.closest('thead')).toBeNull();
+  await expect.element(page.getByRole('button', { name: 'After the table' })).toHaveFocus();
 });
 
 test('after a choice in the menu, the stop is at this column', async () => {

@@ -645,7 +645,7 @@
       outline-offset: 2px;
     }
 
-    & > .nd-table {
+    .docs-page & > .nd-table:not(.docs-stage *) {
       min-inline-size: 42rem;
       margin-block: 0;
     }
