@@ -80,6 +80,8 @@ export const ShellBlock = withRef(function ShellBlock(
         <div className="nd-shell-foot nd">
           <CopyButton
             showLabel
+            variant="quiet"
+            tone="neutral"
             size="small"
             label={words.copyCommands}
             text={() => entries.map(({ command }) => command).join('\n')}

@@ -646,6 +646,8 @@ test.runIf(server.browser === 'chromium')(
   },
 );
 
+const widthOf = (part: string): number => document.querySelector(part)?.getBoundingClientRect().width ?? 0;
+
 test('a strong result is the answer to its title, so the title is cut first', async () => {
   await page.viewport(560, 700);
   const [title, answer] = [
@@ -654,14 +656,13 @@ test('a strong result is the answer to its title, so the title is cut first', as
   ];
   const widths = async (strong: boolean): Promise<{ title: number; result: number; line: number }> => {
     const screen = await render(<Step title={title} result={answer} strongResult={strong} detail="Text" />);
-    const width = (part: string): number => document.querySelector(part)?.getBoundingClientRect().width ?? 0;
-    const all = {
-      title: width('.nd-work-title'),
-      result: width('.nd-work-result'),
-      line: width('.nd-work-line'),
+    const found = {
+      title: widthOf('.nd-work-title'),
+      result: widthOf('.nd-work-result'),
+      line: widthOf('.nd-work-line'),
     };
     await screen.unmount();
-    return all;
+    return found;
   };
   const [normal, strong] = [await widths(false), await widths(true)];
   expect(normal.result).toBeLessThan(80);
