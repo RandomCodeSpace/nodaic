@@ -126,3 +126,24 @@
 .test-page {
   padding: 16px;
 }
+
+/* Widths that an application gives to a menu or a dialog for a computer */
+.test-narrow {
+  width: 16rem;
+}
+
+.test-narrow-strong {
+  width: 16rem !important;
+  max-width: 16rem !important;
+}
+
+.test-wide-strong {
+  min-width: 60rem !important;
+}
+
+@layer application {
+  .test-layer-strong {
+    inline-size: 16rem !important;
+    max-inline-size: 16rem !important;
+  }
+}
