@@ -56,16 +56,25 @@ title is there.
 The size is `full` or `large`, with a fixed height. On a phone, the dialog takes the complete window, and stays away from
 the camera and from the line at the bottom.
 
-## Search in a list with actions
+## Search for something
 
-Give a [Search input](../forms/text-input.md) as `search`. It is the first line of the dialog and gets the focus. The content
-below it scrolls. `Escape` and a press outside close the dialog, and a touch screen also shows a button for this. An
-`aria-label` is necessary here too.
+Give a [Search input](../forms/text-input.md) as `search`. It is the first line of the dialog and gets the focus. The
+field always has the same place near the top, and the dialog is as high as what it found. With more rows, they scroll.
+`Escape` and a press outside close the dialog, and a touch screen also shows a button for this. An `aria-label` is
+necessary here too.
 
 [All documents, with a search and actions](../../../examples/dialog/documents.tsx)
 
-Use a [Search dialog](search-dialog.md) if a row has only one action. Its rows are choices, and a screen reader cannot
-reach a button in a choice.
+Use it for rows with small actions, or for several kinds of things in one list. If a row has only one action, use a
+[Search dialog](search-dialog.md). Its rows are choices, and a screen reader cannot reach a button in a choice.
+
+### Add your own keys
+
+The keys of the field come from `onKeyDown` of the `SearchInput`. `results` is the box around the rows, which scrolls.
+It takes a `ref`, `onKeyDown`, `onClick` and the other attributes of a `div`. `hints` tells the user the keys, in a quiet
+line at the bottom.
+
+[A search over projects, documents and settings](../../../examples/dialog/search.tsx)
 
 ## Close it
 

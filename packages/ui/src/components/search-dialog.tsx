@@ -135,22 +135,24 @@ export const SearchWindow = withRef(function SearchWindow(
       state={state}
       aria-label={label}
       initialFocus={input}
-      className={cx('nd-finder', className)}
+      className={cx('nd-search-window nd-finder', className)}
       data-wide={wide ? '' : undefined}
     >
-      <div className="nd-finder-head nd">
-        <SearchIcon />
-        <input
-          ref={input}
-          type="text"
-          aria-label={field}
-          placeholder={placeholder ?? words.search}
-          autoComplete="off"
-          spellCheck={false}
-          className="nd-finder-field nd"
-          value={query}
-          onChange={(event) => onQueryChange(event.target.value)}
-        />
+      <div className="nd-dialog-search nd">
+        <span className="nd-search nd">
+          <SearchIcon />
+          <input
+            ref={input}
+            type="text"
+            aria-label={field}
+            placeholder={placeholder ?? words.search}
+            autoComplete="off"
+            spellCheck={false}
+            className="nd-input nd"
+            value={query}
+            onChange={(event) => onQueryChange(event.target.value)}
+          />
+        </span>
         <Dialog.Close render={<CloseButton />} />
       </div>
       {tools ? <div className="nd-finder-tools nd">{tools}</div> : null}

@@ -4,6 +4,8 @@ import { Dialog as BaseDialog } from '@base-ui/react/dialog';
 import {
   createContext,
   useContext,
+  useMemo,
+  useRef,
   useState,
   type Dispatch,
   type ForwardedRef,
@@ -12,15 +14,16 @@ import {
   type SetStateAction,
 } from 'react';
 import { Button, type ButtonProps } from './button.tsx';
+import type { ChoiceHint } from './choices.tsx';
 import { CloseButton } from './close-button.tsx';
 import type { Name, OpenableWindow } from './closed-types.ts';
 import { cx } from './cx.ts';
-import { DialogFrame, type DialogFrameProps } from './dialog-frame.tsx';
+import { DialogFrame, Hints, type DialogFrameProps } from './dialog-frame.tsx';
 import type { SearchInputProps } from './input.tsx';
 import type { NativeProps } from './native-props.ts';
 import { oneOf } from './one-of.ts';
 import type { BackClosing, Closing, FinalFocus, InitialFocus, Part } from './popup.ts';
-import { ScrollBody } from './scroll-body.tsx';
+import { ScrollBody, type BoxProps } from './scroll-body.tsx';
 import { useLayoutEffect } from './use-layout-effect.ts';
 import { useWindow, Window } from './window.tsx';
 import { withRef } from './with-ref.ts';
@@ -34,6 +37,7 @@ interface DialogSize {
   size?: 'small' | 'medium' | 'large' | 'full' | 'content';
   header?: never;
   search?: never;
+  results?: never;
 }
 
 interface PlainDialogBase<Label extends string>
@@ -50,6 +54,7 @@ interface PlainDialogBase<Label extends string>
    */
   children: (close: ReactElement) => ReactNode;
   search?: never;
+  results?: never;
   title?: never;
   description?: never;
   before?: never;
@@ -57,6 +62,9 @@ interface PlainDialogBase<Label extends string>
   hints?: never;
   actions?: never;
 }
+
+/** The attributes and the handlers of the box with the results. This box scrolls. */
+export type DialogResults = BoxProps;
 
 interface SearchedDialogBase<Label extends string>
   extends Omit<NativeProps<'div'>, 'title' | 'aria-label'>, BackClosing {
@@ -67,14 +75,20 @@ interface SearchedDialogBase<Label extends string>
   search: ReactElement<SearchInputProps>;
   /** The name of the window, for a screen reader. */
   'aria-label': Name<Label>;
-  /** The height is fixed. On a phone, the dialog always takes the complete window. */
-  size?: 'large' | 'full';
+  /**
+   * The box around the content, which scrolls: its handlers, for example `onKeyDown` for the keys in the rows, its `ref`
+   * and its other attributes.
+   */
+  results?: DialogResults | undefined;
+  /** The keys that work in the window, as a quiet line at the bottom. A touch screen does not show them. */
+  hints?: readonly ChoiceHint[];
+  /** The width. `large` is for rows with much text. The height comes from the content. */
+  size?: 'medium' | 'large';
   header?: never;
   title?: never;
   description?: never;
   before?: never;
   aside?: never;
-  hints?: never;
   actions?: never;
 }
 
@@ -101,28 +115,65 @@ export const Dialog = withRef(function Dialog<Heading extends ReactNode, Label e
   ref: ForwardedRef<HTMLDivElement>,
 ): ReactElement {
   if (props.header === false) {
-    const { header: _, search: _search, ...plain } = props;
-    return <PlainDialog {...plain} ref={ref} />;
-  }
-  if (props.search) {
-    const { header: _, search, children, size = 'large', ...plain } = props;
+    const { header: _, search: _search, results: _results, size, className, ...plain } = props;
     return (
-      <PlainDialog {...plain} size={size} ref={ref}>
-        {(close) => (
-          <>
-            <div className="nd-dialog-search nd">
-              {search}
-              {close}
-            </div>
-            <ScrollBody className="nd-dialog-found nd">{children}</ScrollBody>
-          </>
-        )}
-      </PlainDialog>
+      <PlainDialog
+        {...plain}
+        ref={ref}
+        className={className}
+        data-size={oneOf(size, ['large', 'full'], 'full')}
+      />
     );
   }
-  const { size = 'small', header: _, search: _search, className, ...rest } = props;
+  if (props.search) {
+    const { header: _, ...searched } = props;
+    return <SearchedDialog {...searched} ref={ref} />;
+  }
+  const { size = 'small', header: _, search: _search, results: _results, className, ...rest } = props;
   return (
     <DialogFrame {...rest} kind="dialog" ref={ref} className={cx('nd-dialog', className)} data-size={size} />
+  );
+});
+
+const SearchedDialog = withRef(function SearchedDialog(
+  { search, results, hints, size, className, children, ...rest }: SearchedProps,
+  ref: ForwardedRef<HTMLDivElement>,
+): ReactElement {
+  const head = useRef<HTMLDivElement>(null);
+  // A filter is before the words, but the user wants to write.
+  const field = useMemo(
+    () => ({
+      get current() {
+        return head.current?.querySelector('input') ?? null;
+      },
+    }),
+    [],
+  );
+  return (
+    <PlainDialog
+      initialFocus={field}
+      {...rest}
+      ref={ref}
+      className={cx('nd-search-window', className)}
+      data-wide={size === 'large' ? '' : undefined}
+    >
+      {(close) => (
+        <>
+          <div ref={head} className="nd-dialog-search nd">
+            {search}
+            {close}
+          </div>
+          <ScrollBody className="nd-dialog-found nd" box={results}>
+            {children}
+          </ScrollBody>
+          {hints?.length ? (
+            <div className="nd-dialog-foot nd">
+              <Hints hints={hints} />
+            </div>
+          ) : null}
+        </>
+      )}
+    </PlainDialog>
   );
 });
 
@@ -140,7 +191,7 @@ function useCloser(): void {
 
 interface PlainProps
   extends
-    Omit<PlainDialogBase<string>, 'header' | 'children' | 'aria-label'>,
+    Omit<PlainDialogBase<string>, 'header' | 'size' | 'children' | 'aria-label'>,
     Omit<Part, 'closeOnBack'>,
     InitialFocus,
     FinalFocus {
@@ -149,8 +200,15 @@ interface PlainProps
   children: ReactNode | ((close: ReactElement) => ReactNode);
 }
 
+interface SearchedProps
+  extends
+    Omit<PlainProps, 'children' | 'search' | 'results' | 'hints'>,
+    Pick<SearchedDialogBase<string>, 'search' | 'results' | 'hints' | 'size'> {
+  children?: ReactNode;
+}
+
 const PlainDialog = withRef(function PlainDialog(
-  { size, open, defaultOpen, onOpenChange, onClosed, closeOnBack, className, children, ...rest }: PlainProps,
+  { open, defaultOpen, onOpenChange, onClosed, closeOnBack, className, children, ...rest }: PlainProps,
   ref: ForwardedRef<HTMLDivElement>,
 ): ReactElement {
   const state = useWindow({ open, defaultOpen, onOpenChange, onClosed, closeOnBack });
@@ -162,7 +220,6 @@ const PlainDialog = withRef(function PlainDialog(
       kind="dialog"
       state={state}
       className={cx('nd-sheet nd-dialog nd-modal-bare nd-dialog-plain', className)}
-      data-size={oneOf(size, ['large', 'full'], 'full')}
     >
       <ClosersContext.Provider value={setClosers}>
         {typeof children === 'function' ? children(<OwnClose />) : children}

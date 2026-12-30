@@ -157,7 +157,7 @@
   }
 
   .nd-row.nd-pick {
-    --nd-row-size: 1.875rem;
+    --nd-row-size: var(--nd-choice-row, 1.875rem);
     --nd-row-side: 0.625rem;
     border-radius: var(--nd-list-radius, var(--nd-radius-m));
     cursor: pointer;
@@ -167,7 +167,7 @@
     touch-action: manipulation;
 
     &[data-two] {
-      --nd-row-size: 3rem;
+      --nd-row-size: var(--nd-choice-two, 3rem);
     }
 
     @media (pointer: coarse) {

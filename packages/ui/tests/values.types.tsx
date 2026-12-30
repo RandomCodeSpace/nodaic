@@ -299,6 +299,40 @@ export const places = [
   <ui.Popover key="" trigger={button} title="Files" aside="3" />,
   // @ts-expect-error -- without a title, there is no head with a place for it
   <ui.Popover key="" trigger={button} aria-label="Files" aside="3" />,
+  <ui.Dialog
+    key=""
+    trigger={button}
+    aria-label="Files"
+    size="large"
+    search={
+      <ui.SearchInput
+        label="Search"
+        filter={<ui.SearchFilter label="Website" mark={<ui.Dot />} onRemove={run} />}
+      />
+    }
+    results={{ id: 'results', onKeyDown: (event) => event.preventDefault() }}
+    hints={[{ keys: 'Enter', label: 'Open' }]}
+  />,
+  // @ts-expect-error -- a filter must be removable
+  <ui.SearchFilter key="" label="Website" />,
+  // @ts-expect-error -- the height comes from the content, so it never fills the window
+  <ui.Dialog
+    key=""
+    trigger={button}
+    aria-label="Files"
+    size="full"
+    search={<ui.SearchInput label="Search" />}
+  />,
+  // @ts-expect-error -- only a dialog with a search has results
+  <ui.Dialog key="" trigger={button} title="Files" results={{ id: 'results' }} />,
+  <ui.Dialog
+    key=""
+    trigger={button}
+    aria-label="A"
+    search={<ui.SearchInput label="S" />}
+    // @ts-expect-error -- the design of the box is closed
+    results={{ style: {} }}
+  />,
   // @ts-expect-error -- the search is the head, so there is no title
   <ui.Dialog key="" trigger={button} title="Files" search={<ui.SearchInput label="Search" />} />,
   // @ts-expect-error -- a screen reader needs the name of the window

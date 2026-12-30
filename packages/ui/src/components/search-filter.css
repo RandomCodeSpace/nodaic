@@ -1,0 +1,149 @@
+/* A search with a filter before the words. */
+@layer nodaic.parts {
+  /* The box is around both, and the filter gets shorter before the words have too little room. */
+  .nd-search.nd-search-filtered {
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    min-inline-size: 0;
+    padding-inline-start: 2.0625rem;
+    border: 1px solid transparent;
+    border-radius: var(--nd-radius-m);
+    background: var(--nd-field-fill);
+    box-shadow: var(--nd-field-edge);
+
+    & > .nd-input {
+      flex: 1 0 min(6rem, 45%);
+      inline-size: 0;
+      /* It fills the box, and the line of the box needs no room. */
+      margin-block: -1px;
+      padding-inline-start: 0.25rem;
+      background: none;
+      box-shadow: none;
+      outline: 0;
+    }
+
+    &:has(> .nd-input:focus-visible) {
+      outline: 2px solid var(--nd-focus);
+      outline-offset: -1px;
+    }
+
+    @media (forced-colors: active) {
+      border-color: ButtonBorder;
+
+      & > .nd-input {
+        border: 0;
+      }
+    }
+  }
+
+  /* In a window, the search is a line and not a box: `field.css`. */
+  .nd-popup .nd-search.nd-search-filtered:has(+ .nd-choices) {
+    border-width: 0 0 1px;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+    outline: 0;
+  }
+
+  .nd-dialog-search > .nd-search.nd-search-filtered {
+    padding-inline-start: 2.375rem;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+
+    & > .nd-input {
+      margin-block: 0;
+      min-block-size: 3rem;
+      padding-inline-start: 0.25rem;
+    }
+
+    &:has(> .nd-input:focus-visible) {
+      outline: 0;
+    }
+  }
+
+  /* A small button in the line of the search: a mark, a name that can be cut, and the sign that takes it away. */
+  .nd-search-filter {
+    position: relative;
+    display: flex;
+    flex: 0 1 auto;
+    align-items: center;
+    gap: 0.375rem;
+    min-inline-size: 2.5rem;
+    block-size: 1.5rem;
+    margin: 0;
+    padding: 0 0.375rem 0 0.5rem;
+    border: 1px solid transparent;
+    border-radius: var(--nd-radius-xs);
+    background: var(--nd-fill);
+    color: var(--nd-ink);
+    font: var(--nd-weight-medium) var(--nd-text-s) / 1.25rem var(--nd-font);
+    white-space: nowrap;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+
+    [dir='rtl'] & {
+      padding: 0 0.5rem 0 0.375rem;
+    }
+
+    .nd-dialog-search & {
+      block-size: 1.75rem;
+      border-radius: var(--nd-radius-s);
+    }
+
+    & > .nd-dot {
+      flex: none;
+    }
+
+    & > .nd-icon:last-child {
+      inline-size: 0.75rem;
+      block-size: 0.75rem;
+      color: var(--nd-dim);
+    }
+
+    @media (hover: hover) {
+      &:hover:not(:disabled) {
+        background: var(--nd-fill-hover);
+      }
+    }
+
+    &:active:not(:disabled) {
+      background: var(--nd-fill-press);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--nd-focus);
+      outline-offset: 1px;
+    }
+
+    &:disabled {
+      color: var(--nd-faint);
+      cursor: default;
+    }
+
+    /* The line stays as high as it is, and a finger hits more than the button. */
+    @media (pointer: coarse) {
+      min-inline-size: 2.75rem;
+
+      &::after {
+        content: '';
+        position: absolute;
+        inset-block: calc((100% - 2.75rem) / 2);
+        inset-inline: 0;
+      }
+    }
+
+    @media (forced-colors: active) {
+      border-color: ButtonBorder;
+    }
+  }
+
+  .nd-search-name {
+    min-inline-size: 0;
+    padding-block-start: var(--nd-nudge);
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}

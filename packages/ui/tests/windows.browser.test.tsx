@@ -1,11 +1,12 @@
 // Dialog, Drawer, ConfirmDialog, Reader and SearchDialog: their place, their size and their layers.
-import { useState, type ReactElement, type ReactNode } from 'react';
+import { createRef, useState, type ReactElement, type ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import {
   Button,
   Card,
+  CommandPalette,
   ConfirmDialog,
   Dialog,
   DialogClose,
@@ -18,6 +19,7 @@ import {
   RowList,
   ScrollArea,
   SearchDialog,
+  SearchFilter,
   SearchInput,
   Tabs,
   TextInput,
@@ -944,6 +946,12 @@ const readerOfRow = (): ReactElement => (
   </Reader>
 );
 
+const readerOf = (selector: string): ReactElement => (
+  <Reader {...own} anchor={document.querySelector(selector)} title="Files">
+    Short
+  </Reader>
+);
+
 describe('Reader', () => {
   test('is beside its row, completely in view, and the row is lifted above the shade', async () => {
     await render(<Files />);
@@ -1085,6 +1093,44 @@ describe('Reader', () => {
     expect(bottom - top).toBe(352);
     expect(bottom).toBeLessThanOrEqual(684);
   });
+
+  test.each([
+    ['paper', 'light'],
+    ['transit', 'light'],
+    ['transit', 'dark'],
+  ] as const)(
+    '%s %s: a lifted button has no box of its own, and its words can be read',
+    async (look, scheme) => {
+      setLook(look, scheme);
+      const buttons = (
+        <>
+          <Button id="quiet" variant="quiet" aria-pressed>
+            12 files
+          </Button>
+          <Button id="main" variant="primary">
+            Go
+          </Button>
+        </>
+      );
+      await render(buttons);
+      const looks = (selector: string): string[] => {
+        const { backgroundColor, backgroundImage, boxShadow, color } = getComputedStyle(find(selector));
+        return [backgroundColor, backgroundImage, boxShadow, color];
+      };
+      const [quiet, main] = [looks('#quiet'), looks('#main')];
+      const first = await render(readerOf('#quiet'));
+      await ready();
+      const raised = getComputedStyle(find('.nd-lift')).borderTopColor;
+      await expect.poll(() => looks('#quiet').slice(0, 3)).toEqual([raised, 'none', 'none']);
+      expect(looks('#quiet')[3]).toBe(getComputedStyle(document.body).color);
+      await first.unmount();
+      await expect.poll(() => looks('#quiet')).toEqual(quiet);
+      // The words of a main button need its color.
+      await render(readerOf('#main'));
+      await ready();
+      expect(looks('#main')).toEqual(main);
+    },
+  );
 
   test('with `showAnchor={false}`, the shade covers the row', async () => {
     await render(<Files showAnchor={false} />);
@@ -1340,6 +1386,144 @@ describe('Dialog with a search', () => {
     expect(getComputedStyle(button).display === 'none').toBe(mouse);
     // The dialog does not show a second one.
     expect(document.querySelectorAll('.nd-modal [aria-label="Close"]')).toHaveLength(1);
+  });
+});
+
+const rowsOf = (count: number): ReactElement => (
+  <RowList label="Results">
+    {Array.from({ length: count }, (_, at) => (
+      <Row key={at} onClick={nothing}>
+        Row {at}
+      </Row>
+    ))}
+  </RowList>
+);
+const choicesOf = (count: number) =>
+  Array.from({ length: count }, (_, at) => ({ value: String(at), label: `Row ${String(at)}` }));
+
+describe('the three windows with a search', () => {
+  const searchWindows: [string, (count: number) => ReactElement][] = [
+    [
+      'Dialog',
+      (count) => (
+        <Dialog {...own} aria-label="Search" search={<SearchInput label="Search" />}>
+          {rowsOf(count)}
+        </Dialog>
+      ),
+    ],
+    [
+      'SearchDialog',
+      (count) => (
+        <SearchDialog
+          {...own}
+          label="Search"
+          query=""
+          onQueryChange={nothing}
+          onTake={nothing}
+          options={choicesOf(count)}
+        />
+      ),
+    ],
+    [
+      'CommandPalette',
+      (count) => (
+        <CommandPalette
+          {...own}
+          label="Search"
+          options={choicesOf(count).map(({ value, label }) => ({ id: value, label, run: nothing }))}
+        />
+      ),
+    ],
+  ];
+
+  test.each(searchWindows)(
+    '%s: the field has one place, and the height comes from the content',
+    async (_, windowWith) => {
+      await page.viewport(1200, 1000);
+      const screen = await render(windowWith(4));
+      await ready();
+      // The movement of the opening ends.
+      await expect.poll(() => edges('.nd-modal').slice(0, 3)).toEqual([280, 96, 920]);
+      const field = find('.nd-modal input').getBoundingClientRect();
+      expect([field.top, field.height]).toEqual([97, 48]);
+      expect(edges('.nd-modal .nd-icon')[0]).toBe(295);
+      const height = (): number => find('.nd-modal').getBoundingClientRect().height;
+      expect(height()).toBeLessThan(230);
+      for (const count of [0, 1, 80, 2]) {
+        await screen.rerender(windowWith(count));
+        expect(find('.nd-modal input').getBoundingClientRect().toJSON()).toEqual(field.toJSON());
+        if (count === 80) expect(height()).toBe(640);
+        else expect(height()).toBeLessThan(200);
+      }
+      // A low window leaves 80% of its height.
+      await screen.rerender(windowWith(80));
+      await page.viewport(1200, 600);
+      await expect.poll(() => edges('.nd-modal')).toEqual([280, 72, 920, 552]);
+      await expectNoFaults();
+    },
+  );
+});
+
+describe('Dialog with a search and its own keys', () => {
+  test('the box that scrolls has the ref and the handlers of the application', async () => {
+    const box = createRef<HTMLDivElement>();
+    const key = vi.fn<(key: string) => void>();
+    const click = vi.fn<() => void>();
+    await render(
+      <Dialog
+        {...own}
+        aria-label="Search"
+        search={<SearchInput label="Search" />}
+        results={{
+          ref: box,
+          id: 'results',
+          onKeyDown: (event) => key(event.key),
+          onClick: click,
+        }}
+        hints={[{ keys: 'Enter', label: 'Open' }]}
+      >
+        {rowsOf(60)}
+      </Dialog>,
+    );
+    await ready();
+    expect(box.current?.id).toBe('results');
+    expect(box.current?.scrollHeight).toBeGreaterThan(box.current?.clientHeight ?? 0);
+    // The soft edge and the place of a row are still there.
+    await expect.poll(() => find('.nd-dialog-found').hasAttribute('data-below')).toBe(true);
+    const rows = [...(box.current?.querySelectorAll('button') ?? [])];
+    rows[40]?.focus();
+    await expect.poll(() => find('.nd-dialog-found').hasAttribute('data-above')).toBe(true);
+    await userEvent.keyboard('{ArrowDown}');
+    expect(key).toHaveBeenCalledExactlyOnceWith('ArrowDown');
+    await userEvent.click(rows[40] ?? document.body);
+    expect(click).toHaveBeenCalledOnce();
+    // The keys stand at the bottom, but not on a phone.
+    expect(edges('.nd-dialog-foot')[3]).toBe((edges('.nd-modal')[3] ?? 0) - 1);
+    await expectNoFaults();
+    await page.viewport(390, 700);
+    await expect.poll(() => getComputedStyle(find('.nd-dialog-foot')).display).toBe('none');
+    await expect.poll(() => edges('.nd-modal')).toEqual([0, 8, 390, 700]);
+  });
+
+  test('with a filter, the words still get the focus first', async () => {
+    const remove = vi.fn<() => void>();
+    await render(
+      <Dialog
+        {...own}
+        aria-label="Search"
+        search={<SearchInput label="Search" filter={<SearchFilter label="Website" onRemove={remove} />} />}
+      >
+        {rowsOf(2)}
+      </Dialog>,
+    );
+    const field = find('.nd-modal input');
+    await expect.poll(() => document.activeElement).toBe(field);
+    expect(getComputedStyle(find('.nd-search')).outlineStyle).toBe('none');
+    expect(field.getBoundingClientRect().height).toBe(48);
+    await expectNoFaults();
+    await page.getByRole('button', { name: 'Remove Website' }).click();
+    expect(remove).toHaveBeenCalledOnce();
+    expect(document.activeElement).toBe(field);
   });
 });
 

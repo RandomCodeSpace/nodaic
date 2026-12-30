@@ -112,7 +112,8 @@ export const DialogFrame = withRef(function DialogFrame(
   );
 });
 
-function Hints({ hints }: { hints: readonly ChoiceHint[] }): ReactElement {
+/** The keys of a window. A touch screen does not show them. */
+export function Hints({ hints }: { hints: readonly ChoiceHint[] }): ReactElement {
   return (
     <div className="nd-modal-hints nd">
       {hints.map(({ keys, label }) => (

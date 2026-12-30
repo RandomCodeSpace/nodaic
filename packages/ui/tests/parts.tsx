@@ -510,6 +510,12 @@ export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<E
       ]}
     />
   ),
+  SearchFilter: (
+    <ui.SearchInput
+      label="Search"
+      filter={<ui.SearchFilter label="Website" mark={<ui.Dot />} onRemove={() => undefined} />}
+    />
+  ),
   SearchInput: <ui.SearchInput label="Search" />,
   Segmented: (
     <ui.Segmented

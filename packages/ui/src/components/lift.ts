@@ -19,11 +19,9 @@ export function lift(row: HTMLElement, layer: HTMLElement, shade: HTMLElement | 
   frame.className = 'nd-lift nd';
   frame.setAttribute('aria-hidden', 'true');
   copyLook(row, frame);
-  // A row has the ground of the frame. A button keeps its own color, which can be translucent.
-  const rows = row.matches(`.nd-row, tr`);
   const own = getComputedStyle(row);
-  const radius = rows ? 0 : Number.parseFloat(own.borderTopLeftRadius) || 0;
-  if (!rows) row.style.setProperty('--nd-lift-own', own.backgroundColor);
+  const kind = kindOf(row, own.backgroundColor);
+  const radius = kind === 'row' ? 0 : Number.parseFloat(own.borderTopLeftRadius) || 0;
   frame.style.setProperty('--nd-lift-radius', `${String(radius)}px`);
   return {
     place: (box) => {
@@ -33,7 +31,7 @@ export function lift(row: HTMLElement, layer: HTMLElement, shade: HTMLElement | 
         if (shade) shade.style.clipPath = '';
         return;
       }
-      row.setAttribute('data-nd-lifted', rows ? 'row' : '');
+      row.setAttribute('data-nd-lifted', kind);
       const { style } = frame;
       style.setProperty('--nd-lift-x', `${String(box.left)}px`);
       style.setProperty('--nd-lift-y', `${String(box.top)}px`);
@@ -46,9 +44,18 @@ export function lift(row: HTMLElement, layer: HTMLElement, shade: HTMLElement | 
       // The opening stays while the shade goes away.
       frame.remove();
       row.removeAttribute('data-nd-lifted');
-      row.style.removeProperty('--nd-lift-own');
     },
   };
+}
+
+/**
+ * A row and a quiet part get the ground of the frame, or their own state (below the pointer, pressed, chosen) would be a box
+ * in the box. A strong ground stays, because the words on it need it: a main button, or a full color of the application.
+ */
+function kindOf(row: HTMLElement, ground: string): 'row' | 'quiet' | 'strong' {
+  if (row.matches(`.nd-row, tr`)) return 'row';
+  if (row.classList.contains('nd')) return row.matches('[data-variant="primary"]') ? 'strong' : 'quiet';
+  return /^rgb\(|^color\([^/]*\)$/.test(ground) ? 'strong' : 'quiet';
 }
 
 /** The complete window without the row, for a `clip-path`. Its edge is below the frame, so nobody sees it. */
