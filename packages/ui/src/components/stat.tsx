@@ -8,8 +8,8 @@ import type { NativeProps } from './native-props.ts';
 interface StatBase extends Omit<NativeProps<'dl'>, 'children'> {
   label: ReactNode;
   value: ReactNode;
-  /** `small` is for some numbers in a narrow panel. */
-  size?: 'medium' | 'small';
+  /** `large` is for the one number of a view, `medium` for some of them in a row, and `small` for a narrow panel. */
+  size?: 'large' | 'medium' | 'small';
 }
 
 interface Change {
@@ -36,7 +36,7 @@ export const Stat = withRef(function Stat(
   {
     label,
     value,
-    size = 'medium',
+    size = 'large',
     change,
     direction,
     directionLabel,
@@ -52,7 +52,7 @@ export const Stat = withRef(function Stat(
       {...rest}
       ref={ref}
       className={cx('nd-stat', className)}
-      data-size={size === 'small' ? 'small' : undefined}
+      data-size={size === 'small' || size === 'medium' ? size : undefined}
     >
       <dt className="nd-part nd">{label}</dt>
       <dd className="nd-stat-value nd">{value}</dd>

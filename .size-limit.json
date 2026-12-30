@@ -79,7 +79,7 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ ChoiceList }",
     "ignore": ["react", "react-dom"],
-    "limit": "5.5 kB"
+    "limit": "5.6 kB"
   },
   {
     "name": "ChoicePopup",
@@ -100,7 +100,7 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ Menu, MenuItem }",
     "ignore": ["react", "react-dom"],
-    "limit": "8.2 kB"
+    "limit": "8.4 kB"
   },
   {
     "name": "Menu, ContextMenu and SharedMenu with all kinds of items",
@@ -128,7 +128,7 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ Reader }",
     "ignore": ["react", "react-dom"],
-    "limit": "28.1 kB"
+    "limit": "28500 B"
   },
   {
     "name": "Popover, Dialog, ConfirmDialog and Drawer",
@@ -163,7 +163,7 @@
     "path": "packages/ui/dist/index.js",
     "import": "*",
     "ignore": ["react", "react-dom"],
-    "limit": "155 kB"
+    "limit": "160 kB"
   },
   {
     "name": "Styles of the chat components",

@@ -18,10 +18,15 @@
 
   .nd-stat-value {
     padding-block-start: var(--nd-nudge);
-    font-size: 1.875rem;
+    font-size: var(--nd-text-3xl);
     font-variant-numeric: tabular-nums;
     font-weight: var(--nd-weight-title);
     line-height: 1.15;
+  }
+
+  .nd-stat[data-size='medium'] > .nd-stat-value {
+    font-size: 1.375rem;
+    line-height: 1.25;
   }
 
   .nd-stat[data-size='small'] > .nd-stat-value {
