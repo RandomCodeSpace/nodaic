@@ -76,6 +76,7 @@ export const english = {
   stepOpen: 'open',
   to: 'To',
   tryAgain: 'Try again',
+  unknown: 'Unknown',
   zoomIn: 'Zoom in',
   zoomOut: 'Zoom out',
 };

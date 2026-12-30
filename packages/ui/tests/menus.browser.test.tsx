@@ -4,6 +4,7 @@ import { cdp, page, server, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import {
   Button,
+  CloseIcon,
   ConfirmDialog,
   ContextMenu,
   CopyIcon,
@@ -1464,5 +1465,95 @@ describe('a closed menu', () => {
     await userEvent.keyboard('{Escape}');
     await button().click();
     await expect.element(item('Opened 2')).toBeVisible();
+  });
+});
+
+describe('a group with columns', () => {
+  const plans = [
+    {
+      value: 'a',
+      label: 'Small',
+      detail: 'About 0.34 credits for each request, input only',
+      cells: ['4', '20'],
+    },
+    { value: 'b', label: 'Medium', detail: 'For a team', cells: ['12.5', '62.5'] },
+    { value: 'c', label: 'Large', cells: ['0.8', null] },
+    { value: 'd', label: 'Your own' },
+  ] as const;
+  const Plans = ({ icons = false }: { icons?: boolean }): ReactElement => (
+    <Menu defaultOpen trigger={<Button>Plan</Button>}>
+      <MenuRadioGroup
+        label="Plan"
+        columns={['Input', 'Output']}
+        columnsNote="Credits per 1M tokens"
+        options={icons ? plans.map((plan) => ({ ...plan, icon: <CloseIcon /> })) : plans}
+        defaultValue="b"
+      />
+      <MenuSeparator />
+      <MenuRadioGroup label="Speed" options={[{ value: 'x', label: 'Normal' }]} defaultValue="x" />
+    </Menu>
+  );
+  const boxes = (selector: string): DOMRect[] =>
+    [...document.querySelectorAll(selector)].map((part) => part.getBoundingClientRect());
+  const one = (values: readonly number[]): number => Math.max(...values) - Math.min(...values);
+
+  test.each([
+    ['paper', 700, false],
+    ['paper', 700, true],
+    ['transit', 700, true],
+    ['paper', 360, true],
+  ] as const)(
+    'all values end below the name of their column: %s, %i px, icons: %s',
+    async (look, width, icons) => {
+      setLook(look, 'light');
+      await page.viewport(width, 700);
+      await render(<Plans icons={icons} />);
+      await document.fonts.ready;
+      for (const place of [1, 2]) {
+        // The name, and each row with two values
+        const ends = boxes(`.nd-menu-cell:nth-child(${String(place)}):not([data-all])`).map(
+          ({ right }) => right,
+        );
+        expect(ends).toHaveLength(4);
+        expect(one(ends), `column ${String(place)}`).toBeLessThan(0.6);
+      }
+      const items = [...document.querySelectorAll('.nd-menu-columns .nd-menu-item')];
+      expect(items).toHaveLength(4);
+      for (const item of items) {
+        const middleOf = (part: Element | null): number => {
+          const { top = 0, height = 0 } = part?.getBoundingClientRect() ?? {};
+          return top + height / 2;
+        };
+        const text = item.querySelector('.nd-menu-text');
+        // On the line of the label, and the mark too
+        expect(Math.abs(middleOf(item.querySelector('.nd-menu-cell')) - middleOf(text))).toBeLessThan(2);
+        if (icons)
+          expect(Math.abs(middleOf(item.querySelector('.nd-menu-icon')) - middleOf(text))).toBeLessThan(2.5);
+      }
+      // The marks of both groups stand at one place.
+      expect(one(boxes('.nd-check').map(({ right }) => right))).toBeLessThan(0.6);
+      // The detail goes below the values, so it has one line in a menu that has the room.
+      if (width === 700) expect(boxes('.nd-menu-detail')[0]?.height).toBeLessThan(20);
+      const [detail] = boxes('.nd-menu-detail');
+      const [value] = boxes('.nd-menu-item .nd-menu-cell');
+      expect(detail?.top).toBeGreaterThanOrEqual((value?.bottom ?? 0) - 3);
+      expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(width);
+      await expectNoFaults();
+    },
+  );
+
+  test('a screen reader hears the name of the column before each value, and one word for no value', async () => {
+    await render(<Plans />);
+    const names = page
+      .getByRole('menuitemradio')
+      .elements()
+      .map((item) => item.textContent.replaceAll(/\s+/g, ' '));
+    expect(names.slice(0, 4)).toEqual([
+      'Small About 0.34 credits for each request, input only, Input 4, Output 20, Credits per 1M tokens',
+      'Medium For a team, Input 12.5, Output 62.5, Credits per 1M tokens',
+      'Large, Input 0.8, Output Unknown, Credits per 1M tokens',
+      'Your own, Input, Output Unknown, Credits per 1M tokens',
+    ]);
+    await expect.element(page.getByRole('group', { name: 'Plan', exact: true })).toBeVisible();
   });
 });
