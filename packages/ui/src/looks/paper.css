@@ -210,6 +210,13 @@
       minmax(0, 1fr) 0.5rem;
     --nd-graph-form-down: var(--nd-graph-form);
     --nd-graph-form-down-alone: var(--nd-graph-form-alone);
+    /* A graph in a text: a card that is as large as its name. A form such as a pill needs no sign. */
+    --nd-graph-read: '. .' 1fr 'mark name' auto '. .' 1fr / auto auto;
+    --nd-graph-read-down: var(--nd-graph-read);
+    --nd-graph-read-align: center;
+    --nd-graph-read-mark: none;
+    --nd-graph-read-space: 6px;
+    --nd-graph-read-card: block;
     --nd-graph-card: var(--nd-raised);
     --nd-graph-card-edge: var(--nd-edge-raised);
     --nd-graph-card-selected: 0 0 0 2px var(--nd-accent);
@@ -219,7 +226,6 @@
     --nd-graph-mark-fault: var(--nd-danger);
     --nd-graph-mark-fill: initial;
     --nd-graph-mark-active: var(--nd-info);
-    --nd-graph-port: 7px;
     --nd-graph-port-place: 0px;
     --nd-graph-port-side: 50%;
     --nd-graph-halo: 0%;

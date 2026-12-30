@@ -5,7 +5,9 @@ import flowchart from 'pele/diagrams/flowchart';
 import { foreignHref } from '../foreign-href.ts';
 import { layoutGraph } from '../layout.ts';
 import type { GraphDirection, GraphEdge, GraphGroup, GraphItem, GraphKind, GraphNode } from '../types.ts';
-import type { Placed } from './arrange.ts';
+import { isVertical } from '../geometry.ts';
+import { readingSize } from '../text.ts';
+import type { LayoutJob, Placed } from './arrange.ts';
 import { most, type MermaidLimits } from './fault.ts';
 import { withRepairs } from './repair.ts';
 
@@ -214,6 +216,40 @@ export function parseFlowchart(text: string, limits: Required<MermaidLimits> = m
     direction,
     hidden,
   };
+}
+
+const widestStep = 150;
+
+/**
+ * What a layout needs for a flowchart in a text. Each step is as large as its name, so a flow has space in the direction
+ * of its author.
+ */
+export function readingJob({ nodes, edges, groups, direction }: FlowItems): LayoutJob {
+  const down = isVertical(direction);
+  const sizes = nodes.map((node) => readingSize(node, down));
+  // Below each other, steps of the same width are calmer, and the stations of a map are in one line. A long name does not
+  // make the others wide.
+  const width = down
+    ? Math.max(0, ...sizes.map((size) => size.width).filter((size) => size <= widestStep))
+    : 0;
+  return {
+    nodes: nodes.map((node, at) => {
+      const size = sizes[at] ?? readingSize(node, down);
+      return Object.assign({}, node, { size: { ...size, width: Math.max(size.width, width) } });
+    }),
+    edges,
+    groups,
+    direction,
+    // In a graph to the side, the card is less high than its node.
+    ...(down ? { gap: 36, sideGap: 28 } : { gap: 40, sideGap: 12 }),
+  };
+}
+
+/** The same as `readFlowchart`, for a picture in a text. */
+export function readForPicture(text: string): Flowchart {
+  const items = parseFlowchart(text);
+  const { nodes, edges, ...options } = readingJob(items);
+  return withPlaces(items, items.direction, layoutGraph(nodes, edges, options));
 }
 
 /** Joins the parts of a flowchart with the places from a layout. */

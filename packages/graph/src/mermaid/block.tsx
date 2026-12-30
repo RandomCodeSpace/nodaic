@@ -18,8 +18,7 @@ import { useGraphWords } from '../translation.tsx';
 import { guessSize } from './guess.ts';
 import { kindOf, spokenName } from './kind.ts';
 import type { MermaidProps } from './mermaid.tsx';
-import { bestFor, heightOf, highest, mostLive, stepped } from './plan.ts';
-import type { Loaded } from './load.ts';
+import { heightOf, mostLive, roomFor, stepped } from './plan.ts';
 import { Picture } from './shown.tsx';
 import { Place, Source } from './source.tsx';
 import { useDrawing, useReserved } from './use-drawing.ts';
@@ -122,17 +121,11 @@ export const MermaidBlock = withRef(function MermaidBlock(
     first: height,
     onDrawn,
     ahead: ahead && !isNear && canDraw && !loaded ? { limits: allowed, bare: true, fail } : undefined,
-    guess: (room, shown) => {
-      const size = guessSize(text);
-      return shown === 'live'
-        ? heightOf(size, room)
-        : Math.min(highest.picture, size.height * Math.min(1, room / size.width));
-    },
+    guess: (room) => heightOf(guessSize(text), room, kind === 'flowchart'),
   });
 
   const possible = viewsFor(found?.nodes);
   const isText = !canDraw || now === 'source';
-  const picture = usePicture(loaded, width);
   const name = spokenName(text, loaded, label, words);
   const given = title ?? titleOf(loaded) ?? found?.label;
   const heading = given ?? (kind ? words.diagrams[kind] : words.diagram);
@@ -178,10 +171,11 @@ export const MermaidBlock = withRef(function MermaidBlock(
         ref={body}
         className={cx('nd-diagram-body nd-diagram', !isText && loaded && now === 'picture' && 'nd-mermaid')}
         data-view={isText ? 'source' : now}
+        data-flow={kind === 'flowchart' || undefined}
       >
         {isText ? (
           <Source text={text} fault={fault} words={words} />
-        ) : !loaded || !picture ? (
+        ) : !loaded ? (
           place
         ) : now === 'live' && flow ? (
           <Suspense fallback={place}>
@@ -197,7 +191,14 @@ export const MermaidBlock = withRef(function MermaidBlock(
               setLarge(true);
             }}
           >
-            <Picture loaded={picture} text={text} label={name} words={words} fit />
+            <Picture
+              loaded={loaded}
+              text={text}
+              label={name}
+              words={words}
+              fit
+              room={roomFor(width, flow !== undefined)}
+            />
           </div>
         )}
       </div>
@@ -218,25 +219,6 @@ export const MermaidBlock = withRef(function MermaidBlock(
     </figure>
   );
 });
-
-/** A flowchart as a picture, in the direction that is easier to read in this width. */
-function usePicture(loaded: Loaded | undefined, width: number): Loaded | undefined {
-  const [best, setBest] = useState<{ from: Loaded; to: Loaded } | null>(null);
-  useEffect(() => {
-    if (!loaded || !('chart' in loaded)) return undefined;
-    let active = true;
-    const choose = async (): Promise<void> => {
-      const chart = await bestFor(loaded.items, loaded.chart, width, 'picture');
-      if (active) setBest({ from: loaded, to: chart === loaded.chart ? loaded : { ...loaded, chart } });
-    };
-    void choose();
-    return () => {
-      active = false;
-    };
-  }, [loaded, width]);
-  if (!loaded || 'drawing' in loaded) return loaded;
-  return best?.from === loaded ? best.to : undefined;
-}
 
 function titleOf(loaded: ReturnType<typeof useDrawing>['loaded']): string | undefined {
   return loaded && ('drawing' in loaded ? loaded.drawing.label : loaded.chart.label);

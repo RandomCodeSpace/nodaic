@@ -216,6 +216,13 @@
     --nd-graph-form-alone: 'name' minmax(0, 1fr) 'mark' auto '.' minmax(0, 1fr) / minmax(0, 1fr);
     --nd-graph-form-down: 'mark . name' 1fr 'mark . detail' 1fr / auto 0.5rem minmax(0, 1fr);
     --nd-graph-form-down-alone: 'mark . name' 1fr / auto 0.5rem minmax(0, 1fr);
+    /* A graph in a text has the same stations, and no cards. */
+    --nd-graph-read: var(--nd-graph-form-alone);
+    --nd-graph-read-down: var(--nd-graph-form-down-alone);
+    --nd-graph-read-align: start;
+    --nd-graph-read-mark: grid;
+    --nd-graph-read-space: 0px;
+    --nd-graph-read-card: none;
     --nd-graph-card: #00000000;
     --nd-graph-card-edge: 0 0 #0000;
     --nd-graph-card-selected: 0 0 #0000;
@@ -225,7 +232,6 @@
     --nd-graph-mark-fill: var(--nd-canvas);
     --nd-graph-mark-fault: var(--nd-ink);
     --nd-graph-mark-active: var(--nd-stop-fill);
-    --nd-graph-port: 0px;
     --nd-graph-port-place: calc(50% - 26px);
     --nd-graph-port-side: 13px;
     --nd-graph-halo: 100%;

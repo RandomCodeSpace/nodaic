@@ -7,7 +7,7 @@ import type { GraphSize } from '../types.ts';
 import { arrange } from './arrange.ts';
 import { renderText } from './draw.ts';
 import type { MermaidLimits } from './fault.ts';
-import { bestFor, heightOf, highest, sizeOf, stepped } from './plan.ts';
+import { heightOf, sizeOf, stepped } from './plan.ts';
 import { kindIn } from './load.ts';
 import { isWorking, onWork, pause } from './queue.ts';
 
@@ -161,17 +161,14 @@ async function measure(job: AheadJob, signal: AbortSignal): Promise<Found | type
   const width = element.clientWidth;
   if (width < 1) return later;
   if (kind === 'flowchart') {
-    const { parseFlowchart, withPlaces } = await then(import('./flowchart.ts'), signal);
+    const { parseFlowchart, readingJob, withPlaces } = await then(import('./flowchart.ts'), signal);
     const items = parseFlowchart(text, limits);
-    const { nodes, edges, groups, direction, label } = items;
+    const { nodes, direction, label } = items;
     const found = { label, nodes: nodes.length };
     if (view !== 'page' && viewFor(nodes.length) !== view) return { ...found, height: undefined };
     try {
-      const far = { signal, time: patience };
-      const placed = await then(arrange({ nodes, edges, groups, direction }, far), signal);
-      const chart = withPlaces(items, direction, placed);
-      const best = view === 'page' ? chart : await bestFor(items, chart, stepped(width), view, far);
-      return { ...found, height: heightIn(sizeOf(best), width, view) };
+      const placed = await then(arrange(readingJob(items), { signal, time: patience }), signal);
+      return { ...found, height: heightIn(sizeOf(withPlaces(items, direction, placed)), width, view, true) };
     } catch (error) {
       if (signal.aborted) throw error;
       return later;
@@ -191,17 +188,15 @@ async function measure(job: AheadJob, signal: AbortSignal): Promise<Found | type
   return {
     label,
     nodes: undefined,
-    height: heightIn({ width: across, height }, width, view === 'live' ? 'picture' : view),
+    height: heightIn({ width: across, height }, width, view, false),
   };
 }
 
-/** The same height as the CSS gives to the drawing. */
-function heightIn(size: GraphSize, width: number, view: AheadView): number {
-  if (view === 'live') return heightOf(size, stepped(width));
-  const share = Math.min(1, width / size.width);
+/** The same height as the drawing has in the page. */
+function heightIn(size: GraphSize, width: number, view: AheadView, isFlowchart: boolean): number {
   return view === 'page'
-    ? size.height * Math.max(readable, share)
-    : Math.min(highest.picture, size.height * share);
+    ? size.height * Math.max(readable, Math.min(1, width / size.width))
+    : heightOf(size, stepped(width), isFlowchart);
 }
 
 async function work(): Promise<void> {

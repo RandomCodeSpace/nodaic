@@ -111,7 +111,7 @@ describe('the head', () => {
 });
 
 describe('the picture', () => {
-  test('is never wider than its place and never higher than 480 px', async () => {
+  test('is never wider than its place and not high, and all of its text is large enough to read', async () => {
     await page.viewport(1000, 4000);
     const texts = [
       login,
@@ -131,7 +131,13 @@ describe('the picture', () => {
     for (const body of screen.container.querySelectorAll('.nd-diagram-body')) {
       const drawing = find(body, '.nd-graph-drawing, .nd-mermaid-drawing').getBoundingClientRect();
       expect(drawing.width).toBeLessThanOrEqual(body.getBoundingClientRect().width + 1);
-      expect(drawing.height).toBeLessThanOrEqual(481);
+      expect(drawing.height).toBeLessThanOrEqual(body.querySelector('.nd-graph-drawing') ? 321 : 481);
+      // The smallest zoom gives letters of 9 px. The large view has the rest.
+      const { width } = find(body, 'svg[viewBox]').getBoundingClientRect();
+      const [, , inside = 0] = (find(body, 'svg[viewBox]').getAttribute('viewBox') ?? '')
+        .split(' ')
+        .map(Number);
+      expect(width / inside).toBeGreaterThan(0.64);
       expect(find(body, '.nd-graph-paper').scrollWidth).toBeLessThanOrEqual(body.clientWidth + 1);
     }
   });
@@ -221,44 +227,106 @@ describe('the live flowchart', () => {
     await ready(screen.container);
     const [small, large] = [...screen.container.querySelectorAll('.nd-graph')];
     if (!small || !large) throw new Error('A graph is missing.');
-    expect(small.getBoundingClientRect().height).toBeGreaterThanOrEqual(120);
-    expect(small.getBoundingClientRect().height).toBeLessThan(200);
+    expect(small.getBoundingClientRect().height).toBeLessThan(110);
     expect(zoomOf(small)).toBe(1);
-    expect(large.getBoundingClientRect().height).toBe(560);
-    expect(zoomOf(large)).toBeLessThan(1);
-    // All of it is in the view.
-    const frame = large.getBoundingClientRect();
-    for (const node of large.querySelectorAll('.react-flow__node')) {
-      const { left, right, top, bottom } = node.getBoundingClientRect();
-      expect([left >= frame.left, right <= frame.right, top >= frame.top, bottom <= frame.bottom]).toEqual([
-        true,
-        true,
-        true,
-        true,
-      ]);
+    expect(large.getBoundingClientRect().height).toBe(320);
+    expect(zoomOf(large)).toBeCloseTo(0.7);
+    // It starts at its first step, and shows that it goes on.
+    const [frame, first] = [large, nodeOf(large, 'Open the app')].map((part) => part.getBoundingClientRect());
+    if (!frame || !first) throw new Error('There is no first step.');
+    expect(first.top).toBeGreaterThanOrEqual(frame.top);
+    expect(first.left).toBeGreaterThanOrEqual(frame.left);
+    expect(large.querySelector('[data-cut]')).not.toBeNull();
+    expect(small.querySelector('[data-cut]')).toBeNull();
+  });
+
+  test('the live graph and the picture are the same place and the same drawing', async () => {
+    for (const text of [login, chain, 'flowchart LR\n a --> b']) {
+      const screen = await render(<MermaidBlock text={text} defaultView="live" />);
+      await ready(screen.container);
+      const heightOf = (): number =>
+        find(screen.container, '.nd-diagram-body').getBoundingClientRect().height;
+      const live = heightOf();
+      const name = /\[(.+?)\]/.exec(text)?.[1] ?? 'a';
+      const before = nodeOf(screen.container, text === chain ? 's0' : name).getBoundingClientRect();
+      await screen.getByRole('radio', { name: 'Picture' }).click();
+      await expect.poll(() => screen.container.querySelector('.nd-graph-drawing'), slow).not.toBeNull();
+      expect(Math.abs(heightOf() - live)).toBeLessThanOrEqual(1);
+      const after = find(screen.container, '.nd-graph-item').getBoundingClientRect();
+      // The width of the page and the one of the drawing are not the same to the pixel.
+      expect(Math.abs(after.top - before.top)).toBeLessThan(3);
+      expect(Math.abs(after.left - before.left)).toBeLessThan(12);
+      await screen.unmount();
     }
   });
 
-  test('takes the direction that is larger in its width, until the user moves something', async () => {
+  test('shows only what helps to read', async () => {
+    const screen = await render(<MermaidBlock text={login} defaultView="live" />);
+    await ready(screen.container);
+    const isShown = (selector: string): boolean =>
+      [...screen.container.querySelectorAll(selector)].some((part) => {
+        const { width, height } = part.getBoundingClientRect();
+        return width * height > 0 && getComputedStyle(part).opacity !== '0';
+      });
+    expect(isShown('.nd-graph-dots')).toBe(false);
+    expect(isShown('.nd-graph-mark:not([data-icon])')).toBe(false);
+    for (const port of screen.container.querySelectorAll('.nd-graph-port'))
+      expect(getComputedStyle(port, '::before').content).toBe('none');
+    // The project of the library asks for its link.
+    await expect.element(screen.getByRole('link', { name: 'React Flow attribution' })).toBeVisible();
+    // The buttons come with the pointer or with the focus.
+    expect(isShown('.nd-graph-controls')).toBe(false);
+    await userEvent.hover(find(screen.container, '.nd-graph'));
+    await expect.poll(() => isShown('.nd-graph-controls'), slow).toBe(true);
+    await userEvent.unhover(find(screen.container, '.nd-graph'));
+    await expect.poll(() => isShown('.nd-graph-controls'), slow).toBe(false);
+    nodeOf(screen.container, 'Open the app').focus();
+    await expect.poll(() => isShown('.nd-graph-controls'), slow).toBe(true);
+  });
+
+  test('a form of a step is a pill or a sign, and a color of the author is the ground of its card', async () => {
+    const screen = await render(
+      <MermaidBlock
+        text={'flowchart LR\n a([Start]) --> b{Sure?} --> c[Go]\n style c fill:#dc2626'}
+        defaultView="live"
+      />,
+    );
+    await ready(screen.container);
+    const card = (name: string): CSSStyleDeclaration =>
+      getComputedStyle(find(nodeOf(screen.container, name), '.nd-graph-card'));
+    expect(Number.parseFloat(card('Start').borderRadius)).toBeGreaterThan(100);
+    expect(Number.parseFloat(card('Sure?').borderRadius)).toBeLessThan(30);
+    expect(card('Go').backgroundColor).not.toBe(card('Sure?').backgroundColor);
+    expect(nodeOf(screen.container, 'Sure?').querySelector('.nd-graph-mark svg')).not.toBeNull();
+  });
+
+  test('keeps the direction of its author at each width, and the view of the person', async () => {
     const screen = await render(
       <div className="chart-box">
-        <MermaidBlock text={'flowchart LR\n a --> b --> c --> d'} defaultView="live" />
+        <MermaidBlock text={chain} defaultView="live" />
       </div>,
     );
     await ready(screen.container);
     const isDown = (): boolean => {
-      const [a, b] = ['a', 'b'].map((name) => nodeOf(screen.container, name).getBoundingClientRect());
+      const [a, b] = ['s0', 's1'].map((name) => nodeOf(screen.container, name).getBoundingClientRect());
       return (b?.y ?? 0) > (a?.y ?? 0) + 20;
     };
-    await expect.poll(isDown, slow).toBe(true);
+    expect(isDown()).toBe(false);
+    expect(zoomOf(screen.container)).toBeCloseTo(0.7);
     screen.container.firstElementChild?.classList.remove('chart-box');
-    await expect.poll(isDown, slow).toBe(false);
+    await expect.poll(() => zoomOf(screen.container), slow).toBeGreaterThan(0.75);
+    expect(isDown()).toBe(false);
+    nodeOf(screen.container, 's0').focus();
     await screen.getByRole('button', { name: 'Zoom out' }).click();
+    await new Promise((done) => {
+      setTimeout(done, 400);
+    });
+    const own = zoomOf(screen.container);
     screen.container.firstElementChild?.classList.add('chart-box');
     await new Promise((done) => {
       setTimeout(done, 400);
     });
-    expect(isDown()).toBe(false);
+    expect(zoomOf(screen.container)).toBeCloseTo(own);
   });
 
   test('a selected node keeps its connections strong, and Escape ends it', async () => {
@@ -281,15 +349,15 @@ describe('the live flowchart', () => {
     await ready(screen.container);
     const reset = screen.getByRole('button', { name: 'Reset layout' });
     await expect.element(reset).not.toBeInTheDocument();
-    const before = nodeOf(screen.container, 'Done').style.transform;
+    const before = nodeOf(screen.container, 'Login page').style.transform;
     nodeOf(screen.container, 'Open the app').focus();
-    await userEvent.click(nodeOf(screen.container, 'Done'));
+    await userEvent.click(nodeOf(screen.container, 'Login page'));
     await userEvent.keyboard('{Shift>}{ArrowRight}{ArrowRight}{/Shift}');
     await expect.element(reset).toBeVisible();
-    expect(nodeOf(screen.container, 'Done').style.transform).not.toBe(before);
+    expect(nodeOf(screen.container, 'Login page').style.transform).not.toBe(before);
     await reset.click();
     await expect.element(reset).not.toBeInTheDocument();
-    expect(nodeOf(screen.container, 'Done').style.transform).toBe(before);
+    expect(nodeOf(screen.container, 'Login page').style.transform).toBe(before);
   });
 
   test('the wheel, the Space key and one finger belong to the page', async () => {
@@ -320,7 +388,8 @@ describe('the live flowchart', () => {
     await screen.getByRole('button', { name: 'Fit' }).click();
     // Very small nodes are only on a canvas.
     await expect.poll(() => screen.container.textContent.split('Dashboard').length, slow).toBeGreaterThan(1);
-    await expect.poll(() => zoomOf(screen.container), slow).toBeCloseTo(first);
+    // All of it, also if the letters are small then.
+    await expect.poll(() => zoomOf(screen.container), slow).toBeLessThan(first);
     await expect.poll(() => screen.container.querySelectorAll('.react-flow__node').length, slow).toBe(7);
 
     const node = nodeOf(screen.container, 'Dashboard');

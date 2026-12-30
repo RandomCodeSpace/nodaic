@@ -1,6 +1,6 @@
 import { cx } from '@nodaic/ui/internal';
 import type { ForwardedRef, ReactElement } from 'react';
-import { readable } from '../geometry.ts';
+import { readable, windowOf, type Room } from '../geometry.ts';
 import { Paper } from '../paper.tsx';
 import type { Drawing } from './draw.ts';
 import type { NativeProps } from '@nodaic/ui';
@@ -12,11 +12,20 @@ interface DrawingContentProps {
   label: string;
   /** The complete drawing is in its place. It does not scroll. */
   fit?: boolean;
+  /** The place in a text. What has no space in it is outside of the window. */
+  room?: Room | undefined;
 }
 
 /** What is in the figure. A person can always read it, so a wide one moves with a finger or a wheel. */
-export function DrawingContent({ drawing, text, label, fit = false }: DrawingContentProps): ReactElement {
+export function DrawingContent({
+  drawing,
+  text,
+  label,
+  fit = false,
+  room,
+}: DrawingContentProps): ReactElement {
   const { kind, width, height, content, hasLinks, description } = drawing;
+  const shown = room && windowOf({ x: 0, y: 0, width, height }, room);
   return (
     <>
       <Paper width={width} label={label} fit={fit}>
@@ -32,9 +41,10 @@ export function DrawingContent({ drawing, text, label, fit = false }: DrawingCon
           // A picture hides its links from a screen reader.
           role={hasLinks ? 'group' : 'img'}
           aria-label={label}
-          width={width}
-          height={height}
-          viewBox={`0 0 ${String(width)} ${String(height)}`}
+          width={shown?.width ?? width}
+          height={shown?.height ?? height}
+          viewBox={shown?.viewBox ?? `0 0 ${String(width)} ${String(height)}`}
+          data-cut={shown?.isCut || undefined}
         >
           {content}
         </svg>
