@@ -53,6 +53,16 @@ describe('the lanes', () => {
     ).toBe(1);
   });
 
+  test('of two equal groups, the one with the same start keeps its line', () => {
+    const plan = planLinks(rows, [
+      { from: 'a', to: 'c' },
+      { from: 'a', to: 'd' },
+      { from: 'b', to: 'd' },
+      { from: 'b', to: 'f' },
+    ]);
+    expect(plan.lanes).toBe(2);
+  });
+
   test('a circle has two lines', () => {
     expect(
       lanesOf([

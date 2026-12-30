@@ -68,10 +68,9 @@ function clean(places: ReadonlyMap<string, number>, links: readonly GivenLink[])
 /** The largest groups first, so that there are few of them. */
 function bundle(links: readonly PlannedLink[]): Bundle[] {
   const groups = new Map<string, PlannedLink[]>();
-  for (const link of links) {
-    add(groups, `to ${String(link.to)}`, link);
-    add(groups, `from ${String(link.from)}`, link);
-  }
+  // If two groups are equal, the one with the same start is first.
+  for (const link of links) add(groups, `from ${String(link.from)}`, link);
+  for (const link of links) add(groups, `to ${String(link.to)}`, link);
   const free = new Set(links);
   const bundles: Bundle[] = [];
   for (const group of [...groups.values()].toSorted((a, b) => b.length - a.length)) {
