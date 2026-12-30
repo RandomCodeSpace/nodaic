@@ -242,12 +242,13 @@ test('a diagram is text for a screen reader, and has the form of the look', asyn
   await expect(curve).toBeHidden();
 });
 
-// Four parts, so that they run at the same time.
-for (const part of [0, 1, 2, 3])
+// Eight parts, so that they run at the same time and each one is short.
+const parts = 8;
+for (const part of Array.from({ length: parts }, (_, index) => index))
   test(`each page fits at 320 px, part ${String(part + 1)}`, async ({ page }) => {
     test.setTimeout(120_000);
     await page.setViewportSize({ width: 320, height: 680 });
-    for (const path of built.filter((_, index) => index % 4 === part)) {
+    for (const path of built.filter((_, index) => index % parts === part)) {
       await page.goto(basePath + path);
       await start(page);
       expect
