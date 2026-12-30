@@ -122,7 +122,6 @@ export const PictureButton = withRef(function PictureButton(
       className={cx('nd-prose-image', className)}
       data-size={size}
       data-sized={place ? '' : undefined}
-      data-late={place && !sized ? '' : undefined}
       data-there={there ? '' : undefined}
       aria-haspopup="dialog"
     >

@@ -164,17 +164,20 @@ describe('a small picture', () => {
     },
   );
 
-  test('without a size, it gets its form when it comes, and the text below stays', async () => {
+  test('without a size, its place gets the form of the picture when it comes', async () => {
+    let first: number | undefined;
     await render(
-      <>
+      // React runs this before the browser can load the picture.
+      <div ref={(element) => void (first ??= element?.firstElementChild?.getBoundingClientRect().height)}>
         <ProseImage size="small" src={drawing(1800, 420)} alt="Sales" loading="eager" />
-        <p>After it</p>
-      </>,
+      </div>,
     );
-    const top = document.querySelector('p')?.getBoundingClientRect().top;
+    expect(first).toBe(120);
     await isThere();
-    expect([Math.round(boxes().img.width), Math.round(boxes().img.height)]).toEqual([256, 60]);
-    expect(document.querySelector('p')?.getBoundingClientRect().top).toBe(top);
+    const { img, all } = boxes();
+    expect([Math.round(img.width), Math.round(img.height)]).toEqual([256, 60]);
+    // Only the border is around it.
+    expect([Math.round(all.width), Math.round(all.height)]).toEqual([258, 62]);
     await expectNoFaults();
   });
 

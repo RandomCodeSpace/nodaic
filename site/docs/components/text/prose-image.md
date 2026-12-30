@@ -29,7 +29,8 @@ shows the picture. Without the property, the picture loads only when it comes ne
 With `size="small"`, the picture is complete and in its own form, at most 7.5 rem high and 16 rem wide. It never becomes larger
 than it is. Use it for a picture that a person sent, for example a screenshot: a person can still see what it is.
 
-- Give `width` and `height`. Then its place has the correct form from the start. Without them, the place keeps its height.
+- Give `width` and `height`. Then its place has the correct form from the start. Without them, the place is 7.5 rem high until
+  the picture is there, and a lower picture moves the text below it one time.
 - For some thumbnails in one line, use an [Image strip](../data/image-strip.md). They all have one height, so the sides of a
   very wide picture are cut.
 

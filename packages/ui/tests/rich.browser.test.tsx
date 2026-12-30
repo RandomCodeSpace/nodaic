@@ -890,6 +890,61 @@ test('the names of a compact description list are as wide as the longest one, an
   expect(starts()[0]).toBeLessThanOrEqual(width * 0.4 + 20);
 });
 
+/** How wide the first column is, and how wide the words of its longest name are. */
+const widths = (): { column: number; words: number }[] =>
+  [...document.querySelectorAll('dl')].map((list) => ({
+    column: Number.parseFloat(getComputedStyle(list).gridTemplateColumns),
+    words: Math.max(
+      ...[...list.querySelectorAll('dt')].map((name) => {
+        const range = document.createRange();
+        range.selectNodeContents(name);
+        return range.getBoundingClientRect().width;
+      }),
+    ),
+  }));
+
+describe('a compact description list in a text', () => {
+  const short = (
+    <DescriptionList
+      compact
+      items={[
+        { key: 'a', label: 'Checks', value: 'All passed' },
+        { key: 'b', label: 'Open', value: 'The date' },
+      ]}
+    />
+  );
+  test('that is alone gives the names only the room of their words', async () => {
+    await page.viewport(900, 600);
+    await render(<Prose>{short}</Prose>);
+    const [one] = widths();
+    expect(one?.words).toBeGreaterThan(20);
+    expect(one?.column).toBeLessThanOrEqual((one?.words ?? 0) + 1);
+  });
+
+  test('has the same start as a second one, and as a list with words as marks', async () => {
+    await page.viewport(900, 600);
+    const screen = await render(
+      <Prose>
+        {short}
+        <p>Text</p>
+        {facts('A longer name')}
+      </Prose>,
+    );
+    const [first, second] = widths();
+    expect(first?.column).toBe(112);
+    expect(second?.column).toBe(112);
+    await screen.rerender(
+      <Prose>
+        {short}
+        <List marks="word">
+          <ListItem mark="Build" title="One" />
+        </List>
+      </Prose>,
+    );
+    expect(widths()[0]?.column).toBe(112);
+  });
+});
+
 const answer = (index: number): ReactElement => (
   <Prose key={index} compact>
     <h2>Title</h2>

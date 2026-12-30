@@ -127,7 +127,8 @@ describe('what the reader reads never moves', () => {
     // In WebKit, a turn stops the smooth way of the turn before it, so fast turns move the box only by a quarter. It needs
     // longer turns, and nobody knows how many. So the place is the end, and not a number of turns.
     const delta = { y: server.browser === 'webkit' ? -360 : -120 };
-    const limit = performance.now() + 15_000;
+    // On the computers of CI, WebKit needed 10 to 16 seconds.
+    const limit = performance.now() + 35_000;
     let heard = 0;
     view().addEventListener('wheel', () => (heard += 1), { passive: true });
     let turns = 0;
@@ -151,7 +152,7 @@ describe('what the reader reads never moves', () => {
     ).toBeGreaterThan(-1);
     expect(Math.max(...steps)).toBeLessThan(500);
     expect(inOrder()).toBe(true);
-  }, 40_000);
+  }, 60_000);
 
   test('a little above the end too, while rows and pages come in above it', async () => {
     await page.viewport(700, 600);

@@ -123,21 +123,11 @@
       background: none;
     }
 
-    /* Nobody knows the size. The place keeps its height, so no text moves when the picture comes. */
+    /* Nobody knows the size before the picture is there. Then the place gets the form of the picture. */
     &:not([data-sized]) {
       inline-size: 10rem;
       block-size: 7.5rem;
       aspect-ratio: auto;
-    }
-
-    &[data-late] {
-      align-items: flex-start;
-      min-block-size: 7.5rem;
-      background: none;
-
-      & > img {
-        border-radius: inherit;
-      }
     }
 
     /* A person can also read dark letters on a transparent ground in the dark. */

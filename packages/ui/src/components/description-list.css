@@ -87,6 +87,11 @@
     & dd {
       flex-basis: 7rem;
     }
+
+    /* The grid says how wide its names are. */
+    &[data-compact] dt {
+      inline-size: auto;
+    }
   }
 
   /* Alone in a text, the names take only the room of their words. */
