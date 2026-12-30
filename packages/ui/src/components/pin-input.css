@@ -50,6 +50,7 @@
     line-height: 1;
 
     &[data-active] {
+      background: var(--nd-field-focus);
       outline: 2px solid var(--nd-focus);
       outline-offset: -1px;
     }

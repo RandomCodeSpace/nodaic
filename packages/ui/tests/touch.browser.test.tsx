@@ -16,7 +16,7 @@ import {
   SearchInput,
   ShellBlock,
 } from '../src/index.ts';
-import { finger, small } from './finger.ts';
+import { drawn, finger, small } from './finger.ts';
 import { inside, parts } from './parts.tsx';
 import './setup.ts';
 
@@ -79,6 +79,7 @@ describe.runIf(server.browser === 'chromium')('with a finger', () => {
   ];
   test.each(examples)('%s has areas of 44 px', async (_, part) => {
     await render(part);
+    await drawn();
     // A button in a line of a change or of a file is as high as the line. A higher one would lie on the next line.
     expect(small('.nd-diff-add, .nd-code-view-press, .nd-code-view-gone')).toEqual([]);
   });

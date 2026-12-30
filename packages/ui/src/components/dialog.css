@@ -238,6 +238,11 @@
     color: var(--nd-dim);
   }
 
+  /* A question says there what a person loses, so it is as clear as each text. */
+  .nd-confirm > .nd-modal-description {
+    color: var(--nd-text);
+  }
+
   .nd-modal-before {
     flex: none;
   }

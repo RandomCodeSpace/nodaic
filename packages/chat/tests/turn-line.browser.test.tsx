@@ -1,7 +1,7 @@
 import './setup.ts';
 import { Button, Duration } from '@nodaic/ui';
 import type { ReactElement } from 'react';
-import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, onTestFinished, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import { clockState } from '../../ui/src/components/clock.ts';
@@ -119,14 +119,15 @@ test('the arrow shows with the pointer and with the focus, and moves nothing', a
   const width = document.querySelector('.nd-turn-lead')?.getBoundingClientRect().width;
   for (const part of ['.nd-turn-lead', '.nd-work-line']) {
     await userEvent.hover(page.getByRole('button', { name: 'Before' }));
-    expect(arrow(part)).toBe('0');
+    // Quiet, but always there: without it, the line looks like a text.
+    expect(arrow(part)).toBe('0.6');
     await userEvent.hover(page.elementLocator(document.querySelector(part) ?? document.body));
     expect(arrow(part)).toBe('1');
   }
   await userEvent.hover(page.getByRole('button', { name: 'Before' }));
   document.querySelector<HTMLElement>('button')?.focus();
   await userEvent.keyboard('{Tab}');
-  expect([arrow('.nd-turn-lead'), arrow('.nd-work-line')]).toEqual(['1', '0']);
+  expect([arrow('.nd-turn-lead'), arrow('.nd-work-line')]).toEqual(['1', '0.6']);
   expect(document.querySelector('.nd-turn-lead')?.getBoundingClientRect().width).toBe(width);
 });
 
@@ -158,6 +159,11 @@ test.each(['paper', 'transit'] as const)(
 );
 
 test('only the words and the points of a line that runs have a color', async () => {
+  // The mouse of the test before can lie on the line, and then its words are stronger.
+  document.documentElement.style.pointerEvents = 'none';
+  onTestFinished(() => {
+    document.documentElement.style.pointerEvents = '';
+  });
   await render(
     <TurnLine state="running" doing="Reads" time="4s" detail="Text">
       A fact

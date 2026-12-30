@@ -43,6 +43,12 @@
     &[data-size='tiny'] > svg {
       inline-size: 0.875rem;
       block-size: 0.875rem;
+
+      /* A person holds a phone farther away, and the finger covers the button. */
+      @media (pointer: coarse) {
+        inline-size: 1rem;
+        block-size: 1rem;
+      }
     }
 
     &[data-variant='link'] > svg {
@@ -457,6 +463,10 @@
 
       &[data-size='tiny'] {
         --nd-button-side: calc(0.3125rem - 1px);
+
+        @media (pointer: coarse) {
+          --nd-button-side: calc(0.25rem - 1px);
+        }
       }
     }
   }

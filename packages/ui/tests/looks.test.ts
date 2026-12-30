@@ -48,6 +48,11 @@ const text: readonly (readonly [string, readonly string[]])[] = [
   // In a part that is selected, they are `ink` and `dim`.
   ['on-selected-dim', ['selected', 'thumb']],
   ['on-thumb', ['thumb']],
+  // A selected text keeps its color.
+  ...['ink', 'text', 'dim', 'link'].map((word) => [word, ['selection']] as const),
+  // What a person writes
+  ['ink', ['field-focus']],
+  ['dim', ['field-focus']],
   ['on-warning-soft', ['warning-soft']],
   ['on-mark', ['mark']],
   ['on-mark-current', ['mark-current']],
@@ -191,7 +196,7 @@ describe.each(looks)('%s', (name) => {
         const line = over(color(look, 'control-line', scheme), on('field-fill', surface));
         const value = contrast(line, color(look, surface, scheme));
         expect(value, surface).toBeGreaterThanOrEqual(3);
-        if (name === 'paper') expect(value, surface).toBeLessThan(3.6);
+        if (name === 'paper') expect(value, surface).toBeLessThan(5.5);
       }
     });
 
