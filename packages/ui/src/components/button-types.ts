@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import type { Name } from './closed-types.ts';
+import type { Name, ReasonOf } from './closed-types.ts';
 import type { NativeProps } from './native-props.ts';
 import type { Tone } from './tone.ts';
 
@@ -74,7 +74,7 @@ export interface IconButtonBase<
    * Why it is off. The title of the button and the menu of a held `Message` show it, and a screen reader says it. A reason
    * without `disabled` does not compile. This is no `Off`, because then a `variant` that can have two values would not fit.
    */
-  reason?: Disabled extends boolean ? string | undefined : undefined;
+  reason?: ReasonOf<Disabled>;
   children: ReactNode;
 }
 
