@@ -167,6 +167,7 @@ function Following({
       observer.disconnect();
       going.current?.stop();
       clearTimeout(rising.current);
+      reading.end();
     };
   }, []);
 

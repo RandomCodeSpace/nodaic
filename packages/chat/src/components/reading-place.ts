@@ -22,7 +22,12 @@ export interface ReadingPlace {
   scrolled: (draw: boolean) => void;
   /** The list follows its end now, so the old place has no meaning. */
   forget: () => void;
+  /** The list goes away. */
+  end: () => void;
 }
+
+/** The list rests if nothing scrolled for so long, in milliseconds. */
+const rests = 150;
 
 /** The first of these that ends below the edge. Each one is below the one before it. */
 function firstBelow(all: ArrayLike<Element>, edge: number, from: number, to: number): number {
@@ -65,22 +70,27 @@ export function readingPlace(view: HTMLElement, list: HTMLElement): ReadingPlace
     return { first: firstBelow(all, line, slot(list.firstElementChild), last), last };
   };
 
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  /** The last moment of a scroll. */
+  let moved = -Infinity;
+
   /** These had their real height one time, and the browser remembers it. */
   let known = new WeakSet<Element>();
   let width = 0;
 
   /**
    * Draws the messages above the point, up to two screens above the visible part. Firefox and WebKit draw a message only
-   * when it comes into view. That is too late: its real height would move the text for one picture.
+   * when it comes into view. That is too late: its real height would move the text for one picture. It draws only if a new
+   * message is nearer than `soon`, in screens.
    */
-  const drawAbove = (point: Point): boolean => {
+  const drawAbove = (point: Point, soon = 0.5): boolean => {
     if (anchored) return false;
     if (width !== list.clientWidth) known = new WeakSet();
     width = list.clientWidth;
     const { top } = view.getBoundingClientRect();
     const end = point.element.getBoundingClientRect().top;
     // Each time costs a layout of the list. So it draws many at once, and only when the reader comes near.
-    const next = messagesFrom(top - Math.max(view.clientHeight / 2, 300));
+    const next = messagesFrom(top - Math.max(view.clientHeight, 600) * soon);
     let index = next.first;
     while (index < next.last && known.has(list.children[index] ?? list)) index += 1;
     const unknown = list.children[index];
@@ -147,14 +157,14 @@ export function readingPlace(view: HTMLElement, list: HTMLElement): ReadingPlace
     // new end, and that is no scroll of the reader.
     const { scrollTop, scrollHeight, clientHeight } = view;
     const cut = scrollTop < position && scrollHeight < full && scrollHeight - scrollTop - clientHeight < 2;
-    const moved = cut ? 0 : scrollTop - position;
-    for (const each of points) each.top -= moved;
-    const by = (): number =>
+    const by = cut ? 0 : scrollTop - position;
+    for (const each of points) each.top -= by;
+    const gone = (): number =>
       point.element.getBoundingClientRect().top - view.getBoundingClientRect().top - point.top;
     let wrong = false;
     // Messages with new heights can bring more of them into the room above.
     for (let turn = 0; turn < 5; turn += 1) {
-      const away = by();
+      const away = gone();
       // Relative, so that a scroll with the wheel or a finger goes on.
       if (Math.abs(away) >= 1) {
         wrong = true;
@@ -167,19 +177,45 @@ export function readingPlace(view: HTMLElement, list: HTMLElement): ReadingPlace
     full = view.scrollHeight;
     // The wished place stays, because WebKit scrolls only by complete pixels and the rests would become a sum. At the
     // two ends of the list, the place cannot be reached.
-    if (wrong && Math.abs(by()) > 2) mark();
+    if (wrong && Math.abs(gone()) > 2) mark();
     // From here, the browser does it alone.
     if (anchored && position >= 1) points = [];
   };
 
+  /**
+   * Draws the messages above before the reader comes to them. A correction in a scroll costs time, and WebKit on Linux stops
+   * the turn of the wheel with it.
+   */
+  const rest = (): void => {
+    timer = undefined;
+    if (performance.now() - moved < rests) {
+      later();
+      return;
+    }
+    const follows = points.length === 0;
+    if (follows) mark();
+    const drew = points[0] !== undefined && drawAbove(points[0], 1.5);
+    // The end counts, and not the place. The observer of the sizes goes there.
+    if (follows) points = [];
+    else if (drew) hold(true);
+  };
+  const later = (): void => {
+    if (!anchored) timer ??= setTimeout(rest, rests);
+  };
+
   return {
-    mark,
+    mark: () => {
+      moved = performance.now();
+      mark();
+    },
     // An observer of sizes must not change more sizes, or the browser reports a loop.
     hold: () => hold(false),
     changed: () => {
       if (points.length > 0) hold(true);
     },
     scrolled: (draw) => {
+      moved = performance.now();
+      later();
       // The event of a correction
       if (points.length > 0 && view.scrollTop === position) return;
       if (!anchored && points.length > 0) hold(draw);
@@ -189,6 +225,8 @@ export function readingPlace(view: HTMLElement, list: HTMLElement): ReadingPlace
     },
     forget: () => {
       points = [];
+      later();
     },
+    end: () => clearTimeout(timer),
   };
 }
