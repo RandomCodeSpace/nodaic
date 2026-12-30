@@ -382,13 +382,15 @@ describe('many rows', () => {
     await expect.element(bar).toBeVisible();
     const top = one('thead').getBoundingClientRect().top;
     const background = (): string => getComputedStyle(one('thead')).backgroundColor;
-    expect(background()).toBe('rgba(0, 0, 0, 0)');
+    // Rows go below it, so its ground is closed from the start.
+    const own = background();
+    expect(own).not.toBe('rgba(0, 0, 0, 0)');
     await bar.click();
     const back = page.getByRole('button', { name: /^26 rows ?\. Go to the first row$/ });
     await expect.element(back).toBeVisible();
     expect(box().scrollTop + box().clientHeight).toBeGreaterThanOrEqual(box().scrollHeight - 1);
     expect(one('thead').getBoundingClientRect().top).toBeCloseTo(top, 0);
-    expect(background()).not.toBe('rgba(0, 0, 0, 0)');
+    expect(background()).toBe(own);
     const last = [...document.querySelectorAll('tr[data-row]')].at(-1)?.getBoundingClientRect();
     expect(last?.bottom).toBeLessThanOrEqual(box().getBoundingClientRect().bottom + 1);
   });
