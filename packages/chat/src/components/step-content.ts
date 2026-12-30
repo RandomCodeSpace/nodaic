@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { Children, isValidElement, type ReactNode } from 'react';
 
 /** With a function, the application makes the content only when it shows. */
 export type StepContent = ReactNode | (() => ReactNode);
@@ -18,4 +18,15 @@ export type Filled<Words extends ReactNode> = Words extends '' ? 'This text must
 /** `cond && <X />` gives `false`, and React draws nothing for it. */
 export function given(part: StepContent): boolean {
   return part !== undefined && part !== null && part !== false && part !== '';
+}
+
+/** The number of letters that are easy to count. A component that writes its own text, for example `DiffCount`, has none. */
+export function lettersOf(part: ReactNode): number {
+  let letters = 0;
+  Children.forEach(part, (one) => {
+    if (typeof one === 'string') letters += one.length;
+    else if (typeof one === 'number') letters += String(one).length;
+    else if (isValidElement<{ children?: ReactNode }>(one)) letters += lettersOf(one.props.children);
+  });
+  return letters;
 }

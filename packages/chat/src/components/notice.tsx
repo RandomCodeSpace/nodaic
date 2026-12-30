@@ -9,7 +9,7 @@ import type { NativeProps, Tone } from '@nodaic/ui';
 interface NoticeBase<Words extends ReactNode> extends Omit<NativeProps<'div'>, 'children'> {
   /** What happened, in one sentence. */
   children: Filled<Words>;
-  /** The kind of the notice. Without it, there is a small mark. */
+  /** The kind of the notice. Without it, the words start at the edge of the text. */
   icon?: ReactElement;
   /** The meaning. The color is never the only sign, so the words must say it too. */
   tone?: Tone;
@@ -50,7 +50,7 @@ export const Notice = withRef(function Notice<Words extends ReactNode>(
   const shown = folds && (open ?? own);
   const line = (
     <>
-      <span className={icon ? 'nd-work-mark nd' : 'nd-work-mark nd-work-stop nd'}>{icon}</span>
+      {icon ? <span className="nd-work-mark nd">{icon}</span> : null}
       <span className="nd-work-title nd">{children}</span>{' '}
       {given(time) ? <span className="nd-work-time nd">{time}</span> : null}
     </>
@@ -61,6 +61,7 @@ export const Notice = withRef(function Notice<Words extends ReactNode>(
       ref={ref}
       className={cx('nd-work nd-work-alone nd-notice nd-chat', className)}
       data-wrap=""
+      data-plain={icon ? undefined : ''}
       data-tone={toneOrNone(tone)}
     >
       {folds ? (
@@ -68,7 +69,6 @@ export const Notice = withRef(function Notice<Words extends ReactNode>(
           type="button"
           className="nd-work-line nd"
           data-folds=""
-          data-untimed={given(time) ? undefined : ''}
           aria-expanded={shown}
           onClick={() => {
             setOwn(!shown);

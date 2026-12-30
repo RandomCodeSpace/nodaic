@@ -15,6 +15,7 @@ export default function Alone(): ReactElement {
         title="Which months do you need?"
         stateLabel="Answered"
         result="January to March"
+        strongResult
         detail={<p>You had this choice: all months, January to March, or only March.</p>}
       />
     </>

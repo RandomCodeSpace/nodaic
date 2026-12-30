@@ -1,7 +1,7 @@
 import './setup.ts';
 import '../../ui/src/looks/paper-fonts.css';
 import '../../ui/src/looks/transit-fonts.css';
-import { Button, Duration, FileIcon } from '@nodaic/ui';
+import { Button, DiffCount, Duration, FileIcon } from '@nodaic/ui';
 import { memo, useState, type ReactElement, type ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
@@ -437,4 +437,148 @@ test('a turn that waits says it with a tone, and nothing moves', async () => {
   await expect.element(page.getByText('Waits for you')).toHaveAttribute('data-tone', 'attention');
   await expect.element(page.getByText('Interrupted')).toHaveAttribute('data-tone', 'warning');
   expect(document.querySelector('.nd-spinner')).toBeNull();
+});
+
+const lineOf = (part: Element | null): number => {
+  // An element without a size on the line of the text gives the place of the line.
+  const mark = Object.assign(document.createElement('span'), { className: 'line-mark' });
+  mark.style.cssText = 'display: inline-block; width: 0; height: 0';
+  part?.append(mark);
+  const { bottom } = mark.getBoundingClientRect();
+  mark.remove();
+  return bottom;
+};
+
+test('all texts of a row stand on one line, and the mark is in its middle', async () => {
+  for (const look of ['paper', 'transit'] as const) {
+    setLook(look, 'light');
+    const screen = await render(
+      <StepList clocks>
+        <Step clock="09:14" title="Read" result="3 lines" time="2s" detail="Text" />
+      </StepList>,
+    );
+    const lines = ['clock', 'title', 'result', 'time'].map((name) =>
+      lineOf(document.querySelector(`.nd-work-${name}`)),
+    );
+    expect(Math.max(...lines) - Math.min(...lines)).toBeLessThan(0.75);
+    const mark = place('mark');
+    const row = document.querySelector('.nd-work-line')?.getBoundingClientRect() ?? new DOMRect();
+    expect((mark.top + mark.bottom) / 2).toBeCloseTo((row.top + row.bottom) / 2, 0);
+    await screen.unmount();
+  }
+});
+
+const cut = (name: string): boolean => {
+  const part = document.querySelector(`.nd-work-${name}`);
+  return (part?.scrollWidth ?? 0) > (part?.clientWidth ?? 0) + 1;
+};
+
+test('a long result is cut before the title, and a short one keeps all its letters', async () => {
+  const title = 'Compared the invoices of January and February';
+  const result = 'Two of the tests failed because the server was away for a long time';
+  const screen = await render(
+    <Room width={520}>
+      <Step title={title} result={result} time="2s" />
+    </Room>,
+  );
+  expect([cut('title'), cut('result')]).toEqual([false, true]);
+  await screen.rerender(
+    <Room width={520}>
+      <Step title={title.repeat(2)} result="2 failed" time="2s" />
+    </Room>,
+  );
+  expect([cut('title'), cut('result')]).toEqual([true, false]);
+});
+
+test('on a phone, a long result takes no room from the title', async () => {
+  await render(
+    <Room width={340}>
+      <Step title="Compared the invoices" result={'A long result. '.repeat(9)} time="2s" />
+    </Room>,
+  );
+  const title = document.querySelector('.nd-work-title');
+  expect(title?.scrollWidth).toBeLessThanOrEqual(title?.clientWidth ?? 0);
+  expect(place('time').right).toBeLessThanOrEqual(place('line').right + 1);
+});
+
+test('the parts below a step start at its title, also with a long clock', async () => {
+  await render(
+    <StepList clocks>
+      <Step clock="9:05 AM" title="Read" detail="Text" defaultOpen below="Text" />
+      <Step clock="10:00 AM" title="Read" />
+    </StepList>,
+  );
+  const titles = [...document.querySelectorAll('.nd-work-title')].map(
+    (title) => title.getBoundingClientRect().left,
+  );
+  expect(new Set(titles).size).toBe(1);
+  for (const name of ['detail', 'below']) {
+    const part = document.querySelector(`.nd-work-${name}`);
+    const start = Number.parseFloat(part ? getComputedStyle(part).paddingInlineStart : '0');
+    expect(place(name).left + start).toBeCloseTo(titles[0] ?? 0, 0);
+  }
+});
+
+const color = (name: string): string => {
+  const part = document.querySelector(`.nd-work-${name}`);
+  return part ? getComputedStyle(part).color : '';
+};
+
+test('says its subject first, and can have a strong result', async () => {
+  await render(<Step subject="Ada" title="asks for a month" result="March" strongResult detail="Text" />);
+  await expect
+    .element(page.getByRole('button', { name: 'Ada asks for a month Done March', exact: true }))
+    .toBeVisible();
+  // The pointer of an earlier test can be over the title.
+  expect(color('result')).toBe(color('subject'));
+});
+
+const middle = (mark: Element | undefined): number => {
+  const { top, bottom } = mark?.getBoundingClientRect() ?? new DOMRect();
+  return (top + bottom) / 2;
+};
+
+test('a line joins the steps, and stops at a pause and at the end', async () => {
+  await render(
+    <StepList joined>
+      <Step title="One" />
+      <Step title="Two" detail="Text" defaultOpen />
+      <Step title="Three" />
+      <StepPause>2h without work</StepPause>
+      <Step title="Four" />
+    </StepList>,
+  );
+  const steps = [...document.querySelectorAll('.nd-work')];
+  const lines = steps.map((step) => getComputedStyle(step, '::before'));
+  expect(lines.map(({ content }) => content !== 'none')).toEqual([true, true, false, false]);
+  // It ends in the middle of the next mark, also below a step that is open.
+  const marks = [...document.querySelectorAll('.nd-work-mark')];
+  const step = steps[1]?.getBoundingClientRect() ?? new DOMRect();
+  expect(step.bottom - Number.parseFloat(lines[1]?.bottom ?? '0')).toBeCloseTo(middle(marks[2]), 0);
+});
+
+test('a notice without an icon starts at the edge of the text', async () => {
+  await render(
+    <Notice detail="More" defaultOpen>
+      The connection was away.
+    </Notice>,
+  );
+  expect(document.querySelector('.nd-work-mark')).toBeNull();
+  expect(place('title').left).toBe(place('line').left);
+  const detail = document.querySelector('.nd-work-detail');
+  expect(detail ? getComputedStyle(detail).paddingInlineStart : '').toBe('0px');
+});
+
+test.each([
+  ['paper', 390],
+  ['transit', 390],
+  ['transit', 800],
+] as const)('the counts of lines in a result are complete in %s at %i px', async (look, width) => {
+  setLook(look, 'light');
+  await page.viewport(width, 600);
+  await render(<Step title="Changed a file" result={<DiffCount added={12} removed={3} />} />);
+  const [result, count] = ['.nd-work-result', '.nd-diff-plus'].map((part) =>
+    document.querySelector(part)?.getBoundingClientRect(),
+  );
+  expect(count?.bottom).toBeLessThanOrEqual((result?.bottom ?? 0) + 0.5);
 });
