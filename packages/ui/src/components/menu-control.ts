@@ -5,6 +5,7 @@
 import { flushSync } from 'react-dom';
 import { areaAttribute, buttonAttribute } from './menu-attributes.ts';
 import type { OpenReason } from './popup.ts';
+import { guardPress, isGuarded, swallow, watchPresses } from './press-guard.ts';
 
 export interface Point {
   x: number;
@@ -70,8 +71,6 @@ export function addLayer(layer: Layer): () => void {
 
 // What the user does
 
-/** After a press that closed or opened something, the rest of this press does nothing in the page. */
-let swallowed = false;
 /** A finger or a pen made the last press. Not each browser says it in its event for the menu. */
 let byFinger = false;
 /** The button that the mouse pressed. Its click is a part of the same press. */
@@ -179,6 +178,7 @@ function openArea(area: Element, point: Point | undefined): void {
 
 function listen(page: Document): void {
   pages.add(page);
+  watchPresses(page);
   const view = page.defaultView ?? window;
   const on = <Type extends keyof WindowEventMap>(
     type: Type,
@@ -187,7 +187,6 @@ function listen(page: Document): void {
   ): void => view.addEventListener(type, run, { capture });
 
   on('pointerdown', (event) => {
-    swallowed = false;
     pressed = null;
     drag = null;
     clearTimeout(hold);
@@ -210,16 +209,9 @@ function listen(page: Document): void {
     drag = { x: event.clientX, y: event.clientY, time: performance.now() };
     toggle(control, 'list');
   });
-  on('pointerup', (event) => {
-    clearTimeout(hold);
-    swallow(event);
-  });
-  on('mouseup', swallow);
+  on('pointerup', () => clearTimeout(hold));
   on('click', (event) => {
-    if (swallow(event)) {
-      swallowed = false;
-      return;
-    }
+    if (swallow(event)) return;
     const control = controlOf(event.target, buttonAttribute);
     // A press with a key or from a screen reader has no `mousedown`.
     if (control && control !== pressed) toggle(control, event.detail === 0 ? 'first' : 'list');
@@ -228,7 +220,7 @@ function listen(page: Document): void {
   on('contextmenu', (event) => {
     clearTimeout(hold);
     const byKey = performance.now() - keyed < 500;
-    if (byKey || layerOf(event.target) || swallowed) {
+    if (byKey || layerOf(event.target) || isGuarded()) {
       event.preventDefault();
       return;
     }
@@ -237,13 +229,12 @@ function listen(page: Document): void {
     if (!area || isField(event.target)) return;
     event.preventDefault();
     const point = { x: event.clientX, y: event.clientY };
-    swallowed = byFinger;
+    guardPress(byFinger);
     drag = { ...point, time: performance.now() };
     openArea(area, point);
-    if (swallowed) startFinger(point);
+    if (byFinger) startFinger(point);
   });
   on('keydown', () => {
-    swallowed = false;
     pressed = null;
   });
   // The last listener of the page, so a list that uses the arrow keys itself has them.
@@ -282,14 +273,6 @@ function isField(target: EventTarget | null): boolean {
   return (elementOf(target)?.closest(field) ?? null) !== null;
 }
 
-/** Stops the rest of a press that the menu used. */
-function swallow(event: Event): boolean {
-  if (!swallowed) return false;
-  event.preventDefault();
-  event.stopPropagation();
-  return true;
-}
-
 /**
  * The menu came while the finger is down. An item can lie under it, for example in a low window. This finger must not run
  * that item when it goes up: only a clear way to a different one, or a new press, does.
@@ -323,7 +306,7 @@ function waitForHold(event: PointerEvent): void {
   hold = setTimeout(() => {
     end();
     // The finger comes up over the row, and this is no press of the row.
-    swallowed = true;
+    guardPress(true);
     openArea(area, { x, y });
     startFinger(now);
   }, 500);
@@ -384,7 +367,7 @@ function press(event: PointerEvent): void {
   if (above && first.control && !above.contains(first.control)) return;
   // A right click and the button of a different menu do their work at once. All other presses only close the menu.
   if (event.button === 0 && !button) {
-    swallowed = true;
+    guardPress(true);
     swallow(event);
   }
   close(first, 'outside');
@@ -405,9 +388,9 @@ function release(event: PointerEvent): void {
   if (isFinger && item !== null && item === from.under) return;
   if (layerOf(target)) {
     // The rest of the press that opened the menu is for nobody, but this one is for the item.
-    swallowed = false;
+    guardPress(false);
     item?.click();
-    swallowed = isFinger;
+    guardPress(isFinger);
   } else if (!firstOf(layer).control?.contains(target)) close(firstOf(layer), 'outside');
 }
 

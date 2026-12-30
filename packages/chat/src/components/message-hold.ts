@@ -1,5 +1,7 @@
 // A long press on a message opens its actions as a menu. One set of listeners is for all messages of a page.
 
+import { areaAttribute, guardPress, watchPresses } from '@nodaic/ui/internal';
+
 const wait = 500;
 const pages = new WeakSet<Document>();
 let held: HTMLElement | null = null;
@@ -8,8 +10,6 @@ let part: Element | null = null;
 /** Where the message stood when its menu opened, and where the finger was. */
 let heldTop = 0;
 let fingerTop = 0;
-/** The finger that opened the menu is still down. Its click is not for a button that came below it. */
-let fresh = false;
 
 /** The space between the menu and the edge of the view: at the sides, and above and below. */
 const side = 16;
@@ -27,7 +27,6 @@ function release(): void {
   for (const name of ['translate', '--nd-held-wide', '--nd-held-high']) menu?.style.removeProperty(name);
   held = null;
   part = null;
-  fresh = false;
 }
 
 function hasSelection(): boolean {
@@ -84,7 +83,8 @@ function hold(message: HTMLElement, finger: number): void {
   if (hasSelection()) return;
   release();
   held = message;
-  fresh = true;
+  // The finger comes up over a link, a picture or a button of the menu, and this is no press of it.
+  guardPress(true);
   heldTop = message.getBoundingClientRect().top;
   fingerTop = finger;
   part = message.closest('.nd-conversation-list > *');
@@ -103,27 +103,39 @@ function hasPopup(): boolean {
   return Boolean(held && menuOf(held)?.querySelector('[aria-expanded="true"]'));
 }
 
+/** A long press here is for something else: the text of a field, the buttons of the menu, or a menu of the application. */
+function keepsHold(target: Element): boolean {
+  const field = 'input:not([type=checkbox], [type=radio]), textarea, select, [contenteditable]';
+  const own = target.closest(`${field}, .nd-message-actions, [${areaAttribute}]`);
+  return own !== null && target.closest('.nd-message')?.contains(own) === true;
+}
+
 export function listenToHolds(): void {
   if (pages.has(document)) return;
   pages.add(document);
+  watchPresses(document);
   let timer: ReturnType<typeof setTimeout> | undefined;
   let pressed: HTMLElement | null = null;
   let from = { x: 0, y: 0 };
+  /** The link below the finger, also outside of a message. */
+  let touched: Element | null = null;
   const stop = (): void => {
     clearTimeout(timer);
     pressed = null;
+    touched = null;
   };
   document.addEventListener(
     'pointerdown',
     ({ target, pointerType, clientX: x, clientY: y }) => {
       stop();
-      fresh = false;
       if (!(target instanceof Element)) return;
       const actions = target.closest('.nd-message-actions');
       // The press can be in the menu of one of the buttons. It is above the page, and its button must stay until its end.
       const above = hasPopup() && target.closest('.nd-positioner, dialog, [role=dialog]');
       if (held && !above && !(actions && held.contains(actions))) release();
-      if (pointerType !== 'touch' || target.closest('a, button, input, textarea, select, summary')) return;
+      if (pointerType !== 'touch') return;
+      touched = target.closest('a[href]');
+      if (keepsHold(target)) return;
       const message = target.closest<HTMLElement>('.nd-message[data-actions="over"]');
       if (!message || message === held) return;
       pressed = message;
@@ -143,9 +155,15 @@ export function listenToHolds(): void {
   document.addEventListener('pointercancel', stop);
   // Android has its own menu for a long press.
   document.addEventListener('contextmenu', (event) => {
-    if (!pressed) return;
-    if (pressed !== held) hold(pressed, from.y);
-    if (held) event.preventDefault();
+    if (pressed) {
+      if (pressed !== held) hold(pressed, from.y);
+      if (held) event.preventDefault();
+      // Outside of such a message, the menu of the browser stays. But the finger must not press the link below this menu.
+    } else if (touched && !event.defaultPrevented) guardPress(true);
+  });
+  // A finger that holds a link or a picture and then moves would drag it.
+  document.addEventListener('dragstart', (event) => {
+    if (pressed) event.preventDefault();
   });
   document.addEventListener('selectionchange', () => {
     if (held && hasSelection()) release();
@@ -162,16 +180,6 @@ export function listenToHolds(): void {
     // A button with a menu of its own needs the actions for longer, and one that is off does nothing.
     if (!button.matches('[aria-haspopup], [aria-disabled="true"]')) release();
   });
-  document.addEventListener(
-    'click',
-    (event) => {
-      if (!held || !fresh || event.detail === 0) return;
-      fresh = false;
-      event.preventDefault();
-      event.stopPropagation();
-    },
-    { capture: true },
-  );
   document.addEventListener('keydown', ({ key }) => {
     if (key === 'Escape') release();
   });

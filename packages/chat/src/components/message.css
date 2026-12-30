@@ -240,6 +240,11 @@
       }
     }
 
+    /* A long press on a link or a picture opens the menu of the message, and not the one of iOS. */
+    @media (pointer: coarse) {
+      -webkit-touch-callout: none;
+    }
+
     & .nd-message-actions:has([aria-expanded='true']) {
       pointer-events: auto;
     }
@@ -289,7 +294,6 @@
     @media (pointer: coarse) {
       user-select: none;
       -webkit-user-select: none;
-      -webkit-touch-callout: none;
     }
   }
 
@@ -385,6 +389,8 @@
       overflow: visible;
       border: 0;
       border-radius: calc(var(--nd-radius-l) - 0.25rem);
+      /* Said here, or the build gives a form to the states of all other buttons too, for example of the one that sends. */
+      corner-shape: var(--nd-corner);
       font-size: var(--nd-text-m);
       font-weight: var(--nd-weight);
       text-align: start;

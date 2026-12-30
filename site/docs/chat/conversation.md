@@ -140,6 +140,10 @@ Put `MessageActions` in `actions`. A button shows only if you give its property.
 With `actionsPlace="over"`, the buttons take no room. They show with the pointer and with the focus. On a touch screen, a
 long press on the message opens them as a menu. `cut` cuts a high message, and "Show all" shows the rest.
 
+The menu has the names of the buttons, and is always complete in the view. It opens also if the finger is on a file, a picture or
+a link of the message, and the finger then does not press this part. If an action is off, say why with `reason` on its
+`IconButton`: the menu shows it below the name. A `<time>` in `MessageActions` is a quiet line at the end of the menu.
+
 [A long message, quiet buttons and a message on its way](../../examples/conversation/quiet.tsx)
 
 ## Make the text easy to read
