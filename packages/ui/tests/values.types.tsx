@@ -1219,3 +1219,18 @@ export const details = [
   // @ts-expect-error -- the content is in this page
   <ui.SkipLink key="" href="/content" />,
 ];
+
+/** A name of a file without a press, and the name of a block of code. */
+export const quietNames = [
+  <ui.FileLink key="" path="src/app.ts" lines="25" plain />,
+  // @ts-expect-error -- a link in a button does not work
+  <ui.FileLink key="" path="src/app.ts" plain href="/src/app.ts" />,
+  // @ts-expect-error -- there is nothing to press
+  <ui.FileLink key="" path="src/app.ts" plain onClick={run} />,
+  // @ts-expect-error -- it cannot open
+  <ui.FileLink key="" path="src/app.ts" plain busy />,
+  <ui.CodeBlock key="" code="ls" label="The command" />,
+  <ui.CodeBlock key="" code="ls" title="Command" />,
+  // @ts-expect-error -- the title is the name already
+  <ui.CodeBlock key="" code="ls" title="Command" label="The command" />,
+];

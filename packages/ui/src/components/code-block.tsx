@@ -29,7 +29,7 @@ export type CodeToken = { text: string } & (
   | { kind?: CodeKind; tone?: never }
 );
 
-export interface CodeBlockProps extends Omit<NativeProps<'figure'>, 'children'> {
+interface CodeBlockBase extends Omit<NativeProps<'figure'>, 'children' | 'title'> {
   /** One text, or lines of tokens with a tone or a kind each. A line that keeps its array does not draw again. */
   code: string | readonly (readonly CodeToken[])[];
   /** Things at the end of the title line, for example a `Tag`. */
@@ -58,11 +58,27 @@ export interface CodeBlockProps extends Omit<NativeProps<'figure'>, 'children'> 
   fit?: boolean;
 }
 
+/** The code has a name for a screen reader: the visible title, or a `label`. */
+type CodeName =
+  | {
+      /** Above the code. It is also the name of the code. */
+      title?: string | undefined;
+      label?: never;
+    }
+  | {
+      title?: undefined;
+      /** The name of the code for a screen reader, if there is no visible title. Without both, it is "Code". */
+      label: string | undefined;
+    };
+
+export type CodeBlockProps = CodeBlockBase & CodeName;
+
 /** Lines of code or of a log. */
 export const CodeBlock = withRef(function CodeBlock(
   {
     code,
     title,
+    label,
     aside,
     lineNumbers = false,
     marked,
@@ -112,7 +128,7 @@ export const CodeBlock = withRef(function CodeBlock(
         dir="ltr"
         // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- only `pre` keeps the spaces, and a name needs a role
         role="group"
-        aria-label={title || words.codeBlock}
+        aria-label={title || label || words.codeBlock}
       >
         <code className="nd-part nd">
           {typeof code === 'string' && !lineNumbers && !marked?.length
