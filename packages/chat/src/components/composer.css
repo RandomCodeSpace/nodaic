@@ -121,7 +121,7 @@
     max-block-size: calc(var(--nd-composer-view, 100dvh) * 0.4);
     overflow: hidden auto;
     overscroll-behavior: contain;
-    line-height: 1.45;
+    line-height: var(--nd-text-m-line);
     scrollbar-width: thin;
 
     /* Safari on a phone zooms in on a field with a text below 16px. */

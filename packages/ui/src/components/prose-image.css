@@ -13,7 +13,7 @@
     font-family: var(--nd-font);
     font-size: var(--nd-text-s);
     font-weight: var(--nd-weight);
-    line-height: 1.45;
+    line-height: var(--nd-text-m-line);
     text-align: start;
     overflow: hidden;
 

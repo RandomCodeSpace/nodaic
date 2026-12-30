@@ -106,6 +106,21 @@ function addCorners(layer: AtRule): void {
   });
 }
 
+/**
+ * Each size of a look has a height of its line on whole pixels. As a factor, a line is 18.85 px high, and all below it stands
+ * between two pixels. A rule that sets a height itself keeps it.
+ */
+function addLines(layer: AtRule): void {
+  layer.walkDecls('font-size', (size) => {
+    const name = /^var\((--nd-(?:text|title)-[\w-]+|--nd-head-size)\)$/.exec(size.value)?.[1];
+    if (!name || !(size.parent instanceof Rule)) return;
+    const own = size.parent.nodes.some(
+      (node) => node.type === 'decl' && /^(?:line-height|font)$/.test(node.prop),
+    );
+    if (!own) size.cloneAfter({ prop: 'line-height', value: `var(${name.replace(/-size$/, '')}-line)` });
+  });
+}
+
 /** Puts a condition at the element of a selector, and before its `::before`. */
 function onElement(selector: string, condition: string): string {
   const pseudo = /::?(?:before|after)$|::[\w-]+(?:\([^()]*\))?$/.exec(selector)?.[0] ?? '';
@@ -173,6 +188,7 @@ function close(root: Root): void {
     if (layer.params === 'nodaic.parts') {
       addSizing(layer);
       addCorners(layer);
+      addLines(layer);
       addMotion(layer);
     }
     if (layer.params === 'nodaic.parts' || layer.params === 'nodaic.guard') important(layer, design);

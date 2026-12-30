@@ -167,9 +167,12 @@
 
     /* The titles of windows: of a small one, for example a popover, and of a dialog */
     --nd-title-s: 0.9375rem;
+    --nd-title-s-line: 1.25rem;
     --nd-title-m: 1.1875rem;
+    --nd-title-m-line: 1.5rem;
     /* The small head above a group, for example in a menu or beside a page */
     --nd-head-size: var(--nd-text-xs);
+    --nd-head-line: var(--nd-text-xs-line);
     --nd-head-weight: 700;
     --nd-head-case: none;
     --nd-head-space: normal;

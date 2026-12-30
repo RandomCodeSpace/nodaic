@@ -50,7 +50,7 @@
     font-style: normal;
     font-variant: normal;
     font-weight: var(--nd-weight);
-    line-height: 1.45;
+    line-height: var(--nd-text-m-line);
     letter-spacing: normal;
     word-spacing: normal;
     list-style: none;
