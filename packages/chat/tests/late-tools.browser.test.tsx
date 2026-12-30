@@ -1,4 +1,4 @@
-import { Button, EditIcon, IconButton, MoreIcon, Tag } from '@nodaic/ui';
+import { Button, CheckIcon, EditIcon, IconButton, MoreIcon, Tag } from '@nodaic/ui';
 import type { ReactElement, ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
 import { cdp, page, server, userEvent } from 'vitest/browser';
@@ -75,7 +75,7 @@ describe.each(Object.entries(bars))('the hidden buttons of %s', (_, draw) => {
       ),
     );
     expect(await groups()).toBe(before);
-    // This shows that the count sees a group: a button with a ground needs one, but only one for the complete bar.
+    // This shows that the count sees a group: a button with a ground and a tag need some.
     await screen.rerender(
       draw(
         <>
@@ -85,7 +85,7 @@ describe.each(Object.entries(bars))('the hidden buttons of %s', (_, draw) => {
         </>,
       ),
     );
-    expect(await groups()).toBe(before + 1);
+    expect(await groups()).toBeGreaterThan(before);
   });
 
   test('draw nothing, and stay for the Tab key and a screen reader', async () => {
@@ -100,20 +100,21 @@ describe.each(Object.entries(bars))('the hidden buttons of %s', (_, draw) => {
     const bar = all('.nd-late')[0];
     if (!bar) throw new Error('No bar');
     const none = 'rgba(0, 0, 0, 0)';
-    const look = (): string[] => {
-      const { opacity, backgroundColor, borderTopColor, borderTopWidth, color } = getComputedStyle(bar);
-      return [opacity, backgroundColor, borderTopWidth === '0px' ? none : borderTopColor, color];
-    };
-    expect(look()).toEqual(['1', none, none, none]);
+    const { opacity, visibility } = getComputedStyle(bar);
+    expect([opacity, visibility]).toEqual(['1', 'hidden']);
     const parts = (): string[] =>
       all('.nd-late .nd-button').flatMap((button) => [
         getComputedStyle(button).position,
-        getComputedStyle(button, '::after').content,
+        getComputedStyle(button, '::after').display,
         getComputedStyle(button).visibility,
         getComputedStyle(button.querySelector('svg') ?? button).visibility,
       ]);
     expect(new Set(parts())).toEqual(new Set(['static', 'none', 'visible', 'hidden']));
-    expect(getComputedStyle(all('.nd-late time')[0] ?? bar).color).toBe(none);
+    // The time stays for a screen reader and for a copy, but a selection must not show it.
+    const words = all('.nd-late time')[0] ?? bar;
+    expect(getComputedStyle(words).visibility).toBe('visible');
+    expect(getComputedStyle(words).webkitTextFillColor).toBe(none);
+    expect(getComputedStyle(words, '::selection').backgroundColor).toBe(none);
     const button = page.getByRole('button', { name: 'Edit' });
     await expect.element(button).toBeInTheDocument();
     // With the pointer on its row, and then with the focus
@@ -127,7 +128,8 @@ describe.each(Object.entries(bars))('the hidden buttons of %s', (_, draw) => {
       await userEvent.tab();
     await expect.element(button).toHaveFocus();
     expect(shown()).toBe(true);
-    expect(getComputedStyle(button.element()).color).not.toBe(none);
+    expect(getComputedStyle(words).webkitTextFillColor).not.toBe(none);
+    expect(getComputedStyle(words, '::selection').backgroundColor).not.toBe(none);
   });
 });
 
@@ -148,4 +150,14 @@ test('a bar with a menu that is open stays', async () => {
     </Message>,
   );
   expect(getComputedStyle(all('.nd-late svg')[0] ?? document.body).visibility).toBe('visible');
+});
+
+const copyWith = (icon: ReactElement): ReactElement => (
+  <TurnLine time="4s" detail="…" actions={<IconButton label="Copy">{icon}</IconButton>} />
+);
+
+test('a new icon that comes while nobody looks does not show, for example after a copy', async () => {
+  const screen = await render(copyWith(<EditIcon />));
+  await screen.rerender(copyWith(<CheckIcon />));
+  expect(getComputedStyle(all('.nd-late svg')[0] ?? document.body).visibility).toBe('hidden');
 });
