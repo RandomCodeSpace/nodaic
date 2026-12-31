@@ -4,13 +4,19 @@
     grid-template-columns: minmax(0, 1fr);
     gap: 0.75rem;
 
-    &:not([data-size='large']) {
+    &:not([data-size='large'], [data-size='pane']) {
       gap: 0.125rem;
       padding-inline: 0.625rem;
 
       & .nd-rail-title {
         padding-inline: 0;
       }
+    }
+
+    &[data-size='pane'] {
+      gap: 0.5rem;
+      padding: 0 1.125rem 0.75rem;
+      border-block-start: 1px solid var(--nd-line-row);
     }
 
     & p {
@@ -35,6 +41,36 @@
     }
   }
 
+  /* The words at the end get a second line before the title does. A button there keeps its width, so a detail does it then. */
+  .nd-group[data-size='pane'] > .nd-group-head {
+    min-block-size: 2.75rem;
+    margin-block-end: -0.5rem;
+
+    &:only-child {
+      margin-block-end: -0.75rem;
+    }
+
+    & > .nd-group-name {
+      flex: 1 1 auto;
+      column-gap: 0.625rem;
+
+      & > .nd-group-detail {
+        white-space: normal;
+      }
+    }
+
+    & > .nd-group-aside {
+      flex: 0 9999 auto;
+      gap: 0.5rem;
+      max-inline-size: none;
+      color: var(--nd-dim);
+      font-size: var(--nd-text-s);
+      font-variant-numeric: tabular-nums;
+      line-height: var(--nd-text-s-line);
+      text-align: end;
+    }
+  }
+
   .nd-group-name {
     display: flex;
     flex: 1;
@@ -49,6 +85,18 @@
       inline-size: 1rem;
       block-size: 1rem;
     }
+  }
+
+  /* The title of a part of a `PanePage` */
+  .nd-group-part {
+    flex: none;
+    max-inline-size: 100%;
+    margin: 0;
+    padding-block-start: var(--nd-nudge);
+    font-size: var(--nd-text-m);
+    font-weight: var(--nd-weight-strong);
+    line-height: var(--nd-text-m-line);
+    overflow-wrap: anywhere;
   }
 
   .nd-group-detail {

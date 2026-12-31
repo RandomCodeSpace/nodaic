@@ -28,7 +28,7 @@ When the page opens, the focus goes to the button "Back". When it closes, the fo
 the page takes the place of this control, give its ref as the `opener`.
 
 `CountFilter`, `Rows`, `TaskList` and `ChangedFiles` stand directly in the page: they have the same edges there, without a box
-around them. Other content needs its own space.
+around them. For parts with a title, use a [Group](group.md) with `size="pane"`. Other content needs its own space.
 
 The column needs a height, or the page is as high as its content.
 

@@ -8,6 +8,7 @@ import {
   ChangedFiles,
   CheckboxGroup,
   CountFilter,
+  Group,
   IconButton,
   Pane,
   PanePage,
@@ -18,7 +19,7 @@ import {
   type CountOption,
 } from '../src/index.ts';
 import './column.css';
-import { expectNoFaultsInAnyLook, setLook } from './setup.ts';
+import { expectNoFaults, expectNoFaultsInAnyLook, setLook } from './setup.ts';
 
 const nothing = (): void => undefined;
 const button = (name: string) => page.getByRole('button', { name, exact: true });
@@ -314,10 +315,10 @@ describe('choices in columns', () => {
 
   test.each([RadioGroup, CheckboxGroup])(
     'beside a long help, the detail has one line, and all choices of a row start at the same height',
-    async (Group) => {
+    async (Choices) => {
       await render(
         <div className="column-choices">
-          <Group
+          <Choices
             columns
             aria-label="Machines"
             options={[
@@ -364,4 +365,39 @@ describe('choices in columns', () => {
     expect(change).toHaveBeenLastCalledWith(['e']);
     await expectNoFaultsInAnyLook();
   });
+});
+
+const parts = (selector: string): HTMLElement[] => [...document.querySelectorAll<HTMLElement>(selector)];
+
+test('in a page of a column, the words at the end of a title get a second line, and a button stands beside a detail', async () => {
+  await page.viewport(312, 600);
+  await render(
+    <>
+      <Group
+        size="pane"
+        title="Budget"
+        detail="No limit"
+        aside={<Button size="small">Set a budget</Button>}
+      />
+      <Group size="pane" title="This run" aside="1.8 credits, 2 requests">
+        <p>Its numbers</p>
+      </Group>
+      <Group size="pane" title="This run" aside="1.8 credits, 2 requests, 14 messages and 3 files" />
+    </>,
+  );
+  const heads = parts('.nd-group-head');
+  expect(parts('.nd-group').map((one) => one.offsetHeight)).toEqual([45, 77, 45]);
+  // All titles start at one place, and all ends stop at one.
+  const titles = parts('.nd-group-part').map((one) => one.getBoundingClientRect());
+  expect(titles.map(({ left, height }) => [left, height])).toEqual([
+    [18, 20],
+    [18, 20],
+    [18, 20],
+  ]);
+  const [set, ends] = [parts('.nd-group-detail')[0], parts('.nd-group-aside')];
+  expect(set?.getBoundingClientRect().top).toBeLessThan(titles[0]?.bottom ?? 0);
+  expect(ends.map((one) => Math.round(one.getBoundingClientRect().right))).toEqual([294, 294, 294]);
+  expect(ends.map((one) => one.offsetHeight)).toEqual([28, 18, 36]);
+  expect(heads.every((one) => one.scrollWidth <= one.clientWidth)).toBe(true);
+  await expectNoFaults();
 });
