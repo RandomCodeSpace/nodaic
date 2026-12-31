@@ -113,7 +113,9 @@ export const FilePart = memo(function FilePart(props: FilePartProps): ReactEleme
   const { path, state } = file;
   const own = pieces.filter(({ kind }) => kind !== 'head');
   return (
-    <section
+    // A landmark for each of some hundred files would help nobody.
+    <div
+      role="group"
       aria-label={path}
       aria-busy={state === 'loading' || undefined}
       className="nd-listing-file nd"
@@ -221,7 +223,7 @@ export const FilePart = memo(function FilePart(props: FilePartProps): ReactEleme
           })}
         </div>
       )}
-    </section>
+    </div>
   );
 }, sameProps);
 

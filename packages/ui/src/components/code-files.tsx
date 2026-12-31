@@ -571,7 +571,8 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
 
   // --- At rest ---
 
-  const asked = useRef(new Map<string, CodeFile>());
+  /** The waiting files that the application knows about. */
+  const asked = useRef(new Set<string>());
   const seenFile = useRef<string>(undefined);
   const painting = useRef<ReturnType<typeof setTimeout>>(undefined);
   const stop = useRef<HTMLElement>(null);
@@ -626,12 +627,12 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
       onSeen?.(firstPiece.path);
     }
     const around = list.slice(Math.max(seen.first - 3, 0), seen.end + 6);
+    for (const path of asked.current)
+      if (present.files.get(path)?.file.state !== 'waiting') asked.current.delete(path);
     for (const piece of around) {
-      const file =
-        piece.kind === 'note' && piece.note === 'waiting' ? present.files.get(piece.path)?.file : undefined;
-      if (file?.state !== 'waiting' || asked.current.get(file.path) === file) continue;
-      asked.current.set(file.path, file);
-      onNeedLines?.(file.path);
+      if (piece.kind !== 'note' || piece.note !== 'waiting' || asked.current.has(piece.path)) continue;
+      asked.current.add(piece.path);
+      onNeedLines?.(piece.path);
     }
     if (onLinesPress && !stop.current?.matches(':focus')) {
       const line = inView.find((piece): piece is Slice => piece.kind === 'lines');

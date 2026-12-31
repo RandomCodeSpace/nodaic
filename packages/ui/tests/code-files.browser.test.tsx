@@ -605,13 +605,15 @@ describe('the application goes', () => {
     expect(new Set(ask.mock.calls.flat()).size).toBe(ask.mock.calls.length);
     await screen.rerender(
       <View
-        files={waiting.map((file, at) => (at === 80 ? (many[80] ?? file) : file))}
+        files={waiting.map((file, at) => (at === 80 ? (many[80] ?? file) : Object.assign({}, file)))}
         control={control}
         onNeedLines={ask}
       />,
     );
     await rest();
     expect(goals()).toHaveLength(1);
+    // The other files are new objects, but nobody asks for them again.
+    expect(new Set(ask.mock.calls.flat()).size).toBe(ask.mock.calls.length);
     expect(topOf(document.querySelector('[data-nd-goal]') ?? undefined)).toBeGreaterThan(41);
   });
 
@@ -914,7 +916,7 @@ test('a screen reader gets lists with names, and the words of the language', asy
     </Translation>,
   );
   await expect.element(page.getByRole('group', { name: 'Changes' })).toBeVisible();
-  await expect.element(page.getByRole('region', { name: 'src/one.ts' })).toBeVisible();
+  await expect.element(page.getByRole('group', { name: 'src/one.ts' })).toBeVisible();
   const list = page.getByRole('list', { name: 'Lines' }).first().element();
   // A slice has no role, so each line is an item of the list.
   expect([...list.children].every((part) => part.matches('.nd-listing-slice, [role="listitem"]'))).toBe(true);

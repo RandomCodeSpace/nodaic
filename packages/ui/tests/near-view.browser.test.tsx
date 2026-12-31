@@ -412,10 +412,11 @@ describe('the reader keeps', () => {
     await render(<List items={list(0, 500)} keepsUsed />);
     await rest();
     const button = item(1)?.querySelector('button');
-    button?.focus();
+    // WebKit scrolls to the focus some moments later.
+    button?.focus({ preventScroll: true });
     view().scrollTop = 30_000;
+    await expect.poll(() => item(1)).toBeNull();
     await rest();
-    expect(item(1)).toBeNull();
     // The engine gives the focus to nobody.
     expect(document.activeElement).not.toBe(view());
   });

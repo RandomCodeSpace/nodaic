@@ -150,14 +150,7 @@ export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<E
       ]}
       onLinesPress={() => undefined}
       places={[{ id: 'a', path: 'src/session.ts', side: 'new', line: 13 }]}
-      renderPlace={() => (
-        <ui.LineRemark
-          text="Is this long enough?"
-          detail="Not sent yet"
-          onEdit={() => undefined}
-          onRemove={() => undefined}
-        />
-      )}
+      renderPlace={() => 'Is this long enough?'}
     />
   ),
   CodeBlock: (

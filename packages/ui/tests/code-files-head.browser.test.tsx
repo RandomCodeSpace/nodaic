@@ -92,7 +92,7 @@ afterEach(() => {
 describe('the lines', () => {
   test('have two numbers, a sign and its word, and a bar for each hunk', async () => {
     const screen = await render(<One path="src/session.ts" hunks={small} />);
-    await expect.element(screen.getByRole('region', { name: 'src/session.ts' })).toBeVisible();
+    await expect.element(screen.getByRole('group', { name: 'src/session.ts' })).toBeVisible();
     const numbers = rows().map((row) => {
       const side = row.querySelector('.nd-listing-side');
       return [side?.getAttribute('data-nd-old') ?? '', side?.getAttribute('data-nd-new') ?? '', signOf(row)];
@@ -161,7 +161,7 @@ describe('the lines', () => {
     const wrong = { path: 'a', hunks: undefined, state: 'wrong', status: 'wrong' };
     // @ts-expect-error -- the types do not permit this
     const screen = await render(<One {...wrong} />);
-    await expect.element(screen.getByRole('region', { name: 'a' })).toBeVisible();
+    await expect.element(screen.getByRole('group', { name: 'a' })).toBeVisible();
   });
 });
 
@@ -208,7 +208,7 @@ describe('the head', () => {
     expect(document.querySelector('.nd-listing-path')?.textContent).toContain('old-name.tspackages');
     await page.viewport(1000, 700);
     expect(boxOf('from').width).toBeGreaterThan(100);
-    await expect.element(screen.getByRole('region', { name: path })).toBeInTheDocument();
+    await expect.element(screen.getByRole('group', { name: path })).toBeInTheDocument();
     await expectNoFaults();
   });
 
@@ -716,7 +716,7 @@ describe('the states', () => {
 
   test('a load has a place for the lines, and a refresh keeps the last ones', async () => {
     const screen = await render(<One path="a" state="loading" />);
-    const file = screen.getByRole('region', { name: 'a' });
+    const file = screen.getByRole('group', { name: 'a' });
     await expect.element(file).toHaveAttribute('aria-busy', 'true');
     expect(document.querySelector('.nd-skeleton')).not.toBeNull();
     await screen.rerender(<One path="a" hunks={small} />);
