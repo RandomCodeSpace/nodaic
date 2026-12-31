@@ -51,7 +51,7 @@ import type {
   TurnPart,
   UserEntry,
 } from './talk-entries.ts';
-import { isRow, type HistoryState, type Piece, type Tail } from './talk-plan.ts';
+import { isRow, type Piece, type SideLine, type Tail } from './talk-plan.ts';
 import { wordsOf } from './talk-words.ts';
 import {
   andFailed,
@@ -783,20 +783,22 @@ const Line = memo(function Line({
   );
 });
 
-function SideLine({ side, state }: { side: string; state: HistoryState }): ReactElement {
+function Side({ side, state, words: own }: SideLine & { side: string }): ReactElement {
   const words = useChatWords();
   return (
     <div className="nd-talk-side nd">
-      {state === 'failed' ? (
-        <>
-          {words.notLoaded}{' '}
-          <button type="button" className="nd-talk-fix nd" data-act={side}>
-            {words.tryAgain}
-          </button>
-        </>
-      ) : state === 'loading' ? (
+      {state === 'loading' ? (
         <Spinner label={words.loading} late />
-      ) : null}
+      ) : (
+        <>
+          {state === 'failed' ? <>{own ?? words.notLoaded} </> : null}
+          {state === 'failed' || own !== undefined ? (
+            <button type="button" className="nd-talk-fix nd" data-act={side}>
+              {state === 'failed' ? words.tryAgain : own}
+            </button>
+          ) : null}
+        </>
+      )}
     </div>
   );
 }
@@ -908,7 +910,8 @@ export function drawPiece<Item extends Entry>(
     return (
       <Words key={piece.key} block={piece.block} entry={piece.entry} tail={piece.tail} format={format} />
     );
-  if (piece.kind === 'side') return <SideLine key={piece.key} side={piece.side} state={piece.state} />;
+  if (piece.kind === 'side')
+    return <Side key={piece.key} side={piece.side} state={piece.state} words={piece.words} />;
   if (piece.kind === 'slot')
     return (
       <div key={piece.key} className="nd-talk-own nd">

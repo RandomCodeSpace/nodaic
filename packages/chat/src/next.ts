@@ -7,7 +7,6 @@ export type {
   ConversationMemory,
   ConversationProps,
   GoToOptions,
-  History,
   OpenEntries,
 } from './components/talk.tsx';
 export type {
@@ -27,6 +26,7 @@ export type {
   TurnPart,
   UserEntry,
 } from './components/talk-entries.ts';
+export type { History, OlderHistory } from './components/talk-history.ts';
 export type { ConversationPlace, EntryPlace } from './components/talk-place.ts';
 export type { ConversationRail } from './components/talk-rail.tsx';
 export type { RailMessage } from './components/message-rail.tsx';

@@ -33,13 +33,18 @@ export type Piece<Item extends Entry = Entry> = {
     | { kind: 'detail'; entry: Item | InnerEntry; inner?: boolean }
     /** The end of many steps, with a button that closes them. */
     | { kind: 'less'; entry: Item | InnerEntry }
-    | { kind: 'side'; side: Side; state: HistoryState }
+    | { kind: 'side'; side: Side; state: HistoryState; words: string | undefined }
     | { kind: 'slot'; node: ReactNode }
   );
 
 /** An end of the history that the application can load. */
 export type Side = 'older' | 'newer';
 export type HistoryState = 'more' | 'loading' | 'failed';
+/** The line at an end, with the words of the application. */
+export interface SideLine {
+  state: HistoryState;
+  words: string | undefined;
+}
 
 /** The box around some pieces: the words of an answer, a list of steps, or none. */
 export type Holder = 'words' | 'steps' | 'none';
@@ -66,8 +71,8 @@ export interface PlanOptions<Item extends Entry> {
   entries: readonly Item[];
   isOpen: (entry: Entry) => boolean;
   wordsOf: (entry: AnswerEntry) => Words;
-  older?: HistoryState | undefined;
-  newer?: HistoryState | undefined;
+  older?: SideLine | undefined;
+  newer?: SideLine | undefined;
   /** Before the first entry, and after the last one. */
   start?: ReactNode;
   end?: ReactNode;
@@ -183,7 +188,7 @@ export function planner<Item extends Entry>(): (options: PlanOptions<Item>) => P
     };
 
     if (isNode(start)) addAlone({ key: ' start', depth: 0, kind: 'slot', node: start });
-    if (older) addAlone({ key: olderKey, depth: 0, kind: 'side', side: 'older', state: older });
+    if (older) addAlone({ key: olderKey, depth: 0, kind: 'side', side: 'older', ...older });
     // Two turns can run at the same time, and only the last one has a mark that moves.
     const working = entries.findLast((entry) => entry.kind === 'turn' && entry.state === 'running')?.id;
     for (const entry of entries) {
@@ -228,7 +233,7 @@ export function planner<Item extends Entry>(): (options: PlanOptions<Item>) => P
         }
       }
     }
-    if (newer) addAlone({ key: newerKey, depth: 0, kind: 'side', side: 'newer', state: newer });
+    if (newer) addAlone({ key: newerKey, depth: 0, kind: 'side', side: 'newer', ...newer });
     if (isNode(end)) addAlone({ key: ' end', depth: 0, kind: 'slot', node: end });
     last = now;
     return { pieces, messages, boxes, holders, scales, byId };
@@ -250,6 +255,6 @@ function samePiece(one: Piece, two: Piece): boolean {
   if (one.kind === 'block') return two.kind === 'block' && one.block === two.block && one.tail === two.tail;
   if (one.kind === 'less') return two.kind === 'less' && one.entry === two.entry;
   if (one.kind === 'detail') return two.kind === 'detail' && one.entry === two.entry;
-  if (one.kind === 'side') return two.kind === 'side' && one.state === two.state;
+  if (one.kind === 'side') return two.kind === 'side' && one.state === two.state && one.words === two.words;
   return two.kind === 'slot' && one.node === two.node;
 }

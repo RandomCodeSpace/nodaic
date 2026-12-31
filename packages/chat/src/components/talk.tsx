@@ -52,21 +52,13 @@ import {
   type Touch,
 } from './talk-views.tsx';
 import { textOfAll, useCopyAll } from './talk-copy.ts';
+import { useHistory, type History, type OlderHistory } from './talk-history.ts';
 import { nearOf, placeOf, Reader, type ConversationPlace } from './talk-place.ts';
 import { isLong, startOf, type Voice } from './talk-said.ts';
 import { focusOn, focusPiece, useStops } from './talk-stops.ts';
 import { liveWords, wordsOf } from './talk-words.ts';
 import { guessLines, plainText } from './plain-text.tsx';
-import {
-  around,
-  newerKey,
-  olderKey,
-  planner,
-  type HistoryState,
-  type Piece,
-  type Plan,
-  type Side,
-} from './talk-plan.ts';
+import { around, newerKey, olderKey, planner, type Piece, type Plan } from './talk-plan.ts';
 import type { TextFormat } from './text-format.ts';
 import { useMarks, type Found } from './use-talk-marks.ts';
 
@@ -101,14 +93,6 @@ export interface ConversationControl {
   find: (text: string) => Found;
   /** Goes to the next place, or to the one before it. */
   findNext: (by: 1 | -1) => Found;
-}
-
-/** An end of the history that is not complete. */
-export interface History {
-  /** `more`: there is more, and `onLoad` can load it. Without a history, the list is complete. */
-  state: HistoryState;
-  /** The reader comes near this end, or looks for a text. The list calls it one time for each `more`. */
-  onLoad: () => void;
 }
 
 /** What the person opened (`true`) or closed, by the id of the entry */
@@ -146,7 +130,12 @@ export interface ConversationProps<Item extends Entry = Entry> {
   /** What a person can do with an entry, for example copy it. It is asked only when somebody wants to do something. */
   actions?: ((entry: Item | InnerEntry) => readonly ItemAction[]) | undefined;
   onOpenChange?: ((entry: Item | InnerEntry, open: boolean) => void) | undefined;
-  older?: History | undefined;
+  /** The end with the old messages, if it is not complete. */
+  older?: OlderHistory | undefined;
+  /**
+   * The end with the new messages, if it is not complete. Until then, the reader is not at the end: the list does not follow
+   * it, and the button to the newest message shows.
+   */
   newer?: History | undefined;
   /**
    * A name for this conversation. The list then keeps its place and its open entries for the next visit. With `read` and
@@ -185,6 +174,7 @@ export interface ConversationProps<Item extends Entry = Entry> {
   /** The name of the list for a screen reader. */
   label?: string | undefined;
   control?: Ref<ConversationControl> | undefined;
+  /** The reader came to the newest message, or left it. */
   onAtEndChange?: ((atEnd: boolean) => void) | undefined;
 }
 
@@ -469,18 +459,21 @@ export function Conversation<Item extends Entry = Entry>({
 
   const { state: olderState } = older ?? {};
   const { state: newerState } = newer ?? {};
+  const hasNewer = newer !== undefined;
+  const olderWords = lineWordsOf(older);
+  const newerWords = lineWordsOf(newer);
   const planned = useMemo(
     () =>
       plan({
         entries: list,
         isOpen,
         wordsOf: (entry) => answers.live.of(entry.text),
-        older: olderState,
-        newer: newerState,
+        older: olderState && { state: olderState, words: olderWords },
+        newer: newerState && { state: newerState, words: newerWords },
         start,
         end,
       }),
-    [plan, list, isOpen, answers, olderState, newerState, start, end],
+    [plan, list, isOpen, answers, olderState, olderWords, newerState, newerWords, start, end],
   );
 
   // On a touch screen, no pointer brings the toolbar, so the lines have their buttons themselves.
@@ -503,6 +496,7 @@ export function Conversation<Item extends Entry = Entry>({
     guess: (piece, room) =>
       guessOf(piece, room, { format, userFormat, full: width === 'full', touch: isTouch }),
     follow: true,
+    isOpenEnd: hasNewer,
     prints: true,
     start: startPlace,
     memory: visit.near,
@@ -567,20 +561,10 @@ export function Conversation<Item extends Entry = Entry>({
     if (!awaited) return;
     const to = nearOf(planned.pieces, list, awaited);
     // In a complete list, an entry that is not there is gone.
-    if (to || isComplete) reader.endWait();
+    if (to || isComplete) reader.leave();
     // The jump draws, and React permits that only after this step. It is still before the picture.
     if (to) queueMicrotask(() => near.control.goTo(to.key, { to: spaceOf(near.body.current) - to.above }));
   }, [reader, planned, list, isComplete, near.control, near.body]);
-  useEffect(() => {
-    const { current: box } = view;
-    if (!box || !reader.awaited) return undefined;
-    const move = (): void => reader.endWait();
-    const names = ['wheel', 'touchmove', 'keydown', 'pointerdown'] as const;
-    for (const name of names) box.addEventListener(name, move, { passive: true, once: true });
-    return () => {
-      for (const name of names) box.removeEventListener(name, move);
-    };
-  }, [view, reader]);
   /** Opens the entries around this one. The page has it then. */
   const reveal = (id: string, itself = false, bySearch = false): void => {
     const all = [...(around<Item>(list, id) ?? [])];
@@ -656,24 +640,21 @@ export function Conversation<Item extends Entry = Entry>({
   const [searches, setSearches] = useState(false);
   const find = (text: string): Found => {
     setSearches(text.trim() !== '');
+    // The place in view is the one of the search now.
+    if (text.trim() !== '') reader.leave();
     return marks.find(text);
   };
-  // Older and newer entries, as soon as their line is in the page.
-  const asked = useRef<{ older?: History | undefined; newer?: History | undefined }>({});
-  useEffect(() => {
-    const ask = (side: Side, history: History | undefined): void => {
-      if (history?.state !== 'more') {
-        asked.current[side] = undefined;
-        return;
-      }
-      const at = planned.pieces.findIndex((piece) => piece.kind === 'side' && piece.side === side);
-      if ((!searches && (at < first || at >= last)) || asked.current[side]) return;
-      asked.current[side] = history;
-      history.onLoad();
-    };
-    ask('older', older);
-    ask('newer', newer);
-  }, [older, newer, planned, first, last, searches]);
+  const history = useHistory({
+    view,
+    reader,
+    control: near.control,
+    older,
+    newer,
+    pieces: planned.pieces,
+    first,
+    end: last,
+    searches,
+  });
 
   /** With no wish, it changes. */
   const setOpenOf = (id: string, wish?: boolean): void => {
@@ -687,7 +668,7 @@ export function Conversation<Item extends Entry = Entry>({
   };
   useImperativeHandle(control, () => ({
     toEnd: () => {
-      reader.endWait();
+      reader.leave();
       near.control.toEnd();
     },
     place: () => placeNow() ?? 'end',
@@ -698,7 +679,7 @@ export function Conversation<Item extends Entry = Entry>({
         if (light) arriveAt(element);
         return null;
       };
-      if (piece) reader.endWait();
+      if (piece) reader.leave();
       return piece !== undefined && near.control.goTo(piece.key, { ...(to && { to }), part: arrive });
     },
     open: (id, wish = true) => setOpenOf(id, wish),
@@ -780,15 +761,17 @@ export function Conversation<Item extends Entry = Entry>({
   const { TalkRail } = rails.use(rail !== false) ?? {};
   /** The message of the person above the first piece in the page. */
   const above = TalkRail ? ownBefore(planned.pieces, first) : undefined;
-  const goToOwn = (id: string): boolean =>
-    latest.current.planned.byId.has(id) &&
-    near.control.goTo(id, {
+  const goToOwn = (id: string): boolean => {
+    if (!latest.current.planned.byId.has(id)) return false;
+    reader.leave();
+    return near.control.goTo(id, {
       to: 'start',
       part: (element) => {
         light(element);
         return null;
       },
     });
+  };
   const names = { answer: words.assistantMessage, steps: words.steps };
   const covered = isThere(over);
   const toEnd = (
@@ -796,8 +779,7 @@ export function Conversation<Item extends Entry = Entry>({
       change={button}
       hidden={covered}
       onPress={() => {
-        reader.endWait();
-        near.control.toEnd();
+        history.toLatest();
         // The button goes away, and the focus must not go to the start of the page.
         view.current?.focus({ preventScroll: true });
       }}
@@ -872,7 +854,7 @@ export function Conversation<Item extends Entry = Entry>({
         place={marks.place}
         missing={missing}
         onRetry={() => {
-          for (const history of [older, newer]) if (history?.state === 'failed') history.onLoad();
+          for (const side of [older, newer]) if (side?.state === 'failed') side.onLoad();
         }}
       />
       {covered ? <Over view={view}>{over}</Over> : null}
@@ -925,6 +907,10 @@ const mostSaid = 600;
 /** The space at the start of the list. A place counts from its end, so an offset of 0 has it too. */
 const spaceOf = (body: HTMLElement | null): number =>
   body ? Number.parseFloat(getComputedStyle(body).paddingBlockStart) || 0 : 0;
+
+/** The words of the line at an end: why it did not load, or the name of its button. */
+const lineWordsOf = (side: History | undefined): string | undefined =>
+  side?.state === 'failed' ? side.error : side?.state === 'more' ? side.words : undefined;
 
 const isThere = (part: ReactNode): boolean => part !== undefined && part !== null && part !== false;
 

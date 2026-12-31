@@ -421,7 +421,7 @@ describe('a conversation from data', () => {
     const screen = await render(<Conversation entries={turns(40, 60)} older={older} />, { wrapper: Box });
     await rest();
     expect(onLoad).not.toHaveBeenCalled();
-    while (view().scrollTop > 400) {
+    while (onLoad.mock.calls.length === 0) {
       await turnWheel(-900);
       await rest();
     }

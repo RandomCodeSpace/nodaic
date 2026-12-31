@@ -2,7 +2,7 @@
 // longer than the page.
 import type { NearPlace } from '@nodaic/ui/internal';
 import type { Entry } from './talk-entries.ts';
-import { around, type Piece } from './talk-plan.ts';
+import { around, type Piece, type Side } from './talk-plan.ts';
 
 /** A place in an entry. It is plain data, so you can keep it as JSON. */
 export interface EntryPlace {
@@ -47,10 +47,23 @@ export function nearOf<Item extends Entry>(
   return first && { key: first.key, above: line === id && part === undefined ? offset : 0 };
 }
 
+/** After this time, a new move asks for the same page again, and an old move asks for no page any more, in milliseconds. */
+const soon = 1000;
+
 /** What the reader of one conversation does. It changes without a new drawing. */
 export class Reader {
   /** The list does not have this place yet. As soon as it does, it goes there. */
   #awaited: EntryPlace | undefined;
+  /** When the reader last went to this side, since its last page. */
+  readonly #went: Record<Side, number> = { older: -Infinity, newer: -Infinity };
+  /** The page that the application was asked for: the entry at the end of the list, and when it was. */
+  readonly #asked: Record<Side, { edge: string; time: number } | undefined> = {
+    older: undefined,
+    newer: undefined,
+  };
+  /** A short list gets pages only from this side. With both, an application that keeps some pages would never end. */
+  #fills: Side | undefined;
+  #goal: Side | undefined;
 
   constructor(awaited: EntryPlace | undefined) {
     this.#awaited = awaited;
@@ -58,8 +71,39 @@ export class Reader {
   get awaited(): EntryPlace | undefined {
     return this.#awaited;
   }
+  /** The person wants this true end of the history, and its page is on the way. */
+  get goal(): Side | undefined {
+    return this.#goal;
+  }
   /** The list is at the place, or the person went to a different one. */
-  endWait(): void {
+  leave(): void {
     this.#awaited = undefined;
+    this.#goal = undefined;
+  }
+  leaveFor(goal: Side): void {
+    this.#awaited = undefined;
+    this.#goal = goal;
+  }
+  go(side: Side): void {
+    this.#went[side] = performance.now();
+    const asked = this.#asked[side];
+    if (asked && performance.now() - asked.time > soon) this.answered(side);
+  }
+  goesTo(side: Side): boolean {
+    return performance.now() - this.#went[side] < soon;
+  }
+  ask(side: Side, edge: string): void {
+    this.#went[side] = -Infinity;
+    this.#asked[side] = { edge, time: performance.now() };
+  }
+  isAsked(side: Side, edge: string): boolean {
+    return this.#asked[side]?.edge === edge;
+  }
+  answered(side: Side): void {
+    this.#asked[side] = undefined;
+  }
+  fillsFrom(side: Side): boolean {
+    this.#fills ??= side;
+    return this.#fills === side;
   }
 }

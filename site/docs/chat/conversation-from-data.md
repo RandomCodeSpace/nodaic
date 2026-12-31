@@ -101,9 +101,14 @@ When an entry or its button goes away, the focus goes to what is in its place, a
 
 ## Load a long history
 
-`older` and `newer` say if there is more at an end. With `state: 'more'`, the list calls `onLoad` as soon as the reader comes
-near this end. Say `loading` while it runs and `failed` if it did not work: then there is a button that tries again. The text
-that a person reads keeps its place when the older messages come in.
+`older` and `newer` say if there is more at an end. With `state: 'more'`, the list calls `onLoad` when the reader goes to this end
+and comes near it, and also until the list fills its place. Say `loading` while it runs and `failed` if it did not work: then
+there is a button that tries again, and `error` says why. If you do nothing, the list asks again when the reader goes on. With
+`words`, the end has a button that loads more. The text that a person reads keeps its place when more messages come in.
+
+If an application keeps only some pages, the end of the list is not always the newest message. While `newer` is there, the list
+does not follow its end, and the button to the newest message shows. `onStart` of `older` gets the Home key: load the first page,
+and the list goes to its start when `older` is gone.
 
 ## Go to an entry
 
@@ -184,6 +189,8 @@ The words of each entry have their own direction, so an English message in an Ar
 [ConversationProps](../../../packages/chat/src/components/talk.tsx#ConversationProps)
 
 [ConversationControl](../../../packages/chat/src/components/talk.tsx#ConversationControl)
+[OlderHistory](../../../packages/chat/src/components/talk-history.ts#OlderHistory)
+
 [EntryPlace](../../../packages/chat/src/components/talk-place.ts#EntryPlace)
 
 
