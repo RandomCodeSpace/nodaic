@@ -1,6 +1,6 @@
 import { useEffect, useSyncExternalStore } from 'react';
 
-interface Late<Module> {
+export interface Late<Module> {
   /** The module, as soon as it is here. The first part that wants it loads it. */
   use: (wanted: boolean) => Module | undefined;
   /** The last try found nothing, for example without a network. */
