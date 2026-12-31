@@ -9,6 +9,8 @@ order: 908
 Use it between the messages or in an answer, for something that happened and that is not a part of the text. It starts
 where the answer starts. Without an `icon`, the words are at the edge of the text. For a message that needs more attention, use a [Note](../components/feedback/note.md).
 
+In a narrow place, the `actions` go below the words.
+
 ## Show more
 
 Set `detail`, and a press on the line opens it. The detail has no elements before that.

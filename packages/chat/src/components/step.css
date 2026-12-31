@@ -508,6 +508,20 @@
     }
   }
 
+  /* On a phone, the buttons of a notice go below its words, and start where the words start. */
+  @container nd-work-list (inline-size < 30rem) {
+    .nd-notice > .nd-notice-actions {
+      flex-wrap: wrap;
+      grid-row: 2;
+      grid-column: 1 / -1;
+      margin-inline-start: 1.5rem;
+    }
+
+    .nd-notice[data-plain] > .nd-notice-actions {
+      margin-inline-start: 0;
+    }
+  }
+
   .nd-work-pause {
     display: flex;
     align-items: center;

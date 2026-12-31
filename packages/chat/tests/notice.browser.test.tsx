@@ -1,0 +1,39 @@
+import './setup.ts';
+import { Button, CopyIcon } from '@nodaic/ui';
+import { afterEach, expect, test } from 'vitest';
+import { page } from 'vitest/browser';
+import { render } from 'vitest-browser-react';
+import { Notice } from '../src/index.ts';
+
+const boxOf = (selector: string): DOMRect => {
+  const found = document.querySelector(selector);
+  if (!found) throw new Error(`No ${selector}`);
+  return found.getBoundingClientRect();
+};
+
+afterEach(() => page.viewport(1000, 700));
+
+test.each([
+  [390, true],
+  [800, false],
+])('in %i px, the buttons are below the words: %s', async (width, below) => {
+  await page.viewport(width, 700);
+  await render(
+    <Notice
+      icon={<CopyIcon />}
+      actions={
+        <>
+          <Button size="small">Try it again</Button>
+          <Button size="small">Open the settings</Button>
+        </>
+      }
+    >
+      The connection was away for 2 minutes.
+    </Notice>,
+  );
+  const words = boxOf('.nd-work-title');
+  const buttons = boxOf('.nd-notice-actions');
+  expect(buttons.top >= words.bottom).toBe(below);
+  expect(words.width).toBeGreaterThan(200);
+  if (below) expect(buttons.left).toBeCloseTo(words.left, 0);
+});
