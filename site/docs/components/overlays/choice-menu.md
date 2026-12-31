@@ -22,7 +22,8 @@ mean. An option can have an `icon`, a small `mark` after its name, and a `hint` 
 ## Give the values
 
 `values` is a function. It gets an option and returns its values, or an empty list. Each value has a `label`, `options`, and a
-`value` that your application keeps. If an option has no values, say it in its `note`.
+`value` that your application keeps. If an option has no values, say it in its `note`. A long `reason` of a value that is off
+stands below its name, with all its words.
 
 The menu calls the function for each option when it opens. So it knows the room that it needs, and it does not change its
 size when a person chooses a different option.
@@ -50,7 +51,8 @@ never covers the words in it. If there is not enough room, the list scrolls. The
 `ChoiceButton` is a button for this menu. It shows the `icon` of the option, its name, quiet words in `detail` and an arrow.
 
 `marks` are one or two states. Each mark lies over the end of the picture before it, with a thin gap between them. This gap
-is a real gap, so it is right on each ground. A screen reader says the `label` of each mark after the name.
+is a real gap, so it is right on each ground. A screen reader says the `label` of each mark after the name. In a narrow place,
+the quiet words go first, then the name, and then the arrow. The picture and its marks stay.
 
 [Buttons with marks](../../../examples/choice-menu/button.tsx)
 
@@ -60,7 +62,8 @@ button accepts the other properties of a [Button](../actions/button.md).
 ## On a phone
 
 In a window that is less than 40 rem wide, the menu is a sheet at the bottom. The values are cells below the chosen option. A
-press on the dark ground, a pull down on the handle and the Back button of the phone close it.
+press on the dark ground, a pull down on the handle and the Back button of the phone close it. A screen reader and a keyboard
+also have a button for this. It shows while it has the focus.
 
 ## Use the keyboard
 

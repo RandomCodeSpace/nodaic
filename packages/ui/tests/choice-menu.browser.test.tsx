@@ -41,8 +41,14 @@ function Printer({
   all = groups,
   inField = false,
   start = 'office',
+  reason = 'Needs new ink',
   ...own
-}: Own & { all?: readonly ChoiceMenuGroup[]; inField?: boolean; start?: string }): ReactElement {
+}: Own & {
+  all?: readonly ChoiceMenuGroup[];
+  inField?: boolean;
+  start?: string;
+  reason?: string;
+}): ReactElement {
   const [printer, setPrinter] = useState(start);
   const [paper, setPaper] = useState('a4');
   const [quality, setQuality] = useState('normal');
@@ -87,7 +93,7 @@ function Printer({
                 options: [
                   { value: 'draft', label: 'Draft' },
                   { value: 'normal', label: 'Normal', hint: 'Default' },
-                  { value: 'best', label: 'Best', disabled: true, reason: 'Needs new ink' },
+                  { value: 'best', label: 'Best', disabled: true, reason },
                 ],
               },
               {
@@ -304,6 +310,33 @@ describe('the size', () => {
     same();
   });
 
+  test('a value with a long reason keeps its name, and all words show below it', async () => {
+    const reason = 'Buy a second box of ink to use this quality on each printer.';
+    await render(<Printer reason={reason} start="plotter" />);
+    await open();
+    const { height } = box('.nd-choice-menu');
+    await userEvent.click(page.getByRole('option', { name: /Office/ }));
+    // The room for the lines was there before.
+    expect(box('.nd-choice-menu').height).toBe(height);
+    const row = page.getByRole('option', { name: `Best ${reason}` }).element();
+    const [name, words] = ['.nd-cm-name', '.nd-cm-hint'].map((part) => row.querySelector<HTMLElement>(part));
+    if (!name || !words) throw new Error('No words');
+    for (const part of [name, words]) expect(part.scrollWidth).toBeLessThanOrEqual(part.clientWidth);
+    const [first, second] = [name.getBoundingClientRect(), words.getBoundingClientRect()];
+    expect(second.top).toBeGreaterThanOrEqual(first.bottom - 1);
+    expect(second.left).toBeCloseTo(first.left, 0);
+    const side = document.querySelector('.nd-cm-side');
+    expect(side?.scrollHeight).toBe(side?.clientHeight);
+    await expectNoFaults();
+  });
+
+  test('a short reason stays at the end of the line', async () => {
+    await render(<Printer />);
+    await open();
+    const row = page.getByRole('option', { name: 'Best Needs new ink' }).element();
+    expect(row.getBoundingClientRect().height).toBe(32);
+  });
+
   test('has the room for an option with more values than the list has rows', async () => {
     const few = [{ options: [{ value: 'plotter', label: 'Plotter' }, ...rooms.slice(0, 1)] }];
     await render(<Printer all={few} start="plotter" />);
@@ -404,6 +437,24 @@ describe('the sheet of a phone', () => {
     expect(box('.nd-choice-menu').height).toBe(sheet.height);
     await userEvent.click(document.body, { position: { x: 100, y: 5 }, force: true });
     await expect.element(dialog).not.toBeInTheDocument();
+  });
+
+  test('shows its button for closing while the keys are on it', async () => {
+    await render(<Printer />);
+    await trigger.click();
+    await expect.element(page.getByRole('searchbox', { name: 'Search printers' })).toHaveFocus();
+    const close = page.getByRole('button', { name: 'Close' });
+    expect(getComputedStyle(close.element()).clip).toBe('rect(0px, 0px, 0px, 0px)');
+    await userEvent.tab({ shift: true });
+    await expect.element(close).toHaveFocus();
+    const [button, sheet] = [close.element().getBoundingClientRect(), box('.nd-choice-menu')];
+    expect(getComputedStyle(close.element()).clip).toBe('auto');
+    expect(button.width).toBeGreaterThanOrEqual(24);
+    expect(button.right).toBeLessThan(sheet.right);
+    expect(button.top).toBeGreaterThanOrEqual(sheet.top);
+    await userEvent.keyboard('{Enter}');
+    await expect.element(dialog).not.toBeInTheDocument();
+    await expect.element(trigger).toHaveFocus();
   });
 
   test('works with the keys, and has no fault', async () => {

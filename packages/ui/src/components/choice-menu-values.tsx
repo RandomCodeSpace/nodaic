@@ -32,6 +32,15 @@ export function tell(change: (value: never) => void, value: string): void {
   change(value as never);
 }
 
+/** So many letters of a name and its reason stand in one line beside the list, and so many of a reason below its name. */
+const inLine = 23;
+const inRow = 28;
+
+/** The lines of a reason that is too long for the end of the line of its name. The name never gets shorter for it. */
+export function reasonLines({ label, disabled, reason }: ChoiceMenuValues['options'][number]): number {
+  return disabled && reason && label.length + reason.length > inLine ? Math.ceil(reason.length / inRow) : 0;
+}
+
 interface ValuesProps {
   id: string;
   /** The chosen option of the list. */
@@ -62,7 +71,8 @@ export function ChoiceMenuSide({ id, option, sets }: ValuesProps): ReactElement 
                 </span>
               ) : null}
             </div>
-            {options.map(({ value: key, label: text, hint, disabled = false, reason }, at) => {
+            {options.map((one, at) => {
+              const { value: key, label: text, hint, disabled = false, reason } = one;
               const words = disabled && reason ? reason : hint;
               return (
                 <div
@@ -76,6 +86,7 @@ export function ChoiceMenuSide({ id, option, sets }: ValuesProps): ReactElement 
                   data-set={set}
                   data-at={at}
                   data-on={at === chosen ? '' : undefined}
+                  data-long={reasonLines(one) > 0 ? '' : undefined}
                 >
                   {disabled ? <LockIcon className="nd-cm-lock nd" /> : null}
                   <span className="nd-cm-name nd">{text}</span>

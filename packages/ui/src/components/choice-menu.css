@@ -49,7 +49,8 @@
         content: '';
         grid-area: 1 / 2;
         block-size: calc(
-          0.75rem + var(--nd-cm-values, 0) * var(--nd-row) + var(--nd-cm-sets, 0) * 2.625rem - 0.5rem
+          0.75rem + var(--nd-cm-values, 0) * var(--nd-row) + var(--nd-cm-sets, 0) * 2.625rem - 0.5rem +
+            var(--nd-cm-reasons, 0) * 1.25rem
         );
         pointer-events: none;
       }
@@ -164,6 +165,12 @@
     }
 
     @media (forced-colors: active) {
+      /* There is no ground that says it. */
+      &[data-on]:not([data-active], :focus-visible) {
+        outline: 1px solid Highlight;
+        outline-offset: -1px;
+      }
+
       &[data-active],
       &:focus-visible {
         outline-color: Highlight;
@@ -225,7 +232,8 @@
   }
 
   .nd-cm-hint {
-    flex: 0 1 auto;
+    /* It gets shorter before the name does. */
+    flex: 0 9999 auto;
     min-inline-size: 0;
     margin-inline-start: auto;
     padding-block-start: var(--nd-nudge);
@@ -258,6 +266,28 @@
 
   .nd-cm-row > .nd-cm-lock {
     font-size: 0.8125rem;
+  }
+
+  /* A value with a long reason: the name has its line, and the reason stands below it with all its words. */
+  .nd-cm-row[data-long] {
+    display: grid;
+    grid-template: var(--nd-row) auto / auto minmax(0, 1fr) auto;
+    padding-inline-end: 0.5rem;
+    padding-block-end: 0.25rem;
+    row-gap: 0;
+
+    & > .nd-cm-hint {
+      grid-area: 2 / 2 / auto / -1;
+      margin: -0.25rem 0 0;
+      padding: 0;
+      overflow: visible;
+      overflow-wrap: anywhere;
+      white-space: normal;
+    }
+
+    & > .nd-cm-check {
+      grid-area: 1 / 3;
+    }
   }
 
   .nd-cm-foot {
@@ -451,6 +481,30 @@
 
     & > .nd-icon {
       font-size: 0.875rem;
+    }
+  }
+
+  /*
+   * In a sheet, a person presses beside it or pulls it down. With the keys, the button shows while it has the focus. The
+   * focus goes to it from a hidden stop, and then Safari does not match `:focus-visible`.
+   */
+  .nd-cm-close {
+    position: absolute;
+    inset-block-start: 0.5rem;
+    inset-inline-end: 0.5rem;
+    z-index: 1;
+    background: var(--nd-float);
+    box-shadow: var(--nd-edge-float);
+
+    &:not(:focus) {
+      inline-size: 1px;
+      min-inline-size: 0;
+      block-size: 1px;
+      min-block-size: 0;
+      padding: 0;
+      border: 0;
+      clip: rect(0 0 0 0);
+      overflow: clip;
     }
   }
 }
