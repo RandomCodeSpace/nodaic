@@ -299,6 +299,7 @@ export const MermaidBlock = withRef(function MermaidBlock(
           title={typeof heading === 'string' && heading !== '' ? heading : name}
           label={name}
           words={words}
+          opener={opener}
           onClose={() => {
             setLarge(false);
           }}

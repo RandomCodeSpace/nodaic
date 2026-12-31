@@ -6,6 +6,7 @@ import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import { expectNoFaults, setLook } from '../../ui/tests/setup.ts';
 import { cutEdges } from '../../ui/tests/cut-edges.ts';
+import { ViewerPlace } from '@nodaic/ui';
 import { MermaidBlock, type MermaidView } from '../src/mermaid/index.ts';
 import { samples } from './mermaid-samples.ts';
 import { ready } from './parts.tsx';
@@ -553,4 +554,40 @@ test('from right to left, the head and the graph turn around', async () => {
   document.documentElement.removeAttribute('dir');
   expect(b ?? 0).toBeLessThan(a ?? 0);
   expect(buttons ?? 0).toBeLessThan(title ?? 0);
+});
+
+test('in a `ViewerPlace`, the large view stands in the place of the content', async () => {
+  const screen = await render(
+    <div className="test-place">
+      <ViewerPlace foot={<input aria-label="Message" />}>
+        <MermaidBlock text={login} />
+      </ViewerPlace>
+    </div>,
+  );
+  find(screen.container, '.test-place').style.height = '800px';
+  await ready(screen.container);
+  await userEvent.click(find(screen.container, '.nd-diagram-press'));
+  const viewer = screen.getByRole('dialog', { name: 'Flowchart' });
+  await expect.element(viewer, slow).toBeVisible();
+  expect(document.querySelector('.nd-backdrop')).toBeNull();
+  const place = find(screen.container, '.nd-viewer-place').getBoundingClientRect();
+  expect(find(document.body, '.nd-viewer-over').getBoundingClientRect().height).toBe(place.height);
+  const percent = (): number => Number.parseInt(find(document.body, '.nd-viewer-percent').textContent, 10);
+  const box = find(document.body, '.nd-viewer-box').getBoundingClientRect();
+  const drawing = find(document.body, '.nd-viewer-box .nd-graph-drawing').getBoundingClientRect();
+  // All of it is in view, in the middle.
+  expect(drawing.top).toBeGreaterThanOrEqual(box.top + 15);
+  expect(drawing.bottom).toBeLessThanOrEqual(box.bottom - 15);
+  expect(drawing.left + drawing.width / 2).toBeCloseTo(box.left + box.width / 2, 0);
+  const first = percent();
+  await userEvent.keyboard('+');
+  expect(percent()).toBeGreaterThan(first);
+  await screen.getByRole('button', { name: 'Fit' }).click();
+  expect(percent()).toBe(first);
+  await expect.element(screen.getByRole('link')).not.toBeInTheDocument();
+  await expect.element(screen.getByRole('textbox', { name: 'Message' })).toBeVisible();
+  await expectNoFaults();
+  await userEvent.keyboard('{Escape}');
+  await expect.element(viewer).not.toBeInTheDocument();
+  await expect.element(screen.getByRole('button', { name: 'Large view' })).toHaveFocus();
 });

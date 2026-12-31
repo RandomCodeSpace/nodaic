@@ -78,5 +78,8 @@ export { still, type Still } from './components/still.ts';
 export { SoftBreak, softBreak } from './components/soft-break.tsx';
 export { useStarted } from './components/use-started.ts';
 export { nothingHasFocus, tabStops } from './components/tab-stops.ts';
+export { ViewerContext, type ViewerHost } from './components/viewer-context.ts';
+export { useWindow } from './components/window.tsx';
+export { useZoom } from './components/zoom.ts';
 export { withRef } from './components/with-ref.ts';
 export type { Name } from './components/closed-types.ts';
