@@ -570,17 +570,6 @@ export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<E
       <ui.Button variant="primary">Publish…</ui.Button>
     </ui.PaneFoot>
   ),
-  PaneQuestion: (
-    <ui.PaneQuestion
-      defaultOpen
-      trigger={<ui.Button>Publish…</ui.Button>}
-      title="Publish this version?"
-      confirmLabel="Publish"
-      onConfirm={nothing}
-    >
-      <p data-own-content>Text</p>
-    </ui.PaneQuestion>
-  ),
   PanePage: (
     <ui.PanePage
       title="Agents"
@@ -1034,6 +1023,19 @@ export const beside: Partial<Record<string, ReactElement>> = {
 
 /** Components that need another one around them. The second function gives this one. */
 export const inside: Record<string, readonly [ReactElement, (part: ReactElement) => ReactElement]> = {
+  PaneQuestion: [
+    <ui.PaneQuestion
+      key=""
+      defaultOpen
+      trigger={<ui.Button>Publish…</ui.Button>}
+      title="Publish this version?"
+      confirmLabel="Publish"
+      onConfirm={nothing}
+    >
+      <p data-own-content>Text</p>
+    </ui.PaneQuestion>,
+    (part) => <ui.PaneFoot>{part}</ui.PaneFoot>,
+  ],
   RowPress: [
     <ui.RowPress key="" onClick={() => undefined}>
       Run 1482

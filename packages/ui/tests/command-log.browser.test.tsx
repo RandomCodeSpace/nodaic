@@ -169,7 +169,8 @@ describe('a log', () => {
         expect(document.elementFromPoint(left + 40, top + y)?.closest('.nd-log-entry')).not.toBeNull();
       expect(view().querySelectorAll('*').length).toBeLessThan(150);
     }
-    expect(lineTop('c0 line 1 end')).toBeCloseTo(40, 0);
+    // WebKit gives half a pixel.
+    expect(Math.abs(lineTop('c0 line 1 end') - 40)).toBeLessThan(1);
   });
 
   test('an output with a line of a million letters does not stop the page, and a copy has all of them', async () => {
