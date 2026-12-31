@@ -488,6 +488,18 @@ test('a question with a new key starts at its start', async () => {
   expect(find('.nd-composer-above').scrollTop).toBe(0);
 });
 
+test('a note keeps each space', async () => {
+  const width = async (note: string): Promise<number> => {
+    const screen = await render(<Asks ask={{ note }} />);
+    const range = document.createRange();
+    range.selectNodeContents(find('.nd-composer-note'));
+    const { width: result } = range.getBoundingClientRect();
+    await screen.unmount();
+    return result;
+  };
+  expect(await width('git  push')).toBeGreaterThan(await width('git push'));
+});
+
 const edge = (): string => getComputedStyle(find('.nd-composer-above')).backgroundImage;
 
 test('a line stands above the buttons only while a question without a text scrolls', async () => {

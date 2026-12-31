@@ -505,6 +505,8 @@
     font-size: var(--nd-text-s);
     line-height: 1rem;
     overflow-wrap: anywhere;
+    /* The rule for a command can have two spaces. */
+    white-space: pre-wrap;
     /* Its words have their own direction, and it stays beside the tools. */
     unicode-bidi: plaintext;
 
