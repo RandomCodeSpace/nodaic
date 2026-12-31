@@ -152,3 +152,18 @@
 .test-letters {
   font-size: 200%;
 }
+
+.test-flex {
+  display: flex;
+  inline-size: 1000px;
+  block-size: 600px;
+}
+
+.test-flex-column {
+  flex-direction: column;
+}
+
+.test-flex-side {
+  inline-size: 200px;
+  block-size: 50px;
+}

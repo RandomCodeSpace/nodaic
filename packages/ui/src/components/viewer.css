@@ -3,6 +3,8 @@
   .nd-viewer-place {
     position: relative;
     isolation: isolate;
+    /* In a row or a column of your page, it takes the space that is left. */
+    flex: 1 1 0%;
     min-inline-size: 0;
     min-block-size: 0;
     block-size: 100%;

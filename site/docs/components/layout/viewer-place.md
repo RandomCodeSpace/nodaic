@@ -10,7 +10,7 @@ Put it around the content, for example around a conversation in a [Workspace](wo
 [Lightbox](../data/lightbox.md), a [ProseImage](../text/prose-image.md), an [ImageStrip](../data/image-strip.md)
 and a [diagram](../../mermaid.md) in it open there. Without it, they open a window.
 
-It fills its place, so give that place a height. The content scrolls in it, and keeps its place of reading while a picture is
+It fills its place, so give that place a height. In a flex row or column, it takes the space that is left. The content scrolls in it, and keeps its place of reading while a picture is
 open. What is beside it, for example the sidebar, stays in use.
 
 ## Put a conversation in it

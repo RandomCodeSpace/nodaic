@@ -286,6 +286,28 @@ describe('the content below a picture', () => {
     },
   );
 
+  test.each([
+    ['row', [200, 0, 800, 600]],
+    ['column', [0, 50, 1000, 550]],
+  ])('takes the space that is left in a %s', async (way, box) => {
+    await page.viewport(1000, 800);
+    await render(
+      <div className={`test-flex test-flex-${way}`}>
+        <div className="test-flex-side" />
+        <ViewerPlace>
+          <ProseImage src={drawing(64, 40)} alt="Sales" />
+        </ViewerPlace>
+      </div>,
+    );
+    const { x, y } = find('.test-flex').getBoundingClientRect();
+    const place = (): number[] => boxOf('.nd-viewer-place').map((each, at) => each - ([x, y][at] ?? 0));
+    expect(place()).toEqual(box);
+    await picture.click();
+    await isOpen();
+    expect(place()).toEqual(box);
+    expect(boxOf('.nd-viewer')).toEqual(boxOf('.nd-viewer-place'));
+  });
+
   test('keeps the height of a place that has none of its own', async () => {
     await render(
       <ViewerPlace>
