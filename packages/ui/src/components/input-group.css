@@ -27,7 +27,9 @@
       background-color: transparent;
       box-shadow: none;
 
+      /* The box has the ground and the ring. A ground here would lie over its edge, which is red for a fault. */
       &:focus-visible {
+        background: none;
         outline: 0;
       }
 

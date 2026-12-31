@@ -962,3 +962,22 @@ describe('a reset of the form', () => {
     expect(data(form)).toEqual(values);
   });
 });
+
+test('the edge of a field with a fault stays whole while the field has the focus', async () => {
+  await render(
+    <Field label="Amount" error="Too much">
+      <InputGroup end="EUR">
+        <TextInput />
+      </InputGroup>
+    </Field>,
+  );
+  const input = page.getByRole('textbox');
+  await input.click();
+  const own = getComputedStyle(input.element());
+  // A ground of the input would lie over the edge of the box around it.
+  expect(own.backgroundColor).toBe('rgba(0, 0, 0, 0)');
+  const box = input.element().closest('.nd-frame');
+  if (!box) throw new Error('No box');
+  expect(getComputedStyle(box).boxShadow).toContain('1.5px inset');
+  expect(getComputedStyle(box).outlineStyle).toBe('solid');
+});
