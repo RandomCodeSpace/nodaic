@@ -167,7 +167,9 @@ globalThis.has = (name) => String(typeof all[name].default === 'function' || typ
 	}
 	result := api.Build(api.BuildOptions{
 		AbsWorkingDir: root, Stdin: &api.StdinOptions{Contents: source.String(), ResolveDir: folder, Loader: api.LoaderTSX},
-		Bundle: true, Format: api.FormatIIFE, Platform: api.PlatformBrowser, Target: api.ES2017, MinifySyntax: true,
+		// There is no page here. Some packages have a file for a browser that uses "document" when it loads.
+		Conditions: []string{"worker", "module"},
+		Bundle:     true, Format: api.FormatIIFE, Platform: api.PlatformBrowser, Target: api.ES2017, MinifySyntax: true,
 		JSX: api.JSXAutomatic, Define: map[string]string{"process.env.NODE_ENV": `"production"`}, Loader: empty,
 		LogLevel: api.LogLevelSilent, LegalComments: api.LegalCommentsNone,
 	})
