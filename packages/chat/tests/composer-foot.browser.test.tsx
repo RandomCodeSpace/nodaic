@@ -9,9 +9,15 @@ import { expectNoFaults, setLook } from './setup.ts';
 
 const label = 'Message';
 const send = (): undefined => undefined;
-const Foot = ({ field }: { field: ReactElement }): ReactElement => (
+const Foot = ({
+  field,
+  note = '36 files not committed',
+}: {
+  field: ReactElement;
+  note?: string;
+}): ReactElement => (
   <Pane label="Changes">
-    <PaneFoot fills note="36 files not committed" start={field}>
+    <PaneFoot fills note={note} start={field}>
       <Button>Send 1 comment</Button>
       <Button variant="primary">Publish…</Button>
     </PaneFoot>
@@ -91,11 +97,48 @@ describe('a message field in the foot of a panel', () => {
     await expectNoFaults();
   });
 
+  test('the note gives way before the field has less than 31rem', async () => {
+    const sizes: [number, number][] = [];
+    for (const width of [1000, 800, 700, 620]) {
+      await page.viewport(width, 700);
+      const screen = await render(<Foot field={<Composer inline label={label} onSend={send} />} />);
+      sizes.push([Math.round(box('.nd-composer').width), Math.round(box('.nd-pane-note').width)]);
+      expect(box('.nd-composer').height).toBe(44);
+      expect(box('.nd-pane-foot').height).toBe(61);
+      expect(publish().right).toBeCloseTo(width - 12, 0);
+      await screen.unmount();
+    }
+    const [wide, small, narrow, least] = sizes;
+    expect(wide?.[0]).toBeGreaterThan(496);
+    expect(wide?.[1]).toBeGreaterThan(120);
+    expect(small?.[0]).toBe(496);
+    expect(small?.[1]).toBeLessThan(120);
+    expect(narrow?.[1]).toBe(0);
+    expect(least?.[1]).toBe(0);
+    expect(narrow?.[0]).toBeGreaterThan(400);
+  });
+
+  test('a long note leaves the field the room for one line while an answer runs', async () => {
+    await page.viewport(1000, 700);
+    const live = { state: 'Thinking', time: '15s' };
+    await render(
+      <Foot
+        note={'36 Dateien sind noch nicht gespeichert, und niemand sonst sieht sie '.repeat(2)}
+        field={<Composer inline label={label} onSend={send} live={live} running onStop={send} />}
+      />,
+    );
+    expect(box('.nd-composer').width).toBe(496);
+    expect(box('.nd-composer').height).toBe(44);
+  });
+
   test('has a line of its own in a narrow column', async () => {
     await page.viewport(390, 700);
     await render(<Foot field={<Composer inline label={label} onSend={send} />} />);
     expect(box('.nd-composer').width).toBeGreaterThan(350);
     expect(publish().top).toBeGreaterThan(box('.nd-composer').bottom);
+    // The note stands beside the buttons there.
+    expect(box('.nd-pane-note').top).toBeGreaterThan(box('.nd-composer').bottom);
+    expect(box('.nd-pane-note').width).toBeGreaterThan(80);
     expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(390);
   });
 });

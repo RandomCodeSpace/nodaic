@@ -39,7 +39,7 @@ are quiet words that give way first, and its content stands at the end. The colu
 panel of a [Workspace](workspace.md) has it.
 
 With `fills`, `start` takes all free room, for example a [message field](../../chat/composer.md) in one line. The foot is 60 px high
-then, and it grows with the field.
+then, and it grows with the field. In a narrow foot, the `note` gives way before the field has less than 31rem.
 
 [A foot with a message field](../../../examples/pane-foot/message.tsx)
 

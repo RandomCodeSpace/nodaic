@@ -50,11 +50,11 @@ export const PaneFoot = withRef(function PaneFoot(
   if (fills)
     return (
       <div {...rest} ref={ref} className={cx('nd-pane-foot', className)} data-fills="">
-        <div className="nd-pane-start nd">{start}</div>
-        <div className="nd-pane-end nd">
+        <div className="nd-pane-start nd">
+          <div className="nd-pane-field nd">{start}</div>
           {note ? <span className="nd-pane-note nd">{note}</span> : null}
-          {children}
         </div>
+        <div className="nd-pane-end nd">{children}</div>
       </div>
     );
   return (
