@@ -1744,6 +1744,7 @@ export const wideRows = [
     key=""
     label="Threads"
     wide={320}
+    marks={['queue']}
     rows={[{ id: 'a', title: 'A', wide: { lines: ['One', [{ text: 'two', tone: 'danger' }]] } }]}
     buttonsOf={() => [{ value: 'a', label: 'Answer', off: 'Not now' }]}
     onAction={run}

@@ -40,6 +40,7 @@ import { watchClicks } from './press-guard.ts';
 import { RowInput, type RowRename } from './row-input.tsx';
 import { RowTools, rowAttribute, type ItemAction } from './row-tools.tsx';
 import { LeftRow, withLeft, type Left, type RowLeave } from './rows-left.ts';
+import { useMarks } from './rows-marks.ts';
 import {
   headKey,
   rowByLetters,
@@ -135,6 +136,11 @@ interface RowsBase<Label extends string> extends Omit<
   fits?: boolean | undefined;
   /** A name for this list. It then keeps its place, and what is open, for the next visit. */
   memory?: string | undefined;
+  /**
+   * Words to underline, for example the ones of a search. Capitals do not count. Each one is marked in the titles, in the
+   * second lines and in the `wide` words.
+   */
+  marks?: readonly string[] | undefined;
   /** What stands in a list without rows. */
   empty?: ReactNode;
   control?: Ref<RowsControl> | undefined;
@@ -287,6 +293,7 @@ export const Rows = withRef(function Rows<Label extends string>(
     cards = false,
     fits = false,
     memory,
+    marks,
     empty,
     control,
     className,
@@ -565,6 +572,8 @@ export const Rows = withRef(function Rows<Label extends string>(
   };
 
   const isWide = wide !== undefined;
+  const isMarked = marks?.some((word) => word.trim() !== '') === true;
+  useMarks(near.body, isOwn, marks);
   const shared = useMemo<Shared>(
     () => ({
       opens: onOpen ? 'open' : contentOf && 'card',
@@ -597,6 +606,7 @@ export const Rows = withRef(function Rows<Label extends string>(
       className={cx('nd-items', className)}
       data-fits={fits ? '' : undefined}
       data-wide={isWide ? '' : undefined}
+      data-marks={isMarked ? '' : undefined}
       tabIndex={-1}
     >
       {/* oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- one listener for the buttons in it */}

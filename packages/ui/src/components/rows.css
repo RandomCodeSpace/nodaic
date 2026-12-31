@@ -814,6 +814,21 @@
     }
   }
 
+  /* A browser makes one more style for each element that such a rule names. So it works only while there are marks. */
+  .nd-items[data-marks]
+    :is(
+      .nd-items-name,
+      .nd-items-detail,
+      .nd-items-state,
+      .nd-items-more,
+      .nd-items-line,
+      .nd-items-word
+    )::highlight(nd-items-found) {
+    color: var(--nd-ink);
+    text-decoration: underline 2px var(--nd-accent);
+    text-underline-offset: 3px;
+  }
+
   .nd-items-slot {
     display: none;
     gap: 0.5rem;

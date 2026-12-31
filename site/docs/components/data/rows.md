@@ -89,6 +89,14 @@ focus back to the button.
 
 In a list with `wide`, the first element of the content stands below the words, and the second one below the buttons.
 
+## Mark the words of a search
+
+[A list with a search](../../../examples/rows/search.tsx)
+
+`marks` puts a line below these words in the titles, the second lines and the `wide` words. Capitals do not count. The marks are
+no elements, so a search costs nothing for each hit. A browser without the
+[highlights of CSS](https://developer.mozilla.org/docs/Web/API/CSS_Custom_Highlight_API) shows none, so also filter the rows.
+
 ## Put rows into groups
 
 [Sections and cards](../../../examples/rows/cards.tsx)

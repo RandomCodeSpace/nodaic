@@ -8,6 +8,7 @@ import {
   type RowButtons,
   type RowItem,
   type RowsControl,
+  type RowSection,
 } from '../src/index.ts';
 import './rows-wide.css';
 import { expectNoFaultsInAnyLook, setLook } from './setup.ts';
@@ -382,5 +383,50 @@ describe('a part below a row', () => {
     await expect.element(page.getByRole('button', { name: 'Keep it' })).toHaveFocus();
     await userEvent.keyboard('{Enter}');
     await expect.element(settle).toHaveFocus();
+  });
+});
+
+const marks = (): string[] => {
+  if (!('highlights' in CSS)) return [];
+  return [...(CSS.highlights.get(['nd', 'items', 'found'].join('-')) ?? [])]
+    .map(String)
+    .toSorted((one, two) => one.localeCompare(two));
+};
+
+describe('the words of a search', () => {
+  const sections: RowSection[] = [
+    {
+      id: 'a',
+      title: 'Threads',
+      rows: [
+        row(1, {
+          title: 'Draft the release note',
+          state: undefined,
+          detail: 'RELEASE',
+          wide: { lines: [['The re', { text: 'lease', code: true }, ' job'], 'and the releases'] },
+        }),
+        row(2),
+      ],
+    },
+  ];
+  const list = (words: string[] | undefined, wide?: number): ReactElement => (
+    <Box>
+      <Rows label="Threads" sections={sections} marks={words} wide={wide} onOpen={nothing} />
+    </Box>
+  );
+
+  test.runIf('highlights' in CSS)('have a mark in each line of a row, and no element', async () => {
+    const screen = await render(list(undefined, 320));
+    const count = document.querySelectorAll('.nd-items *').length;
+    expect(marks()).toEqual([]);
+    await screen.rerender(list([' release ', ''], 320));
+    await expect.poll(marks).toHaveLength(4);
+    expect(new Set(marks().map((word) => word.toLowerCase()))).toEqual(new Set(['release']));
+    expect(document.querySelectorAll('.nd-items *').length).toBe(count);
+    await screen.rerender(list(['release', 'draft']));
+    await expect.poll(marks).toHaveLength(3);
+    await expectNoFaultsInAnyLook();
+    await screen.unmount();
+    expect(marks()).toEqual([]);
   });
 });
