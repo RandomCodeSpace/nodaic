@@ -16,7 +16,13 @@ export function drawFormula(place: HTMLElement, formula: string, display: boolea
       maxSize: 20,
     });
     // Without the element around it, which is for the styles of KaTeX.
-    place.replaceChildren(box.querySelector('math') ?? formula);
+    const drawn = box.querySelector('math') ?? formula;
+    if (display) {
+      const wide = document.createElement('span');
+      wide.className = 'nd-markdown-wide nd';
+      wide.append(drawn);
+      place.replaceChildren(wide);
+    } else place.replaceChildren(drawn);
   } catch {
     place.textContent = formula;
   }

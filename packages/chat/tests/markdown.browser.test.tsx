@@ -287,3 +287,81 @@ test('a block of code with the language `math` is the same formula as between `$
   const [one, two] = document.querySelectorAll('math');
   expect(one?.isEqualNode(two ?? null)).toBe(true);
 });
+
+/** The first and the last row of an element with something in it, in pixels of the page */
+async function inkOf(host: Element): Promise<readonly [top: number, bottom: number]> {
+  const picture: unknown = await page.screenshot({ element: page.elementLocator(host), save: false });
+  const image = new Image();
+  image.src = `data:image/png;base64,${String(picture)}`;
+  await image.decode();
+  const canvas = document.createElement('canvas');
+  canvas.width = image.width;
+  canvas.height = image.height;
+  const pen = canvas.getContext('2d');
+  pen?.drawImage(image, 0, 0);
+  const { data } = pen?.getImageData(0, 0, image.width, image.height) ?? { data: [] };
+  const rows: number[] = [];
+  for (let at = 0; at < data.length; at += 4)
+    if (Math.abs((data[at] ?? 0) - (data[0] ?? 0)) > 24) rows.push(Math.floor(at / 4 / image.width));
+  return [rows[0] ?? 0, rows.at(-1) ?? 0];
+}
+
+/** Where the formulas and the paragraphs start */
+const places = () =>
+  [...document.querySelectorAll('math > *'), ...prose().querySelectorAll('p')].map(
+    (part) => part.getBoundingClientRect().top,
+  );
+
+describe('a formula in a block', () => {
+  test.each([
+    ['a fraction', '\\frac{a}{b}'],
+    ['a sum', '\\sum_{i=0}^{n} i'],
+    ['a root', '\\sqrt{\\frac{a+b}{c}}'],
+    ['a matrix', '\\begin{pmatrix} a & b \\\\ c & d \\end{pmatrix}'],
+    ['an integral', '\\int_{0}^{\\infty} e^{-x^2} dx'],
+  ])('is not cut, and moves no text: %s', async (_, formula) => {
+    const { container } = await render(
+      <div className="markdown-page">
+        <Markdown
+          size="large"
+          text={`Above\n\n$$\n${formula}\n$$\n\n\`\`\`math\n${formula}\n\`\`\`\n\nBelow`}
+        />
+      </div>,
+    );
+    await expect.poll(() => document.querySelectorAll('math').length).toBe(2);
+    const boxes = [...document.querySelectorAll<HTMLElement>('math, .nd-markdown-wide')];
+    const now = places();
+    // An own style wins against each layer.
+    for (const each of boxes) each.style.cssText = 'margin-block: 0 !important; padding-block: 0 !important';
+    expect(now).toEqual(places());
+    for (const each of boxes) each.style.cssText = '';
+    for (const place of document.querySelectorAll('.nd-markdown-math')) {
+      const others = [...prose().querySelectorAll<HTMLElement>(':scope > *')].filter(
+        (part) => part !== place,
+      );
+      for (const other of others) other.style.display = 'none';
+      const shown = await inkOf(container);
+      for (const each of boxes) each.style.cssText = 'overflow: visible !important';
+      expect(shown).toEqual(await inkOf(container));
+      for (const each of boxes) each.style.cssText = '';
+      for (const other of others) other.style.display = '';
+    }
+  });
+
+  test('that is very wide scrolls in its own box, and not the page', async () => {
+    const wide = `${'a_1 + \\frac{b}{c} + '.repeat(60)}z`;
+    await render(<Markdown size="large" text={`$$\n${wide}\n$$\n\nText \\[${wide}\\] text`} />);
+    await expect.poll(() => document.querySelectorAll('math').length).toBe(2);
+    expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(document.documentElement.clientWidth);
+    for (const place of document.querySelectorAll('.nd-markdown-math')) {
+      const scroller = [...place.querySelectorAll('math, .nd-markdown-wide')].find((each) => {
+        each.scrollLeft = 200;
+        return each.scrollLeft === 200;
+      });
+      expect(scroller).toBeDefined();
+      expect(scroller?.getBoundingClientRect().right).toBeLessThanOrEqual(
+        document.documentElement.clientWidth,
+      );
+    }
+  });
+});

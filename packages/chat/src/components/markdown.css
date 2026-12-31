@@ -598,6 +598,21 @@
   .nd-markdown-math {
     /* A person can select it as the text around it. */
     font-size: inherit;
+
+    /* The margins of two formulas do not become one. */
+    &:is(div) {
+      display: flow-root;
+    }
+  }
+
+  /* Firefox does not scroll a `math`. The room above and below is the one of the formula: `prose.css`. */
+  .nd-markdown-wide {
+    display: block;
+    margin-block: -0.5em;
+    padding-block: 0.5em;
+    overflow: auto hidden;
+    font-size: inherit;
+    scrollbar-width: thin;
   }
 }
 
