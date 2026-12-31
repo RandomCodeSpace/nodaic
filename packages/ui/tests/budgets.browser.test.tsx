@@ -1,0 +1,105 @@
+// What each component costs, as numbers that are the same on each computer. `bench/README.md` explains them.
+import { version } from 'react';
+import { expect, test } from 'vitest';
+import { commands, page, server } from 'vitest/browser';
+import { compare, type Budget, type BudgetPage, type Counts } from '../../../bench/budget.ts';
+
+declare module 'vitest/browser' {
+  interface BrowserCommands {
+    readBudgets: () => Promise<Budget>;
+    writeBudgets: (components: Budget) => Promise<void>;
+    budgetPage: () => Promise<{ script: string; style: string }>;
+  }
+}
+
+const many = 20;
+
+/** What runs at rest, with its reason. Nothing else can. */
+const exceptions: Record<string, string> = {
+  'Reader: requestAnimationFrame from watch':
+    'It stays beside its row while the list gets a different order, and no event says that. A page has one.',
+};
+
+const wait = (time: number): Promise<void> => new Promise((done) => setTimeout(done, time));
+
+/** A page of its own, with its own React and its own shared listeners. */
+async function open(
+  script: string,
+  style: string,
+): Promise<{ frame: HTMLIFrameElement; budget: BudgetPage }> {
+  const frame = document.createElement('iframe');
+  frame.width = '1000';
+  frame.height = '600';
+  // An observer of the view must see all of them.
+  frame.setAttribute('style', 'position: fixed; inset: 0; border: 0');
+  frame.srcdoc = `<!doctype html><html data-nd-look="paper" data-nd-scheme="light"><link rel="stylesheet" href="${style}"><body><script type="module" src="${script}"></script>`;
+  await new Promise((done) => {
+    frame.addEventListener('load', done, { once: true });
+    document.body.append(frame);
+  });
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- `budget-page.tsx` puts it there
+  const { budget } = frame.contentWindow as unknown as { budget: BudgetPage };
+  return { frame, budget };
+}
+
+/** The counts after the last change. */
+async function settled(all: readonly { budget: BudgetPage }[]): Promise<Counts[]> {
+  let last = '';
+  for (let turn = 0; turn < 20; turn += 1) {
+    await wait(100);
+    const counts = all.map(({ budget }) => budget.count());
+    const text = JSON.stringify(counts);
+    if (text === last) return counts;
+    last = text;
+  }
+  throw new Error('The number of elements, listeners or observers changes all the time.');
+}
+
+const round = (value: number): number => Math.round(value * 100) / 100;
+
+test.runIf(server.browser === 'chromium' && !version.startsWith('18'))(
+  'no component costs more than its budget, and nothing runs at rest',
+  async () => {
+    await page.viewport(1000, 600);
+    const source = await commands.budgetPage();
+    const script = URL.createObjectURL(new Blob([source.script], { type: 'text/javascript' }));
+    const style = URL.createObjectURL(new Blob([source.style], { type: 'text/css' }));
+    const first = await open(script, style);
+    const { names, missing } = first.budget;
+    first.frame.remove();
+    expect(missing, 'Each component needs a form in `bench/forms.tsx`').toEqual([]);
+
+    const found: Budget = {};
+    const work: string[] = [];
+    // All of them wait at the same time.
+    const pages = await Promise.all(
+      names.map(async (name) => Object.assign(await open(script, style), { name })),
+    );
+    const empty = pages.map(({ budget }) => budget.count());
+    for (const { name, budget } of pages) budget.draw(name, 1);
+    const ones = await settled(pages);
+    for (const { name, budget } of pages) budget.draw(name, many);
+    await wait(300);
+    const all = await settled(pages);
+    for (const { budget } of pages) budget.rest();
+    await wait(700);
+    for (const [index, { name, budget }] of pages.entries()) {
+      work.push(...budget.work().map((what) => `${name}: ${what}`));
+      const [none, one, more] = [empty[index], ones[index], all[index]];
+      if (!none || !one || !more) throw new Error(name);
+      const next = (kind: keyof Counts): number => (more[kind] - one[kind]) / (many - 1);
+      found[name] = {
+        elements: round(next('elements')),
+        listeners: round(next('listeners')),
+        shared: round(one.listeners - none.listeners - next('listeners')),
+        observers: round(next('observers')),
+        observed: round(next('observed')),
+      };
+    }
+    expect(work.toSorted(), 'Work at rest').toEqual(Object.keys(exceptions).toSorted());
+    for (const { frame } of pages) frame.remove();
+    if (import.meta.env['VITE_BUDGETS'] === 'write') await commands.writeBudgets(found);
+    expect(compare(found, await commands.readBudgets())).toEqual([]);
+  },
+  60_000,
+);

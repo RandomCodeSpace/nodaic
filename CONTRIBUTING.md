@@ -8,6 +8,7 @@ pnpm dev        # the example application, with fast reload
 pnpm check      # format, lint, types and the tests without a browser
 pnpm test:browser   # the components in Chromium, Firefox and WebKit
 pnpm test:e2e   # the built pages, with the strict content policy and axe
+pnpm budgets    # writes what each component costs now, see bench/README.md
 ```
 
 ## Folders
@@ -22,6 +23,7 @@ pnpm test:e2e   # the built pages, with the strict content policy and axe
 | `packages/chat` | Components for a conversation with an assistant |
 | `packages/table` | A table for many rows: sort, filters, selection, pages and export |
 | `packages/dates` | A calendar, and fields for a date, a range of dates and a time |
+| `bench` | What each component costs: the budgets, and the measures of time. See [its page](bench/README.md) |
 | `examples/pipeline` | An application that uses all of it. The browser tests run on it |
 
 ## Only the layout is open
@@ -62,7 +64,9 @@ imports in the sources (`packages/ui/scripts/css-parts.ts`). The order of these 
    entries, from right to left, and with CSS that attacks it. Mark an element that the application gives with
    `data-own-content`.
 3. Add a correct use and a wrong use of each new rule to `packages/ui/tests/values.types.tsx`.
-4. Write its page, see [Pages](#pages).
+4. Run `pnpm budgets`: it writes the budget of the component. If a list uses it, or if it is closed at first, give it a
+   usual form in `bench/forms.tsx`.
+5. Write its page, see [Pages](#pages).
 
 ## Rules for a component
 
