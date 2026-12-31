@@ -321,3 +321,27 @@ describe('the names and the control', () => {
     await expect.poll(() => document.activeElement?.className).toContain('nd-conversation-view');
   });
 });
+
+const runs = (seconds: number): Entry[] => [
+  {
+    kind: 'turn',
+    id: `t${String(seconds)}`,
+    state: 'running',
+    since: Date.now() - seconds * 1000,
+    parts: [{ id: 'files', text: '3 files' }],
+  },
+];
+
+test('nothing after the time of a turn moves when this time gets longer', async () => {
+  const places = new Set<number>();
+  const texts = new Set<string>();
+  const screen = await render(<Conversation entries={runs(4)} />);
+  for (const seconds of [4, 15, 9 * 60, 59 * 60, 2 * 3600]) {
+    await screen.rerender(<Conversation entries={runs(seconds)} />);
+    await expect.poll(() => document.querySelector(`[data-id="t${String(seconds)}"] time`)).not.toBeNull();
+    texts.add(document.querySelector('.nd-talk-turn time')?.textContent ?? '');
+    places.add(document.querySelector('.nd-talk-part')?.getBoundingClientRect().left ?? -1);
+  }
+  expect([...texts]).toEqual(['4s', '15s', '9m', '59m', '2h']);
+  expect(places.size).toBe(1);
+});

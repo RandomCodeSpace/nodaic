@@ -854,6 +854,13 @@
     }
   }
 
+  /* The room of two numbers and the unit, so that nothing after it moves when the time gets longer. */
+  .nd-talk-clock {
+    display: inline-block;
+    min-inline-size: 3.75ch;
+    font-variant-numeric: tabular-nums;
+  }
+
   .nd-talk-said {
     overflow: hidden;
     text-overflow: ellipsis;
