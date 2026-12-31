@@ -1,7 +1,9 @@
 'use client';
 
 import {
+  memo,
   useCallback,
+  useEffect,
   useId,
   useRef,
   useState,
@@ -54,6 +56,48 @@ type SettingControl =
 
 export type SettingProps<Heading extends ReactNode = ReactNode> = SettingBase<Heading> & SettingControl;
 
+interface SettingSwitchProps {
+  id: string;
+  labelId: string;
+  describedBy: string;
+  busy: boolean;
+  disabled: boolean;
+  checked: boolean | undefined;
+  defaultChecked: boolean | undefined;
+  onChange: (on: boolean) => void;
+}
+
+/**
+ * React writes the name and the type of an input again each time that it draws the input. In a page with many settings, a
+ * change of one must not do that to all others.
+ */
+const SettingSwitch = memo(function SettingSwitch({
+  id,
+  labelId,
+  describedBy,
+  busy,
+  disabled,
+  checked,
+  defaultChecked,
+  onChange,
+}: SettingSwitchProps): ReactElement {
+  return (
+    <input
+      id={id}
+      type="checkbox"
+      // oxlint-disable-next-line jsx-a11y/role-has-required-aria-props -- the browser gives the state of a checkbox
+      role="switch"
+      className="nd-switch nd"
+      aria-labelledby={labelId}
+      aria-describedby={describedBy || undefined}
+      aria-busy={busy || undefined}
+      disabled={disabled}
+      {...(checked === undefined ? { defaultChecked } : { checked })}
+      onChange={(event) => onChange(event.currentTarget.checked)}
+    />
+  );
+});
+
 /** One setting: its name, one line about it, and the control at the end. Put it in a `SettingGroup`. */
 export const Setting = withRef(function Setting<Heading extends ReactNode>(
   {
@@ -94,6 +138,11 @@ export const Setting = withRef(function Setting<Heading extends ReactNode>(
     [help ? helpId : '', lasts ? answerId : ''].filter(Boolean).join(' '),
     false,
   );
+  const latest = useRef(onCheckedChange);
+  useEffect(() => {
+    latest.current = onCheckedChange;
+  });
+  const change = useCallback((on: boolean): void => latest.current?.(on), []);
   const hasMore = given(more);
   const name = (
     <label ref={label} id={field.labelId} className="nd-setting-title nd" htmlFor={controlId || undefined}>
@@ -160,18 +209,15 @@ export const Setting = withRef(function Setting<Heading extends ReactNode>(
       {children === undefined && !question ? (
         // The parts of a `Switch`. The cell is its label, so a page with many settings has fewer elements.
         <label ref={cell} className="nd-setting-control nd" htmlFor={id} data-switch="">
-          <input
+          <SettingSwitch
             id={id}
-            type="checkbox"
-            // oxlint-disable-next-line jsx-a11y/role-has-required-aria-props -- the browser gives the state of a checkbox
-            role="switch"
-            className="nd-switch nd"
-            aria-labelledby={field.labelId}
-            aria-describedby={field.describedBy || undefined}
-            aria-busy={answer?.kind === 'saving' || undefined}
+            labelId={field.labelId}
+            describedBy={field.describedBy}
+            busy={answer?.kind === 'saving'}
             disabled={disabled === true || answer?.kind === 'off'}
-            {...(checked === undefined ? { defaultChecked } : { checked })}
-            onChange={(event) => onCheckedChange?.(event.currentTarget.checked)}
+            checked={checked}
+            defaultChecked={defaultChecked}
+            onChange={change}
           />
         </label>
       ) : (

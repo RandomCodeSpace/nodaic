@@ -98,6 +98,23 @@ const One = ({ name }: { name: string }): ReactElement => {
     />
   );
 };
+/** All settings in the state of one parent, which makes new functions each time. */
+function Many(): ReactElement {
+  const [on, setOn] = useState<readonly number[]>([]);
+  return (
+    <SettingGroup>
+      {[0, 1, 2].map((at) => (
+        <Setting
+          key={at}
+          title={`Rule ${String(at)}`}
+          checked={on.includes(at)}
+          onCheckedChange={() => setOn([...on, at])}
+        />
+      ))}
+    </SettingGroup>
+  );
+}
+
 function SignsOut(): ReactElement {
   const [asks, setAsks] = useState(false);
   return (
@@ -218,6 +235,20 @@ describe('Setting', () => {
       .element(page.getByRole('switch', { name: 'Rule 3' }))
       .toHaveAccessibleDescription(/Not saved\. It is still off\./);
     await expect.element(page.getByRole('switch', { name: 'Rule 4' })).toBeDisabled();
+  });
+
+  test('a change of one setting writes nothing in the others', async () => {
+    await render(<Many />);
+    const [, , other] = all('.nd-switch');
+    const writes = new MutationObserver(() => undefined);
+    if (other) writes.observe(other, { attributes: true });
+    await page.getByRole('switch', { name: 'Rule 0' }).click({ force: true });
+    await expect.element(page.getByRole('switch', { name: 'Rule 0' })).toBeChecked();
+    expect(writes.takeRecords()).toEqual([]);
+    // Each press gets the newest function of the application.
+    await page.getByRole('switch', { name: 'Rule 2' }).click({ force: true });
+    await expect.element(page.getByRole('switch', { name: 'Rule 0' })).toBeChecked();
+    await expect.element(page.getByRole('switch', { name: 'Rule 2' })).toBeChecked();
   });
 
   test('a screen reader knows that a change is on its way', async () => {
