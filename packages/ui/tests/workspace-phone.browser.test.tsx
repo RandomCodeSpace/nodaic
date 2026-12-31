@@ -378,12 +378,12 @@ test('the content takes the focus of a script without a ring, and a press in it 
   expect(document.activeElement).toBe(main);
   expect(getComputedStyle(main).outlineStyle).toBe('none');
   expect(document.querySelectorAll('.nd-workspace-main[tabindex]')).toHaveLength(1);
-  // The Escape key is still for the panel.
+  // The person is in the content, so the Escape key does not close the panel beside it.
   main.blur();
   await userEvent.click(main, { position: { x: 300, y: 600 } });
   expect(document.activeElement).toBe(main);
   await userEvent.keyboard('{Escape}');
-  expect(change).toHaveBeenCalledExactlyOnceWith(false, { reason: 'escape' });
+  expect(change).not.toHaveBeenCalled();
   await screen.unmount();
 });
 

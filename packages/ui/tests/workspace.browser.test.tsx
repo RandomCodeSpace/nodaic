@@ -598,6 +598,37 @@ test('the server writes the normal sizes, and the page then has the size of the 
   expect(fault).not.toHaveBeenCalled();
 });
 
+/** The words of both parts take no focus, and the button in the panel goes away with its press. */
+function Words({ onChange }: { onChange: (open: boolean) => void }): ReactElement {
+  const [open, setOpen] = useState(false);
+  const [done, setDone] = useState(false);
+  return (
+    <Workspace
+      panel={{
+        id: 'p',
+        label: 'Changes',
+        open,
+        onOpenChange: (next) => {
+          onChange(next);
+          setOpen(next);
+        },
+        content: (
+          <>
+            <p>Words of the panel</p>
+            {done ? null : <Button onClick={() => setDone(true)}>Done</Button>}
+          </>
+        ),
+      }}
+    >
+      <Button onClick={() => setOpen(true)}>Show</Button>
+      <p>Words of the content</p>
+    </Workspace>
+  );
+}
+const loseFocus = (): void => {
+  if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+};
+
 describe('the panel', () => {
   test('is a part of the page beside the content, and has no focus of its own', async () => {
     await page.viewport(1600, 800);
@@ -712,14 +743,60 @@ describe('the panel', () => {
     expect(change).toHaveBeenCalledTimes(2);
   });
 
-  test('closes with Escape if the focus is nowhere', async () => {
+  test('Escape with the focus nowhere closes the panel beside the content only after a press in the panel', async () => {
     await page.viewport(1600, 800);
     const change = vi.fn();
-    await render(<App first="mail" onChange={change} />);
-    await still();
-    if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+    await render(<Words onChange={change} />);
+    const show = page.getByRole('button', { name: 'Show' });
+    await show.click();
+    // Nobody was in it.
     await userEvent.keyboard('{Escape}');
-    expect(change).toHaveBeenCalledExactlyOnceWith('panel', false, { reason: 'escape' });
+    loseFocus();
+    await userEvent.keyboard('{Escape}');
+    expect(change).not.toHaveBeenCalled();
+    await page.getByText('Words of the panel').click();
+    await page.getByText('Words of the content').click();
+    loseFocus();
+    await userEvent.keyboard('{Escape}');
+    expect(change).not.toHaveBeenCalled();
+    await page.getByText('Words of the panel').click();
+    loseFocus();
+    await userEvent.keyboard('{Escape}');
+    expect(change).toHaveBeenCalledExactlyOnceWith(false);
+    // It opens again, and nobody was in it.
+    await show.click();
+    loseFocus();
+    await userEvent.keyboard('{Escape}');
+    expect(change).toHaveBeenCalledOnce();
+    // The control with the focus goes away.
+    await page.getByRole('button', { name: 'Done' }).click();
+    await expect.element(page.getByRole('button', { name: 'Done' })).not.toBeInTheDocument();
+    await userEvent.keyboard('{Escape}');
+    expect(change).toHaveBeenCalledTimes(2);
+  });
+
+  test('Escape with the focus nowhere closes a panel above the content', async () => {
+    await page.viewport(1000, 800);
+    const change = vi.fn();
+    await render(<Words onChange={change} />);
+    await page.getByRole('button', { name: 'Show' }).click();
+    await expect.element(page.getByRole('dialog')).toBeVisible();
+    loseFocus();
+    await userEvent.keyboard('{Escape}');
+    expect(change).toHaveBeenCalledExactlyOnceWith(false);
+  });
+
+  test('Escape closes it while WebKit still keeps the focus on a control in it that was just hidden', async () => {
+    await page.viewport(1600, 800);
+    const change = vi.fn();
+    await render(<Words onChange={change} />);
+    await page.getByRole('button', { name: 'Show' }).click();
+    await page.getByRole('button', { name: 'Done' }).click();
+    const gone = document.createElement('button');
+    const active = vi.spyOn(document, 'activeElement', 'get').mockReturnValue(gone);
+    await userEvent.keyboard('{Escape}');
+    active.mockRestore();
+    expect(change).toHaveBeenCalledExactlyOnceWith(false);
   });
 
   test('opens and closes at once, and says when it is gone', async () => {

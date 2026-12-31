@@ -160,7 +160,10 @@ Each line is a stop for the Tab key.
 | Arrow keys | Move the line by 16. With Shift, by 64 |
 | Home, End | The smallest and the largest size |
 | Enter | The normal size, as a double press |
-| Escape | Stops a drag. If the focus is in the panel, it closes the panel, but not from a field with a text |
+| Escape | Stops a drag. If the person is in the panel, it closes the panel, but not from a field with a text |
+
+A person is in the panel if the focus is in it, or if the focus is nowhere and their last press or focus was in it. After a
+press in the content, Escape leaves a panel beside it open. A panel above the content always closes.
 
 The content can get the focus from a script, for example from a button "Skip to the content". It shows no ring then.
 

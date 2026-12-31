@@ -439,9 +439,10 @@ export const Workspace = withRef(function Workspace<
   const isSeen = (): boolean => seen ?? (root.current !== null && isShown(root.current));
   const sheet = shown && open && panelAt !== 'beside';
   const sideModal = shown && sideOpen && sideAt === 'modal';
-  const latest = useRef({ panel, open, sheet, sideOver, changeSide, isSeen });
+  const lies = sheet || expanded;
+  const latest = useRef({ panel, open, sheet, lies, sideOver, changeSide, isSeen });
   useLayoutEffect(() => {
-    latest.current = { panel, open, sheet, sideOver, changeSide, isSeen };
+    latest.current = { panel, open, sheet, lies, sideOver, changeSide, isSeen };
   });
   useBackButton(sideModal && (sidebar?.closeOnBack ?? true), () => latest.current.changeSide(false, 'back'));
   useBackButton(sheet && (panel?.closeOnBack ?? true), () =>
@@ -490,10 +491,13 @@ export const Workspace = withRef(function Workspace<
       (sideModal ? null : bar.current?.querySelector<HTMLElement>('.nd-rail-button')) ?? bar.current,
   });
 
+  /** The last thing that the person did was in the panel: a press, or the focus. */
+  const inPanel = useRef(false);
   const wasOpen = useRef(open);
   useLayoutEffect(() => {
     if (wasOpen.current === open) return;
     wasOpen.current = open;
+    if (!open) inPanel.current = false;
     if (open || !aside.current) return;
     const now = latest.current.panel;
     if (now?.wide) now.onWideChange(false);
@@ -524,9 +528,9 @@ export const Workspace = withRef(function Workspace<
         now.open &&
         // As in an `InlineForm`: Escape does not take the words of a person away.
         !holdsText(event.target) &&
-        (focusIsNowhere() ||
-          !isUsable(document.activeElement) ||
-          place.current?.contains(document.activeElement))
+        // After a press on words, or without its control, the focus is nowhere. A reader of the content keeps the panel.
+        (place.current?.contains(document.activeElement) ||
+          ((now.lies || inPanel.current) && (focusIsNowhere() || !isUsable(document.activeElement))))
       )
         now.panel?.onOpenChange(false, { reason: 'escape' });
       else return;
@@ -534,6 +538,8 @@ export const Workspace = withRef(function Workspace<
     };
     const press = (event: MouseEvent): void => {
       const now = latest.current;
+      // The pressed control can be out of the page now.
+      inPanel.current = place.current !== null && event.composedPath().includes(place.current);
       // The press that opened the sidebar also comes here.
       if (!now.sideOver || event.timeStamp < from || !(event.target instanceof Element)) return;
       if (root.current?.contains(event.target) && !bar.current?.contains(event.target))
@@ -585,6 +591,10 @@ export const Workspace = withRef(function Workspace<
         className={cx('nd-workspace', className)}
         data-started={started || undefined}
         data-inside={outer ? true : undefined}
+        onFocus={(event) => {
+          rest.onFocus?.(event);
+          inPanel.current = place.current?.contains(event.target) === true;
+        }}
       >
         {sidebar ? (
           <RailContext.Provider value={inner}>
