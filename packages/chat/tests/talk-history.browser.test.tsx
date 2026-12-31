@@ -209,6 +209,17 @@ describe('a history in pages', () => {
     expect(onLoad).toHaveBeenCalled();
   });
 
+  test('the button beside a long reason keeps its words in one line on a phone', async () => {
+    await page.viewport(390, 700);
+    const error = 'The server did not answer in 30 seconds, and the page with the older messages is not there.';
+    const older = { state: 'failed', onLoad: vi.fn(), error } as const;
+    await render(<Conversation entries={lines(0, 3)} older={older} />, { wrapper: Box });
+    const again = page.getByRole('button', { name: 'Try again' }).element();
+    const range = document.createRange();
+    range.selectNodeContents(again);
+    expect(range.getClientRects()).toHaveLength(1);
+  });
+
   test('Home, End and the button go to the true ends of the history', async () => {
     const onStart = vi.fn();
     const onLatest = vi.fn();

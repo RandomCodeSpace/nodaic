@@ -334,6 +334,9 @@
   }
 
   .nd-talk-fix {
+    /* Beside a long reason, its words stay in one line. */
+    flex: none;
+    max-inline-size: 100%;
     color: var(--nd-link);
     font-weight: var(--nd-weight-medium);
 
