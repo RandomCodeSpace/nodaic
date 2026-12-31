@@ -1,0 +1,205 @@
+/* A picture or a drawing in the place of the content, and over all on a phone. */
+@layer nodaic.parts {
+  .nd-viewer-place {
+    position: relative;
+    isolation: isolate;
+    min-inline-size: 0;
+    min-block-size: 0;
+    block-size: 100%;
+  }
+
+  .nd-viewer-below {
+    block-size: 100%;
+    overflow: auto;
+    /* No part of the content is above the picture. */
+    isolation: isolate;
+    scrollbar-width: thin;
+
+    &:focus-visible {
+      outline: 2px solid var(--nd-focus);
+      outline-offset: -2px;
+    }
+  }
+
+  .nd-viewer-over {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    background: var(--nd-panel);
+  }
+
+  .nd-viewer-host {
+    flex: 1;
+    min-block-size: 0;
+  }
+
+  .nd-viewer-foot {
+    flex: none;
+    padding: 0.5rem 0.75rem;
+    border-block-start: 1px solid var(--nd-line);
+  }
+
+  .nd-viewer-room {
+    block-size: 100%;
+  }
+
+  .nd-modal.nd-viewer-window {
+    inset: 0 0 auto;
+    block-size: var(--nd-room, 100dvh);
+    padding: 0;
+    border: 0;
+    background: var(--nd-panel);
+    box-shadow: none;
+    overflow: hidden;
+  }
+
+  .nd-viewer {
+    container: nd-viewer / inline-size;
+    display: flex;
+    flex-direction: column;
+    block-size: 100%;
+    color: var(--nd-ink);
+  }
+
+  .nd-viewer-head {
+    display: flex;
+    flex: none;
+    gap: 0.5rem;
+    align-items: center;
+    box-sizing: border-box;
+    min-block-size: 3rem;
+    padding-inline: 0.75rem 0.5rem;
+    border-block-end: 1px solid var(--nd-line);
+  }
+
+  .nd-viewer-title {
+    flex: 0 1 auto;
+    min-inline-size: 0;
+    margin: 0;
+    padding-block-start: var(--nd-nudge);
+    font: var(--nd-weight-title) 0.9375rem / 1.5rem var(--nd-font);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .nd-viewer-facts,
+  .nd-viewer-number {
+    flex: none;
+    padding-block-start: var(--nd-nudge);
+    color: var(--nd-dim);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
+  .nd-viewer-tools {
+    display: flex;
+    flex: none;
+    gap: 0.125rem;
+    align-items: center;
+    margin-inline-start: auto;
+  }
+
+  .nd-viewer-percent {
+    min-inline-size: 3.75rem;
+    padding-inline: 0;
+    color: var(--nd-ink);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .nd-viewer-arrow:is([dir='rtl'] *) {
+    scale: -1 1;
+  }
+
+  .nd-viewer-sign {
+    display: none;
+  }
+
+  /* The name and the cross in one line, and the tools below them. The two links are icons. */
+  @container nd-viewer (inline-size < 48rem) {
+    .nd-viewer-head {
+      flex-wrap: wrap;
+      gap: 0 0.5rem;
+      padding-block: 0.125rem;
+    }
+
+    .nd-viewer-title {
+      flex: 1 1 0;
+    }
+
+    .nd-viewer-tools {
+      flex: 1 0 100%;
+      flex-wrap: wrap;
+      order: 1;
+      margin-inline: -0.5rem 0;
+    }
+
+    .nd-viewer-sign {
+      display: inline-block;
+    }
+
+    .nd-viewer-word {
+      position: absolute;
+      inline-size: 1px;
+      block-size: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+  }
+
+  .nd-viewer-box {
+    position: relative;
+    flex: 1;
+    min-block-size: 0;
+    overflow: hidden;
+    background: var(--nd-main);
+    cursor: grab;
+    direction: ltr;
+    touch-action: none;
+    user-select: none;
+
+    &[data-moving] {
+      cursor: grabbing;
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--nd-focus);
+      outline-offset: -2px;
+    }
+  }
+
+  .nd-viewer-paper {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-start: 0;
+    inline-size: max-content;
+    transform-origin: 0 0;
+
+    &:not([data-there]) {
+      visibility: hidden;
+    }
+
+    & > img {
+      display: block;
+      max-inline-size: none;
+    }
+  }
+
+  .nd-viewer-state {
+    display: grid;
+    gap: 0.75rem;
+    place-content: center;
+    justify-items: center;
+    block-size: 100%;
+    padding: 1rem;
+    color: var(--nd-dim);
+    text-align: center;
+    cursor: default;
+
+    & > p {
+      margin: 0;
+    }
+  }
+}

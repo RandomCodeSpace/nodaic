@@ -7,6 +7,8 @@ import type { WorkWords } from './work-words.ts';
 
 /** The texts that the components have of their own. */
 export const english = {
+  /** The zoom of 100 % */
+  actualSize: 'Actual size',
   back: 'Back',
   breadcrumbs: 'Breadcrumbs',
   cancel: 'Cancel',
@@ -34,7 +36,11 @@ export const english = {
     count: 'is one file too many.',
   },
   discard: 'Discard',
+  /** The link that saves a file */
+  download: 'Download',
   finish: 'Finish',
+  /** Shows all of a picture */
+  fit: 'Fit',
   from: 'From',
   image: 'Image',
   /** The name of the button of a picture that is not there */

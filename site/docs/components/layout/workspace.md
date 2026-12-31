@@ -78,6 +78,10 @@ belong to the nearest workspace that has a sidebar or a panel.
 You can hide a document and keep it in the page, with `hidden` or `inert`. Its panel stays open, but it uses no key, no
 focus and no Back button until you show it again. Its places of reading also stay.
 
+## Show a picture in the place of the content
+
+Put the content into a [ViewerPlace](viewer-place.md). Then a picture or a diagram opens there, and the sidebar stays in use.
+
 ## Use a z-index in the content
 
 The panel and the sidebar are always above the content, also above a part with a high `z-index`. A `z-index` cannot come out

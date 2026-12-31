@@ -2,6 +2,7 @@
 
 import { useRef, useState, type ForwardedRef, type ReactElement } from 'react';
 import { LightboxDialog } from './lightbox-dialog.tsx';
+import type { PictureFile } from './lightbox.tsx';
 import type { NativeProps } from './native-props.ts';
 import { PictureButton, splitPicture, type PictureAttributes } from './picture-button.tsx';
 import { useJoinedRef } from './use-joined-ref.ts';
@@ -20,18 +21,16 @@ interface ProseImageBase extends Omit<NativeProps<'button'>, 'children' | 'value
    * thumbnails in one line, use `ImageStrip`.
    */
   size?: 'medium' | 'small';
-  /** The address of the complete picture, for "Open original" in the window. */
-  original?: string | undefined;
 }
 
-export type ProseImageProps = ProseImageBase & PictureAttributes;
+export type ProseImageProps = ProseImageBase & PictureAttributes & PictureFile;
 
 /**
  * A picture in `Prose`. Its place has its size before the picture is there, so no text moves. A press shows it large.
  * Use it for the element `img` if a library makes React elements from your Markdown.
  */
 export const ProseImage = withRef(function ProseImage(
-  { size = 'medium', original, onClick, ...props }: ProseImageProps,
+  { size = 'medium', fileName, facts, original, download, onClick, ...props }: ProseImageProps,
   ref: ForwardedRef<HTMLButtonElement>,
 ): ReactElement {
   const words = useWords();
@@ -60,7 +59,7 @@ export const ProseImage = withRef(function ProseImage(
         <LightboxDialog
           noButton
           label={alt}
-          images={[{ ...picture, alt, original }]}
+          images={[{ ...picture, alt, fileName, facts, original, download }]}
           open={open}
           onOpenChange={setOpen}
           onClosed={() => setUsed(false)}

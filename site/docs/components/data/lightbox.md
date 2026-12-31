@@ -20,6 +20,11 @@ Set `defaultValue`, or keep the picture with `value` and `onValueChange`.
 Each image needs an `alt` text. `label` is the name of the button and of the dialog. The arrow keys change
 the picture, the plus and minus keys zoom, and Escape closes.
 
+## Open a picture in the page
+
+In a [ViewerPlace](../layout/viewer-place.md), the same button opens the picture in the place of the content, with its name and
+facts in a head.
+
 ## Properties
 
 The button also accepts the attributes of a `button`.

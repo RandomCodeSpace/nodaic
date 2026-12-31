@@ -1,24 +1,30 @@
 'use client';
-import { useState, type ForwardedRef, type ReactElement } from 'react';
+import { useContext, useState, type ForwardedRef, type ReactElement } from 'react';
 import { ActionDialog } from './action-dialog.tsx';
 import { Button, ButtonLink, IconButton } from './button.tsx';
 import { ExternalIcon, MinusIcon, PlusIcon } from './icons.tsx';
 import type { LightboxProps } from './lightbox.tsx';
 import { safeHref } from './safe-href.ts';
 import { useScrollMark } from './use-scroll-mark.ts';
+import { ViewerContext } from './viewer-context.ts';
 import { withRef } from './with-ref.ts';
 import { useWords } from './words.tsx';
 
-/** `Lightbox`, and with `noButton` only its window for a different button. */
+type DialogProps<Label extends string, Alt extends string> = LightboxProps<Label, Alt> & {
+  noButton?: boolean;
+};
+
+/** `Lightbox`, and with `noButton` only its window for a different button. In a `ViewerPlace`, it opens there. */
 export const LightboxDialog = withRef(function LightboxDialog<Label extends string, Alt extends string>(
-  {
-    images,
-    value,
-    defaultValue = 0,
-    onValueChange,
-    onClosed,
-    ...rest
-  }: LightboxProps<Label, Alt> & { noButton?: boolean },
+  props: DialogProps<Label, Alt>,
+  ref: ForwardedRef<HTMLButtonElement>,
+): ReactElement {
+  const place = useContext(ViewerContext);
+  return place ? <place.Lightbox {...props} ref={ref} /> : <LightboxWindow {...props} ref={ref} />;
+});
+
+const LightboxWindow = withRef(function LightboxWindow<Label extends string, Alt extends string>(
+  { images, value, defaultValue = 0, onValueChange, onClosed, ...rest }: DialogProps<Label, Alt>,
   ref: ForwardedRef<HTMLButtonElement>,
 ): ReactElement {
   useScrollMark();

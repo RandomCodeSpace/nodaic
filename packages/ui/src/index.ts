@@ -163,6 +163,7 @@ export type { ItemGone } from './components/undo-in-place.tsx';
 export * from './components/tour.tsx';
 export * from './components/tree.tsx';
 export * from './components/veil.tsx';
+export * from './components/viewer-place.tsx';
 export * from './components/visually-hidden.tsx';
 export * from './components/workspace.tsx';
 export type { TranslationProps } from './components/create-words.tsx';

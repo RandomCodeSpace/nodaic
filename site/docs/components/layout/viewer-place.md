@@ -1,0 +1,44 @@
+---
+title: Viewer place
+description: The content of a page, in which a picture opens in the place of the content and not in a window.
+order: 315
+---
+
+[Pictures in a page with a sidebar](../../../examples/viewer-place/basic.tsx)
+
+Put it around the content, for example around a conversation in a [Workspace](workspace.md). A
+[Lightbox](../data/lightbox.md), a [ProseImage](../text/prose-image.md), an [ImageStrip](../data/image-strip.md)
+and a [diagram](../../mermaid.md) in it open there. Without it, they open a window.
+
+It fills its place, so give that place a height. The content scrolls in it, and keeps its place of reading while a picture is
+open. What is beside it, for example the sidebar, stays in use. On a phone, the picture covers all.
+
+## Say what the picture is
+
+`fileName`, `facts`, `original` and `download` of a picture are for the head. The size in pixels stands before the `facts`.
+Without `fileName`, the title is the `alt`. A browser saves a file with `download` only if it comes from the same site.
+
+## Keep a line at the foot
+
+`foot` is a line of your application below the picture, for example a field for a message. It is in the page only while a
+picture is open, so keep its text in your application.
+
+## Use the keyboard
+
+| Key | What it does |
+| --- | --- |
+| `+`, `-` | Zoom |
+| `0` | Shows all of the picture |
+| Arrow keys | Show the next or the previous picture. If the picture is larger than the place, they move it |
+| Escape | Closes it, but not from a field with a text |
+
+The wheel moves a picture that is larger than the place. With Control or Command, it zooms, and two fingers do too. The Back
+button of the browser closes the picture. Then the focus goes back to what opened it.
+
+The code of the view loads with the first press. If it does not come, the button says it.
+
+## Properties
+
+`ViewerPlace` also accepts the attributes of a `div`.
+
+[ViewerPlaceProps](../../../../packages/ui/src/components/viewer-place.tsx#ViewerPlaceProps)

@@ -4,13 +4,14 @@ import { useRef, useState, type ForwardedRef, type ReactElement } from 'react';
 import type { Name } from './closed-types.ts';
 import { cx } from './cx.ts';
 import { LightboxDialog } from './lightbox-dialog.tsx';
+import type { PictureFile } from './lightbox.tsx';
 import type { NativeProps } from './native-props.ts';
 import { PictureButton, type PictureAttributes } from './picture-button.tsx';
 import { useScrollRow } from './scroll-row.ts';
 import { useJoinedRef } from './use-joined-ref.ts';
 import { withRef } from './with-ref.ts';
 
-export interface StripImage<Alt extends string = string> extends PictureAttributes {
+export interface StripImage<Alt extends string = string> extends PictureAttributes, PictureFile {
   src: string;
   /** What the picture shows. */
   alt: Name<Alt>;

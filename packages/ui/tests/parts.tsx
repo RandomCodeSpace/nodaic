@@ -744,6 +744,11 @@ export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<E
     </ui.ListCell>
   ),
   MeterColor: <ui.MeterColor part={2} tone="neutral" />,
+  ViewerPlace: (
+    <ui.ViewerPlace foot="Message">
+      <ui.Lightbox label="Pictures" images={[{ src: '/a.png', alt: 'A chart' }]} />
+    </ui.ViewerPlace>
+  ),
   PathField: (
     <ui.PathField label="Folder" value="/home/ada" placeholder="Name or path" onValueChange={nothing} />
   ),
