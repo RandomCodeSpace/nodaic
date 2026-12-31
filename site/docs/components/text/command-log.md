@@ -14,6 +14,7 @@ by itself, so give this place a height. For a short run of commands in a text, u
 
 Each entry has an `id`, a `command` without the `$`, and its `output`, as one text or as a list of lines. `state` is `running`,
 `done`, `failed` or `stopped`, and `result` is a short text at the end of the head, for example "exit 1, 0.3 s".
+A long command shows all its lines where it starts, and one line while it stays at the top.
 
 The output is a plain text. Take the control codes of a terminal out of it, for example the ones for colors.
 

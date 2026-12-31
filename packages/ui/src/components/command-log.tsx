@@ -185,6 +185,43 @@ const sameEntry = (one: EntryProps, two: EntryProps): boolean =>
   one.actions === two.actions &&
   one.words === two.words;
 
+/** A command of so many letters has room in one line, also on a phone. */
+const oneLine = 20;
+
+/**
+ * The command and its result. A long command has all its lines where it starts, and only one line while it stays at the top. The
+ * height of a head must not change in a scroll, so this line is a `bar` of its own, which lies behind the `full` head.
+ */
+function Head({
+  entry,
+  words,
+  form,
+}: {
+  entry: CommandEntry;
+  words: AllWords;
+  form: 'full' | 'bar' | 'line' | undefined;
+}): ReactElement {
+  const state = stateOf(entry);
+  return (
+    <div
+      className="nd-log-head nd"
+      dir="ltr"
+      data-nd-form={form}
+      aria-hidden={form === 'bar' ? true : undefined}
+    >
+      <code className="nd-log-command nd" translate="no">
+        {entry.command}
+      </code>
+      <span className="nd-log-result nd" data-nd-state={state}>
+        {state === 'done' ? <CheckIcon /> : null}
+        {/* The words in view can be only a time. */}
+        <span className="nd-hidden nd">{wordOf(entry, words)}</span>
+        {entry.result}
+      </span>
+    </div>
+  );
+}
+
 /** One command, with what is in the page of its output. */
 const Entry = memo(function Entry({
   own: { entry, output, slices },
@@ -196,8 +233,9 @@ const Entry = memo(function Entry({
   words,
   view,
 }: EntryProps): ReactElement {
-  const { command, result } = entry;
+  const { command } = entry;
   const state = stateOf(entry);
+  const isLong = command.length > oneLine || command.includes('\n');
   return (
     <div
       role="group"
@@ -206,17 +244,8 @@ const Entry = memo(function Entry({
       data-nd-piece={hasHead ? '' : undefined}
       data-nd-over={hasHead ? undefined : ''}
     >
-      <div className="nd-log-head nd" dir="ltr">
-        <code className="nd-log-command nd" translate="no">
-          {command}
-        </code>
-        <span className="nd-log-result nd" data-nd-state={state}>
-          {state === 'done' ? <CheckIcon /> : null}
-          {/* The words in view can be only a time. */}
-          <span className="nd-hidden nd">{wordOf(entry, words)}</span>
-          {result}
-        </span>
-      </div>
+      {hasHead && isLong ? <Head entry={entry} words={words} form="bar" /> : null}
+      <Head entry={entry} words={words} form={hasHead ? (isLong ? 'full' : undefined) : 'line'} />
       {to > from ? (
         <div
           className="nd-log-output nd"

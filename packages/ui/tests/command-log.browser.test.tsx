@@ -271,6 +271,43 @@ describe('a selection of a person', () => {
   });
 });
 
+const heads = (): HTMLElement[] => all('.nd-log-head').filter((head) => head.offsetHeight > 0);
+
+describe('a long command', () => {
+  const command = `run ${'a-long-word-of-a-command '.repeat(9)}--end`;
+
+  test('has all its lines at its start, and one line of 32 px while it stays at the top', async () => {
+    await page.viewport(360, 700);
+    await render(<Log entries={[entry('one', 900, { command }), entry('two', 3)]} />);
+    await rest();
+    // Its start is not in the page.
+    await goUp(5000);
+    expect(heads()[0]?.offsetHeight).toBe(32);
+    expect(topOf(heads()[0])).toBeCloseTo(1, 0);
+    view().scrollTop = 0;
+    await rest();
+    const [bar, full] = heads();
+    expect(full?.textContent).toContain('--end');
+    expect(full?.offsetHeight).toBeGreaterThan(80);
+    expect(topOf(full)).toBeCloseTo(topOf(bar), 0);
+    // The bar is behind the full head, and takes no room.
+    const { left, top } = view().getBoundingClientRect();
+    expect(full?.contains(document.elementFromPoint(left + 40, top + 16))).toBe(true);
+    expect(lineTop('one line 1 end')).toBeCloseTo(topOf(full) + (full?.offsetHeight ?? 0) + 6, -1);
+    const height = view().scrollHeight;
+    view().scrollTop = 400;
+    await rest();
+    expect(view().scrollHeight).toBe(height);
+    expect(bar?.offsetHeight).toBe(32);
+    expect(topOf(bar)).toBeCloseTo(1, 0);
+    expect(bar?.contains(document.elementFromPoint(left + 40, top + 16))).toBe(true);
+    expect(document.elementFromPoint(left + 40, top + 40)?.closest('.nd-log-output')).not.toBeNull();
+    // A screen reader hears the command one time.
+    expect(bar?.getAttribute('aria-hidden')).toBe('true');
+    await expectNoFaultsInAnyLook();
+  });
+});
+
 describe('an output that grows', () => {
   test('stays at its end, and only its last element gets a new text', async () => {
     const screen = await render(grows(120));
