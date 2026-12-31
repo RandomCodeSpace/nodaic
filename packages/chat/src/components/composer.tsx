@@ -5,6 +5,7 @@ import {
   focusCameByKey,
   useCountText,
   useJoinedRef,
+  useLayoutEffect,
   useScrollStop,
   watchInput,
   withRef,
@@ -39,7 +40,15 @@ import {
   type ReactElement,
   type ReactNode,
 } from 'react';
-import { Answers, AskPart, useAskGuard, type ComposerAsk } from './composer-ask.tsx';
+import {
+  Answers,
+  AskPart,
+  keyInQuestion,
+  useAskGuard,
+  useSaidQuestion,
+  useSame,
+  type ComposerAsk,
+} from './composer-ask.tsx';
 import { LiveHead, type ComposerLive } from './composer-live.tsx';
 import { ComposerField, type ComposerMark, type ComposerTextArea } from './composer-field.tsx';
 import { ComposerTools, type ComposerTool } from './composer-tools.tsx';
@@ -261,6 +270,9 @@ export const Composer = withRef(function Composer(
   const away = useRef(false);
 
   const guard = useAskGuard(ask?.id);
+  const question = useSame(ask?.question);
+  useSaidQuestion(ask, live, area);
+  const name = useMemo(() => [`${id}state`, `${id}text`] as const, [id]);
   const hidden = ask?.field === false;
   const tooLong = maxLength !== undefined && text.length > maxLength;
   const written = !hidden && (text.trim() !== '' || Children.count(attachments) > 0);
@@ -275,6 +287,7 @@ export const Composer = withRef(function Composer(
   const options = sendOptions ?? [];
 
   const change = (next: string): void => {
+    if (text === '') guard.startDraft();
     setOwn(next);
     setTried(null);
     guard.setEarly(false);
@@ -321,7 +334,7 @@ export const Composer = withRef(function Composer(
     if (!way) return;
     event.preventDefault();
     // A key that is held down belongs to what was here before.
-    if (ask && (guard.refuses(event.timeStamp) || event.repeat)) return;
+    if (ask && (event.repeat || guard.refuses(event.timeStamp, text))) return;
     send(way);
   };
 
@@ -474,7 +487,7 @@ export const Composer = withRef(function Composer(
       data-size={size === 'large' || size === 'medium' ? size : undefined}
       onSubmit={(event: FormEvent) => {
         event.preventDefault();
-        if (guard.refuses(event.timeStamp)) return;
+        if (guard.refuses(event.timeStamp, hidden ? '' : text)) return;
         // The application has the button that says yes, so it knows if the answer is complete.
         send(onSend, ask ? free && (canSend ?? true) : ready);
       }}
@@ -482,12 +495,13 @@ export const Composer = withRef(function Composer(
       onDragLeave={leave}
       onDrop={dropped}
     >
-      {live ? <LiveHead live={live} area={area} /> : null}
+      {live ? <LiveHead live={live} name={name} area={area} /> : null}
       {ask || above || attachments ? (
-        <Above>
+        <Above of={ask?.id}>
           {ask ? (
-            <AskPart className="nd-part nd-flow nd" area={area}>
-              {ask.question}
+            // A new question starts with nothing of the one before, for example its chosen version.
+            <AskPart key={ask.id} className="nd-part nd-flow nd" area={area} onKeyDown={keyInQuestion}>
+              {question}
             </AskPart>
           ) : null}
           {above}
@@ -541,7 +555,7 @@ export const Composer = withRef(function Composer(
             {said}
           </output>
           {count}
-          <Answers id={id} ask={ask} guard={guard} />
+          <Answers id={id} name={live && (live.text ? name.join(' ') : name[0])} ask={ask} guard={guard} />
         </AskPart>
       ) : bar !== undefined ? (
         <div className="nd-composer-own nd">
@@ -612,8 +626,15 @@ function keys(sendOnEnter: boolean): string {
   return [mac ? '⌘' : 'Ctrl', ...(sendOnEnter ? [] : ['Shift']), 'Enter'].join(' ');
 }
 
-function Above({ children }: { children: ReactNode }): ReactElement {
+function Above({ of, children }: { of: string | undefined; children: ReactNode }): ReactElement {
   const box = useRef<HTMLDivElement>(null);
+  const last = useRef(of);
+  useLayoutEffect(() => {
+    if (last.current === of) return;
+    last.current = of;
+    // The person reads a new question from its start.
+    box.current?.scrollTo({ top: 0, behavior: 'instant' });
+  }, [of]);
   // The keyboard must be able to scroll it.
   useScrollStop(box);
   return (

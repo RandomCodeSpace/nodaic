@@ -1,5 +1,6 @@
-import { nothingHasFocus, tabStops, useLayoutEffect } from '@nodaic/ui/internal';
+import { announce, nothingHasFocus, sameValue, tabStops, useLayoutEffect } from '@nodaic/ui/internal';
 import {
+  useEffect,
   useRef,
   useState,
   type KeyboardEvent,
@@ -9,7 +10,7 @@ import {
   type ReactNode,
   type RefObject,
 } from 'react';
-import { giveFocus } from './composer-live.tsx';
+import { giveFocus, type ComposerLive } from './composer-live.tsx';
 
 /** A question that waits for the person. */
 export interface ComposerAsk {
@@ -39,8 +40,13 @@ export interface ComposerAsk {
 const settles = 500;
 
 interface AskGuard {
-  /** A press that began at this time was not for this question. It then shows the sign. */
-  refuses: (began: number) => boolean;
+  /**
+   * A press that began at this time was not for this question, or its draft was for the one before. The person then sees the
+   * sign, and the next press counts.
+   */
+  refuses: (began: number, draft?: string) => boolean;
+  /** The first letter of a draft: it is for the question that is there now. */
+  startDraft: () => void;
   /** The person pressed too early, so the field says it. */
   early: boolean;
   setEarly: (early: boolean) => void;
@@ -49,6 +55,7 @@ interface AskGuard {
 /** Keeps a press for one question away from the next one. */
 export function useAskGuard(id: string | undefined): AskGuard {
   const since = useRef(0);
+  const about = useRef(id);
   /** The question that the person answered too early. */
   const [pressed, setPressed] = useState<string>();
   useLayoutEffect(() => {
@@ -56,14 +63,76 @@ export function useAskGuard(id: string | undefined): AskGuard {
   }, [id]);
   const setEarly = (early: boolean): void => setPressed(early ? id : undefined);
   return {
-    refuses: (began) => {
-      const early = id !== undefined && began < since.current + settles;
-      if (early) setEarly(true);
+    refuses: (began, draft = '') => {
+      if (id === undefined) return false;
+      const early = began < since.current + settles || (draft !== '' && about.current !== id);
+      if (early) {
+        about.current = id;
+        setEarly(true);
+      }
       return early;
+    },
+    startDraft: () => {
+      about.current = id;
     },
     early: id !== undefined && pressed === id,
     setEarly,
   };
+}
+
+/**
+ * A screen reader says a new question one time. All parts of a page have one voice, so a line of the conversation that says
+ * the same in this moment takes its place. What is there from the start is no news.
+ */
+export function useSaidQuestion(
+  ask: ComposerAsk | undefined,
+  live: ComposerLive | undefined,
+  area: RefObject<HTMLTextAreaElement | null>,
+): void {
+  const last = useRef(ask?.id);
+  useEffect(() => {
+    if (last.current === ask?.id) return;
+    last.current = ask?.id;
+    const text = area.current;
+    if (!ask || !text) return;
+    const words = live
+      ? [live.state, live.text].filter(Boolean).join(': ')
+      : text.form?.querySelector('.nd-composer-above')?.textContent.slice(0, mostSaid);
+    if (words) announce(text, words);
+  }, [ask, live, area]);
+}
+
+const mostSaid = 300;
+
+/**
+ * The last element with the same content. An application that keeps the draft gives a new one with each letter, and then a
+ * large command or a form is not drawn again.
+ */
+export function useSame(question: ReactNode): ReactNode {
+  const [kept, setKept] = useState(question);
+  if (kept === question || sameValue(kept, question)) return kept;
+  setKept(question);
+  return question;
+}
+
+/**
+ * Enter in a field of a question does not send it, because a person also presses it to go on. Ctrl+Enter or Cmd+Enter presses
+ * the yes button, if this button sends.
+ */
+export function keyInQuestion(event: KeyboardEvent<HTMLElement>): void {
+  const { target, key, nativeEvent } = event;
+  if (key !== 'Enter' || event.defaultPrevented || nativeEvent.isComposing || event.keyCode === 229) return;
+  const strong = event.ctrlKey || event.metaKey;
+  const isField =
+    target instanceof HTMLInputElement && !target.matches('[type=submit], [type=button], [type=file]');
+  if (!strong && !isField) return;
+  // A browser sends a form with one field also without a button for it.
+  event.preventDefault();
+  if (strong && !event.repeat)
+    event.currentTarget
+      .closest('form')
+      ?.querySelector<HTMLElement>('.nd-composer-yes [type=submit]')
+      ?.click();
 }
 
 const places = ['.nd-composer-no', '.nd-composer-wider', '.nd-composer-yes'] as const;
@@ -75,10 +144,12 @@ const places = ['.nd-composer-no', '.nd-composer-wider', '.nd-composer-yes'] as 
 export function AskPart({
   area,
   className,
+  onKeyDown,
   children,
 }: {
   area: RefObject<HTMLTextAreaElement | null>;
   className: string;
+  onKeyDown?: (event: KeyboardEvent<HTMLElement>) => void;
   children: ReactNode;
 }): ReactElement {
   const part = useRef<HTMLDivElement>(null);
@@ -104,9 +175,11 @@ export function AskPart({
     [area],
   );
   return (
+    // oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- the keys are for the fields in it
     <div
       ref={part}
       className={className}
+      onKeyDown={onKeyDown}
       onFocus={({ target }) => {
         held.current = { place: places.find((place) => target.closest(place)) };
       }}
@@ -128,10 +201,13 @@ function stop(event: MouseEvent | KeyboardEvent): void {
 /** The buttons of a question, at the end of the last line. */
 export function Answers({
   id,
+  name,
   ask: { note, no, wider, yes },
   guard,
 }: {
   id: string;
+  /** The ids of what waits, as the name of the buttons. */
+  name: string | undefined;
   ask: ComposerAsk;
   guard: AskGuard;
 }): ReactElement {
@@ -140,6 +216,7 @@ export function Answers({
   return (
     <div
       className="nd-composer-answers nd"
+      {...(name && { role: 'group', 'aria-labelledby': name })}
       onPointerDownCapture={(event: PointerEvent) => {
         began.current.pointer = event.timeStamp;
       }}

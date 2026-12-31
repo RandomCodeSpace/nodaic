@@ -225,9 +225,12 @@ const tones = ['attention', 'neutral', 'danger'] as const;
 /** The top edge of the field while something works or waits. It has the one mark in the page that moves. */
 export const LiveHead = memo(function LiveHead({
   live,
+  name,
   area,
 }: {
   live: ComposerLive;
+  /** The ids of the state and of the text. A question takes its name from them. */
+  name: readonly [string, string];
   /** The text gets the focus of a part that goes away. */
   area: RefObject<HTMLTextAreaElement | null>;
 }): ReactElement {
@@ -256,12 +259,13 @@ export const LiveHead = memo(function LiveHead({
     <>
       {tone === undefined ? <Spinner /> : tone === 'neutral' ? null : <Dot tone={tone} />}
       {/* The spaces are for a screen reader: without them, it reads two parts as one word. */}
-      <b className="nd-live-state nd" dir="auto">
+      <b id={name[0]} className="nd-live-state nd" dir="auto">
         {state}
       </b>{' '}
       {text ? (
         // A text with a direction of its own loses its end, and not its start.
         <span
+          id={name[1]}
           className="nd-live-text nd"
           dir={code ? 'ltr' : 'auto'}
           data-code={code ? '' : undefined}
@@ -351,6 +355,8 @@ function Detail({
       role="group"
       aria-label={label}
       className="nd-live-detail nd"
+      // It starts at its end, so a list in it does too: `step-stops.ts`.
+      data-nd-end=""
       onKeyDown={(event: KeyboardEvent) => {
         // A menu in it, or the letters that a person puts together, take the key first.
         if (event.key !== 'Escape' || event.defaultPrevented || event.nativeEvent.isComposing) return;

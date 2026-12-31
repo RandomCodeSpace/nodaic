@@ -1,12 +1,13 @@
-import { Button } from '@nodaic/ui';
+import { Button, IconButton, Menu, MenuItem, RadioGroup, SearchIcon, TextInput } from '@nodaic/ui';
 import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { page, server, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
-import type { ReactElement, ReactNode } from 'react';
+import { useState, type ReactElement, type ReactNode } from 'react';
 import { finger } from '../../ui/tests/finger.ts';
 import {
   Composer,
   Conversation,
+  Suggestions,
   type ComposerAsk,
   type ComposerLive,
   type ComposerProps,
@@ -184,6 +185,30 @@ describe('a press for one question never answers the next one', () => {
 });
 
 describe('the focus stays in the field', () => {
+  test('a question goes away while a menu of its line is open', async () => {
+    const start = (
+      <Menu
+        trigger={
+          <IconButton label="More">
+            <SearchIcon />
+          </IconButton>
+        }
+      >
+        <MenuItem>Copy the command</MenuItem>
+      </Menu>
+    );
+    const screen = await render(<Asks start={start} />);
+    await button('More').click();
+    const item = page.getByRole('menuitem');
+    await expect.element(item).toBeVisible();
+    await expect
+      .poll(() => document.querySelector('[role=menu]')?.contains(document.activeElement))
+      .toBe(true);
+    await screen.rerender(<Asks start={start} ask={null} />);
+    await expect.element(item).not.toBeInTheDocument();
+    await expect.element(field).toHaveFocus();
+  });
+
   test('a new button in the same place gets it', async () => {
     const screen = await render(<Asks fresh />);
     button('Allow').element().focus();
@@ -257,22 +282,34 @@ describe('a high question', () => {
   const open: ComposerLive = { ...waits, detail: lines, defaultOpen: true };
 
   // The window is much higher than the place, so only the place can give the limit.
-  test.each([
-    ['of a conversation', 390, 460, true],
-    ['of a conversation', 900, 420, true],
-    ['of a column', 390, 460, false],
-    ['of a column', 900, 420, false],
-  ] as const)('stays in the place %s, %i x %i', async (_, width, height, talks) => {
-    await page.viewport(width, 1000);
-    for (const live of [waits, open]) {
-      const asks = <Asks live={live} ask={{ question: lines, ...answers }} />;
-      const screen = await render(
-        <Place height={height}>{talks ? <Conversation dock={asks}>{lines}</Conversation> : asks}</Place>,
-      );
-      expectAllInPlace(live === open ? 'with steps' : 'alone');
-      await screen.unmount();
-    }
-  });
+  const places: Record<string, (asks: ReactElement) => ReactElement> = {
+    'a column': (asks) => asks,
+    'a conversation': (asks) => <Conversation dock={asks}>{lines}</Conversation>,
+    'a conversation with suggestions': (asks) => (
+      <Conversation
+        dock={
+          <>
+            <p>Two files changed</p>
+            <Suggestions triggers={[]}>{asks}</Suggestions>
+          </>
+        }
+      >
+        {lines}
+      </Conversation>
+    ),
+  };
+  test.each(Object.keys(places).flatMap((place) => [[place, 390, 480] as const, [place, 900, 440] as const]))(
+    'stays in the place of %s, %i x %i',
+    async (place, width, height) => {
+      await page.viewport(width, 1000);
+      for (const live of [waits, open]) {
+        const asks = <Asks live={live} ask={{ question: lines, ...answers }} />;
+        const screen = await render(<Place height={height}>{places[place]?.(asks)}</Place>);
+        expectAllInPlace(live === open ? 'with steps' : 'alone');
+        await screen.unmount();
+      }
+    },
+  );
 
   test.each([
     [390, 664],
@@ -297,4 +334,164 @@ describe('a high question', () => {
     expect(find('.nd-composer').offsetHeight).toBe(inPlace);
     expect(inPlace).toBeLessThan(230);
   });
+});
+
+const edge = (): string => getComputedStyle(find('.nd-composer-above')).backgroundImage;
+
+test('a line stands above the buttons only while a question without a text scrolls', async () => {
+  const screen = await render(<Asks ask={{ field: false }} />);
+  expect(edge()).toBe('none');
+  await screen.rerender(<Asks ask={{ field: false, question: lines }} />);
+  await expect.poll(edge).toContain('gradient');
+});
+
+const said = (): string[] =>
+  [...document.querySelectorAll('[role=status]')].map((one) => one.textContent).filter((one) => one !== '');
+
+describe('a screen reader', () => {
+  test('hears a new question one time, and not the one from the start', async () => {
+    // The words of the test before go away.
+    await expect.poll(said, { timeout: 4000 }).toEqual([]);
+    const screen = await render(<Asks />);
+    await wait(200);
+    expect(said()).toEqual([]);
+    await screen.rerender(<Asks of="two" live={{ ...waits, text: 'Write a file' }} />);
+    await expect.poll(said).toEqual(['Permission: Write a file']);
+    await expect.poll(said, { timeout: 4000 }).toEqual([]);
+    // The same question again, for example with a new time.
+    await screen.rerender(<Asks of="two" live={{ ...waits, time: '4m', text: 'Write a file' }} />);
+    await wait(200);
+    expect(said()).toEqual([]);
+    // Without a line, it hears the question itself.
+    await screen.rerender(<Asks of="three" live={undefined} />);
+    await expect.poll(said).toEqual(['Look at three']);
+  });
+
+  test('knows what the buttons are about', async () => {
+    const screen = await render(<Asks />);
+    await expect.element(page.getByRole('group', { name: 'Permission Run a command' })).toBeVisible();
+    await expectNoFaults();
+    await screen.rerender(<Asks live={{ state: 'Question', tone: 'attention' }} />);
+    await expect.element(page.getByRole('group', { name: 'Question', exact: true })).toBeVisible();
+    await expectNoFaults();
+  });
+});
+
+describe('a question with fields', () => {
+  const versions = [
+    { value: 'small', label: '2.4.1' },
+    { value: 'large', label: '2.5.0' },
+  ];
+  const form = {
+    question: (
+      <>
+        <TextInput aria-label="Name" />
+        <RadioGroup aria-label="Version" options={versions} defaultValue="small" />
+      </>
+    ),
+    field: false,
+  };
+  const yes = <Button type="submit">Answer</Button>;
+
+  test.each(['{Control>}{Enter}{/Control}', '{Meta>}{Enter}{/Meta}'])(
+    'goes out with its button and with %s, and not with Enter',
+    async (keys) => {
+      await render(<Asks ask={{ ...form, yes }} />);
+      await settled();
+      for (const control of [
+        page.getByRole('textbox', { name: 'Name' }),
+        page.getByRole('radio', { name: '2.4.1' }),
+      ]) {
+        control.element().focus();
+        await userEvent.keyboard('{Enter}');
+        expect(answer).not.toHaveBeenCalled();
+        await userEvent.keyboard(keys);
+        expect(answer).toHaveBeenCalledExactlyOnceWith('one: text ');
+        answer.mockClear();
+      }
+      await button('Answer').click();
+      expect(answer).toHaveBeenCalledExactlyOnceWith('one: text ');
+    },
+  );
+
+  test('its keys press no button that is off or that does not send', async () => {
+    const screen = await render(
+      <Asks
+        ask={{
+          ...form,
+          yes: (
+            <Button type="submit" disabled>
+              Answer
+            </Button>
+          ),
+        }}
+      />,
+    );
+    await settled();
+    page.getByRole('textbox', { name: 'Name' }).element().focus();
+    await userEvent.keyboard('{Control>}{Enter}{/Control}');
+    await screen.rerender(<Asks ask={form} />);
+    await userEvent.keyboard('{Control>}{Enter}{/Control}');
+    expect(answer).not.toHaveBeenCalled();
+  });
+});
+
+const drawn = vi.fn<(version: string) => void>();
+const Large = ({ version, files }: { version: string; files: readonly string[] }): ReactElement => {
+  drawn(version);
+  return <p>{[version, ...files].join(' ')}</p>;
+};
+const Page = (): ReactElement => {
+  const [text, setText] = useState('');
+  const version = text.includes('!') ? 'new' : 'old';
+  return (
+    <Asks
+      value={text}
+      onValueChange={setText}
+      ask={{ question: <Large version={version} files={['a.ts', 'b.ts']} /> }}
+    />
+  );
+};
+
+test('a new question starts at its start, with nothing of the one before', async () => {
+  const question = (
+    <>
+      <TextInput aria-label="Name" />
+      {lines}
+    </>
+  );
+  const screen = await render(<Asks ask={{ question }} />);
+  const name = page.getByRole('textbox', { name: 'Name' });
+  await name.fill('one');
+  find('.nd-composer-above').scrollTo({ top: 400, behavior: 'instant' });
+  await screen.rerender(<Asks of="two" ask={{ question }} />);
+  await expect.element(name).toHaveValue('');
+  expect(find('.nd-composer-above').scrollTop).toBe(0);
+});
+
+test('a letter in the draft of the application does not draw the question again', async () => {
+  await render(<Page />);
+  await field.click();
+  drawn.mockClear();
+  await userEvent.keyboard('ten letter');
+  expect(drawn).not.toHaveBeenCalled();
+  // What really changes comes in.
+  await userEvent.keyboard('!');
+  await expect.element(page.getByText('new a.ts b.ts')).toBeVisible();
+});
+
+test('a text for the question before asks for a second press, also much later', async () => {
+  const screen = await render(<Asks />);
+  await field.click();
+  await userEvent.keyboard('the old file');
+  await screen.rerender(<Asks of="two" />);
+  await settled();
+  await userEvent.keyboard(' please{Enter}');
+  expect(answer).not.toHaveBeenCalled();
+  await expect.element(page.getByText(sign)).toBeVisible();
+  await userEvent.keyboard('{Enter}');
+  expect(answer).toHaveBeenCalledExactlyOnceWith('two: text the old file please');
+  // A text that began with this question goes out at once.
+  await userEvent.keyboard('more{Enter}');
+  expect(answer).toHaveBeenLastCalledWith('two: text more');
 });

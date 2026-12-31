@@ -860,7 +860,7 @@ describe('above the text', () => {
     await button('Answer').click();
     await screen.rerender(<Question ask={false} />);
     await expect.element(field).toHaveValue('My draft');
-    // A press on yes or Enter in the question sends no draft that nobody sees.
+    // A press on yes or its keys in the question send no draft that nobody sees.
     const yes = <Button type="submit">Answer</Button>;
     const version = <input aria-label="Version" />;
     await screen.rerender(
@@ -871,7 +871,7 @@ describe('above the text', () => {
       />,
     );
     await canAnswer();
-    await userEvent.type(page.getByRole('textbox', { name: 'Version' }), '2{Enter}');
+    await userEvent.type(page.getByRole('textbox', { name: 'Version' }), '2{Control>}{Enter}{/Control}');
     expect(send).toHaveBeenLastCalledWith('');
     await button('Answer').click();
     expect(send).toHaveBeenCalledTimes(2);

@@ -71,7 +71,8 @@ line, on the same sheet. The line keeps its place if the field is at the lower e
 
 [The steps above the field](../../examples/composer/steps.tsx)
 
-The area takes up to 55 % of the window, or 60 % on a touch screen, and scrolls. It starts at its end and stays there while new
+The area takes up to 55 % of the window, or 60 % on a touch screen, and scrolls. While a question waits, it shares the room with the
+question. It starts at its end and stays there while new
 steps come. A person who went up keeps the place. The `head` of a list stays at its upper edge. If a person opens a step whose
 content is below the lower edge, the area scrolls until this content is there. Escape in the area closes it, and the focus goes back to the line. Closed, it has no elements, and with a
 function in `detail`, your application also does no work for it.
@@ -123,7 +124,11 @@ A note is over the field while the user drags a file over it. If the composer ta
 ## Ask a question
 
 `ask` is one form for each question: a permission, a choice, a form, a password or a plan. Set `question` to the content.
-It takes up to 60 % of the window and scrolls in itself. Say in `live` who asks and for what.
+It takes up to 60 % of the window and scrolls in itself. Say in `live` who asks and for what: a screen reader says these words when
+a new question comes, and they are the name of the group of buttons.
+
+The field is never higher than the place that it has, so the buttons stay in view. This place is the `dock` of a `Conversation`, or
+an element with a height of its own. In an element without a height, only the window is the limit.
 
 [A choice, or an own answer](../../examples/composer/question.tsx)
 
@@ -138,6 +143,12 @@ On a phone, `wider` has a line of its own with the `note` in it. `no` and `yes` 
 A `yes` with `type="submit"` calls `onSend` with the text. Turn this button off while the answer is not complete. Enter in the
 empty field sends nothing. If a choice alone is an answer, set `canSend`, and then Enter sends it.
 
+Enter in a field of the question itself does not send it, because a person also presses it to go on. Ctrl+Enter, or Cmd+Enter on a
+Mac, presses a `yes` with `type="submit"`.
+
+If the draft is in your application, each letter gives the `Composer` a new `question`. It draws the question again only if one of its
+properties changed. So give functions that stay the same, for example the one of `useState`.
+
 Set `field: false` if a text is no answer, for example for a password. The draft of the person stays, and `onSend` gets an
 empty text.
 
@@ -149,7 +160,7 @@ After the answer, remove `ask`, or give the next question.
 
 Give each question an `id` of its own in `ask`. So a press for one question never answers the next one: for half a second after
 a new `id`, the answers and Enter in the text do nothing. The field then says that the question is new, and the text of the person
-stays. A key that is held down never answers. This is the same for a mouse, a finger and a key.
+stays. A text that the person began before the question also needs a second press. A key that is held down never answers. This is the same for a mouse, a finger and a key.
 
 Do not make a new `id` while the same question waits. The buttons need no `key`. If the button with the focus goes away, the
 focus goes to the button in the same place of the next question, or to the text.

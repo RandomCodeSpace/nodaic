@@ -139,8 +139,12 @@
       }
     }
 
-    /* A line between the question and the text, from the first letter to the end of the buttons. Nothing scrolls over it. */
-    .nd-composer[data-ask]:not([data-hide]) > & {
+    /*
+     * A line between the question and the text, from the first letter to the end of the buttons. Nothing scrolls over it. Without
+     * a text, only a question that scrolls has it: then it has the stop of the Tab key.
+     */
+    .nd-composer[data-ask]:not([data-hide]) > &,
+    .nd-composer[data-hide] > &[tabindex] {
       border-block-end: 1px solid transparent;
       border-radius: 0;
       background: var(--nd-line-image) 50% 100% / calc(100% - 1rem) 1px no-repeat border-box;
