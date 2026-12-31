@@ -34,6 +34,7 @@ const texts = [
   'panelLabel',
   'pressLabel',
   'path',
+  'original',
   'placeholder',
   'query',
   'railLabel',
