@@ -16,7 +16,7 @@ const row = 37;
 /** The lines of a text that wraps. Signs such as `**` and addresses need no room. */
 function linesOf(text: string, width: number): number {
   const perLine = Math.max(8, Math.floor(width / letter));
-  const words = text.replaceAll(/\]\([^)\s]*\)|[*_`[\]]/g, '');
+  const words = text.replaceAll(/\]\([^()\s]*\)|[*_`[\]]/g, '');
   return Math.max(1, Math.ceil(words.length / perLine));
 }
 

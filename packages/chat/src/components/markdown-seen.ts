@@ -6,11 +6,11 @@ import type { TextBlock } from './text-format.ts';
 // The words of a block for "Find". Most blocks need no parser: 500 KB would need more than a second.
 
 /** With one of these signs, only the parser knows what a person sees. */
-const needsTree = /[\\&<]|\$\$|\[\^|\]\[|\]:|``|`[^`]*[*_~[][^`]*`|^(?: {4}|\t)|~{3}/m;
+const needsTree = /[\\&<]|\$\$|\[\^|\]\[|\]:|``|`[^`*_~[]*[*_~[][^`]*`|^(?: {4}|\t)|~{3}/m;
 /** The start of a line that has no words: quotes, lists, tasks, titles */
 const lineStart =
   /^[ \t]*(?:>[ \t]?|(?:[-+*]|\d{1,9}[.)])(?:[ \t]+|$)(?:\[[ xX]\][ \t]+)?|#{1,6}(?:[ \t]+|$))+/gm;
-const lineOfSigns = /^[ \t]*(?:\|?[ \t]*:?-+:?[ \t]*(?:\|[ \t]*:?-*:?[ \t]*)*|(?:[-*_][ \t]*){3,}|=+)$/gm;
+const lineOfSigns = /^(?:(?=[^\n-]*-)[ \t|:-]+|[ \t]*(?:(?:[-*_][ \t]*){3,}|=+))$/gm;
 const link = /!?\[([^[\]]*)\]\([^()\s]*(?:\s+"[^"]*")?\)/g;
 /** Not the star of `2 * 3`, and not the line in `snake_case` */
 const marks = /(?<!\w)[*_]{1,3}(?=\S)|(?<=\S)[*_]{1,3}(?!\w)|\*\*|~~|`/g;

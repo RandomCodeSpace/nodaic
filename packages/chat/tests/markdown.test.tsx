@@ -394,6 +394,27 @@ describe('a text that nobody trusts', () => {
     );
   });
 
+  test.each([
+    ['tabs in a line of signs', `-|${'\t|'.repeat(50_000)}x`],
+    ['cells with a tab', `-|${'\t'.repeat(100_000)}x`],
+    ['spaces after a line of a table', `a\n-${' '.repeat(100_000)}x`],
+    ['starts of a link', `a${']('.repeat(50_000)}`],
+    ['stars in code', `\`${'*'.repeat(100_000)}`],
+    ['a row of signs of code', `\`a${'`'.repeat(100_000)}b`],
+    ['tabs after a fence', `\`\`\`${'\t'.repeat(100_000)}\``],
+    ['tabs after a formula', `\\[${'\t'.repeat(100_000)}x`],
+  ])('finds the words and the end of a text with many %s at once', (_, text) => {
+    const time = timeOf(() => {
+      for (const growing of [true, false])
+        for (const block of markdown.cut(text, growing).blocks) {
+          markdown.words?.(block);
+          markdown.guess(block, 700);
+        }
+    }, 1);
+    // It is much less on a computer with nothing else to do.
+    expect(time).toBeLessThan(2000);
+  });
+
   test('a long list needs less than one second', () => {
     expect(timeOf(() => void html('- a\n  '.repeat(4000)), 1)).toBeLessThan(1000);
   });

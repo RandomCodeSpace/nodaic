@@ -128,5 +128,5 @@ const scenes: Record<string, () => ReactElement> = {
     </Talk>
   ),
 };
-const scene = scenes[new URLSearchParams(location.search).get('scene') ?? ''];
-if (scene) root.render(scene());
+const name = new URLSearchParams(location.search).get('scene') ?? '';
+if (Object.hasOwn(scenes, name)) root.render(scenes[name]?.());

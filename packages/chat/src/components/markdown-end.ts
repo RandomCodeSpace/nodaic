@@ -15,7 +15,7 @@ const onlySigns =
   /^(?:>[ \t>]*\[![a-z]*|[ \t>]*(?:[-+*=_#`~:|$\\ \t]+|(?:(?:[-+*]|\d{1,9}[.)])[ \t]+)?(?:\d{1,9}[.)]?|\[[ xX]?\]?|!\[?))?)[ \t]*$/i;
 /** A longer line is not the start of something. */
 const longest = 200;
-const opensFence = /^[ \t>]*(?:(?:[-+*]|\d{1,9}[.)])[ \t]+)*(?:`{3,}[^`]*|~{3,}.*|\${2,}|\\\[)[ \t]*$/;
+const opensFence = /^[ \t>]*(?:(?:[-+*]|\d{1,9}[.)])[ \t]+)*(?:`{3,}[^`]*|~{3,}.*|(?:\${2,}|\\\[)[ \t]*)$/;
 const endsFence = /^[ \t>]*(?:`+|~+|\$+|\\\]?)$/;
 const address = /^[ \t>]*\[(?!\^)[^\]]+\]:/;
 /** A line that does not go on with the text above it. */
@@ -95,7 +95,7 @@ function closeSigns(source: string, from: number): ReadyText {
       while (text[end] === letter) end += 1;
       const close = sameRun(text, letter, end - at, end);
       if (close === -1) {
-        const code = text.slice(end).replace(/`+$/, '');
+        const code = withoutSigns(text.slice(end), '`');
         const isCode = letter === '`' && code.trim() !== '';
         if (isCode) {
           ending = letter.repeat(end - at);
@@ -136,13 +136,14 @@ function closeSigns(source: string, from: number): ReadyText {
     } else if (letter === ']') {
       const bracket = brackets.pop();
       const isAddress = next === '(';
-      const close = isAddress ? endOfAddress(text, at + 2) : at;
+      // Without a start, it is no link. A search for its end each time would be slow in a long row of them.
+      const close = isAddress && bracket ? endOfAddress(text, at + 2) : at;
       if (bracket && (close === -1 || (next === undefined && text[bracket.at + 1] !== '^'))) {
         const words = text.slice(bracket.at + 1, at);
         text = text.slice(0, bracket.at) + (bracket.image ? '' : words);
         break;
       }
-      at = isAddress && close !== -1 ? close + 1 : at + 1;
+      at = Math.max(at, close) + 1;
     } else if (letter === '<') {
       const rest = text.slice(at);
       const comment = rest.startsWith('<!--') ? text.indexOf('-->', at) : at;
@@ -170,6 +171,13 @@ function closeSigns(source: string, from: number): ReadyText {
     else ending += sign.repeat(count);
   }
   return { text: text + ending, end };
+}
+
+/** The text without these signs at its end. A regular expression would start again at each sign of a long row. */
+function withoutSigns(text: string, sign: string): string {
+  let end = text.length;
+  while (text[end - 1] === sign) end -= 1;
+  return text.slice(0, end);
 }
 
 /** The last block of a text that grows, as the page shows it now. */

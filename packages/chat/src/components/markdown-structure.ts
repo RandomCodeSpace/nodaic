@@ -54,7 +54,7 @@ const fence = /^(?:(`{3,})[^`]*|(~{3,}).*)$/;
 const math = /^(?:\${2,}|\\\[) *$/;
 const item = /^(?:([-+*])|(\d{1,9})([.)]))( +|$)/;
 const note = /^\[\^(?:[^\]\\ ]|\\.){1,999}\]: */;
-const delimiters = /^\|? *:?-+:? *(?:\| *:?-+:? *)*\|? *$/;
+const delimiters = /^\|? *:?-+:? *(?:\| *:?-+:? *)*(?:\| *)?$/;
 
 /** What costs the parser more time than its length: it compares each of these signs in a paragraph with the others. */
 const pairs = /[*_~[\]]/g;
