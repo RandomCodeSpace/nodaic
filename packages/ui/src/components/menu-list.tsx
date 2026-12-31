@@ -19,7 +19,7 @@ import { boxOf, elementOf, type PopupAnchor } from './anchor.ts';
 import { onPage } from './page-events.ts';
 import { directionOf } from './direction.ts';
 import { cx } from './cx.ts';
-import { buttonAttribute, openAttribute } from './menu-attributes.ts';
+import { areaAttribute, buttonAttribute, openAttribute } from './menu-attributes.ts';
 import { actionMovesFocus, addLayer, goToStop, hasFocus, stopsOf } from './menu-control.ts';
 import { HostContext, LayerContext, type MenuHost } from './menu-layer.ts';
 import { place, type Wish } from './menu-place.ts';
@@ -269,8 +269,11 @@ function hideSameLabel(box: HTMLElement, list: HTMLElement): void {
 }
 
 function nameOf(control: Element, area: boolean): string | undefined {
-  const text = area ? undefined : (control.querySelector('.nd-menu-text') ?? control).textContent;
-  return (control.getAttribute('aria-label') ?? text)?.trim();
+  const own = control.getAttribute('aria-label');
+  if (!area) return (own ?? (control.querySelector('.nd-menu-text') ?? control).textContent).trim();
+  // The button of the same menu says what it is for.
+  const button = find(buttonAttribute, control.getAttribute(areaAttribute) ?? '');
+  return (own ?? button?.getAttribute('aria-label'))?.trim();
 }
 
 function startFocus(list: HTMLElement, start: Opening['start'], stops: readonly HTMLElement[]): void {

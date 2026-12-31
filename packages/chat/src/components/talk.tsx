@@ -320,6 +320,8 @@ function drawPieces<Item extends Entry>(
     const message = messages[at] ?? '';
     const inMessage: ReactElement[] = [];
     let name: string | undefined;
+    /** Something in it is of the assistant, and not only news or a part of the application. */
+    let isSaid = false;
     while (at < end && messages[at] === message) {
       const box = boxes[at] ?? '';
       const holder = holders[at] ?? 'none';
@@ -329,6 +331,7 @@ function drawPieces<Item extends Entry>(
         const piece = pieces[at];
         const element = piece && drawPiece(piece, drawing);
         if (element) inBox.push(element);
+        isSaid ||= !(piece && 'entry' in piece && isNews(piece.entry));
         hasSteps ||= piece !== undefined && !('entry' in piece && piece.entry.kind === 'asked');
         at += 1;
       }
@@ -384,7 +387,7 @@ function drawPieces<Item extends Entry>(
         <article
           key={message}
           className="nd-talk-message nd"
-          aria-label={name ?? words.assistantMessage}
+          aria-label={name ?? (isSaid ? words.assistantMessage : undefined)}
           data-talk-message=""
           {...(turn !== undefined && drawing.menu && { [rowAttribute]: turn })}
         >
@@ -395,6 +398,8 @@ function drawPieces<Item extends Entry>(
   }
   return all;
 }
+
+const isNews = ({ kind }: Entry): boolean => kind === 'line' || kind === 'asked' || kind === 'own';
 
 /** The line of the turn that ends this message, if it is one of the pieces in the page. */
 function lineOf(
