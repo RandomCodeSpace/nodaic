@@ -1103,8 +1103,7 @@ describe('the focus stays in the view', () => {
     const control = createRef<CodeFilesControl>();
     await render(<View control={control} hunkActions={undo} />);
     await rest();
-    const button = (): HTMLElement => find('.nd-listing-bar button');
-    button().focus();
+    find('.nd-listing-bar button').focus();
     expect(control.current?.goTo('src/f60.ts')).toBe(true);
     await rest();
     expect(topOf(headOf('src/f60.ts'))).toBeCloseTo(0, 0);
@@ -1112,7 +1111,7 @@ describe('the focus stays in the view', () => {
     // A wheel and a key of the browser scroll in the same way.
     await scrollTo(0);
     await rest();
-    button().focus();
+    find('.nd-listing-bar button').focus();
     // WebKit scrolls to a new focus only in the next picture.
     await rest();
     await scrollTo(20_000);
@@ -1486,8 +1485,10 @@ describe('the bar of the search', () => {
     control.current?.openFind();
     await expect.element(field).toHaveFocus();
     expect(topOf(firstLine())).toBeCloseTo(seen, 0);
-    // Below the head that stays there
-    expect(findBar().top - view().getBoundingClientRect().top).toBeGreaterThanOrEqual(32);
+    // It has a line of its own, and the head stays below it.
+    expect(topOf(find('search'))).toBe(0);
+    expect(findBar().width).toBe(view().clientWidth);
+    expect(topOf(headOf('src/one.ts'))).toBeCloseTo(findBar().height, 0);
     await userEvent.keyboard('line 4');
     await expect.element(page.getByText('1 of 22', { exact: true })).toBeVisible();
     await userEvent.keyboard('{Enter}{Enter}');
@@ -1496,12 +1497,20 @@ describe('the bar of the search', () => {
     await expect.element(page.getByText('2 of 22', { exact: true })).toBeVisible();
     await expectNoFaults();
     await scrollTo(1500);
-    expect(findBar().top - view().getBoundingClientRect().top).toBeCloseTo(38, 0);
+    expect(topOf(find('search'))).toBe(0);
+    const [text, place] = [textOf(firstLine()), topOf(firstLine())];
     await userEvent.keyboard('?');
     await expect.element(page.getByText('No result')).toBeVisible();
     await userEvent.keyboard('{Escape}');
     await expect.element(field).not.toBeInTheDocument();
     expect(document.activeElement).toBe(fold('src/one.ts'));
+    expect(topOf(rowOf(text.replace(/ end.*/, '')))).toBeCloseTo(place, 0);
+    control.current?.openFind();
+    expect(topOf(rowOf(text.replace(/ end.*/, '')))).toBeCloseTo(place, 0);
+    // A jump and the keyboard know the line too.
+    control.current?.goTo('src/two.ts');
+    await rest();
+    expect(topOf(headOf('src/two.ts'))).toBeCloseTo(findBar().height, 0);
   });
 
   test('has the keys of the browser only if the application says so, and only for a focus in the view', async () => {
@@ -1543,7 +1552,6 @@ describe('the bar of the search', () => {
       await userEvent.keyboard('{Enter}');
     }
     await userEvent.keyboard('{Escape}');
-    expect(view().hasAttribute('data-nd-find-room')).toBe(false);
     // The files change: the count is true, and the place stays.
     control.current?.openFind();
     await expect.element(page.getByText(/ of 40$/)).toBeVisible();
@@ -1558,7 +1566,7 @@ describe('the bar of the search', () => {
     await rest();
     control.current?.openFind();
     await expect.element(field).toBeVisible();
-    expect(findBar().width).toBeGreaterThanOrEqual(view().clientWidth - 16 - 32);
+    expect(findBar().width).toBeGreaterThanOrEqual(view().clientWidth - 32);
     expect(findBar().right).toBeLessThanOrEqual(340);
   });
 });

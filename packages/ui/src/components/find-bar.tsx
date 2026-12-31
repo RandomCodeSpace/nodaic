@@ -47,13 +47,11 @@ function isFor(root: Element | null | undefined, target: EventTarget | null, alo
 }
 
 const roomAttribute = 'data-nd-find-room';
-/** The room at the start of the list goes away, and the text stays where it is if the list can scroll so far. */
-function leaveRoom(view: HTMLElement | null): void {
-  if (!view?.hasAttribute(roomAttribute)) return;
-  const before = view.scrollHeight;
-  const { scrollTop } = view;
-  view.removeAttribute(roomAttribute);
-  view.scrollTop = scrollTop - (before - view.scrollHeight);
+/** Something above the list comes or goes, and the text stays where it is if the list can scroll so far. */
+function keepText(view: HTMLElement | null, change: () => void): void {
+  const [before, top] = [view?.scrollHeight ?? 0, view?.scrollTop ?? 0];
+  change();
+  if (view && view.scrollHeight !== before) view.scrollTop = top + view.scrollHeight - before;
 }
 
 /** The bar of a search. `find` marks the hits and goes to one of them, and the bar shows its place and the count. */
@@ -62,6 +60,7 @@ export function FindBar({
   label,
   words,
   className,
+  line = false,
   alone = false,
   control,
   keys,
@@ -78,6 +77,8 @@ export function FindBar({
   words: FindWords & { close: string; tryAgain: string };
   /** The class of the box around the bar. It says where the bar stands. */
   className: string;
+  /** It is a line of the list above all entries, and not a card over them. */
+  line?: boolean;
   /** The only search of the page: its keys also count while nothing has the focus. */
   alone?: boolean;
   control: Ref<FindControl>;
@@ -86,8 +87,8 @@ export function FindBar({
   find: (text: string) => Found;
   /** With 0, it goes to the same hit again. */
   findNext: (by: 1 | -1 | 0) => Found;
-  /** Where the hit in view is. */
-  place: () => DOMRect | undefined;
+  /** Where the hit in view is, if the bar can cover it. */
+  place?: (() => DOMRect | undefined) | undefined;
   /** The list has only a part of the entries. `loads`: the others come. */
   missing?: 'loads' | 'failed' | undefined;
   /** Loads the part that failed again. */
@@ -103,10 +104,9 @@ export function FindBar({
   const open = (): void => {
     if (!shown) {
       before.current = document.activeElement;
-      flushSync(() => {
-        setShown(true);
-        setFound(find(text));
-      });
+      // `find` can go to a hit, and it must know the room that is left.
+      keepText(view.current, () => flushSync(() => setShown(true)));
+      setFound(find(text));
     }
     field.current?.focus({ preventScroll: true });
     field.current?.select();
@@ -114,8 +114,10 @@ export function FindBar({
   const close = (): void => {
     const hadFocus = bar.current?.contains(document.activeElement) === true;
     find('');
-    setShown(false);
-    leaveRoom(view.current);
+    keepText(view.current, () => {
+      flushSync(() => setShown(false));
+      view.current?.removeAttribute(roomAttribute);
+    });
     if (!hadFocus) return;
     const { current: last } = before;
     const back =
@@ -131,13 +133,17 @@ export function FindBar({
   });
   // The bar stays in one place. At its start, a list cannot scroll more, so it gets some room there for the time of the search.
   useLayoutEffect(() => {
-    const [own, hit] = [bar.current?.getBoundingClientRect(), place()];
+    const [own, hit] = [bar.current?.getBoundingClientRect(), place?.()];
     if (!own || !hit || view.current?.hasAttribute(roomAttribute)) return;
     if (hit.top >= own.bottom || hit.bottom <= own.top || hit.left >= own.right || hit.right <= own.left)
       return;
     view.current?.setAttribute(roomAttribute, '');
     latest.current.findNext(0);
   }, [found, place, view]);
+  // What stays at the start of the list stands below the line.
+  useLayoutEffect(() => {
+    if (line) view.current?.toggleAttribute('data-nd-finds', shown);
+  }, [line, shown, view]);
   useEffect(() => {
     if (!keys) return undefined;
     return onPage('keydown', (event) => {
@@ -177,7 +183,13 @@ export function FindBar({
   return (
     <div className={className}>
       {/* oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- the keys of the field and of its buttons */}
-      <search ref={bar} className="nd-find-bar nd" aria-label={label} onKeyDown={press}>
+      <search
+        ref={bar}
+        className="nd-find-bar nd"
+        aria-label={label}
+        data-nd-line={line ? '' : undefined}
+        onKeyDown={press}
+      >
         <input
           ref={field}
           type="text"

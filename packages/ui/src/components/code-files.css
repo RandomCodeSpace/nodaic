@@ -45,42 +45,26 @@
     display: flow-root;
   }
 
-  /*
-   * The bar of the search, over the lines and below the head that stays there. The box has no height, so the lines do not move
-   * when it opens.
-   */
-  .nd-listing-find {
-    --nd-listing-find-start: 2.75rem;
-    position: sticky;
-    inset-block-start: var(--nd-listing-find-start);
-    z-index: 3;
-    box-sizing: border-box;
-    inline-size: 23rem;
-    max-inline-size: 100%;
-    block-size: 0;
-    margin-inline-start: auto;
-    padding-inline: 0.5rem;
+  /* The search has a line of its own above the files while it is open, and each head stays below it. */
+  .nd-listing[data-nd-finds] {
+    --nd-listing-top: 2.5rem;
 
-    .nd-listing[data-variant='sheet'] > & {
-      --nd-listing-find-start: 2.375rem;
-
-      @media (pointer: coarse) {
-        --nd-listing-find-start: 3.375rem;
-      }
+    @media (pointer: coarse) {
+      --nd-listing-top: 3.25rem;
     }
 
-    .nd-listing[data-nd-phone] > & {
-      inline-size: 100%;
+    @media print {
+      --nd-listing-top: 0;
     }
   }
 
-  /* A hit in the first lines cannot come to the middle. So the view gets room for the bar at its start until the search ends. */
-  .nd-listing[data-nd-find-room] > .nd-listing-body {
-    padding-block-start: 5.5rem;
-
-    @media (pointer: coarse) {
-      padding-block-start: 7rem;
-    }
+  .nd-listing-find {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 3;
+    box-sizing: border-box;
+    block-size: var(--nd-listing-top);
+    background: var(--nd-surface);
   }
 
   /* It measures a letter, and the bar of a box that scrolls to the side. */
@@ -201,7 +185,7 @@
 
     .nd-listing:not([data-size]) & {
       position: sticky;
-      inset-block-start: 0;
+      inset-block-start: var(--nd-listing-top, 0);
       z-index: 2;
       background: var(--nd-surface);
       cursor: pointer;

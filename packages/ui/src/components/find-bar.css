@@ -16,7 +16,16 @@
 
     &:has(> .nd-find-bar-field:focus-visible) {
       outline: 2px solid var(--nd-focus);
-      outline-offset: -1px;
+      outline-offset: var(--nd-find-bar-ring, -1px);
+    }
+
+    /* The ground and the edge are the ones of the part around it. */
+    &[data-nd-line] {
+      border-width: 0;
+      border-radius: 0;
+      background: none;
+      box-shadow: none;
+      --nd-find-bar-ring: -2px;
     }
 
     /* A finger needs 44 px. */

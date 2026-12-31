@@ -129,7 +129,7 @@ export interface CodeFilesControl {
    * and a `step`, it goes to the next one or the one before. An empty text ends it. `at` is the present one, from one.
    */
   find: (text: string, step?: 1 | -1) => { at: number; count: number };
-  /** Opens a bar with a field for `find`, over the lines. */
+  /** Opens a line with a field for `find`, above the files. The lines stay where they are. */
   openFind: () => void;
   /** Folds all files. The file that the reader looks at stays in view, and a remark with typed words stays below its head. */
   foldAll: () => void;
@@ -487,8 +487,11 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
   const headOf = (id: string): HTMLElement | null =>
     near.body.current?.querySelector<HTMLElement>(`[data-nd-file="${CSS.escape(id)}"] > .nd-listing-head`) ??
     null;
-  const headHeight = (id: string): number =>
-    heads && !small ? (headOf(id)?.offsetHeight ?? (isSheet ? 32 : 40)) : 0;
+  /** Where the files start in the view: below the line of the search, if it is open. */
+  const edge = (): number => viewOf()?.querySelector<HTMLElement>('.nd-listing-find')?.offsetHeight ?? 0;
+  /** Where the lines of a file start in the view, while its head stays there. */
+  const headEnd = (id: string): number =>
+    edge() + (heads && !small ? (headOf(id)?.offsetHeight ?? (isSheet ? 32 : 40)) : 0);
 
   const setFold = (id: string, folded: boolean): void => {
     const file = latest.current.plan.files.get(id);
@@ -526,7 +529,7 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
     visit.keepFolds(next);
     flushSync(() => setFolds(next));
     // The engine holds what the reader sees. Lines that went away have only the head of their file.
-    if (top && !latest.current.items.some(({ key }) => key === top.key)) own.goTo(top.file, { to: 0 });
+    if (top && !latest.current.items.some(({ key }) => key === top.key)) own.goTo(top.file, { to: edge() });
   };
 
   /** What stands above the lines of a change in a complete file: its bar, or the button of its old lines. */
@@ -563,10 +566,8 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
     const [one, two] = [from, to].map((at) => placeOfLine(lineAt(file, at)));
     if (light)
       flushSync(() => setGoal(one && two && to >= from ? { file: id, first: one, last: two } : undefined));
-    const head = headHeight(id);
+    const head = headEnd(id);
     const { top, height } = view.getBoundingClientRect();
-    // A hit below the bar of the search is not seen.
-    const isFree = !letters || isClear(rangeIn(drawn.textsOf(id, from).at(-1), ...letters));
     /** All that must be in view, in its order. */
     const ends = (): (Element | null | undefined)[] => {
       const lines = to < from ? [] : [drawn.rowOf(id, from), drawn.rowOf(id, to)];
@@ -577,12 +578,10 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
       );
       return [elementOf(above), ...lines, ...(gone ? [gone.closest('.nd-listing-gone')] : [])];
     };
-    const isSeen =
-      isFree &&
-      ends().every((each) => {
-        const box = each?.getBoundingClientRect();
-        return box !== undefined && box.top >= top + head && box.bottom <= top + height;
-      });
+    const isSeen = ends().every((each) => {
+      const box = each?.getBoundingClientRect();
+      return box !== undefined && box.top >= top + head && box.bottom <= top + height;
+    });
     if (!isSeen) {
       const count = !above
         ? 0
@@ -612,14 +611,10 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
     if (light && to < from) flash(elementOf(above));
   };
 
-  const isClear = (hit: Range | undefined): boolean => {
-    const bar = viewOf()?.querySelector('.nd-listing-find > *')?.getBoundingClientRect();
-    if (!bar || !hit) return true;
-    const { top, bottom, left, right } = hit.getBoundingClientRect();
-    return top >= bar.bottom || bottom <= bar.top || left >= bar.right || right <= bar.left;
-  };
   const goToFile = (id: string): void => {
-    latest.current.near.goTo(latest.current.items.find((piece) => piece.file === id)?.key ?? '', { to: 0 });
+    latest.current.near.goTo(latest.current.items.find((piece) => piece.file === id)?.key ?? '', {
+      to: edge(),
+    });
   };
   const goTo = (place: FilePlace, lines?: CodeRange, side: DiffSide = 'new'): boolean => {
     const { plan: present } = latest.current;
@@ -650,8 +645,8 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
     for (const piece of latest.current.items.slice(seen.first, seen.end)) {
       const own = piece.kind === 'lines' ? drawn.byKey.get(piece.key) : undefined;
       if (!own) continue;
-      const edge = top + headHeight(piece.file) + 1;
-      const row = [...own.element.children].findIndex((each) => each.getBoundingClientRect().bottom > edge);
+      const start = top + headEnd(piece.file) + 1;
+      const row = [...own.element.children].findIndex((each) => each.getBoundingClientRect().bottom > start);
       if (row >= 0) return { file: piece.file, at: DrawnSlices.placeOf(own, row) };
     }
     return undefined;
@@ -694,11 +689,6 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
   };
 
   const finder = useRef<FindControl>(null);
-  const hitNow = (): DOMRect | undefined => {
-    const hit = results.current?.list[results.current.at];
-    const text = hit && drawn.textsOf(hit.file, hit.at).at(-1);
-    return hit && text && rangeIn(text, hit.from, hit.to)?.getBoundingClientRect();
-  };
   const results = useRef<{ text: string; plan: CodePlan; list: readonly Found[]; at: number }>(undefined);
   const find = (text: string, step?: 1 | -1 | 0): Hits => {
     const expression = expressionOf(text);
@@ -953,10 +943,10 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
       const head = own();
       if (!head || head.closest('[data-nd-away]')) return false;
       const [box, { top, bottom }] = [head.getBoundingClientRect(), view.getBoundingClientRect()];
-      return box.top >= top - 1 && box.bottom <= bottom + 1;
+      return box.top >= top + edge() - 1 && box.bottom <= bottom + 1;
     };
     if (id !== undefined && (heads || plan.backs.has(id)) && !isSeen())
-      latest.current.near.goTo(id, { to: 0 });
+      latest.current.near.goTo(id, { to: edge() });
     (own()?.querySelector<HTMLElement>(headStops) ?? view).focus({ preventScroll: true });
   };
   /** Gives the focus to the number of a line, and brings it into view. */
@@ -970,7 +960,7 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
     const own = button();
     if (!own) return;
     const [box, { top, bottom, height }] = [own.getBoundingClientRect(), view.getBoundingClientRect()];
-    const head = headHeight(id);
+    const head = headEnd(id);
     const to = box.top < top + head ? head + 8 : box.bottom > bottom ? height - box.height - 8 : undefined;
     if (to !== undefined && !small)
       latest.current.near.goTo(piece.key, { to, part: () => drawn.rowOf(id, at) ?? null });
@@ -1304,7 +1294,7 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
     if (back) far.reverse();
     for (const piece of far) {
       if (!hasStop(piece)) continue;
-      latest.current.near.goTo(piece.key, { to: piece.kind === 'head' ? 0 : 'middle' });
+      latest.current.near.goTo(piece.key, { to: piece.kind === 'head' ? edge() : 'middle' });
       const element =
         piece.kind === 'head'
           ? headOf(piece.file)
@@ -1501,6 +1491,7 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
         <FindBar
           view={near.view}
           className="nd-listing-find nd"
+          line
           label={words.findInFiles}
           words={words}
           control={finder}
@@ -1510,7 +1501,6 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
             return find(text);
           }}
           findNext={(by) => find(results.current?.text ?? '', by)}
-          place={hitNow}
         />
       )}
       <div ref={near.body} className="nd-listing-body nd">
