@@ -2110,6 +2110,8 @@ describe('the changes of a complete file', () => {
     // The words start where the code starts.
     const code = find('.nd-listing-text', rowOf('line 1'));
     expect(startOf(find('.nd-listing-range', changeAt(0)))).toBeCloseTo(startOf(code), 0);
+    const second = page.getByRole('button', { name: 'Revert' }).nth(1);
+    await expect.element(second).toHaveAccessibleDescription('Change 2 of 2');
     find('button', changeAt(1)).click();
     expect(press.mock.calls).toEqual([
       [{ oldStart: 22, newStart: 21, lines: [{ kind: 'removed', text: 'old 22' }] }],

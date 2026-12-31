@@ -299,8 +299,9 @@ function Bar({
   hasMore,
   host,
 }: FilePartProps & { bar: BarPiece; place: PlaceAttributes }): ReactElement {
+  const id = useId();
   const { file, isCode } = plan;
-  const { file: id, hunk: index, title, before, old, new: fresh, oldEnd, newEnd } = bar;
+  const { file: name, hunk: index, title, before, old, new: fresh, oldEnd, newEnd } = bar;
   const hunk = hunkAt(plan, index);
   const actions = hunk && hunkActions ? hunkActions(hunk, file, ...groupOf(plan)) : [];
   const facts = [before > 0 ? words.diffBefore(before) : ''].filter(Boolean);
@@ -319,7 +320,7 @@ function Bar({
       data-nd-tools={actions.length > 0 || (hasMore && count > 0) ? '' : undefined}
       {...place}
     >
-      <span className="nd-listing-range nd">
+      <span id={id} className="nd-listing-range nd">
         {facts.join(separator)}
         {title === '' ? null : (
           <>
@@ -335,7 +336,7 @@ function Bar({
           size="tiny"
           variant="quiet"
           tone="neutral"
-          onClick={() => host.loadMore(id, fresh - count, fresh - 1)}
+          onClick={() => host.loadMore(name, fresh - count, fresh - 1)}
         >
           {words.diffMore(count)}
         </Button>
@@ -350,7 +351,9 @@ function Bar({
             title={icon ? label : undefined}
             busy={busy}
             disabled={Boolean(offReason)}
-            onClick={() => host.runAction(id, index, label)}
+            // Each bar has buttons with the same names.
+            aria-describedby={id}
+            onClick={() => host.runAction(name, index, label)}
           >
             {icon}
             {icon ? <span className="nd-listing-act nd">{label}</span> : label}
