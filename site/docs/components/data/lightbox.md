@@ -21,6 +21,8 @@ Each image needs an `alt` text. `label` is the name of the button and of the dia
 the picture, the plus and minus keys zoom, and Escape closes. The Back button of the browser closes it too, without a
 `BackProvider`.
 
+If a picture does not load, the window says it, with a button that tries it again.
+
 ## Open a picture in the page
 
 In a [ViewerPlace](../layout/viewer-place.md), the same button opens the picture in the place of the content, with its name and

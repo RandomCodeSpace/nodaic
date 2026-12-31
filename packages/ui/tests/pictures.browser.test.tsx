@@ -119,6 +119,36 @@ describe('the attributes of a picture', () => {
     await expect.element(large).toBeVisible();
     expect(image('[role=dialog] img').referrerPolicy).toBe('no-referrer');
   });
+
+  test('that do not load in the window say so, and "Try again" asks for them again', async () => {
+    await render(
+      <Lightbox
+        label="Open"
+        images={[
+          { src: '/no-such-picture.png', alt: 'Sales' },
+          { src: drawing(40, 20), alt: 'Costs' },
+        ]}
+      />,
+    );
+    await page.getByRole('button', { name: 'Open' }).click();
+    const words = page.getByRole('alert');
+    await expect.element(words).toHaveTextContent('Sales. The image could not be shown.');
+    expect(document.querySelector('[role=dialog] img')).toBeNull();
+    await expectNoFaults();
+    const again = page.getByRole('button', { name: 'Try again' });
+    const asked = vi.fn();
+    addEventListener('error', asked, true);
+    onTestFinished(() => removeEventListener('error', asked, true));
+    await again.click();
+    // The button goes away, but the focus stays in the window.
+    expect(document.activeElement?.closest('[role=dialog]')).not.toBeNull();
+    expect(document.activeElement).not.toBe(document.querySelector('[role=dialog]'));
+    await expect.element(words).toBeVisible();
+    expect(asked).toHaveBeenCalledOnce();
+    await userEvent.keyboard('{ArrowRight}');
+    await expect.element(page.getByRole('dialog').getByRole('img', { name: 'Costs' })).toBeVisible();
+    await expect.element(words).not.toBeInTheDocument();
+  });
 });
 
 const boxes = (): { all: DOMRect; img: DOMRect } => ({

@@ -1,6 +1,7 @@
 'use client';
-import { useContext, useState, type ForwardedRef, type ReactElement } from 'react';
+import { useContext, useRef, useState, type ForwardedRef, type ReactElement } from 'react';
 import { ActionDialog } from './action-dialog.tsx';
+import { focusOn } from './behind.ts';
 import { Button, ButtonLink, IconButton } from './button.tsx';
 import { ExternalIcon, MinusIcon, PlusIcon } from './icons.tsx';
 import type { LightboxProps } from './lightbox.tsx';
@@ -31,6 +32,10 @@ const LightboxWindow = withRef(function LightboxWindow<Label extends string, Alt
   const words = useWords();
   const [local, setLocal] = useState(defaultValue);
   const [zoom, setZoom] = useState(1);
+  /** The address that did not load, and how often a person tried it again. */
+  const [failed, setFailed] = useState<string>();
+  const [attempt, setAttempt] = useState(0);
+  const view = useRef<HTMLElement>(null);
   const index = Math.max(0, Math.min(images.length - 1, value ?? local));
   const image = images[index];
   const original = safeHref(image?.original);
@@ -38,6 +43,7 @@ const LightboxWindow = withRef(function LightboxWindow<Label extends string, Alt
     if (images.length < 2) return;
     const next = (index + delta + images.length) % images.length;
     setZoom(1);
+    setFailed(undefined);
     setLocal(next);
     onValueChange?.(next);
   }
@@ -49,6 +55,7 @@ const LightboxWindow = withRef(function LightboxWindow<Label extends string, Alt
       popupClass="nd-lightbox nd"
       onClosed={() => {
         setZoom(1);
+        setFailed(undefined);
         onClosed?.();
       }}
       popupKeyDown={(event) => {
@@ -84,19 +91,38 @@ const LightboxWindow = withRef(function LightboxWindow<Label extends string, Alt
         <section
           className="nd-image-view nd"
           key={index}
+          ref={view}
           data-zoom={zoom}
           // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- allow keyboard scrolling
           tabIndex={zoom > 1 ? 0 : undefined}
           aria-label={words.image}
         >
-          {image ? (
+          {image && failed === image.src ? (
+            <div className="nd-image-failed nd">
+              <p className="nd-part nd" role="alert">
+                {words.imageFailed(image.alt || words.image)}
+              </p>
+              <Button
+                onClick={() => {
+                  setFailed(undefined);
+                  setAttempt(attempt + 1);
+                  // The button goes away.
+                  if (view.current) focusOn(view.current);
+                }}
+              >
+                {words.tryAgain}
+              </Button>
+            </div>
+          ) : image ? (
             <img
+              key={attempt}
               className="nd-part nd"
               crossOrigin={image.crossOrigin}
               referrerPolicy={image.referrerPolicy}
               srcSet={image.srcSet}
               src={image.src}
               alt={image.alt || words.image}
+              onError={() => setFailed(image.src)}
             />
           ) : null}
         </section>
