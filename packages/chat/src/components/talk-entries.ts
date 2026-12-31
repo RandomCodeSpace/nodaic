@@ -44,7 +44,7 @@ export interface UserEntry extends EntryBase {
   /** Below the text, for example "Not delivered". */
   note?: string | undefined;
   fix?: EntryFix | undefined;
-  /** The text is only the start of the message. The part has a button for all of it, and `onOpen` gets the entry. */
+  /** The text is only the start of the message. A button asks for all of it: the action `showAll`. */
   shortened?: boolean | undefined;
 }
 
@@ -131,7 +131,7 @@ export interface TurnPart {
   /** Lines of changed files. */
   added?: number | undefined;
   removed?: number | undefined;
-  /** It is a button, and `onPress` gets it. */
+  /** It is a button. A press on it is an action with the id of the part. */
   opens?: boolean | undefined;
 }
 

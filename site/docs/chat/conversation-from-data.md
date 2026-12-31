@@ -1,0 +1,139 @@
+---
+title: Conversation from data
+description: A complete conversation from one list of data. It draws only what is new and near the view.
+order: 911
+---
+
+[A question, the steps and the answer](../../examples/conversation-data/basic.tsx)
+
+You give one list of `entries`, and the conversation does the rest: the form of the text, the steps, the menus, the search,
+the keys and the place of the scroll. It draws only what is near the view, so a conversation with thousands of messages opens
+as fast as a short one. A new list with the same content draws nothing. So your application needs no `memo` and no list of its
+own.
+
+It is in `@nodaic/chat/next`. A later version puts it in the place of the [Conversation](conversation.md) with elements. Until
+then, both are there, but do not mix their parts.
+
+```tsx
+import { Conversation, type Entry } from '@nodaic/chat/next';
+import { markdown } from '@nodaic/chat/markdown';
+```
+
+It needs a place with a height, for example a part of a [Workspace](../components/layout/workspace.md).
+
+## Say what was said and done
+
+Each entry has a `kind` and an `id`. The `id` stays the same for the same entry in each new list.
+
+| `kind` | What it is |
+| --- | --- |
+| `user` | A message of the person, with its files. `state` says that it is on its way or did not arrive |
+| `answer` | Words of the assistant |
+| `turn` | One line for all the work of a turn. It opens the `steps` |
+| `step` | One thing that the assistant did, for example a command or a file |
+| `asked` | A question of the assistant that has its answer |
+| `line` | News, for example that something failed. With `border`, it is a border between two parts |
+| `own` | Something that only your application knows. `own` of the conversation draws it |
+
+The words of an answer get their form from `format`, for example [`markdown`](markdown.md). Without it, they are plain words.
+`userFormat` is the same for the words of a person. Give an object that stays the same, and not a new one for each drawing.
+
+## Let an answer grow
+
+Give the text of a growing answer as a source of `createTexts`. A new word then draws only the last paragraph, and not your
+page. `end` says that the answer is complete.
+
+[An answer that grows](../../examples/conversation-data/growing.tsx)
+
+The list stays at the end while the answer grows. If the reader scrolls up, the text stays there, and a button goes to the end.
+
+## Show the steps
+
+`steps` of a turn are closed at first. `open` opens a turn or a step until the person closes it. A step can have steps too, for
+example the ones of an agent. A `line`, a `turn` or an `own` entry can stand between steps.
+
+With a `scale` in the turn and a `bar` in each step, the steps show when they were at work. `head` is a line above them with the
+ends of the scale. A narrow conversation, for example on a phone, has no bars.
+
+[Steps with bars](../../examples/conversation-data/bars.tsx)
+
+If an entry has `opens`, it opens, and `detail` gives its content. The list asks for it only while the entry is open and near
+the view, so load the content there. If `own` or `detail` has a fault, only this one part says so. All others stay.
+
+`below` is one line under a step that runs, for example the last line of the output of a command. Give it a source of
+`createTexts`, and a new line draws no component.
+
+## Add actions
+
+`actions` gives what a person can do with an entry. The list asks only when somebody wants to do something. An action with an
+`icon` and `inRow` is a small button at the entry, and all of them are in its menu: with a right click, a long press or the key
+for the menu.
+
+`onAction` gets all presses:
+
+| Press | First value |
+| --- | --- |
+| An action | Its `value` |
+| `fix` of a message or a line, for example "Try again" | Its `value` |
+| A part of a turn, or a file | Its `id` |
+| The subject of a step with `subjectOpens` | `subject` |
+| Words of an answer in `marks` | The `id` of the mark |
+| "Show all" of a message with `shortened` | `showAll` |
+
+The second value is the entry. The third one has the `target` of the press, for example to open a
+[Popover](../components/overlays/popover.md) there.
+
+## Load a long history
+
+`older` and `newer` say if there is more at an end. With `state: 'more'`, the list calls `onLoad` as soon as the reader comes
+near this end. Say `loading` while it runs and `failed` if it did not work: then there is a button that tries again. The text
+that a person reads keeps its place when the older messages come in.
+
+## Go to an entry
+
+`control` is a ref. `goTo` goes to an entry, also to a step in a closed turn: it opens the turn. The entry lights up for a
+moment. It gives `false` if the list does not have the entry. Then load its part of the history, and call it again. `toEnd` goes
+to the end, and `open` opens or closes an entry.
+
+## Search
+
+The search of a browser finds only what is near the view. So the conversation has a search of its own, and Ctrl or Cmd with F
+opens it. It also finds words in closed turns, and opens them. With `search="none"`, the keys are for the browser, and
+`openFind` of the `control` opens the search.
+
+Ctrl or Cmd with A and then C copies the complete conversation, and not only what is near the view.
+
+## Keep the place
+
+With a name in `memory`, the conversation keeps its place and what is open until the next visit in this page. To keep the open
+entries for longer, give `{ name, read, write }`.
+
+## Say news to a screen reader
+
+A screen reader hears each finished answer. With `says="alerts"`, it hears only the lines with `alert`, for example if there are
+many conversations at work.
+
+A line with `until` counts down to a moment: put `{time}` into its text, as in "Again in {time}". A screen reader does not hear
+each second.
+
+## Properties
+
+[ConversationProps](../../../packages/chat/src/components/talk.tsx#ConversationProps)
+
+[ConversationControl](../../../packages/chat/src/components/talk.tsx#ConversationControl)
+
+[UserEntry](../../../packages/chat/src/components/talk-entries.ts#UserEntry)
+
+[AnswerEntry](../../../packages/chat/src/components/talk-entries.ts#AnswerEntry)
+
+[TurnEntry](../../../packages/chat/src/components/talk-entries.ts#TurnEntry)
+
+[StepEntry](../../../packages/chat/src/components/talk-entries.ts#StepEntry)
+
+[AskedEntry](../../../packages/chat/src/components/talk-entries.ts#AskedEntry)
+
+[LineEntry](../../../packages/chat/src/components/talk-entries.ts#LineEntry)
+
+[OwnEntry](../../../packages/chat/src/components/talk-entries.ts#OwnEntry)
+
+[EntryFile](../../../packages/chat/src/components/talk-entries.ts#EntryFile)
