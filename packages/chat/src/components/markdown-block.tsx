@@ -12,7 +12,7 @@ import {
   ProseTable,
   type Tone,
 } from '@nodaic/ui';
-import { safeHref, still, useStarted, type Still } from '@nodaic/ui/internal';
+import { safeHref, sameValue, still, useStarted, type Still } from '@nodaic/ui/internal';
 import type { ListItem, Nodes, RootContent, Table } from 'mdast';
 import {
   createElement,
@@ -31,8 +31,15 @@ import { holdTree, treeOf } from './markdown-tree.ts';
 import type { AlertKind } from './markdown-shape.ts';
 import type { TextBlock } from './text-format.ts';
 import { MarkdownCode, MarkdownFormula } from './markdown-code.tsx';
-import { outside, RuleLink } from './markdown-link.tsx';
-import { useRules, type MarkdownLink, type MarkdownRules } from './markdown-rules.tsx';
+import { LateLink, outside, RuleLink } from './markdown-link.tsx';
+import {
+  useRules,
+  type LinkSource,
+  type MarkdownLink,
+  type MarkdownPlace,
+  type MarkdownRules,
+  type MarkdownTarget,
+} from './markdown-rules.tsx';
 import { useMarkdownWords, type MarkdownWords } from './markdown-words.tsx';
 
 /** What each element of one block needs. */
@@ -42,11 +49,20 @@ interface Pen {
   end: number;
   rules: MarkdownRules;
   words: MarkdownWords;
+  place: MarkdownPlace;
+  /** Takes what the sources say, for a drawing that React does not know. Without it, each one is a part of React. */
+  answers?: Answer[] | undefined;
   /** In a link, nothing else is a link. */
   inLink: boolean;
   /** How many marks of each footnote this block has drawn */
   marks: Map<string, number>;
   depth: number;
+}
+
+/** What a source said for the drawing of a block. */
+interface Answer {
+  source: LinkSource;
+  link: MarkdownLink | null | undefined;
 }
 
 /** More of them in each other would stop the page. */
@@ -70,16 +86,35 @@ const drawAll = (nodes: readonly Nodes[], pen: Pen): ReactNode[] =>
 const element = (tag: string, key: number, nodes: readonly Nodes[], pen: Pen): ReactElement =>
   createElement(tag, { key }, drawAll(nodes, pen));
 
-const ruleLink = (
-  link: MarkdownLink,
+/** The words with the target that a rule gives, or as they are. `children` are the words in the link. */
+function targetOf(
+  target: MarkdownTarget,
   key: number | string,
   words: string,
-  children: ReactNode,
-): ReactElement => (
-  <RuleLink key={key} {...link} words={words}>
-    {children}
-  </RuleLink>
-);
+  plain: ReactElement | string,
+  { answers }: Pen,
+  children: ReactNode = plain,
+): ReactElement | string {
+  if (!target) return plain;
+  let link: MarkdownLink | null | undefined;
+  if ('read' in target) {
+    link = answers && target.read();
+    answers?.push({ source: target, link });
+    if (link === undefined)
+      return (
+        <LateLink key={key} source={target} words={words} plain={plain}>
+          {children}
+        </LateLink>
+      );
+  } else link = target;
+  return link ? (
+    <RuleLink key={key} {...link} words={words}>
+      {children}
+    </RuleLink>
+  ) : (
+    plain
+  );
+}
 
 const globals = new WeakMap<RegExp, RegExp>();
 
@@ -102,11 +137,11 @@ function drawText(text: string, isLast: boolean, pen: Pen): ReactNode {
         const [words] = match;
         const end = match.index + words.length;
         // At the end of a text that grows, a `!7` can still become a `!72`.
-        const data = words && !(isLast && end === part.length) ? link(match) : undefined;
-        if (!data) continue;
+        const target = words && !(isLast && end === part.length) ? link(match, pen.place) : undefined;
+        if (!target) continue;
         found.push(
           part.slice(from, match.index),
-          ruleLink(data, `${String(place)} ${String(match.index)}`, words, words),
+          targetOf(target, `${String(place)} ${String(match.index)}`, words, words, pen),
         );
         from = end;
       }
@@ -134,16 +169,18 @@ function drawLink(
   const children = 'children' in node ? node.children : [];
   if (pen.inLink) return <Fragment key={key}>{drawAll(children, pen)}</Fragment>;
   const words = wordsIn(node);
-  const data = isOpen(node, pen) ? undefined : pen.rules.link?.(address, words);
+  const target = isOpen(node, pen) ? undefined : pen.rules.link?.(address, words, pen.place);
   const content = drawAll(children, { ...pen, inLink: true });
-  if (data) return ruleLink(data, key, words, content);
   const href = safeHref(address);
-  if (href === undefined) return <Fragment key={key}>{content}</Fragment>;
-  return (
-    <a key={key} href={href} title={title ?? undefined} {...outside(href)}>
-      {content}
-    </a>
-  );
+  const plain =
+    href === undefined ? (
+      <Fragment key={key}>{content}</Fragment>
+    ) : (
+      <a key={key} href={href} title={title ?? undefined} {...outside(href)}>
+        {content}
+      </a>
+    );
+  return targetOf(target, key, words, plain, pen, content);
 }
 
 /** A picture loads only from an address that the application gives. */
@@ -331,9 +368,10 @@ function draw(node: Nodes, key: number, pen: Pen): ReactNode {
       );
     }
     case 'inlineCode': {
-      const data = pen.inLink || isOpen(node, pen) ? undefined : pen.rules.code?.(node.value);
-      const code = <code key={key}>{node.value}</code>;
-      return data ? ruleLink(data, key, node.value, code) : code;
+      const target = pen.inLink || isOpen(node, pen) ? undefined : pen.rules.code?.(node.value, pen.place);
+      // In a part of Nodaic, a plain `code` is not an element of the text any more, so it needs its class.
+      const inside = target && <code className="nd-code nd">{node.value}</code>;
+      return targetOf(target, key, node.value, <code key={key}>{node.value}</code>, pen, inside);
     }
     case 'code':
       return drawCode(node.value, node.lang, node, key, pen);
@@ -383,7 +421,7 @@ function draw(node: Nodes, key: number, pen: Pen): ReactNode {
   }
 }
 
-export type PenBase = Pick<Pen, 'rules' | 'words'>;
+export type PenBase = Pick<Pen, 'rules' | 'words' | 'place' | 'answers'>;
 
 const penOf = (block: MarkdownBlock, base: PenBase): Pen => ({
   ...base,
@@ -459,47 +497,76 @@ const pure: ReadonlySet<unknown> = new Set([FileLink, Link, RuleLink]);
 interface StillBlock extends Still {
   tag: string;
   attributes: object;
+  /** What its words open, from sources that can say something new later */
+  answers: readonly Answer[];
 }
 /** Without `made`, React must draw all of it. */
-const stills = new WeakMap<MarkdownBlock, PenBase & { made: StillBlock | undefined }>();
+const stills = new WeakMap<
+  MarkdownBlock,
+  PenBase & { answers: readonly Answer[]; made: StillBlock | undefined }
+>();
 
-function makeStill(block: MarkdownBlock, base: PenBase): StillBlock | undefined {
+function makeStill(block: MarkdownBlock, base: PenBase, answers: Answer[]): StillBlock | undefined {
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- each element of a block has these properties
-  const { type: tag, props } = drawBlock(block, base) as ReactElement<{ children?: ReactNode }>;
+  const { type: tag, props } = drawBlock(block, { ...base, answers }) as ReactElement<{
+    children?: ReactNode;
+  }>;
   const { children, ...attributes } = props;
   if (typeof tag !== 'string' || children === undefined) return undefined;
   const content = still(children, pure);
-  return content && { ...content, tag, attributes };
+  return content && { ...content, tag, attributes, answers };
 }
+
+const isSame = (one: PenBase, two: PenBase): boolean =>
+  one.rules === two.rules && one.words === two.words && one.place.entry === two.place.entry;
+const isStillTrue = ({ source, link }: Answer): boolean => sameValue(source.read(), link);
 
 /** The same elements as from React. They stay with the text, so the next drawing needs no parser. */
 export function stillOf(block: MarkdownBlock, base: PenBase): StillBlock | undefined {
   const known = stills.get(block);
-  if (known && known.rules === base.rules && known.words === base.words) return known.made;
-  const made = makeStill(block, base);
-  stills.set(block, { ...base, made });
+  if (known && isSame(known, base) && known.answers.every(isStillTrue)) return known.made;
+  const answers: Answer[] = [];
+  const made = makeStill(block, base, answers);
+  stills.set(block, { ...base, answers, made });
   // Nothing needs the tree any more.
   if (made) holdTree(block)();
   return made;
 }
 
-function Live({ block, rules, words }: PenBase & { block: MarkdownBlock }): ReactElement {
+function Live({ block, ...base }: PenBase & { block: MarkdownBlock }): ReactElement {
   useEffect(() => holdTree(block), [block]);
-  return drawBlock(block, { rules, words });
+  return drawBlock(block, base);
 }
 
-/** Makes the component that draws one block. It draws again only for a new block or for new rules. */
-export function blockWith(own?: MarkdownRules): ComponentType<{ block: TextBlock }> {
-  return memo(function MarkdownBlock({ block: given }: { block: TextBlock }): ReactElement {
+interface BlockProps {
+  block: TextBlock;
+  about?: unknown;
+}
+
+/** Makes the component that draws one block. It draws again only for a new block, a new entry or new rules. */
+export function blockWith(own?: MarkdownRules): ComponentType<BlockProps> {
+  return memo(function MarkdownBlock({ block: given, about }: BlockProps): ReactElement {
     // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- it is always a block of the own `cut`
     const block = given as MarkdownBlock;
     const rules = useRules(own);
     const words = useMarkdownWords();
     const isStarted = useStarted();
     // HTML of a server, and a block that grew, stay as they are until they leave the page. So a selected text stays too.
-    const [isLive] = useState(block.growing || !isStarted);
-    const made = isLive ? undefined : stillOf(block, { rules, words });
-    if (!made) return <Live block={block} rules={rules} words={words} />;
+    const [isLive, setLive] = useState(block.growing || !isStarted);
+    const base = { rules, words, place: { entry: about } };
+    const made = isLive ? undefined : stillOf(block, base);
+    const answers = made?.answers;
+    useEffect(() => {
+      if (!answers || answers.length === 0) return undefined;
+      // From the first change on, React draws the block, and then only the words that change.
+      const change = (): void => setLive(true);
+      const stops = answers.map(({ source }) => source.watch(change));
+      if (!answers.every(isStillTrue)) change();
+      return () => {
+        for (const stop of stops) stop();
+      };
+    }, [answers]);
+    if (!made) return <Live block={block} {...base} />;
     return createElement(made.tag, { ...made.attributes, ref: made.fill, onClick: made.onClick });
   });
 }

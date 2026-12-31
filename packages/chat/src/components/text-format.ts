@@ -13,8 +13,8 @@ export interface TextCut {
 export interface TextFormat {
   /** With the last cut of the same text, only the new end costs time. */
   cut: (text: string, growing: boolean, last?: TextCut) => TextCut;
-  /** Draws one block, as exactly one element. */
-  Block: ComponentType<{ block: TextBlock }>;
+  /** Draws one block, as exactly one element. `about` is the entry of the conversation that has the text. */
+  Block: ComponentType<{ block: TextBlock; about?: unknown }>;
   /** The height that a block can have, without a layout. */
   guess: (block: TextBlock, width: number) => number;
   /** The words of a block as a person sees them, for "Find". Without it, these are the letters of the text. */

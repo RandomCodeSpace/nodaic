@@ -1,7 +1,7 @@
 import { FileLink, Link } from '@nodaic/ui';
-import { safeHref } from '@nodaic/ui/internal';
-import type { MouseEvent, ReactElement, ReactNode } from 'react';
-import type { MarkdownLink } from './markdown-rules.tsx';
+import { safeHref, sameValue, useStarted } from '@nodaic/ui/internal';
+import { useEffect, useReducer, useRef, type MouseEvent, type ReactElement, type ReactNode } from 'react';
+import type { LinkSource, MarkdownLink } from './markdown-rules.tsx';
 
 /** `src/app.ts:25`, also with a second number for the column. */
 const withLine = /^(.*[^:]):(\d+(?:-\d+)?)(?::\d+)?$/;
@@ -69,4 +69,44 @@ export function RuleLink({
       </Link>
     );
   return onClick ? <Link onClick={onClick}>{content}</Link> : <span className="nd-part nd">{content}</span>;
+}
+
+interface LateLinkProps {
+  source: LinkSource;
+  words: string;
+  /** The words as they are without a target */
+  plain: ReactNode;
+  /** The words in the link */
+  children: ReactNode;
+}
+
+/** Words whose target comes later. A new answer draws only them. */
+export function LateLink({ source, words, plain, children }: LateLinkProps): ReactElement {
+  const [, draw] = useReducer((count: number) => count + 1, 0);
+  // The server knows no answer, and its HTML must be the same as the first drawing.
+  const isStarted = useStarted();
+  const link = isStarted ? source.read() : undefined;
+  const drawn = useRef(link);
+  useEffect(() => {
+    drawn.current = link;
+  });
+  useEffect(() => {
+    const stop = source.watch(draw);
+    // It can come between the drawing and this moment.
+    if (!sameValue(drawn.current, source.read())) draw();
+    return stop;
+  }, [source]);
+  if (link)
+    return (
+      <RuleLink {...link} words={words}>
+        {children}
+      </RuleLink>
+    );
+  if (link === undefined && source.kind === 'file')
+    return (
+      <RuleLink kind="file" words={words}>
+        {children}
+      </RuleLink>
+    );
+  return <>{plain}</>;
 }

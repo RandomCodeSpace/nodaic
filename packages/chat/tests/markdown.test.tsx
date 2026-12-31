@@ -479,6 +479,8 @@ describe('a text that nobody trusts', () => {
   });
 });
 
+const watch = (): (() => void) => () => undefined;
+
 const Own = ({ text, language, growing }: MarkdownCodeBlockProps): ReactElement => (
   <div title={language}>{`${text} ${String(growing)}`}</div>
 );
@@ -524,6 +526,15 @@ describe('the rules of an application', () => {
       code: () => ({ kind: 'file' }),
     };
     expect(html('[a](/b) `a/b.ts`', false, rules)).not.toMatch(/<a |<button/);
+  });
+
+  test('the server knows no late answer, and a file has its box already', () => {
+    const known = { read: () => ({ kind: 'link', href: '/a' }) as const, watch };
+    const markup = html('`a` `b` `c`', false, {
+      code: (words) => (words === 'a' ? known : words === 'b' ? { ...known, kind: 'file' } : undefined),
+    });
+    expect(markup).not.toContain('<a ');
+    expect(markup).toContain('<p><code>a</code> <span class="nd-file-link nd" data-waiting="button">');
   });
 
   test('at the end of a text that grows, a name waits until it is complete', () => {

@@ -37,6 +37,8 @@ export type MarkdownProps = ProseProps & {
   growing?: boolean;
   /** For this text, in front of the ones of `MarkdownProvider` */
   rules?: MarkdownRules;
+  /** What the text belongs to, for example an answer. The rules get it as `entry`. */
+  about?: unknown;
 };
 
 /**
@@ -45,7 +47,7 @@ export type MarkdownProps = ProseProps & {
  */
 // Not `withRef`: it takes `rules` away, which is also an old attribute of a table. `Prose` has it for all others.
 export const Markdown: ForwardRefExoticComponent<MarkdownProps> = forwardRef(function Markdown(
-  { text, growing = false, rules, compact = true, onClick, ...rest }: MarkdownProps,
+  { text, growing = false, rules, about, compact = true, onClick, ...rest }: MarkdownProps,
   ref: ForwardedRef<HTMLDivElement>,
 ): ReactElement {
   const root = useRef<HTMLDivElement>(null);
@@ -72,7 +74,7 @@ export const Markdown: ForwardRefExoticComponent<MarkdownProps> = forwardRef(fun
     >
       {isLong ? <div key="above" ref={near.above} className="nd-markdown-far nd" aria-hidden="true" /> : null}
       {blocks.slice(near.from, near.to).map((block) => (
-        <Block key={block.at} block={block} />
+        <Block key={block.at} block={block} about={about} />
       ))}
       {isLong ? <div key="below" ref={near.below} className="nd-markdown-far nd" aria-hidden="true" /> : null}
     </Prose>

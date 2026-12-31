@@ -24,10 +24,32 @@ export interface MarkdownLink {
   detail?: string;
 }
 
+/** Where the words stand. */
+export interface MarkdownPlace {
+  /** The entry of the conversation, or what `about` of `Markdown` gives. */
+  entry: unknown;
+}
+
+/** An answer that can come later, for example because a server must look for the file. Then only this word draws again. */
+export interface LinkSource {
+  /** `undefined`: nobody knows it yet. `null`: the words open nothing. Give the same object until something changes. */
+  read: () => MarkdownLink | null | undefined;
+  /** Calls `change` after each new answer. Returns how to stop. */
+  watch: (change: () => void) => () => void;
+  /**
+   * What the words become, if you know it already. A `file` has its box from the start, without a press, so no word around it
+   * moves. Without it, the words are plain until the answer is there.
+   */
+  kind?: 'file' | undefined;
+}
+
+/** What a rule gives for some words. With nothing, they stay as they are. */
+export type MarkdownTarget = MarkdownLink | LinkSource | undefined;
+
 export interface MarkdownWord {
   /** For example `/!\d+/`. */
   find: RegExp;
-  link: (match: RegExpExecArray) => MarkdownLink | undefined;
+  link: (match: RegExpExecArray, place: MarkdownPlace) => MarkdownTarget;
 }
 
 export interface MarkdownCodeBlockProps {
@@ -40,9 +62,9 @@ export interface MarkdownCodeBlockProps {
 /** What your application knows about the words of a text. A function that gives nothing leaves them as they are. */
 export interface MarkdownRules {
   /** A link of the text. Its address is as the text has it, so it can be unsafe. */
-  link?: (address: string, words: string) => MarkdownLink | undefined;
+  link?: (address: string, words: string, place: MarkdownPlace) => MarkdownTarget;
   /** Code in a line, for example a path */
-  code?: (words: string) => MarkdownLink | undefined;
+  code?: (words: string, place: MarkdownPlace) => MarkdownTarget;
   /** Names in the normal text */
   words?: readonly MarkdownWord[];
   /**

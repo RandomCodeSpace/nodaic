@@ -65,13 +65,46 @@ const rules: MarkdownRules = {
 ```
 
 - With `href`, it is a link. With `onOpen`, a normal press calls your function.
-- Without both, nobody can press it. Use this while you do not know if the file is there.
+- Without both, nobody can press it.
 - `label` stands in the place of the words, and `detail` is a quiet word at the end.
 
 Keep the rules outside of your component, or in `useMemo`. With a new object, all texts draw again. For one text, set
 `rules` on `Markdown`.
 
 While the text grows, no rule gets a name that is not complete.
+
+### Know where the text stands
+
+The last argument of `code`, `link` and `words` is the place. `entry` is the entry of the conversation, or what `about` gives.
+So the same rules can stay for all texts of a page.
+
+```tsx
+const rules: MarkdownRules = {
+  code: (words, { entry }) => agentOf(entry, words),
+};
+
+<Markdown text={answer.text} about={answer} />;
+```
+
+### Give the answer later
+
+Your application can ask a server if a file is there. Then the rule gives a source with `read` and `watch`. When the answer
+comes, only this word draws again.
+
+```ts
+import type { LinkSource, MarkdownRules } from '@nodaic/chat/markdown';
+
+const fileSource = (path: string): LinkSource => ({
+  // undefined: not known yet. null: there is no such file.
+  read: () => files.get(path),
+  watch: (change) => files.watch(path, change),
+  kind: 'file',
+});
+
+const rules: MarkdownRules = { code: (words) => (isPath(words) ? fileSource(words) : undefined) };
+```
+
+Until then, the words are plain. With `kind: 'file'`, they have the box of a file from the start, so no word moves.
 
 ## Show pictures
 
@@ -141,3 +174,5 @@ const height = markdown.guess(blocks[0], 720);
 [MarkdownRules](../../../packages/chat/src/components/markdown-rules.tsx#MarkdownRules)
 
 [MarkdownLink](../../../packages/chat/src/components/markdown-rules.tsx#MarkdownLink)
+
+[LinkSource](../../../packages/chat/src/components/markdown-rules.tsx#LinkSource)

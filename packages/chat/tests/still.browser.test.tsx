@@ -11,6 +11,7 @@ import { Markdown, type MarkdownRules } from '../src/markdown.ts';
 import { htmlText, texts } from './markdown-texts.ts';
 import './setup.ts';
 
+const place = { entry: undefined };
 const rules: MarkdownRules = {
   link: (address, text) =>
     address.startsWith('/tmp') ? { kind: 'file', href: '/files', label: text, detail: 'new' } : undefined,
@@ -50,13 +51,13 @@ describe('a block that is complete', () => {
     'is the same as from React: %s',
     async (_, text) => {
       for (const block of blocksOf(text)) {
-        const made = stillOf(block, { rules, words });
+        const made = stillOf(block, { rules, words, place });
         if (!made) continue;
         const own = document.createElement(made.tag);
         made.fill(own);
         // From React, a press has no attribute.
         for (const press of own.querySelectorAll('[data-nd-press]')) press.removeAttribute('data-nd-press');
-        const wanted = await byReact(drawBlock(block, { rules, words }));
+        const wanted = await byReact(drawBlock(block, { rules, words, place }));
         // `isEqualNode` also compares the texts and all attributes.
         const same = document.createElement(made.tag);
         same.append(...(wanted?.childNodes ?? []));
@@ -67,7 +68,7 @@ describe('a block that is complete', () => {
 
   test('needs no React for most kinds, and a part with hooks does', () => {
     const text = `${more.files}\n\n- a\n- b\n\n> c\n\n# d\n\n\`\`\`ts\ne\n\`\`\``;
-    expect(blocksOf(text).map((block) => stillOf(block, { rules, words })?.tag)).toEqual([
+    expect(blocksOf(text).map((block) => stillOf(block, { rules, words, place })?.tag)).toEqual([
       'p',
       'ul',
       'blockquote',
@@ -76,9 +77,9 @@ describe('a block that is complete', () => {
     ]);
     const pure = new Set<unknown>([FileLink, Link]);
     const made = still(<FileLink path="a.ts" waiting icon={<TerminalIcon />} />, pure);
-    const place = document.createElement('p');
-    made?.fill(place);
-    expect(place.querySelector('[data-icon]')).not.toBeNull();
+    const own = document.createElement('p');
+    made?.fill(own);
+    expect(own.querySelector('[data-icon]')).not.toBeNull();
     expect(still(<Markdown text="a" />, pure)).toBeUndefined();
     // It would need a listener of its own.
     expect(still(<i onMouseEnter={() => undefined} />, pure)).toBeUndefined();
