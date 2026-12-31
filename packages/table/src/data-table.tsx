@@ -56,7 +56,7 @@ type FiltersOf<C extends readonly { key: string }[]> = NoInfer<
 export type DataTableProps<
   Row,
   Columns extends readonly DataColumn<Row>[] = readonly DataColumn<Row>[],
-> = Omit<TableProps<Row>, 'columns' | 'rowKey' | 'caption'> & {
+> = Omit<TableProps<Row>, 'columns' | 'rowKey' | 'caption' | 'plain' | 'sum'> & {
   /** The name for a screen reader. Set showCaption to show it above the table too. */
   caption: Exclude<ReactNode, boolean | null | undefined>;
   /** A column with a unique string or number, or a function that gives the key of the row. */

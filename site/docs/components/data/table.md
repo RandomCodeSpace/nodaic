@@ -38,6 +38,11 @@ Set `empty` to say why the table has no rows.
 `caption` is necessary. It is hidden unless you set `showCaption`. The first column names the row, so put
 the name or the number of the record there. Give each column a `header`.
 
+## Show the sum of all rows
+
+Set `sum` to one more row with the sums. The table shows it as the last line, in strong letters. A table without rows does not
+show it. If a column has no sum, its `cell` gives `null` for this row. The example below has one.
+
 ## Compare with a meter
 
 Set `meter` on a column with a `ShareMeter`. Its `whole` is the largest sum of all rows, so the lengths can be compared. The numbers

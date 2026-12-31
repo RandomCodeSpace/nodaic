@@ -507,6 +507,45 @@ describe('Table', () => {
     await expectNoFaults();
   });
 
+  test('shows the sum of all rows as a strong last line, also in a narrow place', async () => {
+    const all: Use = { model: 'All models', in: 1211, out: 97 };
+    const columns = [
+      ...uses.slice(0, 1),
+      { key: 'share', header: 'Share', meter: true, cell: (row: Use) => (row === all ? null : 'Share') },
+      ...uses.slice(1),
+    ];
+    const table = (rows: readonly Use[]): ReactElement => (
+      <Table caption="Costs" columns={columns} rows={rows} sum={all} rowKey={(row) => row.model} />
+    );
+    const line = (): HTMLTableRowElement => {
+      const last = [...document.querySelectorAll('tr')].at(-1);
+      if (!last) throw new Error('No line');
+      return last;
+    };
+    await page.viewport(1000, 700);
+    const screen = await render(table(models));
+    await expect.element(screen.getByRole('rowheader', { name: 'All models' })).toBeVisible();
+    expect(line().textContent).toContain('1,21197');
+    for (const cell of line().cells) expect(getComputedStyle(cell).fontWeight).toBe('700');
+    await expectNoFaults();
+
+    await page.viewport(330, 700);
+    await expect.poll(isFolded).toBe(true);
+    const [name, meter, first, second] = [...line().cells];
+    const below = (first?.getBoundingClientRect().top ?? 0) - (name?.getBoundingClientRect().bottom ?? 0);
+    // The empty meter takes no line between the name and the numbers.
+    expect(below).toBeLessThan(12);
+    expect(meter?.getBoundingClientRect().height).toBe(0);
+    expect(first?.getAttribute('data-nd-name')).toBe('In');
+    expect(second?.getAttribute('role')).toBe('cell');
+    expect(getComputedStyle(name ?? line()).fontWeight).toBe('700');
+    await expectNoFaults();
+
+    // Nothing has no sum.
+    await screen.rerender(table([]));
+    await expect.element(screen.getByText('All models')).not.toBeInTheDocument();
+  });
+
   test('is a normal table again when it has room, and with other rows', async () => {
     await page.viewport(330, 700);
     const screen = await render(costs());

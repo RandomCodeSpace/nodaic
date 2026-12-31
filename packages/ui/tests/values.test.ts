@@ -64,6 +64,7 @@ const typed = ['value', 'defaultValue'];
 const numbers = [
   'share',
   'whole',
+  'wide',
   'added',
   'count',
   'end',
