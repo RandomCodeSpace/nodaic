@@ -151,7 +151,7 @@
       color: var(--nd-ink);
     }
 
-    &[data-disabled] {
+    &:disabled {
       color: var(--nd-off);
       cursor: default;
     }
@@ -186,11 +186,6 @@
     &:focus-visible {
       outline: 2px solid var(--nd-focus);
       outline-offset: 2px;
-    }
-
-    /* The old panel waits for the end of all movements in it, and a soft edge that follows the scroll never ends. */
-    .nd-tabs > &:is([hidden], [data-ending-style]) {
-      display: none;
     }
   }
 

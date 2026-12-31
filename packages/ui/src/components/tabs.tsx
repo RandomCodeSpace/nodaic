@@ -1,17 +1,21 @@
 'use client';
 
-import { useRef, type ForwardedRef } from 'react';
-import { DirectionProvider } from '@base-ui/react/direction-provider';
-import { Tabs as BaseTabs } from '@base-ui/react/tabs';
-import type { ReactElement, ReactNode } from 'react';
+import {
+  useId,
+  useRef,
+  useState,
+  type ForwardedRef,
+  type KeyboardEvent,
+  type MouseEvent,
+  type ReactElement,
+  type ReactNode,
+} from 'react';
 import type { Name, Valued } from './closed-types.ts';
 import { cx } from './cx.ts';
-import { useDirectionOf } from './direction.ts';
 import { usePanelStop } from './panel-stop.ts';
 import { useScrollMark } from './use-scroll-mark.ts';
 import { useScrollRow } from './scroll-row.ts';
 import { Tooltip } from './tooltip.tsx';
-import { useJoinedRef } from './use-joined-ref.ts';
 import { withRef } from './with-ref.ts';
 import type { NativeProps } from './native-props.ts';
 
@@ -51,13 +55,20 @@ interface TabsBase<Value extends string = string, Label extends string = string>
 export type TabsProps<Value extends string = string, Label extends string = string> = TabsBase<Value, Label> &
   Valued<NoInfer<Value>>;
 
-function TabPanel({ value, children }: { value: string; children: ReactNode }): ReactElement {
+function TabPanel({ id, name, children }: { id: string; name: string; children: ReactNode }): ReactElement {
   const panel = useRef<HTMLDivElement>(null);
   usePanelStop(panel);
   return (
-    <BaseTabs.Panel ref={panel} value={value} className="nd-tab-panel nd-flow nd">
+    <div
+      ref={panel}
+      id={id}
+      role="tabpanel"
+      aria-labelledby={name}
+      tabIndex={0}
+      className="nd-tab-panel nd-flow nd"
+    >
       {children}
-    </BaseTabs.Panel>
+    </div>
   );
 }
 
@@ -85,59 +96,97 @@ export const Tabs = withRef(function Tabs<Value extends string, Label extends st
   ref: ForwardedRef<HTMLDivElement>,
 ): ReactElement {
   useScrollMark();
-  const [direction, read] = useDirectionOf();
-  const joinedRef = useJoinedRef(read, ref);
+  const id = useId();
   const row = useRef<HTMLDivElement>(null);
   const scrolls = (overflow ?? (fill ? 'scroll' : 'wrap')) === 'scroll';
   useScrollRow(row, scrolls, '[data-active]');
+  const [own, setOwn] = useState<string | undefined>(defaultValue);
+  const wish = value ?? own;
+  // A tab that is gone leaves its place to the first one that a person can use.
+  const chosen =
+    options.find((tab) => tab.value === wish) ??
+    (value === undefined ? options.find(({ disabled }) => !disabled) : undefined);
+  const choose = (tab: TabOption<Value> | undefined): void => {
+    if (!tab || tab.disabled || tab === chosen) return;
+    setOwn(tab.value);
+    onValueChange?.(tab.value);
+  };
+  const tabOf = (target: EventTarget | null): number => {
+    const tab = target instanceof Element ? target.closest('[role=tab]') : null;
+    return tab ? [...(row.current?.children ?? [])].indexOf(tab) : -1;
+  };
+  const press = ({ target }: MouseEvent): void => choose(options[tabOf(target)]);
+  const move = (event: KeyboardEvent): void => {
+    const { key, target } = event;
+    const at = tabOf(target);
+    const list = row.current;
+    if (!list || at < 0 || event.ctrlKey || event.metaKey || event.altKey || event.shiftKey) return;
+    const usable = options.flatMap(({ disabled }, index) => (disabled ? [] : [index]));
+    const forward = getComputedStyle(list).direction === 'rtl' ? 'ArrowLeft' : 'ArrowRight';
+    const back = forward === 'ArrowLeft' ? 'ArrowRight' : 'ArrowLeft';
+    const next =
+      key === 'Home'
+        ? usable[0]
+        : key === 'End'
+          ? usable.at(-1)
+          : key === forward
+            ? (usable.find((index) => index > at) ?? usable[0])
+            : key === back
+              ? (usable.findLast((index) => index < at) ?? usable.at(-1))
+              : undefined;
+    if (next === undefined) return;
+    event.preventDefault();
+    const element = list.children[next];
+    if (element instanceof HTMLElement) element.focus();
+    choose(options[next]);
+  };
   const list = (
-    <BaseTabs.List
+    // oxlint-disable-next-line jsx-a11y/interactive-supports-focus -- one of the tabs in it has the focus
+    <div
       ref={row}
-      activateOnFocus
+      role="tablist"
       aria-label={label}
       className="nd-tab-list nd"
       data-scroll={scrolls ? '' : undefined}
+      onClick={press}
+      onKeyDown={move}
     >
       {options.map((tab) => (
         <Tooltip key={tab.value} text={tab.text ?? tab.label} onlyIfCut>
-          <BaseTabs.Tab
-            value={tab.value}
+          <button
+            type="button"
+            role="tab"
+            id={`${id}${tab.value}`}
+            aria-selected={tab === chosen}
+            aria-controls={tab === chosen ? `${id}panel` : undefined}
+            tabIndex={tab === chosen ? 0 : -1}
             disabled={tab.disabled}
             className="nd-tab nd"
+            data-active={tab === chosen ? '' : undefined}
             data-long={isLong(tab.text ?? tab.label) ? '' : undefined}
           >
             {tab.mark}
             <span className="nd-tab-label nd">{tab.label}</span>
-          </BaseTabs.Tab>
+          </button>
         </Tooltip>
       ))}
-    </BaseTabs.List>
+    </div>
   );
   return (
-    <DirectionProvider direction={direction ?? 'ltr'}>
-      <BaseTabs.Root
-        {...rest}
-        ref={joinedRef}
-        {...(value === undefined ? { defaultValue: defaultValue ?? options[0]?.value } : { value })}
-        // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a tab of this list has the value
-        onValueChange={(next) => onValueChange?.(next as Value)}
-        className={cx('nd-tabs', className)}
-        data-fill={fill ? '' : undefined}
-      >
-        {end === undefined ? (
-          list
-        ) : (
-          <div className="nd-tab-row nd">
-            {list}
-            <span className="nd-tab-end nd">{end}</span>
-          </div>
-        )}
-        {options.map((tab) => (
-          <TabPanel key={tab.value} value={tab.value}>
-            {tab.content}
-          </TabPanel>
-        ))}
-      </BaseTabs.Root>
-    </DirectionProvider>
+    <div {...rest} ref={ref} className={cx('nd-tabs', className)} data-fill={fill ? '' : undefined}>
+      {end === undefined ? (
+        list
+      ) : (
+        <div className="nd-tab-row nd">
+          {list}
+          <span className="nd-tab-end nd">{end}</span>
+        </div>
+      )}
+      {chosen ? (
+        <TabPanel key={chosen.value} id={`${id}panel`} name={`${id}${chosen.value}`}>
+          {chosen.content}
+        </TabPanel>
+      ) : null}
+    </div>
   );
 });
