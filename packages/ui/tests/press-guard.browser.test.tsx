@@ -3,6 +3,7 @@ import { beforeAll, expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import { watchClicks } from '../src/components/press-guard.ts';
+import { onlyOwnPointer } from './own-pointer.ts';
 
 const pressed = vi.fn<(name: string) => void>();
 
@@ -108,6 +109,7 @@ test.each([
   ['a later tap on the same place', 'touch', 20, 800, ['one', 'two']],
 ])('%s', async (_, pointerType, away, after, calls) => {
   pressed.mockClear();
+  onlyOwnPointer('mouseover');
   // A turn of the wheel ends the time of the last test.
   document.dispatchEvent(new Event('wheel'));
   const screen = await render(<One name="one" />);

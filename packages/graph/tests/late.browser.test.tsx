@@ -498,7 +498,9 @@ describe.each([
         { container: box },
       );
       await expect.poll(() => box.querySelector('.nd-graph-stage'), slow).not.toBeNull();
-      await wait(100);
+      // The first drawing has the width of the last diagram until the browser says the right one, in its first picture.
+      for (let at = 0; at < 2; at += 1) await new Promise(requestAnimationFrame);
+      await wait(20);
       const before = boxesOf(box, '.nd-graph-stage .nd-graph-node, .nd-graph-by');
       expect(live()).toBe(0);
       const cut = box.querySelector<HTMLElement>('.nd-graph-drawing')?.dataset['cut'];

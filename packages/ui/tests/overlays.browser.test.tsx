@@ -36,7 +36,7 @@ import {
   Translation,
   type ComboboxOption,
 } from '../src/index.ts';
-import { onPageAll, stopForAll } from '../src/components/page-events.ts';
+import { onlyOwnPointer } from './own-pointer.ts';
 import { because, expectNoFaults, setLook } from './setup.ts';
 
 const branches: readonly ComboboxOption[] = [
@@ -564,16 +564,6 @@ const two = (props: { openOnPress?: boolean } = {}): ReactElement => (
     </div>
   </TooltipProvider>
 );
-function block(event: Event): void {
-  if (event.isTrusted) stopForAll(event);
-}
-
-/** Keeps the real pointer away. It lies where a different test left it, and the page moves below it. */
-function onlyOwnPointer(): void {
-  // The page has one listener for all parts, and it is there already. So this must be a part of it.
-  onTestFinished(onPageAll(['pointerover', 'pointermove', 'pointerout'], block, 'first'));
-}
-
 /** A move as the pointer of a mouse makes it. */
 const point = (target: Element, type: string, x: number, y: number): boolean =>
   target.dispatchEvent(

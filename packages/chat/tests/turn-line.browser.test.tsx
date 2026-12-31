@@ -70,7 +70,8 @@ test('keeps its button, its focus and its height from running to done, and does 
   const element = button.element();
   if (element instanceof HTMLElement) element.focus();
   const height = document.querySelector('.nd-turn')?.getBoundingClientRect().height;
-  expect(clockState().waiting).toBe(1);
+  // The time, and the mark as soon as it is in view
+  await expect.poll(() => clockState().waiting).toBe(2);
   for (const state of ['done', 'stopped', 'failed'] as const) {
     await screen.rerender(
       <TurnLine state={state} time={<Duration value={1200} />} changes={changes} detail="Text" />,

@@ -726,7 +726,7 @@ describe('Drawer', () => {
     expect(change).not.toHaveBeenCalled();
     await pull('.nd-modal-title', 120, 'pointercancel');
     expect(change).not.toHaveBeenCalled();
-    expect(edges('.nd-modal')).toEqual(before);
+    await expect.poll(() => edges('.nd-modal')).toEqual(before);
     await pull('.nd-modal-handle', 85);
     expect(reasons(change)).toEqual(['pull']);
     // The application kept it open, so it goes back to its place.
@@ -1188,6 +1188,8 @@ describe('Reader', () => {
     // A screen reader finds it one time.
     expect(find('.nd-lift').textContent).toBe('');
     expect(document.querySelectorAll('.nd-row')).toHaveLength(3);
+    // The arrow keys can scroll it.
+    await expect.poll(() => find('.nd-reader .nd-body').tabIndex).toBe(0);
     await expectNoFaults();
     await userEvent.keyboard('{Escape}');
     await expect.poll(() => document.querySelector('.nd-reader')).toBeNull();

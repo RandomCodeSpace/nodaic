@@ -166,6 +166,8 @@ const facts = ({ blocks }: MarkdownCut): unknown =>
     notes?.map(({ id, number, marks: count }) => [id, number, count]),
   ]);
 
+/** The computers of CI are slow. */
+const slower = process.env['CI'] ? 4 : 1;
 /** Many texts. A server with other work needs more than the five seconds of a normal test. */
 const slow = 20_000;
 
@@ -423,16 +425,16 @@ describe('a text that nobody trusts', () => {
         }
     }, 1);
     // It is much less on a computer with nothing else to do.
-    expect(time).toBeLessThan(2000);
+    expect(time).toBeLessThan(2000 * slower);
   });
 
-  test('a long list needs less than one second', () => {
-    expect(timeOf(() => void html('- a\n  '.repeat(4000)), 1)).toBeLessThan(1000);
+  test('a long list is drawn at once', () => {
+    expect(timeOf(() => void html('- a\n  '.repeat(4000)), 1)).toBeLessThan(1000 * slower);
   });
 
-  test.each(['[', '*', '|'])('100,000 times %j needs less than two seconds', (sign) => {
-    expect(timeOf(() => void html(sign.repeat(100_000)), 1)).toBeLessThan(2000);
-    expect(timeOf(() => void html(sign.repeat(100_000), true), 1)).toBeLessThan(2000);
+  test.each(['[', '*', '|'])('100,000 times %j is drawn at once', (sign) => {
+    expect(timeOf(() => void html(sign.repeat(100_000)), 1)).toBeLessThan(2000 * slower);
+    expect(timeOf(() => void html(sign.repeat(100_000), true), 1)).toBeLessThan(2000 * slower);
   });
 
   // With a time that grows with the square of the length, each of them would need some seconds.
@@ -463,10 +465,10 @@ describe('a text that nobody trusts', () => {
     '[a]: b\n',
     '|a|\n',
     '\\',
-  ])('many times %j needs less than one second', (sign) => {
+  ])('many times %j is drawn at once', (sign) => {
     const text = `[b]: c\n\n${sign.repeat(Math.ceil(25_000 / sign.length))}`;
-    expect(timeOf(() => void html(text), 1)).toBeLessThan(1000);
-    expect(timeOf(() => cut(text, true).blocks.forEach(treeOf), 1)).toBeLessThan(1000);
+    expect(timeOf(() => void html(text), 1)).toBeLessThan(1000 * slower);
+    expect(timeOf(() => cut(text, true).blocks.forEach(treeOf), 1)).toBeLessThan(1000 * slower);
   });
 
   test('very deep lists, quotes and marks draw', () => {
@@ -630,8 +632,6 @@ function timeOf(run: (at: number) => void, count: number): number {
 
 test('500 KB: a cut and one more piece are fast', () => {
   expect(long.length).toBeGreaterThan(500_000);
-  // The computers of CI are slow.
-  const slower = process.env['CI'] ? 4 : 1;
   expect(timeOf(() => void cut(long, false), 15)).toBeLessThan(15 * slower);
   let text = long;
   let last = cut(text, true);
