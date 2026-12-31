@@ -66,6 +66,8 @@ export const rowAttribute = 'data-nd-row';
 export const usedAttribute = 'data-nd-row-used';
 /** The part of a row that gets the toolbar. Without it, the row gets it. With `none`, the row has its buttons itself. */
 export const toolsAttribute = 'data-nd-tools';
+/** A button of the row that nobody sees. With the keyboard, the focus goes from it to the first button of the toolbar. */
+export const wayAttribute = 'data-nd-way';
 
 type ToolSize = 'tiny' | 'small';
 
@@ -104,6 +106,16 @@ export function RowTools({
   const [copied, setCopied] = useState<string>();
   const [place] = useState(createPlace);
   const owner = useRef<HTMLElement | null>(null);
+  /** While the focus can be in the toolbar, its way is no stop. If it is one, Shift and Tab would not leave the row. */
+  const way = useRef<{ element: HTMLElement; tabIndex?: number }>(undefined);
+  const [entered, setEntered] = useState(0);
+  useLayoutEffect(() => {
+    const first = entered > 0 ? place?.querySelector<HTMLElement>('button, a') : null;
+    if (!first || !way.current) return;
+    way.current.tabIndex ??= way.current.element.tabIndex;
+    way.current.element.tabIndex = -1;
+    first.focus({ preventScroll: true });
+  }, [entered, place]);
 
   const show = useCallback(
     (used: HTMLElement | null) => {
@@ -118,6 +130,8 @@ export function RowTools({
         back?.focus({ preventScroll: true });
       }
       owner.current?.removeAttribute(usedAttribute);
+      if (way.current?.tabIndex !== undefined) way.current.element.tabIndex = way.current.tabIndex;
+      way.current = undefined;
       next?.setAttribute(usedAttribute, '');
       owner.current = next;
       setCopied(undefined);
@@ -150,7 +164,13 @@ export function RowTools({
       if (!holdsFocus()) show(null);
     };
     const focus = (event: FocusEvent): void => {
-      if (focusCameByKey()) show(row(event.target));
+      if (!focusCameByKey()) return;
+      show(row(event.target));
+      const { target } = event;
+      if (!(target instanceof HTMLElement) || !target.hasAttribute(wayAttribute)) return;
+      way.current ??= { element: target };
+      // The buttons come with the next drawing.
+      setEntered((times) => times + 1);
     };
     const blur = (event: FocusEvent): void => {
       const stays = event.relatedTarget instanceof Node && element.contains(event.relatedTarget);

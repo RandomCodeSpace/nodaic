@@ -9,6 +9,7 @@ export {
   RowTools,
   rowAttribute,
   toolsAttribute,
+  wayAttribute,
   type RowToolsProps,
 } from './components/row-tools.tsx';
 export { Floating } from './components/floating.tsx';

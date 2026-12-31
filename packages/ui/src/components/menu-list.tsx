@@ -111,16 +111,19 @@ export function useMenuState({
 }: MenuState & { add: (change: Change) => () => void; needsPress?: boolean }): Shown {
   const [own, setOwn] = useState<Opening | null>(defaultOpen ? byCode : null);
   const lostRef = useRef(false);
-  const last = useRef<Opening | null>(null);
+  const last = useRef<{ opening: Opening; around: Element | null }>(undefined);
   const latestRef = useRef<Change>(refuse);
   const opening = open === undefined ? own : open ? (own ?? (needsPress ? null : byCode)) : null;
   // After a close
   useEffect(() => {
-    if (opening) last.current = opening;
-    else if (last.current) {
-      const { control, back } = last.current;
-      last.current = null;
-      if (lostRef.current) giveFocus(back ?? control, finalFocus);
+    if (opening) {
+      // The row of the button can go away while the menu is open. Then the list around it gets the focus.
+      if (last.current?.opening !== opening)
+        last.current = { opening, around: opening.control?.parentElement?.closest('[tabindex]') ?? null };
+    } else if (last.current) {
+      const { opening: old, around } = last.current;
+      last.current = undefined;
+      if (lostRef.current) giveFocus(old.back ?? old.control, around, finalFocus);
       onClosed?.();
     }
   });
@@ -140,11 +143,14 @@ export function useMenuState({
 
 const refuse: Change = () => false;
 
-function giveFocus(back: Element | null, finalFocus: FinalFocus['finalFocus']): void {
+function giveFocus(back: Element | null, around: Element | null, finalFocus: FinalFocus['finalFocus']): void {
   const wished = finalOf(finalFocus);
   if (wished === false) return;
   const give = (): void => {
-    const target = (typeof wished === 'function' ? wished() : wished?.current) ?? present(back);
+    const target =
+      (typeof wished === 'function' ? wished() : wished?.current) ??
+      present(back) ??
+      (around?.isConnected ? around : null);
     if (target instanceof HTMLElement || target instanceof SVGElement) target.focus({ preventScroll: true });
   };
   if (!actionMovesFocus()) give();

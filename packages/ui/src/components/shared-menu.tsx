@@ -13,6 +13,7 @@ import {
 } from './menu-list.tsx';
 import type { NativeProps } from './native-props.ts';
 import type { Closing, FinalFocus } from './popup.ts';
+import { useLayoutEffect } from './use-layout-effect.ts';
 import { withRef } from './with-ref.ts';
 
 /** What an area gets from its context menu. */
@@ -50,7 +51,7 @@ interface SharedMenuBase<Key extends string>
   extends Omit<NativeProps<'div'>, 'children' | 'title'>, MenuPlace {
   /** The result of `useMenu`. */
   menu: MenuLink<Key>;
-  /** Makes the items for the row with this key. */
+  /** Makes the items for the row with this key. Without items, for example for a row that is gone, the menu closes. */
   children: (key: Key) => ReactNode;
 }
 
@@ -76,17 +77,27 @@ export const SharedMenu = withRef(function SharedMenu<Key extends string, Headin
 ): ReactElement | null {
   const state = { open, onOpenChange, onClosed, finalFocus };
   const shown = useMenuState({ ...state, needsPress: true, add: (change) => addMenu(id, change) });
-  if (!shown.opening) return null;
+  const { opening, latestRef } = shown;
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- only `button` and `area` give a key
+  const items = opening && children(opening.key as Key);
+  // The row can go away while its menu is open. A box without items would keep the focus.
+  const isEmpty = opening !== null && !hasItems(items);
+  useLayoutEffect(() => {
+    if (isEmpty) latestRef.current(null, 'other');
+  }, [isEmpty, latestRef]);
+  if (!opening || isEmpty) return null;
   return (
     <MenuPopup
       {...rest}
       target={ref}
       shown={shown}
-      opening={shown.opening}
-      wish={shown.opening.area ? wishOf({}) : wishOf({ side, align })}
+      opening={opening}
+      wish={opening.area ? wishOf({}) : wishOf({ side, align })}
     >
-      {/* oxlint-disable-next-line typescript/no-unsafe-type-assertion -- only `button` and `area` give a key */}
-      {children(shown.opening.key as Key)}
+      {items}
     </MenuPopup>
   );
 });
+
+const hasItems = (items: ReactNode): boolean =>
+  items !== null && items !== undefined && items !== false && (!Array.isArray(items) || items.length > 0);
