@@ -12,6 +12,11 @@ your order. A press on the first line shows the tasks that are done.
 For steps that a person goes through, use [Steps](../navigation/steps.md). For a list with your own content in each row, use a
 [List](list.md).
 
+With `order="given"`, each task keeps its place, also one that is done, and there is no line that folds. Use it for a short list
+that a person knows in this order, for example the tasks of one message.
+
+[The tasks of one message](../../../examples/task-list/given.tsx)
+
 ## Say the state
 
 | `state` | Meaning |

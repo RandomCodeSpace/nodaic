@@ -65,6 +65,23 @@ describe('a list of tasks', () => {
     await expectNoFaults();
   });
 
+  test('with the order that it gets, each task keeps its place, also one that is done', async () => {
+    setLook('paper', 'light');
+    await render(<TaskList label="Tasks" order="given" tasks={tasks} />);
+    expect(texts('.nd-task-title')).toEqual(tasks.map(({ title }) => title));
+    expect(page.getByRole('button').elements()).toEqual([]);
+    const names = page.getByRole('img').elements();
+    expect(names.map((mark) => mark.getAttribute('aria-label'))).toEqual([
+      'Not started',
+      'Done',
+      'Waiting',
+      'Running',
+      'Done',
+      'Running',
+    ]);
+    await expectNoFaults();
+  });
+
   test('a mark stands in the middle of the first line, and nothing moves', async () => {
     await render(<TaskList label="Tasks" defaultOpen tasks={tasks} />);
     for (const row of document.querySelectorAll('.nd-task')) {

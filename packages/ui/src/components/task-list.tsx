@@ -43,7 +43,20 @@ export interface TaskItem {
 /** A state that does not exist, from JavaScript, is a task that did not start. */
 const stateOf = ({ state }: TaskItem): TaskState => (Object.hasOwn(names, state) ? state : 'open');
 
-export type TaskListProps<Label extends string = string> = TaskListBase<Label> & Openable & TaskPress;
+export type TaskListProps<Label extends string = string> = TaskListBase<Label> & TaskOrder & TaskPress;
+
+type TaskOrder =
+  | (Openable & {
+      /** `work` puts the tasks that are done into one line, and then the ones that run. `open` shows the ones that are done. */
+      order?: 'work' | undefined;
+    })
+  | {
+      /** Each task keeps its place in `tasks`, also one that is done, for example below the message that made them. */
+      order: 'given';
+      open?: undefined;
+      defaultOpen?: undefined;
+      onOpenChange?: undefined;
+    };
 
 type TaskPress =
   | (NeverOpens & {
@@ -61,12 +74,9 @@ interface TaskListBase<Label extends string> extends Omit<
 > {
   /** The name of the list for a screen reader. */
   label: Name<Label>;
-  /**
-   * In the order of the work. The list puts the tasks that are done into one line, and then the ones that run. `open` shows
-   * the ones that are done.
-   */
+  /** In the order of the work. */
   tasks: readonly TaskItem[];
-  /** How many tasks show before a button for the others. The tasks that are done are counted alone. */
+  /** How many tasks show before a button for the others. The tasks that are in one line are counted alone. */
   most?: number;
 }
 
@@ -79,6 +89,7 @@ export const TaskList = withRef(function TaskList<Label extends string>(
   {
     label,
     tasks,
+    order = 'work',
     onOpen,
     opens,
     contentOf,
@@ -103,11 +114,14 @@ export const TaskList = withRef(function TaskList<Label extends string>(
   const [all, setAll] = useState(false);
   const list = useRef<HTMLUListElement>(null);
   const joined = useJoinedRef(list, ref);
-  const done = tasks.filter((task) => stateOf(task) === 'done');
-  const rest = [
-    ...tasks.filter((task) => stateOf(task) === 'running'),
-    ...tasks.filter((task) => !['done', 'running'].includes(stateOf(task))),
-  ];
+  const isGiven = order === 'given';
+  const done = isGiven ? [] : tasks.filter((task) => stateOf(task) === 'done');
+  const rest = isGiven
+    ? tasks
+    : [
+        ...tasks.filter((task) => stateOf(task) === 'running'),
+        ...tasks.filter((task) => !['done', 'running'].includes(stateOf(task))),
+      ];
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- they are together in the properties
   const inPlace = { contentOf, multiple, opened, defaultOpened, onOpenedChange } as OpensInPlace | NeverOpens;
   const { ids, toggle } = useOpened(inPlace);

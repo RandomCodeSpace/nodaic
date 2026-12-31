@@ -1857,6 +1857,9 @@ export const inPlace = [
   <ui.Rows key="" {...both} contentOf={card} opened="a" />,
   // @ts-expect-error -- nothing says what is in the open row
   <ui.TaskList key="" label="Tasks" tasks={[]} defaultOpened="a" />,
+  <ui.TaskList key="" label="Tasks" tasks={[]} order="given" contentOf={card} />,
+  // @ts-expect-error -- with the order that it gets, no line opens the tasks that are done
+  <ui.TaskList key="" label="Tasks" tasks={[]} order="given" defaultOpen />,
   // @ts-expect-error -- only a row that opens has something in it
   <ui.Row key="" onClick={run} contentOf={() => text}>
     {text}
