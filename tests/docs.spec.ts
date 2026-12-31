@@ -61,6 +61,7 @@ const frame = [
 ];
 const nested: Record<string, readonly string[]> = {
   '/components/layout/shell/': frame,
+  '/components/layout/viewer-place/': frame,
   '/components/layout/workspace/': frame,
 };
 
