@@ -191,7 +191,9 @@ export const Step = withRef(function Step<Heading extends ReactNode>(
           {plain ? word : result}
         </span>
       ) : null}{' '}
-      {scaled ? <StepLane at={at} took={took} state={state} tone={barTone} /> : null}
+      {scaled ? (
+        <StepLane at={at} took={took} state={state} tone={barTone} alone={!given(time) && !given(actions)} />
+      ) : null}
       {given(time) || given(actions) ? (
         // A time that counts is no part of the name, because a screen reader can say each change of a name.
         <span className="nd-work-time nd" aria-hidden={running || undefined}>

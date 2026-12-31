@@ -22,22 +22,44 @@ export function showMarks(owner: object, kind: MarkKind, ranges: readonly Range[
   else CSS.highlights.set(nameOf(kind), new Highlight(...[...all.values()].flat()));
 }
 
-/** The places of some words in the visible text of an element, also over the edges of its parts. Capitals do not count. */
-export function rangesOf(element: Element, words: string): Range[] {
-  const wanted = words.trim().toLowerCase();
-  if (wanted === '') return [];
+/** Small letters, with each one at its place: some capitals of other languages have two small letters. */
+function small(text: string): string {
+  const all = text.toLowerCase();
+  if (all.length === text.length) return all;
+  return Array.from(text, (letter) => {
+    const one = letter.toLowerCase();
+    return one.length === letter.length ? one : letter;
+  }).join('');
+}
+
+/**
+ * What is in the page, but not in the words of an entry (`saidOf`): the words for a screen reader, the times, the buttons, and
+ * the note below a message.
+ */
+const unsaid =
+  '.nd-hidden, .nd-time, .nd-row-tools, .nd-talk-clock, .nd-talk-fix, .nd-talk-note, .nd-talk-quick, .nd-talk-more';
+
+/** The text of an element that somebody can look for, with the place of each part of it. */
+export function seenText(element: Element): { text: string; nodes: { node: Text; from: number }[] } {
   const nodes: { node: Text; from: number }[] = [];
-  const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT);
+  const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
   let text = '';
   for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-    // The words for a screen reader and the times are not in the text that somebody looks for.
-    if (!(node instanceof Text) || node.parentElement?.closest('.nd-hidden, .nd-time')) continue;
+    // A line that ends there does not join its last word with the next one.
+    if (node.nodeName === 'BR') text += '\n';
+    if (!(node instanceof Text) || node.parentElement?.closest(unsaid)) continue;
     nodes.push({ node, from: text.length });
     text += node.data;
   }
-  const found = text.toLowerCase();
-  // Some capitals have another length, and then the places are not correct.
-  if (found.length !== text.length) return [];
+  return { text, nodes };
+}
+
+/** The places of some words in the visible text of an element, also over the edges of its parts. Capitals do not count. */
+export function rangesOf(element: Element, words: string): Range[] {
+  const wanted = small(words.trim());
+  if (wanted === '') return [];
+  const { text, nodes } = seenText(element);
+  const found = small(text);
   const place = (at: number, isEnd: boolean): [Text, number] | undefined => {
     const one = nodes.findLast(({ from }) => (isEnd ? from < at : from <= at));
     return one && [one.node, at - one.from];
@@ -57,9 +79,9 @@ export function rangesOf(element: Element, words: string): Range[] {
 
 /** How often the words are in a text. */
 export function countOf(text: string, words: string): number {
-  const wanted = words.trim().toLowerCase();
+  const wanted = small(words.trim());
   if (wanted === '') return 0;
-  const found = text.toLowerCase();
+  const found = small(text);
   let count = 0;
   for (let at = found.indexOf(wanted); at >= 0; at = found.indexOf(wanted, at + wanted.length)) count += 1;
   return count;

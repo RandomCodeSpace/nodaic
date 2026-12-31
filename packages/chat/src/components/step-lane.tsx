@@ -65,18 +65,29 @@ export function StepLane({
   took,
   state,
   tone,
+  alone,
 }: {
   at: number | undefined;
   took: number | undefined;
   state: string;
   tone: Tone | undefined;
+  /** No time comes after it, so it keeps the place of one. */
+  alone: boolean;
 }): ReactElement {
   const lane = useRef<HTMLSpanElement>(null);
   const goesOn = state === 'running' || state === 'waiting';
   useNumbers(lane, '--nd-lane-at', at);
   // Without this number, the bar goes to the end of the scale.
   useNumbers(lane, '--nd-lane-took', took ?? (goesOn ? undefined : 0));
-  return <span ref={lane} className="nd-lane nd" data-tone={toneOrNone(tone) ?? stateTones[state]} />;
+  return (
+    <span
+      ref={lane}
+      className="nd-lane nd"
+      data-tone={toneOrNone(tone) ?? stateTones[state]}
+      data-alone={alone ? '' : undefined}
+      data-form={state === 'running' || state === 'failed' ? state : undefined}
+    />
+  );
 }
 
 /** The parts of the head. The list gives the element around them. */

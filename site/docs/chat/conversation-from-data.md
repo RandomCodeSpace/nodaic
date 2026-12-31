@@ -60,6 +60,9 @@ ends of the scale. A narrow conversation, for example on a phone, has no bars.
 If an entry has `opens`, it opens, and `detail` gives its content. The list asks for it only while the entry is open and near
 the view, so load the content there. If `own` or `detail` has a fault, only this one part says so. All others stay.
 
+`own` and `detail` draw again only when their entry has other values. If they show something that is not in the entry, for
+example a file that arrives later, give a component that reads it itself.
+
 `below` is one line under a step that runs, for example the last line of the output of a command. Give it a source of
 `createTexts`, and a new line draws no component.
 
@@ -86,6 +89,13 @@ answer, for example "Copy", to the `turn`.
 The second value is the entry. The third one has the `target` of the press, for example to open a
 [Popover](../components/overlays/popover.md) there.
 
+## Use the keyboard
+
+The steps of a turn are one stop of the Tab key. Up and Down go from step to step, Home and End to the first and the last one,
+and Left and Right go through the buttons of a step. A press on Tab goes on to the toolbar of the step, and then out of the list.
+
+When an entry or its button goes away, the focus goes to what is in its place, and never to the start of the page.
+
 ## Load a long history
 
 `older` and `newer` say if there is more at an end. With `state: 'more'`, the list calls `onLoad` as soon as the reader comes
@@ -96,15 +106,18 @@ that a person reads keeps its place when the older messages come in.
 
 `control` is a ref. `goTo` goes to an entry, also to a step in a closed turn: it opens the turn. The entry lights up for a
 moment. It gives `false` if the list does not have the entry. Then load its part of the history, and call it again. `toEnd` goes
-to the end, and `open` opens or closes an entry.
+to the end, `open(id)` opens an entry, and `open(id, false)` closes it.
 
 ## Search
 
 The search of a browser finds only what is near the view. So the conversation has a search of its own, and Ctrl or Cmd with F
-opens it. It also finds words in closed turns, and opens them. With `search="none"`, the keys are for the browser, and
-`openFind` of the `control` opens the search.
+opens it. With `search="none"`, the keys are for the browser, and `openFind` of the `control` opens the search.
 
-Ctrl or Cmd with A and then C copies the complete conversation, and not only what is near the view.
+It also finds words in closed turns, and opens them. At the end of the search, they close again. Only the one with the last place
+stays open. The search does not know what your application draws with `own` and `detail`.
+
+Ctrl or Cmd with A and then C copies the complete conversation, and not only what is near the view. It has the words of the
+messages and answers, the names of the files, and the steps of the turns that are open.
 
 ## Print
 
@@ -125,6 +138,8 @@ many conversations at work.
 
 A line with `until` counts down to a moment: put `{time}` into its text, as in "Again in {time}". A screen reader does not hear
 each second.
+
+The words of each entry have their own direction, so an English message in an Arabic page is correct, and the other way round.
 
 ## Properties
 

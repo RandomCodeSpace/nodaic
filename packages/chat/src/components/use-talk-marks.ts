@@ -2,8 +2,8 @@ import { useLayoutEffect, type NearRange } from '@nodaic/ui/internal';
 import { useState, type RefObject } from 'react';
 import type { Entry } from './talk-entries.ts';
 import type { Piece } from './talk-plan.ts';
-import type { TextFormat } from './text-format.ts';
 import { countOf, rangeAt, rangesOf, showMarks } from './talk-marks.ts';
+import { saidOf, type Voice } from './talk-said.ts';
 
 /** What "Find" found. */
 export interface Found {
@@ -32,12 +32,14 @@ export interface MarksOptions<Item extends Entry> {
   body: RefObject<HTMLElement | null>;
   pieces: readonly Piece<Item>[];
   range: NearRange;
-  format: TextFormat;
+  voice: Voice;
   elementsOf: (body: HTMLElement) => readonly Element[];
   /** All pieces, also the steps in entries that are closed. */
   everything: () => readonly Piece<Item>[];
-  /** Opens what is around an entry, and draws it. */
-  reveal: (id: string) => void;
+  /** Opens what is around an entry, and draws it. With `itself`, the entry opens too. */
+  reveal: (id: string, itself: boolean) => void;
+  /** The search ends. The place in view stays, and all others that it opened close again. */
+  onEnd: (id: string | undefined) => void;
   /** New entries changed the number of hits. */
   onFound: (found: Found) => void;
   /** Goes to a part of a piece. */
@@ -58,19 +60,17 @@ export interface Marks {
 const pause = 300;
 
 /** The words of a piece, as a person sees them. */
-function wordsOf<Item extends Entry>(piece: Piece<Item>, format: TextFormat): string {
+export function wordsOf<Item extends Entry>(piece: Piece<Item>, voice: Voice): string {
   if (piece.kind === 'block') {
     const block = piece.tail?.read() ?? piece.block;
-    return format.words?.(block) ?? block.text;
+    return voice.format.words?.(block) ?? block.text;
   }
-  if (piece.kind !== 'entry') return '';
-  const entry: Entry = piece.entry;
-  if (entry.kind === 'user') return entry.text;
-  if (entry.kind === 'line') return format.lineWords?.(entry.text) ?? entry.text;
-  if (entry.kind === 'step') return [entry.action, entry.subject, entry.result].filter(Boolean).join(' ');
-  if (entry.kind === 'turn') return `${entry.text}${entry.parts?.map(({ text }) => text).join('') ?? ''}`;
-  return entry.kind === 'asked' ? `${entry.question} ${entry.answer}` : '';
+  return piece.kind === 'entry' ? saidOf(piece.entry, piece.open, voice) : '';
 }
+
+/** "Find" does not know the words of what the application draws, so they get no mark. */
+const isKnown = (piece: Piece): boolean =>
+  piece.kind === 'block' || (piece.kind === 'entry' && piece.entry.kind !== 'own');
 
 interface Engine<Item extends Entry> extends Marks {
   /** The options of the last picture. */
@@ -109,7 +109,7 @@ function createMarks<Item extends Entry>(first: MarksOptions<Item>): Engine<Item
           for (const { id, words } of piece.entry.marks ?? [])
             for (const place of rangesOf(own, words).slice(0, 1))
               claims.push({ entry: piece.entry.id, mark: id, range: place });
-        if (!now) continue;
+        if (!now || !isKnown(piece)) continue;
         const hit = now.hits[now.at];
         for (const [nth, place] of rangesOf(own, now.text).entries())
           (hit?.key === piece.key && hit.nth === nth ? current : found).push(place);
@@ -132,16 +132,20 @@ function createMarks<Item extends Entry>(first: MarksOptions<Item>): Engine<Item
     const now = search;
     const hit = now?.hits[now.at];
     if (!now || !hit) return foundNow();
-    if (!latest.pieces.some(({ key }) => key === hit.key)) latest.reveal(hit.id);
+    const piece = latest.pieces.find(({ key }) => key === hit.key);
+    // A long message shows only its start.
+    const isBelow =
+      piece?.kind === 'entry' && !piece.open && hit.nth >= countOf(wordsOf(piece, latest.voice), now.text);
+    if (!piece || isBelow) latest.reveal(hit.id, isBelow);
     latest.goTo(hit.key, (element) => rangesOf(element, now.text)[hit.nth] ?? null);
     draw();
     return foundNow();
   };
   const hitsOf = (text: string): Hit[] => {
-    const { everything, format } = latest;
+    const { everything, voice } = latest;
     return everything().flatMap((piece) =>
       'entry' in piece
-        ? Array.from({ length: countOf(wordsOf(piece, format), text) }, (_, nth) => ({
+        ? Array.from({ length: countOf(wordsOf(piece, voice), text) }, (_, nth) => ({
             key: piece.key,
             nth,
             id: piece.entry.id,
@@ -175,7 +179,9 @@ function createMarks<Item extends Entry>(first: MarksOptions<Item>): Engine<Item
     find: (text: string): Found => {
       const { pieces, range, body, view, elementsOf, everything } = latest;
       if (text.trim() === '') {
+        const old = search;
         search = undefined;
+        if (old) latest.onEnd(old.hits[old.at]?.id);
         draw();
         return { count: 0, at: 0 };
       }

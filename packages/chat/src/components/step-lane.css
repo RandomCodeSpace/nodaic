@@ -26,7 +26,7 @@
     }
 
     /* A row without a time keeps the place of it. */
-    &:last-child {
+    &[data-alone] {
       margin-inline-end: var(--nd-lane-end, 2.75rem);
     }
 
@@ -75,6 +75,17 @@
         forced-color-adjust: none;
         background: CanvasText;
       }
+
+      /* All bars have one color there, so the form says it: empty for what goes on, and with a line around it for a failure. */
+      &[data-form='running']::before {
+        background: Canvas;
+        box-shadow: inset 0 0 0 1px CanvasText;
+      }
+
+      &[data-form='failed']::before {
+        outline: 1px solid CanvasText;
+        outline-offset: 2px;
+      }
     }
   }
 
@@ -102,6 +113,9 @@
     color: var(--nd-ink);
     font-size: var(--nd-text-s);
     text-overflow: ellipsis;
+    unicode-bidi: plaintext;
+    justify-self: start;
+    max-inline-size: 100%;
   }
 
   .nd-lane-from,

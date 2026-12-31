@@ -9,6 +9,7 @@ import {
   focusCameByKey,
   rowAttribute,
   RowTools,
+  useCountText,
   useLayoutEffect,
   useNearView,
   useScrollMark,
@@ -46,10 +47,12 @@ import {
   type Drawing,
   type Touch,
 } from './talk-views.tsx';
-import { useCopyAll } from './talk-copy.ts';
+import { textOfAll, useCopyAll } from './talk-copy.ts';
 import { TalkFind, type FindControl } from './talk-find.tsx';
+import { isLong, startOf, type Voice } from './talk-said.ts';
+import { focusOn, focusPiece, useStops } from './talk-stops.ts';
 import { liveWords, wordsOf } from './talk-words.ts';
-import { plainText } from './plain-text.tsx';
+import { guessLines, plainText } from './plain-text.tsx';
 import {
   around,
   newerKey,
@@ -76,6 +79,7 @@ export interface ConversationControl {
    * its part of the history, and call it again.
    */
   goTo: (id: string, options?: GoToOptions) => boolean;
+  /** Opens an entry, or closes it with `false`. */
   open: (id: string, open?: boolean) => void;
   /** Opens the search, for example for a command of your application. Its keys do the same. */
   openFind: () => void;
@@ -234,17 +238,25 @@ function guessOf<Item extends Entry>(
   const entry: Entry = piece.entry;
   if (entry.kind === 'user') {
     let height = entry.files?.length ? 74 : 34;
-    for (const block of wordsOf(userFormat, entry.text).cut.blocks)
+    const isCut = isLong(entry.text) && !(piece.kind === 'entry' && piece.open);
+    for (const block of wordsOf(userFormat, isCut ? startOf(entry.text) : entry.text).cut.blocks)
       height += userFormat.guess(block, room * cardPart);
     return height;
   }
-  if (entry.kind === 'step' || entry.kind === 'asked')
-    return width < 480 || touch ? 44 : piece.kind === 'entry' && piece.scaled ? 30 : 24;
+  const line = width < 480 || touch ? 44 : piece.kind === 'entry' && piece.scaled ? 30 : 24;
+  if (entry.kind === 'step') return line;
+  if (entry.kind === 'asked')
+    return line + 20 * (guessLines(`${entry.by ?? ''} ${entry.question} ${entry.answer}`, room - 24) - 1);
   if (entry.kind === 'own') return entry.height ?? 80;
   return 36;
 }
 
 const keyOf = (piece: { key: string }): string => piece.key;
+
+const noEntries: ReadonlySet<string> = new Set();
+/** The person says it, or the entry itself. */
+const isOpenIn = (open: ReadonlyMap<string, boolean>, entry: Entry): boolean =>
+  open.get(entry.id) ?? ('open' in entry && entry.open === true);
 
 /** The elements of the pieces: the children of the boxes in each message, or what has no box. */
 function elementsOf(body: HTMLElement): Element[] {
@@ -277,10 +289,12 @@ function drawPieces<Item extends Entry>(
       const box = boxes[at] ?? '';
       const holder = holders[at] ?? 'none';
       const inBox: ReactElement[] = [];
+      let hasSteps = false;
       while (at < end && boxes[at] === box) {
         const piece = pieces[at];
         const element = piece && drawPiece(piece, drawing);
         if (element) inBox.push(element);
+        hasSteps ||= piece !== undefined && !('entry' in piece && piece.entry.kind === 'asked');
         at += 1;
       }
       if (holder === 'none') inMessage.push(...inBox);
@@ -298,7 +312,7 @@ function drawPieces<Item extends Entry>(
         );
       else
         inMessage.push(
-          <Steps key={box} scale={scales.get(box)} label={names.steps}>
+          <Steps key={box} scale={scales.get(box)} label={hasSteps ? names.steps : undefined}>
             {inBox}
           </Steps>,
         );
@@ -384,12 +398,20 @@ export function Conversation<Item extends Entry = Entry>({
   const words = useChatWords();
   const [visit] = useState(() => visitOf(memory));
   const [open, setOpen] = useState(visit.open);
-  const isOpen = useCallback(
-    (entry: Entry) => open.get(entry.id) ?? ('open' in entry && entry.open === true),
-    [open],
-  );
-  const keepOpen = (now: ReadonlyMap<string, boolean>): void => {
+  /** What only the search opened. It closes again at the end of the search. */
+  const [found, setFound] = useState<ReadonlySet<string>>(noEntries);
+  const isOpen = useCallback((entry: Entry) => found.has(entry.id) || isOpenIn(open, entry), [open, found]);
+  /** The same as the state, but also between two pictures: an application can open two entries at once. */
+  const foundNow = useRef(found);
+  const isOpenNow = (entry: Entry): boolean => foundNow.current.has(entry.id) || isOpenIn(visit.open, entry);
+  const keepFound = (now: ReadonlySet<string>): void => {
+    foundNow.current = now;
+    setFound(now);
+  };
+  const keepOpen = (changes: readonly (readonly [string, boolean])[]): void => {
+    const now = new Map([...visit.open, ...changes]);
     visit.keepOpen(now);
+    setOpen(now);
     if (typeof memory === 'object') memory.write(Object.fromEntries(now));
   };
   // A new object says that an answer has a new block.
@@ -449,6 +471,7 @@ export function Conversation<Item extends Entry = Entry>({
     },
     onRest: () => {
       visit.keepPlace(near.control.place());
+      stops.rested(near.control.inView()?.first);
     },
   });
   const { view, range } = near;
@@ -483,14 +506,37 @@ export function Conversation<Item extends Entry = Entry>({
     latest.current = { actions, onAction, planned };
   });
   /** Opens the entries around this one. The page has it then. */
-  const reveal = (id: string): void => {
-    const closed = (around<Item>(list, id) ?? []).filter((entry) => !isOpen(entry));
+  const reveal = (id: string, itself = false, bySearch = false): void => {
+    const all = [...(around<Item>(list, id) ?? [])];
+    const target = itself ? planned.byId.get(id) : undefined;
+    if (target) all.push(target);
+    const closed = all.filter((entry) => !isOpenNow(entry));
     if (closed.length === 0) return;
-    const now = new Map([...open, ...closed.map((entry) => [entry.id, true] as const)]);
-    keepOpen(now);
-    flushSync(() => setOpen(now));
+    flushSync(() => {
+      if (bySearch) keepFound(new Set([...foundNow.current, ...closed.map((entry) => entry.id)]));
+      else keepOpen(closed.map((entry) => [entry.id, true]));
+    });
     for (const entry of closed) onOpenChange?.(entry, true);
   };
+  /** What is around the last hit stays open, because the person looks at it. */
+  const endSearch = (id: string | undefined): void => {
+    const opened = foundNow.current;
+    if (opened.size === 0) return;
+    const stay = new Set((id === undefined ? [] : (around<Item>(list, id) ?? [])).map((entry) => entry.id));
+    if (id !== undefined) stay.add(id);
+    const [left, gone] = [
+      [...opened].filter((one) => stay.has(one)),
+      [...opened].filter((one) => !stay.has(one)),
+    ];
+    if (left.length > 0) keepOpen(left.map((one) => [one, true]));
+    keepFound(noEntries);
+    for (const one of gone) {
+      const entry = planned.byId.get(one);
+      if (entry) onOpenChange?.(entry, false);
+    }
+  };
+  const count = useCountText();
+  const voice: Voice = { words, count, format, userFormat, filesAt };
   const [planAll] = useState(() => planner<Item>());
   const finder = useRef<FindControl>(null);
   const marks = useMarks({
@@ -498,13 +544,29 @@ export function Conversation<Item extends Entry = Entry>({
     body: near.body,
     pieces: planned.pieces,
     range,
-    format,
+    voice,
     elementsOf,
     everything: () =>
       planAll({ entries: list, isOpen: () => true, wordsOf: (entry) => answers.live.of(entry.text) }).pieces,
-    reveal,
-    onFound: (found) => finder.current?.show(found),
+    reveal: (id, itself) => reveal(id, itself, true),
+    onEnd: endSearch,
+    onFound: (hits) => finder.current?.show(hits),
     goTo: (key, part) => near.control.goTo(key, { to: 'middle', part }),
+  });
+  const stops = useStops({
+    view,
+    body: near.body,
+    elementsOf,
+    pieces: planned.pieces,
+    boxes: planned.boxes,
+    first,
+    goTo: (key, arrive) => {
+      const part = (element: Element): null => {
+        arrive(element);
+        return null;
+      };
+      near.control.goTo(key, { part });
+    },
   });
 
   // Older and newer entries, as soon as their line is in the page.
@@ -524,14 +586,14 @@ export function Conversation<Item extends Entry = Entry>({
     ask('newer', newer);
   }, [older, newer, planned, first, last]);
 
-  const toggle = (id: string, wish?: boolean): void => {
+  /** With no wish, it changes. */
+  const setOpenOf = (id: string, wish?: boolean): void => {
     const entry = planned.byId.get(id);
-    const before = entry ? isOpen(entry) : open.get(id) === true;
+    const before = entry ? isOpenNow(entry) : visit.open.get(id) === true;
     const next = wish ?? !before;
     if (next === before) return;
-    const now = new Map(open).set(id, next);
-    keepOpen(now);
-    setOpen(now);
+    if (foundNow.current.has(id)) keepFound(new Set([...foundNow.current].filter((one) => one !== id)));
+    keepOpen([[id, next]]);
     if (entry) onOpenChange?.(entry, next);
   };
   useImperativeHandle(control, () => ({
@@ -545,7 +607,7 @@ export function Conversation<Item extends Entry = Entry>({
       };
       return piece !== undefined && near.control.goTo(piece.key, { ...(to && { to }), part: arrive });
     },
-    open: toggle,
+    open: (id, wish = true) => setOpenOf(id, wish),
     openFind: () => finder.current?.open(),
     find: marks.find,
     findNext: marks.findNext,
@@ -583,24 +645,32 @@ export function Conversation<Item extends Entry = Entry>({
   const press = (event: MouseEvent): void => {
     if (follow(event)) return;
     const { target, clientX, clientY } = event;
-    const part = target instanceof Element ? target.closest<HTMLElement>('[data-act]') : null;
-    const act = part?.dataset['act'];
+    const part = target instanceof Element ? target.closest<HTMLElement>('[data-act], [data-do]') : null;
+    const { act, do: wish, id = '' } = part?.dataset ?? {};
+    if (wish !== undefined) {
+      run(wish, id, part);
+      return;
+    }
     if (act === undefined) {
       // A selection ends with a click too.
       const mark = getSelection()?.isCollapsed === false ? undefined : marks.markAt(clientX, clientY);
       if (mark) run(mark.mark, mark.entry, target instanceof HTMLElement ? target : null);
       return;
     }
-    const id = part?.dataset['id'] ?? '';
-    if (act === opens) toggle(id);
+    if (act === opens) setOpenOf(id);
     else if (act === closes) {
       // The end of the content goes away, so the reader is at its line again.
-      flushSync(() => toggle(id, false));
+      flushSync(() => setOpenOf(id, false));
       const line = latest.current.planned.pieces.find((one) => one.kind === 'entry' && one.entry.id === id);
-      if (line) near.control.goTo(line.key);
+      if (line)
+        near.control.goTo(line.key, {
+          part: (element) => {
+            focusPiece(element);
+            return null;
+          },
+        });
     } else if (act === 'older') older?.onLoad();
     else if (act === 'newer') newer?.onLoad();
-    else run(act, id, part ?? null);
   };
 
   const [touch] = useState<Touch>(() => ({
@@ -612,7 +682,7 @@ export function Conversation<Item extends Entry = Entry>({
     },
   }));
 
-  const copyAll = useCopyAll(near.body, list, range);
+  const copyAll = useCopyAll(near.body, () => textOfAll(list, voice, isOpen), range);
   const names = { answer: words.assistantMessage, steps: words.steps };
   const covered = isThere(over);
   const toEnd = (
@@ -710,10 +780,7 @@ export function Conversation<Item extends Entry = Entry>({
 /** After a jump: a light shows the place, and after a key, the focus goes there too. */
 function arriveAt(element: Element): void {
   flash(element.querySelector('.nd-talk-card') ?? element);
-  if (!focusCameByKey() || !(element instanceof HTMLElement)) return;
-  element.tabIndex = -1;
-  element.addEventListener('blur', () => element.removeAttribute('tabindex'), { once: true });
-  element.focus({ preventScroll: true });
+  if (focusCameByKey()) focusOn(element);
 }
 
 const coarse = '(pointer: coarse)';

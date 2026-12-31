@@ -50,6 +50,7 @@
     margin: 0;
     overflow-wrap: anywhere;
     white-space: pre-wrap;
+    unicode-bidi: plaintext;
   }
 
   /* The first column is free for the toolbar, so it covers no words and moves nothing. */
@@ -65,6 +66,7 @@
   /* The words of the person are on a card. The answer is text on the page. */
   .nd-talk-card {
     grid-area: 1 / 2;
+    min-inline-size: 0;
     /* The border is a part of the space. */
     padding: calc(var(--nd-bubble-block) - 1px + var(--nd-nudge) / 2) calc(var(--nd-bubble-inline) - 1px)
       calc(var(--nd-bubble-block) - 1px - var(--nd-nudge) / 2);
@@ -92,6 +94,8 @@
   .nd-talk-group {
     display: flex;
     flex-wrap: wrap;
+    min-inline-size: 0;
+    max-inline-size: 100%;
     /* A low file beside a high picture keeps its height. */
     align-items: flex-end;
     gap: 0.375rem;
@@ -116,6 +120,7 @@
     align-items: center;
     gap: 0.5rem;
     box-sizing: border-box;
+    min-inline-size: 0;
     max-inline-size: 100%;
     min-block-size: 2rem;
     padding: 0.1875rem 0.5rem;
@@ -153,15 +158,23 @@
     max-inline-size: 16rem;
   }
 
+  /* The start of a long name goes away in front of its end. A name goes from left to right in each language. */
   .nd-talk-name {
+    display: flex;
+    direction: ltr;
+    min-inline-size: 0;
+    white-space: nowrap;
+  }
+
+  .nd-talk-start {
     min-inline-size: 0;
     overflow: hidden;
     text-overflow: ellipsis;
-    white-space: nowrap;
   }
 
   .nd-talk-size {
     flex: none;
+    unicode-bidi: plaintext;
     color: var(--nd-dim);
     font-size: var(--nd-text-xs);
     font-variant-numeric: tabular-nums;
@@ -178,6 +191,8 @@
     margin: 0;
     padding-block: 0.375rem;
     color: var(--nd-dim);
+
+    unicode-bidi: plaintext;
 
     [data-state='failed'] > & {
       color: var(--nd-danger-text);
@@ -279,6 +294,11 @@
   .nd-talk-fix {
     color: var(--nd-link);
     font-weight: var(--nd-weight-medium);
+
+    /* "Show all" below the words */
+    .nd-talk-card > & {
+      margin-block-start: 0.375rem;
+    }
 
     @media (hover: hover) {
       &:hover {
@@ -382,7 +402,7 @@
     text-align: center;
   }
 
-  /* The arrow of what opens. It keeps its place, and it is quiet until the pointer or the focus comes. */
+  /* The arrow of what opens. It keeps its place. A step shows it only to the pointer and the keys, or while it is open. */
   .nd-talk-step[data-open]::after,
   .nd-talk-turn[data-open]::after,
   .nd-talk-news > .nd-talk-open[aria-expanded]::after {
@@ -409,6 +429,12 @@
   .nd-talk-news > .nd-talk-open[aria-expanded='true']::after {
     translate: 0 -0.09375rem;
     rotate: 45deg;
+  }
+
+  .nd-talk-step[data-open='false']:not(:hover, :focus-within)::after {
+    @media (hover: hover) {
+      opacity: 0;
+    }
   }
 
   .nd-talk-step[data-open]:hover,
@@ -451,6 +477,8 @@
 
   .nd-talk-title,
   .nd-talk-target {
+    /* The hidden words in it do not make the page wider. */
+    position: relative;
     flex: 0 1 auto;
     min-inline-size: 0;
     margin: 0;
@@ -463,6 +491,7 @@
     text-align: start;
     overflow: hidden;
     text-overflow: ellipsis;
+    unicode-bidi: plaintext;
     white-space: nowrap;
 
     &:is(button) {
@@ -473,6 +502,11 @@
     &:focus-visible {
       outline: 2px solid var(--nd-focus);
     }
+  }
+
+  /* What it did, and then with what: more than the space between two words. */
+  .nd-talk-did {
+    margin-inline-end: 0.1875rem;
   }
 
   @media (pointer: coarse) {
@@ -555,6 +589,7 @@
     font-variant-numeric: tabular-nums;
     overflow: hidden;
     text-overflow: ellipsis;
+    unicode-bidi: plaintext;
 
     &[data-long] {
       flex: 0 9999 auto;
@@ -692,11 +727,74 @@
     color: var(--nd-dim);
   }
 
-  /* Who asked */
+  /* A question and its answer are text that goes on in the next line. Only the spaces between the parts are direct words of it. */
+  .nd-talk-step[data-asked] {
+    align-items: flex-start;
+    block-size: auto;
+    min-block-size: var(--nd-talk-line);
+    white-space: normal;
+
+    /* A finger needs a high line only for a press. */
+    &:not([data-act]) {
+      --nd-talk-line: 1.5rem;
+    }
+
+    & > .nd-icon {
+      line-height: var(--nd-talk-line);
+    }
+
+    /* The words of the first line are where the ones of a step are. */
+    &::after {
+      margin-block-start: calc(var(--nd-talk-line) / 2 - 0.1875rem);
+    }
+  }
+
+  .nd-talk-asked {
+    --nd-talk-row: 1.25rem;
+    position: relative;
+    min-inline-size: 0;
+    padding-block: calc((var(--nd-talk-line) - var(--nd-talk-row)) / 2);
+    line-height: var(--nd-talk-row);
+    overflow-wrap: anywhere;
+    word-spacing: 0.375rem;
+
+    /* The thin line goes on beside the other lines of the text, to the mark of the next question. */
+    [data-asked]:not(:last-child) > &::before {
+      content: '';
+      position: absolute;
+      inset-block: calc(var(--nd-talk-line) / 2 + 0.5rem) calc(var(--nd-talk-line) / 2 - 0.5rem);
+      inset-inline-start: calc(-1rem - 0.5px);
+      border-inline-start: 1px solid var(--nd-line);
+    }
+
+    & > :is(.nd-talk-by, .nd-talk-title, .nd-talk-result) {
+      word-spacing: normal;
+    }
+
+    & > .nd-talk-title {
+      display: inline;
+      padding: 0;
+      overflow: visible;
+      white-space: normal;
+    }
+
+    & > .nd-talk-result {
+      margin: 0;
+      padding: 0;
+      overflow: visible;
+    }
+  }
+
+  /* Who asked. The question is more important, so a long name is cut. */
   .nd-talk-by {
-    flex: none;
-    margin-inline-end: 0.375rem;
+    display: inline-block;
+    max-inline-size: min(30%, 16rem);
+    overflow: hidden;
     color: var(--nd-dim);
+    text-overflow: ellipsis;
+    unicode-bidi: plaintext;
+    vertical-align: bottom;
+    white-space: nowrap;
   }
 
   /* One line for a turn. Its height is the same while it runs and after it, and with the toolbar. */
@@ -740,6 +838,18 @@
   .nd-talk-said {
     overflow: hidden;
     text-overflow: ellipsis;
+    unicode-bidi: plaintext;
+
+    /* A point before the time, as before each part of the turn */
+    & + .nd-time::before {
+      content: '·';
+      content: '·' / '';
+      margin-inline-end: 0.23em;
+    }
+
+    [data-state='running'] > * > & + .nd-time::before {
+      content: none;
+    }
 
     /* A person must see at once why the answer ends there. */
     [data-state='stopped'] > * > & {
@@ -755,6 +865,7 @@
     display: inline-block;
     flex: none;
     padding-block-start: var(--nd-nudge);
+    unicode-bidi: plaintext;
 
     &::before {
       content: '·';
@@ -775,18 +886,6 @@
         text-underline-offset: 0.2em;
       }
     }
-  }
-
-  .nd-talk-added,
-  .nd-talk-removed {
-    margin-inline-start: 0.25rem;
-    color: var(--nd-added);
-    font-weight: var(--nd-weight-medium);
-    text-decoration: none;
-  }
-
-  .nd-talk-removed {
-    color: var(--nd-removed);
   }
 
   /* News between the parts of an answer. Only a tone gives it a color. */
@@ -814,9 +913,15 @@
     margin-block-start: -0.3125rem;
   }
 
+  .nd-talk-news-text {
+    min-inline-size: 0;
+    unicode-bidi: plaintext;
+  }
+
   .nd-talk-news > .nd-talk-open {
     display: flex;
     align-items: center;
+    unicode-bidi: plaintext;
   }
 
   /* A border: a short line, its words, and a line to the end. */
@@ -949,7 +1054,7 @@
    * moves when the result comes.
    */
   @container nd-talk (inline-size < 30rem) {
-    .nd-talk-step:not([data-scaled]) {
+    .nd-talk-step:not([data-asked]) {
       --nd-talk-line: 2.75rem;
       display: grid;
       /* The clock, the mark, the title, the path, the arrow, the time at the end, and the button for the menu */

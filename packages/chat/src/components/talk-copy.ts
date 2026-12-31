@@ -3,38 +3,42 @@
 import { useLayoutEffect, type NearRange } from '@nodaic/ui/internal';
 import { useMemo, useRef, type ClipboardEvent, type KeyboardEvent, type RefObject } from 'react';
 import type { Entry } from './talk-entries.ts';
+import { saidOf, type Voice } from './talk-said.ts';
 
-const lineOf = (...parts: (string | undefined)[]): string => parts.filter(Boolean).join(' ');
-
-function wordsOf(entry: Entry): string {
-  switch (entry.kind) {
-    case 'user':
-    case 'line':
-      return entry.text;
-    case 'answer':
-      return typeof entry.text === 'string' ? entry.text : entry.text.read();
-    case 'step':
-      return lineOf(entry.action, entry.subject, entry.result);
-    case 'turn':
-      return lineOf(entry.text, ...(entry.parts ?? []).map(({ text }) => text));
-    case 'asked':
-      return `${entry.question}\n${entry.answer}`;
-    default:
-      return '';
+/** The words with their signs, for example the ones of Markdown, so that a person can use them somewhere else. */
+function wordsOf(entry: Entry, voice: Voice): string {
+  if (entry.kind === 'answer') return typeof entry.text === 'string' ? entry.text : entry.text.read();
+  if (entry.kind === 'user') {
+    const files = entry.files?.map(({ name }) => name) ?? [];
+    return (voice.filesAt === 'start' ? [...files, entry.text] : [entry.text, ...files]).join('\n');
   }
+  return saidOf(entry, true, voice);
 }
 
-/** All words of a conversation, with an empty line between two entries, but not between two steps. */
-export function textOfAll(entries: readonly Entry[]): string {
+/**
+ * All words of a conversation: an empty line between two entries, but not between two steps. The steps of a turn that is open
+ * are in it, one step deeper than their line.
+ */
+export function textOfAll(
+  entries: readonly Entry[],
+  voice: Voice,
+  isOpen: (entry: Entry) => boolean = () => false,
+): string {
   let text = '';
   let last: Entry | undefined;
-  for (const entry of entries) {
-    const words = wordsOf(entry).trim();
-    if (words === '') continue;
-    if (last) text += last.kind === 'step' && entry.kind === 'step' ? '\n' : '\n\n';
-    text += words;
-    last = entry;
-  }
+  const add = (all: readonly Entry[], depth: number): void => {
+    for (const entry of all) {
+      const words = wordsOf(entry, voice).trim();
+      if (words !== '') {
+        const isNext = depth > 0 || (last?.kind === 'step' && entry.kind === 'step');
+        if (last) text += isNext ? '\n' : '\n\n';
+        text += depth > 0 ? words.replaceAll(/^/gm, '  '.repeat(depth)) : words;
+        last = entry;
+      }
+      if ('steps' in entry && entry.steps && isOpen(entry)) add(entry.steps, depth + 1);
+    }
+  };
+  add(entries, 0);
   return text;
 }
 
@@ -48,12 +52,12 @@ const inText = (target: EventTarget): boolean =>
 
 export function useCopyAll(
   body: RefObject<HTMLElement | null>,
-  entries: readonly Entry[],
+  text: () => string,
   range: NearRange,
 ): CopyAll {
-  const latest = useRef(entries);
+  const latest = useRef(text);
   useLayoutEffect(() => {
-    latest.current = entries;
+    latest.current = text;
   });
   const { events, update } = useMemo(() => {
     let isChosen = false;
@@ -74,7 +78,7 @@ export function useCopyAll(
         onCopy: (event: ClipboardEvent): void => {
           if (event.defaultPrevented || !stays()) return;
           event.preventDefault();
-          event.clipboardData.setData('text/plain', textOfAll(latest.current));
+          event.clipboardData.setData('text/plain', latest.current());
         },
       },
       update: (): void => {
