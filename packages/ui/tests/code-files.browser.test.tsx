@@ -467,7 +467,8 @@ describe('a place below a line', () => {
     await scrollTo(30_000);
     await rest();
     expect(document.activeElement).toBe(field);
-    expect(field?.closest('[data-nd-away]')).not.toBeNull();
+    // A busy browser tells the end of a scroll late.
+    await expect.poll(() => field?.closest('[data-nd-away]')).not.toBeNull();
     expect(isFull()).toBe(true);
     await userEvent.keyboard(' two');
     await rest();

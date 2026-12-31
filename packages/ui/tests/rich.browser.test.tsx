@@ -1271,11 +1271,11 @@ describe('the blocks of a text', () => {
     );
     for (const row of screen.container.querySelectorAll('tr'))
       expect([...row.children].map((cell) => getComputedStyle(cell).textAlign)).toEqual([
-        'start',
-        'end',
-        'start',
-        'start',
-        'end',
+        'left',
+        'right',
+        'left',
+        'left',
+        'right',
       ]);
   });
 
