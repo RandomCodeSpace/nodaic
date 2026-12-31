@@ -1,5 +1,6 @@
 import type { Tone } from '@nodaic/ui';
-import type { List, ListItem, Paragraph, PhrasingContent } from 'mdast';
+import type { List, ListItem, Nodes, Paragraph, PhrasingContent } from 'mdast';
+import { logLead } from './markdown-runs.ts';
 import { wordsIn } from './markdown-seen.ts';
 
 // The forms that assistants write again and again: steps, results, pairs. The text stays as it is, and only its look says more.
@@ -10,7 +11,7 @@ import { wordsIn } from './markdown-seen.ts';
  * - `marks`: a list in which each point starts with a sign or a word for its state, for example "✅" or "failed:".
  * - `files`: a list in which each point starts with the path of a file. "(+12 −3)" after it gets a bar.
  * - `letters`: up to eight points that start with "**A.**", "**B.**" and so on.
- * - `facts`: a list of "**Name:** value", as two columns.
+ * - `facts`: a list of "**Name:** value" or "**Name** — value", as two columns.
  * - `pairs`: the same in paragraphs, or in the lines of one paragraph.
  * - `changes`: "48 s → 12 s" as such a value, with the difference.
  * - `lines`: "(+12 −3)" with the colors of added and removed lines.
@@ -106,6 +107,20 @@ const signLead = /^([✅✔✓☑❌✖✗✘❎⚠⏭])\uFE0F?(?=\s|$)/u;
 /** "failed: …", and in bold also "High — …" */
 const wordLead = /^(\p{L}[\p{L}\p{M}' -]{0,23}|p[0-3])\s?:(?=\s|$)/iu;
 const boldLead = /^(\p{L}[\p{L}\p{M}' -]{0,23}|p[0-3])(?:\s?:(?=\s|$)|\s[—–](?=\s))/iu;
+/** What divides a name in bold from its value: "**Name**: value" and "**Name** — value". A hyphen is a part of a sentence. */
+const nameSign = /^(?::|\s{1,3}[—–](?=\s|$))/;
+
+/** Takes the sign after a name from the start of the next words. */
+export function withoutSign<One extends Nodes>(
+  nodes: readonly One[],
+): readonly [sign: string, nodes: readonly One[]] {
+  const [next, ...others] = nodes;
+  const sign = next?.type === 'text' ? (nameSign.exec(next.value)?.[0] ?? '') : '';
+  return next?.type === 'text' && sign !== ''
+    ? [sign, [{ ...next, value: next.value.slice(sign.length) }, ...others]]
+    : ['', nodes];
+}
+
 /** A date or a time is an event, and not the name of a fact. */
 const startsWithTime = /^\d{1,4}[-:]\d\d/;
 const longestName = 40;
@@ -175,9 +190,9 @@ function leadOf(item: ListItem, all: Known): Lead | undefined {
   const [word, name] = boldLead.exec(only.value) ?? [];
   const state = stateOf(name, all);
   if (word !== undefined && state) return { state, isSign: false, letters: word.length };
-  // "**High**: …"
+  // "**High**: …" and "**High** — …"
   const alone = first.children.length === 1 ? stateOf(only.value, all) : undefined;
-  const isNamed = next?.type === 'text' && next.value.startsWith(':');
+  const isNamed = next?.type === 'text' && nameSign.test(next.value);
   return alone && isNamed ? { state: alone, isSign: false, letters: only.value.length } : undefined;
 }
 
@@ -246,19 +261,18 @@ function startsWithFile(item: ListItem): boolean {
 
 const startsBold = (item: ListItem): boolean => textOf(item)[0]?.type === 'strong';
 
-/** "**Name:** value", also with the colon after the bold word */
-export function isPair([name, next, ...others]: readonly PhrasingContent[], hasMore = false): boolean {
+/** The value of a name can start with code after a space. */
+const hasWords = (nodes: readonly PhrasingContent[]): boolean =>
+  nodes.length > 1 || nodes.some((node) => node.type !== 'text' || node.value.trim() !== '');
+
+/** "**Name:** value", also with the colon or a dash after the bold word */
+export function isPair([name, ...values]: readonly PhrasingContent[], hasMore = false): boolean {
   if (name?.type !== 'strong') return false;
   const label = wordsIn(name);
   if (label.length > longestName || label.trim().length < 2 || startsWithTime.test(label)) return false;
-  // The value can start with code after a space.
-  const hasValue =
-    hasMore ||
-    others.length > 0 ||
-    (next !== undefined && (next.type !== 'text' || next.value.trim() !== ''));
-  if (label.endsWith(':')) return hasValue;
-  if (next?.type !== 'text' || !next.value.startsWith(':')) return false;
-  return next.value.trim() !== ':' || others.length > 0;
+  if (label.endsWith(':')) return hasMore || hasWords(values);
+  const [sign, rest] = withoutSign(values);
+  return sign !== '' && hasWords(rest);
 }
 
 const isFact = (item: ListItem): boolean => isPair(textOf(item), item.children.length > 1);
@@ -278,13 +292,12 @@ export function linesIn(nodes: readonly PhrasingContent[]): readonly (readonly P
   return lines;
 }
 
-/** The start of a line that a command printed: a commit, a number or a date */
-const logLead = /^(?:(?=[a-f]*\d)[\da-f]{7,40}|\d[\d,.:-]{0,40})[ \t]+\S/;
-
-/** `git log --oneline` or `wc -l` in a paragraph */
-export function isLog({ children: [only, more] }: Pick<Paragraph, 'children'>): boolean {
-  if (only?.type !== 'text' || more || !logLead.test(only.value) || !only.value.includes('\n')) return false;
-  return only.value.split('\n').every((line) => logLead.test(line));
+/** `git log --oneline` or `wc -l` in a paragraph. A line can have code in it, but not at its start. */
+export function isLog({ children }: Pick<Paragraph, 'children'>): boolean {
+  const [first] = children;
+  if (first?.type !== 'text' || !logLead.test(first.value)) return false;
+  const lines = linesIn(children);
+  return lines.length > 1 && lines.every(([start]) => start?.type === 'text' && logLead.test(start.value));
 }
 
 const none: ListItem = { type: 'listItem', children: [] };

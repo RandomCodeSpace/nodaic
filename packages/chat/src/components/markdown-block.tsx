@@ -56,6 +56,7 @@ import {
   linesIn,
   numberOf,
   stateTones,
+  withoutSign,
   type FileLines,
   type Lead,
   type ListForm,
@@ -63,6 +64,7 @@ import {
 } from './markdown-forms.ts';
 import { partStart } from './markdown-parts.ts';
 import { headTone, roomOf } from './markdown-runs.ts';
+import { watchSame } from './markdown-same.ts';
 import { wordsIn } from './markdown-seen.ts';
 import { holdTree, treeOf } from './markdown-tree.ts';
 import type { AlertKind } from './markdown-shape.ts';
@@ -103,7 +105,7 @@ interface Pen {
   isLine?: boolean;
   /** The sentence is the report of a run. */
   isReport?: boolean;
-  /** Only for the bold name of a form, which hides its colon. It is empty if the colon does not stand after the name. */
+  /** Only for the bold name of a form, which hides its sign. It is empty if no colon and no dash stand after the name. */
   colon?: string;
 }
 
@@ -391,7 +393,7 @@ const drawSign = (sign: string): ReactNode =>
     </span>
   );
 
-/** Bold words without the colon at their end. `after` is a colon that stands after them. */
+/** Bold words without the colon at their end. `after` is a colon or a dash that stands after them. */
 function drawNamed(nodes: readonly Nodes[], after: string, pen: Pen): ReactNode[] {
   const last = nodes.at(-1);
   const colon =
@@ -403,14 +405,6 @@ function drawNamed(nodes: readonly Nodes[], after: string, pen: Pen): ReactNode[
       ? [...nodes.slice(0, -1), { ...last, value: last.value.slice(0, -colon.length) }]
       : nodes;
   return [...drawAll(words, pen), drawSign(colon + after)];
-}
-
-/** Takes the colon after the bold words from the start of the next ones. */
-function withoutColon(nodes: readonly Nodes[]): readonly [colon: string, nodes: readonly Nodes[]] {
-  const [next, ...others] = nodes;
-  return next?.type === 'text' && next.value.startsWith(':')
-    ? [':', [{ ...next, value: next.value.slice(1) }, ...others]]
-    : ['', nodes];
 }
 
 /** The first words of a point of `marks`, with the color of their state. A text that grows gets it at its end. */
@@ -428,7 +422,7 @@ function drawLead(nodes: readonly Nodes[], { state, isSign, letters, shows }: Le
   const rest = text.value.slice(letters);
   const [colon, after] =
     state && !isSign && first?.type === 'strong' && rest === '' && own.length === 1
-      ? withoutColon(others)
+      ? withoutSign(others)
       : (['', others] as const);
   const sign = state && !isSign ? (/\s?[:—–]$/.exec(all)?.[0] ?? '') : '';
   const lead = [all.slice(0, all.length - sign.length), drawSign(sign + colon)];
@@ -461,11 +455,11 @@ function drawLead(nodes: readonly Nodes[], { state, isSign, letters, shows }: Le
   ];
 }
 
-/** A pair. "48 s → 12 s" shows which one is true now. Without a place of its own for the name, the colon divides the two. */
+/** A pair. "48 s → 12 s" shows which one is true now. Without a place of its own for the name, its sign divides the two. */
 function drawPair(nodes: readonly Nodes[], pen: Pen, isApart = true): ReactNode[] {
   const [first, ...others] = nodes;
   if (first?.type !== 'strong') return drawAll(nodes, pen);
-  const [colon, values] = withoutColon(others);
+  const [colon, values] = withoutSign(others);
   const [value, more] = values;
   const name = isApart
     ? draw(first, 0, { ...pen, colon })
@@ -515,18 +509,21 @@ function drawForm(node: Paragraph, key: number, pen: Pen): ReactElement | undefi
   const { block, rules, depth } = pen;
   const { forms } = rules;
   const [first, ...others] = node.children;
+  // While a block of the text grows, its last line waits until it is sure. In a list, all of it waits.
+  const isSure = !block.growing || depth === 1;
   if (first?.type !== 'strong')
-    return !block.growing && isLog(node) && hasForm(forms, 'log') ? (
+    return isSure && isLog(node) && hasForm(forms, 'log') ? (
       <p key={key}>{drawLines(linesIn(node.children), (line) => drawAll(line, pen))}</p>
     ) : undefined;
   const { form, names, point } = depth === 1 ? block : {};
-  const lines = block.growing ? [] : linesIn(node.children);
+  const lines = isSure ? linesIn(node.children) : [];
   if (lines.length > 1 && hasForm(forms, 'pairs') && lines.every((line) => isPair(line)))
     return (
       <p
         key={key}
         data-nd-form="pair"
-        data-nd-names={names ?? roomOf(lines.map(([name]) => (name ? wordsIn(name) : '')))}
+        // As in paragraphs, the first two decide it, so a next line moves nothing.
+        data-nd-names={names ?? roomOf(lines.slice(0, 2).map(([name]) => (name ? wordsIn(name) : '')))}
       >
         {drawLines(lines, (line) => drawPair(line, pen))}
       </p>
@@ -545,7 +542,7 @@ function drawForm(node: Paragraph, key: number, pen: Pen): ReactElement | undefi
     );
   if (form === 'head' && hasForm(forms, 'heads')) {
     const tone = headTone(block.source) ?? 'warning';
-    const [colon, after] = withoutColon(others);
+    const [colon, after] = withoutSign(others);
     return (
       <p key={key}>
         <strong
@@ -1078,6 +1075,7 @@ export function blockWith(own?: MarkdownRules): ComponentType<BlockProps> {
     const made = isLive ? undefined : stillOf(block, base);
     const answers = made?.answers;
     useEffect(() => {
+      watchSame();
       if (!answers || answers.length === 0) return undefined;
       // From the first change on, React draws the block, and then only the words that change.
       const change = (): void => setLive(true);

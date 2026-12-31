@@ -6,6 +6,7 @@ import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import { cut } from '../src/components/markdown-cut.ts';
 import { seenText } from '../src/components/talk-marks.ts';
+import { Conversation } from '../src/next.ts';
 import { Markdown, markdown } from '../src/markdown.ts';
 import { expectNoFaults, setLook } from './setup.ts';
 
@@ -21,6 +22,7 @@ const lists = {
     '- **High:** a key\n- **Medium — Slow** start\n- **Low**: a word\n- P3: a color\n- **Critical:** data',
   files: '- `src/cache.ts` (+1204 −3): the run\n- `src/a.ts` (+1 −0)\n- `docs/start.md` — new',
   letters: '- **A. Keep it.** Nothing\n- **B. Move it.** One day\n- **C. Remove it.** More',
+  dashes: '- **Cache** — keeps the run\n- **`node` tests** – fast',
   facts: '- **Branch:** main\n- **Size**: 14.6 MB → 12.1 MB\n- **Longest name:** 4 min',
 };
 const runs = [
@@ -81,7 +83,7 @@ describe.each([760, 340])('at %i px', (width) => {
   test.each(Object.entries(lists))('%s: nothing moves at the end of the text', async (form, text) => {
     await page.viewport(width, 700);
     const { rerender } = await render(<Markdown growing text={text} size="large" />);
-    expect(list().getAttribute('data-nd-form')).toBe(form);
+    expect(list().getAttribute('data-nd-form')).toBe(form === 'dashes' ? 'facts' : form);
     const { height } = list().getBoundingClientRect();
     const before = places().filter((_, at) => form !== 'marks' || at % 2 === 0);
     await rerender(<Markdown text={text} size="large" />);
@@ -201,7 +203,7 @@ test.each([
       <Markdown text={long(1)} size="large" />
     </div>,
   );
-  expect(document.querySelectorAll(':is(ol, ul)[data-nd-form]')).toHaveLength(12);
+  expect(document.querySelectorAll(':is(ol, ul)[data-nd-form]')).toHaveLength(14);
   expect(document.querySelectorAll('.nd-markdown-head').length).toBeGreaterThan(2);
   expect(document.querySelectorAll('p[data-nd-form=point]')).toHaveLength(3);
   await expectNoFaults();
@@ -350,4 +352,66 @@ test('the guess of the height of a form is near the real one', async () => {
     expect(guessed / real).toBeLessThan(1.15);
     await unmount();
   }
+});
+
+test('two lines of pairs or of a log keep their places at the end of the text', async () => {
+  for (const text of ['**Before:** 48 s\n**After it:** 12 s', '6e04270 fix the cache\n91bc3f2 add `a.ts`']) {
+    const { rerender, unmount } = await render(<Markdown growing text={text} size="large" />);
+    const [before] = boxes('p');
+    expect(before?.height).toBeCloseTo(50, 0);
+    await rerender(<Markdown text={text} size="large" />);
+    expect(boxes('p')[0]?.height).toBeCloseTo(before?.height ?? 0, 0);
+    await unmount();
+  }
+});
+
+const marked = (): (string | undefined)[] =>
+  [...(CSS.highlights.get('nd-same') ?? [])].map((range) =>
+    range instanceof Range ? range.startContainer.parentElement?.id || range.toString() : undefined,
+  );
+const codes = (words: string): ReturnType<typeof page.getByText> => page.getByText(words, { exact: true });
+
+describe('the same code', () => {
+  // The oldest browsers have no such marks.
+  const hasMarks = typeof Highlight !== 'undefined' && 'highlights' in CSS;
+  test.runIf(hasMarks)('has a mark at the other places of its answer, and only there', async () => {
+    const text = 'See `a20a1947` and `b1`.\n\n- `a20a1947` is *new*\n\n```txt\na20a1947\n```';
+    await render(
+      <>
+        <Markdown text={text} />
+        <Markdown text="Also `a20a1947`" />
+      </>,
+    );
+    const before = document.body.querySelectorAll('*').length;
+    await userEvent.hover(codes('a20a1947').first());
+    expect(marked()).toEqual(['a20a1947']);
+    const [range] = [...(CSS.highlights.get('nd-same') ?? [])];
+    expect(range?.startContainer.parentElement?.closest('li')).not.toBeNull();
+    expect(document.querySelectorAll('[data-nd-same]')).toHaveLength(1);
+    expect(document.body.querySelectorAll('*')).toHaveLength(before);
+    await userEvent.hover(codes('b1').first());
+    expect(CSS.highlights.has('nd-same')).toBe(false);
+    expect(document.querySelector('[data-nd-same]')).toBeNull();
+  });
+
+  test.runIf(hasMarks)('has a mark in all blocks of an answer of a conversation', async () => {
+    await render(
+      <div className="markdown-box">
+        <Conversation
+          entries={[
+            {
+              kind: 'answer',
+              id: 'one',
+              text: 'The `cache.ts`\n\nand `cache.ts`\n\n| `cache.ts` |\n| --- |',
+            },
+            { kind: 'user', id: 'two', text: 'Why `cache.ts`?' },
+          ]}
+          format={markdown}
+          userFormat={markdown}
+        />
+      </div>,
+    );
+    await userEvent.hover(codes('cache.ts').first());
+    await expect.poll(marked).toEqual(['cache.ts', 'cache.ts']);
+  });
 });

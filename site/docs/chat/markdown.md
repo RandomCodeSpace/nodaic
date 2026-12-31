@@ -168,7 +168,7 @@ Assistants write the same kinds of lists again and again. These get a form that 
 | `marks` | A list in which each point starts with a sign such as ✅ or ❌, or with a word such as `failed:` or `**High:**`. From 5 points on, a line above it counts them. |
 | `files` | A list in which each point starts with the path of a file. `(+12 −3)` after it gets a bar. |
 | `letters` | 2 to 8 points that start with `**A.**`, `**B.**` and so on |
-| `facts` | A list of `**Name:** value` |
+| `facts` | A list of `**Name:** value` or `**Name** — value` |
 | `pairs` | The same in paragraphs, or in the lines of one paragraph |
 | `changes` | `48 s → 12 s` as such a value, with the difference |
 | `lines` | `(+12 −3)`, for added and removed lines |
@@ -176,7 +176,7 @@ Assistants write the same kinds of lists again and again. These get a form that 
 | `heads` | `**Verified:**`, `**Tested:**`, `**Not tested:**`, `**Not verified:**`, `**Still open:**` or `**Blocked:**` directly before a list |
 | `summary` | `**TL;DR:** …` as the first paragraph, also with `Summary`, `Result`, `In short` or `Bottom line` |
 | `points` | Paragraphs that start with `**1. Title**`, `**2. Title**` and so on, with the blocks below them |
-| `log` | Lines that a command printed, for example `git log --oneline`, stay lines. |
+| `log` | Lines that a command printed stay lines, for example `git log --oneline`. Each line starts with a commit, a number or a date. |
 | `index` | A long text with 4 titles or more gets links to them. |
 | `lead` | A first sentence in bold is a little larger, in a long text. |
 
@@ -186,7 +186,8 @@ The words of the text do not change, so a copy and a search find the same as bef
 show the colon or the dash after it, but a copy and a screen reader have it. The separators of a large number are also only
 for the eye. The words for a state are English. Give `MarkdownTranslation` your `states`, and a list with these words gets its
 form too. A word such as `High:` is a severity only if all points of the list start with one. While a text grows, a list has its places, and the colors come at its end. A form
-of a paragraph comes when the paragraph is complete, and nothing above it moves. A text that grew on the page gets no index
+of a paragraph comes when the paragraph is complete, and nothing above it moves. The next line of pairs or of a log waits until
+its first letters say what it is, so it never jumps to a line of its own. A text that grew on the page gets no index
 and no numbered points, because its words would move.
 
 `forms` in the rules switches them off, all or some. `lead` is off until you switch it on. In a list, give `forms` to
@@ -195,6 +196,11 @@ and no numbered points, because its words would move.
 ```tsx
 <Markdown text={answer} rules={{ forms: { index: false, lead: true } }} />
 ```
+
+## Find the same code
+
+While the mouse is on a piece of code in a line, the same code at the other places of the answer has a quiet ground. So a
+person sees where a commit or a name comes again. This adds no element.
 
 ## Draw the code of a language yourself
 

@@ -26,6 +26,8 @@ const steps = '1. **Read it.** All of it.\n2. **Write it**, then test.\n3. **Sen
 const checks = '- ✅ The build\n- ❌ The **tests**\n- ⚠️ One `page`\n- ⏭️ The phone\n- ✅ The types';
 const levels = '- **High:** a key\n- **Medium — Slow** start\n- **Low**: a word\n- P3: a color';
 const facts = '- **Branch:** main\n- **Size**: 14.6 MB → 12.1 MB\n- **Time:** 4 min';
+const dashes = '- **Cache** — keeps the run\n- **`node` tests** – `ok` now\n- **Size** — 14 MB → 12 MB';
+const dashPairs = '**Cache** — keeps the run\n\n**Server** – reads it';
 const files =
   '- `src/cache.ts` (+12 −3): keeps the run\n- `src/index.ts` (+1204 −0)\n- `docs/start.md` — new words';
 const letters = '- **A. Keep it.** Nothing\n- **B — Move it.** One day\n- **C** Remove it';
@@ -34,7 +36,7 @@ const pairLines = '**Before:** 48 s\n**After:** 12 s';
 const heads = '**Verified:**\n\n- One\n\n**Not tested**:\n\n1. Two';
 const points =
   '**1. Read it**\nAll of it.\n\n- one\n\n```sh\nls\n```\n\n**2. Write it**\n\nMore\n\n**3. Send it**\n\nThe end';
-const log = '6e04270 fix the cache\n91bc3f2 add a test\n1764 server.go';
+const log = '6e04270 fix the cache\n91bc3f2 add `a.test` and *more*\n1764 server.go';
 const filler = 'Each part has some words, so that this text is longer than a page. '.repeat(16);
 const long = (title: string, names: readonly string[]): string =>
   `${title}${names.map((name) => `## ${name}\n\n${filler}`).join('\n\n')}`;
@@ -42,6 +44,10 @@ const names = ['The cache', 'The `node` tests', 'The [release](https://example.c
 
 const failedIn = (text: string): string[] =>
   [...html(text).matchAll(/nd-markdown-failed nd">([^<]*)/g)].map(([, words = '']) => words);
+
+/** The lines of a paragraph that grows */
+const linesShown = (text: string): number => (html(text, undefined, true).match(/<br\/>/g) ?? []).length + 1;
+const withoutSigns = (text: string): string => text.replaceAll(/[\s*`]/g, '');
 
 const partsOf = (text: string): string[] =>
   [...html(text).matchAll(/<a href="#md-part-[^"]*" aria-label="([^"]*)"/g)].map(([, name = '']) => name);
@@ -65,6 +71,8 @@ describe('the form of a list', () => {
     ['words', '- passed: the first\n- Failed: the second'],
     ['words', '- Critical: the first\n- Warning: the second\n- Low: the third'],
     ['facts', facts],
+    ['facts', dashes],
+    ['words', '- **High** — a key\n- **Low** — a word'],
     ['files', files],
     ['files', '- `go.mod`\n- `src/app.ts:12-20` is long\n- `docs/`'],
     ['files', '- `feat/cache` (+1 −2)\n- `feat/table` (+3 −0)'],
@@ -85,6 +93,11 @@ describe('the form of a list', () => {
     ['times', '- **09:12:** It starts\n- **09:20:** It ends'],
     ['names without a value', '- **Branch:**\n- **Time:**'],
     ['bold words without a colon', '- **Branch** main\n- **Time** 4 min'],
+    ['a hyphen after bold words', '- **Branch** - main\n- **Time** - 4 min'],
+    ['a dash without a space', '- **Branch**—main\n- **Time** —4 min'],
+    ['a dash without a value', '- **Branch** —\n- **Time** —'],
+    ['a dash later in the sentence', '- **Branch** is new — good\n- **Time** is short — good'],
+    ['a time before a dash', '- **09:12** — It starts\n- **09:20** — It ends'],
     ['names of functions', '- `list.add` adds\n- `list.remove` removes'],
     ['branches', '- `feat/cache` is new\n- `feat/table` is old'],
     ['addresses of a server', '- `/users/:id` reads\n- `/users/list.json?a=1 b` lists'],
@@ -139,7 +152,7 @@ describe('the form of a list', () => {
           <Markdown text={text} />
         </MarkdownTranslation>,
       );
-    const results = german('- fehlgeschlagen: eins\n- **Nicht ausgeführt:** zwei\n- **Bestanden** — drei');
+    const results = german('- fehlgeschlagen: eins\n- **Nicht ausgeführt:** zwei\n- **Bestanden** - drei');
     expect(results).not.toContain('data-nd-form');
     expect(german('- fehlgeschlagen: eins\n- **Nicht ausgeführt:** zwei\n- **Bestanden**: drei')).toMatch(
       /data-tone="danger">fehlgeschlagen<.*data-tone="neutral">Nicht ausgeführt<.*data-tone="success">Bestanden</s,
@@ -180,6 +193,8 @@ test('no form changes the words of a text', () => {
     checks,
     levels,
     facts,
+    dashes,
+    dashPairs,
     files,
     letters,
     pairs,
@@ -274,6 +289,11 @@ describe('a form over more than one block', () => {
     expect(html('**Branch:** `feat/cache`\n**State:** `open` since May\n**Owner:** the group')).toContain(
       'data-nd-form="pair"',
     );
+    expect(runsOf(dashPairs)).toEqual(['pair', 'pair']);
+    expect(html(dashPairs)).toContain(
+      '<strong>Cache<span class="nd-markdown-gone nd"> —</span></strong> keeps',
+    );
+    expect(html(dashPairs.replace('\n\n', '\n')).match(/<br\/>/g)).toHaveLength(1);
     // The two first names decide the room for all.
     expect(
       html('**Next release of it:** a\n\n**B2:** b\n\n**C2:** c').match(/data-nd-names="long"/g),
@@ -284,6 +304,8 @@ describe('a form over more than one block', () => {
     ['one pair alone', '**Note:** a text\n\nMore'],
     ['a pair, a text and a pair', '**Note:** a\n\nText\n\n**Other:** b'],
     ['bold words without a colon', '**Owner** a\n\n**State** b'],
+    ['bold words with a hyphen', '**Owner** - a\n\n**State** - b'],
+    ['a dash without a value', '**Owner** —\n\n**State** —'],
     ['names without a value', '**Owner:**\n\n**State:**'],
     ['times', '**09:12:** a\n\n**09:20:** b'],
     ['days', '**2026-10-28:** a\n\n**2026-10-29:** b'],
@@ -405,6 +427,34 @@ describe('a text that grows', () => {
     expect(countShown('**Tested:**\n\nT')).toBe(2);
     // At its end, all of a text is there.
     expect(cut('**Owner:** a\n\n**Sta', false).blocks).toHaveLength(2);
+  });
+
+  test.each([
+    ['pairs', pairLines],
+    ['pairs with a dash', dashPairs.replace('\n\n', '\n')],
+    ['a log', log],
+  ])('a line of %s never stands in the line above it', (_, text) => {
+    for (let end = 1; end <= text.length; end += 1) {
+      const now = text.slice(0, end);
+      const words = wordsOf(html(now, undefined, true)).replaceAll(' ', '');
+      // What is not sure yet waits, and all lines above are there.
+      expect(withoutSigns(text)).toContain(words);
+      const complete = now.slice(0, Math.max(0, now.lastIndexOf('\n')));
+      expect(words.startsWith(withoutSigns(complete))).toBe(true);
+      const lines = now.split('\n').length;
+      expect([lines, lines - 1]).toContain(linesShown(now));
+      const last = withoutSigns(now.slice(complete.length));
+      if (words === withoutSigns(now) && last !== '') expect(linesShown(now)).toBe(lines);
+    }
+    expect(html(text, undefined, true)).toContain('<br/>');
+  });
+
+  test('a normal next line waits for nothing', () => {
+    expect(html('**Owner:** a\nand', undefined, true)).toContain('and');
+    expect(html('1764 people came\nto', undefined, true)).toContain('to');
+    expect(html('One\n6e0', undefined, true)).toContain('6e0');
+    expect(html('One\n**Sta', undefined, true)).toContain('Sta');
+    expect(html('- 1764 a\n  6e04270 b', undefined, true)).not.toContain('<br');
   });
 
   test('numbered points come only with a complete text', () => {
@@ -544,6 +594,8 @@ test.each([
   ['points in a name', `- \`${'a.'.repeat(150)}\`\n- \`a.ts\``],
   ['lines of a log', '1 a\n'.repeat(5000)],
   ['digits of a log', `${'1'.repeat(100_000)}\n1 a`],
+  ['spaces before a dash', `**a b**${' '.repeat(100_000)}— c\n- **a b**${' '.repeat(100_000)}— c`],
+  ['spaces in a line of a log', `1 a\n1${' '.repeat(100_000)}`],
   ['spaces after a name', `**Verified:**${' '.repeat(100_000)}a\n\n- a`],
   ['signs of a line', `**Verified:**\n\n${'- '.repeat(50)}a`],
 ])('draws the forms of a text with many %s in less than two seconds', (_, text) => {

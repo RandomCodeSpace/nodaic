@@ -1,3 +1,4 @@
+import { isUnsureLine } from './markdown-runs.ts';
 import type { Structure } from './markdown-structure.ts';
 
 // The last block of a text that grows. Without this, `**bold` shows its stars until the next stars come, and then all words
@@ -200,6 +201,7 @@ export function closeEnd(source: string, { leaf, kind, isEnd }: Structure): Read
   const line = lastOne.trimStart();
   if (line !== '' && ((line.length < longest && onlySigns.test(line)) || address.test(line)))
     text = withoutLastLine(text);
+  else if (kind === 'text' && isUnsureLine(text)) text = withoutLastLine(text);
   if (kind === 'text' && /^ {0,3}\|/.test(text)) {
     // The head of a table, and then the line below it
     const [, second, third] = source.split('\n', 3);

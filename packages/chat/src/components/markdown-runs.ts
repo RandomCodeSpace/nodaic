@@ -5,7 +5,7 @@ import type { BlockKind } from './markdown-structure.ts';
 // block wait: at most the name of a pair, or the sign of a list.
 
 /**
- * - `pair`: "**Name:** value", with another one before or after it.
+ * - `pair`: "**Name:** value" or "**Name** — value", with another one before or after it.
  * - `head`: "**Not tested:**" directly before a list.
  * - `summary`: "**TL;DR:** …" as the first paragraph of the text.
  */
@@ -18,10 +18,11 @@ export interface Run {
   names?: NameRoom;
 }
 
-/** "**Name:** value" and "**Name**: value". A name with a colon in it is often a time or a sentence. */
-const pair = /^\*\*([^*\n:]{2,40})(?::\*\*|\*\*:)[ \t]+\S/;
+/** "**Name:** value", "**Name**: value" and "**Name** — value". A name with a colon in it is often a time or a sentence. */
+const pair = /^\*\*([^*\n:]{2,40})(?:(?::\*\*|\*\*:)|\*\*[ \t]+[—–])[ \t]+\S/;
 /** All starts of a line that can still become a pair */
-const pairStart = /^(?:\*{0,2}|\*\*[^*\n:]{1,40}(?::?\*{0,2}|\*\*:)[ \t]*)$/;
+const pairStart =
+  /^(?:\*{0,2}|\*\*[^*\n:]{1,40}(?::?\*{0,2}|\*\*:)[ \t]*|\*\*[^*\n:]{2,40}\*\*[ \t]+[—–][ \t]*)$/;
 /** "1. Read" is a step, and a date is an event. */
 const noName = /^\s*(?:\d+[.)]|\d{4}-\d\d)/;
 const listStart = /^ {0,3}(?:(?:[-+*]|\d{1,9}[.)]?)?[ \t]*|([-*])(?:[ \t]*\1)+[ \t]*)$/;
@@ -62,6 +63,28 @@ export const roomOf = (names: readonly string[]): NameRoom => {
   const longest = names.reduce((most, name) => Math.max(most, name.length), 0);
   return longest < 9 ? 'short' : longest < 18 ? 'middle' : 'long';
 };
+
+/** The start of a line that a command printed: a commit, a number or a date */
+export const logLead = /^(?:(?=[a-f]*\d)[\da-f]{7,40}|\d[\d,.:-]{0,40})[ \t]+\S/;
+const logStart = /^(?:[\da-f]{0,40}|\d[\d,.:-]{0,40})[ \t]*$/;
+
+/**
+ * The last line of a paragraph that grows can still become a line as the ones above it. It waits, so it does not first stand
+ * in the line above.
+ */
+export function isUnsureLine(paragraph: string): boolean {
+  const end = paragraph.lastIndexOf('\n');
+  if (end === -1) return false;
+  const [first = ''] = paragraph.split('\n', 1);
+  const last = paragraph.slice(end + 1);
+  const isSame =
+    nameOf(first) !== undefined && pairStart.test(last)
+      ? (line: string): boolean => nameOf(line) !== undefined
+      : logLead.test(first) && logStart.test(last)
+        ? (line: string): boolean => logLead.test(line)
+        : undefined;
+  return isSame !== undefined && paragraph.slice(0, end).split('\n').every(isSame);
+}
 
 const isSummary = (name: string | undefined, isFirst: boolean): boolean =>
   isFirst && name !== undefined && summaries.has(name.toLowerCase());
