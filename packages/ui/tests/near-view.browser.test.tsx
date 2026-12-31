@@ -1,3 +1,4 @@
+import * as React from 'react';
 import { useEffect, useState, type ReactElement } from 'react';
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
@@ -345,6 +346,83 @@ describe('a long list', () => {
     await screen.rerender(<List items={list(0, 900)} follow />);
     await rest();
     expect(lastSeen()).toBe(899);
+  });
+});
+
+const Hides = ({ hidden, ...props }: Parameters<typeof List>[0] & { hidden: boolean }): ReactElement => (
+  <div hidden={hidden}>
+    <List {...props} />
+  </div>
+);
+
+describe('a list in a hidden box', () => {
+  test('draws one time, and goes to its end when it shows', async () => {
+    const all = list(0, 400);
+    draws = [];
+    const screen = await render(<Hides hidden items={all} follow />);
+    await rest();
+    expect(draws).toHaveLength(1);
+    await screen.rerender(<Hides hidden items={[...all, ...list(400, 420)]} follow />);
+    await rest();
+    expect(draws.length).toBeLessThan(4);
+    await screen.rerender(<Hides hidden={false} items={[...all, ...list(400, 420)]} follow />);
+    await rest();
+    expect(lastSeen()).toBe(419);
+    expectFull();
+  });
+
+  test('keeps the place of the reader, also while items come above and below', async () => {
+    const screen = await render(<Hides hidden={false} items={list(0, 400)} follow />);
+    await rest();
+    control.goTo('200', { to: 40 });
+    await rest();
+    expect(topOf(200)).toBeCloseTo(40, 0);
+    for (const all of [list(0, 400), list(-30, 430)]) {
+      await screen.rerender(<Hides hidden items={all} follow />);
+      await rest();
+      await screen.rerender(<Hides hidden={false} items={all} follow />);
+      await rest();
+      expect(topOf(200)).toBeCloseTo(40, 0);
+      expectFull();
+    }
+  });
+
+  test.skipIf(!('Activity' in React))('keeps the place in `Activity`, which ends the effects', async () => {
+    const long = list(0, 400);
+    const shown = (mode: 'visible' | 'hidden', all = long): ReactElement => (
+      <React.Activity mode={mode}>
+        <List items={all} follow />
+      </React.Activity>
+    );
+    const screen = await render(shown('visible'));
+    await rest();
+    await screen.rerender(shown('hidden'));
+    await rest();
+    await screen.rerender(shown('visible', list(0, 420)));
+    await rest();
+    expect(lastSeen()).toBe(419);
+    control.goTo('200', { to: 40 });
+    await rest();
+    await screen.rerender(shown('hidden'));
+    await rest();
+    await screen.rerender(shown('visible'));
+    await rest();
+    expect(topOf(200)).toBeCloseTo(40, 0);
+    expectFull();
+  });
+
+  test('goes where the application says, also while nobody sees it', async () => {
+    const long = list(0, 400);
+    const screen = await render(<Hides hidden={false} items={long} />);
+    await rest();
+    await screen.rerender(<Hides hidden items={long} />);
+    await rest();
+    control.goTo('300', { to: 20 });
+    await rest();
+    await screen.rerender(<Hides hidden={false} items={long} />);
+    await rest();
+    expect(topOf(300)).toBeCloseTo(20, 0);
+    expectFull();
   });
 });
 

@@ -76,6 +76,8 @@ export interface NearList<View extends HTMLElement, Body extends HTMLElement> {
 /** The engine, which starts after the first picture. */
 class Link {
   engine: NearView | undefined;
+  /** Where the reader was when the last engine stopped. */
+  last: NearPlace | undefined;
   set(engine: NearView | undefined): void {
     this.engine = engine;
   }
@@ -201,11 +203,13 @@ export function useNearView<
         rest: (seen) => now().onRest?.(seen),
       },
       now().memory ?? nearMemory(),
-      { follow: now().follow, start: now().start, steps: now().steps },
+      { follow: now().follow, start: link.last ?? now().start, steps: now().steps },
     );
     link.set(own);
     drawn.current = undefined;
     return () => {
+      // `Activity` of React hides a list and ends its effects. When it shows again, the reader is at the same place.
+      if (own.seen() !== undefined) link.last = own.place();
       own.stop();
       link.set(undefined);
     };
