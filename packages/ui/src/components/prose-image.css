@@ -54,6 +54,24 @@
       min-block-size: 0;
       border-radius: var(--nd-radius-xs);
       vertical-align: middle;
+      overflow: visible;
+
+      & > img {
+        border-radius: inherit;
+      }
+
+      /* As a link: alone, it has the area for a finger, and beside others it is a word. The lines stay where they are. */
+      @media (pointer: coarse) {
+        &:only-child {
+          position: relative;
+
+          &::after {
+            content: '';
+            position: absolute;
+            inset: min(0px, (100% - 2.75rem) / 2);
+          }
+        }
+      }
     }
 
     /* A very high picture would be a strip. Its start shows with its real width, and the large view has all of it. */

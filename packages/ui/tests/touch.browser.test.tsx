@@ -13,6 +13,7 @@ import {
   IconButton,
   MoreIcon,
   Note,
+  ProseImage,
   Row,
   RowList,
   SearchInput,
@@ -28,11 +29,14 @@ const commands = [
   { id: 'send', label: 'Send', run: () => undefined },
 ];
 
+const badge = `data:image/svg+xml,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="40" height="20"><rect width="40" height="20" fill="#0a6a6f"/></svg>')}`;
+
 const link = (name: string): ReactElement => (
   <Button key={name} variant="link" onClick={() => undefined}>
     {name}
   </Button>
 );
+const inSentence = (part: ReactNode): ReactElement => <p data-testid="text">The build {part} is there.</p>;
 /** The height of the area of a control, and the points of it that a different control takes. */
 const areaOf = (name: string): { height: number; taken: number } => {
   const own = page.getByRole('button', { name }).element();
@@ -118,6 +122,25 @@ describe.runIf(server.browser === 'chromium')('with a finger', () => {
       await screen.rerender(text('the first one'));
       expect(height()).toBe(before);
     });
+  });
+
+  test('a small picture has 44 px if it is the only control of its place, and else it is a word', async () => {
+    const picture = <ProseImage src={badge} alt="The build is good" width={40} height={20} />;
+    const screen = await render(inSentence(picture));
+    const height = (): number => screen.getByTestId('text').element().getBoundingClientRect().height;
+    expect(areaOf('The build is good').height).toBeGreaterThanOrEqual(44);
+    expect(small()).toEqual([]);
+    const before = height();
+    await screen.rerender(
+      inSentence(
+        <>
+          {picture} {link('Open the page')}
+        </>,
+      ),
+    );
+    expect(areaOf('The build is good').height).toBeLessThan(30);
+    expect(areaOf('Open the page').taken).toBe(0);
+    expect(height()).toBe(before);
   });
 
   test.each(['tiny', 'small', 'medium', 'large'] as const)(
