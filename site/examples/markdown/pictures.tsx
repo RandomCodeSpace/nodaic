@@ -5,7 +5,7 @@ const text = `The runs of today:
 
 ![A list of four runs](runs.svg)
 
-![Costs of three months](docs/costs.png)
+![A list of four runs that has no size](runs.svg?small)
 
 ![The state of the build](https://example.com/build.svg)`;
 
