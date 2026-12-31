@@ -20,6 +20,18 @@
       border-block-start: var(--nd-rule) solid var(--nd-separator-line);
     }
 
+    &[data-tone] {
+      --nd-separator-line: color-mix(in srgb, var(--nd-tone) 45%, transparent);
+      color: var(--nd-tone-text);
+      font-weight: var(--nd-weight-medium);
+    }
+
+    /* The first part of the line is short, and the text is where a person starts to read. */
+    &[data-align='start']::before {
+      flex: none;
+      inline-size: 1.5rem;
+    }
+
     &[data-strong] {
       --nd-separator-line: color-mix(in srgb, var(--nd-line), var(--nd-line-strong) 45%);
     }
