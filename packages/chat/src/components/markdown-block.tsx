@@ -506,8 +506,8 @@ function drawFile(
   const [path, text, ...others] = nodes;
   if (!path || text?.type !== 'text' || !lines) return drawAll(nodes, pen);
   const { added, removed, letters } = lines;
-  const [, open, plus, between, minus] =
-    /^(\s*\()(\+\d+)([ ,/]+)(.*)\)$/.exec(text.value.slice(0, letters)) ?? [];
+  const [, open, plus, between, minus, close] =
+    /^(\s*\()(\+\d+)([ ,/]+)(.*)(\))$/.exec(text.value.slice(0, letters)) ?? [];
   return [
     ...drawAll([path], pen),
     <span key="lines" className="nd-markdown-lines nd">
@@ -519,7 +519,7 @@ function drawFile(
       <span className="nd-markdown-number nd-diff-minus nd" data-nd-zero={removed === 0 ? '' : undefined}>
         {minus}
       </span>
-      )
+      {close}
       <ChangedBar
         added={pen.block.growing ? 0 : added}
         removed={pen.block.growing ? 0 : removed}
