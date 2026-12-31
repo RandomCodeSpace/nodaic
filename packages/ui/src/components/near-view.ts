@@ -54,6 +54,8 @@ export interface NearHost {
   atEnd?: ((atEnd: boolean) => void) | undefined;
   /** The list rests, and these items are in view. */
   rest?: ((range: NearRange) => void) | undefined;
+  /** The list was hidden and shows again. If the reader went on in a different list in the meantime, this is their place. */
+  elsewhere?: (() => NearPlace | undefined) | undefined;
 }
 
 /** The first item that a person can read, with its size at that time. */
@@ -148,6 +150,8 @@ export interface NearMemory {
   /** The height of the view. A list that was never in the page can have the one of a list like it. */
   view: number;
   heights: Map<string, number>;
+  /** The list that moved last, and where it is. Two lists with the same memory can be in the page, one of them hidden. */
+  last?: { by: object; place: NearPlace; isAtStart: boolean } | undefined;
 }
 
 export const nearMemory = (like?: NearMemory): NearMemory => ({
@@ -629,6 +633,14 @@ export function nearView(
       measure();
       // A browser can forget the place of a hidden box.
       if (view.scrollTop !== lastTop) scrollTo(lastTop);
+      const other = host.elsewhere?.();
+      // A jump of the application in the meantime is newer. That a list stays at its start is no jump.
+      if (other && (!arrival || arrival === toStart)) {
+        arrival = undefined;
+        goal = other.end ? undefined : other;
+        following = canFollow() && other.end === true;
+        started = false;
+      }
       settle(index, reader.changed ? reader.distance : placeFor(reader, index), reader.changed);
       look(false);
       if (restsLater && !isMoving) {
@@ -837,6 +849,7 @@ export function nearView(
           if (!inPage(own)) return;
           hold(own, -upTo(own, hidden, last));
           aim = keys[own];
+          isHome = !follow && lastTop < exact;
         });
       } else pad(roomAbove(), roomBelow());
     } else if (follows() && !rise.waits()) toBottom();

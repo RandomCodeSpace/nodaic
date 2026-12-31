@@ -194,6 +194,22 @@ export function useNearView<
       return undefined;
     }
     const now = (): NearListOptions<Item> => latest.current;
+    const memory = now().memory ?? nearMemory();
+    const tell = (place: NearPlace, isAtStart: boolean): void => {
+      // A hidden list does not move.
+      if (box.clientHeight > 0) memory.last = { by: link, place, isAtStart };
+    };
+    /** The place of the reader, if they went on in a different list with the same memory. */
+    const elsewhere = (): NearPlace | undefined => {
+      const { last } = memory;
+      if (!last || last.by === link) return undefined;
+      memory.last = { ...last, by: link };
+      const { place, isAtStart } = last;
+      if (place.end) return place;
+      // At its start, a list has its new items in view.
+      const at = isAtStart ? 0 : now().items.findIndex((item) => now().keyOf(item) === place.key);
+      return at < 0 ? undefined : { ...place, key: keyAt(now().items, at, now().keyOf) };
+    };
     const own = nearView(
       box,
       content,
@@ -222,12 +238,16 @@ export function useNearView<
           else change();
         },
         atEnd: (atEnd) => now().onAtEndChange?.(atEnd),
-        rest: (seen) => now().onRest?.(seen),
+        rest: (seen) => {
+          tell(own.place(), own.isAtStart());
+          now().onRest?.(seen);
+        },
+        elsewhere,
       },
-      now().memory ?? nearMemory(),
+      memory,
       {
         follow: now().follow,
-        start: link.last ?? now().start,
+        start: (link.last && elsewhere()) ?? link.last ?? now().start,
         isBack: link.last !== undefined,
         steps: now().steps,
       },
@@ -239,6 +259,7 @@ export function useNearView<
       const place = own.leave();
       if (place) {
         link.last = place;
+        tell(place, own.isAtStart());
         now().onStop?.(place, own.isAtStart());
       }
       own.stop();
