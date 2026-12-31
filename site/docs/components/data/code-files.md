@@ -217,6 +217,8 @@ file with `viewed` has a quiet name.
 
 In a narrow panel, the folder gives way first, then the words of a `Checkbox` in `aside`, and then the name. The box and the
 buttons always stay in view. Up to 560 px, each `Tag` in `aside` goes to a line below the name.
+With large letters and few of them in the width, the counts and `aside` have the line below the name, and the buttons of a hunk use
+more than one line.
 
 [Many files in a panel](../../../examples/code-files/sheet.tsx)
 

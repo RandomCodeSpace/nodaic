@@ -990,6 +990,58 @@ describe('the head of a sheet in a narrow place', () => {
     },
   );
 
+  test('keeps all buttons in view with letters of 200 %', async () => {
+    document.documentElement.style.fontSize = '200%';
+    try {
+      await page.viewport(340, 900);
+      await render(
+        <CodeFiles
+          label="Changes"
+          variant="sheet"
+          files={files}
+          hunkActions={() => ['Comment', 'Revert'].map((label) => ({ label, onClick: vi.fn() }))}
+          aside={(file) => (
+            <>
+              {viewedBox(file)}
+              <IconButton size="small" label="Actions">
+                <MoreIcon />
+              </IconButton>
+            </>
+          )}
+        />,
+      );
+      await frames();
+      for (const head of heads()) {
+        const { right } = head.getBoundingClientRect();
+        const [own, sum] = ['name', 'sum'].map((name) => partOf(head, `.nd-listing-${name}`));
+        const controls = ['.nd-box', '.nd-icon-button'].map((name) => partOf(head, name));
+        expect(own?.width).toBeGreaterThan(200);
+        expect(controls[1]?.right).toBeLessThanOrEqual(right);
+        // At the end, also if a status and the counts take the line.
+        expect(right - (controls[1]?.right ?? 0)).toBeLessThan(32);
+        const isBelow = (controls[1]?.top ?? 0) >= (controls[0]?.bottom ?? Infinity);
+        expect(isBelow || (controls[0]?.right ?? Infinity) <= (controls[1]?.left ?? 0)).toBe(true);
+        expect(controls[0]?.top).toBeGreaterThanOrEqual(own?.bottom ?? Infinity);
+        if (head.querySelector('.nd-listing-sum')) expect(sum?.top).toBeGreaterThan(own?.bottom ?? Infinity);
+      }
+      const bars = [...document.querySelectorAll<HTMLElement>('.nd-listing-bar')];
+      expect(bars.length).toBeGreaterThan(1);
+      for (const bar of bars) {
+        const all = bar.getBoundingClientRect();
+        const buttons = [...bar.querySelectorAll('button')].map((each) => each.getBoundingClientRect());
+        expect(buttons).toHaveLength(2);
+        for (const { left, right, bottom } of buttons) {
+          expect(left).toBeGreaterThanOrEqual(all.left);
+          expect(right).toBeLessThanOrEqual(all.right);
+          expect(bottom).toBeLessThanOrEqual(all.bottom);
+        }
+      }
+      await expectNoFaults();
+    } finally {
+      document.documentElement.style.fontSize = '';
+    }
+  });
+
   test('lets the folder give way, then the word beside the box, and then the name', async () => {
     await page.viewport(900, 900);
     await show(0);

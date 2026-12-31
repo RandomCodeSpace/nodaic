@@ -23,6 +23,8 @@ export const narrow = 768;
 export const phone = 416;
 /** Up to this one, the labels of a file in a sheet have a line of their own. */
 export const narrowHead = 560;
+/** With fewer letters in the width, the controls of a file in a sheet have a line of their own. */
+export const tight = 30;
 /** From this width of the view, the old and the new lines have room beside each other. */
 export const wide = 1100;
 

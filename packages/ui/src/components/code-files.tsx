@@ -39,6 +39,7 @@ import {
   sameUse,
   sliceLength,
   spanOf,
+  tight,
   unknownSize,
   wide,
   type Span,
@@ -1457,6 +1458,7 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
       data-size={small ? 'small' : undefined}
       data-nd-phone={sizeNow.width < phone ? '' : undefined}
       data-nd-narrow={isSheet && sizeNow.width <= narrowHead ? '' : undefined}
+      data-nd-tight={isSheet && sizeNow.width < tight * sizeNow.letter ? '' : undefined}
       data-nd-one={isSheet || isTwo || sizeNow.width < phone ? '' : undefined}
       data-nd-marks={native && search ? '' : undefined}
       // The keyboard scrolls the view.

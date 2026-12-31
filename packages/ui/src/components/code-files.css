@@ -263,6 +263,15 @@
       order: 2;
       flex: 0 0 0.75rem;
     }
+
+    /* Large letters in a narrow sheet: the name has the first line, and the counts and all controls have the next one. */
+    .nd-listing[data-nd-tight] & {
+      --nd-listing-choice: 1.5rem;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      row-gap: 0;
+      padding-block: 0.25rem;
+    }
   }
 
   /* All of the file was taken back. Its words stand at the end, before the counts and the button. */
@@ -310,6 +319,11 @@
     .nd-listing-head[data-nd-viewed] > & {
       color: var(--nd-dim);
       font-weight: var(--nd-weight);
+    }
+
+    /* All of the line, without the arrow before it. */
+    .nd-listing[data-nd-tight] & {
+      flex-basis: calc(100% - 1.5rem);
     }
 
     /* Two lines: the name, and below it the folder. The old name is the third one. */
@@ -1242,7 +1256,10 @@
   .nd-listing-bar {
     container-type: inline-size;
     display: flex;
+    /* With large letters, buttons without room go to a next line. */
+    flex-wrap: wrap;
     align-items: center;
+    justify-content: flex-end;
     gap: 0.125rem;
     min-block-size: 1.75rem;
     padding-inline: 0.75rem 0.5rem;
@@ -1266,6 +1283,9 @@
 
     /* The part that was here is gone. Its text starts where the code starts. */
     &[data-nd-reverted] {
+      /* Its words break, so its button has room. */
+      flex-wrap: nowrap;
+      justify-content: flex-start;
       gap: 0.5rem;
       min-block-size: 2rem;
       padding-inline-start: calc(var(--nd-listing-gutter) - 1.5rem);
