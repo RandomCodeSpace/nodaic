@@ -568,7 +568,7 @@ describe('Composer', () => {
     await frame();
     // It starts with two lines.
     expect(area().getBoundingClientRect().height).toBeGreaterThan(one * 2);
-    expect(document.querySelector('[style]')?.tagName ?? 'TEXTAREA').toBe('TEXTAREA');
+    expect(screen.container.querySelector('[style]')?.tagName ?? 'TEXTAREA').toBe('TEXTAREA');
   });
 });
 

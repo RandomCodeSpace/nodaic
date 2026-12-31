@@ -115,6 +115,22 @@ describe.skipIf(old)('the bar of a list', () => {
     }
   });
 
+  // In Safari, it stays until its time is over.
+  test.skipIf(server.browser === 'webkit')('its mark goes away together with the list', async () => {
+    await page.viewport(900, 700);
+    const screen = await render(talk(200));
+    await wait(300);
+    expect(await goTo(view(), 0.4)).not.toBeNull();
+    const ink = document.querySelector('.nd-bar-mark-ink');
+    if (!ink) throw new Error('No mark');
+    const seen = (): string => getComputedStyle(ink).opacity;
+    expect(seen()).toBe('1');
+    await screen.rerender(<p>Another page</p>);
+    await wait(60);
+    expect(ink.isConnected).toBe(true);
+    expect(seen()).toBe('0');
+  });
+
   test('a long scroll writes nearly nothing', async () => {
     await page.viewport(900, 700);
     await render(talk(300));

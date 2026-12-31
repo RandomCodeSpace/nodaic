@@ -67,11 +67,10 @@ interface Moving {
   end: () => void;
 }
 
-/**
- * The mark lies over the bar in the top layer, and the browser moves it together with the content. If the script moves it, or a
- * picture in the thumb, each step draws all of the box two times: for the content, and then for the mark.
- */
-function markOf(box: Element, isPage: boolean): Moving {
+/** The marks that nobody uses now. TRAP: a new element in the page of a long conversation costs Safari 150 ms, so they stay. */
+const free: HTMLElement[] = [];
+
+function createFrame(): HTMLElement {
   const frame = document.createElement('i');
   const ink = document.createElement('i');
   frame.className = 'nd-bar-mark nd';
@@ -79,6 +78,17 @@ function markOf(box: Element, isPage: boolean): Moving {
   frame.setAttribute('aria-hidden', 'true');
   frame.popover = 'manual';
   frame.append(ink);
+  // An application can change the complete body.
+  document.documentElement.append(frame);
+  return frame;
+}
+
+/**
+ * The mark lies over the bar in the top layer, and the browser moves it together with the content. If the script moves it, or a
+ * picture in the thumb, each step draws all of the box two times: for the content, and then for the mark.
+ */
+function markOf(box: Element, isPage: boolean): Moving {
+  const frame = free.pop() ?? createFrame();
   let movement: Animation | undefined;
   let place = 0;
   const show = (all: DOMRectReadOnly, seen: DOMRectReadOnly): void => {
@@ -96,8 +106,12 @@ function markOf(box: Element, isPage: boolean): Moving {
     style.height = `${String(height)}px`;
     style.setProperty('--nd-bar-color', getComputedStyle(box).color);
     movement?.cancel();
-    movement = ink.animate(
-      [0, clientHeight - least].map((at) => ({ transform: `translateY(${String(start - top + at)}px)` })),
+    movement = frame.firstElementChild?.animate(
+      // Only this movement shows it, so it goes away together with its box.
+      [0, clientHeight - least].map((at) => ({
+        opacity: 1,
+        transform: `translateY(${String(start - top + at)}px)`,
+      })),
       {
         fill: 'both',
         // Between two pixels, the mark would be soft.
@@ -107,15 +121,14 @@ function markOf(box: Element, isPage: boolean): Moving {
           : { duration: 1 }),
       },
     );
-    if (!window.ScrollTimeline) {
+    if (movement && !window.ScrollTimeline) {
       movement.pause();
       movement.currentTime = place;
     }
-    if (frame.isConnected) return;
-    document.body.append(frame);
-    frame.showPopover();
+    if (!frame.matches(':popover-open')) frame.showPopover();
   };
-  // It says what a person sees of the box, and it costs no layout.
+  // It says what a person sees of the box, and it costs no layout. TRAP: one that stays costs Safari 90 ms in each picture of
+  // a long conversation.
   const watcher = new IntersectionObserver(([entry]) => {
     watcher.disconnect();
     if (entry?.isIntersecting) show(entry.boundingClientRect, entry.intersectionRect);
@@ -136,7 +149,8 @@ function markOf(box: Element, isPage: boolean): Moving {
     end: () => {
       watcher.disconnect();
       movement?.cancel();
-      frame.remove();
+      if (frame.matches(':popover-open')) frame.hidePopover();
+      free.push(frame);
     },
   };
 }
@@ -212,6 +226,7 @@ export function watchScroll(): void {
     bar = undefined;
     end?.();
     end = own.matches ? onPage('scroll', hear) : undefined;
+    if (own.matches && free.length === 0) free.push(createFrame());
   };
   own.addEventListener('change', change);
   change();

@@ -109,7 +109,7 @@ describe.runIf(server.browser === 'chromium')('a part that can scroll', () => {
     await expect.poll(edges).toBe(6);
   });
 
-  test('adds no layer and no mask to a long page while all of it fits', async () => {
+  test('adds no layer and no mask to a long page while all of it fits', { timeout: 20_000 }, async () => {
     const screen = await render(long(null));
     const before = await layers();
     expect(before).toBeGreaterThan(0);
@@ -123,6 +123,10 @@ describe.runIf(server.browser === 'chromium')('a part that can scroll', () => {
         ),
       );
       document.querySelector('.test-box')?.scrollTo(0, 9999);
+      // The mark of the bar is a layer of its own until the scroll is over.
+      await next();
+      await next();
+      await expect.poll(() => document.querySelector('[data-nd-scrolls]'), { timeout: 2000 }).toBeNull();
       expect(await layers(), name).toBeLessThanOrEqual(before);
       const masks = [...document.querySelectorAll('.nd-prose *')].filter(
         (one) => getComputedStyle(one).maskImage !== 'none',
