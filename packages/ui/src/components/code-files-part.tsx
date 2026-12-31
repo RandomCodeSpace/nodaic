@@ -2,7 +2,7 @@
 
 import { memo, useId, type ReactElement, type ReactNode } from 'react';
 import { Button } from './button.tsx';
-import { Counts, FileHead } from './code-files-head.tsx';
+import { Counts, FileHead, RevertedHead } from './code-files-head.tsx';
 import { SliceView, type DrawnSlices } from './code-files-lines.tsx';
 import type { Span } from './code-files-page.ts';
 import type {
@@ -68,6 +68,8 @@ export interface FilePartProps {
   cutEnd: boolean;
   isLast: boolean;
   heads: boolean;
+  /** All of it was taken back, so it has only a line. */
+  back: CodeReverted | undefined;
   /** The title of its group. */
   groupTitle: string | undefined;
   folded: boolean;
@@ -143,7 +145,9 @@ export const FilePart = memo(function FilePart(props: FilePartProps): ReactEleme
       data-nd-away={isAway ? '' : undefined}
       data-nd-gap={isLast || props.cutEnd ? undefined : ''}
     >
-      {heads ? (
+      {props.back ? (
+        <RevertedHead reverted={props.back} words={words} onUndo={host.undo} />
+      ) : heads ? (
         <FileHead
           plan={plan}
           words={words}

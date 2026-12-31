@@ -116,14 +116,36 @@ export interface CodeMark extends CodeLines {
   label?: string | undefined;
 }
 
-/** A part of a file that the person took back. The application takes its hunk out of the file, and a line stands there. */
-export interface CodeReverted extends FilePlace {
+interface RevertedFacts extends FilePlace {
   id: string;
-  /** Where the hunk started in the old file: its `oldStart`. The old file does not change, so the place stays correct. */
-  line: number;
   added: number;
   removed: number;
 }
+
+/** What the person took back: a part of a file, or with no `line` all of it. */
+export type CodeReverted =
+  | (RevertedFacts & {
+      /**
+       * Where the hunk started in the old file: its `oldStart`. The old file does not change, so the place stays correct. The
+       * application takes its hunk out of the file, and a line stands there.
+       */
+      line: number;
+      after?: never;
+    })
+  | (RevertedFacts & {
+      line?: undefined;
+      /**
+       * The path of the file that was before this one in the list, or nothing for the first one. The file needs it when it is not
+       * in `files` any more.
+       */
+      after?: string | undefined;
+    });
+
+/** A part of a file, and not the complete one */
+type RevertedPart = Extract<CodeReverted, { line: number }>;
+type RevertedFile = Exclude<CodeReverted, RevertedPart>;
+const isPart = (reverted: CodeReverted): reverted is RevertedPart => reverted.line !== undefined;
+const isFile = (reverted: CodeReverted): reverted is RevertedFile => reverted.line === undefined;
 
 /** A mark as places in the file */
 export interface MarkSpan {
@@ -203,7 +225,7 @@ export type CodePiece =
     }
   | { kind: 'note'; key: string; file: string; note: NoteKind }
   | { kind: 'place'; key: string; file: string; place: CodePlace; lost: boolean }
-  | { kind: 'reverted'; key: string; file: string; reverted: CodeReverted }
+  | { kind: 'reverted'; key: string; file: string; reverted: RevertedPart }
   /** An empty place at the end, so that a head can stay at the start of the view. */
   | { kind: 'room'; key: string; file: string; height: number };
 
@@ -514,6 +536,8 @@ export interface PlanInput {
 export interface CodePlan {
   pieces: readonly CodePiece[];
   files: ReadonlyMap<string, FilePlan>;
+  /** The files that were taken back as a whole, by their `id`. */
+  backs: ReadonlyMap<string, CodeReverted>;
   /** The `id` of a file. Without a group, it is the first one with this path. */
   idOf: (place: FilePlace) => string | undefined;
 }
@@ -530,17 +554,77 @@ const groupKey = (id: string): string => `  ${id}`;
 
 const noPieces: readonly CodePiece[] = [];
 
+/** The head of a file that is gone needs only its names. */
+const goneFile = ({ path, added, removed }: CodeReverted): CodeFile => ({
+  path,
+  added,
+  removed,
+  state: 'unchanged',
+});
+
+/** The files that were taken back come to their places again. They have no lines, also if the application still gives them. */
+function withReverted(sections: readonly Section[], reverted: readonly CodeReverted[]): readonly Section[] {
+  const whole = reverted.filter(isFile);
+  if (whole.length === 0) return sections;
+  const isGrouped = sections.some(({ id }) => id !== undefined);
+  const sectionOf = ({ path, after, group }: RevertedFile): Section | undefined => {
+    if (!isGrouped) return sections[0];
+    if (group !== undefined) return sections.find(({ id }) => id === group);
+    const has = (name: string | undefined): Section | undefined =>
+      sections.find(({ files }) => files.some((file) => file.path === name));
+    return has(path) ?? has(after) ?? sections[0];
+  };
+  const found = sections.map((section): Section => {
+    let left = whole.filter((each) => sectionOf(each) === section);
+    if (left.length === 0) return section;
+    const files = [...section.files];
+    const names = new Set(files.map(({ path }) => path));
+    for (const each of left)
+      if (names.has(each.path)) files[files.findIndex(({ path }) => path === each.path)] = goneFile(each);
+    left = left.filter(({ path }) => !names.has(path));
+    /** How many came behind a file already. The one that was taken back first was before the others. */
+    const counts = new Map<string | undefined, number>();
+    while (left.length > 0) {
+      const rest: typeof left = [];
+      for (const each of left) {
+        const { after } = each;
+        const at = after === undefined ? 0 : files.findIndex(({ path }) => path === after) + 1;
+        // It can stand behind one that comes later in this list.
+        if (after !== undefined && at === 0) {
+          rest.push(each);
+          continue;
+        }
+        const count = counts.get(after) ?? 0;
+        files.splice(at + count, 0, goneFile(each));
+        counts.set(after, count + 1);
+      }
+      if (rest.length === left.length) {
+        files.push(...rest.map(goneFile));
+        break;
+      }
+      left = rest;
+    }
+    return { ...section, files };
+  });
+  // Its group is gone too.
+  const lost = whole.filter((each) => !sectionOf(each));
+  const groups = new Set(lost.map(({ group }) => group));
+  for (const id of groups) found.push({ id, files: lost.filter(({ group }) => group === id).map(goneFile) });
+  return found;
+}
+
 export function codePlanner(): (input: PlanInput) => CodePlan {
   let files = new Map<string, FilePlan>();
   let done = new Map<string, { state: readonly unknown[]; pieces: readonly CodePiece[] }>();
   let count = 0;
   const newKey = (): string => `lines ${String((count += 1))}`;
-  return ({ sections, folds, open, places, reverted, written, heads, sideBySide, bars }) => {
+  return ({ sections: given, folds, open, places, reverted, written, heads, sideBySide, bars }) => {
+    const sections = withReverted(given, reverted);
     const nextFiles = new Map<string, FilePlan>();
     const nextDone: typeof done = new Map();
     const firsts = new Map<string, string>();
-    for (const { id: group, files: given } of sections)
-      for (const file of given) {
+    for (const { id: group, files: own } of sections)
+      for (const file of own) {
         const id = fileKey(file.path, group);
         if (nextFiles.has(id)) continue;
         const last = files.get(id);
@@ -565,10 +649,13 @@ export function codePlanner(): (input: PlanInput) => CodePlan {
       }
       return found;
     };
-    const [placesOf, revertedOf] = [byFile(places), byFile(reverted)];
+    const [placesOf, revertedOf] = [byFile(places), byFile(reverted.filter(isPart))];
+    const backs = new Map(
+      [...byFile(reverted.filter(isFile))].flatMap(([id, [back]]) => (back ? [[id, back]] : [])),
+    );
     const filePieces = (plan: FilePlan): readonly CodePiece[] => {
       const { id, file } = plan;
-      const folded = heads && folds.has(foldKey(plan)) !== (file.viewed ?? false);
+      const folded = backs.has(id) || (heads && folds.has(foldKey(plan)) !== (file.viewed ?? false));
       const all = placesOf.get(id) ?? [];
       const own = folded ? all.filter((place) => written.has(placeKey(place))) : all;
       const isOpen = open.size === 0 ? [] : [...open].filter((key) => key.startsWith(`${id}\n`));
@@ -598,7 +685,7 @@ export function codePlanner(): (input: PlanInput) => CodePlan {
     }
     files = nextFiles;
     done = nextDone;
-    return { pieces, files: nextFiles, idOf };
+    return { pieces, files: nextFiles, backs, idOf };
   };
 }
 
@@ -636,13 +723,14 @@ function piecesOf(
   bars: boolean,
   open: ReadonlySet<string>,
   places: readonly CodePlace[],
-  reverted: readonly CodeReverted[],
+  reverted: readonly RevertedPart[],
   lastPieces: readonly CodePiece[],
 ): CodePiece[] {
   const { id, file, slices } = plan;
   const { state = 'ready' } = file;
   const pieces: CodePiece[] = [];
-  if (heads) pieces.push({ kind: 'head', key: id, file: id, folded });
+  // A file that was taken back always has its line.
+  if (heads || folded) pieces.push({ kind: 'head', key: id, file: id, folded });
   const note = (kind: NoteKind): void => {
     pieces.push({ kind: 'note', key: `${id}\n${kind}`, file: id, note: kind });
   };

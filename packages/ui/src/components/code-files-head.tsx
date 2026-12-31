@@ -1,13 +1,14 @@
 /* oxlint-disable jsx-a11y/prefer-tag-over-role -- the counts are a text from CSS, and no picture file */
 
-import type { ReactElement, ReactNode } from 'react';
-import type { CodeFile, FilePlan } from './code-files-plan.ts';
+import { useId, type ReactElement, type ReactNode } from 'react';
+import { Button } from './button.tsx';
+import type { CodeFile, CodeReverted, FilePlan } from './code-files-plan.ts';
 import type { CodeFilesWords } from './code-files-words.ts';
 import { useCountText } from './count-text.ts';
 import type { DiffStatus } from './diff-parse.ts';
 import { Dot } from './dot.tsx';
 import { cutName, EdgeFolder, FileName, FullName } from './file-name.tsx';
-import { ArrowRightIcon, ChevronDownIcon, ChevronRightIcon } from './icons.tsx';
+import { ArrowRightIcon, ChevronDownIcon, ChevronRightIcon, UndoIcon } from './icons.tsx';
 import { oneOf } from './one-of.ts';
 import { Tag } from './tag.tsx';
 import type { Tone } from './tone.ts';
@@ -104,6 +105,35 @@ export function FileHead({
       {/* Many files can load at the same time, so this mark stands still. */}
       {file.state === 'loading' ? <Dot tone="work" label={words.loading} /> : null}
       {more ? <span className="nd-listing-aside nd">{more}</span> : null}
+    </div>
+  );
+}
+
+/** The only line of a file that the person took back. */
+export function RevertedHead({
+  reverted,
+  words,
+  onUndo,
+}: {
+  reverted: CodeReverted;
+  words: CodeFilesWords & { undo: string };
+  onUndo: (reverted: CodeReverted) => void;
+}): ReactElement {
+  const { path, added, removed } = reverted;
+  const id = useId();
+  return (
+    <div className="nd-listing-head nd" data-nd-viewed="" data-nd-back="">
+      <UndoIcon />
+      <span className="nd-listing-name nd" title={path} translate="no">
+        <NameFirst path={path} oldPath={undefined} />
+      </span>
+      <span id={id} className="nd-listing-status nd">
+        {words.codeFileReverted}
+      </span>
+      <Counts added={added} removed={removed} words={words} />
+      <Button variant="link" size="small" aria-describedby={id} onClick={() => onUndo(reverted)}>
+        {words.undo}
+      </Button>
     </div>
   );
 }

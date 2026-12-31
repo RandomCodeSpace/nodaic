@@ -737,8 +737,12 @@ export const together = [
     key=""
     label="Files"
     files={[]}
-    // @ts-expect-error -- it needs its place in the old file
-    reverted={[{ id: 'a', path: 'a.ts', added: 1, removed: 0 }]}
+    reverted={[
+      { id: 'a', path: 'a.ts', added: 1, removed: 0 },
+      { id: 'b', path: 'b.ts', after: 'a.ts', added: 1, removed: 0 },
+      // @ts-expect-error -- a part of a file has its line, and not a file before it
+      { id: 'c', path: 'c.ts', line: 3, after: 'a.ts', added: 1, removed: 0 },
+    ]}
   />,
   <ui.LineRemark key="" text={text} detail={text} reason={text} onEdit={run} onRemove={run} />,
   // @ts-expect-error -- a remark has a text

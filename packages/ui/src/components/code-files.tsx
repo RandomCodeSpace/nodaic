@@ -182,11 +182,11 @@ interface CodeFilesBase<Label extends string> extends Omit<
    */
   renderPlace?: ((place: CodePlace, isLost: boolean) => ReactNode) | undefined;
   /**
-   * The parts that the person took back. Take the hunk of each out of `files`, and keep its file, also without a hunk. A line
-   * stands at the place of the part, and what the reader looks at does not move.
+   * What the person took back. For a part of a file, take its hunk out of `files`, and keep its file, also without a hunk. A line
+   * stands at the place of the part, and what the reader looks at does not move. Without a `line`, it is the complete file.
    */
   reverted?: readonly CodeReverted[] | undefined;
-  /** The person wants the part back: give its hunk again, and take it out of `reverted`. */
+  /** The person wants it back: give the hunk or the file again, and take it out of `reverted`. */
   onUndoRevert?: ((reverted: CodeReverted) => void) | undefined;
   /**
    * The colors of a line, as tokens or as the HTML of a highlighter. The view asks only for lines that a person sees, after the
@@ -267,6 +267,9 @@ let lastSize = unknownSize;
 const keyOf = (piece: CodePiece): string => piece.key;
 /** All that is not a part of the head, but has a press of its own. */
 const controls = 'a, button, input, select, textarea, label, summary, [role="button"], .nd-listing-aside';
+
+/** What the focus goes to in a head: the button that folds the file, or the one that brings it back. */
+const headStops = '.nd-listing-fold, [data-nd-back] > button';
 
 /** What a person can type words in. */
 const fields =
@@ -842,8 +845,9 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
       const [box, { top, bottom }] = [head.getBoundingClientRect(), view.getBoundingClientRect()];
       return box.top >= top - 1 && box.bottom <= bottom + 1;
     };
-    if (heads && id !== undefined && !isSeen()) latest.current.near.goTo(id, { to: 0 });
-    (own()?.querySelector<HTMLElement>('.nd-listing-fold') ?? view).focus({ preventScroll: true });
+    if (id !== undefined && (heads || plan.backs.has(id)) && !isSeen())
+      latest.current.near.goTo(id, { to: 0 });
+    (own()?.querySelector<HTMLElement>(headStops) ?? view).focus({ preventScroll: true });
   };
   /** Gives the focus to the number of a line, and brings it into view. */
   const focusLine = (id: string, at: number): void => {
@@ -896,6 +900,8 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
 
   // What had the focus can go away: a remark that closes, a button of a hunk, a file. The focus never goes to the page.
   const focusedFile = useRef<string>(undefined);
+  /** The last file that a person used. A menu of its head can have the focus now, and the menu is not in the view. */
+  const usedFile = useRef<string>(undefined);
   /** The bar with the focus, or the line of a part that was taken back. Both have the same name. */
   const focusedBar = useRef<string>(undefined);
   /** Goes to the button at this place. `false`: there is none. */
@@ -935,6 +941,22 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
         );
     });
   });
+
+  // The button that took a file back goes away with the head, or its menu closes without a place for the focus.
+  const lastBacks = useRef(plan.backs);
+  useLayoutEffect(() => {
+    const id = usedFile.current;
+    const [before, after] = [lastBacks.current, plan.backs];
+    lastBacks.current = after;
+    if (id === undefined || before.has(id) === after.has(id)) return;
+    const look = (): void => {
+      if (nothingHasFocus() && latest.current.plan.files.has(id)) focusHead(id);
+    };
+    queueMicrotask(look);
+    // A menu gives the focus back when it is closed.
+    requestAnimationFrame(() => queueMicrotask(look));
+    // oxlint-disable-next-line react/exhaustive-deps -- only a file that was taken back, or came back
+  }, [plan.backs]);
 
   // A place is only in use while it has the focus or typed words. Then a fold or a far scroll does not take it away.
   useLayoutEffect(() => {
@@ -1050,6 +1072,8 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
     if (!(target instanceof Element) || target.closest('.nd-listing-inner')) return;
     const gone = target.closest('[data-nd-gone]');
     const id = target.closest('[data-nd-file]')?.getAttribute('data-nd-file') ?? '';
+    // Safari gives no focus to a button after a press.
+    if (id !== '') usedFile.current = id;
     if (gone) {
       const spot = Number(gone.getAttribute('data-nd-gone'));
       const next = new Set(open);
@@ -1063,7 +1087,8 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
     const isSelecting = document.getSelection()?.isCollapsed === false && event.detail > 0;
     if (target.closest('.nd-listing-head')) {
       const fold = target.closest('.nd-listing-fold');
-      if (small || (!fold && (target.closest(controls) || isSelecting))) return;
+      if (small || target.closest('[data-nd-back]') || (!fold && (target.closest(controls) || isSelecting)))
+        return;
       // A press on the words of the head, or in Safari, gives the focus to the view.
       focusHead(id);
       toggle(id);
@@ -1165,7 +1190,7 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
       if (isPlain && tabTo(target, event.shiftKey)) event.preventDefault();
       return;
     }
-    if (target.matches('.nd-listing-fold') && isPlain && (key === 'ArrowDown' || key === 'ArrowUp')) {
+    if (target.matches(headStops) && isPlain && (key === 'ArrowDown' || key === 'ArrowUp')) {
       whole();
       const ids = [...latest.current.plan.files.keys()];
       const next = ids[ids.indexOf(nameOf(target) ?? '') + (key === 'ArrowDown' ? 1 : -1)];
@@ -1234,6 +1259,7 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
     const piece = line && items.find((each) => hasLine(each, line.file, line.at));
     const file = nameOf(target);
     if (!small) focusedFile.current = file;
+    if (file !== undefined) usedFile.current = file;
     focusedBar.current = target.closest('.nd-listing-bar') ? items[itemOf(target)]?.key : undefined;
     keep({
       focus: piece?.key ?? (target.closest('.nd-listing-head, .nd-listing-group') ? (file ?? '') : ''),
@@ -1358,6 +1384,7 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
               cutEnd={part.cutEnd}
               isLast={part.isLast}
               heads={heads}
+              back={plan.backs.get(part.file)}
               groupTitle={groups?.find(({ id }) => id === file.group)?.title}
               folded={heads && folds.has(foldKey(file)) !== (file.file.viewed ?? false)}
               small={small}

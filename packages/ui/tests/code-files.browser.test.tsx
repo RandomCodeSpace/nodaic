@@ -11,7 +11,11 @@ import {
   CodeFiles,
   LineRemark,
   LineRemarkField,
+  Menu,
+  MenuItem,
+  SharedMenu,
   Translation,
+  useMenu,
   withMoreLines,
   type CodeFile,
   type CodeFilesControl,
@@ -1535,6 +1539,92 @@ describe('a part that a person takes back', () => {
     await rest();
     expect(textOf(firstLine())).toBe(text);
     expect(topOf(firstLine())).toBeCloseTo(top, 0);
+  });
+});
+
+const backLine = (): HTMLElement => find('.nd-listing-head[data-nd-back]');
+
+describe('a file that a person takes back', () => {
+  const files = [fileOf('one', 60), fileOf('two', 60), fileOf('three', 60)];
+  function Backs({ by, shared = false }: { by: 'hunk' | 'menu'; shared?: boolean }): ReactElement {
+    const [reverted, setReverted] = useState<readonly CodeReverted[]>([]);
+    const menu = useMenu();
+    const left = files.filter(({ path }) => !reverted.some((each) => each.path === path));
+    const revert = (path: string): void => {
+      const at = left.findIndex((file) => file.path === path);
+      setReverted([...reverted, { id: path, path, after: left[at - 1]?.path, added: 12, removed: 6 }]);
+    };
+    const itemsOf = (path: string): ReactElement[] => [
+      <MenuItem key="revert" onClick={() => revert(path)}>
+        Revert the file
+      </MenuItem>,
+    ];
+    const actionsOf = ({ path }: CodeFile): ReactElement =>
+      shared ? (
+        <Button {...menu.button(path)}>Actions</Button>
+      ) : (
+        <Menu trigger={<Button>Actions</Button>}>{itemsOf(path)}</Menu>
+      );
+    return (
+      <>
+        <View
+          files={left}
+          variant="sheet"
+          reverted={reverted}
+          onUndoRevert={({ id }) => setReverted(reverted.filter((each) => each.id !== id))}
+          hunkActions={
+            by === 'hunk' ? (_, { path }) => [{ label: 'Revert', onClick: () => revert(path) }] : undefined
+          }
+          aside={by === 'hunk' ? undefined : actionsOf}
+        />
+        {shared ? <SharedMenu menu={menu}>{itemsOf}</SharedMenu> : null}
+      </>
+    );
+  }
+  test.each(['a button', 'a menu of the head', 'one menu for all heads'])(
+    'keeps its place as one line, and the focus goes to Undo and back to the head: %s',
+    async (way) => {
+      await render(<Backs by={way === 'a button' ? 'hunk' : 'menu'} shared={way.startsWith('one')} />);
+      await rest();
+      const name = way === 'a button' ? 'Revert' : 'Actions';
+      const button = page.getByRole('button', { name, exact: true }).first();
+      button.element().scrollIntoView({ block: 'nearest' });
+      const place = topOf(headOf('src/one.ts'));
+      await button.click();
+      if (way !== 'a button') await page.getByRole('menuitem', { name: 'Revert the file' }).click();
+      const undoButton = page.getByRole('button', { name: 'Undo' });
+      await expect.element(undoButton).toHaveFocus();
+      await rest();
+      await expect.element(undoButton).toHaveFocus();
+      await expect.element(undoButton).toHaveAccessibleDescription('You reverted this file');
+      expect(topOf(backLine())).toBeCloseTo(place, 0);
+      expect(backLine().offsetHeight).toBe(32);
+      expect(backLine().closest('[data-nd-file]')?.getAttribute('data-nd-file')).toBe('src/one.ts');
+      expect(rowOf('one line 1')).toBeUndefined();
+      await expectNoFaults();
+      await userEvent.keyboard('{ArrowDown}');
+      expect(present()).toBe('src/two.ts');
+      await userEvent.keyboard('{ArrowUp}{Enter}');
+      await expect.poll(() => document.activeElement).toBe(fold('src/one.ts'));
+      await rest();
+      expect(topOf(headOf('src/one.ts'))).toBeCloseTo(place, 0);
+      expect(rowOf('one line 1')).toBeDefined();
+      expect(document.querySelector('[data-nd-back]')).toBeNull();
+    },
+  );
+
+  test('does not fold, and does not take the focus of a person who is at a different place', async () => {
+    const back: CodeReverted = { id: 'a', path: 'src/two.ts', after: 'src/one.ts', added: 12, removed: 6 };
+    const screen = await render(<View files={files} />);
+    await rest();
+    await screen.rerender(<View files={files.filter(({ path }) => path !== back.path)} reverted={[back]} />);
+    await rest();
+    expect(document.activeElement).toBe(document.body);
+    fold('src/one.ts').click();
+    await rest();
+    backLine().click();
+    expect(document.activeElement).toBe(fold('src/one.ts'));
+    expect(backLine().offsetHeight).toBeGreaterThan(0);
   });
 });
 

@@ -215,6 +215,14 @@ When a person takes a hunk back, take it out of the file and put the part into `
 `line`. A line of 32 px stands in its place, with "Undo", and what the reader looks at does not move. Keep the file in the list,
 also without a hunk. On `onUndoRevert`, give the hunk again.
 
+For a complete file, leave the `line` out. The head of the file is then its only line, with "Undo" at the end. You can take the file
+out of `files`: then give `after`, the path of the file that was before it, or nothing for the first one. So the line stays at its
+place. With `groups`, give the `group` too, and keep the group in the list, also without files.
+
+[A file that a person takes back](../../../examples/code-files/revert-file.tsx)
+
+After the press, the focus goes to "Undo", and after "Undo" to the head of the file.
+
 ## Use the keyboard
 
 Tab goes to the view, and then to the heads and their controls in the order of the files, also to the ones that are not in

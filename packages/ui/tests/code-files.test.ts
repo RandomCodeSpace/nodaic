@@ -13,6 +13,7 @@ import {
   type CodeFile,
   type CodePiece,
   type CodePlace,
+  type CodeReverted,
   type PlanInput,
   type Slice,
 } from '../src/components/code-files-plan.ts';
@@ -434,5 +435,56 @@ describe('a part that was taken back', () => {
     const both = show(hunks, 50);
     expect(kindsOf(both)).toEqual(['head', 'bar', 'lines', 'reverted', 'bar', 'lines', 'bar', 'lines']);
     expect(new Set(both.map(({ key }) => key)).size).toBe(both.length);
+  });
+});
+
+const whole = (path: string, after?: string, group?: string) => ({
+  id: path,
+  path,
+  after,
+  group,
+  added: 2,
+  removed: 1,
+});
+const headsOf = (own: CodeFile[], ...reverted: CodeReverted[]): string => {
+  const { pieces, backs } = codePlanner()(input(own, { reverted }));
+  return pieces
+    .filter(({ kind }) => kind === 'head')
+    .map(({ file }) => (backs.has(file) ? file.toUpperCase() : file))
+    .join('');
+};
+
+describe('a file that was taken back', () => {
+  const files: CodeFile[] = ['a', 'b', 'c', 'd'].map((path) => ({ path, code: path }));
+  const without = (...paths: string[]): CodeFile[] => files.filter(({ path }) => !paths.includes(path));
+
+  test('has one line at its old place, also if the application does not give the file any more', () => {
+    expect(headsOf(files, whole('b'))).toBe('aBcd');
+    expect(headsOf(without('a'), whole('a'))).toBe('Abcd');
+    expect(headsOf(without('d'), whole('d', 'c'))).toBe('abcD');
+    // The order of the presses, and each one names the file that it had before it
+    expect(headsOf(without('b', 'c'), whole('b', 'a'), whole('c', 'a'))).toBe('aBCd');
+    expect(headsOf(without('b', 'c'), whole('c', 'b'), whole('b', 'a'))).toBe('aBCd');
+    expect(headsOf(without('a', 'b'), whole('a'), whole('b'))).toBe('ABcd');
+    expect(headsOf([], ...files.map(({ path }) => whole(path)))).toBe('ABCD');
+    // Nobody knows its place any more, but it is never lost.
+    expect(headsOf(without('b'), whole('b', 'x'))).toBe('acdB');
+    const { pieces } = codePlanner()(input(files, { reverted: [whole('b')], heads: false }));
+    expect(kindsOf(pieces)).toEqual(['lines', 'head', 'lines', 'lines']);
+  });
+
+  test('stays in its group, also without other files', () => {
+    const plan = codePlanner()({
+      ...input([], { reverted: [whole('a', undefined, 'two'), whole('b', undefined, 'gone')] }),
+      sections: [
+        { id: 'one', files },
+        { id: 'two', title: 'Two', files: [] },
+      ],
+    });
+    expect(plan.pieces.map(({ kind, file }) => [kind, file]).slice(-3)).toEqual([
+      ['group', '  two'],
+      ['head', ' two a'],
+      ['head', ' gone b'],
+    ]);
   });
 });

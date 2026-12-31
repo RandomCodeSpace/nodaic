@@ -216,7 +216,24 @@
     }
   }
 
-  [dir='rtl'] .nd-listing-head > .nd-icon {
+  /* All of the file was taken back. Its words stand at the end, before the counts and the button. */
+  .nd-listing-head[data-nd-back] {
+    .nd-listing:not([data-size]) & {
+      cursor: default;
+    }
+
+    & > .nd-listing-status {
+      margin-inline-start: auto;
+      color: var(--nd-text);
+      font-size: var(--nd-text-s);
+    }
+
+    & > .nd-listing-sum {
+      margin-inline-start: 0;
+    }
+  }
+
+  [dir='rtl'] .nd-listing-head:not([data-nd-back]) > .nd-icon {
     transform: scaleX(-1);
   }
 
