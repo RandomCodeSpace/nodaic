@@ -19,6 +19,7 @@ import type { NativeProps } from './native-props.ts';
 import { moveBeside, popupTarget, roomBeside } from './place-beside.ts';
 import { usePopup, type Closing } from './popup.ts';
 import { usePortalContainer } from './theme.tsx';
+import { useHidden } from './use-hidden.ts';
 import { useJoinedRef } from './use-joined-ref.ts';
 import { useLayoutEffect } from './use-layout-effect.ts';
 import { withRef } from './with-ref.ts';
@@ -95,7 +96,7 @@ export const HoverCard = withRef(function HoverCard(
 interface CardProps {
   link: { current: HTMLElement | null };
   card: { current: HTMLDivElement | null };
-  close: (reason: 'escape' | 'outside') => boolean;
+  close: (reason: 'escape' | 'outside' | 'hidden') => boolean;
   children: ReactNode;
 }
 
@@ -107,6 +108,7 @@ function Card({ link, card, close, children }: CardProps): ReactElement | null {
   const [control, setControl] = useState<HTMLElement | null>(null);
   useLayoutEffect(() => setControl(link.current), [link]);
 
+  useHidden(() => close('hidden'));
   const latest = useRef(close);
   useEffect(() => {
     latest.current = close;

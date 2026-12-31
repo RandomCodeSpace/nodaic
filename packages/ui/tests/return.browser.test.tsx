@@ -1,18 +1,24 @@
 // A part that is hidden for a time and shows again, as in `Activity` of React: an application keeps its last pages this way.
 import * as React from 'react';
-import { StrictMode, type ReactElement, type ReactNode } from 'react';
+import { lazy, StrictMode, Suspense, useState, type ReactElement, type ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render, type RenderResult } from 'vitest-browser-react';
 import {
   Button,
   ChoiceMenu,
+  Combobox,
+  ConfirmDialog,
+  ContextMenu,
   Dialog,
+  HoverCard,
   Menu,
   MenuItem,
   Popover,
+  Reader,
   Rows,
   TextInput,
+  Tooltip,
   Workspace,
   type RowItem,
 } from '../src/index.ts';
@@ -42,6 +48,12 @@ const back = async (screen: RenderResult, part: ReactElement): Promise<void> => 
   await screen.rerender(<Kept>{part}</Kept>);
   await pictures(3);
 };
+const tips = (): number => document.querySelectorAll('[role="tooltip"], .nd-tooltip').length;
+const beside = (): HTMLElement => {
+  const found = [...document.querySelectorAll('button')].find(({ textContent }) => textContent === 'Beside');
+  if (!found) throw new Error('No button');
+  return found;
+};
 const popups = (): string[] =>
   [...document.querySelectorAll<HTMLElement>('[data-nd-popup]')]
     .filter((popup) => popup.checkVisibility())
@@ -53,86 +65,206 @@ beforeEach(async () => {
 });
 afterEach(() => vi.restoreAllMocks());
 
+const change = vi.fn();
+const words = (): ReactElement => <Button>Inside</Button>;
+const choices = [
+  { value: 'a', label: 'First' },
+  { value: 'b', label: 'Second' },
+];
+const open = <Button>Open</Button>;
+/** With the state in the application */
+function OwnReader(): ReactElement {
+  const [isOpen, setOpen] = useState(false);
+  return (
+    <>
+      <Button onClick={() => setOpen(true)}>Open</Button>
+      <Reader
+        open={isOpen}
+        anchor={null}
+        title="Facts"
+        onOpenChange={(next, details) => {
+          change(next, details);
+          setOpen(next);
+        }}
+      >
+        {words()}
+      </Reader>
+    </>
+  );
+}
+/** Each part that opens above the page, and what opens it */
+const parts: [string, ReactElement, 'press' | 'right' | 'point'][] = [
+  [
+    'Menu',
+    <Menu key="part" trigger={open} onOpenChange={change}>
+      <MenuItem>Copy</MenuItem>
+    </Menu>,
+    'press',
+  ],
+  [
+    'ContextMenu',
+    <ContextMenu key="part" trigger={<Button>Open</Button>} onOpenChange={change}>
+      <MenuItem>Copy</MenuItem>
+    </ContextMenu>,
+    'right',
+  ],
+  [
+    'ChoiceMenu',
+    <ChoiceMenu
+      key="part"
+      label="Model"
+      searchLabel="Search"
+      trigger={open}
+      groups={[{ options: choices }]}
+      value="a"
+      onValueChange={nothing}
+      onOpenChange={change}
+    />,
+    'press',
+  ],
+  [
+    'Popover',
+    <Popover key="part" title="Facts" trigger={open} onOpenChange={change}>
+      {words()}
+    </Popover>,
+    'press',
+  ],
+  [
+    'Dialog',
+    <Dialog key="part" title="Facts" trigger={open} onOpenChange={change}>
+      {words()}
+    </Dialog>,
+    'press',
+  ],
+  [
+    'Dialog that stays in the page',
+    <Dialog key="part" header={false} aria-label="Facts" trigger={open} keepMounted onOpenChange={change}>
+      {(close) => close}
+    </Dialog>,
+    'press',
+  ],
+  ['Reader', <OwnReader key="part" />, 'press'],
+  [
+    'ConfirmDialog',
+    <ConfirmDialog
+      key="part"
+      title="Stop it?"
+      confirmLabel="Stop"
+      trigger={open}
+      onConfirm={nothing}
+      onOpenChange={change}
+    />,
+    'press',
+  ],
+  [
+    'HoverCard',
+    <HoverCard key="part" href="#open" preview="Facts" onOpenChange={change}>
+      Open
+    </HoverCard>,
+    'point',
+  ],
+  ['Combobox', <Combobox key="part" aria-label="Open" options={choices} onOpenChange={change} />, 'press'],
+];
+
 describe.skipIf(!Activity)('a part that was hidden and shows again', () => {
-  const change = vi.fn();
   beforeEach(() => change.mockClear());
-  test.each<[string, ReactElement]>([
-    [
-      'a menu',
-      <Menu key="menu" trigger={<Button>Open</Button>} onOpenChange={change}>
-        <MenuItem>Copy</MenuItem>
-      </Menu>,
-    ],
-    [
-      'a popover',
-      <Popover key="popover" title="Facts" trigger={<Button>Open</Button>} onOpenChange={change}>
-        <Button>Inside</Button>
-      </Popover>,
-    ],
-    [
-      'a list of choices',
-      <ChoiceMenu
-        key="choices"
-        label="Model"
-        searchLabel="Search"
-        trigger={<Button>Open</Button>}
-        groups={[
-          {
-            options: [
-              { value: 'a', label: 'First' },
-              { value: 'b', label: 'Second' },
-            ],
-          },
-        ]}
-        value="a"
-        onValueChange={nothing}
-        onOpenChange={change}
-      />,
-    ],
-  ])('closes %s and leaves the focus where the person is', async (_, part) => {
+
+  test.each(parts)('%s closes when it is hidden, and takes no focus', async (_, part, by) => {
     const screen = await render(<Kept>{part}</Kept>);
-    await page.getByRole('button', { name: 'Open' }).click();
+    const control = page.getByRole(
+      part.type === Combobox ? 'combobox' : part.type === HoverCard ? 'link' : 'button',
+      { name: 'Open' },
+    );
+    const go = (): Promise<void> =>
+      by === 'point' ? control.hover() : control.click(by === 'right' ? { button: 'right' } : undefined);
+    await go();
     await expect.poll(popups).toHaveLength(1);
     change.mockClear();
-    await away(screen, part);
+    await screen.rerender(<Kept hidden>{part}</Kept>);
+    beside().focus();
+    await pictures(3);
     expect(popups()).toEqual([]);
-    await page.getByRole('button', { name: 'Beside' }).click();
-    await back(screen, part);
-    expect(popups()).toEqual([]);
-    expect(change).toHaveBeenCalledExactlyOnceWith(false, expect.objectContaining({ reason: 'outside' }));
-    await expect.element(page.getByRole('button', { name: 'Beside' })).toHaveFocus();
+    expect(change).toHaveBeenCalledExactlyOnceWith(false, expect.objectContaining({ reason: 'hidden' }));
+    expect(document.activeElement).toBe(beside());
+    // No picture has it, also not the first one.
+    const seen: string[] = [];
+    const watch = new MutationObserver(() => seen.push(...popups()));
+    watch.observe(document.body, { subtree: true, childList: true, attributes: true });
+    await screen.rerender(<Kept>{part}</Kept>);
+    seen.push(...popups());
+    await pictures(3);
+    watch.disconnect();
+    expect(seen).toEqual([]);
+    expect(change).toHaveBeenCalledOnce();
+    expect(document.activeElement).toBe(beside());
     // It opens again as always.
-    await page.getByRole('button', { name: 'Open' }).click();
+    await userEvent.unhover(control);
+    await go();
     await expect.poll(popups).toHaveLength(1);
     await userEvent.keyboard('{Escape}');
     await expect.poll(popups).toEqual([]);
   });
 
-  test('keeps a popover with words that are not saved, and a window', async () => {
+  test('a tooltip is gone too', async () => {
+    const part = <Tooltip text="Facts">{open}</Tooltip>;
+    const screen = await render(<Kept>{part}</Kept>);
+    await page.getByRole('button', { name: 'Open' }).hover();
+    await expect.poll(tips).toBeGreaterThan(0);
+    await away(screen, part);
+    await page.getByRole('button', { name: 'Beside' }).hover();
+    await back(screen, part);
+    expect(tips()).toBe(0);
+  });
+
+  test('a controlled part is open again only if the application says so', async () => {
+    const part = (isOpen: boolean): ReactElement => (
+      <Dialog open={isOpen} onOpenChange={change} title="Facts">
+        {words()}
+      </Dialog>
+    );
+    const screen = await render(<Kept>{part(true)}</Kept>);
+    await expect.poll(popups).toEqual(['dialog']);
+    await away(screen, part(true));
+    expect(change).toHaveBeenCalledExactlyOnceWith(false, expect.objectContaining({ reason: 'hidden' }));
+    await back(screen, part(false));
+    expect(popups()).toEqual([]);
+    await away(screen, part(false));
+    await back(screen, part(true));
+    expect(popups()).toEqual(['dialog']);
+    expect(change).toHaveBeenCalledOnce();
+  });
+
+  test.each([
+    ['popover', true],
+    ['popover', undefined],
+    ['dialog', undefined],
+  ])('a %s with words that are not saved stays open (the application says it: %s)', async (kind, says) => {
+    const Part = kind === 'dialog' ? Dialog : Popover;
     const note = (
-      <Popover title="Note" trigger={<Button>Open</Button>} unsaved>
+      <Part title="Note" trigger={open} unsaved={says}>
         <TextInput aria-label="Words" />
-      </Popover>
+      </Part>
     );
     const screen = await render(<Kept>{note}</Kept>);
     await page.getByRole('button', { name: 'Open' }).click();
     await page.getByRole('textbox').fill('My words');
     await away(screen, note);
+    beside().focus();
     await back(screen, note);
     await expect.element(page.getByRole('textbox')).toHaveValue('My words');
-    expect(popups()).toEqual(['popover']);
-    await screen.unmount();
-    const question = (
-      <Dialog defaultOpen title="Question">
-        Words
-      </Dialog>
-    );
-    const other = await render(<Kept>{question}</Kept>);
+    expect(popups()).toEqual([kind]);
+    // Only a window needs the focus, because the page behind it waits.
+    expect(document.activeElement === beside()).toBe(kind === 'popover');
+  });
+
+  test('a part that goes away says nothing', async () => {
+    const screen = await render(<Kept>{parts[4]?.[1]}</Kept>);
+    await page.getByRole('button', { name: 'Open' }).click();
     await expect.poll(popups).toEqual(['dialog']);
-    await away(other, question);
-    expect(popups()).toEqual([]);
-    await back(other, question);
-    expect(popups()).toEqual(['dialog']);
+    change.mockClear();
+    await screen.rerender(<Kept>Words</Kept>);
+    await pictures(3);
+    expect(change).not.toHaveBeenCalled();
   });
 
   test('writes nothing around an inner workspace, and takes no closed part in and out of use', async () => {
@@ -186,6 +318,30 @@ const List = ({ current, count = 300 }: { current: string | undefined; count?: n
     <Rows followCurrent label="Rows" rows={rows(count)} current={current} onOpen={nothing} />
   </div>
 );
+
+test('a window that waits for its content stays open', async () => {
+  let ready: (() => void) | undefined;
+  const code = new Promise<{ default: () => ReactElement }>((done) => {
+    ready = () => done({ default: () => <p>Loaded words</p> });
+  });
+  const Late = lazy(() => code);
+  change.mockClear();
+  await render(
+    <StrictMode>
+      <Suspense fallback={<p>Loads</p>}>
+        <Dialog title="Facts" trigger={<Button>Open</Button>} onOpenChange={change}>
+          <Late />
+        </Dialog>
+      </Suspense>
+    </StrictMode>,
+  );
+  await page.getByRole('button', { name: 'Open' }).click();
+  await expect.element(page.getByText('Loads')).toBeVisible();
+  await pictures(4);
+  ready?.();
+  await expect.element(page.getByText('Loaded words')).toBeVisible();
+  expect(change.mock.calls.filter(([, { reason }]) => reason === 'hidden')).toEqual([]);
+});
 
 describe('a list that follows its current row', () => {
   test('shows it in the first picture, and again only when it changes', async () => {

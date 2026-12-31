@@ -45,7 +45,11 @@ export function useUnsaved(
   useEffect(() => {
     if (!shown) written.current = null;
   }, [shown]);
-  const own = (): Written => (written.current ??= watchWritten());
+  const last = useRef<HTMLElement | null>(null);
+  const own = (): Written => {
+    last.current = popup.current;
+    return (written.current ??= watchWritten());
+  };
   const stay = (): void => {
     setAsked(null);
     const back = place.current;
@@ -53,12 +57,14 @@ export function useUnsaved(
     else popup.current?.focus({ preventScroll: true });
   };
   const keeps = (reason: OpenReason): boolean => {
-    const root = popup.current;
-    if (!root) return false;
+    // React takes the ref away from a part that it hides.
+    const root = popup.current ?? last.current;
+    if (!root) return reason === 'hidden' && unsaved === true;
+    last.current = root;
     const isThere = unsaved ?? written.current?.isThere(root) ?? false;
     if (!asked && !isThere) return false;
-    // Nobody wanted to close it with a press beside it.
-    if (reason === 'outside' || reason === 'focus' || reason === 'hover') return true;
+    // Nobody wanted to close it with a press beside it, or with a different page.
+    if (['outside', 'focus', 'hover', 'hidden'].includes(reason)) return true;
     if (asked) {
       if (reason === 'escape' || reason === 'back') stay();
       else line.current?.querySelector('button')?.focus();

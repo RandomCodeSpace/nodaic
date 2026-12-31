@@ -6,7 +6,7 @@ import { ownKeys, type FinalFocusTarget, type Leave } from './popup.ts';
 import { portalAttribute } from './portal-context.ts';
 import { nothingHasFocus } from './tab-stops.ts';
 import { useLayoutEffect } from './use-layout-effect.ts';
-import { useReturn } from './use-return.ts';
+import { useHidden } from './use-hidden.ts';
 
 interface Layer {
   popup: RefObject<HTMLElement | null>;
@@ -18,11 +18,13 @@ interface Layer {
   finalFocus: FinalFocusTarget | undefined;
   control?: () => Element | null;
   closesOnControl?: boolean;
-  /** It closes when the part around it was hidden for a time, for example in an `Activity`. */
-  closesHidden?: boolean;
+  /** False for a window that stays in the page and is closed. */
+  isOpen?: () => boolean;
   /** `startsNow` of this opening, for a window that stays in the page. */
   from?: readonly Element[];
 }
+
+const isOpen = (layer: Layer): boolean => layer.isOpen?.() ?? true;
 
 /** Where the focus was before each open layer. If this place goes away with its own layer, the one before it is next. */
 const starts = new WeakMap<Element, readonly Element[]>();
@@ -54,12 +56,15 @@ export function useLayer(given: Layer): Handlers {
   const has = useRef(false);
   /** Why it closes. After a press at a different place, the focus stays there. */
   const why = useRef('');
-  const { leave, isBack } = useReturn();
+  const { isGone, isBack } = useHidden(() => {
+    if (isOpen(latest.current)) latest.current.leave('hidden');
+  });
   useLayoutEffect(() => {
     const popup = latest.current.popup.current;
     const place = popup?.closest<HTMLElement>(`[${portalAttribute}]`);
     if (!popup || !place) return undefined;
-    const wasHidden = latest.current.closesHidden === true && isBack();
+    // The person was at a different place, and the application or words that are not saved keep it open.
+    const wasHidden = !latest.current.modal && isBack();
     const open = (): (() => void) => {
       const { modal, closesOnControl = false, from = first } = latest.current;
       const layer: OpenLayer = {
@@ -101,10 +106,7 @@ export function useLayer(given: Layer): Handlers {
         if (nothingHasFocus() && (modal || has.current)) popup.focus({ preventScroll: true });
       });
       changes.observe(popup, { childList: true, subtree: true });
-      // The person was at a different place. As for a press there, words that are not saved keep it open.
-      if (wasHidden === 'first') layer.leave('outside');
       return () => {
-        leave();
         own.current = null;
         clearTimeout(again);
         changes.disconnect();
@@ -114,6 +116,8 @@ export function useLayer(given: Layer): Handlers {
         queueMicrotask(() => {
           // React can run an effect two times, and then the layer is still there.
           if (own.current) return;
+          // It is hidden together with a part around it. What comes in its place has the focus.
+          if (!isGone() && isOpen(latest.current)) return;
           // The hidden content of a window that stays in the page cannot keep the focus.
           const { activeElement: active } = document;
           if (active instanceof HTMLElement && place.contains(active)) active.blur();
@@ -146,7 +150,7 @@ export function useLayer(given: Layer): Handlers {
       gone = true;
       end?.();
     };
-  }, [first, leave, isBack]);
+  }, [first, isGone, isBack]);
   return useMemo<Handlers>(
     () => ({
       onKeyDown: (event) => {

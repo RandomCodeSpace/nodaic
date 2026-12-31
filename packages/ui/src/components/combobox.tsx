@@ -16,6 +16,7 @@ import { useDirectionOf } from './direction.ts';
 import { useFieldControl } from './field.tsx';
 import { ChevronDownIcon } from './icons.tsx';
 import { usePopup, type Closing, type OpenReason } from './popup.ts';
+import { useHidden } from './use-hidden.ts';
 import { useScrollMark } from './use-scroll-mark.ts';
 import { Spinner } from './spinner.tsx';
 import { useFormValue } from './use-form-value.ts';
@@ -126,6 +127,9 @@ export const Combobox = withRef(function Combobox<Value extends string = string>
   );
 
   const { shown, change } = usePopup({ open, defaultOpen, onOpenChange });
+  useHidden(() => {
+    if (shown) change(false, 'hidden');
+  });
 
   // Base UI writes a hidden input with a style attribute, so a server gets plain inputs.
   if (!started) {

@@ -109,7 +109,7 @@
     "DateRangePicker": { "elements": 9, "listeners": 3, "shared": 6, "pieces": 2, "openReads": 1 },
     "DescriptionList": { "elements": 7 },
     "Dialog": { "elements": 1, "shared": 5, "pieces": 1, "openReads": 1 },
-    "DialogClose": { "elements": 1, "shared": 19, "backReads": 1, "backWrites": 8 },
+    "DialogClose": { "elements": 1, "shared": 19 },
     "DiffCount": { "elements": 4, "pieces": 1 },
     "DiffMeter": { "elements": 3, "pieces": 2 },
     "Disclosure": { "elements": 5, "listeners": 1 },
@@ -235,7 +235,7 @@
       "observed": 4,
       "reads": 5,
       "backReads": 6,
-      "backWrites": 17
+      "backWrites": 16
     },
     "RelativeTime": { "elements": 1, "shared": 10, "openReads": 1 },
     "Row": { "elements": 13, "shared": 2, "pieces": 2 },

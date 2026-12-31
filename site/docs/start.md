@@ -115,8 +115,8 @@ again:
 
 - A list, a conversation and a file view have the same place and the same open parts. A conversation that was at its end is at its
   new end.
-- A menu, a popover and a list of choices that was open closes, and `onOpenChange` says it with the reason `outside`. A popover
-  with words that are not saved stays open, and a `Dialog` too.
+- What was open above the page is closed: a menu, a popover, a tooltip, a window. It closes when the part is hidden, and
+  `onOpenChange` says it with the reason `hidden`. A window with words that are not saved stays open.
 - Nothing takes the focus, and nothing is measured before the part has a size. Your application can also take the box of the
   part out of the page in this time.
 

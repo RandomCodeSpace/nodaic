@@ -107,6 +107,10 @@ export const Window = withRef(function Window(
   const button = useRef<HTMLElement>(null);
   const byTouch = useRef(false);
   const joined = useJoinedRef(state.read, button);
+  const openRef = useRef(state.shown);
+  useLayoutEffect(() => {
+    openRef.current = state.shown;
+  });
   const keeps = keepMounted && canKeep;
   const [start, setStart] = useState<{ shown: boolean; from: readonly Element[] }>({
     shown: false,
@@ -144,6 +148,7 @@ export const Window = withRef(function Window(
             state={state}
             button={button}
             byTouch={byTouch}
+            openRef={openRef}
             from={start.from}
             ref={ref}
           />
@@ -156,6 +161,8 @@ export const Window = withRef(function Window(
 interface OpenPanelProps extends PanelProps {
   button: RefObject<HTMLElement | null>;
   byTouch: RefObject<boolean>;
+  /** React does not draw a closed window that stays, so this is a ref. */
+  openRef: RefObject<boolean>;
   /** What had the focus before this opening. */
   from: readonly Element[];
 }
@@ -175,6 +182,7 @@ const Panel = withRef(function Panel(
     finalFocus,
     button,
     byTouch,
+    openRef,
     from,
     keepMounted = false,
     className,
@@ -205,6 +213,7 @@ const Panel = withRef(function Panel(
     modal: true,
     from,
     leave: state.leave,
+    isOpen: () => openRef.current,
     first: (element) =>
       start === false
         ? false

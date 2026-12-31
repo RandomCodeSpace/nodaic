@@ -25,6 +25,7 @@ export type OpenReason =
   | 'pull'
   | 'extra-action'
   | 'done'
+  | 'hidden'
   | 'other';
 
 /** What `onOpenChange` gets as its second argument. */
