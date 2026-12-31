@@ -28,6 +28,7 @@ import {
 } from '@nodaic/ui';
 import {
   Children,
+  isValidElement,
   useEffect,
   useId,
   useMemo,
@@ -511,7 +512,8 @@ export const Composer = withRef(function Composer(
         <LiveRest width={room} />
       )}
       {(ask && given(question)) || above || attachments ? (
-        <Above of={ask?.id}>
+        // A new key says that the question is a different one, for example the next of some questions with one answer.
+        <Above of={ask && `${ask.id} ${(isValidElement(question) && question.key) || ''}`}>
           {ask && given(question) ? (
             // A new question starts with nothing of the one before, for example its chosen version.
             <AskPart key={ask.id} className="nd-part nd-flow nd" area={area} onKeyDown={keyInQuestion}>

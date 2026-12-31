@@ -477,6 +477,17 @@ test('a question that is all in the head has no empty strip', async () => {
   expect(find('.nd-composer').getBoundingClientRect().height).toBeGreaterThan(height + 20);
 });
 
+test('a question with a new key starts at its start', async () => {
+  const asks = (key: string): ReactElement => <Asks ask={{ question: <div key={key}>{lines}</div> }} />;
+  const screen = await render(asks('one'));
+  const above = find('.nd-composer-above');
+  above.scrollTo({ top: 200 });
+  await screen.rerender(asks('one'));
+  expect(above.scrollTop).toBe(200);
+  await screen.rerender(asks('two'));
+  expect(find('.nd-composer-above').scrollTop).toBe(0);
+});
+
 const edge = (): string => getComputedStyle(find('.nd-composer-above')).backgroundImage;
 
 test('a line stands above the buttons only while a question without a text scrolls', async () => {
