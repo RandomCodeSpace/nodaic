@@ -4,6 +4,16 @@
  * TRAP: `opacity`, a clip and a transform are pieces that the browser goes through for each picture. A row has only the cuts of
  * its texts.
  */
+
+/*
+ * The ground that the pointer gives to a row. Each part in the row would inherit a normal variable, so each move of the pointer
+ * would make a new style for all of them. Only the toolbar asks for it.
+ */
+@property --nd-items-over {
+  syntax: '*';
+  inherits: false;
+}
+
 @layer nodaic.parts {
   .nd-items {
     overflow: hidden auto;
@@ -211,25 +221,25 @@
 
     @media (hover: hover) {
       &:hover {
-        --nd-over: var(--nd-fill);
-        background: var(--nd-over);
+        --nd-items-over: var(--nd-fill);
+        background: var(--nd-items-over);
       }
     }
 
     &:active {
-      --nd-over: var(--nd-fill-hover);
-      background: var(--nd-over);
+      --nd-items-over: var(--nd-fill-hover);
+      background: var(--nd-items-over);
     }
 
     /* The row of an open context menu */
     &[data-nd-area-open] {
-      --nd-over: var(--nd-highlight);
-      background: var(--nd-over);
+      --nd-items-over: var(--nd-highlight);
+      background: var(--nd-items-over);
     }
 
     &[data-current] {
-      --nd-over: var(--nd-row-selected);
-      background: var(--nd-over);
+      --nd-items-over: var(--nd-row-selected);
+      background: var(--nd-items-over);
 
       &::before {
         content: '';
@@ -252,7 +262,7 @@
 
   /* The row and its content are one light card. Its first line is as high as before. */
   .nd-items-row[data-opened] {
-    --nd-over: transparent;
+    --nd-items-over: transparent;
     --nd-items-under: transparent;
     --nd-items-quiet: var(--nd-dim);
     --nd-surface: var(--nd-raised);
@@ -738,8 +748,9 @@
     margin-inline-end: 0.25rem;
     border-radius: var(--nd-radius-s);
     /* With more than one button, it can lie over the end of the title. */
+    --nd-items-over: inherit;
     background:
-      linear-gradient(var(--nd-over, transparent), var(--nd-over, transparent)),
+      linear-gradient(var(--nd-items-over, transparent), var(--nd-items-over, transparent)),
       linear-gradient(var(--nd-items-under, transparent), var(--nd-items-under, transparent)),
       var(--nd-surface);
 

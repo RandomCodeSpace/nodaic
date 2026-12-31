@@ -487,6 +487,30 @@ test('an open card shows its arrow only while a person uses it, and a closed one
   expect(time?.right).toBeLessThanOrEqual(place);
 });
 
+test('a pointer on a row gives no new value to the parts of the row, only to the toolbar', async () => {
+  await render(
+    <Box>
+      <Rows
+        label="Threads"
+        rows={many(6)}
+        onOpen={() => undefined}
+        actions={() => [{ value: 'done', label: 'Done', icon: <PinIcon />, inRow: true }]}
+      />
+    </Box>,
+  );
+  await userEvent.hover(page.getByText('Row 2'));
+  await expect.element(page.getByRole('button', { name: 'Done' })).toBeVisible();
+  const [parts, tools] = ['.nd-items-press, .nd-items-press *', '.nd-row-tools'].map((selector) =>
+    [...(press('r2')?.closest('li')?.querySelectorAll(selector) ?? [])].map((part) =>
+      getComputedStyle(part).getPropertyValue('--nd-items-over'),
+    ),
+  );
+  // With a normal variable, each move of the pointer makes a new style for all of them.
+  expect(new Set(parts)).toEqual(new Set(['']));
+  expect(tools).toHaveLength(1);
+  expect(tools).not.toContain('');
+});
+
 test('letters go to the row that starts with them', async () => {
   const named = ['Ada', 'Bell', 'Boole', 'Curie', 'Bohr one'].map((title, at) => row(at, { title }));
   await render(
