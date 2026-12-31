@@ -46,6 +46,12 @@ row that is turned off, set `off` and say why in a cell. For more than one numbe
 Set `question`. The row keeps its place and its name, the question opens below them, and the safe button takes the place of
 `actions`. It works as a [Question](../forms/question.md).
 
+### Say what happened
+
+Set `answer` after a change in the row, and `null` at rest, as in a [Setting](../forms/setting.md). With `columns`, "Saved" and its "Undo"
+stand on the line of the title. In other lists and in a narrow place, they have a line below the row while they are there. The title and
+the control keep their places.
+
 ### Keep the place of a row that is gone
 
 Set `gone` after an action that a person can take back. The row says what happened and has "Undo". Nothing comes below the pointer.

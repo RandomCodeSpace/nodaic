@@ -1,8 +1,10 @@
 import type { ForwardedRef, ReactElement, ReactNode } from 'react';
+import type { Answer } from './answer.tsx';
 import type { Title } from './closed-types.ts';
 import { cx } from './cx.ts';
 import { given } from './given.ts';
 import { CheckIcon } from './icons.tsx';
+import { ItemAnswer } from './list-answer.tsx';
 import { oneOf } from './one-of.ts';
 import { cancelOnEscape, KeepButton, QuestionText, type RowQuestion } from './question.tsx';
 import { toneOrNone, type Tone } from './tone.ts';
@@ -129,6 +131,11 @@ export interface ListItemProps<Heading extends ReactNode = ReactNode> extends Om
   cells?: ReactNode;
   /** It is turned off, or it waits, so its words are quiet. Say why in a cell or in the text. */
   off?: boolean;
+  /**
+   * What happened to the last change in the row, as in a `Setting`. In a list with `columns`, "Saved" stands on the line of the
+   * title, and `null` keeps the room for it. In other lists, in a narrow place and for a reason, the answer has a line below the row.
+   */
+  answer?: Answer | null | undefined;
   /** It asks in its own place, before it does something that a person cannot take back. The safe button takes the place of `actions`. */
   question?: RowQuestion | null | undefined;
   /** It is gone, and "Undo" stands in its place. Take the item out of the list when `onEnd` runs. */
@@ -145,6 +152,7 @@ export const ListItem = withRef(function ListItem<Heading extends ReactNode>(
     cells,
     actions,
     off = false,
+    answer,
     question,
     gone,
     chosen = false,
@@ -184,6 +192,7 @@ export const ListItem = withRef(function ListItem<Heading extends ReactNode>(
       data-off={off ? '' : undefined}
       data-asks={asks ? '' : undefined}
       data-gone={gone ? '' : undefined}
+      data-answer={answer === undefined ? undefined : given(text) ? 'text' : ''}
     >
       {shown === undefined ? null : <div className="nd-list-mark nd">{shown}</div>}
       <div className="nd-list-body nd">
@@ -192,6 +201,7 @@ export const ListItem = withRef(function ListItem<Heading extends ReactNode>(
       </div>
       {given(cells) && !gone ? <div className="nd-list-cells nd">{cells}</div> : null}
       {buttons === undefined ? null : <div className="nd-list-actions nd">{buttons}</div>}
+      {answer === undefined ? null : <ItemAnswer answer={asks || gone ? null : answer} />}
       {asks ? <QuestionText question={asks} /> : null}
     </li>
   );

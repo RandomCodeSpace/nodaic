@@ -116,6 +116,26 @@
     margin-inline-start: auto;
   }
 
+  /* A line of its own below the row. The row keeps its height above it, so nothing in it moves. */
+  .nd-list-answer {
+    flex: 1 0 100%;
+    min-inline-size: 0;
+    margin-block-start: -0.75rem;
+
+    &:empty {
+      display: none;
+    }
+
+    /* Below the mark and the title. With columns, all of it stands below the title. */
+    .nd-list:not([data-columns]) > .nd-list-item > .nd-list-mark ~ & > .nd-reply {
+      column-gap: 0.75rem;
+    }
+
+    .nd-list[data-compact] > .nd-list-item > & {
+      margin-block-start: 0.125rem;
+    }
+  }
+
   /* The card has its own space around them. */
   .nd-card > .nd-list > .nd-list-item:not([data-chosen]) {
     &:first-child {
@@ -225,11 +245,13 @@
     container: nd-list / inline-size;
     display: grid;
     /* A long button breaks its words before the title has less than this. */
-    grid-template-columns: auto minmax(8rem, 1fr) auto auto;
+    grid-template-columns: [mark] auto [text] minmax(8rem, 1fr) [answer] auto [cells] auto [actions] auto;
 
     & > .nd-list-item {
       display: grid;
-      grid-template-columns: auto minmax(8rem, 1fr) auto minmax(5.5rem, auto);
+      grid-template-columns:
+        [mark] auto [text] minmax(8rem, 1fr) [answer] auto [cells] auto
+        [actions] minmax(5.5rem, auto);
       grid-column: 1 / -1;
       /* 52 px with the space around it. The line keeps this height while a question is below it. */
       grid-template-rows: minmax(2.5rem, auto);
@@ -243,12 +265,12 @@
       }
 
       & > .nd-list-mark {
-        grid-area: 1 / 1;
+        grid-area: 1 / mark;
         margin-inline-end: 0.75rem;
       }
 
       & > .nd-list-body {
-        grid-area: 1 / 2;
+        grid-area: 1 / text / auto / cells;
         line-height: var(--nd-text-m-line);
 
         /* The words have their own direction, and their place has the one of the page. */
@@ -264,18 +286,72 @@
       }
 
       & > .nd-list-cells {
-        grid-area: 1 / 3;
+        grid-area: 1 / cells;
       }
 
       & > .nd-list-actions {
-        grid-area: 1 / 4;
+        grid-area: 1 / actions;
         justify-content: flex-end;
         min-inline-size: 5.5rem;
         margin-inline-start: 0.75rem;
       }
 
       & > .nd-asks {
-        grid-area: 2 / 2 / auto / -1;
+        grid-area: 2 / text / auto / -1;
+      }
+
+      & > .nd-list-answer {
+        grid-area: 2 / text / auto / -1;
+        margin-block-start: 0.125rem;
+      }
+    }
+
+    /* "Saved" on the line of the title. The column has its width before the first answer, so nothing moves. */
+    @container nd-list (inline-size >= 40rem) {
+      & > .nd-list-item[data-answer] {
+        & > .nd-list-body {
+          display: grid;
+          grid-template-columns: minmax(0, 1fr);
+          grid-column-end: answer;
+
+          @supports (grid-template-columns: subgrid) {
+            grid-template-columns: subgrid;
+            grid-column-end: cells;
+          }
+
+          & > .nd-list-title {
+            grid-column: 1;
+          }
+
+          & > .nd-list-text {
+            grid-column: 1 / -1;
+          }
+        }
+
+        & > .nd-list-answer:not([data-lasts]) {
+          grid-area: 1 / answer;
+          justify-self: end;
+          margin-block: 0;
+          padding-inline-start: 0.75rem;
+
+          /* The width of the tick, "Saved" and "Undo" */
+          &::after {
+            content: attr(data-room);
+            display: block;
+            block-size: 0;
+            padding-inline-end: 3rem;
+            font-size: var(--nd-text-s);
+            font-weight: var(--nd-weight-medium);
+            line-height: 0;
+            white-space: nowrap;
+            visibility: hidden;
+          }
+        }
+
+        &[data-answer='text'] > .nd-list-answer:not([data-lasts]) {
+          align-self: start;
+          margin-block-start: -0.0625rem;
+        }
       }
     }
 
@@ -379,12 +455,12 @@
       }
 
       & > .nd-list-cells > .nd-list-cell {
-        grid-column: 2;
+        grid-column: text / cells;
         inline-size: auto;
       }
 
       & > .nd-list-cells > .nd-list-cell[data-numeric] {
-        grid-area: 1 / 3 / auto / -1;
+        grid-area: 1 / cells / auto / -1;
         align-self: start;
         margin-inline-start: 0.75rem;
 
@@ -395,14 +471,15 @@
 
       & > .nd-list-actions {
         /* The first free line: below the number, if there is one */
-        grid-area: auto / 3 / auto / -1;
+        grid-area: auto / cells / auto / -1;
         min-inline-size: 0;
         margin-block: 0;
         overflow-wrap: anywhere;
       }
 
-      & > .nd-asks {
-        grid-area: auto / 2 / auto / -1;
+      & > .nd-asks,
+      & > .nd-list-answer {
+        grid-area: auto / text / auto / -1;
       }
     }
   }

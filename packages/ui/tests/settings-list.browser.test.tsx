@@ -2,7 +2,7 @@ import { useState, type ReactElement } from 'react';
 import { beforeEach, describe, expect, onTestFinished, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
-import { Button, GitBranchIcon, List, ListCell, ListItem } from '../src/index.ts';
+import { Button, GitBranchIcon, List, ListCell, ListItem, Switch, type Answer } from '../src/index.ts';
 import { finger, small } from './finger.ts';
 import { expectNoFaults, setLook } from './setup.ts';
 
@@ -216,6 +216,99 @@ describe('a list with columns', () => {
     list?.dispatchEvent(new PointerEvent('pointerleave'));
     expect(gone).toHaveBeenCalledTimes(1);
     await screen.unmount();
+  });
+});
+
+const answers: Record<'saving' | 'saved' | 'refused', Answer> = {
+  saving: { kind: 'saving' },
+  saved: { kind: 'saved', onUndo: nothing },
+  refused: { kind: 'refused', text: 'Not saved. It is still off.', onRetry: nothing },
+};
+
+function Servers({ answer, columns }: { answer?: Answer | null; columns: boolean }): ReactElement {
+  const rows = (
+    <>
+      {['one', undefined].map((text) => (
+        <ListItem
+          key={text ?? 'none'}
+          mark={<GitBranchIcon />}
+          title={`Server ${text ?? 'two'}`}
+          cells={
+            columns ? (
+              <>
+                <ListCell>Local</ListCell>
+                <ListCell numeric>12</ListCell>
+              </>
+            ) : undefined
+          }
+          actions={<Switch aria-label={`Use ${text ?? 'two'}`} />}
+          answer={answer}
+        >
+          {text}
+        </ListItem>
+      ))}
+    </>
+  );
+  return columns ? <List columns>{rows}</List> : <List>{rows}</List>;
+}
+
+/** Where the parts of each row are, from the top of the row. */
+const placesInRows = (): number[][] =>
+  all('.nd-list-item').flatMap((row) => {
+    const { top } = row.getBoundingClientRect();
+    return ['.nd-list-title', '.nd-list-text', '.nd-list-cell', '.nd-switch'].flatMap((one) =>
+      [...row.querySelectorAll(one)].map((part) => {
+        const box = part.getBoundingClientRect();
+        return [box.left, box.top - top, box.width, box.height].map(Math.round);
+      }),
+    );
+  });
+
+describe('an answer in a row', () => {
+  test.each([
+    [900, true],
+    [360, true],
+    [900, false],
+    [360, false],
+  ])('moves nothing in the row, in %s px, with columns: %s', async (width, columns) => {
+    await page.viewport(width, 700);
+    const screen = await render(<Servers columns={columns} answer={null} />);
+    const [places, high] = [placesInRows(), heights('.nd-list-item')];
+    for (const [kind, answer] of Object.entries(answers)) {
+      await screen.rerender(<Servers columns={columns} answer={answer} />);
+      expect(placesInRows()).toEqual(places);
+      // In columns with much room, only a reason has a line of its own.
+      if (columns && width === 900 && kind !== 'refused') expect(heights('.nd-list-item')).toEqual(high);
+      else expect(heights('.nd-list-item')[0]).toBeGreaterThan((high[0] ?? 0) + 20);
+      const [reply, title, text] = ['.nd-reply', '.nd-list-title', '.nd-list-text'].map((one) =>
+        all(one)[0]?.getBoundingClientRect(),
+      );
+      const isBeside = (reply?.left ?? 0) >= (title?.right ?? Infinity);
+      expect(isBeside || (reply?.top ?? 0) >= (text?.bottom ?? Infinity)).toBe(true);
+    }
+    expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(width);
+    await expectNoFaults();
+    await screen.rerender(<Servers columns={columns} answer={null} />);
+    expect(heights('.nd-list-item')).toEqual(high);
+  });
+
+  test('a row without an answer keeps its places in a list that has one', async () => {
+    const screen = await render(<Servers columns />);
+    const before = placesInRows();
+    await screen.rerender(<Servers columns answer={null} />);
+    expect(placesInRows()).toEqual(before);
+  });
+
+  test('a screen reader hears it with the title, and "Undo" gives the focus back', async () => {
+    const screen = await render(<Servers columns answer={null} />);
+    await screen.rerender(<Servers columns answer={answers.saved} />);
+    await expect
+      .poll(() => document.querySelector('[role="status"]')?.textContent)
+      .toMatch(/Server (one|two): Saved/);
+    const undo = button('Undo').first();
+    await expect.element(undo).toHaveAccessibleDescription('Server one');
+    await undo.click();
+    await expect.element(page.getByRole('switch', { name: 'Use one' })).toHaveFocus();
   });
 });
 
