@@ -245,13 +245,16 @@ describe('the words of an entry', () => {
     await render(<Conversation entries={talk} />, { wrapper: Box });
     document.querySelector<HTMLElement>('.nd-conversation-view')?.focus();
     await userEvent.keyboard('{Control>}a{/Control}');
-    const data = new DataTransfer();
-    document.activeElement?.dispatchEvent(
-      new ClipboardEvent('copy', { bubbles: true, cancelable: true, clipboardData: data }),
+    let copied = '';
+    document.addEventListener(
+      'copy',
+      ({ clipboardData }) => {
+        copied = clipboardData?.getData('text/plain') ?? '';
+      },
+      { once: true },
     );
-    expect(data.getData('text/plain')).toBe(
-      'a.txt\nLook\n\nSurvey May I? Yes\n\nReady\n  Ran npm test Exit 1\n  Ran',
-    );
+    await userEvent.keyboard('{Control>}c{/Control}');
+    expect(copied).toBe('a.txt\nLook\n\nSurvey May I? Yes\n\nReady\n  Ran npm test Exit 1\n  Ran');
   });
 });
 
