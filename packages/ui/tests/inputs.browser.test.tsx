@@ -20,6 +20,7 @@ import {
   RadioGroup,
   RangeSlider,
   Rating,
+  SearchInput,
   Segmented,
   Select,
   Slider,
@@ -980,4 +981,16 @@ test('the edge of a field with a fault stays whole while the field has the focus
   if (!box) throw new Error('No box');
   expect(getComputedStyle(box).boxShadow).toContain('1.5px inset');
   expect(getComputedStyle(box).outlineStyle).toBe('solid');
+});
+
+test('a search is as high as the button in whose place it opens', async () => {
+  await render(
+    <>
+      <Button>Search</Button>
+      <SearchInput label="Search the list" />
+    </>,
+  );
+  const height = document.querySelector('.nd-button')?.getBoundingClientRect().height;
+  expect(height).toBe(32);
+  expect(document.querySelector('.nd-search')?.getBoundingClientRect().height).toBe(height);
 });

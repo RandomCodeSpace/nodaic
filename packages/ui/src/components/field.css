@@ -217,7 +217,9 @@
       pointer-events: none;
     }
 
+    /* As a part of a line of text, it would have the space for the letters below it, and the search would be higher. */
     & > .nd-input {
+      display: block;
       padding-inline-start: 2.125rem;
     }
 
