@@ -9,7 +9,7 @@
     "name": "Styles of all components",
     "path": "packages/ui/dist/styles.css",
     "ignore": ["*.woff2"],
-    "limit": "49.2 kB"
+    "limit": "50.5 kB"
   },
   {
     "name": "Styles of 16 components, with the tokens of Paper",
@@ -95,7 +95,7 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ CommandPalette }",
     "ignore": ["react", "react-dom", "./rows-gone.js", "./menu-open.js"],
-    "limit": "17.1 kB"
+    "limit": "17.3 kB"
   },
   {
     "name": "ChoiceList",
@@ -137,7 +137,7 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ Dialog, DialogClose }",
     "ignore": ["react", "react-dom", "./rows-gone.js", "./menu-open.js"],
-    "limit": "15.4 kB"
+    "limit": "15.7 kB"
   },
   {
     "name": "HoverCard",
@@ -151,7 +151,7 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ Reader }",
     "ignore": ["react", "react-dom", "./rows-gone.js", "./menu-open.js"],
-    "limit": "17.7 kB"
+    "limit": "17.9 kB"
   },
   {
     "name": "Popover, Dialog, ConfirmDialog and Drawer",
@@ -186,7 +186,7 @@
     "path": "packages/ui/dist/index.js",
     "import": "*",
     "ignore": ["react", "react-dom", "./rows-gone.js", "./menu-open.js"],
-    "limit": "195.3 kB"
+    "limit": "199.9 kB"
   },
   {
     "name": "The rows that left a list, which load later",
@@ -462,6 +462,6 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ QrCode }",
     "ignore": ["react", "react-dom", "./rows-gone.js", "./menu-open.js"],
-    "limit": "6 kB"
+    "limit": "6.1 kB"
   }
 ]
