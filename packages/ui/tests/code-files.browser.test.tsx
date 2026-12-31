@@ -682,6 +682,15 @@ describe('long lines', () => {
     expect(find('.nd-listing-box').scrollLeft).toBe(200);
   });
 
+  test('wrap in a sheet of each width, and `wrap` can say no', async () => {
+    const screen = await render(<View files={two} variant="sheet" />);
+    await rest();
+    expect(find('.nd-listing-box').dataset['ndMode']).toBe('wrap');
+    await screen.rerender(<View files={two} variant="sheet" wrap={false} />);
+    await rest();
+    expect(find('.nd-listing-box').dataset['ndMode']).toBe('side');
+  });
+
   test('of many letters do not stop the page', async () => {
     const code = ['a', 'x'.repeat(300_000), 'b'];
     await render(<View files={[{ path: 'a.min.js', code }]} wrap />);

@@ -154,7 +154,10 @@ interface CodeFilesBase<Label extends string> extends Omit<
   heads?: boolean | undefined;
   /** Shows the status as a tag. Without it, a tag shows for each status but `changed`, because that is the normal one. */
   statusTag?: boolean | undefined;
-  /** Breaks long lines. Without a value, only a narrow view does it. In a wide one, each file scrolls to the side alone. */
+  /**
+   * Breaks long lines. Without a value, a `sheet` and a narrow view do it. In a wide view of a different `variant`, each file scrolls
+   * to the side alone.
+   */
   wrap?: boolean | undefined;
   /**
    * The old lines at the left and the new ones at the right, in a view of 1,100 px and more. In a more narrow one, and for a
@@ -421,7 +424,7 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
     return room > 0 ? [...plan.pieces, { kind: 'room', key: roomKey, file: '', height: room }] : plan.pieces;
   }, [plan, isCut, room]);
 
-  const breaks = (width: number): boolean => wrap ?? width < narrow;
+  const breaks = (width: number): boolean => wrap ?? (isSheet || width < narrow);
   const guess = (piece: CodePiece, width: number): number =>
     guessHeight(
       piece,
