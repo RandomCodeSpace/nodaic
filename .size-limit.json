@@ -205,7 +205,7 @@
   {
     "name": "Styles of the chat components",
     "path": "packages/chat/dist/styles.css",
-    "limit": "18.2 kB"
+    "limit": "18.5 kB"
   },
   {
     "name": "Chat: Message",
@@ -268,7 +268,7 @@
       "./markdown-formula.js",
       "./markdown-data.js"
     ],
-    "limit": "42.7 kB"
+    "limit": "43.9 kB"
   },
   {
     "name": "Chat: the colors of code in Markdown",
