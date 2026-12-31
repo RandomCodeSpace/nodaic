@@ -34,6 +34,24 @@ Set `running` while an answer arrives. The send button becomes a red stop button
 
 With `sendWhileRunning`, the user can also write the next message. The two buttons are then side by side.
 
+## Show what works now
+
+`live` puts a line at the top edge of the field while something works: one word for the state, what it works on, and the time
+since the start. `progress` adds a small bar with its words at the end. Each of the two can be a button, for example to show
+the steps and the list of tasks.
+
+[What works now, and how far it is](../../examples/composer/live.tsx)
+
+If the work waits for the person, for example for an answer, set `tone` to `attention`: the point then stands still, and the
+line has the color of what needs a person. When the work ends, remove `live`. If a button of the line had the focus, the text of
+the field gets it.
+
+The point in this line is the one mark in a page that moves. So give the `Conversation` no line for the turn that runs, and use a
+[Dot](../components/data/dot.md) with the tone `work` for all other work. Keep the same object in `live` while nothing changes:
+then a letter in the draft does not draw the line again.
+
+On a phone, a page often has no room for a panel with more facts. A narrow field shows `counts` in a second line.
+
 ## Give a second way to send
 
 `sendOptions` adds a menu to the send button. Ctrl+Enter, or Cmd+Enter on a Mac, does the first option. Each option
@@ -180,6 +198,10 @@ name. In the list of suggestions, the arrow keys move, Enter or Tab selects, and
 [ComposerTool](../../../packages/chat/src/components/composer-tools.tsx#ComposerTool)
 
 [ComposerMark](../../../packages/chat/src/components/composer-field.tsx#ComposerMark)
+
+[ComposerLive](../../../packages/chat/src/components/composer-live.tsx#ComposerLive)
+
+[ComposerProgress](../../../packages/chat/src/components/composer-live.tsx#ComposerProgress)
 
 [SuggestionsProps](../../../packages/chat/src/components/suggestions.tsx#SuggestionsProps)
 

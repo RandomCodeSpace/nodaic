@@ -2,6 +2,7 @@
 @layer nodaic.guard, nodaic.base, nodaic.look, nodaic.text, nodaic.parts;
 
 @import './base.css';
+@import './components/composer-live.css';
 @import './components/composer.css';
 @import './components/conversation-list.css';
 @import './components/conversation.css';

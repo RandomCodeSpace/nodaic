@@ -291,7 +291,13 @@ describe('a conversation from data', () => {
   test('one toolbar and one menu serve all entries', async () => {
     const onAction = vi.fn();
     const actions = vi.fn((entry: Entry) => [
-      { value: 'copy', label: 'Copy the text', icon: <CopyIcon />, copies: `Text of ${entry.id}` },
+      {
+        value: 'copy',
+        label: 'Copy the text',
+        icon: <CopyIcon />,
+        inRow: true,
+        copies: `Text of ${entry.id}`,
+      },
       { value: 'edit', label: 'Edit', off: entry.id === 't1 user' ? undefined : 'The turn still runs.' },
       { value: 'remove', label: 'Remove', danger: true },
     ]);

@@ -1,0 +1,141 @@
+/* The top edge of the message field while something works: `composer-live.tsx`. */
+@layer nodaic.parts {
+  /* It also covers the clear border of the field, so its ground comes to the line around the field. */
+  .nd-live {
+    --nd-live-wash: var(--nd-work-wash);
+    --nd-live-line: var(--nd-work);
+    --nd-live-text: var(--nd-work-text);
+    container: nd-live / inline-size;
+    min-inline-size: 0;
+    margin: calc(-0.375rem - 1px) calc(-0.375rem - 1px) 0.125rem;
+    border-block-end: 1px solid color-mix(in srgb, var(--nd-live-line) 16%, var(--nd-surface));
+    border-radius: var(--nd-radius-window) var(--nd-radius-window) 0 0;
+    background: color-mix(in srgb, var(--nd-live-wash) 45%, var(--nd-surface));
+    font-size: var(--nd-text-s);
+    line-height: var(--nd-text-s-line);
+
+    &[data-tone='attention'] {
+      --nd-live-wash: var(--nd-attention-wash);
+      --nd-live-line: var(--nd-attention);
+      --nd-live-text: var(--nd-attention-text);
+    }
+
+    /* Here, the border shows. */
+    @media (forced-colors: active) {
+      margin: -0.375rem -0.375rem 0.125rem;
+    }
+  }
+
+  .nd-live-row {
+    display: flex;
+    min-block-size: 2.25rem;
+
+    @media (pointer: coarse) {
+      min-block-size: 2.75rem;
+    }
+  }
+
+  .nd-live-line,
+  .nd-live-far {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--nd-live-text);
+    font: inherit;
+    font-variant-numeric: tabular-nums;
+    text-align: start;
+
+    &:is(button) {
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--nd-focus);
+      outline-offset: -3px;
+    }
+
+    & > .nd-icon {
+      flex: none;
+      margin-inline-start: -0.25rem;
+      color: var(--nd-dim);
+      font-size: 0.875rem;
+    }
+
+    @media (hover: hover) {
+      &:is(button):hover {
+        color: var(--nd-ink);
+
+        & > .nd-icon {
+          color: var(--nd-ink);
+        }
+      }
+    }
+  }
+
+  /* Its words start where the words of the draft start. */
+  .nd-live-line {
+    flex: 1 1 0;
+    min-inline-size: 0;
+    padding-inline: var(--nd-conversation-inset, 0.9375rem) 0.875rem;
+  }
+
+  .nd-live-far {
+    flex: none;
+    gap: 0.625rem;
+    padding-inline: 0.75rem 0.875rem;
+    color: var(--nd-ink);
+    font-weight: var(--nd-weight-medium);
+    white-space: nowrap;
+  }
+
+  .nd-live-state {
+    flex: none;
+    font-weight: var(--nd-weight-strong);
+  }
+
+  .nd-live-text {
+    flex: 0 1 auto;
+    min-inline-size: 0;
+    overflow: hidden;
+    color: var(--nd-ink);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+
+    &[data-code] {
+      color: var(--nd-text);
+      font-family: var(--nd-font-mono);
+      font-size: 0.92em;
+    }
+  }
+
+  .nd-live-time {
+    flex: none;
+    color: var(--nd-dim);
+  }
+
+  .nd-live-counts {
+    display: none;
+    gap: 0.25rem 1.125rem;
+    padding: 0.5rem var(--nd-conversation-inset, 0.9375rem);
+    border-block-start: 1px solid color-mix(in srgb, var(--nd-live-line) 16%, var(--nd-surface));
+    background: var(--nd-surface);
+    color: var(--nd-dim);
+  }
+
+  @container nd-live (inline-size < 30rem) {
+    .nd-live-counts {
+      display: flex;
+      flex-wrap: wrap;
+    }
+
+    /* Without room, the text of now is a part of a word. The press on the line shows it. */
+    .nd-live-row:has(> .nd-live-far) .nd-live-text {
+      display: none;
+    }
+  }
+}

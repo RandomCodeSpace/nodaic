@@ -9,6 +9,7 @@ import {
   FileCard,
   Message,
   Suggestions,
+  type ComposerLive,
   type ComposerMark,
   type ComposerProps,
 } from '../src/index.ts';
@@ -382,6 +383,141 @@ function Question({ hide }: { hide?: ComposerProps['hide'] }): ReactElement {
     />
   );
 }
+
+describe('what works now', () => {
+  const live: ComposerLive = {
+    state: 'Thinking',
+    text: 'Check the contrast of the colors',
+    since: Date.now() - 18_000,
+    onOpen: vi.fn(),
+    openLabel: 'Show the steps',
+    progress: {
+      label: 'Todos',
+      text: '1 of 3',
+      states: [
+        { value: 'done', label: 'done', tone: 'success' },
+        { value: 'runs', label: 'running', tone: 'work' },
+        { value: 'open', label: 'open', free: true },
+      ],
+      items: ['open', 'done', 'runs'],
+      onOpen: vi.fn(),
+    },
+    counts: '3 agents, 1 failed',
+  };
+  const Page = ({ width, ...props }: Partial<ComposerProps> & { width: number }): ReactElement => (
+    <div
+      ref={(element) => {
+        if (element) element.style.inlineSize = `${String(width)}px`;
+      }}
+    >
+      <Composer onSend={nothing} onFiles={nothing} live={live} {...(props as object)} />
+    </div>
+  );
+
+  test('is the top edge of the field, with two buttons and one mark that moves', async () => {
+    setLook('paper', 'light');
+    await render(<Page width={700} />);
+    const [head, card] = ['.nd-live', '.nd-composer'].map((part) => find(part).getBoundingClientRect());
+    expect([head?.left, head?.top, head?.right].map((side) => Math.round(side ?? 0))).toEqual(
+      [card?.left ?? 0, card?.top ?? 0, card?.right ?? 0].map(Math.round),
+    );
+    expect(find('.nd-live-row').getBoundingClientRect().height).toBe(36);
+    expect(document.querySelectorAll('.nd-spinner')).toHaveLength(1);
+    // The time is not in the name, because it changes each second.
+    const steps = page.getByRole('button', {
+      name: 'Thinking Check the contrast of the colors Show the steps',
+      exact: true,
+    });
+    expect(steps.element().textContent).toMatch(
+      /^Thinking Check the contrast of the colors\d+s Show the steps$/,
+    );
+    await steps.click();
+    expect(live.onOpen).toHaveBeenCalledOnce();
+    await page.getByRole('button', { name: 'Todos: 1 of 3' }).click();
+    expect(live.progress?.onOpen).toHaveBeenCalledOnce();
+    expect(find('.nd-live-counts').getClientRects()).toHaveLength(0);
+    // The words start where the draft starts.
+    const start = (part: string): number => {
+      const element = find(part);
+      return element.getBoundingClientRect().left + parseFloat(getComputedStyle(element).paddingInlineStart);
+    };
+    expect(start('.nd-live-line')).toBeCloseTo(start('.nd-composer-text'), 0);
+    await expectNoFaults();
+  });
+
+  test('a narrow field shows the counts in a second line, and no part of the text', async () => {
+    await render(<Page width={358} />);
+    expect(find('.nd-live-text').getClientRects()).toHaveLength(0);
+    await expect.element(page.getByText('3 agents, 1 failed')).toBeVisible();
+    const { scrollWidth, clientWidth } = find('.nd-live');
+    expect(scrollWidth).toBe(clientWidth);
+  });
+
+  test('a long command is cut, and the time and the arrow stay', async () => {
+    const command = 'go test ./internal/delivery/queue/... -run TestClaim -count 20 '.repeat(3);
+    await render(
+      <Page
+        width={358}
+        live={{ state: 'Running tests', text: command, code: true, since: 0, onOpen: nothing }}
+      />,
+    );
+    const line = find('.nd-live-line').getBoundingClientRect();
+    for (const part of ['.nd-live-text', '.nd-live-time', '.nd-live-line > .nd-icon']) {
+      const box = find(part).getBoundingClientRect();
+      expect(box.width, part).toBeGreaterThan(10);
+      expect(box.right, part).toBeLessThanOrEqual(line.right - 12);
+    }
+  });
+
+  test('what waits for the person has a still point in its color', async () => {
+    setLook('paper', 'light');
+    await render(<Page width={700} live={{ ...live, state: 'Needs an answer', tone: 'attention' }} />);
+    expect(document.querySelectorAll('.nd-live .nd-spinner')).toHaveLength(0);
+    expect(document.querySelectorAll('.nd-live .nd-dot[data-tone="attention"]')).toHaveLength(1);
+    expect(getComputedStyle(find('.nd-live-state')).color).toBe('rgb(122, 52, 0)');
+    await expectNoFaults();
+  });
+
+  test('gives its focus to the text when it goes away, and takes no focus that is elsewhere', async () => {
+    const screen = await render(<Page width={700} />);
+    const steps = page.getByRole('button', { name: /^Thinking/ });
+    const text = page.getByRole('textbox');
+    const without = (part: Partial<ComposerLive> | undefined): Promise<void> =>
+      screen.rerender(<Page width={700} live={part && { ...live, ...part }} />);
+    await steps.click();
+    await expect.element(steps).toHaveFocus();
+    await without(undefined);
+    await expect.element(text).toHaveFocus();
+    // Only the bar goes away.
+    await without({});
+    await page.getByRole('button', { name: 'Todos: 1 of 3' }).click();
+    await without({ progress: undefined });
+    await expect.element(text).toHaveFocus();
+    await without({});
+    const send = page.getByRole('button', { name: 'Add files' });
+    send.element().focus();
+    await without(undefined);
+    await expect.element(send).toHaveFocus();
+  });
+
+  test('without a press, it has no button, and a letter in the draft does not draw it again', async () => {
+    const reads = vi.fn(() => 'Working');
+    const own = Object.defineProperty({ progress: { ...live.progress, onOpen: undefined } }, 'state', {
+      get: reads,
+      enumerable: true,
+    });
+    // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- it counts the drawings
+    await render(<Page width={700} live={own as unknown as ComposerLive} />);
+    await expect.element(page.getByText('Working')).toBeVisible();
+    expect(document.querySelectorAll('.nd-live button')).toHaveLength(0);
+    await expect
+      .element(page.getByRole('img', { name: 'Todos: 1 done, 1 running, 1 open' }))
+      .toBeInTheDocument();
+    const before = reads.mock.calls.length;
+    await page.getByRole('textbox').fill('abc');
+    expect(reads.mock.calls.length).toBe(before);
+  });
+});
 
 describe('above the text', () => {
   test('a high part scrolls, and the text keeps its place', async () => {

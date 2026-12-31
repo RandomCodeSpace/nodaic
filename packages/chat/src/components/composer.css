@@ -36,10 +36,11 @@
       box-shadow: var(--nd-composer-edge);
     }
 
+    /* Outside, because the head of the field covers its inner edge. */
     &[data-invalid],
     &[data-invalid]:has(.nd-composer-text:focus) {
       box-shadow:
-        inset 0 0 0 1.5px var(--nd-danger),
+        0 0 0 1.5px var(--nd-danger),
         var(--nd-composer-edge);
     }
 

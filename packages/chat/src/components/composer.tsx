@@ -38,6 +38,7 @@ import {
   type ReactElement,
   type ReactNode,
 } from 'react';
+import { LiveHead, type ComposerLive } from './composer-live.tsx';
 import { ComposerField, type ComposerMark, type ComposerTextArea } from './composer-field.tsx';
 import { ComposerTools, type ComposerTool } from './composer-tools.tsx';
 import { FilesContext } from './files-context.ts';
@@ -46,6 +47,7 @@ import { useChatWords } from './words.tsx';
 import type { NativeProps } from '@nodaic/ui';
 
 export type { ComposerMark, ComposerTextArea } from './composer-field.tsx';
+export type { ComposerLive, ComposerProgress } from './composer-live.tsx';
 export type { ComposerTool } from './composer-tools.tsx';
 
 /** One more way to send, for example "Put it in the queue". */
@@ -82,6 +84,11 @@ interface ComposerBase extends Omit<NativeProps<'form'>, 'children' | 'defaultVa
    * `preventDefault()` stops the work of the composer.
    */
   textArea?: ComposerTextArea;
+  /**
+   * What works now, as the top edge of the field: the one mark that moves, what it does, the time, and how far it is. Then
+   * the conversation needs no line for the turn that runs. Keep the same object while nothing changes.
+   */
+  live?: ComposerLive | undefined;
   /** What is above the text, for example a quoted text or a question. It scrolls if it is high. */
   above?: ReactNode;
   /**
@@ -214,6 +221,7 @@ export const Composer = withRef(function Composer(
     onFiles,
     accept,
     filesOff,
+    live,
     above,
     aboveScroll = true,
     raised = false,
@@ -421,6 +429,7 @@ export const Composer = withRef(function Composer(
       onDragLeave={leave}
       onDrop={dropped}
     >
+      {live ? <LiveHead live={live} area={area} /> : null}
       {above || attachments ? (
         <Above scrolls={aboveScroll}>
           {above}

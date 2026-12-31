@@ -80,6 +80,25 @@ export const parts: Partial<Record<keyof typeof chat, ReactElement<RefAttributes
       onFiles={() => undefined}
       attachments={<chat.FileCard name="trace.zip" progress={0.4} onRemove={() => undefined} />}
       above={<p>A quoted text</p>}
+      live={{
+        state: 'Thinking',
+        text: 'Check the contrast of the colors',
+        since: Date.now() - 18_000,
+        onOpen: () => undefined,
+        openLabel: 'Show the steps',
+        progress: {
+          label: 'Todos',
+          text: '1 of 3',
+          states: [
+            { value: 'done', label: 'done', tone: 'success' },
+            { value: 'runs', label: 'running', tone: 'work' },
+            { value: 'open', label: 'open', free: true },
+          ],
+          items: ['done', 'runs', 'open'],
+          onOpen: () => undefined,
+        },
+        counts: '3 agents',
+      }}
       marks={() => [{ from: 0, to: 6 }]}
       start={<Button>Tools</Button>}
       tools={[{ id: 'search', button: <Button>Search</Button>, item: <MenuItem>Search</MenuItem> }]}
