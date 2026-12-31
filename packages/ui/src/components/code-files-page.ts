@@ -1,6 +1,7 @@
 // What of the files is in the page, and how high the rest is. Only data: nothing here knows the page.
 import {
   linesIn,
+  rowsIn,
   findLine,
   sliceAt,
   type CodePiece,
@@ -20,6 +21,8 @@ const smallLimit = 400;
 export const narrow = 768;
 /** Below this one, a line has one number. */
 export const phone = 416;
+/** From this width of the view, the old and the new lines have room beside each other. */
+export const wide = 1100;
 
 // --- The size of the letters ---
 
@@ -27,9 +30,11 @@ export interface Size {
   width: number;
   /** The width of a letter. */
   letter: number;
+  /** The width of the view, with its edges and its bar. */
+  view: number;
 }
 /** Until the first view was in a page. The server has the same numbers. */
-export const unknownSize: Size = { width: 900, letter: 7.8 };
+export const unknownSize: Size = { width: 900, letter: 7.8, view: 900 };
 
 const cellsKnown = new WeakMap<readonly Slice[], number>();
 /** The letters of the longest line. */
@@ -48,23 +53,27 @@ export function mostCells({ slices }: FilePlan): number {
 }
 
 /** How many letters a row has. The numbers are the ones of the CSS. */
-export function columnsOf({ digits, isCode }: FilePlan, { width, letter }: Size, isSheet: boolean): number {
+export function columnsOf(
+  { digits, isCode, two }: FilePlan,
+  { width, letter }: Pick<Size, 'width' | 'letter'>,
+  isSheet: boolean,
+): number {
   const number = Math.max(2, Math.min(digits, 7)) * letter;
   const side = isCode
     ? number + 26
     : isSheet
       ? number + 18 + 26
-      : width < phone
+      : two || width < phone
         ? number + 12 + 28
         : (number + 12) * 2 + 8 + 28;
-  return Math.max(1, Math.floor((width - 2 - side - 12) / letter));
+  return Math.max(1, Math.floor(((two ? width / 2 : width) - 2 - side - 12) / letter));
 }
 
 /** The height that a piece can have. The numbers are the ones of the CSS. */
 export function guessHeight(
   piece: CodePiece,
   file: FilePlan | undefined,
-  size: Size,
+  size: Pick<Size, 'width' | 'letter'>,
   { breaks, isSheet }: { breaks: boolean; isSheet: boolean },
 ): number {
   if (piece.kind === 'room') return piece.height;
@@ -78,14 +87,18 @@ export function guessHeight(
   if (piece.kind === 'reverted') return 32;
   if (piece.kind === 'gone') return (piece.open ? piece.lines.length : piece.last ? 1 : 0) * row;
   if (piece.kind !== 'lines') return piece.kind === 'place' ? 80 : 45;
-  if (!breaks || !file) return (piece.to - piece.from) * row;
+  if (!file || (!breaks && !file.two)) return (piece.to - piece.from) * row;
   // The next rows of a line start farther in.
   const columns = Math.max(1, columnsOf(file, size, isSheet) - 4);
-  let rows = 0;
-  for (let at = piece.from; at < piece.to; at += 1) {
+  const heightOf = (at: number): number => {
     const text = piece.source.text(at);
-    rows += text.length * 4 <= columns ? 1 : rowsOf(Math.min(longestLine, cellsOf(text)), columns, 4);
-  }
+    return text.length * 4 <= columns ? 1 : rowsOf(Math.min(longestLine, cellsOf(text)), columns, 4);
+  };
+  let rows = 0;
+  if (file.two)
+    for (const pair of rowsIn(piece) ?? [])
+      rows += Math.max(...pair.map((at) => (at < 0 ? 1 : heightOf(piece.from + at))));
+  else for (let at = piece.from; at < piece.to; at += 1) rows += heightOf(at);
   return rows * row;
 }
 

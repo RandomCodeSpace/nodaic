@@ -972,6 +972,23 @@
       text-align: center;
     }
 
+    /* With two sides, only the line below the pointer has it. */
+    .nd-listing-box[data-nd-two][data-nd-press='place'] {
+      & .nd-listing-side:not([aria-hidden]):hover + .nd-listing-text::before,
+      & .nd-listing-side + .nd-listing-text:not([aria-hidden]):hover::before {
+        content: '+';
+        inline-size: 1.125rem;
+        block-size: 1.125rem;
+        margin-inline: calc(0.375rem - var(--nd-listing-signs)) calc(var(--nd-listing-signs) - 1.5rem);
+        padding: 0;
+        border-radius: var(--nd-radius-xs);
+        background: var(--nd-accent-fill);
+        color: var(--nd-on-accent);
+        line-height: 1.125rem;
+        text-align: center;
+      }
+    }
+
     .nd-listing-box[data-nd-press='choose'] .nd-listing-side:hover {
       color: var(--nd-ink);
       text-decoration: underline;
@@ -1228,9 +1245,175 @@
       inline-size: var(--nd-listing-number);
     }
 
-    & .nd-listing-line[data-nd-kind='removed'] > .nd-listing-side::after {
+    & .nd-listing-side[data-nd-old]:not([data-nd-new])::after {
       content: attr(data-nd-old);
     }
+  }
+
+  /*
+   * Old lines at the left and new ones at the right. The row draws the ground of both sides as one picture, and an empty side is
+   * room without an element. So a row has five elements, or three with one side.
+   */
+  .nd-listing-box[data-nd-two] {
+    & .nd-listing-line::before {
+      content: none;
+    }
+
+    & .nd-listing-line[data-nd-left],
+    & .nd-listing-line[data-nd-right] {
+      background: linear-gradient(
+        90deg,
+        var(--nd-listing-left, transparent) 50%,
+        var(--nd-listing-right, transparent) 50%
+      );
+    }
+
+    & .nd-listing-line[data-nd-left='removed'] {
+      --nd-listing-left: var(--nd-diff-removed);
+    }
+
+    & .nd-listing-line[data-nd-right='added'] {
+      --nd-listing-right: var(--nd-diff-added);
+    }
+
+    & .nd-listing-line[data-nd-left='none'] {
+      --nd-listing-left: var(--nd-pane-code);
+      padding-inline-start: 50%;
+    }
+
+    & .nd-listing-line[data-nd-right='none'] {
+      --nd-listing-right: var(--nd-pane-code);
+      padding-inline-end: 50%;
+    }
+
+    /* As in one column: a changed line keeps its clean green or red after a jump. */
+    & .nd-listing-line[data-nd-left][data-nd-flash]::after,
+    & .nd-listing-line[data-nd-right][data-nd-flash]::after {
+      content: none;
+    }
+
+    & .nd-listing-side,
+    & .nd-listing-text {
+      &[data-nd-kind='added'] {
+        --nd-listing-sign: var(--nd-added);
+        --nd-listing-mark: var(--nd-diff-added-word);
+        color: var(--nd-diff-added-text);
+      }
+
+      &[data-nd-kind='removed'] {
+        --nd-listing-sign: var(--nd-removed);
+        --nd-listing-mark: var(--nd-diff-removed-word);
+        color: var(--nd-diff-removed-text);
+      }
+
+      &[data-tone]:not([data-nd-kind]) {
+        background: var(--nd-tone-wash);
+      }
+
+      &[data-nd-chosen]:not([data-nd-kind]) {
+        background: var(--nd-row-selected);
+      }
+    }
+
+    & .nd-listing-side {
+      /* The sign lies above it. */
+      position: static;
+      color: var(--nd-listing-sign, var(--nd-line-number));
+
+      &[data-nd-chosen],
+      &[data-nd-goal] {
+        color: var(--nd-ink);
+        box-shadow: inset 0.1875rem 0 var(--nd-accent);
+
+        @media (forced-colors: active) {
+          border-inline-start: 0.1875rem solid Highlight;
+        }
+      }
+
+      &[data-nd-goal] {
+        font-weight: var(--nd-weight-strong);
+
+        &:not([data-nd-chosen]) {
+          box-shadow: inset 0.125rem 0 var(--nd-accent);
+        }
+      }
+
+      &[data-tone] {
+        color: var(--nd-tone-text);
+        box-shadow: inset 0.1875rem 0 var(--nd-tone);
+
+        @media (forced-colors: active) {
+          border-inline-start: 0.1875rem solid CanvasText;
+        }
+      }
+    }
+
+    /* The sign takes no room from the text, and it is not a part of it. */
+    & .nd-listing-text::before {
+      display: inline-block;
+      box-sizing: border-box;
+      inline-size: var(--nd-listing-signs);
+      margin-inline-start: calc(var(--nd-listing-signs) * -1);
+      padding-inline-start: 0.6875rem;
+      color: var(--nd-listing-sign);
+      font-weight: 600;
+      text-indent: 0;
+    }
+
+    & .nd-listing-text[data-nd-kind='added']::before {
+      content: '+';
+
+      @supports (content: '+' / 'added') {
+        content: '+' / var(--nd-listing-added, 'added');
+      }
+    }
+
+    & .nd-listing-text[data-nd-kind='removed']::before {
+      content: '−';
+
+      @supports (content: '−' / 'removed') {
+        content: '−' / var(--nd-listing-removed, 'removed');
+      }
+    }
+
+    & .nd-listing-text[data-nd-kind='no-newline'] {
+      color: var(--nd-dim);
+      font-family: var(--nd-font);
+      font-style: italic;
+    }
+
+    /* The line between the sides: one for each slice, because one for each row costs more. */
+    & > .nd-listing-slice:not([data-nd-away]),
+    & > .nd-listing-place[data-nd-side] {
+      position: relative;
+
+      &::after {
+        content: '';
+        position: absolute;
+        inset-block: 0;
+        inset-inline-end: 50%;
+        border-inline-end: 1px solid var(--nd-line);
+        pointer-events: none;
+      }
+    }
+
+    /* A remark stands below its own side. */
+    & > .nd-listing-place[data-nd-side='new'] {
+      padding-inline-start: 50%;
+      background: linear-gradient(90deg, var(--nd-pane-code) 50%, transparent 50%);
+    }
+
+    & > .nd-listing-place[data-nd-side='old'] {
+      padding-inline-end: 50%;
+      background: linear-gradient(90deg, transparent 50%, var(--nd-pane-code) 50%);
+    }
+  }
+
+  /* A selection stays on the side where it started. */
+  .nd-listing[data-nd-pick='old'] .nd-listing-text[data-nd-half='new'],
+  .nd-listing[data-nd-pick='new'] .nd-listing-text[data-nd-half='old'] {
+    -webkit-user-select: none;
+    user-select: none;
   }
 
   .nd-listing[data-nd-phone] .nd-listing-box:not([data-nd-code]) {

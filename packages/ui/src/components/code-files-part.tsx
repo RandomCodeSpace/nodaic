@@ -19,6 +19,7 @@ import type {
 } from './code-files-plan.ts';
 import type { CodeFilesWords } from './code-files-words.ts';
 import { longestLine, textParts } from './code-lines.ts';
+import type { DiffSide } from './diff-lines.ts';
 import type { DiffHunk } from './diff-parse.ts';
 import { directionOf } from './direction.ts';
 import { UndoIcon } from './icons.tsx';
@@ -82,7 +83,9 @@ export interface FilePartProps {
   hasMore: boolean;
   canLoad: boolean;
   chosen: Span | undefined;
+  chosenHalf: DiffSide | undefined;
   goal: Span | undefined;
+  goalHalf: DiffSide | undefined;
   marks: readonly MarkSpan[] | undefined;
   search: RegExp | undefined;
   found: Found | undefined;
@@ -164,6 +167,7 @@ export const FilePart = memo(function FilePart(props: FilePartProps): ReactEleme
             host.boxOf(id, mode === 'side' ? element : null);
           }}
           data-nd-code={isCode ? '' : undefined}
+          data-nd-two={plan.two ? '' : undefined}
           data-nd-mode={mode}
           data-nd-digits={Math.max(2, Math.min(digits, 7))}
           data-nd-press={press}
@@ -195,6 +199,8 @@ export const FilePart = memo(function FilePart(props: FilePartProps): ReactEleme
                   chosenTo={chosenTo}
                   goalFrom={goalFrom}
                   goalTo={goalTo}
+                  chosenHalf={chosenFrom < 0 ? undefined : props.chosenHalf}
+                  goalHalf={goalFrom < 0 ? undefined : props.goalHalf}
                   marks={marks?.some(({ from, to }) => from <= last && to >= piece.at) ? marks : undefined}
                   search={search}
                   foundAt={here?.at ?? -1}
@@ -220,7 +226,13 @@ export const FilePart = memo(function FilePart(props: FilePartProps): ReactEleme
               return <Gone key={piece.key} piece={piece} words={words} place={place} />;
             if (piece.kind === 'place')
               return (
-                <div key={piece.key} role="listitem" className="nd-listing-place nd" {...place}>
+                <div
+                  key={piece.key}
+                  role="listitem"
+                  className="nd-listing-place nd"
+                  data-nd-side={plan.two && !piece.lost && !isOut ? piece.place.side : undefined}
+                  {...place}
+                >
                   <div
                     className="nd-listing-inner nd"
                     translate="yes"

@@ -632,6 +632,7 @@ export const together = [
     files={[file, { path: 'a.ts', hunks: [] }]}
     variant="plain"
     statusTag={false}
+    sideBySide
   />,
   // @ts-expect-error -- the files are no card
   <ui.CodeFiles key="" label="Files" files={[]} variant="card" />,

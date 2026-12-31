@@ -74,6 +74,17 @@ one of them for all widths.
 
 A line shows its first 100,000 letters, and says how many more there are.
 
+## Old and new side by side
+
+With `sideBySide`, the old lines stand at the left and the new ones at the right, from a width of the view of 1,100 px. A changed
+line stands beside its new form. In a more narrow view there is one column, and the application does nothing for it.
+
+[Old and new side by side](../../../examples/code-files/sides.tsx)
+
+Long lines always break in this form. A remark stands below its own side. A selection stays on the side where it starts, so a
+copy has only this side. A press on a line without a change gives the `new` side, as in one column. A complete file always has
+one column.
+
 ## Control the view
 
 `control` is a ref with these functions:

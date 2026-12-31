@@ -22,7 +22,16 @@ export interface Source {
   other: (at: number) => string | undefined;
   /** A complete file has one number for each line, also for a removed one. */
   isCode: boolean;
+  /** Where a line stands if the old and the new lines are side by side. */
+  half?: (at: number) => Half;
 }
+
+/** `pair`: the new line of a row whose old line comes directly before it. All others start a row. */
+export type Half = 'both' | 'old' | 'new' | 'pair';
+
+/** A row of two sides starts here, so the lines can be cut before it. With one column, each line is a row. */
+export const startsRow = (source: Source, at: number): boolean =>
+  at >= source.count || source.half?.(at) !== 'pair';
 
 /** If the line counts in the old file and in the new one: 1 or 0. */
 export function countsOf(source: Source, at: number): readonly [old: number, fresh: number] {
@@ -51,6 +60,55 @@ export function hunkSource(hunk: DiffHunk): Source {
     isCode: false,
   };
   hunkSources.set(hunk, own);
+  return own;
+}
+
+const pairedSources = new WeakMap<DiffHunk, Source>();
+
+/**
+ * The same lines in the order of the rows of two sides: a removed line, then the added one that took its place. So all that
+ * knows the place of a line works in both forms.
+ */
+export function pairedSource(hunk: DiffHunk): Source {
+  const known = pairedSources.get(hunk);
+  if (known) return known;
+  const source = hunkSource(hunk);
+  const { lines } = hunk;
+  const order: number[] = [];
+  const halves: Half[] = [];
+  const add = (at: number, half: Half): void => {
+    order.push(at);
+    halves.push(half);
+  };
+  let at = 0;
+  /** The lines of one kind, each one with the note that it has no line end. */
+  const run = (kind: LineKind): number[] => {
+    const found: number[] = [];
+    if (lines[at]?.kind !== kind) return found;
+    for (; lines[at]?.kind === kind || lines[at]?.kind === 'no-newline'; at += 1) found.push(at);
+    return found;
+  };
+  while (at < lines.length) {
+    const [removed, added] = [run('removed'), run('added')];
+    for (let row = 0; row < Math.max(removed.length, added.length); row += 1) {
+      const [old, fresh] = [removed[row], added[row]];
+      if (old !== undefined) add(old, 'old');
+      if (fresh !== undefined) add(fresh, old === undefined ? 'new' : 'pair');
+    }
+    if (removed.length + added.length > 0) continue;
+    add(at, 'both');
+    at += 1;
+  }
+  const lineAt = (place: number): number => order[place] ?? place;
+  const own: Source = {
+    count: lines.length,
+    kind: (place) => source.kind(lineAt(place)),
+    text: (place) => source.text(lineAt(place)),
+    other: (place) => source.other(lineAt(place)),
+    isCode: false,
+    half: (place) => halves[place] ?? 'both',
+  };
+  pairedSources.set(hunk, own);
   return own;
 }
 

@@ -1,15 +1,15 @@
 // A selected text and a found text: from the page to the data, and back.
 import type { DrawnSlices } from './code-files-lines.tsx';
 import type { CodePlan } from './code-files-plan.ts';
+import type { DiffSide } from './diff-lines.ts';
 
 interface Point {
   file: string;
   /** The place of the line in the file. */
   at: number;
   letter: number;
+  half: DiffSide | undefined;
 }
-
-const textIn = (row: Element): Element | null => row.querySelector('.nd-listing-text');
 
 function pointAt(
   view: Element,
@@ -20,8 +20,8 @@ function pointAt(
 ): Point | undefined {
   if (!view.contains(node)) return undefined;
   const line = drawn.lineOf(node);
-  const text = line && textIn(line.row);
-  if (line && text) {
+  if (line?.text) {
+    const { text } = line;
     const range = document.createRange();
     range.selectNodeContents(text);
     const side = range.comparePoint(node, offset);
@@ -29,13 +29,13 @@ function pointAt(
     if (side === 0) range.setEnd(node, offset);
     return { ...line, letter: range.toString().length };
   }
-  // The end is in a head, a bar or a remark. Then the lines after it, or before it, are the selected ones.
+  // The end is in a head, a bar or a remark, or between two sides. Then the lines after it, or before it, are the selected ones.
   const point = document.createRange();
   point.setStart(node, offset);
-  const rows = [...view.querySelectorAll('.nd-listing-slice > .nd-listing-line')];
-  const isAfter = (row: Element): boolean => point.comparePoint(row, 0) > 0;
-  const row = isEnd ? rows.findLast((each) => !isAfter(each)) : rows.find(isAfter);
-  const own = drawn.lineOf(row ?? null);
+  const texts = [...view.querySelectorAll('.nd-listing-slice > .nd-listing-line > .nd-listing-text')];
+  const isAfter = (text: Element): boolean => point.comparePoint(text, 0) > 0;
+  const text = isEnd ? texts.findLast((each) => !isAfter(each)) : texts.find(isAfter);
+  const own = drawn.lineOf(text ?? null);
   return own && { ...own, letter: isEnd ? Infinity : 0 };
 }
 
@@ -45,9 +45,12 @@ const inPlace = (node: Node): Element | null | undefined =>
     '.nd-listing-inner, .nd-listing-head, .nd-listing-gone',
   );
 
+/** The side that a selection started on. The other one takes no part in it. It is on the view, because CSS needs it too. */
+export const pickAttribute = 'data-nd-pick';
+
 /**
- * The selected lines without numbers, signs, heads and remarks, also of the lines that are not in the page. Nothing if the
- * selection is in one line, or outside of the view.
+ * The selected lines without numbers, signs, heads and remarks, also of the lines that are not in the page. With two sides, only
+ * the side where the selection started counts. Nothing if the selection is in one line, or outside of the view.
  */
 export function selectedText(
   view: Element,
@@ -61,7 +64,9 @@ export function selectedText(
   if (own && own === inPlace(endContainer)) return undefined;
   const from = pointAt(view, drawn, startContainer, startOffset, false);
   const to = pointAt(view, drawn, endContainer, endOffset, true);
-  if (!from || !to || (from.file === to.file && from.at === to.at)) return undefined;
+  if (!from || !to || (from.file === to.file && from.at === to.at && from.half === to.half)) return undefined;
+  const picked = view.getAttribute(pickAttribute) ?? drawn.lineOf(selection.anchorNode)?.half;
+  const half: DiffSide = picked === 'old' ? 'old' : 'new';
   const texts: string[] = [];
   let isIn = false;
   for (const piece of pieces) {
@@ -73,8 +78,18 @@ export function selectedText(
       const isEnd = piece.file === to.file && at === to.at;
       isIn ||= isStart;
       const line = piece.from + at - piece.at;
-      if (isIn && piece.source.kind(line) !== 'no-newline')
-        texts.push(piece.source.text(line).slice(isStart ? from.letter : 0, isEnd ? to.letter : undefined));
+      const side = piece.source.half?.(line);
+      // A line without a change is at both sides, and the selection can have only the other one.
+      const isHere =
+        side === undefined ||
+        (side === 'both'
+          ? !(isStart && from.half === 'new' && half === 'old') &&
+            !(isEnd && to.half === 'old' && half === 'new')
+          : (side === 'old') === (half === 'old'));
+      const start = isStart && (from.half ?? half) === half ? from.letter : 0;
+      const end = isEnd && (to.half ?? half) === half ? to.letter : undefined;
+      if (isIn && isHere && piece.source.kind(line) !== 'no-newline')
+        texts.push(piece.source.text(line).slice(start, end));
       if (isEnd) return files.has(from.file) ? texts.join('\n') : undefined;
     }
   }
@@ -82,8 +97,7 @@ export function selectedText(
 }
 
 /** A part of the text of a line that is in the page. */
-export function rangeIn(row: Element | undefined, from: number, to: number): Range | undefined {
-  const text = row && textIn(row);
+export function rangeIn(text: Element | undefined, from: number, to: number): Range | undefined {
   if (!text) return undefined;
   const range = document.createRange();
   const walker = document.createTreeWalker(text, NodeFilter.SHOW_TEXT);

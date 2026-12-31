@@ -6,7 +6,16 @@
 import type { ReactNode } from 'react';
 import { fileKey } from './changed-files-plan.ts';
 import { changesOf, goneOf, linesOf, type CodeGone, type CodeRange } from './code-lines.ts';
-import { codeSource, countsOf, hunkSource, type DiffPlace, type Source } from './diff-lines.ts';
+import {
+  codeSource,
+  countsOf,
+  hunkSource,
+  pairedSource,
+  startsRow,
+  type DiffPlace,
+  type DiffSide,
+  type Source,
+} from './diff-lines.ts';
 import type { DiffHunk, DiffStatus } from './diff-parse.ts';
 import type { Tone } from './tone.ts';
 
@@ -122,6 +131,8 @@ export interface MarkSpan {
   to: number;
   tone: Tone;
   label: string | undefined;
+  /** The side, if both ends are on the same one. */
+  half: DiffSide | undefined;
 }
 
 /** 10 to 50 lines cost the same in a scroll, and one line for each piece a third more. */
@@ -210,6 +221,8 @@ export interface FilePlan {
   /** The digits of the largest number. */
   digits: number;
   isCode: boolean;
+  /** The old lines are at the left and the new ones at the right. A complete file has only one side. */
+  two: boolean;
 }
 
 const isIn = (slice: Slice, at: number): boolean => at >= slice.at && at < slice.at + slice.to - slice.from;
@@ -233,6 +246,19 @@ export interface Line {
   old: number;
   /** Its number in the new file, or 0. */
   new: number;
+}
+
+/** The lines of each row of two sides, by their places in the slice. -1: there is no line on this side. */
+export type Row = readonly [old: number, fresh: number];
+export function rowsIn({ source, from, to }: Slice): readonly Row[] | undefined {
+  if (!source.half) return undefined;
+  const rows: Row[] = [];
+  for (let at = 0; at < to - from; at += 1) {
+    const half = source.half(from + at);
+    if (half === 'pair') rows.push([rows.pop()?.[0] ?? -1, at]);
+    else rows.push([half === 'new' ? -1 : at, half === 'old' ? -1 : at]);
+  }
+  return rows;
 }
 
 /** The lines of a slice, with their numbers. */
@@ -281,7 +307,9 @@ export function findLine({ slices }: FilePlan, { side, line }: DiffPlace): numbe
 // --- The slices of one file ---
 
 const sameLine = (one: Source, at: number, two: Source, other: number): boolean =>
-  one.kind(at) === two.kind(other) && one.text(at) === two.text(other);
+  one.kind(at) === two.kind(other) &&
+  one.half?.(at) === two.half?.(other) &&
+  one.text(at) === two.text(other);
 
 /** What the slices of a source start with. */
 interface Start {
@@ -341,6 +369,7 @@ export function cutSlices(
       return list.slice(0, 3).find((index) => {
         const own = last[index];
         if (!own || at + own.to - own.from > count) return false;
+        if (!startsRow(source, at + own.to - own.from)) return false;
         for (let line = own.from; line < own.to; line += 1)
           if (!sameLine(own.source, line, source, at + line - own.from)) return false;
         return true;
@@ -365,7 +394,7 @@ export function cutSlices(
       } else {
         step(at);
         at += 1;
-        if (at - start === sliceSize) add(at);
+        if (at - start >= sliceSize && startsRow(source, at)) add(at);
       }
     }
     add(count);
@@ -400,6 +429,7 @@ function planFile(
   file: CodeFile,
   group: string | undefined,
   last: FilePlan | undefined,
+  sideBySide: boolean,
   newKey: () => string,
 ): FilePlan {
   const { path, hunks, code } = file;
@@ -409,7 +439,7 @@ function planFile(
     const lines = linesOf(code);
     const source = codeSource(lines, changesOf(lines.length, file.addedLines, file.removedLines));
     const slices = cutSlices(id, [{ source, old: 1, new: 1 }], last?.slices ?? [], newKey);
-    return { ...facts, slices, digits: String(lines.length).length, isCode: true };
+    return { ...facts, slices, digits: String(lines.length).length, isCode: true, two: false };
   }
   const bars: BarPiece[] = [];
   let [added, removed, largest, oldEnd] = [0, 0, 1, 0];
@@ -442,7 +472,7 @@ function planFile(
     largest = Math.max(largest, oldEnd, newEnd);
   }
   const starts = (hunks ?? []).map((hunk) => ({
-    source: hunkSource(hunk),
+    source: sideBySide ? pairedSource(hunk) : hunkSource(hunk),
     old: hunk.oldStart,
     new: hunk.newStart,
   }));
@@ -456,6 +486,7 @@ function planFile(
     removed: file.removed ?? removed,
     digits: String(largest).length,
     isCode: false,
+    two: sideBySide && hunks !== undefined,
   };
 }
 
@@ -474,6 +505,8 @@ export interface PlanInput {
   /** The keys of the places that somebody writes in. They stay below the head of a folded file. */
   written: ReadonlySet<string>;
   heads: boolean;
+  /** There is room for the old and the new lines beside each other. */
+  sideBySide: boolean;
   /** Each hunk has a bar, because there is something to do in it. */
   bars: boolean;
 }
@@ -502,7 +535,7 @@ export function codePlanner(): (input: PlanInput) => CodePlan {
   let done = new Map<string, { state: readonly unknown[]; pieces: readonly CodePiece[] }>();
   let count = 0;
   const newKey = (): string => `lines ${String((count += 1))}`;
-  return ({ sections, folds, open, places, reverted, written, heads, bars }) => {
+  return ({ sections, folds, open, places, reverted, written, heads, sideBySide, bars }) => {
     const nextFiles = new Map<string, FilePlan>();
     const nextDone: typeof done = new Map();
     const firsts = new Map<string, string>();
@@ -511,7 +544,9 @@ export function codePlanner(): (input: PlanInput) => CodePlan {
         const id = fileKey(file.path, group);
         if (nextFiles.has(id)) continue;
         const last = files.get(id);
-        nextFiles.set(id, last && sameFile(last.file, file) ? last : planFile(file, group, last, newKey));
+        const isSame =
+          last && last.two === (sideBySide && file.hunks !== undefined) && sameFile(last.file, file);
+        nextFiles.set(id, isSame ? last : planFile(file, group, last, sideBySide, newKey));
         if (!firsts.has(file.path)) firsts.set(file.path, id);
       }
     const isGrouped = sections.some(({ id }) => id !== undefined);
@@ -631,7 +666,7 @@ function piecesOf(
       lost: at === undefined && !(total === 0 && (state === 'loading' || state === 'waiting')),
     };
     if (at === undefined) lost.push(piece);
-    else cuts.push({ at: at + 1, piece, short: false });
+    else cuts.push({ at: rowEnd(slices, at), piece, short: false });
   }
   if (folded) {
     cuts.sort((one, two) => one.at - two.at);
@@ -719,6 +754,12 @@ function piecesOf(
   addReverted(Infinity);
   if (state === 'cut') note('cut end');
   return pieces;
+}
+
+/** Where the row of a line ends. */
+function rowEnd(slices: readonly Slice[], at: number): number {
+  const slice = sliceAt(slices, at);
+  return slice && !startsRow(slice.source, slice.from + at + 1 - slice.at) ? at + 2 : at + 1;
 }
 
 function splitSlice(slice: Slice, lines: number, whole: Slice): readonly [Slice, Slice] {

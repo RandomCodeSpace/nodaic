@@ -601,6 +601,223 @@ describe('long lines', () => {
   });
 });
 
+/** What stands at the left and at the right of a row, with the number and the sign that a person sees. */
+const cellsOf = (row: Element | undefined): (string | null)[] =>
+  ['old', 'new'].map((half) => {
+    const text = row?.querySelector(`[data-nd-half="${half}"]`);
+    const side = text?.previousElementSibling;
+    if (!text || !side) return null;
+    const [number, sign] = [
+      getComputedStyle(side, '::after').content,
+      getComputedStyle(text, '::before').content,
+    ];
+    return [number, sign === 'none' ? '' : sign, text.textContent].join(' ').replaceAll('"', '');
+  });
+const textAt = (text: string, half: 'old' | 'new'): HTMLElement => {
+  const own = [...document.querySelectorAll<HTMLElement>(`[data-nd-half="${half}"]`)].find((each) =>
+    each.textContent.startsWith(text),
+  );
+  if (!own) throw new Error(`No ${text}`);
+  return own;
+};
+const leftOf = (element: Element): number => element.getBoundingClientRect().left;
+
+const pressAt = (element: Element | null): void => {
+  element?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+};
+const textsWith = (name: string): string[] =>
+  [...document.querySelectorAll(`.nd-listing-text[${name}]`)].map((each) => {
+    const words = each.textContent.split(' ').slice(0, 2).join(' ');
+    return `${each.getAttribute('data-nd-half') ?? ''} ${words}`;
+  });
+const drag = (from: HTMLElement, to: HTMLElement): void => {
+  from.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+  document.getSelection()?.setBaseAndExtent(from, 0, to, to.childNodes.length);
+};
+const wanted = (half: 'removed' | 'added', from: number, to: number): string =>
+  hunkOf('one', 400)
+    .lines.slice(from - 1, to)
+    .filter(({ kind }) => kind === 'context' || kind === half)
+    .map(({ text = '' }) => text)
+    .join('\n');
+
+describe('old and new side by side', () => {
+  const lines: DiffLine[] = [
+    { kind: 'context', text: 'same line' },
+    { kind: 'removed', text: 'color one' },
+    { kind: 'removed', text: 'color two' },
+    { kind: 'added', text: `color three${' and many words'.repeat(20)}` },
+    { kind: 'context', text: 'last line' },
+    { kind: 'added', text: 'only new' },
+  ];
+  const files: readonly CodeFile[] = [
+    { path: 'a.css', hunks: [{ oldStart: 8, newStart: 9, lines }] },
+    { path: 'b.ts', code: 'complete', gone: [{ before: 1, lines: ['old'] }] },
+  ];
+  const Wide = ({ files: own = files, ...rest_ }: Own): ReactElement => (
+    <View variant="sheet" sideBySide files={own} {...rest_} />
+  );
+
+  test('from 1,100 px of the view, and in a more narrow one there is one column', async () => {
+    await page.viewport(1100, 700);
+    await render(<Wide />);
+    await rest();
+    expect(rows().slice(0, 5).map(cellsOf)).toEqual([
+      ['8  same line', '9  same line'],
+      ['9 − / removed color one', `10 + / added ${lines[3]?.text ?? ''}`],
+      ['10 − / removed color two', null],
+      ['11  last line', '11  last line'],
+      [null, '12 + / added only new'],
+    ]);
+    // Five elements for two sides, and three for one
+    expect(
+      rows()
+        .slice(0, 5)
+        .map((row) => row.querySelectorAll(':scope > *').length + 1),
+    ).toEqual([5, 5, 3, 5, 3]);
+    await page.viewport(1099, 700);
+    await rest();
+    expect(document.querySelector('[data-nd-half]')).toBeNull();
+    expect(rows()).toHaveLength(7);
+    await page.viewport(1100, 700);
+    await rest();
+    expect(document.querySelectorAll('[data-nd-half]')).toHaveLength(8);
+  });
+
+  test('both sides are as high and as wide, an empty one has its own ground, and nothing scrolls to the side', async () => {
+    await page.viewport(1300, 700);
+    await render(<Wide />);
+    await rest();
+    const [old, fresh] = [textAt('color one', 'old'), textAt('color three', 'new')];
+    expect(fresh.offsetHeight).toBeGreaterThan(40);
+    expect(old.offsetHeight).toBe(fresh.offsetHeight);
+    expect(old.offsetWidth).toBe(fresh.offsetWidth);
+    expect(leftOf(textAt('only new', 'new'))).toBeCloseTo(leftOf(fresh), 0);
+    expect(leftOf(textAt('last line', 'new'))).toBeCloseTo(leftOf(fresh), 0);
+    expect(view().scrollWidth).toBe(view().clientWidth);
+    expect(document.querySelector('[data-nd-mode="side"]')).toBeNull();
+    // The changed words have their mark at both sides.
+    expect(old.querySelector('.nd-listing-word')?.textContent).toBe('one');
+    expect(fresh.querySelector('.nd-listing-word')?.textContent).toMatch(/^three/);
+    // A complete file has no old side, and its old lines are where they were.
+    page
+      .getByRole('button', { name: '1 line removed here' })
+      .element()
+      .dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    await expect.element(page.getByText('old', { exact: true })).toBeVisible();
+    await expectNoFaults();
+  });
+
+  test('a press and a remark are on their own side, and the numbers are one stop in the order of the rows', async () => {
+    await page.viewport(1300, 700);
+    const pressed = vi.fn();
+    await render(
+      <Wide
+        onLinesPress={pressed}
+        places={[
+          { id: 'a', path: 'a.css', side: 'old', line: 9 },
+          { id: 'b', path: 'a.css', side: 'new', line: 10 },
+        ]}
+        renderPlace={({ id }) => <p>Remark {id}</p>}
+      />,
+    );
+    await rest();
+    const [left, right] = ['Remark a', 'Remark b'].map((name) => page.getByText(name).element());
+    if (!left || !right) throw new Error('No remark');
+    const middle = view().getBoundingClientRect().left + view().clientWidth / 2;
+    expect(left.getBoundingClientRect().right).toBeLessThan(middle);
+    expect(leftOf(right)).toBeGreaterThan(middle);
+    expect(topOf(left)).toBeGreaterThan(topOf(textAt('color three', 'new')));
+    const buttons = document.querySelectorAll('button.nd-listing-side');
+    expect([...buttons].map((each) => each.getAttribute('aria-label'))).toEqual([
+      'Comment on line 9',
+      'Comment on removed line 9',
+      'Comment on line 10',
+      'Comment on removed line 10',
+      'Comment on line 11',
+      'Comment on line 12',
+      'Comment on line 1',
+    ]);
+    const number = (text: string, half: 'old' | 'new'): Element | null =>
+      textAt(text, half).previousElementSibling;
+    pressAt(number('color one', 'old'));
+    expect(pressed).toHaveBeenLastCalledWith({ path: 'a.css', side: 'old', line: 9 });
+    pressAt(number('color three', 'new'));
+    expect(pressed).toHaveBeenLastCalledWith({ path: 'a.css', side: 'new', line: 10 });
+    pressAt(number('last line', 'old'));
+    expect(pressed).toHaveBeenLastCalledWith({ path: 'a.css', side: 'new', line: 11 });
+    const first = number('same line', 'new');
+    if (first instanceof HTMLElement) first.focus();
+    const names: (string | null)[] = [];
+    for (let at = 0; at < 4; at += 1) {
+      await userEvent.keyboard('{ArrowDown}');
+      names.push(present());
+    }
+    expect(names).toEqual([
+      'Comment on removed line 9',
+      'Comment on line 10',
+      'Comment on removed line 10',
+      'Comment on line 11',
+    ]);
+  });
+
+  test('a jump, a selected range and a mark are only on their side, and a search finds both', async () => {
+    await page.viewport(1300, 700);
+    const control = createRef<CodeFilesControl>();
+    await render(
+      <Wide
+        control={control}
+        selected={{ path: 'a.css', side: 'new', line: 11, from: { side: 'new', line: 10 } }}
+        marks={[{ path: 'a.css', side: 'old', line: 10, tone: 'danger', label: 'Look here' }]}
+      />,
+    );
+    await rest();
+    expect(textsWith('data-nd-chosen')).toEqual(['new color three', 'new last line']);
+    expect(textsWith('data-tone')).toEqual(['old color two']);
+    expect(control.current?.goTo('a.css', 9, 'old')).toBe(true);
+    expect(textsWith('data-nd-goal')).toEqual(['old color one']);
+    expect(document.querySelectorAll('[aria-current="location"]')).toHaveLength(1);
+    expect(control.current?.find('color')).toEqual({ at: 1, count: 3 });
+    // A line without a change counts one time, and has the mark at both sides.
+    expect(control.current?.find('last line')).toEqual({ at: 1, count: 1 });
+    if (typeof Highlight !== 'undefined') expect(marksOf('current')).toEqual(['last line', 'last line']);
+  });
+
+  test('a copy has only the side where the selection started, also over what is not in the page', async () => {
+    await page.viewport(1300, 700);
+    await render(<Wide files={[fileOf('one', 400)]} />);
+    await rest();
+    drag(textAt('one line 3 ', 'old'), textAt('one line 8 ', 'old'));
+    expect(copyOf()).toBe(wanted('removed', 3, 8));
+    expect(getComputedStyle(textAt('one line 5 ', 'new')).userSelect).toBe('none');
+    // The pointer went to the other side.
+    drag(textAt('one line 3 ', 'old'), textAt('one line 8 ', 'new'));
+    expect(copyOf()).toBe(wanted('removed', 3, 8));
+    drag(textAt('one line 3 ', 'new'), textAt('one line 8 ', 'old'));
+    expect(copyOf()).toBe(wanted('added', 3, 7));
+    textAt('one line 3 ', 'new').dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
+    view().focus();
+    await userEvent.keyboard('{Control>}a{/Control}');
+    expect(copyOf()).toBe(wanted('added', 1, 400));
+  });
+
+  test('the line of the reader stays when the view gets wide', async () => {
+    await page.viewport(1000, 700);
+    await render(<Wide files={[fileOf('zero', 200), fileOf('one', 200)]} wrap />);
+    await rest();
+    await scrollTo(3000);
+    await rest();
+    const seen = textOf(rows().find((row) => topOf(row) >= 32));
+    await page.viewport(1300, 700);
+    await rest();
+    expect(document.querySelector('[data-nd-half]')).not.toBeNull();
+    const own = [...document.querySelectorAll('.nd-listing-text')].find((each) => each.textContent === seen);
+    expect(own).toBeDefined();
+    expect(topOf(own)).toBeGreaterThanOrEqual(-60);
+    expect(topOf(own)).toBeLessThan(200);
+  });
+});
+
 describe('a place below a line', () => {
   test('opens with a press on the number, takes the focus and moves nothing above it', async () => {
     const press = vi.fn<(lines: CodeLines) => void>();

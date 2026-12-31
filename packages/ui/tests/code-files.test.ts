@@ -6,11 +6,13 @@ import {
   findLine,
   foldKey,
   linesIn,
+  rowsIn,
   runsOf,
   sliceSize,
   withMoreLines,
   type CodeFile,
   type CodePiece,
+  type CodePlace,
   type PlanInput,
   type Slice,
 } from '../src/components/code-files-plan.ts';
@@ -32,6 +34,7 @@ const input = (files: readonly CodeFile[], more: Partial<PlanInput> = {}): PlanI
   reverted: [],
   written: nothing,
   heads: true,
+  sideBySide: false,
   bars: false,
   ...more,
 });
@@ -253,6 +256,79 @@ describe('a file that changes', () => {
 });
 
 const place = (id: string, line: number) => ({ id, path: 'a', side: 'new' as const, line });
+
+const pairsOf = (pieces: readonly CodePiece[]): (string | undefined)[][] =>
+  slicesOf(pieces).flatMap((slice) => {
+    const own = linesIn(slice);
+    return (rowsIn(slice) ?? []).map((row) =>
+      row.map((index, half) => {
+        const line = own[index];
+        return line && `${String(half === 0 ? line.old : line.new)} ${line.text}`;
+      }),
+    );
+  });
+
+describe('old and new side by side', () => {
+  const lines: DiffLine[] = [
+    { kind: 'context', text: 'first' },
+    { kind: 'removed', text: 'old 1' },
+    { kind: 'removed', text: 'old 2' },
+    { kind: 'added', text: 'new 1' },
+    { kind: 'added', text: 'new 2' },
+    { kind: 'added', text: 'new 3' },
+    { kind: 'context', text: 'last' },
+    { kind: 'removed', text: 'end' },
+    { kind: 'no-newline' },
+    { kind: 'added', text: 'end' },
+  ];
+  const files: CodeFile[] = [{ path: 'a.ts', hunks: [hunk(10, 10, ...lines)] }];
+  test('a changed line stands beside its new form, with the numbers of its side', () => {
+    const { pieces, files: plans } = codePlanner()(input(files, { sideBySide: true }));
+    expect(pairsOf(pieces)).toEqual([
+      ['10 first', '10 first'],
+      ['11 old 1', '11 new 1'],
+      ['12 old 2', '12 new 2'],
+      [undefined, '13 new 3'],
+      ['13 last', '14 last'],
+      ['14 end', '15 end'],
+      ['0 ', undefined],
+    ]);
+    const [plan] = plans.values();
+    if (!plan) throw new Error('No file');
+    expect(findLine(plan, { side: 'old', line: 12 })).toBe(3);
+    expect(findLine(plan, { side: 'new', line: 12 })).toBe(4);
+    expect(runsOf(plan)).toEqual([
+      [1, 5],
+      [7, 8],
+    ]);
+  });
+
+  test('a cut never goes through a row, and a place stands below its row', () => {
+    const changes = Array.from({ length: 90 }, (_, at): DiffLine[] => [
+      { kind: 'removed', text: `old ${String(at)}` },
+      { kind: 'added', text: `new ${String(at)}` },
+      ...(at % 7 === 0 ? [{ kind: 'context' as const, text: 'same' }] : []),
+    ]).flat();
+    const plan = codePlanner();
+    const show = (own: DiffLine[], more?: Partial<PlanInput>) =>
+      plan(input([{ path: 'a.ts', hunks: [hunk(1, 1, ...own)] }], { sideBySide: true, ...more })).pieces;
+    const remark: CodePlace = { id: 'x', path: 'a.ts', side: 'old', line: 30 };
+    for (const own of [changes, changes.slice(3), [...context(1, 5), ...changes], changes]) {
+      const pieces = show(own, { places: [remark] });
+      expect(textsOf(pieces)).toHaveLength(own.length);
+      for (const slice of slicesOf(pieces)) expect(slice.source.half?.(slice.from)).not.toBe('pair');
+      const at = pieces.findIndex(({ kind }) => kind === 'place');
+      const above = pieces[at - 1];
+      const last = above?.kind === 'lines' ? pairsOf([above]).at(-1) : [];
+      expect(last?.[0]).toMatch(/^30 /);
+    }
+  });
+
+  test('a complete file has one side', () => {
+    const { files: plans } = codePlanner()(input([{ path: 'a.ts', code: 'a' }], { sideBySide: true }));
+    expect([...plans.values()].map(({ two }) => two)).toEqual([false]);
+  });
+});
 
 describe('a place', () => {
   const file: CodeFile = { path: 'a', hunks: [hunk(1, 1, ...context(1, 30))] };

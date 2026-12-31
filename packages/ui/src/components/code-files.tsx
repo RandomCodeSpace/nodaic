@@ -20,7 +20,7 @@ import {
 import { flushSync } from 'react-dom';
 import { Button } from './button.tsx';
 import type { Name } from './closed-types.ts';
-import { highlights, rangeIn, selectedText } from './code-files-copy.ts';
+import { highlights, pickAttribute, rangeIn, selectedText } from './code-files-copy.ts';
 import { DrawnSlices, type LineColors } from './code-files-lines.tsx';
 import {
   columnsOf,
@@ -39,6 +39,7 @@ import {
   sliceLength,
   spanOf,
   unknownSize,
+  wide,
   type Span,
   type Used,
 } from './code-files-page.ts';
@@ -143,6 +144,11 @@ interface CodeFilesBase<Label extends string> extends Omit<
   statusTag?: boolean | undefined;
   /** Breaks long lines. Without a value, only a narrow view does it. In a wide one, each file scrolls to the side alone. */
   wrap?: boolean | undefined;
+  /**
+   * The old lines at the left and the new ones at the right, in a view of 1,100 px and more. In a more narrow one, and for a
+   * complete file, there is one column. Its lines always break.
+   */
+  sideBySide?: boolean | undefined;
   /** Something at the end of the head, for example a button that opens the file. */
   aside?: ((file: CodeFile, group: string | undefined) => ReactNode) | undefined;
   /** The buttons in the bar of a hunk. */
@@ -273,6 +279,7 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
     heads = true,
     statusTag,
     wrap,
+    sideBySide = false,
     aside,
     hunkActions,
     onNeedLines,
@@ -323,9 +330,13 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
   const bars = hunkActions !== undefined;
   const [used, setUsed] = useState<Used>(noUse);
   const written = used.places;
+  const [measured, setMeasured] = useState(lastSize);
+  const sizeNow = hasStarted ? measured : unknownSize;
+  const isTwo = sideBySide && sizeNow.view >= wide;
   const plan = useMemo(
-    () => planner({ sections: given, folds, open, places, reverted, written, heads, bars }),
-    [planner, given, folds, open, places, reverted, written, heads, bars],
+    () =>
+      planner({ sections: given, folds, open, places, reverted, written, heads, sideBySide: isTwo, bars }),
+    [planner, given, folds, open, places, reverted, written, heads, isTwo, bars],
   );
 
   // --- What is in the page ---
@@ -345,8 +356,6 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
     return room > 0 ? [...plan.pieces, { kind: 'room', key: roomKey, file: '', height: room }] : plan.pieces;
   }, [plan, isCut, room]);
 
-  const [measured, setMeasured] = useState(lastSize);
-  const sizeNow = hasStarted ? measured : unknownSize;
   const breaks = (width: number): boolean => wrap ?? width < narrow;
   const guess = (piece: CodePiece, width: number): number =>
     guessHeight(
@@ -406,9 +415,11 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
       if (width === 0 || inside === 0) return;
       view.style.setProperty('--nd-listing-wide', `${String(inside)}px`);
       view.style.setProperty('--nd-listing-bar', `${String(letter.offsetHeight - letter.clientHeight)}px`);
-      const next = { width: inside, letter: width };
+      const next = { width: inside, letter: width, view: view.offsetWidth };
       lastSize = next;
-      setMeasured((last) => (last.width === inside && last.letter === width ? last : next));
+      setMeasured((last) =>
+        last.width === inside && last.letter === width && last.view === next.view ? last : next,
+      );
     };
     look();
     // The font can come later.
@@ -499,8 +510,7 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
         },
       });
     }
-    const row = drawn.rowOf(id, from);
-    toSide(row, letters);
+    toSide(drawn.textsOf(id, from)[0], letters);
     if (light) for (let at = from; at <= Math.min(to, from + 60); at += 1) flash(drawn.rowOf(id, at) ?? null);
   };
 
@@ -534,11 +544,11 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
     if (!view) return undefined;
     const { top } = view.getBoundingClientRect();
     for (const piece of latest.current.items.slice(seen.first, seen.end)) {
-      const element = piece.kind === 'lines' ? drawn.byKey.get(piece.key)?.element : undefined;
-      if (piece.kind !== 'lines' || !element) continue;
+      const own = piece.kind === 'lines' ? drawn.byKey.get(piece.key) : undefined;
+      if (!own) continue;
       const edge = top + headHeight(piece.file) + 1;
-      const row = [...element.children].findIndex((each) => each.getBoundingClientRect().bottom > edge);
-      if (row >= 0) return { file: piece.file, at: piece.at + row };
+      const row = [...own.element.children].findIndex((each) => each.getBoundingClientRect().bottom > edge);
+      if (row >= 0) return { file: piece.file, at: DrawnSlices.placeOf(own, row) };
     }
     return undefined;
   };
@@ -812,8 +822,7 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
   };
   /** Gives the focus to the number of a line, and brings it into view. */
   const focusLine = (id: string, at: number): void => {
-    const button = (): HTMLElement | null | undefined =>
-      drawn.rowOf(id, at)?.querySelector<HTMLElement>('button.nd-listing-side');
+    const button = (): HTMLElement | undefined => drawn.buttonOf(id, at);
     const view = viewOf();
     const piece = latest.current.items.find((each) => hasLine(each, id, at));
     if (!view || !piece) return;
@@ -924,13 +933,15 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
     if (!search || !sets) return undefined;
     const own: [Highlight, Range][] = [];
     const { expression, found } = search;
-    for (const { piece, element } of drawn.byKey.values())
+    for (const { piece } of drawn.byKey.values())
       for (let line = piece.from; line < piece.to; line += 1)
         for (const { index, 0: text } of piece.source.text(line).matchAll(expression)) {
-          const range = rangeIn(element.children[line - piece.from], index, index + text.length);
           const isPresent =
             found?.file === piece.file && found.at === piece.at + line - piece.from && found.from === index;
-          if (range) own.push([isPresent ? sets.current : sets.found, range]);
+          for (const each of drawn.textsOf(piece.file, piece.at + line - piece.from)) {
+            const range = rangeIn(each, index, index + text.length);
+            if (range) own.push([isPresent ? sets.current : sets.found, range]);
+          }
         }
     for (const [set, range] of own) set.add(range);
     return () => {
@@ -1036,6 +1047,12 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
     const line = onLinesPress && drawn.lineOf(target);
     if (line && (target.closest('.nd-listing-side') || (isFinger(event) && !isSelecting)))
       pressLine(line.file, line.at, event.shiftKey);
+  };
+
+  /** A selection stays on the side where it starts. Without a side, it is the new one. */
+  const pick = (target: EventTarget): void => {
+    const half = target instanceof Element ? drawn.lineOf(target)?.half : undefined;
+    viewOf()?.setAttribute(pickAttribute, half ?? 'new');
   };
 
   /** The next line with a number, also in the next open file. */
@@ -1145,7 +1162,7 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
     }
     if (key.toLowerCase() === 'a' && (event.ctrlKey || event.metaKey) && !event.shiftKey && !event.altKey) {
       const id = nameOf(target) ?? readerLine()?.file;
-      if (id !== undefined && !target.matches('input, textarea, [contenteditable]') && selectFile(id))
+      if (id !== undefined && !target.matches('input, textarea, [contenteditable]') && selectFile(id, target))
         event.preventDefault();
       return;
     }
@@ -1168,16 +1185,17 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
     if (next) focusLine(next.file, next.at);
   };
   /** All lines of a file. Its first and its last slice are in the page then, and a copy takes the others from the data. */
-  const selectFile = (id: string): boolean => {
+  const selectFile = (id: string, target: Element): boolean => {
     const slices = latest.current.items.filter(
       (piece): piece is Slice => piece.kind === 'lines' && piece.file === id,
     );
     const [one, two] = [slices[0], slices.at(-1)];
     if (!one || !two) return false;
     flushSync(() => keep({ selection: `${one.key}\n${two.key}` }));
-    const from = drawn.byKey.get(one.key)?.element.firstElementChild?.querySelector('.nd-listing-text');
+    const from = drawn.byKey.get(one.key)?.element.querySelector('.nd-listing-text');
     const to = drawn.byKey.get(two.key)?.element.lastElementChild;
     if (!from || !to) return false;
+    if (one.source.half && !viewOf()?.hasAttribute(pickAttribute)) pick(target);
     document.getSelection()?.setBaseAndExtent(from, 0, to, to.childNodes.length);
     return true;
   };
@@ -1222,7 +1240,17 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
   const spansOf = (id: string): readonly MarkSpan[] | undefined =>
     marks?.flatMap((mark) => {
       const span = plan.idOf(mark) === id ? spanFor(id, mark.from ?? mark, mark) : undefined;
-      return span ? [{ from: span[0], to: span[1], tone: mark.tone, label: mark.label }] : [];
+      return span
+        ? [
+            {
+              from: span[0],
+              to: span[1],
+              tone: mark.tone,
+              label: mark.label,
+              half: halfOf(mark.from ?? mark, mark),
+            },
+          ]
+        : [];
     });
 
   return (
@@ -1236,7 +1264,7 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
       data-variant={variant === 'plain' || isSheet ? variant : undefined}
       data-size={small ? 'small' : undefined}
       data-nd-phone={sizeNow.width < phone ? '' : undefined}
-      data-nd-one={isSheet || sizeNow.width < phone ? '' : undefined}
+      data-nd-one={isSheet || isTwo || sizeNow.width < phone ? '' : undefined}
       data-nd-marks={native && search ? '' : undefined}
       // The keyboard scrolls the view.
       tabIndex={small ? undefined : 0}
@@ -1253,6 +1281,7 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
           event.target.closest('button.nd-listing-side')
         )
           event.preventDefault();
+        else if (isTwo && event.button === 0) pick(event.target);
       }}
       onKeyDown={(event) => {
         onKeyDown?.(event);
@@ -1289,12 +1318,9 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
               <Room key={roomKey} height={room} />
             ) : null;
           }
-          const cells = breaks(sizeNow.width) ? 0 : mostCells(file);
-          const mode = breaks(sizeNow.width)
-            ? 'wrap'
-            : cells > columnsOf(file, sizeNow, isSheet)
-              ? 'side'
-              : undefined;
+          const isBroken = file.two || breaks(sizeNow.width);
+          const cells = isBroken ? 0 : mostCells(file);
+          const mode = isBroken ? 'wrap' : cells > columnsOf(file, sizeNow, isSheet) ? 'side' : undefined;
           return (
             <FilePart
               key={part.file}
@@ -1318,7 +1344,9 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
               hasMore={onMoreLines !== undefined}
               canLoad={onNeedLines !== undefined}
               chosen={chosenIn === part.file ? (chosenSpan ?? undefined) : undefined}
+              chosenHalf={selected && halfOf(selected.from ?? selected, selected)}
               goal={goal?.file === part.file ? goalSpan : undefined}
+              goalHalf={goal && halfOf(goal.first, goal.last)}
               marks={spansOf(part.file)}
               search={native ? undefined : search?.expression}
               found={native ? undefined : search?.found}
@@ -1339,6 +1367,10 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
     </div>
   );
 });
+
+/** The side of a range, if both ends are on the same one. */
+const halfOf = (one: DiffPlace, other: DiffPlace): DiffSide | undefined =>
+  one.side === other.side ? one.side : undefined;
 
 const placeOf = ({ file: { path }, group }: FilePlan): FilePlace =>
   group === undefined ? { path } : { path, group };
@@ -1373,23 +1405,23 @@ const isFinger = ({ nativeEvent }: MouseEvent): boolean =>
     : matchMedia('(pointer: coarse)').matches;
 
 /** Brings a part of a long line into view, in the box of its file. */
-function toSide(row: HTMLElement | undefined, letters: Span | undefined): void {
-  const box = row?.closest<HTMLElement>('.nd-listing-box[data-nd-mode="side"]');
-  if (!box || !row) return;
+function toSide(text: HTMLElement | undefined, letters: Span | undefined): void {
+  const box = text?.closest<HTMLElement>('.nd-listing-box[data-nd-mode="side"]');
+  if (!box || !text) return;
   const scroll = (left: number): void => {
     // Without this attribute, the box cannot scroll.
     box.toggleAttribute('data-nd-aside', true);
     box.scrollLeft = left;
     box.toggleAttribute('data-nd-aside', box.scrollLeft > 0);
   };
-  const part = letters ? rangeIn(row, ...letters)?.getBoundingClientRect() : undefined;
+  const part = letters ? rangeIn(text, ...letters)?.getBoundingClientRect() : undefined;
   if (!part) {
     if (box.scrollLeft > 0) scroll(0);
     return;
   }
   const outer = box.getBoundingClientRect();
   // The numbers lie above the start of the code.
-  const left = outer.left + (row.querySelector('.nd-listing-side')?.getBoundingClientRect().width ?? 0);
+  const left = outer.left + (text.previousElementSibling?.getBoundingClientRect().width ?? 0);
   const right = outer.left + box.clientWidth;
   if (part.left < left || part.right > right)
     scroll(box.scrollLeft + part.left - (left + Math.max(0, (right - left - part.width) / 2)));
