@@ -49,6 +49,8 @@ Without `field`, the list has the focus itself. One press selects a row. A doubl
 The list always has the same height, so a dialog around it does not change its size. Set a different height with
 `className`. `newName` shows a field for a new name above the rows.
 
+If the list is the content of a page, a sheet or a dialog, set `plain`. Then it has no box, and its rows are 36 px high.
+
 ## Use many rows
 
 All rows are in the page, so the search of the browser finds them. The browser draws only the ones that the user sees.

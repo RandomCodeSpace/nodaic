@@ -8,6 +8,15 @@
     /* The height is always the same, so that nothing around the list moves. */
     &[data-kind='own'] {
       block-size: min(20rem, 40vh);
+    }
+
+    /* The rows have the measures of `Row size="large"`. */
+    &[data-plain] {
+      --nd-choice-row: 2.25rem;
+      --nd-choice-two: 3.75rem;
+    }
+
+    &[data-kind='own']:not([data-plain]) {
       padding: 0.25rem;
       border: 1px solid transparent;
       border-radius: var(--nd-radius-l);
@@ -151,6 +160,15 @@
     /* The page scrolls for a list without a height of its own. */
     .nd-choices[data-kind='field'] & {
       overscroll-behavior: auto;
+    }
+  }
+
+  /* Without a box, the ring is at the selected row, or at the first one, where the arrow key goes. */
+  .nd-choices[data-plain] .nd-choices-list:focus-visible {
+    & .nd-pick[data-highlighted],
+    &:not(:has([data-highlighted])) .nd-pick:first-child {
+      outline: 2px solid var(--nd-focus);
+      outline-offset: -2px;
     }
   }
 

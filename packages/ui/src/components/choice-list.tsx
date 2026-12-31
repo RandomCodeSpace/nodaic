@@ -30,6 +30,7 @@ interface FromField<Value extends string> {
   arrow?: never;
   autoFocus?: never;
   newName?: never;
+  plain?: never;
 }
 
 /** The list has the focus. One press selects a row, and Enter or a double press takes it. */
@@ -48,6 +49,8 @@ interface FromList {
   autoFocus?: boolean;
   /** Shows a field for a new name above the rows. */
   newName?: ChoiceNewName | undefined;
+  /** No box, and rows of 36 px as in `Row size="large"`: for a list that is the content of a page, a sheet or a dialog. */
+  plain?: boolean;
 }
 
 export type ChoiceListProps<
@@ -64,9 +67,20 @@ export const ChoiceList = withRef(function ChoiceList<
   Value extends string,
   Label extends string,
   Own extends string,
->({ field, ...rest }: ChoiceListProps<Value, Label, Own>, ref: ForwardedRef<HTMLDivElement>): ReactElement {
+>(
+  { field, plain = false, ...rest }: ChoiceListProps<Value, Label, Own>,
+  ref: ForwardedRef<HTMLDivElement>,
+): ReactElement {
   const element = useElementOf(field);
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- inside, a value is only a text
   const all = rest as unknown as Omit<Parameters<typeof Choices>[0], 'kind' | 'root'>;
-  return <Choices {...all} root={ref} element={element} kind={field ? 'field' : 'own'} />;
+  return (
+    <Choices
+      {...all}
+      root={ref}
+      element={element}
+      kind={field ? 'field' : 'own'}
+      data-plain={plain ? '' : undefined}
+    />
+  );
 });

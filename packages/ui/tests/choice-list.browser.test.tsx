@@ -785,3 +785,46 @@ test('a change of 50 rows for each letter is fast', async () => {
   console.log(`50 new rows: ${middle.toFixed(1)} ms`);
   expect(middle).toBeLessThan(100);
 });
+
+const plain = (value: string | null): ReactElement => (
+  <ChoiceList
+    plain
+    label="Folders"
+    options={choices(names)}
+    value={value}
+    onValueChange={() => undefined}
+    onTake={() => undefined}
+  />
+);
+
+describe('a plain list, as the content of a page', () => {
+  test('has no box, also with the focus, and rows of 36 px', async () => {
+    await render(plain('beta'));
+    await userEvent.tab();
+    await expect.element(list()).toHaveFocus();
+    const root = document.querySelector('.nd-choices');
+    if (!root) throw new Error('No list');
+    const { backgroundColor, boxShadow, outlineStyle, paddingTop } = getComputedStyle(root);
+    expect([backgroundColor, boxShadow, outlineStyle, paddingTop]).toEqual([
+      'rgba(0, 0, 0, 0)',
+      'none',
+      'none',
+      '0px',
+    ]);
+    expect(height(option('alpha'))).toBe(36);
+    const ring = (name: string): string => getComputedStyle(option(name).element()).outlineStyle;
+    expect(names.map(ring)).toEqual(['none', 'solid', 'none', 'none']);
+    await expectNoFaults();
+  });
+
+  test('without a selected row, the ring is at the first one', async () => {
+    await render(plain(null));
+    await userEvent.tab();
+    expect(names.map((name) => getComputedStyle(option(name).element()).outlineStyle)).toEqual([
+      'solid',
+      'none',
+      'none',
+      'none',
+    ]);
+  });
+});
