@@ -417,7 +417,7 @@ export function nearView(
   };
 
   /** The browser prints the page, and this is what the reader saw. */
-  let onPaper: { index: number; distance: number } | undefined;
+  let onPaper: { index: number; distance: number; range: NearRange } | undefined;
 
   /** Draws more items if the reader comes near the edge of the ones in the page. */
   const look = (atOnce = true, room = isNew ? 0 : least): void => {
@@ -521,18 +521,20 @@ export function nearView(
   const print = (): void => {
     if (keys.length === 0) return;
     const index = firstInView();
-    onPaper = { index, distance: topOf(index) };
+    onPaper = { index, distance: topOf(index), range: onPaper?.range ?? range };
     host.draw({ first: 0, end: keys.length }, true);
   };
   const printed = (): void => {
     if (!onPaper) return;
-    const { index, distance } = onPaper;
+    const { index, distance, range: seen } = onPaper;
     onPaper = undefined;
     // On the paper, the list has no scroll, so the browser can lose the place.
     lastTop = view.scrollTop;
     if (follows()) toBottom();
     else hold(index, distance);
-    look();
+    // Back to the items from before. `look` alone keeps all that the page may have.
+    if (seen.end <= keys.length) host.draw(seen, false);
+    else look();
   };
 
   const scrolled = (): void => {
