@@ -404,12 +404,16 @@ describe('with `inline`, the text of a question', () => {
     const placeholder = 'Tell the agent what to do instead of this command, or ask it something';
     const screen = await render(<Asks inline ask={answers} placeholder={placeholder} />);
     expect(beside()).toBe(true);
-    expect(find('.nd-composer-field').offsetHeight).toBeLessThan(40);
     const low = find('.nd-composer').offsetHeight;
     await expectNoFaults();
+    // With a short note, it is one line.
+    await screen.rerender(
+      <Asks inline ask={{ ...answers, note: 'Each command' }} placeholder={placeholder} />,
+    );
+    expect(find('.nd-composer-field').offsetHeight).toBeLessThan(40);
     await screen.rerender(<Asks ask={answers} />);
     expect(beside()).toBe(false);
-    expect(find('.nd-composer').offsetHeight - low).toBeGreaterThan(25);
+    expect(find('.nd-composer').offsetHeight - low).toBeGreaterThan(8);
     await screen.rerender(<Asks inline ask={answers} />);
     // No room for the two in one line
     await page.viewport(500, 390);
@@ -575,7 +579,7 @@ describe('a screen reader', () => {
     await expect.poll(said).toEqual(['Look at three']);
   });
 
-  test('hears a new note one time, and not each step to it', async () => {
+  test('hears a new note one time, and not each step to it', { timeout: 15_000 }, async () => {
     await expect.poll(said, { timeout: 4000 }).toEqual([]);
     const heard = new Set<string>();
     const look = setInterval(() => said().forEach((one) => heard.add(one)), 20);

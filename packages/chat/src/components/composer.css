@@ -424,7 +424,7 @@
 
       /* The words before the buttons, and those of the empty field, make no second line of the field. */
       & .nd-composer-note {
-        max-inline-size: var(--nd-composer-low) 10rem;
+        max-inline-size: var(--nd-composer-low) 16rem;
       }
 
       & .nd-composer-text::placeholder {
