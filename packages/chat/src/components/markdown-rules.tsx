@@ -1,13 +1,6 @@
 'use client';
 
-import {
-  createContext,
-  useContext,
-  useMemo,
-  type ComponentType,
-  type ReactElement,
-  type ReactNode,
-} from 'react';
+import { createContext, useContext, type ComponentType, type ReactElement, type ReactNode } from 'react';
 import type { MarkdownForms } from './markdown-forms.ts';
 import { LayerHost } from './markdown-layers.tsx';
 
@@ -162,8 +155,19 @@ export function MarkdownProvider({ rules, children }: MarkdownProviderProps): Re
   );
 }
 
+const joined = new WeakMap<MarkdownRules, { page: MarkdownRules; all: MarkdownRules }>();
+
+/** The same object for all blocks and for each visit, because a finished block stays only for the same rules. */
+function join(page: MarkdownRules, own: MarkdownRules): MarkdownRules {
+  const known = joined.get(own);
+  if (known?.page === page) return known.all;
+  const all = { ...page, ...own };
+  joined.set(own, { page, all });
+  return all;
+}
+
 /** The rules of the page, with the own ones in front of them. */
 export function useRules(own?: MarkdownRules): MarkdownRules {
   const page = useContext(Rules);
-  return useMemo(() => (own ? { ...page, ...own } : page), [page, own]);
+  return own ? join(page, own) : page;
 }

@@ -69,3 +69,21 @@ test('a rule gets the entry of its text, and news and questions have the form of
   await expect.element(page.getByRole('button', { name: 'Keep the old cache?' })).toBeVisible();
   await expectNoFaults();
 });
+
+test('a conversation that comes back shows its finished texts without a new drawing, also with own rules', async () => {
+  const bold = vi.fn<NonNullable<MarkdownRules['bold']>>(() => undefined);
+  const talk = (
+    <Conversation
+      entries={[{ kind: 'answer', id: 'answer', text: 'The **first** worker claims all messages.' }]}
+      format={markdownWith({ bold })}
+    />
+  );
+  const screen = await render(talk, { wrapper: Box });
+  await expect.element(page.getByText('first', { exact: true })).toBeVisible();
+  const drawn = bold.mock.calls.length;
+  expect(drawn).toBeGreaterThan(0);
+  await screen.rerender(<p>Another page</p>);
+  await screen.rerender(talk);
+  await expect.element(page.getByText('first', { exact: true })).toBeVisible();
+  expect(bold).toHaveBeenCalledTimes(drawn);
+});
