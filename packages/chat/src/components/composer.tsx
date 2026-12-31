@@ -54,6 +54,7 @@ import {
 import { LiveHead, LiveRest, useLiveRoom, type ComposerLive } from './composer-live.tsx';
 import { ComposerField, type ComposerMark, type ComposerTextArea } from './composer-field.tsx';
 import { ComposerTools, type ComposerTool } from './composer-tools.tsx';
+import { given } from './step-content.ts';
 import { FilesContext } from './files-context.ts';
 import { insertText } from './insert-text.ts';
 import { useChatWords } from './words.tsx';
@@ -509,9 +510,9 @@ export const Composer = withRef(function Composer(
       ) : room === undefined ? null : (
         <LiveRest width={room} />
       )}
-      {ask || above || attachments ? (
+      {(ask && given(question)) || above || attachments ? (
         <Above of={ask?.id}>
-          {ask ? (
+          {ask && given(question) ? (
             // A new question starts with nothing of the one before, for example its chosen version.
             <AskPart key={ask.id} className="nd-part nd-flow nd" area={area} onKeyDown={keyInQuestion}>
               {question}

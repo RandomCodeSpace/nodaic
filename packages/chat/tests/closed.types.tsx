@@ -80,6 +80,8 @@ export const correct: ReactElement[] = [
     live={{ state: 'Permission', tone: 'attention', time: '3m' }}
   />,
   <Composer onSend={nothing} onFiles={nothing} filesOff="Only text" />,
+  <Composer onSend={nothing} filesOff="Only text" />,
+  <Composer onSend={nothing} ask={{ id: 'a', question: null, yes: 'Yes' }} />,
   <Composer
     onSend={nothing}
     ghostText={words}
@@ -197,8 +199,6 @@ export const wrong: ReactElement[] = [
   <Composer onSend={nothing} running />,
   // @ts-expect-error -- there is no button for files
   <Composer onSend={nothing} accept="image/*" />,
-  // @ts-expect-error -- there is no button for files, so nothing is off
-  <Composer onSend={nothing} filesOff="Only text" />,
   // @ts-expect-error -- a reason needs something that is off
   <Composer onSend={nothing} reason="A file still loads." />,
   // @ts-expect-error -- a way to send must send

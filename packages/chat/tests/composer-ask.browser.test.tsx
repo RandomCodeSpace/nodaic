@@ -466,6 +466,17 @@ describe('a sign that more of the question is below', () => {
   });
 });
 
+test('a question that is all in the head has no empty strip', async () => {
+  const Nothing = (): null => null;
+  const screen = await render(<Asks ask={{ question: undefined }} />);
+  expect(document.querySelector('.nd-composer-above')).toBeNull();
+  const { height } = find('.nd-composer').getBoundingClientRect();
+  await screen.rerender(<Asks ask={{ question: <Nothing /> }} />);
+  expect(find('.nd-composer').getBoundingClientRect().height).toBe(height);
+  await screen.rerender(<Asks />);
+  expect(find('.nd-composer').getBoundingClientRect().height).toBeGreaterThan(height + 20);
+});
+
 const edge = (): string => getComputedStyle(find('.nd-composer-above')).backgroundImage;
 
 test('a line stands above the buttons only while a question without a text scrolls', async () => {

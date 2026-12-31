@@ -19,7 +19,10 @@ export interface ComposerAsk {
    * because the person aimed at the question before.
    */
   id: string;
-  /** The question, for example a command, some choices or the fields of a form. It scrolls if it is high. */
+  /**
+   * The question, for example a command, some choices or the fields of a form. It scrolls if it is high. With
+   * `null`, `live` says the complete question.
+   */
   question: ReactNode;
   /** With `false`, there is no field for a text, for example below a form or a password. The draft stays. */
   field?: boolean | undefined;

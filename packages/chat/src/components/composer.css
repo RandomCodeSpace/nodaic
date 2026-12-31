@@ -119,7 +119,7 @@
   /* The application can give parts that draw nothing now. */
   .nd-composer-above:has(
     > .nd-composer-over:empty,
-    > .nd-composer-over > .nd-composer-files:empty:only-child
+    > .nd-composer-over > :is(.nd-composer-files, .nd-flow):empty:only-child
   ) {
     display: none;
   }

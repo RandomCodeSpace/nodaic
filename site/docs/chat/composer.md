@@ -159,6 +159,8 @@ empty text.
 
 [A password](../../examples/composer/form.tsx)
 
+If `live` says the complete question, set `question` to `null`.
+
 After the answer, remove `ask`, or give the next question.
 
 ## Ask one question after the other
