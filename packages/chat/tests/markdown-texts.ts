@@ -35,3 +35,10 @@ export const texts: Readonly<Record<string, string>> = {
 /** HTML in each place. All of it stays a text, and a comment goes away. */
 export const htmlText =
   'A <b>word</b> and <br> a line.\n\n<details>\n<summary>More</summary>\n\nHidden **text**\n\n</details>\n\n<div class="a">text</div>\n\n<script>\n\nalert(1)\n\n</script>\n\n<!-- a\n\ncomment -->\n\nend <!-- one --> of it';
+
+/** What React made, without its tags. React writes a `>` in a value as `&gt;`. */
+export const withoutTags = (markup: string, between = ''): string =>
+  markup
+    .split('<')
+    .map((part, at) => (at === 0 ? part : part.slice(part.indexOf('>') + 1)))
+    .join(between);

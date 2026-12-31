@@ -14,16 +14,13 @@ import {
   type MarkdownRules,
 } from '../src/markdown.ts';
 import { definitionsIn, treeOf } from '../src/components/markdown-tree.ts';
-import { htmlText, texts } from './markdown-texts.ts';
+import { htmlText, texts, withoutTags } from './markdown-texts.ts';
 
 const html = (text: string, growing = false, rules?: MarkdownRules): string =>
   renderToStaticMarkup(<Markdown text={text} growing={growing} {...(rules && { rules })} />);
 
 /** The blocks that the text has now, as plain text. It is what a person sees at the end of a text that grows. */
-const seen = (text: string): string =>
-  html(text, true)
-    .replaceAll(/<[^>]+>/g, '')
-    .trim();
+const seen = (text: string): string => withoutTags(html(text, true)).trim();
 
 /** Only the tags of the text itself, and its words. The parts of Nodaic around a table and around code are not in it. */
 function plain(markup: string): string {
@@ -273,10 +270,11 @@ test('the words for "Find" are the ones that a person sees', () => {
   for (const [name, text] of Object.entries({ ...texts, htmlText })) {
     if (name === 'footnotes') continue;
     for (const block of cut(text, false).blocks) {
-      const shown = renderToStaticMarkup(<markdown.Block block={block} />)
-        .replaceAll(/<\/?(?:a|code|del|em|span|strong)\b[^>]*>/g, '')
-        .replaceAll(/<[^>]+>/g, ' ')
-        .replaceAll(/&#?\w+;/g, ' ');
+      const markup = renderToStaticMarkup(<markdown.Block block={block} />);
+      const shown = withoutTags(
+        markup.replaceAll(/<\/?(?:a|code|del|em|span|strong)\b[^>]*>/g, ''),
+        ' ',
+      ).replaceAll(/&#?\w+;/g, ' ');
       const words = (markdown.words?.(block) ?? '').replaceAll(/[&<>"'\u00A0]/g, ' ');
       expect(countOf(words), `${name}: ${block.source}`).toEqual(countOf(shown));
     }
@@ -519,7 +517,7 @@ describe('the rules of an application', () => {
     ]);
     expect(markup).toContain('temporary');
     expect(markup).toContain('<code>code</code>');
-    expect(markup.replaceAll(/<[^>]+>/g, '')).toBe(
+    expect(withoutTags(markup)).toBe(
       'See the report temporary, src/app.ts:25, code, !72 and !73, nothing, !74.',
     );
   });

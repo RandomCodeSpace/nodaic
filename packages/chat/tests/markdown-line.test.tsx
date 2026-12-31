@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, test } from 'vitest';
 import { markdown, MarkdownProvider, markdownWith, type MarkdownRules } from '../src/markdown.ts';
+import { withoutTags } from './markdown-texts.ts';
 
 const html = (node: ReactNode): string => renderToStaticMarkup(<>{node}</>);
 
@@ -65,11 +66,7 @@ describe('one line', () => {
 
   test('its words are the ones that a person sees', () => {
     for (const text of ['Denied `rm`, **not** [this](#a) &amp; *that* ~~one~~', 'a\nb', '![x](y)', 'a \\* b'])
-      expect(markdown.lineWords(text)).toBe(
-        html(markdown.line(text))
-          .replaceAll(/<[^>]*>/g, '')
-          .replaceAll('&amp;', '&'),
-      );
+      expect(markdown.lineWords(text)).toBe(withoutTags(html(markdown.line(text))).replaceAll('&amp;', '&'));
   });
 
   test.each(['[', '*', '`', '`a', '![', '**a ', '[a](', '\n ', '<a ', '~a', '&amp;', '\\'])(

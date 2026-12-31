@@ -38,13 +38,13 @@ const htmlBlock = new RegExp(`^</?(?:${blockNames})(?:[ >]|/>|$)`, 'i');
 /** The other elements only if the tag is alone in its line. */
 const htmlTag =
   /^<(?:[a-z][a-z\d-]*(?: +[a-z_:][\w.:-]*(?: *= *(?:[^ "'=<>`]+|'[^']*'|"[^"]*"))?)* *\/?|\/[a-z][a-z\d-]* *)> *$/i;
-/** HTML that also takes empty lines, and what ends it. */
-const htmlLong: readonly (readonly [start: RegExp, end: RegExp])[] = [
-  [/^<(?:pre|script|style|textarea)(?:[ >]|$)/i, /<\/(?:pre|script|style|textarea)>/i],
-  [/^<!--/, /-->/],
-  [/^<\?/, /\?>/],
-  [/^<!\[CDATA\[/, /\]\]>/],
-  [/^<![a-z]/i, />/],
+/** HTML that also takes empty lines, and what ends it. One of the ends is enough, also in capital letters. */
+const htmlLong: readonly (readonly [start: RegExp, ends: readonly string[]])[] = [
+  [/^<(?:pre|script|style|textarea)(?:[\s>]|$)/i, ['</pre>', '</script>', '</style>', '</textarea>']],
+  [/^<!--/, ['-->']],
+  [/^<\?/, ['?>']],
+  [/^<!\[CDATA\[/, [']]>']],
+  [/^<![a-z]/i, ['>']],
 ];
 
 const rule = /^(?:(?:\* *){3,}|(?:- *){3,}|(?:_ *){3,})$/;
@@ -116,7 +116,7 @@ export class Structure {
   /** The last line was the end of a block of code, of a formula or of HTML. */
   isEnd = false;
   /** Ends the open fence, formula or HTML. An empty line ends HTML without it. */
-  #end: string | RegExp | undefined;
+  #end: string | readonly string[] | undefined;
   /** The cells of the last line, if it can be the head of a table. */
   #head = '';
   // Only for the present line:
@@ -321,7 +321,10 @@ export class Structure {
   #isEndOf(line: string): boolean {
     const end = this.#end;
     if (end === undefined) return line.trim() === '';
-    if (typeof end !== 'string') return end.test(line);
+    if (typeof end !== 'string') {
+      const small = line.toLowerCase();
+      return end.some((each) => small.includes(each));
+    }
     const start = skipSpaces(line, 0);
     const isCode = end.startsWith('`') || end.startsWith('~');
     if (!isCode) return line.endsWith(end);
