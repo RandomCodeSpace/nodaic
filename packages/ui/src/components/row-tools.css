@@ -5,5 +5,14 @@
     inset-block-start: 0.125rem;
     inset-inline-end: 0.25rem;
     display: flex;
+    align-items: center;
+  }
+
+  .nd-row-tools-note {
+    padding-inline: 0.25rem;
+    color: var(--nd-dim);
+    font: var(--nd-text-s) / 1.25rem var(--nd-font);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
   }
 }

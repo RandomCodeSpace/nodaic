@@ -31,6 +31,8 @@ export interface ItemAction {
 
 /** The attribute of a row. Its value is the key. */
 export const rowAttribute = 'data-nd-row';
+/** The part of a row that gets the toolbar. Without it, the row gets it. */
+export const toolsAttribute = 'data-nd-tools';
 
 export interface RowToolsProps {
   /** The element with the rows. */
@@ -38,6 +40,8 @@ export interface RowToolsProps {
   /** The menu of all rows. A row gets `menu.area(key)`, and a button in it gets `menu.button(key)`. */
   menu: MenuLink;
   actionsOf: (key: string) => readonly ItemAction[];
+  /** A few words before the buttons, for example the time of a message. */
+  noteOf?: ((key: string) => string | undefined) | undefined;
   onAction: (value: string, key: string) => void;
 }
 
@@ -47,7 +51,7 @@ const row = (target: EventTarget | null): HTMLElement | null =>
 /** A list that scrolls below a pointer that rests brings no toolbar to each row on its way. */
 const still = 120;
 
-export function RowTools({ list, menu, actionsOf, onAction }: RowToolsProps): ReactElement | null {
+export function RowTools({ list, menu, actionsOf, noteOf, onAction }: RowToolsProps): ReactElement | null {
   const words = useWords();
   const [key, setKey] = useState<string>();
   const [copied, setCopied] = useState<string>();
@@ -56,7 +60,8 @@ export function RowTools({ list, menu, actionsOf, onAction }: RowToolsProps): Re
 
   const show = useCallback(
     (next: HTMLElement | null) => {
-      if (next === owner.current && (next === null || place?.parentElement === next)) return;
+      const to = next?.querySelector(`[${toolsAttribute}]`) ?? next;
+      if (next === owner.current && (to === null || place?.parentElement === to)) return;
       // The browser takes the focus from an element that moves, and gives it to nothing.
       if (place?.contains(document.activeElement)) {
         const [control] = [...(owner.current?.querySelectorAll<HTMLElement>('a, button') ?? [])];
@@ -67,8 +72,8 @@ export function RowTools({ list, menu, actionsOf, onAction }: RowToolsProps): Re
       setCopied(undefined);
       setKey(next?.getAttribute(rowAttribute) ?? undefined);
       // The same key can have a new element.
-      if (next === null) place?.remove();
-      else if (place) next.append(place);
+      if (to === null) place?.remove();
+      else if (place) to.append(place);
     },
     [place],
   );
@@ -134,12 +139,14 @@ export function RowTools({ list, menu, actionsOf, onAction }: RowToolsProps): Re
     announce(at, words.copied);
     setCopied(action.value);
   };
+  const note = key === undefined ? undefined : noteOf?.(key);
   const quick = key === undefined ? [] : actionsOf(key).filter(({ icon }) => icon !== undefined);
   return (
     <>
       {place && key !== undefined
         ? createPortal(
             <>
+              {note === undefined ? null : <span className="nd-row-tools-note nd">{note}</span>}
               {quick.map((action) => (
                 <IconButton
                   key={action.value}

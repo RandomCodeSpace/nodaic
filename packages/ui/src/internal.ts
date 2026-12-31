@@ -4,7 +4,7 @@ export { createWords } from './components/create-words.tsx';
 export { countText, useCountText } from './components/count-text.ts';
 export { copyText } from './components/copy-text.ts';
 export { cx } from './components/cx.ts';
-export { RowTools, rowAttribute, type RowToolsProps } from './components/row-tools.tsx';
+export { RowTools, rowAttribute, toolsAttribute, type RowToolsProps } from './components/row-tools.tsx';
 export { openAs, ownKeys, useBack, usePopup } from './components/popup.ts';
 export { keepSame, sameValue } from './components/same-value.ts';
 export { safeHref } from './components/safe-href.ts';

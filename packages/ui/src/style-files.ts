@@ -157,7 +157,7 @@ export const styleFiles = {
     sources: 'base',
     step: 'base late-tools ui/file-name ui/flow ui/spinner ui/tone ui/visually-hidden',
     suggestions: 'base ui/choice-popup',
-    talk: 'base conversation ui/duration ui/flow ui/icons ui/prose ui/row-tools ui/spinner ui/tone',
+    talk: 'base conversation ui/duration ui/edge-bar ui/flow ui/icons ui/prose ui/row-tools ui/spinner ui/tone ui/visually-hidden',
     thoughts: 'base ui/flow ui/icons ui/spinner ui/visually-hidden',
     'turn-line': 'base late-tools ui/diff-count ui/flow ui/spinner ui/tone',
     welcome: 'base path',
