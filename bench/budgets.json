@@ -266,7 +266,7 @@
     "SelectionBar": { "shared": 3 },
     "Separator": { "elements": 2 },
     "Setting": { "elements": 8, "listeners": 1 },
-    "SettingGroup": { "elements": 9, "listeners": 1, "pieces": 1 },
+    "SettingGroup": { "elements": 10, "listeners": 1, "pieces": 1 },
     "ShareMeter": { "elements": 5, "pieces": 4 },
     "SharedMenu": { "shared": 8, "openReads": 1 },
     "Shell": { "elements": 30, "listeners": 4, "shared": 5, "pieces": 7 },
@@ -331,7 +331,7 @@
     },
     "TurnLine": { "elements": 15, "pieces": 4 },
     "Veil": { "elements": 7, "shared": 2, "pieces": 2, "observed": 1, "backWrites": 3 },
-    "ViewerPlace": { "elements": 3, "shared": 5, "pieces": 3, "observed": 2 },
+    "ViewerPlace": { "elements": 4, "shared": 5, "pieces": 3, "observed": 2 },
     "VisuallyHidden": { "elements": 1, "pieces": 1 },
     "Welcome": { "elements": 10 },
     "Workspace": {
