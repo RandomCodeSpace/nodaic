@@ -70,6 +70,58 @@ describe('ChoiceButton', () => {
   });
 
   test.each([
+    ['ltr', 1],
+    ['ltr', 2],
+    ['rtl', 1],
+  ])(
+    'in a place that is too narrow, the picture stays whole in the button, %s, %i',
+    async (direction, count) => {
+      document.documentElement.dir = direction;
+      await render(
+        <div className="test-narrow">
+          <ChoiceButton
+            size="small"
+            variant="quiet"
+            icon={<FileIcon />}
+            marks={[circle, shield].slice(0, count)}
+          >
+            Office printer
+          </ChoiceButton>
+        </div>,
+      );
+      const place = find('.test-narrow');
+      place.style.inlineSize = '52px';
+      const button = page.getByRole('button').element().getBoundingClientRect();
+      expect(button.width).toBe(52);
+      for (const part of document.querySelectorAll('.nd-marked-picture, .nd-marked-mark')) {
+        const { left, right } = part.getBoundingClientRect();
+        expect(left).toBeGreaterThanOrEqual(button.left);
+        expect(right).toBeLessThanOrEqual(button.right);
+      }
+      const arrow = (): string => getComputedStyle(find('.nd-choice-button-arrow'), '::before').content;
+      expect(arrow()).toBe('none');
+      place.style.inlineSize = '90px';
+      expect(arrow()).not.toBe('none');
+      const end = find('.nd-choice-button-arrow').getBoundingClientRect();
+      expect(end.width).toBeCloseTo(12, 1);
+    },
+  );
+
+  test('in a wide button, the content stands in the middle', async () => {
+    await render(
+      <ChoiceButton className="test-wide" icon={<FileIcon />}>
+        Printer
+      </ChoiceButton>,
+    );
+    find('.test-wide').style.inlineSize = '300px';
+    const button = page.getByRole('button').element().getBoundingClientRect();
+    const [start, end] = [find('.nd-marked'), find('.nd-choice-button-arrow')].map((part) =>
+      part.getBoundingClientRect(),
+    );
+    expect((start?.left ?? 0) - button.left).toBeCloseTo(button.right - (end?.right ?? 0), 0);
+  });
+
+  test.each([
     ['paper', 'light'],
     ['paper', 'dark'],
     ['transit', 'light'],

@@ -4,11 +4,18 @@
     /* The name can be cut, and the button is never wider than its place. */
     min-inline-size: 0;
     flex: 0 1 auto;
+    /* With room, the free space is at both ends. Without room, the picture starts in the button and lies over no neighbor. */
+    justify-content: flex-start;
+
+    & > :where(.nd-marked, .nd-choice-button-words:first-child) {
+      margin-inline-start: auto;
+    }
   }
 
   /* One line for the name and the quiet words, so the quiet words are cut first. */
   .nd-choice-button-words {
-    flex: 0 1 auto;
+    /* It gives all of its room before the arrow does. */
+    flex: 0 9999 auto;
     min-inline-size: 0;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -22,7 +29,18 @@
   }
 
   .nd-choice-button > .nd-choice-button-arrow {
+    container-type: inline-size;
+    flex: 0 1 auto;
+    min-inline-size: 0;
+    margin-inline-end: auto;
     font-size: 0.75rem;
+
+    /* A part of an arrow says nothing. */
+    @container (inline-size < 0.625rem) {
+      &::before {
+        content: none;
+      }
+    }
   }
 
   .nd-choice-button-detail,
