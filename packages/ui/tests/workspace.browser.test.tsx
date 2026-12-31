@@ -683,6 +683,35 @@ describe('the panel', () => {
     expect(change).toHaveBeenCalledExactlyOnceWith('panel', false, { reason: 'escape' });
   });
 
+  test('Escape in a field with a text does not close it', async () => {
+    await page.viewport(1600, 800);
+    const change = vi.fn();
+    const content = (
+      <>
+        <textarea aria-label="Message" />
+        <input type="checkbox" aria-label="Seen" />
+      </>
+    );
+    await render(
+      <Workspace panel={{ id: 'p', label: 'Changes', open: true, onOpenChange: change, content }}>
+        Text
+      </Workspace>,
+    );
+    await still();
+    const field = page.getByRole('textbox', { name: 'Message' });
+    await field.fill('Use the token');
+    await userEvent.keyboard('{Escape}');
+    expect(change).not.toHaveBeenCalled();
+    await expect.element(field).toHaveValue('Use the token');
+    await field.fill('');
+    await userEvent.keyboard('{Escape}');
+    expect(change).toHaveBeenCalledExactlyOnceWith(false, { reason: 'escape' });
+    const box = page.getByRole('checkbox', { name: 'Seen' }).element();
+    if (box instanceof HTMLElement) box.focus();
+    await userEvent.keyboard('{Escape}');
+    expect(change).toHaveBeenCalledTimes(2);
+  });
+
   test('closes with Escape if the focus is nowhere', async () => {
     await page.viewport(1600, 800);
     const change = vi.fn();

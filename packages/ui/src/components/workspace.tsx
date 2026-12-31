@@ -33,6 +33,7 @@ import { cx } from './cx.ts';
 import { useNativePopups } from './native-popup.ts';
 import type { NativeProps } from './native-props.ts';
 import { standInView, followKeyboard } from './keyboard.ts';
+import { holdsText } from './holds-text.ts';
 import { isOff } from './off.ts';
 import { oneOf } from './one-of.ts';
 import { PanelContext } from './panel-place.ts';
@@ -463,6 +464,8 @@ export const Workspace = withRef(function Workspace<
       // An application can hide the control with the focus. WebKit takes the focus away only some pictures later.
       else if (
         now.open &&
+        // As in an `InlineForm`: Escape does not take the words of a person away.
+        !holdsText(event.target) &&
         (focusIsNowhere() ||
           !isUsable(document.activeElement) ||
           place.current?.contains(document.activeElement))
