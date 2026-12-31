@@ -52,6 +52,15 @@
     overflow-wrap: anywhere;
   }
 
+  .nd-settings-aside {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+  }
+
   .nd-setting {
     display: grid;
     grid-template-columns: [name] minmax(0, 1fr) [answer] minmax(8.5rem, auto) [control] auto;
@@ -273,18 +282,29 @@
   @container nd-settings (inline-size < 40rem) {
     .nd-settings-head {
       flex-wrap: wrap;
-      row-gap: 0;
+      gap: 0.25rem 0.75rem;
       padding-block: 0.5rem;
+
+      & > .nd-icon,
+      & > svg {
+        margin-inline-end: -0.25rem;
+      }
     }
 
-    /* The name and the things at the end share the first line. */
+    /* The name and the things at the end share the first line. Without the room for both, the things go below the name. */
     .nd-settings-title {
-      flex: 1;
+      flex: 1 0 auto;
+
+      .nd-icon + &,
+      svg + & {
+        max-inline-size: calc(100% - 1.5rem);
+      }
     }
 
     .nd-settings-detail {
       order: 1;
       flex: 1 0 100%;
+      margin-block-start: -0.25rem;
 
       &:empty {
         display: none;

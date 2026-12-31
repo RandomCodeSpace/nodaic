@@ -240,7 +240,7 @@ export interface SettingGroupProps extends Omit<NativeProps<'div'>, 'title'> {
   icon?: ReactElement | undefined;
   /** A quiet text after the title. */
   detail?: ReactNode;
-  /** Things at the end of the title line, for example a button or a count. */
+  /** Things at the end of the title line, for example a button or a count. Without room there, they stand below the title. */
   aside?: ReactNode;
   /** These settings can do harm. They have a frame, so a person sees them as one thing. */
   risk?: boolean;
@@ -274,7 +274,7 @@ export const SettingGroup = withRef(function SettingGroup(
             </Level>
           ) : null}
           <div className="nd-settings-detail nd">{detail}</div>
-          {aside}
+          {given(aside) ? <div className="nd-settings-aside nd">{aside}</div> : null}
         </div>
       ) : null}
       {children}

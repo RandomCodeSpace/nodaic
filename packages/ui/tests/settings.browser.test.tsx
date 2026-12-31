@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, onTestFinished, test, vi } fro
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import {
+  AlertIcon,
   Button,
   Field,
   Question,
@@ -92,6 +93,13 @@ const placesInRows = (): unknown =>
       },
     );
   });
+
+/** The place of the words of a title, without the free space around them. */
+const wordsOfTitle = (): DOMRect => {
+  const words = document.createRange();
+  for (const one of all('.nd-settings-title')) words.selectNodeContents(one);
+  return words.getBoundingClientRect();
+};
 
 const withLongHelp = (answer: Answer | null | undefined): ReactElement => (
   <SettingGroup>
@@ -280,6 +288,32 @@ describe('Setting', () => {
     await expect.element(page.getByText('The last 7 stay.')).toBeVisible();
     await expect.element(button('Less Backups')).toHaveAttribute('aria-expanded', 'true');
   });
+
+  test.each([
+    ['Files', '2 of 5 on', true],
+    ['Files', '4 worktrees wait for you', true],
+    ['Files of all projects', '4 worktrees have no thread, and 2 of them are old', false],
+    ['A long title that needs more than the one line of a phone', '2 of 5 on', false],
+  ])(
+    'the text at the end does not press the title "%s" in a narrow place: "%s"',
+    async (title, aside, isOne) => {
+      await page.viewport(360, 700);
+      const group = (end?: string): ReactElement => (
+        <SettingGroup icon={<AlertIcon />} title={title} aside={end} />
+      );
+      const screen = await render(group());
+      const alone = wordsOfTitle();
+      await screen.rerender(group(aside));
+      expect(wordsOfTitle()).toEqual(alone);
+      const [name, end, icon] = ['.nd-settings-title', '.nd-settings-aside', '.nd-icon'].map((one) =>
+        all(one)[0]?.getBoundingClientRect(),
+      );
+      expect((name?.left ?? 0) - (icon?.right ?? 0)).toBeCloseTo(8, 0);
+      if (isOne) expect((end?.left ?? 0) - (name?.right ?? 0)).toBeCloseTo(12, 0);
+      else expect(end?.top).toBeGreaterThanOrEqual(name?.bottom ?? Infinity);
+      expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(360);
+    },
+  );
 
   test('a screen reader hears the result one time, and "Undo" gives the focus back', async () => {
     const undo = vi.fn<() => void>();
