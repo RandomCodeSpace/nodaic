@@ -57,6 +57,8 @@
     /* Lines. `line-strong` marks the limit of a control, 3:1 or more. */
     --nd-line: light-dark(#dad7cf, #38352e);
     --nd-line-strong: light-dark(#827f75, #857f72);
+    /* A line with sharp ends, as a picture */
+    --nd-line-image: linear-gradient(var(--nd-line) 0 0);
     /* A line in a menu or at the foot of a list, as a picture. */
     --nd-line-soft: linear-gradient(
       to right,

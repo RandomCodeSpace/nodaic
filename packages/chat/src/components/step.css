@@ -22,8 +22,16 @@
       --nd-work-clock: 4.25rem;
     }
 
+    /* The bars need air between the rows. */
+    &[data-scaled] {
+      --nd-work-height: 1.875rem;
+    }
+
     @media (pointer: coarse) {
-      --nd-work-height: 2.75rem;
+      &,
+      &[data-scaled] {
+        --nd-work-height: 2.75rem;
+      }
     }
   }
 
@@ -540,23 +548,88 @@
   }
 
   /*
+   * A row with a bar: the words and the arrow, the result at the end of their room, the lane, and the time in a column of one
+   * width, so that all lanes stand below each other.
+   */
+  .nd-work[data-scaled] {
+    --nd-lane-row: var(--nd-work-first);
+
+    /* The words before the title say what the step did, so the eye goes down along them. */
+    & > .nd-work-line .nd-work-title[data-subject] {
+      color: var(--nd-dim);
+    }
+
+    & > .nd-work-line .nd-work-subject {
+      margin-inline-end: 0.1875rem;
+      color: var(--nd-ink);
+    }
+
+    &[data-state='running'] > .nd-work-line .nd-work-subject {
+      color: var(--nd-work-text);
+    }
+
+    /* A ground behind each command would be louder than the bars. */
+    & > .nd-work-line .nd-work-title .nd-code {
+      padding: 0;
+      background: none;
+      box-shadow: none;
+    }
+  }
+
+  @media (hover: hover) {
+    .nd-work-list[data-scaled]:has([data-actions]) {
+      --nd-lane-end: 3.75rem;
+    }
+  }
+
+  .nd-work[data-scaled] > .nd-work-line .nd-work-result {
+    order: 2;
+    margin-inline-start: auto;
+    padding-inline-start: 0.625rem;
+
+    & ~ .nd-lane {
+      margin-inline-start: 0;
+    }
+
+    /* The bar says it, and in a narrow list the first word. */
+    .nd-work-title[data-subject] ~ & > .nd-dot {
+      display: none;
+    }
+
+    @container nd-work-list (inline-size >= 35rem) {
+      & > .nd-dot {
+        display: none;
+      }
+    }
+  }
+
+  .nd-work[data-scaled] > .nd-work-line .nd-work-time {
+    order: 4;
+    min-inline-size: var(--nd-lane-end, 2.75rem);
+    box-sizing: border-box;
+    margin-inline-start: 0;
+    padding-inline-start: 0.25rem;
+    text-align: end;
+  }
+
+  /*
    * On a phone, the result is below the title. The line has the height for both also while it has no result, so nothing
-   * moves when the result comes.
+   * moves when the result comes. A list with a scale keeps one line for each step, because its results are short.
    */
   @container nd-work-list (inline-size < 30rem) {
     /* A step alone is the container itself, so the sizes must also be on its parts. */
-    .nd-work:not(.nd-notice),
-    .nd-work:not(.nd-notice) > :is(.nd-work-line, .nd-work-actions) {
+    .nd-work:not(.nd-notice, [data-scaled]),
+    .nd-work:not(.nd-notice, [data-scaled]) > :is(.nd-work-line, .nd-work-actions) {
       --nd-work-first: 1.25rem;
       --nd-work-top: 0.25rem;
     }
 
-    .nd-work[data-wrap]:not(.nd-notice),
-    .nd-work[data-wrap]:not(.nd-notice) > :is(.nd-work-line, .nd-work-actions) {
+    .nd-work[data-wrap]:not(.nd-notice, [data-scaled]),
+    .nd-work[data-wrap]:not(.nd-notice, [data-scaled]) > :is(.nd-work-line, .nd-work-actions) {
       --nd-work-first: 1.5rem;
     }
 
-    .nd-work:not(.nd-notice) > .nd-work-line {
+    .nd-work:not(.nd-notice, [data-scaled]) > .nd-work-line {
       display: grid;
       /* The clock, the mark, the words, the arrow, and the time at the end */
       grid-template-columns: auto auto minmax(0, max-content) auto minmax(max-content, 1fr);
@@ -587,7 +660,7 @@
       grid-area: 1 / 3;
     }
 
-    .nd-work:not(.nd-notice) > .nd-work-line::after {
+    .nd-work:not(.nd-notice, [data-scaled]) > .nd-work-line::after {
       grid-area: 1 / 4;
     }
 
@@ -601,7 +674,7 @@
       justify-self: start;
     }
 
-    .nd-work-line > .nd-work-result {
+    .nd-work:not([data-scaled]) > .nd-work-line > .nd-work-result {
       grid-area: 2 / 3 / auto / -1;
       /* A long result does not make the columns of the first line wider. */
       contain: inline-size;

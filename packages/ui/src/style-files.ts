@@ -146,7 +146,7 @@ export const styleFiles = {
     workspace: 'base button edge-bar icons resize-handle scroll-more shell',
   },
   chat: {
-    composer: 'base composer-live ui/button ui/button-group ui/dot ui/duration ui/icons ui/kbd ui/menu ui/meters ui/spinner ui/tone ui/tooltip ui/visually-hidden',
+    composer: 'base composer-live ui/button ui/button-group ui/dot ui/duration ui/flow ui/icons ui/kbd ui/menu ui/meters ui/spinner ui/tone ui/tooltip ui/visually-hidden',
     'composer-live': 'base',
     conversation: 'base message turn-line ui/edge-bar ui/flash ui/icons ui/visually-hidden',
     'conversation-list': 'base ui/dot ui/icons ui/nav ui/tone',
@@ -162,7 +162,8 @@ export const styleFiles = {
     prompts: 'base',
     'selection-bar': 'base message ui/button ui/copy-button ui/popup',
     sources: 'base',
-    step: 'base late-tools ui/dot ui/file-name ui/flow ui/tone ui/visually-hidden',
+    step: 'base late-tools step-lane ui/dot ui/file-name ui/flow ui/tone ui/visually-hidden',
+    'step-lane': 'base',
     suggestions: 'base ui/choice-popup',
     talk: 'base conversation ui/dot ui/duration ui/edge-bar ui/flow ui/icons ui/prose ui/prose-image ui/row-tools ui/spinner ui/tone ui/visually-hidden',
     thoughts: 'base ui/dot ui/flow ui/icons ui/visually-hidden',
