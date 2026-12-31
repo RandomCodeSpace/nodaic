@@ -71,6 +71,17 @@ test.runIf(server.browser === 'chromium' && !version.startsWith('18'))(
     );
     const empty = pages.map(({ budget }) => budget.count());
     for (const { name, budget } of pages) budget.draw(name, 1);
+    // Some code loads when the page has nothing to do. Until then, a few listeners more wait for a person.
+    await Promise.all(
+      pages.map(
+        ({ frame }) =>
+          new Promise<void>((done) => {
+            frame.contentWindow?.requestIdleCallback(() => {
+              done();
+            });
+          }),
+      ),
+    );
     const ones = await settled(pages);
     const onePieces = pages.map(({ budget }) => budget.pieces());
     for (const { name, budget } of pages) budget.draw(name, many);

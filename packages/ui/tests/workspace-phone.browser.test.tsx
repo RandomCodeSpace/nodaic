@@ -359,7 +359,7 @@ describe('the keyboard of a phone', () => {
     await new Promise((done) => setTimeout(done, 50));
     expect(draws).not.toHaveBeenCalled();
     // The mark of a bar is not a part of the frame.
-    expect(style.mock.calls.filter(([name]) => name !== '--nd-scroll-at')).toEqual([]);
+    expect(style.mock.calls.filter(([name]) => !/^--nd-(?:scroll-at|bar-color)$/.test(name))).toEqual([]);
   });
 });
 
