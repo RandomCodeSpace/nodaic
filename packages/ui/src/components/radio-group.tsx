@@ -4,7 +4,7 @@ import { useId, useRef, type ForwardedRef, type ReactElement, type ReactNode } f
 import type { Valued } from './closed-types.ts';
 import { ChoiceText, namesOf } from './choice-text.tsx';
 import { cx } from './cx.ts';
-import { moveInColumns } from './grid-keys.ts';
+import { columnsOf, moveInColumns } from './grid-keys.ts';
 import { useFieldGroup } from './use-field-group.ts';
 import { useFormReset } from './use-form-reset.ts';
 import { withRef } from './with-ref.ts';
@@ -61,7 +61,7 @@ export const RadioGroup = withRef(function RadioGroup<Value extends string>(
       ref={ref}
       className={cx('nd-radio-group', className)}
       data-variant={variant === 'rows' ? 'rows' : undefined}
-      data-columns={columns ? '' : undefined}
+      data-columns={columns ? columnsOf(rest.options) : undefined}
       onKeyDown={(event) => {
         onKeyDown?.(event);
         if (columns) moveInColumns(event);

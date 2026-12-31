@@ -4,7 +4,7 @@ import { useId, useState, type ForwardedRef, type ReactElement, type ReactNode }
 import { Checkbox } from './checkbox.tsx';
 import type { Valued } from './closed-types.ts';
 import { cx } from './cx.ts';
-import { moveInColumns } from './grid-keys.ts';
+import { columnsOf, moveInColumns } from './grid-keys.ts';
 import type { NativeProps } from './native-props.ts';
 import type { RadioOption } from './radio-group.tsx';
 import { useFieldGroup } from './use-field-group.ts';
@@ -78,7 +78,7 @@ export const CheckboxGroup = withRef(function CheckboxGroup<Value extends string
       ref={ref}
       className={cx('nd-radio-group', className)}
       data-variant={variant === 'rows' ? 'rows' : undefined}
-      data-columns={columns ? '' : undefined}
+      data-columns={columns ? columnsOf(options) : undefined}
       onKeyDown={(event) => {
         onKeyDown?.(event);
         if (columns) moveInColumns(event);

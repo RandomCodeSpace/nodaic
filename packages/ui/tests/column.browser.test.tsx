@@ -237,6 +237,13 @@ const group = (narrow: boolean): ReactElement => (
   </div>
 );
 
+/** With one name that is longer than the others */
+const long = (label: string): ReactElement => (
+  <div className="column-choices">
+    <RadioGroup columns aria-label="Choices" options={[{ value: 'long', label }, ...choices]} />
+  </div>
+);
+
 describe('choices in columns', () => {
   test('cells are 168 px wide or more, and a narrow place has one column', async () => {
     const screen = await render(group(false));
@@ -269,6 +276,29 @@ describe('choices in columns', () => {
     await userEvent.keyboard(`{ArrowUp}${back}`);
     expect(focused()).toBe('c');
     await expect.element(page.getByRole('radio', { name: 'Choice c' })).toBeChecked();
+  });
+
+  test('radio buttons in one row also go up and down', async () => {
+    await render(
+      <div className="column-choices">
+        <RadioGroup columns aria-label="Choices" options={choices.slice(0, 3)} defaultValue="a" />
+      </div>,
+    );
+    await userEvent.tab();
+    await userEvent.keyboard('{ArrowDown}');
+    expect(focused()).toBe('b');
+    await userEvent.keyboard('{ArrowDown}{ArrowUp}{ArrowUp}');
+    expect(focused()).toBe('a');
+  });
+
+  test('a long name makes the cells wider, so that it stays on one line', async () => {
+    const screen = await render(long('Only this pull request'));
+    const height = boxOf('label:nth-of-type(2)').height;
+    expect(lefts()).toHaveLength(2);
+    expect(boxOf('label').height).toBe(height);
+    await screen.rerender(long('This and each pull request after it'));
+    expect(lefts()).toHaveLength(1);
+    expect(boxOf('label').height).toBe(height);
   });
 
   test('for checkboxes, the arrow keys move only the focus', async () => {

@@ -20,8 +20,9 @@ Set `value` and `onValueChange`.
 
 [Three short names](../../../examples/radio-group/columns.tsx)
 
-With `columns`, short options stand beside each other. A cell is 168 px wide or wider, so a narrow place has one column. Left and
-right go to the next option, and up and down go to the one in the same column.
+With `columns`, short options stand beside each other. A cell is 168 px wide or wider, and wider still if a name
+has 20 letters or more. So a narrow place has one column. Left and right go to the next option, and up and down go to the one in
+the same column. If all options are in one row, up and down go to the one before and after too.
 
 ## Show an error
 

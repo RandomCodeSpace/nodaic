@@ -1,9 +1,18 @@
-import type { KeyboardEvent } from 'react';
+import type { KeyboardEvent, ReactNode } from 'react';
 import { isRtl } from './direction.ts';
 
 /**
+ * How wide the columns of choices are: `''` for short names, up to 19 letters. The longest name says it, because the CSS cannot
+ * ask how wide it is and also make as many columns as there is room for.
+ */
+export function columnsOf(options: readonly { label: ReactNode }[]): '' | 'wide' | 'widest' {
+  const longest = Math.max(...options.map(({ label }) => (typeof label === 'string' ? label.length : 0)));
+  return longest < 20 ? '' : longest < 33 ? 'wide' : 'widest';
+}
+
+/**
  * The arrow keys in a group of choices that stands in columns: left and right to the next one, up and down in the same
- * column. A radio button is chosen with it, as in the browser, and a checkbox only gets the focus.
+ * column. Radio buttons in one row have no column, so up and down go to the one before and after. A radio button is chosen with it, as in the browser, and a checkbox only gets the focus.
  */
 export function moveInColumns(event: KeyboardEvent<HTMLElement>): void {
   const { key, target, currentTarget } = event;
@@ -21,9 +30,8 @@ export function moveInColumns(event: KeyboardEvent<HTMLElement>): void {
     ? (key === 'ArrowRight') === isRtl(currentTarget)
       ? -1
       : 1
-    : key === 'ArrowDown'
-      ? columns
-      : -columns;
+    : (key === 'ArrowDown' ? 1 : -1) *
+      (columns === inputs.length && inputs[at]?.type === 'radio' ? 1 : columns);
   let next = at + step;
   while (inputs[next]?.disabled) next += step;
   const input = inputs[next];

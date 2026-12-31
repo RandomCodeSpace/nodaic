@@ -189,6 +189,15 @@
       & > .nd-choice > .nd-choice-detail {
         margin-inline-start: 0;
       }
+
+      /* `columnsOf` knows the letters of the longest one. */
+      &[data-columns='wide'] {
+        grid-template-columns: repeat(auto-fill, minmax(min(100%, 16rem), 1fr));
+      }
+
+      &[data-columns='widest'] {
+        grid-template-columns: repeat(auto-fill, minmax(min(100%, 22rem), 1fr));
+      }
     }
 
     &[data-variant='rows'] {
