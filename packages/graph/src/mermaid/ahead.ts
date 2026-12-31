@@ -109,9 +109,14 @@ async function idle(): Promise<void> {
   }
 }
 
+/** A test takes the page away at its end, and this work can still wait for a timer then. */
+const isGone = (): boolean => typeof document === 'undefined';
+
 async function calm(signal?: AbortSignal): Promise<void> {
   for (;;) {
+    if (isGone()) current?.stop.abort();
     signal?.throwIfAborted();
+    if (isGone() || waiting.size === 0) return;
     const rest = quiet - (performance.now() - acted);
     if (document.hidden) await shown();
     else if (isWorking()) await pause(quiet / 2);
@@ -119,7 +124,7 @@ async function calm(signal?: AbortSignal): Promise<void> {
     else {
       await idle();
       // The person can act while the page waits.
-      if (!document.hidden && !isWorking() && performance.now() - acted >= quiet) {
+      if (!isGone() && !document.hidden && !isWorking() && performance.now() - acted >= quiet) {
         signal?.throwIfAborted();
         return;
       }
@@ -215,6 +220,7 @@ async function work(): Promise<void> {
   listen(true);
   while (waiting.size > 0) {
     await calm();
+    if (isGone()) break;
     const job = nearest();
     if (!job) break;
     const stop = new AbortController();
@@ -226,14 +232,14 @@ async function work(): Promise<void> {
       if (found !== later) job.done(found, job.element.clientWidth);
     } catch (error) {
       // A diagram that is near stopped it. If its part is still there, it comes again.
-      if (!stop.signal.aborted) {
+      if (!stop.signal.aborted && !isGone()) {
         waiting.delete(job);
         job.fail(error);
       }
     }
     current = undefined;
   }
-  listen(false);
+  if (!isGone()) listen(false);
   working = false;
 }
 
