@@ -5,9 +5,11 @@
     z-index: 3;
     display: flex;
     flex: none;
+    /* The words give way first. Only buttons that are wider than the column go to a second line. */
+    flex-wrap: wrap;
     justify-content: flex-end;
     align-items: center;
-    gap: 0.75rem;
+    gap: 0.5rem 0.75rem;
     box-sizing: border-box;
     min-inline-size: 0;
     min-block-size: 3rem;

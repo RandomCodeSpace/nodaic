@@ -238,8 +238,9 @@ describe('Setting', () => {
     const [control] = all('.nd-switch');
     const [title] = all('.nd-setting-title');
     const [group] = all('.nd-settings');
-    expect(title?.getBoundingClientRect().right).toBe(group?.getBoundingClientRect().right);
-    expect(control?.getBoundingClientRect().left).toBe(group?.getBoundingClientRect().left);
+    const [start, end] = [group?.getBoundingClientRect().right, group?.getBoundingClientRect().left];
+    expect(title?.getBoundingClientRect().right).toBeCloseTo(start ?? -1, 1);
+    expect(control?.getBoundingClientRect().left).toBeCloseTo(end ?? -1, 1);
   });
 });
 

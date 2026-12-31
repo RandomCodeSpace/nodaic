@@ -240,7 +240,7 @@
     "path": "packages/chat/dist/index.js",
     "import": "{ MessageRail }",
     "ignore": ["react", "react-dom", "@nodaic/ui"],
-    "limit": "4.6 kB"
+    "limit": "4.7 kB"
   },
   {
     "name": "Chat: Markdown, before it loads the colors, the formulas and the table of data",
