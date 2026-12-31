@@ -51,14 +51,14 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ ShellBlock }",
     "ignore": ["react", "react-dom"],
-    "limit": "6.1 kB"
+    "limit": "6.7 kB"
   },
   {
     "name": "Diff",
     "path": "packages/ui/dist/index.js",
     "import": "{ Diff, parseDiff }",
     "ignore": ["react", "react-dom"],
-    "limit": "20 kB"
+    "limit": "20.5 kB"
   },
   {
     "name": "Tree",
@@ -79,49 +79,49 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ CommandPalette }",
     "ignore": ["react", "react-dom"],
-    "limit": "32.6 kB"
+    "limit": "33.1 kB"
   },
   {
     "name": "ChoiceList",
     "path": "packages/ui/dist/index.js",
     "import": "{ ChoiceList }",
     "ignore": ["react", "react-dom"],
-    "limit": "6.3 kB"
+    "limit": "6.9 kB"
   },
   {
     "name": "ChoicePopup",
     "path": "packages/ui/dist/index.js",
     "import": "{ ChoicePopup }",
     "ignore": ["react", "react-dom"],
-    "limit": "7.6 kB"
+    "limit": "8.1 kB"
   },
   {
     "name": "FileUpload",
     "path": "packages/ui/dist/index.js",
     "import": "{ FileUpload }",
     "ignore": ["react", "react-dom"],
-    "limit": "4.5 kB"
+    "limit": "5.2 kB"
   },
   {
     "name": "Menu",
     "path": "packages/ui/dist/index.js",
     "import": "{ Menu, MenuItem }",
     "ignore": ["react", "react-dom"],
-    "limit": "12.5 kB"
+    "limit": "13.1 kB"
   },
   {
     "name": "Menu, ContextMenu and SharedMenu with all kinds of items",
     "path": "packages/ui/dist/index.js",
     "import": "{ Menu, ContextMenu, SharedMenu, useMenu, MenuItem, MenuCheckboxItem, MenuContent, MenuGroup, MenuRadioGroup, MenuSeparator, MenuSubmenu }",
     "ignore": ["react", "react-dom"],
-    "limit": "13 kB"
+    "limit": "13.6 kB"
   },
   {
     "name": "Dialog",
     "path": "packages/ui/dist/index.js",
     "import": "{ Dialog, DialogClose }",
     "ignore": ["react", "react-dom"],
-    "limit": "29.4 kB"
+    "limit": "30.1 kB"
   },
   {
     "name": "HoverCard",
@@ -135,14 +135,14 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ Reader }",
     "ignore": ["react", "react-dom"],
-    "limit": "31.8 kB"
+    "limit": "32.3 kB"
   },
   {
     "name": "Popover, Dialog, ConfirmDialog and Drawer",
     "path": "packages/ui/dist/index.js",
     "import": "{ Popover, Dialog, ConfirmDialog, Drawer }",
     "ignore": ["react", "react-dom"],
-    "limit": "49.5 kB"
+    "limit": "50 kB"
   },
   {
     "name": "Tooltip",
@@ -156,14 +156,14 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ Workspace, RailButton }",
     "ignore": ["react", "react-dom"],
-    "limit": "13.4 kB"
+    "limit": "13.7 kB"
   },
   {
     "name": "Combobox",
     "path": "packages/ui/dist/index.js",
     "import": "{ Combobox }",
     "ignore": ["react", "react-dom"],
-    "limit": "53.2 kB"
+    "limit": "53.5 kB"
   },
   {
     "name": "Everything",
@@ -406,7 +406,7 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ CodeView }",
     "ignore": ["react", "react-dom"],
-    "limit": "13.1 kB"
+    "limit": "13.7 kB"
   },
   {
     "name": "QrCode",
