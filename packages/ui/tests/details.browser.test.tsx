@@ -10,6 +10,7 @@ import {
   Dialog,
   Note,
   SkipLink,
+  Stack,
   TextInput,
   toast,
   Toaster,
@@ -124,6 +125,43 @@ describe('CopyButton with words', () => {
     await expect.element(worded).toHaveAccessibleName('Copy failed');
     expect(worded.element().getBoundingClientRect().width).toBe(width);
     await expectNoFaults();
+    write.mockRestore();
+  });
+});
+
+const said = (): DOMRect | undefined => document.querySelector('.nd-copy-said')?.getBoundingClientRect();
+
+describe('CopyButton as an icon', () => {
+  test.each([
+    ['start', 'end'],
+    ['end', 'start'],
+  ])('at the %s of its box, the word stands at its %s, and nothing moves', async (place, side) => {
+    const write = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue();
+    await render(
+      <Stack direction="row" justify={place === 'start' ? 'start' : 'between'}>
+        {place === 'start' ? null : <span>Before</span>}
+        <CopyButton text="abc" />
+        {place === 'start' ? <span id="beside">After</span> : null}
+      </Stack>,
+    );
+    const copy = button('Copy').element();
+    const before = copy.getBoundingClientRect();
+    const beside = document.querySelector('#beside')?.getBoundingClientRect().left;
+    const { scrollWidth } = document.documentElement;
+    await button('Copy').click();
+    await expect.poll(said).toBeDefined();
+    const word = said();
+    expect(document.querySelector<HTMLElement>('.nd-copy-said')?.dataset['said']).toBe('Copied');
+    if (side === 'end') expect(word?.left).toBeCloseTo(before.right, -1);
+    else expect(word?.right).toBeCloseTo(before.left, -1);
+    expect(copy.getBoundingClientRect().width).toBe(before.width);
+    expect(document.querySelector('#beside')?.getBoundingClientRect().left).toBe(beside);
+    expect(document.documentElement.scrollWidth).toBe(scrollWidth);
+    // A screen reader hears it one time, and the name of the button stays.
+    expect(document.querySelectorAll('[role=status]')).toHaveLength(1);
+    await expect.element(button('Copy')).toHaveAccessibleName('Copy');
+    await expectNoFaults();
+    await expect.poll(said, { timeout: 2500 }).toBeUndefined();
     write.mockRestore();
   });
 });

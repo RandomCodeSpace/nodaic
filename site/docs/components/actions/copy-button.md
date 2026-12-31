@@ -6,7 +6,8 @@ order: 104
 
 [An install command](../../../examples/copy-button/basic.tsx)
 
-It shows a check mark for a short time, and a screen reader says the result. A
+It shows a check mark and the word "Copied" for 1.5 seconds, and a screen reader says it one time. The word stands over what
+is beside the button, so nothing moves. It stands at the side with room. A
 [Code block](../text/code-block.md) has its own copy button.
 
 ## Show words
