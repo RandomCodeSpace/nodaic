@@ -160,6 +160,11 @@ interface CodeFilesBase<Label extends string> extends Omit<
    * complete file, there is one column. Its lines always break.
    */
   sideBySide?: boolean | undefined;
+  /**
+   * The view shows the two sides now, or one column again. It runs only when this changes, and a view starts with one column. So
+   * a switch for `sideBySide` can say that there is no room.
+   */
+  onSideBySideChange?: ((isShown: boolean) => void) | undefined;
   /** Something at the end of the head, for example a button that opens the file. */
   aside?: ((file: CodeFile, group?: string) => ReactNode) | undefined;
   /**
@@ -303,6 +308,7 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
     statusTag,
     wrap,
     sideBySide = false,
+    onSideBySideChange,
     aside,
     hunkActions,
     onNeedLines,
@@ -358,6 +364,13 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
   const [measured, setMeasured] = useState(lastSize);
   const sizeNow = hasStarted ? measured : unknownSize;
   const isTwo = sideBySide && sizeNow.view >= wide;
+  const lastTwo = useRef(false);
+  useEffect(() => {
+    if (lastTwo.current === isTwo) return;
+    lastTwo.current = isTwo;
+    onSideBySideChange?.(isTwo);
+    // oxlint-disable-next-line react/exhaustive-deps -- only a new form is news
+  }, [isTwo]);
   const plan = useMemo(
     () =>
       planner({

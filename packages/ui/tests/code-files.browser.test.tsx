@@ -750,8 +750,10 @@ describe('old and new side by side', () => {
 
   test('from 1,100 px of the view, and in a more narrow one there is one column', async () => {
     await page.viewport(1100, 700);
-    await render(<Wide />);
+    const said = vi.fn<(isShown: boolean) => void>();
+    const screen = await render(<Wide onSideBySideChange={said} />);
     await rest();
+    expect(said.mock.calls).toEqual([[true]]);
     expect(rows().slice(0, 5).map(cellsOf)).toEqual([
       ['8  same line', '9  same line'],
       ['9 − / removed color one', `10 + / added ${lines[3]?.text ?? ''}`],
@@ -769,9 +771,12 @@ describe('old and new side by side', () => {
     await rest();
     expect(document.querySelector('[data-nd-half]')).toBeNull();
     expect(rows()).toHaveLength(7);
+    expect(said.mock.calls).toEqual([[true], [false]]);
     await page.viewport(1100, 700);
     await rest();
     expect(document.querySelectorAll('[data-nd-half]')).toHaveLength(8);
+    await screen.rerender(<Wide sideBySide={false} onSideBySideChange={said} />);
+    expect(said.mock.calls).toEqual([[true], [false], [true], [false]]);
   });
 
   test('both sides are as high and as wide, an empty one has its own ground, and nothing scrolls to the side', async () => {

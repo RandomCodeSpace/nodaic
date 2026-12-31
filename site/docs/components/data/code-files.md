@@ -79,6 +79,8 @@ A line shows its first 100,000 letters, and says how many more there are.
 With `sideBySide`, the old lines stand at the left and the new ones at the right, from a width of the view of 1,100 px. A changed
 line stands beside its new form. In a more narrow view there is one column, and the application does nothing for it.
 
+`onSideBySideChange` says when the two sides come or go. So a switch in your application can say that there is no room for them.
+
 [Old and new side by side](../../../examples/code-files/sides.tsx)
 
 Long lines always break in this form. A remark stands below its own side. A selection stays on the side where it starts, so a
