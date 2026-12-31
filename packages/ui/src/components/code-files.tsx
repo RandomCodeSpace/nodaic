@@ -1206,11 +1206,13 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
     );
     const to = drawnStop ? itemOf(drawnStop) : back ? -1 : list.length;
     if (from < 0) return false;
-    const step = back ? -1 : 1;
-    // The view can be far from the focus, on both sides of it.
-    for (let at = from + step; back ? at > to : at < to; at += step) {
-      const piece = list[at];
-      if (!piece || (at >= range.first && at < range.end) || !hasStop(piece)) continue;
+    // What a person uses can be far from the rest of the page, on both sides of it.
+    const far = [...list.entries()]
+      .slice(back ? to + 1 : from + 1, back ? from : to)
+      .flatMap(([at, piece]) => (at < range.first || at >= range.end ? [piece] : []));
+    if (back) far.reverse();
+    for (const piece of far) {
+      if (!hasStop(piece)) continue;
       latest.current.near.goTo(piece.key, { to: piece.kind === 'head' ? 0 : 'middle' });
       const element =
         piece.kind === 'head'
