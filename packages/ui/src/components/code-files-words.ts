@@ -11,6 +11,7 @@ const english = {
     count === 1 ? '1 line removed here' : `${countText(count)} lines removed here`,
   codeLarge: 'This file is large, so its lines do not show.',
   codeMoreLetters: (count: number): string => `${countText(count)} more letters`,
+  codeReverted: 'You reverted this part',
   codeShow: 'Show the lines',
   commentOnLine: (line: number): string => `Comment on line ${String(line)}`,
   commentOnRemovedLine: (line: number): string => `Comment on removed line ${String(line)}`,

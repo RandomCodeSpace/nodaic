@@ -82,6 +82,16 @@ export interface CodeMark extends CodeLines {
   label?: string | undefined;
 }
 
+/** A part of a file that the person took back. The application takes its hunk out of the file, and a line stands there. */
+export interface CodeReverted {
+  id: string;
+  path: string;
+  /** Where the hunk started in the old file: its `oldStart`. The old file does not change, so the place stays correct. */
+  line: number;
+  added: number;
+  removed: number;
+}
+
 /** A mark as places in the file */
 export interface MarkSpan {
   from: number;
@@ -155,6 +165,7 @@ export type CodePiece =
     }
   | { kind: 'note'; key: string; path: string; note: NoteKind }
   | { kind: 'place'; key: string; path: string; place: CodePlace; lost: boolean }
+  | { kind: 'reverted'; key: string; path: string; reverted: CodeReverted }
   /** An empty place at the end, so that a head can stay at the start of the view. */
   | { kind: 'room'; key: string; path: string; height: number };
 
@@ -375,7 +386,7 @@ function planFile(file: CodeFile, last: FilePlan | undefined, newKey: () => stri
     oldEnd = old + minus + plain - 1;
     const newEnd = fresh + plus + plain - 1;
     // The old file does not change, so this names the same part also when a part before it goes away.
-    const key = `${path}\nbar ${String(old)}${oldEnd < old ? ' empty' : ''}`;
+    const key = barKey(path, old, oldEnd < old);
     bars.push({
       kind: 'bar',
       key,
@@ -418,6 +429,8 @@ export interface PlanInput {
   /** The places with old lines that are open: the path and the line. */
   open: ReadonlySet<string>;
   places: readonly CodePlace[];
+  /** The parts that the person took back. */
+  reverted: readonly CodeReverted[];
   /** The keys of the places that somebody writes in. They stay below the head of a folded file. */
   written: ReadonlySet<string>;
   heads: boolean;
@@ -431,6 +444,9 @@ export interface CodePlan {
 }
 
 export const goneKey = (path: string, spot: number): string => `${path}\ngone ${String(spot)}`;
+/** A hunk without an old line can start at the same line as the next one. */
+const barKey = (path: string, old: number, isEmpty = false): string =>
+  `${path}\nbar ${String(old)}${isEmpty ? ' empty' : ''}`;
 export const placeKey = ({ id }: Pick<CodePlace, 'id'>): string => `place\n${id}`;
 /** A new answer to "did the person read it?" ends what they folded or opened. */
 export const foldKey = ({ path, viewed = false }: CodeFile): string => `${path}\n${String(viewed)}`;
@@ -442,7 +458,7 @@ export function codePlanner(): (input: PlanInput) => CodePlan {
   let done = new Map<string, { state: readonly unknown[]; pieces: readonly CodePiece[] }>();
   let count = 0;
   const newKey = (): string => `lines ${String((count += 1))}`;
-  return ({ files: given, folds, open, places, written, heads, bars }) => {
+  return ({ files: given, folds, open, places, reverted, written, heads, bars }) => {
     const nextFiles = new Map<string, FilePlan>();
     const nextDone: typeof done = new Map();
     const byPath = new Map<string, CodePlace[]>();
@@ -458,12 +474,16 @@ export function codePlanner(): (input: PlanInput) => CodePlan {
       const all = byPath.get(path) ?? [];
       const own = folded ? all.filter((place) => written.has(placeKey(place))) : all;
       const isOpen = open.size === 0 ? [] : [...open].filter((key) => key.startsWith(`${path}\n`));
-      const state = [plan, folded, heads, bars, isOpen.join('\n'), ...own.flatMap(factsOf)];
+      const back = folded ? [] : reverted.filter((each) => each.path === path);
+      const state = [plan, folded, heads, bars, isOpen.join('\n'), ...own.flatMap(factsOf), ...back];
       const before = done.get(path);
       const mine =
         before && sameList(before.state, state)
           ? before.pieces
-          : keepPieces(before?.pieces ?? noPieces, piecesOf(plan, folded, heads, bars, open, own));
+          : keepPieces(
+              before?.pieces ?? noPieces,
+              piecesOf(plan, folded, heads, bars, open, own, back, before?.pieces ?? noPieces),
+            );
       nextDone.set(path, { state, pieces: mine });
       for (const piece of mine) pieces.push(piece);
     }
@@ -507,6 +527,8 @@ function piecesOf(
   bars: boolean,
   open: ReadonlySet<string>,
   places: readonly CodePlace[],
+  reverted: readonly CodeReverted[],
+  lastPieces: readonly CodePiece[],
 ): CodePiece[] {
   const { file, slices } = plan;
   const { path, state = 'ready' } = file;
@@ -555,8 +577,21 @@ function piecesOf(
   pieces.push(...lost);
   if ((state === 'waiting' || state === 'loading') && !hasLines && !isEmpty) note('waiting');
   if (state === 'large' || state === 'binary' || state === 'unchanged' || state === 'whitespace') note(state);
-  if (isEmpty && state !== 'cut' && state !== 'failed') note(plan.isCode ? 'empty' : 'unchanged');
+  if (isEmpty && reverted.length === 0 && state !== 'cut' && state !== 'failed')
+    note(plan.isCode ? 'empty' : 'unchanged');
 
+  const back = reverted.toSorted((one, two) => one.line - two.line);
+  /** The parts that were before this line of the old file. */
+  const addReverted = (before: number): void => {
+    for (let one = back[0]; one && one.line <= before; one = back[0]) {
+      back.shift();
+      // It has the name of the bar that was there. So the list holds this place, and nothing moves for the reader.
+      const names = [barKey(path, one.line), barKey(path, one.line, true)] as const;
+      const own = names.find((name) => lastPieces.some(({ key }) => key === name)) ?? names[0];
+      const isTaken = [...pieces, ...plan.bars].some(({ key }) => key === own);
+      pieces.push({ kind: 'reverted', key: isTaken ? `${path}\nback ${one.id}` : own, path, reverted: one });
+    }
+  };
   let nextBar = 0;
   /** The bars of all hunks up to this line. */
   const addBars = (before: number): void => {
@@ -565,6 +600,7 @@ function piecesOf(
       bar && (hunkStarts[nextBar] ?? 0) <= before;
       bar = plan.bars[nextBar]
     ) {
+      addReverted(bar.old);
       if (bars || bar.hunk > 0 || bar.before > 0 || bar.title) pieces.push(bar);
       nextBar += 1;
     }
@@ -601,6 +637,7 @@ function piecesOf(
   }
   addCuts(Infinity);
   addBars(Infinity);
+  addReverted(Infinity);
   if (state === 'cut') note('cut end');
   return pieces;
 }

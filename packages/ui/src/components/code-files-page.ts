@@ -65,6 +65,7 @@ export function guessHeight(
   const row = file?.isCode ? 22 : 21;
   if (piece.kind === 'head') return piece.folded ? 60 : 66;
   if (piece.kind === 'bar') return 28;
+  if (piece.kind === 'reverted') return 32;
   if (piece.kind === 'gone') return (piece.open ? piece.lines.length : piece.last ? 1 : 0) * row;
   if (piece.kind !== 'lines') return piece.kind === 'place' ? 80 : 45;
   if (!breaks || !file) return (piece.to - piece.from) * row;

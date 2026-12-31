@@ -1,6 +1,6 @@
 'use client';
 
-import { type ForwardedRef, type ReactElement, type ReactNode } from 'react';
+import { useRef, type ForwardedRef, type ReactElement, type ReactNode } from 'react';
 import { Button, IconButton } from './button.tsx';
 import type { Name } from './closed-types.ts';
 import { useCodeFilesWords } from './code-files-words.ts';
@@ -8,6 +8,7 @@ import { cx } from './cx.ts';
 import { CloseIcon, EditIcon } from './icons.tsx';
 import { TextArea } from './input.tsx';
 import type { NativeProps } from './native-props.ts';
+import { useLayoutEffect } from './use-layout-effect.ts';
 import { withRef } from './with-ref.ts';
 
 interface RemarkBase extends Omit<NativeProps<'div'>, 'children'> {
@@ -105,6 +106,14 @@ export const LineRemarkField = withRef(function LineRemarkField<Label extends st
 ): ReactElement {
   const words = useCodeFilesWords();
   const isReady = value.trim() !== '' && !busy;
+  const field = useRef<HTMLTextAreaElement>(null);
+  // CSS does this alone in a browser with `field-sizing`.
+  useLayoutEffect(() => {
+    const element = field.current;
+    if (!element || CSS.supports('field-sizing', 'content')) return;
+    element.style.blockSize = 'auto';
+    element.style.blockSize = `${String(element.scrollHeight + element.offsetHeight - element.clientHeight)}px`;
+  }, [value]);
   return (
     // oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- the keys come from the field and its buttons
     <div
@@ -130,7 +139,9 @@ export const LineRemarkField = withRef(function LineRemarkField<Label extends st
         </p>
       ) : null}
       <TextArea
-        rows={3}
+        ref={field}
+        rows={1}
+        className="nd-remark-field nd"
         dir="auto"
         aria-label={label}
         placeholder={placeholder}

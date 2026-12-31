@@ -700,6 +700,20 @@ export const together = [
   <ui.CodeFiles key="" label="Files" files={[]} size="small" />,
   // @ts-expect-error -- the small form is in a text and does not scroll
   <ui.CodeFiles key="" label="Files" files={[]} size="small" onSeen={run} />,
+  <ui.CodeFiles
+    key=""
+    label="Files"
+    files={[]}
+    reverted={[{ id: 'a', path: 'a.ts', line: 3, added: 1, removed: 0 }]}
+    onUndoRevert={({ id }) => id}
+  />,
+  <ui.CodeFiles
+    key=""
+    label="Files"
+    files={[]}
+    // @ts-expect-error -- it needs its place in the old file
+    reverted={[{ id: 'a', path: 'a.ts', added: 1, removed: 0 }]}
+  />,
   <ui.LineRemark key="" text={text} detail={text} reason={text} onEdit={run} onRemove={run} />,
   // @ts-expect-error -- a remark has a text
   <ui.LineRemark key="" />,

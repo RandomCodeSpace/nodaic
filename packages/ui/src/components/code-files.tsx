@@ -60,6 +60,7 @@ import {
   type CodePiece,
   type CodePlace,
   type CodePlan,
+  type CodeReverted,
   type Found,
   type MarkSpan,
   type Slice,
@@ -91,6 +92,7 @@ export {
   type CodeLines,
   type CodeMark,
   type CodePlace,
+  type CodeReverted,
 } from './code-files-plan.ts';
 export type { CodeGone, CodeRange } from './code-lines.ts';
 export type { DiffPlace, DiffSide } from './diff-lines.ts';
@@ -162,6 +164,13 @@ interface CodeFilesBase<Label extends string> extends Omit<
    */
   renderPlace?: ((place: CodePlace, isLost: boolean) => ReactNode) | undefined;
   /**
+   * The parts that the person took back. Take the hunk of each out of `files`, and keep its file, also without a hunk. A line
+   * stands at the place of the part, and what the reader looks at does not move.
+   */
+  reverted?: readonly CodeReverted[] | undefined;
+  /** The person wants the part back: give its hunk again, and take it out of `reverted`. */
+  onUndoRevert?: ((reverted: CodeReverted) => void) | undefined;
+  /**
    * The colors of a line, as tokens or as the HTML of a highlighter. The view asks only for lines that a person sees, after the
    * scroll. Give a new function when there are new colors.
    */
@@ -217,6 +226,7 @@ function visitOf(name: string | undefined): Visit {
 }
 
 const noPlaces: readonly CodePlace[] = [];
+const noReverted: readonly CodeReverted[] = [];
 const nothing: ReadonlySet<string> = new Set();
 /**
  * The letters of the first lines cost the most when the view opens, so there are only some more than a person sees. A line is
@@ -256,6 +266,8 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
     marks,
     places = noPlaces,
     renderPlace,
+    reverted = noReverted,
+    onUndoRevert,
     colors,
     memory,
     start,
@@ -293,8 +305,8 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
   const [used, setUsed] = useState<Used>(noUse);
   const written = used.places;
   const plan = useMemo(
-    () => planner({ files: given, folds, open, places, written, heads, bars }),
-    [planner, given, folds, open, places, written, heads, bars],
+    () => planner({ files: given, folds, open, places, reverted, written, heads, bars }),
+    [planner, given, folds, open, places, reverted, written, heads, bars],
   );
 
   // --- What is in the page ---
@@ -819,6 +831,18 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
 
   // What had the focus can go away: a remark that closes, a button of a hunk, a file. The focus never goes to the page.
   const focusedFile = useRef<string>(undefined);
+  /** The bar with the focus, or the line of a part that was taken back. Both have the same name. */
+  const focusedBar = useRef<string>(undefined);
+  /** Goes to the button at this place. `false`: there is none. */
+  const focusBar = (key: string | undefined): boolean => {
+    const { items: list, range } = latest.current;
+    const at = key === undefined ? -1 : list.findIndex((piece) => piece.key === key);
+    const bar =
+      at < range.first ? undefined : near.body.current?.querySelectorAll('[data-nd-piece]')[at - range.first];
+    const own = bar && tabStops(bar, () => true).at(-1);
+    own?.focus({ preventScroll: true });
+    return own !== undefined;
+  };
   const order = useRef<{ plan: CodePlan; paths: readonly string[] }>(undefined);
   useLayoutEffect(() => {
     const before = order.current?.paths ?? [];
@@ -826,12 +850,14 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
     const path = focusedFile.current;
     if (path === undefined || !nothingHasFocus()) return;
     const place = focused.current;
+    const bar = focusedBar.current;
     queueMicrotask(() => {
       if (!nothingHasFocus()) return;
       const { files: left } = latest.current.plan;
       const at = before.indexOf(path);
       // A remark can become a field again.
       if (place && focusField(place.id)) return;
+      if (focusBar(bar)) return;
       if (place && left.has(path)) focusPlace(place);
       // Without its file, the one that is in its place now
       else
@@ -886,6 +912,7 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
     runAction: () => undefined,
     loadMore: () => undefined,
     load: () => undefined,
+    undo: () => undefined,
     boxOf: () => undefined,
   }));
   useLayoutEffect(() => {
@@ -899,6 +926,7 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
     };
     host.loadMore = (path, from, to) => onMoreLines?.(path, from, to);
     host.load = (path) => onNeedLines?.(path);
+    host.undo = (part) => onUndoRevert?.(part);
   });
   useLayoutEffect(() => {
     const view = near.view.current;
@@ -1005,7 +1033,7 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
       return Boolean(file && hunk && hunkActions && hunkActions(hunk, file).length > 0);
     }
     if (piece.kind === 'note') return onNeedLines !== undefined && /^(?:large|failed)$/.test(piece.note);
-    return piece.kind === 'head' || piece.kind === 'gone' || piece.kind === 'place';
+    return /^(?:head|gone|place|reverted)$/.test(piece.kind);
   };
   /** Tab goes on in the order of the files, also to what is not in the page yet. `false`: the browser finds the next stop. */
   const tabTo = (target: HTMLElement, back: boolean): boolean => {
@@ -1117,6 +1145,7 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
     const piece = line && items.find((each) => hasLine(each, line.path, line.at));
     const file = target.closest('[data-nd-file]')?.getAttribute('data-nd-file');
     if (!small) focusedFile.current = file ?? undefined;
+    focusedBar.current = target.closest('.nd-listing-bar') ? items[itemOf(target)]?.key : undefined;
     keep({
       focus: piece?.key ?? (target.closest('.nd-listing-head') ? (file ?? '') : ''),
       ...(focused.current && { places: new Set([...used.places, placeKey(focused.current)]) }),
@@ -1127,6 +1156,7 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
     // Only the window lost the focus.
     if (document.activeElement === target) return;
     focusedFile.current = undefined;
+    focusedBar.current = undefined;
     focused.current = undefined;
     const place = target.closest('[data-nd-place]');
     if (!place || (relatedTarget instanceof Node && place.contains(relatedTarget)) || hasWords(place)) return;

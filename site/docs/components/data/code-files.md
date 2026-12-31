@@ -96,7 +96,7 @@ the start of the file.
 A new place takes the focus. While a person writes in it, it stays in the page, also if the person scrolls far away. The next
 letter brings it back into view. A field with typed words stays in the page until its file goes away.
 
-`LineRemark` shows a remark, and `LineRemarkField` is the field for a new one. The application keeps the texts. If you take
+`LineRemark` shows a remark, and `LineRemarkField` is the field for a new one. It starts with one line and grows with its text. The application keeps the texts. If you take
 a file away, keep the text of its open remark too.
 
 `selected` marks some lines, for example the ones in the address of the page.
@@ -169,6 +169,14 @@ screen reader hears "12 added, 3 removed". For a small bar, use a [DiffMeter](me
 
 [A list of changed files](../../../examples/code-files/count.tsx)
 
+## Take a part back
+
+[A part that a person takes back](../../../examples/code-files/revert.tsx)
+
+When a person takes a hunk back, take it out of the file and put the part into `reverted`, with the `oldStart` of the hunk as its
+`line`. A line of 32 px stands in its place, with "Undo", and what the reader looks at does not move. Keep the file in the list,
+also without a hunk. On `onUndoRevert`, give the hunk again.
+
 ## Use the keyboard
 
 Tab goes to the view, and then to the heads and their controls in the order of the files, also to the ones that are not in
@@ -203,6 +211,8 @@ The view also accepts the attributes of a `div`, and `DiffCount` those of a `spa
 [CodeLines](../../../../packages/ui/src/components/code-files-plan.ts#CodeLines)
 
 [CodePlace](../../../../packages/ui/src/components/code-files-plan.ts#CodePlace)
+
+[CodeReverted](../../../../packages/ui/src/components/code-files-plan.ts#CodeReverted)
 
 [CodeLine](../../../../packages/ui/src/components/code-files.tsx#CodeLine)
 

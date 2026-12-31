@@ -28,6 +28,7 @@ const input = (files: readonly CodeFile[], more: Partial<PlanInput> = {}): PlanI
   folds: nothing,
   open: nothing,
   places: [],
+  reverted: [],
   written: nothing,
   heads: true,
   bars: false,
@@ -256,4 +257,36 @@ test('more lines join the hunks that they touch', () => {
   expect(all).toHaveLength(1);
   expect(all[0]?.lines.map(({ text }) => text)).toEqual(texts(1, 12));
   expect(withMoreLines(hunks, 6, texts(6, 7))).toBe(hunks);
+});
+
+const part = (line: number, id = String(line)) => ({ id, path: 'a.ts', line, added: 1, removed: 0 });
+
+const kindsOf = (pieces: readonly CodePiece[]): string[] => pieces.map(({ kind }) => kind);
+
+describe('a part that was taken back', () => {
+  const added: DiffLine = { kind: 'added', text: 'x' };
+  const hunks = [hunk(10, 10, added), hunk(50, 51, added), hunk(90, 92, added)];
+  test('leaves a line at its place, with the name of the bar that was there', () => {
+    const plan = codePlanner();
+    const { pieces: before } = plan(input([{ path: 'a.ts', hunks }]));
+    const left = hunks.filter(({ oldStart }) => oldStart !== 50);
+    const { pieces } = plan(input([{ path: 'a.ts', hunks: left }], { reverted: [part(50)] }));
+    expect(kindsOf(pieces)).toEqual(['head', 'bar', 'lines', 'reverted', 'bar', 'lines']);
+    expect(pieces[3]?.key).toBe(before[3]?.key);
+    expect(before[3]?.kind).toBe('bar');
+    expect(new Set(pieces.map(({ key }) => key)).size).toBe(pieces.length);
+  });
+
+  test('can be the first one, the last one, all of them, and below a new part at the same line', () => {
+    const plan = codePlanner();
+    const show = (rest: DiffHunk[], ...lines: number[]) =>
+      plan(input([{ path: 'a.ts', hunks: rest }], { reverted: lines.map((line) => part(line)) })).pieces;
+    expect(kindsOf(show(hunks.slice(1), 10)).slice(0, 3)).toEqual(['head', 'reverted', 'bar']);
+    expect(kindsOf(show(hunks.slice(0, 2), 90)).at(-1)).toBe('reverted');
+    // The file has nothing else, and this is no file without a change.
+    expect(kindsOf(show([], 90, 10))).toEqual(['head', 'reverted', 'reverted']);
+    const both = show(hunks, 50);
+    expect(kindsOf(both)).toEqual(['head', 'bar', 'lines', 'reverted', 'bar', 'lines', 'bar', 'lines']);
+    expect(new Set(both.map(({ key }) => key)).size).toBe(both.length);
+  });
 });

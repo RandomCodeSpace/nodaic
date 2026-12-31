@@ -877,6 +877,25 @@
       }
     }
 
+    /* The part that was here is gone. Its text starts where the code starts. */
+    &[data-nd-reverted] {
+      gap: 0.5rem;
+      min-block-size: 2rem;
+      padding-inline-start: calc(var(--nd-listing-gutter) - 1.5rem);
+      background: var(--nd-neutral-wash);
+      color: var(--nd-text);
+      font: var(--nd-weight) var(--nd-text-s) / var(--nd-text-s-line) var(--nd-font);
+
+      & > .nd-icon {
+        flex: none;
+        color: var(--nd-dim);
+      }
+
+      @media (pointer: coarse) {
+        min-block-size: 2.75rem;
+      }
+    }
+
     /* The row is at most 4 px higher than its buttons, and the browser cuts what is outside of a slice of lines. */
     & > .nd-button:focus-visible {
       outline-offset: -2px;

@@ -102,7 +102,7 @@ export function FileHead({
 }
 
 /** The numbers of a `DiffCount` in one element. A page can have the heads of many files. */
-function Counts({
+export function Counts({
   added,
   removed,
   words,

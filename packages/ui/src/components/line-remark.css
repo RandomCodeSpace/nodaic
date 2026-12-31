@@ -87,6 +87,15 @@
     }
   }
 
+  /* It starts with one line and grows with its text. */
+  .nd-textarea.nd-remark-field {
+    min-block-size: var(--nd-field);
+    max-block-size: 40vh;
+    padding-block: calc((var(--nd-field) - 2px - var(--nd-text-m-line) + var(--nd-nudge)) / 2)
+      calc((var(--nd-field) - 2px - var(--nd-text-m-line) - var(--nd-nudge)) / 2);
+    resize: none;
+  }
+
   .nd-remark-send {
     display: flex;
     flex-wrap: wrap;

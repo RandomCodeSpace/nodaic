@@ -1,8 +1,8 @@
 /* oxlint-disable jsx-a11y/prefer-tag-over-role -- a slice stands between the list and its lines, and a list element permits no other one */
 
-import { memo, type ReactElement, type ReactNode } from 'react';
+import { memo, useId, type ReactElement, type ReactNode } from 'react';
 import { Button } from './button.tsx';
-import { FileHead } from './code-files-head.tsx';
+import { Counts, FileHead } from './code-files-head.tsx';
 import { SliceView, type DrawnSlices } from './code-files-lines.tsx';
 import type { Span } from './code-files-page.ts';
 import type {
@@ -10,6 +10,7 @@ import type {
   CodeFile,
   CodePiece,
   CodePlace,
+  CodeReverted,
   FilePlan,
   MarkSpan,
   Found,
@@ -19,6 +20,7 @@ import type { CodeFilesWords } from './code-files-words.ts';
 import { longestLine, textParts } from './code-lines.ts';
 import type { DiffHunk } from './diff-parse.ts';
 import { directionOf } from './direction.ts';
+import { UndoIcon } from './icons.tsx';
 import { Note } from './note.tsx';
 import { Skeleton } from './skeleton.tsx';
 import { Tooltip } from './tooltip.tsx';
@@ -44,6 +46,7 @@ export interface Host {
   runAction: (path: string, hunk: number, label: string) => void;
   loadMore: (path: string, from: number, to: number) => void;
   load: (path: string) => void;
+  undo: (reverted: CodeReverted) => void;
   /** Knows how far each file is scrolled to the side. */
   boxOf: (path: string, element: HTMLElement | null) => void;
 }
@@ -195,6 +198,16 @@ export const FilePart = memo(function FilePart(props: FilePartProps): ReactEleme
               );
             }
             if (piece.kind === 'bar') return <Bar key={piece.key} {...props} bar={piece} place={place} />;
+            if (piece.kind === 'reverted')
+              return (
+                <Reverted
+                  key={piece.key}
+                  reverted={piece.reverted}
+                  onUndo={host.undo}
+                  words={words}
+                  place={place}
+                />
+              );
             if (piece.kind === 'gone')
               return <Gone key={piece.key} piece={piece} words={words} place={place} />;
             if (piece.kind === 'place')
@@ -323,6 +336,31 @@ function Bar({
           button
         );
       })}
+    </div>
+  );
+}
+
+/** What stands in the place of a part that the person took back. */
+function Reverted({
+  reverted,
+  onUndo,
+  words,
+  place,
+}: {
+  reverted: CodeReverted;
+  onUndo: Host['undo'];
+  words: BaseWords & CodeFilesWords;
+  place: PlaceAttributes;
+}): ReactElement {
+  const id = useId();
+  return (
+    <div role="listitem" className="nd-listing-bar nd" translate="yes" data-nd-reverted="" {...place}>
+      <UndoIcon />
+      <span id={id}>{words.codeReverted}</span>
+      <Counts added={reverted.added} removed={reverted.removed} words={words} />
+      <Button variant="link" size="small" aria-describedby={id} onClick={() => onUndo(reverted)}>
+        {words.undo}
+      </Button>
     </div>
   );
 }

@@ -19,6 +19,7 @@ import {
   type CodeLines,
   type CodeMark,
   type CodePlace,
+  type CodeReverted,
   type DiffHunk,
   type DiffLine,
 } from '../src/index.ts';
@@ -527,6 +528,20 @@ describe('a place below a line', () => {
   });
 });
 
+test('the field for a remark starts with one line of 32 px, and grows with its text', async () => {
+  await render(<Remarks />);
+  await rest();
+  sideOf('one line 7').click();
+  const field = page.getByRole('textbox');
+  await expect.element(field).toHaveFocus();
+  const heightOf = (): number => field.element().getBoundingClientRect().height;
+  expect(heightOf()).toBe(32);
+  await userEvent.keyboard('One{Shift>}{Enter}{/Shift}Two');
+  await expect.poll(heightOf).toBe(52);
+  await userEvent.clear(field);
+  await expect.poll(heightOf).toBe(32);
+});
+
 describe('typed words are never lost', () => {
   /** Its words are only in the page, and not in the application. */
   const loose: readonly CodePlace[] = [{ id: 'a', path: 'src/one.ts', side: 'new', line: 6 }];
@@ -1003,6 +1018,88 @@ describe('a copy', () => {
     expect(copyOf()).toBe(codeOf('one', 1, 200).join('\n'));
     await rest();
     expect(copyOf()).toBe(codeOf('one', 1, 200).join('\n'));
+  });
+});
+
+const barOf = (name: string): HTMLElement | undefined =>
+  [...document.querySelectorAll<HTMLElement>('.nd-listing-bar')].find((bar) =>
+    bar.textContent.includes(`${name}()`),
+  );
+
+const revertedLine = (): HTMLElement => find('[data-nd-reverted]');
+
+describe('a part that a person takes back', () => {
+  const hunks = Array.from({ length: 12 }, (_, at) => hunkOf(`p${String(at)}`, 9, 1 + at * 40));
+  function Reverts({ onUndo }: { onUndo?: () => void }): ReactElement {
+    const [reverted, setReverted] = useState<readonly CodeReverted[]>([]);
+    return (
+      <View
+        files={[
+          {
+            path: 'src/one.ts',
+            hunks: hunks.filter(({ oldStart }) => !reverted.some(({ line }) => line === oldStart)),
+          },
+          fileOf('two', 60),
+        ]}
+        reverted={reverted}
+        onUndoRevert={(part) => {
+          onUndo?.();
+          setReverted(reverted.filter(({ id }) => id !== part.id));
+        }}
+        hunkActions={({ oldStart }) => [
+          {
+            label: 'Revert',
+            onClick: () =>
+              setReverted([
+                ...reverted,
+                { id: String(oldStart), path: 'src/one.ts', line: oldStart, added: 2, removed: 1 },
+              ]),
+          },
+        ]}
+      />
+    );
+  }
+  test('leaves a line of 32 px there, and nothing above it moves', async () => {
+    const undone = vi.fn();
+    await render(<Reverts onUndo={undone} />);
+    await rest();
+    await scrollTo(150);
+    await rest();
+    const [bar, above] = [barOf('p1'), rowOf('p0 line 9')];
+    const [place, before] = [topOf(bar), topOf(above)];
+    const press = bar?.querySelector('button');
+    press?.focus();
+    press?.click();
+    await rest();
+    expect(topOf(revertedLine())).toBeCloseTo(place, 0);
+    expect(topOf(rowOf('p0 line 9'))).toBeCloseTo(before, 0);
+    expect(revertedLine().offsetHeight).toBe(32);
+    expect(revertedLine().textContent).toBe('You reverted this partUndo');
+    expect(find('.nd-listing-sum', revertedLine()).getAttribute('aria-label')).toBe('2 added, 1 removed');
+    // The button that was pressed is gone, and the way back has the focus.
+    const back = page.getByRole('button', { name: 'Undo' });
+    await expect.element(back).toHaveFocus();
+    await expect.element(back).toHaveAccessibleDescription('You reverted this part');
+    await expectNoFaults();
+    await userEvent.keyboard('{Enter}');
+    expect(undone).toHaveBeenCalledOnce();
+    await rest();
+    expect(topOf(barOf('p1'))).toBeCloseTo(place, 0);
+    expect(document.activeElement).toBe(barOf('p1')?.querySelector('button'));
+  });
+
+  test('that starts above the view does not move the line of the reader', async () => {
+    const screen = await render(<View files={[{ path: 'src/one.ts', hunks }]} />);
+    await rest();
+    await scrollTo(1200);
+    await rest();
+    const seen = firstLine();
+    const [text, top] = [textOf(seen), topOf(seen)];
+    const part = { id: 'a', path: 'src/one.ts', line: 1, added: 2, removed: 1 };
+    await screen.rerender(<View files={[{ path: 'src/one.ts', hunks: hunks.slice(1) }]} reverted={[part]} />);
+    await rest();
+    expect(textOf(firstLine())).toBe(text);
+    expect(topOf(firstLine())).toBeCloseTo(top, 0);
   });
 });
 
