@@ -168,6 +168,7 @@ export const Setting = withRef(function Setting<Heading extends ReactNode>(
             className="nd-switch nd"
             aria-labelledby={field.labelId}
             aria-describedby={field.describedBy || undefined}
+            aria-busy={answer?.kind === 'saving' || undefined}
             disabled={disabled === true || answer?.kind === 'off'}
             {...(checked === undefined ? { defaultChecked } : { checked })}
             onChange={(event) => onCheckedChange?.(event.currentTarget.checked)}

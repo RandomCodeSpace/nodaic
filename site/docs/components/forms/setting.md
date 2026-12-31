@@ -28,6 +28,11 @@ change is saved. The help stays in view. Only a reason has a line of its own bel
 A screen reader says that a change is saved or refused, one time and with the name of the setting. Set `null` again when the answer is
 old, for example when the page opens again.
 
+A person can press again before the first change is saved: the switch does not wait, because a press that does nothing looks like a
+fault. Each press calls `onCheckedChange`. The last one counts, so let an older result not change `checked` or `answer`:
+
+[Two changes, one after the other](../../../examples/setting/saves.tsx)
+
 ## Give a different control
 
 Give the control as the child. It gets the title as its name, and the help as its description. If the control turns off because

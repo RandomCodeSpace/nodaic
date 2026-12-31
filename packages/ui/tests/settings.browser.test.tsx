@@ -220,6 +220,12 @@ describe('Setting', () => {
     await expect.element(page.getByRole('switch', { name: 'Rule 4' })).toBeDisabled();
   });
 
+  test('a screen reader knows that a change is on its way', async () => {
+    await render(<Settings />);
+    await expect.element(page.getByRole('switch', { name: 'Rule 1' })).toHaveAttribute('aria-busy', 'true');
+    await expect.element(page.getByRole('switch', { name: 'Rule 2' })).not.toHaveAttribute('aria-busy');
+  });
+
   test('a change of one row draws one row', async () => {
     await render(
       <SettingGroup>
