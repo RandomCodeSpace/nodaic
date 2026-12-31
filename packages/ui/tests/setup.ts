@@ -4,12 +4,18 @@ import '../src/looks/paper.css';
 import '../src/looks/transit-fonts.css';
 import '../src/looks/transit.css';
 import axe from 'axe-core';
-import { expect } from 'vitest';
+import { beforeEach, expect } from 'vitest';
 import type { OpenReason } from '../src/index.ts';
 
 // The width of a text must be the same on each computer. A font that a test uses for the first time, for example the one for
 // `em`, would come late and move the text. So all of them are here before the first test.
 await Promise.all([...document.fonts].map((font) => font.load()));
+
+// Each test is a new visit. The guard against a second click would take the first click of a test, because its button comes
+// under the pointer of the last one.
+beforeEach(() => {
+  document.dispatchEvent(new Event('wheel'));
+});
 
 /** Fails with a short list if axe finds a fault in the page. */
 export async function expectNoFaults(

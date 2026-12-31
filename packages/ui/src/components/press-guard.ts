@@ -49,8 +49,10 @@ export function watchPresses(page: Document): void {
 
 /** Longer than a double click, and than the second click of a person who saw no answer. */
 const quiet = 700;
-/** The pointer rests while it stays so near to the last click, in pixels. */
-const nearby = 24;
+/** A mouse rests while it stays so near to the last click, in pixels: systems allow the same for a double click. */
+const nearby = 5;
+/** A finger does not come down on the same point again. */
+const nearbyTouch = 24;
 /** How often the guard looks what is at the place of the last click, and how long after this click. */
 const look = 250;
 const end = 5000;
@@ -62,11 +64,19 @@ interface Click {
   control: Element;
   x: number;
   y: number;
+  /** A finger rests nowhere, so only the time since its press counts. */
+  touch: boolean;
   /** What is at this place now, and since when. */
   under: Element | null;
   since: number;
   at: number;
 }
+
+/** WebKit does not say what pressed. */
+const isTouch = (event: MouseEvent): boolean =>
+  event instanceof PointerEvent && event.pointerType !== ''
+    ? event.pointerType === 'touch'
+    : matchMedia('(pointer: coarse)').matches;
 
 const watched = new WeakSet<Document>();
 /** What a person does only when they see the new state. */
@@ -81,8 +91,8 @@ export function watchClicks(page: Document = document): void {
   watched.add(page);
   let last: Click | undefined;
   let timer = 0;
-  const isFar = ({ clientX, clientY }: MouseEvent, { x, y }: Click): boolean =>
-    Math.hypot(clientX - x, clientY - y) > nearby;
+  const isFar = ({ clientX, clientY }: MouseEvent, { x, y, touch }: Click): boolean =>
+    Math.hypot(clientX - x, clientY - y) > (touch ? nearbyTouch : nearby);
   const forget = (): void => {
     last = undefined;
     clearTimeout(timer);
@@ -92,7 +102,10 @@ export function watchClicks(page: Document = document): void {
   const see = (now: number): void => {
     if (!last) return;
     const under = controlOf(page.elementFromPoint(last.x, last.y));
-    if (under !== last.under) last = { ...last, under, since: now };
+    if (under === last.under) return;
+    // The first control that comes starts the time. One that is only drawn again in its place does not start it once more.
+    const isFirst = last.under === null || last.under === last.control;
+    last = { ...last, under, since: isFirst ? now : last.since };
   };
   // WebKit does not tell that the page changed under a pointer that rests, so the guard looks for a short time.
   const watch = (): void => {
@@ -114,8 +127,8 @@ export function watchClicks(page: Document = document): void {
   view.addEventListener(
     'click',
     (event) => {
-      // A key or a script pressed the control.
-      if (event.detail === 0) return;
+      // A key, a screen reader or a script presses a control by its name, and not a place.
+      if (event.detail === 0 || (event.clientX === 0 && event.clientY === 0)) return;
       const control = controlOf(event.target);
       if (
         last &&
@@ -133,9 +146,13 @@ export function watchClicks(page: Document = document): void {
       forget();
       if (!control) return;
       const at = event.timeStamp;
-      last = { control, x: event.clientX, y: event.clientY, under: control, since: at, at };
-      watch();
-      page.addEventListener('mouseover', over, true);
+      const touch = isTouch(event);
+      last = { control, x: event.clientX, y: event.clientY, touch, under: control, since: at, at };
+      // A browser sends `mouseover` for a finger only at its next press, and that would always be too new.
+      if (!touch) {
+        watch();
+        page.addEventListener('mouseover', over, true);
+      }
       for (const type of own) page.addEventListener(type, forget, { capture: true, passive: true });
     },
     true,

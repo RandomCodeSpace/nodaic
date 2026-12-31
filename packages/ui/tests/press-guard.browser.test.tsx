@@ -76,3 +76,49 @@ test('a person who typed something sees what is there', async () => {
   await userEvent.click(button('Delete'));
   expect(pressed.mock.calls.flat()).toEqual(['Allow', 'Delete']);
 });
+
+/** A click of a pointer at a moment, on the button with this name. */
+function click(name: string, time: number, pointerType: string, away = 0): void {
+  const { x, y } = button('Allow').getBoundingClientRect();
+  const event = new PointerEvent('click', {
+    bubbles: true,
+    cancelable: true,
+    detail: 1,
+    pointerType,
+    clientX: x + 8 + away,
+    clientY: y + 8,
+  });
+  Object.defineProperty(event, 'timeStamp', { value: time });
+  button(name).dispatchEvent(event);
+}
+
+/** Two buttons, one after the other at the same place. */
+function One({ name }: { name: string }): ReactElement {
+  return (
+    <button key={name} type="button" aria-label="Allow" onClick={() => pressed(name)}>
+      Button
+    </button>
+  );
+}
+
+test.each([
+  ['a mouse at rest', 'mouse', 4, 600, ['one']],
+  ['a mouse that moved to it', 'mouse', 6, 600, ['one', 'two']],
+  ['a second tap at once', 'touch', 20, 600, ['one']],
+  ['a later tap on the same place', 'touch', 20, 800, ['one', 'two']],
+])('%s', async (_, pointerType, away, after, calls) => {
+  pressed.mockClear();
+  // A turn of the wheel ends the time of the last test.
+  document.dispatchEvent(new Event('wheel'));
+  const screen = await render(<One name="one" />);
+  const start = performance.now();
+  click('Allow', start, pointerType);
+  await screen.rerender(<One name="two" />);
+  const { x, y } = button('Allow').getBoundingClientRect();
+  // A browser sends this for a finger only at the next press.
+  button('Allow').dispatchEvent(
+    new MouseEvent('mouseover', { bubbles: true, clientX: x + 8 + away, clientY: y + 8 }),
+  );
+  click('Allow', start + after, pointerType, away);
+  expect(pressed.mock.calls.flat()).toEqual(calls);
+});
