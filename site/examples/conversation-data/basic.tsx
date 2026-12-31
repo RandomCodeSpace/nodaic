@@ -54,7 +54,13 @@ const actions = ({ kind }: Pick<Entry, 'kind'>): ItemAction[] =>
 export default function Basic(): ReactElement {
   return (
     <div className="example-conversation-data">
-      <Conversation entries={entries} format={markdown} detail={detail} actions={actions} />
+      <Conversation
+        label="Report for March"
+        entries={entries}
+        format={markdown}
+        detail={detail}
+        actions={actions}
+      />
     </div>
   );
 }

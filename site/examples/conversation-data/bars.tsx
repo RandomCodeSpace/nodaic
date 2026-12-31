@@ -65,7 +65,7 @@ const entries: Entry[] = [
 export default function Bars(): ReactElement {
   return (
     <div className="example-conversation-data">
-      <Conversation entries={entries} />
+      <Conversation label="Colors" entries={entries} />
     </div>
   );
 }

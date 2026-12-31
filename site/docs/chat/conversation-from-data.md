@@ -113,6 +113,8 @@ entries for longer, give `{ name, read, write }`.
 
 ## Say news to a screen reader
 
+If a page has more than one conversation, give each one a `label`.
+
 A screen reader hears each finished answer. With `says="alerts"`, it hears only the lines with `alert`, for example if there are
 many conversations at work.
 

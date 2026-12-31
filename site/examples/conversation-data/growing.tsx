@@ -39,6 +39,7 @@ export default function Growing(): ReactElement {
   return (
     <div className="example-conversation-data">
       <Conversation
+        label="Queues"
         entries={entries}
         format={markdown}
         dock={<Composer label="Message" placeholder="Ask a question" onSend={send} />}
