@@ -340,6 +340,46 @@ describe('the two lines of a row', () => {
   });
 });
 
+const parts = (selector: string): HTMLElement[] => [...document.querySelectorAll<HTMLElement>(selector)];
+
+const isCut = (one: HTMLElement | undefined): boolean => (one?.scrollWidth ?? 0) > (one?.clientWidth ?? 0);
+
+test('a title and a long end share the line, and each one gets the room that the other one does not need', async () => {
+  const end = 'Auto, now a model with a name';
+  const long = 'A title that has more words than its half of the line';
+  await page.viewport(300, 600);
+  await render(
+    <>
+      <Row onClick={nothing} end={end}>
+        By model
+      </Row>
+      <Row onClick={nothing} end={end}>
+        {long}
+      </Row>
+      <Row onClick={nothing} end="By the hour now">
+        {long}
+      </Row>
+      <Row onClick={nothing} end={end} detail="The second line">
+        By model
+      </Row>
+    </>,
+  );
+  const [titles, ends] = [parts('.nd-row-title'), parts('.nd-row-end')];
+  expect(ends.map(isCut)).toEqual([false, true, false, false]);
+  expect(titles.map(isCut)).toEqual([false, true, true, false]);
+  // Both have too many words, so they have the same room.
+  expect(Math.abs((titles[1]?.offsetWidth ?? 0) - (ends[1]?.offsetWidth ?? 9))).toBeLessThanOrEqual(1);
+  // It loses its last letters and not its first ones.
+  const words = document.createRange();
+  if (ends[1]) words.selectNodeContents(ends[1]);
+  expect(words.getBoundingClientRect().left).toBeGreaterThanOrEqual(
+    (ends[1]?.getBoundingClientRect().left ?? 0) - 1,
+  );
+  // An end stands at the edge of the row, and a line keeps its height.
+  const edges = ends.map((one) => Math.round(one.getBoundingClientRect().right));
+  expect(new Set(edges).size).toBe(1);
+});
+
 test('a RowArea is one tab stop for some lists and single rows', async () => {
   await render(
     <>

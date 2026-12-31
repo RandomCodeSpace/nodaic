@@ -23,7 +23,8 @@ start, so it is clear also without its color.
 
 ## Use two lines
 
-`detail` is the second line. Each line has its own fact at the end: `end` and `detailEnd`. A small mark stands at the first
+`detail` is the second line. Each line has its own fact at the end: `end` and `detailEnd`. A long `end` gets the room that a short title does not need, and if
+both are long, each has a half of the line. A small mark stands at the first
 line, and an `Avatar` in the middle of both.
 
 A long title ends with points. With `wrap`, it can have a second line. With `wrap="all"`, it is never cut.
@@ -85,7 +86,9 @@ The buttons at the end show at the pointer or the focus. To keep them visible, s
 ## Group the rows
 
 A `RowGroup` has a title that folds its rows. With `card`, it has its own surface.
-With `fixed`, its title is only a text. With `head`, a `Row` with its own press is the title.
+With `fixed`, its title is only a text. With `head`, a `Row` with its own press is the title. For a quiet one, for example
+the words and the time of a message that a press goes to, use a `Row` with `size="tiny"`, `look="quiet"` and `end`. It can stand above a
+different list too.
 
 [A release with its steps](../../../examples/row/card.tsx)
 

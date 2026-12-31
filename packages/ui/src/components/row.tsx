@@ -292,7 +292,7 @@ export const Row = withRef(function Row<Action extends string>(
       {tail && foldAtEnd ? null : foldMark}
       {given(mark) ? <span className="nd-row-mark nd">{mark}</span> : null}
       {/* A screen reader says the detail before the facts. The CSS puts the first fact in the line of the title. */}
-      <span className="nd-row-line nd">
+      <span className="nd-row-line nd" data-long={middle || isShort(end) ? undefined : ''}>
         {beside ? (
           <span className="nd-row-beside nd">
             {title} <span className="nd-row-detail nd">{detail}</span>
@@ -737,7 +737,7 @@ export const RowGroup = withRef(function RowGroup<Heading extends string>(
         </span>
       )}
       {given(mark) ? <span className="nd-row-mark nd">{mark}</span> : null}
-      <span className="nd-row-line nd">
+      <span className="nd-row-line nd" data-long={isShort(end) ? undefined : ''}>
         <span className="nd-row-title nd">{title}</span>{' '}
         {given(end) ? (
           <span className="nd-row-end nd" data-short={isShort(end) ? '' : undefined}>
