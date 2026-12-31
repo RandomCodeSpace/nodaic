@@ -57,6 +57,114 @@
   :is(th, td)[data-align='center'] {
     text-align: center;
   }
+
+  /*
+   * Rows of steps and of results. A mark hangs before the text of its row, so all lines of the text start at one place. While
+   * the text grows, all places are the same, and the lines and the colors come at its end.
+   */
+  :is(ol, ul)[data-nd-form] {
+    padding-inline-start: 0;
+  }
+
+  [data-nd-form='steps'] {
+    --nd-row-lead: 1.75rem;
+  }
+
+  [data-nd-form='marks'] {
+    --nd-row-lead: 1.5rem;
+  }
+
+  [data-nd-form='words'] {
+    --nd-row-lead: 7.75rem;
+
+    @media (width < 30rem) {
+      --nd-row-lead: 5.25rem;
+    }
+  }
+
+  :is([data-nd-form='steps'], [data-nd-form='marks'], [data-nd-form='words']) > li {
+    margin-block: 0;
+    padding-block: 0.375rem;
+    padding-inline-start: var(--nd-row-lead);
+    list-style: none;
+
+    & + li {
+      border-block-start: 1px solid var(--nd-line-row);
+    }
+
+    & > p:first-child {
+      margin-block-start: 0;
+    }
+
+    & > p:last-child {
+      margin-block-end: 0;
+    }
+  }
+
+  [data-nd-growing] > li + li {
+    border-color: transparent;
+  }
+
+  [data-nd-form='steps'] > li::before {
+    content: counter(list-item, decimal-leading-zero);
+    float: inline-start;
+    margin-inline-start: calc(-1 * var(--nd-row-lead));
+    color: var(--nd-dim);
+    font-variant-numeric: tabular-nums;
+  }
+
+  [data-nd-index] {
+    margin-block: var(--nd-prose-space);
+    padding: 0.875rem 1rem;
+    border-radius: var(--nd-radius-xl);
+    background: var(--nd-raised);
+    box-shadow: var(--nd-edge-raised);
+
+    &:first-child,
+    & > :is(h1, h2, h3, h4, h5, h6) {
+      margin-block-start: 0;
+    }
+
+    @media (forced-colors: active) {
+      outline: 1px solid CanvasText;
+    }
+  }
+
+  /* Pairs. As a table, all values start at one place, and a pair stays one line in a copy. */
+  ul[data-nd-form='facts'] {
+    display: table;
+    border-spacing: 0 0.25rem;
+    /* The space between the rows is also above the first one and below the last one. */
+    margin-block: -0.25rem;
+
+    & > li {
+      display: table-row;
+    }
+
+    & > li > strong:first-child,
+    & > li > p:first-child > strong:first-child {
+      color: var(--nd-dim);
+      font-size: var(--nd-text-xs);
+      font-weight: var(--nd-weight-medium);
+    }
+
+    & > li > strong:first-child {
+      display: table-cell;
+      padding-inline-end: 0.75rem;
+      white-space: nowrap;
+    }
+
+    /* Beside its name, a sentence is only a small column on a phone. */
+    @media (width < 30rem) {
+      &,
+      & > li,
+      & > li > strong:first-child {
+        display: block;
+      }
+
+      margin-block: var(--nd-prose-space);
+    }
+  }
 }
 
 @layer nodaic.parts {
@@ -95,6 +203,120 @@
 
   .nd-markdown-detail {
     color: var(--nd-dim);
+  }
+
+  /* A part of a sentence looks like the text around it. */
+  .nd-markdown-number,
+  .nd-markdown-failed,
+  .nd-markdown-sign {
+    font: inherit;
+  }
+
+  .nd-markdown-sign,
+  .nd-markdown-state {
+    display: inline-block;
+    /* The space of the text comes after it. */
+    inline-size: calc(var(--nd-row-lead) - 0.25rem);
+    margin-inline-start: calc(-1 * var(--nd-row-lead));
+  }
+
+  .nd-markdown-sign[data-icon] {
+    /* The sign stays for a copy. Nobody sees it, because each system draws it in a different way. */
+    font-size: 0;
+    line-height: 0;
+
+    &::before {
+      content: attr(data-icon);
+      color: var(--nd-tone-text);
+      position: relative;
+      inset-block-start: 0.125rem;
+      font: var(--nd-icon-weight, 400) 0.9375rem / 0 'Nodaic Icons';
+    }
+  }
+
+  .nd-markdown-state {
+    font-size: var(--nd-text-xs);
+    font-weight: var(--nd-weight-strong);
+
+    &[data-tone] {
+      color: var(--nd-tone-text);
+    }
+  }
+
+  .nd-markdown-index {
+    display: block;
+    counter-reset: part;
+  }
+
+  .nd-markdown-part {
+    display: block;
+    padding: 0.375rem 0.625rem;
+    padding-inline-start: 2.125rem;
+    border-radius: var(--nd-radius-m);
+    color: var(--nd-ink);
+    counter-increment: part;
+    font-size: var(--nd-text-m);
+    line-height: 1.25rem;
+    text-decoration: none;
+
+    &::before {
+      content: counter(part, decimal-leading-zero);
+      float: inline-start;
+      margin-inline-start: -1.5rem;
+      color: var(--nd-dim);
+      font-size: var(--nd-text-s);
+      font-variant-numeric: tabular-nums;
+    }
+
+    &::after {
+      content: attr(data-text);
+    }
+
+    @media (hover: hover) {
+      &:hover {
+        background: var(--nd-fill);
+      }
+    }
+  }
+
+  /* Its line stays as high as the others. */
+  .nd-markdown-lead {
+    color: var(--nd-prose-ink);
+    font-size: 1.0667em;
+    font-weight: var(--nd-weight-strong);
+    line-height: 1;
+  }
+
+  .nd-markdown-counts {
+    margin-block: 0 var(--nd-prose-space);
+    color: var(--nd-dim);
+    font-size: var(--nd-text-s);
+    line-height: var(--nd-text-s-line);
+  }
+
+  .nd-markdown-count {
+    color: var(--nd-tone-text);
+    font-weight: var(--nd-weight-strong);
+
+    &[data-tone='neutral'] {
+      color: inherit;
+      font-weight: inherit;
+    }
+
+    &::before {
+      content: attr(data-text);
+    }
+
+    &:not(:last-child)::after {
+      content: ' · ';
+      color: var(--nd-dim);
+      font-weight: var(--nd-weight-text, 400);
+    }
+  }
+
+  .nd-markdown-failed {
+    color: var(--nd-danger-text);
+    font-weight: var(--nd-weight-strong);
   }
 
   /* One line in the place of a picture */

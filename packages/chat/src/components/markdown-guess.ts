@@ -1,5 +1,6 @@
 import type { TextBlock } from './text-format.ts';
 import type { MarkdownBlock } from './markdown-cut.ts';
+import { looksLikeRows } from './markdown-forms.ts';
 
 // Heights in pixels for a `compact` and `large` text, the one of an answer. A test compares them with a browser.
 const line = 25;
@@ -29,11 +30,15 @@ function codeHeight(lines: readonly string[], width: number): number {
 /** The height of a block without a layout, with the space after it. */
 export function guess(given: TextBlock, width: number): number {
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- it is always a block of the own `cut`
-  const { source, kind, notes } = given as MarkdownBlock;
+  const { source, kind, notes, parts } = given as MarkdownBlock;
   if (kind === 'notes')
     return (notes ?? []).reduce(
       (sum, { block }) => sum + linesOf(block.source, width - 24) * line + 3,
       space,
+    );
+  if (kind === 'index')
+    return (
+      (source === '' ? 0 : linesOf(source, width - 32) * 19 + 4) + (parts?.length ?? 0) * 32 + 30 + space
     );
   const lines = source.split('\n');
   switch (kind) {
@@ -57,7 +62,8 @@ export function guess(given: TextBlock, width: number): number {
     case 'note': {
       const texts = lines.filter((one) => one.trim() !== '');
       const height = texts.reduce((sum, one) => sum + linesOf(one, width - 24) * line, 0);
-      return height + (kind === 'list' ? (texts.length - 1) * 3 : 0) + space;
+      if (kind !== 'list') return height + space;
+      return height + (looksLikeRows(source) ? texts.length * 13 : (texts.length - 1) * 3) + space;
     }
     default:
       // A line break in a paragraph is only a space.

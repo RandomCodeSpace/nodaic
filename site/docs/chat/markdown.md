@@ -15,7 +15,7 @@ import { Markdown } from '@nodaic/chat/markdown';
 ```
 
 It draws paragraphs, titles, lists, tasks, tables, code, quotes, footnotes and formulas, with the rules of GitHub. A quote
-that starts with `[!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]` or `[!CAUTION]` gets a title and a color.
+that starts with `[!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]` or `[!CAUTION]` gets a title and a color, and also with `[!QUESTION]` or `[!BLOCKER]`.
 
 `Markdown` is a [Prose](../components/text/prose.md) and takes its properties, for example `size="large"` and `quiet`.
 Without `compact={false}`, it has the space of an answer.
@@ -158,6 +158,34 @@ const Results = ({ head, rows, growing }: MarkdownTableProps) => <MyTable head={
 const rules: MarkdownRules = { table: Results };
 ```
 
+## Show lists and results as forms
+
+Assistants write the same kinds of lists again and again. These get a form that is quicker to read:
+
+| Form | The text |
+| --- | --- |
+| `steps` | A list with numbers, and each point starts in bold |
+| `marks` | A list in which each point starts with a sign such as ✅ or ❌, or with a word such as `failed:` or `**High:**`. From 5 points on, a line above it counts them. |
+| `facts` | A list of `**Name:** value` |
+| `changes` | `48 s → 12 s` in such a list |
+| `lines` | `(+12 −3)`, for added and removed lines |
+| `results` | `214 passed, 2 failed` |
+| `index` | A long text with 4 titles or more gets links to them. |
+| `lead` | A first sentence in bold is a little larger, in a long text. |
+
+[Forms in an answer](../../examples/markdown/forms.tsx)
+
+The words of the text do not change, so a copy and a search find the same as before. The words for a state are English. A
+text in a different language looks normal. While a text grows, a list has its places, and the colors come at its end. A text
+that grew on the page gets no index, because its words would move.
+
+`forms` in the rules switches them off, all or some. `lead` is off until you switch it on. In a list, give `forms` to
+`markdownWith`, because the index is a block of its own.
+
+```tsx
+<Markdown text={answer} rules={{ forms: { index: false, lead: true } }} />
+```
+
 ## Draw the code of a language yourself
 
 `blocks` has a component for a language, for example for a diagram. It draws one element. `growing` says that the code is not
@@ -179,10 +207,11 @@ money. The browser draws the formula, so there are no fonts to load.
 
 ## Show the message of a person
 
-A person presses Enter for a new line. Set `lineBreaks` in the rules to keep these lines.
+A person presses Enter for a new line. Set `lineBreaks` in the rules to keep these lines. The words of a person need no
+forms.
 
 ```tsx
-<Markdown text={message} rules={{ lineBreaks: true }} />
+<Markdown text={message} rules={{ lineBreaks: true, forms: false }} />
 ```
 
 ## Trust the text or not

@@ -1,6 +1,7 @@
 import type { TextBlock, TextCut } from './text-format.ts';
 import { closeEnd } from './markdown-end.ts';
 import { definitionsIn, nameOfLabel, noteMarksIn, type Address, type Definitions } from './markdown-tree.ts';
+import { withParts, type MarkdownPart } from './markdown-parts.ts';
 import { isTooDense, mostBoxes, Structure, type BlockKind } from './markdown-structure.ts';
 
 /** The place of a footnote for the marks of one block. */
@@ -22,7 +23,7 @@ export interface NoteText {
 export interface MarkdownBlock extends TextBlock {
   /** Where it starts in the text. It is its key while the text grows. */
   readonly at: number;
-  readonly kind: BlockKind | 'notes';
+  readonly kind: BlockKind | 'notes' | 'index';
   /** The text for the parser. In a text that grows, the last block gets its end. */
   readonly source: string;
   /** Where the known part of `source` ends */
@@ -39,6 +40,12 @@ export interface MarkdownBlock extends TextBlock {
   readonly scope?: string;
   /** The footnotes, in the last block */
   readonly notes?: readonly NoteText[];
+  /** The titles that an `index` names */
+  readonly parts?: readonly MarkdownPart[];
+  /** The id of a title that the index names */
+  readonly part?: string;
+  /** The first words of a long text, in bold */
+  readonly isLead?: boolean;
 }
 
 /** What the next cut continues from. */
@@ -68,6 +75,8 @@ export interface MarkdownCut extends TextCut {
   readonly blocks: readonly MarkdownBlock[];
   readonly text: string;
   readonly growing: boolean;
+  /** It has no index: the text grew on the page, or its rules want none. */
+  readonly isBare: boolean;
   readonly reading: Reading;
   /** The last blocks, which can still change, without the addresses of others */
   readonly open: readonly MarkdownBlock[];
@@ -249,11 +258,11 @@ function notesOf(shown: Shown): MarkdownBlock | undefined {
   };
 }
 
-/** Cuts a Markdown text into blocks that draw the same alone as in the complete text. */
-export function cut(text: string, growing: boolean, last?: TextCut): MarkdownCut {
+/** Cuts a Markdown text into blocks that draw the same alone as in the complete text. `noParts`: without an index. */
+export function cut(text: string, growing: boolean, last?: TextCut, noParts = false): MarkdownCut {
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- it is always a cut of this function
   const old = last as MarkdownCut | undefined;
-  if (old?.text === text && old.growing === growing) return old;
+  if (old?.text === text && old.growing === growing && (old.isBare || !noParts)) return old;
   const goesOn = old !== undefined && text.startsWith(old.text);
   const from = goesOn ? old.reading : { closed: [], structure: new Structure(), start: -1, next: 0 };
   const { reading, blocks, last: end, start } = read(text, from);
@@ -288,10 +297,13 @@ export function cut(text: string, growing: boolean, last?: TextCut): MarkdownCut
   const all = show(shown, open);
   const notes = all.counts.size > 0 ? notesOf(all) : undefined;
   const ownNotes = notes && old?.notes && isSame(old.notes, notes) ? old.notes : notes;
+  const isBare = noParts || growing || (goesOn && old.isBare);
+  const shownBlocks = isBare ? all.blocks : withParts(all.blocks, nameOf);
   return {
-    blocks: ownNotes ? [...all.blocks, ownNotes] : all.blocks,
+    blocks: ownNotes ? [...shownBlocks, ownNotes] : shownBlocks,
     text,
     growing,
+    isBare,
     reading,
     open,
     given: closedGiven,
@@ -301,10 +313,10 @@ export function cut(text: string, growing: boolean, last?: TextCut): MarkdownCut
 }
 
 /** A cut that remembers the last one. */
-export function cutter(): (text: string, growing: boolean) => MarkdownCut {
+export function cutter(): (text: string, growing: boolean, noParts: boolean) => MarkdownCut {
   let last: MarkdownCut | undefined;
-  return (text, growing) => {
-    last = cut(text, growing, last);
+  return (text, growing, noParts) => {
+    last = cut(text, growing, last, noParts);
     return last;
   };
 }

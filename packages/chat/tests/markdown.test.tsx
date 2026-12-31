@@ -416,6 +416,10 @@ describe('a text that nobody trusts', () => {
     ['a row of signs of code', `\`a${'`'.repeat(100_000)}b`],
     ['tabs after a fence', `\`\`\`${'\t'.repeat(100_000)}\``],
     ['tabs after a formula', `\\[${'\t'.repeat(100_000)}x`],
+    ['titles', '# a\n'.repeat(30_000)],
+    ['steps', '1. **a** b\n'.repeat(30_000)],
+    ['spaces before a sign', `-${' '.repeat(100_000)}✅`],
+    ['numbers in a report', `${'1,'.repeat(50_000)} failed 1 passed`],
   ])('finds the words and the end of a text with many %s at once', (_, text) => {
     const time = timeOf(() => {
       for (const growing of [true, false])

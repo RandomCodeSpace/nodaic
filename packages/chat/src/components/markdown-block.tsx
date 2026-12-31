@@ -2,16 +2,22 @@
 
 import {
   AlertIcon,
+  BanIcon,
+  CheckIcon,
   CircleAlertIcon,
   CircleCrossIcon,
+  CircleQuestionIcon,
+  CloseIcon,
   FileLink,
+  flash,
   InfoIcon,
   LightbulbIcon,
   Link,
+  SkipIcon,
   type Tone,
 } from '@nodaic/ui';
 import { safeHref, sameValue, still, useStarted, type Still } from '@nodaic/ui/internal';
-import type { ListItem, Nodes, RootContent, Table } from 'mdast';
+import type { List, ListItem, Nodes, RootContent, Strong, Table } from 'mdast';
 import {
   createElement,
   Fragment,
@@ -24,6 +30,20 @@ import {
   type ReactNode,
 } from 'react';
 import type { MarkdownBlock } from './markdown-cut.ts';
+import {
+  changeIn,
+  countsOf,
+  failures,
+  formOf,
+  hasForm,
+  isReport,
+  lineCounts,
+  stateTones,
+  type Lead,
+  type ListForm,
+  type State,
+} from './markdown-forms.ts';
+import { partStart } from './markdown-parts.ts';
 import { wordsIn } from './markdown-seen.ts';
 import { holdTree, treeOf } from './markdown-tree.ts';
 import type { AlertKind } from './markdown-shape.ts';
@@ -58,6 +78,8 @@ interface Pen {
   /** How many marks of each footnote this block has drawn */
   marks: Map<string, number>;
   depth: number;
+  /** The sentence is the report of a run. */
+  isReport?: boolean;
 }
 
 /** What a source said for the drawing of a block. */
@@ -75,6 +97,8 @@ const alerts: Readonly<Record<AlertKind, readonly [Tone, ReactElement]>> = {
   important: ['attention', <CircleAlertIcon key="icon" />],
   warning: ['warning', <AlertIcon key="icon" />],
   caution: ['danger', <CircleCrossIcon key="icon" />],
+  question: ['info', <CircleQuestionIcon key="icon" />],
+  blocker: ['attention', <BanIcon key="icon" />],
 };
 
 const isOpen = (node: Nodes, pen: Pen): boolean => (node.position?.end.offset ?? 0) >= pen.end;
@@ -125,37 +149,66 @@ function globalOf(find: RegExp): RegExp {
   return known;
 }
 
-/** Finds the names of the application in a text. */
+type Parts = readonly (string | ReactElement)[];
+
+/** Draws each place that an expression finds in the texts. Without a result, the place stays a text. */
+function drawPlaces(
+  parts: Parts,
+  find: RegExp,
+  make: (match: RegExpExecArray, end: number, part: string) => Parts | undefined,
+): Parts {
+  return parts.flatMap((part) => {
+    if (typeof part !== 'string') return [part];
+    const found: (string | ReactElement)[] = [];
+    let from = 0;
+    for (const match of part.matchAll(find)) {
+      const end = match.index + match[0].length;
+      const drawn = make(match, end, part);
+      if (!drawn) continue;
+      found.push(part.slice(from, match.index), ...drawn);
+      from = end;
+    }
+    return from === 0 ? [part] : [...found, part.slice(from)];
+  });
+}
+
+/** Finds the names of the application and the forms in a text. */
 function drawText(text: string, isLast: boolean, pen: Pen): ReactNode {
-  const all = pen.inLink ? [] : (pen.rules.words ?? []);
-  let parts: (string | ReactElement)[] = [text];
-  for (const { find, link } of all)
-    parts = parts.flatMap((part, place) => {
-      if (typeof part !== 'string') return [part];
-      const found: typeof parts = [];
-      let from = 0;
-      for (const match of part.matchAll(globalOf(find))) {
+  const { rules, place, inLink } = pen;
+  let parts: Parts = [text];
+  let count = 0;
+  // Each one gets a key of its own. The same text always has the same ones.
+  const key = (): string => String((count += 1));
+  if (!inLink)
+    for (const { find, link } of rules.words ?? [])
+      parts = drawPlaces(parts, globalOf(find), (match, end, part) => {
         const [words] = match;
-        const end = match.index + words.length;
         // At the end of a text that grows, a `!7` can still become a `!72`.
-        const target = words && !(isLast && end === part.length) ? link(match, pen.place) : undefined;
-        if (!target) continue;
-        found.push(
-          part.slice(from, match.index),
-          targetOf(target, `${String(place)} ${String(match.index)}`, words, words, pen),
-        );
-        from = end;
-      }
-      return from === 0 ? [part] : [...found, part.slice(from)];
-    });
-  if (pen.rules.lineBreaks !== true) return parts.length === 1 ? parts[0] : parts;
-  return parts.flatMap((part, place) =>
+        const target = words && !(isLast && end === part.length) ? link(match, place) : undefined;
+        return target && [targetOf(target, key(), words, words, pen)];
+      });
+  if (text.includes('(+') && hasForm(rules.forms, 'lines'))
+    parts = drawPlaces(parts, lineCounts, ([, added, space = '', removed]) => [
+      '(',
+      <span key={key()} className="nd-markdown-number nd-diff-plus nd">
+        {added}
+      </span>,
+      space,
+      <span key={key()} className="nd-markdown-number nd-diff-minus nd">
+        {removed}
+      </span>,
+      ')',
+    ]);
+  if (pen.isReport)
+    parts = drawPlaces(parts, failures, ([words]) => [
+      <span key={key()} className="nd-markdown-failed nd">
+        {words}
+      </span>,
+    ]);
+  if (rules.lineBreaks !== true) return parts.length === 1 ? parts[0] : parts;
+  return parts.flatMap((part) =>
     typeof part === 'string'
-      ? part
-          .split('\n')
-          .flatMap((line, at) =>
-            at === 0 ? [line] : [<br key={`${String(place)} br ${String(at)}`} />, line],
-          )
+      ? part.split('\n').flatMap((line, at) => (at === 0 ? [line] : [<br key={key()} />, line]))
       : [part],
   );
 }
@@ -221,6 +274,10 @@ const noteId = (scope: string, number: number): string => `${noteStart.slice(1)}
 const markId = (scope: string, number: number, mark: number): string =>
   `${noteId(scope, number)}-${String(mark)}`;
 
+/** A link to a footnote or to a title of the same text */
+export const isOwnLink = ({ hash }: HTMLAnchorElement): boolean =>
+  hash.startsWith(noteStart) || hash.startsWith(`#${partStart}`);
+
 /** The address of the page stays, because some applications use it for their own pages. */
 export function goTo(event: MouseEvent): void {
   const { target: pressed } = event;
@@ -229,8 +286,10 @@ export function goTo(event: MouseEvent): void {
   const target = document.getElementById(link.hash.slice(1));
   if (!target) return;
   event.preventDefault();
-  target.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+  const isPart = target.id.startsWith(partStart);
+  target.scrollIntoView({ block: isPart ? 'start' : 'nearest', behavior: 'instant' });
   target.focus({ preventScroll: true });
+  if (isPart) flash(target);
 }
 
 function drawMark(id: string, label: string, key: number, pen: Pen): ReactNode {
@@ -254,8 +313,75 @@ function drawMark(id: string, label: string, key: number, pen: Pen): ReactNode {
   );
 }
 
+/** The icon in the place of a sign. The sign itself stays in the text for a copy and a screen reader. */
+const signIcons: Readonly<Partial<Record<State, string>>> = {
+  failed: CloseIcon.glyph,
+  warning: AlertIcon.glyph,
+  skipped: SkipIcon.glyph,
+  passed: CheckIcon.glyph,
+};
+
+/** The first words of a point of `marks`, with the color of their state. A text that grows gets it at its end. */
+function drawLead(nodes: readonly Nodes[], { state, isSign, letters }: Lead, pen: Pen): ReactNode[] {
+  const [first, ...others] = nodes;
+  const looks = pen.block.growing
+    ? {}
+    : { 'data-tone': stateTones[state], ...(isSign && { 'data-icon': signIcons[state] }) };
+  const name = isSign ? 'nd-markdown-sign nd' : 'nd-markdown-state nd';
+  const own = first?.type === 'strong' ? first.children : nodes;
+  const [text] = own;
+  if (text?.type !== 'text') return drawAll(nodes, pen);
+  const lead = text.value.slice(0, letters);
+  const rest = text.value.slice(letters);
+  const mark = (
+    <span key="lead" className={name} {...looks}>
+      {lead}
+    </span>
+  );
+  if (first?.type !== 'strong') return [mark, ...drawAll([{ ...text, value: rest }, ...others], pen)];
+  if (rest === '' && own.length === 1)
+    return [
+      <strong key="lead" className={name} {...looks}>
+        {lead}
+      </strong>,
+      ...drawAll(others, pen),
+    ];
+  return [
+    mark,
+    <strong key="bold">{drawAll([{ ...text, value: rest }, ...own.slice(1)], pen)}</strong>,
+    ...drawAll(others, pen),
+  ];
+}
+
+/** The value of a pair. "48 s → 12 s" shows which one is true now. */
+function drawValue(nodes: readonly Nodes[], pen: Pen): ReactNode[] {
+  const [name, value, more] = nodes;
+  const change =
+    value?.type === 'text' && !more && hasForm(pen.rules.forms, 'changes')
+      ? changeIn(value.value.replace(/^:/, ''))
+      : undefined;
+  if (!name || value?.type !== 'text' || !change) return drawAll(nodes, pen);
+  const [from, arrow, to] = change;
+  const start = value.value.length - from.length - arrow.length - to.length;
+  return [
+    ...drawAll([name], pen),
+    value.value.slice(0, start) + /^\s*/.exec(from)?.[0],
+    <del key="from">{from.trimStart()}</del>,
+    arrow,
+    <strong key="to">{to}</strong>,
+  ];
+}
+
 /** With an empty line between two items, their texts are paragraphs. */
-function drawItem(item: ListItem, isLoose: boolean, key: number, pen: Pen): ReactElement {
+function drawItem(item: ListItem, isLoose: boolean, key: number, outer: Pen, form?: ListForm): ReactElement {
+  const start = item.children[0];
+  const pen =
+    start?.type === 'paragraph' && hasForm(outer.rules.forms, 'results') && isReport(start)
+      ? { ...outer, isReport: true }
+      : outer;
+  const lead = form?.leads?.[key];
+  const drawWords = (nodes: readonly Nodes[]): ReactNode[] =>
+    lead ? drawLead(nodes, lead, pen) : form?.kind === 'facts' ? drawValue(nodes, pen) : drawAll(nodes, pen);
   const box =
     typeof item.checked === 'boolean' ? (
       <input
@@ -274,13 +400,13 @@ function drawItem(item: ListItem, isLoose: boolean, key: number, pen: Pen): Reac
         <p key="text">
           {box}
           {box ? ' ' : null}
-          {drawAll(first.children, pen)}
+          {drawWords(first.children)}
         </p>
       ) : (
         <Fragment key="text">
           {box}
           {box ? ' ' : null}
-          {drawAll(first.children, pen)}
+          {drawWords(first.children)}
         </Fragment>
       )
     ) : (
@@ -293,14 +419,62 @@ function drawItem(item: ListItem, isLoose: boolean, key: number, pen: Pen): Reac
       {others.map((node, at) =>
         node.type === 'paragraph' && !isLoose ? (
           // oxlint-disable-next-line react/no-array-index-key -- a part is identified by its place
-          <Fragment key={at}>{drawAll(node.children, pen)}</Fragment>
+          <Fragment key={at}>{drawAll(node.children, outer)}</Fragment>
         ) : (
-          draw(node, at, pen)
+          draw(node, at, outer)
         ),
       )}
     </li>
   );
 }
+
+function drawList(node: List, key: number, pen: Pen): ReactElement {
+  const isLoose = node.spread === true || node.children.some(({ spread }) => spread === true);
+  // After a space at its end, the last point can still get its words.
+  const isGrowing =
+    pen.block.growing && pen.block.source.slice(node.position?.end.offset ?? Infinity).trim() === '';
+  const found = pen.rules.forms === false ? undefined : formOf(node, isGrowing);
+  const form = found && hasForm(pen.rules.forms, found.kind) ? found : undefined;
+  const list = createElement(
+    node.ordered ? 'ol' : 'ul',
+    {
+      key,
+      start: node.ordered && node.start !== 1 ? (node.start ?? undefined) : undefined,
+      'data-nd-form': form && (form.isSign === false ? 'words' : form.kind),
+      // The places are the same, but the lines come at the end.
+      'data-nd-growing': form && pen.block.growing ? '' : undefined,
+    },
+    node.children.map((item, at) => drawItem(item, isLoose, at, pen, form)),
+  );
+  const counts = form ? countsOf(form) : [];
+  if (counts.length === 0) return list;
+  const all = counts.map(([state, count]) => ({
+    state,
+    text: `${String(count)} ${pen.words.states[state]}`,
+    tone: stateTones[state],
+  }));
+  return (
+    <div key={key}>
+      {/* These are no words of the text, so they are not in a copy and "Find" does not count them. */}
+      {/* oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- it is a line of texts and no picture */}
+      <p role="img" aria-label={all.map(({ text }) => text).join(', ')} className="nd-markdown-counts nd">
+        {all.map(({ state, text, tone }) => (
+          <span
+            key={state}
+            className="nd-markdown-count nd"
+            data-text={text}
+            data-tone={pen.block.growing || tone === 'success' ? 'neutral' : tone}
+          />
+        ))}
+      </p>
+      {list}
+    </div>
+  );
+}
+
+/** "**It works.** More words", and not "**Note:** more words" */
+const isSentence = (bold: Strong, isAlone: boolean): boolean =>
+  /[.!?]$/.test(wordsIn(bold).trimEnd()) || isAlone;
 
 const ends = { left: 'start', right: 'end', center: 'center' } as const;
 
@@ -350,10 +524,25 @@ function draw(node: Nodes, key: number, pen: Pen): ReactNode {
   switch (node.type) {
     case 'text':
       return drawText(node.value, isOpen(node, pen), pen);
-    case 'paragraph':
-      return element('p', key, node.children, pen);
+    case 'paragraph': {
+      const own = hasForm(pen.rules.forms, 'results') && isReport(node) ? { ...pen, isReport: true } : pen;
+      const [first, ...others] = node.children;
+      const isLead = pen.block.isLead === true && pen.depth === 1 && hasForm(pen.rules.forms, 'lead');
+      if (!isLead || first?.type !== 'strong' || !isSentence(first, others.length === 0))
+        return element('p', key, node.children, own);
+      return (
+        <p key={key}>
+          <strong className="nd-markdown-lead nd">{drawAll(first.children, own)}</strong>
+          {drawAll(others, own)}
+        </p>
+      );
+    }
     case 'heading':
-      return element(`h${String(node.depth)}`, key, node.children, pen);
+      return createElement(
+        `h${String(node.depth)}`,
+        { key, id: pen.block.part, tabIndex: pen.block.part === undefined ? undefined : -1 },
+        drawAll(node.children, pen),
+      );
     case 'strong': {
       const asks = pen.rules.bold !== undefined && !pen.inLink && !isOpen(node, pen);
       const words = asks ? wordsIn(node) : '';
@@ -426,14 +615,8 @@ function draw(node: Nodes, key: number, pen: Pen): ReactNode {
     }
     case 'footnoteReference':
       return drawMark(node.identifier, node.label ?? node.identifier, key, pen);
-    case 'list': {
-      const isLoose = node.spread === true || node.children.some(({ spread }) => spread === true);
-      return createElement(
-        node.ordered ? 'ol' : 'ul',
-        { key, start: node.ordered && node.start !== 1 ? (node.start ?? undefined) : undefined },
-        node.children.map((item, at) => drawItem(item, isLoose, at, pen)),
-      );
-    }
+    case 'list':
+      return drawList(node, key, pen);
     case 'table':
       return drawTable(node, key, pen);
     default:
@@ -499,8 +682,37 @@ function drawNotes({ notes = [], scope = '' }: MarkdownBlock, base: PenBase): Re
   );
 }
 
+/** The title of a text, and links to its parts. The words of a link are no words of the text, so "Find" has each title once. */
+function drawIndex({ parts = [] }: MarkdownBlock, title: ReactNode, words: MarkdownWords): ReactElement {
+  return (
+    <div data-nd-index="">
+      {title}
+      <nav aria-label={words.index} className="nd-markdown-index nd">
+        {parts.map(({ id, words: name }) => (
+          <a
+            key={id}
+            href={`#${id}`}
+            aria-label={name}
+            data-text={name}
+            className="nd-markdown-part nd"
+            onClick={goTo}
+          />
+        ))}
+      </nav>
+    </div>
+  );
+}
+
 export function drawBlock(block: MarkdownBlock, base: PenBase): ReactElement {
   if (block.kind === 'notes') return drawNotes(block, base);
+  if (block.kind === 'index' && hasForm(base.rules.forms, 'index'))
+    return drawIndex(
+      block,
+      block.source === '' ? null : drawAll(treeOf(block).root.children, penOf(block, base)),
+      base.words,
+    );
+  // A provider below the cut wants no index.
+  if (block.kind === 'index' && block.source === '') return <div hidden />;
   const nodes = treeOf(block).root.children.filter(isShown);
   const [only, more] = drawAll(nodes, penOf(block, base));
   // The list around it counts on one element.

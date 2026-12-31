@@ -8,6 +8,7 @@ import {
   type ReactElement,
   type ReactNode,
 } from 'react';
+import type { MarkdownForms } from './markdown-forms.ts';
 import { LayerHost } from './markdown-layers.tsx';
 
 interface LinkGoal {
@@ -137,6 +138,8 @@ export interface MarkdownRules {
   blocks?: Readonly<Record<string, ComponentType<MarkdownCodeBlockProps>>>;
   /** Your component for the tables, in the place of the one of Nodaic. It draws one element. */
   table?: ComponentType<MarkdownTableProps>;
+  /** The forms that Nodaic gives to usual lists and results. For the message of a person, take `false`. */
+  forms?: MarkdownForms;
   /** A new line in the text is a new line on the page, for example in the message of a person. */
   lineBreaks?: boolean;
 }

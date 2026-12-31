@@ -1,9 +1,18 @@
 import type { Blockquote, Nodes, Paragraph, Parent, Root, RootContent } from 'mdast';
 
-// The one place that changes the tree of a block before it draws. A new form for a text, for example a list of results, is a
-// new kind of node here and one more case in `markdown-block.tsx`.
+// The one place that changes the tree of a block before it draws. The forms of a list are in `markdown-forms.ts`: they depend
+// on the rules of the application, and the tree does not.
 
-export const alertKinds = ['note', 'tip', 'important', 'warning', 'caution'] as const;
+export const alertKinds = [
+  'note',
+  'tip',
+  'important',
+  'warning',
+  'caution',
+  // GitHub does not have these two, but assistants write them.
+  'question',
+  'blocker',
+] as const;
 export type AlertKind = (typeof alertKinds)[number];
 
 export interface AlertNode extends Parent {
