@@ -30,7 +30,10 @@ export interface ComposerAsk {
   note?: string | undefined;
   /** The button that says no. Each of the three buttons has the same place in all questions. */
   no?: ReactNode;
-  /** The button for a yes that also counts for later. On a phone, it has a line of its own with the `note` in it. */
+  /**
+   * The button for a yes that also counts for later. On a phone, it has a line of its own with the `note` in it. Two
+   * buttons stand side by side, for example for two scopes.
+   */
   wider?: ReactNode;
   /** The button that says yes. With `type="submit"`, it calls `onSend` with the text. */
   yes?: ReactNode;
