@@ -278,6 +278,21 @@ describe('the steps of a conversation from data', () => {
     await expectNoFaults();
   });
 
+  test('what failed stays in view beside a long title', async () => {
+    await page.viewport(760, 700);
+    const long = step('long', {
+      subject: 'go test ./services/delivery/... -run TestClaimFair -count 20 -race -timeout 10m -v',
+      result: '14 passed',
+      failed: '1 failed',
+      bar: { at: 0, took: 5 },
+    });
+    const turn: Entry = { kind: 'turn', id: 'turn', open: true, scale: { length: 10 }, steps: [long] };
+    await render(<Conversation entries={[turn]} />, { wrapper: Box });
+    const [result, failed] = [part('long', '.nd-talk-result'), part('long', '.nd-talk-failed')];
+    expect(boxOf(failed).right).toBeLessThanOrEqual(boxOf(result).right);
+    expect(result.scrollWidth).toBeLessThanOrEqual(result.clientWidth);
+  });
+
   test('an icon of an application has the size, the space and the color of our own', async () => {
     const icon = (
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">

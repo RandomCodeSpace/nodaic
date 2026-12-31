@@ -581,7 +581,8 @@ const Step = memo(function Step({
         <span
           className="nd-talk-result nd"
           data-tone={tone}
-          data-long={`${end ?? ''}${entry.failed ?? ''}`.length > 12 ? '' : undefined}
+          // What failed is never cut away: the title gives way.
+          data-long={entry.failed === undefined && (end?.length ?? 0) > 12 ? '' : undefined}
           // The name of the button has the word of the state.
           aria-hidden={
             folds && result === undefined && entry.failed === undefined && !hasLines(entry) ? true : undefined
