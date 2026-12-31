@@ -1006,6 +1006,8 @@ describe('a place below a line', () => {
     const field = document.activeElement;
     expect(field?.matches('textarea')).toBe(true);
     await userEvent.keyboard('one');
+    // Firefox brings the last letter into view a moment later, and would take the scroll back.
+    await frames(2);
     await scrollTo(30_000);
     await rest();
     expect(document.activeElement).toBe(field);
