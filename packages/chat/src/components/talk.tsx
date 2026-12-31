@@ -16,7 +16,6 @@ import {
   watchClicks,
   watchInput,
   type NearMemory,
-  type NearPlace,
   late,
   FindBar,
   type FindControl,
@@ -52,6 +51,7 @@ import {
   type Touch,
 } from './talk-views.tsx';
 import { textOfAll, useCopyAll } from './talk-copy.ts';
+import { nearOf, placeOf, Reader, type ConversationPlace } from './talk-place.ts';
 import { isLong, startOf, type Voice } from './talk-said.ts';
 import { focusOn, focusPiece, useStops } from './talk-stops.ts';
 import { liveWords, wordsOf } from './talk-words.ts';
@@ -86,6 +86,11 @@ export interface ConversationControl {
   goTo: (id: string, options?: GoToOptions) => boolean;
   /** Opens an entry, or closes it with `false`. */
   open: (id: string, open?: boolean) => void;
+  /**
+   * Where the reader is now, also while the list moves. Keep it, for example when the page goes away, and give it to `place`
+   * at the next visit.
+   */
+  place: () => ConversationPlace;
   /** Opens the search, for example for a command of your application. Its keys do the same. */
   openFind: () => void;
   /**
@@ -148,6 +153,11 @@ export interface ConversationProps<Item extends Entry = Entry> {
    */
   memory?: string | ConversationMemory | undefined;
   /**
+   * Where the list starts, if `memory` has no place of a visit. Without it, this is the end. If `entries` does not have the
+   * entry yet, the list shows its end and goes to the place as soon as it has it, but not after the reader moved.
+   */
+  place?: ConversationPlace | undefined;
+  /**
    * Thin marks at the side, one for each message of the person. A press goes to the message, and a card shows its start and
    * the start of its answer. They show in a long conversation with room beside the text, and never on a phone.
    */
@@ -180,7 +190,7 @@ export interface ConversationProps<Item extends Entry = Entry> {
 /** What a conversation keeps for the next visit. */
 class Visit {
   readonly near: NearMemory;
-  #place: NearPlace = { end: true };
+  #place: ConversationPlace | undefined;
   /** What the person opened or closed. All others are as the application says. */
   #open: ReadonlyMap<string, boolean> = new Map();
 
@@ -188,13 +198,13 @@ class Visit {
   constructor(last: Visit | undefined) {
     this.near = nearMemory(last?.near);
   }
-  get place(): NearPlace {
+  get place(): ConversationPlace | undefined {
     return this.#place;
   }
   get open(): ReadonlyMap<string, boolean> {
     return this.#open;
   }
-  keepPlace(place: NearPlace): void {
+  keepPlace(place: ConversationPlace): void {
     this.#place = place;
   }
   keepOpen(open: ReadonlyMap<string, boolean>): void {
@@ -401,6 +411,7 @@ export function Conversation<Item extends Entry = Entry>({
   older,
   newer,
   memory,
+  place,
   rail = false,
   filesAt = 'start',
   says = 'answers',
@@ -477,6 +488,17 @@ export function Conversation<Item extends Entry = Entry>({
   const railEnd = useRef<(atEnd: boolean) => void>(null);
   const endNow = useRef(true);
   const docked = useRef<HTMLDivElement>(null);
+  const [{ startPlace, reader }] = useState(() => {
+    const at = visit.place ?? place ?? 'end';
+    const known = at === 'end' ? undefined : nearOf(planned.pieces, list, at);
+    return {
+      startPlace: known ?? ({ end: true } as const),
+      reader: new Reader(at === 'end' || known ? undefined : at),
+    };
+  });
+  // It is before the engine of the list, because an engine that stopped has no place.
+  const leave = useRef<() => void>(null);
+  useLayoutEffect(() => () => leave.current?.(), []);
   const near = useNearView<Piece<Item>, HTMLElement>({
     items: planned.pieces,
     keyOf,
@@ -484,7 +506,7 @@ export function Conversation<Item extends Entry = Entry>({
       guessOf(piece, room, { format, userFormat, full: width === 'full', touch: isTouch }),
     follow: true,
     prints: true,
-    start: visit.place,
+    start: startPlace,
     memory: visit.near,
     elements: elementsOf,
     // Older entries come in below their line, and the reader must not see them push the text away.
@@ -494,16 +516,23 @@ export function Conversation<Item extends Entry = Entry>({
       button.current?.(atEnd);
       railEnd.current?.(atEnd);
       docked.current?.toggleAttribute('data-edge', !atEnd);
-      if (atEnd) visit.keepPlace({ end: true });
+      if (atEnd) keepPlace();
       onAtEndChange?.(atEnd);
     },
     onRest: () => {
-      visit.keepPlace(near.control.place());
+      keepPlace();
       stops.rested(near.control.inView()?.first);
     },
   });
   const { view, range } = near;
   const { first, end: last } = range;
+  const placeNow = (): ConversationPlace | undefined =>
+    reader.awaited ?? placeOf(latest.current.planned.pieces, near.control.place());
+  const keepPlace = (): void => {
+    const now = placeNow();
+    // An empty list says nothing about the place.
+    if (now !== undefined && latest.current.planned.pieces.length > 0) visit.keepPlace(now);
+  };
 
   useEffect(() => {
     const sources = new Set<TextSource>();
@@ -533,6 +562,29 @@ export function Conversation<Item extends Entry = Entry>({
   useLayoutEffect(() => {
     latest.current = { actions, onAction, planned };
   });
+  useLayoutEffect(() => {
+    leave.current = keepPlace;
+  });
+  const isComplete = older === undefined && newer === undefined && list.length > 0;
+  useLayoutEffect(() => {
+    const { awaited } = reader;
+    if (!awaited) return;
+    const to = nearOf(planned.pieces, list, awaited);
+    // In a complete list, an entry that is not there is gone.
+    if (to || isComplete) reader.endWait();
+    // The jump draws, and React permits that only after this step. It is still before the picture.
+    if (to) queueMicrotask(() => near.control.goTo(to.key, { to: -to.above }));
+  }, [reader, planned, list, isComplete, near.control]);
+  useEffect(() => {
+    const { current: box } = view;
+    if (!box || !reader.awaited) return undefined;
+    const move = (): void => reader.endWait();
+    const names = ['wheel', 'touchmove', 'keydown', 'pointerdown'] as const;
+    for (const name of names) box.addEventListener(name, move, { passive: true, once: true });
+    return () => {
+      for (const name of names) box.removeEventListener(name, move);
+    };
+  }, [view, reader]);
   /** Opens the entries around this one. The page has it then. */
   const reveal = (id: string, itself = false, bySearch = false): void => {
     const all = [...(around<Item>(list, id) ?? [])];
@@ -638,7 +690,11 @@ export function Conversation<Item extends Entry = Entry>({
     if (entry) onOpenChange?.(entry, next);
   };
   useImperativeHandle(control, () => ({
-    toEnd: near.control.toEnd,
+    toEnd: () => {
+      reader.endWait();
+      near.control.toEnd();
+    },
+    place: () => placeNow() ?? 'end',
     goTo: (id, { to, light = true } = {}) => {
       reveal(id);
       const piece = latest.current.planned.pieces.find((one) => 'entry' in one && one.entry.id === id);
@@ -646,6 +702,7 @@ export function Conversation<Item extends Entry = Entry>({
         if (light) arriveAt(element);
         return null;
       };
+      if (piece) reader.endWait();
       return piece !== undefined && near.control.goTo(piece.key, { ...(to && { to }), part: arrive });
     },
     open: (id, wish = true) => setOpenOf(id, wish),
@@ -743,6 +800,7 @@ export function Conversation<Item extends Entry = Entry>({
       change={button}
       hidden={covered}
       onPress={() => {
+        reader.endWait();
         near.control.toEnd();
         // The button goes away, and the focus must not go to the start of the page.
         view.current?.focus({ preventScroll: true });
