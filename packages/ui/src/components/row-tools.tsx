@@ -177,8 +177,10 @@ export function RowTools({
       next = used;
       if (used) timer = setTimeout(showNext, rests);
     };
-    /** A person uses it with the keyboard. After a press with the pointer, it follows the pointer. */
-    const holdsFocus = (): boolean => place.querySelector(':focus-visible') !== null;
+    /** The menu of its button is open. The focus is in the menu, and comes back to the button. */
+    const hasMenu = (): boolean => place.querySelector('[aria-expanded="true"]') !== null;
+    /** A person uses it with the keyboard, or has its menu open. After a press with the pointer, it follows the pointer. */
+    const holdsFocus = (): boolean => hasMenu() || place.querySelector(':focus-visible') !== null;
     const over = (event: PointerEvent): void => {
       if (event.pointerType !== 'mouse' || holdsFocus()) return;
       const byKey = lastInput.byKey && element.contains(document.activeElement);
@@ -204,7 +206,7 @@ export function RowTools({
     const blur = (event: FocusEvent): void => {
       const stays = event.relatedTarget instanceof Node && element.contains(event.relatedTarget);
       // A copy without the clipboard of the browser takes the focus for a moment.
-      if (!stays && owner.current?.matches(':hover') !== true) showNow(null);
+      if (!stays && !hasMenu() && owner.current?.matches(':hover') !== true) showNow(null);
     };
     const scroll = (): void => {
       scrolled = performance.now();
@@ -264,7 +266,14 @@ export function RowTools({
             place,
           )
         : null}
-      <SharedMenu menu={menu}>
+      <SharedMenu
+        menu={menu}
+        onClosed={() => {
+          // The person went to a different place with the press that closed it.
+          if (!place?.contains(document.activeElement) && owner.current?.matches(':hover') !== true)
+            show(null);
+        }}
+      >
         {(id) => menuCode.now()?.itemsFor(actionsOf(id), (action) => void run(action, id, null))}
       </SharedMenu>
     </>

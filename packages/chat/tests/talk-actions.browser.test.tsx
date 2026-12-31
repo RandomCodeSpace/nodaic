@@ -107,6 +107,85 @@ describe('the actions of a conversation from data', () => {
     await expect.element(page.getByRole('article', { name: 'Your message' })).toBeVisible();
   });
 
+  test.each(['user', 'step', 'line', 'turn'])(
+    'the menu of the toolbar gives the focus back with the keyboard: %s',
+    async (id) => {
+      const run = vi.fn();
+      const screen = await render(
+        <Conversation
+          entries={entries}
+          own={own}
+          actions={() => [copy]}
+          onAction={run}
+          detail={() => 'Lines'}
+        />,
+        { wrapper: Box },
+      );
+      await expect.element(page.getByText('A card of the application')).toBeVisible();
+      // The pointer is on a different entry, so only the keyboard holds the toolbar.
+      await userEvent.hover(seen(id === 'user' ? 'step' : 'user'));
+      const start = seen(id).querySelector<HTMLElement>(id === 'turn' ? '.nd-talk-open' : '.nd-talk-more');
+      await userEvent.keyboard('{Tab}');
+      start?.focus();
+      await expect.poll(tools).toBe(`${id}: Copy, More actions`);
+      const more = page.getByRole('button', { name: 'More actions', exact: true });
+      for (let at = 0; at < 3 && document.activeElement !== more.element(); at += 1)
+        await userEvent.keyboard('{Tab}');
+      await expect.element(more).toHaveFocus();
+      for (const key of ['{Escape}', '{Enter}']) {
+        await userEvent.keyboard('{Enter}');
+        await expect.element(page.getByRole('menuitem', { name: 'Copy' })).toHaveFocus();
+        expect(tools()).toBe(`${id}: Copy, More actions`);
+        await userEvent.keyboard(key);
+        await expect.element(page.getByRole('menu')).not.toBeInTheDocument();
+        await expect.element(more).toHaveFocus();
+      }
+      expect(run).toHaveBeenLastCalledWith('copy', expect.objectContaining({ id }), expect.anything());
+      // The entry goes away while its menu is open. The focus stays in the list.
+      await userEvent.keyboard('{Enter}');
+      await expect.element(page.getByRole('menuitem', { name: 'Copy' })).toHaveFocus();
+      await screen.rerender(
+        <Conversation entries={entries.filter((one) => one.id !== id)} own={own} actions={() => [copy]} />,
+      );
+      await expect.element(page.getByRole('menu')).not.toBeInTheDocument();
+      expect(document.querySelector('.nd-conversation-view')?.contains(document.activeElement)).toBe(true);
+    },
+  );
+
+  test('the menu of an entry has the name of its button', async () => {
+    await render(<Conversation entries={entries} own={own} actions={() => [copy]} />, { wrapper: Box });
+    await expect.element(page.getByText('A card of the application')).toBeVisible();
+    await userEvent.click(page.getByText('The connection was away'), { button: 'right' });
+    await expect
+      .element(page.getByRole('menu', { name: 'Actions for The connection was away' }))
+      .toBeVisible();
+  });
+
+  test('a finger that stays opens the menu without an event of the browser for it, but not while it selects', async () => {
+    await render(<Conversation entries={entries} own={own} actions={() => [copy]} />, { wrapper: Box });
+    const text = page.getByText('Correct the queue');
+    await expect.element(text).toBeVisible();
+    const touch = async (): Promise<void> => {
+      const { left, top } = text.element().getBoundingClientRect();
+      const finger = {
+        pointerType: 'touch',
+        isPrimary: true,
+        bubbles: true,
+        clientX: left + 9,
+        clientY: top + 9,
+      };
+      text.element().dispatchEvent(new PointerEvent('pointerdown', finger));
+      await new Promise((done) => void setTimeout(done, 650));
+      text.element().dispatchEvent(new PointerEvent('pointerup', finger));
+    };
+    getSelection()?.selectAllChildren(text.element());
+    await touch();
+    expect(document.querySelector('[role=menu]')).toBeNull();
+    getSelection()?.removeAllRanges();
+    await touch();
+    await expect.element(page.getByRole('menuitem', { name: 'Copy' })).toBeVisible();
+  });
+
   test('on a touch screen, a long press opens the menu of words between steps', async () => {
     const real = window.matchMedia.bind(window);
     vi.spyOn(window, 'matchMedia').mockImplementation((query) =>

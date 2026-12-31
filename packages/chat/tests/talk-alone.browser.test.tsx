@@ -57,6 +57,16 @@ describe('the steps of a turn without a conversation', () => {
       expect.anything(),
     );
     await expectNoFaults();
+    // The menu of the toolbar gives the focus back with the keyboard.
+    const more = page.getByRole('button', { name: 'More actions', exact: true });
+    await userEvent.hover(page.getByText('3 steps'));
+    for (let at = 0; at < 3 && !document.activeElement?.matches('.nd-row-tools > :last-child'); at += 1)
+      await userEvent.keyboard('{Tab}');
+    await expect.element(more).toHaveFocus();
+    await userEvent.keyboard('{Enter}');
+    await expect.element(page.getByRole('menuitem', { name: 'Copy' })).toHaveFocus();
+    await userEvent.keyboard('{Escape}');
+    await expect.element(more).toHaveFocus();
     // New objects with the same values draw nothing again.
     const old = byId('one');
     await screen.rerender(talk('done', 11_000));

@@ -46,7 +46,10 @@ export function giveFocus(
       (typeof wished === 'function' ? wished() : wished?.current) ??
       present(back) ??
       (around?.isConnected ? around : null);
-    if (target instanceof HTMLElement || target instanceof SVGElement) target.focus({ preventScroll: true });
+    if (!(target instanceof HTMLElement || target instanceof SVGElement)) return;
+    target.focus({ preventScroll: true });
+    // An area can be no stop itself.
+    if (nothingHasFocus()) target.querySelector<HTMLElement>('button, a')?.focus({ preventScroll: true });
   };
   if (!actionMovesFocus()) give();
   // The action moves the focus itself. If it does not, the focus must not stay nowhere.

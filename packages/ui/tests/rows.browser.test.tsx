@@ -751,6 +751,31 @@ test('the toolbar hides the time, moves nothing, and its line of the focus is no
   expect(active()).toBe('r2');
 });
 
+test('the menu of the toolbar gives the focus back with the keyboard', async () => {
+  await render(
+    <Box>
+      <Rows
+        label="Threads"
+        rows={many(6)}
+        onOpen={() => undefined}
+        actions={() => [{ value: 'done', label: 'Done' }]}
+      />
+    </Box>,
+  );
+  press('r1')?.focus();
+  await userEvent.keyboard('{ArrowDown}{Tab}');
+  const more = page.getByRole('button', { name: 'More actions' });
+  await expect.element(more).toHaveFocus();
+  for (const key of ['{Escape}', '{Enter}']) {
+    await userEvent.keyboard('{Enter}');
+    await expect.element(page.getByRole('menuitem', { name: 'Done' })).toHaveFocus();
+    await userEvent.keyboard(key);
+    await expect.element(page.getByRole('menu')).not.toBeInTheDocument();
+    await expect.element(more).toHaveFocus();
+  }
+  expect(more.element().closest('li')?.contains(press('r2'))).toBe(true);
+});
+
 test('a tooltip shows a title that is cut, and the words of a sign', async () => {
   const title = 'A title that is much too long for a list with this small width';
   await render(

@@ -108,7 +108,8 @@ export function present(element: Element | null): Element | null {
   if (!element || element.isConnected) return element;
   for (const attribute of [buttonAttribute, areaAttribute]) {
     const value = element.getAttribute(attribute);
-    if (value !== null) return find(attribute, value);
+    // Without its button, the area of the same row is there.
+    if (value !== null) return find(attribute, value) ?? find(areaAttribute, value);
   }
   return null;
 }
