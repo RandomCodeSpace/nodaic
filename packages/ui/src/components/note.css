@@ -47,19 +47,6 @@
     }
   }
 
-  /* In a text, a note is a part of the text: only a line in its color, and never smaller letters. */
-  .nd-prose .nd-note {
-    padding-block: 0.125rem;
-    padding-inline: 0.75rem 0;
-    border: 0;
-    border-inline-start: 2px solid var(--nd-tone);
-    border-radius: 0;
-    background: none;
-    box-shadow: none;
-    color: inherit;
-    font-size: inherit;
-  }
-
   .nd-note-title {
     display: block;
     color: var(--nd-tone-text);
@@ -85,6 +72,37 @@
       inline-size: 1rem;
       block-size: 1rem;
       color: var(--nd-tone);
+    }
+  }
+
+  /*
+   * In a text, a note is a part of the text: a light area with the letters of the text. Its icon and its title are in the
+   * first line. `markdown.css` does the same for a note of GitHub.
+   */
+  .nd-prose .nd-note {
+    padding: 0.5rem 0.875rem;
+    border-radius: var(--nd-radius-m);
+    font-size: inherit;
+
+    &:has(.nd-note-title > svg, .nd-note-title > .nd-icon) {
+      padding-inline-start: 2.3125rem;
+    }
+  }
+
+  .nd-prose .nd-note-title {
+    display: inline;
+    margin-inline-end: 0.375rem;
+
+    /* It hangs before the first line, so all lines of the text start at one place. */
+    & > svg,
+    & > .nd-icon {
+      margin-block: 0;
+      margin-inline: -1.625rem 0.625rem;
+      vertical-align: -0.1875rem;
+    }
+
+    & + p {
+      display: inline;
     }
   }
 }

@@ -561,9 +561,11 @@ describe('formulas and notes', () => {
   });
 
   test('the notes of GitHub', () => {
-    const markup = html('> [!WARNING]\n> Be **careful**.\n\n> [!OTHER]\n> a\n\n> [!tip]\n>\n> - a');
+    const markup = html(
+      '> [!WARNING]\n> Be **careful**.\n>\n> Now\n\n> [!OTHER]\n> a\n\n> [!tip]\n>\n> - a',
+    ).replaceAll(/<span class="nd-icon nd"[^>]*><\/span>/g, '[icon]');
     expect(markup).toContain(
-      '<blockquote data-nd-alert="" data-tone="warning"><p><strong>Warning</strong></p><p>Be <strong>careful</strong>.</p>',
+      '<blockquote data-nd-alert="" data-tone="warning"><p>[icon]<strong>Warning</strong> Be <strong>careful</strong>.</p><p>Now</p>',
     );
     expect(markup).toContain('[!OTHER]');
     expect(markup).toContain('<strong>Tip</strong></p><ul>');

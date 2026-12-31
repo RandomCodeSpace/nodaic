@@ -13,6 +13,7 @@ import {
   MenuItem,
   MenuSubmenu,
   Meter,
+  InfoIcon,
   Note,
   Progress,
   Prose,
@@ -262,10 +263,11 @@ test('the words of a button with `flush="end"` end at the edge of the text aroun
   expect(ends).toEqual([0, 0, 0, 0, 0, 0]);
 });
 
-test('a note in a text is only a line, and outside of it a box', async () => {
+test('a note in a text is an area with its title in the first line, and outside of it the title is above', async () => {
   const note = (
-    <Note tone="warning" title="Careful">
-      The file is large.
+    <Note tone="warning" title="Careful" icon={<InfoIcon />}>
+      <p>The file is large.</p>
+      <p>It needs a minute.</p>
     </Note>
   );
   await render(
@@ -274,12 +276,23 @@ test('a note in a text is only a line, and outside of it a box', async () => {
       {note}
     </>,
   );
-  const [inText, alone] = [...document.querySelectorAll('.nd-note')].map((element) =>
-    getComputedStyle(element),
-  );
-  expect(inText?.backgroundColor).toBe('rgba(0, 0, 0, 0)');
-  expect(inText?.borderInlineStartWidth).toBe('2px');
-  expect(alone?.backgroundColor).not.toBe('rgba(0, 0, 0, 0)');
+  const [inText, alone] = [...document.querySelectorAll('.nd-note')].map((element) => {
+    const [title, first, second] = ['.nd-note-title > .nd-part', 'p', 'p + p'].map((part) =>
+      element.querySelector(part)?.getBoundingClientRect(),
+    );
+    const icon = element.querySelector('.nd-icon')?.getBoundingClientRect();
+    if (!title || !first || !second || !icon) throw new Error('No note');
+    return { title, first, second, icon, style: getComputedStyle(element) };
+  });
+  if (!inText || !alone) throw new Error('No note');
+  expect(inText.first.top).toBeCloseTo(inText.title.top, 0);
+  expect(inText.first.left).toBeGreaterThan(inText.title.right);
+  expect(inText.second.left).toBeCloseTo(inText.title.left, 0);
+  expect(inText.second.top).toBeGreaterThanOrEqual(inText.first.bottom);
+  const [icon, word] = [inText.icon, inText.title].map(({ top, height }) => top + height / 2);
+  expect(Math.abs((icon ?? 0) - (word ?? 0))).toBeLessThan(1.5);
+  expect(alone.first.top).toBeGreaterThanOrEqual(alone.title.bottom);
+  for (const { style } of [inText, alone]) expect(style.backgroundColor).not.toBe('rgba(0, 0, 0, 0)');
   await expectNoFaults();
 });
 

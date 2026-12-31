@@ -7,13 +7,34 @@
     list-style: none;
   }
 
-  /* A note of GitHub, for example `> [!NOTE]`. It is a part of the text: a line in its color, and a title. */
+  /*
+   * A note of GitHub, for example `> [!NOTE]`: a light area in its color. It is a part of the text, so its word is in the
+   * first line. In `Note`, `note.css` does the same.
+   */
   blockquote[data-nd-alert] {
-    border-color: var(--nd-tone);
-    color: inherit;
+    padding-block: 0.5rem;
+    padding-inline: 2.3125rem 0.875rem;
+    /* With forced colors, it is the only sign of the area. */
+    border: 1px solid transparent;
+    border-radius: var(--nd-radius-m);
+    background: var(--nd-tone-wash);
+    box-shadow: inset 0 0 0 var(--nd-note-line) var(--nd-tone);
+    color: var(--nd-ink);
+
+    & li::marker {
+      color: var(--nd-tone);
+    }
   }
 
-  blockquote[data-nd-alert] > p:first-child > strong {
+  /* It hangs before the first line, so all lines of the text start at one place. */
+  blockquote[data-nd-alert] > p:first-child > .nd-icon:first-child {
+    margin-inline: -1.625rem 0.625rem;
+    color: var(--nd-tone);
+    vertical-align: -0.1875rem;
+  }
+
+  blockquote[data-nd-alert] > p:first-child > .nd-icon + strong {
+    margin-inline-end: 0.125rem;
     color: var(--nd-tone-text);
   }
 

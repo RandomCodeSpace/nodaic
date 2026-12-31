@@ -1,6 +1,17 @@
 'use client';
 
-import { FileLink, Link, ProseImage, ProseTable, type Tone } from '@nodaic/ui';
+import {
+  AlertIcon,
+  CircleAlertIcon,
+  CircleCrossIcon,
+  FileLink,
+  InfoIcon,
+  LightbulbIcon,
+  Link,
+  ProseImage,
+  ProseTable,
+  type Tone,
+} from '@nodaic/ui';
 import { safeHref, still, useStarted, type Still } from '@nodaic/ui/internal';
 import type { ListItem, Nodes, RootContent, Table } from 'mdast';
 import {
@@ -41,12 +52,12 @@ interface Pen {
 /** More of them in each other would stop the page. */
 const mostDepth = 100;
 
-const alertTones: Readonly<Record<AlertKind, Tone>> = {
-  note: 'info',
-  tip: 'success',
-  important: 'attention',
-  warning: 'warning',
-  caution: 'danger',
+const alerts: Readonly<Record<AlertKind, readonly [Tone, ReactElement]>> = {
+  note: ['info', <InfoIcon key="icon" />],
+  tip: ['success', <LightbulbIcon key="icon" />],
+  important: ['attention', <CircleAlertIcon key="icon" />],
+  warning: ['warning', <AlertIcon key="icon" />],
+  caution: ['danger', <CircleCrossIcon key="icon" />],
 };
 
 const isOpen = (node: Nodes, pen: Pen): boolean => (node.position?.end.offset ?? 0) >= pen.end;
@@ -302,15 +313,23 @@ function draw(node: Nodes, key: number, pen: Pen): ReactNode {
       return element('del', key, node.children, pen);
     case 'blockquote':
       return element('blockquote', key, node.children, pen);
-    case 'alert':
+    case 'alert': {
+      const [tone, icon] = alerts[node.kind];
+      const [first, ...others] = node.children;
+      // The word stands in the first line of the text.
+      const text = first?.type === 'paragraph' ? first.children : undefined;
       return (
-        <blockquote key={key} data-nd-alert="" data-tone={alertTones[node.kind]}>
+        <blockquote key={key} data-nd-alert="" data-tone={tone}>
           <p>
+            {icon}
             <strong>{pen.words.alerts[node.kind]}</strong>
+            {text ? ' ' : null}
+            {text ? drawAll(text, pen) : null}
           </p>
-          {drawAll(node.children, pen)}
+          {drawAll(text ? others : node.children, pen)}
         </blockquote>
       );
+    }
     case 'inlineCode': {
       const data = pen.inLink || isOpen(node, pen) ? undefined : pen.rules.code?.(node.value);
       const code = <code key={key}>{node.value}</code>;
