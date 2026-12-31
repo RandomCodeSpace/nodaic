@@ -62,8 +62,13 @@ async function markOf(part: Element): Promise<Mark | null> {
   return { top: top / scale, high: rows.size / scale, wide: Math.max(...rows.values()) / scale };
 }
 
+/** As from a person: the mark does not show for a step of a script. */
+const move = (part: Element, top: number): void => {
+  part.dispatchEvent(new WheelEvent('wheel', { bubbles: true }));
+  part.scrollTop = top;
+};
 const goTo = async (part: Element, share: number): Promise<Mark | null> => {
-  part.scrollTop = (part.scrollHeight - part.clientHeight) * share;
+  move(part, (part.scrollHeight - part.clientHeight) * share);
   await wait(60);
   return markOf(part);
 };
@@ -128,7 +133,7 @@ describe.skipIf(old)('the bar of a list', () => {
       await expect
         .poll(
           async () => {
-            list.scrollBy(0, -20);
+            move(list, list.scrollTop - 20);
             await wait(60);
             return markOf(list);
           },
@@ -167,7 +172,7 @@ describe.skipIf(old)('the bar of a list', () => {
       };
       await expect.poll(() => barOf(list)).toBe(8);
       const before = text();
-      list.scrollBy(0, -40);
+      move(list, list.scrollTop - 40);
       await expect.poll(() => barOf(list)).toBe(0);
       expect(text()).toEqual(before);
       const { left, right } = list.getBoundingClientRect();
@@ -179,6 +184,35 @@ describe.skipIf(old)('the bar of a list', () => {
       expect(markAt()).toBe(place);
     },
   );
+
+  test('has no mark if only a script moves it, also while a person writes', async () => {
+    await page.viewport(900, 700);
+    // The wheel of the last test is over.
+    await wait(600);
+    await render(
+      <>
+        {talk(200)}
+        <textarea aria-label="Draft" />
+      </>,
+    );
+    const list = view();
+    await wait(300);
+    const seen = new Set<string | null>();
+    const observer = new MutationObserver(() => seen.add(list.getAttribute('data-nd-scrolls')));
+    observer.observe(list, { attributes: true, attributeFilter: ['data-nd-scrolls'] });
+    page.getByRole('textbox').element().focus();
+    // As lines that come in at the end
+    for (let step = 0; step < 5; step++) {
+      await userEvent.keyboard('a {ArrowLeft}');
+      list.scrollBy(0, -20);
+      await wait(80);
+    }
+    expect([...seen]).toEqual([]);
+    list.focus();
+    await userEvent.keyboard('{PageUp}');
+    await expect.poll(() => [...seen]).toContain('now');
+    observer.disconnect();
+  });
 
   test('a person who pulls the bar keeps it', async () => {
     await page.viewport(900, 700);
@@ -194,12 +228,12 @@ describe.skipIf(old)('the bar of a list', () => {
       buttons: 1,
     });
     list.dispatchEvent(press);
-    list.scrollBy(0, -40);
+    list.scrollTop -= 40;
     await wait(60);
     expect(list.hasAttribute('data-nd-scrolls')).toBe(true);
     expect(barOf(list)).toBe(8);
     list.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, buttons: 0 }));
-    list.scrollBy(0, -40);
+    move(list, list.scrollTop - 40);
     await expect.poll(() => barOf(list)).toBe(0);
   });
 
@@ -214,7 +248,7 @@ describe.skipIf(old)('the bar of a list', () => {
     });
     observer.observe(list, { attributes: true, attributeFilter: ['style', 'data-nd-scrolls'] });
     for (let step = 0; step < 60; step++) {
-      list.scrollBy(0, -40);
+      move(list, list.scrollTop - 40);
       await new Promise(requestAnimationFrame);
     }
     // Each of them gives the list new styles. The thumb moves alone, so one at the start is enough.
@@ -367,7 +401,7 @@ test.skipIf(old)('one of two equal parts keeps its bar, because a border makes i
   const rest = now();
   const moving = new Set<string>();
   for (let step = 0; step < 8; step++) {
-    first.scrollBy(0, 40);
+    move(first, first.scrollTop + 40);
     await new Promise(requestAnimationFrame);
     if (first.hasAttribute('data-nd-scrolls')) moving.add(now());
   }
@@ -399,7 +433,7 @@ test('other parts have the same bar', async () => {
     const part = document.querySelector<HTMLElement>(name);
     if (!part) throw new Error(`No ${name}`);
     for (const top of [20, 40]) {
-      part.scrollTop = top;
+      move(part, top);
       await wait(80);
     }
     if (old) {

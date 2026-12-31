@@ -1,4 +1,5 @@
-// The mark of a vertical scroll bar: `styles/scroll-bar.css`. It shows while the content moves. One listener for the page.
+// The mark of a vertical scroll bar: `styles/scroll-bar.css`. It shows while a person moves the content, and not when a script
+// does. All boxes of the page share the listeners.
 
 import { onPage, onPageAll } from './page-events.ts';
 
@@ -6,6 +7,8 @@ import { onPage, onPageAll } from './page-events.ts';
 const rest = 600;
 /** When the bar itself comes back after the last step, in milliseconds */
 const back = 200;
+/** How long after a turn of the wheel or a key a first step is still of a person, in milliseconds */
+const soon = 500;
 /** The least height of the thumb. The mark with its space fills it, so there it moves only with the thumb. */
 const least = 28;
 /** The space above and below the mark, and beside it in the bar */
@@ -167,10 +170,11 @@ function setPicture(part: HTMLElement, at: number): void {
 
 /** The part whose bar a person pulls */
 let held: Element | undefined;
+/** When a person last did something that scrolls */
+let acted = -Infinity;
 
 /** The bar must stay while a person has it. No event says when they let it go, but the next one of the pointer does. */
-function hold(event: PointerEvent): void {
-  const { target, offsetX } = event;
+function hold({ target, offsetX }: PointerEvent): void {
   held = undefined;
   if (!(target instanceof HTMLElement) || (offsetX >= 0 && offsetX < target.clientWidth)) return;
   held = target;
@@ -179,6 +183,16 @@ function hold(event: PointerEvent): void {
     held = undefined;
     end();
   });
+}
+
+/** A key that scrolls, and that writes nothing */
+const scrolls = ({ key, target }: KeyboardEvent): boolean =>
+  /^(?:Page|Arrow|Home$|End$| $)/.test(key) &&
+  !(target instanceof Element && target.matches('input, textarea, [contenteditable]'));
+
+function act(event: PointerEvent | KeyboardEvent | WheelEvent): void {
+  if (event instanceof PointerEvent) hold(event);
+  else if (event instanceof WheelEvent || scrolls(event)) acted = performance.now();
 }
 
 function follow(): (event: Event) => void {
@@ -228,16 +242,17 @@ function follow(): (event: Event) => void {
     const box = boxOf(part);
     // This event comes before all other work of the picture, so the layout is ready and these cost nothing.
     const { clientHeight: view, clientWidth, scrollHeight: all, scrollTop: top } = box;
-    // The first move of a box is mostly the one of a new conversation to its end. The one of the page is of a person.
-    const was = tops.get(part) ?? (isPage ? 0 : undefined);
-    tops.set(part, top);
+    const was = tops.get(part);
     // Without a change, it moved only to the side.
-    if (all <= view || was === undefined || was === top) return;
+    if (was === top) return;
+    tops.set(part, top);
+    if (all <= view) return;
+    const time = performance.now();
     const room = (isPage ? innerWidth : part.offsetWidth) - clientWidth;
     let one = moving.get(part);
     if (!one) {
-      // The part has no bar.
-      if (room < wide) return;
+      // The part has no bar, or a script moves it: a new line at the end, or a conversation that comes back.
+      if (room < wide || (part !== held && time - acted > soon)) return;
       // Their places are different now.
       for (const other of moving.keys()) if (!other.isConnected || part.contains(other)) end(other);
       one = isPage ? markOfPage() : markOf(part);
@@ -255,7 +270,7 @@ function follow(): (event: Event) => void {
     const way = (view * view) / all - least;
     one.at = way > 1 ? place : 0;
     if (isPage) setPicture(part, one.at);
-    last = performance.now();
+    last = time;
     timer ??= setTimeout(stop, rest);
   };
 }
@@ -271,7 +286,9 @@ export function watchScroll(): void {
   const change = (): void => {
     bar = undefined;
     end?.();
-    const stops = own.matches ? [onPage('scroll', hear), onPage('pointerdown', hold)] : [];
+    const stops = own.matches
+      ? [onPage('scroll', hear), onPageAll(['wheel', 'keydown', 'pointerdown'], act, 'first')]
+      : [];
     end = () => {
       for (const stop of stops) stop();
     };

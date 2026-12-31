@@ -84,7 +84,11 @@ test('a phone and a person who wants more contrast keep the bar of the browser',
     const { view } = await open(page);
     all.push(await size(page));
     await expect(page.locator('[data-nd-scrolls]')).toHaveCount(0);
-    await view.evaluate((each) => each.scrollBy(0, -60));
+    // The mark is only for a person.
+    await view.evaluate((each) => {
+      each.dispatchEvent(new WheelEvent('wheel', { bubbles: true }));
+      each.scrollBy(0, -60);
+    });
     await page.waitForTimeout(100);
     // There is no work for a bar that Nodaic does not draw.
     await expect(page.locator('[data-nd-scrolls]')).toHaveCount(all.length === 1 ? 1 : 0);
