@@ -181,6 +181,7 @@ export const styleFiles = {
     'step-lane': 'base',
     suggestions: 'base ui/choice-popup',
     talk: 'base conversation message-rail step-lane ui/diff-count ui/dot ui/duration ui/edge-bar ui/find-bar ui/flash ui/flow ui/icons ui/prose ui/prose-image ui/row-tools ui/spinner ui/time ui/tone ui/visually-hidden',
+    'talk-steps': 'base step-lane talk ui/diff-count ui/dot ui/duration ui/flow ui/icons ui/prose ui/prose-image ui/row-tools ui/spinner ui/tone ui/visually-hidden',
     thoughts: 'base ui/dot ui/flow ui/icons ui/visually-hidden',
     'turn-line': 'base late-tools ui/diff-count ui/flow ui/spinner ui/tone',
     welcome: 'base path',

@@ -26,6 +26,7 @@ export type {
   TurnPart,
   UserEntry,
 } from './components/talk-entries.ts';
+export { ConversationSteps, type ConversationStepsProps } from './components/talk-steps.tsx';
 export type { History, OlderHistory } from './components/talk-history.ts';
 export type { ConversationPlace, EntryPlace } from './components/talk-place.ts';
 export type { ConversationRail } from './components/talk-rail.tsx';

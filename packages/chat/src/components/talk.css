@@ -1030,6 +1030,12 @@
     container: nd-talk / inline-size;
   }
 
+  /* The steps without a conversation: the place around them has the space. */
+  .nd-talk-alone > .nd-talk-list {
+    max-inline-size: none;
+    padding: 0;
+  }
+
   /* Its search, at the end of the lines. It lies over the text, and each place that it finds comes to the middle. */
   .nd-talk-find {
     grid-area: 1 / 1;

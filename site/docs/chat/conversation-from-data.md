@@ -69,6 +69,12 @@ the changed lines, in green and red.
 `below` is one line under a step that runs, for example the last line of the output of a command. Give it a source of
 `createTexts`, and a new line draws no component.
 
+`ConversationSteps` shows the same steps without a conversation around them, for example as the `detail` of the live line of a
+[Composer](composer.md#open-the-steps-above-the-field) while the turn runs. It draws only a step that changed. Of a long list, it
+shows the end first.
+
+[Steps above the message field](../../examples/conversation-data/steps.tsx)
+
 ## Add actions
 
 `actions` gives what a person can do with an entry of each kind. The list asks for the entries near the view, so make it cheap:
@@ -198,6 +204,8 @@ The words of each entry have their own direction, so an English message in an Ar
 [OlderHistory](../../../packages/chat/src/components/talk-history.ts#OlderHistory)
 
 [EntryPlace](../../../packages/chat/src/components/talk-place.ts#EntryPlace)
+
+[ConversationStepsProps](../../../packages/chat/src/components/talk-steps.tsx#ConversationStepsProps)
 
 
 [UserEntry](../../../packages/chat/src/components/talk-entries.ts#UserEntry)
