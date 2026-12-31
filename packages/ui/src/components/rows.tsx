@@ -105,6 +105,11 @@ interface RowsBase<Label extends string> extends Omit<
   /** The row of what is open now. If it is in a closed row, that one shows it. */
   current?: string | undefined;
   /**
+   * The current row comes into view by itself, at the start and each time it changes, before a person sees the list. A row that
+   * is in view stays where it is.
+   */
+  followCurrent?: boolean | undefined;
+  /**
    * What a person can do with a row. It is asked only when somebody wants to do something. The ones with `inRow` are in the
    * row while the pointer or the focus is on it. All are in the menu: right click, long press, or the key for the menu.
    */
@@ -273,6 +278,7 @@ export const Rows = withRef(function Rows<Label extends string>(
     rows,
     sections,
     current,
+    followCurrent = false,
     onOpen,
     contentOf,
     multiple,
@@ -409,6 +415,12 @@ export const Rows = withRef(function Rows<Label extends string>(
   };
 
   useShowOpened(openIds, controlOf, goTo);
+  const followed = useRef<string>(undefined);
+  // Without dependencies, because the row can come into the list later. After this, a person can go away from it.
+  useLayoutEffect(() => {
+    if (!followCurrent || followed.current === current) return;
+    if (current === undefined || (shown !== undefined && goTo(shown))) followed.current = current;
+  });
   /** The last button beside a row that a person pressed. */
   const pressed = useRef<{ id: string; value: string }>(undefined);
   const openerOf = (id: string): HTMLElement | null => {
