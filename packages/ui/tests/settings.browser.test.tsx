@@ -182,6 +182,21 @@ describe('Setting', () => {
     expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(360);
   });
 
+  test('"Undo" stands at the edge above a wide control in a narrow place', async () => {
+    await page.viewport(360, 700);
+    await render(
+      <SettingGroup>
+        <Setting title="Prefix" answer={saved}>
+          <TextInput />
+        </Setting>
+      </SettingGroup>,
+    );
+    const [line, group] = [...all('.nd-setting-line'), ...all('.nd-settings')].map(
+      (one) => one.getBoundingClientRect().right,
+    );
+    expect(line).toBeCloseTo(group ?? 0, 0);
+  });
+
   test('a row without a help keeps its height too', async () => {
     await render(<Settings help={undefined} />);
     expect(heights('.nd-setting').slice(0, 3)).toEqual([53, 53, 53]);

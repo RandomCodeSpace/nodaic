@@ -305,6 +305,10 @@
 
     /* A wide control stands below its words, so these keep the width of the place. */
     .nd-setting[data-wide] {
+      & > .nd-setting-line {
+        grid-column-end: -1;
+      }
+
       & > .nd-setting-control {
         grid-area: 5 / name / auto / -1;
         margin-block-start: 0.5rem;

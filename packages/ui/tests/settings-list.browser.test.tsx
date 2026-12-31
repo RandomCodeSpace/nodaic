@@ -103,6 +103,27 @@ describe('a list with columns', () => {
     expect(heights('.nd-list-item')).toEqual([41]);
   });
 
+  test('a number stands on the line of the title in a narrow place', async () => {
+    await page.viewport(360, 700);
+    await render(
+      <List columns dense>
+        <ListItem
+          title="one"
+          cells={
+            <>
+              <ListCell>State</ListCell>
+              <ListCell numeric>12 MB</ListCell>
+            </>
+          }
+        />
+      </List>,
+    );
+    const [title, size] = [...all('.nd-list-body'), ...all('.nd-list-cell[data-numeric]')].map(
+      (one) => one.getBoundingClientRect().top,
+    );
+    expect(Math.abs((title ?? 0) - (size ?? 100))).toBeLessThan(2);
+  });
+
   test('a narrow place cuts nothing', async () => {
     await page.viewport(360, 700);
     await render(<Files />);

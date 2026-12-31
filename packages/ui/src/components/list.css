@@ -362,6 +362,10 @@
 
   /* The number stands at the end of the title, and the other cells below the text. */
   @container nd-list (inline-size < 40rem) {
+    .nd-list[data-columns][data-dense] > .nd-list-item {
+      grid-template-rows: none;
+    }
+
     .nd-list[data-columns] > .nd-list-item {
       grid-template-rows: none;
       padding-block: 0.5rem;
