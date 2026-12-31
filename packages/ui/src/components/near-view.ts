@@ -475,9 +475,10 @@ export function nearView(
           : to === 'middle'
             ? Math.max((viewHeight - box.height) / 2, 0)
             : Math.min(viewHeight / 8, 64);
-      const inItem = box.top - element.getBoundingClientRect().top;
+      // The start of the view can have a space before the first item.
+      const inList = box.top - top + view.scrollTop - above + roomAbove();
       pad(roomAbove(), roomBelow());
-      scrollTo(heights.before(index) + inItem - room);
+      scrollTo(inList - room);
       isHome = lastTop < exact;
       if (follow) setFollowing(toGo(view) < exact);
       look();
