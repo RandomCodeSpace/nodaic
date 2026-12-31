@@ -16,6 +16,7 @@ import {
   useJoinedRef,
   useLayoutEffect,
   useScrollStop,
+  useWords,
 } from '@nodaic/ui/internal';
 import {
   memo,
@@ -237,6 +238,9 @@ export const LiveHead = memo(function LiveHead({
   const { state, text, code, since, onOpen, openLabel, progress, counts, detail, detailLabel } = live;
   const tone = tones.find((one) => one === live.tone);
   const words = useChatWords();
+  const { durationUnits: units } = useWords();
+  /** Each long form of a time that counts. The time has the room of the widest one, so nothing beside it moves. */
+  const forms = [units.second, units.minute, units.hour, units.day].map((unit) => `00${unit}`).join('\n');
   const id = useId();
   const [own, setOwn] = useState(live.defaultOpen ?? false);
   const button = useRef<HTMLButtonElement>(null);
@@ -280,7 +284,10 @@ export const LiveHead = memo(function LiveHead({
       {live.time ? (
         <span className="nd-live-time nd">{live.time}</span>
       ) : since === undefined ? null : (
-        <Duration ref={time} since={since} short className="nd-live-time nd" />
+        <span className="nd-live-time nd">
+          <Duration ref={time} since={since} short />
+          <span className="nd-live-forms nd" aria-hidden="true" data-forms={forms} />
+        </span>
       )}
     </>
   );

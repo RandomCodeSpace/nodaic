@@ -1,5 +1,5 @@
 // What works now, in the line of a field with `inline`.
-import { Text } from '@nodaic/ui';
+import { Text, Translation } from '@nodaic/ui';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
@@ -20,6 +20,11 @@ const working: ComposerLive = {
     items: ['done', 'done', 'done'],
   },
 };
+const since = (seconds: number): ComposerLive => ({
+  ...working,
+  time: undefined,
+  since: Date.now() - seconds * 1000,
+});
 const Nothing = (): null => null;
 const Field = (props: Partial<ComposerProps>): ReactElement => (
   <Composer
@@ -174,6 +179,36 @@ describe('what works now, in a field of one line', () => {
     await line.click();
     expect(corners()).toEqual(['0px', round]);
   });
+
+  test.each([true, false])(
+    'keeps each part in its place while the time counts, inline: %s',
+    async (inline) => {
+      const units = { day: ' T', hour: ' Std', minute: ' Min', second: ' s', millisecond: ' ms' };
+      for (const words of [{}, { locale: 'de', durationUnits: units }]) {
+        const at = (seconds: number): ReactElement => (
+          <Translation words={words}>
+            <Field inline={inline} live={since(seconds)} />
+          </Translation>
+        );
+        const screen = await render(at(2));
+        const places = (): number[] =>
+          ['.nd-live-text', '.nd-live-line > .nd-icon', '.nd-live-far', '.nd-composer-text'].map(
+            (part) => box(part).left,
+          );
+        const first = places();
+        const seen = new Set<string>();
+        // 2s, 12s, 1m, 10m, 1h, 10h, 1d and 10d
+        for (const seconds of [2, 12, 62, 602, 3602, 36_002, 86_402, 864_002]) {
+          await screen.rerender(at(seconds));
+          seen.add(find('.nd-live-time').textContent);
+          expect(places()).toEqual(first);
+        }
+        expect(seen.size).toBe(8);
+        expect(box('.nd-live-time').height).toBeLessThan(25);
+        await screen.unmount();
+      }
+    },
+  );
 
   test('gives its focus to the text when the work ends', async () => {
     const press = vi.fn<() => void>();

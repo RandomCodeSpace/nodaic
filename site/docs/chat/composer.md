@@ -39,6 +39,7 @@ With `sendWhileRunning`, the user can also write the next message. The two butto
 `live` puts a line at the top edge of the field while something works: one word for the state, what it works on, and the time
 since the start. `progress` adds a small bar with its words at the end. Each of the two can be a button, for example to show
 the steps and the list of tasks. A screen reader reads the time with the name of the line, but does not say each second.
+A time that counts has the same room from its first second on, so nothing beside it moves.
 
 [What works now, and how far it is](../../examples/composer/live.tsx)
 

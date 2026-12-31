@@ -211,6 +211,19 @@
     font-size: var(--nd-text-s);
   }
 
+  /* The room for each later form of a time that counts. All numbers have one width. */
+  .nd-live-forms {
+    display: block;
+    block-size: 0;
+    overflow: hidden;
+    visibility: hidden;
+    white-space: pre;
+
+    &::after {
+      content: attr(data-forms);
+    }
+  }
+
   .nd-live-counts {
     display: flex;
     flex: none;
