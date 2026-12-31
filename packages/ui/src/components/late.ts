@@ -12,6 +12,8 @@ export interface Late<Module> {
 }
 
 /** Code that a page loads only when a part needs it. */
+// The next line lets a bundler remove a component that nobody uses.
+/* @__NO_SIDE_EFFECTS__ */
 export function late<Module>(load: () => Promise<Module>): Late<Module> {
   let module: Module | undefined;
   let loading: Promise<Module | undefined> | undefined;
