@@ -107,12 +107,22 @@ export const PictureButton = withRef(function PictureButton(
   const known = sized ? { width, height } : there;
   const place = known && asks ? fit(known.width, known.height) : known;
 
+  // The original can still be there, so the press stays, and also the focus.
   if (failed === src)
     return (
-      <span className={cx('nd-prose-image', className)} data-size={size} data-failed="">
+      <button
+        type="button"
+        {...rest}
+        ref={ref}
+        className={cx('nd-prose-image', className)}
+        data-size={size}
+        data-failed=""
+        aria-haspopup="dialog"
+        aria-label={words.imageFailed(rest['aria-label'] ?? name)}
+      >
         <ImageIcon />
         <span className="nd-prose-image-name nd">{name}</span>
-      </span>
+      </button>
     );
   return (
     <button

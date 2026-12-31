@@ -7,7 +7,8 @@ order: 410
 [A picture that is there, and one that is not](../../../examples/prose-image/basic.tsx)
 
 Use it in a [Prose](prose.md). A press shows the picture in a [Lightbox](../data/lightbox.md). If the picture cannot
-load, the box stays and shows the `alt` text.
+load, the box stays and shows the `alt` text. The press stays too, because the original can still be there. For a screen
+reader, the name of the button then says that the image could not be shown.
 
 ## Reserve the space
 

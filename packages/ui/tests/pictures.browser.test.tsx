@@ -1,4 +1,4 @@
-import { useLayoutEffect, type ReactElement } from 'react';
+import { useLayoutEffect, type MouseEvent, type ReactElement } from 'react';
 import { afterEach, beforeEach, describe, expect, onTestFinished, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
@@ -88,6 +88,24 @@ describe('the attributes of a picture', () => {
     await screen.rerender(<ProseImage src="/no-such-picture.png" alt="Sales" onError={fault} />);
     await expect.element(page.getByText('Sales')).toBeVisible();
     expect(fault).toHaveBeenCalledOnce();
+  });
+
+  test('keep the press and the focus when they do not load', async () => {
+    const press = vi.fn<(event: MouseEvent<HTMLButtonElement>) => void>((event) => event.preventDefault());
+    const screen = await render(<ProseImage src={drawing(40, 20)} alt="Sales" onClick={press} id="sales" />);
+    page.getByRole('button', { name: 'Sales', exact: true }).element().focus();
+    await screen.rerender(<ProseImage src="/no-such-picture.png" alt="Sales" onClick={press} id="sales" />);
+    const failed = page.getByRole('button', { name: 'Sales. The image could not be shown.', exact: true });
+    await expect.element(failed).toHaveFocus();
+    expect(failed.element().id).toBe('sales');
+    // The place is as large as its box says: 26 rem, with its edge and its space.
+    expect(failed.element().getBoundingClientRect().width).toBe(416);
+    await userEvent.keyboard('{Enter}');
+    expect(press).toHaveBeenCalledOnce();
+    await screen.rerender(<ProseImage src="/no-such-picture.png" alt="Sales" original="/original.png" />);
+    await failed.click();
+    await expect.element(page.getByRole('link', { name: 'Open original' })).toBeVisible();
+    await expectNoFaults();
   });
 
   test('work in a Lightbox too', async () => {

@@ -36,6 +36,8 @@ export const english = {
   finish: 'Finish',
   from: 'From',
   image: 'Image',
+  /** The name of the button of a picture that is not there */
+  imageFailed: (name: string): string => `${name}. The image could not be shown.`,
   increase: 'Increase',
   keepWriting: 'Keep writing',
   loading: 'Loading…',
