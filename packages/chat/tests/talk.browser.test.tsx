@@ -81,6 +81,39 @@ beforeEach(async () => {
 });
 
 describe('a conversation from data', () => {
+  test('the boxes around it do not get the height of its content', async () => {
+    await render(
+      <div
+        data-testid="around"
+        ref={(element) => {
+          element?.style.setProperty('position', 'relative');
+          element?.style.setProperty('overflow', 'auto');
+          element?.style.setProperty('height', '500px');
+        }}
+      >
+        <div
+          ref={(element) => {
+            element?.style.setProperty('height', '100%');
+            element?.style.setProperty('display', 'grid');
+          }}
+        >
+          <Conversation
+            entries={turns(0, 20)}
+            actions={() => [{ value: 'copy', label: 'Copy', icon: <CopyIcon /> }]}
+          />
+        </div>
+      </div>,
+    );
+    const around = page.getByTestId('around').element();
+    await expect.poll(() => view().scrollHeight).toBeGreaterThan(1500);
+    view().scrollTo(0, 0);
+    await expect.poll(() => view().scrollTop).toBeLessThan(10);
+    // Text for a screen reader has a place in the list, so it moves with it.
+    expect(around.scrollHeight).toBe(around.clientHeight);
+    for (const part of view().querySelectorAll<HTMLElement>('.nd-hidden, .nd-talk-more'))
+      expect(view().contains(part.offsetParent)).toBe(true);
+  });
+
   test('has only what is near the view in the page, and starts at its end', async () => {
     await render(<Conversation entries={turns(0, 600)} />, { wrapper: Box });
     await rest();

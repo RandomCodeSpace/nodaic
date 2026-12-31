@@ -44,6 +44,8 @@
 
   .nd-conversation-view {
     grid-area: 1 / 1;
+    /* Hidden text has its place in the list. Else it makes all boxes around the conversation as high as its content. */
+    position: relative;
     min-block-size: 0;
     /*
      * With a closed background, the browser moves the picture of the text and draws only the new part.
