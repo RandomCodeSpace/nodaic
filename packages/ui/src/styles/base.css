@@ -100,7 +100,7 @@
   .nd-bar-mark-ink {
     display: block;
     block-size: 8px;
-    background: color-mix(in srgb, var(--nd-bar-color) 24%, transparent);
+    background: color-mix(in srgb, var(--nd-bar-color, currentcolor) 24%, transparent);
   }
 }
 
