@@ -8,10 +8,23 @@ import type * as Internal from '../../ui/src/internal.ts';
 import { MermaidBlock, type MermaidView } from '../src/mermaid/index.ts';
 import { ready } from './parts.tsx';
 
-const network = vi.hoisted(() => ({
-  come: (): void => undefined,
-  fail: (): void => undefined,
-}));
+const network = vi.hoisted(() => {
+  const nobody = { come: (): void => undefined, fail: (): void => undefined };
+  let now: typeof nobody | undefined;
+  /** A slow browser asks for the code later. */
+  const asked = async (): Promise<typeof nobody> => {
+    const last = await vi.waitUntil(() => now, { timeout: 5000 });
+    now = undefined;
+    return last;
+  };
+  return {
+    ask: (next: typeof nobody): void => {
+      now = next;
+    },
+    come: async (): Promise<void> => (await asked()).come(),
+    fail: async (): Promise<void> => (await asked()).fail(),
+  };
+});
 
 // Each try waits for the test, until the code is here.
 vi.mock('@nodaic/ui/internal', async (original): Promise<typeof Internal> => {
@@ -20,8 +33,7 @@ vi.mock('@nodaic/ui/internal', async (original): Promise<typeof Internal> => {
     if (!/large-view|live-flow/.test(load.toString())) return all.late(load);
     return all.late(async () => {
       await new Promise<void>((come, fail) => {
-        network.come = come;
-        network.fail = () => fail(new Error('offline'));
+        network.ask({ come, fail: () => fail(new Error('offline')) });
       });
       return load();
     });
@@ -52,7 +64,7 @@ describe('the live view', () => {
     await render(<MermaidBlock text={text} defaultView="live" />);
     await expect.poll(drawings).toBe(1);
     await expect.element(live).toBeChecked();
-    network.fail();
+    await network.fail();
     await expect.element(page.getByRole('radio', { name: 'Picture' })).toBeChecked();
     await after(200);
     expect(drawings()).toBe(1);
@@ -62,7 +74,7 @@ describe('the live view', () => {
   test('is the text if there is no picture', async () => {
     await render(<MermaidBlock text={text} defaultView="live" views={['live', 'source']} />);
     await expect.poll(drawings).toBe(1);
-    network.fail();
+    await network.fail();
     await expect.element(page.getByRole('radio', { name: 'Text' })).toBeChecked();
     expect(document.querySelector('.nd-diagram-block code')?.textContent).toBe(text);
   });
@@ -75,7 +87,7 @@ describe('the live view', () => {
     await live.click();
     await expect.element(live).toBeChecked();
     expect([drawings(), height()]).toEqual([1, before]);
-    network.fail();
+    await network.fail();
     await expect.element(words).toBeInTheDocument();
     await expect.element(page.getByRole('radio', { name: 'Picture' })).toBeChecked();
     expect([drawings(), height()]).toEqual([1, before]);
@@ -83,7 +95,7 @@ describe('the live view', () => {
     await live.click();
     await expect.element(live).toBeChecked();
     expect([drawings(), nodes()]).toEqual([1, 0]);
-    network.come();
+    await network.come();
     await ready(screen.container);
     expect([drawings(), nodes(), height()]).toEqual([0, 2, before]);
     expect(change.mock.calls.map(([view]) => view)).toEqual(['live', 'live']);
@@ -103,7 +115,7 @@ describe('the large view', () => {
 
   test('without a network the button says it, and the page stays', async () => {
     await button.click();
-    network.fail();
+    await network.fail();
     await expect.element(words).toBeInTheDocument();
     await expect.element(dialog).not.toBeInTheDocument();
     await expect.element(button).toBeVisible();
@@ -113,7 +125,7 @@ describe('the large view', () => {
     await button.click();
     await field.click();
     await userEvent.keyboard('a');
-    network.come();
+    await network.come();
     await after(300);
     await userEvent.keyboard('b');
     await expect.element(dialog).not.toBeInTheDocument();

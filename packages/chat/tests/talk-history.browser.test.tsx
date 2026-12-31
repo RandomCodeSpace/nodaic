@@ -140,7 +140,9 @@ describe('a history in pages', () => {
     view().scrollTop = 200;
     await rest();
     expect(onLoad).not.toHaveBeenCalled();
-    while (view().scrollTop > 0) await turnWheel(-3000);
+    // One turn only: a second one, more than a second later, would be a new move.
+    await turnWheel(-3000);
+    await expect.poll(() => view().scrollTop).toBe(0);
     expect(onLoad).toHaveBeenCalledTimes(1);
     await wait(1100);
     await screen.rerender(<Conversation entries={turns(10, 30)} older={{ ...older }} />);
