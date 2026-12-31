@@ -46,24 +46,23 @@ test.each([900, 390])('its line has the complete width and one height, %i px', a
   inPlace();
   await expect.element(page.getByRole('textbox')).not.toBeInTheDocument();
   await expectNoFaults();
-  for (const inline of [false, true])
-    for (const live of [undefined, works])
-      for (const above of [undefined, words]) {
-        const props = { inline, live, above };
-        await screen.rerender(<Composer field={false} bar={bar} {...props} />);
-        inPlace();
-        if (live) expect(box('.nd-live').width).toBe(box('.nd-composer').width);
-        if (above) expect(box('.nd-composer-above').bottom).toBeLessThanOrEqual(place('Copy').top);
-        if (live || above) expect(box('.nd-composer').height).toBeGreaterThan(line + 20);
-        else expect(box('.nd-composer').height).toBe(line);
-      }
+  for (const live of [undefined, works])
+    for (const above of [undefined, words]) {
+      const props = { live, above };
+      await screen.rerender(<Composer field={false} bar={bar} {...props} />);
+      inPlace();
+      if (live) expect(box('.nd-live').width).toBe(box('.nd-composer').width);
+      if (above) expect(box('.nd-composer-above').bottom).toBeLessThanOrEqual(place('Copy').top);
+      if (live || above) expect(box('.nd-composer').height).toBeGreaterThan(line + 20);
+      else expect(box('.nd-composer').height).toBe(line);
+    }
   await expectNoFaults();
 });
 
 test('its buttons work at once, and it is no question', async () => {
   const send = vi.fn<(text: string) => void>();
   const screen = await render(
-    <Composer field={false} bar={bar} above={words} defaultValue="My draft" maxLength={3} onSend={send} />,
+    <Composer field={false} bar={bar} above={words} defaultValue="My draft" onSend={send} />,
   );
   for (const name of ['Copy', 'Restore', 'Start'])
     page

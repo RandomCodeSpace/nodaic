@@ -81,6 +81,8 @@ export const correct: ReactElement[] = [
   />,
   <Composer onSend={nothing} onFiles={nothing} filesOff="Only text" />,
   <Composer onSend={nothing} filesOff="Only text" />,
+  <Composer field={false} bar="Archived" value="A draft" ask={{ id: 'a', question: 'May I?', yes: 'Yes' }} />,
+  <Composer field={false} bar="Archived" defaultValue="A draft" />,
   <Composer onSend={nothing} ask={{ id: 'a', question: null, yes: 'Yes' }} />,
   <Composer
     onSend={nothing}
@@ -199,6 +201,20 @@ export const wrong: ReactElement[] = [
   <Composer onSend={nothing} running />,
   // @ts-expect-error -- there is no button for files
   <Composer onSend={nothing} accept="image/*" />,
+  // @ts-expect-error -- there is no text
+  <Composer field={false} bar="Archived" placeholder="Write" />,
+  // @ts-expect-error -- there is no text
+  <Composer field={false} bar="Archived" rows={2} />,
+  // @ts-expect-error -- there is no text
+  <Composer field={false} bar="Archived" ghostText="Go on" />,
+  // @ts-expect-error -- there is no text
+  <Composer field={false} bar="Archived" maxLength={9} />,
+  // @ts-expect-error -- there is no text
+  <Composer field={false} bar="Archived" inline />,
+  // @ts-expect-error -- there is no text
+  <Composer field={false} bar="Archived" sendOptions={[]} />,
+  // @ts-expect-error -- the line is all that it has
+  <Composer field={false} bar={null} />,
   // @ts-expect-error -- a reason needs something that is off
   <Composer onSend={nothing} reason="A file still loads." />,
   // @ts-expect-error -- a way to send must send

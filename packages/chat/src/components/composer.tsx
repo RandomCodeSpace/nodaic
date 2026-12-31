@@ -171,13 +171,23 @@ type Line =
        */
       field: false;
       /** Your own line. It has the complete width. */
-      bar: ReactNode;
+      bar: NonNullable<ReactNode>;
       /** Only for a button with `type="submit"` in `bar`. It gets an empty text. */
       onSend?: ((text: string) => void) | undefined;
       start?: undefined;
       tools?: undefined;
       end?: undefined;
       sendLabel?: undefined;
+      // Without a text, these have nothing to do. A draft (`value`) stays for the time when the field comes back.
+      ghostText?: undefined;
+      inline?: undefined;
+      marks?: undefined;
+      maxLength?: undefined;
+      placeholder?: undefined;
+      rows?: undefined;
+      sendOnEnter?: undefined;
+      sendOptions?: undefined;
+      size?: undefined;
     };
 
 /** What the stop button says. */
