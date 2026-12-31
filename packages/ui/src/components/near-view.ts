@@ -200,6 +200,8 @@ export function nearView(
   let wantsEnd = false;
   /** The item of the last press. Until then, it stays in its place. */
   let press: { key: string; until: number } | undefined;
+  /** The item of the last jump. It stays in its place until the list rests, also if an item above it gets its real height. */
+  let aim: string | undefined;
   /** Where the list starts, until it is there. */
   let goal = start?.end ? undefined : start;
   /** Where the list must go as soon as these items are in the page. */
@@ -259,9 +261,15 @@ export function nearView(
     return index + Math.max(next, 0);
   };
 
+  /** The item of the last jump, while it holds the place. */
+  const aimed = (): number | undefined => {
+    const index = aim === undefined ? -1 : keys.indexOf(aim, range.first);
+    return inPage(index) ? index : undefined;
+  };
   const readerNow = (): NearReader => {
     const edge = host.edge?.(firstInView()) ?? 0;
-    const index = firstInView(edge);
+    // A new width changes the item of a jump too, so its first line in view counts then.
+    const index = (body.clientWidth === width ? aimed() : undefined) ?? firstInView(edge);
     const distance = topOf(index);
     return { key: keys[index] ?? '', distance, inside: edge - distance, height: heights.get(index), width };
   };
@@ -455,6 +463,7 @@ export function nearView(
     if (keys.length === 0) return;
     // Now the margin above gets its right height, together with the place of the scroll.
     const index = firstInView();
+    aim = undefined;
     if (follows()) toBottom();
     else hold(index, topOf(index));
     if (wantsEnd) {
@@ -523,6 +532,7 @@ export function nearView(
     const byReader = top !== lastTop && top !== written;
     if (byReader) {
       goesBack = top < lastTop;
+      aim = undefined;
       isNew = false;
       isHome = top < exact;
     }
@@ -621,6 +631,7 @@ export function nearView(
 
   const act = (event: Event): void => {
     input = performance.now();
+    aim = undefined;
     wantsEnd = event instanceof KeyboardEvent && event.key === 'End' && !isField(event.target);
     if (event.type === 'click') {
       // In a list that follows its end, an item can grow by itself just after a press on its text.
@@ -668,6 +679,7 @@ export function nearView(
   const jump = (index: number, arrive: () => void): void => {
     following = false;
     wantsEnd = false;
+    aim = undefined;
     rise.stop();
     const place = heights.before(index);
     const next = {
@@ -696,17 +708,18 @@ export function nearView(
       const box = own.getBoundingClientRect();
       const { top } = view.getBoundingClientRect();
       if (to === undefined && box.top >= top && box.bottom <= top + viewHeight) return;
-      const aim = typeof to === 'function' ? to() : to;
+      const asked = typeof to === 'function' ? to() : to;
       const room =
-        typeof aim === 'number'
-          ? aim
-          : aim === 'middle'
+        typeof asked === 'number'
+          ? asked
+          : asked === 'middle'
             ? Math.max((viewHeight - box.height) / 2, 0)
             : Math.min(viewHeight / 8, 64);
       // The start of the view can have a space before the first item.
       const inList = box.top - top + view.scrollTop - above + roomAbove();
       pad(roomAbove(), roomBelow());
       scrollTo(inList - room);
+      aim = keys[index];
       isHome = lastTop < exact;
       if (follow) setFollowing(toGo(view) < exact);
       look();
@@ -715,6 +728,7 @@ export function nearView(
 
   const toStart = (): void => {
     isHome = true;
+    aim = undefined;
     if (!isShown()) {
       hide();
       arrival = toStart;
@@ -729,6 +743,7 @@ export function nearView(
 
   const toEnd = (): void => {
     if (heights.total === 0) return;
+    aim = undefined;
     if (!isShown()) {
       hide();
       arrival = toEnd;
@@ -792,7 +807,7 @@ export function nearView(
   return {
     drawn: (next, changed) => {
       // The place comes from the last picture: the page has the new items already, but these numbers do not.
-      let index = firstInView();
+      let index = aimed() ?? firstInView();
       let distance = started ? topOf(index) : 0;
       if (changed || keys.length === 0) {
         if (started && keys.length > 0) host.replaced?.(readerNow);

@@ -636,6 +636,25 @@ describe('the end of a list that follows', () => {
   });
 });
 
+test('the item of a jump stays in its place when an item above it gets its real height', async () => {
+  await render(<List items={list(0, 400)} />);
+  await rest();
+  control.goTo('200', { to: 20 });
+  await picture();
+  await picture();
+  expect(topOf(200)).toBeCloseTo(20, 0);
+  // Only its last pixels are in view, so it is the first item there.
+  expect(firstSeen()).toBe(199);
+  const above = item(199);
+  above?.style.setProperty('height', `${String((above.offsetHeight ?? 0) + 130)}px`);
+  await rest();
+  expect(topOf(200)).toBeCloseTo(20, 0);
+  // At rest, the first item in view holds the place again.
+  above?.style.setProperty('height', `${String((above.offsetHeight ?? 0) - 130)}px`);
+  await rest();
+  expectFull();
+});
+
 test('a list that gets shorter by itself keeps the place of the reader, and does not go to its end', async () => {
   const some = list(0, 8);
   const screen = await render(<List items={some} follow />);
