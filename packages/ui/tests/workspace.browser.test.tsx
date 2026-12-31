@@ -316,7 +316,8 @@ describe('the sizes', () => {
     await page.viewport(1000, 800);
     await page.viewport(1800, 800);
     await expect.poll(() => width(screen, 'panel')).toBe(900);
-    expect(width(screen, 'side')).toBe(500);
+    // The sidebar was a rail, and comes back with the next picture.
+    await expect.poll(() => width(screen, 'side')).toBe(500);
   });
 
   test('follow a change in a different tab, and work without a storage', async () => {
