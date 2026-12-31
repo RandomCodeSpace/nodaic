@@ -70,13 +70,16 @@ describe('a list of tasks', () => {
   test('with a press, each task is a button, also one that is done', async () => {
     setLook('paper', 'light');
     const open = vi.fn();
-    await render(<TaskList label="Tasks" defaultOpen tasks={tasks} onOpen={open} />);
+    await render(<TaskList label="Tasks" defaultOpen tasks={tasks} onOpen={open} opens="dialog" />);
     const lint = page.getByRole('button', { name: 'Waiting Lint Waits for: Install' });
     await userEvent.click(lint);
     expect(open).toHaveBeenLastCalledWith('3', lint.element());
     await userEvent.click(page.getByRole('button', { name: 'Done Read 14:02' }));
     expect(open).toHaveBeenLastCalledWith('2', expect.any(HTMLButtonElement));
     expect(new Set(lefts('.nd-task-title')).size).toBe(1);
+    await expect.element(lint).toHaveAttribute('aria-haspopup', 'dialog');
+    // The first line opens the tasks below it, and no window.
+    await expect.element(page.getByRole('button', { name: '2 done' })).not.toHaveAttribute('aria-haspopup');
     await expectNoFaults();
   });
 

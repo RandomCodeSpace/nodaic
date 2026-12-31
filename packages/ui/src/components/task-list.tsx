@@ -35,7 +35,16 @@ export interface TaskItem {
 /** A state that does not exist, from JavaScript, is a task that did not start. */
 const stateOf = ({ state }: TaskItem): TaskState => (Object.hasOwn(names, state) ? state : 'open');
 
-export type TaskListProps<Label extends string = string> = TaskListBase<Label> & Openable;
+export type TaskListProps<Label extends string = string> = TaskListBase<Label> & Openable & TaskPress;
+
+type TaskPress =
+  | {
+      /** A press on a task, for example to open its details beside it. The second value is the row that got the press. */
+      onOpen: (id: string, row: HTMLElement) => void;
+      /** The press opens a window or a menu. A screen reader says it before the press. */
+      opens?: 'dialog' | 'menu' | undefined;
+    }
+  | { onOpen?: undefined; opens?: undefined };
 
 interface TaskListBase<Label extends string> extends Omit<
   NativeProps<'ul'>,
@@ -48,8 +57,6 @@ interface TaskListBase<Label extends string> extends Omit<
    * the ones that are done.
    */
   tasks: readonly TaskItem[];
-  /** A press on a task, for example to open its details beside it. The second value is the row that got the press. */
-  onOpen?: ((id: string, row: HTMLElement) => void) | undefined;
   /** How many tasks show before a button for the others. The tasks that are done are counted alone. */
   most?: number;
 }
@@ -64,6 +71,7 @@ export const TaskList = withRef(function TaskList<Label extends string>(
     label,
     tasks,
     onOpen,
+    opens,
     open,
     defaultOpen = false,
     onOpenChange,
@@ -115,6 +123,7 @@ export const TaskList = withRef(function TaskList<Label extends string>(
             type="button"
             className="nd-task nd"
             data-state={state}
+            aria-haspopup={opens}
             {...stops(task.id)}
             onClick={({ currentTarget }) => onOpen(task.id, currentTarget)}
           >

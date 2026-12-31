@@ -32,7 +32,8 @@ Tab goes to one row of the list, and the arrow keys go to the others. More than 
 changes this number.
 
 With `onOpen`, each task is a button that opens its details, for example in a [Popover](../overlays/popover.md). The second value
-is the row, so you can give it to the popover as its `anchor`.
+is the row, so you can give it to the popover as its `anchor`. Say with `opens` that a press opens a `dialog` or a `menu`: a
+screen reader tells it before the press.
 
 ## Show how far it is
 
