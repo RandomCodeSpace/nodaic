@@ -956,6 +956,29 @@ test('a letter in the draft of the application does not draw the question again'
   await expect.element(page.getByText('new a.ts b.ts')).toBeVisible();
 });
 
+test.each(['{Enter}', 'press'])(
+  'a text that belongs to the question goes with the first press: %s',
+  async (way) => {
+    const yes = <Button type="submit">Send again</Button>;
+    const screen = await render(<Asks ask={null} defaultValue="My message" />);
+    await field.click();
+    await screen.rerender(<Asks of="two" ask={{ yes, draft: 'known' }} />);
+    const send = async (): Promise<void> => {
+      if (way === 'press') click(button('Send again').element());
+      else await userEvent.keyboard(way);
+    };
+    // The first half second is for the question also here.
+    await send();
+    expect(answer).not.toHaveBeenCalled();
+    await expect.element(page.getByText(sign)).toBeVisible();
+    await settled();
+    await screen.rerender(<Asks of="three" ask={{ yes, draft: 'known' }} />);
+    await settled();
+    await send();
+    expect(answer.mock.calls).toEqual([['three: text My message']]);
+  },
+);
+
 test('a text for the question before asks for a second press, also much later', async () => {
   const screen = await render(<Asks />);
   await field.click();

@@ -170,7 +170,7 @@ After the answer, remove `ask`, or give the next question.
 
 Give each question an `id` of its own in `ask`. So a press for one question never answers the next one: for half a second after
 a new `id`, the answers, the choices of the question and Enter in the text do nothing. The field then says that the question is new, and the text of the person
-stays. A text that the person began before the question also needs a second press. A key that is held down never answers. This is the same for a mouse, a finger and a key.
+stays. A text that the person began before the question also needs a second press. Set `draft: 'known'` if this text belongs to the question, for example a message that the person changes: then the first press counts, after the half second. A key that is held down never answers. This is the same for a mouse, a finger and a key.
 
 Do not make a new `id` while the same question waits. The buttons need no `key`. If the focus was in a question, it
 goes to the first field of the next question, or to the text, and never to a button. So a second Enter permits nothing that nobody

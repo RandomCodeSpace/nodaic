@@ -26,6 +26,11 @@ export interface ComposerAsk {
   question: ReactNode;
   /** With `false`, there is no field for a text, for example below a form or a password. The draft stays. */
   field?: boolean | undefined;
+  /**
+   * `known`: the text of the field belongs to this question, for example a message that the person changes. Without it, a text
+   * from before the question needs a second press.
+   */
+  draft?: 'known' | undefined;
   /** Some quiet words before the buttons, for example "2 of 12 chosen", or what `wider` permits. */
   note?: string | undefined;
   /** The button that says no. Each of the three buttons has the same place in all questions. */
@@ -56,7 +61,7 @@ interface AskGuard {
 }
 
 /** Keeps a press for one question away from the next one. */
-export function useAskGuard(id: string | undefined): AskGuard {
+export function useAskGuard(id: string | undefined, draftKnown: boolean): AskGuard {
   const since = useRef(0);
   const about = useRef(id);
   /** The question that the person answered too early. */
@@ -68,7 +73,7 @@ export function useAskGuard(id: string | undefined): AskGuard {
   return {
     refuses: (began, draft = '') => {
       if (id === undefined) return false;
-      const early = began < since.current + settles || (draft !== '' && about.current !== id);
+      const early = began < since.current + settles || (draft !== '' && !draftKnown && about.current !== id);
       if (early) {
         about.current = id;
         setEarly(true);
