@@ -43,6 +43,14 @@
     }
   }
 
+  /* As the error of a `Field` */
+  .nd-path-fault {
+    margin: 0.3125rem 0 0;
+    color: var(--nd-danger-text);
+    font-size: var(--nd-text-s);
+    font-weight: var(--nd-weight-medium);
+  }
+
   .nd-path-part {
     display: flex;
     flex: none;

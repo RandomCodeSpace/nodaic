@@ -192,3 +192,80 @@ test.runIf(navigator.userAgent.includes('Chrome'))('a finger has 44 px', async (
   await render(<Folder />);
   expect(document.querySelector('.nd-path')?.getBoundingClientRect().height).toBe(44);
 });
+
+test('a press on the chosen part gives the path to correct or to copy, and the parts come back', async () => {
+  const change = vi.fn<(path: string) => void>();
+  await render(
+    <>
+      <Folder change={change} />
+      <button type="button">Next</button>
+    </>,
+  );
+  const words = input();
+  const chosen = (): string => {
+    const field = words.element();
+    if (!(field instanceof HTMLInputElement)) throw new Error('No input');
+    return field.value.slice(field.selectionStart ?? 0, field.selectionEnd ?? 0);
+  };
+  await page.getByRole('button', { name: 'notes' }).click();
+  await expect.element(words).toHaveFocus();
+  expect(chosen()).toBe('/home/ada/notes');
+  expect(names()).toEqual([]);
+  await page.getByRole('button', { name: 'Next' }).click();
+  expect(names()).toEqual(['/', 'home', 'ada', 'notes']);
+  await expect.element(words).toHaveValue('');
+  page.getByRole('button', { name: 'notes' }).element().focus();
+  await userEvent.keyboard('{Enter}');
+  expect(chosen()).toBe('/home/ada/notes');
+  await userEvent.keyboard('{Escape}');
+  expect(names()).toHaveLength(4);
+  await page.getByRole('button', { name: 'notes' }).click();
+  await userEvent.keyboard('{End}2{Enter}');
+  expect(change.mock.calls).toEqual([['/home/ada/notes2']]);
+  expect(names().at(-1)).toBe('notes2');
+});
+
+function Controlled(): ReactElement {
+  const [path, setPath] = useState('/home/ada');
+  const [text, setText] = useState('no');
+  return (
+    <>
+      <PathField label="Folder" value={path} onValueChange={setPath} text={text} onTextChange={setText} />
+      <button type="button" onClick={() => setText('')}>
+        Clear
+      </button>
+      <button type="button" onClick={() => setPath('/home')}>
+        Up
+      </button>
+    </>
+  );
+}
+
+test('the application sets and clears the words, and they go away with a new path', async () => {
+  await render(<Controlled />);
+  await expect.element(input()).toHaveValue('no');
+  await userEvent.type(input(), 'tes');
+  await expect.element(input()).toHaveValue('notes');
+  await page.getByRole('button', { name: 'Clear' }).click();
+  await expect.element(input()).toHaveValue('');
+  await userEvent.type(input(), 'x');
+  await page.getByRole('button', { name: 'Up' }).click();
+  await expect.element(input()).toHaveValue('');
+});
+
+const faulty = (error?: string): ReactElement => (
+  <PathField label="Folder" value="/home" onValueChange={() => undefined} error={error} />
+);
+test('an `error` says why, and marks the field without a new input', async () => {
+  const screen = await render(faulty());
+  await userEvent.type(input(), 'x');
+  await screen.rerender(faulty('This folder does not exist.'));
+  await expect.element(input()).toHaveAttribute('aria-invalid', 'true');
+  await expect.element(input()).toHaveAccessibleDescription('This folder does not exist.');
+  await expect.element(input()).toHaveFocus();
+  await expect.element(input()).toHaveValue('x');
+  await expect.element(page.getByRole('alert')).toBeVisible();
+  await expectNoFaults();
+  await screen.rerender(faulty());
+  await expect.element(input()).not.toHaveAttribute('aria-invalid');
+});

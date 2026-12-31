@@ -15,8 +15,16 @@ Letters are a name in the chosen folder. `onTextChange` gives each change, so yo
 that starts with `/`, `~` or a drive takes the place of the path. It counts only after Enter or a press on "Open".
 
 `onValueChange` gets the new path. The field does not know if a folder exists. If you refuse a path, keep the old `value` and say why
-with the `error` of a [Field](field.md) around it. The words stay in the field, so a person can correct them. In a name, `..` is the
-folder above.
+with `error`, or with the `error` of a [Field](field.md) around it. The words stay in the field, so a person can correct them. In a
+name, `..` is the folder above.
+
+With `text`, your application keeps the words, for example to clear them after it made a folder. When the path changes, the field
+asks for an empty text with `onTextChange`.
+
+## Correct or copy the path
+
+A press on the chosen part shows the complete path as a selected text. A person can copy it or correct it. Escape, or a press
+outside, brings the parts back. `onTextChange` also gets this path.
 
 ## Use the keyboard
 

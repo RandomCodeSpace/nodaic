@@ -17,7 +17,8 @@ export default function ChooseFolder(): ReactElement {
       />
       <List compact aria-label="Folders">
         {folders
-          .filter((name) => name.startsWith(text))
+          // A complete path is no name.
+          .filter((name) => text.startsWith('/') || name.startsWith(text))
           .map((name) => (
             <ListItem key={name} title={name} />
           ))}

@@ -1,18 +1,20 @@
 'use client';
 
 import {
-  useEffect,
+  useId,
   useRef,
   useState,
   type ForwardedRef,
   type KeyboardEvent,
   type ReactElement,
+  type ReactNode,
   type RefObject,
 } from 'react';
 import { Button } from './button.tsx';
 import type { Name } from './closed-types.ts';
 import { cx } from './cx.ts';
 import { useFieldControl } from './field.tsx';
+import { given as isGiven } from './given.ts';
 import { Menu, MenuItem } from './menu.tsx';
 import type { NativeProps } from './native-props.ts';
 import { awayFor, isWhole, partsOf, pathTo, type PathPart } from './path-parts.ts';
@@ -36,6 +38,10 @@ export interface PathFieldProps<Label extends string = string> extends Omit<
   onValueChange: (path: string) => void;
   /** Runs for each letter, for example to filter the folders below the field. It gets an empty text when the words go away. */
   onTextChange?: ((text: string) => void) | undefined;
+  /** The words in the field, to set or to clear them from outside. Without it, the field keeps them itself. */
+  text?: string | undefined;
+  /** Why the path or the words are wrong. It stands below the field, and marks it as not valid. */
+  error?: ReactNode;
   placeholder?: string | undefined;
   disabled?: boolean | undefined;
 }
@@ -88,6 +94,8 @@ export const PathField = withRef(function PathField<Label extends string>(
     value,
     onValueChange,
     onTextChange,
+    text: given,
+    error,
     placeholder,
     disabled = false,
     id,
@@ -100,34 +108,49 @@ export const PathField = withRef(function PathField<Label extends string>(
   const root = useRef<HTMLDivElement>(null);
   const joined = useJoinedRef(root, ref);
   const input = useRef<HTMLInputElement>(null);
-  const [text, setText] = useState('');
-  // The words belong to the path that they were written for.
-  const [of, setOf] = useState(value);
-  if (of !== value) {
-    setOf(value);
-    setText('');
-  }
-  // The last words that the application knows
-  const told = useRef('');
-  useEffect(() => {
-    if (text === told.current) return;
-    // A new path took the words away.
-    told.current = text;
-    onTextChange?.(text);
-  }, [text, onTextChange]);
+  const errorId = useId();
+  const [own, setOwn] = useState('');
+  const text = given ?? own;
   const parts = partsOf(value);
   const away = useAway(root, parts, value);
   const whole = isWhole(text);
+  const wrong = isGiven(error);
   const write = (next: string): void => {
-    setText(next);
-    told.current = next;
+    setOwn(next);
     onTextChange?.(next);
   };
+  // The words belong to the path that they were written for.
+  const last = useRef({ value, text });
+  const latest = useRef(write);
+  useLayoutEffect(() => {
+    latest.current = write;
+  });
+  useLayoutEffect(() => {
+    const before = last.current;
+    last.current = { value, text };
+    if (before.value !== value && before.text === text && text !== '') latest.current('');
+  }, [value, text]);
+  // The person pressed the chosen part, to correct the path or to copy it.
+  const corrects = useRef(false);
+  useLayoutEffect(() => {
+    if (corrects.current && text === value) input.current?.select();
+    corrects.current = false;
+  }, [value, text]);
   const go = (path: string): void => {
     // The press takes the button away, or gives it a different place.
     input.current?.focus({ preventScroll: true });
     if (text !== '') write('');
     if (path !== value) onValueChange(path);
+  };
+  const correct = (): void => {
+    // The path of a different kind of root would be a name in the folder.
+    if (!isWhole(value)) {
+      go(value);
+      return;
+    }
+    input.current?.focus({ preventScroll: true });
+    corrects.current = true;
+    write(value);
   };
   const open = (): void => {
     const wanted = text.trim();
@@ -170,87 +193,108 @@ export const PathField = withRef(function PathField<Label extends string>(
     event.preventDefault();
   };
   return (
-    // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- the keys go between its buttons and its input
-    <div
-      {...rest}
-      ref={joined}
-      // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a fieldset has a legend, and no line for its parts
-      role="group"
-      aria-label={label}
-      // A path goes from left to right in each language.
-      dir="ltr"
-      className={cx('nd-path', className)}
-      data-disabled={disabled ? '' : undefined}
-      onKeyDown={onKeyDown}
-      onPointerDown={(event) => {
-        rest.onPointerDown?.(event);
-        // The free room of the field is a part of its input.
-        if (event.target !== event.currentTarget || disabled) return;
-        event.preventDefault();
-        input.current?.focus();
-      }}
-    >
-      {whole ? null : (
-        <>
-          {away > 0 ? (
-            <Menu
-              trigger={
+    <>
+      {/* oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- the keys go between its buttons and its input */}
+      <div
+        {...rest}
+        ref={joined}
+        // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a fieldset has a legend, and no line for its parts
+        role="group"
+        aria-label={label}
+        // A path goes from left to right in each language.
+        dir="ltr"
+        className={cx('nd-path', className)}
+        data-disabled={disabled ? '' : undefined}
+        onKeyDown={onKeyDown}
+        onPointerDown={(event) => {
+          rest.onPointerDown?.(event);
+          // The free room of the field is a part of its input.
+          if (event.target !== event.currentTarget || disabled) return;
+          event.preventDefault();
+          input.current?.focus();
+        }}
+      >
+        {whole ? null : (
+          <>
+            {away > 0 ? (
+              <Menu
+                trigger={
+                  <button
+                    type="button"
+                    className="nd-path-more nd"
+                    aria-label={words.pathStart}
+                    title={words.pathStart}
+                    disabled={disabled}
+                    tabIndex={-1}
+                  >
+                    …
+                  </button>
+                }
+              >
+                {parts.slice(0, away).map(({ name, path }) => (
+                  <MenuItem key={path} onClick={() => go(path)}>
+                    {name}
+                  </MenuItem>
+                ))}
+              </Menu>
+            ) : null}
+            {parts.slice(away).map(({ name, path }, at, { length }) => (
+              <span key={path} className="nd-path-part nd" data-first={at + away === 0 ? '' : undefined}>
                 <button
                   type="button"
-                  className="nd-path-more nd"
-                  aria-label={words.pathStart}
-                  title={words.pathStart}
+                  className="nd-path-press nd"
+                  title={name}
                   disabled={disabled}
-                  tabIndex={-1}
+                  aria-current={at === length - 1 || undefined}
+                  // One stop for all parts. The arrow keys go to the others.
+                  tabIndex={at === length - 1 ? 0 : -1}
+                  onClick={() => (at === length - 1 ? correct() : go(path))}
                 >
-                  …
-                </button>
-              }
-            >
-              {parts.slice(0, away).map(({ name, path }) => (
-                <MenuItem key={path} onClick={() => go(path)}>
                   {name}
-                </MenuItem>
-              ))}
-            </Menu>
-          ) : null}
-          {parts.slice(away).map(({ name, path }, at, { length }) => (
-            <span key={path} className="nd-path-part nd" data-first={at + away === 0 ? '' : undefined}>
-              <button
-                type="button"
-                className="nd-path-press nd"
-                title={name}
-                disabled={disabled}
-                aria-current={at === length - 1 || undefined}
-                // One stop for all parts. The arrow keys go to the others.
-                tabIndex={at === length - 1 ? 0 : -1}
-                onClick={() => go(path)}
-              >
-                {name}
-              </button>
-            </span>
-          ))}
-        </>
-      )}
-      <input
-        {...useFieldControl({ id, 'aria-label': label })}
-        ref={input}
-        type="text"
-        className="nd-path-input nd"
-        value={text}
-        placeholder={placeholder}
-        disabled={disabled}
-        autoComplete="off"
-        autoCapitalize="none"
-        autoCorrect="off"
-        spellCheck={false}
-        onChange={(event) => write(event.currentTarget.value)}
-      />
-      {whole ? (
-        <Button size="small" onClick={open}>
-          {words.open}
-        </Button>
+                </button>
+              </span>
+            ))}
+          </>
+        )}
+        <input
+          {...useFieldControl({
+            id,
+            'aria-label': label,
+            'aria-invalid': wrong || undefined,
+            'aria-describedby': wrong ? errorId : undefined,
+          })}
+          ref={input}
+          type="text"
+          className="nd-path-input nd"
+          value={text}
+          placeholder={placeholder}
+          disabled={disabled}
+          autoComplete="off"
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
+          onChange={(event) => write(event.currentTarget.value)}
+          // Nothing is corrected, so the parts come back. A different window can have the focus for a moment.
+          onBlur={({ relatedTarget }) => {
+            if (
+              text === value &&
+              document.activeElement !== input.current &&
+              !root.current?.contains(relatedTarget)
+            )
+              write('');
+          }}
+        />
+        {whole ? (
+          <Button size="small" onClick={open}>
+            {words.open}
+          </Button>
+        ) : null}
+      </div>
+      {wrong ? (
+        <p id={errorId} className="nd-path-fault nd" role="alert">
+          {error}
+        </p>
       ) : null}
-    </div>
+    </>
   );
 });
