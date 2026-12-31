@@ -10,6 +10,7 @@ import {
   Setting,
   SettingGroup,
   TextInput,
+  Translation,
   type Answer,
 } from '../src/index.ts';
 import { finger, small } from './finger.ts';
@@ -123,15 +124,50 @@ function SignsOut(): ReactElement {
 }
 
 describe('Setting', () => {
-  test.each([900, 360])('no answer changes the height of a row, in %s px', async (width) => {
-    await page.viewport(width, 700);
-    await render(<Settings />);
-    expect(new Set(heights('.nd-setting'))).toEqual(new Set([53]));
+  test.each([900, 639, 360])(
+    'a save changes no height, and the help stays with each answer, in %s px',
+    async (width) => {
+      await page.viewport(width, 700);
+      await render(<Settings />);
+      expect(heights('.nd-setting').slice(0, 3)).toEqual([53, 53, 53]);
+      for (const help of all('.nd-setting-help')) expect(getComputedStyle(help).visibility).toBe('visible');
+      // A reason has a line of its own below the help.
+      const [, , , help] = all('.nd-setting-help');
+      const reason = all('.nd-reply[data-kind="refused"]')[0]?.getBoundingClientRect();
+      expect(reason?.top).toBeGreaterThanOrEqual(help?.getBoundingClientRect().bottom ?? Infinity);
+    },
+  );
+
+  test('a save moves nothing also with long words', async () => {
+    await page.viewport(360, 700);
+    const long = 'Überprüfung der Verzeichnisse';
+    const setting = (answer: Answer | null): ReactElement => (
+      <Translation words={{ saving: 'Speichert', saved: 'Gespeichert', undo: 'Rückgängig machen' }}>
+        <SettingGroup>
+          <Setting title={long} help="Jede Nacht." answer={answer} />
+        </SettingGroup>
+      </Translation>
+    );
+    const screen = await render(setting(null));
+    const places = (): unknown => [
+      heights('.nd-setting'),
+      ...['.nd-setting-title', '.nd-setting-help', '.nd-switch'].map((one) =>
+        all(one)[0]?.getBoundingClientRect().toJSON(),
+      ),
+    ];
+    const before = places();
+    await screen.rerender(setting({ kind: 'saving' }));
+    expect(places()).toEqual(before);
+    const start = all('.nd-reply')[0]?.getBoundingClientRect().left;
+    await screen.rerender(setting(saved));
+    expect(places()).toEqual(before);
+    expect(all('.nd-reply')[0]?.getBoundingClientRect().left).toBe(start);
+    expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(360);
   });
 
   test('a row without a help keeps its height too', async () => {
     await render(<Settings help={undefined} />);
-    expect(new Set(heights('.nd-setting'))).toEqual(new Set([53]));
+    expect(heights('.nd-setting').slice(0, 3)).toEqual([53, 53, 53]);
   });
 
   test('the title names the control, and a press on it changes the control', async () => {

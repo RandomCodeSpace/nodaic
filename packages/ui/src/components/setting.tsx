@@ -31,7 +31,7 @@ interface SettingBase<Heading extends ReactNode> extends Omit<
   help?: ReactNode;
   /** The complete rule. A press on "More" opens it below the help. */
   more?: ReactNode;
-  /** What happened to the last change. It never moves another row. */
+  /** What happened to the last change. `null` keeps the room for it, so that no answer moves another row. Only a reason has a line of its own. */
   answer?: Answer | null | undefined;
   /** It asks in its own place, before it does something that a person cannot take back. */
   question?: RowQuestion | null | undefined;
@@ -88,12 +88,22 @@ export const Setting = withRef(function Setting<Heading extends ReactNode>(
   const answerId = `${id}answer`;
   // The reason must also be there for a person who comes back to the control later.
   const lasts = answer?.kind === 'refused' || answer?.kind === 'off';
+  const ends = answer && !question && !lasts;
   const { controlId, field } = useFieldNames(
     id,
     [help ? helpId : '', lasts ? answerId : ''].filter(Boolean).join(' '),
     false,
   );
   const hasMore = given(more);
+  const name = (
+    <label ref={label} id={field.labelId} className="nd-setting-title nd" htmlFor={controlId || undefined}>
+      {title}
+    </label>
+  );
+  const reply =
+    answer && !question ? (
+      <AnswerLine answer={answer} id={answerId} labelId={field.labelId} control={control} />
+    ) : null;
   return (
     // oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- Escape is the safe answer of its buttons
     <div
@@ -107,14 +117,19 @@ export const Setting = withRef(function Setting<Heading extends ReactNode>(
       data-asks={question ? '' : undefined}
       data-icon={icon ? '' : undefined}
       data-help={help ? '' : undefined}
-      data-answer={answer && !question ? (lasts ? 'help' : 'end') : undefined}
       data-risk={risk ? '' : undefined}
       data-wide={children === undefined ? undefined : ''}
     >
       {icon}
-      <label ref={label} id={field.labelId} className="nd-setting-title nd" htmlFor={controlId || undefined}>
-        {title}
-      </label>
+      {answer === undefined ? (
+        name
+      ) : (
+        // The room for "Saved" is there before the first answer, so that no row changes its height.
+        <div className="nd-setting-line nd" data-room={ends ? undefined : words.saved + words.undo}>
+          {name}
+          {ends ? reply : null}
+        </div>
+      )}
       {help ? (
         <div id={hasMore ? undefined : helpId} className="nd-setting-help nd">
           {hasMore ? (
@@ -141,9 +156,7 @@ export const Setting = withRef(function Setting<Heading extends ReactNode>(
           )}
         </div>
       ) : null}
-      {answer && !question ? (
-        <AnswerLine answer={answer} id={answerId} labelId={field.labelId} control={control} />
-      ) : null}
+      {ends ? null : reply}
       {children === undefined && !question ? (
         // The parts of a `Switch`. The cell is its label, so a page with many settings has fewer elements.
         <label ref={cell} className="nd-setting-control nd" htmlFor={id} data-switch="">

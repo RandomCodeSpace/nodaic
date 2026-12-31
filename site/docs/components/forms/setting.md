@@ -13,8 +13,8 @@ For values that a person writes, use a [Field](field.md) with `row`.
 
 ## Say what happened
 
-Set `answer` after a change. It never changes the height of a row, so nothing moves below the pointer. Only a reason with more
-than one line makes the row higher.
+Set `answer` after a change, and `null` at rest: then the row keeps the room for it, and nothing moves below the pointer while a
+change is saved. The help stays in view. Only a reason has a line of its own below the help.
 
 [The answers to a change](../../../examples/setting/states.tsx)
 
@@ -25,8 +25,8 @@ than one line makes the row higher.
 | `refused` | It is not saved. Say in `text` why, and what counts now. With `onRetry`, the row has a button |
 | `off` | A rule turned it off. The switch is off too |
 
-A screen reader says that a change is saved or refused, one time and with the name of the setting. Set `null` when the answer is
-old, for example at the next change.
+A screen reader says that a change is saved or refused, one time and with the name of the setting. Set `null` again when the answer is
+old, for example when the page opens again.
 
 ## Give a different control
 

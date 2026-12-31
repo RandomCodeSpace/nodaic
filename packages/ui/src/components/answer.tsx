@@ -50,7 +50,13 @@ export function AnswerLine({ answer, id, labelId, control }: AnswerLineProps): R
   const { kind } = answer;
   const act = kind === 'saved' ? answer.onUndo : kind === 'refused' ? answer.onRetry : undefined;
   return (
-    <span id={id} className="nd-reply nd" data-kind={kind}>
+    <span
+      id={id}
+      className="nd-reply nd"
+      data-kind={kind}
+      // "Saving" has the room for these words, so that nothing moves in a setting when it is saved.
+      data-room={kind === 'saving' || kind === 'saved' ? words.saved + words.undo : undefined}
+    >
       {marks[kind]}
       <span className="nd-reply-text nd">{textOf(answer, words)}</span>
       {act ? (

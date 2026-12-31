@@ -1,4 +1,4 @@
-/* A row is 52 px and a line. Its answer has a place of its own before the control, or the place of the help. */
+/* A row is 52 px and a line. "Saved" has a place of its own before the control, and a reason has a line below the help. */
 @layer nodaic.parts {
   .nd-settings {
     container: nd-settings / inline-size;
@@ -63,15 +63,6 @@
       grid-template-columns: 1rem [name] minmax(0, 1fr) [answer] minmax(8.5rem, auto) [control] auto;
     }
 
-    /* Without a help, the answer has all of the line that the name leaves. */
-    &:not([data-help]) {
-      grid-template-columns: [name] minmax(0, auto) [answer] minmax(8.5rem, 1fr) [control] auto;
-
-      &[data-icon] {
-        grid-template-columns: 1rem [name] minmax(0, auto) [answer] minmax(8.5rem, 1fr) [control] auto;
-      }
-    }
-
     & > .nd-icon,
     & > svg {
       grid-row: 1;
@@ -80,24 +71,11 @@
       color: var(--nd-dim);
     }
 
+    /* A reason. The help stays in view, because a person needs both. */
     & > .nd-reply {
-      grid-area: 1 / answer / span 2;
-      justify-self: end;
-    }
-
-    &:not([data-help]) > .nd-reply {
-      grid-row: 1;
-    }
-
-    /* A reason needs more room. It stands in the place of the help, which keeps its height below it. */
-    &[data-help][data-answer='help'] > .nd-reply {
-      grid-area: 2 / name / auto / control;
+      grid-area: 3 / name / auto / control;
       justify-self: start;
-      margin-block: -0.1875rem;
-    }
-
-    &[data-answer='help'] > .nd-setting-help {
-      visibility: hidden;
+      margin-block-start: 0.125rem;
     }
 
     &[data-risk] {
@@ -127,13 +105,54 @@
 
       & > .nd-asks {
         /* Below the control, which has a line of its own in a narrow place */
-        grid-area: 5 / name / auto / -1;
+        grid-area: 6 / name / auto / -1;
       }
     }
 
     .nd-settings[data-risk] > & {
       margin-inline: 0;
       padding-inline: calc(1rem - 1px);
+    }
+  }
+
+  .nd-setting-line {
+    display: contents;
+
+    & > .nd-reply {
+      display: grid;
+      grid-template: minmax(1.5rem, auto) 0 / auto auto minmax(auto, 1fr);
+      row-gap: 0;
+      justify-items: start;
+    }
+
+    & > .nd-reply,
+    &::after {
+      grid-area: 1 / answer / span 2;
+      justify-self: end;
+    }
+
+    .nd-setting:not([data-help]) > & > .nd-reply,
+    .nd-setting:not([data-help]) > &::after {
+      grid-row: 1;
+    }
+
+    /* The width of the tick, "Saved" and "Undo": the words, and the space around them */
+    &[data-room]::after,
+    & > .nd-reply::after {
+      content: attr(data-room);
+      box-sizing: border-box;
+      block-size: 1.5rem;
+      padding-inline-end: 3rem;
+      font-size: var(--nd-text-s);
+      font-weight: var(--nd-weight-medium);
+      white-space: nowrap;
+      visibility: hidden;
+    }
+
+    & > .nd-reply::after {
+      grid-area: 2 / 1 / auto / -1;
+      block-size: 0;
+      line-height: 0;
     }
   }
 
@@ -228,7 +247,7 @@
   }
 
   .nd-setting-rest {
-    grid-area: 3 / name;
+    grid-area: 4 / name;
     max-inline-size: 44rem;
     padding-block: 0.375rem 0.25rem;
     font-size: var(--nd-text-s);
@@ -256,30 +275,33 @@
       }
     }
 
-    /* No room beside the help, so each answer stands in its place. */
-    .nd-setting[data-help] {
-      grid-template-columns: [name] minmax(0, 1fr) [control] auto;
+    /* No room beside the help. The answer stands at the end of the line of the name, or below a name without room for it. */
+    .nd-setting {
+      grid-template-columns: [name] minmax(0, 1fr) [answer control] auto;
 
       &[data-icon] {
-        grid-template-columns: 1rem [name] minmax(0, 1fr) [control] auto;
+        grid-template-columns: 1rem [name] minmax(0, 1fr) [answer control] auto;
       }
+    }
 
-      & > .nd-reply {
-        grid-area: 2 / name;
-        align-self: start;
-        justify-self: start;
+    .nd-setting-line {
+      display: flex;
+      flex-wrap: wrap;
+      grid-area: 1 / name;
+      align-items: center;
+      column-gap: 0.75rem;
+
+      & > .nd-reply,
+      &::after {
         margin-block: -0.1875rem;
-      }
-
-      &[data-answer] > .nd-setting-help {
-        visibility: hidden;
+        margin-inline-start: auto;
       }
     }
 
     /* A wide control stands below its words, so these keep the width of the place. */
     .nd-setting[data-wide] {
       & > .nd-setting-control {
-        grid-area: 4 / name / auto / -1;
+        grid-area: 5 / name / auto / -1;
         margin-block-start: 0.5rem;
 
         & > .nd-select {
