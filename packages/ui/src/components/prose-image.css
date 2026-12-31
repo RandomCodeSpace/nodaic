@@ -52,12 +52,14 @@
       --nd-picture-ground: transparent;
       min-inline-size: 0;
       min-block-size: 0;
-      border-radius: var(--nd-radius-xs);
+      border-radius: 0;
       vertical-align: middle;
       overflow: visible;
 
-      & > img {
-        border-radius: inherit;
+      /* The box draws nothing, so it has a form only for its focus. */
+      & > img,
+      &:focus-visible {
+        border-radius: var(--nd-radius-xs);
       }
 
       /* As a link: alone, it has the area for a finger, and beside others it is a word. The lines stay where they are. */
