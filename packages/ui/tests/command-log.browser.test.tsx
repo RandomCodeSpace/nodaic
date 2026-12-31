@@ -237,8 +237,7 @@ describe('a selection of a person', () => {
     expect(String(document.getSelection())).toBe(chosen);
     expect(toGo()).toBeGreaterThan(1500);
     document.getSelection()?.removeAllRanges();
-    await rest();
-    expect(lineTop('two line 117 end')).toBeCloseTo(top, 0);
+    await expect.poll(toGo).toBeLessThan(2);
     await screen.rerender(make(261));
     await frames();
     expect(toGo()).toBeLessThan(2);
@@ -252,6 +251,30 @@ describe('a selection of a person', () => {
     await frames();
     expect(toGo()).toBeLessThan(2);
   });
+
+  test.each([0, 1])(
+    'made with a double click ends with a click, and the log follows (%i lines)',
+    async (some) => {
+      const screen = await render(grows(30));
+      await rest();
+      const lines = all('.nd-log-lines').at(-1) ?? view();
+      const place = (x: number, up: number) => ({ position: { x, y: lines.offsetHeight - up } });
+      await userEvent.dblClick(lines, place(12, 30));
+      expect(document.getSelection()?.isCollapsed).toBe(false);
+      if (some > 0) {
+        await screen.rerender(grows(30 + some));
+        await rest();
+      }
+      await userEvent.click(lines, place(300, 70));
+      expect(document.getSelection()?.isCollapsed).toBe(true);
+      await screen.rerender(grows(36));
+      await rest();
+      expect(toGo()).toBeLessThan(2);
+      await screen.rerender(grows(60));
+      await rest();
+      expect(toGo()).toBeLessThan(2);
+    },
+  );
 
   test('stays when a command writes its last line again', async () => {
     const start = linesOf('one', 20);

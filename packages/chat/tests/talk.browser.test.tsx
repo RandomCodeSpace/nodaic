@@ -232,6 +232,19 @@ describe('a conversation from data', () => {
     await grow();
     expect(toGo()).toBeLessThan(2);
     getSelection()?.removeAllRanges();
+    await grow();
+    // A selection that goes brings the list to its end, and so does the text after a press on the answer.
+    const live = list().lastElementChild;
+    if (!live) throw new Error('No answer');
+    getSelection()?.selectAllChildren(live);
+    await grow();
+    expect(toGo()).toBeGreaterThan(100);
+    getSelection()?.removeAllRanges();
+    await expect.poll(toGo).toBeLessThan(2);
+    const last = [...live.querySelectorAll('p')].at(-1) ?? live;
+    await userEvent.click(last, { position: { x: 60, y: 10 } });
+    await grow();
+    expect(toGo()).toBeLessThan(2);
   });
 
   test('steps open below their line, also steps in steps, and the line stays in its place', async () => {

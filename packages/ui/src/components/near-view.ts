@@ -11,7 +11,7 @@
 // large steps in the direction of the reader, and an item stays in the page until there are too many of them.
 import { exact, followsAfter, goesUp, near, riseFrom, toGo } from './follow-end.ts';
 import { Heights } from './heights.ts';
-import { onPageAll } from './page-events.ts';
+import { onPage, onPageAll } from './page-events.ts';
 
 export interface NearRange {
   /** The first item in the page. */
@@ -133,6 +133,9 @@ const farthest = 100;
 /** With these, a person scrolls. */
 const inputs = ['wheel', 'touchmove', 'keydown', 'pointerdown'] as const;
 
+/** A press on it can open something in its item. A press on a text opens nothing. A line with `data-act` opens by itself. */
+const controls = 'a, button, input, select, textarea, label, summary, [role="button"], [data-act]';
+
 const isField = (target: EventTarget | null): boolean =>
   target instanceof Element && target.closest('input, textarea, select, [contenteditable]') !== null;
 
@@ -187,6 +190,9 @@ export function nearView(
   let release: (() => void) | undefined;
   /** The list went to its end with this selection in it, so the reader does not need the selection any more. */
   let isPassed = false;
+  /** New content came below a selection. This ends the wait for the end of the selection. */
+  let waiting: (() => void) | undefined;
+  let resumes: ReturnType<typeof setTimeout> | undefined;
 
   view.style.setProperty('overflow-anchor', 'none');
 
@@ -262,7 +268,12 @@ export function nearView(
       [selection?.anchorNode, selection?.focusNode].every((node) => indexOf(node ?? null) < first);
   };
   /** New content brings the list to its end now. */
-  const follows = (): boolean => following && (isPassed || !isSelected());
+  const follows = (): boolean => {
+    if (!following) return false;
+    if (isSelected()) return isPassed;
+    isPassed = false;
+    return true;
+  };
 
   const tell = (atEnd: boolean): void => {
     if (told === atEnd) return;
@@ -274,6 +285,7 @@ export function nearView(
   const endOfItems = (): number => above - roomAbove() + heights.total;
 
   const toBottom = (): void => {
+    waiting?.();
     pad(roomAbove(), roomBelow());
     scrollTo(view.scrollHeight);
     if (lastTop > 0) after = lastTop + viewHeight - endOfItems();
@@ -370,9 +382,29 @@ export function nearView(
     tell(follows() || toGo(view) < near);
   };
 
+  /** The selection can be gone, and then the list goes to its end again. */
+  const resume = (): void => {
+    if (!following) waiting?.();
+    if (!waiting || ended || onPaper || !follows() || rise.waits() || view.clientHeight === 0) return;
+    toBottom();
+    look();
+  };
+  /** The click of a press comes after the end of the press. It must find its text where that was. */
+  const resumeSoon = (): void => {
+    clearTimeout(resumes);
+    resumes = setTimeout(resume);
+  };
+
   /** New content came below a selection. All numbers are known, so the browser measures nothing for this. */
   const tellBelow = (): void => {
-    if (following) tell(endOfItems() + after - lastTop - viewHeight < near);
+    if (!following) return;
+    tell(endOfItems() + after - lastTop - viewHeight < near);
+    if (waiting) return;
+    const end = onPage('selectionchange', resumeSoon);
+    waiting = () => {
+      waiting = undefined;
+      end();
+    };
   };
 
   const rested = (): void => {
@@ -529,20 +561,26 @@ export function nearView(
     look(false);
   };
 
-  /** The bar of the scroll belongs to the view. A press on a button selects nothing. */
-  const isText = (target: EventTarget | null): boolean =>
-    target instanceof Element && target !== view && body.contains(target) && !target.closest('a, button');
+  /** The bar of the scroll belongs to the view. */
+  const isInBody = (target: EventTarget | null): target is Element =>
+    target instanceof Element && target !== view && body.contains(target);
+  const isControl = (target: EventTarget | null): boolean =>
+    isInBody(target) && target.closest(controls) !== null;
 
   const act = (event: Event): void => {
     input = performance.now();
     wantsEnd = event instanceof KeyboardEvent && event.key === 'End' && !isField(event.target);
     if (event.type === 'click') {
-      const index = event.target instanceof Node ? indexOf(event.target) : -1;
+      // In a list that follows its end, an item can grow by itself just after a press on its text.
+      const opens = !follow || isControl(event.target);
+      const index = opens && event.target instanceof Node ? indexOf(event.target) : -1;
       press = index < 0 ? undefined : { key: keys[index] ?? '', until: input + pressed };
     } else if (event instanceof PointerEvent) {
       isPassed = false;
       release?.();
-      if (!follow || event.pointerType !== 'mouse' || event.button !== 0 || !isText(event.target)) return;
+      if (!follow || event.pointerType !== 'mouse' || event.button !== 0 || !isInBody(event.target)) return;
+      // A press on a button selects nothing. But it can end a selection, and the button must not move below the pointer.
+      if (isControl(event.target) && !isSelected()) return;
       const end = onPageAll(
         ['pointerup', 'pointercancel', 'blur'],
         ({ type, target }) => {
@@ -554,6 +592,7 @@ export function nearView(
       release = () => {
         release = undefined;
         end();
+        if (waiting) resumeSoon();
       };
     } else if (following && (event instanceof WheelEvent || event instanceof KeyboardEvent) && goesUp(event))
       rise.start();
@@ -734,6 +773,8 @@ export function nearView(
       cancelAnimationFrame(frame);
       rise.stop();
       release?.();
+      waiting?.();
+      clearTimeout(resumes);
       size.disconnect();
       view.removeEventListener('scroll', scrolled);
       body.removeEventListener('click', act, { capture: true });

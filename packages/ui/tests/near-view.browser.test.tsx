@@ -498,13 +498,43 @@ describe('the end of a list that follows', () => {
     await stays();
     expect(getSelection()?.isCollapsed).toBe(false);
     expect(atEnd.mock.calls).toEqual([[false]]);
-    // The end of the selection moves nothing.
+    // Its end brings the list to its end, and it follows again.
     getSelection()?.removeAllRanges();
-    await stays();
+    await expect.poll(lastSeen).toBe(69);
+    expect(atEnd).toHaveBeenLastCalledWith(true);
     await screen.rerender(make(71));
     await picture();
     expect(lastSeen()).toBe(70);
-    expect(atEnd).toHaveBeenLastCalledWith(true);
+  });
+
+  test('a button that a person presses with a selection does not move before its click', async () => {
+    const screen = await render(<List items={list(0, 50)} follow />);
+    await rest();
+    const [, one, two] = seen();
+    if (!one || !two) throw new Error('No items');
+    getSelection()?.setBaseAndExtent(one, 0, one, 1);
+    await screen.rerender(<List items={list(0, 70)} follow />);
+    await rest();
+    const id = Number(two.dataset['id']);
+    await page.getByRole('button', { name: `Item ${String(id)}`, exact: true }).click();
+    await expect.poll(() => two.offsetHeight).toBe(real(id) + 260);
+    getSelection()?.removeAllRanges();
+  });
+
+  test('follows an item that grows just after a press on its text', async () => {
+    const others = list(0, 50);
+    const last = { id: 50, height: 60 };
+    const screen = await render(<List items={[...others, last]} follow />);
+    await rest();
+    const element = item(50);
+    if (!element) throw new Error('No item');
+    // Beside its button
+    await userEvent.click(element, { position: { x: 150, y: 40 } });
+    await screen.rerender(<List items={[...others, { ...last, height: 160 }]} follow />);
+    element.style.setProperty('height', '160px');
+    await rest();
+    expect(element.offsetHeight).toBe(160);
+    expect(view().scrollHeight - view().scrollTop - view().clientHeight).toBeLessThan(2);
   });
 
   test('stays where the reader scrolls with a selection, and a way to the end is open', async () => {
