@@ -517,6 +517,8 @@
     --nd-table-head: color-mix(in srgb, var(--nd-dim) 11%, var(--nd-raised));
     --nd-head-pad: var(--nd-table-pad);
     position: relative;
+    /* Without it, the edge is above all of the page, and then Chromium keeps a picture of its own for it. */
+    isolation: isolate;
     margin-block: var(--nd-prose-space, 0.875em);
     border-radius: var(--nd-radius-table);
     background: var(--nd-raised);
