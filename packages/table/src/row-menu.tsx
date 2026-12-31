@@ -1,6 +1,6 @@
 import { Menu } from '@base-ui/react/menu';
 import { usePortalContainer } from '@nodaic/ui';
-import { openAs, ownKeys, usePopup } from '@nodaic/ui/internal';
+import { openAs, ownKeys, usePopup, useScrollMark } from '@nodaic/ui/internal';
 import { useRef, type ReactElement } from 'react';
 import type { RowAction } from './types.ts';
 
@@ -32,6 +32,7 @@ export function RowMenu({
   open: boolean;
   onClose: () => void;
 }): ReactElement {
+  useScrollMark();
   const container = usePortalContainer();
   const first = useRef<HTMLElement>(null);
   const { root } = usePopup({

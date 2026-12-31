@@ -1,6 +1,6 @@
 'use client';
 
-import { cx, focusCameByKey, useEdge, useLayoutEffect, watchInput } from '@nodaic/ui/internal';
+import { cx, focusCameByKey, useEdge, useLayoutEffect, watchInput, useScrollMark } from '@nodaic/ui/internal';
 import type { NativeProps } from '@nodaic/ui';
 import {
   useEffect,
@@ -102,6 +102,7 @@ export function ConversationFrame({
   note,
   children,
 }: FrameProps): ReactElement {
+  useScrollMark();
   const words = useChatWords();
   const status = useRef<HTMLOutputElement>(null);
   const newest = useRef<Element | null>(null);

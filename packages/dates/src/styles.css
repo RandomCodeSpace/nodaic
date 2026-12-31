@@ -107,6 +107,7 @@
     box-shadow: var(--nd-edge-float);
     color: var(--nd-ink);
     overflow: hidden auto;
+    scrollbar-width: thin;
     overscroll-behavior: contain;
 
     @media (forced-colors: active) {

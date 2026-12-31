@@ -326,8 +326,8 @@
 
     .nd-diff[data-scroll='box'] > .nd-diff-card > & {
       max-block-size: 40%;
-      overflow-y: auto;
-      overflow-x: hidden;
+      overflow: hidden auto;
+      scrollbar-width: thin;
     }
   }
 
@@ -368,11 +368,9 @@
       min-block-size: 0;
       /* With a closed ground, the browser moves the picture of the lines and draws only the new part. */
       background: var(--nd-surface);
-      overflow-y: auto;
-      overflow-x: hidden;
+      overflow: hidden auto;
       overscroll-behavior: contain;
       scrollbar-width: thin;
-      scrollbar-color: var(--nd-scroll) transparent;
     }
 
     &[data-nd-digits='3'] {

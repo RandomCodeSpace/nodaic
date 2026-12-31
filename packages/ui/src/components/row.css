@@ -503,15 +503,15 @@
     --nd-row-below-bar: var(--nd-bar-size);
     --nd-row-under: calc(0.625rem + var(--nd-row-below-bar));
 
-    &:has(.nd-row-below > [data-size='small']) {
+    &:has(.nd-row-below [data-size='small']) {
       --nd-row-below-bar: 0.25rem;
     }
 
-    &:has(.nd-row-below > [data-size='medium']) {
+    &:has(.nd-row-below [data-size='medium']) {
       --nd-row-below-bar: 0.375rem;
     }
 
-    &:has(.nd-row-below > [data-size='large']) {
+    &:has(.nd-row-below [data-size='large']) {
       --nd-row-below-bar: 0.5rem;
     }
   }
@@ -616,6 +616,11 @@
       );
       opacity: 0;
       pointer-events: none;
+
+      /* The icon ends where the text of the row and its dot end, and not the button around it. */
+      .nd-row:not([data-tail], [data-fold='end'], [data-both], [data-show='always']) > & {
+        inset-inline-end: calc(var(--nd-row-side) - 0.5625rem);
+      }
 
       /*
        * They stand on the first line. Beside the button of a fold they are in the middle, as this button, if the second line

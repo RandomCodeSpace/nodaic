@@ -9,6 +9,7 @@
     inline-size: min(34rem, 95vw);
     padding: min(1rem, 4vw);
     overflow: auto;
+    scrollbar-width: thin;
     border-radius: var(--nd-radius-window);
   }
   .nd-action-head {

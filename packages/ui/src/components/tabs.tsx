@@ -8,6 +8,7 @@ import type { Name, Valued } from './closed-types.ts';
 import { cx } from './cx.ts';
 import { useDirectionOf } from './direction.ts';
 import { usePanelStop } from './panel-stop.ts';
+import { useScrollMark } from './use-scroll-mark.ts';
 import { useScrollRow } from './scroll-row.ts';
 import { Tooltip } from './tooltip.tsx';
 import { useJoinedRef } from './use-joined-ref.ts';
@@ -83,6 +84,7 @@ export const Tabs = withRef(function Tabs<Value extends string, Label extends st
   }: TabsProps<Value, Label>,
   ref: ForwardedRef<HTMLDivElement>,
 ): ReactElement {
+  useScrollMark();
   const [direction, read] = useDirectionOf();
   const joinedRef = useJoinedRef(read, ref);
   const row = useRef<HTMLDivElement>(null);

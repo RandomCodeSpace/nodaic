@@ -1,6 +1,6 @@
 'use client';
 
-import { useLayoutEffect } from '@nodaic/ui/internal';
+import { useLayoutEffect, useScrollMark } from '@nodaic/ui/internal';
 import { useRef, useState, type ReactElement, type ReactNode, type RefObject } from 'react';
 
 const active = (): Element | null => (typeof document === 'undefined' ? null : document.activeElement);
@@ -13,6 +13,7 @@ export function Over({
   view: RefObject<HTMLElement | null>;
   children: ReactNode;
 }): ReactElement {
+  useScrollMark();
   const box = useRef<HTMLDivElement>(null);
   // An element in the view can take the focus as soon as it is in the page, so this is the last moment to look.
   const [before] = useState(active);

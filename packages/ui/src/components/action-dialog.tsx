@@ -5,6 +5,7 @@ import type { Name, OpenablePopup } from './closed-types.ts';
 import { cx } from './cx.ts';
 import { CloseButton } from './close-button.tsx';
 import type { Closing, FinalFocus } from './popup.ts';
+import { useScrollMark } from './use-scroll-mark.ts';
 import { useWindow, Window } from './window.tsx';
 import { withRef } from './with-ref.ts';
 import type { NativeProps } from './native-props.ts';
@@ -48,6 +49,7 @@ export const ActionDialog = withRef(function ActionDialog(
   }: LaunchProps & ActionDialogParts,
   ref: ForwardedRef<HTMLButtonElement>,
 ): ReactElement {
+  useScrollMark();
   const state = useWindow({ open, defaultOpen, onOpenChange, onClosed });
   return (
     <Window

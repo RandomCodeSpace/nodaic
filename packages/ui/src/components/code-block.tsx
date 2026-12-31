@@ -7,6 +7,7 @@ import { drawToken as draw, type CodeToken } from './code-token.tsx';
 import { CopyButton } from './copy-button.tsx';
 import { cx } from './cx.ts';
 import type { NativeProps } from './native-props.ts';
+import { useScrollMark } from './use-scroll-mark.ts';
 import { useScrollStop } from './use-scroll-stop.ts';
 import { withRef } from './with-ref.ts';
 import { useWords } from './words.tsx';
@@ -82,6 +83,7 @@ export const CodeBlock = withRef(function CodeBlock(
   }: CodeBlockProps,
   ref: ForwardedRef<HTMLElement>,
 ): ReactElement {
+  useScrollMark();
   const words = useWords();
   const scroll = useRef<HTMLPreElement>(null);
   const most = heightOf(height);

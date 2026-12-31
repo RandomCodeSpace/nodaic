@@ -149,6 +149,7 @@
     & > .nd-table[data-long] {
       max-block-size: min(40rem, 75dvb);
       overflow: hidden auto;
+      scrollbar-width: thin;
       overscroll-behavior: contain;
 
       &:focus-visible {
@@ -542,6 +543,7 @@
     box-shadow: var(--nd-edge-float);
     color: var(--nd-ink);
     overflow: hidden auto;
+    scrollbar-width: thin;
     overscroll-behavior: contain;
   }
 

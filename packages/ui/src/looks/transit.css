@@ -328,7 +328,6 @@
     --nd-diff-removed-word: light-dark(#fbb6b0, #7f2c30);
     --nd-line-number: light-dark(#565e61, #a9b0b3);
     /* The handle of a quiet scroll bar */
-    --nd-scroll: light-dark(#15181a40, #ffffff38);
 
     /* A graph: stations with the name above, and thick lines with bends of 45 degrees */
     --nd-graph-curve: none;

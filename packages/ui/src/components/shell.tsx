@@ -17,6 +17,7 @@ import { MenuIcon } from './icons.tsx';
 import { useBack } from './popup.ts';
 import { PortalContext } from './portal-context.ts';
 import { RailContext } from './rail-context.ts';
+import { useScrollMark } from './use-scroll-mark.ts';
 import { useLook } from './theme.tsx';
 import { withRef } from './with-ref.ts';
 import { useWords } from './words.tsx';
@@ -50,6 +51,7 @@ export const Shell = withRef(function Shell(
   { bar, rail, railLabel, panel, panelLabel, className, children, ...rest }: ShellProps,
   ref: ForwardedRef<HTMLDivElement>,
 ): ReactElement {
+  useScrollMark();
   const words = useWords();
   const railId = useId();
   const railValue = useMemo(() => ({ id: railId }), [railId]);

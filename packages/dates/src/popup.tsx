@@ -1,6 +1,6 @@
 import { Popover } from '@base-ui/react/popover';
 import { IconButton, usePortalContainer } from '@nodaic/ui';
-import { openAs, ownKeys, usePopup } from '@nodaic/ui/internal';
+import { openAs, ownKeys, usePopup, useScrollMark } from '@nodaic/ui/internal';
 import { useRef, type ReactElement, type ReactNode, type RefObject } from 'react';
 
 interface PopupProps {
@@ -17,6 +17,7 @@ interface PopupProps {
 
 /** The button with the calendar and its popup. `Popover` of `@nodaic/ui` can replace the parts here. */
 export function Popup(props: PopupProps): ReactElement {
+  useScrollMark();
   const { open, onOpenChange, anchor, openLabel, label, disabled, children } = props;
   const container = usePortalContainer();
   const popup = useRef<HTMLDivElement>(null);

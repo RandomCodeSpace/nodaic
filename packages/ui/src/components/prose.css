@@ -218,6 +218,7 @@
     & pre[class]:not(.nd) {
       max-inline-size: 100%;
       overflow-x: auto;
+      scrollbar-width: thin;
     }
 
     /* A wide table scrolls alone, and the page does not. */
@@ -447,6 +448,7 @@
       /* 12 rows with one line, without the line below the last one: the edge of the box is there. */
       max-block-size: 31.875rem;
       overflow: auto;
+      scrollbar-width: none;
       scroll-padding-block: 2.25rem;
 
       & > table > thead {

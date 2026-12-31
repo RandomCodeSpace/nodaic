@@ -4,6 +4,7 @@ import { ActionDialog } from './action-dialog.tsx';
 import { Button, IconButton } from './button.tsx';
 import { MinusIcon, PlusIcon } from './icons.tsx';
 import type { LightboxProps } from './lightbox.tsx';
+import { useScrollMark } from './use-scroll-mark.ts';
 import { withRef } from './with-ref.ts';
 import { useWords } from './words.tsx';
 
@@ -19,6 +20,7 @@ export const LightboxDialog = withRef(function LightboxDialog<Label extends stri
   }: LightboxProps<Label, Alt> & { noButton?: boolean },
   ref: ForwardedRef<HTMLButtonElement>,
 ): ReactElement {
+  useScrollMark();
   const words = useWords();
   const [local, setLocal] = useState(defaultValue);
   const [zoom, setZoom] = useState(1);

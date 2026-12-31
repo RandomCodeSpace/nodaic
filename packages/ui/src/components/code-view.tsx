@@ -52,6 +52,7 @@ import { cx } from './cx.ts';
 import type { NativeProps } from './native-props.ts';
 import { Note } from './note.tsx';
 import { oneOf } from './one-of.ts';
+import { useScrollMark } from './use-scroll-mark.ts';
 import { Skeleton } from './skeleton.tsx';
 import { useJoinedRef } from './use-joined-ref.ts';
 import { useLayoutEffect } from './use-layout-effect.ts';
@@ -287,6 +288,7 @@ const numberOf = (event: MouseEvent): number | undefined => {
 };
 
 function View(props: ViewProps): ReactElement {
+  useScrollMark();
   const { lines, gone, wrap, added, removed, tokens, html, line, jump, onSelectedChange, marks, current } =
     props;
   const words = useCodeWords();

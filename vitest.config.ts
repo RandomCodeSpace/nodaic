@@ -48,9 +48,11 @@ export default defineConfig({
             headless: true,
             screenshotFailures: false,
             // Pictures for the eye have two pixels for each one of the page.
-            provider: playwright(
-              process.env['VITE_SHOTS'] ? { contextOptions: { deviceScaleFactor: 2 } } : {},
-            ),
+            provider: playwright({
+              // Playwright hides all scroll bars. A person has them.
+              launchOptions: { ignoreDefaultArgs: ['--hide-scrollbars'] },
+              ...(process.env['VITE_SHOTS'] ? { contextOptions: { deviceScaleFactor: 2 } } : {}),
+            }),
             instances: [{ browser: 'chromium' }, { browser: 'firefox' }, { browser: 'webkit' }],
           },
         },

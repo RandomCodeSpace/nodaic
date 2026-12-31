@@ -88,10 +88,21 @@ put a file that more components need into the result one time.
 
 `page.css` has the rules for the page itself: the background, the font of `body`, the scrollbars, the color of a
 selection and `box-sizing` for all elements. Leave it out if your application has its own rules. The components keep
-their design. Only a scrollbar in a component looks as the scrollbars of your page.
+their design.
 
 Without `page.css`, the components are light until you set `data-nd-scheme` on the `html` element. See
 [Looks and schemes](looks.md).
+
+## Scroll bars
+
+At rest, a scroll bar of Nodaic shows nothing. While the content moves, a small mark shows the place. It always has the
+same size. The pointer can take the bar as any other. `page.css` gives the same bar to the page and to each box of your
+application that scrolls.
+
+- A phone keeps the bar of its system. If a person wants more contrast, the browser shows its own bar.
+- Firefox has no such mark. It shows a thin, quiet bar.
+- `scrollbar-color` on your page switches this bar off, also in the components. The browser then uses your color.
+- In a page without a script of Nodaic, the bar of the page shows its mark always.
 
 ## Find the file of a family
 

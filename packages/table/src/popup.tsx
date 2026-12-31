@@ -1,6 +1,6 @@
 import { Popover } from '@base-ui/react/popover';
 import { Button, usePortalContainer } from '@nodaic/ui';
-import { openAs, ownKeys, usePopup } from '@nodaic/ui/internal';
+import { openAs, ownKeys, usePopup, useScrollMark } from '@nodaic/ui/internal';
 import type { ReactElement, ReactNode } from 'react';
 
 interface PopupProps {
@@ -13,6 +13,7 @@ interface PopupProps {
 
 /** A button that opens a small panel. `Popover` of `@nodaic/ui` can replace this file. */
 export function Popup({ label, count, children }: PopupProps): ReactElement {
+  useScrollMark();
   const container = usePortalContainer();
   const { root } = usePopup({});
   return (

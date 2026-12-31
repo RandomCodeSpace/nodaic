@@ -73,7 +73,6 @@
     padding: 0.1875rem;
     overflow-x: auto;
     scrollbar-width: thin;
-    scrollbar-color: var(--nd-line-strong) transparent;
   }
 
   .nd-chart-key {

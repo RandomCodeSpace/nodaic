@@ -6,6 +6,7 @@ import { Part, parts, useFollow, whole } from './code-text.tsx';
 import { CopyButton } from './copy-button.tsx';
 import { cx } from './cx.ts';
 import type { NativeProps } from './native-props.ts';
+import { useScrollMark } from './use-scroll-mark.ts';
 import { Spinner } from './spinner.tsx';
 import { useScrollStop } from './use-scroll-stop.ts';
 import { withRef } from './with-ref.ts';
@@ -53,6 +54,7 @@ export const ShellBlock = withRef(function ShellBlock(
   }: ShellBlockProps,
   ref: ForwardedRef<HTMLDivElement>,
 ): ReactElement {
+  useScrollMark();
   const words = useWords();
   const scroll = useRef<HTMLDivElement>(null);
   const most = heightOf(height);

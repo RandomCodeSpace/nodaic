@@ -36,6 +36,7 @@ import { oneOf } from './one-of.ts';
 import type { Title } from './closed-types.ts';
 import { popupTarget } from './place-beside.ts';
 import { ask, finalOf, useBack, type Closing, type FinalFocus, type OpenDetails } from './popup.ts';
+import { useScrollMark } from './use-scroll-mark.ts';
 import { usePortalContainer } from './theme.tsx';
 import { useJoinedRef } from './use-joined-ref.ts';
 
@@ -309,6 +310,8 @@ function List({
       window.removeEventListener('resize', resize);
     };
   }, [update, control, point]);
+
+  useScrollMark();
 
   const titleId = `${id}title`;
   const attributes = {

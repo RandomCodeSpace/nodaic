@@ -11,6 +11,7 @@
     & pre {
       margin: 0;
       overflow: auto;
+      scrollbar-width: thin;
       padding-block: 0.625rem;
       font: var(--nd-text-s) / 1.3125rem var(--nd-font-mono);
 

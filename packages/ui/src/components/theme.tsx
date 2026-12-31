@@ -14,6 +14,7 @@ import {
 import { copyLook } from './copy-look.ts';
 import { cx } from './cx.ts';
 import { PortalContext } from './portal-context.ts';
+import { useScrollMark } from './use-scroll-mark.ts';
 import { withRef } from './with-ref.ts';
 import type { NativeProps } from './native-props.ts';
 
@@ -79,6 +80,7 @@ export const Theme = withRef(function Theme(
   { look, scheme, motion, className, children, ...rest }: ThemeProps,
   ref: ForwardedRef<HTMLDivElement>,
 ): ReactElement {
+  useScrollMark();
   const near = useContext(PortalContext);
   const outer = useContext(ThemeContext);
   const layer = near ?? outer?.layer ?? null;

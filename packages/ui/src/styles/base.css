@@ -93,10 +93,34 @@
     color-scheme: light dark;
   }
 
+  /* The build puts the rules of `scroll-bar.css` here. The last ones have no class: they are in a text. */
+  .nd,
+  .nd pre,
+  .nd table,
+  .nd math,
+  .nd mjx-container,
+  .nd .katex-display {
+    --nd-bars: own;
+  }
+
   /* For `Spinner` and for a button that is busy */
   @keyframes nd-turn {
     to {
       rotate: 1turn;
     }
   }
+}
+
+/* The place of the mark in a scroll bar. Not for what is in the box: a new value would give new styles to all of it. */
+@property --nd-scroll-at {
+  syntax: '<percentage>';
+  inherits: false;
+  initial-value: 0%;
+}
+
+/* The content moves now. */
+@property --nd-scrolls {
+  syntax: '<number>';
+  inherits: false;
+  initial-value: 0;
 }

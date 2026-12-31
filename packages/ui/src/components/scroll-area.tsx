@@ -3,6 +3,7 @@ import type { Name } from './closed-types.ts';
 import { cx } from './cx.ts';
 import { withRef } from './with-ref.ts';
 import type { NativeProps } from './native-props.ts';
+import { ScrollMark } from './use-scroll-mark.ts';
 import { ScrollMore, type MoreBelow } from './scroll-more.tsx';
 export interface ScrollAreaProps<Label extends string = string> extends NativeProps<'section'> {
   /** The name of the area, for a screen reader. */
@@ -31,6 +32,7 @@ export const ScrollArea = withRef(function ScrollArea<Label extends string>(
     >
       {children}
       {more ? <ScrollMore text={more} /> : null}
+      <ScrollMark />
     </section>
   );
 });

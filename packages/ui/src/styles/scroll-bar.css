@@ -1,0 +1,57 @@
+/*
+ * Each scroll bar. At rest, nothing of it shows. While the content moves, one small mark goes from the top to the end of
+ * the bar. Its size never changes, also if the content gets longer in the meantime.
+ *
+ * The native thumb stays, without a color. So the bar moves, and a pointer takes it, as each bar of the browser. The mark
+ * is a picture in this thumb: its place in it is `--nd-scroll-at`, see `scroll-mark.ts`.
+ *
+ * No CSS file has these rules. The build puts them where a rule has `--nd-bars: own`, and `:--bar` is the selector of that
+ * rule: see `addBars` in `scripts/closed-css.ts`. `scrollbar-width` and `scrollbar-color` switch them off, so only a browser
+ * without them gets these two properties. TRAP: a phone has a bar of the system over the page. With one of these rules, it
+ * gets a wide one that takes room.
+ */
+@layer nodaic.base {
+  @media (hover: hover) and (pointer: fine) and (forced-colors: none) and (prefers-contrast: no-preference) {
+    :--bar::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+
+    :--bar::-webkit-scrollbar-track,
+    :--bar::-webkit-scrollbar-corner {
+      background: transparent;
+    }
+
+    :--bar::-webkit-scrollbar-thumb:vertical {
+      --nd-scroll-at: inherit;
+      --nd-bar-ink: transparent;
+      min-height: 28px;
+      border: solid transparent;
+      border-width: 10px 3px;
+      background: linear-gradient(var(--nd-bar-ink) 0 0) center var(--nd-scroll-at) / 2px 8px no-repeat
+        content-box;
+    }
+
+    /* Safari draws a bar again only if a value of the box itself is new. */
+    :--bar[data-nd-scrolls] {
+      --nd-scrolls: 1;
+    }
+
+    :--bar[data-nd-scrolls]::-webkit-scrollbar-thumb:vertical {
+      --nd-bar-ink: color-mix(in srgb, var(--nd-ink) 24%, transparent);
+    }
+
+    :--bar::-webkit-scrollbar-thumb:horizontal {
+      --nd-bar-ink: color-mix(in srgb, var(--nd-ink) 7%, transparent);
+      min-width: 28px;
+      border: 2px solid transparent;
+      border-radius: 4px;
+      background: var(--nd-bar-ink) content-box;
+    }
+
+    :--bar::-webkit-scrollbar-thumb:hover,
+    :--bar::-webkit-scrollbar-thumb:active {
+      --nd-bar-ink: color-mix(in srgb, var(--nd-ink) 50%, transparent);
+    }
+  }
+}
