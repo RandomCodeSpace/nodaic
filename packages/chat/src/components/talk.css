@@ -882,10 +882,10 @@
     overflow: hidden;
     text-overflow: ellipsis;
 
-    /* A short time such as "0s" is too narrow for a finger. */
+    /* With its arrow, also a short time such as "0s" has the width for a finger. */
     &:is(button) {
       @media (pointer: coarse) {
-        min-inline-size: 2.75rem;
+        min-inline-size: 1.625rem;
       }
     }
 
