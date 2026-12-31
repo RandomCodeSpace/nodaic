@@ -161,7 +161,7 @@ export const styleFiles = {
     workspace: 'base button edge-bar icons resize-handle scroll-more shell',
   },
   chat: {
-    composer: 'base composer-live ui/button ui/button-group ui/dot ui/duration ui/flow ui/icons ui/kbd ui/menu ui/meters ui/spinner ui/tone ui/tooltip ui/visually-hidden',
+    composer: 'base composer-live ui/button ui/button-group ui/dot ui/duration ui/flow ui/icons ui/kbd ui/menu ui/meters ui/scroll-more ui/spinner ui/tone ui/tooltip ui/visually-hidden',
     'composer-live': 'base',
     conversation: 'base message turn-line ui/edge-bar ui/flash ui/icons ui/visually-hidden',
     'conversation-list': 'base ui/dot ui/icons ui/nav ui/tone',

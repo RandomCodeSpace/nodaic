@@ -444,6 +444,28 @@ describe('the height of a high question', () => {
   });
 });
 
+describe('a sign that more of the question is below', () => {
+  const more = page.getByText('More below');
+  test.each([
+    [900, 700],
+    [390, 700],
+  ])('shows until the end, %i x %i', async (width, height) => {
+    await page.viewport(width, height);
+    const screen = await render(<Asks ask={{ question: lines, field: false }} />);
+    await expect.element(more).toBeVisible();
+    const above = find('.nd-composer-above');
+    expect(above.scrollTop).toBe(0);
+    await more.click();
+    expect(above.scrollTop).toBeGreaterThan(40);
+    expect(answer).not.toHaveBeenCalled();
+    above.scrollTo({ top: above.scrollHeight });
+    await expect.element(more).not.toBeVisible();
+    await expectNoFaults();
+    await screen.rerender(<Asks />);
+    await expect.element(more).not.toBeVisible();
+  });
+});
+
 const edge = (): string => getComputedStyle(find('.nd-composer-above')).backgroundImage;
 
 test('a line stands above the buttons only while a question without a text scrolls', async () => {

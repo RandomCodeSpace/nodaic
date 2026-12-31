@@ -97,7 +97,7 @@ export function useSaidQuestion(
     if (!ask || !text) return;
     const words = live
       ? [live.state, live.text].filter(Boolean).join(': ')
-      : text.form?.querySelector('.nd-composer-above')?.textContent.slice(0, mostSaid);
+      : text.form?.querySelector('.nd-composer-over')?.textContent.slice(0, mostSaid);
     if (words) announce(text, words);
   }, [ask, live, area]);
 }

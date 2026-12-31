@@ -71,6 +71,7 @@ export { useHidden } from './components/use-hidden.ts';
 export { useLayoutEffect } from './components/use-layout-effect.ts';
 export { giveBarWidth, watchScroll } from './components/scroll-mark.ts';
 export { useScrollMark } from './components/use-scroll-mark.ts';
+export { ScrollMore } from './components/scroll-more.tsx';
 export { useScrollStop } from './components/use-scroll-stop.ts';
 export { onSomethingElse } from './components/something-else.ts';
 export { still, type Still } from './components/still.ts';

@@ -73,4 +73,35 @@
   [data-more]:not(#nd) {
     scroll-padding-block-end: 2.75rem;
   }
+
+  /* A soft edge while something is above or below: for a `ScrollArea`, and for the question of a message field. */
+  @supports (animation-timeline: scroll()) {
+    .nd-scroll-fade:not(:focus-visible) {
+      /* This rule also makes layers, so it is there only together with the mask: `styles/fade.css`. */
+      overscroll-behavior: var(--nd-fade-on) contain;
+      mask-image: var(--nd-fade-on)
+        linear-gradient(
+          to bottom,
+          transparent,
+          #000 min(1.5rem, var(--nd-fade-start)),
+          #000 calc(100% - min(1.5rem, var(--nd-fade-end))),
+          transparent
+        );
+      animation:
+        nd-fade-start 1ms linear both,
+        nd-fade-end 1ms linear both,
+        nd-fade-on 1ms linear both;
+      animation-timeline: scroll(self block);
+      animation-range:
+        0 calc(100% + 1px),
+        0 100%,
+        0 calc(100% + 1px);
+    }
+
+    /* The words at the lower edge have a ground, so only the upper edge is soft. */
+    .nd-scroll-fade[data-more]:not(:focus-visible) {
+      mask-image: var(--nd-fade-on)
+        linear-gradient(to bottom, transparent, #000 min(1.5rem, var(--nd-fade-start)));
+    }
+  }
 }
