@@ -14,8 +14,9 @@ at the start.
 Letters are a name in the chosen folder. `onTextChange` gives each change, so you can filter the folders below the field. A text
 that starts with `/`, `~` or a drive takes the place of the path. It counts only after Enter or a press on "Open".
 
-`onValueChange` gets the new path. The field does not know if a folder exists. If you refuse a path, keep the old `value` and say why,
-for example with the `error` of a [Field](field.md) around it.
+`onValueChange` gets the new path. The field does not know if a folder exists. If you refuse a path, keep the old `value` and say why
+with the `error` of a [Field](field.md) around it. The words stay in the field, so a person can correct them. In a name, `..` is the
+folder above.
 
 ## Use the keyboard
 

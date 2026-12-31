@@ -1,6 +1,7 @@
 'use client';
 
 import {
+  useEffect,
   useRef,
   useState,
   type ForwardedRef,
@@ -14,7 +15,7 @@ import { cx } from './cx.ts';
 import { useFieldControl } from './field.tsx';
 import { Menu, MenuItem } from './menu.tsx';
 import type { NativeProps } from './native-props.ts';
-import { awayFor, isWhole, joinPath, partsOf, type PathPart } from './path-parts.ts';
+import { awayFor, isWhole, partsOf, pathTo, type PathPart } from './path-parts.ts';
 import { useJoinedRef } from './use-joined-ref.ts';
 import { useLayoutEffect } from './use-layout-effect.ts';
 import { withRef } from './with-ref.ts';
@@ -28,7 +29,10 @@ export interface PathFieldProps<Label extends string = string> extends Omit<
   label: Name<Label>;
   /** The path, for example `/home/ada/notes`. Its last part is the chosen one. */
   value: string;
-  /** The person pressed a part, or opened what they wrote. The application can also refuse it: then it keeps `value`. */
+  /**
+   * The person pressed a part, or opened what they wrote. The application can also refuse it: then it keeps `value`, and the
+   * words stay in the field.
+   */
   onValueChange: (path: string) => void;
   /** Runs for each letter, for example to filter the folders below the field. It gets an empty text when the words go away. */
   onTextChange?: ((text: string) => void) | undefined;
@@ -103,11 +107,20 @@ export const PathField = withRef(function PathField<Label extends string>(
     setOf(value);
     setText('');
   }
+  // The last words that the application knows
+  const told = useRef('');
+  useEffect(() => {
+    if (text === told.current) return;
+    // A new path took the words away.
+    told.current = text;
+    onTextChange?.(text);
+  }, [text, onTextChange]);
   const parts = partsOf(value);
   const away = useAway(root, parts, value);
   const whole = isWhole(text);
   const write = (next: string): void => {
     setText(next);
+    told.current = next;
     onTextChange?.(next);
   };
   const go = (path: string): void => {
@@ -118,7 +131,11 @@ export const PathField = withRef(function PathField<Label extends string>(
   };
   const open = (): void => {
     const wanted = text.trim();
-    if (wanted !== '') go(whole ? wanted : joinPath(value, wanted));
+    if (wanted === '') return;
+    const path = whole ? wanted : pathTo(value, wanted);
+    // The words stay until the path changes, so a person can correct what the application refuses.
+    if (path === value) go(path);
+    else onValueChange(path);
   };
   const buttons = (): HTMLElement[] => [
     ...(root.current?.querySelectorAll<HTMLElement>('.nd-path-more, .nd-path-press') ?? []),

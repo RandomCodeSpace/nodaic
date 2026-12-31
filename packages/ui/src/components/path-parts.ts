@@ -26,6 +26,15 @@ export function joinPath(base: string, name: string): string {
   return base.endsWith(separator) ? base + name : base + separator + name;
 }
 
+/** The path that a person means with a name in `base`: `..` is the folder above, also in `../notes`. */
+export function pathTo(base: string, name: string): string {
+  let path = base;
+  for (const part of name.split(separatorOf(base)))
+    if (part === '..') path = partsOf(path).at(-2)?.path ?? path;
+    else if (part !== '' && part !== '.') path = joinPath(path, part);
+  return path;
+}
+
 /** It starts at the root, at the home folder or at a drive, so it does not belong to the path before it. */
 export const isWhole = (text: string): boolean => /^(?:[/\\~]|[A-Za-z]:[/\\])/.test(text);
 

@@ -2,7 +2,7 @@ import { useState, type ReactElement } from 'react';
 import { afterEach, beforeEach, expect, onTestFinished, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
-import { PathField } from '../src/index.ts';
+import { Field, PathField } from '../src/index.ts';
 import { finger } from './finger.ts';
 import { expectNoFaults, setLook } from './setup.ts';
 
@@ -94,6 +94,27 @@ test('Backspace that stays down takes away the words, and does not leave the fol
   expect(change).not.toHaveBeenCalled();
   await userEvent.keyboard('{Backspace}');
   expect(change.mock.calls).toEqual([['/home/ada']]);
+});
+
+test('the words stay when the application refuses the path, and go away with a new path', async () => {
+  const change = vi.fn<(path: string) => void>();
+  const type = vi.fn<(text: string) => void>();
+  const field = (value: string): ReactElement => (
+    <Field label="Where" error="This folder does not exist.">
+      <PathField label="Folder" value={value} onValueChange={change} onTextChange={type} />
+    </Field>
+  );
+  const screen = await render(field('/home/ada'));
+  const words = page.getByRole('textbox');
+  await userEvent.type(words, '../x{Enter}');
+  expect(change.mock.calls).toEqual([['/home/x']]);
+  await expect.element(words).toHaveValue('../x');
+  await expect.element(words).toHaveAccessibleDescription('This folder does not exist.');
+  expect(type.mock.lastCall).toEqual(['../x']);
+  await screen.rerender(field('/home/x'));
+  await expect.element(words).toHaveValue('');
+  expect(type.mock.lastCall).toEqual(['']);
+  expect(type).toHaveBeenCalledTimes(5);
 });
 
 test('the parts are one stop, and the arrow keys go between them and the words', async () => {
