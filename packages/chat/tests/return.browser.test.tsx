@@ -130,7 +130,11 @@ describe.skipIf(!Activity)('a kept page that comes back', () => {
     ['CodeFiles', '.nd-listing', 1, files],
   ];
   const orders: Order[] = ['after', 'before'];
-  test.each(orders.flatMap((order) => parts.map((part) => [...part, order] as const)))(
+  test.each(
+    orders.flatMap((order) =>
+      parts.map(([name, selector, most, part]) => [name, selector, most, part, order] as const),
+    ),
+  )(
     'has the same picture at once, and React does not draw it again and again: %s, box %5$s',
     async (_, selector, most, part, order) => {
       let draws = 0;
