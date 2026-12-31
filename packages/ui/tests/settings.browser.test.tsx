@@ -255,11 +255,15 @@ describe('Setting', () => {
   test('a change of one setting writes nothing in the others', async () => {
     await render(<Many />);
     const [, , other] = all('.nd-switch');
-    const writes = new MutationObserver(() => undefined);
+    const written: (string | null)[] = [];
+    const writes = new MutationObserver((records) => {
+      written.push(...records.map(({ attributeName }) => attributeName));
+    });
+    onTestFinished(() => writes.disconnect());
     if (other) writes.observe(other, { attributes: true });
     await page.getByRole('switch', { name: 'Rule 0' }).click({ force: true });
     await expect.element(page.getByRole('switch', { name: 'Rule 0' })).toBeChecked();
-    expect(writes.takeRecords()).toEqual([]);
+    expect(written).toEqual([]);
     // Each press gets the newest function of the application.
     await page.getByRole('switch', { name: 'Rule 2' }).click({ force: true });
     await expect.element(page.getByRole('switch', { name: 'Rule 0' })).toBeChecked();
