@@ -119,14 +119,15 @@ file of the family. All icons are in `icons.css`.
 | `icons.css` | All icons |
 | `input.css` | `TextInput`, `TextArea`, `SearchInput` |
 | `line-remark.css` | `LineRemark`, `LineRemarkField` |
-| `list.css` | `List`, `ListItem` |
+| `list.css` | `List`, `ListCell`, `ListItem` |
 | `menu.css` | `Menu`, `MenuItem`, `MenuSeparator`, `MenuGroup`, `MenuContent`, `MenuFoot`, `MenuCheckboxItem`, `MenuRadioGroup`, `MenuSubmenu` |
-| `meters.css` | `SegmentMeter`, `GroupMeter`, `ShareMeter`, `ForecastMeter`, `DiffMeter`, `MeterKey`, `ForecastKey` |
+| `meters.css` | `SegmentMeter`, `GroupMeter`, `ShareMeter`, `ForecastMeter`, `DiffMeter`, `MeterColor`, `MeterKey`, `ForecastKey` |
 | `nav.css` | `NavTabs`, `NavList`, `NavItem` |
 | `progress.css` | `Progress`, `Meter` |
 | `prose.css` | `Prose`, `ProseTable` |
 | `row.css` | `Row`, `RowList`, `RowArea`, `RowGroup` |
 | `row-ground.css` | `RowGround`, `RowPress` |
+| `setting.css` | `Setting`, `SettingGroup` |
 | `shell.css` | `Shell`, `RailButton`, `Bar`, `Spacer` |
 | `slider.css` | `Slider`, `RangeSlider` |
 | `timeline.css` | `Timeline`, `TimelineItem` |
