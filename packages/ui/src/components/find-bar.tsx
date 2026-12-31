@@ -1,7 +1,5 @@
 'use client';
 
-import { ArrowDownIcon, ArrowUpIcon, CloseIcon, IconButton } from '@nodaic/ui';
-import { isOff, onPage, useLayoutEffect } from '@nodaic/ui/internal';
 import {
   useEffect,
   useImperativeHandle,
@@ -13,11 +11,22 @@ import {
   type RefObject,
 } from 'react';
 import { flushSync } from 'react-dom';
-import type { Found } from './use-talk-marks.ts';
-import { useChatWords } from './words.tsx';
+import { Button, IconButton } from './button.tsx';
+import type { FindWords } from './find-words.ts';
+import { ArrowDownIcon, ArrowUpIcon, CloseIcon } from './icons.tsx';
+import { isOff } from './off.ts';
+import { onPage } from './page-events.ts';
+import { useLayoutEffect } from './use-layout-effect.ts';
 
-// The search of the browser finds only what is in the page, and a long list has only what is near the view there. So the
-// conversation has its own search, which opens with the same keys. With the keys in its field, the one of the browser opens.
+// The search of the browser finds only what is in the page, and a long list has only what is near the view there. So such a list
+// has its own search, which can open with the same keys. With the keys in its field, the one of the browser opens.
+
+/** What "Find" found. */
+export interface Found {
+  count: number;
+  /** The one in view, from 1. It is 0 without a hit. */
+  at: number;
+}
 
 export interface FindControl {
   open: () => void;
@@ -30,10 +39,11 @@ const isFindKey = ({ key, ctrlKey, metaKey, altKey, shiftKey }: globalThis.Keybo
 const isNextKey = ({ key, ctrlKey, metaKey, altKey }: globalThis.KeyboardEvent): boolean =>
   key === 'F3' || ((ctrlKey || metaKey) && !altKey && key.toLowerCase() === 'g');
 
-/** The key is for this part of the page: the focus is in it, or nowhere. */
-function isFor(root: Element | null | undefined, target: EventTarget | null): root is Element {
+/** The key is for this part of the page: the focus is in it. With `alone`, also if the focus is nowhere. */
+function isFor(root: Element | null | undefined, target: EventTarget | null, alone: boolean): boolean {
   if (!root || isOff(root) || root.closest('[hidden]') || !(target instanceof Element)) return false;
-  return target === document.body || target === document.documentElement || root.contains(target);
+  const isNowhere = target === document.body || target === document.documentElement;
+  return root.contains(target) || (alone && isNowhere);
 }
 
 const roomAttribute = 'data-nd-find-room';
@@ -46,16 +56,30 @@ function leaveRoom(view: HTMLElement | null): void {
   view.scrollTop = scrollTop - (before - view.scrollHeight);
 }
 
-export function TalkFind({
+/** The bar of a search. `find` marks the hits and goes to one of them, and the bar shows its place and the count. */
+export function FindBar({
   view,
+  label,
+  words,
+  className,
+  alone = false,
   control,
   keys,
   find,
   findNext,
   place,
   missing,
+  onRetry,
 }: {
+  /** The box that scrolls. The keys count in it and in the parts beside it. */
   view: RefObject<HTMLElement | null>;
+  /** The name of the field. */
+  label: string;
+  words: FindWords & { close: string; tryAgain: string };
+  /** The class of the box around the bar. It says where the bar stands. */
+  className: string;
+  /** The only search of the page: its keys also count while nothing has the focus. */
+  alone?: boolean;
   control: Ref<FindControl>;
   /** The keys of the browser open it. */
   keys: boolean;
@@ -65,9 +89,10 @@ export function TalkFind({
   /** Where the hit in view is. */
   place: () => DOMRect | undefined;
   /** The list has only a part of the entries. `loads`: the others come. */
-  missing: 'loads' | 'failed' | undefined;
+  missing?: 'loads' | 'failed' | undefined;
+  /** Loads the part that failed again. */
+  onRetry?: (() => void) | undefined;
 }): ReactElement | null {
-  const words = useChatWords();
   const [shown, setShown] = useState(false);
   const [text, setText] = useState('');
   const [found, setFound] = useState<Found>({ count: 0, at: 0 });
@@ -117,14 +142,18 @@ export function TalkFind({
     if (!keys) return undefined;
     return onPage('keydown', (event) => {
       const now = latest.current;
-      if (event.defaultPrevented || !isFor(view.current?.parentElement, event.target)) return;
+      if (
+        event.defaultPrevented ||
+        !isFor(alone ? view.current?.parentElement : view.current, event.target, alone)
+      )
+        return;
       // A second press gives the search of the browser.
       if (isFindKey(event) && event.target !== field.current) now.open();
       else if (now.shown && isNextKey(event)) now.move(event.shiftKey ? -1 : 1);
       else return;
       event.preventDefault();
     });
-  }, [keys, view]);
+  }, [keys, view, alone]);
 
   if (!shown) return null;
   const press = (event: KeyboardEvent): void => {
@@ -143,49 +172,58 @@ export function TalkFind({
       : isNothing
         ? missing === 'loads'
           ? words.searching
-          : missing === 'failed'
-            ? words.notAllLoaded
-            : words.noResult
+          : words.noResult
         : null;
   return (
-    // oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- the keys of the field and of its buttons
-    <search ref={bar} className="nd-talk-find nd" aria-label={words.find} onKeyDown={press}>
-      <input
-        ref={field}
-        type="text"
-        className="nd-talk-find-field nd"
-        aria-label={words.find}
-        placeholder={words.find}
-        value={text}
-        enterKeyHint="search"
-        autoComplete="off"
-        spellCheck={false}
-        onChange={({ target }) => {
-          setText(target.value);
-          setFound(find(target.value));
-        }}
-      />
-      <output
-        className="nd-talk-find-count nd"
-        data-tone={isNothing && missing !== 'loads' ? 'danger' : undefined}
-        title={missing === 'failed' ? words.notAllLoaded : undefined}
-      >
-        {count}
-      </output>
-      <IconButton
-        size="small"
-        label={words.previousHit}
-        disabled={found.count === 0}
-        onClick={() => move(-1)}
-      >
-        <ArrowUpIcon />
-      </IconButton>
-      <IconButton size="small" label={words.nextHit} disabled={found.count === 0} onClick={() => move(1)}>
-        <ArrowDownIcon />
-      </IconButton>
-      <IconButton size="small" label={words.close} onClick={close}>
-        <CloseIcon />
-      </IconButton>
-    </search>
+    <div className={className}>
+      {/* oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- the keys of the field and of its buttons */}
+      <search ref={bar} className="nd-find-bar nd" aria-label={label} onKeyDown={press}>
+        <input
+          ref={field}
+          type="text"
+          className="nd-find-bar-field nd"
+          aria-label={label}
+          placeholder={label}
+          value={text}
+          enterKeyHint="search"
+          autoComplete="off"
+          spellCheck={false}
+          onChange={({ target }) => {
+            setText(target.value);
+            setFound(find(target.value));
+          }}
+        />
+        <output
+          className="nd-find-bar-count nd"
+          data-tone={isNothing && missing !== 'loads' ? 'danger' : undefined}
+        >
+          {count}
+        </output>
+        <IconButton
+          size="small"
+          label={words.previousHit}
+          disabled={found.count === 0}
+          onClick={() => move(-1)}
+        >
+          <ArrowUpIcon />
+        </IconButton>
+        <IconButton size="small" label={words.nextHit} disabled={found.count === 0} onClick={() => move(1)}>
+          <ArrowDownIcon />
+        </IconButton>
+        <IconButton size="small" label={words.close} onClick={close}>
+          <CloseIcon />
+        </IconButton>
+        {missing === 'failed' && text.trim() !== '' ? (
+          <output className="nd-find-bar-lost nd" data-tone="danger">
+            {words.notAllLoaded}
+            {onRetry ? (
+              <Button variant="link" size="small" onClick={onRetry}>
+                {words.tryAgain}
+              </Button>
+            ) : null}
+          </output>
+        ) : null}
+      </search>
+    </div>
   );
 }

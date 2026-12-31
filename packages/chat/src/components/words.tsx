@@ -1,9 +1,10 @@
 'use client';
 
-import { countText, createWords } from '@nodaic/ui/internal';
+import { countText, createWords, findEnglish } from '@nodaic/ui/internal';
 
 /** The texts that the components have of their own. */
 export const chatEnglish = {
+  ...findEnglish,
   actionsFor: (title: string): string => `Actions for ${title}`,
   addFiles: 'Add files',
   again: 'Answer again',
@@ -33,22 +34,13 @@ export const chatEnglish = {
   messageFailed: 'This message failed.',
   moreTools: 'More tools',
   newMessages: (count: number): string => `${countText(count)} new ${count === 1 ? 'message' : 'messages'}`,
-  nextHit: 'Next place',
   noConversations: 'No conversations yet.',
-  noResult: 'No result',
-  /** The search looked only at a part of the messages. */
-  notAllLoaded: 'Not all loaded',
   notShown: 'This part cannot be shown.',
   notLoaded: 'The messages could not be loaded.',
   older: 'Older',
-  placeOf: (place: number, count: number): string => `${String(place)} of ${String(count)}`,
-  /** The other messages come, so the count can be larger. */
-  placeOfMore: (place: number, count: number): string => `${String(place)} of ${String(count)}+`,
-  previousHit: 'Previous place',
   readMessages: (count: number): string => `${countText(count)} messages read`,
   removeFile: (name: string): string => `Remove ${name}`,
   running: 'Running',
-  searching: 'Searching',
   selectionActions: 'Actions for the selected text',
   send: 'Send',
   sendOptions: 'More ways to send',

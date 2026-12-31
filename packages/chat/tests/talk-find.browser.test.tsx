@@ -229,6 +229,9 @@ describe('the search of a conversation', () => {
     await userEvent.keyboard('{Control>}a{/Control}Question 2 ');
     await expect.element(page.getByText('Not all loaded')).toBeVisible();
     await expectNoFaults();
+    // The count is not the last word, and a person can try again.
+    await page.getByRole('button', { name: 'Try again' }).last().click();
+    await expect.poll(() => waits.length).toBe(1);
   });
 
   test('new entries change the count, and the place stays', async () => {

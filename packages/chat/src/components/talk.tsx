@@ -18,6 +18,8 @@ import {
   type NearMemory,
   type NearPlace,
   late,
+  FindBar,
+  type FindControl,
 } from '@nodaic/ui/internal';
 import {
   Fragment,
@@ -50,7 +52,6 @@ import {
   type Touch,
 } from './talk-views.tsx';
 import { textOfAll, useCopyAll } from './talk-copy.ts';
-import { TalkFind, type FindControl } from './talk-find.tsx';
 import { isLong, startOf, type Voice } from './talk-said.ts';
 import { focusOn, focusPiece, useStops } from './talk-stops.ts';
 import { liveWords, wordsOf } from './talk-words.ts';
@@ -804,14 +805,21 @@ export function Conversation<Item extends Entry = Entry>({
           onAction={run}
         />
       ) : null}
-      <TalkFind
+      <FindBar
         view={view}
+        className="nd-talk-find nd"
+        label={words.find}
+        words={words}
+        alone
         control={finder}
         keys={search === 'keys' && !covered}
         find={find}
         findNext={marks.findNext}
         place={marks.place}
         missing={missing}
+        onRetry={() => {
+          for (const history of [older, newer]) if (history?.state === 'failed') history.onLoad();
+        }}
       />
       {covered ? <Over view={view}>{over}</Over> : null}
       {TalkRail ? (

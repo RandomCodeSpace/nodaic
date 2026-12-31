@@ -76,6 +76,7 @@ import type { CodeToken } from './code-token.tsx';
 import { cx } from './cx.ts';
 import type { DiffPlace, DiffSide } from './diff-lines.ts';
 import type { DiffHunk } from './diff-parse.ts';
+import { FindBar, type FindControl, type Found as Hits } from './find-bar.tsx';
 import { flash } from './flash.ts';
 import type { NativeProps } from './native-props.ts';
 import { nearMemory, type NearMemory, type NearPlace } from './near-view.ts';
@@ -124,6 +125,8 @@ export interface CodeFilesControl {
    * and a `step`, it goes to the next one or the one before. An empty text ends it. `at` is the present one, from one.
    */
   find: (text: string, step?: 1 | -1) => { at: number; count: number };
+  /** Opens a bar with a field for `find`, over the lines. */
+  openFind: () => void;
   /** Folds all files. The file that the reader looks at stays in view, and a remark with typed words stays below its head. */
   foldAll: () => void;
   /** Opens all files. */
@@ -219,6 +222,11 @@ export type CodeFilesProps<Label extends string = string> = CodeFilesBase<Label>
         /** The first file in view is a different one now. */
         onSeen?: ((path: string, group: string | undefined) => void) | undefined;
         control?: Ref<CodeFilesControl> | undefined;
+        /**
+         * The search of a browser finds only what is near the view. With `keys`, Ctrl+F and Cmd+F open the one of the view while the
+         * focus is in it, and a second press opens the one of the browser. Normally, only `openFind` opens it.
+         */
+        search?: 'keys' | 'none' | undefined;
       }
     | {
         /** In a text: as high as its lines. It shows 400 lines, and then a button that shows all. */
@@ -227,6 +235,7 @@ export type CodeFilesProps<Label extends string = string> = CodeFilesBase<Label>
         start?: undefined;
         onSeen?: undefined;
         control?: undefined;
+        search?: undefined;
       }
   );
 
@@ -304,6 +313,7 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
     start,
     onSeen,
     control,
+    search: searchBy = 'none',
     className,
     onClick,
     onKeyDown,
@@ -512,10 +522,14 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
     if (light && one && two) flushSync(() => setGoal({ file: id, first: one, last: two }));
     const head = headHeight(id);
     const { top, height } = view.getBoundingClientRect();
-    const isSeen = [from, to].every((at) => {
-      const box = drawn.rowOf(id, at)?.getBoundingClientRect();
-      return box !== undefined && box.top >= top + head && box.bottom <= top + height;
-    });
+    // A hit below the bar of the search is not seen.
+    const isFree = !letters || isClear(rangeIn(drawn.textsOf(id, from).at(-1), ...letters));
+    const isSeen =
+      isFree &&
+      [from, to].every((at) => {
+        const box = drawn.rowOf(id, at)?.getBoundingClientRect();
+        return box !== undefined && box.top >= top + head && box.bottom <= top + height;
+      });
     if (!isSeen) {
       const isTall = (to - from + 1) * 22 > (height - head) * 0.8;
       own.goTo(piece.key, {
@@ -534,6 +548,12 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
     if (light) for (let at = from; at <= Math.min(to, from + 60); at += 1) flash(drawn.rowOf(id, at) ?? null);
   };
 
+  const isClear = (hit: Range | undefined): boolean => {
+    const bar = viewOf()?.querySelector('.nd-listing-find > *')?.getBoundingClientRect();
+    if (!bar || !hit) return true;
+    const { top, bottom, left, right } = hit.getBoundingClientRect();
+    return top >= bar.bottom || bottom <= bar.top || left >= bar.right || right <= bar.left;
+  };
   const goToFile = (id: string): void => {
     latest.current.near.goTo(latest.current.items.find((piece) => piece.file === id)?.key ?? '', { to: 0 });
   };
@@ -605,8 +625,14 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
     return true;
   };
 
+  const finder = useRef<FindControl>(null);
+  const hitNow = (): DOMRect | undefined => {
+    const hit = results.current?.list[results.current.at];
+    const text = hit && drawn.textsOf(hit.file, hit.at).at(-1);
+    return hit && text && rangeIn(text, hit.from, hit.to)?.getBoundingClientRect();
+  };
   const results = useRef<{ text: string; plan: CodePlan; list: readonly Found[]; at: number }>(undefined);
-  const find = (text: string, step?: 1 | -1): { at: number; count: number } => {
+  const find = (text: string, step?: 1 | -1 | 0): Hits => {
     const expression = expressionOf(text);
     if (!expression) {
       results.current = undefined;
@@ -652,6 +678,7 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
       whole();
       return find(text, step);
     },
+    openFind: () => finder.current?.open(),
     foldAll: () => {
       whole();
       setAllFolds(true);
@@ -747,6 +774,21 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
           }
         : undefined;
   };
+
+  // The files changed during a search. The place of the reader stays, but the count must be true.
+  useLayoutEffect(() => {
+    const last = results.current;
+    const expression = last && expressionOf(last.text);
+    if (!last || !expression || last.plan === plan) return;
+    const old = last.list[last.at];
+    const list = findIn(plan.files.values(), expression);
+    const same = list.findIndex(
+      ({ file, at, from }) => file === old?.file && at === old.at && from === old.from,
+    );
+    const at = same < 0 ? Math.min(last.at, Math.max(list.length - 1, 0)) : same;
+    results.current = { text: last.text, plan, list, at };
+    finder.current?.show({ at: list.length === 0 ? 0 : at + 1, count: list.length });
+  }, [plan]);
 
   // A file changed. The engine holds the slice, and this holds the line, if a new line in the same slice moved it.
   const lastPlan = useRef(plan);
@@ -1358,6 +1400,22 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
       }}
     >
       <span ref={probe} className="nd-listing-probe nd" aria-hidden="true" />
+      {small ? null : (
+        <FindBar
+          view={near.view}
+          className="nd-listing-find nd"
+          label={words.findInFiles}
+          words={words}
+          control={finder}
+          keys={searchBy === 'keys'}
+          find={(text) => {
+            whole();
+            return find(text);
+          }}
+          findNext={(by) => find(results.current?.text ?? '', by)}
+          place={hitNow}
+        />
+      )}
       <div ref={near.body} className="nd-listing-body nd">
         {parts.map((part) => {
           const file = plan.files.get(part.file);

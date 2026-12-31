@@ -1,16 +1,11 @@
-import { useLayoutEffect, type NearRange } from '@nodaic/ui/internal';
+import { useLayoutEffect, type Found, type NearRange } from '@nodaic/ui/internal';
 import { useState, type RefObject } from 'react';
 import type { Entry } from './talk-entries.ts';
 import type { Piece } from './talk-plan.ts';
 import { countOf, rangeAt, rangesOf, showMarks } from './talk-marks.ts';
 import { saidOf, type Voice } from './talk-said.ts';
 
-/** What "Find" found. */
-export interface Found {
-  count: number;
-  /** The one in view, from 1. It is 0 without a hit. */
-  at: number;
-}
+export type { Found };
 
 interface Hit {
   /** The piece, and which of the hits in it. */

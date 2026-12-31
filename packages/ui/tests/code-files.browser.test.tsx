@@ -1408,6 +1408,107 @@ describe('a search', () => {
   });
 });
 
+const findKeys = (): Promise<void> => userEvent.keyboard('{Control>}f{/Control}');
+const findBar = (): DOMRect => find('search').getBoundingClientRect();
+/** The present hit is not below the bar. */
+const isHitFree = (): boolean => {
+  const [hit] = [...(CSS.highlights.get('nd-code-current') ?? [])];
+  if (!(hit instanceof Range)) return false;
+  const [one, other] = [hit.getBoundingClientRect(), findBar()];
+  return (
+    one.top >= other.bottom || one.bottom <= other.top || one.left >= other.right || one.right <= other.left
+  );
+};
+
+describe('the bar of the search', () => {
+  const field = page.getByRole('textbox', { name: 'Find in these files' });
+
+  test('opens from the application, shows the place, and gives the focus back', async () => {
+    const control = createRef<CodeFilesControl>();
+    await render(<View files={two} control={control} variant="sheet" />);
+    await rest();
+    fold('src/one.ts').focus();
+    const seen = topOf(firstLine());
+    control.current?.openFind();
+    await expect.element(field).toHaveFocus();
+    expect(topOf(firstLine())).toBeCloseTo(seen, 0);
+    // Below the head that stays there
+    expect(findBar().top - view().getBoundingClientRect().top).toBeGreaterThanOrEqual(32);
+    await userEvent.keyboard('line 4');
+    await expect.element(page.getByText('1 of 22', { exact: true })).toBeVisible();
+    await userEvent.keyboard('{Enter}{Enter}');
+    await expect.element(page.getByText('3 of 22', { exact: true })).toBeVisible();
+    await userEvent.keyboard('{Shift>}{Enter}{/Shift}');
+    await expect.element(page.getByText('2 of 22', { exact: true })).toBeVisible();
+    await expectNoFaults();
+    await scrollTo(1500);
+    expect(findBar().top - view().getBoundingClientRect().top).toBeCloseTo(38, 0);
+    await userEvent.keyboard('?');
+    await expect.element(page.getByText('No result')).toBeVisible();
+    await userEvent.keyboard('{Escape}');
+    await expect.element(field).not.toBeInTheDocument();
+    expect(document.activeElement).toBe(fold('src/one.ts'));
+  });
+
+  test('has the keys of the browser only if the application says so, and only for a focus in the view', async () => {
+    const taken: boolean[] = [];
+    const last = (event: KeyboardEvent): void => {
+      if (event.key === 'f') taken.push(event.defaultPrevented);
+      event.preventDefault();
+    };
+    document.addEventListener('keydown', last);
+    const screen = await render(<View files={two} />);
+    await rest();
+    view().focus();
+    await findKeys();
+    await screen.rerender(<View files={two} search="keys" />);
+    view().blur();
+    await findKeys();
+    view().focus();
+    await findKeys();
+    await expect.element(field).toHaveFocus();
+    // A second press is for the browser.
+    await findKeys();
+    expect(taken).toEqual([false, false, true, false]);
+    document.removeEventListener('keydown', last);
+  });
+
+  test('never covers a hit, also in the first line of a list that cannot scroll', async () => {
+    const control = createRef<CodeFilesControl>();
+    const text = `${'x'.repeat(100)} here`;
+    const files: CodeFile[] = [
+      { path: 'a.ts', code: Array.from({ length: 200 }, (_, at) => (at < 80 && at % 2 === 0 ? text : 'y')) },
+    ];
+    const screen = await render(<View files={files} control={control} wrap />);
+    await rest();
+    control.current?.openFind();
+    await userEvent.keyboard('here');
+    for (let at = 0; at < 12; at += 1) {
+      await frames(2);
+      expect(isHitFree(), String(at)).toBe(true);
+      await userEvent.keyboard('{Enter}');
+    }
+    await userEvent.keyboard('{Escape}');
+    expect(view().hasAttribute('data-nd-find-room')).toBe(false);
+    // The files change: the count is true, and the place stays.
+    control.current?.openFind();
+    await expect.element(page.getByText(/ of 40$/)).toBeVisible();
+    await screen.rerender(<View files={[...files, { path: 'b.ts', code: text }]} control={control} wrap />);
+    await expect.element(page.getByText(/ of 41$/)).toBeVisible();
+  });
+
+  test('has the complete width on a phone', async () => {
+    await page.viewport(340, 700);
+    const control = createRef<CodeFilesControl>();
+    await render(<View files={two} control={control} />);
+    await rest();
+    control.current?.openFind();
+    await expect.element(field).toBeVisible();
+    expect(findBar().width).toBeGreaterThanOrEqual(view().clientWidth - 16 - 32);
+    expect(findBar().right).toBeLessThanOrEqual(340);
+  });
+});
+
 describe('the colors', () => {
   test('come at rest, and only for what a person sees', async () => {
     const ask = vi.fn(({ text }: { text: string }) => [

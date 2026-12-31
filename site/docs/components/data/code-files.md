@@ -94,9 +94,13 @@ one column.
 | `goTo(file, lines?, side?)` | Goes to a file, a line or a range, and opens a folded file. `file` is a path, or a path and its group. If the line is not there yet, the view waits for it |
 | `nextChange(step?)` | Goes to the next change, or with -1 to the one before, also in a different file |
 | `foldAll()`, `openAll()` | Folds or opens all files. The file that the reader looks at stays in view |
+| `openFind()` | Opens a bar with a field for `find`, over the lines |
 | `find(text, step?)` | Marks a text in all files and goes to it. It gives the place and the number of all matches |
 
-The find function of the browser sees only the lines near the reader. So give the user a search with `find`.
+The find function of the browser sees only the lines near the reader. So give the user a search with `openFind`, or with `find` and
+a field of your own. The bar has the place and the number of all matches. Enter goes to the next one, Shift+Enter to the one
+before, and Escape closes the bar. With `search="keys"`, Ctrl+F and Cmd+F open the bar while the focus is in the view, and a
+second press opens the search of the browser. Without it, the view takes no keys.
 
 `onSeen` gets the path of the first file in view, for example to mark it in a list of files.
 

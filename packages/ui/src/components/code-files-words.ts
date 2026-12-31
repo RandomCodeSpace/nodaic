@@ -1,11 +1,13 @@
 import { useMemo } from 'react';
 import { countText } from './count-text.ts';
 import { countEnglish } from './diff-count-words.ts';
+import { findEnglish } from './find-words.ts';
 import { useWords, type BaseWords } from './words.tsx';
 
 /** The texts of `CodeFiles` and of a remark on a line. They are not in `words.tsx`, because each component with a text loads that file. */
 const english = {
   ...countEnglish,
+  ...findEnglish,
   addComment: 'Add',
   codeCut: 'This file is too large. Only its first part is here.',
   codeEmpty: 'This file is empty.',
@@ -41,6 +43,7 @@ const english = {
   diffUnchanged: 'The text did not change.',
   diffWhitespace: 'Only white space changed.',
   edit: 'Edit',
+  findInFiles: 'Find in these files',
   editComment: 'Edit the comment',
   removeComment: 'Remove the comment',
   removeShort: 'Remove',
