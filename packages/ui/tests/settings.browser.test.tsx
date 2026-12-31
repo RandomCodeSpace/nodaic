@@ -520,3 +520,26 @@ test.runIf(navigator.userAgent.includes('Chrome'))('a finger has 44 px in all of
   );
   expect(small()).toEqual([]);
 });
+
+const isChrome = navigator.userAgent.includes('Chrome');
+test.runIf(isChrome).each([360, 900])(
+  '"More" takes nothing from the controls around it, in %s px',
+  async (width) => {
+    await page.viewport(width, 700);
+    await finger(true);
+    onTestFinished(() => finger(false));
+    await render(
+      <SettingGroup title="Files">
+        {[null, saved, refused].map((answer) => (
+          <Setting key={answer?.kind ?? 'none'} title="Prefix" help="A." more="All of it." answer={answer}>
+            <Button size="small">Change the prefix of all names</Button>
+          </Setting>
+        ))}
+        {[saved, refused].map((answer) => (
+          <Setting key={answer.kind} title="Backups" help="A." more="All of it." answer={answer} />
+        ))}
+      </SettingGroup>,
+    );
+    expect(small()).toEqual([]);
+  },
+);

@@ -165,7 +165,7 @@ export const Setting = withRef(function Setting<Heading extends ReactNode>(
       className={cx('nd-setting', className)}
       data-asks={question ? '' : undefined}
       data-icon={icon ? '' : undefined}
-      data-help={help ? '' : undefined}
+      data-help={help ? (hasMore ? 'more' : '') : undefined}
       data-risk={risk ? '' : undefined}
       data-wide={children === undefined ? undefined : ''}
     >

@@ -95,6 +95,19 @@
       margin-block-start: 0.125rem;
     }
 
+    /* The areas of "More" and of the button of an answer, for a finger */
+    &[data-help='more'] {
+      @media (pointer: coarse) {
+        & > .nd-setting-help {
+          grid-column-end: answer;
+        }
+
+        & > .nd-reply {
+          margin-block-start: 0.75rem;
+        }
+      }
+    }
+
     &[data-risk] {
       background: var(--nd-warning-wash);
 
@@ -236,7 +249,8 @@
       &::after {
         content: '';
         position: absolute;
-        inset: min(0px, (100% - 2.75rem) / 2);
+        /* Almost nothing below its line and above the row, because a control can stand there. */
+        inset: calc(100% - 2.6875rem) min(0px, (100% - 2.75rem) / 2) -0.0625rem;
       }
     }
   }
@@ -330,6 +344,12 @@
         grid-area: 3 / name / auto / control;
         justify-self: start;
         margin-block: 0.125rem 0;
+
+        @media (pointer: coarse) {
+          .nd-setting[data-help='more']:not([data-wide]) > .nd-setting-line > & {
+            margin-block-start: 0.75rem;
+          }
+        }
       }
     }
 
@@ -347,11 +367,19 @@
       & > .nd-setting-line > .nd-reply {
         grid-row: 6;
         grid-column-end: -1;
+
+        @media (pointer: coarse) {
+          margin-block-start: 1.125rem;
+        }
       }
 
       & > .nd-setting-control {
         grid-area: 5 / name / auto / -1;
         margin-block-start: 0.5rem;
+
+        @media (pointer: coarse) {
+          margin-block-start: 0.5625rem;
+        }
 
         & > .nd-select {
           inline-size: 100%;

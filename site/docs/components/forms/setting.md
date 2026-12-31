@@ -9,6 +9,7 @@ order: 220
 Put each `Setting` in a `SettingGroup`. Its `aside`, for example a count or a button, stands at the end of the title, and below the
 title if a narrow place has no room for both. A setting that is on or off needs no child: give `checked` and `onCheckedChange`, or
 `defaultChecked`. Write in `help` what the setting does, in one line. The complete rule goes into `more`, and a person opens it.
+For a finger, "More" has an area of 44 px, which takes nothing from a control below it.
 
 For values that a person writes, use a [Field](field.md) with `row`.
 
