@@ -113,7 +113,7 @@ export const styleFiles = {
     'row-links': 'base list tone',
     'row-tools': 'base',
     rows: 'base button dialog flash flow icons menu menu-sheet meters open-card popup row row-input row-tools scroll-body shared-menu tile tone tooltip visually-hidden',
-    'rows-band': 'base tile visually-hidden',
+    'rows-band': 'base rows tile tooltip visually-hidden',
     say: 'base',
     'scroll-area': 'base icons scroll-more',
     'scroll-body': 'base',

@@ -37,16 +37,18 @@ function Page({
   wide,
   width,
   onOpen = nothing,
+  count = rows.length,
 }: {
   wide: number;
   width: number;
+  count?: number;
   onOpen?: (id: string) => void;
 }): ReactElement {
   return (
     <div className="rows-band-page" data-width={width} data-wide={wide}>
       <Rows
         label="Work"
-        rows={rows}
+        rows={rows.slice(0, count)}
         wide={wide}
         onOpen={nothing}
         buttonsOf={() => [{ value: 'go', label: 'Go' }]}
@@ -55,10 +57,25 @@ function Page({
     </div>
   );
 }
+function Band({ onOpenAll }: { onOpenAll?: () => void }): ReactElement {
+  return (
+    <div className="rows-band-page" data-width="1000">
+      <RowsBand label="Next" rows={next} wide={320} onOpen={nothing} onOpenAll={onOpenAll} />
+    </div>
+  );
+}
 const box = (selector: string): DOMRect => {
   const found = document.querySelector(selector);
   if (!found) throw new Error(`No ${selector}`);
   return found.getBoundingClientRect();
+};
+
+/** Where the words of the label are, and the parts around them. */
+const labelAt = (): number[] => {
+  const range = document.createRange();
+  range.selectNodeContents(page.getByText('Next', { exact: true }).element());
+  const { left, top } = range.getBoundingClientRect();
+  return [left, top, box('.nd-band').height, box('.nd-band-list').left];
 };
 
 beforeEach(async () => {
@@ -84,6 +101,43 @@ test.each([
   expect(box('.nd-band-label')[side]).toBeCloseTo(box('.nd-items-line')[side], 0);
   expect(box('.nd-band-beside')[side]).toBeCloseTo(box('.nd-items-slot')[side], 0);
   expect(box('.nd-band-end')[far]).toBeCloseTo(box('.nd-items-line[data-at="end"]')[far], 0);
+});
+
+test('beside a list without a bar, the words stand in its columns too', async () => {
+  await render(<Page width={1440} wide={320} count={4} />);
+  await expect
+    .poll(() => box('.nd-band-end').right - box('.nd-items-line[data-at="end"]').right)
+    .toBeCloseTo(0, 0);
+  expect(box('.nd-band-beside').left).toBeCloseTo(box('.nd-items-slot').left, 0);
+});
+
+test('long words give way with a sign, the name keeps its line, and a tooltip has all of them', async () => {
+  const long = 'in about fifteen hours and some minutes more';
+  for (const width of [1440, 390]) {
+    const screen = await render(
+      <div className="rows-band-page" data-width={width}>
+        <RowsBand
+          label="Next"
+          wide={320}
+          onOpen={nothing}
+          rows={[
+            { id: 'a', title: 'Check of the parts', beside: 'Thursday the 31st of December', end: long },
+          ]}
+        />
+      </div>,
+    );
+    const [name, end] = ['.nd-band-name', '.nd-band-end'].map((part) => document.querySelector(part));
+    expect(name?.scrollWidth).toBe(name?.clientWidth);
+    expect(end?.scrollWidth).toBeGreaterThan(end?.clientWidth ?? 0);
+    expect(getComputedStyle(end ?? document.body).textOverflow).toBe('ellipsis');
+    expect(box('.nd-band-end').right).toBeLessThanOrEqual(box('.nd-band-press').right);
+    expect(box('.nd-band-end').left).toBeGreaterThan(box('.nd-band-beside').right);
+    await userEvent.hover(page.getByRole('button', { name: /Check of the parts/ }));
+    await expect
+      .element(page.getByRole('tooltip'))
+      .toHaveTextContent(`Check of the parts · Thursday the 31st of December · ${long}`);
+    await screen.unmount();
+  }
 });
 
 test('in a narrow place, each row has two lines and nothing is cut', async () => {
@@ -112,6 +166,18 @@ test('each row is one press, a link can go to a new tab, and the band has a name
   link.element().addEventListener('click', (event) => event.preventDefault());
   await userEvent.click(link, { modifiers: ['ControlOrMeta'] });
   expect(onOpen).toHaveBeenCalledTimes(2);
+  await expectNoFaultsInAnyLook();
+});
+
+test('a press on the label opens all, and its words stay in their place', async () => {
+  const onOpenAll = vi.fn();
+  const screen = await render(<Band />);
+  const before = labelAt();
+  await screen.rerender(<Band onOpenAll={onOpenAll} />);
+  expect(labelAt()).toEqual(before);
+  await userEvent.click(screen.getByRole('button', { name: 'Next', exact: true }));
+  expect(onOpenAll).toHaveBeenCalledOnce();
+  await expect.element(screen.getByRole('region', { name: 'Next' })).toBeVisible();
   await expectNoFaultsInAnyLook();
 });
 

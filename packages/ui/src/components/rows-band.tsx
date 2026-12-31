@@ -1,10 +1,11 @@
-import { useId, useRef, type ForwardedRef, type MouseEvent, type ReactElement } from 'react';
+import { useEffect, useId, useRef, type ForwardedRef, type MouseEvent, type ReactElement } from 'react';
 import type { Name } from './closed-types.ts';
 import { cx } from './cx.ts';
 import type { NativeProps } from './native-props.ts';
 import type { RowTile } from './rows-plan.ts';
 import { safeHref } from './safe-href.ts';
 import { Tile } from './tile.tsx';
+import { Tooltip } from './tooltip.tsx';
 import { useJoinedRef } from './use-joined-ref.ts';
 import { useLayoutEffect } from './use-layout-effect.ts';
 import { withRef } from './with-ref.ts';
@@ -34,13 +35,35 @@ export interface RowsBandProps<Label extends string = string> extends Omit<
   rows: readonly RowsBandItem[];
   /** A press on a row. A press for a new tab goes to the browser. */
   onOpen: (id: string) => void;
+  /** A press on the `label`, for example to open the page with all rows of this kind. */
+  onOpenAll?: (() => void) | undefined;
   /** The same number as `wide` of the list above it. Then the words of both stand in the same columns. */
   wide: number;
 }
 
+function listBeside(band: HTMLElement): HTMLElement | undefined {
+  for (let place = band.parentElement; place; place = place.parentElement) {
+    const list = place.querySelector<HTMLElement>('.nd-items[data-wide]');
+    if (list) return list;
+  }
+  return undefined;
+}
+
+/** The columns of the list end before its bar. Without a bar, the band has no room for one. */
+function followBar(band: HTMLElement): (() => void) | undefined {
+  const list = listBeside(band);
+  const body = list?.firstElementChild;
+  if (!list || !body) return undefined;
+  const size = new ResizeObserver(() =>
+    band.toggleAttribute('data-bare', list.clientWidth > 0 && list.offsetWidth === list.clientWidth),
+  );
+  size.observe(body);
+  return () => size.disconnect();
+}
+
 /** A few rows of a different kind at the foot of a list with `wide`, for example what comes next. */
 export const RowsBand = withRef(function RowsBand<Label extends string>(
-  { label, rows, onOpen, wide, className, ...rest }: RowsBandProps<Label>,
+  { label, rows, onOpen, onOpenAll, wide, className, ...rest }: RowsBandProps<Label>,
   ref: ForwardedRef<HTMLElement>,
 ): ReactElement {
   const own = useRef<HTMLElement>(null);
@@ -48,6 +71,7 @@ export const RowsBand = withRef(function RowsBand<Label extends string>(
   useLayoutEffect(() => {
     own.current?.style.setProperty('--nd-band-narrow', `${String(wide)}px`);
   }, [wide]);
+  useEffect(() => (own.current ? followBar(own.current) : undefined), []);
   return (
     <section
       {...rest}
@@ -56,7 +80,13 @@ export const RowsBand = withRef(function RowsBand<Label extends string>(
       className={cx('nd-band', className)}
     >
       <div id={name} className="nd-band-label nd">
-        {label}
+        {onOpenAll ? (
+          <button type="button" className="nd-band-all nd" onClick={onOpenAll}>
+            {label}
+          </button>
+        ) : (
+          label
+        )}
       </div>
       <ul className="nd-band-list nd">
         {rows.map((row) => (
@@ -100,11 +130,14 @@ function Press({
       {end === undefined ? null : <span className="nd-band-end nd">{end}</span>}
     </>
   );
+  const words = [title, detail, beside, end].filter(Boolean).join(' · ');
   if (href === undefined)
     return (
-      <button type="button" {...looks} onClick={() => onOpen(id)}>
-        {content}
-      </button>
+      <Tooltip text={words} onlyIfCut>
+        <button type="button" {...looks} onClick={() => onOpen(id)}>
+          {content}
+        </button>
+      </Tooltip>
     );
   const press = (event: MouseEvent): void => {
     if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
@@ -112,8 +145,10 @@ function Press({
     onOpen(id);
   };
   return (
-    <a href={safeHref(href)} {...looks} onClick={press}>
-      {content}
-    </a>
+    <Tooltip text={words} onlyIfCut>
+      <a href={safeHref(href)} {...looks} onClick={press}>
+        {content}
+      </a>
+    </Tooltip>
   );
 }

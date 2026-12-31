@@ -911,6 +911,7 @@ export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<E
         { id: 'check', title: 'Check of the parts', detail: 'gateway', beside: 'Thu 01:42', end: 'in 15 h' },
       ]}
       onOpen={nothing}
+      onOpenAll={nothing}
     />
   ),
   Rows: (

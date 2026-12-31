@@ -89,8 +89,9 @@ first line of words in the place of the state, with its marks at the end. All ot
 [Rows of a different kind at the foot](../../../examples/rows/band.tsx)
 
 `RowsBand` is for a few rows that are not part of the list, for example what comes next. Give it the same `wide` as the list, and put
-it beside the narrow part. Then the title, `beside` and `end` of its rows stand in the columns of the list. In a narrow place, `beside` goes
-below the title.
+it beside the narrow part. Then the title, `beside` and `end` of its rows stand in the columns of the list. In a narrow place, `beside` and
+`end` go below the title. If a word is cut, a tooltip has all words of the row. With `onOpenAll`, the `label` is a button, for example to
+open the page with all rows of this kind.
 
 Each row is one press: a link with an `href`, or else a button. The band has no menu, and Tab goes to each row, so use it for a few
 rows only.
