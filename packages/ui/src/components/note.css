@@ -80,6 +80,7 @@
    * first line. `markdown.css` does the same for a note of GitHub.
    */
   .nd-prose .nd-note {
+    --nd-prose-item: 0rem;
     padding: 0.5rem 0.875rem;
     border-radius: var(--nd-radius-m);
     font-size: inherit;
@@ -96,6 +97,8 @@
     /* It hangs before the first line, so all lines of the text start at one place. */
     & > svg,
     & > .nd-icon {
+      /* The reset of many applications makes each picture a block. */
+      display: inline-block;
       margin-block: 0;
       margin-inline: -1.625rem 0.625rem;
       vertical-align: -0.1875rem;

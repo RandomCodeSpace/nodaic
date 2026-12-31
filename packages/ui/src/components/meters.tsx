@@ -253,6 +253,8 @@ export const SegmentMeter = withRef(function SegmentMeter<Value extends string, 
       width={`${String(width / 16)}rem`}
       height="0.25rem"
       viewBox={`0 0 ${String(width)} 4`}
+      // A place with less room can make it narrower: only the parts change, and not the height.
+      preserveAspectRatio="none"
     >
       {[...paths].map(([at, path]) => (
         <path key={at} {...paintOf(states, at)} className="nd-meter-part nd" d={path} />

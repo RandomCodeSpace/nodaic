@@ -5,6 +5,7 @@
 @layer nodaic.parts {
   /* One drawing. A whole pixel needs no soft edge. */
   .nd-segment-meter {
+    display: inline-block;
     flex: none;
     max-inline-size: 100%;
     vertical-align: middle;

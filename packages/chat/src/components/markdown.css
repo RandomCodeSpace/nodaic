@@ -12,6 +12,8 @@
    * first line. In `Note`, `note.css` does the same.
    */
   blockquote[data-nd-alert] {
+    /* Its points stand as near as its lines. */
+    --nd-prose-item: 0rem;
     padding-block: 0.5rem;
     padding-inline: 2.3125rem 0.875rem;
     /* With forced colors, it is the only sign of the area. */
