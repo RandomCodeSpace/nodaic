@@ -114,7 +114,8 @@ closes it.
 A `Dialog`, a `Drawer` or a `Reader` can have an address of its own, for example `#settings`. Then your router closes it.
 Set `closeOnBack={false}`, so that it takes no part here. A menu in it still does.
 
-It works together with the router of your application, which gets no event from it. With a mouse it does nothing, because
+It works together with the router of your application, which gets no event from it. A row of a menu can also open a new page of your
+router: the browser is then at this page, and one Back goes to the page before the menu. With a mouse it does nothing, because
 an open part would take away the pages for Forward. Set `always` to have it there too. You can change it at any time,
 for example with a media query, also while a part is open. A part that opened with the pointer
 alone takes no part.

@@ -373,7 +373,7 @@ describe('Back', () => {
   });
 
   test('a page of the application gets its entry also after a move that the browser refused', async () => {
-    const refuse = vi.spyOn(history, 'back').mockImplementation(nothing);
+    const refuse = vi.spyOn(history, 'go').mockImplementation(nothing);
     const screen = await render(<Page />);
     try {
       await screen.getByRole('button', { name: 'Sound' }).click();

@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, type ReactElement, type ReactNode, type RefObject } from 'react';
-import { canGoBack, dropMark, keyOf, patience } from './own-entry.ts';
+import { canGoBack, dropMark, movesOf, onStep } from './own-entry.ts';
 import { closeNativePopup } from './native-popup.ts';
 import { BackContext, type Hold } from './popup.ts';
 import { useLayoutEffect } from './use-layout-effect.ts';
@@ -40,12 +40,6 @@ let open: Layer[] = [];
 let planned = false;
 /** How the page brings back its place, while an entry of ours turns this off. */
 let held: ScrollRestoration | undefined;
-/** The depth that a move of ours goes to. The event at its end is not for the application. */
-let goal: number | null = null;
-let steps = 0;
-/** Where a move of ours goes that did not come in time. If it comes later, it closes nothing. */
-let stray: string | undefined;
-let late: ReturnType<typeof setTimeout> | undefined;
 /** The page before the popups. */
 let page = { href: '', index: 0 };
 
@@ -62,35 +56,17 @@ function indexNow(): number {
   return window.navigation?.currentEntry?.index ?? 0;
 }
 
-function go(by: number, to: number): void {
-  goal = to;
-  steps = by;
-  clearTimeout(late);
-  // A browser can refuse a move, and then it says nothing.
-  late = setTimeout(giveUp, patience);
-  history.go(by);
-}
-
-/** Never tries it again: if the first move is only late, two moves would leave the page. */
-function giveUp(): void {
-  goal = null;
-  if ((markOf()?.depth ?? 0) > open.length) {
-    stray = keyOf(steps);
-    dropMark(name);
-  }
-  settle();
-}
-
-function arrive(): void {
-  clearTimeout(late);
-  goal = null;
-  settle();
-}
+const moves = movesOf({
+  name,
+  depth: () => markOf()?.depth ?? 0,
+  wanted: () => open.length,
+  settle,
+});
 
 /** Makes the number of our entries equal to the number of open popups. */
 function settle(): void {
   planned = false;
-  if (goal !== null) return;
+  if (moves.isOn()) return;
   let mark = markOf();
   const scroll = mark?.scroll ?? held ?? history.scrollRestoration;
   if (mark && mark.depth > open.length && !canGoBack()) {
@@ -101,7 +77,7 @@ function settle(): void {
   const have = mark?.depth ?? 0;
   page = { href: location.href, index: indexNow() };
   if (have > 0) held = scroll;
-  if (open.length < have) go(open.length - have, open.length);
+  if (open.length < have) moves.go(open.length - have, open.length);
   else if (open.length > have) {
     // The page does not move when the browser comes back to it.
     held = scroll;
@@ -126,31 +102,16 @@ function plan(): void {
 }
 
 function move(event: PopStateEvent): void {
+  if (moves.hear(event)) return;
   const mark = markOf();
   const have = mark?.depth ?? 0;
-  if (stray && stray === keyOf(0)) {
-    stray = undefined;
-    event.stopImmediatePropagation();
-    // A new popup lost its entry with this move.
-    plan();
-    return;
-  }
-  if (goal !== null) {
-    event.stopImmediatePropagation();
-    // The application went to a new page in the same moment. Its entry is above ours, so go forward to it.
-    if (have !== goal && steps < 0) {
-      steps = 0;
-      history.go(1);
-    } else arrive();
-    return;
-  }
   if (have > open.length) {
     // An entry of a popup that closed together with a move to a new page. There is nothing to see in it.
     const forward = indexNow() > page.index && window.navigation?.canGoForward;
     page.index = indexNow();
     if (mark) held = mark.scroll;
     if (forward) history.go(1);
-    else go(open.length - have, open.length);
+    else moves.go(open.length - have, open.length);
   } else if (have < open.length) {
     const same = location.href === page.href;
     // A link to a place in the same page also comes here.
@@ -176,8 +137,7 @@ let listens = false;
 function listen(): void {
   if (listens) return;
   listens = true;
-  // In the capture phase, it comes before the router of the application.
-  window.addEventListener('popstate', move, true);
+  onStep(move);
   window.addEventListener('pagehide', leave);
 }
 
