@@ -40,13 +40,14 @@ test('no part has a bar of its own', () => {
   expect(own).toEqual([]);
 });
 
-/** Parts that are always in a different part, or have one in them that does it */
+/** Parts that are always in a different part, have one in them that does it, or have a bar only for its room */
 const inside = new Set([
   'choice-menu-list.tsx',
   'choice-menu-values.tsx',
   'composer-live.tsx',
   'message.tsx',
   'menu-sheet.tsx',
+  'rows-band.tsx',
   'table.tsx',
 ]);
 
