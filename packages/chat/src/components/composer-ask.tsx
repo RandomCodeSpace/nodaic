@@ -104,6 +104,26 @@ export function useSaidQuestion(
 
 const mostSaid = 300;
 
+/** For so long, in milliseconds, a note must stay the same before a screen reader says it. A person who writes has no such pause. */
+const noteStays = 1000;
+
+/** A screen reader says a new note of the same question, for example "2 of 6 answered", after what it says now. */
+export function useSaidNote(ask: ComposerAsk | undefined, area: RefObject<HTMLTextAreaElement | null>): void {
+  const id = ask?.id;
+  const note = ask?.note;
+  const last = useRef({ id, note });
+  useEffect(() => {
+    // The words of a new question come first, and its note is no news.
+    if (last.current.id !== id) last.current = { id, note };
+    if (!note || last.current.note === note) return undefined;
+    const timer = setTimeout(() => {
+      last.current = { id, note };
+      if (area.current) announce(area.current, note);
+    }, noteStays);
+    return () => clearTimeout(timer);
+  }, [id, note, area]);
+}
+
 /**
  * The last element with the same content. An application that keeps the draft gives a new one with each letter, and then a
  * large command or a form is not drawn again.

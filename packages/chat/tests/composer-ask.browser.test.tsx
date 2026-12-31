@@ -497,6 +497,25 @@ describe('a screen reader', () => {
     await expect.poll(said).toEqual(['Look at three']);
   });
 
+  test('hears a new note one time, and not each step to it', async () => {
+    await expect.poll(said, { timeout: 4000 }).toEqual([]);
+    const heard = new Set<string>();
+    const look = setInterval(() => said().forEach((one) => heard.add(one)), 20);
+    const noted = (note: string, of = 'one'): ReactElement => <Asks of={of} ask={{ note }} />;
+    const screen = await render(noted('0 of 6 answered'));
+    await wait(1200);
+    for (const count of [1, 2, 3]) {
+      await screen.rerender(noted(`${String(count)} of 6 answered`));
+      await wait(100);
+    }
+    await expect.poll(said, { timeout: 4000 }).toEqual(['3 of 6 answered']);
+    // The note of a new question is no news.
+    await screen.rerender(noted('0 of 2 answered', 'two'));
+    await wait(1200);
+    clearInterval(look);
+    expect([...heard]).toEqual(['3 of 6 answered', 'Permission: Run a command']);
+  });
+
   test('hears the name of a question that scrolls', async () => {
     await render(<Asks ask={{ question: lines, field: false }} />);
     const box = page.getByRole('group', { name: 'Details of the question' });

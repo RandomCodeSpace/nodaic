@@ -46,6 +46,7 @@ import {
   AskPart,
   keyInQuestion,
   useAskGuard,
+  useSaidNote,
   useSaidQuestion,
   useSame,
   type ComposerAsk,
@@ -276,6 +277,7 @@ export const Composer = withRef(function Composer(
   const guard = useAskGuard(ask?.id);
   const question = useSame(ask?.question);
   useSaidQuestion(ask, live, area);
+  useSaidNote(ask, area);
   const { room, keepRoom, sentRoom, checkRoom } = useLiveRoom(area, text, inline && !ask && !live);
   const name = useMemo(() => [`${id}state`, `${id}text`] as const, [id]);
   const hidden = ask?.field === false;

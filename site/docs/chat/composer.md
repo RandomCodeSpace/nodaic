@@ -139,7 +139,7 @@ different part, set `--nd-ask-share` in your CSS, on the field or on an element 
 
 The answers always have the same place: `no`, then `wider` for a yes that also counts for later, then `yes`. They take the
 place of the send button, `tools`, `end` and `bar`. The stop button and `start` are at the other side. `note` has some quiet
-words, for example what `wider` permits. A screen reader says them with that button.
+words, for example what `wider` permits. A screen reader says them with that button, and says a new `note` when it stays the same for a second.
 
 [A permission with a wider yes](../../examples/composer/permission.tsx)
 
