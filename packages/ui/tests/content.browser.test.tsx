@@ -34,6 +34,40 @@ import {
 } from '../src/index.ts';
 import { expectNoFaults, setLook } from './setup.ts';
 
+const boxes = (part: string): DOMRect[] =>
+  [...document.querySelectorAll(part)].map((one) => one.getBoundingClientRect());
+
+test.each([312, 900])(
+  'the values of a list of facts stand at the end, each with its quiet word before it: %s px',
+  async (width) => {
+    await page.viewport(width, 600);
+    await render(
+      <DescriptionList
+        orientation="between"
+        items={[
+          { key: 'a', label: 'Model', detail: '47 calls', value: '4m 12s' },
+          { key: 'b', label: 'Waited for you', detail: '3 requests', value: '58s' },
+          { key: 'c', label: 'Written', value: '6,420' },
+          { key: 'd', label: 'Counted for', value: 'A model that has a very long name with many words' },
+        ]}
+      />,
+    );
+    const list = boxes('.nd-description-list')[0];
+    const [names, details, values] = ['dt', '.nd-description-detail', '.nd-description-value'].map(boxes);
+    // A row is 24 px, and a name keeps its line.
+    expect((names?.[1]?.top ?? 0) - (names?.[0]?.top ?? 0)).toBe(24);
+    expect(names?.map(({ height }) => height)).toEqual([20, 20, 20, 20]);
+    expect(new Set(values?.map(({ right }) => Math.round(right)))).toEqual(
+      new Set([Math.round(list?.right ?? 0)]),
+    );
+    expect(details?.[0]?.right).toBeCloseTo(details?.[1]?.right ?? 0, 1);
+    expect(details?.[1]?.right).toBeLessThan(values?.[1]?.left ?? 0);
+    expect((values?.[3]?.height ?? 0) > 20).toBe(width === 312);
+    expect(page.getByRole('definition').first().element().textContent).toBe('47 calls 4m 12s');
+    await expectNoFaults();
+  },
+);
+
 describe('Avatar', () => {
   test('shows the initials if the image fails', async () => {
     const screen = await render(<Avatar name="Ada King Lovelace" src="/no-such-image.png" />);

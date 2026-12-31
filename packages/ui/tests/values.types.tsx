@@ -1961,6 +1961,17 @@ export const listItems = [
   <ui.ListItem key="" title={null} answer={null} />,
 ];
 
+export const facts = [
+  <ui.DescriptionList key="" items={[]} orientation="vertical" compact />,
+  <ui.DescriptionList
+    key=""
+    items={[{ key: 'a', label: 'Tools', value: 3, detail: '2 runs' }]}
+    orientation="between"
+  />,
+  // @ts-expect-error -- its rows are low without it
+  <ui.DescriptionList key="" items={[]} orientation="between" compact />,
+];
+
 export const separators = [
   <ui.Separator key="" />,
   <ui.Separator key="" orientation="vertical" />,
