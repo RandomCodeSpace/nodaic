@@ -87,6 +87,8 @@ and a press outside close it too. The focus goes back to the button that opened 
 
 To refuse the closing, to wait for its end, or to move the focus, see [Open and close](open-and-close.md).
 
+A press outside never closes it while it has text that is not saved, see [Keep the text of the user](open-and-close.md#keep-the-text-of-the-user).
+
 ## Properties
 
 The other attributes go to the window.

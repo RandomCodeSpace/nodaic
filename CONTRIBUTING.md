@@ -82,10 +82,14 @@ works. Do not use `:dir()`, because build tools replace it with languages. Use l
 it uses.
 
 **Use the element of the browser if it does the full job.** A checkbox, a radio button, a switch, a
-select, a progress bar, a disclosure and the navigation drawer of `Shell` are native elements here. For
-dialogs, drawers, popovers, tabs and comboboxes, use [Base UI](https://base-ui.com). A menu and a tooltip are code of
-Nodaic, because a long list can have one in each row: `menu-control.ts` and `tooltip-control.ts` listen one time for
-the complete page.
+select, a progress bar, a disclosure and the navigation drawer of `Shell` are native elements here. A combobox, a toast
+and a toolbar use [Base UI](https://base-ui.com). A menu and a tooltip are code of Nodaic, because a long list can have
+one in each row: `menu-control.ts` and `tooltip-control.ts` listen one time for the complete page.
+
+**Windows and popovers.** Use `Window` for a window above the page, and `Floating` for a panel beside something. Both
+use one engine, `layers.ts`: it knows the newest part, and gives it `Escape`, a press outside and Back. The rest of the page
+gets `inert` while a window is open. A closed part has no element and no listener. An element of the browser
+(`<dialog>` or `popover`) is above all other parts, so a list or a message could not stand above it.
 
 **Popups.** A popup goes into the container from `usePortalContainer()`, so that it keeps the look of the
 `Theme` around it. It has the class `nd-popup`, and a row in a list has the class `nd-option`.

@@ -4,8 +4,6 @@ description: Know why a part opens or closes, refuse it, and control the focus.
 order: 757
 ---
 
-[A note that needs an answer](../../../examples/open-and-close/refuse.tsx)
-
 This page is about all parts that open above the page: [Menu](menu.md), [Context menu](context-menu.md),
 [Shared menu](shared-menu.md),
 [Dialog](dialog.md), [Confirm dialog](confirm-dialog.md), [Drawer](drawer.md), [Reader](reader.md),
@@ -52,6 +50,27 @@ complete part while it is open.
 ```
 
 Here, the details stay in view until the drawer is out of view.
+
+## Keep the text of the user
+
+A dialog, a drawer, a reader and a popover keep the text that a user typed and did not save. A press outside does nothing
+then. `Escape`, Back, a pull and the close button do not close the part. In place of this, a line at its bottom asks "Your
+text is not saved." with "Keep writing" and "Discard". `Escape` also means "Keep writing". Then the user is back at the same
+place in the text.
+
+[A note that does not get lost](../../../examples/open-and-close/unsaved.tsx)
+
+You do nothing for this. The part looks at its fields for text: a `textarea`, an `input` for text, email, address,
+telephone, number or password, and an element with `contenteditable`. A search field and a [Combobox](../forms/combobox.md)
+do not count. A field also does not count if it has its first value again, if your form resets it, or if it is not in the
+part any more.
+
+`DialogClose` and your `open={false}` always close the part. So close it from your code after you save the text.
+
+Set `unsaved` if your code knows more:
+
+- `unsaved={true}` always asks, for example after the user changed a checkbox, or in a later step of a form.
+- `unsaved={false}` never asks, for example if you save each letter.
 
 ## Move the focus
 
