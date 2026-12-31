@@ -301,6 +301,43 @@ describe('choices in columns', () => {
     expect(boxOf('label').height).toBe(height);
   });
 
+  test.each([RadioGroup, CheckboxGroup])(
+    'beside a long help, the detail has one line, and all choices of a row start at the same height',
+    async (Group) => {
+      await render(
+        <div className="column-choices">
+          <Group
+            columns
+            aria-label="Machines"
+            options={[
+              {
+                value: 'a',
+                label: 'Small',
+                help: 'Two processors and enough memory for a short test',
+                detail: '2 min',
+              },
+              { value: 'b', label: 'Large', detail: '40 min' },
+              { value: 'c', label: 'Own' },
+            ]}
+          />
+        </div>,
+      );
+      const inputs = [...document.querySelectorAll('input')].map((one) => one.getBoundingClientRect().top);
+      expect(inputs[1]).toBeCloseTo(inputs[0] ?? 0, 0);
+      expect(inputs[2]).toBeCloseTo(inputs[0] ?? 0, 0);
+      const texts = [...document.querySelectorAll('.nd-choice-text')].map(
+        (one) => one.getClientRects()[0]?.top,
+      );
+      expect(texts[1]).toBeCloseTo(texts[0] ?? 0, 0);
+      const [first, second] = [...document.querySelectorAll('.nd-choice-detail')].map(
+        (one) => one.getBoundingClientRect().height,
+      );
+      expect(first).toBe(second);
+      expect(boxOf('.nd-choice-help').height).toBeGreaterThan(30);
+      await expectNoFaultsInAnyLook();
+    },
+  );
+
   test('for checkboxes, the arrow keys move only the focus', async () => {
     const change = vi.fn();
     await render(

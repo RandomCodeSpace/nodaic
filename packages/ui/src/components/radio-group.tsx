@@ -42,7 +42,10 @@ interface RadioGroupBase<Value extends string> extends Omit<ChoiceGroupBase<Valu
   options: readonly RadioOption<Value>[];
   /** `rows` are low lines with the complete width. The chosen one has a surface. */
   variant?: 'plain' | 'rows';
-  /** Short options stand beside each other, in as many columns as there is room for. */
+  /**
+   * Short options stand beside each other, in as many columns as there is room for. The longest `label` that is a text says how
+   * wide they are. An element does not count.
+   */
   columns?: boolean;
   /** The user pressed Enter, or pressed an option two times. */
   onConfirm?: (value: Value) => void;
@@ -62,6 +65,7 @@ export const RadioGroup = withRef(function RadioGroup<Value extends string>(
       className={cx('nd-radio-group', className)}
       data-variant={variant === 'rows' ? 'rows' : undefined}
       data-columns={columns ? columnsOf(rest.options) : undefined}
+      data-help={columns && rest.options.some(({ help }) => help) ? '' : undefined}
       onKeyDown={(event) => {
         onKeyDown?.(event);
         if (columns) moveInColumns(event);

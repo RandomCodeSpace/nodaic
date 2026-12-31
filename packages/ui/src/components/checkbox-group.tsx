@@ -79,6 +79,7 @@ export const CheckboxGroup = withRef(function CheckboxGroup<Value extends string
       className={cx('nd-radio-group', className)}
       data-variant={variant === 'rows' ? 'rows' : undefined}
       data-columns={columns ? columnsOf(options) : undefined}
+      data-help={columns && options.some(({ help }) => help) ? '' : undefined}
       onKeyDown={(event) => {
         onKeyDown?.(event);
         if (columns) moveInColumns(event);

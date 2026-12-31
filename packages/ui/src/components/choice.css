@@ -60,8 +60,9 @@
     font-size: var(--nd-text-s);
   }
 
-  /* The box stands at the first line. */
-  .nd-choice[data-help] {
+  /* The box stands at the first line. In columns, all of a group do this if one has a second line. */
+  .nd-choice[data-help],
+  .nd-radio-group[data-help] > .nd-choice {
     align-items: flex-start;
     padding-block: 0.375rem;
 
@@ -75,7 +76,10 @@
     color: inherit;
   }
 
+  /* A long name or help gives way, and not this short value. */
   .nd-choice-detail {
+    flex: none;
+    max-inline-size: 75%;
     margin-inline-start: auto;
     padding-block-start: var(--nd-nudge);
     color: var(--nd-dim);
@@ -187,6 +191,7 @@
       justify-items: stretch;
 
       & > .nd-choice > .nd-choice-detail {
+        max-inline-size: 50%;
         margin-inline-start: 0;
       }
 
