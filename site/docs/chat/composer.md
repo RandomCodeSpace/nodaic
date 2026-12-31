@@ -77,8 +77,8 @@ steps come. A person who went up keeps the place. The `head` of a list stays at 
 content is below the lower edge, the area scrolls until this content is there. Escape in the area closes it, and the focus goes back to the line. Closed, it has no elements, and with a
 function in `detail`, your application also does no work for it.
 
-A screen reader says the state, the text and the time as the name of the line. Give the area a short name in `detailLabel`, for
-example "Steps of the turn".
+A screen reader says the state, the text, the time and what the line opens as the name of the line. This last word is "Steps". Set
+`detailLabel` for a different one, for example "Steps of the turn". It is also the name of the area.
 
 Set `defaultOpen`, or `open` with `onOpenChange` to control it. If the press shows something at a different place, use
 `onOpen` in place of `detail`, say in `openLabel` what the press does, and set `open` to say if it is open now.

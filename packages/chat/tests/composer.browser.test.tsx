@@ -637,7 +637,7 @@ const seen = (): boolean => {
 };
 
 describe('the area above what works now', () => {
-  const arrow = page.getByRole('button', { name: 'Working', exact: true });
+  const arrow = page.getByRole('button', { name: 'Working Steps', exact: true });
 
   beforeEach(async () => {
     setLook('paper', 'light');
@@ -781,6 +781,13 @@ describe('the area above what works now', () => {
     await expect.element(page.getByRole('group', { name: 'Steps', exact: true })).toBeVisible();
     await screen.rerender(<Working defaultOpen detailLabel="Steps of the turn" />);
     await expect.element(page.getByRole('group', { name: 'Steps of the turn' })).toBeVisible();
+    // The line says what it opens, open and closed, and with the focus on it.
+    const line = page.getByRole('button', { name: 'Working Steps of the turn', exact: true });
+    await expect.element(line).toHaveAttribute('aria-expanded', 'true');
+    await line.click();
+    await expect.element(line).toHaveAttribute('aria-expanded', 'false');
+    line.element().focus();
+    await expect.element(line).toHaveFocus();
   });
 
   test.runIf(server.browser === 'chromium')('takes more of the window on a phone', async () => {

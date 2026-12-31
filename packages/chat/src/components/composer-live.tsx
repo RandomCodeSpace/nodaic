@@ -81,7 +81,7 @@ type LiveOpens =
        * there while the end is in view. Closed, it has no elements.
        */
       detail: StepContent;
-      /** A short name for what opens, for a screen reader. Without it, "Steps". */
+      /** A short name for what opens, for a screen reader: the line says it too. Without it, "Steps". */
       detailLabel?: string | undefined;
       onOpen?: undefined;
       openLabel?: undefined;
@@ -254,7 +254,9 @@ export const LiveHead = memo(function LiveHead({
         live.onOpenChange?.(!shown);
       }
     : onOpen;
-  const does = open ? undefined : openLabel;
+  const opens = detailLabel ?? words.steps;
+  // The name of what opens is also true while it is open. What a press does is not.
+  const does = folds ? opens : open ? undefined : openLabel;
   const line = (
     <>
       {tone === undefined ? <Spinner /> : tone === 'neutral' ? null : <Dot tone={tone} />}
@@ -288,7 +290,7 @@ export const LiveHead = memo(function LiveHead({
       {shown ? (
         <Detail
           id={`${id}d`}
-          label={detailLabel ?? words.steps}
+          label={opens}
           area={area}
           button={button}
           onLeave={() => {
