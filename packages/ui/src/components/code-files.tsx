@@ -1024,17 +1024,22 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
   const focusedFile = useRef<string>(undefined);
   /** The last file that a person used. A menu of its head can have the focus now, and the menu is not in the view. */
   const usedFile = useRef<string>(undefined);
-  /** The bar with the focus, or the line of a part that was taken back. Both have the same name. */
-  const focusedBar = useRef<string>(undefined);
-  /** Goes to the button at this place. `false`: there is none. */
-  const focusBar = (key: string | undefined): boolean => {
+  /**
+   * The piece with the focus, if it leaves the page when it is far away: a bar, a note, or the button of old lines. The line of
+   * a part that was taken back has the name of its bar.
+   */
+  const focusedPiece = useRef<string>(undefined);
+  /** Goes to the button at this place, or to the view if the place is far away. `false`: there is none. */
+  const focusPiece = (key: string | undefined): boolean => {
     const { items: list, range } = latest.current;
     const at = key === undefined ? -1 : list.findIndex((piece) => piece.key === key);
-    const bar =
-      at < range.first ? undefined : near.body.current?.querySelectorAll('[data-nd-piece]')[at - range.first];
-    const own = bar && tabStops(bar, () => true).at(-1);
+    if (at < 0) return false;
+    // It is still there, but far away. The reader wants to be where the view is now, so nothing scrolls back.
+    const isFar = at < range.first || at >= range.end;
+    const piece = near.body.current?.querySelectorAll('[data-nd-piece]')[at - range.first];
+    const own = isFar ? viewOf() : piece && tabStops(piece, () => true).at(-1);
     own?.focus({ preventScroll: true });
-    return own !== undefined;
+    return Boolean(own);
   };
   const order = useRef<{ plan: CodePlan; ids: readonly string[] }>(undefined);
   useLayoutEffect(() => {
@@ -1043,14 +1048,14 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
     const id = focusedFile.current;
     if (id === undefined || !nothingHasFocus()) return;
     const place = focused.current;
-    const bar = focusedBar.current;
+    const piece = focusedPiece.current;
     queueMicrotask(() => {
       if (!nothingHasFocus()) return;
       const { files: left } = latest.current.plan;
       const at = before.indexOf(id);
       // A remark can become a field again.
       if (place && focusField(place.id)) return;
-      if (focusBar(bar)) return;
+      if (focusPiece(piece)) return;
       if (place && left.has(id)) focusPlace(place);
       // Without its file, the one that is in its place now
       else
@@ -1391,7 +1396,9 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
     const file = nameOf(target);
     if (!small) focusedFile.current = file;
     if (file !== undefined) usedFile.current = file;
-    focusedBar.current = target.closest('.nd-listing-bar') ? items[itemOf(target)]?.key : undefined;
+    focusedPiece.current = target.closest('.nd-listing-bar, .nd-listing-notes, .nd-listing-gone')
+      ? items[itemOf(target)]?.key
+      : undefined;
     keep({
       focus: piece?.key ?? (target.closest('.nd-listing-head, .nd-listing-group') ? (file ?? '') : ''),
       ...(focused.current && { places: new Set([...used.places, placeKey(focused.current)]) }),
@@ -1402,7 +1409,7 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
     // Only the window lost the focus.
     if (document.activeElement === target) return;
     focusedFile.current = undefined;
-    focusedBar.current = undefined;
+    focusedPiece.current = undefined;
     focused.current = undefined;
     const place = target.closest('[data-nd-place]');
     if (!place || (relatedTarget instanceof Node && place.contains(relatedTarget)) || hasWords(place)) return;

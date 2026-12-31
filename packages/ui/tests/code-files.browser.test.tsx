@@ -1099,6 +1099,28 @@ describe('the focus stays in the view', () => {
     await expect.element(page.getByRole('textbox')).toHaveFocus();
   });
 
+  test('and a far jump goes to its place, also from a button that then leaves the page', async () => {
+    const control = createRef<CodeFilesControl>();
+    await render(<View control={control} hunkActions={undo} />);
+    await rest();
+    const button = (): HTMLElement => find('.nd-listing-bar button');
+    button().focus();
+    expect(control.current?.goTo('src/f60.ts')).toBe(true);
+    await rest();
+    expect(topOf(headOf('src/f60.ts'))).toBeCloseTo(0, 0);
+    expect(document.activeElement).toBe(view());
+    // A wheel and a key of the browser scroll in the same way.
+    await scrollTo(0);
+    await rest();
+    button().focus();
+    // WebKit scrolls to a new focus only in the next picture.
+    await rest();
+    await scrollTo(20_000);
+    await rest();
+    expect(view().scrollTop).toBeGreaterThan(19_000);
+    expect(document.activeElement).toBe(view());
+  });
+
   test('a press on the page takes it away', async () => {
     const screen = await render(<View files={two} />);
     await rest();
