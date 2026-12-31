@@ -37,6 +37,7 @@ export const styleFiles = {
     'corner-notice': 'base',
     count: 'base tone visually-hidden',
     'count-filter': 'base tone',
+    'cut-text': 'base file-name visually-hidden',
     'description-list': 'base',
     dialog: 'base button icons kbd scroll-body scroll-more unsaved window-head',
     'diff-count': 'base visually-hidden',
