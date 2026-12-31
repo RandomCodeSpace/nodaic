@@ -10,6 +10,10 @@ import './rooms.css';
 
 const drawing = (width: number, height: number, color = '#1b51a5'): string =>
   `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${String(width)}" height="${String(height)}"><rect width="100%" height="100%" fill="${color}"/></svg>`)}`;
+const images = [
+  { src: drawing(640, 400), alt: 'Sales' },
+  { src: drawing(300, 900, '#a00'), alt: 'Costs', facts: '3 KB' },
+];
 const nothing = (): void => undefined;
 
 const viewer = page.getByRole('dialog');
@@ -24,7 +28,11 @@ const boxOf = (selector: string): number[] => {
   const { x, y, width, height } = find(selector).getBoundingClientRect();
   return [x, y, width, height].map(Math.round);
 };
+/** The browser draws nothing of the content, and gives it no focus. */
+const isCovered = (): boolean =>
+  getComputedStyle(find('.nd-viewer-below')).contentVisibility === 'hidden' || find('.nd-viewer-below').inert;
 const percent = (): string => find('.nd-viewer-percent').textContent;
+const after = async (time: number): Promise<void> => new Promise((done) => setTimeout(done, time));
 const isOpen = async (): Promise<void> => {
   await expect.element(viewer).toBeVisible();
   await expect.poll(() => document.querySelector('[data-there]')).not.toBeNull();
@@ -98,7 +106,7 @@ describe('a picture in the place of the content', () => {
     // It fills the place without 16 px at each side: 1088 of 640.
     expect(percent()).toBe('170%');
     expect(document.querySelector('.nd-backdrop')).toBeNull();
-    expect(find('.nd-viewer-below').inert).toBe(true);
+    expect(isCovered()).toBe(true);
     expect(document.activeElement).toBe(find('.nd-viewer-box'));
     await expectNoFaults();
     await button('Inbox').click();
@@ -107,7 +115,7 @@ describe('a picture in the place of the content', () => {
     await button('Close').click();
     await expect.element(viewer).not.toBeInTheDocument();
     await expect.element(picture).toHaveFocus();
-    expect(find('.nd-viewer-below').inert).toBe(false);
+    expect(isCovered()).toBe(false);
     expect(find('.nd-viewer-below').scrollTop).toBe(scrollTop);
   });
 
@@ -211,12 +219,92 @@ describe('a picture in the place of the content', () => {
   });
 });
 
-describe('several pictures', () => {
-  const images = [
-    { src: drawing(640, 400), alt: 'Sales' },
-    { src: drawing(300, 900, '#a00'), alt: 'Costs', facts: '3 KB' },
-  ];
+describe('the content below a picture', () => {
+  test('takes no focus and no press', async () => {
+    const press = vi.fn();
+    await render(
+      <ViewerPlace className="test-box">
+        <Lightbox label="Open" images={[{ src: drawing(640, 400), alt: 'Sales' }]} />
+        <button type="button" onClick={press}>
+          Below
+        </button>
+        {lines}
+      </ViewerPlace>,
+    );
+    // It scrolls, so it has a stop for the Tab key.
+    await expect.poll(() => find('.nd-viewer-below').tabIndex).toBe(0);
+    const { x, y } = button('Below').element().getBoundingClientRect();
+    await button('Open').click();
+    await isOpen();
+    const below = document.querySelectorAll<HTMLElement>('.nd-viewer-below button');
+    expect(below).toHaveLength(2);
+    expect(document.elementFromPoint(x + 5, y + 5)?.closest('.nd-viewer-over')).not.toBeNull();
+    for (let count = 0; count < 12; count += 1) {
+      await userEvent.keyboard('{Shift>}{Tab}{/Shift}');
+      expect(document.activeElement?.closest('.nd-viewer-below')).toBeNull();
+    }
+    for (const each of below) expect(each.checkVisibility()).toBe(false);
+    await button('Close').click();
+    await expect.poll(() => find('.nd-viewer-below').tabIndex).toBe(0);
+  });
 
+  test.each([[true], [false]])(
+    'gets no new style for each element if the browser can skip it: %s',
+    async (skips) => {
+      if (!skips) vi.spyOn(CSS, 'supports').mockReturnValue(false);
+      await render(<App />);
+      await picture.click();
+      await isOpen();
+      expect(find('.nd-viewer-below').inert).toBe(!skips);
+      await button('Close').click();
+      await expect.element(picture).toHaveFocus();
+      expect(isCovered()).toBe(false);
+    },
+  );
+
+  test('keeps the height of a place that has none of its own', async () => {
+    await render(
+      <ViewerPlace>
+        {lines}
+        <ProseImage src={drawing(640, 400)} alt="Sales" />
+      </ViewerPlace>,
+    );
+    await picture.click();
+    const { height } = find('.nd-viewer-place').getBoundingClientRect();
+    expect(height).toBeGreaterThan(1000);
+    await isOpen();
+    expect(find('.nd-viewer-place').getBoundingClientRect().height).toBeCloseTo(height, 0);
+  });
+
+  test('costs nothing in a drag: no size is asked for, and no text changes', async () => {
+    await render(<App />);
+    await picture.click();
+    await isOpen();
+    await userEvent.keyboard('+');
+    const box = find('.nd-viewer-box');
+    const send = (type: string, x: number): boolean =>
+      box.dispatchEvent(
+        new PointerEvent(type, { pointerId: 1, clientX: x, clientY: 400, button: 0, bubbles: true }),
+      );
+    vi.spyOn(box, 'setPointerCapture').mockReturnValue();
+    send('pointerdown', 700);
+    const asked = [
+      vi.spyOn(Element.prototype, 'getBoundingClientRect'),
+      vi.spyOn(Element.prototype, 'clientWidth', 'get'),
+      vi.spyOn(Element.prototype, 'clientHeight', 'get'),
+    ];
+    const texts = new MutationObserver(() => undefined);
+    texts.observe(find('.nd-viewer-head'), { childList: true, characterData: true, subtree: true });
+    const { transform } = find('.nd-viewer-paper').style;
+    for (let x = 700; x < 760; x += 10) send('pointermove', x);
+    expect(find('.nd-viewer-paper').style.transform).not.toBe(transform);
+    expect(texts.takeRecords()).toEqual([]);
+    for (const read of asked) expect(read).not.toHaveBeenCalled();
+    send('pointerup', 760);
+  });
+});
+
+describe('several pictures', () => {
   test('have buttons and arrow keys, and the focus goes to the thumbnail of the last one', async () => {
     await render(
       <ViewerPlace className="test-box">
@@ -269,7 +357,7 @@ describe('a picture that is not there', () => {
     await button('Open').click();
     await expect.element(page.getByRole('group', { name: 'Sales' })).toBeVisible();
     await expect.element(page.getByRole('alert')).toHaveTextContent('Sales. The image could not be shown.');
-    await expect.element(button('Zoom in')).toBeDisabled();
+    await expect.element(button('Zoom in')).toHaveAttribute('aria-disabled', 'true');
     await expect.element(page.getByRole('link', { name: 'Open original' })).toBeVisible();
     await expectNoFaults();
     await button('Try again').click();

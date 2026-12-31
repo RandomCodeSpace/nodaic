@@ -53,6 +53,8 @@ export function useZoom({ box, paper, size, space, largest, onZoom }: ZoomOption
   const touched = useRef(false);
   const width = size?.width ?? 0;
   const height = size?.height ?? 0;
+  /** The size of the box. The observer knows it, so a drag never asks the browser for a layout. */
+  const room = useRef({ width: 0, height: 0 });
   const tell = useRef(onZoom);
   useLayoutEffect(() => {
     tell.current = onZoom;
@@ -60,11 +62,10 @@ export function useZoom({ box, paper, size, space, largest, onZoom }: ZoomOption
 
   const show = useCallback(
     (wanted: View) => {
-      const element = box.current;
-      if (!element || !paper.current || width === 0 || height === 0) return;
+      if (!paper.current || width === 0 || height === 0) return;
       const { k } = wanted;
-      const x = kept(wanted.x, width * k, element.clientWidth);
-      const y = kept(wanted.y, height * k, element.clientHeight);
+      const x = kept(wanted.x, width * k, room.current.width);
+      const y = kept(wanted.y, height * k, room.current.height);
       view.current = { x, y, k };
       paper.current.style.setProperty(
         'transform',
@@ -72,54 +73,50 @@ export function useZoom({ box, paper, size, space, largest, onZoom }: ZoomOption
       );
       tell.current(Math.round(k * 100));
     },
-    [box, paper, width, height],
+    [paper, width, height],
   );
   /** The zoom that shows all of it. A very large picture needs less than the normal least one. */
   const fitted = useCallback(() => {
-    const element = box.current;
-    if (!element || width === 0 || height === 0) return 1;
-    const [wide, high] = [element.clientWidth - 2 * space, element.clientHeight - 2 * space];
+    if (width === 0 || height === 0) return 1;
+    const [wide, high] = [room.current.width - 2 * space, room.current.height - 2 * space];
     return Math.max(0.001, Math.min(largest, wide / width, high / height));
-  }, [box, width, height, space, largest]);
+  }, [width, height, space, largest]);
   const fit = useCallback(() => {
-    const element = box.current;
-    if (!element) return;
     touched.current = false;
     const k = fitted();
-    show({ k, x: (element.clientWidth - width * k) / 2, y: (element.clientHeight - height * k) / 2 });
-  }, [box, fitted, show, width, height]);
+    show({ k, x: (room.current.width - width * k) / 2, y: (room.current.height - height * k) / 2 });
+  }, [fitted, show, width, height]);
   /** The point stays where it is. */
   const zoom = useCallback(
     (factor: number, at?: Point) => {
-      const element = box.current;
-      if (!element) return;
+      // The next picture is not there yet, and it starts with "Fit".
+      if (width === 0) return;
       const { x, y, k } = view.current;
-      const point = at ?? { x: element.clientWidth / 2, y: element.clientHeight / 2 };
+      const point = at ?? { x: room.current.width / 2, y: room.current.height / 2 };
       const next = Math.min(most, Math.max(Math.min(least, fitted()), k * factor));
       touched.current = true;
       show({ k: next, x: point.x - ((point.x - x) * next) / k, y: point.y - ((point.y - y) * next) / k });
     },
-    [box, fitted, show],
+    [fitted, show, width],
   );
   const move = useCallback(
     (dx: number, dy: number) => {
+      if (width === 0) return;
       const { x, y, k } = view.current;
       touched.current = true;
       show({ k, x: x + dx, y: y + dy });
     },
-    [show],
+    [show, width],
   );
   const isAll = useCallback(() => {
-    const element = box.current;
-    if (!element) return true;
     const { x, y, k } = view.current;
     return (
       x >= -1 &&
       y >= -1 &&
-      x + width * k <= element.clientWidth + 1 &&
-      y + height * k <= element.clientHeight + 1
+      x + width * k <= room.current.width + 1 &&
+      y + height * k <= room.current.height + 1
     );
-  }, [box, width, height]);
+  }, [width, height]);
 
   // The first message comes after the layout of the first picture and before the picture, so nothing here asks for a layout.
   useLayoutEffect(() => {
@@ -131,6 +128,7 @@ export function useZoom({ box, paper, size, space, largest, onZoom }: ZoomOption
       return undefined;
     }
     const sizes = new ResizeObserver(() => {
+      room.current = { width: element.clientWidth, height: element.clientHeight };
       if (touched.current) show(view.current);
       else fit();
     });
@@ -141,22 +139,32 @@ export function useZoom({ box, paper, size, space, largest, onZoom }: ZoomOption
   useEffect(() => {
     const element = box.current;
     if (!element) return undefined;
-    const placeOf = ({ clientX, clientY }: { clientX: number; clientY: number }): Point => {
+    /** The corner of the box at the last press or step of the wheel. It does not move in a drag. */
+    let corner: Point = { x: 0, y: 0 };
+    const look = (): void => {
       const { left, top } = element.getBoundingClientRect();
-      return { x: clientX - left, y: clientY - top };
+      corner = { x: left, y: top };
     };
+    const placeOf = ({ clientX, clientY }: { clientX: number; clientY: number }): Point => ({
+      x: clientX - corner.x,
+      y: clientY - corner.y,
+    });
     /** The fingers, or the mouse with its button */
     const down = new Map<number, Point>();
     const wheel = (event: WheelEvent): void => {
       event.preventDefault();
       const unit = event.deltaMode === 1 ? 24 : 1;
-      if (event.ctrlKey || event.metaKey) zoom(2 ** (-event.deltaY * unit * 0.004), placeOf(event));
+      if (event.ctrlKey || event.metaKey) {
+        look();
+        zoom(2 ** (-event.deltaY * unit * 0.004), placeOf(event));
+      }
       // All of it is in view, so a wheel has nothing to show.
       else if (!isAll()) move(-event.deltaX * unit, -event.deltaY * unit);
     };
     const start = (event: PointerEvent): void => {
       if (event.button !== 0 || down.size >= 2) return;
       if (event.target instanceof Element && event.target.closest('a, button')) return;
+      if (down.size === 0) look();
       down.set(event.pointerId, placeOf(event));
       element.setPointerCapture(event.pointerId);
       element.toggleAttribute('data-moving', true);

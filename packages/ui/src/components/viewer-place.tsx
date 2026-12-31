@@ -16,6 +16,7 @@ import { cx } from './cx.ts';
 import { holdsText } from './holds-text.ts';
 import { LightboxInPlace } from './lightbox-in-place.tsx';
 import type { NativeProps } from './native-props.ts';
+import { behindAttribute } from './off.ts';
 import { onPage } from './page-events.ts';
 import type { OpenReason } from './popup.ts';
 import { useLayoutEffect } from './use-layout-effect.ts';
@@ -29,6 +30,10 @@ export interface ViewerPlaceProps extends NativeProps<'div'> {
   /** A line of the application below a picture that is open, for example a `Composer`. It is in the page only then. */
   foot?: ReactNode;
 }
+
+/** `viewer.css` takes covered content out of the page with `content-visibility`. Safari 17 does not have it. */
+const canSkip = (): boolean => CSS.supports('content-visibility', 'hidden');
+const covered = { 'data-covered': '', [behindAttribute]: '' };
 
 /**
  * The content of a page in which a picture opens in the place of the content, and not in a window: a `Lightbox`, a `ProseImage`,
@@ -84,7 +89,8 @@ export const ViewerPlace = withRef(function ViewerPlace(
   useLayoutEffect(() => {
     latest.current = leave;
   });
-  useInert(below, open);
+  // With `inert`, the browser gives each element of the content a new style, at the opening and at the closing.
+  useInert(below, open && !canSkip());
   useScrollStop(below);
   useBackButton(useShown(over, open) === true, () => void latest.current('back'));
   // The focus is nowhere, for example after a press beside a control. A panel around the place hears the key later.
@@ -105,7 +111,7 @@ export const ViewerPlace = withRef(function ViewerPlace(
   return (
     <ViewerContext.Provider value={place}>
       <div {...rest} ref={ref} className={cx('nd-viewer-place', className)}>
-        <div ref={below} className="nd-viewer-below nd">
+        <div ref={below} className="nd-viewer-below nd" {...(open ? covered : undefined)}>
           {children}
         </div>
         {open ? (

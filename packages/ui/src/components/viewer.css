@@ -10,6 +10,8 @@
 
   .nd-viewer-below {
     block-size: 100%;
+    /* If the place has no height of its own, it keeps the one of its content while a picture covers it. */
+    contain-intrinsic-block-size: auto none;
     overflow: auto;
     /* No part of the content is above the picture. */
     isolation: isolate;
@@ -18,6 +20,13 @@
     &:focus-visible {
       outline: 2px solid var(--nd-focus);
       outline-offset: -2px;
+    }
+
+    /* It keeps its places of reading, and its elements get no new style. */
+    &[data-covered] {
+      content-visibility: hidden;
+      /* A box that scrolls without a stop for the Tab key is a fault for a check of the page. This one is out of use. */
+      overflow: hidden;
     }
   }
 

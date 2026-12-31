@@ -66,7 +66,9 @@ export function Viewer({
     // A drawing has letters, which become too large. A small picture does not become a surface of squares.
     largest: drawn ? 1.5 : 2,
     onZoom: (now) => {
-      if (percent.current) percent.current.textContent = `${String(now)}%`;
+      const text = `${String(now)}%`;
+      // A drag keeps the zoom. A new text would ask for a layout at each step.
+      if (percent.current && percent.current.textContent !== text) percent.current.textContent = text;
     },
   });
 
