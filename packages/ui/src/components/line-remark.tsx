@@ -38,7 +38,11 @@ export const LineRemark = withRef(function LineRemark(
       className={cx('nd-remark', className)}
       data-nd-tools={onEdit && onRemove ? '2' : undefined}
     >
-      {reason ? <p className="nd-remark-reason nd">{reason}</p> : null}
+      {reason ? (
+        <p className="nd-remark-reason nd" dir="auto">
+          {reason}
+        </p>
+      ) : null}
       <p className="nd-remark-text nd" dir="auto">
         {text}
       </p>
@@ -120,9 +124,14 @@ export const LineRemarkField = withRef(function LineRemarkField<Label extends st
         event.stopPropagation();
       }}
     >
-      {reason ? <p className="nd-remark-reason nd">{reason}</p> : null}
+      {reason ? (
+        <p className="nd-remark-reason nd" dir="auto">
+          {reason}
+        </p>
+      ) : null}
       <TextArea
         rows={3}
+        dir="auto"
         aria-label={label}
         placeholder={placeholder}
         value={value}

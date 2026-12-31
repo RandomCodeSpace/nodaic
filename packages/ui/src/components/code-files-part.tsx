@@ -375,10 +375,12 @@ function FileNote({
   words: BaseWords & CodeFilesWords;
   onLoad: (() => void) | undefined;
 }): ReactElement {
+  // The words of the application can have a different direction than the page.
+  const dir = message ? 'auto' : undefined;
   if (note === 'waiting') return <Skeleton lines={8} className="nd-listing-wait nd" />;
   if (note === 'failed')
     return (
-      <Note tone="danger" role="alert" className="nd-listing-note nd">
+      <Note tone="danger" role="alert" className="nd-listing-note nd" dir={dir}>
         {message || words.diffFailed}{' '}
         {onLoad ? (
           <Button variant="link" onClick={onLoad}>
@@ -389,7 +391,7 @@ function FileNote({
     );
   if (note === 'cut')
     return (
-      <Note tone="warning" className="nd-listing-note nd">
+      <Note tone="warning" className="nd-listing-note nd" dir={dir}>
         {message || (isCode ? words.codeCut : words.diffCut)}
       </Note>
     );
@@ -402,7 +404,7 @@ function FileNote({
     large: message || words.codeLarge,
   };
   return (
-    <p className="nd-listing-empty nd">
+    <p className="nd-listing-empty nd" dir={dir}>
       {texts[note]}
       {note === 'large' && onLoad ? (
         <>
