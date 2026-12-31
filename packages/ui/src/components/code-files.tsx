@@ -92,6 +92,7 @@ import { useJoinedRef } from './use-joined-ref.ts';
 import { useLayoutEffect } from './use-layout-effect.ts';
 import { useNearView } from './use-near-view.ts';
 import { visitsOf } from './visits.ts';
+import { sameValue } from './same-value.ts';
 import { useScrollMark } from './use-scroll-mark.ts';
 import { useStarted } from './use-started.ts';
 import { withRef } from './with-ref.ts';
@@ -443,6 +444,7 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
     );
 
   const probe = useRef<HTMLSpanElement>(null);
+  const lastMeasured = useRef(measured);
   const startPlace = (): NearPlace | undefined => {
     if (visit.place || !start) return visit.place;
     const id = plan.idOf(start);
@@ -491,9 +493,10 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
       view.style.setProperty('--nd-listing-bar', `${String(letter.offsetHeight - letter.clientHeight)}px`);
       const next = { width: inside, letter: width, view: view.offsetWidth };
       lastSize = next;
-      setMeasured((last) =>
-        last.width === inside && last.letter === width && last.view === next.view ? last : next,
-      );
+      // Without a new size, React has nothing to do, for example at the return of a hidden page.
+      if (sameValue(lastMeasured.current, next)) return;
+      lastMeasured.current = next;
+      setMeasured(next);
     };
     look();
     // The font can come later.
