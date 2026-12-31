@@ -11,7 +11,8 @@ Use it for code, commands and logs of more than one line. For a short name in a 
 
 ## Point to lines
 
-Set `lineNumbers` and `marked` to show the lines that matter.
+Set `lineNumbers` and `marked` to show the lines that matter. With `wrap`, a long line goes on below its code, and the space below its number
+stays free.
 
 [Marked lines](../../../examples/code-block/marked.tsx)
 

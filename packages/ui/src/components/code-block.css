@@ -53,6 +53,22 @@
       overflow-wrap: anywhere;
     }
 
+    &[data-digits] {
+      --nd-digits: 2ch;
+    }
+
+    &[data-digits='3'] {
+      --nd-digits: 3ch;
+    }
+
+    &[data-digits='4'] {
+      --nd-digits: 4ch;
+    }
+
+    &[data-digits='5'] {
+      --nd-digits: 5ch;
+    }
+
     &[data-fit] {
       inline-size: fit-content;
       max-inline-size: 100%;
@@ -163,6 +179,11 @@
 
     .nd-code-block[data-variant='quiet'] > & {
       background: linear-gradient(var(--nd-fill), var(--nd-fill)), var(--nd-raised);
+
+      /* The first line stands higher here, and the button stays in the middle of it, above the letters of the second one. */
+      @media (pointer: fine) {
+        inset-block-start: 0.1875rem;
+      }
     }
 
     /* The last letters of a long line come out below it. */
@@ -228,13 +249,26 @@
     }
   }
 
+  /* The next lines of a line that wraps start below its code. The number stands before them. */
+  .nd-code-block[data-wrap][data-digits] .nd-code-line {
+    padding-inline-start: calc(0.5625rem + var(--nd-digits) + 1rem);
+
+    .nd-code-block[data-variant='quiet'] & {
+      padding-inline-start: calc(0.75rem + var(--nd-digits) + 1rem);
+    }
+
+    & > .nd-line-number {
+      margin-inline-start: calc(-1rem - var(--nd-digits));
+    }
+  }
+
   .nd-code-word {
     white-space: pre;
   }
 
   .nd-line-number {
     display: inline-block;
-    min-inline-size: 2ch;
+    min-inline-size: var(--nd-digits);
     margin-inline-end: 1rem;
     color: var(--nd-dim);
     text-align: end;

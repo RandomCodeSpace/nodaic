@@ -59,6 +59,59 @@ test('a long line breaks only at a space, also inside of the tokens of one word'
   }
 });
 
+/** The place of the first letter of each line on the screen, without the line numbers. */
+function startsOnScreen(): { left: number; top: number }[] {
+  const walker = document.createTreeWalker(box(), NodeFilter.SHOW_TEXT);
+  const starts = new Map<number, { left: number; top: number }>();
+  const range = document.createRange();
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    if (node.parentElement?.closest('.nd-line-number')) continue;
+    for (let at = 0; at < (node.textContent ?? '').length; at += 1) {
+      range.setStart(node, at);
+      range.setEnd(node, at + 1);
+      const { top, left, width } = range.getBoundingClientRect();
+      const first = starts.get(Math.round(top));
+      if (width > 0 && range.toString().trim() && (!first || left < first.left))
+        starts.set(Math.round(top), { left: Math.round(left), top });
+    }
+  }
+  return [...starts.values()];
+}
+
+test.each(['panel', 'quiet'] as const)(
+  'with line numbers, a line that wraps goes on below its code: %s',
+  async (variant) => {
+    const line = 'git commit -m "keep the room for the copy button"';
+    for (const lines of [3, 100]) {
+      const screen = await render(
+        <Room width={260}>
+          <CodeBlock wrap lineNumbers variant={variant} code={Array(lines).fill(line).join('\n')} />
+        </Room>,
+      );
+      const starts = startsOnScreen();
+      expect(starts.length).toBeGreaterThan(lines);
+      expect(new Set(starts.map(({ left }) => left)).size).toBe(1);
+      expect(box().scrollWidth).toBeLessThanOrEqual(box().clientWidth);
+      await screen.unmount();
+    }
+  },
+);
+
+test.each(['panel', 'quiet'] as const)(
+  'the button covers no letters of the second line: %s',
+  async (variant) => {
+    await render(
+      <Room width={420}>
+        <CodeBlock wrap variant={variant} code={'one two three four '.repeat(12)} />
+      </Room>,
+    );
+    const button = document.querySelector('.nd-code-corner')?.getBoundingClientRect();
+    const [, second] = startsOnScreen();
+    // Above the letters, a line has a free space of more than 3 px.
+    expect((button?.bottom ?? 100) - (second?.top ?? 0)).toBeLessThan(2);
+  },
+);
+
 test('a word that is longer than the block scrolls', async () => {
   await render(
     <Room width={200}>
