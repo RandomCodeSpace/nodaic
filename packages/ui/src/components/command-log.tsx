@@ -1,6 +1,7 @@
 'use client';
 
 /* oxlint-disable jsx-a11y/prefer-tag-over-role -- a fieldset is for the fields of a form */
+/* oxlint-disable jsx-a11y/no-noninteractive-element-interactions -- the log hears only Ctrl+A and a copy */
 
 import {
   memo,
@@ -24,6 +25,7 @@ import {
   logPlanner,
   partsOf,
   textOf,
+  wholeLog,
   wholeText,
   type CommandEntry,
   type LogPiece,
@@ -64,6 +66,8 @@ export interface CommandLogProps<Label extends string = string> extends Omit<
   control?: Ref<CommandLogControl> | undefined;
 }
 
+/** In your fields, the keys belong to the text. */
+const typing = 'input, textarea, [contenteditable]';
 const keyOf = ({ key }: LogPiece): string => key;
 const isFoot = (key: string): boolean => key.endsWith('\nfoot');
 /** An element is a text of many lines, so not many of them stay in the page. */
@@ -89,7 +93,7 @@ function nameOf(command: string): string {
  * near the view, starts at its end, and follows the end until the reader goes up.
  */
 export const CommandLog = withRef(function CommandLog<Label extends string>(
-  { label, entries, actions, control, className, ...rest }: CommandLogProps<Label>,
+  { label, entries, actions, control, className, onKeyDown, onCopy, ...rest }: CommandLogProps<Label>,
   ref: ForwardedRef<HTMLDivElement>,
 ): ReactElement {
   useScrollMark();
@@ -138,6 +142,28 @@ export const CommandLog = withRef(function CommandLog<Label extends string>(
       // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- allow keyboard scrolling
       tabIndex={0}
       className={cx('nd-log', className)}
+      onKeyDown={(event) => {
+        onKeyDown?.(event);
+        const { key, ctrlKey, metaKey, shiftKey, altKey } = event;
+        if (
+          event.defaultPrevented ||
+          key.toLowerCase() !== 'a' ||
+          !(ctrlKey || metaKey) ||
+          shiftKey ||
+          altKey
+        )
+          return;
+        if (!body.current || (event.target instanceof Element && event.target.matches(typing))) return;
+        event.preventDefault();
+        document.getSelection()?.selectAllChildren(body.current);
+      }}
+      onCopy={(event) => {
+        onCopy?.(event);
+        // Only a selection of all has its start in the body itself. The page has only the lines near the view.
+        if (event.defaultPrevented || document.getSelection()?.anchorNode !== body.current) return;
+        event.clipboardData.setData('text/plain', wholeLog(entries));
+        event.preventDefault();
+      }}
     >
       <div ref={body} className="nd-log-body nd">
         {parts.map((part) => {

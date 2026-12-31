@@ -59,6 +59,12 @@ export function textOf(output: Output, { from, to }: OutputSlice): string {
 export const wholeText = (output: Output): string =>
   typeof output === 'string' ? output : output.join('\n');
 
+/** All commands with their outputs, for a copy. */
+export const wholeLog = (entries: readonly CommandEntry[]): string =>
+  entries
+    .flatMap(({ command, output = '' }) => [command, ...(output.length > 0 ? [wholeText(output)] : [])])
+    .join('\n');
+
 const isLonger = (output: Output, last: Output): boolean => {
   if (typeof output === 'string') return typeof last === 'string' && output.startsWith(last);
   return (

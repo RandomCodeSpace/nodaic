@@ -45,7 +45,8 @@ its end again, if the reader did not scroll.
 Give the log a name with `label`. A screen reader hears the end of a command with its state and its `result`, and not each new
 line. The log is a stop for the Tab key, and the arrow keys scroll it. The output goes from left to right in each language.
 
-The search of the browser finds only the lines near the reader. A person can select text over some thousand lines.
+The search of the browser finds only the lines near the reader. Ctrl+A in the log selects the log, and a copy then has all
+commands and all lines of their outputs.
 
 ## Properties
 

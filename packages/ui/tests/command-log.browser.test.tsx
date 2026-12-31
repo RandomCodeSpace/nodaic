@@ -269,6 +269,26 @@ describe('a selection of a person', () => {
       expect(all('.nd-log-lines').at(-1)?.textContent ?? '').toBe(other.split('\n').slice(-50).join('\n'));
     }
   });
+
+  test('of all takes each line of each command, also the ones that are not in the page', async () => {
+    const entries = [entry('one', 3000), entry('empty', 0, { output: undefined }), entry('two', 5)];
+    await render(<Log entries={entries} />);
+    await rest();
+    view().focus();
+    await userEvent.keyboard('{Control>}a{/Control}');
+    const data = new DataTransfer();
+    const copy = new ClipboardEvent('copy', { clipboardData: data, bubbles: true, cancelable: true });
+    find('.nd-log-lines').dispatchEvent(copy);
+    expect(copy.defaultPrevented).toBe(true);
+    expect(data.getData('text/plain')).toBe(
+      `run one\n${linesOf('one', 3000)}\nrun empty\nrun two\n${linesOf('two', 5)}`,
+    );
+    // A selection of some lines is a copy of the browser.
+    select('two line 1 end', 'two line 2 end');
+    const some = new ClipboardEvent('copy', { clipboardData: data, bubbles: true, cancelable: true });
+    find('.nd-log-lines').dispatchEvent(some);
+    expect(some.defaultPrevented).toBe(false);
+  });
 });
 
 const heads = (): HTMLElement[] => all('.nd-log-head').filter((head) => head.offsetHeight > 0);
