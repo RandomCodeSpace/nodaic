@@ -48,7 +48,10 @@ import { useStarted } from './use-started.ts';
 import { withRef } from './with-ref.ts';
 import { WorkspaceContext } from './workspace-context.ts';
 
-/** Why a part opens or closes. `window` is a change of the width of the window, so do not store it as a choice. */
+/**
+ * Why a part opens or closes. `window`: the window has not enough room for the part, or has it again. This is a change of its
+ * width, or a panel that opens or closes beside a sidebar with a rail. So do not store it as a choice.
+ */
 export interface WorkspaceChange {
   reason: 'press' | 'escape' | 'outside' | 'back' | 'window';
 }
@@ -59,7 +62,10 @@ interface SidebarBase<Label extends string> {
   content: ReactNode;
   /** Says "More below" at the lower edge while something is there, or your words. A press goes on by one view. */
   more?: MoreBelow;
-  /** What stays at the start while the sidebar is closed, for example a `RailButton`. It is 48 px wide. */
+  /**
+   * What stays at the start while the sidebar is closed, for example a `RailButton`. It is 48 px wide. In a window below
+   * 1400 px, the sidebar becomes this rail when the panel opens, and comes back after it.
+   */
   rail?: ReactNode;
   /** On a phone, the Back button of the browser closes the sidebar. `false` stops this. */
   closeOnBack?: boolean;
@@ -148,8 +154,12 @@ type PanelPlace = 'beside' | 'sheet' | 'full';
 
 const places: readonly SidebarPlace[] = ['modal', 'over', 'narrow', 'wide'];
 
-function sidebarPlace(width: number): SidebarPlace {
-  if (width >= 960) return 'wide';
+/** From here on, the window has room for a sidebar and a panel beside the content. */
+const roomForAll = 1400;
+
+/** `folds`: a panel is open beside the content, so the sidebar gives way as in a narrower window. */
+function sidebarPlace(width: number, folds: boolean): SidebarPlace {
+  if (width >= 960) return folds && innerWidth >= 1280 && width < roomForAll ? 'narrow' : 'wide';
   if (width >= 760) return 'narrow';
   return width >= 481 ? 'over' : 'modal';
 }
@@ -290,11 +300,15 @@ export const Workspace = withRef(function Workspace<
   const inside = outer !== null;
   useLayoutEffect(() => (inside || !root.current ? undefined : standInView(root.current)), [inside]);
 
+  const open = panel?.open ?? false;
+  const railWidth = sidebar?.rail ? 48 : 0;
+
   // The sidebar
+  const folds = open && railWidth > 0;
   const [ownOpen, setOwnOpen] = useState(sidebar?.defaultOpen ?? true);
   const sideAt = useSyncExternalStore(
     onResize,
-    () => sidebarPlace(innerWidth - taken),
+    () => sidebarPlace(innerWidth - taken, folds),
     () => 'wide' as const,
   );
   // TRAP: a value here gives all elements of the sidebar their styles again, so 0 is not written.
@@ -304,31 +318,33 @@ export const Workspace = withRef(function Workspace<
   }, [taken]);
   // A narrower window closes the sidebar for a time. It is closed in the first picture, before the application knows it.
   const [settled, setSettled] = useState<SidebarPlace>('wide');
+  /** What the user chose while there was room for it. It comes back with the room. */
+  const [choice, setChoice] = useState<boolean>();
   const wanted = Boolean(sidebar) && (sidebar?.open ?? ownOpen);
-  const sideOpen = wanted && places.indexOf(sideAt) >= places.indexOf(settled);
+  const sideOpen =
+    settled !== 'wide' && sideAt === 'wide'
+      ? Boolean(sidebar) && (choice ?? wanted)
+      : wanted && places.indexOf(sideAt) >= places.indexOf(settled);
   const sideOver = sideOpen && (sideAt === 'over' || sideAt === 'modal');
   const sidebarChange = sidebar?.onOpenChange;
   const changeSide = useCallback(
-    (open: boolean, reason: WorkspaceChange['reason']) => {
-      setOwnOpen(open);
-      sidebarChange?.(open, { reason });
+    (next: boolean, reason: WorkspaceChange['reason']) => {
+      setOwnOpen(next);
+      // Only an open panel took the room, and the user decides about it now.
+      if (reason === 'press' && innerWidth - taken >= 960) setChoice(next);
+      sidebarChange?.(next, { reason });
     },
-    [sidebarChange],
+    [sidebarChange, taken],
   );
 
-  // The wide window gets the choice of the user back.
-  const choice = useRef<boolean>(undefined);
   useLayoutEffect(() => {
     if (settled === sideAt) return;
     setSettled(sideAt);
-    if (settled === 'wide') choice.current = wanted;
-    const next = sideAt === 'wide' ? (choice.current ?? wanted) : sideOpen;
-    if (next !== wanted) changeSide(next, 'window');
+    if (settled === 'wide') setChoice(wanted);
+    if (sideOpen !== wanted) changeSide(sideOpen, 'window');
   }, [settled, sideAt, wanted, sideOpen, changeSide]);
 
   // The panel
-  const open = panel?.open ?? false;
-  const railWidth = sidebar?.rail ? 48 : 0;
   const sidebars = useSyncExternalStore(
     onResize,
     () => {
@@ -508,6 +524,7 @@ export const Workspace = withRef(function Workspace<
               data-place={sideAt}
               data-open={sideOpen || undefined}
               data-rail={railWidth > 0 || undefined}
+              data-folds={folds || undefined}
             >
               {sidebar.rail ? (
                 <div ref={rail} className="nd-workspace-rail nd">

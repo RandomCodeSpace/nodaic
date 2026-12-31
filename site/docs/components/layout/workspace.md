@@ -47,8 +47,13 @@ The button shows a menu icon. Put a picture into it to show the mark of your pro
 
 [A sidebar with a rail](../../../examples/workspace/sidebar.tsx)
 
-The second argument of `onOpenChange` has the `reason`. `window` means that the window is too narrow or wide again. Do not
-store this as a choice of the user.
+The second argument of `onOpenChange` has the `reason`. `window` means that the window has not enough room, or has it again. Do
+not store this as a choice of the user.
+
+In a window below 1400 px, a sidebar with a `rail` becomes this rail when the panel opens beside the content. It comes back when
+the panel closes. The user can open it again beside the panel, and then this choice counts.
+
+[A sidebar that gives way to the panel](../../../examples/workspace/room.tsx)
 
 ## Add a panel below the content
 
@@ -108,12 +113,13 @@ If the content is slow to draw, set `resize="line"`. Then a drag moves only the 
 
 | Width of the window | What changes |
 | --- | --- |
+| Below 1400 | While the panel is open, a sidebar with a `rail` is this rail |
 | Below 1280 | The panel is a window above the page |
 | Below 960 | The sidebar is closed at the start, and the panel fills the window |
 | Below 760 | The sidebar lies over the content |
 | Below 481 | The sidebar is a window above the page, and there is no rail |
 
-If the sidebar is wider than 512, the panel needs a wider window to be beside the content. The content of the panel stays
+If the open sidebar is wider than 512, the panel needs a wider window to be beside the content. The content of the panel stays
 the same when the window changes, so nothing starts again.
 
 Escape, a press outside and the Back button of the browser close a panel or a sidebar that is a window above the page.

@@ -463,6 +463,20 @@
     }
   }
 
+  @media (80rem <= width < 87.5rem) {
+    .nd-workspace:not([data-started]) .nd-workspace-side[data-open][data-folds] {
+      inline-size: 48px;
+
+      & > .nd-workspace-sidebar {
+        visibility: hidden;
+      }
+
+      & > .nd-workspace-rail {
+        visibility: visible;
+      }
+    }
+  }
+
   @media (width < 60rem) {
     .nd-workspace:not([data-started]) .nd-workspace-side[data-open] {
       inline-size: 0;

@@ -556,7 +556,8 @@ describe('the room of a wide panel', () => {
       );
       for (const rail of [false, true]) {
         says.length = 0;
-        const screen = await render(app(true, false, rail));
+        // Beside a panel, a window below 1400 px has only the rail at the start.
+        const screen = await render(app(!rail || width >= 1400, false, rail));
         // No drawing before the right one
         expect(new Set(says).size).toBe(1);
         for (const open of [true, false, true]) {
