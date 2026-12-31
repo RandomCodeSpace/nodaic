@@ -166,6 +166,12 @@
     &[data-nd-state='failed'] {
       padding-block: 0 0.625rem;
       color: var(--nd-danger-text);
+
+      /* Another sign than the color */
+      & > .nd-icon {
+        color: var(--nd-danger);
+        vertical-align: -0.1875rem;
+      }
     }
 
     @media (width < 30rem) {

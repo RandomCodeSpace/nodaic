@@ -318,7 +318,7 @@ describe('a selection of a person', () => {
 
 const heads = (): HTMLElement[] => all('.nd-log-head').filter((head) => head.offsetHeight > 0);
 
-const notes = (): string[] => all('.nd-log-note').map((one) => one.textContent);
+const notes = (): string[] => all('.nd-log-note').map((one) => one.textContent.trim());
 
 const said = (): string[] => all('[role="status"]').map((region) => region.textContent);
 
@@ -357,6 +357,30 @@ describe('the words of the application', () => {
     await rest();
     expect(notes()).toEqual([note, problem]);
     await expectNoFaultsInAnyLook();
+  });
+
+  test('stand at the side of their own language, and a problem has a sign', async () => {
+    const words = 'انقطع الاتصال قبل نهاية الأمر';
+    await render(<Log entries={[entry('one', 3, { note: words, problem: words })]} />);
+    await rest();
+    for (const one of all('.nd-log-note')) {
+      const range = document.createRange();
+      range.selectNodeContents(one);
+      const text = range.getBoundingClientRect();
+      const box = one.getBoundingClientRect();
+      expect(box.right - text.right).toBeCloseTo(12, 0);
+      expect(text.left - box.left).toBeGreaterThan(100);
+    }
+    expect(all('.nd-log-note > .nd-icon')).toHaveLength(1);
+  });
+
+  test('a command that failed or stopped says it, also without a result', async () => {
+    const states = ['failed', 'stopped', 'done'] as const;
+    await render(<Log entries={states.map((state) => entry(state, 1, { state, result: undefined }))} />);
+    await rest();
+    const words = all('.nd-log-result');
+    expect(words.map((one) => one.textContent)).toEqual(['failed', 'stopped', 'done']);
+    expect(words.map((one) => one.querySelector('.nd-hidden') === null)).toEqual([true, true, false]);
   });
 
   test('stay at the two ends of a long output that grows and loses its start', async () => {

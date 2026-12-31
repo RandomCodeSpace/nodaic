@@ -37,7 +37,7 @@ import { useCommandLogWords, type CommandLogWords } from './command-log-words.ts
 import { CopyButton } from './copy-button.tsx';
 import { cx } from './cx.ts';
 import { Dot } from './dot.tsx';
-import { CheckIcon } from './icons.tsx';
+import { CheckIcon, CircleCrossIcon } from './icons.tsx';
 import { TextInput } from './input.tsx';
 import type { NativeProps } from './native-props.ts';
 import { oneOf } from './one-of.ts';
@@ -253,8 +253,12 @@ function Head({
       </code>
       <span className="nd-log-result nd" data-nd-state={state}>
         {state === 'done' ? <CheckIcon /> : null}
-        {/* The words in view can be only a time. */}
-        <span className="nd-hidden nd">{wordOf(entry, words)}</span>
+        {(state === 'failed' || state === 'stopped') && !entry.result ? (
+          wordOf(entry, words)
+        ) : (
+          // The words in view can be only a time.
+          <span className="nd-hidden nd">{wordOf(entry, words)}</span>
+        )}
         {entry.result}
       </span>
     </div>
@@ -308,6 +312,9 @@ const Entry = memo(function Entry({
       ) : null}
       {problem && hasEnd ? (
         <p className="nd-log-note nd" dir="ltr" data-nd-state="failed">
+          <CircleCrossIcon />
+          {/* A letter and no margin: the side of the sign comes from the language of the words. */}
+          {'\u2002'}
           {problem}
         </p>
       ) : null}

@@ -14,6 +14,7 @@ by itself, so give this place a height. For a short run of commands in a text, u
 
 Each entry has an `id`, a `command` without the `$`, and its `output`, as one text or as a list of lines. `state` is `running`,
 `done`, `failed` or `stopped`, and `result` is a short text at the end of the head, for example "exit 1, 0.3 s".
+Without a `result`, the head says "failed" or "stopped".
 A long command shows all its lines where it starts, and one line while it stays at the top.
 
 Words of your application are not a part of the output. `note` stands above it, for example "Earlier output was dropped.", and
