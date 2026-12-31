@@ -1724,7 +1724,8 @@ export const inPlace = [
   <ui.Row key="" expanded={on} onExpandedChange={run} contentOf={() => text}>
     {text}
   </ui.Row>,
-  // @ts-expect-error -- one press does one thing
+  <ui.Rows key="" {...both} onOpen={run} contentOf={card} opened={null} onOpenedChange={run} />,
+  // @ts-expect-error -- a press on the row goes to `onOpen`, so only the application can open the content
   <ui.Rows key="" {...both} contentOf={card} onOpen={run} />,
   // @ts-expect-error -- with `multiple`, it is a list
   <ui.Rows key="" {...both} contentOf={card} multiple defaultOpened="a" />,

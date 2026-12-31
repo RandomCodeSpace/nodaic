@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import {
+  Button,
   Rows,
   type RowButtons,
   type RowItem,
@@ -312,4 +313,74 @@ test('a row that leaves keeps its words, and Undo stands where the buttons are',
   expect(press('r4').getBoundingClientRect().top).toBe(next);
   expect(undo.element().closest('li')?.textContent).toContain('The old one');
   await expectNoFaultsInAnyLook();
+});
+
+const question = (id: string, onKeep: () => void): ReactElement => (
+  <>
+    <p>4 files of {id} are not committed.</p>
+    <div>
+      <Button size="small" onClick={onKeep}>
+        Keep it
+      </Button>
+    </div>
+  </>
+);
+
+describe('a part below a row', () => {
+  const onOpen = vi.fn();
+  function Settle({ form = 'wide', cards = false }: { form?: Form; cards?: boolean }): ReactElement {
+    const [asked, setAsked] = useState<string | null>(null);
+    const rows = many(6);
+    return (
+      <Box form={form}>
+        <Rows
+          label="Threads"
+          cards={cards}
+          rows={cards ? [row(0, { rows: [row(9)] }), ...rows.slice(1)] : rows}
+          wide={320}
+          onOpen={onOpen}
+          opened={asked}
+          onOpenedChange={setAsked}
+          contentOf={(id) => question(id, () => setAsked(null))}
+          buttonsOf={(id) => [
+            { value: 'settle', label: 'Settle', off: asked === id ? 'Answer the question' : undefined },
+          ]}
+          onAction={(_, id) => setAsked(id)}
+        />
+      </Box>
+    );
+  }
+  const settle = page.getByRole('button', { name: 'Settle: Row 0' });
+
+  test.each<[Form, boolean]>([
+    ['wide', false],
+    ['wide', true],
+    ['phone', false],
+  ])('opens from a button, and not from a press on the row: %s, in a card: %s', async (form, cards) => {
+    onOpen.mockClear();
+    await render(<Settle form={form} cards={cards} />);
+    await userEvent.click(press('r0'), { position: { x: 100, y: 15 } });
+    expect(onOpen).toHaveBeenCalledWith('r0');
+    expect(document.querySelector('.nd-open-card')).toBeNull();
+    const { top } = part('r0', '.nd-items-name');
+    await userEvent.click(settle);
+    const card = page.getByRole('group', { name: 'Row 0' });
+    await expect.element(card).toHaveFocus();
+    await expect.element(settle).toHaveAttribute('aria-disabled', 'true');
+    if (form === 'wide') {
+      // Nothing above it moves, and its two parts are in the columns of the row.
+      expect(part('r0', '.nd-items-name').top).toBe(top);
+      expect(part('r0', 'p').left).toBe(part('r0', '.nd-items-line').left);
+      expect(part('r0', '.nd-open-card .nd-button').left).toBe(part('r0', '.nd-items-slot').left);
+    }
+    await expectNoFaultsInAnyLook();
+    await userEvent.keyboard('{Escape}');
+    await expect.element(card).not.toBeInTheDocument();
+    await expect.element(settle).toHaveFocus();
+    await userEvent.keyboard('{Enter}');
+    await userEvent.tab();
+    await expect.element(page.getByRole('button', { name: 'Keep it' })).toHaveFocus();
+    await userEvent.keyboard('{Enter}');
+    await expect.element(settle).toHaveFocus();
+  });
 });

@@ -152,8 +152,24 @@ export function useShowOpened(
 }
 
 /** The free content of a row that is open. The row draws the ground around both. */
-export function OpenCard({ onClose, children }: { onClose: () => void; children: ReactNode }): ReactElement {
+export function OpenCard({
+  onClose,
+  opener,
+  label,
+  children,
+}: {
+  onClose: () => void;
+  /** What gets the focus back, if a press on the row did not open it. */
+  opener?: (() => HTMLElement | null | undefined) | undefined;
+  /** The name of the row, if the focus comes here at once. */
+  label?: string | undefined;
+  children: ReactNode;
+}): ReactElement {
   const card = useRef<HTMLDivElement>(null);
+  const latest = useRef(opener);
+  useLayoutEffect(() => {
+    latest.current = opener;
+  });
   useLayoutEffect(() => {
     const element = card.current;
     const press = element?.parentElement?.querySelector<HTMLElement>(':scope > [aria-expanded]');
@@ -161,7 +177,9 @@ export function OpenCard({ onClose, children }: { onClose: () => void; children:
       if (!element?.contains(document.activeElement)) return;
       // A different part can take the focus in the same drawing.
       queueMicrotask(() => {
-        if (!element.isConnected && focusIsLost()) press?.focus({ preventScroll: true });
+        if (element.isConnected || !focusIsLost()) return;
+        const control = latest.current?.() ?? press;
+        control?.focus({ preventScroll: true });
       });
     };
   }, []);
@@ -181,7 +199,14 @@ export function OpenCard({ onClose, children }: { onClose: () => void; children:
   return (
     // A press on its text gives it the focus, so that Escape is for it.
     // oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- it only hears Escape
-    <div ref={card} className="nd-open-card nd-flow nd" tabIndex={-1} onKeyDown={key}>
+    <div
+      ref={card}
+      role={label === undefined ? undefined : 'group'}
+      aria-label={label}
+      className="nd-open-card nd-flow nd"
+      tabIndex={-1}
+      onKeyDown={key}
+    >
       {children}
     </div>
   );

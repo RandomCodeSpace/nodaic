@@ -147,7 +147,15 @@ type RowsPress =
       onOpen?: ((id: string) => void) | undefined;
     })
   /** The row opens in its place. */
-  | (OpensInPlace & { onOpen?: undefined });
+  | (OpensInPlace & { onOpen?: undefined })
+  /**
+   * A press on a row still goes to `onOpen`. Only your application opens the content below the row, for example a question
+   * after a press on one of its buttons.
+   */
+  | (OpensInPlace & {
+      onOpen: (id: string) => void;
+      opened: string | null | readonly string[] | undefined;
+    });
 
 export type RowsProps<Label extends string = string> = RowsBase<Label> &
   RowsPress &
@@ -207,7 +215,7 @@ function heightOf(piece: RowPiece, finger: boolean, opened: ReadonlySet<string>,
   if (piece.kind === 'head') return (finger && piece.section.folds ? 44 : 28) + (piece.tight ? 0 : 8);
   if (piece.kind === 'row') {
     const own = hasLines(piece.row) && !child ? 52 : 32;
-    const content = opened.has(piece.key) && opensInPlace(piece.row) ? usualContent : 0;
+    const content = opened.has(piece.key) ? usualContent : 0;
     // A row in a card has the line above it too.
     return content + (finger ? Math.max(own, child ? 45 : 44) : own);
   }
@@ -246,6 +254,7 @@ interface Now {
   opened: ReadonlySet<string>;
   contentOf: ((id: string) => ReactNode) | undefined;
   onClose: (id: string) => void;
+  openerOf: (id: string) => HTMLElement | null;
   buttonsOf: ((id: string) => RowButtons) | undefined;
 }
 
@@ -294,6 +303,7 @@ export const Rows = withRef(function Rows<Label extends string>(
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- they are together in the properties
   const inPlace = { contentOf, multiple, opened, defaultOpened, onOpenedChange } as OpensInPlace | NeverOpens;
   const { ids: openIds, toggle: toggleCard } = useOpened(inPlace, visit);
+  const opensByPress = contentOf !== undefined && onOpen === undefined;
   const [planner] = useState(rowPlanner);
   const menu = useMenu();
   const tip = useId();
@@ -395,6 +405,26 @@ export const Rows = withRef(function Rows<Label extends string>(
   };
 
   useShowOpened(openIds, controlOf, goTo);
+  /** The last button beside a row that a person pressed. */
+  const pressed = useRef<{ id: string; value: string }>(undefined);
+  const openerOf = (id: string): HTMLElement | null => {
+    const press = controlOf(id);
+    const { value } = pressed.current?.id === id ? pressed.current : {};
+    const buttons = press?.parentElement?.querySelectorAll<HTMLElement>(':scope > * > [data-button]');
+    return [...(buttons ?? [])].find((button) => button.dataset['button'] === value) ?? press;
+  };
+  // A question after a press on a button gets the focus, so that a screen reader comes to it and Escape is for it.
+  const wereOpen = useRef(openIds);
+  useLayoutEffect(() => {
+    const id = pressed.current?.id;
+    const isNew = id !== undefined && openIds.has(id) && !wereOpen.current.has(id);
+    wereOpen.current = openIds;
+    if (!isNew || opensByPress) return;
+    const row = controlOf(id)?.parentElement;
+    if (row?.contains(document.activeElement))
+      row.querySelector<HTMLElement>(':scope > .nd-open-card')?.focus({ preventScroll: true });
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- the functions of the drawing that has the new row
+  }, [openIds]);
 
   // Its focus comes before the one of the next line: that one looks for a different row.
   const { leave, undo } = useRowsLeft(near.view, {
@@ -474,7 +504,7 @@ export const Rows = withRef(function Rows<Label extends string>(
     const one = stops[at]?.stop;
     if (event.defaultPrevented || !(target instanceof Element) || !isOwn(target)) return;
     if (!one || event.ctrlKey || event.metaKey || event.altKey) return;
-    if (isButton && key !== 'ArrowUp' && key !== 'ArrowDown') return;
+    if (isButton && key !== 'ArrowUp' && key !== 'ArrowDown' && key !== 'Escape') return;
     const go = (from: number, step: 1 | -1): void => {
       let next = from;
       // A title that does not fold has no control.
@@ -484,9 +514,9 @@ export const Rows = withRef(function Rows<Label extends string>(
     const isEnd = key === 'ArrowLeft' || key === 'ArrowRight';
     const opens =
       isEnd && (key === 'ArrowRight') !== (getComputedStyle(event.currentTarget).direction === 'rtl');
-    const hasCard = contentOf !== undefined && one.kind === 'row' && opensInPlace(one.row);
-    if (hasCard && openIds.has(one.key) ? (isEnd && !opens) || isClosingKey(event) : hasCard && opens)
-      toggleCard(one.key);
+    const hasCard = opensByPress && one.kind === 'row' && opensInPlace(one.row);
+    const isOpen = openIds.has(one.key) && (hasCard || !opensByPress);
+    if (isOpen ? (hasCard && isEnd && !opens) || isClosingKey(event) : hasCard && opens) toggleCard(one.key);
     else if (key === 'ArrowDown') go(at + 1, 1);
     else if (key === 'ArrowUp') go(at - 1, -1);
     else if (key === 'Home') go(0, 1);
@@ -522,7 +552,10 @@ export const Rows = withRef(function Rows<Label extends string>(
     }
     if (part.dataset['act'] === 'button') {
       const own = part.getAttribute('aria-disabled') === 'true' ? undefined : rowOf(part);
-      if (own !== undefined) onAction?.(part.dataset['button'] ?? '', own);
+      if (own === undefined) return;
+      const value = part.dataset['button'] ?? '';
+      pressed.current = { id: own, value };
+      onAction?.(value, own);
       return;
     }
     if (part instanceof HTMLAnchorElement && (event.ctrlKey || event.metaKey || event.shiftKey)) return;
@@ -534,7 +567,7 @@ export const Rows = withRef(function Rows<Label extends string>(
   const isWide = wide !== undefined;
   const shared = useMemo<Shared>(
     () => ({
-      opens: contentOf ? 'card' : onOpen && 'open',
+      opens: onOpen ? 'open' : contentOf && 'card',
       wide: isWide,
       menu: actions && menu,
       tip,
@@ -552,6 +585,7 @@ export const Rows = withRef(function Rows<Label extends string>(
     opened: openIds,
     contentOf,
     onClose: toggleCard,
+    openerOf,
     buttonsOf: isWide ? buttonsOf : undefined,
   };
 
@@ -703,7 +737,7 @@ function pieceOf(piece: RowPiece, now: Now, rowsIn: (title: string) => string, i
         wide={now.shared.wide}
       />
     );
-  const isOpen = now.opened.has(key) && opensInPlace(row);
+  const isOpen = now.opened.has(key) && (now.shared.opens === 'open' || opensInPlace(row));
   return (
     <Row
       key={key}
@@ -719,6 +753,7 @@ function pieceOf(piece: RowPiece, now: Now, rowsIn: (title: string) => string, i
       // Only an open row gets them, so a new function draws no other row again.
       contentOf={isOpen ? now.contentOf : undefined}
       onClose={isOpen ? now.onClose : undefined}
+      openerOf={isOpen && now.shared.opens === 'open' ? now.openerOf : undefined}
       buttons={now.buttonsOf?.(key)}
     />
   );
@@ -797,6 +832,7 @@ const Row = memo(function Row({
   rename,
   contentOf,
   onClose,
+  openerOf,
   buttons,
 }: {
   row: RowItem;
@@ -811,6 +847,7 @@ const Row = memo(function Row({
   rename: RowRename | undefined;
   contentOf: ((id: string) => ReactNode) | undefined;
   onClose: ((id: string) => void) | undefined;
+  openerOf: ((id: string) => HTMLElement | null) | undefined;
   buttons: RowButtons;
 }): ReactElement {
   const words = useWords();
@@ -920,7 +957,14 @@ const Row = memo(function Row({
         </span>
       )}
       {wide ? <WideSlot title={title} buttons={buttons} meter={meter} stop={stop} tip={signTip} /> : null}
-      {contentOf ? <OpenCard onClose={() => onClose?.(id)}>{contentOf(id)}</OpenCard> : null}
+      {contentOf ? (
+        <OpenCard
+          onClose={() => onClose?.(id)}
+          {...(openerOf && { opener: () => openerOf(id), label: title })}
+        >
+          {contentOf(id)}
+        </OpenCard>
+      ) : null}
     </li>
   );
 }, sameValue);

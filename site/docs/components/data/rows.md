@@ -79,6 +79,16 @@ A button that is `off` says why.
 In a place with less than 912 px, for example on a phone, the words and the buttons of a row with buttons stand below its title. All
 other rows look the same as without `wide`.
 
+## Open a part below a row
+
+[A question about a row](../../../examples/rows/question.tsx)
+
+With `contentOf` **and** `onOpen`, a press on a row still opens your page. Only your application opens the content below the row, with
+`opened`. Use it for a question after a press on a button of the row. The focus goes to the content, and Escape closes it and gives the
+focus back to the button.
+
+In a list with `wide`, the first element of the content stands below the words, and the second one below the buttons.
+
 ## Put rows into groups
 
 [Sections and cards](../../../examples/rows/cards.tsx)

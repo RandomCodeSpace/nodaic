@@ -264,6 +264,13 @@
     }
   }
 
+  /* The head of a card is on the ground of a card already. */
+  .nd-items-ground[data-kind='card'] .nd-items-row[data-opened]:not([data-child]) {
+    margin-block: 0;
+    background: none;
+    box-shadow: none;
+  }
+
   /* The place of a row that left the list. It has the same height, so nothing below it moves. */
   .nd-items-row[data-gone] {
     grid-template-columns: 1.5rem minmax(0, 1fr) auto auto;
@@ -831,6 +838,12 @@
     }
   }
 
+  .nd-items-row[data-wide] > .nd-open-card {
+    grid-column: 1 / -1;
+    display: grid;
+    gap: 0.5rem;
+  }
+
   @container nd-items (inline-size >= 56rem) {
     .nd-items-row[data-wide] {
       /* The width of the narrow part, and the place and the width of the words */
@@ -981,6 +994,31 @@
 
     .nd-items-meter {
       display: none;
+    }
+
+    /* What opens below a row lies on the ground of the page. Its first element is below the words, the next one below the buttons. */
+    .nd-items-row[data-opened][data-wide] {
+      --nd-surface: var(--nd-main);
+      margin-block: 0;
+      border-radius: 0;
+      background: none;
+      box-shadow: none;
+
+      & > .nd-open-card {
+        grid-template-columns: minmax(0, 56.25rem) var(--nd-items-do) minmax(var(--nd-items-ends), 1fr);
+        column-gap: var(--nd-items-space);
+        align-items: start;
+        padding-block: 0 0.75rem;
+        padding-inline: var(--nd-items-at) var(--nd-items-far);
+      }
+    }
+
+    /* The question is beside the title, and not below it. */
+    .nd-items-row[data-opened][data-wide]:not([data-strong], [data-current])
+      > .nd-items-press
+      > .nd-items-name {
+      color: inherit;
+      font-weight: 450;
     }
 
     /* The words beside it have the color. */
