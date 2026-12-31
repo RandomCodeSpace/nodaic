@@ -16,6 +16,35 @@
     }
   }
 
+  /* One line of 36 px with a small button. On a phone, the button is below the text. */
+  .nd-note[data-line] {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.375rem 0.5rem;
+    min-block-size: 2.25rem;
+    padding-block: 0.1875rem;
+    padding-inline: 0.8125rem 0.4375rem;
+
+    @media (width < 36rem) {
+      padding-block: 0.4375rem;
+    }
+
+    &[data-line='icon'] {
+      --nd-note-in: 1.625rem;
+    }
+  }
+
+  .nd-note-action {
+    display: flex;
+    flex: none;
+    gap: 0.375rem;
+
+    @media (width < 36rem) {
+      margin-inline-start: var(--nd-note-in, 0rem);
+    }
+  }
+
   .nd-note > p,
   .nd-note-body > p {
     margin-block: 0.125rem;
@@ -25,6 +54,16 @@
     flex: 1;
     min-inline-size: 0;
     font-size: inherit;
+
+    [data-line] > & {
+      flex-basis: 12rem;
+      padding-block-start: var(--nd-nudge);
+      padding-inline-start: var(--nd-note-in, 0rem);
+
+      @media (width < 36rem) {
+        flex-basis: 100%;
+      }
+    }
   }
 
   .nd-note > .nd-note-close {
@@ -91,7 +130,8 @@
     }
   }
 
-  .nd-prose .nd-note-title {
+  .nd-prose .nd-note-title,
+  .nd-note[data-line] .nd-note-title {
     display: inline;
     margin-inline-end: 0.375rem;
 

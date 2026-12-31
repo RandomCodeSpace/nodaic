@@ -19,6 +19,13 @@ Set `icon`. It stands at the title.
 
 [A note with an icon](../../../examples/note/icon.tsx)
 
+## Use one line with a button
+
+Set `action` to a small `Button`. The note is then one line of 36 px, for example above the field for a message. On a phone, the
+button is below the text.
+
+[A warning and a failure with a button](../../../examples/note/line.tsx)
+
 ## Let the user take it away
 
 With `onOpenChange` or `defaultOpen`, the note has a close button. To keep it closed, set `open` too, and save the value. After

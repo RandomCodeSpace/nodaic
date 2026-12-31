@@ -396,6 +396,39 @@ describe('points of a design review', () => {
     expect((close?.right ?? Infinity) + 2).toBeLessThanOrEqual(note?.right ?? 0);
   });
 
+  test.each(['paper', 'transit'])(
+    'a note with a button is one line, and two on a phone: %s',
+    async (look) => {
+      const line = (
+        <Note
+          tone="warning"
+          title="The disk is nearly full."
+          icon={<CopyIcon />}
+          action={<Button size="small">Remove old files</Button>}
+        >
+          1.9 GB are free, and each new copy of the project needs some space of its own.
+        </Note>
+      );
+      setLook(look, 'light');
+      await page.viewport(900, 600);
+      const screen = await render(line);
+      const place = (part: string): DOMRect =>
+        (screen.container.querySelector(part) ?? document.body).getBoundingClientRect();
+      expect(place('.nd-note').height).toBe(36);
+      expect(place('.nd-note').right - place('.nd-button').right).toBeCloseTo(8, 0);
+      await expectNoFaults();
+      await page.viewport(390, 600);
+      expect(place('.nd-button').top).toBeGreaterThanOrEqual(place('.nd-note-body').bottom);
+      // The icon stands before all lines of the text, and the button is at their start.
+      expect(place('.nd-button').left).toBeCloseTo(place('.nd-note-title > .nd-part').left, 0);
+      expect(place('.nd-icon').right).toBeLessThan(place('.nd-button').left);
+      expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(390);
+      setLook(look, 'dark');
+      await expectNoFaults();
+      await page.viewport(1024, 768);
+    },
+  );
+
   test('from right to left, a value with a unit keeps its order and stands at the right', async () => {
     const screen = await render(
       <div dir="rtl">
