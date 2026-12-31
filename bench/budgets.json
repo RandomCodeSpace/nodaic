@@ -291,13 +291,13 @@
     }
   },
   "css": {
-    "chat": { "rules": 991, "selectors": 1295, "has": 38, "general": 300 },
+    "chat": { "rules": 982, "selectors": 1286, "has": 37, "general": 300 },
     "dates": { "rules": 62, "selectors": 75, "general": 15 },
     "graph": { "rules": 384, "selectors": 613, "has": 3, "general": 298 },
     "table": { "rules": 118, "selectors": 152, "has": 1, "general": 59 },
     "table, answer": { "rules": 75, "selectors": 80, "general": 13 },
     "table, cells": { "rules": 19, "selectors": 20, "general": 1 },
-    "ui": { "rules": 3102, "selectors": 3682, "has": 112, "general": 696 },
+    "ui": { "rules": 3161, "selectors": 3751, "has": 113, "general": 696 },
     "ui, paper": { "rules": 4, "selectors": 8, "general": 8 },
     "ui, transit": { "rules": 3, "selectors": 6, "general": 2 }
   }
