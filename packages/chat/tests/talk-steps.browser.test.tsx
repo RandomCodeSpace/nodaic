@@ -78,9 +78,9 @@ describe('the steps of a conversation from data', () => {
       { wrapper: Box },
     );
     await page.getByRole('button', { name: 'services/delivery/claim.go', exact: true }).click();
-    expect(onAction).toHaveBeenLastCalledWith('subject', file);
+    expect(onAction).toHaveBeenLastCalledWith('subject', file, expect.anything());
     await page.getByRole('button', { name: 'Write the docs' }).click();
-    expect(onAction).toHaveBeenLastCalledWith('subject', other);
+    expect(onAction).toHaveBeenLastCalledWith('subject', other, expect.anything());
     expect(onOpenChange).not.toHaveBeenCalled();
     // The free place of the line, far from the words
     await userEvent.click(byId('claim'), { position: { x: 500, y: 12 } });
@@ -112,7 +112,7 @@ describe('the steps of a conversation from data', () => {
     const { height } = boxOf(byId('one'));
     await userEvent.hover(byId('one'));
     await page.getByRole('button', { name: 'Copy the path' }).click();
-    expect(onAction).toHaveBeenLastCalledWith('copy', one);
+    expect(onAction).toHaveBeenLastCalledWith('copy', one, expect.anything());
     expect(onOpenChange).not.toHaveBeenCalled();
     expect(boxOf(byId('one')).height).toBe(height);
     // A line without actions has no button that opens an empty menu.
@@ -151,11 +151,11 @@ describe('the steps of a conversation from data', () => {
     expect(boxOf(more).width).toBeGreaterThanOrEqual(44);
     await userEvent.click(more);
     await page.getByRole('menuitem', { name: 'Copy the path' }).click();
-    expect(onAction).toHaveBeenLastCalledWith('copy', one);
+    expect(onAction).toHaveBeenLastCalledWith('copy', one, expect.anything());
     expect(onOpenChange).not.toHaveBeenCalled();
     // The line of a turn has its most important actions as buttons.
     await userEvent.click(part('turn', '.nd-talk-quick button'));
-    expect(onAction).toHaveBeenLastCalledWith('again', turn);
+    expect(onAction).toHaveBeenLastCalledWith('again', turn, expect.anything());
   });
 
   test('shows the newest line of a step that runs, and draws nothing else', async () => {

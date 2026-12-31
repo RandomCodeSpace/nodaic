@@ -243,9 +243,9 @@ describe('a conversation from data', () => {
     expect(onAction.mock.lastCall?.[0]).toBe('tests');
     expect(onAction.mock.lastCall?.[1]).toMatchObject({ id: 't0 turn' });
     await page.getByRole('button', { name: 'Send again' }).click();
-    expect(onAction).toHaveBeenLastCalledWith('again', failed);
+    expect(onAction).toHaveBeenLastCalledWith('again', failed, expect.anything());
     await page.getByRole('button', { name: 'plan.md 2 kB' }).click();
-    expect(onAction).toHaveBeenLastCalledWith('file 1', failed);
+    expect(onAction).toHaveBeenLastCalledWith('file 1', failed, expect.anything());
     expect(byId('failed')?.textContent).toContain('This message failed.');
     await expectNoFaults();
   });
@@ -285,7 +285,7 @@ describe('a conversation from data', () => {
     await userEvent.click(list().lastElementChild ?? list(), {
       position: { x: box.x - last.x + 10, y: box.y - last.y + 5 },
     });
-    expect(onAction).toHaveBeenLastCalledWith('claim', entries.at(-1));
+    expect(onAction).toHaveBeenLastCalledWith('claim', entries.at(-1), expect.anything());
   });
 
   test('one toolbar and one menu serve all entries', async () => {
@@ -323,7 +323,11 @@ describe('a conversation from data', () => {
     await userEvent.click(message, { button: 'right' });
     await expect.element(page.getByRole('menu')).toBeVisible();
     await page.getByRole('menuitem', { name: 'Remove' }).click();
-    expect(onAction).toHaveBeenLastCalledWith('remove', expect.objectContaining({ id: 't1 user' }));
+    expect(onAction).toHaveBeenLastCalledWith(
+      'remove',
+      expect.objectContaining({ id: 't1 user' }),
+      expect.anything(),
+    );
     // A step has the menu too.
     const step = byId('t1 step 0');
     if (!step) throw new Error('No step');

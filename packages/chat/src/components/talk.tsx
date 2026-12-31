@@ -19,6 +19,7 @@ import {
 } from '@nodaic/ui/internal';
 import {
   Fragment,
+  useCallback,
   useEffect,
   useImperativeHandle,
   useMemo,
@@ -33,8 +34,18 @@ import {
 import { flushSync } from 'react-dom';
 import { Over } from './conversation-over.tsx';
 import { useChatWords } from './words.tsx';
-import type { Entry, OwnEntry, StepEntry } from './talk-entries.ts';
-import { drawPiece, momentText, opens, Steps, type Drawing, type Touch } from './talk-views.tsx';
+import type { Entry, InnerEntry, OwnEntry } from './talk-entries.ts';
+import {
+  alertText,
+  closes,
+  drawPiece,
+  fullMoment,
+  momentText,
+  opens,
+  Steps,
+  type Drawing,
+  type Touch,
+} from './talk-views.tsx';
 import { useCopyAll } from './talk-copy.ts';
 import { TalkFind, type FindControl } from './talk-find.tsx';
 import { liveWords, wordsOf } from './talk-words.ts';
@@ -82,6 +93,22 @@ export interface History {
   onLoad: () => void;
 }
 
+/** What the person opened (`true`) or closed, by the id of the entry */
+export type OpenEntries = Readonly<Record<string, boolean>>;
+
+export interface ConversationMemory {
+  name: string;
+  /** The list asks one time, before its first picture. */
+  read: () => OpenEntries | undefined;
+  /** After each press that opens or closes an entry */
+  write: (open: OpenEntries) => void;
+}
+
+export interface ActionPlace {
+  /** The button or the row of the press. A row can go out of the page later. */
+  target: HTMLElement | null;
+}
+
 export interface ConversationProps<Item extends Entry = Entry> {
   /** What was said and done, from old to new. Data only: the list finds out what is new, and draws only that. */
   entries: readonly Item[];
@@ -92,16 +119,26 @@ export interface ConversationProps<Item extends Entry = Entry> {
   /** Draws an entry of the kind `own`. It draws again when the entry has other values. */
   own?: ((entry: Extract<Item, OwnEntry>) => ReactNode) | undefined;
   /** The content of an open entry. It is asked only while the entry is open and near the view. */
-  detail?: ((entry: Item | StepEntry) => ReactNode) | undefined;
-  /** A press: the `value` of an action or a fix, or the `id` of a part of a turn or of a file. */
-  onAction?: ((action: string, entry: Item | StepEntry) => void) | undefined;
+  detail?: ((entry: Item | InnerEntry) => ReactNode) | undefined;
+  /**
+   * A press: the `value` of an action or a fix, or the `id` of a part of a turn or of a file. The third value has the element
+   * of the press, for example to open a popover there.
+   */
+  onAction?: ((action: string, entry: Item | InnerEntry, place: ActionPlace) => void) | undefined;
   /** What a person can do with an entry, for example copy it. It is asked only when somebody wants to do something. */
-  actions?: ((entry: Item | StepEntry) => readonly ItemAction[]) | undefined;
-  onOpenChange?: ((entry: Item | StepEntry, open: boolean) => void) | undefined;
+  actions?: ((entry: Item | InnerEntry) => readonly ItemAction[]) | undefined;
+  onOpenChange?: ((entry: Item | InnerEntry, open: boolean) => void) | undefined;
   older?: History | undefined;
   newer?: History | undefined;
-  /** A name for this conversation. The list then keeps its place and its open entries for the next visit. */
-  memory?: string | undefined;
+  /**
+   * A name for this conversation. The list then keeps its place and its open entries for the next visit. With `read` and
+   * `write`, your application can keep the open entries for longer than the page.
+   */
+  memory?: string | ConversationMemory | undefined;
+  /** Where the files of a message stand: before its words, or after them if the words say what the files are for. */
+  filesAt?: 'start' | 'end' | undefined;
+  /** What a screen reader hears without a press: each finished answer, or only what has `alert`. */
+  says?: 'answers' | 'alerts' | undefined;
   /** Before the first entry. */
   start?: ReactNode;
   /** After the last entry. */
@@ -127,7 +164,8 @@ export interface ConversationProps<Item extends Entry = Entry> {
 class Visit {
   readonly near: NearMemory;
   #place: NearPlace = { end: true };
-  #open: ReadonlySet<string> = new Set();
+  /** What the person opened or closed. All others are as the application says. */
+  #open: ReadonlyMap<string, boolean> = new Map();
 
   /** With the size of the last conversation, the first drawing is already the right one. */
   constructor(last: Visit | undefined) {
@@ -136,13 +174,13 @@ class Visit {
   get place(): NearPlace {
     return this.#place;
   }
-  get open(): ReadonlySet<string> {
+  get open(): ReadonlyMap<string, boolean> {
     return this.#open;
   }
   keepPlace(place: NearPlace): void {
     this.#place = place;
   }
-  keepOpen(open: ReadonlySet<string>): void {
+  keepOpen(open: ReadonlyMap<string, boolean>): void {
     this.#open = open;
   }
 }
@@ -151,10 +189,13 @@ class Visit {
 const visitsKept = 50;
 const visits = new Map<string, Visit>();
 
-function visitOf(name: string | undefined): Visit {
+function visitOf(memory: string | ConversationMemory | undefined): Visit {
   const last = [...visits.values()].at(-1);
-  if (name === undefined) return new Visit(last);
-  const visit = visits.get(name) ?? new Visit(last);
+  if (memory === undefined) return new Visit(last);
+  const name = typeof memory === 'string' ? memory : memory.name;
+  const known = visits.get(name);
+  const visit = known ?? new Visit(last);
+  if (!known && typeof memory !== 'string') visit.keepOpen(new Map(Object.entries(memory.read() ?? {})));
   // The newest one is at the end of the map.
   visits.delete(name);
   visits.set(name, visit);
@@ -189,6 +230,7 @@ function guessOf<Item extends Entry>(
   if (piece.kind === 'detail') return 200;
   if (piece.kind === 'below') return 24;
   if (piece.kind === 'head') return 28;
+  if (piece.kind === 'less') return 32;
   const entry: Entry = piece.entry;
   if (entry.kind === 'user') {
     let height = entry.files?.length ? 74 : 34;
@@ -322,6 +364,8 @@ export function Conversation<Item extends Entry = Entry>({
   older,
   newer,
   memory,
+  filesAt = 'start',
+  says = 'answers',
   start,
   end,
   dock,
@@ -340,6 +384,14 @@ export function Conversation<Item extends Entry = Entry>({
   const words = useChatWords();
   const [visit] = useState(() => visitOf(memory));
   const [open, setOpen] = useState(visit.open);
+  const isOpen = useCallback(
+    (entry: Entry) => open.get(entry.id) ?? ('open' in entry && entry.open === true),
+    [open],
+  );
+  const keepOpen = (now: ReadonlyMap<string, boolean>): void => {
+    visit.keepOpen(now);
+    if (typeof memory === 'object') memory.write(Object.fromEntries(now));
+  };
   // A new object says that an answer has a new block.
   const [answers, setAnswers] = useState(() => ({ format, live: liveWords(format) }));
   if (answers.format !== format) setAnswers({ format, live: liveWords(format) });
@@ -363,14 +415,14 @@ export function Conversation<Item extends Entry = Entry>({
     () =>
       plan({
         entries: list,
-        open,
+        isOpen,
         wordsOf: (entry) => answers.live.of(entry.text),
         older: olderState,
         newer: newerState,
         start,
         end,
       }),
-    [plan, list, open, answers, olderState, newerState, start, end],
+    [plan, list, isOpen, answers, olderState, newerState, start, end],
   );
 
   // On a touch screen, no pointer brings the toolbar, so the lines have their buttons themselves.
@@ -408,10 +460,21 @@ export function Conversation<Item extends Entry = Entry>({
     live.watch(sources, {
       changed: () => setAnswers((now) => ({ ...now })),
       complete: (text) => {
-        if (view.current) announce(view.current, text.slice(0, mostSaid));
+        if (says === 'answers' && view.current) announce(view.current, text.slice(0, mostSaid));
       },
     });
-  }, [live, list, view]);
+  }, [live, list, view, says]);
+  const told = useRef<ReadonlySet<string>>(undefined);
+  useEffect(() => {
+    const alerts = (list as readonly Entry[]).filter(
+      (entry) => entry.kind === 'line' && entry.alert === true,
+    );
+    const { current: old } = told;
+    told.current = new Set(alerts.map(({ id }) => id));
+    // What was there from the start is no news.
+    const news = old && alerts.findLast(({ id }) => !old.has(id));
+    if (news?.kind === 'line' && view.current) announce(view.current, alertText(news, format));
+  }, [list, view, format]);
   useEffect(() => () => live.stop(), [live]);
 
   const latest = useRef({ actions, onAction, planned });
@@ -420,10 +483,10 @@ export function Conversation<Item extends Entry = Entry>({
   });
   /** Opens the entries around this one. The page has it then. */
   const reveal = (id: string): void => {
-    const closed = (around<Item>(list, id) ?? []).filter((entry) => !open.has(entry.id));
+    const closed = (around<Item>(list, id) ?? []).filter((entry) => !isOpen(entry));
     if (closed.length === 0) return;
-    const now = new Set([...open, ...closed.map((entry) => entry.id)]);
-    visit.keepOpen(now);
+    const now = new Map([...open, ...closed.map((entry) => [entry.id, true] as const)]);
+    keepOpen(now);
     flushSync(() => setOpen(now));
     for (const entry of closed) onOpenChange?.(entry, true);
   };
@@ -437,8 +500,7 @@ export function Conversation<Item extends Entry = Entry>({
     format,
     elementsOf,
     everything: () =>
-      planAll({ entries: list, open: { has: () => true }, wordsOf: (entry) => answers.live.of(entry.text) })
-        .pieces,
+      planAll({ entries: list, isOpen: () => true, wordsOf: (entry) => answers.live.of(entry.text) }).pieces,
     reveal,
     onFound: (found) => finder.current?.show(found),
     goTo: (key, part) => near.control.goTo(key, { to: 'middle', part }),
@@ -461,13 +523,13 @@ export function Conversation<Item extends Entry = Entry>({
     ask('newer', newer);
   }, [older, newer, planned, first, last]);
 
-  const toggle = (id: string, next = !open.has(id)): void => {
+  const toggle = (id: string, wish?: boolean): void => {
     const entry = planned.byId.get(id);
-    if (next === open.has(id)) return;
-    const now = new Set(open);
-    if (next) now.add(id);
-    else now.delete(id);
-    visit.keepOpen(now);
+    const before = entry ? isOpen(entry) : open.get(id) === true;
+    const next = wish ?? !before;
+    if (next === before) return;
+    const now = new Map(open).set(id, next);
+    keepOpen(now);
     setOpen(now);
     if (entry) onOpenChange?.(entry, next);
   };
@@ -492,9 +554,9 @@ export function Conversation<Item extends Entry = Entry>({
     const entry = planned.byId.get(id);
     return entry && actions ? actions(entry) : [];
   };
-  const run = (value: string, id: string): void => {
+  const run = (value: string, id: string, target: HTMLElement | null): void => {
     const entry = planned.byId.get(id);
-    if (entry) onAction?.(value, entry);
+    if (entry) onAction?.(value, entry, { target });
   };
   /** A link to a place in the same text, for example a title. The part with it can be far from the view. */
   const follow = (event: MouseEvent): boolean => {
@@ -525,24 +587,27 @@ export function Conversation<Item extends Entry = Entry>({
     if (act === undefined) {
       // A selection ends with a click too.
       const mark = getSelection()?.isCollapsed === false ? undefined : marks.markAt(clientX, clientY);
-      if (mark) run(mark.mark, mark.entry);
+      if (mark) run(mark.mark, mark.entry, target instanceof HTMLElement ? target : null);
       return;
     }
     const id = part?.dataset['id'] ?? '';
     if (act === opens) toggle(id);
-    else if (act === 'older') older?.onLoad();
+    else if (act === closes) {
+      // The end of the content goes away, so the reader is at its line again.
+      flushSync(() => toggle(id, false));
+      const line = latest.current.planned.pieces.find((one) => one.kind === 'entry' && one.entry.id === id);
+      if (line) near.control.goTo(line.key);
+    } else if (act === 'older') older?.onLoad();
     else if (act === 'newer') newer?.onLoad();
-    else run(act, id);
+    else run(act, id, part ?? null);
   };
 
   const [touch] = useState<Touch>(() => ({
-    // A turn is an entry of the list, and a step can also be one in a turn.
-    // oxlint-disable-next-line typescript/no-unsafe-type-assertion
-    actionsOf: (entry) => latest.current.actions?.(entry as Item | StepEntry) ?? [],
-    onAction: (value, id) => {
+    actionsOf: (entry) => latest.current.actions?.(entry) ?? [],
+    onAction: (value, id, target) => {
       const now = latest.current;
       const entry = now.planned.byId.get(id);
-      if (entry) now.onAction?.(value, entry);
+      if (entry) now.onAction?.(value, entry, { target });
     },
   }));
 
@@ -599,6 +664,7 @@ export function Conversation<Item extends Entry = Entry>({
               detail,
               menu: actions && menu,
               touch: actions && isTouch ? touch : undefined,
+              filesAt,
             },
             names,
           )}
@@ -612,7 +678,9 @@ export function Conversation<Item extends Entry = Entry>({
           size={(id) => (planned.byId.get(id)?.kind === 'step' ? 'tiny' : 'small')}
           noteOf={(id) => {
             const entry: Entry | undefined = planned.byId.get(id);
-            return entry && 'time' in entry && entry.time !== undefined ? momentText(entry.time) : undefined;
+            return entry && 'time' in entry && entry.time !== undefined
+              ? { text: momentText(entry.time), title: fullMoment(entry.time) }
+              : undefined;
           }}
           onAction={run}
         />

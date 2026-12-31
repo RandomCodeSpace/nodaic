@@ -15,8 +15,10 @@ import {
 } from '@nodaic/ui';
 import { RowButtons, rowAttribute, toolsAttribute, useLayoutEffect } from '@nodaic/ui/internal';
 import {
+  Component,
   memo,
   useRef,
+  useState,
   useSyncExternalStore,
   type MouseEvent,
   type ReactElement,
@@ -31,13 +33,14 @@ import type {
   Entry,
   EntryFile,
   EntryFix,
+  InnerEntry,
   LineEntry,
   OwnEntry,
   StepEntry,
   TurnEntry,
   UserEntry,
 } from './talk-entries.ts';
-import type { HistoryState, Piece, Tail } from './talk-plan.ts';
+import { isRow, type HistoryState, type Piece, type Tail } from './talk-plan.ts';
 import { wordsOf } from './talk-words.ts';
 import type { TextBlock, TextFormat } from './text-format.ts';
 
@@ -50,16 +53,18 @@ export interface Drawing<Item extends Entry> {
   userFormat: TextFormat;
   /** Draws the entries of the application. */
   own: ((entry: Extract<Item, OwnEntry>) => ReactNode) | undefined;
-  detail: ((entry: Item | StepEntry) => ReactNode) | undefined;
+  detail: ((entry: Item | InnerEntry) => ReactNode) | undefined;
   /** The menu of all entries. Without it, the application has no actions. */
   menu: MenuLink | undefined;
   /** Only on a touch screen, where no pointer brings the toolbar. It is always the same function. */
   touch: Touch | undefined;
+  /** Where the files of a message stand. */
+  filesAt: 'start' | 'end';
 }
 
 export interface Touch {
   actionsOf: (entry: StepEntry | TurnEntry) => readonly ItemAction[];
-  onAction: (value: string, id: string) => void;
+  onAction: (value: string, id: string, target: HTMLElement) => void;
 }
 
 const never = (): (() => void) => () => undefined;
@@ -86,11 +91,20 @@ function formatOf(day: boolean): Intl.DateTimeFormat {
     formats.get(key) ??
     new Intl.DateTimeFormat(undefined, {
       ...(day && { day: 'numeric', month: 'short' }),
-      hour: '2-digit',
+      hour: 'numeric',
       minute: '2-digit',
     });
   formats.set(key, format);
   return format;
+}
+
+let fullFormat: Intl.DateTimeFormat | undefined;
+/** The complete date with the seconds, for a tip. */
+export function fullMoment(moment: Moment): string {
+  const time = new Date(moment);
+  if (Number.isNaN(time.getTime())) return '';
+  fullFormat ??= new Intl.DateTimeFormat(undefined, { dateStyle: 'full', timeStyle: 'medium' });
+  return fullFormat.format(time);
 }
 
 /** "10:05", and with the day if it is not today. */
@@ -111,6 +125,10 @@ function Fix({ id, fix }: { id: string; fix: EntryFix | undefined }): ReactEleme
 interface Usable {
   menu: MenuLink | undefined;
 }
+
+/** For an entry between steps: how deep it is. */
+const innerOf = (depth: number | undefined): object =>
+  depth === undefined ? {} : { 'data-inner': '', ...(depth > 0 && { 'data-depth': Math.min(depth, 4) }) };
 
 /** A press that is not for the row around it. */
 const ownPress = { 'data-act': '' };
@@ -158,7 +176,7 @@ function Buttons({
     <>
       {own.length > 0 ? (
         <span className="nd-talk-quick nd" {...ownPress}>
-          <RowButtons actions={own} onAction={(value) => touch.onAction(value, id)} />
+          <RowButtons actions={own} onAction={(value, target) => touch.onAction(value, id, target)} />
         </span>
       ) : null}
       {all.length > own.length ? <More id={id} menu={menu} shown /> : null}
@@ -190,11 +208,15 @@ function Files({ id, files }: { id: string; files: readonly EntryFile[] }): Reac
       ) : null}
       {others.length > 0 ? (
         <div className="nd-talk-group nd">
-          {others.map(({ id: act, name, detail }) => (
+          {others.map(({ id: act, name, detail, tone }) => (
             <button key={act} type="button" className="nd-talk-file nd" data-act={act} data-id={id}>
               {isPicture(name) ? <ImageIcon /> : <FileIcon />}
               <span className="nd-talk-name nd">{name}</span>{' '}
-              {detail === undefined ? null : <small className="nd-talk-size nd">{detail}</small>}
+              {detail === undefined ? null : (
+                <small className="nd-talk-size nd" data-tone={tone}>
+                  {detail}
+                </small>
+              )}
             </button>
           ))}
         </div>
@@ -208,14 +230,30 @@ const preventOwn = (event: MouseEvent): void => event.preventDefault();
 
 const isPicture = (name: string): boolean => /\.(?:avif|bmp|gif|heic|jpe?g|png|svg|webp)$/i.test(name);
 
+/** A message with more letters shows only its start: a log that somebody pasted has thousands of lines. */
+const longMessage = 8000;
+const startOfLong = 1500;
+const linesOfLong = 20;
+
+/** The start of a long message, up to the end of a line. */
+function startOf(text: string): string {
+  const start = text.slice(0, startOfLong).split('\n');
+  // The last line is not complete. If it is most of the start, the text has long lines.
+  if (start.length > 1 && (start.at(-1)?.length ?? 0) < startOfLong / 2) start.pop();
+  return start.slice(0, linesOfLong).join('\n');
+}
+
 const User = memo(function User({
   entry,
   menu,
   format,
-}: { entry: UserEntry; format: TextFormat } & Usable): ReactElement {
+  open,
+  filesAt,
+}: { entry: UserEntry; format: TextFormat; open: boolean; filesAt: 'start' | 'end' } & Usable): ReactElement {
   const words = useChatWords();
-  const { id, text, files, state, note, fix, shortened } = entry;
-  const blocks = wordsOf(format, text).cut.blocks;
+  const { id, files, state, note, fix, shortened } = entry;
+  const isLong = entry.text.length > longMessage;
+  const { blocks } = wordsOf(format, isLong && !open ? startOf(entry.text) : entry.text).cut;
   const drawn = blocks.map((block, at) => (
     // A block has only its place.
     // oxlint-disable-next-line react/no-array-index-key
@@ -241,17 +279,24 @@ const User = memo(function User({
       >
         {hasFiles ? (
           <>
-            <Files id={id} files={files} />
+            {filesAt === 'start' ? <Files id={id} files={files} /> : null}
             {drawn.length > 0 ? (
               <div className={prose} {...large}>
                 {drawn}
               </div>
             ) : null}
+            {filesAt === 'end' ? <Files id={id} files={files} /> : null}
           </>
         ) : (
           drawn
         )}
-        {shortened ? <Fix id={id} fix={{ value: showAll, label: words.showAll }} /> : null}
+        {isLong ? (
+          <button type="button" className="nd-talk-fix nd" data-act={opens} data-id={id} aria-expanded={open}>
+            {open ? words.showLess : words.showAll}
+          </button>
+        ) : shortened ? (
+          <Fix id={id} fix={{ value: showAll, label: words.showAll }} />
+        ) : null}
       </div>
       {under === undefined && !fix ? null : (
         <p className="nd-talk-note nd">
@@ -267,6 +312,8 @@ const User = memo(function User({
 export const showAll = 'showAll';
 /** The press that opens an entry. The list does it itself. */
 export const opens = 'open';
+/** The press that closes an entry at the end of its content, and goes back to its line. */
+export const closes = 'close';
 
 const stateWords = (words: ChatWords, state: StepEntry['state']): string | undefined =>
   state === 'failed'
@@ -467,12 +514,15 @@ const turnWords = (words: ChatWords, { state, stateLabel, text }: TurnEntry): st
 const Turn = memo(function Turn({
   entry,
   open,
+  depth,
   live,
   menu,
   touch,
 }: {
   entry: TurnEntry;
   open: boolean;
+  /** Without it, it stands at the end of an answer, and not between steps. */
+  depth: number | undefined;
   /** This is the turn that works now. Its mark is the only one that moves. */
   live: boolean;
   touch: Touch | undefined;
@@ -486,7 +536,8 @@ const Turn = memo(function Turn({
   const time = running
     ? // A screen reader can say each change of a name, so a time that counts is not in it.
       since !== undefined && <Duration since={since} short aria-hidden="true" />
-    : took !== undefined && <Duration value={took} short />;
+    : // After some minutes, nobody needs the seconds.
+      took !== undefined && <Duration value={took} short={took >= 600_000} />;
   const line = (
     <>
       {running ? live ? <Spinner /> : <Dot tone="work" /> : null}
@@ -507,6 +558,7 @@ const Turn = memo(function Turn({
     <div
       className="nd-talk-turn nd"
       data-id={id}
+      {...innerOf(depth)}
       data-state={state}
       data-act={folds ? opens : undefined}
       data-open={folds ? open : undefined}
@@ -550,11 +602,17 @@ const lineOf = (format: TextFormat, text: string, entry: Entry, inButton: boolea
 interface LineProps {
   open: boolean;
   format: TextFormat;
+  menu?: MenuLink | undefined;
 }
 
 /** A question that has its answer: a line as a step, and the answer is the strong part of it. */
-const Asked = memo(function Asked({ entry, open, format }: { entry: AskedEntry } & LineProps): ReactElement {
-  const { id, question, answer } = entry;
+const Asked = memo(function Asked({
+  entry,
+  open,
+  format,
+  menu,
+}: { entry: AskedEntry } & LineProps): ReactElement {
+  const { id, question, answer, tone, by } = entry;
   const folds = entry.opens === true;
   return (
     <div
@@ -562,27 +620,66 @@ const Asked = memo(function Asked({ entry, open, format }: { entry: AskedEntry }
       data-id={id}
       data-act={folds ? opens : undefined}
       data-open={folds ? open : undefined}
+      {...(menu && { [rowAttribute]: id, ...menu.area(id) })}
     >
       <CircleQuestionIcon />
+      {by === undefined ? null : <span className="nd-talk-by nd">{by}</span>}
       <Title open={folds ? open : undefined}>{lineOf(format, question, entry, folds)}</Title>
-      <b className="nd-talk-result nd" data-strong="">
+      <b className="nd-talk-result nd" data-strong="" data-tone={tone}>
         {lineOf(format, answer, entry, false)}
       </b>
     </div>
   );
 });
 
-const Line = memo(function Line({ entry, open, format }: { entry: LineEntry } & LineProps): ReactElement {
-  const { id, text, icon, tone, border, fix } = entry;
+/** The place of the time in the words of a line that counts down. */
+const timeSign = '{time}';
+
+function lineParts(format: TextFormat, entry: LineEntry, inButton: boolean): ReactNode {
+  const { text, until } = entry;
+  const at = until === undefined ? -1 : text.indexOf(timeSign);
+  if (until === undefined || at < 0) return lineOf(format, text, entry, inButton);
+  const [before, after] = [text.slice(0, at), text.slice(at + timeSign.length)];
+  // A form gives no space at the ends of a line.
   return (
-    <p className={border ? 'nd-talk-border nd' : 'nd-talk-news nd'} data-id={id} data-tone={tone}>
+    <span className="nd-part nd">
+      {lineOf(format, before.trimEnd(), entry, inButton)}
+      {before.endsWith(' ') ? ' ' : ''}
+      <Duration until={until} aria-hidden="true" />
+      {after.startsWith(' ') ? ' ' : ''}
+      {lineOf(format, after.trimStart(), entry, inButton)}
+    </span>
+  );
+}
+
+/** What a screen reader says when the line comes. The count is not in it. */
+export const alertText = ({ text, until }: LineEntry, format: TextFormat): string => {
+  const said = until === undefined ? text : text.replace(timeSign, '…');
+  return format.lineWords?.(said) ?? said;
+};
+
+const Line = memo(function Line({
+  entry,
+  open,
+  depth,
+  format,
+}: { entry: LineEntry; depth: number | undefined } & LineProps): ReactElement {
+  const { id, icon, tone, border, fix } = entry;
+  return (
+    <p
+      className={border ? 'nd-talk-border nd' : 'nd-talk-news nd'}
+      data-id={id}
+      data-tone={tone}
+      {...innerOf(depth)}
+      data-marked={depth !== undefined && icon ? '' : undefined}
+    >
       {icon}
       {entry.opens ? (
         <button type="button" className="nd-talk-open nd" data-act={opens} data-id={id} aria-expanded={open}>
-          {lineOf(format, text, entry, true)}
+          {lineParts(format, entry, true)}
         </button>
       ) : (
-        <span className="nd-part nd">{lineOf(format, text, entry, false)}</span>
+        <span className="nd-part nd">{lineParts(format, entry, false)}</span>
       )}
       <Fix id={id} fix={fix} />
     </p>
@@ -607,34 +704,102 @@ function SideLine({ side, state }: { side: string; state: HistoryState }): React
   );
 }
 
+/** Keeps a fault of the application in one entry. All other entries stay. */
+class Border extends Component<
+  { children: ReactNode; words: ChatWords; entry: Entry },
+  { entry: Entry | undefined; failed: boolean }
+> {
+  static getDerivedStateFromError(): { failed: boolean } {
+    return { failed: true };
+  }
+  /** A new entry with the same id can have what was missing. */
+  static getDerivedStateFromProps(
+    { entry }: { entry: Entry },
+    last: { entry: Entry | undefined },
+  ): { entry: Entry; failed: boolean } | null {
+    return entry === last.entry ? null : { entry, failed: false };
+  }
+  override state = { entry: undefined, failed: false };
+  override render(): ReactNode {
+    const { children, words } = this.props;
+    if (!this.state.failed) return children;
+    return (
+      <p className="nd-talk-fault nd">
+        {words.notShown}{' '}
+        <button type="button" className="nd-talk-fix nd" onClick={() => this.setState({ failed: false })}>
+          {words.tryAgain}
+        </button>
+      </p>
+    );
+  }
+}
+
+/** An open content of this height needs a button at its end, in pixels. */
+const highDetail = 600;
+
+/** Closes what is open, at the end of a long content. */
+function Less({ id }: { id: string }): ReactElement {
+  return (
+    <button type="button" className="nd-talk-fix nd" data-act={closes} data-id={id}>
+      {useChatWords().showLess}
+    </button>
+  );
+}
+
+/** A part that the application draws. `Draw` is a component, so that a fault in `draw` is a fault below the border. */
+const Draw = ({ draw }: { draw: () => ReactNode }): ReactNode => draw();
+
 const Own = memo(
   function Own({
+    entry,
     id,
+    depth,
     draw,
-    form,
+    isDetail = false,
   }: {
     entry: Entry;
     id: string;
+    depth: number | undefined;
     draw: () => ReactNode;
-    form: string;
+    isDetail?: boolean;
   }): ReactElement {
+    const words = useChatWords();
+    const box = useRef<HTMLDivElement>(null);
+    const [isHigh, setHigh] = useState(false);
+    useLayoutEffect(() => {
+      const { current } = box;
+      if (!isDetail || !current) return undefined;
+      const observer = new ResizeObserver(() => {
+        if (current.offsetHeight > highDetail) setHigh(true);
+      });
+      observer.observe(current);
+      return () => observer.disconnect();
+    }, [isDetail]);
     return (
-      <div className={`${form} nd`} data-id={id}>
-        {draw()}
+      <div
+        ref={box}
+        className={isDetail ? 'nd-talk-detail nd' : 'nd-talk-own nd'}
+        data-id={id}
+        {...innerOf(depth)}
+      >
+        <Border words={words} entry={entry}>
+          <Draw draw={draw} />
+        </Border>
+        {isHigh ? <Less id={id} /> : null}
       </div>
     );
   },
   // A new function in each render of the application is no change. The entry is.
-  (one, two) => one.entry === two.entry,
+  (one, two) => one.entry === two.entry && one.depth === two.depth,
 );
 
-const isOwn = <Item extends Entry>(entry: Item | StepEntry): entry is Extract<Item, OwnEntry> =>
+const isOwn = <Item extends Entry>(entry: Item | InnerEntry): entry is Extract<Item, OwnEntry> =>
   entry.kind === 'own';
 
 /** One piece of the plan, as exactly one element. */
 export function drawPiece<Item extends Entry>(
   piece: Piece<Item>,
-  { format, userFormat, own, detail, menu, touch }: Drawing<Item>,
+  { format, userFormat, own, detail, menu, touch, filesAt }: Drawing<Item>,
 ): ReactElement | null {
   if (piece.kind === 'block')
     return (
@@ -656,16 +821,23 @@ export function drawPiece<Item extends Entry>(
       </div>
     );
   const { entry } = piece;
+  if (piece.kind === 'less')
+    return (
+      <div key={key} className="nd-talk-less nd">
+        <Less id={entry.id} />
+      </div>
+    );
+  const inner = piece.inner || isRow(entry) ? piece.depth : undefined;
   if (piece.kind === 'detail')
-    return <Own key={key} entry={entry} id={entry.id} draw={() => detail?.(entry)} form="nd-talk-detail" />;
+    return <Own key={key} entry={entry} id={entry.id} depth={inner} draw={() => detail?.(entry)} isDetail />;
   if (isOwn(entry))
-    return <Own key={key} entry={entry} id={entry.id} draw={() => own?.(entry)} form="nd-talk-own" />;
+    return <Own key={key} entry={entry} id={entry.id} depth={inner} draw={() => own?.(entry)} />;
   const { open, depth } = piece;
   // The type of an entry of the application does not become narrow by its kind.
   const known: Entry = entry;
   switch (known.kind) {
     case 'user':
-      return <User key={key} entry={known} menu={menu} format={userFormat} />;
+      return <User key={key} entry={known} open={open} menu={menu} format={userFormat} filesAt={filesAt} />;
     case 'step':
       return (
         <Step
@@ -680,12 +852,20 @@ export function drawPiece<Item extends Entry>(
       );
     case 'turn':
       return (
-        <Turn key={key} entry={known} open={open} live={piece.live === true} menu={menu} touch={touch} />
+        <Turn
+          key={key}
+          entry={known}
+          open={open}
+          depth={inner}
+          live={piece.live === true}
+          menu={menu}
+          touch={touch}
+        />
       );
     case 'asked':
-      return <Asked key={key} entry={known} open={open} format={format} />;
+      return <Asked key={key} entry={known} open={open} format={format} menu={menu} />;
     case 'line':
-      return <Line key={key} entry={known} open={open} format={format} />;
+      return <Line key={key} entry={known} open={open} depth={inner} format={format} />;
     default:
       return null;
   }

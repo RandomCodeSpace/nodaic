@@ -3,7 +3,7 @@
 // agent with hundreds of steps.
 import type { ReactNode } from 'react';
 import type { StepScale } from './step-lane.tsx';
-import type { AnswerEntry, Entry, StepEntry, TurnEntry } from './talk-entries.ts';
+import type { AnswerEntry, Entry, InnerEntry, StepEntry, TurnEntry } from './talk-entries.ts';
 import type { TextBlock, TextCut } from './text-format.ts';
 
 /** The last block of an answer that grows. It changes without a new plan. */
@@ -17,13 +17,22 @@ export type Piece<Item extends Entry = Entry> = {
   /** Steps in a step stand below it, one level deeper. */
   depth: number;
 } &
-  /** `live`: this is the turn that works now. `scaled`: the step has a place for its bar. */
+  /** `live`: this is the turn that works now. `scaled`: the step has a place for its bar. `inner`: it stands between steps. */
   (
-    | { kind: 'entry'; entry: Item | StepEntry; open: boolean; live?: boolean; scaled?: boolean }
+    | {
+        kind: 'entry';
+        entry: Item | InnerEntry;
+        open: boolean;
+        live?: boolean;
+        scaled?: boolean;
+        inner?: boolean;
+      }
     | { kind: 'below'; entry: StepEntry }
     | { kind: 'head'; entry: TurnEntry }
     | { kind: 'block'; entry: AnswerEntry; block: TextBlock; tail?: Tail | undefined }
-    | { kind: 'detail'; entry: Item | StepEntry }
+    | { kind: 'detail'; entry: Item | InnerEntry; inner?: boolean }
+    /** The end of many steps, with a button that closes them. */
+    | { kind: 'less'; entry: Item | InnerEntry }
     | { kind: 'side'; side: Side; state: HistoryState }
     | { kind: 'slot'; node: ReactNode }
   );
@@ -45,7 +54,7 @@ export interface Plan<Item extends Entry = Entry> {
   /** The scale of a box with steps, by the key of the box. */
   scales: ReadonlyMap<string, StepScale>;
   /** The entries, and also the steps that are in view, by their id. */
-  byId: ReadonlyMap<string, Item | StepEntry>;
+  byId: ReadonlyMap<string, Item | InnerEntry>;
 }
 
 export interface Words {
@@ -55,8 +64,7 @@ export interface Words {
 
 export interface PlanOptions<Item extends Entry> {
   entries: readonly Item[];
-  /** The entries that are open. */
-  open: Pick<ReadonlySet<string>, 'has'>;
+  isOpen: (entry: Entry) => boolean;
   wordsOf: (entry: AnswerEntry) => Words;
   older?: HistoryState | undefined;
   newer?: HistoryState | undefined;
@@ -69,17 +77,20 @@ export interface PlanOptions<Item extends Entry> {
 const alone = (entry: Entry): boolean =>
   entry.kind === 'user' || (entry.kind === 'line' && entry.border === true);
 
+/** A question with its answer is a line as a step. */
+export const isRow = ({ kind }: Entry): boolean => kind === 'step' || kind === 'asked';
+
 function holderOf(piece: Piece): Holder {
   if (piece.kind === 'block') return 'words';
-  if (piece.kind === 'head') return 'steps';
-  return 'entry' in piece && piece.entry.kind === 'step' ? 'steps' : 'none';
+  if (piece.kind === 'head' || piece.kind === 'less' || ('inner' in piece && piece.inner)) return 'steps';
+  return 'entry' in piece && isRow(piece.entry) ? 'steps' : 'none';
 }
 
 /** The entries around a step, from the outside. They must be open, or the step is not in the page. */
 export function around<Item extends Entry>(
-  entries: readonly (Item | StepEntry)[],
+  entries: readonly (Item | InnerEntry)[],
   id: string,
-): (Item | StepEntry)[] | undefined {
+): (Item | InnerEntry)[] | undefined {
   for (const entry of entries) {
     if (entry.id === id) return [];
     const inside = 'steps' in entry && entry.steps ? around(entry.steps, id) : undefined;
@@ -87,6 +98,9 @@ export function around<Item extends Entry>(
   }
   return undefined;
 }
+
+/** After more steps than this, the line that opened them is far away. */
+const manySteps = 20;
 
 export const olderKey = ' older';
 export const newerKey = ' newer';
@@ -96,16 +110,18 @@ const isNode = (node: ReactNode): boolean => node !== undefined && node !== null
 /** The pieces of the last plan stay the same objects, so that they do not draw again. */
 export function planner<Item extends Entry>(): (options: PlanOptions<Item>) => Plan<Item> {
   let last = new Map<string, Piece<Item>>();
-  return ({ entries, open, wordsOf, older, newer, start, end }) => {
+  return ({ entries, isOpen, wordsOf, older, newer, start, end }) => {
     const now = new Map<string, Piece<Item>>();
     const pieces: Piece<Item>[] = [];
     const messages: string[] = [];
     const boxes: string[] = [];
     const holders: Holder[] = [];
+    const owners: string[] = [];
     const scales = new Map<string, StepScale>();
-    const byId = new Map<string, Item | StepEntry>();
+    const byId = new Map<string, Item | InnerEntry>();
     let message = '';
-    /** The one of the turn whose steps come now. */
+    /** The turn whose steps come now, and its scale. */
+    let owner = '';
     let scale: StepScale | undefined;
     /** The next entry starts a new message. */
     let isAlone = true;
@@ -118,36 +134,45 @@ export function planner<Item extends Entry>(): (options: PlanOptions<Item>) => P
       const before = pieces.length - 1;
       // Each answer has a box of its own, so there is more space between two of them than between two paragraphs.
       const joins =
-        !starts && holder !== 'none' && holders[before] === holder && messages[before] === message;
+        !starts &&
+        holder !== 'none' &&
+        holders[before] === holder &&
+        owners[before] === owner &&
+        messages[before] === message;
       now.set(same.key, same);
       pieces.push(same);
       messages.push(message);
       holders.push(holder);
+      owners.push(owner);
       const box = joins ? (boxes[before] ?? same.key) : same.key;
       boxes.push(box);
       if (scale && holder === 'steps') scales.set(box, scale);
     };
-    const addSteps = (steps: readonly StepEntry[], depth: number): void => {
-      for (const step of steps) addStep(step, depth);
+    const addInner = (inner: readonly InnerEntry[], depth: number): void => {
+      for (const entry of inner) {
+        if (entry.kind === 'step') addStep(entry, depth);
+        else addOther(entry, depth);
+      }
     };
     const addStep = (step: StepEntry, depth: number): void => {
-      const isOpen = open.has(step.id);
+      const open = isOpen(step);
       byId.set(step.id, step);
-      add({
-        key: step.id,
-        depth,
-        kind: 'entry',
-        entry: step,
-        open: isOpen,
-        ...(scale ? { scaled: true } : {}),
-      });
-      if (!isOpen) {
-        if (step.below !== undefined && step.state === 'running')
-          add({ key: `${step.id} below`, depth, kind: 'below', entry: step });
-        return;
-      }
-      if (step.opens) add({ key: `${step.id} detail`, depth, kind: 'detail', entry: step });
-      if (step.steps) addSteps(step.steps, depth + 1);
+      add({ key: step.id, depth, kind: 'entry', entry: step, open, ...(scale ? { scaled: true } : {}) });
+      if (open) {
+        if (step.opens) add({ key: `${step.id} detail`, depth, kind: 'detail', entry: step });
+        addInner(step.steps ?? [], depth + 1);
+      } else if (step.below !== undefined && step.state === 'running')
+        add({ key: `${step.id} below`, depth, kind: 'below', entry: step });
+    };
+    /** Words, a turn or a part of the application between the steps */
+    const addOther = (entry: Exclude<InnerEntry, StepEntry>, depth: number): void => {
+      const open = isOpen(entry);
+      byId.set(entry.id, entry);
+      add({ key: entry.id, depth, kind: 'entry', entry, open, inner: true });
+      if (!open) return;
+      if ('opens' in entry && entry.opens)
+        add({ key: `${entry.id} detail`, depth, kind: 'detail', entry, inner: true });
+      if (entry.kind === 'turn') addInner(entry.steps ?? [], depth + 1);
     };
 
     /** What is no entry stands between the messages. */
@@ -184,16 +209,21 @@ export function planner<Item extends Entry>(): (options: PlanOptions<Item>) => P
           );
       } else if (entry.kind === 'step') addStep(entry, 0);
       else {
-        const isOpen = open.has(entry.id);
+        const open = isOpen(entry);
         const live = entry.id === working ? { live: true } : {};
-        add({ key: entry.id, depth: 0, kind: 'entry', entry, open: isOpen, ...live });
-        if (!isOpen) continue;
+        add({ key: entry.id, depth: 0, kind: 'entry', entry, open, ...live });
+        if (!open) continue;
         if ('opens' in entry && entry.opens)
           add({ key: `${entry.id} detail`, depth: 0, kind: 'detail', entry });
         if (entry.kind === 'turn') {
+          owner = entry.id;
           ({ scale } = entry);
           if (scale && entry.head) add({ key: `${entry.id} head`, depth: 0, kind: 'head', entry });
-          addSteps(entry.steps ?? [], 0);
+          const before = pieces.length;
+          addInner(entry.steps ?? [], 0);
+          if (pieces.length - before > manySteps)
+            add({ key: `${entry.id} less`, depth: 0, kind: 'less', entry });
+          owner = '';
           scale = undefined;
         }
       }
@@ -218,6 +248,7 @@ function samePiece(one: Piece, two: Piece): boolean {
   if (one.kind === 'below') return two.kind === 'below' && one.entry === two.entry;
   if (one.kind === 'head') return two.kind === 'head' && one.entry === two.entry;
   if (one.kind === 'block') return two.kind === 'block' && one.block === two.block && one.tail === two.tail;
+  if (one.kind === 'less') return two.kind === 'less' && one.entry === two.entry;
   if (one.kind === 'detail') return two.kind === 'detail' && one.entry === two.entry;
   if (one.kind === 'side') return two.kind === 'side' && one.state === two.state;
   return two.kind === 'slot' && one.node === two.node;

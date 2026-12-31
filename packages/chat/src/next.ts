@@ -1,7 +1,15 @@
 // The conversation from data. It takes the place of `Conversation`, `ConversationPages`, `Message`, `Step` and `TurnLine` of the
 // main entry. Until then, both are there.
 export { Conversation } from './components/talk.tsx';
-export type { ConversationControl, ConversationProps, History } from './components/talk.tsx';
+export type {
+  ActionPlace,
+  ConversationControl,
+  ConversationMemory,
+  ConversationProps,
+  GoToOptions,
+  History,
+  OpenEntries,
+} from './components/talk.tsx';
 export type {
   AnswerEntry,
   AnswerMark,
@@ -9,6 +17,7 @@ export type {
   Entry,
   EntryFile,
   EntryFix,
+  InnerEntry,
   LineEntry,
   OwnEntry,
   StepBar,

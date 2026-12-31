@@ -1,0 +1,275 @@
+import { CopyIcon } from '@nodaic/ui';
+import { StrictMode, type ReactElement, type ReactNode } from 'react';
+import { beforeEach, describe, expect, onTestFinished, test, vi } from 'vitest';
+import { page, userEvent } from 'vitest/browser';
+import { render } from 'vitest-browser-react';
+import { markdown } from '../src/markdown.ts';
+import { Conversation, type OpenEntries } from '../src/components/talk.tsx';
+import type { Entry, OwnEntry, StepEntry } from '../src/components/talk-entries.ts';
+import './talk.css';
+import { expectNoFaults, setLook } from './setup.ts';
+
+function Box({ children }: { children: ReactNode }): ReactElement {
+  return (
+    <StrictMode>
+      <div className="talk-box">{children}</div>
+    </StrictMode>
+  );
+}
+
+const byId = (id: string): HTMLElement => {
+  const found = document.querySelector<HTMLElement>(`[data-id="${id}"]`);
+  if (!found) throw new Error(`No ${id}`);
+  return found;
+};
+const has = (id: string): boolean => document.querySelector(`[data-id="${id}"]`) !== null;
+const step = (id: string, more?: Partial<StepEntry>): StepEntry => ({
+  kind: 'step',
+  id,
+  action: 'Read',
+  subject: `${id}.go`,
+  ...more,
+});
+
+/** Where the words of an entry start, from the start of the turn. */
+const startOf = (id: string): number => {
+  const range = document.createRange();
+  const node = document.createTreeWalker(byId(id), NodeFilter.SHOW_TEXT).nextNode();
+  if (node) range.selectNodeContents(node);
+  return Math.round(range.getBoundingClientRect().left - byId('all').getBoundingClientRect().left);
+};
+const card = ({ id }: OwnEntry): ReactElement => <b>Card {id}</b>;
+const high = (): ReactElement => (
+  <div ref={(element) => element?.style.setProperty('block-size', '900px')}>Log</div>
+);
+
+beforeEach(async () => {
+  setLook('paper', 'light');
+  await page.viewport(1000, 700);
+});
+
+describe('what a turn can hold', () => {
+  const entries: Entry[] = [
+    {
+      kind: 'turn',
+      id: 'all',
+      text: '2 turns',
+      open: true,
+      steps: [
+        step('one'),
+        { kind: 'line', id: 'pause', text: '3m 20s waiting on you' },
+        {
+          kind: 'turn',
+          id: 'inner',
+          text: 'Wrote the docs',
+          took: 250_000,
+          parts: [{ id: 'files', text: '3 files', added: 5, removed: 1 }],
+          steps: [step('deep', { steps: [step('deeper')] })],
+        },
+        { kind: 'own', id: 'card' },
+        step('two'),
+      ],
+    },
+  ];
+
+  test('has words, turns and parts of the application between its steps, and can be open from the start', async () => {
+    const onOpenChange = vi.fn();
+    const screen = await render(<Conversation entries={entries} own={card} onOpenChange={onOpenChange} />, {
+      wrapper: Box,
+    });
+    await expect.element(page.getByText('Card card')).toBeVisible();
+    // All words start in one line, and what is deeper starts more to the right.
+    expect(['one', 'pause', 'inner', 'card', 'two'].map(startOf)).toEqual([24, 24, 24, 24, 24]);
+    expect(byId('inner').textContent).toContain('4m 10s');
+    await page.getByRole('button', { name: /^Wrote the docs/ }).click();
+    expect(onOpenChange).toHaveBeenLastCalledWith(expect.objectContaining({ id: 'inner' }), true);
+    await expect.poll(() => has('deep')).toBe(true);
+    expect(startOf('deep')).toBe(48);
+    await expectNoFaults();
+    // The choice of the person is stronger than the one of the application.
+    await page.getByRole('button', { name: /^2 turns/ }).click();
+    expect(onOpenChange).toHaveBeenLastCalledWith(expect.objectContaining({ id: 'all' }), false);
+    await screen.rerender(<Conversation entries={[...entries]} own={card} onOpenChange={onOpenChange} />);
+    expect(has('one')).toBe(false);
+  });
+
+  test('a button at the end of a long content closes it, and goes back to its line', async () => {
+    const many: Entry = { kind: 'turn', id: 'many', text: 'Many', steps: [] };
+    const long: Entry[] = [
+      { kind: 'answer', id: 'words', text: 'Some words.' },
+      { ...many, steps: Array.from({ length: 80 }, (_, at) => step(`s${String(at)}`)) },
+      { kind: 'turn', id: 'high', text: 'High', opens: true },
+    ];
+    await render(<Conversation entries={long} detail={high} />, {
+      wrapper: Box,
+    });
+    for (const [name, id] of [
+      [/^Many/, 'many'],
+      [/^High/, 'high'],
+    ] as const) {
+      await page.getByRole('button', { name }).click();
+      const less = page.getByRole('button', { name: 'Show less' });
+      const view = document.querySelector('.nd-conversation-view');
+      await expect
+        .poll(() => {
+          view?.scrollBy(0, 500);
+          return less.elements().length;
+        })
+        .toBe(1);
+      await less.click();
+      await expect.element(less).not.toBeInTheDocument();
+      await expect.element(page.getByRole('button', { name })).toHaveAttribute('aria-expanded', 'false');
+      const box = byId(id).getBoundingClientRect();
+      const room = view?.getBoundingClientRect() ?? box;
+      expect(box.top).toBeGreaterThanOrEqual(room.top);
+      expect(box.bottom).toBeLessThanOrEqual(room.bottom);
+    }
+  });
+});
+
+describe('what the application knows', () => {
+  test('keeps the open entries in a place of the application', async () => {
+    const stored: { now: OpenEntries } = { now: { 'kept turn': true } };
+    const memory = {
+      name: 'kept',
+      read: () => stored.now,
+      write: (open: OpenEntries) => {
+        stored.now = open;
+      },
+    };
+    const entries: Entry[] = [
+      { kind: 'turn', id: 'kept turn', text: 'First', steps: [step('a')] },
+      { kind: 'turn', id: 'other turn', text: 'Second', steps: [step('b')] },
+    ];
+    await render(<Conversation entries={entries} memory={memory} />, { wrapper: Box });
+    expect([has('a'), has('b')]).toEqual([true, false]);
+    await page.getByRole('button', { name: /^Second/ }).click();
+    await page.getByRole('button', { name: /^First/ }).click();
+    expect(stored.now).toEqual({ 'kept turn': false, 'other turn': true });
+  });
+
+  test('gets the element of each press', async () => {
+    const onAction = vi.fn();
+    const asked: Entry = {
+      kind: 'asked',
+      id: 'asked',
+      question: 'Push it?',
+      answer: 'Declined',
+      tone: 'danger',
+      by: 'Survey',
+    };
+    await render(
+      <Conversation
+        entries={[step('one', { subjectOpens: true }), asked]}
+        actions={() => [{ value: 'fork', label: 'Fork', icon: <CopyIcon />, inRow: true }]}
+        onAction={onAction}
+      />,
+      { wrapper: Box },
+    );
+    const subject = page.getByRole('button', { name: 'one.go' });
+    await subject.click();
+    expect(onAction).toHaveBeenLastCalledWith('subject', expect.anything(), { target: subject.element() });
+    await userEvent.hover(byId('asked'));
+    const fork = page.getByRole('button', { name: 'Fork' });
+    await expect.element(fork).toBeVisible();
+    const element = fork.element();
+    await fork.click();
+    expect(onAction).toHaveBeenLastCalledWith('fork', asked, { target: element });
+    await userEvent.click(byId('asked'), { button: 'right' });
+    await page.getByRole('menuitem', { name: 'Fork' }).click();
+    expect(onAction).toHaveBeenLastCalledWith('fork', asked, { target: byId('asked') });
+    expect(byId('asked').textContent).toContain('Survey');
+  });
+
+  test('a fault in one part leaves all others, and a person can try again', async () => {
+    // React writes the fault to the console.
+    const errors = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    onTestFinished(() => errors.mockRestore());
+    let isBroken = true;
+    const own = ({ id }: OwnEntry): ReactElement => {
+      if (isBroken && id === 'bad') throw new Error('No data');
+      return <b>Card {id}</b>;
+    };
+    const good: Entry = { kind: 'own', id: 'good' };
+    const screen = await render(<Conversation entries={[{ kind: 'own', id: 'bad' }, good]} own={own} />, {
+      wrapper: Box,
+    });
+    await expect.element(page.getByText('Card good')).toBeVisible();
+    expect(byId('bad').textContent).toContain('This part cannot be shown.');
+    isBroken = false;
+    await page.getByRole('button', { name: 'Try again' }).click();
+    await expect.element(page.getByText('Card bad')).toBeVisible();
+    isBroken = true;
+    await screen.rerender(
+      <Conversation entries={[{ kind: 'own', id: 'bad', height: 40 }, good]} own={own} />,
+    );
+    await expect.poll(() => byId('bad').textContent).toContain('This part cannot be shown.');
+    isBroken = false;
+    await screen.rerender(
+      <Conversation entries={[{ kind: 'own', id: 'bad', height: 50 }, good]} own={own} />,
+    );
+    await expect.poll(() => byId('bad').textContent).toBe('Card bad');
+  });
+});
+
+describe('lines and messages', () => {
+  test('a line counts down without a new list, and a screen reader hears it one time', async () => {
+    vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'] });
+    onTestFinished(() => void vi.useRealTimers());
+    const now = Date.now();
+    const line: Entry = {
+      kind: 'line',
+      id: 'retry',
+      text: 'Too many requests. Again in {time} (1 of 3).',
+      until: now + 125_000,
+      alert: true,
+      tone: 'warning',
+    };
+    const screen = await render(<Conversation entries={[step('one')]} says="alerts" />, { wrapper: Box });
+    await screen.rerender(<Conversation entries={[step('one'), line]} says="alerts" />);
+    expect(byId('retry').textContent).toBe('Too many requests. Again in 2m (1 of 3).');
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(document.querySelector('[role=status], [aria-live]')?.textContent).toBe(
+      'Too many requests. Again in … (1 of 3).',
+    );
+    await vi.advanceTimersByTimeAsync(70_000);
+    expect(byId('retry').textContent).toMatch(/in 5[2-5]s/);
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(byId('retry').textContent).toContain('in 0s');
+    await screen.rerender(<Conversation entries={[{ ...line, opens: true }]} format={markdown} />);
+    expect(byId('retry').textContent).toBe('Too many requests. Again in 0s (1 of 3).');
+    // Only what the page shows has its spaces: a part that is a box of its own loses them.
+    expect(byId('retry').innerText).toBe('Too many requests. Again in 0s (1 of 3).');
+  });
+
+  test('a question after the steps of a turn is not a part of the turn', async () => {
+    const entries: Entry[] = [
+      { kind: 'turn', id: 'turn', text: 'Done', open: true, steps: [step('one')] },
+      { kind: 'asked', id: 'asked', question: 'Which one?', answer: 'The new one' },
+      step('two'),
+    ];
+    await render(<Conversation entries={entries} />, { wrapper: Box });
+    const [one, asked, two] = ['one', 'asked', 'two'].map((id) => byId(id).closest('.nd-talk-steps'));
+    expect(one).not.toBeNull();
+    expect(asked).not.toBe(one);
+    expect(asked).toBe(two);
+  });
+
+  test('a message with a pasted log shows its start, and all of it after a press', async () => {
+    const log = Array.from({ length: 3000 }, (_, at) => `line ${String(at)} of the log`).join('\n');
+    const files = [{ id: 'f', name: 'log.pdf', detail: 'Too large to read', tone: 'warning' as const }];
+    await render(<Conversation entries={[{ kind: 'user', id: 'paste', text: log, files }]} filesAt="end" />, {
+      wrapper: Box,
+    });
+    const message = byId('paste');
+    expect(message.textContent).toContain('line 19 of the log');
+    expect(message.textContent).not.toContain('line 20 of the log');
+    const words = message.querySelector('.nd-prose');
+    const file = message.querySelector('.nd-talk-files');
+    if (!words || !file) throw new Error('No words or no file');
+    expect(words.compareDocumentPosition(file)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    await page.getByRole('button', { name: 'Show all' }).click();
+    expect(message.textContent).toContain('line 2999 of the log');
+    await expect.element(page.getByRole('button', { name: 'Show less' })).toBeInTheDocument();
+  });
+});

@@ -28,6 +28,8 @@ export interface EntryFile {
   height?: number | undefined;
   /** A press on the picture is an action with the id of the file. Without it, the conversation shows the picture large. */
   opens?: boolean | undefined;
+  /** The color of `detail`, for example `warning` for "Too large to read". */
+  tone?: Tone | undefined;
 }
 
 /** What the person wrote. */
@@ -104,14 +106,22 @@ export interface StepEntry extends EntryBase {
   clock?: boolean | undefined;
   /** It opens, and `detail` of the conversation gives the content. */
   opens?: boolean | undefined;
+  /** It is open until the person closes it. */
+  open?: boolean | undefined;
   /**
    * While it runs and is closed, one line below it, for example a word of progress. Of a source, it is the last line, for
    * example of the output of a command. A new line draws no component.
    */
   below?: string | TextSource | undefined;
   /** The steps in it, for example of an agent, or of a group "Read 38 files". It opens, and they come below it. */
-  steps?: readonly StepEntry[] | undefined;
+  steps?: readonly InnerEntry[] | undefined;
 }
+
+/**
+ * What can stand between steps: a `line` for some quiet words or a remark, a `turn` in a line for several turns, and an `own`
+ * entry of the application.
+ */
+export type InnerEntry = StepEntry | LineEntry | TurnEntry | OwnEntry;
 
 /** One fact of a turn: "214 tests pass". */
 export interface TurnPart {
@@ -144,8 +154,10 @@ export interface TurnEntry extends EntryBase {
   time?: Moment | undefined;
   /** It opens, and `detail` of the conversation gives the content. The steps come below it. */
   opens?: boolean | undefined;
-  steps?: readonly StepEntry[] | undefined;
-  /** The steps show when they were at work: give each one a `bar`. A narrow conversation has no bars. */
+  /** It is open until the person closes it. */
+  open?: boolean | undefined;
+  steps?: readonly InnerEntry[] | undefined;
+  /** The steps show when they were at work: give each one a `bar`. A turn in a turn has the scale around it. */
   scale?: StepScale | undefined;
   /** A line above the steps, with the ends of the scale above the bars. */
   head?: StepHead | undefined;
@@ -157,6 +169,10 @@ export interface AskedEntry extends EntryBase {
   /** Both can have code, bold words and links in the form of the answers. */
   question: string;
   answer: string;
+  /** The color of the answer, for example `danger` for "Declined". */
+  tone?: Tone | undefined;
+  /** Who asked, if it was not the assistant of this conversation. It stands before the question. */
+  by?: string | undefined;
   opens?: boolean | undefined;
 }
 
@@ -165,6 +181,10 @@ export interface LineEntry extends EntryBase {
   kind: 'line';
   /** With code, bold words and links in the form of the answers. A line that opens is a button, so there it has only words. */
   text: string;
+  /** A moment that comes. The place `{time}` in `text` shows the time until then, and it counts: "Again in {time}". */
+  until?: Moment | undefined;
+  /** A screen reader says it as soon as it comes, for example a failure. It does not say each second of a count. */
+  alert?: boolean | undefined;
   icon?: ReactElement | undefined;
   tone?: Tone | undefined;
   /** It is a border with a line over the complete width. */

@@ -166,6 +166,10 @@
     font-size: var(--nd-text-xs);
     font-variant-numeric: tabular-nums;
     font-weight: var(--nd-weight);
+
+    &[data-tone] {
+      color: var(--nd-tone-text);
+    }
   }
 
   .nd-talk-note {
@@ -334,7 +338,11 @@
   }
 
   .nd-talk-step,
-  .nd-talk-below {
+  .nd-talk-below,
+  .nd-talk-news,
+  .nd-talk-turn,
+  .nd-talk-own,
+  .nd-talk-detail {
     &[data-clock] {
       --nd-talk-at: 4.25rem;
     }
@@ -653,10 +661,42 @@
   .nd-talk-detail {
     padding-block: 0.25rem 0.5rem;
     overflow-wrap: anywhere;
+  }
 
-    .nd-talk-steps > & {
-      padding-inline-start: 1.5rem;
-    }
+  /* The words of what stands between steps start where the words of the steps do. */
+  .nd-talk-news[data-inner]:not([data-marked]),
+  .nd-talk-turn[data-inner],
+  .nd-talk-own[data-inner],
+  .nd-talk-detail[data-inner] {
+    padding-inline-start: calc(var(--nd-talk-in, 0rem) + 1.5rem);
+  }
+
+  .nd-talk-news[data-inner] {
+    padding-block-end: 0;
+  }
+
+  .nd-talk-news[data-marked] {
+    flex-wrap: nowrap;
+    align-items: flex-start;
+    padding-inline-start: var(--nd-talk-in, 0rem);
+  }
+
+  .nd-talk-less {
+    padding-block: 0.25rem 0.5rem;
+    padding-inline-start: 1.5rem;
+  }
+
+  .nd-talk-fault {
+    margin: 0;
+    line-height: 1.5rem;
+    color: var(--nd-dim);
+  }
+
+  /* Who asked */
+  .nd-talk-by {
+    flex: none;
+    margin-inline-end: 0.375rem;
+    color: var(--nd-dim);
   }
 
   /* One line for a turn. Its height is the same while it runs and after it, and with the toolbar. */

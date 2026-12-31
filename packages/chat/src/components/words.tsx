@@ -36,6 +36,7 @@ export const chatEnglish = {
   nextHit: 'Next place',
   noConversations: 'No conversations yet.',
   noResult: 'No result',
+  notShown: 'This part cannot be shown.',
   notLoaded: 'The messages could not be loaded.',
   older: 'Older',
   placeOf: (place: number, count: number): string => `${String(place)} of ${String(count)}`,
