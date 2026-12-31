@@ -1739,10 +1739,8 @@ describe('a file that a person takes back', () => {
     const [reverted, setReverted] = useState<readonly CodeReverted[]>([]);
     const menu = useMenu();
     const left = files.filter(({ path }) => !reverted.some((each) => each.path === path));
-    const revert = (path: string): void => {
-      const at = left.findIndex((file) => file.path === path);
-      setReverted([...reverted, { id: path, path, after: left[at - 1]?.path, added: 12, removed: 6 }]);
-    };
+    const revert = (path: string): void =>
+      setReverted([...reverted, { id: path, path, added: 12, removed: 6 }]);
     const itemsOf = (path: string): ReactElement[] => [
       <MenuItem key="revert" onClick={() => revert(path)}>
         Revert the file
@@ -2110,8 +2108,9 @@ describe('the changes of a complete file', () => {
     // The words start where the code starts.
     const code = find('.nd-listing-text', rowOf('line 1'));
     expect(startOf(find('.nd-listing-range', changeAt(0)))).toBeCloseTo(startOf(code), 0);
-    const second = page.getByRole('button', { name: 'Revert' }).nth(1);
-    await expect.element(second).toHaveAccessibleDescription('Change 2 of 2');
+    await expect
+      .element(page.getByRole('button', { name: 'Revert' }).nth(1))
+      .toHaveAccessibleDescription('Change 2 of 2');
     find('button', changeAt(1)).click();
     expect(press.mock.calls).toEqual([
       [{ oldStart: 22, newStart: 21, lines: [{ kind: 'removed', text: 'old 22' }] }],

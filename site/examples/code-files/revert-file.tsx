@@ -26,10 +26,7 @@ const files: readonly CodeFile[] = [
 export default function RevertFile(): ReactElement {
   const [reverted, setReverted] = useState<readonly CodeReverted[]>([]);
   const left = files.filter(({ path }) => !reverted.some((each) => each.path === path));
-  const revert = (path: string): void => {
-    const at = left.findIndex((file) => file.path === path);
-    setReverted([...reverted, { id: path, path, after: left[at - 1]?.path, added: 1, removed: 1 }]);
-  };
+  const revert = (path: string): void => setReverted([...reverted, { id: path, path, added: 1, removed: 1 }]);
   const button = ({ path }: CodeFile): ReactElement => (
     <Button size="tiny" variant="quiet" tone="neutral" onClick={() => revert(path)}>
       Revert

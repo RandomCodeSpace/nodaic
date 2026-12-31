@@ -476,6 +476,40 @@ describe('a file that was taken back', () => {
     expect(kindsOf(pieces)).toEqual(['lines', 'head', 'lines', 'lines']);
   });
 
+  test('keeps its place without `after` if the view showed the file', () => {
+    const plan = codePlanner();
+    const show = (own: CodeFile[], ...reverted: CodeReverted[]): string => {
+      const { pieces, backs } = plan(input(own, { reverted }));
+      return pieces
+        .filter(({ kind }) => kind === 'head')
+        .map(({ file }) => (backs.has(file) ? file.toUpperCase() : file))
+        .join('');
+    };
+    expect(show(files)).toBe('abcd');
+    expect(show(without('c'), whole('c'))).toBe('abCd');
+    expect(show(without('b', 'c'), whole('c'), whole('b'))).toBe('aBCd');
+    expect(show(without('a', 'b', 'c'), whole('c'), whole('b'), whole('a'))).toBe('ABCd');
+    // The file before it left the list without a line.
+    expect(show([], whole('d'), whole('b'))).toBe('BD');
+    expect(show(files)).toBe('abcd');
+  });
+
+  test('keeps its group without `group` if the view showed the file', () => {
+    const plan = codePlanner();
+    const show = (own: CodeFile[], ...reverted: CodeReverted[]): string[] =>
+      plan({
+        ...input([], { reverted }),
+        sections: [
+          { id: 'one', title: 'One', files: files.slice(0, 2) },
+          { id: 'two', title: 'Two', files: own },
+        ],
+      })
+        .pieces.filter(({ kind }) => kind === 'head')
+        .map(({ file }) => file);
+    show(files.slice(2));
+    expect(show(files.slice(3), whole('c'))).toEqual([' one a', ' one b', ' two c', ' two d']);
+  });
+
   test('stays in its group, also without other files', () => {
     const plan = codePlanner()({
       ...input([], { reverted: [whole('a', undefined, 'two'), whole('b', undefined, 'gone')] }),

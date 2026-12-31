@@ -658,8 +658,8 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
     for (const piece of latest.current.items.slice(seen.first, seen.end)) {
       const own = piece.kind === 'lines' ? drawn.byKey.get(piece.key) : undefined;
       if (!own) continue;
-      const start = top + headEnd(piece.file) + 1;
-      const row = [...own.element.children].findIndex((each) => each.getBoundingClientRect().bottom > start);
+      const from = top + headEnd(piece.file) + 1;
+      const row = [...own.element.children].findIndex((each) => each.getBoundingClientRect().bottom > from);
       if (row >= 0) return { file: piece.file, at: DrawnSlices.placeOf(own, row) };
     }
     return undefined;

@@ -240,8 +240,8 @@ When a person takes a hunk back, take it out of the file and put the part into `
 also without a hunk. On `onUndoRevert`, give the hunk again.
 
 For a complete file, leave the `line` out. The head of the file is then its only line, with "Undo" at the end. You can take the file
-out of `files`: then give `after`, the path of the file that was before it, or nothing for the first one. So the line stays at its
-place. With `groups`, give the `group` too, and keep the group in the list, also without files.
+out of `files` in the same step: the view knows where it was, and the line stays at that place. Only a file that is not in `files`
+when the view starts needs `after`, the path of the file that was before it. With `groups`, give the `group` too, and keep the group in the list, also without files.
 
 [A file that a person takes back](../../../examples/code-files/revert-file.tsx)
 

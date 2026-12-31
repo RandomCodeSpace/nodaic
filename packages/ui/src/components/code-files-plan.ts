@@ -135,8 +135,8 @@ export type CodeReverted =
   | (RevertedFacts & {
       line?: undefined;
       /**
-       * The path of the file that was before this one in the list, or nothing for the first one. The file needs it when it is not
-       * in `files` any more.
+       * The path of the file that was before this one in the list. A view that showed the file knows its place, so only a file that
+       * is not in `files` when the view starts needs it. Without a place, it is the first one.
        */
       after?: string | undefined;
     });
@@ -702,10 +702,37 @@ const goneFile = ({ path, added, removed }: CodeReverted): CodeFile => ({
   state: 'unchanged',
 });
 
-/** The files that were taken back come to their places again. They have no lines, also if the application still gives them. */
-function withReverted(sections: readonly Section[], reverted: readonly CodeReverted[]): readonly Section[] {
-  const whole = reverted.filter(isFile);
-  if (whole.length === 0) return sections;
+/** The file before each one that was taken back, from the last list. The one before it can be gone too. */
+function withPlaces(
+  whole: readonly RevertedFile[],
+  sections: readonly Section[],
+  last: readonly Section[],
+): readonly RevertedFile[] {
+  const left = new Set([...sections.flatMap(({ files }) => files), ...whole].map(({ path }) => path));
+  return whole.map((each) => {
+    if (each.after !== undefined) return each;
+    for (const { id, files } of last) {
+      const at = files.findIndex(({ path }) => path === each.path);
+      if (at < 0 || (each.group !== undefined && each.group !== id)) continue;
+      const after = files.slice(0, at).findLast(({ path }) => left.has(path))?.path;
+      return { ...each, after, group: each.group ?? id };
+    }
+    return each;
+  });
+}
+
+/**
+ * The files that were taken back come to their places again. They have no lines, also if the application still gives them.
+ * `last` is the list before this one.
+ */
+function withReverted(
+  sections: readonly Section[],
+  reverted: readonly CodeReverted[],
+  last: readonly Section[],
+): readonly Section[] {
+  const own = reverted.filter(isFile);
+  if (own.length === 0) return sections;
+  const whole = withPlaces(own, sections, last);
   const isGrouped = sections.some(({ id }) => id !== undefined);
   const sectionOf = ({ path, after, group }: RevertedFile): Section | undefined => {
     if (!isGrouped) return sections[0];
@@ -756,10 +783,12 @@ function withReverted(sections: readonly Section[], reverted: readonly CodeRever
 export function codePlanner(): (input: PlanInput) => CodePlan {
   let files = new Map<string, FilePlan>();
   let done = new Map<string, { state: readonly unknown[]; pieces: readonly CodePiece[] }>();
+  let shown: readonly Section[] = [];
   let count = 0;
   const newKey = (): string => `lines ${String((count += 1))}`;
   return ({ sections: given, folds, open, places, reverted, written, heads, sideBySide, bars, goneOpen }) => {
-    const sections = withReverted(given, reverted);
+    const sections = withReverted(given, reverted, shown);
+    shown = sections;
     const nextFiles = new Map<string, FilePlan>();
     const nextDone: typeof done = new Map();
     const firsts = new Map<string, string>();
