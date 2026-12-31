@@ -1,6 +1,15 @@
 // The page of one component in the test of the budgets. Each component has a page of its own, so the listeners that all
 // components share are new for each one.
-import { count, countListeners, countObserved, forced, learnClock, listListeners, ran } from './watch.ts';
+import {
+  count,
+  countListeners,
+  countPieces,
+  countObserved,
+  forced,
+  learnClock,
+  listListeners,
+  ran,
+} from './watch.ts';
 import '../packages/ui/src/styles/index.css';
 import '../packages/ui/src/looks/paper.css';
 import '../packages/chat/src/styles.css';
@@ -40,6 +49,7 @@ const page: BudgetPage = {
     forced: count.forced,
   }),
   forced: () => Object.fromEntries(forced),
+  pieces: () => countPieces(box),
   listeners: listListeners,
   press: () => {
     const control = box.querySelector<HTMLElement>(controls);

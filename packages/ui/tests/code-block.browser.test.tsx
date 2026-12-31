@@ -96,13 +96,13 @@ test('the copy button shows at the pointer or the focus, and copies a different 
     </>,
   );
   await page.getByText('Text', { exact: true }).hover();
-  const corner = document.querySelector('.nd-code-corner');
-  if (!corner) throw new Error('No button');
+  const icon = document.querySelector('.nd-code-corner .nd-icon');
+  if (!icon) throw new Error('No button');
   expect(document.querySelector('.nd-code-head')).toBeNull();
   // A test on a touch screen always shows it.
-  if (matchMedia('(hover: hover)').matches) expect(getComputedStyle(corner).opacity).toBe('0');
+  if (matchMedia('(hover: hover)').matches) expect(getComputedStyle(icon).visibility).toBe('hidden');
   await userEvent.tab();
-  expect(getComputedStyle(corner).opacity).toBe('1');
+  expect(getComputedStyle(icon).visibility).toBe('visible');
   await userEvent.keyboard('{Enter}');
   expect(write).toHaveBeenCalledWith('pnpm check');
   await expect.element(page.getByRole('status')).toHaveTextContent('Copied');

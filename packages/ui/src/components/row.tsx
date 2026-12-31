@@ -258,7 +258,7 @@ export const Row = withRef(function Row<Action extends string>(
   const moreInMiddle = middle && given(end) && more !== undefined && !both;
   const first =
     given(end) || actions?.length || (more && !two) ? (
-      <span className="nd-row-end nd">
+      <span className="nd-row-end nd" data-short={!more && isShort(end) ? '' : undefined}>
         {end}
         {more && (!two || moreInMiddle) ? <MorePlace text={more.text} /> : null}
       </span>
@@ -497,6 +497,10 @@ function useFocusToRow<Target extends HTMLElement>(): RefObject<Target | null> {
   }, []);
   return button;
 }
+
+/** It always has room at the end of a row, so nothing must cut it. */
+const isShort = (part: ReactNode): boolean =>
+  !given(part) || ((typeof part === 'string' || typeof part === 'number') && String(part).length <= 12);
 
 function Action({ label, icon, tabIndex, ...action }: RowAction & { tabIndex: number }): ReactElement {
   const link = useFocusToRow<HTMLAnchorElement>();
@@ -836,7 +840,11 @@ export const RowGroup = withRef(function RowGroup<Heading extends string>(
       {given(mark) ? <span className="nd-row-mark nd">{mark}</span> : null}
       <span className="nd-row-line nd">
         <span className="nd-row-title nd">{title}</span>{' '}
-        {given(end) ? <span className="nd-row-end nd">{end}</span> : null}
+        {given(end) ? (
+          <span className="nd-row-end nd" data-short={isShort(end) ? '' : undefined}>
+            {end}
+          </span>
+        ) : null}
       </span>
       {given(below) ? <span className="nd-row-below nd">{below}</span> : null}
     </>

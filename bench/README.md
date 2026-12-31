@@ -10,6 +10,7 @@ computer.
 | Number | Meaning |
 | --- | --- |
 | `elements` | Elements for one more of 20 |
+| `pieces` | Elements with a clip, an opacity, a movement or a layer of their own. The browser goes through all of them in each picture |
 | `listeners` | Event listeners for one more. The listeners that React has on its root do not count |
 | `shared` | Listeners that only the first one adds, for all of them |
 | `observers` | New `ResizeObserver`, `IntersectionObserver` and `MutationObserver` objects for one more |

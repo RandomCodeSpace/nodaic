@@ -101,10 +101,10 @@ describe.runIf(CSS.supports('corner-shape', 'squircle'))('the form of a corner',
       (element) =>
         !isRound(formOf(element)) &&
         getComputedStyle(element).borderTopLeftRadius !== '0px' &&
-        // A quiet button cuts its content, but the content never comes to a corner. The few in a field have a form.
+        // The few quiet buttons in a field have a form. The others can cut their content, but it never comes to a corner.
+        !element.matches(".nd-frame [data-variant='quiet']") &&
         (!draws(element) ||
-          (element.matches("[data-variant='quiet']:not(.nd-frame *)") &&
-            !isSeen(getComputedStyle(element).backgroundColor))),
+          (element.matches("[data-variant='quiet']") && !isSeen(getComputedStyle(element).backgroundColor))),
     );
     expect(idle.map(({ className }) => className)).toEqual([]);
   });

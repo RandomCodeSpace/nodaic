@@ -372,9 +372,13 @@
     color: var(--nd-dim);
     font-size: var(--nd-text-xs);
     font-variant-numeric: tabular-nums;
-    overflow: hidden;
-    text-overflow: ellipsis;
     white-space: nowrap;
+
+    /* A shorter one always has room. */
+    &[data-long] {
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
 
     /*
      * The title says what happened, so a long result is cut first, until only its first word is there. A strong one is the

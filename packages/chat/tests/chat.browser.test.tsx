@@ -827,6 +827,35 @@ describe('ConversationList', () => {
     await expect.poll(menu).toBeNull();
   });
 
+  test('the button of a conversation shows at the pointer and at the focus', async () => {
+    const screen = await render(
+      <>
+        <ConversationList
+          items={[{ id: 'a', title: 'Cold cache' }]}
+          onSelect={() => undefined}
+          onAction={() => undefined}
+          actions={[{ value: 'rename', label: 'Rename' }]}
+        />
+        <p>Text</p>
+      </>,
+    );
+    const more = screen.getByRole('button', { name: 'Actions for Cold cache' });
+    const look = (): string => {
+      const icon = more.element().querySelector('.nd-icon');
+      return icon ? getComputedStyle(icon).visibility : '';
+    };
+    await screen.getByText('Text').hover();
+    // A test on a touch screen always shows it.
+    if (matchMedia('(hover: hover)').matches) expect(look()).toBe('hidden');
+    await screen.getByText('Cold cache').hover();
+    await expect.poll(look).toBe('visible');
+    await screen.getByText('Text').hover();
+    await userEvent.tab();
+    await userEvent.tab();
+    await expect.element(more).toHaveFocus();
+    expect(look()).toBe('visible');
+  });
+
   test('an address that can start a script is not a link', async () => {
     const select = vi.fn<(id: string) => void>();
     const screen = await render(

@@ -16,6 +16,8 @@ export interface BudgetPage {
   missing: string[];
   draw: (name: string, number: number) => void;
   count: () => Counts;
+  /** Elements with a clip, a group or a place of their own in the drawing. The browser goes through all of them in each picture. */
+  pieces: () => number;
   /** Who made the forced reads, and how often */
   forced: () => Record<string, number>;
   /** Each kind of listener that waits now, with its place, and how many there are */

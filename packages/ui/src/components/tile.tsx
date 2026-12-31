@@ -53,6 +53,7 @@ export const Tile = withRef(function Tile(
       className={cx('nd-tile', className)}
       data-size={oneOf(size, ['xs', 's', 'm', 'l'], 'm')}
       data-series={series}
+      data-long={text !== undefined && text.length > 2 ? '' : undefined}
     >
       {picture !== undefined && picture !== failed ? (
         <img

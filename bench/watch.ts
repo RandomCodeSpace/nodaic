@@ -131,6 +131,27 @@ function counted<Type extends Watched>(Native: Type): Type {
 // A read of a size or of a style after a change of the page: the browser must do its layout at once, and not one time before
 // the next picture.
 
+const styleOf = window.getComputedStyle;
+
+export function countPieces(root: Element): number {
+  return [...root.querySelectorAll('*')].filter((element) => {
+    const style = styleOf(element);
+    if (style.display === 'none' || style.display === 'contents') return false;
+    return (
+      // A box in a line of text cuts nothing.
+      (style.display !== 'inline' && `${style.overflowX} ${style.overflowY}` !== 'visible visible') ||
+      Number(style.opacity) < 1 ||
+      ['transform', 'filter', 'clip-path', 'mask-image'].some(
+        (name) => style.getPropertyValue(name) !== 'none',
+      ) ||
+      style.getPropertyValue('clip') !== 'auto' ||
+      /paint|strict|content/.test(style.contain) ||
+      style.isolation === 'isolate' ||
+      (style.zIndex !== 'auto' && style.position !== 'static')
+    );
+  }).length;
+}
+
 /** The code that made each such read, and how often. */
 export const forced = new Map<string, number>();
 const changes = new MutationObserver((records) => {

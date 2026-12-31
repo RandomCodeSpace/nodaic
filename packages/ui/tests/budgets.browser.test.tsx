@@ -72,9 +72,11 @@ test.runIf(server.browser === 'chromium' && !version.startsWith('18'))(
     const empty = pages.map(({ budget }) => budget.count());
     for (const { name, budget } of pages) budget.draw(name, 1);
     const ones = await settled(pages);
+    const onePieces = pages.map(({ budget }) => budget.pieces());
     for (const { name, budget } of pages) budget.draw(name, many);
     await wait(300);
     const all = await settled(pages);
+    const manyPieces = pages.map(({ budget }) => budget.pieces());
     // On a slow computer, the last picture of a change can come late. What never ends comes in both times.
     const early: string[][] = [];
     for (const { budget } of pages) budget.rest();
@@ -94,6 +96,7 @@ test.runIf(server.browser === 'chromium' && !version.startsWith('18'))(
         elements: round(next('elements')),
         listeners: round(next('listeners')),
         shared: round(one.listeners - none.listeners - next('listeners')),
+        pieces: round(((manyPieces[index] ?? 0) - (onePieces[index] ?? 0)) / (many - 1)),
         observers: round(next('observers')),
         observed: round(next('observed')),
         // One read for all of them can come in the one run and not in the other.

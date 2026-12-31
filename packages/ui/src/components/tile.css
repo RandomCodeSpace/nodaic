@@ -14,8 +14,12 @@
     font-size: calc(var(--nd-tile) * 0.5);
     font-weight: var(--nd-weight-strong);
     line-height: 1;
-    overflow: hidden;
     user-select: none;
+
+    /* More than two letters, or an emoji of many signs */
+    &[data-long] {
+      overflow: hidden;
+    }
 
     &[data-size='xs'] {
       --nd-tile: 1rem;
@@ -81,6 +85,7 @@
     & > img {
       inline-size: 100%;
       block-size: 100%;
+      border-radius: inherit;
       object-fit: contain;
     }
 

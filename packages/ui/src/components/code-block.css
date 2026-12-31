@@ -173,14 +173,24 @@
 
     @media (hover: hover) {
       .nd-code-block[data-copy='hover']:not(:hover, :focus-within) > & {
-        opacity: 0;
+        background: none;
       }
     }
   }
 
+  /* While it waits, it draws nothing. The button stays there for the keyboard. */
   @media (hover: hover) {
-    .nd-code-block[data-copy='hover']:not(:hover, :focus-within) > .nd-code-head > .nd-icon-button {
-      opacity: 0;
+    .nd-code-block[data-copy='hover']:not(:hover, :focus-within)
+      > :is(.nd-code-corner, .nd-code-head)
+      > .nd-icon-button {
+      & > .nd-icon {
+        visibility: hidden;
+      }
+
+      /* The system gives it a border. */
+      @media (forced-colors: active) {
+        opacity: 0;
+      }
     }
   }
 

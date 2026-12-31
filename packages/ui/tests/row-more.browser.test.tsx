@@ -77,8 +77,8 @@ describe('a row with `more` and actions, with a mouse', () => {
     expect(crossed(rest)).toEqual([]);
     await userEvent.hover(row(), { position: { x: 60, y: 8 } });
     await expect
-      .poll(() => getComputedStyle(row().querySelector('.nd-row-actions') ?? row()).opacity)
-      .toBe('1');
+      .poll(() => getComputedStyle(row().querySelector('.nd-row-actions .nd-icon') ?? row()).visibility)
+      .toBe('visible');
     const after = seen(row());
     expect(crossed(after)).toEqual([]);
     for (const { name, box } of after) {

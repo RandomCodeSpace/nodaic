@@ -95,11 +95,16 @@
     font-size: 0.6875rem;
     font-weight: var(--nd-weight-tag);
     line-height: 1;
-    overflow: hidden;
+
+    /* A picture has the round corners itself. */
+    &[data-own] {
+      overflow: hidden;
+    }
 
     & > img {
       inline-size: 100%;
       block-size: 100%;
+      border-radius: inherit;
       margin-block-start: calc(var(--nd-nudge) * -1);
       object-fit: cover;
     }

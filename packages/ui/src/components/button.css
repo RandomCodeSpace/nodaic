@@ -482,6 +482,8 @@
   }
 
   .nd-icon-button {
+    /* It has no text that it could cut. */
+    overflow: visible;
     inline-size: var(--nd-control);
     /* A box as wide as its content can be narrower than the button, for example with a negative margin. */
     max-inline-size: none;
