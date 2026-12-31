@@ -182,9 +182,10 @@ describe('a long list', () => {
   });
 
   test('a wrong guess moves nothing while a person scrolls up, and the start is exact', async () => {
-    await render(<List items={list(0, 400)} follow />);
+    // It is short, so that the way to its start does not take all the time of the test.
+    await render(<List items={list(0, 120)} follow />);
     await rest();
-    expect(lastSeen()).toBe(399);
+    expect(lastSeen()).toBe(119);
     const stop = watch();
     for (let count = 0; count < 25; count += 1) {
       await turn(-120);
@@ -428,6 +429,22 @@ describe('a list in a hidden box', () => {
     await screen.rerender(shown('visible'));
     await rest();
     expect(topOf(200)).toBeCloseTo(40, 0);
+    expectFull();
+  });
+
+  test('keeps the place also if it is hidden in the middle of a scroll', async () => {
+    await render(<List items={list(0, 400)} />);
+    await rest();
+    control.goTo('200', { to: 40 });
+    await rest();
+    view().scrollTop += 2000;
+    await picture();
+    const [first, top] = [firstSeen(), topOf(firstSeen())];
+    view().style.display = 'none';
+    await rest();
+    view().style.removeProperty('display');
+    await rest();
+    expect(topOf(first)).toBeCloseTo(top, 0);
     expectFull();
   });
 
@@ -682,6 +699,23 @@ test('the item of a jump stays in its place when an item above it gets its real 
   await rest();
   expectFull();
 });
+
+test.each([20, -400])(
+  'a list that starts at a place stays there when an item gets its real height: %i px',
+  async (top) => {
+    // It starts two times.
+    await render(<List items={list(0, 400)} start={{ key: '200', above: -top }} />, {
+      wrapper: React.StrictMode,
+    });
+    await picture();
+    expect(topOf(200)).toBeCloseTo(top, 0);
+    // It is between the item and what is in view, or above both.
+    const above = item(top > 0 ? 199 : 201);
+    above?.style.setProperty('height', `${String((above.offsetHeight ?? 0) + 130)}px`);
+    await rest();
+    expect(topOf(200)).toBeCloseTo(top, 0);
+  },
+);
 
 test('a list that gets shorter by itself keeps the place of the reader, and does not go to its end', async () => {
   const some = list(0, 8);

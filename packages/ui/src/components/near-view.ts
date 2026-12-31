@@ -206,12 +206,14 @@ export function nearView(
   let wantsEnd = false;
   /** The item of the last press. Until then, it stays in its place. */
   let press: { key: string; until: number } | undefined;
-  /** The item of the last jump. It stays in its place until the list rests, also if an item above it gets its real height. */
+  /** The item of the last jump, or of the start. It stays in its place until the list rests, also if an item above it gets its real height. */
   let aim: string | undefined;
   /** Where the list starts, until it is there. */
   let goal = start?.end ? undefined : start;
   /** Where the list must go as soon as these items are in the page. */
   let arrival: (() => void) | undefined;
+  /** It came to rest while nobody saw it. */
+  let restsLater = false;
   /** From the first scroll until the list rests. */
   let isMoving = false;
   /** Nobody scrolled yet, so the page has only what is in view and a little more. */
@@ -345,7 +347,7 @@ export function nearView(
 
   /** The list became so short that its old place is not there any more. The browser moved the box, and no reader. */
   const isCut = (top: number): boolean =>
-    top < lastTop && lastTop > view.scrollHeight - view.clientHeight + exact;
+    view.clientHeight > 0 && top < lastTop && lastTop > view.scrollHeight - view.clientHeight + exact;
 
   /**
    * Puts an item in the page at a distance from the start of the view. While the reader moves, the margin above takes the
@@ -467,6 +469,12 @@ export function nearView(
   const rested = (): void => {
     isMoving = false;
     if (keys.length === 0) return;
+    // A box without a size has no place, and a write would lose the real one. The list rests when somebody sees it again.
+    if (view.clientHeight === 0) {
+      hide();
+      restsLater = true;
+      return;
+    }
     // Now the margin above gets its right height, together with the place of the scroll.
     const index = firstInView();
     aim = undefined;
@@ -602,6 +610,12 @@ export function nearView(
       if (view.scrollTop !== lastTop) scrollTo(lastTop);
       settle(index, reader.changed ? reader.distance : placeFor(reader, index), reader.changed);
       look(false);
+      if (restsLater && !isMoving) {
+        isMoving = true;
+        moved = performance.now();
+        waitForRest();
+      }
+      restsLater = false;
       return;
     }
     // A new width changes all items, and not only the one that a person opened.
@@ -797,7 +811,9 @@ export function nearView(
         const { above: hidden } = goal;
         jump(own, () => {
           goal = undefined;
-          if (inPage(own)) hold(own, -hidden);
+          if (!inPage(own)) return;
+          hold(own, -hidden);
+          aim = keys[own];
         });
       } else pad(roomAbove(), roomBelow());
     } else if (follows() && !rise.waits()) toBottom();
@@ -873,8 +889,11 @@ export function nearView(
         lastTop = top;
         isHome = top < exact;
         if (follow && toGo(view) >= exact) following = false;
+        aim = undefined;
       }
-      return place();
+      // The next engine goes on with the place that the application asked for, for example in `StrictMode`.
+      const own = unseen || following ? undefined : aimed();
+      return own === undefined ? place() : { key: keys[own] ?? '', above: -topOf(own) };
     },
     seen: () => keys[firstInView()],
     inView: () =>
