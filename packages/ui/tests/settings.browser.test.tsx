@@ -360,7 +360,7 @@ describe('Field in a row', () => {
     await expect.element(page.getByRole('textbox')).toHaveAttribute('aria-invalid', 'true');
     // A color is not the only sign.
     await expect.element(page.getByRole('alert')).toHaveTextContent('It starts with a dot.');
-    expect(all('.nd-field-error > svg')).toHaveLength(1);
+    expect(all('.nd-field-error > .nd-icon')).toHaveLength(1);
     await expectNoFaults();
   });
 });

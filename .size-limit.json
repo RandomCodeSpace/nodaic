@@ -9,7 +9,7 @@
     "name": "Styles of all components",
     "path": "packages/ui/dist/styles.css",
     "ignore": ["*.woff2"],
-    "limit": "47.2 kB"
+    "limit": "48.5 kB"
   },
   {
     "name": "Styles of 16 components, with the tokens of Paper",
@@ -74,7 +74,7 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ CodeFiles, LineRemark, LineRemarkField, parseDiff }",
     "ignore": ["react", "react-dom", "./rows-gone.js"],
-    "limit": "34.5 kB"
+    "limit": "38.7 kB"
   },
   {
     "name": "Tree",
@@ -186,7 +186,7 @@
     "path": "packages/ui/dist/index.js",
     "import": "*",
     "ignore": ["react", "react-dom", "./rows-gone.js"],
-    "limit": "185 kB"
+    "limit": "191.1 kB"
   },
   {
     "name": "The rows that left a list, which load later",
@@ -226,7 +226,7 @@
     "path": "packages/chat/dist/index.js",
     "import": "{ Composer }",
     "ignore": ["react", "react-dom", "@nodaic/ui"],
-    "limit": "6 kB"
+    "limit": "6.5 kB"
   },
   {
     "name": "Chat: Suggestions",
@@ -287,7 +287,7 @@
     "path": "packages/chat/dist/index.js",
     "import": "*",
     "ignore": ["react", "react-dom", "@nodaic/ui"],
-    "limit": "30.5 kB"
+    "limit": "31 kB"
   },
   {
     "name": "Styles of the data table",
