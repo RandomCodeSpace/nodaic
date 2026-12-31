@@ -331,6 +331,82 @@ test.each([900, 360])('a form in the place of a row has the width of the list, i
   await expectNoFaults();
 });
 
+const checks = [
+  ['Runtime', 'Running.'],
+  ['Program', `1.0.130 is installed. ${'It needs 1.0.127 or a newer one. '.repeat(8)}`],
+  ['Sign-in', 'Signed in as octocat.'],
+] as const;
+
+const showChecks = async (list: { lines?: boolean } = {}): Promise<void> => {
+  await render(
+    <List compact="tight" {...list} aria-label="Checks">
+      {checks.map(([name, text]) => (
+        <ListItem key={name} mark={<GitBranchIcon />} title={name}>
+          {text}
+        </ListItem>
+      ))}
+    </List>,
+  );
+};
+const lefts = (selector: string): number[] =>
+  all(selector).map((one) => Math.round(one.getBoundingClientRect().left));
+
+const styleOf = (selector: string, at = 0): CSSStyleDeclaration | undefined => {
+  const element = all(selector)[at];
+  return element && getComputedStyle(element);
+};
+
+describe('a tight list with a text', () => {
+  test('the text stands beside the title in one line, and a row keeps its height', async () => {
+    await showChecks({ lines: true });
+    expect(heights('.nd-list-item')).toEqual([28, 28, 28]);
+    const [title = 0] = lefts('.nd-list-title');
+    expect(lefts('.nd-list-text')).toEqual([title + 228, title + 228, title + 228]);
+    expect(styleOf('.nd-list-title')?.fontWeight).toBe('500');
+    expect(all('.nd-list-item').map((row) => getComputedStyle(row).borderTopWidth)).toEqual([
+      '1px',
+      '1px',
+      '1px',
+    ]);
+    expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(900);
+    await expectNoFaults();
+  });
+
+  test('without lines, a row stays 24 px', async () => {
+    await showChecks();
+    expect(heights('.nd-list-item')).toEqual([24, 24, 24]);
+  });
+
+  test('the pointer shows the words of a text that is cut', async () => {
+    await showChecks({ lines: true });
+    for (const text of all('.nd-list-text')) await userEvent.hover(text);
+    expect(all('.nd-list-text').map((one) => one.title)).toEqual(['', checks[1][1], '']);
+  });
+
+  test.each([390, 600])('on a phone, the complete text stands below the title: %s px', async (width) => {
+    await page.viewport(width, 700);
+    await showChecks({ lines: true });
+    expect(lefts('.nd-list-text')).toEqual(lefts('.nd-list-title'));
+    expect(all('.nd-list-text').every((one) => one.scrollWidth <= one.clientWidth)).toBe(true);
+    expect(heights('.nd-list-item')[1]).toBeGreaterThan(60);
+  });
+
+  test('a list of titles has no line above it, and a normal weight', async () => {
+    await render(
+      <List compact="tight" lines aria-label="Files">
+        <ListItem title="one.txt" />
+        <ListItem title={null}>
+          Two <b>words</b>
+        </ListItem>
+      </List>,
+    );
+    expect(heights('.nd-list-item')[1]).toBe(28);
+    expect(styleOf('.nd-list-item')?.borderTopWidth).toBe('0px');
+    expect(styleOf('.nd-list-title')?.fontWeight).toBe('400');
+    expect(styleOf('.nd-list-body', 1)?.display).toBe('block');
+  });
+});
+
 describe('an answer in a row', () => {
   test.each([
     [900, true],

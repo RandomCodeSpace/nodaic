@@ -5,6 +5,7 @@ import { cx } from './cx.ts';
 import { given } from './given.ts';
 import { CheckIcon } from './icons.tsx';
 import { ItemAnswer } from './list-answer.tsx';
+import { TightList } from './list-tight.tsx';
 import { oneOf } from './one-of.ts';
 import { cancelOnEscape, KeepButton, QuestionText, type RowQuestion } from './question.tsx';
 import { toneOrNone, type Tone } from './tone.ts';
@@ -22,7 +23,10 @@ interface ListBase extends NativeProps<'ul'> {
 
 type ListForm =
   | {
-      /** Low rows without lines, with a title of normal weight. With `tight`, a row is 24 px and not 28, for example for files. */
+      /**
+       * Low rows without lines, with a title of normal weight. With `tight`, a row is 24 px and not 28, for example for files, and
+       * the children of an item stand beside its title in one line.
+       */
       compact?: boolean | 'tight' | undefined;
       /** Thin lines between the rows, for a compact list in a text. A list that is not compact has them always. */
       lines?: boolean | undefined;
@@ -58,18 +62,21 @@ export const List = withRef(function List(
 ): ReactElement {
   // Both elements have the same attributes here.
   const Tag = marks === 'number' ? 'ol' : 'ul';
-  return (
-    <Tag
-      {...rest}
-      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a list with an order has the type of the other one
-      ref={ref as ForwardedRef<HTMLUListElement & HTMLOListElement>}
-      className={cx('nd-list', className)}
-      data-compact={compact === 'tight' ? compact : compact ? '' : undefined}
-      data-columns={columns && !compact ? '' : undefined}
-      data-dense={dense && !compact ? '' : undefined}
-      data-lines={lines ? '' : undefined}
-      data-marks={marks === 'word' || marks === 'number' ? marks : undefined}
-    />
+  const props = {
+    ...rest,
+    className: cx('nd-list', className),
+    'data-compact': compact === 'tight' ? compact : compact ? '' : undefined,
+    'data-columns': columns && !compact ? '' : undefined,
+    'data-dense': dense && !compact ? '' : undefined,
+    'data-lines': lines ? '' : undefined,
+    'data-marks': marks === 'word' || marks === 'number' ? marks : undefined,
+  };
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- a list with an order has the type of the other one
+  const listRef = ref as ForwardedRef<HTMLUListElement & HTMLOListElement>;
+  return compact === 'tight' ? (
+    <TightList {...props} tag={Tag} listRef={listRef} />
+  ) : (
+    <Tag {...props} ref={listRef} />
   );
 });
 

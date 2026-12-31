@@ -74,6 +74,11 @@ one place.
 `lines` puts a thin line between the rows of a compact list. In a [Prose](../text/prose.md), the marks with words and the
 names of a [Description list](description-list.md) have one width, so all blocks of a text start at the same edges.
 
+In a list with `compact="tight"`, the children of an item stand beside its title in one line, and all of them start at one place. A text without room ends with
+"…", and the pointer shows all of it. On a phone, the complete text stands below the title. With `lines`, a row is 28 px high.
+
+[Checks that passed](../../../examples/list/tight.tsx)
+
 ## Show steps
 
 `marks="number"` shows the number of each row and makes an ordered list.

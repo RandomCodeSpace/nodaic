@@ -190,6 +190,45 @@
 
   .nd-list[data-compact='tight'] > .nd-list-item {
     padding-block: 0;
+
+    /* The text stands beside the title, and all texts start at one place. Without room, it goes below the title. */
+    &:not([data-whole]) > .nd-list-body {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      column-gap: 0.5rem;
+
+      & > .nd-list-title {
+        flex: 1 1 auto;
+        min-inline-size: 0;
+        max-inline-size: 100%;
+
+        &:not(:only-child) {
+          flex-grow: 0;
+          min-inline-size: min(13.75rem, 100%);
+          font-weight: var(--nd-weight-medium);
+        }
+      }
+
+      & > .nd-list-text {
+        flex: 1 1 10rem;
+        min-inline-size: 0;
+        /* Its line is not higher than the one of the title, so the row keeps its height. */
+        line-height: var(--nd-text-s-line);
+        overflow-x: clip;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+
+        /* A finger gets no tooltip, so all words are there. */
+        @media (width < 40rem), (hover: none) {
+          white-space: normal;
+        }
+
+        @media (width < 40rem) {
+          flex-basis: 100%;
+        }
+      }
+    }
   }
 
   /* The number has its own space. */
@@ -211,6 +250,11 @@
     /* 28 px together with the line */
     .nd-list[data-compact='tight'] > & {
       padding-block: 0.25rem 0.1875rem;
+
+      /* Names with their texts are a small table, which has a line above it too. */
+      &:first-child:has(> .nd-list-body > .nd-list-text) {
+        border-block-start: 1px solid var(--nd-line-row);
+      }
     }
   }
 
