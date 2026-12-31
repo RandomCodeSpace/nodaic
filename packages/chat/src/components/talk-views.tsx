@@ -5,12 +5,20 @@ import {
   Duration,
   FileIcon,
   ImageIcon,
+  ProseImage,
   Spinner,
   type MenuLink,
   type Moment,
 } from '@nodaic/ui';
 import { rowAttribute, toolsAttribute } from '@nodaic/ui/internal';
-import { memo, useMemo, useSyncExternalStore, type ReactElement, type ReactNode } from 'react';
+import {
+  memo,
+  useMemo,
+  useSyncExternalStore,
+  type MouseEvent,
+  type ReactElement,
+  type ReactNode,
+} from 'react';
 import { useChatWords, type ChatWords } from './words.tsx';
 import type {
   AskedEntry,
@@ -101,26 +109,45 @@ function More({ id, menu }: Usable & { id: string }): ReactElement | null {
   ) : null;
 }
 
-function File({
-  id,
-  file: { id: act, name, detail, picture },
-}: {
-  id: string;
-  file: EntryFile;
-}): ReactElement {
-  const press = { 'data-act': act, 'data-id': id };
-  return picture === undefined ? (
-    <button {...press} type="button" className="nd-talk-file nd">
-      {isPicture(name) ? <ImageIcon /> : <FileIcon />}
-      <span className="nd-talk-name nd">{name}</span>{' '}
-      {detail === undefined ? null : <small className="nd-talk-size nd">{detail}</small>}
-    </button>
-  ) : (
-    <button {...press} type="button" className="nd-talk-picture nd">
-      <img src={picture} alt={name} />
-    </button>
+/** The pictures of a message, then its other files. */
+function Files({ id, files }: { id: string; files: readonly EntryFile[] }): ReactElement {
+  const pictures = files.filter(({ picture }) => picture !== undefined);
+  const others = files.filter(({ picture }) => picture === undefined);
+  const alone = pictures.length === 1;
+  return (
+    <div className="nd-talk-files nd">
+      {pictures.length > 0 ? (
+        <div className="nd-talk-group nd">
+          {pictures.map(({ id: act, name, picture = '', width, height, opens: own }) => (
+            <ProseImage
+              key={act}
+              className={alone ? 'nd-talk-picture nd' : undefined}
+              size={alone ? 'medium' : 'small'}
+              src={picture}
+              alt={name}
+              {...(width !== undefined && height !== undefined && { width, height })}
+              {...(own && { 'data-act': act, 'data-id': id, onClick: preventOwn })}
+            />
+          ))}
+        </div>
+      ) : null}
+      {others.length > 0 ? (
+        <div className="nd-talk-group nd">
+          {others.map(({ id: act, name, detail }) => (
+            <button key={act} type="button" className="nd-talk-file nd" data-act={act} data-id={id}>
+              {isPicture(name) ? <ImageIcon /> : <FileIcon />}
+              <span className="nd-talk-name nd">{name}</span>{' '}
+              {detail === undefined ? null : <small className="nd-talk-size nd">{detail}</small>}
+            </button>
+          ))}
+        </div>
+      ) : null}
+    </div>
   );
 }
+
+/** The application shows the picture itself. */
+const preventOwn = (event: MouseEvent): void => event.preventDefault();
 
 const isPicture = (name: string): boolean => /\.(?:avif|bmp|gif|heic|jpe?g|png|svg|webp)$/i.test(name);
 
@@ -132,6 +159,14 @@ const User = memo(function User({
   const words = useChatWords();
   const { id, text, files, state, note, fix, shortened } = entry;
   const blocks = useMemo(() => format.cut(text, false).blocks, [format, text]);
+  const drawn = blocks.map((block, at) => (
+    // A block has only its place.
+    // oxlint-disable-next-line react/no-array-index-key
+    <format.Block key={at} block={block} />
+  ));
+  const hasFiles = files !== undefined && files.length > 0;
+  const prose = 'nd-prose nd-flow nd';
+  const large = { 'data-compact': '', 'data-size': 'large' };
   const under =
     note ?? (state === 'sending' ? words.sending : state === 'failed' ? words.messageFailed : undefined);
   return (
@@ -142,19 +177,23 @@ const User = memo(function User({
       aria-label={words.userMessage}
       {...(menu && { [rowAttribute]: id })}
     >
-      <div className="nd-talk-card nd-prose nd-flow nd" data-compact="" data-size="large" {...menu?.area(id)}>
-        {blocks.map((block, at) => (
-          // A block has only its place.
-          // oxlint-disable-next-line react/no-array-index-key
-          <format.Block key={at} block={block} />
-        ))}
-        {files && files.length > 0 ? (
-          <div className="nd-talk-files nd">
-            {files.map((file) => (
-              <File key={file.id} id={id} file={file} />
-            ))}
-          </div>
-        ) : null}
+      <div
+        className={hasFiles ? 'nd-talk-card nd' : `nd-talk-card ${prose}`}
+        {...(!hasFiles && large)}
+        {...menu?.area(id)}
+      >
+        {hasFiles ? (
+          <>
+            <Files id={id} files={files} />
+            {drawn.length > 0 ? (
+              <div className={prose} {...large}>
+                {drawn}
+              </div>
+            ) : null}
+          </>
+        ) : (
+          drawn
+        )}
         {shortened ? <Fix id={id} fix={{ value: showAll, label: words.showAll }} /> : null}
       </div>
       {under === undefined && !fix ? null : (

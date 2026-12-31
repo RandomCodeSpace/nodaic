@@ -20,8 +20,13 @@ export interface EntryFile {
   name: string;
   /** For example the size. */
   detail?: string | undefined;
-  /** The address of a small picture of it. Only an address that you trust: the browser loads it at once. */
+  /** The address of the picture, if it is one. Only an address that you trust: the browser loads it at once. */
   picture?: string | undefined;
+  /** The size of the picture in pixels. With both, it has its form before it is there. */
+  width?: number | undefined;
+  height?: number | undefined;
+  /** A press on the picture is an action with the id of the file. Without it, the conversation shows the picture large. */
+  opens?: boolean | undefined;
 }
 
 /** What the person wrote. */

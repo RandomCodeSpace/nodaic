@@ -184,7 +184,7 @@
     "Workspace": { "elements": 33, "listeners": 13.05, "shared": 5.95, "observers": 12, "observed": 17 }
   },
   "css": {
-    "chat": { "rules": 650, "selectors": 903, "has": 34, "general": 207 },
+    "chat": { "rules": 655, "selectors": 908, "has": 34, "general": 206 },
     "dates": { "rules": 62, "selectors": 75, "general": 15 },
     "graph": { "rules": 384, "selectors": 613, "has": 3, "general": 298 },
     "table": { "rules": 120, "selectors": 155, "has": 1, "general": 60 },
