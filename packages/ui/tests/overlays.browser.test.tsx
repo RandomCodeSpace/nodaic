@@ -928,7 +928,7 @@ describe('Toast', () => {
     await expect.element(page.getByText('Short')).not.toBeInTheDocument();
     for (const title of ['One', 'Two', 'Three', 'Four']) toast({ title, timeout: 0 });
     await expect.element(page.getByText('Four')).toBeVisible();
-    await expect.element(page.getByText('One')).not.toBeVisible();
+    await expect.element(page.getByText('One')).not.toBeInTheDocument();
     const buttons = [...document.querySelectorAll<HTMLElement>('.nd-toast button[aria-label="Close"]')];
     for (const close of buttons.slice(0, 3)) close.click();
     await expect.element(page.getByText('One')).toBeVisible();

@@ -177,20 +177,17 @@ function useWayBack(box: RefObject<HTMLElement | null>, hasMessages: boolean): (
     };
     const ends = [
       onPage('pointerdown', remember),
-      onPage(
-        'keydown',
-        (event) => {
-          if (event.key !== 'F6' || event.defaultPrevented) return;
-          const { current: element } = box;
-          const isIn = element?.contains(document.activeElement) === true;
-          remember();
-          // Without a way back, the browser goes to its own next part.
-          if (isIn && !goBack()) return;
-          event.preventDefault();
-          if (!isIn) element?.focus({ preventScroll: true });
-        },
-        'end',
-      ),
+      // Before the elements, because a window keeps the keys that are pressed in it.
+      onPage('keydown', (event) => {
+        if (event.key !== 'F6') return;
+        const { current: element } = box;
+        const isIn = element?.contains(document.activeElement) === true;
+        remember();
+        // Without a way back, the browser goes to its own next part.
+        if (isIn && !goBack()) return;
+        event.preventDefault();
+        if (!isIn) element?.focus({ preventScroll: true });
+      }),
     ];
     return () => {
       for (const end of ends) end();
