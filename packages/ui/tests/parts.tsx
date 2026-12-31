@@ -641,6 +641,11 @@ export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<E
     </ui.ShowMore>
   ),
   SkipLink: <ui.SkipLink href="#content" />,
+  InlineForm: (
+    <ui.InlineForm actions={<ui.Button type="submit">Add</ui.Button>} note="The name is necessary.">
+      <ui.TextInput aria-label="Name" />
+    </ui.InlineForm>
+  ),
   Question: (
     <ui.Question open title="Remove the list?" actions={<ui.Button>Remove</ui.Button>} onKeep={nothing}>
       <ui.Button>Remove the list…</ui.Button>

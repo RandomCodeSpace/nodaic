@@ -86,6 +86,47 @@
     }
   }
 
+  /* A fault with its button: `action`. The words start at one line, below the title and not below the icon. */
+  .nd-note[data-area] {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 0.75rem;
+    padding: 0.625rem 1rem;
+    box-shadow: none;
+
+    & > .nd-note-body {
+      flex: 1 1 18rem;
+      line-height: var(--nd-text-m-line);
+    }
+
+    &[data-area='icon'] > .nd-note-body > .nd-note-title {
+      gap: 0.75rem;
+      margin-inline-start: -1.75rem;
+    }
+
+    &[data-area='icon'] {
+      padding-inline-start: 2.75rem;
+    }
+
+    & > .nd-note-body > .nd-note-title {
+      font-size: var(--nd-text-m);
+    }
+
+    & > .nd-note-action {
+      flex: none;
+      max-inline-size: 100%;
+    }
+
+    & > .nd-note-close {
+      align-self: flex-start;
+    }
+
+    @media (forced-colors: active) {
+      border-color: CanvasText;
+    }
+  }
+
   .nd-note-title {
     display: block;
     color: var(--nd-tone-text);

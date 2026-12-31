@@ -26,6 +26,11 @@ button is below the text.
 
 [A warning and a failure with a button](../../../examples/note/line.tsx)
 
+For a fault in the place of a content, use `form="area"`: the title then has its own line. Say what happened, what still works,
+and on the button what helps.
+
+[A host that does not answer](../../../examples/note/action.tsx)
+
 ## Let the user take it away
 
 With `onOpenChange` or `defaultOpen`, the note has a close button. To keep it closed, set `open` too, and save the value. After

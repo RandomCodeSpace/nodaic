@@ -55,6 +55,7 @@ export * from './components/hover-card.tsx';
 export * from './components/icons.tsx';
 export * from './components/icon-choice.tsx';
 export * from './components/image-strip.tsx';
+export * from './components/inline-form.tsx';
 export * from './components/input.tsx';
 export { InputGroup, type InputGroupProps } from './components/input-group.tsx';
 export * from './components/kbd.tsx';

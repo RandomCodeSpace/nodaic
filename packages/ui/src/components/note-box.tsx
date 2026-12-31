@@ -1,5 +1,6 @@
 import type { ReactElement, ReactNode, Ref } from 'react';
 import { cx } from './cx.ts';
+import { given } from './given.ts';
 import type { NativeProps } from './native-props.ts';
 import { toneOf, type Tone } from './tone.ts';
 
@@ -7,8 +8,13 @@ export interface NoteBoxProps extends Omit<NativeProps<'div'>, 'title'> {
   tone?: Tone;
   title?: string | undefined;
   icon?: ReactElement | undefined;
-  /** A button at the end. With it, the note is one line, for example above the field for a message. */
+  /** A button at the end, for example for a fault that a person can correct. In a narrow place, it is below the text. */
   action?: ReactNode;
+  /**
+   * The look of a note with an `action`. `line` is one line, for example above the field for a message. With `area`, the title
+   * has its own line, for a fault in the place of a content.
+   */
+  form?: 'line' | 'area';
   close?: ReactElement;
 }
 
@@ -18,6 +24,7 @@ export function NoteBox({
   title,
   icon,
   action,
+  form = 'line',
   close,
   target,
   className,
@@ -35,16 +42,21 @@ export function NoteBox({
       {children}
     </>
   );
+  const hasAction = given(action);
+  const isBox = hasAction || close !== undefined;
+  const isLine = hasAction && form !== 'area';
+  const mark = title && icon ? 'icon' : '';
   return (
     <div
       {...rest}
       ref={target}
-      className={cx(close || action ? 'nd-note' : 'nd-note nd-flow', className)}
-      data-line={action ? (title && icon ? 'icon' : '') : undefined}
+      className={cx(isBox ? 'nd-note' : 'nd-note nd-flow', className)}
+      data-line={isLine ? mark : undefined}
+      data-area={hasAction && !isLine ? mark : undefined}
       data-tone={toneOf(tone, 'info')}
     >
-      {close || action ? <div className="nd-note-body nd-flow nd">{content}</div> : content}
-      {action ? <div className="nd-note-action nd">{action}</div> : null}
+      {isBox ? <div className="nd-note-body nd-flow nd">{content}</div> : content}
+      {hasAction ? <div className="nd-note-action nd">{action}</div> : null}
       {close}
     </div>
   );
