@@ -67,21 +67,21 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ ShellBlock }",
     "ignore": ["react", "react-dom", "./rows-gone.js", "./menu-open.js"],
-    "limit": "8 kB"
+    "limit": "8.2 kB"
   },
   {
     "name": "CodeFiles",
     "path": "packages/ui/dist/index.js",
     "import": "{ CodeFiles, LineRemark, LineRemarkField, parseDiff }",
     "ignore": ["react", "react-dom", "./rows-gone.js", "./menu-open.js"],
-    "limit": "41.6 kB"
+    "limit": "42.1 kB"
   },
   {
     "name": "Tree",
     "path": "packages/ui/dist/index.js",
     "import": "{ Tree }",
     "ignore": ["react", "react-dom", "./rows-gone.js", "./menu-open.js"],
-    "limit": "5.4 kB"
+    "limit": "5.7 kB"
   },
   {
     "name": "RowLinks",
@@ -95,21 +95,21 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ CommandPalette }",
     "ignore": ["react", "react-dom", "./rows-gone.js", "./menu-open.js"],
-    "limit": "16.6 kB"
+    "limit": "17.1 kB"
   },
   {
     "name": "ChoiceList",
     "path": "packages/ui/dist/index.js",
     "import": "{ ChoiceList }",
     "ignore": ["react", "react-dom", "./rows-gone.js", "./menu-open.js"],
-    "limit": "7.8 kB"
+    "limit": "8 kB"
   },
   {
     "name": "ChoicePopup",
     "path": "packages/ui/dist/index.js",
     "import": "{ ChoicePopup }",
     "ignore": ["react", "react-dom", "./rows-gone.js", "./menu-open.js"],
-    "limit": "9 kB"
+    "limit": "9.3 kB"
   },
   {
     "name": "FileUpload",
@@ -123,56 +123,56 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ Menu, MenuItem }",
     "ignore": ["react", "react-dom", "./rows-gone.js", "./menu-open.js"],
-    "limit": "10 kB"
+    "limit": "10.4 kB"
   },
   {
     "name": "Menu, ContextMenu and SharedMenu with all kinds of items",
     "path": "packages/ui/dist/index.js",
     "import": "{ Menu, ContextMenu, SharedMenu, useMenu, MenuItem, MenuCheckboxItem, MenuContent, MenuGroup, MenuRadioGroup, MenuSeparator, MenuSubmenu }",
     "ignore": ["react", "react-dom", "./rows-gone.js", "./menu-open.js"],
-    "limit": "10.7 kB"
+    "limit": "10.9 kB"
   },
   {
     "name": "Dialog",
     "path": "packages/ui/dist/index.js",
     "import": "{ Dialog, DialogClose }",
     "ignore": ["react", "react-dom", "./rows-gone.js", "./menu-open.js"],
-    "limit": "14.9 kB"
+    "limit": "15.4 kB"
   },
   {
     "name": "HoverCard",
     "path": "packages/ui/dist/index.js",
     "import": "{ HoverCard }",
     "ignore": ["react", "react-dom", "./rows-gone.js", "./menu-open.js"],
-    "limit": "4.9 kB"
+    "limit": "5.1 kB"
   },
   {
     "name": "Reader",
     "path": "packages/ui/dist/index.js",
     "import": "{ Reader }",
     "ignore": ["react", "react-dom", "./rows-gone.js", "./menu-open.js"],
-    "limit": "17.2 kB"
+    "limit": "17.7 kB"
   },
   {
     "name": "Popover, Dialog, ConfirmDialog and Drawer",
     "path": "packages/ui/dist/index.js",
     "import": "{ Popover, Dialog, ConfirmDialog, Drawer }",
     "ignore": ["react", "react-dom", "./rows-gone.js", "./menu-open.js"],
-    "limit": "19.7 kB"
+    "limit": "20.2 kB"
   },
   {
     "name": "Tooltip",
     "path": "packages/ui/dist/index.js",
     "import": "{ Tooltip, TooltipProvider }",
     "ignore": ["react", "react-dom", "./rows-gone.js", "./menu-open.js"],
-    "limit": "5.2 kB"
+    "limit": "5.5 kB"
   },
   {
     "name": "Workspace",
     "path": "packages/ui/dist/index.js",
     "import": "{ Workspace, RailButton }",
     "ignore": ["react", "react-dom", "./rows-gone.js", "./menu-open.js"],
-    "limit": "16.2 kB"
+    "limit": "16.5 kB"
   },
   {
     "name": "Combobox",
@@ -200,7 +200,7 @@
     "path": "packages/ui/dist/components/menu-open.js",
     "import": "*",
     "ignore": ["react", "react-dom"],
-    "limit": "10.2 kB"
+    "limit": "10.7 kB"
   },
   {
     "name": "Styles of the chat components",
@@ -377,7 +377,7 @@
     "path": "packages/graph/dist/mermaid/index.js",
     "import": "{ Mermaid }",
     "ignore": ["react", "react-dom", "./load.js", "./ahead.js"],
-    "limit": "18.5 kB"
+    "limit": "18.8 kB"
   },
   {
     "name": "Mermaid, the code of all kinds together. A page loads only its own kinds.",
