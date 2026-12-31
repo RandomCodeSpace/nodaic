@@ -84,9 +84,17 @@ export const LiveHead = memo(function LiveHead({
     <>
       {tone === 'attention' ? <Dot tone="attention" /> : <Spinner />}
       {/* The spaces are for a screen reader: without them, it reads two parts as one word. */}
-      <b className="nd-live-state nd">{state}</b>{' '}
+      <b className="nd-live-state nd" dir="auto">
+        {state}
+      </b>{' '}
       {text ? (
-        <span className="nd-live-text nd" data-code={code ? '' : undefined} title={text}>
+        // A text with a direction of its own loses its end, and not its start.
+        <span
+          className="nd-live-text nd"
+          dir={code ? 'ltr' : 'auto'}
+          data-code={code ? '' : undefined}
+          title={text}
+        >
           {text}
         </span>
       ) : null}

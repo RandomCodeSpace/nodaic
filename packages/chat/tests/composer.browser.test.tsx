@@ -453,6 +453,21 @@ describe('what works now', () => {
     expect(scrollWidth).toBe(clientWidth);
   });
 
+  test('a very narrow field covers no word, also with a long state', async () => {
+    const long = { live: { ...live, state: 'Wartet auf eine Entscheidung', tone: 'attention' } } as const;
+    const screen = await render(<Page width={390} {...long} />);
+    for (const width of [390, 320]) {
+      await screen.rerender(<Page width={width} {...long} />);
+      const [arrow, far] = ['.nd-live-line > .nd-icon', '.nd-live-far'].map((part) =>
+        find(part).getBoundingClientRect(),
+      );
+      expect(arrow?.right).toBeLessThanOrEqual(far?.left ?? 0);
+    }
+    expect(find('.nd-live-far > svg').getClientRects()).toHaveLength(0);
+    await screen.rerender(<Page width={358} />);
+    expect(find('.nd-live-far > svg').getBoundingClientRect().width).toBeLessThanOrEqual(72);
+  });
+
   test('a long command is cut, and the time and the arrow stay', async () => {
     const command = 'go test ./internal/delivery/queue/... -run TestClaim -count 20 '.repeat(3);
     await render(

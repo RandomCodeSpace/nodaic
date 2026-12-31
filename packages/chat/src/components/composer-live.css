@@ -11,8 +11,8 @@
     border-block-end: 1px solid color-mix(in srgb, var(--nd-live-line) 16%, var(--nd-surface));
     border-radius: var(--nd-radius-window) var(--nd-radius-window) 0 0;
     background: color-mix(in srgb, var(--nd-live-wash) 45%, var(--nd-surface));
-    font-size: var(--nd-text-s);
-    line-height: var(--nd-text-s-line);
+    font-size: var(--nd-text-m);
+    line-height: var(--nd-text-m-line);
 
     &[data-tone='attention'] {
       --nd-live-wash: var(--nd-attention-wash);
@@ -89,17 +89,27 @@
     gap: 0.625rem;
     padding-inline: 0.75rem 0.875rem;
     color: var(--nd-ink);
-    font-weight: var(--nd-weight-medium);
+    font-size: var(--nd-text-s);
+    font-weight: var(--nd-weight-strong);
     white-space: nowrap;
+
+    & > .nd-segment-meter {
+      block-size: 0.375rem;
+    }
   }
 
   .nd-live-state {
-    flex: none;
+    flex: 0 1 auto;
+    min-inline-size: 0;
+    overflow: hidden;
     font-weight: var(--nd-weight-strong);
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .nd-live-text {
-    flex: 0 1 auto;
+    /* The word for the state stays complete until this one has no more room. */
+    flex: 0 9999 auto;
     min-inline-size: 0;
     overflow: hidden;
     color: var(--nd-ink);
@@ -116,6 +126,7 @@
   .nd-live-time {
     flex: none;
     color: var(--nd-dim);
+    font-size: var(--nd-text-s);
   }
 
   .nd-live-counts {
@@ -125,6 +136,11 @@
     border-block-start: 1px solid color-mix(in srgb, var(--nd-live-line) 16%, var(--nd-surface));
     background: var(--nd-surface);
     color: var(--nd-dim);
+    font-size: var(--nd-text-s);
+  }
+
+  [dir='rtl'] .nd-live-line > .nd-icon {
+    scale: -1 1;
   }
 
   @container nd-live (inline-size < 30rem) {
@@ -135,6 +151,17 @@
 
     /* Without room, the text of now is a part of a word. The press on the line shows it. */
     .nd-live-row:has(> .nd-live-far) .nd-live-text {
+      display: none;
+    }
+
+    .nd-live-far > .nd-segment-meter {
+      max-inline-size: 4.5rem;
+    }
+  }
+
+  /* The words "3 of 8" say the same. */
+  @container nd-live (inline-size < 22rem) {
+    .nd-live-far > .nd-segment-meter {
       display: none;
     }
   }
