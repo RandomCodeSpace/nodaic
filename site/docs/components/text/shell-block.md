@@ -21,7 +21,8 @@ each one on its own line.
 ## Follow a run
 
 Set `running` while the last command runs. Moving points stand in the place of its `$`, so nothing moves when it ends. Give
-the output again while it grows: only its last part draws again. The codes of a terminal, for example for colors, do not show.
+the output again while it grows: only its last part draws again. The codes of a terminal, for example for colors, do not show. The
+block follows the cursor only in the present line, as the [Command log](command-log.md) does.
 
 [An output that grows](../../../examples/shell-block/live.tsx)
 

@@ -22,6 +22,14 @@ describe('the text of a terminal', () => {
     ['a line that is wiped', `10 %${esc}[2K\rDone\n${esc}[2K${esc}[1Gnext`, 'Done\nnext'],
     ['a line that is empty in the end', `10 %\r${esc}[K\nnext`, '\nnext'],
     ['a line that is written over', `Loading 10 %\r${esc}[KDone`, 'Done'],
+    ['a bold word of a page of `man`', 'N\bNA\bAM\bME\bE and _\bf_\bi', 'NAME and fi'],
+    ['a sign that turns', '|\b/\b-', '-'],
+    ['a sign that still turns', 'Build |\b/\b', 'Build /'],
+    ['a number that is written over', '50 %\b\b\b\b60 %\b \b', '60  '],
+    ['more backspaces than letters', 'one\nab\b\b\b\bc', 'one\nc'],
+    ['a letter of two parts', '\u{1F600}\bdone', 'done'],
+    ['a color between the letters', `N\b${esc}[1mN${esc}[0m`, 'N'],
+    ['a bell', 'done\u0007\u0007\nnext', 'done\nnext'],
   ])('has no codes: %s', (_, output, text) => {
     expect(terminalText(output)).toBe(text);
   });
@@ -42,6 +50,8 @@ describe('the text of a terminal', () => {
       terminalText('5 %\r'.repeat(200_000));
       terminalText(`${esc}[31mline${esc}[0m\n`.repeat(100_000));
       terminalText(`${esc}[`.repeat(200_000));
+      terminalText('|\b/\b-\b'.repeat(100_000));
+      terminalText(`${'\b'.repeat(200_000)}a`);
     });
     expect(time).toBeLessThan(2000);
   });
