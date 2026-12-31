@@ -160,7 +160,9 @@ export function RowTools({
       show(used);
     };
     const showNext = (): void => {
-      if (next?.isConnected && !holdsFocus()) showNow(next);
+      // A toolbar that comes between the two halves of a press takes the press from the row.
+      if (next?.matches(':active')) timer = setTimeout(showNext, rests);
+      else if (next?.isConnected && !holdsFocus()) showNow(next);
     };
     const showSoon = (used: HTMLElement | null): void => {
       if (used && used === next) return;
@@ -172,8 +174,6 @@ export function RowTools({
       next = used;
       if (used) timer = setTimeout(showNext, rests);
     };
-    // A toolbar that comes between the two halves of a press takes the press from the row.
-    const press = (): void => clearTimeout(timer);
     /** A person uses it with the keyboard. After a press with the pointer, it follows the pointer. */
     const holdsFocus = (): boolean => place.querySelector(':focus-visible') !== null;
     const over = (event: PointerEvent): void => {
@@ -209,9 +209,6 @@ export function RowTools({
     const passive = { passive: true };
     element.addEventListener('pointerover', over, passive);
     element.addEventListener('pointerleave', leave, passive);
-    element.addEventListener('pointerdown', press, passive);
-    element.addEventListener('click', showNext, passive);
-    element.addEventListener('contextmenu', showNext, passive);
     element.addEventListener('focusin', focus);
     element.addEventListener('focusout', blur);
     element.ownerDocument.addEventListener('scroll', scroll, { capture: true, passive: true });
@@ -220,9 +217,6 @@ export function RowTools({
       element.removeEventListener('pointerover', over);
       element.removeEventListener('pointermove', over);
       element.removeEventListener('pointerleave', leave);
-      element.removeEventListener('pointerdown', press);
-      element.removeEventListener('click', showNext);
-      element.removeEventListener('contextmenu', showNext);
       element.removeEventListener('focusin', focus);
       element.removeEventListener('focusout', blur);
       element.ownerDocument.removeEventListener('scroll', scroll, { capture: true });

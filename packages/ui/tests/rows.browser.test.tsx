@@ -528,8 +528,7 @@ test('a pointer that goes past changes nothing in the page, and one that rests g
   );
   await userEvent.hover(document.documentElement, { position: { x: 590, y: 690 } });
   await wait(150);
-  const seen: MutationRecord[] = [];
-  const watch = new MutationObserver((records) => void seen.push(...records));
+  const watch = new MutationObserver(() => undefined);
   watch.observe(view() ?? document.body, {
     attributes: true,
     childList: true,
@@ -537,20 +536,18 @@ test('a pointer that goes past changes nothing in the page, and one that rests g
     subtree: true,
   });
   onTestFinished(() => watch.disconnect());
-  const point = (key: string, type: string): void =>
-    void press(key)?.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerType: 'mouse' }));
-  for (const key of ['r0', 'r1', 'r2', 'r3', 'r4']) point(key, 'pointerover');
-  await wait(0);
-  expect(seen).toEqual([]);
+  for (const key of ['r0', 'r1', 'r2', 'r3', 'r4'])
+    press(key)?.dispatchEvent(new PointerEvent('pointerover', { bubbles: true, pointerType: 'mouse' }));
+  expect(watch.takeRecords()).toEqual([]);
   await expect.poll(toolsIn).toBe('Row 4');
   // The toolbar does not come between the two halves of a press, because the row would not get the press.
-  point('r5', 'pointerover');
-  point('r5', 'pointerdown');
-  await wait(150);
-  expect(toolsIn()).toBeUndefined();
-  press('r5')?.click();
+  let between: number | undefined;
+  view()?.addEventListener('pointerdown', () => void watch.takeRecords(), { capture: true });
+  view()?.addEventListener('pointerup', () => void (between = watch.takeRecords().length), { capture: true });
+  await userEvent.click(page.getByText('Row 5'), { delay: 250 });
+  expect(between).toBe(0);
   expect(onOpen).toHaveBeenCalledTimes(1);
-  expect(toolsIn()).toBe('Row 5');
+  await expect.poll(toolsIn).toBe('Row 5');
 });
 
 test('letters go to the row that starts with them', async () => {
