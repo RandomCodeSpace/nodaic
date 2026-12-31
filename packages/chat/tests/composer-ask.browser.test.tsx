@@ -692,6 +692,39 @@ describe('a sign that more of the question is below', () => {
   });
 });
 
+test.each([
+  [390, 'ltr'],
+  [900, 'rtl'],
+] as const)('a question that is all in the head shows each word, %i px, %s', async (width, dir) => {
+  await page.viewport(width, 700);
+  document.documentElement.dir = dir;
+  onTestFinished(() => document.documentElement.removeAttribute('dir'));
+  const text =
+    'Which name do you want for the new branch of the release that goes out on Friday, and for the two branches after it?';
+  const live = { ...waits, text };
+  const screen = await render(<Asks live={live} />);
+  const shown = find('.nd-live-text');
+  const start = shown.getBoundingClientRect();
+  const row = find('.nd-live-row').offsetHeight;
+  await screen.rerender(<Asks live={live} ask={{ question: null }} />);
+  const now = shown.getBoundingClientRect();
+  expect(shown.scrollWidth).toBeLessThanOrEqual(shown.clientWidth);
+  const range = document.createRange();
+  range.selectNodeContents(shown);
+  expect(range.getBoundingClientRect().height).toBeLessThanOrEqual(now.height + 1);
+  // The first line keeps its place, and the other parts stand at it.
+  expect(now.top).toBeCloseTo(start.top, 0);
+  const middle = (part: string): number => {
+    const { top, height } = find(part).getBoundingClientRect();
+    return top + height / 2;
+  };
+  for (const part of ['.nd-live-state', '.nd-live-time', '.nd-live .nd-dot'])
+    expect(Math.abs(middle(part) - now.top - start.height / 2), part).toBeLessThan(2.5);
+  if (width === 390) expect(now.height).toBeGreaterThan(start.height * 2);
+  else expect(find('.nd-live-row').offsetHeight).toBe(row);
+  await expectNoFaults();
+});
+
 test('a question that is all in the head has no empty strip', async () => {
   const screen = await render(<Asks ask={{ question: null }} />);
   expect(document.querySelector('.nd-composer-above')).toBeNull();

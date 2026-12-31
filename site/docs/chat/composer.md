@@ -162,7 +162,7 @@ empty text.
 
 [A password](../../examples/composer/form.tsx)
 
-If `live` says the complete question, set `question` to `null`.
+If `live` says the complete question, set `question` to `null`. The text of `live` then breaks into lines, and nothing of it is cut.
 
 After the answer, remove `ask`, or give the next question.
 

@@ -207,6 +207,26 @@
     }
   }
 
+  /* The complete question: each word can be read. The other parts stand at its first line. */
+  .nd-live[data-whole] .nd-live-line {
+    align-items: flex-start;
+    padding-block: calc((2.25rem - 1lh) / 2);
+
+    @media (pointer: coarse) {
+      padding-block: calc((2.75rem - 1lh) / 2);
+    }
+
+    & > :is(.nd-dot, .nd-spinner, .nd-icon) {
+      margin-block-start: calc((1lh - var(--nd-dot)) / 2);
+    }
+
+    & > .nd-live-text {
+      overflow: visible;
+      overflow-wrap: anywhere;
+      white-space: normal;
+    }
+  }
+
   .nd-live-time {
     flex: none;
     color: var(--nd-dim);

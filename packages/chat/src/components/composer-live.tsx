@@ -296,6 +296,7 @@ export const LiveHead = memo(function LiveHead({
   name,
   area,
   onEnd,
+  whole,
 }: {
   live: ComposerLive;
   /** The ids of the state and of the text. A question takes its name from them. */
@@ -304,6 +305,8 @@ export const LiveHead = memo(function LiveHead({
   area: RefObject<HTMLTextAreaElement | null>;
   /** The line goes away. Only for a field of one line: it reads a size. */
   onEnd: ((row: HTMLElement) => void) | undefined;
+  /** It says the complete question, so its text breaks into lines and nothing is cut. */
+  whole: boolean;
 }): ReactElement {
   const { state, text, code, since, onOpen, openLabel, progress, counts, detail, detailLabel } = live;
   const tone = tones.find((one) => one === live.tone);
@@ -373,7 +376,12 @@ export const LiveHead = memo(function LiveHead({
     </>
   );
   return (
-    <div className="nd-live nd" data-tone={tone} data-open={shown ? '' : undefined}>
+    <div
+      className="nd-live nd"
+      data-tone={tone}
+      data-whole={whole ? '' : undefined}
+      data-open={shown ? '' : undefined}
+    >
       {/* It is before the line, because it stands above it. */}
       {shown ? (
         <Detail
