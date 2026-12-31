@@ -118,14 +118,6 @@ interface RowsBase<Label extends string> extends Omit<
   /** The `value` of an action, or of a button beside the row. */
   onAction?: ((action: string, id: string) => void) | undefined;
   /**
-   * Each row goes on to the right over the page, with its `wide` words, its buttons or its `meter`, and a few words at the end.
-   * The number is the width of the list without them, in pixels, for example of your sidebar: this part of a row stays where
-   * it is when `wide` comes or goes. In a place with less than 912 px, the words and the buttons of a row stand below it.
-   */
-  wide?: number | undefined;
-  /** The buttons beside a row in a list with `wide`. It is asked only for the rows near the view. */
-  buttonsOf?: ((id: string) => RowButtons) | undefined;
-  /**
    * More facts of a row, in a tooltip. It is asked only when the tooltip opens. Without facts, the tooltip shows a text that
    * is cut.
    */
@@ -152,6 +144,23 @@ interface RowsBase<Label extends string> extends Omit<
   control?: Ref<RowsControl> | undefined;
 }
 
+/** The buttons stand beside the rows only in a list with `wide`. */
+type RowsWidth =
+  | {
+      /**
+       * Each row goes on to the right over the page, with its `wide` words, its buttons or its `meter`, and a few words at the end.
+       * The number is the width of the list without them, in pixels, for example of your sidebar: this part of a row stays where
+       * it is when `wide` comes or goes. In a place with less than 912 px, the words and the buttons of a row stand below it.
+       */
+      wide?: number | undefined;
+      buttonsOf?: undefined;
+    }
+  | {
+      wide: number | undefined;
+      /** The buttons beside a row in a list with `wide`. It is asked only for the rows near the view. */
+      buttonsOf?: ((id: string) => RowButtons) | undefined;
+    };
+
 /** What a press on a row does. A row with an `href` is a link, and one with `rows` below it can open these. */
 type RowsPress =
   | (NeverOpens & {
@@ -170,6 +179,7 @@ type RowsPress =
     });
 
 export type RowsProps<Label extends string = string> = RowsBase<Label> &
+  RowsWidth &
   RowsPress &
   (
     | { rows: readonly RowItem[]; sections?: undefined }

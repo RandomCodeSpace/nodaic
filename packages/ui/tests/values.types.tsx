@@ -1877,7 +1877,9 @@ export const wideRows = [
   // @ts-expect-error -- a row has two lines
   <ui.Rows key="" label="Threads" rows={[{ id: 'a', title: 'A', wide: { lines: ['1', '2', '3'] } }]} />,
   // @ts-expect-error -- a button needs a name
-  <ui.Rows key="" label="Threads" rows={[]} buttonsOf={() => [{ value: 'a' }]} />,
+  <ui.Rows key="" label="Threads" rows={[]} wide={320} buttonsOf={() => [{ value: 'a' }]} />,
+  // @ts-expect-error -- the buttons stand beside the rows only with `wide`
+  <ui.Rows key="" label="Threads" rows={[]} buttonsOf={() => 'Allowed once'} />,
 ];
 
 const counts = [{ value: 'a', label: 'running', count: 1 }] as const;
