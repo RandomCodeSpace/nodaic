@@ -40,8 +40,8 @@ the name or the number of the record there. Give each column a `header`.
 
 ## Show the sum of all rows
 
-Set `sum` to one more row with the sums. The table shows it as the last line, in strong letters. A table without rows does not
-show it. If a column has no sum, its `cell` gives `null` for this row. The example below has one.
+Set `sum` on each column that has one, and the name of the line as the `sum` of the first column. The table shows it as the last line,
+in strong letters. A table without rows does not show it. The example below has one.
 
 ## Compare with a meter
 

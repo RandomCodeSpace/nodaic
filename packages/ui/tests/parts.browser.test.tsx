@@ -514,14 +514,14 @@ describe('Table', () => {
   });
 
   test('shows the sum of all rows as a strong last line, also in a narrow place', async () => {
-    const all: Use = { model: 'All models', in: 1211, out: 97 };
+    const sums: Record<string, string> = { model: 'All models', in: '1,211', out: '97' };
     const columns = [
       ...uses.slice(0, 1),
-      { key: 'share', header: 'Share', meter: true, cell: (row: Use) => (row === all ? null : 'Share') },
+      { key: 'share', header: 'Share', meter: true, cell: () => 'Share' },
       ...uses.slice(1),
-    ];
+    ].map((column) => ({ ...column, sum: sums[column.key] }));
     const table = (rows: readonly Use[]): ReactElement => (
-      <Table caption="Costs" columns={columns} rows={rows} sum={all} rowKey={(row) => row.model} />
+      <Table caption="Costs" columns={columns} rows={rows} rowKey={(row) => row.model} />
     );
     await page.viewport(1000, 700);
     const screen = await render(table(models));

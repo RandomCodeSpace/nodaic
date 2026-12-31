@@ -1,6 +1,7 @@
 import type { ReactElement, ReactNode, ForwardedRef } from 'react';
 import type { Title } from './closed-types.ts';
 import { cx } from './cx.ts';
+import { given } from './given.ts';
 import { withRef } from './with-ref.ts';
 import type { NativeProps } from './native-props.ts';
 import { TableFit } from './table-fit.tsx';
@@ -11,6 +12,11 @@ export interface Column<Row> {
   header: ReactNode;
   /** What the column shows for one row. */
   cell: (row: Row) => ReactNode;
+  /**
+   * The sum of the column. If one column has it, the table shows one more line for all rows, in strong letters. Give the first
+   * column its name, for example "All models".
+   */
+  sum?: ReactNode;
   /** Numbers go to the end of the line, with digits of one width. */
   numeric?: boolean;
   /** The cells have a meter. The column gets a third of the table, and in a narrow place the meter has a line of its own. */
@@ -32,8 +38,6 @@ export interface TableProps<
   rows: readonly Row[];
   /** A unique key of a row. */
   rowKey: (row: NoInfer<Row>) => Key;
-  /** The sum of all rows, as one more row. It is the last line, in strong letters. A cell without a sum shows nothing. */
-  sum?: NoInfer<Row>;
   /** The key of the row that the page shows in detail. */
   current?: NoInfer<Key> | undefined;
   /** `small` is for a narrow panel. */
@@ -55,7 +59,6 @@ export const Table = withRef(function Table<Row, Caption extends ReactNode, Key 
     columns,
     rows,
     rowKey,
-    sum,
     current,
     size = 'medium',
     plain = false,
@@ -67,7 +70,7 @@ export const Table = withRef(function Table<Row, Caption extends ReactNode, Key 
 ): ReactElement {
   // Two columns always have room, because a long word can break.
   const fits = columns.length < 3;
-  const hasSum = sum !== undefined && rows.length > 0;
+  const hasSum = rows.length > 0 && columns.some(({ sum }) => given(sum));
   return (
     <div
       className={cx('nd-table', className)}
@@ -92,7 +95,7 @@ export const Table = withRef(function Table<Row, Caption extends ReactNode, Key 
             const key = rowKey(row);
             return (
               <tr key={key} aria-current={key === current || undefined}>
-                {cellsOf(columns, row)}
+                {cellsOf(columns, (column) => column.cell(row))}
               </tr>
             );
           })}
@@ -106,7 +109,7 @@ export const Table = withRef(function Table<Row, Caption extends ReactNode, Key 
         </tbody>
         {hasSum ? (
           <tbody data-sum="">
-            <tr>{cellsOf(columns, sum)}</tr>
+            <tr>{cellsOf(columns, ({ sum }) => sum)}</tr>
           </tbody>
         ) : null}
       </table>
@@ -115,15 +118,18 @@ export const Table = withRef(function Table<Row, Caption extends ReactNode, Key 
 });
 
 /** The first cell names the row. */
-function cellsOf<Row>(columns: readonly Column<Row>[], row: Row): ReactElement[] {
+function cellsOf<Row>(
+  columns: readonly Column<Row>[],
+  content: (column: Column<Row>) => ReactNode,
+): ReactElement[] {
   return columns.map((column, index) =>
     index === 0 ? (
       <th key={column.key} scope="row" {...cellData(column)}>
-        {column.cell(row)}
+        {content(column)}
       </th>
     ) : (
       <td key={column.key} {...cellData(column)}>
-        {column.cell(row)}
+        {content(column)}
       </td>
     ),
   );

@@ -118,15 +118,12 @@ export const names = [
   <ui.Table key="" caption="Sizes" rows={sizes} rowKey={(row) => row.value} columns={[]} current="s" />,
   // @ts-expect-error -- no row has this key
   <ui.Table key="" caption="Sizes" rows={sizes} rowKey={(row) => row.value} columns={[]} current="m" />,
-  <ui.Table key="" caption="Sizes" rows={sizes} rowKey={(row) => row.value} columns={[]} sum={sizes[0]} />,
   <ui.Table
     key=""
     caption="Sizes"
     rows={sizes}
     rowKey={(row) => row.value}
-    columns={[]}
-    // @ts-expect-error -- the sum has the fields of a row
-    sum={{ value: 's' }}
+    columns={[{ key: 'a', header: 'Name', cell: (row) => row.value, sum: 'All' }]}
   />,
   // @ts-expect-error -- a step has one of four states
   <ui.Steps key="" options={[{ label: 'Build', state: 'ready' }]} />,
