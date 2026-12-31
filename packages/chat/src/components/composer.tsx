@@ -129,6 +129,8 @@ interface ComposerBase extends Omit<NativeProps<'form'>, 'children' | 'defaultVa
    * line. With a question, the text is beside the buttons if the window or the pane is low, and above them if not.
    */
   inline?: boolean;
+  /** More about the stop button: what it stops, that it stops now, or why it is off. */
+  stop?: ComposerStop | undefined;
   /** The files that wait, for example `FileCard`, which is small and flat here. With a file, an empty text can be sent. */
   attachments?: ReactNode;
 }
@@ -157,6 +159,16 @@ type Line =
       end?: undefined;
       sendLabel?: undefined;
     };
+
+/** What the stop button says. */
+export interface ComposerStop {
+  /** Its name, for example "Stop turn". Without it, "Stop". */
+  label?: string | undefined;
+  /** The work stops now. The button takes no more press. */
+  busy?: boolean | undefined;
+  /** Why the person cannot stop it now. The button is then off, and says it. */
+  reason?: string | undefined;
+}
 
 /** The application has the draft, or the composer has it. */
 type Draft =
@@ -233,6 +245,7 @@ export const Composer = withRef(function Composer(
     sendWhileRunning = false,
     running = false,
     onStop,
+    stop,
     busy = false,
     disabled = false,
     canSend,
@@ -474,8 +487,10 @@ export const Composer = withRef(function Composer(
   const stopButton = running ? (
     <IconButton
       variant="secondary"
-      label={words.stop}
-      disabled={!onStop}
+      label={stop?.label ?? words.stop}
+      busy={stop?.busy}
+      disabled={!onStop || stop?.reason !== undefined}
+      reason={stop?.reason}
       onClick={onStop}
       tone="danger"
       round

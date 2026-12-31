@@ -98,6 +98,9 @@ Without `canSend`, a text or a file is necessary. Set `canSend` if your applicat
 
 [No connection, and no files](../../examples/composer/off.tsx)
 
+`stop` says more about the stop button: its name in `label`, for example "Stop turn", `busy` while the work stops, and in `reason`
+why the person cannot stop it now.
+
 ## Turn the complete field off
 
 Set `disabled` for a view that takes no messages, for example an old conversation. The field then has the quiet ground of

@@ -517,6 +517,24 @@ test('a question without files refuses a drop, without a button', async () => {
   await expect.element(page.getByText('An answer takes no files.')).toBeVisible();
 });
 
+test('the stop button says what it stops, that it stops now, and why it is off', async () => {
+  const stops = vi.fn<() => void>();
+  const asks = (stop?: ComposerProps['stop']): ReactElement => (
+    <Asks running onStop={stops} {...(stop && { stop })} />
+  );
+  const screen = await render(asks({ label: 'Stop turn' }));
+  await button('Stop turn').click();
+  expect(stops).toHaveBeenCalledTimes(1);
+  await screen.rerender(asks({ label: 'Stop turn', busy: true }));
+  await expect.element(button('Stop turn')).toHaveAttribute('aria-busy', 'true');
+  await button('Stop turn').click({ force: true });
+  await screen.rerender(asks({ reason: 'The server does not answer.' }));
+  await expect.element(button('Stop')).toHaveAccessibleDescription('The server does not answer.');
+  await button('Stop').click({ force: true });
+  expect(stops).toHaveBeenCalledTimes(1);
+  await expectNoFaults();
+});
+
 const edge = (): string => getComputedStyle(find('.nd-composer-above')).backgroundImage;
 
 test('a line stands above the buttons only while a question without a text scrolls', async () => {
