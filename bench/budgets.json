@@ -197,7 +197,7 @@
     "NavList": { "elements": 6, "pieces": 1 },
     "NavTabs": { "elements": 2, "pieces": 1 },
     "Note": { "elements": 4 },
-    "Notice": { "elements": 9 },
+    "Notice": { "elements": 10, "pieces": 1 },
     "NumberInput": { "elements": 7, "listeners": 2, "shared": 1, "pieces": 1 },
     "Pagination": { "elements": 20, "pieces": 7 },
     "Pane": { "elements": 1, "shared": 5, "pieces": 1 },
