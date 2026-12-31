@@ -220,7 +220,12 @@ export function useNearView<
         rest: (seen) => now().onRest?.(seen),
       },
       now().memory ?? nearMemory(),
-      { follow: now().follow, start: link.last ?? now().start, steps: now().steps },
+      {
+        follow: now().follow,
+        start: link.last ?? now().start,
+        isBack: link.last !== undefined,
+        steps: now().steps,
+      },
     );
     link.set(own);
     drawn.current = undefined;

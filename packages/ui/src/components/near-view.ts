@@ -112,6 +112,8 @@ export interface NearOptions {
   follow?: boolean | undefined;
   /** Where the reader was. */
   start?: NearPlace | undefined;
+  /** An engine before this one stopped at `start`, for example in a hidden page. The items of it are in the page still. */
+  isBack?: boolean | undefined;
   /** When and how much it draws. */
   steps?: Partial<NearSteps> | undefined;
 }
@@ -167,7 +169,7 @@ export function nearView(
   body: HTMLElement,
   host: NearHost,
   memory: NearMemory,
-  { follow = false, start, steps }: NearOptions = {},
+  { follow = false, start, isBack = false, steps }: NearOptions = {},
 ): NearView {
   const { least, ahead, early, first: atStart, most } = { ...usualSteps, ...steps };
   const heights = new Heights();
@@ -397,7 +399,8 @@ export function nearView(
   const look = (atOnce = true, room = isNew ? 0 : least): void => {
     if (onPaper) return;
     // A list that follows its end for hours gets longer, and nobody scrolls.
-    const isFull = heights.before(range.end) - heights.before(range.first) > views(isNew ? most / 3 : most);
+    const isFull =
+      heights.before(range.end) - heights.before(range.first) > views(isNew && !isBack ? most / 3 : most);
     if (!isFull && has(around(views(room)))) return;
     const next = nextRange();
     // One item alone can be higher than all that the page may have.

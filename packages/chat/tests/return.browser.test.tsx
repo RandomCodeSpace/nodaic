@@ -105,7 +105,7 @@ describe.skipIf(!Activity)('a kept page that comes back', () => {
   const parts: [string, string, number, (count: number) => ReactElement][] = [
     ['Conversation', '.nd-conversation-view', 1, conversation],
     ['Rows', '.nd-items', 1, rows],
-    ['CodeFiles', '.nd-listing', 2, files],
+    ['CodeFiles', '.nd-listing', 1, files],
   ];
   test.each(parts)(
     'has the same picture at once, and React does not draw it again and again: %s',
