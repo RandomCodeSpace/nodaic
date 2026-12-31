@@ -11,7 +11,10 @@ Use it for something that a person cannot take back. If they can, do it at once 
 [Confirm dialog](../overlays/confirm-dialog.md).
 
 The children are the words and the button that asks. While `open` is set, the question stands in their place. The safe button has
-the place of the first button and gets the focus. Afterwards the focus goes back.
+the place of the first button, is at least as wide, and gets the focus. Afterwards the focus goes back.
+
+Write a `title` that has not more lines than the words. A longer one moves the buttons down, and then the title is below the pointer.
+A second press does nothing in both cases.
 
 Say in `title` what goes away. Name the action on its button, for example "Remove project", and not "Yes".
 

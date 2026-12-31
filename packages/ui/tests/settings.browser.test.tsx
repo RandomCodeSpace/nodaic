@@ -343,6 +343,14 @@ function Leaves(): ReactElement {
   );
 }
 
+test('a double click leaves the question open', async () => {
+  await render(<SignsOut />);
+  await button('Sign out…').dblClick();
+  await expect.element(button(/^Cancel/)).toHaveFocus();
+  await button(/^Cancel/).click();
+  await expect.element(button('Sign out…')).toHaveFocus();
+});
+
 test('Question stands in the place of its button, and gives the focus back', async () => {
   await render(<Leaves />);
   const first = button('Remove project…').element().getBoundingClientRect();
@@ -351,6 +359,8 @@ test('Question stands in the place of its button, and gives the focus back', asy
   await expect.element(keep).toHaveFocus();
   const { left, top } = keep.element().getBoundingClientRect();
   expect([left, top]).toEqual([first.left, first.top]);
+  // The button that does it is not below the pointer, wherever the first press was.
+  expect(keep.element().getBoundingClientRect().right).toBeGreaterThanOrEqual(first.right);
   await expectNoFaults();
   await userEvent.keyboard('{Escape}');
   await expect.element(button('Remove project…')).toHaveFocus();

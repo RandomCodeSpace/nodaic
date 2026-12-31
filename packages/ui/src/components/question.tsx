@@ -93,13 +93,22 @@ export function KeepButton({ question, row, size = 'small', back }: KeepButtonPr
   const word = question.keep ?? words.cancel;
   const button = useRef<HTMLButtonElement>(null);
   useFocusInPlace(button, row, back);
+  useLayoutEffect(() => {
+    const first = back?.current?.querySelector('button');
+    // The button that does it stands after this one. It must not come below the pointer that made the first press.
+    if (first && button.current)
+      button.current.style.minInlineSize = `min(100%, ${String(first.offsetWidth)}px)`;
+  }, [back]);
   return (
     <Button
       ref={button}
       size={size}
       // A person who hears only this button must know what it keeps.
       aria-label={`${word}: ${question.title}`}
-      onClick={question.onKeep}
+      // The second press of a double click is not an answer. The person did not read the question yet.
+      onClick={(event) => {
+        if (event.detail < 2) question.onKeep();
+      }}
     >
       {word}
     </Button>
