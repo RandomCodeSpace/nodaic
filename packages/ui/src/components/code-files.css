@@ -547,6 +547,11 @@
   /* A control of 32 px does not make the bar higher. */
   .nd-listing[data-variant='sheet'] .nd-listing-aside {
     margin-block: -0.125rem;
+
+    /* Its box ends at the edge of the view, and that cuts a line around it. */
+    & > .nd-button:last-child:focus-visible {
+      outline-offset: -2px;
+    }
   }
 
   /*
