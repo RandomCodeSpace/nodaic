@@ -35,6 +35,14 @@ With `onOpen`, each task is a button that opens its details, for example in a [P
 is the row, so you can give it to the popover as its `anchor`. Say with `opens` that a press opens a `dialog` or a `menu`: a
 screen reader tells it before the press.
 
+## Open a task in its place
+
+[A task that waits](../../../examples/task-list/open.tsx)
+
+With `contentOf`, a press makes the task a light card with your content, for example what it waits for. It works as
+[in Rows](rows.md#open-a-row-in-its-place): one task at a time or `multiple`, and Escape closes it. A task that is done and
+open shows also while the others are one line.
+
 ## Show how far it is
 
 Put a [SegmentMeter](meters.md#show-the-state-of-each-item) and the words "3 of 8" beside the title of the list. The same

@@ -23,6 +23,7 @@ import { ChevronRightIcon } from './icons.tsx';
 import { areaAttribute, buttonAttribute, type MenuButton } from './menu-attributes.ts';
 import type { NativeProps } from './native-props.ts';
 import { oneOf } from './one-of.ts';
+import { isClosingKey, OpenCard, useShowOpened } from './open-card.tsx';
 import { RowInput, type RowRename } from './row-input.tsx';
 import { followRows, moveInRows } from './row-keys.ts';
 import { TooltipTriggerContext } from './tooltip-context.ts';
@@ -128,8 +129,18 @@ interface RowBase<Action extends string> {
 type Taken = 'children' | 'type' | 'aria-current' | 'aria-pressed' | 'aria-expanded';
 
 /** Something is below the row. The arrow shows it, and the arrow keys open and close it. */
-type RowFold = { expanded: boolean; onExpandedChange: (expanded: boolean) => void; opens?: never };
+type RowFold = {
+  expanded: boolean;
+  onExpandedChange: (expanded: boolean) => void;
+  /**
+   * What is below the row, in its place: the row becomes a light card with it. It is asked only while the row is open, and
+   * Escape closes it. Without it, your application draws what is below.
+   */
+  contentOf?: (() => ReactNode) | undefined;
+  opens?: never;
+};
 type NoFold = {
+  contentOf?: never;
   expanded?: never;
   onExpandedChange?: never;
   foldLabel?: never;
@@ -141,6 +152,7 @@ type RowOpens = {
   opens: 'dialog' | 'menu' | 'panel';
   /** It is open now. */
   expanded: boolean;
+  contentOf?: never;
   onExpandedChange?: never;
   foldLabel?: never;
   foldPlace?: never;
@@ -170,6 +182,8 @@ type RowPress =
 export type RowProps<Action extends string = string> = RowBase<Action> & RowPress;
 
 /** `cond && <X />` gives `false`, and React draws nothing for it. */
+const itself: ReadonlySet<string> = new Set(['']);
+const noRow: ReadonlySet<string> = new Set();
 const sizes = ['tiny', 'small', 'medium', 'large'] as const;
 const currentAs = { current: 'true', page: 'page', location: 'location', pressed: undefined } as const;
 
@@ -203,6 +217,7 @@ export const Row = withRef(function Row<Action extends string>(
     rename,
     expanded,
     onExpandedChange,
+    contentOf,
     foldLabel,
     foldPlace = 'start',
     opens,
@@ -231,6 +246,8 @@ export const Row = withRef(function Row<Action extends string>(
   // The press opens something else, so the arrow is not a part of the button.
   const folds = expanded !== undefined && opens === undefined;
   const ownFold = folds && (rest.onClick !== undefined || rest.href !== undefined);
+  const isCard = folds && expanded && contentOf !== undefined;
+  useShowOpened(isCard ? itself : noRow, () => own.current);
   const second = given(detail) || given(detailEnd);
   const beside = given(detail) && detailPlace === 'beside';
 
@@ -311,6 +328,7 @@ export const Row = withRef(function Row<Action extends string>(
   const keys = (event: KeyboardEvent<HTMLElement>): void => {
     if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
     if (event.key === 'F2' && rename) rename.onOpen();
+    else if (isCard && isClosingKey(event)) onExpandedChange?.(false);
     else if (folds && event.key === (expanded ? backward(event) : forward(event)))
       onExpandedChange?.(!expanded);
     else return;
@@ -412,6 +430,10 @@ export const Row = withRef(function Row<Action extends string>(
     'data-tail': tail,
     'data-touch': actionsOnTouch === 'hidden' ? 'hidden' : undefined,
     'data-show': actionsShow === 'always' ? 'always' : undefined,
+    // How many small columns stand before the text
+    'data-opened': isCard
+      ? Number(given(mark)) + Number(ownFold ? foldPlace !== 'end' : foldPlace === 'start')
+      : undefined,
     'data-fold': ownFold ? oneOf(foldPlace, ['start', 'end'], 'start') : undefined,
   };
   const toggle = ownFold ? (
@@ -422,6 +444,15 @@ export const Row = withRef(function Row<Action extends string>(
       aria-expanded={expanded}
       tabIndex={stopIn}
       onClick={() => onExpandedChange?.(!expanded)}
+      onKeyDown={
+        isCard
+          ? (event) => {
+              if (!isClosingKey(event)) return;
+              event.preventDefault();
+              onExpandedChange?.(false);
+            }
+          : undefined
+      }
     >
       <ChevronRightIcon />
     </button>
@@ -455,6 +486,14 @@ export const Row = withRef(function Row<Action extends string>(
         </span>
       ) : null}
       {foldPlace === 'end' ? toggle : null}
+      {isCard ? (
+        // A row in the content is no part of the list around this one.
+        <ListContext.Provider value={false}>
+          <KeysContext.Provider value={false}>
+            <OpenCard onClose={() => onExpandedChange?.(false)}>{contentOf()}</OpenCard>
+          </KeysContext.Provider>
+        </ListContext.Provider>
+      ) : null}
     </>
   );
   return inList ? <li {...line}>{parts}</li> : <div {...line}>{parts}</div>;

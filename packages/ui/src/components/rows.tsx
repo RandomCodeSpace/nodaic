@@ -27,6 +27,14 @@ import { SegmentMeter } from './meters.tsx';
 import { timeOf, type Moment } from './moment.ts';
 import type { NativeProps } from './native-props.ts';
 import { oneOf } from './one-of.ts';
+import {
+  isClosingKey,
+  OpenCard,
+  useOpened,
+  useShowOpened,
+  type NeverOpens,
+  type OpensInPlace,
+} from './open-card.tsx';
 import { nearMemory, type NearMemory, type NearPlace } from './near-view.ts';
 import { watchClicks } from './press-guard.ts';
 import { RowInput, type RowRename } from './row-input.tsx';
@@ -94,8 +102,6 @@ interface RowsBase<Label extends string> extends Omit<
   label: Name<Label>;
   /** The row of what is open now. If it is in a closed row, that one shows it. */
   current?: string | undefined;
-  /** A press on a row. A press for a new tab goes to the browser. */
-  onOpen?: ((id: string) => void) | undefined;
   /**
    * What a person can do with a row. It is asked only when somebody wants to do something. The ones with `inRow` are in the
    * row while the pointer or the focus is on it. All are in the menu: right click, long press, or the key for the menu.
@@ -124,7 +130,17 @@ interface RowsBase<Label extends string> extends Omit<
   control?: Ref<RowsControl> | undefined;
 }
 
+/** What a press on a row does. A row with an `href` is a link, and one with `rows` below it can open these. */
+type RowsPress =
+  | (NeverOpens & {
+      /** A press on a row. A press for a new tab goes to the browser. */
+      onOpen?: ((id: string) => void) | undefined;
+    })
+  /** The row opens in its place. */
+  | (OpensInPlace & { onOpen?: undefined });
+
 export type RowsProps<Label extends string = string> = RowsBase<Label> &
+  RowsPress &
   (
     | { rows: readonly RowItem[]; sections?: undefined }
     | {
@@ -139,11 +155,18 @@ class Visit {
   readonly near: NearMemory = nearMemory();
   #place: NearPlace | undefined;
   #folds: RowFolds = new Set();
+  #opened: ReadonlySet<string> | undefined;
   get place(): NearPlace | undefined {
     return this.#place;
   }
   get folds(): RowFolds {
     return this.#folds;
+  }
+  get opened(): ReadonlySet<string> | undefined {
+    return this.#opened;
+  }
+  keepOpened(ids: ReadonlySet<string>): void {
+    this.#opened = ids;
   }
   keepPlace(place: NearPlace | undefined): void {
     this.#place = place;
@@ -162,28 +185,37 @@ function visitOf(name: string | undefined): Visit {
 
 const hasLines = ({ detail, state }: RowItem): boolean => detail !== undefined || state !== undefined;
 
+/** A press on the row opens its own content, and not a page or the rows below it. */
+const opensInPlace = ({ rows, href }: RowItem): boolean => rows === undefined && href === undefined;
+
+/** What nobody measured yet: the content of an open row. */
+const usualContent = 160;
+
 /** The heights of the CSS, in pixels for a letter of 16. A row below the head of a card is a `child`. */
-function heightOf(piece: RowPiece, finger: boolean, child = false): number {
+function heightOf(piece: RowPiece, finger: boolean, opened: ReadonlySet<string>, child = false): number {
   if (piece.kind === 'head') return (finger && piece.section.folds ? 44 : 28) + (piece.tight ? 0 : 8);
   if (piece.kind === 'row') {
     const own = hasLines(piece.row) && !child ? 52 : 32;
+    const content = opened.has(piece.key) && opensInPlace(piece.row) ? usualContent : 0;
     // A row in a card has the line above it too.
-    return finger ? Math.max(own, child ? 45 : 44) : own;
+    return content + (finger ? Math.max(own, child ? 45 : 44) : own);
   }
   const isCard = piece.kind === 'card';
-  const inside = piece.pieces.reduce((sum, one, at) => sum + heightOf(one, finger, isCard && at > 0), 0);
+  const inside = piece.pieces.reduce(
+    (sum, one, at) => sum + heightOf(one, finger, opened, isCard && at > 0),
+    0,
+  );
   return inside + (isCard ? (piece.tight ? 8 : 14) : 18);
 }
 
 /** The server does not know if there is a finger, and the first picture in the browser must be the same as its HTML. */
-const guessAtStart = (piece: RowPiece): number => heightOf(piece, false);
-const guess = (piece: RowPiece): number => heightOf(piece, matchMedia('(pointer: coarse)').matches);
+const isFinger = (hasStarted: boolean): boolean => hasStarted && matchMedia('(pointer: coarse)').matches;
 const keyOf = (piece: RowPiece): string => piece.key;
 
 /** What is the same for all rows of a list. */
 interface Shared {
-  /** A press on a row does something. If not, it opens and closes the rows below it. */
-  opens: boolean;
+  /** What a press on a row does. Without it, it opens and closes the rows below it. */
+  opens: 'open' | 'card' | undefined;
   menu: MenuLink | undefined;
   /** The names of the two tooltips. */
   tip: string;
@@ -198,6 +230,10 @@ interface Now {
   holds: boolean;
   stop: string | undefined;
   renaming: { id: string; field: RowRename } | undefined;
+  /** The rows that are open in their place, and what is in them. */
+  opened: ReadonlySet<string>;
+  contentOf: ((id: string) => ReactNode) | undefined;
+  onClose: (id: string) => void;
 }
 
 /** The letters of a person who looks for a row belong together for so long, in milliseconds. */
@@ -214,6 +250,11 @@ export const Rows = withRef(function Rows<Label extends string>(
     sections,
     current,
     onOpen,
+    contentOf,
+    multiple,
+    opened,
+    defaultOpened,
+    onOpenedChange,
     actions,
     onAction,
     tipOf,
@@ -235,6 +276,9 @@ export const Rows = withRef(function Rows<Label extends string>(
   const [visit] = useState(() => visitOf(memory));
   const [ownFolds, setFolds] = useState(visit.folds);
   const folds = onFold ? noFolds : ownFolds;
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- they are together in the properties
+  const inPlace = { contentOf, multiple, opened, defaultOpened, onOpenedChange } as OpensInPlace | NeverOpens;
+  const { ids: openIds, toggle: toggleCard } = useOpened(inPlace, visit);
   const [planner] = useState(rowPlanner);
   const menu = useMenu();
   const tip = useId();
@@ -257,7 +301,7 @@ export const Rows = withRef(function Rows<Label extends string>(
   const near = useNearView<RowPiece, HTMLDivElement, HTMLUListElement>({
     items: pieces,
     keyOf,
-    guess: hasStarted ? guess : guessAtStart,
+    guess: (piece) => heightOf(piece, isFinger(hasStarted), openIds),
     start: visit.place,
     memory: visit.near,
     onRest: () => {
@@ -305,9 +349,22 @@ export const Rows = withRef(function Rows<Label extends string>(
     setFolds(now);
   };
 
+  /** The content of an open row can have a list of its own. */
+  const isOwn = (element: Element): boolean => {
+    const card = element.parentElement?.closest('.nd-open-card');
+    return !card || !near.body.current?.contains(card);
+  };
+  /** The row of an element, also of a button of the toolbar in it. */
+  const rowOf = (element: Element): string | undefined => {
+    let row = element.closest('.nd-items-row');
+    while (row && !isOwn(row)) row = row.parentElement?.closest('.nd-items-row') ?? null;
+    return row?.querySelector<HTMLElement>(':scope > [data-key]')?.dataset['key'];
+  };
   /** The control of a row or a title in the page. */
   const controlOf = (key: string): HTMLElement | null =>
-    near.body.current?.querySelector<HTMLElement>(`[data-key="${CSS.escape(key)}"]`) ?? null;
+    [...(near.body.current?.querySelectorAll<HTMLElement>(`[data-key="${CSS.escape(key)}"]`) ?? [])].find(
+      isOwn,
+    ) ?? null;
   const goTo = (key: string): boolean => {
     const piece = stops.find(({ stop: one }) => one.key === key)?.piece;
     if (piece === undefined) return false;
@@ -320,6 +377,8 @@ export const Rows = withRef(function Rows<Label extends string>(
     own?.focus({ preventScroll: true });
     own?.scrollIntoView({ block: 'nearest' });
   };
+
+  useShowOpened(openIds, controlOf, goTo);
 
   // Its focus comes before the one of the next line: that one looks for a different row.
   const { leave, undo } = useRowsLeft(near.view, {
@@ -396,6 +455,7 @@ export const Rows = withRef(function Rows<Label extends string>(
     const own = target instanceof HTMLElement ? target.dataset['key'] : undefined;
     const at = own === undefined ? -1 : stops.findIndex(({ stop: one }) => one.key === own);
     const one = stops[at]?.stop;
+    if (event.defaultPrevented || !(target instanceof Element) || !isOwn(target)) return;
     if (!one || event.ctrlKey || event.metaKey || event.altKey) return;
     const go = (from: number, step: 1 | -1): void => {
       let next = from;
@@ -406,7 +466,10 @@ export const Rows = withRef(function Rows<Label extends string>(
     const isEnd = key === 'ArrowLeft' || key === 'ArrowRight';
     const opens =
       isEnd && (key === 'ArrowRight') !== (getComputedStyle(event.currentTarget).direction === 'rtl');
-    if (key === 'ArrowDown') go(at + 1, 1);
+    const hasCard = contentOf !== undefined && one.kind === 'row' && opensInPlace(one.row);
+    if (hasCard && openIds.has(one.key) ? (isEnd && !opens) || isClosingKey(event) : hasCard && opens)
+      toggleCard(one.key);
+    else if (key === 'ArrowDown') go(at + 1, 1);
     else if (key === 'ArrowUp') go(at - 1, -1);
     else if (key === 'Home') go(0, 1);
     else if (key === 'End') go(stops.length - 1, -1);
@@ -425,7 +488,7 @@ export const Rows = withRef(function Rows<Label extends string>(
   };
   const press = (event: MouseEvent): void => {
     const part = event.target instanceof Element ? event.target.closest<HTMLElement>('[data-act]') : null;
-    if (!part) return;
+    if (!part || !isOwn(part)) return;
     const id = part.dataset['key'] ?? part.dataset['fold'] ?? '';
     if (part.dataset['act'] === 'fold') {
       toggle(id);
@@ -433,6 +496,10 @@ export const Rows = withRef(function Rows<Label extends string>(
     }
     if (part.dataset['act'] === 'undo') {
       undo(id);
+      return;
+    }
+    if (part.dataset['act'] === 'card') {
+      toggleCard(id);
       return;
     }
     if (part instanceof HTMLAnchorElement && (event.ctrlKey || event.metaKey || event.shiftKey)) return;
@@ -443,15 +510,24 @@ export const Rows = withRef(function Rows<Label extends string>(
 
   const shared = useMemo<Shared>(
     () => ({
-      opens: onOpen !== undefined,
+      opens: contentOf ? 'card' : onOpen && 'open',
       menu: actions && menu,
       tip,
       signTip: `${tip}sign`,
     }),
     // oxlint-disable-next-line react/exhaustive-deps -- only if they are there
-    [onOpen === undefined, actions === undefined, menu, tip],
+    [onOpen === undefined, contentOf === undefined, actions === undefined, menu, tip],
   );
-  const now: Now = { shared, current: shown, holds: shown !== current, stop, renaming };
+  const now: Now = {
+    shared,
+    current: shown,
+    holds: shown !== current,
+    stop,
+    renaming,
+    opened: openIds,
+    contentOf,
+    onClose: toggleCard,
+  };
 
   return (
     // The engine gives it the focus if the row with the focus goes away.
@@ -475,11 +551,11 @@ export const Rows = withRef(function Rows<Label extends string>(
             target instanceof Element
               ? target.closest<HTMLElement>('.nd-items-press')?.dataset['key']
               : undefined;
-          if (id !== undefined) startRename(id);
+          if (id !== undefined && target instanceof Element && isOwn(target)) startRename(id);
         }}
         onKeyDown={keyDown}
         onFocus={({ target }) => {
-          const key = target instanceof HTMLElement ? target.dataset['key'] : undefined;
+          const key = target instanceof HTMLElement && isOwn(target) ? target.dataset['key'] : undefined;
           if (key !== undefined) setFocused(key);
         }}
       >
@@ -510,10 +586,6 @@ export const Rows = withRef(function Rows<Label extends string>(
 
 const noFolds: RowFolds = new Set();
 const noneLeft: readonly Left[] = [];
-
-/** The row of an element, also of a button of the toolbar in it. */
-const rowOf = (element: Element): string | undefined =>
-  element.closest('.nd-items-row')?.querySelector<HTMLElement>('[data-key]')?.dataset['key'];
 
 const cutText = (row: Element): string =>
   cutParts(row)
@@ -591,6 +663,7 @@ function pieceOf(piece: RowPiece, now: Now, rowsIn: (title: string) => string, i
   const level = Math.min(inCard ? Math.max(piece.level - 1, 0) : piece.level, 6);
   if (row instanceof LeftRow)
     return <Gone key={key} row={row} isChild={isChild} level={level} stop={key === now.stop} />;
+  const isOpen = now.opened.has(key) && opensInPlace(row);
   return (
     <Row
       key={key}
@@ -603,6 +676,9 @@ function pieceOf(piece: RowPiece, now: Now, rowsIn: (title: string) => string, i
       stop={key === now.stop}
       shared={now.shared}
       rename={now.renaming?.id === key ? now.renaming.field : undefined}
+      // Only an open row gets them, so a new function draws no other row again.
+      contentOf={isOpen ? now.contentOf : undefined}
+      onClose={isOpen ? now.onClose : undefined}
     />
   );
 }
@@ -678,6 +754,8 @@ const Row = memo(function Row({
   stop,
   shared: { opens, menu, tip, signTip },
   rename,
+  contentOf,
+  onClose,
 }: {
   row: RowItem;
   /** It is below the head of a card: one line, with the point in the place of the tile. */
@@ -689,10 +767,14 @@ const Row = memo(function Row({
   stop: boolean;
   shared: Shared;
   rename: RowRename | undefined;
+  contentOf: ((id: string) => ReactNode) | undefined;
+  onClose: ((id: string) => void) | undefined;
 }): ReactElement {
   const words = useWords();
   const { id, title, tile, detail, state, end, since, signs, meter, strong, href } = row;
-  const acts = opens || href !== undefined;
+  // A row with rows below it opens and closes these.
+  const hasCard = opens === 'card' && opensInPlace(row);
+  const acts = opens === 'open' || href !== undefined;
   // The spaces are for a screen reader. Without them, it reads two parts as one word.
   const content = (
     <>
@@ -726,6 +808,7 @@ const Row = memo(function Row({
       {since === undefined ? null : <Since since={since} />}
     </>
   );
+  const areaOf = menu?.area(id);
   const looks = {
     className: 'nd-items-press nd',
     'data-lines': hasLines(row) && !isChild ? 2 : undefined,
@@ -738,6 +821,8 @@ const Row = memo(function Row({
     [tipAttribute]: tip,
     tabIndex: stop ? 0 : -1,
     'aria-current': current,
+    // On the content of an open row, the right button belongs to the browser: a person copies a text there.
+    ...(contentOf && areaOf),
   };
   const FoldIcon = open ? ChevronDownIcon : ChevronRightIcon;
   return (
@@ -749,7 +834,8 @@ const Row = memo(function Row({
       data-folds={foldsAt}
       data-open={open ? '' : undefined}
       data-current={current && ''}
-      {...(menu ? { [rowAttribute]: id, ...menu.area(id) } : undefined)}
+      data-opened={contentOf && (tile && !isChild ? 'tile' : '')}
+      {...(menu && { [rowAttribute]: id, ...(contentOf ? undefined : areaOf) })}
     >
       {rename ? (
         <div {...looks}>{content}</div>
@@ -757,8 +843,8 @@ const Row = memo(function Row({
         <button
           type="button"
           {...own}
-          data-act={acts ? 'open' : foldsAt && 'fold'}
-          aria-expanded={acts ? undefined : open}
+          data-act={hasCard ? 'card' : acts ? 'open' : foldsAt && 'fold'}
+          aria-expanded={hasCard ? contentOf !== undefined : acts ? undefined : open}
         >
           {content}
         </button>
@@ -785,6 +871,7 @@ const Row = memo(function Row({
           <FoldIcon />
         </span>
       )}
+      {contentOf ? <OpenCard onClose={() => onClose?.(id)}>{contentOf(id)}</OpenCard> : null}
     </li>
   );
 });

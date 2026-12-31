@@ -1,0 +1,13 @@
+/* The free content of a row that is open in its place. The row draws the ground around both. */
+@layer nodaic.parts {
+  .nd-open-card {
+    box-sizing: border-box;
+    min-inline-size: 0;
+    padding-block: 0.125rem 0.625rem;
+    padding-inline: var(--nd-open-start, 0.625rem) 0.625rem;
+    color: var(--nd-text);
+    font: var(--nd-weight) var(--nd-text-s) / var(--nd-text-s-line) var(--nd-font);
+    overflow-wrap: anywhere;
+    outline: 0;
+  }
+}

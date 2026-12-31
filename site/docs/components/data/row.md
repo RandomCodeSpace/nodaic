@@ -66,6 +66,14 @@ For a very large tree with its data in one object, use a [Tree](tree.md).
 Without `onClick` and `href`, a press on the row opens and closes what is below it. If the press opens a page, the arrow is a
 button of its own. Give it a name with `foldLabel`, and put it at the start or at the end with `foldPlace`.
 
+## Open a row in its place
+
+[Commands](../../../examples/row/open.tsx)
+
+With `contentOf`, a row that is `expanded` becomes a light card with your content below its line. Your application says which
+rows are open. Escape closes the card, and the focus goes back to the row. With `foldPlace="none"`, the row has no arrow. For a
+long list, use [Rows](rows.md#open-a-row-in-its-place).
+
 ## Open a window from a row
 
 Set `opens` to `dialog`, `menu` or `panel`, and `expanded` while it is open. The row then has no arrow and no fold keys.
@@ -104,6 +112,7 @@ Tab goes to the chosen row. After the user was in the list, it goes to the row t
 | --- | --- |
 | Up, Down, Home, End | Go to a different row |
 | Right | Opens the row, or goes to its actions and then to `more` |
+| Escape | Closes a row that is open in its place |
 | Left | Closes the row, goes back from an action, or goes to the row above in the tree |
 | Enter, Space | Press the row |
 | F2 | Changes the name, if the row has `rename` |

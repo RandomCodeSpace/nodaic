@@ -6,6 +6,14 @@ import { cx } from './cx.ts';
 import { CheckIcon, ChevronDownIcon, ChevronRightIcon, CloseIcon } from './icons.tsx';
 import type { NativeProps } from './native-props.ts';
 import { useJoinedRef } from './use-joined-ref.ts';
+import {
+  foldByKey,
+  OpenCard,
+  useOpened,
+  useShowOpened,
+  type NeverOpens,
+  type OpensInPlace,
+} from './open-card.tsx';
 import { stopAttribute, useStops } from './use-stops.ts';
 import { withRef } from './with-ref.ts';
 import { useWorkWords, type WorkWords } from './work-words.ts';
@@ -38,13 +46,14 @@ const stateOf = ({ state }: TaskItem): TaskState => (Object.hasOwn(names, state)
 export type TaskListProps<Label extends string = string> = TaskListBase<Label> & Openable & TaskPress;
 
 type TaskPress =
-  | {
+  | (NeverOpens & {
       /** A press on a task, for example to open its details beside it. The second value is the row that got the press. */
       onOpen: (id: string, row: HTMLElement) => void;
       /** The press opens a window or a menu. A screen reader says it before the press. */
       opens?: 'dialog' | 'menu' | undefined;
-    }
-  | { onOpen?: undefined; opens?: undefined };
+    })
+  /** A press opens the task in its place. */
+  | ((NeverOpens | OpensInPlace) & { onOpen?: undefined; opens?: undefined });
 
 interface TaskListBase<Label extends string> extends Omit<
   NativeProps<'ul'>,
@@ -72,6 +81,11 @@ export const TaskList = withRef(function TaskList<Label extends string>(
     tasks,
     onOpen,
     opens,
+    contentOf,
+    multiple,
+    opened,
+    defaultOpened,
+    onOpenedChange,
     open,
     defaultOpen = false,
     onOpenChange,
@@ -94,14 +108,21 @@ export const TaskList = withRef(function TaskList<Label extends string>(
     ...tasks.filter((task) => stateOf(task) === 'running'),
     ...tasks.filter((task) => !['done', 'running'].includes(stateOf(task))),
   ];
-  // A button for a few tasks more helps nobody.
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- they are together in the properties
+  const inPlace = { contentOf, multiple, opened, defaultOpened, onOpenedChange } as OpensInPlace | NeverOpens;
+  const { ids, toggle } = useOpened(inPlace);
+  // A button for a few tasks more helps nobody. A task that is open shows in each case.
   const cut = (some: readonly TaskItem[]): readonly TaskItem[] =>
-    all || some.length <= most * 1.1 ? some : some.slice(0, most);
-  const [first, others] = [shown ? cut(done) : [], cut(rest)];
+    all || some.length <= most * 1.1 ? some : some.filter(({ id }, at) => at < most || ids.has(id));
+  const [first, others] = [shown ? cut(done) : done.filter(({ id }) => ids.has(id)), cut(rest)];
+  useShowOpened(ids, (id) =>
+    list.current?.querySelector<HTMLElement>(`:scope > li > [${stopAttribute}="${CSS.escape(id)}"]`),
+  );
+  const presses = onOpen !== undefined || contentOf !== undefined;
   const hidden = (shown ? done.length - first.length : 0) + rest.length - others.length;
   const { stop, keys } = useStops(list, [
     ...(done.length > 0 ? [doneKey] : []),
-    ...(onOpen ? [...first, ...others].map(({ id }) => id) : []),
+    ...(presses ? [...first, ...others].map(({ id }) => id) : []),
     ...(hidden > 0 ? [moreKey] : []),
   ]);
   const stops = (key: string): object => ({ [stopAttribute]: key, tabIndex: key === stop ? 0 : -1 });
@@ -116,16 +137,22 @@ export const TaskList = withRef(function TaskList<Label extends string>(
         {task.detail ? <span className="nd-task-detail nd">{task.detail}</span> : null}
       </>
     );
+    const isOpen = ids.has(task.id);
     return (
-      <li key={task.id} className="nd-part nd">
-        {onOpen ? (
+      <li key={task.id} className={isOpen ? 'nd-task-card nd' : 'nd-part nd'}>
+        {presses ? (
           <button
             type="button"
             className="nd-task nd"
             data-state={state}
             aria-haspopup={opens}
+            aria-expanded={contentOf && isOpen}
             {...stops(task.id)}
-            onClick={({ currentTarget }) => onOpen(task.id, currentTarget)}
+            onClick={({ currentTarget }) => {
+              if (onOpen) onOpen(task.id, currentTarget);
+              else toggle(task.id);
+            }}
+            onKeyDown={contentOf && ((event) => foldByKey(event, isOpen, () => toggle(task.id)))}
           >
             {content}
           </button>
@@ -134,6 +161,7 @@ export const TaskList = withRef(function TaskList<Label extends string>(
             {content}
           </div>
         )}
+        {isOpen ? <OpenCard onClose={() => toggle(task.id)}>{contentOf?.(task.id)}</OpenCard> : null}
       </li>
     );
   };
@@ -154,7 +182,7 @@ export const TaskList = withRef(function TaskList<Label extends string>(
       role="list"
       aria-label={label}
       className={cx('nd-tasks', className)}
-      data-opens={onOpen ? '' : undefined}
+      data-opens={presses ? '' : undefined}
     >
       {done.length > 0 ? (
         <li className="nd-part nd">

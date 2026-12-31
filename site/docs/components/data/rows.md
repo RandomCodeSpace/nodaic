@@ -40,6 +40,20 @@ time in a minute. The words of the `signs` are in one tooltip.
 `onOpen` gets the `id` of the row. With `href`, the row is a link, and a person can open it in a new tab. `current` is the row
 that is open now. If it is below a closed row, the closed one shows it.
 
+## Open a row in its place
+
+[Checks with their result](../../../examples/rows/open.tsx)
+
+Give `contentOf` in place of `onOpen`. A press then makes the row a light card with your content below its line, and all other
+rows keep their order. The list asks for the content of the open rows only, so a closed row costs nothing.
+
+One row is open at a time. With `multiple`, each row opens and closes on its own. The list keeps what is open, or your
+application does it with `opened` and `onOpenedChange`. So a link in one card can open a different row.
+
+What opens comes into view with the smallest scroll of the list. Escape closes the card, and the focus goes back to its row.
+If a field in the card must keep its words, handle Escape there and call `preventDefault`. A row with `rows` below it still
+opens these, and a row with an `href` is still a link.
+
 ## Put rows into groups
 
 [Sections and cards](../../../examples/rows/cards.tsx)
@@ -106,8 +120,8 @@ row into view.
 
 ## Use the keyboard
 
-The list is one stop of the Tab key. The arrow keys, Home and End go through it. Left and right close and open what is below
-a row. Letters go to the row that starts with them. Tab goes to the small buttons of the row.
+The list is one stop of the Tab key. The arrow keys, Home and End go through it. Left and right close and open a row, or what is below
+it. Letters go to the row that starts with them. Tab goes to the small buttons of the row.
 
 ## Properties
 

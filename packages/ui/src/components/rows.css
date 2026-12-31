@@ -241,6 +241,29 @@
     }
   }
 
+  /* The row and its content are one light card. Its first line is as high as before. */
+  .nd-items-row[data-opened] {
+    --nd-over: transparent;
+    --nd-items-under: transparent;
+    --nd-items-quiet: var(--nd-dim);
+    --nd-surface: var(--nd-raised);
+    --nd-open-start: calc(0.5rem + var(--nd-items-indent));
+    margin-block: 0.25rem 0.375rem;
+    border-radius: var(--nd-radius-m);
+    background: var(--nd-surface);
+    box-shadow: var(--nd-edge-raised);
+
+    &[data-opened='tile'] {
+      --nd-open-start: calc(2.75rem + var(--nd-items-indent));
+    }
+
+    /* In the column of the titles */
+    &[data-child] {
+      --nd-open-start: 2.75rem;
+      border-block-start: 0;
+    }
+  }
+
   /* The place of a row that left the list. It has the same height, so nothing below it moves. */
   .nd-items-row[data-gone] {
     grid-template-columns: 1.5rem minmax(0, 1fr) auto auto;
@@ -446,7 +469,7 @@
     font-weight: 450;
     line-height: var(--nd-row-text);
 
-    .nd-items-row:is([data-strong], [data-current]) & {
+    .nd-items-row:is([data-strong], [data-current], [data-opened]) > :where(.nd-items-press) > & {
       color: var(--nd-ink);
       font-weight: 650;
     }
@@ -578,6 +601,7 @@
 
   /* On the ground of the chosen row, the quietest words need more contrast. */
   .nd-items-row[data-current]
+    > :where(.nd-items-press)
     :is(.nd-items-detail, .nd-items-more, .nd-items-last, .nd-items-end, .nd-items-time) {
     color: var(--nd-dim);
   }
@@ -668,7 +692,7 @@
   }
 
   /* What lies at the end of the first line makes room for the buttons. A screen reader still says it. */
-  .nd-items-row[data-nd-row-used] :is(.nd-items-time, .nd-items-end),
+  .nd-items-row[data-nd-row-used] > :where(.nd-items-press) > :is(.nd-items-time, .nd-items-end),
   .nd-items-row[data-nd-row-used] .nd-items-press:not([data-lines]) > .nd-items-last {
     opacity: 0;
     /* An invisible part still lies above the arrow and the buttons. */

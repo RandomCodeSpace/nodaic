@@ -1714,3 +1714,28 @@ export const itemActions: ui.ItemAction[] = [
   // @ts-expect-error An action that opens a list goes to no page.
   { value: 'move', label: 'Move', href: '/page', items: [] },
 ];
+
+/** A row opens in its place, or it opens something else. */
+const card = (id: string): string => id;
+const both = { label: 'List', rows: [] };
+export const inPlace = [
+  <ui.Rows key="" {...both} contentOf={card} />,
+  <ui.Rows key="" {...both} contentOf={card} defaultOpened="a" onOpenedChange={(id: string | null) => id} />,
+  <ui.Rows key="" {...both} contentOf={card} multiple opened={['a']} onOpenedChange={run} />,
+  <ui.TaskList key="" label="Tasks" tasks={[]} contentOf={card} opened={null} onOpenedChange={run} />,
+  <ui.Row key="" expanded={on} onExpandedChange={run} contentOf={() => text}>
+    {text}
+  </ui.Row>,
+  // @ts-expect-error -- one press does one thing
+  <ui.Rows key="" {...both} contentOf={card} onOpen={run} />,
+  // @ts-expect-error -- with `multiple`, it is a list
+  <ui.Rows key="" {...both} contentOf={card} multiple defaultOpened="a" />,
+  // @ts-expect-error -- it could never change
+  <ui.Rows key="" {...both} contentOf={card} opened="a" />,
+  // @ts-expect-error -- nothing says what is in the open row
+  <ui.TaskList key="" label="Tasks" tasks={[]} defaultOpened="a" />,
+  // @ts-expect-error -- only a row that opens has something in it
+  <ui.Row key="" onClick={run} contentOf={() => text}>
+    {text}
+  </ui.Row>,
+];
