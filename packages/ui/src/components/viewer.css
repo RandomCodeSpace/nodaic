@@ -50,6 +50,11 @@
     border-block-start: 1px solid var(--nd-line);
   }
 
+  .nd-viewer-room,
+  .nd-viewer-window {
+    container: nd-viewer / inline-size;
+  }
+
   .nd-viewer-room {
     block-size: 100%;
   }
@@ -65,7 +70,6 @@
   }
 
   .nd-viewer {
-    container: nd-viewer / inline-size;
     display: flex;
     flex-direction: column;
     block-size: 100%;
@@ -81,6 +85,11 @@
     min-block-size: 3rem;
     padding-inline: 0.75rem 0.5rem;
     border-block-end: 1px solid var(--nd-line);
+  }
+
+  .nd-viewer-name,
+  .nd-viewer-zoom {
+    display: contents;
   }
 
   .nd-viewer-title {
@@ -103,11 +112,15 @@
     white-space: nowrap;
   }
 
-  .nd-viewer-tools {
+  .nd-viewer-tools,
+  .nd-viewer-several {
     display: flex;
     flex: none;
     gap: 0.125rem;
     align-items: center;
+  }
+
+  .nd-viewer-tools {
     margin-inline-start: auto;
   }
 
@@ -155,6 +168,77 @@
       block-size: 1px;
       overflow: hidden;
       clip-path: inset(50%);
+    }
+  }
+
+  /* On a phone, the head is one line. The tools for the zoom and the file stand below the picture, near the thumb. */
+  @container nd-viewer (inline-size < 30rem) {
+    .nd-viewer {
+      display: grid;
+      grid-template: 'name several close' auto 'box box box' minmax(0, 1fr) 'zoom zoom zoom' auto / minmax(
+          0,
+          1fr
+        ) auto auto;
+      align-items: center;
+    }
+
+    .nd-viewer-head,
+    .nd-viewer-tools {
+      display: contents;
+    }
+
+    /* The name, and below it in small letters what is known about it */
+    .nd-viewer-name {
+      display: block;
+      min-inline-size: 0;
+      padding-inline-start: 0.75rem;
+    }
+
+    .nd-viewer-title {
+      line-height: 1.25rem;
+    }
+
+    .nd-viewer-facts {
+      display: block;
+      font-size: var(--nd-text-xs);
+      line-height: 1rem;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .nd-viewer-several {
+      grid-area: several;
+      gap: 0;
+    }
+
+    .nd-viewer-zoom {
+      display: flex;
+      grid-area: zoom;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      padding-block: 0.125rem;
+      border-block-start: 1px solid var(--nd-line);
+    }
+
+    .nd-viewer-box {
+      grid-area: box;
+      align-self: stretch;
+      border-block-start: 1px solid var(--nd-line);
+    }
+  }
+
+  /* With very large letters, the name keeps a line in which a person can read it. */
+  @container nd-viewer (inline-size < 16rem) {
+    .nd-viewer {
+      grid-template: 'name close' auto 'several several' auto 'box box' minmax(
+          0,
+          1fr
+        ) 'zoom zoom' auto / minmax(0, 1fr) auto;
+    }
+
+    .nd-viewer-several {
+      justify-content: center;
     }
   }
 

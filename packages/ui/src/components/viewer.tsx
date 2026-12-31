@@ -107,59 +107,66 @@ export function Viewer({
     // oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- the keys do the same as the buttons in it
     <div className="nd-viewer nd" onKeyDown={onKeyDown}>
       <div className="nd-viewer-head nd">
-        <h2 id={titleId} className="nd-viewer-title nd" title={title}>
-          {title}
-        </h2>
-        <span className="nd-viewer-facts nd">{[pixels, facts].filter(Boolean).join(', ')}</span>
+        <div className="nd-viewer-name nd">
+          <h2 id={titleId} className="nd-viewer-title nd" title={title}>
+            {title}
+          </h2>
+          <span className="nd-viewer-facts nd">{[pixels, facts].filter(Boolean).join(', ')}</span>
+        </div>
         <div className="nd-viewer-tools nd">
           {several ? (
-            <>
+            <div className="nd-viewer-several nd">
               <IconButton {...quiet} label={words.previous} onClick={() => move(-1)}>
                 <parts.ChevronLeftIcon className="nd-viewer-arrow nd" />
               </IconButton>
-              <span className="nd-viewer-number nd" aria-live="polite">
+              <span className="nd-viewer-number nd" aria-hidden="true">
                 {words.slidePosition(several.index + 1, several.count)}
+              </span>
+              <span className="nd-hidden nd" aria-live="polite">
+                {`${words.slidePosition(several.index + 1, several.count)}, ${label}`}
               </span>
               <IconButton {...quiet} label={words.next} onClick={() => move(1)}>
                 <parts.ChevronRightIcon className="nd-viewer-arrow nd" />
               </IconButton>
-            </>
+            </div>
           ) : null}
-          <IconButton {...zooms} label={words.zoomOut} onClick={() => zoom.by(0.8)}>
-            <parts.MinusIcon />
-          </IconButton>
-          <Button
-            {...zooms}
-            className="nd-viewer-percent nd"
-            title={words.actualSize}
-            onClick={zoom.actual}
-          >
-            {/* TRAP: `onZoom` writes the number, so React must have no text of its own here. */}
-            <span ref={percent} className="nd-part nd" />
-          </Button>
-          <IconButton {...zooms} label={words.zoomIn} onClick={() => zoom.by(1.25)}>
-            <parts.PlusIcon />
-          </IconButton>
-          <Button {...zooms}  onClick={zoom.fit}>
-            {words.fit}
-          </Button>
-          {original === undefined ? null : (
-            <ButtonLink variant="quiet" href={original} target="_blank" title={words.openOriginal}>
-              <parts.ExternalIcon className="nd-viewer-sign nd" />
-              <span className="nd-viewer-word nd">{words.openOriginal}</span>
-            </ButtonLink>
-          )}
-          {download === undefined ? null : (
-            <ButtonLink
-              variant="quiet"
-              href={download}
-              download={picture?.fileName ?? ''}
-              title={words.download}
+          <div className="nd-viewer-zoom nd">
+            <IconButton {...zooms} label={words.zoomOut} onClick={() => zoom.by(0.8)}>
+              <parts.MinusIcon />
+            </IconButton>
+            <Button
+              {...zooms}
+              className="nd-viewer-percent nd"
+              title={words.actualSize}
+              onClick={zoom.actual}
             >
-              <parts.DownloadIcon className="nd-viewer-sign nd" />
-              <span className="nd-viewer-word nd">{words.download}</span>
-            </ButtonLink>
-          )}
+              {/* TRAP: `onZoom` writes the number, so React must have no text of its own here. */}
+              <span ref={percent} className="nd-part nd" />
+            </Button>
+            <IconButton {...zooms} label={words.zoomIn} onClick={() => zoom.by(1.25)}>
+              <parts.PlusIcon />
+            </IconButton>
+            <Button {...zooms} onClick={zoom.fit}>
+              {words.fit}
+            </Button>
+            {original === undefined ? null : (
+              <ButtonLink variant="quiet" href={original} target="_blank" title={words.openOriginal}>
+                <parts.ExternalIcon className="nd-viewer-sign nd" />
+                <span className="nd-viewer-word nd">{words.openOriginal}</span>
+              </ButtonLink>
+            )}
+            {download === undefined ? null : (
+              <ButtonLink
+                variant="quiet"
+                href={download}
+                download={picture?.fileName ?? ''}
+                title={words.download}
+              >
+                <parts.DownloadIcon className="nd-viewer-sign nd" />
+                <span className="nd-viewer-word nd">{words.download}</span>
+              </ButtonLink>
+            )}
+          </div>
         </div>
         <parts.CloseButton onClick={onClose} />
       </div>
@@ -182,7 +189,8 @@ export function Viewer({
               referrerPolicy={picture.referrerPolicy}
               srcSet={picture.srcSet}
               src={picture.src}
-              alt={label}
+              // The box around it has the name.
+              alt=""
               width={size?.width}
               height={size?.height}
               draggable={false}

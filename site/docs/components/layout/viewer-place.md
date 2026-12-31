@@ -11,7 +11,7 @@ Put it around the content, for example around a conversation in a [Workspace](wo
 and a [diagram](../../mermaid.md) in it open there. Without it, they open a window.
 
 It fills its place, so give that place a height. The content scrolls in it, and keeps its place of reading while a picture is
-open. What is beside it, for example the sidebar, stays in use. On a phone, the picture covers all.
+open. What is beside it, for example the sidebar, stays in use.
 
 ## Put a conversation in it
 
@@ -23,6 +23,12 @@ entries near the view are in the page.
 A part of your own can do the same with `block-size: 100%` and `overflow: auto`. The place scrolls all other content. Put a head
 that stays in view above the `ViewerPlace`, and not in it.
 
+## Know what a phone shows
+
+In a window of less than 30rem, the picture covers all. The head is one line with the name, the buttons for the next and the
+previous picture, and the close button. The buttons for the zoom and the file stand below the picture. `foot` is not
+there.
+
 ## Say what the picture is
 
 `fileName`, `facts`, `original` and `download` of a picture are for the head. The size in pixels stands before the `facts`.
@@ -31,7 +37,7 @@ Without `fileName`, the title is the `alt`. A browser saves a file with `downloa
 ## Keep a line at the foot
 
 `foot` is a line of your application below the picture, for example a field for a message. It is in the page only while a
-picture is open, so keep its text in your application.
+picture is open, so keep its text in your application. On a phone, it is not there.
 
 ## Use the keyboard
 

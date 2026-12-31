@@ -1,7 +1,7 @@
 // A picture that opens in the place of the content of a page, and not in a window.
 import * as React from 'react';
 import { useState, type ReactElement } from 'react';
-import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, onTestFinished, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import { ImageStrip, Lightbox, ProseImage, ViewerPlace, Workspace } from '../src/index.ts';
@@ -19,6 +19,8 @@ const nothing = (): void => undefined;
 const viewer = page.getByRole('dialog');
 const button = (name: string) => page.getByRole('button', { name, exact: true });
 const picture = page.getByRole('button', { name: 'Sales' });
+const lineOf = (name: string | RegExp, role: 'button' | 'link' = 'button'): DOMRect =>
+  viewer.getByRole(role, { name, exact: true }).element().getBoundingClientRect();
 const find = (selector: string): HTMLElement => {
   const element = document.querySelector<HTMLElement>(selector);
   if (!element) throw new Error(`No ${selector}`);
@@ -373,6 +375,21 @@ describe('several pictures', () => {
     },
   );
 
+  test('say the name of the next one, and each name is there one time', async () => {
+    await render(
+      <ViewerPlace className="test-box">
+        <ImageStrip label="Charts" images={images} />
+      </ViewerPlace>,
+    );
+    await picture.click();
+    await isOpen();
+    await button('Next').click();
+    await isOpen();
+    expect(find('.nd-viewer [aria-live]').textContent).toBe('2 of 2, Costs');
+    await expect.element(viewer.getByRole('group', { name: 'Costs' })).toBeVisible();
+    expect(viewer.getByRole('img').elements()).toEqual([]);
+  });
+
   test('the arrow keys move a picture that is larger than its place', async () => {
     const change = vi.fn();
     await render(
@@ -413,6 +430,74 @@ describe('a picture that is not there', () => {
     expect(document.activeElement).toBe(find('.nd-viewer-box'));
     await expect.element(page.getByRole('alert')).toBeVisible();
   });
+});
+
+test.each([[390], [320]])(
+  'on a phone of %i px, the head is one line, and the tools are below the picture',
+  async (width) => {
+    await page.viewport(width, 700);
+    await render(
+      <ViewerPlace className="test-box">
+        <ImageStrip
+          label="Charts"
+          images={[
+            {
+              src: drawing(640, 400),
+              alt: 'Sales',
+              fileName: 'sales-of-the-first-half-of-the-year.png',
+              facts: '47 KB',
+              original: '/original.png',
+              download: '/sales.png',
+            },
+            { src: drawing(300, 900), alt: 'Costs' },
+          ]}
+        />
+      </ViewerPlace>,
+    );
+    await picture.click();
+    await isOpen();
+    const box = find('.nd-viewer-box').getBoundingClientRect();
+    expect(box.top).toBeLessThanOrEqual(45);
+    expect(box.width).toBe(width);
+    for (const each of [lineOf('Previous'), lineOf('Next'), lineOf('Close')])
+      expect([each.top >= 0, each.bottom <= box.top]).toEqual([true, true]);
+    const tools = [
+      lineOf('Zoom out'),
+      lineOf(/^\d+%$/),
+      lineOf('Zoom in'),
+      lineOf('Fit'),
+      lineOf('Open original', 'link'),
+      lineOf('Download', 'link'),
+    ];
+    for (const each of tools) {
+      expect(each.top).toBeGreaterThanOrEqual(box.bottom);
+      expect([each.left >= 0, each.right <= width, each.bottom <= 700]).toEqual([true, true, true]);
+    }
+    expect(new Set(tools.map(({ top }) => Math.round(top))).size).toBe(1);
+    // A person can read the start of the name.
+    expect(find('.nd-viewer-title').getBoundingClientRect().width).toBeGreaterThan(100);
+    await expectNoFaults();
+  },
+);
+
+test('with very large letters on a phone, the name keeps a line of its own', async () => {
+  document.documentElement.classList.add('test-letters');
+  onTestFinished(() => document.documentElement.classList.remove('test-letters'));
+  await page.viewport(390, 700);
+  await render(
+    <ViewerPlace className="test-box">
+      <ImageStrip label="Charts" images={images} />
+    </ViewerPlace>,
+  );
+  await picture.click();
+  await isOpen();
+  const title = find('.nd-viewer-title').getBoundingClientRect();
+  expect(title.width).toBeGreaterThan(200);
+  expect(page.getByRole('button', { name: 'Next' }).element().getBoundingClientRect().top).toBeGreaterThan(
+    title.top + 40,
+  );
+  for (const part of document.querySelectorAll('.nd-viewer :is(button, a)'))
+    expect(part.getBoundingClientRect().right).toBeLessThanOrEqual(390);
 });
 
 test('on a phone, it covers all, and Escape brings the focus back', async () => {
