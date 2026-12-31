@@ -1,0 +1,435 @@
+'use client';
+
+import { useMenu, type RowAction, type TextSource } from '@nodaic/ui';
+import {
+  announce,
+  nearMemory,
+  RowTools,
+  useNearView,
+  useScrollMark,
+  watchClicks,
+  type NearMemory,
+  type NearPlace,
+} from '@nodaic/ui/internal';
+import {
+  Fragment,
+  useEffect,
+  useImperativeHandle,
+  useMemo,
+  useRef,
+  useState,
+  type MouseEvent,
+  type ReactElement,
+  type ReactNode,
+  type Ref,
+} from 'react';
+import { Over } from '../components/conversation-over.tsx';
+import { ArrowDownIcon } from '../components/icons.tsx';
+import { useChatWords } from '../components/words.tsx';
+import { keepSame, type Entry, type OwnEntry, type StepEntry } from './entries.ts';
+import { drawPiece, opens, type Drawing } from './entry-views.tsx';
+import { liveWords } from './live-words.ts';
+import { plainText, guessLines } from './plain-text.tsx';
+import { newerKey, olderKey, planner, type HistoryState, type Piece, type Plan, type Side } from './plan.ts';
+import type { TextFormat } from './text-format.ts';
+
+export interface ConversationControl {
+  toEnd: () => void;
+  /** Goes to an entry. `false`: the list does not have it. Load its part of the history, and call it again. */
+  goTo: (id: string, options?: { to?: 'start' | 'middle' }) => boolean;
+  open: (id: string, open?: boolean) => void;
+}
+
+/** An end of the history that is not complete. */
+export interface History {
+  /** `more`: there is more, and `onLoad` can load it. Without a history, the list is complete. */
+  state: HistoryState;
+  /** The reader comes near this end. The list calls it one time for each `more`. */
+  onLoad: () => void;
+}
+
+export interface ConversationProps<Item extends Entry = Entry> {
+  /** What was said and done, from old to new. Data only: the list finds out what is new, and draws only that. */
+  entries: readonly Item[];
+  /** The form of the answers, for example `markdown`. Without it, they are plain words. */
+  format?: TextFormat | undefined;
+  /** Draws an entry of the kind `own`. It draws again when the entry has other values. */
+  own?: ((entry: Extract<Item, OwnEntry>) => ReactNode) | undefined;
+  /** The content of an open entry. It is asked only while the entry is open and near the view. */
+  detail?: ((entry: Item | StepEntry) => ReactNode) | undefined;
+  /** A press: the `value` of an action or a fix, or the `id` of a part of a turn or of a file. */
+  onAction?: ((action: string, entry: Item | StepEntry) => void) | undefined;
+  /** What a person can do with an entry, for example copy it. It is asked only when somebody wants to do something. */
+  actions?: ((entry: Item | StepEntry) => readonly RowAction[]) | undefined;
+  onOpenChange?: ((entry: Item | StepEntry, open: boolean) => void) | undefined;
+  older?: History | undefined;
+  newer?: History | undefined;
+  /** A name for this conversation. The list then keeps its place and its open entries for the next visit. */
+  memory?: string | undefined;
+  /** Before the first entry. */
+  start?: ReactNode;
+  /** After the last entry. */
+  end?: ReactNode;
+  /** What stands below the list, for example a `Composer`. */
+  dock?: ReactNode;
+  /** A different view over the entries. The `dock` stays in use, and the list keeps its place. */
+  over?: ReactNode;
+  /** The name of the list for a screen reader. */
+  label?: string | undefined;
+  control?: Ref<ConversationControl> | undefined;
+  onAtEndChange?: ((atEnd: boolean) => void) | undefined;
+}
+
+/** What a conversation keeps for the next visit. */
+class Visit {
+  readonly near: NearMemory = nearMemory();
+  #place: NearPlace = { end: true };
+  #open: ReadonlySet<string> = new Set();
+
+  get place(): NearPlace {
+    return this.#place;
+  }
+  get open(): ReadonlySet<string> {
+    return this.#open;
+  }
+  keepPlace(place: NearPlace): void {
+    this.#place = place;
+  }
+  keepOpen(open: ReadonlySet<string>): void {
+    this.#open = open;
+  }
+}
+
+/** So many conversations keep their place. */
+const visitsKept = 50;
+const visits = new Map<string, Visit>();
+
+function visitOf(name: string | undefined): Visit {
+  if (name === undefined) return new Visit();
+  const visit = visits.get(name) ?? new Visit();
+  // The newest one is at the end of the map.
+  visits.delete(name);
+  visits.set(name, visit);
+  for (const old of visits.keys()) {
+    if (visits.size <= visitsKept) break;
+    visits.delete(old);
+  }
+  return visit;
+}
+
+/** No text is wider than this. */
+const widest = 860;
+
+function guessOf<Item extends Entry>(piece: Piece<Item>, width: number, format: TextFormat): number {
+  const room = Math.min(width, widest);
+  if (piece.kind === 'block') return format.guess(piece.block, room);
+  if (piece.kind === 'side') return 36;
+  if (piece.kind === 'slot') return 80;
+  if (piece.kind === 'detail') return 200;
+  const entry: Entry = piece.entry;
+  if (entry.kind === 'user') return guessLines(entry.text, room) * 22 + (entry.files?.length ? 60 : 34);
+  if (entry.kind === 'step') return 26;
+  if (entry.kind === 'own') return entry.height ?? 80;
+  return 36;
+}
+
+const keyOf = (piece: { key: string }): string => piece.key;
+
+/** The elements of the pieces: the children of the boxes in each message, or what has no box. */
+function elementsOf(body: HTMLElement): Element[] {
+  const all: Element[] = [];
+  for (const message of body.children) {
+    if (!message.hasAttribute('data-talk-message')) all.push(message);
+    else
+      for (const box of message.children) {
+        if (box.hasAttribute('data-talk-box')) all.push(...box.children);
+        else all.push(box);
+      }
+  }
+  return all;
+}
+
+/** The pieces in the page, in their messages and boxes. */
+function drawPieces<Item extends Entry>(
+  { pieces, messages, boxes, holders }: Plan<Item>,
+  first: number,
+  end: number,
+  drawing: Drawing<Item>,
+  names: { answer: string; steps: string },
+): ReactElement[] {
+  const all: ReactElement[] = [];
+  let at = first;
+  while (at < end) {
+    const message = messages[at] ?? '';
+    const inMessage: ReactElement[] = [];
+    while (at < end && messages[at] === message) {
+      const box = boxes[at] ?? '';
+      const holder = holders[at] ?? 'none';
+      const inBox: ReactElement[] = [];
+      while (at < end && boxes[at] === box) {
+        const piece = pieces[at];
+        const element = piece && drawPiece(piece, drawing);
+        if (element) inBox.push(element);
+        at += 1;
+      }
+      if (holder === 'none') inMessage.push(...inBox);
+      else if (holder === 'words')
+        inMessage.push(
+          <div key={box} className="nd-talk-words nd-prose nd-flow" data-compact="" data-talk-box="">
+            {inBox}
+          </div>,
+        );
+      else
+        inMessage.push(
+          // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a group of steps is no part of a form
+          <div key={box} className="nd-talk-steps nd" role="group" aria-label={names.steps} data-talk-box="">
+            {inBox}
+          </div>,
+        );
+    }
+    const [only] = inMessage;
+    const piece = pieces[at - 1];
+    const alone =
+      piece?.kind === 'side' ||
+      piece?.kind === 'slot' ||
+      (piece?.kind === 'entry' && piece.key === message && inMessage.length === 1 && isBetween(piece.entry));
+    if (alone && only) all.push(<Fragment key={message}>{only}</Fragment>);
+    else
+      all.push(
+        <article key={message} className="nd-talk-message nd" aria-label={names.answer} data-talk-message="">
+          {inMessage}
+        </article>,
+      );
+  }
+  return all;
+}
+
+const isBetween = (entry: Entry): boolean =>
+  entry.kind === 'user' || (entry.kind === 'line' && entry.border === true);
+
+/**
+ * A conversation with an assistant or an agent. Give it the entries as data, also thousands of them. It draws only what is
+ * near the view, follows the end until the reader goes up, and never moves what the reader looks at.
+ */
+export function Conversation<Item extends Entry = Entry>({
+  entries,
+  format = plainText,
+  own,
+  detail,
+  actions,
+  onAction,
+  onOpenChange,
+  older,
+  newer,
+  memory,
+  start,
+  end,
+  dock,
+  over,
+  label,
+  control,
+  onAtEndChange,
+}: ConversationProps<Item>): ReactElement {
+  useScrollMark();
+  useEffect(() => watchClicks(), []);
+  const words = useChatWords();
+  const [visit] = useState(() => visitOf(memory));
+  const [open, setOpen] = useState(visit.open);
+  // A new object says that an answer has a new block.
+  const [answers, setAnswers] = useState(() => ({ format, live: liveWords(format) }));
+  if (answers.format !== format) setAnswers({ format, live: liveWords(format) });
+  const { live } = answers;
+  const menu = useMenu();
+  const [plan] = useState(() => planner<Item>());
+
+  // Only an entry with other values is a new one.
+  const [kept, setKept] = useState(() => ({ given: entries, entries, byId: mapOf(entries) }));
+  let list = kept.entries;
+  if (kept.given !== entries) {
+    list = keepSame(kept.byId, entries);
+    const same = list.length === kept.entries.length && list.every((entry, at) => entry === kept.entries[at]);
+    if (same) list = kept.entries;
+    setKept({ given: entries, entries: list, byId: same ? kept.byId : mapOf(list) });
+  }
+
+  const { state: olderState } = older ?? {};
+  const { state: newerState } = newer ?? {};
+  const planned = useMemo(
+    () =>
+      plan({
+        entries: list,
+        open,
+        wordsOf: (entry) => answers.live.of(entry.text),
+        older: olderState,
+        newer: newerState,
+        start,
+        end,
+      }),
+    [plan, list, open, answers, olderState, newerState, start, end],
+  );
+
+  const button = useRef<(atEnd: boolean) => void>(null);
+  const near = useNearView<Piece<Item>, HTMLElement>({
+    items: planned.pieces,
+    keyOf,
+    guess: (piece, width) => guessOf(piece, width, format),
+    follow: true,
+    start: visit.place,
+    memory: visit.near,
+    elements: elementsOf,
+    // Older entries come in below their line, and the reader must not see them push the text away.
+    loose: (key) => key === olderKey || key === newerKey,
+    onAtEndChange: (atEnd) => {
+      button.current?.(atEnd);
+      if (atEnd) visit.keepPlace({ end: true });
+      onAtEndChange?.(atEnd);
+    },
+    onRest: () => {
+      visit.keepPlace(near.control.place());
+    },
+  });
+  const { view, range } = near;
+  const { first, end: last } = range;
+
+  useEffect(() => {
+    const sources = new Set<TextSource>();
+    for (const entry of list as readonly Entry[])
+      if (entry.kind === 'answer' && typeof entry.text !== 'string') sources.add(entry.text);
+    live.watch(sources, {
+      changed: () => setAnswers((now) => ({ ...now })),
+      complete: (text) => {
+        if (view.current) announce(view.current, text.slice(0, mostSaid));
+      },
+    });
+  }, [live, list, view]);
+  useEffect(() => () => live.stop(), [live]);
+
+  // Older and newer entries, as soon as their line is in the page.
+  const asked = useRef<{ older?: History | undefined; newer?: History | undefined }>({});
+  useEffect(() => {
+    const ask = (side: Side, history: History | undefined): void => {
+      if (history?.state !== 'more') {
+        asked.current[side] = undefined;
+        return;
+      }
+      const at = planned.pieces.findIndex((piece) => piece.kind === 'side' && piece.side === side);
+      if (at < first || at >= last || asked.current[side]) return;
+      asked.current[side] = history;
+      history.onLoad();
+    };
+    ask('older', older);
+    ask('newer', newer);
+  }, [older, newer, planned, first, last]);
+
+  const toggle = (id: string, next = !open.has(id)): void => {
+    const entry = planned.byId.get(id);
+    if (next === open.has(id)) return;
+    const now = new Set(open);
+    if (next) now.add(id);
+    else now.delete(id);
+    visit.keepOpen(now);
+    setOpen(now);
+    if (entry) onOpenChange?.(entry, next);
+  };
+  useImperativeHandle(control, () => ({
+    toEnd: near.control.toEnd,
+    goTo: (id, options) => {
+      const piece = planned.pieces.find((one) => 'entry' in one && one.entry.id === id);
+      return piece !== undefined && near.control.goTo(piece.key, options);
+    },
+    open: toggle,
+  }));
+
+  const run = (value: string, id: string): void => {
+    const entry = planned.byId.get(id);
+    if (entry) onAction?.(value, entry);
+  };
+  const press = ({ target }: MouseEvent): void => {
+    const part = target instanceof Element ? target.closest<HTMLElement>('[data-act]') : null;
+    const act = part?.dataset['act'];
+    if (act === undefined) return;
+    const id = part?.dataset['id'] ?? '';
+    if (act === opens) toggle(id);
+    else if (act === 'older') older?.onLoad();
+    else if (act === 'newer') newer?.onLoad();
+    else run(act, id);
+  };
+
+  const names = { answer: words.assistantMessage, steps: words.steps };
+  const covered = isThere(over);
+  const toEnd = (
+    <ToEnd
+      change={button}
+      hidden={covered}
+      onPress={() => {
+        near.control.toEnd();
+        // The button goes away, and the focus must not go to the start of the page.
+        view.current?.focus({ preventScroll: true });
+      }}
+    />
+  );
+  return (
+    <div className="nd-talk nd-chat nd">
+      <section
+        ref={view}
+        className="nd-talk-view nd"
+        // oxlint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- the keyboard must be able to scroll the list
+        tabIndex={0}
+        aria-label={label ?? words.conversation}
+      >
+        {/* oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- one listener for the buttons in it */}
+        <div ref={near.body} className="nd-talk-list nd" onClick={press}>
+          {drawPieces(planned, first, last, { format, own, detail, menu: actions && menu }, names)}
+        </div>
+      </section>
+      {actions ? (
+        <RowTools
+          list={near.body}
+          menu={menu}
+          actionsOf={(id) => {
+            const entry = planned.byId.get(id);
+            return entry ? actions(entry) : [];
+          }}
+          onAction={run}
+        />
+      ) : null}
+      {covered ? <Over view={view}>{over}</Over> : null}
+      {isThere(dock) ? (
+        <div className="nd-talk-dock nd" data-nd-dock="">
+          {toEnd}
+          {dock}
+        </div>
+      ) : (
+        toEnd
+      )}
+    </div>
+  );
+}
+
+/** A screen reader says so many letters of an answer that is complete. All of it is in the page. */
+const mostSaid = 600;
+
+const isThere = (part: ReactNode): boolean => part !== undefined && part !== null && part !== false;
+
+const mapOf = <Item extends Entry>(entries: readonly Item[]): ReadonlyMap<string, Item> =>
+  new Map(entries.map((entry) => [entry.id, entry]));
+
+/** The button to the end. It changes without a new list. */
+function ToEnd({
+  change,
+  hidden,
+  onPress,
+}: {
+  change: Ref<(atEnd: boolean) => void>;
+  hidden: boolean;
+  onPress: () => void;
+}): ReactElement | null {
+  const words = useChatWords();
+  const [atEnd, setAtEnd] = useState(true);
+  useImperativeHandle(change, () => setAtEnd);
+  return atEnd || hidden ? null : (
+    <button type="button" className="nd-talk-jump nd" aria-label={words.toNewest} onClick={onPress}>
+      <ArrowDownIcon />
+    </button>
+  );
+}
