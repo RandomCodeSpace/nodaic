@@ -32,8 +32,9 @@ export async function stay(parts: Partial<Record<string, ReactElement>>, time = 
   // Some parts draw only at the end of the page, for example a toast.
   if (gone.filter(([, all]) => all.length > 0).length < gone.length / 2)
     throw new Error('Nothing to look at');
-  // React holds the last tree until it draws again.
-  await comeAndGo(<p>Other</p>, time);
+  // React holds the last tree until it draws again, and the browser holds the last field that had the focus.
+  // oxlint-disable-next-line jsx-a11y/no-autofocus -- it takes this place from a field of a part
+  await comeAndGo(<input aria-label="Other" autoFocus />, time);
   await comeAndGo(<p>Other</p>, time);
   await collect();
   await collect();

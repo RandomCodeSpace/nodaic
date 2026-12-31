@@ -6,7 +6,7 @@
 
     /* The names in the frame stand at the edge of the names outside of it. */
     &[data-risk] {
-      margin-inline: calc(-1rem - 1px);
+      margin-inline: -1rem;
       border: 1px solid color-mix(in srgb, var(--nd-warning) 38%, transparent);
       border-radius: var(--nd-radius-l);
       overflow: clip;
@@ -20,7 +20,7 @@
     min-block-size: 2.75rem;
 
     .nd-settings[data-risk] > & {
-      padding-inline: 1rem;
+      padding-inline: calc(1rem - 1px);
 
       & > .nd-icon {
         color: var(--nd-warning);
@@ -133,7 +133,7 @@
 
     .nd-settings[data-risk] > & {
       margin-inline: 0;
-      padding-inline: 1rem;
+      padding-inline: calc(1rem - 1px);
     }
   }
 

@@ -38,8 +38,8 @@ export interface PathFieldProps<Label extends string = string> extends Omit<
 
 /** The least room for the words of the person, in CSS pixels. */
 const forWords = 112;
-/** The width of the button for the parts without room, with its space. */
-const forMore = 30;
+/** The width of the button for the parts without room, with its space. For a finger it is wider. */
+const forMore = (): number => (matchMedia('(pointer: coarse)').matches ? 44 : 30);
 
 /** The last part can already be cut, so the words in it count and not only the box. */
 function widthOf(part: HTMLElement): number {
@@ -62,7 +62,7 @@ function useAway(root: RefObject<HTMLElement | null>, parts: readonly PathPart[]
             : [...field.querySelectorAll<HTMLElement>('.nd-path-part')].map(widthOf);
         // A part that nobody sees has no width. The observer tells when it has one.
         if (!widths.some((width) => width > 0)) return last;
-        const away = awayFor(widths, field.clientWidth - forWords, forMore);
+        const away = awayFor(widths, field.clientWidth - forWords, forMore());
         return last?.path === path && last.away === away ? last : { path, widths, away };
       });
     };
