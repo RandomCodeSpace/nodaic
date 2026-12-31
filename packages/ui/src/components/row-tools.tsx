@@ -75,12 +75,13 @@ export interface RowToolsProps {
   /** The menu of all rows. A row gets `menu.area(key)`, and a button in it gets `menu.button(key)`. */
   menu: MenuLink;
   actionsOf: (key: string) => readonly ItemAction[];
-  /** A few words before the buttons, for example the time of a message. */
-  noteOf?: ((key: string) => string | undefined) | undefined;
+  /** A few words before the buttons, for example the time of a message. `title` is their tip. */
+  noteOf?: ((key: string) => { text: string; title?: string } | undefined) | undefined;
   size?: ToolSize | ((key: string) => ToolSize) | undefined;
   /** The button of the menu. `alone`: only if no action is in the row, because the row opens the same menu. */
   more?: 'always' | 'alone' | undefined;
-  onAction: (value: string, key: string) => void;
+  /** `target` is the button of the press, or the row for a press in its menu. */
+  onAction: (value: string, key: string, target: HTMLElement | null) => void;
 }
 
 const row = (target: EventTarget | null): HTMLElement | null =>
@@ -179,7 +180,10 @@ export function RowTools({
 
   const run = async (action: ItemAction, own: string, button: HTMLElement | null): Promise<void> => {
     const at = button ?? list.current;
-    if (await runAction(action, at, words.copied, () => onAction(action.value, own))) setCopied(action.value);
+    const target =
+      button ?? list.current?.querySelector<HTMLElement>(`[${rowAttribute}="${CSS.escape(own)}"]`);
+    if (await runAction(action, at, words.copied, () => onAction(action.value, own, target ?? null)))
+      setCopied(action.value);
   };
   const note = key === undefined ? undefined : noteOf?.(key);
   const all = key === undefined ? [] : actionsOf(key);
@@ -190,7 +194,11 @@ export function RowTools({
       {place && key !== undefined
         ? createPortal(
             <>
-              {note === undefined ? null : <span className="nd-row-tools-note nd">{note}</span>}
+              {note === undefined ? null : (
+                <span className="nd-row-tools-note nd" title={note.title}>
+                  {note.text}
+                </span>
+              )}
               <QuickButtons
                 actions={quick}
                 size={own}
@@ -274,12 +282,13 @@ export function RowButtons({
   onAction,
 }: {
   actions: readonly ItemAction[];
-  onAction: (value: string) => void;
+  onAction: (value: string, target: HTMLElement) => void;
 }): ReactElement {
   const words = useWords();
   const [copied, setCopied] = useState<string>();
   const run = async (action: ItemAction, button: HTMLElement): Promise<void> => {
-    if (await runAction(action, button, words.copied, () => onAction(action.value))) setCopied(action.value);
+    if (await runAction(action, button, words.copied, () => onAction(action.value, button)))
+      setCopied(action.value);
   };
   return (
     <QuickButtons
