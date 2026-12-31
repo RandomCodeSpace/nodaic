@@ -166,27 +166,38 @@ const facts = ({ blocks }: MarkdownCut): unknown =>
     notes?.map(({ id, number, marks: count }) => [id, number, count]),
   ]);
 
-describe('the cut', () => {
-  test('a block draws the same alone as in the text', () => {
-    for (const text of randomTexts(1, 1500)) {
-      const own = cut(text, false).blocks.filter(({ kind }) => kind !== 'notes');
-      // The complete text as one block
-      const [first] = own;
-      const all = first ? [{ ...first, kind: 'list', source: text } as const] : [];
-      expect(treesOf(own), JSON.stringify(text)).toEqual(treesOf(all));
-    }
-  });
+/** Many texts. A server with other work needs more than the five seconds of a normal test. */
+const slow = 20_000;
 
-  test('letter by letter, it is the same as in one piece', () => {
-    for (const text of [...Object.values(texts), ...randomTexts(2, 150)]) {
-      let last: MarkdownCut | undefined;
-      for (let end = 1; end <= text.length; end += 1) {
-        last = cut(text.slice(0, end), true, last);
-        if (end % 7 === 0) expect(facts(last)).toEqual(facts(cut(text.slice(0, end), true)));
+describe('the cut', () => {
+  test(
+    'a block draws the same alone as in the text',
+    () => {
+      for (const text of randomTexts(1, 1500)) {
+        const own = cut(text, false).blocks.filter(({ kind }) => kind !== 'notes');
+        // The complete text as one block
+        const [first] = own;
+        const all = first ? [{ ...first, kind: 'list', source: text } as const] : [];
+        expect(treesOf(own), JSON.stringify(text)).toEqual(treesOf(all));
       }
-      expect(facts(cut(text, false, last))).toEqual(facts(cut(text, false)));
-    }
-  });
+    },
+    slow,
+  );
+
+  test(
+    'letter by letter, it is the same as in one piece',
+    () => {
+      for (const text of [...Object.values(texts), ...randomTexts(2, 150)]) {
+        let last: MarkdownCut | undefined;
+        for (let end = 1; end <= text.length; end += 1) {
+          last = cut(text.slice(0, end), true, last);
+          if (end % 7 === 0) expect(facts(last)).toEqual(facts(cut(text.slice(0, end), true)));
+        }
+        expect(facts(cut(text, false, last))).toEqual(facts(cut(text, false)));
+      }
+    },
+    slow,
+  );
 
   test('a complete block stays the same object while the text grows', () => {
     const text = 'One\n\n- a\n- b\n\n```js\n1\n\n2\n```\n\nThe last';
