@@ -405,6 +405,37 @@ test('the head of a group can be a row with its own press', async () => {
   await expectNoFaults();
 });
 
+/** How much more red than green the ground has. */
+function redOf(element: HTMLElement): number {
+  const canvas = document.createElement('canvas').getContext('2d');
+  if (!canvas) throw new Error('No canvas');
+  canvas.fillStyle = getComputedStyle(element).backgroundColor;
+  canvas.fillRect(0, 0, 1, 1);
+  const [red = 0, green = 0] = canvas.getImageData(0, 0, 1, 1).data;
+  return red - green;
+}
+
+test('a row that needs a look has an area in its color, also below the pointer', async () => {
+  setLook('paper', 'light');
+  await render(
+    <RowList label="Agents">
+      <Row onClick={() => undefined} tone="danger" detail="The tool is not there." end="1m">
+        Run the tests
+      </Row>
+      <Row onClick={() => undefined} end="1m">
+        Read
+      </Row>
+    </RowList>,
+  );
+  const [failed, plain] = [...document.querySelectorAll<HTMLElement>('.nd-row')];
+  if (!failed || !plain) throw new Error('No rows');
+  expect(redOf(failed)).toBeGreaterThan(20);
+  await userEvent.hover(failed);
+  expect(redOf(failed)).toBeGreaterThan(20);
+  expect(redOf(plain)).toBeLessThan(5);
+  await expectNoFaults();
+});
+
 test('a row that opens a menu shows its state', async () => {
   await render(
     <Menu trigger={<Row onClick={nothing}>Account</Row>}>

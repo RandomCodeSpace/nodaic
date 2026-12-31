@@ -757,7 +757,7 @@ function Last({ meter, signs, tip }: Pick<RowItem, 'meter' | 'signs'> & { tip: s
         ? { 'aria-hidden': true }
         : { role: 'img', 'aria-label': name, 'data-name': name, [tipAttribute]: tip })}
     >
-      {meter ? <SegmentMeter decorative states={meter.states} items={meter.items} /> : null}
+      {meter ? <SegmentMeter decorative sorted size="s" states={meter.states} items={meter.items} /> : null}
       {meter?.text}
       {signs?.map(({ label, icon, text }) => (
         <Fragment key={label}>{icon ?? text}</Fragment>

@@ -55,7 +55,7 @@ test.each(Object.entries(parts).filter(([name]) => !['BackProvider', 'Translatio
   async (_, part) => {
     const target = createRef<Element>();
     await render(cloneElement(part, { ref: target }));
-    expect(target.current).toBeInstanceOf(HTMLElement);
+    expect(target.current).toBeInstanceOf(Element);
   },
 );
 

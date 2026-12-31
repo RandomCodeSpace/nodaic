@@ -1,0 +1,20 @@
+import { useMemo } from 'react';
+import { countText } from './count-text.ts';
+import { useWords, type BaseWords } from './words.tsx';
+
+/** The texts of the parts that show the work of a person or a program. They are not in `words.tsx`, as those of a diff. */
+const english = {
+  filesMore: (count: number): string => `Show ${countText(count)} more`,
+  taskDone: 'Done',
+  taskOpen: 'Not started',
+  taskRunning: 'Running',
+  taskWaiting: 'Waiting',
+  tasksDone: (count: number): string => `${countText(count)} done`,
+};
+
+export type WorkWords = typeof english;
+
+export function useWorkWords(): BaseWords & WorkWords {
+  const words = useWords();
+  return useMemo(() => ({ ...english, ...words }), [words]);
+}

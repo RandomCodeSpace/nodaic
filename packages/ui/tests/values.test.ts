@@ -66,6 +66,7 @@ const numbers = [
   'attempt',
   'height',
   'limit',
+  'most',
   'delay',
   'openDelay',
   'closeDelay',

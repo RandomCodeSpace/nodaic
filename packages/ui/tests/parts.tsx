@@ -276,6 +276,29 @@ export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<E
     />
   ),
   Dot: <ui.Dot tone="danger" label="Failed" />,
+  TaskList: (
+    <ui.TaskList
+      label="Tasks"
+      defaultOpen
+      tasks={[
+        { id: 'a', title: 'Read the page', state: 'done', end: '14:02' },
+        { id: 'b', title: 'Check the colors', state: 'running' },
+        { id: 'c', title: 'Run the tests', state: 'waiting', detail: 'Waits for: Check the colors' },
+        { id: 'd', title: 'Write the answer', state: 'open' },
+      ]}
+    />
+  ),
+  ChangedFiles: (
+    <ui.ChangedFiles
+      label="Changes"
+      current="src/theme.css"
+      onOpen={() => undefined}
+      files={[
+        { path: 'src/page.html', added: 12, removed: 3 },
+        { path: 'src/theme.css', added: 1, removed: 0 },
+      ]}
+    />
+  ),
   StateIcon: <ui.StateIcon icon={<ui.SparkIcon />} tone="work" label="Works" />,
   Drawer: (
     <ui.Drawer defaultOpen trigger={<ui.Button>Details</ui.Button>} title="Details">

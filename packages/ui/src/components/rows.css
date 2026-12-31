@@ -458,12 +458,8 @@
     }
 
     & > .nd-segment-meter {
-      max-inline-size: 3.5rem;
       margin-inline-end: 0.125rem;
-
-      & > .nd-meter-part {
-        overflow: visible;
-      }
+      overflow: visible;
     }
 
     & > .nd-icon {
@@ -471,7 +467,8 @@
       font-size: 0.8125rem;
     }
 
-    & > svg {
+    /* TRAP: the bar is also an `svg`, and it has its own size. */
+    & > svg:not(.nd-segment-meter) {
       flex: none;
       overflow: visible;
       inline-size: 0.8125rem;

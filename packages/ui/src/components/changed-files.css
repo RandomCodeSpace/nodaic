@@ -1,0 +1,134 @@
+@layer nodaic.parts {
+  .nd-changed {
+    display: grid;
+    margin: 0;
+    padding: 0;
+    color: var(--nd-ink);
+    font-size: var(--nd-text-s);
+    font-variant-numeric: tabular-nums;
+    line-height: 1.25rem;
+    list-style: none;
+  }
+
+  /* It holds the toolbar while the pointer or the focus is on it. */
+  .nd-changed-item {
+    position: relative;
+  }
+
+  /* The toolbar stands over the bar and the numbers, so they go away for this time. Nothing moves. */
+  .nd-changed-item[data-nd-row-used] :is(.nd-changed-count, .nd-changed-bar) {
+    visibility: hidden;
+  }
+
+  /* The numbers have columns of their own, so that a person can compare them. A long number makes its column wider. */
+  .nd-changed-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(1.875rem, auto) minmax(1.625rem, auto) auto;
+    column-gap: 0.25rem;
+    align-items: center;
+    box-sizing: border-box;
+    inline-size: 100%;
+    min-block-size: 1.75rem;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: var(--nd-radius-s);
+    background: none;
+    color: inherit;
+    font: inherit;
+    font-variant-numeric: inherit;
+    text-align: start;
+
+    &:is(button) {
+      padding-inline: 0.375rem;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    @media (hover: hover) {
+      &:is(button):hover {
+        background: var(--nd-fill);
+      }
+    }
+
+    &[aria-current] {
+      background: var(--nd-row-selected);
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--nd-focus);
+      outline-offset: -2px;
+    }
+
+    @media (pointer: coarse) {
+      min-block-size: 2.75rem;
+    }
+  }
+
+  .nd-changed-name {
+    overflow: hidden;
+    font-family: var(--nd-font-mono);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .nd-changed-folder {
+    color: var(--nd-dim);
+    font-family: var(--nd-font);
+  }
+
+  .nd-changed-count {
+    font-weight: var(--nd-weight-strong);
+    text-align: end;
+
+    &[data-side='added'] {
+      color: var(--nd-added);
+    }
+
+    &[data-side='removed'] {
+      color: var(--nd-removed);
+    }
+  }
+
+  .nd-changed-bar {
+    margin-inline-start: 0.375rem;
+    border-radius: 0.125rem;
+    shape-rendering: crispEdges;
+
+    &:is([dir='rtl'] *) {
+      scale: -1 1;
+    }
+  }
+
+  .nd-changed-part {
+    forced-color-adjust: none;
+
+    &[data-side='added'] {
+      fill: var(--nd-success-point);
+    }
+
+    &[data-side='removed'] {
+      fill: var(--nd-danger-point);
+    }
+  }
+
+  .nd-changed-more {
+    min-block-size: 1.75rem;
+    padding: 0 0.375rem;
+    border: 0;
+    border-radius: var(--nd-radius-s);
+    background: none;
+    color: var(--nd-link);
+    font: inherit;
+    cursor: pointer;
+
+    &:focus-visible {
+      outline: 2px solid var(--nd-focus);
+      outline-offset: 0;
+    }
+
+    @media (pointer: coarse) {
+      min-block-size: 2.75rem;
+    }
+  }
+}

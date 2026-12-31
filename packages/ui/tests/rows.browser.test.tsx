@@ -187,7 +187,7 @@ const kinds: RowSection[] = [
           text: 'Which of the two queues may stop for one minute?',
           more: 'staging',
         },
-        meter: { states: [doneState], items: ['done', 'done'], text: '2 of 2' },
+        meter: { states: [doneState], items: ['done', 'done', 'done', 'done'], text: '4 of 4' },
         signs: [
           { icon: <CircleCrossIcon />, label: 'Draft' },
           { text: '+2', label: 'Two more' },
@@ -226,6 +226,8 @@ test.for(['paper', 'transit'])(
     expect(state && state.scrollWidth > state.clientWidth).toBe(true);
     expect(last && last.scrollWidth <= last.clientWidth).toBe(true);
     expect(last?.getBoundingClientRect().top).toBe(state?.getBoundingClientRect().top);
+    const { width: far, height: thick } = last?.querySelector('svg')?.getBoundingClientRect() ?? {};
+    expect([far, thick]).toEqual([54, 4]);
     expect(last?.getBoundingClientRect().right).toBeCloseTo(time?.getBoundingClientRect().right ?? 0, 0);
     await expectNoFaults();
   },
@@ -240,7 +242,7 @@ test('a screen reader hears the title, the state and the time', async () => {
   await expect
     .element(
       page.getByRole('button', {
-        name: /^Row 9 Needs an answer, Which .* staging, notes 2 of 2, Draft, Two more \d+m$/,
+        name: /^Row 9 Needs an answer, Which .* staging, notes 4 of 4, Draft, Two more \d+m$/,
       }),
     )
     .toBeVisible();

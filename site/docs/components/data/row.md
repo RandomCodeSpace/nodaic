@@ -91,6 +91,10 @@ With `fixed`, its title is only a text. With `head`, a `Row` with its own press 
 
 `look="strong"` is for a row that is new or needs a person. `look="quiet"` is for a row with nothing left to do.
 
+`tone="danger"` gives one row a light area in the color of a failure, and `tone="attention"` in the color of a question. Use it
+for one row that a person must see first, and say the reason in `detail`. In a list where many rows have a state, use
+[Rows](rows.md).
+
 ## Use the keyboard
 
 A `RowList` is one tab stop. Put a `RowArea` around some lists and single rows, and all of them together are one tab stop.

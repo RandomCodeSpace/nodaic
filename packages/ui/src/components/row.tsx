@@ -106,6 +106,8 @@ interface RowBase<Action extends string> {
   look?: 'plain' | 'strong' | 'quiet';
   /** A long text goes to a second line, and is cut there. With `all`, it is never cut. */
   wrap?: boolean | 'all';
+  /** A light area in this color, for one row that needs a look, for example because it failed. The words must say it too. */
+  tone?: 'danger' | 'attention' | undefined;
   /** This row is the chosen one. `quiet` is for a second list on a page, where one strong choice is enough. */
   chosen?: boolean | 'quiet';
   /** What a screen reader says for a chosen row: this one, this page, this place, or pressed. */
@@ -190,6 +192,7 @@ export const Row = withRef(function Row<Action extends string>(
     level = 0,
     look = 'plain',
     wrap = false,
+    tone,
     chosen = false,
     chosenAs = 'current',
     highlighted = false,
@@ -398,6 +401,7 @@ export const Row = withRef(function Row<Action extends string>(
     'data-beside': beside ? '' : undefined,
     'data-wrap': wrap === 'all' ? 'all' : wrap ? '' : undefined,
     'data-look': look === 'strong' || look === 'quiet' ? look : undefined,
+    'data-wash': tone === 'danger' || tone === 'attention' ? tone : undefined,
     'data-chosen': chosen === 'quiet' ? 'quiet' : chosen ? '' : undefined,
     'data-highlighted': highlighted ? '' : undefined,
     // Buttons that are always there need no hidden place.

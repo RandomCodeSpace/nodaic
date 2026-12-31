@@ -3,6 +3,7 @@
 import { createWords } from './create-words.tsx';
 import type { CodeWords } from './code-words.ts';
 import type { DiffWords } from './diff-words.ts';
+import type { WorkWords } from './work-words.ts';
 
 /** The texts that the components have of their own. */
 export const english = {
@@ -91,7 +92,9 @@ export const english = {
 /** The texts that each component loads. The large components have a file of their own. */
 export type BaseWords = typeof english;
 
-export type Words = BaseWords & DiffWords & CodeWords;
+export type Words = BaseWords & DiffWords & CodeWords & WorkWords;
 
 /** Gives the components below it their texts in a different language. */
-export const { Translation, useWords } = createWords<BaseWords & Partial<DiffWords & CodeWords>>(english);
+export const { Translation, useWords } = createWords<BaseWords & Partial<DiffWords & CodeWords & WorkWords>>(
+  english,
+);

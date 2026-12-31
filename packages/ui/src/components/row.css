@@ -93,6 +93,20 @@
       --nd-row-tool: 2.75rem;
     }
 
+    /* One row that needs a look, for example because it failed. Its words must say it too. */
+    &[data-wash] {
+      --nd-row-wash: var(--nd-danger-wash);
+      --nd-over: var(--nd-row-wash);
+      --nd-row-hover: color-mix(in srgb, var(--nd-row-wash) 94%, var(--nd-ink));
+      background: var(--nd-over);
+      box-shadow: inset 0 0 0 var(--nd-note-line) var(--nd-danger);
+    }
+
+    &[data-wash='attention'] {
+      --nd-row-wash: var(--nd-attention-wash);
+      box-shadow: inset 0 0 0 var(--nd-note-line) var(--nd-attention);
+    }
+
     /* A line at the start and a surface: it must be clear without a color, and on a dim screen. */
     &[data-chosen] {
       --nd-over: var(--nd-row-selected);
@@ -202,7 +216,7 @@
     .nd-row:not([data-chosen]):has(
         > .nd-row-main:is(button, a):not(:disabled, [aria-disabled='true'])
       ):hover {
-      --nd-over: var(--nd-fill);
+      --nd-over: var(--nd-row-hover, var(--nd-fill));
       background: var(--nd-over);
     }
   }
@@ -214,7 +228,7 @@
   }
 
   .nd-row:not([data-chosen]):has(> .nd-row-main:is(button, a):not(:disabled, [aria-disabled='true']):active) {
-    --nd-over: var(--nd-fill-hover);
+    --nd-over: var(--nd-row-hover, var(--nd-fill-hover));
     background: var(--nd-over);
   }
 
