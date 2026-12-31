@@ -120,7 +120,10 @@ interface ComposerBase extends Omit<NativeProps<'form'>, 'children' | 'defaultVa
   size?: 'medium' | 'large';
   /** How many lines the empty field has, for example 4 on a page for a new message. It grows with the text. */
   rows?: (typeof rowCounts)[number] | undefined;
-  /** The text and the buttons are in one line of 44 px, for example in a panel. A question never has this form. */
+  /**
+   * The text and the buttons are in one line of 44 px, for example in a panel. From about 30rem, `live` is at the start of this
+   * line. A question never has this form.
+   */
   inline?: boolean;
   /** The files that wait, for example `FileCard`, which is small and flat here. With a file, an empty text can be sent. */
   attachments?: ReactNode;
@@ -483,7 +486,7 @@ export const Composer = withRef(function Composer(
       data-raised={raised ? '' : undefined}
       data-off={looksOff ? '' : undefined}
       data-by-key={byKey ? '' : undefined}
-      data-inline={inline && !ask ? '' : undefined}
+      data-inline={inline && !ask ? (live ? 'live' : '') : undefined}
       data-size={size === 'large' || size === 'medium' ? size : undefined}
       onSubmit={(event: FormEvent) => {
         event.preventDefault();

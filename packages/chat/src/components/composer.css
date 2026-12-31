@@ -85,7 +85,7 @@
     --nd-draft-lines: 1;
   }
 
-  .nd-composer[data-ask] {
+  .nd-composer:is([data-ask], [data-inline='live']) {
     container: nd-composer / inline-size;
   }
 
@@ -362,6 +362,12 @@
     & > .nd-composer-above {
       flex: 1 0 100%;
       min-inline-size: 0;
+
+      /* Below it stands what works now, in the line of the text: see `composer-live.css`. */
+      @container nd-composer (inline-size >= 30rem) {
+        order: -1;
+        margin-block-end: 0.25rem;
+      }
     }
 
     & > .nd-composer-field {

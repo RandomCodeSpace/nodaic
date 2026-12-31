@@ -5,6 +5,8 @@
     --nd-live-wash: var(--nd-work-wash);
     --nd-live-line: var(--nd-work);
     --nd-live-text: var(--nd-work-text);
+    /* From the content of the field to the line around it: the space and the clear border */
+    --nd-live-edge: calc(0.375rem + 1px);
     container: nd-live / inline-size;
     min-inline-size: 0;
     margin: calc(0px - var(--nd-composer-pad, 0.375rem) - 1px) calc(-0.375rem - 1px) 0.125rem;
@@ -53,6 +55,7 @@
 
     /* Here, the border shows. */
     @media (forced-colors: active) {
+      --nd-live-edge: 0.375rem;
       margin: calc(0px - var(--nd-composer-pad, 0.375rem)) -0.375rem 0.125rem;
     }
   }
@@ -232,6 +235,81 @@
 
     .nd-live-far > .nd-segment-meter {
       max-inline-size: 4.5rem;
+    }
+  }
+
+  /*
+   * In a field of one line with room, it is the start of this line, as wide as its words. What it opens, the counts and the parts
+   * above the text have lines of their own. The ground goes to the edge of the field, and to the line above it.
+   */
+  @container nd-composer (inline-size >= 30rem) {
+    .nd-composer[data-inline] > .nd-live {
+      display: contents;
+    }
+
+    .nd-composer[data-inline] > .nd-live > :is(.nd-live-detail, .nd-live-counts) {
+      order: -1;
+      flex: 1 0 calc(100% + 0.75rem + 2px);
+      box-sizing: border-box;
+      min-inline-size: 0;
+      margin: calc(1px - var(--nd-live-edge)) calc(0px - var(--nd-live-edge)) 0.25rem;
+    }
+
+    .nd-composer[data-inline] > .nd-live > .nd-live-counts {
+      border-block: 0 solid color-mix(in srgb, var(--nd-live-line) 16%, var(--nd-surface));
+      border-block-end-width: 1px;
+      border-radius: inherit;
+    }
+
+    .nd-composer[data-inline] > .nd-live > .nd-live-row {
+      flex: 0 1 auto;
+      align-self: stretch;
+      align-items: flex-end;
+      min-inline-size: 0;
+      max-inline-size: 50%;
+      margin-block: calc(1px - var(--nd-live-edge));
+      margin-inline-start: calc(0px - var(--nd-live-edge));
+      padding-inline-end: 0.5rem;
+      border-inline-end: 1px solid color-mix(in srgb, var(--nd-live-line) 16%, var(--nd-surface));
+      border-start-start-radius: var(--nd-radius-window);
+      border-end-start-radius: var(--nd-radius-window);
+      corner-shape: var(--nd-corner);
+      background: color-mix(in srgb, var(--nd-live-wash) 45%, var(--nd-surface));
+    }
+
+    /* Something stands above it. A part that draws nothing does not count. */
+    .nd-composer[data-inline] > .nd-live[data-open] > .nd-live-row,
+    .nd-composer[data-inline]
+      > .nd-live:has(
+        > .nd-live-counts,
+        + .nd-composer-above > .nd-composer-over > :not(.nd-composer-files:empty)
+      )
+      > .nd-live-row {
+      border-start-start-radius: 0;
+    }
+
+    /* The last line of a longer text, where the buttons are */
+    .nd-composer[data-inline] .nd-live-line,
+    .nd-composer[data-inline] .nd-live-far {
+      flex: 0 1 auto;
+      block-size: calc(var(--nd-control) + 0.75rem);
+      padding-inline-end: 0.25rem;
+    }
+
+    .nd-composer[data-inline] .nd-live-far {
+      flex: none;
+      padding-inline-start: 0.25rem;
+
+      & > .nd-segment-meter {
+        display: none;
+      }
+    }
+
+    /* Beside a count there is no room for the text of now. The name of the line still has it. */
+    .nd-composer[data-inline] .nd-live-row:has(> .nd-live-far) .nd-live-text {
+      position: absolute;
+      inline-size: 1px;
+      clip: rect(0 0 0 0);
     }
   }
 
