@@ -23,6 +23,7 @@ import { useHidden } from './use-hidden.ts';
 import { useLayoutEffect } from './use-layout-effect.ts';
 import { viewerCode } from './viewer-code.ts';
 import { ViewerContext, type OpeningProps } from './viewer-context.ts';
+import { WaitMark } from './wait-mark.tsx';
 import { titleOf } from './window-head.tsx';
 import { Window } from './window.tsx';
 import { useWords } from './words.tsx';
@@ -61,13 +62,18 @@ export function ViewerOpening({
   const { shown } = state;
   const code = viewerCode.use(shown);
   const waits = shown && !(code && ready);
-  const latest = useRef(state);
+  /** Safari gives no focus to a pressed picture. Then only the last place of the focus says which one it is. */
+  const control = (): HTMLElement | null => {
+    const final = finalOf(finalFocus);
+    return (typeof final === 'object' ? final.current : null) ?? opener.current;
+  };
+  const latest = useRef({ state, control });
   useLayoutEffect(() => {
-    latest.current = state;
+    latest.current = { state, control };
   });
   // The viewer takes the focus. A person who does something else now must not lose the next keys to it.
   useEffect(
-    () => (waits ? onSomethingElse(() => void latest.current.change(false, 'other')) : undefined),
+    () => (waits ? onSomethingElse(() => void latest.current.state.change(false, 'other')) : undefined),
     [waits],
   );
   const lost = words.loadingFailed;
@@ -76,14 +82,14 @@ export function ViewerOpening({
     let isWaiting = true;
     const wait = async (): Promise<void> => {
       if ((await viewerCode.load()) || !isWaiting) return;
-      latest.current.change(false, 'other');
-      say(opener.current, lost);
+      latest.current.state.change(false, 'other');
+      say(latest.current.control(), lost);
     };
     void wait();
     return () => {
       isWaiting = false;
     };
-  }, [waits, opener, lost]);
+  }, [waits, lost]);
   useHidden(() => {
     if (waits) state.change(false, 'hidden');
   });
@@ -94,6 +100,7 @@ export function ViewerOpening({
   if (!visible && full !== undefined) setFull(undefined);
   // The place hears the button for a viewer in it, and a window over all is not in the place.
   useBackButton(visible && full === true, () => void state.leave('back'));
+  if (waits) return <WaitMark of={control} />;
   if (!visible || !code || full === undefined) return null;
 
   const picture = pictures?.[index];
@@ -162,7 +169,10 @@ function InPlace({ state, opener, finalFocus, box, children }: InPlaceProps): Re
         const final = finalOf(latest.current.finalFocus);
         if (!isGone() || final === false || !focusIsNowhere()) return;
         const wanted = typeof final === 'function' ? final() : final?.current;
-        [wanted, opener.current].find(isUsable)?.focus({ preventScroll: true });
+        const control = [wanted, opener.current].find(isUsable);
+        if (control) control.focus({ preventScroll: true });
+        // For example the message with the picture is gone.
+        else place?.focus();
       });
     },
     [opener, isGone],

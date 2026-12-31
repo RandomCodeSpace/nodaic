@@ -403,6 +403,14 @@ describe('a press before the code is here', () => {
     if (opens) await expect.element(page.getByRole('menuitem', { name: 'Remove Thread 3' })).toBeVisible();
   });
 
+  test('and then a step of the wheel opens nothing', async () => {
+    await render(<Actions />);
+    await button.click();
+    button.element().dispatchEvent(new WheelEvent('wheel', { deltaY: 9, bubbles: true }));
+    await come();
+    expect(menus()).toBe(0);
+  });
+
   test('of a second button opens only that one', async () => {
     await render(<Rows />);
     await page.getByRole('button', { name: 'Row a' }).click();

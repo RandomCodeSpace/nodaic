@@ -3,7 +3,7 @@ import { beforeEach, expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import type * as Late from '../src/components/late.ts';
-import { ProseImage, ViewerPlace } from '../src/index.ts';
+import { Lightbox, ProseImage, ViewerPlace } from '../src/index.ts';
 import { setLook } from './setup.ts';
 
 const network = vi.hoisted(() => ({ asked: 0, come: (): void => undefined, fail: (): void => undefined }));
@@ -32,6 +32,47 @@ const after = async (time: number): Promise<void> => new Promise((done) => setTi
 beforeEach(async () => {
   setLook('paper', 'light');
   await page.viewport(800, 700);
+});
+
+test('says after 300 ms that it waits, and something else ends the wish', async () => {
+  await render(
+    <ViewerPlace>
+      <ProseImage src={src} alt="Sales" />
+      <button type="button">Other</button>
+      <Lightbox label="Open" images={[{ src, alt: 'Costs' }]} />
+    </ViewerPlace>,
+  );
+  const open = page.getByRole('button', { name: 'Open', exact: true });
+  const ends: [string, () => unknown][] = [
+    [
+      'a step of the wheel',
+      () => open.element().dispatchEvent(new WheelEvent('wheel', { deltaY: 9, bubbles: true })),
+    ],
+    ['a key', () => userEvent.keyboard('x')],
+    ['a press at a different place', () => page.getByRole('button', { name: 'Other' }).click()],
+  ];
+  // The picture has its own size.
+  await expect.poll(() => picture.element().getBoundingClientRect().width).toBeLessThan(100);
+  for (const control of [picture, open])
+    for (const [name, end] of ends) {
+      const { width, height } = control.element().getBoundingClientRect();
+      const start = performance.now();
+      await control.click();
+      await expect.element(control).toHaveAttribute('aria-busy', 'true');
+      // A mark for a shorter time would only flash.
+      expect(performance.now() - start, name).toBeGreaterThan(299);
+      expect(document.querySelectorAll('.nd-spinner'), name).toHaveLength(1);
+      const now = control.element().getBoundingClientRect();
+      expect([now.width, now.height], name).toEqual([width, height]);
+      await end();
+      await expect.element(control).not.toHaveAttribute('aria-busy');
+      expect(document.querySelector('.nd-spinner'), name).toBeNull();
+      expect(control.element().hasAttribute('data-disabled'), name).toBe(false);
+    }
+  await expect.element(viewer).not.toBeInTheDocument();
+  network.fail();
+  await after(20);
+  network.asked = 0;
 });
 
 // The code stays in the page when it is there. So what is lost comes first.

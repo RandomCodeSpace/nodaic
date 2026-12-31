@@ -1,7 +1,16 @@
 'use client';
 
 import { ExpandIcon, CopyButton, IconButton, say, Segmented, type NativeProps } from '@nodaic/ui';
-import { cx, late, onSomethingElse, useHidden, useJoinedRef, useWords, withRef } from '@nodaic/ui/internal';
+import {
+  cx,
+  late,
+  onSomethingElse,
+  useHidden,
+  useJoinedRef,
+  useWords,
+  WaitMark,
+  withRef,
+} from '@nodaic/ui/internal';
 import {
   useEffect,
   useMemo,
@@ -292,6 +301,7 @@ export const MermaidBlock = withRef(function MermaidBlock(
           </div>
         )}
       </div>
+      {isWaiting ? <WaitMark of={() => opener.current} /> : null}
       {largeCode && loaded && !growing ? (
         <largeCode.LargeView
           loaded={loaded}

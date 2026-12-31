@@ -158,7 +158,7 @@ export const styleFiles = {
     unsaved: 'base',
     veil: 'base spinner visually-hidden',
     viewer: 'base',
-    'viewer-place': 'base button dialog icons popup say spinner viewer window-head',
+    'viewer-place': 'base button dialog icons popup prose-image say spinner viewer visually-hidden window-head',
     'visually-hidden': 'base',
     'window-head': 'base',
     workspace: 'base button edge-bar icons resize-handle scroll-more shell',

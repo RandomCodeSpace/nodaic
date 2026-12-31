@@ -121,6 +121,17 @@ describe('the large view', () => {
     await expect.element(button).toBeVisible();
   });
 
+  test('the button says that it waits, and a step of the wheel ends the wish', async () => {
+    await button.click();
+    await expect.element(button).toHaveAttribute('aria-busy', 'true');
+    button.element().dispatchEvent(new WheelEvent('wheel', { deltaY: 9, bubbles: true }));
+    await expect.element(button).not.toHaveAttribute('aria-busy');
+    await network.fail();
+    await after(100);
+    await expect.element(dialog).not.toBeInTheDocument();
+    await expect.element(words).not.toBeInTheDocument();
+  });
+
   test('a person who types on keeps the keys, and the next press opens the window', async () => {
     await button.click();
     await field.click();

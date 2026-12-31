@@ -51,7 +51,10 @@ The Back button of the browser closes the picture and stays at the page, also on
 pictures of one visit have one entry in the history. A picture that opens in a window, without a `ViewerPlace`, does the
 same.
 
-The code of the view loads with the first press. If it does not come, the button says it.
+## Know what a slow network shows
+
+The code of the view loads with the first press. After 300 ms, the pressed control shows that it waits. A key, a step of the wheel or
+a press at a different place ends the wait, and then the picture does not open. If the code does not come, the control says it.
 
 ## Properties
 

@@ -32,6 +32,12 @@
       outline-offset: 2px;
     }
 
+    /* Its large view loads. */
+    &[aria-busy] {
+      position: relative;
+      cursor: progress;
+    }
+
     /* Without colors of its own, a picture needs an edge. At all other times, it starts at the edge of the text. */
     @media (forced-colors: active) {
       border: 1px solid CanvasText;
@@ -106,6 +112,19 @@
       border: 1px dashed var(--nd-line-strong);
       background: var(--nd-fill);
     }
+  }
+
+  /* The point has a ground of its own, because a picture can have each color. */
+  .nd-prose-image-wait {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-content: center;
+    inline-size: 1.5rem;
+    block-size: 1.5rem;
+    margin: auto;
+    border-radius: 50%;
+    background: var(--nd-raised);
   }
 
   /* A thumbnail of a strip. All of them have the same height, so they stand in one line. */
