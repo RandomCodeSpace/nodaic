@@ -717,6 +717,23 @@ describe('the reader keeps', () => {
     expect(document.activeElement).not.toBe(view());
   });
 
+  test('the place for the next visit, also if the list goes away in the middle of a scroll', async () => {
+    const all = list(0, 900);
+    let last: NearPlace | undefined;
+    const screen = await render(<List items={all} follow onStop={(place) => (last = place)} />);
+    await rest();
+    control.goTo('333', { to: 'start' });
+    await rest();
+    // No event came for this step yet.
+    view().scrollTop += 3000;
+    const [first, top] = [firstSeen(), topOf(firstSeen())];
+    await screen.unmount();
+    expect(last).toEqual({ key: String(first), above: expect.closeTo(-top, 0) });
+    await render(<List items={all} follow start={last} />);
+    await rest();
+    expect(topOf(first)).toBeCloseTo(top, 0);
+  });
+
   test('the place for the next visit', async () => {
     const screen = await render(<List items={list(0, 900)} follow />);
     await rest();

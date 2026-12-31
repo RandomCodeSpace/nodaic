@@ -491,6 +491,9 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
       const box = own.element.children[row]?.getBoundingClientRect();
       return box ? box.top - own.element.getBoundingClientRect().top - top : 0;
     },
+    onStop: (place, isAtStart) => {
+      if (!small) visit.keepPlace(isAtStart ? undefined : place);
+    },
     // One column and two sides have the lines in a different order, so the slices say nothing.
     onReplace: (reader) => {
       if (latest.current.isTwo !== isTwo) turned.current = lineOf(reader());

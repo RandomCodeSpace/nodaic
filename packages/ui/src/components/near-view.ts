@@ -104,6 +104,8 @@ export interface NearView {
   toStart: () => void;
   /** Somebody sees the list. If it was hidden until now, it goes to the place of the reader first. */
   isShown: () => boolean;
+  /** Where the reader is now, also in the middle of a scroll. Call it when the list goes away. */
+  leave: () => NearPlace | undefined;
   stop: () => void;
 }
 
@@ -804,6 +806,15 @@ export function nearView(
     if (!follows()) tellBelow();
   };
 
+  const place = (): NearPlace => {
+    const isAtEnd = following || (view.clientHeight > 0 && toGo(view) < exact);
+    if (keys.length === 0 || (follow && isAtEnd)) return { end: true };
+    if (unseen) return { key: unseen.key, above: -unseen.distance };
+    if (goal) return goal;
+    const index = firstInView();
+    return { key: keys[index] ?? '', above: -topOf(index) };
+  };
+
   return {
     drawn: (next, changed) => {
       // The place comes from the last picture: the page has the new items already, but these numbers do not.
@@ -843,12 +854,17 @@ export function nearView(
       look();
     },
     goTo,
-    place: () => {
-      const isAtEnd = following || (view.clientHeight > 0 && toGo(view) < exact);
-      if (keys.length === 0 || (follow && isAtEnd)) return { end: true };
-      if (goal) return goal;
-      const index = firstInView();
-      return { key: keys[index] ?? '', above: -topOf(index) };
+    place,
+    leave: () => {
+      if (keys.length === 0) return undefined;
+      // The event of the last step of the reader can be on its way.
+      const top = view.isConnected && view.clientHeight > 0 ? view.scrollTop : lastTop;
+      if (top !== lastTop && !unseen) {
+        lastTop = top;
+        isHome = top < exact;
+        if (follow && toGo(view) >= exact) following = false;
+      }
+      return place();
     },
     seen: () => keys[firstInView()],
     inView: () =>

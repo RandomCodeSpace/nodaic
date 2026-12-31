@@ -649,6 +649,19 @@ describe('files in groups', () => {
   });
 });
 
+test('a view with a name keeps its place also if it goes away in the middle of a scroll', async () => {
+  const screen = await render(<View memory="moves" />);
+  await rest();
+  await scrollTo(20_000);
+  const seen = firstLine();
+  const [text, top] = [textOf(seen), topOf(seen)];
+  await screen.unmount();
+  await render(<View memory="moves" />);
+  await rest();
+  expect(textOf(firstLine())).toBe(text);
+  expect(topOf(firstLine())).toBeCloseTo(top, 0);
+});
+
 describe('long lines', () => {
   test('wrap in a narrow view, and in a wide one each file scrolls to the side alone', async () => {
     await page.viewport(500, 700);

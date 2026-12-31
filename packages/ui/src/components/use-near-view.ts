@@ -53,6 +53,8 @@ export interface NearListOptions<Item> {
   onAtEndChange?: ((atEnd: boolean) => void) | undefined;
   /** The list rests, and these items are in view. */
   onRest?: ((range: NearRange) => void) | undefined;
+  /** The list goes away or gets hidden with its effects, also in the middle of a scroll. This is where the reader was. */
+  onStop?: ((place: NearPlace, isAtStart: boolean) => void) | undefined;
 }
 
 export interface NearControl {
@@ -231,7 +233,11 @@ export function useNearView<
     drawn.current = undefined;
     return () => {
       // `Activity` of React hides a list and ends its effects. When it shows again, the reader is at the same place.
-      if (own.seen() !== undefined) link.last = own.place();
+      const place = own.leave();
+      if (place) {
+        link.last = place;
+        now().onStop?.(place, own.isAtStart());
+      }
       own.stop();
       link.set(undefined);
     };
