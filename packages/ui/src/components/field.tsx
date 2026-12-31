@@ -72,7 +72,7 @@ export const Field = withRef(function Field<Label extends ReactNode>(
   const hintId = `${id}hint`;
   const errorId = `${id}error`;
   const answerId = `${id}answer`;
-  const lasts = answer?.kind === 'refused' || answer?.kind === 'off';
+  const lasts = answer?.kind === 'refused' || answer?.kind === 'locked';
   const describedBy = [error ? errorId : '', lasts ? answerId : '', hint ? hintId : '']
     .filter(Boolean)
     .join(' ');

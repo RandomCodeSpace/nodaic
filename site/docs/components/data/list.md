@@ -48,8 +48,8 @@ Set `question`. The row keeps its place and its name, the question opens below t
 
 ### Keep the place of a row that is gone
 
-Set `left` after an action that a person can take back. The row says what happened and has "Undo". Nothing comes below the pointer.
-After 8 seconds, and not while the pointer or the keyboard is there, `onGone` runs: then take the item out of the list. In
+Set `gone` after an action that a person can take back. The row says what happened and has "Undo". Nothing comes below the pointer.
+After 8 seconds, and not while the pointer or the keyboard is there, `onEnd` runs: then take the item out of the list. In
 [Rows](rows.md), `leave` does the same.
 
 ## Show many short rows
@@ -83,4 +83,4 @@ the buttons without the row.
 
 [ListCellProps](../../../../packages/ui/src/components/list.tsx#ListCellProps)
 
-[ItemLeft](../../../../packages/ui/src/components/undo-in-place.tsx#ItemLeft)
+[ItemGone](../../../../packages/ui/src/components/undo-in-place.tsx#ItemGone)

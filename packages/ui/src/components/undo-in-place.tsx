@@ -8,7 +8,7 @@ import { useFocusInPlace } from './question.tsx';
 import { useWords } from './words.tsx';
 
 /** What an item says that a person took out of a list. `RowsControl.leave` is the same for `Rows`. */
-export interface ItemLeft {
+export interface ItemGone {
   /** What happened, for example "Removed, 1.7 GB are free again". */
   text: string;
   /** Without it, the item has a tick. */
@@ -16,19 +16,19 @@ export interface ItemLeft {
   /** The person wants it back. */
   onUndo: () => void;
   /** Nobody needs "Undo" now: 8 seconds passed, and the pointer and the keyboard are not at it. */
-  onGone?: (() => void) | undefined;
+  onEnd?: (() => void) | undefined;
 }
 
 /** So long a person can take it back, in milliseconds. */
 const least = 8000;
 
-export function UndoInPlace({ left }: { left: ItemLeft }): ReactElement {
+export function UndoInPlace({ gone }: { gone: ItemGone }): ReactElement {
   const words = useWords();
   const button = useRef<HTMLButtonElement>(null);
   useFocusInPlace(button, '.nd-list-item');
-  const latest = useRef(left);
+  const latest = useRef(gone);
   useEffect(() => {
-    latest.current = left;
+    latest.current = gone;
   });
   useEffect(() => {
     const own = button.current;
@@ -40,11 +40,11 @@ export function UndoInPlace({ left }: { left: ItemLeft }): ReactElement {
     // A finger leaves the state of the pointer on what it touched.
     let over = matchMedia('(hover: hover)').matches && list.matches(':hover');
     let late = false;
-    let gone = false;
+    let ended = false;
     const look = (): void => {
-      if (gone || !late || over || (lastInput.byKey && document.activeElement === own)) return;
-      gone = true;
-      latest.current.onGone?.();
+      if (ended || !late || over || (lastInput.byKey && document.activeElement === own)) return;
+      ended = true;
+      latest.current.onEnd?.();
     };
     const timer = setTimeout(() => {
       late = true;
@@ -63,7 +63,7 @@ export function UndoInPlace({ left }: { left: ItemLeft }): ReactElement {
     list.addEventListener('pointerleave', leave);
     own.addEventListener('blur', blur);
     return () => {
-      gone = true;
+      ended = true;
       clearTimeout(timer);
       list.removeEventListener('pointerenter', enter);
       list.removeEventListener('pointerleave', leave);
@@ -71,7 +71,7 @@ export function UndoInPlace({ left }: { left: ItemLeft }): ReactElement {
     };
   }, []);
   return (
-    <Button ref={button} size="small" aria-label={`${words.undo}: ${left.text}`} onClick={left.onUndo}>
+    <Button ref={button} size="small" aria-label={`${words.undo}: ${gone.text}`} onClick={gone.onUndo}>
       {words.undo}
     </Button>
   );

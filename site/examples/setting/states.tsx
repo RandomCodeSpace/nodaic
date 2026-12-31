@@ -30,7 +30,7 @@ export default function States(): ReactElement {
       <Setting
         title="Sharing"
         help="Other people can open your runs."
-        answer={{ kind: 'off', text: 'Your organization turned this off.' }}
+        answer={{ kind: 'locked', text: 'Your organization turned this off.' }}
       />
     </SettingGroup>
   );

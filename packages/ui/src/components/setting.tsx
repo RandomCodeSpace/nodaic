@@ -18,7 +18,7 @@ import { FieldContext, useFieldNames } from './field.tsx';
 import { given } from './given.ts';
 import type { NativeProps } from './native-props.ts';
 import { oneOf } from './one-of.ts';
-import { keepOnEscape, KeepButton, QuestionText, type RowQuestion } from './question.tsx';
+import { cancelOnEscape, KeepButton, QuestionText, type RowQuestion } from './question.tsx';
 import { withRef } from './with-ref.ts';
 import { useWords } from './words.tsx';
 
@@ -131,7 +131,7 @@ export const Setting = withRef(function Setting<Heading extends ReactNode>(
   const helpId = `${id}help`;
   const answerId = `${id}answer`;
   // The reason must also be there for a person who comes back to the control later.
-  const lasts = answer?.kind === 'refused' || answer?.kind === 'off';
+  const lasts = answer?.kind === 'refused' || answer?.kind === 'locked';
   const ends = answer && !question && !lasts;
   const { controlId, field } = useFieldNames(
     id,
@@ -160,7 +160,7 @@ export const Setting = withRef(function Setting<Heading extends ReactNode>(
       ref={ref}
       onKeyDown={(event) => {
         onKeyDown?.(event);
-        if (question) keepOnEscape(event, question.onKeep);
+        if (question) cancelOnEscape(event, question.onCancel);
       }}
       className={cx('nd-setting', className)}
       data-asks={question ? '' : undefined}
@@ -214,7 +214,7 @@ export const Setting = withRef(function Setting<Heading extends ReactNode>(
             labelId={field.labelId}
             describedBy={field.describedBy}
             busy={answer?.kind === 'saving'}
-            disabled={disabled === true || answer?.kind === 'off'}
+            disabled={disabled === true || answer?.kind === 'locked'}
             checked={checked}
             defaultChecked={defaultChecked}
             onChange={change}

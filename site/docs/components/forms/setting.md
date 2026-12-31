@@ -23,7 +23,7 @@ change is saved. The help stays in view. Only a reason has a line of its own bel
 | `saving` | The change is on its way |
 | `saved` | It is saved. With `onUndo`, the row has a button that brings the old value back |
 | `refused` | It is not saved. Say in `text` why, and what counts now. With `onRetry`, the row has a button |
-| `off` | A rule turned it off. The switch is off too |
+| `locked` | A rule turned it off. The switch is off too |
 
 A screen reader says that a change is saved or refused, one time and with the name of the setting. Set `null` again when the answer is
 old, for example when the page opens again.
@@ -35,7 +35,7 @@ fault. Each press calls `onCheckedChange`. The last one counts, so let an older 
 
 ## Give a different control
 
-Give the control as the child. It gets the title as its name, and the help as its description. If the control turns off because
+For a setting that is on or off, do not give a `Switch`: the setting has its own. Give another control as the child. It gets the title as its name, and the help as its description. If the control turns off because
 of a rule, set its `disabled` too.
 
 [A choice and a list](../../../examples/setting/controls.tsx)

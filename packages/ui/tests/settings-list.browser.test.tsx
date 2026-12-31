@@ -67,13 +67,13 @@ function Files({ remove }: { remove?: () => void }): ReactElement {
                       Lose it
                     </Button>
                   ),
-                  onKeep: () => setAsks(null),
+                  onCancel: () => setAsks(null),
                 }
               : null
           }
-          left={
+          gone={
             gone === name
-              ? { text: 'Removed', onUndo: () => setGone(null), onGone: () => setGone('never') }
+              ? { text: 'Removed', onUndo: () => setGone(null), onEnd: () => setGone('never') }
               : null
           }
         >
@@ -183,7 +183,7 @@ describe('a list with columns', () => {
     const gone = vi.fn<() => void>();
     const screen = await render(
       <List columns>
-        <ListItem title="one" left={{ text: 'Removed', onUndo: nothing, onGone: gone }} />
+        <ListItem title="one" gone={{ text: 'Removed', onUndo: nothing, onEnd: gone }} />
       </List>,
     );
     const list = document.querySelector('.nd-list');

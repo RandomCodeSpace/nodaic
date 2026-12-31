@@ -24,7 +24,7 @@ const answers: readonly (Answer | null)[] = [
   { kind: 'saving' },
   saved,
   refused,
-  { kind: 'off', text: 'Your organization turned this off.' },
+  { kind: 'locked', text: 'Your organization turned this off.' },
 ];
 const all = (selector: string): HTMLElement[] => [...document.querySelectorAll<HTMLElement>(selector)];
 const heights = (selector: string): number[] =>
@@ -127,7 +127,7 @@ function SignsOut(): ReactElement {
             ? {
                 title: '3 programs stop now.',
                 actions: <Button size="small">Sign out</Button>,
-                onKeep: () => setAsks(false),
+                onCancel: () => setAsks(false),
               }
             : null
         }
@@ -372,8 +372,8 @@ function Leaves(): ReactElement {
       <Question
         open={open}
         title="Remove the project and its 6 threads?"
-        keep="Keep it"
-        onKeep={() => setOpen(false)}
+        cancelLabel="Keep it"
+        onCancel={() => setOpen(false)}
         actions={<Button variant="danger">Remove project</Button>}
       >
         <p>Takes the project and its threads out of the list. The folder stays where it is.</p>

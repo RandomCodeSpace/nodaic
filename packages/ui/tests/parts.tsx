@@ -748,7 +748,7 @@ export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<E
     <ui.PathField label="Folder" value="/home/ada" placeholder="Name or path" onValueChange={nothing} />
   ),
   Question: (
-    <ui.Question open title="Remove the list?" actions={<ui.Button>Remove</ui.Button>} onKeep={nothing}>
+    <ui.Question open title="Remove the list?" actions={<ui.Button>Remove</ui.Button>} onCancel={nothing}>
       <ui.Button>Remove the list…</ui.Button>
     </ui.Question>
   ),

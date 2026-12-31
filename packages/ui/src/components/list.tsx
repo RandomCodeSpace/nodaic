@@ -4,9 +4,9 @@ import { cx } from './cx.ts';
 import { given } from './given.ts';
 import { CheckIcon } from './icons.tsx';
 import { oneOf } from './one-of.ts';
-import { keepOnEscape, KeepButton, QuestionText, type RowQuestion } from './question.tsx';
+import { cancelOnEscape, KeepButton, QuestionText, type RowQuestion } from './question.tsx';
 import { toneOrNone, type Tone } from './tone.ts';
-import { UndoInPlace, type ItemLeft } from './undo-in-place.tsx';
+import { UndoInPlace, type ItemGone } from './undo-in-place.tsx';
 import { withRef } from './with-ref.ts';
 import type { NativeProps } from './native-props.ts';
 
@@ -131,8 +131,8 @@ export interface ListItemProps<Heading extends ReactNode = ReactNode> extends Om
   off?: boolean;
   /** It asks in its own place, before it does something that a person cannot take back. The safe button takes the place of `actions`. */
   question?: RowQuestion | null | undefined;
-  /** It is gone, and "Undo" stands in its place. Take the item out of the list when `onGone` runs. */
-  left?: ItemLeft | null | undefined;
+  /** It is gone, and "Undo" stands in its place. Take the item out of the list when `onEnd` runs. */
+  gone?: ItemGone | null | undefined;
   /** This is the present or the new one. It has a line at its start, so it is clear also without its color. */
   chosen?: boolean;
 }
@@ -146,7 +146,7 @@ export const ListItem = withRef(function ListItem<Heading extends ReactNode>(
     actions,
     off = false,
     question,
-    left,
+    gone,
     chosen = false,
     onKeyDown,
     className,
@@ -155,11 +155,11 @@ export const ListItem = withRef(function ListItem<Heading extends ReactNode>(
   }: ListItemProps<Heading>,
   ref: ForwardedRef<HTMLLIElement>,
 ): ReactElement {
-  const asks = question && !left ? question : undefined;
-  const text = left ? left.text : children;
-  const shown = left ? (left.icon ?? <CheckIcon />) : mark;
-  const buttons = left ? (
-    <UndoInPlace left={left} />
+  const asks = question && !gone ? question : undefined;
+  const text = gone ? gone.text : children;
+  const shown = gone ? (gone.icon ?? <CheckIcon />) : mark;
+  const buttons = gone ? (
+    <UndoInPlace gone={gone} />
   ) : asks ? (
     <KeepButton question={asks} row={itemRow} />
   ) : (
@@ -174,7 +174,7 @@ export const ListItem = withRef(function ListItem<Heading extends ReactNode>(
         asks
           ? (event) => {
               onKeyDown?.(event);
-              keepOnEscape(event, asks.onKeep);
+              cancelOnEscape(event, asks.onCancel);
             }
           : onKeyDown
       }
@@ -183,14 +183,14 @@ export const ListItem = withRef(function ListItem<Heading extends ReactNode>(
       data-chosen={chosen ? '' : undefined}
       data-off={off ? '' : undefined}
       data-asks={asks ? '' : undefined}
-      data-left={left ? '' : undefined}
+      data-gone={gone ? '' : undefined}
     >
       {shown === undefined ? null : <div className="nd-list-mark nd">{shown}</div>}
       <div className="nd-list-body nd">
         <div className="nd-list-title nd">{title}</div>
         {text === undefined ? null : <div className="nd-list-text nd">{text}</div>}
       </div>
-      {given(cells) && !left ? <div className="nd-list-cells nd">{cells}</div> : null}
+      {given(cells) && !gone ? <div className="nd-list-cells nd">{cells}</div> : null}
       {buttons === undefined ? null : <div className="nd-list-actions nd">{buttons}</div>}
       {asks ? <QuestionText question={asks} /> : null}
     </li>

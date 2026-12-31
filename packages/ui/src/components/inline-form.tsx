@@ -4,7 +4,7 @@ import { useRef, type ForwardedRef, type ReactElement, type ReactNode } from 're
 import { cx } from './cx.ts';
 import { given } from './given.ts';
 import type { NativeProps } from './native-props.ts';
-import { keepOnEscape } from './question.tsx';
+import { cancelOnEscape } from './question.tsx';
 import { isAfter, nothingHasFocus, tabStops } from './tab-stops.ts';
 import { useJoinedRef } from './use-joined-ref.ts';
 import { useLayoutEffect } from './use-layout-effect.ts';
@@ -94,7 +94,7 @@ export const InlineForm = withRef(function InlineForm(
         if (!onCancel) return;
         const loses = [...written.current].some((field) => field.isConnected && field.value !== '');
         // Also not a window around the form: it would take the words away too.
-        keepOnEscape(event, loses ? () => undefined : onCancel);
+        cancelOnEscape(event, loses ? () => undefined : onCancel);
       }}
     >
       {children}

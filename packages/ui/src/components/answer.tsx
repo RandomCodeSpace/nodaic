@@ -24,7 +24,7 @@ export type Answer =
     }
   | {
       /** A rule turned it off, so a person cannot change it. */
-      kind: 'off';
+      kind: 'locked';
       text: string;
     };
 
@@ -41,7 +41,7 @@ const marks: Record<Answer['kind'], ReactNode> = {
   saving: <Dot tone="work" />,
   saved: <CheckIcon />,
   refused: <CircleCrossIcon />,
-  off: <LockIcon />,
+  locked: <LockIcon />,
 };
 
 /** One line of 24 px. Its place is always there, so nothing moves when it comes. */

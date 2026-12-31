@@ -8,8 +8,8 @@ export default function RemoveProject(): ReactElement {
     <Question
       open={open}
       title="Remove the project and its 6 runs? Its folder stays."
-      keep="Keep it"
-      onKeep={close}
+      cancelLabel="Keep it"
+      onCancel={close}
       actions={
         <Button variant="danger" onClick={close}>
           Remove project

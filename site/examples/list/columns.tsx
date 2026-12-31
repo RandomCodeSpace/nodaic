@@ -47,16 +47,16 @@ export default function Copies(): ReactElement {
                         Remove it
                       </Button>
                     ),
-                    onKeep: () => setAsks(null),
+                    onCancel: () => setAsks(null),
                   }
                 : null
             }
-            left={
+            gone={
               removed.includes(name)
                 ? {
                     text: `Removed, ${String(size)} GB are free again`,
                     onUndo: () => setRemoved(removed.filter((one) => one !== name)),
-                    onGone: () => setGone([...gone, name]),
+                    onEnd: () => setGone([...gone, name]),
                   }
                 : null
             }

@@ -29,9 +29,9 @@ export interface RowQuestion {
   /** The buttons that do it. The safe button is not one of them: it stands where the first press was. */
   actions: ReactNode;
   /** The word on the safe button. Without it, the word is "Cancel". */
-  keep?: string | undefined;
+  cancelLabel?: string | undefined;
   /** The person pressed the safe button or Escape. Take the question away. */
-  onKeep: () => void;
+  onCancel: () => void;
 }
 
 /**
@@ -72,15 +72,15 @@ function isFree(around?: Element): boolean {
 }
 
 /** Escape is the safe answer. */
-export function keepOnEscape(event: KeyboardEvent, onKeep: () => void): void {
+export function cancelOnEscape(event: KeyboardEvent, onCancel: () => void): void {
   if (event.key !== 'Escape' || event.defaultPrevented || event.nativeEvent.isComposing) return;
   event.preventDefault();
   event.stopPropagation();
-  onKeep();
+  onCancel();
 }
 
 interface KeepButtonProps {
-  question: Pick<RowQuestion, 'title' | 'keep' | 'onKeep'>;
+  question: Pick<RowQuestion, 'title' | 'cancelLabel' | 'onCancel'>;
   /** The row around it, as a selector. */
   row: string;
   size?: 'small' | 'medium';
@@ -90,7 +90,7 @@ interface KeepButtonProps {
 /** The safe button. It gets the focus, so a second press in the same place does no harm. */
 export function KeepButton({ question, row, size = 'small', back }: KeepButtonProps): ReactElement {
   const words = useWords();
-  const word = question.keep ?? words.cancel;
+  const word = question.cancelLabel ?? words.cancel;
   const button = useRef<HTMLButtonElement>(null);
   useFocusInPlace(button, row, back);
   useLayoutEffect(() => {
@@ -107,7 +107,7 @@ export function KeepButton({ question, row, size = 'small', back }: KeepButtonPr
       aria-label={`${word}: ${question.title}`}
       // The second press of a double click is not an answer. The person did not read the question yet.
       onClick={(event) => {
-        if (event.detail < 2) question.onKeep();
+        if (event.detail < 2) question.onCancel();
       }}
     >
       {word}
@@ -141,9 +141,9 @@ export interface QuestionProps<Heading extends string = string> extends Omit<Nat
   /** The buttons that do it. They stand after the safe button. */
   actions: ReactNode;
   /** The word on the safe button. Without it, the word is "Cancel". */
-  keep?: string | undefined;
+  cancelLabel?: string | undefined;
   /** The person pressed the safe button or Escape. Take the question away. */
-  onKeep: () => void;
+  onCancel: () => void;
   /** The words, and below them the button that asks. It must be the first one of its line. */
   children: ReactNode;
 }
@@ -153,7 +153,7 @@ export interface QuestionProps<Heading extends string = string> extends Omit<Nat
  * where the first press was. In a list and in settings, the row has a `question` of its own.
  */
 export const Question = withRef(function Question<Heading extends string>(
-  { open, title, actions, keep, onKeep, className, children, ...rest }: QuestionProps<Heading>,
+  { open, title, actions, cancelLabel, onCancel, className, children, ...rest }: QuestionProps<Heading>,
   ref: ForwardedRef<HTMLDivElement>,
 ): ReactElement {
   const id = useId();
@@ -170,13 +170,18 @@ export const Question = withRef(function Question<Heading extends string>(
           role="group"
           aria-labelledby={id}
           className="nd-question-asks nd"
-          onKeyDown={(event) => keepOnEscape(event, onKeep)}
+          onKeyDown={(event) => cancelOnEscape(event, onCancel)}
         >
           <p id={id} className="nd-asks-words nd">
             {title}
           </p>
           <div className="nd-asks-actions nd">
-            <KeepButton question={{ title, keep, onKeep }} row={questionRow} size="medium" back={before} />
+            <KeepButton
+              question={{ title, cancelLabel, onCancel }}
+              row={questionRow}
+              size="medium"
+              back={before}
+            />
             {actions}
           </div>
         </div>

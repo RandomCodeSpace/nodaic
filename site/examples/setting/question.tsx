@@ -18,7 +18,7 @@ export default function SignOut(): ReactElement {
                     Stop them and sign out
                   </Button>
                 ),
-                onKeep: close,
+                onCancel: close,
               }
             : null
         }

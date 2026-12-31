@@ -186,13 +186,13 @@
   }
 
   .nd-list-item[data-off] > .nd-list-body > .nd-list-title,
-  .nd-list-item[data-left] > .nd-list-body > .nd-list-title {
+  .nd-list-item[data-gone] > .nd-list-body > .nd-list-title {
     color: var(--nd-dim);
     font-weight: var(--nd-weight);
   }
 
   /* As a chosen row: the surface goes over the edges, so the text keeps its place. */
-  .nd-list-item[data-left] {
+  .nd-list-item[data-gone] {
     background: var(--nd-fill);
     box-shadow:
       0.5rem 0 0 var(--nd-fill),
