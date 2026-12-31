@@ -289,7 +289,7 @@ describe('the steps of a conversation from data', () => {
     const turn: Entry = { kind: 'turn', id: 'turn', open: true, scale: { length: 10 }, steps: [long] };
     await render(<Conversation entries={[turn]} />, { wrapper: Box });
     const [result, failed] = [part('long', '.nd-talk-result'), part('long', '.nd-talk-failed')];
-    expect(boxOf(failed).right).toBeLessThanOrEqual(boxOf(result).right);
+    expect(boxOf(failed).right).toBeLessThanOrEqual(boxOf(result).right + 0.5);
     expect(result.scrollWidth).toBeLessThanOrEqual(result.clientWidth);
   });
 

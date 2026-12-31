@@ -140,7 +140,8 @@ test.runIf(server.browser === 'chromium' && !version.startsWith('18'))(
         budget.writes();
         budget.show(name, true);
       }
-      await wait(300);
+      // Longer than the 300 ms after which a part says that it waits.
+      await wait(500);
       for (const [index, { name, budget }] of pages.entries()) {
         const line = found[name];
         if (!line) continue;
