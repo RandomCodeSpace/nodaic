@@ -63,6 +63,8 @@ const page: BudgetPage = {
   writes: () =>
     [...written.splice(0), ...writes.takeRecords()]
       .filter(({ target, attributeName }) => attributeName !== 'style' || target.parentElement !== box)
+      // A spinner blinks with the clock of the page, also if nothing comes back.
+      .filter(({ attributeName }) => attributeName !== 'data-dim')
       .map(({ type, target, attributeName, addedNodes, removedNodes }) =>
         type === 'childList'
           ? `${nameOf(target)} +${[...addedNodes].map(nameOf).join()} -${[...removedNodes].map(nameOf).join()}`
