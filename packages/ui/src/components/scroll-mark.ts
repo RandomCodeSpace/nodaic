@@ -59,6 +59,16 @@ declare global {
   }
 }
 
+/** The place of the bar, from the left edge of its box */
+function barLeft(box: HTMLElement): number {
+  const { direction, borderLeftWidth } = getComputedStyle(box);
+  const { offsetWidth, clientLeft, clientWidth } = box;
+  if (direction === 'ltr') return clientLeft + clientWidth;
+  // TRAP: `clientLeft` has the width of a bar at the left in Chromium, but not in Safari. Without a border of its own, the box
+  // has a bar or the border in its place.
+  return offsetWidth - clientWidth === wide ? 0 : Number.parseFloat(borderLeftWidth);
+}
+
 /** A box that moves, and its mark */
 interface Moving {
   /** It says `data-nd-scrolls="now"`: a border is in place of its bar. */
@@ -99,17 +109,15 @@ function markOf(box: HTMLElement): Moving {
   let movement: Animation | undefined;
   let place = 0;
   const show = (all: DOMRectReadOnly, seen: DOMRectReadOnly): void => {
-    const { clientLeft, clientTop, clientWidth, clientHeight } = box;
-    const { color, direction } = getComputedStyle(box);
-    // From right to left, the bar is at the left, and `clientLeft` has its width too.
-    const left = clientLeft + (direction === 'rtl' ? -wide : clientWidth);
+    const { clientTop, clientHeight } = box;
+    const { color } = getComputedStyle(box);
     const start = all.top + clientTop + space;
     // What is around the box can cut the bar.
     const top = Math.max(start, seen.top);
     const height = Math.min(start + clientHeight - 2 * space, seen.bottom) - top;
     if (height <= 0) return;
     const { style } = frame;
-    style.left = `${String(all.left + left + beside)}px`;
+    style.left = `${String(all.left + barLeft(box) + beside)}px`;
     style.top = `${String(top)}px`;
     style.height = `${String(height)}px`;
     style.setProperty('--nd-bar-color', color);
@@ -168,21 +176,12 @@ function setPicture(part: HTMLElement, at: number): void {
   if (part.style.getPropertyValue('--nd-scroll-at') !== next) part.style.setProperty('--nd-scroll-at', next);
 }
 
-/** The part whose bar a person pulls */
-let held: Element | undefined;
-/** When a person last did something that scrolls */
-let acted = -Infinity;
-
-/** The bar must stay while a person has it. No event says when they let it go, but the next one of the pointer does. */
-function hold({ target, offsetX }: PointerEvent): void {
-  held = undefined;
-  if (!(target instanceof HTMLElement) || (offsetX >= 0 && offsetX < target.clientWidth)) return;
-  held = target;
-  const end = onPageAll(['wheel', 'keydown', 'pointermove'], (next) => {
-    if (next instanceof PointerEvent && next.buttons > 0) return;
-    held = undefined;
-    end();
-  });
+/** If the pointer is in the room of a bar, also while a border is there in its place. */
+function isInBar(part: HTMLElement, { clientX }: MouseEvent): boolean {
+  // An element in a line has no width of its own.
+  if (part.clientWidth === 0 || part.offsetWidth - part.clientWidth < wide) return false;
+  const at = clientX - part.getBoundingClientRect().left - barLeft(part);
+  return at >= 0 && at < wide;
 }
 
 /** A key that scrolls, and that writes nothing */
@@ -190,17 +189,21 @@ const scrolls = ({ key, target }: KeyboardEvent): boolean =>
   /^(?:Page|Arrow|Home$|End$| $)/.test(key) &&
   !(target instanceof Element && target.matches('input, textarea, [contenteditable]'));
 
-function act(event: PointerEvent | KeyboardEvent | WheelEvent): void {
-  if (event instanceof PointerEvent) hold(event);
-  else if (event instanceof WheelEvent || scrolls(event)) acted = performance.now();
-}
-
-function follow(): (event: Event) => void {
+function follow(): {
+  move: (event: Event) => void;
+  hear: (event: PointerEvent | KeyboardEvent | WheelEvent) => void;
+} {
   /** The last place of each part that moved */
   const tops = new WeakMap<Element, number>();
   const moving = new Map<HTMLElement, Moving>();
   let last = 0;
   let timer: ReturnType<typeof setTimeout> | undefined;
+  /** The last thing that a person did and that scrolls */
+  let act: KeyboardEvent | WheelEvent | undefined;
+  let acted = -Infinity;
+  /** The part whose bar has the pointer. It keeps its bar. */
+  let held: HTMLElement | undefined;
+  let endPointer: (() => void) | undefined;
 
   /** The boxes that a border makes wider, for example one of two equal parts in a line. They keep their bar. */
   const fixed = new WeakSet<Element>();
@@ -217,25 +220,71 @@ function follow(): (event: Event) => void {
     say(part, one, false);
   };
   const end = (part: HTMLElement): void => {
-    moving.get(part)?.end();
+    const one = moving.get(part);
+    one?.end();
     moving.delete(part);
     part.removeAttribute('data-nd-scrolls');
+    if (one) setPicture(part, one.at);
   };
   const stop = (): void => {
     const since = performance.now() - last;
     timer = since < rest ? setTimeout(stop, (since < back ? back : rest) - since) : undefined;
     if (since < back) return;
-    if (since < rest) {
-      for (const [part, one] of moving) say(part, one, false);
-      return;
-    }
-    for (const [part, { at }] of moving) {
-      end(part);
-      setPicture(part, at);
-    }
+    for (const [part, one] of moving)
+      if (since < rest) say(part, one, false);
+      else end(part);
   };
 
-  return ({ target }) => {
+  // No event says when a person lets a bar go, but the next one of the pointer does.
+  const point = (event: PointerEvent): void => {
+    if (event.buttons > 0) return;
+    const { target } = event;
+    held = undefined;
+    // Most elements below the pointer do not move, so this reads no place for them.
+    const one = target instanceof HTMLElement ? moving.get(target) : undefined;
+    if (one && target instanceof HTMLElement && isInBar(target, event)) {
+      held = target;
+      say(target, one, false);
+    }
+    if (moving.size > 0) return;
+    endPointer?.();
+    endPointer = undefined;
+  };
+  const watchPointer = (): void => {
+    endPointer ??= onPage('pointermove', point);
+  };
+
+  const hear = (event: PointerEvent | KeyboardEvent | WheelEvent): void => {
+    held = undefined;
+    if (event instanceof WheelEvent || (event instanceof KeyboardEvent && scrolls(event))) {
+      act = event;
+      acted = performance.now();
+      return;
+    }
+    const { target } = event;
+    if (event instanceof PointerEvent && target instanceof HTMLElement && isInBar(target, event)) {
+      held = target;
+      watchPointer();
+      return;
+    }
+    // This is something else. Perhaps it opens a window above the box.
+    act = undefined;
+    for (const part of moving.keys()) end(part);
+  };
+  const isByPerson = (part: HTMLElement, time: number): boolean => {
+    if (part === held) return true;
+    if (!act || time - acted > soon) return false;
+    const { target } = act;
+    // Without the focus, a key goes to the page, and it scrolls the box with the last press.
+    if (act instanceof KeyboardEvent && target === document.body) return true;
+    if (target === part && act instanceof WheelEvent && isInBar(part, act)) {
+      held = part;
+      watchPointer();
+    }
+    return target instanceof Node && part.contains(target);
+  };
+
+  const move = ({ target }: Event): void => {
     const isPage = target === document;
     const part = isPage ? document.body : target;
     if (!(part instanceof HTMLElement)) return;
@@ -249,30 +298,33 @@ function follow(): (event: Event) => void {
     if (all <= view) return;
     const time = performance.now();
     const room = (isPage ? innerWidth : part.offsetWidth) - clientWidth;
+    const isOwn = isByPerson(part, time);
     let one = moving.get(part);
     if (!one) {
       // The part has no bar, or a script moves it: a new line at the end, or a conversation that comes back.
-      if (room < wide || (part !== held && time - acted > soon)) return;
+      if (room < wide || !isOwn) return;
       // Their places are different now.
       for (const other of moving.keys()) if (!other.isConnected || part.contains(other)) end(other);
       one = isPage ? markOfPage() : markOf(part);
       moving.set(part, one);
+      watchPointer();
     }
-    // A box with a border of its own keeps its bar too.
-    say(part, one, !isPage && part !== held && room === wide && !fixed.has(part));
+    // A box with a border of its own keeps its bar too. If a script goes on after the person, the bar comes back.
+    if (isOwn) say(part, one, !isPage && part !== held && room === wide && !fixed.has(part));
     if (one.view !== view) {
       one.view = view;
       one.put();
     }
-    const place = Math.min(1, Math.max(0, top / (all - view)));
-    one.goTo(place);
+    const at = Math.min(1, Math.max(0, top / (all - view)));
+    one.goTo(at);
     // The thumb goes through the bar with the content. In a short content it is long, and the mark goes through it too.
     const way = (view * view) / all - least;
-    one.at = way > 1 ? place : 0;
+    one.at = way > 1 ? at : 0;
     if (isPage) setPicture(part, one.at);
-    last = time;
-    timer ??= setTimeout(stop, rest);
+    if (isOwn) last = time;
+    timer ??= setTimeout(stop, back);
   };
+  return { move, hear };
 }
 
 /** Shows the mark of each bar in the page while its content moves. It does nothing if a different part did it already. */
@@ -281,13 +333,13 @@ export function watchScroll(): void {
   if (watched || !hasThumb()) return;
   watched = true;
   const own = matchMedia(ownBars);
-  const hear = follow();
+  const { move, hear } = follow();
   let end: (() => void) | undefined;
   const change = (): void => {
     bar = undefined;
     end?.();
     const stops = own.matches
-      ? [onPage('scroll', hear), onPageAll(['wheel', 'keydown', 'pointerdown'], act, 'first')]
+      ? [onPage('scroll', move), onPageAll(['wheel', 'keydown', 'pointerdown'], hear, 'first')]
       : [];
     end = () => {
       for (const stop of stops) stop();

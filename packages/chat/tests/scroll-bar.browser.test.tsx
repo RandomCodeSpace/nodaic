@@ -64,7 +64,8 @@ async function markOf(part: Element): Promise<Mark | null> {
 
 /** As from a person: the mark does not show for a step of a script. */
 const move = (part: Element, top: number): void => {
-  part.dispatchEvent(new WheelEvent('wheel', { bubbles: true }));
+  const { left, width } = part.getBoundingClientRect();
+  part.dispatchEvent(new WheelEvent('wheel', { bubbles: true, clientX: left + width / 2 }));
   part.scrollTop = top;
 };
 const goTo = async (part: Element, share: number): Promise<Mark | null> => {
@@ -95,6 +96,21 @@ const barOf = (box: HTMLElement): number => {
     Number.parseFloat(borderLeftWidth) -
     Number.parseFloat(borderRightWidth)
   );
+};
+
+/** The pointer at a place from the left of the page */
+const press = (part: Element, type: 'pointerdown' | 'pointermove', x: number, buttons = 0): void =>
+  void part.dispatchEvent(new PointerEvent(type, { bubbles: true, clientX: x, clientY: 200, buttons }));
+/** A long talk at its end, and the place of its bar */
+const quiet = async (dir = 'ltr'): Promise<{ list: HTMLElement; bar: number }> => {
+  await page.viewport(900, 700);
+  await render(<div dir={dir}>{talk(200)}</div>);
+  const list = view();
+  // The wheel of the last test is over, and the list is at its end.
+  await wait(600);
+  await expect.poll(() => barOf(list)).toBe(8);
+  const { left, right } = list.getBoundingClientRect();
+  return { list, bar: dir === 'rtl' ? left + 4 : right - 4 };
 };
 
 describe.skipIf(old)('the bar of a list', () => {
@@ -214,27 +230,68 @@ describe.skipIf(old)('the bar of a list', () => {
     observer.disconnect();
   });
 
-  test('a person who pulls the bar keeps it', async () => {
-    await page.viewport(900, 700);
-    await render(talk(200));
-    const list = view();
-    await wait(300);
-    await expect.poll(() => barOf(list)).toBe(8);
-    const { right } = list.getBoundingClientRect();
-    const press = new PointerEvent('pointerdown', {
-      bubbles: true,
-      clientX: right - 4,
-      clientY: 200,
-      buttons: 1,
-    });
-    list.dispatchEvent(press);
+  test.each(['ltr', 'rtl'])('a person who pulls the bar keeps it: %s', async (dir) => {
+    const { list, bar } = await quiet(dir);
+    press(list, 'pointerdown', bar, 1);
     list.scrollTop -= 40;
     await wait(60);
     expect(list.hasAttribute('data-nd-scrolls')).toBe(true);
     expect(barOf(list)).toBe(8);
-    list.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, buttons: 0 }));
+    press(list, 'pointermove', 450);
     move(list, list.scrollTop - 40);
     await expect.poll(() => barOf(list)).toBe(0);
+  });
+
+  test('the bar comes back at once for a pointer that goes to it, and soon after one step', async () => {
+    const { list, bar } = await quiet();
+    move(list, list.scrollTop - 40);
+    await expect.poll(() => barOf(list), { interval: 10 }).toBe(0);
+    press(list, 'pointermove', 450);
+    expect(barOf(list)).toBe(0);
+    press(list, 'pointermove', bar);
+    expect(barOf(list)).toBe(8);
+    press(list, 'pointermove', 450);
+    const start = performance.now();
+    move(list, list.scrollTop - 40);
+    await expect.poll(() => barOf(list), { interval: 10 }).toBe(0);
+    await expect.poll(() => barOf(list), { interval: 10 }).toBe(8);
+    expect(performance.now() - start).toBeLessThan(500);
+  });
+
+  test('new lines that move it after a person do not keep its bar away', async () => {
+    const { list } = await quiet();
+    move(list, list.scrollTop - 40);
+    await expect.poll(() => barOf(list), { interval: 10 }).toBe(0);
+    let last = 0;
+    for (let step = 0; step < 24; step++) {
+      list.scrollTop -= 10;
+      await wait(50);
+      last = barOf(list);
+    }
+    expect(last).toBe(8);
+    expect(list.hasAttribute('data-nd-scrolls')).toBe(false);
+  });
+
+  test('a press or a key that does something else ends its mark: a window can come above it', async () => {
+    const { list } = await quiet();
+    for (const event of [
+      new PointerEvent('pointerdown', { bubbles: true, clientX: 450 }),
+      new KeyboardEvent('keydown', { bubbles: true, key: 'Enter' }),
+    ]) {
+      move(list, list.scrollTop - 40);
+      await expect.poll(() => list.hasAttribute('data-nd-scrolls'), { interval: 10 }).toBe(true);
+      list.dispatchEvent(event);
+      expect(list.hasAttribute('data-nd-scrolls')).toBe(false);
+      expect(document.querySelector('.nd-bar-mark:popover-open')).toBeNull();
+    }
+  });
+
+  test('a turn of the wheel at a different place gives it no mark', async () => {
+    const { list } = await quiet();
+    document.body.dispatchEvent(new WheelEvent('wheel', { bubbles: true }));
+    list.scrollTop -= 40;
+    await wait(60);
+    expect(list.hasAttribute('data-nd-scrolls')).toBe(false);
   });
 
   test('a long scroll writes nearly nothing', async () => {
