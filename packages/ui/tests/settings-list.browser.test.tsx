@@ -361,7 +361,7 @@ const checks = [
   ['Sign-in', 'Signed in as octocat.'],
 ] as const;
 
-const showChecks = async (list: { lines?: boolean } = {}): Promise<void> => {
+const showChecks = async (list: { lines?: boolean } = {}, container?: HTMLElement): Promise<void> => {
   await render(
     <List compact="tight" {...list} aria-label="Checks">
       {checks.map(([name, text]) => (
@@ -370,6 +370,7 @@ const showChecks = async (list: { lines?: boolean } = {}): Promise<void> => {
         </ListItem>
       ))}
     </List>,
+    container && { container },
   );
 };
 const lefts = (selector: string): number[] =>
@@ -379,6 +380,34 @@ const styleOf = (selector: string, at = 0): CSSStyleDeclaration | undefined => {
   const element = all(selector)[at];
   return element && getComputedStyle(element);
 };
+
+test.each([false, true])(
+  'in a column of 275 px, two controls stand beside the words, compact: %s',
+  async (compact) => {
+    await page.viewport(275, 700);
+    await render(
+      <List compact={compact} aria-label="Servers">
+        <ListItem
+          mark={<GitBranchIcon />}
+          title="Tools"
+          actions={
+            <>
+              <Button size="small">Restart</Button>
+              <Switch aria-label="Tools" />
+            </>
+          }
+        >
+          The server did not start
+        </ListItem>
+      </List>,
+    );
+    const [words, controls] = [...all('.nd-list-body'), ...all('.nd-list-actions')].map((one) =>
+      one.getBoundingClientRect(),
+    );
+    expect(controls?.left).toBeGreaterThanOrEqual(words?.right ?? 275);
+    expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(275);
+  },
+);
 
 describe('a tight list with a text', () => {
   test('the text stands beside the title in one line, and a row keeps its height', async () => {
@@ -407,10 +436,21 @@ describe('a tight list with a text', () => {
     expect(all('.nd-list-text').map((one) => one.title)).toEqual(['', checks[1][1], '']);
   });
 
-  test.each([390, 600])('on a phone, the complete text stands below the title: %s px', async (width) => {
-    await page.viewport(width, 700);
-    await showChecks({ lines: true });
+  test.each([390, 600])('in a narrow place, each text stands below its title: %s px', async (width) => {
+    const place = document.createElement('div');
+    place.style.inlineSize = `${String(width)}px`;
+    document.body.append(place);
+    onTestFinished(() => place.remove());
+    await showChecks({ lines: true }, place);
     expect(lefts('.nd-list-text')).toEqual(lefts('.nd-list-title'));
+    expect(heights('.nd-list-item')).toEqual([46, 46, 46]);
+  });
+
+  test.runIf(navigator.userAgent.includes('Chrome'))('a finger gets all words of the text', async () => {
+    await page.viewport(390, 700);
+    await finger(true);
+    onTestFinished(() => finger(false));
+    await showChecks({ lines: true });
     expect(all('.nd-list-text').every((one) => one.scrollWidth <= one.clientWidth)).toBe(true);
     expect(heights('.nd-list-item')[1]).toBeGreaterThan(60);
   });

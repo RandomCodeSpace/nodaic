@@ -76,7 +76,7 @@ one place.
 names of a [Description list](description-list.md) have one width, so all blocks of a text start at the same edges.
 
 In a list with `compact="tight"`, the children of an item stand beside its title in one line, and all of them start at one place. A text without room ends with
-"…", and the pointer shows all of it. On a phone, the complete text stands below the title. With `lines`, a row is 28 px high.
+"…", and the pointer shows all of it. In a narrow place, it stands below the title, and a finger gets all of its words. With `lines`, a row is 28 px high.
 
 [Checks that passed](../../../examples/list/tight.tsx)
 

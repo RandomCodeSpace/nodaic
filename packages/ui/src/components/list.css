@@ -89,7 +89,8 @@
   }
 
   .nd-list-body {
-    flex: 1 1 10rem;
+    /* In a column of 17 rem, a button and a switch still stand beside the words. */
+    flex: 1 1 7.5rem;
     min-inline-size: 0;
     padding-block-start: var(--nd-nudge);
     overflow-wrap: anywhere;
@@ -180,7 +181,7 @@
 
     & > .nd-list-body {
       /* With large letters on a phone, it stays beside the mark. */
-      flex-basis: min(10rem, 60%);
+      flex-basis: min(7.5rem, 60%);
       padding-block: calc(0.125rem + var(--nd-nudge)) 0.125rem;
       line-height: var(--nd-text-m-line);
     }
@@ -193,7 +194,10 @@
   .nd-list[data-compact='tight'] > .nd-list-item {
     padding-block: 0;
 
-    /* The text stands beside the title, and all texts start at one place. Without room, it goes below the title. */
+    /*
+     * The text stands beside the title, and all texts start at one place. If the row is narrower than 38 rem, or has no room, the
+     * text goes below the title. The basis finds it without a container, which would take the width of a list away.
+     */
     &:not([data-whole]) > .nd-list-body {
       display: flex;
       flex-wrap: wrap;
@@ -213,7 +217,7 @@
       }
 
       & > .nd-list-text {
-        flex: 1 1 10rem;
+        flex: 1 1 clamp(10rem, (38rem - 100%) * 999, 100%);
         min-inline-size: 0;
         /* Its line is not higher than the one of the title, so the row keeps its height. */
         line-height: var(--nd-text-s-line);
@@ -222,12 +226,8 @@
         white-space: nowrap;
 
         /* A finger gets no tooltip, so all words are there. */
-        @media (width < 40rem), (hover: none) {
+        @media (hover: none) {
           white-space: normal;
-        }
-
-        @media (width < 40rem) {
-          flex-basis: 100%;
         }
       }
     }
