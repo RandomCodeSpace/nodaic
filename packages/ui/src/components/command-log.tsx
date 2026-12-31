@@ -10,7 +10,9 @@ import {
   useMemo,
   useRef,
   useState,
+  type ChangeEvent,
   type ForwardedRef,
+  type KeyboardEvent,
   type ReactElement,
   type ReactNode,
   type Ref,
@@ -404,14 +406,32 @@ export interface CommandPromptProps<Label extends string = string> extends Omit<
   onRun: (command: string) => void;
 }
 
+/** React writes the attributes of an `input` again each time. A log beside it can draw many times in a second. */
+const Field = memo(TextInput);
+
 /** The line where a person types a command, for example in a `PaneFoot` below a `CommandLog`. */
 export const CommandPrompt = withRef(function CommandPrompt<Label extends string>(
   { label, value, onValueChange, onRun, className, onKeyDown, ...rest }: CommandPromptProps<Label>,
   ref: ForwardedRef<HTMLInputElement>,
 ): ReactElement {
+  const latest = useRef({ value, onValueChange, onRun, onKeyDown });
+  useLayoutEffect(() => {
+    latest.current = { value, onValueChange, onRun, onKeyDown };
+  });
+  const [change] = useState(() => (event: ChangeEvent<HTMLInputElement>): void => {
+    latest.current.onValueChange(event.target.value);
+  });
+  const [press] = useState(() => (event: KeyboardEvent<HTMLInputElement>): void => {
+    const now = latest.current;
+    now.onKeyDown?.(event);
+    if (event.key !== 'Enter' || event.defaultPrevented || event.nativeEvent.isComposing) return;
+    // A form around it must not send.
+    event.preventDefault();
+    if (now.value.trim() !== '') now.onRun(now.value);
+  });
   return (
     <span className={cx('nd-log-prompt', className)} dir="ltr">
-      <TextInput
+      <Field
         autoComplete="off"
         enterKeyHint="go"
         {...rest}
@@ -420,14 +440,8 @@ export const CommandPrompt = withRef(function CommandPrompt<Label extends string
         aria-label={label}
         className="nd-log-field nd"
         value={value}
-        onChange={(event) => onValueChange(event.target.value)}
-        onKeyDown={(event) => {
-          onKeyDown?.(event);
-          if (event.key !== 'Enter' || event.defaultPrevented || event.nativeEvent.isComposing) return;
-          // A form around it must not send.
-          event.preventDefault();
-          if (value.trim() !== '') onRun(value);
-        }}
+        onChange={change}
+        onKeyDown={press}
       />
     </span>
   );

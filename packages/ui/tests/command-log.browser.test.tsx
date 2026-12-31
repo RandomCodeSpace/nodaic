@@ -434,4 +434,28 @@ describe('the line for a command', () => {
     expect(field.element().getAttribute('spellcheck')).toBe('false');
     await expectNoFaultsInAnyLook();
   });
+
+  test('does not draw again with a log beside it, and uses the newest functions', async () => {
+    const run = vi.fn();
+    const make = (at: number): ReactElement => (
+      <CommandPrompt
+        label="Command"
+        value="ls"
+        onValueChange={() => undefined}
+        onRun={(command) => run(command, at)}
+      />
+    );
+    const screen = await render(make(0));
+    const field = page.getByRole('textbox', { name: 'Command', exact: true });
+    const changes: MutationRecord[] = [];
+    const watch = new MutationObserver((records) => changes.push(...records));
+    watch.observe(field.element(), { attributes: true });
+    for (let at = 1; at < 6; at += 1) await screen.rerender(make(at));
+    await frames();
+    expect(changes).toHaveLength(0);
+    watch.disconnect();
+    await field.click();
+    await userEvent.keyboard('{Enter}');
+    expect(run).toHaveBeenCalledExactlyOnceWith('ls', 5);
+  });
 });
