@@ -212,6 +212,9 @@ For a panel with many files, set `variant="sheet"`. The head of each file is the
 first, then its folder, and at the end the counts and `aside`. All code is on the lightest ground, and a line has one number. A
 file with `viewed` has a quiet name.
 
+In a narrow panel, the folder gives way first, then the words of a `Checkbox` in `aside`, and then the name. The box and the
+buttons always stay in view. Up to 560 px, each `Tag` in `aside` goes to a line below the name.
+
 [Many files in a panel](../../../examples/code-files/sheet.tsx)
 
 With `size="small"`, it is as high as its lines and does not scroll. It shows 400 lines, and then a button that shows all.

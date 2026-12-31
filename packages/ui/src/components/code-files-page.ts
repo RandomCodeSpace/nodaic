@@ -21,6 +21,8 @@ const smallLimit = 400;
 export const narrow = 768;
 /** Below this one, a line has one number. */
 export const phone = 416;
+/** Up to this one, the labels of a file in a sheet have a line of their own. */
+export const narrowHead = 560;
 /** From this width of the view, the old and the new lines have room beside each other. */
 export const wide = 1100;
 

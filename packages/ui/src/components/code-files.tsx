@@ -32,6 +32,7 @@ import {
   lineAt,
   mostCells,
   narrow,
+  narrowHead,
   noUse,
   partsOf,
   phone,
@@ -1445,6 +1446,7 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
       data-variant={variant === 'plain' || isSheet ? variant : undefined}
       data-size={small ? 'small' : undefined}
       data-nd-phone={sizeNow.width < phone ? '' : undefined}
+      data-nd-narrow={isSheet && sizeNow.width <= narrowHead ? '' : undefined}
       data-nd-one={isSheet || isTwo || sizeNow.width < phone ? '' : undefined}
       data-nd-marks={native && search ? '' : undefined}
       // The keyboard scrolls the view.

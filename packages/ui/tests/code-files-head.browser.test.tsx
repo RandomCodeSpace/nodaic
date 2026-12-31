@@ -1,7 +1,7 @@
 import './rooms.css';
 import type { ReactElement, ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
-import { page, userEvent } from 'vitest/browser';
+import { page, server, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import {
   Button,
@@ -14,12 +14,14 @@ import {
   Menu,
   MenuItem,
   MoreIcon,
+  Tag,
   type CodeFile,
   type CodeFilesAction,
   type CodeFilesProps,
   type DiffHunk,
   type DiffLine,
 } from '../src/index.ts';
+import { finger, small as smallControls } from './finger.ts';
 import { expectNoFaults, setLook } from './setup.ts';
 
 const small: DiffHunk[] = [
@@ -898,5 +900,115 @@ describe('a sheet, for a panel with many files', () => {
     );
     expect(start?.right).toBeLessThanOrEqual((end?.left ?? 0) + 1);
     expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(390);
+  });
+});
+
+const partOf = (head: HTMLElement, selector: string): DOMRect =>
+  (head.querySelector(selector) ?? document.body).getBoundingClientRect();
+/** The words beside the box are in the line that a person sees. */
+const hasWords = (head: HTMLElement): boolean =>
+  partOf(head, '.nd-choice-text').top < partOf(head, '.nd-choice').bottom;
+/** The head of the second file cuts this text. */
+const cuts = (selector: string): boolean => {
+  const element = heads()[1]?.querySelector(selector);
+  return element ? element.scrollWidth > element.clientWidth + 1 : false;
+};
+const isChromium = server.browser === 'chromium';
+
+describe('the head of a sheet in a narrow place', () => {
+  const files: CodeFile[] = [
+    { path: 'internal/terminal/session/replay/redraw.go', hunks: small, added: 128, removed: 46 },
+    { path: 'content/posts/2026/05/2026-05-coastal-paths-of-the-north.md', hunks: small, viewed: true },
+    { path: 'src/new.ts', oldPath: 'src/a/long/folder/of/the/old/name.ts', status: 'renamed', hunks: small },
+  ];
+  const labels = ['Generated', 'Not committed'];
+  const show = async (count: number): Promise<void> => {
+    await render(
+      <CodeFiles
+        label="Changes"
+        variant="sheet"
+        files={files}
+        aside={(file) => (
+          <>
+            {labels.slice(0, count).map((label) => (
+              <Tag key={label}>{label}</Tag>
+            ))}
+            {viewedBox(file)}
+            <IconButton size="small" label="Actions">
+              <MoreIcon />
+            </IconButton>
+          </>
+        )}
+      />,
+    );
+  };
+  afterEach(() => (isChromium ? finger(false) : undefined));
+
+  /** Only Chromium can act as a phone here. */
+  const cases = [false, true]
+    .filter((isTouch) => !isTouch || isChromium)
+    .flatMap((isTouch) => [0, 1, 2].map((count) => ({ count, isTouch })));
+  test.each(cases)(
+    'keeps the box and the button in view with $count labels, touch: $isTouch',
+    async ({ count, isTouch }) => {
+      if (isTouch) await finger(true);
+      document.body.style.padding = '';
+      await page.viewport(560, 900);
+      await show(count);
+      for (let width = 560; width >= 340; width -= 20) {
+        await page.viewport(width, 900);
+        await frames(3);
+        for (const head of heads()) {
+          const [all, box, more] = [
+            head.getBoundingClientRect(),
+            partOf(head, '.nd-box'),
+            partOf(head, '.nd-icon-button'),
+          ];
+          const at = `${String(width)} px, ${head.textContent}`;
+          expect(more.right, at).toBeLessThanOrEqual(all.right);
+          expect(box.right, at).toBeLessThanOrEqual(more.left);
+          expect(box.left - partOf(head, '.nd-listing-sum').right, at).toBeGreaterThanOrEqual(8);
+          // One line, and "Viewed" is in one piece or not there.
+          expect(Math.abs(box.top + box.height / 2 - more.top - more.height / 2), at).toBeLessThan(2);
+          expect(partOf(head, '.nd-choice-text').height, at).toBeLessThan(26);
+          expect(partOf(head, '.nd-listing-own').width, at).toBeGreaterThan(40);
+          for (const label of head.querySelectorAll('.nd-tag')) {
+            const own = label.getBoundingClientRect();
+            expect(own.right, at).toBeLessThanOrEqual(all.right);
+            expect(own.top, at).toBeGreaterThanOrEqual(box.bottom);
+            expect(own.bottom, at).toBeLessThanOrEqual(all.bottom);
+          }
+          // On a phone, the old name of a file is the third line.
+          const most =
+            width < 416 && head.querySelector('.nd-listing-from') ? 56 : isTouch || width < 416 ? 49 : 32;
+          expect(all.height, at).toBeLessThanOrEqual(count > 0 ? 76 : most);
+        }
+      }
+      await expect.element(page.getByRole('checkbox', { name: 'Viewed src/new.ts' })).toBeInTheDocument();
+      if (isTouch) expect(smallControls('.nd-listing-fold')).toEqual([]);
+      else await expectNoFaults();
+    },
+  );
+
+  test('lets the folder give way, then the word beside the box, and then the name', async () => {
+    await page.viewport(900, 900);
+    await show(0);
+    await frames();
+    const seen: string[] = [];
+    for (let width = 900; width >= 420; width -= 10) {
+      await page.viewport(width, 900);
+      await frames(2);
+      const [, head] = heads();
+      const now = [
+        cuts('.nd-listing-folder') && 'folder',
+        head && !hasWords(head) && 'word',
+        cuts('.nd-cut-name-start') && 'name',
+      ]
+        .filter(Boolean)
+        .join(' ');
+      if (seen.at(-1) !== now) seen.push(now);
+    }
+    expect(['', 'folder', 'folder word', 'folder word name'].slice(0, seen.length)).toEqual(seen);
+    expect(seen.length).toBeGreaterThan(3);
   });
 });
