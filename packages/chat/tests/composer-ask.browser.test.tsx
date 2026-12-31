@@ -81,6 +81,9 @@ beforeEach(async () => {
   await page.viewport(900, 600);
 });
 
+const click = (element: Element): boolean =>
+  element.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 }));
+
 describe('a press for one question never answers the next one', () => {
   test.each(['the same buttons', 'new buttons'])('with a pointer, %s', async (kind) => {
     const fresh = kind === 'new buttons';
@@ -152,6 +155,63 @@ describe('a press for one question never answers the next one', () => {
     send('click', MouseEvent);
     expect(answer).not.toHaveBeenCalled();
     await expect.element(page.getByText(sign)).toBeVisible();
+  });
+
+  test('a key or a press in the question itself waits too, and a letter in its field does not', async () => {
+    const change = vi.fn<(value: string) => void>();
+    const question = (
+      <>
+        <RadioGroup
+          label="Version"
+          onValueChange={change}
+          options={[
+            { value: 'a', label: 'First' },
+            { value: 'b', label: 'Second' },
+          ]}
+        />
+        <Button onClick={() => change('button')}>Look</Button>
+        <TextInput aria-label="Name" />
+      </>
+    );
+    const screen = await render(<Asks />);
+    await settled();
+    const radio = page.getByRole('radio', { name: 'First' });
+    const come = async (of: string): Promise<void> => {
+      await screen.rerender(<Asks of={of} ask={{ question, field: false }} />);
+    };
+    await come('two');
+    click(radio.element());
+    click(button('Look').element());
+    await expect.element(page.getByText(sign)).toBeVisible();
+    await come('three');
+    radio.element().focus();
+    await userEvent.keyboard(' ');
+    await come('four');
+    button('Look').element().focus();
+    await userEvent.keyboard('{Enter}');
+    await come('five');
+    const name = page.getByRole('textbox', { name: 'Name' });
+    name.element().focus();
+    await userEvent.keyboard('a b');
+    await expect.element(name).toHaveValue('a b');
+    expect(change).not.toHaveBeenCalled();
+    await settled();
+    await radio.click();
+    await button('Look').click();
+    expect(change.mock.calls).toEqual([['a'], ['button']]);
+    await expect.element(page.getByText(sign)).not.toBeInTheDocument();
+  });
+
+  test('a space that is held down since before the question chooses nothing', async () => {
+    const look = vi.fn<() => void>();
+    const screen = await render(<Asks />);
+    await screen.rerender(<Asks of="two" ask={{ question: <Button onClick={look}>Look</Button> }} />);
+    await settled();
+    const element = button('Look').element();
+    const held = new KeyboardEvent('keydown', { key: ' ', bubbles: true, cancelable: true, repeat: true });
+    expect(element.dispatchEvent(held)).toBe(false);
+    element.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 0 }));
+    expect(look).not.toHaveBeenCalled();
   });
 
   test('Enter in the text waits too, and the text stays', async () => {

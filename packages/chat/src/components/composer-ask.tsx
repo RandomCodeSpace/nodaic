@@ -3,9 +3,9 @@ import {
   useEffect,
   useRef,
   useState,
+  type HTMLAttributes,
   type KeyboardEvent,
   type MouseEvent,
-  type PointerEvent,
   type ReactElement,
   type ReactNode,
   type RefObject,
@@ -166,15 +166,13 @@ const places = ['.nd-composer-no', '.nd-composer-wider', '.nd-composer-yes'] as 
  */
 export function AskPart({
   area,
-  className,
-  onKeyDown,
   children,
+  ...rest
 }: {
   area: RefObject<HTMLTextAreaElement | null>;
   className: string;
-  onKeyDown?: (event: KeyboardEvent<HTMLElement>) => void;
   children: ReactNode;
-}): ReactElement {
+} & HTMLAttributes<HTMLElement>): ReactElement {
   const part = useRef<HTMLDivElement>(null);
   /** The part has the focus, and in which place. A menu of the part counts too, and it is at a different place of the page. */
   const held = useRef<{ place: string | undefined }>(null);
@@ -198,11 +196,9 @@ export function AskPart({
     [area],
   );
   return (
-    // oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- the keys are for the fields in it
     <div
+      {...rest}
       ref={part}
-      className={className}
-      onKeyDown={onKeyDown}
       onFocus={({ target }) => {
         held.current = { place: places.find((place) => target.closest(place)) };
       }}
@@ -221,6 +217,82 @@ function stop(event: MouseEvent | KeyboardEvent): void {
   event.stopPropagation();
 }
 
+/** The person writes in it. */
+function isText(target: EventTarget): boolean {
+  if (target instanceof HTMLInputElement)
+    return !target.matches(
+      '[type=button], [type=checkbox], [type=color], [type=file], [type=radio], [type=range], [type=reset], [type=submit]',
+    );
+  return target instanceof HTMLTextAreaElement || (target instanceof HTMLElement && target.isContentEditable);
+}
+
+const choices =
+  'button, a, input, label, select, summary, [role=option], [role=radio], [role=checkbox], [role=tab]';
+
+/** A press on it in a question chooses, opens or changes something. */
+function isChoice(target: Element): boolean {
+  const own = target.closest(choices);
+  const named = own instanceof HTMLLabelElement ? own.control : own;
+  return named !== null && !isText(named);
+}
+
+/** Takes the presses on a part that began before the person could read the question. */
+function useGuardedPress(
+  guard: AskGuard,
+  counts: (target: Element) => boolean = () => true,
+): HTMLAttributes<HTMLElement> {
+  /** When the press began. It counts for the question of that time, also if it ends later. */
+  const began = useRef({ pointer: 0, key: 0 });
+  const isOurs = (target: EventTarget): boolean => target instanceof Element && counts(target);
+  return {
+    onPointerDownCapture: (event) => {
+      began.current.pointer = event.timeStamp;
+    },
+    // The guard of the page can take the click of a button that is new below the pointer. The sign comes also then.
+    onPointerUpCapture: ({ target }) => {
+      if (began.current.pointer && isOurs(target)) guard.refuses(began.current.pointer);
+    },
+    onKeyDownCapture: (event) => {
+      if ((event.key !== 'Enter' && event.key !== ' ') || isText(event.target)) return;
+      if (!event.repeat) {
+        began.current.key = event.timeStamp;
+        if (guard.refuses(event.timeStamp)) stop(event);
+      } else if (event.key === 'Enter' || !began.current.key) {
+        // A key that is held down presses the button again and again, or it began before the question.
+        began.current.key ||= -1;
+        stop(event);
+        guard.refuses(event.timeStamp);
+      }
+    },
+    onClickCapture: (event) => {
+      const { pointer, key } = began.current;
+      began.current = { pointer: 0, key: 0 };
+      if (!isOurs(event.target)) return;
+      // A screen reader presses without a key and without a pointer.
+      if (guard.refuses((event.detail > 0 ? pointer : key) || event.timeStamp)) stop(event);
+      else guard.setEarly(false);
+    },
+  };
+}
+
+/** The question itself. A person who writes when it comes chooses nothing in it with the next key. */
+export function Question({
+  area,
+  guard,
+  children,
+}: {
+  area: RefObject<HTMLTextAreaElement | null>;
+  guard: AskGuard;
+  children: ReactNode;
+}): ReactElement {
+  const presses = useGuardedPress(guard, isChoice);
+  return (
+    <AskPart {...presses} className="nd-part nd-flow nd" area={area} onKeyDown={keyInQuestion}>
+      {children}
+    </AskPart>
+  );
+}
+
 /** The buttons of a question, at the end of the last line. */
 export function Answers({
   id,
@@ -234,35 +306,12 @@ export function Answers({
   ask: ComposerAsk;
   guard: AskGuard;
 }): ReactElement {
-  /** When the press began. It counts for the question of that time, also if it ends later. */
-  const began = useRef({ pointer: 0, key: 0 });
+  const presses = useGuardedPress(guard);
   return (
     <div
+      {...presses}
       className="nd-composer-answers nd"
       {...(name && { role: 'group', 'aria-labelledby': name })}
-      onPointerDownCapture={(event: PointerEvent) => {
-        began.current.pointer = event.timeStamp;
-      }}
-      // The guard of the page can take the click of a button that is new below the pointer. The sign comes also then.
-      onPointerUpCapture={() => {
-        if (began.current.pointer) guard.refuses(began.current.pointer);
-      }}
-      onKeyDownCapture={(event: KeyboardEvent) => {
-        if (event.key !== 'Enter' && event.key !== ' ') return;
-        if (!event.repeat) began.current.key = event.timeStamp;
-        else if (event.key === 'Enter') {
-          // A key that is held down presses the button again and again.
-          stop(event);
-          guard.refuses(event.timeStamp);
-        }
-      }}
-      onClickCapture={(event: MouseEvent) => {
-        const { pointer, key } = began.current;
-        began.current = { pointer: 0, key: 0 };
-        // A screen reader presses without a key and without a pointer.
-        if (guard.refuses((event.detail > 0 ? pointer : key) || event.timeStamp)) stop(event);
-        else guard.setEarly(false);
-      }}
     >
       {note ? (
         <span id={id} className="nd-composer-note nd">

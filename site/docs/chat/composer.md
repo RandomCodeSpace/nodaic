@@ -169,7 +169,7 @@ After the answer, remove `ask`, or give the next question.
 ## Ask one question after the other
 
 Give each question an `id` of its own in `ask`. So a press for one question never answers the next one: for half a second after
-a new `id`, the answers and Enter in the text do nothing. The field then says that the question is new, and the text of the person
+a new `id`, the answers, the choices of the question and Enter in the text do nothing. The field then says that the question is new, and the text of the person
 stays. A text that the person began before the question also needs a second press. A key that is held down never answers. This is the same for a mouse, a finger and a key.
 
 Do not make a new `id` while the same question waits. The buttons need no `key`. If the button with the focus goes away, the
