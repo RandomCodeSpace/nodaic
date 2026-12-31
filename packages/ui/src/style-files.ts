@@ -153,7 +153,7 @@ export const styleFiles = {
     'conversation-pages': 'base conversation message turn-line ui/button ui/edge-bar ui/flash ui/icons ui/spinner ui/visually-hidden',
     'file-card': 'base ui/button ui/file-name ui/icons ui/progress ui/tone ui/visually-hidden',
     'late-tools': 'base',
-    markdown: 'base ui/choice ui/code ui/code-block ui/file-link ui/icons ui/link ui/prose ui/prose-image ui/tone',
+    markdown: 'base ui/choice ui/code ui/code-block ui/file-link ui/icons ui/link ui/menu ui/prose ui/prose-image ui/shared-menu ui/tag ui/tone ui/tooltip ui/visually-hidden',
     message: 'base conversation late-tools path ui/button ui/flow ui/popup ui/show-more ui/spinner ui/tone ui/visually-hidden',
     'message-actions': 'base ui/button ui/icons',
     'message-rail': 'base ui/flash ui/popup',

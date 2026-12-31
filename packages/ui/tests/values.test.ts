@@ -35,6 +35,7 @@ const texts = [
   'commentAddLabel',
   'commentPlaceholder',
   'lostReason',
+  'original',
   'placeholder',
   'query',
   'railLabel',

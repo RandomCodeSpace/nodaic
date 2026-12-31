@@ -1,6 +1,7 @@
 import { FileLink, Link } from '@nodaic/ui';
 import { safeHref, sameValue, useStarted } from '@nodaic/ui/internal';
 import { useEffect, useReducer, useRef, type MouseEvent, type ReactElement, type ReactNode } from 'react';
+import { LayeredWord, type WordLayers } from './markdown-layers.tsx';
 import type { LinkSource, MarkdownLink } from './markdown-rules.tsx';
 
 /** `src/app.ts:25`, also with a second number for the column. */
@@ -16,25 +17,37 @@ const opens = (onOpen: () => void) => (event: MouseEvent) => {
   onOpen();
 };
 
-export interface RuleLinkProps extends MarkdownLink {
+/** A mark and a short name stay in one line. */
+const shortest = 28;
+
+export interface RuleLinkProps {
+  link: MarkdownLink;
   /** The words of the text, for a comparison and as elements */
   words: string;
+  /** A list or a tip of the word */
+  layers?: WordLayers;
   children: ReactNode;
 }
 
+/** The list or the tip opens it, so a press does nothing more. */
+const nothing = (): void => undefined;
+
 /** What a rule of the application gives for a link, for code or for a word. */
-export function RuleLink({
-  kind,
-  href,
-  onOpen,
-  label,
-  icon,
-  detail,
-  words,
-  children,
-}: RuleLinkProps): ReactElement {
+export function RuleLink({ link, words, layers, children }: RuleLinkProps): ReactElement {
+  const { kind, href, onOpen, label, icon, detail, choices, tip } = link;
+  if (!layers && (choices || typeof tip === 'function'))
+    return (
+      <LayeredWord link={link}>
+        {(own) => (
+          <RuleLink link={link} words={words} layers={own}>
+            {children}
+          </RuleLink>
+        )}
+      </LayeredWord>
+    );
+  const more = { ...layers, ...(typeof tip === 'string' && { title: tip }) };
   const address = safeHref(href);
-  const onClick = onOpen && opens(onOpen);
+  const onClick = choices ? nothing : onOpen && opens(onOpen);
   if (kind === 'file') {
     const text = label ?? words;
     const [, path = text, lines] = withLine.exec(text) ?? [];
@@ -47,9 +60,9 @@ export function RuleLink({
       ...(icon && { icon }),
     };
     if (address !== undefined)
-      return <FileLink {...name} {...outside(address)} href={address} onClick={onClick} />;
-    if (onClick) return <FileLink {...name} onClick={onClick} />;
-    return <FileLink {...name} waiting />;
+      return <FileLink {...name} {...more} {...outside(address)} href={address} onClick={onClick} />;
+    if (onClick) return <FileLink {...name} {...more} onClick={onClick} />;
+    return <FileLink {...name} {...more} waiting />;
   }
   const content = (
     <>
@@ -62,13 +75,23 @@ export function RuleLink({
       {detail ? <span className="nd-markdown-detail nd"> {detail}</span> : null}
     </>
   );
+  const isLine = icon !== undefined && (label ?? words).length <= shortest;
+  const line = isLine ? 'nd-markdown-line nd' : undefined;
   if (address !== undefined)
     return (
-      <Link {...outside(address)} href={address} onClick={onClick}>
+      <Link {...more} {...outside(address)} href={address} onClick={onClick} className={line}>
         {content}
       </Link>
     );
-  return onClick ? <Link onClick={onClick}>{content}</Link> : <span className="nd-part nd">{content}</span>;
+  return onClick ? (
+    <Link {...more} onClick={onClick} className={line}>
+      {content}
+    </Link>
+  ) : (
+    <span {...more} className={line ?? 'nd-part nd'}>
+      {content}
+    </span>
+  );
 }
 
 interface LateLinkProps {
@@ -79,6 +102,8 @@ interface LateLinkProps {
   /** The words in the link */
   children: ReactNode;
 }
+
+const waiting: MarkdownLink = { kind: 'file' };
 
 /** Words whose target comes later. A new answer draws only them. */
 export function LateLink({ source, words, plain, children }: LateLinkProps): ReactElement {
@@ -98,13 +123,13 @@ export function LateLink({ source, words, plain, children }: LateLinkProps): Rea
   }, [source]);
   if (link)
     return (
-      <RuleLink {...link} words={words}>
+      <RuleLink link={link} words={words}>
         {children}
       </RuleLink>
     );
   if (link === undefined && source.kind === 'file')
     return (
-      <RuleLink kind="file" words={words}>
+      <RuleLink link={waiting} words={words}>
         {children}
       </RuleLink>
     );

@@ -8,7 +8,6 @@ import {
   InfoIcon,
   LightbulbIcon,
   Link,
-  ProseImage,
   ProseTable,
   type Tone,
 } from '@nodaic/ui';
@@ -40,6 +39,7 @@ import {
   type MarkdownRules,
   type MarkdownTarget,
 } from './markdown-rules.tsx';
+import { MarkdownPicture } from './markdown-picture.tsx';
 import { useMarkdownWords, type MarkdownWords } from './markdown-words.tsx';
 
 /** What each element of one block needs. */
@@ -108,7 +108,7 @@ function targetOf(
       );
   } else link = target;
   return link ? (
-    <RuleLink key={key} {...link} words={words}>
+    <RuleLink key={key} link={link} words={words}>
       {children}
     </RuleLink>
   ) : (
@@ -191,13 +191,18 @@ function drawImage(
   key: number,
   pen: Pen,
 ): ReactNode {
-  const src = pen.rules.image?.(address);
-  if (src !== undefined)
-    // A picture in a link cannot be a button.
-    return pen.inLink ? (
-      <img key={key} src={src} alt={alt} title={title ?? undefined} />
+  const given = pen.rules.image?.(address, alt, pen.place);
+  const picture = typeof given === 'string' ? { src: given } : given;
+  // A picture in a link cannot be a button.
+  if (picture && pen.inLink)
+    return picture.asks ? (
+      alt || address
     ) : (
-      <ProseImage key={key} src={src} alt={alt} title={title ?? undefined} />
+      <img key={key} src={picture.src} alt={alt} title={title ?? undefined} />
+    );
+  if (picture)
+    return (
+      <MarkdownPicture key={key} picture={picture} address={address} alt={alt} title={title ?? undefined} />
     );
   const href = pen.inLink ? undefined : safeHref(address);
   const words = alt || address;
@@ -342,8 +347,17 @@ function draw(node: Nodes, key: number, pen: Pen): ReactNode {
       return element('p', key, node.children, pen);
     case 'heading':
       return element(`h${String(node.depth)}`, key, node.children, pen);
-    case 'strong':
-      return element('strong', key, node.children, pen);
+    case 'strong': {
+      const asks = pen.rules.bold !== undefined && !pen.inLink && !isOpen(node, pen);
+      const words = asks ? wordsIn(node) : '';
+      const target = asks ? pen.rules.bold?.(words, pen.place) : undefined;
+      const plain = element('strong', key, node.children, pen);
+      if (!target) return plain;
+      const inside = (
+        <strong className="nd-markdown-strong nd">{drawAll(node.children, { ...pen, inLink: true })}</strong>
+      );
+      return targetOf(target, key, words, plain, pen, inside);
+    }
     case 'emphasis':
       return element('em', key, node.children, pen);
     case 'delete':

@@ -81,6 +81,8 @@ describe('a block that is complete', () => {
     made?.fill(own);
     expect(own.querySelector('[data-icon]')).not.toBeNull();
     expect(still(<Markdown text="a" />, pure)).toBeUndefined();
+    // A drawing of the application has a different namespace.
+    expect(still(<svg />, pure)).toBeUndefined();
     // It would need a listener of its own.
     expect(still(<i onMouseEnter={() => undefined} />, pure)).toBeUndefined();
   });

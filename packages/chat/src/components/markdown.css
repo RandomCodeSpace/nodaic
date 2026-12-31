@@ -81,8 +81,27 @@
     overflow-anchor: none;
   }
 
+  /* A mark does not stand alone at the end of a line. */
+  .nd-markdown-line {
+    white-space: nowrap;
+  }
+
+  .nd-markdown-strong {
+    font-weight: var(--nd-weight-strong);
+  }
+
   .nd-markdown-detail {
     color: var(--nd-dim);
+  }
+
+  /* One line in the place of a picture */
+  .nd-markdown-picture {
+    font-size: var(--nd-text-s);
+
+    & > .nd-tag {
+      margin-inline-end: 0.25rem;
+      vertical-align: middle;
+    }
   }
 
   .nd-markdown-math {

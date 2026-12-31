@@ -17,3 +17,7 @@
 .markdown-narrow {
   inline-size: 360px;
 }
+
+.markdown-small {
+  inline-size: 130px;
+}

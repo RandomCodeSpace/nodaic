@@ -65,8 +65,14 @@ const rules: MarkdownRules = {
 ```
 
 - With `href`, it is a link. With `onOpen`, a normal press calls your function.
-- Without both, nobody can press it.
+- Without both, nobody can press it. So a name can have only an `icon` before it.
 - `label` stands in the place of the words, and `detail` is a quiet word at the end.
+- `choices` are more things that one word can mean, for example three files with the same name. A press opens a list.
+- `tip` says more at the pointer or the focus. As a function, it runs only when the tip opens.
+
+[Words that open something](../../examples/markdown/links.tsx)
+
+`bold` does the same for words in bold, for example for the names of agents.
 
 Keep the rules outside of your component, or in `useMemo`. With a new object, all texts draw again. For one text, set
 `rules` on `Markdown`.
@@ -109,13 +115,27 @@ Until then, the words are plain. With `kind: 'file'`, they have the box of a fil
 ## Show pictures
 
 A picture loads something from a different server, and this server then knows the reader. So a picture is a link, and your
-application decides with `image`. It gives a safe address, or nothing.
+application decides with `image`. It gives a safe address, more facts, or nothing.
 
 ```ts
 const rules: MarkdownRules = {
-  image: (address) => (address.startsWith('/files/') ? address : undefined),
+  image: (address) =>
+    address.startsWith('/files/')
+      ? { src: address, original: address }
+      : address.startsWith('https://')
+        ? { src: address, asks: true }
+        : undefined,
 };
 ```
+
+- `asks`: it loads only after a press on "Load image", and the server gets no address of your page.
+- `original`: the window of the picture has a link "Open original".
+- `width` and `height`: its place has its form from the start.
+- `onOpen`: a press calls your function in the place of the window.
+
+A picture that does not load is one short line with its address.
+
+[Pictures of a text](../../examples/markdown/pictures.tsx)
 
 ## Draw the code of a language yourself
 
@@ -174,5 +194,7 @@ const height = markdown.guess(blocks[0], 720);
 [MarkdownRules](../../../packages/chat/src/components/markdown-rules.tsx#MarkdownRules)
 
 [MarkdownLink](../../../packages/chat/src/components/markdown-rules.tsx#MarkdownLink)
+
+[MarkdownPicture](../../../packages/chat/src/components/markdown-rules.tsx#MarkdownPicture)
 
 [LinkSource](../../../packages/chat/src/components/markdown-rules.tsx#LinkSource)

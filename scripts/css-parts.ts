@@ -64,6 +64,8 @@ function readModule(place: Place, file: string): Module {
       for (const { importName } of used)
         // A function with rules of its own
         if (importName.name === 'flash') below.add('flash');
+        // It draws the same tip as `Tooltip`.
+        else if (importName.name === 'ListTip') below.add('Tooltip');
         else if (importName.name !== null && isComponent(importName.name)) below.add(importName.name);
     if (!from.startsWith('./') || (used.length === 0 && entries.length > 0)) continue;
     imports.set(

@@ -20,6 +20,8 @@ interface ProseImageBase extends Omit<NativeProps<'button'>, 'children' | 'value
    * thumbnails in one line, use `ImageStrip`.
    */
   size?: 'medium' | 'small';
+  /** The address of the complete picture, for "Open original" in the window. */
+  original?: string | undefined;
 }
 
 export type ProseImageProps = ProseImageBase & PictureAttributes;
@@ -29,7 +31,7 @@ export type ProseImageProps = ProseImageBase & PictureAttributes;
  * Use it for the element `img` if a library makes React elements from your Markdown.
  */
 export const ProseImage = withRef(function ProseImage(
-  { size = 'medium', onClick, ...props }: ProseImageProps,
+  { size = 'medium', original, onClick, ...props }: ProseImageProps,
   ref: ForwardedRef<HTMLButtonElement>,
 ): ReactElement {
   const words = useWords();
@@ -58,7 +60,7 @@ export const ProseImage = withRef(function ProseImage(
         <LightboxDialog
           noButton
           label={alt}
-          images={[{ ...picture, alt }]}
+          images={[{ ...picture, alt, original }]}
           open={open}
           onOpenChange={setOpen}
           onClosed={() => setUsed(false)}

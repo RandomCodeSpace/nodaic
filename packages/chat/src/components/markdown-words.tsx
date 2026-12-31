@@ -10,8 +10,17 @@ export const markdownEnglish = {
     mark === 1
       ? `Back to note ${String(note)} in the text`
       : `Back to mark ${String(mark)} of note ${String(note)}`,
+  /** The title of a list with all that a word can mean */
+  choices: 'This can be',
   footnote: (note: number): string => `Note ${String(note)}`,
   footnotes: 'Notes',
+  loadPicture: 'Load image',
+  loadPictureFrom: (host: string): string => `Load image from ${host}`,
+  loadPictureWhy: 'Images from other sites load only when you ask.',
+  /** The name of a picture without a text */
+  picture: 'Image',
+  /** After the address of a picture, for a screen reader */
+  pictureMissing: 'is not there',
   taskDone: 'Done',
   taskOpen: 'Not done',
 };

@@ -1,9 +1,10 @@
 'use client';
 import { useState, type ForwardedRef, type ReactElement } from 'react';
 import { ActionDialog } from './action-dialog.tsx';
-import { Button, IconButton } from './button.tsx';
-import { MinusIcon, PlusIcon } from './icons.tsx';
+import { Button, ButtonLink, IconButton } from './button.tsx';
+import { ExternalIcon, MinusIcon, PlusIcon } from './icons.tsx';
 import type { LightboxProps } from './lightbox.tsx';
+import { safeHref } from './safe-href.ts';
 import { useScrollMark } from './use-scroll-mark.ts';
 import { withRef } from './with-ref.ts';
 import { useWords } from './words.tsx';
@@ -26,6 +27,7 @@ export const LightboxDialog = withRef(function LightboxDialog<Label extends stri
   const [zoom, setZoom] = useState(1);
   const index = Math.max(0, Math.min(images.length - 1, value ?? local));
   const image = images[index];
+  const original = safeHref(image?.original);
   function move(delta: number): void {
     if (images.length < 2) return;
     const next = (index + delta + images.length) % images.length;
@@ -117,6 +119,12 @@ export const LightboxDialog = withRef(function LightboxDialog<Label extends stri
         >
           <PlusIcon />
         </IconButton>
+        {original === undefined ? null : (
+          <ButtonLink href={original} target="_blank" variant="secondary">
+            <ExternalIcon />
+            {words.openOriginal}
+          </ButtonLink>
+        )}
       </div>
     </ActionDialog>
   );

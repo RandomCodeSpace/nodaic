@@ -87,6 +87,8 @@ export const english = {
   unknown: 'Unknown',
   zoomIn: 'Zoom in',
   zoomOut: 'Zoom out',
+  /** The link to the complete picture */
+  openOriginal: 'Open original',
 };
 
 /** The texts that each component loads. The large components have a file of their own. */

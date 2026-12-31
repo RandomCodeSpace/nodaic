@@ -2,8 +2,10 @@ export { Markdown, markdown, markdownWith, type MarkdownProps } from './componen
 export {
   MarkdownProvider,
   type LinkSource,
+  type MarkdownChoice,
   type MarkdownCodeBlockProps,
   type MarkdownLink,
+  type MarkdownPicture,
   type MarkdownPlace,
   type MarkdownProviderProps,
   type MarkdownRules,

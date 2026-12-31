@@ -6,7 +6,7 @@ import { LightboxDialog } from './lightbox-dialog.tsx';
 import type { NativeProps } from './native-props.ts';
 import { withRef } from './with-ref.ts';
 
-/** One picture. The last three say how the browser gets it, for example from a foreign address. */
+/** One picture. `referrerPolicy`, `crossOrigin` and `srcSet` say how the browser gets it, for example from a foreign address. */
 export interface LightboxImage<Alt extends string = string> {
   src: string;
   /** What the picture shows. */
@@ -14,6 +14,8 @@ export interface LightboxImage<Alt extends string = string> {
   referrerPolicy?: NativeProps<'img'>['referrerPolicy'];
   crossOrigin?: NativeProps<'img'>['crossOrigin'];
   srcSet?: NativeProps<'img'>['srcSet'];
+  /** The address of the complete picture. The window has a link to it, which opens a new tab. */
+  original?: string | undefined;
 }
 
 interface LightboxImages<Alt extends string> {

@@ -72,6 +72,8 @@ function addElement(to: Node, node: ReactElement<Record<string, unknown>>, pen: 
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- the type of `children` in React
   const children = props['children'] as ReactNode;
   if (type === Fragment) add(to, children, pen);
+  // A drawing has a different namespace, and React has other names for its attributes.
+  else if (type === 'svg') throw alive;
   else if (typeof type === 'string') {
     const element = document.createElement(type);
     for (const name of Object.keys(props)) addAttribute(element, name, props[name], pen);

@@ -8,20 +8,63 @@ import {
   type ReactElement,
   type ReactNode,
 } from 'react';
+import { LayerHost } from './markdown-layers.tsx';
 
-/** What an address or a word opens. It is data, and Nodaic draws it. */
-export interface MarkdownLink {
-  /** `file` looks as a `FileLink`, and `link` as a link in the text. */
-  kind: 'link' | 'file';
-  /** Without an address and without `onOpen`, nobody can press it. For example, you do not know yet if the file is there. */
+interface LinkGoal {
+  /** Without an address and without `onOpen`, nobody can press it. So a name can have only an icon before it. */
   href?: string;
   /** For a normal press, in the place of the address. A press with Ctrl still opens the address in a new tab. */
   onOpen?: () => void;
+}
+
+/** One of the things that a word can mean. */
+export interface MarkdownChoice extends LinkGoal {
+  /** For example the complete path. */
+  label: string;
+  icon?: ReactElement;
+  /** A second line, which says more. */
+  detail?: string;
+}
+
+interface LinkLook {
+  /** `file` looks as a `FileLink`, and `link` as a link in the text. */
+  kind: 'link' | 'file';
   /** In the place of the words of the text */
   label?: string;
   icon?: ReactElement;
   /** A quiet word at the end, for example "merged". */
   detail?: string;
+  /** More about it, at the pointer or the focus. A function runs only when the tip opens. */
+  tip?: string | (() => ReactNode);
+}
+
+/** What an address or a word opens. It is data, and Nodaic draws it. */
+export type MarkdownLink = LinkLook &
+  (
+    | (LinkGoal & { choices?: never; choicesLabel?: never })
+    | {
+        /** The word can mean each of them, for example three files with the same name. A press opens a list. */
+        choices: readonly MarkdownChoice[];
+        /** The title of the list, for example "Files with this name" */
+        choicesLabel?: string;
+        href?: never;
+        onOpen?: never;
+      }
+  );
+
+/** A picture that your application permits. */
+export interface MarkdownPicture {
+  /** A safe address: the browser loads it. */
+  src: string;
+  /** It loads only when the person asks for it, for example from a server that you do not know. */
+  asks?: boolean;
+  /** An address for "Open original" in the window of the picture */
+  original?: string;
+  /** The size in pixels. With both, its place has its form before it is there. */
+  width?: number;
+  height?: number;
+  /** For a press, in the place of the window */
+  onOpen?: () => void;
 }
 
 /** Where the words stand. */
@@ -65,13 +108,15 @@ export interface MarkdownRules {
   link?: (address: string, words: string, place: MarkdownPlace) => MarkdownTarget;
   /** Code in a line, for example a path */
   code?: (words: string, place: MarkdownPlace) => MarkdownTarget;
+  /** Words in bold */
+  bold?: (words: string, place: MarkdownPlace) => MarkdownTarget;
   /** Names in the normal text */
   words?: readonly MarkdownWord[];
   /**
    * A safe address for a picture. Without it, a picture is a link, so that no text can load something from a different
    * server.
    */
-  image?: (address: string) => string | undefined;
+  image?: (address: string, alt: string, place: MarkdownPlace) => string | MarkdownPicture | undefined;
   /** Your component for the code blocks of a language, for example `mermaid`. It draws one element. */
   blocks?: Readonly<Record<string, ComponentType<MarkdownCodeBlockProps>>>;
   /** A new line in the text is a new line on the page, for example in the message of a person. */
@@ -89,7 +134,11 @@ export interface MarkdownProviderProps {
 /** The rules for all Markdown below it. */
 export function MarkdownProvider({ rules, children }: MarkdownProviderProps): ReactElement {
   const all = useRules(rules);
-  return <Rules.Provider value={all}>{children}</Rules.Provider>;
+  return (
+    <Rules.Provider value={all}>
+      <LayerHost>{children}</LayerHost>
+    </Rules.Provider>
+  );
 }
 
 /** The rules of the page, with the own ones in front of them. */
