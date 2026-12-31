@@ -199,8 +199,8 @@ const Opened = withRef(function Opened(
   const joined = useJoinedRef(popup, ref);
   const field = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState('');
-  /** The option that the keys went to. */
-  const [moved, setMoved] = useState<number | null>(null);
+  /** The value of the option that the keys went to. The list can change while the menu is open. */
+  const [moved, setMoved] = useState<string | null>(null);
 
   const options = groups.flatMap((group) => group.options);
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);
@@ -210,7 +210,8 @@ const Opened = withRef(function Opened(
   });
   const chosenAt = options.findIndex((option) => option.value === chosen);
   const present = options[chosenAt];
-  const active = moved ?? (words.length > 0 ? (found[0] ?? null) : null);
+  const movedAt = moved === null ? undefined : found.find((at) => options[at]?.value === moved);
+  const active = movedAt ?? (words.length > 0 ? (found[0] ?? null) : null);
   const sets = present && values ? values(present.value) : [];
   const hasSide = values !== undefined || options.some(({ note }) => given(note));
 
@@ -246,7 +247,7 @@ const Opened = withRef(function Opened(
       return;
     }
     choose(at);
-    setMoved(words.length > 0 && !asSheet ? at : null);
+    setMoved(words.length > 0 && !asSheet ? (options[at]?.value ?? null) : null);
     // The values with the focus can go away now.
     if (!asSheet && inSide(document.activeElement)) (byTouch.current ? popup : field).current?.focus();
   };
@@ -255,7 +256,7 @@ const Opened = withRef(function Opened(
     if (found.length === 0) return;
     const now = found.indexOf(active ?? chosenAt);
     const next = now < 0 ? (by === 1 ? 0 : -1) : (now + by) % found.length;
-    setMoved(found.at(next) ?? null);
+    setMoved(options[found.at(next) ?? -1]?.value ?? null);
   };
 
   const press = (event: KeyboardEvent<HTMLDivElement>): void => {

@@ -1,6 +1,6 @@
 // The choice with values: its keys, its size, its anchor and its sheet on a phone.
 import { useMemo, useRef, useState, type ReactElement } from 'react';
-import { afterEach, beforeEach, describe, expect, test } from 'vitest';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import {
@@ -192,6 +192,26 @@ describe('the keys', () => {
     await expect.element(now).toMatchTextContent(/^office draft a3 /);
     await userEvent.keyboard(`{${back}}`);
     await expect.element(search).toHaveFocus();
+  });
+
+  test('the option of the keys stays the same when a different one comes in above it', async () => {
+    const change = vi.fn();
+    const list = (models: readonly string[]): ReactElement => (
+      <ChoiceMenu
+        label="Model"
+        searchLabel="Search models"
+        trigger={<Button>Model</Button>}
+        groups={[{ options: models.map((label) => ({ value: label, label })) }]}
+        value="One"
+        onValueChange={change}
+      />
+    );
+    const screen = await render(list(['One', 'Two', 'Three']));
+    await userEvent.click(page.getByRole('button', { name: 'Model' }));
+    await userEvent.keyboard('{ArrowDown}{ArrowDown}');
+    await screen.rerender(list(['New', 'One', 'Two', 'Three']));
+    await userEvent.keyboard('{Enter}');
+    expect(change).toHaveBeenCalledExactlyOnceWith('Three');
   });
 
   test('what a person types goes to the search from each place', async () => {
