@@ -109,7 +109,7 @@
    */
   .nd-composer[data-ask] > :is(.nd-live, .nd-composer-above) {
     --nd-composer-place: min(var(--nd-composer-view, 100cqh), 100cqh);
-    --nd-composer-room: calc(var(--nd-composer-place) - 12rem);
+    --nd-composer-room: calc(var(--nd-composer-place) - var(--nd-composer-rest, 12rem));
 
     @container (inline-size < 30rem) {
       --nd-composer-room: calc(var(--nd-composer-place) - 17rem);
@@ -417,11 +417,13 @@
 
     @media (height < 30rem) {
       --nd-composer-low: ;
+      --nd-composer-rest: 14rem;
       display: flex;
     }
 
     @container (block-size < 30rem) {
       --nd-composer-low: ;
+      --nd-composer-rest: 14rem;
       display: flex;
     }
 

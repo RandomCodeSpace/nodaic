@@ -191,7 +191,8 @@ without the focus.
 
 A question has its usual form: the text is above the buttons. If the window or the pane is lower than 30rem, for example on a phone
 that a person holds sideways, the text is in the line of the buttons. If they have no room in one line, for example with long words,
-the usual form comes back.
+the usual form comes back. Make the pane a container with a size (`container-type: size`). Without it, the field knows only the
+height of the window, also for the largest height of a question.
 
 [What works now, in the foot of a panel](../../examples/pane-foot/message.tsx)
 
