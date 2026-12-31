@@ -6,7 +6,7 @@ import './pane-foot.css';
 export default function Message(): ReactElement {
   const [sent, setSent] = useState('nothing');
   return (
-    <Pane label="Changes" className="example-foot-wide">
+    <Pane label="All changes" className="example-foot-wide">
       <Text>Sent: {sent}</Text>
       <PaneFoot
         fills
