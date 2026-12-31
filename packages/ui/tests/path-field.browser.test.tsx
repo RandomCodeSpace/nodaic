@@ -7,6 +7,8 @@ import { finger } from './finger.ts';
 import { expectNoFaults, setLook } from './setup.ts';
 
 const long = '/home/ada/projects/platform/packages/service-017-email-template-renderer';
+/** The parts of it that have room in 560 px. */
+const seen = ['platform', 'packages', 'service-017-email-template-renderer'];
 
 const wide = (width: number) => (element: HTMLElement | null) => {
   if (element) element.style.width = `${String(width)}px`;
@@ -101,7 +103,8 @@ test('parts without room are in a menu, and nothing goes out of the field', asyn
   const change = vi.fn<(path: string) => void>();
   const screen = await render(<Folder start={long} change={change} />);
   const field = document.querySelector<HTMLElement>('.nd-path');
-  expect(names()).toEqual(['packages', 'service-017-email-template-renderer']);
+  // The page gives the field its width after the first picture.
+  await expect.poll(names).toEqual(seen);
   expect(field?.scrollWidth).toBeLessThanOrEqual(field?.clientWidth ?? 0);
   await page.getByRole('button', { name: 'Start of the path' }).click();
   expect(
@@ -109,7 +112,7 @@ test('parts without room are in a menu, and nothing goes out of the field', asyn
       .getByRole('menuitem')
       .elements()
       .map((item) => item.textContent),
-  ).toEqual(['/', 'home', 'ada', 'projects', 'platform']);
+  ).toEqual(['/', 'home', 'ada', 'projects']);
   await page.getByRole('menuitem', { name: 'projects' }).click();
   expect(change.mock.calls).toEqual([['/home/ada/projects']]);
   expect(names()).toEqual(['/', 'home', 'ada', 'projects']);
@@ -130,7 +133,7 @@ test('a field that comes into view later also finds the parts without room', asy
       <Folder start={long} />
     </div>,
   );
-  await expect.poll(names).toEqual(['packages', 'service-017-email-template-renderer']);
+  await expect.poll(names).toEqual(seen);
 });
 
 test.each([
