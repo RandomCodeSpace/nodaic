@@ -127,9 +127,10 @@ describe('the marks at the side of a conversation from data', () => {
     await userEvent.keyboard('{Home}{ArrowDown}{Enter}');
     expect(onGo).toHaveBeenCalledExactlyOnceWith('own 1');
     expect(slider().hasAttribute('data-waiting')).toBe(true);
-    await expect.poll(() => Number.isFinite(topOf('own 1')) && topOf('own 1') < 200).toBe(true);
     await expect.poll(() => slider().hasAttribute('data-waiting')).toBe(false);
-    expect(now()).toBe(2);
+    // The browser says a scroll only with its next picture.
+    await expect.poll(now).toBe(2);
+    expect(topOf('own 1')).toBeCloseTo(64, -1);
   });
 
   test('are not there in a short conversation and on a phone', async () => {
