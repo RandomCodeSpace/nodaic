@@ -380,7 +380,6 @@ export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<E
     <ui.IconChoice
       label="Icon of the list"
       defaultValue="file"
-      series={3}
       options={[
         { value: '', label: 'No icon' },
         { value: 'file', label: 'File', icon: <ui.FileIcon /> },
@@ -642,6 +641,27 @@ export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<E
     </ui.ShowMore>
   ),
   SkipLink: <ui.SkipLink href="#content" />,
+  Question: (
+    <ui.Question open title="Remove the list?" actions={<ui.Button>Remove</ui.Button>} onKeep={nothing}>
+      <ui.Button>Remove the list…</ui.Button>
+    </ui.Question>
+  ),
+  Setting: (
+    <ui.Setting
+      icon={<ui.ArchiveIcon />}
+      title="Backups"
+      help="Copies your files each night."
+      more="It keeps the last 7 copies."
+      answer={{ kind: 'saved', onUndo: nothing }}
+      risk
+      defaultChecked
+    />
+  ),
+  SettingGroup: (
+    <ui.SettingGroup title="Files" detail="Two rules" aside={<ui.Button size="small">Check</ui.Button>} risk>
+      <ui.Setting title="Backups" />
+    </ui.SettingGroup>
+  ),
   Skeleton: <ui.Skeleton lines={3} />,
   Slider: (
     <ui.Slider

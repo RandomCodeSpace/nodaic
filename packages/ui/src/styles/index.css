@@ -2,6 +2,7 @@
 @import './base.css';
 @import './page.css';
 @import './tone.css';
+@import '../components/answer.css';
 @import '../components/avatar.css';
 @import '../components/banner.css';
 @import '../components/breadcrumbs.css';
@@ -83,6 +84,7 @@
 @import '../components/prose.css';
 @import '../components/prose-image.css';
 @import '../components/qr-code.css';
+@import '../components/question.css';
 @import '../components/rating.css';
 @import '../components/resize-handle.css';
 @import '../components/row.css';
@@ -96,6 +98,7 @@
 @import '../components/segmented.css';
 @import '../components/select.css';
 @import '../components/separator.css';
+@import '../components/setting.css';
 @import '../components/shell-block.css';
 @import '../components/shell.css';
 @import '../components/show-more.css';

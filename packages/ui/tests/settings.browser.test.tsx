@@ -1,0 +1,334 @@
+import { useState, type ReactElement } from 'react';
+import { afterEach, beforeEach, describe, expect, onTestFinished, test, vi } from 'vitest';
+import { page, userEvent } from 'vitest/browser';
+import { render } from 'vitest-browser-react';
+import {
+  Button,
+  Field,
+  Question,
+  Segmented,
+  Setting,
+  SettingGroup,
+  TextInput,
+  type Answer,
+} from '../src/index.ts';
+import { finger, small } from './finger.ts';
+import { expectNoFaults, setLook } from './setup.ts';
+
+const nothing = (): void => undefined;
+const saved: Answer = { kind: 'saved', onUndo: nothing };
+const refused: Answer = { kind: 'refused', text: 'Not saved. It is still off.', onRetry: nothing };
+const answers: readonly (Answer | null)[] = [
+  null,
+  { kind: 'saving' },
+  saved,
+  refused,
+  { kind: 'off', text: 'Your organization turned this off.' },
+];
+const all = (selector: string): HTMLElement[] => [...document.querySelectorAll<HTMLElement>(selector)];
+const heights = (selector: string): number[] =>
+  all(selector).map((element) => Math.round(element.getBoundingClientRect().height * 10) / 10);
+const button = (name: string | RegExp) => page.getByRole('button', { name });
+const said = (): string | undefined => document.querySelector('[role="status"]')?.textContent;
+const middle = (element: Element): [number, number] => {
+  const { top, bottom, right } = element.getBoundingClientRect();
+  return [Math.round((top + bottom) / 2), Math.round(right)];
+};
+const wide = (width: number) => (element: HTMLElement | null) => {
+  if (element) element.style.width = `${String(width)}px`;
+};
+const looks = [
+  ['paper', 'light'],
+  ['paper', 'dark'],
+  ['transit', 'light'],
+  ['transit', 'dark'],
+] as const;
+
+beforeEach(async () => {
+  setLook('paper', 'light');
+  await page.viewport(900, 700);
+});
+afterEach(() => document.documentElement.removeAttribute('dir'));
+
+function Settings({ help = 'Copies your files each night.' }: { help?: string | undefined }): ReactElement {
+  return (
+    <SettingGroup title="Files">
+      {answers.map((answer, at) => (
+        <Setting key={answer?.kind ?? at} title={`Rule ${String(at)}`} help={help} answer={answer} />
+      ))}
+    </SettingGroup>
+  );
+}
+
+function Saves({ undo }: { undo: () => void }): ReactElement {
+  const [answer, setAnswer] = useState<Answer | null>(null);
+  return (
+    <Setting
+      title="Backups"
+      help="Each night."
+      answer={answer}
+      onCheckedChange={() => {
+        setAnswer({
+          kind: 'saved',
+          onUndo: () => {
+            undo();
+            setAnswer(null);
+          },
+        });
+      }}
+    />
+  );
+}
+
+const drawn: string[] = [];
+const Help = ({ name }: { name: string }): string => {
+  drawn.push(name);
+  return name;
+};
+const One = ({ name }: { name: string }): ReactElement => {
+  const [on, setOn] = useState(false);
+  return (
+    <Setting
+      title={name}
+      help={<Help name={name} />}
+      checked={on}
+      onCheckedChange={setOn}
+      answer={on ? saved : null}
+    />
+  );
+};
+function SignsOut(): ReactElement {
+  const [asks, setAsks] = useState(false);
+  return (
+    <SettingGroup>
+      <Setting
+        title="Account"
+        help="Work stops until somebody signs in."
+        question={
+          asks
+            ? {
+                title: '3 programs stop now.',
+                actions: <Button size="small">Sign out</Button>,
+                onKeep: () => setAsks(false),
+              }
+            : null
+        }
+      >
+        <Button size="small" onClick={() => setAsks(true)}>
+          Sign out…
+        </Button>
+      </Setting>
+    </SettingGroup>
+  );
+}
+
+describe('Setting', () => {
+  test.each([900, 360])('no answer changes the height of a row, in %s px', async (width) => {
+    await page.viewport(width, 700);
+    await render(<Settings />);
+    expect(new Set(heights('.nd-setting'))).toEqual(new Set([53]));
+  });
+
+  test('a row without a help keeps its height too', async () => {
+    await render(<Settings help={undefined} />);
+    expect(new Set(heights('.nd-setting'))).toEqual(new Set([53]));
+  });
+
+  test('the title names the control, and a press on it changes the control', async () => {
+    const change = vi.fn<(on: boolean) => void>();
+    await render(
+      <SettingGroup>
+        <Setting title="Backups" help="Each night." more="The last 7 stay." onCheckedChange={change} />
+        <Setting title="Prefix" help="For new names.">
+          <TextInput />
+        </Setting>
+        <Setting title="Start in">
+          <Segmented
+            options={[
+              { value: 'a', label: 'New' },
+              { value: 'b', label: 'Old' },
+            ]}
+          />
+        </Setting>
+      </SettingGroup>,
+    );
+    const control = page.getByRole('switch', { name: 'Backups' });
+    await expect.element(control).toHaveAccessibleDescription('Each night.');
+    await page.getByText('Backups').click();
+    expect(change.mock.calls).toEqual([[true]]);
+    await expect
+      .element(page.getByRole('textbox', { name: 'Prefix' }))
+      .toHaveAccessibleDescription('For new names.');
+    await expect.element(page.getByRole('radiogroup', { name: 'Start in' })).toBeVisible();
+    await button('More Backups').click();
+    await expect.element(page.getByText('The last 7 stay.')).toBeVisible();
+    await expect.element(button('Less Backups')).toHaveAttribute('aria-expanded', 'true');
+  });
+
+  test('a screen reader hears the result one time, and "Undo" gives the focus back', async () => {
+    const undo = vi.fn<() => void>();
+    await render(<Saves undo={undo} />);
+    await page.getByRole('switch').click({ force: true });
+    await expect.poll(said).toBe('Backups: Saved');
+    await button('Undo').click();
+    expect(undo).toHaveBeenCalledTimes(1);
+    await expect.element(page.getByRole('switch')).toHaveFocus();
+    await expect.element(button('Undo')).not.toBeInTheDocument();
+  });
+
+  test('a reason stays with the control, and a rule turns the control off', async () => {
+    await render(<Settings />);
+    await expect
+      .element(page.getByRole('switch', { name: 'Rule 3' }))
+      .toHaveAccessibleDescription(/Not saved\. It is still off\./);
+    await expect.element(page.getByRole('switch', { name: 'Rule 4' })).toBeDisabled();
+  });
+
+  test('a change of one row draws one row', async () => {
+    await render(
+      <SettingGroup>
+        {['a', 'b', 'c'].map((name) => (
+          <One key={name} name={name} />
+        ))}
+      </SettingGroup>,
+    );
+    drawn.length = 0;
+    await page.getByRole('switch', { name: 'b' }).click({ force: true });
+    expect(new Set(drawn)).toEqual(new Set(['b']));
+  });
+
+  test.each(looks)('has no fault: %s %s', async (look, scheme) => {
+    setLook(look, scheme);
+    await render(
+      <>
+        <Settings />
+        <SettingGroup title="High risk" risk detail="It acts alone." aside="1 of 1 on">
+          <Setting
+            risk
+            defaultChecked
+            title="Autopilot"
+            help="It does not wait."
+            more="All of it."
+            answer={saved}
+          />
+        </SettingGroup>
+      </>,
+    );
+    await expectNoFaults();
+  });
+
+  test.each([900, 360])('the safe button stands where the first press was, in %s px', async (width) => {
+    await page.viewport(width, 700);
+    await render(<SignsOut />);
+    const [, start] = middle(button('Sign out…').element());
+    const { top } = button('Sign out…').element().getBoundingClientRect();
+    await button('Sign out…').click();
+    const keep = button(/^Cancel/);
+    await expect.element(keep).toHaveFocus();
+    expect(keep.element().getBoundingClientRect().top).toBeCloseTo(top, 0);
+    if (width === 900) expect(middle(keep.element())[1]).toBe(start);
+    await expectNoFaults();
+    await userEvent.keyboard('{Escape}');
+    await expect.element(button('Sign out…')).toHaveFocus();
+  });
+
+  test('from right to left, the control is at the left', async () => {
+    document.documentElement.dir = 'rtl';
+    await render(<Settings />);
+    const [control] = all('.nd-switch');
+    const [title] = all('.nd-setting-title');
+    const [group] = all('.nd-settings');
+    expect(title?.getBoundingClientRect().right).toBe(group?.getBoundingClientRect().right);
+    expect(control?.getBoundingClientRect().left).toBe(group?.getBoundingClientRect().left);
+  });
+});
+
+function Rows({
+  width,
+  answer,
+  error,
+}: {
+  width: number;
+  answer?: Answer | null;
+  error?: string;
+}): ReactElement {
+  return (
+    <div ref={wide(width)}>
+      <Field row label="Prefix" hint="For new names." answer={answer} error={error}>
+        <TextInput />
+      </Field>
+    </div>
+  );
+}
+
+describe('Field in a row', () => {
+  test.each([
+    [760, 224],
+    [600, 192],
+    [360, 0],
+  ])('looks at the width of its place: %s px', async (width, wanted) => {
+    await render(<Rows width={width} />);
+    const [field] = all('.nd-field');
+    const [input] = all('.nd-input');
+    const start = (input?.getBoundingClientRect().left ?? 0) - (field?.getBoundingClientRect().left ?? 0);
+    expect(Math.round(start)).toBe(wanted);
+  });
+
+  test.each([760, 360])('nothing moves when an answer or a fault comes, in %s px', async (width) => {
+    const screen = await render(<Rows width={width} />);
+    const [before] = heights('.nd-field');
+    for (const answer of answers) {
+      await screen.rerender(<Rows width={width} answer={answer} />);
+      expect(heights('.nd-field')).toEqual([before]);
+    }
+    await screen.rerender(<Rows width={width} error="It starts with a dot." />);
+    expect(heights('.nd-field')).toEqual([before]);
+    await expect.element(page.getByRole('textbox')).toHaveAttribute('aria-invalid', 'true');
+    await expectNoFaults();
+  });
+});
+
+function Leaves(): ReactElement {
+  const [open, setOpen] = useState(false);
+  return (
+    <div ref={wide(320)}>
+      <Question
+        open={open}
+        title="Remove the project and its 6 threads?"
+        keep="Keep it"
+        onKeep={() => setOpen(false)}
+        actions={<Button variant="danger">Remove project</Button>}
+      >
+        <p>Takes the project and its threads out of the list. The folder stays where it is.</p>
+        <Button onClick={() => setOpen(true)}>Remove project…</Button>
+      </Question>
+    </div>
+  );
+}
+
+test('Question stands in the place of its button, and gives the focus back', async () => {
+  await render(<Leaves />);
+  const first = button('Remove project…').element().getBoundingClientRect();
+  await button('Remove project…').click();
+  const keep = button(/^Keep it/);
+  await expect.element(keep).toHaveFocus();
+  const { left, top } = keep.element().getBoundingClientRect();
+  expect([left, top]).toEqual([first.left, first.top]);
+  await expectNoFaults();
+  await userEvent.keyboard('{Escape}');
+  await expect.element(button('Remove project…')).toHaveFocus();
+});
+
+test.runIf(navigator.userAgent.includes('Chrome'))('a finger has 44 px in all of them', async () => {
+  await finger(true);
+  onTestFinished(() => finger(false));
+  await render(
+    <>
+      <SettingGroup title="Files">
+        <Setting title="Backups" help="Each night." more="All of it." />
+        <Setting title="Backups 2" help="Each night." answer={saved} />
+      </SettingGroup>
+    </>,
+  );
+  expect(small()).toEqual([]);
+});

@@ -6,13 +6,16 @@ import {
   useEffect,
   useId,
   useMemo,
+  useRef,
   useState,
   type ForwardedRef,
   type ReactElement,
   type ReactNode,
 } from 'react';
+import { AnswerLine, useSaidAnswer, type Answer } from './answer.tsx';
 import type { Title } from './closed-types.ts';
 import { cx } from './cx.ts';
+import { given } from './given.ts';
 import { withRef } from './with-ref.ts';
 import type { NativeProps } from './native-props.ts';
 
@@ -24,7 +27,23 @@ interface FieldValue {
   setControlId: (id: string) => void;
 }
 
-const FieldContext = createContext<FieldValue | null>(null);
+/** `field.tsx` and `setting.tsx` give a control its name with it. */
+export const FieldContext = createContext<FieldValue | null>(null);
+
+/** What a control needs from the part around it. `controlId` is empty for a group of options. */
+export function useFieldNames(
+  id: string,
+  describedBy: string,
+  invalid: boolean,
+): { controlId: string; field: FieldValue } {
+  const [controlId, setControlId] = useState(id);
+  const labelId = `${id}label`;
+  const field = useMemo(
+    () => ({ controlId: id, labelId, describedBy, invalid, setControlId }),
+    [id, labelId, describedBy, invalid],
+  );
+  return { controlId, field };
+}
 
 export interface FieldProps<Label extends ReactNode = ReactNode> extends Omit<NativeProps<'div'>, 'id'> {
   label: Title<Label>;
@@ -32,40 +51,84 @@ export interface FieldProps<Label extends ReactNode = ReactNode> extends Omit<Na
   hint?: ReactNode;
   /** What is wrong and how to correct it. It also marks the control as not valid. */
   error?: ReactNode;
+  /**
+   * The name beside the control, for a page with many values. It goes above the control when the place is narrow. A line of
+   * 24 px below the control is always free for `action`, `answer` and `error`, so nothing moves.
+   */
+  row?: boolean;
+  /** A small button below the control, for example `size="tiny"`. An `error` takes its place. */
+  action?: ReactNode;
+  /** What happened to the last change. Without `row`, `null` keeps its line free. */
+  answer?: Answer | null | undefined;
 }
 
 /** Gives a control its label, its hint and its error, and connects them for a screen reader. */
 export const Field = withRef(function Field<Label extends ReactNode>(
-  { label, hint, error, className, children, ...rest }: FieldProps<Label>,
+  { label, hint, error, row = false, action, answer, className, children, ...rest }: FieldProps<Label>,
   ref: ForwardedRef<HTMLDivElement>,
 ): ReactElement {
   const id = useId();
-  const [controlId, setControlId] = useState(id);
-  const labelId = `${id}label`;
   const hintId = `${id}hint`;
   const errorId = `${id}error`;
-  const describedBy = [error ? errorId : '', hint ? hintId : ''].filter(Boolean).join(' ');
-  const invalid = Boolean(error);
-  const field = useMemo(
-    () => ({ controlId: id, labelId, describedBy, invalid, setControlId }),
-    [id, labelId, describedBy, invalid],
+  const answerId = `${id}answer`;
+  const lasts = answer?.kind === 'refused' || answer?.kind === 'off';
+  const describedBy = [error ? errorId : '', lasts ? answerId : '', hint ? hintId : '']
+    .filter(Boolean)
+    .join(' ');
+  const { controlId, field } = useFieldNames(id, describedBy, Boolean(error));
+  const name = useRef<HTMLLabelElement>(null);
+  const side = useRef<HTMLDivElement>(null);
+  useSaidAnswer(answer, name);
+  const heading = (
+    <label ref={name} id={field.labelId} className="nd-field-label nd" htmlFor={controlId || undefined}>
+      {label}
+    </label>
+  );
+  const help = hint ? (
+    <p id={hintId} className="nd-field-hint nd">
+      {hint}
+    </p>
+  ) : null;
+  const fault = error ? (
+    <p id={errorId} className="nd-field-error nd" role="alert">
+      {error}
+    </p>
+  ) : null;
+  const control = <FieldContext.Provider value={field}>{children}</FieldContext.Provider>;
+  if (!row && !given(action) && answer === undefined)
+    return (
+      <div {...rest} ref={ref} className={cx('nd-field', className)}>
+        {heading}
+        {control}
+        {help}
+        {fault}
+      </div>
+    );
+  const content = (
+    <div ref={side} className="nd-field-side nd">
+      {control}
+      <div className="nd-field-under nd">
+        {fault ?? action}
+        {answer ? <AnswerLine answer={answer} id={answerId} labelId={field.labelId} control={side} /> : null}
+      </div>
+    </div>
   );
   return (
-    <div {...rest} ref={ref} className={cx('nd-field', className)}>
-      <label id={labelId} className="nd-field-label nd" htmlFor={controlId || undefined}>
-        {label}
-      </label>
-      <FieldContext.Provider value={field}>{children}</FieldContext.Provider>
-      {hint ? (
-        <p id={hintId} className="nd-field-hint nd">
-          {hint}
-        </p>
-      ) : null}
-      {error ? (
-        <p id={errorId} className="nd-field-error nd" role="alert">
-          {error}
-        </p>
-      ) : null}
+    <div {...rest} ref={ref} className={cx('nd-field', className)} data-row={row ? '' : undefined}>
+      {row ? (
+        // It asks for the width of the field, so it is an element in it.
+        <div className="nd-field-row nd">
+          {heading}
+          {help}
+          {content}
+        </div>
+      ) : (
+        <>
+          {heading}
+          {content}
+          {help}
+        </>
+      )}
     </div>
   );
 });

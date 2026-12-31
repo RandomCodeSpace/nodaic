@@ -45,6 +45,12 @@ const items = (
 );
 
 const usual: Record<string, Form> = {
+  Setting: {
+    one: () => (
+      <ui.Setting icon={<ui.ArchiveIcon />} title="Backups" help="Copies your files." more="Each night." />
+    ),
+    around: (all) => <ui.SettingGroup>{all}</ui.SettingGroup>,
+  },
   Button: { one: () => <ui.Button onClick={nothing}>Save</ui.Button> },
   CodeBlock: { one: () => <ui.CodeBlock label="Code" code={code.join('\n')} /> },
   CodeFiles: {

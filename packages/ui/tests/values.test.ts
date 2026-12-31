@@ -3,6 +3,7 @@ import { allProperties, nameOf, valuesOf } from './values.setup.ts';
 
 /** A text of the application, an address, or a name for the program. No list has all of them. */
 const texts = [
+  'keep',
   'columnsNote',
   'emptyText',
   'aria-label',
@@ -60,6 +61,8 @@ const typed = ['value', 'defaultValue'];
 
 /** An amount. */
 const numbers = [
+  'share',
+  'whole',
   'added',
   'count',
   'attempt',

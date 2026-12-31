@@ -21,6 +21,16 @@ reader says the text.
 
 Put [Form errors](form-errors.md) above the controls. It links each fault to its field.
 
+## Put the name beside the control
+
+With `row`, the name and the hint stand beside the control, for a page with many values that are saved at once. In a narrow place, they
+stand above it. The width of the place counts, and not the one of the window.
+
+[Values of a project](../../../examples/field/row.tsx)
+
+A line below the control is always free, so nothing moves. It shows the `error`, or a small button as the `action`, and at its end
+the `answer` to the last change. The answers are the same as those of a [Setting](setting.md#say-what-happened).
+
 ## Label the control
 
 Write a short label that names the value. A placeholder is not a label, because it goes away when the

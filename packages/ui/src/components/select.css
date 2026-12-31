@@ -32,7 +32,7 @@
     }
 
     /* As wide as its longest option. In a column of fields and on a phone, it is as wide as the others. */
-    &:not([data-wide], .nd-field > *, .nd-frame-part > *) {
+    &:not([data-wide], .nd-field > *, .nd-field-side > *, .nd-frame-part > *) {
       flex: none;
       inline-size: fit-content;
       min-inline-size: 10rem;

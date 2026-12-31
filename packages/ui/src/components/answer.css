@@ -1,0 +1,42 @@
+/* The answer to a change: `answer.tsx`. */
+@layer nodaic.parts {
+  .nd-reply {
+    display: flex;
+    align-items: center;
+    gap: 0.375rem;
+    min-inline-size: 0;
+    min-block-size: 1.5rem;
+    color: var(--nd-dim);
+    font-size: var(--nd-text-s);
+    line-height: var(--nd-text-s-line);
+
+    & > .nd-icon,
+    & > .nd-dot {
+      flex: none;
+    }
+
+    &[data-kind='saved'] > .nd-icon {
+      color: var(--nd-success);
+    }
+
+    &[data-kind='saving'] {
+      color: var(--nd-work-text);
+    }
+
+    &[data-kind='refused'] {
+      color: var(--nd-danger-text);
+      font-weight: var(--nd-weight-medium);
+
+      & > .nd-icon {
+        color: var(--nd-danger);
+      }
+    }
+  }
+
+  .nd-reply-text {
+    min-inline-size: 0;
+    padding-block-start: var(--nd-nudge);
+    overflow-wrap: anywhere;
+    unicode-bidi: plaintext;
+  }
+}

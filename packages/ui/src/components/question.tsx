@@ -1,0 +1,177 @@
+'use client';
+
+import {
+  useId,
+  useRef,
+  type ForwardedRef,
+  type KeyboardEvent,
+  type ReactElement,
+  type ReactNode,
+  type RefObject,
+} from 'react';
+import { Button } from './button.tsx';
+import type { Name } from './closed-types.ts';
+import { cx } from './cx.ts';
+import { given } from './given.ts';
+import { AlertIcon } from './icons.tsx';
+import type { NativeProps } from './native-props.ts';
+import { tabStops } from './tab-stops.ts';
+import { useLayoutEffect } from './use-layout-effect.ts';
+import { withRef } from './with-ref.ts';
+import { useWords } from './words.tsx';
+
+/** A question that a row asks in its own place, before it does something that a person cannot take back. */
+export interface RowQuestion {
+  /** What happens, for example "2 files are not saved. They will be lost:". */
+  title: string;
+  /** More about it, for example the names of the files. */
+  text?: ReactNode;
+  /** The buttons that do it. The safe button is not one of them: it stands where the first press was. */
+  actions: ReactNode;
+  /** The word on the safe button. Without it, the word is "Cancel". */
+  keep?: string | undefined;
+  /** The person pressed the safe button or Escape. Take the question away. */
+  onKeep: () => void;
+}
+
+/**
+ * Gives the focus to a button that a row shows in the place of its own ones, and back to the first control in this place when
+ * the button goes away. `back` is this place, if it is not the element around the button.
+ */
+export function useFocusInPlace(
+  button: RefObject<HTMLElement | null>,
+  row: string,
+  back?: RefObject<HTMLElement | null>,
+): void {
+  useLayoutEffect(() => {
+    const own = button.current;
+    const place = back?.current ?? own?.parentElement;
+    const around = own?.closest<HTMLElement>(row);
+    if (!own || !place || !around) return undefined;
+    // Only the person who pressed something in this row waits for it.
+    if (isFree() || around.contains(document.activeElement)) own.focus({ preventScroll: true });
+    return () => {
+      // The browser takes the focus away together with the button, and the next control of the row is there a moment later.
+      const had = isFree(around);
+      queueMicrotask(() => {
+        if (!had || own.isConnected || !around.isConnected || !isFree(around)) return;
+        const control = place.isConnected ? tabStops(place, () => true)[0] : undefined;
+        if (!control && !around.hasAttribute('tabindex')) around.tabIndex = -1;
+        (control ?? around).focus({ preventScroll: true });
+      });
+    };
+  }, [button, row, back]);
+}
+
+/** Nothing has the focus, or something in `around` that can lose it. */
+function isFree(around?: Element): boolean {
+  const { activeElement } = document;
+  return (
+    activeElement === null || activeElement === document.body || around?.contains(activeElement) === true
+  );
+}
+
+/** Escape is the safe answer. */
+export function keepOnEscape(event: KeyboardEvent, onKeep: () => void): void {
+  if (event.key !== 'Escape' || event.defaultPrevented || event.nativeEvent.isComposing) return;
+  event.preventDefault();
+  event.stopPropagation();
+  onKeep();
+}
+
+interface KeepButtonProps {
+  question: Pick<RowQuestion, 'title' | 'keep' | 'onKeep'>;
+  /** The row around it, as a selector. */
+  row: string;
+  size?: 'small' | 'medium';
+  back?: RefObject<HTMLElement | null>;
+}
+
+/** The safe button. It gets the focus, so a second press in the same place does no harm. */
+export function KeepButton({ question, row, size = 'small', back }: KeepButtonProps): ReactElement {
+  const words = useWords();
+  const word = question.keep ?? words.cancel;
+  const button = useRef<HTMLButtonElement>(null);
+  useFocusInPlace(button, row, back);
+  return (
+    <Button
+      ref={button}
+      size={size}
+      // A person who hears only this button must know what it keeps.
+      aria-label={`${word}: ${question.title}`}
+      onClick={question.onKeep}
+    >
+      {word}
+    </Button>
+  );
+}
+
+/** What a row shows below its line while it asks. */
+export function QuestionText({ question }: { question: RowQuestion }): ReactElement {
+  const id = useId();
+  return (
+    // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a fieldset is for form controls
+    <div role="group" aria-labelledby={id} className="nd-asks nd">
+      <strong id={id} className="nd-asks-title nd">
+        <AlertIcon />
+        {question.title}
+      </strong>
+      {given(question.text) ? <div className="nd-asks-text nd-flow nd">{question.text}</div> : null}
+      <div className="nd-asks-actions nd">{question.actions}</div>
+    </div>
+  );
+}
+
+const questionRow = '[data-nd-question]';
+
+export interface QuestionProps<Heading extends string = string> extends Omit<NativeProps<'div'>, 'title'> {
+  /** The question is there, and the children are not. */
+  open: boolean;
+  /** What happens, in one sentence. */
+  title: Name<Heading>;
+  /** The buttons that do it. They stand after the safe button. */
+  actions: ReactNode;
+  /** The word on the safe button. Without it, the word is "Cancel". */
+  keep?: string | undefined;
+  /** The person pressed the safe button or Escape. Take the question away. */
+  onKeep: () => void;
+  /** The words, and below them the button that asks. It must be the first one of its line. */
+  children: ReactNode;
+}
+
+/**
+ * A question in the place of some words and their button. The children keep their place below it, so the safe button stands
+ * where the first press was. In a list and in settings, the row has a `question` of its own.
+ */
+export const Question = withRef(function Question<Heading extends string>(
+  { open, title, actions, keep, onKeep, className, children, ...rest }: QuestionProps<Heading>,
+  ref: ForwardedRef<HTMLDivElement>,
+): ReactElement {
+  const id = useId();
+  const before = useRef<HTMLDivElement>(null);
+  return (
+    <div {...rest} ref={ref} className={cx('nd-question', className)} data-nd-question="">
+      <div ref={before} className="nd-question-rest nd" data-hides={open ? '' : undefined}>
+        {children}
+      </div>
+      {open ? (
+        // oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- Escape is the safe answer of its buttons
+        <div
+          // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a fieldset is for form controls
+          role="group"
+          aria-labelledby={id}
+          className="nd-question-asks nd"
+          onKeyDown={(event) => keepOnEscape(event, onKeep)}
+        >
+          <p id={id} className="nd-asks-words nd">
+            {title}
+          </p>
+          <div className="nd-asks-actions nd">
+            <KeepButton question={{ title, keep, onKeep }} row={questionRow} size="medium" back={before} />
+            {actions}
+          </div>
+        </div>
+      ) : null}
+    </div>
+  );
+});

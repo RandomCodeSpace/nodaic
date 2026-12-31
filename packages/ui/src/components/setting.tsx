@@ -1,0 +1,222 @@
+'use client';
+
+import {
+  useCallback,
+  useId,
+  useRef,
+  useState,
+  type ForwardedRef,
+  type ReactElement,
+  type ReactNode,
+} from 'react';
+import { AnswerLine, useSaidAnswer, type Answer } from './answer.tsx';
+import type { Checked, Title } from './closed-types.ts';
+import { cx } from './cx.ts';
+import { FieldContext, useFieldNames } from './field.tsx';
+import { given } from './given.ts';
+import type { NativeProps } from './native-props.ts';
+import { oneOf } from './one-of.ts';
+import { keepOnEscape, KeepButton, QuestionText, type RowQuestion } from './question.tsx';
+import { withRef } from './with-ref.ts';
+import { useWords } from './words.tsx';
+
+interface SettingBase<Heading extends ReactNode> extends Omit<
+  NativeProps<'div'>,
+  'id' | 'title' | 'children'
+> {
+  /** The name of the setting, and of its control. */
+  title: Title<Heading>;
+  icon?: ReactElement | undefined;
+  /** What it does, in one line. */
+  help?: ReactNode;
+  /** The complete rule. A press on "More" opens it below the help. */
+  more?: ReactNode;
+  /** What happened to the last change. It never moves another row. */
+  answer?: Answer | null | undefined;
+  /** It asks in its own place, before it does something that a person cannot take back. */
+  question?: RowQuestion | null | undefined;
+  /** It is on and can do harm, so the row has the ground of a warning. */
+  risk?: boolean;
+}
+
+const settingRow = '.nd-setting';
+
+/** Most settings are on or off. For another one, give the control as the child: it gets the title as its name. */
+type SettingControl =
+  | {
+      children: ReactNode;
+      checked?: never;
+      defaultChecked?: never;
+      onCheckedChange?: never;
+      disabled?: never;
+    }
+  | (Checked & { children?: never; disabled?: boolean | undefined });
+
+export type SettingProps<Heading extends ReactNode = ReactNode> = SettingBase<Heading> & SettingControl;
+
+/** One setting: its name, one line about it, and the control at the end. Put it in a `SettingGroup`. */
+export const Setting = withRef(function Setting<Heading extends ReactNode>(
+  {
+    title,
+    icon,
+    help,
+    more,
+    answer,
+    question,
+    risk = false,
+    children,
+    checked,
+    defaultChecked,
+    onCheckedChange,
+    disabled,
+    onKeyDown,
+    className,
+    ...rest
+  }: SettingProps<Heading>,
+  ref: ForwardedRef<HTMLDivElement>,
+): ReactElement {
+  const words = useWords();
+  const [open, setOpen] = useState(false);
+  const control = useRef<HTMLElement | null>(null);
+  const cell = useCallback((element: HTMLElement | null): void => {
+    control.current = element;
+  }, []);
+  const label = useRef<HTMLLabelElement>(null);
+  useSaidAnswer(answer, label);
+  const id = useId();
+  const helpId = `${id}help`;
+  const answerId = `${id}answer`;
+  // The reason must also be there for a person who comes back to the control later.
+  const lasts = answer?.kind === 'refused' || answer?.kind === 'off';
+  const { controlId, field } = useFieldNames(
+    id,
+    [help ? helpId : '', lasts ? answerId : ''].filter(Boolean).join(' '),
+    false,
+  );
+  const hasMore = given(more);
+  return (
+    // oxlint-disable-next-line jsx-a11y/no-static-element-interactions -- Escape is the safe answer of its buttons
+    <div
+      {...rest}
+      ref={ref}
+      onKeyDown={(event) => {
+        onKeyDown?.(event);
+        if (question) keepOnEscape(event, question.onKeep);
+      }}
+      className={cx('nd-setting', className)}
+      data-asks={question ? '' : undefined}
+      data-icon={icon ? '' : undefined}
+      data-help={help ? '' : undefined}
+      data-answer={answer && !question ? (lasts ? 'help' : 'end') : undefined}
+      data-risk={risk ? '' : undefined}
+      data-wide={children === undefined ? undefined : ''}
+    >
+      {icon}
+      <label ref={label} id={field.labelId} className="nd-setting-title nd" htmlFor={controlId || undefined}>
+        {title}
+      </label>
+      {help ? (
+        <div id={hasMore ? undefined : helpId} className="nd-setting-help nd">
+          {hasMore ? (
+            <>
+              <span id={helpId} className="nd-part nd">
+                {help}
+              </span>{' '}
+              <button
+                id={`${id}more`}
+                type="button"
+                // Safari gives the focus to a button after a click only with this.
+                tabIndex={0}
+                className="nd-setting-more nd"
+                aria-expanded={open}
+                aria-labelledby={`${id}more ${field.labelId}`}
+                onClick={() => setOpen(!open)}
+              >
+                {open ? words.showLess : words.showRest}
+              </button>
+            </>
+          ) : (
+            help
+          )}
+        </div>
+      ) : null}
+      {answer && !question ? (
+        <AnswerLine answer={answer} id={answerId} labelId={field.labelId} control={control} />
+      ) : null}
+      {children === undefined && !question ? (
+        // The parts of a `Switch`. The cell is its label, so a page with many settings has fewer elements.
+        <label ref={cell} className="nd-setting-control nd" htmlFor={id} data-switch="">
+          <input
+            id={id}
+            type="checkbox"
+            // oxlint-disable-next-line jsx-a11y/role-has-required-aria-props -- the browser gives the state of a checkbox
+            role="switch"
+            className="nd-switch nd"
+            aria-labelledby={field.labelId}
+            aria-describedby={field.describedBy || undefined}
+            disabled={disabled === true || answer?.kind === 'off'}
+            {...(checked === undefined ? { defaultChecked } : { checked })}
+            onChange={(event) => onCheckedChange?.(event.currentTarget.checked)}
+          />
+        </label>
+      ) : (
+        <div ref={cell} className="nd-setting-control nd">
+          {question ? (
+            <KeepButton question={question} row={settingRow} />
+          ) : (
+            <FieldContext.Provider value={field}>{children}</FieldContext.Provider>
+          )}
+        </div>
+      )}
+      {open && hasMore ? <div className="nd-setting-rest nd-flow nd">{more}</div> : null}
+      {question ? <QuestionText question={question} /> : null}
+    </div>
+  );
+});
+
+export interface SettingGroupProps extends Omit<NativeProps<'div'>, 'title'> {
+  title?: string | undefined;
+  icon?: ReactElement | undefined;
+  /** A quiet text after the title. */
+  detail?: ReactNode;
+  /** Things at the end of the title line, for example a button or a count. */
+  aside?: ReactNode;
+  /** These settings can do harm. They have a frame, so a person sees them as one thing. */
+  risk?: boolean;
+  /** The place of the title in the outline of the page. */
+  level?: 2 | 3 | 4 | 5 | 6;
+}
+
+/** Settings that belong together. It asks for the width of its own place, and not for the one of the window. */
+export const SettingGroup = withRef(function SettingGroup(
+  { title, icon, detail, aside, risk = false, level = 2, className, children, ...rest }: SettingGroupProps,
+  ref: ForwardedRef<HTMLDivElement>,
+): ReactElement {
+  const id = useId();
+  const Level = `h${oneOf(level, [2, 3, 4, 5, 6] as const, 2)}` as const;
+  return (
+    <div
+      // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a fieldset has a legend, which cannot stand in a line
+      role="group"
+      aria-labelledby={title ? id : undefined}
+      {...rest}
+      ref={ref}
+      className={cx('nd-settings', className)}
+      data-risk={risk ? '' : undefined}
+    >
+      {title || given(detail) || given(aside) ? (
+        <div className="nd-settings-head nd">
+          {icon}
+          {title ? (
+            <Level id={id} className="nd-settings-title nd">
+              {title}
+            </Level>
+          ) : null}
+          <div className="nd-settings-detail nd">{detail}</div>
+          {aside}
+        </div>
+      ) : null}
+      {children}
+    </div>
+  );
+});

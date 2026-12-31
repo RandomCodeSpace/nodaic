@@ -25,6 +25,100 @@
     font-weight: var(--nd-weight-medium);
   }
 
+  .nd-field[data-row] {
+    container: nd-field / inline-size;
+  }
+
+  .nd-field-row {
+    display: grid;
+    grid-template-columns: 12.5rem minmax(0, 45rem);
+    grid-template-rows: auto 1fr;
+    gap: 0.25rem 1.5rem;
+    align-items: start;
+    padding-block: 0.625rem;
+
+    & > .nd-field-hint {
+      grid-column: 1;
+      margin: 0;
+      font-size: var(--nd-text-s);
+      line-height: var(--nd-text-s-line);
+      overflow-wrap: anywhere;
+    }
+
+    & > .nd-field-label {
+      /* It stands on the line of the words in the control. */
+      padding-block-start: calc(0.375rem + var(--nd-nudge));
+      color: var(--nd-ink);
+      font-size: var(--nd-text-m);
+      font-weight: var(--nd-weight-medium);
+      line-height: var(--nd-text-m-line);
+      overflow-wrap: anywhere;
+    }
+
+    & > .nd-field-side {
+      grid-area: 1 / 2 / span 2;
+    }
+
+    @container nd-field (inline-size < 42rem) {
+      grid-template-columns: 10.5rem minmax(0, 1fr);
+      padding-block: 0.5rem;
+    }
+
+    @container nd-field (inline-size < 28rem) {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: none;
+      row-gap: 0.125rem;
+      padding-block: 0.375rem 0;
+
+      & > .nd-field-label {
+        padding-block-start: var(--nd-nudge);
+      }
+
+      & > .nd-field-side {
+        grid-area: auto;
+      }
+    }
+  }
+
+  .nd-field-side {
+    min-inline-size: 0;
+
+    /* The names are in one column and the controls in the next one, so a switch stands before its words. */
+    .nd-field-row > & > .nd-choice-switch {
+      flex-direction: row-reverse;
+      justify-content: flex-end;
+    }
+  }
+
+  /* The action stands at the start, and the answer at the end. A fault with more than one line makes it higher. */
+  .nd-field-under {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.5rem;
+    min-block-size: 1.5rem;
+    margin-block-start: 0.125rem;
+
+    & > .nd-field-error {
+      flex: 1;
+      min-inline-size: 0;
+      margin: 0;
+      padding-block: 0.1875rem;
+      font-size: var(--nd-text-s);
+      line-height: var(--nd-text-s-line);
+      overflow-wrap: anywhere;
+    }
+
+    /* Its words start at the edge of the control. */
+    & > .nd-button[data-variant='quiet']:first-child {
+      margin-inline-start: calc(-0.4375rem - 1px);
+    }
+
+    & > .nd-reply {
+      margin-inline-start: auto;
+    }
+  }
+
   .nd-input {
     inline-size: 100%;
     min-inline-size: 0;

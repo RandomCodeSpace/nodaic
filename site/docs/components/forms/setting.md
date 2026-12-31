@@ -1,0 +1,58 @@
+---
+title: Setting
+description: One line for each setting, with its name, what it does, and its control at the end.
+order: 220
+---
+
+[Features that are on or off](../../../examples/setting/basic.tsx)
+
+Put each `Setting` in a `SettingGroup`. A setting that is on or off needs no child: give `checked` and `onCheckedChange`, or
+`defaultChecked`. Write in `help` what the setting does, in one line. The complete rule goes into `more`, and a person opens it.
+
+For values that a person writes, use a [Field](field.md) with `row`.
+
+## Say what happened
+
+Set `answer` after a change. It never changes the height of a row, so nothing moves below the pointer. Only a reason with more
+than one line makes the row higher.
+
+[The answers to a change](../../../examples/setting/states.tsx)
+
+| `kind` | Meaning |
+| --- | --- |
+| `saving` | The change is on its way |
+| `saved` | It is saved. With `onUndo`, the row has a button that brings the old value back |
+| `refused` | It is not saved. Say in `text` why, and what counts now. With `onRetry`, the row has a button |
+| `off` | A rule turned it off. The switch is off too |
+
+A screen reader says that a change is saved or refused, one time and with the name of the setting. Set `null` when the answer is
+old, for example at the next change.
+
+## Give a different control
+
+Give the control as the child. It gets the title as its name, and the help as its description. If the control turns off because
+of a rule, set its `disabled` too.
+
+[A choice and a list](../../../examples/setting/controls.tsx)
+
+## Mark a risk
+
+Put the settings that can do harm in a group with `risk`. Set `risk` on a setting while it is on: then the row has the ground of a
+warning. The frame of the group goes 17 px over the edges, so that all names start at one line. Leave this room free.
+
+[Settings with a risk](../../../examples/setting/risk.tsx)
+
+## Ask before a loss
+
+Set `question` when a person presses a button that they cannot take back. The question opens in the row. The safe button stands
+where the first press was, and has the focus, so a second press does no harm. Escape does the same. See [Question](question.md).
+
+[Sign out](../../../examples/setting/question.tsx)
+
+## Properties
+
+[SettingProps](../../../../packages/ui/src/components/setting.tsx#SettingProps)
+
+[SettingGroupProps](../../../../packages/ui/src/components/setting.tsx#SettingGroupProps)
+
+[Answer](../../../../packages/ui/src/components/answer.tsx#Answer)
