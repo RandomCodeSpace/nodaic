@@ -49,17 +49,9 @@
     max-inline-size: 100%;
     padding-block: 0.25rem;
     padding-inline: min(0.875rem, 3vw) min(0.5rem, 2vw);
-    translate: var(--toast-swipe-movement-x, 0) var(--toast-swipe-movement-y, 0);
     pointer-events: auto;
-
-    &:focus-visible {
-      outline: 2px solid var(--nd-focus);
-      outline-offset: 2px;
-    }
-
-    &[data-limited] {
-      display: none;
-    }
+    /* A finger moves it out of the page. */
+    touch-action: pinch-zoom;
 
     /* The mark is level with the first line of the title. */
     & > .nd-dot {
