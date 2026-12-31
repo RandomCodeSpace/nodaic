@@ -84,8 +84,9 @@ export const parts: Partial<Record<keyof typeof chat, ReactElement<RefAttributes
         state: 'Thinking',
         text: 'Check the contrast of the colors',
         since: Date.now() - 18_000,
-        onOpen: () => undefined,
         openLabel: 'Show the steps',
+        detail: <p>The steps</p>,
+        defaultOpen: true,
         progress: {
           label: 'Todos',
           text: '1 of 3',
@@ -168,7 +169,12 @@ export const parts: Partial<Record<keyof typeof chat, ReactElement<RefAttributes
     />
   ),
   StepList: (
-    <chat.StepList clocks joined>
+    <chat.StepList
+      clocks
+      joined
+      scale={{ length: 10_000 }}
+      head={{ text: '15 steps', from: '09:14', to: 'now', total: '10s' }}
+    >
       <chat.EarlierSteps count={12} onShow={() => undefined} />
       <chat.Step
         clock="09:14"
@@ -177,6 +183,8 @@ export const parts: Partial<Record<keyof typeof chat, ReactElement<RefAttributes
         file="src/components/invoice-table.tsx"
         result="412 lines"
         time={<Duration value={1200} />}
+        at={0}
+        took={1200}
         detail={<p>The content of the file</p>}
         actions={<Button size="tiny">More</Button>}
       />
@@ -190,7 +198,13 @@ export const parts: Partial<Record<keyof typeof chat, ReactElement<RefAttributes
         detail="Text"
         defaultOpen
       />
-      <chat.Step title="Run the tests" state="running" time={<Duration value={3000} />} below="12 of 40" />
+      <chat.Step
+        title="Run the tests"
+        state="running"
+        at={7000}
+        time={<Duration value={3000} />}
+        below="12 of 40"
+      />
       <chat.Step title="Publish" state="failed" />
     </chat.StepList>
   ),

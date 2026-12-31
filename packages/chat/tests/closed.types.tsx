@@ -141,6 +141,17 @@ export const correct: ReactElement[] = [
   <TurnLine changes={{ files: 2, added: 52, onOpen: nothing }} detail="Text" />,
   <Step subject="Ada" title="asks" result="March" strongResult />,
   <StepList joined clocks="long" />,
+  <StepList scale={{ length: 1000 }} head={{ text: '2 steps', from: '14:01', to: 'now', total: '1s' }}>
+    <Step title="Read" at={0} took={200} barTone="success" />
+    <Step title="Run" at={200} state="running" />
+  </StepList>,
+  <Composer onSend={nothing} live={{ state: 'Working', onOpen: nothing }} />,
+  <Composer onSend={nothing} live={{ state: 'Working', onOpen: nothing, open: true }} />,
+  <Composer onSend={nothing} live={{ state: 'Working', detail: 'Steps', defaultOpen: true }} />,
+  <Composer
+    onSend={nothing}
+    live={{ state: 'Working', detail: 'Steps', open: true, onOpenChange: nothing }}
+  />,
   <Composer onSend={nothing} size="large" />,
   <FileCard name="a.txt" variant="compact" />,
   // The application shows the details in a drawer.
@@ -295,6 +306,14 @@ export const wrong: ReactElement[] = [
   <Step title="Asked" result="March" strongResult="blue" />,
   // @ts-expect-error -- the look has the line
   <StepList joined="dashed" />,
+  // @ts-expect-error -- the head stands above the bars of a scale
+  <StepList head={{ text: '2 steps' }} />,
+  // @ts-expect-error -- a bar needs its start
+  <Step title="Read" took={200} />,
+  // @ts-expect-error -- a press opens the area, or something at a different place
+  <Composer onSend={nothing} live={{ state: 'Working', detail: 'Steps', onOpen: nothing }} />,
+  // @ts-expect-error -- who holds it must hear a change
+  <Composer onSend={nothing} live={{ state: 'Working', detail: 'Steps', open: true }} />,
   // @ts-expect-error -- this size does not exist
   <Composer onSend={nothing} size="small" />,
   // @ts-expect-error -- this form does not exist

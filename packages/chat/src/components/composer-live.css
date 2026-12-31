@@ -26,6 +26,37 @@
     }
   }
 
+  /*
+   * What the line opens: on the sheet of the field, above the line, so the line keeps its place. It takes the room of the
+   * page above the field, and leaves some for the field itself.
+   */
+  .nd-live-detail {
+    max-block-size: min(
+      var(--nd-composer-view, 100dvh) * var(--nd-live-part, 0.55),
+      var(--nd-composer-view, 100dvh) - 13rem
+    );
+    overflow: hidden auto;
+    overscroll-behavior: contain;
+    border-block-end: 1px solid color-mix(in srgb, var(--nd-live-line) 16%, var(--nd-surface));
+    border-radius: inherit;
+    background: var(--nd-surface);
+    scrollbar-width: thin;
+
+    &:focus-visible {
+      outline: 2px solid var(--nd-focus);
+      outline-offset: -2px;
+    }
+
+    /* A question or files are there too. */
+    .nd-live:has(+ .nd-composer-above) > & {
+      --nd-live-part: 0.3;
+    }
+  }
+
+  .nd-live-content {
+    padding: 0.5rem var(--nd-conversation-inset, 0.9375rem);
+  }
+
   .nd-live-row {
     display: flex;
     min-block-size: 2.25rem;

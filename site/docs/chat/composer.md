@@ -52,6 +52,20 @@ then a letter in the draft does not draw the line again.
 
 On a phone, a page often has no room for a panel with more facts. A narrow field shows `counts` in a second line.
 
+## Open the steps above the field
+
+Set `detail` in `live`, for example to a [Step list](step-list.md) with a `scale`. A press on the line then opens it above the
+line, on the same sheet. The line keeps its place if the field is at the lower end of the page.
+
+[The steps above the field](../../examples/composer/steps.tsx)
+
+The area takes up to 55 % of the window and scrolls. It starts at its end and stays there while new steps come. A person who
+went up keeps the place. Escape in the area closes it, and the focus goes back to the line. Closed, it has no elements, and with a
+function in `detail`, your application also does no work for it.
+
+Set `defaultOpen`, or `open` with `onOpenChange` to control it. If the press shows something at a different place, use
+`onOpen` in place of `detail`, and set `open` to say if it is open now.
+
 ## Give a second way to send
 
 `sendOptions` adds a menu to the send button. Ctrl+Enter, or Cmd+Enter on a Mac, does the first option. Each option

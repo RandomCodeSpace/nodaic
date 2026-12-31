@@ -1,6 +1,6 @@
 import { createRef, useRef, useState, type ComponentProps, type ReactElement } from 'react';
 import { Button, IconButton, MenuItem, ScrollArea, SearchIcon, Text, TextInput } from '@nodaic/ui';
-import { describe, expect, onTestFinished, test, vi } from 'vitest';
+import { beforeEach, describe, expect, onTestFinished, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import {
@@ -8,6 +8,8 @@ import {
   Conversation,
   FileCard,
   Message,
+  Step,
+  StepList,
   Suggestions,
   type ComposerLive,
   type ComposerMark,
@@ -497,7 +499,7 @@ describe('what works now', () => {
     const screen = await render(<Page width={700} />);
     const steps = page.getByRole('button', { name: /^Thinking/ });
     const text = page.getByRole('textbox');
-    const without = (part: Partial<ComposerLive> | undefined): Promise<void> =>
+    const without = (part: { progress?: undefined } | undefined): Promise<void> =>
       screen.rerender(<Page width={700} live={part && { ...live, ...part }} />);
     await steps.click();
     await expect.element(steps).toHaveFocus();
@@ -531,6 +533,168 @@ describe('what works now', () => {
     const before = reads.mock.calls.length;
     await page.getByRole('textbox').fill('abc');
     expect(reads.mock.calls.length).toBe(before);
+  });
+
+  test('the line says if what it shows at a different place is open', async () => {
+    const work = { state: 'Working', openLabel: 'Show the steps', onOpen: () => undefined };
+    const screen = await render(<Composer onSend={() => undefined} live={work} />);
+    const line = page.getByRole('button', { name: 'Working Show the steps' });
+    const arrow = (): string | undefined =>
+      line.element().querySelector<SVGElement>('[data-icon]')?.dataset['icon'];
+    await expect.element(line).not.toHaveAttribute('aria-expanded');
+    const closed = arrow();
+    await screen.rerender(<Composer onSend={() => undefined} live={{ ...work, open: false }} />);
+    await expect.element(line).toHaveAttribute('aria-expanded', 'false');
+    expect(arrow()).toBe(closed);
+    await screen.rerender(<Composer onSend={() => undefined} live={{ ...work, open: true }} />);
+    await expect.element(line).toHaveAttribute('aria-expanded', 'true');
+    expect(closed).toBeTruthy();
+    expect(arrow()).not.toBe(closed);
+  });
+});
+
+const rowsOf = (count: number): ReactElement => (
+  <StepList scale={{ length: count * 1000 }}>
+    {Array.from({ length: count }, (_, at) => (
+      <Step key={at} title={`Step ${String(at)}`} at={at * 1000} took={1000} detail="One line of output" />
+    ))}
+  </StepList>
+);
+
+const steps = (): HTMLElement => find('.nd-live-detail');
+
+const topOf = (row: number): number => {
+  const top = document.querySelectorAll('.nd-live-detail .nd-work')[row]?.getBoundingClientRect().top;
+  return top ?? Number.NaN;
+};
+
+const Working = ({ count = 40, ...live }: { count?: number } & Partial<ComposerLive>): ReactElement => (
+  <div
+    ref={(element) => {
+      // At the lower end of the window, as in a conversation.
+      element?.style.setProperty('position', 'fixed');
+      element?.style.setProperty('inset', 'auto 20px 0');
+    }}
+  >
+    <Composer
+      onSend={nothing}
+      live={{
+        state: 'Working',
+        openLabel: 'Show the steps',
+        detail: () => rowsOf(count),
+        ...(live as object),
+      }}
+    />
+  </div>
+);
+const toGo = (): number => steps().scrollHeight - steps().scrollTop - steps().clientHeight;
+
+describe('the area above what works now', () => {
+  const arrow = page.getByRole('button', { name: 'Working Show the steps' });
+
+  beforeEach(async () => {
+    setLook('paper', 'light');
+    await page.viewport(800, 600);
+  });
+
+  test('opens on the same sheet, starts at its end, and does not move the line', async () => {
+    const change = vi.fn<(open: boolean) => void>();
+    await render(<Working onOpenChange={change} />);
+    expect(document.querySelector('.nd-live-detail')).toBeNull();
+    await expect.element(arrow).toHaveAttribute('aria-expanded', 'false');
+    const line = find('.nd-live-row').getBoundingClientRect();
+    await arrow.click();
+    expect(change).toHaveBeenLastCalledWith(true);
+    await expect.element(arrow).toHaveAttribute('aria-expanded', 'true');
+    expect(arrow.element().getAttribute('aria-controls')).toBe(steps().id);
+    expect(find('.nd-live-row').getBoundingClientRect()).toEqual(line);
+    const [box, card] = [steps(), find('.nd-composer')].map((part) => part.getBoundingClientRect());
+    expect(box?.bottom).toBeCloseTo(line.top, 0);
+    for (const side of ['top', 'left', 'right'] as const)
+      expect(box?.[side], side).toBeCloseTo(card?.[side] ?? 0, 0);
+    expect(box?.height).toBeCloseTo(330, 0);
+    expect(toGo()).toBeLessThan(2);
+    // The keyboard can scroll it.
+    await expect.poll(() => steps().tabIndex).toBe(0);
+    await expectNoFaults();
+    setLook('transit', 'dark');
+    await expectNoFaults();
+    await arrow.click();
+    expect(document.querySelector('.nd-live-detail')).toBeNull();
+  });
+
+  test('stays at its end, and a person who reads above keeps the place', async () => {
+    const screen = await render(<Working defaultOpen />);
+    await screen.rerender(<Working defaultOpen count={45} />);
+    await expect.poll(toGo).toBeLessThan(2);
+    expect(document.querySelectorAll('.nd-live-detail .nd-work')).toHaveLength(45);
+    await userEvent.wheel(steps(), { delta: { y: -300 } });
+    await expect.poll(toGo).toBeGreaterThan(200);
+    // A smooth scroll of the browser comes to its end.
+    let last = Number.NaN;
+    let rests = 0;
+    await expect
+      .poll(
+        () => {
+          rests = last === steps().scrollTop ? rests + 1 : 0;
+          last = steps().scrollTop;
+          return rests;
+        },
+        { interval: 60 },
+      )
+      .toBeGreaterThan(4);
+    const before = topOf(30);
+    await screen.rerender(<Working defaultOpen count={55} />);
+    await new Promise((done) => void setTimeout(done, 100));
+    expect(topOf(30)).toBeCloseTo(before, 0);
+    // At the end again, it follows again.
+    steps().scrollTo({ top: steps().scrollHeight, behavior: 'instant' });
+    await expect.poll(toGo).toBeLessThan(2);
+    await new Promise((done) => void setTimeout(done, 100));
+    await screen.rerender(<Working defaultOpen count={60} />);
+    await expect.poll(() => document.querySelectorAll('.nd-live-detail .nd-work').length).toBe(60);
+    await expect.poll(toGo).toBeLessThan(2);
+  });
+
+  test('a step that opens at the end keeps its place', async () => {
+    await render(<Working defaultOpen />);
+    await expect.poll(toGo).toBeLessThan(2);
+    const before = topOf(38);
+    await page.getByRole('button', { name: /^Step 38/ }).click();
+    await new Promise((done) => void setTimeout(done, 100));
+    expect(topOf(38)).toBeCloseTo(before, 0);
+  });
+
+  test('Escape closes only the area, and the focus goes back to the arrow', async () => {
+    const outer = vi.fn<(key: string) => void>();
+    const listen = ({ key }: KeyboardEvent): void => outer(key);
+    document.addEventListener('keydown', listen);
+    await render(<Working defaultOpen />);
+    const step = page.getByRole('button', { name: /^Step 39/ });
+    step.element().focus();
+    await userEvent.keyboard('{Escape}');
+    expect(document.querySelector('.nd-live-detail')).toBeNull();
+    await expect.element(arrow).toHaveFocus();
+    expect(outer).not.toHaveBeenCalledWith('Escape');
+    document.removeEventListener('keydown', listen);
+  });
+
+  test('the application can hold it, and a part that goes away gives its focus on', async () => {
+    const change = vi.fn<(open: boolean) => void>();
+    const screen = await render(<Working open onOpenChange={change} />);
+    page
+      .getByRole('button', { name: /^Step 39/ })
+      .element()
+      .focus();
+    await userEvent.keyboard('{Escape}');
+    expect(change).toHaveBeenCalledExactlyOnceWith(false);
+    expect(document.querySelector('.nd-live-detail')).not.toBeNull();
+    page
+      .getByRole('button', { name: /^Step 39/ })
+      .element()
+      .focus();
+    await screen.rerender(<Working open={false} onOpenChange={change} />);
+    await expect.element(arrow).toHaveFocus();
   });
 });
 
