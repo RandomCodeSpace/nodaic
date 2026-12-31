@@ -39,6 +39,7 @@ import {
   Prose,
   RadioGroup,
   Row,
+  Rows,
   RowList,
   ScrollArea,
   Select,
@@ -1090,6 +1091,32 @@ test.each([
     await userEvent.keyboard('{Escape}');
   }
   await expect.element(page.getByRole('dialog')).not.toBeInTheDocument();
+});
+
+const placeOf = (selector: string): number[] => {
+  const box = document.querySelector(selector)?.getBoundingClientRect();
+  return [box?.left ?? -1, box?.top ?? -1, box?.width ?? -1];
+};
+
+test('the rows of a list come at the place of their skeleton', async () => {
+  const screen = await render(<Skeleton size="row" tile lines={3} />);
+  const [tile, line, row] = [
+    placeOf('.nd-skeleton-line'),
+    placeOf('.nd-skeleton-line:nth-child(2)'),
+    placeOf('.nd-skeleton-row'),
+  ];
+  const height = document.querySelector('.nd-skeleton')?.getBoundingClientRect().height;
+  const rows = ['a', 'b', 'c'].map((id) => ({
+    id,
+    title: 'Row',
+    detail: 'Words',
+    tile: { text: 'R', series: 1 } as const,
+  }));
+  await screen.rerender(<Rows label="Threads" fits rows={rows} />);
+  expect(placeOf('.nd-items-tile')).toEqual(tile);
+  expect(placeOf('.nd-items-row')).toEqual(row);
+  expect(placeOf('.nd-items-name')[0]).toBe(line[0]);
+  expect(document.querySelector('.nd-items')?.getBoundingClientRect().height).toBe(height);
 });
 
 test('a skeleton fills its place', async () => {

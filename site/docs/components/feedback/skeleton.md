@@ -12,7 +12,7 @@ Say in a text that the page loads if the wait is long.
 ## Keep the place of a list or of a card
 
 `size="row"` has the height of a [Row](../data/row.md). `size="block"` fills its place, for example for a picture. Give this
-place a height. For rows with a tile and two lines, set `tile` too.
+place a height. For [Rows](../data/rows.md) with a tile and two lines, set `tile` too: it has their space at the edges.
 
 [A card that loads](../../../examples/skeleton/block.tsx)
 

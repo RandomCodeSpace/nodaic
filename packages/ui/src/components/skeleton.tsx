@@ -18,7 +18,7 @@ type Form =
   | {
       lines?: number;
       size: 'row';
-      /** Each row has a `Tile` and two lines, as a `Row` with a `detail` below its title. */
+      /** Each row has a `Tile` and two lines at the place that they have in `Rows`, so nothing moves when these come. */
       tile?: boolean;
     }
   | { size: 'block'; lines?: never; tile?: never };
