@@ -26,6 +26,8 @@ export interface NearListOptions<Item> {
   guess: (item: Item, width: number) => number;
   /** Starts at the end, and follows it while the list grows. */
   follow?: boolean | undefined;
+  /** More items come after the last one, and the application did not load them yet. Then the list does not follow its end. */
+  isOpenEnd?: boolean | undefined;
   /** Where the list starts, for example at the place of the last visit. It counts only at the start. */
   start?: NearPlace | undefined;
   /** When and how much it draws. */
@@ -203,6 +205,7 @@ export function useNearView<
           return item === undefined ? 0 : now().guess(item, width);
         },
         loose: (key) => now().loose?.(key) ?? false,
+        isOpenEnd: () => now().isOpenEnd === true,
         staysAtStart: () => now().staysAtStart === true,
         elements: () => now().elements?.(content) ?? content.children,
         keepsUsed: () => now().keepsUsed === true,

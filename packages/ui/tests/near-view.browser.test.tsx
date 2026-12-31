@@ -513,6 +513,34 @@ describe('the end of a list that follows', () => {
     expect(lastSeen()).toBe(259);
   });
 
+  test('does not follow the end of a part that is loaded, but the real one', async () => {
+    const ends = vi.fn<(atEnd: boolean) => void>();
+    const show = (end: number, isOpenEnd: boolean): ReactElement => (
+      <List items={list(0, end)} follow isOpenEnd={isOpenEnd} onAtEndChange={ends} />
+    );
+    const screen = await render(show(100, true));
+    await rest();
+    expect(lastSeen()).toBe(99);
+    expect(ends).toHaveBeenLastCalledWith(false);
+    expect(control.place()).not.toEqual({ end: true });
+    const [first, top] = [firstSeen(), topOf(firstSeen())];
+    await screen.rerender(show(130, true));
+    await rest();
+    expect(topOf(first)).toBeCloseTo(top, 0);
+    control.toEnd();
+    await rest();
+    expect(lastSeen()).toBe(129);
+    // Now the last page is there.
+    await screen.rerender(show(131, false));
+    await rest();
+    control.toEnd();
+    await rest();
+    expect(ends).toHaveBeenLastCalledWith(true);
+    await screen.rerender(show(140, false));
+    await rest();
+    expect(lastSeen()).toBe(139);
+  });
+
   test('waits while a person selects text in it, and then the next item brings it to its end', async () => {
     const atEnd = vi.fn();
     const make = (end: number): ReactElement => <List items={list(0, end)} follow onAtEndChange={atEnd} />;

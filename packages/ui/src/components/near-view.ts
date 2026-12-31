@@ -31,6 +31,8 @@ export interface NearHost {
   loose?: ((key: string) => boolean) | undefined;
   /** A list that stands at its start stays there when items come in above, if this says so. Else its first item stays. */
   staysAtStart?: (() => boolean) | undefined;
+  /** More items come after the last one, but the host does not have them yet. So the end is no place to follow. */
+  isOpenEnd?: (() => boolean) | undefined;
   /** The elements of the items in the page, in their order. An element can have the ones after it in itself. */
   elements: () => ArrayLike<Element>;
   /** The host itself keeps an item in the page that has the focus or selected text, also far away from the view. */
@@ -184,7 +186,9 @@ export function nearView(
   let below = Number.parseFloat(body.style.marginBlockEnd) || 0;
   let width = body.clientWidth;
   let viewHeight = view.clientHeight;
-  let following = follow && (start === undefined || start.end === true);
+  const canFollow = (): boolean => follow && host.isOpenEnd?.() !== true;
+  let hadOpenEnd = !canFollow();
+  let following = canFollow() && (start === undefined || start.end === true);
   let told = true;
   /** The last move of the reader ended at the start of the list. */
   let isHome = !follow && start === undefined;
@@ -336,7 +340,7 @@ export function nearView(
     pad(roomAbove(), roomBelow());
     scrollTo(view.scrollHeight);
     if (lastTop > 0) after = lastTop + viewHeight - endOfItems();
-    tell(true);
+    tell(!follow || canFollow());
   };
 
   /** The list became so short that its old place is not there any more. The browser moved the box, and no reader. */
@@ -431,8 +435,8 @@ export function nearView(
   };
 
   const setFollowing = (next: boolean): void => {
-    following = next;
-    tell(follows() || toGo(view) < near);
+    following = next && canFollow();
+    tell(follows() || (canFollow() && toGo(view) < near));
   };
 
   /** The selection can be gone, and then the list goes to its end again. */
@@ -484,7 +488,7 @@ export function nearView(
     view,
     () => lastTop,
     () => {
-      following = follow;
+      following = canFollow();
       if (follows()) toBottom();
     },
   );
@@ -753,7 +757,7 @@ export function nearView(
     }
     const next = { first: heights.at(heights.total - viewHeight - views(least)), end: keys.length };
     rise.stop();
-    following = follow;
+    following = canFollow();
     isPassed = isSelected();
     if (has(next)) toBottom();
     else {
@@ -787,7 +791,7 @@ export function nearView(
       goal = undefined;
       go();
     } else if (isFirst) {
-      if (following) toBottom();
+      if (following || (follow && !goal)) toBottom();
       else if (goal) {
         const own = keys.indexOf(goal.key);
         const { above: hidden } = goal;
@@ -808,7 +812,7 @@ export function nearView(
 
   const place = (): NearPlace => {
     const isAtEnd = following || (view.clientHeight > 0 && toGo(view) < exact);
-    if (keys.length === 0 || (follow && isAtEnd)) return { end: true };
+    if (keys.length === 0 || (canFollow() && isAtEnd)) return { end: true };
     if (unseen) return { key: unseen.key, above: -unseen.distance };
     if (goal) return goal;
     const index = firstInView();
@@ -822,6 +826,7 @@ export function nearView(
       let distance = started ? topOf(index) : 0;
       if (changed || keys.length === 0) {
         if (started && keys.length > 0) host.replaced?.(readerNow);
+        if (!canFollow()) following = false;
         const old = keys;
         const [from, end] = [index, range.end];
         const tops = Array.from({ length: Math.max(end - from, 0) }, (_, at) => topOf(from + at));
@@ -844,6 +849,11 @@ export function nearView(
         return;
       }
       settle(index, distance, changed);
+      // The last items came, or there are none, and the reader is at the end already.
+      if (follow && changed && hadOpenEnd === canFollow()) {
+        hadOpenEnd = !hadOpenEnd;
+        setFollowing(toGo(view) < exact);
+      }
       look();
     },
     toEnd,
