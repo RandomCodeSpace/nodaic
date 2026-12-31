@@ -307,6 +307,8 @@ const noReverted: readonly CodeReverted[] = [];
  */
 const steps = { first: 0.25, most: 10 };
 const roomKey = ' room';
+/** A search asks for the lines of so many files at the same time. */
+const asksAtOnce = 20;
 
 /** The size that the last view had. The next one starts with it. */
 let lastSize = unknownSize;
@@ -864,6 +866,14 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
     stop.current = next;
     if (next) next.tabIndex = 0;
   };
+  /** Asks for the lines of a file one time, until its state is a new one. */
+  const need = (id: string): void => {
+    for (const each of asked.current)
+      if (latest.current.plan.files.get(each)?.file.state !== 'waiting') asked.current.delete(each);
+    if (asked.current.has(id)) return;
+    asked.current.add(id);
+    host.load(id);
+  };
   /** The first line in view, to find it again in a file that changes. */
   const held = useRef<{ piece: Slice; at: number; top: number }>(undefined);
 
@@ -910,13 +920,7 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
       onSeen?.(reads.file.path, ...groupOf(reads));
     }
     const around = list.slice(Math.max(seen.first - 3, 0), seen.end + 6);
-    for (const id of asked.current)
-      if (present.files.get(id)?.file.state !== 'waiting') asked.current.delete(id);
-    for (const piece of around) {
-      if (piece.kind !== 'note' || piece.note !== 'waiting' || asked.current.has(piece.file)) continue;
-      asked.current.add(piece.file);
-      host.load(piece.file);
-    }
+    for (const piece of around) if (piece.kind === 'note' && piece.note === 'waiting') need(piece.file);
     if (onLinesPress && !stop.current?.matches(':focus')) {
       const line = inView.find((piece): piece is Slice => piece.kind === 'lines');
       const button =
@@ -937,6 +941,29 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
         : undefined;
   };
 
+  // A search must know the lines of all files. It asks for some at a time, so that a list of 1,000 files does not stop the page.
+  const unread = useMemo(
+    () =>
+      search
+        ? [...plan.files.values()].filter(({ file: { state = '' } }) =>
+            /^(?:waiting|loading|failed)$/.test(state),
+          )
+        : [],
+    [plan, search],
+  );
+  const canAsk = onNeedLines !== undefined;
+  const comes = unread.filter(
+    ({ file: { state } }) => state === 'loading' || (canAsk && state === 'waiting'),
+  );
+  useEffect(() => {
+    if (!canAsk) return;
+    const isOnWay = ({ id, file }: FilePlan): boolean => file.state === 'loading' || asked.current.has(id);
+    const left = unread.filter((file) => file.file.state === 'waiting' && !isOnWay(file));
+    const free = asksAtOnce - unread.filter(isOnWay).length;
+    for (const { id } of left.slice(0, Math.max(free, 0))) need(id);
+    // oxlint-disable-next-line react/exhaustive-deps -- only other files need a new look
+  }, [unread, canAsk]);
+
   // The files changed during a search. The place of the reader stays, but the count must be true.
   useLayoutEffect(() => {
     const last = results.current;
@@ -950,6 +977,9 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
     const at = same < 0 ? Math.min(last.at, Math.max(list.length - 1, 0)) : same;
     results.current = { text: last.text, plan, list, at };
     finder.current?.show({ at: list.length === 0 ? 0 : at + 1, count: list.length });
+    // The first place of all came with the lines of a file, so the view goes there now.
+    if (last.list.length === 0 && list.length > 0) queueMicrotask(() => find(last.text));
+    // oxlint-disable-next-line react/exhaustive-deps -- only new files change the places
   }, [plan]);
 
   // A file changed. The engine holds the slice, and this holds the line, if a new line in the same slice moved it.
@@ -1619,6 +1649,7 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
             return find(text);
           }}
           findNext={(by) => find(results.current?.text ?? '', by)}
+          missing={comes.length > 0 ? 'loads' : unread.length > 0 ? 'failed' : undefined}
         />
       )}
       <div ref={near.body} className="nd-listing-body nd">

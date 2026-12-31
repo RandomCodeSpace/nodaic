@@ -106,6 +106,9 @@ has the place and the number of all matches. Enter goes to the next one, Shift+E
 before, and Escape closes it. With `search="keys"`, Ctrl+F and Cmd+F open the bar while the focus is in the view, and a
 second press opens the search of the browser. Without it, the view takes no keys.
 
+During a search, `onNeedLines` also asks for the files with the state `waiting`, at most 20 at the same time. Until all are there, the
+bar shows a plus sign behind the number, for example "1 of 12+".
+
 `onSeen` gets the path of the first file in view, for example to mark it in a list of files.
 
 With `memory`, the view keeps its place, the folded files and the open old lines for the next visit. `start` says where the first visit starts.

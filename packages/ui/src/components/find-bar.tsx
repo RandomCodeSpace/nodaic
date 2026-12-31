@@ -178,7 +178,9 @@ export function FindBar({
       : isNothing
         ? missing === 'loads'
           ? words.searching
-          : words.noResult
+          : missing && line
+            ? words.notAllLoaded
+            : words.noResult
         : null;
   return (
     <div className={className}>
@@ -225,7 +227,8 @@ export function FindBar({
         <IconButton size="small" label={words.close} onClick={close}>
           <CloseIcon />
         </IconButton>
-        {missing === 'failed' && text.trim() !== '' ? (
+        {/* A line has no room for it, and there each file says it itself. */}
+        {missing === 'failed' && !line && text.trim() !== '' ? (
           <div className="nd-find-bar-lost nd" data-tone="danger">
             <output>{words.notAllLoaded}</output>
             {onRetry ? (

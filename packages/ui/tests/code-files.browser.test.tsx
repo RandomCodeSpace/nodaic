@@ -1657,6 +1657,60 @@ const isHitFree = (): boolean => {
   );
 };
 
+const hits = (): string => find('.nd-find-bar-count').textContent;
+
+test('a search asks for the lines of the files that wait, some at a time, and finds in them', async () => {
+  const names = Array.from({ length: 50 }, (_, at) => `f${String(at)}`);
+  const ask = vi.fn<(path: string) => void>();
+  const control = createRef<CodeFilesControl>();
+  const show = (read: ReadonlySet<string>): ReactElement => (
+    <View
+      files={names.map((name): CodeFile =>
+        read.has(`src/${name}.ts`) ? fileOf(name, 10) : { path: `src/${name}.ts`, state: 'waiting' },
+      )}
+      control={control}
+      onNeedLines={ask}
+    />
+  );
+  const paths = (): Set<string> => new Set(ask.mock.calls.map(([path]) => path));
+  const screen = await render(show(new Set()));
+  await rest();
+  const before = paths().size;
+  expect(before).toBeLessThan(20);
+  control.current?.openFind();
+  await rest();
+  // Without a text, nobody looks for something.
+  expect(paths().size).toBe(before);
+  await userEvent.keyboard('f45 line 3 ');
+  await rest();
+  expect(paths().size).toBe(20);
+  expect(hits()).toBe('Searching');
+  await screen.rerender(show(paths()));
+  await rest();
+  expect(paths().size).toBe(40);
+  await screen.rerender(show(paths()));
+  await rest();
+  expect(paths().size).toBe(50);
+  expect(ask).toHaveBeenCalledTimes(50);
+  await screen.rerender(show(paths()));
+  await rest();
+  expect(hits()).toBe('1 of 1');
+  expect(inView(rowOf('f45 line 3') ?? null)).toBe(true);
+  await expect.element(page.getByRole('textbox')).toHaveFocus();
+});
+
+test('a search says that a file did not load', async () => {
+  const control = createRef<CodeFilesControl>();
+  await render(<View files={[...two, { path: 'src/lost.ts', state: 'failed' }]} control={control} />);
+  await rest();
+  control.current?.openFind();
+  await userEvent.keyboard('two line 3 ');
+  expect(hits()).toBe('1 of 1+');
+  await userEvent.keyboard('nobody has this');
+  expect(hits()).toBe('Not all loaded');
+  await expectNoFaults();
+});
+
 describe('the bar of the search', () => {
   const field = page.getByRole('textbox', { name: 'Find in these files' });
 
