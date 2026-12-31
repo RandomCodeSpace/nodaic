@@ -13,9 +13,11 @@ import {
   Checkbox,
   Dot,
   Field,
+  MeterColor,
   Progress,
   RadioGroup,
   Segmented,
+  ShareMeter,
   Select,
   Switch,
   Table,
@@ -484,11 +486,12 @@ describe('Table', () => {
     expect(cutCells()).toEqual([]);
     expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(330);
     const cells = [...document.querySelectorAll('tbody tr:first-child > *')];
-    const [name, first, second, third] = cells.map((cell) => cell.getBoundingClientRect());
-    // The name of the row has the complete line, and two numbers are beside each other below it.
+    const [name, first, second, third, fourth] = cells.map((cell) => cell.getBoundingClientRect());
+    // The name of the row has the complete line, and the numbers are beside each other below it.
     expect(first?.top).toBeGreaterThanOrEqual(name?.bottom ?? Infinity);
     expect(second?.top).toBe(first?.top);
-    expect(third?.top).toBeGreaterThan(second?.top ?? Infinity);
+    expect(third?.top).toBe(first?.top);
+    expect(fourth?.top).toBeGreaterThan(third?.top ?? Infinity);
     expect(cells.map((cell) => cell.getAttribute('data-nd-name'))).toEqual([
       null,
       'In',
@@ -585,6 +588,79 @@ describe('Table', () => {
     );
     expect(cutCells()).toEqual([]);
     expect(isFolded()).toBe(false);
+  });
+
+  test('a meter has a line of its own in a narrow place, and its length is exact', async () => {
+    const whole = 1000;
+    const rows = [
+      { id: 'large', parts: [100, 40, 860] },
+      { id: 'small', parts: [9, 3, 8] },
+      { id: 'none', parts: [0, 0, 0] },
+    ];
+    const names = ['Input', 'Output', 'Cache'] as const;
+    await page.viewport(900, 700);
+    await render(
+      <Table
+        plain
+        caption="Tokens"
+        columns={[
+          { key: 'id', header: 'Model', cell: (row) => row.id },
+          {
+            key: 'share',
+            header: 'Share',
+            meter: true,
+            cell: (row) => (
+              <ShareMeter
+                decorative
+                tone="neutral"
+                whole={whole}
+                parts={names.map((label, at) => ({ label, value: row.parts[at] ?? 0 }))}
+              />
+            ),
+          },
+          ...names.map((label, at) => ({
+            key: label,
+            header: (
+              <>
+                <MeterColor tone="neutral" part={at === 0 ? 1 : at === 1 ? 2 : 3} />
+                {label}
+              </>
+            ),
+            numeric: true,
+            cell: (row: (typeof rows)[number]) => (row.parts[at] ?? 0) * 1234,
+          })),
+        ]}
+        rows={rows}
+        rowKey={(row) => row.id}
+      />,
+    );
+    const shares = (row: number): number[] => {
+      const meter = document.querySelectorAll('.nd-share-meter')[row];
+      const full = meter?.getBoundingClientRect().width ?? 1;
+      return [...(meter?.querySelectorAll('.nd-meter-part') ?? [])].map(
+        (part) => (part.getBoundingClientRect().width / full) * whole,
+      );
+    };
+    const exact = (row: number): void => {
+      const wanted = rows[row]?.parts.filter((value) => value > 0) ?? [];
+      const found = shares(row);
+      expect(found).toHaveLength(wanted.length);
+      for (const [at, value] of wanted.entries())
+        expect(Math.abs((found[at] ?? 0) - value)).toBeLessThan(0.5);
+    };
+    exact(0);
+    exact(1);
+    exact(2);
+    expect(document.querySelector('.nd-share-meter')?.getBoundingClientRect().height).toBe(10);
+    expect(document.querySelectorAll('thead .nd-meter-head')).toHaveLength(3);
+    await expectNoFaults();
+    await page.viewport(330, 700);
+    await expect.poll(isFolded).toBe(true);
+    const cell = document.querySelector('tbody [data-meter]');
+    const row = cell?.parentElement?.getBoundingClientRect();
+    expect(cell?.getBoundingClientRect().width).toBeCloseTo(row?.width ?? 0, 0);
+    exact(0);
+    await expectNoFaults();
   });
 
   test('says that it has no rows', async () => {

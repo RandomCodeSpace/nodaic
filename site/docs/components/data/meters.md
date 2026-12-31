@@ -60,6 +60,9 @@ draws a mark, and `limitText` is the word below it. `MeterKey` has the words for
 
 [A disk with a limit](../../../examples/meters/disk.tsx)
 
+In a cell of a [Table](table.md#compare-with-a-meter), set `whole`: then the bar is as long as its part of this amount. It is 10 px high,
+and its length is exact, also if it is very short. It can have only one part.
+
 ## Show a budget
 
 `ForecastMeter` shows the used amount, the forecast behind it, and a mark at `expected`. A value above `max` draws as
@@ -86,6 +89,8 @@ The meters also accept the attributes of a `span`, and `SegmentMeter` those of a
 [MeterState](../../../../packages/ui/src/components/meters.tsx#MeterState)
 
 [ShareMeterProps](../../../../packages/ui/src/components/meters.tsx#ShareMeterProps)
+
+[MeterColorProps](../../../../packages/ui/src/components/meters.tsx#MeterColorProps)
 
 [SharePart](../../../../packages/ui/src/components/meters.tsx#SharePart)
 

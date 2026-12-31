@@ -325,10 +325,8 @@ type Few<Parts extends readonly unknown[]> = number extends Parts['length']
     ? unknown
     : 'A share meter has 2 to 5 parts';
 
-export type ShareMeterProps<
-  Parts extends readonly SharePart[] = readonly SharePart[],
-  Label extends string = string,
-> = FrameProps<Label> & {
+type FullMeter<Parts extends readonly SharePart[], Label extends string> = FrameProps<Label> & {
+  whole?: never;
   /** 2 to 5 parts. Each is as wide as its share of their sum. */
   parts: Parts & Few<Parts>;
   /** Draws the parts in shades of one color. Without it, each part has its data color. */
@@ -339,20 +337,44 @@ export type ShareMeterProps<
   limitText?: string;
 };
 
+/**
+ * In a cell of a table: the length of the bar is its part of `whole`, so the bars of all rows can be compared. The lengths are
+ * exact, also of a very short bar.
+ */
+type CellMeter<Parts extends readonly SharePart[], Label extends string> = FrameProps<Label> & {
+  /** 1 to 5 parts. More than 3 are difficult to tell apart. */
+  parts: Parts;
+  /** What the complete width means, in the unit of the parts, for example the largest sum of all rows. */
+  whole: number;
+  tone?: Tone;
+  limit?: never;
+  limitText?: never;
+};
+
+export type ShareMeterProps<
+  Parts extends readonly SharePart[] = readonly SharePart[],
+  Label extends string = string,
+> = CellMeter<Parts, Label> | FullMeter<Parts, Label>;
+
 /** How a whole divides into parts. */
 export const ShareMeter = withRef(function ShareMeter<
   const Parts extends readonly SharePart[],
   Label extends string,
 >(
-  { parts, tone, limit, limitText, ...rest }: ShareMeterProps<Parts, Label>,
+  { parts, whole, tone, limit, limitText, ...rest }: ShareMeterProps<Parts, Label>,
   ref: ForwardedRef<HTMLSpanElement>,
 ): ReactElement {
   const list: readonly SharePart[] = parts;
   const total = list.reduce((sum, part) => sum + amount(part.value), 0);
-  const shares = list.map((part) => (total > 0 ? amount(part.value) / total : 0));
+  const full = whole === undefined ? total : Math.max(total, amount(whole));
+  const shares = list.map((part) => (total > 0 ? amount(part.value) / full : 0));
   const place = limit === undefined || total === 0 ? undefined : Math.min(1, amount(limit) / total);
   return frame(
-    { ...rest, ...(total > 0 ? undefined : { 'data-empty': true }) },
+    {
+      ...rest,
+      ...(whole === undefined ? undefined : { 'data-cell': true }),
+      ...(total > 0 ? undefined : { 'data-empty': true }),
+    },
     ref,
     'nd-share-meter',
     [
@@ -361,15 +383,18 @@ export const ShareMeter = withRef(function ShareMeter<
     ].join(', '),
     <>
       <span className="nd-share-track nd">
-        {shares.map((share, at) => (
-          <Part
-            // oxlint-disable-next-line react/no-array-index-key -- a part is its place in the bar
-            key={at}
-            tone={colorOf(list[at] ?? {}, at, tone)}
-            width={share}
-            data-empty={share === 0 || undefined}
-          />
-        ))}
+        {shares.map((share, at) =>
+          // In a cell, the first and the last part have their own form.
+          share === 0 && whole !== undefined ? null : (
+            <Part
+              // oxlint-disable-next-line react/no-array-index-key -- a part is its place in the bar
+              key={at}
+              tone={colorOf(list[at] ?? {}, at, tone)}
+              width={share}
+              data-empty={share === 0 || undefined}
+            />
+          ),
+        )}
       </span>
       {place === undefined ? null : <MeterMark place={place} text={limitText} />}
     </>,
@@ -439,6 +464,29 @@ export const DiffMeter = withRef(function DiffMeter<Label extends string>(
         data-empty={share === 0 || undefined}
       />
     )),
+  );
+});
+
+export interface MeterColorProps extends Omit<NativeProps<'span'>, 'children' | 'part'> {
+  /** The place of the part in the `parts` of the meters, from 1. */
+  part: 1 | 2 | 3 | 4 | 5;
+  /** The `tone` of the meters, if they have one. */
+  tone?: Tone;
+}
+
+/** The color of one part, for the head of the column that has its numbers. So the table needs no other key. */
+export const MeterColor = withRef(function MeterColor(
+  { part, tone, className, ...rest }: MeterColorProps,
+  ref: ForwardedRef<HTMLSpanElement>,
+): ReactElement {
+  return (
+    <span
+      {...rest}
+      ref={ref}
+      aria-hidden="true"
+      className={cx('nd-meter-part nd-meter-color nd-meter-head', className)}
+      {...colorOf({}, part - 1, tone)}
+    />
   );
 });
 

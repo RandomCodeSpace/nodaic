@@ -13,6 +13,8 @@ export interface Column<Row> {
   cell: (row: Row) => ReactNode;
   /** Numbers go to the end of the line, with digits of one width. */
   numeric?: boolean;
+  /** The cells have a meter. The column gets a third of the table, and in a narrow place the meter has a line of its own. */
+  meter?: boolean;
   /** Hides the column when the table is narrower than this. A table never gets a horizontal scroll bar. */
   from?: 's' | 'm' | 'l';
 }
@@ -34,6 +36,8 @@ export interface TableProps<
   current?: NoInfer<Key> | undefined;
   /** `small` is for a narrow panel. */
   size?: 'medium' | 'small';
+  /** Without a surface of its own, for a table that is a part of the page. */
+  plain?: boolean;
   /** What the table says when it has no rows. */
   empty?: ReactNode;
 }
@@ -51,6 +55,7 @@ export const Table = withRef(function Table<Row, Caption extends ReactNode, Key 
     rowKey,
     current,
     size = 'medium',
+    plain = false,
     empty = 'Nothing to show.',
     className,
     ...rest
@@ -63,6 +68,7 @@ export const Table = withRef(function Table<Row, Caption extends ReactNode, Key 
     <div
       className={cx('nd-table', className)}
       data-size={size === 'small' ? 'small' : undefined}
+      data-plain={plain || undefined}
       data-fits={fits || undefined}
     >
       {fits ? null : <TableFit rows={rows.length} columns={columns.length} />}
@@ -109,6 +115,14 @@ export const Table = withRef(function Table<Row, Caption extends ReactNode, Key 
   );
 });
 
-function cellData<Row>({ numeric, from }: Column<Row>): { 'data-numeric'?: true; 'data-from'?: string } {
-  return { ...(numeric ? { 'data-numeric': true } : {}), ...(from ? { 'data-from': from } : {}) };
+function cellData<Row>({ numeric, meter, from }: Column<Row>): {
+  'data-numeric'?: true;
+  'data-meter'?: true;
+  'data-from'?: string;
+} {
+  return {
+    ...(numeric ? { 'data-numeric': true } : {}),
+    ...(meter ? { 'data-meter': true } : {}),
+    ...(from ? { 'data-from': from } : {}),
+  };
 }

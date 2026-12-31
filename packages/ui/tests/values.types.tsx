@@ -1621,7 +1621,7 @@ const marks = [
 
 /** One icon from a few. */
 export const iconChoices = [
-  <ui.IconChoice key="" label="Icon" options={marks} defaultValue="" name="icon" series={3} required />,
+  <ui.IconChoice key="" label="Icon" options={marks} defaultValue="" name="icon" required />,
   <ui.IconChoice key="" options={marks} value="ab" onValueChange={(icon: '' | 'file' | 'ab') => icon} />,
   // @ts-expect-error -- no option has this value
   <ui.IconChoice key="" options={marks} defaultValue="folder" />,
@@ -1641,8 +1641,6 @@ export const iconChoices = [
   />,
   // @ts-expect-error -- only the empty value has a mark of its own
   <ui.IconChoice key="" options={[{ value: 'a', label: 'A' }]} />,
-  // @ts-expect-error -- the look has 8 colors of data
-  <ui.IconChoice key="" options={marks} series={9} />,
 ];
 
 /** A menu that is a sheet on a phone. */
@@ -1753,4 +1751,37 @@ export const inColumn = [
   <ui.ChangedFiles key="" label="Files" groups={[]} currentGroup="a" />,
   // @ts-expect-error -- files are in groups, or not
   <ui.ChangedFiles key="" label="Files" files={[]} groups={[]} />,
+];
+
+/** Rows of settings and forms. */
+export const settings = [
+  <ui.Setting key="" title="Backups" defaultChecked help="Each night" answer={null} />,
+  <ui.Setting
+    key=""
+    title="Backups"
+    checked
+    onCheckedChange={(next: boolean) => next}
+    answer={{ kind: 'saved' }}
+  />,
+  <ui.Setting key="" title="Prefix" answer={{ kind: 'refused', text: 'Not saved.' }}>
+    <ui.TextInput />
+  </ui.Setting>,
+  // @ts-expect-error -- nobody could change this value
+  <ui.Setting key="" title="Backups" checked />,
+  // @ts-expect-error -- it has one control
+  <ui.Setting key="" title="Backups" defaultChecked>
+    <ui.TextInput />
+  </ui.Setting>,
+  // @ts-expect-error -- a refusal needs its reason
+  <ui.Setting key="" title="Backups" answer={{ kind: 'refused' }} />,
+  // @ts-expect-error -- a setting needs a name
+  <ui.Setting key="" title="" />,
+  <ui.Field key="" row label="Name" action={<ui.Button size="tiny">Find it</ui.Button>} answer={null} />,
+  // @ts-expect-error -- a compact list has no columns
+  <ui.List key="" compact columns />,
+  <ui.ShareMeter key="" decorative whole={9} parts={[{ label: 'Input', value: 1 }]} />,
+  // @ts-expect-error -- one part needs something that it is a part of
+  <ui.ShareMeter key="" decorative parts={[{ label: 'Input', value: 1 }]} />,
+  // @ts-expect-error -- a path has a name
+  <ui.PathField key="" label="" value="/" onValueChange={(path: string) => path} />,
 ];
