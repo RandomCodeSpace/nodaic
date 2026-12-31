@@ -16,6 +16,10 @@ export interface CommandEntry {
   state?: CommandState | undefined;
   /** The result in some words at the end of the head, for example "exit 1, 0.3 s". */
   result?: string | undefined;
+  /** Quiet words above the output that are not a part of it, for example "Earlier output was dropped." No copy has them. */
+  note?: string | undefined;
+  /** What went wrong, below the output, for example "The connection closed before the end." No copy has it. */
+  problem?: string | undefined;
 }
 
 /** So many lines are one element. One line for each element costs more in a scroll, and more lines cost more to grow. */
@@ -184,13 +188,19 @@ export function partsOf(pieces: readonly LogPiece[], first: number, end: number)
   return parts;
 }
 
+const heightOf = (words: string | undefined): number => (words ? 24 : 0);
+
 /** The height that a piece can have. The numbers are the ones of the CSS. */
 export function guessHeight({ kind, id, at }: LogPiece, { entries }: LogPlan, width: number): number {
-  if (kind === 'head') return 48;
+  const own = entries.get(id);
+  // The two texts are a part of the piece before them.
+  if (kind === 'head')
+    return 48 + heightOf(own?.entry.note) + (own?.slices.length === 0 ? heightOf(own.entry.problem) : 0);
   if (kind === 'foot') return 40;
-  const slice = entries.get(id)?.slices[at];
+  const slice = own?.slices[at];
   if (!slice) return 0;
+  const last = at === own.slices.length - 1 ? heightOf(own.entry.problem) : 0;
   // A look at each line of 50 long outputs would cost more than a wrong guess, which the engine corrects.
   const columns = Math.max(20, (width - 42) / 7.8);
-  return Math.max(slice.lines, Math.ceil(slice.letters / columns)) * 20;
+  return Math.max(slice.lines, Math.ceil(slice.letters / columns)) * 20 + last;
 }

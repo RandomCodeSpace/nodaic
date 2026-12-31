@@ -42,6 +42,7 @@ const toGo = (): number => view().scrollHeight - view().scrollTop - view().clien
 const frames = async (count = 3): Promise<void> => {
   for (let at = 0; at < count; at += 1) await new Promise((done) => requestAnimationFrame(done));
 };
+const wait = (time: number): Promise<void> => new Promise((done) => void setTimeout(done, time));
 const rest = async (): Promise<void> => {
   await new Promise((done) => {
     setTimeout(done, 260);
@@ -292,6 +293,103 @@ describe('a selection of a person', () => {
 });
 
 const heads = (): HTMLElement[] => all('.nd-log-head').filter((head) => head.offsetHeight > 0);
+
+const notes = (): string[] => all('.nd-log-note').map((one) => one.textContent);
+
+const said = (): string[] => all('[role="status"]').map((region) => region.textContent);
+
+const ends = (more: Partial<CommandEntry>): ReactElement => (
+  <Log entries={[entry('two', 5, { result: '3 s', ...more })]} />
+);
+
+describe('the words of the application', () => {
+  const note = 'Earlier output was dropped.';
+  const problem = 'The connection closed before the command finished.';
+
+  test('stand above and below the output, and take no room without a text', async () => {
+    const plain = [entry('one', 3), entry('two', 3, { state: 'failed' })];
+    const screen = await render(<Log entries={plain} />);
+    await rest();
+    expect(notes()).toEqual([]);
+    const elements = view().querySelectorAll('*').length;
+    await screen.rerender(<Log entries={plain.map((one) => ({ ...one, note: '', problem: undefined }))} />);
+    expect(view().querySelectorAll('*').length).toBe(elements);
+    await screen.rerender(
+      <Log entries={[plain[0] ?? entry('one', 3), entry('two', 3, { note, problem })]} />,
+    );
+    const [above, below] = all('.nd-log-note');
+    expect(notes()).toEqual([note, problem]);
+    expect(topOf(above)).toBeLessThan(lineTop('two line 1 end'));
+    expect(topOf(below)).toBeGreaterThan(lineTop('two line 3 end'));
+    // The words start where the lines start.
+    const lines = all('.nd-log-lines').at(-1);
+    for (const one of [above, below])
+      expect(
+        (one?.getBoundingClientRect().left ?? 0) +
+          Number.parseFloat(getComputedStyle(one ?? document.body).paddingLeft),
+      ).toBeCloseTo(lines?.getBoundingClientRect().left ?? 0, 0);
+    // A command without an output has them too.
+    await screen.rerender(<Log entries={[entry('no', 0, { output: undefined, note, problem })]} />);
+    await rest();
+    expect(notes()).toEqual([note, problem]);
+    await expectNoFaultsInAnyLook();
+  });
+
+  test('stay at the two ends of a long output that grows and loses its start', async () => {
+    const lines = linesOf('one', 1200).split('\n');
+    const make = (from: number, to: number): ReactElement => (
+      <Log entries={[entry('one', 0, { output: lines.slice(from, to), note, problem, state: 'running' })]} />
+    );
+    const screen = await render(make(0, 900));
+    await rest();
+    // The start is not in the page, so its words are not there.
+    expect(notes()).toEqual([problem]);
+    for (let at = 10; at < 200; at += 40) await screen.rerender(make(at, 900 + at));
+    await rest();
+    expect(notes()).toEqual([problem]);
+    expect(topOf(all('.nd-log-note')[0])).toBeGreaterThan(lineTop('one line 1070 end'));
+    expect(toGo()).toBeLessThan(2);
+    view().scrollTop = 0;
+    await rest();
+    expect(notes()).toEqual([note]);
+    expect(topOf(all('.nd-log-note')[0])).toBeLessThan(lineTop('one line 171 end'));
+  });
+
+  test('are not in a copy', async () => {
+    const write = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue();
+    await render(<Log entries={[entry('one', 3, { note, problem })]} />);
+    await rest();
+    await page.getByRole('button', { name: 'Copy', exact: true }).click();
+    expect(write.mock.lastCall?.[0]).toBe(linesOf('one', 3));
+    write.mockRestore();
+    // Over all of it, from the head to the foot.
+    document.getSelection()?.setBaseAndExtent(find('.nd-log-command'), 0, find('.nd-log-foot'), 0);
+    const text = String(document.getSelection());
+    expect(text).toContain('one line 3 end');
+    expect(text).not.toContain('Earlier');
+    expect(text).not.toContain('connection');
+    document.getSelection()?.removeAllRanges();
+  });
+
+  test('a screen reader hears a problem one time', async () => {
+    // The words of the last test go away.
+    await expect.poll(() => said().join(''), { timeout: 4000 }).toBe('');
+    const screen = await render(ends({ state: 'running' }));
+    await rest();
+    await screen.rerender(ends({ state: 'running', problem }));
+    await wait(300);
+    expect(said().join('')).toBe('');
+    await screen.rerender(ends({ state: 'failed', problem }));
+    await expect.poll(said).toContain(`run two, failed, 3 s. ${problem}`);
+    await expect.poll(() => said().join(''), { timeout: 4000 }).toBe('');
+    await screen.rerender(ends({ state: 'failed', problem, output: 'x' }));
+    await wait(300);
+    expect(said().join('')).toBe('');
+    // A problem that comes after the end is alone.
+    await screen.rerender(ends({ state: 'failed', problem: 'No room is left.' }));
+    await expect.poll(said).toContain('No room is left.');
+  });
+});
 
 describe('a long command', () => {
   const command = `run ${'a-long-word-of-a-command '.repeat(9)}--end`;

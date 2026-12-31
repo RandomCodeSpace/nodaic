@@ -125,12 +125,21 @@ export const CommandLog = withRef(function CommandLog<Label extends string>(
   // A screen reader hears the end of a command. All lines of an output would never end.
   const last = entries.at(-1);
   const told = last && `${last.id}\n${stateOf(last)}`;
-  const heard = useRef(told);
+  const isEnded = last !== undefined && stateOf(last) !== 'running';
+  const problem = last && `${last.id}\n${last.problem ?? ''}`;
+  const heard = useRef({ told, problem: isEnded ? problem : undefined });
   useEffect(() => {
-    if (heard.current === told) return;
-    heard.current = told;
-    if (last && stateOf(last) !== 'running' && view.current)
-      announce(view.current, words.logEnded(nameOf(last.command), wordOf(last, words), last.result ?? ''));
+    const before = heard.current;
+    // While the command runs, its problem waits for the end.
+    heard.current = { told, problem: isEnded ? problem : before.problem };
+    if (!isEnded || !view.current) return;
+    const text = [
+      before.told === told
+        ? ''
+        : words.logEnded(nameOf(last.command), wordOf(last, words), last.result ?? ''),
+      before.problem === problem ? '' : last.problem,
+    ];
+    if (text.some(Boolean)) announce(view.current, text.filter(Boolean).join('. '));
   });
 
   const parts = useMemo(() => partsOf(plan.pieces, range.first, range.end), [plan, range]);
@@ -206,6 +215,8 @@ const sameEntry = (one: EntryProps, two: EntryProps): boolean =>
   one.own.entry.command === two.own.entry.command &&
   one.own.entry.state === two.own.entry.state &&
   one.own.entry.result === two.own.entry.result &&
+  one.own.entry.note === two.own.entry.note &&
+  one.own.entry.problem === two.own.entry.problem &&
   one.hasHead === two.hasHead &&
   one.hasFoot === two.hasFoot &&
   one.from === two.from &&
@@ -261,7 +272,9 @@ const Entry = memo(function Entry({
   words,
   view,
 }: EntryProps): ReactElement {
-  const { command } = entry;
+  const { command, note, problem } = entry;
+  /** The end of the output is in the page, or there is no output. */
+  const hasEnd = slices.length === 0 ? hasHead : to > from && to === slices.length;
   const state = stateOf(entry);
   const isLong = command.length > oneLine || command.includes('\n');
   return (
@@ -274,6 +287,11 @@ const Entry = memo(function Entry({
     >
       {hasHead && isLong ? <Head entry={entry} words={words} form="bar" /> : null}
       <Head entry={entry} words={words} form={hasHead ? (isLong ? 'full' : undefined) : 'line'} />
+      {note && hasHead ? (
+        <p className="nd-log-note nd" dir="ltr">
+          {note}
+        </p>
+      ) : null}
       {to > from ? (
         <div
           className="nd-log-output nd"
@@ -287,6 +305,11 @@ const Entry = memo(function Entry({
             <Lines key={from + index} text={textOf(output, slice)} words={words} />
           ))}
         </div>
+      ) : null}
+      {problem && hasEnd ? (
+        <p className="nd-log-note nd" dir="ltr" data-nd-state="failed">
+          {problem}
+        </p>
       ) : null}
       {hasFoot ? (
         <Foot view={view}>
