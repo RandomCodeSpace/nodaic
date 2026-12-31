@@ -178,6 +178,9 @@ have lines of their own above the text. If the field is narrower than about 30re
 usual. If the work ends while a person types, the text stays in its place until the message goes, or until the field is empty and
 without the focus.
 
+A question has its usual form: the text is above the buttons. If the window or the pane is lower than 30rem, for example on a phone
+that a person holds sideways, the text is in the line of the buttons.
+
 [What works now, in the foot of a panel](../../examples/pane-foot/message.tsx)
 
 ## Add tools below the text

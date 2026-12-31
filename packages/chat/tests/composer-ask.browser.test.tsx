@@ -253,13 +253,23 @@ const answers = {
 };
 
 /** An element with a height in pixels, and with a line above and some space below. */
-const Place = ({ height, children }: { height: number; children: ReactNode }): ReactElement => (
+const Place = ({
+  height,
+  sized = false,
+  children,
+}: {
+  height: number;
+  /** It is a container with a size, as the pane of an application. */
+  sized?: boolean;
+  children: ReactNode;
+}): ReactElement => (
   <div
     data-testid="place"
     ref={(element) => {
       element?.style.setProperty('height', `${String(height)}px`);
       element?.style.setProperty('display', 'flex');
       element?.style.setProperty('flex-direction', 'column');
+      if (sized) element?.style.setProperty('container-type', 'size');
     }}
   >
     {children}
@@ -355,6 +365,56 @@ test('a name of the application for the field as a container changes nothing', a
   find('.nd-composer').style.setProperty('container', 'own / inline-size');
   expect(find('.nd-composer').getBoundingClientRect().height).toBe(height);
   expect(height).toBeLessThan(60);
+});
+
+describe('with `inline`, the text of a question', () => {
+  const beside = (): boolean => {
+    const [text, foot, form] = ['.nd-composer-field', '.nd-composer-foot', '.nd-composer'].map((part) =>
+      find(part).getBoundingClientRect(),
+    );
+    if (!text || !foot || !form) throw new Error('No part');
+    expect(foot.right).toBeLessThanOrEqual(form.right);
+    expect(foot.bottom).toBeLessThanOrEqual(form.bottom);
+    expect(text.width).toBeGreaterThan(190);
+    for (const part of ['.nd-live', '.nd-composer-above'])
+      expect(find(part).getBoundingClientRect().width).toBeGreaterThan(form.width - 20);
+    return foot.top < text.bottom && foot.left >= text.right;
+  };
+
+  test('is beside the buttons in a low window', async () => {
+    await page.viewport(844, 390);
+    const screen = await render(<Asks inline ask={answers} />);
+    expect(beside()).toBe(true);
+    const low = find('.nd-composer').offsetHeight;
+    await expectNoFaults();
+    await screen.rerender(<Asks ask={answers} />);
+    expect(beside()).toBe(false);
+    expect(find('.nd-composer').offsetHeight - low).toBeGreaterThan(25);
+    await screen.rerender(<Asks inline ask={answers} />);
+    // No room for the two in one line
+    await page.viewport(500, 390);
+    expect(find('.nd-composer-foot').getBoundingClientRect().top).toBeGreaterThanOrEqual(
+      find('.nd-composer-field').getBoundingClientRect().bottom,
+    );
+    await page.viewport(844, 700);
+    expect(beside()).toBe(false);
+    // Without a text, the buttons have the complete line.
+    await page.viewport(844, 390);
+    await screen.rerender(<Asks inline ask={{ ...answers, field: false }} />);
+    expect(find('.nd-composer-foot').offsetWidth).toBeGreaterThan(600);
+  });
+
+  test('is beside the buttons in a low pane of a high window', async () => {
+    await page.viewport(900, 900);
+    await render(
+      <Place height={400} sized>
+        <Asks inline ask={answers} />
+      </Place>,
+    );
+    expect(beside()).toBe(true);
+    find('[data-testid=place]').style.setProperty('height', '600px');
+    expect(beside()).toBe(false);
+  });
 });
 
 const edge = (): string => getComputedStyle(find('.nd-composer-above')).backgroundImage;

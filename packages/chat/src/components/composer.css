@@ -391,6 +391,34 @@
     }
   }
 
+  /*
+   * A question in a low window or pane: the text is in the line of the buttons. The pane must be a container with a size. The
+   * switch is an empty value: without it, a declaration that uses it has no effect.
+   */
+  .nd-composer[data-beside] {
+    grid-template-columns: minmax(min(12rem, 100%), 1fr);
+    column-gap: 0.5rem;
+
+    @media (height < 30rem) {
+      --nd-composer-low: ;
+    }
+
+    @container (block-size < 30rem) {
+      --nd-composer-low: ;
+    }
+
+    @container (inline-size >= 36rem) {
+      & > :is(.nd-live, .nd-composer-above) {
+        grid-column: var(--nd-composer-low) 1 / span 2;
+      }
+
+      & > .nd-composer-foot {
+        grid-column: var(--nd-composer-low) 2;
+        align-self: end;
+      }
+    }
+  }
+
   /* The line of the application */
   .nd-composer-own {
     min-inline-size: 0;

@@ -122,7 +122,7 @@ interface ComposerBase extends Omit<NativeProps<'form'>, 'children' | 'defaultVa
   rows?: (typeof rowCounts)[number] | undefined;
   /**
    * The text and the buttons are in one line of 44 px, for example in a panel. From about 30rem, `live` is at the start of this
-   * line. A question never has this form.
+   * line. With a question, the text is beside the buttons if the window or the pane is low, and above them if not.
    */
   inline?: boolean;
   /** The files that wait, for example `FileCard`, which is small and flat here. With a file, an empty text can be sent. */
@@ -488,6 +488,7 @@ export const Composer = withRef(function Composer(
       data-raised={raised ? '' : undefined}
       data-off={looksOff ? '' : undefined}
       data-by-key={byKey ? '' : undefined}
+      data-beside={inline && ask && !hidden ? '' : undefined}
       data-inline={inline && !ask ? (live || room !== undefined ? 'live' : '') : undefined}
       data-size={size === 'large' || size === 'medium' ? size : undefined}
       onSubmit={(event: FormEvent) => {
