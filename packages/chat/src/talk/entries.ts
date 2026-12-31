@@ -41,6 +41,14 @@ export interface AnswerEntry extends EntryBase {
   kind: 'answer';
   /** A source draws a text that grows without a new list: see `createTexts`. */
   text: string | TextSource;
+  /** Words of the answer with a mark, for example a claim without a proof. A press on them is an action with this id. */
+  marks?: readonly AnswerMark[] | undefined;
+}
+
+export interface AnswerMark {
+  id: string;
+  /** The words as a person sees them, in one paragraph of the answer. */
+  words: string;
 }
 
 export type StepState = 'waiting' | 'running' | 'done' | 'failed' | 'stopped';

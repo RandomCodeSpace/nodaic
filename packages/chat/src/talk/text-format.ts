@@ -15,6 +15,8 @@ export interface TextFormat {
   cut: (text: string, growing: boolean, last?: TextCut) => TextCut;
   /** Draws one block, as exactly one element. */
   Block: ComponentType<{ block: TextBlock }>;
+  /** The words of a block as a person sees them, for "Find". Without it, the text counts with its signs. */
+  words?: (block: TextBlock) => string;
   /** The height that a block can have, without a layout. */
   guess: (block: TextBlock, width: number) => number;
 }

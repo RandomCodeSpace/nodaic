@@ -57,6 +57,7 @@ const list = (): HTMLElement => {
   if (!found) throw new Error('No list');
   return found;
 };
+const wordsOf = (name: string): string[] => [...(CSS.highlights.get(name) ?? [])].map(String);
 const tools = (): Element[] => [...document.querySelectorAll('.nd-row-tools')];
 const byId = (id: string): HTMLElement | null => document.querySelector(`[data-id="${id}"]`);
 const topOf = (element: Element | null): number =>
@@ -248,6 +249,44 @@ describe('a conversation from data', () => {
     expect(onAction).toHaveBeenLastCalledWith('file 1', failed);
     expect(byId('failed')?.textContent).toContain('This message failed.');
     await expectNoFaults();
+  });
+
+  test('finds words in all entries, and marks words of an answer', async () => {
+    const control: { current: ConversationControl | null } = { current: null };
+    const onAction = vi.fn();
+    const entries: Entry[] = [
+      { kind: 'user', id: 'first', text: 'Is the memory higher?' },
+      ...turns(0, 100),
+      {
+        kind: 'answer',
+        id: 'last',
+        text: 'All tests pass and the memory is higher.',
+        marks: [{ id: 'claim', words: 'the memory is higher' }],
+      },
+    ];
+    await render(<Conversation entries={entries} control={control} onAction={onAction} />, { wrapper: Box });
+    await rest();
+    // Firefox before 140 has no highlights.
+    if ('highlights' in CSS) expect(wordsOf('nd-claim')).toEqual(['the memory is higher']);
+    expect(control.current?.find('MEMORY')).toEqual({ count: 2, at: 2 });
+    expect(control.current?.findNext(1)).toEqual({ count: 2, at: 1 });
+    await rest();
+    expect(topOf(byId('first'))).toBeGreaterThanOrEqual(0);
+    if ('highlights' in CSS) expect(wordsOf('nd-found-current')).toEqual(['memory']);
+    expect(control.current?.find('not there')).toEqual({ count: 0, at: 0 });
+    control.current?.find('');
+    if ('highlights' in CSS) expect(CSS.highlights.has('nd-found')).toBe(false);
+    control.current?.toEnd();
+    await rest();
+    if (!('highlights' in CSS)) return;
+    const [claim] = CSS.highlights.get('nd-claim') ?? [];
+    const box = claim instanceof Range ? claim.getBoundingClientRect() : undefined;
+    const last = list().lastElementChild?.getBoundingClientRect();
+    if (!box || !last) throw new Error('No claim');
+    await userEvent.click(list().lastElementChild ?? list(), {
+      position: { x: box.x - last.x + 10, y: box.y - last.y + 5 },
+    });
+    expect(onAction).toHaveBeenLastCalledWith('claim', entries.at(-1));
   });
 
   test('one toolbar and one menu serve all entries', async () => {

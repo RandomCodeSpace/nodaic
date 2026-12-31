@@ -32,12 +32,17 @@ import { liveWords } from './live-words.ts';
 import { plainText, guessLines } from './plain-text.tsx';
 import { newerKey, olderKey, planner, type HistoryState, type Piece, type Plan, type Side } from './plan.ts';
 import type { TextFormat } from './text-format.ts';
+import { useMarks, type Found } from './use-marks.ts';
 
 export interface ConversationControl {
   toEnd: () => void;
   /** Goes to an entry. `false`: the list does not have it. Load its part of the history, and call it again. */
   goTo: (id: string, options?: { to?: 'start' | 'middle' }) => boolean;
   open: (id: string, open?: boolean) => void;
+  /** Looks for a text in all entries, marks each place, and goes to the next one. An empty text ends it. */
+  find: (text: string) => Found;
+  /** Goes to the next place, or to the one before it. */
+  findNext: (by: 1 | -1) => Found;
 }
 
 /** An end of the history that is not complete. */
@@ -175,7 +180,13 @@ function drawPieces<Item extends Entry>(
       if (holder === 'none') inMessage.push(...inBox);
       else if (holder === 'words')
         inMessage.push(
-          <div key={box} className="nd-talk-words nd-prose nd-flow nd" data-compact="" data-talk-box="">
+          <div
+            key={box}
+            className="nd-talk-words nd-prose nd-flow nd"
+            data-compact=""
+            data-size="large"
+            data-talk-box=""
+          >
             {inBox}
           </div>,
         );
@@ -304,6 +315,16 @@ export function Conversation<Item extends Entry = Entry>({
   }, [live, list, view]);
   useEffect(() => () => live.stop(), [live]);
 
+  const marks = useMarks({
+    view,
+    body: near.body,
+    pieces: planned.pieces,
+    range,
+    format,
+    elementsOf,
+    goTo: (key, part) => near.control.goTo(key, { to: 'middle', part }),
+  });
+
   // Older and newer entries, as soon as their line is in the page.
   const asked = useRef<{ older?: History | undefined; newer?: History | undefined }>({});
   useEffect(() => {
@@ -338,16 +359,23 @@ export function Conversation<Item extends Entry = Entry>({
       return piece !== undefined && near.control.goTo(piece.key, options);
     },
     open: toggle,
+    find: marks.find,
+    findNext: marks.findNext,
   }));
 
   const run = (value: string, id: string): void => {
     const entry = planned.byId.get(id);
     if (entry) onAction?.(value, entry);
   };
-  const press = ({ target }: MouseEvent): void => {
+  const press = ({ target, clientX, clientY }: MouseEvent): void => {
     const part = target instanceof Element ? target.closest<HTMLElement>('[data-act]') : null;
     const act = part?.dataset['act'];
-    if (act === undefined) return;
+    if (act === undefined) {
+      // A selection ends with a click too.
+      const mark = getSelection()?.isCollapsed === false ? undefined : marks.markAt(clientX, clientY);
+      if (mark) run(mark.mark, mark.entry);
+      return;
+    }
     const id = part?.dataset['id'] ?? '';
     if (act === opens) toggle(id);
     else if (act === 'older') older?.onLoad();

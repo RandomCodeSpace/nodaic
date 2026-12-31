@@ -6,6 +6,7 @@ export {
 } from './conversation.tsx';
 export type {
   AnswerEntry,
+  AnswerMark,
   AskedEntry,
   Entry,
   EntryFile,
@@ -18,5 +19,6 @@ export type {
   TurnPart,
   UserEntry,
 } from './entries.ts';
+export type { Found } from './use-marks.ts';
 export { plainText } from './plain-text.tsx';
 export type { TextBlock, TextCut, TextFormat } from './text-format.ts';
