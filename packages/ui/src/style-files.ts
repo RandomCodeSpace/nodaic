@@ -78,6 +78,7 @@ export const styleFiles = {
     note: 'base button flow icons tone',
     'number-input': 'base field icons input-group',
     pagination: 'base button icons',
+    pane: 'base',
     'password-input': 'base field icons input-group',
     'pin-input': 'base',
     popover: 'base button icons popup scroll-body scroll-more unsaved visually-hidden window-head',

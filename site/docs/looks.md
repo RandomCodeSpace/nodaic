@@ -64,9 +64,16 @@ export function Preview() {
 
 ## Color your own box
 
-The colors of a look are properties of CSS: use `var(--nd-panel)` for a quiet box. For a control of your own, use
+The colors of a look are properties of CSS: use `var(--nd-nested)` for a quiet box. For a control of your own, use
 `var(--nd-field-fill)`, which is right on each surface, with `box-shadow: var(--nd-field-edge)` if a person writes in it. This line is quiet in Paper, so give the field a label.
 For a control that only its line shows, for example an empty box, use the color `var(--nd-control-line)`.
+
+## Know the ground of a pane
+
+In a [Workspace](components/layout/workspace.md), the content is the lightest ground of the window, and the sidebar and the panel
+are darker. Each of them gives its own values to `--nd-surface` (the ground), `--nd-raised` (a card on it), `--nd-edge-raised`
+(the edge of a card) and `--nd-code` (the ground of code). So your own box is right in each pane if it uses these names, and not
+`--nd-canvas` or `--nd-panel`. A column that is not a part of the workspace gets the same with a [Pane](components/layout/pane.md).
 
 ## Use a font in a picture
 

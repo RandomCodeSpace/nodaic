@@ -81,6 +81,10 @@ outer workspace does not hold the elements of an inner one, but the inner one do
 
 In Chromium, a part with a [Select](../forms/select.md) in it does not have this gain.
 
+## Put a column beside the content
+
+A column that is always there, without a line to drag and without a button, is a [Pane](pane.md) in the content.
+
 ## Know the sizes
 
 The sizes are in pixels.

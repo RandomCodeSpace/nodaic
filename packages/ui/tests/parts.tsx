@@ -465,6 +465,7 @@ export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<E
     </ui.Note>
   ),
   NumberInput: <ui.NumberInput aria-label="Runners" defaultValue={4} min={1} max={4} name="runners" />,
+  Pane: <ui.Pane label="Facts">Three files</ui.Pane>,
   Pagination: <ui.Pagination label="Pages" count={12} defaultValue={3} />,
   PasswordInput: <ui.PasswordInput aria-label="Password" />,
   PinInput: <ui.PinInput aria-label="Code" defaultValue="123" />,
