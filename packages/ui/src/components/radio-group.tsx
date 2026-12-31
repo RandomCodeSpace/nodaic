@@ -4,6 +4,7 @@ import { useId, useRef, type ForwardedRef, type ReactElement, type ReactNode } f
 import type { Valued } from './closed-types.ts';
 import { ChoiceText, namesOf } from './choice-text.tsx';
 import { cx } from './cx.ts';
+import { moveInColumns } from './grid-keys.ts';
 import { useFieldGroup } from './use-field-group.ts';
 import { useFormReset } from './use-form-reset.ts';
 import { withRef } from './with-ref.ts';
@@ -41,15 +42,17 @@ interface RadioGroupBase<Value extends string> extends Omit<ChoiceGroupBase<Valu
   options: readonly RadioOption<Value>[];
   /** `rows` are low lines with the complete width. The chosen one has a surface. */
   variant?: 'plain' | 'rows';
+  /** Short options stand beside each other, in as many columns as there is room for. */
+  columns?: boolean;
   /** The user pressed Enter, or pressed an option two times. */
   onConfirm?: (value: Value) => void;
 }
 
 export type RadioGroupProps<Value extends string = string> = RadioGroupBase<Value> & Valued<NoInfer<Value>>;
 
-/** One choice from a few that are all visible, one below the other. */
+/** One choice from a few that are all visible, one below the other or in columns. */
 export const RadioGroup = withRef(function RadioGroup<Value extends string>(
-  { className, variant = 'plain', ...rest }: RadioGroupProps<Value>,
+  { className, variant = 'plain', columns = false, onKeyDown, ...rest }: RadioGroupProps<Value>,
   ref: ForwardedRef<HTMLDivElement>,
 ): ReactElement {
   return (
@@ -58,6 +61,11 @@ export const RadioGroup = withRef(function RadioGroup<Value extends string>(
       ref={ref}
       className={cx('nd-radio-group', className)}
       data-variant={variant === 'rows' ? 'rows' : undefined}
+      data-columns={columns ? '' : undefined}
+      onKeyDown={(event) => {
+        onKeyDown?.(event);
+        if (columns) moveInColumns(event);
+      }}
       optionClass="nd-choice nd"
       inputClass="nd-radio nd"
     />

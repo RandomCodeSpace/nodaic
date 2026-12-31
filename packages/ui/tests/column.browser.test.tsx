@@ -5,10 +5,12 @@ import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import {
   Button,
+  CheckboxGroup,
   CountFilter,
   IconButton,
   Pane,
   PanePage,
+  RadioGroup,
   Rows,
   SearchIcon,
   type CountOption,
@@ -157,5 +159,72 @@ describe('counts that filter', () => {
       <CountFilter label="Show only" options={options} value={null} onValueChange={nothing} />,
     );
     await expect.element(button('4 running')).toHaveAttribute('aria-pressed', 'false');
+  });
+});
+
+const choices = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'].map((value) => ({
+  value,
+  label: `Choice ${value}`,
+  disabled: value === 'f',
+}));
+const lefts = (): number[] => [
+  ...new Set([...document.querySelectorAll('label')].map((one) => one.getBoundingClientRect().left)),
+];
+const focused = (): string | undefined =>
+  document.activeElement instanceof HTMLInputElement ? document.activeElement.value : undefined;
+const group = (narrow: boolean): ReactElement => (
+  <div className="column-choices" data-narrow={narrow ? '' : undefined}>
+    <RadioGroup columns aria-label="Choices" options={choices} />
+  </div>
+);
+
+describe('choices in columns', () => {
+  test('cells are 168 px wide or more, and a narrow place has one column', async () => {
+    const screen = await render(group(false));
+    expect(lefts()).toHaveLength(3);
+    expect(boxOf('label').width).toBeGreaterThanOrEqual(168);
+    await screen.rerender(group(true));
+    expect(lefts()).toHaveLength(1);
+  });
+
+  test.each(['ltr', 'rtl'])('the arrow keys go in two directions (%s)', async (dir) => {
+    document.documentElement.dir = dir;
+    const change = vi.fn();
+    await render(
+      <div className="column-choices">
+        <RadioGroup columns aria-label="Choices" options={choices} defaultValue="a" onValueChange={change} />
+      </div>,
+    );
+    const [next, back] = dir === 'rtl' ? ['{ArrowLeft}', '{ArrowRight}'] : ['{ArrowRight}', '{ArrowLeft}'];
+    await userEvent.tab();
+    await userEvent.keyboard(next);
+    expect(focused()).toBe('b');
+    expect(change).toHaveBeenLastCalledWith('b');
+    await userEvent.keyboard('{ArrowDown}');
+    expect(focused()).toBe('e');
+    // One that is off is not there for the keys.
+    await userEvent.keyboard(next);
+    expect(focused()).toBe('g');
+    await userEvent.keyboard('{ArrowDown}');
+    expect(focused()).toBe('g');
+    await userEvent.keyboard(`{ArrowUp}${back}`);
+    expect(focused()).toBe('c');
+    await expect.element(page.getByRole('radio', { name: 'Choice c' })).toBeChecked();
+  });
+
+  test('for checkboxes, the arrow keys move only the focus', async () => {
+    const change = vi.fn();
+    await render(
+      <div className="column-choices">
+        <CheckboxGroup columns label="Choices" options={choices} onValueChange={change} />
+      </div>,
+    );
+    await userEvent.tab();
+    await userEvent.keyboard('{ArrowDown}{ArrowRight}');
+    expect(focused()).toBe('e');
+    expect(change).not.toHaveBeenCalled();
+    await userEvent.keyboard(' ');
+    expect(change).toHaveBeenLastCalledWith(['e']);
+    await expectNoFaults();
   });
 });

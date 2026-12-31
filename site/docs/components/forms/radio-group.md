@@ -1,6 +1,6 @@
 ---
 title: Radio group
-description: One choice from a few that are all visible, one below the other.
+description: One choice from a few that are all visible, one below the other or in columns.
 order: 207
 ---
 
@@ -15,6 +15,13 @@ long list, use a [Select](select.md).
 Set `value` and `onValueChange`.
 
 [A plan and its price](../../../examples/radio-group/controlled.tsx)
+
+## Use columns
+
+[Three short names](../../../examples/radio-group/columns.tsx)
+
+With `columns`, short options stand beside each other. A cell is 168 px wide or wider, so a narrow place has one column. Left and
+right go to the next option, and up and down go to the one in the same column.
 
 ## Show an error
 

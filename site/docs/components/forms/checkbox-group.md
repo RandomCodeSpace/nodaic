@@ -13,6 +13,13 @@ the complete width.
 
 The values have the order of the options, and not the order of the presses.
 
+## Use columns
+
+[Systems and chips](../../../examples/checkbox-group/columns.tsx)
+
+With `columns`, short options stand beside each other in cells of 168 px or more. The arrow keys then go through them in both
+directions. Space changes the one with the focus, and Tab also goes to each one.
+
 ## Properties
 
 [CheckboxGroupProps](../../../../packages/ui/src/components/checkbox-group.tsx#CheckboxGroupProps)

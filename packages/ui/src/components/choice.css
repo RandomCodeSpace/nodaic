@@ -180,6 +180,17 @@
     display: grid;
     justify-items: start;
 
+    /* A cell is as wide as a short name needs. What belongs to the name stands beside it, and not at the end of the cell. */
+    &[data-columns] {
+      grid-template-columns: repeat(auto-fill, minmax(min(100%, 10.5rem), 1fr));
+      column-gap: 0.5rem;
+      justify-items: stretch;
+
+      & > .nd-choice > .nd-choice-detail {
+        margin-inline-start: 0;
+      }
+    }
+
     &[data-variant='rows'] {
       justify-items: stretch;
 
