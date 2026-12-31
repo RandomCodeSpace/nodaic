@@ -285,6 +285,10 @@
         }
       }
 
+      &[data-whole] > .nd-list-body {
+        grid-column: 1 / -1;
+      }
+
       & > .nd-list-cells {
         grid-area: 1 / cells;
       }

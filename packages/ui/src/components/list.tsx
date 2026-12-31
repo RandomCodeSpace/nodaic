@@ -122,6 +122,7 @@ export interface ListItemProps<Heading extends ReactNode = ReactNode> extends Om
   NativeProps<'li'>,
   'title'
 > {
+  /** With `null`, the children take the complete row, for example a form in the place of an item. */
   title: Title<Heading>;
   /** A mark before the text, for example an `Avatar` or an icon. */
   mark?: ReactNode;
@@ -164,6 +165,7 @@ export const ListItem = withRef(function ListItem<Heading extends ReactNode>(
   ref: ForwardedRef<HTMLLIElement>,
 ): ReactElement {
   const asks = question && !gone ? question : undefined;
+  const isWhole = !given(title) && !gone;
   const text = gone ? gone.text : children;
   const shown = gone ? (gone.icon ?? <CheckIcon />) : mark;
   const buttons = gone ? (
@@ -191,13 +193,14 @@ export const ListItem = withRef(function ListItem<Heading extends ReactNode>(
       data-chosen={chosen ? '' : undefined}
       data-off={off ? '' : undefined}
       data-asks={asks ? '' : undefined}
+      data-whole={isWhole ? '' : undefined}
       data-gone={gone ? '' : undefined}
       data-answer={answer === undefined ? undefined : given(text) ? 'text' : ''}
     >
       {shown === undefined ? null : <div className="nd-list-mark nd">{shown}</div>}
       <div className="nd-list-body nd">
-        <div className="nd-list-title nd">{title}</div>
-        {text === undefined ? null : <div className="nd-list-text nd">{text}</div>}
+        {given(title) ? <div className="nd-list-title nd">{title}</div> : null}
+        {isWhole ? children : text === undefined ? null : <div className="nd-list-text nd">{text}</div>}
       </div>
       {given(cells) && !gone ? <div className="nd-list-cells nd">{cells}</div> : null}
       {buttons === undefined ? null : <div className="nd-list-actions nd">{buttons}</div>}

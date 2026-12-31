@@ -264,6 +264,27 @@ const placesInRows = (): number[][] =>
     );
   });
 
+test.each([900, 360])('a form in the place of a row has the width of the list, in %s px', async (width) => {
+  await page.viewport(width, 700);
+  await render(
+    <List columns aria-label="Hosts">
+      <ListItem mark={<GitBranchIcon />} title="one" cells={<ListCell>Works</ListCell>} />
+      <ListItem title={null}>
+        <form aria-label="A new host">
+          <Button>Add it</Button>
+        </form>
+      </ListItem>
+      <ListItem mark={<GitBranchIcon />} title="two" cells={<ListCell>Works</ListCell>} />
+    </List>,
+  );
+  const [list, form] = [...all('.nd-list'), ...all('form')].map((one) => one.getBoundingClientRect());
+  expect([form?.left, form?.width]).toEqual([list?.left, list?.width]);
+  // The lines of the list are above and below it.
+  const lines = all('.nd-list-item').map((one) => getComputedStyle(one).borderBlockStartWidth);
+  expect(new Set(lines)).toEqual(new Set(['1px']));
+  await expectNoFaults();
+});
+
 describe('an answer in a row', () => {
   test.each([
     [900, true],

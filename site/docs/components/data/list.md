@@ -46,6 +46,10 @@ row that is turned off, set `off` and say why in a cell. For more than one numbe
 Set `question`. The row keeps its place and its name, the question opens below them, and the safe button takes the place of
 `actions`. It works as a [Question](../forms/question.md).
 
+### Open a form in the place of a row
+
+Give a `ListItem` the `title` `null`, and the form as its children: they have the width of the list, between its lines.
+
 ### Say what happened
 
 Set `answer` after a change in the row, and `null` at rest, as in a [Setting](../forms/setting.md). With `columns`, "Saved" and its "Undo"
