@@ -35,13 +35,13 @@ vi.mock('../src/components/menu-code.ts', async (): Promise<typeof Code> => {
     });
   };
   network.reset();
-  const menuCode: Late<typeof Open> = {
+  const mock: Late<typeof Open> = {
     use: (wanted) => now.use(wanted),
     useLost: () => now.useLost(),
     now: () => now.now(),
     load: async () => now.load(),
   };
-  return { menuCode };
+  return { menuCode: mock };
 });
 
 const menus = (): number => document.querySelectorAll('[role=menu]').length;
@@ -102,6 +102,31 @@ function Again(): ReactElement {
         Again
       </button>
       <SharedMenu menu={menu}>{() => items}</SharedMenu>
+    </>
+  );
+}
+
+function OpenByApplication({
+  start,
+  onChange,
+}: {
+  start: boolean;
+  onChange: (open: boolean) => void;
+}): ReactElement {
+  const [open, setOpen] = useState(start);
+  const change = (next: boolean): void => {
+    setOpen(next);
+    onChange(next);
+  };
+  return (
+    <>
+      <input aria-label="Text" />
+      <button type="button" className="test-open" onClick={() => setOpen(true)}>
+        Open
+      </button>
+      <Menu open={open} onOpenChange={change} trigger={<Button>Actions</Button>}>
+        {items}
+      </Menu>
     </>
   );
 }
@@ -242,8 +267,37 @@ describe('a press before the code is here', () => {
     expect(menus()).toBe(1);
   });
 
-  test.each(['Escape', 'Tab', 'press'])(
-    'after it, %s says that the person does something else',
+  test.each([
+    ['a button', async () => button.click()],
+    ['an area', () => void send(area(), 'contextmenu', { button: 2 })],
+  ])('takes no key of a person who types on: %s', async (_, press) => {
+    const run = vi.fn<() => void>();
+    const danger = (
+      <MenuItem tone="danger" onClick={run}>
+        Delete
+      </MenuItem>
+    );
+    await render(
+      <>
+        <input aria-label="Text" />
+        <Menu trigger={<Button>Actions</Button>}>{danger}</Menu>
+        <ContextMenu trigger={<div className="test-area-late">Area</div>}>{danger}</ContextMenu>
+      </>,
+    );
+    const field = page.getByLabelText('Text');
+    await field.click();
+    await press();
+    await userEvent.keyboard('a');
+    await come();
+    await userEvent.keyboard('d{Enter}');
+    expect(menus()).toBe(0);
+    expect(run).not.toHaveBeenCalled();
+    await expect.element(field).toHaveFocus();
+    await expect.element(field).toHaveValue('ad');
+  });
+
+  test.each(['Escape', 'Tab', 'a', 'press', 'text', 'window'])(
+    'after it, "%s" says that the person does something else',
     async (what) => {
       await render(
         <>
@@ -253,11 +307,22 @@ describe('a press before the code is here', () => {
       );
       await button.click();
       if (what === 'press') await page.getByRole('button', { name: 'Other' }).click();
-      else await userEvent.keyboard(`{${what}}`);
+      // For example from a voice, with no key
+      else if (what === 'text') document.body.dispatchEvent(new InputEvent('input', { bubbles: true }));
+      else if (what === 'window') window.dispatchEvent(new FocusEvent('blur'));
+      else await userEvent.keyboard(what.length > 1 ? `{${what}}` : what);
       await come();
       expect(menus()).toBe(0);
     },
   );
+
+  test('stays the wish of a person who presses only Shift or Control', async () => {
+    await render(<Actions />);
+    await button.click();
+    await userEvent.keyboard('{Shift}{Control}');
+    await come();
+    expect(menus()).toBe(1);
+  });
 
   test('of a second button opens only that one', async () => {
     await render(<Rows />);
@@ -295,6 +360,22 @@ test('without a network the button stays usable, and the next press tries again'
   await come();
   expect(menus()).toBe(1);
 });
+
+test.each(['starts open', 'opened by the application'])(
+  'a menu that %s takes no key of a person who types',
+  async (way) => {
+    const change = vi.fn<(open: boolean) => void>();
+    await render(<OpenByApplication start={way === 'starts open'} onChange={change} />);
+    const field = page.getByLabelText('Text');
+    await field.click();
+    if (way !== 'starts open') find('.test-open').click();
+    await userEvent.keyboard('a');
+    await come();
+    expect(menus()).toBe(0);
+    await expect.element(field).toHaveFocus();
+    expect(change.mock.lastCall?.[0]).toBe(false);
+  },
+);
 
 test('a menu that is open from the start comes with the code, and moves nothing', async () => {
   await render(

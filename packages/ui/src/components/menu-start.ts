@@ -8,6 +8,7 @@ import { menuCode } from './menu-code.ts';
 import type { OpenReason } from './popup.ts';
 import { guardPress, isGuarded, swallow, watchPresses } from './press-guard.ts';
 import { onPage } from './page-events.ts';
+import { onSomethingElse } from './something-else.ts';
 
 export interface Point {
   x: number;
@@ -50,7 +51,12 @@ export function addMenu(name: string, change: Change): () => void {
   menus.set(name, change);
   listen();
   return () => {
-    if (menus.get(name) === change) menus.delete(name);
+    if (menus.get(name) !== change) return;
+    menus.delete(name);
+    // Each drawing adds it again in the same step. If not, its page is hidden or gone, and it must not open at the return.
+    queueMicrotask(() => {
+      if (wish && !menus.has(name) && nameOf(wish) === name) forget();
+    });
   };
 }
 
@@ -112,33 +118,47 @@ interface Wish {
   opening: Pick<Opening, 'start' | 'point' | 'back'>;
 }
 
-/** The menu that opens when its code is here. A person wants only the last one. */
+/** The menu that opens when its code is here. A person wants only the last one, and only if they do nothing else. */
 let wish: Wish | null = null;
+let endWait: (() => void) | undefined;
 
 function open(next: Wish): void {
   if (menuCode.now()) {
     show(next);
     return;
   }
-  const isSame = wish?.control === next.control && wish.attribute === next.attribute;
-  // One more press of a person who sees nothing yet is the same wish. Only a right click can have a new place.
-  if (!isSame || (wish?.opening.point && next.opening.point)) wish = next;
+  forget();
+  wish = next;
+  endWait = onSomethingElse(forget);
   void showLater();
+}
+
+function forget(): void {
+  endWait?.();
+  wish = null;
 }
 
 async function showLater(): Promise<void> {
   const code = await menuCode.load();
   const last = wish;
-  wish = null;
-  const control = present(last?.control ?? null);
+  if (!last) return;
+  forget();
+  const control = present(last.control);
+  if (!control || controlOf(control, last.attribute) !== control) return;
   // Without the code, for example without a network, the next press tries it again.
-  if (code && last && control && controlOf(control, last.attribute) === control) show({ ...last, control });
+  if (code) show({ ...last, control });
 }
 
-function show({ control, attribute, opening }: Wish): void {
-  const [name = '', ...key] = (control.getAttribute(attribute) ?? '').split(' ');
+/** The name of the menu. The attribute of a control has it before the key for the items. */
+function nameOf({ control, attribute }: Pick<Wish, 'control' | 'attribute'>): string {
+  return control.getAttribute(attribute)?.split(' ')[0] ?? '';
+}
+
+function show(next: Wish): void {
+  const { control, attribute, opening } = next;
+  const [, ...key] = (control.getAttribute(attribute) ?? '').split(' ');
   flushSync(() =>
-    menus.get(name)?.(
+    menus.get(nameOf(next))?.(
       { control, area: attribute === areaAttribute, ...opening, key: key.join(' ') },
       'press',
     ),
@@ -188,9 +208,6 @@ function listen(): void {
     pressed = null;
     press.drag = null;
     clearTimeout(hold);
-    // The person does something else now, so a menu that comes later would be in the way.
-    if (wish && (controlOf(event.target, wish.attribute) !== wish.control || isPressOfArea(event)))
-      wish = null;
     byFinger = event.pointerType !== 'mouse';
     if (byFinger) waitForHold(event);
   });
@@ -238,9 +255,8 @@ function listen(): void {
     startDrag(point, byFinger);
     openArea(area, point);
   });
-  hear('keydown', (event) => {
+  hear('keydown', () => {
     pressed = null;
-    if (event.key === 'Escape' || event.key === 'Tab') wish = null;
   });
   // The last listener of the page, so a list that uses the arrow keys itself has them.
   hear(
@@ -284,11 +300,6 @@ function loadEarly(): void {
   // What the first picture needs loads first.
   if (document.readyState === 'complete') later();
   else window.addEventListener('load', later, { once: true });
-}
-
-/** A press on a row does what the row does, and is not one more press for its context menu. */
-function isPressOfArea(event: PointerEvent): boolean {
-  return wish?.attribute === areaAttribute && event.button === 0;
 }
 
 function startDrag({ x, y }: Point, isFinger: boolean): void {

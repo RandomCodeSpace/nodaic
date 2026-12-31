@@ -4,6 +4,9 @@ import { lazy, StrictMode, Suspense, useState, type ReactElement, type ReactNode
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render, type RenderResult } from 'vitest-browser-react';
+import type { Late } from '../src/components/late.ts';
+import type * as Code from '../src/components/menu-code.ts';
+import type * as Open from '../src/components/menu-open.ts';
 import {
   Button,
   ChoiceMenu,
@@ -24,6 +27,29 @@ import {
 } from '../src/index.ts';
 import './rows.css';
 import { setLook } from './setup.ts';
+
+/** The code of an open menu. `hold` starts again without it, until it may come. */
+const late = vi.hoisted(() => ({ hold: (): void => undefined, come: (): void => undefined }));
+vi.mock('../src/components/menu-code.ts', async (): Promise<typeof Code> => {
+  const { late: make } = await import('../src/components/late.ts');
+  let now: Late<typeof Open> = make(() => import('../src/components/menu-open.ts'));
+  late.hold = () => {
+    now = make(async () => {
+      await new Promise<void>((done) => {
+        late.come = done;
+      });
+      return import('../src/components/menu-open.ts');
+    });
+  };
+  return {
+    menuCode: {
+      use: (wanted) => now.use(wanted),
+      useLost: () => now.useLost(),
+      now: () => now.now(),
+      load: async () => now.load(),
+    },
+  };
+});
 
 const { Activity }: Partial<typeof React> = { ...React };
 const nothing = (): void => undefined;
@@ -168,6 +194,36 @@ const parts: [string, ReactElement, 'press' | 'right' | 'point'][] = [
 
 describe.skipIf(!Activity)('a part that was hidden and shows again', () => {
   beforeEach(() => change.mockClear());
+
+  test.each([
+    ['a press', false, 'hidden'],
+    ['a press', false, 'back'],
+    ['the application', true, 'hidden'],
+    ['the application', true, 'back'],
+  ])('a menu of %s that waits for its code (open: %s) stays closed: %s', async (_, isOpen, when) => {
+    late.hold();
+    const part = (
+      <Menu defaultOpen={isOpen} trigger={open} onOpenChange={change}>
+        <MenuItem>Copy</MenuItem>
+      </Menu>
+    );
+    const screen = await render(<Kept>{part}</Kept>);
+    if (!isOpen) await page.getByRole('button', { name: 'Open' }).click();
+    await away(screen, part);
+    if (when === 'hidden') late.come();
+    await pictures(3);
+    await back(screen, part);
+    late.come();
+    await pictures(6);
+    expect(popups()).toEqual([]);
+    expect(document.querySelector('[aria-busy], [aria-expanded="true"]')).toBeNull();
+    expect(change.mock.calls.map(([next, { reason }]) => [next, reason])).toEqual(
+      isOpen ? [[false, 'hidden']] : [],
+    );
+    // The next press is a new one.
+    await page.getByRole('button', { name: 'Open' }).click();
+    await expect.poll(popups).toHaveLength(1);
+  });
 
   test.each(parts)('%s closes when it is hidden, and takes no focus', async (_, part, by) => {
     const screen = await render(<Kept>{part}</Kept>);

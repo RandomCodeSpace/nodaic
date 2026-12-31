@@ -113,6 +113,9 @@ rows of a long list, use one [Shared menu](shared-menu.md).
 The code of an open menu is not in the first load of a page. It loads when the page has time, or when the pointer or the focus
 comes near a menu. A press before that opens the menu as soon as the code is there.
 
+A key, a text or a press at a different place in this time means that the person does something else. Then the menu does not
+open, and it takes no key. This is also true for a menu with `open` or `defaultOpen`: `onOpenChange` gets `false`.
+
 ## Use the keyboard
 
 | Key | What it does |

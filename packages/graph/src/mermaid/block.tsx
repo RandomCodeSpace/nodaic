@@ -1,10 +1,11 @@
 'use client';
 
 import { ExpandIcon, CopyButton, IconButton, Segmented, type NativeProps } from '@nodaic/ui';
-import { cx, useJoinedRef, withRef } from '@nodaic/ui/internal';
+import { cx, late, onSomethingElse, useHidden, useJoinedRef, withRef } from '@nodaic/ui/internal';
 import {
   lazy,
   Suspense,
+  useEffect,
   useMemo,
   useRef,
   useState,
@@ -22,7 +23,7 @@ import { Place, Source } from './source.tsx';
 import { useDrawing, useFlow, useRoom, useReserved, useWidth } from './use-drawing.ts';
 
 const LiveFlow = lazy(async () => ({ default: (await import('./live-flow.tsx')).LiveFlow }));
-const LargeView = lazy(async () => ({ default: (await import('./large-view.tsx')).LargeView }));
+const largeView = late(() => import('./large-view.tsx'));
 
 /**
  * `live`: a flowchart that the user can move and zoom. `picture`: a drawing. `source`: the text. Only a flowchart with 60
@@ -133,6 +134,25 @@ export const MermaidBlock = withRef(function MermaidBlock(
   const canDraw = !growing && !fault;
   // A press that waits for a drawing ends with a mistake. The view must not open later by itself.
   if (large && fault) setLarge(false);
+  const largeCode = largeView.use(large);
+  const isWaiting = large && !(largeCode && loaded && !growing);
+  // The window takes the focus. A person who does something else now must not lose the next keys to it.
+  useEffect(() => {
+    if (!isWaiting) return undefined;
+    let waits = true;
+    const stop = onSomethingElse(() => setLarge(false));
+    const wait = async (): Promise<void> => {
+      if (!(await largeView.load()) && waits) setLarge(false);
+    };
+    void wait();
+    return () => {
+      waits = false;
+      stop();
+    };
+  }, [isWaiting]);
+  useHidden(() => {
+    if (isWaiting) setLarge(false);
+  });
 
   const measured = useWidth(body, where);
   const { width } = measured;
@@ -243,19 +263,17 @@ export const MermaidBlock = withRef(function MermaidBlock(
           </div>
         )}
       </div>
-      {large && loaded && !growing ? (
-        <Suspense>
-          <LargeView
-            loaded={loaded}
-            text={text}
-            title={typeof heading === 'string' && heading !== '' ? heading : name}
-            label={name}
-            words={words}
-            onClose={() => {
-              setLarge(false);
-            }}
-          />
-        </Suspense>
+      {largeCode && loaded && !growing ? (
+        <largeCode.LargeView
+          loaded={loaded}
+          text={text}
+          title={typeof heading === 'string' && heading !== '' ? heading : name}
+          label={name}
+          words={words}
+          onClose={() => {
+            setLarge(false);
+          }}
+        />
       ) : null}
     </figure>
   );
