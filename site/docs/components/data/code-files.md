@@ -206,7 +206,8 @@ The view finds the numbers of the old file from `gone` and `addedLines`. So give
 
 ## Put it in a panel or in a text
 
-The view has a closed ground and 16 px at its sides, so it can stand at the edges of a page. In a panel that has only the files,
+The view has a closed ground and 16 px at its sides, so it can stand at the edges of a page. With `flush`, its cards are in one line with the other
+parts of the page, and the 16 px lie in the space beside them. The page needs that space. In a panel that has only the files,
 set `variant="plain"`. Then the lines have no ground, no corners and no edge, and the panel is their surface. A panel with a
 different ground sets the variable `--nd-surface`.
 

@@ -29,6 +29,10 @@
       padding-inline: 0;
     }
 
+    &[data-flush] {
+      margin-inline: -1rem;
+    }
+
     /* The bars and the lists of a panel stand on its ground, and all that a person reads on the lightest one. */
     &[data-variant='sheet'] {
       --nd-listing-space: 0;

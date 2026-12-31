@@ -150,6 +150,11 @@ interface CodeFilesBase<Label extends string> extends Omit<
    * name first, all code is on the lightest ground, and a line has one number.
    */
   variant?: 'well' | 'plain' | 'sheet' | undefined;
+  /**
+   * The cards of a `well` start and end in one line with the other parts of the page. The ground of the view, 16 px at each side,
+   * lies in the space beside them.
+   */
+  flush?: boolean | undefined;
   /** Shows the head of each file. Leave it out only if the panel around one file has its name. */
   heads?: boolean | undefined;
   /** Shows the status as a tag. Without it, a tag shows for each status but `changed`, because that is the normal one. */
@@ -321,6 +326,7 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
     files,
     groups,
     variant = 'well',
+    flush = false,
     size,
     heads = true,
     statusTag,
@@ -1475,6 +1481,7 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
       className={cx('nd-listing', className)}
       data-variant={variant === 'plain' || isSheet ? variant : undefined}
       data-size={small ? 'small' : undefined}
+      data-flush={flush && !small && variant === 'well' ? '' : undefined}
       data-nd-phone={sizeNow.width < phone ? '' : undefined}
       data-nd-narrow={isSheet && sizeNow.width <= narrowHead ? '' : undefined}
       data-nd-tight={isSheet && sizeNow.width < tight * sizeNow.letter ? '' : undefined}

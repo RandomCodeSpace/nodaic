@@ -663,6 +663,7 @@ export const together = [
       path + String(isOpen) + String(before)
     }
     hunkBars
+    flush
     search="keys"
   />,
   <ui.CodeFiles
