@@ -262,8 +262,9 @@ describe('the card', () => {
     );
     if (!same) throw new Error('No Table');
     const [ours, theirs] = [getComputedStyle(card()), getComputedStyle(same)];
-    for (const key of ['backgroundColor', 'boxShadow', 'borderRadius'] as const)
-      expect(ours[key]).toBe(theirs[key]);
+    for (const key of ['backgroundColor', 'borderRadius'] as const) expect(ours[key]).toBe(theirs[key]);
+    // The edge is above the head.
+    expect(getComputedStyle(card(), '::after').boxShadow).toBe(theirs.boxShadow);
     expect(ours.backgroundColor).toMatch(/^rgb\(/);
     expect(ours.getPropertyValue('corner-shape')).toBe(theirs.getPropertyValue('corner-shape'));
     // The head and the band behind it have one closed color, so there is no seam between two cells.

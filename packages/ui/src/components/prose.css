@@ -520,15 +520,13 @@
     margin-block: var(--nd-prose-space, 0.875em);
     border-radius: var(--nd-radius-table);
     background: var(--nd-raised);
-    box-shadow: var(--nd-edge-table);
-    overflow: clip;
 
     /* The button of a column in an `AnswerTable` has 44 px for a finger. Both tables have the same head. */
     @media (pointer: coarse) {
       --nd-head-pad: 0.8125rem;
     }
 
-    /* The line of a look at the inner edge must be above the head. */
+    /* The edge. The line of a look at its inner side must be above the head. */
     &::after {
       content: '';
       position: absolute;
@@ -539,10 +537,13 @@
       pointer-events: none;
     }
 
+    /* TRAP: with `overflow: clip` on the card, Chromium draws each table in a picture of its own, in each step of a scroll. */
     & > .nd-prose-table {
       max-inline-size: none;
       margin: 0;
       padding: 0;
+      border-radius: inherit;
+      corner-shape: var(--nd-corner);
 
       /* The line of the focus follows the card, and no soft edge fades it. */
       &:focus-visible {
