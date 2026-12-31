@@ -497,6 +497,14 @@ describe('a screen reader', () => {
     await expect.poll(said).toEqual(['Look at three']);
   });
 
+  test('hears the name of a question that scrolls', async () => {
+    await render(<Asks ask={{ question: lines, field: false }} />);
+    const box = page.getByRole('group', { name: 'Details of the question' });
+    await expect.element(box).toHaveAttribute('tabindex', '0');
+    await userEvent.tab();
+    await expect.element(box).toHaveFocus();
+  });
+
   test('knows what the buttons are about', async () => {
     const screen = await render(<Asks />);
     await expect.element(page.getByRole('group', { name: 'Permission Run a command' })).toBeVisible();

@@ -40,6 +40,8 @@ export const chatEnglish = {
   notShown: 'This part cannot be shown.',
   notLoaded: 'The messages could not be loaded.',
   older: 'Older',
+  /** The box with the content of a question, which can scroll. */
+  questionDetails: 'Details of the question',
   readMessages: (count: number): string => `${countText(count)} messages read`,
   removeFile: (name: string): string => `Remove ${name}`,
   running: 'Running',

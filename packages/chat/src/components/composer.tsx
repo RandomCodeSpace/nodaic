@@ -639,6 +639,7 @@ function keys(sendOnEnter: boolean): string {
 }
 
 function Above({ of, children }: { of: string | undefined; children: ReactNode }): ReactElement {
+  const words = useChatWords();
   const asks = of !== undefined;
   const box = useRef<HTMLDivElement>(null);
   const last = useRef(of);
@@ -651,7 +652,11 @@ function Above({ of, children }: { of: string | undefined; children: ReactNode }
   // The keyboard must be able to scroll it.
   useScrollStop(box);
   return (
-    <div ref={box} className={asks ? 'nd-composer-above nd-scroll-fade nd' : 'nd-composer-above nd'}>
+    <div
+      ref={box}
+      className={asks ? 'nd-composer-above nd-scroll-fade nd' : 'nd-composer-above nd'}
+      {...(asks && { role: 'group', 'aria-label': words.questionDetails })}
+    >
       <div className="nd-composer-over nd">{children}</div>
       {asks ? <ScrollMore text /> : null}
     </div>
