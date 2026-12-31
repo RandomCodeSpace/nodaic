@@ -1,4 +1,4 @@
-import { nextHalf, watchClock } from './clock.ts';
+import { isDim, nextBlink, watchClock } from './clock.ts';
 import { lessMotion } from './less-motion.ts';
 
 // The steps of all spinners in a page. A CSS animation makes the browser draw 60 pictures a second, also with `steps()`.
@@ -7,7 +7,6 @@ import { lessMotion } from './less-motion.ts';
 
 const onPage = new Set<Element>();
 const inView = new Set<Element>();
-let dim = false;
 let stop: (() => void) | undefined;
 let view: IntersectionObserver | undefined;
 
@@ -17,7 +16,7 @@ const rests = (spinner: Element): boolean => lessMotion(spinner) || spinner.clos
 function step(): void {
   planSteps();
   if (!stop) return;
-  dim = !dim;
+  const dim = isDim(Date.now());
   for (const spinner of inView) spinner.toggleAttribute('data-dim', dim && !rests(spinner));
 }
 
@@ -29,7 +28,7 @@ function end(): void {
 /** After a change of the setting for movement, or of the spinners in view. */
 export function planSteps(): void {
   if ([...inView].some((spinner) => !lessMotion(spinner))) {
-    stop ??= watchClock(nextHalf, step);
+    stop ??= watchClock(nextBlink, step);
     return;
   }
   end();

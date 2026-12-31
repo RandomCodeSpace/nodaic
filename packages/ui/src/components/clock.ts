@@ -52,8 +52,15 @@ function seen(): void {
 /** The steps of the page in each second. The last one is the full second, where the times change too. */
 const steps = [333, 667, 1000];
 
-/** The next change of all spinners: at each half and at each full second. */
-export const nextHalf = (now: number): number => (Math.floor(now / 500) + 1) * 500;
+/** The last part of each second, in which a spinner is dim. It starts with a step, so it comes in the picture of a text that grows. */
+const dimFrom = 667;
+
+export const isDim = (now: number): boolean => now % 1000 >= dimFrom;
+
+/** The next change of all spinners. */
+export function nextBlink(now: number): number {
+  return now - (now % 1000) + (isDim(now) ? 1000 : dimFrom);
+}
 
 /** The next step of a text that grows. */
 export function nextStep(now: number): number {
