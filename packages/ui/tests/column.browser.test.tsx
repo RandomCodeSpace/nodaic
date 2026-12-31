@@ -5,11 +5,13 @@ import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import {
   Button,
+  CountFilter,
   IconButton,
   Pane,
   PanePage,
   Rows,
   SearchIcon,
+  type CountOption,
 } from '../src/index.ts';
 import './column.css';
 import { expectNoFaults, setLook } from './setup.ts';
@@ -119,5 +121,41 @@ describe('a page in a column', () => {
     await expect.poll(() => pageBody()?.getAttribute('tabindex')).toBe('0');
     await screen.rerender(pageWith(<p>Short</p>));
     await expect.poll(() => pageBody()?.hasAttribute('tabindex')).toBe(false);
+  });
+});
+
+describe('counts that filter', () => {
+  const options: CountOption<'work' | 'failed' | 'ended'>[] = [
+    { value: 'work', label: 'running', count: 4, tone: 'work' },
+    { value: 'failed', label: 'failed', count: 3, tone: 'danger' },
+    { value: 'ended', label: 'ended', count: 1234 },
+  ];
+
+  test('one is on, and a second press shows all', async () => {
+    const change = vi.fn();
+    await render(<CountFilter label="Show only" options={options} onValueChange={change} />);
+    await expect.element(page.getByRole('group', { name: 'Show only' })).toBeVisible();
+    expect(boxOf('.nd-count-press').height).toBe(24);
+    await userEvent.click(button('3 failed'));
+    expect(change).toHaveBeenLastCalledWith('failed');
+    await expect.element(button('3 failed')).toHaveAttribute('aria-pressed', 'true');
+    await userEvent.click(button('1,234 ended'));
+    expect(document.querySelectorAll('[aria-pressed="true"]')).toHaveLength(1);
+    await expectNoFaults();
+    await userEvent.keyboard('{Enter}');
+    expect(change).toHaveBeenLastCalledWith(null);
+    expect(document.querySelectorAll('[aria-pressed="true"]')).toHaveLength(0);
+  });
+
+  test('the application can keep the value', async () => {
+    const screen = await render(
+      <CountFilter label="Show only" options={options} value="work" onValueChange={nothing} />,
+    );
+    await userEvent.click(button('3 failed'));
+    await expect.element(button('4 running')).toHaveAttribute('aria-pressed', 'true');
+    await screen.rerender(
+      <CountFilter label="Show only" options={options} value={null} onValueChange={nothing} />,
+    );
+    await expect.element(button('4 running')).toHaveAttribute('aria-pressed', 'false');
   });
 });

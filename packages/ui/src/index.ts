@@ -26,6 +26,7 @@ export * from './components/context-menu.tsx';
 export * from './components/copy-button.tsx';
 export * from './components/corner-notice.tsx';
 export * from './components/count.tsx';
+export * from './components/count-filter.tsx';
 export * from './components/description-list.tsx';
 export * from './components/dialog.tsx';
 export * from './components/diff-count.tsx';

@@ -1740,8 +1740,14 @@ export const inPlace = [
   </ui.Row>,
 ];
 
+const counts = [{ value: 'a', label: 'running', count: 1 }] as const;
 export const inColumn = [
   <ui.PanePage key="" title="Agents" onBack={run} />,
   // @ts-expect-error -- a page needs a way back
   <ui.PanePage key="" title="Agents" />,
+  <ui.CountFilter key="" label="Show" options={counts} value={null} onValueChange={run} />,
+  // @ts-expect-error -- it is not one of the values
+  <ui.CountFilter key="" label="Show" options={counts} defaultValue="b" />,
+  // @ts-expect-error -- a number needs its word
+  <ui.CountFilter key="" label="Show" options={[{ value: 'a', label: '', count: 1 }]} />,
 ];

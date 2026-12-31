@@ -225,6 +225,16 @@ export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<E
       You get one when a run ends.
     </ui.CornerNotice>
   ),
+  CountFilter: (
+    <ui.CountFilter
+      label="Show only"
+      defaultValue="work"
+      options={[
+        { value: 'work', label: 'running', count: 4, tone: 'work' },
+        { value: 'ended', label: 'ended', count: 34 },
+      ]}
+    />
+  ),
   Count: (
     <ui.Count count={120} label="120 new messages">
       <ui.Button>Messages</ui.Button>

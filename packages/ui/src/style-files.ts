@@ -33,6 +33,7 @@ export const styleFiles = {
     'copy-button': 'base button icons visually-hidden',
     'corner-notice': 'base',
     count: 'base tone visually-hidden',
+    'count-filter': 'base tone',
     'description-list': 'base',
     dialog: 'base button icons kbd scroll-body scroll-more unsaved window-head',
     'diff-count': 'base visually-hidden',
