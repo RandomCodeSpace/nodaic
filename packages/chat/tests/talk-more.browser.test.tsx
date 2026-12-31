@@ -218,6 +218,8 @@ const turnWith = (state: 'running' | 'failed'): Entry[] => [
   { kind: 'turn', id: 'old', state: 'failed', text: 'The first one' },
   { kind: 'turn', id: 'now', state, text: 'The provider is not there' },
 ];
+const answer = (id: string): Entry => ({ kind: 'answer', id, text: `The words of ${id}` });
+const turn = (state: 'running' | 'done'): Entry => ({ kind: 'turn', id: 'turn', state, text: 'Works' });
 const said = (): string => document.querySelector('[role=status], [aria-live]')?.textContent ?? '';
 
 const breaks: TextFormat = {
@@ -339,6 +341,42 @@ describe('lines and messages', () => {
     await screen.rerender(<Conversation entries={turnWith('failed')} says="alerts" />);
     await new Promise((done) => void setTimeout(done, 300));
     expect(said()).toBe('');
+  });
+
+  test('a screen reader hears an answer that comes complete, one time, and no entry of the history', async () => {
+    const ask: Entry = { kind: 'user', id: 'ask', text: 'Why?' };
+    const older = { state: 'more', onLoad: vi.fn() } as const;
+    const screen = await render(<Conversation entries={[ask, turn('running')]} older={older} />, {
+      wrapper: Box,
+    });
+    const show = (entries: Entry[], more?: object): PromiseLike<void> =>
+      screen.rerender(<Conversation entries={entries} older={older} {...more} />);
+    const now = [ask, answer('one'), turn('done')];
+    await show(now);
+    await expect.poll(said).toBe('The words of one');
+    await expect.poll(said, { timeout: 4000 }).toBe('');
+    // A page of the history, before it and after it, and the same answer again
+    await show([answer('old'), ...now]);
+    await show([answer('old'), ...now], { newer: older });
+    await show([answer('old'), ...now, answer('later')]);
+    await new Promise((done) => void setTimeout(done, 300));
+    expect(said()).toBe('');
+    await show([answer('old'), ...now, answer('later')], {
+      older: { ...older, state: 'failed', error: 'No server' },
+    });
+    await expect.poll(said).toBe('No server');
+  });
+
+  test('a message has the name of the assistant only with something of the assistant in it', async () => {
+    const news: Entry[] = [
+      { kind: 'line', id: 'line', text: 'The connection was away' },
+      { kind: 'own', id: 'own' },
+    ];
+    const screen = await render(<Conversation entries={news} own={() => <p>A card</p>} />, { wrapper: Box });
+    await expect.element(page.getByText('A card')).toBeVisible();
+    expect(document.querySelector('[aria-label="Message of the assistant"]')).toBeNull();
+    await screen.rerender(<Conversation entries={[...news, step('one')]} own={() => <p>A card</p>} />);
+    await expect.element(page.getByRole('article', { name: 'Message of the assistant' })).toBeVisible();
   });
 
   test('an answer to a question has its name for a screen reader, and the clock of a step has the date', async () => {

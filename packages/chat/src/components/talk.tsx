@@ -163,7 +163,7 @@ export interface ConversationProps<Item extends Entry = Entry> {
   rail?: boolean | ConversationRail | undefined;
   /** Where the files of a message stand: before its words, or after them if the words say what the files are for. */
   filesAt?: 'start' | 'end' | undefined;
-  /** What a screen reader hears without a press: each finished answer and each turn that fails, or only what has `alert`. */
+  /** What a screen reader hears without a press: each finished answer that comes while the person is there and each turn that fails, or only what has `alert`. */
   says?: 'answers' | 'alerts' | undefined;
   /** Before the first entry. */
   start?: ReactNode;
@@ -588,8 +588,13 @@ export function Conversation<Item extends Entry = Entry>({
       },
     });
   }, [live, list, view, says]);
-  /** The alerts that were there, and the turns that ran. */
-  const told = useRef<{ alerts: ReadonlySet<string>; running: ReadonlySet<string> }>(undefined);
+  /** The alerts that were there, the turns that ran, and all other entries. */
+  const told = useRef<{
+    alerts: ReadonlySet<string>;
+    running: ReadonlySet<string>;
+    others: ReadonlySet<string>;
+    hasNewer: boolean;
+  }>(undefined);
   useEffect(() => {
     const alerts: LineEntry[] = [];
     const turns: TurnEntry[] = [];
@@ -597,9 +602,12 @@ export function Conversation<Item extends Entry = Entry>({
       if (entry.kind === 'line' && entry.alert === true) alerts.push(entry);
       else if (entry.kind === 'turn') turns.push(entry);
     const { current: old } = told;
+    const running = new Set(turns.filter(({ state }) => state === 'running').map(({ id }) => id));
     told.current = {
       alerts: new Set(alerts.map(({ id }) => id)),
-      running: new Set(turns.filter(({ state }) => state === 'running').map(({ id }) => id)),
+      running,
+      others: new Set(list.filter(({ id }) => !running.has(id)).map(({ id }) => id)),
+      hasNewer,
     };
     // What was there from the start is no news.
     if (!old || !view.current) return;
@@ -607,9 +615,18 @@ export function Conversation<Item extends Entry = Entry>({
     const failed =
       says === 'answers' && turns.findLast(({ id, state }) => state === 'failed' && old.running.has(id));
     // The application can say the same failure in a line. Then this line has the better words.
-    if (news) announce(view.current, alertText(news, format));
-    else if (failed) announce(view.current, turnSaid(words, failed));
-  }, [list, view, format, says, words]);
+    const fault = news ? alertText(news, format) : failed ? turnSaid(words, failed) : undefined;
+    const said = says === 'answers' && !old.hasNewer ? newAnswers(list, old.others) : [];
+    if (fault !== undefined) said.push(fault);
+    if (said.length > 0) announce(view.current, said.join(' '));
+  }, [list, view, format, says, words, hasNewer]);
+  const lost = [
+    olderState === 'failed' && (olderWords ?? words.notLoaded),
+    newerState === 'failed' && (newerWords ?? words.notLoaded),
+  ].find(Boolean);
+  useEffect(() => {
+    if (lost && view.current) announce(view.current, lost);
+  }, [lost, view]);
   useEffect(() => () => live.stop(), [live]);
 
   const latest = useRef({ actions, onAction, planned });
@@ -981,6 +998,23 @@ const lineWordsOf = (side: History | undefined): string | undefined =>
 
 /** Beside a message and in the line of a turn, there is room for larger buttons. */
 const isLarge = (entry: Entry | undefined): boolean => entry?.kind === 'user' || entry?.kind === 'turn';
+
+/**
+ * The answers that came complete after the last entry that was there, as a screen reader says them. An entry before that one is
+ * from a page of the history. The line of a turn that ran does not count, because an answer comes before it.
+ */
+function newAnswers(list: readonly Entry[], known: ReadonlySet<string>): string[] {
+  const last = list.findLastIndex(({ id }) => known.has(id));
+  return last < 0
+    ? []
+    : list
+        .slice(last + 1)
+        .flatMap((entry) =>
+          entry.kind === 'answer' && typeof entry.text === 'string' && entry.text !== ''
+            ? [entry.text.slice(0, mostSaid)]
+            : [],
+        );
+}
 
 const isThere = (part: ReactNode): boolean => part !== undefined && part !== null && part !== false;
 
