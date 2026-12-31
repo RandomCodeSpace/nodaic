@@ -327,7 +327,8 @@ describe('Conversation', () => {
     const screen = await render(<Growing />);
     await frame();
     view().scrollTop -= 300;
-    await frame();
+    // The messages above get their real heights in the next pictures.
+    for (let picture = 0; picture < 4; picture += 1) await frame();
     // The browser can change the scroll position to keep the text in its place. So look at the text.
     const box = view().getBoundingClientRect();
     // A point could be in the space between two messages.
