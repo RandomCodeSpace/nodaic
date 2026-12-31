@@ -969,17 +969,97 @@ describe('a compact description list in a text', () => {
     if (!(place instanceof HTMLElement)) throw new Error('No place');
     await page.viewport(900, 600);
     // Below 30 rem, the column is narrow.
-    for (const [width, column] of [
-      [340, 72],
+    for (const [width, column, compact = column] of [
+      // There, the value of a compact list is below its name.
+      [340, 72, 340],
       [478, 72],
       [486, 112],
       [700, 112],
     ] as const) {
       place.style.inlineSize = `${String(width)}px`;
       const names = [...place.querySelectorAll('dl:not([data-compact]) dt, .nd-list-mark')];
-      expect(widths()[0]?.column).toBe(column);
+      expect(widths()[0]?.column).toBe(compact);
       expect(names.map((name) => name.getBoundingClientRect().width)).toEqual([column, column, column]);
     }
+  });
+});
+
+const linesOf = (element: Element): number => {
+  const range = document.createRange();
+  range.selectNodeContents(element);
+  return new Set([...range.getClientRects()].map(({ top }) => Math.round(top / 6))).size;
+};
+const startsOf = (selector: string): number[] =>
+  [...document.querySelectorAll(selector)].map((part) => Math.round(part.getBoundingClientRect().left));
+
+describe('a name that is longer than its column', () => {
+  const long = 'Branches other than main';
+  test.each([900, 700])(
+    'stays on one line in a text of %i px, and all values keep one edge',
+    async (width) => {
+      await page.viewport(width, 700);
+      await render(
+        <Prose>
+          <DescriptionList
+            compact
+            items={[
+              { key: 'a', label: long, value: 'One' },
+              { key: 'b', label: 'Host', value: 'Two' },
+            ]}
+          />
+          <DescriptionList compact items={[{ key: 'a', label: 'Host', value: 'One' }]} />
+          <DescriptionList
+            items={[
+              { key: 'a', label: long, value: 'One' },
+              { key: 'b', label: 'Host', value: 'Two' },
+            ]}
+          />
+          <List marks="word">
+            <ListItem mark={long} title="One" actions={<button type="button">Open</button>} />
+            <ListItem mark="Build" title="Two" />
+          </List>
+        </Prose>,
+      );
+      for (const name of document.querySelectorAll('dt, .nd-list-mark')) expect(linesOf(name)).toBe(1);
+      const [first, second, alone, third, fourth] = startsOf('dd');
+      expect(second).toBe(first);
+      expect(fourth).toBe(third);
+      // The other list keeps the column that all short ones have.
+      expect(alone).toBeLessThan(first ?? 0);
+      expect(new Set(startsOf('.nd-list-body')).size).toBe(1);
+      // The words and the button of a row are on one line.
+      const [body, action] = ['.nd-list-body', '.nd-list-actions'].map((name) =>
+        document.querySelector(name)?.getBoundingClientRect(),
+      );
+      expect(action?.left).toBeGreaterThan(body?.left ?? 0);
+      expect(action?.top).toBeLessThan(body?.bottom ?? 0);
+    },
+  );
+
+  test('breaks only when it takes a large part of the text', async () => {
+    await page.viewport(900, 700);
+    await render(
+      <Prose>
+        <DescriptionList compact items={[{ key: 'a', label: `${long} `.repeat(8), value: 'One' }]} />
+        <DescriptionList compact items={[{ key: 'a', label: 'Host', value: 'One' }]} />
+      </Prose>,
+    );
+    const [list] = document.querySelectorAll('dl');
+    const { width, left } = list?.getBoundingClientRect() ?? new DOMRect();
+    expect((startsOf('dd')[0] ?? 0) - left).toBeLessThanOrEqual(width * 0.4 + 14);
+  });
+
+  test('stands above its value on a phone', async () => {
+    await page.viewport(390, 700);
+    await render(
+      <Prose>
+        <DescriptionList compact items={[{ key: 'a', label: long, value: 'One' }]} />
+        <DescriptionList compact items={[{ key: 'a', label: 'Host', value: 'One' }]} />
+      </Prose>,
+    );
+    const [name, value] = ['dt', 'dd'].map((part) => document.querySelector(part)?.getBoundingClientRect());
+    expect(value?.top).toBeGreaterThanOrEqual((name?.bottom ?? 0) - 1);
+    expect(value?.left).toBe(name?.left);
   });
 });
 

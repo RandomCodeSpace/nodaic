@@ -196,4 +196,35 @@
       flex-basis: 7rem;
     }
   }
+
+  /* One grid for all rows: a word that is longer than the column makes it wider for each row, and does not break. */
+  @supports (grid-template-columns: subgrid) {
+    @media (width >= 30rem) {
+      .nd-prose .nd-list[data-marks='word'] {
+        display: grid;
+        grid-template-columns: minmax(var(--nd-first-column), max-content) minmax(0, 1fr) auto;
+        column-gap: 0.75rem;
+
+        & > .nd-list-item {
+          display: grid;
+          grid-template-columns: subgrid;
+          grid-column: 1 / -1;
+        }
+
+        & > .nd-list-item > .nd-list-mark {
+          grid-column: 1;
+          inline-size: auto;
+          max-inline-size: 12rem;
+        }
+
+        & > .nd-list-item > .nd-list-body {
+          grid-column: 2;
+        }
+
+        & > .nd-list-item > .nd-list-actions {
+          grid-column: 3;
+        }
+      }
+    }
+  }
 }

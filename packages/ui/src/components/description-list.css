@@ -94,10 +94,44 @@
     }
   }
 
-  /* Alone in a text, the names take only the room of their words. */
-  .nd-prose:has(.nd-list[data-marks='word'], .nd-description-place ~ .nd-description-place)
-    .nd-description-list[data-compact][data-orientation='horizontal'] {
-    grid-template-columns: var(--nd-first-column) minmax(0, 1fr);
+  /*
+   * All rows of a list have one grid, so a name that is longer than the column makes it wider for each value. A name breaks
+   * only if it is very long.
+   */
+  @supports (grid-template-columns: subgrid) {
+    @media (width >= 30rem) {
+      .nd-prose .nd-description-list[data-orientation='horizontal']:not([data-compact]) {
+        display: grid;
+        grid-template-columns: minmax(var(--nd-first-column), max-content) minmax(0, 1fr);
+        column-gap: 0.75rem;
+
+        & > div {
+          display: grid;
+          grid-template-columns: subgrid;
+          grid-column: 1 / -1;
+        }
+
+        & dt {
+          inline-size: auto;
+          max-inline-size: 12rem;
+        }
+      }
+    }
+  }
+
+  /*
+   * Alone in a text, the names take only the room of their words. More lists have one edge for their values, until a name
+   * needs more room.
+   */
+  @container (inline-size >= 28rem) {
+    .nd-prose:has(.nd-list[data-marks='word'], .nd-description-place ~ .nd-description-place)
+      .nd-description-list[data-compact][data-orientation='horizontal'] {
+      grid-template-columns: minmax(var(--nd-first-column), max-content) minmax(0, 1fr);
+
+      & dt {
+        max-inline-size: 40cqi;
+      }
+    }
   }
 
   .nd-description-place {
@@ -107,6 +141,18 @@
   /* In a narrow place, the value is below its name. */
   @container (inline-size < 16rem) {
     .nd-description-list[data-compact] {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 0;
+
+      & dd {
+        margin-block-end: 0.5rem;
+      }
+    }
+  }
+
+  /* The values in a text are often sentences, and beside its name, a sentence is only a small column on a phone. */
+  @container (inline-size < 28rem) {
+    .nd-prose .nd-description-list[data-compact][data-orientation='horizontal'] {
       grid-template-columns: minmax(0, 1fr);
       gap: 0;
 
