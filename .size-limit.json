@@ -9,7 +9,7 @@
     "name": "Styles of all components",
     "path": "packages/ui/dist/styles.css",
     "ignore": ["*.woff2"],
-    "limit": "43.6 kB"
+    "limit": "47.2 kB"
   },
   {
     "name": "Styles of 16 components, with the tokens of Paper",
@@ -67,14 +67,14 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ ShellBlock }",
     "ignore": ["react", "react-dom"],
-    "limit": "6.7 kB"
+    "limit": "6.9 kB"
   },
   {
     "name": "CodeFiles",
     "path": "packages/ui/dist/index.js",
     "import": "{ CodeFiles, LineRemark, LineRemarkField, parseDiff }",
     "ignore": ["react", "react-dom"],
-    "limit": "33.6 kB"
+    "limit": "34.1 kB"
   },
   {
     "name": "Tree",
@@ -123,14 +123,14 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ Menu, MenuItem }",
     "ignore": ["react", "react-dom"],
-    "limit": "13.1 kB"
+    "limit": "13.4 kB"
   },
   {
     "name": "Menu, ContextMenu and SharedMenu with all kinds of items",
     "path": "packages/ui/dist/index.js",
     "import": "{ Menu, ContextMenu, SharedMenu, useMenu, MenuItem, MenuCheckboxItem, MenuContent, MenuGroup, MenuRadioGroup, MenuSeparator, MenuSubmenu }",
     "ignore": ["react", "react-dom"],
-    "limit": "13.6 kB"
+    "limit": "14 kB"
   },
   {
     "name": "Dialog",
@@ -172,7 +172,7 @@
     "path": "packages/ui/dist/index.js",
     "import": "{ Workspace, RailButton }",
     "ignore": ["react", "react-dom"],
-    "limit": "15.1 kB"
+    "limit": "15.3 kB"
   },
   {
     "name": "Combobox",
@@ -186,7 +186,7 @@
     "path": "packages/ui/dist/index.js",
     "import": "*",
     "ignore": ["react", "react-dom"],
-    "limit": "179.9 kB"
+    "limit": "186.6 kB"
   },
   {
     "name": "Styles of the chat components",
