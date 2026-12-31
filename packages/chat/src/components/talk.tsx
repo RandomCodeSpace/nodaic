@@ -124,8 +124,9 @@ export interface ConversationProps<Item extends Entry = Entry> {
   /** The content of an open entry. It is asked only while the entry is open and near the view. */
   detail?: ((entry: Item | InnerEntry) => ReactNode) | undefined;
   /**
-   * A press: the `value` of an action or a fix, or the `id` of a part of a turn or of a file. The third value has the element
-   * of the press, for example to open a popover there.
+   * A press: the `value` of an action or a fix, or the `id` of a part of a turn or of a file. An action with `copies` or `href`
+   * is complete without your application, so it is not here. The third value has the element of the press, for example to open a
+   * popover there.
    */
   onAction?: ((action: string, entry: Item | InnerEntry, place: ActionPlace) => void) | undefined;
   /**

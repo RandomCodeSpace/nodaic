@@ -86,11 +86,12 @@ The buttons for the last answer of a turn stand in the line of its `turn`, and c
 actions of this answer, for example "Copy", to the `turn`. An answer before it has its own buttons just below its words. A right
 click on them stays the one of the browser.
 
-`onAction` gets all presses:
+`onAction` gets each press that needs your application. An action with `copies` or `href` does its work itself, so it is not
+there.
 
 | Press | First value |
 | --- | --- |
-| An action | Its `value` |
+| An action without `copies` and `href` | Its `value` |
 | `fix` of a message or a line, for example "Try again" | Its `value` |
 | A part of a turn, or a file | Its `id` |
 | The subject of a step with `subjectOpens` | `subject` |
@@ -120,7 +121,8 @@ If an application keeps only some pages, the end of the list is not always the n
 does not follow its end, and the button to the newest message shows. `onStart` of `older` gets the Home key: load the first page,
 and the list goes to its start when `older` is gone.
 
-`onLatest` is the same for the button to the newest message and the End key: load the last page there.
+`onLatest` is the same for the button to the newest message and the End key: load the last page there. Without it, they go to the
+end of what is loaded, and the reader stays there when the next page comes.
 
 ## Go to an entry
 
@@ -169,7 +171,8 @@ entries for longer, give `{ name, read, write }`.
 
 To keep the place for longer, read `place()` of the `control`, for example when the page goes away, and give it back as `place`. It
 is plain data: `'end'`, or an entry and how far it went up. If `entries` does not have this entry yet, the list goes there as soon
-as it comes, but not after the reader moved.
+as it comes, but not after the reader moved. Until then, it calls no `onLoad`, and `place()` still gives this place. So load the
+page with the entry yourself.
 
 ```tsx
 const [place] = useState(() => readPlace(id));
@@ -182,14 +185,18 @@ useEffect(() => {
 return <Conversation control={control} place={place} entries={entries} />;
 ```
 
+The conversation reads `place` and `memory` one time, at its start. If the same place in your page shows a different conversation,
+give it a `key`, for example `<Conversation key={id} />`.
+
 An application can also [keep the page itself](../start.md#keep-a-page-for-its-next-visit).
 
 ## Say news to a screen reader
 
 If a page has more than one conversation, give each one a `label`.
 
-A screen reader hears each finished answer, and each turn that fails while the person is there. With `says="alerts"`, it hears only the lines with `alert`, for example if there are
-many conversations at work.
+A screen reader hears each finished answer that comes while the person is there, also one that comes complete, and each turn that
+fails. It does not hear the entries of a page of the history. With `says="alerts"`, it hears only the lines with `alert`, for
+example if there are many conversations at work. It always hears why a page of the history did not load.
 
 The `label` of an entry is its name for a screen reader, for example "Message of a program" for words that no person wrote. The
 name of its menu has it too.
