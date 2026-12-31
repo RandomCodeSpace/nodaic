@@ -114,6 +114,7 @@ export const CommandLog = withRef(function CommandLog<Label extends string>(
   const { view, body, range } = near;
   const joined = useJoinedRef(view, ref);
   useImperativeHandle(control, () => ({ toEnd: near.control.toEnd }));
+  useLayoutEffect(() => near.control.grew(), [near.control, plan]);
 
   // A screen reader hears the end of a command. All lines of an output would never end.
   const last = entries.at(-1);
@@ -257,27 +258,61 @@ const Entry = memo(function Entry({
   );
 }, sameEntry);
 
-/** While an output grows, only its last slice has a new text. */
+/**
+ * While an output grows, only its last slice has a new text. React writes a text again from its start, and the browser then
+ * takes the selection of a person away. So React writes it one time, and after that only its end changes.
+ */
 const Lines = memo(function Lines({ text, words }: { text: string; words: AllWords }): ReactElement {
+  const element = useRef<HTMLPreElement>(null);
+  const next = text.length > longestLine ? shorten(text, words) : text;
+  const [first] = useState(next);
+  const written = useRef(first);
+  useLayoutEffect(() => {
+    if (element.current) changeEnd(element.current, written.current, next);
+    written.current = next;
+  }, [next]);
   return (
-    <pre className="nd-log-lines nd" data-nd-piece="">
-      {text.length > longestLine ? shorten(text, words) : textParts(text)}
+    <pre ref={element} className="nd-log-lines nd" data-nd-piece="">
+      {textParts(first)}
     </pre>
   );
 });
 
+/** Changes only what comes after the start that both texts have. */
+function changeEnd(element: Element, last: string, next: string): void {
+  if (last === next) return;
+  let same = last.length;
+  if (!next.startsWith(last)) {
+    for (same = 0; last[same] === next[same];) same += 1;
+    let left = same;
+    for (const node of element.childNodes) {
+      const { length } = node.nodeValue ?? '';
+      if (left < length) {
+        const old = document.createRange();
+        old.setStart(node, left);
+        old.setEnd(element, element.childNodes.length);
+        old.deleteContents();
+        break;
+      }
+      left -= length;
+    }
+  }
+  const more = next.slice(same);
+  const end = element.lastChild;
+  if (end instanceof Text && end.length + more.length <= 5000) end.appendData(more);
+  else element.append(...[textParts(more)].flat());
+}
+
 /** A line of a million letters would stop the page. A copy still has all of them. */
-const shorten = (text: string, words: AllWords): string | readonly string[] =>
-  textParts(
-    text
-      .split('\n')
-      .map((line) =>
-        line.length > longestLine
-          ? `${line.slice(0, longestLine)}… ${words.logMoreLetters(line.length - longestLine)}`
-          : line,
-      )
-      .join('\n'),
-  );
+const shorten = (text: string, words: AllWords): string =>
+  text
+    .split('\n')
+    .map((line) =>
+      line.length > longestLine
+        ? `${line.slice(0, longestLine)}… ${words.logMoreLetters(line.length - longestLine)}`
+        : line,
+    )
+    .join('\n');
 
 function Foot({
   view,

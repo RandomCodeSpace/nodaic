@@ -50,6 +50,8 @@ export interface NearListOptions<Item> {
 
 export interface NearControl {
   toEnd: () => void;
+  /** The last item has more content, but the list has the same items. Call it in a layout effect. */
+  grew: () => void;
   goTo: (key: string, jump?: NearJump) => boolean;
   /** Goes back to the start if the reader left the list there. New items above can move it away. */
   backToStart: () => void;
@@ -226,6 +228,11 @@ export function useNearView<
 
   const [control] = useState<NearControl>(() => ({
     toEnd: () => link.engine?.toEnd(),
+    grew: () => {
+      inCommit.current = true;
+      link.engine?.grew();
+      inCommit.current = false;
+    },
     goTo: (key, jump) => {
       const at = latest.current.items.findIndex((item) => latest.current.keyOf(item) === key);
       if (at >= 0) link.engine?.goTo(at, jump);

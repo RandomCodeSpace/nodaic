@@ -11,6 +11,7 @@
 // large steps in the direction of the reader, and an item stays in the page until there are too many of them.
 import { exact, followsAfter, goesUp, near, riseFrom, toGo } from './follow-end.ts';
 import { Heights } from './heights.ts';
+import { onPageAll } from './page-events.ts';
 
 export interface NearRange {
   /** The first item in the page. */
@@ -69,6 +70,8 @@ export interface NearView {
   /** React changed the page: these items are in it. Call it before the picture. With `changed`, the list has other items. */
   drawn: (range: NearRange, changed: boolean) => void;
   toEnd: () => void;
+  /** The last item grew. It can be out of the page, for example after a long selection, and then nothing else says it. */
+  grew: () => void;
   goTo: (index: number, jump?: NearJump) => void;
   place: () => NearPlace;
   /** The key of the first item in view. */
@@ -158,6 +161,8 @@ export function nearView(
   let moved = -Infinity;
   let goesBack = follow;
   let lastTop = view.scrollTop;
+  /** What the box has after the last item, for example a field that stays at its end. */
+  let after = 0;
   /** Where the script scrolled to. */
   let written = -1;
   /** The item of the last press. Until then, it stays in its place. */
@@ -173,6 +178,10 @@ export function nearView(
   let timer: ReturnType<typeof setTimeout> | undefined;
   let frame = 0;
   let ended = false;
+  /** The mouse is down on the text of the list. This ends the wait for its end. */
+  let release: (() => void) | undefined;
+  /** The list went to its end with this selection in it, so the reader does not need the selection any more. */
+  let isPassed = false;
 
   view.style.setProperty('overflow-anchor', 'none');
 
@@ -233,15 +242,36 @@ export function nearView(
     return true;
   };
 
+  /** A person selects text in the list, or did it. New content must not move it. */
+  const isSelected = (): boolean => {
+    if (release) return true;
+    const selection = getSelection();
+    return selection?.isCollapsed === false && body.contains(selection.anchorNode);
+  };
+  /** The reader went to the end, and the selection is not in view any more. So it holds nothing. */
+  const passAbove = (): void => {
+    const selection = getSelection();
+    const first = firstInView();
+    isPassed =
+      !release &&
+      [selection?.anchorNode, selection?.focusNode].every((node) => indexOf(node ?? null) < first);
+  };
+  /** New content brings the list to its end now. */
+  const follows = (): boolean => following && (isPassed || !isSelected());
+
   const tell = (atEnd: boolean): void => {
     if (told === atEnd) return;
     told = atEnd;
     host.atEnd?.(atEnd);
   };
 
+  /** From the start of the box to the end of the last item. */
+  const endOfItems = (): number => above - roomAbove() + heights.total;
+
   const toBottom = (): void => {
     pad(roomAbove(), roomBelow());
     scrollTo(view.scrollHeight);
+    if (lastTop > 0) after = lastTop + viewHeight - endOfItems();
     tell(true);
   };
 
@@ -332,7 +362,12 @@ export function nearView(
 
   const setFollowing = (next: boolean): void => {
     following = next;
-    tell(next || toGo(view) < near);
+    tell(follows() || toGo(view) < near);
+  };
+
+  /** New content came below a selection. All numbers are known, so the browser measures nothing for this. */
+  const tellBelow = (): void => {
+    if (following) tell(endOfItems() + after - lastTop - viewHeight < near);
   };
 
   const rested = (): void => {
@@ -340,7 +375,7 @@ export function nearView(
     if (keys.length === 0) return;
     // Now the margin above gets its right height, together with the place of the scroll.
     const index = firstInView();
-    if (following) toBottom();
+    if (follows()) toBottom();
     else hold(index, topOf(index));
     look(true, isNew ? 0 : Math.max(least, early));
     host.rest?.({ first: index, end: itemAt(viewHeight) + 1 });
@@ -351,7 +386,7 @@ export function nearView(
     () => lastTop,
     () => {
       following = follow;
-      if (follow) toBottom();
+      if (follows()) toBottom();
     },
   );
 
@@ -381,7 +416,7 @@ export function nearView(
     onPaper = undefined;
     // On the paper, the list has no scroll, so the browser can lose the place.
     lastTop = view.scrollTop;
-    if (following) toBottom();
+    if (follows()) toBottom();
     else hold(index, distance);
     look();
   };
@@ -391,7 +426,8 @@ export function nearView(
     const top = view.scrollTop;
     const up = top < lastTop && top !== written;
     const came = rise.came();
-    if (top !== lastTop && top !== written) {
+    const byReader = top !== lastTop && top !== written;
+    if (byReader) {
       goesBack = top < lastTop;
       isNew = false;
       isHome = top < exact;
@@ -400,7 +436,15 @@ export function nearView(
     moved = performance.now();
     const wasMoving = isMoving;
     isMoving = true;
-    if (follow && !rise.waits()) setFollowing(!came && followsAfter(view, following, up, viewHeight, input));
+    if (follow && !rise.waits())
+      setFollowing(
+        // With a selection, new content can be below the view. So each move of the reader counts, and not only one up.
+        !came &&
+          (byReader && !follows()
+            ? toGo(view) < exact
+            : followsAfter(view, following, up, viewHeight, input)),
+      );
+    if (byReader && following && !follows()) passAbove();
     look();
     if (!wasMoving) waitForRest();
   };
@@ -464,16 +508,39 @@ export function nearView(
     } else if (!following) {
       hold(index, distance);
       if (follow) setFollowing(toGo(view) < exact);
+    } else if (!follows()) {
+      hold(index, distance);
+      tellBelow();
     } else if (!rise.waits()) toBottom();
     // A new height in the callback of its own observer is a fault for the browser.
     look(false);
   };
+
+  /** The bar of the scroll belongs to the view. A press on a button selects nothing. */
+  const isText = (target: EventTarget | null): boolean =>
+    target instanceof Element && target !== view && body.contains(target) && !target.closest('a, button');
 
   const act = (event: Event): void => {
     input = performance.now();
     if (event.type === 'click') {
       const index = event.target instanceof Node ? indexOf(event.target) : -1;
       press = index < 0 ? undefined : { key: keys[index] ?? '', until: input + pressed };
+    } else if (event instanceof PointerEvent) {
+      isPassed = false;
+      release?.();
+      if (!follow || event.pointerType !== 'mouse' || event.button !== 0 || !isText(event.target)) return;
+      const end = onPageAll(
+        ['pointerup', 'pointercancel', 'blur'],
+        ({ type, target }) => {
+          // A press also takes the focus from a field.
+          if (type !== 'blur' || target === window) release?.();
+        },
+        'first',
+      );
+      release = () => {
+        release = undefined;
+        end();
+      };
     } else if (following && (event instanceof WheelEvent || event instanceof KeyboardEvent) && goesUp(event))
       rise.start();
   };
@@ -545,6 +612,7 @@ export function nearView(
     const next = { first: heights.at(heights.total - viewHeight - views(least)), end: keys.length };
     rise.stop();
     following = follow;
+    isPassed = isSelected();
     if (view.clientHeight === 0) hide();
     else if (has(next)) toBottom();
     else {
@@ -587,13 +655,14 @@ export function nearView(
           if (inPage(own)) hold(own, -hidden);
         });
       } else pad(roomAbove(), roomBelow());
-    } else if (following && !rise.waits()) toBottom();
+    } else if (follows() && !rise.waits()) toBottom();
     else if (changed && isHome && host.staysAtStart?.() === true) toStart();
     else if (inPage(index)) hold(index, distance);
     // Many new items stand between the ones in the page and what the reader saw.
     else if (changed && index >= 0) jump(index, () => hold(index, distance));
     // After a far jump, the items of the last picture say nothing.
     else pad(roomAbove(), roomBelow());
+    if (!follows()) tellBelow();
   };
 
   return {
@@ -625,6 +694,12 @@ export function nearView(
       look();
     },
     toEnd,
+    grew: () => {
+      if (!started || range.end >= keys.length || arrival || !follows() || rise.waits()) return;
+      if (view.clientHeight === 0) return;
+      toBottom();
+      look();
+    },
     goTo,
     place: () => {
       const isAtEnd = following || (view.clientHeight > 0 && toGo(view) < exact);
@@ -643,6 +718,7 @@ export function nearView(
       clearTimeout(timer);
       cancelAnimationFrame(frame);
       rise.stop();
+      release?.();
       size.disconnect();
       view.removeEventListener('scroll', scrolled);
       body.removeEventListener('click', act, { capture: true });

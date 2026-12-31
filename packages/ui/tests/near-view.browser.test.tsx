@@ -1,6 +1,6 @@
 import * as React from 'react';
 import { useEffect, useState, type ReactElement } from 'react';
-import { afterEach, beforeEach, describe, expect, test } from 'vitest';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import { nearMemory, type NearPlace } from '../src/components/near-view.ts';
@@ -16,6 +16,9 @@ interface Item {
 const real = (id: number): number => 24 + ((Math.abs(id) * 37) % 190);
 const list = (from: number, to: number): Item[] =>
   Array.from({ length: to - from }, (_, at) => ({ id: from + at, height: real(from + at) }));
+
+/** A little too small, so the end moves away when the last items come. */
+const guess = ({ height }: Item): number => height - 1;
 
 let control: NearControl;
 /** How many items each drawing has. */
@@ -450,6 +453,87 @@ describe('the end of a list that follows', () => {
     await screen.rerender(<List items={list(0, 260)} follow />);
     await picture();
     expect(lastSeen()).toBe(259);
+  });
+
+  test('waits while a person selects text in it, and then the next item brings it to its end', async () => {
+    const atEnd = vi.fn();
+    const make = (end: number): ReactElement => <List items={list(0, end)} follow onAtEndChange={atEnd} />;
+    const screen = await render(make(50));
+    await rest();
+    const id = firstSeen() + 1;
+    const top = topOf(id);
+    const stays = async (): Promise<void> => {
+      await rest();
+      expect(topOf(id)).toBeCloseTo(top, 0);
+    };
+    // The mouse is down, and nothing is selected yet.
+    const press = { bubbles: true, button: 0, pointerType: 'mouse' };
+    view().focus();
+    item(id)?.dispatchEvent(new PointerEvent('pointerdown', press));
+    // The press takes the focus.
+    view().blur();
+    await screen.rerender(make(51));
+    await stays();
+    getSelection()?.setBaseAndExtent(item(id) ?? view(), 0, item(id) ?? view(), 1);
+    window.dispatchEvent(new PointerEvent('pointerup', press));
+    await screen.rerender(make(55));
+    await screen.rerender(make(70));
+    await stays();
+    expect(getSelection()?.isCollapsed).toBe(false);
+    expect(atEnd.mock.calls).toEqual([[false]]);
+    // The end of the selection moves nothing.
+    getSelection()?.removeAllRanges();
+    await stays();
+    await screen.rerender(make(71));
+    await picture();
+    expect(lastSeen()).toBe(70);
+    expect(atEnd).toHaveBeenLastCalledWith(true);
+  });
+
+  test('stays where the reader scrolls with a selection, and a way to the end is open', async () => {
+    const screen = await render(<List items={list(0, 50)} follow />);
+    await rest();
+    const chosen = seen()[1] ?? view();
+    getSelection()?.setBaseAndExtent(chosen, 0, chosen, 1);
+    await screen.rerender(<List items={list(0, 90)} follow />);
+    await rest();
+    await turn(150);
+    await rest();
+    const id = firstSeen();
+    const top = topOf(id);
+    getSelection()?.removeAllRanges();
+    await screen.rerender(<List items={list(0, 95)} follow />);
+    await rest();
+    expect(topOf(id)).toBeCloseTo(top, 0);
+    // `toEnd` counts more than a selection.
+    getSelection()?.setBaseAndExtent(item(id) ?? view(), 0, item(id) ?? view(), 1);
+    control.toEnd();
+    await rest();
+    expect(lastSeen()).toBe(94);
+    await screen.rerender(<List items={list(0, 99)} follow />);
+    await rest();
+    expect(lastSeen()).toBe(98);
+    getSelection()?.removeAllRanges();
+  });
+
+  test('follows again at its end, also with an old selection far away', async () => {
+    const screen = await render(<List items={list(0, 600)} follow guess={guess} />);
+    await rest();
+    view().focus();
+    await userEvent.keyboard('{Home}');
+    await rest();
+    const chosen = item(1) ?? view();
+    getSelection()?.setBaseAndExtent(chosen, 0, chosen, 1);
+    // The end moves away while the last items come, so the first press can stop a little before it.
+    await userEvent.keyboard('{End}');
+    await rest();
+    await userEvent.keyboard('{End}');
+    await rest();
+    expect(view().scrollHeight - view().scrollTop - view().clientHeight).toBeLessThan(2);
+    await screen.rerender(<List items={list(0, 603)} follow guess={guess} />);
+    await rest();
+    expect(lastSeen()).toBe(602);
+    getSelection()?.removeAllRanges();
   });
 
   test('what a person opens stays below the pointer', async () => {

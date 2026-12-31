@@ -172,6 +172,35 @@ describe('a conversation from data', () => {
       .not.toBeInTheDocument();
   });
 
+  test('an answer that grows does not move the text that a person selects', async () => {
+    const texts = createTexts();
+    texts.set('live', 'Start.');
+    const entries: Entry[] = [...turns(0, 30), { kind: 'answer', id: 'live', text: texts.of('live') }];
+    await render(<Conversation entries={entries} />, { wrapper: Box });
+    await rest();
+    // Before the answer that grows and the line of the turn
+    const answer = list().children[list().children.length - 3];
+    if (!answer?.textContent.includes('The first worker')) throw new Error('No answer');
+    const top = topOf(answer);
+    getSelection()?.selectAllChildren(answer);
+    const chosen = String(getSelection());
+    const grow = async (): Promise<void> => {
+      for (let at = 0; at < 10; at += 1) {
+        texts.append('live', `\n\n${words.repeat(3)}`);
+        await wait(40);
+      }
+      await rest();
+    };
+    await grow();
+    expect(topOf(answer)).toBeCloseTo(top, 0);
+    expect(String(getSelection())).toBe(chosen);
+    // The button is there, and the list then follows its end also with the selection.
+    await page.getByRole('button', { name: 'Go to the newest message' }).click();
+    await grow();
+    expect(toGo()).toBeLessThan(2);
+    getSelection()?.removeAllRanges();
+  });
+
   test('steps open below their line, also steps in steps, and the line stays in its place', async () => {
     const agent: StepEntry = {
       kind: 'step',

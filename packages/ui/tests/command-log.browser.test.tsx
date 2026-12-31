@@ -185,6 +185,92 @@ describe('a log', () => {
   });
 });
 
+/** A place in the last lines: the text node and the letter. */
+const placeOf = (text: string): [Text, number] => {
+  for (const pre of all('.nd-log-lines')) {
+    const walker = document.createTreeWalker(pre, NodeFilter.SHOW_TEXT);
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      const at = (node.nodeValue ?? '').indexOf(text);
+      if (at >= 0 && node instanceof Text) return [node, at];
+    }
+  }
+  throw new Error(`No ${text}`);
+};
+const select = (from: string, to: string): string => {
+  const [end, at] = placeOf(to);
+  document.getSelection()?.setBaseAndExtent(...placeOf(from), end, at + to.length);
+  return String(document.getSelection());
+};
+
+const writes = (output: string): ReactElement => (
+  <Log entries={[entry('one', 0, { output, state: 'running' })]} />
+);
+
+describe('a selection of a person', () => {
+  afterEach(() => document.getSelection()?.removeAllRanges());
+
+  test('stays while new lines come, one by one and many at once', async () => {
+    const screen = await render(grows(120));
+    await rest();
+    const chosen = select('two line 117 end', 'two line 119 end');
+    expect(chosen.split('\n')).toHaveLength(3);
+    for (let count = 121; count < 135; count += 1) await screen.rerender(grows(count));
+    expect(String(document.getSelection())).toBe(chosen);
+    for (let count = 140; count < 700; count += 110) await screen.rerender(grows(count));
+    await rest();
+    expect(String(document.getSelection())).toBe(chosen);
+  });
+
+  test('is on text that does not move, and the log follows its end after it', async () => {
+    const control = createRef<CommandLogControl>();
+    const make = (count: number): ReactElement => (
+      <Log control={control} entries={[entry('two', count, { state: 'running' })]} />
+    );
+    const screen = await render(make(120));
+    await rest();
+    const top = lineTop('two line 117 end');
+    const chosen = select('two line 117 end', 'two line 119 end');
+    for (let count = 121; count < 260; count += 9) await screen.rerender(make(count));
+    await rest();
+    expect(lineTop('two line 117 end')).toBeCloseTo(top, 0);
+    expect(String(document.getSelection())).toBe(chosen);
+    expect(toGo()).toBeGreaterThan(1500);
+    document.getSelection()?.removeAllRanges();
+    await rest();
+    expect(lineTop('two line 117 end')).toBeCloseTo(top, 0);
+    await screen.rerender(make(261));
+    await frames();
+    expect(toGo()).toBeLessThan(2);
+    // The application can go to the end in each case.
+    select('two line 255 end', 'two line 256 end');
+    await screen.rerender(make(300));
+    await frames();
+    expect(toGo()).toBeGreaterThan(500);
+    control.current?.toEnd();
+    await screen.rerender(make(340));
+    await frames();
+    expect(toGo()).toBeLessThan(2);
+  });
+
+  test('stays when a command writes its last line again', async () => {
+    const start = linesOf('one', 20);
+    const screen = await render(writes(`${start}\nload 10 %`));
+    await rest();
+    const chosen = select('one line 3 end', 'one line 5 end');
+    for (const last of ['load 20 %', 'load 100 %', 'done', 'done\nand more']) {
+      await screen.rerender(writes(`${start}\n${last}`));
+      expect(find('.nd-log-lines').textContent).toBe(`${start}\n${last}`);
+      expect(String(document.getSelection())).toBe(chosen);
+    }
+    // An output that is a different one, and a shorter one.
+    for (const other of ['x', '', linesOf('three', 400)]) {
+      await screen.rerender(writes(other));
+      await rest();
+      expect(all('.nd-log-lines').at(-1)?.textContent ?? '').toBe(other.split('\n').slice(-50).join('\n'));
+    }
+  });
+});
+
 describe('an output that grows', () => {
   test('stays at its end, and only its last element gets a new text', async () => {
     const screen = await render(grows(120));

@@ -31,6 +31,9 @@ is better than one text: a new line then costs half as much.
 The log starts at its end and follows it. If the reader goes up, it stays there, and at the end it follows again. After a person
 started a command, call `control.current.toEnd()`.
 
+While a person selects text in the log, new lines do not move it. When the selection is gone, the next new line brings the log to
+its end again, if the reader did not scroll.
+
 ## Add a line for a command
 
 `CommandPrompt` is the line where a person types the next command. Put it in a [PaneFoot](../layout/pane.md#add-a-foot). It calls
