@@ -1424,6 +1424,62 @@ describe('the application goes', () => {
   });
 });
 
+/** What the application hides while it shows something else. */
+const boxAround = (): HTMLElement => view().parentElement ?? document.body;
+
+describe('the application goes, and the box around the view shows again', () => {
+  const ways: [name: string, go: (control: CodeFilesControl | null) => void, isThere: () => void][] = [
+    [
+      'a file far away',
+      (control) => control?.goTo('src/f80.ts'),
+      () => expect(topOf(headOf('src/f80.ts'))).toBeCloseTo(0, 0),
+    ],
+    [
+      'a file in the page',
+      (control) => control?.goTo('src/f41.ts'),
+      () => expect(topOf(headOf('src/f41.ts'))).toBeCloseTo(0, 0),
+    ],
+    [
+      'a line in the page',
+      (control) => control?.goTo('src/f40.ts', 60),
+      () => expect(topOf(document.querySelector('[data-nd-goal]') ?? undefined)).toBeGreaterThan(100),
+    ],
+    [
+      'the next change',
+      (control) => control?.nextChange(),
+      () => {
+        expect(goals()[0]).toBe('f40 line 14');
+        expect(inView(document.querySelector('[data-nd-goal]'))).toBe(true);
+      },
+    ],
+  ];
+  const cases = ways.flatMap(([name, go, isThere]) =>
+    ['hidden', 'just shown'].map((when) => ({ name, go, isThere, when })),
+  );
+  test.each(cases)('to $name: $when', async ({ go, isThere, when }) => {
+    const control = createRef<CodeFilesControl>();
+    await render(<View control={control} />);
+    await rest();
+    control.current?.goTo('src/f40.ts');
+    control.current?.nextChange();
+    await rest();
+    expect(goals()[0]).toBe('f40 line 4');
+    boxAround().style.display = 'none';
+    await rest();
+    if (when === 'hidden') go(control.current);
+    // A press comes between two frames. In the next one, the browser did not tell the view yet that it has a size again.
+    await new Promise((done) => {
+      setTimeout(done);
+    });
+    boxAround().style.removeProperty('display');
+    await frames(1);
+    if (when !== 'hidden') go(control.current);
+    await rest();
+    isThere();
+    expect(isFull()).toBe(true);
+  });
+});
+
 describe('a search', () => {
   test('finds in all files, also in a folded one, and goes to each place', async () => {
     const control = createRef<CodeFilesControl>();

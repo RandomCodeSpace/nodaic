@@ -59,9 +59,9 @@ export type NearPlace =
 export interface NearJump {
   /**
    * Where the item goes. A number is the distance from the start of the view, in pixels. Without a value, near the start of
-   * the view, and nothing moves if all of it is in view.
+   * the view, and nothing moves if all of it is in view. A function is asked when the item is in the page and somebody sees it.
    */
-  to?: 'start' | 'middle' | number | undefined;
+  to?: 'start' | 'middle' | number | (() => 'start' | 'middle' | number) | undefined;
   /** What of the item goes there. It is asked when the item is in the page. */
   part?: ((element: Element) => Element | Range | null) | undefined;
 }
@@ -81,6 +81,8 @@ export interface NearView {
   /** The reader left the list at its start, also if new items moved it away from there. */
   isAtStart: () => boolean;
   toStart: () => void;
+  /** Somebody sees the list. If it was hidden until now, it goes to the place of the reader first. */
+  isShown: () => boolean;
   stop: () => void;
 }
 
@@ -603,6 +605,16 @@ export function nearView(
     setHeights();
   };
 
+  /**
+   * A box that shows again tells it only after the next layout. A jump can come before that, and then the kept place must not
+   * come after it.
+   */
+  const isShown = (): boolean => {
+    if (view.clientHeight === 0) return false;
+    if (unseen) resized();
+    return true;
+  };
+
   const jump = (index: number, arrive: () => void): void => {
     following = false;
     wantsEnd = false;
@@ -621,7 +633,7 @@ export function nearView(
 
   const goTo = (index: number, { to, part }: NearJump = {}): void => {
     if (index < 0 || index >= keys.length) return;
-    if (view.clientHeight === 0) {
+    if (!isShown()) {
       const key = keys[index] ?? '';
       hide();
       arrival = () => goTo(keys.indexOf(key), { ...(to !== undefined && { to }), ...(part && { part }) });
@@ -634,10 +646,11 @@ export function nearView(
       const box = own.getBoundingClientRect();
       const { top } = view.getBoundingClientRect();
       if (to === undefined && box.top >= top && box.bottom <= top + viewHeight) return;
+      const aim = typeof to === 'function' ? to() : to;
       const room =
-        typeof to === 'number'
-          ? to
-          : to === 'middle'
+        typeof aim === 'number'
+          ? aim
+          : aim === 'middle'
             ? Math.max((viewHeight - box.height) / 2, 0)
             : Math.min(viewHeight / 8, 64);
       // The start of the view can have a space before the first item.
@@ -652,7 +665,10 @@ export function nearView(
 
   const toStart = (): void => {
     isHome = true;
-    if (range.first === 0) {
+    if (!isShown()) {
+      hide();
+      arrival = toStart;
+    } else if (range.first === 0) {
       pad(0, roomBelow());
       if (lastTop !== 0) scrollTo(0);
     } else if (keys.length > 0) {
@@ -663,12 +679,16 @@ export function nearView(
 
   const toEnd = (): void => {
     if (heights.total === 0) return;
+    if (!isShown()) {
+      hide();
+      arrival = toEnd;
+      return;
+    }
     const next = { first: heights.at(heights.total - viewHeight - views(least)), end: keys.length };
     rise.stop();
     following = follow;
     isPassed = isSelected();
-    if (view.clientHeight === 0) hide();
-    else if (has(next)) toBottom();
+    if (has(next)) toBottom();
     else {
       arrival = toBottom;
       host.draw(next, true);
@@ -767,6 +787,7 @@ export function nearView(
       isMoving || keys.length === 0 ? undefined : { first: firstInView(), end: itemAt(viewHeight) + 1 },
     isAtStart: () => isHome,
     toStart,
+    isShown,
     stop: () => {
       ended = true;
       clearTimeout(timer);

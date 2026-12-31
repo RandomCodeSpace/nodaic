@@ -446,6 +446,47 @@ describe('a list in a hidden box', () => {
   });
 });
 
+describe('a jump in a box that shows again', () => {
+  /** All that the application can say, and the first or the last item that a person sees then. */
+  const ways: [name: string, go: () => void, isThere: () => boolean][] = [
+    ['to an item in the page', () => control.goTo('203', { to: 20 }), () => Math.abs(topOf(203) - 20) < 1],
+    ['to an item far away', () => control.goTo('30', { to: 20 }), () => Math.abs(topOf(30) - 20) < 1],
+    ['to the end', () => control.toEnd(), () => lastSeen() === 399],
+  ];
+  const cases = ways.flatMap(([name, go, isThere]) =>
+    ['hidden', 'just shown'].map((when) => ({ name, go, isThere, when })),
+  );
+  test.each(cases)('goes $name and stays there: $when', async ({ go, isThere, when }) => {
+    await render(<List items={list(0, 400)} />);
+    await rest();
+    control.goTo('200', { to: 40 });
+    await rest();
+    view().style.display = 'none';
+    await rest();
+    if (when === 'hidden') go();
+    // A press comes between two frames. The next one runs this before the observers know the new size.
+    await wait(0);
+    view().style.removeProperty('display');
+    await picture();
+    if (when !== 'hidden') go();
+    await rest();
+    expect(isThere()).toBe(true);
+    expectFull();
+  });
+
+  test('stays at its place without a jump', async () => {
+    await render(<List items={list(0, 400)} />);
+    await rest();
+    control.goTo('200', { to: 40 });
+    await rest();
+    view().style.display = 'none';
+    await rest();
+    view().style.removeProperty('display');
+    await rest();
+    expect(topOf(200)).toBeCloseTo(40, 0);
+  });
+});
+
 describe('the end of a list that follows', () => {
   test('stays in view while items come, and the first turn of the wheel stops it', async () => {
     const screen = await render(<List items={list(0, 50)} follow />);

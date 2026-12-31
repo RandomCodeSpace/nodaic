@@ -313,6 +313,10 @@ const keyOf = (piece: CodePiece): string => piece.key;
 /** All that is not a part of the head, but has a press of its own. */
 const controls = 'a, button, input, select, textarea, label, summary, [role="button"], .nd-listing-aside';
 
+/** The view did not move. */
+const isPlace = (one: NearPlace, two: NearPlace): boolean =>
+  !one.end && !two.end && one.key === two.key && Math.abs(one.above - two.above) < 2;
+
 /** What the focus goes to in a head: the button that folds the file, or the one that brings it back. */
 const headStops = '.nd-listing-fold, [data-nd-back] > button';
 
@@ -519,7 +523,9 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
   const [goal, setGoal] = useState<{ file: string; first: DiffPlace; last: DiffPlace }>();
   const [search, setSearch] = useState<{ expression: RegExp; found: Found | undefined }>();
   /** A line that is not there yet. */
-  const wanted = useRef<{ file: string; lines: CodeRange; side: DiffSide; top: number }>(undefined);
+  const wanted = useRef<{ file: string; lines: CodeRange; side: DiffSide; top: number | undefined }>(
+    undefined,
+  );
 
   const now = { plan, items, folds, near: near.control, range: near.range, places };
   const latest = useRef(now);
@@ -570,7 +576,7 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
     visit.keepFolds(next);
     flushSync(() => setFolds(next));
     // The engine holds what the reader sees. Lines that went away have only the head of their file.
-    if (top && !latest.current.items.some(({ key }) => key === top.key)) own.goTo(top.file, { to: edge() });
+    if (top && !latest.current.items.some(({ key }) => key === top.key)) own.goTo(top.file, { to: edge });
   };
 
   /** What stands above the lines of a change in a complete file: its bar, or the button of its old lines. */
@@ -607,7 +613,7 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
     const [one, two] = [from, to].map((at) => placeOfLine(lineAt(file, at)));
     if (light)
       flushSync(() => setGoal(one && two && to >= from ? { file: id, first: one, last: two } : undefined));
-    const head = headEnd(id);
+    const isShown = own.isShown();
     const { top, height } = view.getBoundingClientRect();
     /** All that must be in view, in its order. */
     const ends = (): (Element | null | undefined)[] => {
@@ -619,11 +625,12 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
       );
       return [elementOf(above), ...lines, ...(gone ? [gone.closest('.nd-listing-gone')] : [])];
     };
+    const head = headEnd(id);
     const isSeen = ends().every((each) => {
       const box = each?.getBoundingClientRect();
       return box !== undefined && box.top >= top + head && box.bottom <= top + height;
     });
-    if (!isSeen) {
+    if (!isShown || !isSeen) {
       const count = !above
         ? 0
         : list.reduce(
@@ -633,13 +640,14 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
                 : sum,
             0,
           );
-      const isTall = (to - from + 1 + count) * 22 > (height - head) * 0.8;
+      // A hidden view has no sizes. The engine asks for them when somebody sees it.
+      const isTall = (): boolean => (to - from + 1 + count) * 22 > (view.clientHeight - headEnd(id)) * 0.8;
       own.goTo(piece.key, {
-        to: isTall ? head + (above ? 8 : 42) : 'middle',
+        to: () => (isTall() ? headEnd(id) + (above ? 8 : 42) : 'middle'),
         part: () => {
           const rows = ends();
           const [firstRow, lastRow] = [rows[0], rows.at(-1)];
-          if (isTall || !firstRow || !lastRow) return firstRow ?? null;
+          if (isTall() || !firstRow || !lastRow) return firstRow ?? null;
           const range = document.createRange();
           range.setStartBefore(firstRow);
           range.setEndAfter(lastRow);
@@ -654,7 +662,7 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
 
   const goToFile = (id: string): void => {
     latest.current.near.goTo(latest.current.items.find((piece) => piece.file === id)?.key ?? '', {
-      to: edge(),
+      to: edge,
     });
   };
   const goTo = (place: FilePlace, lines?: CodeRange, side: DiffSide = 'new'): boolean => {
@@ -672,7 +680,8 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
     if (span) show(file.id, span, true);
     else {
       goToFile(file.id);
-      wanted.current = { file: file.id, lines, side, top: viewOf()?.scrollTop ?? 0 };
+      const top = latest.current.near.isShown() ? viewOf()?.scrollTop : undefined;
+      wanted.current = { file: file.id, lines, side, top };
     }
     return true;
   };
@@ -696,9 +705,12 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
     new Map(Array.from(latest.current.plan.files.keys(), (id, at) => [id, at]));
 
   const runs = useRef<{ plan: CodePlan; list: readonly { file: string; span: Span }[] }>(undefined);
-  const lastRun = useRef<{ file: string; at: number; top: number }>(undefined);
+  /** The last change that it went to, and the place of the view there. A view that nobody sees has no place yet. */
+  const lastRun = useRef<{ file: string; at: number; place: NearPlace | undefined }>(undefined);
   const nextChange = (step: 1 | -1 = 1): boolean => {
-    const { plan: present } = latest.current;
+    const { plan: present, near: own } = latest.current;
+    // The view can show again just now. Then it is at its old place first.
+    own.isShown();
     if (runs.current?.plan !== present)
       runs.current = {
         plan: present,
@@ -710,10 +722,10 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
     const order = orderOf();
     // After a jump, the change stands in the middle, and not at the start of the view.
     const last = lastRun.current;
-    const seen = latest.current.items[(latest.current.near.inView() ?? near.range).first];
+    const seen = latest.current.items[(own.inView() ?? near.range).first];
     // A complete file can have only lines that are gone.
     const read = readerLine() ?? (seen && { file: seen.file, at: 0 });
-    const reader = last && Math.abs(last.top - (viewOf()?.scrollTop ?? 0)) < 2 ? last : read;
+    const reader = last && (!last.place || isPlace(last.place, own.place())) ? last : read;
     if (!reader) return false;
     const way = ({ file, span }: (typeof list)[number]): number =>
       (order.get(file) ?? 0) - (order.get(reader.file) ?? 0) || span[0] - reader.at;
@@ -725,7 +737,8 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
     if (!next) return false;
     const isCode = present.files.get(next.file)?.isCode;
     show(next.file, next.span, true, undefined, isCode ? startOf(next.file, next.span[0]) : undefined);
-    lastRun.current = { file: next.file, at: next.span[0], top: viewOf()?.scrollTop ?? 0 };
+    const place = own.isShown() ? own.place() : undefined;
+    lastRun.current = { file: next.file, at: next.span[0], place };
     return true;
   };
 
@@ -838,6 +851,7 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
     const seen = own.inView();
     const view = viewOf();
     if (!seen || !view) return;
+    if (lastRun.current && own.isShown()) lastRun.current.place ??= own.place();
     if (!small) visit.keepPlace(own.isAtStart() ? undefined : own.place());
     const inView = list.slice(seen.first, seen.end);
     const [reads] = inView.flatMap((piece) => present.files.get(piece.file) ?? []);
@@ -936,7 +950,7 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
     if (!jump || !span) return;
     wanted.current = undefined;
     // The reader did not go to a different place in the meantime.
-    if (Math.abs((near.view.current?.scrollTop ?? 0) - jump.top) < 2)
+    if (jump.top === undefined || Math.abs((near.view.current?.scrollTop ?? 0) - jump.top) < 2)
       queueMicrotask(() => show(jump.file, span, true));
     // oxlint-disable-next-line react/exhaustive-deps -- only a new list can bring the line
   }, [plan]);

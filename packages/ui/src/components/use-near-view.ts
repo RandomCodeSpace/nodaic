@@ -60,6 +60,8 @@ export interface NearControl {
   place: () => NearPlace;
   /** The items in view, or nothing while the list moves. */
   inView: () => NearRange | undefined;
+  /** Somebody sees the list. If it was hidden until now, it goes to the place of the reader first. */
+  isShown: () => boolean;
 }
 
 export interface NearList<View extends HTMLElement, Body extends HTMLElement> {
@@ -242,6 +244,7 @@ export function useNearView<
       if (link.isAtStart()) link.engine?.toStart();
     },
     isAtStart: () => link.isAtStart(),
+    isShown: () => link.engine?.isShown() ?? true,
     place: () => link.engine?.place() ?? { end: true },
     inView: () => (link.engine ? link.engine.inView() : { first: 0, end: latest.current.items.length }),
   }));
