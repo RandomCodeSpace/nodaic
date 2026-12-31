@@ -158,18 +158,17 @@ describe('a row that left the list', () => {
     ]);
   });
 
-  test('is a normal row again as soon as the data has it at its place', () => {
+  test('is a normal row again as soon as the data has it at its place or at a new one', () => {
     const left = leaves(whole, 'd', true);
     expect(isBack(without('d'), left)).toBe(false);
-    expect(
-      isBack(
-        [
-          { ...pins, rows: [row('p'), row('d')] },
-          { ...rest, rows: [] },
-        ],
-        left,
-      ),
-    ).toBe(false);
+    const moved = [
+      { ...pins, rows: [row('p'), row('d')] },
+      { ...rest, rows: [] },
+    ];
+    // It was there when the person took it back, so the data did not answer yet.
+    expect(isBack(moved, { ...left, from: 'pins' })).toBe(false);
+    // It was nowhere then, so this is its new place.
+    expect(isBack(moved, left)).toBe(true);
     expect(isBack(whole, left)).toBe(true);
     expect(withLeft(whole, [left])).toBe(whole);
   });
