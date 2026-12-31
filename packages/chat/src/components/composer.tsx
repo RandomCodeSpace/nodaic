@@ -210,7 +210,12 @@ type Files =
       /** Takes no files now, and says why, for example "This model reads only text". */
       filesOff?: string | undefined;
     }
-  | { onFiles?: undefined; accept?: undefined; filesOff?: undefined };
+  | {
+      onFiles?: undefined;
+      accept?: undefined;
+      /** Without `onFiles`, there is no button for files. A drop and a paste of files then say why nothing happens. */
+      filesOff?: string | undefined;
+    };
 
 export type ComposerProps = ComposerBase & Line & Draft & Answer & Permission & Files;
 
@@ -348,9 +353,11 @@ export const Composer = withRef(function Composer(
     send(way);
   };
 
+  /** Also to refuse it: without this, the browser would leave the page and open the file. */
+  const takesDrop = Boolean(onFiles ?? filesOff);
   const attach = (files: FileList | null | undefined): boolean => {
-    if (!onFiles || !files || files.length === 0) return false;
-    if (filesOff || disabled) setTried('files');
+    if (!takesDrop || !files || files.length === 0) return false;
+    if (!onFiles || filesOff || disabled) setTried('files');
     else onFiles([...files]);
     return true;
   };
@@ -365,8 +372,7 @@ export const Composer = withRef(function Composer(
   };
 
   const over = (event: DragEvent): void => {
-    if (!onFiles || !event.dataTransfer.types.includes('Files')) return;
-    // Without this, the browser would leave the page and open the file.
+    if (!takesDrop || !event.dataTransfer.types.includes('Files')) return;
     event.preventDefault();
     if (filesOff || disabled) event.dataTransfer.dropEffect = 'none';
     // The note must not ask for files if the field is off.

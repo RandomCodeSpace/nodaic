@@ -500,6 +500,23 @@ test('a note keeps each space', async () => {
   expect(await width('git  push')).toBeGreaterThan(await width('git push'));
 });
 
+test('a question without files refuses a drop, without a button', async () => {
+  await render(<Asks filesOff="An answer takes no files." />);
+  expect(document.querySelector('.nd-composer input[type=file]')).toBeNull();
+  expect(find('.nd-composer-foot').querySelectorAll('button')).toHaveLength(2);
+  const files = new DataTransfer();
+  files.items.add(new File(['a'], 'a.txt'));
+  const drag = (kind: string): boolean =>
+    find('.nd-composer').dispatchEvent(
+      new DragEvent(kind, { dataTransfer: files, bubbles: true, cancelable: true }),
+    );
+  // `false`: the browser does not open the file.
+  expect(drag('dragover')).toBe(false);
+  await expect.element(page.getByText('An answer takes no files.')).toBeVisible();
+  expect(drag('drop')).toBe(false);
+  await expect.element(page.getByText('An answer takes no files.')).toBeVisible();
+});
+
 const edge = (): string => getComputedStyle(find('.nd-composer-above')).backgroundImage;
 
 test('a line stands above the buttons only while a question without a text scrolls', async () => {

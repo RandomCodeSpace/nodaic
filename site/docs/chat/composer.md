@@ -116,7 +116,7 @@ Set `onFiles` to take files from a button, a drop or a paste. Show the files tha
 [Files that wait](../../examples/composer/files.tsx)
 
 A note is over the field while the user drags a file over it. If the composer takes no files now, say why in
-`filesOff`. A paste with a text and a picture gives the text to the field and the picture to `onFiles`.
+`filesOff`. Without `onFiles`, there is no button, and only a drop or a paste of files says it. A paste with a text and a picture gives the text to the field and the picture to `onFiles`.
 
 ## Show something above the text
 
