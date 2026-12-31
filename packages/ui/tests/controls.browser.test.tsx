@@ -392,6 +392,42 @@ test('some codes stand on one ground with one empty space, and each is readable'
 });
 
 test.runIf(chromium)(
+  'with the colors of the system, a field with a fault has an edge of its own',
+  async () => {
+    await cdp().send('Emulation.setEmulatedMedia', {
+      features: [{ name: 'forced-colors', value: 'active' }],
+    });
+    onTestFinished(async () => {
+      await cdp().send('Emulation.setEmulatedMedia', { features: [] });
+    });
+    const fields: Record<string, ReactElement> = {
+      '.nd-input': <ui.TextInput />,
+      textarea: <ui.TextArea />,
+      '.nd-search > input': <ui.SearchInput label="Search" />,
+      '.nd-frame input': (
+        <ui.InputGroup end="EUR">
+          <ui.TextInput />
+        </ui.InputGroup>
+      ),
+      select: <ui.Select options={days} />,
+      '.nd-path-input': <ui.PathField label="Path" value="/home" onValueChange={() => undefined} />,
+      '.nd-pin-box': <ui.PinInput />,
+      '[role=radiogroup]': <ui.RadioGroup options={days} />,
+    };
+    const screen = await render(<></>);
+    for (const [selector, field] of Object.entries(fields))
+      for (const error of [undefined, 'Not correct']) {
+        await screen.rerender(
+          <ui.Field label="Name" error={error}>
+            {field}
+          </ui.Field>,
+        );
+        expect(style(selector).outlineStyle, selector).toBe(error ? 'dashed' : 'none');
+      }
+  },
+);
+
+test.runIf(chromium)(
   'with the colors of the system, a control that is on has the color of a choice',
   async () => {
     await cdp().send('Emulation.setEmulatedMedia', {

@@ -22,6 +22,12 @@
 
     & > :is([aria-invalid='true'], :user-invalid) ~ .nd-pin-box {
       box-shadow: inset 0 0 0 1.5px var(--nd-danger);
+
+      /* The input itself cannot be seen: `base.css`. */
+      @media (forced-colors: active) {
+        outline: 2px dashed;
+        outline-offset: -2px;
+      }
     }
 
     & > :disabled ~ .nd-pin-box {

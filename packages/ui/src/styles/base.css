@@ -83,6 +83,14 @@
 }
 
 @layer nodaic.parts {
+  /* With the colors of the system, no field has its red edge. So a field with a fault has an edge of its own. */
+  @media (forced-colors: active) {
+    .nd:is([aria-invalid='true'], :user-invalid):not(:focus-visible) {
+      outline: 2px dashed;
+      outline-offset: -2px;
+    }
+  }
+
   /* The room in a scroll bar where its mark goes from the top to the end: `scroll-mark.ts`. */
   .nd-bar-mark {
     position: fixed;
