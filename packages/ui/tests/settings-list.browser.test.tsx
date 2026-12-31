@@ -2,7 +2,7 @@ import { useState, type ReactElement } from 'react';
 import { beforeEach, describe, expect, onTestFinished, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
-import { Button, List, ListCell, ListItem } from '../src/index.ts';
+import { Button, GitBranchIcon, List, ListCell, ListItem } from '../src/index.ts';
 import { finger, small } from './finger.ts';
 import { expectNoFaults, setLook } from './setup.ts';
 
@@ -110,6 +110,36 @@ describe('a list with columns', () => {
     const [title, state] = [all('.nd-list-title')[0], all('.nd-list-cell[data-width="l"]')[0]];
     expect(state?.getBoundingClientRect().left).toBe(title?.getBoundingClientRect().left);
     await expectNoFaults();
+  });
+
+  test.each([736, 640, 360, 320])('a long button leaves room for the title, in %s px', async (width) => {
+    await page.viewport(width, 700);
+    await render(
+      <List columns aria-label="Branches">
+        <ListItem
+          mark={<GitBranchIcon />}
+          title="Verification settings"
+          cells={
+            <>
+              <ListCell width="l">Not saved</ListCell>
+              <ListCell width="s" numeric>
+                1 GB
+              </ListCell>
+            </>
+          }
+          actions={<Button size="small">Überprüfungsschranke für Arbeitsverzeichnisse</Button>}
+        >
+          app/verification
+        </ListItem>
+      </List>,
+    );
+    expect(all('.nd-list-body')[0]?.offsetWidth).toBeGreaterThanOrEqual(128);
+    expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(width);
+    const [item, action] = [...all('.nd-list-item'), ...all('.nd-button')].map((one) =>
+      one.getBoundingClientRect(),
+    );
+    expect(action?.right).toBeLessThanOrEqual((item?.right ?? 0) + 0.5);
+    expect(all('.nd-button')[0]?.scrollWidth).toBeLessThanOrEqual(all('.nd-button')[0]?.offsetWidth ?? 0);
   });
 
   test('the safe button stands where the first press was, and the focus goes there and back', async () => {

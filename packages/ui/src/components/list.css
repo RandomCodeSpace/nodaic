@@ -220,11 +220,12 @@
   .nd-list[data-columns] {
     container: nd-list / inline-size;
     display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    /* A long button breaks its words before the title has less than this. */
+    grid-template-columns: auto minmax(8rem, 1fr) auto auto;
 
     & > .nd-list-item {
       display: grid;
-      grid-template-columns: auto minmax(0, 1fr) auto minmax(5.5rem, auto);
+      grid-template-columns: auto minmax(8rem, 1fr) auto minmax(5.5rem, auto);
       grid-column: 1 / -1;
       /* 52 px with the space around it. The line keeps this height while a question is below it. */
       grid-template-rows: minmax(2.5rem, auto);
@@ -389,6 +390,7 @@
         grid-area: auto / 3 / auto / -1;
         min-inline-size: 0;
         margin-block: 0;
+        overflow-wrap: anywhere;
       }
 
       & > .nd-asks {
