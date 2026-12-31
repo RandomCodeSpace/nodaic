@@ -123,8 +123,12 @@ describe('a history in pages', () => {
     expect(count).toBeLessThanOrEqual(6);
     await wait(500);
     expect(onAsk).toHaveBeenCalledTimes(count);
+    // The reader goes down, and the pages that they left do not come back by themselves.
+    onAsk.mockClear();
     await turnWheel(100);
-    await expect.poll(() => onAsk.mock.lastCall).toEqual(['newer']);
+    await expect.poll(() => onAsk.mock.calls.length).toBeGreaterThan(0);
+    await wait(500);
+    expect(new Set(onAsk.mock.calls.map(([side]) => String(side)))).toEqual(new Set(['newer']));
   });
 
   test('a page that the application did not load comes again only when the reader goes on', async () => {

@@ -61,7 +61,10 @@ export class Reader {
     older: undefined,
     newer: undefined,
   };
-  /** A short list gets pages only from this side. With both, an application that keeps some pages would never end. */
+  /**
+   * A short list gets pages only from this side: the one that the reader went to last. With both, an application that keeps some
+   * pages would never end.
+   */
   #fills: Side | undefined;
   #goal: Side | undefined;
 
@@ -86,6 +89,7 @@ export class Reader {
   }
   go(side: Side): void {
     this.#went[side] = performance.now();
+    this.#fills = side;
     const asked = this.#asked[side];
     if (asked && performance.now() - asked.time > soon) this.answered(side);
   }
