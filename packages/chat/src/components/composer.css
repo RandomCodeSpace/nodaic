@@ -103,14 +103,16 @@
   }
 
   /*
-   * Without such a place, only the window gives a limit. So much of it is for the other parts of the field and for what is
-   * around it. In a narrow field, there are two lines of buttons.
+   * The pane around it gives the limit, if it is a container with a size, or else the window. With the keyboard of a phone, less
+   * of it can be in view. So much of it is for the other parts of the field and for what is around it. In a narrow field, there
+   * are two lines of buttons.
    */
   .nd-composer[data-ask] > :is(.nd-live, .nd-composer-above) {
-    --nd-composer-room: calc(var(--nd-composer-view, 100dvh) - 12rem);
+    --nd-composer-place: min(var(--nd-composer-view, 100cqh), 100cqh);
+    --nd-composer-room: calc(var(--nd-composer-place) - 12rem);
 
     @container (inline-size < 36rem) {
-      --nd-composer-room: calc(var(--nd-composer-view, 100dvh) - 17rem);
+      --nd-composer-room: calc(var(--nd-composer-place) - 17rem);
     }
   }
 
@@ -131,7 +133,10 @@
     scrollbar-width: thin;
 
     .nd-composer[data-ask] > & {
-      max-block-size: max(4rem, min(var(--nd-composer-view, 100dvh) * 0.6, var(--nd-composer-room)));
+      max-block-size: max(
+        4rem,
+        min(var(--nd-composer-place) * var(--nd-ask-share, 0.45), var(--nd-composer-room))
+      );
     }
 
     @container (inline-size < 36rem) {

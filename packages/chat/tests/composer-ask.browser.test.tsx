@@ -417,6 +417,33 @@ describe('with `inline`, the text of a question', () => {
   });
 });
 
+describe('the height of a high question', () => {
+  const part = (): number => find('.nd-composer-above').getBoundingClientRect().height;
+  const asks = <Asks ask={{ question: lines }} />;
+
+  test('is 45 % of the window, or the share of the application', async () => {
+    await page.viewport(900, 800);
+    await render(asks);
+    expect(part()).toBeCloseTo(360, 0);
+    find('.nd-composer').style.setProperty('--nd-ask-share', '0.3');
+    expect(part()).toBeCloseTo(240, 0);
+  });
+
+  test('is a part of the pane, and with a keyboard of what is in view', async () => {
+    await page.viewport(900, 1000);
+    await render(
+      <Place height={600} sized>
+        {asks}
+      </Place>,
+    );
+    expect(part()).toBeCloseTo(270, 0);
+    find('.nd-composer').style.setProperty('--nd-composer-view', '500px');
+    expect(part()).toBeCloseTo(225, 0);
+    find('.nd-composer').style.setProperty('--nd-composer-view', '900px');
+    expect(part()).toBeCloseTo(270, 0);
+  });
+});
+
 const edge = (): string => getComputedStyle(find('.nd-composer-above')).backgroundImage;
 
 test('a line stands above the buttons only while a question without a text scrolls', async () => {

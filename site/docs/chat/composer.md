@@ -125,11 +125,14 @@ A note is over the field while the user drags a file over it. If the composer ta
 ## Ask a question
 
 `ask` is one form for each question: a permission, a choice, a form, a password or a plan. Set `question` to the content.
-It takes up to 60 % of the window and scrolls in itself. Say in `live` who asks and for what: a screen reader says these words when
+It takes up to 45 % of the height of its place and scrolls in itself. Say in `live` who asks and for what: a screen reader says these words when
 a new question comes, and they are the name of the group of buttons.
 
 The field is never higher than the place that it has, so the buttons stay in view. This place is the `dock` of a `Conversation`, or
 an element with a height of its own. In an element without a height, only the window is the limit.
+
+The 45 % are of the nearest container with a size, for example a pane with `container-type: size`, or else of the window. For a
+different part, set `--nd-ask-share` in your CSS, on the field or on an element around it, for example `--nd-ask-share: 0.6`.
 
 [A choice, or an own answer](../../examples/composer/question.tsx)
 
