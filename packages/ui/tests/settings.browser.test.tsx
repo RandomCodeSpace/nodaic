@@ -8,6 +8,7 @@ import {
   Field,
   Question,
   Segmented,
+  Select,
   Setting,
   SettingGroup,
   TextInput,
@@ -304,6 +305,23 @@ describe('Setting', () => {
       );
     });
     expect(tall).toEqual(normal);
+  });
+
+  test('a value that is too long for its control does not move it from the edge', async () => {
+    await render(
+      <SettingGroup>
+        <Setting title="Model" help="For new runs.">
+          <Select
+            defaultValue="a"
+            options={[{ value: 'a', label: 'provider/a-very-long-name-of-a-model-of-20261231' }]}
+          />
+        </Setting>
+      </SettingGroup>,
+    );
+    const [select, group] = [...all('.nd-select'), ...all('.nd-settings')].map(
+      (one) => one.getBoundingClientRect().right,
+    );
+    expect(select).toBeCloseTo(group ?? 0, 0);
   });
 
   test('a row without a help keeps its height too', async () => {

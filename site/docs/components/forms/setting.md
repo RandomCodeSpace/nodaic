@@ -39,7 +39,8 @@ fault. Each press calls `onCheckedChange`. The last one counts, so let an older 
 
 ## Give a different control
 
-For a setting that is on or off, do not give a `Switch`: the setting has its own. Give another control as the child. It gets the title as its name, and the help as its description. The title and the help stay together at the top of a tall control. If the control turns off because
+For a setting that is on or off, do not give a `Switch`: the setting has its own. Give another control as the child. It gets the title as its name, and the help as its description. The title and the help stay together at the top of a tall control. A `Select` is up to 320 px wide, and a longer value takes a second
+line. If the control turns off because
 of a rule, set its `disabled` too.
 
 [A choice and a list](../../../examples/setting/controls.tsx)
