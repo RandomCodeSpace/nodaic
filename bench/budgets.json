@@ -226,7 +226,7 @@
     "Stat": { "elements": 7, "pieces": 1 },
     "StateIcon": { "elements": 2 },
     "Step": { "elements": 11, "pieces": 7 },
-    "StepList": { "elements": 71, "pieces": 21 },
+    "StepList": { "elements": 82, "pieces": 22 },
     "StepPause": { "elements": 3 },
     "Steps": { "elements": 20, "pieces": 4 },
     "StopTrack": { "elements": 21, "listeners": 3, "shared": 1, "pieces": 7 },
@@ -268,7 +268,7 @@
     }
   },
   "css": {
-    "chat": { "rules": 686, "selectors": 940, "has": 35, "general": 209 },
+    "chat": { "rules": 722, "selectors": 981, "has": 37, "general": 209 },
     "dates": { "rules": 62, "selectors": 75, "general": 15 },
     "graph": { "rules": 384, "selectors": 613, "has": 3, "general": 298 },
     "table": { "rules": 118, "selectors": 152, "has": 1, "general": 59 },
