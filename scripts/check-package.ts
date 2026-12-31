@@ -90,8 +90,8 @@ function application(react: string, types: string): void {
   if (actual !== cliVersion) throw new Error(`Expected ${cliVersion}, got ${actual}.`);
   run(folder, ['exec', 'nodaic', 'build']);
   const page = readFileSync(join(folder, 'dist/index.html'), 'utf8');
-  // esbuild makes one file of the examples. If a part loads later, it starts a shared file only for an index with
-  // side effects (see `sideEffects` of `ui`). Without that, the button is `undefined`.
+  // esbuild makes one file of the examples. If a file that loads later imports the button itself, it is `undefined`
+  // there, see `packages/ui/tests/late-parts.test.ts`.
   if (!page.includes('>Hello</button>')) throw new Error('The documentation has no example.');
 }
 

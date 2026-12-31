@@ -38,8 +38,8 @@ import { nearMemory, type NearMemory, type NearPlace } from './near-view.ts';
 import { watchClicks } from './press-guard.ts';
 import { RowInput, type RowRename } from './row-input.tsx';
 import { RowTools, rowAttribute, type ItemAction } from './row-tools.tsx';
-import type { Left, LeftList } from './rows-gone.tsx';
-import { goneRows, hasRow, type RowLeave } from './rows-left.ts';
+import type { Left, LeftList } from './rows-gone.ts';
+import { Gone, goneRows, hasRow, type RowLeave } from './rows-left.tsx';
 import { useMarks } from './rows-marks.ts';
 import {
   headKey,
@@ -611,7 +611,7 @@ export const Rows = withRef(function Rows<Label extends string>(
       {...rest}
       ref={joined}
       className={cx('nd-items', className)}
-      data-fits={fits ? '' : undefined}
+      data-fits={fits ? (pieces.length > 3 ? 'many' : 'few') : undefined}
       data-wide={isWide ? '' : undefined}
       data-marks={isMarked ? '' : undefined}
       tabIndex={-1}
@@ -747,7 +747,7 @@ function pieceOf(piece: RowPiece, now: Now, rowsIn: (title: string) => string, i
   const level = Math.min(inCard ? Math.max(piece.level - 1, 0) : piece.level, 6);
   if (now.gone && row instanceof now.gone.LeftRow)
     return (
-      <now.gone.Gone
+      <Gone
         key={key}
         row={row}
         isChild={isChild}

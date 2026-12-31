@@ -1,24 +1,13 @@
-import {
-  memo,
-  useEffect,
-  useRef,
-  type Dispatch,
-  type ReactElement,
-  type RefObject,
-  type SetStateAction,
-} from 'react';
+import { useEffect, useRef, type Dispatch, type RefObject, type SetStateAction } from 'react';
 import { announce } from './announce.ts';
-import { Button } from './button.tsx';
-import { CheckIcon } from './icons.tsx';
 import { lastInput, watchInput } from './last-input.ts';
 import type { RowLeave } from './rows-left.ts';
 import type { RowItem, RowSection, RowWide } from './rows-plan.ts';
-import { WideWords } from './rows-wide.tsx';
 import { useLayoutEffect } from './use-layout-effect.ts';
-import { useWords } from './words.tsx';
 
 // A row that leaves the list, for example because a person settled it, keeps its place and its height for some time. So no
-// other row comes under the pointer, and a person can take the press back where they made it. `rows-left.ts` loads this file.
+// other row comes under the pointer, and a person can take the press back where they made it. `rows-left.tsx` loads this file.
+// TRAP: a file that loads later must not import a module that `index.ts` exports, see `tests/late-parts.test.ts`.
 
 /** What stands in the place of the row. It has a key of its own, because the row can be in a different section now. */
 export class LeftRow implements RowItem {
@@ -92,7 +81,7 @@ function placeAfter(items: readonly { id: string }[], before: readonly string[])
   return 0;
 }
 
-const put = <Item,>(items: readonly Item[], at: number, item: Item, instead: number): readonly Item[] => [
+const put = <Item>(items: readonly Item[], at: number, item: Item, instead: number): readonly Item[] => [
   ...items.slice(0, at),
   item,
   ...items.slice(at + instead),
@@ -252,47 +241,3 @@ export function LeftWatch({ list }: { list: LeftList }): null {
   }, [lefts, setLefts, view]);
   return null;
 }
-
-/** The place of a row that left the list. */
-export const Gone = memo(function Gone({
-  row: { id, title, detail, wide: words, leave },
-  isChild,
-  level,
-  stop,
-  wide,
-}: {
-  row: LeftRow;
-  isChild: boolean;
-  level: number;
-  stop: boolean;
-  wide: boolean;
-}): ReactElement {
-  const { undo } = useWords();
-  return (
-    <li
-      className="nd-items-row nd"
-      data-child={isChild ? '' : undefined}
-      data-level={level || undefined}
-      data-gone={detail !== undefined && !isChild ? 'lines' : ''}
-      data-wide={wide ? '' : undefined}
-    >
-      {leave.icon ?? <CheckIcon />}
-      <span className="nd-items-name nd" dir="auto">
-        {title}
-      </span>{' '}
-      <span className="nd-items-detail nd" dir="auto">
-        {leave.text}
-      </span>
-      {wide ? <WideWords wide={words} isChild={isChild} /> : null}
-      <Button
-        size="small"
-        data-act="undo"
-        data-key={id}
-        aria-label={`${undo}: ${title}, ${leave.text}`}
-        tabIndex={stop ? 0 : -1}
-      >
-        {undo}
-      </Button>
-    </li>
-  );
-});

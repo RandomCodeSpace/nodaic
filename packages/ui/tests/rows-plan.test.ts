@@ -7,7 +7,7 @@ import {
   type RowPiece,
   type RowSection,
 } from '../src/components/rows-plan.ts';
-import { isBack, LeftRow, placeOf, withLeft, type Left } from '../src/components/rows-gone.tsx';
+import { isBack, LeftRow, placeOf, withLeft, type Left } from '../src/components/rows-gone.ts';
 import { holdOrder, holdRows } from '../src/components/steady-order.ts';
 
 const row = (id: string, rows?: RowItem[]): RowItem => ({ id, title: id, rows });

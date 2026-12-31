@@ -106,7 +106,7 @@ export type { RowRename } from './components/row-input.tsx';
 export * from './components/row-ground.tsx';
 export type { ItemAction } from './components/row-tools.tsx';
 export * from './components/rows.tsx';
-export type { RowLeave } from './components/rows-left.ts';
+export type { RowLeave } from './components/rows-left.tsx';
 export type {
   RowItem,
   RowLine,
