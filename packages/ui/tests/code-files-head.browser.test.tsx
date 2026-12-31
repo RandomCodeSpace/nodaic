@@ -108,7 +108,7 @@ describe('the lines', () => {
     const bars = [...document.querySelectorAll('.nd-listing-bar')].map((bar) => bar.textContent);
     expect(bars).toEqual(['9 unchanged lines · create()', '27 unchanged lines']);
     await expect.element(screen.getByText('No line end at the end of the file')).toBeVisible();
-    await expect.element(screen.getByText('2 added, 2 removed')).toBeInTheDocument();
+    await expect.element(screen.getByRole('img', { name: '2 added, 2 removed' })).toBeInTheDocument();
     expect(screen.getByRole('list', { name: 'Lines' }).element().getAttribute('translate')).toBe('no');
     // Three elements for a line: the numbers and the sign are no text, so a copy does not have them.
     expect(rows()[0]?.querySelectorAll('*')).toHaveLength(2);
@@ -168,7 +168,7 @@ describe('the lines', () => {
 const boxOf = (name: string): DOMRect =>
   document.querySelector(`.nd-listing-${name}`)?.getBoundingClientRect() ?? new DOMRect();
 const countBox = (): DOMRect =>
-  document.querySelector('.nd-diff-count')?.getBoundingClientRect() ?? new DOMRect();
+  document.querySelector('.nd-listing-sum')?.getBoundingClientRect() ?? new DOMRect();
 const middleOf = (name: string): number => boxOf(name).top + boxOf(name).height / 2;
 
 describe('the head', () => {
@@ -377,11 +377,11 @@ describe('the head', () => {
       await page.viewport(width, 700);
       await frames(2);
       expect(boxOf('bar').height, String(width)).toBe(28);
-      // The text of the bar gives way before the words of the actions. The name of an action is always there.
+      // The words of the actions give way before the text of the bar. The name of an action is always there.
       const words = button.element().querySelector('.nd-listing-act')?.getBoundingClientRect().width ?? 0;
-      expect(words > 1, String(width)).toBe(width > 352);
+      expect(words > 1, String(width)).toBe(width > 520);
       expect(button.element().getBoundingClientRect().right).toBeLessThanOrEqual(boxOf('bar').right);
-      expect(boxOf('range').width, String(width)).toBeGreaterThan(80);
+      expect(boxOf('range').width, String(width)).toBeGreaterThan(160);
       await expect.element(button).toBeVisible();
     }
     await button.click();
@@ -740,7 +740,7 @@ describe('the states', () => {
     const screen = await render(<One path="a" state="cut" hunks={small} added={9000} removed={1} />);
     await expect.element(screen.getByText(/^This diff is too large/)).toBeVisible();
     await expect.element(screen.getByText(/^The diff continues/)).toBeVisible();
-    await expect.element(screen.getByText('+9,000')).toBeVisible();
+    await expect.element(screen.getByRole('img', { name: '9,000 added, 1 removed' })).toBeVisible();
   });
 });
 
@@ -768,4 +768,42 @@ describe('the bar of a hunk', () => {
     await expect.element(screen.getByRole('tooltip')).toHaveTextContent('Another part is being reverted');
     await expectNoFaults();
   });
+});
+
+const undoAndStage = (): readonly CodeFilesAction[] => [
+  { label: 'Undo this part', icon: <CloseIcon />, onClick: vi.fn() },
+  { label: 'Stage', onClick: vi.fn() },
+];
+const undo = (): readonly CodeFilesAction[] => [{ label: 'Undo', onClick: vi.fn() }];
+const elementsIn = (name: string): number =>
+  document.querySelector(`.nd-listing-${name}`)?.querySelectorAll('*').length ?? 99;
+
+test('the title of a hunk has the room of the words of its actions on a phone', async () => {
+  await page.viewport(390, 700);
+  const title = 'function part0';
+  const [first] = small;
+  await render(<One path="a" hunks={first ? [{ ...first, title }] : []} hunkActions={undoAndStage} />);
+  const range = document.querySelector('.nd-listing-range');
+  expect(range?.textContent).toBe('9 unchanged lines · function part0');
+  expect(range?.scrollWidth).toBeLessThanOrEqual(range?.clientWidth ?? 0);
+  await expect.element(page.getByRole('button', { name: 'Undo this part' })).toBeVisible();
+});
+
+test('a head and the bar of a hunk have few elements', async () => {
+  await render(
+    <One
+      path="packages/server/session-store.test.tsx"
+      hunks={small}
+      added={12}
+      removed={3}
+      hunkActions={undo}
+    />,
+  );
+  expect(elementsIn('head')).toBeLessThanOrEqual(11);
+  expect(elementsIn('bar')).toBeLessThanOrEqual(3);
+  const sum = document.querySelector('.nd-listing-sum') ?? document.body;
+  expect([getComputedStyle(sum, '::before').content, getComputedStyle(sum, '::after').content]).toEqual([
+    '"+12"',
+    '"−3"',
+  ]);
 });

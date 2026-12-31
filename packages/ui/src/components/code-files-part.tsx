@@ -266,58 +266,58 @@ function Bar({
     );
   const count = Math.min(before, moreLines);
   return (
-    <div role="listitem" className="nd-listing-bar nd" {...place}>
-      <div className="nd-listing-hunk nd" translate="yes">
-        <span className="nd-listing-range nd">
-          {facts.join(separator)}
-          {title === '' ? null : (
-            <>
-              {facts.length > 0 ? separator : null}
-              <span className="nd-listing-title nd" translate="no">
-                {title}
-              </span>
-            </>
-          )}
-        </span>
-        {actions.length > 0 || (hasMore && count > 0) ? (
-          <span className="nd-listing-actions nd">
-            {hasMore && count > 0 ? (
-              <Button
-                size="tiny"
-                variant="quiet"
-                tone="neutral"
-                onClick={() => host.loadMore(path, fresh - count, fresh - 1)}
-              >
-                {words.diffMore(count)}
-              </Button>
-            ) : null}
-            {actions.map(({ label, icon, busy = false, offReason }) => {
-              const button = (
-                <Button
-                  key={label}
-                  size="tiny"
-                  variant="quiet"
-                  tone="neutral"
-                  title={icon ? label : undefined}
-                  busy={busy}
-                  disabled={Boolean(offReason)}
-                  onClick={() => host.runAction(path, index, label)}
-                >
-                  {icon}
-                  {icon ? <span className="nd-listing-act nd">{label}</span> : label}
-                </Button>
-              );
-              return offReason ? (
-                <Tooltip key={label} text={offReason} openOnPress>
-                  {button}
-                </Tooltip>
-              ) : (
-                button
-              );
-            })}
-          </span>
-        ) : null}
-      </div>
+    <div
+      role="listitem"
+      className="nd-listing-bar nd"
+      translate="yes"
+      data-nd-tools={actions.length > 0 || (hasMore && count > 0) ? '' : undefined}
+      {...place}
+    >
+      <span className="nd-listing-range nd">
+        {facts.join(separator)}
+        {title === '' ? null : (
+          <>
+            {facts.length > 0 ? separator : null}
+            <span className="nd-listing-title nd" translate="no">
+              {title}
+            </span>
+          </>
+        )}
+      </span>
+      {hasMore && count > 0 ? (
+        <Button
+          size="tiny"
+          variant="quiet"
+          tone="neutral"
+          onClick={() => host.loadMore(path, fresh - count, fresh - 1)}
+        >
+          {words.diffMore(count)}
+        </Button>
+      ) : null}
+      {actions.map(({ label, icon, busy = false, offReason }) => {
+        const button = (
+          <Button
+            key={label}
+            size="tiny"
+            variant="quiet"
+            tone="neutral"
+            title={icon ? label : undefined}
+            busy={busy}
+            disabled={Boolean(offReason)}
+            onClick={() => host.runAction(path, index, label)}
+          >
+            {icon}
+            {icon ? <span className="nd-listing-act nd">{label}</span> : label}
+          </Button>
+        );
+        return offReason ? (
+          <Tooltip key={label} text={offReason} openOnPress>
+            {button}
+          </Tooltip>
+        ) : (
+          button
+        );
+      })}
     </div>
   );
 }

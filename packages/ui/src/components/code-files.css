@@ -157,11 +157,6 @@
     & :is(.nd-cut-name-folder, .nd-full-name-folder) {
       font-weight: 400;
     }
-
-    /* It stands on the line of the name, also with letters of a different font. */
-    & .nd-diff-count {
-      padding: 0;
-    }
   }
 
   /*
@@ -206,16 +201,44 @@
     display: flex;
     flex: 0 1 auto;
     align-items: baseline;
-    gap: 0.5rem;
     min-inline-size: 0;
     max-inline-size: 100%;
+
+    & > .nd-listing-sum {
+      margin-inline-start: 0.5rem;
+    }
   }
 
   /* A copy takes the hidden name. */
   .nd-listing-names > .nd-cut-name-folder,
-  .nd-listing-own > .nd-cut-name-own {
+  .nd-listing-own > .nd-cut-name-start,
+  .nd-listing-own > .nd-cut-name-end {
     -webkit-user-select: none;
     user-select: none;
+  }
+
+  /* The numbers of a `DiffCount`. They stand on the line of the name, also with letters of a different font. */
+  .nd-listing-sum {
+    display: inline-flex;
+    flex: none;
+    gap: 0.25rem;
+    font-family: var(--nd-font);
+    font-size: var(--nd-text-s);
+    font-weight: var(--nd-weight-medium);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+
+    &[data-nd-plus]::before {
+      content: attr(data-nd-plus);
+      color: var(--nd-added);
+      direction: ltr;
+    }
+
+    &[data-nd-minus]::after {
+      content: attr(data-nd-minus);
+      color: var(--nd-removed);
+      direction: ltr;
+    }
   }
 
   /* A file with a new name: a person must be able to read both paths completely, also on a phone. */
@@ -483,7 +506,6 @@
 
   /* 20 lines. All of them are as wide as the longest line of the file, also while that one is not in the page. */
   .nd-listing-slice,
-  .nd-listing-bar,
   .nd-listing-place,
   .nd-listing-notes,
   .nd-listing-gone {
@@ -778,7 +800,7 @@
   }
 
   .nd-listing-box[data-nd-mode='side'] .nd-listing-inner,
-  .nd-listing-box[data-nd-mode='side'] .nd-listing-hunk {
+  .nd-listing-box[data-nd-mode='side'] .nd-listing-bar {
     box-sizing: border-box;
     position: sticky;
     inset-inline-start: 0;
@@ -823,22 +845,34 @@
 
   /* Where a hunk is. It starts on the line of the path and of the numbers. */
   .nd-listing-bar {
-    background: color-mix(in srgb, var(--nd-fill) 60%, transparent);
-    color: var(--nd-dim);
-  }
-
-  .nd-listing-hunk {
     container-type: inline-size;
     display: flex;
     align-items: center;
-    gap: 0.75rem;
+    gap: 0.125rem;
     min-block-size: 1.75rem;
     padding-inline: 0.75rem 0.5rem;
+    background: color-mix(in srgb, var(--nd-fill) 60%, transparent);
+    color: var(--nd-dim);
+
+    @media (pointer: coarse) {
+      &[data-nd-tools] {
+        /* An icon alone has 44 px in both directions. */
+        gap: 1rem;
+        min-block-size: 2.75rem;
+        padding-inline-end: 0.75rem;
+      }
+    }
+
+    /* The row is at most 4 px higher than its buttons, and the browser cuts what is outside of a slice of lines. */
+    & > .nd-button:focus-visible {
+      outline-offset: -2px;
+    }
   }
 
   .nd-listing-range {
     flex: 1;
     min-inline-size: 0;
+    margin-inline-end: 0.625rem;
     overflow: hidden;
     padding-block-start: var(--nd-nudge);
     font-family: var(--nd-font);
@@ -855,29 +889,8 @@
     font-size: 0.96em;
   }
 
-  .nd-listing-actions {
-    display: flex;
-    flex: none;
-    align-items: center;
-    gap: 0.125rem;
-    font-family: var(--nd-font);
-    user-select: none;
-
-    @media (pointer: coarse) {
-      /* An icon alone has 44 px in both directions. */
-      gap: 1rem;
-      min-block-size: 2.75rem;
-      padding-inline-end: 0.25rem;
-    }
-
-    /* The row is at most 4 px higher than its buttons, and the browser cuts what is outside of a slice of lines. */
-    & .nd-button:focus-visible {
-      outline-offset: -2px;
-    }
-  }
-
-  /* The words of an action with an icon. The text of the bar gives way before them. */
-  @container (width < 20.5rem) {
+  /* The words of an action with an icon give way first, because the bar says where the reader is. */
+  @container (width < 30rem) {
     .nd-listing-act {
       position: absolute;
       inline-size: 1px;

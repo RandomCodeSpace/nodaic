@@ -22,7 +22,7 @@ export const styleFiles = {
     'choice-popup': 'base choice-list icons kbd popup row row-input spinner',
     code: 'base',
     'code-block': 'base code-token copy-button tone',
-    'code-files': 'base button code-token diff-count dot file-name flash icons note skeleton tag tone tooltip visually-hidden',
+    'code-files': 'base button code-token dot file-name flash icons note skeleton tag tone tooltip visually-hidden',
     'code-token': 'base',
     'color-choice': 'base mark-choice radio-group visually-hidden',
     'color-input': 'base field input-group',

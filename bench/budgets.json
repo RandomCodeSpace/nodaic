@@ -22,7 +22,7 @@
     "Code": { "elements": 1 },
     "CodeBlock": { "elements": 7, "shared": 2, "pieces": 2, "observed": 2 },
     "CodeFiles": {
-      "elements": 48,
+      "elements": 46,
       "listeners": 7,
       "shared": 4,
       "pieces": 8,
@@ -274,7 +274,7 @@
     "table": { "rules": 118, "selectors": 152, "has": 1, "general": 59 },
     "table, answer": { "rules": 75, "selectors": 80, "general": 13 },
     "table, cells": { "rules": 19, "selectors": 20, "general": 1 },
-    "ui": { "rules": 2614, "selectors": 3133, "has": 116, "general": 666 },
+    "ui": { "rules": 2615, "selectors": 3133, "has": 116, "general": 666 },
     "ui, paper": { "rules": 4, "selectors": 8, "general": 8 },
     "ui, transit": { "rules": 3, "selectors": 6, "general": 2 }
   }

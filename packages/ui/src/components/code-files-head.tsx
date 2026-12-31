@@ -1,8 +1,9 @@
+/* oxlint-disable jsx-a11y/prefer-tag-over-role -- the counts are a text from CSS, and no picture file */
+
 import type { ReactElement, ReactNode } from 'react';
 import type { CodeFile, FilePlan } from './code-files-plan.ts';
 import type { CodeFilesWords } from './code-files-words.ts';
 import { useCountText } from './count-text.ts';
-import { DiffCount } from './diff-count.tsx';
 import type { DiffStatus } from './diff-parse.ts';
 import { Dot } from './dot.tsx';
 import { cutName, EdgeFolder, FileName, FullName } from './file-name.tsx';
@@ -43,7 +44,7 @@ export function FileHead({
   );
   const moved = oldPath !== undefined && oldPath !== '' && oldPath !== path;
   // They stand directly behind the name, because they are about this file. `aside` is alone at the end.
-  const counts = <DiffCount added={added} removed={removed} />;
+  const counts = <Counts added={added} removed={removed} words={words} />;
   const more = aside?.(file);
   return (
     <div className="nd-listing-head nd">
@@ -100,6 +101,32 @@ export function FileHead({
   );
 }
 
+/** The numbers of a `DiffCount` in one element. A page can have the heads of many files. */
+function Counts({
+  added,
+  removed,
+  words,
+}: {
+  added: number;
+  removed: number;
+  words: CodeFilesWords;
+}): ReactElement | null {
+  const text = useCountText();
+  const [plus, minus] = [added > 0, removed > 0];
+  if (!plus && !minus) return null;
+  return (
+    <span
+      role="img"
+      aria-label={[plus && words.diffLinesAdded(added), minus && words.diffLinesRemoved(removed)]
+        .filter(Boolean)
+        .join(', ')}
+      className="nd-listing-sum nd"
+      data-nd-plus={plus ? `+${text(added)}` : undefined}
+      data-nd-minus={minus ? `−${text(removed)}` : undefined}
+    />
+  );
+}
+
 /**
  * The path and its counts in one line. The attribute has the shortest form that a person can use: the name without its folder,
  * and the counts. CSS takes its width to know if the head needs a second line.
@@ -130,10 +157,14 @@ function OneName({
         <span className="nd-hidden nd">{path}</span>
         {folder === '' ? null : <EdgeFolder folder={folder} />}
         <span className="nd-listing-own nd">
-          <span className="nd-cut-name-own nd" aria-hidden="true">
-            <span className="nd-cut-name-start nd">{start}</span>
-            {end === '' ? null : <span className="nd-cut-name-end nd">{end}</span>}
+          <span className="nd-cut-name-start nd" aria-hidden="true">
+            {start}
           </span>
+          {end === '' ? null : (
+            <span className="nd-cut-name-end nd" aria-hidden="true">
+              {end}
+            </span>
+          )}
           {children}
         </span>
       </span>
