@@ -16,7 +16,7 @@ import {
   type CountOption,
 } from '../src/index.ts';
 import './column.css';
-import { expectNoFaults, setLook } from './setup.ts';
+import { expectNoFaultsInAnyLook, setLook } from './setup.ts';
 
 const nothing = (): void => undefined;
 const button = (name: string) => page.getByRole('button', { name, exact: true });
@@ -79,7 +79,7 @@ describe('a page in a column', () => {
     await expect.element(button('Back')).toHaveFocus();
     await expect.element(page.getByRole('region', { name: 'Agents' })).toBeVisible();
     await expect.element(page.getByRole('heading', { name: 'Agents', level: 2 })).toBeVisible();
-    await expectNoFaults();
+    await expectNoFaultsInAnyLook();
     await userEvent.keyboard('{Enter}');
     await expect.element(button('All agents')).toHaveFocus();
   });
@@ -143,7 +143,7 @@ describe('counts that filter', () => {
     await expect.element(button('3 failed')).toHaveAttribute('aria-pressed', 'true');
     await userEvent.click(button('1,234 ended'));
     expect(document.querySelectorAll('[aria-pressed="true"]')).toHaveLength(1);
-    await expectNoFaults();
+    await expectNoFaultsInAnyLook();
     await userEvent.keyboard('{Enter}');
     expect(change).toHaveBeenLastCalledWith(null);
     expect(document.querySelectorAll('[aria-pressed="true"]')).toHaveLength(0);
@@ -225,6 +225,6 @@ describe('choices in columns', () => {
     expect(change).not.toHaveBeenCalled();
     await userEvent.keyboard(' ');
     expect(change).toHaveBeenLastCalledWith(['e']);
-    await expectNoFaults();
+    await expectNoFaultsInAnyLook();
   });
 });

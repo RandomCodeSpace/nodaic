@@ -46,6 +46,19 @@ export function setLook(look: string, scheme: string): void {
   document.documentElement.dataset['ndScheme'] = scheme;
 }
 
+/** The same for both looks, each in light and in dark. The page has `paper light` after it. */
+export async function expectNoFaultsInAnyLook(): Promise<void> {
+  for (const [look, scheme] of [
+    ['transit', 'light'],
+    ['transit', 'dark'],
+    ['paper', 'dark'],
+    ['paper', 'light'],
+  ] as const) {
+    setLook(look, scheme);
+    await expectNoFaults();
+  }
+}
+
 /** The second argument of `onOpenChange`. It has nothing else, for example nothing of Base UI. */
 export function because(reason: OpenReason): unknown {
   return { reason, cancel: expect.any(Function) };

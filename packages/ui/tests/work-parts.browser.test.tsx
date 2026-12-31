@@ -11,7 +11,7 @@ import {
   type TaskItem,
 } from '../src/index.ts';
 import './column.css';
-import { expectNoFaults, setLook } from './setup.ts';
+import { expectNoFaults, expectNoFaultsInAnyLook, setLook } from './setup.ts';
 
 afterEach(() => {
   document.documentElement.removeAttribute('dir');
@@ -278,7 +278,7 @@ describe('changed files in groups', () => {
     ]);
     expect(document.querySelectorAll('[aria-current="true"]')).toHaveLength(1);
     await expect.element(page.getByRole('button', { name: 'colors.md +64 Viewed' })).toBeVisible();
-    await expectNoFaults();
+    await expectNoFaultsInAnyLook();
     await userEvent.click(page.getByRole('button', { name: 'theme.css +3' }));
     expect(open).toHaveBeenLastCalledWith('assets/theme.css', 'done');
     const title = page.getByRole('button', { name: 'Not committed 4' });
@@ -323,7 +323,7 @@ describe('changed files in groups', () => {
     await expect.element(page.getByRole('button', { name: /^theme.dark.css/ })).toHaveFocus();
     await userEvent.type(field, 'x');
     await expect.element(page.getByText('No match.')).toBeVisible();
-    await expectNoFaults();
+    await expectNoFaultsInAnyLook();
     await userEvent.keyboard('{Escape}');
     await expect.element(field).toHaveValue('');
     expect(lines()).toEqual(['Not committed 4', 'Committed 1']);

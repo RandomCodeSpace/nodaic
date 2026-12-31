@@ -4,7 +4,7 @@ import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import { Button, Row, RowList, Rows, TaskList, type RowItem, type TaskItem } from '../src/index.ts';
 import './open-card.css';
-import { expectNoFaults, setLook } from './setup.ts';
+import { expectNoFaultsInAnyLook, setLook } from './setup.ts';
 
 const nothing = (): void => undefined;
 const names = (count: number): string[] => Array.from({ length: count }, (_, at) => `Item ${String(at)}`);
@@ -84,7 +84,7 @@ describe.each(Object.entries(lists))('%s', (_, list) => {
         item.textContent.replace('About Item 2Stop Item 2', '').trim(),
       ),
     ).toEqual(before);
-    await expectNoFaults();
+    await expectNoFaultsInAnyLook();
     await userEvent.click(page.getByRole('button', { name: 'Stop Item 2' }));
     await userEvent.keyboard('{Escape}');
     expect(card()).toBeNull();
@@ -254,7 +254,7 @@ test('a card can have a list of its own, with its own keys', async () => {
   await expect.element(press('Inner 2')).toHaveFocus();
   // Each list has one tab stop.
   expect(document.querySelectorAll('.nd-row-main[tabindex="0"]')).toHaveLength(2);
-  await expectNoFaults();
+  await expectNoFaultsInAnyLook();
 });
 
 test('a list in a card of `Rows` keeps its presses', async () => {
