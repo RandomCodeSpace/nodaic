@@ -57,6 +57,55 @@ test('InlineForm takes the focus, keeps its foot in view, and gives the focus ba
   await expect.element(button('Add a host')).toHaveFocus();
 });
 
+function AddsInPlace({ around }: { around: boolean }): ReactElement {
+  const [open, setOpen] = useState(false);
+  const close = (): void => setOpen(false);
+  const form = (
+    <InlineForm
+      aria-label="New host"
+      onCancel={close}
+      actions={
+        <Button type="button" onClick={close}>
+          Cancel
+        </Button>
+      }
+    >
+      <Field label="Address">
+        <TextInput />
+      </Field>
+    </InlineForm>
+  );
+  return (
+    <div>
+      <Button>Before</Button>
+      {open ? around ? <div>{form}</div> : form : <Button onClick={() => setOpen(true)}>Add a host</Button>}
+      <Button>After</Button>
+    </div>
+  );
+}
+
+test.each([false, true])(
+  'the focus goes to the button that takes the place of the form, in an element of its own: %s',
+  async (around) => {
+    await render(<AddsInPlace around={around} />);
+    await button('Add a host').click();
+    await expect.element(page.getByRole('textbox', { name: 'Address' })).toHaveFocus();
+    await button('Cancel').click();
+    await expect.element(button('Add a host')).toHaveFocus();
+  },
+);
+
+test('Escape takes away a form only if nobody wrote in it', async () => {
+  await render(<AddsInPlace around={false} />);
+  await button('Add a host').click();
+  const field = page.getByRole('textbox', { name: 'Address' });
+  await userEvent.type(field, 'x');
+  await userEvent.keyboard('{Escape}');
+  await expect.element(field).toHaveValue('x');
+  await userEvent.keyboard('{Backspace}{Escape}');
+  await expect.element(button('Add a host')).toHaveFocus();
+});
+
 describe('a note with an action', () => {
   test.each(looks)('has no fault: %s %s', async (look, scheme) => {
     setLook(look, scheme);
