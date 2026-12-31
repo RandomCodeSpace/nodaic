@@ -1,7 +1,8 @@
 import { BackProvider } from '@nodaic/ui';
 import { cloneElement, createRef, memo, useState, type ReactElement } from 'react';
 import { flushSync } from 'react-dom';
-import { describe, expect, test, vi } from 'vitest';
+import { createRoot } from 'react-dom/client';
+import { describe, expect, onTestFinished, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import '../../ui/src/looks/paper-fonts.css';
@@ -279,6 +280,30 @@ function chat(...messages: ReactElement[]): ReactElement {
 }
 
 describe('Conversation', () => {
+  test('the first picture has the last messages', async () => {
+    await page.viewport(600, 500);
+    const place = document.createElement('div');
+    document.body.append(place);
+    const root = createRoot(place);
+    onTestFinished(() => {
+      root.unmount();
+      place.remove();
+    });
+    await frame();
+    flushSync(() => root.render(<Growing />));
+    await frame();
+    expect(below()).toBe(0);
+    const last = [...view().querySelectorAll('.nd-message > .nd-message-body')].slice(-3);
+    expect(last).toHaveLength(3);
+    // Safari 16 does not know the function, and it draws all messages.
+    if (typeof last[0]?.checkVisibility === 'function')
+      expect(last.map((body) => body.checkVisibility({ contentVisibilityAuto: true }))).toEqual([
+        true,
+        true,
+        true,
+      ]);
+  });
+
   test('stays at the end while a text grows', async () => {
     await page.viewport(600, 500);
     const screen = await render(<Growing />);

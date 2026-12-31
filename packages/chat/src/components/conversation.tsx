@@ -158,11 +158,16 @@ function Following({
       }
     };
     // The content grows with each word, and the box changes when the composer below it grows.
-    // Its first message comes before the first picture, and after the layout for it.
     const observer = new ResizeObserver(follow);
     observer.observe(content);
     observer.observe(scroller);
+    // TRAP: the message of the observer is too late for the first picture. The browser already chose the messages that it
+    // draws, at the start of the list, and the end would be empty. This is before the layout, so the picture has one layout.
+    const early = requestAnimationFrame(() => {
+      if (following.current) own.current.toBottom(scroller);
+    });
     return () => {
+      cancelAnimationFrame(early);
       observer.disconnect();
       going.current?.stop();
       up.stop();
