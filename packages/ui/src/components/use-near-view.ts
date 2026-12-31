@@ -12,6 +12,7 @@ import {
   type NearMemory,
   type NearPlace,
   type NearRange,
+  type NearReader,
   type NearSteps,
   type NearView,
 } from './near-view.ts';
@@ -43,6 +44,12 @@ export interface NearListOptions<Item> {
   keepsUsed?: boolean | undefined;
   /** All items are in the page while the browser prints it. */
   prints?: boolean | undefined;
+  /** Something covers so many pixels at the start of the view, for example a head that stays there. */
+  edge?: ((item: Item) => number) | undefined;
+  /** An item with the reader in it has a different height. It says how many pixels lower the same content is in it now. */
+  shift?: ((reader: NearReader) => number) | undefined;
+  /** The list gets other items. The page has them already, but `reader` says what the reader saw until now. */
+  onLeave?: ((reader: () => NearReader) => void) | undefined;
   onAtEndChange?: ((atEnd: boolean) => void) | undefined;
   /** The list rests, and these items are in view. */
   onRest?: ((range: NearRange) => void) | undefined;
@@ -198,6 +205,12 @@ export function useNearView<
         elements: () => now().elements?.(content) ?? content.children,
         keepsUsed: () => now().keepsUsed === true,
         prints: now().prints,
+        edge: (index) => {
+          const item = now().items[index];
+          return item === undefined ? 0 : (now().edge?.(item) ?? 0);
+        },
+        shift: (reader) => now().shift?.(reader) ?? 0,
+        leaves: (reader) => now().onLeave?.(reader),
         draw: (next, soon) => {
           const change = (): void => setState((last) => ({ ...last, range: next }));
           if (soon && !inCommit.current) flushSync(change);

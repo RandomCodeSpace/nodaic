@@ -12,6 +12,7 @@ import {
 } from './code-files-plan.ts';
 import { cellsOf, longestLine, rowsOf, type CodeRange } from './code-lines.ts';
 import type { DiffSide } from './diff-lines.ts';
+import type { NearReader } from './near-view.ts';
 
 /** The first and the last line of something, by their places in the file. */
 export type Span = readonly [first: number, last: number];
@@ -73,6 +74,53 @@ export function columnsOf(
   return Math.max(1, Math.floor(((two ? width / 2 : width) - 2 - side - 12) / letter));
 }
 
+/** How many rows of the screen each row of a slice needs, if its lines break. */
+function breaksIn(
+  piece: Slice,
+  file: FilePlan,
+  size: Pick<Size, 'width' | 'letter'>,
+  isSheet: boolean,
+): number[] {
+  // The next rows of a line start farther in.
+  const columns = Math.max(1, columnsOf(file, size, isSheet) - 4);
+  const countOf = (at: number): number => {
+    if (at < 0) return 1;
+    const text = piece.source.text(piece.from + at);
+    return text.length * 4 <= columns ? 1 : rowsOf(Math.min(longestLine, cellsOf(text)), columns, 4);
+  };
+  return (
+    rowsIn(piece)?.map((pair) => Math.max(...pair.map(countOf))) ??
+    Array.from({ length: piece.to - piece.from }, (_, at) => countOf(at))
+  );
+}
+
+/**
+ * The row of a slice at a distance from its start, and where this row starts, while the slice had this height and this width. The
+ * page has a different layout already, so this only calculates. `line` is the height of one line.
+ */
+export function rowAt(
+  piece: Slice,
+  file: FilePlan,
+  { inside, height, width }: Pick<NearReader, 'inside' | 'height' | 'width'>,
+  { letter, line, isSheet }: { letter: number; line: number; isSheet: boolean },
+): { row: number; top: number } {
+  const counts = breaksIn(piece, file, { width, letter }, isSheet);
+  const sum = counts.reduce((all, count) => all + count, 0);
+  // The last slice of a file has the space below the file too.
+  const real = Math.round((height - (piece === file.slices.at(-1) ? (isSheet ? 4 : 24) : 0)) / line);
+  // A file that scrolled to the side had one row for each line.
+  const isBroken = Math.abs(real - sum) <= Math.abs(real - counts.length);
+  // The words of a line can need more rows than its letters.
+  const unit = isBroken ? (line * real) / sum : line;
+  let top = 0;
+  for (const [row, count] of counts.entries()) {
+    const next = top + unit * (isBroken ? count : 1);
+    if (next > inside + 1 || row === counts.length - 1) return { row, top };
+    top = next;
+  }
+  return { row: 0, top: 0 };
+}
+
 /** The height that a piece can have. The numbers are the ones of the CSS. */
 export function guessHeight(
   piece: CodePiece,
@@ -92,18 +140,7 @@ export function guessHeight(
   if (piece.kind === 'gone') return (piece.open ? piece.to - piece.from : piece.last ? 1 : 0) * row;
   if (piece.kind !== 'lines') return piece.kind === 'place' ? 80 : 45;
   if (!file || (!breaks && !file.two)) return (piece.to - piece.from) * row;
-  // The next rows of a line start farther in.
-  const columns = Math.max(1, columnsOf(file, size, isSheet) - 4);
-  const heightOf = (at: number): number => {
-    const text = piece.source.text(at);
-    return text.length * 4 <= columns ? 1 : rowsOf(Math.min(longestLine, cellsOf(text)), columns, 4);
-  };
-  let rows = 0;
-  if (file.two)
-    for (const pair of rowsIn(piece) ?? [])
-      rows += Math.max(...pair.map((at) => (at < 0 ? 1 : heightOf(piece.from + at))));
-  else for (let at = piece.from; at < piece.to; at += 1) rows += heightOf(at);
-  return rows * row;
+  return breaksIn(piece, file, size, isSheet).reduce((all, count) => all + count, 0) * row;
 }
 
 export const hasLine = (piece: CodePiece, file: string, at: number): piece is Slice =>

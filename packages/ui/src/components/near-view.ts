@@ -39,10 +39,31 @@ export interface NearHost {
   draw: (range: NearRange, now: boolean) => void;
   /** All items are in the page while the browser prints it. */
   prints?: boolean | undefined;
+  /** Something of the host covers so many pixels at the start of the view. The reader starts below it. */
+  edge?: ((index: number) => number) | undefined;
+  /**
+   * The item with the reader has a different height now, for example because its text has other lines. The host says how many
+   * pixels lower the same content is in the item now. Without it, the start of the item stays in its place.
+   */
+  shift?: ((reader: NearReader) => number) | undefined;
+  /** The list gets other items now. `reader` says what the reader saw until now. */
+  leaves?: ((reader: () => NearReader) => void) | undefined;
   /** The reader came to the end of the list, or left it. */
   atEnd?: ((atEnd: boolean) => void) | undefined;
   /** The list rests, and these items are in view. */
   rest?: ((range: NearRange) => void) | undefined;
+}
+
+/** The first item that a person can read, with its size at that time. */
+export interface NearReader {
+  key: string;
+  /** From the start of the view to the start of the item. */
+  distance: number;
+  /** From the start of the item to the first content that the person sees. */
+  inside: number;
+  height: number;
+  /** The width of the list. */
+  width: number;
 }
 
 /** A place in a list that an application can keep, for example for the next visit. */
@@ -229,12 +250,24 @@ export function nearView(
   /** The item at a distance from the start of the view. In the page, it is exact. */
   const itemAt = (distance: number): number => heights.at(roomAbove() + lastTop - above + distance);
 
-  /** The first item in view that can hold the place of the reader. */
-  const firstInView = (): number => {
-    const index = Math.max(Math.min(itemAt(0), range.end - 1), range.first);
+  /** The first item in view, or at a distance in it, that can hold the place of the reader. */
+  const firstInView = (distance = 0): number => {
+    const index = Math.max(Math.min(itemAt(distance), range.end - 1), range.first);
     const next = keys.slice(index, range.end).findIndex((key) => !host.loose?.(key));
     return index + Math.max(next, 0);
   };
+
+  const readerNow = (): NearReader => {
+    const edge = host.edge?.(firstInView()) ?? 0;
+    const index = firstInView(edge);
+    const distance = topOf(index);
+    return { key: keys[index] ?? '', distance, inside: edge - distance, height: heights.get(index), width };
+  };
+  /** Where the item of the reader must be now, so that its first line in view stays. Call it after `measure`. */
+  const placeFor = (reader: NearReader, index: number): number =>
+    host.shift && reader.inside > 0 && inPage(index) && heights.get(index) !== reader.height
+      ? reader.distance - host.shift(reader)
+      : reader.distance;
 
   /** Reads the real heights of all items in the page. `false`: nobody sees the list, so it has no heights. */
   const measure = (): boolean => {
@@ -517,10 +550,9 @@ export function nearView(
   };
 
   /** The list is hidden, for example with `hidden` on a box around it. This is the place of the reader until it shows again. */
-  let unseen: { key: string; distance: number; changed: boolean } | undefined;
+  let unseen: (NearReader & { changed: boolean }) | undefined;
   const hide = (): void => {
-    const index = firstInView();
-    unseen ??= { key: keys[index] ?? '', distance: topOf(index), changed: false };
+    unseen ??= { ...readerNow(), changed: false };
   };
 
   /** The heights of the items in the page changed, or the size of the view. */
@@ -531,32 +563,36 @@ export function nearView(
       return;
     }
     if (unseen) {
-      const { key, distance, changed } = unseen;
+      const reader = unseen;
+      const index = keys.indexOf(reader.key);
       unseen = undefined;
       setSize();
       measure();
       // A browser can forget the place of a hidden box.
       if (view.scrollTop !== lastTop) scrollTo(lastTop);
-      settle(keys.indexOf(key), distance, changed);
+      settle(index, reader.changed ? reader.distance : placeFor(reader, index), reader.changed);
       look(false);
       return;
     }
-    const own = press && performance.now() < press.until ? keys.indexOf(press.key, range.first) : -1;
-    const index = inPage(own) ? own : firstInView();
-    const distance = topOf(index);
+    // A new width changes all items, and not only the one that a person opened.
+    const opens = press && performance.now() < press.until && body.clientWidth === width;
+    const own = opens ? keys.indexOf(press?.key ?? '', range.first) : -1;
+    const reader = readerNow();
+    const index = keys.indexOf(reader.key, range.first);
+    const place = topOf(own);
     const before = heights.get(own);
     setSize();
     measure();
     if (press && inPage(own) && heights.get(own) !== before) {
       // What the person opened stays below the pointer, also at the end of a list that follows.
       press.until = performance.now() + opened;
-      hold(own, distance);
+      hold(own, place);
       if (follow) setFollowing(following && toGo(view) < near);
     } else if (!following) {
-      hold(index, distance);
+      hold(index, placeFor(reader, index));
       if (follow) setFollowing(toGo(view) < exact);
     } else if (!follows()) {
-      hold(index, distance);
+      hold(index, placeFor(reader, index));
       tellBelow();
     } else if (!rise.waits()) toBottom();
     // A new height in the callback of its own observer is a fault for the browser.
@@ -745,6 +781,7 @@ export function nearView(
       let index = firstInView();
       let distance = started ? topOf(index) : 0;
       if (changed || keys.length === 0) {
+        if (started && keys.length > 0) host.leaves?.(readerNow);
         const old = keys;
         const [from, end] = [index, range.end];
         const tops = Array.from({ length: Math.max(end - from, 0) }, (_, at) => topOf(from + at));
@@ -760,7 +797,9 @@ export function nearView(
       range = next;
       if (gone > 0) pad(above + gone, roomBelow());
       if (!measure()) {
-        const last = unseen && keys.includes(unseen.key) ? unseen : { key: keys[index] ?? '', distance };
+        const key = keys[index] ?? '';
+        const own = { key, distance, inside: 0, height: heights.get(index), width };
+        const last = unseen && keys.includes(unseen.key) ? unseen : own;
         unseen = { ...last, changed: changed || unseen?.changed === true };
         return;
       }

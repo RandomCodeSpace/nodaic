@@ -36,6 +36,7 @@ import {
   noUse,
   partsOf,
   phone,
+  rowAt,
   sameUse,
   sliceLength,
   spanOf,
@@ -59,6 +60,7 @@ import {
   openKey,
   placeKey,
   placeOfLine,
+  rowsIn,
   runsOf,
   type CodeFile,
   type CodeLines,
@@ -84,7 +86,7 @@ import type { DiffHunk } from './diff-parse.ts';
 import { FindBar, type FindControl, type Found as Hits } from './find-bar.tsx';
 import { flash } from './flash.ts';
 import type { NativeProps } from './native-props.ts';
-import { nearMemory, type NearMemory, type NearPlace } from './near-view.ts';
+import { nearMemory, type NearMemory, type NearPlace, type NearReader } from './near-view.ts';
 import { onPage } from './page-events.ts';
 import { watchClicks } from './press-guard.ts';
 import { nextStop, nothingHasFocus, tabStops } from './tab-stops.ts';
@@ -317,6 +319,13 @@ const controls = 'a, button, input, select, textarea, label, summary, [role="but
 const isPlace = (one: NearPlace, two: NearPlace): boolean =>
   !one.end && !two.end && one.key === two.key && Math.abs(one.above - two.above) < 2;
 
+/** A line that the reader saw, and how far it was from the start of the view. */
+interface SeenLine {
+  file: string;
+  place: DiffPlace;
+  top: number;
+}
+
 /** What the focus goes to in a head: the button that folds the file, or the one that brings it back. */
 const headStops = '.nd-listing-fold, [data-nd-back] > button';
 
@@ -473,6 +482,19 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
     elements: (body) => body.querySelectorAll('[data-nd-piece]'),
     keepsUsed: true,
     whole: small,
+    edge: (piece) => headEnd(piece.file),
+    shift: (reader) => {
+      const own = drawn.byKey.get(reader.key);
+      const file = own && latest.current.plan.files.get(own.piece.file);
+      if (!own || !file) return 0;
+      const { row, top } = rowIn(own.piece, file, reader);
+      const box = own.element.children[row]?.getBoundingClientRect();
+      return box ? box.top - own.element.getBoundingClientRect().top - top : 0;
+    },
+    // One column and two sides have the lines in a different order, so the slices say nothing.
+    onLeave: (reader) => {
+      if (latest.current.isTwo !== isTwo) turned.current = lineOf(reader());
+    },
     onRest: () => {
       const view = near.view.current;
       // Nobody sees the empty place any more.
@@ -527,7 +549,7 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
     undefined,
   );
 
-  const now = { plan, items, folds, near: near.control, range: near.range, places };
+  const now = { plan, items, folds, near: near.control, range: near.range, places, isTwo };
   const latest = useRef(now);
 
   const viewOf = (): HTMLElement | null => near.view.current;
@@ -686,6 +708,31 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
     return true;
   };
 
+  /** The row of a slice that the reader saw first, before the page had a new layout. */
+  const rowIn = (piece: Slice, file: FilePlan, reader: NearReader): { row: number; top: number } => {
+    const element = near.body.current?.querySelector('.nd-listing-slice');
+    const line = Number.parseFloat(element ? getComputedStyle(element).lineHeight : '') || 21;
+    return rowAt(piece, file, reader, { letter: lastMeasured.current.letter, line, isSheet });
+  };
+  /** The line that the reader saw first, before one column became two sides, or back. */
+  const lineOf = (reader: NearReader): SeenLine | undefined => {
+    const { plan: present, items: list, near: own } = latest.current;
+    const last = held.current;
+    // At rest, its place is exact.
+    if (last && own.inView()) {
+      const place = placeOfLine(linesIn(last.piece)[last.at - last.piece.at]);
+      return place && { file: last.piece.file, place, top: last.top };
+    }
+    const piece = list.find(({ key }) => key === reader.key);
+    const file = piece && present.files.get(piece.file);
+    if (piece?.kind !== 'lines' || !file) return undefined;
+    const { row, top } = rowIn(piece, file, reader);
+    const [old = row, fresh = row] = rowsIn(piece)?.[row] ?? [];
+    const place = placeOfLine(linesIn(piece)[old < 0 ? fresh : old]);
+    return place && { file: piece.file, place, top: reader.distance + top };
+  };
+  const turned = useRef<SeenLine>(undefined);
+
   /** The first line that the reader sees below the head. */
   const readerLine = (): { file: string; at: number } | undefined => {
     const seen = latest.current.near.inView() ?? near.range;
@@ -815,7 +862,7 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
     if (next) next.tabIndex = 0;
   };
   /** The first line in view, to find it again in a file that changes. */
-  const held = useRef<{ piece: Slice; at: number; top: number; scroll: number }>(undefined);
+  const held = useRef<{ piece: Slice; at: number; top: number }>(undefined);
 
   const paint = (seen: readonly CodePiece[]): void => {
     clearTimeout(painting.current);
@@ -883,7 +930,6 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
             piece,
             at: line.at,
             top: row.getBoundingClientRect().top - view.getBoundingClientRect().top,
-            scroll: view.scrollTop,
           }
         : undefined;
   };
@@ -909,6 +955,17 @@ export const CodeFiles = withRef(function CodeFiles<Label extends string>(
     const old = held.current;
     if (lastPlan.current === plan) return;
     lastPlan.current = plan;
+    const line = turned.current;
+    turned.current = undefined;
+    if (line) {
+      const own = plan.files.get(line.file);
+      const [at = -1] = (own && spanOf(own, line.place.line, line.place.side)) ?? [];
+      const piece = items.find((each) => hasLine(each, line.file, at));
+      const part = (): Element | null => drawn.rowOf(line.file, at) ?? null;
+      // Before the picture, but after React is ready to draw again. The line can be far from the ones in the page.
+      if (piece) queueMicrotask(() => latest.current.near.goTo(piece.key, { to: line.top, part }));
+      return;
+    }
     const file = old && plan.files.get(old.piece.file);
     const view = near.view.current;
     if (!old || !file || !view || file.slices.includes(old.piece)) return;

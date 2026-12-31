@@ -1427,6 +1427,100 @@ describe('the application goes', () => {
 /** What the application hides while it shows something else. */
 const boxAround = (): HTMLElement => view().parentElement ?? document.body;
 
+/** So many changed lines, each with 95 letters: a wide view needs fewer rows for them. */
+const linesOf = (kind: 'added' | 'removed', count: number): DiffLine[] =>
+  Array.from({ length: count }, (_, at) => ({
+    kind,
+    text: `${kind} ${String(at + 1)} `.padEnd(95, 'some words of it '),
+  }));
+const longFile = (lines: DiffLine[]): CodeFile => ({
+  path: 'src/long.ts',
+  hunks: [{ oldStart: 1, newStart: 1, lines }],
+});
+const added = [longFile(linesOf('added', 1500))];
+const both = [longFile([...linesOf('removed', 750), ...linesOf('added', 750)])];
+/** The first line below the head, and its place. */
+const reads = (): { text: string; top: number } => {
+  const from = headOf('src/long.ts').getBoundingClientRect().bottom + 1;
+  const row = rows().find((each) => each.getBoundingClientRect().bottom > from);
+  const texts = [...(row?.querySelectorAll('.nd-listing-text') ?? [])].map((each) => each.textContent);
+  return { text: texts.find(Boolean) ?? '', top: topOf(row) };
+};
+const placeOf = (text: string): number =>
+  topOf(
+    rows().find((row) => [...row.querySelectorAll('.nd-listing-text')].some((e) => e.textContent === text)),
+  );
+
+/** The person scrolls, and it rests or not. */
+const scrollFar = async (isResting: boolean): Promise<{ text: string; top: number }> => {
+  await rest();
+  for (let at = 1; at <= 3; at += 1) await scrollTo(at * 9000);
+  if (isResting) await rest();
+  return reads();
+};
+/** The same line is there, at most one row away. */
+const expectSame = async ({ text, top }: { text: string; top: number }): Promise<void> => {
+  expect(text).not.toBe('');
+  await rest();
+  expect(Math.abs(placeOf(text) - top)).toBeLessThanOrEqual(22);
+  expect(isFull()).toBe(true);
+};
+
+describe('the line that a person reads stays in its place', () => {
+  const cases = [true, false].flatMap((isResting) => [
+    { from: 490, to: 640, isResting },
+    { from: 640, to: 490, isResting },
+    { from: 700, to: 900, isResting },
+  ]);
+  test.each(cases)(
+    'with a width from $from to $to px, at rest: $isResting',
+    async ({ from, to, isResting }) => {
+      await render(<View files={added} />);
+      boxAround().style.width = `${String(from)}px`;
+      const seen = await scrollFar(isResting);
+      boxAround().style.width = `${String(to)}px`;
+      await expectSame(seen);
+    },
+  );
+
+  test.each([true, false])('with a new width while nobody sees it, at rest: %s', async (isResting) => {
+    await render(<View files={added} />);
+    boxAround().style.width = '490px';
+    const seen = await scrollFar(isResting);
+    boxAround().style.display = 'none';
+    await rest();
+    boxAround().style.width = '640px';
+    boxAround().style.removeProperty('display');
+    await expectSame(seen);
+  });
+
+  test.each([true, false])('when long lines break or not, at rest: %s', async (isResting) => {
+    await page.viewport(640, 700);
+    const screen = await render(<View files={added} wrap />);
+    let seen = await scrollFar(isResting);
+    await screen.rerender(<View files={added} wrap={false} />);
+    await expectSame(seen);
+    seen = reads();
+    await screen.rerender(<View files={added} wrap />);
+    await expectSame(seen);
+  });
+
+  test.each([true, false])('with two sides and with one column, at rest: %s', async (isResting) => {
+    await page.viewport(1300, 700);
+    const screen = await render(<View files={both} variant="sheet" />);
+    await rest();
+    await scrollTo(6000);
+    if (isResting) await rest();
+    let seen = reads();
+    await screen.rerender(<View files={both} variant="sheet" sideBySide />);
+    await expectSame(seen);
+    expect(document.querySelector('[data-nd-half]')).not.toBeNull();
+    seen = reads();
+    await screen.rerender(<View files={both} variant="sheet" />);
+    await expectSame(seen);
+  });
+});
+
 describe('the application goes, and the box around the view shows again', () => {
   const ways: [name: string, go: (control: CodeFilesControl | null) => void, isThere: () => void][] = [
     [

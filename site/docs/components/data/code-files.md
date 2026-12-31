@@ -70,7 +70,7 @@ something for the end of the head, for example a checkbox. The head is one line 
 
 ## Long lines
 
-In a narrow view and in a `sheet`, long lines break. In a wide view of a different `variant`, each file scrolls to the side alone,
+In a narrow view and in a `sheet`, long lines break. With a new width, the line that a person reads stays in its place. In a wide view of a different `variant`, each file scrolls to the side alone,
 and its numbers stay. `wrap` sets one of them for all widths.
 
 A line shows its first 100,000 letters, and says how many more there are.
