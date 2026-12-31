@@ -67,9 +67,15 @@
     background: var(--nd-surface);
   }
 
-  /* In the space below the words, so that they cover none of them. */
+  /* The icons stand between the last line of the words and what comes next, and cover none of them. */
   .nd-talk-answer > .nd-row-tools {
-    inset-block: auto -0.625rem;
+    inset-block: auto -0.3125rem;
+    background: none;
+  }
+
+  /* In the middle of the first line */
+  .nd-talk-news:not([data-inner]) > .nd-row-tools {
+    inset-block-start: -0.125rem;
   }
 
   /* The words of a mark. The rule works only in a list that has one, because it makes one more style for each element. */
