@@ -86,6 +86,9 @@ const inView = (element: Element | null): boolean => {
   return top >= -1 && top < 580;
 };
 
+const withSides = (side: number) => (element: HTMLElement | null) => {
+  if (element) element.style.paddingInline = `${String(side)}px`;
+};
 const present = (): string | null => document.activeElement?.getAttribute('aria-label') ?? null;
 /** The first line that a person sees below the head. */
 const firstLine = (): HTMLElement | undefined =>
@@ -129,7 +132,7 @@ const ground = (text: string): string => getComputedStyle(rowOf(text) ?? documen
 
 type Own = Omit<
   CodeFilesProps,
-  'label' | 'files' | 'groups' | 'size' | 'memory' | 'start' | 'onSeen' | 'control'
+  'label' | 'files' | 'groups' | 'size' | 'memory' | 'start' | 'onSeen' | 'control' | 'flush'
 > & {
   files?: readonly CodeFile[];
   control?: React.Ref<CodeFilesControl>;
@@ -472,6 +475,20 @@ describe('all files', () => {
     await expect.element(field).toHaveValue('Why?');
     expect(document.querySelectorAll('.nd-listing textarea')).toHaveLength(1);
   });
+});
+
+test.each([0, 8, 16, 24])('`flush` stays in the window of a page with %s px at its sides', async (side) => {
+  await page.viewport(400, 700);
+  const screen = await render(
+    <div ref={withSides(side)}>
+      <CodeFiles label="Files" files={two} flush />
+    </div>,
+  );
+  await rest();
+  const { left, right } = view().getBoundingClientRect();
+  const out = Math.max(side - 16, 0);
+  expect([left, right]).toEqual([out, 400 - out]);
+  await screen.unmount();
 });
 
 describe('files in groups', () => {

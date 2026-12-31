@@ -148,17 +148,6 @@ interface CodeFilesBase<Label extends string> extends Omit<
 > {
   /** The name of the view for a screen reader. */
   label: Name<Label>;
-  /**
-   * The head of a file stands on the surface around it. Below it, `well` has the ground of all code. `plain` has no ground, no
-   * corners and no edge: the panel around it is its surface. `sheet` is for a panel with many files: each head is a bar with the
-   * name first, all code is on the lightest ground, and a line has one number.
-   */
-  variant?: 'well' | 'plain' | 'sheet' | undefined;
-  /**
-   * The cards of a `well` start and end in one line with the other parts of the page. The ground of the view, 16 px at each side,
-   * lies in the space beside them.
-   */
-  flush?: boolean | undefined;
   /** Shows the head of each file. Leave it out only if the panel around one file has its name. */
   heads?: boolean | undefined;
   /** Shows the status as a tag. Without it, a tag shows for each status but `changed`, because that is the normal one. */
@@ -228,6 +217,26 @@ interface CodeFilesBase<Label extends string> extends Omit<
   colors?: ((line: CodeLine, file: CodeFile) => readonly CodeToken[] | string | undefined) | undefined;
 }
 
+/** Only a `well` has a ground beside its cards. */
+type CodeFilesLook =
+  | {
+      /**
+       * The head of a file stands on the surface around it. Below it, `well` has the ground of all code. `plain` has no ground, no
+       * corners and no edge: the panel around it is its surface. `sheet` is for a panel with many files: each head is a bar with the
+       * name first, all code is on the lightest ground, and a line has one number.
+       */
+      variant?: 'well' | 'plain' | 'sheet' | undefined;
+      flush?: undefined;
+    }
+  | {
+      variant?: 'well' | undefined;
+      /**
+       * The cards of a `well` start and end in one line with the other parts of the page. The ground of the view, 16 px at each
+       * side, lies in the space beside them, so the page needs this space.
+       */
+      flush?: boolean | undefined;
+    };
+
 type CodeFilesList =
   | {
       /** The changes or the complete files. For an equal file, the order and the object do not count, but its `hunks` or `code`. */
@@ -241,6 +250,7 @@ type CodeFilesList =
     };
 
 export type CodeFilesProps<Label extends string = string> = CodeFilesBase<Label> &
+  CodeFilesLook &
   CodeFilesList &
   (
     | {

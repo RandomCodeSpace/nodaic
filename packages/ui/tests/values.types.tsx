@@ -631,6 +631,10 @@ export const together = [
     statusTag={false}
     sideBySide
   />,
+  // @ts-expect-error -- only a `well` has a ground beside its cards
+  <ui.CodeFiles key="" label="Files" files={[]} variant="sheet" flush />,
+  // @ts-expect-error -- only a `well` has a ground beside its cards
+  <ui.CodeFiles key="" label="Files" files={[]} variant="plain" flush />,
   // @ts-expect-error -- the files are no card
   <ui.CodeFiles key="" label="Files" files={[]} variant="card" />,
   // @ts-expect-error -- it needs a name

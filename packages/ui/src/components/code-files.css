@@ -29,8 +29,9 @@
       padding-inline: 0;
     }
 
+    /* In a box as wide as the window there is no space beside it, so the view does not go out of the window. */
     &[data-flush] {
-      margin-inline: -1rem;
+      margin-inline: max(-1rem, min(0px, (100% - 100vw) / 2));
     }
 
     /* The bars and the lists of a panel stand on its ground, and all that a person reads on the lightest one. */

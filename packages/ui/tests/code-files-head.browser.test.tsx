@@ -626,7 +626,7 @@ const weightOf = (selector: string): string =>
 
 test('the card is in one line with the other parts of the page, if the application says so', async () => {
   const files = [{ path: 'a.ts', hunks: small }];
-  const show = (own: Pick<CodeFilesProps, 'variant' | 'flush'>): ReactElement => (
+  const show = (own: Pick<CodeFilesProps, 'flush'>): ReactElement => (
     <div className="test-room">
       <p>Words</p>
       <CodeFiles label="Changes" files={files} {...own} />
@@ -637,9 +637,6 @@ test('the card is in one line with the other parts of the page, if the applicati
   expect(boxOf('box').left - words.left).toBe(16);
   await screen.rerender(show({ flush: true }));
   expect([boxOf('box').left, boxOf('box').right]).toEqual([words.left, words.right]);
-  // A panel has no such room.
-  await screen.rerender(show({ flush: true, variant: 'sheet' }));
-  expect(document.querySelector('.nd-listing')?.getBoundingClientRect().left).toBe(words.left);
 });
 
 test('the folder is light and the name is strong, in each form of the path', async () => {
