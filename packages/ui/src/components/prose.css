@@ -108,7 +108,7 @@
 
     /* The mark is quieter than its text. */
     & li:--text::marker {
-      color: var(--nd-dim);
+      color: var(--nd-prose-mark, var(--nd-dim));
       font-variant-numeric: tabular-nums;
     }
 

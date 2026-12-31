@@ -81,6 +81,7 @@
    */
   .nd-prose .nd-note {
     --nd-prose-item: 0rem;
+    --nd-prose-mark: var(--nd-tone);
     padding: 0.5rem 0.875rem;
     border-radius: var(--nd-radius-m);
     font-size: inherit;
