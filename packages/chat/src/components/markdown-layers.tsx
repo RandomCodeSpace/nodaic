@@ -32,6 +32,13 @@ const keyAttribute = 'data-nd-word';
 
 const isOutside = (href: string): boolean => /^\s*(?:https?:|\/\/)/i.test(href);
 
+/** The word that opened the list. The list is gone when its choice runs, and the word has no focus. */
+function openChoice({ menu }: Host, key: string, onOpen: (from: HTMLElement) => void): void {
+  const { 'data-nd-menu': name } = menu.button(key);
+  const word = document.querySelector<HTMLElement>(`[data-nd-menu="${CSS.escape(name)}"]`);
+  onOpen(word ?? document.body);
+}
+
 function Layers({ host }: { host: Host }): ReactElement {
   const words = useMarkdownWords();
   const { menu, tip, links } = host;
@@ -49,7 +56,13 @@ function Layers({ host }: { host: Host }): ReactElement {
                 const id = `${String(at)} ${label}`;
                 if (address === undefined)
                   return (
-                    <MenuItem key={id} {...look} movesFocus onClick={onOpen} disabled={!onOpen}>
+                    <MenuItem
+                      key={id}
+                      {...look}
+                      movesFocus
+                      onClick={onOpen && (() => openChoice(host, key, onOpen))}
+                      disabled={!onOpen}
+                    >
                       {label}
                     </MenuItem>
                   );
@@ -63,7 +76,7 @@ function Layers({ host }: { host: Host }): ReactElement {
                     onClick={(event) => {
                       if (!onOpen || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
                       event.preventDefault();
-                      onOpen();
+                      openChoice(host, key, onOpen);
                     }}
                   >
                     {label}

@@ -66,6 +66,12 @@ const rules: MarkdownRules = {
 
 - With `href`, it is a link. With `onOpen`, a normal press calls your function.
 - Without both, nobody can press it. So a name can have only an `icon` before it.
+- `iconOnly`: the icon stands in the place of the words, for example the mark of a product. A copy, a search and a screen
+  reader still have the words.
+- `onOpen` gets the element of the word. Give the focus back to it when what it opened closes. After a choice from a list,
+  it is the word too.
+- `name` is what a screen reader says, for example "Open redraw.go at line 12 of the project web". Have the visible words
+  in it.
 - `label` stands in the place of the words, and `detail` is a quiet word at the end.
 - `choices` are more things that one word can mean, for example three files with the same name. A press opens a list.
 - `tip` says more at the pointer or the focus. As a function, it runs only when the tip opens.
@@ -92,6 +98,17 @@ const rules: MarkdownRules = {
 <Markdown text={answer.text} about={answer} />;
 ```
 
+`before` and `after` are what a person sees around the words, in the same paragraph, title or cell. So a rule can know "the
+job 42" from any other 42. They cost nothing until a rule reads them.
+
+```ts
+const rules: MarkdownRules = {
+  words: [
+    { find: /\d+/, link: ([id], { before }) => (/\bjob $/.test(before) ? { kind: 'link', href: `/jobs/${id}` } : undefined) },
+  ],
+};
+```
+
 ### Give the answer later
 
 Your application can ask a server if a file is there. Then the rule gives a source with `read` and `watch`. When the answer
@@ -110,7 +127,8 @@ const fileSource = (path: string): LinkSource => ({
 const rules: MarkdownRules = { code: (words) => (isPath(words) ? fileSource(words) : undefined) };
 ```
 
-Until then, the words are plain. With `kind: 'file'`, they have the box of a file from the start, so no word moves.
+Until then, the words are plain, and with `null` they stay plain. This is also true for a link of the text: its address is
+not used. With `kind: 'file'`, they have the box of a file from the start, so no word moves.
 
 ## Show pictures
 
@@ -131,7 +149,9 @@ const rules: MarkdownRules = {
 - `asks`: it loads only after a press on "Load image", and the server gets no address of your page.
 - `original`: the window of the picture has a link "Open original".
 - `width` and `height`: its place has its form from the start.
-- `onOpen`: a press calls your function in the place of the window.
+- `onOpen`: a press calls your function in the place of the window, with the button of the picture.
+
+`image` can also give a link as the other rules do. Then nothing loads, and the name of the picture opens it.
 
 A picture that does not load is one short line with its address.
 
@@ -252,7 +272,7 @@ const height = markdown.guess(blocks[0], 720);
 
 `markdown.line` draws the code, the bold words and the links of one line, for example in a title or in a question. It adds
 no element around them, and the rules of the page work in it. Signs for a list, a title or a formula stay a text, and a
-picture is a link.
+picture is a link: the one of your rule, or its own address.
 
 ```tsx
 <Text>{markdown.line('Stopped: you denied `rm -rf build`')}</Text>

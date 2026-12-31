@@ -32,7 +32,7 @@ test('a word in bold can be a target, and in it nothing else is', async () => {
 });
 
 describe('a word with more targets', () => {
-  const opened = vi.fn<(path: string) => void>();
+  const opened = vi.fn<(path: string, from?: Element) => void>();
   afterEach(() => void opened.mockClear());
   const rules: MarkdownRules = {
     code: (words) => ({
@@ -40,7 +40,7 @@ describe('a word with more targets', () => {
       label: words,
       choices: ['web', 'cli'].map((folder) => ({
         label: `${folder}/${words}`,
-        onOpen: () => opened(`${folder}/${words}`),
+        onOpen: (from) => opened(`${folder}/${words}`, from),
       })),
       choicesLabel: 'Files with this name',
     }),
@@ -67,7 +67,8 @@ describe('a word with more targets', () => {
     await expect.element(page.getByText('Files with this name')).toBeVisible();
     await expectNoFaults();
     await userEvent.click(page.getByRole('menuitem', { name: 'cli/a.ts' }));
-    expect(opened.mock.calls).toEqual([['cli/a.ts']]);
+    // The list is gone, so the focus can only come back to the word.
+    expect(opened.mock.calls).toEqual([['cli/a.ts', page.getByRole('button', { name: 'a.ts' }).element()]]);
     const build = page.getByRole('button', { name: 'build' });
     build.element().focus();
     await userEvent.keyboard('{Enter}');
@@ -120,6 +121,52 @@ test('a mark stands before a name that is no link, in the same line', async () =
   expect(mark?.top).toBeLessThan(last?.bottom ?? 0);
 });
 
+test.each([
+  ['a text', false],
+  ['a text that grew', true],
+])('a press gives the element of its word: %s', async (_, growing) => {
+  const from: Element[] = [];
+  const onOpen = (element: Element): void => void from.push(element);
+  const rules: MarkdownRules = {
+    code: () => ({ kind: 'file', onOpen }),
+    link: () => ({ kind: 'link', href: '/a', onOpen }),
+  };
+  const text = 'See `a.ts` and [**the** report](a), and more';
+  const { rerender } = await render(<Markdown text={text} rules={rules} growing={growing} />);
+  await rerender(<Markdown text={text} rules={rules} />);
+  await userEvent.click(page.getByRole('button', { name: 'a.ts' }));
+  await userEvent.click(page.getByText('the', { exact: true }));
+  page.getByRole('link', { name: 'the report' }).element().focus();
+  await userEvent.keyboard('{Enter}');
+  const link = document.querySelector('a[href="/a"]');
+  expect(from).toEqual([document.querySelector('button.nd-file-link'), link, link]);
+});
+
+test('a mark in the place of a word is as high as the text, and the word is there for a copy and a screen reader', async () => {
+  const icon = <svg width="14" height="14" viewBox="0 0 1 1" />;
+  const word: MarkdownRules = {
+    words: [
+      { find: /Tool A/, link: () => ({ kind: 'link', icon, iconOnly: true, href: '/tool' }) },
+      { find: /Tool B/, link: () => ({ kind: 'link', icon, iconOnly: true }) },
+    ],
+  };
+  const text = 'With Tool A and Tool B today.';
+  await render(
+    <>
+      <Markdown text={text} rules={word} />
+      <Markdown text={text} />
+    </>,
+  );
+  const [one, two] = [...document.querySelectorAll('p')];
+  expect(one?.getBoundingClientRect().height).toBeCloseTo(two?.getBoundingClientRect().height ?? 0, 0);
+  for (const gone of document.querySelectorAll('.nd-markdown-gone'))
+    expect(gone.getBoundingClientRect().width).toBe(0);
+  await expect.element(page.getByRole('link', { name: 'Tool A' })).toBeVisible();
+  document.getSelection()?.selectAllChildren(one ?? document.body);
+  expect(document.getSelection()?.toString().trim()).toBe(text);
+  await expectNoFaults();
+});
+
 const chart = (address: string): string => `![A chart](${address})`;
 
 describe('a picture', () => {
@@ -146,7 +193,7 @@ describe('a picture', () => {
   });
 
   test('opens the original from its window, or what the application opens', async () => {
-    const onOpen = vi.fn<() => void>();
+    const onOpen = vi.fn<(from: Element) => void>();
     const { rerender } = await render(
       <Markdown text={chart('a')} rules={{ image: () => ({ src: picture, original: '/files/a.png' }) }} />,
     );
@@ -157,7 +204,7 @@ describe('a picture', () => {
     await userEvent.keyboard('{Escape}');
     await rerender(<Markdown text={chart('a')} rules={{ image: () => ({ src: picture, onOpen }) }} />);
     await userEvent.click(page.getByRole('button', { name: 'A chart' }));
-    expect(onOpen).toHaveBeenCalledOnce();
+    expect(onOpen.mock.calls).toEqual([[page.getByRole('button', { name: 'A chart' }).element()]]);
     expect(document.querySelector('[role=dialog]')).toBeNull();
   });
 });

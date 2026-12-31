@@ -1,5 +1,6 @@
 import type { Tone } from '@nodaic/ui';
 import type { List, ListItem, Nodes, Paragraph, PhrasingContent } from 'mdast';
+import { textAfter } from './markdown-around.ts';
 import { logLead } from './markdown-runs.ts';
 import { wordsIn } from './markdown-seen.ts';
 
@@ -111,13 +112,11 @@ const boldLead = /^(\p{L}[\p{L}\p{M}' -]{0,23}|p[0-3])(?:\s?:(?=\s|$)|\s[—–]
 const nameSign = /^(?::|\s{1,3}[—–](?=\s|$))/;
 
 /** Takes the sign after a name from the start of the next words. */
-export function withoutSign<One extends Nodes>(
-  nodes: readonly One[],
-): readonly [sign: string, nodes: readonly One[]] {
+export function withoutSign(nodes: readonly Nodes[]): readonly [sign: string, nodes: readonly Nodes[]] {
   const [next, ...others] = nodes;
   const sign = next?.type === 'text' ? (nameSign.exec(next.value)?.[0] ?? '') : '';
   return next?.type === 'text' && sign !== ''
-    ? [sign, [{ ...next, value: next.value.slice(sign.length) }, ...others]]
+    ? [sign, [textAfter(next, sign.length), ...others]]
     : ['', nodes];
 }
 
@@ -262,7 +261,7 @@ function startsWithFile(item: ListItem): boolean {
 const startsBold = (item: ListItem): boolean => textOf(item)[0]?.type === 'strong';
 
 /** The value of a name can start with code after a space. */
-const hasWords = (nodes: readonly PhrasingContent[]): boolean =>
+const hasWords = (nodes: readonly Nodes[]): boolean =>
   nodes.length > 1 || nodes.some((node) => node.type !== 'text' || node.value.trim() !== '');
 
 /** "**Name:** value", also with the colon or a dash after the bold word */
@@ -283,11 +282,14 @@ export function linesIn(nodes: readonly PhrasingContent[]): readonly (readonly P
   for (const node of nodes) {
     if (node.type === 'break') lines.push([]);
     else if (node.type !== 'text') lines.at(-1)?.push(node);
-    else
+    else {
+      let from = 0;
       for (const [at, value] of node.value.split('\n').entries()) {
         if (at > 0) lines.push([]);
-        if (value !== '') lines.at(-1)?.push({ ...node, value });
+        if (value !== '') lines.at(-1)?.push({ ...textAfter(node, from), value });
+        from += value.length + 1;
       }
+    }
   }
   return lines;
 }

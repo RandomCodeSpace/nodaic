@@ -7,8 +7,11 @@ import { LayerHost } from './markdown-layers.tsx';
 interface LinkGoal {
   /** Without an address and without `onOpen`, nobody can press it. So a name can have only an icon before it. */
   href?: string;
-  /** For a normal press, in the place of the address. A press with Ctrl still opens the address in a new tab. */
-  onOpen?: () => void;
+  /**
+   * For a normal press, in the place of the address. A press with Ctrl still opens the address in a new tab. `from` is the element of the
+   * word, for example to give the focus back to it later. After a choice from a list too.
+   */
+  onOpen?: (from: HTMLElement) => void;
 }
 
 /** One of the things that a word can mean. */
@@ -26,6 +29,16 @@ interface LinkLook {
   /** In the place of the words of the text */
   label?: string;
   icon?: ReactElement;
+  /**
+   * The icon stands in the place of the words, for example the mark of a product. A copy, "Find" and a screen reader still
+   * have the words. Only for `link`.
+   */
+  iconOnly?: boolean;
+  /**
+   * What a screen reader says for a word that opens something, for example "Open redraw.go at line 12 of the project web".
+   * Have the visible words in it, because a person who speaks to the page says them.
+   */
+  name?: string;
   /** A quiet word at the end, for example "merged". */
   detail?: string;
   /** More about it, at the pointer or the focus. A function runs only when the tip opens. */
@@ -57,19 +70,26 @@ export interface MarkdownPicture {
   /** The size in pixels. With both, its place has its form before it is there. */
   width?: number;
   height?: number;
-  /** For a press, in the place of the window */
-  onOpen?: () => void;
+  /** For a press, in the place of the window. `from` is the button of the picture. */
+  onOpen?: (from: HTMLElement) => void;
 }
 
 /** Where the words stand. */
 export interface MarkdownPlace {
   /** The entry of the conversation, or what `about` of `Markdown` gives. */
   entry: unknown;
+  /**
+   * What a person sees before the words, in the same paragraph, title or cell. So a rule can know "the job 42" from "42". It
+   * costs only a rule that reads it.
+   */
+  readonly before: string;
+  /** The same after the words. A text that grows can still get more. */
+  readonly after: string;
 }
 
 /** An answer that can come later, for example because a server must look for the file. Then only this word draws again. */
 export interface LinkSource {
-  /** `undefined`: nobody knows it yet. `null`: the words open nothing. Give the same object until something changes. */
+  /** `undefined`: nobody knows it yet. `null`: the words open nothing, also the ones of a link in the text. Give the same object until something changes. */
   read: () => MarkdownLink | null | undefined;
   /** Calls `change` after each new answer. Returns how to stop. */
   watch: (change: () => void) => () => void;
@@ -124,9 +144,9 @@ export interface MarkdownRules {
   words?: readonly MarkdownWord[];
   /**
    * A safe address for a picture. Without it, a picture is a link, so that no text can load something from a different
-   * server.
+   * server. With a link as from the other rules, the name of the picture opens it, and nothing loads.
    */
-  image?: (address: string, alt: string, place: MarkdownPlace) => string | MarkdownPicture | undefined;
+  image?: (address: string, alt: string, place: MarkdownPlace) => string | MarkdownPicture | MarkdownTarget;
   /** Your component for the code blocks of a language, for example `mermaid`. It draws one element. */
   blocks?: Readonly<Record<string, ComponentType<MarkdownCodeBlockProps>>>;
   /** Your component for the tables, in the place of the one of Nodaic. It draws one element. */

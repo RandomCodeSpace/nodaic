@@ -11,10 +11,12 @@ const withLine = /^(.*[^:]):(\d+(?:-\d+)?)(?::\d+)?$/;
 export const outside = (href: string): { target?: '_blank'; rel?: string } =>
   /^\s*(?:https?:|\/\/)/i.test(href) ? { target: '_blank', rel: 'noopener noreferrer' } : {};
 
-const opens = (onOpen: () => void) => (event: MouseEvent) => {
+const opens = (onOpen: (from: HTMLElement) => void) => (event: MouseEvent<HTMLElement>) => {
   if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
   event.preventDefault();
-  onOpen();
+  const { target, currentTarget } = event;
+  // A finished block has one listener for all of its words.
+  onOpen((target instanceof Element ? target.closest<HTMLElement>('a, button') : null) ?? currentTarget);
 };
 
 /** A mark and a short name stay in one line. */
@@ -34,7 +36,7 @@ const nothing = (): void => undefined;
 
 /** What a rule of the application gives for a link, for code or for a word. */
 export function RuleLink({ link, words, layers, children }: RuleLinkProps): ReactElement {
-  const { kind, href, onOpen, label, icon, detail, choices, tip } = link;
+  const { kind, href, onOpen, label, icon, iconOnly = false, name: said, detail, choices, tip } = link;
   if (!layers && (choices || typeof tip === 'function'))
     return (
       <LayeredWord link={link}>
@@ -47,6 +49,8 @@ export function RuleLink({ link, words, layers, children }: RuleLinkProps): Reac
     );
   const more = { ...layers, ...(typeof tip === 'string' && { title: tip }) };
   const address = safeHref(href);
+  /** Only for what a person can press: a normal word has no name. */
+  const named = { ...more, ...(said !== undefined && { 'aria-label': said }) };
   const onClick = choices ? nothing : onOpen && opens(onOpen);
   if (kind === 'file') {
     const text = label ?? words;
@@ -60,18 +64,22 @@ export function RuleLink({ link, words, layers, children }: RuleLinkProps): Reac
       ...(icon && { icon }),
     };
     if (address !== undefined)
-      return <FileLink {...name} {...more} {...outside(address)} href={address} onClick={onClick} />;
-    if (onClick) return <FileLink {...name} {...more} onClick={onClick} />;
+      return <FileLink {...name} {...named} {...outside(address)} href={address} onClick={onClick} />;
+    if (onClick) return <FileLink {...name} {...named} onClick={onClick} />;
     return <FileLink {...name} {...more} waiting />;
   }
+  const isMark = iconOnly && icon !== undefined;
   const content = (
     <>
       {icon ? (
-        <span className="nd-markdown-icon nd" aria-hidden="true">
+        <span
+          className={isMark ? 'nd-markdown-icon nd-markdown-mark nd' : 'nd-markdown-icon nd'}
+          aria-hidden="true"
+        >
           {icon}
         </span>
       ) : null}
-      {label ?? children}
+      {isMark ? <span className="nd-markdown-gone nd">{label ?? children}</span> : (label ?? children)}
       {detail ? <span className="nd-markdown-detail nd"> {detail}</span> : null}
     </>
   );
@@ -79,12 +87,12 @@ export function RuleLink({ link, words, layers, children }: RuleLinkProps): Reac
   const line = isLine ? 'nd-markdown-line nd' : undefined;
   if (address !== undefined)
     return (
-      <Link {...more} {...outside(address)} href={address} onClick={onClick} className={line}>
+      <Link {...named} {...outside(address)} href={address} onClick={onClick} className={line}>
         {content}
       </Link>
     );
   return onClick ? (
-    <Link {...more} onClick={onClick} className={line}>
+    <Link {...named} onClick={onClick} className={line}>
       {content}
     </Link>
   ) : (

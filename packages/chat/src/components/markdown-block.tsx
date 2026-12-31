@@ -26,7 +26,19 @@ import {
   useWords,
   type Still,
 } from '@nodaic/ui/internal';
-import type { List, ListItem, Nodes, Paragraph, PhrasingContent, RootContent, Strong, Table } from 'mdast';
+import type {
+  Image,
+  ImageReference,
+  List,
+  ListItem,
+  Nodes,
+  Paragraph,
+  PhrasingContent,
+  RootContent,
+  Strong,
+  Table,
+  Text,
+} from 'mdast';
 import {
   cloneElement,
   createElement,
@@ -40,6 +52,7 @@ import {
   type ReactElement,
   type ReactNode,
 } from 'react';
+import { textAfter, wordsAfter, wordsBefore } from './markdown-around.ts';
 import type { MarkdownBlock } from './markdown-cut.ts';
 import {
   changeIn,
@@ -93,7 +106,10 @@ interface Pen {
   words: MarkdownWords;
   /** The language of the numbers */
   locale: string;
-  place: MarkdownPlace;
+  /** The entry that the text belongs to */
+  entry: unknown;
+  /** The paragraph, the title or the cell around the words */
+  line: readonly Nodes[];
   /** Takes what the sources say, for a drawing that React does not know. Without it, each one is a part of React. */
   answers?: Answer[] | undefined;
   /** In a link, nothing else is a link. */
@@ -134,6 +150,20 @@ const drawAll = (nodes: readonly Nodes[], pen: Pen): ReactNode[] =>
   pen.depth > mostDepth
     ? nodes.map(wordsIn)
     : nodes.map((node, at) => draw(node, at, { ...pen, depth: pen.depth + 1 }));
+
+/** The pen for the words of a paragraph, of a title or of a cell */
+const inLine = (line: readonly Nodes[], pen: Pen): Pen => ({ ...pen, line });
+
+/** Where some words stand, for a rule. `at`: where they start in their part, and `length`: how many letters they have. */
+const placeOf = ({ entry, line }: Pen, node: Nodes, at: number, length: number): MarkdownPlace => ({
+  entry,
+  get before() {
+    return wordsBefore(line, node, at);
+  },
+  get after() {
+    return wordsAfter(line, node, at + length);
+  },
+});
 
 const element = (tag: string, key: number, nodes: readonly Nodes[], pen: Pen): ReactElement =>
   createElement(tag, { key }, drawAll(nodes, pen));
@@ -176,26 +206,35 @@ function globalOf(find: RegExp): RegExp {
   return known;
 }
 
-type Parts = readonly (string | ReactElement)[];
+/** A piece of a text that is still only words, and where it starts in the text */
+interface Piece {
+  readonly words: string;
+  readonly at: number;
+}
+type Parts = readonly (Piece | ReactElement)[];
 
 /** Draws each place that an expression finds in the texts. Without a result, the place stays a text. */
 function drawPlaces(
   parts: Parts,
   find: RegExp,
-  make: (match: RegExpExecArray, end: number, part: string) => Parts | undefined,
+  make: (match: RegExpExecArray, piece: Piece) => readonly (string | ReactElement)[] | undefined,
 ): Parts {
   return parts.flatMap((part) => {
-    if (typeof part !== 'string') return [part];
-    const found: (string | ReactElement)[] = [];
+    if (!('words' in part)) return [part];
+    const { words, at } = part;
+    const found: (Piece | ReactElement)[] = [];
     let from = 0;
-    for (const match of part.matchAll(find)) {
-      const end = match.index + match[0].length;
-      const drawn = make(match, end, part);
+    for (const match of words.matchAll(find)) {
+      const drawn = make(match, part);
       if (!drawn) continue;
-      found.push(part.slice(from, match.index), ...drawn);
-      from = end;
+      found.push({ words: words.slice(from, match.index), at: at + from });
+      // What is drawn is never looked at again, so its place does not count.
+      found.push(
+        ...drawn.map((one) => (typeof one === 'string' ? { words: one, at: at + match.index } : one)),
+      );
+      from = match.index + match[0].length;
     }
-    return from === 0 ? [part] : [...found, part.slice(from)];
+    return from === 0 ? [part] : [...found, { words: words.slice(from), at: at + from }];
   });
 }
 
@@ -220,21 +259,24 @@ function drawCount(text = '', { locale }: Pen): ReactNode {
 }
 
 /** Finds the names of the application and the forms in a text. */
-function drawText(text: string, isLast: boolean, pen: Pen): ReactNode {
-  const { rules, place, inLink } = pen;
-  let parts: Parts = [text];
+function drawText(node: Text, pen: Pen): ReactNode {
+  const { rules, inLink } = pen;
+  const { value } = node;
+  const isLast = isOpen(node, pen);
+  let parts: Parts = [{ words: value, at: 0 }];
   let count = 0;
   // Each one gets a key of its own. The same text always has the same ones.
   const key = (): string => String((count += 1));
   if (!inLink)
     for (const { find, link } of rules.words ?? [])
-      parts = drawPlaces(parts, globalOf(find), (match, end, part) => {
+      parts = drawPlaces(parts, globalOf(find), (match, piece) => {
         const [words] = match;
         // At the end of a text that grows, a `!7` can still become a `!72`.
-        const target = words && !(isLast && end === part.length) ? link(match, place) : undefined;
+        if (!words || (isLast && match.index + words.length === piece.words.length)) return undefined;
+        const target = link(match, placeOf(pen, node, piece.at + match.index, words.length));
         return target && [targetOf(target, key(), words, words, pen)];
       });
-  if (text.includes('(+') && hasForm(rules.forms, 'lines'))
+  if (value.includes('(+') && hasForm(rules.forms, 'lines'))
     parts = drawPlaces(parts, lineCounts, ([, added, space = '', removed]) => [
       '(',
       <span key={key()} className="nd-markdown-number nd-diff-plus nd">
@@ -252,12 +294,12 @@ function drawText(text: string, isLast: boolean, pen: Pen): ReactNode {
         {words}
       </span>,
     ]);
-  if (rules.lineBreaks !== true) return parts.length === 1 ? parts[0] : parts;
-  return parts.flatMap((part) =>
-    typeof part === 'string'
-      ? part.split('\n').flatMap((line, at) => (at === 0 ? [line] : [<br key={key()} />, line]))
-      : [part],
-  );
+  const drawn = parts.flatMap((part): ReactNode[] => {
+    if (!('words' in part)) return [part];
+    if (rules.lineBreaks !== true) return [part.words];
+    return part.words.split('\n').flatMap((line, at) => (at === 0 ? [line] : [<br key={key()} />, line]));
+  });
+  return drawn.length === 1 ? drawn[0] : drawn;
 }
 
 function plainLink(
@@ -289,9 +331,12 @@ function drawLink(
   const children = 'children' in node ? node.children : [];
   if (pen.inLink) return <Fragment key={key}>{drawAll(children, pen)}</Fragment>;
   const words = wordsIn(node);
-  const target = isOpen(node, pen) ? undefined : pen.rules.link?.(address, words, pen.place);
+  const target = isOpen(node, pen)
+    ? undefined
+    : pen.rules.link?.(address, words, placeOf(pen, node, 0, words.length));
   const content = drawAll(children, { ...pen, inLink: true });
-  const href = safeHref(address);
+  // A source knows the address better than the text, so without its answer only the words are there.
+  const href = target && 'read' in target ? undefined : safeHref(address);
   const plain =
     href === undefined ? <Fragment key={key}>{content}</Fragment> : plainLink(href, title, content, key, pen);
   return targetOf(target, key, words, plain, pen, content);
@@ -301,26 +346,26 @@ function drawLink(
 function drawImage(
   address: string,
   title: string | null | undefined,
-  alt: string,
+  node: Image | ImageReference,
   key: number,
   pen: Pen,
 ): ReactNode {
+  const alt = node.alt ?? '';
+  const words = alt || address;
+  const given = pen.rules.image?.(address, alt, placeOf(pen, node, 0, alt.length));
+  // In a link, nothing else is a link.
+  if (typeof given === 'object' && !('src' in given))
+    return pen.inLink ? words : targetOf(given, key, words, words, pen);
   // A picture is higher than a line.
-  const given = pen.isLine === true ? undefined : pen.rules.image?.(address, alt, pen.place);
-  const picture = typeof given === 'string' ? { src: given } : given;
+  const picture = pen.isLine === true ? undefined : typeof given === 'string' ? { src: given } : given;
   // A picture in a link cannot be a button.
   if (picture && pen.inLink)
-    return picture.asks ? (
-      alt || address
-    ) : (
-      <img key={key} src={picture.src} alt={alt} title={title ?? undefined} />
-    );
+    return picture.asks ? words : <img key={key} src={picture.src} alt={alt} title={title ?? undefined} />;
   if (picture)
     return (
       <MarkdownPicture key={key} picture={picture} address={address} alt={alt} title={title ?? undefined} />
     );
   const href = pen.inLink ? undefined : safeHref(address);
-  const words = alt || address;
   if (href === undefined) return words;
   return plainLink(href, title, words, key, pen);
 }
@@ -431,13 +476,13 @@ function drawLead(nodes: readonly Nodes[], { state, isSign, letters, shows }: Le
       {lead}
     </span>
   );
-  if (first?.type !== 'strong') return [mark, ...drawAll([{ ...text, value: rest }, ...others], pen)];
+  if (first?.type !== 'strong') return [mark, ...drawAll([textAfter(text, letters), ...others], pen)];
   // A letter alone in bold is only the mark. A number and a letter before a title stay in its bold words.
   if (!state && rest !== '')
     return [
       <strong key="bold">
         {mark}
-        {drawAll([{ ...text, value: rest }, ...own.slice(1)], pen)}
+        {drawAll([textAfter(text, letters), ...own.slice(1)], pen)}
       </strong>,
       ...drawAll(others, pen),
     ];
@@ -450,7 +495,7 @@ function drawLead(nodes: readonly Nodes[], { state, isSign, letters, shows }: Le
     ];
   return [
     mark,
-    <strong key="bold">{drawAll([{ ...text, value: rest }, ...own.slice(1)], pen)}</strong>,
+    <strong key="bold">{drawAll([textAfter(text, letters), ...own.slice(1)], pen)}</strong>,
     ...drawAll(others, pen),
   ];
 }
@@ -505,8 +550,9 @@ const drawLines = (
   ));
 
 /** The form of a paragraph that is a block of the text, or that has a form of its own. Most have none. */
-function drawForm(node: Paragraph, key: number, pen: Pen): ReactElement | undefined {
-  const { block, rules, depth } = pen;
+function drawForm(node: Paragraph, key: number, outer: Pen): ReactElement | undefined {
+  const { block, rules, depth } = outer;
+  const pen = inLine(node.children, outer);
   const { forms } = rules;
   const [first, ...others] = node.children;
   // While a block of the text grows, its last line waits until it is sure. In a list, all of it waits.
@@ -587,7 +633,7 @@ function drawFile(
   const words = [
     drawSign(sign),
     <Fragment key="words">
-      {drawAll([{ ...text, value: about.slice(sign.length) }, ...others], pen)}
+      {drawAll([textAfter(text, (lines?.letters ?? 0) + sign.length), ...others], pen)}
     </Fragment>,
   ];
   if (!lines) return [...drawAll([path], pen), ...words];
@@ -620,8 +666,11 @@ function drawFile(
 function drawItem(item: ListItem, isLoose: boolean, key: number, outer: Pen, form?: ListForm): ReactElement {
   const start = item.children[0];
   const pen =
-    start?.type === 'paragraph' && hasForm(outer.rules.forms, 'results') && isReport(start)
-      ? { ...outer, isReport: true }
+    start?.type === 'paragraph'
+      ? {
+          ...inLine(start.children, outer),
+          isReport: hasForm(outer.rules.forms, 'results') && isReport(start),
+        }
       : outer;
   const lead = form?.leads?.[key];
   const drawWords = (nodes: readonly Nodes[]): ReactNode[] =>
@@ -676,7 +725,7 @@ function drawItem(item: ListItem, isLoose: boolean, key: number, outer: Pen, for
       {others.map((node, at) =>
         node.type === 'paragraph' && !isLoose ? (
           // oxlint-disable-next-line react/no-array-index-key -- a part is identified by its place
-          <Fragment key={at}>{drawAll(node.children, outer)}</Fragment>
+          <Fragment key={at}>{drawAll(node.children, inLine(node.children, outer))}</Fragment>
         ) : (
           draw(node, at, outer)
         ),
@@ -746,7 +795,7 @@ function drawTable(node: Table, key: number, pen: Pen): ReactElement {
   const cellsOf = (row: typeof head): MarkdownCell[] =>
     columns.map((_, at) => {
       const cell = row?.children[at];
-      const nodes = cell ? drawAll(cell.children, pen) : [];
+      const nodes = cell ? drawAll(cell.children, inLine(cell.children, pen)) : [];
       const [only = '', more] = nodes;
       // React needs no list for one text.
       const isText = typeof only === 'string' && more === undefined;
@@ -782,11 +831,14 @@ function drawCode(
 function draw(node: Nodes, key: number, pen: Pen): ReactNode {
   switch (node.type) {
     case 'text':
-      return drawText(node.value, isOpen(node, pen), pen);
+      return drawText(node, pen);
     case 'paragraph': {
       const drawn = drawForm(node, key, pen);
       if (drawn) return drawn;
-      const own = hasForm(pen.rules.forms, 'results') && isReport(node) ? { ...pen, isReport: true } : pen;
+      const own = {
+        ...inLine(node.children, pen),
+        isReport: hasForm(pen.rules.forms, 'results') && isReport(node),
+      };
       const [first, ...others] = node.children;
       const isLead = pen.block.isLead === true && pen.depth === 1 && hasForm(pen.rules.forms, 'lead');
       if (!isLead || first?.type !== 'strong' || !isSentence(first, others.length === 0))
@@ -802,7 +854,7 @@ function draw(node: Nodes, key: number, pen: Pen): ReactNode {
       return createElement(
         `h${String(node.depth)}`,
         { key, id: pen.block.part, tabIndex: pen.block.part === undefined ? undefined : -1 },
-        drawAll(node.children, pen),
+        drawAll(node.children, inLine(node.children, pen)),
       );
     case 'strong': {
       const { colon, ...inner } = pen;
@@ -810,7 +862,7 @@ function draw(node: Nodes, key: number, pen: Pen): ReactNode {
         colon === undefined ? drawAll(node.children, one) : drawNamed(node.children, colon, one);
       const asks = pen.rules.bold !== undefined && !pen.inLink && !isOpen(node, pen);
       const words = asks ? wordsIn(node) : '';
-      const target = asks ? pen.rules.bold?.(words, pen.place) : undefined;
+      const target = asks ? pen.rules.bold?.(words, placeOf(pen, node, 0, words.length)) : undefined;
       const own = pen.isLine === true ? 'nd-markdown-strong nd' : undefined;
       const plain = createElement('strong', { key, className: own }, drawInside(inner));
       if (!target) return plain;
@@ -836,14 +888,17 @@ function draw(node: Nodes, key: number, pen: Pen): ReactNode {
             {icon}
             <strong>{pen.words.alerts[node.kind]}</strong>
             {text ? ' ' : null}
-            {text ? drawAll(text, pen) : null}
+            {text ? drawAll(text, inLine(text, pen)) : null}
           </p>
           {drawAll(text ? others : node.children, pen)}
         </blockquote>
       );
     }
     case 'inlineCode': {
-      const target = pen.inLink || isOpen(node, pen) ? undefined : pen.rules.code?.(node.value, pen.place);
+      const target =
+        pen.inLink || isOpen(node, pen)
+          ? undefined
+          : pen.rules.code?.(node.value, placeOf(pen, node, 0, node.value.length));
       // In a part of Nodaic, a plain `code` is not an element of the text any more, so it needs its class.
       const inside = (
         <code key={key} className="nd-code nd">
@@ -874,14 +929,14 @@ function draw(node: Nodes, key: number, pen: Pen): ReactNode {
     case 'link':
       return drawLink(node.url, node.title, node, key, pen);
     case 'image':
-      return drawImage(node.url, node.title, node.alt ?? '', key, pen);
+      return drawImage(node.url, node.title, node, key, pen);
     case 'linkReference': {
       const link = pen.block.links?.get(node.identifier);
       return link ? drawLink(link.url, link.title, node, key, pen) : wordsIn(node);
     }
     case 'imageReference': {
       const link = pen.block.links?.get(node.identifier);
-      return link ? drawImage(link.url, link.title, node.alt ?? '', key, pen) : (node.alt ?? '');
+      return link ? drawImage(link.url, link.title, node, key, pen) : (node.alt ?? '');
     }
     case 'footnoteReference':
       return drawMark(node.identifier, node.label ?? node.identifier, key, pen);
@@ -895,7 +950,7 @@ function draw(node: Nodes, key: number, pen: Pen): ReactNode {
   }
 }
 
-export type PenBase = Pick<Pen, 'rules' | 'words' | 'locale' | 'place' | 'answers'>;
+export type PenBase = Pick<Pen, 'rules' | 'words' | 'locale' | 'entry' | 'answers'>;
 
 const penOf = (block: MarkdownBlock, base: PenBase): Pen => ({
   ...base,
@@ -903,6 +958,7 @@ const penOf = (block: MarkdownBlock, base: PenBase): Pen => ({
   end: block.growing ? treeOf(block).end : Infinity,
   inLink: false,
   marks: new Map(),
+  line: [],
   depth: 0,
 });
 
@@ -938,7 +994,7 @@ function drawNotes({ notes = [], scope = '' }: MarkdownBlock, base: PenBase): Re
               {drawAll(last?.type === 'paragraph' ? nodes.slice(0, -1) : nodes, pen)}
               {last?.type === 'paragraph' ? (
                 <p>
-                  {drawAll(last.children, pen)}
+                  {drawAll(last.children, inLine(last.children, pen))}
                   {back}
                 </p>
               ) : (
@@ -1035,7 +1091,7 @@ const isSame = (one: PenBase, two: PenBase): boolean =>
   one.words === two.words &&
   one.locale === two.locale &&
   // An application makes new entries for each visit.
-  sameValue(one.place.entry, two.place.entry);
+  sameValue(one.entry, two.entry);
 const isStillTrue = ({ source, link }: Answer): boolean => sameValue(source.read(), link);
 
 /** The same elements as from React. They stay with the text, so the next drawing needs no parser. */
@@ -1071,7 +1127,7 @@ export function blockWith(own?: MarkdownRules): ComponentType<BlockProps> {
     const isStarted = useStarted();
     // HTML of a server, and a block that grew, stay as they are until they leave the page. So a selected text stays too.
     const [isLive, setLive] = useState(block.growing || !isStarted);
-    const base = { rules, words, locale, place: { entry: about } };
+    const base = { rules, words, locale, entry: about };
     const made = isLive ? undefined : stillOf(block, base);
     const answers = made?.answers;
     useEffect(() => {
@@ -1106,5 +1162,6 @@ export const drawLine = (nodes: readonly Nodes[], base: PenBase): ReactNode[] =>
   drawAll(nodes, {
     ...penOf(lineBlock, base),
     rules: { ...base.rules, forms: false, lineBreaks: false },
+    line: nodes,
     isLine: true,
   });

@@ -23,6 +23,6 @@ export function lineWith(own?: MarkdownRules): ComponentType<LineProps> {
     const words = useMarkdownWords();
     const { locale } = useWords();
     const nodes = useMemo(() => lineOf(text), [text]);
-    return <>{drawLine(nodes, { rules, words, locale, place: { entry: about } })}</>;
+    return <>{drawLine(nodes, { rules, words, locale, entry: about })}</>;
   });
 }

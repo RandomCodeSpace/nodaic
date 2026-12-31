@@ -1,4 +1,4 @@
-import type { Blockquote, Nodes, Paragraph, Parent, Root, RootContent } from 'mdast';
+import type { Blockquote, Html, Nodes, Paragraph, Parent, Root, RootContent } from 'mdast';
 
 // The one place that changes the tree of a block before it draws. The forms of a list are in `markdown-forms.ts`: they depend
 // on the rules of the application, and the tree does not.
@@ -33,8 +33,8 @@ declare module 'mdast' {
 const comments = /<!--[^]*?(?:-->|$)/g;
 
 /** HTML is never an element. A comment goes away, and all other HTML is a text. */
-function htmlOf(value: string, isBlock: boolean): RootContent | undefined {
-  const text = { type: 'text', value: value.replaceAll(comments, '') } as const;
+function htmlOf({ value, position }: Html, isBlock: boolean): RootContent | undefined {
+  const text = { type: 'text', value: value.replaceAll(comments, ''), position } as const;
   if (text.value.trim() === '' && value.includes('<!--')) return undefined;
   return isBlock ? { type: 'paragraph', children: [text] } : text;
 }
@@ -64,7 +64,7 @@ function formulaOf({ children: [only, more] }: Paragraph): RootContent | undefin
 }
 
 function changed(node: RootContent, isBlock: boolean): RootContent | undefined {
-  if (node.type === 'html') return htmlOf(node.value, isBlock);
+  if (node.type === 'html') return htmlOf(node, isBlock);
   if (node.type === 'paragraph') return formulaOf(node) ?? node;
   if (node.type === 'blockquote') return alertOf(node) ?? node;
   return node;

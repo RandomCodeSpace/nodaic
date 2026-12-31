@@ -351,6 +351,11 @@
     vertical-align: -0.125em;
   }
 
+  /* In the place of a word, no space of its own comes after it. */
+  .nd-markdown-mark {
+    margin-inline-end: -0.25em;
+  }
+
   /*
    * The place of the blocks that are not on the page. The browser must not hold its position when blocks come beside it, or a
    * jump would end at a different place.

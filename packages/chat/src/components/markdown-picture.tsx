@@ -99,7 +99,7 @@ export function MarkdownPicture({ picture, address, alt, title }: PictureProps):
       onClick={(event) => {
         if (!onOpen) return;
         event.preventDefault();
-        onOpen();
+        onOpen(event.currentTarget);
       }}
     />
   );
