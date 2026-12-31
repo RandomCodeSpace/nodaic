@@ -891,7 +891,7 @@
   }
 
   /* The room of two numbers and the unit, so that nothing after it moves when the time gets longer. */
-  .nd-talk-clock {
+  .nd-talk-counts {
     display: inline-block;
     min-inline-size: 3.75ch;
     font-variant-numeric: tabular-nums;

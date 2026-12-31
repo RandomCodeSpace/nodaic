@@ -344,4 +344,9 @@ test('nothing after the time of a turn moves when this time gets longer', async 
   }
   expect([...texts]).toEqual(['4s', '15s', '9m', '59m', '2h']);
   expect(places.size).toBe(1);
+  // The words come first, and then their time.
+  const [words, time] = ['.nd-talk-said', '.nd-talk-turn time'].map((one) => document.querySelector(one));
+  expect(time?.getBoundingClientRect().left).toBeGreaterThan(
+    words?.getBoundingClientRect().right ?? Infinity,
+  );
 });

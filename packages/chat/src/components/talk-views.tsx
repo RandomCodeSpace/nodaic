@@ -697,7 +697,7 @@ const Turn = memo(function Turn({
   const stop = depth === undefined ? undefined : itemStop;
   const time = running
     ? // A screen reader can say each change of a name, so a time that counts is not in it.
-      since !== undefined && <Duration since={since} short className="nd-talk-clock nd" aria-hidden="true" />
+      since !== undefined && <Duration since={since} short className="nd-talk-counts nd" aria-hidden="true" />
     : // After some minutes, nobody needs the seconds.
       took !== undefined && <Duration value={took} short={took >= 600_000} />;
   const line = (

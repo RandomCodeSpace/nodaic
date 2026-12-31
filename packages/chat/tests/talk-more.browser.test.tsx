@@ -351,6 +351,8 @@ describe('lines and messages', () => {
     expect(byId('asked').textContent).toContain('Which one? Answer: The new one');
     expect(byId('clock').querySelector('time')?.title).toContain('2026');
     expect(byId('clock').querySelector('time')?.title).toMatch(/:05:09/);
+    // All words start at the same place, also after a short time.
+    expect(byId('clock').querySelector('time')?.offsetWidth).toBe(68);
   });
 
   test('a question after the steps of a turn is not a part of the turn', async () => {
