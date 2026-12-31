@@ -2,15 +2,26 @@
   .nd-dot {
     display: inline-block;
     flex: none;
+    box-sizing: border-box;
     inline-size: var(--nd-dot);
     block-size: var(--nd-dot);
-    border: var(--nd-dot-ring) solid var(--nd-tone);
+    padding: var(--nd-dot-space);
+    border: var(--nd-dot-ring) solid var(--nd-tone-point);
     border-radius: 50%;
-    background: var(--nd-dot-fill, var(--nd-tone));
+    background: var(--nd-dot-fill, var(--nd-tone-point)) content-box;
+    /* In a line of text, it stands on the line of the letters. */
+    vertical-align: -0.0625rem;
 
     /* A fault is a full mark in each look, so it does not need the color. */
     &[data-tone='danger'] {
-      background: var(--nd-tone);
+      background-color: var(--nd-tone-point);
+    }
+
+    /* Work that runs is the same point of 8 px as a `Spinner`, and it stands still. */
+    &[data-tone='work'] {
+      padding: calc((var(--nd-dot) - 0.5rem) / 2);
+      border: 0;
+      background-color: var(--nd-tone-point);
     }
 
     @media (forced-colors: active) {

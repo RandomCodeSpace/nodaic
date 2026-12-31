@@ -276,6 +276,7 @@ export const parts: Partial<Record<keyof typeof ui, ReactElement<RefAttributes<E
     />
   ),
   Dot: <ui.Dot tone="danger" label="Failed" />,
+  StateIcon: <ui.StateIcon icon={<ui.SparkIcon />} tone="work" label="Works" />,
   Drawer: (
     <ui.Drawer defaultOpen trigger={<ui.Button>Details</ui.Button>} title="Details">
       Text

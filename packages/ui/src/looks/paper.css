@@ -184,6 +184,14 @@
     --nd-warning-soft: light-dark(#f5e2ab, #453615);
     --nd-on-warning-soft: light-dark(#5c3b00, #f2d594);
     --nd-on-solid: light-dark(#ffffff, #191814);
+    /* A small point. It has few pixels, so its color is livelier than the one of a mark with a form. */
+    --nd-neutral-point: var(--nd-neutral);
+    --nd-info-point: var(--nd-info);
+    --nd-work-point: light-dark(#007c93, #38c6dc);
+    --nd-success-point: light-dark(#2a953f, #69c33f);
+    --nd-warning-point: var(--nd-warning);
+    --nd-attention-point: light-dark(#d35f06, #ff9440);
+    --nd-danger-point: light-dark(#d11f33, #ff5c6c);
     /* A strong ground in the color of a tone, for example of a count */
     --nd-neutral-solid: var(--nd-neutral-text);
     --nd-on-neutral-solid: var(--nd-on-solid);
@@ -301,7 +309,9 @@
     --nd-nudge: 0em;
 
     /* The state dot */
-    --nd-dot: 0.5625rem;
+    /* A point of 8 px, in the middle of the same box as a small `Spinner` */
+    --nd-dot: 0.75rem;
+    --nd-dot-space: 0.125rem;
     --nd-dot-ring: 0px;
     --nd-dot-fill: initial;
     --nd-bar-size: 0.5rem;

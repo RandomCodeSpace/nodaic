@@ -119,11 +119,13 @@
     }
 
     &:hover {
-      background: var(--nd-fill);
+      --nd-over: var(--nd-fill);
+      background: var(--nd-over);
     }
 
     &[aria-current] {
-      background: var(--nd-row-selected);
+      --nd-over: var(--nd-row-selected);
+      background: var(--nd-over);
     }
 
     &:focus-visible {

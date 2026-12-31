@@ -95,7 +95,8 @@
 
     /* A line at the start and a surface: it must be clear without a color, and on a dim screen. */
     &[data-chosen] {
-      background: var(--nd-row-selected);
+      --nd-over: var(--nd-row-selected);
+      background: var(--nd-over);
 
       &::before {
         content: '';
@@ -115,7 +116,8 @@
 
     /* In a second list on the page. One strong choice is enough. */
     &[data-chosen='quiet'] {
-      background: var(--nd-fill-hover);
+      --nd-over: var(--nd-fill-hover);
+      background: var(--nd-over);
 
       &::before {
         display: none;
@@ -200,17 +202,20 @@
     .nd-row:not([data-chosen]):has(
         > .nd-row-main:is(button, a):not(:disabled, [aria-disabled='true'])
       ):hover {
-      background: var(--nd-fill);
+      --nd-over: var(--nd-fill);
+      background: var(--nd-over);
     }
   }
 
   /* The row of an open context menu */
   .nd-row[data-nd-area-open] {
-    background: var(--nd-highlight);
+    --nd-over: var(--nd-highlight);
+    background: var(--nd-over);
   }
 
   .nd-row:not([data-chosen]):has(> .nd-row-main:is(button, a):not(:disabled, [aria-disabled='true']):active) {
-    background: var(--nd-fill-hover);
+    --nd-over: var(--nd-fill-hover);
+    background: var(--nd-over);
   }
 
   .nd-row-fold {

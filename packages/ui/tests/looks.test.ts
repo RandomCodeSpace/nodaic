@@ -93,6 +93,7 @@ const marks: readonly (readonly [string, readonly string[]])[] = [
   ['on-check', ['switch-on']],
   ['switch-thumb', ['switch-off']],
   ...tones.map((tone) => [tone, [...surfaces, 'graph-panel']] as const),
+  ...tones.map((tone) => [`${tone}-point`, [...surfaces, 'graph-panel']] as const),
 ];
 
 const series = [1, 2, 3, 4, 5, 6, 7, 8].map((part) => `series-${String(part)}`);
@@ -397,6 +398,12 @@ describe.each(looks)('%s', (name) => {
           0.0175,
         ).filter((pair) => !pair.startsWith('warning-text and attention-text')),
       ).toEqual([]);
+    });
+
+    test('small points are farther apart than other marks, because they have no form', () => {
+      const points = ['work', 'success', 'attention', 'danger', 'neutral'].map((tone) => `${tone}-point`);
+      expect(near(points, 0.025)).toEqual([]);
+      expect(near(['work-point', 'success-point'], 0.038)).toEqual([]);
     });
 
     test('the lines of a diff are apart on a dim screen, also from a line without a change', () => {

@@ -12,7 +12,7 @@
     padding: 0.125rem;
     border-radius: 50%;
     background: currentColor content-box;
-    color: var(--nd-work);
+    color: var(--nd-work-point);
     /* In a line of text, it stands on the line of the letters. */
     vertical-align: -0.0625rem;
 
@@ -35,7 +35,7 @@
     }
 
     &[data-tone] {
-      color: var(--nd-tone);
+      color: var(--nd-tone-point);
     }
 
     /*

@@ -48,8 +48,8 @@
     cursor: pointer;
     &::before {
       content: '';
-      inline-size: var(--nd-dot);
-      block-size: var(--nd-dot);
+      inline-size: calc(var(--nd-dot) - 2 * var(--nd-dot-space));
+      block-size: calc(var(--nd-dot) - 2 * var(--nd-dot-space));
       border: 2px solid var(--nd-line-strong);
       border-radius: 50%;
     }

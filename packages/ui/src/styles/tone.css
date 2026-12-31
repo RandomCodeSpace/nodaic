@@ -2,6 +2,7 @@
 @layer nodaic.parts {
   [data-tone='neutral'] {
     --nd-tone: var(--nd-neutral);
+    --nd-tone-point: var(--nd-neutral-point);
     --nd-tone-text: var(--nd-neutral-text);
     --nd-tone-wash: var(--nd-neutral-wash);
     --nd-tone-tag: var(--nd-neutral-tag);
@@ -12,6 +13,7 @@
 
   [data-tone='info'] {
     --nd-tone: var(--nd-info);
+    --nd-tone-point: var(--nd-info-point);
     --nd-tone-text: var(--nd-info-text);
     --nd-tone-wash: var(--nd-info-wash);
     --nd-tone-tag: var(--nd-info-tag);
@@ -22,6 +24,7 @@
 
   [data-tone='work'] {
     --nd-tone: var(--nd-work);
+    --nd-tone-point: var(--nd-work-point);
     --nd-tone-text: var(--nd-work-text);
     --nd-tone-wash: var(--nd-work-wash);
     --nd-tone-tag: var(--nd-work-tag);
@@ -32,6 +35,7 @@
 
   [data-tone='success'] {
     --nd-tone: var(--nd-success);
+    --nd-tone-point: var(--nd-success-point);
     --nd-tone-text: var(--nd-success-text);
     --nd-tone-wash: var(--nd-success-wash);
     --nd-tone-tag: var(--nd-success-tag);
@@ -42,6 +46,7 @@
 
   [data-tone='warning'] {
     --nd-tone: var(--nd-warning);
+    --nd-tone-point: var(--nd-warning-point);
     --nd-tone-text: var(--nd-warning-text);
     --nd-tone-wash: var(--nd-warning-wash);
     --nd-tone-tag: var(--nd-warning-tag);
@@ -52,6 +57,7 @@
 
   [data-tone='attention'] {
     --nd-tone: var(--nd-attention);
+    --nd-tone-point: var(--nd-attention-point);
     --nd-tone-text: var(--nd-attention-text);
     --nd-tone-wash: var(--nd-attention-wash);
     --nd-tone-tag: var(--nd-attention-tag);
@@ -62,6 +68,7 @@
 
   [data-tone='danger'] {
     --nd-tone: var(--nd-danger);
+    --nd-tone-point: var(--nd-danger-point);
     --nd-tone-text: var(--nd-danger-text);
     --nd-tone-wash: var(--nd-danger-wash);
     --nd-tone-tag: var(--nd-danger-tag);

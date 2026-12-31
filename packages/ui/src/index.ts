@@ -109,6 +109,7 @@ export * from './components/skeleton.tsx';
 export * from './components/skip-link.tsx';
 export * from './components/slider.tsx';
 export * from './components/spinner.tsx';
+export * from './components/state-icon.tsx';
 export * from './components/splitter.tsx';
 export * from './components/stack.tsx';
 export * from './components/stat.tsx';

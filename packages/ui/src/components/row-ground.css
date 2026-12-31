@@ -16,24 +16,29 @@
     /* It also shows which switch at the end belongs to which name. */
     @media (hover: hover) {
       &:hover {
-        background: var(--nd-fill);
+        --nd-over: var(--nd-fill);
+        background: var(--nd-over);
       }
     }
 
     /* The menu of a button in it is open. */
     &:has([data-popup-open], [aria-haspopup][aria-expanded='true']) {
-      background: var(--nd-fill);
+      --nd-over: var(--nd-fill);
+      background: var(--nd-over);
     }
 
     &:has(> .nd-row-press:active, > * .nd-row-press:active) {
-      background: var(--nd-fill-press);
+      --nd-over: var(--nd-fill-press);
+      background: var(--nd-over);
     }
 
     &[data-chosen] {
-      background: var(--nd-row-selected);
+      --nd-over: var(--nd-row-selected);
+      background: var(--nd-over);
     }
 
     &[data-off] {
+      --nd-over: transparent;
       background: none;
       color: var(--nd-off);
     }

@@ -185,6 +185,14 @@
     --nd-warning-soft: light-dark(#fdeebf, #463a12);
     --nd-on-warning-soft: light-dark(#5c4200, #ffe08a);
     --nd-on-solid: light-dark(#ffffff, #0b0d0e);
+    /* A small point. It has few pixels, so its color is livelier than the one of a mark with a form. */
+    --nd-neutral-point: var(--nd-neutral);
+    --nd-info-point: var(--nd-info);
+    --nd-work-point: light-dark(#007c93, #35d3e8);
+    --nd-success-point: light-dark(#2a953f, #19b478);
+    --nd-warning-point: var(--nd-warning);
+    --nd-attention-point: var(--nd-attention);
+    --nd-danger-point: var(--nd-danger);
     /* A strong ground in the color of a tone, for example of a count */
     --nd-neutral-solid: var(--nd-neutral-tag);
     --nd-on-neutral-solid: var(--nd-on-neutral-tag);
@@ -299,6 +307,7 @@
 
     /* The state dot is a station: a ring on the line */
     --nd-dot: 0.875rem;
+    --nd-dot-space: 0rem;
     --nd-dot-ring: 0.25rem;
     --nd-dot-fill: var(--nd-canvas);
     --nd-bar-size: 0.625rem;
