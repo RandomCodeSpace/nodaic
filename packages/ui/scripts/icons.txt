@@ -1,5 +1,5 @@
-# Keep the code of each name. The grid is 16 by 16. A line is 1.5 px wide.
-# ~ for a thin line, ! for a fill, | before a path to cut out.
+# Keep the code of each name. The grid is 16 by 16. A line is 1.5 px wide, and 1 px in the thin font.
+# ~ for a line of 1.25 px in both, ! for a fill, | before a path to cut out.
 
 e000 Alert M8 2L14.5 13.5H1.5zM8 6.5v2.6M8 11.4v.1
 e001 ArrowLeft M13 8H3M7 4L3 8l4 4

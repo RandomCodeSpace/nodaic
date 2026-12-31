@@ -15,17 +15,18 @@ await buildCss(root, [
 ]);
 
 // The complete sheet is one folder above the sheet for icons.
-const icons = '../styles/icons.woff2';
+const icons = /\.\.\/styles\/(?=icons[\w-]*\.woff2)/g;
 await writeFile(
   join(dist, 'styles.css'),
-  compileCss(join(root, 'src/styles/index.css')).replace(icons, './fonts/icons.woff2'),
+  compileCss(join(root, 'src/styles/index.css')).replace(icons, './fonts/'),
 );
 await mkdir(join(dist, 'css'), { recursive: true });
 for (const [name, css] of cssFiles(compileCss))
-  await writeFile(join(dist, 'css', name), css.replace(icons, '../fonts/icons.woff2'));
+  await writeFile(join(dist, 'css', name), css.replace(icons, '../fonts/'));
 
 await mkdir(join(dist, 'fonts'), { recursive: true });
-await cp(join(root, 'src/styles/icons.woff2'), join(dist, 'fonts/icons.woff2'));
+for (const file of ['icons.woff2', 'icons-thin.woff2'])
+  await cp(join(root, 'src/styles', file), join(dist, 'fonts', file));
 
 // The fonts of each look. The code font has no italic.
 for (const [look, fonts] of [

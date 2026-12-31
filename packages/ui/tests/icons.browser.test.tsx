@@ -5,10 +5,10 @@ import * as icons from '../src/components/icons.tsx';
 import { CircleCheckIcon } from '../src/index.ts';
 import './setup.ts';
 
-test('each drawing in the font has ink and takes one em', async () => {
+test.each(['300', '400'])('each drawing in the font of %s has ink and takes one em', async (weight) => {
   const context = document.createElement('canvas').getContext('2d');
   if (!context) throw new Error('No canvas');
-  context.font = '16px "Nodaic Icons"';
+  context.font = `${weight} 16px "Nodaic Icons"`;
   const screen = await render(
     <div>
       {Object.entries(icons).map(([name, Icon]) => (
@@ -38,7 +38,7 @@ test('a glyph takes one square and adds nothing to the selected text', async () 
   if (!icon) throw new Error('No icon');
   const style = getComputedStyle(icon, '::before');
   expect(style.fontFamily).toContain('Nodaic Icons');
-  expect(style.fontWeight).toBe('400');
+  expect(style.fontWeight).toBe('300');
   expect(style.lineHeight).toBe('16px');
   expect(style.content).not.toBe('none');
   const { width, height } = icon.getBoundingClientRect();

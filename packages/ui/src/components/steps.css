@@ -44,6 +44,7 @@
       color: var(--nd-danger-text);
     }
     & .nd-icon {
+      font-weight: 400;
       vertical-align: middle;
       margin-inline-end: 0.25rem;
     }

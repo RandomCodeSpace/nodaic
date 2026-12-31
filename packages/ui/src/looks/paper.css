@@ -198,6 +198,8 @@
     --nd-corner: round;
     /* The line of our icons, in their box of 16. Marks that CSS draws have the same line. */
     --nd-icon-line: 1;
+    /* The font of the icons with this line: 300 is 1, and 400 is 1.5. */
+    --nd-icon-weight: 300;
     --nd-radius-xs: 0.375rem;
     --nd-radius-s: 0.5rem;
     --nd-radius-m: 0.625rem;

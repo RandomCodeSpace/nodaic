@@ -1,6 +1,15 @@
+/* The browser loads only the one that a look uses. */
 @font-face {
   font-family: 'Nodaic Icons';
   src: url('../styles/icons.woff2') format('woff2');
+  font-weight: 400;
+  font-display: block;
+}
+
+@font-face {
+  font-family: 'Nodaic Icons';
+  src: url('../styles/icons-thin.woff2') format('woff2');
+  font-weight: 300;
   font-display: block;
 }
 
@@ -10,12 +19,12 @@
     flex: none;
     inline-size: 1em;
     block-size: 1em;
-    font: var(--nd-icon-size, 1rem) / 1 'Nodaic Icons';
+    font: var(--nd-icon-weight, 400) var(--nd-icon-size, 1rem) / 1 'Nodaic Icons';
     font-synthesis: none;
     letter-spacing: normal;
     user-select: none;
-    /* Keep the bottom of the box on the baseline, also while the font loads. */
-    overflow: hidden;
+    /* The bottom of the box is on the baseline. TRAP: `overflow: hidden` does it too, but it is one more piece in each picture. */
+    vertical-align: 0.125em;
 
     &::before {
       content: attr(data-icon);

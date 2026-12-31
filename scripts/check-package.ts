@@ -33,16 +33,20 @@ function checkStyles(folder: string): void {
   const later = styles.find((css) => css.includes('.nd-work-line'));
   if (!first || !later || first === later || first.includes('.nd-spinner '))
     throw new Error('The plugin does not divide the styles.');
-  const font = readdirSync(assets).find((file) => file.startsWith('icons-') && file.endsWith('.woff2'));
+  const fonts = readdirSync(assets).filter((file) => file.startsWith('icons-') && file.endsWith('.woff2'));
+  const own = ['icons.woff2', 'icons-thin.woff2'].map((file) =>
+    readFileSync(join(root, 'packages/ui/src/styles', file)),
+  );
   if (
-    !font ||
-    !first.includes(font) ||
-    !readFileSync(join(assets, font)).equals(readFileSync(join(root, 'packages/ui/src/styles/icons.woff2')))
+    fonts.length !== own.length ||
+    !fonts.every(
+      (file) => first.includes(file) && own.some((font) => font.equals(readFileSync(join(assets, file)))),
+    )
   )
     throw new Error('The style sheet of the icon must load its font from a file.');
   // The rule of the button itself, and not one for a button in a different part, for example `.nd-late .nd-button`
-  const own = /(?:^|[{}])\s*\.nd-button\s*\{/;
-  if (!own.test(first) || own.test(later) || later.includes('@import') || first.includes('@import'))
+  const button = /(?:^|[{}])\s*\.nd-button\s*\{/;
+  if (!button.test(first) || button.test(later) || later.includes('@import') || first.includes('@import'))
     throw new Error('The styles of the plugin are there two times.');
 }
 

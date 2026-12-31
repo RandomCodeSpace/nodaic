@@ -7,13 +7,15 @@ import * as icons from '../src/components/icons.tsx';
 
 const read = (file: string): Buffer => readFileSync(join(import.meta.dirname, '..', file));
 
-test('the font and the exports agree with the drawings', () => {
+test('the fonts and the exports agree with the drawings', () => {
   const source = read('scripts/icons.txt').toString().replaceAll('\r\n', '\n');
-  const font = read('src/styles/icons.woff2');
-  // A smaller font becomes a data URL, which a strict content policy blocks.
-  expect(font.length).toBeGreaterThan(4096);
-  const hash = createHash('sha256').update(source).update(font).digest('hex');
-  expect(read('src/components/icons.tsx').toString()).toContain(`// Source and font: ${hash}`);
+  const hash = createHash('sha256').update(source);
+  for (const font of ['icons', 'icons-thin'].map((name) => read(`src/styles/${name}.woff2`))) {
+    // A smaller font becomes a data URL, which a strict content policy blocks.
+    expect(font.length).toBeGreaterThan(4096);
+    hash.update(font);
+  }
+  expect(read('src/components/icons.tsx').toString()).toContain(`// Source and fonts: ${hash.digest('hex')}`);
   const names = new Map(Object.entries(icons));
   for (const [, code = '', name = ''] of source.matchAll(/^([\da-f]{4}) (\w+) /gm)) {
     const Icon = names.get(`${name}Icon`);
